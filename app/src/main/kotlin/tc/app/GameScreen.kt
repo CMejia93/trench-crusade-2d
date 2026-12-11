@@ -103,7 +103,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
         pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; sinPick = emptyMap()
-        if (prompt !is Prompt.PickAction) lastDashFor = null
+        // A Dash in progress stays a Dash across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
+        // only a new Activation, another unit or a unit that has not Dashed clears it. Clearing it on any other prompt showed the Move's
+        // full allowance after a Dash step, and the next tap became a new Move ACTION (fixed-bugs.md, split Dash).
+        if (prompt is Prompt.PickModel || (prompt is Prompt.PickAction && (prompt.active.id != lastDashFor || view.active?.dashed != true))) lastDashFor = null
         dashMode = prompt is Prompt.PickAction && lastDashFor == prompt.active.id && prompt.dashCells.isNotEmpty()
         moveIntent = dashMode     // the next step of a Dash in progress keeps the terrain visible
     }
