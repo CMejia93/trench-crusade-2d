@@ -7,12 +7,50 @@ rem   bundle  -> git bundle create repo.bundle --all  (result in git-check.log)
 rem   pull    -> git pull --ff-only agent.bundle main (result in git-check.log)
 rem Nothing else is ever run: any other content in the request file is ignored.
 rem "pull" only fast-forwards: if your branch and the agent's have diverged it changes nothing.
+rem Uncommitted changes: at start the watcher lists them and offers to commit them (and push);
+rem while it runs it re-checks about once a minute and warns when files become uncommitted.
 rem Close this window to stop it.
 setlocal
 cd /d "%~dp0"
 title Claude check watcher (close to stop)
 echo Watching for check-request.txt in %~dp0
 echo Allowed requests: app, engine, bundle, pull. Close this window to stop.
+echo.
+set "TICK=0"
+set "DIRTY="
+
+:startcheck
+call :checkdirty
+if not defined DIRTY goto :startclean
+echo WARNING: these files have uncommitted changes. Agents work from a git bundle and will NOT see them:
+git status --short
+echo.
+choice /c YN /m "Commit all of them now"
+if errorlevel 2 goto :startdirty
+set "MSG="
+set /p "MSG=Commit message [Enter = Work before agent session]: "
+if not defined MSG set "MSG=Work before agent session"
+git add -A
+git commit -q -m "%MSG%"
+echo.
+goto :startcheck
+
+:startdirty
+echo Not committed. Commit them before you start an agent conversation.
+echo.
+goto :loop
+
+:startclean
+echo Working tree clean: everything is committed.
+git log --oneline -1
+set "AHEAD=0"
+for /f %%N in ('git rev-list --count @{u}..HEAD 2^>nul') do set "AHEAD=%%N"
+if "%AHEAD%"=="0" goto :startpushed
+echo %AHEAD% commit^(s^) are not on GitHub yet.
+choice /c YN /m "Push to GitHub now"
+if errorlevel 2 goto :startpushed
+git push
+:startpushed
 echo.
 
 :loop
@@ -46,6 +84,8 @@ echo Request: bundle > "%GLOG%"
 echo Uncommitted changes below are NOT in the bundle: >> "%GLOG%"
 git status --short >> "%GLOG%" 2>&1
 echo ---- >> "%GLOG%"
+call :checkdirty
+if defined DIRTY echo [%time%] WARNING: an agent took a bundle while you have uncommitted changes. It will tell you; commit them and it will ask again.
 git bundle create repo.bundle --all >> "%GLOG%" 2>&1
 if errorlevel 1 (echo RESULT: FAIL - bundle >> "%GLOG%") else (echo RESULT: PASS - bundle >> "%GLOG%")
 echo [%time%] Finished.
@@ -66,5 +106,31 @@ echo [%time%] Finished.
 goto :wait
 
 :wait
+set /a TICK+=1
+if %TICK% GEQ 12 call :periodic
 timeout /t 5 /nobreak >nul
 goto :loop
+
+rem About once a minute: warn when the working tree turns dirty, and say when it is clean again.
+:periodic
+set "TICK=0"
+set "WAS=%DIRTY%"
+call :checkdirty
+if defined DIRTY if not defined WAS call :warndirty
+if not defined DIRTY if defined WAS echo [%time%] All changes are committed now.
+exit /b
+
+:warndirty
+echo.
+echo [%time%] WARNING: uncommitted changes. Agents will not see these until you commit them:
+git status --short
+echo To commit, run in PowerShell:  git add .   then   git commit -m "your message"
+echo Or close this window and start it again: it offers to commit for you.
+echo.
+exit /b
+
+rem Sets DIRTY=1 when git reports any uncommitted or untracked file that .gitignore does not hide.
+:checkdirty
+set "DIRTY="
+for /f "delims=" %%L in ('git status --porcelain 2^>nul') do set "DIRTY=1"
+exit /b
