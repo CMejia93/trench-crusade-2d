@@ -25,6 +25,7 @@ import tc.engine.sim.Status
 import tc.engine.sim.Warband
 import tc.engine.sim.WrapOption
 import tc.engine.sim.cheb
+import tc.engine.sim.blackHeartSin
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
 

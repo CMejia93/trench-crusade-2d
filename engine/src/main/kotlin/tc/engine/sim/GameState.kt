@@ -243,7 +243,7 @@ class GameState(
     var board: Board = startBoard
         private set
     var turn = 0
-    private var acediaActive = false
+    internal var acediaActive = false
     private var lureCaller: ModelState? = null
     private var pathMover: ModelState? = null
     private var startEffectsDone = false
@@ -372,7 +372,7 @@ class GameState(
     /** Default policy for spending Blessing Markers on an Injury Roll: up to 3, while the dice pool is not already hopeless for the attacker. */
     fun autoBlessingInjury(t: ModelState, injuryDice: Int): Int = minOf(t.blessing, 3, (injuryDice + 3).coerceAtLeast(0))
     /** Spends Blessing Markers on a Success Roll for [m] (the side's chooser decides) and returns the new dice. */
-    private fun blessRoll(m: ModelState, dice: Int, risky: Boolean, what: String): Int {
+    internal fun blessRoll(m: ModelState, dice: Int, risky: Boolean, what: String): Int {
         if (m.blessing <= 0) return dice
         val j = (choosers[m.side]?.spendBlessingOnRoll(this, m, dice, risky, what) ?: autoBlessingRoll(m, dice, risky)).coerceIn(0, m.blessing)
         if (j > 0) { m.blessing -= j; note("  ${name(m)} spends $j Blessing Marker(s): +$j DICE"); rollNote("Blessing Markers spent", m.def.name, j) }
@@ -1380,7 +1380,7 @@ class GameState(
 
     // ---------- applying actions ----------
     /** A Risky Success Roll failed during the action being applied (the Supreme Pontiff's Crucifix keeps the activation going). */
-    private var riskyFailed = false
+    internal var riskyFailed = false
     fun apply(a: Action, rng: Rng) {
         val had = act.borrowed
         val carriedOn = (a is Action.Move && act.moveOpen) || (a is Action.Dash && act.dashOpen)
@@ -1577,10 +1577,6 @@ class GameState(
         }
     }
 
-    // ---------- odds of the tests an ACTION asks for (for the UI) ----------
-    /** Chance that a Risky Success Roll with `dice` extra dice passes (certain if the Charm of Acedia is waiting). */
-    fun riskyChance(m: ModelState, dice: Int = 0): Double = if (m.acedia) 1.0 else SuccessRoll.passChance(dice).toDouble()
-
     /** The Risky Success Rolls a Move or Dash along `plan` will need, as (name, chance). Falls are injury rolls, not tests, so they are not listed. */
     fun routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolean = false): List<Pair<String, Double>> {
         val out = ArrayList<Pair<String, Double>>()
@@ -1611,13 +1607,6 @@ class GameState(
         }
         if (dive) out += "DIVING CHARGE" to riskyChance(m)
         return out
-    }
-
-    // ---------- Success Rolls of special ACTIONs and spells: one source for the roll and for the odds shown ----------
-    /** Modifiers every Success Roll of `m` gets that nobody chooses: Lustful and Leeching Presence (the resolver adds them in `testDice`). */
-    fun fixedTestParts(m: ModelState): List<Pair<String, Int>> = buildList {
-        lustfulPenalty(m).takeIf { it != 0 }?.let { add("Lustful (Yoke Fiends outnumber this model's friends nearby)" to it) }
-        leechPenalty(m).takeIf { it != 0 }?.let { add("Leeching Presence (a Desecrated Saint touches the same terrain piece)" to it) }
     }
 
     /**
@@ -1866,113 +1855,6 @@ class GameState(
         val evading = target?.let { evadeOdds(m, it) }
         if (target != null && evading != null) notes += "SKIRMISHER: ${target.def.name} is expected to evade D3\" first, leaving about ${Math.round(evading * 100)}% to reach it. The figures below are without the evade"
         return tc.engine.rules.Explain.charge("Charge reach", plan.cost, moveStat(m), rule, 12, standing, bonuses.size, ok, notes)
-    }
-
-    // ---------- terrain hazards ----------
-    /** Sin Markers available to pay for Black Heart if `m` has it and has not cast it this activation, else 0. */
-    fun blackHeartSin(m: ModelState): Int =
-        if ("black-heart" in m.def.abilities && "black-heart" !in m.spellsCast) spellBlood(m.side) else 0
-
-    /** Whether the owner of a model with Black Heart casts it before this roll (it costs 1 Sin Marker from any friendly DEMONIC model; casting is never automatic for a human). */
-    private fun wantsBlackHeart(m: ModelState, dice: Int, risky: Boolean, what: String): Boolean {
-        if ("black-heart" !in m.def.abilities || "black-heart" in m.spellsCast || spellBlood(m.side) < 1) return false
-        return choosers[m.side]?.castBlackHeart(this, m, dice, risky, what) ?: true
-    }
-
-    /** The opponent's window to spend `m`'s Blood Markers (-1 DICE each) on a Success Roll for `m` that is not an attack on a model (attacks have their own step). Returns the dice left. */
-    private fun bloodOnTest(m: ModelState, dice: Int, what: String): Int {
-        if (m.blood <= 0) return dice
-        if (what == "TORTURE" && "mutual-satisfaction" in m.def.abilities) return dice   // Mutual Satisfaction: its Blood Markers cannot add -DICE to a Torture roll
-        val cap = 6
-        val j = (if (sideHas(1 - m.side, "overindulgence")) minOf(cap, m.blood) else choosers[1 - m.side]?.spendOnTest(this, m, dice, what) ?: 0).coerceIn(0, minOf(cap, m.blood))
-        if (j <= 0) return dice
-        m.blood -= j
-        note("  The opponent spends $j of ${name(m)}'s Blood Markers: -$j DICE on $what")
-        rollNote("Blood Markers spent by the opponent", m.def.name, -j)
-        return dice - j
-    }
-
-    /** Dice for a Success Roll of `m` that is not an attack: the opponent's Blood Marker window, then `m`'s own Black Heart. */
-    private fun testDice(m: ModelState, dice0: Int, risky: Boolean, what: String): Int {
-        val pen = lustfulPenalty(m)
-        if (pen != 0) { note("  Lustful: ${name(m)} takes -1 DICE on $what"); rollNote("Lustful (Yoke Fiend outnumbering its foes)", m.def.name, pen) }
-        val leech = leechPenalty(m)
-        if (leech != 0) { note("  Leeching Presence: ${name(m)} takes -1 DICE on $what"); rollNote("Leeching Presence (the Saint touches the same terrain piece)", m.def.name, leech) }
-        val dice = dice0 + pen + leech
-        val d = bloodOnTest(m, dice, what)
-        return if (m.id == active?.id) blackHeart(m, d, risky, what) else d
-    }
-
-    /** Casts Black Heart for `m` before a Success Roll if its side wants to and can pay: +1 DICE. Returns the dice to roll. */
-    private fun blackHeart(m: ModelState, dice: Int, risky: Boolean, what: String): Int {
-        if (!wantsBlackHeart(m, dice, risky, what) || !payBlood(1, m.side, m, "Black Heart")) return dice
-        m.spellsCast += "black-heart"; note("  ${name(m)} casts Black Heart: +1 DICE"); rollNote("Black Heart (1 Sin Marker paid)", m.def.name, 1)
-        motion?.invoke(Motion.Special(m.id, "Black Heart", -1, FxStyle.spell("black-heart", true)))
-        return dice + 1
-    }
-
-    /** A Risky Success Roll for the active model. Two successes in one activation count toward Risk It All. */
-    private fun riskySuccess(m: ModelState, rng: Rng, dice: Int = 0, why: String = "RISKY ROLL"): Boolean {
-        if (acediaActive && m.id == active?.id) {
-            acediaActive = false
-            emit("$why - ${m.def.name}", m, null, emptyList(), "CHARM OF ACEDIA: AUTOMATIC SUCCESS", Tone.GOOD)
-            if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All")
-            return true
-        }
-        var dice = testDice(m, dice, true, why)
-        dice = blessRoll(m, dice, true, why)
-        val rolled = SuccessRoll.rollDetailed(dice, rng)
-        val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
-        if (!ok) riskyFailed = true
-        val testLabel = when (why) { "AIM" -> "RISKY AIM"; "TREAT" -> "RISKY TREAT"; "GOD IS WITH US!" -> "RISKY PRAYER"; "FORTIFY" -> "RISKY FORTIFY"; "RISKY DASH", "RISKY CLIMB", "RISKY WIRE", "CHARGE OF HATRED", "DIVING CHARGE" -> why; else -> null }
-        emit("$why - ${m.def.name}", m, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "FAILED - ACTIVATION ENDS", if (ok) Tone.GOOD else Tone.BAD,
-            testLabel?.let { l -> { explainTest(m, l) } })
-        if (ok && m.id == active?.id && ++m.riskySuccesses >= 2) deed(m.side, "Risk It All")
-        return ok
-    }
-
-    /**
-     * INJURY DICE a target's kit takes away from an attack with the FIRE and/or GAS Keyword, even one that ignores armour: Alchemist Armour (Protection From Harm,
-     * FIRE or GAS), a Fire Shield (Flame Repellent, FIRE) and a Takwin Homunculus's Elemental Resistance (FIRE or GAS). (label, -1 DICE)
-     */
-    fun elementalGuard(t: ModelState, fire: Boolean, gas: Boolean): List<Pair<String, Int>> = buildList {
-        val gear = data.gearOf(t.def)
-        if ((fire || gas) && gear.any { "PROTECTION FROM HARM" in it.tags }) add("Alchemist Armour (Protection From Harm)" to -1)
-        if (fire && gear.any { it.id == "fire-shield" }) add("Fire Shield (Flame Repellent)" to -1)
-        if ((fire || gas) && gear.any { it.id == "formula-elemental-resistance" }) add("Elemental Resistance (Alchemical Formula)" to -1)
-    }
-
-    /** Applies an Injury Table result that did not come from an attack (falls, Dangerous terrain). */
-    private fun applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, why: String, armour: Boolean = true, fire: Boolean = false) {
-        // DANGEROUS TERRAIN (FIRE) (Undo Creation, Wrath): the Injury Roll carries the FIRE Keyword, so an Alchemist's Protection From Harm takes away a die.
-        val dice = dice0 + elementalGuard(t, fire, false).sumOf { (label, d) -> note("  ${name(t)}'s $label: $d INJURY DICE"); d }
-        val hmod = if (armour) -minOf(3, Resolver.armourOf(data, t.def.key)) else 0
-        val hr = Injury.rollDetailed(dice, false, rng)
-        val total = hr.sum + hmod
-        var outcome = Injury.classify(total)
-        val hstep = injuryStep(dice, hmod, false, hr)
-        emit("INJURY - ${t.def.name} ($why)", null, t, listOf(hstep), hstep.verdict, hstep.tone)
-        if (outcome == InjuryOutcome.OUT_OF_ACTION && Resolver.hasTough(data, t.def.key) && !t.toughUsed) {
-            t.toughUsed = true; outcome = InjuryOutcome.DOWN
-            note("  ${name(t)}'s TOUGH turns Out of Action into Down")
-        }
-        when (outcome) {
-            InjuryOutcome.NO_EFFECT -> {}
-            InjuryOutcome.MINOR_HIT -> addBlood(t, 1)
-            InjuryOutcome.DOWN -> { addBlood(t, if (t.status == Status.DOWN) 2 else 1); t.status = Status.DOWN }
-            InjuryOutcome.OUT_OF_ACTION -> {
-                t.status = Status.OUT
-                if (scenario.vpPerTenDucatsTaken) vp[1 - t.side] += (cost(t) + 9) / 10
-            }
-        }
-        note("  ${name(t)} $why: ${outcome.name.lowercase().replace('_', ' ')}")
-        // FIRE: one more Blood Marker even on No Effect, but not for DEMONIC models or models with NEGATE FIRE.
-        if (fire && outcome != InjuryOutcome.OUT_OF_ACTION && "DEMONIC" !in t.def.keywords && !negatesFire(t)) {
-            val before = t.blood; addBlood(t, 1)
-            if (t.blood > before) note("  FIRE: +1 Blood Marker on ${name(t)}")
-        }
-        if (t.id == active?.id && t.status != Status.ACTIVE) act.ended = true
-        if (outcome == InjuryOutcome.OUT_OF_ACTION) checkElimination()
     }
 
     /** Falling 3" or more: an Injury Roll with +1 INJURY DICE for every 3" (none for FLYING models, which never fall). */
@@ -3054,7 +2936,7 @@ class GameState(
      * Removes `cost` Sin Markers from the side's friendly DEMONIC models: the ones the side's chooser names when `caster` is given and the choice
      * matters, otherwise from the models holding most first. False (nothing removed) if the side does not have enough.
      */
-    private fun payBlood(cost0: Int, side: Int, caster: ModelState? = null, what: String = ""): Boolean {
+    internal fun payBlood(cost0: Int, side: Int, caster: ModelState? = null, what: String = ""): Boolean {
         val pool = spellPool(side)
         val altarSin = altars.filter { it.owner == side }.sumOf { it.sin }
         if (pool.sumOf { spellUnits(it, side) } + altarSin < cost0) return false
@@ -3421,7 +3303,7 @@ class GameState(
         return true
     }
 
-    private fun checkElimination() {
+    internal fun checkElimination() {
         for (e in models.filter { !it.alive && it.devoured != null }) release(e, "the Sin Eater was taken Out of Action")
         for (s in 0..1) if (livingCount(s) == 0) finish(1 - s, "side ${'A' + s} eliminated")
     }
@@ -3435,7 +3317,7 @@ class GameState(
     // ---------- end of turn ----------
     /** Glorious Deeds that a warband's own rules add to the scenario's list (Petty Noble, Envy), worth 1 VP: the compendium gives no value of its own. */
     private val EXTRA_DEEDS = mapOf("Petty Noble" to 1)
-    private fun deed(side: Int, name: String) {
+    internal fun deed(side: Int, name: String) {
         if ((name !in scenario.deedVp && !(name in EXTRA_DEEDS && scenario.deedVp.isNotEmpty())) || name in deeds[side]) return
         deeds[side][name] = turn
         note("  Glorious Deed for side ${'A' + side}: $name")
@@ -3523,7 +3405,7 @@ class GameState(
     private var rollSeq = 0
     /** What changed the dice of the roll about to be made (Black Heart, Blessing or Blood Markers spent...), shown in the roll's explanation; the next [emit] takes them. */
     private val rollNotes = ArrayList<tc.engine.rules.ExplainLine>()
-    private fun rollNote(label: String, source: String, dice: Int?) { rollNotes += tc.engine.rules.ExplainLine(label, source, dice, if (dice != null) tc.engine.rules.Kind.DICE else tc.engine.rules.Kind.INFO) }
+    internal fun rollNote(label: String, source: String, dice: Int?) { rollNotes += tc.engine.rules.ExplainLine(label, source, dice, if (dice != null) tc.engine.rules.Kind.DICE else tc.engine.rules.Kind.INFO) }
 
     /** The explanation that goes with a roll result: each step's dice as rolled, the adjustments made at the table, then the calculation behind the odds (`base`). */
     private fun rollExplanation(title: String, steps: List<DiceStep>, outcome: String, notes: List<tc.engine.rules.ExplainLine>, base: (() -> tc.engine.rules.Explanation)?): tc.engine.rules.Explanation {
@@ -3542,7 +3424,7 @@ class GameState(
         return tc.engine.rules.Explanation(title, outcome, sections)
     }
 
-    private fun emit(title: String, actor: ModelState?, target: ModelState?, steps: List<DiceStep>, outcome: String, tone: Tone, base: (() -> tc.engine.rules.Explanation)? = null) {
+    internal fun emit(title: String, actor: ModelState?, target: ModelState?, steps: List<DiceStep>, outcome: String, tone: Tone, base: (() -> tc.engine.rules.Explanation)? = null) {
         val notes = rollNotes.toList(); rollNotes.clear()
         rollListener?.let { it(RollEvent(++rollSeq, turn, title, actor?.id, target?.id, steps, outcome, tone, rollExplanation(title, steps, outcome, notes, base))) }
         if (log != null) {
@@ -3555,12 +3437,12 @@ class GameState(
             note("  \uD83C\uDFB2 $title: $detail -> $outcome")
         }
     }
-    private fun successStep(label: String, net: Int, rolled: tc.engine.dice.Pool.Rolled): DiceStep {
+    internal fun successStep(label: String, net: Int, rolled: tc.engine.dice.Pool.Rolled): DiceStep {
         val r = SuccessRoll.classify(rolled.sum)
         val (v, t) = when (r) { RollResult.CRITICAL -> "CRITICAL" to Tone.GOOD; RollResult.SUCCESS -> "SUCCESS" to Tone.GOOD; else -> "FAIL" to Tone.BAD }
         return DiceStep(label, rolled.dice, rolled.kept, net, 0, rolled.sum, v, t)
     }
-    private fun injuryStep(net: Int, mod: Int, bloodbath: Boolean, rolled: tc.engine.dice.Pool.Rolled): DiceStep {
+    internal fun injuryStep(net: Int, mod: Int, bloodbath: Boolean, rolled: tc.engine.dice.Pool.Rolled): DiceStep {
         val total = rolled.sum + mod
         val o = Injury.classify(total)
         val (v, t) = when (o) {
@@ -3571,7 +3453,7 @@ class GameState(
     }
 
     fun name(m: ModelState) = "${m.def.name}#${m.id}(${'A' + m.side})"
-    private fun note(s: String) { log?.add(s) }
+    internal fun note(s: String) { log?.add(s) }
 }
 
 /**
