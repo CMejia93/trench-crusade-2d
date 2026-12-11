@@ -4,7 +4,7 @@ rem An agent asks for work by writing check-request.txt containing one word:
 rem   app     -> check.bat app     (app compile; result in build-check.log)
 rem   engine  -> check.bat engine  (engine quick suite; result in build-check.log)
 rem   bundle  -> git bundle create repo.bundle --all  (result in git-check.log)
-rem   pull    -> git pull --ff-only agent.bundle main (result in git-check.log)
+rem   pull    -> git pull --ff-only agent.bundle main, then git push (result in git-check.log)
 rem Nothing else is ever run: any other content in the request file is ignored.
 rem "pull" only fast-forwards: if your branch and the agent's have diverged it changes nothing.
 rem Uncommitted changes: at start the watcher lists them and offers to commit them (and push);
@@ -100,7 +100,27 @@ if not exist "agent.bundle" (
   goto :wait
 )
 git pull --ff-only agent.bundle main >> "%GLOG%" 2>&1
-if errorlevel 1 (echo RESULT: FAIL - pull >> "%GLOG%") else (echo RESULT: PASS - pull >> "%GLOG%")
+if errorlevel 1 goto :pullfail
+echo RESULT: PASS - pull >> "%GLOG%"
+git log --oneline -3 >> "%GLOG%" 2>&1
+rem Back the new commits up on GitHub at once. GIT_TERMINAL_PROMPT=0: never wait for a typed password.
+echo [%time%] Pushing to GitHub...
+set "GIT_TERMINAL_PROMPT=0"
+git push -q >> "%GLOG%" 2>&1
+if errorlevel 1 goto :pushfail
+echo PUSH: OK >> "%GLOG%"
+echo [%time%] Pushed to GitHub.
+echo [%time%] Finished.
+goto :wait
+
+:pushfail
+echo PUSH: FAIL - run git push yourself >> "%GLOG%"
+echo [%time%] Push to GitHub FAILED. Run  git push  yourself; the commits are safe on this PC.
+echo [%time%] Finished.
+goto :wait
+
+:pullfail
+echo RESULT: FAIL - pull >> "%GLOG%"
 git log --oneline -3 >> "%GLOG%" 2>&1
 echo [%time%] Finished.
 goto :wait
