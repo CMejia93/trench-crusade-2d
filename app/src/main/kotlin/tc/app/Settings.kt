@@ -11,6 +11,8 @@ import tc.engine.sim.Personality
  * [load] runs once when the activity starts; every setter writes through.
  */
 object Settings {
+    /** The choices for [endPauseMs]: off, 0.5 s, 1 s, 2 s. */
+    val END_PAUSES = listOf(0, 500, 1000, 2000)
     private var prefs: android.content.SharedPreferences? = null
     private fun p() = prefs
 
@@ -23,6 +25,8 @@ object Settings {
     /** A window to spend an enemy's Blood Markers before its Success Rolls that do not target a model. */
     var askBloodOnTests = true; private set
     var suffering = SufferingMode.ASK; private set
+    /** The wait after an Activation ends so its reason can be read, in ms (0 off, 500, 1000, 2000). Display only: it changes nothing in the game. */
+    var endPauseMs = 1000; private set
     // ----- display
     var keepAwake = true; private set
     var immersive = true; private set
@@ -40,6 +44,7 @@ object Settings {
         chargeWrap = runCatching { WrapMode.valueOf(sp.getString("chargeWrap", "ASK") ?: "ASK") }.getOrDefault(WrapMode.ASK)
         confirmLeave = sp.getBoolean("confirmLeave", true)
         askBloodOnTests = sp.getBoolean("askBloodOnTests", true)
+        endPauseMs = sp.getInt("endPauseMs", 1000).takeIf { it in END_PAUSES } ?: 1000
         suffering = runCatching { SufferingMode.valueOf(sp.getString("suffering", "ASK") ?: "ASK") }.getOrDefault(SufferingMode.ASK)
         keepAwake = sp.getBoolean("keepAwake", true)
         immersive = sp.getBoolean("immersive", true)
@@ -51,6 +56,7 @@ object Settings {
     }
 
     fun setPace(v: Double) { pace = v; p()?.edit()?.putFloat("pace", v.toFloat())?.apply() }
+    fun setEndPause(ms: Int) { endPauseMs = ms; p()?.edit()?.putInt("endPauseMs", ms)?.apply() }
     fun setAskBlessing(v: Boolean) { askBlessing = v; p()?.edit()?.putBoolean("askBlessing", v)?.apply() }
     fun setChargeWrap(v: WrapMode) { chargeWrap = v; p()?.edit()?.putString("chargeWrap", v.name)?.apply() }
     fun setSuffering(v: SufferingMode) { suffering = v; p()?.edit()?.putString("suffering", v.name)?.apply() }
@@ -71,7 +77,7 @@ object Settings {
 
     /** Hands a new match the options that belong to it. */
     fun applyTo(s: InteractiveSession): InteractiveSession {
-        s.pace = pace; s.askBlessing = askBlessing; s.chargeWrapMode = chargeWrap; s.askBloodOnTests = askBloodOnTests; s.sufferingMode = suffering
+        s.pace = pace; s.endPauseMs = endPauseMs; s.askBlessing = askBlessing; s.chargeWrapMode = chargeWrap; s.askBloodOnTests = askBloodOnTests; s.sufferingMode = suffering
         return s
     }
 

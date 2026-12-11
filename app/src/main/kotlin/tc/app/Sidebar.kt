@@ -278,6 +278,8 @@ internal fun Sidebar(
     unitsSel: Int? = null, setUnitsSel: (Int?) -> Unit = {},
     onUndo: () -> Unit = {}, onRestart: () -> Unit = {},
     sinPick: Map<Int, Int> = emptyMap(), setSinPick: (Map<Int, Int>) -> Unit = {},
+    /** Why the last Activation ended, while the game waits before the next one (null otherwise). */
+    endText: String? = null,
 ) {
     var confirmQuit by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
@@ -320,7 +322,7 @@ internal fun Sidebar(
             when (tab) {
                 1 -> LogBody(view)
                 2 -> UnitsBody(view, unitsSel, setUnitsSel)
-                else -> ActionBody(s, prompt, view, selected, select, dashOn, setDash, armed, setArmed, castSpell, setCastSpell, ::stale, previewId, setPreview, preview, sinPick, setSinPick)
+                else -> ActionBody(s, prompt, view, selected, select, dashOn, setDash, armed, setArmed, castSpell, setCastSpell, ::stale, previewId, setPreview, preview, sinPick, setSinPick, endText = endText)
             }
         }
 
@@ -378,11 +380,17 @@ private fun ActionBody(
     castSpell: String?, setCastSpell: (String?) -> Unit, stale: () -> Boolean,
     previewId: Int? = null, setPreview: (Int?) -> Unit = {}, preview: tc.engine.play.Preview? = null,
     sinPick: Map<Int, Int> = emptyMap(), setSinPick: (Map<Int, Int>) -> Unit = {},
+    /** Why the last Activation ended, while the game waits before the next one (null otherwise). */
+    endText: String? = null,
 ) {
     val listState = rememberLazyListState()
     when (p) {
         Prompt.Starting -> Text("Setting up the game...", color = P.ash, modifier = Modifier.padding(14.dp))
-        Prompt.Watching -> Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Prompt.Watching -> if (endText != null) Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("ACTIVATION ENDS", color = P.brass, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text(endText, color = P.bone, fontSize = 13.sp)
+            Text("The next Activation starts in a moment. Tap the map to go on now.", color = P.ash, fontSize = 12.sp)
+        } else Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("OPPONENT'S TURN", color = P.crimson, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text("Watch the map: each move and attack is shown as it happens. The NORMAL / FAST / NO ANIM button above changes the pace.", color = P.ash, fontSize = 12.sp)
         }

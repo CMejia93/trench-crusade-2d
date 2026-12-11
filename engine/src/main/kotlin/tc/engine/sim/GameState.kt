@@ -119,6 +119,13 @@ class ActivationFlags {
     var dashLeft = 0
     var dashOpen = false
     var ended = false
+    /** Why the Activation ended, when a rule ended it ([endAct]); the final reason is settled by [endActivation]. */
+    var endReason: EndReason? = null
+    var endDetail: String? = null
+    /** The side's player chose End while other ACTIONS were still legal ([Game.play]). */
+    var endChosen = false
+    /** [Game.play]'s guard of [ActivationEnd.ACTION_LIMIT] ACTIONS stopped the Activation. */
+    var hitLimit = false
     /** Shoot ACTIONS taken and the weapon of the last one (Submachine Gun Quick Bursts). */
     var shots = 0
     var lastShot = ""
@@ -287,6 +294,10 @@ class GameState(
     internal var lastHitSum = 0
     /** Receives every move, attack and special ACTION after it happened (a UI animates them). */
     var motion: ((Motion) -> Unit)? = null
+    /** Receives the end of each Activation with its reason (a UI shows it); the last one is kept in [lastEnd]. */
+    var activationEnded: ((ActivationEnd) -> Unit)? = null
+    var lastEnd: ActivationEnd? = null
+        internal set
 
 
     // ---------- queries ----------

@@ -90,7 +90,7 @@ private fun GameState.lanxCarriers(side: Int) = models.filter { it.side == side 
 private fun GameState.lanxAffects(m: ModelState) = "DEMONIC" !in m.def.keywords && "BLACK GRAIL" !in m.def.keywords
 fun GameState.lanxRisky(m: ModelState) = lanxAffects(m) && lanxCarriers(1 - m.side).any { cheb(it.pos, m.pos) <= 8 }
 /** A Success Roll the Lanx made Risky has failed: the activation ends. */
-internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { act.ended = true; note("  Irresistible Delights: the failed Success Roll was Risky; ${name(m)}'s activation ends") } }
+internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { endAct(EndReason.RISKY_FAILED, "Irresistible Delights"); note("  Irresistible Delights: the failed Success Roll was Risky; ${name(m)}'s activation ends") } }
 /**
  * Irresistible Delights: when a bearer activates, every other model within 8" without BLACK GRAIL or DEMONIC makes a forced move of 3" straight toward it, nearest first
  * (free strikes as for any forced move). Climbs of more than 1" and drops stop the move; Dangerous ground and Diving Charges are not simulated.
@@ -149,7 +149,7 @@ internal fun GameState.taediumSwap(m: ModelState, what: String, dice: Int, alrea
 internal fun GameState.taediumOutcome(m: ModelState, swapped: Boolean, ok: Boolean) {
     if (!swapped || m.id != active?.id) return
     if (ok) { if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All") }
-    else { riskyFailed = true; act.ended = true; note("  Taedium Operandi: the failed Risky roll ends ${name(m)}'s activation") }
+    else { riskyFailed = true; endAct(EndReason.RISKY_FAILED, "Taedium Operandi"); note("  Taedium Operandi: the failed Risky roll ends ${name(m)}'s activation") }
 }
 /** Iscariot's Rope, Unsummon: the model takes itself Out of Action (as with any non-attack Out of Action, a scenario that scores them gives the opponent the points). The Trauma Step is a campaign matter. */
 internal fun GameState.unsummon(m: ModelState) {
@@ -157,7 +157,7 @@ internal fun GameState.unsummon(m: ModelState) {
     m.status = Status.OUT
     note("${name(m)} unsummons itself with Iscariot's Rope: Out of Action")
     if (scenario.vpPerTenDucatsTaken) vp[1 - m.side] += (cost(m) + 9) / 10
-    if (m.id == active?.id) act.ended = true
+    if (m.id == active?.id) endAct(EndReason.OUT_OF_ACTION)
     checkElimination()
 }
 

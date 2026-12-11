@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import tc.engine.play.EndNote
 import tc.engine.play.Fx
 import tc.engine.play.InteractiveSession
 import tc.engine.play.Preview
@@ -56,15 +57,27 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val handler = remember { Handler(Looper.getMainLooper()) }
     var snap by remember { mutableStateOf(Snap(s.prompt, s.view, 0)) }
     var fx by remember { mutableStateOf<Fx?>(null) }
+    // Why the last Activation ended (the engine's reason): shown over the map while the game waits, then for a moment more.
+    var endNote by remember { mutableStateOf<EndNote?>(null) }
     DisposableEffect(s) {
         // a new session (undo, restart) replaces the old one: show its state, not the old prompt
-        snap = Snap(s.prompt, s.view, snap.n + 1); fx = null
+        snap = Snap(s.prompt, s.view, snap.n + 1); fx = null; endNote = null
+        s.endPauseMs = Settings.endPauseMs
         s.listener = { p -> handler.post { snap = Snap(p, s.view, snap.n + 1) } }
         // Each move or attack: show the new state and play its animation; the game thread waits for it.
         s.fxListener = { f, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); fx = f } }
+        // An Activation ended: the game thread waits endPauseMs (a tap skips it) before the next one starts.
+        s.endListener = { n, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); endNote = n } }
         if (s.prompt == Prompt.Starting && !s.running) s.start()
-        onDispose { s.listener = null; s.fxListener = null }
+        onDispose { s.listener = null; s.fxListener = null; s.endListener = null }
     }
+    LaunchedEffect(endNote?.id) {
+        val n = endNote ?: return@LaunchedEffect
+        // readable for the whole wait; with the wait off it still shows briefly (nothing waits for it)
+        kotlinx.coroutines.delay(maxOf(n.pauseMs + 400, 1500).toLong())
+        if (endNote?.id == n.id) endNote = null
+    }
+    fun skipPause() { s.skipPause(); endNote = null }
     val prompt = snap.prompt
     val view = snap.view
 
@@ -152,6 +165,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
 
     // Reads the session's live prompt rather than anything captured earlier, so it can never be out of date.
     fun tap(p: Pos) {
+        if (s.pausing) { skipPause(); return }     // a tap during the wait after an Activation only skips the wait
         val cur = s.prompt
         val v = s.view
         tapNote = ""
@@ -299,6 +313,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             Box(mod) {
                 board(Modifier.fillMaxSize())
                 Column(Modifier.align(Alignment.TopCenter).padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    endNote?.let { n -> EndToast(n, { skipPause() }) }
                     armedOption?.let { o ->
                         val open = Modifier.clickable { if (o.explain.isNotEmpty()) explainItems = o.explain }
                         if (o.route != null) ChargeBar(o, moveOf, open)
@@ -347,6 +362,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 previewId, { previewId = it }, preview, showLogTab = true, tools = tools, unitsSel = unitsSel, setUnitsSel = { unitsSel = it },
                 sinPick = sinPick, setSinPick = { sinPick = it },
                 onUndo = { s.undone()?.let(onSwap) }, onRestart = { onSwap(s.restarted()) },
+                endText = endNote?.takeIf { it.pauseMs > 0 && prompt is Prompt.Watching }?.text,
             )
         }
         if (wide) Row(Modifier.fillMaxSize()) {

@@ -406,7 +406,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
     val closest = enemiesOf(m).filter { board.hasLos(m.pos, it.pos) }.minOfOrNull { cheb(m.pos, it.pos) }
     if (hatred && closest != null && cheb(m.pos, t.pos) > closest) {
         // Charge of Hatred: charging anything but the closest visible enemy needs a Risky roll first.
-        if (!riskySuccess(m, rng, 0, "CHARGE OF HATRED")) { act.movedOrCharged = true; act.ended = true; return }
+        if (!riskySuccess(m, rng, 0, "CHARGE OF HATRED")) { act.movedOrCharged = true; endAct(EndReason.RISKY_FAILED, "CHARGE OF HATRED"); return }
     }
     act.movedOrCharged = true; act.charged = true; m.chargedThisTurn = true
     // SKIRMISHER: the target may move away before the charge move; a model left in the way is then selected in its place (and may evade in turn).
@@ -456,7 +456,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
             note("  Diving Charge fails: ${name(m)} is taken Down and must take a Falling Injury Roll")
             m.status = Status.DOWN; addBlood(m, 1)
             fallInjury(m, fell, rng)
-            act.ended = true
+            endAct(EndReason.RISKY_FAILED, "DIVING CHARGE")
         }
     }
 }
@@ -488,7 +488,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
         if (board.dangerous(m.pos) && !wasDanger && !riskySuccess(m, rng, 0, "RISKY WIRE")) {
             note("  ${name(m)} fails a Risky roll in Dangerous terrain")
             applyHazardInjury(m, 0, rng, "is injured", fire = board.ablaze(m.pos))
-            act.ended = true; return
+            endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
         }
         if (mines.isNotEmpty()) checkMines(m, rng)
         return
@@ -496,7 +496,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
     var rolledDanger = board.dangerous(m.pos)
     for (c in cells) {
         if (climbs(m.pos, c) && !riskySuccess(m, rng, agile(m) + (if (data.gearOf(m.def).any { "MOUNTAINEER" in it.tags }) 1 else 0) + (if ("sappers-corps" in m.def.abilities) 1 else 0), "RISKY CLIMB")) {
-            act.ended = true; note("  ${name(m)} fails a Risky roll climbing at ${c.x},${c.y}: activation ends"); return
+            endAct(EndReason.RISKY_FAILED, "RISKY CLIMB"); note("  ${name(m)} fails a Risky roll climbing at ${c.x},${c.y}: activation ends"); return
         }
         val from = m.pos
         m.pos = c
@@ -506,7 +506,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
             if (!riskySuccess(m, rng, 0, "RISKY WIRE")) {
                 note("  ${name(m)} fails a Risky roll in Dangerous terrain")
                 applyHazardInjury(m, 0, rng, "is injured", fire = board.ablaze(m.pos))
-                act.ended = true; return
+                endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
             }
         }
         val d = drop(from, c)
@@ -570,7 +570,7 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
     act.movedOrCharged = true
     if (sideHas(m.side, "burning-shame")) models.filter { it.side != m.side && it.alive && it.blessing < 6 }.maxByOrNull { data.totalCost(it.def) }?.let { addBlessing(it); note("  Burning Shame: ${name(it)} gains a Blessing Marker") }
     if (enemiesOf(m).any { near(it, m) && data.gearOf(it.def).any { g -> "TAKWIN BIRD" in g.tags } } && !riskySuccess(m, rng, 0, "CAUSE CONFUSION")) {
-        act.ended = true; note("  Takwin Anqa Bird: ${name(m)} cannot retreat and its activation ends"); return
+        endAct(EndReason.RISKY_FAILED, "CAUSE CONFUSION"); note("  Takwin Anqa Bird: ${name(m)} cannot retreat and its activation ends"); return
     }
     note("${name(m)} retreats ${m.pos.x},${m.pos.y} -> ${to.x},${to.y}")
     val slashing = act.slashed && m.id == active?.id
@@ -586,7 +586,7 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
         repeat(if (w.kind == WeaponKind.MELEE) cleaveCount(w, e) else 1) { if (!over && m.alive && m.status == Status.ACTIVE && !m.slipped) resolveAttack(e, w, m, rng) }
         if (over) return
         if (m.slipped) { m.slipped = false; note("  the retreat ends after the Time Slip"); return }
-        if (m.status != Status.ACTIVE) { act.ended = true; note("  retreat fails"); return }
+        if (m.status != Status.ACTIVE) { endAct(EndReason.TAKEN_DOWN); note("  retreat fails"); return }
     }
     walk(m, movePlan(m, to, retreat = true)?.cells ?: listOf(to), rng, "retreat")
 }
@@ -598,7 +598,7 @@ private fun GameState.checkMines(m: ModelState, rng: Rng): Boolean {
         if ("defuse-mine" in m.def.abilities) {
             val own = mine.setter == m.id
             if (own || riskySuccess(m, rng, 0, "DEFUSE MINE")) { mines.remove(mine); note("${name(m)} defuses the mine"); continue }
-            note("${name(m)} fails to defuse the mine (1.1: it does not detonate); the move ends"); act.ended = true; return false
+            note("${name(m)} fails to defuse the mine (1.1: it does not detonate); the move ends"); endAct(EndReason.RISKY_FAILED, "DEFUSE MINE"); return false
         }
         if ("NEGATE MINED" in m.def.keywords) continue
         mines.remove(mine)

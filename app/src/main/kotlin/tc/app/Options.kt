@@ -51,6 +51,7 @@ private fun ChoiceRow(title: String, note: String, content: @Composable RowScope
 fun OptionsScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     var pace by remember { mutableStateOf(Settings.pace) }
+    var endPause by remember { mutableStateOf(Settings.endPauseMs) }
     var ask by remember { mutableStateOf(Settings.askBlessing) }
     var wrap by remember { mutableStateOf(Settings.chargeWrap) }
     var confirm by remember { mutableStateOf(Settings.confirmLeave) }
@@ -74,6 +75,9 @@ fun OptionsScreen(onBack: () -> Unit) {
         Section("In a match") {
             ChoiceRow("Animation speed", "How long moves, attacks and the opponent's actions are shown. You can still change it during a match.") {
                 listOf("Normal" to 1.0, "Fast" to 0.5, "None" to 0.0).forEach { (l, v) -> Chip(l, pace == v, { pace = v; Settings.setPace(v) }) }
+            }
+            ChoiceRow("Pause after an Activation", "When a model's Activation ends, why it ended is shown and the game waits this long before the next one. A tap on the map skips the wait.") {
+                listOf("Off" to 0, "0.5 s" to 500, "1 s" to 1000, "2 s" to 2000).forEach { (l, v) -> Chip(l, endPause == v, { endPause = v; Settings.setEndPause(v) }) }
             }
             SwitchRow("Ask before spending Blessing Markers", "A prompt before each Success Roll of a model that holds Blessing Markers. Off: only the markers you set aside are spent.", ask) { ask = it; Settings.setAskBlessing(it) }
             SwitchRow("Ask before enemy Success Rolls", "A window to spend an enemy's Blood Markers (-1 DICE each) before its Dashes, climbs and other Success Rolls that do not attack a model. Off: you only get the choice when you are attacked.", bloodAsk) { bloodAsk = it; Settings.setAskBloodOnTests(it) }
@@ -113,7 +117,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             }
             TacticalButton("Reset all options", {
                 Settings.resetAll(ctx)
-                pace = Settings.pace; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; suffering = Settings.suffering
+                pace = Settings.pace; endPause = Settings.endPauseMs; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; suffering = Settings.suffering
                 awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
                 style = Settings.style; ducats = Settings.ducats; sizes = Settings.baseSizes; games = Settings.simGames
             }, Modifier.fillMaxWidth(), filled = false)

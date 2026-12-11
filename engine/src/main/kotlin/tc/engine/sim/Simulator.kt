@@ -25,12 +25,15 @@ class Game(val state: GameState, private val ais: Array<out Player>) {
                 val m = ai.pickModel(state, state.candidates(side), rng)
                 state.beginActivation(m, rng)
                 var guard = 0
-                while (!state.over && state.active != null && guard++ < 12) {
-                    val a = ai.pickAction(state, state.legalActions(), rng)
-                    if (a is Action.End) break
+                while (!state.over && state.active != null && guard++ < ActivationEnd.ACTION_LIMIT) {
+                    val legal = state.legalActions()
+                    val a = ai.pickAction(state, legal, rng)
+                    // the player chose to end it while other ACTIONS were legal (with only End left, the engine settles "no ACTIONS left")
+                    if (a is Action.End) { if (legal.size > 1) state.act.endChosen = true; break }
                     state.apply(a, rng)
                     afterAction?.invoke(state)
                 }
+                if (guard > ActivationEnd.ACTION_LIMIT) state.act.hitLimit = true
                 state.endActivation()
             }
             if (!state.over) state.endTurn(rng)

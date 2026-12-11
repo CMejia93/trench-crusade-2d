@@ -173,16 +173,16 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
         val x = maxOf(kw, if (data.gearOf(m.def).any { it.id == "jawed-bascinet" } && enemiesOf(m).any { near(it, m) }) 3 else 0)
         if (x > 0 && m.blood > 0 && !presenceBlocks(m)) { val n = minOf(x, m.blood); m.blood -= n; note("  REGENERATE: ${name(m)} removes $n Blood Marker(s)") }
     }
-    if (m.status == Status.DOWN && m.def.baseMm <= 40 && enemiesOf(m).any { "pin" in it.def.abilities && near(it, m) }) { act.ended = true; note("${name(m)} is pinned by a Lion of Jabir and cannot stand up") }
+    if (m.status == Status.DOWN && m.def.baseMm <= 40 && enemiesOf(m).any { "pin" in it.def.abilities && near(it, m) }) { endAct(EndReason.STAYS_DOWN, "Pin, Lion of Jabir"); note("${name(m)} is pinned by a Lion of Jabir and cannot stand up") }
     else if (m.status == Status.DOWN && rng != null && "ARTIFICIAL" !in m.def.keywords && enemiesOf(m).any { "horn-of-luxuria" in it.def.gear && it.onTable && it.alive && cheb(it.pos, m.pos) <= 4 } && !raptInPleasure(m, rng)) {
-        act.ended = true; note("  ${name(m)} cannot tear itself away from the Horn of Luxuria and stays Down")
+        endAct(EndReason.STAYS_DOWN, "Rapt in Pleasure, Horn of Luxuria"); note("  ${name(m)} cannot tear itself away from the Horn of Luxuria and stays Down")
     }
     else if (m.status == Status.DOWN) { m.status = Status.ACTIVE; act.standingUp = true; note("${name(m)} stands up") }
     // Activating a model that is standing in Dangerous terrain needs a Risky Success Roll.
     if (rng != null && board.dangerous(m.pos) && !riskySuccess(m, rng, 0, "RISKY TERRAIN")) {
         note("  ${name(m)} fails a Risky roll in Dangerous terrain")
         applyHazardInjury(m, 0, rng, "is injured", fire = board.ablaze(m.pos))
-        act.ended = true
+        endAct(EndReason.RISKY_FAILED, "RISKY TERRAIN")
     }
     note("> ${name(m)} activates at ${m.pos.x},${m.pos.y} (Move ${m.def.move}\"${if (act.standingUp) ", standing up${if ("relentless" in m.def.abilities) "" else ": half movement"}" else ""})")
     motion?.invoke(Motion.Activate(m.id))
@@ -238,6 +238,7 @@ fun GameState.endActivation() {
     if (m != null && m.alive && "oppressive-brilliance" in m.def.abilities)
         for (e in enemiesOf(m).filter { cheb(it.pos, m.pos) <= 8 }) { addBlood(e, 1, m); note("  Oppressive Brilliance: +1 Blood Marker on ${name(e)}") }
     active = null; checkTrenchRaid()
+    if (m != null) { val e = settleEnd(m); lastEnd = e; activationEnded?.invoke(e) }
 }
 
 /**
@@ -385,7 +386,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
     if (a is Action.Dash) act.moveOpen = false
     if (a is Action.Move) act.dashOpen = false
     when (a) {
-        is Action.End -> { act.ended = true; note("  ${name(m)} ends its activation") }
+        is Action.End -> { if (legalActions().size > 1) act.endChosen = true; act.ended = true; note("  ${name(m)} ends its activation") }
         is Action.Move -> {
             val budget = moveBudget()
             val plan = movePlan(m, a.to, budget = budget)!!
@@ -412,7 +413,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
                 if (act.ended) act.dashOpen = false
             } else {
                 note("${name(m)} fails the Risky roll to Dash: activation over")
-                act.ended = true
+                endAct(EndReason.RISKY_FAILED, "RISKY DASH")
             }
         }
         is Action.Charge -> doCharge(m, model(a.targetId), a.dive, rng, a.second)
@@ -427,8 +428,8 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
     acediaActive = false
     if (m.lured != null && (a is Action.Move || a is Action.Retreat || a is Action.Charge)) { m.avoidId = m.lured!!.id; m.lured = null }
     // Inspiring Relic: the bearer does not end its activation after a failed Risky Success Roll
-    if (riskyFailed && !wasEnded && act.ended && m.status == Status.ACTIVE && data.gearOf(m.def).any { "INSPIRING RELIC" in it.tags }) { act.ended = false; note("  ${name(m)}'s Inspiring Relic: the activation does not end") }
-    if (m.status != Status.ACTIVE) act.ended = true       // a model that is Down (or gone) cannot act any more this turn
+    if (riskyFailed && !wasEnded && act.ended && m.status == Status.ACTIVE && data.gearOf(m.def).any { "INSPIRING RELIC" in it.tags }) { act.ended = false; act.endReason = null; act.endDetail = null; note("  ${name(m)}'s Inspiring Relic: the activation does not end") }
+    if (m.status != Status.ACTIVE) endAct(if (m.status == Status.OUT) EndReason.OUT_OF_ACTION else EndReason.TAKEN_DOWN)       // a model that is Down (or gone) cannot act any more this turn
     allAreBeneathMe(m)
 }
 

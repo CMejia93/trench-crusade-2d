@@ -132,3 +132,33 @@ internal fun ExplainDialog(items: List<Explanation>, onClose: () -> Unit) {
         containerColor = P.slate,
     )
 }
+
+/**
+ * Why the last Activation ended, over the top of the map (the engine's reason, as [tc.engine.play.EndNote] carries it). Brass for the
+ * player's models, crimson for the opponent's; while the game waits a bar runs down, and a tap on the toast (or the map) skips the wait.
+ */
+@Composable
+internal fun EndToast(note: tc.engine.play.EndNote, onTap: () -> Unit, modifier: Modifier = Modifier) {
+    val stripe = if (note.mine) P.brass else P.crimson
+    val left = remember(note.id) { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(note.id) {
+        if (note.pauseMs > 0) left.animateTo(0f, androidx.compose.animation.core.tween(note.pauseMs, easing = androidx.compose.animation.core.LinearEasing))
+        else left.snapTo(0f)
+    }
+    Row(
+        modifier.widthIn(max = 340.dp).clip(RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.94f)).border(1.dp, stripe.copy(alpha = 0.7f), RoundedCornerShape(4.dp))
+            .clickable { onTap() }.height(IntrinsicSize.Min),
+    ) {
+        Box(Modifier.width(4.dp).fillMaxHeight().background(stripe))
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("ACTIVATION ENDS · TURN ${note.end.turn}", color = stripe, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text(note.text, color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 3)
+            if (note.pauseMs > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(P.hair)) {
+                    Box(Modifier.fillMaxWidth(left.value).fillMaxHeight().background(stripe))
+                }
+                Text("tap to continue", color = P.ash, fontSize = 10.sp)
+            }
+        }
+    }
+}

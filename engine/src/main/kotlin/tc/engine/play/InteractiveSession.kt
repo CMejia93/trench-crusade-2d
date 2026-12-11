@@ -156,6 +156,12 @@ data class CastView(
 /** One animation the UI should play. `ms` is how long the game thread waits for it; `text` is a caption for the opponent's actions. */
 data class Fx(val id: Int, val motion: tc.engine.sim.Motion, val ms: Int, val byAi: Boolean, val text: String)
 
+/**
+ * The end of an Activation as the player sees it: the engine's reason ([tc.engine.sim.ActivationEnd]), the model, whether it is the player's,
+ * the sentence to show and how long the game waits before the next Activation (0: no wait).
+ */
+data class EndNote(val id: Int, val end: tc.engine.sim.ActivationEnd, val name: String, val mine: Boolean, val text: String, val pauseMs: Int)
+
 /** What a unit could do from where it stands, for previewing before it is activated. */
 data class Preview(
     val modelId: Int, val moveCells: Set<Pos>, val dashCells: Set<Pos>,
@@ -305,6 +311,16 @@ class InteractiveSession(
     @Volatile var listener: ((Prompt) -> Unit)? = null
     /** Called on the game thread for each move or attack; the game thread then waits for the animation. */
     @Volatile var fxListener: ((Fx, Prompt, ViewState) -> Unit)? = null
+    /** Called on the game thread when an Activation ends; the game thread then waits [endPauseMs] (or until [skipPause]) before the next Activation. */
+    @Volatile var endListener: ((EndNote, Prompt, ViewState) -> Unit)? = null
+    /**
+     * How long the game waits after an Activation ends so its reason can be read (ms; 0 for no wait). Only this session waits: the game state,
+     * the dice and the AI's choices are the same with any value, and headless simulations have no session and no wait.
+     */
+    @Volatile var endPauseMs = 1000
+    @Volatile private var pauseLatch: java.util.concurrent.CountDownLatch? = null
+    /** True while the game waits after an Activation ended. */
+    val pausing: Boolean get() = pauseLatch != null
     /** Animation and pause length multiplier: 1 normal, 0.5 fast, 0 none. */
     @Volatile var pace = 1.0
     /** What happens when a charge of yours could carry on round its target (see [Prompt.ChargeWrap]). Only matters when the session prompts at all. */
@@ -338,6 +354,7 @@ class InteractiveSession(
         state.baseSizes = baseSizes
         state.rollListener = { rollLog.add(it) }
         state.motion = { onMotion(it) }
+        state.activationEnded = { onActivationEnd(it) }
         state.multiStepSide = humanSide
         players = Array(2) { if (it == humanSide) Human() else HeuristicAi(aiStyle) }
     }
@@ -432,6 +449,8 @@ class InteractiveSession(
     fun chargeWrap(o: WrapOption) = answer(WrapChoice(o.to))
     /** Answers a [Prompt.ChargeWrap]: stop at the first contact. */
     fun stayPut() = answer(NoWrap)
+    /** Cuts short the wait after an Activation ended (a tap). Does nothing when the game is not waiting. */
+    fun skipPause() { pauseLatch?.countDown() }
     /** Ask before each Success Roll of a model that holds Blessing Markers. Off: only the markers set aside with [blessNext] are spent on rolls. */
     @Volatile var askBlessing = true
     /** Blessing Markers the player has set aside for the next Success Roll of the model they activate (cleared when the next model is picked). */
@@ -508,6 +527,28 @@ class InteractiveSession(
         val v = snapshot(); view = v
         l(fx, prompt, v)
         try { Thread.sleep(ms.toLong()) } catch (e: InterruptedException) { throw Stop() }
+    }
+
+    /** The engine reports why an Activation ended: log it, show it and hold the next Activation for [endPauseMs]. */
+    private fun onActivationEnd(e: tc.engine.sim.ActivationEnd) {
+        if (stopped.get()) throw Stop()
+        val m = state.model(e.modelId)
+        val mine = m.side == humanSide
+        // CHOSEN: the engine knows a side's player ended it; this session knows which side is the human's and which the AI's
+        val text = e.message(m.def.name, byHuman = mine)
+        log.add("Activation ends: $text")
+        historyLog.add(HistoryEntry(e.turn, m.id, "Activation ends: $text"))
+        if (replaying) return
+        val l = endListener ?: return
+        val ms = endPauseMs.coerceAtLeast(0)
+        val latch = java.util.concurrent.CountDownLatch(1)
+        // while the game waits nothing can be answered: the old ACTION buttons give way to the watching panel
+        if (ms > 0) { pauseLatch = latch; prompt = Prompt.Watching }
+        val v = snapshot(); view = v
+        l(EndNote(++fxId, e, m.def.name, mine, text, ms), prompt, v)
+        if (ms <= 0) return
+        try { latch.await(ms.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { throw Stop() } finally { pauseLatch = null }
+        if (stopped.get()) throw Stop()
     }
 
     /** What `m` could do from where it stands. Only valid while a PickModel prompt is open (the game thread is paused). */
@@ -609,7 +650,7 @@ class InteractiveSession(
 
     private fun again(seed: Long, replay: List<Step>): InteractiveSession {
         val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, baseSizes, replay)
-        n.pace = pace; n.askBlessing = askBlessing; n.chargeWrapMode = chargeWrapMode; n.askBloodOnTests = askBloodOnTests; n.sufferingMode = sufferingMode; n.perversionMode = perversionMode
+        n.pace = pace; n.endPauseMs = endPauseMs; n.askBlessing = askBlessing; n.chargeWrapMode = chargeWrapMode; n.askBloodOnTests = askBloodOnTests; n.sufferingMode = sufferingMode; n.perversionMode = perversionMode
         return n
     }
 

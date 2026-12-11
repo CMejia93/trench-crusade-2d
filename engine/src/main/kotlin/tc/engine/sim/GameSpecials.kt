@@ -245,10 +245,10 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
     val t = if (a.targetId >= 0) model(a.targetId) else null
     motion?.invoke(Motion.Special(m.id, castLabel(a), a.targetId, FxStyle.spell(a.spell, "SPELL" in (data.rules[a.spell]?.tags ?: emptyList()))))
     when (a.spell) {
-        "aim" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "AIM")) { act.aimed = true; note("${name(m)} takes aim: +2 DICE on Ranged Attacks this activation") } else act.ended = true
+        "aim" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "AIM")) { act.aimed = true; note("${name(m)} takes aim: +2 DICE on Ranged Attacks this activation") } else endAct(EndReason.RISKY_FAILED, "AIM")
         "god-is-with-us" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "GOD IS WITH US!")) {
             addBlessing(t!!); note("${name(m)} blesses ${name(t)}: a Blessing Marker (${t.blessing})")
-        } else act.ended = true
+        } else endAct(EndReason.RISKY_FAILED, "GOD IS WITH US!")
         "speak-a-blessing" -> {
             val dice = testDice(m, blessRoll(m, actionRoll(m, a)!!.net, false, "SPEAK A BLESSING"), false, "SPEAK A BLESSING")
             val tdm = taediumSwap(m, "SPEAK A BLESSING", dice)
@@ -262,20 +262,20 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "lotus-eater" -> lotusEater(m, a, rng)
         "hellfire-spit" -> doShoot(m, t!!, HELLFIRE_SPIT, rng)
         "unsummon" -> unsummon(m)
-        "hold-your-fire" -> { forcedNext = a.targetId; act.ended = true; note("${name(m)}: Hold Your Fire! The opponent must activate ${name(t!!)} next") }
+        "hold-your-fire" -> { forcedNext = a.targetId; endAct(EndReason.RULE, "Hold Your Fire!"); note("${name(m)}: Hold Your Fire! The opponent must activate ${name(t!!)} next") }
         "treat" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "TREAT")) {
             if (a.cmd == "stand") { t!!.status = Status.ACTIVE; note("${name(m)} stands ${name(t)} up") }
             else if (presenceBlocks(t!!)) note("  ${markerLock(t)}: the Blood Marker cannot be removed from ${name(t)}")
             else { val had = t.blood; t.blood = maxOf(0, t.blood - 1); note("${name(m)} treats ${name(t)}: -1 Blood Marker"); if (had > t.blood) virtuousRewards(m) }
-        } else act.ended = true
+        } else endAct(EndReason.RISKY_FAILED, "TREAT")
         "arise-and-be-healed" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ARISE AND BE HEALED!")) {
             if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note("${name(m)} raises ${name(t)}: it stands up") }
             if (presenceBlocks(t)) note("  ${markerLock(t)}: Markers cannot be removed from ${name(t)}")
             else { val n = (rng.d6() + 1) / 2; val had = t.blood; t.blood = maxOf(0, t.blood - n); note("${name(m)} heals ${name(t)}: -${had - t.blood} Blood Marker(s)"); if (had > t.blood) virtuousRewards(m) }
-        } else act.ended = true
+        } else endAct(EndReason.RISKY_FAILED, "ARISE AND BE HEALED!")
         "away-serpents" -> {
             t!!
-            if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "AWAY SERPENTS!")) { placeDown(t); note("${name(m)} orders ${name(t)} to crawl like a snake: it is taken Down") } else act.ended = true
+            if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "AWAY SERPENTS!")) { placeDown(t); note("${name(m)} orders ${name(t)} to crawl like a snake: it is taken Down") } else endAct(EndReason.RISKY_FAILED, "AWAY SERPENTS!")
         }
         "infanticide" -> {
             t!!.status = Status.OUT
@@ -298,7 +298,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
                 taediumOutcome(m, tdm, okd); okd
             }
             if (ok) { m.devoured = t; t.inside = true; t.status = Status.DOWN; note("${name(m)} devours ${name(t)}!") }
-            else if (t.side != m.side) act.ended = true
+            else if (t.side != m.side) endAct(EndReason.RISKY_FAILED, "DEVOUR THE GUILTY")
             else note("  ${name(m)} fails to devour ${name(t)}")
         }
         "purge" -> {
@@ -332,7 +332,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note("${name(m)}'s 'Ilm al-Mizan: ${name(t)} stands back up at no cost to its movement") }
             val n = (rng.d6() + 1) / 2
             if (t.blood > 0) { if (presenceBlocks(t)) note("  ${markerLock(t)}: the Blood Markers cannot be removed from ${name(t)}") else { t.blood = maxOf(0, t.blood - n); note("${name(m)} restores ${name(t)}: -$n Blood Marker(s)") } }
-        } else act.ended = true
+        } else endAct(EndReason.RISKY_FAILED, "ILM-AL-MIZAN")
         "school-of-medicine" -> {
             val md = testDice(m, actionRoll(m, a)!!.net, false, "SCHOOL OF MEDICINE")
             val rolled = SuccessRoll.rollDetailed(md, rng)
@@ -344,7 +344,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
                 else { val had = t.blood; t.blood = maxOf(0, t.blood - 2); note("${name(m)}'s School of Medicine treats ${name(t)}: -2 Blood Markers"); if (had > t.blood) virtuousRewards(m) }
             }
         }
-        "elemental-change" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ELEMENTAL CHANGE")) { m.element = a.cmd; note("${name(m)} changes its element to ${a.cmd}") } else act.ended = true
+        "elemental-change" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ELEMENTAL CHANGE")) { m.element = a.cmd; note("${name(m)} changes its element to ${a.cmd}") } else endAct(EndReason.RISKY_FAILED, "ELEMENTAL CHANGE")
         "torture" -> {
             act.fought = true
             val td = testDice(m, actionRoll(m, a)!!.net, false, "TORTURE")
@@ -383,7 +383,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             // Submit (Altar of Torment): the Wretched leaves the battlefield and the warband, and the Altar holds a Tortured model.
             val al = altars[a.cmd.toInt()]
             m.status = Status.OUT; m.freed = true; al.victim = m
-            act.ended = true
+            endAct(EndReason.RULE, "Submit")
             note("${name(m)} submits to the Altar of Torment and leaves the warband")
             checkElimination()
         }
@@ -403,7 +403,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             else { m.sin = minOf(6, m.sin + 3); t.status = Status.DOWN; note("  ${name(t)} is taken Down; ${name(m)} gains 3 Sin Markers (${m.sin})") }
         }
         "break-vessel" -> { m.usedUp += "chthonic-vessel"; m.sin += 2; note("${name(m)} breaks the Chthonic Vessel: +2 Sin Markers (${m.sin})") }
-        "fortify" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "FORTIFY")) { m.fortified = true; note("${name(m)} fortifies: COVER until it moves") } else act.ended = true
+        "fortify" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "FORTIFY")) { m.fortified = true; note("${name(m)} fortifies: COVER until it moves") } else endAct(EndReason.RISKY_FAILED, "FORTIFY")
     }
 }
 
@@ -509,7 +509,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
         }
         "entropys-arrow" -> {
             // Spell (Cost 2, Sloth p.40): the Activation ends at once; once every other friendly model has Activated, this one Activates again.
-            m.deferred = true; act.ended = true
+            m.deferred = true; endAct(EndReason.RULE, ActivationEnd.ENTROPYS_ARROW)
             note("  Entropy's Arrow: ${name(m)}'s Activation ends; it will Activate again after the other friendly models")
         }
         "greedy-hearts" -> {
@@ -524,7 +524,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             if (got == 0) note("  Greedy Hearts finds nothing to take")
         }
         "raining-blood" -> for (id in a.cmd.split(',').map { it.toInt() }) { val e = model(id); if (e.alive) { addBlood(e, 1, m); note("  Blood rains on ${name(e)}") } }
-        "call-of-the-flesh" -> { lureCaller = m; act.ended = true }
+        "call-of-the-flesh" -> { lureCaller = m; endAct(EndReason.RULE, "Call of the Flesh") }
         "uncaring-gluttony" -> { t!!.def = data.model(t.def.key + "+~" + a.cmd); note("  ${name(t)} chews up its ${data.rule(a.cmd).name}") }
         "necrotic-gaze" -> {
             t!!

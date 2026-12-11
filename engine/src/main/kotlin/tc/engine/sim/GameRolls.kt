@@ -123,6 +123,6 @@ internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, wh
         val before = t.blood; addBlood(t, 1)
         if (t.blood > before) note("  FIRE: +1 Blood Marker on ${name(t)}")
     }
-    if (t.id == active?.id && t.status != Status.ACTIVE) act.ended = true
+    if (t.id == active?.id && t.status != Status.ACTIVE) endAct(if (t.status == Status.OUT) EndReason.OUT_OF_ACTION else EndReason.TAKEN_DOWN)
     if (outcome == InjuryOutcome.OUT_OF_ACTION) checkElimination()
 }

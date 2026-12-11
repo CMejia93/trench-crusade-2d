@@ -167,7 +167,7 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w: WeaponDef
     // Coin Song: both Ranged Attacks of a 40-Bore Ring Gun were a Success or Critical Success.
     if (w.id == "ring-gun-40") { if (coinSong.size >= 2 && coinSong.all { it }) { addBlessing(m); note("  Coin Song: ${name(m)} gains a Blessing Marker (${m.blessing})") }; coinSong.clear() }
     if (data.gearOf(m.def).any { "INCENDIARY" in it.tags && m.def.ammoOn[it.id] == w.id }) m.usedUp += "incendiary-ammunition"
-    if (("RELOAD" in w.tags || excruciate) && !act.ended) { act.ended = true; note("  ${name(m)} must reload: activation ends") }
+    if (("RELOAD" in w.tags || excruciate) && !act.ended) { endAct(EndReason.RELOAD, if (excruciate && "RELOAD" !in w.tags) "${w.name}, Excruciate" else w.name); note("  ${name(m)} must reload: activation ends") }
 }
 
 /** The cells a Flame Cannon's stream crosses: a straight line from the attacker through the target, up to 12", stopped by a wall or a taller piece. */
@@ -357,8 +357,8 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     }
     if (roll == RollResult.FAILURE) {
         note("${name(a)} $verb ${name(t)} with ${w.name}: miss")
-        if (w.kind == WeaponKind.MELEE && a.id == active?.id && data.gearOf(t.def).any { "TAKWIN BIRD" in it.tags }) { act.ended = true; note("  Takwin Anqa Bird: the failed attack was a Risky roll; ${name(a)}'s activation ends") }
-        if ("RISKY" in w.tags && a.id == active?.id) { act.ended = true; note("  RISKY weapon: the failed Success Roll ends the activation") }
+        if (w.kind == WeaponKind.MELEE && a.id == active?.id && data.gearOf(t.def).any { "TAKWIN BIRD" in it.tags }) { endAct(EndReason.RISKY_FAILED, "Takwin Anqa Bird"); note("  Takwin Anqa Bird: the failed attack was a Risky roll; ${name(a)}'s activation ends") }
+        if ("RISKY" in w.tags && a.id == active?.id) { endAct(EndReason.RISKY_FAILED, "RISKY ${w.name}"); note("  RISKY weapon: the failed Success Roll ends the activation") }
         else if (a.id == active?.id && lanxRisky(a)) lanxFail(a)
         emit(title, a, t, listOfNotNull(hitStep), "MISS", Tone.BAD, attackBase)
         motion?.invoke(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, "MISS", before, FxStyle.of(w)))
@@ -580,7 +580,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         emit(title, a, t, listOfNotNull(hitStep, injStep.copy(verdict = label, tone = tone)), (if (critical) "CRIT HIT" else "HIT") + " - " + label, tone, attackBase)
     }
     note("${name(a)} ${if (w.kind == WeaponKind.RANGED) "shoots" else "strikes"} ${name(t)} with ${w.name}: ${if (r.critical) "critical " else ""}hit${if (bloodbath) " (Bloodbath)" else ""}, ${outcome.name.lowercase().replace('_', ' ')}")
-    if (t.id == active?.id && !t.alive) act.ended = true
+    if (t.id == active?.id && !t.alive) endAct(EndReason.OUT_OF_ACTION)
     if (outcome == InjuryOutcome.OUT_OF_ACTION) checkElimination()
     motion?.invoke(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, when (outcome) {
         InjuryOutcome.NO_EFFECT -> "NO EFFECT"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; InjuryOutcome.DOWN -> "DOWN"; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"
