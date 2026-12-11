@@ -1,0 +1,1825 @@
+{
+ "rulesVersion": "v1.1",
+ "items": {
+  "trench-club": {
+   "keywords": [],
+   "lore": "Trench Clubs are one of the most common weapons of the Great War, as melee combat is frequent and brutal. Usually made of wood with a metal tip from iron, lead or steel, trench clubs often feature spikes and hobnails. Most designs have some form of cord or leather strap at the end to wrap around the user's wrist.",
+   "rules": []
+  },
+  "trench-knife": {
+   "keywords": [
+    "-1 Dice"
+   ],
+   "lore": "Virtually all soldiers carry a trench knife, dagger or other kind of blade for close quarter engagements. It may lack the devastating power of a great maul or other heavier melee weapons, but this humble weapon has taken countless lives during the Great War.",
+   "rules": []
+  },
+  "shovel": {
+   "keywords": [],
+   "lore": "Battlefield shovels allow troops to dig in and fight from cover in virtually any battlefield.",
+   "rules": []
+  },
+  "jezzail": {
+   "keywords": [],
+   "lore": "These long arms are by far the most common weapons carried by the soldiers of the Sultanate of the Great Iron Wall. Their barrels are smoothbore, which limits their accurate range, but this is more than made up for by the fact that this allows them to be loaded with different types of alchemical ammunition made by the Jabirean Alchemists.",
+   "rules": []
+  },
+  "siege-jezzail": {
+   "keywords": [
+    "+1 Injury Dice",
+    "Heavy"
+   ],
+   "lore": "Heavier version of the standard jezzail. It is a large weapon with a shot of lead or iron weighing as much as four pounds, designed to take out even the most powerful enemies with a single shot. Azebs armed with these weapons use tripod stakes when firing them, but the mighty Janissaries often use them as their standard service gun.",
+   "rules": []
+  },
+  "halberd-gun-ranged": {
+   "keywords": [
+    "/24\" Assault",
+    "Block",
+    "Cumbersome"
+   ],
+   "lore": "An invention of the House of Wisdom, this weapon acts both as a symbol of high rank and an excellent weapon in combat.",
+   "rules": []
+  },
+  "halberd-gun-melee": {
+   "keywords": [
+    "/24\" Assault",
+    "Block",
+    "Cumbersome"
+   ],
+   "lore": "An invention of the House of Wisdom, this weapon acts both as a symbol of high rank and an excellent weapon in combat.",
+   "rules": []
+  },
+  "great-sword-axe": {
+   "keywords": [
+    "+1 Injury Dice",
+    "Critical",
+    "Heavy"
+   ],
+   "lore": "Claymores, Zweihanders and even huge battle axes are used in the trenches when bullets fail to stop quick or well-armoured targets. The strikes from these weapons can easily lop off limbs and heads.",
+   "rules": []
+  },
+  "flame-cannon": {
+   "keywords": [
+    "Fire",
+    "Heavy",
+    "Ignore Armour"
+   ],
+   "lore": "A great cannon that shoots a stream of alchemical fire with tremendous force. It has a tendency to overheat and ignite the skin of its artillery crew, but the mighty Brazen Bulls use them as mere handguns. The secret formula used for the fuel of the flame cannons was gleaned from the ruins of lost Constantinople, and is commonly known as Greek fire.",
+   "rules": [
+    {
+     "name": "Greek Fire",
+     "text": "When a Flame Cannon is used to make a Ranged Attack, do not make a Success Roll for the attack. Instead, measure a straight line 1mm wide and up to 12\" long from the attacking model to a point on the ground or a model's base. The line stops if it reaches a terrain piece that is taller than the model making the Attack. Make an Injury Roll for every model (friend or foe) that is touched by the line, apart from the attacking model itself."
+    }
+   ]
+  },
+  "flamethrower": {
+   "keywords": [
+    "-1 Injury Dice",
+    "Fire",
+    "Flamethrower",
+    "Ignore Armour"
+   ],
+   "lore": "A flamethrower is a terrifying Weapon capable of projecting great streams of fire and flammable liquids at a distance. It is ideal for clearing bunkers, trenches and other fortifications, killing in a most horrific way. Consequently, it is greatly favoured by the Heretic forces.",
+   "rules": []
+  },
+  "titan-zulfiqar": {
+   "keywords": [
+    "+2 Injury Modifier",
+    "Critical",
+    "Heavy"
+   ],
+   "lore": "This twin-tongued great sword can weigh up to 300 pounds, only the mighty Brazen Bulls can even lift this monstrous blade, let alone wield it in combat. Its sheer weight and mono-molecule sharpness cuts through even the thickest armour when swung by the superhuman strength of the Takwin monstrosities.",
+   "rules": []
+  },
+  "alaybozan": {
+   "keywords": [
+    "Shrapnel"
+   ],
+   "lore": "This blunderbuss is based on the traditional design of tribal warriors and modernised by the foundries of the Sultanate. It has proven its worth as the preferred weapon of the Sapper Corps, who often fight in close quarters. It shoots a hail of lead bullets and iron shrapnel.",
+   "rules": []
+  },
+  "sword-axe": {
+   "keywords": [
+    "Critical"
+   ],
+   "lore": "Because of the martial traditions of many proud nations and due to the advances in armour technology, swords and axes are extremely popular, especially amongst elite units and officers. They are supremely useful for finishing off downed opponents and causing profusely bleeding wounds.",
+   "rules": []
+  },
+  "great-hammer-maul": {
+   "keywords": [
+    "+1 Injury Modifier",
+    "Heavy"
+   ],
+   "lore": "These are large, cumbersome weapons, often made from sturdy wood with a metal tip of steel, lead or iron of Tartarus. It takes great strength to fight with it for any length of time. They are especially suited for attacking armoured targets.",
+   "rules": []
+  },
+  "polearm": {
+   "keywords": [
+    "Block",
+    "Cumbersome"
+   ],
+   "lore": "Trench pikes, billhooks, spears and other long polearms are excellent defensive weapons, but are cumbersome and heavy.",
+   "rules": []
+  },
+  "arquebus": {
+   "keywords": [
+    "Cumbersome"
+   ],
+   "lore": "A primitive matchlock weapon, simple enough that even a Yoke Fiend is capable of operating it and sturdy enough to be used as a club with which to batter an opponent in a melee.",
+   "rules": [
+    {
+     "name": "Batter",
+     "text": "A model that has an Arquebus can use it as a 2-Handed Melee Weapon."
+    }
+   ]
+  },
+  "blunderbuss": {
+   "keywords": [
+    "Shrapnel"
+   ],
+   "lore": "A firearm of a bygone era, loaded with rusty nails, lead shot, grenade shrapnel and shell pieces.",
+   "rules": []
+  },
+  "pistol": {
+   "keywords": [
+    "Pistol"
+   ],
+   "lore": "Pistols come in a staggering variety, ranging from revolvers to semi-automatic pistols. Heretic forges produce their own, often highly elaborate sidearms. They see extensive use in close-quarter combat.",
+   "rules": []
+  },
+  "shotgun": {
+   "keywords": [
+    "+1 Dice",
+    "Shotgun"
+   ],
+   "lore": "Short-barrelled pump action shotgun loaded with six rounds containing antimony hardened 00 buckshot, the combat shotgun is ideal for short-range engagements, clearing trenches and taking out lightly-armoured infantry. Often featuring stocks made of walnut or other rare wood, it is a custom of the troops to decorate these arms with carvings and inscriptions.",
+   "rules": []
+  },
+  "heavy-flamethrower": {
+   "keywords": [
+    "-1 Injury Dice",
+    "Automatic 2",
+    "Fire",
+    "Flamethrower",
+    "Heavy",
+    "Ignore Armour"
+   ],
+   "lore": "These massive flamethrowers are normally mounted on armoured vehicles, but those possessing uncanny strength may use them as infantry weapons.",
+   "rules": []
+  },
+  "serpent-assault-gun": {
+   "keywords": [
+    "Assault",
+    "Automatic 2",
+    "Gas",
+    "Heavy"
+   ],
+   "lore": "This terrifying and enormous hand cannon contains a portal to the foetid swamps and bogs of the Fifth Circle of Hell. Each bullet it fires is enveloped with an awful gas.",
+   "rules": []
+  },
+  "ophidian-rifle": {
+   "keywords": [
+    "Heavy"
+   ],
+   "lore": "This wheel-lock hunting rifle is produced in the forges of the demon Sabnock, the great marquis of war. Made of both Infernal and Earthly metals and materials, it exists simultaneously in the twisted dimension of Hell as well as on Earth. A thing that should not be, the shots of this firearm pervert the laws of God, so targets taking cover are easier to hit, and firing over great distances aids the user of this Hell-made rifle instead of hindering their aim.",
+   "rules": [
+    {
+     "name": "Unnatural Inversion",
+     "text": "Add +1 DICE to roll for attacks made with this weapon if the Cover or Long Range modifiers apply to the attack, instead of adding -1 DICE. Note that this means you add +2 DICE to the roll if both modifiers apply to the attack."
+    }
+   ]
+  },
+  "hellblade": {
+   "keywords": [
+    "+1 Injury Dice",
+    "Fire"
+   ],
+   "lore": "Crafted from iron ore from the mines of Dis in Inferno, this weapon burns with the unquenchable fires of Hell.",
+   "rules": []
+  },
+  "headtaker": {
+   "keywords": [],
+   "lore": "Said to contain a tiny sliver of the stone that Cain used to murder Abel, this weapon allows its wielder to identify any point in the body of their enemy that would bring it instant and agonising death. This makes it a superb ambush weapon much favoured by the Hunters of the Left-Hand Path.",
+   "rules": [
+    {
+     "name": "Ambush Weapon",
+     "text": "Add a +2 INJURY MODIFIER to rolls made for this weapon if the target has not yet been Activated this Turn."
+    }
+   ]
+  },
+  "malebranche-sword": {
+   "keywords": [
+    "Deadly",
+    "Heavy"
+   ],
+   "lore": "These forked Abyssal swords are terrible weapons as well as symbols of prestige. They are given to demons who have performed great deeds in the service of the Court and were once carried by fallen seraphim in battles against Heaven.",
+   "rules": []
+  },
+  "torture-instrument": {
+   "keywords": [],
+   "lore": "Great scourges made from living spines, red-hot rods, man-catchers, and other tools of torment fashioned by the sadistic smiths of Dis are widely used by the Court's warbands. Their main function is not to kill, but to cause as much agonising pain as possible. Forged in hellfire and quenched in the black waters of the River Styx, their wounds cause suffering that lasts for days.",
+   "rules": [
+    {
+     "name": "Agonising Injuries",
+     "text": "When you make an Injury Roll for an attack made with a Torture Instrument, roll 1D6 instead of 2D6, but then double the number of BLOOD MARKERS that are caused by the roll (if there are any). Any +INJURY DICE or -INJURY DICE that applied to the Injury Roll will apply normally, except that you pick the single highest or lowest dice in the roll instead of the 2 highest or lowest. Note that when you make a Bloodbath Roll for an attack made with a Torture Instrument, you only roll 2D6 instead of 3D6, but you can then double the number of BLOOD MARKERS that are caused by the roll. VM ª–Goetic Powers List–= All of the Goetic Powers that can be used by models in a Court of the Seven\u0002Headed Serpent Warband are described here. Most Goetic Powers can only be taken by specific models and/or by models from Warbands that are dedicated to a specific Deadly Sin. Any such stipulations are included in the description for each of the Powers. In addition, each Power has a cost in ."
+    }
+   ]
+  },
+  "bow-of-lethe-poison": {
+   "keywords": [
+    "Assault"
+   ],
+   "lore": "This bow is grown by the Hunters of the Left-Hand Path out of their own flesh. It can be tipped with deadly poison made from the blood of the nameless beasts that the Hunters stalk in the wastelands of Hell, or it can shoot one of the iron bolts of Pandemonium, that weigh nine tonnes on Earth.",
+   "rules": [
+    {
+     "name": "Special Ammunition",
+     "text": "Before making an Injury Roll for an attack made with a Bow of Lethe, you must choose if the roll will have the +2 INJURY DICE Keyword or the IGNORE ARMOUR Keyword. Left-Hand Path | Spell (Cost 2) | Hunter of the Left-Hand Path Only You can cast this spell when the spellcaster takes a Move, Charge, Retreat or Dash ACTION and moves into contact with a terrain piece. If you do so, you can interrupt the spellcaster's move to remove them from the battlefield and then redeploy them in contact with another terrain piece and more than 1\" from any enemy models, unless the spellcaster is making a charge. If the spell is cast during a charge, the spellcaster must redeploy closer to the target than it was before it was removed from the battlefield. You can then carry on with the spellcaster's move as normal. This spell can be cast more than once during the course of a single ACTION (you must pay its cost each time it is cast). If it is cast as part of a charge, the spellcaster must still start the charge within 12\" of the target model. Oracle Beast Cloak | Spell (Cost 3) | Hunter of the Left-Hand Path Only You can cast this spell once per Turn after an Injury Roll is made for the spellcaster. If you do so, the result of the Injury Roll is changed to a No Effect result (make Injury Rolls for other models hit by the same attack normally). Shadow-walker | Spell (Cost 2) | Hunter of the Left-Hand Path Only You can cast this spell before the spellcaster takes a Retreat ACTION. If you do so, enemy models cannot make a Melee Attack on the spellcaster when they retreat"
+    }
+   ]
+  },
+  "bow-of-lethe-bolt": {
+   "keywords": [
+    "Assault"
+   ],
+   "lore": "This bow is grown by the Hunters of the Left-Hand Path out of their own flesh. It can be tipped with deadly poison made from the blood of the nameless beasts that the Hunters stalk in the wastelands of Hell, or it can shoot one of the iron bolts of Pandemonium, that weigh nine tonnes on Earth.",
+   "rules": [
+    {
+     "name": "Special Ammunition",
+     "text": "Before making an Injury Roll for an attack made with a Bow of Lethe, you must choose if the roll will have the +2 INJURY DICE Keyword or the IGNORE ARMOUR Keyword. Left-Hand Path | Spell (Cost 2) | Hunter of the Left-Hand Path Only You can cast this spell when the spellcaster takes a Move, Charge, Retreat or Dash ACTION and moves into contact with a terrain piece. If you do so, you can interrupt the spellcaster's move to remove them from the battlefield and then redeploy them in contact with another terrain piece and more than 1\" from any enemy models, unless the spellcaster is making a charge. If the spell is cast during a charge, the spellcaster must redeploy closer to the target than it was before it was removed from the battlefield. You can then carry on with the spellcaster's move as normal. This spell can be cast more than once during the course of a single ACTION (you must pay its cost each time it is cast). If it is cast as part of a charge, the spellcaster must still start the charge within 12\" of the target model. Oracle Beast Cloak | Spell (Cost 3) | Hunter of the Left-Hand Path Only You can cast this spell once per Turn after an Injury Roll is made for the spellcaster. If you do so, the result of the Injury Roll is changed to a No Effect result (make Injury Rolls for other models hit by the same attack normally). Shadow-walker | Spell (Cost 2) | Hunter of the Left-Hand Path Only You can cast this spell before the spellcaster takes a Retreat ACTION. If you do so, enemy models cannot make a Melee Attack on the spellcaster when they retreat"
+    }
+   ]
+  },
+  "automatic-pistol": {
+   "keywords": [
+    "Assault",
+    "Automatic 2",
+    "Pistol"
+   ],
+   "lore": "Automatic pistols are symbols of prestige owing to their rarity and cost. They are excellent weapons when storming trenches or fighting in hand-to-hand combat. They boast a high rate of fire, though they can be hard to control even for the best sharpshooters since they usually lack a stock.",
+   "rules": []
+  },
+  "automatic-rifle": {
+   "keywords": [
+    "Assault",
+    "Automatic 2"
+   ],
+   "lore": "A marvel of modern engineering, only a few prototypes exist. It has a high rate of fire and can be quickly re-loaded.",
+   "rules": [
+    {
+     "name": "Focused Fire",
+     "text": "When this Weapon is used to make 2 Ranged Attacks, the same enemy model must be the target of both attacks."
+    }
+   ]
+  },
+  "automatic-shotgun": {
+   "keywords": [
+    "+1 Dice",
+    "Assault",
+    "Shotgun"
+   ],
+   "lore": "This shotgun is equipped with an auto-loader, a recent invention by the Prussian engineering corps of Konigsberg. It is ideal for close quarter combat thanks to its high rate of power and accuracy. The technology has not been perfected, however, and sometimes leads to misfeeds and jams.",
+   "rules": []
+  },
+  "bolt-action-rifle": {
+   "keywords": [],
+   "lore": "The workhorse of the Great War. Sturdy, highly reliable and reasonably accurate, it is no surprise that most of the infantry of the Great War carry this battlefield classic.",
+   "rules": []
+  },
+  "bolt-action-rifle-yeoman": {
+   "keywords": [],
+   "lore": "The workhorse of the Great War. Sturdy, highly reliable and reasonably accurate, it is no surprise that most of the infantry of the Great War carry this battlefield classic.",
+   "rules": []
+  },
+  "grenade-launcher": {
+   "keywords": [
+    "Blast 3\"",
+    "Heavy",
+    "Ignore Cover",
+    "Shrapnel"
+   ],
+   "lore": "Modifications of great siege rifles designed to lob grenades over long distances.",
+   "rules": []
+  },
+  "heavy-shotgun": {
+   "keywords": [
+    "+1 Dice",
+    "+1 Injury Dice",
+    "Heavy",
+    "Shotgun"
+   ],
+   "lore": "This massive 8 bore shotgun is used to take down extremely powerful and large opponents at short range. It is known as a \"Wolf-Killer\" in New Antioch as it is the weapon favoured by the soldiery of the Duke to take down the Heretic War Wolf Assault Beasts. Heavy shotguns use tungsten-orichalcum alloy shot which explains their enormous stopping power at short ranges.",
+   "rules": [
+    {
+     "name": "Tungsten-orichalcum Alloy Shot",
+     "text": "Add +1 INJURY DICE to rolls for Ranged Attacks made by this Weapon at Short Range."
+    }
+   ]
+  },
+  "machine-gun": {
+   "keywords": [
+    "Automatic 3",
+    "Heavy",
+    "Reload"
+   ],
+   "lore": "Machine guns are lethal fully-automatic firearms, capable of mowing down entire ranks of infantry from afar. The firing rate depends on the lock assembly used but averages 500 rounds per minute.",
+   "rules": []
+  },
+  "semi-automatic-rifle": {
+   "keywords": [
+    "Assault"
+   ],
+   "lore": "Semi-automatic rifles are said to be an invention of Marbas, the Devil who holds great wisdom and knowledge in mechanical arts. They are excellent both at long range and in assault, combining accuracy and high rate of fire, though they are prone to jamming.",
+   "rules": []
+  },
+  "sniper-rifle": {
+   "keywords": [
+    "+1 Dice",
+    "Critical",
+    "Risky"
+   ],
+   "lore": "A sniper rifle is a high-precision, long-range rifle, widely used in the trenches to pick off high value targets such as officers, sappers and artillery crews. Expensive and rare, they are commonly given to the best marksmen and sharpshooters of the warband.",
+   "rules": [
+    {
+     "name": "Bull's Eye",
+     "text": "If the Success Roll for a Ranged Attack made with a Sniper Rifle is a Critical Success then the Injury Roll for the attack has the IGNORE ARMOUR Keyword."
+    }
+   ]
+  },
+  "submachine-gun": {
+   "keywords": [
+    "Assault"
+   ],
+   "lore": "The submachine gun (or SMG) is a fully automatic firearm, trading lower penetration power and range for a much higher rate of fire. Ideal for short-range engagements, it is much sought-after by warbands despite its scarcity and high cost.",
+   "rules": [
+    {
+     "name": "Quick Bursts",
+     "text": "A model armed with a Submachine Gun can take two Shoot ACTIONS during the same Activation, as long as the Submachine Gun is used to make both attacks. The Shoot ACTIONS can be taken one after the other, or other ACTIONS can be taken between the Shoot ACTIONS."
+    }
+   ]
+  },
+  "bayonet": {
+   "keywords": [
+    "Cumbersome"
+   ],
+   "lore": "Bayonets are blades in the form of spikes or daggers that can be fixed to the tip of a firearm and used in melee combat.",
+   "rules": []
+  },
+  "misericordia": {
+   "keywords": [],
+   "lore": "The misericordia dagger is designed to put enemies out of their misery by finding chinks in the armour: eye slits, neck joints and every other vulnerable seam.",
+   "rules": [
+    {
+     "name": "Despatch",
+     "text": "This weapon has the IGNORE ARMOUR Keyword if the target is Down."
+    }
+   ]
+  },
+  "frag-grenade": {
+   "keywords": [
+    "Assault",
+    "Blast 2\"",
+    "Ignore Cover",
+    "Ignore Long Range",
+    "Shrapnel"
+   ],
+   "lore": "Fragmentation grenades or hand bombs are a staple of trench warfare. Usually referred to as frag grenades, they can kill the enemy underground or behind cover. They can also force the enemy into the open, providing targets for rifle and machine gun fire.",
+   "rules": []
+  },
+  "incendiary-grenade": {
+   "keywords": [
+    "Assault",
+    "Fire",
+    "Ignore Cover",
+    "Ignore Long Range"
+   ],
+   "lore": "Incendiary grenades can set their target alight with sulphur, phosphorous or flammable gas captured from the Lake of Fire in the Seventh Circle of Hell.",
+   "rules": [
+    {
+     "name": "Liquid Fire",
+     "text": "If the Success Roll for a Ranged Attack made with an Incendiary Grenade is a Critical Success then the Injury Roll for the attack has the IGNORE ARMOUR Keyword."
+    }
+   ]
+  },
+  "satchel-charge": {
+   "keywords": [
+    "+1 Injury Dice",
+    "Blast 3\"",
+    "Consumable",
+    "Heavy",
+    "Ignore Armour",
+    "Ignore Cover",
+    "Scatter"
+   ],
+   "lore": "Battlefield explosives designed to break apart enemy fortifications and to crack even the toughest of armour.",
+   "rules": [
+    {
+     "name": "Heavy Explosive",
+     "text": "Once during a game, a model with a Satchel Charge can use it to make a Ranged Attack."
+    }
+   ]
+  },
+  "shovel-kit": {
+   "keywords": [],
+   "lore": "Battlefield shovels allow troops to dig in and fight from cover in virtually any battlefield.",
+   "rules": []
+  },
+  "tormentor-chain": {
+   "keywords": [
+    "Assault",
+    "Ignore Cover",
+    "Ignore Long",
+    "Range",
+    "Shrapnel"
+   ],
+   "lore": "A barbed chain used to bind the damned in Hell and sometimes granted as a weapon to Heretic warriors who have proven the most adept at dragging prisoners to the Gates of Hell alive. Possessing a will of its own, the chain can traverse great distances to snare some poor unfortunate soul in its barbed embrace.",
+   "rules": [
+    {
+     "name": "Dragged Forwards",
+     "text": "If an attack made with a Tormentor Chain is a Success or Critical Success, do not make an Injury Roll for the target. Instead, place 1 BLOOD MARKER next to the target, and then place a second BLOOD MARKER on the target because the Tormentor Chain has the SHRAPNEL Keyword. After placing the BLOOD MARKERS, you can move the target model up to 12\" in a straight line, but you must move it so that it finishes the move as close as possible to the attacking model. This move can be used to make the model move within 1\" of an enemy, make a retreat move, Climb, Jump, or Jump Down. The model cannot make a Diving Charge."
+    },
+    {
+     "name": "Deadly Embrace",
+     "text": "Enemy models cannot retreat if they are within 1\" of a model with a Tormentor Chain."
+    }
+   ]
+  },
+  "musket": {
+   "keywords": [
+    "-1 Injury Dice"
+   ],
+   "lore": "A primitive weapon from a bygone age, the musket is a smooth bore long rifle that shoots lead balls. It still sees widespread use due to its simple construction and low price.",
+   "rules": []
+  },
+  "gas-grenade": {
+   "keywords": [
+    "-1 Injury Dice",
+    "Assault",
+    "Blast 3\"",
+    "Gas",
+    "Ignore Armour",
+    "Ignore Cover",
+    "Ignore Long Range"
+   ],
+   "lore": "Gas grenades are insidious weapons, attacking the lungs and other internal organs with noxious fumes. Devil alchemists of the Fifth Circle are especially clever in creating these fiendish and hated weapons.",
+   "rules": []
+  },
+  "murad-bombard": {
+   "keywords": [
+    "Blast 3\"",
+    "Heavy",
+    "Scatter"
+   ],
+   "lore": "Named after the great Sultan who commissioned the first of these weapons to defend the Iron Wall, this mighty bombard is used to disrupt advancing enemy formations. The echo of its blast recites the 99 names of Allah, throwing even the greatest of warriors to ground like chaff.",
+   "rules": [
+    {
+     "name": "Echoing Blast",
+     "text": "If the Success Roll for a Ranged Attack with an M.U.R.A.D Bombard that targets an enemy model is a Success or a Critical Success, or if the attack is a Failure and the target point scatters onto a model's base, apply the effect of the DEADLY Keyword to the Injury Roll for that model. All other models caught in the M.U.R.A.D. Bombard's blast radius, or that are in the M.U.R.A.D. Bombard's blast radius if it did not hit the target model or scatter onto a model's base, are taken Down (do not make an Injury Roll for them)."
+    }
+   ]
+  },
+  "marid-shovel": {
+   "keywords": [
+    "Heavy"
+   ],
+   "lore": "This enormous shovel is made from alchemical bronze which makes it almost indestructible. Brazen Bulls use it for public works (such as digging canals, foundations of buildings and mining) during peacetime, while at war it is used for digging trenches, ditches and bunkers.",
+   "rules": [
+    {
+     "name": "Industrial Tool",
+     "text": "A Brazen Bull equipped with a Marid Shovel that starts the game on Open terrain has the COVER Keyword until it moves away from its starting position. In addition, a Brazen Bull equipped with a Marid Shovel Digital Rulebook)."
+    }
+   ]
+  },
+  "assassins-dagger": {
+   "keywords": [
+    "+1 Injury Modifier",
+    "Critical"
+   ],
+   "lore": "The blades of the Assassins are imbued with deadly venom. In chambers deep below the surface, generations of young assassins are raised in the dark, fed a diet of scorpions, frogs, deadly mushrooms and even stranger, more noxious things. Generation by generation their tolerance grows. The corrupted blood of these willing vessels is drawn and smelted into toxic iron. The iron is forged into blades, with deadly spells of slaying layered into each fold of the envenomed metal. Thus the blood of the first generation of Assassins lives on, growing more potent with each generation.",
+   "rules": [
+    {
+     "name": "Slashing Attack",
+     "text": "If an Assassin's Dagger causes at least one BLOOD MARKER to be placed next to the target model, the Assassin can use a Dash ACTION to Retreat in the same Activation. In addition, if the Assassin Retreats (by Dashing or using the normal Retreat ACTION) during the same Activation, enemy models within 1\" cannot make a Melee Attack against it before it is moved as they would normally be able to do."
+    }
+   ]
+  },
+  "tenderiser-maul": {
+   "keywords": [
+    "+1 Injury Modifier",
+    "Heavy"
+   ],
+   "lore": "The Sin Eater wields an enormous maul, a terrifying weapon and a tool for mulching fallen opponents into a disgusting pulp, which it consumes in great gluttonous gulps.",
+   "rules": [
+    {
+     "name": "Swinging Blow",
+     "text": "When a model armed with a Tenderiser Maul takes a Fight ACTION, you can make 1 Melee Attack against each enemy model with 1\" of the attacking model. Resolve each Melee Attack one at a time in the order of your choice."
+    }
+   ]
+  },
+  "tenderiser-maul-crushing": {
+   "keywords": [
+    "+1 Injury Modifier",
+    "Heavy"
+   ],
+   "lore": "The Sin Eater wields an enormous maul, a terrifying weapon and a tool for mulching fallen opponents into a disgusting pulp, which it consumes in great gluttonous gulps.",
+   "rules": [
+    {
+     "name": "Swinging Blow",
+     "text": "When a model armed with a Tenderiser Maul takes a Fight ACTION, you can make 1 Melee Attack against each enemy model with 1\" of the attacking model. Resolve each Melee Attack one at a time in the order of your choice."
+    }
+   ]
+  },
+  "bow-of-alamut": {
+   "keywords": [
+    "Assault",
+    "Critical",
+    "Ignore Armour"
+   ],
+   "lore": "This terrifying double-stringed bow looses its deadly barbs through both time and space. Its arrows can reach impossible distances and pass through armour by flickering through time, leaving behind a temporal slipstream that the Assassin can travel through in an eyeblink. These bows are some of the greatest treasures of Alamut, and only six are said to exist in the secret armoury of the Old Man of the Mountain. The trees producing the wood for these bows are planted into the skulls of ancient Assassins in the Garden of Alamut, passing their mystic powers on to the wood.",
+   "rules": [
+    {
+     "name": "Temporal Slipstream",
+     "text": "If a Ranged Attack made with this Weapon causes any BLOOD MARKERS to be placed on the target model, you can immediately redeploy the attacking model within 1\" of the target model, regardless of the distance or any intervening obstacles. Note that if the attack takes the target Out of Action, no BLOOD MARKERS are placed and this ability cannot be used."
+    }
+   ]
+  },
+  "golden-khanjar": {
+   "keywords": [
+    "+1 Injury Modifier",
+    "Cleave 2"
+   ],
+   "lore": "Assassins only, Limit: 2 Placed in the hand of an especially favoured killer by the Old Man of the Mountain himself, these wickedly curved daggers gleam as if they were made of gold, but instead they are crystallised poison, and allow their wielder to attack twice in the same instance of time. Only the Master of Alamut himself knows the secret of making these blades.",
+   "rules": []
+  },
+  "grand-cannon": {
+   "keywords": [
+    "+2 Injury Dice",
+    "Deployable Heavy",
+    "Ignore Armour"
+   ],
+   "lore": "Mounted on the Great Iron Wall, these are the main artillery that the Sultanate produces, and in vast numbers. Normally fixed in place, a variant suited for the massive hands of the Brazen Bulls has been designed so the living field artillery of the Padishah can take on truly heavily armoured enemies and vehicles.",
+   "rules": []
+  },
+  "rocket-propelled-grenade": {
+   "keywords": [
+    "+1 Injury Dice",
+    "Consumable",
+    "Ignore Armour",
+    "Reload"
+   ],
+   "lore": "These shoulder-fired weapons launch a rocket with an explosive warhead. They are a recent invention, and thus expensive and difficult to manufacture.",
+   "rules": [
+    {
+     "name": "Disposable Rocket",
+     "text": "A Rocket-Propelled Grenade can be used once during a campaign as a Ranged Weapon. If a model that has been hit by a Rocket\u0002Propelled Grenade is not taken Out of Action by the Injury Roll, it is blown D6\" in a straight line directly away from the attacking model. It stops if it is blown into another model, Impassable terrain or terrain it cannot cross without having to Climb."
+    }
+   ]
+  },
+  "kilij": {
+   "keywords": [
+    "+1 Injury Modifier",
+    "Critical"
+   ],
+   "lore": "Forged for warriors sworn to the martial ideals of furusiyah, these curved swords are honed to unsurpassed sharpness.Treated by the Alchemists of the House of Wisdom, they are imbued with the power to cut through even the Infernal Tartarus armour.",
+   "rules": []
+  },
+  "masterwork-jezzail": {
+   "keywords": [
+    "+1 Dice",
+    "Critical"
+   ],
+   "lore": "It takes a year of effort from one of the Sultan's own gunsmiths to craft these magnificent longarms. Its bullets are enhanced to seek out new Unbelievers if they penetrate their first target.",
+   "rules": [
+    {
+     "name": "Enhanced Bullets",
+     "text": "If the target of an attack made with a Masterwork Jezzail is within 1\" of a friendly model, you do not have to roll a D6 to see if the friendly model is hit by the attack. In addition, if the Success Roll for an attack made with a Masterwork Jezzail is more than 7, after making the Injury Roll for the target, subtract 7 from the Success Roll. Then make an Injury Roll for the closest enemy model that is within this distance in inches of the target model and has a Line of Sight to it (no Success Roll is taken). For example, if you roll a 9 for the Success Roll, you could make an Injury Roll for a second enemy model that was within (9-7=) 2\" of the target model and in its Line of Sight. Note that if the original attack was a Critical Success, you only add the extra INJURY DICE to the first Injury Roll; the extra dice do not apply to any subsequent models that are hit."
+    }
+   ]
+  },
+  "mobile-grand-cannon": {
+   "keywords": [
+    "+2 Injury Dice",
+    "Heavy",
+    "Ignore Armour"
+   ],
+   "lore": "Mounted on the Great Iron Wall, these are the main artillery that the Sultanate produces in vast numbers. Normally fixed in place, a variant suited for the massive hands of the Brazen Bulls has been designed so the living field artillery of the Padishah can take on truly heavily armoured enemies and vehicles.",
+   "rules": [
+    {
+     "name": "Brazen Bull Grand Cannon",
+     "text": "A Grand Cannon that is found as a Glory Item must be carried by a Brazen Bull and uses the profile above for all rules purposes."
+    },
+    {
+     "name": "Unstoppable Object",
+     "text": "If a model that has been hit by a Mobile Sultanate Grand Cannon is not taken Out of Action by the Injury Roll, it is pushed D6\" in a straight line directly away from the attacking model. The model stops if it pushed into another model, Impassable terrain or a terrain piece it cannot cross without having to Climb."
+    }
+   ]
+  },
+  "standard-armour": {
+   "keywords": [
+    "-1 Injury Modifier"
+   ],
+   "lore": "With the advancements in metallurgy and technology, both Faithful and Heretic armies are well-equipped with suits of alloy armour that can withstand an impact from a bullet or turn aside the sharpest of blades. Standard armour is usually mass\u0002produced, but highly effective even against high-calibre weapons.",
+   "rules": []
+  },
+  "reinforced-armour": {
+   "keywords": [
+    "-2 Injury Modifier"
+   ],
+   "lore": "Reinforced armour is a master-crafted suit made individually for the most important and elite troops. Each one is richly decorated and often carries the personal device of the warrior who wears it.",
+   "rules": []
+  },
+  "trench-shield": {
+   "keywords": [
+    "-1 Injury Modifier"
+   ],
+   "lore": "Shields used in trench warfare are made of steel reinforced with orichalcum to allow them to withstand even high-calibre bullets, or from metal mined from Infernal bedrock and shaped in the armouries of Pandemonium, the capital of Hell.",
+   "rules": []
+  },
+  "alchemical-ammunition": {
+   "keywords": [
+    "Ammunition (+1 Dice)"
+   ],
+   "lore": "Jabirean Alchemists craft these jezzail bullets from the slivers of the Iron Wall. Each such shot is carved with the Seal of Solomon, guiding it with divine aim to its target.",
+   "rules": [
+    {
+     "name": "Guiding Path",
+     "text": "Alchemical Ammunition can only be used with an Alaybozan, Halberd-Gun, Jezzail or Siege Jezzail (even though the Alaybozan has the SHRAPNEL Keyword). In a campaign, you cannot reallocate Alchemical Ammunition to another model."
+    }
+   ]
+  },
+  "cloak-of-alamut": {
+   "keywords": [],
+   "lore": "Created by the secret arts of the Assassin sect aeons ago, this cloak bends the light so that its wearer looks almost indistinguishable against any surface when they are still. It is this masterwork of Alamut that has led to tales of a fabled Cloak of Invisibility in the legends of the Sultanate.",
+   "rules": [
+    {
+     "name": "Blend In",
+     "text": "The Ranged Attack Modifier for a target being in Cover is -2 DICE instead of -1 DICE if the target has a Cloak of Alamut."
+    }
+   ]
+  },
+  "musical-instrument": {
+   "keywords": [
+    "Held"
+   ],
+   "lore": "Horns, drums, trumpets, whistles, bagpipes and many other types of instruments are used extensively in the battles of the Great War. They can bolster the hearts of those facing the horrors of Hell, or they can recite terrifying hymns praising the lords of the Inferno!",
+   "rules": [
+    {
+     "name": "Fanfare",
+     "text": "Add +1 DICE to Risky Success Rolls for friendly models that are taking a Dash ACTION and are within 4\" of one or more models with a Musical Instrument."
+    }
+   ]
+  },
+  "infernal-iron-armour": {
+   "keywords": [
+    "-2 Injury Modifier",
+    "Impervious"
+   ],
+   "lore": "This armour is forged simultaneously in Hell and on Earth, so that no weapon, whether Infernal or man-made, can overcome its protection.",
+   "rules": []
+  },
+  "combat-helmet": {
+   "keywords": [
+    "Negate Shrapnel"
+   ],
+   "lore": "The simple combat helmet has proven its value on the battlefield time and again.",
+   "rules": []
+  },
+  "gas-mask": {
+   "keywords": [
+    "Negate"
+   ],
+   "lore": "Mustard gas, phosgene, chlorine as well as noxious fumes from the bolgias of Hell plague the battlefield. The gas mask allows soldiers to withstand such attacks.",
+   "rules": []
+  },
+  "crown-of-hellfire": {
+   "keywords": [],
+   "lore": "This burning crown is held aloft by the pain-seared hands of an invisible damned soul, whose weeping cries can still be heard. It is a reward that an elite member of the Court can earn through some extraordinary act in the service of the Serpent Head they are pledged to. Of the slave soldiers of the Court, only the Pit Locusts are allowed to wear this symbol of prestige due the fundamental role they played at the start of the Great War.",
+   "rules": [
+    {
+     "name": "Searing Flames",
+     "text": "When a model with a Crown of Hellfire ends an Activation, place 1 BLOOD MARKER next to each enemy model within 1\" of the model with a Crown of Hellfire, except for enemy models that have the NEGATE FIRE Keyword."
+    }
+   ]
+  },
+  "restraining-muzzle": {
+   "keywords": [],
+   "lore": "Yoke Fiends are unruly beasts, and almost impossible to control when they smell mortal blood. Court nobles use these cruel, barbed muzzles to bring them to heel. Each is attuned to the will of its master, who can constrict them with a command word, until the pain becomes so unbearable that even the most bestial Yoke Fiend is made to obey.",
+   "rules": [
+    {
+     "name": "Brought to Heel",
+     "text": "Add +1 DICE to rolls made for a Ranged Attack made by a Yoke Fiend that has a Restraining Muzzle. In addition, the Hateful ability does not apply to a Yoke Fiend that has a Restraining Muzzle."
+    }
+   ]
+  },
+  "troop-flag": {
+   "keywords": [
+    "Leader",
+    "Held"
+   ],
+   "lore": "Most warbands and units carry banners, flags, standards, pennants or other symbols to rally the troops.",
+   "rules": []
+  },
+  "unholy-relic": {
+   "keywords": [
+    "Fear"
+   ],
+   "lore": "An artefact bestowed with unholy power. Examples include nephilim heads, desecrated splinters of the True Cross or mummified body parts of fallen saints and bishops.",
+   "rules": []
+  },
+  "unholy-trinket": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "Many Heretic Troopers carry a talisman or charm that are sold by soothsayers and imps in the Heretic domains. Such a trinket might be a skull, preserved foetus, horn of a goat, and is often covered in Goetic runes.",
+   "rules": [
+    {
+     "name": "Talisman",
+     "text": "Once during a game, when a Risky Success Roll for a model with an Unholy Trinket is a Failure, you can say that the model will use it. If you do, the model's Activation does not end."
+    }
+   ]
+  },
+  "engineer-body-armour": {
+   "keywords": [
+    "-2 Injury Modifier",
+    "Negate Shrapnel"
+   ],
+   "lore": "New Antioch Combat Engineers are clad in specially designed reinforced armour.",
+   "rules": [
+    {
+     "name": "Ballistic Box Armour",
+     "text": "Add -1 INJURY DICE to Injury Rolls for a model that has Engineer Body Armour that has been hit by an attack with the SHRAPNEL Keyword even if the attacking weapon has the IGNORE ARMOUR Keyword."
+    }
+   ]
+  },
+  "machine-armour": {
+   "keywords": [
+    "-3 Injury Modifier"
+   ],
+   "lore": "Combining the rarest of divine metal alloys and the latest technology of New Antioch, machine armour makes its wearer a virtual tank.",
+   "rules": [
+    {
+     "name": "Bulky",
+     "text": "Change the base size of a model that has Machine Armour to 40mm unless it is already 40mm or larger. In addition, a model with Machine Armour cannot be equipped with a Trench Shield and has a Charge Bonus of D3\" instead of D6\"."
+    },
+    {
+     "name": "Standfast",
+     "text": "When a model that has Machine Armour suffers a Down result on the Injury table, it is treated as a Minor Hit result instead."
+    }
+   ]
+  },
+  "heavy-ballistic-shield": {
+   "keywords": [
+    "Cover"
+   ],
+   "lore": "These massive shields are made of aramid fibre mesh and orichalcum steel alloy. They are so heavy that they can only be carried by Mechanized Heavy Infantry, and even then, they are too cumbersome to be used in fast-paced melee. They are mainly used for protection during their ponderous advance towards the enemy.",
+   "rules": []
+  },
+  "field-shrine": {
+   "keywords": [
+    "Deployable"
+   ],
+   "lore": "Holy reliquaries, blessed artefacts and sacred crosses are often carried to the battlefield to encourage the troops, while the Heretics bring idols of the Golden Calf, tortured captives or other wicked totems to bear.",
+   "rules": []
+  },
+  "binoculars": {
+   "keywords": [],
+   "lore": "It is quite common for officers to carry finely-crafted battlefield binoculars to survey the land ahead, spot hidden enemy troops and observe any sign of movement.",
+   "rules": [
+    {
+     "name": "Survey the Land",
+     "text": "Enemy models cannot use the INFILTRATOR Keyword to deploy within 16\" of a model with this Keyword unless they are in their own side's deployment zone."
+    }
+   ]
+  },
+  "martyrdom-pills": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "Martyrdom pills are a potent mixture of mind-altering drugs and chemicals that inure a soldier against all pain and injury. However, it takes a tremendous toll on the body.",
+   "rules": [
+    {
+     "name": "Inured to Pain",
+     "text": "When you deploy a model that has Martyrdom Pills you can say that they will consume them. If you do so, until the end of the game the model has the NEGATE FEAR Keyword. In addition, add -1 INJURY DICE to rolls for attacks that hit the model."
+    }
+   ]
+  },
+  "medi-kit": {
+   "keywords": [],
+   "lore": "Battlefield first aid has brought many soldiers back from the brink of death. Blessed ointments can seal fatal wounds completely, while the black blood of demons used by twisted Heretic medics allows mangled troops to return to the fray.",
+   "rules": [
+    {
+     "name": "Treat ACTION",
+     "text": "A model with this Keyword can take a Treat ACTION. If it does so, take a Risky Success Roll for the model. If the roll is a Failure, the model's Activation ends immediately. If it is a Success or a Critical Success, you can do one of the following things: * Remove 1 BLOOD MARKER from the model or a friendly model within 1\" of the model. * Stand up a friendly model that is Down and within 1\" of the model."
+    }
+   ]
+  },
+  "mountaineer-kit": {
+   "keywords": [],
+   "lore": "This kit includes ropes, carabiners, slings, mountaineering harness and pitons to aid a soldier in overcoming almost any vertical obstacle.",
+   "rules": [
+    {
+     "name": "Ropes and Pitons",
+     "text": "Add +1 DICE to Risky Success Rolls for friendly models with this special rule that are attempting to climb a sheer surface."
+    }
+   ]
+  },
+  "alchemist-armour": {
+   "keywords": [
+    "-2 Injury Modifier",
+    "Negate Fire",
+    "Negate"
+   ],
+   "lore": "A suit of armour that protects against almost all harm. An essential tool of the Alchemists' craft, festooned with the Seals of Solomon, it grants mastery over the elements of Creation and shields the wearer from the devices of Hell.",
+   "rules": [
+    {
+     "name": "Protection From Harm",
+     "text": "Add -1 INJURY DICE to Injury Rolls for attacks made by Weapons with the FIRE or GAS Keywords that target a model that has Alchemist Armour, even if the attacking weapon has the IGNORE ARMOUR Keyword."
+    }
+   ]
+  },
+  "wind-amulet": {
+   "keywords": [],
+   "lore": "An amulet created by the Jabirean Alchemists, capturing the essence of the Element of Wind within it.",
+   "rules": [
+    {
+     "name": "Gusts of Wind",
+     "text": "Once per game, when you Activate a model that has a Wind Amulet you may declare that it will use the amulet before it takes any ACTIONS. Using the Wind Amulet adds 3\" to the model's Movement Characteristic for the rest of the Activation."
+    }
+   ]
+  },
+  "takwin-anqa-bird": {
+   "keywords": [],
+   "lore": "This Takwin creation is popular with the Sultanate's nobility. It is used for hunting, and also valued for its ability to recite the Surah with a resonating sound that is painful to hear for the enemies of Allah, and for its hypnotic eyes that confuse and disorient foes.",
+   "rules": [
+    {
+     "name": "Cause Confusion",
+     "text": "Success Rolls taken for Melee Attacks that target a model with a Takwin Anqa Bird become Risky Success Rolls (there is no additional effect if they are Risky Success Rolls already). In addition, before an enemy model within 1\" of a model with Takwin Anqa Bird makes a retreat, the opposing player must take a Risky Success Roll for the model. If the Roll is a Failure the enemy model cannot retreat and its Activation ends. If the Roll is a Success or a Critical Success, the enemy model can retreat normally."
+    }
+   ]
+  },
+  "holy-relic": {
+   "keywords": [
+    "Blessed 1"
+   ],
+   "lore": "Due to the threat to all Creation, the churches, cathedrals and basilicas have emptied their reliquaries and distributed their relics to the frontline troops to aid them in their battle against the damned.",
+   "rules": []
+  },
+  "incendiary-ammunition": {
+   "keywords": [
+    "Ammunition (Fire)",
+    "Consumable"
+   ],
+   "lore": "Developed by Aym, the great duke of Hell, these bullets set any target they hit on fire.",
+   "rules": []
+  },
+  "hashashin-leaf": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "These leaves from the secret Garden of Alamut enhance the strength of anyone who eats them threefold. Once the effect wears off the subject will suffer from agonising muscle tears and torn ligaments, but many of the Order of Assassins feel that this is a small price to pay for being able to use deadlier weapons.",
+   "rules": [
+    {
+     "name": "Enhanced Strength",
+     "text": "When you deploy a model with a Hashashin Leaf for the first time in a game, you can say that the model will consume the Hashashin Leaf. If you do so, the model has the STRONG Keyword for the rest of the game."
+    }
+   ]
+  },
+  "elixir-of-al-khidr": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "This is an extraordinary creation of the House of Wisdom. It is said that within the Sultanate's gardens lies the hidden Fountain of Life, whose waters are used as an ingredient in this powerful alchemical formula.",
+   "rules": [
+    {
+     "name": "Fountain of Life",
+     "text": "When deploying a model with an Elixir of Al-Khidr for the first time in a game, you can say that the model will consume the Elixir of Al-Khidr. If you do so, the model has the TOUGH Keyword for the rest of the game. An Elixir of Al\u0002Khidr cannot be used by models with the ARTIFICIAL Keyword."
+    }
+   ]
+  },
+  "fire-shield": {
+   "keywords": [
+    "-1 Injury Modifier",
+    "Negate Fire"
+   ],
+   "lore": "An invention of the al-Jazari School of Engineering within the House of Wisdom, this shield is treated with an alchemical formula that makes it highly resistant to fire weapons. It has proven its value in many desperate battles against the flame-wielding Heretics.",
+   "rules": [
+    {
+     "name": "Flame Repellent",
+     "text": "Add -1 INJURY DICE to Injury Rolls for attacks with the FIRE Keyword that targets a model that has a Fire Shield, even if the attacking weapon has the IGNORE ARMOUR Keyword."
+    }
+   ]
+  },
+  "anqa-guard": {
+   "keywords": [
+    "Deployable",
+    "Heavy"
+   ],
+   "lore": "Shaped into the likeness of the wondrous anqa bird, and created by the Imperial School of Military Engineering in association with the House of Wisdom, these movable defensive walls are lightweight and extraordinarily resistant to damage. Their resilience comes from a richly-decorated ceramic layer on their outer surface and a secret compound of ceramic and alchemical steel at its core. Each unit can be carried into battle on a Sapper's back. With the press of a single button, the guard spreads its wings wide, revealing a face of beautiful yet terrifying countenance.",
+   "rules": []
+  },
+  "banner-of-desert-wind": {
+   "keywords": [
+    "Held",
+    "Leader"
+   ],
+   "lore": "The alchemical compounds woven into this banner attract desert winds that make it impossible for flying machines or winged creatures to overcome the Iron Wall.",
+   "rules": [
+    {
+     "name": "Sandstorm",
+     "text": "Models that start an Activation within 24\" of an enemy model that has the Banner of Desert Wind have 1 subtracted from their Movement Characteristic until the end of the Activation. This rule does not apply if the model with the Banner of Desert Wind is Down."
+    }
+   ]
+  },
+  "explosive-charges": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "Sappers only, Limit: 1 Sultanate Sapper Corps specialise in using explosive charges to overcome defended enemy positions such as walls, bunkers, casemates and pillboxes. Experts at timing the fuses of their bombs, many a battle has been turned thanks to a well-timed blast.",
+   "rules": [
+    {
+     "name": "Hidden Explosives",
+     "text": "At the start of the game, after Deployment, you can say that a model that has Explosive Charges is going to plant them on the battlefield. If you do so, secretly write down their location on a piece of paper. The Explosive Charges must be planted on a terrain piece that measures up to 8\" by 8\", is not fully or partially within the enemy deployment zone or within 1\" of a model, and which is not a scenario objective that is worth any Victory Points."
+    },
+    {
+     "name": "Detonating the Explosives",
+     "text": "When you Activate a friendly model, before you carry out any ACTIONS you can say that the model is going to detonate any hidden explosives you set up at the start of the game. If you do so, show your opponent the piece of paper saying where the explosives are hidden, and then make an Injury Roll with the SHRAPNEL Keyword for each model (friend or foe) that is in on or in contact with the terrain piece. The terrain piece is then removed from the game. Models that were on top of the terrain piece Fall directly down to the battlefield, and an additional Injury Roll may have to be made for them if they Fall 3\" or more."
+    }
+   ]
+  },
+  "iron-wall-kalkan": {
+   "keywords": [
+    "Cover"
+   ],
+   "lore": "It is rare that even the greatest artillery bombardments manage to dent the Invincible Iron Wall, but sometimes when the most powerful of enemy Sorcerers enchant Heretic artillery ammunition, a sliver of the Wall is splintered. Such shards and slivers of the divine metal are carefully gathered by the Alchemists and incorporated into mighty shields to be used solely by the Brazen Bulls.",
+   "rules": [
+    {
+     "name": "Othismos",
+     "text": "When a Brazen Bull that has an Iron Wall Kalkan takes a Move ACTION (not a Dash or Charge) and is in contact with 1 enemy model that is mounted on a base of 40mm or less, then the Brazen Bull can use the Iron Wall Kalkan to push the enemy model when it moves. The Brazen Bull must move in a straight line, directly towards the enemy model. The enemy model is pushed in front of the Brazen Bull as the Brazen Bull moves along. The move can also be used to push a model off a terrain piece, so that it Falls (▶ see Comprehensive Rules in the Trench Crusade Digital Rulebook). If the move pushes the enemy model into contact with another model, both the enemy model and the Brazen Bull must stop moving. If it pushes the enemy into contact with a terrain piece that is more than ½\" high, the enemy model and the Brazen Bull must stop moving and an Injury Roll is made for the enemy model."
+    }
+   ]
+  },
+  "knighthood": {
+   "keywords": [],
+   "lore": "War is the crucible that bestows honorifics more rapidly than any other endeavour. Those who achieve great fame may be granted ranks such as baron, marquis, bishop or other prestigious titles. Within the taifas of the Iron Sultanate, there are many titles to be had, from chelebi knight to the mighty sheik. Hell too has its own twisted ranks of nobility, where those who commit the vilest deeds are bestowed a rank amongst the Infernal principalities.",
+   "rules": [
+    {
+     "name": "Famous Deeds",
+     "text": "At the end of each game, your Warband receives 1 ☼ for each model with a Knighthood that is on the battlefield."
+    }
+   ]
+  },
+  "battlefield-title": {
+   "keywords": [],
+   "lore": "Glorious deeds on the battlefield may earn the most determined, ruthless and deadly officers a rank within the Holy Orders of the Church, knighthood of the Teutonic Order, or the title of accuser knight to one of the dukes or princes of Hell. Such a warrior is granted the right to carry the heraldic device of their house upon their wargear, and they enjoy many privileges when it comes to accessing an enhanced allocation of the most precious weapons and armour.",
+   "rules": [
+    {
+     "name": "Privileged Access",
+     "text": "Pick 1 Weapon or suit of Armour from your Armoury Tables that has the Limit special rule. Note on your Warband Roster that the Limit is increased by 1. The increase will remain in place even if the model that has the Battlefield Title is removed from your Roster later during the campaign. You are encouraged to come up with a special title for the Weapon or Armour that you have gained access to."
+    }
+   ]
+  },
+  "sniper-scope": {
+   "keywords": [],
+   "lore": "A Sniper Scope is a type of telescope mounted on a rifle or similar weapon. Some feature night-vision enhancements and superb, adjustable crystal lenses, while those crafted by the foundry-monastery of Saint Sebastian for Sniper Priests have an in\u0002built reliquary instead.",
+   "rules": [
+    {
+     "name": "Enhanced Accuracy",
+     "text": "When this Glory Item is given to a model, you must choose 1 Ranged Weapon that the model already has and which has the word \"Rifle\" as part of its name. That Weapon gains the IGNORE LONG RANGE Keyword. A Sniper Scope cannot be reallocated during the Quartermaster Step."
+    }
+   ]
+  },
+  "field-hospital": {
+   "keywords": [],
+   "lore": "Field Hospitals have saved many warriors in the immediate aftermath of a bloody battle. Though simpler than the mighty hospices of New Antioch, Athens or New Damascus, they are still highly sought-after by successful warband leaders.",
+   "rules": [
+    {
+     "name": "Battlefield Surgery",
+     "text": "A Field Hospital cannot be allocated to a model, but is added to your Arsenal. If your Warband also includes a Combat Medic, a Jabirean Alchemist, or a Sister of Saint Cosmas, at the end of the Trauma Step in the Campaign Phase you can use a Field Hospital to treat 1 model from your Warband that has 1 or more Battle Scars. If you do so, roll 2D6. On a roll of 7+ you can remove 1 of the model's Battle Scars; on a roll of 3-6 nothing happens; on a roll of 2 the model receives 1 extra Battle Scar."
+    }
+   ]
+  },
+  "book-of-battle-prayers": {
+   "keywords": [
+    "Held"
+   ],
+   "lore": "Written by the famous Patriarch of New Antioch, Alexios Cerularius, the remaining 137 copies of this blessed book are entrusted only to Warband leaders of extraordinary ability.",
+   "rules": [
+    {
+     "name": "Continuous Litany of Prayers",
+     "text": "A model that has the Book of Battle Prayers cannot take a Dash ACTION."
+    },
+    {
+     "name": "Speak a Blessing ACTION",
+     "text": "A model that has the Book of Battle Prayers can take a Speak a Blessing ACTION. If they do so, take a Success Roll for the model. If the roll is a Failure nothing happens. If the roll is a Success or Critical Success, you can place 1 BLESSING MARKER next to a friendly model that is within 12\" of the model with the Book of Battle Prayers."
+    }
+   ]
+  },
+  "ducal-winged-armour": {
+   "keywords": [
+    "-3 Injury Modifier",
+    "Flying"
+   ],
+   "lore": "Based on the prototype battlefield armour worn by Duke Constantine XI himself and his personal guard, known as the Myrmidons, these extremely rare and powerful suits are granted only to the most decorated soldiers. They feature a MKIII Myrmidon diesel engine and wings, painted and decorated to celebrate the deeds of the warrior who has \"earned their wings\".",
+   "rules": [
+    {
+     "name": "Myrmidon Wings",
+     "text": "Change the Movement Characteristic of a model that has the Ducal Winged Armour to 10\"/Flying."
+    },
+    {
+     "name": "Steadfast",
+     "text": "When a model that has Ducal Winged Armour suffers a Down result on the Injury table, it is treated as a Minor Hit result instead."
+    }
+   ]
+  },
+  "great-banner-of-new-antioch": {
+   "keywords": [
+    "Held"
+   ],
+   "lore": "A famed standard, army's battle banner, or regimental colour. It may also be the flag of one of the many free companies or forces in the service of the Church. Warband leaders often possess their own battle banner adorned with the awards and ribbons their units have won, carried proudly by a trusted warrior.",
+   "rules": [
+    {
+     "name": "Rally to the Flag",
+     "text": "If a model with a Great Banner of New Antioch is on the battlefield when you take a Morale Check (even if they are Down), you can choose for the Morale Check to be a Success or for your Warband to flee."
+    }
+   ]
+  },
+  "resurrection-engine": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "This miraculous holy clockwork machine grants the ability to bring the dead back to life thanks to the grace of God and the research of the Holy Science Academies of New Antioch.",
+   "rules": [
+    {
+     "name": "Holy Machine",
+     "text": "A Resurrection Engine is not allocated to a model (just add it to your Arsenal instead). Once during the campaign, you can use the Resurrection Engine to change the result rolled on the Trauma Table to a Full Recovery result. The Resurrection Engine is Consumed when it is used."
+    }
+   ]
+  },
+  "salvage-golem": {
+   "keywords": [],
+   "lore": "Golem servitors, created by the rabbis of the Kabbalistic School of Prague to alleviate the constant strain on supplies, are equipped with sophisticated sensors and metal detectors. Slow, difficult to maintain and methodical, they are not well-suited for combat, but prove invaluable during lulls in battle as they uncover hidden caches of loot.",
+   "rules": [
+    {
+     "name": "Helpful Servitor",
+     "text": "A Salvage Golem is not allocated to a model (just add it to your Arsenal instead). At the end of each game, your Warband receives an extra D6x5 👑 for each Salvage Golem it has in its Arsenal."
+    }
+   ]
+  },
+  "smokescreen": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "The Engineering Corps of New Antioch are experts in the use of smokescreens to shield their Shock Troops from enemy fire.",
+   "rules": [
+    {
+     "name": "Swathed in Smoke",
+     "text": "At the start of a game, after deployment, if you have a model with a Smokescreen, you can say they will use it. If you do so, divide the battlefield into 4 equal quarters and say which one is swathed in smoke. Add -1 DICE to Ranged Attacks if the Line of Sight for the attack crosses any part of the quarter that is swathed in smoke."
+    }
+   ]
+  },
+  "damascus-armour": {
+   "keywords": [
+    "-2 Injury Modifier",
+    "Impervious"
+   ],
+   "lore": "No armour more splendid exists within the Sultanate than this magnificent chain mail, forged from the very Iron Wall itself by the smiths of New Damascus. They are given as a reward to the greatest warriors for their service on the battlefield by the Sultan's hand alone. Each ring of this armour is inscribed with a verse from the Holy Quran and is thus utterly unbreakable.",
+   "rules": [
+    {
+     "name": "Inspiring Gift",
+     "text": "A model that has a suit of Damascus Armour is not sent back home until they suffer their 4th Battle Scar. In addition, a suit of Damascus Armour cannot be removed from a model during a campaign unless the model wearing it has been killed or been declared Unfit for Duty."
+    }
+   ]
+  },
+  "bestial-skin-cloak": {
+   "keywords": [],
+   "lore": "The proud nobles of the Court hunt the mighty creatures of the Path of the Beast for sport, much as a trophy hunter might slay a lion or a tiger for the sake of glory or vanity. The ferocious and malignant spirit of the fallen beast still lingers in its skin influencing its wearer to become ever more bestial in combat. The cloak bristles and moves on its own, seeping blood that covers its bearer.",
+   "rules": [
+    {
+     "name": "Spirit of the Beast",
+     "text": "Once per Turn, you can do one of the following things for a model that as a Bestial Skin Cloak. * Add +1 DICE to the roll for a Melee Attack made by the model. * Add +1 INJURY DICE to the roll for a Melee Attack made by the model. * Add +1 DICE to the Risky Success Roll when the model takes a Dash ACTION. A Hunter of the Left-Hand Path cannot cast the Oracle Beast Cloak Goetic Spell if it has a Bestial Skin Cloak."
+    }
+   ]
+  },
+  "cruel-helmet": {
+   "keywords": [
+    "Heavy",
+    "Negate Shrapnel"
+   ],
+   "lore": "This heavy, cumbersome helmet always includes a gruesome mask. Crafted from the iron of Dis, it retains some of the searing heat of the Inferno, its touch causing skin to blister and peel. Due to its weight, it is almost impossible for its wearer to stand for long periods of time. Praetors and Sorcerers often force these dreadful devices onto their Wretched slaves.",
+   "rules": [
+    {
+     "name": "Gruesome Weight",
+     "text": "When a model with a Cruel Helmet is deployed for the first time in a game, they are placed Down. In addition, if they are the target of an attack on the first Turn before they have been Activated, place 1 extra BLOOD MARKER next to them (even if the attack misses or the Injury Roll for it has No Effect)."
+    }
+   ]
+  },
+  "koraktor": {
+   "keywords": [],
+   "lore": "Each Sorcerer carries a book copied from the Koraktor, the original tome of Goetic magic, said to have been written by the angel Samael, who is also known as the Venom of God. The reason an angel would have authored such a book is unknown, if the story is even true at all.",
+   "rules": [
+    {
+     "name": "Goetic Secrets",
+     "text": "You can purchase a Goetic Power for a Sorcerer that has Koraktor, the Great Tome of Hell. It can be taken in addition to the 3 Goetic Powers the Sorcerer can normally have, and you can ignore any stipulations that would normally apply (such as the Sin the Sorcerer's Warband needs to be dedicated to, or it only being allowed for a model that isn't a Sorcerer). The additional power is purchased in the Quartermaster Step and its Cost must be paid normally."
+    }
+   ]
+  },
+  "lordship-of-this-world": {
+   "keywords": [],
+   "lore": "It is written that the powers of evil wield the greatest influence over the material world. The most formidable servants of the Pit, can torment the very earth itself and bend it to do their bidding.",
+   "rules": [
+    {
+     "name": "Mark of the Pit",
+     "text": "The model carries a mark such as a living tattoo or a rune painted or carved by the hand of its infernal patron. At the start of each game, after both sides have deployed, if a friendly model with the Lordship of This World is on the battlefield you can pick 1 terrain piece that measures up to 8\" by 8\" and does not have any models from your Warband on it. You can move the terrain piece 6\" in any direction, but it must finish wholly upon the battlefield, more than 1\" from any other terrain pieces, and not on top of any of the models from your Warband. Any enemy models that are on the terrain piece are moved with it. Enemy models that the terrain piece is moved on top of are removed from the battlefield and then immediately redeployed by your opponent anywhere they desire within their deployment zone."
+    }
+   ]
+  },
+  "piece-of-silver": {
+   "keywords": [],
+   "lore": "Said to be a sliver of one of the thirty pieces of silver that Judas Iscariot accepted in return for betraying the Redeemer, there can be no talisman more potent to the servants of Hell.",
+   "rules": [
+    {
+     "name": "Luck of the Devil",
+     "text": "At the start of each game, before deployment, if you have a model with a Piece of Silver in your Warband, take 3 D6, set them to 6, and put them aside. During the game, unless you are making an Injury Roll or a Bloodbath Roll, you can replace a D6 that you are about to roll with one of the dice you put aside. It is not rolled and is always treated as having rolled a 6 (roll any other dice normally). You can only use one of the dice you set aside per roll. If the model with the Piece of Silver is taken Out of Action, any of the dice you set aside that remain are discarded and cannot be used."
+    }
+   ]
+  },
+  "regimental-kasik": {
+   "keywords": [
+    "Leader"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Regimental Kaşik",
+     "text": "Do not count friendly Janissaries that are Out of Action in the Morale Phase. Counts as a Musical Instrument for the Mehterân ability."
+    }
+   ]
+  },
+  "altar-of-torment": {
+   "keywords": [
+    "Deployable",
+    "Impassable Terrain"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Altar of Torment",
+     "text": "A 60mm impassable terrain piece (at least 1/2\" high; two cells by two on the grid). Pain Engine: before deployment you may torture one friendly Wretched on it (the cheapest is taken); it leaves your warband and is not a casualty. After its carrier is deployed, set the Altar anywhere wholly inside your Deployment Zone; the carrier no longer carries it. Wrack with Pain ACTION: a DEMONIC model within 1\" of an Altar that holds a Tortured model takes an Injury Roll for it with up to +3 INJURY DICE, placing 2 SIN MARKERS next to the Altar for each. Those Sin Markers pay for your Goetic Spells as if they were next to a friendly DEMONIC model (they are spent first). Blood Markers the roll causes go next to the Altar and can be spent for further INJURY DICE; Down counts as a Minor Hit; Out of Action ends the torture and removes the Altar's Blood Markers. Submit ACTION: a Wretched within 1\" of an empty Altar leaves the battlefield and the warband, and the Altar then holds a Tortured model."
+    }
+   ]
+  },
+  "trench-companion": {
+   "keywords": [
+    "Deployable"
+   ],
+   "lore": "A great many animals serve in the trenches alongside the soldiers. Wardogs are by far the most common, but tame ocelots, barbary apes, small bears, and other unusual pets abound, while the forces of Hell keep hellhounds and other Infernal beasts as pets.",
+   "rules": [
+    {
+     "name": "Trench Companion (1.1)",
+     "text": "Renamed from Trench Dog. If a Trench Companion forms a Fireteam with a model, the Fireteam cannot be disbanded."
+    }
+   ]
+  },
+  "restraining-muzzle-glory": {
+   "keywords": [],
+   "lore": "Yoke Fiends are unruly beasts, and almost impossible to control when they smell mortal blood. Court nobles use these cruel, barbed muzzles to bring them to heel. Each is attuned to the will of its master, who can constrict them with a command word, until the pain becomes so unbearable that even the most bestial Yoke Fiend is made to obey.",
+   "rules": [
+    {
+     "name": "Brought to Heel",
+     "text": "Add +1 DICE to rolls made for a Ranged Attack made by a Yoke Fiend that has a Restraining Muzzle. In addition, the Hateful ability does not apply to a Yoke Fiend that has a Restraining Muzzle."
+    }
+   ]
+  },
+  "lightbringer-rifle": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Pride Comes Before the Fall",
+     "text": "+3 DICE on the Success Roll if the target stands at least 2\" higher than the shooter. A Success or Critical Success also makes a target within 2\" of a ledge, window, door or other gap fall (the closest such spot)."
+    }
+   ]
+  },
+  "cloak-of-the-morningstar": {
+   "keywords": [
+    "Armour",
+    "Innate"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Defiant Rebellion",
+     "text": "-3 INJURY MODIFIER armour with INNATE. The model cannot be made to make a forced move (the rest of the effect still applies). It permanently replaces any other armour, even INNATE armour."
+    }
+   ]
+  },
+  "glorious-light": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Glorious to Behold",
+     "text": "Add -1 DICE to the Success Roll for attacks that target this model."
+    }
+   ]
+  },
+  "petals-of-blood-roses": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Glorious Advance",
+     "text": "If a friendly DEMONIC model within 3\" of a model with these is hit by a Ranged Attack with BLAST (direct hit or otherwise), roll 1D6 and move the target that many inches in a direction of your choice to a point it has Line of Sight to; if that is impossible treat the attack as a miss and determine again who is hit."
+    }
+   ]
+  },
+  "laurels-of-the-supreme": {
+   "keywords": [
+    "Headgear"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "All are Beneath Me",
+     "text": "NEGATE SHRAPNEL. Once during its Activation, if the model sees an enemy at least 2\" below it, place 1 BLESSING MARKER next to it."
+    }
+   ]
+  },
+  "troop-flag-pride": {
+   "keywords": [
+    "Held"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Troop Flag",
+     "text": "A High Cathedra of Pride warband must buy one when it is recruited, for an ELITE model or a Desecrated Saint, and buy a new one as soon as it can afford it if the flag is lost. See Proud Standard."
+    }
+   ]
+  },
+  "ring-gun-40": {
+   "keywords": [
+    "Automatic 2",
+    "Shotgun",
+    "Shrapnel"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Coin Song",
+     "text": "When this weapon makes 2 Ranged Attacks in a Shoot ACTION and both are a Success or Critical Success, place 1 BLESSING MARKER next to the shooter. (AUTOMATIC 2, SHOTGUN, SHRAPNEL, +1 DICE.)"
+    }
+   ]
+  },
+  "herodic-hammer": {
+   "keywords": [
+    "+1 Injury Modifier",
+    "Cumbersome",
+    "Heavy"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Beneath Me",
+     "text": "+1 INJURY DICE against enemies worth fewer ducats than the attacker."
+    },
+    {
+     "name": "Press Down",
+     "text": "An enemy without ELITE on a 32mm or smaller base that is hit and not taken Out of Action is attacked a second time with the hammer (that attack does not generate another)."
+    }
+   ]
+  },
+  "queens-bones": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Indentured Computation",
+     "text": "Add +1 DICE to attacks against models worth the Weregild Threshold or more, made by friendly models within 1\" of a model carrying these."
+    }
+   ]
+  },
+  "stolen-sentimentality": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Kill Your Darlings",
+     "text": "-1 INJURY MODIFIER, CONSUMABLE. It does nothing against Injury Rolls from weapons with IGNORE ARMOUR."
+    }
+   ]
+  },
+  "esaus-bargain": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Of the Field",
+     "text": "Double the Experience Points the model gains."
+    },
+    {
+     "name": "Mnemoharvest",
+     "text": "After a Trauma roll for a model with at least 1 Skill you may treat it as Full Recovery; if you do, remove 1 Skill of the model."
+    }
+   ]
+  },
+  "lance-of-asmoday": {
+   "keywords": [
+    "Assault",
+    "Cumbersome",
+    "+1 Dice",
+    "Ignore Long Range"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Yours to Take",
+     "text": "A Ranged Attack that is a Success lets you, before the Injury Roll, move the target up to D6\" straight towards the shooter (it must make retreat moves, cross Dangerous terrain, Climb, Jump if that is the way). No Diving Charge."
+    },
+    {
+     "name": "New Sensations",
+     "text": "A Critical Success takes Down every enemy within 2\" of the target, the target included."
+    },
+    {
+     "name": "Melee",
+     "text": "The lance is also a Melee Weapon (2-Handed, +1 DICE, CUMBERSOME)."
+    }
+   ]
+  },
+  "naamahrite-scourge": {
+   "keywords": [
+    "+1 Injury Modifier",
+    "Shrapnel",
+    "Risky"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "As the Tyrant Made Us",
+     "text": "On a Success or Critical Success the target's controller may add IGNORE ARMOUR to the Injury Roll, in which case a Minor Hit counts as No Effect; if they decline, place 1 SIN MARKER next to the attacker."
+    }
+   ]
+  },
+  "horn-of-luxuria": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Black Serenade",
+     "text": "When a Flesh Divan model Dashes, it can spend 1 SIN MARKER as if casting a spell to add +1 DICE to the Risky Success Roll."
+    },
+    {
+     "name": "Rapt in Pleasure",
+     "text": "Enemies without ARTIFICIAL that are Down within 4\" must make a Success Roll to stand up."
+    }
+   ]
+  },
+  "spoils-of-lust": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Distressing Presence",
+     "text": "Place 1 BLOOD MARKER next to an enemy that Activates within 1\" of any number of models with this Battlekit."
+    }
+   ]
+  },
+  "astragaloi": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Tempt Fate ACTION",
+     "text": "Once per game, target an enemy within 6\": its controller bets less than 7, exactly 7 or more than 7 on 2D6. A correct less/more bet gives the model 1 SIN MARKER; a wrong one also takes the target Down. A correct 7 gives the target 1 BLESSING MARKER; a wrong one gives the model 3 SIN MARKERS and takes the target Down."
+    }
+   ]
+  },
+  "altar-of-torment-lust": {
+   "keywords": [
+    "Deployable",
+    "Impassable Terrain"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Altar of Torment",
+     "text": "In a Flesh Divan warband the Altar costs 60 ducats, limit 3, instead of being a Glory item. It works as the Altar of Torment: Pain Engine before deployment, set up in your Deployment Zone after its carrier, Wrack with Pain (a DEMONIC model, or a Wretched through Mutual Satisfaction, within 1\" of an Altar holding a Tortured model) and Submit (a Wretched within 1\" of an empty Altar)."
+    }
+   ]
+  },
+  "lying-knife": {
+   "keywords": [
+    "+1 Injury Modifier",
+    "Risky"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Mercurial Blade",
+     "text": "When it attacks, pick one Melee Weapon the target carries and add one Keyword of that weapon to this attack only."
+    }
+   ]
+  },
+  "pyrite-mirror-pavise": {
+   "keywords": [
+    "Shield Combo"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Mocking Reflection ACTION",
+     "text": "Take an ACTION from the Warband Entry of an enemy within 1\" as if it were your own (Goetic Powers and Skill ACTIONS included, Battlekit ACTIONS not), naming the Hell Knight where the enemy's name appears."
+    }
+   ]
+  },
+  "brand-of-moloch": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Infanticide ACTION",
+     "text": "Within 1\" of a friendly Wretched, take it Out of Action: the next Goetic Spell this model casts this Activation costs no SIN MARKERS (a variable cost is paid at its maximum)."
+    }
+   ]
+  },
+  "usurpers-saw-wire": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "De-Coronate ACTION",
+     "text": "Once per game, make a Melee Attack with a Fight ACTION instead of using a Melee Weapon: +2 INJURY DICE if the target has ELITE or is on a base as large as or larger than the attacker."
+    },
+    {
+     "name": "Bitterly Unsatisfying",
+     "text": "If it takes an enemy Out of Action, place 2 SIN MARKERS next to the attacker."
+    }
+   ]
+  },
+  "iron-maiden-flail-saint": {
+   "keywords": [
+    "Cumbersome",
+    "Heavy",
+    "Two-handed",
+    "Fire",
+    "Innate"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Iron Maiden Flail",
+     "text": "In a Black Klismos of Envy warband a Desecrated Saint's Flail costs 40 ducats (no Glory) and has FIRE and INNATE. Hell Knights still buy it for 4 Glory. Up to 2 in the warband."
+    }
+   ]
+  },
+  "craven-vassalage-leviathan": {
+   "keywords": [
+    "Innate"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Agent of Change",
+     "text": "Pledged to Leviathan: this Hell Knight has Beacon of Corruption (place 1 SIN MARKER next to it when it Activates)."
+    },
+    {
+     "name": "A Simulacrum of Power",
+     "text": "The model has a 50mm base, FLYING and Movement 6\"/Flying. INNATE; 1 per warband."
+    }
+   ]
+  },
+  "craven-vassalage-moloch": {
+   "keywords": [
+    "Innate"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Agent of Change",
+     "text": "Pledged to Moloch: this Hell Knight knows the Burning Inferno spell (it does not count against its Goetic Power limit)."
+    },
+    {
+     "name": "A Simulacrum of Power",
+     "text": "The model has a 50mm base, FLYING and Movement 6\"/Flying. INNATE; 1 per warband."
+    }
+   ]
+  },
+  "meaty-cleaver": {
+   "keywords": [
+    "+1 Injury Dice",
+    "Cleave 2",
+    "Critical",
+    "Cumbersome",
+    "Heavy"
+   ],
+   "lore": "",
+   "rules": []
+  },
+  "jawed-bascinet": {
+   "keywords": [
+    "Headgear"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Ravening Jaws",
+     "text": "NEGATE SHRAPNEL. The model has REGENERATE 3 while within 1\" of any enemy model."
+    }
+   ]
+  },
+  "ostentatious-ornamentation": {
+   "keywords": [
+    "Headgear"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Part a Path",
+     "text": "While the model touches a terrain piece up to 8\" by 8\" without IMPASSABLE TERRAIN, enemies treat it as Difficult terrain and friends treat it as Open."
+    }
+   ]
+  },
+  "tawdry-finery": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Most Conspicuous",
+     "text": "Counts as the highest-cost model for Conspicuous Consumption. Add -1 DICE to Ranged Attacks against friendly models within 3\" of the wearer."
+    }
+   ]
+  },
+  "lanx-ciborum-exquisitorum": {
+   "keywords": [
+    "Held",
+    "Regenerate 6"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Irresistible Delights",
+     "text": "HELD, REGENERATE 6. Success Rolls for enemies without BLACK GRAIL or DEMONIC within 8\" become Risky Success Rolls, and when the bearer Activates every such model within 8\" makes a forced 3\" move straight towards it."
+    }
+   ]
+  },
+  "ruinous-pernach": {
+   "keywords": [
+    "+1 Injury Modifier",
+    "Heavy"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Crushed Plate",
+     "text": "If the first Melee Attack in the Activation uses the Pernach, every later Melee Attack against the same target that Activation has ARMOUR PIERCING."
+    }
+   ]
+  },
+  "apollyons-ember": {
+   "keywords": [
+    "Fire"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Undying Fire",
+     "text": "All Melee Attacks of the model have FIRE."
+    }
+   ]
+  },
+  "lesser-mark-of-cain": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Murderer",
+     "text": "The model has -1 INJURY DICE."
+    }
+   ]
+  },
+  "locust-gait": {
+   "keywords": [
+    "Flying"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Imitation Flight",
+     "text": "The model's Movement is 6\"/Flying."
+    }
+   ]
+  },
+  "spear-of-apollyon": {
+   "keywords": [
+    "+2 Injury Dice",
+    "Block",
+    "Cumbersome",
+    "Fire",
+    "Shield Combo"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Rend the World ACTION",
+     "text": "Instead of a Fight ACTION: draw a 12\" line to a model's base in Line of Sight and remove any number of friendly SIN MARKERS; roll that many D6 and pair each with a different model the line touches (the attacker must get one): that many BLOOD MARKERS next to it. The engine pairs the lowest die with the attacker, the highest with the dearest enemies and the rest with friends, and aims only at enemy models."
+    }
+   ]
+  },
+  "desidian-matchlock": {
+   "keywords": [
+    "Pistol"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Half-Cocked",
+     "text": "+1 INJURY MODIFIER on rolls for this weapon if the target has already Activated this Turn."
+    }
+   ]
+  },
+  "flower-of-lytos": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Lotus Eater",
+     "text": "When charging, after the Charge Bonus is rolled the charger does not move: the target makes a forced charge move towards it up to its Movement plus the bonus instead. It still counts as charging for other rules."
+    }
+   ]
+  },
+  "shroud-of-balak": {
+   "keywords": [
+    "Tough"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Weltschmerz Weave",
+     "text": "TOUGH. No Dash ACTIONS. After a single Cast Spell ACTION in an Activation the model can take another to cast the same spell a second time (paying again), then no more Cast Spell ACTIONS that Activation."
+    }
+   ]
+  },
+  "iscariots-rope": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Unsummon",
+     "text": "Between ACTIONS, even in another model's Activation, the model can take itself Out of Action; at the Trauma Step it counts as a Full Recovery."
+    }
+   ]
+  },
+  "anti-materiel-rifle": {
+   "keywords": [
+    "2-Handed",
+    "Range 36\"",
+    "+1 Injury Dice",
+    "Critical",
+    "Heavy",
+    "Ignore Armour"
+   ],
+   "lore": "Huge rifles built to defeat armoured vehicles and strongpoints, carried by Communicants whose strength makes the weight bearable.",
+   "rules": []
+  },
+  "iron-fists": {
+   "keywords": [
+    "Cleave 2"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Iron Fists",
+     "text": "A Communicant Anti-Tank Hunter can make a Melee Attack with CLEAVE 2 without a Melee Weapon; the Off-Hand Weapon modifier applies to the second attack."
+    }
+   ]
+  },
+  "vivisector": {
+   "keywords": [
+    "2-Handed",
+    "Block",
+    "Cumbersome"
+   ],
+   "lore": "A polearm whose haft injects toxins into open wounds.",
+   "rules": [
+    {
+     "name": "Inflict Pain",
+     "text": "On a Critical Success that does not take the target (40mm base or less, not ARTIFICIAL) Out of Action, it is moved D3\" straight away from the attacker as a retreat (it triggers free strikes)."
+    },
+    {
+     "name": "Pain Amplifier",
+     "text": "The roll needed for a Critical Success is lowered by 1 for each BLOOD MARKER next to the target."
+    }
+   ]
+  },
+  "spear-of-the-synod": {
+   "keywords": [
+    "1-Handed",
+    "Block",
+    "Cleave 2",
+    "Cumbersome"
+   ],
+   "lore": "",
+   "rules": []
+  },
+  "shotel": {
+   "keywords": [
+    "Critical"
+   ],
+   "lore": "The curved blade of the ancient Axum warrior-elite, made to reach around a shield and strike the kidneys or lungs.",
+   "rules": [
+    {
+     "name": "Bypass Shield",
+     "text": "Ignore -INJURY DICE or -INJURY MODIFIERS for Shields against Melee Attacks made with a Shotel. Any other Keywords or special rules of the Shield are used normally."
+    }
+   ]
+  },
+  "anfarro": {
+   "keywords": [
+    "Negate Fear",
+    "Headgear"
+   ],
+   "lore": "A ring of lion's hair held in a gilt coronet, granted by the Emperor to an aristocratic warrior and lion hunter as a token of honour.",
+   "rules": [
+    {
+     "name": "Token of Honour",
+     "text": "Add +1 DICE to the Melee Characteristic of a model with an Anfarro."
+    }
+   ]
+  },
+  "tabot": {
+   "keywords": [],
+   "lore": "A blessed replica of the Ark of the Covenant, carried wrapped in silk by the priest who accompanies the Ethiopian forces.",
+   "rules": [
+    {
+     "name": "Virtuous Rewards",
+     "text": "Place 1 BLESSING MARKER next to a model that has a Tabot each time an ACTION by a friendly model removes one or more BLOOD or INFECTION MARKERS from one or more friendly models."
+    }
+   ]
+  },
+  "holy-water-of-lalibela": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "Vials of holy water from the rock-hewn churches of Lalibela, powerful against demons and aiding healing.",
+   "rules": [
+    {
+     "name": "Healing Waters",
+     "text": "When you deploy a model with Holy Water of Lalibela you can say it will use it. Until the end of the game, add +1 DICE to that model's Success Rolls for an ACTION that can remove BLOOD or INFECTION MARKERS from itself or another model."
+    }
+   ]
+  },
+  "supreme-pontiffs-crucifix": {
+   "keywords": [],
+   "lore": "A holy gift blessed by the Supreme Pontiff, which inspires the wearer to overcome any adversity.",
+   "rules": [
+    {
+     "name": "Inspiring Relic",
+     "text": "The bearer does not end their Activation after a failed Risky Success Roll."
+    }
+   ]
+  },
+  "lochaber-axe": {
+   "keywords": [
+    "+2 Injury Dice",
+    "Block",
+    "Critical",
+    "Cumbersome",
+    "Heavy"
+   ],
+   "lore": "The Lochaber axe joins the power of a battle axe to the defence of a polearm, and its wicked spike has stopped many a Heretic.",
+   "rules": []
+  },
+  "tank-splitter-sword": {
+   "keywords": [
+    "2-Handed",
+    "+1 Injury Dice",
+    "Critical",
+    "Cumbersome"
+   ],
+   "lore": "The specialist two-handed blade of the Prussian Gardekorps, over six feet long, almost unbreakable and treated before battle with a chemical that corrodes armour.",
+   "rules": [
+    {
+     "name": "Melt Armour",
+     "text": "When you make an Injury Roll for an attack made with a Tank-Splitter Sword, check whether the target has an Armour Characteristic that is -1 or greater (any Armour Characteristic), or is wearing Armour or carrying a Shield. If it does, before rolling, put one Injury die aside showing a 6, roll the rest, and then count the die you set aside as having rolled a 6. In addition, attacks made with a Tank-Splitter Sword are not affected by the Dragonslayer Patron Skill."
+    }
+   ]
+  },
+  "holy-smoke": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "Incense of frankincense, agarwood and secret chemicals, inhaled by Prussian Feldkaplan before battle. Highly addictive, it grants great physical and mental resilience.",
+   "rules": [
+    {
+     "name": "Chemical Incense",
+     "text": "When you deploy a model that has Holy Smoke, you can say that they will consume it. If you do so, until the end of the game the model has the NEGATE FEAR Keyword and -1 INJURY DICE is added to Injury Rolls for attacks that hit it."
+    }
+   ]
+  }
+ }
+}

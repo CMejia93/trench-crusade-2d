@@ -1,0 +1,41 @@
+package tc.engine.dice
+
+enum class RollResult { FAILURE, SUCCESS, CRITICAL }
+
+/**
+ * Success Roll: base 2d6, +DICE and -DICE cancel 1-for-1 to a net N. Roll (2+|N|)d6 and keep the 2 highest
+ * if N>0, the 2 lowest if N<0, both if N=0. 2-6 fails, 7-11 succeeds, 12+ is a critical success.
+ */
+object SuccessRoll {
+    const val BASE = 2
+
+    /** `critAt` is the roll that is a Critical Success (12 normally; Proud Standard and Pain Amplifier lower it). */
+    fun classify(sum: Int, critAt: Int = 12): RollResult = when {
+        sum >= critAt -> RollResult.CRITICAL
+        sum >= 7 -> RollResult.SUCCESS
+        else -> RollResult.FAILURE
+    }
+
+    fun roll(net: Int, rng: Rng, critAt: Int = 12): RollResult = classify(rollSum(net, rng), critAt)
+
+    fun rollDetailed(net: Int, rng: Rng): Pool.Rolled = Pool.rollDetailed(BASE + Math.abs(net), BASE, modeFor(net), rng)
+
+    fun rollSum(net: Int, rng: Rng): Int = Pool.roll(BASE + Math.abs(net), BASE, modeFor(net), rng)
+
+    fun sumDistribution(net: Int): Dist = Pool.distribution(BASE + Math.abs(net), BASE, modeFor(net))
+
+    /** Exact probabilities of each [RollResult]. */
+    fun probabilities(net: Int, critAt: Int = 12): Map<RollResult, Frac> {
+        val d = sumDistribution(net)
+        return RollResult.entries.associateWith { r -> d.probWhere { classify(it, critAt) == r } }
+    }
+
+    /** P(success or critical): the usual pass chance for Risky rolls, Dash, Morale, etc. */
+    fun passChance(net: Int): Frac = probabilities(net).let { it.getValue(RollResult.SUCCESS) + it.getValue(RollResult.CRITICAL) }
+
+    private fun modeFor(net: Int) = when {
+        net > 0 -> Keep.HIGHEST
+        net < 0 -> Keep.LOWEST
+        else -> Keep.ALL
+    }
+}

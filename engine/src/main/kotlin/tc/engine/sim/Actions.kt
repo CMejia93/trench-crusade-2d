@@ -1,0 +1,30 @@
+package tc.engine.sim
+
+/** Everything a player (human or AI) can do with the active model. The engine lists the legal ones. */
+sealed interface Action {
+    data class Move(val to: Pos) : Action
+    /** `second` >= 0: a Sultanate Assassin splits itself through time (Temporal Assassin) and also strikes that second enemy. */
+    data class Charge(val targetId: Int, val dive: Boolean = false, val second: Int = -1) : Action
+    data class Retreat(val to: Pos) : Action
+    /** Dash: a Risky roll first (a failure ends the activation), then a move of up to the model's Movement. Once per activation, before or after a Move or Charge. */
+    data class Dash(val to: Pos) : Action
+    /** A Ranged Attack. `mode` is "excruciate" for a Fiendbound Gatling Gun the player chose to Excruciate (AUTOMATIC 2 and RELOAD), empty otherwise. */
+    data class Shoot(val targetId: Int, val weaponId: String, val mode: String = "") : Action
+    data class Fight(val targetId: Int, val weaponId: String) : Action
+    /** A Cast Spell ACTION. `targetId` is -1 for spells without a target; `cost` is the Blood Markers paid. */
+    data class Cast(val spell: String, val targetId: Int = -1, val cost: Int = 0, val cmd: String = "") : Action
+    data object End : Action
+}
+
+/** What just happened on the board, for a UI that animates it. Sent after the state has already changed. */
+sealed interface Motion {
+    val actor: Int
+    /** A model starts its activation. */
+    data class Activate(override val actor: Int) : Motion
+    /** A model moved along `path` (its first cell is where it started). `kind` is move, dash, charge or retreat. */
+    data class Travel(override val actor: Int, val path: List<Pos>, val kind: String) : Motion
+    /** An attack. `result` is MISS, NO EFFECT, MINOR HIT, DOWN or OUT OF ACTION; `before` is the target's status before it. */
+    data class Strike(override val actor: Int, val target: Int, val weapon: String, val ranged: Boolean, val result: String, val before: Status, val fx: StrikeFx = StrikeFx.DEFAULT) : Motion
+    /** A spell or special ACTION. */
+    data class Special(override val actor: Int, val label: String, val target: Int = -1, val fx: SpecialFx = SpecialFx.GENERIC) : Motion
+}

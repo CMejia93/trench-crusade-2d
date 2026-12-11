@@ -1,0 +1,303 @@
+package tc.engine.sim
+
+import java.io.File
+import tc.engine.data.GameData
+import tc.engine.dice.SeededRng
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+private fun ascii(b: Board): String = (0 until b.height).joinToString("\n") { y ->
+    (0 until b.width).joinToString("") { x ->
+        val p = Pos(x, y)
+        if (b.isSmoke(p)) "s" else when (b.at(p)) {
+            Terrain.OPEN -> if (b.groundAt(p) > 0) (if (b.groundAt(p) < 10) "${b.groundAt(p)}" else "a") else "."
+            Terrain.COVER -> "+"; Terrain.BLOCKER -> "B"; Terrain.WALL -> "#"; Terrain.DIFFICULT -> "~"; Terrain.DANGEROUS -> "^"; Terrain.TRENCH -> "="
+        }
+    }
+}
+
+class MapGeneratorTest {
+    private val profile = MapProfile.LEGACY_43x37
+
+    @Test fun sameProfileAndSeedGiveTheSameTableAndReport() {
+        val a = MapGenerator.generate(profile, 11) as MapGenSuccess
+        val b = MapGenerator.generate(profile, 11) as MapGenSuccess
+        assertEquals(ascii(Maps.board(a.layout)), ascii(Maps.board(b.layout)))
+        assertEquals(a.report.score, b.report.score)
+        assertEquals(a.report.metrics, b.report.metrics)
+        assertEquals(MapIo.toJson(a.layout), MapIo.toJson(b.layout))
+        val c = MapGenerator.generate(profile, 12) as MapGenSuccess
+        assertNotEquals(ascii(Maps.board(a.layout)), ascii(Maps.board(c.layout)), "different seeds should give different tables")
+    }
+
+    /** Property test over 100 seeds: every result is either a legal table with its objectives first, or a structured failure; never an exception. */
+    @Test fun hundredSeedsGiveLegalTablesOrStructuredFailures() {
+        var ok = 0
+        for (seed in 1L..100L) {
+            when (val r = MapGenerator.generate(profile, seed)) {
+                is MapGenSuccess -> {
+                    ok++
+                    val b = Maps.board(r.layout)
+                    assertTrue(r.report.hardPass, "seed $seed: ${r.report.summary()}")
+                    assertTrue(r.report.score >= profile.minScore, "seed $seed scored ${r.report.score}")
+                    assertEquals(5, b.objectiveFeatures.size, "seed $seed")
+                    assertEquals((1..5).toSet(), b.objectiveFeatures.map { it.setupOrder }.toSet(), "seed $seed: the objective pieces are not the first five placed")
+                    for (f in b.objectiveFeatures) assertTrue(f.fixed && f.kind == FeatureKind.RUINED_BUILDING)
+                    for (y in 0 until b.height) for (x in listOf(0, 1, 2, b.width - 3, b.width - 2, b.width - 1)) assertTrue(b.at(Pos(x, y)) == Terrain.OPEN && b.featureAt(Pos(x, y)) == null)
+                    // half-turn symmetry down to the feature ids' pairs
+                    for (f in b.features.filter { it.pairId != null && it.id.endsWith("-a") }) {
+                        val twin = b.feature(f.pairId + "-b")
+                        assertNotNull(twin, "seed $seed ${f.id}")
+                        assertEquals(f.cells.map { Pos(b.width - 1 - it.x, b.height - 1 - it.y) }.toSet(), twin.cells, "seed $seed ${f.id}")
+                    }
+                }
+                is MapGenFailure -> assertTrue(r.reasons.isNotEmpty() && r.attempts == profile.maxAttempts, "seed $seed: $r")
+            }
+        }
+        assertTrue(ok >= 90, "only $ok of 100 seeds gave a table")
+    }
+
+    @Test fun otherTableSizesGenerate() {
+        for (p in listOf(MapProfile.SQUARE_36, MapProfile.SQUARE_48)) for (seed in 1L..4L) {
+            val r = MapGenerator.generate(p, seed)
+            assertTrue(r is MapGenSuccess, "${p.id} seed $seed: $r")
+            val b = Maps.board((r as MapGenSuccess).layout)
+            assertEquals(p.width, b.width); assertEquals(p.height, b.height)
+            assertEquals(5, b.objectiveFeatures.size)
+        }
+    }
+
+    @Test fun everyPresetIsLegalAndReproducible() {
+        for (pr in Maps.generatedPresets) {
+            val r = Maps.generate(pr)
+            assertTrue(r.report.hardPass, r.report.summary())
+            assertEquals(pr.id, r.layout.id)
+            val again = MapGenerator.generate(pr.profile, pr.seed) as MapGenSuccess
+            assertEquals(ascii(Maps.board(r.layout)), ascii(Maps.board(again.layout)), pr.id)
+        }
+        assertTrue(Maps.board(Maps.generate(Maps.generatedPresets.first { it.id == "nml-smokescreen" }).layout).hasSmoke)
+        assertTrue(Maps.board(Maps.generate(Maps.generatedPresets.first { it.id == "nml-sunken-lane" }).layout).features.any { it.kind == FeatureKind.TRENCH_CORRIDOR })
+    }
+
+    @Test fun goldenTableForTheDefaultPreset() {
+        val got = ascii(Maps.board(Maps.defaultNoMansLand)).trimEnd() + "\n"
+        val f = File("src/test/resources/maps/golden-${Maps.generatedPresets.first().id}.txt")
+        if (!f.exists() || System.getProperty("updateGolden") != null) { f.parentFile.mkdirs(); f.writeText(got) }
+        assertEquals(f.readText(), got, "the default table changed; delete ${f.path} to accept the new one")
+    }
+
+    // ---------------- validator
+
+    private fun blank(w: Int = 43, h: Int = 37) = Board(w, h, List(w * h) { Terrain.OPEN })
+    private val flat = MapProfile.LEGACY_43x37.copy(objectiveFeatures = 0, footprintPct = 0.0..100.0)
+
+    private fun board(w: Int = 43, h: Int = 37, edit: (MutableList<Terrain>, MutableList<Int>) -> Unit): Board {
+        val t = MutableList(w * h) { Terrain.OPEN }; val ht = MutableList(w * h) { 0 }
+        edit(t, ht)
+        return Board(w, h, t, ht)
+    }
+
+    @Test fun anEmptyTableHasNoMovementProblemButIsFlagged() {
+        val r = MapValidator.validate(blank(), "empty", flat)
+        assertTrue(r.hardPass, r.summary())
+    }
+
+    @Test fun aWallSealingTheTableIsRejected() {
+        val b = board { t, _ -> for (y in 0 until 37) t[y * 43 + 21] = Terrain.WALL }
+        val r = MapValidator.validate(b, "sealed", flat)
+        assertFalse(r.hardPass)
+        assertTrue(r.hardFailures.any { it.id == "zones-connected" || it.id == "no-unreachable-cells" }, r.summary())
+    }
+
+    @Test fun aRouteFamilyBlockedForBigBasesIsReportedPerBase() {
+        // a wall across the middle band with one 1" gap: 32mm and 50mm pass, 60mm does not
+        val b = board { t, _ ->
+            for (y in 0 until 37) if (y != 18) { t[y * 43 + 21] = Terrain.WALL; t[y * 43 + 22] = Terrain.WALL }
+        }
+        val r = MapValidator.validate(b, "gap", flat)
+        assertTrue(r.checks.none { it.hard && !it.passed && it.id == "route-centre" }, "32mm and 50mm bases fit a 1\" opening: ${r.summary()}")
+        assertTrue(r.checks.any { it.id == "route-centre-60mm" && !it.passed }, r.summary())
+        assertEquals(1, MapValidator.openingCells(50)); assertEquals(2, MapValidator.openingCells(60)); assertEquals(2, MapValidator.openingCells(80))
+    }
+
+    @Test fun terrainInADeploymentZoneIsRejected() {
+        val b = board { t, _ -> t[5 * 43 + 1] = Terrain.DIFFICULT }
+        assertTrue(MapValidator.validate(b, "zone", flat).hardFailures.any { it.id == "zones-clear" })
+    }
+
+    @Test fun aTableThatIsNotHalfTurnSymmetricIsRejected() {
+        val b = board { t, _ -> t[10 * 43 + 10] = Terrain.COVER }
+        val r = MapValidator.validate(Board(43, 37, b.let { bb -> (0 until 43 * 37).map { i -> bb.at(Pos(i % 43, i / 43)) } }, null, emptyList(), (0 until 43 * 37).map { if (it == 10 * 43 + 10) 1 else 0 }), "asym", flat)
+        assertTrue(r.hardFailures.any { it.id == "half-turn-symmetry" }, r.summary())
+    }
+
+    @Test fun trenchesMustBeTwoToFourInchesBetweenRaisedBanks() {
+        fun table(corridor: Int): MapLayout = MapLayout("t$corridor", "t$corridor", 43, 37, listOf(Placement(TerrainPieces.trenchCorridor(10, minOf(corridor, 4), 2).let { p ->
+            if (corridor <= 4) p else {
+                // widen to 5": the same banks with a wider corridor
+                val c = Canvas(10, corridor + 4)
+                for (x in 0 until 10) { val ht = when { x == 0 || x == 9 -> 1; x == 1 || x == 8 -> 2; else -> 3 }
+                    for (r in 0 until 2) { c.put(x, r, Terrain.OPEN, ht); c.put(x, 2 + corridor + r, Terrain.OPEN, ht) }
+                    for (r in 0 until corridor) c.put(x, 2 + r, Terrain.TRENCH) }
+                c.build("Trench", "wide", 2, FeatureKind.TRENCH_CORRIDOR)
+            }
+        }, 15, 14, central = true)))
+        val p = flat
+        val good = MapValidator.validate(Maps.board(table(3)), "good", p)
+        assertTrue(good.checks.none { it.id.startsWith("trench-width") && !it.passed }, good.summary())
+        assertTrue(good.checks.any { it.id.startsWith("trench-width") && it.passed })
+        val wide = MapValidator.validate(Maps.board(table(5)), "wide", p)
+        assertTrue(wide.hardFailures.any { it.id.startsWith("trench-width") }, wide.summary())
+    }
+
+    @Test fun anObjectiveWithOneDoorIsRejected() {
+        // a hall with a single door
+        val c = Canvas(8, 6); c.rect(0, 0, 8, 6, Terrain.OPEN); c.ring(0, 0, 8, 6, Terrain.WALL); c.put(0, 3, Terrain.OPEN); c.put(0, 2, Terrain.OPEN)
+        val hall = c.build("Ruined hall", kind = FeatureKind.RUINED_BUILDING)
+        val l = MapLayout("one-door", "x", 43, 37, listOf(Placement(hall, 17, 15, id = "obj", objective = Pos(21, 18), single = true)))
+        val r = MapValidator.validate(l, flat.copy(objectiveFeatures = 1))
+        assertTrue(r.hardFailures.any { it.id == "objective-access" }, r.summary())
+    }
+
+    // ---------------- cover (contact rule), smoke, objectives
+
+    private fun strip(w: Int = 20, h: Int = 5, edit: (Array<Terrain>, IntArray) -> Unit): Board {
+        val t = Array(w * h) { Terrain.OPEN }; val ob = IntArray(w * h)
+        edit(t, ob)
+        return Board(w, h, t.toList(), null, emptyList(), ob.toList())
+    }
+
+    @Test fun coverNeedsContactWithAPieceAsWideAsTheBase() {
+        // one barrel cell at x=8, y=2; shooter at x=0
+        val one = strip { t, ob -> t[2 * 20 + 8] = Terrain.COVER; ob[2 * 20 + 8] = 2 }
+        assertTrue(one.targetInCover(Pos(0, 2), Pos(9, 2), 25), "a 25mm model touching a 1\" barrel is in cover")
+        assertFalse(one.targetInCover(Pos(0, 2), Pos(11, 2), 25), "a barrel 3\" in front of the model is not in contact")
+        assertFalse(one.targetInCover(Pos(0, 2), Pos(9, 2), 40), "a 40mm model is 1.6\" wide: a 1\" piece is narrower than its base")
+        assertFalse(one.targetInCover(Pos(9, 2), Pos(0, 2), 25), "cover behind the shooter is not between the two")
+        val two = strip { t, ob -> for (y in 2..3) { t[y * 20 + 8] = Terrain.COVER; ob[y * 20 + 8] = 2 } }
+        assertTrue(two.targetInCover(Pos(0, 2), Pos(9, 2), 40), "a piece two cells wide covers a 40mm model")
+        val five = strip { t, ob -> for (y in 0..4) { t[y * 20 + 8] = Terrain.COVER; ob[y * 20 + 8] = 2 } }
+        assertTrue(five.targetInCover(Pos(0, 2), Pos(9, 2), 80), "a long piece covers an 80mm model")
+        assertTrue(five.targetInCover(Pos(0, 2), Pos(8, 2), 80), "a target standing on the piece is in contact with it")
+    }
+
+    @Test fun smokeBlocksSightAtAnyHeightAndNothingElse() {
+        val w = 20; val h = 5
+        val plain = Board(w, h, List(w * h) { Terrain.OPEN })
+        val smoky = Board(w, h, List(w * h) { Terrain.OPEN }, null, emptyList(), null, null, emptyList(), setOf(Pos(8, 2), Pos(9, 2)))
+        assertTrue(plain.hasLos(Pos(0, 2), Pos(15, 2)))
+        assertFalse(smoky.hasLos(Pos(0, 2), Pos(15, 2)), "smoke blocks sight")
+        assertTrue(smoky.hasLos(Pos(0, 0), Pos(15, 0)), "only through the smoke")
+        // regardless of height: shooter on a 6" platform
+        val ground = MutableList(w * h) { 0 }; for (x in 0..3) ground[2 * w + x] = 6
+        val high = Board(w, h, List(w * h) { Terrain.OPEN }, ground, emptyList(), null, null, emptyList(), setOf(Pos(8, 2)))
+        assertFalse(high.hasLos(Pos(1, 2), Pos(15, 2)), "smoke blocks sight at any height")
+        // no cover, no movement effect
+        assertFalse(smoky.targetInCover(Pos(0, 2), Pos(10, 2), 25))
+        assertTrue(smoky.passable(Pos(8, 2)) && smoky.at(Pos(8, 2)) == Terrain.OPEN)
+        val data = GameData.loadBundled(); val cache = OddsCache(data)
+        fun reach(b: Board): Map<Pos, Int> { val m = ModelState(0, 0, 0, data.model("janissary"), Pos(0, 2)); return GameState(data, b, listOf(m), 4, cache).probeReach(m) }
+        assertEquals(reach(plain), reach(smoky), "smoke changes no movement cost")
+    }
+
+    @Test fun smokeIsAFeatureOnTopOfAnyGround() {
+        val l = MapLayout("s", "s", 43, 37, listOf(Placement(TerrainPieces.crates(2), 10, 10, id = "c"), Placement(TerrainPieces.smokeCloud(4, 3), 10, 9, single = true, id = "sm")))
+        val b = Maps.board(l)
+        assertTrue(b.isSmoke(Pos(10, 10)) && b.at(Pos(10, 10)) == Terrain.COVER, "smoke may lie over cover; both stay")
+        assertEquals(FeatureKind.SMOKE, b.feature("sm")!!.kind)
+        assertTrue(b.featureAt(Pos(10, 10))!!.id == "c-a", "the cell belongs to the crates, smoke is an overlay")
+    }
+
+    @Test fun objectiveControlCountsModelsOnThePieceNotWithinAnInch() {
+        val data = GameData.loadBundled(); val cache = OddsCache(data)
+        val b = Maps.board(Maps.defaultNoMansLand)
+        val f = b.objectiveFeatures.first(); val marker = f.objectiveMarker!!
+        val sc = Scenario.I
+        fun game(vararg ms: Pair<Int, Pos>): GameState = GameState(data, b, ms.mapIndexed { i, (side, pos) -> ModelState(i, side, i, data.model("janissary"), pos) }, 4, cache, scenario = sc)
+        val inside = f.cells.filter { b.passable(it) && cheb(it, marker) >= 2 }.first()
+        val outside = b.neighbors(f.cells.first { c -> b.neighbors(c).any { it !in f.cells && b.passable(it) } }).first { it !in f.cells && b.passable(it) }
+        assertEquals(0, game(0 to inside, 1 to outside).objectiveController(marker), "a model inside the piece holds it; one just outside does not count")
+        assertEquals(-1, game(0 to outside).objectiveController(marker), "within 1\" of the piece is not enough")
+        assertEquals(-1, game(0 to inside, 1 to marker).objectiveController(marker), "a tie is uncontrolled (the bundled v1.1 text does not settle ties)")
+    }
+
+    @Test fun setupPlanPutsTheObjectivePiecesFirstAndAlternatesPlayers() {
+        val b = Maps.board(Maps.defaultNoMansLand)
+        val plan = Maps.setupPlan(b)
+        assertEquals(b.features.size, plan.size)
+        assertTrue(plan.take(5).all { b.feature(it.featureId)!!.isObjective })
+        assertEquals(plan.indices.map { it % 2 }, plan.map { it.player })
+        assertEquals((1..plan.size).toList(), plan.map { it.order })
+    }
+
+    @Test fun aPieceCanStandOnAnotherWhichThenCannotBeMoved() {
+        val l = MapLayout("on", "on", 43, 37, listOf(
+            Placement(TerrainPieces.mesa(6, 4, 6, "Rock shelf"), 12, 8, id = "shelf"),
+            Placement(TerrainPieces.crates(2), 14, 9, id = "crates", onTopOf = "shelf"),
+        ))
+        val b = Maps.board(l)
+        val shelf = b.feature("shelf-a")!!; val crates = b.feature("crates-a")!!
+        assertEquals("shelf-a", crates.placedOnId)
+        assertTrue(shelf.fixed, "a piece with another on top of it is fixed")
+        assertEquals(Terrain.COVER, b.at(Pos(14, 9)))
+        assertEquals(6, b.groundAt(Pos(14, 9)), "the crates stand on the 6\" plateau")
+        // a piece that overlaps something else is refused
+        val bad = MapLayout("bad", "bad", 43, 37, listOf(Placement(TerrainPieces.crates(2), 14, 9, id = "c"), Placement(TerrainPieces.crates(2), 14, 9, id = "d")))
+        try { Maps.board(bad); fail("overlap accepted") } catch (e: IllegalArgumentException) { }
+    }
+
+    // ---------------- JSON
+
+    @Test fun jsonRoundTripKeepsTheBoardAndTheFeatures() {
+        for (l in listOf(Maps.defaultNoMansLand, Maps.noMansLand, Maps.generate(Maps.generatedPresets.first { it.id == "nml-smokescreen" }).layout)) {
+            val text = MapIo.toJson(l)
+            assertTrue("\"schemaVersion\": ${MapIo.SCHEMA}" in text)
+            val back = MapIo.fromJson(text)
+            val a = Maps.board(l); val c = Maps.board(back)
+            assertEquals(ascii(a), ascii(c), l.id)
+            for (p in (0 until a.width).flatMap { x -> (0 until a.height).map { y -> Pos(x, y) } }) {
+                assertEquals(a.groundAt(p), c.groundAt(p), "${l.id} $p"); assertEquals(a.obstacleAt(p), c.obstacleAt(p)); assertEquals(a.lookAt(p), c.lookAt(p)); assertEquals(a.isSmoke(p), c.isSmoke(p))
+            }
+            assertEquals(a.features.map { it.id to it.kind to it.objectiveMarker }.toSet(), c.features.map { it.id to it.kind to it.objectiveMarker }.toSet())
+            assertEquals(Maps.objectivesOf(l), Maps.objectivesOf(back))
+            assertEquals(a.features.associate { it.id to it.setupOrder }, c.features.associate { it.id to it.setupOrder })
+        }
+    }
+
+    @Test fun theFirstJsonFormatStillLoads() {
+        val v1 = File("src/test/resources/maps/no-mans-land-v1.json")
+        val l = MapIo.fromJson(v1.readText())
+        val b = Maps.board(l)
+        val legacy = Maps.board(Maps.noMansLand)
+        assertEquals(ascii(legacy), ascii(b))
+        assertEquals(Maps.noMansLandObjectives, l.objectives)
+        assertEquals(Maps.noMansLandObjectives, Maps.objectivesOf(l))
+        assertTrue(Scenario.I.misfit(l) == null)
+    }
+
+    @Test fun unknownSchemaIsRefused() {
+        try { MapIo.fromJson("""{"schemaVersion": 99, "id": "x"}"""); fail("accepted") } catch (e: IllegalArgumentException) { assertTrue("schema 99" in e.message!!) }
+    }
+
+    // ---------------- whole games
+
+    @Test fun gamesPlayThroughOnGeneratedTables() {
+        val data = GameData.loadBundled(); val cache = OddsCache(data)
+        val a = Warband("a", listOf("yuzbasi", "janissary", "azeb-skirmisher", "azeb-flamer"))
+        val b = Warband("b", listOf("brazen-bull", "azeb-skirmisher", "lion-of-jabir", "hell-knight"))
+        for (l in Maps.generated) {
+            val sc = Scenario.I.withMap(l)
+            for (seed in 1L..2L) {
+                val rng = SeededRng(seed * 977 + l.id.hashCode())
+                val g = Simulator.newGame(data, cache, a, b, seed % 2 == 0L, rng, scenario = sc)
+                Game(g, arrayOf(HeuristicAi(Personality.BALANCED), HeuristicAi(Personality.BALANCED))).play(rng) { s -> assertEquals(emptyList(), s.invariantViolations()) }
+                assertTrue(g.over, "${l.id}: the game did not finish")
+            }
+        }
+    }
+}

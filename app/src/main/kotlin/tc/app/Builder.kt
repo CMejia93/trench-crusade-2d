@@ -1,0 +1,799 @@
+package tc.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import tc.engine.data.GameData
+import tc.engine.data.ModelDef
+import tc.engine.data.RuleDef
+import tc.engine.data.WeaponKind
+import tc.engine.data.ItemInfo
+import tc.engine.data.ModelInfo
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import tc.engine.roster.Loadout
+import tc.engine.roster.Problem
+import tc.engine.roster.Roster
+import tc.engine.roster.Rosters
+import tc.engine.roster.Severity
+import tc.engine.roster.Variant
+import tc.engine.roster.Variants
+import tc.engine.roster.WarbandRules
+
+// ---------------------------------------------------------------- shared helpers
+
+internal fun wbTokens(key: String) = key.split('+').drop(1)
+internal fun wbKey(base: String, tokens: Collection<String>) = (listOf(base) + tokens.distinct().sorted()).joinToString("+")
+
+internal fun factionIcon(f: String) = when (f) { "Sultanate" -> "🌙"; "Court" -> "🐍"; "New Antioch" -> "✝"; else -> "⚑" }
+private fun dice(n: Int?): String = if (n == null) "–" else if (n > 0) "+$n" else "$n"
+
+/** "55 ◈", "4 ☼" or "40 ◈ + 2 ☼". */
+internal fun priceText(ducats: Int, glory: Int) = when { glory == 0 -> "$ducats ◈"; ducats == 0 -> "$glory ☼"; else -> "$ducats ◈ + $glory ☼" }
+
+internal fun statLine(data: GameData, d: ModelDef): String =
+    "👣 ${d.move}\"  🏹 ${dice(d.ranged)}  ⚔ ${dice(d.melee)}  🛡 ${tc.engine.rules.Resolver.armourOf(data, d.key)}"
+
+internal fun kitLine(data: GameData, d: ModelDef): String {
+    val w = d.weapons.mapNotNull { data.weapons[it] }.joinToString(" · ") { (if (it.kind == WeaponKind.RANGED) "🏹 " else "⚔ ") + it.name.substringBefore(" (") }
+    val g = d.gear.mapNotNull { data.rules[it]?.name }.joinToString(", ")
+    return listOf(w, if (g.isEmpty()) "" else "🎒 $g").filter { it.isNotEmpty() }.joinToString("\n")
+}
+
+/** What a customised model changes against its standard kit: "+ Gas Mask, − Pistol". Empty for a standard model. */
+internal fun kitDiff(data: GameData, key: String): String = wbTokens(key).filter { !it.startsWith("aura-") }.joinToString(", ") { t ->
+    val id = t.removePrefix("~").removePrefix("dup:"); (if (t.startsWith("~")) "− " else if (t.startsWith("dup:")) "+ 2nd " else "+ ") + (data.rules[id]?.name ?: data.weapons[id]?.name ?: id).substringBefore(" (")
+}
+
+/** The warband's faction, or null if it is empty. */
+internal fun factionOf(data: GameData, r: Roster): String? = r.models.keys.firstOrNull()?.let { runCatching { data.model(it).faction }.getOrNull() }
+
+/** A readable lineup: "1× Praetor, 2× Hell Knight (+Blind Rage)". */
+internal fun lineupOf(data: GameData, r: Roster): String =
+    r.models.filterValues { it > 0 }.entries.sortedBy { data.models.keys.indexOf(it.key.substringBefore('+')) }.joinToString(", ") { (k, n) ->
+        val d = runCatching { data.model(k) }.getOrNull()
+        val extras = wbTokens(k).filter { !it.startsWith("aura-") }.joinToString(", ") { t ->
+            val id = t.removePrefix("~"); (if (t.startsWith("~")) "no " else "") + (data.rules[id]?.name ?: data.weapons[id]?.name ?: id).substringBefore(" (")
+        }
+        "${n}× ${d?.name ?: k}" + if (extras.isNotEmpty()) " ($extras)" else ""
+    }
+
+/** Is this warband legal at `ducats`? Returns the blocking problems (empty = legal) and the warnings. */
+internal fun legality(data: GameData, r: Roster, ducats: Int): Pair<List<String>, List<String>> {
+    val probs: List<Problem> = Rosters.validate(data, r.copy(budget = ducats))
+    return probs.filter { it.severity == Severity.ERROR }.map { it.text } to probs.filter { it.severity == Severity.WARNING }.map { it.text }
+}
+
+/** May a warband of variant [v] (null = the standard list) field this model? Entries of other variants are out. */
+internal fun variantAllows(v: Variant?, id: String): Boolean =
+    if (v == null) Variants.all.none { id in it.own } else id !in v.forbidden && (id in v.own || Variants.all.none { id in it.own })
+
+/** May a model of a [v] warband carry this kit token? Another variant's items and the variant's forbidden kit are out; "~x" removals always stay. */
+internal fun variantKitOk(data: GameData, v: Variant?, token: String): Boolean {
+    if (token.startsWith("~")) return true
+    val id = token.removePrefix("dup:")
+    val tags = data.rules[id]?.tags ?: data.weapons[id]?.tags ?: return true
+    val vi = tags.firstOrNull { it.startsWith("VARIANT-ITEM:") }?.removePrefix("VARIANT-ITEM:")
+    return (vi == null || vi == v?.id) && id !in (v?.forbiddenKit ?: emptySet())
+}
+
+/** Does a saved model key (preset) only use kit its warband variant allows? */
+internal fun variantKitOkAll(data: GameData, v: String?, key: String): Boolean {
+    val vd = Variants.byId(v)
+    return wbTokens(key).none { it.startsWith("aura-") } && wbTokens(key).all { variantKitOk(data, vd, it) }
+}
+
+/** Short name for chips and cards: "Fida'i of Alamut". */
+internal fun variantShort(v: Variant) = v.name.substringBefore(" - ").removePrefix("The ")
+
+/** A small tappable chip. */
+@Composable
+internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit, color: Color = P.brass, enabled: Boolean = true, modifier0: Modifier = Modifier) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier0.heightIn(min = 36.dp).clip(shape).background(if (selected) color.copy(alpha = 0.25f) else P.slate, shape)
+            .border(1.dp, if (selected) color else P.hair, shape).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = if (!enabled) P.muted else if (selected) color else P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+}
+
+@Composable
+internal fun IconBtn(icon: String, onClick: () -> Unit, enabled: Boolean = true, color: Color = P.bone, size: Int = 40) {
+    Box(
+        Modifier.size(size.dp).clip(CircleShape).background(P.slate, CircleShape).border(1.dp, if (enabled) P.hair else P.slate, CircleShape).clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(icon, color = if (enabled) color else P.muted, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+}
+
+// ---------------------------------------------------------------- unit editor (every faction)
+
+/**
+ * Battlekit editor for one model. Equipment is grouped (ranged, melee, grenades, armour, shields, other) and each item is a
+ * checkbox with its price; the cost and stats at the top update live. It lists only what the engine accepts on this model in
+ * this warband right now (`Rosters.options`, built on `Rosters.validate`), plus what the model already carries: the Builder
+ * repeats none of the rules. Court elites also pick Goetic Powers. The result is a variant id such as "praetor+blind-rage+~pistol".
+ */
+@Composable
+internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confirmText: String, onConfirm: (String) -> Unit, onCancel: () -> Unit, onPreset: ((String) -> Unit)? = null, others: Map<String, Int> = emptyMap(), variant: String? = null) {
+    val vd = Variants.byId(variant)
+    var picked by remember(base, startKey) { mutableStateOf(wbTokens(startKey).toSet()) }
+    var info by remember { mutableStateOf<String?>(null) }
+    val eff = data.model(wbKey(base.id, picked))
+    /** Ducats this model costs in the warband: the variant's prices (Alba's Claymores and Cold Steel) count. */
+    val unitDucats = Rosters.marginalCost(data, variant, others, wbKey(base.id, picked))
+    val na = base.faction == "New Antioch"
+    val baseKit = base.weapons + base.gear
+
+    fun tagsOf(id: String): List<String> = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: emptyList()
+    fun nameOf(id: String) = (data.weapons[id]?.name ?: data.rules[id]?.name ?: id)
+    fun costOf(id: String) = vd?.kitCost?.get(id) ?: data.weapons[id]?.cost ?: data.rules[id]?.cost ?: 0
+    fun gloryOf(id: String) = data.weapons[id]?.glory ?: data.rules[id]?.glory ?: 0
+
+    // What the engine allows this model now (the other models of the warband and the variant count); nothing else is listed.
+    val key = wbKey(base.id, picked)
+    val options = remember(key, others, variant) { Rosters.options(data, Roster("editor", others + (key to (others[key] ?: 0) + 1), 100000, variant, 1000), key) }
+    val offered = options.filter { it.allowed && !it.id.startsWith("dup:") }.map { it.id }
+    // POWER rules (Goetic and variant abilities) land in the model's abilities, everything else in its weapons or gear
+    fun has(id: String) = id in eff.weapons || id in eff.gear || id in eff.abilities
+    fun setKit(id: String, on: Boolean) {
+        picked = if (on) wbTokens(Rosters.withKit(data, wbKey(base.id, picked), id)).toSet() else {
+            var p = picked - id - "dup:$id"
+            if (id in baseKit) p = p + "~$id"
+            // a dual-purpose weapon's Melee profile goes with it
+            data.weapons[id]?.tags?.filter { it.startsWith("DUAL:") }?.map { it.removePrefix("DUAL:") }?.filter { it in baseKit }?.forEach { p = p + "~$it" }
+            p
+        }
+    }
+    /** One armour at a time: [Rosters.withKit] swaps a new suit in; dropping it brings the standard one back. */
+    fun toggle(id: String, on: Boolean) {
+        setKit(id, on)
+        if (!on && "ARMOUR" in tagsOf(id)) base.gear.filter { "ARMOUR" in tagsOf(it) && it != id && it !in base.fixed }.forEach { setKit(it, true) }
+    }
+    /** A second copy of a 1-Handed weapon (two swords, two pistols), when the engine allows it. */
+    fun canDouble(id: String): Boolean = options.any { it.id == "dup:$id" && (it.allowed || it.has) }
+    /** Court Goetic Powers (WHO-tagged POWER rules) are listed in their own section, not among the kit. */
+    fun powerRule(id: String): Boolean = data.rules[id]?.tags?.let { "POWER" in it && it.any { t -> t.startsWith("WHO:") } } == true
+    /** Rules that are the unit's own abilities rather than gear: shown with its abilities, never under Equipment. */
+    fun abilityRule(id: String): Boolean = data.rules[id]?.tags?.let { t ->
+        "ABILITY" in t && "EQUIPMENT" !in t && "SPELL" !in t && !powerRule(id)
+    } == true
+    /** Variant-granted rules and fireteam letters are not purchases at all. */
+    fun notPurchase(id: String): Boolean = data.rules[id]?.tags?.any { it == "SPECIAL-RULE" || it == "ABILITY-OF-VARIANT" || it.startsWith("FIRETEAM:") } == true
+    // listed: what the model carries (to take it off) and what the engine allows it now
+    val shownIds = (offered + (eff.weapons + eff.gear + eff.abilities).filter { id -> options.any { it.id == id } }).distinct()
+    val kit = shownIds.filter { !powerRule(it) && !notPurchase(it) && !abilityRule(it) }
+    /** Purchasable ability upgrades (a price, a requirement or a limit): listed at the top of the abilities. */
+    val upgrades = shownIds.filter { abilityRule(it) && !notPurchase(it) && !(it in baseKit && costOf(it) == 0 && "REQ" !in tagsOf(it).map { t -> t.substringBefore(':') }) }
+    fun group(id: String): String = when {
+        "GLORY" in tagsOf(id) -> "☼ Glory items"
+        id in data.weapons && "GRENADE" in tagsOf(id) -> "Grenades"
+        data.weapons[id]?.kind == WeaponKind.RANGED -> "🏹 Ranged weapons"
+        id in data.weapons -> "⚔ Melee weapons"
+        "ARMOUR" in tagsOf(id) -> "🛡 Armour"
+        "SHIELD" in tagsOf(id) -> "Shields"
+        else -> "🎒 Equipment"
+    }
+
+    info?.let { id -> ItemInfoDialog(data, id) { info = null } }
+    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.92f).clip(RoundedCornerShape(6.dp)).background(P.iron).border(1.dp, P.hair, RoundedCornerShape(6.dp))) {
+            // header: name, live cost and stats
+            Column(Modifier.fillMaxWidth().background(P.slate).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(base.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                    Text(priceText(unitDucats, data.gloryCost(eff)), color = P.gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                }
+                Text(statLine(data, eff), color = P.bone, fontSize = 13.sp)
+                Text(Loadout.summary(data, eff), color = P.ash, fontSize = 11.sp)
+                Loadout.problems(data, eff).forEach { Text("✖ $it", color = Color(0xFFD9534F), fontSize = 11.sp) }
+                Text("Lists only what this model can take now in this warband.", color = P.ash, fontSize = 10.sp)
+            }
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // Court elites: Goetic Powers (spells; the powers that are abilities join the ability upgrades)
+                val slots = if (base.faction == "Court") Rosters.powerSlots(data, vd, base) else 0
+                val powers = shownIds.filter { powerRule(it) }.map { data.rule(it) }.sortedBy { it.name }
+                val powerIds = powers.map { it.id }.toSet()
+                val n = picked.count { it in powerIds }
+
+                @Composable fun KitRow(id: String) {
+                    val fixed = id in base.fixed || Rosters.isInnate(data, base, id)
+                    // every row is something the model has or the engine allows: only fixed kit is locked
+                    val ok = true
+                    val w = data.weapons[id]
+                    val limit = Loadout.limitOf(data, base.faction, id, vd)
+                    val note = when {
+                        fixed -> "always"
+                        limit != null -> "limit $limit"
+                        "UNMODELED" in tagsOf(id) -> "not simulated"
+                        else -> ""
+                    }
+                    Row(Modifier.fillMaxWidth().clickable(enabled = ok && !fixed) { toggle(id, !has(id)) }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = has(id), enabled = ok && !fixed, onCheckedChange = { toggle(id, it) })
+                        Column(Modifier.weight(1f)) {
+                            Text(nameOf(id).substringBefore(" ("), color = if (ok) P.bone else P.muted, fontSize = 14.sp)
+                            val sub = listOfNotNull(w?.range?.let { "$it\"" }, note.ifEmpty { null }).joinToString(" · ")
+                            if (sub.isNotEmpty()) Text(sub, color = P.ash, fontSize = 10.sp)
+                        }
+                        if (has(id) && canDouble(id)) {
+                            val two = "dup:$id" in picked
+                            Row(Modifier.clickable { picked = if (two) picked - "dup:$id" else picked + "dup:$id" }, verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = two, onCheckedChange = { picked = if (it) picked + "dup:$id" else picked - "dup:$id" })
+                                Text("×2", color = P.bone, fontSize = 12.sp)
+                            }
+                        }
+                        IconBtn("ⓘ", { info = id }, size = 32)
+                        Text(priceText(costOf(id), gloryOf(id)), color = P.gold, fontSize = 13.sp, modifier = Modifier.width(48.dp), textAlign = TextAlign.End)
+                    }
+                }
+
+                /** A Goetic Power row (needs a free power slot). */
+                @Composable fun PowerRow(r: RuleDef, spell: Boolean) {
+                    val on = r.id in picked
+                    val lim = r.tags.firstOrNull { it.startsWith("LIMIT:") }?.removePrefix("LIMIT:")?.toIntOrNull() ?: Int.MAX_VALUE
+                    val ok = true   // listed only when the engine allows it (slots and limits included) or the model has it
+                    fun setPower(v: Boolean) { picked = if (v) picked + r.id else picked - r.id }
+                    Row(Modifier.fillMaxWidth().clickable(enabled = ok) { setPower(!on) }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = on, enabled = ok, onCheckedChange = { setPower(it) })
+                        Column(Modifier.weight(1f)) {
+                            Text(r.name, color = if (ok) P.bone else P.muted, fontSize = 14.sp)
+                            val sub = listOfNotNull(if (spell) "spell" + (r.tags.firstOrNull { it.startsWith("COST:") }?.let { " · cost ${it.removePrefix("COST:")}" } ?: "") else "Goetic ability",
+                                if (r.tags.any { it.startsWith("VARIANT-ITEM:") }) "Sin power" else null,
+                                if ("UNMODELED" in r.tags) "not simulated" else null, if (lim != Int.MAX_VALUE) "limit $lim" else null).joinToString(" · ")
+                            if (sub.isNotEmpty()) Text(sub, color = P.ash, fontSize = 10.sp)
+                        }
+                        IconBtn("ⓘ", { info = r.id }, size = 32)
+                        Text("${r.cost}", color = P.gold, fontSize = 13.sp, modifier = Modifier.width(40.dp), textAlign = TextAlign.End)
+                    }
+                }
+
+                val abilityPowers = powers.filter { "SPELL" !in it.tags }
+                val spellPowers = powers.filter { "SPELL" in it.tags }
+                val hasUpgrades = upgrades.isNotEmpty() || abilityPowers.isNotEmpty()
+
+                // the model's own rules and abilities, as printed on its profile; purchasable upgrades come first
+                @Composable fun AbilitiesBlock() {
+                    val printed = ModelInfo.profile(data, eff)
+                    val shown = (upgrades + abilityPowers.map { it.id }).map { nameOf(it).substringBefore(" (").lowercase() }.toSet()
+                    val rest = printed.filter { it.name.lowercase() !in shown }
+                    if (hasUpgrades || rest.isNotEmpty() || base.keywords.isNotEmpty()) {
+                        Text("RULES AND ABILITIES", color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 2.dp))
+                        if (hasUpgrades) {
+                            Text("Upgrades you can buy", color = P.brass, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp))
+                            upgrades.forEach { KitRow(it) }
+                            abilityPowers.forEach { PowerRow(it, false) }
+                            if (rest.isNotEmpty() || base.keywords.isNotEmpty()) Text("Printed on the profile", color = P.brass, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
+                        }
+                        if (base.keywords.isNotEmpty()) Text("Keywords: " + base.keywords.joinToString(", "), color = P.ash, fontSize = 11.sp)
+                        rest.forEach { a ->
+                            Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = P.bone)) { append(a.name) }; if (a.text.isNotEmpty()) append(": " + a.text) }, color = P.ash, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                }
+                @Composable fun GoeticBlock() {
+                    if (spellPowers.isEmpty()) return
+                    Text("✦ GOETIC SPELLS  $n / $slots powers", color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                    spellPowers.forEach { PowerRow(it, true) }
+                }
+
+                // Goetic spells come first, or second when there are ability upgrades to show above them
+                if (hasUpgrades) { AbilitiesBlock(); GoeticBlock() } else { GoeticBlock(); AbilitiesBlock() }
+
+                listOf("🏹 Ranged weapons", "⚔ Melee weapons", "Grenades", "🛡 Armour", "Shields", "🎒 Equipment", "☼ Glory items").forEach { g ->
+                    val inGroup = kit.filter { group(it) == g }
+                    if (inGroup.isEmpty()) return@forEach
+                    Text(g.uppercase(), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                    inGroup.forEach { KitRow(it) }
+                }
+                if (na) {
+                    Text("FIRETEAM (TWO MODELS SHARE A LETTER)", color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf<String?>(null, "fireteam-a", "fireteam-b").plus(if (vd?.id == "prussia") listOf("fireteam-c") else emptyList()).forEach { f ->
+                            Chip(when (f) { null -> "None"; "fireteam-a" -> "A"; "fireteam-b" -> "B"; else -> "C" },
+                                (f == null && picked.none { it.startsWith("fireteam-") }) || (f != null && f in picked),
+                                { picked = picked.filter { !it.startsWith("fireteam-") }.toSet() + listOfNotNull(f) })
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().background(P.slate).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TacticalButton("Cancel", onCancel, Modifier.weight(1f), color = P.crimson, filled = false)
+                if (onPreset != null) TacticalButton("★ Preset", { onPreset(wbKey(base.id, picked)) }, Modifier.weight(1f), filled = false)
+                TacticalButton("$confirmText · ${priceText(unitDucats, data.gloryCost(eff))}", { onConfirm(wbKey(base.id, picked)) }, Modifier.weight(2f))
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- warband cards (builder list and match setup)
+
+@Composable
+internal fun WarbandCard(
+    data: GameData, r: Roster, ducats: Int, selected: Boolean = false, onClick: (() -> Unit)? = null,
+    badge: String? = null, actions: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val (errors, warnings) = remember(r, ducats) { legality(data, r, ducats) }
+    val legal = errors.isEmpty()
+    val faction = factionOf(data, r)
+    val cost = remember(r) { runCatching { Rosters.cost(data, r) }.getOrDefault(0) }
+    val vAdj = Variants.byId(r.variant)
+    Column(
+        Modifier.fillMaxWidth().panel(selected).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("${factionIcon(faction ?: "")} ${r.name}", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 16.sp, modifier = Modifier.weight(1f), maxLines = 1)
+            if (badge != null) Pill(badge, P.ash)
+            Pill(if (legal) "✔ legal" else "✖ illegal", if (legal) P.moss else P.crimson, filled = legal)
+        }
+        Text(listOfNotNull(faction, Variants.byId(r.variant)?.let { variantShort(it) }, "${r.size} models").joinToString(" · "), color = P.ash, fontSize = 12.sp)
+        val gl = remember(r) { Rosters.gloryCost(data, r) }
+        val budgetNow = ducats + (vAdj?.budgetAdjust ?: 0); val gloryNow = r.glory + (vAdj?.gloryBonus ?: 0)
+        Text("$cost / $budgetNow ◈" + if (gl > 0 || gloryNow > 0) "  ·  $gl / $gloryNow ☼" else "", color = if (cost > budgetNow || gl > gloryNow) P.crimson else P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(lineupOf(data, r), color = P.bone, fontSize = 12.sp)
+        if (!legal) errors.take(2).forEach { Text("✖ $it", color = Color(0xFFD9534F), fontSize = 11.sp) }
+        else if (warnings.isNotEmpty()) Text("⚠ ${warnings.size}", color = P.ash, fontSize = 11.sp)
+        var rules by remember { mutableStateOf(false) }
+        if (faction != null) Text("📜 Core rules", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { rules = true }.padding(vertical = 4.dp))
+        if (rules && faction != null) CoreRulesDialog(data, faction, r.variant) { rules = false }
+        if (actions != null) Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+    }
+}
+
+// ---------------------------------------------------------------- builder: list of saved warbands
+
+/** Home of the builder: the saved warbands, a way to start a new one, and import. [returnLabel] is set when the player came from the match setup. */
+@Composable
+fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () -> Unit) {
+    val data = Holder.data
+    val ctx = LocalContext.current
+    var refresh by remember { mutableStateOf(0) }
+    val saved = remember(refresh) { RosterStore.all(ctx) }
+    var editing by remember { mutableStateOf<Pair<Roster?, String>?>(null) }   // (roster or null for new, faction)
+    var chooseFaction by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf<Roster?>(null) }
+    var importing by remember { mutableStateOf(false) }
+    var importReport by remember { mutableStateOf<String?>(null) }
+
+    androidx.activity.compose.BackHandler(enabled = editing == null) { onBack() }
+    val ed = editing
+    if (ed != null) {
+        WarbandEditor(
+            initial = ed.first, faction = ed.second, saveLabel = if (returnLabel != null) "Save ↩" else "Save",
+            onCancel = { editing = null },
+            onSave = { r, old ->
+                if (old != null && !old.equals(r.name, ignoreCase = true)) RosterStore.delete(ctx, old)
+                RosterStore.save(ctx, r); refresh++; editing = null
+                if (returnLabel != null) onSavedReturn()
+            },
+        )
+        return
+    }
+
+    Column(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconBtn("←", onBack)
+            Text("Warbands", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            IconBtn("⇩", { importing = true })
+        }
+        if (returnLabel != null) Text("Edit or create a warband, then save it to return to $returnLabel.", color = P.ash, fontSize = 12.sp)
+        TacticalButton("＋  New warband", { chooseFaction = true }, Modifier.fillMaxWidth())
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (saved.isEmpty()) Text("No saved warbands yet. Start a new one, or import a shared one with ⇩.", color = P.ash, fontSize = 13.sp)
+            saved.forEach { r ->
+                val unknown = Rosters.unknown(data, r.models)
+                WarbandCard(data, r.takeIf { unknown.isEmpty() } ?: r.copy(models = emptyMap()), r.budget, actions = {
+                    IconBtn("✎", { editing = r to (factionOf(data, r) ?: "Sultanate") }, enabled = unknown.isEmpty())
+                    IconBtn("⧉", { RosterStore.save(ctx, r.copy(name = r.name + " copy")); refresh++ })
+                    IconBtn("⇧", {
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, Rosters.describe(data, r) + "\n" + Rosters.toJson(r))
+                        }
+                        ctx.startActivity(android.content.Intent.createChooser(send, "Share warband"))
+                    }, enabled = unknown.isEmpty())
+                    IconBtn("TC", {
+                        val json = tc.engine.roster.TrenchCompanionExport.export(data, r)
+                        (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                            .setPrimaryClip(android.content.ClipData.newPlainText("Trench Companion warband", json))
+                        android.widget.Toast.makeText(ctx, "Trench Companion JSON copied", android.widget.Toast.LENGTH_SHORT).show()
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "application/json"; putExtra(android.content.Intent.EXTRA_TEXT, json); putExtra(android.content.Intent.EXTRA_SUBJECT, r.name)
+                        }
+                        ctx.startActivity(android.content.Intent.createChooser(send, "Export for Trench Companion"))
+                    }, enabled = unknown.isEmpty())
+                    Spacer(Modifier.weight(1f))
+                    IconBtn("🗑", { confirmDelete = r }, color = P.crimson)
+                })
+                if (unknown.isNotEmpty()) Text("Unknown models (saved by another version): ${unknown.joinToString()}", color = P.crimson, fontSize = 11.sp)
+            }
+        }
+    }
+    if (chooseFaction) AlertDialog(
+        onDismissRequest = { chooseFaction = false },
+        title = { Text("Choose a faction") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                data.models.values.map { it.faction }.distinct().forEach { f ->
+                    TacticalButton("${factionIcon(f)}  $f", { chooseFaction = false; editing = null to f }, Modifier.fillMaxWidth(), filled = false)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { chooseFaction = false }) { Text("Cancel") } },
+        containerColor = P.slate,
+    )
+    confirmDelete?.let { r ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text("Delete ${r.name}?") },
+            confirmButton = { TextButton(onClick = { RosterStore.delete(ctx, r.name); refresh++; confirmDelete = null }) { Text("Delete", color = P.crimson) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Keep") } },
+            containerColor = P.slate,
+        )
+    }
+    importReport?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { importReport = null },
+            title = { Text("Trench Companion import") },
+            text = { Text(msg, fontSize = 13.sp, modifier = Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = { importReport = null }) { Text("OK") } },
+            containerColor = P.slate,
+        )
+    }
+    if (importing) {
+        var paste by remember { mutableStateOf("") }
+        var note by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { importing = false },
+            title = { Text("Import a warband") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(value = paste, onValueChange = { paste = it }, label = { Text("Paste a shared warband or a Trench Companion export") }, modifier = Modifier.fillMaxWidth(), maxLines = 5)
+                    if (note.isNotEmpty()) Text(note, fontSize = 12.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = paste.isNotBlank(), onClick = {
+                    if (tc.engine.roster.TrenchCompanion.looksLike(paste)) {
+                        val res = tc.engine.roster.TrenchCompanion.import(data, paste)
+                        val r = res.roster
+                        if (r == null) { note = res.warnings.joinToString("\n").ifEmpty { "Nothing readable in that text." } }
+                        else {
+                            RosterStore.save(ctx, r); refresh++; importing = false
+                            val problems = Rosters.validate(data, r).filter { it.severity == tc.engine.roster.Severity.ERROR }.map { it.text }
+                            importReport = buildString {
+                                append("Imported \"${r.name}\": ${r.size} models, ${Rosters.cost(data, r)} of ${r.budget} ducats" + (r.variant?.let { v -> ", ${tc.engine.roster.Variants.byId(v)?.name ?: v}" } ?: "") + ".")
+                                if (res.warnings.isNotEmpty()) append("\n\nLeft out:\n" + res.warnings.joinToString("\n") { "• $it" })
+                                if (problems.isNotEmpty()) append("\n\nBuilding problems to fix in the editor:\n" + problems.joinToString("\n") { "• $it" })
+                            }
+                        }
+                        return@TextButton
+                    }
+                    val start = paste.indexOfFirst { it == '{' || it == '[' }
+                    val n = if (start >= 0) RosterStore.import(ctx, paste.substring(start)) else 0
+                    if (n > 0) { refresh++; importing = false } else note = "Nothing readable in that text."
+                }) { Text("Import") }
+            },
+            dismissButton = { TextButton(onClick = { importing = false }) { Text("Close") } },
+            containerColor = P.slate,
+        )
+    }
+}
+
+// ---------------------------------------------------------------- builder: editing one warband
+
+private fun MutableMap<String, Int>.rekeyAll(f: (String) -> String) {
+    val old = toMap(); clear()
+    old.forEach { (k, n) -> val nk = f(k); this[nk] = (this[nk] ?: 0) + n }
+}
+
+@Composable
+private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, onCancel: () -> Unit, onSave: (Roster, String?) -> Unit) {
+    val data = Holder.data
+    var name by remember { mutableStateOf(initial?.name ?: "New $faction warband") }
+    var budget by remember { mutableStateOf(maxOf(Rosters.MIN_BUDGET, initial?.budget ?: Rosters.MIN_BUDGET)) }
+    var glory by remember { mutableStateOf(initial?.glory ?: 0) }
+    var variant by remember { mutableStateOf(initial?.variant) }
+    val counts = remember { mutableStateMapOf<String, Int>().apply { initial?.models?.let { putAll(it) } } }
+    var tab by remember { mutableStateOf(if (initial == null) 1 else 0) }
+    var showProblems by remember { mutableStateOf(false) }
+    var showRules by remember { mutableStateOf(false) }
+    // editor target: (base def, key being edited or null when adding)
+    var edit by remember { mutableStateOf<Pair<ModelDef, String?>?>(null) }
+    var leave by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    var presets by remember { mutableStateOf(PresetStore.all(ctx)) }
+    // preset dialog: (variant id, name so far, already a preset?)
+    var naming by remember { mutableStateOf<Triple<String, String, Boolean>?>(null) }
+
+    val vDef = Variants.byId(variant)
+    val defs = data.models.values.filter { it.faction == faction && it.id !in Rosters.KIT_ENTRIES && variantAllows(vDef, it.id) }
+    fun maxOfKind(d: ModelDef): Int = vDef?.max?.get(d.id) ?: d.max ?: 6
+    val live = Roster(name.trim(), counts.filterValues { it > 0 }.toMap(), budget, variant, glory)
+    val gloryUsed = Rosters.gloryCost(data, live)
+    val total = Rosters.cost(data, live)
+    val budgetNow = budget + (vDef?.budgetAdjust ?: 0)
+    val gloryNow = glory + (vDef?.gloryBonus ?: 0)
+    val problems = if (live.models.isEmpty()) emptyList() else Rosters.validate(data, live)
+    val errors = problems.filter { it.severity == Severity.ERROR }
+    val warnings = problems.filter { it.severity == Severity.WARNING }
+    // Units are added bare: only INNATE kit stays on the model (Mercenaries keep all of theirs and take nothing more).
+    fun plainKey(d: ModelDef) = Rosters.bareKey(data, d.id)
+    fun ofKind(id: String) = counts.entries.filter { it.key.substringBefore('+') == id }.sumOf { it.value }
+    /** Another copy of this model would break a Limit "X" of the warband. */
+    fun overLimit(key: String): Boolean {
+        val cnt = Loadout.kitCounts(data, counts.toMap()); val d = data.model(key)
+        val per = (d.weapons + d.gear.distinct()).groupingBy { it }.eachCount()
+        return per.any { (id, k) -> !Rosters.isInnate(data, d, id) && (Loadout.limitOf(data, faction, id, vDef)?.let { (cnt[id] ?: 0) + k > it } == true) }
+    }
+    /** Switch the warband's variant: models and kit the new rules forbid are dropped, kit it forbids on a standard model is removed. */
+    fun pickVariant(id: String?) {
+        val old = vDef; val nv = Variants.byId(id)
+        variant = id
+        counts.keys.filter { !variantAllows(nv, it.substringBefore('+')) }.toList().forEach { counts.remove(it) }
+        counts.rekeyAll { k ->
+            val b = k.substringBefore('+')
+            var toks = wbTokens(k).filter { variantKitOk(data, nv, it) && !(it.startsWith("~") && it.removePrefix("~") in (old?.forbiddenKit ?: emptySet())) }
+            val eff = data.model(wbKey(b, toks))
+            nv?.forbiddenKit?.filter { it in eff.weapons || it in eff.gear }?.forEach { toks = toks + "~$it" }
+            wbKey(b, toks)
+        }
+        // the mandatory entries (Master Assassin, Silahdar, an Alchemist) are added bare
+        nv?.required?.forEach { (rid, r) -> if (r.first > 0 && counts.keys.none { it.substringBefore('+') == rid }) data.models[rid]?.let { counts[plainKey(it)] = 1 } }
+    }
+    fun add(key: String) { counts[key] = (counts[key] ?: 0) + 1 }
+    fun remove(key: String) { val n = counts[key] ?: 0; if (n <= 1) counts.remove(key) else counts[key] = n - 1 }
+
+    BackHandlerCompat { leave = true }
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        // ---- top bar
+        Column(Modifier.fillMaxWidth().background(P.iron).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IconBtn("←", { leave = true })
+                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp))
+                TacticalButton("💾 $saveLabel", { onSave(live, initial?.name) }, enabled = name.isNotBlank() && live.models.isNotEmpty() && errors.isEmpty())
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${factionIcon(faction)} $faction", color = P.ash, fontSize = 12.sp)
+                Spacer(Modifier.weight(1f))
+                Text("$total / $budgetNow ◈", color = if (total > budgetNow) P.crimson else P.gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                IconBtn("−", { budget = maxOf(Rosters.MIN_BUDGET, budget - 50) }, size = 32)
+                IconBtn("+", { budget += 50 }, size = 32)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("☼ Glory", color = P.ash, fontSize = 12.sp)
+                Spacer(Modifier.weight(1f))
+                Text("$gloryUsed / $gloryNow ☼", color = if (gloryUsed > gloryNow) P.crimson else P.amber, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                IconBtn("−", { glory = maxOf(0, glory - 1) }, size = 32)
+                IconBtn("+", { glory += 1 }, size = 32)
+            }
+            Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(P.slate)) {
+                Box(Modifier.fillMaxWidth((total.toFloat() / maxOf(1, budgetNow)).coerceIn(0f, 1f)).fillMaxHeight().background(if (total > budgetNow) P.crimson else P.moss))
+            }
+            if (live.models.isNotEmpty()) Row(Modifier.clickable { showProblems = !showProblems }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (errors.isEmpty()) Pill("✔ legal", P.moss, filled = true) else Pill("✖ ${errors.size}", P.crimson, filled = true)
+                if (warnings.isNotEmpty()) Pill("⚠ ${warnings.size}", P.amber)
+                Text(errors.firstOrNull()?.text ?: if (showProblems) "" else "tap to see notes", color = if (errors.isEmpty()) P.ash else Color(0xFFD9534F), fontSize = 11.sp, maxLines = 2)
+            }
+            if (showProblems) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                errors.drop(1).forEach { Text("✖ ${it.text}", color = Color(0xFFD9534F), fontSize = 11.sp) }
+                warnings.forEach { Text("⚠ ${it.text}", color = P.ash, fontSize = 11.sp) }
+            }
+        }
+        val flavours = Variants.forFaction(faction)
+        // One row decides the warband's flavour: a Sultanate variant, or the Court's Deadly Sin.
+        Column(Modifier.fillMaxWidth().background(P.iron).padding(start = 12.dp, end = 12.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip("📜 Core rules", showRules, { showRules = true }, color = P.gold)
+                Text(WarbandRules.forRoster(faction, variant).joinToString(" + ") { it.title.substringBefore(" (") }, color = P.ash, fontSize = 11.sp, maxLines = 1)
+            }
+            if (flavours.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("⚑", fontSize = 16.sp)
+                Chip("Standard", variant == null, { pickVariant(null) })
+                flavours.forEach { v -> Chip(variantShort(v), variant == v.id, { pickVariant(v.id) }) }
+            }
+            vDef?.let { v ->
+                Text(v.name + (if (v.required.isNotEmpty()) " · needs " + v.required.entries.joinToString(", ") { (id, r) -> (if (r.first == r.last) "${r.first}" else "${r.first}-${r.last}") + " " + (data.models[id]?.name ?: id) } else ""), color = P.ash, fontSize = 11.sp)
+                if (v.notSimulated.isNotEmpty()) Text("⚠ ${v.notSimulated.size} variant rules are priced and validated but not simulated", color = P.amber, fontSize = 11.sp)
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
+
+        // ---- panes
+        @Composable
+        fun rosterPane(mod: Modifier) {
+            Column(mod.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (counts.isEmpty()) Text("No models yet. Add some from the “Add units” list.", color = P.ash, fontSize = 13.sp)
+                counts.entries.sortedBy { data.models.keys.indexOf(it.key.substringBefore('+')) }.map { it.key to it.value }.forEach { (key, n) ->
+                    val d = data.model(key)
+                    val base = data.models.getValue(d.id)
+                    Column(Modifier.fillMaxWidth().panel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        val merc = Rosters.fullyFixed(d)
+                        val added = wbTokens(key).filter { !it.startsWith("~") && !it.startsWith("aura-") }
+                        val diff = added.joinToString(", ") { t -> val id = t.removePrefix("dup:"); (if (t.startsWith("dup:")) "2nd " else "") + (data.rules[id]?.name ?: data.weapons[id]?.name ?: id).substringBefore(" (") }
+                        val preset = presets.firstOrNull { it.key == key }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(d.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                            if (preset != null) Pill("★ ${preset.name}", P.blue) else if (diff.isNotEmpty()) Pill("custom", P.amber)
+                            Text(priceText(Rosters.marginalCost(data, variant, counts.toMap().let { c -> c + (key to ((c[key] ?: 1) - 1)) }, key), data.gloryCost(d)), color = P.gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
+                        if (merc) Text("Mercenary: its Battlekit is INNATE and cannot be changed", color = P.ash, fontSize = 10.sp)
+                        Text(statLine(data, d), color = P.bone, fontSize = 12.sp)
+                        Text(kitLine(data, d).ifEmpty { "No equipment" }, color = P.ash, fontSize = 11.sp)
+                        ModelInfo.profile(data, d).map { it.name.substringBefore(" (") }.filter { !it.startsWith("Aura of") }.takeIf { it.isNotEmpty() }?.let { Text("✦ " + it.joinToString(", "), color = P.ash, fontSize = 11.sp) }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            IconBtn("−", { remove(key) }, size = 36)
+                            Text("$n", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.width(28.dp), textAlign = TextAlign.Center)
+                            IconBtn("+", { add(key) }, enabled = ofKind(d.id) < maxOfKind(base) && !overLimit(key), size = 36)
+                            Spacer(Modifier.weight(1f))
+                            if (!merc && diff.isNotEmpty()) IconBtn(if (preset != null) "★" else "☆", { naming = Triple(key, preset?.name ?: (d.name + " " + diff.replace("+ ", "+").replace("− ", "−").replace(", ", " ")).take(40), preset != null) }, color = P.gold, size = 36)
+                            if (!merc) TacticalButton("✎ Kit", { edit = base to key }, Modifier.height(36.dp))
+                        }
+                    }
+                }
+            }
+        }
+        @Composable
+        fun catalogPane(mod: Modifier) {
+            Column(mod.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                defs.forEach { d ->
+                    val have = ofKind(d.id)
+                    val room = have < maxOfKind(d)
+                    val shown = data.model(plainKey(d))
+                    Column(Modifier.fillMaxWidth().panel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(d.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                            if (have > 0) Pill("$have", P.blue, filled = true)
+                            (vDef?.max?.get(d.id) ?: d.max)?.let { Pill("max $it", P.ash) }
+                            vDef?.required?.get(d.id)?.let { Pill(if (it.first == it.last) "exactly ${it.first}" else "${it.first}-${it.last} needed", P.amber) }
+                            Text(priceText(Rosters.marginalCost(data, variant, counts.toMap(), plainKey(d)), data.gloryCost(shown)), color = P.gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
+                        Text(statLine(data, shown), color = P.bone, fontSize = 12.sp)
+                        Text(kitLine(data, shown).ifEmpty { "No equipment: add it with Customize" }, color = P.ash, fontSize = 11.sp)
+                        val prof = ModelInfo.profile(data, shown).map { it.name.substringBefore(" (") }
+                        if (prof.isNotEmpty()) Text("✦ " + prof.joinToString(", "), color = P.ash, fontSize = 11.sp)
+                        val mine = presets.filter { it.key.substringBefore('+') == d.id && variantKitOkAll(data, variant, it.key) }
+                        if (mine.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("PRESETS", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                mine.forEach { pr ->
+                                    val pd = runCatching { data.model(pr.key) }.getOrNull()
+                                    if (pd != null) {
+                                        Chip("★ ${pr.name} · ${priceText(Rosters.marginalCost(data, variant, counts.toMap(), pr.key), data.gloryCost(pd))}", false, { if (room && !overLimit(pr.key)) add(pr.key) }, color = P.blue, enabled = room && !overLimit(pr.key))
+                                        IconBtn("✎", { naming = Triple(pr.key, pr.name, true) }, size = 30)
+                                    }
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            TacticalButton("＋ Add", { add(plainKey(d)) }, Modifier.height(36.dp), enabled = room)
+                            if (!Rosters.fullyFixed(d)) TacticalButton("✎ Customize", { edit = d to null }, Modifier.height(36.dp), filled = false, enabled = room)
+                        }
+                    }
+                }
+            }
+        }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            if (maxWidth > 720.dp) Row(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    Text("YOUR WARBAND  (${counts.values.sum()})", color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp, top = 8.dp))
+                    rosterPane(Modifier.weight(1f).fillMaxWidth())
+                }
+                Box(Modifier.fillMaxHeight().width(1.dp).background(P.hair))
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    Text("ADD UNITS", color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp, top = 8.dp))
+                    catalogPane(Modifier.weight(1f).fillMaxWidth())
+                }
+            } else Column(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip("Your warband (${counts.values.sum()})", tab == 0, { tab = 0 }, modifier0 = Modifier.weight(1f))
+                    Chip("Add units", tab == 1, { tab = 1 }, modifier0 = Modifier.weight(1f))
+                }
+                if (tab == 0) rosterPane(Modifier.weight(1f).fillMaxWidth()) else catalogPane(Modifier.weight(1f).fillMaxWidth())
+            }
+        }
+    }
+
+    edit?.let { (base, key) ->
+        UnitEditor(base, key ?: plainKey(base), data, if (key == null) "Add" else "Apply",
+            variant = variant,
+            others = counts.toMap().let { m -> if (key != null) m.toMutableMap().also { mm -> val n = mm[key] ?: 0; if (n <= 1) mm.remove(key) else mm[key] = n - 1 } else m },
+            onPreset = { nk ->
+                val extra = wbTokens(nk).filter { !it.startsWith("~") && !it.startsWith("aura-") }.joinToString(" ") { t -> (data.rules[t]?.name ?: data.weapons[t]?.name ?: t).substringBefore(" (") }
+                naming = Triple(nk, presets.firstOrNull { it.key == nk }?.name ?: (base.name + if (extra.isEmpty()) " (bare)" else " $extra").take(40), presets.any { it.key == nk })
+            },
+            onConfirm = { nk ->
+                if (key == null) add(nk) else if (nk != key) { remove(key); add(nk) }
+                edit = null
+            },
+            onCancel = { edit = null })
+    }
+    naming?.let { (key, initial, existing) ->
+        var nm by remember(key) { mutableStateOf(initial) }
+        val d = runCatching { data.model(key) }.getOrNull()
+        AlertDialog(
+            onDismissRequest = { naming = null },
+            title = { Text(if (existing) "Preset" else "Save as preset") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(value = nm, onValueChange = { nm = it }, singleLine = true, label = { Text("Preset name") })
+                    if (d != null) Text("${d.name} · ${kitLine(data, d).replace("\n", " ").ifEmpty { "no equipment" }} · ${priceText(data.totalCost(d), data.gloryCost(d))}", color = P.ash, fontSize = 11.sp)
+                    if (existing) TextButton(onClick = { PresetStore.delete(ctx, key); presets = PresetStore.all(ctx); naming = null }) { Text("Delete preset", color = P.crimson) }
+                }
+            },
+            confirmButton = { TextButton(enabled = nm.isNotBlank(), onClick = { PresetStore.save(ctx, Preset(nm.trim(), key)); presets = PresetStore.all(ctx); naming = null }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { naming = null }) { Text("Cancel") } },
+            containerColor = P.slate,
+        )
+    }
+    if (showRules) CoreRulesDialog(data, faction, variant) { showRules = false }
+    if (leave) AlertDialog(
+        onDismissRequest = { leave = false },
+        title = { Text("Leave without saving?") },
+        confirmButton = { TextButton(onClick = { leave = false; onCancel() }) { Text("Leave", color = P.crimson) } },
+        dismissButton = { TextButton(onClick = { leave = false }) { Text("Keep editing") } },
+        containerColor = P.slate,
+    )
+}
+
+@Composable
+private fun BackHandlerCompat(onBack: () -> Unit) = androidx.activity.compose.BackHandler(onBack = onBack)
+
+/** The warband's core rules: the faction's, then its variant's (for the Court, its Deadly Sin), and the Goetic Powers only that variant can take. */
+@Composable
+internal fun CoreRulesDialog(data: GameData, faction: String, variant: String?, onClose: () -> Unit) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.88f).panel().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("📜 CORE RULES", color = P.gold, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                IconBtn("✕", onClose, size = 36)
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                WarbandRules.forRoster(faction, variant).forEach { set ->
+                    Text(set.title, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
+                    if (set.summary.isNotBlank()) Text(set.summary, color = P.ash, fontSize = 12.sp)
+                    set.rules.forEach { r ->
+                        Column(Modifier.fillMaxWidth().padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("✦ ${r.name}", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                if (!r.sim) Pill("not simulated", P.amber)
+                            }
+                            Text(r.text, color = P.ash, fontSize = 12.sp)
+                        }
+                    }
+                }
+                Variants.byId(variant)?.takeIf { faction == "Court" }?.let { v ->
+                    val powers = WarbandRules.variantPowers(data, v.id)
+                    if (powers.isNotEmpty()) {
+                        Text("Goetic Powers only this warband can take", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
+                        Text(powers.joinToString(", ") + ".", color = P.ash, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,26 @@
+package tc.engine.roster
+
+import kotlinx.serialization.Serializable
+import tc.engine.data.GameData
+
+/** One core ("Special") rule of a faction or variant. [sim] is false when the simulator prices/validates it but does not apply it. */
+@Serializable data class CoreRule(val name: String, val text: String, val sim: Boolean = true)
+/** The core rules of one faction or variant warband. */
+@Serializable data class RuleSet(val title: String, val summary: String = "", val rules: List<CoreRule> = emptyList())
+@Serializable private data class CoreRulesFile(val rulesVersion: String, val factions: Map<String, RuleSet>, val variants: Map<String, RuleSet>)
+
+/** The core rules every warband plays by: its faction's, plus its variant's (data/v1.1/faction-rules.json, tools/faction-rules-gen.py). */
+object WarbandRules {
+    private val file: CoreRulesFile by lazy {
+        val raw = WarbandRules::class.java.getResourceAsStream("/data/v1.1/faction-rules.json")!!.readBytes().toString(Charsets.UTF_8)
+        tc.engine.data.InfoJson.decodeFromString(CoreRulesFile.serializer(), raw)
+    }
+    fun faction(faction: String): RuleSet? = file.factions[faction]
+    fun variant(id: String?): RuleSet? = id?.let { file.variants[it] }
+    /** Faction rules first, then the variant's, for a roster of [faction] playing [variantId] (null = the standard warband). */
+    fun forRoster(faction: String, variantId: String?): List<RuleSet> = listOfNotNull(faction(faction), variant(variantId))
+
+    /** The Goetic Powers only the Court variant [variantId] (pride, greed, ...) can take, on top of the general ones. */
+    fun variantPowers(data: GameData, variantId: String): List<String> =
+        data.rules.values.filter { r -> "VARIANT-ITEM:$variantId" in r.tags && "POWER" in r.tags && r.tags.any { it.startsWith("WHO:") } }.map { it.name.substringBefore(" (") }
+}

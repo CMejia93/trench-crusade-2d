@@ -1,0 +1,163 @@
+package tc.engine.sim
+
+import tc.engine.data.GameData
+import tc.engine.dice.Rng
+import tc.engine.dice.SeededRng
+import java.util.stream.IntStream
+
+data class Warband(val name: String, val modelIds: List<String>)
+
+/** Anything that can decide for one side: the AI, a terminal player, a future touch UI. */
+interface Player : BloodChooser {
+    fun pickModel(g: GameState, cands: List<ModelState>, rng: Rng): ModelState
+    fun pickAction(g: GameState, legal: List<Action>, rng: Rng): Action
+}
+
+class Game(val state: GameState, private val ais: Array<out Player>) {
+    init { for (i in 0..1) state.choosers[i] = ais[i] }
+
+    fun play(rng: Rng, afterAction: ((GameState) -> Unit)? = null) {
+        while (!state.over) {
+            state.startTurn(rng)
+            while (!state.over) {
+                val side = state.sideToAct() ?: break
+                val ai = ais[side]
+                val m = ai.pickModel(state, state.candidates(side), rng)
+                state.beginActivation(m, rng)
+                var guard = 0
+                while (!state.over && state.active != null && guard++ < 12) {
+                    val a = ai.pickAction(state, state.legalActions(), rng)
+                    if (a is Action.End) break
+                    state.apply(a, rng)
+                    afterAction?.invoke(state)
+                }
+                state.endActivation()
+            }
+            if (!state.over) state.endTurn(rng)
+        }
+    }
+}
+
+/** Result of one game, from the point of view of warbands A (index 0) and B (index 1). */
+class GameResult(
+    val winner: Int, val turns: Int, val reason: String,
+    val ducatsTaken: IntArray, val survivors: IntArray, val vp: IntArray,
+    /** per warband, per roster slot */
+    val outOfAction: Array<BooleanArray>, val kills: Array<IntArray>, val valueTaken: Array<IntArray>,
+)
+
+object Simulator {
+    private val ALL = listOf(0, 1)
+
+    fun newGame(
+        data: GameData, cache: OddsCache, a: Warband, b: Warband, aOnLeft: Boolean, rng: Rng,
+        maxTurns: Int? = null, board: Board? = null, log: MutableList<String>? = null, scenario: Scenario = Scenario.SKIRMISH,
+    ): GameState {
+        val board = board ?: scenario.board()
+        val models = ArrayList<ModelState>()
+        val taken = HashSet<Pos>()
+        fun deploy(side: Int, ids: List<String>, left: Boolean) {
+            ids.forEachIndexed { slot, id ->
+                var p: Pos
+                do {
+                    val col = rng.nextInt(3)
+                    p = Pos(if (left) col else board.width - 1 - col, rng.nextInt(board.height))
+                } while (!board.passable(p) || p in taken)
+                taken += p
+                models += ModelState(models.size, side, slot, data.model(id), p)
+            }
+        }
+        deploy(0, a.modelIds, aOnLeft)
+        deploy(1, b.modelIds, !aOnLeft)
+        return GameState(data, board, models, maxTurns ?: scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.autoAltars() }
+    }
+
+    /** A game with every model created but not yet on the table (positions are -1,-1); [Deployment] then places them. */
+    fun newGameUndeployed(
+        data: GameData, cache: OddsCache, a: Warband, b: Warband, aOnLeft: Boolean,
+        scenario: Scenario = Scenario.SKIRMISH, log: MutableList<String>? = null,
+    ): GameState {
+        val models = ArrayList<ModelState>()
+        a.modelIds.forEachIndexed { slot, id -> models += ModelState(models.size, 0, slot, data.model(id), Pos(-1, -1)) }
+        b.modelIds.forEachIndexed { slot, id -> models += ModelState(models.size, 1, slot, data.model(id), Pos(-1, -1)) }
+        return GameState(data, scenario.board(), models, scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1)
+    }
+
+    fun playOne(
+        data: GameData, cache: OddsCache, a: Warband, b: Warband, seed: Long, index: Int = 0,
+        pa: Personality = Personality.BALANCED, pb: Personality = Personality.BALANCED,
+        maxTurns: Int? = null, log: MutableList<String>? = null, afterAction: ((GameState) -> Unit)? = null,
+        scenario: Scenario = Scenario.SKIRMISH,
+    ): GameResult {
+        val rng = SeededRng(seed * 1_000_003L + index)
+        val state = newGame(data, cache, a, b, aOnLeft = index % 2 == 0, rng = rng, maxTurns = maxTurns, log = log, scenario = scenario)
+        Game(state, arrayOf(HeuristicAi(pa), HeuristicAi(pb))).play(rng, afterAction)
+        val sizes = intArrayOf(a.modelIds.size, b.modelIds.size)
+        val ooa = Array(2) { BooleanArray(sizes[it]) }
+        val kills = Array(2) { IntArray(sizes[it]) }
+        val vt = Array(2) { IntArray(sizes[it]) }
+        state.models.forEach { ooa[it.side][it.slot] = !it.alive; kills[it.side][it.slot] = it.kills; vt[it.side][it.slot] = it.valueTaken }
+        return GameResult(
+            state.winner, state.turn, state.endReason,
+            IntArray(2) { state.score(it) }, IntArray(2) { state.livingCount(it) }, state.vp.copyOf(), ooa, kills, vt,
+        )
+    }
+
+    fun runBatch(
+        data: GameData, a: Warband, b: Warband, games: Int, seed: Long = 1,
+        pa: Personality = Personality.BALANCED, pb: Personality = Personality.BALANCED, maxTurns: Int? = null,
+        cache: OddsCache = OddsCache(data), parallel: Boolean = true, scenario: Scenario = Scenario.SKIRMISH,
+    ): BatchResult {
+        val stream = IntStream.range(0, games).let { if (parallel) it.parallel() else it }
+        val results = stream.mapToObj { playOne(data, cache, a, b, seed, it, pa, pb, maxTurns, scenario = scenario) }.toList()
+        return BatchResult.of(data, a, b, pa, pb, results, scenario)
+    }
+}
+
+class BatchResult(
+    val a: Warband, val b: Warband, val pa: Personality, val pb: Personality, val games: Int,
+    val wins: IntArray, val draws: Int, val avgTurns: Double, val fled: IntArray,
+    val avgDucatsTaken: DoubleArray, val avgSurvivors: DoubleArray, val avgVp: DoubleArray, val scenario: Scenario,
+    val slotOoaRate: Array<DoubleArray>, val slotKills: Array<DoubleArray>, val slotValue: Array<DoubleArray>,
+    private val names: Array<List<String>>,
+) {
+    fun winRate(side: Int) = wins[side].toDouble() / games
+
+    fun format(): String = buildString {
+        appendLine("Games: $games   (sides swap deployment edges every game)")
+        appendLine("Scenario: ${scenario.name}")
+        appendLine("A: ${a.name} [${pa.name}]  vs  B: ${b.name} [${pb.name}]")
+        appendLine("Win rate  A %.1f%%   B %.1f%%   draws %.1f%%".format(100.0 * wins[0] / games, 100.0 * wins[1] / games, 100.0 * draws / games))
+        appendLine("Average turns %.2f   fled: A ${fled[0]}  B ${fled[1]}".format(avgTurns))
+        appendLine("Ducats of enemy taken out: A %.0f   B %.0f".format(avgDucatsTaken[0], avgDucatsTaken[1]))
+        if (scenario.usesVp) appendLine("Average VP: A %.2f   B %.2f".format(avgVp[0], avgVp[1]))
+        appendLine("Survivors at end: A %.2f   B %.2f".format(avgSurvivors[0], avgSurvivors[1]))
+        for (s in 0..1) {
+            appendLine("Warband ${'A' + s}:")
+            names[s].forEachIndexed { i, n ->
+                appendLine("  %-22s taken out %5.1f%%   kills %.2f   ducats taken %.0f".format(n, 100 * slotOoaRate[s][i], slotKills[s][i], slotValue[s][i]))
+            }
+        }
+    }
+
+    companion object {
+        fun of(data: GameData, a: Warband, b: Warband, pa: Personality, pb: Personality, rs: List<GameResult>, scenario: Scenario = Scenario.SKIRMISH): BatchResult {
+            val n = rs.size
+            val wins = IntArray(2); var draws = 0; val fled = IntArray(2)
+            for (r in rs) {
+                if (r.winner < 0) draws++ else wins[r.winner]++
+                if (r.reason.endsWith("flees")) fled[if (r.reason.contains("side A")) 0 else 1]++
+            }
+            val wbs = listOf(a, b)
+            fun avg(f: (GameResult, Int) -> Double) = DoubleArray(2) { s -> rs.sumOf { f(it, s) } / n }
+            return BatchResult(
+                a, b, pa, pb, n, wins, draws, rs.sumOf { it.turns.toDouble() } / n, fled,
+                avg { r, s -> r.ducatsTaken[s].toDouble() }, avg { r, s -> r.survivors[s].toDouble() }, avg { r, s -> r.vp[s].toDouble() }, scenario,
+                Array(2) { s -> DoubleArray(wbs[s].modelIds.size) { i -> rs.count { it.outOfAction[s][i] }.toDouble() / n } },
+                Array(2) { s -> DoubleArray(wbs[s].modelIds.size) { i -> rs.sumOf { it.kills[s][i] }.toDouble() / n } },
+                Array(2) { s -> DoubleArray(wbs[s].modelIds.size) { i -> rs.sumOf { it.valueTaken[s][i] }.toDouble() / n } },
+                Array(2) { s -> wbs[s].modelIds.map { data.model(it).name } },
+            )
+        }
+    }
+}

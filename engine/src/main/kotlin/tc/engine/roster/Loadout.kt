@@ -1,0 +1,153 @@
+package tc.engine.roster
+
+import tc.engine.data.*
+
+/** Battlekit capacity (Digital Rulebook, "Battlekit Limits"): hands, shields, HELD items, armour, grenades, headgear, warband limits. */
+object Loadout {
+    private fun tags(data: GameData, id: String) = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: emptyList()
+    private fun name(data: GameData, id: String) = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
+
+    /**
+     * Hands each weapon of `ws` takes on this model, in the order given. STRONG (Rulebook p.27) lets a model carry ONE 2-Handed Melee Weapon as if it were
+     * 1-Handed, and not a CUMBERSOME one (p.25); in a Silk Bed of Sloth Warband (its models hold Taedium Operandi) every piece of Battlekit with the HEAVY
+     * Keyword is also CUMBERSOME (compendium p.41). Reiver Legacy (Kingdom of Alba Shock Troopers, New Antioch p.18) does the same for one 2-Handed Melee
+     * Weapon, CUMBERSOME or not.
+     */
+    private fun handsOf(d: ModelDef, ws: List<WeaponDef>): List<Int> {
+        var strong = "STRONG" in d.keywords
+        var reiver = "reiver-legacy" in d.abilities
+        return ws.map { w ->
+            when {
+                w.hands != 2 || w.kind != WeaponKind.MELEE -> w.hands
+                strong && "CUMBERSOME" !in w.tags && !("HEAVY" in w.tags && "taedium-operandi" in d.abilities) -> { strong = false; 1 }
+                reiver && "INNATE" !in w.tags -> { reiver = false; 1 }
+                else -> 2
+            }
+        }
+    }
+
+    /**
+     * A Takwin Homunculus with Human Hands and an Additional Arm can have an additional 1-Handed Melee Weapon and an additional 1-Handed Ranged Weapon;
+     * a Shield still takes one hand (House of Wisdom, Sultanate p.25).
+     */
+    fun extraArm(d: ModelDef) = "formula-human-hands" in d.gear && "formula-additional-arm" in d.gear
+
+    /** Reasons this model's kit breaks the capacity rules. Mercenaries (all kit INNATE) and models whose own standard kit already exceeds it are exempt. */
+    fun problems(data: GameData, d: ModelDef): List<String> {
+        if (Rosters.fullyFixed(d)) return emptyList()
+        val base = data.models[d.id]
+        val own = violations(data, d)
+        if (base != null && d.key != d.id) {
+            val std = violations(data, base).toSet()
+            return own.filter { it !in std }
+        }
+        return if (base != null && violations(data, base).isNotEmpty() && d.key == d.id) emptyList() else own
+    }
+
+    /** The Desecrated Saint has several arms: up to three 1-Handed Melee Weapons, or two 1-Handed and one 2-Handed, and no other Battlekit. */
+    private fun multiArmed(data: GameData, d: ModelDef): List<String> {
+        val all = d.weapons.mapNotNull { data.weapons[it] }.filter { "INNATE" !in it.tags && it.hands > 0 }
+        // One of the hands used for a 1-Handed Melee Weapon can instead hold a Tormentor Chain (compendium p.15): it takes a weapon place, at most one.
+        val chains = all.filter { it.id == "tormentor-chain" }
+        val ws = all.filter { it.id != "tormentor-chain" }
+        val out = ArrayList<String>()
+        if (chains.size > 1) out += "${d.name}: only one hand can hold a Tormentor Chain"
+        // Battlekit of a Sin warband made for the Desecrated Saint (Troop Flag of Pride, Usurper's Saw-Wire, Desidian Matchlock) is allowed
+        fun variantOnly(tags: List<String>) = tags.any { it.startsWith("VARIANT-ITEM:") }
+        if (ws.size + chains.size > 3 || ws.count { it.hands == 2 } > 1 || ws.count { it.kind == WeaponKind.MELEE } > 3)
+            out += "${d.name}: up to three 1-Handed Melee Weapons, or two 1-Handed and one 2-Handed"
+        if (ws.any { it.kind != WeaponKind.MELEE && !variantOnly(it.tags) }) out += "${d.name}: can only carry Melee Weapons"
+        if (d.gear.any { !variantOnly(data.rules[it]?.tags.orEmpty()) }) out += "${d.name}: cannot have any other Battlekit"
+        return out
+    }
+
+    /** Violations of the capacity rules by this exact kit, with no allowance for the standard kit. */
+    fun violations(data: GameData, d: ModelDef): List<String> {
+        if (d.id == "desecrated-saint") return multiArmed(data, d)
+        val out = ArrayList<String>()
+        val ws = d.weapons.mapNotNull { data.weapons[it] }
+        val gear = d.gear.distinct().mapNotNull { data.rules[it] }
+        val shields = gear.filter { "SHIELD" in it.tags }
+        // alternative profiles of one weapon (the Bow of Lethe's two arrows) take one hand between them
+        val held = gear.filter { "HELD" in it.tags } + ws.filter { "HELD" in it.tags }.distinctBy { it.name.substringBefore(" (") }
+        val counted = ws.filter { "INNATE" !in it.tags && it.hands > 0 }
+        val hands = counted.zip(handsOf(d, counted)).toMap(java.util.IdentityHashMap())
+        fun units(of: List<WeaponDef>) = of.sumOf { hands.getValue(it) }
+        // the extra arm of a Homunculus holds one more 1-Handed Weapon of each kind
+        fun extra(of: List<WeaponDef>) = if (extraArm(d) && of.any { hands.getValue(it) == 1 }) 1 else 0
+        for (kind in WeaponKind.values()) {
+            val ofKind = counted.filter { it.kind == kind }
+            val n = units(ofKind)
+            if (n - extra(ofKind) > 2) out += "${d.name}: too many ${if (kind == WeaponKind.RANGED) "ranged" else "melee"} weapons (one 2-Handed or two 1-Handed), $n hands"
+        }
+        if (ws.count { "GRENADE" in it.tags && "INNATE" !in it.tags } > 1) out += "${d.name}: only one type of Grenade"
+        if (gear.count { "ARMOUR" in it.tags } > 1) out += "${d.name}: only one suit of armour"
+        if (shields.size > 1) out += "${d.name}: only one Shield"
+        if (gear.count { "HEADGEAR" in it.tags } > 1) out += "${d.name}: only one piece of Headgear"
+        if (shields.isNotEmpty()) {
+            val sh = shields.first()
+            for (kind in WeaponKind.values()) {
+                val ofKind = counted.filter { it.kind == kind }
+                val ok = units(ofKind) - extra(ofKind) <= 1 ||
+                    (ofKind.size == 1 && ofKind[0].hands == 2 && "SHIELD COMBO" in ofKind[0].tags && "SHIELD COMBO" in sh.tags)
+                if (!ok) out += "${d.name}: with a Shield, ${if (kind == WeaponKind.RANGED) "ranged" else "melee"} weapons are limited to one 1-Handed weapon (or a 2-Handed one if both have Shield Combo), ${units(ofKind)} hands"
+            }
+        }
+        if (held.isNotEmpty()) {
+            val others = counted.filter { it !in held }
+            if (held.size > 2) out += "${d.name}: only two hands to hold things"
+            else if (held.size == 2 && (others.isNotEmpty() || shields.isNotEmpty())) out += "${d.name}: both hands are full with ${held.joinToString { name(data, if (it is RuleDef) it.id else (it as WeaponDef).id) }}"
+            else if (held.size == 1) {
+                if (shields.isNotEmpty() && others.isNotEmpty()) out += "${d.name}: a HELD item leaves a hand for a 1-Handed Weapon or a Shield, not both"
+                if (others.size > 1 || others.any { hands.getValue(it) > 1 }) out += "${d.name}: a HELD item leaves a hand for one 1-Handed Weapon only"
+            }
+        }
+        return out
+    }
+
+    /** Why `id` cannot be added to `d` (null if it fits). Armour swaps and Headgear swaps are the editor's business. */
+    fun whyNot(data: GameData, d: ModelDef, id: String, second: Boolean = false): String? {
+        if (!second && (id in d.weapons || id in d.gear)) return null
+        val tag = tags(data, id)
+        val key = if (second) d.key + "+dup:$id" else (listOf(d.id) + d.key.split('+').drop(1).filter { it != "~$id" } + id).distinct().joinToString("+")
+        val ps = runCatching { problems(data, data.model(key)) }.getOrNull() ?: return null
+        val before = problems(data, d).toSet()
+        // a new armour or headgear replaces the old one in the editor
+        val fresh = ps.filter { it !in before && !(("ARMOUR" in tag && it.contains("armour")) || ("HEADGEAR" in tag && it.contains("Headgear"))) }
+        return fresh.firstOrNull()?.substringAfter(": ")
+    }
+
+    /** Warband limit of a weapon or rule for the faction (Court weapons use `limit`, others `limitBy`), or null. */
+    fun limitOf(data: GameData, faction: String, id: String, variant: Variant? = null): Int? {
+        variant?.kitLimit?.get(id)?.let { return it }
+        data.weapons[id]?.let { w -> return w.limitBy[faction] ?: if (faction == "Court") w.limit else null }
+        val r = data.rules[id] ?: return null
+        if (faction == "Sultanate") r.tags.firstOrNull { it.startsWith("LIMIT-SULTANATE:") }?.removePrefix("LIMIT-SULTANATE:")?.toIntOrNull()?.let { return it }
+        return r.tags.firstOrNull { it.startsWith("LIMIT:") }?.removePrefix("LIMIT:")?.toIntOrNull()
+            ?: (if (faction == "Court") r.tags.firstOrNull { it.startsWith("LIMIT-COURT:") }?.removePrefix("LIMIT-COURT:")?.toIntOrNull() else null)
+            ?: if (id == "musical-instrument") 1 else null
+    }
+
+    /** How many of each weapon and rule the models (id -> count, variant keys allowed) carry, one count per model. */
+    fun kitCounts(data: GameData, models: Map<String, Int>): Map<String, Int> {
+        val m = HashMap<String, Int>()
+        for ((key, n) in models) { val d = data.model(key); (d.weapons + d.gear.distinct() + d.abilities.distinct()).forEach { m.merge(it, n, Int::plus) } }
+        return m
+    }
+
+    /** Compact capacity line for the editor: "🏹 2/2 hands · ⚔ 1/2 · shield 0/1". */
+    fun summary(data: GameData, d: ModelDef): String {
+        if (Rosters.fullyFixed(d)) return "Mercenary: kit is INNATE"
+        val ws = d.weapons.mapNotNull { data.weapons[it] }.filter { "INNATE" !in it.tags && it.hands > 0 }
+        val hs = handsOf(d, ws)
+        val r = ws.indices.filter { ws[it].kind == WeaponKind.RANGED }.sumOf { hs[it] }
+        val m = ws.indices.filter { ws[it].kind == WeaponKind.MELEE }.sumOf { hs[it] }
+        val gear = d.gear.mapNotNull { data.rules[it] }
+        val held = gear.count { "HELD" in it.tags } + d.weapons.count { data.weapons[it]?.tags?.contains("HELD") == true }
+        val sh = gear.count { "SHIELD" in it.tags }
+        val ar = gear.count { "ARMOUR" in it.tags }
+        val gr = d.weapons.count { data.weapons[it]?.tags?.contains("GRENADE") == true }
+        val cap = if (extraArm(d)) 3 else 2
+        return "🏹 $r/$cap · ⚔ $m/$cap · shield $sh/1 · held $held · armour $ar/1 · grenade $gr/1"
+    }
+}

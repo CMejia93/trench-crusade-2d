@@ -1,0 +1,159 @@
+package tc.engine.sim
+
+import tc.engine.data.GameData
+import tc.engine.dice.SeededRng
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class ScenarioTest {
+    private val data = TestShared.data
+    private val cache = TestShared.cache
+    private val a = Warband("A", listOf("yuzbasi", "janissary", "janissary"))
+    private val b = Warband("B", listOf("brazen-bull", "azeb-skirmisher", "azeb-flamer"))
+
+    private fun play(sc: Scenario, i: Int): GameState {
+        val rng = SeededRng(77L * 1_000_003 + i)
+        val g = Simulator.newGame(data, cache, a, b, i % 2 == 0, rng, scenario = sc)
+        Game(g, arrayOf(HeuristicAi(Personality.BALANCED), HeuristicAi(Personality.BALANCED))).play(rng)
+        return g
+    }
+
+    private fun gameWith(sc: Scenario, vararg ms: Triple<Int, String, Pos>): GameState {
+        val models = ms.mapIndexed { i, (side, id, pos) -> ModelState(i, side, i, data.model(id), pos) }
+        return GameState(data, sc.board(), models, sc.turns, cache, scenario = sc)
+    }
+
+    @Test
+    fun `scenario I objectives sit on passable cells and are symmetric`() {
+        val b = Scenario.I.board()
+        for (o in Scenario.I.objectives) {
+            assertTrue(b.passable(o), "objective $o")
+            val mirror = Pos(b.width - 1 - o.x, b.height - 1 - o.y)
+            assertTrue(mirror in Scenario.I.objectives, "no mirror for $o")
+        }
+        assertEquals(5, Scenario.I.objectives.size)
+    }
+
+    @Test
+    fun `on a table with bare objective points control is by strict majority of models in the 3x3 cells round the marker`() {
+        val legacy = Scenario.I.withMap(Maps.noMansLand)
+        val o = legacy.objectives[0]
+        val g = gameWith(
+            legacy,
+            Triple(0, "janissary", Pos(o.x, o.y)), Triple(0, "janissary", Pos(o.x + 1, o.y)),
+            Triple(1, "azeb-skirmisher", Pos(o.x - 1, o.y)), Triple(1, "azeb-skirmisher", Pos(o.x + 5, o.y)),
+        )
+        assertEquals(0, g.objectiveController(o))            // 2 vs 1 inside the piece
+        g.models[3].pos = Pos(o.x, o.y + 1)                  // 2 vs 2: tie
+        assertEquals(-1, g.objectiveController(o))
+        g.models[0].pos = Pos(o.x + 4, o.y)                  // 1 vs 2
+        assertEquals(1, g.objectiveController(o))
+        g.models[1].pos = Pos(o.x + 2, o.y)                  // just outside the footprint: 0 vs 2
+        assertEquals(1, g.objectiveController(o))
+        g.models[2].pos = Pos(o.x + 5, o.y); g.models[3].pos = Pos(o.x + 6, o.y)
+        assertEquals(-1, g.objectiveController(o))           // empty piece
+    }
+
+    @Test
+    fun `scenario I scores 2 VP per held objective at the end of each turn`() {
+        val os = Scenario.I.objectives
+        val g = gameWith(
+            Scenario.I,
+            Triple(0, "janissary", os[0]), Triple(0, "janissary", os[1]),
+            Triple(1, "azeb-skirmisher", os[2]), Triple(1, "azeb-skirmisher", Pos(1, 1)),
+        )
+        g.startTurn(SeededRng(1))
+        g.endTurn(SeededRng(1))
+        assertEquals(4, g.vp[0]); assertEquals(2, g.vp[1])
+        g.startTurn(SeededRng(1)); g.endTurn(SeededRng(1))
+        assertEquals(8, g.vp[0]); assertEquals(4, g.vp[1])
+    }
+
+    @Test
+    fun `scenario lengths and morale rules match the rulebook`() {
+        assertEquals(4, Scenario.I.turns); assertEquals(4, Scenario.IX.turns); assertEquals(5, Scenario.XII.turns)
+        assertTrue(Scenario.I.morale && Scenario.IX.morale); assertFalse(Scenario.XII.morale)
+    }
+
+    @org.junit.jupiter.api.Tag("slow")
+    @Test
+    fun `scenario XII never ends by fleeing and scores ceil of cost over ten per enemy taken`() {
+        repeat(150) { i ->
+            val g = play(Scenario.XII, i)
+            assertFalse(g.endReason.contains("flees"), g.endReason)
+            assertTrue(g.turn <= 5)
+            if (g.endReason.contains("turn limit")) { /* VP already includes everything */ }
+            for (s in 0..1) {
+                val expected = g.models.filter { it.side != s && !it.alive }.sumOf { (g.cost(it) + 9) / 10 }
+                assertEquals(expected, g.vp[s], "side $s game $i")
+            }
+            assertEquals(emptyList(), g.invariantViolations())
+        }
+    }
+
+    @org.junit.jupiter.api.Tag("slow")
+    @Test
+    fun `scenario XII winner is the side with more VP unless one is wiped out`() {
+        repeat(100) { i ->
+            val g = play(Scenario.XII, i)
+            if (g.endReason.contains("eliminated")) return@repeat
+            val expected = if (g.vp[0] > g.vp[1]) 0 else if (g.vp[1] > g.vp[0]) 1 else -1
+            assertEquals(expected, g.winner, "game $i ${g.endReason}")
+        }
+    }
+
+    @org.junit.jupiter.api.Tag("slow")
+    @Test
+    fun `scenario IX scores only its deeds, at the end of the game`() {
+        var sawDeed = false
+        repeat(200) { i ->
+            val g = play(Scenario.IX, i)
+            assertTrue(g.turn <= 4)
+            for (s in 0..1) {
+                assertTrue(g.deeds[s].keys.all { it in Scenario.IX.deedVp })
+                if (g.endReason.startsWith("turn limit")) assertEquals(g.deeds[s].keys.sumOf { Scenario.IX.deedVp.getValue(it) }, g.vp[s])
+                else assertEquals(0, g.vp[s])     // an immediate win does not score
+                if (g.deeds[s].isNotEmpty()) sawDeed = true
+            }
+        }
+        assertTrue(sawDeed, "no Glorious Deed was ever completed in 200 games")
+    }
+
+    @org.junit.jupiter.api.Tag("slow")
+    @Test
+    fun `scenario I games respect length and objective VP accounting`() {
+        repeat(150) { i ->
+            val g = play(Scenario.I, i)
+            assertTrue(g.turn <= 4)
+            for (s in 0..1) assertTrue(g.vp[s] >= 0)
+            assertEquals(emptyList(), g.invariantViolations())
+            assertTrue(g.deeds.all { m -> m.keys.all { it in Scenario.I.deedVp } })
+        }
+    }
+
+    @org.junit.jupiter.api.Tag("slow")
+    @Test
+    fun `a deed is only awarded once per warband`() {
+        repeat(100) { i ->
+            val g = play(Scenario.I, i)
+            for (s in 0..1) assertEquals(g.deeds[s].keys.size, g.deeds[s].keys.toSet().size)
+        }
+    }
+
+    @org.junit.jupiter.api.Tag("slow")
+    @Test
+    fun `objective AI takes objectives in scenario I`() {
+        val r = Simulator.runBatch(data, a, a, 300, seed = 4, cache = cache, scenario = Scenario.I)
+        // a mirror match must stay fair under objective play
+        assertTrue(kotlin.math.abs(r.winRate(0) - r.winRate(1)) < 0.15, "${r.winRate(0)} vs ${r.winRate(1)}")
+        assertTrue(r.avgVp[0] + r.avgVp[1] > 2.0, "objectives never scored: ${r.avgVp.toList()}")
+    }
+
+    @Test
+    fun `batch format names the scenario`() {
+        val r = Simulator.runBatch(data, a, b, 20, seed = 2, cache = cache, scenario = Scenario.IX)
+        assertTrue(r.format().contains("Fields of Glory"))
+    }
+}

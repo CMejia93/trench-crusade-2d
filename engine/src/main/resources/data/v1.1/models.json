@@ -1,0 +1,1338 @@
+{
+ "rulesVersion": "1.1",
+ "items": [
+  {
+   "id": "yuzbasi",
+   "name": "Yüzbaşı",
+   "faction": "Sultanate",
+   "role": "Leader",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 2,
+   "melee": 2,
+   "baseCost": 75,
+   "weapons": [
+    "halberd-gun-ranged",
+    "halberd-gun-melee"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "trench-shield"
+   ],
+   "abilities": [
+    "mubarizun",
+    "negate-fear",
+    "tough"
+   ],
+   "keywords": [
+    "SULTANATE",
+    "ELITE",
+    "LEADER",
+    "STRONG"
+   ],
+   "max": 1
+  },
+  {
+   "id": "jabirean-alchemist",
+   "name": "Jabirean Alchemist",
+   "faction": "Sultanate",
+   "role": "Ranged / Support",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 2,
+   "melee": 1,
+   "baseCost": 55,
+   "weapons": [
+    "jezzail",
+    "trench-club"
+   ],
+   "gear": [
+    "corrosive-ammunition",
+    "standard-armour",
+    "cloak-of-alamut"
+   ],
+   "ammoOn": {
+    "corrosive-ammunition": "jezzail"
+   },
+   "keywords": [
+    "SULTANATE",
+    "ELITE"
+   ],
+   "abilities": [
+    "mastery-of-elements",
+    "elemental-change"
+   ],
+   "max": 1
+  },
+  {
+   "id": "janissary",
+   "name": "Janissary",
+   "faction": "Sultanate",
+   "role": "Melee / Ranged Elite",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 55,
+   "weapons": [
+    "siege-jezzail",
+    "great-sword-axe"
+   ],
+   "gear": [
+    "reinforced-armour"
+   ],
+   "abilities": [
+    "mehteran"
+   ],
+   "keywords": [
+    "SULTANATE",
+    "STRONG"
+   ],
+   "max": 6
+  },
+  {
+   "id": "lion-of-jabir",
+   "name": "Lion of Jabir",
+   "faction": "Sultanate",
+   "role": "Melee Specialist",
+   "baseMm": 50,
+   "move": 8,
+   "ranged": null,
+   "melee": 1,
+   "baseCost": 60,
+   "weapons": [
+    "teeth-and-claws"
+   ],
+   "gear": [
+    "standard-armour"
+   ],
+   "abilities": [
+    "artificial-life",
+    "agile",
+    "pin"
+   ],
+   "keywords": [
+    "SULTANATE",
+    "ARTIFICIAL",
+    "LIMITED POTENTIAL"
+   ],
+   "max": 2
+  },
+  {
+   "id": "brazen-bull",
+   "name": "Brazen Bull",
+   "faction": "Sultanate",
+   "role": "Heavy / Tank",
+   "baseMm": 60,
+   "move": 6,
+   "ranged": 0,
+   "melee": 2,
+   "baseCost": 115,
+   "weapons": [
+    "flame-cannon",
+    "titan-zulfiqar",
+    "trample"
+   ],
+   "gear": [
+    "standard-armour"
+   ],
+   "abilities": [
+    "fear-innate",
+    "artificial-life",
+    "tough",
+    "living-battering-ram"
+   ],
+   "keywords": [
+    "SULTANATE",
+    "ARTIFICIAL",
+    "STRONG",
+    "NEGATE SHRAPNEL",
+    "LIMITED POTENTIAL"
+   ],
+   "max": 1
+  },
+  {
+   "id": "sultanate-sapper",
+   "name": "Sultanate Sapper",
+   "faction": "Sultanate",
+   "role": "Ranged / Specialist",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 1,
+   "melee": 0,
+   "baseCost": 50,
+   "weapons": [
+    "alaybozan",
+    "shovel"
+   ],
+   "gear": [
+    "alchemical-ammunition"
+   ],
+   "ammoOn": {
+    "alchemical-ammunition": "alaybozan"
+   },
+   "keywords": [
+    "SULTANATE",
+    "NEGATE MINED"
+   ],
+   "abilities": [
+    "set-mine",
+    "defuse-mine",
+    "fortify",
+    "forward-positions"
+   ],
+   "max": 2
+  },
+  {
+   "id": "azeb-skirmisher",
+   "name": "Azeb (Skirmisher)",
+   "faction": "Sultanate",
+   "role": "Ranged / Skirmisher",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": -1,
+   "baseCost": 25,
+   "weapons": [
+    "jezzail",
+    "trench-club"
+   ],
+   "abilities": [],
+   "keywords": [
+    "SULTANATE"
+   ]
+  },
+  {
+   "id": "azeb-flamer",
+   "name": "Azeb (Flamer)",
+   "faction": "Sultanate",
+   "role": "Assault / Special",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": -1,
+   "baseCost": 25,
+   "weapons": [
+    "flamethrower",
+    "trench-knife"
+   ],
+   "keywords": [
+    "SULTANATE"
+   ]
+  },
+  {
+   "id": "praetor",
+   "name": "Praetor",
+   "faction": "Court",
+   "role": "Leader / Flying Elite",
+   "baseMm": 50,
+   "move": 8,
+   "ranged": 3,
+   "melee": 3,
+   "baseCost": 115,
+   "weapons": [
+    "sword-axe",
+    "pistol"
+   ],
+   "gear": [
+    "reinforced-armour"
+   ],
+   "abilities": [
+    "fear-innate",
+    "tough",
+    "beacon-of-corruption"
+   ],
+   "keywords": [
+    "THE COURT",
+    "DEMONIC",
+    "ELITE",
+    "FEAR",
+    "FLYING",
+    "LEADER",
+    "STRONG",
+    "TOUGH"
+   ],
+   "max": 1,
+   "powerSlots": 2
+  },
+  {
+   "id": "sorcerer",
+   "name": "Sorcerer",
+   "faction": "Court",
+   "role": "Spellcaster",
+   "baseMm": 50,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 85,
+   "weapons": [
+    "sword-axe"
+   ],
+   "gear": [
+    "standard-armour"
+   ],
+   "abilities": [
+    "fear-innate",
+    "burning-inferno"
+   ],
+   "keywords": [
+    "THE COURT",
+    "DEMONIC",
+    "ELITE",
+    "FEAR",
+    "FLYING"
+   ],
+   "max": 1,
+   "powerSlots": 3
+  },
+  {
+   "id": "hunter-left-hand-path",
+   "name": "Hunter of the Left-Hand Path",
+   "faction": "Court",
+   "role": "Infiltrating Marksman",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 2,
+   "melee": 1,
+   "baseCost": 110,
+   "weapons": [
+    "bow-of-lethe-poison",
+    "bow-of-lethe-bolt",
+    "sword-axe"
+   ],
+   "gear": [
+    "standard-armour"
+   ],
+   "abilities": [
+    "left-hand-path",
+    "oracle-beast-cloak",
+    "shadow-walker"
+   ],
+   "keywords": [
+    "THE COURT",
+    "DEMONIC",
+    "ELITE",
+    "INFILTRATOR"
+   ],
+   "unmodeled": [],
+   "max": 1
+  },
+  {
+   "id": "hell-knight",
+   "name": "Hell Knight",
+   "faction": "Court",
+   "role": "Heavy Melee Elite",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": 0,
+   "melee": 2,
+   "baseCost": 100,
+   "weapons": [
+    "hellblade"
+   ],
+   "gear": [
+    "infernal-iron-armour"
+   ],
+   "abilities": [
+    "blood-magic"
+   ],
+   "keywords": [
+    "THE COURT",
+    "DEMONIC",
+    "ELITE",
+    "STRONG"
+   ],
+   "max": 3,
+   "powerSlots": 1,
+   "fixed": [
+    "infernal-iron-armour"
+   ]
+  },
+  {
+   "id": "wretched",
+   "name": "Wretched of the Court",
+   "faction": "Court",
+   "role": "War Slave",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": -1,
+   "melee": -1,
+   "baseCost": 20,
+   "weapons": [
+    "trench-club"
+   ],
+   "gear": [],
+   "abilities": [
+    "law-of-hell",
+    "goaded-forth"
+   ],
+   "keywords": [
+    "THE COURT"
+   ],
+   "unmodeled": []
+  },
+  {
+   "id": "wretched-arquebus",
+   "name": "Wretched of the Court (Arquebus)",
+   "faction": "Court",
+   "role": "War Slave Shooter",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": -1,
+   "melee": -1,
+   "baseCost": 20,
+   "weapons": [
+    "arquebus"
+   ],
+   "gear": [],
+   "abilities": [
+    "law-of-hell",
+    "goaded-forth"
+   ],
+   "keywords": [
+    "THE COURT"
+   ],
+   "unmodeled": []
+  },
+  {
+   "id": "pit-locust",
+   "name": "Pit Locust",
+   "faction": "Court",
+   "role": "Flying Shock Beast",
+   "baseMm": 30,
+   "move": 8,
+   "ranged": 0,
+   "melee": 2,
+   "baseCost": 90,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "insectile-stingers",
+    "fear-innate"
+   ],
+   "keywords": [
+    "THE COURT",
+    "DEMONIC",
+    "FEAR",
+    "FLYING"
+   ],
+   "armour": 2,
+   "max": 3
+  },
+  {
+   "id": "yoke-fiend",
+   "name": "Yoke Fiend",
+   "faction": "Court",
+   "role": "Brute",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 0,
+   "melee": 1,
+   "baseCost": 35,
+   "weapons": [
+    "trench-club"
+   ],
+   "gear": [],
+   "abilities": [
+    "glory-lost"
+   ],
+   "keywords": [
+    "THE COURT",
+    "DEMONIC"
+   ],
+   "unmodeled": []
+  },
+  {
+   "id": "yoke-fiend-muzzled",
+   "name": "Yoke Fiend (Muzzled, Shotgun)",
+   "faction": "Court",
+   "role": "Restrained Shooter",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 0,
+   "melee": 1,
+   "baseCost": 35,
+   "weapons": [
+    "shotgun"
+   ],
+   "gear": [
+    "restraining-muzzle"
+   ],
+   "abilities": [
+    "glory-lost"
+   ],
+   "keywords": [
+    "THE COURT",
+    "DEMONIC"
+   ],
+   "unmodeled": []
+  },
+  {
+   "id": "desecrated-saint",
+   "name": "Desecrated Saint",
+   "faction": "Court",
+   "role": "Multi-armed Terror",
+   "baseMm": 60,
+   "move": 6,
+   "ranged": null,
+   "melee": 2,
+   "baseCost": 140,
+   "weapons": [
+    "sword-axe",
+    "trench-club",
+    "hellblade"
+   ],
+   "gear": [],
+   "abilities": [
+    "fear-innate",
+    "tough",
+    "relentless",
+    "totemic",
+    "aura-of-sin",
+    "annihilator"
+   ],
+   "keywords": [
+    "THE COURT",
+    "DEMONIC",
+    "IGNORE OFF-HAND",
+    "FEAR",
+    "STRONG",
+    "TOUGH",
+    "NEGATE CUMBERSOME",
+    "NEGATE DIFFICULT TERRAIN"
+   ],
+   "armour": 3,
+   "max": 1
+  },
+  {
+   "id": "lieutenant",
+   "name": "Lieutenant",
+   "role": "Leader / Officer",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 2,
+   "melee": 2,
+   "baseCost": 70,
+   "weapons": [
+    "pistol",
+    "sword-axe"
+   ],
+   "gear": [
+    "standard-armour"
+   ],
+   "abilities": [
+    "hold-your-fire",
+    "tough"
+   ],
+   "keywords": [
+    "NEW ANTIOCH",
+    "ELITE",
+    "LEADER",
+    "TOUGH"
+   ],
+   "max": 1,
+   "unmodeled": [],
+   "faction": "New Antioch"
+  },
+  {
+   "id": "sniper-priest",
+   "name": "Sniper Priest",
+   "role": "Sniper / Elite",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 2,
+   "melee": -1,
+   "baseCost": 50,
+   "weapons": [
+    "sniper-rifle",
+    "trench-knife"
+   ],
+   "gear": [],
+   "abilities": [
+    "absolute-faith",
+    "aim"
+   ],
+   "keywords": [
+    "NEW ANTIOCH",
+    "ELITE"
+   ],
+   "max": 2,
+   "faction": "New Antioch"
+  },
+  {
+   "id": "trench-cleric",
+   "name": "Trench Cleric",
+   "role": "Support / Elite",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 60,
+   "weapons": [
+    "pistol",
+    "sword-axe"
+   ],
+   "gear": [],
+   "abilities": [
+    "negate-fear",
+    "god-is-with-us",
+    "onward-christian-soldiers"
+   ],
+   "keywords": [
+    "NEW ANTIOCH",
+    "ELITE",
+    "NEGATE FEAR"
+   ],
+   "max": 1,
+   "faction": "New Antioch"
+  },
+  {
+   "id": "feldkaplan",
+   "name": "Feldkaplan",
+   "role": "Support / Elite",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 60,
+   "weapons": [
+    "pistol",
+    "sword-axe"
+   ],
+   "gear": [],
+   "abilities": [
+    "negate-fear",
+    "god-is-with-us",
+    "onward-christian-soldiers"
+   ],
+   "keywords": [
+    "NEW ANTIOCH",
+    "ELITE",
+    "NEGATE FEAR"
+   ],
+   "max": 1,
+   "faction": "New Antioch"
+  },
+  {
+   "id": "yeoman",
+   "name": "Yeoman",
+   "role": "Line Infantry",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": 0,
+   "baseCost": 30,
+   "weapons": [
+    "bolt-action-rifle-yeoman",
+    "trench-knife"
+   ],
+   "gear": [],
+   "abilities": [],
+   "keywords": [
+    "NEW ANTIOCH"
+   ],
+   "faction": "New Antioch"
+  },
+  {
+   "id": "shock-trooper",
+   "name": "Shock Trooper",
+   "role": "Assault Troops",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": 1,
+   "baseCost": 45,
+   "weapons": [
+    "shotgun",
+    "sword-axe"
+   ],
+   "gear": [],
+   "abilities": [
+    "assault-drill",
+    "shock-charge"
+   ],
+   "keywords": [
+    "NEW ANTIOCH"
+   ],
+   "max": 5,
+   "faction": "New Antioch"
+  },
+  {
+   "id": "combat-engineer",
+   "name": "Combat Engineer",
+   "role": "Specialist",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 1,
+   "melee": 0,
+   "baseCost": 35,
+   "weapons": [
+    "shovel",
+    "shotgun"
+   ],
+   "gear": [
+    "engineer-body-armour"
+   ],
+   "abilities": [
+    "battlefield-demolition",
+    "set-mine",
+    "defuse-mine",
+    "fortify"
+   ],
+   "keywords": [
+    "NEW ANTIOCH",
+    "NEGATE MINED"
+   ],
+   "max": 2,
+   "fixed": [
+    "engineer-body-armour",
+    "shovel"
+   ],
+   "faction": "New Antioch"
+  },
+  {
+   "id": "mech-infantry",
+   "name": "Mechanized Heavy Infantry",
+   "role": "Heavy Weapons",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": 1,
+   "melee": 0,
+   "baseCost": 45,
+   "weapons": [
+    "pistol",
+    "trench-club"
+   ],
+   "gear": [
+    "reinforced-armour"
+   ],
+   "abilities": [],
+   "keywords": [
+    "NEW ANTIOCH",
+    "STRONG"
+   ],
+   "max": 3,
+   "faction": "New Antioch"
+  },
+  {
+   "id": "combat-medic",
+   "name": "Combat Medic",
+   "role": "Support",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": 0,
+   "baseCost": 25,
+   "weapons": [
+    "misericordia"
+   ],
+   "gear": [
+    "standard-armour",
+    "gas-mask",
+    "medi-kit"
+   ],
+   "abilities": [
+    "expert-medic",
+    "finish-the-fallen"
+   ],
+   "keywords": [
+    "NEW ANTIOCH",
+    "NEGATE FEAR"
+   ],
+   "max": 1,
+   "fixed": [
+    "standard-armour",
+    "gas-mask",
+    "medi-kit",
+    "misericordia"
+   ],
+   "faction": "New Antioch"
+  },
+  {
+   "id": "sultanate-assassin",
+   "name": "Sultanate Assassin",
+   "faction": "Sultanate",
+   "role": "Infiltrating Assassin",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 2,
+   "baseCost": 85,
+   "weapons": [
+    "assassins-dagger"
+   ],
+   "gear": [],
+   "abilities": [
+    "temporal-assassin",
+    "time-slip"
+   ],
+   "keywords": [
+    "SULTANATE",
+    "ELITE",
+    "INFILTRATOR"
+   ],
+   "max": 1
+  },
+  {
+   "id": "goetic-warlock",
+   "name": "Goetic Warlock (4 Glory)",
+   "faction": "Court",
+   "role": "Mercenary",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 2,
+   "weapons": [
+    "flaying-iron-claws"
+   ],
+   "gear": [],
+   "abilities": [
+    "fear-innate",
+    "barbed-embrace",
+    "disturbing-presence",
+    "necrotic-gaze",
+    "goetic-portal"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "ARTIFICIAL",
+    "DEMONIC",
+    "FEAR"
+   ],
+   "max": 1,
+   "glory": 4
+  },
+  {
+   "id": "scripture-guardian",
+   "name": "Scripture Guardian (7 Glory)",
+   "faction": "Court",
+   "role": "Mercenary",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": 2,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 2,
+   "weapons": [
+    "sword-axe",
+    "trench-club",
+    "vengeful-scripture"
+   ],
+   "gear": [],
+   "abilities": [
+    "slow",
+    "negate-fear"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "GOLEM",
+    "NEGATE FEAR",
+    "NEGATE GAS",
+    "NEGATE SHRAPNEL"
+   ],
+   "fixed": [
+    "vengeful-scripture"
+   ],
+   "max": 1,
+   "glory": 7
+  },
+  {
+   "id": "scripture-guardian-sultanate",
+   "name": "Scripture Guardian (7 Glory)",
+   "faction": "Sultanate",
+   "role": "Mercenary",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": 2,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 2,
+   "weapons": [
+    "sword-axe",
+    "trench-club",
+    "vengeful-scripture"
+   ],
+   "gear": [],
+   "abilities": [
+    "slow",
+    "negate-fear"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "GOLEM",
+    "NEGATE FEAR",
+    "NEGATE GAS",
+    "NEGATE SHRAPNEL"
+   ],
+   "fixed": [
+    "vengeful-scripture"
+   ],
+   "max": 1,
+   "glory": 7
+  },
+  {
+   "id": "scripture-guardian-antioch",
+   "name": "Scripture Guardian (7 Glory)",
+   "faction": "New Antioch",
+   "role": "Mercenary",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": 2,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 2,
+   "weapons": [
+    "sword-axe",
+    "trench-club",
+    "vengeful-scripture"
+   ],
+   "gear": [],
+   "abilities": [
+    "slow",
+    "negate-fear"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "GOLEM",
+    "NEGATE FEAR",
+    "NEGATE GAS",
+    "NEGATE SHRAPNEL"
+   ],
+   "fixed": [
+    "vengeful-scripture"
+   ],
+   "max": 1,
+   "glory": 7
+  },
+  {
+   "id": "sin-eater",
+   "name": "Sin Eater (6 Glory)",
+   "faction": "Court",
+   "role": "Mercenary",
+   "baseMm": 50,
+   "move": 6,
+   "ranged": null,
+   "melee": 2,
+   "baseCost": 0,
+   "armour": 2,
+   "weapons": [
+    "tenderiser-maul",
+    "tenderiser-maul-crushing"
+   ],
+   "gear": [],
+   "abilities": [
+    "fear-innate",
+    "tough",
+    "devour-the-guilty",
+    "purge",
+    "hunger-for-sin"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "DEMONIC",
+    "FEAR",
+    "STRONG",
+    "TOUGH",
+    "NEGATE SHRAPNEL"
+   ],
+   "max": 1,
+   "glory": 6
+  },
+  {
+   "id": "master-assassin",
+   "name": "Master Assassin",
+   "role": "Leader / Assassin",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 2,
+   "baseCost": 95,
+   "max": 1,
+   "weapons": [
+    "assassins-dagger"
+   ],
+   "abilities": [
+    "temporal-assassin",
+    "time-slip",
+    "tough"
+   ],
+   "keywords": [
+    "SULTANATE",
+    "ELITE",
+    "INFILTRATOR",
+    "LEADER",
+    "TOUGH"
+   ],
+   "gear": [],
+   "faction": "Sultanate"
+  },
+  {
+   "id": "dervish",
+   "name": "Dervish",
+   "role": "Melee / Ranged",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 55,
+   "max": 4,
+   "weapons": [
+    "siege-jezzail",
+    "great-sword-axe"
+   ],
+   "abilities": [
+    "mehteran",
+    "whirling-dervish",
+    "counter-charge"
+   ],
+   "keywords": [
+    "SULTANATE",
+    "IGNORE OFF-HAND"
+   ],
+   "gear": [],
+   "faction": "Sultanate"
+  },
+  {
+   "id": "azeb-kavass-skirmisher",
+   "name": "Azeb Kavass (Skirmisher)",
+   "role": "Ranged / Guardian",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": 0,
+   "baseCost": 30,
+   "max": 3,
+   "weapons": [
+    "jezzail",
+    "trench-club"
+   ],
+   "keywords": [
+    "SULTANATE"
+   ],
+   "abilities": [],
+   "gear": [],
+   "faction": "Sultanate"
+  },
+  {
+   "id": "azeb-kavass-flamer",
+   "name": "Azeb Kavass (Flamer)",
+   "role": "Flamer / Guardian",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": 0,
+   "baseCost": 30,
+   "max": 3,
+   "weapons": [
+    "flamethrower",
+    "trench-knife"
+   ],
+   "keywords": [
+    "SULTANATE"
+   ],
+   "abilities": [],
+   "gear": [],
+   "faction": "Sultanate"
+  },
+  {
+   "id": "janissary-faris",
+   "name": "Faris (Noble Guardian)",
+   "role": "Melee / Ranged Elite",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 55,
+   "max": 2,
+   "weapons": [
+    "siege-jezzail",
+    "great-sword-axe"
+   ],
+   "gear": [
+    "reinforced-armour"
+   ],
+   "abilities": [
+    "mehteran"
+   ],
+   "keywords": [
+    "SULTANATE",
+    "STRONG",
+    "ELITE"
+   ],
+   "faction": "Sultanate"
+  },
+  {
+   "id": "takwin-homunculus",
+   "name": "Takwin Homunculus",
+   "role": "Artificial Servant",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": 0,
+   "baseCost": 40,
+   "weapons": [
+    "pummelling-blows"
+   ],
+   "abilities": [
+    "artificial-life"
+   ],
+   "keywords": [
+    "SULTANATE",
+    "ARTIFICIAL",
+    "LIMITED POTENTIAL"
+   ],
+   "gear": [],
+   "faction": "Sultanate"
+  },
+  {
+   "id": "silahdar",
+   "name": "Silahdar",
+   "role": "Leader",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 2,
+   "melee": 2,
+   "baseCost": 75,
+   "max": 1,
+   "weapons": [
+    "halberd-gun-ranged",
+    "halberd-gun-melee"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "trench-shield"
+   ],
+   "abilities": [
+    "negate-fear",
+    "tough",
+    "rapid-redeployment"
+   ],
+   "keywords": [
+    "SULTANATE",
+    "ELITE",
+    "LEADER",
+    "STRONG"
+   ],
+   "faction": "Sultanate"
+  },
+  {
+   "id": "janissary-officer",
+   "name": "Janissary Officer",
+   "role": "Melee / Ranged Elite",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 55,
+   "max": 2,
+   "weapons": [
+    "siege-jezzail",
+    "great-sword-axe"
+   ],
+   "gear": [
+    "reinforced-armour"
+   ],
+   "abilities": [
+    "mehteran"
+   ],
+   "keywords": [
+    "SULTANATE",
+    "STRONG",
+    "ELITE"
+   ],
+   "faction": "Sultanate"
+  },
+  {
+   "id": "sipahi-automaton",
+   "name": "Sipahi Automaton Cavalry",
+   "role": "Automaton Cavalry",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 43,
+   "max": 1,
+   "weapons": [
+    "jezzail",
+    "great-sword-axe"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "alchemical-ammunition",
+    "combat-helmet"
+   ],
+   "keywords": [
+    "SULTANATE",
+    "ARTIFICIAL",
+    "IGNORE OFF-HAND"
+   ],
+   "unmodeled": [
+    "Automaton Destrier deployment, Sworn Brethren Fireteam; fixed Greatsword loadout assumed"
+   ],
+   "abilities": [],
+   "faction": "Sultanate",
+   "ammoOn": {
+    "alchemical-ammunition": "jezzail"
+   },
+   "fixed": [
+    "jezzail",
+    "great-sword-axe",
+    "reinforced-armour",
+    "alchemical-ammunition",
+    "combat-helmet"
+   ]
+  },
+  {
+   "id": "holy-warrior",
+   "name": "Holy Warrior",
+   "role": "Support / Elite",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 60,
+   "weapons": [
+    "pistol",
+    "sword-axe"
+   ],
+   "gear": [],
+   "abilities": [
+    "negate-fear",
+    "onward-christian-soldiers",
+    "blessed-psalm",
+    "arise-and-be-healed"
+   ],
+   "keywords": [
+    "NEW ANTIOCH",
+    "ELITE",
+    "NEGATE FEAR"
+   ],
+   "max": 2,
+   "faction": "New Antioch"
+  },
+  {
+   "id": "communicant-anti-tank-hunter",
+   "name": "Communicant Anti-Tank Hunter (5 Glory)",
+   "faction": "New Antioch",
+   "role": "Mercenary",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 1,
+   "weapons": [
+    "anti-materiel-rifle",
+    "iron-fists"
+   ],
+   "gear": [
+    "combat-helmet"
+   ],
+   "abilities": [
+    "tough"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "REGENERATE 1",
+    "STRONG",
+    "TOUGH"
+   ],
+   "max": 1,
+   "glory": 5
+  },
+  {
+   "id": "combat-biologist-antioch",
+   "name": "Combat Biologist (3 Glory)",
+   "faction": "New Antioch",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 0,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 1,
+   "weapons": [
+    "vivisector",
+    "gas-grenade"
+   ],
+   "gear": [
+    "gas-mask"
+   ],
+   "abilities": [
+    "negate-fear",
+    "battlefield-vivisection",
+    "prize-specimens"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "NEGATE FEAR"
+   ],
+   "max": 1,
+   "glory": 3,
+   "unmodeled": []
+  },
+  {
+   "id": "combat-biologist-sultanate",
+   "name": "Combat Biologist (3 Glory)",
+   "faction": "Sultanate",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 0,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 1,
+   "weapons": [
+    "vivisector",
+    "gas-grenade"
+   ],
+   "gear": [
+    "gas-mask"
+   ],
+   "abilities": [
+    "negate-fear",
+    "battlefield-vivisection",
+    "prize-specimens"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "NEGATE FEAR"
+   ],
+   "max": 1,
+   "glory": 3,
+   "unmodeled": []
+  },
+  {
+   "id": "observer",
+   "name": "Observer (5 Glory)",
+   "faction": "New Antioch",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 8,
+   "ranged": 1,
+   "melee": 2,
+   "baseCost": 0,
+   "armour": 1,
+   "weapons": [
+    "spear-of-the-synod"
+   ],
+   "gear": [
+    "combat-helmet",
+    "gas-mask",
+    "medi-kit"
+   ],
+   "abilities": [
+    "temporal-fugue",
+    "eye-of-god",
+    "voice-of-god"
+   ],
+   "keywords": [
+    "MERCENARY"
+   ],
+   "max": 1,
+   "glory": 5
+  }
+ ]
+}

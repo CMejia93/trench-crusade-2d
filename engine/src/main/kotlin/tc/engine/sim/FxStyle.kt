@@ -1,0 +1,86 @@
+package tc.engine.sim
+
+import tc.engine.data.WeaponDef
+import tc.engine.data.WeaponKind
+
+/** How an attack looks on the table, from a quiet pistol shot to a heavy overhead smash. Chosen from the weapon's kind, tags and name. */
+enum class AttackFx(val ranged: Boolean) {
+    PISTOL(true), RIFLE(true), SNIPER(true), BURST(true), SHOTGUN(true), FLAME(true), GRENADE(true), SHELL(true), ARROW(true), SPELL(true), LASH(true),
+    STAB(false), SLASH(false), CLEAVE(false), THRUST(false), BLUDGEON(false), SMASH(false), CLAWS(false), WHIP(false),
+}
+
+/**
+ * The picture of one attack: its [kind], whether the weapon is [heavy], burns ([fire]) or gasses ([gas]), how many [shots] a burst or spread fires
+ * and the radius of its [blast] in inches (0 = none).
+ */
+data class StrikeFx(val kind: AttackFx, val heavy: Boolean = false, val fire: Boolean = false, val gas: Boolean = false, val shots: Int = 1, val blast: Int = 0) {
+    companion object { val DEFAULT = StrikeFx(AttackFx.RIFLE) }
+}
+
+/** The look of a spell or special ACTION. */
+enum class SpecialFx { GENERIC, CURSE, BLESS, HEAL, AIM, COMMAND, BLOOD, GAZE, PORTAL, LIGHT, DEVOUR, DIG, TORTURE, RAM, ELEMENT }
+
+/** Chooses the look of attacks and spells, so a UI can give every weapon type and spell its own animation. */
+object FxStyle {
+    private fun has(w: WeaponDef, tag: String) = w.tags.any { it == tag || it.startsWith("$tag ") }
+    private fun num(w: WeaponDef, tag: String): Int = w.tags.firstOrNull { it.startsWith("$tag ") }?.substringAfter(' ')?.trim()?.toIntOrNull() ?: 0
+    private fun named(id: String, vararg parts: String) = parts.any { id.contains(it) }
+
+    fun of(w: WeaponDef): StrikeFx {
+        val heavy = "HEAVY" in w.tags
+        val fire = "FIRE" in w.tags || "LIQUID FIRE" in w.tags
+        val gas = "GAS" in w.tags
+        val id = w.id
+        if (w.kind == WeaponKind.RANGED) {
+            val blast = maxOf(num(w, "BLAST"), if ("BLAST" in w.tags) 1 else 0)
+            val auto = num(w, "AUTOMATIC")
+            return when {
+                "GRENADE" in w.tags -> StrikeFx(AttackFx.GRENADE, heavy, fire, gas, 1, blast)
+                id == "burning-inferno" -> StrikeFx(AttackFx.SPELL, true, true, false, 1, 3)
+                id == "vengeful-scripture" -> StrikeFx(AttackFx.SPELL, false, false, false, 1, 0)
+                "FLAMETHROWER" in w.tags || (fire && heavy) -> StrikeFx(AttackFx.FLAME, heavy, true, gas, 1, 0)
+                blast > 0 || named(id, "cannon", "bombard") -> StrikeFx(AttackFx.SHELL, true, fire, gas, 1, maxOf(blast, 2))
+                named(id, "bow") -> StrikeFx(AttackFx.ARROW, heavy, fire, gas)
+                id == "tormentor-chain" -> StrikeFx(AttackFx.LASH, false)
+                id == "lance-of-asmoday" -> StrikeFx(AttackFx.ARROW, true)
+                "SHOTGUN" in w.tags || id == "blunderbuss" -> StrikeFx(AttackFx.SHOTGUN, heavy, fire, gas, if (auto > 0) 2 else 1)
+                auto > 0 -> StrikeFx(AttackFx.BURST, heavy, fire, gas, auto * 2 + (if (heavy) 2 else 0))
+                "QUICK BURSTS" in w.tags -> StrikeFx(AttackFx.BURST, heavy, fire, gas, 4)
+                named(id, "gatling") -> StrikeFx(AttackFx.BURST, true, fire, gas, 7)
+                "PISTOL" in w.tags -> StrikeFx(AttackFx.PISTOL, false, fire, gas)
+                "BULLS EYE" in w.tags || (w.range ?: 0) >= 40 -> StrikeFx(AttackFx.SNIPER, heavy, fire, gas)
+                else -> StrikeFx(AttackFx.RIFLE, heavy, fire, gas)
+            }
+        }
+        val kind = when {
+            named(id, "claw", "teeth", "sting") -> AttackFx.CLAWS
+            named(id, "trample", "pummel") -> AttackFx.SMASH
+            named(id, "scourge", "whip", "chain") -> AttackFx.WHIP
+            named(id, "hammer", "maul", "club", "flail", "mace", "pernach", "shovel") -> if (heavy || w.hands >= 2) AttackFx.SMASH else AttackFx.BLUDGEON
+            named(id, "polearm", "halberd", "spear", "bayonet") -> AttackFx.THRUST
+            named(id, "knife", "dagger", "khanjar", "misericordia") -> AttackFx.STAB
+            heavy || "TWO-HANDED" in w.tags || w.hands >= 2 -> AttackFx.CLEAVE
+            else -> AttackFx.SLASH
+        }
+        return StrikeFx(kind, heavy || kind == AttackFx.SMASH || kind == AttackFx.CLEAVE, fire, gas)
+    }
+
+    fun spell(id: String, isSpell: Boolean = false): SpecialFx = when (id) {
+        "god-is-with-us", "blessed-psalm", "speak-a-blessing", "arise-and-be-healed", "blessing-serpent-moon" -> SpecialFx.BLESS
+        "treat", "ilm-al-mizan", "school-of-medicine" -> SpecialFx.HEAL
+        "aim" -> SpecialFx.AIM
+        "hold-your-fire", "slavemaster", "charm-of-acedia", "away-serpents", "lotus-eater" -> SpecialFx.COMMAND
+        "raining-blood", "black-heart", "exquisite-pain", "call-of-the-flesh" -> SpecialFx.BLOOD
+        "necrotic-gaze", "dispassionate-gaze" -> SpecialFx.GAZE
+        "goetic-portal", "left-hand-path", "entropys-arrow", "unsummon", "shadow-walker", "time-slip", "temporal-assassin" -> SpecialFx.PORTAL
+        "light-of-samael", "too-proud-to-fall" -> SpecialFx.LIGHT
+        "devour-the-guilty", "purge" -> SpecialFx.DEVOUR
+        "set-mine", "fortify" -> SpecialFx.DIG
+        "torture", "break-vessel", "wrack", "submit", "infanticide" -> SpecialFx.TORTURE
+        "tempt-fate", "rend-the-world" -> SpecialFx.CURSE
+        "undo-creation" -> SpecialFx.ELEMENT
+        "battering-ram" -> SpecialFx.RAM
+        "elemental-change", "wind-amulet" -> SpecialFx.ELEMENT
+        else -> if (isSpell) SpecialFx.CURSE else SpecialFx.GENERIC
+    }
+}

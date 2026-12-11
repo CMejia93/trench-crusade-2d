@@ -1,0 +1,204 @@
+package tc.engine.sim
+
+import tc.engine.dice.Rng
+
+/** Choice made at a deployment prompt. */
+sealed interface DeployChoice {
+    data class Place(val model: ModelState, val at: Pos) : DeployChoice
+    /** Let the AI place all of this side's remaining models. */
+    data object Auto : DeployChoice
+}
+
+/** What a player is asked while an Altar of Torment is set up (Glory Item Cartulary). Null hooks leave both choices to the AI. */
+interface AltarHooks {
+    /** Pain Engine: torture a friendly Wretched on the carrier's Altar before deployment? */
+    fun torture(carrier: ModelState): Boolean
+    /** Where to set the Altar (a top-left cell of `anchors`), or null to let the AI choose. */
+    fun place(carrier: ModelState, anchors: Set<Pos>): Pos?
+}
+
+/**
+ * Deployment: the player with more models places first (a die roll breaks a tie), then players alternate placing one
+ * model at a time wholly inside their own Deployment Zone, here the three outer columns on their edge. When one side
+ * runs out the other places the rest.
+ */
+object Deployment {
+    const val ZONE_DEPTH = 3
+
+    fun isLeft(g: GameState, side: Int) = g.leftSide == side
+
+    fun zoneCells(g: GameState, side: Int): List<Pos> {
+        val b = g.board
+        val xs = if (isLeft(g, side)) 0 until ZONE_DEPTH else (b.width - ZONE_DEPTH) until b.width
+        return xs.flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }
+            .filter { b.passable(it) && !b.dangerous(it) && b.heightAt(it) == 0 && !g.occupied(it) }
+    }
+
+    private fun inZone(g: GameState, side: Int, p: Pos) = if (isLeft(g, side)) p.x < ZONE_DEPTH else p.x >= g.board.width - ZONE_DEPTH
+
+    fun firstSide(g: GameState, rng: Rng): Int {
+        val n = IntArray(2) { s -> g.models.count { it.side == s && it.alive } }
+        if (n[0] != n[1]) return if (n[0] > n[1]) 0 else 1
+        var a: Int; var b: Int
+        do { a = rng.d6(); b = rng.d6() } while (a == b)
+        return if (a > b) 0 else 1
+    }
+
+    private fun backRanks(m: ModelState) = (m.def.ranged ?: -9) > (m.def.melee ?: -9)
+
+    /** A sensible AI placement: shooters at the back (in cover if they can), fighters at the front, a little noise. */
+    fun aiChoose(g: GameState, m: ModelState, rng: Rng, noise: Boolean = true): Pos {
+        val free = allowedCells(g, m).toList().ifEmpty { zoneCells(g, m.side) }
+        val left = isLeft(g, m.side)
+        val mid = (g.board.height - 1) / 2.0
+        return free.maxByOrNull { p ->
+            val depth = if (left) p.x else g.board.width - 1 - p.x          // 0 = back edge, 2 = frontmost column
+            var s = if (backRanks(m)) -depth * 1.0 else depth * 1.0
+            if (backRanks(m) && g.board.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER }) s += 1.5
+            s -= Math.abs(p.y - mid) * 0.12
+            s + (if (noise) rng.nextInt(1000) / 400.0 else 0.0)
+        }!!
+    }
+
+    /**
+     * Rapid Redeployment (Defenders of the Iron Wall, the Silahdar): after both Warbands have deployed, before any Infiltrators, the side re-places its
+     * models by the Scenario's Deployment rules, now that it has seen the enemy. The AI re-places every friendly model, best cell first; a human side is not asked
+     * (the ability is optional, and the board prompt does not offer it yet).
+     */
+    fun rapidRedeploy(g: GameState, side: Int, rng: Rng, order: MutableList<String>) {
+        val lead = g.models.firstOrNull { it.side == side && it.alive && "rapid-redeployment" in it.def.abilities } ?: return
+        val deployed = g.deployedModels
+        val mine = g.models.filter { it.side == side && it.alive && !isInfiltrator(it) && !isFlanker(it) && it in deployed }
+        for (m in mine) {
+            val before = m.pos
+            deployed -= m
+            val at = aiChoose(g, m, rng, noise = false)
+            require(at in allowedCells(g, m)) { "$at is not a legal cell for ${m.def.name}" }
+            m.pos = at; deployed += m
+            if (at != before) order += "${g.name(m)} redeployed from ${before.x},${before.y} to ${at.x},${at.y}"
+        }
+        order += "Rapid Redeployment (${g.name(lead)}): side ${'A' + side} redeploys its models"
+    }
+
+    fun isInfiltrator(m: ModelState) = "INFILTRATOR" in m.def.keywords
+    /** Flanking (Expeditionary Forces of Abyssinia, Vanguard Forces): deployed after every other model but before the Infiltrators. */
+    fun isFlanker(m: ModelState) = "flanking" in m.def.abilities && !isInfiltrator(m)
+
+    /**
+     * INFILTRATOR (1.1): anywhere on the battlefield out of the Line of Sight of every enemy already deployed and at least 8" from the
+     * closest one. Enemy Binoculars (Survey the Land) forbid it within 16" unless the cell is in the model's own deployment zone.
+     * If no such cell exists the model deploys normally. Returns the cells a model may be placed on.
+     */
+    /** Cells the model may be placed on: the rules' cells, minus those where its base would overlap a model already deployed. */
+    fun allowedCells(g: GameState, m: ModelState): Set<Pos> = rulesCells(g, m).filter { !g.crowded(it, m) }.toSet()
+
+    private fun rulesCells(g: GameState, m: ModelState): Set<Pos> {
+        val deployed = g.deployedModels
+        val zone = zoneCells(g, m.side)
+        if ("forward-positions" in m.def.abilities && !isInfiltrator(m)) {
+            // Forward Positions: up to 6" outside the deployment zone, in contact with a terrain piece at least 1/2" high.
+            val b = g.board
+            fun tall(p: Pos) = b.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER || it == Terrain.WALL || it == Terrain.DIFFICULT } || b.heightAt(p) > 0
+            val extra = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
+                p !in zone && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) &&
+                    zone.any { z -> cheb(p, z) <= 6 } && b.neighbors(p).any { tall(it) }
+            }
+            return zone.toSet() + extra
+        }
+        if (isFlanker(m)) {
+            // Flanking: in the model's own Deployment Zone, or in contact with any edge of the battlefield and at least 8" from every enemy model.
+            val b = g.board
+            val edge = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
+                (p.x == 0 || p.y == 0 || p.x == b.width - 1 || p.y == b.height - 1) && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) &&
+                    deployed.none { f -> f.side != m.side && cheb(p, f.pos) < 8 }
+            }
+            return zone.toSet() + edge
+        }
+        if (!isInfiltrator(m)) return zone.toSet()
+        val foes = deployed.filter { it.side != m.side }
+        val scouts = foes.filter { f -> g.data.gearOf(f.def).any { "BINOCULARS" in it.tags } }
+        val own = zone.toSet()
+        val b = g.board
+        // Hallucinogen Disguise (Alamut, Art of Assassination): at least 8" from every enemy, but every other INFILTRATOR restriction is ignored.
+        if (g.hasKit(m, "hallucinogen-disguise")) {
+            val free = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
+                b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) && foes.all { f -> cheb(p, f.pos) >= 8 }
+            }
+            if (free.isNotEmpty()) return free.toSet() + own
+        }
+        val cells = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
+            b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) &&
+                foes.all { f -> cheb(p, f.pos) >= 8 && !b.hasLos(p, f.pos) } &&
+                (p in own || scouts.none { f -> cheb(p, f.pos) < 16 })
+        }
+        if (cells.isNotEmpty()) return cells.toSet() + own
+        // No legal infiltrator cell: up to 6" outside the Deployment Zone (1.1).
+        val near = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
+            p !in own && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) && own.any { z -> cheb(p, z) <= 6 }
+        }
+        return own + near
+    }
+
+    private fun cheb(a: Pos, b: Pos) = maxOf(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
+
+    /** AI placement for an infiltrator: as close to the enemy as the rule allows. */
+    private fun aiInfiltrate(g: GameState, m: ModelState, rng: Rng): Pos {
+        val deployed = g.deployedModels
+        val cells = allowedCells(g, m)
+        val foes = deployed.filter { it.side != m.side }
+        if (foes.isEmpty()) return aiChoose(g, m, rng)
+        return cells.minByOrNull { p -> foes.minOf { cheb(p, it.pos) } + rng.nextInt(100) / 100.0 } ?: aiChoose(g, m, rng)
+    }
+
+    /**
+     * Runs the whole deployment. `human` is asked for each of its side's placements (null = the AI places everything).
+     * Models with Flanking are deployed after all the others, and models with INFILTRATOR after those. Returns the order of placements for the log.
+     */
+    fun run(g: GameState, rng: Rng, humanSide: Int?, altarHooks: AltarHooks? = null, ask: (remaining: List<ModelState>) -> DeployChoice): List<String> {
+        val order = ArrayList<String>()
+        val deployed = g.deployedModels
+        // Pain Engine: before deployment each Altar of Torment may have a friendly Wretched tortured on it.
+        val altarOf = HashMap<Int, GameState.Altar>()
+        for (c in g.models.filter { g.carriesAltar(it) }) {
+            val yes = if (c.side == humanSide && altarHooks != null) altarHooks.torture(c) else true
+            altarOf[c.id] = g.setUpPainEngine(c, yes)
+            order += "${g.name(c)}'s Altar of Torment${if (altarOf[c.id]!!.tortured) " holds a tortured Wretched" else " is empty"}"
+        }
+        var turn = firstSide(g, rng)
+        var autoHuman = false
+        order += "Side ${'A' + turn} deploys first (${if (g.models.count { it.side == 0 } == g.models.count { it.side == 1 }) "die roll" else "more models"})"
+        for (phase in 0..2) {
+            val remaining = Array(2) { s -> g.models.filter { it.side == s && it.alive && (if (isInfiltrator(it)) 2 else if (isFlanker(it)) 1 else 0) == phase }.toMutableList() }
+            while (remaining[0].isNotEmpty() || remaining[1].isNotEmpty()) {
+                if (remaining[turn].isEmpty()) turn = 1 - turn
+                val m: ModelState; val at: Pos
+                if (humanSide == turn && !autoHuman) {
+                    when (val c = ask(remaining[turn])) {
+                        is DeployChoice.Place -> { m = c.model; at = c.at }
+                        DeployChoice.Auto -> { autoHuman = true; m = remaining[turn].first(); at = if (phase >= 1) aiInfiltrate(g, m, rng) else aiChoose(g, m, rng) }
+                    }
+                } else {
+                    m = remaining[turn].first(); at = if (phase >= 1) aiInfiltrate(g, m, rng) else aiChoose(g, m, rng)
+                }
+                require(m in remaining[turn]) { "model already deployed" }
+                require(at in allowedCells(g, m)) { "$at is not a legal cell for ${m.def.name}" }
+                m.pos = at
+                remaining[turn].remove(m)
+                deployed += m
+                order += "${g.name(m)} deployed at ${at.x},${at.y}${if (phase == 2) " (infiltrating)" else if (phase == 1 && !inZone(g, m.side, at)) " (flanking)" else ""}"
+                // After the carrier is deployed its Altar of Torment may be set up anywhere wholly inside its Deployment Zone (the carrier no longer carries it).
+                altarOf[m.id]?.let { al ->
+                    val anchors = g.altarAnchors(m.side)
+                    if (anchors.isNotEmpty()) {
+                        val pick = (if (m.side == humanSide && !autoHuman) altarHooks?.place(m, anchors) else null)?.takeIf { it in anchors } ?: g.aiAltarAnchor(al)!!
+                        g.placeAltar(al, pick)
+                        order += "${g.name(m)}'s Altar of Torment set up at ${pick.x},${pick.y}"
+                    } else order += "${g.name(m)}'s Altar of Torment finds no room in the Deployment Zone"
+                }
+                turn = 1 - turn
+            }
+            if (phase == 0) for (s in 0..1) if (s != humanSide) rapidRedeploy(g, s, rng, order)
+        }
+        return order
+    }
+}

@@ -1,0 +1,629 @@
+{
+ "rulesVersion": "1.1",
+ "items": {
+  "blood-magic": {
+   "name": "Blood Magic",
+   "text": "Spell. Cast it before the Injury Rolls for an attack made by the spellcaster: add +1 INJURY DICE to every Injury Roll of that attack (for BLAST, to the roll of each model caught in the blast)."
+  },
+  "blessing-serpent-moon": {
+   "name": "Blessing of the Serpent Moon",
+   "text": "Spell, Cost 2/4/6 SIN MARKERS. Sorcerers only (a general Goetic Power in v1.1). Cast it before an Injury Roll is made for the spellcaster: the roll gets a -1 INJURY MODIFIER for every 2 Sin Markers spent."
+  },
+  "oracle-beast-cloak": {
+   "name": "Oracle Beast Cloak",
+   "text": "Spell, Cost 3 SIN MARKERS. Hunter of the Left-Hand Path only. Once per Turn, after an Injury Roll is made for the Hunter, the result becomes No Effect (other models hit by the same attack are rolled for normally)."
+  },
+  "burning-inferno": {
+   "name": "Burning Inferno",
+   "text": "Spell, Cost 1-3 SIN MARKERS. Sorcerers only. Take a Cast Spell ACTION: the Sorcerer makes a 36\" Ranged Attack that has FIRE and SCATTER and whose strength depends on the Sin Markers spent. 1 marker: BLAST 1\". 2 markers: BLAST 2\" and ARMOUR PIERCING. 3 markers: BLAST 3\" and ARMOUR PIERCING, and a model that is directly hit (the attack hits it, or scatters onto its base) is injured as if the attack had IGNORE ARMOUR."
+  },
+  "slavemaster": {
+   "name": "Slavemaster",
+   "text": "Spell, Cost 1 SIN MARKER. ELITE only. Take a Cast Spell ACTION to give one Command to a Yoke Fiend within 18\"; the Fiend can still Activate normally that Turn. Fight: it takes a Fight ACTION. Move: it takes a Move (no Charge or Retreat). Shoot: it takes a Shoot ACTION. Sacrifice: it is taken Out of Action, but is no longer crossed off the roster automatically."
+  },
+  "blind-rage": {
+   "name": "Blind Rage",
+   "text": "Goetic Ability, ELITE only, 10 ducats, up to 3 per warband (Wrath). Add +1 DICE to the Risky Success Roll when this model takes a Dash ACTION."
+  },
+  "charge-of-hatred": {
+   "name": "Charge of Hatred",
+   "text": "Goetic Ability, ELITE only, 10 ducats, up to 3 per warband (Wrath). A Charge has no Charge Bonus (do not roll) but the model counts as Movement 12\" for the charge move. If it charges an enemy other than the closest one in Line of Sight, first take a Risky Success Roll; on a Success or Critical Success it charges normally."
+  },
+  "lesser-mark-of-cain": {
+   "name": "Lesser Mark of Cain",
+   "text": "An inferior copy of the mark that the God-Tyrant YHWH placed on the forehead of Cain, the First Murderer. A model with this Goetic Ability has the -1 INJURY DICE Keyword."
+  },
+  "coveted-position": {
+   "name": "Coveted Position",
+   "text": "Goetic Spell, Cost 2 SIN MARKERS, 10 ducats. ELITE only, up to 2 per warband (Envy). Take a Cast Spell ACTION: pick a model, friend or foe, within 12\", in Line of Sight and more than 1\" from any other model, and swap the two models' positions (centre of base to centre of base). If it is impossible nothing moves. The caster can cast it within 1\" of an enemy without a free strike, and either model may land within 1\" of an enemy."
+  },
+  "envious-eyes": {
+   "name": "Envious Eyes",
+   "text": "Special rule of the Black Klismos of Envy. When the warband is created you may add 2 different pieces of Battlekit that cost ducats from the New Antioch, Trench Pilgrims, Iron Sultanate or Heretic Legions armouries. They keep their own restrictions and are Hell Knights only; they cannot be sold or reallocated and can be bought again if lost. (The builder offers the New Antioch and Sultanate armouries.)"
+  },
+  "what-is-yours-is-mine": {
+   "name": "What is Yours is Mine",
+   "text": "Goetic Spell, Cost 1-3 SIN MARKERS, 10 ducats. ELITE only (Envy). Take a Cast Spell ACTION: remove an equal number of BLOOD, BLESSING or SIN MARKERS (any mix) from a model in Line of Sight, friend or foe, and place them next to the caster."
+  },
+  "call-of-the-flesh": {
+   "name": "Call of the Flesh",
+   "text": "Goetic Spell, Cost 2 SIN MARKERS, 15 ducats. Praetors and Sorcerers only (Lust). Take a Cast Spell ACTION: the caster's Activation ends, and the first ACTION of the next enemy model must be a Move, Charge or Retreat that ends as close to the caster as possible (a Retreat within 1\" of an enemy, a Charge within 12\" in Line of Sight). It must cross Dangerous terrain, Climb, Jump and Jump Down if that is the way. It then acts normally but cannot target the caster with attacks for the rest of the Turn."
+  },
+  "exquisite-pain": {
+   "name": "Exquisite Pain",
+   "text": "Goetic Spell, Cost 1-3 SIN MARKERS, 15 ducats. ELITE only, up to 3 per warband (Lust). Take a Cast Spell ACTION and pick a model in the caster's Line of Sight, friend or foe: place BLOOD MARKERS next to it equal to the SIN MARKERS paid."
+  },
+  "forbidden-pleasures": {
+   "name": "Forbidden Pleasures",
+   "text": "Goetic Ability, Praetors and Sorcerers only, 10 ducats (Lust). Before deployment, for each model with this ability pick a model of your warband without the DEMONIC Keyword: it is deployed with 3 BLOOD MARKERS and 3 SIN MARKERS."
+  },
+  "light-of-samael": {
+   "name": "Light of Samael",
+   "text": "Goetic Spell, Cost 2 SIN MARKERS, 15 ducats. Praetors and Sorcerers only (Pride). Take a Cast Spell ACTION: pick an enemy model within 24\" in Line of Sight and make an Injury Roll for it. If it survives and stands on a base of 40mm or smaller, it is pushed D6\" in a straight line away from the caster, even if Down."
+  },
+  "proud-defiance": {
+   "name": "Proud Defiance",
+   "text": "Goetic Ability, ELITE only, 15 ducats (Pride). Your warband never takes Morale Checks while at least one model with this ability is on the battlefield."
+  },
+  "too-proud-to-fall": {
+   "name": "Too Proud to Fall",
+   "text": "Goetic Spell, Cost 2 SIN MARKERS, 10 ducats. Praetors and Sorcerers only (Pride). Cast it right after the caster is taken Down: it ignores the Down result and stays standing, but still suffers the other effects of the roll (BLOOD MARKERS are placed, a used TOUGH stays used)."
+  },
+  "charm-of-acedia": {
+   "name": "Charm of Acedia",
+   "text": "Goetic Spell, Cost 1 SIN MARKER, 15 ducats. ELITE only (Sloth). Take a Cast Spell ACTION: the next Success Roll or Risky Success Roll taken for the caster this Activation is automatically a Success (roll no dice)."
+  },
+  "daemonium-meridianum": {
+   "name": "Daemonium Meridianum",
+   "text": "Goetic Ability, ELITE only, 20 ducats, 1 per warband (Sloth). Enemy models treat Open or Dangerous terrain within 6\" of this model as if it had DIFFICULT TERRAIN."
+  },
+  "morphean-mind": {
+   "name": "Morphean Mind",
+   "text": "Special rule of the Silk Bed of Sloth. In the Initiative Phase, when you would have the Initiative you may give it to your opponent; if you do, pick one enemy model on the battlefield: it cannot be the first model the opponent Activates this Turn. (The AI never gives the Initiative away; a human player is asked.)"
+  },
+  "belly-of-the-beast": {
+   "name": "Belly of the Beast",
+   "text": "Goetic Ability, ELITE only, 5 ducats (Gluttony). After a Melee Attack against this model places BLOOD MARKERS next to it, place 1 BLOOD MARKER next to the attacker."
+  },
+  "eater-of-the-flesh": {
+   "name": "Eater of the Flesh",
+   "text": "Goetic Ability, ELITE and Pit Locusts, 10 ducats, up to 3 per warband (Gluttony). After this model's Melee Attack places BLOOD MARKERS next to a target without BLACK GRAIL or DEMONIC, remove as many from the attacker. If the target is taken Out of Action, remove up to 3 BLOOD MARKERS from the attacker instead."
+  },
+  "uncaring-gluttony": {
+   "name": "Uncaring Gluttony",
+   "text": "Goetic Spell, Cost 2 SIN MARKERS, 10 ducats. ELITE only, 1 per warband (Gluttony). Take a Cast Spell ACTION: pick an enemy that has not Activated this Turn and one piece of Equipment it carries (not a Weapon or Special item; a used CONSUMABLE or a DEPLOYABLE more than 1\" away cannot be picked). It chews the item to uselessness for the rest of the game."
+  },
+  "black-heart": {
+   "name": "Black Heart",
+   "text": "Goetic Spell, Cost 1 SIN MARKER, 5 ducats. ELITE only, up to 2 per warband. Any Court warband can take it. Cast it before a Success Roll or Risky Success Roll for the caster: add +1 DICE to the roll."
+  },
+  "body-of-gold": {
+   "name": "Body of Gold",
+   "text": "Goetic Ability, ELITE only, 15 ducats, 1 per warband (Greed). The model has the GOLEM Keyword and loses TOUGH, and cannot gain it any other way."
+  },
+  "greedy-hearts": {
+   "name": "Greedy Hearts",
+   "text": "Goetic Spell, Cost 1 SIN MARKER, 15 ducats. ELITE only (Greed). Take a Cast Spell ACTION: remove up to 6 BLOOD, BLESSING, INFECTION or SIN MARKERS (any mix) from models, friend or foe, within 3\" of the caster that are above the Weregild Threshold, and place the same markers next to the caster."
+  },
+  "left-hand-path": {
+   "name": "Left-Hand Path (Spell, cost 2)",
+   "text": "Spell, Cost 2 SIN MARKERS. Hunter of the Left-Hand Path only. Cast it when the Hunter takes a Move or Dash ACTION: interrupt its move, remove it from the battlefield and redeploy it in contact with a terrain piece within 24\" and more than 1\" from any enemy model, then carry on with the move as normal. It can be cast more than once in a single ACTION (pay the cost each time)."
+  },
+  "shadow-walker": {
+   "name": "Shadow-walker (Spell, cost 2)",
+   "text": "Spell, Cost 2 SIN MARKERS. Hunter of the Left-Hand Path only. Cast it before the Hunter takes a Retreat ACTION: enemy models cannot make free strikes against it."
+  },
+  "pin": {
+   "name": "Pin",
+   "text": "Enemy models that are Down and on a base of 40mm or less cannot stand up while a Lion of Jabir is within 1\" of them (even if the Lion is Down too)."
+  },
+  "elemental-change": {
+   "name": "Elemental Change ACTION",
+   "text": "Elemental Change ACTION. Risky Success Roll: on a Failure nothing happens and the Activation ends. On a Success the Alchemist swaps the Mastery of the Elements Keyword on all of its weapons for one of the other two."
+  },
+  "time-slip": {
+   "name": "Time Slip",
+   "text": "When an attack against an Assassin fails its Success Roll, the Assassin can slip into the future: redeploy it within 6\" of where it was, more than 1\" from enemy models. If the attack was against a retreating Assassin, the retreat ends after the redeployment. Against a SCATTER weapon, scatter first, then slip, then work out who the blast hits."
+  },
+  "forward-positions": {
+   "name": "Forward Positions",
+   "text": "Up to 2 Shock Troopers in a Free State of Prussia Warband can have the INFILTRATOR Keyword at a cost of +10 👑 each."
+  },
+  "swiss-guard": {
+   "name": "Swiss Guard (NEGATE FEAR)",
+   "text": "The Lieutenant and up to 4 models in a Papal States Intervention Force Warband can have the NEGATE FEAR Keyword at no additional cost in ."
+  },
+  "lector": {
+   "name": "Lector",
+   "text": "A Papal States Intervention Force Warband must include 1 Trench Cleric but does not need a Lieutenant. In such a Warband the Trench Cleric has the LEADER Keyword."
+  },
+  "arise-and-be-healed": {
+   "name": "Arise and be Healed! ACTION",
+   "text": "A Papal States Intervention Force Trench Cleric can take an Arise and be Healed! ACTION. If they do so, take a Risky Success Roll for the Trench Cleric. If the roll is a Failure, nothing happens, and the Trench Cleric’s Activation ends. If the roll is a Success or Critical Success, pick the Trench Cleric or 1 friendly model within 3” of the Trench Cleric. The model you pick can stand back up at no cost to their movement, and you can remove up to D3 BLOOD MARKERS and/or INFECTION MARKERS from the model."
+  },
+  "loose-formation": {
+   "name": "Loose Formation (SKIRMISHER)",
+   "text": "The Lieutenant in an Éire Rangers Warband replaces their Hold Your Fire! ability with the SKIRMISHER Keyword at no change to their cost in ."
+  },
+  "eire-cleric-drop": {
+   "name": "Strong in Faith",
+   "text": "Strong in Faith (Éire). An Éire Rangers warband can have 0-2 Trench Clerics. They give up Onward Christian Soldiers! in exchange for Arise and be Healed! and Away Serpents!."
+  },
+  "away-serpents": {
+   "name": "Away Serpents! ACTION",
+   "text": "An Éire Rangers Trench Cleric can take an Away Serpents! ACTION. If they do so, pick 1 enemy model within 12” of the Trench Cleric and say that the Trench Cleric orders them to crawl on their belly like a snake. Then take a Risky Success Roll for the Trench Cleric. Add -1 DICE to the roll if the enemy model is mounted on a base that is 40mm or greater. If the roll is a Failure, nothing happens, and the Trench Cleric’s Activation ends. If the roll is a Success or Critical Success, the enemy model is taken Down."
+  },
+  "hit-and-run": {
+   "name": "Hit & Run Tactics",
+   "text": "Add -1 DICE to the roll for a Melee Attack that targets a model from an Éire Rangers Warband that is making a Retreat."
+  },
+  "berserker": {
+   "name": "Berserker",
+   "text": "The Lieutenant or one of the Fianna in an Éire Rangers Warband can be upgraded to a Berserker for +15 . A Berserker cannot have Armour (they can have Shields). In addition, a Berserker has the NEGATE FEAR Keyword, and BLOOD MARKERS are never placed on them under any circumstances."
+  },
+  "fianna": {
+   "name": "Fianna (INFILTRATOR, SKIRMISHER)",
+   "text": "The Fianna are famed warrior-hunters. Shock Troopers in an Éire Rangers Warband can have the INFILTRATOR and SKIRMISHER Keywords for +10 👑 per model."
+  },
+  "brave": {
+   "name": "Brave",
+   "text": "Add +1 DICE to the Success Rolls for a Morale Check for a Kingdom of Alba Assault Detachment Warband."
+  },
+  "rampant-charge": {
+   "name": "Rampant Charge (IGNORE DEFENDED OBSTACLE)",
+   "text": "Models in a Kingdom of Alba Assault Detachment Warband have the IGNORE DEFENDED OBSTACLE Keyword."
+  },
+  "celtic-machine-armour": {
+   "name": "Celtic Machine Armour",
+   "text": "Models in a Kingdom of Alba Assault Detachment Warband with Machine Armour have a Charge Bonus of D6” (it is not reduced to D3” by Machine Armour)."
+  },
+  "highland-strength": {
+   "name": "Highland Strength (STRONG)",
+   "text": "The Lieutenant in a Kingdom of Alba Assault Detachment Warband has the STRONG Keyword at no additional cost. (Shock Troopers instead have Reiver Legacy.)"
+  },
+  "melee-focused": {
+   "name": "Melee-focused",
+   "text": "Mechanized Heavy Infantry in a Kingdom of Alba Assault Detachment Warband have a Melee Characteristic of +1 DICE and a Ranged Characteristic of +0 DICE."
+  },
+  "rapid-assault": {
+   "name": "Rapid Assault",
+   "text": "Add +1 DICE to the Risky Success Roll when a model with the Rapid Assault ability takes a Dash ACTION."
+  },
+  "stosstruppen-infiltrator": {
+   "name": "Forward Positions (INFILTRATOR)",
+   "text": "Up to 2 Shock Troopers in a Free State of Prussia Warband can have the INFILTRATOR Keyword at a cost of +10 👑 each."
+  },
+  "light-melee": {
+   "name": "Light Melee",
+   "text": "Shock Troopers in a Free State of Prussia Warband do not have the Assault Drill ability. They still cost 45 ."
+  },
+  "prussian-engineer": {
+   "name": "Prussian Engineers",
+   "text": "Combat Engineers in a Free State of Prussia Warband do not have the Battlefield Demolition ability. They still cost 80 👑."
+  },
+  "masters-of-the-grenade": {
+   "name": "Masters of the Grenade",
+   "text": "Add 4” to the Range of all Grenades used by models from a Free State of Prussia Warband."
+  },
+  "blessed-psalm": {
+   "name": "Blessed Psalm ACTION",
+   "text": "A Holy Warrior can take a Blessed Psalm ACTION. If they do so, you can remove 1 BLESSED MARKER from the Holy Warrior and place it beside a friendly model. A Success Roll is not required to carry out this Action."
+  },
+  "flanking": {
+   "name": "Flanking",
+   "text": "When a model with this ability is deployed for the first time in a game, it can be deployed normally in its own deployment zone or in contact with any edge of the battlefield and at least 8” away from any enemy models. Models with this ability are deployed before models with the INFILTRATOR Keyword, but after all other models. If a scenario has a special rule that says that models with the INFILTRATOR Keyword must deploy normally, then models with this ability must also deploy normally."
+  },
+  "chewa": {
+   "name": "Chewa",
+   "text": "Add +1 DICE to the Success Roll for a Melee Attack made by a model with the Chewa ability for each other friendly model within 1” of the target, up to a maximum of +2 DICE."
+  },
+  "short-range-marksmanship": {
+   "name": "Short-Range Marksmanship",
+   "text": "Add +1 DICE to the Success Rolls for Ranged Attacks made at Short Range by the Lieutenant and any Yeomen in an Expeditionary Forces of Abyssinia Warband, unless the attacking Weapon is a Grenade or has the HEAVY Keyword."
+  },
+  "beacon-of-corruption": {
+   "name": "Beacon of Corruption",
+   "text": "The Praetor gains 1 SIN MARKER every time it Activates."
+  },
+  "trench-mole": {
+   "name": "Trench Mole",
+   "text": "Scouts who use tunnels across No Man's Land. Up to 2 Yeomen can be upgraded to Trench Moles with the INFILTRATOR Keyword for +10 each. A 3rd is allowed if the other models in the Warband cost 1,000 or more."
+  },
+  "fireteam-a": {
+   "name": "Fireteam A",
+   "text": "This model forms a Fireteam with the other model marked A. Fireteam members can be Activated simultaneously (see the FIRETEAM Keyword), and in a New Antioch Warband they have Concentrated Attack: if a Fireteam member hits a target already hit earlier in the same joint Activation by the other member, you can spend 3 BLOOD MARKERS to turn the second Injury Roll into a Bloodbath Roll."
+  },
+  "fireteam-b": {
+   "name": "Fireteam B",
+   "text": "This model forms a Fireteam with the other model marked B. Fireteam members can be Activated simultaneously (see the FIRETEAM Keyword), and in a New Antioch Warband they have Concentrated Attack: if a Fireteam member hits a target already hit earlier in the same joint Activation by the other member, you can spend 3 BLOOD MARKERS to turn the second Injury Roll into a Bloodbath Roll."
+  },
+  "fireteam-c": {
+   "name": "Fireteam C",
+   "text": "A third Fireteam (a Free State of Prussia Warband may field up to 3). Same rules as Fireteam A and B."
+  },
+  "relentless": {
+   "name": "Relentless",
+   "text": "A Desecrated Saint does not halve its Movement Characteristic when it stands up from Down."
+  },
+  "totemic": {
+   "name": "Totemic",
+   "text": "Whenever a friendly DEMONIC model Activates within 1\" of a Desecrated Saint, it gains 1 SIN MARKER. (The Saint's own Sin does not matter any more: v1.1 replaced the seven Sin auras with Aura of Sin.)"
+  },
+  "aura-of-sin": {
+   "name": "Aura of Sin",
+   "text": "Enemy models within 6\" of a Desecrated Saint do not count as friendly models for their own side's abilities. This one aura replaces the separate Wrath, Envy, Lust, Pride, Sloth, Gluttony and Greed auras of 1.0.2."
+  },
+  "annihilator": {
+   "name": "Annihilator",
+   "text": "A Desecrated Saint can take 1 Fight ACTION per Activation with each Melee Weapon it is equipped with."
+  },
+  "glory-lost": {
+   "name": "Glory Lost",
+   "text": "Add +1 DICE to Melee Attacks made by a Yoke Fiend if there are 3 or more SIN MARKERS next to any number of friendly Yoke Fiends on the battlefield."
+  },
+  "goaded-forth": {
+   "name": "Goaded Forth",
+   "text": "Add +1 DICE to the Risky Success Rolls for a Wretched of the Court that is taking a Dash ACTION if there is a friendly Yoke Fiend within 8\" and in Line of Sight."
+  },
+  "infernal-challenge": {
+   "name": "Infernal Challenge",
+   "text": "Hell Knight only. Add +1 INJURY DICE to Injury Rolls for attacks the Hell Knight makes against a model with the TOUGH Keyword."
+  },
+  "raining-blood": {
+   "name": "Raining Blood (Spell, cost 1-3)",
+   "text": "Spell, Cost 1-3 SIN MARKERS. ELITE only, Limit 3 per warband. Pick as many enemy models within 18\" as the number of Sin Markers spent to cast it, and place 1 BLOOD MARKER next to each of them."
+  },
+  "barbed-embrace": {
+   "name": "Barbed Embrace",
+   "text": "Ability of the Flaying Iron Claws. An enemy model within 1\" of a Goetic Warlock cannot take a Retreat ACTION, and an enemy model that Activates within 1\" of a Goetic Warlock gets 1 BLOOD MARKER placed next to it."
+  },
+  "disturbing-presence": {
+   "name": "Disturbing Presence",
+   "text": "Your opponent cannot remove BLOOD MARKERS from their own models that are within 1\" of a Goetic Warlock."
+  },
+  "necrotic-gaze": {
+   "name": "Necrotic Gaze (Spell, cost 0)",
+   "text": "Spell, Cost 0 (replaces Goetic Gaze). The Warlock makes a 24\" Ranged Attack against a friendly or enemy model, even while within 1\" of enemies. On a Success or Critical Success the BLOOD MARKERS next to the target are doubled, or the target gets 1 if it has none."
+  },
+  "goetic-portal": {
+   "name": "Goetic Portal (Spell, cost 2)",
+   "text": "Spell, Cost 2. No Success Roll is needed any more. The Warlock can redeploy a model in a position where it would fall. Otherwise it works like the 1.0.2 Goetic Portal ACTION: the Warlock (even Down or in melee) is redeployed within 6\" of where it stood and can take an enemy on a 32mm base or smaller with it."
+  },
+  "devour-the-guilty": {
+   "name": "Devour the Guilty ACTION",
+   "text": "Sin Eater ACTION. Pick a friend or foe within 1\" on a base of 40mm or less: against an enemy take a Risky Success Roll, against a friend a Success Roll with +1 DICE. On a Success the model is devoured: it is set aside with its markers, can do nothing but Fight the Sin Eater (-3 DICE, none of its abilities), counts as Down for Morale Checks and for Initiative, and gets 1 BLOOD MARKER each time the Sin Eater Activates. At 6 it is Out of Action. Its BLOOD and SIN MARKERS can fuel spells. While it holds a devoured model the Sin Eater has REGENERATE 1. If the Sin Eater is taken Out of Action (even if TOUGH turns that into Down) the model is freed Down within 1\", or taken Out of Action if there is no room."
+  },
+  "purge": {
+   "name": "Purge ACTION",
+   "text": "Sin Eater ACTION, only while it holds a devoured model. v1.1: it succeeds automatically. The devoured model is deployed Down within 1\" of the Sin Eater and can Activate normally from then on."
+  },
+  "hunger-for-sin": {
+   "name": "Hunger for Sin",
+   "text": "In a Court of the Seven-Headed Serpent warband, place 2 SIN MARKERS next to the Sin Eater at the start of each of its Activations in which it holds a devoured model."
+  },
+  "mehteran": {
+   "name": "Mehterân",
+   "text": "Add +1 DICE to the Risky Success Roll for a Dash ACTION made by this model while it is within 4\" of a Musical Instrument. (Replaces Counter-Charge of 1.0.2.)"
+  },
+  "janissary-veteran": {
+   "name": "Janissary Veteran (Mehteran)",
+   "text": "Optional upgrade (+5 ducats) for a Yüzbaşı, or a Silahdar (who uses the Yüzbaşı entry, p.19): it gains the Mehterân ability (+1 DICE to Dash Risky Success Rolls within 4\" of a Musical Instrument). The Yüzbaşı always has the STRONG Keyword in v1.1."
+  },
+  "whirling-dervish": {
+   "name": "Whirling Dervish",
+   "text": "The hypnotic dance of a Dervish makes it hard to hit: Ranged Attacks that target a Dervish get -1 DICE."
+  },
+  "living-battering-ram": {
+   "name": "Living Battering Ram",
+   "text": "Living Battering Ram ACTION. Immediately after a Charge ACTION, the Brazen Bull makes a Success Roll against every model within 1\" (-1 DICE if the model is on a 40mm base or larger). Each model that is hit this way is taken Down."
+  },
+  "mastery-of-elements": {
+   "name": "Mastery of the Elements",
+   "text": "When this model is deployed for the first time in a game, give all of the Alchemist's Ranged and Melee Weapons one of the Keywords FIRE, GAS or SHRAPNEL (the same for all of them). A weapon that already has it does not get it twice, and the Keyword is applied after any AMMUNITION effects."
+  },
+  "temporal-assassin": {
+   "name": "Temporal Assassin",
+   "text": "After the Charge Bonus is determined for an Assassin that has not yet Fought this Activation, it can split itself through time: pick a second enemy target for the Charge. The Assassin charges and Fights the first target, is then redeployed within 1\" of the second one and Fights it too. Both attacks must use the same Melee Weapon, and it cannot Fight again that Activation."
+  },
+  "agile": {
+   "name": "Agile",
+   "text": "Add +1 DICE to the Risky Success Roll when a Lion of Jabir Climbs, Jumps, makes a Diving Charge or takes a Dash ACTION."
+  },
+  "slow": {
+   "name": "Slow (Dash 3\")",
+   "text": "A Scripture Guardian counts as having a Movement Characteristic of 3\" when it takes a Dash ACTION."
+  },
+  "law-of-hell": {
+   "name": "Law of Hell",
+   "text": "If an attack by a Wretched takes an ELITE enemy Out of Action, the Wretched wins its freedom: it is removed from the game, no longer counts for Morale Checks and is crossed off the roster."
+  },
+  "wounded-pride": {
+   "name": "Wounded Pride",
+   "text": "Goetic Ability, ELITE only. After an attack by a model without the ELITE Keyword places BLOOD MARKERS next to this model, place the same number next to the attacker."
+  },
+  "fools-reward": {
+   "name": "Fool's Reward",
+   "text": "Goetic Spell, Cost 1 SIN MARKER, 10 ducats. Sorcerer and Goetic Warlock only, 1 per warband. Take a Cast Spell ACTION: the caster makes an 8\" Ranged Attack with FLAMETHROWER and SHRAPNEL. If the target survives it may fill its pockets: its controller adds 10 ducats to their Strongbox and the caster attacks the same model again. Each further time the target fills its pockets the sum grows by 5 ducats (15, 20, ...)."
+  },
+  "meat-shield": {
+   "name": "Meat Shield",
+   "text": "Goetic Ability, ELITE only, 1 per warband. When this model, within 1\" of a friendly Wretched of the Court, is hit by a Ranged or Melee Attack, you can say the Wretched takes the hit and make the Injury Roll for it instead. Not against attacks that hit several models at once (BLAST, Flame Cannon)."
+  },
+  "undo-creation": {
+   "name": "Undo Creation",
+   "text": "Goetic Spell, Cost 3 SIN MARKERS, 30 ducats. ELITE only, 1 per warband. Take a Cast Spell ACTION: pick a terrain piece up to 8\" by 8\" within 12\" and in Line of Sight. It has DANGEROUS TERRAIN (FIRE) for the rest of the game: entering or Activating on it needs a Risky Success Roll, and a failure is an Injury Roll with FIRE (one more Blood Marker, except for DEMONIC and NEGATE FIRE models)."
+  },
+  "dispassionate-gaze": {
+   "name": "Dispassionate Gaze",
+   "text": "Goetic Spell, Cost 1 SIN MARKER, 15 ducats. Hell Knights only. Take a Cast Spell ACTION: pick an enemy model within 12\" and in Line of Sight and place 1 BLOOD MARKER next to it, or 2 if it has already Activated this Turn."
+  },
+  "entropys-arrow": {
+   "name": "Entropy's Arrow",
+   "text": "Goetic Spell, Cost 2 SIN MARKERS, 15 ducats. ELITE only, up to 3 per warband. It must be the first ACTION of the caster's Activation. Take a Cast Spell ACTION: the Activation ends at once, and after all other friendly models have Activated this Turn the caster can Activate again as if it had not. With several casters you choose which one goes next, continuing to alternate with the opponent."
+  },
+  "non-pavebo": {
+   "name": "Non Pavebo",
+   "text": "Special rule of the High Cathedra of Pride, replacing Mortal Suffering. Whenever a friendly ELITE model Activates in Open terrain and not touching a terrain piece (at least 1/2\" high and as wide as its base) that would give it COVER, place 2 SIN MARKERS next to it."
+  },
+  "burning-shame": {
+   "name": "Burning Shame",
+   "text": "Special rule of the High Cathedra of Pride. When a model in the warband makes a retreat move, the opponent places 1 BLESSING MARKER next to any model of their warband."
+  },
+  "proud-standard": {
+   "name": "Proud Standard",
+   "text": "Special rule of the High Cathedra of Pride. While a model carrying a Troop Flag is not Down or Out of Action, the roll needed for a Critical Success on friendly Attacks is lowered by 1."
+  },
+  "avaritian-audit": {
+   "name": "Avaritian Audit",
+   "text": "Special rule of the Golden Seat of Greed, replacing Mortal Suffering. The game has a Weregild Threshold, set at the start of each Turn: 100 ducats in Turn 1, 80 in Turn 2, 60 in Turn 3, 40 from Turn 4. When a friendly DEMONIC model, as part of its Activation, would place a BLOOD MARKER next to an enemy worth the Threshold or more (counting Battlekit, Goetic Powers and so on), it can place 1 SIN MARKER next to itself instead. Models without a ducat cost are neither above nor below the Threshold."
+  },
+  "mammonite-trade-network": {
+   "name": "Mammonite Trade Network",
+   "text": "Special rule of the Golden Seat of Greed. In each Quartermaster Step you may sell 1 piece of Battlekit that has a ducat cost for its full price."
+  },
+  "prince-of-greed": {
+   "name": "The Prince of Greed",
+   "text": "Special rule of the Golden Seat of Greed. The warband may choose the Bank of Mammon as its Patron."
+  },
+  "vetiti-voluptas": {
+   "name": "Vetiti Voluptas",
+   "text": "Special rule of the Flesh Divan of Lust, replacing Mortal Suffering. SIN MARKERS on friendly models can fuel Goetic Spells even if the model is not DEMONIC. When an ACTION of a friendly model would place 2 or more BLOOD MARKERS next to another friendly model, place only 1 there and 1 SIN MARKER next to the model taking the ACTION."
+  },
+  "potestas-negata": {
+   "name": "Potestas Negata",
+   "text": "Special rule of the Black Klismos of Envy, replacing Mortal Suffering. When a friendly model takes an enemy model Down or Out of Action, place 1 SIN MARKER next to every other friendly DEMONIC model within 6\" of it."
+  },
+  "omnia-devoranda": {
+   "name": "Omnia Devoranda",
+   "text": "Special rule of the Hungering Throne of Gluttony, replacing Mortal Suffering. When a friendly DEMONIC model takes any model, friend or foe, Down, place 1 SIN MARKER next to it. The first time in each Activation that a friendly DEMONIC model makes a Melee Attack at a Down model, place 1 SIN MARKER next to the attacker."
+  },
+  "conspicuous-consumption": {
+   "name": "Conspicuous Consumption",
+   "text": "Special rule of the Hungering Throne of Gluttony. At the start of the first Turn, place 2 SIN MARKERS next to the model with the highest total ducat cost in the warband (Battlekit and Goetic Powers included)."
+  },
+  "overindulgence": {
+   "name": "Overindulgence",
+   "text": "Special rule of the Hungering Throne of Gluttony. When you would spend BLOOD MARKERS of enemy models, you must spend the largest number you can."
+  },
+  "starving-masses": {
+   "name": "Starving Masses, Indolent Elites",
+   "text": "Special rule of the Hungering Throne of Gluttony. Models without ELITE add +1 DICE to the Risky Success Roll of a Dash ACTION. ELITE models have the BLOCK Keyword and a Charge Bonus of D3\" instead of D6\"."
+  },
+  "exterminans-omnium": {
+   "name": "Exterminans Omnium",
+   "text": "Special rule of the Iron Curule of Wrath, replacing Mortal Suffering. When a friendly DEMONIC model makes an attack with FIRE and it causes an Injury Roll for an enemy model, place 1 SIN MARKER next to the attacker."
+  },
+  "taedium-operandi": {
+   "name": "Taedium Operandi",
+   "text": "Special rule of the Silk Bed of Sloth, replacing Mortal Suffering. Once per Activation, when a friendly model with the DEMONIC Keyword would make a Success Roll, you can change it into a Risky Success Roll and place 1 SIN MARKER next to that friendly model, or 2 SIN MARKERS if the model has the ELITE Keyword. A Risky Success Roll that fails ends the Activation. Declining does not use up the once-per-Activation choice."
+  },
+  "superior": {
+   "name": "Superior",
+   "text": "When this Praetor or Sorcerer Activates within 18\" of any Wretched model (friend or foe) in its Line of Sight, place 1 SIN MARKER next to it."
+  },
+  "prideful": {
+   "name": "Prideful",
+   "text": "Yoke Fiend without a Restraining Muzzle: it has NEGATE FEAR and cannot voluntarily make a retreat move."
+  },
+  "greedy": {
+   "name": "Greedy",
+   "text": "Yoke Fiend without a Restraining Muzzle: -1 DICE on its attacks while within 3\" of another friendly model; its Melee Attacks have ARMOUR PIERCING against enemies worth the Weregild Threshold (this turn's value, halved near an enemy Desecrated Saint's Amass Wealth) or more in ducats, Battlekit included."
+  },
+  "lustful": {
+   "name": "Lustful",
+   "text": "Yoke Fiend without a Restraining Muzzle: it cannot have Armour or Shields. Enemy models get -1 DICE on all Success Rolls if more friendly Yoke Fiends are within 1\" of them (this one included) than other enemy models."
+  },
+  "mutual-satisfaction": {
+   "name": "Mutual Satisfaction",
+   "text": "Wretched of the Court: can take a Wrack with Pain ACTION within 1\" of an Altar of Torment even though it is not DEMONIC. +2 DICE on its Torture ACTION Success Roll with a Torture Instrument, and BLOOD MARKERS next to it cannot add -DICE to that roll."
+  },
+  "envious": {
+   "name": "Envious",
+   "text": "Yoke Fiend without a Restraining Muzzle: a Dash must end as close as possible to an enemy that was visible when it began (shortest route, obstacles optional, never within 1\" of an enemy). BLOOD MARKERS cannot be spent for -DICE on its Melee Attacks if another friendly Yoke Fiend is within 1\"."
+  },
+  "gluttonous": {
+   "name": "Gluttonous",
+   "text": "Yoke Fiend without a Restraining Muzzle: it cannot Retreat while an enemy within 1\" has any BLOOD MARKERS, and adds +1 INJURY DICE on Melee Attacks against a Down target or one on a smaller base."
+  },
+  "wrathful": {
+   "name": "Wrathful",
+   "text": "Yoke Fiend without a Restraining Muzzle: NEGATE DIFFICULT TERRAIN. When it Activates more than 1\" from enemies with an enemy in Line of Sight within 12\", its first ACTION must be a Charge at the closest enemy."
+  },
+  "slothful": {
+   "name": "Slothful",
+   "text": "Yoke Fiend without a Restraining Muzzle: it cannot take more than 2 ACTIONS in an Activation, and adds +1 DICE to Melee and Ranged Attacks against a target that has Activated this Turn."
+  },
+  "witch-knight": {
+   "name": "Witch Knight",
+   "text": "Hell Knight: can have 1 additional Goetic Power and has a Ranged Characteristic of +1 DICE."
+  },
+  "petty-noble": {
+   "name": "Petty Noble",
+   "text": "Black Klismos of Envy. At the start of each Turn, before anyone Activates, place 1 SIN MARKER next to the friendly Hell Knight with the fewest (you choose among ties). With 2 or more Hell Knights, the Glorious Deed Petty Noble is added to the scenario's deeds: a 6th SIN MARKER is placed next to a friendly Hell Knight. A Hell Knight with 3 or more SIN MARKERS makes its Attacks with +1 DICE."
+  },
+  "starving-elite": {
+   "name": "Indolent Elite",
+   "text": "ELITE model of a Hungering Throne of Gluttony: BLOCK Keyword, and a Charge Bonus of D3\" instead of D6\"."
+  },
+  "sin-eater-glutton": {
+   "name": "Hungering Throne Sin Eater",
+   "text": "Sin Eater in a Hungering Throne of Gluttony warband: costs 140 ducats instead of 6 Glory, replaces MERCENARY with THE COURT, ELITE and LIMITED POTENTIAL, can have up to 1 Goetic Power, all its Battlekit is INNATE and it cannot buy more."
+  },
+  "warlock-of-greed": {
+   "name": "Golden Seat Warlock",
+   "text": "Goetic Warlock in a Golden Seat of Greed warband: the first costs 100 ducats instead of its Glory price, replaces MERCENARY with THE COURT, ELITE and LIMITED POTENTIAL, can have up to 1 additional Goetic Power, all its Battlekit is INNATE and it cannot buy more. (The simulator gives these Keywords to every Warlock, the price applies to the first.)"
+  },
+  "oppressive-brilliance": {
+   "name": "Oppressive Brilliance",
+   "text": "Replaces Aura of Sin. When this Desecrated Saint's Activation ends, place 1 BLOOD MARKER next to each enemy model within 8\" of it."
+  },
+  "amass-wealth": {
+   "name": "Amass Wealth",
+   "text": "Replaces Aura of Sin. Enemy models within 8\" of the Desecrated Saint treat the Weregild Threshold as half its value. In addition, place 1 BLESSING MARKER next to a friendly model with at least 3 BLOOD, BLESSING, INFECTION or SIN MARKERS (any mix) that Activates within 8\" of the Saint. A friendly model that Activates within 1\" of the Saint resolves this before the Saint's Totemic."
+  },
+  "penetrating-gaze": {
+   "name": "Penetrating Gaze",
+   "text": "Replaces Aura of Sin. The Desecrated Saint has the FLYING Keyword, Armour 2 and Movement 8\"/Flying. Enemy models within 4\" of it cannot add -INJURY MODIFIERS to their Injury Rolls, unless the modifier comes from IMPERVIOUS Battlekit or the model itself is IMPERVIOUS."
+  },
+  "maw-of-comparison": {
+   "name": "Maw of Comparison",
+   "text": "Replaces Aura of Sin. For enemy models within 6\" of the Desecrated Saint: they cannot pick as a charge target an enemy that is within 1\" of another friendly model of that target, they do not treat such enemies as interposing models when charging, and their charge moves do not draw free strikes from such enemies. (The free-strike clause changes nothing here: a charge never draws free strikes in this engine.)"
+  },
+  "leeching-presence": {
+   "name": "Leeching Presence",
+   "text": "Replaces Aura of Sin. While the Desecrated Saint touches a terrain piece up to 8\" by 8\", enemy models touching the same piece get -1 DICE on Success Rolls. The Saint also has the Seek Exploration Skill, even though it is not ELITE (a campaign Exploration Step Skill: it does nothing in a single game)."
+  },
+  "seething-heat": {
+   "name": "Seething Heat",
+   "text": "Replaces Aura of Sin. Add +1 DICE to Melee Attacks and to the Risky Success Roll of a Dash for friendly models within 8\" of the Desecrated Saint (the Saint included)."
+  },
+  "soporific-smog": {
+   "name": "Soporific Smog",
+   "text": "Replaces Aura of Sin. Enemy models within 8\" of the Desecrated Saint treat Minor Hit results as Down results, including models that normally treat Down as a Minor Hit (Machine Armour)."
+  },
+  "hellfire-spit": {
+   "name": "Hellfire Spit",
+   "text": "Iron Curule of Wrath Pit Locust option, 10 ducats. Hellfire Spit ACTION: a Pit Locust with 2 or more SIN MARKERS next to it can make a Ranged Attack with a Range of 4\" and the ASSAULT, FIRE and FLAMETHROWER Keywords (it hits automatically). In a Wrath warband the Locusts' Insectile Stingers have FIRE instead of SHRAPNEL."
+  },
+  "craven-vassalage-leviathan": {
+   "name": "Craven Vassalage (Leviathan)",
+   "text": "Hell Knight, 5 Glory, 1 per warband, INNATE. Pledged to Leviathan: the model has Beacon of Corruption (1 SIN MARKER whenever it Activates). It also gets a 50mm base, FLYING and Movement 6\"/Flying."
+  },
+  "craven-vassalage-moloch": {
+   "name": "Craven Vassalage (Moloch)",
+   "text": "Hell Knight, 5 Glory, 1 per warband, INNATE. Pledged to Moloch: the model knows Burning Inferno (not counted against its Goetic Powers). It also gets a 50mm base, FLYING and Movement 6\"/Flying."
+  },
+  "prize-specimens": {
+   "name": "Prize Specimens",
+   "text": "When a Combat Biologist takes an enemy DEMONIC and/or BLACK GRAIL model Out of Action with a Melee Attack, it gains 1 BLESSING MARKER."
+  },
+  "battlefield-vivisection": {
+   "name": "Battlefield Vivisection",
+   "text": "A warband that includes a Combat Biologist adds the Gather Knowledge Glorious Deed (3 or more enemy models taken Out of Action within 1\" of a friendly Combat Biologist) to the deeds of each scenario. Not simulated: the deed is not tracked."
+  },
+  "temporal-fugue": {
+   "name": "Temporal Fugue",
+   "text": "Ranged and Melee Attacks that target an Observer roll 1 DICE fewer."
+  },
+  "eye-of-god": {
+   "name": "Eye of God",
+   "text": "Failed Success Rolls and Risky Success Rolls of an Observer can be re-rolled; if any re-rolled die shows a 1, the roll is a Failure, the Observer goes Down and its Activation ends. Not simulated."
+  },
+  "voice-of-god": {
+   "name": "Voice of God ACTION",
+   "text": "A Risky Success Roll for the Observer; on a Success it ends the Observer's Activation and begins that of any model on the table (friend or foe) that has not Activated this Turn. Not simulated."
+  },
+  "rapid-redeployment": {
+   "name": "Rapid Redeployment",
+   "text": "After both Warbands have finished deploying, but before any Infiltrators deploy, you can redeploy any friendly model using the Deployment rules of the Scenario (replaces the Mubarizun ability)."
+  },
+  "counter-charge": {
+   "name": "Counter-Charge",
+   "text": "Add +1 DICE to Melee Attacks made by a Dervish if it made a CHARGE ACTION earlier in its Activation."
+  },
+  "marksmanship-iron-wall": {
+   "name": "Marksmanship of the Iron Wall",
+   "text": "Add +2 DICE instead of +1 DICE to the Success Roll for a Ranged Attack made by models in a Defenders of the Iron Wall Warband when they have the Elevated Position modifier."
+  },
+  "siege-jezzail-teams": {
+   "name": "Siege Jezzail Teams",
+   "text": "Add +1 DICE to the Success Roll for a Ranged Attack made with a Siege Jezzail if there is a friendly model within 1\" of the model making the attack."
+  },
+  "sappers-corps": {
+   "name": "Sappers Corps",
+   "text": "Add +1 DICE to Risky Success Rolls for a Sultanate Sapper in a Defenders of the Iron Wall Warband when it attempts to climb a sheer surface."
+  },
+  "reiver-legacy": {
+   "name": "Reiver Legacy",
+   "text": "Replaces Assault Drill for Shock Troopers in a Kingdom of Alba Assault Detachment Warband. You can ignore the Effect of the HEAVY Keyword for 1 Melee Weapon the Shock Trooper has (it still cannot have more than 1 piece of Battlekit with HEAVY), and it can equip and use one 2-Handed Melee Weapon as if it were 1-Handed."
+  },
+  "fear-upgrade": {
+   "name": "Corpse Candles",
+   "text": "Hell Knight ability, +5 ducats: the Hell Knight has the FEAR Keyword."
+  },
+  "auxilia-sorcerer": {
+   "name": "Auxilia Sorcerer",
+   "text": "Sorcerer ability, +5 ducats: the Sorcerer has the LEADER Keyword."
+  },
+  "insectile-stingers": {
+   "name": "Insectile Stingers",
+   "text": "A Pit Locust can make a Melee Attack with the CLEAVE 2 and SHRAPNEL Keywords although it has no Melee Weapon."
+  },
+  "insectile-stingers-fire": {
+   "name": "Insectile Stingers (FIRE)",
+   "text": "Iron Curule of Wrath: the Pit Locust's Insectile Stingers have the FIRE Keyword instead of SHRAPNEL (Melee Attack with CLEAVE 2 and FIRE, although it has no Melee Weapon)."
+  },
+  "royal-lion-fear": {
+   "name": "Royal Lion (FEAR)",
+   "text": "Lion of Jabir ability, +5 ducats (p.15): the Lion has the FEAR Keyword."
+  },
+  "cleave-upgrade": {
+   "name": "Royal Lion (CLEAVE 2)",
+   "text": "Lion of Jabir ability, +5 ducats (p.15): its Melee Attacks (Teeth and Claws) have the CLEAVE 2 Keyword."
+  },
+  "light-skirmishers": {
+   "name": "Light Skirmishers",
+   "text": "Azeb ability, +5 ducats each (p.14): the Azeb has the SKIRMISHER Keyword. Kavasses of the House of Wisdom lose it."
+  },
+  "assassin-acolyte": {
+   "name": "Assassin Acolytes",
+   "text": "Fida'i of Alamut, up to 3 Azebs, +10 ducats each (p.17): the Azeb has the INFILTRATOR Keyword."
+  },
+  "hallucinogen-disguise": {
+   "name": "Hallucinogen Disguise",
+   "text": "Art of Assassination, 10 ducats (p.17): when this Assassin deploys as an INFILTRATOR it must be at least 8\" from enemy models, but every other Infiltrator restriction is ignored (it may deploy in enemy Line of Sight, Guard Dogs do not stop it, and so on). Only one Assassin may have each Art."
+  },
+  "mirage-of-time": {
+   "name": "Mirage of Time",
+   "text": "Art of Assassination, 15 ducats (p.17): attacks that target this Assassin take -1 DICE. Only one Assassin may have each Art."
+  },
+  "secret-paths": {
+   "name": "Secret Paths",
+   "text": "Art of Assassination, 10 ducats (p.17): this Assassin may stay off the table at the start and cannot be Activated in the first Turn; from the second Turn it can be Activated by deploying it touching any battlefield edge, more than 8\" from all enemies, then carrying on with its Activation. Only one Assassin may have each Art."
+  },
+  "thunderbolt-of-alamut": {
+   "name": "Thunderbolt of Alamut",
+   "text": "Art of Assassination, 20 ducats (p.17): +2\" Movement, and +1 DICE when this Assassin takes a Dash ACTION. Only one Assassin may have each Art."
+  },
+  "secret-medicine": {
+   "name": "School of Medicine",
+   "text": "Secret of the House of Wisdom, 15 ducats (p.22): this Alchemist cannot have a Medi-kit. Once per Activation it may take a School of Medicine ACTION: a Success Roll with +1 DICE; on a Success it removes 2 Blood Markers or 1 Infection Marker from itself or a friend within 1\", or stands up a Down friend within 1\". Each Secret can be given to one Alchemist only."
+  },
+  "secret-cartography": {
+   "name": "Cartography & Geometry",
+   "text": "Secret of the House of Wisdom, 20 ducats (p.22): before deployment, up to 2 friendly models on bases of 32mm or less gain the INFILTRATOR Keyword for that game. Each Secret can be given to one Alchemist only."
+  },
+  "secret-takwin": {
+   "name": "Secrets of Takwin",
+   "text": "Secret of the House of Wisdom, 20 ducats (p.22): when this Alchemist is hit while within 1\" of its own Takwin Homunculus, the hit may be passed to the Homunculus and the Injury Roll made for it instead (not against BLAST attacks). Each Secret can be given to one Alchemist only."
+  },
+  "secret-chemistry": {
+   "name": "Chemistry & Alchemy",
+   "text": "Secret of the House of Wisdom, 25 ducats (p.22): at the start of the first Turn, set up an Elemental Obstacle up to 2\" by 6\" (more than 1\" from terrain and 6\" from models), with DIFFICULT TERRAIN and DANGEROUS TERRAIN of FIRE, GAS or SHRAPNEL. Each Secret can be given to one Alchemist only."
+  },
+  "secret-philosophy": {
+   "name": "Philosophy, Poetry and Theology",
+   "text": "Secret of the House of Wisdom, 20 ducats (p.22): +1 DICE to the warband's Morale Checks while this Alchemist is not Down or Out of Action, and a Shaken warband's rolls do not become Risky (it may still flee). The Alchemist has NEGATE FEAR. Each Secret can be given to one Alchemist only."
+  }
+ }
+}

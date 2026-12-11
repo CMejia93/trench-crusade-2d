@@ -1,0 +1,150 @@
+package tc.engine.data
+
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+
+class DataError(val problems: List<String>) : Exception("Invalid game data:\n" + problems.joinToString("\n") { " - $it" })
+
+/** All pilot content, loaded from JSON and validated. Rules edits are data edits. */
+class GameData private constructor(
+    val rulesVersion: String,
+    val models: Map<String, ModelDef>,
+    val weapons: Map<String, WeaponDef>,
+    val rules: Map<String, RuleDef>,
+) {
+    private val variants = java.util.concurrent.ConcurrentHashMap<String, ModelDef>()
+
+    /**
+     * A model id, optionally with extra gear: "janissary+musical-instrument" is a Janissary carrying a Musical
+     * Instrument (its cost includes the gear; `def.id` stays the base id).
+     */
+    fun model(id: String): ModelDef {
+        models[id]?.let { return it }
+        require('+' in id) { "unknown model '$id'" }
+        return variants.computeIfAbsent(id) {
+            val parts = it.split('+').mapNotNull { t -> if (t in LEGACY) LEGACY[t] else t }
+            val base = models[parts[0]] ?: error("unknown model '${parts[0]}'")
+            val removed = parts.drop(1).filter { g -> g.startsWith("~") }.map { g -> g.removePrefix("~") }.toSet()
+            val newWeapons = parts.drop(1).filter { g -> weapons.containsKey(g) }.distinct().filter { g -> g !in base.weapons }
+            // "dup:sword-axe" is a second copy of a 1-Handed weapon the model already carries.
+            val dups = parts.drop(1).filter { g -> g.startsWith("dup:") }.map { g -> g.removePrefix("dup:") }.filter { g -> weapons.containsKey(g) }
+            val extra = parts.drop(1).filter { g -> !g.startsWith("~") && !g.startsWith("dup:") && !weapons.containsKey(g) }.map { g -> rule(g) }
+            // Goetic Powers and Sin auras (tag POWER) become abilities; everything else is Battlekit.
+            val powers = extra.filter { r -> "POWER" in r.tags }
+            val dropped = powers.flatMap { r -> r.tags.filter { t -> t.startsWith("DROP:") }.map { t -> t.removePrefix("DROP:") } }.toSet()
+            val kw = extra.flatMap { r -> r.tags.filter { t -> t.startsWith("KEYWORD:") }.map { t -> t.removePrefix("KEYWORD:") } }
+            val allWeapons = (base.weapons + newWeapons).filter { w -> w !in removed }
+            // Ammunition added in the builder is bound to the first ranged weapon it may be used on (the one declared at deployment).
+            val newAmmo = extra.filter { r -> "AMMUNITION" in r.tags && r.id !in base.ammoOn }
+            val bound = newAmmo.mapNotNull { r -> allWeapons.firstOrNull { w -> weapons[w]?.kind == WeaponKind.RANGED && "GRENADE" !in weapons[w]!!.tags && (r.onlyWeapons.isEmpty() || w in r.onlyWeapons) }?.let { w -> r.id to w } }.toMap()
+            fun setTag(prefix: String) = extra.flatMap { r -> r.tags.filter { t -> t.startsWith(prefix) } }.mapNotNull { t -> t.removePrefix(prefix).toIntOrNull() }
+            base.copy(
+                key = it,
+                // Warband-variant formulas and the like that replace a characteristic (SET-MELEE:1, SET-MM:50, ...).
+                ranged = setTag("SET-RANGED:").lastOrNull() ?: base.ranged ?: if (allWeapons.contains("tormentor-chain")) 0 else null,
+                melee = setTag("SET-MELEE:").lastOrNull() ?: base.melee,
+                move = setTag("SET-MOVE:").lastOrNull() ?: base.move,
+                armour = setTag("SET-ARMOUR:").lastOrNull() ?: base.armour,
+                ammoOn = (base.ammoOn + bound).filter { (g, w) -> (base.gear + extra.map { r -> r.id }).filter { x -> x !in removed }.contains(g) && allWeapons.contains(w) },
+                // A Takwin Homunculus with Human Hands cannot use Pummelling Blows if it is armed with any Melee Weapon (House of Wisdom, Alchemical Formulas).
+                weapons = (base.weapons + newWeapons).filter { w -> w !in removed && !(base.id == "takwin-homunculus" && w == "pummelling-blows" && newWeapons.any { n -> weapons[n]?.kind == WeaponKind.MELEE }) } + dups,
+                gear = (base.gear + extra.filter { r -> "POWER" !in r.tags }.map { r -> r.id }).filter { g -> g !in removed },
+                abilities = (base.abilities - dropped) + powers.map { r -> r.id },
+                keywords = base.keywords + kw,
+                baseMm = setTag("SET-MM:").maxOrNull()?.let { m -> maxOf(base.baseMm, m) } ?: if ((base.gear + extra.filter { r -> "POWER" !in r.tags }.map { r -> r.id }).filter { g -> g !in removed }.any { g -> rules[g]?.tags?.contains("BULKY") == true }) maxOf(base.baseMm, 40) else base.baseMm,
+            )
+        }
+    }
+    /**
+     * Model-key tokens of earlier versions, read as today's: the Pit Locust's stingers were a weapon until 2026-12-10 ("poison-stingers",
+     * and "fire-stingers" in the Iron Curule of Wrath); they are now the Insectile Stingers ability (Court compendium pp.14 and 36). Null drops the token.
+     */
+    private val LEGACY: Map<String, String?> = mapOf(
+        "poison-stingers" to null, "~poison-stingers" to null, "~fire-stingers" to null, "fire-stingers" to "insectile-stingers-fire",
+    )
+
+    fun weapon(id: String) = weapons[id] ?: error("unknown weapon '$id'")
+    fun rule(id: String) = rules[id] ?: error("unknown rule '$id'")
+
+    fun gearOf(m: ModelDef) = m.gear.map { rule(it) }
+    fun abilitiesOf(m: ModelDef) = m.abilities.map { rule(it) }
+    /** The model's weapons; Masters of the Grenade (Prussia) adds 4" to the range of every Grenade. */
+    fun weaponsOf(m: ModelDef): List<WeaponDef> {
+        val own = m.weapons.map { id ->
+            val w = weapon(id)
+            if ("masters-of-the-grenade" in m.abilities && "GRENADE" in w.tags && w.range != null) w.copy(range = w.range + 4) else w
+        }
+        // Dual-purpose Battlekit (a range in inches and "Melee", rulebook p.33): the Melee profile is a second weapon that takes no extra hands (tag DUAL:<id>).
+        val companions = own.mapNotNull { w -> w.tags.firstOrNull { it.startsWith("DUAL:") }?.removePrefix("DUAL:") }.filter { c -> m.weapons.none { it == c } }.distinct().mapNotNull { weapons[it] }
+        // An ability that makes an attack without a Weapon (Insectile Stingers, Court p.14): its profile is tagged ATTACK:<weapon id> on the ability.
+        val abilityAttacks = m.abilities.mapNotNull { a -> rules[a]?.tags?.firstOrNull { it.startsWith("ATTACK:") }?.removePrefix("ATTACK:") }.distinct().mapNotNull { weapons[it] }
+        return own + companions + abilityAttacks
+    }
+
+    /** Base cost plus every weapon, gear item and ability. */
+    fun totalCost(m: ModelDef): Int =
+        // a Mercenary whose kit is all INNATE (not the Scripture Guardian, which buys melee weapons) pays only its Glory price: its kit has no ducat cost
+        if ("MERCENARY" in m.keywords && m.fixed.isEmpty()) m.baseCost else
+        m.baseCost + weaponsOf(m).sumOf { it.cost } + gearOf(m).sumOf { it.cost } + abilitiesOf(m).sumOf { it.cost }
+
+    /** Glory Points (the book's ☼) a model costs: its own price plus its weapons, gear and abilities. */
+    fun gloryCost(m: ModelDef): Int =
+        m.glory + weaponsOf(m).sumOf { it.glory } + gearOf(m).sumOf { it.glory } + abilitiesOf(m).sumOf { it.glory }
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = false }
+
+        fun fromJson(modelsJson: String, weaponsJson: String, rulesJson: String): GameData {
+            val models = json.decodeFromString(DataFile.serializer(ModelDef.serializer()), modelsJson)
+            val weapons = json.decodeFromString(DataFile.serializer(WeaponDef.serializer()), weaponsJson)
+            val rules = json.decodeFromString(DataFile.serializer(RuleDef.serializer()), rulesJson)
+
+            val problems = mutableListOf<String>()
+            val versions = setOf(models.rulesVersion, weapons.rulesVersion, rules.rulesVersion)
+            if (versions.size != 1) problems += "data files disagree on rulesVersion: $versions"
+
+            fun <T> unique(kind: String, items: List<T>, id: (T) -> String): Map<String, T> {
+                val dup = items.groupBy(id).filter { it.value.size > 1 }.keys
+                dup.forEach { problems += "duplicate $kind id '$it'" }
+                return items.associateBy(id)
+            }
+
+            val wMap = unique("weapon", weapons.items) { it.id }
+            val rMap = unique("rule", rules.items) { it.id }
+            val mMap = unique("model", models.items) { it.id }
+
+            for (m in models.items) {
+                m.weapons.filter { it !in wMap }.forEach { problems += "model '${m.id}' references unknown weapon '$it'" }
+                (m.gear + m.abilities).filter { it !in rMap }.forEach { problems += "model '${m.id}' references unknown rule '$it'" }
+                for (w in m.weapons.mapNotNull { wMap[it] }) {
+                    if (w.kind == WeaponKind.RANGED && m.ranged == null) problems += "model '${m.id}' has ranged weapon '${w.id}' but no Ranged stat"
+                    if (w.kind == WeaponKind.MELEE && m.melee == null) problems += "model '${m.id}' has melee weapon '${w.id}' but no Melee stat"
+                }
+            }
+            for (m in models.items) {
+                val ammo = m.gear.mapNotNull { rMap[it] }.filter { "AMMUNITION" in it.tags }
+                for (a in ammo) {
+                    val w = m.ammoOn[a.id]
+                    when {
+                        w == null -> problems += "model '${m.id}' has ammunition '${a.id}' but no ammoOn binding"
+                        w !in m.weapons -> problems += "model '${m.id}' binds '${a.id}' to '$w', which it does not carry"
+                        wMap[w]?.kind != WeaponKind.RANGED -> problems += "model '${m.id}' binds '${a.id}' to non-ranged weapon '$w'"
+                        a.onlyWeapons.isNotEmpty() && w !in a.onlyWeapons -> problems += "ammunition '${a.id}' cannot be used on '$w'"
+                    }
+                }
+                val two = m.ammoOn.entries.groupBy { it.value }.filter { it.value.size > 1 }.keys
+                two.forEach { problems += "model '${m.id}' has more than one ammunition on weapon '$it'" }
+                m.ammoOn.keys.filter { it !in m.gear }.forEach { problems += "model '${m.id}' ammoOn references gear '$it' it does not have" }
+            }
+            if (problems.isNotEmpty()) throw DataError(problems)
+            return GameData(models.rulesVersion, mMap, wMap, rMap)
+        }
+
+        /** Loads the bundled pilot data for a rules version, e.g. "v1.1". */
+        fun loadBundled(version: String = "v1.1"): GameData {
+            fun res(name: String) = GameData::class.java.getResourceAsStream("/data/$version/$name")
+                ?.readBytes()?.toString(Charsets.UTF_8) ?: error("missing resource /data/$version/$name")
+            return fromJson(res("models.json"), res("weapons.json"), res("rules.json"))
+        }
+    }
+}

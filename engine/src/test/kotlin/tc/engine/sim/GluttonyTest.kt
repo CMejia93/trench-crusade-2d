@@ -1,0 +1,233 @@
+package tc.engine.sim
+
+import tc.engine.data.GameData
+import tc.engine.data.ModelDef
+import tc.engine.data.WeaponDef
+import tc.engine.dice.SeededRng
+import tc.engine.rules.ResolvedAttack
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * The Hungering Throne of Gluttony (Court compendium pp.32-35): Conspicuous Consumption, Overindulgence, Gluttonous, Leeching Presence, the Indolent Elites' D3" Charge Bonus,
+ * Jawed Bascinet, Ostentatious Ornamentation, Tawdry Finery and the Lanx Ciborum Exquisitorum.
+ */
+class GluttonyTest {
+    private val data = TestShared.data
+    private val cache = TestShared.cache
+    private fun p(x: Int, y: Int) = Pos(x, y)
+    private fun def(id: String, abilities: List<String> = emptyList(), gear: List<String> = emptyList()): ModelDef =
+        data.model(id).let { it.copy(abilities = it.abilities + abilities, gear = it.gear + gear) }
+    private val gl = listOf("conspicuous-consumption", "overindulgence", "starving-masses")
+
+    private fun game(vararg ms: Triple<Int, ModelDef, Pos>, terrain: Map<Pos, Terrain> = emptyMap(), start: Boolean = true, log: MutableList<String>? = ArrayList()): GameState {
+        val cells = MutableList(240) { Terrain.OPEN }
+        for ((c, t) in terrain) cells[c.y * 30 + c.x] = t
+        val b = Board(30, 8, cells)
+        val models = ms.mapIndexed { i, (side, d, pos) -> ModelState(i, side, i, d, pos) }
+        val g = GameState(data, b, models, 5, cache, log)
+        g.choosers[0] = NoChoice; g.choosers[1] = NoChoice
+        if (start) { g.startTurn(SeededRng(1)); g.beginActivation(models[0]) }
+        return g
+    }
+    private fun GameState.said(s: String) = log!!.any { s in it }
+    private fun column(x: Int, from: Int = 0, to: Int = 7, t: Terrain = Terrain.COVER) = (from..to).associate { p(x, it) to t }
+
+    // ---- Conspicuous Consumption ---------------------------------------------------------------------------------------------------------
+    @Test fun `Conspicuous Consumption - 2 Sin Markers go to the model with the highest total cost at the start of the first Turn`() {
+        val g = game(Triple(0, def("wretched", gl), p(3, 3)), Triple(0, def("hell-knight", gl), p(3, 5)), Triple(1, data.model("wretched"), p(25, 3)))
+        assertEquals(2, g.models[1].sin, "the Hell Knight is worth most"); assertEquals(0, g.models[0].sin)
+        g.startTurn(SeededRng(2))
+        assertEquals(2, g.models[1].sin, "only once, at the start of the first Turn")
+    }
+
+    @Test fun `Conspicuous Consumption - Tawdry Finery counts as the highest cost`() {
+        val g = game(Triple(0, def("hell-knight", gl), p(3, 3)), Triple(0, def("yoke-fiend", gl, gear = listOf("tawdry-finery")), p(3, 5)), Triple(1, data.model("wretched"), p(25, 3)))
+        assertEquals(2, g.models[1].sin); assertEquals(0, g.models[0].sin)
+    }
+
+    @Test fun `Conspicuous Consumption - a warband without the rule places nothing`() {
+        val g = game(Triple(0, data.model("hell-knight"), p(3, 3)), Triple(1, data.model("wretched"), p(25, 3)))
+        assertEquals(0, g.models[0].sin)
+    }
+
+    // ---- Overindulgence ------------------------------------------------------------------------------------------------------------------
+    private class Never : BloodChooser {
+        override fun spendOnAttackRoll(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack): Int = 0
+        override fun spendOnInjury(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack, critical: Boolean): InjurySpend = InjurySpend.NONE
+    }
+
+    @Test fun `Overindulgence - the Blood Markers of an enemy attacker must all be spent against its to-hit roll`() {
+        val g = game(Triple(0, data.model("hell-knight"), p(5, 3)), Triple(1, def("hell-knight", gl), p(6, 3)))
+        g.choosers[1] = Never()
+        g.models[0].blood = 3
+        g.apply(Action.Fight(1, g.meleeWeapons(g.models[0]).first().id), SeededRng(4))
+        assertTrue(g.said("spends 3 of"), "all 3 Blood Markers go although the chooser would spend none")
+        assertEquals(0, g.models[0].blood)
+    }
+
+    @Test fun `Overindulgence - every Blood Marker next to the target must be spent on the Injury Roll`() {
+        var seen = false
+        for (seed in 1..60L) {
+            val g = game(Triple(0, def("hell-knight", gl), p(5, 3)), Triple(1, data.model("hell-knight"), p(6, 3)))
+            g.choosers[0] = Never()
+            g.models[1].blood = 2
+            g.apply(Action.Fight(1, g.meleeWeapons(g.models[0]).first().id), SeededRng(seed))
+            if (g.said("spends target's Blood Markers")) { assertTrue(g.said("+2 injury dice")); seen = true; break }
+        }
+        assertTrue(seen, "some seed lands a hit")
+    }
+
+    // ---- Gluttonous ----------------------------------------------------------------------------------------------------------------------
+    @Test fun `Gluttonous - no Retreat while an enemy within 1 inch has Blood Markers`() {
+        fun retreats(blood: Int, ability: Boolean): Boolean {
+            val g = game(Triple(0, def("yoke-fiend", if (ability) listOf("gluttonous") else emptyList()), p(5, 3)), Triple(1, data.model("hell-knight"), p(6, 3)))
+            g.models[1].blood = blood
+            return g.legalActions().any { it is Action.Retreat }
+        }
+        assertFalse(retreats(1, true), "the enemy next to it has a Blood Marker")
+        assertTrue(retreats(0, true), "no Blood Markers next to the enemy")
+        assertTrue(retreats(1, false), "an ordinary Yoke Fiend may retreat")
+    }
+
+    @Test fun `Gluttonous - +1 INJURY DICE on Melee Attacks against a Down target or one on a smaller base`() {
+        val g = game(Triple(0, def("yoke-fiend", listOf("gluttonous")), p(5, 3)), Triple(1, data.model("wretched"), p(6, 3)), Triple(1, data.model("hell-knight"), p(5, 4)), start = false)
+        val f = g.models[0]; val w = g.meleeWeapons(f).first()
+        fun inj(t: ModelState) = g.attackContext(f, w, t).injParts.filter { it.first.contains("Gluttonous") }.sumOf { it.second }
+        assertTrue(f.def.baseMm > g.models[1].def.baseMm)
+        assertEquals(1, inj(g.models[1]), "smaller base")
+        if (g.models[2].def.baseMm >= f.def.baseMm) assertEquals(0, inj(g.models[2]), "an equal or larger base gets nothing extra")
+        g.models[2].status = Status.DOWN
+        assertEquals(1, inj(g.models[2]), "a Down target")
+    }
+
+    // ---- Leeching Presence -----------------------------------------------------------------------------------------------------------------
+    private fun leeched(piece: Map<Pos, Terrain>, enemyAt: Pos): Int {
+        val g = game(Triple(0, def("desecrated-saint", listOf("leeching-presence")), p(9, 3)), Triple(1, data.model("hell-knight"), enemyAt), terrain = piece, start = false)
+        return g.leechPenalty(g.models[1])
+    }
+
+    @Test fun `Leeching Presence - an enemy touching the same terrain piece as the Saint gets -1 DICE on Success Rolls`() {
+        val piece = mapOf(p(10, 3) to Terrain.COVER, p(11, 3) to Terrain.COVER)
+        assertEquals(-1, leeched(piece, p(12, 3)), "both touch the piece")
+        assertEquals(0, leeched(piece, p(20, 3)), "an enemy elsewhere is unaffected")
+    }
+
+    @Test fun `Leeching Presence - applies to attack rolls too, and only for a piece up to 8 by 8`() {
+        val piece = mapOf(p(10, 3) to Terrain.COVER, p(11, 3) to Terrain.COVER)
+        val g = game(Triple(0, def("desecrated-saint", listOf("leeching-presence")), p(9, 3)), Triple(1, data.model("hell-knight"), p(12, 3)), Triple(0, data.model("wretched"), p(13, 3)), terrain = piece, start = false)
+        val e = g.models[1]; val w = g.meleeWeapons(e).first()
+        assertTrue(g.attackContext(e, w, g.models[2]).hitParts.any { it.first.contains("Leeching Presence") && it.second == -1 })
+        val big = (3..11).associate { p(it, 3) to Terrain.COVER }   // 9 cells long: not a piece of 8 by 8 or less
+        assertEquals(0, leeched(big, p(12, 3)))
+    }
+
+    // ---- Indolent Elites -----------------------------------------------------------------------------------------------------------------
+    @Test fun `Indolent Elites - an ELITE model of a Hungering Throne rolls D3 for the Charge Bonus instead of D6`() {
+        fun chance(abilities: List<String>): Double {
+            val g = game(Triple(0, def("hell-knight", abilities), p(3, 3)), Triple(1, data.model("wretched"), p(25, 3)), start = false)
+            // Hell Knights move 6": a charge costing 9 needs a bonus of 3 or more: 4 faces of the D6, 2 of the D3.
+            return g.chargeChance(g.models[0], GameState.Plan(listOf(p(12, 3)), listOf(9)))
+        }
+        assertEquals(4.0 / 6, chance(emptyList()), 1e-9)
+        assertEquals(2.0 / 6, chance(listOf("starving-masses")), 1e-9)
+    }
+
+    @Test fun `Indolent Elites - models without ELITE keep the D6`() {
+        val g = game(Triple(0, def("wretched", listOf("starving-masses")), p(3, 3)), Triple(1, data.model("wretched"), p(25, 3)), start = false)
+        assertFalse(g.indolent(g.models[0]))
+    }
+
+    // ---- Jawed Bascinet --------------------------------------------------------------------------------------------------------------------
+    @Test fun `Jawed Bascinet - REGENERATE 3 while within 1 inch of an enemy`() {
+        fun blood(enemyNear: Boolean): Int {
+            val g = game(Triple(0, data.model("wretched"), p(3, 3)), Triple(0, def("hell-knight", gear = listOf("jawed-bascinet")), p(10, 3)), Triple(1, data.model("wretched"), if (enemyNear) p(11, 3) else p(25, 3)), start = false)
+            g.startTurn(SeededRng(1)); g.models[1].blood = 5
+            g.beginActivation(g.models[1])
+            return g.models[1].blood
+        }
+        assertEquals(2, blood(true), "3 Blood Markers removed beside an enemy")
+        assertEquals(5, blood(false), "nothing when no enemy is within 1\"")
+    }
+
+    // ---- Ostentatious Ornamentation --------------------------------------------------------------------------------------------------------
+    private fun reaches(bearerAt: Pos, withKit: Boolean): Boolean {
+        val g = game(Triple(0, def("praetor", gear = if (withKit) listOf("ostentatious-ornamentation") else emptyList()), bearerAt), Triple(1, data.model("wretched"), p(8, 3)),
+            terrain = column(10), start = false)
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[1])
+        // the piece is a column of cover 8" long; 4" of movement crosses it only when its cell costs 1
+        return p(12, 3) in g.moveCells(g.models[1], 4)
+    }
+
+    @Test fun `Ostentatious Ornamentation - enemies treat the terrain piece the bearer touches as Difficult`() {
+        assertTrue(reaches(p(9, 0), false), "an ordinary piece costs 1 to cross")
+        assertFalse(reaches(p(9, 0), true), "Difficult terrain doubles the cell, so 4\" no longer reaches")
+    }
+
+    @Test fun `Ostentatious Ornamentation - a piece the bearer does not touch is unchanged`() {
+        val g = game(Triple(0, def("praetor", gear = listOf("ostentatious-ornamentation")), p(20, 3)), Triple(1, data.model("wretched"), p(8, 3)), terrain = column(10), start = false)
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[1])
+        assertTrue(p(12, 3) in g.moveCells(g.models[1], 4))
+    }
+
+    @Test fun `Ostentatious Ornamentation - friends cross it as Open terrain`() {
+        val g = game(Triple(0, def("praetor", gear = listOf("ostentatious-ornamentation")), p(9, 0)), Triple(0, data.model("wretched"), p(8, 3)), terrain = column(10), start = false)
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[1])
+        assertTrue(p(12, 3) in g.moveCells(g.models[1], 4))
+    }
+
+    // ---- Tawdry Finery ---------------------------------------------------------------------------------------------------------------------
+    @Test fun `Tawdry Finery - Ranged Attacks against friends within 3 inches of the wearer take -1 DICE`() {
+        val g = game(Triple(0, def("hell-knight", gear = listOf("tawdry-finery")), p(5, 3)), Triple(0, data.model("wretched"), p(7, 3)), Triple(0, data.model("wretched"), p(15, 3)),
+            Triple(1, data.model("wretched-arquebus"), p(20, 3)), start = false)
+        val shooter = g.models[3]; val gun = g.data.weaponsOf(shooter.def).first { it.kind == tc.engine.data.WeaponKind.RANGED }
+        fun part(t: ModelState) = g.attackContext(shooter, gun, t).hitParts.filter { it.first.contains("Tawdry Finery") }.sumOf { it.second }
+        assertEquals(-1, part(g.models[1]), "within 3\" of the wearer")
+        assertEquals(0, part(g.models[2]), "farther away")
+        assertEquals(0, part(g.models[0]), "the wearer itself is not counted")
+    }
+
+    @Test fun `Tawdry Finery - Melee Attacks are not affected`() {
+        val g = game(Triple(0, def("hell-knight", gear = listOf("tawdry-finery")), p(5, 3)), Triple(0, data.model("wretched"), p(7, 3)), Triple(1, data.model("hell-knight"), p(8, 3)), start = false)
+        val e = g.models[2]
+        assertEquals(0, g.attackContext(e, g.meleeWeapons(e).first(), g.models[1]).hitParts.filter { it.first.contains("Tawdry") }.sumOf { it.second })
+    }
+
+    // ---- Lanx Ciborum Exquisitorum ---------------------------------------------------------------------------------------------------------
+    private val lanx = listOf("lanx-ciborum-exquisitorum")
+
+    @Test fun `Lanx - Success Rolls of enemies without BLACK GRAIL or DEMONIC within 8 inches are Risky`() {
+        val g = game(Triple(0, def("hell-knight", gear = lanx), p(5, 3)), Triple(1, data.model("wretched"), p(10, 3)), Triple(1, data.model("wretched"), p(20, 3)),
+            Triple(1, def("hell-knight"), p(9, 3)), start = false)
+        assertTrue(g.lanxRisky(g.models[1]), "within 8\"")
+        assertFalse(g.lanxRisky(g.models[2]), "beyond 8\"")
+        assertFalse(g.lanxRisky(g.models[3]), "DEMONIC models are immune")
+    }
+
+    @Test fun `Lanx - a failed attack roll by such an enemy ends its activation`() {
+        var seen = false
+        for (seed in 1..80L) {
+            val g = game(Triple(1, data.model("wretched"), p(5, 3)), Triple(0, def("hell-knight", gear = lanx), p(8, 3)), Triple(0, data.model("wretched"), p(6, 3)), start = false)
+            g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
+            g.apply(Action.Fight(2, g.meleeWeapons(g.models[0]).first().id), SeededRng(seed))
+            if (g.said("miss")) { assertTrue(g.said("Irresistible Delights: the failed Success Roll was Risky")); assertTrue(g.act.ended); seen = true; break }
+        }
+        assertTrue(seen, "some seed misses")
+    }
+
+    @Test fun `Lanx - when the bearer activates models within 8 inches are drawn 3 inches toward it, DEMONIC models excepted`() {
+        val g = game(Triple(0, def("hell-knight", gear = lanx), p(5, 3)), Triple(1, data.model("wretched"), p(11, 3)), Triple(1, def("hell-knight"), p(5, 6)), Triple(1, data.model("wretched"), p(20, 3)), start = false)
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[0], SeededRng(2))
+        assertEquals(p(8, 3), g.models[1].pos, "3\" straight toward the bearer")
+        assertEquals(p(5, 6), g.models[2].pos, "a DEMONIC model stays")
+        assertEquals(p(20, 3), g.models[3].pos, "out of reach")
+    }
+
+    @Test fun `Lanx - a model drawn up to the bearer stops at contact`() {
+        val g = game(Triple(0, def("hell-knight", gear = lanx), p(5, 3)), Triple(1, data.model("wretched"), p(8, 3)), start = false)
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[0], SeededRng(2))
+        assertTrue(g.near(g.models[0], g.models[1]))
+    }
+}

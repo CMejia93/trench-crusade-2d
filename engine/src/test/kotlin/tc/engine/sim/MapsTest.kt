@@ -1,0 +1,264 @@
+package tc.engine.sim
+
+import java.io.File
+import tc.engine.dice.SeededRng
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class MapsTest {
+    private fun cells(b: Board) = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }
+    private fun ground(b: Board) = cells(b).map { b.groundAt(it) }.toSet()
+
+    @Test fun everyLayoutBuildsAndIsHalfTurnSymmetric() {
+        for (l in Maps.all) {
+            val b = Maps.board(l)
+            for (p in cells(b)) {
+                val q = Pos(b.width - 1 - p.x, b.height - 1 - p.y)
+                assertEquals(b.at(p), b.at(q), "${l.id} terrain $p")
+                assertEquals(b.groundAt(p), b.groundAt(q), "${l.id} ground $p")
+                assertEquals(b.obstacleAt(p), b.obstacleAt(q), "${l.id} obstacle $p")
+                assertEquals(b.lookAt(p), b.lookAt(q), "${l.id} look $p")
+            }
+        }
+    }
+
+    @Test fun everyMapHasAtLeast36By36InchesBetweenTheDeploymentZones() {
+        for (l in Maps.all) {
+            val b = Maps.board(l)
+            assertTrue(b.width - 2 * Maps.ZONE >= 36, "${l.id} is only ${b.width - 2 * Maps.ZONE}\" long between the zones")
+            assertTrue(b.height >= 36, "${l.id} is only ${b.height}\" wide")
+        }
+        for (sc in Scenario.all) assertTrue(sc.board().let { it.width - 6 >= 36 && it.height >= 36 }, "${sc.id} uses a small table")
+    }
+
+    @Test fun deploymentZonesStayOpenAndFlat() {
+        for (l in Maps.all) {
+            val b = Maps.board(l)
+            for (y in 0 until b.height) for (x in listOf(0, 1, 2, b.width - 3, b.width - 2, b.width - 1))
+                assertTrue(b.at(Pos(x, y)) == Terrain.OPEN && b.heightAt(Pos(x, y)) == 0, "${l.id} deployment cell $x,$y")
+        }
+    }
+
+    /** Every cell a model can stand on without climbing an obstacle can be reached from the edge without a climb (a step of more than 1"). */
+    @Test fun everyWalkableCellIsReachableWithoutClimbing() {
+        for (l in Maps.all) {
+            val b = Maps.board(l)
+            val start = Pos(0, 0)
+            val seen = HashSet<Pos>(); val q = ArrayDeque<Pos>(); q += start; seen += start
+            while (q.isNotEmpty()) {
+                val c = q.removeFirst()
+                for (n in b.neighbors(c)) if (b.passable(n) && Math.abs(b.heightAt(n) - b.heightAt(c)) <= 1 && seen.add(n)) q += n
+            }
+            val missed = cells(b).filter { b.passable(it) && b.obstacleAt(it) <= 1 && it !in seen }
+            assertTrue(missed.isEmpty(), "${l.id}: unreachable cells without climbing: ${missed.take(8)}")
+        }
+    }
+
+    /** The second level starts at 3": ground at 1" and 2" only exists as steps (a ramp, a stair, a hill slope, a ladder), never as a flat 2 x 2 area. */
+    @Test fun secondLevelStartsAtThreeInches() {
+        for (l in Maps.all) {
+            val b = Maps.board(l)
+            for (x in 0 until b.width - 1) for (y in 0 until b.height - 1) {
+                val h = b.groundAt(Pos(x, y))
+                if (h in 1..2) assertTrue(
+                    !(b.groundAt(Pos(x + 1, y)) == h && b.groundAt(Pos(x, y + 1)) == h && b.groundAt(Pos(x + 1, y + 1)) == h),
+                    "${l.id}: flat ${h}\" ground at $x,$y (levels start at 3\")",
+                )
+            }
+        }
+    }
+
+    @Test fun everyMapHasTwoOrThreeRaisedLevelsStartingAtThreeInches() {
+        for (l in Maps.all) {
+            val b = Maps.board(l)
+            assertTrue(l.levels.size in 2..3, "${l.id} declares ${l.levels}")
+            assertTrue(l.levels.all { it >= 3 }, "${l.id} has a level below 3\"")
+            for (lv in l.levels) assertTrue(cells(b).count { b.groundAt(it) == lv } >= 4, "${l.id}: no ${lv}\" level on the table")
+            assertEquals(l.levels.max(), ground(b).max(), "${l.id}: ground rises above its declared levels")
+        }
+        assertTrue(listOf(3, 6, 9).all { it in ground(Maps.board(Maps.highlands)) }, "highlands has the 3, 6 and 9 inch tiers")
+        assertTrue(12 in ground(Maps.board(Maps.trenchLine)), "the tower climbs to 12 inches")
+    }
+
+    @Test fun obstaclesHaveTheRightHeights() {
+        var cover = 0; var blockers = 0
+        for (l in Maps.all) {
+            val b = Maps.board(l)
+            for (p in cells(b)) when (b.at(p)) {
+                Terrain.COVER -> { cover++; assertTrue(b.obstacleAt(p) in 1..2, "${l.id}: cover obstacle at $p is ${b.obstacleAt(p)}\" high") }
+                Terrain.BLOCKER -> { blockers++; assertTrue(b.obstacleAt(p) in 1..3, "${l.id}: sight blocker at $p is ${b.obstacleAt(p)}\" high") }
+                else -> assertEquals(0, b.obstacleAt(p), "${l.id}: obstacle on ${b.at(p)} at $p")
+            }
+        }
+        assertTrue(cover > 50 && blockers > 30, "$cover cover cells and $blockers blocker cells")
+        for (look in listOf(Look.BARREL, Look.CRATES, Look.ROCKS, Look.DEBRIS)) assertTrue(Maps.all.any { l -> Maps.board(l).let { b -> cells(b).any { b.lookAt(it) == look && b.at(it) == Terrain.COVER } } }, "no $look")
+        for (look in listOf(Look.STONE_WALL, Look.PILLAR, Look.CRATE_STACK, Look.WRECK)) assertTrue(Maps.all.any { l -> Maps.board(l).let { b -> cells(b).any { b.lookAt(it) == look && b.at(it) == Terrain.BLOCKER } } }, "no $look")
+    }
+
+    @Test fun impassableGroundAndAllTheTerrainKindsAreInTheCollection() {
+        val kinds = HashSet<Terrain>()
+        for (l in Maps.all) { val b = Maps.board(l); for (p in cells(b)) kinds += b.at(p) }
+        assertEquals(Terrain.values().toSet(), kinds)
+        assertTrue(TerrainPieces.all.size >= 25)
+        assertTrue(TerrainPieces.all.all { it.cells.isNotEmpty() })
+    }
+
+    private fun strip(obstacle: Terrain, ob: Int, shooterGround: Int = 0): Board {
+        val n = 15 * 3
+        val t = MutableList(n) { Terrain.OPEN }; val o = MutableList(n) { 0 }; val g = MutableList(n) { 0 }
+        t[1 * 15 + 7] = obstacle; o[1 * 15 + 7] = ob
+        for (x in 0..3) g[1 * 15 + x] = shooterGround
+        return Board(15, 3, t, g, emptyList(), o)
+    }
+
+    @Test fun coverObstaclesGiveCoverButNeverBlockSight() {
+        for (ob in 1..2) {
+            val b = strip(Terrain.COVER, ob)
+            assertTrue(b.hasLos(Pos(2, 1), Pos(12, 1)), "a ${ob}\" cover obstacle blocks sight")
+            assertTrue(b.targetInCover(Pos(2, 1), Pos(8, 1)), "no cover from a ${ob}\" obstacle")
+            assertFalse(b.targetInCover(Pos(2, 1), Pos(12, 1)), "an obstacle 5\" in front of the target is not in contact with it")
+        }
+    }
+
+    @Test fun sightBlockersGiveCoverAndHideModelsOnTheGroundButNotOnesAbove() {
+        val b = strip(Terrain.BLOCKER, 3)
+        assertTrue(!b.hasLos(Pos(2, 1), Pos(12, 1)), "a 3\" blocker does not block sight")
+        assertTrue(b.targetInCover(Pos(2, 1), Pos(8, 1)))
+        assertTrue(b.hasLos(Pos(2, 1), Pos(6, 1)) && b.hasLos(Pos(8, 1), Pos(12, 1)), "sight up to the blocker is clear")
+        // a model standing 3" up sees over it
+        val up = strip(Terrain.BLOCKER, 3, shooterGround = 3)
+        assertTrue(up.hasLos(Pos(2, 1), Pos(12, 1)), "from a 3\" platform the shooter should see over a 3\" blocker")
+    }
+
+    @Test fun obstaclesAreClimbedLikeAnyOtherStep() {
+        val b = strip(Terrain.BLOCKER, 3)
+        assertEquals(3, b.heightAt(Pos(7, 1)) - b.heightAt(Pos(6, 1)))
+        assertTrue(b.hasDrops, "a 3\" blocker makes Diving Charges possible")
+    }
+
+    @Test fun obstacleLimitsAreEnforced() {
+        val t = List(4) { Terrain.COVER }
+        kotlin.test.assertFailsWith<IllegalArgumentException> { Board(2, 2, t, null, emptyList(), listOf(3, 0, 0, 0)) }
+        kotlin.test.assertFailsWith<IllegalArgumentException> { Board(2, 2, List(4) { Terrain.BLOCKER }, null, emptyList(), listOf(4, 1, 1, 1)) }
+        kotlin.test.assertFailsWith<IllegalArgumentException> { Board(2, 2, List(4) { Terrain.OPEN }, null, emptyList(), listOf(1, 0, 0, 0)) }
+    }
+
+    @Test fun aTallHillBlocksSightAndAModelOnTopSeesOver() {
+        val cells = List(25 * 5) { Terrain.OPEN }
+        val ht = MutableList(25 * 5) { 0 }
+        for (x in 8..16) for (y in 0 until 5) ht[y * 25 + x] = minOf(5, minOf(x - 7, 17 - x))
+        val b = Board(25, 5, cells, ht)
+        assertTrue(!b.hasLos(Pos(2, 2), Pos(22, 2)), "a 5 inch hill hides the far side")
+        assertTrue(b.hasLos(Pos(12, 2), Pos(22, 2)), "from the crest the plain is visible")
+        assertTrue(b.hasLos(Pos(2, 2), Pos(7, 2)), "flat ground in front is visible")
+    }
+
+    @Test fun piecesAreWithinTheRulebookLimits() {
+        for (p in TerrainPieces.all) {
+            for ((pos, c) in p.cells) {
+                if (c.t == Terrain.COVER) assertTrue(c.ob <= 2, "${p.name} $pos")
+                if (c.t == Terrain.BLOCKER) assertTrue(c.ob in 1..3, "${p.name} $pos")
+            }
+            if (p.name.contains("hill", true)) assertTrue(maxOf(p.w, p.h) <= 12, "hills are 12\" across at most: ${p.name}")
+        }
+    }
+
+    /** Writes every map as text to /tmp/maps for a look (not an assertion). */
+    @Test fun dumpMaps() {
+        val dir = File("/tmp/maps"); dir.mkdirs()
+        for (l in Maps.all) {
+            val b = Maps.board(l)
+            File(dir, "${l.id}.txt").writeText((0 until b.height).joinToString("\n") { y ->
+                (0 until b.width).joinToString("") { x ->
+                    val p = Pos(x, y)
+                    when (b.at(p)) {
+                        Terrain.OPEN -> if (b.groundAt(p) > 0) (if (b.groundAt(p) < 10) '0' + b.groundAt(p) else 'a' + (b.groundAt(p) - 10)).toString() else "."
+                        Terrain.COVER -> "+"; Terrain.BLOCKER -> "B"; Terrain.WALL -> "#"; Terrain.DIFFICULT -> "~"; Terrain.DANGEROUS -> "^"; Terrain.TRENCH -> "="
+                    }
+                }
+            })
+        }
+    }
+}
+
+class MapPickerTest {
+    @Test fun everyScenarioHasItsOwnMapAndCanBePlayedOnOthers() {
+        for (sc in Scenario.all) {
+            val own = Maps.byId(sc.mapId!!)!!
+            assertEquals(null, sc.misfit(own), "${sc.id} does not fit its own map")
+            for (l in Maps.all) {
+                val moved = sc.withMap(l)
+                assertEquals(l.id, moved.mapId)
+                assertEquals(sc.id, moved.id)
+                assertEquals(if (sc.objectives.isEmpty()) sc.objectives else Maps.objectivesOf(l).ifEmpty { sc.pointObjectives }, moved.objectives)
+                assertEquals(Maps.board(l).width, moved.board().width)
+            }
+        }
+    }
+
+    @Test fun scenarioIWithObjectivesOnlyFitsTablesWhereTheyAreClear() {
+        val fits = Maps.all.filter { Scenario.I.misfit(it) == null }.map { it.id }
+        assertTrue("no-mans-land" in fits)
+        assertTrue("marsh" !in fits, "the river runs through the middle objective")
+        for (sc in listOf(Scenario.IX, Scenario.XII, Scenario.SKIRMISH)) assertTrue(Maps.all.all { sc.misfit(it) == null })
+    }
+
+    @Test fun everyTableHasASceneAndALogicAndIsBuiltForAMode() {
+        for (l in Maps.all) {
+            assertTrue(l.scene.length >= 40, "${l.id} has no scene")
+            assertTrue(l.logic.length >= 120, "${l.id} does not explain its layout")
+            assertTrue(l.madeFor.isNotEmpty() && l.madeFor.all { id -> Scenario.all.any { it.id == id } }, "${l.id} is built for ${l.madeFor}")
+        }
+        assertEquals(Maps.all.size, Maps.all.map { it.id }.toSet().size)
+        assertEquals(Maps.all.size, Maps.all.map { it.name }.toSet().size)
+    }
+
+    @Test fun everyModeHasSeveralTablesBuiltForIt() {
+        for (sc in Scenario.all) {
+            val own = Maps.madeFor(sc.id)
+            assertTrue(own.size >= 2, "${sc.id} has ${own.size} tables built for it")
+            assertTrue(own.any { it.id == sc.mapId }, "${sc.id}'s default table is not built for it")
+            for (l in own) assertEquals(null, sc.misfit(l), "${sc.id} does not fit ${l.id}, which is built for it")
+        }
+        assertTrue(Maps.madeFor("I").size >= 4, "Claim No Man's Land needs more than one table")
+    }
+
+    @Test fun fieldsOfGloryTablesCanScoreTheTrenchRaid() {
+        for (l in Maps.madeFor("IX")) {
+            assertEquals(null, Scenario.IX.advice(l), l.id)
+            val b = Maps.board(l)
+            val left = b.trenchSections.count { s -> s.size >= 6 && s.all { it.x - 2 <= 8 } }
+            val right = b.trenchSections.count { s -> s.size >= 6 && s.all { (b.width - 3) - it.x <= 8 } }
+            assertTrue(left >= 2 && right >= 2, "${l.id}: $left raidable sections at the left edge, $right at the right")
+        }
+        assertTrue(Scenario.IX.advice(Maps.village) != null, "no trenches on the village, so the deed cannot be scored")
+        assertEquals(null, Scenario.XII.advice(Maps.village))
+    }
+
+    @Test fun claimNoMansLandTablesKeepTheObjectivesClearAndGiveEachObjectiveCover() {
+        val b0 = { l: MapLayout -> Maps.board(l) }
+        for (l in Maps.madeFor("I")) {
+            val b = b0(l)
+            for (o in Scenario.I.objectives) {
+                // cover or a sight blocker within 6" of every objective, so the holder is not standing on a billiard table
+                var near = 0
+                for (dx in -6..6) for (dy in -6..6) { val c = Pos(o.x + dx, o.y + dy); if (b.inBounds(c) && b.at(c).let { it == Terrain.COVER || it == Terrain.BLOCKER || it == Terrain.WALL }) near++ }
+                assertTrue(near >= 3, "${l.id}: objective at $o has $near cover cells within 6\"")
+            }
+        }
+    }
+
+    @Test fun aGameCanBePlayedOnEveryFittingMap() {
+        val data = tc.engine.data.GameData.loadBundled()
+        val cache = tc.engine.sim.OddsCache(data)
+        val a = Warband("a", listOf("yuzbasi", "janissary", "azeb-skirmisher"))
+        val b = Warband("b", listOf("brazen-bull", "azeb-skirmisher", "lion-of-jabir"))
+        for (l in Maps.all) for (sc in Scenario.all.filter { it.misfit(l) == null }) {
+            val rng = SeededRng(l.id.hashCode().toLong() + sc.id.hashCode())
+            val g = Simulator.newGame(data, cache, a, b, true, rng, scenario = sc.withMap(l))
+            Game(g, arrayOf(HeuristicAi(Personality.BALANCED), HeuristicAi(Personality.BALANCED))).play(rng) { s -> assertEquals(emptyList(), s.invariantViolations()) }
+        }
+    }
+}

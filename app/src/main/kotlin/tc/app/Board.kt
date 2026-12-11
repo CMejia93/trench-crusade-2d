@@ -1,0 +1,847 @@
+package tc.app
+
+import android.graphics.Paint
+import android.graphics.Typeface
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.ui.graphics.drawscope.withTransform
+import kotlinx.coroutines.coroutineScope
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import tc.engine.play.Fx
+import tc.engine.play.ModelView
+import tc.engine.sim.Motion
+import tc.engine.sim.Status
+import tc.engine.play.ViewState
+import tc.engine.sim.Board
+import tc.engine.sim.Look
+import tc.engine.sim.Pos
+import tc.engine.sim.RollEvent
+import tc.engine.sim.Terrain
+import tc.engine.sim.TileLook
+import tc.engine.sim.TileMark
+
+/** What a highlighted cell means. */
+enum class Overlay { MOVE, DASH, RETREAT, DEPLOY, CANDIDATE, PICKED }
+
+// ---------------------------------------------------------------- drawing helpers
+
+private fun DrawScope.poly(color: Color, x: Float, y: Float, s: Float, vararg pts: Float, style: androidx.compose.ui.graphics.drawscope.DrawStyle = Fill) {
+    val path = Path()
+    for (i in 0 until pts.size / 2) {
+        val px = x + pts[2 * i] * s; val py = y + pts[2 * i + 1] * s
+        if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+    }
+    path.close()
+    drawPath(path, color, style = style)
+}
+
+internal fun DrawScope.text(paint: Paint, str: String, x: Float, y: Float, size: Float, color: Color) {
+    paint.textSize = size; paint.color = color.toArgb()
+    drawIntoCanvas { it.nativeCanvas.drawText(str, x, y, paint) }
+}
+
+/** What an obstacle looks like: barrels, crates, rocks, debris, sandbags and hedges (cover); wall fragments, pillars, crate stacks and wrecks (sight blockers). */
+private fun DrawScope.drawObstacle(look: Look, x: Float, y: Float, s: Float, sw: Float) {
+    val dark = Color(0xFF2A1C0E)
+    when (look) {
+        Look.BARREL -> {
+            val c = Offset(x + s * 0.5f, y + s * 0.5f)
+            drawCircle(Color(0xFF9A6A33), s * 0.34f, c)
+            drawCircle(dark, s * 0.34f, c, style = Stroke(sw))
+            drawLine(dark, Offset(x + s * 0.2f, y + s * 0.4f), Offset(x + s * 0.8f, y + s * 0.4f), sw * 0.8f)
+            drawLine(dark, Offset(x + s * 0.2f, y + s * 0.6f), Offset(x + s * 0.8f, y + s * 0.6f), sw * 0.8f)
+        }
+        Look.CRATES, Look.CRATE_STACK -> {
+            val body = if (look == Look.CRATES) Color(0xFFB08440) else Color(0xFF8E6A33)
+            drawRect(body, Offset(x + s * 0.12f, y + s * 0.12f), Size(s * 0.76f, s * 0.76f))
+            drawRect(dark, Offset(x + s * 0.12f, y + s * 0.12f), Size(s * 0.76f, s * 0.76f), style = Stroke(sw))
+            drawLine(dark, Offset(x + s * 0.12f, y + s * 0.12f), Offset(x + s * 0.88f, y + s * 0.88f), sw * 0.8f)
+            drawLine(dark, Offset(x + s * 0.88f, y + s * 0.12f), Offset(x + s * 0.12f, y + s * 0.88f), sw * 0.8f)
+            if (look == Look.CRATE_STACK) drawRect(Color(0xFFE0C58A), Offset(x + s * 0.12f, y + s * 0.12f), Size(s * 0.76f, s * 0.12f))
+        }
+        Look.ROCKS -> {
+            poly(Color(0xFF8C8C86), x, y, s, 0.2f, 0.62f, 0.3f, 0.3f, 0.58f, 0.2f, 0.82f, 0.42f, 0.76f, 0.76f, 0.4f, 0.84f)
+            poly(Color(0xFF3B3B38), x, y, s, 0.2f, 0.62f, 0.3f, 0.3f, 0.58f, 0.2f, 0.82f, 0.42f, 0.76f, 0.76f, 0.4f, 0.84f, style = Stroke(sw * 0.8f))
+        }
+        Look.DEBRIS -> {
+            val c = Color(0xFF7A6A55)
+            drawRect(c, Offset(x + s * 0.18f, y + s * 0.5f), Size(s * 0.3f, s * 0.16f))
+            drawRect(c, Offset(x + s * 0.5f, y + s * 0.28f), Size(s * 0.26f, s * 0.2f))
+            drawRect(c, Offset(x + s * 0.46f, y + s * 0.64f), Size(s * 0.3f, s * 0.14f))
+            drawLine(dark, Offset(x + s * 0.2f, y + s * 0.25f), Offset(x + s * 0.4f, y + s * 0.4f), sw * 0.8f)
+        }
+        Look.SANDBAGS -> {
+            val c = Color(0xFFC2B280)
+            for (r in 0..1) drawRoundRect(c, Offset(x + s * 0.1f, y + s * (0.28f + 0.26f * r)), Size(s * 0.8f, s * 0.22f), androidx.compose.ui.geometry.CornerRadius(s * 0.1f))
+        }
+        Look.STONE_WALL -> {
+            drawRect(Color(0xFF8B8478), Offset(x + s * 0.06f, y + s * 0.18f), Size(s * 0.88f, s * 0.64f))
+            val m = Color(0xFF3A362F)
+            drawLine(m, Offset(x + s * 0.06f, y + s * 0.5f), Offset(x + s * 0.94f, y + s * 0.5f), sw * 0.7f)
+            drawLine(m, Offset(x + s * 0.4f, y + s * 0.18f), Offset(x + s * 0.4f, y + s * 0.5f), sw * 0.7f)
+            drawLine(m, Offset(x + s * 0.7f, y + s * 0.5f), Offset(x + s * 0.7f, y + s * 0.82f), sw * 0.7f)
+        }
+        Look.PILLAR -> {
+            val c = Offset(x + s * 0.5f, y + s * 0.5f)
+            drawCircle(Color(0xFFA39C8E), s * 0.32f, c)
+            drawCircle(Color(0xFF3A362F), s * 0.32f, c, style = Stroke(sw))
+            drawCircle(Color(0xFF3A362F), s * 0.16f, c, style = Stroke(sw * 0.7f))
+        }
+        Look.WRECK -> {
+            drawRect(Color(0xFF5E4A33), Offset(x + s * 0.08f, y + s * 0.3f), Size(s * 0.84f, s * 0.4f))
+            drawLine(dark, Offset(x + s * 0.08f, y + s * 0.5f), Offset(x + s * 0.92f, y + s * 0.5f), sw * 0.7f)
+            drawCircle(Color(0xFF2B2B2B), s * 0.2f, Offset(x + s * 0.5f, y + s * 0.74f))
+            drawCircle(Color(0xFF9A9488), s * 0.2f, Offset(x + s * 0.5f, y + s * 0.74f), style = Stroke(sw * 0.8f))
+        }
+        else -> {
+            // hedge or a plain cover marker
+            poly(P.moss.copy(alpha = 0.45f), x, y, s, 0.5f, 0.2f, 0.78f, 0.32f, 0.76f, 0.58f, 0.5f, 0.84f, 0.24f, 0.58f, 0.22f, 0.32f)
+            poly(Color(0xFF8DB287), x, y, s, 0.5f, 0.2f, 0.78f, 0.32f, 0.76f, 0.58f, 0.5f, 0.84f, 0.24f, 0.58f, 0.22f, 0.32f, style = Stroke(sw * 0.8f))
+        }
+    }
+}
+
+/**
+ * One terrain tile: tinted base plus a clean vector badge instead of an ASCII character. With `props` off only what is physically on the table is drawn
+ * (walls, trench boards, the barrels, crates and rubble standing on a cell); what the ground does to a model (Difficult or Dangerous ground, cover,
+ * heights) is left out, and the cell looks like open ground. The map shows those properties while a Move, Dash, Charge or Retreat is being planned.
+ */
+internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float, checker: Boolean, paint: Paint, icons: Boolean = true, ob: Int = 0, look: Look = Look.NONE, props: Boolean = true, rough: Boolean = t == Terrain.DIFFICULT) {
+    // what to draw is decided by TileLook (tested in the engine module); this only paints the marks
+    val marks = TileLook.marks(t, rough, h, ob, props, icons)
+    val openFill = if (checker) Color(0xFF2E2A23) else Color(0xFF2A2620)
+    val fill = when {
+        TileMark.WALL_BLOCK in marks -> Color(0xFFA7ACB4)
+        TileMark.TRENCH_PLANKS in marks -> Color(0xFF33291E)
+        TileMark.COVER_TINT in marks -> Color(0xFF2F3A2B)
+        TileMark.BLOCKER_TINT in marks -> Color(0xFF4B4339)
+        TileMark.DIFFICULT_TINT in marks -> Color(0xFF5A4524)
+        TileMark.DANGEROUS_TINT in marks -> Color(0xFF5A2626)
+        else -> openFill
+    }
+    drawRect(fill, Offset(x, y), Size(s, s))
+    // raised ground gets lighter with every inch of height
+    if (TileMark.HEIGHT_TINT in marks) drawRect(Color(0xFFF0E2B8).copy(alpha = minOf(0.55f, 0.07f + 0.04f * h)), Offset(x, y), Size(s, s))
+    val sw = maxOf(1.5f, s * 0.06f)
+    if (TileMark.WALL_BLOCK in marks) {
+        // Impassable: a pale stone block with a dark cross-hatch and a heavy outline, so it stands out from every walkable tile
+        val hatch = Color(0xFF2B2E34)
+        for (i in 0..4) {
+            val k = s * i / 4
+            drawLine(hatch, Offset(x, y + k), Offset(x + k, y), sw * 0.8f)
+            drawLine(hatch, Offset(x + k, y + s), Offset(x + s, y + k), sw * 0.8f)
+            drawLine(hatch, Offset(x + s - k, y), Offset(x + s, y + k), sw * 0.8f)
+            drawLine(hatch, Offset(x, y + s - k), Offset(x + k, y + s), sw * 0.8f)
+        }
+        drawRect(Color(0xFF111418), Offset(x, y), Size(s, s), style = Stroke(sw * 1.4f))
+    }
+    if (TileMark.OBSTACLE_ART in marks) drawObstacle(look, x, y, s, sw)
+    if (TileMark.BLOCKER_OUTLINE in marks) {
+        // a tall obstacle: dark heavy outline so it reads as something that hides what is behind it
+        drawRect(Color(0xFF1A1410), Offset(x, y), Size(s, s), style = Stroke(sw * 1.6f))
+        drawRect(Color(0xFFE0C58A), Offset(x + sw * 1.6f, y + sw * 1.6f), Size(s - sw * 3.2f, s - sw * 3.2f), style = Stroke(sw * 0.5f))
+    }
+    if (TileMark.DANGER_CROSS in marks) {
+        // too small for the badge: a red cross-hatch still tells it apart
+        val c = Color(0xFFD95A5A).copy(alpha = 0.8f)
+        drawLine(c, Offset(x + s * 0.15f, y + s * 0.15f), Offset(x + s * 0.85f, y + s * 0.85f), sw)
+        drawLine(c, Offset(x + s * 0.85f, y + s * 0.15f), Offset(x + s * 0.15f, y + s * 0.85f), sw)
+    }
+    if (TileMark.DANGER_BADGE in marks) {
+        poly(Color(0xFFD95A5A), x, y, s, 0.5f, 0.2f, 0.84f, 0.8f, 0.16f, 0.8f, style = Stroke(sw))
+        drawLine(Color(0xFFD95A5A), Offset(x + s * 0.5f, y + s * 0.42f), Offset(x + s * 0.5f, y + s * 0.62f), sw)
+        drawCircle(Color(0xFFD95A5A), sw * 0.7f, Offset(x + s * 0.5f, y + s * 0.71f))
+    }
+    if (TileMark.DIFFICULT_STROKES in marks) {
+        // too small for the badge: amber diagonal strokes (movement costs double here)
+        val c = Color(0xFFC69A4B).copy(alpha = 0.85f)
+        drawLine(c, Offset(x + s * 0.12f, y + s * 0.88f), Offset(x + s * 0.88f, y + s * 0.12f), sw)
+        drawLine(c, Offset(x + s * 0.12f, y + s * 0.5f), Offset(x + s * 0.5f, y + s * 0.12f), sw)
+        drawLine(c, Offset(x + s * 0.5f, y + s * 0.88f), Offset(x + s * 0.88f, y + s * 0.5f), sw)
+    }
+    if (TileMark.DIFFICULT_BADGE in marks) {
+        val c = Color(0xFFC69A4B)
+        for (row in 0..1) {
+            val yy = y + s * (0.38f + 0.24f * row)
+            var px = x + s * 0.16f
+            var up = true
+            while (px < x + s * 0.8f) {
+                drawLine(c, Offset(px, yy + if (up) 0f else -s * 0.09f), Offset(px + s * 0.17f, yy + if (up) -s * 0.09f else 0f), sw * 0.8f)
+                px += s * 0.17f; up = !up
+            }
+        }
+    }
+    if (TileMark.TRENCH_PLANKS in marks) {
+        val plank = Color(0xFF4A3B2A)
+        for (i in 1..3) drawLine(plank, Offset(x, y + s * i / 4), Offset(x + s, y + s * i / 4), sw * 0.8f)
+    }
+    // water that is Dangerous and Difficult at once (swamp): the amber strokes of rough ground beside the warning badge
+    if (TileMark.WATER_STROKES in marks) {
+        val c = Color(0xFFC69A4B).copy(alpha = 0.9f)
+        drawLine(c, Offset(x + s * 0.06f, y + s * 0.94f), Offset(x + s * 0.34f, y + s * 0.66f), sw)
+        drawLine(c, Offset(x + s * 0.66f, y + s * 0.94f), Offset(x + s * 0.94f, y + s * 0.66f), sw)
+    }
+    drawRect(Color(0x38000000), Offset(x, y), Size(s, s), style = Stroke(1f))
+    if (TileMark.OBSTACLE_HEIGHT_LABEL in marks) {
+        drawRect(Color(0xAA000000), Offset(x + s * 0.04f, y + s * 0.66f), Size(s * 0.4f, s * 0.3f))
+        text(paint, "$ob\"", x + s * 0.24f, y + s * 0.9f, s * 0.22f, Color(0xFFE0C58A))
+    }
+    if (TileMark.HEIGHT_LABEL in marks) {
+        drawRect(Color(0xAA000000), Offset(x + s * 0.5f, y + s * 0.04f), Size(s * 0.46f, s * 0.34f))
+        poly(P.bone, x, y, s, 0.55f, 0.28f, 0.62f, 0.12f, 0.69f, 0.28f)
+        text(paint, "$h\"", x + s * 0.8f, y + s * 0.33f, s * (if (h >= 10) 0.19f else 0.24f), P.bone)
+    }
+}
+
+private fun DrawScope.overlayCell(o: Overlay, x: Float, y: Float, s: Float) {
+    when (o) {
+        Overlay.MOVE -> {
+            drawRect(P.blue.copy(alpha = 0.30f), Offset(x, y), Size(s, s))
+            drawRect(P.blue.copy(alpha = 0.55f), Offset(x + 1, y + 1), Size(s - 2, s - 2), style = Stroke(1.5f))
+        }
+        Overlay.DASH -> {
+            drawRect(P.amber.copy(alpha = 0.22f), Offset(x, y), Size(s, s))
+            drawRect(
+                P.amber.copy(alpha = 0.9f), Offset(x + 2, y + 2), Size(s - 4, s - 4),
+                style = Stroke(maxOf(1.5f, s * 0.07f), pathEffect = PathEffect.dashPathEffect(floatArrayOf(s * 0.18f, s * 0.12f))),
+            )
+            drawLine(P.amber.copy(alpha = 0.35f), Offset(x + s * 0.2f, y + s * 0.8f), Offset(x + s * 0.8f, y + s * 0.2f), maxOf(1f, s * 0.05f))
+        }
+        Overlay.RETREAT -> {
+            drawRect(P.amber.copy(alpha = 0.28f), Offset(x, y), Size(s, s))
+            drawRect(P.amber.copy(alpha = 0.7f), Offset(x + 1, y + 1), Size(s - 2, s - 2), style = Stroke(1.5f))
+        }
+        Overlay.DEPLOY -> {
+            drawRect(P.moss.copy(alpha = 0.30f), Offset(x, y), Size(s, s))
+            drawRect(P.moss.copy(alpha = 0.7f), Offset(x + 1, y + 1), Size(s - 2, s - 2), style = Stroke(1.5f))
+        }
+        Overlay.CANDIDATE -> drawRect(P.gold.copy(alpha = 0.25f), Offset(x, y), Size(s, s))
+        Overlay.PICKED -> {
+            drawRect(P.gold.copy(alpha = 0.5f), Offset(x, y), Size(s, s))
+            drawRect(P.gold, Offset(x + 1, y + 1), Size(s - 2, s - 2), style = Stroke(maxOf(2f, s * 0.08f)))
+        }
+    }
+}
+
+/**
+ * An objective: on a table with an objective piece (a ruined hall) a gold outline round the whole piece, the objective area; on a table with a bare
+ * point, gold corner brackets round the 3x3 cells. Either way a dashed inner border and an ownership marker on the marker cell.
+ */
+private fun DrawScope.drawObjective(o: Pos, area: Set<Pos>, owner: Int, c: Float, pieceArea: Boolean) {
+    val sw = maxOf(2.5f, c * 0.09f)
+    if (pieceArea) {
+        // the boundary of the piece: every cell edge that has no neighbour in the area
+        for (p in area) {
+            val x = p.x * c; val y = p.y * c
+            if (Pos(p.x - 1, p.y) !in area) drawLine(P.gold, Offset(x, y), Offset(x, y + c), sw)
+            if (Pos(p.x + 1, p.y) !in area) drawLine(P.gold, Offset(x + c, y), Offset(x + c, y + c), sw)
+            if (Pos(p.x, p.y - 1) !in area) drawLine(P.gold, Offset(x, y), Offset(x + c, y), sw)
+            if (Pos(p.x, p.y + 1) !in area) drawLine(P.gold, Offset(x, y + c), Offset(x + c, y + c), sw)
+        }
+    } else {
+        val x0 = (o.x - 1) * c; val y0 = (o.y - 1) * c; val w = 3 * c
+        val arm = c * 0.5f
+        fun corner(cx: Float, cy: Float, dx: Float, dy: Float) {
+            drawLine(P.gold, Offset(cx, cy), Offset(cx + dx * arm, cy), sw)
+            drawLine(P.gold, Offset(cx, cy), Offset(cx, cy + dy * arm), sw)
+        }
+        corner(x0, y0, 1f, 1f); corner(x0 + w, y0, -1f, 1f); corner(x0, y0 + w, 1f, -1f); corner(x0 + w, y0 + w, -1f, -1f)
+        drawRect(
+            P.gold.copy(alpha = 0.55f), Offset(x0 + c * 0.12f, y0 + c * 0.12f), Size(w - c * 0.24f, w - c * 0.24f),
+            style = Stroke(maxOf(1.5f, c * 0.04f), pathEffect = PathEffect.dashPathEffect(floatArrayOf(c * 0.2f, c * 0.14f))),
+        )
+    }
+    val cx = (o.x + 0.5f) * c; val cy = (o.y + 0.5f) * c
+    val col = when (owner) { 0 -> P.blue; 1 -> P.crimson; else -> P.gold }
+    val r = c * 0.18f
+    val path = Path().apply { moveTo(cx, cy - r); lineTo(cx + r, cy); lineTo(cx, cy + r); lineTo(cx - r, cy); close() }
+    if (owner >= 0) drawPath(path, col.copy(alpha = 0.9f), style = Fill)
+    drawPath(path, if (owner >= 0) P.bone else col, style = Stroke(maxOf(1.5f, c * 0.04f)))
+}
+
+/** Smoke: a grey haze over the cells it covers (it blocks sight, nothing else). */
+internal fun DrawScope.drawSmoke(x: Float, y: Float, s: Float) {
+    drawRect(Color(0xFFB9B4AA).copy(alpha = 0.42f), Offset(x, y), Size(s, s))
+    drawCircle(Color(0xFFE6E1D6).copy(alpha = 0.22f), s * 0.34f, Offset(x + s * 0.4f, y + s * 0.45f))
+    drawCircle(Color(0xFFE6E1D6).copy(alpha = 0.18f), s * 0.24f, Offset(x + s * 0.68f, y + s * 0.62f))
+}
+
+/** On-screen size of a cell (pixels) from which tile icons are drawn. */
+internal const val ICON_PX = 22f
+
+/** Longest side, in pixels, of the terrain picture (2048 x 2048 ARGB is 16 MB). */
+private const val TERRAIN_MAX_PX = 2048f
+
+/** A block of cells: columns `x0 until x1`, rows `y0 until y1`. */
+private data class CellWindow(val x0: Int, val x1: Int, val y0: Int, val y1: Int) {
+    val xs get() = x0 until x1
+    val ys get() = y0 until y1
+}
+
+/** Everything the terrain picture shows. A board never changes (fire and altars make a new one), so it compares by identity; the rest by value. */
+private data class TerrainKey(
+    val board: Board, val overlays: Map<Pos, Overlay>, val props: Boolean, val icons: Boolean,
+    val objectives: List<Pos>, val owners: List<Int>, val altars: List<tc.engine.play.AltarView>,
+)
+
+/** The latest terrain picture and what it shows; observable, so the map is redrawn when a new picture is ready. */
+private class TerrainCache {
+    var key by mutableStateOf<TerrainKey?>(null)
+        private set
+    var cell by mutableStateOf(0f)
+        private set
+    var bitmap by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+        private set
+    fun set(k: TerrainKey, c: Float, b: androidx.compose.ui.graphics.ImageBitmap) { bitmap = b; cell = c; key = k }
+}
+
+/** Paints the whole terrain into a bitmap, `cell` pixels to a cell. Runs off the UI thread: it reads only immutable data and has its own Paint. */
+private fun renderTerrain(board: Board, view: ViewState, overlays: Map<Pos, Overlay>, cell: Float, px: Float, props: Boolean, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.ImageBitmap {
+    val w = Math.ceil((board.width * cell).toDouble()).toInt().coerceAtLeast(1)
+    val h = Math.ceil((board.height * cell).toDouble()).toInt().coerceAtLeast(1)
+    val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h)
+    // shown smaller than it is painted (zoom 1 shows it at half size): mipmaps keep thin lines from shimmering
+    bmp.asAndroidBitmap().setHasMipMap(true)
+    val paint = Paint().apply { isAntiAlias = true; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
+    androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
+        density, androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(bmp), Size(w.toFloat(), h.toFloat()),
+    ) { drawBase(board, view, overlays, cell, paint, px, props) }
+    return bmp
+}
+
+/**
+ * The terrain in map coordinates (a cell is `c` pixels). `px` is the on-screen cell size, which only decides whether icons are drawn.
+ * `xs` / `ys` limit the tiles to a window of cells (zoomed in, only what is on screen is drawn); the few objective, altar and fire marks are always drawn.
+ */
+private fun DrawScope.drawBase(
+    board: Board, view: ViewState, overlays: Map<Pos, Overlay>, c: Float, paint: Paint, px: Float = c, props: Boolean = true,
+    xs: IntRange = 0 until board.width, ys: IntRange = 0 until board.height,
+) {
+    val icons = px >= ICON_PX
+    for (y in ys) for (x in xs) {
+        val p = Pos(x, y)
+        drawTile(board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p))
+        overlays[p]?.let { overlayCell(it, x * c, y * c, c) }
+    }
+    // sheer faces (a step of 2" or more): a bright line on the high side of the edge, and a dark one on the low side
+    val edge = Color(0xFFFFD27A); val shade = Color(0xCC000000); val ew = maxOf(2f, c * 0.09f)
+    if (props) for (y in ys) for (x in xs) {
+        val h0 = board.heightAt(Pos(x, y))
+        if (x + 1 < board.width) {
+            val d = h0 - board.heightAt(Pos(x + 1, y))
+            if (d >= 2) { drawLine(edge, Offset((x + 1) * c - ew / 2, y * c), Offset((x + 1) * c - ew / 2, (y + 1) * c), ew); drawLine(shade, Offset((x + 1) * c + ew / 2, y * c), Offset((x + 1) * c + ew / 2, (y + 1) * c), ew) }
+            else if (d <= -2) { drawLine(edge, Offset((x + 1) * c + ew / 2, y * c), Offset((x + 1) * c + ew / 2, (y + 1) * c), ew); drawLine(shade, Offset((x + 1) * c - ew / 2, y * c), Offset((x + 1) * c - ew / 2, (y + 1) * c), ew) }
+        }
+        if (y + 1 < board.height) {
+            val d = h0 - board.heightAt(Pos(x, y + 1))
+            if (d >= 2) { drawLine(edge, Offset(x * c, (y + 1) * c - ew / 2), Offset((x + 1) * c, (y + 1) * c - ew / 2), ew); drawLine(shade, Offset(x * c, (y + 1) * c + ew / 2), Offset((x + 1) * c, (y + 1) * c + ew / 2), ew) }
+            else if (d <= -2) { drawLine(edge, Offset(x * c, (y + 1) * c + ew / 2), Offset((x + 1) * c, (y + 1) * c + ew / 2), ew); drawLine(shade, Offset(x * c, (y + 1) * c - ew / 2), Offset((x + 1) * c, (y + 1) * c - ew / 2), ew) }
+        }
+    }
+    if (board.hasSmoke) for (y in ys) for (x in xs) if (board.isSmoke(Pos(x, y))) drawSmoke(x * c, y * c, c)
+    // Undo Creation: terrain set ablaze for the rest of the game
+    for (q in board.fire) {
+        drawRect(Color(0xFFE2571C).copy(alpha = 0.38f), Offset(q.x * c, q.y * c), Size(c, c))
+        drawCircle(Color(0xFFFFB347).copy(alpha = 0.55f), c * 0.26f, Offset(q.x * c + c * 0.5f, q.y * c + c * 0.58f))
+        drawCircle(Color(0xFFFFE08A).copy(alpha = 0.6f), c * 0.12f, Offset(q.x * c + c * 0.5f, q.y * c + c * 0.62f))
+    }
+    // Altars of Torment: dark iron blocks with spikes and a blood-red rim
+    for (q in board.pieces) {
+        val ax = q.x * c; val ay = q.y * c
+        drawRect(Color(0xFF2B1A22), Offset(ax, ay), androidx.compose.ui.geometry.Size(c, c))
+        drawRect(Color(0xFF8B2E3C), Offset(ax + c * 0.06f, ay + c * 0.06f), androidx.compose.ui.geometry.Size(c * 0.88f, c * 0.88f), style = Stroke(width = maxOf(1.5f, c * 0.06f)))
+        drawLine(Color(0xFF8B2E3C), Offset(ax + c * 0.25f, ay + c * 0.25f), Offset(ax + c * 0.75f, ay + c * 0.75f), maxOf(1.5f, c * 0.05f))
+        drawLine(Color(0xFF8B2E3C), Offset(ax + c * 0.75f, ay + c * 0.25f), Offset(ax + c * 0.25f, ay + c * 0.75f), maxOf(1.5f, c * 0.05f))
+    }
+    // what lies next to each Altar: a Tortured model (a spiked wheel), Sin Markers (S) and Blood Markers (B)
+    for (al in view.altars) {
+        val x0 = al.cells.minOf { it.x } * c; val y0 = al.cells.minOf { it.y } * c
+        val label = (if (al.tortured) "⚙ " else "") + (if (al.sin > 0) "S${al.sin} " else "") + (if (al.blood > 0) "B${al.blood}" else "")
+        if (label.isNotBlank()) text(paint, label.trim(), x0 + c * 0.1f, y0 + c * 1.1f, c * 0.5f, if (al.mine) Color(0xFFE6C97A) else Color(0xFFD28A8A))
+    }
+    view.objectives.forEachIndexed { i, o ->
+        val pieceArea = board.objectiveFeatures.any { it.objectiveMarker == o }
+        drawObjective(o, board.objectiveArea(o), view.objectiveOwners.getOrElse(i) { -1 }, c, pieceArea)
+    }
+}
+
+// Drawn every frame, so made once: dash patterns of the line of sight, the targeting reticle and a route, and the reticle's tick directions.
+private val DASH_SIGHT = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
+private val DASH_RETICLE = PathEffect.dashPathEffect(floatArrayOf(9f, 7f))
+private val DASH_ROUTE = PathEffect.dashPathEffect(floatArrayOf(10f, 7f))
+private val RETICLE_TICKS = listOf(0f to -1f, 0f to 1f, -1f to 0f, 1f to 0f)
+
+private fun DrawScope.drawTokens(
+    view: ViewState, c: Float, paint: Paint, pulse: Float, attackable: Set<Int>, armed: Int?,
+    fx: Fx? = null, t: Float = 1f, preview: Int? = null,
+) {
+    val anim = if (fx != null && t < 1f) fx.motion else null
+    val r = c * 0.38f
+    val ringW = 2.dp.toPx()
+    val active = view.models.firstOrNull { it.id == view.activeId }
+    val target = view.models.firstOrNull { it.id == armed }
+    // line of sight / range indicator between the active unit and the armed target
+    if (active != null && target != null && target.pos.x >= 0) {
+        val a = Offset((active.pos.x + 0.5f) * c, (active.pos.y + 0.5f) * c)
+        val b = Offset((target.pos.x + 0.5f) * c, (target.pos.y + 0.5f) * c)
+        drawLine(P.gold.copy(alpha = 0.85f), a, b, 2.dp.toPx(), pathEffect = DASH_SIGHT)
+        val d = maxOf(Math.abs(active.pos.x - target.pos.x), Math.abs(active.pos.y - target.pos.y))
+        val mx = (a.x + b.x) / 2; val my = (a.y + b.y) / 2
+        drawRect(Color(0xCC000000), Offset(mx - c * 0.55f, my - c * 0.3f), Size(c * 1.1f, c * 0.6f))
+        text(paint, "$d\"", mx, my + c * 0.14f, c * 0.4f, P.gold)
+    }
+    for (m0 in view.models) {
+        // While an animation plays, a mover is drawn part-way along its path, a striker swings or recoils in the manner of its
+        // weapon, and a target that was just hit still shows its old state until the blow lands (see FxDraw.kt).
+        var m = m0
+        val fc = fxCentre(m0, view, anim, t)
+        val fxx = fc.x; val fyy = fc.y
+        if (anim is Motion.Strike && m0.id == anim.target && t < impactAt(anim.fx) + 0.08f) m = m0.copy(status = anim.before)
+        if (m.pos.x < 0 || !m.alive) continue
+        val cx = fxx * c; val cy = fyy * c
+        // the token is drawn at the size of the model's base (25mm is the one-cell token)
+        val r = c * 0.38f * (m.baseMm.coerceAtLeast(25) / 25f)
+        val base = if (m.mine) P.blue else P.crimson
+        val isActive = m.id == view.activeId
+        val done = m.activated && !isActive
+        val fill = if (m.down) lerp(base, Color(0xFF777777), 0.55f).copy(alpha = 0.8f) else base
+        if (!m.mine && m.id in attackable) drawCircle(Color(0xFFFF6B5E).copy(alpha = 0.7f), r + 3.dp.toPx(), Offset(cx, cy), style = Stroke(1.5f.dp.toPx()))
+        if (m.id == preview) drawCircle(P.gold, r + 5.dp.toPx(), Offset(cx, cy), style = Stroke(3.dp.toPx()))
+        drawCircle(Color.Black.copy(alpha = 0.35f), r + 1.dp.toPx(), Offset(cx + 1.5f, cy + 2f))
+        drawCircle(fill, r, Offset(cx, cy))
+        drawCircle(if (done || m.down) P.bone.copy(alpha = 0.45f) else P.bone, r, Offset(cx, cy), style = Stroke(ringW))
+        if (isActive) drawCircle(P.gold.copy(alpha = pulse), r + 4.dp.toPx(), Offset(cx, cy), style = Stroke(2.5f.dp.toPx()))
+        text(paint, m.glyph.toString(), cx, cy + c * 0.17f, c * 0.5f, if (m.down) P.bone.copy(alpha = 0.7f) else P.bone)
+        // blood markers as pips along the lower rim
+        for (i in 0 until m.blood) {
+            val ang = Math.toRadians(90.0 + (i - (m.blood - 1) / 2f) * 22.0)
+            val pc = Offset(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat())
+            drawCircle(Color(0xFF1A0505), c * 0.085f, pc)
+            drawCircle(Color(0xFFFF5A4D), c * 0.06f, pc)
+        }
+        // sin markers (Court): violet pips along the upper rim
+        for (i in 0 until m.sin) {
+            val ang = Math.toRadians(270.0 + (i - (m.sin - 1) / 2f) * 22.0)
+            val pc = Offset(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat())
+            drawCircle(Color(0xFF14081F), c * 0.085f, pc)
+            drawCircle(Color(0xFFB57CFF), c * 0.06f, pc)
+        }
+        // blessing markers: pale gold pips along the right rim
+        for (i in 0 until m.blessing) {
+            val ang = Math.toRadians(0.0 + (i - (m.blessing - 1) / 2f) * 22.0)
+            val pc = Offset(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat())
+            drawCircle(Color(0xFF2A2208), c * 0.085f, pc)
+            drawCircle(Color(0xFFFFE9A0), c * 0.06f, pc)
+        }
+        if (m.down) {   // prone badge: downward arrow
+            val bx = cx + r * 0.75f; val by = cy - r * 0.7f; val k = c * 0.15f
+            drawCircle(Color(0xFF1A1109), k * 1.25f, Offset(bx, by))
+            val path = Path().apply { moveTo(bx - k, by - k * 0.5f); lineTo(bx + k, by - k * 0.5f); lineTo(bx, by + k * 0.8f); close() }
+            drawPath(path, P.amber, style = Fill)
+        } else if (done) {   // activated check
+            val bx = cx + r * 0.75f; val by = cy - r * 0.7f; val k = c * 0.14f
+            drawCircle(Color(0xFF0E1A0D), k * 1.35f, Offset(bx, by))
+            drawLine(P.moss, Offset(bx - k, by), Offset(bx - k * 0.2f, by + k * 0.8f), 2.dp.toPx())
+            drawLine(P.moss, Offset(bx - k * 0.2f, by + k * 0.8f), Offset(bx + k, by - k * 0.7f), 2.dp.toPx())
+        }
+        if (m.id == armed) {   // dashed targeting reticle with tick marks
+            val rr = r + 6.dp.toPx()
+            drawCircle(Color(0xFFFF6B5E), rr, Offset(cx, cy), style = Stroke(2.dp.toPx(), pathEffect = DASH_RETICLE))
+            for ((dx, dy) in RETICLE_TICKS) {
+                drawLine(Color(0xFFFF6B5E), Offset(cx + dx * rr, cy + dy * rr), Offset(cx + dx * (rr + 5.dp.toPx()), cy + dy * (rr + 5.dp.toPx())), 2.dp.toPx())
+            }
+        }
+    }
+    // effects drawn over the tokens: every kind of motion has its own picture (FxDraw.kt)
+    when (anim) {
+        is Motion.Activate -> view.models.firstOrNull { it.id == anim.actor }?.let { a ->
+            val o = Offset((a.pos.x + 0.5f) * c, (a.pos.y + 0.5f) * c)
+            drawCircle(P.gold.copy(alpha = (1f - t) * 0.9f), r + c * 0.9f * t, o, style = Stroke(3.dp.toPx()))
+            drawCircle(P.gold.copy(alpha = (1f - t) * 0.5f), r + c * 0.45f * t, o, style = Stroke(2.dp.toPx()))
+        }
+        is Motion.Special -> drawSpecialFx(anim, view, c, t, paint)
+        is Motion.Strike -> drawStrikeFx(anim, view, c, t, paint)
+        is Motion.Travel -> drawTravelFx(anim, view, c, t, paint)
+        else -> {}
+    }
+}
+
+// ---------------------------------------------------------------- the map pane
+
+/** A route to draw: from `start` through `cells`; the first `split` cells are covered by plain movement, the rest need the dice. */
+class RouteDraw(val start: Pos, val cells: List<Pos>, val split: Int, val label: String)
+
+private fun DrawScope.drawRoute(r: RouteDraw, c: Float, paint: Paint) {
+    val pts = listOf(r.start) + r.cells
+    fun ctr(p: Pos) = Offset((p.x + 0.5f) * c, (p.y + 0.5f) * c)
+    val w = 3.dp.toPx()
+    for (i in 0 until pts.size - 1) {
+        val col = if (i < r.split) P.gold else P.crimson
+        drawLine(col.copy(alpha = 0.95f), ctr(pts[i]), ctr(pts[i + 1]), w, pathEffect = DASH_ROUTE)
+    }
+    for (i in 1 until pts.size) drawCircle((if (i - 1 < r.split) P.gold else P.crimson).copy(alpha = 0.9f), c * 0.09f, ctr(pts[i]))
+    val end = ctr(pts.last())
+    drawCircle(if (r.cells.size <= r.split) P.gold else P.crimson, c * 0.34f, end, style = Stroke(w))
+    if (r.label.isNotEmpty()) {
+        drawRect(Color(0xCC000000), Offset(end.x - c * 0.6f, end.y - c * 0.95f), Size(c * 1.2f, c * 0.5f))
+        text(paint, r.label, end.x, end.y - c * 0.58f, c * 0.34f, P.bone)
+    }
+}
+
+/**
+ * The ground and the models an armed attack or ACTION would affect (BLAST, Greek Fire, Swinging Blow...), from the engine's `AreaView`.
+ * Drawn on the token layer, never through `overlays`: those are part of `TerrainKey`, and a preview must not repaint the terrain picture.
+ */
+class AreaDraw(val cells: Set<Pos>, val center: Pos?, val radius: Int, val mine: Map<Int, Boolean>)
+
+private fun DrawScope.drawAreaGround(a: AreaDraw, c: Float) {
+    val fill = P.amber.copy(alpha = 0.22f)
+    for (p in a.cells) drawRect(fill, Offset(p.x * c, p.y * c), Size(c, c))
+    a.center?.let { ctr ->
+        val r = (a.radius + 0.5f) * c
+        val o = Offset((ctr.x + 0.5f) * c, (ctr.y + 0.5f) * c)
+        drawRect(P.amber.copy(alpha = 0.9f), Offset(o.x - r, o.y - r), Size(2 * r, 2 * r), style = Stroke(2.dp.toPx(), pathEffect = DASH_ROUTE))
+    }
+}
+
+private fun DrawScope.drawAreaMarks(a: AreaDraw, view: ViewState, c: Float) {
+    val w = 2.5.dp.toPx()
+    for ((id, mine) in a.mine) {
+        val m = view.models.firstOrNull { it.id == id } ?: continue
+        val r = maxOf(0.5f, m.baseMm / 25f * 0.5f) * c + w
+        drawCircle(if (mine) P.crimson else P.amber, r, Offset((m.pos.x + 0.5f) * c, (m.pos.y + 0.5f) * c), style = Stroke(w))
+    }
+}
+
+/** Commands from the side panel to the camera: zoom in, zoom out, or fit the whole table. */
+class CameraCtl {
+    var n by mutableStateOf(0)
+    var cmd by mutableStateOf("")
+    /** For "focus": how many cells around the active model must stay in view. */
+    var radius by mutableStateOf(0f)
+    fun send(c: String, radius: Float = 0f) { cmd = c; this.radius = radius; n++ }
+}
+
+@Composable
+internal fun BoardPane(
+    board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?,
+    legend: Boolean, cam: CameraCtl,
+    modifier: Modifier, onTap: (Pos) -> Unit, fx: Fx? = null, caption: String? = null, previewId: Int? = null, previewFocus: List<Pos>? = null, route: RouteDraw? = null,
+    /** Whether the terrain's properties (Difficult / Dangerous ground, cover, heights) are drawn; the game screen turns them on while a move is being planned. */
+    props: Boolean = true,
+    /** The area and models an armed attack or ACTION would affect; drawn above the terrain picture. */
+    area: AreaDraw? = null,
+) {
+    val progress = remember { Animatable(1f) }
+    LaunchedEffect(fx?.id) {
+        if (fx != null) { progress.snapTo(0f); progress.animateTo(1f, tween(maxOf(1, fx.ms), easing = LinearEasing)) }
+    }
+    // The camera: a zoom and a centre in cell coordinates. Dragging pans in any direction, pinching zooms.
+    val zoom = remember { Animatable(1f) }
+    val center = remember { Animatable(Offset(board.width / 2f, board.height / 2f), Offset.VectorConverter) }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val latestTap by rememberUpdatedState(onTap)
+    val latestView by rememberUpdatedState(view)
+    // The gold pulse round the active unit. It runs only while a unit is active: an endless animation asks for a new frame 60 times a second
+    // even when nothing else moves, so with nobody active the map is not redrawn at all.
+    val pulseState = remember { Animatable(1f) }
+    val pulsing = view.activeId != null
+    LaunchedEffect(pulsing) {
+        if (!pulsing) { pulseState.snapTo(1f); return@LaunchedEffect }
+        while (true) { pulseState.animateTo(0.4f, tween(900)); pulseState.animateTo(1f, tween(900)) }
+    }
+    val paint = remember { Paint().apply { isAntiAlias = true; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD } }
+
+    BoxWithConstraints(modifier.background(P.bg).clip(RoundedCornerShape(0.dp))) {
+        val vw = with(density) { maxWidth.toPx() }; val vh = with(density) { maxHeight.toPx() }
+        val base = minOf(vw / board.width, vh / board.height)
+
+        /** Keeps the view inside the map; an axis that fits entirely stays centred. */
+        fun clamp(c: Offset, z: Float): Offset {
+            val hx = vw / (2 * base * z); val hy = vh / (2 * base * z)
+            val x = if (hx * 2 >= board.width) board.width / 2f else c.x.coerceIn(hx, board.width - hx)
+            val y = if (hy * 2 >= board.height) board.height / 2f else c.y.coerceIn(hy, board.height - hy)
+            return Offset(x, y)
+        }
+        suspend fun moveCam(c: Offset, z: Float, ms: Int) {
+            val zz = z.coerceIn(1f, 4f); val cc = clamp(c, zz)
+            if (ms <= 0) { zoom.snapTo(zz); center.snapTo(cc); return }
+            coroutineScope {
+                launch { zoom.animateTo(zz, tween(ms)) }
+                launch { center.animateTo(cc, tween(ms)) }
+            }
+        }
+        /** Zoom at which a box of half-size (hw, hh) cells around the centre fills the view. */
+        fun zoomFor(hw: Float, hh: Float) = minOf(vw / (2 * hw * base), vh / (2 * hh * base)).coerceIn(1f, 3.2f)
+
+        LaunchedEffect(cam.n) {
+            when (cam.cmd) {
+                "in" -> moveCam(center.value, zoom.value * 1.35f, 200)
+                "out" -> moveCam(center.value, zoom.value / 1.35f, 200)
+                "fit" -> moveCam(Offset(board.width / 2f, board.height / 2f), 1f, 300)
+                "focus" -> {
+                    val v = latestView
+                    val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
+                    val r = cam.radius + 1.5f
+                    moveCam(Offset(a.pos.x + 0.5f, a.pos.y + 0.5f), zoomFor(r, r), 350)
+                }
+            }
+        }
+
+        // Follow the action: moves centre on the destination, self-targeted skills on the model, attacks on the middle of both.
+        LaunchedEffect(fx?.id) {
+            val f = fx ?: return@LaunchedEffect
+            val v = latestView
+            fun at(id: Int) = v.models.firstOrNull { it.id == id }?.pos?.let { Offset(it.x + 0.5f, it.y + 0.5f) }
+            fun mid(a: Offset, b: Offset): Pair<Offset, Float> {
+                val c = Offset((a.x + b.x) / 2, (a.y + b.y) / 2)
+                return c to zoomFor(Math.abs(a.x - b.x) / 2 + 2.5f, Math.abs(a.y - b.y) / 2 + 2.5f)
+            }
+            val m = f.motion
+            val target: Pair<Offset, Float>? = when (m) {
+                is Motion.Travel -> {
+                    val d = m.path.last().let { Offset(it.x + 0.5f, it.y + 0.5f) }; val st = m.path.first().let { Offset(it.x + 0.5f, it.y + 0.5f) }
+                    d to zoomFor(Math.abs(st.x - d.x) + 2.5f, Math.abs(st.y - d.y) + 2.5f)
+                }
+                is Motion.Strike -> { val a = at(m.actor); val t = at(m.target); if (a != null && t != null) mid(a, t) else (a ?: t)?.let { it to 2.2f } }
+                is Motion.Special -> { val a = at(m.actor); val t = if (m.target >= 0 && m.target != m.actor) at(m.target) else null; if (a != null && t != null) mid(a, t) else a?.let { it to 2.2f } }
+                is Motion.Activate -> at(m.actor)?.let { it to 2.2f }
+            }
+            if (target != null) moveCam(target.first, target.second, minOf(450, maxOf(0, f.ms / 2)))
+        }
+
+        // Aiming at a target: the camera goes to the middle of the attacker and the target, zoomed so both are on screen.
+        LaunchedEffect(armedTarget) {
+            val v = latestView
+            val t = v.models.firstOrNull { it.id == armedTarget } ?: return@LaunchedEffect
+            val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
+            val tc = Offset(t.pos.x + 0.5f, t.pos.y + 0.5f); val ac = Offset(a.pos.x + 0.5f, a.pos.y + 0.5f)
+            moveCam(Offset((tc.x + ac.x) / 2, (tc.y + ac.y) / 2), zoomFor(Math.abs(tc.x - ac.x) / 2 + 2.5f, Math.abs(tc.y - ac.y) / 2 + 2.5f), 350)
+        }
+
+        // Previewing a unit: frame it together with every enemy it could target.
+        LaunchedEffect(previewId) {
+            val pts = previewFocus ?: return@LaunchedEffect
+            if (previewId == null || pts.isEmpty()) return@LaunchedEffect
+            val minX = pts.minOf { it.x } + 0.5f; val maxX = pts.maxOf { it.x } + 0.5f
+            val minY = pts.minOf { it.y } + 0.5f; val maxY = pts.maxOf { it.y } + 0.5f
+            moveCam(Offset((minX + maxX) / 2, (minY + maxY) / 2), zoomFor((maxX - minX) / 2 + 2.5f, (maxY - minY) / 2 + 2.5f), 400)
+        }
+
+        // The terrain is its own layer in map coordinates (one cell = `base` pixels); panning and zooming only move and scale the finished layer on the
+        // render thread (graphicsLayer). A recorded layer is still replayed every frame, and a whole 37x37 table is tens of thousands of vector draws,
+        // so the layer is kept as a picture instead: `TerrainCache` paints the tiles into a bitmap away from the UI thread whenever what they show
+        // changes (the map, what is highlighted, the detail level, objectives and altars), and a frame then draws one image. The picture holds
+        // `rasterK` pixels per map pixel; zoomed in further than that it would blur, so there the tiles are drawn as vectors again, only those in view.
+        val iconsOn by remember(base) { derivedStateOf { base * zoom.value >= ICON_PX } }
+        val worldW = board.width * base; val worldH = board.height * base
+        val rasterK = (TERRAIN_MAX_PX / maxOf(worldW, worldH, 1f)).coerceIn(1f, 2f)
+        // null while the picture is sharp enough (zoom up to rasterK); zoomed in, the cells in view plus a margin, in steps of 4 cells so that
+        // following the camera re-records the tiles only now and then
+        val window by remember(base, vw, vh, rasterK, board) {
+            derivedStateOf {
+                val z = zoom.value
+                if (z <= rasterK) null else {
+                    val ctr = center.value
+                    val hx = vw / (2 * base * z) + 1; val hy = vh / (2 * base * z) + 1
+                    fun lo(v: Float) = (Math.floor(v / 4.0).toInt() * 4).coerceAtLeast(0)
+                    fun hi(v: Float, n: Int) = (Math.ceil(v / 4.0).toInt() * 4).coerceAtMost(n)
+                    CellWindow(lo(ctr.x - hx), hi(ctr.x + hx, board.width), lo(ctr.y - hy), hi(ctr.y + hy, board.height))
+                }
+            }
+        }
+        val terrainKey = TerrainKey(board, overlays, props, iconsOn, view.objectives, view.objectiveOwners, view.altars)
+        val cache = remember { TerrainCache() }
+        LaunchedEffect(terrainKey, rasterK, base) {
+            if (cache.key == terrainKey && cache.cell == base * rasterK) return@LaunchedEffect
+            val cell = base * rasterK
+            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { renderTerrain(board, view, overlays, cell, if (terrainKey.icons) ICON_PX else 0f, props, density) }
+            cache.set(terrainKey, cell, bmp)
+        }
+        Canvas(
+            Modifier
+                .layout { m, _ -> val pl = m.measure(Constraints.fixed(worldW.roundToInt(), worldH.roundToInt())); layout(0, 0) { pl.place(0, 0) } }
+                .graphicsLayer {
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    val z = zoom.value; val ctr = center.value
+                    scaleX = z; scaleY = z
+                    translationX = vw / 2 - ctr.x * base * z; translationY = vh / 2 - ctr.y * base * z
+                },
+        ) {
+            val w = window
+            val bmp = cache.bitmap
+            if (w == null && bmp != null && cache.key == terrainKey) {
+                drawImage(bmp, dstSize = androidx.compose.ui.unit.IntSize(worldW.roundToInt(), worldH.roundToInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+            } else {
+                // zoomed in, or the picture of what is now shown is still being painted: draw the tiles directly (for the first frames only, when zoomed out)
+                drawBase(board, view, overlays, base, paint, if (iconsOn) ICON_PX else 0f, props, w?.xs ?: (0 until board.width), w?.ys ?: (0 until board.height))
+            }
+        }
+        // Tokens, the route and the effects on top; this layer takes the touches.
+        Canvas(
+            Modifier.fillMaxSize()
+                .pointerInput(board, vw, vh) {
+                    detectTapGestures { o ->
+                        val cp = base * zoom.value
+                        val wx = (o.x - (vw / 2 - center.value.x * cp)) / cp; val wy = (o.y - (vh / 2 - center.value.y * cp)) / cp
+                        val p = Pos(Math.floor(wx.toDouble()).toInt(), Math.floor(wy.toDouble()).toInt())
+                        if (board.inBounds(p)) latestTap(p)
+                    }
+                }
+                .pointerInput(board, vw, vh) {
+                    detectTransformGestures { _, pan, gz, _ ->
+                        scope.launch {
+                            val z = (zoom.value * gz).coerceIn(1f, 4f)
+                            zoom.snapTo(z)
+                            center.snapTo(clamp(Offset(center.value.x - pan.x / (base * z), center.value.y - pan.y / (base * z)), z))
+                        }
+                    }
+                },
+        ) {
+            val z = zoom.value; val ctr = center.value
+            val tx = size.width / 2 - ctr.x * base * z; val ty = size.height / 2 - ctr.y * base * z
+            withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
+                val still = fx == null || progress.value >= 1f
+                if (area != null && still) drawAreaGround(area, base)
+                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, progress.value, previewId)
+                if (area != null && still) drawAreaMarks(area, view, base)
+                if (route != null && still) drawRoute(route, base, paint)
+            }
+        }
+
+        if (legend) Legend(Modifier.align(Alignment.BottomStart).padding(8.dp))
+
+        // caption for the opponent's actions (bottom-centre)
+        if (caption != null) {
+            val shape = RoundedCornerShape(4.dp)
+            Text(
+                caption, color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp, start = 12.dp, end = 12.dp)
+                    .clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, P.crimson, shape).padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun MapButton(label: String, active: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(4.dp)
+    Box(
+        Modifier.height(28.dp).widthIn(min = 30.dp).clip(shape).background(P.iron.copy(alpha = 0.9f), shape)
+            .border(1.dp, if (active) P.brass else P.hair, shape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, color = if (active) P.brass else P.bone, fontWeight = FontWeight.Bold, fontSize = if (label.length > 1) 10.sp else 14.sp) }
+}
+
+@Composable
+internal fun ScenarioPill(v: ViewState, modifier: Modifier) {
+    val shape = RoundedCornerShape(4.dp)
+    Row(
+        modifier.clip(shape).background(P.iron.copy(alpha = 0.88f), shape).border(1.dp, P.hair, shape).padding(horizontal = 6.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Pill(if (v.turn == 0) "⛺" else "⏳ ${v.turn}/${v.maxTurns}", P.brass)
+        if (v.usesVp) {
+            Text("VP", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Pill("${v.vpMine}", P.blue, filled = true)
+            Text(":", color = P.ash)
+            Pill("${v.vpTheirs}", P.crimson, filled = true)
+        }
+    }
+}
+
+@Composable
+private fun Legend(modifier: Modifier) {
+    val shape = RoundedCornerShape(4.dp)
+    val paint = remember { Paint().apply { isAntiAlias = true; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD } }
+    Column(
+        modifier.clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.hair, shape).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("LEGEND", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+        class Key(val t: Terrain, val h: Int, val ob: Int, val look: Look, val label: String)
+        listOf(
+            Key(Terrain.WALL, 0, 0, Look.NONE, "Impassable: walls, lava, landmarks. Blocks movement and sight"),
+            Key(Terrain.COVER, 0, 2, Look.BARREL, "Cover obstacle (barrels, crates, rocks, debris, hedges): up to 2\" high. Harder to hit; does not block sight"),
+            Key(Terrain.COVER, 0, 2, Look.CRATES, "Over 1\" high it must be climbed (risky roll)"),
+            Key(Terrain.BLOCKER, 0, 3, Look.STONE_WALL, "Sight-blocking obstacle (wall fragments, pillars, crate stacks, wrecks): up to 3\" high. Cover, and hides what is behind it from models on the ground"),
+            Key(Terrain.DIFFICULT, 0, 0, Look.NONE, "Difficult: moving costs double"),
+            Key(Terrain.DANGEROUS, 0, 0, Look.NONE, "Dangerous: risky roll or injury. Swamp water is Difficult as well (amber strokes): moving costs double"),
+            Key(Terrain.TRENCH, 0, 0, Look.NONE, "Trench: a 2\"-4\" corridor between two banks of raised ground"),
+            Key(Terrain.OPEN, 3, 0, Look.NONE, "Raised ground (height in inches; levels start at 3\"). Steps of 1\" are free; a bright edge is a sheer face: climbing is risky, drops of 3\"+ hurt"),
+            Key(Terrain.OPEN, 12, 0, Look.NONE, "Tall ground: hills and towers hide what is behind them"),
+        ).forEach { k ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Canvas(Modifier.size(24.dp)) { drawTile(k.t, k.h, 0f, 0f, size.width, false, paint, true, k.ob, k.look) }
+                Text(k.label, color = P.bone, fontSize = 11.sp)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Canvas(Modifier.size(24.dp)) { drawRect(Color(0xFF2A2620)); drawSmoke(0f, 0f, size.width) }
+            Text("Smoke: blocks sight at any height; no effect on movement, no cover", color = P.bone, fontSize = 11.sp)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Canvas(Modifier.size(24.dp)) { drawRect(Color(0xFF2A2620)); drawRect(P.gold, Offset(2f, 2f), Size(size.width - 4f, size.height - 4f), style = Stroke(3f)) }
+            Text("Objective piece: the whole outlined piece is the objective", color = P.bone, fontSize = 11.sp)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.MOVE, 0f, 0f, size.width) }
+            Text("Move (safe)", color = P.bone, fontSize = 11.sp)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.DASH, 0f, 0f, size.width) }
+            Text("Dash (risky roll)", color = P.bone, fontSize = 11.sp)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.RETREAT, 0f, 0f, size.width) }
+            Text("Retreat", color = P.bone, fontSize = 11.sp)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.DEPLOY, 0f, 0f, size.width) }
+            Text("Deployment zone", color = P.bone, fontSize = 11.sp)
+        }
+    }
+}

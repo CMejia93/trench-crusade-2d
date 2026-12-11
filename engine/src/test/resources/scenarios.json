@@ -1,0 +1,112 @@
+{
+ "1": {
+  "attackerId": "azeb-skirmisher",
+  "weaponId": "jezzail",
+  "defenderId": "azeb-skirmisher",
+  "range": "SHORT"
+ },
+ "2": {
+  "attackerId": "azeb-skirmisher",
+  "weaponId": "jezzail",
+  "defenderId": "azeb-skirmisher",
+  "range": "SHORT",
+  "targetInCover": true
+ },
+ "3": {
+  "attackerId": "janissary",
+  "weaponId": "siege-jezzail",
+  "defenderId": "azeb-skirmisher",
+  "range": "LONG"
+ },
+ "4": {
+  "attackerId": "azeb-skirmisher",
+  "weaponId": "jezzail",
+  "defenderId": "sultanate-sapper",
+  "range": "LONG",
+  "targetInCover": true
+ },
+ "5": {
+  "attackerId": "sultanate-sapper",
+  "weaponId": "alaybozan",
+  "defenderId": "azeb-skirmisher",
+  "range": "LONG"
+ },
+ "6": {
+  "attackerId": "azeb-skirmisher",
+  "weaponId": "jezzail",
+  "defenderId": "jabirean-alchemist",
+  "range": "SHORT",
+  "targetInCover": true
+ },
+ "7": {
+  "attackerId": "jabirean-alchemist",
+  "weaponId": "jezzail",
+  "defenderId": "yuzbasi",
+  "range": "SHORT"
+ },
+ "8": {
+  "attackerId": "yuzbasi",
+  "weaponId": "halberd-gun-ranged",
+  "defenderId": "brazen-bull",
+  "range": "SHORT"
+ },
+ "9": {
+  "attackerId": "brazen-bull",
+  "weaponId": "flame-cannon",
+  "defenderId": "yuzbasi",
+  "range": "SHORT",
+  "targetInCover": true
+ },
+ "10": {
+  "attackerId": "azeb-skirmisher",
+  "weaponId": "trench-club",
+  "defenderId": "azeb-skirmisher"
+ },
+ "11": {
+  "attackerId": "lion-of-jabir",
+  "weaponId": "teeth-and-claws",
+  "defenderId": "azeb-skirmisher",
+  "targetDown": true
+ },
+ "12": {
+  "attackerId": "janissary",
+  "weaponId": "trench-club",
+  "defenderId": "yuzbasi",
+  "attackerCharged": true,
+  "enforceLoadout": false
+ },
+ "13": {
+  "attackerId": "brazen-bull",
+  "weaponId": "titan-zulfiqar",
+  "defenderId": "lion-of-jabir"
+ },
+ "14": {
+  "attackerId": "janissary",
+  "weaponId": "great-sword-axe",
+  "defenderId": "brazen-bull"
+ },
+ "15": {
+  "attackerId": "azeb-skirmisher",
+  "weaponId": "jezzail",
+  "defenderId": "janissary",
+  "range": "SHORT",
+  "targetDown": true,
+  "bloodbath": true
+ },
+ "16": {
+  "attackerId": "azeb-flamer",
+  "weaponId": "flamethrower",
+  "defenderId": "azeb-skirmisher"
+ },
+ "17": {
+  "attackerId": "yuzbasi",
+  "weaponId": "halberd-gun-melee",
+  "defenderId": "azeb-skirmisher"
+ },
+ "T1": {
+  "attackerId": "brazen-bull",
+  "weaponId": "trample",
+  "defenderId": "janissary",
+  "targetDown": true
+ }
+}

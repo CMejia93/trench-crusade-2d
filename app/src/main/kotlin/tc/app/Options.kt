@@ -1,0 +1,144 @@
+package tc.app
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import tc.engine.play.SufferingMode
+import tc.engine.play.WrapMode
+
+/** One option row: a switch with a title and a line of explanation. */
+@Composable
+private fun SwitchRow(title: String, note: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(note, color = P.ash, fontSize = 11.sp)
+        }
+        Spacer(Modifier.width(10.dp))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().panel(false).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(title.uppercase(), color = P.brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.08.em)
+        content()
+    }
+}
+
+@Composable
+private fun ChoiceRow(title: String, note: String, content: @Composable RowScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        if (note.isNotEmpty()) Text(note, color = P.ash, fontSize = 11.sp)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), content = content)
+    }
+}
+
+/** Application options. Everything here is saved at once and read by [Settings]. */
+@Composable
+fun OptionsScreen(onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    var pace by remember { mutableStateOf(Settings.pace) }
+    var ask by remember { mutableStateOf(Settings.askBlessing) }
+    var wrap by remember { mutableStateOf(Settings.chargeWrap) }
+    var confirm by remember { mutableStateOf(Settings.confirmLeave) }
+    var bloodAsk by remember { mutableStateOf(Settings.askBloodOnTests) }
+    var suffering by remember { mutableStateOf(Settings.suffering) }
+    var awake by remember { mutableStateOf(Settings.keepAwake) }
+    var immersive by remember { mutableStateOf(Settings.immersive) }
+    var landscape by remember { mutableStateOf(Settings.landscape) }
+    var style by remember { mutableStateOf(Settings.style) }
+    var ducats by remember { mutableStateOf(Settings.ducats) }
+    var sizes by remember { mutableStateOf(Settings.baseSizes) }
+    var games by remember { mutableStateOf(Settings.simGames) }
+    var warbands by remember { mutableStateOf(RosterStore.all(ctx).size) }
+    var presets by remember { mutableStateOf(PresetStore.all(ctx).size) }
+    var confirmClear by remember { mutableStateOf<String?>(null) }
+
+    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(onClick = onBack) { Text("< Menu") }
+        Text("Options", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+
+        Section("In a match") {
+            ChoiceRow("Animation speed", "How long moves, attacks and the opponent's actions are shown. You can still change it during a match.") {
+                listOf("Normal" to 1.0, "Fast" to 0.5, "None" to 0.0).forEach { (l, v) -> Chip(l, pace == v, { pace = v; Settings.setPace(v) }) }
+            }
+            SwitchRow("Ask before spending Blessing Markers", "A prompt before each Success Roll of a model that holds Blessing Markers. Off: only the markers you set aside are spent.", ask) { ask = it; Settings.setAskBlessing(it) }
+            SwitchRow("Ask before enemy Success Rolls", "A window to spend an enemy's Blood Markers (-1 DICE each) before its Dashes, climbs and other Success Rolls that do not attack a model. Off: you only get the choice when you are attacked.", bloodAsk) { bloodAsk = it; Settings.setAskBloodOnTests(it) }
+            ChoiceRow("Charging round the target", "When a charge reaches its target with movement to spare, it may carry on round the target to finish near other enemies.") {
+                listOf("Ask me" to WrapMode.ASK, "Automatic" to WrapMode.AUTO, "Never" to WrapMode.NEVER).forEach { (l, v) -> Chip(l, wrap == v, { wrap = v; Settings.setChargeWrap(v) }) }
+            }
+            ChoiceRow("Sin Marker instead of Blood Marker", "Court warbands (Mortal Suffering): when your Demonic model would place a Blood Marker on an enemy it may take a Sin Marker instead.") {
+                listOf("Ask me" to SufferingMode.ASK, "Sin Marker" to SufferingMode.SIN, "Blood Marker" to SufferingMode.BLOOD).forEach { (l, v) -> Chip(l, suffering == v, { suffering = v; Settings.setSuffering(v) }) }
+            }
+            SwitchRow("Confirm before leaving a match", "Asks before the Back button abandons a game in progress.", confirm) { confirm = it; Settings.setConfirmLeave(it) }
+        }
+
+        Section("Display") {
+            SwitchRow("Keep the screen on", "The screen does not dim or lock during a match.", awake) { awake = it; Settings.setKeepAwake(it) }
+            SwitchRow("Full screen in matches", "Hides the status and navigation bars (swipe from the edge to bring them back).", immersive) { immersive = it; Settings.setImmersive(it) }
+            SwitchRow("Lock matches to landscape", "Off: the match follows the phone's rotation.", landscape) { landscape = it; Settings.setLandscape(it) }
+        }
+
+        Section("Defaults for new games") {
+            ChoiceRow("AI style", "") {
+                STYLES.forEach { st -> Chip(st.name, style === st, { style = st; Settings.setStyle(st) }) }
+            }
+            ChoiceRow("Ducats per warband", "") {
+                DUCATS.forEach { d -> Chip("$d", ducats == d, { ducats = d; Settings.setDucats(d) }) }
+            }
+            SwitchRow("Base sizes", "Bases of 40-60 mm take room: models keep their distance and large ones are reached from further away.", sizes) { sizes = it; Settings.setBaseSizes(it) }
+            ChoiceRow("Simulator: games per run", "") {
+                listOf(100, 300, 1000).forEach { n -> Chip("$n", games == n, { games = n; Settings.setSimGames(n) }) }
+            }
+        }
+
+        Section("Saved data") {
+            Text("$warbands saved warband${if (warbands == 1) "" else "s"}, $presets saved preset${if (presets == 1) "" else "s"}.", color = P.bone, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TacticalButton("Clear warbands", { confirmClear = "warbands" }, Modifier.weight(1f), color = P.crimson, filled = false, enabled = warbands > 0)
+                TacticalButton("Clear presets", { confirmClear = "presets" }, Modifier.weight(1f), color = P.crimson, filled = false, enabled = presets > 0)
+            }
+            TacticalButton("Reset all options", {
+                Settings.resetAll(ctx)
+                pace = Settings.pace; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; suffering = Settings.suffering
+                awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
+                style = Settings.style; ducats = Settings.ducats; sizes = Settings.baseSizes; games = Settings.simGames
+            }, Modifier.fillMaxWidth(), filled = false)
+        }
+
+        Section("About") {
+            Text("Trench Crusade 2D Alpha", color = P.bone, fontWeight = FontWeight.Bold)
+            Text("Rules v1.1. Fan-made tool: it is not affiliated with the game's publisher.", color = P.ash, fontSize = 12.sp)
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+
+    confirmClear?.let { what ->
+        AlertDialog(
+            onDismissRequest = { confirmClear = null },
+            title = { Text("Clear saved $what?") },
+            text = { Text(if (what == "warbands") "All $warbands saved warbands are deleted from this device. The sample warbands stay." else "All $presets saved presets are deleted from this device.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (what == "warbands") { RosterStore.all(ctx).forEach { RosterStore.delete(ctx, it.name) }; warbands = RosterStore.all(ctx).size }
+                    else { PresetStore.all(ctx).forEach { PresetStore.delete(ctx, it.key) }; presets = PresetStore.all(ctx).size }
+                    confirmClear = null
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = null }) { Text("Cancel") } },
+        )
+    }
+}

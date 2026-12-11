@@ -1,0 +1,66 @@
+# Rules audit: general rules and mechanics against the Digital Rulebook V1.1
+
+**Source of truth:** `Trench-Crusade-Digital-Rulebook_V1.1.pdf` (pages 6-44) and, for Sin Markers, the Court of the Seven-Headed Serpent Compendium (p.6). Everything from the 1.0.2 books and the community changelog is set aside: where this document and an older note disagree, this document wins. Page numbers are PDF pages. Rules are paraphrased, not quoted.
+
+Scope: bless/sin/blood markers, initiative and turn flow, movement and terrain, ranged and melee combat, injuries, morale. Faction content (warband lists, special rules, Battlekit that only a faction has) is **not** validated yet: that is the compendium pass.
+
+## Matches (checked, no change)
+| Rule | Page | Engine |
+|---|---|---|
+| Blood and Blessing Markers cap at 6; extra ones are ignored | 14 | setters cap at 6 |
+| Blessing spent: +1 DICE on a roll, or -1 INJURY DICE against an Injury Roll | 14 | yes |
+| Blood spent by the opponent: -1 DICE on a roll, +1 INJURY DICE | 14 | yes |
+| Bloodbath Roll: 6 Blood Markers (3 if the target is Down), never below 2 | 22 | `bloodbathCost` |
+| Down: ends the activation, -1 DICE, +1 INJURY DICE in melee, stands up at half Movement, ledge Success Roll | 23 | yes |
+| Initiative: fewest models standing, roll-off on a tie | 16 | yes |
+| Morale: half the warband (rounded up) Down or Out; Shaken; second failure loses; LEADER +1 DICE | 23, 26 | yes |
+| Charge Bonus D6 added to Movement, cap 12"; Diving Charge Risky roll | 18, 22 | yes |
+| Injury Modifier cap of -3 in total | 10 | `ARMOUR_CAP` |
+| Falling: Injury Roll with +1 INJURY DICE per 3" | 20 | yes |
+| Sin Markers: cap 6 per model, tracked per model, spent from any friendly DEMONIC model | Court 6 | yes |
+| Mortal Suffering is a choice ("can instead") | Court 6 | `BloodChooser.mortalSuffering` |
+| Stream = Difficult only, river = Dangerous only | 30 | fixed in commit 90 (see below) |
+| Dash is a Risky roll before moving; Charge target within 12" and visible | 17-18 | yes |
+
+## Fixed in commit 90
+| # | Rule | Page | Was | Now |
+|---|---|---|---|---|
+| D4 | A DEADLY Injury Roll converted to a Bloodbath Roll uses 4D6 | 22 | 3D6 | `Injury.base` = 4 |
+| D5 | A stream is Difficult only; a river is Dangerous only. (Swamp is listed under both, so it keeps both for now.) | 19, 29, 30 | rivers and streams were both | rivers cost 1" per cell and still need the Risky roll; streams cost double |
+| D3 | Trench walls up to 3" high are Open terrain; other sheer surfaces over 1" are climbed | 19 | a 3" trench bank was a Risky climb and a Fall | no climb, no Fall, no extra cost between a trench cell and the ground beside it (3" or less) |
+| D6 | Shooting from a position at least 3" above the target: +1 DICE | 21 | missing | added (ranged only, ground height) |
+| D7 | Defended Obstacle: -1 DICE in melee against a target in cover from the attacker (the COVER keyword gives it too) | 21, 25 | melee had no cover | same cover test as ranged; IGNORE COVER lifts the ranged penalty only |
+| D8 | Shooting into melee: on a D6 of 1-3 the shooter picks one of its own models within 1" of the enemy, in sight and in range; if none qualifies the attack fails | 20 | random friend, no sight or range check | the shooter chooses (a prompt for a human, the cheapest model for the AI); no valid model = the attack fails |
+| D9 | A free strike is triggered by any movement that takes a model out of an enemy's 1", forced moves included | 18 | only Retreat | also Tormentor Chain drag and Disposable Rocket blow-back |
+| D1 | The Initiative holder chooses who makes the first Activation | 16 | always the holder | prompt for a human (go first / let them go first); the AI keeps going first |
+| - | Sounding the Retreat: after a failed Morale Check a warband may flee at once instead of becoming Shaken | 23 | missing | prompt for a human; the AI never does |
+| - | Interposing Enemy Models: a charge may not pass within 1" of another enemy; that enemy must be charged instead, even unseen | 18 | the route simply went round | the nearest enemy can be charged round the others; any other target needs a shortest route that stays clear, otherwise the enemy in the way is the target (also when not visible) |
+
+Rulings made with the player: trench walls up to 3" are Open (D3); swamps stay both Dangerous and Difficult (D5); the nearest enemy may be charged by routing round others, any other target must use the shortest route (charge routing); the retreat is a human-only button.
+
+## Open
+- **Charge range:** the rulebook says the target is within 12". The engine uses straight-line distance for the target and 12" of route for the movement. Left as is.
+- **Swamp:** listed under Difficult (p.19) and Dangerous (p.29). Both kept.
+- **Battlekit in the rulebook but not in the data:** Anti-Tank Hammer, Molotov Cocktail, Holy Icon Shield, Blessed Icon, Tracer Bullets, Incendiary Ammunition, Hellbound Soul Contract, Infernal Brand. Which warbands may take them is a compendium question.
+- **Perversion of God's Laws (Court 6):** the opponent chooses whether to remove a Sin Marker instead of placing a Blood Marker; the engine decides automatically. Compendium pass.
+- **Map generation spec** (`trench_crusade_1_1_tournament_map_generation_spec.md`) is not part of the PDF package and has not been checked against it.
+
+## Quickstart guide (commit 91)
+The official Quickstart Rules (4 pages) are in the app as a paraphrased guide: menu button "Quickstart rules", and a "?" button in the match sidebar. The Success and Injury tables are generated from `SuccessRoll.classify` and `Injury.classify`, and `QuickstartTest` pins them to the printed tables, so the guide cannot drift from the engine.
+
+Checked against the rulebook while writing it: everything in the booklet agrees with the Digital Rulebook except one typo. The booklet's Blood Markers paragraph says a marker spent on an Injury Roll adds "-1 INJURY DICE"; the rulebook (p.14) and the booklet's own modifier list say +1 INJURY DICE, which is what the engine does and what the guide says.
+
+## Not yet covered
+Scenarios (rulebook pp.76-98), Campaign rules, and every compendium (Court, Sultanate, New Antioch and the rest).
+
+## SKIRMISHER (Keywords Glossary), added after commit110
+The rule: a model with the Keyword that is selected as the target of a charge can evade before the charge move, if it is not within 1" of an enemy. It rolls a D3, moves that many inches and finishes more than 1" from all enemies. If that leaves a model interposed, the charger must charge that model instead.
+
+Readings used by the engine:
+- "Move that many inches" is a move of up to that length.
+- A Down model cannot evade (Down Results: it cannot be moved for any reason).
+- The evade happens before the Charge Bonus is rolled. A Diving Charge that can no longer land on its target becomes an ordinary charge.
+- The evade route never climbs, falls or enters Dangerous or mined ground.
+- A model forced into the way that also has SKIRMISHER may evade too, once per model per charge.
+
+Choices: the engine decides for AI and human alike (evade a stronger fighter when it lowers the charger's chance by 15 points or more; stay on a scoring objective). `BloodChooser.evade` / `evadeTo` are the hooks for a human prompt, which the app does not have yet. Only a few destinations are compared (the farthest, and the farthest beside a friend). The AI and the charge odds shown use the same numbers (`GameState.evadeOdds`). Tests: `SkirmisherTest`.

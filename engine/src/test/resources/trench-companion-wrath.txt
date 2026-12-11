@@ -1,0 +1,510 @@
+- Import TrenchCompanion JSON to create a warband, only use the data in the json to identify the model and its equipment and weapons
+	- {
+	    "warband-id": 444474,  
+	    "warband-url": "https://trench-companion.com/warband/detail/444474",  
+	    "warband-name": "700 - Wrath",  
+	    "ducat-bank": 0,  
+	    "glory-bank": 0,  
+	    "ducat-rating": 700,  
+	    "glory-rating": 0,  
+	    "models": [  
+	      {  
+	        "model-name": "Pit Locust",  
+	        "model-id": "md_pitlocust",  
+	        "name": "Pit Locust",  
+	        "stat-move": "8"/Flying",  
+	        "stat-melee": "+2",  
+	        "stat-ranged": "0",  
+	        "stat-armour": "-2",  
+	        "cost": {  
+	          "ducats": 90,  
+	          "glory": 0  
+	        },  
+	        "equipment": [  
+	          {  
+	            "equipment-name": "Reinforced Armour",  
+	            "equipment-id": "eq_reinforcedarmour",  
+	            "equipment-type": "armour",  
+	            "equipment-abilities": []  
+	          },  
+	          {  
+	            "equipment-name": "Unarmed",  
+	            "equipment-id": "eq_unarmed_nopenalty",  
+	            "equipment-type": "melee weapon",  
+	            "equipment-abilities": []  
+	          }  
+	        ],  
+	        "abilities": [  
+	          {  
+	            "ability-name": "Insectile Stingers",  
+	            "ability-id": "ab_poisonstingers_wrath"  
+	          }  
+	        ],  
+	        "upgrades": [],  
+	        "advancements": [],  
+	        "injuries": [],  
+	        "keywords": [  
+	          {  
+	            "keyword-name": "THE COURT",  
+	            "keyword-id": "kw_thecourt"  
+	          },  
+	          {  
+	            "keyword-name": "DEMONIC",  
+	            "keyword-id": "kw_demonic"  
+	          },  
+	          {  
+	            "keyword-name": "FEAR",  
+	            "keyword-id": "kw_fear"  
+	          },  
+	          {  
+	            "keyword-name": "FLYING",  
+	            "keyword-id": "kw_flying"  
+	          },  
+	          {  
+	            "keyword-name": "NEGATE FIRE",  
+	            "keyword-id": "kw_negate_kw_fire"  
+	          }  
+	        ]  
+	      },  
+	      {  
+	        "model-name": "Praetor",  
+	        "model-id": "md_praetor",  
+	        "name": "Praetor",  
+	        "stat-move": "8"/Flying",  
+	        "stat-melee": "+3",  
+	        "stat-ranged": "+3",  
+	        "stat-armour": "-2",  
+	        "cost": {  
+	          "ducats": 223,  
+	          "glory": 0  
+	        },  
+	        "equipment": [  
+	          {  
+	            "equipment-name": "Lesser Mark of Cain",  
+	            "equipment-id": "eq_lessermarkofcain",  
+	            "equipment-type": "equipment",  
+	            "equipment-abilities": [  
+	              {  
+	                "ability-name": "Undying Fire",  
+	                "ability-id": "ab_murderer"  
+	              }  
+	            ]  
+	          },  
+	          {  
+	            "equipment-name": "Reinforced Armour",  
+	            "equipment-id": "eq_reinforcedarmour",  
+	            "equipment-type": "armour",  
+	            "equipment-abilities": []  
+	          },  
+	          {  
+	            "equipment-name": "Incendiary Grenades",  
+	            "equipment-id": "eq_incendiarygrenades",  
+	            "equipment-type": "grenade",  
+	            "equipment-abilities": [  
+	              {  
+	                "ability-name": "Liquid Fire",  
+	                "ability-id": "ab_liquidfire"  
+	              }  
+	            ]  
+	          },  
+	          {  
+	            "equipment-name": "Hellblade",  
+	            "equipment-id": "eq_hellblade",  
+	            "equipment-type": "melee weapon",  
+	            "equipment-abilities": []  
+	          },  
+	          {  
+	            "equipment-name": "Trench Club",  
+	            "equipment-id": "eq_trenchclub",  
+	            "equipment-type": "melee weapon",  
+	            "equipment-abilities": []  
+	          }  
+	        ],  
+	        "abilities": [  
+	          {  
+	            "ability-name": "Goetic Power",  
+	            "ability-id": "ab_goetics_praetor"  
+	          },  
+	          {  
+	            "ability-name": "Beacon of Corruption",  
+	            "ability-id": "ab_beaconofcorruption"  
+	          }  
+	        ],  
+	        "upgrades": [  
+	          {  
+	            "upgrade-name": "Black Heart",  
+	            "upgrade-id": "up_goetic_greed_blackheart"  
+	          },  
+	          {  
+	            "upgrade-name": "Charge of Hatred",  
+	            "upgrade-id": "up_goetic_wrath_chargeofhatred"  
+	          }  
+	        ],  
+	        "advancements": [],  
+	        "injuries": [],  
+	        "keywords": [  
+	          {  
+	            "keyword-name": "TOUGH",  
+	            "keyword-id": "kw_tough"  
+	          },  
+	          {  
+	            "keyword-name": "STRONG",  
+	            "keyword-id": "kw_strong"  
+	          },  
+	          {  
+	            "keyword-name": "FEAR",  
+	            "keyword-id": "kw_fear"  
+	          },  
+	          {  
+	            "keyword-name": "THE COURT",  
+	            "keyword-id": "kw_thecourt"  
+	          },  
+	          {  
+	            "keyword-name": "DEMONIC",  
+	            "keyword-id": "kw_demonic"  
+	          },  
+	          {  
+	            "keyword-name": "LEADER",  
+	            "keyword-id": "kw_leader"  
+	          },  
+	          {  
+	            "keyword-name": "ELITE",  
+	            "keyword-id": "kw_elite"  
+	          },  
+	          {  
+	            "keyword-name": "FLYING",  
+	            "keyword-id": "kw_flying"  
+	          },  
+	          {  
+	            "keyword-name": "NEGATE HEAVY",  
+	            "keyword-id": "kw_negate_kw_heavy"  
+	          },  
+	          {  
+	            "keyword-name": "NEGATE FIRE",  
+	            "keyword-id": "kw_negate_kw_fire"  
+	          }  
+	        ]  
+	      },  
+	      {  
+	        "model-name": "Sorcerer",  
+	        "model-id": "md_sorcerer",  
+	        "name": "Sorcerer",  
+	        "stat-move": "6"/Flying",  
+	        "stat-melee": "+1",  
+	        "stat-ranged": "+1",  
+	        "stat-armour": "-2",  
+	        "cost": {  
+	          "ducats": 125,  
+	          "glory": 0  
+	        },  
+	        "equipment": [  
+	          {  
+	            "equipment-name": "Trench Shield",  
+	            "equipment-id": "eq_trenchshield",  
+	            "equipment-type": "shield",  
+	            "equipment-abilities": []  
+	          },  
+	          {  
+	            "equipment-name": "Standard Armour",  
+	            "equipment-id": "eq_standardarmour",  
+	            "equipment-type": "armour",  
+	            "equipment-abilities": []  
+	          },  
+	          {  
+	            "equipment-name": "Musical Instrument",  
+	            "equipment-id": "eq_musicalinstrument",  
+	            "equipment-type": "equipment",  
+	            "equipment-abilities": [  
+	              {  
+	                "ability-name": "Fanfare",  
+	                "ability-id": "ab_fanfare"  
+	              }  
+	            ]  
+	          }  
+	        ],  
+	        "abilities": [  
+	          {  
+	            "ability-name": "Goetic Magic",  
+	            "ability-id": "ab_goetics_sorcerer"  
+	          },  
+	          {  
+	            "ability-name": "Burning Inferno",  
+	            "ability-id": "ab_burninginferno"  
+	          }  
+	        ],  
+	        "upgrades": [],  
+	        "advancements": [],  
+	        "injuries": [],  
+	        "keywords": [  
+	          {  
+	            "keyword-name": "THE COURT",  
+	            "keyword-id": "kw_thecourt"  
+	          },  
+	          {  
+	            "keyword-name": "DEMONIC",  
+	            "keyword-id": "kw_demonic"  
+	          },  
+	          {  
+	            "keyword-name": "ELITE",  
+	            "keyword-id": "kw_elite"  
+	          },  
+	          {  
+	            "keyword-name": "FEAR",  
+	            "keyword-id": "kw_fear"  
+	          },  
+	          {  
+	            "keyword-name": "FLYING",  
+	            "keyword-id": "kw_flying"  
+	          },  
+	          {  
+	            "keyword-name": "NEGATE FIRE",  
+	            "keyword-id": "kw_negate_kw_fire"  
+	          }  
+	        ]  
+	      },  
+	      {  
+	        "model-name": "Pit Locust",  
+	        "model-id": "md_pitlocust",  
+	        "name": "Pit Locust",  
+	        "stat-move": "8"/Flying",  
+	        "stat-melee": "+2",  
+	        "stat-ranged": "0",  
+	        "stat-armour": "-2",  
+	        "cost": {  
+	          "ducats": 90,  
+	          "glory": 0  
+	        },  
+	        "equipment": [  
+	          {  
+	            "equipment-name": "Reinforced Armour",  
+	            "equipment-id": "eq_reinforcedarmour",  
+	            "equipment-type": "armour",  
+	            "equipment-abilities": []  
+	          },  
+	          {  
+	            "equipment-name": "Unarmed",  
+	            "equipment-id": "eq_unarmed_nopenalty",  
+	            "equipment-type": "melee weapon",  
+	            "equipment-abilities": []  
+	          }  
+	        ],  
+	        "abilities": [  
+	          {  
+	            "ability-name": "Insectile Stingers",  
+	            "ability-id": "ab_poisonstingers_wrath"  
+	          }  
+	        ],  
+	        "upgrades": [],  
+	        "advancements": [],  
+	        "injuries": [],  
+	        "keywords": [  
+	          {  
+	            "keyword-name": "THE COURT",  
+	            "keyword-id": "kw_thecourt"  
+	          },  
+	          {  
+	            "keyword-name": "DEMONIC",  
+	            "keyword-id": "kw_demonic"  
+	          },  
+	          {  
+	            "keyword-name": "FEAR",  
+	            "keyword-id": "kw_fear"  
+	          },  
+	          {  
+	            "keyword-name": "FLYING",  
+	            "keyword-id": "kw_flying"  
+	          },  
+	          {  
+	            "keyword-name": "NEGATE FIRE",  
+	            "keyword-id": "kw_negate_kw_fire"  
+	          }  
+	        ]  
+	      },  
+	      {  
+	        "model-name": "Yoke Fiend",  
+	        "model-id": "md_yokefiend",  
+	        "name": "Yoke Fiend",  
+	        "stat-move": "6"/Infantry",  
+	        "stat-melee": "+1",  
+	        "stat-ranged": "0",  
+	        "stat-armour": "-1",  
+	        "cost": {  
+	          "ducats": 84,  
+	          "glory": 0  
+	        },  
+	        "equipment": [  
+	          {  
+	            "equipment-name": "Flamethrower",  
+	            "equipment-id": "eq_flamethrower",  
+	            "equipment-type": "ranged weapon",  
+	            "equipment-abilities": []  
+	          },  
+	          {  
+	            "equipment-name": "Trench Club",  
+	            "equipment-id": "eq_trenchclub",  
+	            "equipment-type": "melee weapon",  
+	            "equipment-abilities": []  
+	          },  
+	          {  
+	            "equipment-name": "Standard Armour",  
+	            "equipment-id": "eq_standardarmour",  
+	            "equipment-type": "armour",  
+	            "equipment-abilities": []  
+	          },  
+	          {  
+	            "equipment-name": "Trench Knife",  
+	            "equipment-id": "eq_knifedagger",  
+	            "equipment-type": "melee weapon",  
+	            "equipment-abilities": []  
+	          }  
+	        ],  
+	        "abilities": [  
+	          {  
+	            "ability-name": "Glory Lost",  
+	            "ability-id": "ab_glorylost"  
+	          },  
+	          {  
+	            "ability-name": "Wrathful",  
+	            "ability-id": "ab_wrathful"  
+	          }  
+	        ],  
+	        "upgrades": [],  
+	        "advancements": [],  
+	        "injuries": [],  
+	        "keywords": [  
+	          {  
+	            "keyword-name": "NEGATE DIFFICULT TERRAIN",  
+	            "keyword-id": "kw_negate_kw_difficultterrain"  
+	          },  
+	          {  
+	            "keyword-name": "THE COURT",  
+	            "keyword-id": "kw_thecourt"  
+	          },  
+	          {  
+	            "keyword-name": "DEMONIC",  
+	            "keyword-id": "kw_demonic"  
+	          },  
+	          {  
+	            "keyword-name": "NEGATE FIRE",  
+	            "keyword-id": "kw_negate_kw_fire"  
+	          }  
+	        ]  
+	      },  
+	      {  
+	        "model-name": "Yoke Fiend",  
+	        "model-id": "md_yokefiend",  
+	        "name": "Yoke Fiend",  
+	        "stat-move": "6"/Infantry",  
+	        "stat-melee": "+1",  
+	        "stat-ranged": "0",  
+	        "stat-armour": "0",  
+	        "cost": {  
+	          "ducats": 44,  
+	          "glory": 0  
+	        },  
+	        "equipment": [  
+	          {  
+	            "equipment-name": "Trench Club",  
+	            "equipment-id": "eq_trenchclub",  
+	            "equipment-type": "melee weapon",  
+	            "equipment-abilities": []  
+	          },  
+	          {  
+	            "equipment-name": "Pistol",  
+	            "equipment-id": "eq_pistolrevolver",  
+	            "equipment-type": "ranged weapon",  
+	            "equipment-abilities": []  
+	          }  
+	        ],  
+	        "abilities": [  
+	          {  
+	            "ability-name": "Glory Lost",  
+	            "ability-id": "ab_glorylost"  
+	          },  
+	          {  
+	            "ability-name": "Wrathful",  
+	            "ability-id": "ab_wrathful"  
+	          }  
+	        ],  
+	        "upgrades": [],  
+	        "advancements": [],  
+	        "injuries": [],  
+	        "keywords": [  
+	          {  
+	            "keyword-name": "NEGATE DIFFICULT TERRAIN",  
+	            "keyword-id": "kw_negate_kw_difficultterrain"  
+	          },  
+	          {  
+	            "keyword-name": "THE COURT",  
+	            "keyword-id": "kw_thecourt"  
+	          },  
+	          {  
+	            "keyword-name": "DEMONIC",  
+	            "keyword-id": "kw_demonic"  
+	          },  
+	          {  
+	            "keyword-name": "NEGATE FIRE",  
+	            "keyword-id": "kw_negate_kw_fire"  
+	          }  
+	        ]  
+	      },  
+	      {  
+	        "model-name": "Yoke Fiend",  
+	        "model-id": "md_yokefiend",  
+	        "name": "Yoke Fiend",  
+	        "stat-move": "6"/Infantry",  
+	        "stat-melee": "+1",  
+	        "stat-ranged": "0",  
+	        "stat-armour": "0",  
+	        "cost": {  
+	          "ducats": 44,  
+	          "glory": 0  
+	        },  
+	        "equipment": [  
+	          {  
+	            "equipment-name": "Trench Club",  
+	            "equipment-id": "eq_trenchclub",  
+	            "equipment-type": "melee weapon",  
+	            "equipment-abilities": []  
+	          },  
+	          {  
+	            "equipment-name": "Pistol",  
+	            "equipment-id": "eq_pistolrevolver",  
+	            "equipment-type": "ranged weapon",  
+	            "equipment-abilities": []  
+	          }  
+	        ],  
+	        "abilities": [  
+	          {  
+	            "ability-name": "Glory Lost",  
+	            "ability-id": "ab_glorylost"  
+	          },  
+	          {  
+	            "ability-name": "Wrathful",  
+	            "ability-id": "ab_wrathful"  
+	          }  
+	        ],  
+	        "upgrades": [],  
+	        "advancements": [],  
+	        "injuries": [],  
+	        "keywords": [  
+	          {  
+	            "keyword-name": "NEGATE DIFFICULT TERRAIN",  
+	            "keyword-id": "kw_negate_kw_difficultterrain"  
+	          },  
+	          {  
+	            "keyword-name": "THE COURT",  
+	            "keyword-id": "kw_thecourt"  
+	          },  
+	          {  
+	            "keyword-name": "DEMONIC",  
+	            "keyword-id": "kw_demonic"  
+	          },  
+	          {  
+	            "keyword-name": "NEGATE FIRE",  
+	            "keyword-id": "kw_negate_kw_fire"  
+	          }  
+	        ]  
+	      }  
+	    ]  
+	  }

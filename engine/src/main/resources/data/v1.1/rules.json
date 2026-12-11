@@ -1,0 +1,3628 @@
+{
+ "rulesVersion": "1.1",
+ "items": [
+  {
+   "id": "standard-armour",
+   "name": "Standard Armour",
+   "cost": 15,
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 1,
+     "scope": "DEFENDING"
+    }
+   ],
+   "tags": [
+    "ARMOUR",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "ARMOURY:SULTANATE"
+   ]
+  },
+  {
+   "id": "reinforced-armour",
+   "name": "Reinforced Armour",
+   "cost": 40,
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 2,
+     "scope": "DEFENDING"
+    }
+   ],
+   "tags": [
+    "ARMOUR",
+    "REQ:ELITE+mech-infantry",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "ARMOURY:SULTANATE",
+    "REQ-SULTANATE:ELITE+janissary"
+   ]
+  },
+  {
+   "id": "trench-shield",
+   "name": "Trench Shield",
+   "cost": 10,
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 1,
+     "scope": "DEFENDING"
+    }
+   ],
+   "tags": [
+    "SHIELD",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "SHIELD COMBO",
+    "ARMOURY:SULTANATE"
+   ]
+  },
+  {
+   "id": "corrosive-ammunition",
+   "name": "Corrosive Ammunition",
+   "cost": 10,
+   "tags": [
+    "AMMUNITION",
+    "ARMOUR PIERCING",
+    "EQUIPMENT",
+    "LIMIT:5",
+    "ARMOURY:SULTANATE"
+   ],
+   "onlyWeapons": [
+    "alaybozan",
+    "halberd-gun-ranged",
+    "jezzail",
+    "siege-jezzail"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR_PIERCING",
+     "when": [
+      "RANGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "alchemical-ammunition",
+   "name": "Alchemical Ammunition",
+   "cost": 3,
+   "tags": [
+    "AMMUNITION",
+    "EQUIPMENT",
+    "ARMOURY:SULTANATE"
+   ],
+   "onlyWeapons": [
+    "alaybozan",
+    "halberd-gun-ranged",
+    "jezzail",
+    "siege-jezzail"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1,
+     "when": [
+      "RANGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cloak-of-alamut",
+   "name": "Cloak of Alamut",
+   "cost": 25,
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "RANGED",
+      "TARGET_IN_COVER"
+     ]
+    }
+   ],
+   "tags": [
+    "EQUIPMENT",
+    "REQ:ELITE",
+    "LIMIT:1",
+    "ARMOURY:SULTANATE"
+   ]
+  },
+  {
+   "id": "mubarizun",
+   "name": "Mubarizun",
+   "cost": 0,
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1,
+     "when": [
+      "TARGET_TOUGH"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "artificial-life",
+   "name": "Artificial Life",
+   "cost": 0,
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": -1,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "fear",
+   "name": "FEAR",
+   "cost": 5,
+   "effects": [
+    {
+     "stat": "FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "fear-innate",
+   "name": "FEAR",
+   "cost": 0,
+   "effects": [
+    {
+     "stat": "FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "negate-fear",
+   "name": "NEGATE FEAR",
+   "cost": 0,
+   "effects": [
+    {
+     "stat": "NEGATE_FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "musical-instrument",
+   "name": "Musical Instrument",
+   "cost": 15,
+   "tags": [
+    "HELD",
+    "MUSICAL INSTRUMENT",
+    "EQUIPMENT",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "ARMOURY:SULTANATE"
+   ]
+  },
+  {
+   "id": "mehteran",
+   "name": "Mehterân",
+   "cost": 0,
+   "tags": [
+    "DASH BONUS"
+   ]
+  },
+  {
+   "id": "tough",
+   "name": "TOUGH",
+   "cost": 0,
+   "effects": [
+    {
+     "stat": "TOUGH",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "light-skirmishers",
+   "name": "Light Skirmishers",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:SULTANATE",
+    "SKIRMISHER",
+    "KEYWORD:SKIRMISHER",
+    "REQ-SULTANATE:azeb-skirmisher+azeb-flamer"
+   ]
+  },
+  {
+   "id": "infernal-iron-armour",
+   "name": "Infernal Iron Armour",
+   "cost": 0,
+   "tags": [
+    "IMPERVIOUS",
+    "ARMOUR",
+    "ARMOURY:COURT",
+    "REQ:hell-knight"
+   ],
+   "effects": [
+    {
+     "stat": "IMPERVIOUS_ARMOUR",
+     "amount": 2,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "combat-helmet",
+   "name": "Combat Helmet",
+   "cost": 5,
+   "tags": [
+    "NEGATE SHRAPNEL",
+    "EQUIPMENT",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "HEADGEAR",
+    "ARMOURY:SULTANATE"
+   ]
+  },
+  {
+   "id": "gas-mask",
+   "name": "Gas Mask",
+   "cost": 5,
+   "tags": [
+    "NEGATE GAS",
+    "EQUIPMENT",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "ARMOURY:SULTANATE"
+   ]
+  },
+  {
+   "id": "crown-of-hellfire",
+   "name": "Crown of Hellfire",
+   "cost": 15,
+   "tags": [
+    "SEARING FLAMES",
+    "EQUIPMENT",
+    "ARMOURY:COURT",
+    "REQ:ELITE+pit-locust"
+   ]
+  },
+  {
+   "id": "restraining-muzzle",
+   "name": "Restraining Muzzle",
+   "cost": 10,
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1,
+     "when": [
+      "RANGED"
+     ]
+    }
+   ],
+   "tags": [
+    "EQUIPMENT",
+    "ARMOURY:COURT",
+    "REQ:yoke-fiend",
+    "LIMIT:3"
+   ]
+  },
+  {
+   "id": "troop-flag",
+   "name": "Troop Flag",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "LIMIT-COURT:1",
+    "ARMOURY:SULTANATE",
+    "LIMIT-SULTANATE:1"
+   ],
+   "glory": 1
+  },
+  {
+   "id": "unholy-relic",
+   "name": "Unholy Relic",
+   "cost": 15,
+   "tags": [
+    "EQUIPMENT",
+    "ARMOURY:COURT",
+    "KEYWORD:FEAR"
+   ],
+   "effects": [
+    {
+     "stat": "FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "unholy-trinket",
+   "name": "Unholy Trinket",
+   "cost": 15,
+   "tags": [
+    "EQUIPMENT",
+    "ARMOURY:COURT"
+   ]
+  },
+  {
+   "id": "law-of-hell",
+   "name": "Law of Hell",
+   "cost": 0,
+   "tags": [
+    "LAW OF HELL"
+   ]
+  },
+  {
+   "id": "blood-magic",
+   "name": "Blood Magic (Spell, cost 1)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "SPELL"
+   ]
+  },
+  {
+   "id": "blessing-serpent-moon",
+   "name": "Blessing of the Serpent Moon (Spell, cost 2/4/6)",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "WHO:SORCERER"
+   ]
+  },
+  {
+   "id": "oracle-beast-cloak",
+   "name": "Oracle Beast Cloak (Spell, cost 3)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "SPELL"
+   ]
+  },
+  {
+   "id": "burning-inferno",
+   "name": "Burning Inferno (Spell, cost 1-3 Sin Markers)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "INNATE",
+    "WHO:SORCERER",
+    "COST:1-3"
+   ]
+  },
+  {
+   "id": "slavemaster",
+   "name": "Slavemaster",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "WHO:ELITE",
+    "COST:1"
+   ]
+  },
+  {
+   "id": "blind-rage",
+   "name": "Blind Rage",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "WHO:ELITE",
+    "LIMIT:3",
+    "VARIANT-ITEM:wrath"
+   ]
+  },
+  {
+   "id": "charge-of-hatred",
+   "name": "Charge of Hatred",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "WHO:ELITE",
+    "LIMIT:3",
+    "VARIANT-ITEM:wrath"
+   ]
+  },
+  {
+   "id": "lesser-mark-of-cain",
+   "name": "Lesser Mark of Cain",
+   "cost": 25,
+   "tags": [
+    "EQUIPMENT",
+    "REQ:ELITE",
+    "LIMIT:1",
+    "VARIANT-ITEM:wrath"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": -1,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "coveted-position",
+   "name": "Coveted Position",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "COST:2",
+    "VARIANT-ITEM:envy",
+    "LIMIT:2",
+    "WHO:ELITE"
+   ]
+  },
+  {
+   "id": "envious-eyes",
+   "name": "Envious Eyes",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:envy",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "what-is-yours-is-mine",
+   "name": "What is Yours is Mine",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "WHO:ELITE",
+    "VARIANT-ITEM:envy",
+    "COST:1-3"
+   ]
+  },
+  {
+   "id": "call-of-the-flesh",
+   "name": "Call of the Flesh",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "WHO:PRAETOR+SORCERER",
+    "COST:2",
+    "VARIANT-ITEM:lust"
+   ]
+  },
+  {
+   "id": "exquisite-pain",
+   "name": "Exquisite Pain",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "WHO:ELITE",
+    "VARIANT-ITEM:lust",
+    "LIMIT:3",
+    "COST:1-3"
+   ]
+  },
+  {
+   "id": "forbidden-pleasures",
+   "name": "Forbidden Pleasures",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "WHO:PRAETOR+SORCERER",
+    "VARIANT-ITEM:lust"
+   ]
+  },
+  {
+   "id": "light-of-samael",
+   "name": "Light of Samael",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "COST:2",
+    "VARIANT-ITEM:pride",
+    "WHO:PRAETOR+SORCERER"
+   ]
+  },
+  {
+   "id": "proud-defiance",
+   "name": "Proud Defiance",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "WHO:ELITE",
+    "VARIANT-ITEM:pride"
+   ]
+  },
+  {
+   "id": "too-proud-to-fall",
+   "name": "Too Proud to Fall",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "COST:2",
+    "VARIANT-ITEM:pride",
+    "WHO:PRAETOR+SORCERER"
+   ]
+  },
+  {
+   "id": "charm-of-acedia",
+   "name": "Charm of Acedia",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "WHO:ELITE",
+    "COST:1",
+    "VARIANT-ITEM:sloth"
+   ]
+  },
+  {
+   "id": "daemonium-meridianum",
+   "name": "Daemonium Meridianum",
+   "cost": 20,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "WHO:ELITE",
+    "LIMIT:1",
+    "VARIANT-ITEM:sloth"
+   ]
+  },
+  {
+   "id": "morphean-mind",
+   "name": "Morphean Mind",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:sloth"
+   ]
+  },
+  {
+   "id": "belly-of-the-beast",
+   "name": "Belly of the Beast",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "WHO:ELITE",
+    "VARIANT-ITEM:gluttony"
+   ]
+  },
+  {
+   "id": "eater-of-the-flesh",
+   "name": "Eater of the Flesh",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "VARIANT-ITEM:gluttony",
+    "WHO:ELITE+PIT-LOCUST",
+    "LIMIT:3"
+   ]
+  },
+  {
+   "id": "uncaring-gluttony",
+   "name": "Uncaring Gluttony",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "WHO:ELITE",
+    "LIMIT:1",
+    "COST:2",
+    "VARIANT-ITEM:gluttony"
+   ]
+  },
+  {
+   "id": "black-heart",
+   "name": "Black Heart",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "WHO:ELITE",
+    "LIMIT:2",
+    "COST:1"
+   ]
+  },
+  {
+   "id": "body-of-gold",
+   "name": "Body of Gold",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "WHO:ELITE",
+    "LIMIT:1",
+    "KEYWORD:GOLEM",
+    "DROP:tough",
+    "VARIANT-ITEM:greed"
+   ],
+   "effects": [
+    {
+     "stat": "NEGATE_FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "greedy-hearts",
+   "name": "Greedy Hearts",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "WHO:ELITE",
+    "VARIANT-ITEM:greed",
+    "SPELL",
+    "COST:1"
+   ]
+  },
+  {
+   "id": "left-hand-path",
+   "name": "Left-Hand Path (Spell, cost 2)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "SPELL"
+   ]
+  },
+  {
+   "id": "shadow-walker",
+   "name": "Shadow-walker (Spell, cost 2)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "SPELL"
+   ]
+  },
+  {
+   "id": "engineer-body-armour",
+   "name": "Engineer Body Armour",
+   "cost": 45,
+   "tags": [
+    "ARMOUR",
+    "NEGATE SHRAPNEL",
+    "BALLISTIC BOX",
+    "REQ:combat-engineer",
+    "ARMOURY:NA"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 2,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "machine-armour",
+   "name": "Machine Armour",
+   "cost": 50,
+   "tags": [
+    "ARMOUR",
+    "BULKY",
+    "STANDFAST",
+    "REQ:ELITE+mech-infantry",
+    "ARMOURY:NA",
+    "LIMIT:1"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 3,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "heavy-ballistic-shield",
+   "name": "Heavy Ballistic Shield",
+   "cost": 15,
+   "tags": [
+    "SHIELD",
+    "COVER",
+    "REQ:MACHINE",
+    "ARMOURY:NA",
+    "SHIELD COMBO"
+   ]
+  },
+  {
+   "id": "field-shrine",
+   "name": "Field Shrine",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "ARMOURY:NA",
+    "FIELD SHRINE"
+   ],
+   "glory": 2
+  },
+  {
+   "id": "binoculars",
+   "name": "Binoculars",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "REQ:ELITE",
+    "ARMOURY:NA",
+    "BINOCULARS",
+    "ARMOURY:SULTANATE"
+   ]
+  },
+  {
+   "id": "martyrdom-pills",
+   "name": "Martyrdom Pills",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "REQ:ELITE",
+    "ARMOURY:NA",
+    "LIMIT:2"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": -1,
+     "scope": "DEFENDING"
+    },
+    {
+     "stat": "NEGATE_FEAR",
+     "scope": "ALWAYS"
+    }
+   ],
+   "glory": 1
+  },
+  {
+   "id": "medi-kit",
+   "name": "Medi-kit",
+   "cost": 5,
+   "tags": [
+    "EQUIPMENT",
+    "MEDI-KIT",
+    "ARMOURY:NA",
+    "ARMOURY:SULTANATE"
+   ]
+  },
+  {
+   "id": "mountaineer-kit",
+   "name": "Mountaineer Kit",
+   "cost": 3,
+   "tags": [
+    "EQUIPMENT",
+    "ARMOURY:NA",
+    "LIMIT:4",
+    "MOUNTAINEER",
+    "ARMOURY:SULTANATE",
+    "LIMIT-SULTANATE:2"
+   ]
+  },
+  {
+   "id": "trench-mole",
+   "name": "Trench Mole (INFILTRATOR)",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "KEYWORD:INFILTRATOR",
+    "OPTION:NA",
+    "REQ:yeoman"
+   ]
+  },
+  {
+   "id": "concentrated-attack",
+   "name": "Concentrated Attack",
+   "cost": 0,
+   "tags": [
+    "CONCENTRATED"
+   ]
+  },
+  {
+   "id": "fireteam-a",
+   "name": "Fireteam A",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "KEYWORD:FIRETEAM",
+    "FIRETEAM:A"
+   ]
+  },
+  {
+   "id": "fireteam-b",
+   "name": "Fireteam B",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "KEYWORD:FIRETEAM",
+    "FIRETEAM:B"
+   ]
+  },
+  {
+   "id": "hold-your-fire",
+   "name": "Hold Your Fire!",
+   "cost": 0,
+   "tags": [
+    "HOLD YOUR FIRE"
+   ]
+  },
+  {
+   "id": "absolute-faith",
+   "name": "Absolute Faith",
+   "cost": 0,
+   "tags": [
+    "ABSOLUTE FAITH"
+   ]
+  },
+  {
+   "id": "aim",
+   "name": "Aim ACTION",
+   "cost": 0,
+   "tags": [
+    "AIM"
+   ]
+  },
+  {
+   "id": "god-is-with-us",
+   "name": "God is With Us! ACTION",
+   "cost": 0,
+   "tags": [
+    "GOD IS WITH US"
+   ]
+  },
+  {
+   "id": "onward-christian-soldiers",
+   "name": "Onward Christian Soldiers!",
+   "cost": 0,
+   "tags": [
+    "ONWARD"
+   ]
+  },
+  {
+   "id": "assault-drill",
+   "name": "Assault Drill",
+   "cost": 0,
+   "tags": [
+    "ASSAULT DRILL"
+   ]
+  },
+  {
+   "id": "shock-charge",
+   "name": "Shock Charge",
+   "cost": 0,
+   "tags": [
+    "SHOCK CHARGE"
+   ]
+  },
+  {
+   "id": "battlefield-demolition",
+   "name": "Battlefield Demolition",
+   "cost": 0,
+   "tags": [
+    "BATTLEFIELD DEMOLITION"
+   ]
+  },
+  {
+   "id": "set-mine",
+   "name": "Set Mine ACTION",
+   "cost": 0,
+   "tags": [
+    "SET MINE"
+   ]
+  },
+  {
+   "id": "defuse-mine",
+   "name": "Defuse Mine",
+   "cost": 0,
+   "tags": [
+    "DEFUSE MINE"
+   ]
+  },
+  {
+   "id": "fortify",
+   "name": "Fortify ACTION",
+   "cost": 0,
+   "tags": [
+    "FORTIFY"
+   ]
+  },
+  {
+   "id": "expert-medic",
+   "name": "Expert Medic",
+   "cost": 0,
+   "tags": [
+    "EXPERT MEDIC"
+   ]
+  },
+  {
+   "id": "finish-the-fallen",
+   "name": "Finish the Fallen",
+   "cost": 0,
+   "tags": [
+    "FINISH THE FALLEN"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1,
+     "when": [
+      "MELEE",
+      "TARGET_DOWN",
+      "TARGET_LIVING"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "beacon-of-corruption",
+   "name": "Beacon of Corruption",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "INNATE"
+   ]
+  },
+  {
+   "id": "glory-lost",
+   "name": "Glory Lost",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "goaded-forth",
+   "name": "Goaded Forth",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "relentless",
+   "name": "Relentless",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "totemic",
+   "name": "Totemic",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "aura-of-sin",
+   "name": "Aura of Sin",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "AURA"
+   ]
+  },
+  {
+   "id": "chthonic-vessel",
+   "name": "Chthonic Vessel (1 Glory)",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "CONSUMABLE",
+    "REQ:ELITE",
+    "LIMIT:1",
+    "ARMOURY:COURT"
+   ],
+   "glory": 1
+  },
+  {
+   "id": "annihilator",
+   "name": "Annihilator",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "leader-upgrade",
+   "name": "LEADER",
+   "cost": 5,
+   "tags": [
+    "EQUIPMENT",
+    "KEYWORD:LEADER",
+    "REQ:sorcerer",
+    "ARMOURY:COURT"
+   ]
+  },
+  {
+   "id": "auxilia-sorcerer",
+   "name": "Auxilia Sorcerer (LEADER)",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:COURT",
+    "KEYWORD:LEADER",
+    "REQ:sorcerer",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "fear-upgrade",
+   "name": "Corpse Candles (FEAR)",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:COURT",
+    "KEYWORD:FEAR",
+    "REQ:hell-knight"
+   ],
+   "effects": [
+    {
+     "stat": "FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "infernal-challenge",
+   "name": "Infernal Challenge",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "WHO:HELL-KNIGHT"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1,
+     "when": [
+      "TARGET_TOUGH"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "raining-blood",
+   "name": "Raining Blood (Spell, cost 1-3)",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "WHO:ELITE",
+    "COST:1-3",
+    "LIMIT:3"
+   ]
+  },
+  {
+   "id": "alchemist-armour",
+   "name": "Alchemist Armour",
+   "cost": 50,
+   "tags": [
+    "ARMOUR",
+    "NEGATE FIRE",
+    "NEGATE GAS",
+    "PROTECTION FROM HARM",
+    "REQ:ELITE",
+    "LIMIT:1",
+    "ARMOURY:SULTANATE"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 2,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "wind-amulet",
+   "name": "Wind Amulet",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "WIND AMULET",
+    "LIMIT:2",
+    "ARMOURY:SULTANATE"
+   ]
+  },
+  {
+   "id": "takwin-anqa-bird",
+   "name": "Takwin Anqa Bird (2 Glory)",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "TAKWIN BIRD",
+    "REQ:ELITE",
+    "LIMIT:1",
+    "ARMOURY:SULTANATE"
+   ],
+   "glory": 2
+  },
+  {
+   "id": "holy-relic",
+   "name": "Holy Relic (2 Glory)",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "BLESSED 1",
+    "REQ:ELITE",
+    "ARMOURY:SULTANATE"
+   ],
+   "glory": 2
+  },
+  {
+   "id": "al-inbiq-kit",
+   "name": "Al-inbiq Kit",
+   "cost": 15,
+   "tags": [
+    "EQUIPMENT",
+    "AL-INBIQ",
+    "REQ:jabirean-alchemist",
+    "ARMOURY:SULTANATE"
+   ]
+  },
+  {
+   "id": "alchemical-fire",
+   "name": "Alchemical Fire",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "ALCHEMICAL FIRE",
+    "REQ:ELITE",
+    "LIMIT:3",
+    "ARMOURY:SULTANATE"
+   ]
+  },
+  {
+   "id": "cleave-upgrade",
+   "name": "Royal Lion (CLEAVE 2)",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:SULTANATE",
+    "REQ:lion-of-jabir"
+   ]
+  },
+  {
+   "id": "janissary-veteran",
+   "name": "Janissary Veteran (Mehteran)",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "REQ:yuzbasi+silahdar",
+    "OPTION:SULTANATE"
+   ]
+  },
+  {
+   "id": "agile",
+   "name": "Agile",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "pin",
+   "name": "Pin",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "living-battering-ram",
+   "name": "Living Battering Ram",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "mastery-of-elements",
+   "name": "Mastery of the Elements",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "elemental-change",
+   "name": "Elemental Change ACTION",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "temporal-assassin",
+   "name": "Temporal Assassin",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "time-slip",
+   "name": "Time Slip",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "forward-positions",
+   "name": "Forward Positions",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "incendiary-ammunition",
+   "name": "Incendiary Ammunition",
+   "cost": 15,
+   "tags": [
+    "AMMUNITION",
+    "EQUIPMENT",
+    "INCENDIARY",
+    "LIMIT:1",
+    "ARMOURY:NA",
+    "ARMOURY:COURT"
+   ]
+  },
+  {
+   "id": "slow",
+   "name": "Slow (Dash 3\")",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "barbed-embrace",
+   "name": "Barbed Embrace",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "disturbing-presence",
+   "name": "Disturbing Presence",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "necrotic-gaze",
+   "name": "Necrotic Gaze (Spell, cost 0)",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "SPELL"
+   ]
+  },
+  {
+   "id": "goetic-portal",
+   "name": "Goetic Portal (Spell, cost 2)",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "SPELL"
+   ]
+  },
+  {
+   "id": "devour-the-guilty",
+   "name": "Devour the Guilty ACTION",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "purge",
+   "name": "Purge ACTION",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "hunger-for-sin",
+   "name": "Hunger for Sin",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "whirling-dervish",
+   "name": "Whirling Dervish",
+   "cost": 0,
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "RANGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "assassin-acolyte",
+   "name": "Assassin Acolyte (INFILTRATOR)",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:SULTANATE",
+    "KEYWORD:INFILTRATOR",
+    "LIMIT:3",
+    "REQ-SULTANATE:azeb-skirmisher+azeb-flamer",
+    "VARIANT-ITEM:fidai"
+   ],
+   "effects": []
+  },
+  {
+   "id": "hallucinogen-disguise",
+   "name": "Hallucinogen Disguise",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:SULTANATE",
+    "ART",
+    "LIMIT:1",
+    "REQ-SULTANATE:sultanate-assassin+master-assassin",
+    "VARIANT-ITEM:fidai",
+    "UNMODELED"
+   ],
+   "effects": []
+  },
+  {
+   "id": "mirage-of-time",
+   "name": "Mirage of Time",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:SULTANATE",
+    "ART",
+    "LIMIT:1",
+    "REQ-SULTANATE:sultanate-assassin+master-assassin",
+    "VARIANT-ITEM:fidai"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "secret-paths",
+   "name": "Secret Paths",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:SULTANATE",
+    "ART",
+    "LIMIT:1",
+    "REQ-SULTANATE:sultanate-assassin+master-assassin",
+    "VARIANT-ITEM:fidai",
+    "UNMODELED"
+   ],
+   "effects": []
+  },
+  {
+   "id": "thunderbolt-of-alamut",
+   "name": "Thunderbolt of Alamut",
+   "cost": 20,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:SULTANATE",
+    "ART",
+    "LIMIT:1",
+    "REQ-SULTANATE:sultanate-assassin+master-assassin",
+    "VARIANT-ITEM:fidai"
+   ],
+   "effects": []
+  },
+  {
+   "id": "hashashin-leaf",
+   "name": "Hashashin Leaf",
+   "cost": 5,
+   "tags": [
+    "CONSUMABLE",
+    "EQUIPMENT",
+    "LIMIT:4",
+    "KEYWORD:STRONG",
+    "VARIANT-ITEM:fidai"
+   ],
+   "effects": []
+  },
+  {
+   "id": "formula-additional-arm",
+   "name": "Additional Arm",
+   "cost": 15,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus"
+   ],
+   "effects": []
+  },
+  {
+   "id": "formula-elemental-resistance",
+   "name": "Elemental Resistance",
+   "cost": 40,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus",
+    "KEYWORD:NEGATE FIRE",
+    "KEYWORD:NEGATE GAS"
+   ],
+   "effects": []
+  },
+  {
+   "id": "formula-enslaved-mind",
+   "name": "Enslaved Mind",
+   "cost": 10,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus",
+    "UNMODELED"
+   ],
+   "effects": []
+  },
+  {
+   "id": "formula-gargantuan-size",
+   "name": "Gargantuan Size",
+   "cost": 20,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus",
+    "NEEDS:formula-human-hands+formula-inhuman-strength+formula-massive-size",
+    "SET-MM:60"
+   ],
+   "effects": []
+  },
+  {
+   "id": "formula-hawk-eyes",
+   "name": "Hawk Eyes",
+   "cost": 10,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus",
+    "SET-RANGED:1",
+    "NOT:formula-hypnotic-eyes",
+    "NOT-UNLESS:formula-two-heads"
+   ],
+   "effects": []
+  },
+  {
+   "id": "formula-human-hands",
+   "name": "Human Hands",
+   "cost": 10,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus",
+    "NOT:formula-wings"
+   ],
+   "effects": []
+  },
+  {
+   "id": "formula-hypnotic-eyes",
+   "name": "Hypnotic Eyes",
+   "cost": 15,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus",
+    "NOT:formula-hawk-eyes",
+    "NOT-UNLESS:formula-two-heads"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "MELEE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "formula-inhuman-strength",
+   "name": "Inhuman Strength",
+   "cost": 15,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus",
+    "KEYWORD:STRONG",
+    "SET-MELEE:1",
+    "SET-MM:32"
+   ],
+   "effects": []
+  },
+  {
+   "id": "formula-massive-size",
+   "name": "Massive Size",
+   "cost": 30,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus",
+    "KEYWORD:TOUGH",
+    "SET-MM:50",
+    "NOT:formula-wings"
+   ],
+   "effects": [
+    {
+     "stat": "TOUGH",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "formula-regenerative-tissue",
+   "name": "Regenerative Tissue",
+   "cost": 25,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus",
+    "KEYWORD:REGENERATE 1"
+   ],
+   "effects": []
+  },
+  {
+   "id": "formula-seal-of-solomon",
+   "name": "Seal of Solomon",
+   "cost": 10,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus"
+   ],
+   "effects": []
+  },
+  {
+   "id": "formula-startling-speed",
+   "name": "Startling Speed",
+   "cost": 10,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus"
+   ],
+   "effects": []
+  },
+  {
+   "id": "formula-terrifying-appearance",
+   "name": "Terrifying Appearance",
+   "cost": 10,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus",
+    "KEYWORD:FEAR"
+   ],
+   "effects": [
+    {
+     "stat": "FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "formula-two-heads",
+   "name": "Two Heads",
+   "cost": 5,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus"
+   ],
+   "effects": []
+  },
+  {
+   "id": "formula-wings",
+   "name": "Wings",
+   "cost": 30,
+   "tags": [
+    "FORMULA",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:takwin-homunculus",
+    "KEYWORD:FLYING",
+    "SET-MOVE:8",
+    "NOT:formula-massive-size",
+    "NOT:formula-human-hands"
+   ],
+   "effects": []
+  },
+  {
+   "id": "secret-medicine",
+   "name": "Medicine",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:SULTANATE",
+    "SECRET",
+    "LIMIT:1",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:jabirean-alchemist"
+   ],
+   "effects": []
+  },
+  {
+   "id": "secret-cartography",
+   "name": "Cartography & Geometry",
+   "cost": 20,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:SULTANATE",
+    "SECRET",
+    "LIMIT:1",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:jabirean-alchemist",
+    "UNMODELED"
+   ],
+   "effects": []
+  },
+  {
+   "id": "secret-takwin",
+   "name": "Secrets of Takwin",
+   "cost": 20,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:SULTANATE",
+    "SECRET",
+    "LIMIT:1",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:jabirean-alchemist",
+    "UNMODELED"
+   ],
+   "effects": []
+  },
+  {
+   "id": "secret-chemistry",
+   "name": "Chemistry & Alchemy",
+   "cost": 25,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:SULTANATE",
+    "SECRET",
+    "LIMIT:1",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:jabirean-alchemist",
+    "UNMODELED"
+   ],
+   "effects": []
+  },
+  {
+   "id": "secret-philosophy",
+   "name": "Philosophy, Poetry and Theology",
+   "cost": 20,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:SULTANATE",
+    "SECRET",
+    "LIMIT:1",
+    "VARIANT-ITEM:wisdom",
+    "REQ-SULTANATE:jabirean-alchemist",
+    "KEYWORD:NEGATE FEAR"
+   ],
+   "effects": [
+    {
+     "stat": "NEGATE_FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "elixir-of-al-khidr",
+   "name": "Elixir of Al-Khidr",
+   "cost": 10,
+   "tags": [
+    "CONSUMABLE",
+    "EQUIPMENT",
+    "LIMIT:1",
+    "KEYWORD:TOUGH",
+    "NOT-ARTIFICIAL",
+    "VARIANT-ITEM:wisdom"
+   ],
+   "effects": [
+    {
+     "stat": "TOUGH",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "fire-shield",
+   "name": "Fire Shield",
+   "cost": 20,
+   "tags": [
+    "SHIELD",
+    "LIMIT:2",
+    "VARIANT-ITEM:wisdom",
+    "NEGATE FIRE",
+    "SHIELD COMBO"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 1,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "anqa-guard",
+   "name": "Anqa Guard",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "DEPLOYABLE",
+    "HEAVY",
+    "REQ-SULTANATE:sultanate-sapper",
+    "UNMODELED",
+    "VARIANT-ITEM:ironwall"
+   ]
+  },
+  {
+   "id": "banner-of-desert-wind",
+   "name": "Banner of Desert Wind",
+   "cost": 30,
+   "tags": [
+    "EQUIPMENT",
+    "HELD",
+    "LEADER",
+    "LIMIT:1",
+    "VARIANT-ITEM:ironwall"
+   ]
+  },
+  {
+   "id": "explosive-charges",
+   "name": "Explosive Charges",
+   "cost": 35,
+   "tags": [
+    "EQUIPMENT",
+    "CONSUMABLE",
+    "LIMIT:1",
+    "REQ-SULTANATE:silahdar+sultanate-sapper",
+    "UNMODELED",
+    "VARIANT-ITEM:ironwall"
+   ]
+  },
+  {
+   "id": "iron-wall-kalkan",
+   "name": "Iron Wall Kalkan",
+   "cost": 30,
+   "tags": [
+    "SHIELD",
+    "COVER",
+    "LIMIT:1",
+    "REQ-SULTANATE:brazen-bull",
+    "UNMODELED",
+    "VARIANT-ITEM:ironwall"
+   ],
+   "effects": []
+  },
+  {
+   "id": "knighthood",
+   "name": "Knighthood",
+   "cost": 0,
+   "glory": 4,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "ARMOURY:SULTANATE",
+    "ARMOURY:COURT",
+    "REQ:ELITE",
+    "LIMIT:1",
+    "SPECIAL",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "battlefield-title",
+   "name": "Battlefield Title",
+   "cost": 0,
+   "glory": 5,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "REQ:ELITE",
+    "LIMIT:1",
+    "SPECIAL",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "sniper-scope",
+   "name": "Sniper Scope",
+   "cost": 0,
+   "glory": 2,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "ARMOURY:SULTANATE",
+    "LIMIT:2",
+    "EQUIPMENT",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "field-hospital",
+   "name": "Field Hospital",
+   "cost": 0,
+   "glory": 10,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "ARMOURY:SULTANATE",
+    "LIMIT:1",
+    "SPECIAL",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "trench-companion",
+   "name": "Trench Companion",
+   "cost": 0,
+   "glory": 1,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "ARMOURY:SULTANATE",
+    "ARMOURY:COURT",
+    "LIMIT:1",
+    "SPECIAL",
+    "DEPLOYABLE",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "book-of-battle-prayers",
+   "name": "Book of Battle Prayers",
+   "cost": 0,
+   "glory": 4,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "REQ:ELITE",
+    "LIMIT:1",
+    "EQUIPMENT",
+    "HELD"
+   ]
+  },
+  {
+   "id": "ducal-winged-armour",
+   "name": "Ducal Winged Armour",
+   "cost": 0,
+   "glory": 8,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "ARMOUR",
+    "LIMIT:1",
+    "NEEDS-ANY:battlefield-title+knighthood",
+    "KEYWORD:FLYING",
+    "SET-MOVE:10",
+    "UNMODELED"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 3,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "great-banner-of-new-antioch",
+   "name": "Great Banner of New Antioch",
+   "cost": 0,
+   "glory": 6,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "LIMIT:1",
+    "EQUIPMENT",
+    "HELD",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "resurrection-engine",
+   "name": "Resurrection Engine",
+   "cost": 0,
+   "glory": 11,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "LIMIT:1",
+    "CONSUMABLE",
+    "SPECIAL",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "salvage-golem",
+   "name": "Salvage Golem",
+   "cost": 0,
+   "glory": 4,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "LIMIT:1",
+    "SPECIAL",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "smokescreen",
+   "name": "Smokescreen",
+   "cost": 0,
+   "glory": 4,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "LIMIT:1",
+    "CONSUMABLE",
+    "EQUIPMENT",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "damascus-armour",
+   "name": "Damascus Armour",
+   "cost": 0,
+   "glory": 5,
+   "tags": [
+    "GLORY",
+    "ARMOURY:SULTANATE",
+    "ARMOUR",
+    "IMPERVIOUS",
+    "REQ:ELITE",
+    "LIMIT:1"
+   ],
+   "effects": [
+    {
+     "stat": "IMPERVIOUS_ARMOUR",
+     "amount": 2,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "regimental-kasik",
+   "name": "Regimental Kaşik",
+   "cost": 0,
+   "glory": 4,
+   "tags": [
+    "GLORY",
+    "ARMOURY:SULTANATE",
+    "REQ:janissary+yuzbasi",
+    "LIMIT:1",
+    "EQUIPMENT",
+    "LEADER",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "bestial-skin-cloak",
+   "name": "Bestial Skin Cloak",
+   "cost": 0,
+   "glory": 6,
+   "tags": [
+    "GLORY",
+    "ARMOURY:COURT",
+    "REQ:ELITE",
+    "LIMIT:1",
+    "EQUIPMENT",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "cruel-helmet",
+   "name": "Cruel Helmet",
+   "cost": 0,
+   "glory": 2,
+   "tags": [
+    "GLORY",
+    "ARMOURY:COURT",
+    "REQ:wretched+wretched-arquebus",
+    "HEADGEAR",
+    "LIMIT:2",
+    "NEGATE SHRAPNEL",
+    "HEAVY",
+    "EQUIPMENT",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "koraktor",
+   "name": "Koraktor, the Great Tome of Hell",
+   "cost": 0,
+   "glory": 8,
+   "tags": [
+    "GLORY",
+    "ARMOURY:COURT",
+    "REQ:sorcerer",
+    "LIMIT:1",
+    "SPECIAL"
+   ]
+  },
+  {
+   "id": "lordship-of-this-world",
+   "name": "Lordship of This World",
+   "cost": 0,
+   "glory": 9,
+   "tags": [
+    "GLORY",
+    "ARMOURY:COURT",
+    "REQ:praetor+sorcerer",
+    "LIMIT:1",
+    "SPECIAL",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "piece-of-silver",
+   "name": "Piece of Silver",
+   "cost": 0,
+   "glory": 12,
+   "tags": [
+    "GLORY",
+    "ARMOURY:COURT",
+    "REQ:ELITE",
+    "LIMIT:1",
+    "SPECIAL",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "altar-of-torment",
+   "name": "Altar of Torment",
+   "cost": 0,
+   "glory": 6,
+   "tags": [
+    "GLORY",
+    "ARMOURY:COURT",
+    "LIMIT:1",
+    "EQUIPMENT",
+    "DEPLOYABLE"
+   ]
+  },
+  {
+   "id": "restraining-muzzle-glory",
+   "name": "Restraining Muzzle (1 Glory)",
+   "cost": 0,
+   "glory": 1,
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1,
+     "when": [
+      "RANGED"
+     ]
+    }
+   ],
+   "tags": [
+    "GLORY",
+    "EQUIPMENT",
+    "ARMOURY:COURT",
+    "REQ:yoke-fiend",
+    "LIMIT:3"
+   ]
+  },
+  {
+   "id": "supreme-pontiffs-crucifix",
+   "name": "Supreme Pontiff's Crucifix",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:papal",
+    "LIMIT:1",
+    "INSPIRING RELIC"
+   ],
+   "glory": 3
+  },
+  {
+   "id": "swiss-guard",
+   "name": "Swiss Guard (NEGATE FEAR)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "VARIANT-ITEM:papal",
+    "KEYWORD:NEGATE FEAR"
+   ],
+   "effects": [
+    {
+     "stat": "NEGATE_FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "lector",
+   "name": "Lector (LEADER)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "KEYWORD:LEADER"
+   ]
+  },
+  {
+   "id": "arise-and-be-healed",
+   "name": "Arise and be Healed! ACTION",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ARISE"
+   ]
+  },
+  {
+   "id": "loose-formation",
+   "name": "Loose Formation (SKIRMISHER)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "DROP:hold-your-fire",
+    "KEYWORD:SKIRMISHER"
+   ]
+  },
+  {
+   "id": "eire-cleric-drop",
+   "name": "Strong in Faith",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "DROP:onward-christian-soldiers"
+   ]
+  },
+  {
+   "id": "away-serpents",
+   "name": "Away Serpents! ACTION",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "AWAY SERPENTS"
+   ]
+  },
+  {
+   "id": "hit-and-run",
+   "name": "Hit & Run Tactics",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "HIT AND RUN"
+   ]
+  },
+  {
+   "id": "berserker",
+   "name": "Berserker",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "VARIANT-ITEM:eire",
+    "REQ:lieutenant+shock-trooper",
+    "LIMIT:1",
+    "NO-ARMOUR",
+    "NO BLOOD",
+    "KEYWORD:NEGATE FEAR"
+   ],
+   "effects": [
+    {
+     "stat": "NEGATE_FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "carnyx",
+   "name": "Carnyx (FEAR)",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:eire",
+    "LIMIT:1",
+    "NEEDS:musical-instrument",
+    "KEYWORD:FEAR"
+   ],
+   "effects": [
+    {
+     "stat": "FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "fianna",
+   "name": "Fianna (INFILTRATOR, SKIRMISHER)",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "VARIANT-ITEM:eire",
+    "REQ:shock-trooper",
+    "KEYWORD:INFILTRATOR",
+    "KEYWORD:SKIRMISHER"
+   ]
+  },
+  {
+   "id": "armour-piercing-bullets",
+   "name": "Armour-Piercing Bullets",
+   "cost": 5,
+   "tags": [
+    "EQUIPMENT",
+    "AMMUNITION",
+    "ARMOUR PIERCING",
+    "CONSUMABLE",
+    "VARIANT-ITEM:eire",
+    "LIMIT:2"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR_PIERCING",
+     "when": [
+      "RANGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dum-dum-bullets",
+   "name": "Dum-Dum Bullets",
+   "cost": 5,
+   "tags": [
+    "EQUIPMENT",
+    "AMMUNITION",
+    "CRITICAL",
+    "CONSUMABLE",
+    "VARIANT-ITEM:alba",
+    "LIMIT:3"
+   ],
+   "effects": [
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1,
+     "when": [
+      "RANGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bagpipes",
+   "name": "Bagpipes",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:alba",
+    "LIMIT:1",
+    "NEEDS:musical-instrument",
+    "BAGPIPES"
+   ]
+  },
+  {
+   "id": "brave",
+   "name": "Brave",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "BRAVE"
+   ]
+  },
+  {
+   "id": "rampant-charge",
+   "name": "Rampant Charge (IGNORE DEFENDED OBSTACLE)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "KEYWORD:IGNORE DEFENDED OBSTACLE",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "celtic-machine-armour",
+   "name": "Celtic Machine Armour",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "CELTIC"
+   ]
+  },
+  {
+   "id": "highland-strength",
+   "name": "Highland Strength (STRONG)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "KEYWORD:STRONG"
+   ]
+  },
+  {
+   "id": "reiver-legacy",
+   "name": "Reiver Legacy",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "DROP:assault-drill",
+    "REIVER LEGACY"
+   ]
+  },
+  {
+   "id": "melee-focused",
+   "name": "Melee-focused",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SET-MELEE:1",
+    "SET-RANGED:0"
+   ]
+  },
+  {
+   "id": "rapid-assault",
+   "name": "Rapid Assault",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "VARIANT-ITEM:prussia",
+    "REQ:lieutenant+shock-trooper",
+    "RAPID ASSAULT"
+   ]
+  },
+  {
+   "id": "stosstruppen-infiltrator",
+   "name": "Forward Positions (INFILTRATOR)",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "VARIANT-ITEM:prussia",
+    "REQ:shock-trooper",
+    "LIMIT:2",
+    "KEYWORD:INFILTRATOR"
+   ]
+  },
+  {
+   "id": "fireteam-c",
+   "name": "Fireteam C",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "KEYWORD:FIRETEAM",
+    "FIRETEAM:C",
+    "VARIANT-ITEM:prussia"
+   ]
+  },
+  {
+   "id": "light-melee",
+   "name": "Light Melee",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "DROP:assault-drill"
+   ]
+  },
+  {
+   "id": "prussian-engineer",
+   "name": "Prussian Engineers",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "DROP:battlefield-demolition",
+    "PRUSSIAN ENGINEER"
+   ]
+  },
+  {
+   "id": "holy-smoke",
+   "name": "Holy Smoke",
+   "cost": 15,
+   "tags": [
+    "EQUIPMENT",
+    "CONSUMABLE",
+    "REQ:feldkaplan",
+    "VARIANT-ITEM:prussia"
+   ],
+   "effects": [
+    {
+     "stat": "NEGATE_FEAR",
+     "scope": "ALWAYS"
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": -1,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "masters-of-the-grenade",
+   "name": "Masters of the Grenade",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "blessed-psalm",
+   "name": "Blessed Psalm ACTION",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "BLESSED PSALM"
+   ]
+  },
+  {
+   "id": "flanking",
+   "name": "Flanking",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "VARIANT-ITEM:abyssinia",
+    "REQ:yeoman",
+    "LIMIT:4",
+    "FLANKING"
+   ]
+  },
+  {
+   "id": "chewa",
+   "name": "Chewa",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "VARIANT-ITEM:abyssinia",
+    "REQ:ELITE+shock-trooper",
+    "CHEWA"
+   ]
+  },
+  {
+   "id": "anfarro",
+   "name": "Anfarro (Warrior's Crown)",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "HEADGEAR",
+    "VARIANT-ITEM:abyssinia",
+    "REQ:ELITE+CHEWA",
+    "LIMIT:6"
+   ],
+   "effects": [
+    {
+     "stat": "NEGATE_FEAR",
+     "scope": "ALWAYS"
+    },
+    {
+     "stat": "HIT_DICE",
+     "amount": 1,
+     "when": [
+      "MELEE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "holy-water-of-lalibela",
+   "name": "Holy Water of Lalibela",
+   "cost": 3,
+   "tags": [
+    "EQUIPMENT",
+    "CONSUMABLE",
+    "VARIANT-ITEM:abyssinia",
+    "LIMIT:5",
+    "HOLY WATER"
+   ]
+  },
+  {
+   "id": "tabot",
+   "name": "Tabot",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:abyssinia",
+    "REQ:holy-warrior",
+    "LIMIT:1",
+    "TABOT"
+   ],
+   "glory": 4
+  },
+  {
+   "id": "short-range-marksmanship",
+   "name": "Short-Range Marksmanship",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1,
+     "when": [
+      "RANGED",
+      "SHORT_RANGE",
+      "LIGHT_WEAPON"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wounded-pride",
+   "name": "Wounded Pride",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "WHO:ELITE",
+    "VARIANT-ITEM:pride"
+   ]
+  },
+  {
+   "id": "fools-reward",
+   "name": "Fool's Reward",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "WHO:SORCERER+GOETIC-WARLOCK",
+    "VARIANT-ITEM:greed",
+    "COST:1",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "meat-shield",
+   "name": "Meat Shield",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "WHO:ELITE",
+    "VARIANT-ITEM:envy",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "undo-creation",
+   "name": "Undo Creation",
+   "cost": 30,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "WHO:ELITE",
+    "VARIANT-ITEM:wrath",
+    "COST:3",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "dispassionate-gaze",
+   "name": "Dispassionate Gaze",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "WHO:HELL-KNIGHT",
+    "VARIANT-ITEM:sloth",
+    "COST:1"
+   ]
+  },
+  {
+   "id": "entropys-arrow",
+   "name": "Entropy's Arrow",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "SPELL",
+    "WHO:ELITE",
+    "VARIANT-ITEM:sloth",
+    "COST:2",
+    "LIMIT:3"
+   ]
+  },
+  {
+   "id": "troop-flag-pride",
+   "name": "Troop Flag (Pride, 10 ducats)",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:pride",
+    "REQ:ELITE+desecrated-saint",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "cloak-of-the-morningstar",
+   "name": "Cloak of the Morningstar (3 Glory)",
+   "cost": 0,
+   "tags": [
+    "GLORY",
+    "EQUIPMENT",
+    "VARIANT-ITEM:pride",
+    "ARMOUR",
+    "INNATE",
+    "GLORY",
+    "REQ:ELITE+desecrated-saint",
+    "LIMIT:1"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 3,
+     "scope": "DEFENDING"
+    }
+   ],
+   "glory": 3
+  },
+  {
+   "id": "glorious-light",
+   "name": "Glorious Light",
+   "cost": 20,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:pride",
+    "REQ:hell-knight+desecrated-saint",
+    "LIMIT:2"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "petals-of-blood-roses",
+   "name": "Petals of Blood Roses",
+   "cost": 5,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:pride",
+    "REQ:wretched+wretched-arquebus",
+    "LIMIT:2",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "laurels-of-the-supreme",
+   "name": "Laurels of the Supreme (3 Glory)",
+   "cost": 0,
+   "tags": [
+    "GLORY",
+    "EQUIPMENT",
+    "VARIANT-ITEM:pride",
+    "GLORY",
+    "HEADGEAR",
+    "NEGATE SHRAPNEL",
+    "REQ:praetor+sorcerer",
+    "LIMIT:1"
+   ],
+   "glory": 3
+  },
+  {
+   "id": "queens-bones",
+   "name": "Queen's Bones",
+   "cost": 5,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:greed",
+    "REQ:wretched+wretched-arquebus"
+   ]
+  },
+  {
+   "id": "stolen-sentimentality",
+   "name": "Stolen Sentimentality",
+   "cost": 12,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:greed",
+    "CONSUMABLE",
+    "LIMIT:4"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 1,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "esaus-bargain",
+   "name": "Esau's Bargain (5 Glory)",
+   "cost": 0,
+   "tags": [
+    "GLORY",
+    "EQUIPMENT",
+    "VARIANT-ITEM:greed",
+    "SPECIAL",
+    "REQ:ELITE",
+    "LIMIT:1",
+    "UNMODELED"
+   ],
+   "glory": 5
+  },
+  {
+   "id": "horn-of-luxuria",
+   "name": "Horn of Luxuria",
+   "cost": 30,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:lust",
+    "REQ:ELITE",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "spoils-of-lust",
+   "name": "Spoils of Lust",
+   "cost": 5,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:lust",
+    "REQ:wretched+wretched-arquebus"
+   ]
+  },
+  {
+   "id": "astragaloi",
+   "name": "Astragaloi (2 Glory)",
+   "cost": 0,
+   "tags": [
+    "GLORY",
+    "EQUIPMENT",
+    "VARIANT-ITEM:lust",
+    "SPECIAL",
+    "REQ:ELITE",
+    "LIMIT:1"
+   ],
+   "glory": 2
+  },
+  {
+   "id": "altar-of-torment-lust",
+   "name": "Altar of Torment (60 ducats)",
+   "cost": 60,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:lust",
+    "DEPLOYABLE",
+    "LIMIT:3"
+   ]
+  },
+  {
+   "id": "pyrite-mirror-pavise",
+   "name": "Pyrite Mirror Pavise",
+   "cost": 30,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:envy",
+    "SHIELD",
+    "SHIELD COMBO",
+    "REQ:hell-knight",
+    "LIMIT:1"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 1,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "brand-of-moloch",
+   "name": "Brand of Moloch",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:envy",
+    "REQ:ELITE"
+   ]
+  },
+  {
+   "id": "usurpers-saw-wire",
+   "name": "Usurper's Saw-Wire",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:envy",
+    "REQ:hell-knight+desecrated-saint"
+   ]
+  },
+  {
+   "id": "craven-vassalage-leviathan",
+   "name": "Craven Vassalage (Leviathan)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "GLORY",
+    "INNATE",
+    "REQ:hell-knight",
+    "LIMIT:1",
+    "VARIANT-ITEM:envy",
+    "SET-MM:50",
+    "SET-MOVE:6",
+    "KEYWORD:FLYING"
+   ],
+   "glory": 5
+  },
+  {
+   "id": "craven-vassalage-moloch",
+   "name": "Craven Vassalage (Moloch)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "GLORY",
+    "INNATE",
+    "REQ:hell-knight",
+    "LIMIT:1",
+    "VARIANT-ITEM:envy",
+    "SET-MM:50",
+    "SET-MOVE:6",
+    "KEYWORD:FLYING"
+   ],
+   "glory": 5
+  },
+  {
+   "id": "jawed-bascinet",
+   "name": "Jawed Bascinet",
+   "cost": 20,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:gluttony",
+    "HEADGEAR",
+    "NEGATE SHRAPNEL",
+    "REQ:ELITE",
+    "LIMIT:2"
+   ]
+  },
+  {
+   "id": "ostentatious-ornamentation",
+   "name": "Ostentatious Ornamentation",
+   "cost": 15,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:gluttony",
+    "HEADGEAR",
+    "REQ:LEADER",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "tawdry-finery",
+   "name": "Tawdry Finery",
+   "cost": 45,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:gluttony",
+    "REQ:ELITE",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "lanx-ciborum-exquisitorum",
+   "name": "Lanx Ciborum Exquisitorum (8 Glory)",
+   "cost": 0,
+   "tags": [
+    "GLORY",
+    "EQUIPMENT",
+    "VARIANT-ITEM:gluttony",
+    "HELD",
+    "KEYWORD:REGENERATE 6",
+    "REQ:ELITE",
+    "LIMIT:1"
+   ],
+   "glory": 8
+  },
+  {
+   "id": "apollyons-ember",
+   "name": "Apollyon's Ember",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:wrath",
+    "FIRE",
+    "REQ:ELITE",
+    "LIMIT:2"
+   ]
+  },
+  {
+   "id": "locust-gait",
+   "name": "Locust Gait",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:wrath",
+    "FLYING",
+    "SET-MOVE:6",
+    "KEYWORD:FLYING",
+    "REQ:hell-knight"
+   ]
+  },
+  {
+   "id": "hellfire-spit",
+   "name": "Hellfire Spit",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "REQ:pit-locust",
+    "VARIANT-ITEM:wrath"
+   ]
+  },
+  {
+   "id": "flower-of-lytos",
+   "name": "Flower of Lytos",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:sloth",
+    "CONSUMABLE",
+    "REQ:ELITE",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "shroud-of-balak",
+   "name": "Shroud of Balak",
+   "cost": 50,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:sloth",
+    "KEYWORD:TOUGH",
+    "REQ:sorcerer"
+   ],
+   "effects": [
+    {
+     "stat": "TOUGH",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "iscariots-rope",
+   "name": "Iscariot's Rope (2 Glory)",
+   "cost": 0,
+   "tags": [
+    "GLORY",
+    "EQUIPMENT",
+    "VARIANT-ITEM:sloth",
+    "CONSUMABLE",
+    "SPECIAL",
+    "REQ:ELITE",
+    "LIMIT:1"
+   ],
+   "glory": 2
+  },
+  {
+   "id": "non-pavebo",
+   "name": "Non Pavebo",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:pride",
+    "NO-MORTAL-SUFFERING"
+   ]
+  },
+  {
+   "id": "burning-shame",
+   "name": "Burning Shame",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:pride"
+   ]
+  },
+  {
+   "id": "proud-standard",
+   "name": "Proud Standard",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:pride",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "avaritian-audit",
+   "name": "Avaritian Audit",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:greed",
+    "NO-MORTAL-SUFFERING"
+   ]
+  },
+  {
+   "id": "mammonite-trade-network",
+   "name": "Mammonite Trade Network",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:greed",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "prince-of-greed",
+   "name": "The Prince of Greed",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:greed",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "vetiti-voluptas",
+   "name": "Vetiti Voluptas",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:lust",
+    "NO-MORTAL-SUFFERING"
+   ]
+  },
+  {
+   "id": "potestas-negata",
+   "name": "Potestas Negata",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:envy",
+    "NO-MORTAL-SUFFERING"
+   ]
+  },
+  {
+   "id": "omnia-devoranda",
+   "name": "Omnia Devoranda",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:gluttony",
+    "NO-MORTAL-SUFFERING"
+   ]
+  },
+  {
+   "id": "conspicuous-consumption",
+   "name": "Conspicuous Consumption",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:gluttony"
+   ]
+  },
+  {
+   "id": "overindulgence",
+   "name": "Overindulgence",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:gluttony"
+   ]
+  },
+  {
+   "id": "starving-masses",
+   "name": "Starving Masses, Indolent Elites",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:gluttony"
+   ]
+  },
+  {
+   "id": "exterminans-omnium",
+   "name": "Exterminans Omnium",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:wrath",
+    "NO-MORTAL-SUFFERING"
+   ]
+  },
+  {
+   "id": "taedium-operandi",
+   "name": "Taedium Operandi",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "VARIANT-ITEM:sloth",
+    "NO-MORTAL-SUFFERING"
+   ]
+  },
+  {
+   "id": "superior",
+   "name": "Superior",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:pride"
+   ]
+  },
+  {
+   "id": "prideful",
+   "name": "Prideful",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:pride",
+    "KEYWORD:NEGATE FEAR"
+   ]
+  },
+  {
+   "id": "greedy",
+   "name": "Greedy",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:greed"
+   ]
+  },
+  {
+   "id": "lustful",
+   "name": "Lustful",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:lust",
+    "NO-ARMOUR"
+   ]
+  },
+  {
+   "id": "mutual-satisfaction",
+   "name": "Mutual Satisfaction",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:lust"
+   ]
+  },
+  {
+   "id": "envious",
+   "name": "Envious",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:envy"
+   ]
+  },
+  {
+   "id": "gluttonous",
+   "name": "Gluttonous",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:gluttony"
+   ]
+  },
+  {
+   "id": "wrathful",
+   "name": "Wrathful",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:wrath",
+    "KEYWORD:NEGATE DIFFICULT TERRAIN"
+   ]
+  },
+  {
+   "id": "slothful",
+   "name": "Slothful",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:sloth"
+   ]
+  },
+  {
+   "id": "witch-knight",
+   "name": "Witch Knight",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:sloth",
+    "SET-RANGED:1"
+   ]
+  },
+  {
+   "id": "petty-noble",
+   "name": "Petty Noble",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:envy"
+   ]
+  },
+  {
+   "id": "starving-elite",
+   "name": "Indolent Elite",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:gluttony",
+    "KEYWORD:BLOCK"
+   ]
+  },
+  {
+   "id": "sin-eater-glutton",
+   "name": "Hungering Throne Sin Eater",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:gluttony",
+    "KEYWORD:ELITE",
+    "KEYWORD:THE COURT",
+    "KEYWORD:LIMITED POTENTIAL"
+   ]
+  },
+  {
+   "id": "warlock-of-greed",
+   "name": "Golden Seat Warlock",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:greed",
+    "KEYWORD:ELITE",
+    "KEYWORD:THE COURT",
+    "KEYWORD:LIMITED POTENTIAL"
+   ]
+  },
+  {
+   "id": "oppressive-brilliance",
+   "name": "Oppressive Brilliance",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:pride",
+    "DROP:aura-of-sin"
+   ]
+  },
+  {
+   "id": "amass-wealth",
+   "name": "Amass Wealth",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:greed",
+    "DROP:aura-of-sin"
+   ]
+  },
+  {
+   "id": "penetrating-gaze",
+   "name": "Penetrating Gaze",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:lust",
+    "DROP:aura-of-sin",
+    "KEYWORD:FLYING",
+    "SET-MOVE:8",
+    "SET-ARMOUR:2"
+   ]
+  },
+  {
+   "id": "maw-of-comparison",
+   "name": "Maw of Comparison",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:envy",
+    "DROP:aura-of-sin"
+   ]
+  },
+  {
+   "id": "leeching-presence",
+   "name": "Leeching Presence",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:gluttony",
+    "DROP:aura-of-sin"
+   ]
+  },
+  {
+   "id": "seething-heat",
+   "name": "Seething Heat",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:wrath",
+    "DROP:aura-of-sin"
+   ]
+  },
+  {
+   "id": "soporific-smog",
+   "name": "Soporific Smog",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:sloth",
+    "DROP:aura-of-sin"
+   ]
+  },
+  {
+   "id": "prize-specimens",
+   "name": "Prize Specimens",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "battlefield-vivisection",
+   "name": "Battlefield Vivisection",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "temporal-fugue",
+   "name": "Temporal Fugue",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "eye-of-god",
+   "name": "Eye of God",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "voice-of-god",
+   "name": "Voice of God",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "royal-lion-fear",
+   "name": "Royal Lion (FEAR)",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:SULTANATE",
+    "KEYWORD:FEAR",
+    "REQ:lion-of-jabir"
+   ],
+   "effects": [
+    {
+     "stat": "FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "rapid-redeployment",
+   "name": "Rapid Redeployment",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "counter-charge",
+   "name": "Counter-Charge",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1,
+     "scope": "ATTACKING",
+     "when": [
+      "MELEE",
+      "CHARGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "marksmanship-iron-wall",
+   "name": "Marksmanship of the Iron Wall",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "siege-jezzail-teams",
+   "name": "Siege Jezzail Teams",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "sappers-corps",
+   "name": "Sappers Corps",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "insectile-stingers",
+   "name": "Insectile Stingers",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "INNATE",
+    "ATTACK:insectile-stingers-attack"
+   ]
+  },
+  {
+   "id": "insectile-stingers-fire",
+   "name": "Insectile Stingers (FIRE)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "ABILITY-OF-VARIANT",
+    "VARIANT-ITEM:wrath",
+    "DROP:insectile-stingers",
+    "ATTACK:insectile-stingers-fire-attack"
+   ]
+  }
+ ]
+}

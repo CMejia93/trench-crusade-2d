@@ -1,0 +1,110 @@
+package tc.app
+
+import android.graphics.Paint
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import tc.engine.sim.Look
+import tc.engine.sim.Terrain
+
+/**
+ * Draws single terrain tiles into a bitmap and compares pixels: with `props` off every tile that is only a property of the ground (Difficult, Dangerous,
+ * cover tint, sight-blocker outline, heights) must look exactly like open ground, while the table itself (walls, trench boards, barrels) stays; with
+ * `props` on they must differ. The marks themselves are tested without a screen in the engine module (`TileLookTest`).
+ *
+ * Run with `./gradlew :app:testDebugUnitTest` (needs the Android SDK; the first run downloads Robolectric's Android framework jars, about 350 MB).
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class TileDrawTest {
+    private val px = 48
+    private val paint = Paint()
+
+    private fun render(
+        t: Terrain, props: Boolean, icons: Boolean = true, h: Int = 0, ob: Int = 0, look: Look = Look.NONE,
+        rough: Boolean = t == Terrain.DIFFICULT, checker: Boolean = false,
+    ): IntArray {
+        val bmp = ImageBitmap(px, px)
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bmp), Size(px.toFloat(), px.toFloat())) {
+            drawTile(t, h, 0f, 0f, px.toFloat(), checker, paint, icons, ob, look, props, rough)
+        }
+        val out = IntArray(px * px)
+        bmp.readPixels(out)
+        return out
+    }
+
+    private fun differing(a: IntArray, b: IntArray) = a.indices.count { a[it] != b[it] }
+
+    private val open = render(Terrain.OPEN, props = true)
+
+    @Test fun openGroundIsTheSameWithOrWithoutProps() {
+        assertArrayEquals(render(Terrain.OPEN, props = true), render(Terrain.OPEN, props = false))
+    }
+
+    @Test fun withoutPropsDifficultAndDangerousGroundLookLikeOpenGround() {
+        for (t in listOf(Terrain.DIFFICULT, Terrain.DANGEROUS)) for (icons in listOf(true, false)) {
+            assertArrayEquals("$t icons=$icons", open, render(t, props = false, icons = icons))
+        }
+        assertArrayEquals("swamp water", open, render(Terrain.DANGEROUS, props = false, rough = true))
+    }
+
+    @Test fun withoutPropsRaisedGroundAndItsLabelsAreHidden() {
+        for (icons in listOf(true, false)) assertArrayEquals("icons=$icons", open, render(Terrain.OPEN, props = false, icons = icons, h = 6))
+    }
+
+    @Test fun withPropsDifficultAndDangerousGroundStandOutAtBothZoomLevels() {
+        for (t in listOf(Terrain.DIFFICULT, Terrain.DANGEROUS)) for (icons in listOf(true, false)) {
+            assertTrue("$t icons=$icons", differing(open, render(t, props = true, icons = icons)) > px * px / 2)
+        }
+        assertTrue(differing(open, render(Terrain.OPEN, props = true, h = 6)) > 100)
+    }
+
+    @Test fun difficultAndDangerousGroundDifferFromEachOtherSoTheyCanBeToldApart() {
+        for (icons in listOf(true, false)) assertTrue(differing(render(Terrain.DIFFICULT, true, icons), render(Terrain.DANGEROUS, true, icons)) > 100)
+    }
+
+    @Test fun waterThatIsBothDangerousAndDifficultLooksDifferentFromWireWhenShown() {
+        for (icons in listOf(true, false)) {
+            assertTrue(differing(render(Terrain.DANGEROUS, true, icons, rough = true), render(Terrain.DANGEROUS, true, icons, rough = false)) > 20)
+            assertArrayEquals(render(Terrain.DANGEROUS, false, icons, rough = true), render(Terrain.DANGEROUS, false, icons, rough = false))
+        }
+    }
+
+    @Test fun theTableItselfIsDrawnWhateverProps() {
+        for (t in listOf(Terrain.WALL, Terrain.TRENCH)) assertArrayEquals("$t", render(t, props = true), render(t, props = false))
+        assertTrue("a wall is not open ground", differing(open, render(Terrain.WALL, props = false)) > px * px / 2)
+        assertTrue("trench boards stay", differing(open, render(Terrain.TRENCH, props = false)) > 100)
+    }
+
+    @Test fun aBarrelStaysOnTheTableButItsCoverTintAndHeightLabelGoWithTheProps() {
+        val hidden = render(Terrain.COVER, props = false, ob = 2, look = Look.BARREL)
+        val shown = render(Terrain.COVER, props = true, ob = 2, look = Look.BARREL)
+        assertTrue("the barrel is drawn without props", differing(open, hidden) > 100)
+        assertTrue("props add the tint and the 2\" label", differing(hidden, shown) > 100)
+    }
+
+    @Test fun aSightBlockerKeepsItsShapeButLosesItsHeavyOutlineWithoutProps() {
+        val hidden = render(Terrain.BLOCKER, props = false, ob = 3, look = Look.PILLAR)
+        val shown = render(Terrain.BLOCKER, props = true, ob = 3, look = Look.PILLAR)
+        assertTrue(differing(open, hidden) > 100)
+        assertTrue(differing(hidden, shown) > 100)
+        // the outline sits on the tile's edge: its corner pixel is the dark outline with props and plain ground without
+        assertTrue(hidden[0] != shown[0])
+    }
+
+    @Test fun theCheckerboardOfOpenGroundSurvivesHidingTheProps() {
+        assertArrayEquals(render(Terrain.OPEN, props = true, checker = true), render(Terrain.DIFFICULT, props = false, checker = true))
+        assertTrue(differing(render(Terrain.OPEN, props = true, checker = true), open) > 0)
+    }
+}

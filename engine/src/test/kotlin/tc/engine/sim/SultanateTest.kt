@@ -1,0 +1,239 @@
+package tc.engine.sim
+
+import tc.engine.data.ModelDef
+import tc.engine.dice.ScriptedRng
+import tc.engine.dice.SeededRng
+import tc.engine.rules.AttackContext
+import tc.engine.rules.Resolver
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * The Iron Sultanate in play (V1.1 compendium pp.8-26): Counter-Charge, the Iron Wall's Marksmanship / Siege Jezzail Teams / Sappers Corps, Flame Repellent,
+ * Sandstorm, Thunderbolt of Alamut, Slashing Attack, 'Ilm al-Mizan, the School of Medicine, Philosophy, Poetry and Theology and Rapid Redeployment.
+ */
+class SultanateTest {
+    private val data = TestShared.data
+    private val cache = TestShared.cache
+    private fun p(x: Int, y: Int) = Pos(x, y)
+    private fun heights(w: Int, h: Int, vararg hs: Triple<Int, Int, Int>): List<Int> { val a = IntArray(w * h); for ((x, y, v) in hs) a[y * w + x] = v; return a.toList() }
+    private fun game(vararg ms: Triple<Int, ModelDef, Pos>, heights: List<Int>? = null, start: Boolean = true, log: MutableList<String>? = ArrayList()): GameState {
+        val b = Board(30, 8, List(240) { Terrain.OPEN }, heights)
+        val models = ms.mapIndexed { i, (side, d, pos) -> ModelState(i, side, i, d, pos) }
+        val g = GameState(data, b, models, 5, cache, log)
+        g.choosers[0] = NoChoice; g.choosers[1] = NoChoice
+        if (start) { g.startTurn(SeededRng(1)); g.beginActivation(models[0]) }
+        return g
+    }
+    private fun m(key: String) = data.model(key)
+    private fun hit(g: GameState, a: Int, t: Int, weapon: String) = cache.get(g.attackContext(g.models[a], data.weapon(weapon), g.models[t])).first.spec.hitNet
+
+    // ---- Dervishes (Alamut, "Dervishes") -----------------------------------------------------------------------------------------------------
+    @Test fun `Counter-Charge - a Dervish adds +1 DICE to Melee Attacks after a CHARGE, a Janissary does not`() {
+        fun net(att: String, charged: Boolean) = Resolver.resolve(data, AttackContext(att, "great-sword-axe", "azeb-skirmisher", attackerCharged = charged, enforceLoadout = false)).spec.hitNet
+        assertEquals(net("dervish", false) + 1, net("dervish", true))
+        assertEquals(net("janissary", false), net("janissary", true))
+    }
+
+    // ---- Defenders of the Iron Wall (pp.19-21) -----------------------------------------------------------------------------------------------
+    @Test fun `Marksmanship of the Iron Wall - +2 DICE instead of +1 from an Elevated Position`() {
+        fun net(key: String, h: Int): Int {
+            val g = game(Triple(0, m(key), p(2, 2)), Triple(1, m("azeb-skirmisher"), p(8, 2)), heights = heights(30, 8, Triple(2, 2, h)))
+            return hit(g, 0, 1, "jezzail")
+        }
+        val plain = net("azeb-skirmisher", 0)
+        assertEquals(plain + 1, net("azeb-skirmisher", 3), "no Marksmanship: +1")
+        assertEquals(plain + 2, net("azeb-skirmisher+marksmanship-iron-wall", 3), "Marksmanship: +2")
+        assertEquals(plain, net("azeb-skirmisher+marksmanship-iron-wall", 2), "2\" is not Elevated")
+    }
+
+    @Test fun `Siege Jezzail Teams - +1 DICE with a Siege Jezzail while a friendly model is within 1 inch`() {
+        fun net(ability: Boolean, friend: Pos?, weapon: String = "siege-jezzail"): Int {
+            val key = "janissary" + if (ability) "+siege-jezzail-teams" else ""
+            val ms = mutableListOf(Triple(0, m(key), p(2, 2)), Triple(1, m("azeb-skirmisher"), p(10, 2)))
+            if (friend != null) ms += Triple(0, m("azeb-skirmisher"), friend)
+            return hit(game(*ms.toTypedArray()), 0, 1, weapon)
+        }
+        val base = net(false, null)
+        assertEquals(base + 1, net(true, p(3, 2)))
+        assertEquals(base, net(true, p(5, 2)), "a friend 3\" away is no team")
+        assertEquals(base, net(true, null))
+        assertEquals(base, net(false, p(3, 2)), "the rule belongs to the Iron Wall")
+    }
+
+    @Test fun `Sappers Corps - a Sapper rolls an extra die to climb a sheer surface`() {
+        fun climbDice(key: String): Int {
+            val g = game(Triple(0, m(key), p(2, 2)), Triple(1, m("azeb-skirmisher"), p(20, 2)), heights = heights(30, 8, Triple(3, 2, 3), Triple(4, 2, 3), Triple(5, 2, 3)))
+            // scripted dice: two sixes are enough for a 2-DICE Risky roll; a third die is asked for only with +1 DICE
+            return try { g.apply(Action.Move(p(3, 2)), ScriptedRng(listOf(6, 6))); 2 } catch (e: IllegalStateException) { 3 }
+        }
+        assertEquals(2, climbDice("sultanate-sapper"))
+        assertEquals(3, climbDice("sultanate-sapper+sappers-corps"))
+    }
+
+    @Test fun `the Iron Wall variant grants these rules to the warband`() {
+        val ids = tc.engine.roster.Variants.granted(tc.engine.roster.Variants.byId("ironwall"), "sultanate-sapper")
+        assertTrue("marksmanship-iron-wall" in ids && "siege-jezzail-teams" in ids && "sappers-corps" in ids, ids)
+        assertFalse("sappers-corps" in tc.engine.roster.Variants.granted(tc.engine.roster.Variants.byId("ironwall"), "silahdar"))
+        assertEquals(tc.engine.roster.Variants.granted(null, "silahdar"), "silahdar")
+    }
+
+    @Test fun `Sandstorm - Banner of Desert Wind takes 1 off the Movement of enemies starting within 12 inches`() {
+        fun move(dx: Int, bannerDown: Boolean = false): Int {
+            val g = game(Triple(0, m("azeb-skirmisher"), p(2, 2)), Triple(1, m("yuzbasi+banner-of-desert-wind"), p(2 + dx, 2)), start = false)
+            if (bannerDown) g.models[1].status = Status.DOWN
+            g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
+            return g.moveStat(g.models[0])
+        }
+        assertEquals(5, move(12))
+        assertEquals(6, move(13))
+        assertEquals(6, move(5, bannerDown = true), "not while the Banner's bearer is Down")
+        // the bearer's own side is not slowed
+        val g = game(Triple(0, m("yuzbasi+banner-of-desert-wind"), p(2, 2)), Triple(0, m("azeb-skirmisher"), p(4, 2)), Triple(1, m("azeb-skirmisher"), p(20, 2)))
+        g.beginActivation(g.models[1]); assertEquals(6, g.moveStat(g.models[1]))
+    }
+
+    // ---- Alamut and the House of Wisdom -------------------------------------------------------------------------------------------------------
+    @Test fun `Thunderbolt of Alamut - +2 inches of Movement and +1 DICE to the Dash roll`() {
+        val g = game(Triple(0, m("sultanate-assassin+thunderbolt-of-alamut"), p(2, 2)), Triple(1, m("azeb-skirmisher"), p(20, 2)))
+        assertEquals(8, g.moveStat(g.models[0]))
+        assertTrue(g.dashDiceParts(g.models[0]).any { "Thunderbolt" in it.first })
+        val plain = game(Triple(0, m("sultanate-assassin"), p(2, 2)), Triple(1, m("azeb-skirmisher"), p(20, 2)))
+        assertEquals(6, plain.moveStat(plain.models[0])); assertEquals(0, plain.dashDice(plain.models[0]))
+    }
+
+    @Test fun `Startling Speed - +1 DICE to a Homunculus's Dash`() {
+        val g = game(Triple(0, m("takwin-homunculus+formula-startling-speed"), p(2, 2)), Triple(1, m("azeb-skirmisher"), p(20, 2)))
+        assertEquals(1, g.dashDice(g.models[0]))
+    }
+
+    @Test fun `Flame Repellent, Protection From Harm and Elemental Resistance each take away an INJURY DICE`() {
+        val g = game(Triple(0, m("janissary"), p(2, 2)), Triple(1, m("janissary+fire-shield"), p(10, 2)), Triple(1, m("jabirean-alchemist+alchemist-armour"), p(10, 4)),
+            Triple(1, m("takwin-homunculus+formula-elemental-resistance"), p(10, 6)), Triple(1, m("janissary"), p(12, 2)))
+        val shield = g.models[1]; val armour = g.models[2]; val formula = g.models[3]; val bare = g.models[4]
+        assertEquals(-1, g.elementalGuard(shield, true, false).sumOf { it.second }, "a Fire Shield against FIRE")
+        assertEquals(0, g.elementalGuard(shield, false, true).sumOf { it.second }, "but not against GAS")
+        assertEquals(-1, g.elementalGuard(armour, true, false).sumOf { it.second })
+        assertEquals(-1, g.elementalGuard(armour, false, true).sumOf { it.second })
+        assertEquals(-1, g.elementalGuard(formula, true, false).sumOf { it.second })
+        assertEquals(-1, g.elementalGuard(formula, false, true).sumOf { it.second })
+        assertEquals(0, g.elementalGuard(bare, true, true).sumOf { it.second })
+        // a model with a Fire Shield and Alchemist Armour loses two against FIRE
+        val both = game(Triple(0, m("janissary"), p(2, 2)), Triple(1, m("yuzbasi+fire-shield+alchemist-armour"), p(5, 2)))
+        assertEquals(-2, both.elementalGuard(both.models[1], true, false).sumOf { it.second })
+    }
+
+    @Test fun `Additional Arm - Pummelling Blows has CLEAVE 2`() {
+        val plain = game(Triple(0, m("takwin-homunculus"), p(2, 2)), Triple(1, m("azeb-skirmisher"), p(3, 2)))
+        val arm = game(Triple(0, m("takwin-homunculus+formula-additional-arm"), p(2, 2)), Triple(1, m("azeb-skirmisher"), p(3, 2)))
+        assertEquals(1, plain.cleaveCount(data.weapon("pummelling-blows"), plain.models[0]))
+        assertEquals(2, arm.cleaveCount(data.weapon("pummelling-blows"), arm.models[0]))
+    }
+
+    @Test fun `Human Hands - a Homunculus armed with a Melee Weapon loses Pummelling Blows`() {
+        assertTrue("pummelling-blows" in m("takwin-homunculus").weapons)
+        val armed = m("takwin-homunculus+formula-human-hands+sword-axe")
+        assertFalse("pummelling-blows" in armed.weapons); assertTrue("sword-axe" in armed.weapons)
+        assertTrue("pummelling-blows" in m("takwin-homunculus+formula-human-hands+pistol").weapons, "a Ranged Weapon leaves it")
+    }
+
+    @Test fun `Gargantuan Size - a 60mm base`() {
+        assertEquals(60, m("takwin-homunculus+formula-human-hands+formula-inhuman-strength+formula-massive-size+formula-gargantuan-size").baseMm)
+        assertEquals(50, m("takwin-homunculus+formula-massive-size").baseMm)
+    }
+
+    @Test fun `Philosophy, Poetry and Theology - +1 DICE on Morale Checks while the Alchemist is not Down`() {
+        val g = game(Triple(0, m("jabirean-alchemist+secret-philosophy"), p(2, 2)), Triple(0, m("azeb-skirmisher"), p(4, 2)), Triple(1, m("azeb-skirmisher"), p(20, 2)))
+        assertEquals(1, g.moraleDice(0)); assertEquals(0, g.moraleDice(1))
+        g.models[0].status = Status.DOWN
+        assertEquals(0, g.moraleDice(0), "Down: no bonus")
+        val led = game(Triple(0, m("yuzbasi"), p(2, 2)), Triple(0, m("jabirean-alchemist+secret-philosophy"), p(4, 2)), Triple(1, m("azeb-skirmisher"), p(20, 2)))
+        assertEquals(2, led.moraleDice(0), "a LEADER's +1 DICE and Philosophy's +1 DICE add")
+    }
+
+    // ---- Alamut: Slashing Attack (Assassin's Dagger) ------------------------------------------------------------------------------------------
+    @Test fun `Slashing Attack - a retreat draws no free strikes once the dagger has drawn blood`() {
+        fun retreat(slashed: Boolean): String {
+            val log = ArrayList<String>()
+            val g = game(Triple(0, m("sultanate-assassin"), p(5, 3)), Triple(1, m("janissary"), p(6, 3)), log = log)
+            g.act.slashed = slashed
+            g.apply(g.legalActions().first { it is Action.Retreat }, SeededRng(3))
+            return log.joinToString("\n")
+        }
+        assertTrue("free strike by" in retreat(false))
+        val s = retreat(true)
+        assertFalse("free strike by" in s); assertTrue("Slashing Attack" in s)
+    }
+
+    @Test fun `Slashing Attack - a dagger that places a Blood Marker marks the Activation, another weapon does not`() {
+        fun slashed(key: String, weapon: String): Boolean {
+            val g = game(Triple(0, m(key), p(5, 3)), Triple(1, m("azeb-skirmisher"), p(6, 3)))
+            // a hit (sixes), then injury dice of 1 so that the Injury Roll is no worse than Down: Blood Markers are placed
+            g.apply(Action.Fight(1, weapon), ScriptedRng(List(5) { 6 } + List(20) { 1 }))
+            return g.act.slashed
+        }
+        assertTrue(slashed("sultanate-assassin", "assassins-dagger"))
+        assertFalse(slashed("janissary", "great-sword-axe"))
+    }
+
+    // ---- House of Wisdom: 'Ilm al-Mizan and the School of Medicine -----------------------------------------------------------------------------
+    @Test fun `Ilm al-Mizan - a friendly ARTIFICIAL model within 6 inches in sight, with the Alchemist clear of the enemy`() {
+        fun offered(lion: Pos, enemy: Pos?, down: Boolean = true): Boolean {
+            val ms = mutableListOf(Triple(0, m("jabirean-alchemist+al-inbiq-kit"), p(5, 3)), Triple(0, m("lion-of-jabir"), lion))
+            ms += Triple(1, m("azeb-skirmisher"), enemy ?: p(25, 6))
+            val g = game(*ms.toTypedArray())
+            g.models[1].blood = 2; if (down) g.models[1].status = Status.DOWN
+            return g.legalActions().any { it is Action.Cast && it.spell == "ilm-al-mizan" && it.targetId == 1 }
+        }
+        assertTrue(offered(p(10, 3), null), "5\" away")
+        assertTrue(offered(p(11, 3), null), "6\" away")
+        assertFalse(offered(p(12, 3), null), "7\" away")
+        assertFalse(offered(p(10, 3), p(6, 4)), "the Alchemist is within 1\" of an enemy")
+    }
+
+    @Test fun `Ilm al-Mizan - a Down ARTIFICIAL model stands up and loses D3 Blood Markers`() {
+        val g = game(Triple(0, m("jabirean-alchemist+al-inbiq-kit"), p(5, 3)), Triple(0, m("lion-of-jabir"), p(9, 3)), Triple(1, m("azeb-skirmisher"), p(25, 6)))
+        g.models[1].blood = 4; g.models[1].status = Status.DOWN
+        // Risky roll: two sixes; D3: a 6 is 3
+        g.apply(g.legalActions().first { it is Action.Cast && it.spell == "ilm-al-mizan" }, ScriptedRng(listOf(6, 6, 6)))
+        assertEquals(Status.ACTIVE, g.models[1].status)
+        assertEquals(1, g.models[1].blood)
+    }
+
+    @Test fun `School of Medicine - 2 Blood Markers off, or a Down friend up, within 1 inch`() {
+        val g = game(Triple(0, m("jabirean-alchemist+secret-medicine"), p(5, 3)), Triple(0, m("azeb-skirmisher"), p(6, 3)), Triple(0, m("azeb-skirmisher"), p(5, 4)), Triple(1, m("azeb-skirmisher"), p(25, 6)))
+        g.models[1].blood = 3; g.models[2].status = Status.DOWN
+        val acts = g.legalActions().filterIsInstance<Action.Cast>().filter { it.spell == "school-of-medicine" }
+        assertTrue(acts.any { it.targetId == 1 && it.cmd == "blood" } && acts.any { it.targetId == 2 && it.cmd == "stand" }, acts.toString())
+        g.apply(acts.first { it.targetId == 1 }, ScriptedRng(listOf(6, 6, 6)))
+        assertEquals(1, g.models[1].blood)
+        // no Medi-kit on this Alchemist: the builder refuses the pair
+        val errs = tc.engine.roster.Rosters.validate(data, tc.engine.roster.Roster("t", mapOf("jabirean-alchemist+secret-medicine+medi-kit" to 1), 1500, "wisdom")).map { it.text }
+        assertTrue(errs.any { "cannot have a Medi-kit" in it }, errs.toString())
+    }
+
+    // ---- Defenders of the Iron Wall: the Silahdar's Rapid Redeployment ------------------------------------------------------------------------
+    @Test fun `Rapid Redeployment - the Silahdar's side re-places its models after both sides have deployed`() {
+        fun run(withSilahdar: Boolean): List<String> {
+            val a = if (withSilahdar) listOf("silahdar", "janissary", "janissary") else listOf("yuzbasi", "janissary", "janissary")
+            val g = Simulator.newGameUndeployed(data, cache, Warband("a", a), Warband("b", listOf("brazen-bull", "azeb-skirmisher")), true, Scenario.SKIRMISH, ArrayList())
+            val order = Deployment.run(g, SeededRng(5), humanSide = null) { error("no human") }
+            assertEquals(emptyList(), g.invariantViolations())
+            return order
+        }
+        assertTrue(run(true).any { "Rapid Redeployment" in it })
+        assertFalse(run(false).any { "Rapid Redeployment" in it })
+    }
+
+    @Test fun `Hallucinogen Disguise - an Assassin deploys anywhere at least 8 inches from the enemy`() {
+        val g = Simulator.newGameUndeployed(data, cache, Warband("a", listOf("master-assassin+hallucinogen-disguise")), Warband("b", listOf("janissary")), true, Scenario.SKIRMISH, ArrayList())
+        val foe = g.models.first { it.side == 1 }
+        foe.pos = Pos(g.board.width - 2, 3); g.deployedModels += foe
+        val cells = Deployment.allowedCells(g, g.models.first { it.side == 0 })
+        assertTrue(cells.isNotEmpty() && cells.all { Math.max(Math.abs(it.x - foe.pos.x), Math.abs(it.y - foe.pos.y)) >= 8 || it.x in 0..2 })
+        assertTrue(cells.any { it.x > 3 }, "not tied to its own zone")
+    }
+}

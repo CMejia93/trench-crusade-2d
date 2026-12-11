@@ -1,0 +1,809 @@
+package tc.engine.play
+
+import tc.engine.data.GameData
+import tc.engine.data.WeaponDef
+import tc.engine.dice.Rng
+import tc.engine.dice.SeededRng
+import tc.engine.rules.ResolvedAttack
+import tc.engine.sim.Action
+import tc.engine.sim.DeployChoice
+import tc.engine.sim.Deployment
+import tc.engine.sim.Game
+import tc.engine.sim.GameState
+import tc.engine.sim.HeuristicAi
+import tc.engine.sim.InjurySpend
+import tc.engine.sim.ModelState
+import tc.engine.sim.OddsCache
+import tc.engine.sim.Personality
+import tc.engine.sim.Player
+import tc.engine.sim.RollEvent
+import tc.engine.sim.Pos
+import tc.engine.sim.Render
+import tc.engine.sim.Scenario
+import tc.engine.sim.Simulator
+import tc.engine.sim.Status
+import tc.engine.sim.Warband
+import tc.engine.sim.WrapOption
+import tc.engine.sim.cheb
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** One thing the human can do from a prompt, with its label and the exact odds for attacks. */
+/** Hit / wound / down-or-worse / out-of-action chances, each 0..1. */
+data class OddsView(val hit: Double, val wound: Double, val down: Double, val out: Double)
+
+data class Option(
+    val action: Action, val label: String, val odds: String?,
+    val targetId: Int? = null, val weapon: String? = null, val range: Int? = null,
+    val stats: OddsView? = null, val targetTough: Boolean = false, val diving: Boolean = false,
+    /** Charges only: the route (cells after the start), how many of its cells are covered by the plain Movement, the distance needed, and the chance the dice reach it. */
+    val route: List<Pos>? = null, val routeSplit: Int = 0, val need: Int? = null, val chance: Double? = null,
+    /** Other tests the ACTION asks for (Diving Charge landing, Charge of Hatred). */
+    val tests: List<TestView> = emptyList(),
+    /** How every chance of this option is worked out: the charge reach, the attack, then each test. */
+    val explain: List<tc.engine.rules.Explanation> = emptyList(),
+    /** Every model the attack would affect when it reaches more than one (BLAST, Greek Fire, Swinging Blow), with its chances; null for one target. */
+    val area: AreaView? = null,
+)
+
+/** One model caught by an [AreaView]: why, and its chance to be hit, taken Down or worse, and taken Out of Action (0..1). */
+data class AreaRow(val id: Int, val name: String, val mine: Boolean, val role: String, val hit: Double, val down: Double, val out: Double, val note: String = "", val tough: Boolean = false, val target: Boolean = false)
+
+/** The ground and the models an attack or ACTION would affect, from the same engine functions that resolve it (`GameState.weaponArea` / `castArea`). */
+data class AreaView(val label: String, val cells: Set<Pos>, val center: Pos?, val radius: Int, val scatter: Boolean, val rows: List<AreaRow>, val explain: tc.engine.rules.Explanation)
+
+/** A model as the UI needs to draw it: immutable, so it can be shown while the game thread keeps running. */
+data class ModelView(
+    val id: Int, val glyph: Char, val name: String, val mine: Boolean, val pos: Pos, val status: Status,
+    val blood: Int, val move: Int, val activated: Boolean, val cost: Int,
+    /** Base diameter in mm: the token is drawn at that size. */
+    val baseMm: Int = 25,
+    val tough: Boolean = false, val weapons: List<String> = emptyList(),
+    /** Sin Markers (Court, 1.1). */
+    val sin: Int = 0,
+    /** Blessing Markers: +1 DICE on a Success Roll or -1 INJURY DICE each, spent automatically. */
+    val blessing: Int = 0,
+    /** Datasheet for the preview card: dice modifiers (null = none), armour, equipment, abilities, and whether Tough is spent. */
+    val ranged: Int? = null, val meleeDice: Int? = null, val armour: Int = 0, val gear: List<String> = emptyList(),
+    val abilities: List<String> = emptyList(), val toughUsed: Boolean = false, val flying: Boolean = false, val weaponInfo: List<Pair<String, Int?>> = emptyList(),
+    /** Ids for the ⓘ panels of its weapons and gear, the printed abilities (name and rules text) and keywords. */
+    val weaponRefs: List<ItemRef> = emptyList(), val gearRefs: List<ItemRef> = emptyList(),
+    val abilityInfo: List<tc.engine.data.InfoRule> = emptyList(), val keywords: List<String> = emptyList(),
+) { val alive get() = status != Status.OUT; val down get() = status == Status.DOWN }
+
+/** Everything a screen needs, copied at a moment when the game thread is paused. */
+data class ActiveInfo(val moved: Boolean, val dashed: Boolean, val shot: Boolean, val fought: Boolean, val standingUp: Boolean)
+
+/** One thing a model did: the Turn (round) it did it in and a short description. */
+data class HistoryEntry(val turn: Int, val actor: Int, val text: String)
+
+/** An Altar of Torment on the table: `mine` is whether it is yours, `blood` and `sin` the markers next to it, `tortured` whether it holds a Tortured model. */
+data class AltarView(val mine: Boolean, val cells: Set<Pos>, val tortured: Boolean, val blood: Int, val sin: Int)
+
+data class ViewState(
+    val turn: Int, val maxTurns: Int, val scenarioName: String, val models: List<ModelView>,
+    val vpMine: Int, val vpTheirs: Int, val usesVp: Boolean, val log: List<String>, val objectives: List<Pos>,
+    val activeId: Int?,
+    /** 0 = you, 1 = the AI, -1 = nobody, one entry per objective. */
+    val objectiveOwners: List<Int> = emptyList(),
+    val altars: List<AltarView> = emptyList(),
+    val active: ActiveInfo? = null,
+    /** The most recent dice moments, oldest first; ids only ever grow. */
+    val rolls: List<RollEvent> = emptyList(),
+    /** Every move and attack so far, oldest first. */
+    val history: List<HistoryEntry> = emptyList(),
+) {
+    companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, false, emptyList(), emptyList(), null) }
+}
+
+/** A Cast Spell ACTION the player may take: its button label and the Blood Markers it costs. */
+/** One test an ACTION asks for (a Risky Success Roll and so on) and its chance, 0..1. */
+data class TestView(val label: String, val chance: Double, val explain: tc.engine.rules.Explanation? = null)
+
+/** An item (weapon, armour, equipment) or ability of a model: the id the info panel looks up, and its name. */
+data class ItemRef(val id: String, val name: String)
+
+/**
+ * A spell or special ACTION the player can take. `test`: the Success Roll it asks for. `stats`: the odds of the attack it makes, if any. `area`: the models it
+ * would affect, if more than one. `explain`: every calculation, in order, for the calculations panel. `notSimulated`: shown instead of numbers.
+ */
+data class CastView(
+    val action: Action.Cast, val label: String, val cost: Int, val test: TestView? = null,
+    val stats: OddsView? = null, val area: AreaView? = null, val explain: List<tc.engine.rules.Explanation> = emptyList(), val notSimulated: String? = null,
+)
+
+/** One animation the UI should play. `ms` is how long the game thread waits for it; `text` is a caption for the opponent's actions. */
+data class Fx(val id: Int, val motion: tc.engine.sim.Motion, val ms: Int, val byAi: Boolean, val text: String)
+
+/** What a unit could do from where it stands, for previewing before it is activated. */
+data class Preview(
+    val modelId: Int, val moveCells: Set<Pos>, val dashCells: Set<Pos>,
+    /** Enemy id -> the weapons that reach it (with distances). */
+    val shoot: Map<Int, List<String>>, val charge: Set<Int>, val melee: Set<Int>, val engaged: Boolean,
+)
+
+/** The answer to a [Prompt.PaySin]: Sin Markers from each model, by model id. */
+data class SinPayment(val take: Map<Int, Int>)
+/** The answer to a [Prompt.PaySin] that leaves the choice to the game. */
+data object AutoSin
+
+/** What the human seat does when a charge could circle its target: ask, let the AI's judgement decide, or never circle. */
+enum class WrapMode { ASK, AUTO, NEVER }
+
+/** What the human seat does when a Court rule offers a Sin Marker for itself instead of a Blood Marker on an enemy (Mortal Suffering): ask each time, always take the Sin Marker, or always place the Blood Marker. */
+enum class SufferingMode { ASK, SIN, BLOOD }
+
+/** The answer to a [Prompt.ChargeWrap] that stops where the charge made contact. */
+data object NoWrap
+/** The answer to a [Prompt.ChargeWrap] that carries on to the option ending on `to` (by cell, so it survives a replay). */
+data class WrapChoice(val to: Pos)
+
+/** A model the player picked, by id (a [ModelState] belongs to one run of the game; ids carry over to a replay). */
+data class PickedModel(val id: Int)
+/** A deployment placement, by model id. */
+data class PlacedModel(val id: Int, val at: Pos)
+
+/**
+ * One answer the player gave, in a form that survives into a replay of the same game. [undoPoint] marks the answers
+ * that start a model action (deploying a model, picking one to activate, choosing its action): Undo rolls the game
+ * back to just before the last of them.
+ */
+data class Step(val answer: Any, val blessNext: Int, val askBlessing: Boolean, val undoPoint: Boolean, val blackHeartNext: Boolean = false)
+
+/** What the game is waiting for. A UI shows the matching controls and answers through [InteractiveSession]. */
+sealed interface Prompt {
+    data object Starting : Prompt
+    /** The opponent is acting: nothing to answer, just watch. */
+    data object Watching : Prompt
+    data class Deploy(val remaining: List<ModelState>, val zone: Set<Pos>) : Prompt
+    data class PickModel(val candidates: List<ModelState>) : Prompt
+    data class PickAction(
+        val active: ModelState, val shoots: List<Option>, val fights: List<Option>, val charges: List<Option>,
+        val moveCells: Set<Pos>, val retreatCells: Set<Pos>, val dashCells: Set<Pos> = emptySet(),
+        val casts: List<CastView> = emptyList(),
+        /** Inches a Move / a Dash could still cover (a Move can be spent in several steps). */
+        val moveBudget: Int = 0, val dashBudget: Int = 0,
+        /** Sin Markers the warband could pay for Black Heart if the active model may still cast it this activation; 0 when it cannot. */
+        val blackHeartSin: Int = 0,
+    ) : Prompt
+    data class SpendOnAttack(val attacker: ModelState, val target: ModelState, val maxMarkers: Int) : Prompt
+    /** The opponent's Success Roll for [model] (which holds [markers] Blood Markers) is about to be made with [dice] net dice: spend 0..[markers] of them for -1 DICE each. [chances] is the chance to pass with 0, 1, 2... spent. */
+    data class SpendOnTest(val model: ModelState, val what: String, val dice: Int, val markers: Int, val chances: List<Double>) : Prompt
+    data class SpendOnInjury(val attacker: ModelState, val target: ModelState, val critical: Boolean, val markers: Int, val bloodbathCost: Int) : Prompt
+    /** Before a Success Roll of one of your models that holds Blessing Markers: spend 0..[markers] for +1 DICE each. [chances] is the chance to pass with 0, 1, 2... markers spent. */
+    data class SpendBlessingOnRoll(val model: ModelState, val what: String, val dice: Int, val markers: Int, val chances: List<Double>) : Prompt
+    /** The opponent is making an Injury Roll for your model: spend 0..[markers] Blessing Markers for -1 INJURY DICE each. */
+    data class SpendBlessingOnInjury(val target: ModelState, val attacker: ModelState, val injuryDice: Int, val markers: Int) : Prompt
+    /** Before a Success Roll of your model with Black Heart: cast it (1 Blood Marker for +1 DICE)? Answer with a Boolean. [chances] is the chance to pass without and with it. */
+    /** A model of yours would place a Blood Marker next to [target]; [rule] lets it take a Sin Marker instead ([InteractiveSession.mortalSuffering]). */
+    data class MortalSuffering(val by: ModelState, val target: ModelState, val rule: String, val sin: Int) : Prompt
+    /**
+     * Perversion of God's Laws: a Blood Marker would be placed next to [target], a DEMONIC model of your opponent that holds [sin] Sin Markers (and [blood] Blood Markers); [by]
+     * is what places it, when something does. Answer with [InteractiveSession.perversion]: true removes one of its Sin Markers, false lets the Blood Marker be placed.
+     */
+    data class Perversion(val target: ModelState, val by: ModelState?, val sin: Int, val blood: Int) : Prompt
+    /** Fool's Reward: [target] of yours survived the blast. Answer with [InteractiveSession.fillPockets]: true adds [gain] ducats to your Strongbox and takes another blast, false ends the spell. */
+    data class FillPockets(val target: ModelState, val gain: Int) : Prompt
+    /** Naamahrite Scourge: [attacker] hit your [target] (armour [armour]). Answer with [InteractiveSession.scourge]: true adds IGNORE ARMOUR to the Injury Roll (a Minor Hit counts as No Effect), false gives the attacker a Sin Marker. */
+    data class ScourgeChoice(val attacker: ModelState, val target: ModelState, val armour: Int) : Prompt
+    /** Tempt Fate (Astrágaloi): [caster] targets your [target]. Answer with [InteractiveSession.temptFate]: -1 less than 7, 0 exactly 7, 1 more than 7. */
+    data class TemptFate(val caster: ModelState, val target: ModelState) : Prompt
+    /** Pain Engine: [carrier]'s Altar of Torment may have one of your [wretched] tortured on it before deployment. Answer with [InteractiveSession.painEngine]. */
+    data class PainEngine(val carrier: ModelState, val wretched: Int) : Prompt
+    /** Set [carrier]'s Altar of Torment (2 x 2 cells) anywhere wholly inside your Deployment Zone: tap the top-left cell, one of [anchors]. Answer with [InteractiveSession.deployAltar]. */
+    data class DeployAltar(val carrier: ModelState, val anchors: Set<Pos>) : Prompt
+    /**
+     * Wrack with Pain: [actor] works the Altar. Add 0 to 3 INJURY DICE (2 Sin Markers each) and spend up to [blood] of the Blood Markers next to the Altar for more. The
+     * Tortured model dies on a roll of 9 or more (7 or 8 counts as a Minor Hit); [armour] is its armour modifier. Answer with [InteractiveSession.wrack].
+     */
+    data class WrackWithPain(val actor: ModelState, val victim: ModelState, val armour: Int, val blood: Int, val sin: Int) : Prompt
+    /** Petty Noble (Envy): your Hell Knights [tied] hold the fewest Sin Markers; pick which one gains the Sin Marker at the start of the turn. Answer with [InteractiveSession.pettyNoble]. */
+    data class PettyNoble(val side: Int, val tied: List<ModelState>) : Prompt
+    /** Meat Shield (Envy): [attacker] hit your [target]; your Wretched [wretched] within 1" can take the hit instead. Answer with [InteractiveSession.meatShield]: true lets the Wretched take it. */
+    data class MeatShield(val target: ModelState, val wretched: ModelState, val attacker: ModelState) : Prompt
+    /** Mercurial Blade (Envy): [attacker]'s Lying Knife is about to hit [target]; pick one of [options] to borrow from a Melee Weapon of the target. Answer with [InteractiveSession.mercurialBlade] (the index, or -1 for none). */
+    data class MercurialBlade(val attacker: ModelState, val target: ModelState, val options: List<String>) : Prompt
+    /** Taedium Operandi (Sloth): your [model] is about to make [what] (a roll with a [chance] of passing). Answer with [InteractiveSession.taediumOperandi]: true makes it a Risky Success Roll and places [sin] Sin Marker(s) next to the model. */
+    data class TaediumOperandi(val model: ModelState, val what: String, val sin: Int, val chance: Double) : Prompt
+    /** Morphean Mind (Sloth): you would hold the Initiative. Answer with [InteractiveSession.morpheanMind]: the id of an enemy in [enemies] to bar from Activating first (the Initiative goes to your opponent), or -1 to keep it. */
+    data class MorpheanMind(val side: Int, val enemies: List<ModelState>) : Prompt
+    /** Iscariot's Rope (Sloth): your [model] is in peril. Answer with [InteractiveSession.unsummon]: true takes it Out of Action. */
+    data class Unsummon(val model: ModelState) : Prompt
+    data class CastBlackHeart(val model: ModelState, val what: String, val dice: Int, val sin: Int, val chances: List<Double>) : Prompt
+    /**
+     * Paying [cost] Sin Markers for [what], a Goetic Spell of [caster]: they can come from any of the [holders] (friendly DEMONIC models, anywhere on the
+     * table). Answer with [InteractiveSession.paySin] (how many each gives up, adding up to [cost]) or [InteractiveSession.paySinAuto].
+     */
+    data class PaySin(val caster: ModelState, val what: String, val cost: Int, val holders: List<ModelState>) : Prompt
+    /** A charge has reached its target with [spare] inches left: answer with one of [options] ([InteractiveSession.chargeWrap]) to carry on around the target to it, or [InteractiveSession.stayPut]. */
+    data class ChargeWrap(val model: ModelState, val target: ModelState, val from: Pos, val options: List<WrapOption>, val spare: Int) : Prompt
+    /** You hold the Initiative this turn (rulebook p.16): answer true to make the first Activation, false to let the opponent ([InteractiveSession.goFirst]). */
+    data class GoFirst(val side: Int, val turn: Int, val mine: Int, val theirs: Int) : Prompt
+    /** Your shot into melee strayed (rulebook p.20): pick which of [options], your own models within 1" of [original], takes it ([InteractiveSession.strayShot]). */
+    data class StrayShot(val shooter: ModelState, val weapon: WeaponDef, val original: ModelState, val options: List<ModelState>) : Prompt
+    /** Your Morale Check failed (rulebook p.23): answer true to sound the retreat (flee and lose the game now), false to become Shaken ([InteractiveSession.soundRetreat]). */
+    data class SoundRetreat(val side: Int) : Prompt
+    data class GameOver(val summary: String) : Prompt
+}
+
+/**
+ * Runs one game against the AI on a background thread and turns the engine's "ask the player" calls into prompts a
+ * UI can answer at its own pace. The game thread blocks while a prompt is open, so the state may be read freely
+ * (from any thread) whenever [prompt] is not [Prompt.Starting] and the listener has just fired.
+ */
+class InteractiveSession(
+    val data: GameData,
+    private val mine: Warband, private val theirs: Warband,
+    val scenario: Scenario = Scenario.I,
+    val seed: Long = System.nanoTime(),
+    val humanSide: Int = 0,
+    private val aiStyle: Personality = Personality.BALANCED,
+    private val manualDeploy: Boolean = true,
+    /** Ask the player when to spend Blessing Markers; false spends them with the default policy (for tests and automatic play). */
+    private val blessingPrompts: Boolean = false,
+    /** Models take up room by their base size (25-60mm); false puts every model on one cell. */
+    private val baseSizes: Boolean = true,
+    /** Answers of an earlier run of this same game (same seed): they are replayed instantly, without prompts, before the game goes live. Used by [undone]. */
+    private val replay: List<Step> = emptyList(),
+) {
+    val log = ArrayList<String>()
+    private val rollLog = java.util.Collections.synchronizedList(ArrayList<RollEvent>())
+    val state: GameState
+    @Volatile var prompt: Prompt = Prompt.Starting
+        private set
+    /** Snapshot taken just before each prompt; safe to read from any thread. */
+    @Volatile var view: ViewState = ViewState.EMPTY
+        private set
+    /** Called on the game thread each time the prompt (or the log) changes. Post to the UI thread yourself. */
+    @Volatile var listener: ((Prompt) -> Unit)? = null
+    /** Called on the game thread for each move or attack; the game thread then waits for the animation. */
+    @Volatile var fxListener: ((Fx, Prompt, ViewState) -> Unit)? = null
+    /** Animation and pause length multiplier: 1 normal, 0.5 fast, 0 none. */
+    @Volatile var pace = 1.0
+    /** What happens when a charge of yours could carry on round its target (see [Prompt.ChargeWrap]). Only matters when the session prompts at all. */
+    @Volatile var chargeWrapMode = WrapMode.ASK
+    /** Offer a window to spend an enemy's Blood Markers before its Success Rolls that do not target a model (needs the session to prompt at all). */
+    @Volatile var askBloodOnTests = true
+    /** What to do when a Court rule offers a Sin Marker instead of a Blood Marker on an enemy (only matters when the session prompts at all). */
+    @Volatile var sufferingMode = SufferingMode.ASK
+    /** What the human seat does when Perversion of God's Laws lets it strip a Sin Marker instead of placing a Blood Marker: SIN removes the Sin Marker, BLOOD places the Blood Marker. */
+    @Volatile var perversionMode = SufferingMode.ASK
+    private var fxId = 0
+    private val historyLog = java.util.Collections.synchronizedList(ArrayList<HistoryEntry>())
+
+    private val rng: Rng = SeededRng(seed)
+    private val answers = LinkedBlockingQueue<Any>()
+    private var thread: Thread? = null
+    private val stopped = AtomicBoolean(false)
+    /** Everything the player has answered so far (the replayed answers first), oldest first. */
+    private val steps = java.util.Collections.synchronizedList(ArrayList<Step>())
+    private var replayAt = 0
+    /** True from the start until the game first waits for the player after the replayed answers: no animation, no pauses. */
+    @Volatile private var replaying = replay.isNotEmpty()
+    private val players: Array<Player>
+
+    private class Stop : RuntimeException()
+
+    init {
+        val a = if (humanSide == 0) mine else theirs
+        val b = if (humanSide == 0) theirs else mine
+        state = Simulator.newGameUndeployed(data, OddsCache(data), a, b, aOnLeft = true, scenario = scenario, log = log)
+        state.baseSizes = baseSizes
+        state.rollListener = { rollLog.add(it) }
+        state.motion = { onMotion(it) }
+        state.multiStepSide = humanSide
+        players = Array(2) { if (it == humanSide) Human() else HeuristicAi(aiStyle) }
+    }
+
+    fun start() {
+        check(thread == null) { "already started" }
+        thread = Thread({
+            try {
+                val altarHooks = if (!manualDeploy) null else object : tc.engine.sim.AltarHooks {
+                    override fun torture(carrier: ModelState): Boolean {
+                        val wretched = state.models.count { it.side == carrier.side && it.alive && it.def.id.startsWith("wretched") }
+                        if (wretched == 0) return false
+                        return ask(Prompt.PainEngine(carrier, wretched)) { it is Boolean } as Boolean
+                    }
+                    override fun place(carrier: ModelState, anchors: Set<Pos>): Pos =
+                        ask(Prompt.DeployAltar(carrier, anchors)) { it is Pos && it in anchors } as Pos
+                }
+                Deployment.run(state, rng, if (manualDeploy) humanSide else null, altarHooks) { remaining ->
+                    val zone = Deployment.allowedCells(state, remaining.first())
+                    ask(Prompt.Deploy(remaining, zone)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zone) } as DeployChoice
+                }
+                Game(state, players).play(rng)
+                publish(Prompt.GameOver(summary()))
+            } catch (_: Stop) {
+            } catch (_: InterruptedException) {
+            }
+        }, "game").apply { isDaemon = true; start() }
+    }
+
+    val running: Boolean get() = thread?.isAlive == true
+
+    /** Abandon the game (the thread ends at its next prompt). */
+    fun stop() { stopped.set(true); thread?.interrupt() }
+
+    // ---------- answers from the UI ----------
+    /** Never blocks. Answers that arrive while no prompt is open (double taps) are dropped when the next prompt opens. */
+    private fun answer(a: Any) {
+        if (!stopped.get()) answers.offer(a)
+    }
+    fun deploy(model: ModelState, at: Pos) = answer(DeployChoice.Place(model, at))
+    fun deployRest() = answer(DeployChoice.Auto)
+    fun chooseModel(m: ModelState) = answer(m)
+    fun act(a: Action) = answer(a)
+    fun endActivation() = answer(Action.End)
+    fun spendOnAttack(n: Int) = answer(n)
+    fun spendOnInjury(s: InjurySpend) = answer(s)
+    /** Answers a [Prompt.SpendOnTest]: how many of the model's Blood Markers to spend. */
+    fun spendOnTest(n: Int) = answer(n)
+    /** Answers a Blessing Marker prompt: how many to spend. */
+    fun spendBlessing(n: Int) = answer(n)
+    fun castBlackHeart(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.MortalSuffering]: true takes the Sin Marker for the model, false places the Blood Marker on the enemy. */
+    fun mortalSuffering(sin: Boolean) = answer(sin)
+    /** Answers a [Prompt.Perversion]: true removes one of the model's Sin Markers, false places the Blood Marker. */
+    fun perversion(removeSin: Boolean) = answer(removeSin)
+    /** Answers a [Prompt.FillPockets]. */
+    fun fillPockets(fill: Boolean) = answer(fill)
+    /** Answers a [Prompt.ScourgeChoice]. */
+    fun scourge(ignoreArmour: Boolean) = answer(ignoreArmour)
+    /** Answers a [Prompt.TemptFate]: -1 less than 7, 0 exactly 7, 1 more than 7. */
+    fun temptFate(bet: Int) = answer(bet)
+    /** Answers a [Prompt.PettyNoble]: the Hell Knight that gains the Sin Marker. */
+    fun pettyNoble(m: ModelState) = answer(m)
+    /** Answers a [Prompt.MeatShield]: true lets the Wretched take the hit. */
+    fun meatShield(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.TaediumOperandi]. */
+    fun taediumOperandi(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.MorpheanMind]: the id of the enemy to bar, or -1 to keep the Initiative. */
+    fun morpheanMind(id: Int) = answer(id)
+    /** Answers a [Prompt.Unsummon]. */
+    fun unsummon(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.MercurialBlade]: the index of the keyword to borrow, or -1 for none. */
+    fun mercurialBlade(i: Int) = answer(i)
+    /** Answers a [Prompt.PainEngine]: true tortures a Wretched on the Altar. */
+    fun painEngine(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.DeployAltar] with the top-left cell of the Altar. */
+    fun deployAltar(at: Pos) = answer(at)
+    /** Answers a [Prompt.WrackWithPain]: INJURY DICE added (0 to 3) and Blood Markers spent for further INJURY DICE. */
+    fun wrack(dice: Int, blood: Int) = answer(dice to blood)
+    /** Answers a [Prompt.PaySin]: Sin Markers taken from each model, by model id (amounts add up to the cost). */
+    fun paySin(take: Map<Int, Int>) = answer(SinPayment(take))
+    /** Answers a [Prompt.PaySin]: let the game take them from the models holding most. */
+    fun paySinAuto() = answer(AutoSin)
+    /** Answers a [Prompt.GoFirst]: true makes the first Activation of the turn, false lets the opponent make it. */
+    fun goFirst(first: Boolean) = answer(first)
+    /** Answers a [Prompt.StrayShot]: the model of yours that takes the shot. */
+    fun strayShot(m: ModelState) = answer(m)
+    /** Answers a [Prompt.SoundRetreat]: true flees (the game is lost), false becomes Shaken. */
+    fun soundRetreat(flee: Boolean) = answer(flee)
+    /** Answers a [Prompt.ChargeWrap]: finish the charge on this option's cell. */
+    fun chargeWrap(o: WrapOption) = answer(WrapChoice(o.to))
+    /** Answers a [Prompt.ChargeWrap]: stop at the first contact. */
+    fun stayPut() = answer(NoWrap)
+    /** Ask before each Success Roll of a model that holds Blessing Markers. Off: only the markers set aside with [blessNext] are spent on rolls. */
+    @Volatile var askBlessing = true
+    /** Blessing Markers the player has set aside for the next Success Roll of the model they activate (cleared when the next model is picked). */
+    @Volatile var blessNext = 0
+    /** Black Heart is armed: the active model casts it (if it can pay) before its next Success Roll without being asked. Cleared when it is cast and when the next model is picked. */
+    @Volatile var blackHeartNext = false
+
+    // ---------- helpers for the UI ----------
+    /** Hazards (risky rolls, falls) on the route to `to`, as short sentences. Only valid while a PickAction prompt is open. */
+    /** The route a Move, Dash or Retreat to `to` would take, with its length. Only valid while a PickAction prompt is open. */
+    fun routeFor(to: Pos, retreat: Boolean = false, dash: Boolean = false): Pair<List<Pos>, Int>? {
+        val g = state; val m = g.active ?: return null
+        val plan = g.movePlan(m, to, retreat, if (retreat) null else if (dash) g.dashBudget() else g.moveBudget()) ?: return null
+        return plan.cells to plan.cost
+    }
+
+    /** The Risky Success Rolls a Move, Dash or Retreat to `to` would need, with their chances. Only valid while a PickAction prompt is open. */
+    fun routeTests(to: Pos, retreat: Boolean = false, dash: Boolean = false): List<TestView> {
+        val g = state; val m = g.active ?: return emptyList()
+        val plan = g.movePlan(m, to, retreat, if (retreat) null else if (dash) g.dashBudget() else g.moveBudget()) ?: return emptyList()
+        return g.routeTests(m, plan, dash, blackHeartNext).map { (l, c) -> TestView(l, c, g.explainTest(m, l)) }
+    }
+
+    fun routeNotes(to: Pos, retreat: Boolean = false, dash: Boolean = false): List<String> {
+        val g = state; val m = g.active ?: return emptyList()
+        val plan = g.movePlan(m, to, retreat, if (retreat) null else if (dash) g.dashBudget() else g.moveBudget()) ?: return emptyList()
+        val dashNote = (if (dash && !g.act.dashed) listOf("Dash: risky roll first; if it fails your activation ends") else emptyList()) +
+            (if (retreat) listOf("adjacent enemies strike first") else emptyList())
+        return dashNote + g.planHazards(m, plan).map { (f, t) ->
+            when {
+                g.climbs(f, t) -> "climb up ${g.board.heightAt(t) - g.board.heightAt(f)}\" at ${t.x},${t.y} (risky roll)"
+                g.falls(f, t) -> "fall ${g.drop(f, t)}\" at ${t.x},${t.y} (injury roll)"
+                else -> "wire at ${t.x},${t.y} (risky roll, injury if it fails)"
+            }
+        }
+    }
+
+    fun glyph(m: ModelState) = Render.glyph(m, humanSide)
+    fun summary(): String {
+        val me = humanSide; val them = 1 - humanSide
+        val head = when (state.winner) { me -> "You win!"; them -> "The AI wins."; else -> "Draw." }
+        val vp = if (scenario.usesVp) "\nVictory points: you ${state.vp[me]}, AI ${state.vp[them]}" else ""
+        val deeds = listOf(me to "Your", them to "AI").filter { state.deeds[it.first].isNotEmpty() }
+            .joinToString("") { "\n${it.second} deeds: ${state.deeds[it.first].keys.joinToString()}" }
+        return "$head (${state.endReason})$vp$deeds"
+    }
+
+    // ---------- animation ----------
+    private fun onMotion(m: tc.engine.sim.Motion) {
+        if (stopped.get()) throw Stop()
+        val g = state
+        val byAi = g.model(m.actor).side != humanSide
+        fun nm(id: Int) = g.model(id).def.name
+        val text = when (m) {
+            is tc.engine.sim.Motion.Activate -> "${nm(m.actor)} activates"
+            is tc.engine.sim.Motion.Travel -> "${nm(m.actor)} ${when (m.kind) { "charge" -> "charges"; "dash" -> "dashes"; "retreat" -> "retreats"; else -> "moves" }} ${m.path.size - 1}\""
+            is tc.engine.sim.Motion.Strike -> "${nm(m.actor)} ${if (m.ranged) "shoots" else "strikes"} ${nm(m.target)} with ${m.weapon}: ${m.result}"
+            is tc.engine.sim.Motion.Special -> "${nm(m.actor)}: ${m.label}"
+        }
+        if (m !is tc.engine.sim.Motion.Activate) historyLog.add(HistoryEntry(g.turn, m.actor, text.substringAfter(nm(m.actor)).removePrefix(":").trim().ifEmpty { text }))
+        if (replaying) return
+        val l = fxListener ?: return
+        // The opponent's actions are held longer so each one can be followed.
+        val base = when (m) {
+            is tc.engine.sim.Motion.Activate -> if (byAi) 1800 else 0
+            is tc.engine.sim.Motion.Travel -> (if (byAi) 700 + 260 * (m.path.size - 1).coerceAtMost(10) else 300 + 140 * (m.path.size - 1).coerceAtMost(10))
+            is tc.engine.sim.Motion.Strike -> if (byAi) 2400 else if (m.ranged) 1100 else 950
+            is tc.engine.sim.Motion.Special -> if (byAi) 1900 else 900
+        }
+        val ms = (base * 1.1 * 1.25 * pace).toInt()
+        if (ms <= 0) return
+        if (byAi && prompt !== Prompt.Watching) prompt = Prompt.Watching
+        val fx = Fx(++fxId, m, ms, byAi, text)
+        val v = snapshot(); view = v
+        l(fx, prompt, v)
+        try { Thread.sleep(ms.toLong()) } catch (e: InterruptedException) { throw Stop() }
+    }
+
+    /** What `m` could do from where it stands. Only valid while a PickModel prompt is open (the game thread is paused). */
+    fun preview(m: ModelState): Preview {
+        val g = state
+        val enemies = g.enemiesOf(m)
+        val engaged = enemies.any { g.near(it, m) }
+        val allowance = g.moveAllowance(m, m.status == Status.DOWN)
+        val moves = if (engaged) emptySet() else g.moveCells(m, allowance)
+        val dash = if (engaged) emptySet() else g.dashCells(m, allowance, moves)
+        val shoot = LinkedHashMap<Int, MutableList<String>>()
+        if (!engaged) for (w in g.rangedWeapons(m)) for (e in enemies) {
+            val d = cheb(m.pos, e.pos)
+            if (w.range != null && d <= w.range && g.board.hasLos(m.pos, e.pos)) shoot.getOrPut(e.id) { mutableListOf() } += "${w.name} ${d}\""
+        }
+        val charge = if (engaged) emptySet() else enemies.filter { g.board.hasLos(m.pos, it.pos) && cheb(m.pos, it.pos) <= 12 && g.chargePlan(m, it) != null }.map { it.id }.toSet()
+        val melee = if (engaged) enemies.filter { g.near(it, m) }.map { it.id }.toSet() else emptySet()
+        return Preview(m.id, moves, dash, shoot, charge, melee, engaged)
+    }
+
+    // ---------- plumbing ----------
+    private fun snapshot(): ViewState {
+        val g = state
+        return ViewState(
+            g.turn, g.maxTurns, scenario.name,
+            g.models.filter { !it.inside }.map {
+                ModelView(it.id, glyph(it), it.def.name, it.side == humanSide, it.pos, it.status, it.blood, it.def.move, it.activated, g.cost(it),
+                    baseMm = it.def.baseMm, sin = it.sin, blessing = it.blessing, tough = tc.engine.rules.Resolver.hasTough(g.data, it.def.key), weapons = g.data.weaponsOf(it.def).map { w -> w.name },
+                    ranged = it.def.ranged, meleeDice = it.def.melee, armour = tc.engine.rules.Resolver.armourOf(g.data, it.def.key),
+                    gear = g.data.gearOf(it.def).map { r -> r.name }, abilities = g.data.abilitiesOf(it.def).map { r -> r.name },
+                    toughUsed = it.toughUsed, flying = g.isFlying(it), weaponInfo = g.data.weaponsOf(it.def).map { w -> w.name to w.range },
+                    weaponRefs = g.data.weaponsOf(it.def).map { w -> ItemRef(w.id, w.name) }.distinctBy { r -> r.id },
+                    gearRefs = g.data.gearOf(it.def).map { r -> ItemRef(r.id, r.name) },
+                    abilityInfo = tc.engine.data.ModelInfo.profile(g.data, it.def), keywords = it.def.keywords)
+            },
+            g.vp[humanSide], g.vp[1 - humanSide], scenario.usesVp, log.toList().takeLast(200), scenario.objectives, g.active?.id,
+            objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveController(o); if (c < 0) -1 else if (c == humanSide) 0 else 1 },
+            altars = g.altars.filter { it.placed }.map { AltarView(it.owner == humanSide, it.cells, it.tortured, it.blood, it.sin) },
+            active = if (g.active == null) null else g.act.let { ActiveInfo(it.movedOrCharged, it.dashed, it.shot, it.fought, it.standingUp) },
+            rolls = synchronized(rollLog) { rollLog.takeLast(30).toList() },
+            history = synchronized(historyLog) { historyLog.toList() },
+        )
+    }
+
+    private fun publish(p: Prompt) { view = snapshot(); prompt = p; listener?.invoke(p) }
+
+    /** Opens a prompt and waits for an answer that `valid` accepts; anything else is ignored. A replayed game answers from its record first. */
+    private fun ask(p: Prompt, valid: (Any) -> Boolean): Any {
+        if (stopped.get()) throw Stop()
+        if (p is Prompt.PickModel) blackHeartNext = false   // an armed Black Heart belongs to one activation
+        while (replayAt < replay.size) {
+            val r = replay[replayAt++]
+            val a = fromStep(r.answer)
+            if (a != null && valid(a)) {
+                blessNext = r.blessNext; askBlessing = r.askBlessing; blackHeartNext = r.blackHeartNext
+                steps.add(r)
+                return a
+            }
+            replayAt = replay.size   // the record no longer fits the game: play on live from here
+        }
+        replaying = false
+        answers.clear()
+        publish(p)
+        try {
+            while (true) { val a = answers.take(); if (valid(a)) { steps.add(Step(toStep(a), blessNext, askBlessing, p is Prompt.Deploy || p is Prompt.PickModel || p is Prompt.PickAction, blackHeartNext)); return a } }
+        } catch (e: InterruptedException) { throw Stop() }
+    }
+
+    private fun toStep(a: Any): Any = when (a) {
+        is ModelState -> PickedModel(a.id)
+        is DeployChoice.Place -> PlacedModel(a.model.id, a.at)
+        else -> a
+    }
+    private fun fromStep(a: Any): Any? = when (a) {
+        is PickedModel -> state.models.firstOrNull { it.id == a.id }
+        is PlacedModel -> state.models.firstOrNull { it.id == a.id }?.let { DeployChoice.Place(it, a.at) }
+        else -> a
+    }
+
+    // ---------- undo and restart ----------
+    /** Can the last model action be taken back? */
+    val canUndo: Boolean get() = prompt !== Prompt.Starting && steps.any { it.undoPoint }
+
+    /**
+     * The same game rolled back to just before the player's last model action (deploying a model, picking one, or choosing its
+     * action, with everything the opponent did after it): a fresh session that replays the earlier answers and then waits for the
+     * player. This session is stopped; null when there is nothing to undo.
+     */
+    fun undone(): InteractiveSession? {
+        val st = synchronized(steps) { steps.toList() }
+        val i = st.indexOfLast { it.undoPoint }
+        if (i < 0 || prompt === Prompt.Starting) return null
+        stop()
+        return again(seed, st.subList(0, i))
+    }
+
+    /** A brand-new game with the same warbands, scenario and settings (a new seed, so the dice differ). This session is stopped. */
+    fun restarted(): InteractiveSession { stop(); return again(System.nanoTime(), emptyList()) }
+
+    private fun again(seed: Long, replay: List<Step>): InteractiveSession {
+        val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, baseSizes, replay)
+        n.pace = pace; n.askBlessing = askBlessing; n.chargeWrapMode = chargeWrapMode; n.askBloodOnTests = askBloodOnTests; n.sufferingMode = sufferingMode; n.perversionMode = perversionMode
+        return n
+    }
+
+    /** Makes the choices the player has handed over (circling a charge's target in [WrapMode.AUTO]). */
+    private val helper by lazy { HeuristicAi(aiStyle) }
+
+    /** The human seat: every engine decision becomes a prompt. */
+    /** The models `area` would affect, each with the odds the engine works out for it. */
+    private fun areaView(g: GameState, m: ModelState, w: WeaponDef?, area: tc.engine.sim.Area, cost: Int = 0, cast: Action.Cast? = null): AreaView {
+        val rows = g.areaOdds(m, w, area, cost, cast)
+        return AreaView(area.label, area.cells, area.center, area.radius, area.scatter,
+            rows.map { r -> AreaRow(r.model.id, r.model.def.name, r.model.side == humanSide, r.role.text, r.pHit, r.pDown, r.pOut, r.note, r.tough, r.role == tc.engine.sim.AreaRole.TARGET) },
+            g.explainArea(m, area, rows, w))
+    }
+
+    /** A spell or special ACTION with its Success Roll, the attack it makes and the models it affects, all from the engine's own functions. */
+    private fun castView(g: GameState, m: ModelState, c: Action.Cast): CastView {
+        val roll = g.actionRoll(m, c)
+        val test = roll?.let { TestView(it.title, g.actionChance(m, it), g.explainAction(m, c, it)) }
+        val atk = g.castAttack(m, c)
+        var stats: OddsView? = null
+        val explain = ArrayList<tc.engine.rules.Explanation>()
+        test?.explain?.let { explain += it }
+        if (atk != null) {
+            val ctx = g.attackContext(atk.attacker, atk.weapon, atk.target, infernoPaid = atk.cost)
+            val (r, o) = g.cache.get(ctx)
+            stats = OddsView(o.pHit.toDouble(), o.pWound.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble())
+            val situation = buildList {
+                add("${atk.attacker.def.name} attacks ${atk.target.def.name} with ${atk.weapon.name}" + if (atk.cost > 0) " (${atk.cost} Sin Marker${if (atk.cost == 1) "" else "s"} paid)" else "")
+                if (atk.weapon.kind == tc.engine.data.WeaponKind.RANGED) add("Distance ${cheb(atk.attacker.pos, atk.target.pos)}\" of ${atk.weapon.range}\": ${if (ctx.range == tc.engine.rules.RangeBand.LONG) "long range (beyond half)" else "short range"}")
+                if (ctx.targetDown) add("The target is Down")
+            }
+            explain += tc.engine.rules.Explain.attack("${g.castLabel(c)}: ${atk.attacker.def.name} → ${atk.target.def.name}", situation, r, o)
+        } else if (c.spell == "light-of-samael" && c.targetId >= 0) {
+            val t = g.model(c.targetId); val o = g.samaelOdds(t)
+            stats = OddsView(1.0, o.pWound.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble())
+            explain += tc.engine.rules.Explanation("Light of Samael → ${t.def.name}", "no Success Roll · ${tc.engine.rules.Explain.pct(o.pDownOrWorse.toDouble())} Down or worse", listOf(
+                tc.engine.rules.ExplainSection("Injury Roll", listOf(
+                    tc.engine.rules.ExplainLine("No Success Roll: an Injury Roll for ${t.def.name} (2D6), with its armour (capped at -3)"),
+                    tc.engine.rules.ExplainLine("Armour of ${t.def.name}", t.def.name, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, t.def.key)), tc.engine.rules.Kind.MOD),
+                    tc.engine.rules.ExplainLine("If it survives on a 40mm base or smaller, it is pushed D6\" away from the caster"),
+                ), injuryScale = true),
+                tc.engine.rules.ExplainSection("Result", listOf(
+                    tc.engine.rules.ExplainLine("Wound: ${tc.engine.rules.Explain.pct(o.pWound.toDouble())}"),
+                    tc.engine.rules.ExplainLine("Down or worse: ${tc.engine.rules.Explain.pct(o.pDownOrWorse.toDouble())}"),
+                    tc.engine.rules.ExplainLine("Out of Action: ${tc.engine.rules.Explain.pct(o.pOutOfAction.toDouble())}"),
+                )),
+            ))
+        }
+        val area = g.castArea(m, c)?.let { areaView(g, m, atk?.weapon, it, atk?.cost ?: 0, c) }
+        area?.let { explain += it.explain }
+        return CastView(c, g.castLabel(c), c.cost, test, stats, area, explain)
+    }
+
+    private inner class Human : Player {
+        override fun spendBlessingOnRoll(g: GameState, m: ModelState, dice: Int, risky: Boolean, what: String): Int {
+            if (!blessingPrompts) return g.autoBlessingRoll(m, dice, risky)
+            if (blessNext > 0) { val n = minOf(blessNext, m.blessing); blessNext = 0; return n }
+            if (!askBlessing || m.blessing <= 0) return 0
+            val chances = (0..m.blessing).map { tc.engine.dice.SuccessRoll.passChance(dice + it).toDouble() }
+            return ask(Prompt.SpendBlessingOnRoll(m, what, dice, m.blessing, chances)) { it is Int && it in 0..m.blessing } as Int
+        }
+
+        override fun castBlackHeart(g: GameState, m: ModelState, dice: Int, risky: Boolean, what: String): Boolean {
+            if (!blessingPrompts) return true
+            if (blackHeartNext) { blackHeartNext = false; return true }
+            val chances = listOf(tc.engine.dice.SuccessRoll.passChance(dice).toDouble(), tc.engine.dice.SuccessRoll.passChance(dice + 1).toDouble())
+            return ask(Prompt.CastBlackHeart(m, what, dice, g.spellBlood(m.side), chances)) { it is Boolean } as Boolean
+        }
+
+        override fun mortalSuffering(g: GameState, by: ModelState, target: ModelState, rule: String): Boolean {
+            if (!blessingPrompts) return true
+            when (sufferingMode) { SufferingMode.SIN -> return true; SufferingMode.BLOOD -> return false; SufferingMode.ASK -> {} }
+            return ask(Prompt.MortalSuffering(by, target, rule, by.sin)) { it is Boolean } as Boolean
+        }
+
+        override fun scourgeIgnoreArmour(g: GameState, target: ModelState, attacker: ModelState, armour: Int): Boolean {
+            if (!blessingPrompts) return armour <= 0
+            return ask(Prompt.ScourgeChoice(attacker, target, armour)) { it is Boolean } as Boolean
+        }
+
+        override fun temptFate(g: GameState, target: ModelState, caster: ModelState): Int {
+            if (!blessingPrompts) return 1
+            return ask(Prompt.TemptFate(caster, target)) { it is Int } as Int
+        }
+
+        override fun pettyNoble(g: GameState, side: Int, tied: List<ModelState>): ModelState {
+            if (!blessingPrompts) return tied.first()
+            return ask(Prompt.PettyNoble(side, tied)) { it is ModelState && it in tied } as ModelState
+        }
+
+        override fun meatShield(g: GameState, target: ModelState, wretched: ModelState, attacker: ModelState): Boolean {
+            if (!blessingPrompts) return g.autoMeatShield(target, wretched)
+            return ask(Prompt.MeatShield(target, wretched, attacker)) { it is Boolean } as Boolean
+        }
+
+        override fun mercurialBlade(g: GameState, attacker: ModelState, target: ModelState, options: List<String>): Int {
+            if (!blessingPrompts) return g.autoMercurial(options)
+            return ask(Prompt.MercurialBlade(attacker, target, options)) { it is Int && it in -1 until options.size } as Int
+        }
+
+        override fun taediumOperandi(g: GameState, m: ModelState, what: String, sin: Int, chance: Double): Boolean {
+            if (!blessingPrompts) return g.autoTaedium(m, sin, chance)
+            return ask(Prompt.TaediumOperandi(m, what, sin, chance)) { it is Boolean } as Boolean
+        }
+
+        override fun morpheanMind(g: GameState, side: Int, enemies: List<ModelState>): Int {
+            if (!blessingPrompts) return -1
+            return ask(Prompt.MorpheanMind(side, enemies)) { it is Int && (it == -1 || enemies.any { e -> e.id == it }) } as Int
+        }
+
+        override fun unsummon(g: GameState, m: ModelState): Boolean {
+            if (!blessingPrompts) return g.autoUnsummon(m)
+            return ask(Prompt.Unsummon(m)) { it is Boolean } as Boolean
+        }
+
+        override fun wrackWithPain(g: GameState, actor: ModelState, altar: GameState.Altar): Pair<Int, Int> {
+            if (!blessingPrompts) return g.autoWrack(altar) to 0
+            val v = altar.victim!!
+            val armour = minOf(3, tc.engine.rules.Resolver.armourOf(g.data, v.def.key))
+            return ask(Prompt.WrackWithPain(actor, v, armour, altar.blood, altar.sin)) { it is Pair<*, *> && it.first is Int && it.second is Int && (it.first as Int) in 0..3 && (it.second as Int) in 0..altar.blood } as Pair<Int, Int>
+        }
+
+        override fun fillPockets(g: GameState, target: ModelState, gain: Int): Boolean {
+            if (!blessingPrompts) return false
+            return ask(Prompt.FillPockets(target, gain)) { it is Boolean } as Boolean
+        }
+
+        override fun perversion(g: GameState, target: ModelState, by: ModelState?): Boolean {
+            if (!blessingPrompts) return helper.perversion(g, target, by)
+            when (perversionMode) { SufferingMode.SIN -> return true; SufferingMode.BLOOD -> return false; SufferingMode.ASK -> {} }
+            return ask(Prompt.Perversion(target, by, target.sin, target.blood)) { it is Boolean } as Boolean
+        }
+
+        override fun goFirst(g: GameState, side: Int): Boolean {
+            if (!blessingPrompts) return true
+            val n = { x: Int -> g.models.count { it.side == x && it.status == tc.engine.sim.Status.ACTIVE } }
+            return ask(Prompt.GoFirst(side, g.turn, n(side), n(1 - side))) { it is Boolean } as Boolean
+        }
+
+        override fun strayShot(g: GameState, shooter: ModelState, weapon: WeaponDef, original: ModelState, options: List<ModelState>): ModelState? {
+            if (!blessingPrompts || options.size == 1) return null
+            return ask(Prompt.StrayShot(shooter, weapon, original, options)) { it is ModelState && it in options } as ModelState
+        }
+
+        override fun soundRetreat(g: GameState, side: Int): Boolean {
+            if (!blessingPrompts) return false
+            return ask(Prompt.SoundRetreat(side)) { it is Boolean } as Boolean
+        }
+
+        override fun paySin(g: GameState, caster: ModelState, what: String, cost: Int, holders: List<ModelState>): Map<Int, Int>? {
+            if (!blessingPrompts) return null
+            val a = ask(Prompt.PaySin(caster, what, cost, holders)) { a ->
+                a === AutoSin || (a is SinPayment && a.take.values.all { it > 0 } && a.take.values.sum() == cost && a.take.all { (id, n) -> holders.any { it.id == id && g.spellUnits(it, caster.side) >= n } })
+            }
+            return (a as? SinPayment)?.take
+        }
+
+        override fun chargeWrap(g: GameState, m: ModelState, target: ModelState, from: Pos, options: List<WrapOption>, spare: Int): WrapOption? {
+            if (!blessingPrompts || chargeWrapMode == WrapMode.NEVER) return null
+            if (chargeWrapMode == WrapMode.AUTO) return helper.chargeWrap(g, m, target, from, options, spare)
+            val a = ask(Prompt.ChargeWrap(m, target, from, options, spare)) { it === NoWrap || (it is WrapChoice && options.any { o -> o.to == it.to }) }
+            return if (a is WrapChoice) options.first { it.to == a.to } else null
+        }
+
+        override fun spendBlessingOnInjury(g: GameState, target: ModelState, attacker: ModelState, injuryDice: Int): Int {
+            if (!blessingPrompts) return g.autoBlessingInjury(target, injuryDice)
+            return ask(Prompt.SpendBlessingOnInjury(target, attacker, injuryDice, target.blessing)) { it is Int && it in 0..target.blessing } as Int
+        }
+
+        override fun pickModel(g: GameState, cands: List<ModelState>, rng: Rng): ModelState {
+            blessNext = 0
+            return if (cands.size == 1) cands[0] else ask(Prompt.PickModel(cands)) { it is ModelState && it in cands } as ModelState
+        }
+
+        override fun pickAction(g: GameState, legal: List<Action>, rng: Rng): Action {
+            if (legal.size == 1) return Action.End
+            val m = g.active!!
+            fun opt(a: Action, label: String, w: WeaponDef?, t: ModelState?, charged: Boolean = m.chargedThisTurn, dive: Boolean = false): Option {
+                if (w == null || t == null) return Option(a, label, null)
+                val d = dive || (m.divingBonus && w.kind == tc.engine.data.WeaponKind.MELEE)
+                val ctx = g.attackContext(m, w, t, charged = charged, dive = d)
+                val (r, o) = g.cache.get(ctx)
+                val dist = cheb(m.pos, t.pos)
+                val situation = buildList {
+                    add("${m.def.name} attacks ${t.def.name} with ${w.name}")
+                    if (w.kind == tc.engine.data.WeaponKind.RANGED) add("Distance $dist\" of the weapon's ${w.range}\": ${if (ctx.range == tc.engine.rules.RangeBand.LONG) "long range (beyond half)" else "short range"}")
+                    if (ctx.targetDown) add("The target is Down")
+                    if (charged && w.kind == tc.engine.data.WeaponKind.MELEE) add("The attacker charged this activation")
+                }
+                val area = g.weaponArea(m, w, t)?.let { areaView(g, m, w, it) }
+                return Option(
+                    a, label, Render.odds(g, m, w, t, charged, d), t.id, w.name, dist,
+                    OddsView(o.pHit.toDouble(), o.pWound.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble()),
+                    r.targetHasTough && !t.toughUsed, d,
+                    explain = listOf(tc.engine.rules.Explain.attack("${w.name}: ${m.def.name} → ${t.def.name}", situation, r, o)) + listOfNotNull(area?.explain),
+                    area = area,
+                )
+            }
+            val shoots = legal.filterIsInstance<Action.Shoot>().map {
+                val w = g.data.weapon(it.weaponId); val t = g.model(it.targetId)
+                val ex = it.mode == "excruciate"
+                opt(it, "Shoot ${glyph(t)} ${t.def.name} with ${w.name}${if (ex) " - Excruciate: 2 attacks, then reload" else ""} (${cheb(m.pos, t.pos)}\")", w, t).let { o -> if (ex) o.copy(weapon = "${w.name} (Excruciate)") else o }
+            }
+            val fights = legal.filterIsInstance<Action.Fight>().map {
+                val w = g.data.weapon(it.weaponId); val t = g.model(it.targetId)
+                opt(it, "Fight ${glyph(t)} ${t.def.name} with ${w.name}", w, t)
+            }
+            val charges = legal.filterIsInstance<Action.Charge>().map {
+                val t = g.model(it.targetId)
+                val best = g.meleeWeapons(m).maxByOrNull { w -> g.cache.get(g.attackContext(m, w, t, charged = true, dive = it.dive || m.divingBonus)).second.pDownOrWorse }
+                val plan = g.chargePlan(m, t, it.dive)
+                val what = if (it.dive) "DIVING charge" else "Charge"
+                val also = if (it.second >= 0) " + ${glyph(g.model(it.second))} ${g.model(it.second).def.name} (Temporal Assassin)" else ""
+                val o = opt(it, "$what ${glyph(t)} ${t.def.name}$also (needs ${plan?.cost}\")" + (if (it.dive) ", risky roll" else "") + (if (g.willEvade(m, t)) ", may evade" else ""), best, t, charged = true, dive = it.dive)
+                if (plan == null) o else {
+                    val tests = g.chargeTests(m, t, it.dive).map { (l, c) -> TestView(l, c, g.explainTest(m, l)) }
+                    o.copy(route = plan.cells, routeSplit = plan.cum.count { c -> c <= m.def.move }, need = plan.cost, chance = g.chargeOdds(m, t, plan), tests = tests,
+                        explain = listOf(g.explainCharge(m, plan, t)) + o.explain + tests.mapNotNull { tv -> tv.explain })
+                }
+            }
+            val moves = legal.filterIsInstance<Action.Move>().map { it.to }.toSet()
+            val retreats = legal.filterIsInstance<Action.Retreat>().map { it.to }.toSet()
+            val dashes = legal.filterIsInstance<Action.Dash>().map { it.to }.toSet()
+            // ACTIONs and roll rules of this model that the simulator does not play: listed with "not simulated" instead of numbers (they cannot be taken)
+            val casts = legal.filterIsInstance<Action.Cast>().map { castView(g, m, it) } +
+                g.notSimulatedRolls(m).map { (name, text) -> CastView(Action.Cast("not-simulated:$name", -1, 0), name, 0, notSimulated = text) }
+            return ask(Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m))) { it is Action && it in legal } as Action
+        }
+
+        override fun spendOnAttackRoll(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack): Int =
+            ask(Prompt.SpendOnAttack(attacker, target, attacker.blood)) { it is Int && it in 0..attacker.blood } as Int
+
+        override fun spendOnTest(g: GameState, m: ModelState, dice: Int, what: String): Int {
+            if (!blessingPrompts || !askBloodOnTests || m.blood <= 0) return 0
+            val chances = (0..m.blood).map { tc.engine.dice.SuccessRoll.passChance(dice - it).toDouble() }
+            return ask(Prompt.SpendOnTest(m, what, dice, m.blood, chances)) { it is Int && it in 0..m.blood } as Int
+        }
+
+        override fun spendOnInjury(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack, critical: Boolean): InjurySpend =
+            ask(Prompt.SpendOnInjury(attacker, target, critical, target.blood, g.bloodbathCost(target, attacker))) { a ->
+                a is InjurySpend && a.extraDice >= 0 && (if (a.bloodbath) g.bloodbathCost(target, attacker) else 0) + a.extraDice <= target.blood
+            } as InjurySpend
+    }
+}

@@ -1,0 +1,277 @@
+[
+  {
+    "id": "1",
+    "label": "Azeb Jezzail vs Azeb, short open",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 0,
+      "inj_dice": 0,
+      "inj_mod": 0
+    },
+    "pHit": "7/12",
+    "pWound": "7/12",
+    "pDownOrWorse": "449/1296",
+    "pOutOfAction": "1313/7776",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "2",
+    "label": "Azeb Jezzail vs Azeb, short cover",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": -1,
+      "inj_dice": 0,
+      "inj_mod": 0
+    },
+    "pHit": "23/72",
+    "pWound": "23/72",
+    "pDownOrWorse": "1457/7776",
+    "pOutOfAction": "4193/46656",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "3",
+    "label": "Janissary Siege Jezzail vs Azeb, long open (+1-1)",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 0,
+      "inj_dice": 1,
+      "inj_mod": 0
+    },
+    "pHit": "7/12",
+    "pWound": "7/12",
+    "pDownOrWorse": "817/1728",
+    "pOutOfAction": "1205/3888",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "4",
+    "label": "Azeb Jezzail vs Sapper, long+cover",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": -2,
+      "inj_dice": 0,
+      "inj_mod": 0
+    },
+    "pHit": "25/144",
+    "pWound": "25/144",
+    "pDownOrWorse": "4733/46656",
+    "pOutOfAction": "13553/279936",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "5",
+    "label": "Sapper Alaybozan vs Azeb, long open (+2 hit, -1 INJ die)",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 2,
+      "inj_dice": -1,
+      "inj_mod": 0
+    },
+    "pHit": "131/144",
+    "pWound": "131/144",
+    "pDownOrWorse": "1687/5184",
+    "pOutOfAction": "929/7776",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "6",
+    "label": "Azeb Jezzail vs Alchemist, short, cover+cloak",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": -2,
+      "inj_dice": 0,
+      "inj_mod": -1
+    },
+    "pHit": "25/144",
+    "pWound": "47255/279936",
+    "pDownOrWorse": "6769/93312",
+    "pOutOfAction": "8141/279936",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "7",
+    "label": "Alchemist Jezzail+AP vs Yuzbasi (-3 -> -2)",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 2,
+      "inj_dice": 0,
+      "inj_mod": -2
+    },
+    "pHit": "131/144",
+    "pWound": "6551/7776",
+    "pDownOrWorse": "8867/31104",
+    "pOutOfAction": "2833/31104",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "8",
+    "label": "Yuzbasi Halberd-Gun vs Bull (+1 wpn +1 Mubarizun -1 ArtLife)",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 2,
+      "inj_dice": 1,
+      "inj_mod": -1
+    },
+    "pHit": "131/144",
+    "pWound": "169085/186624",
+    "pDownOrWorse": "13237/20736",
+    "pOutOfAction": "16147/46656",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "9",
+    "label": "Bull Flame Cannon vs Yuzbasi (auto-hit, ignore armour)",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 0,
+      "inj_dice": 0,
+      "inj_mod": 0,
+      "auto_hit": true
+    },
+    "pHit": "1",
+    "pWound": "1",
+    "pDownOrWorse": "7/12",
+    "pOutOfAction": "5/18",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "10",
+    "label": "Azeb Trench Club vs Azeb melee",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": -1,
+      "inj_dice": 0,
+      "inj_mod": 0
+    },
+    "pHit": "23/72",
+    "pWound": "23/72",
+    "pDownOrWorse": "1457/7776",
+    "pOutOfAction": "4193/46656",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "11",
+    "label": "Lion Claws vs Down Azeb (+1 INJ die)",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 1,
+      "inj_dice": 1,
+      "inj_mod": 0
+    },
+    "pHit": "29/36",
+    "pWound": "29/36",
+    "pDownOrWorse": "851/1296",
+    "pOutOfAction": "10127/23328",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "12",
+    "label": "Janissary Trench Club (charge) vs Yuzbasi, BLOCK",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 0,
+      "inj_dice": 0,
+      "inj_mod": -3
+    },
+    "pHit": "7/12",
+    "pWound": "3805/7776",
+    "pDownOrWorse": "797/7776",
+    "pOutOfAction": "17/972",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "13",
+    "label": "Bull Titan Zulfiqar vs Lion (+2 mod -1 armour; -1 ArtLife)",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 2,
+      "inj_dice": -1,
+      "inj_mod": 1,
+      "crit_bonus": 2
+    },
+    "pHit": "131/144",
+    "pWound": "131/144",
+    "pDownOrWorse": "15203/31104",
+    "pOutOfAction": "833/3456",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "14",
+    "label": "Janissary Great Sword vs Bull (+1 wpn -1 ArtLife)",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 0,
+      "inj_dice": 0,
+      "inj_mod": -1,
+      "crit_bonus": 2
+    },
+    "pHit": "7/12",
+    "pWound": "26495/46656",
+    "pDownOrWorse": "1319/5184",
+    "pOutOfAction": "1249/11664",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "15",
+    "label": "Azeb Jezzail Bloodbath vs Down Janissary (Reinf -2)",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 0,
+      "inj_dice": 0,
+      "inj_mod": -2,
+      "bloodbath": true
+    },
+    "pHit": "7/12",
+    "pWound": "27095/46656",
+    "pDownOrWorse": "2545/5832",
+    "pOutOfAction": "13907/46656",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "16",
+    "label": "Azeb Flamethrower vs Azeb (auto-hit, -1 INJ die, ignore armour)",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 0,
+      "inj_dice": -1,
+      "inj_mod": 0,
+      "auto_hit": true
+    },
+    "pHit": "1",
+    "pWound": "1",
+    "pDownOrWorse": "23/72",
+    "pOutOfAction": "23/216",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "17",
+    "label": "Yuzbasi Halberd-Gun (melee, +1 INJ die) vs Azeb",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 2,
+      "inj_dice": 1,
+      "inj_mod": 0
+    },
+    "pHit": "131/144",
+    "pWound": "131/144",
+    "pDownOrWorse": "15481/20736",
+    "pOutOfAction": "7753/15552",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  },
+  {
+    "id": "T1",
+    "label": "Trample: Bull vs Down Janissary (ignore armour, +1 INJ die Down)",
+    "rulesVersion": "1.1",
+    "inputs": {
+      "hit_net": 2,
+      "inj_dice": 1,
+      "inj_mod": 0
+    },
+    "pHit": "131/144",
+    "pWound": "131/144",
+    "pDownOrWorse": "15481/20736",
+    "pOutOfAction": "7753/15552",
+    "pOutOfActionNote": "raw, before TOUGH/GOLEM downgrade"
+  }
+]

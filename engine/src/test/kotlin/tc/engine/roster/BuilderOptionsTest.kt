@@ -1,0 +1,235 @@
+package tc.engine.roster
+
+import tc.engine.data.GameData
+import tc.engine.data.ModelDef
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * The Builder offers a model only what the engine accepts on it in its warband (`Rosters.options`), and the two Builder bugs of 2026-12-10:
+ * a STRONG model could carry two 2-Handed Melee Weapons, and the Builder listed kit the model can never have (docs/builder-options-v1.1.md).
+ */
+class BuilderOptionsTest {
+    private val data = GameData.loadBundled()
+
+    private fun errs(r: Roster) = Rosters.validate(data, r).filter { it.severity == Severity.ERROR }.map { it.text }.toSet()
+    /** Errors that adding the kit in `key` brings, compared with the bare model alone in the same warband (counts in the texts ignored). */
+    private fun added(variant: String?, key: String): Set<String> {
+        val bare = Rosters.bareKey(data, key.substringBefore('+'))
+        fun norm(s: Set<String>) = s.map { it.replace(Regex("[0-9]+"), "#") }.toSet()
+        return norm(errs(Roster("t", mapOf(key to 1), 100000, variant, 1000))) - norm(errs(Roster("t", mapOf(bare to 1), 100000, variant, 1000)))
+    }
+    private fun key(id: String, vararg kit: String) = Rosters.bareKey(data, id, kit.toList())
+    private fun accepted(variant: String?, id: String, vararg kit: String) = added(variant, key(id, *kit)).isEmpty()
+
+    // ---------------------------------------------------------------- problem 1: hands
+
+    @Test fun `a STRONG model uses only one 2-Handed Melee Weapon as 1-Handed (Rulebook p27 STRONG, p33 Battlekit Limits)`() {
+        // the Brazen Bull is STRONG (Sultanate p.16); Great Hammer/Maul + Great Sword/Axe is 1 + 2 = 3 hands of Melee Weapons
+        assertFalse(accepted(null, "brazen-bull", "great-hammer-maul", "great-sword-axe"))
+        assertFalse(accepted(null, "praetor", "hellblade", "malebranche-sword"))
+        assertFalse(accepted(null, "hell-knight", "great-sword-axe", "torture-instrument"))
+        assertFalse(accepted(null, "mech-infantry", "great-sword-axe", "shovel-kit"))
+        assertFalse(accepted("ironwall", "silahdar", "great-sword-axe", "great-hammer-maul"))
+        assertFalse(accepted("wrath", "praetor", "ruinous-pernach", "great-sword-axe"))
+        // Highland Strength makes the Alba Lieutenant STRONG (New Antioch p.18): the same limit
+        assertFalse(accepted("alba", "lieutenant", "great-sword-axe", "great-hammer-maul"))
+        // what STRONG does allow still passes: one 2-Handed Melee Weapon carried as 1-Handed next to a 1-Handed one
+        assertTrue(accepted(null, "brazen-bull", "great-hammer-maul"))
+        assertTrue(accepted(null, "praetor", "great-sword-axe", "sword-axe"))
+        assertTrue(accepted(null, "janissary", "great-sword-axe", "trench-knife"))
+        assertTrue(accepted("alba", "lieutenant", "great-sword-axe", "sword-axe"))
+        // a Lieutenant elsewhere is not STRONG: 2 + 1 hands
+        assertFalse(accepted(null, "lieutenant", "great-sword-axe", "sword-axe"))
+        // CUMBERSOME needs two hands even for STRONG (p.25), and in a Silk Bed of Sloth HEAVY counts as CUMBERSOME (Court p.41)
+        assertFalse(accepted(null, "praetor", "polearm", "sword-axe"))
+        assertFalse(accepted("sloth", "praetor", "great-sword-axe", "sword-axe"))
+    }
+
+    @Test fun `ranged weapons and shields keep the p33 limits`() {
+        assertFalse(accepted(null, "lieutenant", "submachine-gun", "pistol"))                 // 2 + 1 Ranged
+        assertTrue(accepted(null, "lieutenant", "pistol", "automatic-pistol"))               // two 1-Handed
+        assertFalse(accepted(null, "lieutenant", "great-sword-axe", "trench-shield"))        // 2-Handed and a Shield without Shield Combo on both...
+        assertTrue(accepted(null, "praetor", "great-sword-axe", "trench-shield"))            // ...unless STRONG carries it as 1-Handed (p.27)...
+        assertTrue(accepted(null, "shock-trooper", "polearm", "trench-shield"))              // ...or both have it
+        assertFalse(accepted(null, "shock-trooper", "sword-axe", "trench-club", "trench-shield"))   // a Shield leaves one 1-Handed Melee Weapon
+    }
+
+    @Test fun `fixed and variant-granted kit counts toward the hands`() {
+        // the Sipahi Automaton always has its Jezzail and Great Sword/Axe (Sultanate p.19, `fixed`): a third weapon of either kind is over the limit
+        assertFalse(accepted("ironwall", "sipahi-automaton", "sword-axe"))
+        assertFalse(accepted("ironwall", "sipahi-automaton", "pistol"))
+        // the Combat Medic's Misericordia (1-Handed, fixed, New Antioch p.13) leaves room for one more 1-Handed Melee Weapon only
+        assertTrue(accepted(null, "combat-medic", "trench-club"))
+        assertFalse(accepted(null, "combat-medic", "great-hammer-maul"))
+        // Highland Strength is granted by the Alba variant, not bought: the engine counts it (see the STRONG test), and so do the Builder's options
+        val o = Rosters.options(data, Roster("t", mapOf(key("lieutenant", "great-sword-axe") to 1), 1000, "alba"), key("lieutenant", "great-sword-axe"))
+        assertTrue(o.single { it.id == "sword-axe" }.allowed)
+        assertFalse(o.single { it.id == "great-hammer-maul" }.allowed)
+    }
+
+    // ---------------------------------------------------------------- Takwin Homunculus: Human Hands and Additional Arm (Sultanate p.25)
+
+    private val hh = arrayOf("formula-human-hands", "formula-additional-arm")
+    @Test fun `Human Hands with an Additional Arm add one 1-Handed Melee and one 1-Handed Ranged Weapon (Sultanate p25)`() {
+        assertTrue(accepted("wisdom", "takwin-homunculus", *hh, "sword-axe", "trench-club", "trench-knife"))
+        assertFalse(accepted("wisdom", "takwin-homunculus", "formula-human-hands", "sword-axe", "trench-club", "trench-knife"))
+        assertTrue(accepted("wisdom", "takwin-homunculus", *hh, "great-sword-axe", "sword-axe"))
+        assertFalse(accepted("wisdom", "takwin-homunculus", "formula-human-hands", "great-sword-axe", "sword-axe"))
+        assertFalse(accepted("wisdom", "takwin-homunculus", *hh, "great-sword-axe", "great-hammer-maul"))   // the extra arm holds a 1-Handed Weapon only
+        assertFalse(accepted("wisdom", "takwin-homunculus", *hh, "sword-axe", "trench-club", "trench-knife", "kilij"))
+        assertTrue(accepted("wisdom", "takwin-homunculus", *hh, "jezzail", "pistol"))
+        assertFalse(accepted("wisdom", "takwin-homunculus", "formula-human-hands", "jezzail", "pistol"))
+        // "the Shield still always takes one hand": a Trench Shield, one 1-Handed Melee Weapon and the extra arm's one
+        assertTrue(accepted("wisdom", "takwin-homunculus", *hh, "trench-shield", "sword-axe", "trench-knife"))
+        assertFalse(accepted("wisdom", "takwin-homunculus", "formula-human-hands", "trench-shield", "sword-axe", "trench-knife"))
+    }
+
+    // ---------------------------------------------------------------- problem 2: the faction's lists (Rulebook p.43 "X only"; each compendium's Armoury Tables)
+
+    @Test fun `validate refuses kit from outside the warband's lists`() {
+        assertFalse(accepted(null, "yeoman", "hellblade"))                 // Court Armoury
+        assertFalse(accepted(null, "yeoman", "jezzail"))                   // Sultanate Armoury
+        assertFalse(accepted(null, "lieutenant", "annihilator"))           // the Desecrated Saint's own ability (Court p.15)
+        assertFalse(accepted(null, "praetor", "jezzail"))
+        assertFalse(accepted(null, "praetor", "assault-drill"))            // a Shock Trooper ability
+        assertFalse(accepted(null, "scripture-guardian", "auxilia-sorcerer"))   // a Sorcerer's option (Court p.12); a Guardian buys only Melee Weapons (Mercenaries p.11)
+        assertFalse(accepted(null, "scripture-guardian-sultanate", "royal-lion-fear"))
+        assertTrue(accepted(null, "yeoman", "trench-club"))
+        assertTrue(accepted(null, "yeoman", "trench-mole"))
+        // Envious Eyes (Court p.29): an Envy Hell Knight may borrow from the New Antioch and Sultanate Armouries
+        assertTrue(accepted("envy", "hell-knight", "jezzail"))
+        // the Feldkaplan may take any Battlekit from the New Antioch Armoury, which Prussia otherwise limits (Prussia p.23)
+        assertTrue(accepted("prussia", "feldkaplan", "grenade-launcher"))
+    }
+
+    // ---------------------------------------------------------------- Rosters.options
+
+    private fun contexts(): List<Triple<String?, ModelDef, String>> = buildList {
+        for (f in listOf("New Antioch", "Court", "Sultanate")) for (v in listOf<Variant?>(null) + Variants.forFaction(f)) {
+            for (m in data.models.values.filter { it.faction == f && it.id !in Rosters.KIT_ENTRIES }) {
+                val ok = if (v == null) Variants.all.none { m.id in it.own } else m.id !in v.forbidden && (m.id in v.own || Variants.all.none { m.id in it.own })
+                if (ok && !Rosters.fullyFixed(m)) add(Triple(v?.id, m, Rosters.bareKey(data, m.id)))
+            }
+        }
+    }
+
+    /** Every weapon and rule a model could be given, defined here independently of `Rosters.candidates`: not INNATE (unless a list sells it), not a special rule or Fireteam letter, and not a profile another weapon or ability brings. */
+    private fun sold(t: List<String>) = "INNATE" !in t || t.any { it.startsWith("VARIANT-ITEM:") || it.startsWith("OPTION:") || it.startsWith("ARMOURY:") || it.startsWith("WHO:") }
+    private val universe = data.weapons.values.filter { w -> "ABILITY-ATTACK" !in w.tags && sold(w.tags) && data.weapons.values.none { "DUAL:${w.id}" in it.tags } }.map { it.id } +
+        data.rules.values.filter { r -> r.tags.none { it in setOf("SPECIAL-RULE", "ABILITY-OF-VARIANT") || it.startsWith("FIRETEAM:") } && sold(r.tags) }.map { it.id }
+
+    @Test fun `every faction variant and model - options offers exactly what validate accepts`() {
+        var offered = 0
+        for ((v, m, bare) in contexts()) {
+            val r = Roster("t", mapOf(bare to 1), 100000, v, 1000)
+            val opts = Rosters.options(data, r, bare)
+            val byId = opts.associateBy { it.id }
+            for (id in universe) {
+                val o = byId[id]
+                val eff = data.model(bare)
+                if (id in eff.weapons || id in eff.gear || id in eff.abilities) continue
+                // granted free by the variant: not a purchase, and never listed
+                if (data.model(Variants.granted(Variants.byId(v), bare)).let { g -> id in g.abilities || id in g.gear }) { assertTrue(o == null, "${v} ${m.id}: granted $id listed"); continue }
+                val with = Rosters.withKit(data, bare, id)
+                val ok = added(v, with).isEmpty()
+                assertEquals(ok, o?.allowed == true, "${v ?: "-"} ${m.id} + $id: validate ${if (ok) "accepts" else "refuses: " + added(v, with)}, options ${o?.allowed}")
+                if (ok) offered++
+            }
+        }
+        println("options offered $offered items over ${contexts().size} model/variant pairs")
+    }
+
+    private fun allowed(v: String?, key: String, others: Map<String, Int> = emptyMap()) =
+        Rosters.options(data, Roster("t", others + (key to 1), 100000, v, 1000), key).filter { it.allowed && !it.has }.map { it.id }.toSet()
+
+    @Test fun `the kit the Builder used to offer wrongly is not offered`() {
+        val lion = allowed(null, key("lion-of-jabir"))                       // Armour and/or a Wind Amulet only (Sultanate p.15)
+        assertFalse("sword-axe" in lion); assertFalse("medi-kit" in lion); assertTrue("wind-amulet" in lion)
+        val bull = allowed(null, key("brazen-bull"))                         // HEAVY Weapons only, a Marid Shovel not a Shovel (p.16)
+        assertFalse("pistol" in bull); assertFalse("shovel-kit" in bull); assertTrue("great-hammer-maul" in bull)
+        assertFalse("sword-axe" in allowed("wisdom", key("takwin-homunculus")))     // Weapons need Human Hands (p.25)
+        assertTrue("sword-axe" in allowed("wisdom", key("takwin-homunculus", "formula-human-hands")))
+        for (k in listOf(key("yuzbasi"), key("azeb-skirmisher"))) assertFalse("halberd-gun-melee" in allowed(null, k))   // a profile of the Halberd-Gun, not a weapon
+        assertFalse("crown-of-hellfire" in allowed(null, key("yuzbasi")))     // Court Armoury
+        assertFalse("standard-armour" in allowed("ironwall", key("sipahi-automaton")))
+        assertFalse("standard-armour" in allowed(null, key("combat-engineer")))     // "apart from Armour" (New Antioch p.12)
+        assertFalse("standard-armour" in allowed(null, key("mech-infantry")))       // p.13
+        assertTrue("machine-armour" in allowed(null, key("mech-infantry")))         // swaps the Reinforced Armour
+        assertFalse("machine-gun" in allowed("eire", key("lieutenant")))            // HEAVY only for MHI (p.17)
+        assertFalse("machine-armour" in allowed("abyssinia", key("mech-infantry"))) // p.14
+        assertFalse("rocket-propelled-grenade" in allowed("gluttony", key("praetor")))
+        assertFalse("standard-armour" in allowed("lust", key("yoke-fiend")))       // Lustful (Court p.25)
+        assertFalse("slavemaster" in allowed("gluttony", key("pit-locust")))
+        assertFalse("machine-armour" in allowed(null, key("yeoman")))
+        assertFalse("knighthood" in allowed(null, key("yeoman")))
+        // a Rocket-Propelled Grenade is Equipment (Rulebook p.73): a Brazen Bull may have it, a Homunculus only with the Seal of Solomon (Sultanate p.25)
+        assertTrue("rocket-propelled-grenade" in bull)
+        assertFalse("rocket-propelled-grenade" in allowed("wisdom", key("takwin-homunculus")))
+        assertTrue("rocket-propelled-grenade" in allowed("wisdom", key("takwin-homunculus", "formula-seal-of-solomon")))
+        // free rules of the variant are not offered for sale
+        assertFalse("hit-and-run" in allowed("eire", key("lieutenant")))
+        assertFalse("highland-strength" in allowed("alba", key("lieutenant")))
+        // variant purchases that are INNATE once bought (Pride p.18 Cloak of the Morningstar, Envy Craven Vassalage)
+        assertTrue("cloak-of-the-morningstar" in allowed("pride", key("desecrated-saint")))
+        assertTrue("craven-vassalage-leviathan" in allowed("envy", key("hell-knight")))
+        // a Lion's Teeth and Claws and a Bull's Trample are attacks without a Weapon: they stay on the bare model and cannot be borrowed (Envious Eyes)
+        assertTrue("teeth-and-claws" in data.model(key("lion-of-jabir")).weapons)
+        assertTrue("trample" in data.model(key("brazen-bull")).weapons)
+        assertFalse("teeth-and-claws" in allowed("envy", key("hell-knight")))
+        // the Sorcerer's own INNATE Burning Inferno (Court p.12) is no one else's, and a Guardian buys no INNATE variant kit
+        for ((v, m) in listOf(null to "yeoman", null to "praetor", null to "janissary", "pride" to "desecrated-saint")) assertFalse("burning-inferno" in allowed(v, key(m)), "$m")
+        assertFalse("cloak-of-the-morningstar" in allowed("pride", key("scripture-guardian")))
+        // now offered: the engine's own options
+        assertTrue("trench-mole" in allowed(null, key("yeoman")))
+        assertFalse("trench-mole" in allowed(null, key("shock-trooper")))
+        assertFalse("trench-mole" in allowed("prussia", key("yeoman")))
+        assertTrue("grenade-launcher" in allowed("prussia", key("feldkaplan")))
+        // not right now: a Bayonet needs a weapon with a Bayonet Lug, a second Trench Mole past the limit of 2
+        assertFalse("bayonet" in allowed(null, key("lieutenant")))
+        assertTrue("bayonet" in allowed(null, key("lieutenant", "shotgun")))
+        assertTrue("bayonet" in allowed(null, key("yeoman")))      // its INNATE Bolt-Action Rifle has a Bayonet Lug
+        // (3 Trench Moles at a Warband Threshold of 1,000 ducats or more; these tests use a large budget)
+        assertFalse("trench-mole" in allowed(null, key("yeoman"), mapOf(key("yeoman", "trench-mole") to 3)))
+    }
+
+    /** Each printed or bundled sample list can be built item by item from what the Builder offers. */
+    @Test fun `the sample warbands can be built from the offered kit`() {
+        val lists = listOf(
+            "prussia" to listOf(
+                "lieutenant+tank-splitter-sword+frag-grenade+reinforced-armour+combat-helmet+gas-mask+rapid-assault+~pistol+~sword-axe+~standard-armour",
+                "feldkaplan+tank-splitter-sword+frag-grenade+standard-armour+combat-helmet+gas-mask+holy-smoke+~pistol+~sword-axe",
+                "shock-trooper+sword-axe+trench-club+frag-grenade+standard-armour+gas-mask+stosstruppen-infiltrator+rapid-assault+~shotgun",
+                "yeoman+pistol+combat-helmet+musical-instrument+~bolt-action-rifle-yeoman+~trench-knife",
+                "yeoman+bayonet+trench-club+combat-helmet+~trench-knife",
+                "lieutenant+automatic-rifle+tank-splitter-sword+frag-grenade+rapid-assault+~pistol+~sword-axe",
+                "shock-trooper+flamethrower+combat-helmet+stosstruppen-infiltrator+rapid-assault+~shotgun+~sword-axe",
+            ),
+            null to listOf("yuzbasi+janissary-veteran", "janissary+combat-helmet", "azeb-skirmisher+light-skirmishers",
+                "azeb-skirmisher+~jezzail+~trench-club+shotgun+trench-knife+standard-armour+gas-mask", "hell-knight+fear-upgrade+heavy-flamethrower",
+                "yoke-fiend+~trench-club+restraining-muzzle+shotgun", "wretched+~trench-club+arquebus", "lieutenant+combat-helmet", "trench-cleric+dup:pistol",
+                "yeoman+mountaineer-kit"),
+        )
+        for ((v, keys) in lists) for (k in keys) {
+            val base = k.substringBefore('+')
+            val target = data.model(k)
+            // start from the bare model with the printed removals of standard kit (taking kit off is always allowed)
+            var cur = (listOf(base) + (Rosters.bareKey(data, base).split('+').drop(1) + k.split('+').filter { it.startsWith("~") }).distinct().sorted()).joinToString("+")
+            // add the printed kit one piece at a time, each time from the options of the current model
+            val profiles = data.weapons.values.flatMap { w -> w.tags.filter { it.startsWith("DUAL:") }.map { it.removePrefix("DUAL:") } }.toSet()
+            val want = (target.weapons + target.gear + target.abilities).filter { it !in profiles && it !in data.model(cur).let { d -> d.weapons + d.gear + d.abilities } }.distinct() +
+                k.split('+').filter { it.startsWith("dup:") }
+            for (id in want.sortedBy { data.rules[it]?.tags?.any { t -> t.startsWith("NEEDS") } == true }) {
+                val o = Rosters.options(data, Roster("t", mapOf(cur to 1), 100000, v, 1000), cur).firstOrNull { it.id == id }
+                assertNotNull(o, "$k: $id is not a candidate")
+                assertTrue(o.allowed, "$k: $id not offered after ${cur}: ${o.reason}")
+                cur = Rosters.withKit(data, cur, id)
+            }
+            assertEquals(target.weapons.sorted() + target.gear.sorted() + target.abilities.sorted(),
+                data.model(cur).let { it.weapons.sorted() + it.gear.sorted() + it.abilities.sorted() }, k)
+        }
+    }
+}

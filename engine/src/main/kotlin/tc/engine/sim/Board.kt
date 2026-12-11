@@ -1,0 +1,268 @@
+package tc.engine.sim
+
+import kotlin.math.abs
+
+data class Pos(val x: Int, val y: Int)
+
+/**
+ * OPEN and COVER are ordinary ground (cover gives the Cover modifier). DIFFICULT costs double movement,
+ * DANGEROUS needs a Risky Success Roll to enter, TRENCH is open ground that counts for the Trench Raider deed
+ * (trench walls up to 3 inches are treated as Open terrain by the rules).
+ *
+ * Obstacles stand on the ground and have a height of their own: a COVER obstacle (barrel, crates, rocks, debris, hedge) is up to 2" high,
+ * gives Cover and never blocks Line of Sight; a BLOCKER (wall fragment, pillar, crate stack, wreck) is up to 3" high, gives Cover too and
+ * blocks the Line of Sight of anyone whose eyes are lower than its top. Both can be climbed like any other step (more than 1" is a Risky climb).
+ * WALL is the impassable kind: building walls, landmarks, lava.
+ */
+enum class Terrain { OPEN, COVER, WALL, DIFFICULT, DANGEROUS, TRENCH, BLOCKER }
+
+/** What an obstacle is, for drawing. */
+enum class Look { NONE, BARREL, CRATES, ROCKS, DEBRIS, HEDGE, SANDBAGS, STONE_WALL, PILLAR, CRATE_STACK, WRECK }
+
+/** The tallest a cover obstacle and a Line-of-Sight blocker may be, in inches. */
+const val MAX_COVER_HEIGHT = 2
+const val MAX_BLOCKER_HEIGHT = 3
+
+/** Chebyshev distance: one cell is one inch, diagonals count as one step. */
+fun cheb(a: Pos, b: Pos): Int = maxOf(abs(a.x - b.x), abs(a.y - b.y))
+
+/** Square-grid battlefield. Walls block movement and line of sight; cover cells give the Cover modifier. */
+class Board(
+    val width: Int, val height: Int, cells: List<Terrain>, heights: List<Int>? = null, val trenchSections: List<List<Pos>> = emptyList(),
+    obstacles: List<Int>? = null, looks: List<Look>? = null,
+    /** The terrain features the cells belong to (ids, kinds, objective pieces). Empty for tables made of bare cells. */
+    val features: List<TerrainFeature> = emptyList(),
+    /** Cells under a Smoke overlay: they block Line of Sight whatever the height, and change nothing else. */
+    smoke: Set<Pos> = emptySet(),
+    /** Deployable impassable pieces set up during deployment (Altars of Torment): nobody can enter these cells, and they give Cover. */
+    val pieces: Set<Pos> = emptySet(),
+    /** Cells set ablaze for the rest of the game (Undo Creation, Wrath): they count as DANGEROUS TERRAIN (FIRE) on top of what the cell already is. */
+    val fire: Set<Pos> = emptySet(),
+) {
+    // what the board was built from, so [withPieces] can make a copy
+    private val srcCells = cells.toList()
+    private val srcHeights = heights?.toList()
+    private val srcObst = obstacles?.toList()
+    private val srcLooks = looks?.toList()
+    private val srcSmoke = smoke
+    private val cells: Array<Terrain>
+    private val ground: IntArray = heights?.toIntArray() ?: IntArray(width * height)
+    private val obst: IntArray = obstacles?.toIntArray() ?: IntArray(width * height)
+    private val looks: Array<Look> = looks?.toTypedArray() ?: Array(width * height) { Look.NONE }
+    /** Ground plus obstacle: how high a model standing on the cell is. */
+    private val total: IntArray
+    private val featureIdx = IntArray(width * height) { -1 }
+    private val smokeAt = BooleanArray(width * height)
+    private val roughAt = BooleanArray(width * height)
+
+    init {
+        require(cells.size == width * height) { "terrain size mismatch" }
+        this.cells = cells.toTypedArray()
+        require(obst.size == width * height && this.looks.size == width * height) { "obstacle size mismatch" }
+        for (i in cells.indices) {
+            val o = obst[i]
+            require(o == 0 || cells[i] == Terrain.COVER || cells[i] == Terrain.BLOCKER) { "obstacle on a ${cells[i]} cell" }
+            require(cells[i] != Terrain.COVER || o <= MAX_COVER_HEIGHT) { "cover obstacle taller than $MAX_COVER_HEIGHT\"" }
+            require(cells[i] != Terrain.BLOCKER || o in 1..MAX_BLOCKER_HEIGHT) { "sight blocker must be 1-$MAX_BLOCKER_HEIGHT\" high" }
+        }
+        total = IntArray(width * height) { ground[it] + obst[it] }
+        for ((k, f) in features.withIndex()) if (f.kind != FeatureKind.SMOKE) for (c in f.cells) if (inBounds(c)) featureIdx[c.y * width + c.x] = k
+        for (c in smoke) if (inBounds(c)) smokeAt[c.y * width + c.x] = true
+        // Terrain can be both Difficult and Dangerous (core rules): swamp water is both (the rulebook lists swamps under each); a river is only Dangerous and a stream only Difficult (rulebook p.30), wire and fire are only Dangerous.
+        for (i in cells.indices) roughAt[i] = cells[i] == Terrain.DIFFICULT ||
+            (cells[i] == Terrain.DANGEROUS && featureIdx[i].let { k -> k >= 0 && features[k].kind == FeatureKind.SWAMP })
+        for (f in features) if (f.kind == FeatureKind.SMOKE) for (c in f.cells) if (inBounds(c)) smokeAt[c.y * width + c.x] = true
+    }
+
+    private val byId: Map<String, TerrainFeature> by lazy { features.associateBy { it.id } }
+
+    /** The terrain feature a cell belongs to, or null for bare ground. */
+    fun featureAt(p: Pos): TerrainFeature? = if (!inBounds(p)) null else featureIdx[p.y * width + p.x].let { if (it < 0) null else features[it] }
+    fun feature(id: String): TerrainFeature? = byId[id]
+    /** True when a Smoke overlay covers the cell. */
+    fun isSmoke(p: Pos): Boolean = inBounds(p) && smokeAt[p.y * width + p.x]
+    val hasSmoke: Boolean by lazy { smokeAt.any { it } }
+    val objectiveFeatures: List<TerrainFeature> by lazy { features.filter { it.isObjective } }
+
+    /**
+     * The cells that count for an objective whose marker is at `marker`: the whole terrain piece the marker stands on (v1.1: the piece is the objective,
+     * a ring of 1" round it is not), or, on a table whose objective is only a point, the 3x3 cells round it.
+     */
+    fun objectiveArea(marker: Pos): Set<Pos> {
+        val f = features.firstOrNull { it.objectiveMarker == marker } ?: featureAt(marker)?.takeIf { it.isObjective }
+        if (f != null) return f.cells
+        val out = HashSet<Pos>()
+        for (dx in -1..1) for (dy in -1..1) { val c = Pos(marker.x + dx, marker.y + dy); if (inBounds(c)) out += c }
+        return out
+    }
+
+    fun inBounds(p: Pos) = p.x in 0 until width && p.y in 0 until height
+    fun at(p: Pos): Terrain = cells[p.y * width + p.x]
+    /** Height in inches of what a model standing here stands on: the ground (platforms, ledges, hills) plus any obstacle on it. */
+    fun heightAt(p: Pos): Int = total[p.y * width + p.x]
+    /** Height of the ground itself, without the obstacle on it. */
+    fun groundAt(p: Pos): Int = ground[p.y * width + p.x]
+    /** Height of the obstacle on the cell: 0 when there is none. */
+    fun obstacleAt(p: Pos): Int = obst[p.y * width + p.x]
+    fun lookAt(p: Pos): Look = looks[p.y * width + p.x]
+    /** Anything that gives Cover: cover obstacles and Line-of-Sight blockers. */
+    private fun isCover(t: Terrain) = t == Terrain.COVER || t == Terrain.BLOCKER
+    /** True when some ground is 3" or more above other ground, so Diving Charges can exist at all. */
+    val hasDrops: Boolean by lazy { (total.maxOrNull() ?: 0) - (total.minOrNull() ?: 0) >= 3 }
+    fun passable(p: Pos) = inBounds(p) && at(p) != Terrain.WALL && p !in pieces
+    /** A copy of this board with more impassable pieces on it (the board itself never changes, games run side by side on one table). */
+    fun withPieces(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire)
+    /** A copy of this board with more cells ablaze (Undo Creation). */
+    fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra)
+    /** Dangerous terrain: DANGEROUS cells and cells set ablaze. */
+    fun dangerous(p: Pos): Boolean = at(p) == Terrain.DANGEROUS || p in fire
+    /** Terrain set ablaze by Undo Creation, whose Injury Rolls carry the FIRE Keyword. */
+    fun ablaze(p: Pos): Boolean = p in fire
+    private fun coverAt(p: Pos) = isCover(at(p)) || p in pieces
+    /** Ground that costs double movement: Difficult terrain (streams included), and the water of a swamp (Dangerous and Difficult at once). */
+    fun isDifficult(p: Pos): Boolean = inBounds(p) && roughAt[p.y * width + p.x]
+
+    fun neighbors(p: Pos): List<Pos> {
+        val out = ArrayList<Pos>(8)
+        for (dx in -1..1) for (dy in -1..1) {
+            if (dx == 0 && dy == 0) continue
+            val q = Pos(p.x + dx, p.y + dy)
+            if (inBounds(q)) out += q
+        }
+        return out
+    }
+
+    /** Bresenham line, both endpoints included. Computed from a canonical end so a->b equals b->a. */
+    fun line(a: Pos, b: Pos): List<Pos> {
+        val (s, e) = if (a.x < b.x || (a.x == b.x && a.y <= b.y)) a to b else b to a
+        val pts = ArrayList<Pos>()
+        var x = s.x; var y = s.y
+        val dx = abs(e.x - s.x); val dy = abs(e.y - s.y)
+        val sx = if (s.x < e.x) 1 else -1
+        val sy = if (s.y < e.y) 1 else -1
+        var err = dx - dy
+        while (true) {
+            pts += Pos(x, y)
+            if (x == e.x && y == e.y) break
+            val e2 = 2 * err
+            if (e2 > -dy) { err -= dy; x += sx }
+            if (e2 < dx) { err += dx; y += sy }
+        }
+        return if (s == a) pts else pts.reversed()
+    }
+
+    private fun between(a: Pos, b: Pos): List<Pos> = line(a, b).let { if (it.size <= 2) emptyList() else it.subList(1, it.size - 1) }
+
+    /**
+     * Line of Sight: walls always block it. Ground (a hill, a platform) and Line-of-Sight blockers block it when they rise above the line between
+     * the two models' eyes (1.5" above their feet), so a model on a 3" platform sees over a 3" wall that hides everyone on the ground.
+     * Cover obstacles (barrels, crates, rocks, debris) never block it.
+     */
+    fun hasLos(a: Pos, b: Pos): Boolean {
+        val mid = between(a, b)
+        if (mid.isEmpty()) return true
+        val ha = heightAt(a) + EYE; val hb = heightAt(b) + EYE
+        val n = mid.size + 1
+        for ((i, c) in mid.withIndex()) {
+            val t = at(c)
+            if (t == Terrain.WALL) return false
+            if (hasSmoke && isSmoke(c)) return false
+            val eye = ha + (hb - ha) * (i + 1) / n
+            if (t == Terrain.BLOCKER && heightAt(c) > eye) return false
+            val gh = groundAt(c)
+            if (gh > 1 && gh > eye) return false
+        }
+        return true
+    }
+
+    /**
+     * Cover (v1.1): the target is in contact with a terrain piece at least 1/2" high that lies between it and the attacker and is at least as wide as the
+     * target's base. On the grid: the target stands on a cover cell, or a cover cell on the line of fire lies within the base's reach of it (the cell
+     * touches the base), and the connected cover there measures, across the line of fire, at least the base's width. A barrel two cells in front of a
+     * model, or one beside the shooter, is not cover; a 40mm model needs a piece two cells wide. Smoke is no cover (it only blocks sight).
+     */
+    fun targetInCover(attacker: Pos, target: Pos, baseMm: Int = 25): Boolean {
+        val reach = maxOf(1, Math.floor(Sizes.radiusIn(baseMm) + 0.6).toInt())
+        val width = baseMm / 25.4
+        val dx = (target.x - attacker.x).toDouble(); val dy = (target.y - attacker.y).toDouble()
+        val len = Math.hypot(dx, dy)
+        val nx = if (len == 0.0) 1.0 else -dy / len; val ny = if (len == 0.0) 0.0 else dx / len     // across the line of fire
+        val candidates = ArrayList<Pos>()
+        if (isCover(at(target))) candidates += target
+        val mid = between(attacker, target)
+        for (c in mid) if (coverAt(c) && cheb(c, target) <= reach) candidates += c
+        for (c in candidates) if (coverWidth(c, nx, ny) + 1e-9 >= width) return true
+        return false
+    }
+
+    /** How wide, across the direction (nx, ny), the connected run of cover cells through `start` is, in inches. */
+    private fun coverWidth(start: Pos, nx: Double, ny: Double): Double {
+        val seen = HashSet<Pos>(); val q = ArrayDeque<Pos>(); q += start; seen += start
+        var lo = Double.MAX_VALUE; var hi = -Double.MAX_VALUE
+        while (q.isNotEmpty() && seen.size <= 60) {
+            val c = q.removeFirst()
+            val pr = c.x * nx + c.y * ny
+            if (pr < lo) lo = pr; if (pr > hi) hi = pr
+            for (n in neighbors(c)) if (coverAt(n) && seen.add(n)) q += n
+        }
+        return hi - lo + Math.abs(nx) + Math.abs(ny)
+    }
+
+    companion object {
+        /** Eye height of a model above the ground it stands on, in inches. */
+        const val EYE = 1.5
+
+        fun open(w: Int, h: Int) = Board(w, h, List(w * h) { Terrain.OPEN })
+
+        /**
+         * A busier table for the scenarios: wire, craters, two raised platforms (3" high) and optionally trench
+         * sections. Mirror-symmetric on both axes so neither deployment edge has an advantage.
+         */
+        fun fields(w: Int = 24, h: Int = 14, trenches: Boolean = false, dense: Boolean = false): Board {
+            val t = MutableList(w * h) { Terrain.OPEN }
+            val ht = MutableList(w * h) { 0 }
+            val claimed = HashSet<Int>()
+            fun mirrors(x: Int, y: Int) = listOf(x to y, w - 1 - x to y, x to h - 1 - y, w - 1 - x to h - 1 - y)
+            fun put(x: Int, y: Int, v: Terrain, height: Int = 0) {
+                for ((mx, my) in mirrors(x, y)) {
+                    val i = my * w + mx
+                    if (t[i] == v && ht[i] == height && claimed.contains(i)) continue
+                    require(claimed.add(i)) { "fields(): cell $mx,$my placed twice" }
+                    t[i] = v; ht[i] = height
+                }
+            }
+            listOf(10 to 2, 11 to 2, 11 to 3).forEach { put(it.first, it.second, Terrain.WALL) }
+            listOf(8 to 5, 9 to 5, 11 to 6).forEach { put(it.first, it.second, Terrain.COVER) }
+            listOf(5 to 6, 6 to 6).forEach { put(it.first, it.second, Terrain.DIFFICULT) }        // craters
+            listOf(10 to 6).forEach { put(it.first, it.second, Terrain.DANGEROUS) }                // wire
+            for (x in 8..9) for (y in 6..6) put(x, y, Terrain.OPEN, 3)                                 // platforms
+            if (dense) {
+                // No Man's Land: a ruined wall, extra shell holes, wire in front of the centre, more cover, a second platform.
+                // Coordinates are written for a 25 x 15 table; nothing touches the objective cells (12,7) (7,3) (17,3) (7,11) (17,11).
+                listOf(5 to 7, 6 to 7).forEach { put(it.first, it.second, Terrain.WALL) }
+                listOf(4 to 4, 5 to 4, 3 to 5, 7 to 7, 13 to 9).forEach { put(it.first, it.second, Terrain.COVER) }
+                listOf(14 to 4, 15 to 4, 3 to 7, 4 to 9).forEach { put(it.first, it.second, Terrain.DIFFICULT) }
+                listOf(8 to 4, 12 to 5).forEach { put(it.first, it.second, Terrain.DANGEROUS) }
+                for (x in 8..9) put(x, 7, Terrain.OPEN, 3)
+            }
+            val sections = ArrayList<List<Pos>>()
+            if (trenches) {
+                for (x in 4..9) put(x, 3, Terrain.TRENCH)
+                for ((tx, ty) in listOf(4 to 3, 4 to h - 4)) {
+                    sections += (0 until 6).map { Pos(tx + it, ty) }
+                    sections += (0 until 6).map { Pos(w - 1 - (tx + it), ty) }
+                }
+            }
+            return Board(w, h, t, ht, sections)
+        }
+
+        /** Symmetric 24 x 14 table with a few walls and cover blocks. Deployment strips are the 3 outer columns. */
+        fun skirmish(w: Int = 24, h: Int = 14): Board {
+            val t = MutableList(w * h) { Terrain.OPEN }
+            fun set(x: Int, y: Int, v: Terrain) { for ((mx, my) in listOf(x to y, w - 1 - x to y, x to h - 1 - y, w - 1 - x to h - 1 - y)) t[my * w + mx] = v }
+            listOf(10 to 2, 11 to 2, 11 to 3).forEach { set(it.first, it.second, Terrain.WALL) }
+            listOf(5 to 3, 5 to 4, 8 to 5, 9 to 5, 11 to 6).forEach { set(it.first, it.second, Terrain.COVER) }
+            return Board(w, h, t)
+        }
+    }
+}

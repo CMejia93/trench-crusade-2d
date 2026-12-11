@@ -1,0 +1,418 @@
+package tc.engine.sim
+
+import tc.engine.data.WeaponDef
+import tc.engine.dice.AttackOdds
+import tc.engine.dice.Injury
+import tc.engine.dice.SuccessRoll
+import tc.engine.rules.ResolvedAttack
+import tc.engine.dice.Rng
+
+/** Tunable behaviour. Higher aggression values attacks more; higher caution avoids exposed positions. */
+data class Personality(val name: String, val aggression: Double, val caution: Double) {
+    companion object {
+        val BALANCED = Personality("balanced", 1.0, 0.5)
+        val AGGRESSIVE = Personality("aggressive", 1.3, 0.15)
+        val DEFENSIVE = Personality("defensive", 0.9, 1.0)
+        fun byName(n: String) = listOf(BALANCED, AGGRESSIVE, DEFENSIVE).firstOrNull { it.name == n.lowercase() } ?: error("unknown personality '$n'")
+    }
+}
+
+/**
+ * Utility-based opponent: scores every legal action by expected ducats of enemy damage (using the exact odds
+ * from the calculator), minus a penalty for ending in positions where enemies can hurt it. It only ever picks
+ * from [GameState.legalActions], the same list a human would see.
+ */
+class HeuristicAi(val p: Personality) : Player {
+
+    private fun value(g: GameState, target: ModelState, odds: AttackOdds, tough: Boolean): Double =
+        value(g, target, odds.pWound.toDouble(), odds.pDownOrWorse.toDouble(), odds.pOutOfAction.toDouble(), tough)
+
+    private fun value(g: GameState, target: ModelState, pWound: Double, pDown: Double, pOoa: Double, tough: Boolean): Double {
+        val c = g.cost(target).toDouble()
+        val fresh = tough && !target.toughUsed
+        // TOUGH turns the first Out of Action into Down, so a fresh TOUGH target cannot be taken out outright.
+        val ooa = if (fresh) 0.0 else pOoa
+        var v = c * (ooa + (pDown - ooa) * 0.35 + (pWound - pDown) * 0.08)
+        if ("LEADER" in target.def.keywords) v *= 1.25
+        return v
+    }
+
+    /** The chance of a special ACTION's Success Roll, from the same dice the resolver rolls (GameState.actionRoll). */
+    private fun chance(g: GameState, m: ModelState, a: Action.Cast): Double = g.specialTest(m, a)?.second ?: 1.0
+
+    private fun attackValue(g: GameState, a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == tc.engine.data.WeaponKind.MELEE): Double {
+        val (resolved, odds) = g.cache.get(g.attackContext(a, w, t, aPos, tPos, charged, dive))
+        return value(g, t, odds, resolved.targetHasTough) * g.cleaveCount(w)
+    }
+
+    private fun bestMelee(g: GameState, a: ModelState, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = false, dive: Boolean = false): Double =
+        g.meleeWeapons(a).filter { it.id != "trample" || t.status == Status.DOWN }
+            .maxOfOrNull { attackValue(g, a, it, t, aPos, tPos, charged, dive || a.divingBonus) } ?: 0.0
+
+    /** Chance that move + charge bonus covers `steps` cells. */
+    private fun reachProb(g: GameState, m: ModelState, steps: Int, standing: Boolean = false): Double {
+        if (steps <= 0) return 1.0
+        var ok = 0
+        val bonuses = if (g.noChargeBonus(m)) listOf(0) else (1..6).toList()
+        for (b in bonuses) {
+            var total = minOf(12, m.def.move + b)
+            if (standing) total /= 2
+            if (total >= steps) ok++
+        }
+        return ok.toDouble() / bonuses.size
+    }
+
+    /** Best attack value the model could make from `pos` this activation (shooting, fighting or charging). */
+    private fun potentialAt(g: GameState, m: ModelState, pos: Pos, canShoot: Boolean, moved: Boolean): Double {
+        var best = 0.0
+        for (e in g.enemiesOf(m)) {
+            val d = cheb(pos, e.pos)
+            val dc = d - (g.clearance(m, e) - 1)    // grid distance as if both bases were one cell: contact is 1
+            if (canShoot && dc > 1) for (w in g.rangedWeapons(m)) {
+                if (moved && g.isHeavy(m, w)) continue
+                if (w.range != null && d <= w.range && g.board.hasLos(pos, e.pos)) best = maxOf(best, attackValue(g, m, w, e, pos, e.pos))
+            }
+            val melee = bestMelee(g, m, e, pos, e.pos, charged = dc > 1)
+            if (dc <= 1) best = maxOf(best, melee)
+            else {
+                val approach = (1.0 - d / 30.0).coerceAtLeast(0.0)
+                best = maxOf(best, melee * (reachProb(g, m, dc - 1) * 0.9 + approach * 0.25))
+            }
+        }
+        return best
+    }
+
+    /** Rough expected ducats of damage enemies could do to `m` if it stood at `pos`. */
+    private fun exposureAt(g: GameState, m: ModelState, pos: Pos): Double {
+        var total = 0.0
+        for (e in g.enemiesOf(m)) {
+            val d = cheb(pos, e.pos)
+            val dc = d - (g.clearance(m, e) - 1)    // grid distance as if both bases were one cell: contact is 1
+            val standing = e.status == Status.DOWN
+            var worst = 0.0
+            for (w in g.rangedWeapons(e)) {
+                if (w.range != null && d <= w.range && dc > 1 && g.board.hasLos(e.pos, pos))
+                    worst = maxOf(worst, valueVs(g, e, w, m, e.pos, pos))
+            }
+            for (w in g.meleeWeapons(e)) {
+                if (w.id == "trample" && m.status != Status.DOWN) continue
+                val reach = if (dc <= 1) 1.0 else reachProb(g, e, dc - 1, standing)
+                worst = maxOf(worst, valueVs(g, e, w, m, e.pos, pos, charged = dc > 1) * reach)
+            }
+            total += worst * (if (standing) 0.5 else 1.0)
+        }
+        return total * 0.6
+    }
+
+    private fun valueVs(g: GameState, a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos, tPos: Pos, charged: Boolean = false): Double =
+        attackValue(g, a, w, t, aPos, tPos, charged)
+
+    // ---------- Blood Marker spending ----------
+
+    /** Value of keeping one Blood Marker on a model for later: roughly one extra injury die on a future hit. */
+    private fun markerWorth(g: GameState, m: ModelState) = 0.07 * g.cost(m)
+
+    private fun injuryValue(g: GameState, t: ModelState, dice: Int, mod: Int, bloodbath: Boolean, tough: Boolean, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false): Double {
+        val d = Injury.distribution(dice, mod, bloodbath, deadly, agonising, melt)
+        val pWound = 1.0 - d.probWhere { it <= 1 }.toDouble()
+        val pDown = d.probWhere { it >= 7 }.toDouble()
+        val pOoa = d.probWhere { it >= 9 }.toDouble()
+        return value(g, t, pWound, pDown, pOoa, tough)
+    }
+
+    /** Expected cost to `m` of an Injury Roll with `dice` extra dice (a fall of dice x 3"), armour included. */
+    private fun selfInjuryValue(g: GameState, m: ModelState, dice: Int): Double =
+        injuryValue(g, m, dice, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, m.def.key)), false, tc.engine.rules.Resolver.hasTough(g.data, m.def.key))
+
+    /** Expected loss from the Risky rolls, climbs and falls along a route. */
+    private fun hazardCost(g: GameState, m: ModelState, hazards: List<Pair<Pos, Pos>>): Double {
+        val pFail = 1.0 - SuccessRoll.passChance(0).toDouble()
+        var total = 0.0
+        for ((from, to) in hazards) {
+            if (g.climbs(from, to)) total += pFail * g.cost(m) * 0.05          // the rest of the activation is wasted
+            if (g.board.dangerous(to) && !g.board.dangerous(from)) total += pFail * selfInjuryValue(g, m, 0)
+            val d = g.drop(from, to)
+            if (g.falls(from, to)) total += selfInjuryValue(g, m, d / 3)
+        }
+        return total
+    }
+
+    /** Black Heart costs a Sin Marker the side could use on a spell: cast it only when the extra die really helps the roll. */
+    override fun castBlackHeart(g: GameState, m: ModelState, dice: Int, risky: Boolean, what: String): Boolean =
+        SuccessRoll.passChance(dice + 1).toDouble() - SuccessRoll.passChance(dice).toDouble() >= 0.1
+
+    /**
+     * Perversion of God's Laws: removing a Sin Marker instead of placing a Blood Marker is worth it when the Court side could still cast a spell
+     * able to put one of our objective-holding models Down or Out of Action; otherwise the Blood Marker (a weakness to exploit) is placed.
+     */
+    override fun perversion(g: GameState, target: ModelState, by: ModelState?): Boolean = g.sinThreatensObjectiveHolders(target.side)
+
+    /** After a charge reaches its target with movement left: circle round to a cell in reach of more enemies when its melee prospects beat the exposure it adds. */
+    override fun chargeWrap(g: GameState, m: ModelState, target: ModelState, from: Pos, options: List<WrapOption>, spare: Int): WrapOption? {
+        fun score(pos: Pos, others: List<Int>): Double {
+            val best = (listOf(target) + others.map { g.model(it) }).maxOf { bestMelee(g, m, it, pos, it.pos, charged = true) }
+            return best * p.aggression * 0.8 - p.caution * exposureAt(g, m, pos)
+        }
+        val stay = score(from, emptyList())
+        return options.map { it to score(it.to, it.touching) }.filter { it.second > stay + 1e-9 }.maxByOrNull { it.second }?.first
+    }
+
+    override fun spendOnAttackRoll(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack): Int {
+        var best = 0; var bestScore = 0.0
+        val spec = resolved.spec
+        val baseline = value(g, target, g.cache.odds(spec), resolved.targetHasTough)
+        for (j in 1..attacker.blood) {
+            val v = value(g, target, g.cache.odds(spec.copy(hitNet = spec.hitNet - j)), resolved.targetHasTough)
+            val score = (baseline - v) - j * markerWorth(g, attacker)
+            if (score > bestScore) { bestScore = score; best = j }
+        }
+        return best
+    }
+
+    /** Spending a rival's Blood Markers on its Success Roll: worth it when the lost chance is big against what the markers would do later (extra injury dice). */
+    override fun spendOnTest(g: GameState, m: ModelState, dice: Int, what: String): Int {
+        var best = 0; var bestScore = 0.0
+        val stake = 0.3 * g.cost(m)           // a failed roll wastes the activation
+        val base = SuccessRoll.passChance(dice).toDouble()
+        for (j in 1..m.blood) {
+            val score = (base - SuccessRoll.passChance(dice - j).toDouble()) * stake - j * markerWorth(g, m)
+            if (score > bestScore) { bestScore = score; best = j }
+        }
+        return best
+    }
+
+    override fun spendOnInjury(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack, critical: Boolean): InjurySpend {
+        val spec = resolved.spec
+        val dice = spec.injDice + if (critical) spec.critBonus else 0
+        val hold = markerWorth(g, target)
+        var best = InjurySpend.NONE
+        var bestScore = injuryValue(g, target, dice, spec.injMod, false, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt)
+        val bbCost = g.bloodbathCost(target, attacker)
+        for (bb in listOf(false, true)) {
+            val need = if (bb) bbCost else 0
+            if (need > target.blood) continue
+            for (k in 0..(target.blood - need)) {
+                if (!bb && k == 0) continue
+                val v = injuryValue(g, target, dice + k, spec.injMod, bb, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt) - (need + k) * hold
+                if (v > bestScore) { bestScore = v; best = InjurySpend(k, bb) }
+            }
+        }
+        return best
+    }
+
+    /**
+     * Pull toward objective pieces the side does not already hold: worth more the more turns are left to score it.
+     * Standing on a piece the side already holds keeps a smaller value so holders do not wander off.
+     */
+    private fun objectiveValue(g: GameState, m: ModelState, pos: Pos): Double {
+        val sc = g.scenario
+        if ("Trench Raider" in sc.deedVp && "Trench Raider" !in g.deeds[m.side]) {
+            val v = sc.deedVp.getValue("Trench Raider") * 12.0 * 2
+            val d = g.raidSections(m.side).minOfOrNull { sec -> sec.minOf { cheb(pos, it) } } ?: return 0.0
+            return if (d == 0) v else v * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5
+        }
+        if (sc.vpPerObjectiveEachTurn == 0) return 0.0
+        val turnsLeft = (g.maxTurns - g.turn + 1).coerceAtLeast(1)
+        val perVp = 12.0 * minOf(turnsLeft, 3)
+        var best = 0.0
+        for (o in sc.objectives) {
+            val d = maxOf(0, cheb(pos, o) - 1)
+            val mine = g.objectiveController(o) == m.side
+            val v = sc.vpPerObjectiveEachTurn * perVp * (if (mine) 0.6 else 1.0)
+            best = maxOf(best, if (d == 0) v else v * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5)
+        }
+        return best
+    }
+
+    override fun pickModel(g: GameState, cands: List<ModelState>, rng: Rng): ModelState =
+        cands.maxByOrNull { m ->
+            val standing = m.status == Status.DOWN
+            potentialAt(g, m, m.pos, canShoot = !standing, moved = false) * (if (standing) 0.5 else 1.0) + rng.nextInt(1000) / 1_000_000.0
+        }!!
+
+    /**
+     * Value of Dashing to each candidate cell and then Charging from it, for enemies that cannot be charged from where
+     * the model stands. Only the few cells nearest the ideal distance (Movement + an average charge roll) are tried,
+     * so this stays cheap.
+     */
+    private fun dashChargeSetups(g: GameState, m: ModelState, cells: List<Pos>): Map<Pos, Double> {
+        val flags = g.act
+        if (cells.isEmpty() || flags.movedOrCharged || flags.shotNonAssault || g.meleeWeapons(m).isEmpty()) return emptyMap()
+        val out = HashMap<Pos, Double>()
+        val ideal = m.def.move + 3
+        val start = m.pos
+        for (t in g.enemiesOf(m)) {
+            if (g.board.hasLos(start, t.pos) && cheb(start, t.pos) <= 12) continue    // already chargeable: no need to Dash first
+            val picks = cells.filter { cheb(it, t.pos) in 2..12 && g.board.hasLos(it, t.pos) }
+                .sortedBy { Math.abs(cheb(it, t.pos) - ideal) }.take(4)
+            for (c in picks) {
+                m.pos = c
+                try {
+                    val plan = g.chargePlan(m, t) ?: continue
+                    val reach = g.evadeOdds(m, t) ?: reachProb(g, m, plan.cost, false)
+                    val fight = bestMelee(g, m, t, charged = true)
+                    val retaliation = g.meleeWeapons(t).maxOfOrNull { valueVs(g, t, it, m, t.pos, plan.cells.last()) } ?: 0.0
+                    val v = reach * fight * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach
+                    if (v > (out[c] ?: 0.0)) out[c] = v
+                } finally { m.pos = start }
+            }
+        }
+        return out
+    }
+
+    override fun pickAction(g: GameState, legal: List<Action>, rng: Rng): Action {
+        val m = g.active!!
+        val flags = g.act
+        val baseline by lazy { potentialAt(g, m, m.pos, canShoot = !flags.shot, moved = false) }
+        val baseExposure by lazy { exposureAt(g, m, m.pos) }
+        val plans by lazy { g.allMovePlans(m) }
+        val moveScores = HashMap<Pos, Double>()
+        val dashNet = g.dashDice(m)
+        val chargeSetups by lazy { dashChargeSetups(g, m, legal.filterIsInstance<Action.Dash>().map { it.to }) }
+        var best: Action = Action.End
+        var bestScore = 0.0
+        for (a in legal) {
+            val s = when (a) {
+                is Action.End, is Action.Retreat -> continue
+                is Action.Cast -> {
+                    val t = if (a.targetId >= 0) g.model(a.targetId) else null
+                    when (a.spell) {
+                        "light-of-samael" -> injuryValue(g, t!!, 0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, t.def.key)), false, tc.engine.rules.Resolver.hasTough(g.data, t.def.key)) * p.aggression
+                        "exquisite-pain" -> if (t!!.side == m.side) continue else markerWorth(g, t) * a.cost * 1.2
+                        "tempt-fate" -> g.cost(t!!) * 0.17 * p.aggression
+                        "wrack" -> { val d = g.autoWrack(g.altars[a.cmd.toInt()]); if (d == 0) continue else 2.2 * d * p.aggression }
+                        "infanticide" -> { val gain = g.freeSpellGain(m); if (gain == 0) continue else gain * 1.6 - g.cost(t!!) * 0.05 }
+                        "mocking-reflection" -> 0.3
+                        "dispassionate-gaze" -> markerWorth(g, t!!) * (if (t.activated) 2 else 1) * 1.2 * p.aggression
+                        "entropys-arrow" ->
+                            // Worth it for a caster with nothing to hit yet while friends are still to Activate: it acts last, with the board settled.
+                            if (g.candidates(m.side).any { it.id != m.id } && g.enemiesOf(m).none { cheb(m.pos, it.pos) <= 12 && g.board.hasLos(m.pos, it.pos) }) 1.0 else continue
+                        "lotus-eater" -> {
+                            if (t!!.def.move + 3 < cheb(m.pos, t.pos) - 1) continue
+                            bestMelee(g, m, t, charged = true) * p.aggression * 0.9
+                        }
+                        "undo-creation" -> {
+                            // A burning piece costs whoever stands on or crosses it: worth it when more enemies than friends are near it.
+                            val cell = a.cmd.split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
+                            val piece = g.undoPieces().firstOrNull { cell in it } ?: continue
+                            val near = { o: ModelState -> piece.any { cheb(it, o.pos) <= 2 } }
+                            val v = g.enemiesOf(m).filter(near).sumOf { markerWorth(g, it) * 2 } - g.alliesOf(m).filter(near).sumOf { markerWorth(g, it) * 2.5 }
+                            if (v <= 0.0) continue else v * p.aggression
+                        }
+                        "rend-the-world" -> {
+                            // The dearest enemies on the line take the high dice; the attacker takes the lowest and the Sin Markers spent are lost.
+                            val n = a.cmd.substringAfter(':').toInt()
+                            val line = g.lineTouches(m, a.cmd.substringBefore(':').split(',').let { Pos(it[0].toInt(), it[1].toInt()) })
+                            val foes = line.filter { it.side != m.side }.sortedByDescending { g.cost(it) }.take(n - 1)
+                            val gain = foes.sumOf { markerWorth(g, it) * 4.0 }
+                            val loss = markerWorth(g, m) * 1.2 + line.count { it.side == m.side && it.id != m.id }.coerceAtMost(maxOf(0, n - 1 - foes.size)) * 3.0 + n * 1.0
+                            if (gain - loss <= 0.0) continue else (gain - loss) * p.aggression
+                        }
+                        "submit" -> if (g.models.any { it.side == m.side && it.alive && "DEMONIC" in it.def.keywords }) 3.0 else continue
+                        "hellfire-spit" -> attackValue(g, m, HELLFIRE_SPIT, t!!) * p.aggression
+                        "fools-reward" -> attackValue(g, m, g.data.weapon("fools-reward-attack"), t!!) * p.aggression * 0.9
+                        "burning-inferno" -> {
+                            // The resolver's blast list and odds (cover, range, armour, AP by Sin paid), the same numbers the player is shown.
+                            val area = g.castArea(m, a) ?: continue
+                            g.areaOdds(m, g.data.weapon("burning-inferno"), area, a.cost, a).sumOf { r ->
+                                val v = value(g, r.model, r.pWound, r.pDown, r.pOut, r.tough)
+                                if (r.model.side == m.side) -v * 1.2 else v
+                            } * p.aggression
+                        }
+                        "slavemaster" -> {
+                            val parts = a.cmd.split(':')
+                            if (parts[0] != "fight" && parts[0] != "shoot") continue
+                            val fiend = g.model(a.targetId); val v = g.model(parts[1].toInt())
+                            attackValue(g, fiend, g.data.weapon(parts[2]), v) * p.aggression * 0.9
+                        }
+                        "aim" -> {
+                            val best = legal.filterIsInstance<Action.Shoot>().maxOfOrNull { attackValue(g, m, g.data.weapon(it.weaponId), g.model(it.targetId)) } ?: continue
+                            SuccessRoll.passChance(2).toDouble() * best * 1.4 * p.aggression
+                        }
+                        "necrotic-gaze" -> if (t!!.side == m.side) continue else chance(g, m, a) * markerWorth(g, t) * maxOf(1, t.blood) * 1.2
+                        "devour-the-guilty" -> if (t!!.side == m.side) continue else chance(g, m, a) * g.cost(t) * 0.45 * p.aggression
+                        "god-is-with-us" -> chance(g, m, a) * g.cost(t!!) * 0.06
+                        "arise-and-be-healed" -> chance(g, m, a) * ((if (t!!.status == Status.DOWN) g.cost(t) * 0.3 else 0.0) + markerWorth(g, t) * minOf(2, maxOf(1, t.blood)))
+                        "away-serpents" -> chance(g, m, a) * g.cost(t!!) * 0.45 * p.aggression
+                        "treat" -> chance(g, m, a) *
+                            (if (a.cmd == "stand") g.cost(t!!) * 0.3 else markerWorth(g, t!!))
+                        "school-of-medicine" -> chance(g, m, a) * (if (a.cmd == "stand") g.cost(t!!) * 0.3 else markerWorth(g, t!!) * minOf(2, t!!.blood))
+                        "ilm-al-mizan" -> chance(g, m, a) * ((if (t!!.status == Status.DOWN) g.cost(t) * 0.3 else 0.0) + markerWorth(g, t) * minOf(2, maxOf(1, t.blood)))
+                        else -> continue
+                    }
+                }
+                is Action.Shoot -> {
+                    val t = g.model(a.targetId)
+                    val w = g.data.weapon(a.weaponId)
+                    val r = g.blastRadius(w)
+                    if (w.id == "flame-cannon") {
+                        // Greek Fire: weigh everything the stream touches; friends in the flames count against it.
+                        val hit = g.greekFireVictims(m, t)
+                        val gain = hit.sumOf { v -> if (v.side == m.side) -attackValue(g, m, w, v) * 1.5 else attackValue(g, m, w, v) }
+                        if (gain <= 0.0) continue
+                        gain * p.aggression
+                    } else {
+                    // A blast that would catch the shooter or its friends is not worth it; one that catches several enemies is. Who it catches comes from
+                    // the resolver's own blast list (GameState.weaponArea): Line of Sight to the target, and friends within 1" of an enemy hit.
+                    val area = if (r > 0) g.weaponArea(m, w, t) else null
+                    if (area != null && area.affected.any { it.model.side == m.side }) continue
+                    val extra = if (area != null) area.affected.count { it.model.side != m.side && it.role != AreaRole.TARGET } * 0.5 else 0.0
+                    val friendly = g.alliesOf(m).any { g.near(it, t) }
+                    // Excruciate (Fiendbound Gatling Gun): two attacks, then the Activation ends. Taken whenever it is allowed, unless the model is locked in melee
+                    // (it could not retreat after reloading) and a single attack has little chance to put the target Down.
+                    val ex = a.mode == "excruciate"
+                    if (ex && g.enemiesOf(m).any { g.near(it, m) } && g.cache.get(g.attackContext(m, w, t)).second.pDownOrWorse.toDouble() < 0.25) continue
+                    attackValue(g, m, w, t) * (1 + extra) * (if (ex) 2 else g.autoCount(w)) * p.aggression * (if (friendly) 0.4 else 1.0)
+                    }
+                }
+                is Action.Fight -> attackValue(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) * p.aggression
+                is Action.Charge -> {
+                    val t = g.model(a.targetId)
+                    val plan = g.chargePlan(m, t, a.dive)!!
+                    val standing = flags.standingUp
+                    val reach = g.evadeOdds(m, t) ?: reachProb(g, m, plan.cost, standing)   // SKIRMISHER: the same odds the resolver plays out
+                    val retaliation = g.meleeWeapons(t).maxOfOrNull { valueVs(g, t, it, m, t.pos, plan.cells.last()) } ?: 0.0
+                    if (!a.dive) {
+                        val fight = bestMelee(g, m, t, charged = true)
+                        val split = if (a.second >= 0) bestMelee(g, m, g.model(a.second), charged = true) else 0.0     // Temporal Assassin: a second strike
+                        reach * (fight + split) * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach
+                    } else {
+                        // Diving Charge: a Risky roll. Success gives +1 die on the next melee attack; failure means
+                        // Down plus a Falling Injury Roll and no attack.
+                        val pOk = SuccessRoll.passChance(0).toDouble()
+                        val before = plan.cells.getOrNull(plan.cells.size - 2) ?: m.pos
+                        val fell = g.drop(before, plan.cells.last())
+                        val fight = bestMelee(g, m, t, charged = true, dive = true)
+                        val fallCost = selfInjuryValue(g, m, maxOf(1, fell / 3))
+                        reach * (pOk * fight * p.aggression * 0.9 - (1 - pOk) * fallCost) - p.caution * retaliation * 0.5 * reach
+                    }
+                }
+                is Action.Move, is Action.Dash -> {
+                    val to = if (a is Action.Move) a.to else (a as Action.Dash).to
+                    var s = moveScores.getOrPut(to) {
+                        val hazards = g.planHazards(m, plans.getValue(to))
+                        val moved = potentialAt(g, m, to, canShoot = !flags.shot, moved = true)
+                        var v = (moved - baseline) * p.aggression * 0.8
+                        v -= p.caution * (exposureAt(g, m, to) - baseExposure)
+                        v += objectiveValue(g, m, to) - objectiveValue(g, m, m.pos)
+                        if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards)
+                        if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.cost(m) * 0.03
+                        v
+                    }
+                    if (a is Action.Dash) {
+                        // A Risky roll: success is worth the follow-up, failure forfeits the rest of the activation.
+                        val pOk = SuccessRoll.passChance(dashNet).toDouble()
+                        // A Dash can also set up a Charge from an enemy that is out of charge range right now. Success lands
+                        // that Charge this turn (worth much more than a charge that is merely possible next turn) on top of
+                        // the ground gained; a failure scores nothing because it ends the activation.
+                        s = pOk * (s + (chargeSetups[a.to] ?: 0.0) * 2.5) * 0.85
+                    }
+                    s
+                }
+            }
+            val noisy = s + rng.nextInt(1000) / 1_000_000.0
+            if (noisy > bestScore) { bestScore = noisy; best = a }
+        }
+        return best
+    }
+}

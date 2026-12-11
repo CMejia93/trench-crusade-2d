@@ -1,0 +1,134 @@
+package tc.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import tc.engine.data.GameData
+import tc.engine.data.ItemInfo
+import tc.engine.rules.Explanation
+import tc.engine.rules.ExplainLine
+import tc.engine.rules.Kind
+
+/** The info panel of a weapon, armour, shield or equipment item: the same one the warband builder shows. */
+@Composable
+internal fun ItemInfoDialog(data: GameData, id: String, onClose: () -> Unit) {
+    val name = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(name.substringBefore(" ("), fontFamily = FontFamily.Serif) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ItemInfo.rows(data, id).forEach { (label, value) ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(label, color = P.ash, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(76.dp))
+                        Text(value, color = P.bone, fontSize = 13.sp, fontStyle = if (label == "Lore") FontStyle.Italic else null, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+        containerColor = P.slate,
+    )
+}
+
+private fun stripeColor(title: String): Color = when {
+    title.startsWith("1") -> P.blue
+    title.startsWith("2") -> P.crimson
+    title.startsWith("3") -> P.ash
+    title.startsWith("Result") -> P.gold
+    title.startsWith("Roll") || title.startsWith("Charge") -> P.amber
+    else -> P.hair
+}
+
+/** A modifier as a coloured chip: a die (or number) with its sign, green when it helps the roll and red when it hurts. */
+@Composable
+private fun ModifierChip(l: ExplainLine, helpsWhenPositive: Boolean?) {
+    val n = l.amount ?: return
+    val good = if (helpsWhenPositive == null) null else (n > 0) == helpsWhenPositive
+    val c = when (good) { true -> CalcColors.up; false -> CalcColors.down; null -> P.gold }
+    Row(Modifier.clip(RoundedCornerShape(10.dp)).background(c.copy(alpha = 0.16f)).padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        if (l.kind == Kind.DICE) DieIcon(if (n > 0) 5 else 2, size = 14.dp, fill = c)
+        Text(if (n > 0) "+$n" else "$n", color = c, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+    }
+}
+
+/** One step-by-step explanation: dice drawn as dice, modifiers as coloured chips, chances as bars. */
+@Composable
+internal fun ExplanationView(e: Explanation, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            DieIcon(6, size = 16.dp, fill = P.gold)
+            Text(e.title.uppercase(), color = P.gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+        }
+        e.sections.forEach { sec ->
+            // a positive number helps the roll (extra dice, a higher injury total); a charge's distances have no good or bad side
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(3.dp)).background(P.iron)) {
+                Box(Modifier.width(3.dp).fillMaxHeight().background(stripeColor(sec.title)))
+                Column(Modifier.weight(1f).padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(sec.title, color = P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    sec.pool?.let { DicePoolRow(it) }
+                    if (sec.injuryScale) InjuryScale()
+                    sec.lines.forEach { l ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+                            if (l.amount != null) Box(Modifier.widthIn(min = 52.dp)) { ModifierChip(l, if (sec.title.startsWith("Charge")) null else true) }
+                            else Text("•", color = P.muted, fontSize = 11.sp)
+                            Column(Modifier.weight(1f)) {
+                                Text(l.label, color = if (l.amount != null) P.bone else P.ash, fontSize = 11.sp)
+                                if (l.source.isNotEmpty()) Text(l.source, color = P.muted, fontSize = 9.sp)
+                            }
+                        }
+                    }
+                    OutcomeBars(sec.bars)
+                    sec.result?.let { Text("→ $it", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
+    }
+}
+
+/** "How is this calculated?" - a button that opens the main explanation window (no detail is drawn in the side panel). */
+@Composable
+internal fun ExplainToggle(items: List<Explanation>, modifier: Modifier = Modifier) {
+    if (items.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp)).border(1.dp, P.hair, RoundedCornerShape(3.dp)).clickable { open = true }.padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("ƒ", color = P.gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("How is this calculated?", color = P.ash, fontSize = 11.sp, modifier = Modifier.weight(1f))
+        Text("›", color = P.ash, fontSize = 14.sp)
+    }
+    if (open) ExplainDialog(items) { open = false }
+}
+
+/** The same explanations in a dialog (opened from the calculation bars along the top of the map). */
+@Composable
+internal fun ExplainDialog(items: List<Explanation>, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("How it is calculated", fontFamily = FontFamily.Serif) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) { items.forEach { ExplanationView(it) } } },
+        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+        containerColor = P.slate,
+    )
+}

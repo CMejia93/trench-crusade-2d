@@ -1,0 +1,362 @@
+package tc.app
+
+import android.app.Activity
+import android.content.pm.ActivityInfo
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import tc.engine.play.Fx
+import tc.engine.play.InteractiveSession
+import tc.engine.play.Preview
+import tc.engine.play.Prompt
+import tc.engine.play.ViewState
+import tc.engine.sim.Action
+import tc.engine.sim.ModelState
+import tc.engine.sim.Pos
+
+private class Snap(val prompt: Prompt, val view: ViewState, val n: Int)
+
+/** Whether the base of a model lies over a cell (a larger base also covers its neighbours). */
+private fun covers(m: tc.engine.play.ModelView, p: Pos): Boolean =
+    m.pos == p || (m.alive && m.pos.x >= 0 && tc.engine.sim.Sizes.covers(m.baseMm, p.x - m.pos.x, p.y - m.pos.y))
+
+@Composable
+/** [onSwap] hands over a new session of the same match: the game rolled back one model action, or started again. */
+fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSession) -> Unit = {}) {
+    val ctx = LocalContext.current
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(Unit) {
+        // Landscape and full screen unless the options say otherwise: the board gets every pixel it can.
+        val act = ctx as? Activity
+        if (Settings.landscape) act?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        val ctl = act?.let { WindowCompat.getInsetsController(it.window, it.window.decorView) }
+        ctl?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (Settings.immersive) ctl?.hide(WindowInsetsCompat.Type.systemBars())
+        rootView.keepScreenOn = Settings.keepAwake
+        onDispose {
+            act?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            ctl?.show(WindowInsetsCompat.Type.systemBars())
+            rootView.keepScreenOn = false
+        }
+    }
+    val handler = remember { Handler(Looper.getMainLooper()) }
+    var snap by remember { mutableStateOf(Snap(s.prompt, s.view, 0)) }
+    var fx by remember { mutableStateOf<Fx?>(null) }
+    DisposableEffect(s) {
+        // a new session (undo, restart) replaces the old one: show its state, not the old prompt
+        snap = Snap(s.prompt, s.view, snap.n + 1); fx = null
+        s.listener = { p -> handler.post { snap = Snap(p, s.view, snap.n + 1) } }
+        // Each move or attack: show the new state and play its animation; the game thread waits for it.
+        s.fxListener = { f, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); fx = f } }
+        if (s.prompt == Prompt.Starting && !s.running) s.start()
+        onDispose { s.listener = null; s.fxListener = null }
+    }
+    val prompt = snap.prompt
+    val view = snap.view
+
+    // A move waiting for confirmation: the route is drawn on the map and ✔ / ✕ decide.
+    var pendingMove by remember { mutableStateOf<PendingMove?>(null) }
+    var explainItems by remember { mutableStateOf<List<tc.engine.rules.Explanation>?>(null) }
+    var selected by remember { mutableStateOf<ModelState?>(null) }    // unit chosen for deployment
+    var dashMode by remember { mutableStateOf(false) }
+    var previewId by remember { mutableStateOf<Int?>(null) }          // unit being looked at before activating it
+    var armed by remember { mutableStateOf<Action?>(null) }           // the attack card that is locked in
+    var castSpell by remember { mutableStateOf<String?>(null) }       // the spell whose targets the player is choosing
+    var tab by remember { mutableStateOf(0) }
+    var lastDashFor by remember { mutableStateOf<Int?>(null) }              // a Dash step was just taken by this unit: its next step is a Dash too
+    var queued by remember { mutableStateOf<Action?>(null) }                  // a move tapped while previewing: applied as soon as the unit is activated
+    var tapNote by remember { mutableStateOf("") }
+    var legend by remember { mutableStateOf(false) }
+    var unitsSel by remember { mutableStateOf<Int?>(null) }
+    var sinPick by remember { mutableStateOf<Map<Int, Int>>(emptyMap()) }       // Sin Markers the player has chosen to pay, by model id
+    var moveIntent by remember { mutableStateOf(false) }                      // the Move / Dash button was pressed: the map shows what the ground does to the unit
+
+    val cam = remember { CameraCtl() }
+    // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
+    LaunchedEffect(prompt) {
+        pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; sinPick = emptyMap()
+        if (prompt !is Prompt.PickAction) lastDashFor = null
+        dashMode = prompt is Prompt.PickAction && lastDashFor == prompt.active.id && prompt.dashCells.isNotEmpty()
+        moveIntent = dashMode     // the next step of a Dash in progress keeps the terrain visible
+    }
+    // A model with nothing left to do ends its activation by itself.
+    LaunchedEffect(prompt) {
+        if (prompt is Prompt.PickAction && prompt.moveCells.isEmpty() && prompt.dashCells.isEmpty() && prompt.retreatCells.isEmpty() &&
+            prompt.shoots.isEmpty() && prompt.fights.isEmpty() && prompt.charges.isEmpty() && prompt.casts.none { it.notSimulated == null }
+        ) {
+            kotlinx.coroutines.delay(700)
+            if (s.prompt === prompt) s.endActivation()
+        }
+    }
+    LaunchedEffect(prompt) {
+        val q = queued
+        if (q != null && prompt is Prompt.PickAction) {
+            queued = null
+            val to = (q as? Action.Move)?.to ?: (q as Action.Dash).to
+            val dash = q is Action.Dash
+            val ok = if (dash) to in prompt.dashCells else to in prompt.moveCells
+            val route = if (ok) s.routeFor(to, dash = dash) else null
+            if (route != null) pendingMove = PendingMove(q, prompt.active.pos, route.first, route.second, s.routeNotes(to, dash = dash), s.routeTests(to, dash = dash))
+        }
+        tapNote = ""
+        if (prompt is Prompt.SpendOnInjury) { InjuryDraft.extra = 0; InjuryDraft.bloodbath = false }
+        if (prompt is Prompt.PickAction || prompt is Prompt.PickModel || prompt is Prompt.Deploy || prompt is Prompt.DeployAltar || prompt is Prompt.ChargeWrap || prompt is Prompt.PaySin || prompt is Prompt.GoFirst || prompt is Prompt.StrayShot || prompt is Prompt.SoundRetreat) tab = 0
+    }
+
+    // Preview: computed while the game thread waits at this prompt, so reading the engine state is safe.
+    val preview: Preview? = remember(prompt, previewId) {
+        val pm = (prompt as? Prompt.PickModel)?.candidates?.firstOrNull { it.id == previewId }
+        if (pm == null) null else s.preview(pm)
+    }
+    // The previewed unit and every enemy it could target: the camera frames all of them.
+    val previewFocus: List<Pos>? = preview?.let { pv ->
+        val ids = listOf(pv.modelId) + pv.shoot.keys + pv.melee + pv.charge
+        ids.mapNotNull { id -> view.models.firstOrNull { it.id == id }?.pos }
+    }
+    val options = if (prompt is Prompt.PickAction) prompt.shoots + prompt.fights + prompt.charges else emptyList()
+    val armedOption = options.firstOrNull { it.action == armed }
+    val armedTarget = options.firstOrNull { it.action == armed }?.targetId ?: (armed as? Action.Cast)?.targetId?.takeIf { it >= 0 }
+    // the targets of the spell being cast are marked on the map like the targets of an attack
+    val castTargets: Set<Int> = if (prompt is Prompt.PickAction && castSpell != null) prompt.casts.filter { it.action.spell == castSpell }.mapNotNull { it.action.targetId.takeIf { id -> id >= 0 } }.toSet() else emptySet()
+    val attackable: Set<Int> = if (preview != null) preview.shoot.keys + preview.charge + preview.melee else options.mapNotNull { it.targetId }.toSet() + castTargets
+
+    // Dash shares its cells with Move, so a toggle decides which one a tap means (always Dash once Move is used up).
+    fun dashOn(p: Prompt) = p is Prompt.PickAction && p.dashCells.isNotEmpty() && (dashMode || p.moveCells.isEmpty())
+
+    // Switching between Move and Dash re-plans a route that is already waiting for confirmation, so ✔ never confirms the other mode's action.
+    fun setDashMode(on: Boolean) {
+        dashMode = on
+        val pm = pendingMove ?: return
+        val cur = s.prompt as? Prompt.PickAction
+        val to = (pm.action as? Action.Move)?.to ?: (pm.action as? Action.Dash)?.to
+        if (cur == null || to == null) { pendingMove = null; return }
+        val act: Action = if (on) Action.Dash(to) else Action.Move(to)
+        val ok = if (on) to in cur.dashCells else to in cur.moveCells
+        val route = if (ok) s.routeFor(to, dash = on) else null
+        pendingMove = if (route == null) null else PendingMove(act, cur.active.pos, route.first, route.second, s.routeNotes(to, dash = on), s.routeTests(to, dash = on))
+    }
+
+    // Reads the session's live prompt rather than anything captured earlier, so it can never be out of date.
+    fun tap(p: Pos) {
+        val cur = s.prompt
+        val v = s.view
+        tapNote = ""
+        when (cur) {
+            is Prompt.Deploy -> {
+                val m = selected?.takeIf { it in cur.remaining } ?: cur.remaining.firstOrNull()
+                when {
+                    m == null -> tapNote = "Nothing left to deploy"
+                    p !in cur.zone -> tapNote = "Not a free green cell"
+                    v.models.any { covers(it, p) } -> tapNote = "That cell is occupied"
+                    else -> s.deploy(m, p)
+                }
+            }
+            is Prompt.PickModel -> {
+                // A tap previews a unit (its reach and targets); the Activate button on its card activates it.
+                val m = cur.candidates.firstOrNull { it.pos == p } ?: cur.candidates.firstOrNull { c -> v.models.firstOrNull { it.id == c.id }?.let { mv -> covers(mv, p) } == true }
+                val pv = preview
+                when {
+                    m == null && pv != null && (p in pv.moveCells || p in pv.dashCells) -> {
+                        // a highlighted cell of the previewed unit: activate it and open that move for confirmation
+                        val mover = cur.candidates.firstOrNull { it.id == pv.modelId }
+                        if (mover != null) { queued = if (p in pv.moveCells) Action.Move(p) else Action.Dash(p); s.chooseModel(mover) }
+                    }
+                    m == null -> if (previewId != null) previewId = null else tapNote = "No activatable unit there"
+                    previewId == m.id -> {}   // activation is the card's Activate button, never a second tap
+                    else -> previewId = m.id
+                }
+            }
+            is Prompt.PickAction -> {
+                // an enemy token: lock it as the target and jump to its card
+                val enemy = v.models.firstOrNull { it.pos == p && !it.mine && it.alive } ?: v.models.firstOrNull { covers(it, p) && !it.mine && it.alive }
+                if (enemy != null) {
+                    val o = (cur.shoots + cur.fights + cur.charges).firstOrNull { it.targetId == enemy.id }
+                    if (o != null) { armed = o.action; pendingMove = null; tab = 0; castSpell = null; return }
+                    // a spell chosen in the panel: tapping its target selects the cheapest cast, the panel then asks how many markers to spend
+                    val c = castSpell?.let { sp -> cur.casts.filter { it.action.spell == sp && it.action.targetId == enemy.id }.minByOrNull { it.cost } }
+                    if (c != null) { armed = c.action; pendingMove = null; tab = 0 }
+                    else tapNote = if (cur.casts.any { it.action.targetId == enemy.id }) "Pick the spell in the panel first" else "No attack available against that unit"
+                    return
+                }
+                val dash = dashOn(cur)
+                val act: Action? = when {
+                    dash && p in cur.dashCells -> Action.Dash(p)
+                    !dash && p in cur.moveCells -> Action.Move(p)
+                    p in cur.retreatCells -> Action.Retreat(p)
+                    else -> null
+                }
+                if (act == null) {
+                    if (pendingMove != null) pendingMove = null else if (armed != null) armed = null else tapNote = "Not a highlighted cell"
+                } else {
+                    val route = s.routeFor(p, retreat = act is Action.Retreat, dash = act is Action.Dash)
+                    val pm0 = pendingMove
+                    if (pm0 != null && pm0.action == act) { pendingMove = null; lastDashFor = if (act is Action.Dash) cur.active.id else null; s.act(act); return }   // tapping the same cell again confirms
+                    if (route == null) tapNote = "No route there"
+                    else {
+                        armed = null
+                        pendingMove = PendingMove(act, cur.active.pos, route.first, route.second, s.routeNotes(p, retreat = act is Action.Retreat, dash = act is Action.Dash), s.routeTests(p, retreat = act is Action.Retreat, dash = act is Action.Dash))
+                    }
+                }
+            }
+            is Prompt.PaySin -> {
+                // tapping a model that holds Sin Markers takes one more from it (up to what it holds); one tap beyond that clears it
+                val h = cur.holders.firstOrNull { hm -> v.models.firstOrNull { it.id == hm.id }?.let { mv -> covers(mv, p) } == true }
+                if (h == null) tapNote = "Tap a highlighted model to take a Sin Marker from it"
+                else {
+                    val now = sinPick[h.id] ?: 0
+                    val total = sinPick.values.sum()
+                    sinPick = if (now < h.sin && total < cur.cost) sinPick + (h.id to now + 1) else sinPick - h.id
+                }
+            }
+            is Prompt.StrayShot -> {
+                val h = cur.options.firstOrNull { om -> v.models.firstOrNull { it.id == om.id }?.let { mv -> covers(mv, p) } == true }
+                if (h != null) s.strayShot(h) else tapNote = "Tap one of the highlighted models, or pick from the list"
+            }
+            is Prompt.DeployAltar -> if (p in cur.anchors) s.deployAltar(p) else tapNote = "Tap a highlighted cell: the top-left cell of the Altar"
+            is Prompt.ChargeWrap -> {
+                val o = cur.options.firstOrNull { it.to == p }
+                if (o != null) s.chargeWrap(o) else tapNote = "Tap a highlighted cell, or choose Stay here"
+            }
+            else -> {}
+        }
+    }
+
+    val overlays: Map<Pos, Overlay> = when (prompt) {
+        is Prompt.Deploy -> prompt.zone.filter { z -> view.models.none { covers(it, z) } }.associateWith { Overlay.DEPLOY }
+        is Prompt.PickModel -> {
+            val cand = prompt.candidates.associate { it.pos to Overlay.CANDIDATE }
+            if (preview == null) cand
+            else (preview.dashCells - preview.moveCells).associateWith { Overlay.DASH } + preview.moveCells.associateWith { Overlay.MOVE } + cand
+        }
+        is Prompt.ChargeWrap -> prompt.options.associate { it.to to Overlay.MOVE }
+        is Prompt.DeployAltar -> prompt.anchors.associateWith { Overlay.DEPLOY }
+        is Prompt.StrayShot -> prompt.options.associate { it.pos to Overlay.CANDIDATE }
+        is Prompt.PaySin -> prompt.holders.associate { it.pos to (if ((sinPick[it.id] ?: 0) > 0) Overlay.PICKED else Overlay.CANDIDATE) }
+        is Prompt.PickAction ->
+            (if (dashOn(prompt)) prompt.dashCells.associateWith { Overlay.DASH } else prompt.moveCells.associateWith { Overlay.MOVE }) +
+                prompt.retreatCells.associateWith { Overlay.RETREAT }
+        else -> emptyMap()
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
+        val wide = maxWidth > maxHeight
+        // The map is limited by the screen height, so the side panels can take the spare width: menu (with the log as a tab) left, dice results right.
+        val leftWidth = (maxWidth * 0.21f).coerceIn(224.dp, 272.dp)
+        val rightWidth = (maxWidth * 0.16f).coerceIn(176.dp, 224.dp)
+        val moveOf = (prompt as? Prompt.PickAction)?.active?.def?.move ?: 0
+        val routeDraw: RouteDraw? = pendingMove?.let { pm -> RouteDraw(pm.from, pm.cells, pm.cells.size, "${pm.cost}\"") }
+            ?: armedOption?.takeIf { it.route != null }?.let { o -> RouteDraw((prompt as Prompt.PickAction).active.pos, o.route!!, o.routeSplit, "${o.need}\"") }
+        // What the ground does (Difficult and Dangerous ground, cover, heights) is shown only while the player is planning a move: a Move or Dash button was
+        // pressed, a route waits for confirmation, a Charge is locked in, a charge can wrap round its target, or a unit's reach is being previewed. The ? key shows it too.
+        val showProps = tc.engine.play.TerrainView.propsVisible(prompt, armed, pendingMove != null, moveIntent, legend, preview != null)
+        // the area and models the armed attack or ACTION would affect, as the engine works them out (drawn on the token layer, not in `overlays`)
+        val armedCast0 = (prompt as? Prompt.PickAction)?.casts?.firstOrNull { it.action == armed }
+        val armedArea = armedOption?.area ?: armedCast0?.area
+        val areaDraw = armedArea?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }) }
+        val board: @Composable (Modifier) -> Unit = { mod ->
+            BoardPane(
+                s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { tap(it) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
+                fx, if (prompt is Prompt.Watching) fx?.takeIf { it.byAi }?.text else null, previewId, previewFocus, routeDraw, showProps, areaDraw,
+            )
+        }
+        val tools: @Composable () -> Unit = {
+            MapButton("−") { cam.send("out") }
+            MapButton("+") { cam.send("in") }
+            MapButton("⤢") { cam.send("fit") }
+            MapButton("?", active = legend) { legend = !legend }
+        }
+        // what the right panel inspects: a unit picked on the Units tab, the previewed unit, or the unit being aimed at
+        val inspectId: Int? = when {
+            tab == 2 && unitsSel != null -> unitsSel
+            prompt is Prompt.PickModel && previewId != null -> previewId
+            armedTarget != null -> armedTarget
+            prompt is Prompt.PickAction -> prompt.active.id
+            prompt is Prompt.Watching -> view.activeId
+            prompt is Prompt.Deploy -> (selected?.takeIf { it in prompt.remaining } ?: prompt.remaining.firstOrNull())?.id
+            else -> null
+        }
+        // every calculation lives along the top of the map: attack odds, charge reach, and the tests an ACTION asks for
+        val armedCast = (prompt as? Prompt.PickAction)?.casts?.firstOrNull { it.action == armed }
+        val calcTests: List<tc.engine.play.TestView> = pendingMove?.tests ?: ((armedOption?.tests ?: emptyList()) + listOfNotNull(armedCast?.test))
+        explainItems?.let { ExplainDialog(it) { explainItems = null } }
+        val mapWithOverlays: @Composable (Modifier) -> Unit = { mod ->
+            Box(mod) {
+                board(Modifier.fillMaxSize())
+                Column(Modifier.align(Alignment.TopCenter).padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    armedOption?.let { o ->
+                        val open = Modifier.clickable { if (o.explain.isNotEmpty()) explainItems = o.explain }
+                        if (o.route != null) ChargeBar(o, moveOf, open)
+                        if (o.stats != null) OddsBar(o, view, open)
+                    }
+                    // a spell or ACTION that makes an attack (Burning Inferno, Fool's Reward, Hellfire Spit, Light of Samael, a Slavemaster command)
+                    armedCast?.let { c ->
+                        val open = Modifier.clickable { if (c.explain.isNotEmpty()) explainItems = c.explain }
+                        if (c.stats != null) OddsBar(tc.engine.play.Option(c.action, c.label, null, c.action.targetId.takeIf { it >= 0 }, c.label.substringBefore(':'), stats = c.stats), view, open)
+                    }
+                    armedArea?.let { a -> AreaBar(a, view, Modifier.clickable { explainItems = armedOption?.explain ?: armedCast?.explain ?: listOf(a.explain) }) }
+                    TestsBar(calcTests, Modifier.clickable { calcTests.mapNotNull { it.explain }.takeIf { it.isNotEmpty() }?.let { explainItems = it } })
+                }
+                pendingMove?.let { pm ->
+                    Row(
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).panel(true).padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        val rough = pm.cells.count { s.state.board.isDifficult(it) }
+                        Text((if (pm.action is Action.Dash) "⚡ " else if (pm.action is Action.Retreat) "↩ " else "👣 ") + "${pm.cost}\"" + (if (rough > 0 && pm.cost > pm.cells.size) " · $rough difficult" else ""), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        if (pm.notes.isNotEmpty()) Text("⚠ " + pm.notes.joinToString(" · "), color = P.amber, fontSize = 10.sp, maxLines = 2, modifier = Modifier.widthIn(max = 260.dp))
+                        val pa = prompt as? Prompt.PickAction
+                        if (pa != null && pa.blackHeartSin > 0 && pm.tests.isNotEmpty()) {
+                            // Black Heart can be cast ahead of the roll: the odds above then include its +1 DICE
+                            MapButton(if (s.blackHeartNext) "♥ +1 DICE" else "♥ Black Heart", s.blackHeartNext) {
+                                s.blackHeartNext = !s.blackHeartNext
+                                val to = when (val a = pm.action) { is Action.Dash -> a.to; is Action.Move -> a.to; is Action.Retreat -> a.to; else -> null }
+                                pendingMove = if (to == null) pm else PendingMove(pm.action, pm.from, pm.cells, pm.cost, pm.notes, s.routeTests(to, retreat = pm.action is Action.Retreat, dash = pm.action is Action.Dash))
+                            }
+                        }
+                        IconBtn("✕", { pendingMove = null }, color = P.crimson, size = 36)
+                        IconBtn("✔", { val a = pm.action; pendingMove = null; lastDashFor = if (a is Action.Dash) (prompt as? Prompt.PickAction)?.active?.id else null; s.act(a) }, color = P.moss, size = 36)
+                    }
+                }
+            }
+        }
+        val side: @Composable (Modifier) -> Unit = { mod ->
+            Sidebar(
+                s, prompt, view, selected, { selected = it }, dashOn(prompt), { on ->
+                    moveIntent = true
+                    setDashMode(on)
+                    // Move or Dash pressed: bring the active unit and its reach into view
+                    (s.prompt as? Prompt.PickAction)?.let { pa -> cam.send("focus", (if (on) pa.dashBudget else pa.moveBudget).toFloat()) }
+                },
+                armed, { armed = it }, castSpell, { castSpell = it }, tapNote, tab, { tab = it }, onExit, mod,
+                previewId, { previewId = it }, preview, showLogTab = true, tools = tools, unitsSel = unitsSel, setUnitsSel = { unitsSel = it },
+                sinPick = sinPick, setSinPick = { sinPick = it },
+                onUndo = { s.undone()?.let(onSwap) }, onRestart = { onSwap(s.restarted()) },
+            )
+        }
+        if (wide) Row(Modifier.fillMaxSize()) {
+            side(Modifier.width(leftWidth).fillMaxHeight())
+            mapWithOverlays(Modifier.weight(1f).fillMaxHeight())
+            LogPanel(view, inspectId, if (inspectId == previewId && prompt is Prompt.PickModel) preview else null, Modifier.width(rightWidth).fillMaxHeight())
+        } else Column(Modifier.fillMaxSize()) {
+            mapWithOverlays(Modifier.weight(1f).fillMaxWidth())
+            side(Modifier.weight(1f).fillMaxWidth())
+        }
+    }
+}
+
+/** A move the player has picked but not yet confirmed. */
+private class PendingMove(val action: Action, val from: Pos, val cells: List<Pos>, val cost: Int, val notes: List<String>, val tests: List<tc.engine.play.TestView> = emptyList())

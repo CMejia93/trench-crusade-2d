@@ -1,0 +1,82 @@
+package tc.app
+
+import android.content.Context
+import tc.engine.play.InteractiveSession
+import tc.engine.play.SufferingMode
+import tc.engine.play.WrapMode
+import tc.engine.sim.Personality
+
+/**
+ * The player's application options, kept in private preferences and cached here so any screen can read them.
+ * [load] runs once when the activity starts; every setter writes through.
+ */
+object Settings {
+    private var prefs: android.content.SharedPreferences? = null
+    private fun p() = prefs
+
+    // ----- match
+    /** Animation length multiplier: 1 normal, 0.5 fast, 0 none. */
+    var pace = 1.0; private set
+    var askBlessing = true; private set
+    var chargeWrap = WrapMode.ASK; private set
+    var confirmLeave = true; private set
+    /** A window to spend an enemy's Blood Markers before its Success Rolls that do not target a model. */
+    var askBloodOnTests = true; private set
+    var suffering = SufferingMode.ASK; private set
+    // ----- display
+    var keepAwake = true; private set
+    var immersive = true; private set
+    var landscape = true; private set
+    // ----- defaults for new matches and simulations
+    var style: Personality = Personality.BALANCED; private set
+    var ducats = 700; private set
+    var baseSizes = true; private set
+    var simGames = 300; private set
+
+    fun load(ctx: Context) {
+        val sp = ctx.getSharedPreferences("options", Context.MODE_PRIVATE); prefs = sp
+        pace = sp.getFloat("pace", 1f).toDouble()
+        askBlessing = sp.getBoolean("askBlessing", true)
+        chargeWrap = runCatching { WrapMode.valueOf(sp.getString("chargeWrap", "ASK") ?: "ASK") }.getOrDefault(WrapMode.ASK)
+        confirmLeave = sp.getBoolean("confirmLeave", true)
+        askBloodOnTests = sp.getBoolean("askBloodOnTests", true)
+        suffering = runCatching { SufferingMode.valueOf(sp.getString("suffering", "ASK") ?: "ASK") }.getOrDefault(SufferingMode.ASK)
+        keepAwake = sp.getBoolean("keepAwake", true)
+        immersive = sp.getBoolean("immersive", true)
+        landscape = sp.getBoolean("landscape", true)
+        style = STYLES.firstOrNull { it.name == sp.getString("style", "") } ?: Personality.BALANCED
+        ducats = sp.getInt("ducats", tc.engine.roster.Rosters.MIN_BUDGET).takeIf { it in DUCATS } ?: tc.engine.roster.Rosters.MIN_BUDGET
+        baseSizes = sp.getBoolean("baseSizes", true)
+        simGames = sp.getInt("simGames", 300)
+    }
+
+    fun setPace(v: Double) { pace = v; p()?.edit()?.putFloat("pace", v.toFloat())?.apply() }
+    fun setAskBlessing(v: Boolean) { askBlessing = v; p()?.edit()?.putBoolean("askBlessing", v)?.apply() }
+    fun setChargeWrap(v: WrapMode) { chargeWrap = v; p()?.edit()?.putString("chargeWrap", v.name)?.apply() }
+    fun setSuffering(v: SufferingMode) { suffering = v; p()?.edit()?.putString("suffering", v.name)?.apply() }
+    fun setAskBloodOnTests(v: Boolean) { askBloodOnTests = v; p()?.edit()?.putBoolean("askBloodOnTests", v)?.apply() }
+    fun setConfirmLeave(v: Boolean) { confirmLeave = v; p()?.edit()?.putBoolean("confirmLeave", v)?.apply() }
+    fun setKeepAwake(v: Boolean) { keepAwake = v; p()?.edit()?.putBoolean("keepAwake", v)?.apply() }
+    fun setImmersive(v: Boolean) { immersive = v; p()?.edit()?.putBoolean("immersive", v)?.apply() }
+    fun setLandscape(v: Boolean) { landscape = v; p()?.edit()?.putBoolean("landscape", v)?.apply() }
+    fun setStyle(v: Personality) { style = v; p()?.edit()?.putString("style", v.name)?.apply(); Holder.setupStyle = v }
+    fun setDucats(v: Int) { ducats = v; p()?.edit()?.putInt("ducats", v)?.apply(); Holder.setupDucats = v }
+    fun setBaseSizes(v: Boolean) { baseSizes = v; p()?.edit()?.putBoolean("baseSizes", v)?.apply(); Holder.setupSizes = v }
+    fun setSimGames(v: Int) { simGames = v; p()?.edit()?.putInt("simGames", v)?.apply() }
+
+    /** Puts the saved defaults into the match setup (once per process; the setup screen then keeps its own choices). */
+    fun applyDefaultsToSetup() {
+        Holder.setupStyle = style; Holder.setupDucats = ducats; Holder.setupSizes = baseSizes
+    }
+
+    /** Hands a new match the options that belong to it. */
+    fun applyTo(s: InteractiveSession): InteractiveSession {
+        s.pace = pace; s.askBlessing = askBlessing; s.chargeWrapMode = chargeWrap; s.askBloodOnTests = askBloodOnTests; s.sufferingMode = suffering
+        return s
+    }
+
+    fun resetAll(ctx: Context) {
+        ctx.getSharedPreferences("options", Context.MODE_PRIVATE).edit().clear().apply()
+        load(ctx); applyDefaultsToSetup()
+    }
+}

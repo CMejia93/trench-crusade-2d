@@ -1,0 +1,100 @@
+package tc.engine.sim
+
+/**
+ * What a terrain feature is, for gameplay (v1.1 terrain families). The kind says nothing about how it is drawn: colours, textures and props
+ * belong to the app, and never change movement, cover or Line of Sight.
+ */
+enum class FeatureKind {
+    RUINED_BUILDING, RUINED_CORNER, TOWER,
+    /** v1.1's generalisation of the hill: any ground raised above its surroundings, with explicit slopes, steps and sheer sides. */
+    RAISED_GROUND,
+    /** A 2"-4" wide corridor between two pieces of raised ground (v1.1). Legacy sections made of bare TRENCH cells are also tagged so. */
+    TRENCH_CORRIDOR,
+    CRATER_FIELD, BARBED_WIRE, SWAMP, STREAM, LAVA, LANDMARK,
+    /** Hedges, low walls and sandbags (linear terrain up to 2" high: Cover, no sight blocking). */
+    LINEAR_COVER, COVER_CLUSTER,
+    /** Wall fragments, pillars, wrecks, crate stacks up to 3" high: Cover and block sight. */
+    SIGHT_BLOCKER,
+    /** A Line-of-Sight overlay: blocks sight regardless of height, never affects movement and gives no Cover. */
+    SMOKE,
+    OTHER;
+
+    /** True for the pieces a v1.1 setup counts as "major": they shape the routes of the table. */
+    val major: Boolean get() = this in setOf(RUINED_BUILDING, RUINED_CORNER, TOWER, RAISED_GROUND, TRENCH_CORRIDOR, CRATER_FIELD, BARBED_WIRE, SWAMP, STREAM, LAVA, LANDMARK)
+    val hazard: Boolean get() = this in setOf(CRATER_FIELD, BARBED_WIRE, SWAMP, STREAM, LAVA)
+
+    companion object {
+        /** Classifies a piece from what it is made of, with its name as the tie-breaker. */
+        fun of(p: Piece): FeatureKind {
+            p.kind?.let { return it }
+            val cs = p.cells.values
+            if (cs.isNotEmpty() && cs.all { it.smoke }) return SMOKE
+            val n = p.name.lowercase()
+            fun has(vararg k: String) = k.any { n.contains(it) }
+            val walls = cs.count { it.t == Terrain.WALL }
+            val raised = cs.count { it.h > 0 }
+            val tall = cs.count { it.t == Terrain.BLOCKER }
+            val low = cs.count { it.t == Terrain.COVER }
+            val diff = cs.count { it.t == Terrain.DIFFICULT }
+            val dang = cs.count { it.t == Terrain.DANGEROUS }
+            val trench = cs.count { it.t == Terrain.TRENCH }
+            return when {
+                has("tower") -> TOWER
+                has("corner") -> RUINED_CORNER
+                has("building", "hall", "chapel", "barn", "farmhouse", "silo") -> RUINED_BUILDING
+                trench > 0 || has("trench") -> TRENCH_CORRIDOR
+                has("stream", "river") -> STREAM
+                has("lava", "chasm") -> LAVA
+                has("shrine", "statue", "landmark") -> LANDMARK
+                has("wire") -> BARBED_WIRE
+                has("swamp", "lake", "pond") -> SWAMP
+                has("crater", "shell") -> CRATER_FIELD
+                raised > 0 && raised * 2 >= cs.size -> RAISED_GROUND
+                walls > 0 && walls * 2 >= cs.size && raised == 0 -> if (has("lava")) LAVA else LANDMARK
+                tall > 0 && tall >= low -> SIGHT_BLOCKER
+                low > 0 && (p.w == 1 || p.h == 1 || has("hedge", "sandbag", "low wall")) -> LINEAR_COVER
+                low > 0 -> COVER_CLUSTER
+                dang > diff && dang > 0 -> BARBED_WIRE
+                diff > 0 -> CRATER_FIELD
+                raised > 0 -> RAISED_GROUND
+                else -> OTHER
+            }
+        }
+    }
+}
+
+/**
+ * One terrain feature of a table, with a stable id and an explicit boundary (the cells it occupies, in table coordinates). The cell grid is what
+ * movement and Line of Sight read; the feature layer says which cells belong together, what the piece is, which are objectives and who placed it.
+ */
+data class TerrainFeature(
+    val id: String,
+    val kind: FeatureKind,
+    val name: String,
+    /** The boundary: every cell of the piece. For a smoke cloud, the cells it covers. */
+    val cells: Set<Pos>,
+    /** The objective marker, a point placed on the piece; null when the feature is not an objective. The whole piece is the objective area. */
+    val objectiveMarker: Pos? = null,
+    /** Objective pieces, scenario terrain and pieces with another piece on top of them cannot be moved or removed (v1.1). */
+    val fixed: Boolean = false,
+    /** The id of the feature this piece stands on, when it was placed on top of another piece. */
+    val placedOnId: String? = null,
+    /** The id both halves of a half-turn pair share. */
+    val pairId: String? = null,
+    /** Position in the terrain setup (1 = first piece placed). */
+    val setupOrder: Int = 0,
+    /** The player (0 or 1) who places it in an alternating setup. */
+    val placedBy: Int = 0,
+    val maxHeight: Int = 0,
+    val tags: Set<String> = emptySet(),
+) {
+    val isObjective: Boolean get() = objectiveMarker != null
+    val x: Int get() = cells.minOf { it.x }
+    val y: Int get() = cells.minOf { it.y }
+    val w: Int get() = cells.maxOf { it.x } - x + 1
+    val h: Int get() = cells.maxOf { it.y } - y + 1
+    val area: Int get() = cells.size
+}
+
+/** One step of a terrain setup: which feature, placed by which player. */
+data class SetupStep(val order: Int, val featureId: String, val player: Int)

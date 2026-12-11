@@ -1,0 +1,300 @@
+{
+ "rulesVersion": "1.1",
+ "items": {
+  "yuzbasi": [
+   {
+    "name": "Mubarizun",
+    "text": "A Yüzbaşı is expected to duel the mightiest enemy. Add +1 INJURY DICE to its attacks against a model with the TOUGH Keyword."
+   },
+   {
+    "name": "Janissary Veteran",
+    "text": "Optional upgrade (+5 ducats): the Yüzbaşı gains the Mehterân ability (+1 DICE to Dash Risky Success Rolls within 4\" of a Musical Instrument). The Yüzbaşı always has the STRONG Keyword in v1.1."
+   }
+  ],
+  "jabirean-alchemist": [],
+  "janissary": [],
+  "lion-of-jabir": [
+   {
+    "name": "Agile",
+    "text": "Add +1 DICE to Risky Success Roll when a Lion of Jabir Climbs, Jumps, or makes a Diving Charge, or takes a Dash ACTION."
+   },
+   {
+    "name": "Artificial Life",
+    "text": "Add -1 INJURY DICE to Injury Rolls for a Lion of Jabir."
+   },
+   {
+    "name": "Teeth and Claws",
+    "text": "A Lion of Jabir can make a Melee Attack even though it does not have any Melee Weapons."
+   },
+   {
+    "name": "Pin",
+    "text": "Enemy models that are Down and that are mounted on a base of 40mm or less are not allowed to stand up if a Lion of Jabir is within 1” of them (even if the Lion of Jabir is also Down)."
+   }
+  ],
+  "brazen-bull": [
+   {
+    "name": "Artificial Life",
+    "text": "Add -1 INJURY DICE to Injury Rolls for a Brazen Bull."
+   },
+   {
+    "name": "Trample ACTION",
+    "text": "A Brazen Bull can take a Trample ACTION. If it does so, it can make a Melee Attack that must target an enemy model that is Down. A Trample Melee Attack does not use a Melee Weapon and has the IGNORE ARMOUR Keyword."
+   }
+  ],
+  "sultanate-sapper": [
+   {
+    "name": "Set Mine ACTION",
+    "text": "A Sultanate Sapper can take a Set Mine ACTION if they are in contact with a terrain piece that measures up to 8” by 8” that doesn't have the MINED Keyword. If they do so, take a Success Roll for the model and add +2 DICE to the roll. If the roll is a Failure, nothing happens. If the roll is a Success or a Critical Success, the terrain piece gains the MINED Keyword."
+   },
+   {
+    "name": "Fortify ACTION",
+    "text": "A Sultanate Sapper can take a Fortify ACTION. If they do so, take a Risky Success Roll for the Sultanate Sapper. If the roll is a Failure, the Sultanate Sappers Activation ends. If the roll is a Success or a Critical Success, the Sultanate Sapper has the COVER Keyword until they move away from their current position."
+   },
+   {
+    "name": "Forward Positions",
+    "text": "When you deploy a Sultanate Sapper for the first time in a game, you can deploy them up to 6” away from your deployment zone and in contact with a terrain piece that is at least ½” high."
+   },
+   {
+    "name": "Defuse Mine",
+    "text": "When this model moves into contact with a Marker or terrain piece that has the MINED Keyword it can try to defuse it before it detonates: take a Risky Success Roll. On a Success the mine loses MINED. On a Failure the mine does not detonate (v1.1) but the move ends. A model that set the mine defuses it automatically."
+   }
+  ],
+  "azeb-skirmisher": [
+   {
+    "name": "Light Skirmishers",
+    "text": "Any number of Azebs can have the SKIRMISHER Keyword at a cost of +5 👑 each."
+   }
+  ],
+  "azeb-flamer": [
+   {
+    "name": "Light Skirmishers",
+    "text": "Any number of Azebs can have the SKIRMISHER Keyword at a cost of +5 👑 each."
+   }
+  ],
+  "praetor": [],
+  "sorcerer": [],
+  "hunter-left-hand-path": [
+   {
+    "name": "Fell Arrows",
+    "text": "Before each Injury Roll for an attack with the Bow of Lethe, choose between +2 INJURY DICE and IGNORE ARMOUR. (Called Special Ammunition in 1.0.2.)"
+   }
+  ],
+  "hell-knight": [],
+  "wretched": [
+   {
+    "name": "Chattel",
+    "text": "In a campaign, Wretched can be sold in the Quartermaster Step for 25 👑 plus half the cost in 👑 of any Battlekit they have."
+   },
+   {
+    "name": "Dark Blessing",
+    "text": "When a Wretched is taken Out of Action, place 1 BLESSING MARKER next to the nearest friendly model with the ELITE and HERETIC Keywords. If two or more eligible models are equally close to the Wretched, you can choose which receives the BLESSING MARKER."
+   },
+   {
+    "name": "Law of Hell",
+    "text": "If an attack made by a Wretched takes an enemy model with the ELITE Keyword out of Action, the Wretched model gains its freedom and is immediately removed from the game. It no longer counts as being part of the Warband for the purposes of Morale Checks and is removed from the Warband Roster."
+   }
+  ],
+  "wretched-arquebus": [
+   {
+    "name": "Chattel",
+    "text": "In a campaign, Wretched can be sold in the Quartermaster Step for 25 👑 plus half the cost in 👑 of any Battlekit they have."
+   },
+   {
+    "name": "Dark Blessing",
+    "text": "When a Wretched is taken Out of Action, place 1 BLESSING MARKER next to the nearest friendly model with the ELITE and HERETIC Keywords. If two or more eligible models are equally close to the Wretched, you can choose which receives the BLESSING MARKER."
+   },
+   {
+    "name": "Law of Hell",
+    "text": "If an attack made by a Wretched takes an enemy model with the ELITE Keyword out of Action, the Wretched model gains its freedom and is immediately removed from the game. It no longer counts as being part of the Warband for the purposes of Morale Checks and is removed from the Warband Roster."
+   }
+  ],
+  "pit-locust": [
+   {
+    "name": "Insectile Stingers",
+    "text": "A Pit Locust can make a Melee Attack with the CLEAVE 2 and SHRAPNEL Keywords although it has no Melee Weapon."
+   }
+  ],
+  "yoke-fiend": [],
+  "yoke-fiend-muzzled": [],
+  "desecrated-saint": [
+   {
+    "name": "Annihilator",
+    "text": "A Desecrated Saint can take 1 Fight ACTION per Activation with each Melee Weapon it is equipped with."
+   }
+  ],
+  "lieutenant": [
+   {
+    "name": "Hold Your Fire! ACTION",
+    "text": "The Lieutenant orders their warband to stop shooting, forcing the enemy to move first. To represent this, a Lieutenant can take a Hold Your Fire! ACTION. If they do so, pick 1 enemy model that is in the Lieutenant’s Line of Sight and that the opponent is allowed to Activate. The Lieutenant’s Activation then ends, and the opponent must Activate the model you picked."
+   }
+  ],
+  "sniper-priest": [
+   {
+    "name": "Absolute Faith",
+    "text": "Sniper Priests do not use their eyesight to aim at their enemies. The opposing player cannot spend BLOOD MARKERS to add -DICE to a Ranged Attack by a Sniper Priest."
+   },
+   {
+    "name": "Aim ACTION",
+    "text": "A Sniper Priest can take an Aim ACTION. If they do so, take a Risky Success Roll for the model and add +2 DICE to the roll. If the roll is a Failure, nothing happens and the Sniper Priest’s Activation ends. If the roll is a Success or Critical Success, for the rest of the Activation, add +2 DICE to the Success Rolls for Ranged Attacks that are made by the Sniper Priest."
+   }
+  ],
+  "trench-cleric": [
+   {
+    "name": "God is With Us! ACTION",
+    "text": "A Trench Cleric can take a God is With Us! ACTION. If they do so, take a Risky Success Roll for the Trench Cleric. If the roll is a Failure, nothing happens, and the Trench Cleric’s Activation ends. If the roll is a Success or a Critical Success, you can place 1 BLESSING MARKER next to the Trench Cleric or a friendly model within 6” of the Trench Cleric."
+   },
+   {
+    "name": "Onward Christian Soldiers!",
+    "text": "Friendly NEW ANTIOCH models within 8” of a Trench Cleric have the NEGATE FEAR Keyword."
+   }
+  ],
+  "feldkaplan": [
+   {
+    "name": "God is With Us! ACTION",
+    "text": "A Feldkaplan can take a God is With Us! ACTION. If they do so, take a Risky Success Roll for the Feldkaplan. If the roll is a Success or a Critical Success, you can place 1 BLESSING MARKER next to the Feldkaplan or a friendly model within 6” of the Feldkaplan."
+   },
+   {
+    "name": "Onward Christian Soldiers!",
+    "text": "Friendly NEW ANTIOCH models within 8” of a Feldkaplan have the NEGATE FEAR Keyword."
+   }
+  ],
+  "yeoman": [
+   {
+    "name": "Trench Moles",
+    "text": "Trench Moles are scouts who use tunnels that criss-cross No Man’s Land to reach positions ahead of the main trench lines. Up to 2 Yeomen can be upgraded to Trench Moles with the INFILTRATOR Keyword at a cost of +10 👑 each. You can include a 3rd Trench Mole in a Warband if the total cost of all of the other models in the Warband (including their Battlekit, etc) adds up to 1,000 👑 or more."
+   }
+  ],
+  "shock-trooper": [
+   {
+    "name": "Assault Drill",
+    "text": "You can ignore the Effect of the HEAVY Keyword for 1 Melee Weapon that a Shock Trooper has. A Shock Trooper still cannot have more than 1 Weapon (of any type) with the HEAVY Keyword."
+   },
+   {
+    "name": "Shock Charge",
+    "text": "When you roll the Charge Bonus for a Shock Trooper, roll 1 extra D6 and use the single highest die to determine the bonus."
+   }
+  ],
+  "combat-engineer": [
+   {
+    "name": "Battlefield Demolition",
+    "text": "You can ignore the Effect of the HEAVY Keyword for 1 Satchel Charge that a Combat Engineer has. A Combat Engineer still cannot have more than 1 Weapon (of any type) with the HEAVY Keyword."
+   },
+   {
+    "name": "Set Mine ACTION",
+    "text": "A Combat Engineer can take a Set Mine ACTION if they are in contact with a terrain piece that measures up to 8” by 8” that doesn't have the MINED Keyword. If they do so, take a Success Roll for the model and add +2 DICE to the roll. If the roll is a Failure, nothing happens. If the roll is a Success or a Critical Success, the terrain piece gains the MINED Keyword."
+   },
+   {
+    "name": "Fortify ACTION",
+    "text": "A Combat Engineer can take a Fortify ACTION. If they do so, take a Risky Success Roll for the Combat Engineer. If the roll is a Failure, the Combat Engineer’s Activation ends. If the roll is a Success or a Critical Success, the Combat Engineer has the COVER Keyword until they move away from their current position."
+   },
+   {
+    "name": "Defuse Mine",
+    "text": "When this model moves into contact with a Marker or terrain piece that has the MINED Keyword it can try to defuse it before it detonates: take a Risky Success Roll. On a Success the mine loses MINED. On a Failure the mine does not detonate (v1.1) but the move ends. A model that set the mine defuses it automatically."
+   }
+  ],
+  "mech-infantry": [],
+  "combat-medic": [
+   {
+    "name": "Expert Medic",
+    "text": "Add +2 DICE to the Risky Success Roll when a Combat Medic carries out a Treat ACTION with their Medi-kit."
+   },
+   {
+    "name": "Finish the Fallen",
+    "text": "Due to their knowledge of anatomy and physiology, medics are experts at inflicting debilitating injuries and excruciating pain. Add +1 INJURY DICE to Injury Rolls for Melee Attacks made by a Combat Medic if the target is Down and does not have the BLACK GRAIL or DEMONIC Keywords."
+   }
+  ],
+  "sultanate-assassin": [
+   {
+    "name": "Time Slip",
+    "text": "If your opponent fails their Success Roll for an attack targeting a Sultanate Assassin, you can say the Sultanate Assassin will slip into a moment in the future. If you do so, you can redeploy it anywhere within 6” of its original location (measured from the centre of its base to the centre of its base), and more than 1” away from any enemy models. If the failed attack took place because the Sultanate Assassin is retreating, the retreat move ends after you redeploy the model."
+   }
+  ],
+  "goetic-warlock": [],
+  "scripture-guardian": [
+   {
+    "name": "Slow",
+    "text": "Treat a Scripture Guardian as having a Movement Characteristic of 3”/Infantry when it takes a Dash ACTION."
+   },
+   {
+    "name": "Vengeful Scripture",
+    "text": "A Ranged Weapon of the Scripture Guardian (18\", ASSAULT, IGNORE COVER, INNATE) that replaces the old ACTION. Spoken: it may target an enemy within 1\" without randomizing the target. Unmaking: +1 INJURY MODIFIER for each BLOOD MARKER next to the target (before they are spent). On a Critical Success it also has IGNORE ARMOUR, +1 INJURY DICE and another +1 INJURY MODIFIER per BLOOD MARKER next to the target."
+   }
+  ],
+  "scripture-guardian-sultanate": [
+   {
+    "name": "Slow",
+    "text": "Treat a Scripture Guardian as having a Movement Characteristic of 3”/Infantry when it takes a Dash ACTION."
+   },
+   {
+    "name": "Vengeful Scripture",
+    "text": "A Ranged Weapon of the Scripture Guardian (18\", ASSAULT, IGNORE COVER, INNATE) that replaces the old ACTION. Spoken: it may target an enemy within 1\" without randomizing the target. Unmaking: +1 INJURY MODIFIER for each BLOOD MARKER next to the target (before they are spent). On a Critical Success it also has IGNORE ARMOUR, +1 INJURY DICE and another +1 INJURY MODIFIER per BLOOD MARKER next to the target."
+   }
+  ],
+  "scripture-guardian-antioch": [
+   {
+    "name": "Slow",
+    "text": "Treat a Scripture Guardian as having a Movement Characteristic of 3”/Infantry when it takes a Dash ACTION."
+   },
+   {
+    "name": "Vengeful Scripture",
+    "text": "A Ranged Weapon of the Scripture Guardian (18\", ASSAULT, IGNORE COVER, INNATE) that replaces the old ACTION. Spoken: it may target an enemy within 1\" without randomizing the target. Unmaking: +1 INJURY MODIFIER for each BLOOD MARKER next to the target (before they are spent). On a Critical Success it also has IGNORE ARMOUR, +1 INJURY DICE and another +1 INJURY MODIFIER per BLOOD MARKER next to the target."
+   }
+  ],
+  "sin-eater": [],
+  "master-assassin": [
+   {
+    "name": "Time Slip",
+    "text": "If your opponent fails their Success Roll for an attack targeting a Sultanate Assassin, you can say the Sultanate Assassin will slip into a moment in the future. If you do so, you can redeploy it anywhere within 6” of its original location (measured from the centre of its base to the centre of its base), and more than 1” away from any enemy models. If the failed attack took place because the Sultanate Assassin is retreating, the retreat move ends after you redeploy the model."
+   }
+  ],
+  "dervish": [],
+  "azeb-kavass-skirmisher": [
+   {
+    "name": "Kavass",
+    "text": "Sworn guardian of the House of Wisdom: Melee Characteristic +0 DICE instead of -1, and it loses the Light Skirmishers ability."
+   }
+  ],
+  "azeb-kavass-flamer": [
+   {
+    "name": "Kavass",
+    "text": "Sworn guardian of the House of Wisdom: Melee Characteristic +0 DICE instead of -1, and it loses the Light Skirmishers ability."
+   }
+  ],
+  "janissary-faris": [],
+  "takwin-homunculus": [
+   {
+    "name": "Artificial Life",
+    "text": "Add -1 DICE to Injury Rolls for a Takwin Homunculus."
+   },
+   {
+    "name": "Pummelling Blows",
+    "text": "A Takwin Homunculus can make a Melee Attack even though it does not have any Melee Weapons."
+   },
+   {
+    "name": "Re-creation",
+    "text": "If a Takwin Homunculus is killed in the post\u0002battle sequence, you do not have to remove it from your roster. Instead, you can spend 40 👑 in the following Quartermaster Step to leave it on the Roster."
+   }
+  ],
+  "silahdar": [
+   {
+    "name": "Silahdar",
+    "text": "Uses the Yüzbaşı entry, but swaps the Mubarizun ability for the STRONG Keyword, and may take an Alaybozan, an Anqā Guard and Explosive Charges."
+   }
+  ],
+  "janissary-officer": [],
+  "holy-warrior": [
+   {
+    "name": "God is With Us! ACTION",
+    "text": "A Trench Cleric can take a God is With Us! ACTION. If they do so, take a Risky Success Roll for the Trench Cleric. If the roll is a Failure, nothing happens, and the Trench Cleric’s Activation ends. If the roll is a Success or a Critical Success, you can place 1 BLESSING MARKER next to the Trench Cleric or a friendly model within 6” of the Trench Cleric."
+   },
+   {
+    "name": "Onward Christian Soldiers!",
+    "text": "Friendly NEW ANTIOCH models within 8” of a Trench Cleric have the NEGATE FEAR Keyword."
+   }
+  ],
+  "communicant-anti-tank-hunter": [],
+  "combat-biologist-antioch": [],
+  "combat-biologist-sultanate": [],
+  "observer": []
+ }
+}

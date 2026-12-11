@@ -1,0 +1,377 @@
+package tc.engine.sim
+
+import tc.engine.data.GameData
+import tc.engine.dice.SeededRng
+
+/** One check of the validator: hard checks decide whether a table is legal and playable, the rest feed the score. */
+data class MapCheck(val id: String, val hard: Boolean, val passed: Boolean, val message: String)
+
+/** One category of the soft score (0..1) with the reasons for it. */
+data class CategoryScore(val name: String, val weight: Double, val score: Double, val notes: List<String>)
+
+/** Numbers about the table, reported whatever the score. Percentages are of the whole table. */
+data class MapMetrics(
+    val footprintPct: Double, val footprintByKind: Map<String, Int>, val movementBlockPct: Double, val losBlockPct: Double, val coverCellPct: Double,
+    val difficultPct: Double, val dangerousPct: Double, val elevatedByBand: Map<String, Int>, val objectiveArea: Int, val zoneClearCells: Int,
+    /** Share of random 6"-24" pairs of cells that see each other, and of those whose target is in cover (32mm base). */
+    val losPairPct: Double, val coverGivenLosPct: Double, val longestOpenLane: Int, val zoneToZoneLosPct: Double,
+)
+
+/** What the app can draw on top of the table to show why it scored as it did. */
+data class MapDiagnostics(
+    /** Cells that cannot be reached from the deployment zone at all (hard failure when not empty). */
+    val unreachable: Set<Pos> = emptySet(),
+    /** Cells only reachable by a way a 60mm base cannot take (an opening under 1.2"). */
+    val narrow: Set<Pos> = emptySet(),
+    /** The longest unbroken firing lanes found: start and end cells. */
+    val longLanes: List<Pair<Pos, Pos>> = emptyList(),
+    /** Entrance cells of each objective piece (inside cells next to the outside). */
+    val objectiveEntrances: Map<String, List<Pos>> = emptyMap(),
+    /** A cheapest safe route for each route family, deployment edge to deployment edge. */
+    val routes: Map<String, List<Pos>> = emptyMap(),
+    /** Cells that give Cover to a 32mm model (contact rule), for the cover overlay. */
+    val coverCells: Set<Pos> = emptySet(),
+)
+
+class MapQualityReport(
+    val mapId: String, val checks: List<MapCheck>, val categories: List<CategoryScore>, val metrics: MapMetrics, val diagnostics: MapDiagnostics,
+) {
+    val hardFailures: List<MapCheck> get() = checks.filter { it.hard && !it.passed }
+    val hardPass: Boolean get() = hardFailures.isEmpty()
+    /** 0..100: the weighted soft score (0 when a hard check fails). */
+    val score: Double get() = if (!hardPass) 0.0 else categories.sumOf { it.weight * it.score } * 100.0
+    fun summary(): String = buildString {
+        appendLine("$mapId: " + (if (hardPass) "legal, score %.1f".format(score) else "ILLEGAL (${hardFailures.joinToString { it.id }})"))
+        for (c in categories) appendLine("  %-9s %3.0f%%  %s".format(c.name, c.score * 100, c.notes.joinToString("; ")))
+        for (c in checks.filter { !it.passed }) appendLine("  ${if (c.hard) "FAIL" else "warn"} ${c.id}: ${c.message}")
+    }
+}
+
+/**
+ * Validates a table (hard rule checks, base-size-aware movement, cover and Line-of-Sight sampling, fairness) and scores it. Everything is read from
+ * the engine: the cells and features of [Board], its Line of Sight and cover rules, and the movement search of [GameState] (difficult ground,
+ * climbs, falls, impassable cells), so the validator never has a second rules engine of its own.
+ */
+object MapValidator {
+    private val data: GameData by lazy { GameData.loadBundled() }
+    private val cache: OddsCache by lazy { OddsCache(data) }
+
+    /** Opening width (in 1" cells) a base needs, from the v1.1 rule: an opening of at least half the base's width. */
+    fun openingCells(baseMm: Int): Int = Math.ceil(baseMm / 50.8 - 1e-9).toInt().coerceAtLeast(1)
+
+    /** The base classes the movement checks run for: the standard 25-32mm model, 40mm, 50mm (hard gates) and 60mm, 80mm (warnings). */
+    /** A firing lane along a row of at least this many inches counts as long. */
+    const val LONG_LANE = 24
+
+    val BASE_CLASSES = listOf(32, 40, 50, 60, 80)
+
+    private fun cells(b: Board) = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }
+
+    fun validate(l: MapLayout, profile: MapProfile? = null): MapQualityReport = validate(Maps.board(l), l.id, profile ?: MapProfile.forLayout(l), l)
+
+    fun validate(b: Board, id: String, profile: MapProfile, layout: MapLayout? = null): MapQualityReport {
+        val checks = ArrayList<MapCheck>()
+        fun check(cid: String, hard: Boolean, ok: Boolean, msg: String) { checks += MapCheck(cid, hard, ok, if (ok) "ok" else msg) }
+        val zone = profile.zone
+        val all = cells(b)
+        val inZone = { p: Pos -> p.x < zone || p.x >= b.width - zone }
+        val playable = all.filter { !inZone(it) }
+
+        // ---- hard: rules and data
+        val badZone = all.filter { inZone(it) && (b.at(it) != Terrain.OPEN || b.heightAt(it) != 0 || b.featureAt(it) != null || b.isSmoke(it)) }
+        check("zones-clear", true, badZone.isEmpty(), "terrain in a deployment zone at ${badZone.take(3)}")
+        check("table-size", true, b.width - 2 * zone >= 36 && b.height >= 36, "the table is ${b.width - 2 * zone} x ${b.height} between the zones; 36 x 36 is the least")
+        val ids = b.features.map { it.id }
+        check("feature-ids", true, ids.size == ids.toSet().size, "feature ids are not unique")
+        check("feature-boundaries", true, b.features.all { it.cells.isNotEmpty() && it.cells.all { c -> b.inBounds(c) } }, "a feature has no cells or lies off the table")
+        val owner = HashMap<Pos, String>(); val clash = ArrayList<String>()
+        for (f in b.features) if (f.kind != FeatureKind.SMOKE) for (c in f.cells) { val o = owner.put(c, f.id); if (o != null && f.placedOnId != o) clash += "${f.id}/$o at $c" }
+        check("no-overlap", true, clash.isEmpty(), "pieces overlap: ${clash.take(3)}")
+        val sym = all.firstOrNull { p -> val q = Pos(b.width - 1 - p.x, b.height - 1 - p.y)
+            b.at(p) != b.at(q) || b.groundAt(p) != b.groundAt(q) || b.obstacleAt(p) != b.obstacleAt(q) || b.isSmoke(p) != b.isSmoke(q) }
+        check("half-turn-symmetry", true, sym == null, "the table is not the same turned half way round (first difference at $sym)")
+        check("second-level", true, flatSecondLevel(b).isEmpty(), "flat ground at 1\"-2\" at ${flatSecondLevel(b).take(3)}")
+        // fixed terrain: objective pieces and pieces with another on top
+        check("fixed-flags", true, b.features.none { f -> (f.isObjective || b.features.any { it.placedOnId == f.id }) && !f.fixed }, "an objective piece or a piece with another on it is not marked fixed")
+        // objectives
+        val objs = b.objectiveFeatures
+        if (profile.objectiveFeatures > 0) {
+            check("objective-count", true, objs.size == profile.objectiveFeatures, "${objs.size} objective pieces, expected ${profile.objectiveFeatures}")
+            val firstN = b.features.filter { it.setupOrder in 1..profile.objectiveFeatures }
+            check("objectives-placed-first", true, firstN.size == profile.objectiveFeatures && firstN.all { it.isObjective }, "the first ${profile.objectiveFeatures} pieces of the setup are not the objective pieces")
+            check("objective-markers", true, objs.all { o -> val m = o.objectiveMarker!!; m in o.cells && b.passable(m) && b.at(m) == Terrain.OPEN && b.obstacleAt(m) == 0 }, "an objective marker does not stand on bare floor of its piece")
+            check("objective-pieces", true, objs.all { it.kind == FeatureKind.RUINED_BUILDING && it.area >= 20 }, "an objective piece is not a ruined building of at least 20 cells")
+        }
+        val trenches = b.features.filter { it.kind == FeatureKind.TRENCH_CORRIDOR && b.trenchCells(it).isNotEmpty() && it.cells.any { c -> b.groundAt(c) >= 1 } }
+        if (profile.trenchCorridors > 0) check("trench-present", true, trenches.size >= 2 * profile.trenchCorridors, "the profile asks for ${profile.trenchCorridors} trench corridor(s) and their twins, the table has ${trenches.size}")
+        for (t in b.features.filter { it.kind == FeatureKind.TRENCH_CORRIDOR && it !in trenches }) checks += MapCheck("legacy-trench-${t.id}", false, false, "${t.name} is a legacy trench section of bare cells, not a v1.1 corridor between raised banks")
+        for (t in trenches) {
+            val w = trenchWidths(b, t)
+            check("trench-width-${t.id}", true, w.isNotEmpty() && w.all { it in 2..4 }, "trench ${t.id} is ${w.toSortedSet()}\" wide; a v1.1 trench is 2\"-4\" between two raised banks")
+        }
+
+        // ---- movement (engine search, per base class)
+        val probe = ModelState(0, 0, 0, data.model("janissary"), Pos(1, b.height / 2))
+        val gs = GameState(data, b, listOf(probe), 4, cache)
+        val flatOpen = { p: Pos -> b.passable(p) }
+        fun allowedFor(mm: Int): (Pos) -> Boolean {
+            val k = openingCells(mm)
+            if (k <= 1) return flatOpen
+            val ok = HashSet<Pos>()
+            for (x in 0..b.width - k) for (y in 0..b.height - k) {
+                var full = true
+                loop@ for (dx in 0 until k) for (dy in 0 until k) if (!b.passable(Pos(x + dx, y + dy))) { full = false; break@loop }
+                if (full) for (dx in 0 until k) for (dy in 0 until k) ok += Pos(x + dx, y + dy)
+            }
+            return { p -> p in ok }
+        }
+        fun reach(from: Pos, safe: Boolean, allowed: (Pos) -> Boolean): Map<Pos, Int> { probe.pos = from; return gs.probeReach(probe, 999, safe, allowed) }
+        val leftStart = Pos(1, b.height / 2); val rightStart = Pos(b.width - 2, b.height / 2)
+        val std = reach(leftStart, false, flatOpen)
+        val unreachable = playable.filter { b.passable(it) && it !in std }.toSet()
+        check("no-unreachable-cells", true, unreachable.isEmpty(), "${unreachable.size} passable cells cannot be reached from the deployment zone, e.g. ${unreachable.take(3)}")
+        val rightReach = reach(rightStart, false, flatOpen)
+        check("zones-connected", true, rightStart in std && leftStart in rightReach, "the deployment zones are not connected")
+
+        // route families: three bands, left edge to right edge, by safe ground (no Dangerous ground, no climbs, no falls)
+        val bandH = b.height / 3
+        val families = listOf("north" to 0, "centre" to 1, "south" to 2)
+        val routeOk = LinkedHashMap<Int, MutableMap<String, Boolean>>()
+        val routes = HashMap<String, List<Pos>>()
+        for (mm in BASE_CLASSES) {
+            val al = allowedFor(mm)
+            for ((fname, fi) in families) {
+                val lo = fi * bandH - 3; val hi = (fi + 1) * bandH + 2 + (if (fi == 2) b.height else 0)
+                val band = { p: Pos -> al(p) && p.y in lo..hi }
+                val r = reach(Pos(2, (fi * bandH + bandH / 2).coerceIn(0, b.height - 1)), true, band)
+                val goal = Pos(b.width - 3, (fi * bandH + bandH / 2).coerceIn(0, b.height - 1))
+                val ok = r.keys.any { it.x >= b.width - 3 } && (b.passable(goal) || r.keys.any { it.x >= b.width - 3 })
+                routeOk.getOrPut(mm) { LinkedHashMap() }[fname] = ok
+            }
+        }
+        for ((fname, _) in families) check("route-$fname", true, routeOk[32]!![fname] == true && routeOk[50]!![fname] == true, "no safe route along the $fname band for 32mm/50mm bases")
+        for (mm in listOf(60, 80)) for ((fname, _) in families) if (routeOk[mm]!![fname] != true) check("route-$fname-${mm}mm", false, false, "a ${mm}mm base cannot take the $fname route (openings under ${openingCells(mm)}\" wide)")
+        // a cheapest safe route for each family, for the overlay
+        for ((fname, fi) in families) {
+            val lo = fi * bandH - 3; val hi = (fi + 1) * bandH + 2 + (if (fi == 2) b.height else 0)
+            val start = Pos(2, (fi * bandH + bandH / 2).coerceIn(0, b.height - 1))
+            val r = reach(start, true) { flatOpen(it) && it.y in lo..hi }
+            val goal = r.filterKeys { it.x >= b.width - 3 }.minByOrNull { it.value }?.key
+            if (goal != null) routes[fname] = tracePath(b, r, start, goal)
+        }
+        val std60 = allowedFor(60)
+        val narrow = playable.filter { b.passable(it) && !std60(it) }.toSet()
+
+        // objective access: how many different ways in
+        val entrances = HashMap<String, List<Pos>>(); val entranceClusters = HashMap<String, Int>()
+        for (o in objs) {
+            val inside = o.cells.filter { c -> b.passable(c) && b.neighbors(c).any { n -> n !in o.cells && b.passable(n) && Math.abs(b.heightAt(n) - b.heightAt(c)) <= 1 && b.at(n) != Terrain.DANGEROUS } }
+            entrances[o.id] = inside
+            entranceClusters[o.id] = clusters(inside)
+        }
+        if (profile.objectiveFeatures > 0) check("objective-access", true, objs.all { (entranceClusters[it.id] ?: 0) >= 2 }, "objective pieces with fewer than two entrances: ${objs.filter { (entranceClusters[it.id] ?: 0) < 2 }.map { it.id }}")
+        val markerCost = objs.associate { it.id to (std[it.objectiveMarker!!] ?: Int.MAX_VALUE) }
+        check("objectives-reachable", true, markerCost.values.all { it != Int.MAX_VALUE }, "an objective cannot be reached")
+
+        // ---- cover and Line of Sight sampling (engine rules)
+        val rng = SeededRng(7919L + b.width * 31 + b.height)
+        val spots = playable.filter { b.passable(it) && b.at(it) != Terrain.DANGEROUS }
+        var pairs = 0; var los = 0; var covered = 0
+        if (spots.isNotEmpty()) repeat(1200) {
+            val a = spots[rng.nextInt(spots.size)]; val c = spots[rng.nextInt(spots.size)]
+            val d = cheb(a, c)
+            if (d in 6..24) { pairs++; if (b.hasLos(a, c)) { los++; if (b.targetInCover(a, c, 32)) covered++ } }
+        }
+        val losPct = if (pairs == 0) 0.0 else los * 100.0 / pairs
+        val coverPct = if (los == 0) 0.0 else covered * 100.0 / los
+        // deployment edge to deployment edge
+        var zz = 0; var zzSee = 0
+        for (y1 in 0 until b.height step 2) for (y2 in 0 until b.height step 3) { zz++; if (b.hasLos(Pos(zone - 1, y1), Pos(b.width - zone, y2))) zzSee++ }
+        val zzPct = zzSee * 100.0 / maxOf(1, zz)
+        // longest open lane (rows)
+        val lanes = openLanes(b, zone)
+        val longest = lanes.maxOfOrNull { it.first } ?: 0
+        val longLanes = lanes.sortedByDescending { it.first }.take(3).map { it.second to it.third }
+        val coverCells = playable.filter { p -> val s = Pos(p.x - 3, p.y); b.inBounds(s) && b.targetInCover(s, p, 32) && b.hasLos(s, p) }.toSet()
+
+        // ---- metrics
+        val total = (b.width * b.height).toDouble()
+        val featureCells = b.features.filter { it.kind != FeatureKind.SMOKE }.flatMap { it.cells }.toSet()
+        val byKind = b.features.groupBy { it.kind.name }.mapValues { (_, fs) -> fs.flatMap { it.cells }.toSet().size }
+        val bands = HashMap<String, Int>()
+        for (p in all) { val g = b.groundAt(p); if (g >= 3) { val k = if (g < 6) "3-5" else if (g < 9) "6-8" else "9+"; bands[k] = (bands[k] ?: 0) + 1 } }
+        val metrics = MapMetrics(
+            footprintPct = featureCells.size * 100.0 / total, footprintByKind = byKind,
+            movementBlockPct = all.count { b.at(it) == Terrain.WALL || b.obstacleAt(it) > 1 } * 100.0 / total,
+            losBlockPct = all.count { b.at(it) == Terrain.WALL || b.at(it) == Terrain.BLOCKER || b.isSmoke(it) } * 100.0 / total,
+            coverCellPct = all.count { b.at(it) == Terrain.COVER || b.at(it) == Terrain.BLOCKER } * 100.0 / total,
+            difficultPct = all.count { b.at(it) == Terrain.DIFFICULT } * 100.0 / total, dangerousPct = all.count { b.at(it) == Terrain.DANGEROUS } * 100.0 / total,
+            elevatedByBand = bands, objectiveArea = objs.sumOf { it.area },
+            zoneClearCells = all.count { inZone(it) && b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 },
+            losPairPct = losPct, coverGivenLosPct = coverPct, longestOpenLane = longest, zoneToZoneLosPct = zzPct,
+        )
+
+        // ---- soft score
+        val moveNotes = ArrayList<String>()
+        var move = 0.0
+        run {
+            val fams = families.size.toDouble()
+            val s50 = families.count { routeOk[50]!![it.first] == true } / fams
+            val s60 = families.count { routeOk[60]!![it.first] == true } / fams
+            val s80 = families.count { routeOk[80]!![it.first] == true } / fams
+            val open60 = 1.0 - narrow.size / maxOf(1.0, spots.size.toDouble())
+            move = 0.35 * s50 + 0.25 * s60 + 0.1 * s80 + 0.3 * open60.coerceIn(0.0, 1.0)
+            moveNotes += "routes open to 60mm bases: ${families.count { routeOk[60]!![it.first] == true }}/3"
+            moveNotes += "%.0f%% of the ground has openings wide enough for 60mm bases".format(open60 * 100)
+            val hz = metrics.difficultPct + metrics.dangerousPct
+            if (hz > 14) { move *= 0.85; moveNotes += "hazards cover %.0f%% of the table (heavy)".format(hz) }
+        }
+        val coverNotes = ArrayList<String>()
+        var covS = 0.0
+        run {
+            val losScore = bell(losPct, 20.0, 65.0, 20.0)
+            val cvScore = bell(coverPct, 10.0, 45.0, 12.0)
+            val longRows = lanes.count { it.first >= LONG_LANE }
+            val laneScore = (1.0 - (longRows.toDouble() / b.height) / 0.5).coerceIn(0.0, 1.0)
+            val zzScore = (1.0 - zzPct / 45.0).coerceIn(0.0, 1.0)
+            var nearCover = 0.0
+            for (o in objs.ifEmpty { listOf() }) {
+                val m = o.objectiveMarker!!
+                var n = 0
+                for (dx in -7..7) for (dy in -7..7) { val c = Pos(m.x + dx, m.y + dy); if (b.inBounds(c) && c !in o.cells && b.at(c).let { it == Terrain.COVER || it == Terrain.BLOCKER }) n++ }
+                nearCover += (n / 8.0).coerceAtMost(1.0)
+            }
+            val oc = if (objs.isEmpty()) 1.0 else nearCover / objs.size
+            covS = 0.25 * losScore + 0.25 * cvScore + 0.2 * laneScore + 0.15 * zzScore + 0.15 * oc
+            coverNotes += "%.0f%% of 6\"-24\" pairs see each other, %.0f%% of those shots meet cover".format(losPct, coverPct)
+            coverNotes += "${longRows} of ${b.height} rows give a lane of ${LONG_LANE}\" or more (longest ${longest}\"), %.0f%% of deployment-edge pairs in sight".format(zzPct)
+            coverNotes += "cover within 7\" of the objectives: %.0f%% of the target".format(oc * 100)
+        }
+        val objNotes = ArrayList<String>(); var objS = 1.0
+        if (objs.isNotEmpty()) {
+            val three = objs.count { (entranceClusters[it.id] ?: 0) >= 3 } / objs.size.toDouble()
+            val areas = objs.map { it.area }
+            val spread = 1.0 - ((areas.max() - areas.min()) / maxOf(1.0, areas.max().toDouble())).coerceIn(0.0, 1.0)
+            val costs = markerCost.values.filter { it != Int.MAX_VALUE }
+            val bal = if (costs.isEmpty()) 0.0 else 1.0 - ((costs.max() - costs.min()) / maxOf(1.0, costs.max().toDouble())).coerceIn(0.0, 0.8) / 0.8 * 0.5
+            objS = 0.45 * (0.5 + 0.5 * three) + 0.25 * spread + 0.3 * bal
+            objNotes += "${objs.count { (entranceClusters[it.id] ?: 0) >= 3 }}/${objs.size} objective pieces have three or more entrances"
+            objNotes += "objective areas ${areas.min()}-${areas.max()} cells"
+        } else objNotes += "no objectives on this table"
+        // fairness: what each side sees and pays to reach the objectives, by half-turn pairs
+        val fairNotes = ArrayList<String>(); var fair = 1.0
+        run {
+            val sym2 = if (sym == null) 1.0 else 0.0
+            var d = 0.0; var n = 0
+            for (o in objs) {
+                val m = o.objectiveMarker!!
+                val rm = Pos(b.width - 1 - m.x, b.height - 1 - m.y)
+                val cl = std[m]; val cr = rightReach[rm]
+                if (cl != null && cr != null) { d += Math.abs(cl - cr) / maxOf(1.0, maxOf(cl, cr).toDouble()); n++ }
+            }
+            val costDiff = if (n == 0) 0.0 else d / n
+            fair = 0.7 * sym2 + 0.3 * (1.0 - costDiff).coerceIn(0.0, 1.0)
+            fairNotes += if (sym == null) "turned half way round the table is identical" else "not half-turn symmetric"
+            fairNotes += "objective approach costs differ by %.0f%% between the sides".format(costDiff * 100)
+        }
+        val vNotes = ArrayList<String>()
+        val kinds = b.features.map { it.kind }.toSet().size
+        val rangeOk = profile.footprintPct.let { r -> if (metrics.footprintPct in r) 1.0 else (1.0 - Math.abs(metrics.footprintPct - (if (metrics.footprintPct < r.start) r.start else r.endInclusive)) / 20.0).coerceIn(0.0, 1.0) }
+        val variety = (kinds / 8.0).coerceAtMost(1.0)
+        val dominant = (b.features.groupBy { it.kind }.maxOfOrNull { it.value.size } ?: 0) / maxOf(1.0, b.features.size.toDouble())
+        val visual = 0.4 * rangeOk + 0.4 * variety + 0.2 * (1.0 - (dominant - 0.35).coerceAtLeast(0.0) / 0.4).coerceIn(0.0, 1.0)
+        vNotes += "%.0f%% of the table is terrain (target %.0f-%.0f%%), $kinds kinds of feature".format(metrics.footprintPct, profile.footprintPct.start, profile.footprintPct.endInclusive)
+        if (profile.footprintPct.let { metrics.footprintPct !in it }) checks += MapCheck("footprint-range", false, false, "terrain footprint %.1f%% is outside %.0f-%.0f%%".format(metrics.footprintPct, profile.footprintPct.start, profile.footprintPct.endInclusive))
+
+        // elevation is a hint, not a gate: a raised level should be reachable without a Risky climb
+        val safeUp = reach(leftStart, true, flatOpen)
+        val elevatedSafe = playable.count { b.groundAt(it) >= 3 && it in safeUp }
+        val elevated = playable.count { b.groundAt(it) >= 3 }
+        if (elevated > 0 && elevatedSafe == 0) checks += MapCheck("elevation-access", false, false, "raised ground can only be reached by climbing")
+        if (elevated == 0) checks += MapCheck("elevation-present", false, false, "no raised ground on the table")
+
+        val cats = listOf(
+            CategoryScore("movement", 0.25, move.coerceIn(0.0, 1.0), moveNotes),
+            CategoryScore("cover/LOS", 0.25, covS.coerceIn(0.0, 1.0), coverNotes),
+            CategoryScore("objective", 0.20, objS.coerceIn(0.0, 1.0), objNotes),
+            CategoryScore("fairness", 0.20, fair.coerceIn(0.0, 1.0), fairNotes),
+            CategoryScore("visual", 0.10, visual.coerceIn(0.0, 1.0), vNotes),
+        )
+        val diag = MapDiagnostics(unreachable, narrow, longLanes, entrances, routes, coverCells)
+        return MapQualityReport(id, checks, cats, metrics, diag)
+    }
+
+    /** The cheapest route from `start` to `goal` through a cost map, followed back from the goal. */
+    private fun tracePath(b: Board, cost: Map<Pos, Int>, start: Pos, goal: Pos): List<Pos> {
+        val out = ArrayList<Pos>(); var c = goal
+        while (c != start && out.size < 400) {
+            out += c
+            val next = b.neighbors(c).filter { it in cost && cost.getValue(it) < cost.getValue(c) }.minByOrNull { cost.getValue(it) } ?: break
+            c = next
+        }
+        out += start
+        return out.reversed()
+    }
+
+    /**
+     * The unbroken firing lanes along the rows of the table: for every row and every fourth start cell between the zones, how far a model there sees
+     * along the row (run length in cells, start, end), longest first per row.
+     */
+    fun openLanes(b: Board, zone: Int): List<Triple<Int, Pos, Pos>> {
+        val lanes = ArrayList<Triple<Int, Pos, Pos>>()
+        for (y in 0 until b.height) {
+            var best: Triple<Int, Pos, Pos>? = null
+            for (x in zone until b.width - zone step 3) {
+                var e = x + 1
+                while (e < b.width - zone && b.passable(Pos(e, y)) && b.hasLos(Pos(x, y), Pos(e, y))) e++
+                val run = e - x - 1
+                if (run > 0 && (best == null || run > best.first)) best = Triple(run, Pos(x, y), Pos(e - 1, y))
+            }
+            if (best != null) lanes += best
+        }
+        return lanes
+    }
+
+    /** 1 inside [lo, hi], falling to 0 `fall` points outside it. */
+    private fun bell(v: Double, lo: Double, hi: Double, fall: Double): Double = when { v in lo..hi -> 1.0; v < lo -> (1.0 - (lo - v) / fall).coerceIn(0.0, 1.0); else -> (1.0 - (v - hi) / fall).coerceIn(0.0, 1.0) }
+
+    /** Number of separate groups (8-connected) among the cells. */
+    private fun clusters(cs: List<Pos>): Int {
+        val rest = cs.toMutableSet(); var n = 0
+        while (rest.isNotEmpty()) {
+            n++; val q = ArrayDeque<Pos>(); val s = rest.first(); q += s; rest -= s
+            while (q.isNotEmpty()) { val c = q.removeFirst(); for (dx in -1..1) for (dy in -1..1) { val o = Pos(c.x + dx, c.y + dy); if (rest.remove(o)) q += o } }
+        }
+        return n
+    }
+
+    /** Cells at 1" or 2" ground that sit in a flat 2 x 2 block (the second level starts at 3"; 1"-2" ground is only ever a step). */
+    private fun flatSecondLevel(b: Board): List<Pos> {
+        val out = ArrayList<Pos>()
+        for (x in 0 until b.width - 1) for (y in 0 until b.height - 1) {
+            val g = b.groundAt(Pos(x, y))
+            if (g in 1..2 && b.groundAt(Pos(x + 1, y)) == g && b.groundAt(Pos(x, y + 1)) == g && b.groundAt(Pos(x + 1, y + 1)) == g) out += Pos(x, y)
+        }
+        return out
+    }
+
+    /** The widths, in inches, of a trench corridor measured across it at every position along it; empty for legacy sections of bare trench cells. */
+    fun trenchWidths(b: Board, f: TerrainFeature): List<Int> {
+        val tc = b.trenchCells(f)
+        if (tc.isEmpty()) return emptyList()
+        val horizontal = tc.maxOf { it.x } - tc.minOf { it.x } >= tc.maxOf { it.y } - tc.minOf { it.y }
+        val groups = if (horizontal) tc.groupBy { it.x } else tc.groupBy { it.y }
+        val out = ArrayList<Int>()
+        for ((_, g) in groups) {
+            val lo = (if (horizontal) g.minOf { it.y } else g.minOf { it.x }); val hi = (if (horizontal) g.maxOf { it.y } else g.maxOf { it.x })
+            out += hi - lo + 1
+            val a = if (horizontal) Pos(g.first().x, lo - 1) else Pos(lo - 1, g.first().y)
+            val c = if (horizontal) Pos(g.first().x, hi + 1) else Pos(hi + 1, g.first().y)
+            if (!(b.inBounds(a) && b.groundAt(a) >= 1 && b.inBounds(c) && b.groundAt(c) >= 1)) out += 99          // a bank is missing: not a corridor between raised ground
+        }
+        return out
+    }
+}
+
+/** The TRENCH-terrain cells of a feature (a v1.1 corridor has them between its two banks; legacy sections are made of them alone). */
+fun Board.trenchCells(f: TerrainFeature): List<Pos> = f.cells.filter { at(it) == Terrain.TRENCH }

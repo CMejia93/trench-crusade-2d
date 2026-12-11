@@ -1,0 +1,1953 @@
+{
+ "rulesVersion": "1.1",
+ "items": [
+  {
+   "id": "trench-club",
+   "name": "Trench Club",
+   "kind": "MELEE",
+   "cost": 3,
+   "tags": [
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "ARMOURY:SULTANATE"
+   ],
+   "hands": 1
+  },
+  {
+   "id": "trench-knife",
+   "name": "Trench Knife",
+   "kind": "MELEE",
+   "cost": 1,
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1
+    }
+   ],
+   "tags": [
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "ARMOURY:SULTANATE"
+   ],
+   "hands": 1
+  },
+  {
+   "id": "shovel",
+   "name": "Shovel",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "INNATE"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "jezzail",
+   "name": "Jezzail",
+   "kind": "RANGED",
+   "range": 18,
+   "cost": 7,
+   "hands": 2,
+   "tags": [
+    "ARMOURY:SULTANATE"
+   ]
+  },
+  {
+   "id": "siege-jezzail",
+   "name": "Siege Jezzail",
+   "kind": "RANGED",
+   "range": 30,
+   "cost": 30,
+   "tags": [
+    "HEAVY",
+    "ARMOURY:SULTANATE"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    }
+   ],
+   "hands": 2
+  },
+  {
+   "id": "halberd-gun-ranged",
+   "name": "Halberd-Gun (shooting)",
+   "kind": "RANGED",
+   "range": 24,
+   "cost": 30,
+   "tags": [
+    "ASSAULT",
+    "CUMBERSOME",
+    "HEAVY",
+    "REQ:ELITE",
+    "ARMOURY:SULTANATE",
+    "DUAL:halberd-gun-melee",
+    "SHIELD COMBO"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    }
+   ],
+   "limitBy": {
+    "Sultanate": 2
+   },
+   "hands": 2
+  },
+  {
+   "id": "halberd-gun-melee",
+   "name": "Halberd-Gun (melee)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "BLOCK",
+    "ASSAULT",
+    "CUMBERSOME",
+    "HEAVY",
+    "SHIELD COMBO"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "MELEE",
+      "CHARGED"
+     ]
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "great-sword-axe",
+   "name": "Great Sword/Axe",
+   "kind": "MELEE",
+   "cost": 12,
+   "tags": [
+    "CRITICAL",
+    "HEAVY",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "ARMOURY:SULTANATE"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 2
+  },
+  {
+   "id": "flame-cannon",
+   "name": "Flame Cannon",
+   "kind": "RANGED",
+   "range": 12,
+   "cost": 60,
+   "tags": [
+    "FIRE",
+    "HEAVY",
+    "ASSAULT",
+    "ARMOURY:SULTANATE",
+    "REQ:brazen-bull"
+   ],
+   "effects": [
+    {
+     "stat": "AUTO_HIT"
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    }
+   ],
+   "hands": 1,
+   "limitBy": {
+    "Sultanate": 1
+   }
+  },
+  {
+   "id": "flamethrower",
+   "name": "Flamethrower",
+   "kind": "RANGED",
+   "range": 8,
+   "cost": 30,
+   "tags": [
+    "FIRE",
+    "FLAMETHROWER",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "ARMOURY:SULTANATE"
+   ],
+   "effects": [
+    {
+     "stat": "AUTO_HIT"
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": -1
+    }
+   ],
+   "limit": 2,
+   "limitBy": {
+    "New Antioch": 3,
+    "Sultanate": 3
+   },
+   "hands": 2
+  },
+  {
+   "id": "titan-zulfiqar",
+   "name": "Titan Zulfiqar",
+   "kind": "MELEE",
+   "cost": 30,
+   "tags": [
+    "CRITICAL",
+    "HEAVY",
+    "ARMOURY:SULTANATE",
+    "REQ:brazen-bull"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 2
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "teeth-and-claws",
+   "name": "Teeth and Claws",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "ABILITY-ATTACK",
+    "INNATE"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "trample",
+   "name": "Trample (action)",
+   "kind": "MELEE",
+   "cost": 0,
+   "effects": [
+    {
+     "stat": "IGNORE_ARMOUR"
+    }
+   ],
+   "hands": 0,
+   "tags": [
+    "ABILITY-ATTACK",
+    "INNATE"
+   ]
+  },
+  {
+   "id": "alaybozan",
+   "name": "Alaybozan",
+   "kind": "RANGED",
+   "range": 12,
+   "cost": 10,
+   "tags": [
+    "SHRAPNEL",
+    "SHOTGUN",
+    "SHIELD COMBO",
+    "ARMOURY:SULTANATE",
+    "REQ-SULTANATE:sultanate-sapper+silahdar"
+   ],
+   "effects": [
+    {
+     "stat": "SHOTGUN"
+    }
+   ],
+   "hands": 2
+  },
+  {
+   "id": "sword-axe",
+   "name": "Sword/Axe",
+   "kind": "MELEE",
+   "cost": 4,
+   "tags": [
+    "CRITICAL",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "ARMOURY:SULTANATE"
+   ],
+   "effects": [
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "great-hammer-maul",
+   "name": "Great Hammer/Maul",
+   "kind": "MELEE",
+   "cost": 10,
+   "tags": [
+    "HEAVY",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "ARMOURY:SULTANATE"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 1
+    }
+   ],
+   "hands": 2
+  },
+  {
+   "id": "polearm",
+   "name": "Polearm",
+   "kind": "MELEE",
+   "cost": 7,
+   "tags": [
+    "BLOCK",
+    "CUMBERSOME",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "SHIELD COMBO",
+    "ARMOURY:SULTANATE"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "MELEE",
+      "CHARGED"
+     ]
+    }
+   ],
+   "hands": 2
+  },
+  {
+   "id": "arquebus",
+   "name": "Arquebus",
+   "kind": "RANGED",
+   "range": 18,
+   "cost": 8,
+   "tags": [
+    "CUMBERSOME",
+    "DUAL:arquebus-melee",
+    "ARMOURY:COURT"
+   ],
+   "hands": 2
+  },
+  {
+   "id": "arquebus-melee",
+   "name": "Arquebus (melee)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "CUMBERSOME"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "blunderbuss",
+   "name": "Blunderbuss",
+   "kind": "RANGED",
+   "range": 10,
+   "cost": 5,
+   "tags": [
+    "SHRAPNEL",
+    "ARMOURY:COURT",
+    "SHIELD COMBO"
+   ],
+   "hands": 2
+  },
+  {
+   "id": "pistol",
+   "name": "Pistol",
+   "kind": "RANGED",
+   "range": 12,
+   "cost": 6,
+   "tags": [
+    "PISTOL",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "ARMOURY:SULTANATE"
+   ],
+   "hands": 1
+  },
+  {
+   "id": "shotgun",
+   "name": "Shotgun",
+   "kind": "RANGED",
+   "range": 12,
+   "cost": 10,
+   "tags": [
+    "SHOTGUN",
+    "BAYONET LUG",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "SHIELD COMBO",
+    "ARMOURY:SULTANATE"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "SHOTGUN",
+     "amount": 1
+    }
+   ],
+   "hands": 2
+  },
+  {
+   "id": "heavy-flamethrower",
+   "name": "Heavy Flamethrower",
+   "kind": "RANGED",
+   "range": 10,
+   "cost": 55,
+   "tags": [
+    "AUTOMATIC 2",
+    "FIRE",
+    "FLAMETHROWER",
+    "HEAVY",
+    "ARMOURY:NA",
+    "ARMOURY:COURT"
+   ],
+   "effects": [
+    {
+     "stat": "AUTO_HIT",
+     "amount": 1
+    },
+    {
+     "stat": "IGNORE_ARMOUR",
+     "amount": 1
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": -1
+    }
+   ],
+   "limit": 1,
+   "limitBy": {
+    "New Antioch": 1
+   },
+   "hands": 2
+  },
+  {
+   "id": "serpent-assault-gun",
+   "name": "Serpent Assault Gun",
+   "kind": "RANGED",
+   "range": 36,
+   "cost": 45,
+   "tags": [
+    "ASSAULT",
+    "AUTOMATIC 2",
+    "GAS",
+    "HEAVY",
+    "ARMOURY:COURT"
+   ],
+   "limit": 2,
+   "hands": 2
+  },
+  {
+   "id": "ophidian-rifle",
+   "name": "Ophidian Rifle",
+   "kind": "RANGED",
+   "range": 30,
+   "cost": 25,
+   "tags": [
+    "HEAVY",
+    "IGNORE COVER",
+    "IGNORE LONG RANGE",
+    "ARMOURY:COURT",
+    "REQ:ELITE"
+   ],
+   "effects": [
+    {
+     "stat": "UNNATURAL_INVERSION",
+     "amount": 1
+    }
+   ],
+   "limit": 3,
+   "hands": 2
+  },
+  {
+   "id": "hellblade",
+   "name": "Hellblade",
+   "kind": "MELEE",
+   "cost": 15,
+   "tags": [
+    "FIRE",
+    "ARMOURY:COURT"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    }
+   ],
+   "limit": 3,
+   "hands": 2
+  },
+  {
+   "id": "headtaker",
+   "name": "Headtaker",
+   "kind": "MELEE",
+   "cost": 15,
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 2,
+     "when": [
+      "TARGET_NOT_ACTIVATED"
+     ]
+    }
+   ],
+   "limit": 2,
+   "tags": [
+    "ARMOURY:COURT"
+   ],
+   "hands": 1
+  },
+  {
+   "id": "malebranche-sword",
+   "name": "Malebranche Sword",
+   "kind": "MELEE",
+   "cost": 35,
+   "tags": [
+    "DEADLY",
+    "HEAVY",
+    "ARMOURY:COURT"
+   ],
+   "effects": [
+    {
+     "stat": "DEADLY",
+     "amount": 1
+    }
+   ],
+   "limit": 1,
+   "hands": 2
+  },
+  {
+   "id": "torture-instrument",
+   "name": "Torture Instrument",
+   "kind": "MELEE",
+   "cost": 10,
+   "tags": [
+    "REQ:DEMONIC-ONLY",
+    "ARMOURY:COURT"
+   ],
+   "effects": [
+    {
+     "stat": "AGONISING"
+    }
+   ],
+   "hands": 2
+  },
+  {
+   "id": "bow-of-lethe-poison",
+   "name": "Bow of Lethe (Fell Arrows: +2 INJURY DICE)",
+   "kind": "RANGED",
+   "range": 24,
+   "cost": 0,
+   "tags": [
+    "ASSAULT",
+    "HELD",
+    "INNATE"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 2
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "bow-of-lethe-bolt",
+   "name": "Bow of Lethe (Fell Arrows: IGNORE ARMOUR)",
+   "kind": "RANGED",
+   "range": 24,
+   "cost": 0,
+   "tags": [
+    "ASSAULT",
+    "HELD",
+    "INNATE"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_ARMOUR",
+     "amount": 1
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "insectile-stingers-attack",
+   "name": "Insectile Stingers",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "CLEAVE 2",
+    "SHRAPNEL",
+    "INNATE",
+    "ABILITY-ATTACK"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "burning-inferno",
+   "name": "Burning Inferno",
+   "kind": "RANGED",
+   "range": 36,
+   "cost": 0,
+   "tags": [
+    "BLAST",
+    "FIRE",
+    "SCATTER",
+    "INNATE"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "automatic-pistol",
+   "name": "Automatic Pistol",
+   "kind": "RANGED",
+   "range": 12,
+   "cost": 20,
+   "tags": [
+    "ASSAULT",
+    "AUTOMATIC 2",
+    "PISTOL",
+    "REQ:ELITE",
+    "ARMOURY:NA"
+   ],
+   "limitBy": {
+    "New Antioch": 3
+   },
+   "hands": 1
+  },
+  {
+   "id": "automatic-rifle",
+   "name": "Automatic Rifle",
+   "kind": "RANGED",
+   "range": 24,
+   "cost": 40,
+   "tags": [
+    "ASSAULT",
+    "AUTOMATIC 2",
+    "FOCUSED FIRE",
+    "BAYONET LUG",
+    "ARMOURY:NA"
+   ],
+   "limitBy": {
+    "New Antioch": 1
+   },
+   "hands": 2
+  },
+  {
+   "id": "automatic-shotgun",
+   "name": "Automatic Shotgun",
+   "kind": "RANGED",
+   "range": 12,
+   "cost": 15,
+   "tags": [
+    "ASSAULT",
+    "SHOTGUN",
+    "ARMOURY:NA",
+    "SHIELD COMBO",
+    "BAYONET LUG"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "SHOTGUN",
+     "amount": 1
+    }
+   ],
+   "limitBy": {
+    "New Antioch": 2
+   },
+   "hands": 2
+  },
+  {
+   "id": "bolt-action-rifle",
+   "name": "Bolt-Action Rifle",
+   "kind": "RANGED",
+   "range": 24,
+   "cost": 10,
+   "tags": [
+    "BAYONET LUG",
+    "ARMOURY:NA"
+   ],
+   "hands": 2
+  },
+  {
+   "id": "bolt-action-rifle-yeoman",
+   "name": "Bolt-Action Rifle (Yeoman)",
+   "kind": "RANGED",
+   "range": 24,
+   "cost": 5,
+   "tags": [
+    "BAYONET LUG",
+    "INNATE"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "grenade-launcher",
+   "name": "Grenade Launcher",
+   "kind": "RANGED",
+   "range": 36,
+   "cost": 30,
+   "tags": [
+    "BLAST 3",
+    "HEAVY",
+    "SHRAPNEL",
+    "ARMOURY:NA"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_COVER"
+    }
+   ],
+   "limitBy": {
+    "New Antioch": 2
+   },
+   "hands": 2
+  },
+  {
+   "id": "heavy-shotgun",
+   "name": "Heavy Shotgun",
+   "kind": "RANGED",
+   "range": 12,
+   "cost": 20,
+   "tags": [
+    "HEAVY",
+    "SHOTGUN",
+    "ARMOURY:NA",
+    "SHIELD COMBO"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "SHOTGUN",
+     "amount": 1
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": 1,
+     "when": [
+      "SHORT_RANGE"
+     ]
+    }
+   ],
+   "limitBy": {
+    "New Antioch": 2
+   },
+   "hands": 2
+  },
+  {
+   "id": "machine-gun",
+   "name": "Machine Gun",
+   "kind": "RANGED",
+   "range": 36,
+   "cost": 40,
+   "tags": [
+    "AUTOMATIC 3",
+    "HEAVY",
+    "RELOAD",
+    "ARMOURY:NA",
+    "ARMOURY:SULTANATE"
+   ],
+   "limitBy": {
+    "New Antioch": 2,
+    "Sultanate": 1
+   },
+   "hands": 2
+  },
+  {
+   "id": "semi-automatic-rifle",
+   "name": "Semi-Automatic Rifle",
+   "kind": "RANGED",
+   "range": 24,
+   "cost": 15,
+   "tags": [
+    "ASSAULT",
+    "BAYONET LUG",
+    "ARMOURY:NA"
+   ],
+   "hands": 2
+  },
+  {
+   "id": "sniper-rifle",
+   "name": "Sniper Rifle",
+   "kind": "RANGED",
+   "range": 48,
+   "cost": 35,
+   "tags": [
+    "CRITICAL",
+    "RISKY",
+    "BULLS EYE",
+    "ARMOURY:NA",
+    "ARMOURY:SULTANATE",
+    "REQ-SULTANATE:ELITE+janissary+dervish"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "limitBy": {
+    "New Antioch": 3,
+    "Sultanate": 2
+   },
+   "hands": 2
+  },
+  {
+   "id": "submachine-gun",
+   "name": "Submachine Gun",
+   "kind": "RANGED",
+   "range": 16,
+   "cost": 30,
+   "tags": [
+    "ASSAULT",
+    "QUICK BURSTS",
+    "ARMOURY:NA",
+    "SHIELD COMBO",
+    "BAYONET LUG"
+   ],
+   "limitBy": {
+    "New Antioch": 2
+   },
+   "hands": 2
+  },
+  {
+   "id": "bayonet",
+   "name": "Bayonet",
+   "kind": "MELEE",
+   "cost": 2,
+   "tags": [
+    "CUMBERSOME",
+    "NEEDS:BAYONET LUG",
+    "ARMOURY:NA",
+    "SHIELD COMBO",
+    "ARMOURY:SULTANATE"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "misericordia",
+   "name": "Misericordia",
+   "kind": "MELEE",
+   "cost": 15,
+   "tags": [
+    "REQ:combat-medic",
+    "ARMOURY:NA"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_ARMOUR",
+     "when": [
+      "TARGET_DOWN"
+     ]
+    }
+   ],
+   "limitBy": {
+    "New Antioch": 1
+   },
+   "hands": 1
+  },
+  {
+   "id": "frag-grenade",
+   "name": "Frag Grenade",
+   "kind": "RANGED",
+   "range": 8,
+   "cost": 7,
+   "tags": [
+    "GRENADE",
+    "ASSAULT",
+    "BLAST 2",
+    "SHRAPNEL",
+    "ARMOURY:NA",
+    "FUMBLE",
+    "ARMOURY:SULTANATE"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_COVER"
+    },
+    {
+     "stat": "IGNORE_LONG_RANGE"
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "incendiary-grenade",
+   "name": "Incendiary Grenade",
+   "kind": "RANGED",
+   "range": 8,
+   "cost": 10,
+   "tags": [
+    "GRENADE",
+    "ASSAULT",
+    "FIRE",
+    "LIQUID FIRE",
+    "ARMOURY:NA",
+    "FUMBLE",
+    "ARMOURY:SULTANATE",
+    "REQ-SULTANATE:jabirean-alchemist",
+    "ARMOURY:COURT"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_COVER"
+    },
+    {
+     "stat": "IGNORE_LONG_RANGE"
+    }
+   ],
+   "limitBy": {
+    "New Antioch": 2
+   },
+   "limit": 2,
+   "hands": 0
+  },
+  {
+   "id": "satchel-charge",
+   "name": "Satchel Charge",
+   "kind": "RANGED",
+   "range": 6,
+   "cost": 15,
+   "tags": [
+    "GRENADE",
+    "BLAST 3",
+    "SCATTER",
+    "HEAVY",
+    "CONSUMABLE",
+    "ARMOURY:NA"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    },
+    {
+     "stat": "IGNORE_COVER"
+    }
+   ],
+   "limitBy": {
+    "New Antioch": 3
+   },
+   "hands": 0
+  },
+  {
+   "id": "shovel-kit",
+   "name": "Shovel",
+   "kind": "MELEE",
+   "cost": 5,
+   "tags": [
+    "SHOVEL",
+    "ARMOURY:NA",
+    "ARMOURY:COURT",
+    "REQ-COURT:yoke-fiend+yoke-fiend-muzzled+wretched+wretched-arquebus",
+    "ARMOURY:SULTANATE"
+   ],
+   "hands": 2
+  },
+  {
+   "id": "fiendbound-gatling-gun",
+   "name": "Fiendbound Gatling Gun",
+   "kind": "RANGED",
+   "range": 24,
+   "cost": 20,
+   "limit": 3,
+   "tags": [
+    "HEAVY",
+    "SHRAPNEL",
+    "TWO-HANDED",
+    "ARMOURY:COURT"
+   ],
+   "hands": 2
+  },
+  {
+   "id": "iron-maiden-flail",
+   "name": "Iron Maiden Flail (4 Glory)",
+   "kind": "MELEE",
+   "cost": 0,
+   "limit": 2,
+   "tags": [
+    "CUMBERSOME",
+    "HEAVY",
+    "TWO-HANDED",
+    "REQ:hell-knight",
+    "ARMOURY:COURT"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    }
+   ],
+   "hands": 2,
+   "glory": 4
+  },
+  {
+   "id": "jaws-of-iron",
+   "name": "Jaws of Iron",
+   "kind": "RANGED",
+   "range": 6,
+   "cost": 5,
+   "tags": [
+    "GRENADE",
+    "ASSAULT",
+    "REQ:yoke-fiend+yoke-fiend-muzzled",
+    "ARMOURY:COURT"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": -1
+    },
+    {
+     "stat": "IGNORE_LONG_RANGE"
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "tormentor-chain",
+   "name": "Tormentor Chain (3 Glory)",
+   "kind": "RANGED",
+   "range": 10,
+   "cost": 0,
+   "limit": 2,
+   "tags": [
+    "ASSAULT",
+    "SHRAPNEL",
+    "REQ:hell-knight+desecrated-saint",
+    "ARMOURY:COURT"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_COVER"
+    },
+    {
+     "stat": "IGNORE_LONG_RANGE"
+    }
+   ],
+   "hands": 1,
+   "glory": 3
+  },
+  {
+   "id": "musket",
+   "name": "Musket",
+   "kind": "RANGED",
+   "range": 18,
+   "cost": 5,
+   "tags": [
+    "BAYONET LUG",
+    "ARMOURY:SULTANATE"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": -1
+    }
+   ],
+   "hands": 2
+  },
+  {
+   "id": "gas-grenade",
+   "name": "Gas Grenade",
+   "kind": "RANGED",
+   "range": 8,
+   "cost": 10,
+   "limitBy": {
+    "Sultanate": 4
+   },
+   "tags": [
+    "GRENADE",
+    "ASSAULT",
+    "BLAST 3",
+    "GAS",
+    "FUMBLE",
+    "ARMOURY:SULTANATE",
+    "ARMOURY:COURT"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": -1
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    },
+    {
+     "stat": "IGNORE_COVER"
+    },
+    {
+     "stat": "IGNORE_LONG_RANGE"
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "murad-bombard",
+   "name": "M.U.R.A.D. Bombard",
+   "kind": "RANGED",
+   "range": 36,
+   "cost": 50,
+   "limitBy": {
+    "Sultanate": 1
+   },
+   "tags": [
+    "BLAST 3",
+    "HEAVY",
+    "SCATTER",
+    "REQ:brazen-bull",
+    "ARMOURY:SULTANATE"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "DEADLY",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "marid-shovel",
+   "name": "Marid Shovel",
+   "kind": "MELEE",
+   "cost": 15,
+   "tags": [
+    "HEAVY",
+    "REQ:brazen-bull",
+    "ARMOURY:SULTANATE"
+   ],
+   "hands": 2
+  },
+  {
+   "id": "assassins-dagger",
+   "name": "Assassin's Dagger",
+   "kind": "MELEE",
+   "cost": 15,
+   "tags": [
+    "CRITICAL",
+    "REQ:sultanate-assassin",
+    "ARMOURY:SULTANATE"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 1
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "flaying-iron-claws",
+   "name": "Flaying Iron Claws",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "CLEAVE 2",
+    "CRITICAL",
+    "INNATE"
+   ],
+   "effects": [
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 2
+  },
+  {
+   "id": "vengeful-scripture",
+   "name": "Vengeful Scripture",
+   "kind": "RANGED",
+   "range": 18,
+   "cost": 0,
+   "tags": [
+    "ASSAULT",
+    "INNATE"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_COVER"
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "tenderiser-maul",
+   "name": "Tenderiser Maul (Swinging Blow)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "HEAVY",
+    "INNATE",
+    "ALT-GROUP:tenderiser"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 1
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "tenderiser-maul-crushing",
+   "name": "Tenderiser Maul (Crushing Blow)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "HEAVY",
+    "INNATE",
+    "ALT-GROUP:tenderiser"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 2
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "bow-of-alamut",
+   "name": "Bow of Alamut",
+   "kind": "RANGED",
+   "range": 40,
+   "cost": 50,
+   "tags": [
+    "ASSAULT",
+    "CRITICAL",
+    "TWO-HANDED",
+    "REQ-SULTANATE:sultanate-assassin+master-assassin",
+    "VARIANT-ITEM:fidai"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_ARMOUR"
+    }
+   ],
+   "limitBy": {
+    "Sultanate": 1
+   },
+   "hands": 2
+  },
+  {
+   "id": "golden-khanjar",
+   "name": "Golden Khanjar",
+   "kind": "MELEE",
+   "cost": 20,
+   "tags": [
+    "CLEAVE 2",
+    "REQ-SULTANATE:sultanate-assassin+master-assassin",
+    "VARIANT-ITEM:fidai"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 1
+    }
+   ],
+   "limitBy": {
+    "Sultanate": 2
+   },
+   "hands": 1
+  },
+  {
+   "id": "pummelling-blows",
+   "name": "Pummelling Blows",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "INNATE",
+    "ABILITY-ATTACK"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "grand-cannon",
+   "name": "Sultanate Grand Cannon",
+   "kind": "RANGED",
+   "range": 48,
+   "cost": 60,
+   "tags": [
+    "HEAVY",
+    "DEPLOYABLE",
+    "REQ-SULTANATE:brazen-bull",
+    "VARIANT-ITEM:ironwall"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 2
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    }
+   ],
+   "limitBy": {
+    "Sultanate": 2
+   },
+   "hands": 1
+  },
+  {
+   "id": "rocket-propelled-grenade",
+   "name": "Rocket-Propelled Grenade",
+   "kind": "RANGED",
+   "cost": 0,
+   "glory": 2,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "ARMOURY:SULTANATE",
+    "ARMOURY:COURT",
+    "CONSUMABLE",
+    "RELOAD",
+    "SPECIAL"
+   ],
+   "hands": 0,
+   "range": 36,
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    }
+   ],
+   "limitBy": {
+    "New Antioch": 2,
+    "Sultanate": 2,
+    "Court": 1
+   }
+  },
+  {
+   "id": "kilij",
+   "name": "Kilij",
+   "kind": "MELEE",
+   "cost": 0,
+   "glory": 2,
+   "tags": [
+    "GLORY",
+    "ARMOURY:SULTANATE",
+    "CRITICAL",
+    "REQ:ELITE"
+   ],
+   "hands": 1,
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 1
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "limitBy": {
+    "Sultanate": 2
+   }
+  },
+  {
+   "id": "masterwork-jezzail",
+   "name": "Masterwork Jezzail",
+   "kind": "RANGED",
+   "cost": 0,
+   "glory": 4,
+   "tags": [
+    "GLORY",
+    "ARMOURY:SULTANATE",
+    "CRITICAL",
+    "REQ:ELITE",
+    "UNMODELED"
+   ],
+   "hands": 2,
+   "range": 36,
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "limitBy": {
+    "Sultanate": 1
+   }
+  },
+  {
+   "id": "mobile-grand-cannon",
+   "name": "Mobile Sultanate Grand Cannon",
+   "kind": "RANGED",
+   "cost": 0,
+   "glory": 8,
+   "tags": [
+    "GLORY",
+    "ARMOURY:SULTANATE",
+    "HEAVY",
+    "REQ:brazen-bull",
+    "UNMODELED"
+   ],
+   "hands": 1,
+   "range": 48,
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 2
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    }
+   ],
+   "limitBy": {
+    "Sultanate": 1
+   }
+  },
+  {
+   "id": "lochaber-axe",
+   "name": "Lochaber Axe",
+   "kind": "MELEE",
+   "cost": 20,
+   "tags": [
+    "BLOCK",
+    "CRITICAL",
+    "CUMBERSOME",
+    "HEAVY",
+    "VARIANT-ITEM:alba"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 2
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    },
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "MELEE",
+      "CHARGED"
+     ]
+    }
+   ],
+   "hands": 2
+  },
+  {
+   "id": "tank-splitter-sword",
+   "name": "Tank-Splitter Sword",
+   "kind": "MELEE",
+   "cost": 15,
+   "tags": [
+    "CRITICAL",
+    "CUMBERSOME",
+    "MELT ARMOUR",
+    "VARIANT-ITEM:prussia"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "limitBy": {
+    "New Antioch": 2
+   },
+   "hands": 2
+  },
+  {
+   "id": "shotel",
+   "name": "Shotel",
+   "kind": "MELEE",
+   "cost": 5,
+   "tags": [
+    "CRITICAL",
+    "BYPASS SHIELD",
+    "REQ:ELITE+CHEWA",
+    "VARIANT-ITEM:abyssinia"
+   ],
+   "effects": [
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "lightbringer-rifle",
+   "name": "Lightbringer Rifle",
+   "kind": "RANGED",
+   "cost": 40,
+   "tags": [
+    "VARIANT-ITEM:pride",
+    "CRITICAL",
+    "REQ:ELITE"
+   ],
+   "hands": 2,
+   "range": 48,
+   "limit": 1,
+   "effects": [
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1,
+     "scope": "ATTACKING"
+    }
+   ]
+  },
+  {
+   "id": "ring-gun-40",
+   "name": "40-Bore Ring Gun",
+   "kind": "RANGED",
+   "cost": 25,
+   "tags": [
+    "VARIANT-ITEM:greed",
+    "AUTOMATIC 2",
+    "SHOTGUN",
+    "SHRAPNEL"
+   ],
+   "hands": 2,
+   "range": 12,
+   "limit": 2,
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1,
+     "scope": "ATTACKING"
+    },
+    {
+     "stat": "SHOTGUN",
+     "amount": 1,
+     "scope": "ATTACKING"
+    }
+   ]
+  },
+  {
+   "id": "herodic-hammer",
+   "name": "Herodic Hammer",
+   "kind": "MELEE",
+   "cost": 15,
+   "tags": [
+    "VARIANT-ITEM:greed",
+    "CUMBERSOME",
+    "HEAVY",
+    "REQ:ELITE"
+   ],
+   "hands": 2,
+   "limit": 2,
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 1,
+     "scope": "ATTACKING"
+    }
+   ]
+  },
+  {
+   "id": "lance-of-asmoday",
+   "name": "Lance of Asmoday",
+   "kind": "RANGED",
+   "cost": 30,
+   "tags": [
+    "VARIANT-ITEM:lust",
+    "ASSAULT",
+    "CUMBERSOME",
+    "REQ:hell-knight+desecrated-saint",
+    "DUAL:lance-of-asmoday-melee"
+   ],
+   "hands": 2,
+   "range": 18,
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1,
+     "scope": "ATTACKING"
+    },
+    {
+     "stat": "IGNORE_LONG_RANGE",
+     "amount": 1,
+     "scope": "ATTACKING"
+    }
+   ]
+  },
+  {
+   "id": "naamahrite-scourge",
+   "name": "Naamahrite Scourge",
+   "kind": "MELEE",
+   "cost": 20,
+   "tags": [
+    "VARIANT-ITEM:lust",
+    "SHRAPNEL",
+    "RISKY",
+    "REQ:ELITE"
+   ],
+   "hands": 1,
+   "limit": 3,
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 1,
+     "scope": "ATTACKING"
+    }
+   ]
+  },
+  {
+   "id": "lying-knife",
+   "name": "Lying Knife",
+   "kind": "MELEE",
+   "cost": 12,
+   "tags": [
+    "VARIANT-ITEM:envy",
+    "RISKY",
+    "REQ:ELITE"
+   ],
+   "hands": 1,
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 1,
+     "scope": "ATTACKING"
+    }
+   ]
+  },
+  {
+   "id": "iron-maiden-flail-saint",
+   "name": "Iron Maiden Flail (Saint, 40 ducats)",
+   "kind": "MELEE",
+   "cost": 40,
+   "tags": [
+    "CUMBERSOME",
+    "HEAVY",
+    "TWO-HANDED",
+    "FIRE",
+    "INNATE",
+    "REQ:desecrated-saint",
+    "VARIANT-ITEM:envy"
+   ],
+   "hands": 2,
+   "limit": 2,
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1,
+     "scope": "ATTACKING"
+    }
+   ]
+  },
+  {
+   "id": "meaty-cleaver",
+   "name": "Meaty Cleaver",
+   "kind": "MELEE",
+   "cost": 25,
+   "tags": [
+    "VARIANT-ITEM:gluttony",
+    "CLEAVE 2",
+    "CRITICAL",
+    "CUMBERSOME",
+    "HEAVY"
+   ],
+   "hands": 2,
+   "limit": 3,
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1,
+     "scope": "ATTACKING"
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1,
+     "scope": "ATTACKING"
+    }
+   ]
+  },
+  {
+   "id": "ruinous-pernach",
+   "name": "Ruinous Pernach",
+   "kind": "MELEE",
+   "cost": 15,
+   "tags": [
+    "VARIANT-ITEM:wrath",
+    "HEAVY"
+   ],
+   "hands": 2,
+   "limit": 3,
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 1,
+     "scope": "ATTACKING"
+    }
+   ]
+  },
+  {
+   "id": "spear-of-apollyon",
+   "name": "Spear of Apollyon (6 Glory)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "GLORY",
+    "BLOCK",
+    "CUMBERSOME",
+    "FIRE",
+    "SHIELD COMBO",
+    "REQ:ELITE",
+    "VARIANT-ITEM:wrath"
+   ],
+   "hands": 2,
+   "limit": 1,
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 2,
+     "scope": "ATTACKING"
+    }
+   ],
+   "glory": 6
+  },
+  {
+   "id": "insectile-stingers-fire-attack",
+   "name": "Insectile Stingers (FIRE)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "CLEAVE 2",
+    "FIRE",
+    "INNATE",
+    "ABILITY-ATTACK"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "desidian-matchlock",
+   "name": "Desidian Matchlock",
+   "kind": "RANGED",
+   "cost": 10,
+   "tags": [
+    "VARIANT-ITEM:sloth",
+    "PISTOL",
+    "DUAL:desidian-matchlock-melee"
+   ],
+   "hands": 1,
+   "range": 12
+  },
+  {
+   "id": "flail-scourge",
+   "name": "Flail/Scourge",
+   "kind": "MELEE",
+   "cost": 5,
+   "tags": [
+    "VARIANT-ITEM:sloth"
+   ],
+   "hands": 1
+  },
+  {
+   "id": "anti-materiel-rifle",
+   "name": "Anti-Materiel Rifle",
+   "kind": "RANGED",
+   "range": 36,
+   "cost": 0,
+   "tags": [
+    "CRITICAL",
+    "HEAVY",
+    "INNATE"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "iron-fists",
+   "name": "Iron Fists",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "CLEAVE 2",
+    "INNATE",
+    "ABILITY-ATTACK"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "vivisector",
+   "name": "Vivisector",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "BLOCK",
+    "CUMBERSOME",
+    "INNATE"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "MELEE",
+      "CHARGED"
+     ]
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "spear-of-the-synod",
+   "name": "Spear of the Synod",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "BLOCK",
+    "CLEAVE 2",
+    "CUMBERSOME",
+    "INNATE"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "MELEE",
+      "CHARGED"
+     ]
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "fools-reward-attack",
+   "name": "Fool's Reward",
+   "kind": "RANGED",
+   "range": 8,
+   "cost": 0,
+   "tags": [
+    "FLAMETHROWER",
+    "SHRAPNEL",
+    "INNATE"
+   ],
+   "effects": [
+    {
+     "stat": "AUTO_HIT"
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": -1
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "lance-of-asmoday-melee",
+   "name": "Lance of Asmoday (melee)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "CUMBERSOME"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1,
+     "scope": "ATTACKING"
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "de-coronate",
+   "name": "De-Coronate (Usurper's Saw-Wire)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "INNATE"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "desidian-matchlock-melee",
+   "name": "Desidian Matchlock (melee)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [],
+   "hands": 0
+  }
+ ]
+}
