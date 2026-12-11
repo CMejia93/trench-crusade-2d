@@ -498,11 +498,10 @@ class GameState(
     private fun onwardAura(m: ModelState) = "NEW ANTIOCH" in m.def.keywords &&
         models.any { it.side == m.side && it.status != Status.OUT && "onward-christian-soldiers" in it.def.abilities && cheb(it.pos, m.pos) <= 8 }
     /** Machine Armour halves the Charge Bonus (D3); Celtic Machine Armour (Kingdom of Alba) keeps the full D6. */
-    private fun bulkyCharge(m: ModelState) = data.gearOf(m.def).any { "BULKY" in it.tags } && "celtic-machine-armour" !in m.def.abilities
+    internal fun bulkyCharge(m: ModelState) = data.gearOf(m.def).any { "BULKY" in it.tags } && "celtic-machine-armour" !in m.def.abilities
     /** Bagpipes: friendly models within 8" of a model carrying them have NEGATE FEAR. */
     private fun bagpipesAura(m: ModelState) =
         models.any { it.side == m.side && it.status != Status.OUT && it.onTable && cheb(it.pos, m.pos) <= 8 && data.gearOf(it.def).any { g -> "BAGPIPES" in g.tags } }
-    private fun holyWater(m: ModelState) = data.gearOf(m.def).any { "HOLY WATER" in it.tags }
     fun isAssault(w: WeaponDef) = "ASSAULT" in w.tags
     fun noChargeBonus(m: ModelState) = !isStrong(m) && data.weaponsOf(m.def).any { "HEAVY" in it.tags && !heavyIgnored(m, it) }
     fun cleaveCount(w: WeaponDef, m: ModelState? = null): Int =
@@ -518,7 +517,7 @@ class GameState(
     /** Indolent Elites (Gluttony, p.33): ELITE models of a Hungering Throne roll D3 for the Charge Bonus instead of D6. */
     fun indolent(m: ModelState) = sideHas(m.side, "starving-masses") && "ELITE" in m.def.keywords
     /** Every equally likely Charge Bonus the model can roll, in inches. */
-    private fun chargeBonuses(m: ModelState): List<Int> {
+    internal fun chargeBonuses(m: ModelState): List<Int> {
         val die = if (indolent(m)) (1..3).toList().flatMap { listOf(it, it) } else (1..6).toList()   // D3 = D6 halved, rounded up
         return when {
             "charge-of-hatred" in m.def.abilities || noChargeBonus(m) -> listOf(0)
@@ -1577,286 +1576,6 @@ class GameState(
         }
     }
 
-    /** The Risky Success Rolls a Move or Dash along `plan` will need, as (name, chance). Falls are injury rolls, not tests, so they are not listed. */
-    fun routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolean = false): List<Pair<String, Double>> {
-        val out = ArrayList<Pair<String, Double>>()
-        // Black Heart (cast ahead): its +1 DICE goes to the first Success Roll of the route, the one that is taken first
-        var extra = if (heart && blackHeartSin(m) > 0) 1 else 0
-        fun add(label: String, dice: Int = 0) { out += label to riskyChance(m, dice + extra); extra = 0 }
-        if (dash && !act.dashed) add("RISKY DASH", dashDice(m) + agile(m))
-        if (isFlying(m)) { if (planHazards(m, plan).isNotEmpty()) add("RISKY WIRE"); return out }
-        var from = m.pos; var danger = board.dangerous(from)
-        val defused = HashSet<Mine>()
-        for (c in plan.cells) {
-            if (climbs(from, c)) add("RISKY CLIMB")
-            if (board.dangerous(c) && !danger) add("RISKY WIRE")
-            if (board.dangerous(c)) danger = true
-            // Defuse Mine (Prussia p.29): a Combat Engineer moving into contact with a mine that is not its own halts and takes a Risky Success Roll (as `checkMines` does).
-            if ("defuse-mine" in m.def.abilities) for (mine in mines) if (mine !in defused && mine.setter != m.id && mine.cells.any { cheb(it, c) <= 1 }) { defused += mine; add("DEFUSE MINE") }
-            from = c
-        }
-        return out
-    }
-
-    /** Tests a Charge asks for besides the Charge Bonus: Charge of Hatred against a farther target, and the Diving Charge landing. */
-    fun chargeTests(m: ModelState, t: ModelState, dive: Boolean): List<Pair<String, Double>> {
-        val out = ArrayList<Pair<String, Double>>()
-        if ("charge-of-hatred" in m.def.abilities) {
-            val closest = enemiesOf(m).filter { board.hasLos(m.pos, it.pos) }.minOfOrNull { cheb(m.pos, it.pos) }
-            if (closest != null && cheb(m.pos, t.pos) > closest) out += "CHARGE OF HATRED" to riskyChance(m)
-        }
-        if (dive) out += "DIVING CHARGE" to riskyChance(m)
-        return out
-    }
-
-    /**
-     * The Success Roll a special ACTION or spell asks for: its printed dice, whether it is Risky, and what success and failure do; null if it needs no roll.
-     * `vs` is the model rolled against when the ACTION rolls once per model (Living Battering Ram). `doSpecial` and `doCast` roll exactly these dice.
-     */
-    fun actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null): ActionRoll? {
-        val t = vs ?: a.targetId.takeIf { it >= 0 }?.let { model(it) }
-        val tn = t?.def?.name ?: "the model"
-        val self = t?.id == m.id
-        fun r(title: String, risky: Boolean, pass: String, fail: String, src: String, vararg parts: Pair<String, Int>) =
-            ActionRoll(title, parts.filter { it.second != 0 }, risky, pass, fail, src)
-        val ends = "nothing happens and the Activation ends"
-        return when (a.spell) {
-            "aim" -> r("Aim ACTION", true, "+2 DICE to this model's Ranged Attacks for the rest of the Activation", ends, "New Antioch p.10", "Aim ACTION" to 2)
-            "god-is-with-us" -> r("God is With Us! ACTION", true, "1 Blessing Marker next to ${if (self) "this model" else tn}", ends, "New Antioch (Trench Cleric), Prussia (Feldkaplan)")
-            "treat" -> r("Treat ACTION", true, if (a.cmd == "stand") "$tn stands up" else "1 Blood Marker removed from ${if (self) "this model" else tn}", ends, "Rulebook p.41 (Medi-kit)",
-                "Expert Medic" to (if ("expert-medic" in m.def.abilities) 2 else 0), "Holy Water of Lalibela" to (if (holyWater(m)) 1 else 0))
-            "arise-and-be-healed" -> r("Arise and be Healed! ACTION", true, "${if (self) "this model" else tn} stands up and loses up to D3 Blood Markers", ends, "New Antioch (Papal States, Éire, Abyssinia)",
-                "Holy Water of Lalibela" to (if (holyWater(m)) 1 else 0))
-            "away-serpents" -> r("Away Serpents! ACTION", true, "$tn is taken Down", ends, "New Antioch (Éire Rangers)",
-                "Target on a 40mm base or larger" to (if ((t?.def?.baseMm ?: 0) >= 40) -1 else 0))
-            "fortify" -> r("Fortify ACTION", true, "this model has COVER until it moves", ends, "Sultanate p.14, Prussia p.29")
-            "set-mine" -> r("Set Mine ACTION", false, "the terrain piece gains MINED", "nothing happens", "Sultanate p.14, Prussia p.30", "Set Mine ACTION" to 2)
-            "speak-a-blessing" -> r("Speak a Blessing ACTION", false, "1 Blessing Marker next to $tn", "nothing happens", "Rulebook p.65 (Book of Battle Prayers)")
-            "devour-the-guilty" ->
-                if (t != null && t.side != m.side) r("Devour the Guilty ACTION", true, "$tn is devoured", ends, "Mercenaries p.14")
-                else r("Devour the Guilty ACTION", false, "$tn is devoured", "nothing happens", "Mercenaries p.14", "Devouring a friendly model" to 1)
-            "school-of-medicine" -> r("School of Medicine ACTION", false, if (a.cmd == "stand") "$tn stands up" else "2 Blood Markers removed from ${if (self) "this model" else tn}", "nothing happens", "Sultanate p.22",
-                "School of Medicine" to 1)
-            "elemental-change" -> r("Elemental Change ACTION", true, "the weapons' element becomes ${a.cmd}", ends, "Sultanate p.12")
-            "ilm-al-mizan" -> r("'Ilm al-Mizan ACTION", true, "$tn stands up and loses up to D3 Blood Markers", ends, "Sultanate p.8")
-            "torture" -> r("Torture ACTION (Melee Attack)", false, "$tn is taken Down (no Injury Roll) and this model gains 1 Sin Marker", "nothing happens", "Court p.9",
-                "Melee stat" to (m.def.melee ?: 0), "Mutual Satisfaction" to (if ("mutual-satisfaction" in m.def.abilities) 2 else 0))
-            "battering-ram" -> if (t == null) null else r("Living Battering Ram against $tn", false, "$tn is taken Down", "$tn stays standing", "Sultanate p.16",
-                "Melee stat" to (m.def.melee ?: 0), "Target on a 40mm base or larger" to (if (t.def.baseMm >= 40) -1 else 0))
-            "necrotic-gaze" -> if (t == null) null else r("Necrotic Gaze (Ranged Attack, 24\")", false, "no Injury Roll: $tn's Blood Markers are doubled (1 if it has none)", "nothing happens", "Mercenaries p.13",
-                "Ranged stat" to (m.def.ranged ?: 0), *gazeParts(m, t).toTypedArray())
-            else -> null
-        }
-    }
-
-    /** Chance that [actionRoll] succeeds, before any choice (Blood Markers the opponent spends, Blessing Markers or Black Heart you spend). */
-    fun actionChance(m: ModelState, r: ActionRoll): Double {
-        val net = r.net + fixedTestParts(m).sumOf { it.second }
-        return if (r.risky) riskyChance(m, net) else SuccessRoll.passChance(net).toDouble()
-    }
-
-    /**
-     * Rules of `m` that need or change a Success Roll but are not simulated (their rule text says so): the panel shows "not simulated" for them instead of numbers.
-     * Today: the Observer's Voice of God ACTION and Eye of God re-rolls (Mercenaries).
-     */
-    fun notSimulatedRolls(m: ModelState): List<Pair<String, String>> = m.def.abilities.mapNotNull { id ->
-        val text = tc.engine.data.RuleInfo.text(id) ?: return@mapNotNull null
-        if ("Not simulated" in text && "Success Roll" in text) (tc.engine.data.RuleInfo.name(id) ?: data.rules[id]?.name ?: id) to text else null
-    }
-
-    /** The success test a special ACTION asks for, as (name, chance), or null if it needs none. */
-    fun specialTest(m: ModelState, a: Action.Cast): Pair<String, Double>? = actionRoll(m, a)?.let { it.title to actionChance(m, it) }
-
-    /** How the chance of an ACTION's Success Roll comes about, for the calculations panel. */
-    fun explainAction(m: ModelState, a: Action.Cast, r: ActionRoll): tc.engine.rules.Explanation {
-        val lines = ArrayList<tc.engine.rules.ExplainLine>()
-        r.parts.forEach { (l, n) -> lines += diceLine(l, n, m.def.name) }
-        fixedTestParts(m).forEach { (l, n) -> lines += diceLine(l, n, m.def.name) }
-        val net = (r.parts + fixedTestParts(m)).sumOf { it.second }
-        fun info(s: String) = tc.engine.rules.ExplainLine(s, m.def.name, null, tc.engine.rules.Kind.INFO)
-        if (m.blood > 0) lines += info("Your opponent may spend this model's ${m.blood} Blood Marker(s) for -1 DICE each (not counted in the chance)")
-        if (m.blessing > 0) lines += info("You may spend Blessing Markers for +1 DICE each (not counted in the chance)")
-        if (m.id == active?.id && blackHeartSin(m) > 0) lines += info("Black Heart: you may pay 1 Sin Marker for +1 DICE (not counted in the chance)")
-        val lanx = !r.risky && lanxRisky(m)
-        val kind = when { r.risky -> "a Risky Success Roll"; lanx -> "a Success Roll made Risky by Irresistible Delights (Lanx Ciborum Exquisitorum, Court p.35)"; else -> "a Success Roll" }
-        val fail = if (lanx) "nothing happens and the Activation ends" else r.onFail
-        val what = "${r.title} (${r.source}) takes $kind. Success: ${r.onPass}. Failure: $fail."
-        val auto = if (r.risky && m.acedia) "Charm of Acedia: the next Risky Success Roll is an automatic success" else null
-        return tc.engine.rules.Explain.test(r.title, what, lines, net, actionChance(m, r), auto)
-    }
-
-    // ---------- who an attack or ACTION affects: the resolver reads these, and so does the preview ----------
-    /** Swinging Blow (Tenderiser Maul, Mercenaries p.14): one Melee Attack against each enemy within 1", the chosen target first. */
-    fun swingTargets(m: ModelState, t: ModelState): List<ModelState> = listOf(t) + enemiesOf(m).filter { it.id != t.id && near(m, it) }
-
-    /** Living Battering Ram (Sultanate p.16): the models the Brazen Bull rolls against. The book says enemy models; the engine takes every model within 1" (backlog SIM item). */
-    fun ramTargets(m: ModelState): List<ModelState> = models.filter { it.onTable && it.id != m.id && near(it, m) }
-
-    /** A BLAST attack aimed at `t` (Rulebook p.24): the target, then every model the blast reaches if it hits. On a Bombard the others are only taken Down (Sultanate p.9). */
-    fun blastArea(a: ModelState, w: WeaponDef, t: ModelState, radius: Int): Area {
-        val bombard = w.id == "murad-bombard"
-        val others = blastHits(t.pos, radius, a).filter { it.first.id != t.id }.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }
-        val cells = HashSet<Pos>()
-        for (dx in -radius..radius) for (dy in -radius..radius) {
-            val c = Pos(t.pos.x + dx, t.pos.y + dy)
-            if (board.inBounds(c) && (c == t.pos || board.hasLos(t.pos, c))) cells += c
-        }
-        return Area("BLAST $radius\"", cells, listOf(Affected(t, AreaRole.TARGET)) + others, t.pos, radius, "SCATTER" in w.tags)
-    }
-
-    /** The models a Shoot or Fight with `w` at `t` would affect when it reaches more than one model; null for a single-target attack. `cost`: Sin paid for a Burning Inferno. */
-    fun weaponArea(a: ModelState, w: WeaponDef, t: ModelState, cost: Int = 0): Area? = when {
-        w.id == "flame-cannon" -> {
-            val line = flameLine(a, t).toSet()
-            Area("Greek Fire: a 12\" line", line, greekFireVictims(a, t).map { Affected(it, if (it.pos in line) AreaRole.LINE else AreaRole.NEAR_FRIEND) })
-        }
-        w.id == "burning-inferno" -> if (cost > 0) blastArea(a, w, t, cost) else null
-        blastRadius(w) > 0 -> blastArea(a, w, t, blastRadius(w))
-        w.id == "tenderiser-maul" -> swingTargets(a, t).let { v ->
-            Area("Swinging Blow: each enemy within 1\"", v.map { it.pos }.toSet(), v.map { Affected(it, if (it.id == t.id) AreaRole.TARGET else AreaRole.EACH) })
-        }
-        else -> null
-    }
-
-    /** The models a spell or special ACTION would affect when it can reach more than one; null otherwise. */
-    fun castArea(m: ModelState, a: Action.Cast): Area? {
-        val t = a.targetId.takeIf { it >= 0 }?.let { model(it) }
-        return when (a.spell) {
-            "burning-inferno" -> if (t == null) null else blastArea(m, data.weapon("burning-inferno"), t, a.cost)
-            "battering-ram" -> ramTargets(m).let { v -> Area("Living Battering Ram: each model within 1\"", v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.EACH) }) }
-            "raining-blood" -> a.cmd.split(',').filter { it.isNotBlank() }.map { model(it.toInt()) }.let { v ->
-                Area("Raining Blood: ${v.size} enemies within 18\"", v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.MARKERS) })
-            }
-            "rend-the-world" -> {
-                val end = a.cmd.substringBefore(':').split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
-                Area("Rend the World: a line to ${end.x},${end.y}", board.line(m.pos, end).toSet(), lineTouches(m, end).map { Affected(it, AreaRole.LINE) })
-            }
-            "greedy-hearts" -> greedyTakes(m).map { it.first }.distinctBy { it.id }.let { v ->
-                Area("Greedy Hearts: models within 3\" above the Weregild Threshold", v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.MARKERS) })
-            }
-            else -> null
-        }
-    }
-
-    /** The attack a spell or ACTION makes (Burning Inferno, Fool's Reward, Hellfire Spit, a Slavemaster command), or null. */
-    fun castAttack(m: ModelState, a: Action.Cast): CastAttack? {
-        val t = a.targetId.takeIf { it >= 0 }?.let { model(it) } ?: return null
-        return when (a.spell) {
-            "burning-inferno" -> CastAttack(m, data.weapon("burning-inferno"), t, a.cost)
-            "fools-reward" -> CastAttack(m, data.weapon("fools-reward-attack"), t, 0)
-            "hellfire-spit" -> CastAttack(m, HELLFIRE_SPIT, t, 0)
-            "slavemaster" -> a.cmd.split(':').takeIf { it[0] == "fight" || it[0] == "shoot" }?.let { p -> CastAttack(t, data.weapon(p[2]), model(p[1].toInt()), 0) }
-            else -> null
-        }
-    }
-
-    /** Light of Samael (Court, Pride): an Injury Roll for the target with its armour, no Success Roll (as `doCast` makes it). */
-    fun samaelOdds(t: ModelState): tc.engine.dice.AttackOdds =
-        cache.odds(tc.engine.dice.AttackSpec(0, 0, -minOf(3, Resolver.armourOf(data, t.def.key)), autoHit = true))
-
-    /**
-     * The chances for each model in `area`, worked out with the resolver's own dice: the target's attack; for every other model hit by the blast or the
-     * line, the chance the attack hits times its own Injury Roll (no Critical dice, as the resolver rolls it). `w` is null for an ACTION with no weapon.
-     */
-    fun areaOdds(a: ModelState, w: WeaponDef?, area: Area, cost: Int = 0, cast: Action.Cast? = null): List<AffectedOdds> {
-        val target = area.affected.firstOrNull { it.role == AreaRole.TARGET }?.model
-        val pMain = if (w != null && target != null) cache.get(attackContext(a, w, target, infernoPaid = cost)).second.pHit.toDouble() else 1.0
-        return area.affected.map { (v, role) ->
-            val tough = Resolver.hasTough(data, v.def.key) && !v.toughUsed
-            when (role) {
-                AreaRole.TARGET, AreaRole.EACH ->
-                    if (w != null) cache.get(attackContext(a, w, v, infernoPaid = cost)).second.let { o -> AffectedOdds(v, role, o.pHit.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble(), "", tough, o.pWound.toDouble()) }
-                    else { val p = cast?.let { c -> actionRoll(a, c, v) }?.let { actionChance(a, it) } ?: 0.0; AffectedOdds(v, role, p, p, 0.0, "taken Down on a success") }
-                AreaRole.BLAST, AreaRole.NEAR_FRIEND, AreaRole.LINE ->
-                    if (w != null) {
-                        val o = cache.odds(cache.get(attackContext(a, w, v, infernoPaid = cost)).first.spec.copy(autoHit = true))
-                        AffectedOdds(v, role, pMain, pMain * o.pDownOrWorse.toDouble(), pMain * o.pOutOfAction.toDouble(), "", tough, pMain * o.pWound.toDouble())
-                    } else AffectedOdds(v, role, 1.0, 0.0, 0.0, if (cast?.spell == "rend-the-world") "Blood Markers equal to the D6 paired with it" else "")
-                AreaRole.DOWN_ONLY -> AffectedOdds(v, role, pMain, pMain, 0.0, "taken Down, no Injury Roll")
-                AreaRole.MARKERS -> AffectedOdds(v, role, 1.0, 0.0, 0.0, when (cast?.spell) { "raining-blood" -> "+1 Blood Marker"; "greedy-hearts" -> "its markers can be taken"; else -> "" })
-            }
-        }
-    }
-
-    /** Who an attack or ACTION affects and each one's chances, for the calculations panel. */
-    fun explainArea(a: ModelState, area: Area, rows: List<AffectedOdds>, weapon: WeaponDef? = null): tc.engine.rules.Explanation {
-        fun pct(d: Double) = tc.engine.rules.Explain.pct(d)
-        val rules = ArrayList<tc.engine.rules.ExplainLine>()
-        fun info(s: String) = tc.engine.rules.ExplainLine(s, "", null, tc.engine.rules.Kind.INFO)
-        rules += info(area.label)
-        if (area.radius > 0) {
-            rules += info("Rulebook p.24: one Success Roll for the attack. If it hits, every model within ${area.radius}\" of the target with Line of Sight to it is hit, and so is every friend of the attacker within 1\" of an enemy that was hit. Only the target gets the Critical dice.")
-            rules += info("Each other model's chance below is the chance the attack hits times its own Injury Roll.")
-        }
-        if (weapon?.id == "burning-inferno") rules += info("Burning Inferno (Court p.11): the Sin Markers paid set the radius; 2 or more give ARMOUR PIERCING and 3 IGNORE ARMOUR. FIRE places 1 extra Blood Marker on each model hit.")
-        if (area.scatter) rules += info("SCATTER (Rulebook p.27): on a miss the attack moves 7 minus the roll in inches, in a direction your opponent picks. Who a scattered attack hits is not in these numbers.")
-        val people = rows.map { r ->
-            val who = "${r.model.def.name}${if (r.model.side == a.side) " (yours)" else ""}: ${r.role.text}"
-            val odds = if (r.role == AreaRole.MARKERS || (r.role == AreaRole.LINE && weapon == null)) "" else
-                if (r.role == AreaRole.DOWN_ONLY || (weapon == null && r.role == AreaRole.EACH)) " · Down ${pct(r.pDown)}" else " · hit ${pct(r.pHit)} · Down or worse ${pct(r.pDown)} · Out of Action ${pct(r.pOut)}"
-            info(who + odds + (if (r.note.isNotEmpty()) " · ${r.note}" else "") + (if (r.tough) " · TOUGH (first Out of Action becomes Down, not counted)" else ""))
-        }
-        val friends = rows.count { it.model.side == a.side }
-        return tc.engine.rules.Explanation("Who is affected", "${rows.size} model${if (rows.size == 1) "" else "s"}${if (friends > 0) ", $friends of yours" else ""}",
-            listOf(tc.engine.rules.ExplainSection("Area", rules), tc.engine.rules.ExplainSection("Models (${rows.size})", people)))
-    }
-
-
-    // ---------- explanations of the odds (for the UI) ----------
-    private fun diceLine(label: String, n: Int, source: String = "") = tc.engine.rules.ExplainLine(label, source, n, tc.engine.rules.Kind.DICE)
-
-    /** How a test's chance comes about: the dice it starts with, where the extra ones come from, and the roll. `label` is the name `routeTests`, `chargeTests` or `specialTest` gave it. */
-    fun explainTest(m: ModelState, label: String): tc.engine.rules.Explanation {
-        val dice = ArrayList<tc.engine.rules.ExplainLine>()
-        val what = when (label) {
-            "RISKY DASH" -> { dashDiceParts(m).forEach { (l, n) -> dice += diceLine(l, n, m.def.name) }; "Dash: before the extra Movement the model must pass a Risky Success Roll. If it fails, the activation ends." }
-            "RISKY AIM" -> { dice += diceLine("Aim ACTION", 2, m.def.name); "Aim: a Risky Success Roll. On success the next Ranged Attack this activation gets +2 DICE to hit." }
-            "RISKY TREAT" -> { if ("expert-medic" in m.def.abilities) dice += diceLine("Expert Medic", 2, m.def.name); if (holyWater(m)) dice += diceLine("Holy Water of Lalibela", 1, m.def.name); "Treat: a Risky Success Roll to remove Blood Markers from a friendly model." }
-            "RISKY ARISE" -> { if (holyWater(m)) dice += diceLine("Holy Water of Lalibela", 1, m.def.name); "Arise and be Healed!: a Risky Success Roll. On success a friendly model within 3\" (or the caster) stands up and loses up to D3 Blood Markers." }
-            "RISKY SERPENTS" -> "Away Serpents!: a Risky Success Roll, -1 DICE against a model on a base of 40mm or more. On success the enemy model within 12\" is taken Down."
-            "SET MINE" -> { dice += diceLine("Set Mine", 2, m.def.name); "Set Mine: a Success Roll to place the mine." }
-            "RISKY CLIMB" -> "Climbing a sheer surface (a step of more than 1\"): a Risky Success Roll. A failure ends the activation and the model may fall."
-            "RISKY WIRE" -> "Entering Dangerous ground (barbed wire): a Risky Success Roll. A failure ends the activation."
-            "CHARGE OF HATRED" -> "Charge of Hatred: charging a target that is not the closest enemy in sight needs a Risky Success Roll."
-            "DIVING CHARGE" -> "Diving Charge: a Risky Success Roll for the landing. A failure ends the activation. A success gives +1 DICE to hit."
-            "RISKY PRAYER" -> "God Is With Us: a Risky Success Roll."
-            "RISKY FORTIFY" -> "Fortify: a Risky Success Roll."
-            "DEFUSE MINE" -> "Defuse Mine (Prussia p.29): the Combat Engineer halts at the mine and takes a Risky Success Roll. A success removes the mine; a failure ends the move and the Activation."
-            else -> "A Risky Success Roll: a failure ends the activation."
-        }
-        if (m.id == active?.id && "black-heart" in m.def.abilities && "black-heart" !in m.spellsCast && spellBlood(m.side) > 0)
-            dice += tc.engine.rules.ExplainLine("Black Heart: may pay 1 Sin Marker for +1 DICE (not counted in the chance shown)", m.def.name, null, tc.engine.rules.Kind.INFO)
-        val net = dice.filter { it.kind == tc.engine.rules.Kind.DICE }.sumOf { it.amount ?: 0 }
-        val title = label.lowercase().replaceFirstChar { it.uppercase() }
-        return tc.engine.rules.Explain.test(title, what, dice, net, if (m.acedia) 1.0 else SuccessRoll.passChance(net).toDouble(),
-            if (m.acedia) "Charm of Acedia: the next Risky Success Roll is an automatic success" else null)
-    }
-
-    /** How the chance of reaching a target with a charge is worked out. */
-    fun explainCharge(m: ModelState, plan: Plan, target: ModelState? = null): tc.engine.rules.Explanation {
-        val hatred = "charge-of-hatred" in m.def.abilities
-        val bulky = bulkyCharge(m)
-        val shock = "shock-charge" in m.def.abilities
-        val none = noChargeBonus(m)
-        val standing = active?.id == m.id && act.standingUp
-        val rule = when {
-            hatred -> "Charge of Hatred: the model always charges 12\" (no Charge Bonus roll)"
-            none -> "HEAVY weapon: no Charge Bonus"
-            bulky -> "Charge Bonus: roll 1D6 and halve it, rounded up (BULKY)"
-            shock && indolent(m) -> "Charge Bonus: roll 2D3 and keep the highest (Shock Charge; Indolent Elites of the Hungering Throne roll D3)"
-            shock -> "Charge Bonus: roll 2D6 and keep the highest (Shock Charge)"
-            indolent(m) -> "Charge Bonus: roll 1D3 and add it, in inches, to the Movement (Indolent Elites of the Hungering Throne)"
-            else -> "Charge Bonus: roll 1D6 and add it, in inches, to the Movement"
-        }
-        val bonuses = chargeBonuses(m)
-        val ok = bonuses.count { b -> var total = minOf(12, if (hatred) 12 else moveStat(m) + b); if (standing) total /= 2; total >= plan.cost }
-        val notes = ArrayList<String>()
-        if (plan.dive) notes += "Diving Charge: the landing is a separate Risky roll (shown below)"
-        val evading = target?.let { evadeOdds(m, it) }
-        if (target != null && evading != null) notes += "SKIRMISHER: ${target.def.name} is expected to evade D3\" first, leaving about ${Math.round(evading * 100)}% to reach it. The figures below are without the evade"
-        return tc.engine.rules.Explain.charge("Charge reach", plan.cost, moveStat(m), rule, 12, standing, bonuses.size, ok, notes)
-    }
-
     /** Falling 3" or more: an Injury Roll with +1 INJURY DICE for every 3" (none for FLYING models, which never fall). */
     private fun fallInjury(m: ModelState, inches: Int, rng: Rng) {
         if (inches < 3) return
@@ -2078,7 +1797,7 @@ class GameState(
     private fun blastVictims(c: Pos, radius: Int, a: ModelState): List<ModelState> = blastHits(c, radius, a).map { it.first }
 
     /** [blastVictims] with the reason each model is hit: inside the radius (BLAST) or a friend of the attacker within 1" of an enemy hit (NEAR_FRIEND). */
-    private fun blastHits(c: Pos, radius: Int, a: ModelState): List<Pair<ModelState, AreaRole>> {
+    internal fun blastHits(c: Pos, radius: Int, a: ModelState): List<Pair<ModelState, AreaRole>> {
         val inside = models.filter { it.onTable && cheb(it.pos, c) <= radius && (cheb(it.pos, c) == 0 || board.hasLos(c, it.pos)) }
         val enemiesHit = inside.filter { it.side != a.side }
         val extra = models.filter { it.onTable && it.side == a.side && it !in inside && enemiesHit.any { e -> near(e, it) } }

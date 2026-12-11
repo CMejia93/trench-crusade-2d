@@ -25,7 +25,21 @@ import tc.engine.sim.Status
 import tc.engine.sim.Warband
 import tc.engine.sim.WrapOption
 import tc.engine.sim.cheb
+import tc.engine.sim.actionChance
+import tc.engine.sim.actionRoll
+import tc.engine.sim.areaOdds
 import tc.engine.sim.blackHeartSin
+import tc.engine.sim.castArea
+import tc.engine.sim.castAttack
+import tc.engine.sim.chargeTests
+import tc.engine.sim.explainAction
+import tc.engine.sim.explainArea
+import tc.engine.sim.explainCharge
+import tc.engine.sim.explainTest
+import tc.engine.sim.notSimulatedRolls
+import tc.engine.sim.routeTests
+import tc.engine.sim.samaelOdds
+import tc.engine.sim.weaponArea
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
 
