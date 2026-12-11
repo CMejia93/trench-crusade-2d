@@ -9,3 +9,6 @@ check-request.txt
 *.jks
 *.keystore
 keystore.properties
+.kotlin/
+*.bundle
+git-check.log
