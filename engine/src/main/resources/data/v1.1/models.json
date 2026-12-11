@@ -367,7 +367,8 @@
     "goaded-forth"
    ],
    "keywords": [
-    "THE COURT"
+    "THE COURT",
+    "UNPROMOTABLE"
    ],
    "unmodeled": []
   },
@@ -390,7 +391,8 @@
     "goaded-forth"
    ],
    "keywords": [
-    "THE COURT"
+    "THE COURT",
+    "UNPROMOTABLE"
    ],
    "unmodeled": []
   },
@@ -414,7 +416,8 @@
     "THE COURT",
     "DEMONIC",
     "FEAR",
-    "FLYING"
+    "FLYING",
+    "LIMITED POTENTIAL"
    ],
    "armour": 2,
    "max": 3
@@ -438,7 +441,8 @@
    ],
    "keywords": [
     "THE COURT",
-    "DEMONIC"
+    "DEMONIC",
+    "UNPROMOTABLE"
    ],
    "unmodeled": []
   },
@@ -463,7 +467,8 @@
    ],
    "keywords": [
     "THE COURT",
-    "DEMONIC"
+    "DEMONIC",
+    "UNPROMOTABLE"
    ],
    "unmodeled": []
   },
@@ -499,7 +504,8 @@
     "STRONG",
     "TOUGH",
     "NEGATE CUMBERSOME",
-    "NEGATE DIFFICULT TERRAIN"
+    "NEGATE DIFFICULT TERRAIN",
+    "LIMITED POTENTIAL"
    ],
    "armour": 3,
    "max": 1

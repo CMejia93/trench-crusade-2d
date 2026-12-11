@@ -84,3 +84,4 @@ Everything below is described in the compendium and flagged by the app as not ap
 
 ## Not covered by this audit
 The compendium's cover, history and credits (pp.1-5), and the Mercenaries the Court may hire (Goetic Warlock, Scripture Guardian, Sin Eater): their entries are in `Mercenaries-Compendium.pdf` and are audited in `docs/mercenaries-audit-v1.1.md` (M1-M9, fixed in commit 94).
+- **2026-12-11, campaign Keywords (Sipahi/Pit Locust conversation).** Rule, pp.14-15: the Pit Locust and the Desecrated Saint have LIMITED POTENTIAL; the Wretched of the Court and Yoke Fiends are UNPROMOTABLE. Was: missing from the data. Now: on `pit-locust`, `desecrated-saint`, `wretched`, `wretched-arquebus`, `yoke-fiend`, `yoke-fiend-muzzled` (display only; no engine rule reads them, both are campaign Keywords). Test: `CourtAbilityKitTest`.

@@ -132,4 +132,9 @@ class CourtAbilityKitTest {
         assertTrue(yf(errs("praetor+great-hammer-maul+reinforced-armour" to 1, "$k34+trench-knife" to 1, variant = "greed")).isEmpty(), "35 is enough")
         assertTrue(yf(errs("praetor+great-hammer-maul+reinforced-armour" to 1, k34 to 1, variant = "greed")).any { "at least 35" in it && "(it costs 34)" in it })
     }
+
+    @Test fun `campaign Keywords printed on the Court profiles - Pit Locust and Desecrated Saint LIMITED POTENTIAL, Wretched and Yoke Fiends UNPROMOTABLE (pp14-15)`() {
+        for (id in listOf("pit-locust", "desecrated-saint")) assertTrue("LIMITED POTENTIAL" in data.model(id).keywords, id)
+        for (id in listOf("wretched", "wretched-arquebus", "yoke-fiend", "yoke-fiend-muzzled")) assertTrue("UNPROMOTABLE" in data.model(id).keywords, id)
+    }
 }
