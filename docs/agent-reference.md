@@ -49,7 +49,7 @@ Rules live in JSON, not code, where possible: `engine/src/main/resources/data/v1
 - One class while working: `--tests '*PrussiaV11Test'` (seconds).
 - Slow classes before a commit: `:engine:testAll --tests '*CourtSinTest' --tests '*.SimTest' --tests '*CourtTest' --tests '*AntiochTest' --tests '*FullGameStressTest' --tests '*ScenarioTest'` (about 7 min; 102 slow tests).
 - App compile: on the user's PC through `check-request.txt` (see above), only when the rule in "Android SDK" says it is needed.
-- Run long builds in the background (`nohup ... > build.log 2>&1 &`), never two Gradle builds at once; read failures from `engine/build/test-results/test/*.xml`, not from the full console output.
+- Run Gradle in the foreground with a long timeout (up to 10 minutes; the quick suite takes about 4, the slow classes about 7) and the output in a file (`> build.log 2>&1`), so one call waits for the result instead of polling; never two Gradle builds at once. Read results with `python3 tools/testsum.py` (it reads `engine/build/test-results/*/*.xml`), not from the console output. While working run single classes; run the quick suite and the slow classes once, before delivering (since 2026-12-11).
 - Test names must not contain '.'; tag a test `slow` if it plays more than a handful of whole games. `docs/testing.md` has the details (its test counts are stale).
 - Each rule fix gets a test that cites the compendium rule; shared helpers are in `TestShared`, `ScriptedRng`, `SeededRng`, the `Board(w,h,cells)` helper and `Simulator.newGameUndeployed(...)`.
 - Kotlin gotcha: `/*` inside a KDoc comment opens a nested comment (never write `docs/*-x.md` in a comment).
