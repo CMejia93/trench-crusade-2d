@@ -72,3 +72,15 @@ Already correct: the Warlock's Necrotic Gaze and Goetic Portal are Powers (spell
 | X2 | Sipahi Automaton Cavalry (Sultanate p.19): 110 ducats with the Mamluk Faris Battlekit. | 177 ducats. | 110; see `sultanate-audit-v1.1.md` (K8). |
 
 Nothing new is "not simulated".
+
+## Innate kit missing (2026-12-11, conversation 5)
+| Rule | Was | Now |
+|---|---|---|
+| Goetic Warlock "always has Reinforced Armour and Flaying Iron Claws" (p.13) | Claws only; the -2 sat in the profile's `armour` | Reinforced Armour in its gear, profile `armour` 0: still -2 |
+| Sin Eater "always has Reinforced Armour, a Combat Helmet, and a Tenderiser Maul" (p.14) | Maul only, -2 in the profile | Armour and Helmet in its gear, profile 0 |
+| Scripture Guardian "always has Reinforced Armour, Combat Helmet, and Vengeful Scripture" (p.12) | Scripture only (fixed), -2 in the profile | Armour and Helmet fixed too; `totalCost` charges a Mercenary nothing for its fixed kit, so it still pays 7 Glory plus the Melee Weapons it buys |
+| Combat Biologist "always has Standard armour, Gas Grenades, a Gas Mask, and a Vivisector" (p.9) | no Armour, -1 in the profile | Standard Armour in its gear, profile 0 |
+| Observer "always has Standard Armour, a Combat Helmet, a Gas Mask, a Medi-kit, and a Spear of the Synod" (p.10) | no Armour, -1 in the profile | Standard Armour in its gear, profile 0 |
+
+The Warlock's Necrotic Gaze and Goetic Portal ("always has ... cannot lose or replace", p.13) are tagged INNATE like Burning Inferno. No price,
+Armour or Glory changes; the simulator played the Armour already (from the profile). Test: `MercenaryV11Test`.

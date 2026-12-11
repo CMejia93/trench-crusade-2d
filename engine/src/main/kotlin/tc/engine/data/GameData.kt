@@ -89,7 +89,11 @@ class GameData private constructor(
     fun totalCost(m: ModelDef): Int =
         // a Mercenary whose kit is all INNATE (not the Scripture Guardian, which buys melee weapons) pays only its Glory price: its kit has no ducat cost
         if ("MERCENARY" in m.keywords && m.fixed.isEmpty()) m.baseCost else
-        m.baseCost + weaponsOf(m).sumOf { it.cost } + gearOf(m).sumOf { it.cost } + abilitiesOf(m).sumOf { it.cost }
+        // a Mercenary's fixed kit is INNATE and inside its Glory price (Mercenaries p.5): the Scripture Guardian's Armour and Helmet cost no ducats
+        ("MERCENARY" in m.keywords).let { merc ->
+            m.baseCost + weaponsOf(m).filter { !merc || it.id !in m.fixed }.sumOf { it.cost } + gearOf(m).filter { !merc || it.id !in m.fixed }.sumOf { it.cost } +
+                abilitiesOf(m).sumOf { it.cost }
+        }
 
     /** Glory Points (the book's ☼) a model costs: its own price plus its weapons, gear and abilities. */
     fun gloryCost(m: ModelDef): Int =

@@ -655,7 +655,9 @@ object Rosters {
         if (moles > moleMax) err("Trench Moles: at most $moleMax (you have $moles)")
         for (d in entries.distinctBy { it.key }) {
             val kitIds = d.gear + d.weapons + d.abilities
-            for (id in kitIds.distinct()) {
+            // the entry's fixed kit is printed on it (a Scripture Guardian's Reinforced Armour, Mercenaries p.12), not bought under a restriction
+            val fixedKit = data.models.getValue(d.id).fixed
+            for (id in kitIds.distinct().filter { it !in fixedKit }) {
                 val tags = data.rules[id]?.tags ?: data.weapons[id]?.tags ?: continue
                 val name = data.rules[id]?.name ?: data.weapons[id]!!.name
                 val req = tags.firstOrNull { it.startsWith("REQ:") }?.removePrefix("REQ:")?.split('+') ?: continue

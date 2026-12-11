@@ -79,6 +79,31 @@ class MercenaryV11Test {
         assertFalse(Rosters.isInnate(data, data.models.getValue("scripture-guardian"), "sword-axe"))
     }
 
+    @Test fun `Mercenaries carry the Armour and Helmets their entries always have, at the printed Armour and price (pp8-14)`() {
+        // "always has" (Goetic Warlock p.13, Sin Eater p.14, Scripture Guardian p.12, Combat Biologist p.9, Observer p.10); the Injury Modifier of a
+        // Mercenary's Armour is in its profile (p.5), so the item carries it now and the printed Armour Characteristic is unchanged
+        val kit = mapOf(
+            "goetic-warlock" to (listOf("reinforced-armour") to 2), "sin-eater" to (listOf("reinforced-armour", "combat-helmet") to 2),
+            "scripture-guardian" to (listOf("reinforced-armour", "combat-helmet") to 2), "scripture-guardian-antioch" to (listOf("reinforced-armour", "combat-helmet") to 2),
+            "scripture-guardian-sultanate" to (listOf("reinforced-armour", "combat-helmet") to 2),
+            "combat-biologist-antioch" to (listOf("standard-armour") to 1), "combat-biologist-sultanate" to (listOf("standard-armour") to 1),
+            "observer" to (listOf("standard-armour") to 1),
+        )
+        for ((id, v) in kit) {
+            val (items, armour) = v
+            val bare = Rosters.bareKey(data, id)
+            assertTrue(data.model(bare).gear.containsAll(items), "$id: ${data.model(bare).gear}")
+            items.forEach { assertTrue(Rosters.isInnate(data, data.models.getValue(id), it), "$id $it stays on") }
+            assertEquals(armour, Resolver.armourOf(data, bare), "$id Armour -$armour")
+        }
+        // the Guardian still pays only its Glory and the Melee Weapons it buys: nothing for its fixed Armour, Helmet and Scripture
+        val g = data.model(Rosters.bareKey(data, "scripture-guardian"))
+        assertEquals(g.weapons.filter { it != "vengeful-scripture" }.sumOf { data.weapon(it).cost }, data.totalCost(g))
+        assertEquals(7, data.gloryCost(g))
+        assertEquals(0, data.totalCost(data.model("sin-eater")))
+        assertEquals(emptyList(), errs("praetor" to 1, "scripture-guardian" to 1, "sin-eater" to 1))
+    }
+
     // ---- M4 Necrotic Gaze is a Ranged Attack -------------------------------------------------------------------------------------------------
     @Test fun `Necrotic Gaze takes the long-range penalty beyond 12 inches`() {
         val near = game(Triple(0, "goetic-warlock", p(2, 2)), Triple(1, "azeb-skirmisher", p(10, 2)))

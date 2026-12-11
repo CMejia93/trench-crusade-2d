@@ -783,11 +783,13 @@
    "ranged": 1,
    "melee": 1,
    "baseCost": 0,
-   "armour": 2,
+   "armour": 0,
    "weapons": [
     "flaying-iron-claws"
    ],
-   "gear": [],
+   "gear": [
+    "reinforced-armour"
+   ],
    "abilities": [
     "fear-innate",
     "barbed-embrace",
@@ -814,13 +816,16 @@
    "ranged": 2,
    "melee": 1,
    "baseCost": 0,
-   "armour": 2,
+   "armour": 0,
    "weapons": [
     "sword-axe",
     "trench-club",
     "vengeful-scripture"
    ],
-   "gear": [],
+   "gear": [
+    "reinforced-armour",
+    "combat-helmet"
+   ],
    "abilities": [
     "slow",
     "negate-fear"
@@ -833,7 +838,9 @@
     "NEGATE SHRAPNEL"
    ],
    "fixed": [
-    "vengeful-scripture"
+    "vengeful-scripture",
+    "reinforced-armour",
+    "combat-helmet"
    ],
    "max": 1,
    "glory": 7
@@ -848,13 +855,16 @@
    "ranged": 2,
    "melee": 1,
    "baseCost": 0,
-   "armour": 2,
+   "armour": 0,
    "weapons": [
     "sword-axe",
     "trench-club",
     "vengeful-scripture"
    ],
-   "gear": [],
+   "gear": [
+    "reinforced-armour",
+    "combat-helmet"
+   ],
    "abilities": [
     "slow",
     "negate-fear"
@@ -867,7 +877,9 @@
     "NEGATE SHRAPNEL"
    ],
    "fixed": [
-    "vengeful-scripture"
+    "vengeful-scripture",
+    "reinforced-armour",
+    "combat-helmet"
    ],
    "max": 1,
    "glory": 7
@@ -882,13 +894,16 @@
    "ranged": 2,
    "melee": 1,
    "baseCost": 0,
-   "armour": 2,
+   "armour": 0,
    "weapons": [
     "sword-axe",
     "trench-club",
     "vengeful-scripture"
    ],
-   "gear": [],
+   "gear": [
+    "reinforced-armour",
+    "combat-helmet"
+   ],
    "abilities": [
     "slow",
     "negate-fear"
@@ -901,7 +916,9 @@
     "NEGATE SHRAPNEL"
    ],
    "fixed": [
-    "vengeful-scripture"
+    "vengeful-scripture",
+    "reinforced-armour",
+    "combat-helmet"
    ],
    "max": 1,
    "glory": 7
@@ -916,12 +933,15 @@
    "ranged": null,
    "melee": 2,
    "baseCost": 0,
-   "armour": 2,
+   "armour": 0,
    "weapons": [
     "tenderiser-maul",
     "tenderiser-maul-crushing"
    ],
-   "gear": [],
+   "gear": [
+    "reinforced-armour",
+    "combat-helmet"
+   ],
    "abilities": [
     "fear-innate",
     "tough",
@@ -1252,13 +1272,14 @@
    "ranged": 0,
    "melee": 1,
    "baseCost": 0,
-   "armour": 1,
+   "armour": 0,
    "weapons": [
     "vivisector",
     "gas-grenade"
    ],
    "gear": [
-    "gas-mask"
+    "gas-mask",
+    "standard-armour"
    ],
    "abilities": [
     "negate-fear",
@@ -1283,13 +1304,14 @@
    "ranged": 0,
    "melee": 1,
    "baseCost": 0,
-   "armour": 1,
+   "armour": 0,
    "weapons": [
     "vivisector",
     "gas-grenade"
    ],
    "gear": [
-    "gas-mask"
+    "gas-mask",
+    "standard-armour"
    ],
    "abilities": [
     "negate-fear",
@@ -1314,14 +1336,15 @@
    "ranged": 1,
    "melee": 2,
    "baseCost": 0,
-   "armour": 1,
+   "armour": 0,
    "weapons": [
     "spear-of-the-synod"
    ],
    "gear": [
     "combat-helmet",
     "gas-mask",
-    "medi-kit"
+    "medi-kit",
+    "standard-armour"
    ],
    "abilities": [
     "temporal-fugue",
