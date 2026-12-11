@@ -241,7 +241,7 @@ class GameState(
 ) {
     /** The table. It changes only when an Altar of Torment is set up (the board object itself is never altered, a copy with the piece on it replaces it). */
     var board: Board = startBoard
-        private set
+        internal set
     var turn = 0
     internal var acediaActive = false
     private var lureCaller: ModelState? = null
@@ -334,134 +334,16 @@ class GameState(
     fun goadedForth(m: ModelState) =
         if ("goaded-forth" in m.def.abilities && models.any { it.alive && it.side == m.side && it.def.id.startsWith("yoke-fiend") && cheb(it.pos, m.pos) <= 8 && board.hasLos(m.pos, it.pos) }) 1 else 0
 
-    // ---------- Desecrated Saint auras (the Sin is carried by the aura ability) ----------
-    private fun saintsWith(aura: String) = models.filter { it.alive && aura in it.def.abilities }
     // 1.1: the per-sin auras (Wrath, Envy, Lust, Pride, Sloth, Gluttony, Greed) are replaced by Aura of Sin on every Desecrated Saint.
     /** Court Sin warbands (October Rules Review): the abilities of a side, for the rules a whole warband has. */
     private val sideAbilities by lazy { (0..1).map { side -> models.filter { it.side == side }.flatMap { it.def.abilities }.toSet() } }
     fun sideHas(side: Int, id: String) = id in sideAbilities[side]
     /** A Sin warband replaces Mortal Suffering with a rule of its own. */
-    private val mortalSufferingOff by lazy { (0..1).map { side -> sideAbilities[side].any { data.rules[it]?.tags?.contains("NO-MORTAL-SUFFERING") == true } } }
-    /** Seething Heat (Wrath): +1 DICE on Melee Attacks and Dash rolls within 8" of a friendly Desecrated Saint, the Saint included. */
-    fun wrathAura(m: ModelState) = if (saintsWith("seething-heat").any { it.side == m.side && cheb(it.pos, m.pos) <= 8 }) 1 else 0
-    /** Penetrating Gaze (Lust): enemies within 4" of the Saint add no -INJURY MODIFIER from armour (IMPERVIOUS armour still counts). */
-    fun lustNegates(t: ModelState) = saintsWith("penetrating-gaze").any { it.side != t.side && cheb(it.pos, t.pos) <= 4 }
-    /** Soporific Smog (Sloth): enemies within 8" of the Saint treat Minor Hit as Down. */
-    fun slothAura(t: ModelState) = saintsWith("soporific-smog").any { it.side != t.side && cheb(it.pos, t.pos) <= 8 }
-    /**
-     * Maw of Comparison (Envy, p.29): an enemy within 6" of the Saint cannot charge a model that has another friendly model within 1", does not treat such a model as an
-     * interposing enemy, and draws no free strike from it on a charge move (a charge never provokes one in this engine, so that part has nothing to remove).
-     */
-    private fun envyBlocks(m: ModelState, t: ModelState) = saintsWith("maw-of-comparison").any { it.side != m.side && cheb(it.pos, m.pos) <= 6 } &&
-        models.any { it.side == t.side && it.id != t.id && it.onTable && near(it, t) }
-    /** Places Blessing Markers (a model never holds more than 6) and returns how many were placed. */
-    /** Tabot, Virtuous Rewards (Abyssinia): each time a friendly ACTION removes Blood Markers from friends, every friendly model with a Tabot gets a Blessing Marker. */
-    private fun virtuousRewards(by: ModelState) {
-        for (c in models.filter { it.side == by.side && it.onTable && it.alive && data.gearOf(it.def).any { g -> "TABOT" in g.tags } }) {
-            addBlessing(c, 1); note("  Tabot (Virtuous Rewards): ${name(c)} gains a Blessing Marker")
-        }
-    }
-    fun addBlessing(m: ModelState, n: Int = 1): Int { val before = m.blessing; m.blessing += n; return m.blessing - before }
-    /** Default policy for spending Blessing Markers on a Success Roll: spend while one more DICE is worth it (more readily on Risky rolls, which end the activation when they fail). */
-    fun autoBlessingRoll(m: ModelState, dice: Int, risky: Boolean): Int {
-        val need = if (risky) 0.10 else 0.18
-        var j = 0
-        while (j < m.blessing && SuccessRoll.passChance(dice + j + 1).toDouble() - SuccessRoll.passChance(dice + j).toDouble() >= need) j++
-        return j
-    }
-    /** Default policy for spending Blessing Markers on an Injury Roll: up to 3, while the dice pool is not already hopeless for the attacker. */
-    fun autoBlessingInjury(t: ModelState, injuryDice: Int): Int = minOf(t.blessing, 3, (injuryDice + 3).coerceAtLeast(0))
-    /** Spends Blessing Markers on a Success Roll for [m] (the side's chooser decides) and returns the new dice. */
-    internal fun blessRoll(m: ModelState, dice: Int, risky: Boolean, what: String): Int {
-        if (m.blessing <= 0) return dice
-        val j = (choosers[m.side]?.spendBlessingOnRoll(this, m, dice, risky, what) ?: autoBlessingRoll(m, dice, risky)).coerceIn(0, m.blessing)
-        if (j > 0) { m.blessing -= j; note("  ${name(m)} spends $j Blessing Marker(s): +$j DICE"); rollNote("Blessing Markers spent", m.def.name, j) }
-        return dice + j
-    }
-    /** The Weregild Threshold (Golden Seat of Greed) of the current Turn, in ducats. */
-    fun weregildThreshold() = when { turn <= 1 -> 100; turn == 2 -> 80; turn == 3 -> 60; else -> 40 }
-    /** A model's worth in ducats; null for Mercenaries paid in Glory (neither above nor below the Threshold). */
-    /** Amass Wealth (Greed): enemy models within 8" of the Saint count the Threshold as half its value. */
-    fun thresholdFor(t: ModelState): Int =
-        if (saintsWith("amass-wealth").any { it.side != t.side && cheb(it.pos, t.pos) <= 8 }) weregildThreshold() / 2 else weregildThreshold()
-    /**
-     * Lustful (Lust, p.25): an enemy gets -1 DICE on every Success Roll while an unmuzzled Lustful Yoke Fiend is within 1" of it and the friendly Yoke Fiends within 1"
-     * of the enemy (that Fiend included) outnumber the enemy's other models within 1" of it.
-     */
-    fun lustfulPenalty(e: ModelState): Int = if (models.any { f ->
-        f.onTable && f.alive && f.side != e.side && "lustful" in f.def.abilities && near(f, e) &&
-            models.count { it.onTable && it.alive && it.side == f.side && it.def.id.startsWith("yoke-fiend") && near(it, e) } >
-            models.count { it.onTable && it.alive && it.side == e.side && it.id != e.id && near(it, e) }
-    }) -1 else 0
-    /** Every terrain piece (solid cells of one kind joined edge to edge, up to 8" x 8") that a model standing at `p` is in contact with. */
-    private fun piecesAt(p: Pos): List<Set<Pos>> {
-        val out = ArrayList<Set<Pos>>()
-        for (c in board.neighbors(p) + p) {
-            if (out.any { c in it }) continue
-            val kind = board.at(c)
-            if (kind != Terrain.COVER && kind != Terrain.BLOCKER && kind != Terrain.WALL) continue
-            val seen = HashSet<Pos>(); val todo = ArrayDeque<Pos>(); todo += c; seen += c
-            while (todo.isNotEmpty()) { val q = todo.removeFirst(); for (n in board.neighbors(q)) if (n !in seen && board.at(n) == kind) { seen += n; todo += n } }
-            if (seen.maxOf { it.x } - seen.minOf { it.x } + 1 <= 8 && seen.maxOf { it.y } - seen.minOf { it.y } + 1 <= 8) out += seen
-        }
-        return out
-    }
-    /**
-     * Leeching Presence (Gluttony, p.32): an enemy model in contact with the same terrain piece (up to 8" x 8") as a Desecrated Saint that is in contact with it
-     * gets -1 DICE on its Success Rolls.
-     */
-    fun leechPenalty(e: ModelState): Int {
-        if (!sideHas(1 - e.side, "leeching-presence")) return 0
-        val mine = piecesAt(e.pos).ifEmpty { return 0 }
-        return if (models.any { s -> s.onTable && s.alive && s.side != e.side && "leeching-presence" in s.def.abilities && piecesAt(s.pos).any { it in mine } }) -1 else 0
-    }
-    /** Lanx Ciborum Exquisitorum: a model without BLACK GRAIL or DEMONIC within 8" of an enemy's bearer makes its Success Rolls Risky. */
-    private fun lanxCarriers(side: Int) = models.filter { it.side == side && it.onTable && it.alive && data.gearOf(it.def).any { g -> g.id == "lanx-ciborum-exquisitorum" } }
-    private fun lanxAffects(m: ModelState) = "DEMONIC" !in m.def.keywords && "BLACK GRAIL" !in m.def.keywords
-    fun lanxRisky(m: ModelState) = lanxAffects(m) && lanxCarriers(1 - m.side).any { cheb(it.pos, m.pos) <= 8 }
-    /** A Success Roll the Lanx made Risky has failed: the activation ends. */
-    private fun lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { act.ended = true; note("  Irresistible Delights: the failed Success Roll was Risky; ${name(m)}'s activation ends") } }
-    /**
-     * Irresistible Delights: when a bearer activates, every other model within 8" without BLACK GRAIL or DEMONIC makes a forced move of 3" straight toward it, nearest first
-     * (free strikes as for any forced move). Climbs of more than 1" and drops stop the move; Dangerous ground and Diving Charges are not simulated.
-     */
-    private fun lanxPull(m: ModelState, rng: Rng) {
-        for (t in models.filter { it.onTable && it.alive && it.id != m.id && lanxAffects(it) && cheb(it.pos, m.pos) <= 8 }.sortedBy { cheb(it.pos, m.pos) }) {
-            var moved = 0
-            while (moved < 3 && !over && t.alive && !near(t, m) && t.status != Status.OUT) {
-                val here = cheb(t.pos, m.pos)
-                val next = board.neighbors(t.pos).filter { n -> board.passable(n) && !crowded(n, t) && !board.dangerous(n) && !climbs(t.pos, n) && !falls(t.pos, n) && cheb(n, m.pos) < here }
-                    .minWithOrNull(compareBy({ cheb(it, m.pos) }, { Math.abs(it.x - m.pos.x) + Math.abs(it.y - m.pos.y) })) ?: break
-                if (!forcedStep(t, next, rng)) break
-                moved++
-            }
-            if (moved > 0) note("  Irresistible Delights: ${name(t)} is drawn $moved\" toward ${name(m)}")
-        }
-    }
+    internal val mortalSufferingOff by lazy { (0..1).map { side -> sideAbilities[side].any { data.rules[it]?.tags?.contains("NO-MORTAL-SUFFERING") == true } } }
     /** Part a Path (Ostentatious Ornamentation): the terrain pieces a bearer is in contact with (not Impassable ones), as (bearer, cells). Remembered until a bearer moves, dies or is chewed up. */
-    private var pathKey = 0
-    private var pathCells: List<Pair<ModelState, Set<Pos>>> = emptyList()
-    private val pathCarriers by lazy { models.filter { data.gearOf(it.def).any { g -> g.id == "ostentatious-ornamentation" } } }
-    private fun partedPaths(): List<Pair<ModelState, Set<Pos>>> {
-        if (pathCarriers.isEmpty()) return emptyList()
-        val live = pathCarriers.filter { it.onTable && it.alive && data.gearOf(it.def).any { g -> g.id == "ostentatious-ornamentation" } }
-        val key = live.fold(17) { h, c -> h * 31 + c.id * 1009 + c.pos.x * 53 + c.pos.y }
-        if (key != pathKey) { pathKey = key; pathCells = live.map { c -> c to piecesAt(c.pos).filter { piece -> piece.none { board.at(it) == Terrain.WALL } }.flatten().toSet() } }
-        return pathCells
-    }
-    /** Worth the Weregild Threshold (as Amass Wealth may have halved it) or more in ducats; Mercenaries paid in Glory are neither above nor below it. */
-    fun aboveThreshold(t: ModelState): Boolean = ducatValue(t)?.let { it >= thresholdFor(t) } == true
-    private fun ducatValue(t: ModelState): Int? = if (t.def.baseCost == 0 && t.def.glory > 0) null else data.totalCost(t.def)
-    /** Non Pavebo (Pride): standing in Open terrain with nothing that would give COVER within reach. */
-    private fun exposed(m: ModelState): Boolean =
-        board.at(m.pos) == Terrain.OPEN && !coverKeyword(m) && (-1..1).none { dx -> (-1..1).any { dy -> val p = Pos(m.pos.x + dx, m.pos.y + dy); board.inBounds(p) && board.at(p).let { tt -> tt == Terrain.COVER || tt == Terrain.BLOCKER } } }
-    /** Aura of Sin: an enemy model within 6" of a Desecrated Saint does not count as friendly for abilities of its own side. */
-    fun underAuraOfSin(x: ModelState) = saintsWith("aura-of-sin").any { it.side != x.side && cheb(it.pos, x.pos) <= 6 }
-    /** Totemic: a friendly DEMONIC model activating within 1" of another friendly Desecrated Saint gains a Sin Marker. */
-    private fun totemicSin(m: ModelState) {
-        if ("DEMONIC" !in m.def.keywords) return
-        if (saintsWith("totemic").any { it.side == m.side && it.id != m.id && near(it, m) }) { m.sin++; note("Totemic: ${name(m)} gains a Sin Marker (${m.sin})") }
-    }
+    internal var pathKey = 0
+    internal var pathCells: List<Pair<ModelState, Set<Pos>>> = emptyList()
+    internal val pathCarriers by lazy { models.filter { data.gearOf(it.def).any { g -> g.id == "ostentatious-ornamentation" } } }
     /** PILGRIM models without ELITE (and Envious Yoke Fiends) must end a Dash as close as possible to an enemy that was visible when it began. */
     fun pilgrimBound(m: ModelState) = "PILGRIM" in m.def.keywords && "ELITE" !in m.def.keywords
     fun dashCells(m: ModelState, allowance: Int, cells: Set<Pos> = moveCells(m, allowance)): Set<Pos> {
@@ -493,7 +375,7 @@ class GameState(
     fun blastRadius(w: WeaponDef): Int = w.tags.firstOrNull { it.startsWith("BLAST") }?.substringAfter(' ')?.toIntOrNull() ?: 0
     fun fireteamOf(m: ModelState): String? = m.def.abilities.firstNotNullOfOrNull { a -> data.rules[a]?.tags?.firstOrNull { it.startsWith("FIRETEAM:") }?.removePrefix("FIRETEAM:") }
     fun concentrated(a: ModelState, t: ModelState): Boolean = fireteamOf(a)?.let { team -> t.teamHits[team]?.let { it != a.id } } == true
-    private fun coverKeyword(m: ModelState) = m.fortified || data.gearOf(m.def).any { "COVER" in it.tags }
+    internal fun coverKeyword(m: ModelState) = m.fortified || data.gearOf(m.def).any { "COVER" in it.tags }
     /** Onward Christian Soldiers: friendly NEW ANTIOCH models within 8" of a Trench Cleric have NEGATE FEAR. */
     private fun onwardAura(m: ModelState) = "NEW ANTIOCH" in m.def.keywords &&
         models.any { it.side == m.side && it.status != Status.OUT && "onward-christian-soldiers" in it.def.abilities && cheb(it.pos, m.pos) <= 8 }
@@ -641,29 +523,6 @@ class GameState(
         )
     }
 
-    /** Taedium Operandi: this attacker may still make its once-per-Activation swap (a Sloth warband's active DEMONIC model with room for the Sin Markers). */
-    private fun taediumOffered(a: ModelState) = a.id == active?.id && !act.taediumDone && "DEMONIC" in a.def.keywords && a.sin < 6 && sideHas(a.side, "taedium-operandi")
-    /** The default answer to Taedium Operandi: take the Sin Markers only when the roll is very likely to pass (a failure ends the Activation). */
-    fun autoTaedium(m: ModelState, sin: Int, chance: Double): Boolean = chance >= (if (sin >= 2) 0.72 else 0.8)
-    /**
-     * Taedium Operandi (Sloth, compendium p.39): once per Activation, when a friendly DEMONIC model would make a Success Roll, the roll can become a Risky Success Roll
-     * and 1 Sin Marker (2 if the model is ELITE) is placed next to it. Declining keeps the offer for the next roll. A roll that is already Risky is not offered.
-     * Returns true when the roll has become Risky; the caller rolls it and reports the outcome to [taediumOutcome].
-     */
-    private fun taediumSwap(m: ModelState, what: String, dice: Int, alreadyRisky: Boolean = false): Boolean {
-        if (alreadyRisky || lanxRisky(m) || !taediumOffered(m)) return false
-        val gain = minOf(if ("ELITE" in m.def.keywords) 2 else 1, 6 - m.sin)
-        if (gain <= 0 || choosers[m.side]?.taediumOperandi(this, m, what, gain, SuccessRoll.passChance(dice).toDouble()) != true) return false
-        act.taediumDone = true; m.sin += gain
-        note("  Taedium Operandi: ${name(m)}'s Success Roll for $what is Risky; $gain Sin Marker(s) placed next to it (${m.sin})")
-        return true
-    }
-    /** The outcome of a roll that Taedium Operandi made Risky: a failure ends the Activation, a success counts toward Risk It All. */
-    private fun taediumOutcome(m: ModelState, swapped: Boolean, ok: Boolean) {
-        if (!swapped || m.id != active?.id) return
-        if (ok) { if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All") }
-        else { riskyFailed = true; act.ended = true; note("  Taedium Operandi: the failed Risky roll ends ${name(m)}'s activation") }
-    }
     /** Weltschmerz Weave (Shroud of Balak): no Dash ACTIONS. */
     fun noDash(m: ModelState) = data.gearOf(m.def).any { it.id == "shroud-of-balak" }
     /** Crushed Plate (Wrath, p.38): once the first Melee Attack of the Activation used the Ruinous Pernach, later ones at the same target have ARMOUR PIERCING. */
@@ -2089,30 +1948,7 @@ class GameState(
         note("  ${name(t)} is drawn to ${t.pos.x},${t.pos.y}${if (near(t, m)) ", in contact with ${name(m)}" else ""}")
     }
 
-    /** Iscariot's Rope, Unsummon: the model takes itself Out of Action (as with any non-attack Out of Action, a scenario that scores them gives the opponent the points). The Trauma Step is a campaign matter. */
-    private fun unsummon(m: ModelState) {
-        m.usedUp += "iscariots-rope"
-        m.status = Status.OUT
-        note("${name(m)} unsummons itself with Iscariot's Rope: Out of Action")
-        if (scenario.vpPerTenDucatsTaken) vp[1 - m.side] += (cost(m) + 9) / 10
-        if (m.id == active?.id) act.ended = true
-        checkElimination()
-    }
-
-    /** The default answer to Iscariot's Rope: a costly model on its last legs (Down, or heavy with Blood Markers) with an enemy close by. */
-    fun autoUnsummon(m: ModelState): Boolean = cost(m) >= 50 && (m.status == Status.DOWN || m.blood >= 4) && enemiesOf(m).any { cheb(it.pos, m.pos) <= 8 }
-    /** Iscariot's Rope is worth asking about: the bearer is Down or carries 3 or more Blood Markers. */
-    fun inPeril(m: ModelState) = m.status == Status.DOWN || m.blood >= 3
-    private val ropeBearers by lazy { models.filter { data.gearOf(it.def).any { g -> g.id == "iscariots-rope" } } }
-    /** After each ACTION, the other side's rope bearers in peril may unsummon (between ACTIONS, including during another model's Activation). */
-    private fun unsummonWindow() {
-        val a = active ?: return
-        for (o in ropeBearers) {
-            if (o.side == a.side || !o.onTable || !o.alive || "iscariots-rope" in o.usedUp || !inPeril(o)) continue
-            if (choosers[o.side]?.unsummon(this, o) == true) unsummon(o)
-        }
-    }
-
+    internal val ropeBearers by lazy { models.filter { data.gearOf(it.def).any { g -> g.id == "iscariots-rope" } } }
     private fun doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         m.spellsCast += a.spell
         val t = if (a.targetId >= 0) model(a.targetId) else null
@@ -2511,26 +2347,6 @@ class GameState(
         }
     }
 
-    // ---------- The Black Klismos of Envy (Court compendium, pp.28-31) ----------
-    /** Petty Noble: the Hell Knights of a side with 2 or more of them in the warband can complete the Petty Noble deed (a 6th Sin Marker next to one of them). */
-    private fun pettyNobleCheck() {
-        for (side in 0..1) {
-            val ks = models.filter { it.side == side && "petty-noble" in it.def.abilities }
-            if (ks.size >= 2 && ks.any { it.sin >= 6 }) deed(side, "Petty Noble")
-        }
-    }
-    /** At the start of each Turn, before anyone Activates, the friendly Hell Knight with the fewest Sin Markers gains one (the player chooses among ties). */
-    private fun pettyNobleSin() {
-        for (side in 0..1) {
-            val ks = models.filter { it.side == side && it.alive && "petty-noble" in it.def.abilities }
-            if (ks.isEmpty()) continue
-            val fewest = ks.minOf { it.sin }
-            val tied = ks.filter { it.sin == fewest }
-            val pick = (if (tied.size == 1) tied[0] else choosers[side]?.pettyNoble(this, side, tied))?.takeIf { it in tied } ?: tied.first()
-            if (pick.sin < 6) { pick.sin++; note("Petty Noble: ${name(pick)} gains a Sin Marker (${pick.sin})") }
-        }
-        pettyNobleCheck()
-    }
     /** Meat Shield: the AI lets a Wretched take the hit when the shielded model is worth more. */
     fun autoMeatShield(target: ModelState, wretched: ModelState) = cost(target) > cost(wretched)
     private var shielding = false
@@ -2539,44 +2355,6 @@ class GameState(
 
     /** A keyword a Lying Knife can borrow for one Melee Attack: its label, the tags it adds and the effects it adds. */
     class Mercurial(val label: String, val tags: List<String>, val effects: List<tc.engine.data.Effect>)
-    /** What the target's Melee Weapons offer: Critical, Fire, Shrapnel and the effect keywords (+INJURY MODIFIER, +INJURY DICE, IGNORE ARMOUR, DEADLY, AGONISING, +DICE). */
-    fun mercurialOptions(t: ModelState): List<Mercurial> {
-        val out = ArrayList<Mercurial>()
-        for (tw in borrowableWeapons(t).distinctBy { it.id }) {
-            fun add(kw: String, tags: List<String>, effects: List<tc.engine.data.Effect>) {
-                if (out.none { it.label == "${tw.name}: $kw" }) out += Mercurial("${tw.name}: $kw", tags, effects)
-            }
-            for (tag in tw.tags) when (tag) {
-                "CRITICAL" -> add("Critical", listOf("CRITICAL"), tw.effects.filter { it.stat == tc.engine.data.Stat.CRIT_BONUS })
-                "FIRE", "SHRAPNEL" -> add(tag.lowercase().replaceFirstChar { it.uppercase() }, listOf(tag), emptyList())
-            }
-            for (e in tw.effects.filter { it.conditions.isEmpty() && it.scope != tc.engine.data.Scope.DEFENDING }) when (e.stat) {
-                tc.engine.data.Stat.INJ_MOD -> add("+${e.amount} Injury Modifier", emptyList(), listOf(e))
-                tc.engine.data.Stat.INJ_DICE -> add("+${e.amount} Injury Dice", emptyList(), listOf(e))
-                tc.engine.data.Stat.IGNORE_ARMOUR -> add("Ignore Armour", emptyList(), listOf(e))
-                tc.engine.data.Stat.DEADLY -> add("Deadly", emptyList(), listOf(e))
-                tc.engine.data.Stat.AGONISING -> add("Agonising Injuries", emptyList(), listOf(e))
-                tc.engine.data.Stat.HIT_DICE -> if (e.amount > 0) add("+${e.amount} Dice", emptyList(), listOf(e))
-                else -> {}
-            }
-        }
-        return out
-    }
-    /**
-     * The Melee Weapons a Mercurial Blade can pick on [t] (Envy, p.31). An ability's attack is not a Melee Weapon (Insectile Stingers, p.14: "even though
-     * it does not have a Melee Weapon"), nor is the Usurper's Saw-Wire's De-Coronate, an attack made with a piece of Equipment (p.31).
-     */
-    fun borrowableWeapons(t: ModelState): List<WeaponDef> = meleeWeapons(t).filter { "ABILITY-ATTACK" !in it.tags && it.id != "de-coronate" }
-    /** The AI's pick for the Mercurial Blade: the keyword that does most (Ignore Armour, Deadly, injury dice, injury modifier...). */
-    fun autoMercurial(options: List<String>): Int {
-        fun score(l: String): Int = when {
-            "Ignore Armour" in l -> 100; "Deadly" in l -> 90
-            "Injury Dice" in l -> 30 * (Regex("\\+(\\d+)").find(l.substringAfter(": "))?.groupValues?.get(1)?.toInt() ?: 1)
-            "Injury Modifier" in l -> 18 * (Regex("\\+(\\d+)").find(l.substringAfter(": "))?.groupValues?.get(1)?.toInt() ?: 1)
-            "Fire" in l -> 12; "Shrapnel" in l -> 10; "Critical" in l -> 8; "Dice" in l -> 14; else -> 1
-        }
-        return options.indices.maxByOrNull { score(options[it]) } ?: -1
-    }
     private var mercurial: Mercurial? = null
 
     /** Usurper's Saw-Wire, De-Coronate: the Melee Attack the carrier may make once per game in place of a Melee Weapon. */
@@ -2590,126 +2368,8 @@ class GameState(
         (m.def.abilities + act.borrowed).filter { it !in m.spellsCast }.mapNotNull { castCosts[it]?.max() }.filter { it > spellBlood(m.side) }.maxOrNull() ?: 0
     private fun mockable(e: ModelState): Set<String> = e.def.abilities.filter { it in BORROWABLE || it in castCosts }.toSet()
 
-    // ---------- Altar of Torment (Glory Item Cartulary) ----------
-    /** A model with an Altar of Torment among its gear (the Glory item, or the 60-ducat one of a Flesh Divan warband). */
-    fun carriesAltar(m: ModelState) = data.gearOf(m.def).any { it.id.startsWith("altar-of-torment") }
-    private fun altarCells(anchor: Pos) = setOf(anchor, Pos(anchor.x + 1, anchor.y), Pos(anchor.x, anchor.y + 1), Pos(anchor.x + 1, anchor.y + 1))
-    /** The altar of `side`'s warband a model stands within 1" of (own Altars only: its Sin Markers are the warband's). */
-    fun nearAltar(m: ModelState, al: Altar) = al.placed && al.cells.any { cheb(it, m.pos) <= (if (baseSizes) Sizes.clearance(m.def.baseMm, 25) else 1) }
-    /**
-     * Pain Engine (before deployment): the carrier's player may torture one friendly Wretched on the Altar; it leaves the warband (it is not a casualty). The cheapest
-     * Wretched is the one taken. Returns the Altar, which has no place on the table until [placeAltar] sets it up.
-     */
-    fun setUpPainEngine(carrier: ModelState, torture: Boolean): Altar {
-        val al = Altar(carrier.side, carrier); altars += al
-        val victim = if (torture) models.filter { it.side == carrier.side && it.alive && it.def.id.startsWith("wretched") && !it.inside }.minByOrNull { cost(it) } else null
-        if (victim != null) {
-            victim.status = Status.OUT; victim.freed = true; al.victim = victim
-            note("Pain Engine: ${name(carrier)}'s player tortures ${name(victim)} on the Altar of Torment (it leaves the warband)")
-        }
-        return al
-    }
-    /** The top-left cells where a 2 x 2 Altar can stand wholly inside the side's Deployment Zone on open, empty ground. */
-    fun altarAnchors(side: Int): Set<Pos> {
-        val zone = Deployment.zoneCells(this, side).filter { board.at(it) == Terrain.OPEN && board.obstacleAt(it) == 0 }.toSet()
-        return zone.filter { a -> altarCells(a).all { it in zone } }.toSet()
-    }
-    /** Where the AI sets the Altar: as close to its carrier as the zone allows. */
-    fun aiAltarAnchor(al: Altar): Pos? = altarAnchors(al.owner).minByOrNull { cheb(it, al.carrier.pos) * 100 + it.x + it.y }
-    /** Sets the Altar on the table: its cells become impassable. */
-    fun placeAltar(al: Altar, anchor: Pos) {
-        require(anchor in altarAnchors(al.owner)) { "$anchor is not a legal place for the Altar of Torment" }
-        al.cells = altarCells(anchor); board = board.withPieces(al.cells)
-        note("Side ${'A' + al.owner} sets up its Altar of Torment at ${anchor.x},${anchor.y}")
-    }
-    /** The AI's use of a set-up that no player is asked about (a game that is not deployed by hand): Pain Engine on every Altar, each set near its carrier. */
-    fun autoAltars() {
-        for (c in models.filter { carriesAltar(it) && altars.none { al -> al.carrier === it } }) {
-            val al = setUpPainEngine(c, true)
-            aiAltarAnchor(al)?.let { placeAltar(al, it) }
-        }
-    }
-    /** The INJURY DICE the AI adds to a Wrack with Pain: all 3, since the Sin Markers are what the Altar is for and another Wretched can Submit (0 when there is nobody on it). */
-    fun autoWrack(al: Altar): Int = if (al.victim == null) 0 else 3
-
-    /** Markers needed to turn an Injury Roll into a Bloodbath Roll. */
-    /** Sin Markers (1.1): a Goetic Spell removes Sin Markers from friendly DEMONIC models on the battlefield. */
-    private fun spellPool(side: Int): List<ModelState> = models.filter { spellUnits(it, side) > 0 }
-    fun spellBlood(side: Int) = models.sumOf { spellUnits(it, side) } + altars.filter { it.owner == side }.sumOf { it.sin }
-
-    /**
-     * Markers `m` offers to pay for `side`'s Goetic Spells: the Sin Markers of a friendly DEMONIC model on the battlefield, or - for a model devoured by one of the
-     * side's Sin Eaters (Mercenaries Compendium p.14) - its Blood Markers and Sin Markers alike.
-     */
-    fun spellUnits(m: ModelState, side: Int): Int = when {
-        !m.alive -> 0
-        m.inside -> if (models.any { it.devoured === m && it.side == side }) m.sin + m.blood else 0
-        m.side == side && ("DEMONIC" in m.def.keywords || sideHas(side, "vetiti-voluptas")) -> m.sin
-        else -> 0
-    }
-
-    /** Takes `n` markers off `m` for a spell: Sin Markers first, then (a devoured model) Blood Markers. */
-    private fun takeUnits(m: ModelState, n: Int) { val s = minOf(m.sin, n); m.sin -= s; m.blood -= (n - s) }
-
-    /**
-     * Removes `cost` Sin Markers from the side's friendly DEMONIC models: the ones the side's chooser names when `caster` is given and the choice
-     * matters, otherwise from the models holding most first. False (nothing removed) if the side does not have enough.
-     */
-    internal fun payBlood(cost0: Int, side: Int, caster: ModelState? = null, what: String = ""): Boolean {
-        val pool = spellPool(side)
-        val altarSin = altars.filter { it.owner == side }.sumOf { it.sin }
-        if (pool.sumOf { spellUnits(it, side) } + altarSin < cost0) return false
-        if (cost0 <= 0) return true
-        // Sin Markers next to an Altar of Torment count as if next to a friendly DEMONIC model. They are spent first: no model holds them, so none is lost with a model that falls.
-        var cost = cost0
-        for (al in altars.filter { it.owner == side && it.sin > 0 }) {
-            val take = minOf(al.sin, cost); al.sin -= take; cost -= take
-            note("  $what: $take Sin Marker${if (take == 1) "" else "s"} from the Altar of Torment")
-            if (cost == 0) return true
-        }
-        val total = pool.sumOf { spellUnits(it, side) }
-        if (caster != null && pool.size > 1 && total > cost) {
-            val pick = choosers[side]?.paySin(this, caster, what, cost, pool)
-            if (pick != null && pick.values.all { it > 0 } && pick.values.sum() == cost && pick.all { (id, n) -> pool.any { it.id == id && spellUnits(it, side) >= n } }) {
-                for ((id, n) in pick) takeUnits(model(id), n)
-                note("  $what: ${pick.entries.joinToString { (id, n) -> "$n Sin Marker${if (n == 1) "" else "s"} from ${name(model(id))}" }}")
-                return true
-            }
-        }
-        var left = cost
-        for (p in pool.sortedByDescending { spellUnits(it, side) }) { val take = minOf(spellUnits(p, side), left); takeUnits(p, take); left -= take; if (left == 0) break }
-        return true
-    }
-
     /** Sin Markers spent on the Burning Inferno being resolved (1: BLAST 1"; 2: BLAST 2" + AP; 3: BLAST 3", AP and IGNORE ARMOUR on a direct hit). */
     private var infernoCost = 0
-    private fun courtSide(side: Int) = models.any { it.side == side && it.def.faction == "Court" }
-
-    /**
-     * Places `n` Blood Markers on `t`. Court warband rules (1.1): Mortal Suffering - a DEMONIC attacker that would deal a Blood Marker
-     * to an enemy takes a Sin Marker instead; Perversion of God's Law - a DEMONIC model with Sin Markers may lose one instead of a Blood Marker.
-     */
-    fun addBlood(t: ModelState, n0: Int, by: ModelState? = null) {
-        // Berserker (Éire Rangers): Blood Markers are never placed on the model under any circumstances.
-        if ("berserker" in t.def.abilities) { if (n0 > 0) note("  Berserker: no Blood Markers are placed on ${name(t)}"); return }
-        var n = n0
-        // Vetiti Voluptas (Lust, p.25): an ACTION that would put 2 or more Blood Markers on another friendly model puts 1 there and a Sin Marker on the model taking it.
-        if (n >= 2 && by != null && by.side == t.side && by.id != t.id && by.id == active?.id && sideHas(by.side, "vetiti-voluptas")) {
-            n = 1; by.sin++; note("  Vetiti Voluptas: only 1 Blood Marker on ${name(t)}; ${name(by)} gains a Sin Marker (${by.sin})")
-        }
-        repeat(n) {
-            val demonicHit = by != null && by.side != t.side && "DEMONIC" in by.def.keywords && courtSide(by.side)
-            if (demonicHit && !mortalSufferingOff[by!!.side] && choosers[by.side]?.mortalSuffering(this, by, t, "Mortal Suffering") != false) {
-                by.sin++; note("  Mortal Suffering: ${name(by)} gains a Sin Marker (${by.sin}) instead of placing a Blood Marker on ${name(t)}")
-            } else if (demonicHit && sideHas(by!!.side, "avaritian-audit") && by.id == active?.id && (ducatValue(t) ?: 0) >= thresholdFor(t) && ducatValue(t) != null &&
-                choosers[by.side]?.mortalSuffering(this, by, t, "Avaritian Audit") != false) {
-                by.sin++; note("  Avaritian Audit: ${name(t)} is worth ${ducatValue(t)} (Threshold ${thresholdFor(t)}): ${name(by)} gains a Sin Marker (${by.sin})")
-            } else if ("DEMONIC" in t.def.keywords && t.sin > 0 && courtSide(t.side) && choosers[1 - t.side]?.perversion(this, t, by) != false) {
-                t.sin--; note("  Perversion of God's Laws: ${name(t)} loses a Sin Marker instead of a Blood Marker (${t.sin})")
-            } else t.blood = minOf(6, t.blood + 1)
-        }
-    }
-
     fun bloodbathCost(t: ModelState, attacker: ModelState? = null): Int {
         val base = if (t.status == Status.DOWN || (attacker != null && concentrated(attacker, t))) 3 else 6
         val pills = if (t.def.baseMm <= 32 && data.gearOf(t.def).any { it.id == "martyrdom-pills" }) 1 else 0   // Martyrdom Pills: 1 less Blood Marker needed

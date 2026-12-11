@@ -28,6 +28,12 @@ import tc.engine.sim.cheb
 import tc.engine.sim.actionChance
 import tc.engine.sim.actionRoll
 import tc.engine.sim.areaOdds
+import tc.engine.sim.autoBlessingInjury
+import tc.engine.sim.autoBlessingRoll
+import tc.engine.sim.autoMercurial
+import tc.engine.sim.autoTaedium
+import tc.engine.sim.autoUnsummon
+import tc.engine.sim.autoWrack
 import tc.engine.sim.blackHeartSin
 import tc.engine.sim.castArea
 import tc.engine.sim.castAttack
@@ -39,6 +45,8 @@ import tc.engine.sim.explainTest
 import tc.engine.sim.notSimulatedRolls
 import tc.engine.sim.routeTests
 import tc.engine.sim.samaelOdds
+import tc.engine.sim.spellBlood
+import tc.engine.sim.spellUnits
 import tc.engine.sim.weaponArea
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
