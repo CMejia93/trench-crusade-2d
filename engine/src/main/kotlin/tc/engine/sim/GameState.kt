@@ -244,8 +244,8 @@ class GameState(
         internal set
     var turn = 0
     internal var acediaActive = false
-    private var lureCaller: ModelState? = null
-    private var pathMover: ModelState? = null
+    internal var lureCaller: ModelState? = null
+    internal var pathMover: ModelState? = null
     private var startEffectsDone = false
     val vp = IntArray(2)
     val deeds = arrayOf(linkedMapOf<String, Int>(), linkedMapOf<String, Int>())   // deed -> turn completed
@@ -537,7 +537,7 @@ class GameState(
 
     private class Node(val pos: Pos, val cost: Int, val risk: Int, val len: Int = 0)
     /** `transit` are cells the route may pass through but not stop on (a friendly model stands there). */
-    private class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val parent: Map<Pos, Pos>, val flyFrom: Pos? = null, val transit: Set<Pos> = emptySet()) {
+    internal class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val parent: Map<Pos, Pos>, val flyFrom: Pos? = null, val transit: Set<Pos> = emptySet()) {
         /** Cells a model can end its move on, with what it costs to get there. */
         val dest: Map<Pos, Int> get() = if (transit.isEmpty()) cost else cost.filterKeys { it !in transit }
     }
@@ -573,7 +573,7 @@ class GameState(
         (if (climbs(from, to)) 1 else 0) + (if (board.dangerous(to) && !board.dangerous(from)) 1 else 0) + (if (falls(from, to)) 1 else 0)
 
     /** Cheapest routes by movement spent (ties: fewest risks, then position, so results are deterministic). */
-    private fun dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> Boolean, stopAt: (Pos) -> Boolean = { false }): Search {
+    internal fun dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> Boolean, stopAt: (Pos) -> Boolean = { false }): Search {
         val cost = HashMap<Pos, Int>(); val risk = HashMap<Pos, Int>(); val parent = HashMap<Pos, Pos>(); val len = HashMap<Pos, Int>()
         val done = HashSet<Pos>()
         val pq = java.util.PriorityQueue<Node>(compareBy<Node>({ it.cost }, { it.risk }, { it.len }, { it.pos.y }, { it.pos.x }))
@@ -597,7 +597,7 @@ class GameState(
         return Search(cost, risk, parent)
     }
 
-    private fun planTo(start: Pos, goal: Pos, sr: Search): Plan {
+    internal fun planTo(start: Pos, goal: Pos, sr: Search): Plan {
         if (sr.flyFrom != null) {
             // FLYING: the path is measured through the air, a straight line.
             val line = board.line(start, goal).drop(1)
@@ -609,7 +609,7 @@ class GameState(
         return Plan(cells, cells.map { sr.cost.getValue(it) })
     }
 
-    private fun walkable(p: Pos, m: ModelState? = null) = board.passable(p) && (if (m == null) !occupied(p) else !crowded(p, m))
+    internal fun walkable(p: Pos, m: ModelState? = null) = board.passable(p) && (if (m == null) !occupied(p) else !crowded(p, m))
 
     /** FLYING models measure moves through the air: every free battlefield cell within the allowance is reachable at its straight-line distance. */
     fun isFlying(m: ModelState) = "FLYING" in m.def.keywords
@@ -951,10 +951,10 @@ class GameState(
     }
 
     /** Taken or placed Down are the same thing (1.1): a Down result also puts a Blood Marker on the model (2 if it was already Down). */
-    private fun placeDown(v: ModelState) { addBlood(v, if (v.status == Status.DOWN) 2 else 1); v.status = Status.DOWN }
+    internal fun placeDown(v: ModelState) { addBlood(v, if (v.status == Status.DOWN) 2 else 1); v.status = Status.DOWN }
 
     /** A Sin Eater lets go of its devoured model: it is deployed Down within 1", or taken Out of Action if there is no room. */
-    private fun release(eater: ModelState, why: String, stayIfNoRoom: Boolean = false) {
+    internal fun release(eater: ModelState, why: String, stayIfNoRoom: Boolean = false) {
         val d = eater.devoured ?: return
         val spot = releaseSpot(eater, d)
         if (spot == null && stayIfNoRoom && d.alive) { note("  ${name(d)} cannot be placed within 1\" of ${name(eater)} ($why): it stays inside"); return }
@@ -964,7 +964,7 @@ class GameState(
     }
 
     /** Where a model released by a Sin Eater lands: a free cell within 1" of it (next to enemy models is fine), or null. */
-    private fun releaseSpot(eater: ModelState, d: ModelState): Pos? =
+    internal fun releaseSpot(eater: ModelState, d: ModelState): Pos? =
         board.neighbors(eater.pos).filter { walkable(it) && !board.dangerous(it) }.minByOrNull { cheb(it, d.pos) }
 
     /**
@@ -1364,7 +1364,7 @@ class GameState(
     }
 
     /** The Charge Bonus a model rolls (none for Charge of Hatred or NO CHARGE BONUS; D3 for Machine Armour and Indolent Elites; the best of two dice with Shock Charge). */
-    private fun rollChargeBonus(m: ModelState, rng: Rng): Int = if ("charge-of-hatred" in m.def.abilities || noChargeBonus(m)) 0 else when {
+    internal fun rollChargeBonus(m: ModelState, rng: Rng): Int = if ("charge-of-hatred" in m.def.abilities || noChargeBonus(m)) 0 else when {
         bulkyCharge(m) -> (rng.d6() + 1) / 2          // Machine Armour: D3 instead of D6
         "shock-charge" in m.def.abilities -> if (indolent(m)) maxOf((rng.d6() + 1) / 2, (rng.d6() + 1) / 2) else maxOf(rng.d6(), rng.d6())   // Shock Charge: 2 dice, keep the highest
         indolent(m) -> (rng.d6() + 1) / 2             // Indolent Elites (Gluttony): D3 instead of D6
@@ -1576,7 +1576,7 @@ class GameState(
     /** Fiendbound Gatling Gun, Excruciate: the model must be STRONG or in contact with a friendly model. */
     fun canExcruciate(m: ModelState, w: WeaponDef) = w.id == "fiendbound-gatling-gun" && (isStrong(m) || alliesOf(m).any { near(it, m) })
 
-    private fun doShoot(m: ModelState, original: ModelState, w: WeaponDef, rng: Rng, excruciate: Boolean = false) {
+    internal fun doShoot(m: ModelState, original: ModelState, w: WeaponDef, rng: Rng, excruciate: Boolean = false) {
         act.shot = true
         act.shootOpen = !act.shootOpen || !secondGun(m, w)   // the second weapon of an Additional Arm completes the Shoot ACTION
         act.shots++; act.lastShot = w.id
@@ -1664,7 +1664,7 @@ class GameState(
     }
 
     /** A BLAST attack: the Success Roll is made once; on a hit every model in the blast radius takes an Injury Roll. SCATTER turns a miss into a nearby blast. */
-    private fun blast(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
+    internal fun blast(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
         val hit = resolveAttack(a, w, t, rng)
         var direct: Pos? = null
         var victims: List<ModelState>
@@ -1718,404 +1718,7 @@ class GameState(
         }
     }
 
-    // ---------- Cast Spell ACTION ----------
-    /** Spells that need a Cast Spell ACTION, with the Blood Marker costs the caster may choose from. */
-    private val castCosts = mapOf(
-        "light-of-samael" to listOf(2), "exquisite-pain" to listOf(1, 2, 3), "what-is-yours-is-mine" to listOf(1, 2, 3),
-        "burning-inferno" to listOf(1, 2, 3), "charm-of-acedia" to listOf(1), "coveted-position" to listOf(2),
-        "slavemaster" to listOf(1), "uncaring-gluttony" to listOf(2), "call-of-the-flesh" to listOf(2), "left-hand-path" to listOf(2),
-        "undo-creation" to listOf(3), "dispassionate-gaze" to listOf(1), "entropys-arrow" to listOf(2), "raining-blood" to listOf(1, 2, 3), "necrotic-gaze" to listOf(0), "goetic-portal" to listOf(2), "greedy-hearts" to listOf(1), "fools-reward" to listOf(1),
-    )
-
-    private fun touchesTerrain(p: Pos) = (board.neighbors(p) + p).any { board.at(it).let { t -> t == Terrain.COVER || t == Terrain.BLOCKER || t == Terrain.WALL || t == Terrain.DIFFICULT || t == Terrain.DANGEROUS } }
-
-    /** Short description of a Cast option for menus and logs. */
-    fun castLabel(c: Action.Cast): String {
-        val spell = (data.rules[c.spell]?.name ?: c.spell.replace('-', ' ')).substringBefore(" (")   // "treat" has no rule of its own
-        val t = if (c.targetId >= 0) model(c.targetId) else null
-        return when (c.spell) {
-            "slavemaster" -> {
-                val parts = c.cmd.split(':')
-                when (parts[0]) {
-                    "sacrifice" -> "$spell: sacrifice ${t!!.def.name}"
-                    "move" -> "$spell: ${t!!.def.name} moves"
-                    else -> "$spell: ${t!!.def.name} ${if (parts[0] == "fight") "fights" else "shoots"} ${model(parts[1].toInt()).def.name}"
-                }
-            }
-            "uncaring-gluttony" -> "$spell: ${t!!.def.name} loses ${data.rule(c.cmd).name}"
-            "left-hand-path" -> "$spell to ${c.cmd}"
-            "raining-blood" -> "$spell: 1 Blood Marker on each of ${c.cost} enemies"
-            "necrotic-gaze" -> "Necrotic Gaze - ${t!!.def.name}"
-            "goetic-portal" -> "Goetic Portal to ${c.cmd.substringBefore(':')}${if (t != null) ", taking ${t.def.name}" else ""}"
-            "torture" -> "Torture ACTION - ${t!!.def.name}"
-            "tempt-fate" -> "Tempt Fate ACTION (Astrágaloi) - ${t!!.def.name}"
-            "wrack" -> "Wrack with Pain ACTION (Altar of Torment)"
-            "submit" -> "Submit ACTION - placed on the Altar of Torment"
-            "hold-your-fire" -> "Hold Your Fire! - ${t!!.def.name} must activate next"
-            "god-is-with-us" -> "God is With Us! - blessing for ${if (t!!.id == active?.id) "self" else t.def.name}"
-            "treat" -> "Treat ACTION - ${if (c.cmd == "stand") "stand up" else "remove a Blood Marker from"} ${if (t!!.id == active?.id) "self" else t.def.name}"
-            "arise-and-be-healed" -> "Arise and be Healed! - ${if (t!!.id == active?.id) "self" else t.def.name}"
-            "away-serpents" -> "Away Serpents! - ${t!!.def.name} must crawl"
-            "blessed-psalm" -> "Blessed Psalm - a Blessing Marker for ${t!!.def.name}"
-            "speak-a-blessing" -> "Speak a Blessing - ${t!!.def.name}"
-            "infanticide" -> "Infanticide ACTION (Brand of Moloch) - ${t!!.def.name} is taken Out of Action, the next Goetic Spell is free"
-            "mocking-reflection" -> "Mocking Reflection ACTION - borrow ${t!!.def.name}'s ACTIONS"
-            "greedy-hearts" -> "$spell: take the markers of models within 3\" above the Weregild Threshold"
-            "fools-reward" -> "$spell: a flamethrower blast at ${t!!.def.name}"
-            "lotus-eater" -> "Lotus Eater (Flower of Lytos): ${t!!.def.name} must charge toward this model"
-            "unsummon" -> "Unsummon (Iscariot's Rope): take this model Out of Action"
-            "hellfire-spit" -> "Hellfire Spit ACTION: a flamethrower blast at ${t!!.def.name}"
-            "undo-creation" -> "$spell: set the terrain piece at ${c.cmd} ablaze"
-            "dispassionate-gaze" -> "$spell: ${if (t!!.activated) 2 else 1} Blood Marker(s) next to ${t.def.name}"
-            "entropys-arrow" -> "$spell: end this Activation, Activate again after the others"
-            "set-mine" -> "Set Mine ACTION"
-            "devour-the-guilty" -> "Devour the Guilty - ${t!!.def.name}${if (t.side == active?.side) " (friend)" else " (risky)"}"
-            "purge" -> "Purge ACTION - release ${(active?.devoured)?.def?.name ?: "the devoured model"}"
-            "elemental-change" -> "Elemental Change: ${c.cmd}"
-            "ilm-al-mizan" -> "Ilm-al-Mizan: heal ${t!!.def.name}"
-            "school-of-medicine" -> "School of Medicine ACTION - ${if (c.cmd == "stand") "stand up" else "remove 2 Blood Markers from"} ${if (t!!.id == active?.id) "self" else t.def.name}"
-            else -> spell + (if (t != null) " on ${t.def.name}" else "")
-        }
-    }
-
-    private val SPECIALS = setOf("devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
-
-    /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
-    private fun terrainPiece(p: Pos): Set<Pos>? {
-        fun solid(q: Pos) = board.at(q).let { t -> t == Terrain.COVER || t == Terrain.BLOCKER || t == Terrain.WALL }
-        val start = (board.neighbors(p) + p).firstOrNull { solid(it) } ?: return null
-        val kind = board.at(start)
-        val seen = HashSet<Pos>(); val todo = ArrayDeque<Pos>(); todo += start; seen += start
-        while (todo.isNotEmpty()) { val c = todo.removeFirst(); for (n in board.neighbors(c)) if (n !in seen && board.at(n) == kind) { seen += n; todo += n } }
-        val w = seen.maxOf { it.x } - seen.minOf { it.x } + 1; val h = seen.maxOf { it.y } - seen.minOf { it.y } + 1
-        return if (w <= 8 && h <= 8) seen else null
-    }
-
-    /**
-     * The terrain pieces Undo Creation can set ablaze: every feature of the table (smoke excepted) and every loose cluster of solid cells that
-     * measures up to 8" by 8".
-     */
-    internal fun undoPieces(): List<Set<Pos>> {
-        fun fits(c: Set<Pos>) = c.isNotEmpty() && c.maxOf { it.x } - c.minOf { it.x } + 1 <= 8 && c.maxOf { it.y } - c.minOf { it.y } + 1 <= 8
-        val out = ArrayList<Set<Pos>>()
-        val inFeature = HashSet<Pos>()
-        for (f in board.features) if (f.kind != FeatureKind.SMOKE) { inFeature += f.cells; if (fits(f.cells)) out += f.cells }
-        val seen = HashSet<Pos>()
-        for (y in 0 until board.height) for (x in 0 until board.width) {
-            val p = Pos(x, y)
-            if (p in seen || p in inFeature) continue
-            val kind = board.at(p)
-            if (kind != Terrain.COVER && kind != Terrain.BLOCKER && kind != Terrain.WALL) continue
-            val cluster = HashSet<Pos>(); val todo = ArrayDeque<Pos>(); todo += p; cluster += p
-            while (todo.isNotEmpty()) { val q = todo.removeFirst(); for (n in board.neighbors(q)) if (n !in cluster && n !in inFeature && board.at(n) == kind) { cluster += n; todo += n } }
-            seen += cluster
-            if (fits(cluster)) out += cluster
-        }
-        return out
-    }
-
-    /** One cell for each piece Undo Creation can target from here: within 12" of the caster and in its Line of Sight, not yet ablaze (the nearest such cell). */
-    private fun undoTargets(m: ModelState): List<Pos> =
-        undoPieces().filter { pc -> !pc.all { board.ablaze(it) } }.mapNotNull { pc ->
-            pc.filter { cheb(m.pos, it) <= 12 && board.hasLos(m.pos, it) }.minWithOrNull(compareBy({ cheb(m.pos, it) }, { it.y }, { it.x }))
-        }.sortedWith(compareBy({ cheb(m.pos, it) }, { it.y }, { it.x })).take(8)
-
-    /** Sin Markers on the friendly models (Rend the World takes them from any of them). */
-    fun friendlySin(m: ModelState) = models.filter { it.side == m.side && it.onTable && it.alive }.sumOf { it.sin }
-
-    /** Rend the World: the models touched by a straight line 1mm wide from `m` to `end` (the attacker always is), measured from base edge to line. */
-    internal fun lineTouches(m: ModelState, end: Pos): List<ModelState> {
-        val ax = m.pos.x.toDouble(); val ay = m.pos.y.toDouble(); val dx = end.x - ax; val dy = end.y - ay
-        val len2 = dx * dx + dy * dy
-        val out = arrayListOf(m)
-        for (o in models) {
-            if (o.id == m.id || !o.onTable || !o.alive) continue
-            val u = if (len2 == 0.0) 0.0 else (((o.pos.x - ax) * dx + (o.pos.y - ay) * dy) / len2).coerceIn(0.0, 1.0)
-            val d = Math.hypot(o.pos.x - (ax + u * dx), o.pos.y - (ay + u * dy))
-            if (d <= o.def.baseMm / 2.0 / 25.4 + 0.02) out += o
-        }
-        return out
-    }
-
-    private fun specialOptions(m: ModelState): List<Action.Cast> {
-        val out = ArrayList<Action.Cast>()
-        val ab = m.def.abilities + act.borrowed      // Mocking Reflection lends an enemy's ABILITIES for the ACTION that follows
-        fun add(id: String, t: Int = -1, cmd: String = "") { if (id !in m.spellsCast) out += Action.Cast(id, t, 0, cmd) }
-        // Brand of Moloch (Envy): Infanticide takes a friendly Wretched within 1" Out of Action to make the next Goetic Spell free.
-        if (!act.freeSpell && data.gearOf(m.def).any { it.id == "brand-of-moloch" } && m.status == Status.ACTIVE)
-            for (w in alliesOf(m).filter { it.onTable && it.alive && it.def.id.startsWith("wretched") && near(it, m) }) out += Action.Cast("infanticide", w.id, 0)
-        // Pyrite Mirror Pavise (Envy): Mocking Reflection borrows the ACTIONS of an enemy Warband Entry within 1".
-        if (act.borrowed.isEmpty() && data.gearOf(m.def).any { it.id == "pyrite-mirror-pavise" } && m.status == Status.ACTIVE)
-            for (e in enemiesOf(m).filter { it.onTable && near(it, m) && mockable(it).isNotEmpty() }) add("mocking-reflection", e.id)
-        // Flower of Lytos (Sloth, p.41): Lotus Eater, a Charge ACTION in which the target makes the charge move toward the eater.
-        if (!act.movedOrCharged && !act.heavyShot && !act.shotNonAssault && enemiesOf(m).none { near(it, m) } && "flower-of-lytos" !in m.usedUp && m.status == Status.ACTIVE &&
-            data.gearOf(m.def).any { it.id == "flower-of-lytos" })
-            for (e in enemiesOf(m).filter { cheb(m.pos, it.pos) <= 12 && board.hasLos(m.pos, it.pos) && !envyBlocks(m, it) }) out += Action.Cast("lotus-eater", e.id, 0)
-        // Hellfire Spit ACTION (Wrath, p.36): an ability, not a weapon. A Pit Locust with 2 or more Sin Markers next to it makes a Ranged Attack at 4" (ASSAULT, FIRE, FLAMETHROWER).
-        if ("hellfire-spit" in m.def.abilities && m.sin >= 2 && m.status == Status.ACTIVE && !act.shot && enemiesOf(m).none { near(it, m) })
-            for (e in enemiesOf(m).filter { it.id != m.avoidId && cheb(m.pos, it.pos) <= HELLFIRE_SPIT.range!! && board.hasLos(m.pos, it.pos) }) out += Action.Cast("hellfire-spit", e.id, 0)
-        // Iscariot's Rope (Sloth, p.41): Unsummon, between ACTIONS.
-        if (m.status != Status.OUT && "iscariots-rope" !in m.usedUp && data.gearOf(m.def).any { it.id == "iscariots-rope" }) out += Action.Cast("unsummon", -1, 0)
-        // Spear of Apollyon (Wrath, p.38): Rend the World ACTION instead of a Fight ACTION, at an enemy in Line of Sight within 12".
-        if (!act.fought && !act.shotNonAssault && m.status == Status.ACTIVE && data.weaponsOf(m.def).any { it.id == "spear-of-apollyon" } && friendlySin(m) > 0) {
-            val sin = friendlySin(m)
-            for (e in enemiesOf(m).filter { cheb(m.pos, it.pos) <= 12 && board.hasLos(m.pos, it.pos) })
-                for (n in 1..minOf(sin, lineTouches(m, e.pos).size, 6)) out += Action.Cast("rend-the-world", e.id, 0, "${e.pos.x},${e.pos.y}:$n")
-        }
-        if ("aim" in ab && !act.aimed) add("aim")
-        if ("god-is-with-us" in ab) (alliesOf(m) + m).filter { it.status != Status.OUT && cheb(it.pos, m.pos) <= 6 && it.blessing < 6 }.forEach { add("god-is-with-us", it.id) }
-        if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) alliesOf(m).filter { it.onTable && cheb(it.pos, m.pos) <= 12 && it.blessing < 6 }.forEach { add("speak-a-blessing", it.id) }
-        if ("arise-and-be-healed" in ab) (alliesOf(m) + m).filter { it.onTable && cheb(it.pos, m.pos) <= 3 && (it.blood > 0 || (it.status == Status.DOWN && it.id != m.id)) }.forEach { add("arise-and-be-healed", it.id) }
-        if ("away-serpents" in ab) enemiesOf(m).filter { it.onTable && it.status == Status.ACTIVE && cheb(it.pos, m.pos) <= 12 }.forEach { add("away-serpents", it.id) }
-        if ("blessed-psalm" in ab && m.blessing > 0) alliesOf(m).filter { it.onTable && cheb(it.pos, m.pos) <= 6 && it.blessing < 6 }.forEach { add("blessed-psalm", it.id) }
-        if ("hold-your-fire" in ab) enemiesOf(m).filter { !it.activated && board.hasLos(m.pos, it.pos) }.forEach { add("hold-your-fire", it.id) }
-        if (data.gearOf(m.def).any { "MEDI-KIT" in it.tags }) for (f in (alliesOf(m) + m).filter { near(it, m) }) {
-            if (f.blood > 0) add("treat", f.id, "blood")
-            if (f.status == Status.DOWN && f.id != m.id) add("treat", f.id, "stand")
-        }
-        if ("set-mine" in ab) terrainPiece(m.pos)?.let { piece -> if (mines.none { it.cells == piece }) add("set-mine") }
-        if ("fortify" in ab && !m.fortified) add("fortify")
-        if ("living-battering-ram" in ab && act.charged) add("battering-ram")
-        if (data.gearOf(m.def).any { "WIND AMULET" in it.tags } && "wind-amulet" !in m.usedUp && !act.movedOrCharged && !act.dashed && !act.shot && !act.fought) add("wind-amulet")
-        // 'Ilm al-Mizan (Al-inbiq Kit): not within 1" of an enemy; a friendly ARTIFICIAL model within 6" in Line of Sight may stand up and lose Blood Markers.
-        if (data.gearOf(m.def).any { "AL-INBIQ" in it.tags } && enemiesOf(m).none { it.onTable && near(it, m) })
-            for (f in alliesOf(m).filter { "ARTIFICIAL" in it.def.keywords && it.onTable && (it.blood > 0 || it.status == Status.DOWN) && cheb(it.pos, m.pos) <= 6 && board.hasLos(m.pos, it.pos) }) add("ilm-al-mizan", f.id)
-        // School of Medicine (Secrets of the House of Wisdom): a Success Roll with +1 DICE; 2 Blood Markers off, or a Down friend stands up, within 1".
-        if (hasKit(m, "secret-medicine")) for (f in (alliesOf(m) + m).filter { it.onTable && near(it, m) }) {
-            if (f.blood > 0) add("school-of-medicine", f.id, "blood")
-            if (f.status == Status.DOWN && f.id != m.id) add("school-of-medicine", f.id, "stand")
-        }
-        if ("elemental-change" in ab && m.element != null) listOf("FIRE", "GAS", "SHRAPNEL").filter { it != m.element }.forEach { add("elemental-change", -1, it) }
-        if (!act.fought && data.weaponsOf(m.def).any { it.id == "torture-instrument" } && ("DEMONIC" in m.def.keywords || "mutual-satisfaction" in m.def.abilities))
-            alliesOf(m).filter { near(it, m) && "DEMONIC" !in it.def.keywords && it.status == Status.ACTIVE }.forEach { add("torture", it.id) }
-        if (data.gearOf(m.def).any { it.id == "chthonic-vessel" } && "chthonic-vessel" !in m.usedUp) add("break-vessel")
-        // Altar of Torment: a DEMONIC model (or a Wretched with Mutual Satisfaction) within 1" of an Altar holding a Tortured model may Wrack it with Pain; a Wretched may Submit to an empty one.
-        for ((i, al) in altars.withIndex()) if (al.owner == m.side && nearAltar(m, al) && m.status == Status.ACTIVE) {
-            if (al.tortured && ("DEMONIC" in m.def.keywords || "mutual-satisfaction" in m.def.abilities)) add("wrack", -1, i.toString())
-            if (!al.tortured && m.def.id.startsWith("wretched")) add("submit", -1, i.toString())
-        }
-        if (data.gearOf(m.def).any { it.id == "astragaloi" } && "astragaloi" !in m.usedUp) enemiesOf(m).filter { it.onTable && cheb(m.pos, it.pos) <= 6 }.forEach { add("tempt-fate", it.id) }
-        if ("devour-the-guilty" in ab && m.devoured == null && !m.inside) models.filter { it.onTable && it.id != m.id && it.id != act.purged && near(it, m) && it.def.baseMm <= 40 && it.devoured == null }.forEach { add("devour-the-guilty", it.id) }
-        if ("purge" in ab && m.devoured != null && releaseSpot(m, m.devoured!!) != null) add("purge")
-        return out
-    }
-
-    /**
-     * Rend the World ACTION (Spear of Apollyon, Wrath p.38): n Sin Markers come off friendly models (the most laden first), n D6 are rolled and each is
-     * paired with a different model on the line, the attacker included; the pairing is chosen for the Wrath player: the lowest die goes to the attacker,
-     * the highest to the dearest enemies, the rest to friends. Each result is that many Blood Markers next to its model.
-     */
-    private fun rendTheWorld(m: ModelState, a: Action.Cast, rng: Rng) {
-        act.fought = true
-        val end = a.cmd.substringBefore(':').split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
-        val touched = lineTouches(m, end)
-        val n = minOf(a.cmd.substringAfter(':').toInt(), friendlySin(m), touched.size)
-        var left = n
-        for (o in models.filter { it.side == m.side && it.onTable && it.alive }.sortedWith(compareByDescending<ModelState> { it.sin }.thenBy { it.id })) {
-            val take = minOf(o.sin, left); o.sin -= take; left -= take
-            if (left == 0) break
-        }
-        val dice = List(n) { rng.d6() }.sorted()
-        note("${name(m)} rends the world: $n Sin Marker(s) removed, ${dice.joinToString(", ", "D6: ")}; the line touches ${touched.joinToString { name(it) }}")
-        val order = listOf(m) + touched.filter { it.side != m.side }.sortedWith(compareByDescending<ModelState> { cost(it) }.thenBy { it.id }) + touched.filter { it.side == m.side && it.id != m.id }
-        val enemiesFirst = dice.drop(1).sortedDescending()
-        val pairs = listOf(m to dice[0]) + order.drop(1).zip(enemiesFirst)
-        for ((o, d) in pairs) { note("  $d Blood Marker(s) next to ${name(o)}"); addBlood(o, d, m) }
-        checkElimination()
-    }
-
-    /**
-     * Lotus Eater (Flower of Lytos): a Charge ACTION in which the charger does not move: after the Charge Bonus is rolled the target makes a forced charge move
-     * of up to its Movement plus the bonus as close as it can get to the eater (free strikes as for any forced move). Climbs of more than 1", drops and Dangerous ground
-     * stop the move rather than being braved.
-     */
-    private fun lotusEater(m: ModelState, a: Action.Cast, rng: Rng) {
-        val t = model(a.targetId)
-        act.movedOrCharged = true; act.charged = true; m.chargedThisTurn = true
-        m.usedUp += "flower-of-lytos"
-        val bonus = rollChargeBonus(m, rng)
-        val allowance = t.def.move + bonus
-        note("${name(m)} eats the Flower of Lytos: ${name(t)} must charge toward it (Movement ${t.def.move}+$bonus)")
-        if (cannotBeMoved(t) || t.status == Status.OUT) { note("  ${name(t)} cannot be moved"); return }
-        pathMover = t
-        val sr = dijkstra(t.pos, allowance, { f, to -> board.passable(to) && !crowded(to, t) && !board.dangerous(to) && !climbs(f, to) && !falls(f, to) })
-        val goal = sr.cost.keys.minWithOrNull(compareBy<Pos>({ if (touch(it, t, m)) 0 else 1 }, { cheb(it, m.pos) }, { sr.cost.getValue(it) }, { it.y }, { it.x })) ?: return
-        if (goal == t.pos) { note("  ${name(t)} cannot get any closer"); return }
-        val start = t.pos
-        var moved = 0
-        for (c in planTo(t.pos, goal, sr).cells) { if (over || !forcedStep(t, c, rng)) break; moved++ }
-        if (moved > 0) motion?.invoke(Motion.Travel(t.id, listOf(start, t.pos), "charge"))
-        note("  ${name(t)} is drawn to ${t.pos.x},${t.pos.y}${if (near(t, m)) ", in contact with ${name(m)}" else ""}")
-    }
-
     internal val ropeBearers by lazy { models.filter { data.gearOf(it.def).any { g -> g.id == "iscariots-rope" } } }
-    private fun doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
-        m.spellsCast += a.spell
-        val t = if (a.targetId >= 0) model(a.targetId) else null
-        motion?.invoke(Motion.Special(m.id, castLabel(a), a.targetId, FxStyle.spell(a.spell, "SPELL" in (data.rules[a.spell]?.tags ?: emptyList()))))
-        when (a.spell) {
-            "aim" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "AIM")) { act.aimed = true; note("${name(m)} takes aim: +2 DICE on Ranged Attacks this activation") } else act.ended = true
-            "god-is-with-us" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "GOD IS WITH US!")) {
-                addBlessing(t!!); note("${name(m)} blesses ${name(t)}: a Blessing Marker (${t.blessing})")
-            } else act.ended = true
-            "speak-a-blessing" -> {
-                val dice = testDice(m, blessRoll(m, actionRoll(m, a)!!.net, false, "SPEAK A BLESSING"), false, "SPEAK A BLESSING")
-                val tdm = taediumSwap(m, "SPEAK A BLESSING", dice)
-                val rolled = SuccessRoll.rollDetailed(dice, rng)
-                val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
-                taediumOutcome(m, tdm, ok)
-                emit("SPEAK A BLESSING - ${t!!.def.name}", m, t, listOf(successStep("BLESSING", dice, rolled)), if (ok) "BLESSED" else "NOTHING HAPPENS", if (ok) Tone.GOOD else Tone.BAD)
-                if (ok) { addBlessing(t); note("${name(m)} speaks a blessing over ${name(t)}: a Blessing Marker (${t.blessing})") } else { note("  the blessing fails"); lanxFail(m) }
-            }
-            "rend-the-world" -> rendTheWorld(m, a, rng)
-            "lotus-eater" -> lotusEater(m, a, rng)
-            "hellfire-spit" -> doShoot(m, t!!, HELLFIRE_SPIT, rng)
-            "unsummon" -> unsummon(m)
-            "hold-your-fire" -> { forcedNext = a.targetId; act.ended = true; note("${name(m)}: Hold Your Fire! The opponent must activate ${name(t!!)} next") }
-            "treat" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "TREAT")) {
-                if (a.cmd == "stand") { t!!.status = Status.ACTIVE; note("${name(m)} stands ${name(t)} up") }
-                else if (presenceBlocks(t!!)) note("  ${markerLock(t)}: the Blood Marker cannot be removed from ${name(t)}")
-                else { val had = t.blood; t.blood = maxOf(0, t.blood - 1); note("${name(m)} treats ${name(t)}: -1 Blood Marker"); if (had > t.blood) virtuousRewards(m) }
-            } else act.ended = true
-            "arise-and-be-healed" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ARISE AND BE HEALED!")) {
-                if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note("${name(m)} raises ${name(t)}: it stands up") }
-                if (presenceBlocks(t)) note("  ${markerLock(t)}: Markers cannot be removed from ${name(t)}")
-                else { val n = (rng.d6() + 1) / 2; val had = t.blood; t.blood = maxOf(0, t.blood - n); note("${name(m)} heals ${name(t)}: -${had - t.blood} Blood Marker(s)"); if (had > t.blood) virtuousRewards(m) }
-            } else act.ended = true
-            "away-serpents" -> {
-                t!!
-                if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "AWAY SERPENTS!")) { placeDown(t); note("${name(m)} orders ${name(t)} to crawl like a snake: it is taken Down") } else act.ended = true
-            }
-            "infanticide" -> {
-                t!!.status = Status.OUT
-                note("${name(m)} brands ${name(t)} with the mark of Moloch: it is taken Out of Action, and the next Goetic Spell costs no Sin Markers")
-                act.freeSpell = true
-                checkElimination()
-            }
-            "mocking-reflection" -> {
-                act.borrowed = mockable(t!!)
-                note("${name(m)} mimics ${name(t)}: its ACTIONS (${act.borrowed.joinToString { data.rules[it]?.name ?: it }}) can be taken as its own")
-            }
-            "blessed-psalm" -> { m.blessing--; addBlessing(t!!); note("${name(m)} sings a Blessed Psalm: a Blessing Marker passes to ${name(t)} (${t.blessing})") }
-            "devour-the-guilty" -> {
-                t!!
-                val ok = if (t.side != m.side) riskySuccess(m, rng, actionRoll(m, a)!!.net, "DEVOUR THE GUILTY")
-                else {
-                    val dd = testDice(m, actionRoll(m, a)!!.net, false, "DEVOUR"); val tdm = taediumSwap(m, "DEVOUR", dd); val rr = SuccessRoll.rollDetailed(dd, rng)
-                    val okd = SuccessRoll.classify(rr.sum) != RollResult.FAILURE
-                    emit("DEVOUR -> ${t.def.name}", m, t, listOf(successStep("DEVOUR", dd, rr)), if (okd) "DEVOURED" else "NOTHING", Tone.WARN)
-                    taediumOutcome(m, tdm, okd); okd
-                }
-                if (ok) { m.devoured = t; t.inside = true; t.status = Status.DOWN; note("${name(m)} devours ${name(t)}!") }
-                else if (t.side != m.side) act.ended = true
-                else note("  ${name(m)} fails to devour ${name(t)}")
-            }
-            "purge" -> {
-                // Mercenaries Compendium p.14: the Purge ACTION has no roll. The model lands Down within 1", or stays inside if there is no room;
-                // either way the Sin Eater may not Devour that model again in this Activation.
-                val d = m.devoured
-                release(m, "Purge", stayIfNoRoom = true)
-                if (d != null) act.purged = d.id
-            }
-            "set-mine" -> {
-                val md = testDice(m, actionRoll(m, a)!!.net, false, "SET MINE")
-                val tdm = taediumSwap(m, "SET MINE", md)
-                val rolled = SuccessRoll.rollDetailed(md, rng)
-                val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
-                taediumOutcome(m, tdm, ok)
-                emit("SET MINE - ${m.def.name}", m, null, listOf(successStep("SET MINE", md, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD)
-                if (!ok) lanxFail(m)
-                if (ok) terrainPiece(m.pos)?.let { mines += Mine(it, m.id); note("${name(m)} mines the terrain piece") }
-            }
-            "battering-ram" -> for (v in ramTargets(m)) {
-                val dice = testDice(m, actionRoll(m, a, v)!!.net, false, "BATTERING RAM")
-                val tdm = taediumSwap(m, "BATTERING RAM", dice)
-                val rolled = SuccessRoll.rollDetailed(dice, rng)
-                val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
-                taediumOutcome(m, tdm, ok)
-                emit("BATTERING RAM - ${v.def.name}", m, v, listOf(successStep("HIT", dice, rolled)), if (ok) "DOWN" else "RESISTED", if (ok) Tone.GOOD else Tone.BAD)
-                if (ok) { v.status = Status.DOWN; note("  ${name(v)} is bowled over by the Living Battering Ram") }
-            }
-            "wind-amulet" -> { m.usedUp += "wind-amulet"; m.windActive = true; note("${name(m)} uses the Wind Amulet: +3\" Movement this activation") }
-            "ilm-al-mizan" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ILM-AL-MIZAN")) {
-                if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note("${name(m)}'s 'Ilm al-Mizan: ${name(t)} stands back up at no cost to its movement") }
-                val n = (rng.d6() + 1) / 2
-                if (t.blood > 0) { if (presenceBlocks(t)) note("  ${markerLock(t)}: the Blood Markers cannot be removed from ${name(t)}") else { t.blood = maxOf(0, t.blood - n); note("${name(m)} restores ${name(t)}: -$n Blood Marker(s)") } }
-            } else act.ended = true
-            "school-of-medicine" -> {
-                val md = testDice(m, actionRoll(m, a)!!.net, false, "SCHOOL OF MEDICINE")
-                val rolled = SuccessRoll.rollDetailed(md, rng)
-                val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
-                emit("SCHOOL OF MEDICINE - ${t!!.def.name}", m, t, listOf(successStep("MEDICINE", md, rolled)), if (ok) "HEALED" else "FAILED", if (ok) Tone.GOOD else Tone.BAD)
-                if (ok) {
-                    if (a.cmd == "stand") { t.status = Status.ACTIVE; note("${name(m)}'s School of Medicine stands ${name(t)} up") }
-                    else if (presenceBlocks(t)) note("  ${markerLock(t)}: the Blood Markers cannot be removed from ${name(t)}")
-                    else { val had = t.blood; t.blood = maxOf(0, t.blood - 2); note("${name(m)}'s School of Medicine treats ${name(t)}: -2 Blood Markers"); if (had > t.blood) virtuousRewards(m) }
-                }
-            }
-            "elemental-change" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ELEMENTAL CHANGE")) { m.element = a.cmd; note("${name(m)} changes its element to ${a.cmd}") } else act.ended = true
-            "torture" -> {
-                act.fought = true
-                val td = testDice(m, actionRoll(m, a)!!.net, false, "TORTURE")
-                val tdm = taediumSwap(m, "TORTURE", td)
-                val rolled = SuccessRoll.rollDetailed(td, rng)
-                val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
-                taediumOutcome(m, tdm, ok)
-                emit("TORTURE - ${t!!.def.name}", m, t, listOf(successStep("HIT", td, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD)
-                if (!ok) lanxFail(m)
-                if (ok) { t.status = Status.DOWN; m.sin++; note("  ${name(t)} is put Down by torture; ${name(m)} gains a Sin Marker (${m.sin})") }
-            }
-            "wrack" -> {
-                // Wrack with Pain (Altar of Torment): an Injury Roll for the Tortured model with up to +3 INJURY DICE, 2 Sin Markers next to the Altar for each of those dice.
-                // Blood Markers next to the Altar can be spent for more INJURY DICE as usual; a Down result counts as a Minor Hit; Out of Action ends the torture.
-                val al = altars[a.cmd.toInt()]
-                val v = al.victim!!
-                val (asked, spendAsked) = choosers[m.side]?.wrackWithPain(this, m, al) ?: (autoWrack(al) to 0)
-                val added = asked.coerceIn(0, 3); val spent = spendAsked.coerceIn(0, al.blood)
-                al.blood -= spent
-                val dice = added + spent
-                val mod = -minOf(3, Resolver.armourOf(data, v.def.key))
-                val rolled = Injury.rollDetailed(dice, false, rng)
-                var outcome = Injury.classify(rolled.sum + mod)
-                if (outcome == InjuryOutcome.DOWN) outcome = InjuryOutcome.MINOR_HIT
-                al.sin += 2 * added
-                val step = injuryStep(dice, mod, false, rolled)
-                emit("WRACK WITH PAIN - ${v.def.name}", m, null, listOf(step), when (outcome) { InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; else -> "NO EFFECT" }, if (outcome == InjuryOutcome.OUT_OF_ACTION) Tone.BAD else Tone.GOOD)
-                note("  ${name(m)} wracks ${name(v)} with $added INJURY DICE${if (spent > 0) " and $spent spent Blood Marker(s)" else ""}: ${2 * added} Sin Markers next to the Altar (${al.sin})")
-                when (outcome) {
-                    InjuryOutcome.MINOR_HIT -> { al.blood = minOf(6, al.blood + 1); note("  a Blood Marker is placed next to the Altar (${al.blood})") }
-                    InjuryOutcome.OUT_OF_ACTION -> { al.victim = null; al.blood = 0; note("  ${name(v)} dies on the Altar: the torture ends and its Blood Markers are removed") }
-                    else -> {}
-                }
-            }
-            "submit" -> {
-                // Submit (Altar of Torment): the Wretched leaves the battlefield and the warband, and the Altar holds a Tortured model.
-                val al = altars[a.cmd.toInt()]
-                m.status = Status.OUT; m.freed = true; al.victim = m
-                act.ended = true
-                note("${name(m)} submits to the Altar of Torment and leaves the warband")
-                checkElimination()
-            }
-            "tempt-fate" -> {
-                // Astragaloi, Tempt Fate ACTION (Lust, p.27): once per game the target's player bets less than 7, exactly 7 or more than 7 against a 2D6 roll.
-                t!!
-                m.usedUp += "astragaloi"
-                val bet = (choosers[t.side]?.temptFate(this, t, m) ?: 1).coerceIn(-1, 1)
-                val roll = rng.d6() + rng.d6()
-                val right = Integer.signum(roll - 7) == bet
-                val betText = when (bet) { -1 -> "less than 7"; 0 -> "exactly 7"; else -> "more than 7" }
-                note("${name(m)} tempts fate: ${name(t)}'s player bets $betText and the dice show $roll: ${if (right) "right" else "wrong"}")
-                if (bet != 0) {
-                    m.sin = minOf(6, m.sin + 1)
-                    if (!right) { t.status = Status.DOWN; note("  ${name(t)} is taken Down; ${name(m)} gains a Sin Marker (${m.sin})") } else note("  ${name(m)} gains a Sin Marker (${m.sin})")
-                } else if (right) { addBlessing(t); note("  ${name(t)} gains a Blessing Marker (${t.blessing})") }
-                else { m.sin = minOf(6, m.sin + 3); t.status = Status.DOWN; note("  ${name(t)} is taken Down; ${name(m)} gains 3 Sin Markers (${m.sin})") }
-            }
-            "break-vessel" -> { m.usedUp += "chthonic-vessel"; m.sin += 2; note("${name(m)} breaks the Chthonic Vessel: +2 Sin Markers (${m.sin})") }
-            "fortify" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "FORTIFY")) { m.fortified = true; note("${name(m)} fortifies: COVER until it moves") } else act.ended = true
-        }
-    }
-
     /** MINED terrain: a model that moves into contact with it sets it off (Combat Engineers defuse it; NEGATE MINED ignores it). False if the move must stop. */
     private fun checkMines(m: ModelState, rng: Rng): Boolean {
         for (mine in mines.toList()) {
@@ -2135,218 +1738,6 @@ class GameState(
         return true
     }
 
-    fun castOptions(m: ModelState): List<Action.Cast> {
-        if (act.ended || !m.alive) return emptyList()
-        val out = ArrayList<Action.Cast>()
-        out += specialOptions(m)
-        val pool = spellBlood(m.side)
-        val enemies = enemiesOf(m)
-        fun see(t: ModelState) = board.hasLos(m.pos, t.pos)
-        for (spell in m.def.abilities + act.borrowed + (if ("craven-vassalage-moloch" in m.def.abilities) listOf("burning-inferno") else emptyList())) {
-            val costs = castCosts[spell] ?: continue
-            if (!spellAvailable(m, spell)) continue
-            // After Infanticide the spell costs no Sin Markers: a variable cost is paid at its maximum, whatever the pool holds.
-            for (c in (if (act.freeSpell) listOf(costs.max()) else costs.filter { it <= pool })) when (spell) {
-                "light-of-samael" -> enemies.filter { cheb(m.pos, it.pos) <= 24 && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
-                "exquisite-pain" -> models.filter { it.onTable && it.alive && it.id != m.id && see(it) && it.blood < 6 }.forEach { out += Action.Cast(spell, it.id, c) }
-                "what-is-yours-is-mine" -> models.filter { it.onTable && it.id != m.id && it.blood > 0 && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
-                "burning-inferno" -> if (m.def.ranged != null) enemies.filter { cheb(m.pos, it.pos) <= 36 && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
-                "raining-blood" -> { val near = enemies.filter { cheb(m.pos, it.pos) <= 18 }.sortedBy { cheb(m.pos, it.pos) }; if (near.size >= c) out += Action.Cast(spell, near.first().id, c, near.take(c).joinToString(",") { it.id.toString() }) }
-                "charm-of-acedia" -> if (!m.acedia) out += Action.Cast(spell, -1, c)
-                "slavemaster" -> for (f in alliesOf(m).filter { it.def.id.startsWith("yoke-fiend") && cheb(m.pos, it.pos) <= 18 }) {
-                    out += Action.Cast(spell, f.id, c, "sacrifice")
-                    if (f.status != Status.ACTIVE) continue
-                    val engaged = enemiesOf(f).filter { near(f, it) }
-                    if (engaged.isNotEmpty()) { for (e in engaged) for (w in meleeWeapons(f)) out += Action.Cast(spell, f.id, c, "fight:${e.id}:${w.id}") }
-                    else {
-                        out += Action.Cast(spell, f.id, c, "move")
-                        for (w in rangedWeapons(f)) for (e in enemiesOf(f)) if (w.range != null && cheb(f.pos, e.pos) <= w.range && board.hasLos(f.pos, e.pos)) out += Action.Cast(spell, f.id, c, "shoot:${e.id}:${w.id}")
-                    }
-                }
-                "uncaring-gluttony" -> for (e in enemies.filter { !it.activated }) for (g in e.def.gear.filter { "EQUIPMENT" in data.rule(it).tags }) out += Action.Cast(spell, e.id, c, g)
-                "call-of-the-flesh" -> out += Action.Cast(spell, -1, c)
-                "left-hand-path" -> if ((act.movedOrCharged || act.dashed) && !act.charged) {
-                    val picks = ArrayList<Pos>()
-                    val cands = (0 until board.width).flatMap { x -> (0 until board.height).map { y -> Pos(x, y) } }.filter { p ->
-                        walkable(p, m) && !board.dangerous(p) && touchesTerrain(p) && cheb(p, m.pos) in 3..24 && enemies.none { e -> touch(p, m, e) }
-                    }.sortedWith(compareBy({ p -> enemies.minOfOrNull { e -> cheb(p, e.pos) } ?: 0 }, { it.y }, { it.x }))
-                    for (p in cands) { if (picks.size >= 6) break; if (picks.all { q -> cheb(p, q) >= 3 }) picks += p }
-                    picks.forEach { out += Action.Cast(spell, -1, c, "${it.x},${it.y}") }
-                }
-                "necrotic-gaze" -> models.filter { it.onTable && it.id != m.id && cheb(m.pos, it.pos) <= 24 && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
-                "goetic-portal" -> {
-                    val cands = (-6..6).flatMap { dx -> (-6..6).map { dy -> Pos(m.pos.x + dx, m.pos.y + dy) } }.filter { p ->
-                        p != m.pos && board.inBounds(p) && walkable(p) && !board.dangerous(p) && board.heightAt(p) == board.heightAt(m.pos)
-                    }.sortedWith(compareBy({ p -> enemies.minOfOrNull { e -> cheb(p, e.pos) } ?: 0 }, { it.y }, { it.x }))
-                    val picks = ArrayList<Pos>()
-                    for (p in cands) { if (picks.size >= 6) break; if (picks.all { q -> cheb(p, q) >= 2 }) picks += p }
-                    picks.forEach { out += Action.Cast(spell, -1, c, "${it.x},${it.y}") }
-                    // Taking an adjacent enemy on a base of 32mm or smaller along: it reappears within 1" of the Warlock.
-                    for (e in enemies.filter { near(m, it) && it.def.baseMm <= 32 }) for (p in picks) out += Action.Cast(spell, e.id, c, "${p.x},${p.y}")
-                }
-                "greedy-hearts" -> if (greedyTakes(m).isNotEmpty()) out += Action.Cast(spell, -1, c)
-                "undo-creation" -> undoTargets(m).forEach { out += Action.Cast(spell, -1, c, "${it.x},${it.y}") }
-                "dispassionate-gaze" -> enemies.filter { cheb(m.pos, it.pos) <= 12 && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
-                "entropys-arrow" -> if (act.taken == 0) out += Action.Cast(spell, -1, c)
-                "fools-reward" -> if (m.def.ranged != null) enemies.filter { cheb(m.pos, it.pos) <= 8 && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
-                "coveted-position" -> models.filter { it.onTable && it.id != m.id && cheb(m.pos, it.pos) <= 12 && see(it) &&
-                    models.none { o -> o.onTable && o.id != m.id && o.id != it.id && near(o, it) } }.forEach { out += Action.Cast(spell, it.id, c) }
-            }
-        }
-        return out
-    }
-
-    /**
-     * Greedy Hearts (Greed): what the caster can take from models within 3" that are at or above the Weregild Threshold, as (model, kind) pairs.
-     * It takes Blessing Markers from anyone (denying the enemy) and Sin Markers from anyone while it is DEMONIC; Blood Markers are left where they are.
-     */
-    fun greedyTakes(m: ModelState): List<Pair<ModelState, String>> {
-        val out = ArrayList<Pair<ModelState, String>>()
-        for (o in models.filter { it.onTable && it.id != m.id && cheb(it.pos, m.pos) <= 3 }.sortedBy { if (it.side != m.side) 0 else 1 }) {
-            val v = ducatValue(o) ?: continue
-            if (v < (if (o.side != m.side) thresholdFor(o) else weregildThreshold())) continue
-            if (o.blessing > 0 && m.blessing < 6) out += o to "blessing"
-            if (o.sin > 0 && "DEMONIC" in m.def.keywords && m.sin < 6) out += o to "sin"
-        }
-        return out
-    }
-
-    /** A Goetic Spell not yet cast this Activation; with a Shroud of Balak, also the one spell it has cast once (Weltschmerz Weave), and nothing once it has been doubled. */
-    private fun spellAvailable(m: ModelState, spell: String): Boolean {
-        if (act.doubled) return false
-        if (spell !in m.spellsCast) return true
-        return data.gearOf(m.def).any { it.id == "shroud-of-balak" } && act.castSpells.size == 1 && act.castSpells[0] == spell
-    }
-
-    private fun doCast(m: ModelState, a: Action.Cast, rng: Rng) {
-        if (a.spell in SPECIALS) { doSpecial(m, a, rng); return }
-        if (act.freeSpell) { act.freeSpell = false; note("  Brand of Moloch: the spell costs no Sin Markers") }
-        else if (!payBlood(a.cost, m.side, m, a.spell.replace('-', ' ').replaceFirstChar { it.uppercase() })) return
-        m.spellsCast += a.spell
-        if (a.spell in castCosts) { if (a.spell in act.castSpells) act.doubled = true; act.castSpells += a.spell }
-        motion?.invoke(Motion.Special(m.id, castLabel(a), a.targetId, FxStyle.spell(a.spell, "SPELL" in (data.rules[a.spell]?.tags ?: emptyList()))))
-        val t = if (a.targetId >= 0) model(a.targetId) else null
-        note("${name(m)} casts ${a.spell.replace('-', ' ')} (${a.cost} Sin Markers)${if (t != null) " on ${name(t)}" else ""}")
-        when (a.spell) {
-            "charm-of-acedia" -> m.acedia = true
-            "dispassionate-gaze" -> {
-                // Spell (Cost 1, Sloth p.40): 1 Blood Marker next to the target, 2 if it has already Activated this Turn.
-                val n = if (t!!.activated) 2 else 1
-                note("  Dispassionate Gaze: $n Blood Marker(s) next to ${name(t)}${if (t.activated) " (it has already Activated)" else ""}")
-                addBlood(t, n, m)
-            }
-            "entropys-arrow" -> {
-                // Spell (Cost 2, Sloth p.40): the Activation ends at once; once every other friendly model has Activated, this one Activates again.
-                m.deferred = true; act.ended = true
-                note("  Entropy's Arrow: ${name(m)}'s Activation ends; it will Activate again after the other friendly models")
-            }
-            "greedy-hearts" -> {
-                var left = 6; var got = 0
-                for ((o, kind) in greedyTakes(m)) {
-                    if (left <= 0) break
-                    val n = if (kind == "blessing") minOf(left, o.blessing, 6 - m.blessing) else minOf(left, o.sin, 6 - m.sin)
-                    if (n <= 0) continue
-                    if (kind == "blessing") { o.blessing -= n; m.blessing += n } else { o.sin -= n; m.sin += n }
-                    left -= n; got += n; note("  ${name(m)} takes $n ${kind.uppercase()} Marker(s) from ${name(o)}")
-                }
-                if (got == 0) note("  Greedy Hearts finds nothing to take")
-            }
-            "raining-blood" -> for (id in a.cmd.split(',').map { it.toInt() }) { val e = model(id); if (e.alive) { addBlood(e, 1, m); note("  Blood rains on ${name(e)}") } }
-            "call-of-the-flesh" -> { lureCaller = m; act.ended = true }
-            "uncaring-gluttony" -> { t!!.def = data.model(t.def.key + "+~" + a.cmd); note("  ${name(t)} chews up its ${data.rule(a.cmd).name}") }
-            "necrotic-gaze" -> {
-                t!!
-                gazeMod(m, t, note = true)
-                val dice = testDice(m, actionRoll(m, a)!!.net, false, "NECROTIC GAZE")
-                val tdm = taediumSwap(m, "NECROTIC GAZE", dice)
-                val rr = SuccessRoll.rollDetailed(dice, rng)
-                val res = SuccessRoll.classify(rr.sum)
-                taediumOutcome(m, tdm, res != RollResult.FAILURE)
-                emit("NECROTIC GAZE -> ${t.def.name}", m, t, listOf(successStep("GAZE", dice, rr)), if (res == RollResult.FAILURE) "NOTHING" else "BLOOD", if (res == RollResult.FAILURE) Tone.BAD else Tone.GOOD)
-                if (res != RollResult.FAILURE) {
-                    val before = t.blood
-                    addBlood(t, if (before == 0) 1 else minOf(6, before * 2) - before, m)
-                    note("  Necrotic Gaze: Blood Markers on ${name(t)} $before -> ${t.blood}")
-                } else note("  Necrotic Gaze fails")
-            }
-            "goetic-portal" -> {
-                val (x, y) = a.cmd.split(':')[0].split(',').map { it.toInt() }
-                val oldPos = m.pos
-                m.pos = Pos(x, y)
-                note("  ${name(m)} steps through a Goetic Portal to $x,$y")
-                if (t != null && t.alive && !cannotBeMoved(t)) {
-                    val spot = board.neighbors(m.pos).filter { walkable(it) && !board.dangerous(it) }.minByOrNull { cheb(it, oldPos) }
-                    if (spot != null) { t.pos = spot; note("  ${name(t)} is dragged through the portal to ${spot.x},${spot.y}") }
-                }
-            }
-            "left-hand-path" -> { val (x, y) = a.cmd.split(',').map { it.toInt() }; m.pos = Pos(x, y); note("  ${name(m)} steps through the Left-Hand Path to $x,$y") }
-            "slavemaster" -> {
-                t!!
-                val parts = a.cmd.split(':')
-                when (parts[0]) {
-                    "sacrifice" -> { t.status = Status.OUT; note("  ${name(t)} is sacrificed") ; checkElimination() }
-                    "move" -> {
-                        val foes = enemiesOf(t)
-                        val plans = allMovePlansFor(t)
-                        val best = plans.filter { (_, pl) -> planHazards(t, pl).isEmpty() }.keys
-                            .minWithOrNull(compareBy({ c -> foes.minOfOrNull { e -> cheb(c, e.pos) } ?: 0 }, { it.y }, { it.x }))
-                        if (best != null) { t.pos = best; note("  ${name(t)} moves toward the enemy") }
-                    }
-                    "fight" -> { val v = model(parts[1].toInt()); val w = data.weapon(parts[2]); repeat(cleaveCount(w)) { if (!over && v.alive && t.alive && near(t, v)) resolveAttack(t, w, v, rng) } }
-                    "shoot" -> { val v = model(parts[1].toInt()); if (!over) resolveAttack(t, data.weapon(parts[2]), v, rng) }
-                }
-            }
-            "exquisite-pain" -> addBlood(t!!, a.cost, m)
-            "what-is-yours-is-mine" -> { val n = minOf(a.cost, t!!.blood); t.blood -= n; m.blood = minOf(6, m.blood + n) }
-            "coveted-position" -> { val p = m.pos; m.pos = t!!.pos; t.pos = p }
-            "light-of-samael" -> {
-                t!!
-                val from = t.pos
-                applyHazardInjury(t, 0, rng, "is struck by the Light of Samael")
-                if (t.alive && t.def.baseMm <= 40 && !cannotBeMoved(t)) {
-                    val dx = (from.x - m.pos.x).toDouble(); val dy = (from.y - m.pos.y).toDouble()
-                    val len = Math.hypot(dx, dy).coerceAtLeast(1.0)
-                    var pos = from
-                    for (i in 1..rng.d6()) {
-                        val next = Pos(Math.round(from.x + dx / len * i).toInt(), Math.round(from.y + dy / len * i).toInt())
-                        if (next == pos || !walkable(next) || climbs(pos, next)) break
-                        pos = next
-                    }
-                    if (pos != from) { t.pos = pos; note("  ${name(t)} is driven back") }
-                }
-                checkElimination()
-            }
-            "undo-creation" -> {
-                // Spell (Cost 3, Wrath p.37): the terrain piece gains DANGEROUS TERRAIN (FIRE) for the rest of the game.
-                val spot = a.cmd.split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
-                val piece = undoPieces().firstOrNull { spot in it }
-                if (piece != null) { board = board.withFire(piece); note("  Undo Creation: the terrain at ${spot.x},${spot.y} (${piece.size} cells) is DANGEROUS TERRAIN (FIRE) for the rest of the game") }
-            }
-            "fools-reward" -> {
-                t!!
-                // Spell (Cost 1): a FLAMETHROWER, SHRAPNEL Ranged Attack at 8". A target left standing may fill its pockets (+10 ducats for its side, 15, 20...): the caster then attacks again.
-                var n = 0
-                while (!over) {
-                    resolveAttack(m, data.weapon("fools-reward-attack"), t, rng)
-                    if (!t.alive || over) break
-                    val gain = 10 + 5 * n
-                    if (choosers[t.side]?.fillPockets(this, t, gain) != true) break
-                    pocketed[t.side] += gain; n++
-                    note("  ${name(t)} fills its pockets: +$gain ducats for side ${if (t.side == 0) "A" else "B"} (${pocketed[t.side]} in all)")
-                }
-                checkElimination()
-            }
-            "burning-inferno" -> {
-                t!!
-                infernoCost = a.cost
-                // A BLAST, FIRE, SCATTER Ranged Attack whose radius is the Sin Markers paid: the target and everything the blast reaches
-                // (friends included) take a full Injury Roll with the weapon's keywords, so FIRE adds its extra Blood Marker to each of them.
-                try { blast(m, data.weapon("burning-inferno"), t, a.cost, rng) } finally { infernoCost = 0 }
-                checkElimination()
-            }
-        }
-    }
-
     /** Meat Shield: the AI lets a Wretched take the hit when the shielded model is worth more. */
     fun autoMeatShield(target: ModelState, wretched: ModelState) = cost(target) > cost(wretched)
     private var shielding = false
@@ -2361,15 +1752,8 @@ class GameState(
     private fun deCoronate(m: ModelState): List<WeaponDef> =
         if (m.def.melee != null && data.gearOf(m.def).any { it.id == "usurpers-saw-wire" } && "usurpers-saw-wire" !in m.usedUp && (m.id != active?.id || act.fightWeapons.isEmpty())) listOf(data.weapon("de-coronate")) else emptyList()
 
-    /** What an enemy's Warband Entry offers a Pyrite Mirror Pavise (Mocking Reflection): its ACTIONS from abilities, Goetic Powers included, never Battlekit. */
-    private val BORROWABLE = setOf("aim", "god-is-with-us", "arise-and-be-healed", "away-serpents", "blessed-psalm", "hold-your-fire", "set-mine", "fortify")
-    /** Brand of Moloch: the cost of the dearest Goetic Spell the model could cast for free that its Sin Markers cannot pay for now (0 if none). */
-    fun freeSpellGain(m: ModelState): Int =
-        (m.def.abilities + act.borrowed).filter { it !in m.spellsCast }.mapNotNull { castCosts[it]?.max() }.filter { it > spellBlood(m.side) }.maxOrNull() ?: 0
-    private fun mockable(e: ModelState): Set<String> = e.def.abilities.filter { it in BORROWABLE || it in castCosts }.toSet()
-
     /** Sin Markers spent on the Burning Inferno being resolved (1: BLAST 1"; 2: BLAST 2" + AP; 3: BLAST 3", AP and IGNORE ARMOUR on a direct hit). */
-    private var infernoCost = 0
+    internal var infernoCost = 0
     fun bloodbathCost(t: ModelState, attacker: ModelState? = null): Int {
         val base = if (t.status == Status.DOWN || (attacker != null && concentrated(attacker, t))) 3 else 6
         val pills = if (t.def.baseMm <= 32 && data.gearOf(t.def).any { it.id == "martyrdom-pills" }) 1 else 0   // Martyrdom Pills: 1 less Blood Marker needed
@@ -2377,7 +1761,7 @@ class GameState(
     }
 
     /** One attack. A Lying Knife first borrows a keyword (Mercurial Blade) from one Melee Weapon of its target. */
-    private fun resolveAttack(a: ModelState, w: WeaponDef, t: ModelState, rng: Rng, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, skipHit: Boolean = false, forceCrit: Boolean = false): Boolean {
+    internal fun resolveAttack(a: ModelState, w: WeaponDef, t: ModelState, rng: Rng, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, skipHit: Boolean = false, forceCrit: Boolean = false): Boolean {
         if (w.id != "lying-knife" || shielding || mercurial != null || t.side == a.side) return resolveAttackCore(a, w, t, rng, dive, skipHit, forceCrit)
         val opts = mercurialOptions(t)
         val i = if (opts.isEmpty()) -1 else (choosers[a.side]?.mercurialBlade(this, a, t, opts.map { it.label }) ?: autoMercurial(opts.map { it.label })).coerceIn(-1, opts.size - 1)

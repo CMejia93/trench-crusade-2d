@@ -37,6 +37,7 @@ import tc.engine.sim.autoWrack
 import tc.engine.sim.blackHeartSin
 import tc.engine.sim.castArea
 import tc.engine.sim.castAttack
+import tc.engine.sim.castLabel
 import tc.engine.sim.chargeTests
 import tc.engine.sim.explainAction
 import tc.engine.sim.explainArea
