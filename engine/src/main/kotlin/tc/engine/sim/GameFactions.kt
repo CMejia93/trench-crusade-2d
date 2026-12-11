@@ -129,7 +129,7 @@ internal fun GameState.totemicSin(m: ModelState) {
     if (saintsWith("totemic").any { it.side == m.side && it.id != m.id && near(it, m) }) { m.sin++; note("Totemic: ${name(m)} gains a Sin Marker (${m.sin})") }
 }
 /** Taedium Operandi: this attacker may still make its once-per-Activation swap (a Sloth warband's active DEMONIC model with room for the Sin Markers). */
-private fun GameState.taediumOffered(a: ModelState) = a.id == active?.id && !act.taediumDone && "DEMONIC" in a.def.keywords && a.sin < 6 && sideHas(a.side, "taedium-operandi")
+internal fun GameState.taediumOffered(a: ModelState) = a.id == active?.id && !act.taediumDone && "DEMONIC" in a.def.keywords && a.sin < 6 && sideHas(a.side, "taedium-operandi")
 /** The default answer to Taedium Operandi: take the Sin Markers only when the roll is very likely to pass (a failure ends the Activation). */
 fun GameState.autoTaedium(m: ModelState, sin: Int, chance: Double): Boolean = chance >= (if (sin >= 2) 0.72 else 0.8)
 /**

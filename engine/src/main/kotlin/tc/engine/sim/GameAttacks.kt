@@ -291,6 +291,23 @@ fun GameState.bloodbathCost(t: ModelState, attacker: ModelState? = null): Int {
 }
 
 /** One attack. A Lying Knife first borrows a keyword (Mercurial Blade) from one Melee Weapon of its target. */
+/** A devoured model attacking its captor: -3 DICE on its to-hit roll. */
+internal const val DEVOURED_DICE = -3
+
+/** Envious (Envy, p.28): Blood Markers cannot be spent for -DICE on a Yoke Fiend's Melee Attack while another friendly Yoke Fiend is within 1". */
+internal fun GameState.envious(a: ModelState, w: WeaponDef) =
+    w.kind == WeaponKind.MELEE && "envious" in a.def.abilities && models.any { it.id != a.id && it.side == a.side && it.onTable && it.alive && it.def.id.startsWith("yoke-fiend") && near(it, a) }
+
+/**
+ * How many of the attacker's Blood Markers the target's side may spend for -1 DICE each on this attack's to-hit roll (Spending Blood Markers, rulebook):
+ * 0 when there is no roll, the target is a friend, the attacker holds none, Envious or Absolute Faith forbids it; at most 6. The resolver and the prompt both use it.
+ */
+fun GameState.bloodSpendCap(a: ModelState, w: WeaponDef, t: ModelState, spec: tc.engine.dice.AttackSpec): Int =
+    if (spec.autoHit || t.side == a.side || a.blood <= 0 || envious(a, w) || ("absolute-faith" in a.def.abilities && w.kind == WeaponKind.RANGED)) 0 else minOf(6, a.blood)
+
+/** Overindulgence (Gluttony, p.33): a side that spends Blood Markers next to enemy models must spend as many as it can. Null when the side chooses. */
+internal fun GameState.forcedBloodSpend(a: ModelState, t: ModelState, cap: Int): Int? = if (sideHas(t.side, "overindulgence")) cap else null
+
 internal fun GameState.resolveAttack(a: ModelState, w: WeaponDef, t: ModelState, rng: Rng, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, skipHit: Boolean = false, forceCrit: Boolean = false): Boolean {
     if (w.id != "lying-knife" || shielding || mercurial != null || t.side == a.side) return resolveAttackCore(a, w, t, rng, dive, skipHit, forceCrit)
     val opts = mercurialOptions(t)
@@ -333,14 +350,11 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     // The defending side may spend the attacker's Blood Markers for -1 DICE on its to-hit roll.
     var hitNet = spec.hitNet
     rollNotes.clear()
-    if (a.inside) { hitNet -= 3; rollNote("Devoured: attacking its captor", a.def.name, -3) }          // a devoured model attacking its captor: -3 DICE
-    // Envious (Envy, p.28): Blood Markers cannot be spent for -DICE on a Yoke Fiend's Melee Attack while another friendly Yoke Fiend is within 1".
-    val envious = w.kind == WeaponKind.MELEE && "envious" in a.def.abilities && models.any { it.id != a.id && it.side == a.side && it.onTable && it.alive && it.def.id.startsWith("yoke-fiend") && near(it, a) }
-    if (envious && a.blood > 0 && !spec.autoHit && !skipHit && !friendly) note("  Envious: ${name(t)}'s side cannot spend ${name(a)}'s Blood Markers (another Yoke Fiend is within 1\")")
-    if (!spec.autoHit && !skipHit && !friendly && a.blood > 0 && !envious && !("absolute-faith" in a.def.abilities && w.kind == WeaponKind.RANGED)) {
-        val cap = 6
-        // Overindulgence (Gluttony, p.33): a side that spends Blood Markers next to enemy models must spend as many as it can.
-        val j = (if (sideHas(t.side, "overindulgence")) minOf(cap, a.blood) else choosers[t.side]?.spendOnAttackRoll(this, a, w, t, resolved) ?: 0).coerceIn(0, minOf(cap, a.blood))
+    if (a.inside) { hitNet += DEVOURED_DICE; rollNote("Devoured: attacking its captor", a.def.name, DEVOURED_DICE) }
+    if (envious(a, w) && a.blood > 0 && !spec.autoHit && !skipHit && !friendly) note("  Envious: ${name(t)}'s side cannot spend ${name(a)}'s Blood Markers (another Yoke Fiend is within 1\")")
+    val bloodCap = if (skipHit) 0 else bloodSpendCap(a, w, t, spec)
+    if (bloodCap > 0) {
+        val j = (forcedBloodSpend(a, t, bloodCap) ?: choosers[t.side]?.spendOnAttackRoll(this, a, w, t, resolved) ?: 0).coerceIn(0, bloodCap)
         if (j > 0) { a.blood -= j; hitNet -= j; note("  ${name(t)}'s side spends $j of ${name(a)}'s Blood Markers: -$j to hit"); rollNote("Blood Markers spent by the defending side", a.def.name, -j) }
     }
     if (!spec.autoHit && !skipHit) hitNet = blackHeart(a, hitNet, false, "${w.name} -> ${t.def.name}")

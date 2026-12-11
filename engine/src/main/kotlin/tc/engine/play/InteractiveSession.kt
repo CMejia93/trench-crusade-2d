@@ -29,6 +29,8 @@ import tc.engine.sim.actionChance
 import tc.engine.sim.actionRoll
 import tc.engine.sim.areaOdds
 import tc.engine.sim.attackContext
+import tc.engine.sim.incomingAttack
+import tc.engine.sim.withBlood
 import tc.engine.sim.autoBlessingInjury
 import tc.engine.sim.autoBlessingRoll
 import tc.engine.sim.autoMeatShield
@@ -219,7 +221,11 @@ sealed interface Prompt {
         /** Sin Markers the warband could pay for Black Heart if the active model may still cast it this activation; 0 when it cannot. */
         val blackHeartSin: Int = 0,
     ) : Prompt
-    data class SpendOnAttack(val attacker: ModelState, val target: ModelState, val maxMarkers: Int) : Prompt
+    /**
+     * [attacker] attacks your [target] and holds Blood Markers: spend 0..[maxMarkers] of them for -1 DICE each on its Success Roll to hit. [incoming] is what
+     * is happening and the chances with 0, 1, 2... spent, from the same resolver and odds as the attacker's preview (its `explain` is the full calculation).
+     */
+    data class SpendOnAttack(val attacker: ModelState, val target: ModelState, val maxMarkers: Int, val incoming: tc.engine.sim.IncomingAttack? = null) : Prompt
     /** The opponent's Success Roll for [model] (which holds [markers] Blood Markers) is about to be made with [dice] net dice: spend 0..[markers] of them for -1 DICE each. [chances] is the chance to pass with 0, 1, 2... spent. */
     data class SpendOnTest(val model: ModelState, val what: String, val dice: Int, val markers: Int, val chances: List<Double>) : Prompt
     data class SpendOnInjury(val attacker: ModelState, val target: ModelState, val critical: Boolean, val markers: Int, val bloodbathCost: Int) : Prompt
@@ -683,7 +689,7 @@ class InteractiveSession(
                 if (atk.weapon.kind == tc.engine.data.WeaponKind.RANGED) add("Distance ${cheb(atk.attacker.pos, atk.target.pos)}\" of ${atk.weapon.range}\": ${if (ctx.range == tc.engine.rules.RangeBand.LONG) "long range (beyond half)" else "short range"}")
                 if (ctx.targetDown) add("The target is Down")
             }
-            explain += tc.engine.rules.Explain.attack("${g.castLabel(c)}: ${atk.attacker.def.name} → ${atk.target.def.name}", situation, r, o)
+            explain += tc.engine.rules.Explain.attack("${g.castLabel(c)}: ${atk.attacker.def.name} → ${atk.target.def.name}", situation, r, o).withBlood(g, atk.attacker, atk.weapon, atk.target, r)
         } else if (c.spell == "light-of-samael" && c.targetId >= 0) {
             val t = g.model(c.targetId); val o = g.samaelOdds(t)
             stats = OddsView(1.0, o.pWound.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble())
@@ -846,7 +852,7 @@ class InteractiveSession(
                     a, label, Render.odds(g, m, w, t, charged, d), t.id, w.name, dist,
                     OddsView(o.pHit.toDouble(), o.pWound.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble()),
                     r.targetHasTough && !t.toughUsed, d,
-                    explain = listOf(tc.engine.rules.Explain.attack("${w.name}: ${m.def.name} → ${t.def.name}", situation, r, o)) + listOfNotNull(area?.explain),
+                    explain = listOf(tc.engine.rules.Explain.attack("${w.name}: ${m.def.name} → ${t.def.name}", situation, r, o).withBlood(g, m, w, t, r)) + listOfNotNull(area?.explain),
                     area = area,
                 )
             }
@@ -882,7 +888,10 @@ class InteractiveSession(
         }
 
         override fun spendOnAttackRoll(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack): Int =
-            ask(Prompt.SpendOnAttack(attacker, target, attacker.blood)) { it is Int && it in 0..attacker.blood } as Int
+            g.incomingAttack(attacker, weapon, target, resolved).let { inc ->
+                val max = inc.rows.size - 1
+                ask(Prompt.SpendOnAttack(attacker, target, max, inc)) { it is Int && it in 0..max } as Int
+            }
 
         override fun spendOnTest(g: GameState, m: ModelState, dice: Int, what: String): Int {
             if (!blessingPrompts || !askBloodOnTests || m.blood <= 0) return 0

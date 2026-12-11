@@ -289,3 +289,128 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
     if (target != null && evading != null) notes += "SKIRMISHER: ${target.def.name} is expected to evade D3\" first, leaving about ${Math.round(evading * 100)}% to reach it. The figures below are without the evade"
     return tc.engine.rules.Explain.charge("Charge reach", plan.cost, moveStat(m), rule, 12, standing, bonuses.size, ok, notes)
 }
+
+// ---------- Blood Markers on an incoming attack: what the defending side sees before it spends the attacker's markers ----------
+/** The attacker's to-hit roll after [spent] of its Blood Markers are spent (-1 DICE each): [hitNet] net dice and the chances of the whole attack. */
+data class BloodSpendRow(
+    val spent: Int, val hitNet: Int,
+    val pHit: Double, val pCrit: Double, val pWound: Double, val pDown: Double, val pOut: Double,
+)
+
+/**
+ * An attack on one of the defending side's models, as the Blood Marker prompt shows it: [attack] says how it is made (Shoot, Fight, a spell, an ability),
+ * [weapon] with what, [keywords] the Keywords that change the roll or the injury. The markers change the attacker's Success Roll to hit; [rows] gives
+ * the chances with 0, 1, 2... markers spent, from the same dice and resolver as the attacker's preview. [notes] lists what the attacker can still add
+ * after the markers are spent (not counted in the chances). [explain] is the full "How is this calculated?" view.
+ */
+data class IncomingAttack(
+    val attack: String, val weapon: String, val keywords: List<String>,
+    val hitNet: Int, val critAt: Int, val autoHit: Boolean,
+    val rows: List<BloodSpendRow>, val notes: List<String>, val targetTough: Boolean,
+    val explain: tc.engine.rules.Explanation,
+)
+
+/** Weapon tags that are bookkeeping (armoury, hands, requirements), not Keywords that change an attack. */
+private val QUIET_TAGS = setOf("INNATE", "ABILITY-ATTACK", "CONSUMABLE", "UNMODELED", "DEPLOYABLE", "GLORY", "SPECIAL", "HELD", "TWO-HANDED", "SHOVEL",
+    "BAYONET LUG", "SHIELD COMBO", "PISTOL", "RELOAD", "HEAVY", "CUMBERSOME", "BLOCK", "GRENADE")
+
+/** How the attack is made, for the prompt: Shoot or Fight with a carried weapon; otherwise the spell or ability that makes it. */
+fun GameState.attackKind(a: ModelState, w: WeaponDef): String {
+    val carried = data.weaponsOf(a.def).any { it.id == w.id }
+    return when {
+        w.id == INFERNO_ATTACK -> "Goetic Spell"
+        w.id == "fools-reward-attack" -> "Spell"
+        w.id == HELLFIRE_SPIT.id -> "ACTION (ability)"
+        !carried -> "Spell or ability"
+        a.id != active?.id -> if (w.kind == tc.engine.data.WeaponKind.RANGED) "Ranged Attack (outside its Activation)" else "Melee Attack (outside its Activation)"
+        w.kind == tc.engine.data.WeaponKind.RANGED -> "Shoot"
+        a.chargedThisTurn -> "Fight (after a Charge)"
+        else -> "Fight"
+    }
+}
+
+/** The Keywords of the attack that matter to the roll or the injury: the weapon's own, plus ARMOUR PIERCING / IGNORE ARMOUR when the resolver applied them. */
+fun attackKeywords(w: WeaponDef, r: tc.engine.rules.ResolvedAttack): List<String> {
+    val own = w.tags.filter { ':' !in it && it !in QUIET_TAGS }
+    val armour = r.lines.filter { it.phase == tc.engine.rules.Phase.ARMOUR }.map { it.line.label }
+    return (own + listOfNotNull(
+        "IGNORE ARMOUR".takeIf { armour.any { l -> l.startsWith("IGNORE ARMOUR") } },
+        "ARMOUR PIERCING".takeIf { armour.any { l -> l.startsWith("ARMOUR PIERCING") } },
+        "CRITICAL".takeIf { r.spec.critBonus > 1 && "CRITICAL" !in own },
+    )).distinct()
+}
+
+/** The to-hit dice as they stand when the defending side decides on Blood Markers: the resolved attack, plus -3 for a devoured attacker (as the resolver adds it). */
+fun GameState.hitNetBeforeBlood(a: ModelState, r: tc.engine.rules.ResolvedAttack): Int = r.spec.hitNet + if (a.inside) DEVOURED_DICE else 0
+
+/** The chances of the attack with 0..[max] of the attacker's Blood Markers spent, from the resolver's spec and the shared odds cache. */
+fun GameState.bloodSpendRows(a: ModelState, r: tc.engine.rules.ResolvedAttack, max: Int): List<BloodSpendRow> {
+    val base = hitNetBeforeBlood(a, r)
+    return (0..max).map { j ->
+        val spec = r.spec.copy(hitNet = base - j)
+        val o = cache.odds(spec)
+        val crit = if (spec.autoHit) 0.0 else SuccessRoll.probabilities(spec.hitNet, spec.critAt).getValue(tc.engine.dice.RollResult.CRITICAL).toDouble()
+        BloodSpendRow(j, spec.hitNet, o.pHit.toDouble(), crit, o.pWound.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble())
+    }
+}
+
+/** The "Blood Markers" section of a calculation: one line per number of markers spent. [who] is the side that spends them, for the wording. */
+fun bloodSection(rows: List<BloodSpendRow>, holder: String, who: String, note: String? = null): tc.engine.rules.ExplainSection {
+    fun pct(d: Double) = tc.engine.rules.Explain.pct(d)
+    val lines = ArrayList<tc.engine.rules.ExplainLine>()
+    lines += tc.engine.rules.ExplainLine("$holder holds ${rows.size - 1} Blood Marker${if (rows.size == 2) "" else "s"} $who can spend: -1 DICE each on the Success Roll to hit (rulebook, Spending Blood Markers)", holder, null, tc.engine.rules.Kind.INFO)
+    for (r in rows) lines += tc.engine.rules.ExplainLine(
+        "${if (r.spent == 0) "None spent" else "${r.spent} spent"}: ${tc.engine.rules.Explain.rollText(r.hitNet)} → hit ${pct(r.pHit)} (critical ${pct(r.pCrit)}), wound ${pct(r.pWound)}, down or worse ${pct(r.pDown)}, out of action ${pct(r.pOut)}",
+        "", null, tc.engine.rules.Kind.INFO)
+    if (note != null) lines += tc.engine.rules.ExplainLine(note, "", null, tc.engine.rules.Kind.INFO)
+    return tc.engine.rules.ExplainSection("Blood Markers", lines,
+        "Hit ${pct(rows.first().pHit)} with none spent, ${pct(rows.last().pHit)} with all ${rows.size - 1}")
+}
+
+/** What the attacker may still add to the roll after the markers are spent: its own choices, which the chances above do not count. */
+fun GameState.attackerLaterChoices(a: ModelState): List<String> = buildList {
+    if (a.id == active?.id && blackHeartSin(a) > 0) add("${a.def.name} may still cast Black Heart (1 Sin Marker for +1 DICE)")
+    if (a.blessing > 0) add("${a.def.name} may still spend its ${a.blessing} Blessing Marker${if (a.blessing == 1) "" else "s"} for +1 DICE each")
+    if (a.id == active?.id && acediaActive) add("Charm of Acedia: ${a.def.name}'s roll is an automatic success, so Blood Markers change nothing")
+    if (taediumOffered(a)) add("Taedium Operandi: ${a.def.name}'s side may make the roll Risky (a miss would then end its Activation)")
+}
+
+/** The incoming attack for the Blood Marker prompt: [r] is the resolved attack the resolver hands to [BloodChooser.spendOnAttackRoll]. */
+fun GameState.incomingAttack(a: ModelState, w: WeaponDef, t: ModelState, r: tc.engine.rules.ResolvedAttack): IncomingAttack {
+    val max = bloodSpendCap(a, w, t, r.spec)
+    val rows = bloodSpendRows(a, r, max)
+    val notes = attackerLaterChoices(a) + listOfNotNull(
+        "TOUGH: ${t.def.name}'s first Out of Action becomes Down (not counted)".takeIf { r.targetHasTough && !t.toughUsed },
+        "BLAST: the hit roll decides where the blast lands; models around the target are hit only if it does".takeIf { w.tags.any { it.startsWith("BLAST") } },
+    )
+    val hitParts = if (a.inside) r.lines + tc.engine.rules.CalcLine(tc.engine.rules.Phase.HIT, tc.engine.rules.ExplainLine("Devoured: attacking its captor", a.def.name, DEVOURED_DICE, tc.engine.rules.Kind.DICE)) else r.lines
+    val shown = r.copy(spec = r.spec.copy(hitNet = rows.first().hitNet), lines = hitParts)
+    val dist = cheb(a.pos, t.pos)
+    val situation = buildList {
+        add("${a.def.name} attacks ${t.def.name} with ${w.name} (${attackKind(a, w)})")
+        if (w.kind == tc.engine.data.WeaponKind.RANGED) add("Distance $dist\"${w.range?.let { " of the weapon's $it\"" } ?: ""}")
+        if (t.status == Status.DOWN) add("The target is Down")
+    }
+    val ex = tc.engine.rules.Explain.attack("${w.name}: ${a.def.name} → ${t.def.name}", situation, shown, cache.odds(shown.spec))
+    val explain = ex.copy(sections = ex.sections + bloodSection(rows, a.def.name, "your side", notes.takeIf { it.isNotEmpty() }?.joinToString("; ", postfix = " (not counted).")))
+    return IncomingAttack(attackKind(a, w), w.name, attackKeywords(w, r), rows.first().hitNet, r.spec.critAt, r.spec.autoHit, rows, notes, r.targetHasTough && !t.toughUsed, explain)
+}
+
+/**
+ * The attacker's preview with the Blood Marker case counted: when the opponent may spend the attacker's markers on this attack, a section gives the chances
+ * with 0, 1, 2... spent, and says how many will be spent when the engine knows it (Overindulgence forces all; the AI opponent's choice is worked out now).
+ */
+fun tc.engine.rules.Explanation.withBlood(g: GameState, a: ModelState, w: WeaponDef, t: ModelState, r: tc.engine.rules.ResolvedAttack): tc.engine.rules.Explanation {
+    val cap = g.bloodSpendCap(a, w, t, r.spec)
+    if (cap == 0) return this
+    val rows = g.bloodSpendRows(a, r, cap)
+    val forced = g.forcedBloodSpend(a, t, cap)
+    val ai = if (forced == null) (g.choosers[t.side] as? HeuristicAi)?.spendOnAttackRoll(g, a, w, t, r)?.coerceIn(0, cap) else null
+    val pct = { d: Double -> tc.engine.rules.Explain.pct(d) }
+    val note = when {
+        forced != null -> "Overindulgence: your opponent must spend all $forced, so the attack hits ${pct(rows[forced].pHit)} (down or worse ${pct(rows[forced].pDown)})"
+        ai != null -> "Your AI opponent would spend $ai now, so the attack hits ${pct(rows[ai].pHit)} (down or worse ${pct(rows[ai].pDown)})"
+        else -> "Your opponent decides how many to spend when the attack is made"
+    }
+    return copy(sections = sections + bloodSection(rows, a.def.name, "your opponent", note))
+}

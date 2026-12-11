@@ -497,10 +497,36 @@ private fun ActionBody(
                 Text("→", color = P.ash)
                 if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
             }
-            Text("Spend its Blood Markers (up to ${p.maxMarkers}) for -1 attack die each?", color = P.bone)
-            for (n in 0..p.maxMarkers) {
-                Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.spendOnAttack(n) }.padding(14.dp)) {
-                    Text(if (n == 0) "Don't spend" else "Spend $n  (-$n die${if (n > 1) "s" else ""})", color = P.bone, fontWeight = FontWeight.Bold)
+            val inc = p.incoming
+            if (inc != null) {
+                // Every number below comes from the engine (IncomingAttack): the same resolver and odds as the attacker's preview.
+                val pct = { d: Double -> tc.engine.rules.Explain.pct(d) }
+                Text("${inc.attack} with ${inc.weapon}", color = P.bone, fontWeight = FontWeight.Bold)
+                if (inc.keywords.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    inc.keywords.forEach { Pill(it, P.gold) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Pill("${a?.blood ?: p.maxMarkers} blood", P.crimson)
+                    Text("Its Success Roll to hit: ${tc.engine.rules.Explain.rollText(inc.hitNet).replaceFirstChar { it.lowercase() }}; 7+ hits, ${inc.critAt}+ is a critical.", color = P.ash, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                }
+                Text("Each of its Blood Markers you spend gives that roll -1 DICE. Now: hit ${pct(inc.rows[0].pHit)}, ${t?.name ?: "your model"} down or worse ${pct(inc.rows[0].pDown)}.", color = P.bone)
+                for (row in inc.rows) {
+                    val n = row.spent
+                    Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.spendOnAttack(n) }.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Column {
+                            Text(if (n == 0) "Don't spend" else "Spend $n  (-$n DICE)", color = P.bone, fontWeight = FontWeight.Bold)
+                            Text("hit ${pct(row.pHit)} (critical ${pct(row.pCrit)}) · down or worse ${pct(row.pDown)} · out of action ${pct(row.pOut)}", color = P.ash, fontSize = 12.sp)
+                        }
+                    }
+                }
+                inc.notes.forEach { Text("• $it (not counted)", color = P.ash, fontSize = 11.sp) }
+                ExplainToggle(listOf(inc.explain))
+            } else {
+                Text("Spend its Blood Markers (up to ${p.maxMarkers}) for -1 attack die each?", color = P.bone)
+                for (n in 0..p.maxMarkers) {
+                    Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.spendOnAttack(n) }.padding(14.dp)) {
+                        Text(if (n == 0) "Don't spend" else "Spend $n  (-$n die${if (n > 1) "s" else ""})", color = P.bone, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -860,7 +886,7 @@ private fun Footer(
             is Prompt.Deploy -> "📍 Tap a green cell" to P.moss
             is Prompt.PickModel -> (if (previewId != null) "👁" else "") to P.ash
             is Prompt.PickAction -> "" to P.ash
-            is Prompt.SpendOnAttack -> "🩸 Spend how many?" to P.ash
+            is Prompt.SpendOnAttack -> "🩸 Incoming attack: spend its Blood Markers?" to P.ash
             is Prompt.SpendOnTest -> "🩸 Spend its Blood Markers?" to P.ash
             is Prompt.SpendOnInjury -> "🎲 Extra dice / Bloodbath" to P.ash
             is Prompt.SpendBlessingOnRoll -> "✦ Spend Blessing Markers?" to P.ash
