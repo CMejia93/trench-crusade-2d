@@ -221,7 +221,7 @@ class NaVariantTest {
         assertTrue(errs("prussia", "lieutenant" to 1, "shock-trooper+submachine-gun+~shotgun" to 4).isEmpty())
         assertTrue(errs("prussia", "lieutenant" to 1, "shock-trooper+submachine-gun+~shotgun" to 5).any { "limit 4" in it })
         assertTrue(errs("prussia", "lieutenant" to 1, "shock-trooper+machine-gun+~shotgun" to 2).any { "limit 1" in it })
-        assertEquals(emptyList(), errs("prussia", "lieutenant" to 1, "shock-trooper" to 2, "yeoman+automatic-pistol" to 1))
+        assertEquals(emptyList(), errs("prussia", "lieutenant" to 1, "shock-trooper" to 2, "yeoman+automatic-pistol+~bolt-action-rifle-yeoman" to 1))
         assertTrue(errs(null, "lieutenant" to 1, "yeoman+automatic-pistol" to 1).any { "cannot take" in it })
     }
 

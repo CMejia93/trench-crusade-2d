@@ -47,3 +47,6 @@ Every Armoury list (pp.12-14), the Battlekit section (pp.15-17), the model entri
 - The Hauptmann, Stosstruppen and Yeomen keep their New Antioch names in the Builder and the logs (Lieutenant, Shock Trooper, Yeoman).
 - The Dragonslayer exemption of the Tank-Splitter Sword (Patron Skills are not simulated).
 - The Prussian price of Incendiary Grenades (15 instead of 10) shows in the warband total, not in a model's own price.
+
+2026-12-11 (conversation 5): the Prussian Yeomen's Bolt-Action Rifle "may be recruited with ... for a reduced cost of 5" (p.25) is now optional and
+2-Handed, as for New Antioch Yeomen (see `docs/new-antioch-audit-v1.1.md`, "Innate kit and the reverse"). Bare Yeoman 30 ducats, 35 with the rifle.

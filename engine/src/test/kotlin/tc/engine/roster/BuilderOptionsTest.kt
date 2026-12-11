@@ -191,7 +191,7 @@ class BuilderOptionsTest {
         // not right now: a Bayonet needs a weapon with a Bayonet Lug, a second Trench Mole past the limit of 2
         assertFalse("bayonet" in allowed(null, key("lieutenant")))
         assertTrue("bayonet" in allowed(null, key("lieutenant", "shotgun")))
-        assertTrue("bayonet" in allowed(null, key("yeoman")))      // its INNATE Bolt-Action Rifle has a Bayonet Lug
+        assertTrue("bayonet" in allowed(null, key("yeoman", "bolt-action-rifle-yeoman")))      // its Bolt-Action Rifle has a Bayonet Lug
         // (3 Trench Moles at a Warband Threshold of 1,000 ducats or more; these tests use a large budget)
         assertFalse("trench-mole" in allowed(null, key("yeoman"), mapOf(key("yeoman", "trench-mole") to 3)))
     }
@@ -260,5 +260,16 @@ class BuilderOptionsTest {
             val shown = Rosters.options(data, Roster("t", mapOf(bare to 1), 100000, v, 1000), bare).map { it.id }.filter { it in own }
             assertTrue(shown.isEmpty(), "${v ?: "-"} ${m.id}: printed abilities listed as kit: $shown")
         }
+    }
+
+    @Test fun `the Yeoman's 5-ducat Bolt-Action Rifle is optional and 2-Handed (NA p11, Prussia p25)`() {
+        // "A Yeoman can be recruited with a Bolt-Action Rifle ... for a reduced cost of 5": a pick, not INNATE kit
+        assertFalse("bolt-action-rifle-yeoman" in data.model(key("yeoman")).weapons, "added bare, without it")
+        for (v in listOf(null, "prussia")) assertTrue("bolt-action-rifle-yeoman" in allowed(v, key("yeoman")), "$v: offered to the Yeoman")
+        assertFalse("bolt-action-rifle-yeoman" in allowed(null, key("shock-trooper")), "Yeomen only")
+        // a Bolt-Action Rifle is a 2-Handed Ranged Weapon (Rulebook Battlekit): not with a Machine Gun or a Pistol too
+        assertFalse(accepted(null, "yeoman", "bolt-action-rifle-yeoman", "machine-gun"))
+        assertFalse(accepted(null, "yeoman", "bolt-action-rifle-yeoman", "pistol"))
+        assertTrue(accepted(null, "yeoman", "bolt-action-rifle-yeoman", "trench-knife"))
     }
 }

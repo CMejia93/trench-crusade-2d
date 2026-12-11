@@ -47,3 +47,13 @@ Already correct: Trench Moles, Chewa, Flanking, Fianna, Berserker, Swiss Guard a
 | NA1 | Trench Moles (p.11): "Up to 2 Yeomen can be upgraded to Trench Moles" (+10). | `trench-mole` had no requirement; only the Builder's hard-coded checkbox kept it on Yeomen, so the engine accepted a Lieutenant or Shock Trooper Trench Mole. | `REQ:yeoman`: the engine rejects any other entry ("cannot take"). Price unchanged. Test: `NewAntiochV11Test` (only Yeomen can be upgraded to Trench Moles). |
 
 Nothing new is "not simulated".
+
+## Innate kit and the reverse (2026-12-11, conversation 5)
+| Rule | Was | Now |
+|---|---|---|
+| Yeomen (p.11; Prussia p.25 for the Prussian Yeomen): "A Yeoman can be recruited with a Bolt-Action Rifle ... for a reduced cost of 5" | `bolt-action-rifle-yeoman` tagged INNATE with 0 hands: every Yeoman was added with it (35 ducats), the Builder hid it so it could not be removed, and it took no hands (a Yeoman could carry it and a Machine Gun) | an optional pick on the Yeoman entry (`REQ:yeoman`, 2-Handed, 5 ducats): a bare Yeoman costs 30, 35 with the rifle; printed sample warbands are unchanged |
+
+Also checked, correct: the Combat Engineer's Engineer Body Armour and Shovel, the Combat Medic's Standard Armour, Gas Mask, Medi-kit and Misericordia, and the
+Mechanized Heavy Infantry's Armour are fixed and INNATE; the Carnyx (FEAR, Éire p.17) and Bagpipes upgrade a Musical Instrument, so they stay Battlekit;
+the Troop Flag's LEADER is Battlekit (Rulebook). The Builder no longer lists printed abilities (TOUGH, NEGATE FEAR, Aim, Hold Your Fire!...) as kit
+(`docs/builder-options-v1.1.md`). Tests: `BuilderOptionsTest`, `PrussiaV11Test`, `NaVariantTest`.

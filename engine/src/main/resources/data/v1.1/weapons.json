@@ -712,9 +712,9 @@
    "cost": 5,
    "tags": [
     "BAYONET LUG",
-    "INNATE"
+    "REQ:yeoman"
    ],
-   "hands": 0
+   "hands": 2
   },
   {
    "id": "grenade-launcher",

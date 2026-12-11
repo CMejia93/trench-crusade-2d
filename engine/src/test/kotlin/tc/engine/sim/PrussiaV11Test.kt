@@ -80,7 +80,9 @@ class PrussiaV11Test {
     @Test fun `entry prices and warband limits`() {
         assertEquals(70, bare("lieutenant")); assertEquals(50, bare("sniper-priest")); assertEquals(60, bare("feldkaplan"))
         assertEquals(30, data.totalCost(data.model("yeoman+~bolt-action-rifle-yeoman+~trench-knife")))
-        assertEquals(35, bare("yeoman"))   // with the Bolt-Action Rifle it may be recruited with for 5
+        // Prussia p.25 / New Antioch p.11: a Yeoman "may be recruited with a Bolt-Action Rifle for a reduced cost of 5": optional, so a bare Yeoman is 30
+        assertEquals(30, bare("yeoman"))
+        assertEquals(35, data.totalCost(data.model(Rosters.bareKey(data, "yeoman", listOf("bolt-action-rifle-yeoman")))))
         assertEquals(45, bare("shock-trooper")); assertEquals(80, bare("combat-engineer")); assertEquals(65, bare("combat-medic"))
         assertEquals(85, bare("mech-infantry"))
         assertEquals(95, data.totalCost(data.model("mech-infantry+machine-armour+~reinforced-armour+~pistol+~trench-club")))
@@ -141,7 +143,7 @@ class PrussiaV11Test {
         val r = Roster("t", mapOf("lieutenant" to 1, "shock-trooper+incendiary-grenade+~shotgun" to 2), 700, "prussia")
         val plain = Roster("t", r.models, 700, null)
         assertEquals(2 * 5, Rosters.cost(data, r) - Rosters.cost(data, plain))
-        assertEquals(emptyList(), errs("lieutenant" to 1, "shock-trooper+automatic-pistol+~shotgun" to 2, "yeoman+automatic-pistol" to 1))
+        assertEquals(emptyList(), errs("lieutenant" to 1, "shock-trooper+automatic-pistol+~shotgun" to 2, "yeoman+automatic-pistol+~bolt-action-rifle-yeoman" to 1))
     }
 
     @Test fun `a third Fireteam is allowed and a Fireteam is two models`() {
