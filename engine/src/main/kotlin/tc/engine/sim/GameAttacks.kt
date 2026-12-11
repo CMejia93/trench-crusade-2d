@@ -137,7 +137,9 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w: WeaponDef
     note("${name(m)} shoots ${name(original)} with ${w.name} (${cheb(m.pos, original.pos)}\"${if (w.range != null) " of ${w.range}\"" else ""})")
     val friends = alliesOf(m).filter { near(it, original) }
     var strayFail = false
-    if (friends.isNotEmpty() && !(w.id == "vengeful-scripture" && near(m, original)) && rng.d6() <= 3) {
+    // Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): no D6 to see if a friendly model is hit.
+    if (friends.isNotEmpty() && w.id == MASTERWORK_JEZZAIL) note("  Enhanced Bullets: no roll to see if a friendly model is hit")
+    if (friends.isNotEmpty() && !(w.id == "vengeful-scripture" && near(m, original)) && w.id != MASTERWORK_JEZZAIL && rng.d6() <= 3) {
         // Shooting into Melee (rulebook p.20): on a 1-3 the SHOOTER picks another of its own models within 1" of the enemy that it can see and reach
         // with this weapon; if there is none, the Ranged Attack is a Failure.
         val options = friends.filter { f -> board.hasLos(m.pos, f.pos) && (w.range == null || cheb(m.pos, f.pos) <= w.range) }
@@ -162,12 +164,24 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w: WeaponDef
                 .minByOrNull { cheb(m.pos, it.pos) } ?: break
         }
         val hit = if (radius > 0) { blast(m, w, tgt, radius, rng); null } else resolveAttack(m, w, tgt, rng)
+        if (hit == true && w.id == MASTERWORK_JEZZAIL) enhancedBullets(m, w, tgt, lastHitSum, rng)
         if (w.id == "ring-gun-40") coinSong.add(hit == true)
     }
     // Coin Song: both Ranged Attacks of a 40-Bore Ring Gun were a Success or Critical Success.
     if (w.id == "ring-gun-40") { if (coinSong.size >= 2 && coinSong.all { it }) { addBlessing(m); note("  Coin Song: ${name(m)} gains a Blessing Marker (${m.blessing})") }; coinSong.clear() }
     if (data.gearOf(m.def).any { "INCENDIARY" in it.tags && m.def.ammoOn[it.id] == w.id }) m.usedUp += "incendiary-ammunition"
     if (("RELOAD" in w.tags || excruciate) && !act.ended) { endAct(EndReason.RELOAD, if (excruciate && "RELOAD" !in w.tags) "${w.name}, Excruciate" else w.name); note("  ${name(m)} must reload: activation ends") }
+}
+
+/**
+ * Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): after the target's Injury Roll, a Success Roll over 7 makes an Injury Roll (no Success Roll,
+ * no Critical dice) for the closest enemy within (roll - 7)" of the target with Line of Sight to it ([enhancedBulletsVictim], which the preview reads too).
+ */
+private fun GameState.enhancedBullets(a: ModelState, w: WeaponDef, t: ModelState, sum: Int, rng: Rng) {
+    val v = enhancedBulletsVictim(a, t, sum) ?: return
+    if (over || !v.alive) return
+    note("  Enhanced Bullets: the roll of $sum carries the shot ${sum - 7}\" on to ${name(v)}")
+    resolveAttack(a, w, v, rng, skipHit = true)
 }
 
 /** The cells a Flame Cannon's stream crosses: a straight line from the attacker through the target, up to 12", stopped by a wall or a taller piece. */
@@ -394,7 +408,8 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         if (wr != null && (choosers[t.side]?.meatShield(this, t, wr, a) ?: autoMeatShield(t, wr))) {
             note("  Meat Shield: ${name(wr)} takes the hit meant for ${name(t)}")
             shielding = true
-            try { return resolveAttackCore(a, w, wr, rng, dive, true, critical) } finally { shielding = false }
+            val sum = lastHitSum   // the Wretched's Injury Roll takes no Success Roll; keep this one for Enhanced Bullets
+            try { return resolveAttackCore(a, w, wr, rng, dive, true, critical) } finally { shielding = false; lastHitSum = sum }
         }
     }
     if (a.id == active?.id && w.id == "jaws-of-iron") { act.snapTarget = t.id; note("  Snap Shut: +1 DICE on ${name(a)}'s melee attacks against ${name(t)} this activation") }

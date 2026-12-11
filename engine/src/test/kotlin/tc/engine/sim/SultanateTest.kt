@@ -275,4 +275,67 @@ class SultanateTest {
         g.act.charged = true; g.act.movedOrCharged = true
         assertFalse(g.legalActions().any { it is Action.Cast && it.spell == "battering-ram" })
     }
+
+    // ---- Masterwork Jezzail, Enhanced Bullets (p.7) -----------------------------------------------------------------------------------------
+    // "you do not have to roll a D6 to see if the friendly model is hit by the attack. In addition, if the Success Roll ... is more than 7, after making
+    //  the Injury Roll for the target, subtract 7 from the Success Roll. Then make an Injury Roll for the closest enemy model that is within this distance
+    //  in inches of the target model and has a Line of Sight to it (no Success Roll is taken)."
+    private val mj get() = data.weapon(MASTERWORK_JEZZAIL)
+    private fun jezzailGame(log: MutableList<String>) = game(
+        Triple(0, m("janissary+masterwork-jezzail"), p(2, 2)),     // 0 shooter (ELITE only)
+        Triple(1, m("azeb-skirmisher"), p(10, 2)),    // 1 target
+        Triple(1, m("azeb-skirmisher"), p(12, 2)),    // 2 enemy 2" from the target
+        Triple(1, m("azeb-skirmisher"), p(15, 2)),    // 3 enemy 5" from the target
+        Triple(0, m("azeb-skirmisher"), p(10, 3)),    // 4 friend within 1" of the target
+        log = log)
+    /** Hit dice that make a Success Roll of `a + b` with this net (+DICE keeps the two highest), then 1s for every Injury Roll. */
+    private fun dice(net: Int, a: Int, b: Int): ScriptedRng { assertTrue(net >= 0); return ScriptedRng(listOf(a, b) + List(net) { 1 } + List(40) { 1 }) }
+
+    @Test fun `Enhanced Bullets - no D6 for a friendly model within 1 inch of the target - Sultanate p7`() {
+        val log = ArrayList<String>()
+        val g = jezzailGame(log)
+        g.doShoot(g.models[0], g.models[1], mj, dice(hit(g, 0, 1, MASTERWORK_JEZZAIL), 1, 1))   // a 1 would have sent the shot to the friend
+        assertTrue(log.none { "strays" in it }, log.joinToString("\n"))
+        assertTrue(log.any { "Enhanced Bullets: no roll" in it })
+        assertEquals(Status.ACTIVE, g.models[4].status)
+    }
+
+    @Test fun `Enhanced Bullets - a roll of 9 carries the shot to the closest enemy within 2 inches of the target - Sultanate p7`() {
+        val log = ArrayList<String>()
+        val g = jezzailGame(log)
+        g.doShoot(g.models[0], g.models[1], mj, dice(hit(g, 0, 1, MASTERWORK_JEZZAIL), 6, 3))
+        assertTrue(log.any { "Enhanced Bullets: the roll of 9 carries the shot 2\" on to" in it && g.models[2].def.name in it }, log.joinToString("\n"))
+    }
+
+    @Test fun `Enhanced Bullets - a roll of 7 or a miss carries nothing on - Sultanate p7`() {
+        for ((a, b) in listOf(4 to 3, 1 to 2)) {
+            val log = ArrayList<String>()
+            val g = jezzailGame(log)
+            g.doShoot(g.models[0], g.models[1], mj, dice(hit(g, 0, 1, MASTERWORK_JEZZAIL), a, b))
+            assertTrue(log.none { "carries the shot" in it }, "roll ${a + b}")
+        }
+    }
+
+    @Test fun `Enhanced Bullets - the closest enemy in range with Line of Sight, never a friend - Sultanate p7`() {
+        val g = jezzailGame(ArrayList())
+        val (a, t) = g.models[0] to g.models[1]
+        assertEquals(null, g.enhancedBulletsVictim(a, t, 7))
+        assertEquals(null, g.enhancedBulletsVictim(a, t, 8), "nobody within 1\" but the friend")
+        assertEquals(2, g.enhancedBulletsVictim(a, t, 9)?.id)
+        assertEquals(2, g.enhancedBulletsVictim(a, t, 12)?.id, "the closest, not the farther one")
+        val walled = game(Triple(0, m("janissary+masterwork-jezzail"), p(2, 2)), Triple(1, m("azeb-skirmisher"), p(10, 2)), Triple(1, m("azeb-skirmisher"), p(12, 2)))
+        val wb = Board(30, 8, List(240) { i -> if (i == 2 * 30 + 11) Terrain.WALL else Terrain.OPEN }, null)
+        val g2 = GameState(data, wb, walled.models, 5, cache, ArrayList())
+        assertEquals(null, g2.enhancedBulletsVictim(g2.models[0], g2.models[1], 12), "a wall blocks the Line of Sight from the target")
+    }
+
+    @Test fun `Enhanced Bullets preview - the second enemy with the chance of a roll of 9 or more - Sultanate p7`() {
+        val g = jezzailGame(ArrayList())
+        val area = g.weaponArea(g.models[0], mj, g.models[1])!!
+        assertEquals(listOf(1 to AreaRole.TARGET, 2 to AreaRole.PASS_THROUGH), area.affected.map { it.model.id to it.role })
+        val row = g.areaOdds(g.models[0], mj, area).single { it.role == AreaRole.PASS_THROUGH }
+        val net = hit(g, 0, 1, MASTERWORK_JEZZAIL)
+        assertEquals(tc.engine.dice.SuccessRoll.sumDistribution(net).probWhere { it >= 9 }.toDouble(), row.pHit, 1e-9)
+        assertTrue(row.pDown <= row.pHit)
+    }
 }

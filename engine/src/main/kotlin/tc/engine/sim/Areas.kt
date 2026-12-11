@@ -14,6 +14,8 @@ enum class AreaRole(val text: String) {
     EACH("its own roll"),
     /** Taken Down without an Injury Roll if the attack hits (M.U.R.A.D. Bombard, Echoing Blast). */
     DOWN_ONLY("taken Down, no Injury Roll"),
+    /** Reached by a Masterwork Jezzail's Enhanced Bullets after the target (Sultanate p.7): an Injury Roll if the roll is high enough. */
+    PASS_THROUGH("hit if the roll is high enough"),
     /** Gets or loses markers, no roll (Raining Blood, Greedy Hearts). */
     MARKERS("markers, no roll"),
 }

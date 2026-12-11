@@ -66,14 +66,14 @@ Rulebook BLAST (p.24): one Success Roll; on a hit every model within X" that has
 | Greedy Hearts | Court p.21 | markers from models within 3" above the Weregild Threshold | yes | nothing |
 | Lance of Asmoday, New Sensations | Court p.27 | on a Critical, enemies within 2" of the target Down | yes | target only |
 | AUTOMATIC weapons (e.g. Heavy Flamethrower) | Rulebook | later attacks may switch to a model within 6" | yes (engine picks) | first target only |
-| Masterwork Jezzail, Enhanced Bullets | Sultanate p.7 | roll > 7: Injury Roll for the closest enemy within (roll-7)" | **not simulated, not flagged** (F2) | - |
+| Masterwork Jezzail, Enhanced Bullets | Sultanate p.7 | roll > 7: Injury Roll for the closest enemy within (roll-7)" | yes: `enhancedBulletsVictim`, role `PASS_THROUGH` with the chance of a roll that reaches it (F2 fixed 2026-12-11) | - |
 | Petals of Blood Roses | Court (Pride) | BLAST redirection | not simulated (flagged) | - |
 | Oppressive Brilliance | Court (Pride) | every enemy within 8" at the end of the Saint's Activation | yes | passive, nothing to confirm |
 
 ## Findings (not changed here: no rule changes in this task)
 
 - **F1 (SIM, Sultanate p.16).** `doSpecial("battering-ram")` rolls for every model within 1", friends included; the book says "each enemy model". It also uses the Bull's Melee stat as the base dice; the book only says "make a Success Roll" (the -1 DICE for 40mm+ is the only modifier printed). **Fixed 2026-12-11** (user decision: follow the book): `ramTargets` is the enemy models within 1", the roll is plain 2D6 with -1 DICE for a 40mm+ base, and the ACTION is offered only when an enemy is within 1". Tests: `SultanateTest`.
-- **F2 (SIM, Sultanate p.7).** Masterwork Jezzail, Enhanced Bullets: neither the pass-through Injury Roll nor the "no D6 to see if a friendly model is hit" part is simulated, and nothing flags it as not simulated.
+- **F2 (SIM, Sultanate p.7).** Masterwork Jezzail, Enhanced Bullets: neither the pass-through Injury Roll nor the "no D6 to see if a friendly model is hit" part is simulated, and nothing flags it as not simulated. **Fixed 2026-12-11:** `doShoot` skips the shooting-into-melee D6 for a Masterwork Jezzail, and after a hit with a roll over 7 `enhancedBullets` makes an Injury Roll (no Success Roll, no Critical dice) for `enhancedBulletsVictim`; `weaponArea` lists that model with the chance of a roll high enough to reach it. The AI's weapon choice does not count the extra Injury Roll. Tests: `SultanateTest`.
 - **F3 (SIM, Rulebook p.24).** BLAST weapons that are not Grenades (Grenade Launcher, Bombard, Burning Inferno) cannot target a point on the battlefield.
 - **F4 (AI vs resolver, 01-conventions).** The AI does not use the resolver's blast list: for blast weapons it counts enemies with `cheb <= r` (no Line of Sight, no friends within 1" of a hit enemy); for Burning Inferno it uses `passChance(Ranged)` (no cover, long range, auras, Blood Markers) and an Injury Roll with modifier 0 (no armour, no AP). The AI's Treat value ignores Holy Water (+1 DICE) that `specialTest` counts. The resolver itself is consistent: the attack odds shown and rolled come from the same `attackContext`.
 - **F5.** `specialTest` and `doSpecial` compute each ACTION's dice separately (two copies).

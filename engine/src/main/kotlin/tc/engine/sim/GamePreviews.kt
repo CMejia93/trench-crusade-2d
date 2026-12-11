@@ -125,6 +125,13 @@ fun GameState.swingTargets(m: ModelState, t: ModelState): List<ModelState> = lis
 /** Living Battering Ram (Sultanate p.16): the models the Brazen Bull rolls against, each enemy model within 1" (friends are never rolled against). */
 fun GameState.ramTargets(m: ModelState): List<ModelState> = enemiesOf(m).filter { near(it, m) }
 
+const val MASTERWORK_JEZZAIL = "masterwork-jezzail"
+
+/** Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): the enemy a Success Roll of `sum` carries the shot on to, the closest within (sum - 7)" of `t` with Line of Sight to it. */
+fun GameState.enhancedBulletsVictim(a: ModelState, t: ModelState, sum: Int): ModelState? = if (sum <= 7) null else
+    enemiesOf(a).filter { it.id != t.id && it.alive && cheb(it.pos, t.pos) <= sum - 7 && board.hasLos(t.pos, it.pos) }
+        .minWithOrNull(compareBy<ModelState>({ cheb(it.pos, t.pos) }, { it.id }))
+
 /** A BLAST attack aimed at `t` (Rulebook p.24): the target, then every model the blast reaches if it hits. On a Bombard the others are only taken Down (Sultanate p.9). */
 fun GameState.blastArea(a: ModelState, w: WeaponDef, t: ModelState, radius: Int): Area {
     val bombard = w.id == "murad-bombard"
@@ -145,6 +152,9 @@ fun GameState.weaponArea(a: ModelState, w: WeaponDef, t: ModelState, cost: Int =
     }
     w.id == INFERNO_ATTACK -> if (cost > 0) blastArea(a, w, t, cost) else null
     blastRadius(w) > 0 -> blastArea(a, w, t, blastRadius(w))
+    w.id == MASTERWORK_JEZZAIL -> (8..12).mapNotNull { enhancedBulletsVictim(a, t, it) }.distinctBy { it.id }.takeIf { it.isNotEmpty() }?.let { v ->
+        Area("Enhanced Bullets: the closest enemy within (roll - 7)\" of the target", (v + t).map { it.pos }.toSet(), listOf(Affected(t, AreaRole.TARGET)) + v.map { Affected(it, AreaRole.PASS_THROUGH) })
+    }
     w.id == "tenderiser-maul" -> swingTargets(a, t).let { v ->
         Area("Swinging Blow: each enemy within 1\"", v.map { it.pos }.toSet(), v.map { Affected(it, if (it.id == t.id) AreaRole.TARGET else AreaRole.EACH) })
     }
@@ -205,6 +215,13 @@ fun GameState.areaOdds(a: ModelState, w: WeaponDef?, area: Area, cost: Int = 0, 
                     val o = cache.odds(cache.get(attackContext(a, w, v, infernoPaid = cost)).first.spec.copy(autoHit = true))
                     AffectedOdds(v, role, pMain, pMain * o.pDownOrWorse.toDouble(), pMain * o.pOutOfAction.toDouble(), "", tough, pMain * o.pWound.toDouble())
                 } else AffectedOdds(v, role, 1.0, 0.0, 0.0, if (cast?.spell == "rend-the-world") "Blood Markers equal to the D6 paired with it" else "")
+            AreaRole.PASS_THROUGH -> {
+                // the chance the Success Roll is a total that carries the shot to this model, times its Injury Roll
+                val net = cache.get(attackContext(a, w!!, target!!)).first.spec.hitNet
+                val p = SuccessRoll.sumDistribution(net).probWhere { s -> enhancedBulletsVictim(a, target, s)?.id == v.id }.toDouble()
+                val o = cache.odds(cache.get(attackContext(a, w, v)).first.spec.copy(autoHit = true))
+                AffectedOdds(v, role, p, p * o.pDownOrWorse.toDouble(), p * o.pOutOfAction.toDouble(), "", tough, p * o.pWound.toDouble())
+            }
             AreaRole.DOWN_ONLY -> AffectedOdds(v, role, pMain, pMain, 0.0, "taken Down, no Injury Roll")
             AreaRole.MARKERS -> AffectedOdds(v, role, 1.0, 0.0, 0.0, when (cast?.spell) { "raining-blood" -> "+1 Blood Marker"; "greedy-hearts" -> "its markers can be taken"; else -> "" })
         }
@@ -222,6 +239,7 @@ fun GameState.explainArea(a: ModelState, area: Area, rows: List<AffectedOdds>, w
         rules += info("Each other model's chance below is the chance the attack hits times its own Injury Roll.")
     }
     if (weapon?.id == INFERNO_ATTACK) rules += info("Burning Inferno (Court p.11): the Sin Markers paid set the radius; 2 or more give ARMOUR PIERCING; with 3, the model hit directly (the target, or the model a scattered attack lands on) is injured with IGNORE ARMOUR, the others in the blast are not. FIRE places 1 extra Blood Marker on each model hit.")
+    if (weapon?.id == MASTERWORK_JEZZAIL) rules += info("Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): no roll to see if a friendly model is hit. A Success Roll over 7 makes an Injury Roll for the closest enemy within (roll - 7)\" of the target with Line of Sight to it, without the Critical dice; each chance below is the chance of a roll that reaches that model, times its Injury Roll.")
     if (area.scatter) rules += info("SCATTER (Rulebook p.27): on a miss the attack moves 7 minus the roll in inches, in a direction your opponent picks. Who a scattered attack hits is not in these numbers.")
     val people = rows.map { r ->
         val who = "${r.model.def.name}${if (r.model.side == a.side) " (yours)" else ""}: ${r.role.text}"
