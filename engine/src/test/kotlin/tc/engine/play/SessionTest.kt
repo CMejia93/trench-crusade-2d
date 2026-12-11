@@ -26,7 +26,7 @@ class SessionTest {
         s.listener = { p ->
             seen += p
             when (p) {
-                is Prompt.Deploy -> if (p.remaining.size > 1) s.deploy(p.remaining[0], p.zone.minWith(compareBy({ it.y }, { it.x }))) else s.deployRest()
+                is Prompt.Deploy -> if (p.remaining.size > 1) s.deploy(p.remaining[0], p.zoneOf(p.remaining[0]).minWith(compareBy({ it.y }, { it.x }))) else s.deployRest()
                 is Prompt.PickModel -> s.chooseModel(p.candidates.first())
                 is Prompt.PickAction -> {
                     val a = (if (attack) p.fights.firstOrNull() ?: p.charges.firstOrNull() ?: p.shoots.firstOrNull() else null)?.action
@@ -109,7 +109,7 @@ class SessionTest {
         bot(s, seen, done); s.start()
         assertTrue(done.await(60, TimeUnit.SECONDS))
         val dep = seen.filterIsInstance<Prompt.Deploy>().first()
-        assertTrue(dep.zone.all { it.x >= s.state.board.width - 3 })
+        assertTrue(dep.zones.values.flatten().all { it.x >= s.state.board.width - 3 })
     }
 
     @Test
@@ -130,7 +130,7 @@ class SessionTest {
                 is Prompt.Deploy -> {
                     // outside the zone, a model that is not left to place, then a legal choice
                     s.deploy(p.remaining[0], Pos(10, 5))
-                    s.deploy(s.state.models.first { it.side != s.humanSide }, p.zone.first())
+                    s.deploy(s.state.models.first { it.side != s.humanSide }, p.zoneOf(p.remaining[0]).first())
                     s.deployRest()
                 }
                 is Prompt.PickModel -> { s.act(Action.Move(Pos(0, 0))); s.chooseModel(s.state.models.first { it.side != s.humanSide }); s.chooseModel(p.candidates.first()) }

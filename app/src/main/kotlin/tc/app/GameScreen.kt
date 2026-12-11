@@ -160,7 +160,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val m = selected?.takeIf { it in cur.remaining } ?: cur.remaining.firstOrNull()
                 when {
                     m == null -> tapNote = "Nothing left to deploy"
-                    p !in cur.zone -> tapNote = "Not a free green cell"
+                    p !in cur.zoneOf(m) -> tapNote = "Not a free green cell"
                     v.models.any { covers(it, p) } -> tapNote = "That cell is occupied"
                     else -> s.deploy(m, p)
                 }
@@ -236,7 +236,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
 
     val overlays: Map<Pos, Overlay> = when (prompt) {
-        is Prompt.Deploy -> prompt.zone.filter { z -> view.models.none { covers(it, z) } }.associateWith { Overlay.DEPLOY }
+        // The green cells of the unit being placed (its own base and deployment rules), not of the first one in the list.
+        is Prompt.Deploy -> (selected?.takeIf { it in prompt.remaining } ?: prompt.remaining.firstOrNull())?.let { prompt.zoneOf(it) }.orEmpty()
+            .filter { z -> view.models.none { covers(it, z) } }.associateWith { Overlay.DEPLOY }
         is Prompt.PickModel -> {
             val cand = prompt.candidates.associate { it.pos to Overlay.CANDIDATE }
             if (preview == null) cand

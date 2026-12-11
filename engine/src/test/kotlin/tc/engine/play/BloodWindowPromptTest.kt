@@ -24,7 +24,7 @@ class BloodWindowPromptTest {
         val done = CountDownLatch(1)
         s.listener = { p ->
             when (p) {
-                is Prompt.Deploy -> if (p.remaining.size > 1) s.deploy(p.remaining[0], p.zone.minWith(compareBy({ it.y }, { -it.x }))) else s.deployRest()
+                is Prompt.Deploy -> if (p.remaining.size > 1) s.deploy(p.remaining[0], p.zoneOf(p.remaining[0]).minWith(compareBy({ it.y }, { -it.x }))) else s.deployRest()
                 is Prompt.PickModel -> s.chooseModel(p.candidates.first())
                 is Prompt.PickAction -> {
                     val a = (p.fights.firstOrNull() ?: p.charges.firstOrNull() ?: p.shoots.firstOrNull())?.action

@@ -34,7 +34,7 @@ class UndoTest {
                 if (fps.size - 1 == stopAt) stopped.countDown()
             }
             if (!(stopAt != null && fps.size - 1 >= stopAt && (p is Prompt.Deploy || p is Prompt.PickModel || p is Prompt.PickAction))) when (p) {
-                is Prompt.Deploy -> if (p.remaining.size > 1) s.deploy(p.remaining[0], p.zone.minWith(compareBy({ it.y }, { it.x }))) else s.deployRest()
+                is Prompt.Deploy -> if (p.remaining.size > 1) s.deploy(p.remaining[0], p.zoneOf(p.remaining[0]).minWith(compareBy({ it.y }, { it.x }))) else s.deployRest()
                 is Prompt.PickModel -> s.chooseModel(p.candidates.first())
                 is Prompt.PickAction -> {
                     val a = (p.fights.firstOrNull() ?: p.charges.firstOrNull() ?: p.shoots.firstOrNull())?.action
@@ -165,7 +165,7 @@ class UndoTest {
         s.listener = { p -> seen += p; if (p is Prompt.Deploy) got.countDown() }
         s.start(); assertTrue(got.await(30, TimeUnit.SECONDS))
         assertFalse(s.canUndo, "no model action has been taken yet")
-        s.deploy((s.prompt as Prompt.Deploy).remaining[0], (s.prompt as Prompt.Deploy).zone.first())
+        s.deploy((s.prompt as Prompt.Deploy).remaining[0], (s.prompt as Prompt.Deploy).let { it.zoneOf(it.remaining[0]) }.first())
         Thread.sleep(300)
         assertTrue(s.canUndo)
         val r = s.restarted()

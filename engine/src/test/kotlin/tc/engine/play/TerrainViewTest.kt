@@ -56,7 +56,7 @@ class TerrainViewTest {
     }
 
     @Test fun hiddenWhereNothingIsBeingMoved() {
-        for (p in listOf(Prompt.Watching, Prompt.Starting, Prompt.GameOver("x"), Prompt.Deploy(listOf(me), setOf(Pos(0, 0))),
+        for (p in listOf(Prompt.Watching, Prompt.Starting, Prompt.GameOver("x"), Prompt.Deploy(listOf(me), mapOf(me.id to setOf(Pos(0, 0)))),
             Prompt.SpendOnTest(me, "Dash", 1, 1, listOf(0.5, 0.3)), Prompt.PaySin(me, "spell", 1, listOf(me)))) {
             assertFalse(vis(p), "$p")
             // a stale flag from the previous prompt must not leak through

@@ -196,7 +196,13 @@ sealed interface Prompt {
     data object Starting : Prompt
     /** The opponent is acting: nothing to answer, just watch. */
     data object Watching : Prompt
-    data class Deploy(val remaining: List<ModelState>, val zone: Set<Pos>) : Prompt
+    /**
+     * Place one of [remaining]. [zones] holds, for each of them by model id, the cells it may be placed on: its own base against the models already
+     * deployed and its own deployment rules (Flanking, Forward Positions, INFILTRATOR). Highlight and check with [zoneOf] for the model the player chose.
+     */
+    data class Deploy(val remaining: List<ModelState>, val zones: Map<Int, Set<Pos>>) : Prompt {
+        fun zoneOf(m: ModelState): Set<Pos> = zones[m.id].orEmpty()
+    }
     data class PickModel(val candidates: List<ModelState>) : Prompt
     data class PickAction(
         val active: ModelState, val shoots: List<Option>, val fights: List<Option>, val charges: List<Option>,
@@ -350,8 +356,9 @@ class InteractiveSession(
                         ask(Prompt.DeployAltar(carrier, anchors)) { it is Pos && it in anchors } as Pos
                 }
                 Deployment.run(state, rng, if (manualDeploy) humanSide else null, altarHooks) { remaining ->
-                    val zone = Deployment.allowedCells(state, remaining.first())
-                    ask(Prompt.Deploy(remaining, zone)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zone) } as DeployChoice
+                    // Each model's own cells: its base and its deployment rules decide where it may go, not those of the first one in the list.
+                    val zones = remaining.associate { it.id to Deployment.allowedCells(state, it) }
+                    ask(Prompt.Deploy(remaining, zones)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty()) } as DeployChoice
                 }
                 Game(state, players).play(rng)
                 publish(Prompt.GameOver(summary()))

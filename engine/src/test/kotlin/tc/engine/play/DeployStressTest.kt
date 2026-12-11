@@ -31,8 +31,8 @@ class DeployStressTest {
                         is Prompt.Deploy -> {
                             if (placed < placeN) {
                                 placed++
-                                val m = p.remaining.first()
-                                val free = p.zone.filter { z -> s.view.models.none { it.pos == z } }
+                                val m = p.remaining[(placed * 3) % p.remaining.size]   // not always the first: each model has its own cells
+                                val free = p.zoneOf(m).filter { z -> s.view.models.none { it.pos == z } }
                                 s.deploy(m, free[(placed * 7) % free.size])
                             } else s.deployRest()
                         }

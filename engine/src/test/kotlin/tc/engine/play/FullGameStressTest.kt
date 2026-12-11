@@ -36,7 +36,7 @@ class FullGameStressTest {
                 val done = CountDownLatch(1); val rnd = java.util.Random(i * 10L + k)
                 s.listener = { p ->
                     when (p) {
-                        is Prompt.Deploy -> if (rnd.nextBoolean()) s.deployRest() else s.deploy(p.remaining.first(), p.zone.filter { z -> s.view.models.none { it.pos == z } }.let { it[rnd.nextInt(it.size)] })
+                        is Prompt.Deploy -> if (rnd.nextBoolean()) s.deployRest() else s.deploy(p.remaining.first(), p.zoneOf(p.remaining.first()).filter { z -> s.view.models.none { it.pos == z } }.let { it[rnd.nextInt(it.size)] })
                         is Prompt.PickModel -> s.chooseModel(p.candidates[rnd.nextInt(p.candidates.size)])
                         is Prompt.PickAction -> {
                             val all = ArrayList<Action>()
