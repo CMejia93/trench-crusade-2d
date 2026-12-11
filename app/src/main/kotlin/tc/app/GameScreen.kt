@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -161,6 +162,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val ok = if (on) to in cur.dashCells else to in cur.moveCells
         val route = if (ok) s.routeFor(to, dash = on) else null
         pendingMove = if (route == null) null else PendingMove(act, cur.active.pos, route.first, route.second, s.routeNotes(to, dash = on), s.routeTests(to, dash = on))
+    }
+
+    // Black Heart armed or taken back in the side panel changes the odds of the roll a waiting route needs: ask the engine again.
+    fun withFreshTests(pm: PendingMove): PendingMove {
+        val to = when (val a = pm.action) { is Action.Dash -> a.to; is Action.Move -> a.to; is Action.Retreat -> a.to; else -> return pm }
+        return PendingMove(pm.action, pm.from, pm.cells, pm.cost, pm.notes, s.routeTests(to, retreat = pm.action is Action.Retreat, dash = pm.action is Action.Dash))
     }
 
     // Reads the session's live prompt rather than anything captured earlier, so it can never be out of date.
@@ -328,21 +335,17 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     TestsBar(calcTests, Modifier.clickable { calcTests.mapNotNull { it.explain }.takeIf { it.isNotEmpty() }?.let { explainItems = it } })
                 }
                 pendingMove?.let { pm ->
+                    // The movement prompt shows only the move, with Cancel and OK. Black Heart is armed where the activation's
+                    // options are (the BLACK HEART card in the side panel), or asked at the roll itself. The text takes what room
+                    // is left after the two icons, so OK and Cancel always show, on a narrow phone too.
                     Row(
-                        Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).panel(true).padding(horizontal = 10.dp, vertical = 6.dp),
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp, start = 8.dp, end = 8.dp).panel(true).padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         val rough = pm.cells.count { s.state.board.isDifficult(it) }
-                        Text((if (pm.action is Action.Dash) "⚡ " else if (pm.action is Action.Retreat) "↩ " else "👣 ") + "${pm.cost}\"" + (if (rough > 0 && pm.cost > pm.cells.size) " · $rough difficult" else ""), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        if (pm.notes.isNotEmpty()) Text("⚠ " + pm.notes.joinToString(" · "), color = P.amber, fontSize = 10.sp, maxLines = 2, modifier = Modifier.widthIn(max = 260.dp))
-                        val pa = prompt as? Prompt.PickAction
-                        if (pa != null && pa.blackHeartSin > 0 && pm.tests.isNotEmpty()) {
-                            // Black Heart can be cast ahead of the roll: the odds above then include its +1 DICE
-                            MapButton(if (s.blackHeartNext) "♥ +1 DICE" else "♥ Black Heart", s.blackHeartNext) {
-                                s.blackHeartNext = !s.blackHeartNext
-                                val to = when (val a = pm.action) { is Action.Dash -> a.to; is Action.Move -> a.to; is Action.Retreat -> a.to; else -> null }
-                                pendingMove = if (to == null) pm else PendingMove(pm.action, pm.from, pm.cells, pm.cost, pm.notes, s.routeTests(to, retreat = pm.action is Action.Retreat, dash = pm.action is Action.Dash))
-                            }
+                        Column(Modifier.weight(1f, fill = false)) {
+                            Text((if (pm.action is Action.Dash) "⚡ " else if (pm.action is Action.Retreat) "↩ " else "👣 ") + "${pm.cost}\"" + (if (rough > 0 && pm.cost > pm.cells.size) " · $rough difficult" else ""), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (pm.notes.isNotEmpty()) Text("⚠ " + pm.notes.joinToString(" · "), color = P.amber, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
                         }
                         IconBtn("✕", { pendingMove = null }, color = P.crimson, size = 36)
                         IconBtn("✔", { val a = pm.action; pendingMove = null; lastDashFor = if (a is Action.Dash) (prompt as? Prompt.PickAction)?.active?.id else null; s.act(a) }, color = P.moss, size = 36)
@@ -363,6 +366,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 sinPick = sinPick, setSinPick = { sinPick = it },
                 onUndo = { s.undone()?.let(onSwap) }, onRestart = { onSwap(s.restarted()) },
                 endText = endNote?.takeIf { it.pauseMs > 0 && prompt is Prompt.Watching }?.text,
+                onBlackHeart = { pendingMove?.let { pm -> pendingMove = withFreshTests(pm) } },
             )
         }
         if (wide) Row(Modifier.fillMaxSize()) {

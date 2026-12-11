@@ -280,6 +280,8 @@ internal fun Sidebar(
     sinPick: Map<Int, Int> = emptyMap(), setSinPick: (Map<Int, Int>) -> Unit = {},
     /** Why the last Activation ended, while the game waits before the next one (null otherwise). */
     endText: String? = null,
+    /** Called after Black Heart is armed or taken back, so a route waiting for OK can refresh its odds. */
+    onBlackHeart: () -> Unit = {},
 ) {
     var confirmQuit by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
@@ -322,7 +324,7 @@ internal fun Sidebar(
             when (tab) {
                 1 -> LogBody(view)
                 2 -> UnitsBody(view, unitsSel, setUnitsSel)
-                else -> ActionBody(s, prompt, view, selected, select, dashOn, setDash, armed, setArmed, castSpell, setCastSpell, ::stale, previewId, setPreview, preview, sinPick, setSinPick, endText = endText)
+                else -> ActionBody(s, prompt, view, selected, select, dashOn, setDash, armed, setArmed, castSpell, setCastSpell, ::stale, previewId, setPreview, preview, sinPick, setSinPick, endText = endText, onBlackHeart = onBlackHeart)
             }
         }
 
@@ -382,6 +384,7 @@ private fun ActionBody(
     sinPick: Map<Int, Int> = emptyMap(), setSinPick: (Map<Int, Int>) -> Unit = {},
     /** Why the last Activation ended, while the game waits before the next one (null otherwise). */
     endText: String? = null,
+    onBlackHeart: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     when (p) {
@@ -433,7 +436,7 @@ private fun ActionBody(
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ModePills(p.moveBudget, p.dashBudget, view.active?.dashed == true, p, dashOn, setDash)
                 if (shown == null) {
-                    if (p.blackHeartSin > 0) BlackHeartArm(p.blackHeartSin, armHeart) { if (!stale()) { s.blackHeartNext = !s.blackHeartNext; armHeart = s.blackHeartNext } }
+                    if (p.blackHeartSin > 0) BlackHeartArm(p.blackHeartSin, armHeart) { if (!stale()) { s.blackHeartNext = !s.blackHeartNext; armHeart = s.blackHeartNext; onBlackHeart() } }
                     if (activeBless > 0) BlessingSetAside(activeBless, setAside) { n -> if (!stale()) { s.blessNext = n; setAside = n } }
                     val counts = mapOf(ActCat.Shoot to p.shoots.size, ActCat.Fight to p.fights.size, ActCat.Charge to p.charges.size, ActCat.Cast to p.casts.map { it.action.spell }.distinct().size)
                     for (c in ActCat.values()) {
