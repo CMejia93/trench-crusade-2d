@@ -180,7 +180,7 @@ class BuilderOptionsTest {
         assertTrue("teeth-and-claws" in data.model(key("lion-of-jabir")).weapons)
         assertTrue("trample" in data.model(key("brazen-bull")).weapons)
         assertFalse("teeth-and-claws" in allowed("envy", key("hell-knight")))
-        // the Sorcerer's own INNATE Burning Inferno (Court p.12) is no one else's, and a Guardian buys no INNATE variant kit
+        // the Sorcerer's own INNATE Burning Inferno (Court p.11) is no one else's, and a Guardian buys no INNATE variant kit
         for ((v, m) in listOf(null to "yeoman", null to "praetor", null to "janissary", "pride" to "desecrated-saint")) assertFalse("burning-inferno" in allowed(v, key(m)), "$m")
         assertFalse("cloak-of-the-morningstar" in allowed("pride", key("scripture-guardian")))
         // now offered: the engine's own options
@@ -231,5 +231,20 @@ class BuilderOptionsTest {
             assertEquals(target.weapons.sorted() + target.gear.sorted() + target.abilities.sorted(),
                 data.model(cur).let { it.weapons.sorted() + it.gear.sorted() + it.abilities.sorted() }, k)
         }
+    }
+
+    @Test fun `burning inferno is on the sorcerer and never a pick`() {
+        // Court p.11: "A Sorcerer has the Burning Inferno Goetic Spell and can have up to 3 additional Goetic Powers."
+        val k = key("sorcerer")
+        assertTrue("burning-inferno" in data.model(k).abilities, "every Sorcerer has it")
+        val opts = Rosters.options(data, Roster("t", mapOf(k to 1), 100000, null, 1000), k)
+        assertTrue(opts.none { it.id == "burning-inferno" || it.id == tc.engine.sim.INFERNO_ATTACK }, "not offered to buy, tick or untick: $opts")
+        assertFalse("burning-inferno" in Rosters.candidates(data))
+        assertTrue(tc.engine.data.ModelInfo.profile(data, data.model(k)).any { it.name.startsWith("Burning Inferno") }, "shown with the Sorcerer's abilities")
+        // it is not one of the 3 Goetic Power slots: three more powers are legal, a fourth is not
+        val three = key("sorcerer", "blessing-serpent-moon", "black-heart", "raining-blood")
+        assertTrue(errs(Roster("t", mapOf(three to 1), 100000, null, 1000)).none { "Goetic Powers" in it }, errs(Roster("t", mapOf(three to 1), 100000, null, 1000)).toString())
+        assertTrue("slavemaster" !in allowed(null, three), "a fourth power has no slot")
+        assertTrue("slavemaster" in allowed(null, key("sorcerer", "blessing-serpent-moon", "black-heart")), "the third extra power is offered")
     }
 }

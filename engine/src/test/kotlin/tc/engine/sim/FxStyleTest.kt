@@ -40,7 +40,7 @@ class FxStyleTest {
         assertEquals(AttackFx.SHELL, fx("murad-bombard").kind)
         assertEquals(AttackFx.SHELL, fx("grand-cannon").kind)
         assertEquals(AttackFx.ARROW, fx("bow-of-alamut").kind)
-        assertEquals(AttackFx.SPELL, fx("burning-inferno").kind)
+        assertEquals(AttackFx.SPELL, fx(INFERNO_ATTACK).kind)
         assertEquals(AttackFx.LASH, fx("tormentor-chain").kind)
     }
 

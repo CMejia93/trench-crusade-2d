@@ -423,6 +423,8 @@ class GameState(
 
     /** Sin Markers spent on the Burning Inferno being resolved (1: BLAST 1"; 2: BLAST 2" + AP; 3: BLAST 3", AP and IGNORE ARMOUR on a direct hit). */
     internal var infernoCost = 0
+    /** The model a 3-marker Burning Inferno hits directly (the target on a hit, the model the point scatters onto on a miss): the only one it injures with IGNORE ARMOUR (Court p.11); -1 when none. */
+    internal var infernoDirect = -1
     // ---------- invariants (used by tests) ----------
     fun invariantViolations(): List<String> {
         val v = ArrayList<String>()
@@ -500,3 +502,6 @@ internal val HELLFIRE_SPIT = WeaponDef(
     id = "hellfire-spit", name = "Hellfire Spit", kind = WeaponKind.RANGED, range = 4, hands = 0,
     tags = listOf("ASSAULT", "FIRE", "FLAMETHROWER", "INNATE"), effects = listOf(Effect(Stat.AUTO_HIT)),
 )
+
+/** The Ranged Attack a Burning Inferno spell makes (Court p.11). Burning Inferno itself is an innate Goetic Spell, cast with a Cast Spell ACTION: this profile is never a weapon the model carries or shoots. */
+const val INFERNO_ATTACK = "burning-inferno-attack"

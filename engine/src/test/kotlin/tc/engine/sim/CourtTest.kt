@@ -367,6 +367,91 @@ class CourtTest {
             assertEquals(8, r.wins[0] + r.wins[1] + r.draws, sin)
         }
     }
+
+    // ---------------------------------------------------------------- Burning Inferno: an innate spell, cast, never shot (Court p.11)
+
+    /** A 1"-wide strip: Sorcerer at 2, a friend of it at 8, the target at 10 and another enemy at 11, all in Reinforced Armour. A miss that scatters 2"
+     *  lands on the friend's base (the opponent picks the point that hurts the Sorcerer most). */
+    private fun infernoGame(log: ArrayList<String>): GameState {
+        val b = Board(30, 1, List(30) { Terrain.OPEN })
+        val models = listOf(ModelState(0, 0, 0, data.model("sorcerer"), p(2, 0)), ModelState(1, 1, 1, data.model("janissary"), p(10, 0)),
+            ModelState(2, 1, 2, data.model("janissary-officer"), p(11, 0)), ModelState(3, 0, 3, data.model("janissary-faris"), p(8, 0)))
+        val g = GameState(data, b, models, 5, cache, log)
+        g.startTurn(SeededRng(1)); g.beginActivation(models[0])
+        g.models[0].sin = 3
+        return g
+    }
+    /** The armour modifier of the Injury Roll the log shows for the model named `name` (0 when none is printed), or null if it was not injured. */
+    private fun injuryMod(lines: List<String>, name: String): Int? =
+        lines.firstOrNull { "Burning Inferno -> $name:" in it && "INJURY" in it }?.let { l ->
+            l.substringAfter("INJURY ").substringBefore(" =").split(' ').filter { Regex("[-+][0-9]+").matches(it) }.sumOf { it.toInt() }
+        }
+
+    @Test
+    fun `burning inferno is the sorcerer's innate spell, cast and never shot`() {
+        // Court p.11: "A Sorcerer has the Burning Inferno Goetic Spell"; "You must take a Cast Spell ACTION ... to cast this spell"
+        assertTrue("burning-inferno" !in data.weapons, "Burning Inferno is a spell, not a weapon")
+        assertTrue("ABILITY-ATTACK" in data.weapon(INFERNO_ATTACK).tags, "its Ranged Attack is a profile the spell makes, not Battlekit")
+        // an old key that added the token (the Builder used to offer it as a pick) no longer turns it into a carried weapon
+        for (key in listOf("sorcerer", "sorcerer+burning-inferno", "hell-knight+craven-vassalage-moloch")) {
+            val d = data.model(key)
+            assertTrue(data.weaponsOf(d).none { it.id == INFERNO_ATTACK || it.id == "burning-inferno" }, key)
+            val g = game(Triple(0, key, p(2, 2)), Triple(1, "azeb-skirmisher", p(10, 2)))
+            g.models[0].sin = 3
+            val acts = g.legalActions()
+            assertTrue(acts.filterIsInstance<Action.Shoot>().none { it.weaponId == INFERNO_ATTACK || it.weaponId == "burning-inferno" }, "$key: no Shoot with Burning Inferno")
+            assertEquals(setOf(1, 2, 3), acts.filterIsInstance<Action.Cast>().filter { it.spell == "burning-inferno" }.map { it.cost }.toSet(), "$key: cast for 1-3 Sin Markers")
+        }
+        assertEquals(data.totalCost(data.model("sorcerer")), data.totalCost(data.model("sorcerer+burning-inferno")))
+    }
+
+    @Test
+    fun `burning inferno with three sin markers ignores armour only on the model hit directly`() {
+        // Court p.11: with 3 SIN MARKERS, if the Success Roll is a Success, or a Failure scatters the point onto a model's base, "apply the effect of
+        // the IGNORE ARMOUR Keyword to the Injury Roll for that model". Every other model in the blast keeps its armour (Reinforced -2, AP +1 = -1).
+        var direct = false; var scattered = false
+        for (seed in 1L..300L) {
+            if (direct && scattered) break
+            val log = ArrayList<String>()
+            val g = infernoGame(log)
+            val n = log.size
+            g.apply(g.legalActions().filterIsInstance<Action.Cast>().first { it.spell == "burning-inferno" && it.cost == 3 && it.targetId == 1 }, SeededRng(seed))
+            val lines = log.drop(n)
+            val hitLine = lines.firstOrNull { "Burning Inferno -> Janissary:" in it && "HIT" in it }
+            if (hitLine != null && "SUCCESS" in hitLine && !direct) {
+                assertEquals(0, injuryMod(lines, "Janissary"), "seed $seed: the target hit directly ignores its armour\n" + lines.joinToString("\n"))
+                injuryMod(lines, "Janissary Officer")?.let { assertEquals(-1, it, "seed $seed: a model caught in the blast keeps its armour\n" + lines.joinToString("\n")) } ?: continue
+                direct = true
+            }
+            val sc = lines.firstOrNull { "Burning Inferno scatters" in it } ?: continue
+            val (x, y) = sc.substringAfter(" to ").split(',').map { it.trim().toInt() }
+            val landed = g.models.drop(1).firstOrNull { it.pos == Pos(x, y) } ?: continue
+            assertEquals(0, injuryMod(lines, landed.def.name), "seed $seed: the model the blast scatters onto ignores its armour\n" + lines.joinToString("\n"))
+            for (other in g.models.drop(1).filter { it !== landed })
+                injuryMod(lines, other.def.name)?.let { assertEquals(-1, it, "seed $seed: ${other.def.name} keeps its armour\n" + lines.joinToString("\n")) }
+            scattered = true
+        }
+        assertTrue(direct, "no seed gave a direct hit with both models injured")
+        assertTrue(scattered, "no seed scattered onto a model")
+    }
+
+    @Test
+    fun `burning inferno preview gives ignore armour to the target only`() {
+        // the commit120 area preview: same area and AP from 2 Sin, and at 3 Sin only the target's Injury Roll ignores armour (Court p.11)
+        val g = infernoGame(ArrayList())
+        val cast = g.legalActions().filterIsInstance<Action.Cast>().first { it.spell == "burning-inferno" && it.cost == 3 && it.targetId == 1 }
+        val area = g.castArea(g.models[0], cast) ?: error("no area")
+        assertEquals(3, area.radius)
+        val w = data.weapon(INFERNO_ATTACK)
+        assertTrue(g.attackContext(g.models[0], w, g.models[1], infernoPaid = 3, infernoDirectHit = true).forceIgnoreArmour)
+        assertTrue(!g.attackContext(g.models[0], w, g.models[2], infernoPaid = 3).forceIgnoreArmour, "outside the resolution no model is the direct hit")
+        assertTrue(g.attackContext(g.models[0], w, g.models[2], infernoPaid = 2).forceArmourPiercing)
+        val rows = g.areaOdds(g.models[0], w, area, 3, cast)
+        val t = rows.first { it.role == AreaRole.TARGET }; val o = rows.first { it.model.id == 2 }
+        // same base injury chance per hit only if the armour were treated alike: the target's is higher
+        assertTrue(t.pDown / t.pHit > o.pDown / o.pHit + 1e-9, "target ${t.pDown / t.pHit} vs blast ${o.pDown / o.pHit}")
+    }
+
 }
 
 class CourtPowersTwoTest {

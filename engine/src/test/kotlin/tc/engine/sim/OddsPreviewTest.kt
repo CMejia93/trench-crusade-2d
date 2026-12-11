@@ -128,7 +128,7 @@ class OddsPreviewTest {
         val c2 = g0.legalActions().filterIsInstance<Action.Cast>().first { it.spell == "burning-inferno" && it.cost == 2 && it.targetId == 1 }
         assertEquals(1, g0.castArea(g0.models[0], c1)!!.radius)
         assertEquals(2, g0.castArea(g0.models[0], c2)!!.radius)
-        val w = data.weapon("burning-inferno")
+        val w = data.weapon(INFERNO_ATTACK)
         val rows = g0.areaOdds(g0.models[0], w, g0.castArea(g0.models[0], c2)!!, 2, c2)
         val shown = rows.first { it.role == AreaRole.TARGET }.pHit
         assertEquals(cache.get(g0.attackContext(g0.models[0], w, g0.models[1], infernoPaid = 2)).second.pHit.toDouble(), shown, 1e-12)

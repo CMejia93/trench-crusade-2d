@@ -143,7 +143,7 @@ fun GameState.weaponArea(a: ModelState, w: WeaponDef, t: ModelState, cost: Int =
         val line = flameLine(a, t).toSet()
         Area("Greek Fire: a 12\" line", line, greekFireVictims(a, t).map { Affected(it, if (it.pos in line) AreaRole.LINE else AreaRole.NEAR_FRIEND) })
     }
-    w.id == "burning-inferno" -> if (cost > 0) blastArea(a, w, t, cost) else null
+    w.id == INFERNO_ATTACK -> if (cost > 0) blastArea(a, w, t, cost) else null
     blastRadius(w) > 0 -> blastArea(a, w, t, blastRadius(w))
     w.id == "tenderiser-maul" -> swingTargets(a, t).let { v ->
         Area("Swinging Blow: each enemy within 1\"", v.map { it.pos }.toSet(), v.map { Affected(it, if (it.id == t.id) AreaRole.TARGET else AreaRole.EACH) })
@@ -155,7 +155,7 @@ fun GameState.weaponArea(a: ModelState, w: WeaponDef, t: ModelState, cost: Int =
 fun GameState.castArea(m: ModelState, a: Action.Cast): Area? {
     val t = a.targetId.takeIf { it >= 0 }?.let { model(it) }
     return when (a.spell) {
-        "burning-inferno" -> if (t == null) null else blastArea(m, data.weapon("burning-inferno"), t, a.cost)
+        "burning-inferno" -> if (t == null) null else blastArea(m, data.weapon(INFERNO_ATTACK), t, a.cost)
         "battering-ram" -> ramTargets(m).let { v -> Area("Living Battering Ram: each model within 1\"", v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.EACH) }) }
         "raining-blood" -> a.cmd.split(',').filter { it.isNotBlank() }.map { model(it.toInt()) }.let { v ->
             Area("Raining Blood: ${v.size} enemies within 18\"", v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.MARKERS) })
@@ -175,7 +175,7 @@ fun GameState.castArea(m: ModelState, a: Action.Cast): Area? {
 fun GameState.castAttack(m: ModelState, a: Action.Cast): CastAttack? {
     val t = a.targetId.takeIf { it >= 0 }?.let { model(it) } ?: return null
     return when (a.spell) {
-        "burning-inferno" -> CastAttack(m, data.weapon("burning-inferno"), t, a.cost)
+        "burning-inferno" -> CastAttack(m, data.weapon(INFERNO_ATTACK), t, a.cost)
         "fools-reward" -> CastAttack(m, data.weapon("fools-reward-attack"), t, 0)
         "hellfire-spit" -> CastAttack(m, HELLFIRE_SPIT, t, 0)
         "slavemaster" -> a.cmd.split(':').takeIf { it[0] == "fight" || it[0] == "shoot" }?.let { p -> CastAttack(t, data.weapon(p[2]), model(p[1].toInt()), 0) }
@@ -193,12 +193,12 @@ fun GameState.samaelOdds(t: ModelState): tc.engine.dice.AttackOdds =
  */
 fun GameState.areaOdds(a: ModelState, w: WeaponDef?, area: Area, cost: Int = 0, cast: Action.Cast? = null): List<AffectedOdds> {
     val target = area.affected.firstOrNull { it.role == AreaRole.TARGET }?.model
-    val pMain = if (w != null && target != null) cache.get(attackContext(a, w, target, infernoPaid = cost)).second.pHit.toDouble() else 1.0
+    val pMain = if (w != null && target != null) cache.get(attackContext(a, w, target, infernoPaid = cost, infernoDirectHit = true)).second.pHit.toDouble() else 1.0
     return area.affected.map { (v, role) ->
         val tough = Resolver.hasTough(data, v.def.key) && !v.toughUsed
         when (role) {
             AreaRole.TARGET, AreaRole.EACH ->
-                if (w != null) cache.get(attackContext(a, w, v, infernoPaid = cost)).second.let { o -> AffectedOdds(v, role, o.pHit.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble(), "", tough, o.pWound.toDouble()) }
+                if (w != null) cache.get(attackContext(a, w, v, infernoPaid = cost, infernoDirectHit = role == AreaRole.TARGET)).second.let { o -> AffectedOdds(v, role, o.pHit.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble(), "", tough, o.pWound.toDouble()) }
                 else { val p = cast?.let { c -> actionRoll(a, c, v) }?.let { actionChance(a, it) } ?: 0.0; AffectedOdds(v, role, p, p, 0.0, "taken Down on a success") }
             AreaRole.BLAST, AreaRole.NEAR_FRIEND, AreaRole.LINE ->
                 if (w != null) {
@@ -221,7 +221,7 @@ fun GameState.explainArea(a: ModelState, area: Area, rows: List<AffectedOdds>, w
         rules += info("Rulebook p.24: one Success Roll for the attack. If it hits, every model within ${area.radius}\" of the target with Line of Sight to it is hit, and so is every friend of the attacker within 1\" of an enemy that was hit. Only the target gets the Critical dice.")
         rules += info("Each other model's chance below is the chance the attack hits times its own Injury Roll.")
     }
-    if (weapon?.id == "burning-inferno") rules += info("Burning Inferno (Court p.11): the Sin Markers paid set the radius; 2 or more give ARMOUR PIERCING and 3 IGNORE ARMOUR. FIRE places 1 extra Blood Marker on each model hit.")
+    if (weapon?.id == INFERNO_ATTACK) rules += info("Burning Inferno (Court p.11): the Sin Markers paid set the radius; 2 or more give ARMOUR PIERCING; with 3, the model hit directly (the target, or the model a scattered attack lands on) is injured with IGNORE ARMOUR, the others in the blast are not. FIRE places 1 extra Blood Marker on each model hit.")
     if (area.scatter) rules += info("SCATTER (Rulebook p.27): on a miss the attack moves 7 minus the roll in inches, in a direction your opponent picks. Who a scattered attack hits is not in these numbers.")
     val people = rows.map { r ->
         val who = "${r.model.def.name}${if (r.model.side == a.side) " (yours)" else ""}: ${r.role.text}"

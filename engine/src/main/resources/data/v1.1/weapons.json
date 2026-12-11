@@ -614,7 +614,7 @@
    "hands": 0
   },
   {
-   "id": "burning-inferno",
+   "id": "burning-inferno-attack",
    "name": "Burning Inferno",
    "kind": "RANGED",
    "range": 36,
@@ -623,7 +623,8 @@
     "BLAST",
     "FIRE",
     "SCATTER",
-    "INNATE"
+    "INNATE",
+    "ABILITY-ATTACK"
    ],
    "hands": 0
   },

@@ -613,7 +613,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             infernoCost = a.cost
             // A BLAST, FIRE, SCATTER Ranged Attack whose radius is the Sin Markers paid: the target and everything the blast reaches
             // (friends included) take a full Injury Roll with the weapon's keywords, so FIRE adds its extra Blood Marker to each of them.
-            try { blast(m, data.weapon("burning-inferno"), t, a.cost, rng) } finally { infernoCost = 0 }
+            try { blast(m, data.weapon(INFERNO_ATTACK), t, a.cost, rng) } finally { infernoCost = 0 }
             checkElimination()
         }
     }

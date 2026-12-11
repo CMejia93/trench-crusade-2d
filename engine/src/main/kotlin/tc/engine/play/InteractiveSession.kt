@@ -675,7 +675,7 @@ class InteractiveSession(
         val explain = ArrayList<tc.engine.rules.Explanation>()
         test?.explain?.let { explain += it }
         if (atk != null) {
-            val ctx = g.attackContext(atk.attacker, atk.weapon, atk.target, infernoPaid = atk.cost)
+            val ctx = g.attackContext(atk.attacker, atk.weapon, atk.target, infernoPaid = atk.cost, infernoDirectHit = true)
             val (r, o) = g.cache.get(ctx)
             stats = OddsView(o.pHit.toDouble(), o.pWound.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble())
             val situation = buildList {

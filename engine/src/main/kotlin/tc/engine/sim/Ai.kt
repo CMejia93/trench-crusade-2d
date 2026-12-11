@@ -314,7 +314,7 @@ class HeuristicAi(val p: Personality) : Player {
                         "burning-inferno" -> {
                             // The resolver's blast list and odds (cover, range, armour, AP by Sin paid), the same numbers the player is shown.
                             val area = g.castArea(m, a) ?: continue
-                            g.areaOdds(m, g.data.weapon("burning-inferno"), area, a.cost, a).sumOf { r ->
+                            g.areaOdds(m, g.data.weapon(INFERNO_ATTACK), area, a.cost, a).sumOf { r ->
                                 val v = value(g, r.model, r.pWound, r.pDown, r.pOut, r.tough)
                                 if (r.model.side == m.side) -v * 1.2 else v
                             } * p.aggression

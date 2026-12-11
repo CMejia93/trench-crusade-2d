@@ -36,7 +36,7 @@ object FxStyle {
             val auto = num(w, "AUTOMATIC")
             return when {
                 "GRENADE" in w.tags -> StrikeFx(AttackFx.GRENADE, heavy, fire, gas, 1, blast)
-                id == "burning-inferno" -> StrikeFx(AttackFx.SPELL, true, true, false, 1, 3)
+                id == INFERNO_ATTACK -> StrikeFx(AttackFx.SPELL, true, true, false, 1, 3)
                 id == "vengeful-scripture" -> StrikeFx(AttackFx.SPELL, false, false, false, 1, 0)
                 "FLAMETHROWER" in w.tags || (fire && heavy) -> StrikeFx(AttackFx.FLAME, heavy, true, gas, 1, 0)
                 blast > 0 || named(id, "cannon", "bombard") -> StrikeFx(AttackFx.SHELL, true, fire, gas, 1, maxOf(blast, 2))

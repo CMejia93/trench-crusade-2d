@@ -60,8 +60,8 @@ private fun GameState.critParts(a: ModelState, w: WeaponDef, t: ModelState): Lis
     if (w.id == "vivisector" && t.blood > 0) add("Pain Amplifier: ${t.blood} Blood Marker(s) on the target" to t.blood)
 }
 
-/** `infernoPaid`: the Sin Markers paid for a Burning Inferno (its AP and IGNORE ARMOUR depend on them); the cast being resolved by default, any number for a preview. */
-fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, infernoPaid: Int = infernoCost): AttackContext {
+/** `infernoPaid`: the Sin Markers paid for a Burning Inferno (its AP and IGNORE ARMOUR depend on them); the cast being resolved by default, any number for a preview. `infernoDirectHit`: `t` is the model the Burning Inferno hits directly (Court p.11: only that model gets IGNORE ARMOUR at 3 markers). */
+fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, infernoPaid: Int = infernoCost, infernoDirectHit: Boolean = t.id == infernoDirect): AttackContext {
     val ranged = w.kind == WeaponKind.RANGED
     val long = ranged && w.range != null && cheb(aPos, tPos) * 2 > w.range
     val parts = buildList<Pair<String, Int>> {
@@ -105,16 +105,16 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         hitAdjust = parts.sumOf { it.second }, hitParts = parts, critParts = critParts(a, w, t), armourNegated = lustNegates(t),
         targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),
         profile = w.takeIf { it.id !in data.weapons },
-        enforceLoadout = w.id != "burning-inferno" && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit",
+        enforceLoadout = w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit",
         offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
-        forceArmourPiercing = (w.id == "burning-inferno" && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
+        forceArmourPiercing = (w.id == INFERNO_ATTACK && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
         injParts = (if (!ranged && "gluttonous" in a.def.abilities && (t.status == Status.DOWN || t.def.baseMm < a.def.baseMm)) listOf("Gluttonous: the target is Down or on a smaller base" to 1) else emptyList()) +
             (if (w.id == "herodic-hammer" && (ducatValue(t) ?: Int.MAX_VALUE) < (ducatValue(a) ?: 0)) listOf("Herodic Hammer: Beneath Me (target worth less than the attacker)" to 1) else emptyList()) +
             (if (w.id == "de-coronate" && ("ELITE" in t.def.keywords || t.def.baseMm >= a.def.baseMm)) listOf("De-Coronate: the target is ELITE or on an equal or larger base" to 2) else emptyList()),
         extraEffects = (if (w.id == "lying-knife") mercurial?.effects ?: emptyList() else emptyList()) +
             (if (t.activated && (w.id == "desidian-matchlock" || w.id == "desidian-matchlock-melee")) listOf(tc.engine.data.Effect(tc.engine.data.Stat.INJ_MOD, 1)) else emptyList()),
         extraEffectsLabel = if (w.id.startsWith("desidian-matchlock")) "Half-Cocked (Desidian Matchlock): the target has Activated this Turn" else "Mercurial Blade",
-        forceIgnoreArmour = (w.id == "burning-inferno" && infernoPaid >= 3) || (w.id == "iron-maiden-flail" && a.crushed),
+        forceIgnoreArmour = (w.id == INFERNO_ATTACK && infernoPaid >= 3 && infernoDirectHit) || (w.id == "iron-maiden-flail" && a.crushed),
     )
 }
 
@@ -214,7 +214,13 @@ internal fun GameState.blastHits(c: Pos, radius: Int, a: ModelState): List<Pair<
 
 /** A BLAST attack: the Success Roll is made once; on a hit every model in the blast radius takes an Injury Roll. SCATTER turns a miss into a nearby blast. */
 internal fun GameState.blast(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
+    infernoDirect = t.id
+    try { blastResolve(a, w, t, radius, rng) } finally { infernoDirect = -1 }
+}
+
+private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
     val hit = resolveAttack(a, w, t, rng)
+    infernoDirect = -1
     var direct: Pos? = null
     var victims: List<ModelState>
     if (hit) victims = blastArea(a, w, t, radius).affected.filter { it.role != AreaRole.TARGET }.map { it.model }
@@ -228,6 +234,8 @@ internal fun GameState.blast(a: ModelState, w: WeaponDef, t: ModelState, radius:
         note("  ${w.name} scatters $dist\" to ${best.x},${best.y}")
         victims = blastVictims(best, radius, a)
         direct = best
+        // Court p.11: a scattered Burning Inferno counts as a direct hit on the model whose base the point lands on
+        infernoDirect = victims.firstOrNull { it.pos == best }?.id ?: -1
     } else return
     for (v in victims) if (!over && v.alive) {
         if (w.id == "murad-bombard" && v.pos == direct) resolveAttack(a, w, v, rng, skipHit = true)

@@ -15,7 +15,7 @@
   },
   "burning-inferno": {
    "name": "Burning Inferno",
-   "text": "Spell, Cost 1-3 SIN MARKERS. Sorcerers only. Take a Cast Spell ACTION: the Sorcerer makes a 36\" Ranged Attack that has FIRE and SCATTER and whose strength depends on the Sin Markers spent. 1 marker: BLAST 1\". 2 markers: BLAST 2\" and ARMOUR PIERCING. 3 markers: BLAST 3\" and ARMOUR PIERCING, and a model that is directly hit (the attack hits it, or scatters onto its base) is injured as if the attack had IGNORE ARMOUR."
+   "text": "Spell, Cost 1-3 SIN MARKERS. Innate: every Sorcerer has it (Court p.11) and a Hell Knight Pledged to Moloch knows it (p.31); it is not bought and takes no Goetic Power slot. Take a Cast Spell ACTION: the Sorcerer makes a 36\" Ranged Attack that has FIRE and SCATTER and whose strength depends on the Sin Markers spent. 1 marker: BLAST 1\". 2 markers: BLAST 2\" and ARMOUR PIERCING. 3 markers: BLAST 3\" and ARMOUR PIERCING, and a model that is directly hit (the attack hits it, or scatters onto its base) is injured as if the attack had IGNORE ARMOUR."
   },
   "slavemaster": {
    "name": "Slavemaster",
