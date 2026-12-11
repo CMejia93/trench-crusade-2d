@@ -247,4 +247,18 @@ class BuilderOptionsTest {
         assertTrue("slavemaster" !in allowed(null, three), "a fourth power has no slot")
         assertTrue("slavemaster" in allowed(null, key("sorcerer", "blessing-serpent-moon", "black-heart")), "the third extra power is offered")
     }
+
+    @Test fun `a model's printed abilities are never offered as kit (Court p10, NA p9, Sultanate p11)`() {
+        // FEAR and TOUGH on the Praetor's profile (Court p.10), TOUGH on the Lieutenant's (New Antioch p.9), NEGATE FEAR, TOUGH and Mubarizun on the
+        // Yüzbaşı's (Sultanate p.11): they are the model's own Keywords and abilities, shown with its profile, not Battlekit to tick
+        fun listed(v: String?, id: String) = Rosters.options(data, Roster("t", mapOf(key(id) to 1), 100000, v, 1000), key(id)).map { it.id }.toSet()
+        assertTrue(listed(null, "praetor").none { it in setOf("fear-innate", "tough", "beacon-of-corruption") })
+        assertTrue(listed(null, "lieutenant").none { it in setOf("tough", "hold-your-fire") })
+        assertTrue(listed(null, "yuzbasi").none { it in setOf("negate-fear", "tough", "mubarizun") })
+        for ((v, m, bare) in contexts()) {
+            val own = data.models.getValue(m.id).abilities.toSet()
+            val shown = Rosters.options(data, Roster("t", mapOf(bare to 1), 100000, v, 1000), bare).map { it.id }.filter { it in own }
+            assertTrue(shown.isEmpty(), "${v ?: "-"} ${m.id}: printed abilities listed as kit: $shown")
+        }
+    }
 }

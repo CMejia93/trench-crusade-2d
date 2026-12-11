@@ -300,7 +300,9 @@ object Rosters {
         val free = (v?.grants?.get("*").orEmpty() + v?.grants?.get(d.id).orEmpty()).toSet()
         val dups = d.weapons.distinct().filter { id -> data.weapons[id]?.let { it.hands == 1 && "GRENADE" !in it.tags && "INNATE" !in it.tags } == true && id !in d.fixed }.map { "dup:$it" }
         val out = ArrayList<KitOption>()
-        for (id in candidates(data).filter { it !in free } + dups) {
+        // the entry's own printed abilities (FEAR, TOUGH, its ACTIONs) are not purchases: the Builder shows them with the profile, never as kit
+        val printed = data.models[d.id]?.abilities.orEmpty().toSet() - tokens
+        for (id in candidates(data).filter { it !in free && it !in printed } + dups) {
             if (if (id.startsWith("dup:")) id in tokens else (id in d.weapons || id in d.gear || id in d.abilities)) { out += KitOption(id, has = true, allowed = true); continue }
             if (!id.startsWith("dup:") && !isGuardian(d) && !listed(data, v, granted, id)) {
                 out += KitOption(id, has = false, allowed = false, reason = "not in the ${d.faction} lists"); continue

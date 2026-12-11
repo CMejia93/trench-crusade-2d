@@ -64,3 +64,10 @@ Kept in the Builder (editor behaviour, not rules): the armour swap when a suit i
 (offered when `options` allows `dup:x`), Fireteam letters, and `variantKitOk` for presets and for repairing a warband when its variant changes.
 
 Not checked on a device; see 03-backlog.md.
+
+## Printed abilities listed as kit (2026-12-11, conversation 5)
+`options` answered `has` for every candidate the model already had, which included the entry's own printed abilities and Keyword rules (FEAR, TOUGH,
+NEGATE FEAR, Aim, Set Mine, Mehterân, the Hunter's spells...). The Builder files a rule without an `ABILITY` tag under 🎒 Equipment and one with it
+under "Upgrades you can buy", so they showed there as ticked checkboxes that did nothing (a Praetor had "FEAR" and "TOUGH" under Equipment).
+Now `options` leaves out the entry's printed abilities (unless a token added them); the editor shows them under "Printed on the profile"
+(`ModelInfo.profile`) and the Keywords line. Test: `BuilderOptionsTest` "a model's printed abilities are never offered as kit".
