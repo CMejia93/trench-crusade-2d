@@ -40,6 +40,7 @@ class BlackHeartPromptTest {
                 is Prompt.SpendOnInjury -> s.spendOnInjury(InjurySpend.NONE)
                 is Prompt.SpendBlessingOnRoll, is Prompt.SpendBlessingOnInjury -> s.spendBlessing(0)
                 is Prompt.CastBlackHeart -> s.castBlackHeart(cast)
+                is Prompt.PaySin -> s.paySinAuto()
                 is Prompt.MortalSuffering -> s.mortalSuffering(true)
                 is Prompt.Perversion -> s.perversion(true)
                 is Prompt.GoFirst -> s.goFirst(true)

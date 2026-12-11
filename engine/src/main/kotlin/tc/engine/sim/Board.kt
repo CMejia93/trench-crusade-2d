@@ -105,8 +105,33 @@ class Board(
     /** Height of the obstacle on the cell: 0 when there is none. */
     fun obstacleAt(p: Pos): Int = obst[p.y * width + p.x]
     fun lookAt(p: Pos): Look = looks[p.y * width + p.x]
-    /** Anything that gives Cover: cover obstacles and Line-of-Sight blockers. */
+    /**
+     * Anything that gives Cover: the cells of a cover obstacle or a Line-of-Sight blocker. Cover is a property of those terrain pieces (barrels, crates,
+     * rocks, debris, hedges, sandbags, wall fragments, pillars, wrecks: Rulebook p.19, a piece at least 1/2" high), never a marker of its own: on the
+     * tables of [Maps] and [MapGenerator] every such cell belongs to a piece and carries an obstacle 1"-3" high (the validator's `cover-from-pieces`).
+     */
     private fun isCover(t: Terrain) = t == Terrain.COVER || t == Terrain.BLOCKER
+
+    private val northSouth: BooleanArray by lazy { BooleanArray(width * height) { i -> runOf(Pos(i % width, i / width)) } }
+
+    /**
+     * For a cell of an obstacle (sandbags, a hedge, a wall fragment): true when the line it belongs to runs north-south (along the table's height), so
+     * its picture is drawn turned a quarter and faces the deployment zones at the left and right edges. Read off the obstacle cells of the same piece
+     * beside it; a lone cell (between two gaps) follows the shape of its piece. Corners and clusters count as east-west.
+     */
+    fun runsNorthSouth(p: Pos): Boolean = inBounds(p) && northSouth[p.y * width + p.x]
+
+    private fun runOf(p: Pos): Boolean {
+        if (obstacleAt(p) == 0) return false
+        val f = featureAt(p)
+        fun same(dx: Int, dy: Int): Boolean { val q = Pos(p.x + dx, p.y + dy); return inBounds(q) && obstacleAt(q) > 0 && lookAt(q) == lookAt(p) && featureAt(q) == f }
+        val ns = same(0, -1) || same(0, 1); val ew = same(-1, 0) || same(1, 0)
+        if (ns != ew) return ns
+        if (ns) return false
+        if (f == null) return false
+        val ys = f.cells.map { it.y }; val xs = f.cells.map { it.x }
+        return ys.max() - ys.min() > xs.max() - xs.min()
+    }
     /** True when some ground is 3" or more above other ground, so Diving Charges can exist at all. */
     val hasDrops: Boolean by lazy { (total.maxOrNull() ?: 0) - (total.minOrNull() ?: 0) >= 3 }
     fun passable(p: Pos) = inBounds(p) && at(p) != Terrain.WALL && p !in pieces
@@ -253,16 +278,17 @@ class Board(
                     sections += (0 until 6).map { Pos(w - 1 - (tx + it), ty) }
                 }
             }
-            return Board(w, h, t, ht, sections)
+            return Board(w, h, t, ht, sections, obstacles = t.map { if (it == Terrain.COVER) 1 else 0 }, looks = t.map { if (it == Terrain.COVER) Look.CRATES else Look.NONE })
         }
 
-        /** Symmetric 24 x 14 table with a few walls and cover blocks. Deployment strips are the 3 outer columns. */
+        /** Symmetric 24 x 14 table with a few walls and 1" crates for cover. Deployment strips are the 3 outer columns. */
         fun skirmish(w: Int = 24, h: Int = 14): Board {
             val t = MutableList(w * h) { Terrain.OPEN }
             fun set(x: Int, y: Int, v: Terrain) { for ((mx, my) in listOf(x to y, w - 1 - x to y, x to h - 1 - y, w - 1 - x to h - 1 - y)) t[my * w + mx] = v }
             listOf(10 to 2, 11 to 2, 11 to 3).forEach { set(it.first, it.second, Terrain.WALL) }
             listOf(5 to 3, 5 to 4, 8 to 5, 9 to 5, 11 to 6).forEach { set(it.first, it.second, Terrain.COVER) }
-            return Board(w, h, t)
+            // the cover is a piece: 1" crates (Rulebook p.19, at least 1/2" high), not a flag on bare ground
+            return Board(w, h, t, obstacles = t.map { if (it == Terrain.COVER) 1 else 0 }, looks = t.map { if (it == Terrain.COVER) Look.CRATES else Look.NONE })
         }
     }
 }

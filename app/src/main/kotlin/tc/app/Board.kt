@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -82,8 +83,19 @@ internal fun DrawScope.text(paint: Paint, str: String, x: Float, y: Float, size:
     drawIntoCanvas { it.nativeCanvas.drawText(str, x, y, paint) }
 }
 
-/** What an obstacle looks like: barrels, crates, rocks, debris, sandbags and hedges (cover); wall fragments, pillars, crate stacks and wrecks (sight blockers). */
-private fun DrawScope.drawObstacle(look: Look, x: Float, y: Float, s: Float, sw: Float) {
+/**
+ * What an obstacle looks like: barrels, crates, rocks, debris, sandbags and hedges (cover); wall fragments, pillars, crate stacks and wrecks (sight
+ * blockers). The obstacle is the cover: nothing else marks it. A cell of a line (sandbags, hedge, wall fragment) that runs north-south (`upright`,
+ * [Board.runsNorthSouth]) is drawn turned a quarter, so the line faces the deployment zones at the left and right edges.
+ */
+private fun DrawScope.drawObstacle(look: Look, x: Float, y: Float, s: Float, sw: Float, upright: Boolean = false) {
+    if (upright && look in LINE_LOOKS) rotate(90f, Offset(x + s * 0.5f, y + s * 0.5f)) { obstacleArt(look, x, y, s, sw) }
+    else obstacleArt(look, x, y, s, sw)
+}
+
+private val LINE_LOOKS = setOf(Look.SANDBAGS, Look.HEDGE, Look.STONE_WALL)
+
+private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: Float) {
     val dark = Color(0xFF2A1C0E)
     when (look) {
         Look.BARREL -> {
@@ -135,10 +147,18 @@ private fun DrawScope.drawObstacle(look: Look, x: Float, y: Float, s: Float, sw:
             drawCircle(Color(0xFF2B2B2B), s * 0.2f, Offset(x + s * 0.5f, y + s * 0.74f))
             drawCircle(Color(0xFF9A9488), s * 0.2f, Offset(x + s * 0.5f, y + s * 0.74f), style = Stroke(sw * 0.8f))
         }
+        Look.HEDGE -> {
+            // a band of bushes running the length of the cell (along the line)
+            drawRoundRect(Color(0xFF3E5A31), Offset(x + s * 0.02f, y + s * 0.3f), Size(s * 0.96f, s * 0.4f), androidx.compose.ui.geometry.CornerRadius(s * 0.18f))
+            val leaf = Color(0xFF5F8148)
+            for (i in 0..2) drawCircle(leaf, s * 0.15f, Offset(x + s * (0.2f + 0.3f * i), y + s * (if (i == 1) 0.45f else 0.52f)))
+            drawRoundRect(Color(0xFF1F2E18), Offset(x + s * 0.02f, y + s * 0.3f), Size(s * 0.96f, s * 0.4f), androidx.compose.ui.geometry.CornerRadius(s * 0.18f), style = Stroke(sw * 0.7f))
+        }
         else -> {
-            // hedge or a plain cover marker
-            poly(P.moss.copy(alpha = 0.45f), x, y, s, 0.5f, 0.2f, 0.78f, 0.32f, 0.76f, 0.58f, 0.5f, 0.84f, 0.24f, 0.58f, 0.22f, 0.32f)
-            poly(Color(0xFF8DB287), x, y, s, 0.5f, 0.2f, 0.78f, 0.32f, 0.76f, 0.58f, 0.5f, 0.84f, 0.24f, 0.58f, 0.22f, 0.32f, style = Stroke(sw * 0.8f))
+            // an obstacle with no picture of its own (a cell-only table): a low heap of rubble, never a marker on the ground
+            val c = Color(0xFF7A6A55)
+            drawRect(c, Offset(x + s * 0.2f, y + s * 0.45f), Size(s * 0.6f, s * 0.25f))
+            drawRect(dark, Offset(x + s * 0.2f, y + s * 0.45f), Size(s * 0.6f, s * 0.25f), style = Stroke(sw * 0.7f))
         }
     }
 }
@@ -148,14 +168,13 @@ private fun DrawScope.drawObstacle(look: Look, x: Float, y: Float, s: Float, sw:
  * (walls, trench boards, the barrels, crates and rubble standing on a cell); what the ground does to a model (Difficult or Dangerous ground, cover,
  * heights) is left out, and the cell looks like open ground. The map shows those properties while a Move, Dash, Charge or Retreat is being planned.
  */
-internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float, checker: Boolean, paint: Paint, icons: Boolean = true, ob: Int = 0, look: Look = Look.NONE, props: Boolean = true, rough: Boolean = t == Terrain.DIFFICULT) {
+internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float, checker: Boolean, paint: Paint, icons: Boolean = true, ob: Int = 0, look: Look = Look.NONE, props: Boolean = true, rough: Boolean = t == Terrain.DIFFICULT, upright: Boolean = false) {
     // what to draw is decided by TileLook (tested in the engine module); this only paints the marks
     val marks = TileLook.marks(t, rough, h, ob, props, icons)
     val openFill = if (checker) Color(0xFF2E2A23) else Color(0xFF2A2620)
     val fill = when {
         TileMark.WALL_BLOCK in marks -> Color(0xFFA7ACB4)
         TileMark.TRENCH_PLANKS in marks -> Color(0xFF33291E)
-        TileMark.COVER_TINT in marks -> Color(0xFF2F3A2B)
         TileMark.BLOCKER_TINT in marks -> Color(0xFF4B4339)
         TileMark.DIFFICULT_TINT in marks -> Color(0xFF5A4524)
         TileMark.DANGEROUS_TINT in marks -> Color(0xFF5A2626)
@@ -177,7 +196,7 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
         }
         drawRect(Color(0xFF111418), Offset(x, y), Size(s, s), style = Stroke(sw * 1.4f))
     }
-    if (TileMark.OBSTACLE_ART in marks) drawObstacle(look, x, y, s, sw)
+    if (TileMark.OBSTACLE_ART in marks) drawObstacle(look, x, y, s, sw, upright)
     if (TileMark.BLOCKER_OUTLINE in marks) {
         // a tall obstacle: dark heavy outline so it reads as something that hides what is behind it
         drawRect(Color(0xFF1A1410), Offset(x, y), Size(s, s), style = Stroke(sw * 1.6f))
@@ -362,7 +381,7 @@ private fun DrawScope.drawBase(
     val icons = px >= ICON_PX
     for (y in ys) for (x in xs) {
         val p = Pos(x, y)
-        drawTile(board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p))
+        drawTile(board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p))
         overlays[p]?.let { overlayCell(it, x * c, y * c, c) }
     }
     // sheer faces (a step of 2" or more): a bright line on the high side of the edge, and a dark one on the low side
@@ -805,7 +824,8 @@ private fun Legend(modifier: Modifier) {
         class Key(val t: Terrain, val h: Int, val ob: Int, val look: Look, val label: String)
         listOf(
             Key(Terrain.WALL, 0, 0, Look.NONE, "Impassable: walls, lava, landmarks. Blocks movement and sight"),
-            Key(Terrain.COVER, 0, 2, Look.BARREL, "Cover obstacle (barrels, crates, rocks, debris, hedges): up to 2\" high. Harder to hit; does not block sight"),
+            Key(Terrain.COVER, 0, 2, Look.BARREL, "Cover obstacle (barrels, crates, rocks, debris): up to 2\" high. A model touching it, with it between it and the shooter, is in cover; does not block sight"),
+            Key(Terrain.COVER, 0, 1, Look.SANDBAGS, "Sandbags, hedges and low walls: 1\" lines of cover that run north-south, facing the deployment zones"),
             Key(Terrain.COVER, 0, 2, Look.CRATES, "Over 1\" high it must be climbed (risky roll)"),
             Key(Terrain.BLOCKER, 0, 3, Look.STONE_WALL, "Sight-blocking obstacle (wall fragments, pillars, crate stacks, wrecks): up to 3\" high. Cover, and hides what is behind it from models on the ground"),
             Key(Terrain.DIFFICULT, 0, 0, Look.NONE, "Difficult: moving costs double"),

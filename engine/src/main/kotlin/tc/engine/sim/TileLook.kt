@@ -5,7 +5,7 @@ enum class TileMark {
     // physically on the table: drawn all the time
     WALL_BLOCK, OBSTACLE_ART, TRENCH_PLANKS,
     // what the ground does to a model: drawn only while a move is being planned (`props`)
-    COVER_TINT, BLOCKER_TINT, BLOCKER_OUTLINE, DIFFICULT_TINT, DANGEROUS_TINT,
+    BLOCKER_TINT, BLOCKER_OUTLINE, DIFFICULT_TINT, DANGEROUS_TINT,
     DIFFICULT_STROKES, DIFFICULT_BADGE, DANGER_CROSS, DANGER_BADGE, WATER_STROKES,
     HEIGHT_TINT, HEIGHT_LABEL, OBSTACLE_HEIGHT_LABEL;
 
@@ -43,7 +43,8 @@ object TileLook {
         val out = java.util.EnumSet.noneOf(TileMark::class.java)
         when (t) {
             Terrain.WALL -> out.add(TileMark.WALL_BLOCK)
-            Terrain.COVER -> { if (icons) out.add(TileMark.OBSTACLE_ART); if (props) out.add(TileMark.COVER_TINT) }
+            // cover is the piece itself (its picture and, while a move is planned, its height): no tint or marker on the ground
+            Terrain.COVER -> if (icons) out.add(TileMark.OBSTACLE_ART)
             Terrain.BLOCKER -> {
                 if (icons) out.add(TileMark.OBSTACLE_ART)
                 if (props) { out.add(TileMark.BLOCKER_TINT); out.add(TileMark.BLOCKER_OUTLINE) }

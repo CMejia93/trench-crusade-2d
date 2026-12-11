@@ -156,4 +156,16 @@ class ScenarioTest {
         val r = Simulator.runBatch(data, a, b, 20, seed = 2, cache = cache, scenario = Scenario.IX)
         assertTrue(r.format().contains("Fields of Glory"))
     }
+
+    @Test
+    fun `every scenario table takes its cover from terrain pieces and lines face the deployment zones`() {
+        // Rulebook p.19: cover is a terrain piece at least 1/2" high that the model touches; no scenario table has a cover marker on bare ground,
+        // and its lines of sandbags, hedges and walls run north-south, towards the deployment zones at the left and right edges
+        for (sc in Scenario.all) {
+            val l = Maps.byId(sc.mapId!!)!!
+            val r = MapValidator.validate(l)
+            assertTrue(r.checks.first { it.id == "cover-from-pieces" }.passed, "${sc.id}: ${r.summary()}")
+            if (l.id != "farmstead") assertTrue(r.checks.first { it.id == "lines-face-zones" }.passed, "${sc.id}: ${r.summary()}")
+        }
+    }
 }

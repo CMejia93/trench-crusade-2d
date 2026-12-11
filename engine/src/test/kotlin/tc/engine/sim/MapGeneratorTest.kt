@@ -273,11 +273,52 @@ class MapGeneratorTest {
         val v1 = File("src/test/resources/maps/no-mans-land-v1.json")
         val l = MapIo.fromJson(v1.readText())
         val b = Maps.board(l)
-        val legacy = Maps.board(Maps.noMansLand)
-        assertEquals(ascii(legacy), ascii(b))
+        // cell for cell what the file says (the hand-built table it was exported from has since turned its lines of cover north-south)
+        val cells = com.fasterxml.jackson.databind.ObjectMapper().readTree(v1)["cells"]
+        assertTrue(cells.size() > 300)
+        for (c in cells) {
+            val p = Pos(c["x"].asInt(), c["y"].asInt())
+            assertEquals(Terrain.valueOf(c["terrain"].asText()), b.at(p), "$p")
+            assertEquals(c["groundHeight"]?.asInt() ?: 0, b.groundAt(p), "$p")
+            assertEquals(c["obstacleHeight"]?.asInt() ?: 0, b.obstacleAt(p), "$p")
+            c["look"]?.let { assertEquals(Look.valueOf(it.asText()), b.lookAt(p), "$p") }
+        }
         assertEquals(Maps.noMansLandObjectives, l.objectives)
         assertEquals(Maps.noMansLandObjectives, Maps.objectivesOf(l))
         assertTrue(Scenario.I.misfit(l) == null)
+    }
+
+    @Test fun aBareCoverCellOfTheFirstFormatBecomesAnInchOfDebris() {
+        // Rulebook p.19: cover is a terrain piece at least 1/2" high; a first-format file with cover on bare ground gets a 1" piece, never a flat marker
+        val json = """{"id":"t","name":"t","width":43,"height":37,"cells":[{"x":10,"y":10,"terrain":"COVER","groundHeight":0},{"x":32,"y":26,"terrain":"COVER","groundHeight":0}]}"""
+        val b = Maps.board(MapIo.fromJson(json))
+        assertEquals(1, b.obstacleAt(Pos(10, 10)))
+        assertEquals(Look.DEBRIS, b.lookAt(Pos(10, 10)))
+        assertTrue(MapValidator.validate(b, "t", flat).checks.first { it.id == "cover-from-pieces" }.passed)
+    }
+
+    @Test fun coverOnBareGroundIsRejectedByTheValidator() {
+        // a cover cell with no obstacle (the old stand-alone cover marker) is not a terrain piece: hard failure
+        val t = MutableList(43 * 37) { Terrain.OPEN }; t[10 * 43 + 10] = Terrain.COVER; t[26 * 43 + 32] = Terrain.COVER
+        val r = MapValidator.validate(Board(43, 37, t), "bare", flat)
+        assertTrue(r.hardFailures.any { it.id == "cover-from-pieces" }, r.summary())
+    }
+
+    @Test fun generatedLinesOfWallsSandbagsAndHedgesRunNorthSouth() {
+        // deployment is from the left and right edges, so a line of cover faces the enemy only when it runs north-south
+        var lines = 0
+        for (seed in 1L..12L) {
+            val r = MapGenerator.generate(profile, seed) as? MapGenSuccess ?: continue
+            val b = Maps.board(r.layout)
+            for (f in b.features.filter { MapValidator.isLine(b, it) }) {
+                lines++
+                assertEquals(1, f.cells.map { it.x }.toSet().size, "seed $seed: ${f.id} ${f.name} runs east-west")
+                for (c in f.cells) assertTrue(b.runsNorthSouth(c), "seed $seed: ${f.id} cell $c is drawn east-west")
+            }
+            assertTrue(r.report.checks.first { it.id == "lines-face-zones" }.passed, r.report.summary())
+            assertTrue(r.report.checks.first { it.id == "cover-from-pieces" }.passed, r.report.summary())
+        }
+        assertTrue(lines >= 12, "only $lines lines of cover in 12 tables")
     }
 
     @Test fun unknownSchemaIsRefused() {

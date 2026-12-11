@@ -97,6 +97,67 @@ class MapsTest {
         for (look in listOf(Look.STONE_WALL, Look.PILLAR, Look.CRATE_STACK, Look.WRECK)) assertTrue(Maps.all.any { l -> Maps.board(l).let { b -> cells(b).any { b.lookAt(it) == look && b.at(it) == Terrain.BLOCKER } } }, "no $look")
     }
 
+    @Test fun coverComesOnlyFromTerrainPieces() {
+        // Rulebook p.19: a model is in cover when it touches a terrain piece at least 1/2" high that lies between it and the attacker. On every table
+        // the cover cells are the obstacles of a piece (barrels, crates, rocks, debris, hedges, sandbags, walls...): no cover marker on bare ground.
+        for (l in Maps.all) {
+            val b = Maps.board(l)
+            for (p in cells(b)) if (b.at(p) == Terrain.COVER || b.at(p) == Terrain.BLOCKER) {
+                assertTrue(b.obstacleAt(p) >= 1, "${l.id}: cover at $p has no height")
+                assertTrue(b.lookAt(p) != Look.NONE, "${l.id}: cover at $p is a bare marker")
+                val f = b.featureAt(p)
+                assertTrue(f != null && p in f.cells, "${l.id}: cover at $p belongs to no piece")
+            }
+            assertTrue(MapValidator.validate(l).checks.first { it.id == "cover-from-pieces" }.passed, l.id)
+        }
+        // the old cell-only tables carry 1" crates now
+        for (b in listOf(Board.skirmish(), Board.fields(), Board.fields(25, 15, trenches = true, dense = true)))
+            for (p in cells(b)) if (b.at(p) == Terrain.COVER) { assertEquals(1, b.obstacleAt(p), "$p"); assertEquals(Look.CRATES, b.lookAt(p)) }
+    }
+
+    @Test fun linesOfCoverOnTheHandBuiltTablesFaceTheDeploymentZones() {
+        // matches are played from the left and right edges: sandbags, hedges and wall fragments run north-south. The farmstead keeps its two hedged
+        // field corners (an L of two lines, one of them east-west), as enclosures do.
+        val enclosures = setOf("farmstead")
+        var lines = 0
+        for (l in Maps.handBuilt) {
+            val b = Maps.board(l)
+            val ls = b.features.filter { MapValidator.isLine(b, it) }
+            lines += ls.size
+            if (l.id in enclosures) continue
+            for (f in ls) {
+                assertEquals(1, f.cells.map { it.x }.toSet().size, "${l.id}: ${f.name} (${f.id}) runs east-west")
+                for (c in f.cells) assertTrue(b.runsNorthSouth(c), "${l.id}: ${f.name} cell $c is drawn east-west")
+            }
+            assertTrue(MapValidator.validate(l).checks.first { it.id == "lines-face-zones" }.passed, l.id)
+        }
+        assertTrue(lines >= 25, "$lines lines of cover")
+        // the gun pits open west, towards their own zone, and their long wall of sandbags faces east
+        val b = Maps.board(Maps.artilleryPark)
+        val pit = b.features.first { it.name == "Gun pit" && it.cells.all { c -> c.x < b.width / 2 } }
+        val east = pit.cells.maxOf { it.x }
+        assertEquals(5, pit.cells.count { it.x == east })
+        val top = pit.cells.minOf { it.y }
+        assertTrue(pit.cells.filter { it.x == east && it.y in top + 1..top + 3 }.all { b.runsNorthSouth(it) }, "the east wall is drawn north-south (its corners join the side walls)")
+    }
+
+    @Test fun aLineIsDrawnTheWayItsFootprintRuns() {
+        // the picture of each cell turns with the line, and the cells that give cover are exactly the piece's cells
+        fun board(piece: Piece) = Maps.board(MapLayout("t", "t", 43, 37, listOf(Placement(piece, 10, 10))))
+        val ns = board(TerrainPieces.sandbagsV(4))
+        assertEquals((10..13).map { Pos(10, it) }.toSet(), ns.features.first { it.name == "Sandbags" }.cells.filter { it.x < 21 }.toSet())
+        assertTrue((10..13).all { ns.runsNorthSouth(Pos(10, it)) && ns.at(Pos(10, it)) == Terrain.COVER })
+        val ew = board(TerrainPieces.sandbags(4))
+        assertTrue((10..13).none { ew.runsNorthSouth(Pos(it, 10)) })
+        // a lone cell between two gaps follows its piece
+        val gappy = board(TerrainPieces.ruinWallV(5, gaps = setOf(1, 3)))
+        assertTrue(gappy.runsNorthSouth(Pos(10, 12)))
+        assertFalse(gappy.runsNorthSouth(Pos(11, 12)), "bare ground is not part of a line")
+        // a model touching the west face of a north-south line is in cover from a shooter to the east, not from one beside it on the north
+        assertTrue(ns.targetInCover(Pos(18, 11), Pos(9, 11)))
+        assertFalse(ns.targetInCover(Pos(9, 4), Pos(9, 11)))
+    }
+
     @Test fun impassableGroundAndAllTheTerrainKindsAreInTheCollection() {
         val kinds = HashSet<Terrain>()
         for (l in Maps.all) { val b = Maps.board(l); for (p in cells(b)) kinds += b.at(p) }

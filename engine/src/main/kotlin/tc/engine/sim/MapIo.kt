@@ -88,10 +88,12 @@ object MapIo {
         for (c in (o["cells"] as? JsonArray ?: JsonArray(emptyList()))) {
             val co = c.jsonObject
             val pos = Pos(co.getValue("x").jsonPrimitive.int, co.getValue("y").jsonPrimitive.int)
-            cells[pos] = Cell(
-                Terrain.valueOf(co.getValue("terrain").jsonPrimitive.content), co["groundHeight"]?.jsonPrimitive?.intOrNull ?: 0, co["obstacleHeight"]?.jsonPrimitive?.intOrNull ?: 0,
-                co["look"]?.jsonPrimitive?.contentOrNull?.let { runCatching { Look.valueOf(it) }.getOrNull() } ?: Look.NONE,
-            )
+            val t = Terrain.valueOf(co.getValue("terrain").jsonPrimitive.content)
+            val ob = co["obstacleHeight"]?.jsonPrimitive?.intOrNull ?: 0
+            val look = co["look"]?.jsonPrimitive?.contentOrNull?.let { runCatching { Look.valueOf(it) }.getOrNull() } ?: Look.NONE
+            // cover comes from a piece at least 1/2" high (Rulebook p.19): a bare cover cell of the first format becomes 1" of debris
+            val bare = t == Terrain.COVER && ob == 0
+            cells[pos] = Cell(t, co["groundHeight"]?.jsonPrimitive?.intOrNull ?: 0, if (bare) 1 else ob, if (bare && look == Look.NONE) Look.DEBRIS else look)
         }
         val rest = cells.keys.toMutableSet(); val groups = ArrayList<List<Pos>>()
         while (rest.isNotEmpty()) {

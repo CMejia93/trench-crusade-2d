@@ -158,13 +158,17 @@ object TerrainPieces {
         return c.build(name, "Ruined wall, 3\" high: Cover, blocks sight")
     }
 
-    /** A gun pit: a horseshoe of sandbags (open to the south) round a stack of shell crates. 5 x 3. */
+    /**
+     * A gun pit: a horseshoe of sandbags round a stack of shell crates, 3 x 5. Matches are played from the left and right edges, so the long wall of
+     * sandbags runs north-south and faces the enemy (east), and the open side is to the west, towards its own deployment zone; the twin on the other
+     * half of the table, turned half way round, faces the other way.
+     */
     fun gunPit(name: String = "Gun pit"): Piece {
-        val c = Canvas(5, 3)
-        for (x in 0..4) c.cover(x, 0, 1, Look.SANDBAGS)
-        for (y in 1..2) { c.cover(0, y, 1, Look.SANDBAGS); c.cover(4, y, 1, Look.SANDBAGS) }
-        c.cover(2, 1, 2, Look.CRATES)
-        return c.build(name, "Sandbag horseshoe round a gun: Cover, does not block sight")
+        val c = Canvas(3, 5)
+        for (y in 0..4) c.cover(2, y, 1, Look.SANDBAGS)
+        for (x in 0..1) { c.cover(x, 0, 1, Look.SANDBAGS); c.cover(x, 4, 1, Look.SANDBAGS) }
+        c.cover(1, 2, 2, Look.CRATES)
+        return c.build(name, "Sandbag horseshoe round a gun, open to the west: Cover, does not block sight")
     }
 
     /** A colonnade: two rows of stone pillars, 3" high, with a broken wall at each end. Point-symmetric, so it can sit across the middle of a table. */
@@ -376,8 +380,8 @@ object TerrainPieces {
     val all: List<Piece> by lazy {
         listOf(
             hill(9, 9, 3, "Low rise"), hill(11, 11, 5, "Tall hill"), mesa(6, 4, 6, "Rock shelf"), ziggurat(), tower(), ruinedBuilding(), cornerRuin(),
-            lowWall(8), trenchSection(), trenchBend(), craterField(), wireField(), swamp(), lavaPool(), stream(14, 3, 9), landmark(), ridge(),
-            barrels(), crates(), rocks(), debris(), sandbags(), ruinWall(5), pillar(), crateStack(), wreck(),
+            lowWallV(8), trenchSection(), trenchBend(), craterField(), wireField(), swamp(), lavaPool(), stream(14, 3, 9), landmark(), ridge(),
+            barrels(), crates(), rocks(), debris(), sandbagsV(), ruinWallV(5), pillar(), crateStack(), wreck(),
         )
     }
 }

@@ -57,6 +57,13 @@ object MapValidator {
     private val cache: OddsCache by lazy { OddsCache(data) }
 
     /** Opening width (in 1" cells) a base needs, from the v1.1 rule: an opening of at least half the base's width. */
+    /** Looks of the obstacles that are built as lines (Rulebook p.29, linear terrain: walls, hedges) and so have a side that faces the enemy. */
+    val LINE_LOOKS = setOf(Look.SANDBAGS, Look.HEDGE, Look.STONE_WALL)
+
+    /** A piece that is one line of sandbags, hedge or wall fragment (gaps allowed): one cell wide, every cell such an obstacle. */
+    fun isLine(b: Board, f: TerrainFeature): Boolean =
+        f.cells.isNotEmpty() && f.cells.all { b.obstacleAt(it) > 0 && b.lookAt(it) in LINE_LOOKS } && (f.cells.map { it.x }.toSet().size == 1 || f.cells.map { it.y }.toSet().size == 1)
+
     fun openingCells(baseMm: Int): Int = Math.ceil(baseMm / 50.8 - 1e-9).toInt().coerceAtLeast(1)
 
     /** The base classes the movement checks run for: the standard 25-32mm model, 40mm, 50mm (hard gates) and 60mm, 80mm (warnings). */
@@ -90,6 +97,12 @@ object MapValidator {
         val sym = all.firstOrNull { p -> val q = Pos(b.width - 1 - p.x, b.height - 1 - p.y)
             b.at(p) != b.at(q) || b.groundAt(p) != b.groundAt(q) || b.obstacleAt(p) != b.obstacleAt(q) || b.isSmoke(p) != b.isSmoke(q) }
         check("half-turn-symmetry", true, sym == null, "the table is not the same turned half way round (first difference at $sym)")
+        // cover is a property of terrain pieces (Rulebook p.19: a piece at least 1/2" high), never a marker on bare ground
+        val looseCover = all.filter { p -> (b.at(p) == Terrain.COVER || b.at(p) == Terrain.BLOCKER) && (b.obstacleAt(p) < 1 || b.lookAt(p) == Look.NONE || (b.features.isNotEmpty() && b.featureAt(p) == null)) }
+        check("cover-from-pieces", true, looseCover.isEmpty(), "cover that is not part of a terrain piece at least 1\" high at ${looseCover.take(3)}")
+        // matches are played from the left and right edges: lines of sandbags, hedges and wall fragments run north-south, facing the deployment zones
+        val across = b.features.filter { f -> isLine(b, f) && f.cells.map { it.x }.let { xs -> xs.max() - xs.min() } > f.cells.map { it.y }.let { ys -> ys.max() - ys.min() } }
+        check("lines-face-zones", false, across.isEmpty(), "linear pieces running east-west, side-on to the deployment zones: ${across.take(3).joinToString { it.id }}")
         check("second-level", true, flatSecondLevel(b).isEmpty(), "flat ground at 1\"-2\" at ${flatSecondLevel(b).take(3)}")
         // fixed terrain: objective pieces and pieces with another on top
         check("fixed-flags", true, b.features.none { f -> (f.isObjective || b.features.any { it.placedOnId == f.id }) && !f.fixed }, "an objective piece or a piece with another on it is not marked fixed")

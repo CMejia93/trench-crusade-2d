@@ -176,8 +176,8 @@ object MapGenerator {
             3 -> TerrainPieces.craterField(pick(5, 8), pick(3, 5))
             4 -> TerrainPieces.wireField(pick(6, 9), pick(2, 3))
             5 -> TerrainPieces.ruinedBuilding("Ruined building")
-            6 -> TerrainPieces.ruinWall(pick(5, 8), "Wall fragment", gaps = setOf(pick(2, 3)))
-            7 -> TerrainPieces.ruinWallV(pick(5, 8), "Wall fragment", gaps = setOf(pick(2, 3)))
+            // lines of wall, sandbags and hedge run north-south, facing the deployment zones at the left and right edges
+            6, 7 -> TerrainPieces.ruinWallV(pick(5, 8), "Wall fragment", gaps = setOf(pick(2, 3)))
             8 -> TerrainPieces.colonnade(if (rng.nextInt(2) == 0) 9 else 11)
             9 -> TerrainPieces.swamp(pick(5, 7), pick(4, 5))
             10 -> TerrainPieces.mesa(pick(5, 7), pick(3, 4), 6, "Rock shelf")
@@ -206,8 +206,8 @@ object MapGenerator {
         val markers = placements.filter { it.objective != null }.map { it.objective!! }
         fun coverPiece(i: Int): Piece = when (i) {
             0 -> TerrainPieces.barrels(); 1 -> TerrainPieces.crates(pick(2, 3)); 2 -> TerrainPieces.rocks(); 3 -> TerrainPieces.debris()
-            4 -> TerrainPieces.sandbags(pick(3, 5)); 5 -> TerrainPieces.crateStack(); 6 -> TerrainPieces.pillar(); 7 -> TerrainPieces.wreck()
-            8 -> TerrainPieces.lowWall(pick(4, 6), "Hedge", gaps = setOf(pick(1, 2))); 9 -> TerrainPieces.ruinWall(pick(3, 5), "Wall fragment", gaps = if (rng.nextInt(2) == 0) setOf(1) else emptySet())
+            4 -> TerrainPieces.sandbagsV(pick(3, 5)); 5 -> TerrainPieces.crateStack(); 6 -> TerrainPieces.pillar(); 7 -> TerrainPieces.wreck()
+            8 -> TerrainPieces.lowWallV(pick(4, 6), "Hedge", gaps = setOf(pick(1, 2))); 9 -> TerrainPieces.ruinWallV(pick(3, 5), "Wall fragment", gaps = if (rng.nextInt(2) == 0) setOf(1) else emptySet())
             else -> TerrainPieces.sandbagsV(pick(3, 5))
         }
         val nCover = pick(profile.coverPairs.first, profile.coverPairs.last)
@@ -234,7 +234,7 @@ object MapGenerator {
             val lane = MapValidator.openLanes(Maps.board(draft()), zone).filter { it.first >= MapValidator.LONG_LANE }.maxByOrNull { it.first } ?: return@repeat
             var ok = false; var tries = 0
             while (!ok && tries++ < 60) {
-                val piece = when (rng.nextInt(10)) { 0, 1 -> TerrainPieces.wreck(); 2, 3 -> TerrainPieces.crateStack(); 4, 5 -> TerrainPieces.ruinWall(pick(3, 5)); 6 -> TerrainPieces.pillar(); else -> TerrainPieces.ruinWallV(pick(4, 6)) }
+                val piece = when (rng.nextInt(10)) { 0, 1 -> TerrainPieces.wreck(); 2, 3 -> TerrainPieces.crateStack(); 4, 5 -> TerrainPieces.ruinWallV(pick(3, 5)); 6 -> TerrainPieces.pillar(); else -> TerrainPieces.ruinWallV(pick(4, 6)) }
                 val x = pick(lane.second.x + 3, maxOf(lane.second.x + 3, lane.third.x - 3 - piece.w + 1)); val y = lane.second.y - pick(0, piece.h - 1)
                 if (x < zone || x + piece.w > W - zone || y < 0 || y + piece.h > H) continue
                 val own = footprint(piece, x, y); val twin = twinFootprint(piece, x, y, W, H)

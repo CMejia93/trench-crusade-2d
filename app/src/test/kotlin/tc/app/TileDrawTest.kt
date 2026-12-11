@@ -33,11 +33,11 @@ class TileDrawTest {
 
     private fun render(
         t: Terrain, props: Boolean, icons: Boolean = true, h: Int = 0, ob: Int = 0, look: Look = Look.NONE,
-        rough: Boolean = t == Terrain.DIFFICULT, checker: Boolean = false,
+        rough: Boolean = t == Terrain.DIFFICULT, checker: Boolean = false, upright: Boolean = false,
     ): IntArray {
         val bmp = ImageBitmap(px, px)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bmp), Size(px.toFloat(), px.toFloat())) {
-            drawTile(t, h, 0f, 0f, px.toFloat(), checker, paint, icons, ob, look, props, rough)
+            drawTile(t, h, 0f, 0f, px.toFloat(), checker, paint, icons, ob, look, props, rough, upright)
         }
         val out = IntArray(px * px)
         bmp.readPixels(out)
@@ -87,11 +87,23 @@ class TileDrawTest {
         assertTrue("trench boards stay", differing(open, render(Terrain.TRENCH, props = false)) > 100)
     }
 
-    @Test fun aBarrelStaysOnTheTableButItsCoverTintAndHeightLabelGoWithTheProps() {
+    @Test fun aBarrelStaysOnTheTableAndOnlyItsHeightLabelGoesWithTheProps() {
         val hidden = render(Terrain.COVER, props = false, ob = 2, look = Look.BARREL)
         val shown = render(Terrain.COVER, props = true, ob = 2, look = Look.BARREL)
         assertTrue("the barrel is drawn without props", differing(open, hidden) > 100)
-        assertTrue("props add the tint and the 2\" label", differing(hidden, shown) > 100)
+        assertTrue("props add the 2\" label", differing(hidden, shown) > 100)
+    }
+
+    @Test fun linesOfSandbagsHedgesAndWallsTurnWithTheirLine() {
+        for (look in listOf(Look.SANDBAGS, Look.HEDGE, Look.STONE_WALL)) {
+            val t = if (look == Look.STONE_WALL) Terrain.BLOCKER else Terrain.COVER
+            val ob = if (look == Look.STONE_WALL) 3 else 1
+            val ew = render(t, props = false, ob = ob, look = look)
+            val ns = render(t, props = false, ob = ob, look = look, upright = true)
+            assertTrue("$look is drawn turned a quarter when its line runs north-south", differing(ew, ns) > 100)
+        }
+        // a barrel is round: nothing to turn
+        assertArrayEquals(render(Terrain.COVER, props = false, ob = 2, look = Look.BARREL), render(Terrain.COVER, props = false, ob = 2, look = Look.BARREL, upright = true))
     }
 
     @Test fun aSightBlockerKeepsItsShapeButLosesItsHeavyOutlineWithoutProps() {

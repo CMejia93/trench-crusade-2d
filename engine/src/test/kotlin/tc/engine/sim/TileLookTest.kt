@@ -46,8 +46,10 @@ class TileLookTest {
         assertFalse(TileMark.WATER_STROKES in marks(Terrain.DANGEROUS, false, rough = true), "hidden with the other properties")
     }
 
-    @Test fun coverAndSightBlockersGetTheirTintAndOutlineOnlyWithProps() {
-        assertEquals(setOf(TileMark.OBSTACLE_ART, TileMark.COVER_TINT), marks(Terrain.COVER, true))
+    @Test fun coverIsThePieceItselfAndSightBlockersGetTheirTintAndOutlineOnlyWithProps() {
+        // cover is a property of the piece (Rulebook p.19): its picture is all there is, no tint or marker on the ground round it
+        assertEquals(setOf(TileMark.OBSTACLE_ART), marks(Terrain.COVER, true))
+        assertEquals(setOf(TileMark.OBSTACLE_ART), marks(Terrain.COVER, false))
         assertEquals(setOf(TileMark.OBSTACLE_ART, TileMark.BLOCKER_TINT, TileMark.BLOCKER_OUTLINE), marks(Terrain.BLOCKER, true))
         assertEquals(setOf(TileMark.OBSTACLE_ART), marks(Terrain.BLOCKER, false))
     }
