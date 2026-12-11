@@ -315,7 +315,7 @@
   },
   "living-battering-ram": {
    "name": "Living Battering Ram",
-   "text": "Living Battering Ram ACTION. Immediately after a Charge ACTION, the Brazen Bull makes a Success Roll against every model within 1\" (-1 DICE if the model is on a 40mm base or larger). Each model that is hit this way is taken Down."
+   "text": "Living Battering Ram ACTION. Immediately after a Charge ACTION, if the Brazen Bull ends its charge move within 1\" of any enemy model, make a Success Roll (2D6, no characteristic added) for each enemy model within 1\" of it, with -1 DICE if that model is on a 40mm base or larger. On a Success or a Critical Success the enemy model is taken Down. Friendly models are never affected (Sultanate p.16)."
   },
   "mastery-of-elements": {
    "name": "Mastery of the Elements",

@@ -236,4 +236,43 @@ class SultanateTest {
         assertTrue(cells.isNotEmpty() && cells.all { Math.max(Math.abs(it.x - foe.pos.x), Math.abs(it.y - foe.pos.y)) >= 8 || it.x in 0..2 })
         assertTrue(cells.any { it.x > 3 }, "not tied to its own zone")
     }
+
+    // ---- Brazen Bull, Living Battering Ram (p.16) ---------------------------------------------------------------------------------------------
+    // "make a Success Roll for each enemy model within 1" of the Brazen Bull. Add -1 DICE to the Success Roll if the enemy model is on a 40mm base or larger.
+    //  On a Success or a Critical Success, the enemy model is immediately taken Down."
+    private fun ramGame(): GameState {
+        val g = game(Triple(0, m("brazen-bull"), p(5, 2)), Triple(1, m("azeb-skirmisher"), p(6, 2)), Triple(0, m("azeb-skirmisher"), p(5, 3)), Triple(1, m("brazen-bull"), p(4, 1)))
+        g.act.charged = true; g.act.movedOrCharged = true
+        return g
+    }
+
+    @Test fun `Living Battering Ram rolls only against enemy models within 1 inch - Sultanate p16`() {
+        val g = ramGame()
+        assertEquals(setOf(1, 3), g.ramTargets(g.models[0]).map { it.id }.toSet(), "the friendly Azeb is not a target")
+        val area = g.castArea(g.models[0], Action.Cast("battering-ram"))!!
+        assertEquals(setOf(1, 3), area.affected.map { it.model.id }.toSet(), "the preview lists the same models")
+    }
+
+    @Test fun `Living Battering Ram adds no Melee stat, only -1 DICE for a 40mm base or larger - Sultanate p16`() {
+        val g = ramGame()
+        val bull = g.models[0]
+        assertTrue((bull.def.melee ?: 0) != 0, "the Bull has a Melee stat the roll must ignore")
+        assertEquals(0, g.actionRoll(bull, Action.Cast("battering-ram"), g.models[1])!!.net, "25mm Azeb: plain 2D6")
+        assertEquals(-1, g.actionRoll(bull, Action.Cast("battering-ram"), g.models[3])!!.net, "60mm Bull: -1 DICE")
+    }
+
+    @Test fun `Living Battering Ram takes a hit enemy Down and leaves friends alone - Sultanate p16`() {
+        val g = ramGame()
+        assertTrue(g.legalActions().any { it is Action.Cast && it.spell == "battering-ram" })
+        g.apply(Action.Cast("battering-ram"), ScriptedRng(listOf(4, 3, 1, 1, 1)))   // Azeb: 4+3 = 7 Success; Bull: 3 dice, lowest two 1+1 = Failure
+        assertEquals(Status.DOWN, g.models[1].status, "the enemy Azeb is taken Down")
+        assertEquals(Status.ACTIVE, g.models[2].status, "the friendly Azeb is never rolled against")
+        assertEquals(Status.ACTIVE, g.models[3].status, "the enemy Bull resisted")
+    }
+
+    @Test fun `Living Battering Ram is not offered when no enemy is within 1 inch - Sultanate p16`() {
+        val g = game(Triple(0, m("brazen-bull"), p(5, 2)), Triple(0, m("azeb-skirmisher"), p(5, 3)), Triple(1, m("azeb-skirmisher"), p(20, 2)))
+        g.act.charged = true; g.act.movedOrCharged = true
+        assertFalse(g.legalActions().any { it is Action.Cast && it.spell == "battering-ram" })
+    }
 }

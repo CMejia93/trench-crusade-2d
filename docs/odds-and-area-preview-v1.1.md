@@ -24,7 +24,7 @@ Rulebook p.12-13: 2D6, +DICE/-DICE cancel; keep the 2 highest (net +) or lowest 
 | **Burning Inferno** (spell) | Court p.11 | Ranged Attack (Ranged stat, cover, long range...) | SCATTER 7-roll inches, opponent picks direction | BLAST 1/2/3" by Sin paid; 2+: AP; 3: IGNORE ARMOUR on a direct hit; FIRE | yes | **nothing** (target list only) |
 | **Necrotic Gaze** (spell) | Mercenaries p.13 | Ranged Attack (24") | nothing | no Injury Roll; target's Blood Markers doubled (or 1) | yes | **nothing** |
 | **Torture** (Torture Instrument) | Court p.9 | Melee Attack SR (Mutual Satisfaction +2, Lust p.24) | nothing | friendly target Down, +1 Sin | yes | **nothing** |
-| **Living Battering Ram** | Sultanate p.16 | one Success Roll per enemy within 1"; -1 vs 40mm+ | that model stays up | each success: model Down | yes, but see finding F1 | **nothing** |
+| **Living Battering Ram** | Sultanate p.16 | one Success Roll per enemy within 1"; -1 vs 40mm+ | that model stays up | each success: model Down | yes (F1 fixed 2026-12-11) | **nothing** |
 | **Devour the Guilty** | Mercenaries p.14 | enemy: Risky; friend: SR +1 | enemy: Activation ends | model devoured | yes | **nothing** |
 | **Speak a Blessing** (Book of Battle Prayers) | Rulebook p.65/69 (Glory) | Success Roll | nothing | 1 Blessing Marker | yes | **nothing** |
 | **School of Medicine** | Sultanate p.22 | SR +1 | nothing | -2 Blood or stand up within 1" | yes | **nothing** |
@@ -61,7 +61,7 @@ Rulebook BLAST (p.24): one Success Roll; on a hit every model within X" that has
 | Flame Cannon (Greek Fire) | Sultanate p.9 | 12" line, friend or foe, plus friends within 1" of an enemy touched | yes (`greekFireVictims`) | target only (and the "hit" chance shown is an auto-hit) |
 | Rend the World | Court p.38 | 12" line, models touched (the attacker must take a die) | yes (`lineTouches`) | nothing |
 | Tenderiser Maul, Swinging Blow | Mercenaries p.14 | 1 Melee Attack on each enemy within 1" | yes | first target only |
-| Living Battering Ram | Sultanate p.16 | each enemy within 1" | yes, **includes friends** (F1) | nothing |
+| Living Battering Ram | Sultanate p.16 | each enemy within 1" | yes, enemies only (F1 fixed 2026-12-11) | nothing |
 | Raining Blood | Court p.9 | N enemies within 18", no LoS (N = Sin paid) | yes; the engine picks the N nearest, the player cannot choose | nothing |
 | Greedy Hearts | Court p.21 | markers from models within 3" above the Weregild Threshold | yes | nothing |
 | Lance of Asmoday, New Sensations | Court p.27 | on a Critical, enemies within 2" of the target Down | yes | target only |
@@ -72,7 +72,7 @@ Rulebook BLAST (p.24): one Success Roll; on a hit every model within X" that has
 
 ## Findings (not changed here: no rule changes in this task)
 
-- **F1 (SIM, Sultanate p.16).** `doSpecial("battering-ram")` rolls for every model within 1", friends included; the book says "each enemy model". It also uses the Bull's Melee stat as the base dice; the book only says "make a Success Roll" (the -1 DICE for 40mm+ is the only modifier printed). Needs a rules decision.
+- **F1 (SIM, Sultanate p.16).** `doSpecial("battering-ram")` rolls for every model within 1", friends included; the book says "each enemy model". It also uses the Bull's Melee stat as the base dice; the book only says "make a Success Roll" (the -1 DICE for 40mm+ is the only modifier printed). **Fixed 2026-12-11** (user decision: follow the book): `ramTargets` is the enemy models within 1", the roll is plain 2D6 with -1 DICE for a 40mm+ base, and the ACTION is offered only when an enemy is within 1". Tests: `SultanateTest`.
 - **F2 (SIM, Sultanate p.7).** Masterwork Jezzail, Enhanced Bullets: neither the pass-through Injury Roll nor the "no D6 to see if a friendly model is hit" part is simulated, and nothing flags it as not simulated.
 - **F3 (SIM, Rulebook p.24).** BLAST weapons that are not Grenades (Grenade Launcher, Bombard, Burning Inferno) cannot target a point on the battlefield.
 - **F4 (AI vs resolver, 01-conventions).** The AI does not use the resolver's blast list: for blast weapons it counts enemies with `cheb <= r` (no Line of Sight, no friends within 1" of a hit enemy); for Burning Inferno it uses `passChance(Ranged)` (no cover, long range, auras, Blood Markers) and an Injury Roll with modifier 0 (no armour, no AP). The AI's Treat value ignores Holy Water (+1 DICE) that `specialTest` counts. The resolver itself is consistent: the attack odds shown and rolled come from the same `attackContext`.

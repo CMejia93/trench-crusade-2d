@@ -167,7 +167,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     }
     if ("set-mine" in ab) terrainPiece(m.pos)?.let { piece -> if (mines.none { it.cells == piece }) add("set-mine") }
     if ("fortify" in ab && !m.fortified) add("fortify")
-    if ("living-battering-ram" in ab && act.charged) add("battering-ram")
+    if ("living-battering-ram" in ab && act.charged && ramTargets(m).isNotEmpty()) add("battering-ram")
     if (data.gearOf(m.def).any { "WIND AMULET" in it.tags } && "wind-amulet" !in m.usedUp && !act.movedOrCharged && !act.dashed && !act.shot && !act.fought) add("wind-amulet")
     // 'Ilm al-Mizan (Al-inbiq Kit): not within 1" of an enemy; a friendly ARTIFICIAL model within 6" in Line of Sight may stand up and lose Blood Markers.
     if (data.gearOf(m.def).any { "AL-INBIQ" in it.tags } && enemiesOf(m).none { it.onTable && near(it, m) })

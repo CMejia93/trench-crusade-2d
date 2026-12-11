@@ -75,7 +75,7 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
         "torture" -> r("Torture ACTION (Melee Attack)", false, "$tn is taken Down (no Injury Roll) and this model gains 1 Sin Marker", "nothing happens", "Court p.9",
             "Melee stat" to (m.def.melee ?: 0), "Mutual Satisfaction" to (if ("mutual-satisfaction" in m.def.abilities) 2 else 0))
         "battering-ram" -> if (t == null) null else r("Living Battering Ram against $tn", false, "$tn is taken Down", "$tn stays standing", "Sultanate p.16",
-            "Melee stat" to (m.def.melee ?: 0), "Target on a 40mm base or larger" to (if (t.def.baseMm >= 40) -1 else 0))
+            "Target on a 40mm base or larger" to (if (t.def.baseMm >= 40) -1 else 0))
         "necrotic-gaze" -> if (t == null) null else r("Necrotic Gaze (Ranged Attack, 24\")", false, "no Injury Roll: $tn's Blood Markers are doubled (1 if it has none)", "nothing happens", "Mercenaries p.13",
             "Ranged stat" to (m.def.ranged ?: 0), *gazeParts(m, t).toTypedArray())
         else -> null
@@ -122,8 +122,8 @@ fun GameState.explainAction(m: ModelState, a: Action.Cast, r: ActionRoll): tc.en
 /** Swinging Blow (Tenderiser Maul, Mercenaries p.14): one Melee Attack against each enemy within 1", the chosen target first. */
 fun GameState.swingTargets(m: ModelState, t: ModelState): List<ModelState> = listOf(t) + enemiesOf(m).filter { it.id != t.id && near(m, it) }
 
-/** Living Battering Ram (Sultanate p.16): the models the Brazen Bull rolls against. The book says enemy models; the engine takes every model within 1" (backlog SIM item). */
-fun GameState.ramTargets(m: ModelState): List<ModelState> = models.filter { it.onTable && it.id != m.id && near(it, m) }
+/** Living Battering Ram (Sultanate p.16): the models the Brazen Bull rolls against, each enemy model within 1" (friends are never rolled against). */
+fun GameState.ramTargets(m: ModelState): List<ModelState> = enemiesOf(m).filter { near(it, m) }
 
 /** A BLAST attack aimed at `t` (Rulebook p.24): the target, then every model the blast reaches if it hits. On a Bombard the others are only taken Down (Sultanate p.9). */
 fun GameState.blastArea(a: ModelState, w: WeaponDef, t: ModelState, radius: Int): Area {
@@ -156,7 +156,7 @@ fun GameState.castArea(m: ModelState, a: Action.Cast): Area? {
     val t = a.targetId.takeIf { it >= 0 }?.let { model(it) }
     return when (a.spell) {
         "burning-inferno" -> if (t == null) null else blastArea(m, data.weapon(INFERNO_ATTACK), t, a.cost)
-        "battering-ram" -> ramTargets(m).let { v -> Area("Living Battering Ram: each model within 1\"", v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.EACH) }) }
+        "battering-ram" -> ramTargets(m).let { v -> Area("Living Battering Ram: each enemy model within 1\"", v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.EACH) }) }
         "raining-blood" -> a.cmd.split(',').filter { it.isNotBlank() }.map { model(it.toInt()) }.let { v ->
             Area("Raining Blood: ${v.size} enemies within 18\"", v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.MARKERS) })
         }
