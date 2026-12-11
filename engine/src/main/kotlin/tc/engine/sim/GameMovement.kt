@@ -1,0 +1,618 @@
+package tc.engine.sim
+
+import tc.engine.data.WeaponKind
+import tc.engine.dice.Rng
+import tc.engine.sim.GameState.Plan
+
+// GameState, part: movement and charges (dash dice and budgets, pathfinding, move/retreat/charge plans, SKIRMISHER evade, walking with its hazards and falls, forced moves, mines). See docs/agent-reference.md, "sim/ file layout".
+
+/** Extra DICE on a Dash's Risky roll: Fanfare (+1) near an instrument, and the Janissaries' Mehterân (+1 more). */
+fun GameState.dashDice(m: ModelState): Int = dashDiceParts(m).sumOf { it.second }
+/** What the Dash dice are made of: (label, DICE). */
+fun GameState.dashDiceParts(m: ModelState): List<Pair<String, Int>> = buildList {
+    if (nearInstrument(m)) add("Fanfare: a friendly Musical Instrument within 4\"" to 1)
+    if (nearInstrument(m) && ("mehteran" in m.def.abilities || "janissary-veteran" in m.def.abilities)) add("Mehteran (Janissary)" to 1)
+    if ("blind-rage" in m.def.abilities) add("Blind Rage" to 1)
+    if (hasKit(m, "thunderbolt-of-alamut")) add("Thunderbolt of Alamut" to 1)
+    if (hasKit(m, "formula-startling-speed")) add("Startling Speed (Alchemical Formula)" to 1)
+    if ("rapid-assault" in m.def.abilities) add("Rapid Assault" to 1)
+    if (wrathAura(m) != 0) add("Seething Heat (Desecrated Saint within 8\")" to wrathAura(m))
+    if (sideHas(m.side, "starving-masses") && "ELITE" !in m.def.keywords) add("Starving Masses (not ELITE)" to 1)
+    if (goadedForth(m) != 0) add("Goaded Forth: a friendly Yoke Fiend within 8\" in sight" to goadedForth(m))
+}
+
+/** PILGRIM models without ELITE (and Envious Yoke Fiends) must end a Dash as close as possible to an enemy that was visible when it began. */
+fun GameState.pilgrimBound(m: ModelState) = "PILGRIM" in m.def.keywords && "ELITE" !in m.def.keywords
+fun GameState.dashCells(m: ModelState, allowance: Int, cells: Set<Pos> = moveCells(m, allowance)): Set<Pos> {
+    // Envious (Envy, p.28): a Yoke Fiend without a Restraining Muzzle is bound in the same way.
+    if (!pilgrimBound(m) && "envious" !in m.def.abilities) return cells
+    val seen = enemiesOf(m).filter { board.hasLos(m.pos, it.pos) }
+    if (seen.isEmpty() || cells.isEmpty()) return cells
+    fun d(c: Pos) = seen.minOf { cheb(c, it.pos) }
+    val best = cells.minOf { d(it) }
+    return cells.filterTo(HashSet()) { d(it) == best }
+}
+/** Machine Armour halves the Charge Bonus (D3); Celtic Machine Armour (Kingdom of Alba) keeps the full D6. */
+internal fun GameState.bulkyCharge(m: ModelState) = data.gearOf(m.def).any { "BULKY" in it.tags } && "celtic-machine-armour" !in m.def.abilities
+/** Inches a Move (or a Dash) could still cover right now. */
+fun GameState.moveBudget(): Int { val m = active ?: return 0; return if (multiStep && act.moveOpen) act.moveLeft else if (!act.movedOrCharged) moveAllowance(m, act.standingUp) else 0 }
+fun GameState.dashBudget(): Int { val m = active ?: return 0; if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) return 0; return if (multiStep && act.dashOpen) act.dashLeft else if (!act.dashed) moveAllowance(m, act.standingUp).let { a -> if ("slow" in m.def.abilities) minOf(3, a) else a } else 0 }
+
+/** Every equally likely Charge Bonus the model can roll, in inches. */
+internal fun GameState.chargeBonuses(m: ModelState): List<Int> {
+    val die = if (indolent(m)) (1..3).toList().flatMap { listOf(it, it) } else (1..6).toList()   // D3 = D6 halved, rounded up
+    return when {
+        "charge-of-hatred" in m.def.abilities || noChargeBonus(m) -> listOf(0)
+        bulkyCharge(m) -> (1..6).map { (it + 1) / 2 }
+        "shock-charge" in m.def.abilities -> die.flatMap { a -> die.map { b -> maxOf(a, b) } }
+        else -> die
+    }
+}
+/** Chance that a charge along `plan` reaches its target: the Charge Bonus distribution of the model against the distance needed. */
+fun GameState.chargeChance(m: ModelState, plan: Plan): Double {
+    val hatred = "charge-of-hatred" in m.def.abilities
+    val bonuses = chargeBonuses(m)
+    val standing = active?.id == m.id && act.standingUp
+    val ok = bonuses.count { b -> var total = minOf(12, if (hatred) 12 else moveStat(m) + b); if (standing) total /= 2; total >= plan.cost }
+    return ok.toDouble() / bonuses.size
+}
+
+/** Weltschmerz Weave (Shroud of Balak): no Dash ACTIONS. */
+fun GameState.noDash(m: ModelState) = data.gearOf(m.def).any { it.id == "shroud-of-balak" }
+private class Node(val pos: Pos, val cost: Int, val risk: Int, val len: Int = 0)
+/** `transit` are cells the route may pass through but not stop on (a friendly model stands there). */
+internal class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val parent: Map<Pos, Pos>, val flyFrom: Pos? = null, val transit: Set<Pos> = emptySet()) {
+    /** Cells a model can end its move on, with what it costs to get there. */
+    val dest: Map<Pos, Int> get() = if (transit.isEmpty()) cost else cost.filterKeys { it !in transit }
+}
+
+/**
+ * Trench walls up to 3" high are treated as Open terrain (rulebook p.19): a step between a TRENCH cell and the ground beside it that rises or
+ * drops no more than 3" is an ordinary move, with no climb, no Falling roll and no extra movement.
+ */
+fun GameState.trenchWall(from: Pos, to: Pos) = (board.at(from) == Terrain.TRENCH || board.at(to) == Terrain.TRENCH) && Math.abs(board.heightAt(to) - board.heightAt(from)) <= 3
+/** A step up of more than 1" is a sheer surface to Climb (a trench wall of up to 3" is not one). */
+fun GameState.climbs(from: Pos, to: Pos) = board.heightAt(to) - board.heightAt(from) > 1 && !trenchWall(from, to)
+fun GameState.drop(from: Pos, to: Pos) = board.heightAt(from) - board.heightAt(to)
+/** A step down of 3" or more counts as Falling (a trench wall does not). */
+fun GameState.falls(from: Pos, to: Pos) = drop(from, to) >= 3 && !trenchWall(from, to)
+
+/** NEGATE DIFFICULT TERRAIN: the Desecrated Saint, and the unmuzzled Yoke Fiends of the Wrath variant (Wrathful). */
+fun GameState.negatesDifficult(m: ModelState) = "NEGATE DIFFICULT TERRAIN" in m.def.keywords || "wrathful" in m.def.abilities
+
+/** Movement spent entering `to`: difficult ground costs double (also swamp water, which is Dangerous too), a climb costs its height. */
+fun GameState.stepCost(from: Pos, to: Pos): Int {
+    val t = board.at(to)
+    val pm = pathMover
+    var base = if (board.isDifficult(to) && !(pm != null && negatesDifficult(pm))) 2 else 1
+    if (pm != null && (t == Terrain.OPEN || t == Terrain.DANGEROUS) && saintsWith("daemonium-meridianum").any { it.side != pm.side && cheb(it.pos, to) <= 6 }) base = 2
+    // Part a Path (Gluttony, p.35): a piece the Ostentatious Ornamentation touches is Difficult for enemies and Open for friends of the bearer.
+    if (pm != null) for ((bearer, cells) in partedPaths()) if (to in cells) base = if (bearer.side != pm.side) 2 else 1
+    val up = board.heightAt(to) - board.heightAt(from)
+    return if (climbs(from, to)) maxOf(base, up) else base
+}
+
+/** How many Risky Success Rolls or Falls the step is likely to cost (used to break ties and by the AI). */
+private fun GameState.stepRisk(from: Pos, to: Pos): Int =
+    (if (climbs(from, to)) 1 else 0) + (if (board.dangerous(to) && !board.dangerous(from)) 1 else 0) + (if (falls(from, to)) 1 else 0)
+
+/** Cheapest routes by movement spent (ties: fewest risks, then position, so results are deterministic). */
+internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> Boolean, stopAt: (Pos) -> Boolean = { false }): Search {
+    val cost = HashMap<Pos, Int>(); val risk = HashMap<Pos, Int>(); val parent = HashMap<Pos, Pos>(); val len = HashMap<Pos, Int>()
+    val done = HashSet<Pos>()
+    val pq = java.util.PriorityQueue<Node>(compareBy<Node>({ it.cost }, { it.risk }, { it.len }, { it.pos.y }, { it.pos.x }))
+    cost[start] = 0; risk[start] = 0; len[start] = 0; pq.add(Node(start, 0, 0, 0))
+    while (pq.isNotEmpty()) {
+        val n = pq.poll()
+        if (!done.add(n.pos)) continue
+        if (n.pos != start && stopAt(n.pos)) continue
+        for (q in board.neighbors(n.pos)) {
+            if (q in done || !canStep(n.pos, q)) continue
+            val nc = n.cost + stepCost(n.pos, q)
+            if (nc > budget) continue
+            val nr = n.risk + stepRisk(n.pos, q)
+            val nl = n.len + (if (q.x != n.pos.x && q.y != n.pos.y) 1414 else 1000)   // straight-line length: among equally cheap routes the most direct wins
+            val oc = cost[q]
+            if (oc == null || nc < oc || (nc == oc && (nr < risk.getValue(q) || (nr == risk.getValue(q) && nl < len.getValue(q))))) {
+                cost[q] = nc; risk[q] = nr; len[q] = nl; parent[q] = n.pos; pq.add(Node(q, nc, nr, nl))
+            }
+        }
+    }
+    return Search(cost, risk, parent)
+}
+
+internal fun GameState.planTo(start: Pos, goal: Pos, sr: Search): Plan {
+    if (sr.flyFrom != null) {
+        // FLYING: the path is measured through the air, a straight line.
+        val line = board.line(start, goal).drop(1)
+        return Plan(line, line.indices.map { it + 1 })
+    }
+    val cells = ArrayList<Pos>(); var c = goal
+    while (c != start) { cells += c; c = sr.parent.getValue(c) }
+    cells.reverse()
+    return Plan(cells, cells.map { sr.cost.getValue(it) })
+}
+
+internal fun GameState.walkable(p: Pos, m: ModelState? = null) = board.passable(p) && (if (m == null) !occupied(p) else !crowded(p, m))
+
+/** FLYING models measure moves through the air: every free battlefield cell within the allowance is reachable at its straight-line distance. */
+fun GameState.isFlying(m: ModelState) = "FLYING" in m.def.keywords
+
+private fun GameState.flightSearch(m: ModelState, allowance: Int, keepOffEnemies: Boolean): Search {
+    val enemies = if (keepOffEnemies) enemiesOf(m) else emptyList()
+    val cost = HashMap<Pos, Int>()
+    cost[m.pos] = 0
+    for (dx in -allowance..allowance) for (dy in -allowance..allowance) {
+        val c = Pos(m.pos.x + dx, m.pos.y + dy)
+        if (c == m.pos || !board.inBounds(c) || !walkable(c, m)) continue
+        if (enemies.any { e -> touch(c, m, e) }) continue
+        cost[c] = maxOf(Math.abs(dx), Math.abs(dy))
+    }
+    return Search(cost, emptyMap(), emptyMap(), flyFrom = m.pos)
+}
+
+private fun GameState.moveSearch(m: ModelState, allowance: Int): Search {
+    if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = true)
+    val enemies = enemiesOf(m)
+    pathMover = m
+    // models move through friendly models (they just cannot stop on one); enemies stay in the way
+    val sr = dijkstra(m.pos, allowance, { _, to -> board.passable(to) && !crowded(to, m) { it.side != m.side } && enemies.none { e -> touch(to, m, e) } })
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && crowded(it, m) }.toSet())
+}
+
+private fun GameState.retreatSearch(m: ModelState, allowance: Int): Search { if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = false); pathMover = m
+    val sr = dijkstra(m.pos, allowance, { _, to -> board.passable(to) && !crowded(to, m) { it.side != m.side } })
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && crowded(it, m) }.toSet()) }
+
+/** Cells the model can Move to (cannot enter within 1" of an enemy). */
+fun GameState.moveCells(m: ModelState, allowance: Int): Set<Pos> = moveSearch(m, allowance).dest.keys - m.pos
+
+fun GameState.retreatCells(m: ModelState, allowance: Int): Set<Pos> {
+    val enemies = enemiesOf(m)
+    if (enemies.any { e -> near(e, m) && (data.weaponsOf(e.def).any { it.id == "tormentor-chain" } || "barbed-embrace" in e.def.abilities) }) return emptySet()   // Deadly Embrace / Barbed Embrace
+    return retreatSearch(m, allowance).dest.keys.filter { it != m.pos && enemies.none { e -> touch(it, m, e) } }.toSet()
+}
+
+/** The route a Move or Retreat to `to` would take. */
+fun GameState.movePlan(m: ModelState, to: Pos, retreat: Boolean = false, budget: Int? = null): Plan? {
+    val allowance = budget ?: moveAllowance(m, act.standingUp)
+    val sr = if (retreat) retreatSearch(m, allowance) else moveSearch(m, allowance)
+    return if (to in sr.dest && to != m.pos) planTo(m.pos, to, sr) else null
+}
+
+/**
+ * Movement spent to reach every cell a model standing at `from` could reach, by the engine's own movement search (difficult ground, climbs,
+ * impassable cells), for the map validator. `safeOnly` also forbids Dangerous ground, climbs of more than 1" and falls; `allowed` limits the
+ * cells that may be entered (used to test the width of openings for big bases).
+ */
+fun GameState.probeReach(m: ModelState, budget: Int = 999, safeOnly: Boolean = false, allowed: (Pos) -> Boolean = { true }): Map<Pos, Int> {
+    pathMover = m
+    return dijkstra(m.pos, budget, { f, to -> board.passable(to) && allowed(to) && (!safeOnly || (!climbs(f, to) && !falls(f, to) && !board.dangerous(to))) }).cost
+}
+
+/** Move destinations (with routes) for any model, not just the active one. */
+fun GameState.allMovePlansFor(m: ModelState): Map<Pos, Plan> {
+    val sr = moveSearch(m, m.def.move)
+    return (sr.dest.keys - m.pos).associateWith { planTo(m.pos, it, sr) }
+}
+
+/** Every reachable Move destination with its route (one search, for the AI). */
+fun GameState.allMovePlans(m: ModelState): Map<Pos, Plan> {
+    val sr = moveSearch(m, moveAllowance(m, act.standingUp))
+    return (sr.dest.keys - m.pos).associateWith { planTo(m.pos, it, sr) }
+}
+
+/** Risky rolls and falls along a plan, for the AI's estimate. */
+fun GameState.planHazards(m: ModelState, plan: Plan): List<Pair<Pos, Pos>> {
+    if (isFlying(m)) return if (plan.cells.isNotEmpty() && board.dangerous(plan.cells.last()) && !board.dangerous(m.pos)) listOf((plan.cells.getOrNull(plan.cells.size - 2) ?: m.pos) to plan.cells.last()) else emptyList()
+    val out = ArrayList<Pair<Pos, Pos>>(); var from = m.pos; var danger = board.dangerous(from)
+    for (c in plan.cells) {
+        if (climbs(from, c) || falls(from, c) || (board.dangerous(c) && !danger)) out += from to c
+        if (board.dangerous(c)) danger = true
+        from = c
+    }
+    return out
+}
+
+/**
+ * Shortest charge route (cells after the start, ending in contact with the target), or null. Charges cannot climb
+ * and avoid Dangerous ground. With `dive` the last step must be a drop of 3" or more (a Diving Charge).
+ */
+fun GameState.chargePlan(m: ModelState, t: ModelState, dive: Boolean = false, maxSteps: Int = 12): Plan? {
+    if (near(m, t)) return null
+    if (isFlying(m)) {
+        // A flying charge goes straight through the air to the nearest free cell touching the target, and cannot pass within 1" of another enemy.
+        if (dive) return null
+        val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) }   // Maw of Comparison: enemies with a friend within 1" are not interposing
+        val goals = ring(t.pos, clearance(m, t)).filter { walkable(it, m) && !board.dangerous(it) && others.none { e -> touch(it, m, e) } && cheb(m.pos, it) <= maxSteps }
+        for (g in goals.sortedWith(compareBy({ cheb(m.pos, it) }, { it.y }, { it.x }))) {
+            val line = board.line(m.pos, g).drop(1)
+            if (line.dropLast(1).any { c -> others.any { e -> touch(c, m, e) } }) continue
+            return Plan(line, line.indices.map { it + 1 })
+        }
+        return null
+    }
+    // Interposing Enemy Models (rulebook p.18): a charge may not take a route that passes within 1" of a different enemy. The nearest enemy can be charged
+    // by going round the others; any other target must be reachable by a shortest route that stays clear of them, otherwise the enemy in the way is the one to charge.
+    val around = chargeSearch(m, t, dive, maxSteps, avoid = true)
+    val nearest = enemiesOf(m).all { e -> e.id == t.id || envyBlocks(m, e) || cheb(m.pos, t.pos) <= cheb(m.pos, e.pos) }
+    if (nearest) return around
+    val straight = chargeSearch(m, t, dive, maxSteps, avoid = false) ?: return null
+    return if (around != null && around.cost <= straight.cost) around else null
+}
+
+/** The other enemies within 1" of the shortest route to `t`, ignoring them: the ones that stand in the way and must be charged instead (empty if `t` is out of reach). */
+fun GameState.interposers(m: ModelState, t: ModelState, maxSteps: Int = 12): List<ModelState> {
+    if (isFlying(m)) return emptyList()
+    val plan = chargeSearch(m, t, false, maxSteps, avoid = false) ?: return emptyList()
+    return enemiesOf(m).filter { e -> e.id != t.id && !envyBlocks(m, e) && plan.cells.any { c -> touch(c, m, e) } }
+}
+
+/** The charge route to `t` (see [chargePlan]); with `avoid` the route may not come within 1" of any other enemy. */
+private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int, avoid: Boolean): Plan? {
+    pathMover = m
+    val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) }
+    val ok = { to: Pos -> board.passable(to) && !crowded(to, m) { it.side != m.side } && (!avoid || others.none { e -> touch(to, m, e) }) && !board.dangerous(to) }
+    val sr = dijkstra(m.pos, maxSteps, { from, to -> ok(to) && !climbs(from, to) && !falls(from, to) }, stopAt = { touch(it, m, t) })
+    if (!dive) {
+        val goal = sr.cost.filterKeys { touch(it, m, t) && !crowded(it, m) && (!avoid || others.none { e -> touch(it, m, e) }) }.minWithOrNull(compareBy({ it.value }, { it.key.y }, { it.key.x }))?.key ?: return null
+        return planTo(m.pos, goal, sr)
+    }
+    var best: Triple<Pos, Pos, Int>? = null
+    for ((n, c) in sr.cost) {
+        if (touch(n, m, t)) continue
+        for (g in board.neighbors(n)) {
+            if (!touch(g, m, t) || !ok(g) || crowded(g, m) || drop(n, g) < 3) continue
+            val total = c + stepCost(n, g)
+            if (total > maxSteps) continue
+            if (best == null || total < best.third || (total == best.third && (g.y < best.second.y || (g.y == best.second.y && g.x < best.second.x)))) best = Triple(n, g, total)
+        }
+    }
+    val (n, g, _) = best ?: return null
+    val head = if (n == m.pos) Plan(emptyList(), emptyList()) else planTo(m.pos, n, sr)
+    return Plan(head.cells + g, head.cum + (head.cost + stepCost(n, g)), dive = true)
+}
+
+/**
+ * The Charge rule lets a model that has reached its target carry on, as long as it stays in contact with the target
+ * and finishes within 1" of another enemy. These are the cells it can finish on with `spare` inches of movement left
+ * after the first contact at `from`. Passing near other enemies on the way is allowed (the interposing-enemy limit
+ * applies only before contact); climbs, drops of 3" or more and Dangerous ground stay out, as for the rest of a charge.
+ */
+fun GameState.chargeWraps(m: ModelState, t: ModelState, from: Pos, spare: Int): List<WrapOption> {
+    if (spare <= 0 || isFlying(m)) return emptyList()
+    val others = enemiesOf(m).filter { it.id != t.id }
+    if (others.isEmpty()) return emptyList()
+    pathMover = m
+    val ok = { to: Pos -> board.passable(to) && !crowded(to, m) { it.side != m.side } && touch(to, m, t) && !board.dangerous(to) }
+    val sr = dijkstra(from, spare, { f, to -> ok(to) && !climbs(f, to) && !falls(f, to) })
+    val out = ArrayList<WrapOption>()
+    for ((c, cost) in sr.cost) {
+        if (c == from || cost > spare || crowded(c, m)) continue
+        val near = others.filter { touch(c, m, it) }
+        if (near.isEmpty()) continue
+        out += WrapOption(c, planTo(from, c, sr).cells, cost, near.map { it.id })
+    }
+    return out.sortedWith(compareBy({ it.cost }, { it.to.y }, { it.to.x }))
+}
+
+// ---------- SKIRMISHER (Rulebook V1.1, Keywords Glossary) ----------
+// "If an enemy model selects a friendly model with this Keyword as the target of a charge, you can choose to evade with your model before the charge
+// move is made, as long as your model is not within 1" of an enemy model. When a model evades, roll a D3 and move the model that many inches. It must
+// finish this move more than 1" away from all enemy models. If the move results in there being an interposing model between the evading model and the
+// model that is making the charge, then the charging model must choose the interposing model as the target for its charge."
+// "That many inches" is read as a move of up to that length. A Down model cannot be moved for any reason, so it cannot evade.
+
+fun GameState.canEvade(t: ModelState): Boolean = "SKIRMISHER" in t.def.keywords && t.onTable && t.alive && !t.inside && t.status == Status.ACTIVE &&
+    enemiesOf(t).none { it.onTable && near(it, t) }
+
+/** The cells an evading model can finish on with a move of up to `inches`, its own cell included. The route stays more than 1" from enemies and never climbs, falls, or meets Dangerous ground or a mine. */
+fun GameState.evadeCells(t: ModelState, inches: Int): List<Pos> {
+    pathMover = t
+    val foes = enemiesOf(t).filter { it.onTable }
+    val ok = { to: Pos -> board.passable(to) && !crowded(to, t) { it.side != t.side } && foes.none { touch(to, t, it) } && !board.dangerous(to) && mines.none { mine -> mine.cells.any { cheb(it, to) <= 1 } } }
+    val sr = dijkstra(t.pos, inches, { from, to -> ok(to) && !climbs(from, to) && !falls(from, to) })
+    return (listOf(t.pos) + sr.cost.filter { (c, cost) -> c != t.pos && cost <= inches && !crowded(c, t) }.keys).sortedWith(compareBy({ it.y }, { it.x }))
+}
+
+/** Whom a charge selected on `t` has to go for now that `t` may have moved, and by which route (null if there is no route at all). */
+private fun GameState.chargeAfterEvade(m: ModelState, t: ModelState): Pair<ModelState, Plan?> {
+    chargePlan(m, t, maxSteps = EVADE_SEARCH)?.let { return t to it }
+    val inTheWay = interposers(m, t, EVADE_SEARCH).filter { !envyBlocks(m, it) }.sortedWith(compareBy({ cheb(m.pos, it.pos) }, { it.id }))
+    for (x in inTheWay) chargePlan(m, x)?.let { return x to it }
+    // nobody to switch to: the charge still heads for its target and falls short
+    return t to (chargeSearch(m, t, false, EVADE_SEARCH, avoid = true) ?: chargeSearch(m, t, false, EVADE_SEARCH, avoid = false))
+}
+
+/** Chance that `m`'s charge still reaches `t` if `t` finishes its evade on `cell` (none if somebody else ends up in the way). */
+private fun GameState.reachIfEvadingTo(m: ModelState, t: ModelState, cell: Pos): Double {
+    val home = t.pos
+    t.pos = cell
+    try {
+        val (target, plan) = chargeAfterEvade(m, t)
+        return if (target !== t || plan == null) 0.0 else chargeChance(m, plan)
+    } finally { t.pos = home }
+}
+
+/**
+ * The default destination: where the charger is least likely to arrive, then the farthest from it. Only a handful of cells are tried (the farthest ones, and
+ * the farthest of those beside a friend, which may end up in the way): the AI asks this for every charge it considers.
+ */
+fun GameState.autoEvadeCell(m: ModelState, t: ModelState, options: List<Pos>): Pos {
+    val far = options.sortedWith(compareBy({ -cheb(m.pos, it) }, { it.y }, { it.x }))
+    val friends = alliesOf(t).filter { it.onTable }
+    val tried = (far.take(EVADE_FAR_CELLS) + far.filter { c -> friends.any { cheb(c, it.pos) <= 3 } }.take(EVADE_SCREEN_CELLS)).distinct()
+    val chance = tried.associateWith { reachIfEvadingTo(m, t, it) }
+    return tried.minWith(compareBy<Pos>({ chance.getValue(it) }, { -cheb(m.pos, it) }, { it.y }, { it.x }))
+}
+
+/** Chance that `m`'s charge reaches `t` given that `t` evades by the default choice: averaged over the D3. */
+fun GameState.chanceAfterEvade(m: ModelState, t: ModelState): Double = (1..3).sumOf { d -> reachIfEvadingTo(m, t, autoEvadeCell(m, t, evadeCells(t, d))) } / 3.0
+
+/**
+ * The chance that `m`'s charge reaches `t` if `t` is expected to evade it, or null if it is expected to stand. The default choice: evade a charger that is the
+ * stronger fighter, when that really lowers its chance of arriving. A model holding a scoring objective stays.
+ */
+fun GameState.evadeOdds(m: ModelState, t: ModelState): Double? {
+    if (!canEvade(t)) return null
+    if (scenario.vpPerObjectiveEachTurn > 0 && scenario.objectives.any { t.pos in board.objectiveArea(it) }) return null
+    fun threat(a: ModelState, d: ModelState, charged: Boolean) = meleeWeapons(a).maxOfOrNull { cache.get(attackContext(a, it, d, charged = charged)).second.pDownOrWorse.toDouble() } ?: 0.0
+    if (threat(m, t, true) <= threat(t, m, false)) return null
+    val plan = chargePlan(m, t) ?: chargePlan(m, t, dive = true) ?: return null
+    val after = chanceAfterEvade(m, t)
+    return if (chargeChance(m, plan) - after >= 0.15) after else null
+}
+
+fun GameState.autoEvade(m: ModelState, t: ModelState): Boolean = evadeOdds(m, t) != null
+
+/** Whether `t` is expected to evade a charge by `m`. */
+fun GameState.willEvade(m: ModelState, t: ModelState): Boolean = evadeOdds(m, t) != null
+
+/** The chance that a charge declared on `t` along `plan` reaches it, an expected evade included. */
+fun GameState.chargeOdds(m: ModelState, t: ModelState, plan: Plan): Double = evadeOdds(m, t) ?: chargeChance(m, plan)
+
+/** Lets `t` evade if it can and wants to; returns whether it did. */
+private fun GameState.tryEvade(m: ModelState, t: ModelState, rng: Rng): Boolean {
+    if (!canEvade(t) || !(choosers[t.side]?.evade(this, t, m) ?: autoEvade(m, t))) return false
+    val inches = (rng.d6() + 1) / 2
+    val options = evadeCells(t, inches)
+    val to = (choosers[t.side]?.evadeTo(this, t, m, options) ?: autoEvadeCell(m, t, options)).takeIf { it in options } ?: t.pos
+    note("  SKIRMISHER: ${name(t)} evades (D3: $inches\"), ${t.pos.x},${t.pos.y} -> ${to.x},${to.y}")
+    if (to != t.pos) {
+        val from = t.pos
+        t.pos = to; t.fortified = false
+        motion?.invoke(Motion.Travel(t.id, listOf(from, to), "move"))
+    }
+    return true
+}
+
+/** Back-compatible: the ordinary (non-diving) charge route. */
+fun GameState.chargePath(m: ModelState, t: ModelState, maxSteps: Int = 12): List<Pos>? = chargePlan(m, t, false, maxSteps)?.cells
+
+/** The Charge Bonus a model rolls (none for Charge of Hatred or NO CHARGE BONUS; D3 for Machine Armour and Indolent Elites; the best of two dice with Shock Charge). */
+internal fun GameState.rollChargeBonus(m: ModelState, rng: Rng): Int = if ("charge-of-hatred" in m.def.abilities || noChargeBonus(m)) 0 else when {
+    bulkyCharge(m) -> (rng.d6() + 1) / 2          // Machine Armour: D3 instead of D6
+    "shock-charge" in m.def.abilities -> if (indolent(m)) maxOf((rng.d6() + 1) / 2, (rng.d6() + 1) / 2) else maxOf(rng.d6(), rng.d6())   // Shock Charge: 2 dice, keep the highest
+    indolent(m) -> (rng.d6() + 1) / 2             // Indolent Elites (Gluttony): D3 instead of D6
+    else -> rng.d6()
+}
+
+internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDive: Boolean, rng: Rng, second: Int = -1) {
+    var t = declared
+    var dive = declaredDive
+    var plan: Plan? = chargePlan(m, t, dive)!!
+    val start = m.pos
+    val hatred = "charge-of-hatred" in m.def.abilities
+    val closest = enemiesOf(m).filter { board.hasLos(m.pos, it.pos) }.minOfOrNull { cheb(m.pos, it.pos) }
+    if (hatred && closest != null && cheb(m.pos, t.pos) > closest) {
+        // Charge of Hatred: charging anything but the closest visible enemy needs a Risky roll first.
+        if (!riskySuccess(m, rng, 0, "CHARGE OF HATRED")) { act.movedOrCharged = true; act.ended = true; return }
+    }
+    act.movedOrCharged = true; act.charged = true; m.chargedThisTurn = true
+    // SKIRMISHER: the target may move away before the charge move; a model left in the way is then selected in its place (and may evade in turn).
+    val evaded = HashSet<Int>()
+    while (evaded.add(t.id) && tryEvade(m, t, rng)) {
+        val diving = if (dive) chargePlan(m, t, dive = true) else null
+        if (diving != null) { plan = diving; continue }
+        dive = false
+        val (next, route) = chargeAfterEvade(m, t)
+        plan = route
+        if (next !== t) { note("  ${name(next)} is in the way: ${name(m)} must charge it instead"); t = next }
+    }
+    val hadLos = board.hasLos(m.pos, t.pos)
+    val bonus = rollChargeBonus(m, rng)
+    var total = minOf(12, if (hatred) 12 else moveStat(m) + bonus)
+    if (act.standingUp && "relentless" !in m.def.abilities) total /= 2
+    val cells = plan?.cells.orEmpty()
+    var steps = plan?.cum?.count { it <= total } ?: 0
+    while (steps > 0 && (!board.passable(cells[steps - 1]) || crowded(cells[steps - 1], m))) steps--   // a charge that falls short cannot stop on a wall or a model
+    val reached = plan != null && steps == cells.size
+    var route = cells.take(steps)
+    var wrapNote = ""
+    if (reached && !dive && steps > 0) {
+        // Contact made with movement to spare: the model may carry on around the target to finish near other enemies too.
+        val spare = total - plan!!.cost
+        val at = cells.last()
+        val options = chargeWraps(m, t, at, spare)
+        if (options.isNotEmpty()) {
+            val pick = choosers[m.side]?.chargeWrap(this, m, t, at, options, spare)?.takeIf { p -> options.any { it === p } }
+            if (pick != null) {
+                route = route + pick.path
+                wrapNote = ", then circles to ${pick.to.x},${pick.to.y} (within reach of ${pick.touching.joinToString { name(model(it)) }})"
+            }
+        }
+    }
+    if (route.isNotEmpty()) { m.pos = route.last(); motion?.invoke(Motion.Travel(m.id, listOf(start) + route, "charge")) }
+    note("${name(m)} ${if (dive) "dives at" else "charges"} ${name(t)} (move ${moveStat(m)}+$bonus): ${if (reached) "reaches" else "falls short"}$wrapNote")
+    if (reached && !hadLos) deed(m.side, "No Escape")
+    if (reached && second >= 0 && second != t.id && !over) temporalStrike(m, t, model(second), rng)
+    if (reached && dive) {
+        val before = if (cells.size >= 2) cells[cells.size - 2] else start
+        val fell = drop(before, cells.last())
+        if (riskySuccess(m, rng, agile(m), "DIVING CHARGE")) {
+            m.divingBonus = true
+            note("  Diving Charge succeeds: +1 die on its next melee attack")
+        } else {
+            note("  Diving Charge fails: ${name(m)} is taken Down and must take a Falling Injury Roll")
+            m.status = Status.DOWN; addBlood(m, 1)
+            fallInjury(m, fell, rng)
+            act.ended = true
+        }
+    }
+}
+
+/** Falling 3" or more: an Injury Roll with +1 INJURY DICE for every 3" (none for FLYING models, which never fall). */
+private fun GameState.fallInjury(m: ModelState, inches: Int, rng: Rng) {
+    if (inches < 3) return
+    applyHazardInjury(m, inches / 3, rng, "falls $inches\"")
+}
+
+/** Walks a model along a route, taking the Risky rolls and Falling Injury Rolls the terrain demands. */
+internal fun GameState.walk(m: ModelState, cells: List<Pos>, rng: Rng, kind: String = "move") {
+    val trail = arrayListOf(m.pos)
+    try { walkSteps(m, cells, rng, trail) } finally {
+        // a move that stops part way (a failed Risky roll, a fall, a mine) may stop over a friend the route passed through: it ends on the last free cell instead
+        while (trail.size > 1 && m.onTable && overlapsModel(m)) { trail.removeAt(trail.size - 1); m.pos = trail.last() }
+        if (trail.size > 1) motion?.invoke(Motion.Travel(m.id, trail, kind))
+    }
+}
+
+/** Whether `m`'s base, where it stands, overlaps another model's. */
+private fun GameState.overlapsModel(m: ModelState): Boolean = models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && cheb(m.pos, o.pos) < clearance(m, o) }
+
+private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail: MutableList<Pos>) {
+    if (isFlying(m)) {
+        // FLYING: no climbing, no falling injury; a Risky roll only for ending the move on Dangerous terrain.
+        val wasDanger = board.dangerous(m.pos)
+        m.pos = cells.last(); trail += cells
+        if (board.dangerous(m.pos) && !wasDanger && !riskySuccess(m, rng, 0, "RISKY WIRE")) {
+            note("  ${name(m)} fails a Risky roll in Dangerous terrain")
+            applyHazardInjury(m, 0, rng, "is injured", fire = board.ablaze(m.pos))
+            act.ended = true; return
+        }
+        if (mines.isNotEmpty()) checkMines(m, rng)
+        return
+    }
+    var rolledDanger = board.dangerous(m.pos)
+    for (c in cells) {
+        if (climbs(m.pos, c) && !riskySuccess(m, rng, agile(m) + (if (data.gearOf(m.def).any { "MOUNTAINEER" in it.tags }) 1 else 0) + (if ("sappers-corps" in m.def.abilities) 1 else 0), "RISKY CLIMB")) {
+            act.ended = true; note("  ${name(m)} fails a Risky roll climbing at ${c.x},${c.y}: activation ends"); return
+        }
+        val from = m.pos
+        m.pos = c
+        trail += c
+        if (board.dangerous(c) && !rolledDanger) {
+            rolledDanger = true
+            if (!riskySuccess(m, rng, 0, "RISKY WIRE")) {
+                note("  ${name(m)} fails a Risky roll in Dangerous terrain")
+                applyHazardInjury(m, 0, rng, "is injured", fire = board.ablaze(m.pos))
+                act.ended = true; return
+            }
+        }
+        val d = drop(from, c)
+        if (falls(from, c)) { fallInjury(m, d, rng); if (m.status != Status.ACTIVE) return }
+        if (mines.isNotEmpty() && !checkMines(m, rng)) return
+        if (over) return
+    }
+}
+
+internal fun GameState.doRetreat(m: ModelState, to: Pos, rng: Rng) {
+    retreatingId = m.id
+    try { retreat(m, to, rng) } finally { retreatingId = -1 }
+}
+/**
+ * One step of a forced move (rulebook p.18): every enemy within 1" of `t` that the step takes it away from makes a free strike at it first. Returns
+ * false, leaving `t` where it was, when the strikes put it Down or Out of Action or the game ended; otherwise `t` moves to `next`.
+ */
+internal fun GameState.forcedStep(t: ModelState, next: Pos, rng: Rng): Boolean {
+    if (cannotBeMoved(t)) return false
+    val standing = t.status
+    for (e in enemiesOf(t).filter { it.onTable && it.status == Status.ACTIVE && near(it, t) && !touch(next, t, it) }) {
+        val weapons = fightWeapons(e).filter { (it.id != "trample" || t.status == Status.DOWN) && it.id != "de-coronate" }
+        val w = weapons.maxByOrNull { cache.get(attackContext(e, it, t)).second.pDownOrWorse } ?: continue
+        note("  free strike by ${name(e)} as ${name(t)} is moved away")
+        repeat(if (w.kind == WeaponKind.MELEE) cleaveCount(w, e) else 1) { if (!over && t.alive && t.status == Status.ACTIVE) resolveAttack(e, w, t, rng) }
+        if (over || !t.alive || t.status != standing) return false
+    }
+    t.pos = next
+    return true
+}
+
+/** The nearest free cell within 2" of [t] that is a drop of 3" or more (a ledge): [t] falls there and takes the Falling Injury Roll. */
+internal fun GameState.pushOverLedge(t: ModelState, rng: Rng) {
+    val spot = (-2..2).flatMap { dx -> (-2..2).map { dy -> Pos(t.pos.x + dx, t.pos.y + dy) } }.filter { it != t.pos && board.inBounds(it) && board.passable(it) && !occupied(it) && falls(t.pos, it) }
+        .minByOrNull { cheb(it, t.pos) } ?: return
+    if (cannotBeMoved(t)) return
+    val d = drop(t.pos, spot)
+    note("  Pride Comes Before the Fall: ${name(t)} is sent over the ledge ($d\" drop)")
+    t.pos = spot
+    fallInjury(t, d, rng)
+}
+
+/** Cloak of the Morningstar, Defiant Rebellion: the model cannot be made to make a forced move (the rest of whatever would have moved it still applies). */
+fun GameState.cannotBeMoved(t: ModelState): Boolean =
+    ("cloak-of-the-morningstar" in t.def.gear).also { if (it) note("  Defiant Rebellion: ${name(t)} cannot be made to make a forced move") }
+
+/** Disposable Rocket: a model that survives the hit is blown up to [dist]" in a straight line away from the attacker, stopping at a model, Impassable terrain or a climb. */
+internal fun GameState.blowBack(t: ModelState, from: ModelState, dist: Int, rng: Rng) {
+    val dx = (t.pos.x - from.pos.x).toDouble(); val dy = (t.pos.y - from.pos.y).toDouble()
+    val len = Math.hypot(dx, dy).coerceAtLeast(1.0)
+    val origin = t.pos
+    for (i in 1..dist) {
+        val next = Pos(Math.round(origin.x + dx / len * i).toInt(), Math.round(origin.y + dy / len * i).toInt())
+        if (next == t.pos) continue
+        if (!board.inBounds(next) || !walkable(next) || occupied(next) || climbs(t.pos, next)) break
+        if (!forcedStep(t, next, rng)) break
+    }
+    if (t.pos != origin) note("  ${name(t)} is blown ${cheb(t.pos, origin)}\" back by the blast")
+}
+private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
+    act.movedOrCharged = true
+    if (sideHas(m.side, "burning-shame")) models.filter { it.side != m.side && it.alive && it.blessing < 6 }.maxByOrNull { data.totalCost(it.def) }?.let { addBlessing(it); note("  Burning Shame: ${name(it)} gains a Blessing Marker") }
+    if (enemiesOf(m).any { near(it, m) && data.gearOf(it.def).any { g -> "TAKWIN BIRD" in g.tags } } && !riskySuccess(m, rng, 0, "CAUSE CONFUSION")) {
+        act.ended = true; note("  Takwin Anqa Bird: ${name(m)} cannot retreat and its activation ends"); return
+    }
+    note("${name(m)} retreats ${m.pos.x},${m.pos.y} -> ${to.x},${to.y}")
+    val slashing = act.slashed && m.id == active?.id
+    val shadow = slashing || ("shadow-walker" in m.def.abilities && payBlood(2, m.side))
+    if (slashing) note("  Slashing Attack: ${name(m)} drew blood this Activation, so enemies within 1\" cannot make free strikes")
+    else if (shadow) note("  ${name(m)} casts Shadow-walker: no free strikes")
+    for (e in enemiesOf(m).filter { !shadow && near(it, m) && it.status == Status.ACTIVE }) {
+        // A free strike is a single Melee Attack with one weapon (CLEAVE X gives X attacks); a PISTOL may make a single Ranged Attack instead.
+        val weapons = fightWeapons(e).filter { (it.id != "trample" || m.status == Status.DOWN) && it.id != "de-coronate" }
+        val w = weapons.maxByOrNull { cache.get(attackContext(e, it, m)).second.pDownOrWorse } ?: continue
+        note("  free strike by ${name(e)}")
+        m.slipped = false
+        repeat(if (w.kind == WeaponKind.MELEE) cleaveCount(w, e) else 1) { if (!over && m.alive && m.status == Status.ACTIVE && !m.slipped) resolveAttack(e, w, m, rng) }
+        if (over) return
+        if (m.slipped) { m.slipped = false; note("  the retreat ends after the Time Slip"); return }
+        if (m.status != Status.ACTIVE) { act.ended = true; note("  retreat fails"); return }
+    }
+    walk(m, movePlan(m, to, retreat = true)?.cells ?: listOf(to), rng, "retreat")
+}
+
+/** MINED terrain: a model that moves into contact with it sets it off (Combat Engineers defuse it; NEGATE MINED ignores it). False if the move must stop. */
+private fun GameState.checkMines(m: ModelState, rng: Rng): Boolean {
+    for (mine in mines.toList()) {
+        if (mine.cells.none { cheb(it, m.pos) <= 1 }) continue
+        if ("defuse-mine" in m.def.abilities) {
+            val own = mine.setter == m.id
+            if (own || riskySuccess(m, rng, 0, "DEFUSE MINE")) { mines.remove(mine); note("${name(m)} defuses the mine"); continue }
+            note("${name(m)} fails to defuse the mine (1.1: it does not detonate); the move ends"); act.ended = true; return false
+        }
+        if ("NEGATE MINED" in m.def.keywords) continue
+        mines.remove(mine)
+        note("${name(m)} sets off a mine!")
+        applyHazardInjury(m, 0, rng, "is hit by a mine")
+        if (m.alive && !negates(m, "SHRAPNEL")) { addBlood(m, 1); note("  SHRAPNEL: +1 Blood Marker on ${name(m)}") }
+        if (m.status != Status.ACTIVE) return false
+    }
+    return true
+}
+
+/** How far to look for a route to a charge target that evaded: longer than any charge, so a charge that now falls short still heads the right way. */
+private const val EVADE_SEARCH = 24
+
+/** How many destinations the default evade choice compares: the farthest cells, and the farthest beside a friend. */
+private const val EVADE_FAR_CELLS = 5
+private const val EVADE_SCREEN_CELLS = 3
