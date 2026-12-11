@@ -1,0 +1,589 @@
+package tc.engine.sim
+
+import tc.engine.data.Effect
+import tc.engine.data.Stat
+import tc.engine.data.WeaponDef
+import tc.engine.data.WeaponKind
+import tc.engine.dice.AttackResult
+import tc.engine.dice.Injury
+import tc.engine.dice.InjuryOutcome
+import tc.engine.dice.Rng
+import tc.engine.dice.RollResult
+import tc.engine.dice.SuccessRoll
+import tc.engine.rules.AttackContext
+import tc.engine.rules.RangeBand
+import tc.engine.rules.Resolver
+
+// GameState, part: attacks and the resolver glue (weapons a model may fight with, off-hand and extra arms, attackContext, shooting, flame lines and blasts, fighting, resolveAttack and resolveAttackCore, Bloodbath cost). See docs/agent-reference.md, "sim/ file layout".
+
+/** Onward Christian Soldiers: friendly NEW ANTIOCH models within 8" of a Trench Cleric have NEGATE FEAR. */
+private fun GameState.onwardAura(m: ModelState) = "NEW ANTIOCH" in m.def.keywords &&
+    models.any { it.side == m.side && it.status != Status.OUT && "onward-christian-soldiers" in it.def.abilities && cheb(it.pos, m.pos) <= 8 }
+/** Bagpipes: friendly models within 8" of a model carrying them have NEGATE FEAR. */
+private fun GameState.bagpipesAura(m: ModelState) =
+    models.any { it.side == m.side && it.status != Status.OUT && it.onTable && cheb(it.pos, m.pos) <= 8 && data.gearOf(it.def).any { g -> "BAGPIPES" in g.tags } }
+/** The weapons a Fight ACTION can use: Melee Weapons, and PISTOLs (a single Ranged Attack within 1" in place of a Melee Attack). */
+fun GameState.fightWeapons(m: ModelState): List<WeaponDef> {
+    val all = meleeWeapons(m) + (if (m.def.ranged == null) emptyList() else data.weaponsOf(m.def).filter { it.kind == WeaponKind.RANGED && "PISTOL" in it.tags && it.id !in m.usedUp })
+    if (m.id != active?.id) return all
+    // Alternative modes of one weapon (Tenderiser Maul) cannot both be used in the same Fight ACTION.
+    val used = act.fightWeapons.flatMap { id -> data.weapon(id).tags.filter { it.startsWith("ALT-GROUP:") } }
+    return all.filter { w -> w.tags.none { it in used } }
+}
+/** Would an attack with `w` now be the Off-Hand (second) attack of the Fight ACTION in progress? */
+/** Copies of this weapon the model carries that have not yet been used in the Fight ACTION in progress. */
+internal fun GameState.copiesLeft(m: ModelState, w: WeaponDef) = (if (w.id == "de-coronate") 1 else data.weaponsOf(m.def).count { it.id == w.id }) - act.fightWeapons.count { it == w.id }
+fun GameState.fightOffHand(a: ModelState, w: WeaponDef): Boolean =
+    a.id == active?.id && act.fightWeapons.isNotEmpty() && !act.fought && copiesLeft(a, w) > 0 && (w.kind == WeaponKind.MELEE || "PISTOL" in w.tags) &&
+        "IGNORE OFF-HAND" !in a.def.keywords && "annihilator" !in a.def.abilities &&
+        // an Additional Arm: only the last of its Melee Attacks is the Off-Hand one
+        (!armMelee(a) || act.fightWeapons.size >= meleeWeapons(a).size - 1)
+
+/**
+ * Human Hands with an Additional Arm (House of Wisdom, Sultanate p.25): a Takwin Homunculus with more than one Melee Weapon makes 1 Melee Attack with each
+ * (even a CLEAVE one), the Off-Hand modifier on the last; with more than one Ranged Weapon its Shoot ACTION makes 1 Ranged Attack with each of up to two
+ * of them (even an AUTOMATIC one), one after the other.
+ */
+private fun GameState.extraArm(m: ModelState) = "formula-human-hands" in m.def.gear && "formula-additional-arm" in m.def.gear
+private fun GameState.armMelee(m: ModelState) = extraArm(m) && meleeWeapons(m).size > 1
+private fun GameState.armRanged(m: ModelState) = extraArm(m) && rangedWeapons(m).count { "GRENADE" !in it.tags } > 1
+/** May `w` be fired as the second weapon of the Shoot ACTION just taken? */
+internal fun GameState.secondGun(m: ModelState, w: WeaponDef) = armRanged(m) && act.shootOpen && act.shots == 1 && w.id != act.lastShot && "GRENADE" !in w.tags
+
+/** Proud Standard: a friendly Troop Flag bearer who is neither Down nor Out of Action lowers every friendly Critical Success roll by 1 (Pride, compendium p.18). */
+fun GameState.proudStandard(side: Int): Boolean = sideHas(side, "proud-standard") &&
+    models.any { it.side == side && it.onTable && it.alive && it.status != Status.DOWN && it.def.gear.any { g -> g == "troop-flag-pride" || g == "troop-flag" } }
+
+/** The reasons a Critical Success is easier for this attack: Proud Standard, and the Vivisector's Pain Amplifier (1 per Blood Marker next to the target). */
+private fun GameState.critParts(a: ModelState, w: WeaponDef, t: ModelState): List<Pair<String, Int>> = buildList {
+    if (proudStandard(a.side)) add("Proud Standard" to 1)
+    if (w.id == "vivisector" && t.blood > 0) add("Pain Amplifier: ${t.blood} Blood Marker(s) on the target" to t.blood)
+}
+
+/** `infernoPaid`: the Sin Markers paid for a Burning Inferno (its AP and IGNORE ARMOUR depend on them); the cast being resolved by default, any number for a preview. */
+fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, infernoPaid: Int = infernoCost): AttackContext {
+    val ranged = w.kind == WeaponKind.RANGED
+    val long = ranged && w.range != null && cheb(aPos, tPos) * 2 > w.range
+    val parts = buildList<Pair<String, Int>> {
+        if (lustfulPenalty(a) != 0) add("Lustful (a Yoke Fiend and its friends outnumber the attacker's side nearby)" to -1)
+        if (leechPenalty(a) != 0) add("Leeching Presence (a Desecrated Saint touches the same terrain piece)" to -1)
+        // Slothful (Sloth, p.39): +1 DICE on Melee and Ranged Attacks against a target that has Activated this Turn.
+        if ("slothful" in a.def.abilities && t.activated) add("Slothful: the target has Activated this Turn" to 1)
+        // Tawdry Finery, Most Conspicuous (Gluttony, p.35): -1 DICE on Ranged Attacks against a friend of the wearer within 3" of it (the wearer itself is not counted, as with Queen's Bones).
+        if (ranged && models.any { it.side == t.side && it.id != t.id && it.onTable && it.alive && cheb(it.pos, tPos) <= 3 && data.gearOf(it.def).any { g -> g.id == "tawdry-finery" } }) add("Tawdry Finery: the target stands within 3\" of one" to -1)
+        // Petty Noble (Envy, p.28): +1 DICE on attacks by a Hell Knight holding 3 or more Sin Markers.
+        if ("petty-noble" in a.def.abilities && a.sin >= 3) add("Petty Noble: 3 or more Sin Markers" to 1)
+        // Greedy (Greed, p.20): -1 DICE on every attack while another friendly model is within 3".
+        if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && cheb(it.pos, aPos) <= 3 }) add("Greedy (a friendly model within 3\")" to -1)
+        // Queen's Bones (Greed, p.23): +1 DICE against a model worth the Weregild Threshold or more, from a model within 1" of a carrier.
+        if (aboveThreshold(t) && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && "queens-bones" in it.def.gear && near(it, a) }) add("Queen's Bones: Indentured Computation (target worth ${thresholdFor(t)} or more)" to 1)
+        if (!ranged) {
+            if (wrathAura(a) != 0) add("Seething Heat (Desecrated Saint within 8\")" to wrathAura(a))
+            if (gloryLost(a) != 0) add("Glory Lost: friendly Yoke Fiends hold 3+ Sin Markers" to gloryLost(a))
+            if (a.id == active?.id && act.snapTarget == t.id) add("Snap Shut (Jaws of Iron)" to 1)
+        }
+        if (!ranged && "chewa" in a.def.abilities) {
+            val friends = models.count { it.side == a.side && it.id != a.id && it.onTable && cheb(it.pos, tPos) <= clearance(it, t) }
+            if (friends > 0) add("Chewa: ${minOf(2, friends)} other friendly model(s) within 1\" of the target" to minOf(2, friends))
+        }
+        if (!ranged && t.id == retreatingId && "hit-and-run" in t.def.abilities) add("Hit & Run Tactics: the target is making a Retreat" to -1)
+        if (ranged && a.id == active?.id && act.aimed) add("Aim ACTION" to 2)
+        // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): +3 DICE against a target standing at least 2" higher than the shooter.
+        if (w.id == "lightbringer-rifle" && board.groundAt(tPos) - board.groundAt(aPos) >= 2) add("Pride Comes Before the Fall (target at least 2\" higher)" to 3)
+        // Elevated position (rulebook p.21): +1 DICE when the shooter's base is at least 3" higher than the target's.
+        if (ranged && board.groundAt(aPos) - board.groundAt(tPos) >= 3)
+            if ("marksmanship-iron-wall" in a.def.abilities) add("Elevated position (3\" or more above the target), Marksmanship of the Iron Wall (+2 instead of +1)" to 2)
+            else add("Elevated position (3\" or more above the target)" to 1)
+        // Siege Jezzail Teams (Defenders of the Iron Wall): +1 DICE with a Siege Jezzail while a friendly model stands within 1" of the shooter.
+        if (ranged && w.id == "siege-jezzail" && "siege-jezzail-teams" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && near(it, a) }) add("Siege Jezzail Teams (a friendly model within 1\")" to 1)
+    }
+    return AttackContext(
+        attackerId = a.def.key, weaponId = w.id, defenderId = t.def.key,
+        range = if (long) RangeBand.LONG else RangeBand.SHORT,
+        targetInCover = board.targetInCover(aPos, tPos, if (baseSizes) t.def.baseMm else 25) || coverKeyword(t),   // Cover (ranged) / Defended Obstacle (melee)
+        targetDown = t.status == Status.DOWN, targetActivated = t.activated, attackerCharged = charged, divingCharge = dive,
+        hitAdjust = parts.sumOf { it.second }, hitParts = parts, critParts = critParts(a, w, t), armourNegated = lustNegates(t),
+        targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),
+        profile = w.takeIf { it.id !in data.weapons },
+        enforceLoadout = w.id != "burning-inferno" && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit",
+        offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
+        forceArmourPiercing = (w.id == "burning-inferno" && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
+        injParts = (if (!ranged && "gluttonous" in a.def.abilities && (t.status == Status.DOWN || t.def.baseMm < a.def.baseMm)) listOf("Gluttonous: the target is Down or on a smaller base" to 1) else emptyList()) +
+            (if (w.id == "herodic-hammer" && (ducatValue(t) ?: Int.MAX_VALUE) < (ducatValue(a) ?: 0)) listOf("Herodic Hammer: Beneath Me (target worth less than the attacker)" to 1) else emptyList()) +
+            (if (w.id == "de-coronate" && ("ELITE" in t.def.keywords || t.def.baseMm >= a.def.baseMm)) listOf("De-Coronate: the target is ELITE or on an equal or larger base" to 2) else emptyList()),
+        extraEffects = (if (w.id == "lying-knife") mercurial?.effects ?: emptyList() else emptyList()) +
+            (if (t.activated && (w.id == "desidian-matchlock" || w.id == "desidian-matchlock-melee")) listOf(tc.engine.data.Effect(tc.engine.data.Stat.INJ_MOD, 1)) else emptyList()),
+        extraEffectsLabel = if (w.id.startsWith("desidian-matchlock")) "Half-Cocked (Desidian Matchlock): the target has Activated this Turn" else "Mercurial Blade",
+        forceIgnoreArmour = (w.id == "burning-inferno" && infernoPaid >= 3) || (w.id == "iron-maiden-flail" && a.crushed),
+    )
+}
+
+/** Crushed Plate (Wrath, p.38): once the first Melee Attack of the Activation used the Ruinous Pernach, later ones at the same target have ARMOUR PIERCING. */
+private fun GameState.crushedPlate(a: ModelState, w: WeaponDef, t: ModelState) =
+    w.kind == WeaponKind.MELEE && a.id == active?.id && act.meleeAttacks > 0 && act.firstMelee == "ruinous-pernach" && act.firstMeleeTarget == t.id
+
+/** Fiendbound Gatling Gun, Excruciate: the model must be STRONG or in contact with a friendly model. */
+fun GameState.canExcruciate(m: ModelState, w: WeaponDef) = w.id == "fiendbound-gatling-gun" && (isStrong(m) || alliesOf(m).any { near(it, m) })
+
+internal fun GameState.doShoot(m: ModelState, original: ModelState, w: WeaponDef, rng: Rng, excruciate: Boolean = false) {
+    act.shot = true
+    act.shootOpen = !act.shootOpen || !secondGun(m, w)   // the second weapon of an Additional Arm completes the Shoot ACTION
+    act.shots++; act.lastShot = w.id
+    if (!isAssault(w)) act.shotNonAssault = true
+    if (isHeavy(m, w)) act.heavyShot = true
+    if ("CONSUMABLE" in w.tags) m.usedUp += w.id
+    if (w.id == "flame-cannon") { greekFire(m, original, w, rng); return }
+    var target = original
+    note("${name(m)} shoots ${name(original)} with ${w.name} (${cheb(m.pos, original.pos)}\"${if (w.range != null) " of ${w.range}\"" else ""})")
+    val friends = alliesOf(m).filter { near(it, original) }
+    var strayFail = false
+    if (friends.isNotEmpty() && !(w.id == "vengeful-scripture" && near(m, original)) && rng.d6() <= 3) {
+        // Shooting into Melee (rulebook p.20): on a 1-3 the SHOOTER picks another of its own models within 1" of the enemy that it can see and reach
+        // with this weapon; if there is none, the Ranged Attack is a Failure.
+        val options = friends.filter { f -> board.hasLos(m.pos, f.pos) && (w.range == null || cheb(m.pos, f.pos) <= w.range) }
+        if (options.isEmpty()) { strayFail = true; note("  shot into melee: no friendly model within reach to take the shot - the attack fails") }
+        else {
+            val pick = choosers[m.side]?.strayShot(this, m, w, original, options)?.takeIf { p -> options.any { it.id == p.id } }
+                ?: options.minByOrNull { cost(it) }!!
+            target = pick
+            note("  shot into melee strays: ${name(m)} must target its own ${name(target)}")
+        }
+    }
+    val radius = blastRadius(w)
+    var tgt = target
+    // Fiendbound Gatling Gun - Excruciate, when the player said so: the attack gains AUTOMATIC 2 and RELOAD.
+    if (excruciate) note("  ${name(m)} Excruciates the gun: AUTOMATIC 2 and RELOAD")
+    for (i in 0 until (if (excruciate) 2 else if (armRanged(m)) 1 else autoCount(w))) {
+        if (over || !m.alive || strayFail) break
+        if (i > 0 && !tgt.alive) {
+            // AUTOMATIC: later attacks may pick a model within 6" of the others (not with FOCUSED FIRE).
+            if ("FOCUSED FIRE" in w.tags) break
+            tgt = enemiesOf(m).filter { cheb(it.pos, original.pos) <= 6 && w.range != null && cheb(m.pos, it.pos) <= w.range && board.hasLos(m.pos, it.pos) }
+                .minByOrNull { cheb(m.pos, it.pos) } ?: break
+        }
+        val hit = if (radius > 0) { blast(m, w, tgt, radius, rng); null } else resolveAttack(m, w, tgt, rng)
+        if (w.id == "ring-gun-40") coinSong.add(hit == true)
+    }
+    // Coin Song: both Ranged Attacks of a 40-Bore Ring Gun were a Success or Critical Success.
+    if (w.id == "ring-gun-40") { if (coinSong.size >= 2 && coinSong.all { it }) { addBlessing(m); note("  Coin Song: ${name(m)} gains a Blessing Marker (${m.blessing})") }; coinSong.clear() }
+    if (data.gearOf(m.def).any { "INCENDIARY" in it.tags && m.def.ammoOn[it.id] == w.id }) m.usedUp += "incendiary-ammunition"
+    if (("RELOAD" in w.tags || excruciate) && !act.ended) { act.ended = true; note("  ${name(m)} must reload: activation ends") }
+}
+
+/** The cells a Flame Cannon's stream crosses: a straight line from the attacker through the target, up to 12", stopped by a wall or a taller piece. */
+fun GameState.flameLine(a: ModelState, t: ModelState): List<Pos> {
+    val d = maxOf(1, cheb(a.pos, t.pos))
+    val reach = 12
+    val end = Pos((a.pos.x + Math.round((t.pos.x - a.pos.x).toDouble() * reach / d)).toInt().coerceIn(0, board.width - 1),
+                  (a.pos.y + Math.round((t.pos.y - a.pos.y).toDouble() * reach / d)).toInt().coerceIn(0, board.height - 1))
+    val out = ArrayList<Pos>()
+    for (c in board.line(a.pos, end).drop(1)) {
+        if (board.at(c) == Terrain.WALL || board.heightAt(c) > board.heightAt(a.pos)) break
+        out += c
+    }
+    return out
+}
+
+/** Models a Flame Cannon stream would hit: everything on the line (friend or foe), plus the attacker's friends within 1" of an enemy hit (1.1). */
+fun GameState.greekFireVictims(a: ModelState, t: ModelState): List<ModelState> {
+    val line = flameLine(a, t).toSet()
+    val inLine = models.filter { it.onTable && it.id != a.id && it.pos in line }
+    val enemiesHit = inLine.filter { it.side != a.side }
+    val extra = models.filter { it.onTable && it.id != a.id && it.side == a.side && it !in inLine && enemiesHit.any { e -> near(e, it) } }
+    return inLine + extra
+}
+
+/** Greek Fire: no Success Roll; every model the stream touches takes an Injury Roll. */
+private fun GameState.greekFire(m: ModelState, t: ModelState, w: WeaponDef, rng: Rng) {
+    note("${name(m)} shoots ${name(t)} with ${w.name} (${cheb(m.pos, t.pos)}\" of ${w.range}\")")
+    val victims = greekFireVictims(m, t)
+    if (victims.isEmpty()) note("  the stream finds nothing")
+    for (v in victims) if (!over && v.alive) { if (v.side == m.side) note("  Greek Fire: friendly ${name(v)} is caught in the flames"); resolveAttack(m, w, v, rng, skipHit = true) }
+}
+
+/** Models hit by a blast centred on `c`: everything within `radius` that sees it, plus the attacker's friends within 1" of an enemy hit. */
+private fun GameState.blastVictims(c: Pos, radius: Int, a: ModelState): List<ModelState> = blastHits(c, radius, a).map { it.first }
+
+/** [blastVictims] with the reason each model is hit: inside the radius (BLAST) or a friend of the attacker within 1" of an enemy hit (NEAR_FRIEND). */
+internal fun GameState.blastHits(c: Pos, radius: Int, a: ModelState): List<Pair<ModelState, AreaRole>> {
+    val inside = models.filter { it.onTable && cheb(it.pos, c) <= radius && (cheb(it.pos, c) == 0 || board.hasLos(c, it.pos)) }
+    val enemiesHit = inside.filter { it.side != a.side }
+    val extra = models.filter { it.onTable && it.side == a.side && it !in inside && enemiesHit.any { e -> near(e, it) } }
+    return inside.map { it to AreaRole.BLAST } + extra.map { it to AreaRole.NEAR_FRIEND }
+}
+
+/** A BLAST attack: the Success Roll is made once; on a hit every model in the blast radius takes an Injury Roll. SCATTER turns a miss into a nearby blast. */
+internal fun GameState.blast(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
+    val hit = resolveAttack(a, w, t, rng)
+    var direct: Pos? = null
+    var victims: List<ModelState>
+    if (hit) victims = blastArea(a, w, t, radius).affected.filter { it.role != AreaRole.TARGET }.map { it.model }
+    else if ("SCATTER" in w.tags) {
+        val dist = (7 - lastHitSum).coerceAtLeast(1)
+        // The opponent picks the direction: the visible point that hurts the attacker's side most.
+        val ring = (-dist..dist).flatMap { dx -> (-dist..dist).map { dy -> Pos(t.pos.x + dx, t.pos.y + dy) } }
+            .filter { cheb(it, t.pos) == dist && it.x in 0 until board.width && it.y in 0 until board.height && board.at(it) != Terrain.WALL && board.hasLos(t.pos, it) }
+        val best = ring.maxByOrNull { p -> blastVictims(p, radius, a).sumOf { v -> if (v.side == a.side) cost(v) else -cost(v) } }
+        if (best == null) { note("  scatter finds no point: the attack misses"); return }
+        note("  ${w.name} scatters $dist\" to ${best.x},${best.y}")
+        victims = blastVictims(best, radius, a)
+        direct = best
+    } else return
+    for (v in victims) if (!over && v.alive) {
+        if (w.id == "murad-bombard" && v.pos == direct) resolveAttack(a, w, v, rng, skipHit = true)
+        else if (w.id == "murad-bombard") { placeDown(v); note("  Echoing Blast: ${name(v)} is thrown Down") }
+        else resolveAttack(a, w, v, rng, skipHit = true)
+    }
+}
+
+internal fun GameState.doFight(m: ModelState, t: ModelState, w: WeaponDef, rng: Rng) {
+    val off = fightOffHand(m, w)
+    if (w.id == "de-coronate") m.usedUp += "usurpers-saw-wire"
+    act.fightWeapons += w.id
+    // Annihilator: a Desecrated Saint takes one Fight ACTION per Melee Weapon it carries. Anyone else with a second weapon may use it in the
+    // same Fight ACTION (the Off-Hand attack, -1 DICE): the ACTION is complete once two weapons have been used or none are left.
+    act.fought = if ("annihilator" in m.def.abilities || armMelee(m)) meleeWeapons(m).size <= act.fightWeapons.size
+        else act.fightWeapons.size >= 2 || fightWeapons(m).none { copiesLeft(m, it) > 0 }
+    if (w.id == "de-coronate") act.fought = true      // it takes the place of every Melee Weapon: the Fight ACTION is complete
+    note("${name(m)} fights ${name(t)} with ${w.name}${if (off) " (Off-Hand: -1 DICE)" else ""}")
+    offHandNow = off
+    resolvingFight = true
+    try { doFightAttacks(m, t, w, rng) } finally { offHandNow = false; resolvingFight = false }
+}
+
+private fun GameState.doFightAttacks(m: ModelState, t: ModelState, w: WeaponDef, rng: Rng) {
+    val dive = m.divingBonus          // only the next melee attack gets the Diving Charge die
+    m.divingBonus = false
+    var first = true
+    if (w.id == "tenderiser-maul") {
+        // Swinging Blow: one Melee Attack against each enemy within 1", the chosen target first.
+        val targets = swingTargets(m, t)
+        for (v in targets) if (!over && v.alive && m.alive && near(m, v)) resolveAttack(m, w, v, rng)
+        return
+    }
+    repeat(if (w.kind == WeaponKind.RANGED || armMelee(m)) 1 else cleaveCount(w, m)) {
+        if (!over && t.alive && (m.inside || near(m, t))) resolveAttack(m, w, t, rng, dive && first)
+        first = false
+    }
+}
+
+/** Meat Shield: the AI lets a Wretched take the hit when the shielded model is worth more. */
+fun GameState.autoMeatShield(target: ModelState, wretched: ModelState) = cost(target) > cost(wretched)
+/** Attacks that hit several models at once cannot be passed to a Wretched (BLAST, Flame Cannon). */
+private fun GameState.hitsMany(w: WeaponDef) = blastRadius(w) > 0 || w.id == "flame-cannon"
+
+/** Usurper's Saw-Wire, De-Coronate: the Melee Attack the carrier may make once per game in place of a Melee Weapon. */
+internal fun GameState.deCoronate(m: ModelState): List<WeaponDef> =
+    if (m.def.melee != null && data.gearOf(m.def).any { it.id == "usurpers-saw-wire" } && "usurpers-saw-wire" !in m.usedUp && (m.id != active?.id || act.fightWeapons.isEmpty())) listOf(data.weapon("de-coronate")) else emptyList()
+
+fun GameState.bloodbathCost(t: ModelState, attacker: ModelState? = null): Int {
+    val base = if (t.status == Status.DOWN || (attacker != null && concentrated(attacker, t))) 3 else 6
+    val pills = if (t.def.baseMm <= 32 && data.gearOf(t.def).any { it.id == "martyrdom-pills" }) 1 else 0   // Martyrdom Pills: 1 less Blood Marker needed
+    return maxOf(2, base - pills)                                                                            // never below 2
+}
+
+/** One attack. A Lying Knife first borrows a keyword (Mercurial Blade) from one Melee Weapon of its target. */
+internal fun GameState.resolveAttack(a: ModelState, w: WeaponDef, t: ModelState, rng: Rng, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, skipHit: Boolean = false, forceCrit: Boolean = false): Boolean {
+    if (w.id != "lying-knife" || shielding || mercurial != null || t.side == a.side) return resolveAttackCore(a, w, t, rng, dive, skipHit, forceCrit)
+    val opts = mercurialOptions(t)
+    val i = if (opts.isEmpty()) -1 else (choosers[a.side]?.mercurialBlade(this, a, t, opts.map { it.label }) ?: autoMercurial(opts.map { it.label })).coerceIn(-1, opts.size - 1)
+    if (i < 0) return resolveAttackCore(a, w, t, rng, dive, skipHit, forceCrit)
+    val pick = opts[i]
+    note("  Mercurial Blade: ${name(a)}'s Lying Knife borrows ${pick.label} from ${name(t)}")
+    mercurial = pick
+    try { return resolveAttackCore(a, w.copy(tags = w.tags + pick.tags), t, rng, dive, skipHit, forceCrit) } finally { mercurial = null }
+}
+
+private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelState, rng: Rng, dive: Boolean, skipHit: Boolean, forceCrit: Boolean): Boolean {
+    // Undying Fire (Apollyon's Ember, Wrath p.38): all the wearer's Melee Attacks have FIRE.
+    val w = if (w0.kind == WeaponKind.MELEE && "FIRE" !in w0.tags && data.gearOf(a.def).any { it.id == "apollyons-ember" }) w0.copy(tags = w0.tags + "FIRE") else w0
+    val attackCtx = attackContext(a, w, t, dive = dive)
+    if (w.kind == WeaponKind.MELEE && a.id == active?.id) {
+        if (act.meleeAttacks == 0) { act.firstMelee = w.id; act.firstMeleeTarget = t.id }
+        act.meleeAttacks++
+    }
+    val (resolved, odds0) = cache.get(attackCtx)
+    val spec = resolved.spec
+    val attackBase: () -> tc.engine.rules.Explanation = {
+        val dist = cheb(a.pos, t.pos)
+        val situation = buildList {
+            add("${a.def.name} attacks ${t.def.name} with ${w.name}")
+            if (w.kind == WeaponKind.RANGED) add("Distance $dist\" of the weapon's ${w.range}\": ${if (attackCtx.range == tc.engine.rules.RangeBand.LONG) "long range (beyond half)" else "short range"}")
+            if (attackCtx.targetDown) add("The target was Down")
+            if (attackCtx.attackerCharged && w.kind == WeaponKind.MELEE) add("The attacker charged this activation")
+        }
+        tc.engine.rules.Explain.attack("${w.name}: ${a.def.name} → ${t.def.name}", situation, resolved, odds0)
+    }
+    val friendly = t.side == a.side
+    val wasDown = t.status == Status.DOWN
+    if (w.kind == WeaponKind.MELEE && wasDown && a.id == active?.id && !act.devoured && "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) {
+        act.devoured = true; a.sin++; note("  Omnia Devoranda: ${name(a)} attacks a Down model and gains a Sin Marker (${a.sin})")
+    }
+    val verb = if (w.kind == WeaponKind.RANGED) "shoots" else "strikes"
+    val before = t.status
+
+    // The defending side may spend the attacker's Blood Markers for -1 DICE on its to-hit roll.
+    var hitNet = spec.hitNet
+    rollNotes.clear()
+    if (a.inside) { hitNet -= 3; rollNote("Devoured: attacking its captor", a.def.name, -3) }          // a devoured model attacking its captor: -3 DICE
+    // Envious (Envy, p.28): Blood Markers cannot be spent for -DICE on a Yoke Fiend's Melee Attack while another friendly Yoke Fiend is within 1".
+    val envious = w.kind == WeaponKind.MELEE && "envious" in a.def.abilities && models.any { it.id != a.id && it.side == a.side && it.onTable && it.alive && it.def.id.startsWith("yoke-fiend") && near(it, a) }
+    if (envious && a.blood > 0 && !spec.autoHit && !skipHit && !friendly) note("  Envious: ${name(t)}'s side cannot spend ${name(a)}'s Blood Markers (another Yoke Fiend is within 1\")")
+    if (!spec.autoHit && !skipHit && !friendly && a.blood > 0 && !envious && !("absolute-faith" in a.def.abilities && w.kind == WeaponKind.RANGED)) {
+        val cap = 6
+        // Overindulgence (Gluttony, p.33): a side that spends Blood Markers next to enemy models must spend as many as it can.
+        val j = (if (sideHas(t.side, "overindulgence")) minOf(cap, a.blood) else choosers[t.side]?.spendOnAttackRoll(this, a, w, t, resolved) ?: 0).coerceIn(0, minOf(cap, a.blood))
+        if (j > 0) { a.blood -= j; hitNet -= j; note("  ${name(t)}'s side spends $j of ${name(a)}'s Blood Markers: -$j to hit"); rollNote("Blood Markers spent by the defending side", a.def.name, -j) }
+    }
+    if (!spec.autoHit && !skipHit) hitNet = blackHeart(a, hitNet, false, "${w.name} -> ${t.def.name}")
+    val acediaHit = !spec.autoHit && !skipHit && acediaActive && a.id == active?.id
+    if (acediaHit) { acediaActive = false; rollNote("Charm of Acedia: the hit roll is an automatic success", a.def.name, null) }
+    if (!spec.autoHit && !skipHit && !acediaHit) hitNet = blessRoll(a, hitNet, false, "${w.name} -> ${t.def.name}")
+    // Taedium Operandi (Sloth, p.39): once per Activation a friendly DEMONIC model's Success Roll can become a Risky Success Roll for Sin Markers.
+    val taediumRisky = !spec.autoHit && !skipHit && !acediaHit &&
+        taediumSwap(a, "${w.name} -> ${t.def.name}", hitNet, alreadyRisky = "RISKY" in w.tags || (w.kind == WeaponKind.MELEE && data.gearOf(t.def).any { "TAKWIN BIRD" in it.tags }))
+    val hitRolled = if (spec.autoHit || acediaHit || skipHit) null else SuccessRoll.rollDetailed(hitNet, rng)
+    val roll = if (hitRolled == null) (if (forceCrit) RollResult.CRITICAL else RollResult.SUCCESS) else SuccessRoll.classify(hitRolled.sum, spec.critAt)
+    taediumOutcome(a, taediumRisky, roll != RollResult.FAILURE)
+    val title = "${w.name} -> ${t.def.name}"
+    val hitStep = hitRolled?.let { successStep("HIT", hitNet, it) }
+    lastHitSum = hitRolled?.sum ?: 0
+    if ("FUMBLE" in w.tags && hitRolled != null && hitRolled.sum == 2) {
+        note("  FUMBLE: ${name(a)} drops the ${w.name} at its own feet!")
+        emit(title, a, t, listOfNotNull(hitStep), "FUMBLE", Tone.BAD, attackBase)
+        applyHazardInjury(a, 0, rng, "is caught by its own ${w.name}")
+        checkElimination()
+        return false
+    }
+    if (roll == RollResult.FAILURE) {
+        note("${name(a)} $verb ${name(t)} with ${w.name}: miss")
+        if (w.kind == WeaponKind.MELEE && a.id == active?.id && data.gearOf(t.def).any { "TAKWIN BIRD" in it.tags }) { act.ended = true; note("  Takwin Anqa Bird: the failed attack was a Risky roll; ${name(a)}'s activation ends") }
+        if ("RISKY" in w.tags && a.id == active?.id) { act.ended = true; note("  RISKY weapon: the failed Success Roll ends the activation") }
+        else if (a.id == active?.id && lanxRisky(a)) lanxFail(a)
+        emit(title, a, t, listOfNotNull(hitStep), "MISS", Tone.BAD, attackBase)
+        motion?.invoke(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, "MISS", before, FxStyle.of(w)))
+        if ("time-slip" in t.def.abilities && !friendly) timeSlip(t)
+        return false
+    }
+    val critical = roll == RollResult.CRITICAL
+    // Meat Shield (Envy, p.29): a model within 1" of a friendly Wretched of the Court may say the Wretched takes the hit and make the Injury Roll for it instead (not against attacks that hit several models).
+    if (!friendly && "meat-shield" in t.def.abilities && !shielding && !hitsMany(w)) {
+        val wr = models.filter { it.side == t.side && it.id != t.id && it.onTable && it.alive && it.def.id.startsWith("wretched") && near(it, t) }.minByOrNull { cost(it) }
+        if (wr != null && (choosers[t.side]?.meatShield(this, t, wr, a) ?: autoMeatShield(t, wr))) {
+            note("  Meat Shield: ${name(wr)} takes the hit meant for ${name(t)}")
+            shielding = true
+            try { return resolveAttackCore(a, w, wr, rng, dive, true, critical) } finally { shielding = false }
+        }
+    }
+    if (a.id == active?.id && w.id == "jaws-of-iron") { act.snapTarget = t.id; note("  Snap Shut: +1 DICE on ${name(a)}'s melee attacks against ${name(t)} this activation") }
+    if (w.id == "iron-maiden-flail" && a.crushed) { a.sin++; note("  Crushed Inside: ${name(a)} gains a Sin Marker (${a.sin})") }
+    if (w.id == "tormentor-chain" && !friendly) {
+        // Dragged Forwards: no Injury Roll; 1 Blood Marker (+1 for SHRAPNEL), then the target is dragged up to 12" toward the attacker.
+        addBlood(t, 1, a); addBlood(t, 1, a)
+        var moved = 0
+        while (moved < 12 && !near(t, a)) {
+            val next = Pos(t.pos.x + Integer.signum(a.pos.x - t.pos.x), t.pos.y + Integer.signum(a.pos.y - t.pos.y))
+            if (!walkable(next) || occupied(next) || climbs(t.pos, next)) break
+            if (!forcedStep(t, next, rng)) break
+            moved++
+        }
+        note("  Dragged Forwards: ${name(t)} is dragged $moved\" toward ${name(a)}")
+        emit(title, a, t, listOfNotNull(hitStep), "DRAGGED", Tone.GOOD, attackBase)
+        return true
+    }
+
+    // Lance of Asmoday (Lust, p.27): Yours to Take drags the target up to D6" straight toward the attacker before the Injury Roll; New Sensations puts every enemy within 2" of the target Down on a Critical.
+    if (w.id == "lance-of-asmoday" && !friendly && t.alive) {
+        val d = rng.d6()
+        var moved = 0
+        while (moved < d && !near(t, a)) {
+            val next = Pos(t.pos.x + Integer.signum(a.pos.x - t.pos.x), t.pos.y + Integer.signum(a.pos.y - t.pos.y))
+            if (!board.inBounds(next) || !walkable(next) || occupied(next) || climbs(t.pos, next)) break
+            if (!forcedStep(t, next, rng)) break
+            moved++
+        }
+        if (moved > 0) note("  Yours to Take: ${name(t)} is pulled $moved\" toward ${name(a)}")
+        if (critical) for (v in models.filter { it.onTable && it.alive && it.side != a.side && cheb(it.pos, t.pos) <= 2 }) if (v.status != Status.DOWN) { v.status = Status.DOWN; note("  New Sensations: ${name(v)} is taken Down") }
+        if (!t.alive || over) return true
+    }
+    val bloodAtHit = t.blood
+    // The attacking side may spend the target's Blood Markers for +INJURY DICE or a Bloodbath Roll.
+    var spend = InjurySpend.NONE
+    if (!friendly && t.blood > 0) {
+        val q = if (sideHas(a.side, "overindulgence")) InjurySpend(extraDice = t.blood) else choosers[a.side]?.spendOnInjury(this, a, w, t, resolved, critical) ?: InjurySpend.NONE
+        val need = if (q.bloodbath) bloodbathCost(t, a) else 0
+        if (q.extraDice >= 0 && need + q.extraDice <= t.blood) spend = q
+    }
+    val bloodbath = spend.bloodbath
+    if (bloodbath || spend.extraDice > 0) {
+        t.blood -= (if (bloodbath) bloodbathCost(t, a) else 0) + spend.extraDice
+        note("  spends target's Blood Markers: ${if (bloodbath) "Bloodbath Roll" else ""}${if (spend.extraDice > 0) " +${spend.extraDice} injury dice" else ""}")
+    }
+    var dice = spec.injDice + (if (critical) spec.critBonus else 0) + spend.extraDice
+    dice += elementalGuard(t, "FIRE" in w.tags || a.element == "FIRE", "GAS" in w.tags || a.element == "GAS").sumOf { (label, d) -> note("  ${name(t)}'s $label: $d INJURY DICE"); d }
+    if ("SHRAPNEL" in w.tags && data.gearOf(t.def).any { "BALLISTIC BOX" in it.tags }) { dice -= 1; note("  ${name(t)}'s Ballistic Box Armour: -1 INJURY DICE") }
+    var injMod = spec.injMod
+    if (critical && ("BULLS EYE" in w.tags || "LIQUID FIRE" in w.tags || w.id == "vengeful-scripture")) {
+        // Bull's Eye (Sniper Rifle) and Liquid Fire (Incendiary Grenade): a Critical Success ignores armour.
+        injMod = cache.get(attackContext(a, w, t, dive = dive).copy(forceIgnoreArmour = true)).first.spec.injMod
+        note("  critical hit: IGNORE ARMOUR")
+    }
+    if (w.id == "vengeful-scripture") {
+        // Unmaking: +1 INJURY MODIFIER per Blood Marker next to the target (counted before any are spent); a Critical Success adds +1 INJURY DICE and the same again.
+        injMod += bloodAtHit * (if (critical) 2 else 1)
+        if (critical) dice += 1
+        if (bloodAtHit > 0) note("  Unmaking: +${bloodAtHit * (if (critical) 2 else 1)} INJURY MODIFIER from $bloodAtHit Blood Marker(s)")
+    }
+    if (!friendly) {
+        // Goetic Spells, paid in Sin Markers: Blood Magic (+1 INJURY DICE) and Blessing of the Serpent Moon (-1 modifier per 2 Sin Markers).
+        if ("blood-magic" in a.def.abilities && "blood-magic" !in a.spellsCast && payBlood(1, a.side)) {
+            a.spellsCast += "blood-magic"; dice += 1
+            note("  ${name(a)} casts Blood Magic: +1 INJURY DICE")
+        }
+        if ("blessing-serpent-moon" in t.def.abilities) {
+            val room = maxOf(0, 3 + injMod)
+            val pairs = minOf(3, room, spellBlood(t.side) / 2)
+            if (pairs > 0 && payBlood(pairs * 2, t.side)) {
+                injMod -= pairs
+                note("  ${name(t)} casts Blessing of the Serpent Moon: -$pairs INJURY MODIFIER")
+            }
+        }
+    }
+    if (!friendly && t.blessing > 0) {
+        val bl = (choosers[t.side]?.spendBlessingOnInjury(this, t, a, dice) ?: autoBlessingInjury(t, dice)).coerceIn(0, t.blessing)
+        if (bl > 0) { t.blessing -= bl; dice -= bl; note("  ${name(t)} spends $bl Blessing Marker(s): -$bl INJURY DICE") }
+    }
+    // Naamahrite Scourge, As the Tyrant Made Us (Lust, p.27): the target's player may add IGNORE ARMOUR to the Injury Roll (a Minor Hit then counts as No Effect); if not, the attacker gains a Sin Marker.
+    var scourgeMinor = false
+    if (w.id == "naamahrite-scourge" && !friendly) {
+        val arm = Resolver.armourOf(data, t.def.key)
+        if (choosers[t.side]?.scourgeIgnoreArmour(this, t, a, arm) ?: (arm <= 0)) {
+            injMod = cache.get(attackCtx.copy(forceIgnoreArmour = true)).first.spec.injMod; scourgeMinor = true
+            note("  As the Tyrant Made Us: ${name(t)}'s player adds IGNORE ARMOUR; a Minor Hit will count as No Effect")
+        } else { a.sin = minOf(6, a.sin + 1); note("  As the Tyrant Made Us: ${name(a)} gains a Sin Marker (${a.sin})") }
+    }
+    val injRolled = Injury.rollDetailed(dice, bloodbath, rng, spec.deadly, spec.agonising, spec.melt)
+    val total = injRolled.sum + injMod
+    val r = AttackResult(true, critical, total, Injury.classify(total))
+    var outcome = r.outcome
+    if (scourgeMinor && outcome == InjuryOutcome.MINOR_HIT) { outcome = InjuryOutcome.NO_EFFECT; note("  The Minor Hit counts as No Effect") }
+    val injStep = injuryStep(dice, injMod, bloodbath, injRolled)
+    val bloodBefore = t.blood
+    var spellLabel: String? = null
+    if (!friendly && (outcome == InjuryOutcome.DOWN || outcome == InjuryOutcome.OUT_OF_ACTION) && "oracle-beast-cloak" in t.def.abilities &&
+        t.oracleTurn != turn && payBlood(3, t.side)) {
+        t.oracleTurn = turn; outcome = InjuryOutcome.NO_EFFECT; spellLabel = "ORACLE BEAST CLOAK: NO EFFECT"
+        note("  ${name(t)} casts Oracle Beast Cloak: the injury is negated")
+    }
+    if (outcome == InjuryOutcome.OUT_OF_ACTION && "GOLEM" in t.def.keywords && !bloodbath) {
+        outcome = InjuryOutcome.DOWN; note("  ${name(t)} is a GOLEM: Out of Action becomes Down")
+    }
+    if (r.outcome == InjuryOutcome.OUT_OF_ACTION && t.devoured != null) release(t, "the Sin Eater was taken Out of Action")
+    if (outcome == InjuryOutcome.OUT_OF_ACTION && resolved.targetHasTough && !t.toughUsed) {
+        t.toughUsed = true; outcome = InjuryOutcome.DOWN
+        note("  ${name(t)}'s TOUGH turns Out of Action into Down")
+    }
+    if (outcome == InjuryOutcome.DOWN && data.gearOf(t.def).any { "STANDFAST" in it.tags }) {
+        outcome = InjuryOutcome.MINOR_HIT; note("  ${name(t)}'s Machine Armour (Standfast): Down is treated as a Minor Hit")
+    }
+    if (outcome == InjuryOutcome.MINOR_HIT && slothAura(t)) { outcome = InjuryOutcome.DOWN; note("  Aura of Sloth: Minor Hit becomes Down") }
+    var stayUp = false
+    if (outcome == InjuryOutcome.DOWN && "too-proud-to-fall" in t.def.abilities && t.alive && payBlood(2, t.side)) {
+        stayUp = true; note("  ${name(t)} casts Too Proud to Fall: stays standing")
+    }
+    if (!friendly && "DEMONIC" in a.def.keywords && sideHas(a.side, "exterminans-omnium") && (a.element == "FIRE" || w.tags.any { it == "FIRE" || it.startsWith("FIRE ") })) {
+        a.sin++; note("  Exterminans Omnium: a FIRE attack makes ${name(a)} gain a Sin Marker (${a.sin})")
+    }
+    if (w.id == "assassins-dagger" && (outcome == InjuryOutcome.MINOR_HIT || outcome == InjuryOutcome.DOWN) && a.id == active?.id) act.slashed = true
+    when (outcome) {
+        InjuryOutcome.NO_EFFECT -> {}
+        // Agonising Injuries (Torture Instrument) double the Blood Markers the roll causes
+        InjuryOutcome.MINOR_HIT -> addBlood(t, if (spec.agonising) 2 else 1, a)
+        InjuryOutcome.DOWN -> { addBlood(t, (if (t.status == Status.DOWN) 2 else 1) * (if (spec.agonising) 2 else 1), a); if (!stayUp) t.status = Status.DOWN }
+        InjuryOutcome.OUT_OF_ACTION -> {
+            t.status = Status.OUT
+            // Usurper's Saw-Wire, Bitterly Unsatisfying: taking an enemy Out of Action with De-Coronate places 2 Sin Markers next to the attacker.
+            if (w.id == "de-coronate" && t.side != a.side) { a.sin = minOf(6, a.sin + 2); note("  Bitterly Unsatisfying: ${name(a)} gains 2 Sin Markers (${a.sin})") }
+            a.kills++; a.valueTaken += cost(t)
+            a.killsThisActivation++
+            if (t.side != a.side) a.enemyKills++
+            if ("ELITE" in t.def.keywords) a.eliteKills++
+            if (w.kind == WeaponKind.MELEE) a.meleeKillsThisTurn++
+            if (scenario.vpPerTenDucatsTaken) vp[1 - t.side] += (cost(t) + 9) / 10   // friendly-fire losses also score for the opponent
+            if (t.side != a.side) {
+            if (bloodbath && t.enemyKills > 0) deed(a.side, "Personal Revenge")
+            if (a.startedActivationDown && a.id == active?.id) deed(a.side, "Resist and Bite")
+            if (a.meleeKillsThisTurn >= 2) deed(a.side, "Lord of War")
+            if (a.eliteKills >= 2) deed(a.side, "Elite Hunter")
+            if (a.enemyKills >= 3) deed(a.side, "Reaper")
+            val ctx = attackContext(a, w, t, dive = dive)
+            if (dive && w.kind == WeaponKind.MELEE) deed(a.side, "Death From Above")
+            if (w.kind == WeaponKind.RANGED && "ELITE" in t.def.keywords && ctx.range == RangeBand.LONG && ctx.targetInCover) deed(a.side, "Sniper")
+            }
+        }
+    }
+    val newlyDown = outcome == InjuryOutcome.DOWN && !stayUp && !wasDown
+    if (newlyDown && "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) { a.sin++; note("  Omnia Devoranda: ${name(a)} took ${name(t)} Down and gains a Sin Marker (${a.sin})") }
+    if (!friendly && (newlyDown || outcome == InjuryOutcome.OUT_OF_ACTION) && sideHas(a.side, "potestas-negata"))
+        models.filter { it.side == a.side && it.id != a.id && it.alive && "DEMONIC" in it.def.keywords && cheb(it.pos, a.pos) <= 6 }.forEach { it.sin++; note("  Potestas Negata: ${name(it)} gains a Sin Marker (${it.sin})") }
+    if (w.id == "rocket-propelled-grenade" && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION) blowBack(t, a, rng.d6(), rng)
+    fireteamOf(a)?.let { t.teamHits[it] = a.id }
+    if (t.alive) for (kw in listOf("FIRE", "SHRAPNEL", "GAS")) {
+        // FIRE / SHRAPNEL / GAS: one extra Blood Marker even when the Injury Roll has no effect.
+        val incendiary = kw == "FIRE" && w.kind == WeaponKind.RANGED && data.gearOf(a.def).any { "INCENDIARY" in it.tags && a.def.ammoOn[it.id] == w.id } && "incendiary-ammunition" !in a.usedUp
+        if (a.element != kw && kw !in w.tags && w.tags.none { it == kw || it.startsWith("$kw ") } && !incendiary) continue
+        if (kw == "FIRE" && "DEMONIC" in t.def.keywords) continue
+        if (negates(t, kw) && !(kw == "FIRE" && "alchemical-fire" in a.def.gear)) continue
+        val before = t.blood; addBlood(t, 1, a)
+        if (t.blood > before) note("  $kw: +1 Blood Marker on ${name(t)}")
+    }
+    // Wounded Pride (Pride, p.19): Blood Markers an attack by a non-ELITE model places next to this model are placed next to the attacker too.
+    if (!friendly && a.alive && t.blood > bloodBefore && "wounded-pride" in t.def.abilities && "ELITE" !in a.def.keywords) {
+        val placed = t.blood - bloodBefore
+        note("  Wounded Pride: ${name(t)} lashes back and places $placed Blood Marker(s) next to ${name(a)}")
+        addBlood(a, placed, t)
+    }
+    // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): a Success or Critical Success makes a target within 2" of a ledge fall over the nearest one.
+    if (w.id == "lightbringer-rifle" && roll != RollResult.FAILURE && t.alive && "FLYING" !in t.def.keywords) pushOverLedge(t, rng)
+    // Vivisector, Inflict Pain: a Critical Success that leaves a small (40mm or less), non-ARTIFICIAL target standing moves it D3" straight away as a retreat.
+    if (w.id == "vivisector" && roll == RollResult.CRITICAL && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && t.def.baseMm <= 40 && "ARTIFICIAL" !in t.def.keywords && !cannotBeMoved(t)) {
+        val d = (rng.d6() + 1) / 2
+        note("  Inflict Pain: ${name(t)} is driven back $d\"")
+        blowBack(t, a, d, rng)
+    }
+    // Herodic Hammer, Press Down (Greed, p.23): a hit that leaves a small non-ELITE enemy (32mm or less) in the fight earns one more Melee Attack against it.
+    if (w.id == "herodic-hammer" && !pressingDown && !friendly && roll != RollResult.FAILURE && a.alive && t.alive && "ELITE" !in t.def.keywords && t.def.baseMm <= 32 && !over) {
+        note("  Press Down: ${name(a)} swings the Herodic Hammer again at ${name(t)}")
+        pressingDown = true
+        try { resolveAttack(a, w, t, rng) } finally { pressingDown = false }
+    }
+    if (w.kind == WeaponKind.MELEE && t.alive && t.blood > bloodBefore) {
+        val placed = t.blood - bloodBefore
+        if ("belly-of-the-beast" in t.def.abilities) { addBlood(a, 1, t); note("  Belly of the Beast: +1 Blood Marker on ${name(a)}") }
+        if ("eater-of-the-flesh" in a.def.abilities && "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords) {
+            val eaten = if (presenceBlocks(a)) 0 else minOf(placed, a.blood); a.blood -= eaten
+            if (eaten > 0) note("  Eater of the Flesh: ${name(a)} removes $eaten Blood Marker(s)")
+        }
+    }
+    if (outcome == InjuryOutcome.OUT_OF_ACTION && w.kind == WeaponKind.MELEE && !friendly && "prize-specimens" in a.def.abilities && ("DEMONIC" in t.def.keywords || "BLACK GRAIL" in t.def.keywords)) {
+        addBlessing(a); note("  Prize Specimens: ${name(a)} takes ${name(t)} Out of Action in melee and gains a Blessing Marker (${a.blessing})")
+    }
+    if (outcome == InjuryOutcome.OUT_OF_ACTION && "law-of-hell" in a.def.abilities && "ELITE" in t.def.keywords && t.side != a.side && a.alive) {
+        a.status = Status.OUT; a.freed = true
+        note("  ${name(a)} has won its freedom (Law of Hell) and leaves the game")
+    }
+    if (t.alive && t.side != a.side && bloodBefore < 6 && t.blood >= 6) deed(a.side, "Bloodletting")
+    run {
+        val toughNote = if (r.outcome == InjuryOutcome.OUT_OF_ACTION && outcome == InjuryOutcome.DOWN) "TOUGH: OUT -> DOWN" else null
+        val label = spellLabel ?: toughNote ?: injStep.verdict
+        val tone = when (outcome) { InjuryOutcome.DOWN -> Tone.WARN; InjuryOutcome.OUT_OF_ACTION -> Tone.BAD; else -> Tone.GOOD }
+        emit(title, a, t, listOfNotNull(hitStep, injStep.copy(verdict = label, tone = tone)), (if (critical) "CRIT HIT" else "HIT") + " - " + label, tone, attackBase)
+    }
+    note("${name(a)} ${if (w.kind == WeaponKind.RANGED) "shoots" else "strikes"} ${name(t)} with ${w.name}: ${if (r.critical) "critical " else ""}hit${if (bloodbath) " (Bloodbath)" else ""}, ${outcome.name.lowercase().replace('_', ' ')}")
+    if (t.id == active?.id && !t.alive) act.ended = true
+    if (outcome == InjuryOutcome.OUT_OF_ACTION) checkElimination()
+    motion?.invoke(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, when (outcome) {
+        InjuryOutcome.NO_EFFECT -> "NO EFFECT"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; InjuryOutcome.DOWN -> "DOWN"; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"
+    }, before, FxStyle.of(w)))
+    return true
+}
