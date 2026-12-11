@@ -375,7 +375,9 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
     val m = active ?: error("no active model")
     riskyFailed = false
     val wasEnded = act.ended
-    require(a in legalActions()) { "illegal action $a" }
+    // A shot at a point is checked by canShootPoint (any visible free point can be picked, so they are not listed).
+    if (a is Action.Shoot && a.at != null) { val w = data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId } ?: data.weapon(a.weaponId); require(canShootPoint(m, w, a.at)) { "illegal action $a" } }
+    else require(a in legalActions()) { "illegal action $a" }
     if (a !is Action.Fight && act.fightWeapons.isNotEmpty()) act.fought = true      // anything else ends the Fight ACTION: no Off-Hand attack later
     if (a !is Action.Shoot) act.shootOpen = false
     if (a !is Action.Cast) { acediaActive = m.acedia; m.acedia = false }
@@ -420,7 +422,8 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
         is Action.Retreat -> doRetreat(m, a.to, rng)
         is Action.Shoot -> {
             val w = data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId } ?: data.weapon(a.weaponId)
-            doShoot(m, model(a.targetId), w, rng, excruciate = a.mode == "excruciate" && canExcruciate(m, w))
+            if (a.at != null) doShootPoint(m, a.at, w, rng)
+            else doShoot(m, model(a.targetId), w, rng, excruciate = a.mode == "excruciate" && canExcruciate(m, w))
         }
         is Action.Fight -> doFight(m, model(a.targetId), data.weapon(a.weaponId), rng)
         is Action.Cast -> doCast(m, a, rng)

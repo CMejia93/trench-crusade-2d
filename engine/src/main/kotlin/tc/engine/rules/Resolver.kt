@@ -49,6 +49,8 @@ data class AttackContext(
     val extraEffects: List<Effect> = emptyList(),
     /** Where the `extraEffects` come from, for the breakdown. */
     val extraEffectsLabel: String = "Mercurial Blade",
+    /** The attack targets a point on the battlefield, not a model (a BLAST weapon, Rulebook p.24): no defender rules apply to the Success Roll. */
+    val pointTarget: Boolean = false,
 )
 
 /** The reduced attack plus a human-readable list of every modifier that was applied. */
@@ -96,7 +98,7 @@ object Resolver {
 
         val atkSrc = sources(attacker, setOf(Scope.ATTACKING, Scope.ALWAYS), listOf(weapon), weapon) +
             ctx.extraEffects.filter { it.scope == Scope.ATTACKING || it.scope == Scope.ALWAYS }.map { Src(ctx.extraEffectsLabel, it, attacker.name) }
-        val defSrc = sources(defender, setOf(Scope.DEFENDING, Scope.ALWAYS), data.weaponsOf(defender), null, bypassShield)
+        val defSrc = if (ctx.pointTarget) emptyList() else sources(defender, setOf(Scope.DEFENDING, Scope.ALWAYS), data.weaponsOf(defender), null, bypassShield)
 
         val targetTough = defSrc.any { it.e.stat == Stat.TOUGH }
 

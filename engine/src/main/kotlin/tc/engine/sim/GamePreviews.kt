@@ -132,6 +132,75 @@ fun GameState.enhancedBulletsVictim(a: ModelState, t: ModelState, sum: Int): Mod
     enemiesOf(a).filter { it.id != t.id && it.alive && cheb(it.pos, t.pos) <= sum - 7 && board.hasLos(t.pos, it.pos) }
         .minWithOrNull(compareBy<ModelState>({ cheb(it.pos, t.pos) }, { it.id }))
 
+/** Rulebook p.24 and p.38: a BLAST weapon that is not a Grenade can target a visible point on the battlefield as well as an enemy model. */
+fun GameState.pointBlast(w: WeaponDef) = w.kind == tc.engine.data.WeaponKind.RANGED && blastRadius(w) > 0 && "GRENADE" !in w.tags && w.id != INFERNO_ATTACK
+
+/**
+ * Whether the active model `m` can shoot `w` at the point `at` now: the weapon targets points ([pointBlast]); shooting with it is legal now (some
+ * Shoot with it is in [legalActions], so every rule that limits the ACTION applies); the point is within range and Line of Sight, not a wall, and
+ * free (a model there is targeted as a model).
+ */
+fun GameState.canShootPoint(m: ModelState, w: WeaponDef, at: Pos): Boolean =
+    m.id == active?.id && pointBlast(w) && at.x in 0 until board.width && at.y in 0 until board.height && board.at(at) != Terrain.WALL &&
+        models.none { it.onTable && it.pos == at } && (w.range == null || cheb(m.pos, at) <= w.range) && board.hasLos(m.pos, at) &&
+        legalActions().any { it is Action.Shoot && it.weaponId == w.id && it.mode == "" }
+
+/**
+ * The point shots worth weighing for the active model (the AI reads these next to [legalActions]): for each weapon that can target a point, the free
+ * cells around enemies whose blast catches no friend, one per distinct set of models caught, the 3 that catch the most enemies.
+ */
+fun GameState.pointShots(): List<Action.Shoot> {
+    val m = active ?: return emptyList()
+    val legal = legalActions().filterIsInstance<Action.Shoot>()
+    val out = ArrayList<Action.Shoot>()
+    for (wid in legal.filter { it.mode == "" }.map { it.weaponId }.distinct()) {
+        val w = data.weaponsOf(m.def).firstOrNull { it.id == wid } ?: data.weapon(wid)
+        if (!pointBlast(w)) continue
+        val r = blastRadius(w)
+        val seen = HashSet<Set<Int>>()
+        val cells = enemiesOf(m).flatMap { e -> (-r..r).flatMap { dx -> (-r..r).map { dy -> Pos(e.pos.x + dx, e.pos.y + dy) } } }.distinct()
+            .filter { at -> at.x in 0 until board.width && at.y in 0 until board.height && board.at(at) != Terrain.WALL && models.none { it.onTable && it.pos == at } &&
+                (w.range == null || cheb(m.pos, at) <= w.range) && board.hasLos(m.pos, at) }
+        cells.mapNotNull { at ->
+            val hit = blastHits(at, r, m).map { it.first }
+            if (hit.isEmpty() || hit.any { it.side == m.side }) null else hit.map { it.id }.toSet().takeIf { seen.add(it) }?.let { at to it.size }
+        }.sortedByDescending { it.second }.take(3).forEach { out += Action.Shoot(-1, wid, at = it.first) }
+    }
+    return out
+}
+
+/** The attack context of a shot at a point (Rulebook p.24): the shooter's own rules, range and height to the point; no Cover and no target's rules. */
+fun GameState.pointContext(a: ModelState, w: WeaponDef, at: Pos): tc.engine.rules.AttackContext {
+    val long = w.range != null && cheb(a.pos, at) * 2 > w.range
+    val parts = buildList<Pair<String, Int>> {
+        if (lustfulPenalty(a) != 0) add("Lustful (a Yoke Fiend and its friends outnumber the attacker's side nearby)" to -1)
+        if (leechPenalty(a) != 0) add("Leeching Presence (a Desecrated Saint touches the same terrain piece)" to -1)
+        if ("petty-noble" in a.def.abilities && a.sin >= 3) add("Petty Noble: 3 or more Sin Markers" to 1)
+        if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && cheb(it.pos, a.pos) <= 3 }) add("Greedy (a friendly model within 3\")" to -1)
+        if (a.id == active?.id && act.aimed) add("Aim ACTION" to 2)
+        if (board.groundAt(a.pos) - board.groundAt(at) >= 3)
+            if ("marksmanship-iron-wall" in a.def.abilities) add("Elevated position (3\" or more above the point), Marksmanship of the Iron Wall (+2 instead of +1)" to 2)
+            else add("Elevated position (3\" or more above the point)" to 1)
+    }
+    return tc.engine.rules.AttackContext(
+        attackerId = a.def.key, weaponId = w.id, defenderId = a.def.key, pointTarget = true,
+        range = if (long) tc.engine.rules.RangeBand.LONG else tc.engine.rules.RangeBand.SHORT,
+        targetActivated = true, targetLiving = false, hitAdjust = parts.sumOf { it.second }, hitParts = parts,
+        critParts = if (proudStandard(a.side)) listOf("Proud Standard" to 1) else emptyList(),
+        profile = w.takeIf { it.id !in data.weapons },
+    )
+}
+
+/** Who a shot at the point `at` affects if it hits (the resolver's own [blastHits]); on a Bombard everyone is only taken Down (Sultanate p.9). */
+fun GameState.pointArea(a: ModelState, w: WeaponDef, at: Pos): Area {
+    val r = blastRadius(w)
+    val bombard = w.id == "murad-bombard"
+    val hits = blastHits(at, r, a)
+    val cells = (-r..r).flatMap { dx -> (-r..r).map { dy -> Pos(at.x + dx, at.y + dy) } }
+        .filter { it.x in 0 until board.width && it.y in 0 until board.height && (it == at || board.hasLos(at, it)) }.toSet()
+    return Area("${w.name}: BLAST ${r}\" at a point", cells, hits.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }, center = at, radius = r, scatter = "SCATTER" in w.tags)
+}
+
 /** A BLAST attack aimed at `t` (Rulebook p.24): the target, then every model the blast reaches if it hits. On a Bombard the others are only taken Down (Sultanate p.9). */
 fun GameState.blastArea(a: ModelState, w: WeaponDef, t: ModelState, radius: Int): Area {
     val bombard = w.id == "murad-bombard"
@@ -203,7 +272,9 @@ fun GameState.samaelOdds(t: ModelState): tc.engine.dice.AttackOdds =
  */
 fun GameState.areaOdds(a: ModelState, w: WeaponDef?, area: Area, cost: Int = 0, cast: Action.Cast? = null): List<AffectedOdds> {
     val target = area.affected.firstOrNull { it.role == AreaRole.TARGET }?.model
-    val pMain = if (w != null && target != null) cache.get(attackContext(a, w, target, infernoPaid = cost, infernoDirectHit = true)).second.pHit.toDouble() else 1.0
+    val pMain = if (w != null && target != null) cache.get(attackContext(a, w, target, infernoPaid = cost, infernoDirectHit = true)).second.pHit.toDouble()
+        else if (w != null && area.center != null && pointBlast(w)) cache.get(pointContext(a, w, area.center)).second.pHit.toDouble()   // a shot at a point
+        else 1.0
     return area.affected.map { (v, role) ->
         val tough = Resolver.hasTough(data, v.def.key) && !v.toughUsed
         when (role) {

@@ -8,8 +8,12 @@ sealed interface Action {
     data class Retreat(val to: Pos) : Action
     /** Dash: a Risky roll first (a failure ends the activation), then a move of up to the model's Movement. Once per activation, before or after a Move or Charge. */
     data class Dash(val to: Pos) : Action
-    /** A Ranged Attack. `mode` is "excruciate" for a Fiendbound Gatling Gun the player chose to Excruciate (AUTOMATIC 2 and RELOAD), empty otherwise. */
-    data class Shoot(val targetId: Int, val weaponId: String, val mode: String = "") : Action
+    /**
+     * A Ranged Attack. `mode` is "excruciate" for a Fiendbound Gatling Gun the player chose to Excruciate (AUTOMATIC 2 and RELOAD), empty otherwise.
+     * `at`: a BLAST weapon that is not a Grenade aimed at a point on the battlefield (Rulebook p.24, p.38); `targetId` is then -1. These are not in
+     * `legalActions` (any visible point can be picked): see [GameState.canShootPoint] and [GameState.pointShots].
+     */
+    data class Shoot(val targetId: Int, val weaponId: String, val mode: String = "", val at: Pos? = null) : Action
     data class Fight(val targetId: Int, val weaponId: String) : Action
     /** A Cast Spell ACTION. `targetId` is -1 for spells without a target; `cost` is the Blood Markers paid. */
     data class Cast(val spell: String, val targetId: Int = -1, val cost: Int = 0, val cmd: String = "") : Action

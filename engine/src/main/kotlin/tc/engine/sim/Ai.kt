@@ -271,7 +271,9 @@ class HeuristicAi(val p: Personality) : Player {
         val chargeSetups by lazy { dashChargeSetups(g, m, legal.filterIsInstance<Action.Dash>().map { it.to }) }
         var best: Action = Action.End
         var bestScore = 0.0
-        for (a in legal) {
+        // Shots at a point (a BLAST weapon that is not a Grenade, Rulebook p.24) are not in `legal`: weigh the few worth taking.
+        val pointShots = if (g.rangedWeapons(m).any { g.pointBlast(it) }) g.pointShots() else emptyList()
+        for (a in legal + pointShots) {
             val s = when (a) {
                 is Action.End, is Action.Retreat -> continue
                 is Action.Cast -> {
@@ -341,7 +343,13 @@ class HeuristicAi(val p: Personality) : Player {
                         else -> continue
                     }
                 }
-                is Action.Shoot -> {
+                is Action.Shoot -> if (a.at != null) {
+                    // A shot at a point: every model the blast would catch, each with the chance the shot hits times its own Injury Roll.
+                    val w = g.data.weapon(a.weaponId)
+                    val area = g.pointArea(m, w, a.at)
+                    if (area.affected.any { it.model.side == m.side }) continue
+                    g.areaOdds(m, w, area).sumOf { r -> value(g, r.model, r.pWound, r.pDown, r.pOut, r.tough) } * p.aggression
+                } else {
                     val t = g.model(a.targetId)
                     val w = g.data.weapon(a.weaponId)
                     val r = g.blastRadius(w)

@@ -226,6 +226,82 @@ internal fun GameState.blastHits(c: Pos, radius: Int, a: ModelState): List<Pair<
     return inside.map { it to AreaRole.BLAST } + extra.map { it to AreaRole.NEAR_FRIEND }
 }
 
+/** SCATTER (Rulebook p.27): a missed BLAST attack moves 7 minus the roll in inches from `from`; the opponent picks the direction (the visible point that hurts the attacker's side most). Null: no point, the attack misses. */
+private fun GameState.scatterPoint(a: ModelState, w: WeaponDef, from: Pos, radius: Int): Pos? {
+    val dist = (7 - lastHitSum).coerceAtLeast(1)
+    val ring = (-dist..dist).flatMap { dx -> (-dist..dist).map { dy -> Pos(from.x + dx, from.y + dy) } }
+        .filter { cheb(it, from) == dist && it.x in 0 until board.width && it.y in 0 until board.height && board.at(it) != Terrain.WALL && board.hasLos(from, it) }
+    val best = ring.maxByOrNull { p -> blastVictims(p, radius, a).sumOf { v -> if (v.side == a.side) cost(v) else -cost(v) } }
+    if (best == null) { note("  scatter finds no point: the attack misses"); return null }
+    note("  ${w.name} scatters $dist\" to ${best.x},${best.y}")
+    return best
+}
+
+/**
+ * A BLAST weapon that is not a Grenade aimed at a point on the battlefield (Rulebook p.24, p.38). One Success Roll with no target's rules (no Cover,
+ * no defender's Keywords); on a hit every model in the blast radius with Line of Sight to the point, and every friend of the shooter within 1" of an
+ * enemy hit, takes an Injury Roll, none of them with the Critical dice (no model was the target). A miss with SCATTER moves the point. The M.U.R.A.D.
+ * Bombard's Echoing Blast takes them all Down, unless a scattered point lands on a model's base (that model takes the DEADLY Injury Roll).
+ */
+internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: Rng) {
+    act.shot = true
+    act.shootOpen = !act.shootOpen || !secondGun(m, w)
+    act.shots++; act.lastShot = w.id
+    if (!isAssault(w)) act.shotNonAssault = true
+    if (isHeavy(m, w)) act.heavyShot = true
+    if ("CONSUMABLE" in w.tags) m.usedUp += w.id
+    val radius = blastRadius(w)
+    note("${name(m)} shoots ${w.name} at a point on the battlefield, ${at.x},${at.y} (${cheb(m.pos, at)}\"${if (w.range != null) " of ${w.range}\"" else ""})")
+    val (resolved, _) = cache.get(pointContext(m, w, at))
+    val spec = resolved.spec
+    val title = "${w.name} -> point ${at.x},${at.y}"
+    var net = spec.hitNet
+    rollNotes.clear()
+    // The opponent may still spend the shooter's Blood Markers on the Success Roll; its prompt names the enemy closest to the point.
+    val rep = enemiesOf(m).minByOrNull { cheb(it.pos, at) }
+    val cap = if (rep == null) 0 else bloodSpendCap(m, w, rep, spec)
+    if (rep != null && cap > 0) {
+        val j = (forcedBloodSpend(m, rep, cap) ?: choosers[rep.side]?.spendOnAttackRoll(this, m, w, rep, resolved) ?: 0).coerceIn(0, cap)
+        if (j > 0) { m.blood -= j; net -= j; note("  the opposing side spends $j of ${name(m)}'s Blood Markers: -$j to hit"); rollNote("Blood Markers spent by the defending side", m.def.name, -j) }
+    }
+    net = blackHeart(m, net, false, title)
+    val acediaHit = acediaActive && m.id == active?.id
+    if (acediaHit) { acediaActive = false; rollNote("Charm of Acedia: the hit roll is an automatic success", m.def.name, null) }
+    if (!acediaHit) net = blessRoll(m, net, false, title)
+    val taediumRisky = !acediaHit && taediumSwap(m, title, net, alreadyRisky = "RISKY" in w.tags)
+    val rolled = if (acediaHit) null else SuccessRoll.rollDetailed(net, rng)
+    lastHitSum = rolled?.sum ?: 0
+    val ok = rolled == null || SuccessRoll.classify(rolled.sum, spec.critAt) != RollResult.FAILURE
+    taediumOutcome(m, taediumRisky, ok)
+    val steps = listOfNotNull(rolled?.let { successStep("HIT", net, it) })
+    if ("FUMBLE" in w.tags && rolled != null && rolled.sum == 2) {
+        note("  FUMBLE: ${name(m)} drops the ${w.name} at its own feet!")
+        emit(title, m, null, steps, "FUMBLE", Tone.BAD)
+        applyHazardInjury(m, 0, rng, "is caught by its own ${w.name}")
+        checkElimination()
+        return
+    }
+    var direct: Pos? = null
+    val victims: List<ModelState>
+    if (ok) {
+        emit(title, m, null, steps, "HIT", Tone.GOOD)
+        victims = blastHits(at, radius, m).map { it.first }
+    } else {
+        emit(title, m, null, steps, if ("SCATTER" in w.tags) "SCATTER" else "MISS", Tone.BAD)
+        if ("RISKY" in w.tags && m.id == active?.id) { endAct(EndReason.RISKY_FAILED, "RISKY ${w.name}"); note("  RISKY weapon: the failed Success Roll ends the activation") }
+        else if (m.id == active?.id && lanxRisky(m)) lanxFail(m)
+        val best = if ("SCATTER" in w.tags) scatterPoint(m, w, at, radius) else null
+        if (best == null) { if ("SCATTER" !in w.tags) note("${name(m)}'s ${w.name} misses the point"); victims = emptyList() }
+        else { victims = blastVictims(best, radius, m); direct = best }
+    }
+    for (v in victims) if (!over && v.alive) {
+        if (w.id == "murad-bombard" && v.pos == direct) resolveAttack(m, w, v, rng, skipHit = true)
+        else if (w.id == "murad-bombard") { placeDown(v); note("  Echoing Blast: ${name(v)} is thrown Down") }
+        else resolveAttack(m, w, v, rng, skipHit = true)
+    }
+    if ("RELOAD" in w.tags && !act.ended) { endAct(EndReason.RELOAD, w.name); note("  ${name(m)} must reload: activation ends") }
+}
+
 /** A BLAST attack: the Success Roll is made once; on a hit every model in the blast radius takes an Injury Roll. SCATTER turns a miss into a nearby blast. */
 internal fun GameState.blast(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
     infernoDirect = t.id
@@ -239,13 +315,7 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
     var victims: List<ModelState>
     if (hit) victims = blastArea(a, w, t, radius).affected.filter { it.role != AreaRole.TARGET }.map { it.model }
     else if ("SCATTER" in w.tags) {
-        val dist = (7 - lastHitSum).coerceAtLeast(1)
-        // The opponent picks the direction: the visible point that hurts the attacker's side most.
-        val ring = (-dist..dist).flatMap { dx -> (-dist..dist).map { dy -> Pos(t.pos.x + dx, t.pos.y + dy) } }
-            .filter { cheb(it, t.pos) == dist && it.x in 0 until board.width && it.y in 0 until board.height && board.at(it) != Terrain.WALL && board.hasLos(t.pos, it) }
-        val best = ring.maxByOrNull { p -> blastVictims(p, radius, a).sumOf { v -> if (v.side == a.side) cost(v) else -cost(v) } }
-        if (best == null) { note("  scatter finds no point: the attack misses"); return }
-        note("  ${w.name} scatters $dist\" to ${best.x},${best.y}")
+        val best = scatterPoint(a, w, t.pos, radius) ?: return
         victims = blastVictims(best, radius, a)
         direct = best
         // Court p.11: a scattered Burning Inferno counts as a direct hit on the model whose base the point lands on
