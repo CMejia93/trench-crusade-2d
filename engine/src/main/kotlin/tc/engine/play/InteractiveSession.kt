@@ -58,6 +58,7 @@ import tc.engine.sim.moveBudget
 import tc.engine.sim.moveCells
 import tc.engine.sim.movePlan
 import tc.engine.sim.notSimulatedRolls
+import tc.engine.sim.objectiveController
 import tc.engine.sim.planHazards
 import tc.engine.sim.routeTests
 import tc.engine.sim.samaelOdds
