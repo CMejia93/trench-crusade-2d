@@ -362,7 +362,8 @@
    "cost": 0,
    "tags": [
     "POWER",
-    "SPELL"
+    "SPELL",
+    "INNATE"
    ]
   },
   {
@@ -381,7 +382,8 @@
    "cost": 0,
    "tags": [
     "POWER",
-    "SPELL"
+    "SPELL",
+    "INNATE"
    ]
   },
   {
@@ -677,7 +679,8 @@
    "cost": 0,
    "tags": [
     "POWER",
-    "SPELL"
+    "SPELL",
+    "INNATE"
    ]
   },
   {
@@ -686,7 +689,8 @@
    "cost": 0,
    "tags": [
     "POWER",
-    "SPELL"
+    "SPELL",
+    "INNATE"
    ]
   },
   {
@@ -1036,17 +1040,6 @@
    "cost": 0,
    "tags": [
     "ABILITY"
-   ]
-  },
-  {
-   "id": "leader-upgrade",
-   "name": "LEADER",
-   "cost": 5,
-   "tags": [
-    "EQUIPMENT",
-    "KEYWORD:LEADER",
-    "REQ:sorcerer",
-    "ARMOURY:COURT"
    ]
   },
   {

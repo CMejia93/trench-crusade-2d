@@ -239,9 +239,27 @@ class CourtTest {
     }
 
     @Test
+    fun `innate spells of the Hunter and the Hell Knight are never kit to buy (Court p12 p13)`() {
+        // p.13: "A Hunter of the Left-Hand Path always has the Left-Hand Path, Oracle Beast Cloak, and Shadow-Walker Goetic Powers ... It cannot lose
+        // or replace these"; p.12: "A Hell Knight has the Blood Magic Goetic Spell" (the same pattern as the Sorcerer's Burning Inferno, p.11)
+        val innate = mapOf("hunter-left-hand-path" to listOf("left-hand-path", "oracle-beast-cloak", "shadow-walker"), "hell-knight" to listOf("blood-magic"))
+        for ((m, spells) in innate) {
+            val bare = tc.engine.roster.Rosters.bareKey(data, m)
+            assertTrue(data.model(bare).abilities.containsAll(spells), "$m keeps its spells when added bare")
+            for (s in spells) {
+                assertTrue("INNATE" in data.rule(s).tags)
+                assertTrue(s !in tc.engine.roster.Rosters.candidates(data), "$s is not a pick")
+            }
+        }
+    }
+
+    @Test
     fun `sorcerer leader upgrade and hell knight fear upgrade add keywords and cost`() {
-        val sorc = data.model("sorcerer+leader-upgrade")
+        // Court p.11 Auxilia Sorcerer: LEADER is an ability for +5, not Battlekit; an old key with the "leader-upgrade" item reads as it
+        val sorc = data.model("sorcerer+auxilia-sorcerer")
         assertTrue("LEADER" in sorc.keywords)
+        assertEquals(data.model("sorcerer+leader-upgrade").abilities, sorc.abilities)
+        assertTrue("leader-upgrade" !in data.rules && "leader-upgrade" !in tc.engine.roster.Rosters.candidates(data))
         assertEquals(data.totalCost(data.model("sorcerer")) + 5, data.totalCost(sorc))
         val hk = data.model("hell-knight+fear-upgrade")
         assertTrue("FEAR" in hk.keywords)

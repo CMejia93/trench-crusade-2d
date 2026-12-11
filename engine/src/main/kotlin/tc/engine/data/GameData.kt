@@ -63,6 +63,8 @@ class GameData private constructor(
         "poison-stingers" to null, "~poison-stingers" to null, "~fire-stingers" to null, "fire-stingers" to "insectile-stingers-fire",
         // Burning Inferno is the Sorcerer's innate spell (Court p.11), never a bought token: an old key that added it (and so made it a weapon) drops it.
         "burning-inferno" to null, "~burning-inferno" to null,
+        // LEADER for a Sorcerer is the Auxilia Sorcerer ability (Court p.11), not Court Battlekit: the old "leader-upgrade" item becomes it
+        "leader-upgrade" to "auxilia-sorcerer",
     )
 
     fun weapon(id: String) = weapons[id] ?: error("unknown weapon '$id'")
