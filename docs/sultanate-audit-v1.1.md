@@ -74,6 +74,20 @@ Nothing new is "not simulated".
 
 Noticed, not changed: the Sipahi has an ARTIFICIAL Keyword the book does not print; its three Mamluk loadouts (p.12) are reduced to the Great Sword one; the Mamluk's Martial Prowess (no HEAVY on the Great Sword, ASSAULT Jezzail) is not applied; and nothing stops a Sipahi buying more Battlekit.
 
+## Sipahi Automaton Cavalry and Special Battlekit (2026-12-11)
+The Sipahi (p.19) "uses the Mercenary Entry for a Mamluk Faris, but it replaces the MERCENARY Keyword with the SULTANATE Keyword" (Mercenaries p.12).
+
+| # | Rule | Was | Now |
+|---|---|---|---|
+| P1 | Mamluk Faris Keywords: MERCENARY, IGNORE OFF-HAND WEAPON (Mercenaries p.12); the Sipahi swaps MERCENARY for SULTANATE. | SULTANATE, ARTIFICIAL, IGNORE OFF-HAND. | SULTANATE, IGNORE OFF-HAND. 'Ilm al-Mizan no longer stands it up; the Vivisector push and the Horn of Luxuria now affect it. |
+| P2 | "A Mamluk Faris always has" its Battlekit, and a Mercenary "cannot have any other Battlekit" (Mercenaries p.5, p.12). | Nothing stopped extra kit: the Builder offered grenades, the Rocket-Propelled Grenade, Gas Mask, Troop Flag, Medi-kit, Mountaineer Kit, Sniper Scope, Corrosive Ammunition and others. | `Variant.fixedKitOnly` (Defenders of the Iron Wall: the three Sipahi entries): `validate` refuses any kit outside the entry's `fixed`, so `Rosters.options` offers nothing. |
+| P3 | "Either a Great Sword, or a Polearm and a Trench Shield, or a Pistol and a Sword/Axe"; Armour -3 with the Trench Shield. | Only the Great Sword loadout. | Three entries, each 110 ducats with all kit `fixed`: `sipahi-automaton` (Great Sword, base 43), `sipahi-automaton-polearm` (base 38), `sipahi-automaton-pistol` (base 45); one shared 0-1 limit (`groupMax`, `SIPAHI` in `Variants.kt`). Reinforced Armour -2 plus the Trench Shield -1 give -3. Swapping loadouts at the Quartermaster Step is campaign-only. |
+| P4 | Martial Prowess: "The Mamluk's Greatsword does not have the HEAVY Keyword, and the Jezzail ... has the ASSAULT Keyword and Shield Combo stipulation." | Not applied (Armoury Great Sword/Axe with HEAVY, plain Jezzail). | Own profiles `mamluk-great-sword` (no HEAVY: Charge Bonus kept) and `mamluk-jezzail` (ASSAULT: can Shoot after a Charge or Fight; Shield Combo: Polearm, Trench Shield and Jezzail together pass the hand limits); Alchemical Ammunition fits it. Simulated: the engine reads both Keywords. |
+| P5 | Rocket-Propelled Grenade: Special Battlekit, "a piece of Equipment that can be used once ... as a Ranged Weapon" (Rulebook p.73). | In `weapons.json` with the `SPECIAL` tag (backlog asked whether to give it its own kind). | Decided with the user: no new kind. The weapon entry is the profile the simulator shoots with; `SPECIAL` marks Special Battlekit as on the rules.json items; the Brazen Bull may take it and the Homunculus needs the Seal of Solomon (commit121); the Builder lists it under Glory items. Revisit if more Special Battlekit with a weapon profile appears. |
+
+Tests: `SultanateAbilityKitTest` (Keywords, three loadouts at 110 and 0-1, no other Battlekit, Martial Prowess), `GameDataTest` (22 Sultanate entries).
+Book note: the name says "Automaton" but no ARTIFICIAL Keyword is printed; the printed Keywords are followed.
+
 ## Still not simulated
 - **Killing Squad** (a free Fireteam of any two models) and **Enslaved Mind** (a Homunculus in a Fireteam with another model): the Fireteam rules exist (New Antioch) but the Sultanate builder cannot yet assign the team.
 - **Secret Paths** (arrives from a table edge from Turn 2), **Cartography & Geometry** (two models become Infiltrators), **Chemistry & Alchemy** (an Elemental Obstacle terrain piece), **Secrets of Takwin** (a hit may be passed to the Homunculus).

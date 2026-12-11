@@ -255,7 +255,7 @@ VARIANTS = {
    R("Sappers Corps", "0-4 Sultanate Sappers."),
    R("Siege Jezzail Teams", "+1 DICE to a Siege Jezzail attack if a friendly model is within 1\" of the shooter.", False),
    R("Silahdar", "One Silahdar is mandatory: the Yüzbaşı entry with STRONG instead of Mubarizun, and it may take an Alaybozan, an Anqā Guard and Explosive Charges."),
-   R("Sipahi", "Up to 1 Sipahi Automaton Cavalry for 110 ducats, using the Mercenary Mamluk Faris entry with its Battlekit unchangeable."),
+   R("Sipahi", "Up to 1 Sipahi Automaton Cavalry for 110 ducats, using the Mercenary Mamluk Faris entry (SULTANATE instead of MERCENARY): Reinforced Armour, Combat Helmet, a Jezzail with Alchemical Ammunition and one of three loadouts (Great Sword; Polearm and Trench Shield; Pistol and Sword/Axe), and no other Battlekit. Martial Prowess: the Great Sword is not HEAVY, the Jezzail has ASSAULT and Shield Combo."),
   ],
  },
 }

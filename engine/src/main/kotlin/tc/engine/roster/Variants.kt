@@ -56,6 +56,8 @@ data class Variant(
     val noTags: Set<String> = emptySet(),
     /** Entries that share one warband limit: (entry ids, most models) - Hell Knights and Sin Eaters together. */
     val groupMax: List<Pair<Set<String>, Int>> = emptyList(),
+    /** Entries that always have their `fixed` Battlekit and cannot have any other (the Sipahi uses the Mamluk Faris Mercenary entry, Mercenaries p.5 and p.12). */
+    val fixedKitOnly: Set<String> = emptySet(),
     /** Entry -> ducats its Battlekit must add up to at least (Golden Seat of Greed). */
     val minKit: Map<String, Int> = emptyMap(),
     /** Entry -> the variant's own price in place of its usual one. */
@@ -72,6 +74,9 @@ data class Variant(
 
 /** What a model costs in a variant: ducats and Glory Points instead of the entry's own price. [firstOnly]: only the first such model. */
 data class Price(val ducats: Int, val glory: Int, val firstOnly: Boolean = false)
+
+/** The Sipahi Automaton Cavalry entries, one per Mamluk Faris loadout (Sultanate p.19, Mercenaries p.12). */
+val SIPAHI = setOf("sipahi-automaton", "sipahi-automaton-polearm", "sipahi-automaton-pistol")
 
 object Variants {
     val all: List<Variant> = listOf(
@@ -91,9 +96,12 @@ object Variants {
         ),
         Variant("ironwall", "Defenders of the Iron Wall", "Sultanate",
             forbidden = setOf("yuzbasi", "lion-of-jabir", "sultanate-assassin", "master-assassin", "janissary"),
-            own = setOf("silahdar", "janissary-officer", "sipahi-automaton"),
+            own = setOf("silahdar", "janissary-officer") + SIPAHI,
             required = mapOf("silahdar" to 1..1),
-            max = mapOf("sultanate-sapper" to 4, "janissary-officer" to 2, "sipahi-automaton" to 1),
+            max = mapOf("sultanate-sapper" to 4, "janissary-officer" to 2) + SIPAHI.associateWith { 1 },
+            // up to 1 Sipahi (p.19), whichever of the Mamluk Faris's three loadouts it has (Mercenaries p.12)
+            groupMax = listOf(SIPAHI to 1),
+            fixedKitOnly = SIPAHI,
             forbiddenKit = setOf("cloak-of-alamut", "wind-amulet"),
             grants = mapOf("*" to listOf("marksmanship-iron-wall", "siege-jezzail-teams"), "sultanate-sapper" to listOf("sappers-corps")),
             notSimulated = listOf("Grand Cannon gun batteries and Unstoppable Object push", "Anqa Guard, Explosive Charges, Iron Wall Kalkan (Othismos)", "Banner of Desert Wind's LEADER Keyword (as with the Troop Flag)"),

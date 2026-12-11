@@ -118,6 +118,52 @@ class SultanateAbilityKitTest {
         assertEquals(data.totalCost(data.model("silahdar")) + 110, Rosters.cost(data, r))
         assertTrue(errs("silahdar" to 1, "sipahi-automaton" to 1, variant = "ironwall").isEmpty())
         val s = data.model("sipahi-automaton")
-        assertTrue(listOf("jezzail", "great-sword-axe", "reinforced-armour", "alchemical-ammunition", "combat-helmet").all { it in s.fixed }, "the Mamluk Faris always has it")
+        assertTrue(listOf("mamluk-jezzail", "mamluk-great-sword", "reinforced-armour", "alchemical-ammunition", "combat-helmet").all { it in s.fixed }, "the Mamluk Faris always has it")
+    }
+
+    @Test fun `Sipahi has the Mamluk Faris Keywords - SULTANATE replaces MERCENARY, no ARTIFICIAL (p19, Mercenaries p12)`() {
+        for (id in tc.engine.roster.SIPAHI) {
+            val k = data.model(id).keywords
+            assertEquals(listOf("SULTANATE", "IGNORE OFF-HAND"), k, id)
+        }
+    }
+
+    @Test fun `Sipahi has any of the three Mamluk Faris loadouts at 110 ducats, 0-1 in all (Mercenaries p12, p19)`() {
+        val kit = mapOf(
+            "sipahi-automaton" to listOf("mamluk-great-sword"),
+            "sipahi-automaton-polearm" to listOf("polearm", "trench-shield"),
+            "sipahi-automaton-pistol" to listOf("pistol", "sword-axe"),
+        )
+        for ((id, own) in kit) {
+            val m = data.model(id)
+            assertEquals(110, data.totalCost(m), id)
+            assertTrue((own + listOf("mamluk-jezzail", "reinforced-armour", "alchemical-ammunition", "combat-helmet")).all { it in m.fixed && (it in m.weapons || it in m.gear) }, id)
+            assertTrue(errs("silahdar" to 1, id to 1, variant = "ironwall").isEmpty(), "$id: ${errs("silahdar" to 1, id to 1, variant = "ironwall")}")
+        }
+        // "up to 1 Sipahi Automaton Cavalry", whatever its loadout
+        assertTrue(errs("silahdar" to 1, "sipahi-automaton" to 1, "sipahi-automaton-pistol" to 1, variant = "ironwall").isNotEmpty())
+        assertTrue(errs("silahdar" to 1, "sipahi-automaton-polearm" to 2, variant = "ironwall").isNotEmpty())
+    }
+
+    @Test fun `Sipahi cannot have any other Battlekit (Mercenaries p5 and p12)`() {
+        for (extra in listOf("gas-mask", "frag-grenade", "rocket-propelled-grenade", "troop-flag", "medi-kit", "sniper-scope"))
+            assertTrue(errs("silahdar" to 1, "sipahi-automaton+$extra" to 1, variant = "ironwall").any { "other Battlekit" in it }, extra)
+        val r = Roster("t", mapOf("silahdar" to 1, "sipahi-automaton" to 1), 1000, "ironwall", 20)
+        assertTrue(Rosters.options(data, r, "sipahi-automaton").none { it.allowed && !it.has }, "the Builder offers it nothing to buy")
+    }
+
+    @Test fun `Martial Prowess - the Great Sword is not HEAVY, the Jezzail is ASSAULT with Shield Combo (Mercenaries p12)`() {
+        val gs = data.weapons.getValue("mamluk-great-sword"); val jz = data.weapons.getValue("mamluk-jezzail")
+        assertFalse("HEAVY" in gs.tags)
+        assertTrue("ASSAULT" in jz.tags && "SHIELD COMBO" in jz.tags)
+        // the rest of each profile is the Armoury one
+        assertEquals(data.weapons.getValue("great-sword-axe").effects, gs.effects)
+        assertEquals(data.weapons.getValue("jezzail").range, jz.range)
+        assertTrue("mamluk-jezzail" in data.rule("alchemical-ammunition").onlyWeapons)
+        val g = game(Triple(0, "sipahi-automaton", p(1, 1)), Triple(1, "janissary", p(3, 1)))
+        assertFalse(g.noChargeBonus(g.models[0]), "no HEAVY weapon: it keeps its Charge Bonus")
+        assertTrue(g.isAssault(jz))
+        // Polearm, Trench Shield and the Jezzail together: the shield is allowed by Shield Combo on both 2-Handed weapons
+        assertTrue(tc.engine.roster.Loadout.violations(data, data.model("sipahi-automaton-polearm")).isEmpty())
     }
 }

@@ -53,7 +53,7 @@ Hiring lists in the data match the book for these three (Warlock: Court; Sin Eat
 | Observer | 5 ☼ | New Antioch, Pilgrims | Eye of God re-rolls, Temporal Fugue, Voice of God (activate any model). |
 | Mamluk Faris | 4 ☼ | New Antioch, Sultanate | Three loadouts, Automaton Destrier, Sworn Brethren fireteam. |
 
-(The Mamluk is partly represented by the Sultanate variant's Sipahi at 110 ducats, with a fixed Greatsword loadout. The Sipahi entry has SULTANATE ARTIFICIAL but not MERCENARY; whether ARTIFICIAL is right is for the Sultanate audit.)
+(The Mamluk is partly represented by the Sultanate variant's Sipahi at 110 ducats: since 2026-12-11 with all three loadouts, Martial Prowess and the printed Keywords, see `sultanate-audit-v1.1.md` P1-P4.)
 
 Within the simulated factions the missing ones that apply are: New Antioch: Witchburner, Ammo Monk, Anti-Tank Hunter, Combat Biologist, Observer, Mamluk Faris. Sultanate: Combat Biologist, Mamluk Faris. The Sister is Pilgrims-only.
 

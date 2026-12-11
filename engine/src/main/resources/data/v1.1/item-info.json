@@ -1820,6 +1820,32 @@
      "text": "When you deploy a model that has Holy Smoke, you can say that they will consume it. If you do so, until the end of the game the model has the NEGATE FEAR Keyword and -1 INJURY DICE is added to Injury Rolls for attacks that hit it."
     }
    ]
+  },
+  "mamluk-jezzail": {
+   "keywords": [
+    "Assault",
+    "Shield Combo"
+   ],
+   "lore": "These long arms are by far the most common weapons carried by the soldiers of the Sultanate of the Great Iron Wall. Their barrels are smoothbore, which limits their accurate range, but this is more than made up for by the fact that this allows them to be loaded with different types of alchemical ammunition made by the Jabirean Alchemists.",
+   "rules": [
+    {
+     "name": "Martial Prowess",
+     "text": "The Jezzail carried by a Mamluk Faris (and so a Sipahi Automaton Cavalry) has the ASSAULT Keyword and the Shield Combo stipulation (Mercenaries p.12)."
+    }
+   ]
+  },
+  "mamluk-great-sword": {
+   "keywords": [
+    "+1 Injury Dice",
+    "Critical"
+   ],
+   "lore": "Claymores, Zweihanders and even huge battle axes are used in the trenches when bullets fail to stop quick or well-armoured targets. The strikes from these weapons can easily lop off limbs and heads.",
+   "rules": [
+    {
+     "name": "Martial Prowess",
+     "text": "The Mamluk's Greatsword does not have the HEAVY Keyword (Mercenaries p.12)."
+    }
+   ]
   }
  }
 }

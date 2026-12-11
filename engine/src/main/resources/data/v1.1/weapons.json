@@ -53,6 +53,18 @@
    ]
   },
   {
+   "id": "mamluk-jezzail",
+   "name": "Jezzail (Martial Prowess)",
+   "kind": "RANGED",
+   "range": 18,
+   "cost": 7,
+   "hands": 2,
+   "tags": [
+    "ASSAULT",
+    "SHIELD COMBO"
+   ]
+  },
+  {
    "id": "siege-jezzail",
    "name": "Siege Jezzail",
    "kind": "RANGED",
@@ -136,6 +148,26 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 2
+  },
+  {
+   "id": "mamluk-great-sword",
+   "name": "Great Sword (Martial Prowess)",
+   "kind": "MELEE",
+   "cost": 12,
+   "tags": [
+    "CRITICAL"
    ],
    "effects": [
     {

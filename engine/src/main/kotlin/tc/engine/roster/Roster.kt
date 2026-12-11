@@ -614,6 +614,11 @@ object Rosters {
             val kit = (d.weapons.mapNotNull { data.weapons[it]?.cost } + d.gear.distinct().mapNotNull { data.rules[it]?.cost }).sum()
             if (kit < least) err("${d.name}: its Battlekit must cost at least $least ducats in ${v.name} (it costs $kit)")
         }
+        // the Sipahi's Battlekit is the Mamluk Faris's, and a Mercenary "cannot have any other Battlekit" (Mercenaries p.5, p.12)
+        for (d in entries.distinctBy { it.key }) if (d.id in v.fixedKitOnly) {
+            val fixedKit = data.models.getValue(d.id).fixed
+            for (i in (d.weapons + d.gear).distinct().filter { it !in fixedKit }) err("${d.name} cannot have any other Battlekit (${nameOf(i)})")
+        }
         for ((ids, most) in v.groupMax) {
             val n = entries.count { it.id in ids }
             if (n > most) err("${v.name}: at most $most of ${ids.joinToString(" and ") { entryName(it) }} together (you have $n)")

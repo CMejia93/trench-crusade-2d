@@ -11,7 +11,7 @@ class GameDataTest {
     @Test
     fun `bundled data is rules version 1_1 with the Sultanate and Court models`() {
         assertEquals("1.1", data.rulesVersion)
-        assertEquals(20, data.models.values.count { it.faction == "Sultanate" })
+        assertEquals(22, data.models.values.count { it.faction == "Sultanate" })   // the Sipahi has one entry per Mamluk Faris loadout (Mercenaries p.12)
         assertEquals(13, data.models.values.count { it.faction == "Court" })
     }
 
