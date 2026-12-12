@@ -114,6 +114,37 @@
    ],
    "keyword": "HERETIC",
    "alignment": "Fallen"
+  },
+  "Heretic Naval Raiders": {
+   "title": "Heretic Naval Raiders (all warbands)",
+   "summary": "700 ducats for a campaign warband. Heretic Naval Raiders are Fallen and use the HERETIC Faction Keyword.",
+   "rules": [
+    {
+     "name": "Heretic Captain",
+     "text": "A Heretic Naval Raiders warband must include 1 Heretic Captain (p.20)."
+    },
+    {
+     "name": "Fast as Lightning",
+     "text": "+1 DICE to the Risky Success Roll for a model taking a Dash ACTION (p.11)."
+    },
+    {
+     "name": "Unseen Advance",
+     "text": "Up to 3 models without the ELITE Keyword can be given INFILTRATOR for +10 each (p.11)."
+    },
+    {
+     "name": "Heretic Raider Legionnaires",
+     "text": "Heretic Raiders can be upgraded to Legionnaires for +10 (Ranged or Melee +1); never more Legionnaires than Raiders (p.27)."
+    },
+    {
+     "name": "Mercenaries",
+     "text": "The HERETIC Mercenaries (Goetic Warlock, Sin Eater) can be hired."
+    },
+    {
+     "name": "Not simulated",
+     "text": "Puppet Master, Fade ACTION, Abyssal Armour, Leviathan Bell, Infernal Mine, Boarding, Blood Frenzy, Levitate.",
+     "sim": false
+    }
+   ]
   }
  },
  "variants": {

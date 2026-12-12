@@ -64,3 +64,24 @@ class TrenchGhostsSimTest {
         assertEquals(-1, g.hit(0, 1, "sword-axe", "Slow and Creeping"))
     }
 }
+
+/** Heretic Naval Raiders (pp.11, 23): Fast as Lightning, Mist-Shrouded. */
+class NavalRaidersSimTest {
+    private val data = TestShared.data
+    private fun game(vararg ms: Triple<Int, String, Pos>): GameState {
+        val b = Board(30, 8, MutableList(240) { Terrain.OPEN })
+        val models = ms.mapIndexed { i, (side, id, pos) -> ModelState(i, side, i, data.model(id), pos) }
+        return GameState(data, b, models, 5, TestShared.cache, ArrayList()).also { it.choosers[0] = NoChoice; it.choosers[1] = NoChoice }
+    }
+
+    @Test fun `Fast as Lightning - +1 DICE to the Dash roll of every Naval Raider (p11)`() {
+        val g = game(Triple(1, "heretic-raider", Pos(5, 3)), Triple(0, "heretic-trooper", Pos(20, 3)))
+        assertEquals(1, g.lopingDash(g.models[0])); assertEquals(0, g.lopingDash(g.models[1]))
+    }
+
+    @Test fun `Mist-Shrouded - -1 DICE to Ranged Attacks against the Abyssal Commando (p23)`() {
+        val g = game(Triple(0, "trench-pilgrim+pistol+sword-axe", Pos(5, 3)), Triple(1, "abyssal-commando", Pos(8, 3)))
+        val part = { w: String -> g.attackContext(g.models[0], data.weapon(w), g.models[1]).hitParts.filter { "Mist-Shrouded" in it.first }.sumOf { it.second } }
+        assertEquals(-1, part("pistol")); assertEquals(0, part("sword-axe"))
+    }
+}

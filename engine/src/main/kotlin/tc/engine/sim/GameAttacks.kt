@@ -90,6 +90,8 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         if (ranged && a.id == active?.id && act.aimed) add("Aim ACTION" to 2)
         // Stealth Generator (Death Commando, Heretic Legions p.9): -1 DICE to Ranged Attacks that target it
         if (ranged && "stealth-generator" in t.def.abilities) add("Stealth Generator (Death Commando)" to -1)
+        // Mist-Shrouded (Abyssal Commando, Naval Raiders p.23): the same -1 DICE
+        if (ranged && "mist-shrouded" in t.def.abilities) add("Mist-Shrouded (Abyssal Commando)" to -1)
         // Unholy Hymns (Chorister, Heretic Legions p.9): -1 DICE to Success Rolls of enemy models within 8" of a Chorister
         if (models.any { it.side != a.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && cheb(it.pos, aPos) <= 8 }) add("Unholy Hymns (an enemy Chorister within 8\")" to -1)
         // Slow and Creeping (Trench Ghosts, Heretic Legions p.14): -1 DICE to attacks against an enemy that is making a Retreat

@@ -755,6 +755,87 @@
     "name": "Instead of a Chorister",
     "text": "A Trench Ghosts warband can include a Barbed Wire Banshee instead of a Chorister, with the same Profile and Cost (65)."
    }
-  ]
+  ],
+  "heretic-captain": [
+   {
+    "name": "Heretic Captain (p.20)",
+    "text": "A Heretic Naval Raiders warband must include 1 Heretic Captain. Any Battlekit from the Heretic Naval Raiders Armoury."
+   },
+   {
+    "name": "Puppet Master ACTION",
+    "text": "A Risky Success Roll; on a Success make a forced move of up to D6\" with a model within 12\" and in Line of Sight. Not simulated."
+   }
+  ],
+  "abyssal-commando": [
+   {
+    "name": "Battlekit (p.22)",
+    "text": "The only Ranged Weapons it can have are Silenced Pistols and Tormentor Chains, and the only Grenades are Gas Grenades."
+   },
+   {
+    "name": "Mist-Shrouded",
+    "text": "-1 DICE to Ranged Attacks that target it (simulated)."
+   },
+   {
+    "name": "Fade ACTION",
+    "text": "Not simulated."
+   },
+   {
+    "name": "Abyssal Armour",
+    "text": "Reinforced Armour can be upgraded for +5 (not simulated)."
+   }
+  ],
+  "drowned-chorister": [
+   {
+    "name": "Unholy Hymns (p.25)",
+    "text": "-1 DICE to Success Rolls for enemy models within 8\" of one or more Drowned Choristers (simulated for attacks)."
+   },
+   {
+    "name": "Leviathan Bell",
+    "text": "+10: no Risky roll to Climb or Jump, no Injury Roll for a Fall (not simulated)."
+   }
+  ],
+  "heretic-raider": [
+   {
+    "name": "Heretic Raider Legionnaires (p.27)",
+    "text": "+10 each: Ranged or Melee Characteristic +1. Never more Legionnaires than Heretic Raiders."
+   }
+  ],
+  "naval-wretched": [
+   {
+    "name": "Battlekit (p.29)",
+    "text": "Only Battlekit that costs up to 10 ducats; at least 1 Weapon."
+   },
+   {
+    "name": "Law of Hell",
+    "text": "An attack by a Wretched that takes an ELITE enemy Out of Action frees it: it leaves the game and the warband."
+   }
+  ],
+  "anointed-heretic-raider": [
+   {
+    "name": "Battlekit (p.31)",
+    "text": "Always has Reinforced Armour and an Infernal Brand (INNATE, included in the 95); any other Battlekit apart from Armour."
+   }
+  ],
+  "sea-hag": [
+   {
+    "name": "Battlekit (p.33)",
+    "text": "Always has Infernal Bombs; any Battlekit except Ranged Weapons or Grenades; Infernal Mine upgrade +10 (not simulated)."
+   },
+   {
+    "name": "Abiotic Life",
+    "text": "-1 INJURY DICE when hit by a GAS attack."
+   },
+   {
+    "name": "Levitate",
+    "text": "No Risky roll to Climb or Jump, no Injury Roll for a Fall."
+   }
+  ],
+  "goetic-warlock-naval": [
+   {
+    "name": "Goetic Magick in a Heretic Legions warband (not simulated)",
+    "text": "The Warlock pays its spells with BLOOD MARKERS next to enemy models or friendly Wretched instead of SIN MARKERS (Mercenaries p.13)."
+   }
+  ],
+  "sin-eater-naval": []
  }
 }

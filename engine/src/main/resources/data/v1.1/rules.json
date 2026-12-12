@@ -19,7 +19,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ]
   },
   {
@@ -45,7 +46,9 @@
     "ARMOURY:PROCESSION",
     "REQ-PROCESSION:ELITE",
     "ARMOURY:HL",
-    "REQ-HL:ELITE+anointed-heavy-infantry"
+    "REQ-HL:ELITE+anointed-heavy-infantry",
+    "ARMOURY:NAVAL",
+    "REQ-NAVAL:ELITE+anointed-heretic-raider"
    ]
   },
   {
@@ -67,7 +70,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ]
   },
   {
@@ -216,7 +220,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ]
   },
   {
@@ -280,7 +285,8 @@
     "ARMOURY:COURT",
     "HEADGEAR",
     "ARMOURY:SULTANATE",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ]
   },
   {
@@ -295,7 +301,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ]
   },
   {
@@ -345,7 +352,9 @@
     "ARMOURY:PROCESSION",
     "LIMIT-PROCESSION:1",
     "ARMOURY:HL",
-    "LIMIT-HL:1"
+    "LIMIT-HL:1",
+    "ARMOURY:NAVAL",
+    "LIMIT-NAVAL:1"
    ],
    "glory": 1
   },
@@ -357,7 +366,8 @@
     "EQUIPMENT",
     "ARMOURY:COURT",
     "KEYWORD:FEAR",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -373,7 +383,8 @@
    "tags": [
     "EQUIPMENT",
     "ARMOURY:COURT",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ]
   },
   {
@@ -860,7 +871,9 @@
     "ARMOURY:PROCESSION",
     "LIMIT-PROCESSION:1",
     "ARMOURY:HL",
-    "LIMIT-HL:2"
+    "LIMIT-HL:2",
+    "ARMOURY:NAVAL",
+    "LIMIT-NAVAL:2"
    ]
   },
   {
@@ -1336,7 +1349,8 @@
     "ARMOURY:COURT",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ]
   },
   {
@@ -4328,7 +4342,9 @@
     "ARMOURY:HL",
     "REQ-HL:heretic-trooper",
     "LIMIT:3",
-    "UNMODELED"
+    "UNMODELED",
+    "ARMOURY:NAVAL",
+    "REQ-NAVAL:heretic-raider"
    ]
   },
   {
@@ -4338,7 +4354,8 @@
    "tags": [
     "EQUIPMENT",
     "NEGATE FIRE",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ]
   },
   {
@@ -4607,6 +4624,120 @@
    "tags": [
     "POWER",
     "ABILITY"
+   ]
+  },
+  {
+   "id": "shark-tooth-talisman",
+   "name": "Shark Tooth Talisman",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "CONSUMABLE",
+    "NEGATE FEAR",
+    "ARMOURY:NAVAL"
+   ],
+   "effects": [
+    {
+     "stat": "NEGATE_FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "fast-as-lightning",
+   "name": "Fast as Lightning",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "unseen-advance",
+   "name": "Unseen Advance (INFILTRATOR)",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:NAVAL",
+    "LIMIT:3",
+    "KEYWORD:INFILTRATOR"
+   ]
+  },
+  {
+   "id": "mist-shrouded",
+   "name": "Mist-Shrouded",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "fade",
+   "name": "Fade ACTION",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "abyssal-armour",
+   "name": "Abyssal Armour",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:NAVAL",
+    "REQ-NAVAL:abyssal-commando",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "leviathan-bell",
+   "name": "Leviathan Bell",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:NAVAL",
+    "REQ-NAVAL:drowned-chorister",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "infernal-mine",
+   "name": "Infernal Mine",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:NAVAL",
+    "REQ-NAVAL:sea-hag",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "naval-legionnaire-ranged",
+   "name": "Heretic Raider Legionnaire (Ranged +1)",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:NAVAL",
+    "REQ-NAVAL:heretic-raider",
+    "SET-RANGED:1"
+   ]
+  },
+  {
+   "id": "naval-legionnaire-melee",
+   "name": "Heretic Raider Legionnaire (Melee +1)",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:NAVAL",
+    "REQ-NAVAL:heretic-raider",
+    "SET-MELEE:1"
    ]
   }
  ]

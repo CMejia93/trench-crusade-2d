@@ -2776,6 +2776,250 @@
     "FEAR"
    ],
    "max": 1
+  },
+  {
+   "faction": "Heretic Naval Raiders",
+   "id": "heretic-captain",
+   "name": "Heretic Captain",
+   "role": "Leader",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 2,
+   "melee": 2,
+   "baseCost": 80,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "puppet-master",
+    "tough",
+    "fast-as-lightning"
+   ],
+   "keywords": [
+    "HERETIC",
+    "ELITE",
+    "LEADER",
+    "TOUGH"
+   ],
+   "max": 1
+  },
+  {
+   "faction": "Heretic Naval Raiders",
+   "id": "abyssal-commando",
+   "name": "Abyssal Commando",
+   "role": "Infiltrator",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 2,
+   "baseCost": 90,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "fade",
+    "mist-shrouded",
+    "fast-as-lightning"
+   ],
+   "keywords": [
+    "HERETIC",
+    "ELITE",
+    "INFILTRATOR"
+   ],
+   "max": 1
+  },
+  {
+   "faction": "Heretic Naval Raiders",
+   "id": "drowned-chorister",
+   "name": "Drowned Chorister",
+   "role": "Support Elite",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": -2,
+   "melee": 2,
+   "baseCost": 65,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "unholy-hymns",
+    "fear-innate",
+    "fast-as-lightning"
+   ],
+   "keywords": [
+    "HERETIC",
+    "ELITE",
+    "FEAR"
+   ],
+   "max": 1
+  },
+  {
+   "faction": "Heretic Naval Raiders",
+   "id": "heretic-raider",
+   "name": "Heretic Raider",
+   "role": "Troop",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": 0,
+   "baseCost": 30,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "fast-as-lightning"
+   ],
+   "keywords": [
+    "HERETIC"
+   ]
+  },
+  {
+   "faction": "Heretic Naval Raiders",
+   "id": "naval-wretched",
+   "name": "Wretched",
+   "role": "Expendable",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": -1,
+   "melee": -1,
+   "baseCost": 25,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "chattel",
+    "dark-blessing",
+    "law-of-hell",
+    "fast-as-lightning"
+   ],
+   "keywords": [
+    "HERETIC",
+    "UNPROMOTABLE"
+   ]
+  },
+  {
+   "faction": "Heretic Naval Raiders",
+   "id": "anointed-heretic-raider",
+   "name": "Anointed Heretic Raider",
+   "role": "Heavy Troop",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 50,
+   "weapons": [],
+   "gear": [
+    "reinforced-armour",
+    "infernal-brand"
+   ],
+   "abilities": [
+    "fast-as-lightning"
+   ],
+   "keywords": [
+    "HERETIC",
+    "STRONG"
+   ],
+   "armour": 0,
+   "fixed": [
+    "reinforced-armour",
+    "infernal-brand"
+   ],
+   "max": 2
+  },
+  {
+   "faction": "Heretic Naval Raiders",
+   "id": "sea-hag",
+   "name": "Sea Hag",
+   "role": "Artillery",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 0,
+   "melee": -1,
+   "baseCost": 100,
+   "weapons": [
+    "infernal-bomb"
+   ],
+   "gear": [],
+   "abilities": [
+    "abiotic-life",
+    "levitate",
+    "fast-as-lightning"
+   ],
+   "keywords": [
+    "HERETIC",
+    "ARTIFICIAL",
+    "NEGATE FEAR",
+    "NEGATE GAS"
+   ],
+   "max": 1,
+   "fixed": [
+    "infernal-bomb"
+   ]
+  },
+  {
+   "id": "goetic-warlock-naval",
+   "name": "Goetic Warlock (4 Glory)",
+   "faction": "Heretic Naval Raiders",
+   "role": "Mercenary",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "flaying-iron-claws"
+   ],
+   "gear": [
+    "reinforced-armour"
+   ],
+   "abilities": [
+    "fear-innate",
+    "barbed-embrace",
+    "disturbing-presence",
+    "necrotic-gaze",
+    "goetic-portal"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "ARTIFICIAL",
+    "DEMONIC",
+    "FEAR"
+   ],
+   "max": 1,
+   "glory": 4
+  },
+  {
+   "id": "sin-eater-naval",
+   "name": "Sin Eater (6 Glory)",
+   "faction": "Heretic Naval Raiders",
+   "role": "Mercenary",
+   "baseMm": 50,
+   "move": 6,
+   "ranged": null,
+   "melee": 2,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "tenderiser-maul",
+    "tenderiser-maul-crushing"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "combat-helmet"
+   ],
+   "abilities": [
+    "fear-innate",
+    "tough",
+    "devour-the-guilty",
+    "purge",
+    "hunger-for-sin"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "DEMONIC",
+    "FEAR",
+    "STRONG",
+    "TOUGH",
+    "NEGATE SHRAPNEL"
+   ],
+   "max": 1,
+   "glory": 6
   }
  ]
 }

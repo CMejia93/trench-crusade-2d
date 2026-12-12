@@ -2531,6 +2531,60 @@
      "text": "Enemy models that Activate within 12\" of the wearer, in Line of Sight and reachable without Dangerous terrain, Climbing, Jumping, Jumping Down or a Diving Charge, must take a Charge ACTION at it as their first ACTION."
     }
    ]
+  },
+  "boarding-axe": {
+   "keywords": [
+    "1-Handed",
+    "Melee",
+    "Armour Piercing",
+    "Critical",
+    "Risky"
+   ],
+   "lore": "Raider boarding axes feature serrated blades to bite deep into hulls or rails.",
+   "rules": [
+    {
+     "name": "Boarding (not simulated)",
+     "text": "Add +1 DICE to Risky Success Rolls for friendly models with this special rule that are attempting to Climb a sheer surface."
+    }
+   ]
+  },
+  "hull-drill": {
+   "keywords": [
+    "1-Handed",
+    "Melee",
+    "Critical",
+    "Held",
+    "Ignore Armour",
+    "Risky"
+   ],
+   "lore": "The hull drill is a favoured tool of the Abyssal Commandos.",
+   "rules": []
+  },
+  "wreckers-torch": {
+   "keywords": [
+    "2-Handed",
+    "Melee",
+    "Armour Piercing",
+    "Block",
+    "Cumbersome",
+    "Fire",
+    "Shield Combo"
+   ],
+   "lore": "Fuelled by fires drawn from the River Phlegethon, the wrecker's torch burns endlessly with a hellish glow.",
+   "rules": []
+  },
+  "shark-tooth-talisman": {
+   "keywords": [
+    "Consumable",
+    "Negate Fear"
+   ],
+   "lore": "The fiercest raiders style talismans made from sharks' teeth.",
+   "rules": [
+    {
+     "name": "Blood Frenzy (not simulated)",
+     "text": "Once during a game: if any model within 1\" of the wearer has 1 or more BLOOD MARKERS, +1 DICE to its Melee Attacks for the rest of its Activation."
+    }
+   ]
   }
  }
 }

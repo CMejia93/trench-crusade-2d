@@ -223,7 +223,7 @@ object Rosters {
     }
 
     /** The faction's name in data tags (`ARMOURY:NA`, `OPTION:TP`, `LIMIT-SULTANATE:`, `REQ-COURT:`). */
-    fun factionTag(faction: String) = when (faction) { "New Antioch" -> "NA"; "Trench Pilgrims" -> "TP"; "Heretic Legions" -> "HL"; else -> faction.uppercase() }
+    fun factionTag(faction: String) = when (faction) { "New Antioch" -> "NA"; "Trench Pilgrims" -> "TP"; "Heretic Legions" -> "HL"; "Heretic Naval Raiders" -> "NAVAL"; else -> faction.uppercase() }
 
     /**
      * The "X only" restriction of an item in the armoury of faction `tag`: its `REQ-<tag>:` list, else its `REQ:` list. The Trench Pilgrims' restrictions
@@ -231,7 +231,7 @@ object Rosters {
      * Procession of the Sacred Affliction's (`REQ-PROCESSION:`).
      */
     fun reqOf(tags: List<String>, tag: String): List<String>? =
-        (tags.firstOrNull { it.startsWith("REQ-$tag:") } ?: if (tag == "TP" || tag == "PROCESSION" || tag == "HL") null else tags.firstOrNull { it.startsWith("REQ:") })?.substringAfter(':')?.split('+')
+        (tags.firstOrNull { it.startsWith("REQ-$tag:") } ?: if (tag == "TP" || tag == "PROCESSION" || tag == "HL" || tag == "NAVAL") null else tags.firstOrNull { it.startsWith("REQ:") })?.substringAfter(':')?.split('+')
 
     /**
      * Is `id` in a list this model may buy from (Rulebook p.43: a warband buys from its Faction's Armoury Tables, "X only" stipulations aside)? The faction's
@@ -371,6 +371,17 @@ object Rosters {
             val troopers = entries.count { it.id == "heretic-trooper" } - leg
             if (leg > troopers) err("Heretic Legionnaires: no more Legionnaires than Heretic Troopers ($leg for $troopers)")
         }
+        // "A Heretic Naval Raiders Warband must include 1 Heretic Captain" (p.20); Legionnaires (p.27); Unseen Advance (p.11); Abyssal Armour (p.22)
+        if (faction0 == "Heretic Naval Raiders") {
+            val n = entries.count { it.id == "heretic-captain" }; if (n != 1 && variant?.id != "choir") err("A Heretic Naval Raiders warband must include 1 Heretic Captain (you have $n)")
+            val leg = entries.count { it.id == "heretic-raider" && ("naval-legionnaire-ranged" in it.abilities || "naval-legionnaire-melee" in it.abilities) }
+            val raiders = entries.count { it.id == "heretic-raider" } - leg
+            if (leg > raiders) err("Heretic Raider Legionnaires: no more Legionnaires than Heretic Raiders ($leg for $raiders)")
+            for (d in entries.distinctBy { it.key }) {
+                if ("unseen-advance" in d.abilities && "ELITE" in data.models.getValue(d.id).keywords) err("${d.name}: Unseen Advance is only for models without the ELITE Keyword")
+                if ("abyssal-armour" in d.abilities && "reinforced-armour" !in d.gear) err("${d.name}: Abyssal Armour is an upgrade of Reinforced Armour")
+            }
+        }
         // Shepherds and Lambs (Blessed Flock, Procession p.44): 1 Lazarist Castigator for each 2 Lazarist Communicants or part thereof
         if (variant?.id == "flock") { val c = entries.count { it.id == "lazarist-communicant" }; val k = entries.count { it.id == "lazarist-castigator" }
             if (k < (c + 1) / 2) err("Shepherds and Lambs: $c Lazarist Communicants need ${(c + 1) / 2} Lazarist Castigators (you have $k)") }
@@ -480,7 +491,7 @@ object Rosters {
             val given = v0?.grants?.values?.flatten()?.toSet() ?: emptySet()
             val kitTokens = d.key.split('+').drop(1).filter { it !in given && (it.removePrefix("~") in data.weapons || it.startsWith("~")) }
             if (faction == "Sultanate") sultanate(data, d, variant, ::err)
-            else if (faction == "Trench Pilgrims" || faction == "Procession" || faction == "Heretic Legions") pilgrims(data, d, variant, ::err)
+            else if (faction == "Trench Pilgrims" || faction == "Procession" || faction == "Heretic Legions" || faction == "Heretic Naval Raiders") pilgrims(data, d, variant, ::err)
             else if (kitTokens.any { !it.startsWith("~") }) warn("${d.name}: kit changed from the standard loadout; the $faction armoury restrictions are not checked")
         }
         if (faction == "New Antioch" || faction == "Court") for (d in entries.distinctBy { it.key }) {
@@ -586,7 +597,7 @@ object Rosters {
         val base = data.models.getValue(d.id)
         fun name(id: String) = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
         val tag = factionTag(d.faction)
-        val fname = when (tag) { "TP" -> "Trench Pilgrims"; "HL" -> "Heretic Legions"; else -> "Procession of the Sacred Affliction" }
+        val fname = when (tag) { "TP" -> "Trench Pilgrims"; "HL" -> "Heretic Legions"; "NAVAL" -> "Heretic Naval Raiders"; else -> "Procession of the Sacred Affliction" }
         // the Procession's entries that print the Trench Pilgrims' Battlekit sentences
         val role = d.id.removePrefix("procession-").let { if (it == "lazarist-communicant") "communicant" else it }
         val given = (variant?.grants?.get("*").orEmpty() + variant?.grants?.get(d.id).orEmpty()).toSet()
@@ -649,7 +660,7 @@ object Rosters {
                 if (d.gear.any { "ARMOUR" in (data.rules[it]?.tags ?: emptyList()) }) err("${d.name}: a model with Wrath of God cannot have Armour")
             }
         }
-        if (tag == "HL") legions(data, d, bought, ::name, err)
+        if (tag == "HL" || tag == "NAVAL") legions(data, d, bought, ::name, err)
         // a Bayonet needs a weapon with a Bayonet Lug (Rulebook); the Procession's Flamethrowers have one (p.12)
         if ("bayonet" in d.weapons && d.weapons.none { w -> data.weapons[w]?.tags?.let { "BAYONET LUG" in it || "BAYONET LUG-$tag" in it } == true }) err("${d.name}: a Bayonet needs a weapon with a Bayonet Lug")
         // Martyrdom Pills: not on a base larger than 32mm (Rulebook p.40), and no effect on a Martyr Penitent (p.11)
@@ -663,21 +674,23 @@ object Rosters {
         fun grenade(id: String) = data.weapons[id]?.let { "GRENADE" in it.tags } == true
         when (d.id) {
             // "The only Ranged Weapons they can have are Silenced Pistols and Tormentor Chains, and the only Grenades they can have are Gas Grenades" (p.9)
-            "death-commando" -> for (id in d.weapons.distinct()) {
-                if (ranged(id) && id != "silenced-pistol" && id != "tormentor-chain") err("${d.name}: the only Ranged Weapons a Death Commando can have are Silenced Pistols and Tormentor Chains")
-                if (grenade(id) && id != "gas-grenade") err("${d.name}: the only Grenades a Death Commando can have are Gas Grenades")
+            // (the Abyssal Commando prints the same sentence, Naval Raiders p.22)
+            "death-commando", "abyssal-commando" -> for (id in d.weapons.distinct()) {
+                if (ranged(id) && id != "silenced-pistol" && id != "tormentor-chain") err("${d.name}: the only Ranged Weapons a ${d.name} can have are Silenced Pistols and Tormentor Chains")
+                if (grenade(id) && id != "gas-grenade") err("${d.name}: the only Grenades a ${d.name} can have are Gas Grenades")
             }
             // "any Battlekit ... that costs up to 10 ducats. A Wretched must have at least 1 Weapon" (p.11)
-            "legion-wretched" -> {
+            "legion-wretched", "naval-wretched" -> {
                 for (id in bought) if (data.itemCost(d.faction, id) > 10 || data.itemGlory(d.faction, id) > 0) err("${d.name}: only Battlekit that costs up to 10 ducats, not ${name(id)}")
                 if (d.weapons.none { data.weapons[it]?.tags?.contains("ABILITY-ATTACK") != true }) err("${d.name} must have at least 1 Weapon")
             }
             // "... apart from Armour" (p.11)
-            "anointed-heavy-infantry" -> for (id in bought) if ("ARMOUR" in (data.rules[id]?.tags ?: emptyList())) err("${d.name} cannot have other Armour (${name(id)})")
+            "anointed-heavy-infantry", "anointed-heretic-raider" -> for (id in bought) if ("ARMOUR" in (data.rules[id]?.tags ?: emptyList())) err("${d.name} cannot have other Armour (${name(id)})")
             // "... except for Ranged Weapons or Grenades" (p.12)
-            "artillery-witch" -> for (id in bought) if (ranged(id) || grenade(id)) err("${d.name} cannot have Ranged Weapons or Grenades (${name(id)})")
+            "artillery-witch", "sea-hag" -> for (id in bought) if (ranged(id) || grenade(id)) err("${d.name} cannot have Ranged Weapons or Grenades (${name(id)})")
             // "It cannot have any other Battlekit" (p.13)
             "war-wolf" -> for (id in bought) err("${d.name} cannot have any other Battlekit (${name(id)})")
+            "heretic-raider" -> if ("naval-legionnaire-ranged" in d.abilities && "naval-legionnaire-melee" in d.abilities) err("${d.name}: a Legionnaire raises either its Ranged or its Melee Characteristic, not both")
             "heretic-trooper" -> if ("legionnaire-ranged" in d.abilities && "legionnaire-melee" in d.abilities) err("${d.name}: a Legionnaire raises either its Ranged or its Melee Characteristic, not both")
         }
     }

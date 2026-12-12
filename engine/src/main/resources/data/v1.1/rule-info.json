@@ -836,6 +836,42 @@
   "gas-bombs-witch": {
    "name": "Gas Bombs",
    "text": "Knights of Avarice (p.15): the Artillery Witch's Infernal Bombs are replaced with Gas Bombs, included in its cost."
+  },
+  "fast-as-lightning": {
+   "name": "Fast as Lightning",
+   "text": "Heretic Naval Raiders (p.11): add +1 DICE to the Risky Success Roll for a model taking a Dash ACTION."
+  },
+  "unseen-advance": {
+   "name": "Unseen Advance (INFILTRATOR)",
+   "text": "Heretic Naval Raiders (p.11): up to 3 models without the ELITE Keyword can be given the INFILTRATOR Keyword for +10 ducats each."
+  },
+  "mist-shrouded": {
+   "name": "Mist-Shrouded",
+   "text": "Abyssal Commando (p.23): add -1 DICE to Ranged Attacks that target an Abyssal Commando."
+  },
+  "fade": {
+   "name": "Fade ACTION",
+   "text": "Abyssal Commando (p.23): in contact with water terrain or terrain at least 1/2\" high, a Risky Success Roll at +1 DICE; on a Success enemies cannot target it with Ranged Attacks or Charges until it moves, attacks, or an enemy moves within 1.5\" (BLAST still hits it). Not simulated."
+  },
+  "abyssal-armour": {
+   "name": "Abyssal Armour",
+   "text": "Abyssal Commando (p.22): Reinforced Armour can be upgraded to Abyssal Armour for +5: water terrain counts as Open terrain, and the Fade ACTION counts as Cover in it. Not simulated."
+  },
+  "leviathan-bell": {
+   "name": "Leviathan Bell",
+   "text": "Drowned Chorister (p.25): for +10, no Risky Success Roll to Climb or Jump and no Injury Roll for a Fall. Not simulated."
+  },
+  "infernal-mine": {
+   "name": "Infernal Mine",
+   "text": "Sea Hag (pp.33-34): for +10 an Infernal Bomb can be left as a mine after scatter and detonated when an enemy finishes a move within 3\" or with a Detonate ACTION; 1 mine in play at a time. Not simulated."
+  },
+  "naval-legionnaire-ranged": {
+   "name": "Heretic Raider Legionnaire (Ranged +1)",
+   "text": "Heretic Raiders (p.27): a Legionnaire for +10, Ranged Characteristic +1."
+  },
+  "naval-legionnaire-melee": {
+   "name": "Heretic Raider Legionnaire (Melee +1)",
+   "text": "Heretic Raiders (p.27): a Legionnaire for +10, Melee Characteristic +1."
   }
  }
 }

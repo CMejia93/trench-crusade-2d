@@ -12,7 +12,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "hands": 1
   },
@@ -33,7 +34,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "hands": 1
   },
@@ -156,7 +158,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -231,7 +234,8 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "BAYONET LUG-PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -251,7 +255,8 @@
     "Sultanate": 3,
     "Trench Pilgrims": 2,
     "Procession": 2,
-    "Heretic Legions": 3
+    "Heretic Legions": 3,
+    "Heretic Naval Raiders": 3
    },
    "hands": 2
   },
@@ -337,7 +342,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -359,7 +365,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -383,7 +390,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -449,7 +457,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "hands": 1
   },
@@ -468,7 +477,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -495,7 +505,8 @@
     "HEAVY",
     "ARMOURY:NA",
     "ARMOURY:COURT",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -514,7 +525,8 @@
    "limit": 1,
    "limitBy": {
     "New Antioch": 1,
-    "Heretic Legions": 2
+    "Heretic Legions": 2,
+    "Heretic Naval Raiders": 2
    },
    "hands": 2
   },
@@ -564,7 +576,8 @@
    "tags": [
     "FIRE",
     "ARMOURY:COURT",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -575,13 +588,16 @@
    "limit": 3,
    "hands": 2,
    "limitBy": {
-    "Heretic Legions": 2
+    "Heretic Legions": 2,
+    "Heretic Naval Raiders": 2
    },
    "costBy": {
-    "Heretic Legions": 0
+    "Heretic Legions": 0,
+    "Heretic Naval Raiders": 0
    },
    "gloryBy": {
-    "Heretic Legions": 1
+    "Heretic Legions": 1,
+    "Heretic Naval Raiders": 1
    }
   },
   {
@@ -739,18 +755,22 @@
     "FOCUSED FIRE",
     "BAYONET LUG",
     "ARMOURY:NA",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "limitBy": {
     "New Antioch": 1,
-    "Heretic Legions": 2
+    "Heretic Legions": 2,
+    "Heretic Naval Raiders": 2
    },
    "hands": 2,
    "costBy": {
-    "Heretic Legions": 0
+    "Heretic Legions": 0,
+    "Heretic Naval Raiders": 0
    },
    "gloryBy": {
-    "Heretic Legions": 2
+    "Heretic Legions": 2,
+    "Heretic Naval Raiders": 2
    }
   },
   {
@@ -765,7 +785,8 @@
     "ARMOURY:NA",
     "SHIELD COMBO",
     "BAYONET LUG",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -793,7 +814,8 @@
     "ARMOURY:NA",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "hands": 2
   },
@@ -820,7 +842,8 @@
     "HEAVY",
     "SHRAPNEL",
     "ARMOURY:NA",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -829,7 +852,8 @@
    ],
    "limitBy": {
     "New Antioch": 2,
-    "Heretic Legions": 2
+    "Heretic Legions": 2,
+    "Heretic Naval Raiders": 2
    },
    "hands": 2
   },
@@ -884,16 +908,19 @@
     "ARMOURY:NA",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "limitBy": {
     "New Antioch": 2,
     "Sultanate": 1,
-    "Heretic Legions": 1
+    "Heretic Legions": 1,
+    "Heretic Naval Raiders": 1
    },
    "hands": 2,
    "costBy": {
-    "Trench Pilgrims": 0
+    "Trench Pilgrims": 0,
+    "Heretic Naval Raiders": 50
    },
    "gloryBy": {
     "Trench Pilgrims": 2
@@ -911,7 +938,8 @@
     "ARMOURY:NA",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "hands": 2
   },
@@ -969,7 +997,8 @@
     "BAYONET LUG",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "limitBy": {
     "New Antioch": 2
@@ -978,12 +1007,14 @@
    "costBy": {
     "Trench Pilgrims": 0,
     "Procession": 0,
-    "Heretic Legions": 0
+    "Heretic Legions": 0,
+    "Heretic Naval Raiders": 25
    },
    "gloryBy": {
     "Trench Pilgrims": 2,
     "Procession": 2,
-    "Heretic Legions": 2
+    "Heretic Legions": 2,
+    "Heretic Naval Raiders": 0
    }
   },
   {
@@ -999,7 +1030,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "hands": 0
   },
@@ -1043,7 +1075,8 @@
     "ARMOURY:NA",
     "FUMBLE",
     "ARMOURY:SULTANATE",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -1073,7 +1106,8 @@
     "ARMOURY:COURT",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -1131,7 +1165,8 @@
     "ARMOURY:COURT",
     "REQ-COURT:yoke-fiend+yoke-fiend-muzzled+wretched+wretched-arquebus",
     "ARMOURY:SULTANATE",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "hands": 2
   },
@@ -1260,7 +1295,8 @@
     "FUMBLE",
     "ARMOURY:SULTANATE",
     "ARMOURY:COURT",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -2495,7 +2531,8 @@
    "tags": [
     "CRITICAL",
     "HEAVY",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -2511,7 +2548,8 @@
     }
    ],
    "limitBy": {
-    "Heretic Legions": 1
+    "Heretic Legions": 1,
+    "Heretic Naval Raiders": 1
    },
    "hands": 2
   },
@@ -2526,7 +2564,9 @@
     "PISTOL",
     "ARMOURY:HL",
     "REQ-HL:ELITE",
-    "UNMODELED"
+    "UNMODELED",
+    "ARMOURY:NAVAL",
+    "REQ-NAVAL:ELITE"
    ],
    "hands": 1
   },
@@ -2541,7 +2581,9 @@
     "FIRE",
     "ARMOURY:HL",
     "REQ-HL:ELITE",
-    "UNMODELED"
+    "UNMODELED",
+    "ARMOURY:NAVAL",
+    "REQ-NAVAL:ELITE"
    ],
    "effects": [
     {
@@ -2559,7 +2601,9 @@
    "tags": [
     "RISKY",
     "ARMOURY:HL",
-    "REQ-HL:ELITE"
+    "REQ-HL:ELITE",
+    "ARMOURY:NAVAL",
+    "REQ-NAVAL:ELITE"
    ],
    "effects": [
     {
@@ -2568,7 +2612,8 @@
     }
    ],
    "limitBy": {
-    "Heretic Legions": 2
+    "Heretic Legions": 2,
+    "Heretic Naval Raiders": 2
    },
    "hands": 1
   },
@@ -2583,7 +2628,9 @@
     "CUMBERSOME",
     "ARMOURY:HL",
     "REQ-HL:death-commando",
-    "UNMODELED"
+    "UNMODELED",
+    "ARMOURY:NAVAL",
+    "REQ-NAVAL:abyssal-commando"
    ],
    "effects": [
     {
@@ -2739,6 +2786,72 @@
    "limitBy": {
     "Heretic Legions": 2
    },
+   "hands": 2
+  },
+  {
+   "id": "boarding-axe",
+   "name": "Boarding Axe",
+   "kind": "MELEE",
+   "cost": 10,
+   "tags": [
+    "ARMOUR PIERCING",
+    "CRITICAL",
+    "RISKY",
+    "ARMOURY:NAVAL"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR_PIERCING"
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "hull-drill",
+   "name": "Hull Drill",
+   "kind": "MELEE",
+   "cost": 20,
+   "tags": [
+    "CRITICAL",
+    "HELD",
+    "RISKY",
+    "ARMOURY:NAVAL",
+    "REQ-NAVAL:abyssal-commando"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_ARMOUR"
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "wreckers-torch",
+   "name": "Wrecker's Torch",
+   "kind": "MELEE",
+   "cost": 15,
+   "tags": [
+    "ARMOUR PIERCING",
+    "BLOCK",
+    "CUMBERSOME",
+    "FIRE",
+    "SHIELD COMBO",
+    "ARMOURY:NAVAL",
+    "REQ-NAVAL:ELITE"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR_PIERCING"
+    }
+   ],
    "hands": 2
   }
  ]
