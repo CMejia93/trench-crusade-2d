@@ -11,7 +11,7 @@ import tc.engine.sim.GameState.Mercurial
 // GameState, part: sins, blessings and faction mechanics (Saint auras, Blessing Markers, Weregild thresholds, Lanx, Parted Paths, Totemic Sin, Taedium Operandi, unsummoning, Petty Noble, Mercurial Blade, Altars of Torment, Blood and Sin Marker pools). See docs/agent-reference.md, "sim/ file layout".
 
 // ---------- Desecrated Saint auras (the Sin is carried by the aura ability) ----------
-internal fun GameState.saintsWith(aura: String) = models.filter { it.alive && aura in it.def.abilities }
+internal fun GameState.saintsWith(aura: String): List<ModelState> = if (!anyoneHas(aura)) emptyList() else models.filter { it.alive && aura in abilitySet(it) }
 /** Seething Heat (Wrath): +1 DICE on Melee Attacks and Dash rolls within 8" of a friendly Desecrated Saint, the Saint included. */
 fun GameState.wrathAura(m: ModelState) = if (saintsWith("seething-heat").any { it.side == m.side && within(it, m, 8) }) 1 else 0
 /** Penetrating Gaze (Lust): enemies within 4" of the Saint add no -INJURY MODIFIER from armour (IMPERVIOUS armour still counts). */
@@ -100,7 +100,7 @@ internal fun GameState.lanxPull(m: ModelState, rng: Rng) {
         var moved = 0
         while (moved < 3 && !over && t.alive && !near(t, m) && t.status != Status.OUT) {
             val here = cheb(t.pos, m.pos)   // the pull steps cell by cell towards the carrier
-            val next = board.neighbors(t.pos).filter { n -> board.passable(n) && !crowded(n, t) && !board.dangerous(n) && !climbs(t.pos, n) && !falls(t.pos, n) && cheb(n, m.pos) < here }
+            val next = board.neighbors(t.pos).filter { n -> board.passable(n) && !crowded(n, t) && fits(n, t) && !board.dangerous(n) && !climbs(t.pos, n) && !falls(t.pos, n) && cheb(n, m.pos) < here }
                 .minWithOrNull(compareBy({ cheb(it, m.pos) }, { Math.abs(it.x - m.pos.x) + Math.abs(it.y - m.pos.y) })) ?: break
             if (!forcedStep(t, next, rng)) break
             moved++

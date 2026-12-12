@@ -208,6 +208,19 @@ Models still stand on cell centres; every rule distance between models now goes 
 
 Speed after P2 (same two runs as the baseline): Scenario I 98.6 s (10 games/s, was 8), the big-base skirmish 137.4 s (7 games/s, was 9): 1.34x slower at worst, inside the 2x budget.
 
+## P3a + P3b: bases on real points, movement in hundredths (delivered)
+
+Placement alone (P3a) could not ship with models on cell centres: a 32 mm base (radius 0.63") on a cell centre is only 0.5" from a wall face, so every 32 mm or larger model would have been kept out of every cell beside a wall, cliff or obstacle. P3a and P3b ship together.
+- **Positions**: `ModelState.at: Pt` is where the centre of the base stands; `pos` is the cell under it (setting `pos` places the base on its best spot in that cell). Searches, actions and the app stay cell based; each cell offers 16 stand spots a quarter inch apart (`ClearanceMap.spots`).
+- **Stand spot** (`GameState.standAt`): the spot nearest the cell centre where the base fits the terrain (`ClearanceMap.canStop`, P1) and overlaps no other base; leaning toward a point (a charge toward its target) uses the spots within a lattice step of the centre first, so a route is never stretched by more than about a third of an inch. A big base still stands flush against a wall (a 50 mm Praetor in the cell beside a wall stands 0.98" from it, not in it).
+- **Placement** (p.15): `fits` = some spot of the cell fits the terrain; `squeezes` = half the base passes (p.19 openings); `crowded` = no spot clear of the other bases (discs, not the old `clearance` cells); `whollyIn` for deployment zones (p.77). Moves, retreats, charges, evades, forced moves, Blow Back, drags, Lanx, releases, portals and deployment all end only where the base fits. A move that stops part way (failed climb, fall, mine) backs up to the last cell where the base stands clear. The invariant check now tests the real spot (`standsClear`).
+- **Measuring from the real spot**: `gapIn`, `apart`, `within`, `toPoint`, `toCell`, `blastReach` use `at`; for a cell a model is not on, `ptOf` gives the spot nearest the other model (fast, terrain only). `touch` (would a model ending a move here be within 1") uses the spot nearest the centre, where a move puts it; `reaches` (charge success, p.18) uses the spot nearest the target, where a charge puts it. `contact` = can stand within `Geometry.CONTACT` (0.3") of the other base.
+- **Movement in hundredths** (p.17): `stepCost` is 100 across a cell side, 141 across a corner, doubled on Difficult ground, a climb its height ×100. Over plain level ground the search measures straight runs (Theta\*: a cell may take the straight line from the cell before its parent when every step of the line is plain), so routes are any-angle, never longer than the grid and never shorter than a tape measure. `Plan.cum`/`len`/`needH` are hundredths; `Plan.cost`/`need` are whole inches rounded up (screens and logs). Split moves keep the fractions (`act.moveLeft`/`dashLeft` in hundredths, `moveBudgetH`); `moveBudget()`/`dashBudget()` are whole inches rounded down for the app. FLYING moves and charges measure the straight line.
+- The public cell APIs (`moveCells(m, inches)`, `movePlan(budget = inches)`, `chargeWraps(spare = inches)`) keep inches; `...H` variants take hundredths.
+- Not yet: jumping over gaps (P3c), LoS and cover from bodies (P4), dragging a free point in the UI (P5). Base sizes off still counts every model as 25 mm.
+
+Speed after P3a+P3b (same two runs, 1,000 games): Scenario I 139.4 s (7 games/s; baseline 122.0 s, 1.14x), the big-base skirmish 170.6 s (5 games/s; baseline 102.9 s, 1.66x). Inside the 2x budget. The hot paths are `ptOf`/`standAt` and `crowded`; `Board.clearanceFor` keeps the maps in an array by base size, `saintsWith` skips auras nobody carries.
+
 ## Changed expectations
 
 | Test | Was | Now | Rule |
@@ -221,3 +234,17 @@ Speed after P2 (same two runs as the baseline): Scenario I 98.6 s (10 games/s, w
 | `BaseSizesTest` large model | no Move ends 2 cells (Chebyshev) from a Praetor | no Move ends within 1" between the bases (diagonal cells 2 off are 1.22" away and now allowed) | p.17 |
 | `MovementTest` charge chance | the chance uses the cost to base contact (11") | uses `need`, the cost to within 1" (10") | p.18 |
 | `CourtTest` Tormentor Chain | stops within 1" | still passes: now drags into base contact | p.36 |
+| `AllyMovementTest` corridor | 1" corridor (3 rows, middle open) | 2" corridor: a 32 mm Janissary (1.26") cannot stop in a 1" corridor | p.15 placement, p.19 openings |
+| `BasePlacementTest` (new, P3a) Praetor beside a wall | could not stop in the cell beside the wall | stands flush (its spot keeps the whole base out of the wall) | p.15 |
+| `BaseSizesTest` crowding | (13,5) beside a 50 mm Praetor crowded for a 32 mm base | the diagonal cell has a spot clear of the Praetor; (13,4) is crowded | p.15 bases may not overlap (and may touch) |
+| `BaseSizesTest` deployment | (0,3) taken by a Praetor at (1,4) | (0,3) has a clear spot; (0,4) is taken | p.15, p.77 |
+| `DeployFootprintTest` Praetor next to a Yoke Fiend | no cell within 1 (Chebyshev) | no cell sharing a side; a diagonal cell leaves room | p.15 |
+| `BlessingAssaultTest` All are Beneath Me | Praetor on a 1"x1" 3" pillar | on a 4"x3" platform: a 50 mm base cannot stand on a 1" pillar | p.15 (more than half supported) |
+| `RulebookV11Test` interposing corridor | 3" wide | 5" wide: in 3" a 32 mm base could not pass a 25 mm one at all | p.15, p.18 |
+| `SkirmisherTest` interposed friend | corridor 2 cells wide | 4 cells wide, same reason | p.15, p.18 |
+| `SkirmisherTest` charge odds after an evade | 2/3 (needs 8", 9", 10") | 5/6 (needs 7", 8", 9": base to base, success within 1") | p.18 |
+| `RulebookV11Test`, `CourtTest` `stepCost` | 3, 1, 2 (inches) | 300, 100, 200 (hundredths) | p.17 |
+| `GluttonyTest` Indolent Elites | `Plan(cum = 9)` | `Plan(cum = 900)` | units |
+| `MovementCostOracleTest` | equal to the grid oracle | between a tape measure from the start and the grid cost (one hundredth of rounding a step); the oracle also skips cells the base cannot pass | p.17 any angle |
+| `SplitMoveSessionTest` | a cell 2 away (Chebyshev) costs 2" | a cell 2 away in a straight line (a diagonal is 1.41" a step) | p.17 |
+| `SplitDashSessionTest` | budgets add up in whole inches | steps shown rounded up, what is left rounded down: may differ by 1 after two steps; seed 2 for the Black Heart case (seed 3 now fails the first Risky Dash) | p.17 |

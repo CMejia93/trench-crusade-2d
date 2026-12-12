@@ -17,7 +17,7 @@ data class Pt(val x: Int, val y: Int) {
     val cell: Pos get() = Pos(Math.floorDiv(x, Geometry.UNIT), Math.floorDiv(y, Geometry.UNIT))
 
     /** Straight-line distance in inches. */
-    fun distTo(o: Pt): Double = hypot((x - o.x).toDouble(), (y - o.y).toDouble()) / Geometry.UNIT
+    fun distTo(o: Pt): Double { val dx = (x - o.x).toDouble(); val dy = (y - o.y).toDouble(); return sqrt(dx * dx + dy * dy) / Geometry.UNIT }
 
     companion object {
         fun centreOf(c: Pos) = Pt(c.x * Geometry.UNIT + Geometry.UNIT / 2, c.y * Geometry.UNIT + Geometry.UNIT / 2)
@@ -37,6 +37,8 @@ object Geometry {
     const val EPS = 0.01
     /** Spacing of the [ClearanceMap] lattice, in hundredths: a quarter inch (it includes every cell centre). */
     const val LATTICE = 25
+    /** Bases this close (inches) count as in base contact when placed on the [LATTICE]: the spot nearest the other base may be up to a lattice step off. */
+    const val CONTACT = 0.3
 
     fun inches(n: Int): Int = n * UNIT
     fun toInches(units: Int): Double = units.toDouble() / UNIT
@@ -227,4 +229,19 @@ class ClearanceMap(val board: Board, val mm: Int) {
     private fun idx(p: Pt): Int { val s = snap(p); val i = s.x / step; val j = s.y / step; return if (s.x < 0 || s.y < 0 || i >= cols || j >= rows) -1 else j * cols + i }
     fun canStop(p: Pt): Boolean = idx(p).let { it >= 0 && stop[it] }
     fun canPass(p: Pt): Boolean = idx(p).let { it >= 0 && pass[it] }
+
+    /** The lattice points of cell `c` (a quarter inch apart, the cell centre included), nearest the centre first. */
+    fun spots(c: Pos): List<Pt> = SPOTS.map { Pt(c.x * Geometry.UNIT + it.x, c.y * Geometry.UNIT + it.y) }
+    private val anyStop = BooleanArray(board.width * board.height) { k -> spots(Pos(k % board.width, k / board.width)).any { canStop(it) } }
+    private val anyPass = BooleanArray(board.width * board.height) { k -> spots(Pos(k % board.width, k / board.width)).any { canPass(it) } }
+    /** The base can stand somewhere in cell `c` (on one of its [spots]). */
+    fun stopsIn(c: Pos): Boolean = board.inBounds(c) && anyStop[c.y * board.width + c.x]
+    /** The base can pass over cell `c` somewhere (half of it fits, Rulebook p.19). */
+    fun passesIn(c: Pos): Boolean = board.inBounds(c) && anyPass[c.y * board.width + c.x]
+
+    companion object {
+        /** Offsets of the lattice points inside a cell, nearest its centre first. */
+        val SPOTS: List<Pt> = (0 until Geometry.UNIT step Geometry.LATTICE).flatMap { x -> (0 until Geometry.UNIT step Geometry.LATTICE).map { y -> Pt(x, y) } }
+            .sortedWith(compareBy({ (it.x - Geometry.UNIT / 2) * (it.x - Geometry.UNIT / 2) + (it.y - Geometry.UNIT / 2) * (it.y - Geometry.UNIT / 2) }, { it.x }, { it.y }))
+    }
 }

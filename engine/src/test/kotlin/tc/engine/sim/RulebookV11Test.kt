@@ -78,7 +78,7 @@ class RulebookV11Test {
         val cells = List(60) { Terrain.OPEN }
         val plain = game(Board(12, 5, cells, heights(12, 5, Triple(3, 2, 3))), Triple(0, "azeb-skirmisher", p(2, 2)), Triple(1, "azeb-skirmisher", p(11, 0)))
         assertTrue(plain.climbs(p(2, 2), p(3, 2))); assertTrue(plain.falls(p(3, 2), p(2, 2)))
-        assertEquals(3, plain.stepCost(p(2, 2), p(3, 2)), "a climb costs its height")
+        assertEquals(300, plain.stepCost(p(2, 2), p(3, 2)), "a climb costs its height (hundredths of an inch)")
     }
 
     @Test fun aStepOfOneInchIsOpenGroundEverywhere() {
@@ -180,7 +180,8 @@ class RulebookV11Test {
     // ---------- Interposing Enemy Models (p.18) ----------
     private fun corridor(): Board {
         val w = 24; val h = 11
-        return Board(w, h, List(w * h) { if (it / w == 3 || it / w == 7) Terrain.WALL else Terrain.OPEN })   // a corridor 3" wide: rows 4-6
+        // a corridor 5" wide (rows 3-7): a 32mm base can pass a 25mm one in the middle only within 1" of it (in 3" it could not pass at all, Rulebook p.15)
+        return Board(w, h, List(w * h) { if (it / w == 2 || it / w == 8) Terrain.WALL else Terrain.OPEN })
     }
 
     @Test fun aFartherEnemyCannotBeChargedPastTheOneInTheWay() {

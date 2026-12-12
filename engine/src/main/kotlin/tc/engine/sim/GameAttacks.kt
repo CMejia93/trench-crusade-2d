@@ -523,7 +523,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         var moved = 0
         while (moved < 12 && !contact(t.pos, t, a)) {   // "as close as possible to the attacking model" (Rulebook p.36): into base contact
             val next = Pos(t.pos.x + Integer.signum(a.pos.x - t.pos.x), t.pos.y + Integer.signum(a.pos.y - t.pos.y))
-            if (!walkable(next) || occupied(next) || climbs(t.pos, next)) break
+            if (!walkable(next) || occupied(next) || !fits(next, t) || climbs(t.pos, next)) break
             if (!forcedStep(t, next, rng)) break
             moved++
         }
@@ -538,7 +538,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         var moved = 0
         while (moved < d && !near(t, a)) {
             val next = Pos(t.pos.x + Integer.signum(a.pos.x - t.pos.x), t.pos.y + Integer.signum(a.pos.y - t.pos.y))
-            if (!board.inBounds(next) || !walkable(next) || occupied(next) || climbs(t.pos, next)) break
+            if (!board.inBounds(next) || !walkable(next) || occupied(next) || !fits(next, t) || climbs(t.pos, next)) break
             if (!forcedStep(t, next, rng)) break
             moved++
         }

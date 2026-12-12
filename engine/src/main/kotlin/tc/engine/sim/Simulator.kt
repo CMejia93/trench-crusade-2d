@@ -62,10 +62,13 @@ object Simulator {
         fun deploy(side: Int, ids: List<String>, left: Boolean) {
             ids.forEachIndexed { slot, id ->
                 var p: Pos
+                val mm = data.model(id).baseMm
+                var tries = 0
                 do {
                     val col = rng.nextInt(3)
                     p = Pos(if (left) col else board.width - 1 - col, rng.nextInt(board.height))
-                } while (!board.passable(p) || p in taken)
+                    tries++
+                } while (!board.passable(p) || p in taken || (tries < 200 && !board.clearanceFor(mm).canStop(Pt.centreOf(p))))
                 taken += p
                 models += ModelState(models.size, side, slot, data.model(id), p)
             }

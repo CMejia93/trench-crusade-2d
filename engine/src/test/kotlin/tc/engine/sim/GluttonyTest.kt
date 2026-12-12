@@ -129,7 +129,7 @@ class GluttonyTest {
         fun chance(abilities: List<String>): Double {
             val g = game(Triple(0, def("hell-knight", abilities), p(3, 3)), Triple(1, data.model("wretched"), p(25, 3)), start = false)
             // Hell Knights move 6": a charge costing 9 needs a bonus of 3 or more: 4 faces of the D6, 2 of the D3.
-            return g.chargeChance(g.models[0], GameState.Plan(listOf(p(12, 3)), listOf(9)))
+            return g.chargeChance(g.models[0], GameState.Plan(listOf(p(12, 3)), listOf(900)))   // costs in hundredths of an inch
         }
         assertEquals(4.0 / 6, chance(emptyList()), 1e-9)
         assertEquals(2.0 / 6, chance(listOf("starving-masses")), 1e-9)

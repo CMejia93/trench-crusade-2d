@@ -97,6 +97,13 @@ class Board(
     }
 
     fun inBounds(p: Pos) = p.x in 0 until width && p.y in 0 until height
+
+    private val clearanceMaps = java.util.concurrent.ConcurrentHashMap<Int, ClearanceMap>()
+    /** Where a base of `mm` can stand and pass on this table ([ClearanceMap]); built once per board and base size, shared by every game on it. */
+    private val clearanceBySize = arrayOfNulls<ClearanceMap>(128)
+    fun clearanceFor(mm: Int): ClearanceMap =
+        if (mm in 0 until 128) clearanceBySize[mm] ?: clearanceMaps.computeIfAbsent(mm) { ClearanceMap(this, it) }.also { clearanceBySize[mm] = it }
+        else clearanceMaps.computeIfAbsent(mm) { ClearanceMap(this, it) }
     fun at(p: Pos): Terrain = cells[p.y * width + p.x]
     /** Height in inches of what a model standing here stands on: the ground (platforms, ledges, hills) plus any obstacle on it. */
     fun heightAt(p: Pos): Int = total[p.y * width + p.x]

@@ -90,7 +90,13 @@ object Deployment {
      * If no such cell exists the model deploys normally. Returns the cells a model may be placed on.
      */
     /** Cells the model may be placed on: the rules' cells, minus those where its base would overlap a model already deployed. */
-    fun allowedCells(g: GameState, m: ModelState): Set<Pos> = rulesCells(g, m).filter { !g.crowded(it, m) }.toSet()
+    fun allowedCells(g: GameState, m: ModelState): Set<Pos> {
+        val free = rulesCells(g, m).filter { !g.crowded(it, m) && g.fits(it, m) }
+        // Rulebook p.77: set up wholly within the Deployment Zone (a cell outside the zone was allowed by a rule that places the model elsewhere)
+        val zone = zoneCells(g, m.side).toSet()
+        val whole = free.filter { it !in zone || g.whollyIn(it, m, zone) }
+        return (whole.ifEmpty { free }).toSet()
+    }
 
     private fun rulesCells(g: GameState, m: ModelState): Set<Pos> {
         val deployed = g.deployedModels

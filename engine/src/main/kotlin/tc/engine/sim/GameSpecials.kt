@@ -230,8 +230,8 @@ private fun GameState.lotusEater(m: ModelState, a: Action.Cast, rng: Rng) {
     note("${name(m)} eats the Flower of Lytos: ${name(t)} must charge toward it (Movement ${t.def.move}+$bonus)")
     if (cannotBeMoved(t) || t.status == Status.OUT) { note("  ${name(t)} cannot be moved"); return }
     pathMover = t
-    val sr = dijkstra(t.pos, allowance, { f, to -> board.passable(to) && !crowded(to, t) && !board.dangerous(to) && !climbs(f, to) && !falls(f, to) })
-    val goal = sr.cost.keys.minWithOrNull(compareBy<Pos>({ if (touch(it, t, m)) 0 else 1 }, { cheb(it, m.pos) }, { sr.cost.getValue(it) }, { it.y }, { it.x })) ?: return
+    val sr = dijkstra(t.pos, hundredths(allowance), { f, to -> squeezes(to, t) && !crowded(to, t) && !board.dangerous(to) && !climbs(f, to) && !falls(f, to) })
+    val goal = sr.cost.keys.filter { it == t.pos || fits(it, t) }.minWithOrNull(compareBy<Pos>({ if (reaches(it, t, m)) 0 else 1 }, { cheb(it, m.pos) }, { sr.cost.getValue(it) }, { it.y }, { it.x })) ?: return
     if (goal == t.pos) { note("  ${name(t)} cannot get any closer"); return }
     val start = t.pos
     var moved = 0
@@ -448,7 +448,7 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
             "necrotic-gaze" -> models.filter { it.onTable && it.id != m.id && within(m, it, 24) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
             "goetic-portal" -> {
                 val cands = (-6..6).flatMap { dx -> (-6..6).map { dy -> Pos(m.pos.x + dx, m.pos.y + dy) } }.filter { p ->
-                    p != m.pos && board.inBounds(p) && walkable(p) && !board.dangerous(p) && board.heightAt(p) == board.heightAt(m.pos)
+                    p != m.pos && board.inBounds(p) && walkable(p) && fits(p, m) && !board.dangerous(p) && board.heightAt(p) == board.heightAt(m.pos)
                 }.sortedWith(compareBy({ p -> enemies.minOfOrNull { e -> cheb(p, e.pos) } ?: 0 }, { it.y }, { it.x }))
                 val picks = ArrayList<Pos>()
                 for (p in cands) { if (picks.size >= 6) break; if (picks.all { q -> cheb(p, q) >= 2 }) picks += p }
@@ -547,7 +547,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             m.pos = Pos(x, y)
             note("  ${name(m)} steps through a Goetic Portal to $x,$y")
             if (t != null && t.alive && !cannotBeMoved(t)) {
-                val spot = board.neighbors(m.pos).filter { walkable(it) && !board.dangerous(it) }.minByOrNull { cheb(it, oldPos) }
+                val spot = board.neighbors(m.pos).filter { walkable(it) && fits(it, m) && !board.dangerous(it) }.minByOrNull { cheb(it, oldPos) }
                 if (spot != null) { t.pos = spot; note("  ${name(t)} is dragged through the portal to ${spot.x},${spot.y}") }
             }
         }
@@ -570,7 +570,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
         }
         "exquisite-pain" -> addBlood(t!!, a.cost, m)
         "what-is-yours-is-mine" -> { val n = minOf(a.cost, t!!.blood); t.blood -= n; m.blood = minOf(6, m.blood + n) }
-        "coveted-position" -> { val p = m.pos; m.pos = t!!.pos; t.pos = p }
+        "coveted-position" -> { val p = m.at; m.at = t!!.at; t.at = p }
         "light-of-samael" -> {
             t!!
             val from = t.pos
@@ -581,7 +581,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
                 var pos = from
                 for (i in 1..rng.d6()) {
                     val next = Pos(Math.round(from.x + dx / len * i).toInt(), Math.round(from.y + dy / len * i).toInt())
-                    if (next == pos || !walkable(next) || climbs(pos, next)) break
+                    if (next == pos || !walkable(next) || !fits(next, t) || climbs(pos, next)) break
                     pos = next
                 }
                 if (pos != from) { t.pos = pos; note("  ${name(t)} is driven back") }

@@ -371,7 +371,7 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
         else -> "Charge Bonus: roll 1D6 and add it, in inches, to the Movement"
     }
     val bonuses = chargeBonuses(m)
-    val ok = bonuses.count { b -> var total = minOf(12, if (hatred) 12 else moveStat(m) + b); if (standing) total /= 2; total >= plan.need }
+    val ok = bonuses.count { b -> var total = minOf(12, if (hatred) 12 else moveStat(m) + b); if (standing) total /= 2; hundredths(total) >= plan.needH }
     val notes = ArrayList<String>()
     if (plan.dive) notes += "Diving Charge: the landing is a separate Risky roll (shown below)"
     val evading = target?.let { evadeOdds(m, it) }

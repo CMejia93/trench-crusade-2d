@@ -340,9 +340,9 @@ class CourtTest {
         val g2 = GameState(data, b, ms2, 5, cache, ArrayList())
         g2.startTurn(SeededRng(1)); g2.beginActivation(ms2[0])
         g.moveCells(ms[0], 6)
-        assertEquals(1, g.stepCost(p(5, 2), p(6, 2)))
+        assertEquals(100, g.stepCost(p(5, 2), p(6, 2)))
         g2.moveCells(ms2[0], 6)
-        assertEquals(2, g2.stepCost(p(5, 2), p(6, 2)))
+        assertEquals(200, g2.stepCost(p(5, 2), p(6, 2)))
     }
 
     @Test

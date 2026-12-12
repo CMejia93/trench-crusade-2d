@@ -39,7 +39,8 @@ class BaseSizesTest {
     @Test fun `a base cannot overlap another and a large model charges to its own contact distance`() {
         val g = game(Triple(0, "janissary", p(2, 4)), Triple(1, "praetor", p(12, 4)))
         val big = g.models[1]; val small = g.models[0]
-        assertTrue(g.crowded(p(11, 4), small) && g.crowded(p(13, 5), small) && !g.crowded(p(10, 4), small))
+        assertTrue(g.crowded(p(11, 4), small) && g.crowded(p(13, 4), small) && !g.crowded(p(10, 4), small))
+        assertFalse(g.crowded(p(13, 5), small), "on the diagonal cell a 32mm base finds a spot clear of the 50mm one (bases stand anywhere in their cell, P3)")
         val plan = g.chargePlan(small, big)!!
         assertEquals(2, cheb(plan.cells.last(), big.pos), "the charger stops where the bases touch")
         assertTrue(g.moveCells(small, 12).none { g.touch(it, small, big) }, "a Move cannot end within 1\" of an enemy (p.17), measured between the bases")
@@ -53,7 +54,7 @@ class BaseSizesTest {
         assertTrue(p(0, 0) in zone, "a model still to be deployed (off the table at -1,-1) does not block the corner")
         praetor.pos = p(1, 4)
         val after = Deployment.allowedCells(g, jan)
-        assertTrue(p(1, 5) !in after && p(2, 4) !in after && p(0, 3) !in after, "cells within 2 of a Praetor's centre are taken")
+        assertTrue(p(1, 5) !in after && p(2, 4) !in after && p(0, 4) !in after, "cells where a 32mm base would overlap the Praetor's are taken")
         assertTrue(p(1, 6) in after && p(0, 0) in after)
     }
 }

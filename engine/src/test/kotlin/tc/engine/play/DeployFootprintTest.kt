@@ -31,6 +31,9 @@ class DeployFootprintTest {
         for (m in p.remaining) assertEquals(Deployment.allowedCells(s.state, m), p.zoneOf(m), "cells offered for ${m.def.id}")
     }
 
+    /** The same cell or one sharing a side with it: too close for a 50mm base beside a 25mm or 32mm one wherever both stand in their cells. */
+    private fun beside(a: Pos, b: Pos) = cheb(a, b) == 0 || (cheb(a, b) == 1 && (a.x == b.x || a.y == b.y))
+
     @Test fun `each placement is offered and checked with the base of the model being placed, and Undo replays it`() {
         val pride = Roster("Pride", mapOf("praetor" to 1, "wretched" to 2, "yoke-fiend" to 2), variant = "pride")
         val ids = pride.modelIds(data)
@@ -69,7 +72,8 @@ class DeployFootprintTest {
                             val next = p.zoneOf(w).filter { cheb(it, fiendAt!!) == 1 }
                             assertTrue(next.isNotEmpty(), "a Wretched is offered the cells next to the Yoke Fiend")
                             assertTrue(p.zoneOf(f2).any { cheb(it, fiendAt!!) == 1 }, "another Yoke Fiend is offered the cells next to it")
-                            assertTrue(p.zoneOf(pr).none { cheb(it, fiendAt!!) < 2 }, "the Praetor is not offered the cells next to it")
+                            // a diagonal neighbour leaves room: the Praetor's base takes the far corner of that cell (bases stand anywhere in their cell, P3)
+                            assertTrue(p.zoneOf(pr).none { beside(it, fiendAt!!) }, "the Praetor is not offered the cells beside it")
                             val q = next.minWith(compareBy({ it.y }, { it.x }))
                             wretch = w; wretchAt = q
                             s.deploy(w, q)
@@ -77,7 +81,7 @@ class DeployFootprintTest {
                         2 -> {
                             assertEquals(wretchAt, wretch!!.pos, "a Wretched may be placed next to the Yoke Fiend")
                             val pr = p.remaining.first { it.def.id == "praetor" }
-                            assertTrue(p.zoneOf(pr).none { cheb(it, fiendAt!!) < 2 || cheb(it, wretchAt!!) < 2 }, "the Praetor's 50mm base keeps 2 cells from both")
+                            assertTrue(p.zoneOf(pr).none { beside(it, fiendAt!!) || beside(it, wretchAt!!) }, "the Praetor's 50mm base keeps clear of both")
                             val r = p.zoneOf(pr).filter { cheb(it, fiendAt!!) == 2 }.minWith(compareBy({ it.y }, { it.x }))
                             praetor = pr; praetorAt = r
                             s.deploy(pr, r)

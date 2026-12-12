@@ -29,8 +29,8 @@ class SplitMoveSessionTest {
                     if (first) {
                         step = 1
                         val bd = s.state.board
-                        // two cells away over plain flat ground, so the move costs exactly 2
-                        val to = p.moveCells.first { c -> Math.max(Math.abs(c.x - p.active.pos.x), Math.abs(c.y - p.active.pos.y)) == 2 && bd.line(p.active.pos, c).all { bd.at(it) == tc.engine.sim.Terrain.OPEN && bd.heightAt(it) == bd.heightAt(p.active.pos) } }
+                        // two cells away in a straight line over plain flat ground, so the move costs exactly 2" (a diagonal step is 1.41")
+                        val to = p.moveCells.first { c -> (c.x == p.active.pos.x || c.y == p.active.pos.y) && Math.max(Math.abs(c.x - p.active.pos.x), Math.abs(c.y - p.active.pos.y)) == 2 && bd.line(p.active.pos, c).all { bd.at(it) == tc.engine.sim.Terrain.OPEN && bd.heightAt(it) == bd.heightAt(p.active.pos) } }
                         assertNotNull(s.routeFor(to))
                         val other = java.util.concurrent.Executors.newSingleThreadExecutor()
                         val r = other.submit<Any?> { s.routeFor(to) }.get(10, TimeUnit.SECONDS)

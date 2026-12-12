@@ -19,10 +19,19 @@ import tc.engine.rules.RangeBand
 import tc.engine.rules.ResolvedAttack
 import tc.engine.rules.Resolver
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 
 enum class Status { ACTIVE, DOWN, OUT }
 
-class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, var pos: Pos) {
+class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, pos: Pos) {
+    /** Where the centre of the base stands, in hundredths of an inch (Rulebook p.15: models are measured from their bases, not from cells). */
+    var at: Pt = Pt.centreOf(pos)
+    /** The terrain cell under the centre of the base. Setting it places the base on its best spot in that cell ([GameState.standAt]). */
+    var pos: Pos
+        get() = at.cell
+        set(v) { at = placer?.invoke(this, v) ?: Pt.centreOf(v) }
+    /** Finds the spot for the base in a cell; installed by the [GameState] the model plays in. */
+    internal var placer: ((ModelState, Pos) -> Pt?)? = null
     /** BLESSING MARKERS: spent for +1 DICE on a Success Roll of this model, or for -1 INJURY DICE when the opponent makes an Injury Roll for it. */
     var blessing = 0
         set(v) { field = minOf(6, v) }   // no model can have more than 6 BLESSING MARKERS
@@ -113,7 +122,7 @@ class ActivationFlags {
     var fought = false
     var standingUp = false
     var dashed = false
-    /** Multi-step movement (human seat): inches of the Move / the Dash still unspent, and whether that ACTION is still open. */
+    /** Multi-step movement (human seat): hundredths of an inch of the Move / the Dash still unspent, and whether that ACTION is still open. */
     var moveLeft = 0
     var moveOpen = false
     var dashLeft = 0
@@ -309,15 +318,99 @@ class GameState(
 
     /** Base sizes (see [Sizes]): off, every model is one cell and all distances are as on the plain grid. */
     var baseSizes = true
+    init {
+        models.forEach { m -> m.placer = { mm, p -> standAt(p, mm) ?: standAt(p, mm, terrain = false) } }
+        // a model set up on a cell whose centre its base does not fit (beside a wall) stands on the nearest spot of that cell that does
+        models.forEach { m -> if (m.pos.x >= 0 && board.inBounds(m.pos) && !board.clearanceFor(baseMm(m)).canStop(m.at)) standAt(m.pos, m)?.let { m.at = it } }
+    }
     /** Cells between the centres of two models when their bases touch (placement only, until P3 of docs/tabletop-movement-v1.1.md). */
     fun clearance(a: ModelState, b: ModelState): Int = if (baseSizes) Sizes.clearance(a.def.baseMm, b.def.baseMm) else 1
 
     // ---------- measuring (Rulebook p.15: from the bases; see sim/Geometry.kt) ----------
+    private val abilitySets = java.util.IdentityHashMap<ModelDef, Set<String>>()
+    /** The abilities of a model as a set (looked up often, e.g. for auras while pathfinding). */
+    internal fun abilitySet(m: ModelState): Set<String> = abilitySets.getOrPut(m.def) { m.def.abilities.toHashSet() }
+    private var allAbilitiesKey = 0
+    private var allAbilities: Set<String> = emptySet()
+    /** Whether any model of the game (alive or not) has ability `id`: a quick way out for auras nobody carries. */
+    internal fun anyoneHas(id: String): Boolean {
+        var key = 17; for (m in models) key = key * 31 + System.identityHashCode(m.def)
+        if (key != allAbilitiesKey || allAbilities.isEmpty()) { allAbilitiesKey = key; allAbilities = models.flatMapTo(HashSet()) { it.def.abilities } + "" }
+        return id in allAbilities
+    }
+    /** A model's base size in mm for measuring and placement (every model counts as 25mm with base sizes off). */
+    fun baseMm(m: ModelState): Int = if (baseSizes) m.def.baseMm else 25
+    /** Rulebook p.15, Model Placement: the base of `m` centred on cell `p` neither reaches into Impassable terrain or a sheer surface above it nor hangs more than half in the air ([Geometry.place]). Other models are [crowded]. */
+    fun fits(p: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m)).stopsIn(p)
+    /** Rulebook p.19, Moving through Openings: `m` can pass over cell `p` (half its base fits there). */
+    fun squeezes(p: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m)).passesIn(p)
+    /**
+     * Where in cell `p` the base of `m` would stand: the [ClearanceMap.spots] point nearest `toward` (the cell centre when null) where the base fits the
+     * terrain and overlaps no other base (Rulebook p.15, Model Placement). Null when there is none. A model whose base already overlaps another's may still
+     * move to a spot that overlaps it less. Bases of models `only` rejects are ignored; with `terrain` false only other bases count.
+     */
+    fun standAt(p: Pos, m: ModelState, toward: Pt? = null, only: (ModelState) -> Boolean = { true }, terrain: Boolean = true): Pt? {
+        if (!board.inBounds(p)) return null
+        val map = board.clearanceFor(baseMm(m)); val r = rad(m)
+        val x0 = p.x * Geometry.UNIT; val y0 = p.y * Geometry.UNIT
+        val cx = x0 + Geometry.UNIT / 2; val cy = y0 + Geometry.UNIT / 2
+        val placed = m.onTable && m.pos.x >= 0
+        val reach = (r + 1.2 + 1.5) * Geometry.UNIT   // the biggest base (60mm) plus a cell
+        var near: ArrayList<ModelState>? = null
+        for (o in models) if (o !== m && o.onTable && o.pos.x >= 0 && abs(o.at.x - cx) < reach && abs(o.at.y - cy) < reach && only(o)) (near ?: ArrayList<ModelState>(4).also { near = it }).add(o)
+        // leaning toward a point uses the spots next to the centre first (a lattice step either way), so the measured route is not stretched by more than
+        // that; spots further out are only for a base that does not fit nearer the centre (against a wall). Without a point: nearest the centre first.
+        var best: Pt? = null; var bestKey = Long.MAX_VALUE
+        for (k in ClearanceMap.SPOTS.indices) {
+            val off = ClearanceMap.SPOTS[k]
+            val sx = x0 + off.x; val sy = y0 + off.y
+            val key = if (toward == null) k.toLong() else {
+                val inner = if (abs(sx - cx) <= Geometry.LATTICE && abs(sy - cy) <= Geometry.LATTICE) 0L else 1L
+                val dx = (sx - toward.x).toLong(); val dy = (sy - toward.y).toLong()
+                (inner shl 50) + (dx * dx + dy * dy) * 32 + k
+            }
+            if (key >= bestKey) continue
+            val s = Pt(sx, sy)
+            if (terrain && !map.canStop(s)) continue
+            val nm = near
+            if (nm != null && nm.any { o ->
+                    val g = Geometry.gap(s, r, o.at, rad(o))
+                    g < -Geometry.EPS && !(placed && Geometry.gap(m.at, r, o.at, rad(o)).let { now -> now < -Geometry.EPS && g >= now })
+                }) continue
+            best = s; bestKey = key
+        }
+        return best
+    }
+    /** The point `m` measures from if it stood on cell `c`: where it stands if `c` is its cell, else its [standAt] spot nearest `toward`. */
+    fun ptOf(m: ModelState, c: Pos, toward: Pt? = null): Pt {
+        if (c == m.pos) return m.at
+        // for measuring, the spot next to the centre nearest `toward` where the base fits the terrain (other bases are [crowded]'s business)
+        val cx = c.x * Geometry.UNIT + Geometry.UNIT / 2; val cy = c.y * Geometry.UNIT + Geometry.UNIT / 2
+        val lean = if (toward == null) Pt(cx, cy) else Pt(cx + snapStep(toward.x - cx), cy + snapStep(toward.y - cy))
+        if (!board.inBounds(c)) return lean
+        val map = board.clearanceFor(baseMm(m))
+        if (map.canStop(lean) || !map.stopsIn(c)) return lean   // a cell the base only passes over is measured from its lean point
+        // against a wall: the spot that fits, nearest the centre (then nearest `toward`)
+        var best = lean; var bestKey = Long.MAX_VALUE
+        val x0 = c.x * Geometry.UNIT; val y0 = c.y * Geometry.UNIT
+        for (k in ClearanceMap.SPOTS.indices) {
+            val off = ClearanceMap.SPOTS[k]; val s = Pt(x0 + off.x, y0 + off.y)
+            if (!map.canStop(s)) continue
+            val key = if (toward == null) k.toLong() else { val dx = (s.x - toward.x).toLong(); val dy = (s.y - toward.y).toLong(); (dx * dx + dy * dy) * 32 + k }
+            if (key < bestKey) { best = s; bestKey = key }
+        }
+        return best
+    }
+    private fun snapStep(d: Int): Int = when { d >= Geometry.LATTICE / 2 -> Geometry.LATTICE; d <= -Geometry.LATTICE / 2 -> -Geometry.LATTICE; else -> 0 }
+    /** Rulebook p.77: the whole base of `m` centred on cell `p` lies inside `cells` (a Deployment Zone). */
+    fun whollyIn(p: Pos, m: ModelState, cells: Set<Pos>): Boolean = Geometry.overlapped(ptOf(m, p), rad(m)).all { it in cells }
     /** A model's base radius in inches (every model counts as 25mm with base sizes off). */
-    fun rad(m: ModelState): Double = Geometry.radius(if (baseSizes) m.def.baseMm else 25)
-    /** Inches between the nearest points of the bases of `a` standing on `pa` and `b` standing on `pb`, height included (models stand on cell centres until P3). */
-    fun gapIn(a: ModelState, pa: Pos, b: ModelState, pb: Pos): Double =
-        Geometry.edgeDistance(Pt.centreOf(pa), rad(a), standing(pa), Pt.centreOf(pb), rad(b), standing(pb))
+    fun rad(m: ModelState): Double = Geometry.radius(baseMm(m))
+    /** Inches between the nearest points of the bases of `a` standing on `pa` and `b` standing on `pb`, height included (a model not on its own cell stands on its [standAt] spot nearest the other). */
+    fun gapIn(a: ModelState, pa: Pos, b: ModelState, pb: Pos): Double {
+        val qb = ptOf(b, pb); val qa = ptOf(a, pa, qb)
+        return Geometry.edgeDistance(qa, rad(a), standing(pa), qb, rad(b), standing(pb))
+    }
     /** The height a model standing on cell `p` stands at, in inches (0 off the table). */
     fun standing(p: Pos): Double = if (board.inBounds(p)) board.heightAt(p).toDouble() else 0.0
     /** Inches between the bases of two models where they stand. */
@@ -327,25 +420,37 @@ class GameState(
     /** [within] for `a` standing on `pa` and `b` on `pb`. */
     fun withinAt(a: ModelState, pa: Pos, b: ModelState, pb: Pos, n: Number): Boolean = gapIn(a, pa, b, pb) <= n.toDouble() + Geometry.EPS
     /** Inches from the base of `m` (standing on `from`) to a point on the battlefield (the centre of cell `p`). */
-    fun toPoint(m: ModelState, p: Pos, from: Pos = m.pos): Double = Geometry.pointToBase(Pt.centreOf(p), Pt.centreOf(from), rad(m))
+    fun toPoint(m: ModelState, p: Pos, from: Pos = m.pos): Double = Geometry.pointToBase(Pt.centreOf(p), ptOf(m, from, Pt.centreOf(p)), rad(m))
     /** Inches from the base of `m` (standing on `from`) to the nearest point of terrain cell `c` (a terrain piece is measured to its nearest part, p.15). */
-    fun toCell(m: ModelState, c: Pos, from: Pos = m.pos): Double = Geometry.baseToCell(Pt.centreOf(from), rad(m), c)
+    fun toCell(m: ModelState, c: Pos, from: Pos = m.pos): Double = Geometry.baseToCell(ptOf(m, from, Pt.centreOf(c)), rad(m), c)
     /** Rulebook p.24, BLAST: from the centre of the target (cell `c`, at its height) to the nearest point of the base of `o`, height included. */
-    fun blastReach(c: Pos, o: ModelState): Double = Geometry.blastDistance(Pt.centreOf(c), board.heightAt(c).toDouble(), Pt.centreOf(o.pos), rad(o), board.heightAt(o.pos).toDouble())
+    fun blastReach(c: Pos, o: ModelState): Double = Geometry.blastDistance(Pt.centreOf(c), board.heightAt(c).toDouble(), o.at, rad(o), board.heightAt(o.pos).toDouble())
     /** A distance for logs and the screen: inches with one decimal ("4.5", "12"). */
     fun inch(d: Double): String = (Math.round(d * 10) / 10.0).let { if (it == Math.floor(it)) it.toLong().toString() else it.toString() }
     /**
-     * Base contact on the cell grid (until P3 of docs/tabletop-movement-v1.1.md): `m` on cell `c` is as close to `e` as bases may stand ([clearance]).
+     * Base contact (Rulebook p.15): `m` can stand on cell `c` with its base touching `e`, to the quarter inch the stand spots allow ([CONTACT]).
      * A charge moves into base contact (Rulebook p.18) and succeeds if it ends within 1" ([touch]).
      */
-    fun contact(c: Pos, m: ModelState, e: ModelState): Boolean = cheb(c, e.pos) <= clearance(m, e)
+    fun contact(c: Pos, m: ModelState, e: ModelState): Boolean {
+        if (cheb(c, e.pos) > clearance(m, e) + 1) return false
+        val s = if (c == m.pos) m.at else standAt(c, m, e.at) ?: return false
+        return Geometry.edgeDistance(s, rad(m), standing(c), e.at, rad(e), standing(e.pos)) <= Geometry.CONTACT + Geometry.EPS
+    }
     /** Bases in contact or within 1": engagement (Rulebook pp.17-18). */
     fun near(a: ModelState, b: ModelState): Boolean = within(a, b, 1)
-    /** Would a model `m` standing on cell `c` be within 1" of `e`? (the cell-based twin of [near]) */
-    fun touch(c: Pos, m: ModelState, e: ModelState): Boolean = withinAt(m, c, e, e.pos, 1)
+    /** Would a model `m` ending a move on cell `c` be within 1" of `e`? It stands where a move puts it, nearest the centre of the cell (the cell-based twin of [near]). */
+    fun touch(c: Pos, m: ModelState, e: ModelState): Boolean =
+        Geometry.edgeDistance(ptOf(m, c), rad(m), standing(c), e.at, rad(e), standing(e.pos)) <= 1 + Geometry.EPS
+    /** Would a charger `m` on cell `c` be within 1" of its target `e`, standing in that cell as close to it as it can (Rulebook p.18: a charge succeeds within 1")? */
+    fun reaches(c: Pos, m: ModelState, e: ModelState): Boolean = withinAt(m, c, e, e.pos, 1)
     /** Whether `m` cannot stand on `p` because its base would overlap another model's (a model already overlapping may still step away; models not yet deployed, at x = -1, take no room). */
-    fun crowded(p: Pos, m: ModelState, only: (ModelState) -> Boolean = { true }): Boolean = models.any { o ->
-        only(o) && o.onTable && o.pos.x >= 0 && o !== m && cheb(p, o.pos) < clearance(m, o) && !(m.onTable && m.pos.x >= 0 && cheb(m.pos, o.pos) < clearance(m, o) && cheb(p, o.pos) >= cheb(m.pos, o.pos))
+    fun crowded(p: Pos, m: ModelState, only: (ModelState) -> Boolean = { true }): Boolean {
+        if (!board.inBounds(p)) return false
+        // nobody near enough to reach into this cell: nothing to be crowded by
+        val cx = p.x * Geometry.UNIT + Geometry.UNIT / 2; val cy = p.y * Geometry.UNIT + Geometry.UNIT / 2
+        val reach = (rad(m) + 1.2) * Geometry.UNIT + 75
+        if (models.none { o -> o !== m && o.onTable && o.pos.x >= 0 && abs(o.at.x - cx) < reach && abs(o.at.y - cy) < reach && only(o) }) return false
+        return standAt(p, m, null, only, terrain = fits(p, m)) == null
     }
     /** The cells around `centre` within `k` cells, the centre excluded: where a model could stand to touch a base `k` cells from its middle. */
     fun ring(centre: Pos, k: Int): List<Pos> = (-k..k).flatMap { dx -> (-k..k).map { dy -> Pos(centre.x + dx, centre.y + dy) } }.filter { it != centre && board.inBounds(it) }
@@ -413,11 +518,16 @@ class GameState(
     internal var offHandNow = false
     internal var resolvingFight = false
     // ---------- pathing ----------
-    /** A route: the cells entered after the start, the cumulative movement spent on each, and whether it ends in a Diving Charge. */
+    /** A route: the cells entered after the start, the cumulative movement spent on each (hundredths of an inch), and whether it ends in a Diving Charge. */
     class Plan(val cells: List<Pos>, val cum: List<Int>, val dive: Boolean = false, val reachAt: Int = -1) {
-        val cost get() = cum.lastOrNull() ?: 0
-        /** For a charge: the movement that brings the charger within 1" of its target (a success, Rulebook p.18); the route itself goes on into base contact. */
-        val need get() = if (reachAt in cum.indices) cum[reachAt] else cost
+        /** Movement the whole route spends, in hundredths of an inch. */
+        val len get() = cum.lastOrNull() ?: 0
+        /** [len] in whole inches, rounded up (for the screen and logs). */
+        val cost get() = (len + Geometry.UNIT - 1) / Geometry.UNIT
+        /** For a charge: the movement, in hundredths, that brings the charger within 1" of its target (a success, Rulebook p.18); the route itself goes on into base contact. */
+        val needH get() = if (reachAt in cum.indices) cum[reachAt] else len
+        /** [needH] in whole inches, rounded up: the total a charge roll has to make. */
+        val need get() = (needH + Geometry.UNIT - 1) / Geometry.UNIT
     }
 
     /** The side that makes the first Activation of the turn: the one with the Initiative, unless it chose to let the other go first. */
@@ -464,6 +574,7 @@ class GameState(
         val seen = HashSet<Pos>()
         for (m in models.filter { it.onTable }) {
             if (!board.passable(m.pos)) v += "${name(m)} is off the board or inside a wall"
+            else if (!standsClear(m)) v += "${name(m)}'s base reaches into terrain at ${m.at}"
             if (!seen.add(m.pos)) v += "two models share ${m.pos}"
             if (m.blood !in 0..6) v += "${name(m)} has ${m.blood} Blood Markers"
         }

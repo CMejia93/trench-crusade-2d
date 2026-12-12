@@ -49,6 +49,7 @@ import tc.engine.sim.chargePlan
 import tc.engine.sim.chargeTests
 import tc.engine.sim.climbs
 import tc.engine.sim.dashBudget
+import tc.engine.sim.dashBudgetH
 import tc.engine.sim.dashCells
 import tc.engine.sim.drop
 import tc.engine.sim.explainAction
@@ -58,8 +59,10 @@ import tc.engine.sim.explainTest
 import tc.engine.sim.falls
 import tc.engine.sim.isFlying
 import tc.engine.sim.moveBudget
+import tc.engine.sim.moveBudgetH
 import tc.engine.sim.moveCells
 import tc.engine.sim.movePlan
+import tc.engine.sim.movePlanH
 import tc.engine.sim.notSimulatedRolls
 import tc.engine.sim.objectiveController
 import tc.engine.sim.planHazards
@@ -113,6 +116,8 @@ data class ModelView(
     /** Ids for the ⓘ panels of its weapons and gear, the printed abilities (name and rules text) and keywords. */
     val weaponRefs: List<ItemRef> = emptyList(), val gearRefs: List<ItemRef> = emptyList(),
     val abilityInfo: List<tc.engine.data.InfoRule> = emptyList(), val keywords: List<String> = emptyList(),
+    /** Where the centre of the base stands, in inches from the table's top-left corner (Rulebook p.15; `pos` is the cell under it). A view draws the base here. */
+    val atX: Float = pos.x + 0.5f, val atY: Float = pos.y + 0.5f,
 ) { val alive get() = status != Status.OUT; val down get() = status == Status.DOWN }
 
 /** Everything a screen needs, copied at a moment when the game thread is paused. */
@@ -470,20 +475,20 @@ class InteractiveSession(
     /** The route a Move, Dash or Retreat to `to` would take, with its length. Only valid while a PickAction prompt is open. */
     fun routeFor(to: Pos, retreat: Boolean = false, dash: Boolean = false): Pair<List<Pos>, Int>? {
         val g = state; val m = g.active ?: return null
-        val plan = g.movePlan(m, to, retreat, if (retreat) null else if (dash) g.dashBudget() else g.moveBudget()) ?: return null
+        val plan = g.movePlanH(m, to, retreat, if (retreat) null else if (dash) g.dashBudgetH() else g.moveBudgetH()) ?: return null
         return plan.cells to plan.cost
     }
 
     /** The Risky Success Rolls a Move, Dash or Retreat to `to` would need, with their chances. Only valid while a PickAction prompt is open. */
     fun routeTests(to: Pos, retreat: Boolean = false, dash: Boolean = false): List<TestView> {
         val g = state; val m = g.active ?: return emptyList()
-        val plan = g.movePlan(m, to, retreat, if (retreat) null else if (dash) g.dashBudget() else g.moveBudget()) ?: return emptyList()
+        val plan = g.movePlanH(m, to, retreat, if (retreat) null else if (dash) g.dashBudgetH() else g.moveBudgetH()) ?: return emptyList()
         return g.routeTests(m, plan, dash, blackHeartNext).map { (l, c) -> TestView(l, c, g.explainTest(m, l)) }
     }
 
     fun routeNotes(to: Pos, retreat: Boolean = false, dash: Boolean = false): List<String> {
         val g = state; val m = g.active ?: return emptyList()
-        val plan = g.movePlan(m, to, retreat, if (retreat) null else if (dash) g.dashBudget() else g.moveBudget()) ?: return emptyList()
+        val plan = g.movePlanH(m, to, retreat, if (retreat) null else if (dash) g.dashBudgetH() else g.moveBudgetH()) ?: return emptyList()
         val dashNote = (if (dash && !g.act.dashed) listOf("Dash: risky roll first; if it fails your activation ends") else emptyList()) +
             (if (retreat) listOf("adjacent enemies strike first") else emptyList())
         return dashNote + g.planHazards(m, plan).map { (f, t) ->
@@ -589,7 +594,8 @@ class InteractiveSession(
                     toughUsed = it.toughUsed, flying = g.isFlying(it), weaponInfo = g.data.weaponsOf(it.def).map { w -> w.name to w.range },
                     weaponRefs = g.data.weaponsOf(it.def).map { w -> ItemRef(w.id, w.name) }.distinctBy { r -> r.id },
                     gearRefs = g.data.gearOf(it.def).map { r -> ItemRef(r.id, r.name) },
-                    abilityInfo = tc.engine.data.ModelInfo.profile(g.data, it.def), keywords = it.def.keywords)
+                    abilityInfo = tc.engine.data.ModelInfo.profile(g.data, it.def), keywords = it.def.keywords,
+                    atX = it.at.x / 100f, atY = it.at.y / 100f)
             },
             g.vp[humanSide], g.vp[1 - humanSide], scenario.usesVp, log.toList().takeLast(200), scenario.objectives, g.active?.id,
             objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveController(o); if (c < 0) -1 else if (c == humanSide) 0 else 1 },
@@ -876,7 +882,7 @@ class InteractiveSession(
                 val o = opt(it, "$what ${glyph(t)} ${t.def.name}$also (needs ${plan?.cost}\")" + (if (it.dive) ", risky roll" else "") + (if (g.willEvade(m, t)) ", may evade" else ""), best, t, charged = true, dive = it.dive)
                 if (plan == null) o else {
                     val tests = g.chargeTests(m, t, it.dive).map { (l, c) -> TestView(l, c, g.explainTest(m, l)) }
-                    o.copy(route = plan.cells, routeSplit = plan.cum.count { c -> c <= m.def.move }, need = plan.need, chance = g.chargeOdds(m, t, plan), tests = tests,
+                    o.copy(route = plan.cells, routeSplit = plan.cum.count { c -> c <= m.def.move * 100 }, need = plan.need, chance = g.chargeOdds(m, t, plan), tests = tests,
                         explain = listOf(g.explainCharge(m, plan, t)) + o.explain + tests.mapNotNull { tv -> tv.explain })
                 }
             }

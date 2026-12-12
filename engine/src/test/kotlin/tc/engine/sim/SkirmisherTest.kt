@@ -81,8 +81,9 @@ class SkirmisherTest {
 
     @Test fun `a model left interposed becomes the target of the charge`() {
         val log = ArrayList<String>()
-        // A corridor two cells wide: the skirmisher steps back past its friend, which now stands in the way.
-        val g = game(Triple(0, "janissary", Pos(2, 0)), Triple(1, skirmisher, Pos(9, 0)), Triple(1, "azeb-skirmisher", Pos(10, 1)), h = 2, log = log).activate(0)
+        // A corridor four cells wide: the skirmisher steps back past its friend, which now stands in the way (the charger's 32mm base could pass it
+        // only within 1"; in a 2" corridor it could not pass at all, Rulebook p.15).
+        val g = game(Triple(0, "janissary", Pos(2, 0)), Triple(1, skirmisher, Pos(9, 0)), Triple(1, "azeb-skirmisher", Pos(10, 1)), h = 4, log = log).activate(0)
         g.choosers[1] = Evader(true) { o -> o.first { it == Pos(12, 0) } }
         g.apply(Action.Charge(1), ScriptedRng(listOf(5, 6)))
         assertTrue(g.near(g.models[0], g.models[2]), "charger at ${g.models[0].pos}")
@@ -101,9 +102,9 @@ class SkirmisherTest {
         val g = duel().activate(0)
         val plan = g.chargePlan(g.models[0], g.models[1])!!
         assertEquals(1.0, g.chargeChance(g.models[0], plan), 1e-9)
-        // 8", 9" or 10" needed after a D3 of 1, 2 or 3: 5/6, 4/6 and 3/6 of the Charge Bonus rolls
+        // 7", 8" or 9" needed after a D3 of 1, 2 or 3 (base to base, and a charge succeeds once within 1", p.18): 6/6, 5/6 and 4/6 of the Charge Bonus rolls
         val odds = g.chargeOdds(g.models[0], g.models[1], plan)
-        assertEquals(2.0 / 3.0, odds, 1e-9)
+        assertEquals(5.0 / 6.0, odds, 1e-9)
         assertEquals(Pos(10, 10), g.models[1].pos, "working out the odds moves nobody")
         val n = 1000
         var reached = 0

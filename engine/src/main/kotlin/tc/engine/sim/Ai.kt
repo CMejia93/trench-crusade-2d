@@ -240,7 +240,7 @@ class HeuristicAi(val p: Personality) : Player {
         if (cells.isEmpty() || flags.movedOrCharged || flags.shotNonAssault || g.meleeWeapons(m).isEmpty()) return emptyMap()
         val out = HashMap<Pos, Double>()
         val ideal = m.def.move + 3
-        val start = m.pos
+        val start = m.pos; val startAt = m.at
         for (t in g.enemiesOf(m)) {
             if (g.board.hasLos(start, t.pos) && g.withinAt(m, start, t, t.pos, 12)) continue    // already chargeable: no need to Dash first
             val picks = cells.filter { g.gapIn(m, it, t, t.pos).let { d -> d > 1 + Geometry.EPS && d <= 12 + Geometry.EPS } && g.board.hasLos(it, t.pos) }
@@ -254,7 +254,7 @@ class HeuristicAi(val p: Personality) : Player {
                     val retaliation = g.meleeWeapons(t).maxOfOrNull { valueVs(g, t, it, m, t.pos, plan.cells.last()) } ?: 0.0
                     val v = reach * fight * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach
                     if (v > (out[c] ?: 0.0)) out[c] = v
-                } finally { m.pos = start }
+                } finally { m.at = startAt }
             }
         }
         return out

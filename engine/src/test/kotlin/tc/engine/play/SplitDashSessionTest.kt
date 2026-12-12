@@ -58,8 +58,9 @@ class SplitDashSessionTest {
         val full = acts[0].dashBudget
         assertTrue(costs.isNotEmpty() && costs[0] in 1..5, "first step ${costs.firstOrNull()}")
         assertEquals(full - costs[0], acts[1].dashBudget, "Dash left after the first step")
-        if (costs.size > 1) assertEquals(full - costs[0] - costs[1], acts[2].dashBudget, "Dash left after the second step")
-        assertTrue(costs.sum() <= full, "the steps (${costs.sum()}\") pass the Dash ($full\")")
+        // steps are shown rounded up to the inch and what is left rounded down (moves are measured in hundredths, P3): after two steps that can differ by one
+        if (costs.size > 1) assertTrue(acts[2].dashBudget - (full - costs[0] - costs[1]) in 0..1, "Dash left after the second step")
+        assertTrue(costs.sum() <= full + costs.size - 1, "the steps (${costs.sum()}\") pass the Dash ($full\")")
     }
 
     @Test fun `a split Dash subtracts each step from what is left`() {
@@ -68,7 +69,7 @@ class SplitDashSessionTest {
     }
 
     @Test fun `a split Dash keeps its count across the Black Heart prompt of its first step`() {
-        val (seen, costs) = dashSteps(Warband("me", listOf("praetor+black-heart", "hell-knight")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.SKIRMISH, 3L) { c -> c.firstOrNull { "black-heart" in it.def.abilities } ?: c.first() }
+        val (seen, costs) = dashSteps(Warband("me", listOf("praetor+black-heart", "hell-knight")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.SKIRMISH, 2L) { c -> c.firstOrNull { "black-heart" in it.def.abilities } ?: c.first() }   // seed 2: the first Dash's Risky roll succeeds (seed 3 failed it once bases took their own spots, P3)
         val first = seen.indexOfFirst { it is Prompt.PickAction }
         val second = seen.withIndex().indexOfFirst { (i, p) -> i > first && p is Prompt.PickAction }
         assertTrue(second > first + 1 && seen.subList(first + 1, second).any { it is Prompt.CastBlackHeart }, "the first Dash step asks about Black Heart before the next step: ${seen.map { it::class.simpleName }}")

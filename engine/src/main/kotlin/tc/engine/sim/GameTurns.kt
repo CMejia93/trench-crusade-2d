@@ -99,7 +99,7 @@ internal fun GameState.release(eater: ModelState, why: String, stayIfNoRoom: Boo
 
 /** Where a model released by a Sin Eater lands: a free cell within 1" of it (next to enemy models is fine), or null. */
 internal fun GameState.releaseSpot(eater: ModelState, d: ModelState): Pos? =
-    board.neighbors(eater.pos).filter { walkable(it) && !board.dangerous(it) }.minByOrNull { cheb(it, d.pos) }
+    board.neighbors(eater.pos).filter { walkable(it) && fits(it, d) && !board.dangerous(it) }.minByOrNull { cheb(it, d.pos) }
 
 /**
  * Necrotic Gaze is a Ranged Attack with a Range of 24" (Mercenaries Compendium p.13), so the Ranged Attack dice modifiers apply: -1 DICE beyond half range
@@ -278,9 +278,9 @@ fun GameState.legalActions(): List<Action> {
     val isEngaged = enemies.any { near(it, m) }
     val allowance = moveAllowance(m, act.standingUp)
 
-    val mb = moveBudget(); val db = dashBudget()
-    val reachable = if (!isEngaged && !act.heavyShot && mb > 0) moveCells(m, mb) else emptySet()
-    if (db > 0 && !act.heavyShot && !isEngaged && !act.ended && !noDash(m)) dashCells(m, db, if (db == mb) reachable else moveCells(m, db)).forEach { out += Action.Dash(it) }
+    val mb = moveBudgetH(); val db = dashBudgetH()
+    val reachable = if (!isEngaged && !act.heavyShot && mb > 0) moveCellsH(m, mb) else emptySet()
+    if (db > 0 && !act.heavyShot && !isEngaged && !act.ended && !noDash(m)) dashCells(m, db / Geometry.UNIT, if (db == mb) reachable else moveCellsH(m, db)).forEach { out += Action.Dash(it) }
     if (!isEngaged && !act.heavyShot) reachable.forEach { out += Action.Move(it) }
     if (!act.movedOrCharged && !act.heavyShot) {
         if (!isEngaged) {
@@ -390,16 +390,16 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
     when (a) {
         is Action.End -> { if (legalActions().size > 1) act.endChosen = true; act.ended = true; note("  ${name(m)} ends its activation") }
         is Action.Move -> {
-            val budget = moveBudget()
-            val plan = movePlan(m, a.to, budget = budget)!!
+            val budget = moveBudgetH()
+            val plan = movePlanH(m, a.to, budget = budget)!!
             act.movedOrCharged = true
-            note("${name(m)} moves ${m.pos.x},${m.pos.y} -> ${a.to.x},${a.to.y} (${plan.cost}\" of ${budget}\")")
+            note("${name(m)} moves ${m.pos.x},${m.pos.y} -> ${a.to.x},${a.to.y} (${inch(plan.len / 100.0)}\" of ${inch(budget / 100.0)}\")")
             walk(m, plan.cells, rng)
-            if (multiStep) { act.moveLeft = budget - plan.cost; act.moveOpen = act.moveLeft > 0 && !act.ended }
+            if (multiStep) { act.moveLeft = budget - plan.len; act.moveOpen = act.moveLeft > 0 && !act.ended }
         }
         is Action.Dash -> {
-            val budget = dashBudget()
-            val plan = movePlan(m, a.to, budget = budget)!!
+            val budget = dashBudgetH()
+            val plan = movePlanH(m, a.to, budget = budget)!!
             val first = !act.dashed
             act.dashed = true
             var bonus = dashDice(m)
@@ -409,8 +409,8 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
                 bonus += 1; note("  Black Serenade: ${name(m)} spends a Sin Marker for +1 DICE on the Dash")
             }
             if (!first || riskySuccess(m, rng, bonus + agile(m) + lopingDash(m), "RISKY DASH")) {
-                if (multiStep) { act.dashLeft = budget - plan.cost; act.dashOpen = act.dashLeft > 0 }
-                note("${name(m)} dashes ${m.pos.x},${m.pos.y} -> ${a.to.x},${a.to.y} (${plan.cost}\" of ${budget}\")")
+                if (multiStep) { act.dashLeft = budget - plan.len; act.dashOpen = act.dashLeft > 0 }
+                note("${name(m)} dashes ${m.pos.x},${m.pos.y} -> ${a.to.x},${a.to.y} (${inch(plan.len / 100.0)}\" of ${inch(budget / 100.0)}\")")
                 walk(m, plan.cells, rng, "dash")
                 if (act.ended) act.dashOpen = false
             } else {

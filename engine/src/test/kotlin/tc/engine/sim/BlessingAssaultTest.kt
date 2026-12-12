@@ -157,7 +157,7 @@ class BlessingAssaultTest {
     @Test fun `All are Beneath Me gives one Blessing Marker per Activation when a lower enemy is in sight`() {
         val flat = game(true, Triple(0, "praetor+laurels-of-the-supreme", p(2, 2)), Triple(1, "janissary", p(8, 2)))
         assertEquals(0, flat.models[0].blessing, "level ground gives nothing")
-        val raised = List(150) { if (it % 30 == 2 && it / 30 == 2) 3 else 0 }     // the praetor stands on a 3" platform
+        val raised = List(150) { if (it % 30 in 1..4 && it / 30 in 1..3) 3 else 0 }     // the praetor stands on a 3" platform (big enough for its 50mm base, Rulebook p.15)
         val ms = listOf(ModelState(0, 0, 0, data.model("praetor+laurels-of-the-supreme"), p(2, 2)), ModelState(1, 1, 0, data.model("janissary"), p(8, 2)))
         val g = GameState(data, Board(30, 5, List(150) { Terrain.OPEN }, raised), ms, 5, cache, ArrayList())
         g.startTurn(SeededRng(1)); g.beginActivation(ms[0])

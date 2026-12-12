@@ -13,8 +13,9 @@ class AllyMovementTest {
 
     /** A one-cell-wide corridor 14 long: the only way past a model is through it. */
     private fun corridor(): Board {
-        val w = 14; val h = 3
-        return Board(w, h, List(w * h) { i -> if (i / w == 1) Terrain.OPEN else Terrain.WALL })
+        // 2" wide: a 32mm base (1.26") cannot stop in a 1" corridor (Rulebook p.15, Model Placement)
+        val w = 14; val h = 4
+        return Board(w, h, List(w * h) { i -> if (i / w in 1..2) Terrain.OPEN else Terrain.WALL })
     }
 
     private fun game(vararg ms: Triple<Int, String, Pos>): GameState {
@@ -56,8 +57,8 @@ class AllyMovementTest {
 
     @Test fun aMoveThatStopsPartWayNeverEndsOnAFriend() {
         // a sheer 2" step straight after the friend: a failed Risky climb stops the move where it stands, which must not be the friend's cell
-        val w = 14; val h = 3
-        val board = Board(w, h, List(w * h) { i -> if (i / w != 1) Terrain.WALL else Terrain.OPEN }, List(w * h) { i -> if (i / w == 1 && i % w in 5..9) 2 else 0 })
+        val w = 14; val h = 4
+        val board = Board(w, h, List(w * h) { i -> if (i / w !in 1..2) Terrain.WALL else Terrain.OPEN }, List(w * h) { i -> if (i / w in 1..2 && i % w in 5..9) 2 else 0 })
         var stopped = 0
         for (seed in 1L..80L) {
             val models = listOf(ModelState(0, 0, 0, data.model("janissary"), Pos(1, 1)), ModelState(1, 0, 1, data.model("janissary"), Pos(4, 1)))
