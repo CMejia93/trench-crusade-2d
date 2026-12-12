@@ -191,16 +191,19 @@ object Rosters {
     }
 
     /**
-     * Why `id` can never be added to this Court entry (null if it can): the Battlekit sentences of the compendium entries (pp.11-15).
-     * Warband-variant items and Goetic Powers are governed by their own rules and are not checked here.
+     * Why `id` can never be added to this Court entry (null if it can): the Battlekit sentences of the compendium entries (pp.11-15). They hold for kit
+     * from every source, a Sin warband's own armoury included (a Pride Sorcerer has no Lightbringer Rifle, p.11). Goetic Powers are not Battlekit and
+     * keep their own rules; INNATE kit of another entry is not bought (a variant's INNATE purchase, such as the Cloak of the Morningstar, still is).
+     * The Desecrated Saint's "no other Battlekit" is in [Loadout] with its arms.
      */
     fun kitBan(data: GameData, d: tc.engine.data.ModelDef, id: String): String? {
         if (d.faction != "Court" || fullyFixed(d)) return null
         val w = data.weapons[id]
         val r = data.rules[id]
         val tags = w?.tags ?: r?.tags ?: return null
-        if ("INNATE" in tags || "POWER" in tags || tags.any { it.startsWith("VARIANT-ITEM:") }) return null
-        val cost = w?.cost ?: r?.cost ?: 0
+        if ("POWER" in tags || ("INNATE" in tags && tags.none { it.startsWith("VARIANT-ITEM:") })) return null
+        val cost = data.itemCost(d.faction, id)
+        val glory = data.itemGlory(d.faction, id)
         val ranged = w != null && w.kind == tc.engine.data.WeaponKind.RANGED && "GRENADE" !in tags
         return when (d.id) {
             "sorcerer" -> if (w != null && w.kind == tc.engine.data.WeaponKind.RANGED) "a Sorcerer cannot have Ranged Weapons or Grenades" else null
@@ -209,7 +212,9 @@ object Rosters {
                 "SHIELD" in tags -> "a Hunter of the Left-Hand Path cannot have Shields"
                 else -> null
             }
-            "wretched", "wretched-arquebus" -> if (cost > 10) "a Wretched can only have Battlekit costing 10 or less" else null
+            // "Battlekit ... that costs up to 10 👑" (p.14): a Glory price is not one (as for the Wretched of the Legions, Heretic Legions p.11),
+            // unless the item is made for them: the Cruel Helmet, "Wretched only", 2 Glory (Rulebook p.69)
+            "wretched", "wretched-arquebus" -> if ((cost > 10 || glory > 0) && reqOf(tags, "COURT")?.contains(d.id) != true) "a Wretched can only have Battlekit costing 10 or less (no Glory items)" else null
             "yoke-fiend", "yoke-fiend-muzzled" -> if (ranged && cost > 30) "a Yoke Fiend's Ranged Weapon must cost 30 or less" else null
             "pit-locust" -> if (id != "crown-of-hellfire") "a Pit Locust can only have a Crown of Hellfire" else null
             "hell-knight" -> if ("ARMOUR" in tags && id != "infernal-iron-armour") "a Hell Knight always has Infernal Iron Armour and no other armour" else null
@@ -809,6 +814,8 @@ object Rosters {
                 v.kitOnly[i]?.let { only -> if (d.id !in only && d.id !in v.naKit) err("${d.name}: ${nameOf(i)} is only for ${only.joinToString(" and ") { entryName(it) }} in ${v.name}") }
                 v.kitBan[i]?.let { banned -> if (d.id in banned) err("${d.name} cannot have ${nameOf(i)} in ${v.name}") }
                 if ("NO-ARMOUR" in (data.rules[i]?.tags ?: emptyList()) && d.gear.any { g -> "ARMOUR" in (data.rules[g]?.tags ?: emptyList()) }) err("${d.name}: a ${nameOf(i)} cannot have Armour")
+                // Lustful (Lust, Court p.25): "This Yoke Fiend cannot have Armour or Shields"
+                if ("NO-SHIELD" in (data.rules[i]?.tags ?: emptyList()) && d.gear.any { g -> "SHIELD" in (data.rules[g]?.tags ?: emptyList()) }) err("${d.name}: a ${nameOf(i)} cannot have a Shield")
             }
             v.heavyOnly?.let { only ->
                 if (d.id !in only) for (w in d.weapons.distinct().mapNotNull { data.weapons[it] }) if ("HEAVY" in w.tags && w.id !in v.heavyExempt)

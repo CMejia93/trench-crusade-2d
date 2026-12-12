@@ -52,12 +52,17 @@ object Loadout {
         val ws = all.filter { it.id != "tormentor-chain" }
         val out = ArrayList<String>()
         if (chains.size > 1) out += "${d.name}: only one hand can hold a Tormentor Chain"
-        // Battlekit of a Sin warband made for the Desecrated Saint (Troop Flag of Pride, Usurper's Saw-Wire, Desidian Matchlock) is allowed
-        fun variantOnly(tags: List<String>) = tags.any { it.startsWith("VARIANT-ITEM:") }
+        // "It cannot have any other Battlekit" (p.15), whatever armoury it comes from: only kit a Sin warband names for the Desecrated Saint is allowed,
+        // that is kit whose "X only" list names it (Pride's Troop Flag, Glorious Light and Cloak of the Morningstar, p.17; Lust's Lance of Asmoday, p.27;
+        // Envy's Usurper's Saw-Wire, p.29) or that its variant entry gives a hand to (`SAINT-ARM`: Sloth's Desidian Matchlock, p.39).
+        // Grenades and Special Battlekit (no hands) are not Melee Weapons either.
+        fun forSaint(tags: List<String>) = "SAINT-ARM" in tags || tags.any { it.startsWith("REQ:") && "desecrated-saint" in it.removePrefix("REQ:").split('+') }
         if (ws.size + chains.size > 3 || ws.count { it.hands == 2 } > 1 || ws.count { it.kind == WeaponKind.MELEE } > 3)
             out += "${d.name}: up to three 1-Handed Melee Weapons, or two 1-Handed and one 2-Handed"
-        if (ws.any { it.kind != WeaponKind.MELEE && !variantOnly(it.tags) }) out += "${d.name}: can only carry Melee Weapons"
-        if (d.gear.any { !variantOnly(data.rules[it]?.tags.orEmpty()) }) out += "${d.name}: cannot have any other Battlekit"
+        val profiles = data.weapons.values.flatMap { w -> w.tags.filter { it.startsWith("DUAL:") }.map { it.removePrefix("DUAL:") } }.toSet()
+        val carried = d.weapons.mapNotNull { data.weapons[it] }.filter { "INNATE" !in it.tags && "ABILITY-ATTACK" !in it.tags && it.id !in profiles }
+        if (carried.any { it.kind != WeaponKind.MELEE && !forSaint(it.tags) }) out += "${d.name}: can only carry Melee Weapons"
+        if (d.gear.any { !forSaint(data.rules[it]?.tags.orEmpty()) }) out += "${d.name}: cannot have any other Battlekit"
         return out
     }
 

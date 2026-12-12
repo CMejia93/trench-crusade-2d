@@ -1988,7 +1988,8 @@
    "tags": [
     "VARIANT-ITEM:sloth",
     "PISTOL",
-    "DUAL:desidian-matchlock-melee"
+    "DUAL:desidian-matchlock-melee",
+    "SAINT-ARM"
    ],
    "hands": 1,
    "range": 12

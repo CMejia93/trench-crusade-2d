@@ -71,3 +71,6 @@ NEGATE FEAR, Aim, Set Mine, Mehterân, the Hunter's spells...). The Builder file
 under "Upgrades you can buy", so they showed there as ticked checkboxes that did nothing (a Praetor had "FEAR" and "TOUGH" under Equipment).
 Now `options` leaves out the entry's printed abilities (unless a token added them); the editor shows them under "Printed on the profile"
 (`ModelInfo.profile`) and the Keywords line. Test: `BuilderOptionsTest` "a model's printed abilities are never offered as kit".
+
+## Entry restrictions and variant kit (2026-12-12)
+An entry's Battlekit sentence now holds for kit from every source (`kitBan` no longer skips `VARIANT-ITEM:` kit; the Saint's rule in `Loadout`), so `options` stops offering a Pride Sorcerer the Lightbringer Rifle and the like. Details in `docs/fixed-bugs.md`; test `EntryRestrictionTest`.
