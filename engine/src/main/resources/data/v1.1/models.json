@@ -1719,6 +1719,369 @@
    ],
    "max": 1,
    "glory": 7
+  },
+  {
+   "id": "witchburner-antioch",
+   "name": "Witchburner (6 Glory)",
+   "faction": "New Antioch",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 0,
+   "melee": 2,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "gavel-of-justice"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "combat-helmet"
+   ],
+   "abilities": [
+    "fear-innate",
+    "tough",
+    "dignified-conduct",
+    "divine-judgement",
+    "elitist",
+    "found-guilty"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "ELITE",
+    "FEAR",
+    "NEGATE DIFFICULT TERRAIN",
+    "NEGATE FIRE",
+    "TOUGH"
+   ],
+   "max": 1,
+   "glory": 6
+  },
+  {
+   "id": "ammo-monk-antioch",
+   "name": "Mendelist Ammo Monk (2 Glory)",
+   "faction": "New Antioch",
+   "role": "Mercenary",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": -1,
+   "melee": -1,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [],
+   "gear": [
+    "gas-mask"
+   ],
+   "abilities": [
+    "ammunition-sacrament",
+    "faithful-followers"
+   ],
+   "keywords": [
+    "MERCENARY"
+   ],
+   "max": 1,
+   "glory": 2
+  },
+  {
+   "id": "witchburner-pilgrims",
+   "name": "Witchburner (6 Glory)",
+   "faction": "Trench Pilgrims",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 0,
+   "melee": 2,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "gavel-of-justice"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "combat-helmet"
+   ],
+   "abilities": [
+    "fear-innate",
+    "tough",
+    "dignified-conduct",
+    "divine-judgement",
+    "elitist",
+    "found-guilty"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "ELITE",
+    "FEAR",
+    "NEGATE DIFFICULT TERRAIN",
+    "NEGATE FIRE",
+    "TOUGH"
+   ],
+   "max": 1,
+   "glory": 6
+  },
+  {
+   "id": "ammo-monk-pilgrims",
+   "name": "Mendelist Ammo Monk (2 Glory)",
+   "faction": "Trench Pilgrims",
+   "role": "Mercenary",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": -1,
+   "melee": -1,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [],
+   "gear": [
+    "gas-mask"
+   ],
+   "abilities": [
+    "ammunition-sacrament",
+    "faithful-followers"
+   ],
+   "keywords": [
+    "MERCENARY"
+   ],
+   "max": 1,
+   "glory": 2
+  },
+  {
+   "id": "sister-of-saint-cosmas-pilgrims",
+   "name": "Sister of Saint Cosmas (2 Glory)",
+   "faction": "Trench Pilgrims",
+   "role": "Mercenary",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": 0,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "misericordia"
+   ],
+   "gear": [
+    "standard-armour",
+    "gas-mask",
+    "medi-kit"
+   ],
+   "abilities": [
+    "negate-fear",
+    "expert-medic",
+    "finish-the-fallen"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "NEGATE FEAR"
+   ],
+   "max": 1,
+   "glory": 2
+  },
+  {
+   "id": "mamluk-faris-antioch",
+   "name": "Mamluk Faris, Great Sword (4 Glory)",
+   "faction": "New Antioch",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "mamluk-jezzail",
+    "mamluk-great-sword"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "alchemical-ammunition",
+    "combat-helmet"
+   ],
+   "abilities": [],
+   "keywords": [
+    "MERCENARY",
+    "IGNORE OFF-HAND"
+   ],
+   "max": 1,
+   "glory": 4,
+   "unmodeled": [
+    "Automaton Destrier deployment, Sworn Brethren Fireteam"
+   ],
+   "ammoOn": {
+    "alchemical-ammunition": "mamluk-jezzail"
+   }
+  },
+  {
+   "id": "mamluk-faris-antioch-polearm",
+   "name": "Mamluk Faris, Polearm and Shield (4 Glory)",
+   "faction": "New Antioch",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "mamluk-jezzail",
+    "polearm"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "alchemical-ammunition",
+    "combat-helmet",
+    "trench-shield"
+   ],
+   "abilities": [],
+   "keywords": [
+    "MERCENARY",
+    "IGNORE OFF-HAND"
+   ],
+   "max": 1,
+   "glory": 4,
+   "unmodeled": [
+    "Automaton Destrier deployment, Sworn Brethren Fireteam"
+   ],
+   "ammoOn": {
+    "alchemical-ammunition": "mamluk-jezzail"
+   }
+  },
+  {
+   "id": "mamluk-faris-antioch-pistol",
+   "name": "Mamluk Faris, Pistol and Sword/Axe (4 Glory)",
+   "faction": "New Antioch",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "mamluk-jezzail",
+    "pistol",
+    "sword-axe"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "alchemical-ammunition",
+    "combat-helmet"
+   ],
+   "abilities": [],
+   "keywords": [
+    "MERCENARY",
+    "IGNORE OFF-HAND"
+   ],
+   "max": 1,
+   "glory": 4,
+   "unmodeled": [
+    "Automaton Destrier deployment, Sworn Brethren Fireteam"
+   ],
+   "ammoOn": {
+    "alchemical-ammunition": "mamluk-jezzail"
+   }
+  },
+  {
+   "id": "mamluk-faris-sultanate",
+   "name": "Mamluk Faris, Great Sword (4 Glory)",
+   "faction": "Sultanate",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "mamluk-jezzail",
+    "mamluk-great-sword"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "alchemical-ammunition",
+    "combat-helmet"
+   ],
+   "abilities": [],
+   "keywords": [
+    "MERCENARY",
+    "IGNORE OFF-HAND"
+   ],
+   "max": 1,
+   "glory": 4,
+   "unmodeled": [
+    "Automaton Destrier deployment, Sworn Brethren Fireteam"
+   ],
+   "ammoOn": {
+    "alchemical-ammunition": "mamluk-jezzail"
+   }
+  },
+  {
+   "id": "mamluk-faris-sultanate-polearm",
+   "name": "Mamluk Faris, Polearm and Shield (4 Glory)",
+   "faction": "Sultanate",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "mamluk-jezzail",
+    "polearm"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "alchemical-ammunition",
+    "combat-helmet",
+    "trench-shield"
+   ],
+   "abilities": [],
+   "keywords": [
+    "MERCENARY",
+    "IGNORE OFF-HAND"
+   ],
+   "max": 1,
+   "glory": 4,
+   "unmodeled": [
+    "Automaton Destrier deployment, Sworn Brethren Fireteam"
+   ],
+   "ammoOn": {
+    "alchemical-ammunition": "mamluk-jezzail"
+   }
+  },
+  {
+   "id": "mamluk-faris-sultanate-pistol",
+   "name": "Mamluk Faris, Pistol and Sword/Axe (4 Glory)",
+   "faction": "Sultanate",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "mamluk-jezzail",
+    "pistol",
+    "sword-axe"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "alchemical-ammunition",
+    "combat-helmet"
+   ],
+   "abilities": [],
+   "keywords": [
+    "MERCENARY",
+    "IGNORE OFF-HAND"
+   ],
+   "max": 1,
+   "glory": 4,
+   "unmodeled": [
+    "Automaton Destrier deployment, Sworn Brethren Fireteam"
+   ],
+   "ammoOn": {
+    "alchemical-ammunition": "mamluk-jezzail"
+   }
   }
  ]
 }

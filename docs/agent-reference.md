@@ -57,7 +57,7 @@ Rules live in JSON, not code, where possible: `engine/src/main/resources/data/v1
 - `ActivationEnd.kt` (~80): why an Activation ended (`EndReason`, `ActivationEnd`, its message). Every place that ends an Activation calls `endAct(reason, detail)` instead of setting `act.ended`; `endActivation` settles the final reason (`settleEnd`: Submit, then Out of Action, Down, game over, the recorded reason, chosen, the 12-ACTION guard, no ACTIONS left) and reports it to `activationEnded`. `InteractiveSession` logs it, shows it (`EndNote`) and waits `endPauseMs` (`skipPause`); headless games have no session and no wait. Tests: `ActivationEndTest`, `ActivationEndSessionTest`.
 
 ## Tests and builds (Gradle, 2 cores)
-- Quick suite: `./gradlew --offline :engine:test` (about 3-4 min; 965 tests on 2026-12-12). In a fresh workspace with no Gradle cache, use the installed `gradle` without `--offline` (a first run took 6 minutes on 2026-12-10). Use the `ANDROID_HOME=/opt/android-sdk` prefix only if an SDK happens to be present.
+- Quick suite: `./gradlew --offline :engine:test` (about 3-4 min; 975 tests on 2026-12-12). In a fresh workspace with no Gradle cache, use the installed `gradle` without `--offline` (a first run took 6 minutes on 2026-12-10). Use the `ANDROID_HOME=/opt/android-sdk` prefix only if an SDK happens to be present.
 - One class while working: `--tests '*PrussiaV11Test'` (seconds).
 - Slow classes before a commit: `:engine:testAll --tests '*CourtSinTest' --tests '*.SimTest' --tests '*CourtTest' --tests '*AntiochTest' --tests '*FullGameStressTest' --tests '*ScenarioTest'` (about 7 min; 102 slow tests).
 - App compile: on the user's PC through `check-request.txt` (see above), only when the rule in "Android SDK" says it is needed.

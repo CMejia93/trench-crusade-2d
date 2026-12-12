@@ -1,6 +1,6 @@
 # Mercenaries compendium audit (V1.1)
 
-Source of truth: `Mercenaries-Compendium.pdf` (V1.1, 14 pages). Rules are paraphrased. Commit 94 fixed M1-M9 and added three of the missing Mercenaries (see the status below).
+Source of truth: `Mercenaries-Compendium.pdf` (V1.1, 14 pages). Rules are paraphrased. Commit 94 fixed M1-M9 and added three of the missing Mercenaries (see the status below). On 2026-12-12 the last four were added (section "Finishing the compendium" at the end): all 11 entries are now in the data.
 
 ## Status (commit 94)
 - **M1** The Scripture Guardian has GOLEM, NEGATE FEAR, NEGATE GAS and NEGATE SHRAPNEL. The side of a GOLEM can no longer remove its Blood Markers (Treat, Arise and Be Healed, Ilm al-Mizan, REGENERATE, Eater of the Flesh), and the log names GOLEM or Disturbing Presence as the reason.
@@ -84,3 +84,29 @@ Nothing new is "not simulated".
 
 The Warlock's Necrotic Gaze and Goetic Portal ("always has ... cannot lose or replace", p.13) are tagged INNATE like Burning Inferno. No price,
 Armour or Glory changes; the simulator played the Armour already (from the profile). Test: `MercenaryV11Test`.
+
+## Finishing the compendium (2026-12-12)
+Built from pp.5-7 and p.12, checked on the PDF pages. Every entry is all-INNATE and priced in Glory only, like the Warlock (`Rosters.fullyFixed`: no `fixed` list, `baseCost` 0); its Armour is on the item, the profile's Armour is 0. One copy per hiring faction, as the Scripture Guardian copies are.
+
+| Entry | Ids | Book | Simulated |
+|---|---|---|---|
+| Sister of Saint Cosmas, 2 ☼, PILGRIM only (p.5) | `sister-of-saint-cosmas-pilgrims` | 6"/Infantry, +0/+0, Armour -1, 25mm; Standard Armour, Gas Mask, Medi-kit, Misericordia; Expert Medic, Finish the Fallen; MERCENARY, NEGATE FEAR | Everything (the Combat Medic's `expert-medic` and `finish-the-fallen`, same wording). Add a Procession copy when that faction exists. |
+| Witchburner, 6 ☼, NEW ANTIOCH and PILGRIM (p.6) | `witchburner-antioch`, `witchburner-pilgrims` | 6", +0/+2, Armour -2, 32mm; Reinforced Armour, Combat Helmet, Gavel of Justice (new weapon `gavel-of-justice`: 1-Handed Melee, CRITICAL, FIRE); MERCENARY, ELITE, FEAR, NEGATE DIFFICULT TERRAIN, NEGATE FIRE, TOUGH | Gavel and Keywords. Not simulated (`UNMODELED`, warned in the Builder): Dignified Conduct, Divine Judgement ACTION (no attack profile yet, so it is never offered as a Shoot), Elitist, Found Guilty. |
+| Mendelist Ammo Monk, 2 ☼, NEW ANTIOCH and PILGRIM (p.7) | `ammo-monk-antioch`, `ammo-monk-pilgrims` | 6", -1/-1, Armour 0, 25mm; Gas Mask only, no weapons, cannot attack; MERCENARY | It has no Shoot or Fight. Not simulated: Ammunition Sacrament ACTION, Faithful Followers. |
+| Mamluk Faris, 4 ☼, NEW ANTIOCH and SULTANATE (p.12) | `mamluk-faris-antioch`, `-antioch-polearm`, `-antioch-pistol`, and the same three for `-sultanate` | 6", +1/+1, Armour -2 (-3 with the Trench Shield), 32mm; Reinforced Armour, Combat Helmet, Jezzail with Alchemical Ammunition, and Great Sword, or Polearm and Trench Shield, or Pistol and Sword/Axe; MERCENARY, IGNORE OFF-HAND WEAPON | One entry per loadout, with the Sipahi's weapons and Martial Prowess (`mamluk-jezzail`, `mamluk-great-sword`); 0-1 across the three loadouts in every warband (`MAMLUK` in `Variants.kt`, checked in `Rosters.validate`). Not simulated (`unmodeled`, as on the Sipahi): Automaton Destrier deployment, Sworn Brethren Fireteam. The Sipahi entries are unchanged. |
+
+### General rules (p.5), checked against all 11
+| # | Rule | Was | Now |
+|---|---|---|---|
+| G1 | Glory prices, 0-1 and hiring factions of the six older entries | Correct (Warlock, Sin Eater: Court; Guardian: any warband, Pilgrims included; Biologist: New Antioch, Sultanate; Anti-Tank Hunter, Observer: New Antioch, Pilgrims) | Unchanged |
+| G2 | "Mercenaries can be recruited by any of the Warband Variants", and their Battlekit is INNATE | A variant's Battlekit restrictions were applied to a Mercenary's own kit: the Scripture Guardian (and the new Witchburner and Mamluk) could not join Éire Rangers, whose Reinforced Armour is only for Mechanized Heavy Infantry | The variant restrictions (`kitOnly`, `kitBan`, NO-ARMOUR, `heavyOnly`, `noTags`) skip an all-INNATE Mercenary and the Guardian's fixed kit; the Guardian's bought Melee Weapons are still checked. New Antioch's REQ check (Reinforced Armour for ELITE) skips an all-INNATE Mercenary too (the Mamluk is not ELITE). Test: every Mercenary in every variant of each hiring faction adds no error |
+| G3 | Mercenaries do not benefit from "models in a [Faction] Warband" rules, such as Concentrated Attack (p.5; Sworn Brethren p.12) | A Mercenary given a Fireteam letter used Concentrated Attack | `GameState.concentrated` is false for a MERCENARY attacker; its hits still let its New Antioch partner use the rule |
+
+Tests: `MercenaryHiresV11Test` (prices, profiles, a legal warband per hiring faction with Glory totals, an illegal hire per faction that may not hire each one, Mamluk 0-1 across loadouts, every variant, not-simulated warnings, the Ammo Monk has no attacks, Concentrated Attack). `GameDataTest` counts 25 Sultanate entries.
+
+### Book inconsistencies
+None found. (The Sipahi's reading of the Mamluk entry is in `sultanate-audit-v1.1.md`.)
+
+### Noticed, not changed
+- Defenders of the Iron Wall can hire a Mamluk Faris as well as its Sipahi: the book forbids neither.
+- War Pilgrimage of Saint Methodius bans Ammo Monks and Communicant Anti-Tank Hunters (Trench Pilgrims p.15): for its own conversation.

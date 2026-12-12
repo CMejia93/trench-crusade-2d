@@ -2220,6 +2220,24 @@
     }
    ],
    "hands": 0
+  },
+  {
+   "id": "gavel-of-justice",
+   "name": "Gavel of Justice",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "CRITICAL",
+    "FIRE",
+    "INNATE"
+   ],
+   "effects": [
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 1
   }
  ]
 }

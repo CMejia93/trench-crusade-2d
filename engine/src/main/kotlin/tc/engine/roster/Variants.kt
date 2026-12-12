@@ -80,6 +80,9 @@ data class Price(val ducats: Int, val glory: Int, val firstOnly: Boolean = false
 /** The Sipahi Automaton Cavalry entries, one per Mamluk Faris loadout (Sultanate p.19, Mercenaries p.12). */
 val SIPAHI = setOf("sipahi-automaton", "sipahi-automaton-polearm", "sipahi-automaton-pistol")
 
+/** The Mamluk Faris Mercenary (0-1, Mercenaries p.12), one entry per loadout for each faction that hires it: at most 1 of each set in any warband. */
+val MAMLUK = listOf("antioch", "sultanate").map { f -> setOf("mamluk-faris-$f", "mamluk-faris-$f-polearm", "mamluk-faris-$f-pistol") }
+
 object Variants {
     val all: List<Variant> = listOf(
         Variant("fidai", "Fida'i of Alamut - The Cabal of Assassins", "Sultanate",

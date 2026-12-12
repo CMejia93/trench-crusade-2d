@@ -368,6 +368,8 @@ object Rosters {
             val max = variant?.max?.get(id) ?: data.models.getValue(id).max
             if (max != null && defs.size > max) err("${data.models.getValue(id).name}: at most $max (you have ${defs.size})")
         }
+        // a Mercenary entry with several loadouts is still 0-1 (Mamluk Faris, Mercenaries p.12)
+        for (ids in MAMLUK) { val n = entries.count { it.id in ids }; if (n > 1) err("Mamluk Faris: at most 1, whatever its loadout (you have $n)") }
         for (d in entries.distinctBy { it.key }.filter { isGuardian(it) }) {
             val base = data.models.getValue(d.id)
             for (id in (d.weapons + d.gear).distinct().filter { it !in base.fixed }) guardianBan(data, d, id)?.let { err("${d.name}: ${data.weapons[id]?.name ?: data.rules[id]?.name ?: id} - $it") }
@@ -654,8 +656,12 @@ object Rosters {
         // generic restrictions of the variant's special rules
         fun nameOf(id: String) = data.rules[id]?.name ?: data.weapons[id]?.name ?: id
         fun entryName(id: String) = data.models[id]?.name ?: id
-        for (d in entries.distinctBy { it.key }) {
-            val items = (d.weapons + d.gear + d.abilities).distinct()
+        // a Mercenary's kit is INNATE and comes with it (Mercenaries p.5): the variant's Battlekit restrictions do not apply to it
+        // (nor to the fixed kit of a Scripture Guardian, only to the Melee Weapons it buys)
+        val buyers = entries.distinctBy { it.key }.filter { !fullyFixed(it) }
+        fun innate(d: tc.engine.data.ModelDef, i: String) = "MERCENARY" in d.keywords && i in data.models.getValue(d.id).fixed
+        for (d in buyers) {
+            val items = (d.weapons + d.gear + d.abilities).distinct().filter { !innate(d, it) }
             for (i in items) {
                 v.kitOnly[i]?.let { only -> if (d.id !in only && d.id !in v.naKit) err("${d.name}: ${nameOf(i)} is only for ${only.joinToString(" and ") { entryName(it) }} in ${v.name}") }
                 v.kitBan[i]?.let { banned -> if (d.id in banned) err("${d.name} cannot have ${nameOf(i)} in ${v.name}") }
@@ -666,7 +672,7 @@ object Rosters {
                     err("${d.name}: ${w.name} (HEAVY) is only for ${only.joinToString(" and ") { entryName(it) }} in ${v.name}")
             }
         }
-        for (d in entries.distinctBy { it.key }) for (i in (d.weapons + d.gear).distinct()) {
+        for (d in buyers) for (i in (d.weapons + d.gear).distinct().filter { !innate(d, it) }) {
             val bad = v.noTags.firstOrNull { it in (data.rules[i]?.tags ?: data.weapons[i]?.tags ?: emptyList()) }
             if (bad != null) err("${d.name}: ${nameOf(i)} is a $bad item, which ${v.name} cannot have")
         }
@@ -734,8 +740,9 @@ object Rosters {
         if (moles > moleMax) err("Trench Moles: at most $moleMax (you have $moles)")
         for (d in entries.distinctBy { it.key }) {
             val kitIds = d.gear + d.weapons + d.abilities
-            // the entry's fixed kit is printed on it (a Scripture Guardian's Reinforced Armour, Mercenaries p.12), not bought under a restriction
-            val fixedKit = data.models.getValue(d.id).fixed
+            // the entry's fixed kit is printed on it (a Scripture Guardian's Reinforced Armour, Mercenaries p.12), not bought under a restriction;
+            // a Mercenary's whole kit is INNATE (p.5): a Mamluk Faris has Reinforced Armour without being ELITE
+            val fixedKit = if (fullyFixed(d)) kitIds else data.models.getValue(d.id).fixed
             for (id in kitIds.distinct().filter { it !in fixedKit }) {
                 val tags = data.rules[id]?.tags ?: data.weapons[id]?.tags ?: continue
                 val name = data.rules[id]?.name ?: data.weapons[id]!!.name

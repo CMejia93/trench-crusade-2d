@@ -389,6 +389,114 @@
     "name": "Vengeful Scripture",
     "text": "A Ranged Weapon of the Scripture Guardian (18\", ASSAULT, IGNORE COVER, INNATE) that replaces the old ACTION. Spoken: it may target an enemy within 1\" without randomizing the target. Unmaking: +1 INJURY MODIFIER for each BLOOD MARKER next to the target (before they are spent). On a Critical Success it also has IGNORE ARMOUR, +1 INJURY DICE and another +1 INJURY MODIFIER per BLOOD MARKER next to the target."
    }
+  ],
+  "witchburner-antioch": [],
+  "ammo-monk-antioch": [
+   {
+    "name": "No weapons",
+    "text": "A Mendelist Ammo Monk only has a Gas Mask: it has no weapons and therefore cannot attack (Mercenaries p.7)."
+   }
+  ],
+  "witchburner-pilgrims": [],
+  "ammo-monk-pilgrims": [
+   {
+    "name": "No weapons",
+    "text": "A Mendelist Ammo Monk only has a Gas Mask: it has no weapons and therefore cannot attack (Mercenaries p.7)."
+   }
+  ],
+  "sister-of-saint-cosmas-pilgrims": [
+   {
+    "name": "Expert Medic",
+    "text": "Add +2 DICE to the Risky Success Roll when a Sister of Saint Cosmas carries out a Treat ACTION with their Medi-kit."
+   },
+   {
+    "name": "Finish the Fallen",
+    "text": "Add +1 INJURY DICE to Injury Rolls for Melee Attacks made by a Sister of Saint Cosmas if the target is Down and does not have the BLACK GRAIL or DEMONIC Keywords."
+   }
+  ],
+  "mamluk-faris-antioch": [
+   {
+    "name": "Automaton Destrier",
+    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models. Not simulated."
+   },
+   {
+    "name": "Martial Prowess",
+    "text": "The Mamluk's Great Sword does not have HEAVY; its Jezzail has ASSAULT and the Shield Combo stipulation."
+   },
+   {
+    "name": "Sworn Brethren",
+    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack. Not simulated."
+   }
+  ],
+  "mamluk-faris-antioch-polearm": [
+   {
+    "name": "Automaton Destrier",
+    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models. Not simulated."
+   },
+   {
+    "name": "Martial Prowess",
+    "text": "The Mamluk's Great Sword does not have HEAVY; its Jezzail has ASSAULT and the Shield Combo stipulation."
+   },
+   {
+    "name": "Sworn Brethren",
+    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack. Not simulated."
+   }
+  ],
+  "mamluk-faris-antioch-pistol": [
+   {
+    "name": "Automaton Destrier",
+    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models. Not simulated."
+   },
+   {
+    "name": "Martial Prowess",
+    "text": "The Mamluk's Great Sword does not have HEAVY; its Jezzail has ASSAULT and the Shield Combo stipulation."
+   },
+   {
+    "name": "Sworn Brethren",
+    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack. Not simulated."
+   }
+  ],
+  "mamluk-faris-sultanate": [
+   {
+    "name": "Automaton Destrier",
+    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models. Not simulated."
+   },
+   {
+    "name": "Martial Prowess",
+    "text": "The Mamluk's Great Sword does not have HEAVY; its Jezzail has ASSAULT and the Shield Combo stipulation."
+   },
+   {
+    "name": "Sworn Brethren",
+    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack. Not simulated."
+   }
+  ],
+  "mamluk-faris-sultanate-polearm": [
+   {
+    "name": "Automaton Destrier",
+    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models. Not simulated."
+   },
+   {
+    "name": "Martial Prowess",
+    "text": "The Mamluk's Great Sword does not have HEAVY; its Jezzail has ASSAULT and the Shield Combo stipulation."
+   },
+   {
+    "name": "Sworn Brethren",
+    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack. Not simulated."
+   }
+  ],
+  "mamluk-faris-sultanate-pistol": [
+   {
+    "name": "Automaton Destrier",
+    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models. Not simulated."
+   },
+   {
+    "name": "Martial Prowess",
+    "text": "The Mamluk's Great Sword does not have HEAVY; its Jezzail has ASSAULT and the Shield Combo stipulation."
+   },
+   {
+    "name": "Sworn Brethren",
+    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack. Not simulated."
+   }
   ]
  }
 }

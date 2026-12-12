@@ -2010,6 +2010,15 @@
    ],
    "lore": "",
    "rules": []
+  },
+  "gavel-of-justice": {
+   "keywords": [
+    "1-Handed",
+    "Critical",
+    "Fire"
+   ],
+   "lore": "The staff of a Witchburner is both a mark of their office and a weapon imbued with the wrath of God against those who have broken divine law. It dooms the souls of those found guilty to burn in flames for all eternity.",
+   "rules": []
   }
  }
 }

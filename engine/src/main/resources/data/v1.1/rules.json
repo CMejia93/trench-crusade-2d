@@ -3902,6 +3902,60 @@
      "scope": "DEFENDING"
     }
    ]
+  },
+  {
+   "id": "dignified-conduct",
+   "name": "Dignified Conduct",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "divine-judgement",
+   "name": "Divine Judgement ACTION",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "elitist",
+   "name": "Elitist",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "found-guilty",
+   "name": "Found Guilty",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "ammunition-sacrament",
+   "name": "Ammunition Sacrament ACTION",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "faithful-followers",
+   "name": "Faithful Followers",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
   }
  ]
 }
