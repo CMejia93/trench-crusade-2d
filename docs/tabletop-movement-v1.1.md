@@ -221,6 +221,17 @@ Placement alone (P3a) could not ship with models on cell centres: a 32 mm base (
 
 Speed after P3a+P3b (same two runs, 1,000 games): Scenario I 139.4 s (7 games/s; baseline 122.0 s, 1.14x), the big-base skirmish 170.6 s (5 games/s; baseline 102.9 s, 1.66x). Inside the 2x budget. The hot paths are `ptOf`/`standAt` and `crowded`; `Board.clearanceFor` keeps the maps in an array by base size, `saintsWith` skips auras nobody carries.
 
+## P3c: jumping over gaps (delivered)
+
+Rulebook p.20, Jumping Over Gaps, in Move, Dash and Retreat routes (`jumpsFrom`, `jumpGap`; tests in `JumpTest`, each citing p.20):
+- A gap is a straight run of cells (any of the 8 directions) at least 1" lower than both sides. The jump goes from the cell before it to the cell after it and costs the gap's width (1" a cell, 1.41" across corners); placing the model on the far side is free. A far side higher than the takeoff adds its height. The gap may be no wider than half the Movement Characteristic, and the move up to it plus the jump must fit in what the model can move (`Geometry.canJump`, now with the allowance: P1 compared the modified jump with half the Movement, the book compares it with the distance the model can be moved).
+- A gap at least as wide as the base takes a Risky Success Roll (`RISKY JUMP`, AGILE counts). On a Failure the model Falls into the gap on the side it jumped from (the opponent may choose the side; the engine takes the takeoff side) and its Activation ends. Landing 3" or more lower is Jumping Down: an Injury Roll as a Fall.
+- A gap narrower than the base is stepped across without a roll: the base spans it, as on the table.
+- Routes jump only where it helps: a cell keeps the walking route unless the jumping route has fewer Risky rolls and falls, or walking cannot get there (`walkOrJump`: two searches only when a jump was found). The AI prices a jump like a climb (`hazardCost`); the Session's route notes say "jump the gap".
+- Not in charges or SKIRMISHER evades (they take no climbs or Risky rolls in this engine either), and FLYING models fly over.
+
+Speed after P3c (same two runs, 1,000 games): Scenario I 140.8 s (1.15x the baseline), the big-base skirmish 186.5 s (1.81x). Inside the 2x budget, with little room left: P6 should look at `ptOf`/`touch` in the move searches first.
+
 ## Changed expectations
 
 | Test | Was | Now | Rule |
@@ -248,3 +259,4 @@ Speed after P3a+P3b (same two runs, 1,000 games): Scenario I 139.4 s (7 games/s;
 | `MovementCostOracleTest` | equal to the grid oracle | between a tape measure from the start and the grid cost (one hundredth of rounding a step); the oracle also skips cells the base cannot pass | p.17 any angle |
 | `SplitMoveSessionTest` | a cell 2 away (Chebyshev) costs 2" | a cell 2 away in a straight line (a diagonal is 1.41" a step) | p.17 |
 | `SplitDashSessionTest` | budgets add up in whole inches | steps shown rounded up, what is left rounded down: may differ by 1 after two steps; seed 2 for the Black Heart case (seed 3 now fails the first Risky Dash) | p.17 |
+| `GeometryTest` jump p.20 | a 2.5" gap with a 1" higher far side (3.5") is not allowed for a 6" mover | allowed (3.5" fits in the 6" it can move); not after a 3" move first | p.20 |

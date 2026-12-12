@@ -186,7 +186,8 @@ class GeometryTest {
         assertTrue(Geometry.canJump(gap = Geometry.inches(3), move = move, movedSoFar = Geometry.inches(3), climb = 0, baseMm = 25))
         assertFalse(Geometry.canJump(gap = 350, move = move, movedSoFar = 0, climb = 0, baseMm = 25))                     // wider than half the Movement
         assertFalse(Geometry.canJump(gap = Geometry.inches(3), move = move, movedSoFar = Geometry.inches(4), climb = 0, baseMm = 25))  // not enough movement left
-        assertFalse(Geometry.canJump(gap = 250, move = move, movedSoFar = 0, climb = 100, baseMm = 25))                    // 1" higher on the far side: 3.5"
+        assertTrue(Geometry.canJump(gap = 250, move = move, movedSoFar = 0, climb = 100, baseMm = 25))                     // 1" higher on the far side: 3.5" of the 6" it can move
+        assertFalse(Geometry.canJump(gap = 250, move = move, movedSoFar = 300, climb = 100, baseMm = 25))                  // after 3": 6.5"
         assertFalse(Geometry.canJump(gap = 50, move = move, movedSoFar = 0, climb = 0, baseMm = 25))                       // narrower than the base: not a gap to Jump
     }
 

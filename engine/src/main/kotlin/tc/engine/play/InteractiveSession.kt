@@ -493,6 +493,7 @@ class InteractiveSession(
             (if (retreat) listOf("adjacent enemies strike first") else emptyList())
         return dashNote + g.planHazards(m, plan).map { (f, t) ->
             when {
+                cheb(f, t) > 1 -> "jump the gap to ${t.x},${t.y} (risky roll if as wide as the base; if it fails the model falls in and the activation ends)"
                 g.climbs(f, t) -> "climb up ${g.board.heightAt(t) - g.board.heightAt(f)}\" at ${t.x},${t.y} (risky roll)"
                 g.falls(f, t) -> "fall ${g.drop(f, t)}\" at ${t.x},${t.y} (injury roll)"
                 else -> "wire at ${t.x},${t.y} (risky roll, injury if it fails)"

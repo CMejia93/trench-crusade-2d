@@ -193,13 +193,13 @@ object Geometry {
     fun canStop(openingIn: Double, mm: Int): Boolean = openingIn + 1e-9 >= mm / 25.4
 
     /**
-     * Rulebook p.20, Jumping Over Gaps (hundredths of an inch): the gap is at least as wide as the base and no wider than half the Movement; the far side
-     * being higher adds its height (`climb`) to the jump; the move up to the gap plus the jump must fit in the Movement. Depth (at least 1") is the caller's.
+     * Rulebook p.20, Jumping Over Gaps (hundredths of an inch): the gap is at least as wide as the base and no wider than half the Movement Characteristic
+     * `move`; the far side being higher adds its height (`climb`) to the jump, and the move up to the gap plus that modified jump must fit in the distance the
+     * model can be moved (`allowance`, the Movement unless a Dash or standing up changes it). Depth (at least 1") is the caller's.
      */
-    fun canJump(gap: Int, move: Int, movedSoFar: Int, climb: Int, baseMm: Int): Boolean {
+    fun canJump(gap: Int, move: Int, movedSoFar: Int, climb: Int, baseMm: Int, allowance: Int = move): Boolean {
         if (gap < (baseMm / 25.4 * UNIT).roundToInt()) return false
-        val length = gap + max(0, climb)
-        return length <= halve(move) && movedSoFar + length <= move
+        return gap <= halve(move) && movedSoFar + gap + max(0, climb) <= allowance
     }
 }
 

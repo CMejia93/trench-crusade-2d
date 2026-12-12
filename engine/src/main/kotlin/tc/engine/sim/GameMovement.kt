@@ -64,7 +64,13 @@ fun GameState.chargeChance(m: ModelState, plan: Plan): Double {
 fun GameState.noDash(m: ModelState) = data.gearOf(m.def).any { it.id == "shroud-of-balak" }
 private class Node(val pos: Pos, val cost: Int, val risk: Int, val len: Int = 0)
 /** `transit` are cells the route may pass through but not stop on (a friendly model stands there). */
-internal class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val parent: Map<Pos, Pos>, val flyFrom: Pos? = null, val transit: Set<Pos> = emptySet()) {
+/**
+ * `jumps`: cells entered by Jumping Over a Gap from their parent (Rulebook p.20). `alt`: a second search (with jumps) whose routes serve the cells in `viaAlt`.
+ */
+internal class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val parent: Map<Pos, Pos>, val flyFrom: Pos? = null, val transit: Set<Pos> = emptySet(),
+                      val jumps: Set<Pos> = emptySet(), val alt: Search? = null, val viaAlt: Set<Pos> = emptySet(), pathCost: Map<Pos, Int>? = null) {
+    /** The costs along this search's own routes (`cost` may hold `alt`'s for the cells in `viaAlt`). */
+    val pathCost: Map<Pos, Int> = pathCost ?: cost
     /** Cells a model can end its move on, with what it costs to get there. */
     val dest: Map<Pos, Int> get() = if (transit.isEmpty()) cost else cost.filterKeys { it !in transit }
 }
@@ -108,8 +114,9 @@ private fun GameState.stepRisk(from: Pos, to: Pos): Int =
     (if (climbs(from, to)) 1 else 0) + (if (board.dangerous(to) && !board.dangerous(from)) 1 else 0) + (if (falls(from, to)) 1 else 0)
 
 /** Cheapest routes by movement spent, `budget` and costs in hundredths of an inch (ties: fewest risks, then position, so results are deterministic). */
-internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> Boolean, stopAt: (Pos) -> Boolean = { false }): Search {
+internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> Boolean, stopAt: (Pos) -> Boolean = { false }, jumper: ModelState? = null): Search {
     val cost = HashMap<Pos, Int>(); val risk = HashMap<Pos, Int>(); val parent = HashMap<Pos, Pos>(); val len = HashMap<Pos, Int>()
+    val jumps = HashSet<Pos>()
     val done = HashSet<Pos>()
     val pq = java.util.PriorityQueue<Node>(compareBy<Node>({ it.cost }, { it.risk }, { it.len }, { it.pos.y }, { it.pos.x }))
     cost[start] = 0; risk[start] = 0; len[start] = 0; pq.add(Node(start, 0, 0, 0))
@@ -133,11 +140,64 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
             if (nc > budget) continue
             val oc = cost[q]
             if (oc == null || nc < oc || (nc == oc && (nr < risk.getValue(q) || (nr == risk.getValue(q) && nl < len.getValue(q))))) {
-                cost[q] = nc; risk[q] = nr; len[q] = nl; parent[q] = from; pq.add(Node(q, nc, nr, nl))
+                cost[q] = nc; risk[q] = nr; len[q] = nl; parent[q] = from; jumps.remove(q); pq.add(Node(q, nc, nr, nl))
+            }
+        }
+        if (jumper != null) for (j in jumpsFrom(jumper, n.pos, n.cost, budget, canStep)) {
+            if (j.to in done) continue
+            val nc = n.cost + j.cost; val nr = n.risk + j.risk; val nl = n.len + j.cost * 10
+            val oc = cost[j.to]
+            if (oc == null || nc < oc || (nc == oc && (nr < risk.getValue(j.to) || (nr == risk.getValue(j.to) && nl < len.getValue(j.to))))) {
+                cost[j.to] = nc; risk[j.to] = nr; len[j.to] = nl; parent[j.to] = n.pos; jumps += j.to; pq.add(Node(j.to, nc, nr, nl))
             }
         }
     }
-    return Search(cost, risk, parent)
+    return Search(cost, risk, parent, jumps = jumps)
+}
+
+/** A jump from a cell over a gap: where it lands, the movement it costs (hundredths), its risk (the Risky roll, a fall on landing) and the gap's width. */
+internal class Jump(val to: Pos, val cost: Int, val risk: Int, val gap: Int, val depth: Int)
+
+/**
+ * Rulebook p.20, Jumping Over Gaps: from `from`, in each of the 8 directions, a run of cells at least 1" lower than both sides, as wide as the base
+ * (a narrower gap the base just steps across, as a gap is crossed on the table) and no wider than half the Movement Characteristic, with the far side
+ * reachable in what is left of `budget`. A far side higher than the takeoff adds its height to the jump.
+ */
+internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: Int, canStep: (Pos, Pos) -> Boolean): List<Jump> {
+    if (isFlying(m)) return emptyList()
+    val hT = board.heightAt(from)
+    val move = hundredths(moveStat(m))
+    var out: ArrayList<Jump>? = null
+    for (dx in -1..1) for (dy in -1..1) {
+        if (dx == 0 && dy == 0) continue
+        val step = if (dx != 0 && dy != 0) DIAGONAL else Geometry.UNIT
+        val first = Pos(from.x + dx, from.y + dy)
+        if (!board.inBounds(first) || board.heightAt(first) > hT - 1) continue   // not a gap: level ground or higher
+        var deepest = board.heightAt(first); var k = 1
+        while (true) {
+            val c = Pos(from.x + dx * (k + 1), from.y + dy * (k + 1))
+            if (!board.inBounds(c)) break
+            val gap = k * step
+            if (gap > Geometry.halve(move)) break
+            val h = board.heightAt(c)
+            if (h >= deepest + 1) {
+                // the far side: at least 1" above the bottom of the gap on both sides
+                if (board.passable(c) && canStep(Pos(c.x - dx, c.y - dy), c)) {
+                    val climb = maxOf(0, h - hT) * Geometry.UNIT
+                    val wide = gap >= Math.round(baseMm(m) / 25.4 * Geometry.UNIT)
+                    val ok = if (wide) Geometry.canJump(gap, move, spent, climb, baseMm(m), budget) else spent + gap + climb <= budget
+                    if (ok) {
+                        val fallRisk = if (hT - h >= 3) 1 else 0
+                        (out ?: ArrayList<Jump>(2).also { out = it }).add(Jump(c, gap + climb, (if (wide) 1 else 0) + fallRisk, gap, minOf(hT, h) - deepest))
+                    }
+                }
+                break
+            }
+            if (h > hT - 1) break
+            deepest = maxOf(deepest, h); k++
+        }
+    }
+    return out ?: emptyList()
 }
 
 /** The cells from `a` (excluded) to `b` along a straight line. */
@@ -154,6 +214,7 @@ private fun GameState.plainLine(a: Pos, b: Pos, canStep: (Pos, Pos) -> Boolean):
 }
 
 internal fun GameState.planTo(start: Pos, goal: Pos, sr: Search): Plan {
+    if (sr.alt != null && goal in sr.viaAlt) return planTo(start, goal, sr.alt)
     if (sr.flyFrom != null) {
         // FLYING: the path is measured through the air, a straight line.
         val line = board.line(start, goal).drop(1)
@@ -165,10 +226,10 @@ internal fun GameState.planTo(start: Pos, goal: Pos, sr: Search): Plan {
     corners += start; corners.reverse()
     val cells = ArrayList<Pos>(); val cum = ArrayList<Int>()
     for (i in 1 until corners.size) {
-        val a = corners[i - 1]; val b = corners[i]; val base = sr.cost.getValue(a)
+        val a = corners[i - 1]; val b = corners[i]; val base = sr.pathCost.getValue(a)
         val run = board.lineFrom(a, b)
-        if (run.size == 1) { cells += b; cum += sr.cost.getValue(b); continue }
-        for (x in run) { cells += x; cum += if (x == b) sr.cost.getValue(b) else base + straight(a, x) }
+        if (run.size == 1 || b in sr.jumps) { cells += b; cum += sr.pathCost.getValue(b); continue }   // a jump goes straight to the far side
+        for (x in run) { cells += x; cum += if (x == b) sr.pathCost.getValue(b) else base + straight(a, x) }
     }
     return Plan(cells, cum)
 }
@@ -201,13 +262,30 @@ private fun GameState.moveSearch(m: ModelState, allowance: Int): Search {
     val enemies = enemiesOf(m)
     pathMover = m
     // models move through friendly models (they just cannot stop on one); enemies stay in the way
-    val sr = dijkstra(m.pos, allowance, { _, to -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && enemies.none { e -> touch(to, m, e) } })
-    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet())
+    val sr = walkOrJump(m, allowance) { _, to -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && enemies.none { e -> touch(to, m, e) } }
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost)
 }
 
 private fun GameState.retreatSearch(m: ModelState, allowance: Int): Search { if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = false); pathMover = m
-    val sr = dijkstra(m.pos, allowance, { _, to -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } })
-    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet()) }
+    val sr = walkOrJump(m, allowance) { _, to -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } }
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost) }
+
+/**
+ * A Move, Dash or Retreat search that may Jump Over Gaps (Rulebook p.20). The cheapest route may jump where walking round is safe but longer, so a cell
+ * takes the walking route unless the jumping one has fewer Risky rolls and falls (or walking cannot get there): no roll is taken for nothing. Without any
+ * jump on the way, one search.
+ */
+private fun GameState.walkOrJump(m: ModelState, allowance: Int, canStep: (Pos, Pos) -> Boolean): Search {
+    val withJumps = dijkstra(m.pos, allowance, canStep, jumper = m)
+    if (withJumps.jumps.isEmpty()) return withJumps
+    val walking = dijkstra(m.pos, allowance, canStep)
+    val cost = HashMap(walking.cost); val risk = HashMap(walking.risk); val viaAlt = HashSet<Pos>()
+    for ((c, v) in withJumps.cost) {
+        val r = withJumps.risk.getValue(c)
+        if (c !in cost || r < risk.getValue(c)) { cost[c] = v; risk[c] = r; viaAlt += c }
+    }
+    return Search(cost, risk, walking.parent, alt = withJumps, viaAlt = viaAlt, pathCost = walking.cost)
+}
 
 /** Cells the model can Move to with `allowance` inches (cannot enter within 1" of an enemy). */
 fun GameState.moveCells(m: ModelState, allowance: Int): Set<Pos> = moveCellsH(m, hundredths(allowance))
@@ -258,7 +336,7 @@ fun GameState.planHazards(m: ModelState, plan: Plan): List<Pair<Pos, Pos>> {
     if (isFlying(m)) return if (plan.cells.isNotEmpty() && board.dangerous(plan.cells.last()) && !board.dangerous(m.pos)) listOf((plan.cells.getOrNull(plan.cells.size - 2) ?: m.pos) to plan.cells.last()) else emptyList()
     val out = ArrayList<Pair<Pos, Pos>>(); var from = m.pos; var danger = board.dangerous(from)
     for (c in plan.cells) {
-        if (climbs(from, c) || falls(from, c) || (board.dangerous(c) && !danger)) out += from to c
+        if (cheb(from, c) > 1 || climbs(from, c) || falls(from, c) || (board.dangerous(c) && !danger)) out += from to c
         if (board.dangerous(c)) danger = true
         from = c
     }
@@ -559,6 +637,13 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
     }
     var rolledDanger = board.dangerous(m.pos)
     for (c in cells) {
+        if (cheb(m.pos, c) > 1) {
+            if (!jumpGap(m, c, rng, trail)) return
+            trail += c
+            if (mines.isNotEmpty() && !checkMines(m, rng)) return
+            if (over) return
+            continue
+        }
         if (climbs(m.pos, c) && !riskySuccess(m, rng, agile(m) + (if (data.gearOf(m.def).any { "MOUNTAINEER" in it.tags }) 1 else 0) + (if ("sappers-corps" in m.def.abilities) 1 else 0), "RISKY CLIMB")) {
             endAct(EndReason.RISKY_FAILED, "RISKY CLIMB"); note("  ${name(m)} fails a Risky roll climbing at ${c.x},${c.y}: activation ends"); return
         }
@@ -578,6 +663,31 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
         if (mines.isNotEmpty() && !checkMines(m, rng)) return
         if (over) return
     }
+}
+
+/**
+ * Rulebook p.20, Jumping Over Gaps: a gap as wide as the base takes a Risky Success Roll (a narrower one the base just crosses). On a Failure the model Falls
+ * into the gap on the side it jumped from (the opponent's choice; this side keeps the model nearer its own lines) and its Activation ends. On landing lower
+ * by 3" or more it Jumps Down and Falls. Returns false when the move stops.
+ */
+private fun GameState.jumpGap(m: ModelState, to: Pos, rng: Rng, trail: MutableList<Pos>): Boolean {
+    val from = m.pos
+    val gapCells = board.lineFrom(from, to).dropLast(1)
+    val step = if (from.x != to.x && from.y != to.y) DIAGONAL else Geometry.UNIT
+    val wide = gapCells.size * step >= Math.round(baseMm(m) / 25.4 * Geometry.UNIT)
+    if (wide && !riskySuccess(m, rng, agile(m), "RISKY JUMP")) {
+        val into = gapCells.first()
+        note("  ${name(m)} fails the Risky roll to jump the gap at ${into.x},${into.y} and falls: activation ends")
+        val depth = board.heightAt(from) - board.heightAt(into)
+        m.pos = into; trail += into
+        endAct(EndReason.RISKY_FAILED, "RISKY JUMP")
+        fallInjury(m, depth, rng)
+        return false
+    }
+    note("  ${name(m)} ${if (wide) "jumps" else "steps across"} the gap to ${to.x},${to.y}")
+    m.pos = to
+    if (falls(from, to)) { fallInjury(m, drop(from, to), rng); if (m.status != Status.ACTIVE) return false }
+    return true
 }
 
 internal fun GameState.doRetreat(m: ModelState, to: Pos, rng: Rng) {

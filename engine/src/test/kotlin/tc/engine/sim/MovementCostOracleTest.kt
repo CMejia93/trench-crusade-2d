@@ -57,7 +57,7 @@ class MovementCostOracleTest {
 
     @org.junit.jupiter.api.Tag("slow")
     @Test fun everyMoveRouteAndReachOnEveryMapMatchesTheOracle() {
-        var checked = 0; var viaRough = 0
+        var checked = 0; var viaRough = 0; var jumped = 0
         for (l in Maps.all) {
             val b = Maps.board(l)
             val enemyAt = Pos(b.width - 1, b.height - 1)
@@ -72,13 +72,25 @@ class MovementCostOracleTest {
                     val got = g.moveCells(m, allowance)
                     // same set of cells: the engine may only differ by cells it refuses for a reason the oracle does not model (an enemy's reach, a model in the way)
                     val missing = want.keys.filter { g.fits(it, m) }.toSet() - got - s
-                    // any angle reaches a little further than the grid oracle, but never past what a tape measure allows
-                    val extra = (got - want.keys).filter { tape(s, it) > allowance * 100 }
+                    // any angle reaches a little further than the grid oracle, but never past what a tape measure allows, unless it jumps a gap
+                    // (p.20: placing the model on the far side is free)
+                    val extra = (got - want.keys).filter { tape(s, it) > allowance * 100 && g.movePlan(m, it)!!.let { p -> (listOf(s) + p.cells).zipWithNext().none { (a, c) -> cheb(a, c) > 1 } } }
                     assertTrue(extra.isEmpty(), "${l.id} $id from $s: reaches ${extra.take(4)} beyond its move in a straight line")
                     assertTrue(missing.isEmpty(), "${l.id} $id from $s: cannot reach ${missing.take(4)} that the oracle says cost ${missing.take(4).map { want[it] }} of $allowance")
                     // and the route and cost to every one of them is the cheapest one
                     for (to in got) {
                         val plan = g.movePlan(m, to)!!
+                        val jumps = (listOf(s) + plan.cells).zipWithNext().filter { (a, c) -> cheb(a, c) > 1 }
+                        if (jumps.isNotEmpty()) {
+                            // p.20: each jump crosses cells at least 1" lower than both sides, no wider than half the Movement
+                            for ((a, c) in jumps) {
+                                val gap = b.line(a, c).filter { it != a && it != c }
+                                assertTrue(gap.all { b.heightAt(it) <= minOf(b.heightAt(a), b.heightAt(c)) - 1 }, "${l.id} $id jump $a -> $c over $gap")
+                                assertTrue(gap.size * (if (a.x != c.x && a.y != c.y) 141 else 100) <= m.def.move * 50, "${l.id} $id jump $a -> $c too wide")
+                            }
+                            assertTrue(plan.cum.zipWithNext().all { (x, y) -> x <= y } && plan.len <= allowance * 100, "${l.id} $id $s -> $to: ${plan.cum}")
+                            jumped++; checked++; continue
+                        }
                         assertTrue(plan.len >= tape(s, to) && (to !in want || plan.len <= want.getValue(to) + plan.cells.size), "${l.id} $id $s -> $to: ${plan.len} vs ${want[to]}")
                         var from = s; var sum = 0
                         for ((i, c) in plan.cells.withIndex()) {
@@ -93,7 +105,7 @@ class MovementCostOracleTest {
                 }
             }
         }
-        assertTrue(checked > 10_000 && viaRough > 500, "checked $checked routes, $viaRough through rough ground")
+        assertTrue(checked > 10_000 && viaRough > 500, "checked $checked routes, $viaRough through rough ground, $jumped jumping a gap")
     }
 
     @Test fun aChargeRouteIsPricedByTheSameTerrainCosts() {
