@@ -1,0 +1,22 @@
+// A model's silhouette where something stands in front of it: drawn only where the depth test says the picture is hidden
+// (the instance sets the depth function to LESS: Filament's depth is reversed, so "behind something" is a smaller depth), see-through, in the side's colour.
+material {
+    name : ghost,
+    shadingModel : unlit,
+    blending : transparent,
+    depthWrite : false,
+    doubleSided : true,
+    requires : [ uv0 ],
+    parameters : [
+        { type : sampler2d, name : tex },
+        { type : float4, name : color }
+    ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float a = texture(materialParams_tex, getUV0()).a * materialParams.color.a;
+        material.baseColor = vec4(materialParams.color.rgb * a, a);
+    }
+}

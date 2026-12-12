@@ -1,6 +1,9 @@
 package tc.app
 
 import android.view.SurfaceView
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -89,10 +92,14 @@ internal fun HdBoardPane(
             "in" -> tc.zoomedBy(1.35)
             "out" -> tc.zoomedBy(1 / 1.35)
             "fit" -> TableCamera(board.width, board.height, turn = tc.turn)
-            "left" -> tc.turned(-1)
-            "right" -> tc.turned(1)
+            "left", "right" -> tc.turned(if (cam.cmd == "left") -1 else 1)
             "focus" -> view.models.firstOrNull { it.id == view.activeId }?.let { a -> tc.centredOn(a.pos.x + 0.5, a.pos.y + 0.5).copy(zoom = 2.6) } ?: tc
             else -> tc
+        }
+        // swing round to the new quarter instead of jumping
+        if (tc.spinDeg != 0.0) {
+            val spin = Animatable(tc.spinDeg.toFloat())
+            spin.animateTo(0f, tween(450, easing = FastOutSlowInEasing)) { tc = tc.copy(spinDeg = value.toDouble()) }
         }
     }
 

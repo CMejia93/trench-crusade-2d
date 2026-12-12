@@ -118,4 +118,13 @@ class TableViewTest {
         assertEquals(7, TableSprites.pick(cam, mid.x, mid.y, 1000.0, 800.0, listOf(s))?.id)
         assertEquals(null, TableSprites.pick(cam, 10.0, 10.0, 1000.0, 800.0, listOf(s)))
     }
+
+    @Test
+    fun aQuarterTurnStartsWhereTheViewWasAndEndsAQuarterRound() {
+        val cam = TableCamera(10, 10)
+        val turning = cam.turned(1)
+        assertTrue(abs(turning.yaw - cam.yaw) < 1e-9)
+        assertTrue(abs(turning.copy(spinDeg = 0.0).yaw - cam.yaw - Math.PI / 2) < 1e-9)
+        assertEquals(0, cam.turned(-1).copy(spinDeg = 0.0).turned(1).turn)
+    }
 }

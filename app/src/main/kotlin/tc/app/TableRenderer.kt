@@ -68,6 +68,7 @@ class TableRenderer(private val context: Context) {
     private var surfaceView: SurfaceView? = null
     private val terrainMat: Material
     private val spriteMat: Material
+    private val ghostMat: Material
     private val sampler = TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.CLAMP_TO_EDGE)
     private val skybox: Skybox
     private val indirect: IndirectLight
@@ -88,7 +89,8 @@ class TableRenderer(private val context: Context) {
     private val quadIb: IndexBuffer
     private val textures = HashMap<String, Texture>()
     private val emberTex: Texture
-    private class Sprite(val entity: Int, val mi: MaterialInstance, var key: String)
+    /** A model's picture, and its silhouette drawn where something hides it. */
+    private class Sprite(val entity: Int, val mi: MaterialInstance, val ghost: Int, val ghostMi: MaterialInstance, var key: String)
     private val sprites = HashMap<Int, Sprite>()
     private var standees: List<Standee> = emptyList()
     private var tableCam: TableCamera? = null
@@ -116,6 +118,7 @@ class TableRenderer(private val context: Context) {
         step("materials")
         terrainMat = loadMaterial("materials/terrain.filamat")
         spriteMat = loadMaterial("materials/sprite.filamat")
+        ghostMat = loadMaterial("materials/ghost.filamat")
 
         step("sky and lights")
         skybox = Skybox.Builder().color(0.018f, 0.015f, 0.013f, 1f).build(engine)
@@ -150,9 +153,9 @@ class TableRenderer(private val context: Context) {
         view.setFogOptions(View.FogOptions().apply { enabled = true; density = 0.09f; maximumOpacity = 0.35f; color = floatArrayOf(0.55f, 0.46f, 0.36f); height = -0.05f; heightFalloff = 2f; distance = 0.6f })
         view.setAmbientOcclusionOptions(View.AmbientOcclusionOptions().apply { enabled = true; radius = 0.025f; intensity = 1.2f; power = 1.2f })
 
-        // the picture quad: 1 x 1, standing on its bottom edge, centred across; uv v = 0 at the top of the picture
+        // the picture quad: 1 x 1, standing on its bottom edge, centred across; uv v = 1 at the top (v = 0 at the top showed the pictures upside down)
         val quadPos = floatArrayOf(-0.5f, 0f, 0f, 0.5f, 0f, 0f, 0.5f, 1f, 0f, -0.5f, 1f, 0f)
-        val quadUv = floatArrayOf(0f, 1f, 1f, 1f, 1f, 0f, 0f, 0f)
+        val quadUv = floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f)
         step("picture quad")
         quadVb = VertexBuffer.Builder().vertexCount(4).bufferCount(2)
             .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
@@ -289,8 +292,7 @@ class TableRenderer(private val context: Context) {
         val live = models.filter { it.alive && it.pos.x >= 0 && b.inBounds(it.pos) }
         val ids = live.map { it.id }.toSet()
         for (id in sprites.keys.toList()) if (id !in ids) {
-            val s = sprites.remove(id)!!
-            scene.removeEntity(s.entity); engine.destroyEntity(s.entity); EntityManager.get().destroy(s.entity); engine.destroyMaterialInstance(s.mi)
+            dropSprite(sprites.remove(id)!!)
         }
         standees = live.map { m -> tc.engine.play.TableSprites.standee(m.id, b, m.pos, m.baseMm) }
         for ((m, st) in live.zip(standees)) {
@@ -302,17 +304,31 @@ class TableRenderer(private val context: Context) {
                     .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, quadVb, quadIb).material(0, mi)
                     .castShadows(true).receiveShadows(false).build(engine, e)
                 scene.addEntity(e)
-                Sprite(e, mi, "").also { sprites[m.id] = it }
+                // the silhouette: same picture and place, drawn last, only where it fails the depth test (something is in front)
+                val g = EntityManager.get().create()
+                val gmi = ghostMat.createInstance()
+                gmi.setDepthFunc(TextureSampler.CompareFunction.LESS)
+                if (m.mine) gmi.setParameter("color", 0.35f, 0.62f, 1f, 0.55f) else gmi.setParameter("color", 1f, 0.36f, 0.3f, 0.55f)
+                RenderableManager.Builder(1).boundingBox(Box(0f, 0.5f, 0f, 0.6f, 0.6f, 0.6f))
+                    .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, quadVb, quadIb).material(0, gmi)
+                    .priority(7).castShadows(false).receiveShadows(false).build(engine, g)
+                scene.addEntity(g)
+                Sprite(e, mi, g, gmi, "").also { sprites[m.id] = it }
             }
             if (s.key != key) {
                 val tex = textures.getOrPut(key) { texture(figureBitmap(m.glyph, m.mine, m.baseMm)) }
-                s.mi.setParameter("tex", tex, sampler); s.key = key
+                s.mi.setParameter("tex", tex, sampler); s.ghostMi.setParameter("tex", tex, sampler); s.key = key
             }
             val dim = when { m.down -> 0.45f; m.activated && m.id != activeId -> 0.7f; else -> 1f }
             s.mi.setParameter("tint", dim, dim, dim, 1f)
         }
         tableCam?.let { faceCamera(it) }
         return standees
+    }
+
+    private fun dropSprite(s: Sprite) {
+        for (e in intArrayOf(s.entity, s.ghost)) { scene.removeEntity(e); engine.destroyEntity(e); EntityManager.get().destroy(e) }
+        engine.destroyMaterialInstance(s.mi); engine.destroyMaterialInstance(s.ghostMi)
     }
 
     // ------------------------------------------------------------------ the camera
@@ -337,7 +353,8 @@ class TableRenderer(private val context: Context) {
         val nx = sin(c.yaw).toFloat(); val nz = cos(c.yaw).toFloat()         // towards the camera
         for (st in standees) {
             val s = sprites[st.id] ?: continue
-            setTransform(s.entity, upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), st.foot.x.toFloat(), st.foot.y.toFloat(), st.foot.z.toFloat()))
+            val t = upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), st.foot.x.toFloat(), st.foot.y.toFloat(), st.foot.z.toFloat())
+            setTransform(s.entity, t); setTransform(s.ghost, t)
         }
         for (e in embers) {
             val (x, y, z) = emberAt[e] ?: continue
@@ -446,13 +463,13 @@ class TableRenderer(private val context: Context) {
         Choreographer.getInstance().removeFrameCallback(frame)
         uiHelper.detach()
         clearTerrain()
-        for (s in sprites.values) { scene.removeEntity(s.entity); engine.destroyEntity(s.entity); EntityManager.get().destroy(s.entity); engine.destroyMaterialInstance(s.mi) }
+        for (s in sprites.values) dropSprite(s)
         sprites.clear()
         for (t in textures.values) engine.destroyTexture(t)
         engine.destroyTexture(emberTex)
         engine.destroyVertexBuffer(quadVb); engine.destroyIndexBuffer(quadIb)
         engine.destroyEntity(sun); EntityManager.get().destroy(sun)
-        engine.destroyMaterial(terrainMat); engine.destroyMaterial(spriteMat)
+        engine.destroyMaterial(terrainMat); engine.destroyMaterial(spriteMat); engine.destroyMaterial(ghostMat)
         engine.destroySkybox(skybox); engine.destroyIndirectLight(indirect); engine.destroyColorGrading(grading)
         engine.destroyRenderer(renderer); engine.destroyView(view); engine.destroyScene(scene)
         engine.destroyCameraComponent(cameraEntity); EntityManager.get().destroy(cameraEntity)

@@ -34,8 +34,10 @@ data class TableCamera(
     val targetX: Double = boardW / 2.0, val targetZ: Double = boardH / 2.0,
     val turn: Int = 0,
     val zoom: Double = 1.0,
+    /** Degrees added to the turn while the view swings round to a new quarter (animated back to 0). */
+    val spinDeg: Double = 0.0,
 ) {
-    val yaw: Double get() = Math.toRadians(45.0 + 90.0 * Math.floorMod(turn, 4))
+    val yaw: Double get() = Math.toRadians(45.0 + 90.0 * Math.floorMod(turn, 4) + spinDeg)
     val pitch: Double get() = Math.toRadians(PITCH_DEG)
     val fovY: Double get() = Math.toRadians(FOV_DEG)
 
@@ -100,7 +102,8 @@ data class TableCamera(
     }
 
     fun zoomedBy(k: Double): TableCamera = copy(zoom = (zoom * k).coerceIn(MIN_ZOOM, MAX_ZOOM))
-    fun turned(by: Int): TableCamera = copy(turn = Math.floorMod(turn + by, 4))
+    /** A quarter turn; the view starts where it was (the spin makes up the difference) and swings round as the spin goes back to 0. */
+    fun turned(by: Int): TableCamera = copy(turn = Math.floorMod(turn + by, 4), spinDeg = spinDeg - 90.0 * by)
     fun centredOn(x: Double, z: Double): TableCamera = copy(targetX = x.coerceIn(0.0, boardW.toDouble()), targetZ = z.coerceIn(0.0, boardH.toDouble()))
 
     companion object {
