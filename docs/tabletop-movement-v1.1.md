@@ -1,6 +1,6 @@
 # Tabletop movement and measuring (free positions, base-to-base): plan
 
-Status: Phase 0 (read only), 2026-12-12, on 7dd60ee. No code has changed. The phases below wait for the user's answers to "Open questions".
+Status: Phase 0 delivered (ee14c50). Christian answered the open questions on 2026-12-12: every recommendation accepted (see "Decisions"). P1 in progress.
 Starter prompt: `prompts/2026-12-12-tabletop-movement-prompt.md` in the project files. Every later phase starts by reading this file.
 
 ## The problem
@@ -174,6 +174,26 @@ Measured on 7dd60ee in the cloud workspace (`gradle :engine:run`, 1,000 games ea
 7. Moving in the UI: drag a ghost base with a ruler and snapping (recommended), or tap a point?
 8. Dangerous terrain trigger: when more than half the base is in it ("in" terrain, p.19; recommended), or on the first touch?
 9. Speed budget: no worse than 2× slower than today (recommended)?
+
+## Decisions (Christian, 2026-12-12)
+
+1. Positions are fixed point in hundredths of an inch (`Pt`).
+2. Standing height: the cell under the centre; the base may hang over lower ground with more than half supported, and never overlaps a cell more than 1" above (trench walls up to 3" excepted).
+3. Cover: a piece in contact, at least 1/2" high and as wide as the base, **and** partial Line of Sight.
+4. Body heights for Line of Sight follow the HD-2D picture heights per base size (`Geometry.bodyHeight`, kept equal to `TableSprites.size` by a test).
+5. Jumping over gaps is added in P3.
+6. The old grid mode goes after P3.
+7. Moving in the UI: drag a ghost base, with a ruler and snapping.
+8. Dangerous terrain triggers when more than half the base is in it ("in" terrain, p.19).
+9. Speed budget: no worse than 2x slower than the baseline.
+
+## P1: geometry core (delivered)
+
+`sim/Geometry.kt`, tests in `GeometryTest` (18, each citing its Rulebook page). Nothing in the game uses it yet, so no behaviour changed (quick suite 1,114 and the slow classes pass unchanged).
+- `Pt(x, y)`: hundredths of an inch; `Pt.cell`, `Pt.centreOf(cell)`, `distTo` (Euclidean inches).
+- `Geometry`: `radius(mm)`, `bodyHeight(mm)`/`eyeHeight(mm)` (equal to `TableSprites.size`, checked by a test), `edgeDistance`, `gap`, `inContact`, `within`, `engaged`, `pointToBase`, `blastDistance` (with height), `coverage` (area of a base over each cell), `overlaps`/`overlapped`, `inCells`/`fractionIn` ("in" terrain, more than half), `place` (standing height and the placement rules of decision 2, plus wholly on the table), `canPass`/`canStop` (openings), `canJump` (p.20), `halve` (fractions, p.15).
+- `ClearanceMap(board, mm)`: `canStop`/`canPass` on a 1/4" lattice that includes every cell centre, `snap`. Building the five maps (25, 32, 40, 50, 60 mm) for a 36x36 `Board.fields(dense, trenches)` takes about 30 ms once warm (75 ms cold). That is about a quarter of one simulated game today (about 110 ms), so P3 must cache them on the `Board` (lazily per base size: games of a batch share one board), not per game.
+- Choices made in P1 that P2/P3 rely on: a base must lie wholly on the table (the p.15 "in the air" allowance is read as ledges and drops, not the table edge); a base may touch a wall face but not reach into it by more than 0.01"; "in" terrain needs more than half the area plus 0.1% (exactly half is not "in").
 
 ## Changed expectations
 

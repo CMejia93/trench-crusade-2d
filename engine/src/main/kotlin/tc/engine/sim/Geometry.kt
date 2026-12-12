@@ -1,0 +1,215 @@
+package tc.engine.sim
+
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/**
+ * A point on the table in hundredths of an inch (fixed point, so positions compare and hash exactly; docs/tabletop-movement-v1.1.md, decision 1).
+ * `x` runs along the columns and `y` along the rows, like [Pos]; the cell `Pos(x, y)` spans x..x+1 inches, so its centre is `Pt(100x + 50, 100y + 50)`.
+ */
+data class Pt(val x: Int, val y: Int) {
+    /** The terrain cell under this point. */
+    val cell: Pos get() = Pos(Math.floorDiv(x, Geometry.UNIT), Math.floorDiv(y, Geometry.UNIT))
+
+    /** Straight-line distance in inches. */
+    fun distTo(o: Pt): Double = hypot((x - o.x).toDouble(), (y - o.y).toDouble()) / Geometry.UNIT
+
+    companion object {
+        fun centreOf(c: Pos) = Pt(c.x * Geometry.UNIT + Geometry.UNIT / 2, c.y * Geometry.UNIT + Geometry.UNIT / 2)
+        fun inches(x: Double, y: Double) = Pt((x * Geometry.UNIT).roundToInt(), (y * Geometry.UNIT).roundToInt())
+    }
+}
+
+/**
+ * Tabletop measuring (V1.1 Digital Rulebook pp.15-26): bases are discs of radius mm/50.8 inches, every distance between models is measured between the
+ * nearest points of their bases, and a base may not overlap Impassable terrain, a sheer surface above it, another base or the table edge.
+ * Pure functions: nothing here reads a [GameState]. Lengths given as `Int` are hundredths of an inch; as `Double`, inches.
+ */
+object Geometry {
+    /** Fixed-point units per inch. */
+    const val UNIT = 100
+    /** Tolerance in inches for "in contact" and "within": one hundredth of an inch, the resolution of a [Pt]. */
+    const val EPS = 0.01
+    /** Spacing of the [ClearanceMap] lattice, in hundredths: a quarter inch (it includes every cell centre). */
+    const val LATTICE = 25
+
+    fun inches(n: Int): Int = n * UNIT
+    fun toInches(units: Int): Double = units.toDouble() / UNIT
+    /** Rulebook p.15, Fractions: a distance halved keeps its fraction (9" becomes 4.5"); rounded down to the hundredth. */
+    fun halve(units: Int): Int = units / 2
+
+    /** Radius of a base in inches. */
+    fun radius(mm: Int): Double = mm / 50.8
+
+    /** Height of a model's body in inches: the HD-2D picture's height (decision 4), so what the player sees is what Line of Sight uses. */
+    fun bodyHeight(mm: Int): Double {
+        val w = 0.9 * max(25, mm) / 25.0
+        return w * if (mm >= 50) 1.25 else 1.6
+    }
+    /** Where a model's eyes are, above the surface it stands on. */
+    fun eyeHeight(mm: Int): Double = 0.9 * bodyHeight(mm)
+
+    // ---------- between bases ----------
+
+    /** Distance between the nearest points of two bases, in inches (0 when they touch or overlap). Rulebook p.15, "Within"; p.20, range. */
+    fun edgeDistance(a: Pt, ra: Double, b: Pt, rb: Double): Double = max(0.0, a.distTo(b) - ra - rb)
+    /** Signed gap between two bases: negative when they overlap. */
+    fun gap(a: Pt, ra: Double, b: Pt, rb: Double): Double = a.distTo(b) - ra - rb
+    /** Rulebook p.15, "In Contact". */
+    fun inContact(a: Pt, ra: Double, b: Pt, rb: Double): Boolean = gap(a, ra, b, rb) <= EPS
+    /** Rulebook p.15, "Within": the nearest points are at most `n` inches apart. */
+    fun within(a: Pt, ra: Double, b: Pt, rb: Double, n: Double): Boolean = edgeDistance(a, ra, b, rb) <= n + EPS
+    /** Within 1": the distance that rules Charges, Retreats, free strikes and shooting into melee (pp.17-20). */
+    fun engaged(a: Pt, ra: Double, b: Pt, rb: Double): Boolean = within(a, ra, b, rb, 1.0)
+    /** Distance from a point (a marker, a BLAST centre) to the nearest point of a base, in inches. */
+    fun pointToBase(p: Pt, b: Pt, rb: Double): Double = max(0.0, p.distTo(b) - rb)
+
+    /**
+     * Rulebook p.24, BLAST X": the radius includes height, from the centre of the target's base (or the chosen point) to the closest point of the other
+     * base. The centre is at height `hc`; the other base stands at `hb`.
+     */
+    fun blastDistance(centre: Pt, hc: Double, b: Pt, rb: Double, hb: Double): Double {
+        val across = pointToBase(centre, b, rb)
+        val up = hc - hb
+        return sqrt(across * across + up * up)
+    }
+
+    // ---------- bases over terrain cells ----------
+
+    /** The cells a disc of radius `r` (inches) round `c` lies over, each with the area (square inches) of the disc inside it. Cells it only touches are left out. */
+    fun coverage(c: Pt, r: Double): Map<Pos, Double> {
+        val cx = toInches(c.x); val cy = toInches(c.y)
+        val out = LinkedHashMap<Pos, Double>()
+        for (gx in floor(cx - r).toInt()..floor(cx + r).toInt()) for (gy in floor(cy - r).toInt()..floor(cy + r).toInt()) {
+            val a = discRect(cx, cy, r, gx.toDouble(), gy.toDouble(), gx + 1.0, gy + 1.0)
+            if (a > 1e-9) out[Pos(gx, gy)] = a
+        }
+        return out
+    }
+
+    /** Area of the disc (cx, cy, r) inside the rectangle [x0, x1] x [y0, y1], by the midpoint rule over thin vertical strips. */
+    private fun discRect(cx: Double, cy: Double, r: Double, x0: Double, y0: Double, x1: Double, y1: Double): Double {
+        val lo = max(x0, cx - r); val hi = min(x1, cx + r)
+        if (hi <= lo) return 0.0
+        val n = 64
+        val dx = (hi - lo) / n
+        var sum = 0.0
+        for (i in 0 until n) {
+            val x = lo + (i + 0.5) * dx
+            val h = sqrt(max(0.0, r * r - (x - cx) * (x - cx)))
+            val len = min(y1, cy + h) - max(y0, cy - h)
+            if (len > 0) sum += len * dx
+        }
+        return sum
+    }
+
+    /** Whether a disc overlaps the cell by more than the tolerance (a base may touch a wall face, not reach into it). */
+    fun overlaps(c: Pt, r: Double, cell: Pos): Boolean {
+        val cx = toInches(c.x); val cy = toInches(c.y)
+        val nx = cx.coerceIn(cell.x.toDouble(), cell.x + 1.0); val ny = cy.coerceIn(cell.y.toDouble(), cell.y + 1.0)
+        return hypot(cx - nx, cy - ny) < r - EPS
+    }
+
+    /** The cells a disc reaches into (see [overlaps]). */
+    fun overlapped(c: Pt, r: Double): List<Pos> {
+        val cx = toInches(c.x); val cy = toInches(c.y)
+        val out = ArrayList<Pos>()
+        for (gx in floor(cx - r).toInt()..floor(cx + r).toInt()) for (gy in floor(cy - r).toInt()..floor(cy + r).toInt()) {
+            val p = Pos(gx, gy)
+            if (overlaps(c, r, p)) out += p
+        }
+        return out
+    }
+
+    /** Rulebook p.19, Moving into Terrain: a model is "in" a piece of terrain when more than half of its base is inside its boundary (here: the cells). */
+    fun inCells(c: Pt, r: Double, cells: Set<Pos>): Boolean = fractionIn(c, r) { it in cells } > 0.5 + 1e-3
+    /** The share of the base (0..1) over cells that pass `test`. */
+    fun fractionIn(c: Pt, r: Double, test: (Pos) -> Boolean): Double {
+        val cov = coverage(c, r)
+        val total = cov.values.sum()
+        return if (total <= 0) 0.0 else cov.entries.sumOf { (p, a) -> if (test(p)) a else 0.0 } / total
+    }
+
+    /** Where and how high a base can stand: `ok` with the standing height, or the reason it cannot. */
+    data class Placement(val ok: Boolean, val height: Int, val reason: String = "")
+
+    /**
+     * Rulebook p.15, Model Placement, and decision 2 of docs/tabletop-movement-v1.1.md. A base centred on `c` with radius `r`:
+     * - stands at the height of the cell under its centre, which must be on the table and not Impassable;
+     * - lies wholly on the table;
+     * - never reaches into an Impassable cell (a `WALL` or a deployed piece);
+     * - never reaches into a cell more than 1" above its standing height (a sheer surface: Rulebook p.19 treats up to 1" as Open terrain), unless that
+     *   step is a trench wall of up to 3" (one of the two cells is a `TRENCH`);
+     * - has more than half of its area on ground at its own height or up to 1" below it (the rest may hang "in the air" over a drop).
+     * Other bases are not checked here (the game state knows where they are).
+     */
+    fun place(board: Board, c: Pt, r: Double): Placement {
+        val centre = c.cell
+        if (!board.inBounds(centre)) return Placement(false, 0, "off the table")
+        if (!board.passable(centre)) return Placement(false, 0, "impassable")
+        val cx = toInches(c.x); val cy = toInches(c.y)
+        if (cx - r < -EPS || cy - r < -EPS || cx + r > board.width + EPS || cy + r > board.height + EPS) return Placement(false, 0, "off the table edge")
+        val h = board.heightAt(centre)
+        val trenchHere = board.at(centre) == Terrain.TRENCH
+        var lowCells = false
+        for (p in overlapped(c, r)) {
+            if (!board.inBounds(p)) return Placement(false, h, "off the table edge")
+            if (!board.passable(p)) return Placement(false, h, "impassable")
+            val step = board.heightAt(p) - h
+            if (step > 1 && !((trenchHere || board.at(p) == Terrain.TRENCH) && step <= 3)) return Placement(false, h, "sheer surface")
+            if (step < -1) lowCells = true
+        }
+        if (lowCells && fractionIn(c, r) { board.inBounds(it) && board.heightAt(it) >= h - 1 } <= 0.5 + 1e-3) return Placement(false, h, "more than half in the air")
+        return Placement(true, h)
+    }
+
+    // ---------- openings and jumps ----------
+
+    /** Rulebook p.19, Moving through Openings: an opening at least half the base wide lets the model through. Widths in inches. */
+    fun canPass(openingIn: Double, mm: Int): Boolean = openingIn + 1e-9 >= mm / 25.4 / 2
+    /** Rulebook p.19: a model cannot finish a move in an opening narrower than its base. */
+    fun canStop(openingIn: Double, mm: Int): Boolean = openingIn + 1e-9 >= mm / 25.4
+
+    /**
+     * Rulebook p.20, Jumping Over Gaps (hundredths of an inch): the gap is at least as wide as the base and no wider than half the Movement; the far side
+     * being higher adds its height (`climb`) to the jump; the move up to the gap plus the jump must fit in the Movement. Depth (at least 1") is the caller's.
+     */
+    fun canJump(gap: Int, move: Int, movedSoFar: Int, climb: Int, baseMm: Int): Boolean {
+        if (gap < (baseMm / 25.4 * UNIT).roundToInt()) return false
+        val length = gap + max(0, climb)
+        return length <= halve(move) && movedSoFar + length <= move
+    }
+}
+
+/**
+ * Where a base of `mm` can stand on `board`, on a quarter-inch lattice (it includes every cell centre). `canStop`: the whole base fits ([Geometry.place]).
+ * `canPass`: half the base fits (Rulebook p.19, openings at least half the base wide), so a moving model squeezes through gaps it cannot stop in.
+ * Built once per board and base size; other models are not in it.
+ */
+class ClearanceMap(val board: Board, val mm: Int) {
+    private val step = Geometry.LATTICE
+    val cols = board.width * Geometry.UNIT / step + 1
+    val rows = board.height * Geometry.UNIT / step + 1
+    private val stop = BooleanArray(cols * rows)
+    private val pass = BooleanArray(cols * rows)
+
+    init {
+        val r = Geometry.radius(mm)
+        for (j in 0 until rows) for (i in 0 until cols) {
+            val p = Pt(i * step, j * step)
+            stop[j * cols + i] = Geometry.place(board, p, r).ok
+            pass[j * cols + i] = stop[j * cols + i] || Geometry.place(board, p, r / 2).ok
+        }
+    }
+
+    /** The lattice point nearest to `p`. */
+    fun snap(p: Pt): Pt = Pt(Math.floorDiv(p.x + step / 2, step) * step, Math.floorDiv(p.y + step / 2, step) * step)
+    private fun idx(p: Pt): Int { val s = snap(p); val i = s.x / step; val j = s.y / step; return if (s.x < 0 || s.y < 0 || i >= cols || j >= rows) -1 else j * cols + i }
+    fun canStop(p: Pt): Boolean = idx(p).let { it >= 0 && stop[it] }
+    fun canPass(p: Pt): Boolean = idx(p).let { it >= 0 && pass[it] }
+}
