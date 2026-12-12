@@ -748,6 +748,18 @@
   "gift-of-the-sacrament": {
    "name": "Gift of the Sacrament ACTION",
    "text": "When you Activate a Lazarist Prophet they can take a Gift of the Sacrament ACTION. Take a Success Roll: on a Success remove 1 BLOOD or 1 INFECTION MARKER from a friendly model within 6\" (the Prophet included); on a Critical Success remove 3 BLOOD or 3 INFECTION MARKERS instead."
+  },
+  "knightly-code": {
+   "name": "Knightly Code",
+   "text": "When a Leper-Knight makes a Melee Attack that takes an enemy model Out of Action, you can remove 1 BLOOD MARKER from the Leper-Knight or a friendly model within 3\" of the Leper-Knight. If the enemy model had the ELITE Keyword, you can place 1 BLESSING MARKER beside the Leper-Knight instead of removing a BLOOD MARKER. (Knights of Saint Lazarus, Procession p.41; not simulated.)"
+  },
+  "flagellant-flock": {
+   "name": "Flagellant Flock",
+   "text": "Procession of the Blessed Flock (Procession p.44): Ecclesiastic Prisoners have a Ranged Characteristic of -1 DICE at no cost, and can buy Muskets, Blunderbusses, Warcrosses, Flails/Scourges, Ragged Vestments and Trench Shields."
+  },
+  "shepherds-and-lambs": {
+   "name": "Shepherds and Lambs",
+   "text": "Procession of the Blessed Flock (Procession p.44): Lazarist Communicants do not have the ELITE Keyword, but their cost remains the same."
   }
  }
 }

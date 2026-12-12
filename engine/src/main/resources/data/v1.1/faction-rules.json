@@ -776,6 +776,62 @@
      "text": "Trench Pilgrims cannot be resurrected as Martyr Penitents: the builder does not offer the Martyr Penitent profile."
     }
    ]
+  },
+  "lazarus": {
+   "title": "The Knights of Saint Lazarus",
+   "summary": "A knightly order of Leper-Knights and Stigmatic Nuns that scorns costly guns.",
+   "rules": [
+    {
+     "name": "Blessed Armoury",
+     "text": "Automatic Pistols cost 15 ducats and Great Swords 7. No Ranged Weapon that costs more than 15 ducats or costs Glory: no Flamethrower, Punt Gun, Sniper Rifle or Submachine Gun."
+    },
+    {
+     "name": "Followers of Saint Lazarus",
+     "text": "The warband may have a Temporal Lord as its Patron (campaign: the app has no Patron choice).",
+     "sim": false
+    },
+    {
+     "name": "Knightly Order",
+     "text": "1-3 Leper-Knights: the Lazarist Castigator entry (50 ducats) in a required suit of Armour, Melee +2 DICE, Knightly Code instead of Whip of God."
+    },
+    {
+     "name": "Knightly Code",
+     "text": "When a Leper-Knight takes an enemy model Out of Action with a Melee Attack, remove 1 BLOOD MARKER from it or a friendly model within 3\"; against an ELITE model, place 1 BLESSING MARKER beside the Leper-Knight instead.",
+     "sim": false
+    },
+    {
+     "name": "Sacred Code",
+     "text": "1-6 Stigmatic Nuns; no Lazarist Communicants or Lazarist Castigators. Models cannot voluntarily take a Retreat ACTION (not simulated: the AI may still retreat).",
+     "sim": false
+    }
+   ]
+  },
+  "flock": {
+   "title": "Procession of the Blessed Flock",
+   "summary": "Castigators shepherding a flock of lost Communicants and armed Prisoners.",
+   "rules": [
+    {
+     "name": "Dishevelled Procession",
+     "text": "0-2 Stigmatic Nuns; no Anchorite Shrines or Leper-Pilgrims."
+    },
+    {
+     "name": "Flagellant Flock",
+     "text": "Ecclesiastic Prisoners have a Ranged Characteristic of -1 DICE at no cost, and can buy Muskets, Blunderbusses, Warcrosses, Flails/Scourges, Ragged Vestments and Trench Shields."
+    },
+    {
+     "name": "Guidance",
+     "text": "A Lazarist Communicant that Activates while not within 6\" of a friendly Lazarist Castigator makes all its Success Rolls Risky during that Activation.",
+     "sim": false
+    },
+    {
+     "name": "Scavenged Armoury",
+     "text": "No Automatic Pistols, Semi-Automatic Rifles, Sniper Rifles, Submachine Guns, Incendiary Grenades or Reinforced Armour."
+    },
+    {
+     "name": "Shepherds and Lambs",
+     "text": "1-3 Lazarist Castigators and 1-6 Lazarist Communicants, with 1 Castigator for each 2 Communicants or part thereof. Communicants do not have the ELITE Keyword (same cost)."
+    }
+   ]
   }
  }
 }

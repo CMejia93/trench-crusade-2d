@@ -3898,7 +3898,7 @@
     "REQ-TP:castigator",
     "KEYWORD:STRONG",
     "OPTION:PROCESSION",
-    "REQ-PROCESSION:lazarist-castigator"
+    "REQ-PROCESSION:lazarist-castigator+leper-knight"
    ]
   },
   {
@@ -4272,6 +4272,35 @@
    "tags": [
     "ABILITY",
     "UNMODELED"
+   ]
+  },
+  {
+   "id": "knightly-code",
+   "name": "Knightly Code",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "flagellant-flock",
+   "name": "Flagellant Flock",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SET-RANGED:-1"
+   ]
+  },
+  {
+   "id": "shepherds-and-lambs",
+   "name": "Shepherds and Lambs",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "UNKEYWORD:ELITE"
    ]
   }
  ]

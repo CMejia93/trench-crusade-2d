@@ -24,7 +24,7 @@ class ProcessionV11Test {
     @Test fun `the faction is Faithful PILGRIM with its own entries (p11)`() {
         val f = WarbandRules.faction("Procession")!!
         assertTrue(f.rules.any { it.name == "Punishing Millstones" })
-        val ids = data.models.values.filter { it.faction == "Procession" && "MERCENARY" !in it.keywords }.map { it.id }.toSet()
+        val ids = data.models.values.filter { it.faction == "Procession" && "MERCENARY" !in it.keywords && Variants.all.none { v -> it.id in v.own } }.map { it.id }.toSet()
         assertEquals(setOf("lazarist-prophet", "lazarist-communicant", "lazarist-castigator", "leper-pilgrim", "procession-stigmatic-nun", "procession-ecclesiastic-prisoner", "procession-anchorite-shrine"), ids)
         assertEquals(listOf(90, 100, 50, 30, 60, 20, 140), listOf("lazarist-prophet", "lazarist-communicant", "lazarist-castigator", "leper-pilgrim", "procession-stigmatic-nun", "procession-ecclesiastic-prisoner", "procession-anchorite-shrine").map { price(key(it)) })
         assertTrue(errs(mapOf(key("leper-pilgrim") to 1)).any { "1 Lazarist Prophet" in it })

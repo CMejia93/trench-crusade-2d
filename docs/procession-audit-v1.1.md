@@ -48,3 +48,33 @@ Sin); Ragged Vestments (Leap of Faith); Bells of Warding (Gathering Call); Punt 
   Armoury table, so a Wrath of God model may carry them.
 - p.16 Blessed Millstone says "Crushing Millstones"; the faction rule is "Punishing Millstones" (same rule).
 - p.52 Abraham's prices are not printed in the Markdown: Flamethrower 30 + Trench Club 3 = 63 makes the printed 700.
+
+---
+
+# The Knights of Saint Lazarus (Warband Variant, p.41)
+
+Variant id `lazarus`. Tests: `ProcessionVariantsV11Test`. Nothing of it was in the data before.
+
+| Rule | Book | Stored as |
+|---|---|---|
+| Blessed Armoury | Automatic Pistol 15, Great Sword 7; no Ranged Weapon over 15 or costing ☼ | `kitCost`; `forbiddenKit` Flamethrower, Punt Gun, Sniper Rifle, Submachine Gun (Grenades are their own table) |
+| Knightly Order | 1-3 Leper-Knights: Castigator entry, must wear Armour, Melee +2, Knightly Code replaces Whip of God | own entry `leper-knight` (decided 2026-12-12, like the Feldkaplan), `own`, `required` 1-3; Armour checked in `Rosters.pilgrims`; may buy Zealot Strength; not Wrath of God (it forbids Armour) |
+| Sacred Code | 1-6 Nuns; no Communicants or Castigators; no voluntary Retreat | `required`/`max` Nuns; `forbidden` |
+| Followers of Saint Lazarus | Temporal Lord Patron | text (campaign) |
+
+Not simulated: Knightly Code, no voluntary Retreat, the Patron.
+
+# Procession of the Blessed Flock (Warband Variant, p.44)
+
+Variant id `flock`. Tests: `ProcessionVariantsV11Test`.
+
+| Rule | Book | Stored as |
+|---|---|---|
+| Dishevelled Procession | 0-2 Nuns; no Anchorite Shrines or Leper-Pilgrims | `max`, `forbidden` |
+| Flagellant Flock | Prisoners Ranged -1 free; may buy Musket, Blunderbuss, Warcross, Flail/Scourge, Ragged Vestments, Trench Shield | granted `flagellant-flock` (`SET-RANGED:-1`); the Prisoner check in `Rosters.pilgrims` lets the six through |
+| Guidance | a Communicant more than 6" from a Castigator rolls Risky | text, not simulated |
+| Scavenged Armoury | no Automatic Pistol, Semi-Auto Rifle, Sniper Rifle, SMG, Incendiary Grenades, Reinforced Armour | `forbiddenKit` |
+| Shepherds and Lambs | 1-3 Castigators, 1-6 Communicants (read as at least 1 of each, decided 2026-12-12), 1 Castigator per 2 Communicants or part; Communicants lose ELITE | `required`/`max`; ratio in `Rosters.validate`; granted `shepherds-and-lambs` with the new `UNKEYWORD:ELITE` tag (`GameData.model`) |
+
+Also fixed: a variant's banned kit no longer counts against a Mercenary's own kit (the Scripture Guardian's and Witchburner's Reinforced Armour in the Blessed Flock).
+Not simulated: Guidance.

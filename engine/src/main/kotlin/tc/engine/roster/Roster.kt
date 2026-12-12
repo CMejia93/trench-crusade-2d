@@ -362,6 +362,9 @@ object Rosters {
         if (faction0 == "Trench Pilgrims" && variant == null) { val n = entries.count { it.id == "war-prophet" }; if (n != 1) err("A Trench Pilgrims warband must include 1 War Prophet (you have $n)") }
         // "A Sacred Affliction Warband must include 1 Lazarist Prophet" (Procession p.21)
         if (faction0 == "Procession") { val n = entries.count { it.id == "lazarist-prophet" }; if (n != 1) err("A Procession of the Sacred Affliction warband must include 1 Lazarist Prophet (you have $n)") }
+        // Shepherds and Lambs (Blessed Flock, Procession p.44): 1 Lazarist Castigator for each 2 Lazarist Communicants or part thereof
+        if (variant?.id == "flock") { val c = entries.count { it.id == "lazarist-communicant" }; val k = entries.count { it.id == "lazarist-castigator" }
+            if (k < (c + 1) / 2) err("Shepherds and Lambs: $c Lazarist Communicants need ${(c + 1) / 2} Lazarist Castigators (you have $k)") }
         if (variant != null) variant(data, variant, entries, faction0, ::err, ::warn)
         else {
             val vOnly = Variants.all.flatMap { it.own }.toSet()
@@ -598,7 +601,9 @@ object Rosters {
                 if (d.gear.distinct().count { anchorite(it, "ANCHORITE-KIT") } > 2) err("${d.name}: up to 2 pieces of Anchorite Battlekit")
             }
             // "They cannot have any other Battlekit" (p.12)
-            "ecclesiastic-prisoner" -> bought.filter { it != "martyrdom-device" && it != "minenhelm" && data.rules[it]?.tags?.contains("POWER") != true }
+            // ... and in a Procession of the Blessed Flock also Muskets, Blunderbusses, Warcrosses, Flails/Scourges, Ragged Vestments and Trench Shields (Flagellant Flock, p.44)
+            "ecclesiastic-prisoner" -> bought.filter { it != "martyrdom-device" && it != "minenhelm" && data.rules[it]?.tags?.contains("POWER") != true &&
+                    !(variant?.id == "flock" && it in setOf("musket", "blunderbuss", "warcross", "flail-scourge", "ragged-vestments", "trench-shield")) }
                 .forEach { err("${d.name}: can only have a Martyrdom Device and a Minenhelm, not ${name(it)}") }
             // "The only Ranged Weapons they can have are Automatic Pistols and Pistols, and the only Grenades they can have are Warcrosses" (p.11)
             "stigmatic-nun" -> for (id in d.weapons.distinct()) {
@@ -620,6 +625,8 @@ object Rosters {
                 if ("iron-capirote" !in d.gear || "gas-mask" !in d.gear) err("${d.name} always has its Communicant Cross or Helm (Iron Capirote and Gas Mask)")
                 if ("martyrdom-pills" in d.gear) err("${d.name} cannot have Martyrdom Pills")
             }
+            // Knightly Order (Knights of Saint Lazarus, p.41): a Leper-Knight must wear a suit of Armour
+            if (d.id == "leper-knight" && d.gear.none { "ARMOUR" in (data.rules[it]?.tags ?: emptyList()) }) err("${d.name} must wear a suit of Armour (Knightly Order)")
             // Wrath of God (p.11): no Ranged Weapons or Armour (a Shield is allowed). Grenades are their own Armoury table, not Ranged Weapons: the sample
             // list Purge it with Fire (p.51) gives a Wrath of God Leper-Pilgrim a Molotov Cocktail
             if ("wrath-of-god" in d.abilities) {
@@ -658,7 +665,8 @@ object Rosters {
                 val name = data.rules[k]?.name ?: data.weapons[k]!!.name
                 val vi = tags.firstOrNull { it.startsWith("VARIANT-ITEM:") }?.removePrefix("VARIANT-ITEM:")
                 if (vi != null && vi != v.id && "ARMOURY:${factionTag(faction)}" !in tags) err("${d.name}: $name belongs to another variant")
-                if (k in v.forbiddenKit && d.id !in v.naKit) err("${d.name}: $name is not allowed in ${v.name}")
+                // a Mercenary's fixed kit is part of its hire price, not the warband's Battlekit (Mercenaries p.5): the Scripture Guardian keeps its Reinforced Armour
+                if (k in v.forbiddenKit && d.id !in v.naKit && !("MERCENARY" in d.keywords && isInnate(data, d, k))) err("${d.name}: $name is not allowed in ${v.name}")
                 for (t in tags.filter { it.startsWith("NOT:") }) {
                     val other = t.removePrefix("NOT:")
                     val unless = tags.firstOrNull { it.startsWith("NOT-UNLESS:") }?.removePrefix("NOT-UNLESS:")

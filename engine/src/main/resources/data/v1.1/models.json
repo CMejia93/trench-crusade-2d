@@ -2458,6 +2458,29 @@
    ],
    "max": 1,
    "glory": 2
+  },
+  {
+   "faction": "Procession",
+   "id": "leper-knight",
+   "name": "Leper-Knight",
+   "role": "Officer",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 2,
+   "baseCost": 50,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "enforced-orthodoxy",
+    "knightly-code",
+    "punishing-millstones"
+   ],
+   "keywords": [
+    "PILGRIM",
+    "ELITE"
+   ],
+   "max": 3
   }
  ]
 }

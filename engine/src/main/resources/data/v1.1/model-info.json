@@ -636,6 +636,28 @@
     "name": "Finish the Fallen",
     "text": "Add +1 INJURY DICE to Injury Rolls for Melee Attacks made by a Sister of Saint Cosmas if the target is Down and does not have the BLACK GRAIL or DEMONIC Keywords."
    }
+  ],
+  "leper-knight": [
+   {
+    "name": "Enforced Orthodoxy ACTION",
+    "text": "A Castigator can take an Enforced Orthodoxy ACTION. If they do so, take a Risky Success Roll for the model and add +1 DICE to the roll. If the roll is a Success or Critical Success, all friendly models that are within 8\" of the Castigator that are Down immediately stand back up at no cost to their movement."
+   },
+   {
+    "name": "Zealot Strength",
+    "text": "Castigator ability, +5 ducats (Trench Pilgrims p.10): the Castigator has the STRONG Keyword."
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): add +1 INJURY DICE to Melee Attacks made by this model if the target is Down, on top of the usual +1 (+2 in total). With a Blessed Millstone it adds +2 instead."
+   },
+   {
+    "name": "Knightly Code",
+    "text": "When a Leper-Knight makes a Melee Attack that takes an enemy model Out of Action, you can remove 1 BLOOD MARKER from the Leper-Knight or a friendly model within 3\" of the Leper-Knight. If the enemy model had the ELITE Keyword, you can place 1 BLESSING MARKER beside the Leper-Knight instead of removing a BLOOD MARKER. (Knights of Saint Lazarus, Procession p.41; not simulated.)"
+   },
+   {
+    "name": "Knightly Order",
+    "text": "A Leper-Knight uses the Lazarist Castigator entry (50 ducats) but must wear a suit of Armour and has a Melee Characteristic of +2 DICE. A Knights of Saint Lazarus warband must include 1-3 Leper-Knights."
+   }
   ]
  }
 }

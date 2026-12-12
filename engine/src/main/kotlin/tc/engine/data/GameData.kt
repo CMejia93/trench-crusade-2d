@@ -52,7 +52,8 @@ class GameData private constructor(
                 weapons = (base.weapons + newWeapons).filter { w -> w !in removed && !(base.id == "takwin-homunculus" && w == "pummelling-blows" && newWeapons.any { n -> weapons[n]?.kind == WeaponKind.MELEE }) } + dups,
                 gear = (base.gear + extra.filter { r -> "POWER" !in r.tags }.map { r -> r.id }).filter { g -> g !in removed },
                 abilities = (base.abilities - dropped) + powers.map { r -> r.id },
-                keywords = base.keywords + kw,
+                // a granted rule can take a Keyword away (UNKEYWORD:ELITE, the Blessed Flock's Communicants, Procession p.44)
+                keywords = (base.keywords + kw) - extra.flatMap { r -> r.tags.filter { t -> t.startsWith("UNKEYWORD:") }.map { t -> t.removePrefix("UNKEYWORD:") } }.toSet(),
                 baseMm = setTag("SET-MM:").maxOrNull()?.let { m -> maxOf(base.baseMm, m) } ?: if ((base.gear + extra.filter { r -> "POWER" !in r.tags }.map { r -> r.id }).filter { g -> g !in removed }.any { g -> rules[g]?.tags?.contains("BULKY") == true }) maxOf(base.baseMm, 40) else base.baseMm,
             )
         }
