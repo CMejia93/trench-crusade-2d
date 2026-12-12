@@ -92,6 +92,8 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         if (ranged && "stealth-generator" in t.def.abilities) add("Stealth Generator (Death Commando)" to -1)
         // Unholy Hymns (Chorister, Heretic Legions p.9): -1 DICE to Success Rolls of enemy models within 8" of a Chorister
         if (models.any { it.side != a.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && cheb(it.pos, aPos) <= 8 }) add("Unholy Hymns (an enemy Chorister within 8\")" to -1)
+        // Slow and Creeping (Trench Ghosts, Heretic Legions p.14): -1 DICE to attacks against an enemy that is making a Retreat
+        if (t.id == retreatingId && "slow-and-creeping" in a.def.abilities) add("Slow and Creeping: the target is making a Retreat" to -1)
         // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): +3 DICE against a target standing at least 2" higher than the shooter.
         if (w.id == "lightbringer-rifle" && board.groundAt(tPos) - board.groundAt(aPos) >= 2) add("Pride Comes Before the Fall (target at least 2\" higher)" to 3)
         // Elevated position (rulebook p.21): +1 DICE when the shooter's base is at least 3" higher than the target's.
@@ -115,6 +117,9 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         injParts = (if (!ranged && "gluttonous" in a.def.abilities && (t.status == Status.DOWN || t.def.baseMm < a.def.baseMm)) listOf("Gluttonous: the target is Down or on a smaller base" to 1) else emptyList()) +
             // Punishing Millstones (Procession p.11): +1 INJURY DICE in melee against a Down target, +2 with a Blessed Millstone (p.16)
             (if (!ranged && t.status == Status.DOWN && "punishing-millstones" in a.def.abilities) listOf((if ("blessed-millstone" in a.def.gear) "Punishing Millstones, Blessed Millstone: the target is Down" else "Punishing Millstones: the target is Down") to (if ("blessed-millstone" in a.def.gear) 2 else 1)) else emptyList()) +
+            // Barbed Wire Banshee (Trench Ghosts, p.14): +1 INJURY DICE for enemy models within 8" of it; Semi-corporeal: -1 INJURY DICE from Ranged Attacks
+            (if (models.any { it.side != t.side && it.onTable && it.alive && "barbed-wire-banshee-aura" in it.def.abilities && cheb(it.pos, tPos) <= 8 }) listOf("Barbed Wire Banshee (an enemy Banshee within 8\" of the target)" to 1) else emptyList()) +
+            (if (ranged && "semi-corporeal" in t.def.abilities) listOf("Semi-corporeal: a Ranged Attack" to -1) else emptyList()) +
             (if (w.id == "herodic-hammer" && (ducatValue(t) ?: Int.MAX_VALUE) < (ducatValue(a) ?: 0)) listOf("Herodic Hammer: Beneath Me (target worth less than the attacker)" to 1) else emptyList()) +
             (if (w.id == "de-coronate" && ("ELITE" in t.def.keywords || t.def.baseMm >= a.def.baseMm)) listOf("De-Coronate: the target is ELITE or on an equal or larger base" to 2) else emptyList()),
         extraEffects = (if (w.id == "lying-knife") mercurial?.effects ?: emptyList() else emptyList()) +

@@ -853,6 +853,93 @@
      "text": "1-3 Lazarist Castigators and 1-6 Lazarist Communicants, with 1 Castigator for each 2 Communicants or part thereof. Communicants do not have the ELITE Keyword (same cost)."
     }
    ]
+  },
+  "ghosts": {
+   "title": "Trench Ghosts",
+   "summary": "Undead Heretics: fearless, slow, hard to shoot, and without Mercenaries or machines.",
+   "rules": [
+    {
+     "name": "Barbed Wire Banshee",
+     "text": "Instead of a Chorister the warband can include a Barbed Wire Banshee (same Profile and Cost): +1 INJURY DICE to Injury Rolls for enemy models within 8\" of it."
+    },
+    {
+     "name": "Enemies of All",
+     "text": "The warband cannot hire any Mercenaries."
+    },
+    {
+     "name": "Lost Souls",
+     "text": "No ARTIFICIAL models (War Wolf, Artillery Witch), no Hellbound Soul Contracts or Infernal Brands. Anointed Heavy Infantry have no Infernal Brand and still cost 95."
+    },
+    {
+     "name": "Sarcophagus Mine",
+     "text": "Battlekit, 30, Heretic Troopers only, Limit 2: Armour -3 INJURY MODIFIER; no other Battlekit. Trigger ACTION (a 3\" SHRAPNEL blast, then the model is Out of Action) is not simulated.",
+     "sim": false
+    },
+    {
+     "name": "Semi-corporeal",
+     "text": "-1 INJURY DICE for Injury Rolls caused by Ranged Attacks that hit a model from this warband."
+    },
+    {
+     "name": "Slow and Creeping",
+     "text": "Movement counts as 3\" for a Dash ACTION (not simulated); -1 DICE to attacks against an enemy that is making a Retreat (simulated).",
+     "sim": false
+    },
+    {
+     "name": "Tank Palanquin",
+     "text": "Battlekit, 60, Heretic Priest only: Armour -3, STRONG, 50mm base, no Shield, D3\" Charge Bonus, Standfast. Death From On High (+3\" for Elevated Position) is not simulated.",
+     "sim": false
+    },
+    {
+     "name": "Undead Horror",
+     "text": "Every model has FEAR, NEGATE DIFFICULT TERRAIN and NEGATE GAS."
+    }
+   ]
+  },
+  "avarice": {
+   "title": "Knights of Avarice",
+   "summary": "Mammon's mercenary knights: costly models, gas instead of fire, and Goetic Warlocks for hire.",
+   "rules": [
+    {
+     "name": "Corrupt Merchants",
+     "text": "1 piece of Battlekit from the New Antioch Armoury and 1 from the Iron Sultanate Armoury, with their stipulations."
+    },
+    {
+     "name": "Gas Bombs",
+     "text": "Artillery Witches replace their Infernal Bombs with Gas Bombs (-1 INJURY DICE, BLAST 3\", GAS, IGNORE ARMOUR, IGNORE COVER). Choking Gas is not simulated.",
+     "sim": false
+    },
+    {
+     "name": "Goetic Warlocks",
+     "text": "Up to 2 Goetic Warlocks as Mercenaries; the first costs 110 ducats instead of its Glory."
+    },
+    {
+     "name": "Infernal Rivalry",
+     "text": "No Death Commandos."
+    },
+    {
+     "name": "Mammon's Chosen",
+     "text": "No model whose cost with its Battlekit is under 80 ducats, apart from Wretched (and Mercenaries priced in Glory, so the second Goetic Warlock is possible)."
+    },
+    {
+     "name": "Preserve the Loot",
+     "text": "No Battlekit that has, or gives, FIRE or SHRAPNEL. The Grenade Launcher is sold with -1 INJURY DICE, GAS and IGNORE ARMOUR instead of SHRAPNEL."
+    },
+    {
+     "name": "Price of Greed",
+     "text": "The Heretic Priest has the Price of Greed ACTION instead of Puppet Master (not simulated).",
+     "sim": false
+    },
+    {
+     "name": "Worship Mammon",
+     "text": "The Patron is always the Bank of Mammon (campaign).",
+     "sim": false
+    },
+    {
+     "name": "Battlekit",
+     "text": "Coin Hammer 20 (Limit 2), Golden Calf Altar 20 (Limit 3), Standard of Mammon 25 (Limit 1), Tarnished Armour 50 (Limit 1). Their special rules are not simulated.",
+     "sim": false
+    }
+   ]
   }
  }
 }

@@ -808,6 +808,34 @@
   "loping-dash": {
    "name": "Loping Dash",
    "text": "War Wolf (p.13): add +1 DICE to the Risky Success Roll for a War Wolf taking a Dash ACTION."
+  },
+  "barbed-wire-banshee-aura": {
+   "name": "Barbed Wire Banshee",
+   "text": "Trench Ghosts (Heretic Legions p.14): add +1 INJURY DICE to Injury Rolls for enemy models within 8\" of a Barbed Wire Banshee (replaces Unholy Hymns)."
+  },
+  "semi-corporeal": {
+   "name": "Semi-corporeal",
+   "text": "Trench Ghosts (p.14): add -1 INJURY DICE to Injury Rolls caused by Ranged Attacks that hit this model."
+  },
+  "slow-and-creeping": {
+   "name": "Slow and Creeping",
+   "text": "Trench Ghosts (p.14): the model counts as Movement 3\" when it takes a Dash ACTION (not simulated), and adds -1 DICE to attacks against an enemy model that is making a Retreat (simulated)."
+  },
+  "undead-horror": {
+   "name": "Undead Horror",
+   "text": "Trench Ghosts (p.14): every model has the FEAR, NEGATE DIFFICULT TERRAIN and NEGATE GAS Keywords."
+  },
+  "lost-souls-anointed": {
+   "name": "Lost Souls",
+   "text": "Trench Ghosts (p.14): Anointed Heavy Infantry do not have their Infernal Brand and still cost 95 ducats."
+  },
+  "price-of-greed": {
+   "name": "Price of Greed ACTION",
+   "text": "Knights of Avarice (p.15), replaces Puppet Master: a Risky Success Roll; on a Failure the Activation ends; on a Success make an Injury Roll for an enemy within 12\" and in Line of Sight, +1 INJURY DICE on a Critical and +1 INJURY DICE for each -1 INJURY MODIFIER that applies to the target."
+  },
+  "gas-bombs-witch": {
+   "name": "Gas Bombs",
+   "text": "Knights of Avarice (p.15): the Artillery Witch's Infernal Bombs are replaced with Gas Bombs, included in its cost."
   }
  }
 }

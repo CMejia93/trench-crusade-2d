@@ -227,6 +227,34 @@ object Variants {
             notSimulated = listOf("Guidance (a Communicant far from a Castigator rolls Risky)"),
         ),
 
+        // ---- Heretic Legions (V1.1 compendium pp.14-16)
+        Variant("ghosts", "Trench Ghosts", "Heretic Legions",
+            own = setOf("barbed-wire-banshee"),
+            groupMax = listOf(setOf("chorister", "barbed-wire-banshee") to 1),   // a Barbed Wire Banshee instead of a Chorister
+            // Enemies of All: no Mercenaries; Lost Souls: no ARTIFICIAL models
+            forbidden = setOf("goetic-warlock-legions", "sin-eater-legions", "war-wolf", "artillery-witch"),
+            forbiddenKit = setOf("hellbound-soul-contract", "infernal-brand"),
+            // Lost Souls: the Anointed lose their Infernal Brand and still cost 95 (the brand comes off when the warband is played; the price is the entry's)
+            grants = mapOf("anointed-heavy-infantry" to listOf("~infernal-brand", "lost-souls-anointed"), "*" to listOf("semi-corporeal", "slow-and-creeping", "undead-horror")),
+            notSimulated = listOf(
+                "Sarcophagus Mine: Trigger ACTION", "Slow and Creeping: Dash ACTION at 3\"", "Tank Palanquin: Death From On High",
+            ),
+        ),
+        Variant("avarice", "Knights of Avarice", "Heretic Legions",
+            collections = listOf("NA", "SULTANATE"),                            // Corrupt Merchants
+            forbidden = setOf("death-commando"),                                // Infernal Rivalry
+            max = mapOf("goetic-warlock-legions" to 2),
+            modelPrice = mapOf("goetic-warlock-legions" to Price(110, 0, firstOnly = true)),
+            // Preserve the Loot: nothing that has or gives FIRE or SHRAPNEL; the Grenade Launcher is sold with GAS instead
+            noTags = setOf("FIRE", "SHRAPNEL"),
+            forbiddenKit = setOf("incendiary-ammunition", "grenade-launcher"),
+            grants = mapOf("artillery-witch" to listOf("~infernal-bomb", "gas-bombs", "gas-bombs-witch"), "heretic-priest" to listOf("price-of-greed")),
+            notSimulated = listOf(
+                "Gas Bombs: Choking Gas", "Price of Greed ACTION", "Coin Hammer: Rune of Mammon", "Golden Calf Altar", "Standard of Mammon: Kneel Before Me",
+                "Tarnished Armour: Target of Wrath", "Worship Mammon (Patron, campaign)",
+            ),
+        ),
+
         // ---- The Court of the Seven-Headed Serpent: the seven Deadly Sins (October Rules Review 2026)
         Variant("pride", "The High Cathedra of Pride", "Court",
             requiredKit = mapOf("troop-flag-pride" to 1..1),

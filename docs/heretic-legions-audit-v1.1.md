@@ -34,3 +34,36 @@ Fiery Exodus, Goetic Warlock paying spells with BLOOD MARKERS in this faction.
 ## Book inconsistencies
 - Blasphemous Staff: "2 ☼" in the Armoury table (p.6), "2 👑" on p.7. The table is followed (2 ☼); check the PDF.
 - The Death Commando's Stealth Generator text is missing from the Markdown table; read from the page's plain text.
+
+## Warband variants (prompts 9-10, V1.1 compendium pp.14-16)
+
+Plan and discrepancies: `audits/hl-variants-discrepancies.md` (approved as listed). Tests: `HereticLegionsVariantsV11Test`, `TrenchGhostsSimTest`.
+
+### Trench Ghosts (p.14), variant id `ghosts`
+
+| Rule | How it is built | Simulated |
+|---|---|---|
+| Barbed Wire Banshee | Own entry (Chorister profile and cost, 65), shares the Chorister's limit of 1; +1 INJURY DICE to Injury Rolls against enemies within 8" of it, in place of Unholy Hymns | yes |
+| Enemies of All | All Mercenaries forbidden | yes |
+| Lost Souls | War Wolf and Artillery Witch forbidden; Hellbound Soul Contract and Infernal Brand forbidden; the Anointed's Infernal Brand is removed in play and the entry still costs 95 | yes |
+| Sarcophagus Mine | 30, Heretic Troopers, Limit 2, Armour -3, no other Battlekit | armour yes, Trigger ACTION no |
+| Semi-corporeal | -1 INJURY DICE from Ranged Attacks | yes |
+| Slow and Creeping | -1 DICE to attacks against a model making a Retreat | yes; the 3" Dash no |
+| Tank Palanquin | 60, Heretic Priest, Armour -3, STRONG, 50mm base, BULKY (D3 Charge Bonus), STANDFAST, no Shield | yes; Death From On High no |
+| Undead Horror | FEAR, NEGATE DIFFICULT TERRAIN, NEGATE GAS on every model | yes |
+
+### Knights of Avarice (pp.15-16), variant id `avarice`
+
+| Rule | How it is built | Simulated |
+|---|---|---|
+| Corrupt Merchants | `collections = NA, SULTANATE`: 1 piece from each, with that armoury's stipulations (the armoury check now accepts collection pieces for every faction that uses it) | yes |
+| Gas Bombs | Artillery Witch: Infernal Bomb replaced with Gas Bombs (36", BLAST 3", GAS, -1 INJURY DICE, IGNORE ARMOUR, IGNORE COVER, RELOAD, SCATTER) | attack yes, Choking Gas no |
+| Goetic Warlocks | Up to 2; the first costs 110 ducats and no Glory | yes |
+| Infernal Rivalry | Death Commandos forbidden | yes |
+| Mammon's Chosen | Every model at least 80 ducats with its Battlekit, apart from Wretched and Glory-priced Mercenaries | yes (validation) |
+| Preserve the Loot | No FIRE or SHRAPNEL Battlekit; Incendiary Ammunition and the normal Grenade Launcher forbidden; a gas Grenade Launcher (30, Limit 2) sold instead | yes |
+| Price of Greed | Replaces Puppet Master on the Priest | no |
+| Battlekit | Coin Hammer (20, L2, +1 INJURY DICE, HEAVY), Golden Calf Altar (20, L3), Standard of Mammon (25, L1), Tarnished Armour (50, L1, Armour -2, NEGATE GAS) | profiles yes, special rules no |
+| Worship Mammon | Patron text only | no (campaign) |
+
+PDF checks: p.16 is garbled in the Markdown copy, so the Gas Bombs Keywords after IGNORE ELEVATED are taken from the Infernal Bomb; Mammon's Chosen exempting Glory-priced Mercenaries is a reading so that the second Goetic Warlock is possible.

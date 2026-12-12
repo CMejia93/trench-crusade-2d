@@ -2400,6 +2400,137 @@
    ],
    "lore": "A Heretic who has made a holy pilgrimage into Hell itself is branded by their patron devil with an ever-burning mark. Mortal fire no longer has the power to harm them.",
    "rules": []
+  },
+  "sarcophagus-mine": {
+   "keywords": [
+    "-3 Injury Modifier",
+    "Blast 3\""
+   ],
+   "lore": "Trench Ghosts can be encased in suits of thick armour that have been filled with explosives, which can be triggered by the undead soldier when the enemy draws close.",
+   "rules": [
+    {
+     "name": "Walking Bomb",
+     "text": "A model that has a Sarcophagus Mine cannot have any other Battlekit."
+    },
+    {
+     "name": "Trigger ACTION (not simulated)",
+     "text": "During its Activation, or when an enemy finishes a move within 3\", the mine detonates: all other models within 3\" and in Line of Sight are hit by a Ranged Attack with SHRAPNEL (+1 INJURY DICE within 1\"); the model is then taken Out of Action."
+    }
+   ]
+  },
+  "tank-palanquin": {
+   "keywords": [
+    "-3 Injury Modifier",
+    "Strong"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Bulky",
+     "text": "A model with a Tank Palanquin is on a 50mm base, cannot have a Shield, and has a Charge Bonus of D3\" instead of D6\"."
+    },
+    {
+     "name": "Death From On High (not simulated)",
+     "text": "Add 3\" to its height when working out Elevated Position for its Ranged Attacks."
+    },
+    {
+     "name": "Standfast",
+     "text": "A Down result on the Injury Table is treated as a Minor Hit instead."
+    }
+   ]
+  },
+  "gas-bombs": {
+   "keywords": [
+    "1-Handed",
+    "Range 36\"",
+    "-1 Injury Dice",
+    "Blast 3\"",
+    "Gas",
+    "Ignore Armour",
+    "Ignore Cover",
+    "Ignore Elevated Position",
+    "Innate"
+   ],
+   "lore": "Included in the cost of the Artillery Witch (Knights of Avarice, Heretic Legions p.16).",
+   "rules": [
+    {
+     "name": "Choking Gas (not simulated)",
+     "text": "If a model hit by a Gas Bomb is not taken Out of Action, it staggers D3\" in a straight line, even if Down: away from the Artillery Witch (the target) or from the target point (models in the BLAST). It cannot Climb as part of this move."
+    },
+    {
+     "name": "Keywords (check the PDF)",
+     "text": "The Markdown copy cuts the Keywords after IGNORE ELEVATED; RELOAD, SCATTER and IGNORE LONG RANGE are taken from the Infernal Bomb."
+    }
+   ]
+  },
+  "grenade-launcher-avarice": {
+   "keywords": [
+    "Blast 3\"",
+    "Heavy",
+    "Ignore Cover",
+    "-1 Injury Dice",
+    "Gas",
+    "Ignore Armour"
+   ],
+   "lore": "Preserve the Loot (Knights of Avarice, p.15): a Grenade Launcher that replaces SHRAPNEL with -1 INJURY DICE, GAS and IGNORE ARMOUR.",
+   "rules": []
+  },
+  "coin-hammer": {
+   "keywords": [
+    "2-Handed",
+    "+1 Injury Dice",
+    "Heavy"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Rune of Mammon (not simulated)",
+     "text": "If the Injury Roll for an attack made with a Coin Hammer places 1 or more BLOOD MARKERS next to the target, place 1 BLESSING MARKER next to the model using the Coin Hammer."
+    }
+   ]
+  },
+  "golden-calf-altar": {
+   "keywords": [
+    "Deployable",
+    "Heavy"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Place Altar ACTION (not simulated)",
+     "text": "Deploy the Altar (a 1/2\" high Impassable terrain piece on a 25mm base) within 1\"; it is lost at the end of the game."
+    },
+    {
+     "name": "Illusions (not simulated)",
+     "text": "Enemy models treat Open terrain and all terrain within 3\" of a model with a Golden Calf Altar or of the Altar terrain piece as Difficult terrain, even if they have FLYING."
+    }
+   ]
+  },
+  "standard-of-mammon": {
+   "keywords": [
+    "Held",
+    "Leader"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Kneel Before Me (not simulated)",
+     "text": "An enemy model that is Down within 1\" of the Standard cannot stand up. An enemy that finishes a charge within 1\" of it takes a Success Roll: on a Failure it is Down."
+    }
+   ]
+  },
+  "tarnished-armour": {
+   "keywords": [
+    "-2 Injury Modifier",
+    "Negate Gas"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Target of Wrath (not simulated)",
+     "text": "Enemy models that Activate within 12\" of the wearer, in Line of Sight and reachable without Dangerous terrain, Climbing, Jumping, Jumping Down or a Diving Charge, must take a Charge ACTION at it as their first ACTION."
+    }
+   ]
   }
  }
 }

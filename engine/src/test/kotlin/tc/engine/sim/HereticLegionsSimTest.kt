@@ -32,3 +32,35 @@ class HereticLegionsSimTest {
         assertEquals(1, g.lopingDash(g.models[0])); assertEquals(0, g.agile(g.models[0])); assertEquals(0, g.lopingDash(g.models[1]))
     }
 }
+
+/** Trench Ghosts (Heretic Legions p.14): Barbed Wire Banshee, Semi-corporeal, Slow and Creeping. */
+class TrenchGhostsSimTest {
+    private val data = TestShared.data
+    private fun game(vararg ms: Triple<Int, String, Pos>): GameState {
+        val b = Board(30, 8, MutableList(240) { Terrain.OPEN })
+        val models = ms.mapIndexed { i, (side, id, pos) -> ModelState(i, side, i, data.model(id), pos) }
+        return GameState(data, b, models, 5, TestShared.cache, ArrayList()).also { it.choosers[0] = NoChoice; it.choosers[1] = NoChoice }
+    }
+    private fun GameState.inj(a: Int, t: Int, w: String, label: String) = attackContext(models[a], data.weapon(w), models[t]).injParts.filter { label in it.first }.sumOf { it.second }
+    private fun GameState.hit(a: Int, t: Int, w: String, label: String) = attackContext(models[a], data.weapon(w), models[t]).hitParts.filter { label in it.first }.sumOf { it.second }
+
+    @Test fun `Barbed Wire Banshee - +1 INJURY DICE against enemies within 8 inches of it`() {
+        val g = game(Triple(1, "barbed-wire-banshee", Pos(9, 3)), Triple(1, "heretic-trooper+pistol", Pos(6, 3)), Triple(0, "trench-pilgrim+pistol", Pos(5, 3)), Triple(0, "trench-pilgrim+pistol", Pos(25, 3)))
+        assertEquals(1, g.inj(1, 2, "pistol", "Barbed Wire Banshee"))
+        assertEquals(0, g.inj(1, 3, "pistol", "Barbed Wire Banshee"))
+        assertEquals(0, g.inj(2, 1, "pistol", "Barbed Wire Banshee"))
+    }
+
+    @Test fun `Semi-corporeal - -1 INJURY DICE from Ranged Attacks only`() {
+        val g = game(Triple(0, "trench-pilgrim+pistol+sword-axe", Pos(5, 3)), Triple(1, "heretic-trooper+semi-corporeal", Pos(6, 3)))
+        assertEquals(-1, g.inj(0, 1, "pistol", "Semi-corporeal"))
+        assertEquals(0, g.inj(0, 1, "sword-axe", "Semi-corporeal"))
+    }
+
+    @Test fun `Slow and Creeping - -1 DICE against an enemy making a Retreat`() {
+        val g = game(Triple(1, "heretic-trooper+slow-and-creeping+sword-axe", Pos(5, 3)), Triple(0, "trench-pilgrim+sword-axe", Pos(6, 3)))
+        assertEquals(0, g.hit(0, 1, "sword-axe", "Slow and Creeping"))
+        g.retreatingId = 1
+        assertEquals(-1, g.hit(0, 1, "sword-axe", "Slow and Creeping"))
+    }
+}

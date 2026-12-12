@@ -594,7 +594,13 @@ object Rosters {
         for (id in bought) {
             val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: continue
             if ("SPECIAL-RULE" in tags || "ABILITY-OF-VARIANT" in tags) continue
-            if ("ARMOURY:$tag" !in tags && "OPTION:$tag" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") } && id !in (variant?.extraKit ?: emptySet())) { err("${d.name}: ${name(id)} is not in the $fname Armoury"); continue }
+            if ("ARMOURY:$tag" !in tags && "OPTION:$tag" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") } && id !in (variant?.extraKit ?: emptySet())) {
+                // Corrupt Merchants (Knights of Avarice, Heretic Legions p.15): a piece of the New Antioch or Iron Sultanate Armoury, with its stipulations
+                val from = variant?.collections?.filter { "ARMOURY:$it" in tags }.orEmpty()
+                if (from.isEmpty()) { err("${d.name}: ${name(id)} is not in the $fname Armoury"); continue }
+                if (from.none { f -> reqOf(tags, f)?.let { reqOk(d, it) } != false }) err("${d.name} cannot take ${name(id)}")
+                continue
+            }
             val req = reqOf(tags, tag)
             if (req != null && id !in (variant?.reqLifted ?: emptySet()) && !reqOk(d, req)) err("${d.name} cannot take ${name(id)}")
         }
@@ -798,7 +804,22 @@ object Rosters {
                 }
             }
             fun fits(i: Int, used: Set<String>): Boolean = i == pieces.size || pieces[i].any { it !in used && fits(i + 1, used + it) }
-            if (!fits(0, emptySet())) err("${v.name}: Weapon Collections allows 1 piece of Battlekit from the ${v.collections.joinToString(" and 1 from the ") { if (it == "NA") "New Antioch" else "Trench Pilgrims" }} Armoury (you have ${pieces.size})")
+            if (!fits(0, emptySet())) err("${v.name}: ${if (v.id == "avarice") "Corrupt Merchants" else "Weapon Collections"} allows 1 piece of Battlekit from the ${v.collections.joinToString(" and 1 from the ") { when (it) { "NA" -> "New Antioch"; "TP" -> "Trench Pilgrims"; "SULTANATE" -> "Iron Sultanate"; else -> it } }} Armoury (you have ${pieces.size})")
+        }
+        if (v.id == "ghosts") for (d in entries.distinctBy { it.key }) {
+            val base = data.models.getValue(d.id)
+            val bought = (d.weapons + d.gear).distinct().filter { it !in base.weapons && it !in base.gear }
+            // Sarcophagus Mine: "cannot have any other Battlekit"; Tank Palanquin: "cannot have a Shield" (Heretic Legions p.14)
+            if ("sarcophagus-mine" in bought && bought.size > 1) err("${d.name}: a model with a Sarcophagus Mine cannot have any other Battlekit")
+            if ("tank-palanquin" in bought && bought.any { "SHIELD" in (data.rules[it]?.tags ?: emptyList()) }) err("${d.name}: a model with a Tank Palanquin cannot have a Shield")
+        }
+        if (v.id == "avarice") {
+            // Mammon's Chosen (Heretic Legions p.15): no model under 80 ducats with its Battlekit, apart from Wretched (and Mercenaries priced in Glory)
+            for (d in entries.distinctBy { it.key }) {
+                if (d.id == "legion-wretched" || (data.models[d.id]?.glory ?: 0) > 0) continue
+                val price = data.totalCost(d)
+                if (price < 80) err("${d.name}: Mammon's Chosen - every model must cost at least 80 ducats with its Battlekit (it costs $price)")
+            }
         }
         if (v.id == "papal") {
             val guards = entries.count { "swiss-guard" in it.abilities && it.id != "lieutenant" }

@@ -2753,6 +2753,29 @@
    ],
    "max": 1,
    "glory": 6
+  },
+  {
+   "faction": "Heretic Legions",
+   "id": "barbed-wire-banshee",
+   "name": "Barbed Wire Banshee",
+   "role": "Support Elite",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": -2,
+   "melee": 2,
+   "baseCost": 65,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "barbed-wire-banshee-aura",
+    "fear-innate"
+   ],
+   "keywords": [
+    "HERETIC",
+    "ELITE",
+    "FEAR"
+   ],
+   "max": 1
   }
  ]
 }

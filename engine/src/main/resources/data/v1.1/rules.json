@@ -4450,6 +4450,164 @@
    "tags": [
     "ABILITY"
    ]
+  },
+  {
+   "id": "sarcophagus-mine",
+   "name": "Sarcophagus Mine",
+   "cost": 30,
+   "tags": [
+    "ARMOUR",
+    "VARIANT-ITEM:ghosts",
+    "REQ-HL:heretic-trooper",
+    "LIMIT:2",
+    "UNMODELED"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 3,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "tank-palanquin",
+   "name": "Tank Palanquin",
+   "cost": 60,
+   "tags": [
+    "ARMOUR",
+    "VARIANT-ITEM:ghosts",
+    "REQ-HL:heretic-priest",
+    "BULKY",
+    "STANDFAST",
+    "SET-MM:50",
+    "KEYWORD:STRONG"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 3,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "barbed-wire-banshee-aura",
+   "name": "Barbed Wire Banshee",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "semi-corporeal",
+   "name": "Semi-corporeal",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "slow-and-creeping",
+   "name": "Slow and Creeping",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "undead-horror",
+   "name": "Undead Horror",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "KEYWORD:FEAR",
+    "KEYWORD:NEGATE DIFFICULT TERRAIN",
+    "KEYWORD:NEGATE GAS"
+   ],
+   "effects": [
+    {
+     "stat": "FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "lost-souls-anointed",
+   "name": "Lost Souls",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "golden-calf-altar",
+   "name": "Golden Calf Altar",
+   "cost": 20,
+   "tags": [
+    "EQUIPMENT",
+    "DEPLOYABLE",
+    "HEAVY",
+    "VARIANT-ITEM:avarice",
+    "LIMIT:3",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "standard-of-mammon",
+   "name": "Standard of Mammon",
+   "cost": 25,
+   "tags": [
+    "EQUIPMENT",
+    "HELD",
+    "LEADER",
+    "VARIANT-ITEM:avarice",
+    "LIMIT:1",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "tarnished-armour",
+   "name": "Tarnished Armour",
+   "cost": 50,
+   "tags": [
+    "ARMOUR",
+    "NEGATE GAS",
+    "VARIANT-ITEM:avarice",
+    "LIMIT:1",
+    "UNMODELED"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 2,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "price-of-greed",
+   "name": "Price of Greed ACTION",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "UNMODELED",
+    "DROP:puppet-master"
+   ]
+  },
+  {
+   "id": "gas-bombs-witch",
+   "name": "Gas Bombs",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY"
+   ]
   }
  ]
 }

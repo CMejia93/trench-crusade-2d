@@ -745,6 +745,16 @@
     "text": "The Warlock pays its spells with BLOOD MARKERS next to enemy models or friendly Wretched instead of SIN MARKERS (Mercenaries p.13)."
    }
   ],
-  "sin-eater-legions": []
+  "sin-eater-legions": [],
+  "barbed-wire-banshee": [
+   {
+    "name": "Barbed Wire Banshee",
+    "text": "Trench Ghosts (Heretic Legions p.14): add +1 INJURY DICE to Injury Rolls for enemy models within 8\" of a Barbed Wire Banshee (replaces Unholy Hymns)."
+   },
+   {
+    "name": "Instead of a Chorister",
+    "text": "A Trench Ghosts warband can include a Barbed Wire Banshee instead of a Chorister, with the same Profile and Cost (65)."
+   }
+  ]
  }
 }

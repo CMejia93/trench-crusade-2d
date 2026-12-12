@@ -2659,6 +2659,87 @@
     }
    ],
    "hands": 0
+  },
+  {
+   "id": "gas-bombs",
+   "name": "Gas Bombs",
+   "kind": "RANGED",
+   "range": 36,
+   "cost": 0,
+   "tags": [
+    "BLAST 3",
+    "GAS",
+    "INNATE",
+    "RELOAD",
+    "SCATTER",
+    "UNMODELED"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": -1
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    },
+    {
+     "stat": "IGNORE_COVER"
+    },
+    {
+     "stat": "IGNORE_LONG_RANGE"
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "grenade-launcher-avarice",
+   "name": "Grenade Launcher (gas)",
+   "kind": "RANGED",
+   "range": 36,
+   "cost": 30,
+   "tags": [
+    "BLAST 3",
+    "HEAVY",
+    "GAS",
+    "VARIANT-ITEM:avarice"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_COVER"
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": -1
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    }
+   ],
+   "limitBy": {
+    "Heretic Legions": 2
+   },
+   "hands": 2
+  },
+  {
+   "id": "coin-hammer",
+   "name": "Coin Hammer",
+   "kind": "MELEE",
+   "cost": 20,
+   "tags": [
+    "HEAVY",
+    "VARIANT-ITEM:avarice",
+    "UNMODELED"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    }
+   ],
+   "limitBy": {
+    "Heretic Legions": 2
+   },
+   "hands": 2
   }
  ]
 }
