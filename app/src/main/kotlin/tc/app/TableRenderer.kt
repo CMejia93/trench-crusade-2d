@@ -103,8 +103,6 @@ class TableRenderer(private val context: Context) {
     private var running = false
 
     init {
-        step("filament init")
-        Filament.init()
         step("engine")
         engine = Engine.create()
         renderer = engine.createRenderer()
@@ -478,6 +476,9 @@ class TableRenderer(private val context: Context) {
     }
 
     companion object {
+        // load Filament's native library when the class loads, before any field (the texture sampler) touches it
+        init { Filament.init() }
+
         /** Metres per table inch. */
         const val INCH = 0.0254
         const val MAX_GLOW_LIGHTS = 8
