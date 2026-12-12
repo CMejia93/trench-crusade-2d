@@ -879,6 +879,18 @@
     "text": "Always has Gluttonous Arsenal; no other Battlekit; up to 1 Vile Corpus."
    }
   ],
-  "sin-eater-grail": []
+  "sin-eater-grail": [],
+  "bereaved": [
+   {
+    "name": "The Bereaved (p.17)",
+    "text": "The Grail Thrall entry with Ranged +0 DICE and a cost of 35: it can have Ranged Weapons, Grenades, a Trench Shield, Standard Armour, a Musical Instrument or a Troop Flag from the Black Grail Armoury. The only Grail Strain it can have is Hellfly Host."
+   }
+  ],
+  "executor": [
+   {
+    "name": "The Executor (p.17)",
+    "text": "A Dirge of the Lost Hegemon warband must include 1 Executor: the Plague Knight entry with Ranged +1 DICE, LEADER and TOUGH, for 80."
+   }
+  ]
  }
 }

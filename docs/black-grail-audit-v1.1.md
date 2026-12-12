@@ -54,3 +54,19 @@ Requirement: at least 1 Lord of Tumours or 1 Plague Knight; with a Lord, at most
 - Built as its own faction "Black Grail" (tag GRAIL); fixed attacks (Crushing Blows, the Thrall, Herald and Hound attacks) are INNATE `ABILITY-ATTACK` weapons like the War Wolf's; the Gluttonous Arsenal is two fixed INNATE weapon profiles (melee and 16").
 - Simulated: Undead Fortitude, Corpulent, Overwhelming Horde, Frightening Speed (Dash), Compound Eyes Helmet, Grail Devotees, all weapon profiles.
 - Not simulated: INFECTION MARKERS (every rule that places or spends them), Terrifying, Beelzebub's Touch, Bodyguard, Parasite Host, Power of the Black Grail, Self Sacrifice, Terrifying Hallucinations, Maddening Buzzing, Disease Carrier, Plague Almoner, Bolgias Gut, Tapeworm Throng, Leech Grip's Retreat marker, the Amalgam's Absorb, Trample, Unstoppable and Curse on Creation, Bombardment Horde's BLAST option.
+
+## Dirge of the Lost Hegemon (prompt 15, pp.17-18), variant id `dirge`
+
+Tests: `DirgeV11Test`, `DirgeSimTest`. Plan: built with the recommended options (standing instruction).
+
+| Rule | Build | Sim |
+|---|---|---|
+| The Bereaved | Own entry `bereaved` (the Grail Thrall with Ranged +0, 35 ducats): Ranged Weapons, Grenades, a Trench Shield, Standard Armour, a Musical Instrument or a Troop Flag; only Hellfly Host. Grail Thralls are not allowed in the variant (judgment call: "the Bereaved use the Grail Thrall entry") | yes |
+| Dishonoured | Beelzebub's Axe and Black Grail Shield forbidden | yes |
+| The Executor | Own entry `executor` (Plague Knight, Ranged +1, LEADER, TOUGH, 80), exactly 1; its Ranged rank is `executor-companion-ranged` (+1 to +2); 0-2 Plague Knights | yes |
+| The Fallen | No Lord of Tumours or Amalgam | yes |
+| Hegemon's Last Blessing | Putrid Shotgun Limit 3, Viscera Cannon Limit 3 and not ELITE only | yes |
+| Hegemon's Will | Command Bereaved ACTION on the Executor and Plague Knights | no (needs INFECTION MARKERS) |
+| The Lost | 0-2 Grail Hounds, 0-2 Heralds | yes |
+| Broken Crown | 20, ELITE, Limit 1; Locus of Despair | no |
+| Urn of the Bitter Ashes | 40, ELITE, Limit 1; Sinister Whispers -1 DICE to Ranged Attacks against the bearer or a friendly model within 3" | yes |

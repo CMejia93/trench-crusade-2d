@@ -146,3 +146,16 @@ class BlackGrailSimTest {
         assertEquals(1, g.lopingDash(g.models[0])); assertEquals(0, g.lopingDash(g.models[1]))
     }
 }
+
+/** Dirge of the Lost Hegemon (p.18): the Urn of the Bitter Ashes. */
+class DirgeSimTest {
+    private val data = TestShared.data
+    @Test fun `Sinister Whispers - -1 DICE to Ranged Attacks against the bearer or a model within 3 inches`() {
+        val b = Board(30, 8, MutableList(240) { Terrain.OPEN })
+        val ids = listOf(0 to "trench-pilgrim+pistol", 1 to "plague-knight+standard-armour+urn-of-bitter-ashes", 1 to "bereaved", 1 to "bereaved")
+        val pos = listOf(Pos(2, 3), Pos(10, 3), Pos(12, 3), Pos(20, 3))
+        val g = GameState(data, b, ids.mapIndexed { i, (s, id) -> ModelState(i, s, i, data.model(id), pos[i]) }, 5, TestShared.cache, ArrayList()).also { it.choosers[0] = NoChoice; it.choosers[1] = NoChoice }
+        val part = { t: Int -> g.attackContext(g.models[0], data.weapon("pistol"), g.models[t]).hitParts.filter { "Sinister Whispers" in it.first }.sumOf { it.second } }
+        assertEquals(-1, part(1)); assertEquals(-1, part(2)); assertEquals(0, part(3))
+    }
+}

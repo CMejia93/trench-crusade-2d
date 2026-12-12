@@ -988,6 +988,14 @@
   "tapeworm-throng": {
    "name": "Grail Strain: Tapeworm Throng",
    "text": "Grail Thrall (p.13): -1 DICE to Ranged Attacks against it at Short Range, unless it has NEGATE FEAR. Not simulated."
+  },
+  "executor-companion-ranged": {
+   "name": "Knight Companion of the Fly (Ranged +1)",
+   "text": "Plague Knight Rank for the Executor (p.11, p.17): +1 DICE to its Ranged Characteristic (+1 to +2)."
+  },
+  "hegemons-will": {
+   "name": "Hegemon's Will",
+   "text": "Hegemon's Will (Dirge of the Lost Hegemon, p.17): an Executor or Plague Knight removes INFECTION MARKERS from enemy models and gives a Bereaved within 18\" one Charge, Fight, Move or Shoot Command for each. Not simulated."
   }
  }
 }

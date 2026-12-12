@@ -2820,6 +2820,26 @@
      "text": "Grail Hound (p.15): a Melee Attack without a Melee Weapon."
     }
    ]
+  },
+  "broken-crown": {
+   "keywords": [],
+   "lore": "A crown of barbs and thorns made from the Hegemon's shattered armour.",
+   "rules": [
+    {
+     "name": "Locus of Despair (not simulated)",
+     "text": "Each time the wearer is Activated, place 1 INFECTION MARKER next to each enemy model within 1\"."
+    }
+   ]
+  },
+  "urn-of-bitter-ashes": {
+   "keywords": [],
+   "lore": "Ashes of the fallen Hegemon.",
+   "rules": [
+    {
+     "name": "Sinister Whispers",
+     "text": "-1 DICE to Ranged Attacks that target the bearer or a model within 3\" of it."
+    }
+   ]
   }
  }
 }

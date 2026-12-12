@@ -386,7 +386,8 @@ object Rosters {
         // Jealous Obsession (p.8): at most 2 models with Grail Devotees, one bought in ducats and one in Glory each
         if (faction0 == "Black Grail") {
             val lords = entries.count { it.id == "lord-of-tumours" }; val knights = entries.count { it.id == "plague-knight" }
-            if (lords == 0 && knights !in 1..3) err("A Cult of the Black Grail warband must include a Lord of Tumours or 1-3 Plague Knights (you have $knights)")
+            // (Dirge of the Lost Hegemon, p.17: 1 Executor and 0-2 Plague Knights instead, checked by the variant)
+            if (variant?.id != "dirge" && lords == 0 && knights !in 1..3) err("A Cult of the Black Grail warband must include a Lord of Tumours or 1-3 Plague Knights (you have $knights)")
             if (lords > 0 && knights > 2) err("A Lord of Tumours can be accompanied by up to 2 Plague Knights (you have $knights)")
             val strains = if (r.budget >= 1000) 2 else 1
             for (d in entries.distinctBy { it.key }) if (d.abilities.count { "GRAIL STRAIN" in (data.rules[it]?.tags ?: emptyList()) } > strains) err("${d.name}: at most $strains Grail Strain${if (strains > 1) "s" else ""}")
@@ -687,17 +688,23 @@ object Rosters {
         fun tags(id: String) = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: emptyList()
         val kit = bought.filter { it in d.weapons || it in d.gear }
         when (d.id) {
-            "plague-knight" -> {
+            "plague-knight", "executor" -> {
                 // "When recruited, it must have a suit of Armour"; one Plague Knight Rank; Rotten Cross: 1 Weapon from the other armouries (p.11)
                 if (d.gear.none { "ARMOUR" in tags(it) }) err("${d.name} must have a suit of Armour")
                 if (d.abilities.count { "PLAGUE KNIGHT RANK" in tags(it) } > 1) err("${d.name} can have only one Plague Knight Rank")
                 if (kit.count { "ARMOURY:GRAIL" !in tags(it) } > 1) err("${d.name}: Knight of the Rotten Cross allows only 1 Weapon from another Armoury")
             }
+            // The Bereaved (Dirge of the Lost Hegemon, p.17): Ranged Weapons, Grenades, a Trench Shield, Standard Armour, a Musical Instrument or a Troop Flag
+            "bereaved" -> {
+                for (id in kit) if (data.weapons[id]?.kind != tc.engine.data.WeaponKind.RANGED && id !in setOf("trench-shield", "standard-armour", "musical-instrument", "troop-flag"))
+                    err("${d.name}: only Ranged Weapons, Grenades, a Trench Shield, Standard Armour, a Musical Instrument or a Troop Flag, not ${name(id)}")
+                for (s in d.abilities) if ("GRAIL STRAIN" in tags(s) && s != "hellfly-host") err("${d.name}: the only Grail Strain a Bereaved can have is Hellfly Host")
+            }
             "grail-thrall", "grail-hound", "amalgam" -> for (id in kit) err("${d.name} cannot have any Battlekit (${name(id)})")
             "herald-of-beelzebub" -> for (id in kit) if (id != "compound-eyes-helmet" && data.weapons[id]?.let { it.kind == tc.engine.data.WeaponKind.RANGED && "GRENADE" !in it.tags } != true)
                 err("${d.name}: only Ranged Weapons and a Compound Eyes Helmet, not ${name(id)}")
         }
-        if (d.id != "grail-thrall" && d.abilities.any { "GRAIL STRAIN" in tags(it) }) err("${d.name}: only Grail Thralls can have Grail Strains")
+        if (d.id != "grail-thrall" && d.id != "bereaved" && d.abilities.any { "GRAIL STRAIN" in tags(it) }) err("${d.name}: only Grail Thralls can have Grail Strains")
     }
 
     /** The Heretic Legions entries' Battlekit sentences (compendium pp.8-13). `bought`: kit beyond the entry's own. */

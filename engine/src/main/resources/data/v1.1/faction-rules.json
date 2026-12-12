@@ -1053,6 +1053,46 @@
      "text": "No Drowned Choristers, Wretched or Sea Hags."
     }
    ]
+  },
+  "dirge": {
+   "title": "Dirge of the Lost Hegemon",
+   "summary": "The mourning remnants of a fallen Hegemon: an Executor, Plague Knights and the Bereaved.",
+   "rules": [
+    {
+     "name": "The Bereaved",
+     "text": "Grail Thralls become the Bereaved: Ranged +0, 35 ducats, can have Ranged Weapons, Grenades, a Trench Shield, Standard Armour, a Musical Instrument or a Troop Flag; Hellfly Host is their only Grail Strain."
+    },
+    {
+     "name": "Dishonoured",
+     "text": "No Beelzebub's Axe or Black Grail Shield."
+    },
+    {
+     "name": "The Executor",
+     "text": "1 Executor required: a Plague Knight with Ranged +1, LEADER and TOUGH, for 80; 0-2 Plague Knights besides."
+    },
+    {
+     "name": "The Fallen",
+     "text": "No Lord of Tumours or Amalgam."
+    },
+    {
+     "name": "Hegemon's Last Blessing",
+     "text": "Putrid Shotguns Limit 3; Viscera Cannons Limit 3 and not ELITE only."
+    },
+    {
+     "name": "Hegemon's Will",
+     "text": "Command Bereaved ACTION (spends enemy INFECTION MARKERS for Commands to Bereaved within 18\"). Not simulated.",
+     "sim": false
+    },
+    {
+     "name": "The Lost",
+     "text": "0-2 Grail Hounds and 0-2 Heralds of Beelzebub."
+    },
+    {
+     "name": "Battlekit",
+     "text": "Broken Crown 20, ELITE, Limit 1 (Locus of Despair, not simulated); Urn of the Bitter Ashes 40, ELITE, Limit 1 (Sinister Whispers: -1 DICE to Ranged Attacks against it or a model within 3\", simulated).",
+     "sim": false
+    }
+   ]
   }
  }
 }

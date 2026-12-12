@@ -274,6 +274,19 @@ object Variants {
             notSimulated = listOf("Chosen Sons (TOUGH after the first melee Out of Action)"),
         ),
 
+        // ---- Cult of the Black Grail: Dirge of the Lost Hegemon (V1.1 compendium pp.17-18)
+        Variant("dirge", "Dirge of the Lost Hegemon", "Black Grail",
+            own = setOf("bereaved", "executor"),
+            required = mapOf("executor" to 1..1),                                                            // The Executor
+            forbidden = setOf("lord-of-tumours", "amalgam", "grail-thrall"),                                  // The Fallen; Grail Thralls become the Bereaved
+            max = mapOf("plague-knight" to 2, "grail-hound" to 2, "herald-of-beelzebub" to 2),               // The Lost
+            forbiddenKit = setOf("beelzebubs-axe", "black-grail-shield"),                                     // Dishonoured
+            kitLimit = mapOf("putrid-shotgun" to 3, "viscera-cannon" to 3),                                   // Hegemon's Last Blessing
+            reqLifted = setOf("viscera-cannon"),
+            grants = mapOf("executor" to listOf("hegemons-will"), "plague-knight" to listOf("hegemons-will")),
+            notSimulated = listOf("Hegemon's Will: Command Bereaved ACTION", "Broken Crown: Locus of Despair"),
+        ),
+
         // ---- The Court of the Seven-Headed Serpent: the seven Deadly Sins (October Rules Review 2026)
         Variant("pride", "The High Cathedra of Pride", "Court",
             requiredKit = mapOf("troop-flag-pride" to 1..1),

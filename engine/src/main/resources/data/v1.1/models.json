@@ -3275,6 +3275,65 @@
    ],
    "max": 1,
    "glory": 6
+  },
+  {
+   "faction": "Black Grail",
+   "id": "bereaved",
+   "name": "Bereaved",
+   "role": "Troop",
+   "baseMm": 25,
+   "move": 5,
+   "ranged": 0,
+   "melee": -1,
+   "baseCost": 35,
+   "weapons": [
+    "thrall-attack"
+   ],
+   "gear": [],
+   "abilities": [
+    "overwhelming-horde",
+    "undead-fortitude",
+    "fear-innate",
+    "terrifying"
+   ],
+   "keywords": [
+    "BLACK GRAIL",
+    "FEAR",
+    "NEGATE GAS",
+    "UNPROMOTABLE"
+   ],
+   "fixed": [
+    "thrall-attack"
+   ]
+  },
+  {
+   "faction": "Black Grail",
+   "id": "executor",
+   "name": "Executor",
+   "role": "Leader",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 2,
+   "baseCost": 80,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "undead-fortitude",
+    "fear-innate",
+    "terrifying",
+    "tough"
+   ],
+   "keywords": [
+    "BLACK GRAIL",
+    "ELITE",
+    "FEAR",
+    "NEGATE GAS",
+    "STRONG",
+    "LEADER",
+    "TOUGH"
+   ],
+   "max": 1
   }
  ]
 }

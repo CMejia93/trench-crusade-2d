@@ -5030,7 +5030,7 @@
     "POWER",
     "ABILITY",
     "OPTION:GRAIL",
-    "REQ-GRAIL:plague-knight",
+    "REQ-GRAIL:plague-knight+executor",
     "SET-MELEE:3",
     "PLAGUE KNIGHT RANK"
    ]
@@ -5043,7 +5043,7 @@
     "POWER",
     "ABILITY",
     "OPTION:GRAIL",
-    "REQ-GRAIL:plague-knight",
+    "REQ-GRAIL:plague-knight+executor",
     "LIMIT:1",
     "PLAGUE KNIGHT RANK"
    ]
@@ -5056,7 +5056,7 @@
     "POWER",
     "ABILITY",
     "OPTION:GRAIL",
-    "REQ-GRAIL:plague-knight",
+    "REQ-GRAIL:plague-knight+executor",
     "UNMODELED",
     "PLAGUE KNIGHT RANK"
    ]
@@ -5120,7 +5120,7 @@
     "POWER",
     "ABILITY",
     "OPTION:GRAIL",
-    "REQ-GRAIL:grail-thrall",
+    "REQ-GRAIL:grail-thrall+bereaved",
     "GRAIL STRAIN",
     "KEYWORD:FLYING",
     "SET-MOVE:6",
@@ -5151,6 +5151,52 @@
     "REQ-GRAIL:grail-thrall",
     "UNMODELED",
     "GRAIL STRAIN"
+   ]
+  },
+  {
+   "id": "executor-companion-ranged",
+   "name": "Knight Companion of the Fly (Ranged +1)",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:GRAIL",
+    "REQ-GRAIL:executor",
+    "SET-RANGED:2",
+    "PLAGUE KNIGHT RANK"
+   ]
+  },
+  {
+   "id": "broken-crown",
+   "name": "Broken Crown",
+   "cost": 20,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:dirge",
+    "REQ-GRAIL:ELITE",
+    "LIMIT:1",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "urn-of-bitter-ashes",
+   "name": "Urn of the Bitter Ashes",
+   "cost": 40,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:dirge",
+    "REQ-GRAIL:ELITE",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "hegemons-will",
+   "name": "Hegemon's Will",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "UNMODELED"
    ]
   }
  ]
