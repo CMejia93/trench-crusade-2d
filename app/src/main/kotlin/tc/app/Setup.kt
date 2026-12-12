@@ -55,7 +55,6 @@ fun SetupScreen(onOpenBuilder: () -> Unit, onStart: (InteractiveSession) -> Unit
     var style by remember { mutableStateOf(Holder.setupStyle) }
     var manual by remember { mutableStateOf(Holder.setupManual) }
     var second by remember { mutableStateOf(Holder.setupSecond) }
-    var sizes by remember { mutableStateOf(Holder.setupSizes) }
     var mineName by remember { mutableStateOf(Holder.setupMine) }
     var theirName by remember { mutableStateOf(Holder.setupTheirs) }
     val saved = remember { RosterStore.all(ctx) }
@@ -112,13 +111,6 @@ fun SetupScreen(onOpenBuilder: () -> Unit, onStart: (InteractiveSession) -> Unit
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = second, onCheckedChange = { second = it }); Spacer(Modifier.width(8.dp)); Text("Play from the right edge", fontSize = 14.sp)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = sizes, onCheckedChange = { sizes = it; Holder.setupSizes = it }); Spacer(Modifier.width(8.dp))
-            Column {
-                Text("Base sizes", fontSize = 14.sp)
-                Text("Bases of 40-60 mm take room: models keep their distance and large ones are reached from further away.", fontSize = 11.sp, color = P.ash)
-            }
-        }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Label("Your warband", Modifier.weight(1f))
@@ -132,7 +124,7 @@ fun SetupScreen(onOpenBuilder: () -> Unit, onStart: (InteractiveSession) -> Unit
         TacticalButton(
             if (ready) "▶  Start game" else "Pick a legal warband for each side", {
                 saveChoices(scenario, mapId, ducats, style, manual, second, mineName, theirName)
-                onStart(Settings.applyTo(InteractiveSession(data, Warband("You", mine!!.modelIds(data)), Warband("AI", theirs!!.modelIds(data)), play, System.nanoTime(), if (second) 1 else 0, style, manual, blessingPrompts = true, baseSizes = sizes)))
+                onStart(Settings.applyTo(InteractiveSession(data, Warband("You", mine!!.modelIds(data)), Warband("AI", theirs!!.modelIds(data)), play, System.nanoTime(), if (second) 1 else 0, style, manual, blessingPrompts = true)))
             },
             Modifier.fillMaxWidth(), enabled = ready,
         )

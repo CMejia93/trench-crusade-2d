@@ -237,7 +237,7 @@ fun GameState.autoMercurial(options: List<String>): Int {
 fun GameState.carriesAltar(m: ModelState) = data.gearOf(m.def).any { it.id.startsWith("altar-of-torment") }
 private fun GameState.altarCells(anchor: Pos) = setOf(anchor, Pos(anchor.x + 1, anchor.y), Pos(anchor.x, anchor.y + 1), Pos(anchor.x + 1, anchor.y + 1))
 /** The altar of `side`'s warband a model stands within 1" of (own Altars only: its Sin Markers are the warband's). */
-fun GameState.nearAltar(m: ModelState, al: Altar) = al.placed && al.cells.any { cheb(it, m.pos) <= (if (baseSizes) Sizes.clearance(m.def.baseMm, 25) else 1) }
+fun GameState.nearAltar(m: ModelState, al: Altar) = al.placed && al.cells.any { cheb(it, m.pos) <= Sizes.clearance(m.def.baseMm, 25) }
 /**
  * Pain Engine (before deployment): the carrier's player may torture one friendly Wretched on the Altar; it leaves the warband (it is not a casualty). The cheapest
  * Wretched is the one taken. Returns the Altar, which has no place on the table until [placeAltar] sets it up.

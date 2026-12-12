@@ -312,8 +312,6 @@ class InteractiveSession(
     private val manualDeploy: Boolean = true,
     /** Ask the player when to spend Blessing Markers; false spends them with the default policy (for tests and automatic play). */
     private val blessingPrompts: Boolean = false,
-    /** Models take up room by their base size (25-60mm); false puts every model on one cell. */
-    private val baseSizes: Boolean = true,
     /** Answers of an earlier run of this same game (same seed): they are replayed instantly, without prompts, before the game goes live. Used by [undone]. */
     private val replay: List<Step> = emptyList(),
 ) {
@@ -369,7 +367,6 @@ class InteractiveSession(
         val a = if (humanSide == 0) mine else theirs
         val b = if (humanSide == 0) theirs else mine
         state = Simulator.newGameUndeployed(data, OddsCache(data), a, b, aOnLeft = true, scenario = scenario, log = log)
-        state.baseSizes = baseSizes
         state.rollListener = { rollLog.add(it) }
         state.motion = { onMotion(it) }
         state.activationEnded = { onActivationEnd(it) }
@@ -690,7 +687,7 @@ class InteractiveSession(
     fun restarted(): InteractiveSession { stop(); return again(System.nanoTime(), emptyList()) }
 
     private fun again(seed: Long, replay: List<Step>): InteractiveSession {
-        val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, baseSizes, replay)
+        val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay)
         n.pace = pace; n.endPauseMs = endPauseMs; n.askBlessing = askBlessing; n.chargeWrapMode = chargeWrapMode; n.askBloodOnTests = askBloodOnTests; n.sufferingMode = sufferingMode; n.perversionMode = perversionMode
         return n
     }

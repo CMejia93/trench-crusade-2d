@@ -316,15 +316,13 @@ class GameState(
     fun occupied(p: Pos) = models.any { it.onTable && it.pos == p }
     fun engaged(m: ModelState) = enemiesOf(m).any { near(it, m) }
 
-    /** Base sizes (see [Sizes]): off, every model is one cell and all distances are as on the plain grid. */
-    var baseSizes = true
     init {
         models.forEach { m -> m.placer = { mm, p -> standAt(p, mm) ?: standAt(p, mm, terrain = false) } }
         // a model set up on a cell whose centre its base does not fit (beside a wall) stands on the nearest spot of that cell that does
         models.forEach { m -> if (m.pos.x >= 0 && board.inBounds(m.pos) && !board.clearanceFor(baseMm(m)).canStop(m.at)) standAt(m.pos, m)?.let { m.at = it } }
     }
     /** Cells between the centres of two models when their bases touch (placement only, until P3 of docs/tabletop-movement-v1.1.md). */
-    fun clearance(a: ModelState, b: ModelState): Int = if (baseSizes) Sizes.clearance(a.def.baseMm, b.def.baseMm) else 1
+    fun clearance(a: ModelState, b: ModelState): Int = Sizes.clearance(a.def.baseMm, b.def.baseMm)
 
     // ---------- measuring (Rulebook p.15: from the bases; see sim/Geometry.kt) ----------
     private val abilitySets = java.util.IdentityHashMap<ModelDef, Set<String>>()
@@ -338,8 +336,8 @@ class GameState(
         if (key != allAbilitiesKey || allAbilities.isEmpty()) { allAbilitiesKey = key; allAbilities = models.flatMapTo(HashSet()) { it.def.abilities } + "" }
         return id in allAbilities
     }
-    /** A model's base size in mm for measuring and placement (every model counts as 25mm with base sizes off). */
-    fun baseMm(m: ModelState): Int = if (baseSizes) m.def.baseMm else 25
+    /** A model's base size in mm for measuring and placement. */
+    fun baseMm(m: ModelState): Int = m.def.baseMm
     /** Rulebook p.15, Model Placement: the base of `m` centred on cell `p` neither reaches into Impassable terrain or a sheer surface above it nor hangs more than half in the air ([Geometry.place]). Other models are [crowded]. */
     fun fits(p: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m)).stopsIn(p)
     /** Rulebook p.19, Moving through Openings: `m` can pass over cell `p` (half its base fits there). */
@@ -404,7 +402,7 @@ class GameState(
     private fun snapStep(d: Int): Int = when { d >= Geometry.LATTICE / 2 -> Geometry.LATTICE; d <= -Geometry.LATTICE / 2 -> -Geometry.LATTICE; else -> 0 }
     /** Rulebook p.77: the whole base of `m` centred on cell `p` lies inside `cells` (a Deployment Zone). */
     fun whollyIn(p: Pos, m: ModelState, cells: Set<Pos>): Boolean = Geometry.overlapped(ptOf(m, p), rad(m)).all { it in cells }
-    /** A model's base radius in inches (every model counts as 25mm with base sizes off). */
+    /** A model's base radius in inches. */
     fun rad(m: ModelState): Double = Geometry.radius(baseMm(m))
     /** Inches between the nearest points of the bases of `a` standing on `pa` and `b` standing on `pb`, height included (a model not on its own cell stands on its [standAt] spot nearest the other). */
     fun gapIn(a: ModelState, pa: Pos, b: ModelState, pb: Pos): Double {

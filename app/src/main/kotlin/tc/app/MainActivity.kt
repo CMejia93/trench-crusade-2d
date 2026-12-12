@@ -65,7 +65,6 @@ object Holder {
     var session: InteractiveSession? = null
     // Match setup choices, kept while the player visits the warband builder and comes back.
     var setupScenario: Scenario = Scenario.I
-    var setupSizes: Boolean = true
     /** The map picked in the match setup; null = the scenario's own. */
     var setupMapId: String? = null
     var setupDucats: Int = tc.engine.roster.Rosters.MIN_BUDGET

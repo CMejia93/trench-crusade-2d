@@ -34,7 +34,6 @@ object Settings {
     // ----- defaults for new matches and simulations
     var style: Personality = Personality.BALANCED; private set
     var ducats = 700; private set
-    var baseSizes = true; private set
     var simGames = 300; private set
 
     fun load(ctx: Context) {
@@ -51,7 +50,6 @@ object Settings {
         landscape = sp.getBoolean("landscape", true)
         style = STYLES.firstOrNull { it.name == sp.getString("style", "") } ?: Personality.BALANCED
         ducats = sp.getInt("ducats", tc.engine.roster.Rosters.MIN_BUDGET).takeIf { it in DUCATS } ?: tc.engine.roster.Rosters.MIN_BUDGET
-        baseSizes = sp.getBoolean("baseSizes", true)
         simGames = sp.getInt("simGames", 300)
     }
 
@@ -67,12 +65,11 @@ object Settings {
     fun setLandscape(v: Boolean) { landscape = v; p()?.edit()?.putBoolean("landscape", v)?.apply() }
     fun setStyle(v: Personality) { style = v; p()?.edit()?.putString("style", v.name)?.apply(); Holder.setupStyle = v }
     fun setDucats(v: Int) { ducats = v; p()?.edit()?.putInt("ducats", v)?.apply(); Holder.setupDucats = v }
-    fun setBaseSizes(v: Boolean) { baseSizes = v; p()?.edit()?.putBoolean("baseSizes", v)?.apply(); Holder.setupSizes = v }
     fun setSimGames(v: Int) { simGames = v; p()?.edit()?.putInt("simGames", v)?.apply() }
 
     /** Puts the saved defaults into the match setup (once per process; the setup screen then keeps its own choices). */
     fun applyDefaultsToSetup() {
-        Holder.setupStyle = style; Holder.setupDucats = ducats; Holder.setupSizes = baseSizes
+        Holder.setupStyle = style; Holder.setupDucats = ducats
     }
 
     /** Hands a new match the options that belong to it. */

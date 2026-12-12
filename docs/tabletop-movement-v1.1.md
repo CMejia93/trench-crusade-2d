@@ -138,7 +138,7 @@ Recommended: **fixed point in hundredths of an inch**, `data class Pt(val x: Int
 - Fx (`FxDraw`) and the camera follow use `Pt` in inches instead of cell centres.
 
 ### h. The old grid mode
-Recommended: **drop it** once P3 lands. Keep `baseSizes` only until then: the odds should match the tabletop, and keeping two geometries doubles the tests.
+Recommended: **drop it** once P3 lands. Keep `baseSizes` only until then: the odds should match the tabletop, and keeping two geometries doubles the tests. Done in P6: the switch is gone from the engine, the session, the match setup and the options.
 
 ### i. Speed
 Baseline: see "Speed" below. Budget: no worse than 2× slower in games per second. Caches: clearance maps per board; edge distances per pair, per activation (invalidated when anyone moves); LoS per pair of `Pt`s within an activation; the reach search per model and activation, shared by the AI, the previews and the UI.
@@ -261,6 +261,12 @@ Decision 7. Press on the active model's base and drag (2D map and 3D view):
 ## P5c: reach regions drawn as one shape (delivered)
 
 Move, Dash, Retreat and Deploy highlights are now one filled area with a single border (dashed for Dash) on the 2D map and on the 3D table, instead of a grid of outlined tiles (`regionEdges`, `TableRenderer.Mark.edges`). The area is still the set of cells the engine says the model can reach; its border follows cell sides. Candidates and the picked cell keep their tile look.
+
+## P6: the old grid mode dropped, speed (delivered)
+
+- Decision 6: the "Base sizes" switch is gone (`GameState.baseSizes`, the `baseSizes` argument of `InteractiveSession`, the switches in the match setup and the options, the saved setting). Every model always measures and stands by its real base. `BaseSizesTest` lost its one "sizes off" assertion.
+- Speed after P6 (same two runs, 1,000 games): Scenario I 142.4 s (1.17x the grid baseline of 122.0 s), the big-base skirmish 178.3 s (1.73x of 102.9 s), inside the 2x budget (decision 9). Runs vary by about 5% on this machine. Quick suite and the slow classes pass.
+- AI: no retuning was needed for the suites to pass; the AI already plans on hundredths, prices jumps like climbs and uses the new sight and cover. Weighing finer stand spots (more than one per cell) is left for later.
 
 ## Changed expectations
 

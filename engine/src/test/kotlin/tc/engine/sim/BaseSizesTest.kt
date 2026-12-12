@@ -12,11 +12,10 @@ class BaseSizesTest {
     private val data = GameData.loadBundled()
     private val cache = OddsCache(data)
     private fun p(x: Int, y: Int) = Pos(x, y)
-    private fun game(vararg ms: Triple<Int, String, Pos>, sizes: Boolean = true): GameState {
+    private fun game(vararg ms: Triple<Int, String, Pos>): GameState {
         val b = Board(30, 9, List(270) { Terrain.OPEN })
         val models = ms.mapIndexed { i, (side, id, pos) -> ModelState(i, side, i, data.model(id), pos) }
         val g = GameState(data, b, models, 5, cache, ArrayList())
-        g.baseSizes = sizes
         g.startTurn(SeededRng(1)); g.beginActivation(models[0])
         return g
     }
@@ -32,8 +31,6 @@ class BaseSizesTest {
         val g = game(Triple(0, "janissary", p(5, 4)), Triple(1, "janissary", p(6, 4)), Triple(1, "janissary", p(8, 4)), Triple(1, "praetor", p(5, 6)))
         assertTrue(g.near(g.models[0], g.models[1])); assertFalse(g.near(g.models[0], g.models[2]))
         assertTrue(g.near(g.models[0], g.models[3]), "a 50mm Praetor two cells off touches a 32mm model")
-        val off = game(Triple(0, "janissary", p(5, 4)), Triple(1, "praetor", p(5, 6)), sizes = false)
-        assertFalse(off.near(off.models[0], off.models[1]), "with base sizes off it is a plain grid")
     }
 
     @Test fun `a base cannot overlap another and a large model charges to its own contact distance`() {

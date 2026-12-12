@@ -62,7 +62,6 @@ fun OptionsScreen(onBack: () -> Unit) {
     var landscape by remember { mutableStateOf(Settings.landscape) }
     var style by remember { mutableStateOf(Settings.style) }
     var ducats by remember { mutableStateOf(Settings.ducats) }
-    var sizes by remember { mutableStateOf(Settings.baseSizes) }
     var games by remember { mutableStateOf(Settings.simGames) }
     var warbands by remember { mutableStateOf(RosterStore.all(ctx).size) }
     var presets by remember { mutableStateOf(PresetStore.all(ctx).size) }
@@ -103,7 +102,6 @@ fun OptionsScreen(onBack: () -> Unit) {
             ChoiceRow("Ducats per warband", "") {
                 DUCATS.forEach { d -> Chip("$d", ducats == d, { ducats = d; Settings.setDucats(d) }) }
             }
-            SwitchRow("Base sizes", "Bases of 40-60 mm take room: models keep their distance and large ones are reached from further away.", sizes) { sizes = it; Settings.setBaseSizes(it) }
             ChoiceRow("Simulator: games per run", "") {
                 listOf(100, 300, 1000).forEach { n -> Chip("$n", games == n, { games = n; Settings.setSimGames(n) }) }
             }
@@ -119,7 +117,7 @@ fun OptionsScreen(onBack: () -> Unit) {
                 Settings.resetAll(ctx)
                 pace = Settings.pace; endPause = Settings.endPauseMs; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; suffering = Settings.suffering
                 awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
-                style = Settings.style; ducats = Settings.ducats; sizes = Settings.baseSizes; games = Settings.simGames
+                style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
             }, Modifier.fillMaxWidth(), filled = false)
         }
 
