@@ -14,11 +14,22 @@ object TableSprites {
         return w to w * if (baseMm >= 50) 1.25 else 1.6
     }
 
-    /** The picture of a model at `pos` with a `baseMm` base: it stands where the engine says the model stands (ground plus obstacle). */
-    fun standee(id: Int, board: Board, pos: Pos, baseMm: Int): Standee {
+    /** The picture of a model at the centre of cell `pos` with a `baseMm` base, standing on the cell's ground plus obstacle. */
+    fun standee(id: Int, board: Board, pos: Pos, baseMm: Int): Standee = standee(id, board, pos.x + 0.5, pos.y + 0.5, baseMm)
+
+    /**
+     * The picture of a model whose base is centred on (`x`, `z`) inches: where the engine stands it ([ModelView.atX], [ModelView.atY]), flush
+     * against walls and in base contact, at the height of the cell under that point.
+     */
+    fun standee(id: Int, board: Board, x: Double, z: Double, baseMm: Int): Standee {
         val (w, h) = size(baseMm)
-        return Standee(id, V3(pos.x + 0.5, board.heightAt(pos).toDouble(), pos.y + 0.5), w, h)
+        val cell = Pos(Math.floor(x).toInt(), Math.floor(z).toInt())
+        val y = if (board.inBounds(cell)) board.heightAt(cell).toDouble() else 0.0
+        return Standee(id, V3(x, y, z), w, h)
     }
+
+    /** The picture of a model where it stands. */
+    fun standee(board: Board, m: ModelView): Standee = standee(m.id, board, m.atX.toDouble(), m.atY.toDouble(), m.baseMm)
 
     /** The model whose picture covers the screen point, the nearest to the camera first; null if none does. */
     fun pick(cam: TableCamera, sx: Double, sy: Double, w: Double, h: Double, standees: List<Standee>): Standee? {

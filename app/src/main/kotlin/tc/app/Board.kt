@@ -443,8 +443,8 @@ private fun DrawScope.drawTokens(
     val target = view.models.firstOrNull { it.id == armed }
     // line of sight / range indicator between the active unit and the armed target
     if (active != null && target != null && target.pos.x >= 0) {
-        val a = Offset((active.pos.x + 0.5f) * c, (active.pos.y + 0.5f) * c)
-        val b = Offset((target.pos.x + 0.5f) * c, (target.pos.y + 0.5f) * c)
+        val a = Offset((active.atX) * c, (active.atY) * c)
+        val b = Offset((target.atX) * c, (target.atY) * c)
         drawLine(P.gold.copy(alpha = 0.85f), a, b, 2.dp.toPx(), pathEffect = DASH_SIGHT)
         val d = maxOf(Math.abs(active.pos.x - target.pos.x), Math.abs(active.pos.y - target.pos.y))
         val mx = (a.x + b.x) / 2; val my = (a.y + b.y) / 2
@@ -516,7 +516,7 @@ private fun DrawScope.drawTokens(
     // effects drawn over the tokens: every kind of motion has its own picture (FxDraw.kt)
     when (anim) {
         is Motion.Activate -> view.models.firstOrNull { it.id == anim.actor }?.let { a ->
-            val o = Offset((a.pos.x + 0.5f) * c, (a.pos.y + 0.5f) * c)
+            val o = Offset((a.atX) * c, (a.atY) * c)
             drawCircle(P.gold.copy(alpha = (1f - t) * 0.9f), r + c * 0.9f * t, o, style = Stroke(3.dp.toPx()))
             drawCircle(P.gold.copy(alpha = (1f - t) * 0.5f), r + c * 0.45f * t, o, style = Stroke(2.dp.toPx()))
         }
@@ -570,7 +570,7 @@ private fun DrawScope.drawAreaMarks(a: AreaDraw, view: ViewState, c: Float) {
     for ((id, mine) in a.mine) {
         val m = view.models.firstOrNull { it.id == id } ?: continue
         val r = maxOf(0.5f, m.baseMm / 25f * 0.5f) * c + w
-        drawCircle(if (mine) P.crimson else P.amber, r, Offset((m.pos.x + 0.5f) * c, (m.pos.y + 0.5f) * c), style = Stroke(w))
+        drawCircle(if (mine) P.crimson else P.amber, r, Offset((m.atX) * c, (m.atY) * c), style = Stroke(w))
     }
 }
 
@@ -645,7 +645,7 @@ internal fun BoardPane(
                     val v = latestView
                     val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
                     val r = cam.radius + 1.5f
-                    moveCam(Offset(a.pos.x + 0.5f, a.pos.y + 0.5f), zoomFor(r, r), 350)
+                    moveCam(Offset(a.atX, a.atY), zoomFor(r, r), 350)
                 }
             }
         }
@@ -677,7 +677,7 @@ internal fun BoardPane(
             val v = latestView
             val t = v.models.firstOrNull { it.id == armedTarget } ?: return@LaunchedEffect
             val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
-            val tc = Offset(t.pos.x + 0.5f, t.pos.y + 0.5f); val ac = Offset(a.pos.x + 0.5f, a.pos.y + 0.5f)
+            val tc = Offset(t.atX, t.atY); val ac = Offset(a.atX, a.atY)
             moveCam(Offset((tc.x + ac.x) / 2, (tc.y + ac.y) / 2), zoomFor(Math.abs(tc.x - ac.x) / 2 + 2.5f, Math.abs(tc.y - ac.y) / 2 + 2.5f), 350)
         }
 
@@ -746,7 +746,11 @@ internal fun BoardPane(
                     detectTapGestures { o ->
                         val cp = base * zoom.value
                         val wx = (o.x - (vw / 2 - center.value.x * cp)) / cp; val wy = (o.y - (vh / 2 - center.value.y * cp)) / cp
-                        val p = Pos(Math.floor(wx.toDouble()).toInt(), Math.floor(wy.toDouble()).toInt())
+                        // a tap on a model's base picks the model, even where the base spills over a neighbouring cell
+                        val onBase = latestView.models.filter { it.alive && it.pos.x >= 0 }
+                            .filter { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) <= (m.baseMm / 50.8f) * (m.baseMm / 50.8f) }
+                            .minByOrNull { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) }
+                        val p = onBase?.pos ?: Pos(Math.floor(wx.toDouble()).toInt(), Math.floor(wy.toDouble()).toInt())
                         if (board.inBounds(p)) latestTap(p)
                     }
                 }

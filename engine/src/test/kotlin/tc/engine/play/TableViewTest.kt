@@ -120,6 +120,15 @@ class TableViewTest {
     }
 
     @Test
+    fun aPictureStandsWhereTheEngineStandsTheModelNotOnTheCellCentre() {
+        // P5 of docs/tabletop-movement-v1.1.md: a 50mm base flush against a wall stands off its cell centre; the picture follows it
+        val b = flat(6, 6)
+        val s = TableSprites.standee(7, b, 3.98, 2.25, 50)
+        assertEquals(3.98, s.foot.x, 1e-9); assertEquals(2.25, s.foot.z, 1e-9)
+        assertEquals(TableSprites.standee(7, b, Pos(3, 2), 50).foot.y, s.foot.y, 1e-9)
+    }
+
+    @Test
     fun aQuarterTurnStartsWhereTheViewWasAndEndsAQuarterRound() {
         val cam = TableCamera(10, 10)
         val turning = cam.turned(1)

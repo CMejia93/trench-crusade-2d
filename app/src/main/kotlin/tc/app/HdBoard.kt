@@ -40,7 +40,9 @@ import tc.engine.play.TableCamera
 import tc.engine.play.TableSprites
 import tc.engine.play.V3
 import tc.engine.play.ViewState
+import tc.engine.play.ModelView
 import tc.engine.sim.Board
+import tc.engine.sim.Geometry
 import tc.engine.sim.Pos
 import kotlin.math.PI
 import kotlin.math.cos
@@ -74,7 +76,7 @@ internal fun HdBoardPane(
     var fps by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(renderer) { while (true) { delay(500); fps = renderer.fps } }
     val standees = remember(board, view.models) {
-        view.models.filter { it.alive && it.pos.x >= 0 && board.inBounds(it.pos) }.map { TableSprites.standee(it.id, board, it.pos, it.baseMm) }
+        view.models.filter { it.alive && it.pos.x >= 0 && board.inBounds(it.pos) }.map { TableSprites.standee(board, it) }
     }
     // push what is shown to the 3D scene after every composition (each call is cheap when nothing changed)
     SideEffect {
@@ -94,7 +96,7 @@ internal fun HdBoardPane(
             "out" -> tc.zoomedBy(1 / 1.35)
             "fit" -> TableCamera(board.width, board.height, turn = tc.turn)
             "left", "right" -> tc.turned(if (cam.cmd == "left") -1 else 1)
-            "focus" -> view.models.firstOrNull { it.id == view.activeId }?.let { a -> tc.centredOn(a.pos.x + 0.5, a.pos.y + 0.5).copy(zoom = 2.6) } ?: tc
+            "focus" -> view.models.firstOrNull { it.id == view.activeId }?.let { a -> tc.centredOn(a.atX.toDouble(), a.atY.toDouble()).copy(zoom = 2.6) } ?: tc
             else -> tc
         }
         // swing round to the new quarter instead of jumping
@@ -142,8 +144,9 @@ private fun DrawScope.drawHdOverlay(
     val w = size.width.toDouble(); val h = size.height.toDouble()
     fun pt(x: Double, y: Double, z: Double): Offset? = tc.project(V3(x, y, z), w, h)?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
     fun stand(p: Pos) = board.heightAt(p).toDouble()
-    fun ring(p: Pos, r: Double, color: Color, width: Float, dash: PathEffect? = null) {
-        val y = stand(p) + 0.03; val cx = p.x + 0.5; val cz = p.y + 0.5
+    // rings round a base, at its real spot; `r` is how far out from the base's edge
+    fun ring(m: ModelView, out: Double, color: Color, width: Float, dash: PathEffect? = null) {
+        val y = stand(m.pos) + 0.03; val cx = m.atX.toDouble(); val cz = m.atY.toDouble(); val r = Geometry.radius(m.baseMm) + out
         val path = Path()
         for (i in 0..32) {
             val a = 2 * PI * i / 32
@@ -155,16 +158,16 @@ private fun DrawScope.drawHdOverlay(
 
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0) continue
-        if (!m.mine && m.id in attackable) ring(m.pos, 0.5, Color(0xFFFF6B5E).copy(alpha = 0.8f), 1.5f.dp.toPx())
-        if (m.id == view.activeId) ring(m.pos, 0.56, P.gold, 2.5f.dp.toPx())
-        if (m.id == armedTarget) ring(m.pos, 0.62, Color(0xFFFF6B5E), 2.dp.toPx(), PathEffect.dashPathEffect(floatArrayOf(9f, 7f)))
+        if (!m.mine && m.id in attackable) ring(m, 0.03, Color(0xFFFF6B5E).copy(alpha = 0.8f), 1.5f.dp.toPx())
+        if (m.id == view.activeId) ring(m, 0.09, P.gold, 2.5f.dp.toPx())
+        if (m.id == armedTarget) ring(m, 0.15, Color(0xFFFF6B5E), 2.dp.toPx(), PathEffect.dashPathEffect(floatArrayOf(9f, 7f)))
     }
 
     // the line of sight at eye height, from the active model to the target
     val a = view.models.firstOrNull { it.id == view.activeId }; val t = view.models.firstOrNull { it.id == armedTarget }
     if (a != null && t != null && t.pos.x >= 0) {
-        val eye = Board.EYE
-        val p0 = pt(a.pos.x + 0.5, stand(a.pos) + eye, a.pos.y + 0.5); val p1 = pt(t.pos.x + 0.5, stand(t.pos) + eye, t.pos.y + 0.5)
+        val p0 = pt(a.atX.toDouble(), stand(a.pos) + Geometry.eyeHeight(a.baseMm), a.atY.toDouble())
+        val p1 = pt(t.atX.toDouble(), stand(t.pos) + Geometry.eyeHeight(t.baseMm) * 0.6, t.atY.toDouble())   // to the middle of the body
         if (p0 != null && p1 != null) drawLine(P.gold.copy(alpha = 0.85f), p0, p1, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
     }
 

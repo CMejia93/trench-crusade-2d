@@ -243,6 +243,13 @@ Rulebook p.15 (Line of Sight, Partial Line of Sight, points), p.19 (Cover), p.21
 - `GameState.sees / seesAt / view / seesPoint / pointSees / pointSeesPoint / inCover` replace every rule and AI use of `Board.hasLos` and `Board.targetInCover`; the Session's shoot and charge lists use them too. `MapValidator` keeps the old cell checks (its table statistics are about the layout, not a game).
 - Speed: a cover check is skipped unless the base touches a cell rising 1/2" above its feet, and what one spot sees of another is remembered per table (`Board.sightCache`, keyed by both spots and base sizes, shared by every game on the table, cleared past a million entries). After P4 (same two runs, 1,000 games): Scenario I 154.0 s (1.26x the baseline), the big-base skirmish 170.0 s (1.65x). Without the cache the big-base run took 209 s (2.03x): the AI weighs Cover for every attack it considers.
 
+## P5a: the screens draw models where they stand (delivered)
+
+The fix for the original report (big bases clipping into terrain in the HD-2D view):
+- HD-2D: each picture stands at `ModelView.atX/atY` (`TableSprites.standee(board, model)`), at the height of the cell under that point; the rings sit round the real base (base radius plus a margin) and the sight line runs from the shooter's eyes (`Geometry.eyeHeight`) to the middle of the target's body. The camera's "focus" centres on the spot.
+- 2D map: tokens, effects (`FxDraw`), the sight line, area marks and the camera follow use the spot. A tap inside a model's base picks that model, even where the base spills over a neighbouring cell.
+- Still on cells: the highlights (reach regions), the route line, and the travel animation (it runs cell centre to cell centre and settles on the spot). Next (P5b): drag a ghost base with a ruler and snapping, and the reach region drawn as a shape instead of cells.
+
 ## Changed expectations
 
 | Test | Was | Now | Rule |

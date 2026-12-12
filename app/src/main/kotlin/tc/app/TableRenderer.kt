@@ -368,7 +368,7 @@ class TableRenderer(private val context: Context) {
         for (id in sprites.keys.toList()) if (id !in ids) {
             dropSprite(sprites.remove(id)!!)
         }
-        standees = live.map { m -> tc.engine.play.TableSprites.standee(m.id, b, m.pos, m.baseMm) }
+        standees = live.map { m -> tc.engine.play.TableSprites.standee(b, m) }
         for ((m, st) in live.zip(standees)) {
             val key = "${m.glyph}|${m.mine}|${if (m.baseMm >= 50) 2 else if (m.baseMm >= 40) 1 else 0}"
             val s = sprites[m.id] ?: run {

@@ -117,12 +117,12 @@ internal fun impactAt(fx: StrikeFx): Float = when (fx.kind) {
  * swings or recoils in the manner of its weapon, and a target that is hit is shoved back.
  */
 internal fun fxCentre(m: ModelView, view: ViewState, anim: Motion?, t: Float): Offset {
-    val home = Offset(m.pos.x + 0.5f, m.pos.y + 0.5f)
+    val home = Offset(m.atX, m.atY)
     return when (anim) {
         is Motion.Travel -> if (m.id == anim.actor) { val o = alongPath(anim.path, travelEase(anim.kind, t)); Offset(o.x + 0.5f, o.y + 0.5f) } else home
         is Motion.Strike -> {
             val other = view.models.firstOrNull { it.id == (if (m.id == anim.actor) anim.target else anim.actor) } ?: return home
-            val u = unit(home, Offset(other.pos.x + 0.5f, other.pos.y + 0.5f))
+            val u = unit(home, Offset(other.atX, other.atY))
             if (m.id == anim.actor) {
                 val (fwd, side) = swing(anim.fx, t)
                 Offset(home.x + u.x * fwd + perp(u).x * side, home.y + u.y * fwd + perp(u).y * side)
@@ -300,8 +300,8 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
     val seed = anim.actor * 31 + anim.target
     // the two ends, as the tokens are drawn right now (the striker may be mid-swing)
     val a = fxCentre(am, view, anim, t).let { Offset(it.x * c, it.y * c) }
-    val a0 = Offset((am.pos.x + 0.5f) * c, (am.pos.y + 0.5f) * c)
-    val b0 = Offset((bm.pos.x + 0.5f) * c, (bm.pos.y + 0.5f) * c)
+    val a0 = Offset((am.atX) * c, (am.atY) * c)
+    val b0 = Offset((bm.atX) * c, (bm.atY) * c)
     val b = fxCentre(bm, view, anim, t).let { Offset(it.x * c, it.y * c) }
     val u = unit(a0, b0); val pv = perp(u)
     val ra = c * 0.38f * (am.baseMm.coerceAtLeast(25) / 25f); val rb = c * 0.38f * (bm.baseMm.coerceAtLeast(25) / 25f)
@@ -540,8 +540,8 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
 internal fun DrawScope.drawSpecialFx(anim: Motion.Special, view: ViewState, c: Float, t: Float, paint: Paint) {
     val am = view.models.firstOrNull { it.id == anim.actor } ?: return
     val bm = if (anim.target >= 0) view.models.firstOrNull { it.id == anim.target } else null
-    val a = cellCentre(am.pos, c)
-    val b = bm?.let { cellCentre(it.pos, c) }
+    val a = Offset(am.atX * c, am.atY * c)
+    val b = bm?.let { Offset(it.atX * c, it.atY * c) }
     val at = b ?: a                     // where the effect lands: the target, or the caster itself
     val r = c * 0.38f * (am.baseMm.coerceAtLeast(25) / 25f)
     val rt = c * 0.38f * ((bm ?: am).baseMm.coerceAtLeast(25) / 25f)
