@@ -145,6 +145,34 @@
      "sim": false
     }
    ]
+  },
+  "Black Grail": {
+   "title": "Cult of the Black Grail (all warbands)",
+   "summary": "700 ducats for a campaign warband. The Cult of the Black Grail is Fallen and uses the BLACK GRAIL Faction Keyword.",
+   "rules": [
+    {
+     "name": "Leaders",
+     "text": "At least 1 Lord of Tumours or 1 Plague Knight: a Lord with up to 2 Plague Knights, or 1-3 Plague Knights without one (pp.10-11)."
+    },
+    {
+     "name": "Undead Fortitude",
+     "text": "-1 INJURY DICE to Injury Rolls for the Cult's models (not the Amalgam) unless the attack has FIRE."
+    },
+    {
+     "name": "Infection Markers",
+     "text": "Placed like BLOOD MARKERS, they spread by 1 at each Activation and can be spent like BLOOD MARKERS (p.6). Not simulated: weapons that place them place nothing.",
+     "sim": false
+    },
+    {
+     "name": "Terrifying",
+     "text": "The opponent adds -1 DICE to Morale Checks unless it is THE COURT or BLACK GRAIL (p.6). Not simulated.",
+     "sim": false
+    },
+    {
+     "name": "Mercenaries",
+     "text": "The Sin Eater can be hired."
+    }
+   ]
   }
  },
  "variants": {

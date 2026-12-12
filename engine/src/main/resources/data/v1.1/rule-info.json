@@ -900,6 +900,94 @@
   "shoal-strong-captain": {
    "name": "Only the Strong Survive (STRONG)",
    "text": "The Leviathan Shoal (p.38): the Heretic Captain has the STRONG Keyword."
+  },
+  "undead-fortitude": {
+   "name": "Undead Fortitude",
+   "text": "Black Grail (pp.10-15): add -1 INJURY DICE to Injury Rolls for this model unless the attack has the FIRE Keyword."
+  },
+  "terrifying": {
+   "name": "Terrifying",
+   "text": "Black Grail (p.6): the opponent adds -1 DICE to Morale Checks unless its Faction Keyword is THE COURT or BLACK GRAIL. Not simulated."
+  },
+  "beelzebubs-touch": {
+   "name": "Beelzebub's Touch",
+   "text": "Lord of Tumours (p.10): a Melee Attack that places BLOOD or INFECTION MARKERS places 1 extra INFECTION MARKER. Not simulated."
+  },
+  "bodyguard-grail": {
+   "name": "Bodyguard",
+   "text": "Corpse Guard (p.12): it can take a hit meant for a friendly BLACK GRAIL model within 1\" (not against BLAST or Flame Cannon attacks). Not simulated."
+  },
+  "parasite-host": {
+   "name": "Parasite Host",
+   "text": "Corpse Guard (p.12): a Melee Attack that places markers lets it remove 1 of its own BLOOD or INFECTION MARKERS. Not simulated."
+  },
+  "overwhelming-horde": {
+   "name": "Overwhelming Horde",
+   "text": "Grail Thrall (p.13): melee without a Melee Weapon; +1 DICE to its Melee Attacks for each other friendly model within 3\"."
+  },
+  "infected-proboscis": {
+   "name": "Infected Proboscis",
+   "text": "Herald of Beelzebub (p.14): melee without a Melee Weapon, with INFECTION MARKERS (markers not simulated)."
+  },
+  "disease-carrier": {
+   "name": "Disease Carrier",
+   "text": "Grail Hound (p.15): an enemy Activated within 1\" gains 1 INFECTION MARKER. Not simulated."
+  },
+  "frightening-speed": {
+   "name": "Frightening Speed",
+   "text": "Grail Hound (p.15): +1 DICE to the Dash Risky Success Roll (simulated); its Movement is not halved when it stands up (not simulated)."
+  },
+  "corpulent": {
+   "name": "Corpulent",
+   "text": "Amalgam (p.16): add -2 DICE to Injury Rolls for an Amalgam."
+  },
+  "amalgam-rules": {
+   "name": "Absorb, Trample, Unstoppable, Curse on Creation",
+   "text": "Amalgam (p.16): Absorb (removes BLOOD MARKERS and may restore TOUGH), Trample ACTION (IGNORE ARMOUR attack on a Down enemy), Unstoppable (no free strikes from 32mm or smaller), Curse on Creation (campaign). Not simulated."
+  },
+  "knight-companion-ranged": {
+   "name": "Knight Companion of the Fly (Ranged +1)",
+   "text": "Plague Knight Rank (p.11): +1 DICE to the Ranged Characteristic."
+  },
+  "knight-companion-melee": {
+   "name": "Knight Companion of the Fly (Melee +1)",
+   "text": "Plague Knight Rank (p.11): +1 DICE to the Melee Characteristic."
+  },
+  "knight-rotten-cross": {
+   "name": "Knight of the Rotten Cross",
+   "text": "Plague Knight Rank (p.11, Limit 1): 1 Ranged or Melee Weapon from the New Antioch or Heretic Legions Armoury, with its stipulations."
+  },
+  "plague-almoner": {
+   "name": "Plague Almoner",
+   "text": "Plague Knight Rank (p.11): its Bloodbath Rolls cost 1 marker less. Not simulated."
+  },
+  "maddening-buzzing": {
+   "name": "Maddening Buzzing",
+   "text": "Herald of Beelzebub (p.14, up to 1): enemy Success Rolls within 8\" become Risky. Not simulated."
+  },
+  "infested-carcasses": {
+   "name": "Infested Carcasses",
+   "text": "Grail Hound (p.15): +5 to give its Melee Attacks the INFECTION MARKERS Keyword. Not simulated."
+  },
+  "bombardment-horde": {
+   "name": "Vile Corpus: Bombardment Horde",
+   "text": "Amalgam (p.16): Ranged +1 DICE and Melee +0 DICE; its Gluttonous Arsenal may swap AUTOMATIC 3 for BLAST 3\" and SCATTER (not simulated)."
+  },
+  "bolgias-gut": {
+   "name": "Grail Strain: Bolgias Gut",
+   "text": "Grail Thrall (p.13): Burst ACTION or when an enemy ends a move within 3\": a 3\" -1 INJURY DICE, GAS, INFECTION MARKERS attack on all models in Line of Sight, then the Thrall is Out of Action. Not simulated."
+  },
+  "hellfly-host": {
+   "name": "Grail Strain: Hellfly Host",
+   "text": "Grail Thrall (p.13): Movement 6\"/Flying and the FLYING Keyword; loses Undead Fortitude."
+  },
+  "leech-grip": {
+   "name": "Grail Strain: Leech Grip",
+   "text": "Grail Thrall (p.13): Melee +0 DICE; an enemy that Retreats within 1\" gains 1 BLOOD MARKER (not simulated)."
+  },
+  "tapeworm-throng": {
+   "name": "Grail Strain: Tapeworm Throng",
+   "text": "Grail Thrall (p.13): -1 DICE to Ranged Attacks against it at Short Range, unless it has NEGATE FEAR. Not simulated."
   }
  }
 }

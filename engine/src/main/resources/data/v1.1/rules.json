@@ -20,7 +20,8 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ]
   },
   {
@@ -48,7 +49,9 @@
     "ARMOURY:HL",
     "REQ-HL:ELITE+anointed-heavy-infantry",
     "ARMOURY:NAVAL",
-    "REQ-NAVAL:ELITE+anointed-heretic-raider"
+    "REQ-NAVAL:ELITE+anointed-heretic-raider",
+    "ARMOURY:GRAIL",
+    "REQ-GRAIL:ELITE"
    ]
   },
   {
@@ -71,7 +74,8 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ]
   },
   {
@@ -221,7 +225,9 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL",
+    "LIMIT-GRAIL:1"
    ]
   },
   {
@@ -286,7 +292,8 @@
     "HEADGEAR",
     "ARMOURY:SULTANATE",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ]
   },
   {
@@ -354,7 +361,9 @@
     "ARMOURY:HL",
     "LIMIT-HL:1",
     "ARMOURY:NAVAL",
-    "LIMIT-NAVAL:1"
+    "LIMIT-NAVAL:1",
+    "ARMOURY:GRAIL",
+    "LIMIT-GRAIL:1"
    ],
    "glory": 1
   },
@@ -384,7 +393,8 @@
     "EQUIPMENT",
     "ARMOURY:COURT",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ]
   },
   {
@@ -792,7 +802,8 @@
     "ARMOURY:NA",
     "FIELD SHRINE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:GRAIL"
    ],
    "glory": 2
   },
@@ -4821,6 +4832,325 @@
     "POWER",
     "ABILITY",
     "KEYWORD:STRONG"
+   ]
+  },
+  {
+   "id": "black-grail-shield",
+   "name": "Black Grail Shield",
+   "cost": 20,
+   "tags": [
+    "SHIELD",
+    "SHIELD COMBO",
+    "ARMOURY:GRAIL",
+    "REQ-GRAIL:ELITE"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 1,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "compound-eyes-helmet",
+   "name": "Compound Eyes Helmet",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "HEADGEAR",
+    "NEGATE SHRAPNEL",
+    "ARMOURY:GRAIL",
+    "REQ-GRAIL:ELITE+herald-of-beelzebub",
+    "LIMIT-GRAIL:3"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1,
+     "when": [
+      "RANGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grail-devotee",
+   "name": "Grail Devotee",
+   "cost": 15,
+   "tags": [
+    "EQUIPMENT",
+    "GRAIL DEVOTEE",
+    "ARMOURY:GRAIL",
+    "REQ-GRAIL:ELITE"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 1,
+     "when": [
+      "MELEE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grail-devotee-glory",
+   "name": "Grail Devotee (Glory)",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "GRAIL DEVOTEE",
+    "ARMOURY:GRAIL",
+    "REQ-GRAIL:ELITE"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 1,
+     "when": [
+      "MELEE"
+     ]
+    }
+   ],
+   "glory": 2
+  },
+  {
+   "id": "undead-fortitude",
+   "name": "Undead Fortitude",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "terrifying",
+   "name": "Terrifying",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "beelzebubs-touch",
+   "name": "Beelzebub's Touch",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "bodyguard-grail",
+   "name": "Bodyguard",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "parasite-host",
+   "name": "Parasite Host",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "overwhelming-horde",
+   "name": "Overwhelming Horde",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "infected-proboscis",
+   "name": "Infected Proboscis",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "disease-carrier",
+   "name": "Disease Carrier",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "frightening-speed",
+   "name": "Frightening Speed",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "corpulent",
+   "name": "Corpulent",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "amalgam-rules",
+   "name": "Absorb, Trample, Unstoppable, Curse on Creation",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "knight-companion-ranged",
+   "name": "Knight Companion of the Fly (Ranged +1)",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:GRAIL",
+    "REQ-GRAIL:plague-knight",
+    "SET-RANGED:1",
+    "PLAGUE KNIGHT RANK"
+   ]
+  },
+  {
+   "id": "knight-companion-melee",
+   "name": "Knight Companion of the Fly (Melee +1)",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:GRAIL",
+    "REQ-GRAIL:plague-knight",
+    "SET-MELEE:3",
+    "PLAGUE KNIGHT RANK"
+   ]
+  },
+  {
+   "id": "knight-rotten-cross",
+   "name": "Knight of the Rotten Cross",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:GRAIL",
+    "REQ-GRAIL:plague-knight",
+    "LIMIT:1",
+    "PLAGUE KNIGHT RANK"
+   ]
+  },
+  {
+   "id": "plague-almoner",
+   "name": "Plague Almoner",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:GRAIL",
+    "REQ-GRAIL:plague-knight",
+    "UNMODELED",
+    "PLAGUE KNIGHT RANK"
+   ]
+  },
+  {
+   "id": "maddening-buzzing",
+   "name": "Maddening Buzzing",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:GRAIL",
+    "REQ-GRAIL:herald-of-beelzebub",
+    "LIMIT:1",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "infested-carcasses",
+   "name": "Infested Carcasses",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:GRAIL",
+    "REQ-GRAIL:grail-hound",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "bombardment-horde",
+   "name": "Vile Corpus: Bombardment Horde",
+   "cost": 20,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:GRAIL",
+    "REQ-GRAIL:amalgam",
+    "SET-RANGED:1",
+    "SET-MELEE:0"
+   ]
+  },
+  {
+   "id": "bolgias-gut",
+   "name": "Grail Strain: Bolgias Gut",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:GRAIL",
+    "REQ-GRAIL:grail-thrall",
+    "UNMODELED",
+    "GRAIL STRAIN"
+   ]
+  },
+  {
+   "id": "hellfly-host",
+   "name": "Grail Strain: Hellfly Host",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:GRAIL",
+    "REQ-GRAIL:grail-thrall",
+    "GRAIL STRAIN",
+    "KEYWORD:FLYING",
+    "SET-MOVE:6",
+    "DROP:undead-fortitude"
+   ]
+  },
+  {
+   "id": "leech-grip",
+   "name": "Grail Strain: Leech Grip",
+   "cost": 7,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:GRAIL",
+    "REQ-GRAIL:grail-thrall",
+    "GRAIL STRAIN",
+    "SET-MELEE:0"
+   ]
+  },
+  {
+   "id": "tapeworm-throng",
+   "name": "Grail Strain: Tapeworm Throng",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:GRAIL",
+    "REQ-GRAIL:grail-thrall",
+    "UNMODELED",
+    "GRAIL STRAIN"
    ]
   }
  ]

@@ -836,6 +836,49 @@
     "text": "The Warlock pays its spells with BLOOD MARKERS next to enemy models or friendly Wretched instead of SIN MARKERS (Mercenaries p.13)."
    }
   ],
-  "sin-eater-naval": []
+  "sin-eater-naval": [],
+  "lord-of-tumours": [
+   {
+    "name": "Lord of Tumours (p.10)",
+    "text": "A warband must include at least 1 Lord of Tumours or 1 Plague Knight. Any Battlekit from the Black Grail Armoury."
+   }
+  ],
+  "plague-knight": [
+   {
+    "name": "Plague Knight (p.11)",
+    "text": "With a Lord of Tumours up to 2 Plague Knights; without one, 1-3. Must have a suit of Armour when recruited. One Plague Knight Rank each."
+   }
+  ],
+  "corpse-guard": [
+   {
+    "name": "Corpse Guard (p.12)",
+    "text": "Any Battlekit from the Black Grail Armoury."
+   }
+  ],
+  "grail-thrall": [
+   {
+    "name": "Grail Thrall (p.13)",
+    "text": "No Battlekit; up to 1 Grail Strain (2 at a Threshold Value of 1,000 or more)."
+   }
+  ],
+  "herald-of-beelzebub": [
+   {
+    "name": "Herald of Beelzebub (p.14)",
+    "text": "Any Ranged Weapon from the Black Grail Armoury and a Compound Eyes Helmet, no other Battlekit."
+   }
+  ],
+  "grail-hound": [
+   {
+    "name": "Grail Hound (p.15)",
+    "text": "No Battlekit. 30 by 60mm base (stored as 60mm)."
+   }
+  ],
+  "amalgam": [
+   {
+    "name": "Amalgam (p.16)",
+    "text": "Always has Gluttonous Arsenal; no other Battlekit; up to 1 Vile Corpus."
+   }
+  ],
+  "sin-eater-grail": []
  }
 }

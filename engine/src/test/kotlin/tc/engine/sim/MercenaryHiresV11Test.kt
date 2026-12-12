@@ -105,7 +105,7 @@ class MercenaryHiresV11Test {
     }
 
     @Test fun `every variant of a hiring faction can hire them (p5)`() {
-        val leader = mapOf("New Antioch" to "lieutenant", "Sultanate" to "yuzbasi", "Trench Pilgrims" to "war-prophet", "Procession" to "lazarist-prophet", "Heretic Legions" to "heretic-priest", "Heretic Naval Raiders" to "heretic-captain")
+        val leader = mapOf("New Antioch" to "lieutenant", "Sultanate" to "yuzbasi", "Trench Pilgrims" to "war-prophet", "Procession" to "lazarist-prophet", "Heretic Legions" to "heretic-priest", "Heretic Naval Raiders" to "heretic-captain", "Black Grail" to "lord-of-tumours")
         val all = data.models.values.filter { "MERCENARY" in it.keywords && it.faction in leader }.map { it.id to it.faction }
         assertTrue(all.size >= entries.size + 9, "the six older Mercenaries are checked too")
         // a variant that bans a Mercenary by name (Communicant Heresy, Saint Methodius, Trench Pilgrims p.15) is checked in its own test

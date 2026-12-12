@@ -3020,6 +3020,261 @@
    ],
    "max": 1,
    "glory": 6
+  },
+  {
+   "faction": "Black Grail",
+   "id": "lord-of-tumours",
+   "name": "Lord of Tumours",
+   "role": "Leader",
+   "baseMm": 50,
+   "move": 6,
+   "ranged": 1,
+   "melee": 4,
+   "baseCost": 130,
+   "weapons": [
+    "crushing-blows"
+   ],
+   "gear": [],
+   "abilities": [
+    "beelzebubs-touch",
+    "undead-fortitude",
+    "fear-innate",
+    "tough",
+    "terrifying"
+   ],
+   "keywords": [
+    "BLACK GRAIL",
+    "ELITE",
+    "FEAR",
+    "LEADER",
+    "NEGATE GAS",
+    "STRONG",
+    "TOUGH"
+   ],
+   "fixed": [
+    "crushing-blows"
+   ],
+   "max": 1
+  },
+  {
+   "faction": "Black Grail",
+   "id": "plague-knight",
+   "name": "Plague Knight",
+   "role": "Elite",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 0,
+   "melee": 2,
+   "baseCost": 60,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "undead-fortitude",
+    "fear-innate",
+    "terrifying"
+   ],
+   "keywords": [
+    "BLACK GRAIL",
+    "ELITE",
+    "FEAR",
+    "NEGATE GAS",
+    "STRONG"
+   ],
+   "max": 3
+  },
+  {
+   "faction": "Black Grail",
+   "id": "corpse-guard",
+   "name": "Corpse Guard",
+   "role": "Elite",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 0,
+   "melee": 1,
+   "baseCost": 55,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "bodyguard-grail",
+    "parasite-host",
+    "undead-fortitude",
+    "fear-innate",
+    "terrifying"
+   ],
+   "keywords": [
+    "BLACK GRAIL",
+    "ELITE",
+    "FEAR",
+    "NEGATE GAS"
+   ],
+   "max": 3
+  },
+  {
+   "faction": "Black Grail",
+   "id": "grail-thrall",
+   "name": "Grail Thrall",
+   "role": "Troop",
+   "baseMm": 25,
+   "move": 5,
+   "ranged": null,
+   "melee": -1,
+   "baseCost": 25,
+   "weapons": [
+    "thrall-attack"
+   ],
+   "gear": [],
+   "abilities": [
+    "overwhelming-horde",
+    "undead-fortitude",
+    "fear-innate",
+    "terrifying"
+   ],
+   "keywords": [
+    "BLACK GRAIL",
+    "FEAR",
+    "NEGATE GAS",
+    "UNPROMOTABLE"
+   ],
+   "fixed": [
+    "thrall-attack"
+   ]
+  },
+  {
+   "faction": "Black Grail",
+   "id": "herald-of-beelzebub",
+   "name": "Herald of Beelzebub",
+   "role": "Flyer",
+   "baseMm": 40,
+   "move": 10,
+   "ranged": 0,
+   "melee": 0,
+   "baseCost": 50,
+   "weapons": [
+    "infected-proboscis-attack"
+   ],
+   "gear": [],
+   "abilities": [
+    "infected-proboscis",
+    "undead-fortitude",
+    "fear-innate",
+    "terrifying"
+   ],
+   "keywords": [
+    "BLACK GRAIL",
+    "FEAR",
+    "FLYING",
+    "NEGATE GAS",
+    "SKIRMISHER"
+   ],
+   "fixed": [
+    "infected-proboscis-attack"
+   ],
+   "max": 4
+  },
+  {
+   "faction": "Black Grail",
+   "id": "grail-hound",
+   "name": "Grail Hound",
+   "role": "Beast",
+   "baseMm": 60,
+   "move": 8,
+   "ranged": null,
+   "melee": 1,
+   "baseCost": 55,
+   "weapons": [
+    "grail-hound-teeth"
+   ],
+   "gear": [],
+   "abilities": [
+    "disease-carrier",
+    "frightening-speed",
+    "undead-fortitude",
+    "fear-innate",
+    "terrifying"
+   ],
+   "keywords": [
+    "BLACK GRAIL",
+    "FEAR",
+    "NEGATE GAS",
+    "UNPROMOTABLE"
+   ],
+   "fixed": [
+    "grail-hound-teeth"
+   ],
+   "max": 3
+  },
+  {
+   "faction": "Black Grail",
+   "id": "amalgam",
+   "name": "Amalgam",
+   "role": "Monster",
+   "baseMm": 60,
+   "move": 5,
+   "ranged": 0,
+   "melee": 1,
+   "baseCost": 150,
+   "weapons": [
+    "gluttonous-arsenal",
+    "gluttonous-arsenal-ranged"
+   ],
+   "gear": [],
+   "abilities": [
+    "corpulent",
+    "amalgam-rules",
+    "fear-innate",
+    "tough",
+    "terrifying"
+   ],
+   "keywords": [
+    "BLACK GRAIL",
+    "FEAR",
+    "NEGATE GAS",
+    "TOUGH",
+    "UNPROMOTABLE"
+   ],
+   "fixed": [
+    "gluttonous-arsenal",
+    "gluttonous-arsenal-ranged"
+   ],
+   "armour": 1,
+   "max": 1
+  },
+  {
+   "id": "sin-eater-grail",
+   "name": "Sin Eater (6 Glory)",
+   "faction": "Black Grail",
+   "role": "Mercenary",
+   "baseMm": 50,
+   "move": 6,
+   "ranged": null,
+   "melee": 2,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "tenderiser-maul",
+    "tenderiser-maul-crushing"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "combat-helmet"
+   ],
+   "abilities": [
+    "fear-innate",
+    "tough",
+    "devour-the-guilty",
+    "purge",
+    "hunger-for-sin"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "DEMONIC",
+    "FEAR",
+    "STRONG",
+    "TOUGH",
+    "NEGATE SHRAPNEL"
+   ],
+   "max": 1,
+   "glory": 6
   }
  ]
 }

@@ -13,7 +13,8 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ],
    "hands": 1
   },
@@ -35,7 +36,8 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ],
    "hands": 1
   },
@@ -159,7 +161,8 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ],
    "effects": [
     {
@@ -343,7 +346,8 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ],
    "effects": [
     {
@@ -366,7 +370,8 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ],
    "effects": [
     {
@@ -391,7 +396,8 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ],
    "effects": [
     {
@@ -440,7 +446,8 @@
     "ARMOURY:COURT",
     "SHIELD COMBO",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:GRAIL"
    ],
    "hands": 2
   },
@@ -458,7 +465,8 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ],
    "hands": 1
   },
@@ -478,7 +486,8 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ],
    "effects": [
     {
@@ -815,7 +824,8 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ],
    "hands": 2
   },
@@ -1031,7 +1041,8 @@
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ],
    "hands": 0
   },
@@ -1268,7 +1279,8 @@
     "BAYONET LUG",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:GRAIL"
    ],
    "effects": [
     {
@@ -1296,7 +1308,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:COURT",
     "ARMOURY:HL",
-    "ARMOURY:NAVAL"
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL"
    ],
    "effects": [
     {
@@ -2853,6 +2866,228 @@
     }
    ],
    "hands": 2
+  },
+  {
+   "id": "beelzebubs-axe",
+   "name": "Beelzebub's Axe",
+   "kind": "MELEE",
+   "cost": 30,
+   "tags": [
+    "HEAVY",
+    "INFECTION MARKERS",
+    "ARMOURY:GRAIL",
+    "REQ-GRAIL:ELITE"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 2
+    }
+   ],
+   "hands": 2,
+   "limitBy": {
+    "Black Grail": 1
+   }
+  },
+  {
+   "id": "plague-blade",
+   "name": "Plague Blade",
+   "kind": "MELEE",
+   "cost": 7,
+   "tags": [
+    "INFECTION MARKERS",
+    "ARMOURY:GRAIL",
+    "REQ-GRAIL:ELITE"
+   ],
+   "hands": 1,
+   "limitBy": {
+    "Black Grail": 3
+   }
+  },
+  {
+   "id": "corruption-belcher",
+   "name": "Corruption Belcher",
+   "kind": "RANGED",
+   "range": 8,
+   "cost": 30,
+   "tags": [
+    "FLAMETHROWER",
+    "GAS",
+    "ARMOURY:GRAIL"
+   ],
+   "effects": [
+    {
+     "stat": "AUTO_HIT"
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    }
+   ],
+   "hands": 2,
+   "limitBy": {
+    "Black Grail": 2
+   }
+  },
+  {
+   "id": "infested-rifle",
+   "name": "Infested Rifle",
+   "kind": "RANGED",
+   "range": 18,
+   "cost": 15,
+   "tags": [
+    "ARMOUR PIERCING",
+    "BAYONET LUG",
+    "ARMOURY:GRAIL"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR_PIERCING"
+    }
+   ],
+   "hands": 2
+  },
+  {
+   "id": "parasite-grenades",
+   "name": "Parasite Grenades",
+   "kind": "RANGED",
+   "range": 8,
+   "cost": 15,
+   "tags": [
+    "GRENADE",
+    "ASSAULT",
+    "FUMBLE",
+    "ARMOURY:GRAIL"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_COVER"
+    },
+    {
+     "stat": "IGNORE_LONG_RANGE"
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "putrid-shotgun",
+   "name": "Putrid Shotgun",
+   "kind": "RANGED",
+   "range": 12,
+   "cost": 20,
+   "tags": [
+    "ASSAULT",
+    "SHOTGUN",
+    "INFECTION MARKERS",
+    "BAYONET LUG",
+    "SHIELD COMBO",
+    "ARMOURY:GRAIL"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "SHOTGUN"
+    }
+   ],
+   "hands": 2,
+   "limitBy": {
+    "Black Grail": 2
+   }
+  },
+  {
+   "id": "viscera-cannon",
+   "name": "Viscera Cannon",
+   "kind": "RANGED",
+   "range": 24,
+   "cost": 50,
+   "tags": [
+    "HEAVY",
+    "ARMOURY:GRAIL",
+    "REQ-GRAIL:ELITE"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 2
+    }
+   ],
+   "hands": 2,
+   "limitBy": {
+    "Black Grail": 2
+   }
+  },
+  {
+   "id": "crushing-blows",
+   "name": "Crushing Blows",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "INNATE",
+    "ABILITY-ATTACK",
+    "CLEAVE 2"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "thrall-attack",
+   "name": "Overwhelming Horde (unarmed)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "INNATE",
+    "ABILITY-ATTACK"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "infected-proboscis-attack",
+   "name": "Infected Proboscis",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "INNATE",
+    "ABILITY-ATTACK",
+    "INFECTION MARKERS"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "grail-hound-teeth",
+   "name": "Teeth & Claws",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "INNATE",
+    "ABILITY-ATTACK"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "gluttonous-arsenal",
+   "name": "Gluttonous Arsenal (melee)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "INNATE",
+    "CLEAVE 3",
+    "INFECTION MARKERS"
+   ],
+   "hands": 0
+  },
+  {
+   "id": "gluttonous-arsenal-ranged",
+   "name": "Gluttonous Arsenal (16\")",
+   "kind": "RANGED",
+   "cost": 0,
+   "tags": [
+    "INNATE",
+    "ASSAULT",
+    "AUTOMATIC 3"
+   ],
+   "hands": 0,
+   "range": 16
   }
  ]
 }

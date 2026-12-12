@@ -117,3 +117,32 @@ class NavalVariantsSimTest {
         assertEquals(2, g.hit(0, 1, "sword-axe", "Feeding Frenzy"))
     }
 }
+
+/** Cult of the Black Grail (pp.10-16): Undead Fortitude, Corpulent, Overwhelming Horde, Frightening Speed. */
+class BlackGrailSimTest {
+    private val data = TestShared.data
+    private fun game(vararg ms: Triple<Int, String, Pos>): GameState {
+        val b = Board(30, 8, MutableList(240) { Terrain.OPEN })
+        val models = ms.mapIndexed { i, (side, id, pos) -> ModelState(i, side, i, data.model(id), pos) }
+        return GameState(data, b, models, 5, TestShared.cache, ArrayList()).also { it.choosers[0] = NoChoice; it.choosers[1] = NoChoice }
+    }
+    private fun GameState.inj(a: Int, t: Int, w: String, label: String) = attackContext(models[a], data.weapon(w), models[t]).injParts.filter { label in it.first }.sumOf { it.second }
+    private fun GameState.hit(a: Int, t: Int, w: String, label: String) = attackContext(models[a], data.weapon(w), models[t]).hitParts.filter { label in it.first }.sumOf { it.second }
+
+    @Test fun `Undead Fortitude - -1 INJURY DICE unless the attack has FIRE, Corpulent -2`() {
+        val g = game(Triple(0, "trench-pilgrim+pistol+flamethrower", Pos(5, 3)), Triple(1, "corpse-guard", Pos(7, 3)), Triple(1, "amalgam", Pos(9, 3)))
+        assertEquals(-1, g.inj(0, 1, "pistol", "Undead Fortitude"))
+        assertEquals(0, g.inj(0, 1, "flamethrower", "Undead Fortitude"))
+        assertEquals(-2, g.inj(0, 2, "pistol", "Corpulent")); assertEquals(0, g.inj(0, 2, "pistol", "Undead Fortitude"))
+    }
+
+    @Test fun `Overwhelming Horde - +1 DICE per other friendly model within 3 inches`() {
+        val g = game(Triple(1, "grail-thrall", Pos(5, 3)), Triple(0, "trench-pilgrim+sword-axe", Pos(6, 3)), Triple(1, "grail-thrall", Pos(5, 5)), Triple(1, "grail-thrall", Pos(3, 3)), Triple(1, "grail-thrall", Pos(20, 3)))
+        assertEquals(2, g.hit(0, 1, "thrall-attack", "Overwhelming Horde"))
+    }
+
+    @Test fun `Frightening Speed - +1 DICE to the Grail Hound's Dash`() {
+        val g = game(Triple(1, "grail-hound", Pos(5, 3)), Triple(0, "grail-thrall", Pos(20, 3)))
+        assertEquals(1, g.lopingDash(g.models[0])); assertEquals(0, g.lopingDash(g.models[1]))
+    }
+}

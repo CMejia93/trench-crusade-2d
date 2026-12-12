@@ -104,6 +104,11 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
             val n = models.count { it.id != a.id && it.onTable && it.status != Status.OUT && it.blood > 0 && near(it, a) }
             if (n > 0) add("Feeding Frenzy: $n model(s) with BLOOD MARKERS within 1\"" to minOf(3, n))
         }
+        // Overwhelming Horde (Grail Thrall, Black Grail p.13): +1 DICE in melee per other friendly model within 3"
+        if (!ranged && "overwhelming-horde" in a.def.abilities) {
+            val n = models.count { it.id != a.id && it.side == a.side && it.onTable && it.alive && cheb(it.pos, aPos) <= 3 }
+            if (n > 0) add("Overwhelming Horde: $n other friendly model(s) within 3\"" to n)
+        }
         // Slow and Creeping (Trench Ghosts, Heretic Legions p.14): -1 DICE to attacks against an enemy that is making a Retreat
         if (t.id == retreatingId && "slow-and-creeping" in a.def.abilities) add("Slow and Creeping: the target is making a Retreat" to -1)
         // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): +3 DICE against a target standing at least 2" higher than the shooter.
@@ -131,6 +136,9 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
             (if (!ranged && t.status == Status.DOWN && "punishing-millstones" in a.def.abilities) listOf((if ("blessed-millstone" in a.def.gear) "Punishing Millstones, Blessed Millstone: the target is Down" else "Punishing Millstones: the target is Down") to (if ("blessed-millstone" in a.def.gear) 2 else 1)) else emptyList()) +
             // Barbed Wire Banshee (Trench Ghosts, p.14): +1 INJURY DICE for enemy models within 8" of it; Semi-corporeal: -1 INJURY DICE from Ranged Attacks
             (if (models.any { it.side != t.side && it.onTable && it.alive && "barbed-wire-banshee-aura" in it.def.abilities && cheb(it.pos, tPos) <= 8 }) listOf("Barbed Wire Banshee (an enemy Banshee within 8\" of the target)" to 1) else emptyList()) +
+            // Undead Fortitude (Black Grail pp.10-15): -1 INJURY DICE unless FIRE; Corpulent (Amalgam, p.16): -2 INJURY DICE
+            (if ("undead-fortitude" in t.def.abilities && "FIRE" !in w.tags) listOf("Undead Fortitude (no FIRE)" to -1) else emptyList()) +
+            (if ("corpulent" in t.def.abilities) listOf("Corpulent (Amalgam)" to -2) else emptyList()) +
             (if (ranged && "semi-corporeal" in t.def.abilities) listOf("Semi-corporeal: a Ranged Attack" to -1) else emptyList()) +
             (if (w.id == "herodic-hammer" && (ducatValue(t) ?: Int.MAX_VALUE) < (ducatValue(a) ?: 0)) listOf("Herodic Hammer: Beneath Me (target worth less than the attacker)" to 1) else emptyList()) +
             (if (w.id == "de-coronate" && ("ELITE" in t.def.keywords || t.def.baseMm >= a.def.baseMm)) listOf("De-Coronate: the target is ELITE or on an equal or larger base" to 2) else emptyList()),

@@ -345,7 +345,7 @@ class GameState(
     /** Agile (Lion of Jabir): +1 DICE to Risky Success Rolls for Climbing, Jumping, Diving Charges and Dashes. */
     fun agile(m: ModelState) = if ("agile" in m.def.abilities) 1 else 0
     /** Loping Dash (War Wolf, Heretic Legions p.13): +1 DICE to the Risky Success Roll for a Dash ACTION only. */
-    fun lopingDash(m: ModelState) = if ("loping-dash" in m.def.abilities || "fast-as-lightning" in m.def.abilities) 1 else 0   // and Fast as Lightning (Naval Raiders p.11)
+    fun lopingDash(m: ModelState) = if ("loping-dash" in m.def.abilities || "fast-as-lightning" in m.def.abilities || "frightening-speed" in m.def.abilities) 1 else 0   // and Fast as Lightning (Naval Raiders p.11)
     fun isStrong(m: ModelState) = "STRONG" in m.def.keywords
     fun cost(m: ModelState) = data.totalCost(m.def)
     fun rangedWeapons(m: ModelState): List<WeaponDef> = if (m.def.ranged == null) emptyList() else

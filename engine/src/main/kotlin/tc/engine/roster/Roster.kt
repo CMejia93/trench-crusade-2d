@@ -223,7 +223,7 @@ object Rosters {
     }
 
     /** The faction's name in data tags (`ARMOURY:NA`, `OPTION:TP`, `LIMIT-SULTANATE:`, `REQ-COURT:`). */
-    fun factionTag(faction: String) = when (faction) { "New Antioch" -> "NA"; "Trench Pilgrims" -> "TP"; "Heretic Legions" -> "HL"; "Heretic Naval Raiders" -> "NAVAL"; else -> faction.uppercase() }
+    fun factionTag(faction: String) = when (faction) { "New Antioch" -> "NA"; "Trench Pilgrims" -> "TP"; "Heretic Legions" -> "HL"; "Heretic Naval Raiders" -> "NAVAL"; "Black Grail" -> "GRAIL"; else -> faction.uppercase() }
 
     /**
      * The "X only" restriction of an item in the armoury of faction `tag`: its `REQ-<tag>:` list, else its `REQ:` list. The Trench Pilgrims' restrictions
@@ -231,7 +231,7 @@ object Rosters {
      * Procession of the Sacred Affliction's (`REQ-PROCESSION:`).
      */
     fun reqOf(tags: List<String>, tag: String): List<String>? =
-        (tags.firstOrNull { it.startsWith("REQ-$tag:") } ?: if (tag == "TP" || tag == "PROCESSION" || tag == "HL" || tag == "NAVAL") null else tags.firstOrNull { it.startsWith("REQ:") })?.substringAfter(':')?.split('+')
+        (tags.firstOrNull { it.startsWith("REQ-$tag:") } ?: if (tag == "TP" || tag == "PROCESSION" || tag == "HL" || tag == "NAVAL" || tag == "GRAIL") null else tags.firstOrNull { it.startsWith("REQ:") })?.substringAfter(':')?.split('+')
 
     /**
      * Is `id` in a list this model may buy from (Rulebook p.43: a warband buys from its Faction's Armoury Tables, "X only" stipulations aside)? The faction's
@@ -382,6 +382,17 @@ object Rosters {
                 if ("abyssal-armour" in d.abilities && "reinforced-armour" !in d.gear) err("${d.name}: Abyssal Armour is an upgrade of Reinforced Armour")
             }
         }
+        // The Order of the Fly (Black Grail pp.10-11): a Lord of Tumours with up to 2 Plague Knights, or 1-3 Plague Knights; Grail Strains (p.13);
+        // Jealous Obsession (p.8): at most 2 models with Grail Devotees, one bought in ducats and one in Glory each
+        if (faction0 == "Black Grail") {
+            val lords = entries.count { it.id == "lord-of-tumours" }; val knights = entries.count { it.id == "plague-knight" }
+            if (lords == 0 && knights !in 1..3) err("A Cult of the Black Grail warband must include a Lord of Tumours or 1-3 Plague Knights (you have $knights)")
+            if (lords > 0 && knights > 2) err("A Lord of Tumours can be accompanied by up to 2 Plague Knights (you have $knights)")
+            val strains = if (r.budget >= 1000) 2 else 1
+            for (d in entries.distinctBy { it.key }) if (d.abilities.count { "GRAIL STRAIN" in (data.rules[it]?.tags ?: emptyList()) } > strains) err("${d.name}: at most $strains Grail Strain${if (strains > 1) "s" else ""}")
+            val devoted = entries.count { d -> d.gear.any { it == "grail-devotee" || it == "grail-devotee-glory" } }
+            if (devoted > 2) err("Grail Devotees: at most 2 models can have them (you have $devoted)")
+        }
         // Shepherds and Lambs (Blessed Flock, Procession p.44): 1 Lazarist Castigator for each 2 Lazarist Communicants or part thereof
         if (variant?.id == "flock") { val c = entries.count { it.id == "lazarist-communicant" }; val k = entries.count { it.id == "lazarist-castigator" }
             if (k < (c + 1) / 2) err("Shepherds and Lambs: $c Lazarist Communicants need ${(c + 1) / 2} Lazarist Castigators (you have $k)") }
@@ -491,7 +502,7 @@ object Rosters {
             val given = v0?.grants?.values?.flatten()?.toSet() ?: emptySet()
             val kitTokens = d.key.split('+').drop(1).filter { it !in given && (it.removePrefix("~") in data.weapons || it.startsWith("~")) }
             if (faction == "Sultanate") sultanate(data, d, variant, ::err)
-            else if (faction == "Trench Pilgrims" || faction == "Procession" || faction == "Heretic Legions" || faction == "Heretic Naval Raiders") pilgrims(data, d, variant, ::err)
+            else if (faction == "Trench Pilgrims" || faction == "Procession" || faction == "Heretic Legions" || faction == "Heretic Naval Raiders" || faction == "Black Grail") pilgrims(data, d, variant, ::err)
             else if (kitTokens.any { !it.startsWith("~") }) warn("${d.name}: kit changed from the standard loadout; the $faction armoury restrictions are not checked")
         }
         if (faction == "New Antioch" || faction == "Court") for (d in entries.distinctBy { it.key }) {
@@ -597,7 +608,7 @@ object Rosters {
         val base = data.models.getValue(d.id)
         fun name(id: String) = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
         val tag = factionTag(d.faction)
-        val fname = when (tag) { "TP" -> "Trench Pilgrims"; "HL" -> "Heretic Legions"; "NAVAL" -> "Heretic Naval Raiders"; else -> "Procession of the Sacred Affliction" }
+        val fname = when (tag) { "TP" -> "Trench Pilgrims"; "HL" -> "Heretic Legions"; "NAVAL" -> "Heretic Naval Raiders"; "GRAIL" -> "Cult of the Black Grail"; else -> "Procession of the Sacred Affliction" }
         // the Procession's entries that print the Trench Pilgrims' Battlekit sentences
         val role = d.id.removePrefix("procession-").let { if (it == "lazarist-communicant") "communicant" else it }
         val given = (variant?.grants?.get("*").orEmpty() + variant?.grants?.get(d.id).orEmpty()).toSet()
@@ -606,8 +617,10 @@ object Rosters {
             val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: continue
             if ("SPECIAL-RULE" in tags || "ABILITY-OF-VARIANT" in tags) continue
             if ("ARMOURY:$tag" !in tags && "OPTION:$tag" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") } && id !in (variant?.extraKit ?: emptySet())) {
-                // Corrupt Merchants (Knights of Avarice, Heretic Legions p.15): a piece of the New Antioch or Iron Sultanate Armoury, with its stipulations
-                val from = variant?.collections?.filter { "ARMOURY:$it" in tags }.orEmpty()
+                // Corrupt Merchants (Knights of Avarice, Heretic Legions p.15): a piece of the New Antioch or Iron Sultanate Armoury, with its stipulations;
+                // Knight of the Rotten Cross (Black Grail p.11): a Ranged or Melee Weapon from the New Antioch or Heretic Legions Armoury
+                val cross = if (tag == "GRAIL" && "knight-rotten-cross" in d.abilities && id in data.weapons && "GRENADE" !in tags) listOf("NA", "HL") else emptyList()
+                val from = (variant?.collections.orEmpty() + cross).filter { "ARMOURY:$it" in tags }
                 if (from.isEmpty()) { err("${d.name}: ${name(id)} is not in the $fname Armoury"); continue }
                 if (from.none { f -> reqOf(tags, f)?.let { reqOk(d, it) } != false }) err("${d.name} cannot take ${name(id)}")
                 continue
@@ -660,12 +673,31 @@ object Rosters {
                 if (d.gear.any { "ARMOUR" in (data.rules[it]?.tags ?: emptyList()) }) err("${d.name}: a model with Wrath of God cannot have Armour")
             }
         }
+        if (tag == "GRAIL") grail(data, d, bought, ::name, err)
         if (tag == "HL" || tag == "NAVAL") legions(data, d, bought, ::name, err)
         // a Bayonet needs a weapon with a Bayonet Lug (Rulebook); the Procession's Flamethrowers have one (p.12)
         if ("bayonet" in d.weapons && d.weapons.none { w -> data.weapons[w]?.tags?.let { "BAYONET LUG" in it || "BAYONET LUG-$tag" in it } == true }) err("${d.name}: a Bayonet needs a weapon with a Bayonet Lug")
         // Martyrdom Pills: not on a base larger than 32mm (Rulebook p.40), and no effect on a Martyr Penitent (p.11)
         if ("martyrdom-pills" in d.gear && d.baseMm > 32) err("${d.name}: Martyrdom Pills can only be used by models on a 32mm or smaller base")
         if ("martyrdom-pills" in d.gear && "martyr-penitent" in d.abilities) err("${d.name}: Martyrdom Pills have no effect on a Martyr Penitent")
+    }
+
+    /** The Cult of the Black Grail entries' Battlekit sentences (compendium pp.10-16). `bought`: kit beyond the entry's own. */
+    private fun grail(data: GameData, d: tc.engine.data.ModelDef, bought: List<String>, name: (String) -> String, err: (String) -> Unit) {
+        fun tags(id: String) = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: emptyList()
+        val kit = bought.filter { it in d.weapons || it in d.gear }
+        when (d.id) {
+            "plague-knight" -> {
+                // "When recruited, it must have a suit of Armour"; one Plague Knight Rank; Rotten Cross: 1 Weapon from the other armouries (p.11)
+                if (d.gear.none { "ARMOUR" in tags(it) }) err("${d.name} must have a suit of Armour")
+                if (d.abilities.count { "PLAGUE KNIGHT RANK" in tags(it) } > 1) err("${d.name} can have only one Plague Knight Rank")
+                if (kit.count { "ARMOURY:GRAIL" !in tags(it) } > 1) err("${d.name}: Knight of the Rotten Cross allows only 1 Weapon from another Armoury")
+            }
+            "grail-thrall", "grail-hound", "amalgam" -> for (id in kit) err("${d.name} cannot have any Battlekit (${name(id)})")
+            "herald-of-beelzebub" -> for (id in kit) if (id != "compound-eyes-helmet" && data.weapons[id]?.let { it.kind == tc.engine.data.WeaponKind.RANGED && "GRENADE" !in it.tags } != true)
+                err("${d.name}: only Ranged Weapons and a Compound Eyes Helmet, not ${name(id)}")
+        }
+        if (d.id != "grail-thrall" && d.abilities.any { "GRAIL STRAIN" in tags(it) }) err("${d.name}: only Grail Thralls can have Grail Strains")
     }
 
     /** The Heretic Legions entries' Battlekit sentences (compendium pp.8-13). `bought`: kit beyond the entry's own. */

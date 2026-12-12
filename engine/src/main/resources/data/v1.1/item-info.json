@@ -2585,6 +2585,241 @@
      "text": "Once during a game: if any model within 1\" of the wearer has 1 or more BLOOD MARKERS, +1 DICE to its Melee Attacks for the rest of its Activation."
     }
    ]
+  },
+  "beelzebubs-axe": {
+   "keywords": [
+    "2-Handed",
+    "Melee",
+    "+2 Injury Dice",
+    "Heavy",
+    "Infection Markers"
+   ],
+   "lore": "An enormous axe eternally covered with the corruption and filth of Beelzebub.",
+   "rules": [
+    {
+     "name": "Infection Markers (not simulated)",
+     "text": "Injury Rolls for this weapon place INFECTION MARKERS instead of BLOOD MARKERS."
+    }
+   ]
+  },
+  "plague-blade": {
+   "keywords": [
+    "1-Handed",
+    "Melee",
+    "Infection Markers"
+   ],
+   "lore": "Carrying the viral strain of Beelzebub himself.",
+   "rules": [
+    {
+     "name": "Infection Markers (not simulated)",
+     "text": "Injury Rolls for this weapon place INFECTION MARKERS instead of BLOOD MARKERS."
+    }
+   ]
+  },
+  "corruption-belcher": {
+   "keywords": [
+    "2-Handed",
+    "Range 8\"",
+    "Flamethrower",
+    "Gas",
+    "Ignore Armour"
+   ],
+   "lore": "Corruption belchers spew forth noxious gas and corrosive fumes.",
+   "rules": []
+  },
+  "infested-rifle": {
+   "keywords": [
+    "2-Handed",
+    "Range 18\"",
+    "Armour Piercing",
+    "Bayonet Lug"
+   ],
+   "lore": "Tainted, semi-sentient bullets.",
+   "rules": [
+    {
+     "name": "Semi-Sentient Bullets (not simulated)",
+     "text": "On a Critical Success the Injury Roll has the INFECTION MARKERS Keyword."
+    }
+   ]
+  },
+  "parasite-grenades": {
+   "keywords": [
+    "Grenade",
+    "Range 8\"",
+    "Assault",
+    "Fumble",
+    "Ignore Cover",
+    "Ignore Long Range"
+   ],
+   "lore": "Grenades filled with parasitic mind worms.",
+   "rules": [
+    {
+     "name": "Terrifying Hallucinations (not simulated)",
+     "text": "After the Injury Roll, the target can be moved up to 3\" in a straight line."
+    }
+   ]
+  },
+  "putrid-shotgun": {
+   "keywords": [
+    "2-Handed",
+    "Range 12\"",
+    "+1 Dice",
+    "Assault",
+    "Infection Markers",
+    "Shotgun",
+    "Bayonet Lug",
+    "Shield Combo"
+   ],
+   "lore": "Nicknamed \"blunderpus\" by the New Antioch troops.",
+   "rules": [
+    {
+     "name": "Infection Markers (not simulated)",
+     "text": "Injury Rolls for this weapon place INFECTION MARKERS instead of BLOOD MARKERS."
+    }
+   ]
+  },
+  "viscera-cannon": {
+   "keywords": [
+    "2-Handed",
+    "Range 24\"",
+    "+2 Dice",
+    "Heavy"
+   ],
+   "lore": "The pride of Beelzebub.",
+   "rules": [
+    {
+     "name": "Self Sacrifice (not simulated)",
+     "text": "After a hit, place up to 3 BLOOD MARKERS on the shooter and as many INFECTION MARKERS on the target."
+    }
+   ]
+  },
+  "black-grail-shield": {
+   "keywords": [
+    "Shield",
+    "-1 Injury Modifier"
+   ],
+   "lore": "It moves to intercept bullets.",
+   "rules": [
+    {
+     "name": "Power of the Black Grail (not simulated)",
+     "text": "When targeted by a Ranged Attack, a Success Roll: Success gives -2 DICE to the attack; a Critical Success makes it fail."
+    }
+   ]
+  },
+  "compound-eyes-helmet": {
+   "keywords": [
+    "Headgear",
+    "Negate Shrapnel"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Enhanced Vision",
+     "text": "+1 DICE to the Success Roll of Ranged Attacks for the wearer."
+    }
+   ]
+  },
+  "grail-devotee": {
+   "keywords": [],
+   "lore": "Diminutive thralls that attach themselves to the nobles of the Order of the Fly.",
+   "rules": [
+    {
+     "name": "Grovelling Followers",
+     "text": "+1 INJURY MODIFIER to Injury Rolls for Melee Attacks for each Grail Devotee. At most 2 models can have Grail Devotees, up to 2 each: one bought for 15 ducats and one for 2 Glory (Jealous Obsession)."
+    }
+   ]
+  },
+  "grail-devotee-glory": {
+   "keywords": [],
+   "lore": "Diminutive thralls that attach themselves to the nobles of the Order of the Fly.",
+   "rules": [
+    {
+     "name": "Grovelling Followers",
+     "text": "+1 INJURY MODIFIER to Injury Rolls for Melee Attacks for each Grail Devotee. At most 2 models can have Grail Devotees, up to 2 each: one bought for 15 ducats and one for 2 Glory (Jealous Obsession)."
+    }
+   ]
+  },
+  "crushing-blows": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Crushing Blows",
+     "text": "Lord of Tumours (p.10): a Melee Attack without a Melee Weapon, with CLEAVE 2."
+    }
+   ]
+  },
+  "thrall-attack": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Overwhelming Horde (unarmed)",
+     "text": "Grail Thrall (p.13): a Melee Attack without a Melee Weapon."
+    }
+   ]
+  },
+  "infected-proboscis-attack": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Infected Proboscis",
+     "text": "Herald of Beelzebub (p.14): a Melee Attack without a Melee Weapon, with INFECTION MARKERS."
+    }
+   ]
+  },
+  "gluttonous-arsenal": {
+   "keywords": [
+    "Special",
+    "Melee/16\"",
+    "Assault",
+    "Automatic 3",
+    "Cleave 3",
+    "Innate"
+   ],
+   "lore": "Flailing arms still wielding the weapons of its victims.",
+   "rules": [
+    {
+     "name": "Putrid Spray (not simulated)",
+     "text": "Melee Attacks made with a Gluttonous Arsenal have the INFECTION MARKERS Keyword."
+    },
+    {
+     "name": "One weapon, two profiles",
+     "text": "The Amalgam always has it (INNATE); it is used as a Melee Weapon (CLEAVE 3) or as a 16\" Ranged Weapon (ASSAULT, AUTOMATIC 3)."
+    }
+   ]
+  },
+  "gluttonous-arsenal-ranged": {
+   "keywords": [
+    "Special",
+    "Melee/16\"",
+    "Assault",
+    "Automatic 3",
+    "Cleave 3",
+    "Innate"
+   ],
+   "lore": "Flailing arms still wielding the weapons of its victims.",
+   "rules": [
+    {
+     "name": "Putrid Spray (not simulated)",
+     "text": "Melee Attacks made with a Gluttonous Arsenal have the INFECTION MARKERS Keyword."
+    },
+    {
+     "name": "One weapon, two profiles",
+     "text": "The Amalgam always has it (INNATE); it is used as a Melee Weapon (CLEAVE 3) or as a 16\" Ranged Weapon (ASSAULT, AUTOMATIC 3)."
+    }
+   ]
+  },
+  "grail-hound-teeth": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Teeth & Claws",
+     "text": "Grail Hound (p.15): a Melee Attack without a Melee Weapon."
+    }
+   ]
   }
  }
 }
