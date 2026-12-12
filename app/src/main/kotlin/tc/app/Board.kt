@@ -255,6 +255,36 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
     }
 }
 
+/** The overlays drawn as regions (one shape with a border) rather than tile by tile. */
+internal val REGIONS = setOf(Overlay.MOVE, Overlay.DASH, Overlay.RETREAT, Overlay.DEPLOY)
+
+/** The sides of cell `p` on the border of its region (1 north, 2 south, 4 west, 8 east): where the neighbour is not part of the same overlay. */
+internal fun regionEdges(overlays: Map<Pos, Overlay>, p: Pos, o: Overlay): Int {
+    var e = 0
+    if (overlays[Pos(p.x, p.y - 1)] != o) e = e or 1
+    if (overlays[Pos(p.x, p.y + 1)] != o) e = e or 2
+    if (overlays[Pos(p.x - 1, p.y)] != o) e = e or 4
+    if (overlays[Pos(p.x + 1, p.y)] != o) e = e or 8
+    return e
+}
+
+private fun regionColor(o: Overlay): Color = when (o) { Overlay.MOVE -> P.blue; Overlay.DEPLOY -> P.moss; else -> P.amber }
+
+private fun DrawScope.regionFill(o: Overlay, x: Float, y: Float, s: Float) {
+    drawRect(regionColor(o).copy(alpha = if (o == Overlay.DASH) 0.2f else 0.28f), Offset(x, y), Size(s, s))
+}
+
+/** The border sides `edges` of one region cell: solid for Move, Retreat and Deploy, dashed for Dash. */
+private fun DrawScope.regionBorder(o: Overlay, edges: Int, x: Float, y: Float, s: Float) {
+    if (edges == 0) return
+    val col = regionColor(o).copy(alpha = 0.9f); val w = maxOf(2f, s * 0.08f); val h = w / 2
+    val dash = if (o == Overlay.DASH) PathEffect.dashPathEffect(floatArrayOf(s * 0.22f, s * 0.12f)) else null
+    if (edges and 1 != 0) drawLine(col, Offset(x, y + h), Offset(x + s, y + h), w, pathEffect = dash)
+    if (edges and 2 != 0) drawLine(col, Offset(x, y + s - h), Offset(x + s, y + s - h), w, pathEffect = dash)
+    if (edges and 4 != 0) drawLine(col, Offset(x + h, y), Offset(x + h, y + s), w, pathEffect = dash)
+    if (edges and 8 != 0) drawLine(col, Offset(x + s - h, y), Offset(x + s - h, y + s), w, pathEffect = dash)
+}
+
 private fun DrawScope.overlayCell(o: Overlay, x: Float, y: Float, s: Float) {
     when (o) {
         Overlay.MOVE -> {
@@ -383,7 +413,12 @@ private fun DrawScope.drawBase(
     for (y in ys) for (x in xs) {
         val p = Pos(x, y)
         drawTile(board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p))
-        overlays[p]?.let { overlayCell(it, x * c, y * c, c) }
+        overlays[p]?.let { o -> if (o in REGIONS) regionFill(o, x * c, y * c, c) else overlayCell(o, x * c, y * c, c) }
+    }
+    // a reach region (Move, Dash, Retreat, Deploy) is one shape: filled cells and a single outline along its border, no grid inside
+    for (y in ys) for (x in xs) {
+        val p = Pos(x, y); val o = overlays[p] ?: continue
+        if (o in REGIONS) regionBorder(o, regionEdges(overlays, p, o), x * c, y * c, c)
     }
     // sheer faces (a step of 2" or more): a bright line on the high side of the edge, and a dark one on the low side
     val edge = Color(0xFFFFD27A); val shade = Color(0xCC000000); val ew = maxOf(2f, c * 0.09f)

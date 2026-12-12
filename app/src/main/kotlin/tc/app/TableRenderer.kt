@@ -288,8 +288,11 @@ class TableRenderer(private val context: Context) {
 
     // ------------------------------------------------------------------ highlights
 
-    /** A highlighted cell: its colour (sRGB, 0..1) and how strongly it is filled. */
-    class Mark(val pos: Pos, val r: Float, val g: Float, val b: Float, val fill: Float, val outlineOnly: Boolean = false)
+    /**
+     * A highlighted cell: its colour (sRGB, 0..1) and how strongly it is filled. `edges` says which sides get an outline (1 north, 2 south, 4 west,
+     * 8 east): a reach region outlines only its border, so it reads as one shape rather than a grid of tiles.
+     */
+    class Mark(val pos: Pos, val r: Float, val g: Float, val b: Float, val fill: Float, val outlineOnly: Boolean = false, val edges: Int = 15)
 
     private var marksKey: Any? = null
     private var hlEntity = 0
@@ -320,14 +323,14 @@ class TableRenderer(private val context: Context) {
             if (!b.inBounds(m.pos)) continue
             val y = TableMeshes.solidTop(b, m.pos) + 0.04
             val x0 = m.pos.x.toDouble(); val z0 = m.pos.y.toDouble(); val x1 = x0 + 1; val z1 = z0 + 1
-            val e = if (m.outlineOnly) 0.1 else 0.06; val i = if (m.outlineOnly) 0.0 else 0.06
-            if (!m.outlineOnly) quad(x0 + e, z0 + e, x1 - e, z1 - e, y, m, m.fill)
-            // the outline: four strips round the cell
-            val a = if (m.outlineOnly) 0.95f else 0.6f
-            quad(x0 + i, z0 + i, x1 - i, z0 + i + 0.06, y + 0.005, m, a)
-            quad(x0 + i, z1 - i - 0.06, x1 - i, z1 - i, y + 0.005, m, a)
-            quad(x0 + i, z0 + i + 0.06, x0 + i + 0.06, z1 - i - 0.06, y + 0.005, m, a)
-            quad(x1 - i - 0.06, z0 + i + 0.06, x1 - i, z1 - i - 0.06, y + 0.005, m, a)
+            if (!m.outlineOnly) quad(x0, z0, x1, z1, y, m, m.fill)
+            // the outline: strips along the sides in `edges` (a region's border; all four for an objective)
+            val a = if (m.outlineOnly) 0.95f else 0.75f; val t = 0.07
+            val n = m.edges and 1 != 0; val so = m.edges and 2 != 0; val w = m.edges and 4 != 0; val ea = m.edges and 8 != 0
+            if (n) quad(x0, z0, x1, z0 + t, y + 0.005, m, a)
+            if (so) quad(x0, z1 - t, x1, z1, y + 0.005, m, a)
+            if (w) quad(x0, z0 + (if (n) t else 0.0), x0 + t, z1 - (if (so) t else 0.0), y + 0.005, m, a)
+            if (ea) quad(x1 - t, z0 + (if (n) t else 0.0), x1, z1 - (if (so) t else 0.0), y + 0.005, m, a)
         }
         val n = pos.size / 3
         val vb = VertexBuffer.Builder().vertexCount(n).bufferCount(2)

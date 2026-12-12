@@ -258,6 +258,10 @@ Decision 7. Press on the active model's base and drag (2D map and 3D view):
 - A drag that does not start on the active base pans the map as before; taps and pinches are unchanged. In 3D the finger's point comes from `TableCamera.pickPoint` (the first solid top under the finger).
 - Still on cells: the reach highlights. The end point is still one spot per cell (the engine's stand spot), so the ghost moves in steps of about an inch.
 
+## P5c: reach regions drawn as one shape (delivered)
+
+Move, Dash, Retreat and Deploy highlights are now one filled area with a single border (dashed for Dash) on the 2D map and on the 3D table, instead of a grid of outlined tiles (`regionEdges`, `TableRenderer.Mark.edges`). The area is still the set of cells the engine says the model can reach; its border follows cell sides. Candidates and the picked cell keep their tile look.
+
 ## Changed expectations
 
 | Test | Was | Now | Rule |
