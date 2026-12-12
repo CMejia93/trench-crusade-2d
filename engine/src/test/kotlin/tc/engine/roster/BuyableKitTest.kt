@@ -56,4 +56,12 @@ class BuyableKitTest {
         assertTrue(Rosters.isInnate(data, data.models.getValue("hell-knight"), "infernal-iron-armour"))
         assertTrue(Rosters.isInnate(data, data.models.getValue("sorcerer"), "burning-inferno") || "burning-inferno" in data.models.getValue("sorcerer").abilities)
     }
+
+    @Test fun `a Defenders Janissary Officer can have the Regimental Kasik (Sultanate p19, Rulebook p65)`() {
+        // "A Defenders of the Iron Wall Warband can have 0-2 Janissaries, which have the ELITE Keyword" (p.19): the Kaşık is for Janissaries
+        val officer = Rosters.bareKey(data, "janissary-officer")
+        val r = Roster("iw", mapOf(officer to 1, Rosters.bareKey(data, "silahdar") to 1), 1000, "ironwall", 10)
+        assertTrue(buyable(r, officer, "regimental-kasik"))
+        assertEquals(emptyList(), errs(r.copy(models = mapOf(Rosters.withKit(data, officer, "regimental-kasik") to 1, Rosters.bareKey(data, "silahdar") to 1))).filter { "Ka" in it })
+    }
 }
