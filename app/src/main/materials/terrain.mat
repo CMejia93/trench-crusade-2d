@@ -1,0 +1,19 @@
+// The table: ground, cliffs, walls and props. One lit material; each vertex carries its colour (built by tc.engine.play.TableMesh).
+material {
+    name : terrain,
+    shadingModel : lit,
+    requires : [ color ],
+    parameters : [
+        { type : float, name : roughness }
+    ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = getColor();
+        material.roughness = materialParams.roughness;
+        material.metallic = 0.0;
+        material.reflectance = 0.3;
+    }
+}

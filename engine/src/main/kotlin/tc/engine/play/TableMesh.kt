@@ -1,0 +1,225 @@
+package tc.engine.play
+
+import tc.engine.sim.Board
+import tc.engine.sim.FeatureKind
+import tc.engine.sim.Look
+import tc.engine.sim.Pos
+import tc.engine.sim.Terrain
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+
+/**
+ * The table as one triangle mesh for the HD-2D view, in table inches (x along the columns, y up, z along the rows). Colours are linear RGBA per
+ * vertex (the app's lit material multiplies them by the light). Triangles wind counter-clockwise seen from the side their normal points to.
+ * `glows` are cells that give off light (fire, lava): the app puts a warm point light and embers there.
+ */
+class TableMesh(val positions: FloatArray, val normals: FloatArray, val colors: FloatArray, val indices: IntArray, val glows: List<Pos>) {
+    val vertexCount: Int get() = positions.size / 3
+    val triangleCount: Int get() = indices.size / 3
+}
+
+/** Builds [TableMesh]es from a [Board]. What each piece looks like (colours, prop shapes) lives here; nothing here changes the rules. */
+object TableMeshes {
+    /** How far the table's slab reaches below the ground, so its edge reads as a thick board. */
+    const val BASE = -1.5
+
+    /** The top of what fills a cell, in inches: a wall or a tall full-cell piece by its top, anything else by where a model stands. */
+    fun solidTop(board: Board, p: Pos): Double = column(board, p)?.top ?: board.heightAt(p).toDouble()
+
+    /** A full-cell solid piece (building wall, tower, landmark, altar, bare sight blocker): its top and colour. Null for ground and props. */
+    private class Column(val top: Double, val color: Int)
+
+    private fun hash(p: Pos, salt: Int = 0): Double {
+        var h = p.x * 73856093 xor (p.y * 19349663) xor (salt * 83492791)
+        h = h xor (h ushr 13); h *= 1274126177; h = h xor (h ushr 16)
+        return (h and 0xFFFF) / 65535.0
+    }
+
+    private fun column(board: Board, p: Pos): Column? {
+        val g = board.groundAt(p).toDouble()
+        if (p in board.pieces) return Column(g + 2.0, 0x3A1E26)
+        val t = board.at(p)
+        val kind = board.featureAt(p)?.kind
+        if (t == Terrain.WALL) {
+            if (kind == FeatureKind.LAVA) return null
+            val h = when (kind) {
+                FeatureKind.TOWER -> 7.0
+                FeatureKind.LANDMARK -> 3.0
+                FeatureKind.RUINED_BUILDING, FeatureKind.RUINED_CORNER -> 2.5 + (hash(p, 1) * 5).toInt() * 0.5   // broken wall tops, 2.5" to 4.5"
+                else -> 4.0
+            }
+            val stone = if (kind == FeatureKind.LANDMARK) 0x8C8577 else 0x6E665C
+            return Column(g + h, stone)
+        }
+        if (t == Terrain.BLOCKER && board.lookAt(p) == Look.NONE) return Column(board.heightAt(p).toDouble(), 0x5C5348)
+        return null
+    }
+
+    /** The colour of a cell's ground (sRGB, 0xRRGGBB), by what it is. */
+    private fun groundColor(board: Board, p: Pos): Int {
+        val kind = board.featureAt(p)?.kind
+        val t = board.at(p)
+        return when {
+            p in board.fire -> 0x5A2A14
+            t == Terrain.WALL && kind == FeatureKind.LAVA -> 0xFF5A14
+            kind == FeatureKind.STREAM || kind == FeatureKind.SWAMP -> if (t == Terrain.OPEN) 0x3E3526 else 0x24393A
+            t == Terrain.DANGEROUS -> 0x4A2A22
+            t == Terrain.DIFFICULT -> 0x3A3020
+            t == Terrain.TRENCH -> 0x4A3624
+            board.groundAt(p) > 0 -> 0x6A5B46
+            else -> 0x4E4232
+        }
+    }
+
+    private fun linear(rgb: Int, k: Double = 1.0): FloatArray {
+        fun ch(v: Int) = ((v / 255.0).pow(2.2) * k).toFloat().coerceIn(0f, 4f)
+        return floatArrayOf(ch(rgb shr 16 and 0xFF), ch(rgb shr 8 and 0xFF), ch(rgb and 0xFF), 1f)
+    }
+
+    private class Builder {
+        val pos = ArrayList<Float>(); val nrm = ArrayList<Float>(); val col = ArrayList<Float>(); val idx = ArrayList<Int>()
+
+        /** A flat four-sided face with the given outward normal; the corners may come in either order around the face. */
+        fun quad(a: V3, b: V3, c: V3, d: V3, n: V3, color: FloatArray) {
+            val face = (b - a) cross (c - a)
+            val pts = if ((face dot n) >= 0) listOf(a, b, c, d) else listOf(a, d, c, b)
+            val base = pos.size / 3
+            for (p in pts) {
+                pos += p.x.toFloat(); pos += p.y.toFloat(); pos += p.z.toFloat()
+                nrm += n.x.toFloat(); nrm += n.y.toFloat(); nrm += n.z.toFloat()
+                for (v in color) col += v
+            }
+            idx += base; idx += base + 1; idx += base + 2
+            idx += base; idx += base + 2; idx += base + 3
+        }
+
+        /** An axis-aligned box without its bottom; sides a little darker, as if shaded from the sky. */
+        fun box(x0: Double, x1: Double, y0: Double, y1: Double, z0: Double, z1: Double, rgb: Int) {
+            val top = linear(rgb); val side = linear(rgb, 0.8)
+            quad(V3(x0, y1, z0), V3(x1, y1, z0), V3(x1, y1, z1), V3(x0, y1, z1), V3(0.0, 1.0, 0.0), top)
+            quad(V3(x0, y0, z0), V3(x0, y1, z0), V3(x0, y1, z1), V3(x0, y0, z1), V3(-1.0, 0.0, 0.0), side)
+            quad(V3(x1, y0, z0), V3(x1, y1, z0), V3(x1, y1, z1), V3(x1, y0, z1), V3(1.0, 0.0, 0.0), side)
+            quad(V3(x0, y0, z0), V3(x1, y0, z0), V3(x1, y1, z0), V3(x0, y1, z0), V3(0.0, 0.0, -1.0), side)
+            quad(V3(x0, y0, z1), V3(x1, y0, z1), V3(x1, y1, z1), V3(x0, y1, z1), V3(0.0, 0.0, 1.0), side)
+        }
+
+        /** An upright eight-sided drum (a barrel), centred on (cx, cz). */
+        fun drum(cx: Double, cz: Double, r: Double, y0: Double, y1: Double, rgb: Int) {
+            val side = linear(rgb); val top = linear(rgb, 1.15)
+            val n = 8
+            fun at(i: Int) = (2 * PI * i / n).let { V3(cx + r * cos(it), 0.0, cz + r * sin(it)) }
+            for (i in 0 until n) {
+                val a = at(i); val b = at(i + 1)
+                val mid = (2 * PI * (i + 0.5) / n).let { V3(cos(it), 0.0, sin(it)) }
+                quad(V3(a.x, y0, a.z), V3(b.x, y0, b.z), V3(b.x, y1, b.z), V3(a.x, y1, a.z), mid, side)
+            }
+            // the lid as a fan of quads (two triangles each, the second degenerate-free: centre, a, b, centre)
+            for (i in 0 until n step 2) {
+                val a = at(i); val b = at(i + 1); val c = at(i + 2)
+                quad(V3(cx, y1, cz), V3(a.x, y1, a.z), V3(b.x, y1, b.z), V3(c.x, y1, c.z), V3(0.0, 1.0, 0.0), top)
+            }
+        }
+
+        fun build(glows: List<Pos>) = TableMesh(pos.toFloatArray(), nrm.toFloatArray(), col.toFloatArray(), idx.toIntArray(), glows)
+    }
+
+    fun build(board: Board): TableMesh {
+        val b = Builder()
+        val glows = ArrayList<Pos>()
+        fun inside(p: Pos) = board.inBounds(p)
+        // what a neighbour's side face must reach down to: its ground or its column, or the slab's bottom off the table
+        fun topOf(p: Pos): Double = if (!inside(p)) BASE else column(board, p)?.top ?: board.groundAt(p).toDouble()
+
+        for (y in 0 until board.height) for (x in 0 until board.width) {
+            val p = Pos(x, y)
+            val g = board.groundAt(p).toDouble()
+            val col = column(board, p)
+            val top = col?.top ?: g
+            val x0 = x.toDouble(); val x1 = x + 1.0; val z0 = y.toDouble(); val z1 = y + 1.0
+            val kind = board.featureAt(p)?.kind
+            if (p in board.fire || (board.at(p) == Terrain.WALL && kind == FeatureKind.LAVA)) glows += p
+
+            // the top: a column's cap, or the ground (planks in a trench, slight unevenness elsewhere)
+            if (col != null) {
+                b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(col.color, 1.1))
+            } else if (board.at(p) == Terrain.TRENCH) {
+                // planks laid across the trench: three strips per cell, alternately lighter and darker
+                val ns = board.runsNorthSouth(p)
+                for (i in 0 until 3) {
+                    val k = if ((i + x + y) % 2 == 0) 1.0 else 0.8
+                    val s0 = i / 3.0; val s1 = (i + 1) / 3.0
+                    val (ax, bx, az, bz) = if (ns) listOf(x0, x1, z0 + s0, z0 + s1) else listOf(x0 + s0, x0 + s1, z0, z1)
+                    b.quad(V3(ax, top, az), V3(bx, top, az), V3(bx, top, bz), V3(ax, top, bz), TableCamera.UP, linear(groundColor(board, p), k))
+                }
+            } else {
+                val k = 0.92 + 0.16 * hash(p) + (if ((x + y) % 2 == 0) 0.03 else 0.0)
+                b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(groundColor(board, p), k))
+            }
+
+            // sides facing lower neighbours (cliffs, wall faces, the table's edge)
+            val sideRgb = col?.color ?: if (g > 0) 0x4A3E30 else 0x2E261C
+            val sides = listOf(
+                Triple(Pos(x - 1, y), V3(-1.0, 0.0, 0.0), listOf(V3(x0, 0.0, z0), V3(x0, 0.0, z1))),
+                Triple(Pos(x + 1, y), V3(1.0, 0.0, 0.0), listOf(V3(x1, 0.0, z0), V3(x1, 0.0, z1))),
+                Triple(Pos(x, y - 1), V3(0.0, 0.0, -1.0), listOf(V3(x0, 0.0, z0), V3(x1, 0.0, z0))),
+                Triple(Pos(x, y + 1), V3(0.0, 0.0, 1.0), listOf(V3(x0, 0.0, z1), V3(x1, 0.0, z1))),
+            )
+            for ((q, n, e) in sides) {
+                val low = topOf(q)
+                if (low >= top) continue
+                val (a, c) = e
+                b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(sideRgb, 0.85))
+            }
+
+            // what stands on the cell
+            val oh = board.obstacleAt(p).toDouble()
+            if (col == null && oh > 0) prop(b, board, p, g, oh)
+        }
+        return b.build(glows)
+    }
+
+    /** The prop on a cover or sight-blocking cell, by its look; `g` is the ground under it and `oh` its height. */
+    private fun prop(b: Builder, board: Board, p: Pos, g: Double, oh: Double) {
+        val x0 = p.x.toDouble(); val z0 = p.y.toDouble()
+        val cx = x0 + 0.5; val cz = z0 + 0.5
+        val ns = board.runsNorthSouth(p)
+        // a linear piece runs the length of its cell and is `t` thick across it
+        fun run(t: Double, h: Double, rgb: Int) =
+            if (ns) b.box(cx - t / 2, cx + t / 2, g, g + h, z0, z0 + 1, rgb) else b.box(x0, x0 + 1, g, g + h, cz - t / 2, cz + t / 2, rgb)
+        val j = hash(p, 2)
+        when (board.lookAt(p)) {
+            Look.BARREL -> {
+                b.drum(cx - 0.12, cz - 0.1, 0.32, g, g + oh, 0x6B3A22)
+                if (j > 0.5) b.drum(cx + 0.24, cz + 0.24, 0.22, g, g + oh * 0.7, 0x4F5A4A)
+            }
+            Look.CRATES -> {
+                b.box(cx - 0.44, cx + 0.12, g, g + oh * 0.55, cz - 0.4, cz + 0.16, 0x7A5A34)
+                b.box(cx - 0.1, cx + 0.44, g, g + oh, cz - 0.08, cz + 0.44, 0x8A6A3E)
+            }
+            Look.CRATE_STACK -> {
+                b.box(cx - 0.42, cx + 0.42, g, g + oh * 0.5, cz - 0.42, cz + 0.42, 0x7A5A34)
+                b.box(cx - 0.3, cx + 0.32, g + oh * 0.5, g + oh, cz - 0.28, cz + 0.3, 0x8A6A3E)
+            }
+            Look.ROCKS -> {
+                b.box(cx - 0.42, cx + 0.05, g, g + oh * (0.7 + 0.3 * j), cz - 0.35, cz + 0.1, 0x6A655C)
+                b.box(cx - 0.05, cx + 0.4, g, g + oh * 0.6, cz - 0.05, cz + 0.42, 0x5A564F)
+                b.box(cx + 0.05, cx + 0.35, g, g + oh * 0.35, cz - 0.4, cz - 0.15, 0x77716A)
+            }
+            Look.DEBRIS -> {
+                b.box(cx - 0.45, cx + 0.1, g, g + oh * 0.5, cz - 0.2, cz + 0.4, 0x4A4038)
+                b.box(cx - 0.1, cx + 0.45, g, g + oh, cz - 0.42, cz + 0.05, 0x5E5246)
+            }
+            Look.HEDGE -> run(0.6, oh, 0x2F4424)
+            Look.SANDBAGS -> { run(0.7, oh * 0.55, 0x8C7B58); run(0.55, oh, 0x9A8862) }
+            Look.STONE_WALL -> run(0.45, oh, 0x7A7268)
+            Look.PILLAR -> b.box(cx - 0.28, cx + 0.28, g, g + oh, cz - 0.28, cz + 0.28, 0x8A8276)
+            Look.WRECK -> {
+                b.box(cx - 0.45, cx + 0.45, g, g + oh * 0.55, cz - 0.3, cz + 0.3, 0x4A3A30)
+                b.box(cx - 0.2, cx + 0.3, g + oh * 0.55, g + oh, cz - 0.22, cz + 0.2, 0x3A2E26)
+            }
+            Look.NONE -> b.box(cx - 0.4, cx + 0.4, g, g + oh, cz - 0.4, cz + 0.4, 0x6A5E50)
+        }
+    }
+}

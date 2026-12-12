@@ -1,0 +1,22 @@
+// A model: a flat picture standing upright on its cell (HD-2D style). Unlit, so it reads clearly in shade; the cut-out edge comes from the alpha.
+// It still casts a shadow on the table. `tint` darkens a model that is down or has activated; values above 1 glow (bloom), used for fire.
+material {
+    name : sprite,
+    shadingModel : unlit,
+    blending : masked,
+    maskThreshold : 0.5,
+    doubleSided : true,
+    requires : [ uv0 ],
+    parameters : [
+        { type : sampler2d, name : tex },
+        { type : float4, name : tint }
+    ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec4 c = texture(materialParams_tex, getUV0());
+        material.baseColor = vec4(c.rgb * materialParams.tint.rgb, c.a * materialParams.tint.a);
+    }
+}

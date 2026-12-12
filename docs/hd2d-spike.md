@@ -1,0 +1,29 @@
+# HD-2D table view (spike)
+
+Status 2026-12-12: first spike, behind the **3D** map button (off by default). Plan and estimates: `plans/isometric-map-plan.md` in the project files.
+
+## What it is
+- Filament 1.75.1 (`filament-android`) draws the table in 3D: ground blocks at their heights, cliffs, walls and towers as stone columns, one low-poly prop per `Look`, fire and lava with a warm light and a glowing flame.
+- Models are flat pictures standing on their cell, facing the camera (HD-2D). Placeholder art is drawn in code (`TableRenderer.figureBitmap`): a hooded figure in the side's colours with the model's letter.
+- Look: low warm sun with soft shadows (DPCF), cool sky fill, SSAO, bloom, tilt-shift depth of field (the scene is real size, an inch is 2.54 cm, so the f/2 lens blurs it like a photographed miniature table), fog, vignette, filmic tone mapping.
+- Fixed pitch camera from a diagonal corner; the ⟲ ⟳ buttons turn it a quarter. Drag pans, pinch zooms, − + ⤢ work as on the flat map.
+- A Compose layer on top draws move/deploy highlights, objectives, rings round the active model and targets, the route and the line of sight at eye height, and takes the taps.
+- An fps counter sits in the bottom right corner, for the performance check.
+
+## Code
+- `engine/.../play/TableCamera.kt`: the camera math (projection, tap ray, picking over the height grid, pan/zoom/turn). Shared by the renderer and the touches.
+- `engine/.../play/TableMesh.kt`: the table mesh from a `Board` (colours, columns, props).
+- `engine/.../play/TableSprites.kt`: where models stand and which picture a tap hits.
+- Tests: `TableViewTest` (mesh faces, winding, projection round trip, picking behind a tall column, panning, picking a model).
+- `app/.../TableRenderer.kt`: Filament scene; `TableRenderer.Dials` holds the light and blur values for tuning on the device.
+- `app/.../HdBoard.kt`: the Compose pane; `GameScreen` switches to it with the 3D button.
+- Materials: `app/src/main/materials/*.mat`, compiled to `app/src/main/assets/materials/*.filamat` with `tools/build_materials.sh` and the matc of the same Filament release.
+
+## Why Filament 1.75.1
+Releases from 1.76 on depend on kotlin-stdlib 2.4.0, which the project's Kotlin 2.2.20 compiler cannot read. Moving to a newer Filament means upgrading Kotlin first, then rebuilding the materials with the matching matc.
+
+## Known gaps (later phases)
+- No animations in 3D yet (models jump), no blast areas, no legend, no marker pips on models; the camera does not follow the action.
+- Highlights are drawn over everything, so a highlighted cell behind a wall still shows through it.
+- It renders every frame while the 3D view is open (for the fps reading); a later phase renders only on change.
+- If the pictures show upside down, flip the quad's uv in `TableRenderer` (the texture orientation could not be checked without a device).

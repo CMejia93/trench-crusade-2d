@@ -95,6 +95,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var queued by remember { mutableStateOf<Action?>(null) }                  // a move tapped while previewing: applied as soon as the unit is activated
     var tapNote by remember { mutableStateOf("") }
     var legend by remember { mutableStateOf(false) }
+    // the HD-2D table (3D terrain, models as standing pictures) instead of the flat map: a spike, off by default
+    var hd by remember { mutableStateOf(false) }
     var unitsSel by remember { mutableStateOf<Int?>(null) }
     var sinPick by remember { mutableStateOf<Map<Int, Int>>(emptyMap()) }       // Sin Markers the player has chosen to pay, by model id
     var moveIntent by remember { mutableStateOf(false) }                      // the Move / Dash button was pressed: the map shows what the ground does to the unit
@@ -294,7 +296,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val armedArea = armedOption?.area ?: armedCast0?.area
         val areaDraw = armedArea?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }) }
         val board: @Composable (Modifier) -> Unit = { mod ->
-            BoardPane(
+            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw)
+            else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { tap(it) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 fx, if (prompt is Prompt.Watching) fx?.takeIf { it.byAi }?.text else null, previewId, previewFocus, routeDraw, showProps, areaDraw,
             )
@@ -304,6 +307,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             MapButton("+") { cam.send("in") }
             MapButton("⤢") { cam.send("fit") }
             MapButton("?", active = legend) { legend = !legend }
+            MapButton("3D", active = hd) { hd = !hd }
+            if (hd) {
+                MapButton("⟲") { cam.send("left") }
+                MapButton("⟳") { cam.send("right") }
+            }
         }
         // what the right panel inspects: a unit picked on the Units tab, the previewed unit, or the unit being aimed at
         val inspectId: Int? = when {

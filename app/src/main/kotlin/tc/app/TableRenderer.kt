@@ -1,0 +1,468 @@
+package tc.app
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.view.Choreographer
+import android.view.Surface
+import android.view.SurfaceView
+import com.google.android.filament.Box
+import com.google.android.filament.Camera
+import com.google.android.filament.ColorGrading
+import com.google.android.filament.Engine
+import com.google.android.filament.EntityManager
+import com.google.android.filament.Filament
+import com.google.android.filament.IndexBuffer
+import com.google.android.filament.IndirectLight
+import com.google.android.filament.LightManager
+import com.google.android.filament.Material
+import com.google.android.filament.MaterialInstance
+import com.google.android.filament.RenderableManager
+import com.google.android.filament.Renderer
+import com.google.android.filament.Scene
+import com.google.android.filament.Skybox
+import com.google.android.filament.SurfaceOrientation
+import com.google.android.filament.SwapChain
+import com.google.android.filament.Texture
+import com.google.android.filament.TextureSampler
+import com.google.android.filament.ToneMapper
+import com.google.android.filament.VertexBuffer
+import com.google.android.filament.View
+import com.google.android.filament.Viewport
+import com.google.android.filament.android.DisplayHelper
+import com.google.android.filament.android.TextureHelper
+import com.google.android.filament.android.UiHelper
+import tc.engine.play.ModelView
+import tc.engine.play.Standee
+import tc.engine.play.TableCamera
+import tc.engine.play.TableMeshes
+import tc.engine.sim.Board
+import tc.engine.sim.Pos
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * The HD-2D table (spike): Filament draws the table in 3D (lit, with shadows, bloom, a tilt-shift depth of field, fog and a vignette) and the models
+ * as flat pictures standing on their cells, facing the camera. The Compose layer on top draws the highlights and takes the touches (HdBoard.kt).
+ * Table units are inches; the whole scene is scaled to real size (an inch is 2.54 cm), so the lens blurs it like a photographed miniature table.
+ * All calls run on the main thread.
+ */
+class TableRenderer(private val context: Context) {
+    private val engine: Engine
+    private val renderer: Renderer
+    private val scene: Scene
+    private val view: View
+    private val camera: Camera
+    private val cameraEntity: Int
+    private val uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
+    private val displayHelper = DisplayHelper(context)
+    private var swapChain: SwapChain? = null
+    private var surfaceView: SurfaceView? = null
+    private val terrainMat: Material
+    private val spriteMat: Material
+    private val sampler = TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.CLAMP_TO_EDGE)
+    private val skybox: Skybox
+    private val indirect: IndirectLight
+    private val grading: ColorGrading
+    private val sun: Int
+
+    // the table
+    private var board: Board? = null
+    private var terrain: Int = 0
+    private var terrainVb: VertexBuffer? = null
+    private var terrainIb: IndexBuffer? = null
+    private var terrainMi: MaterialInstance? = null
+    private val glowLights = ArrayList<Int>()
+    private val embers = ArrayList<Int>()
+
+    // the models: one quad shared by every picture, a texture per kind of picture, an entity and material instance per model
+    private val quadVb: VertexBuffer
+    private val quadIb: IndexBuffer
+    private val textures = HashMap<String, Texture>()
+    private val emberTex: Texture
+    private class Sprite(val entity: Int, val mi: MaterialInstance, var key: String)
+    private val sprites = HashMap<Int, Sprite>()
+    private var standees: List<Standee> = emptyList()
+    private var tableCam: TableCamera? = null
+
+    var width = 1; private set
+    var height = 1; private set
+    /** Frames per second over the last second, for the on-screen counter. */
+    var fps = 0f; private set
+    var onResize: ((Int, Int) -> Unit)? = null
+    private var frames = 0
+    private var fpsSince = 0L
+    private var running = false
+
+    init {
+        Filament.init()
+        engine = Engine.create()
+        renderer = engine.createRenderer()
+        scene = engine.createScene()
+        view = engine.createView()
+        cameraEntity = EntityManager.get().create()
+        camera = engine.createCamera(cameraEntity)
+        view.setScene(scene)
+        view.setCamera(camera)
+
+        terrainMat = loadMaterial("materials/terrain.filamat")
+        spriteMat = loadMaterial("materials/sprite.filamat")
+
+        skybox = Skybox.Builder().color(0.018f, 0.015f, 0.013f, 1f).build(engine)
+        scene.setSkybox(skybox)
+        // a cool sky fill, so the shade is blue-grey and the sun warm
+        indirect = IndirectLight.Builder().irradiance(1, floatArrayOf(Dials.AMBIENT_R, Dials.AMBIENT_G, Dials.AMBIENT_B)).intensity(1f).build(engine)
+        scene.setIndirectLight(indirect)
+
+        sun = EntityManager.get().create()
+        val so = LightManager.ShadowOptions().apply {
+            mapSize = 2048; shadowCascades = 1; constantBias = 0.0005f; normalBias = 1f; stable = false
+        }
+        LightManager.Builder(LightManager.Type.SUN)
+            .color(1.0f, 0.84f, 0.64f).intensity(Dials.SUN_LUX)
+            .direction(-0.55f, -0.62f, -0.35f).sunAngularRadius(1.9f)
+            .castShadows(true).shadowOptions(so)
+            .build(engine, sun)
+        scene.addEntity(sun)
+
+        // exposure 1 (aperture f/2, 1 s, ISO 480): light values are plain multipliers, and the wide aperture gives the miniature-table blur
+        camera.setExposure(Dials.APERTURE, 1f, 1.2f * Dials.APERTURE * Dials.APERTURE * 100f)
+
+        grading = ColorGrading.Builder().toneMapper(ToneMapper.Filmic()).contrast(1.1f).saturation(1.08f).vibrance(1.1f).build(engine)
+        view.setColorGrading(grading)
+        view.setAntiAliasing(View.AntiAliasing.FXAA)
+        view.setShadowType(View.ShadowType.DPCF)
+        view.setBloomOptions(View.BloomOptions().apply { enabled = true; strength = 0.22f; threshold = true; levels = 6 })
+        view.setDepthOfFieldOptions(View.DepthOfFieldOptions().apply { enabled = true; cocScale = Dials.BLUR })
+        view.setVignetteOptions(View.VignetteOptions().apply { enabled = true; midPoint = 0.6f; feather = 0.65f; roundness = 0.6f; color = floatArrayOf(0.03f, 0.02f, 0.015f, 1f) })
+        view.setFogOptions(View.FogOptions().apply { enabled = true; density = 0.09f; maximumOpacity = 0.35f; color = floatArrayOf(0.55f, 0.46f, 0.36f); height = -0.05f; heightFalloff = 2f; distance = 0.6f })
+        view.setAmbientOcclusionOptions(View.AmbientOcclusionOptions().apply { enabled = true; radius = 0.025f; intensity = 1.2f; power = 1.2f })
+
+        // the picture quad: 1 x 1, standing on its bottom edge, centred across; uv v = 0 at the top of the picture
+        val quadPos = floatArrayOf(-0.5f, 0f, 0f, 0.5f, 0f, 0f, 0.5f, 1f, 0f, -0.5f, 1f, 0f)
+        val quadUv = floatArrayOf(0f, 1f, 1f, 1f, 1f, 0f, 0f, 0f)
+        quadVb = VertexBuffer.Builder().vertexCount(4).bufferCount(2)
+            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
+            .attribute(VertexBuffer.VertexAttribute.UV0, 1, VertexBuffer.AttributeType.FLOAT2, 0, 8)
+            .build(engine)
+        quadVb.setBufferAt(engine, 0, floats(quadPos))
+        quadVb.setBufferAt(engine, 1, floats(quadUv))
+        quadIb = IndexBuffer.Builder().indexCount(6).bufferType(IndexBuffer.Builder.IndexType.USHORT).build(engine)
+        quadIb.setBuffer(engine, ByteBuffer.allocateDirect(12).order(ByteOrder.nativeOrder()).apply { asShortBuffer().put(shortArrayOf(0, 1, 2, 0, 2, 3)) })
+        emberTex = texture(emberBitmap())
+
+        uiHelper.setRenderCallback(object : UiHelper.RendererCallback {
+            override fun onNativeWindowChanged(surface: Surface) {
+                swapChain?.let { engine.destroySwapChain(it) }
+                swapChain = engine.createSwapChain(surface)
+                surfaceView?.display?.let { displayHelper.attach(renderer, it) }
+            }
+            override fun onDetachedFromSurface() {
+                displayHelper.detach()
+                swapChain?.let { engine.destroySwapChain(it); engine.flushAndWait() }
+                swapChain = null
+            }
+            override fun onResized(w: Int, h: Int) {
+                width = maxOf(1, w); height = maxOf(1, h)
+                view.setViewport(Viewport(0, 0, width, height))
+                tableCam?.let { applyCamera(it) }
+                onResize?.invoke(width, height)
+            }
+        })
+    }
+
+    fun attach(sv: SurfaceView) {
+        surfaceView = sv
+        uiHelper.attachTo(sv)
+        running = true
+        Choreographer.getInstance().postFrameCallback(frame)
+    }
+
+    private val frame = object : Choreographer.FrameCallback {
+        override fun doFrame(now: Long) {
+            if (!running) return
+            Choreographer.getInstance().postFrameCallback(this)
+            val sc = swapChain ?: return
+            if (!uiHelper.isReadyToRender) return
+            if (renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame() }
+            frames++
+            if (fpsSince == 0L) fpsSince = now
+            if (now - fpsSince >= 1_000_000_000L) { fps = frames * 1e9f / (now - fpsSince); frames = 0; fpsSince = now }
+        }
+    }
+
+    // ------------------------------------------------------------------ the table
+
+    /** Builds the table's mesh; a new board (fire, an altar) rebuilds it. */
+    fun setBoard(b: Board) {
+        if (b === board) return
+        board = b
+        clearTerrain()
+        val m = TableMeshes.build(b)
+        val n = m.vertexCount
+        val quats = ByteBuffer.allocateDirect(n * 16).order(ByteOrder.nativeOrder())
+        val so = SurfaceOrientation.Builder().vertexCount(n).normals(floats(m.normals).asFloatBuffer()).build()
+        so.getQuatsAsFloat(quats.asFloatBuffer())
+        so.destroy()
+        val vb = VertexBuffer.Builder().vertexCount(n).bufferCount(3)
+            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
+            .attribute(VertexBuffer.VertexAttribute.TANGENTS, 1, VertexBuffer.AttributeType.FLOAT4, 0, 16)
+            .attribute(VertexBuffer.VertexAttribute.COLOR, 2, VertexBuffer.AttributeType.FLOAT4, 0, 16)
+            .build(engine)
+        vb.setBufferAt(engine, 0, floats(m.positions))
+        vb.setBufferAt(engine, 1, quats)
+        vb.setBufferAt(engine, 2, floats(m.colors))
+        val ib = IndexBuffer.Builder().indexCount(m.indices.size).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine)
+        ib.setBuffer(engine, ByteBuffer.allocateDirect(m.indices.size * 4).order(ByteOrder.nativeOrder()).apply { asIntBuffer().put(m.indices) })
+        val mi = terrainMat.createInstance().apply { setParameter("roughness", 0.85f) }
+        val e = EntityManager.get().create()
+        val w = b.width.toFloat(); val h = b.height.toFloat()
+        RenderableManager.Builder(1)
+            .boundingBox(Box(w / 2, 5f, h / 2, w / 2 + 1, 10f, h / 2 + 1))
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib)
+            .material(0, mi)
+            .castShadows(true).receiveShadows(true)
+            .build(engine, e)
+        setTransform(e, scaleOnly())
+        scene.addEntity(e)
+        terrain = e; terrainVb = vb; terrainIb = ib; terrainMi = mi
+
+        // fire and lava: a warm light and a glowing ember on each (a few lights at most: they are the dearest thing on a phone)
+        for ((i, p) in m.glows.withIndex()) {
+            if (i < MAX_GLOW_LIGHTS && i % 2 == 0) {
+                val l = EntityManager.get().create()
+                LightManager.Builder(LightManager.Type.POINT)
+                    .color(1f, 0.55f, 0.2f).intensity(Dials.FIRE_LUMENS).falloff(0.16f)
+                    .position((p.x + 0.5f) * INCH, (b.groundAt(p) + 0.6f) * INCH, (p.y + 0.5f) * INCH)
+                    .build(engine, l)
+                scene.addEntity(l); glowLights += l
+            }
+            val ember = EntityManager.get().create()
+            val emi = spriteMat.createInstance().apply { setParameter("tex", emberTex, sampler); setParameter("tint", 6f, 2.6f, 0.9f, 1f) }
+            RenderableManager.Builder(1).boundingBox(Box(0f, 0.5f, 0f, 0.6f, 0.6f, 0.6f))
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, quadVb, quadIb).material(0, emi)
+                .castShadows(false).receiveShadows(false).build(engine, ember)
+            scene.addEntity(ember); embers += ember
+            emberAt[ember] = Triple(p.x + 0.5, b.groundAt(p).toDouble(), p.y + 0.5)
+        }
+        tableCam?.let { faceCamera(it) }
+    }
+
+    private val emberAt = HashMap<Int, Triple<Double, Double, Double>>()
+
+    private fun clearTerrain() {
+        if (terrain != 0) { scene.removeEntity(terrain); engine.destroyEntity(terrain); EntityManager.get().destroy(terrain); terrain = 0 }
+        terrainMi?.let { engine.destroyMaterialInstance(it) }; terrainMi = null
+        terrainVb?.let { engine.destroyVertexBuffer(it) }; terrainVb = null
+        terrainIb?.let { engine.destroyIndexBuffer(it) }; terrainIb = null
+        for (l in glowLights) { scene.removeEntity(l); engine.destroyEntity(l); EntityManager.get().destroy(l) }
+        glowLights.clear()
+        for (e in embers) { scene.removeEntity(e); engine.destroyEntity(e); EntityManager.get().destroy(e) }
+        embers.clear(); emberAt.clear()
+    }
+
+    // ------------------------------------------------------------------ the models
+
+    /** Puts every model that is on the table where it stands; models that left (or are out of action) are taken away. */
+    fun setModels(models: List<ModelView>, activeId: Int?, b: Board): List<Standee> {
+        val live = models.filter { it.alive && it.pos.x >= 0 && b.inBounds(it.pos) }
+        val ids = live.map { it.id }.toSet()
+        for (id in sprites.keys.toList()) if (id !in ids) {
+            val s = sprites.remove(id)!!
+            scene.removeEntity(s.entity); engine.destroyEntity(s.entity); EntityManager.get().destroy(s.entity); engine.destroyMaterialInstance(s.mi)
+        }
+        standees = live.map { m -> tc.engine.play.TableSprites.standee(m.id, b, m.pos, m.baseMm) }
+        for ((m, st) in live.zip(standees)) {
+            val key = "${m.glyph}|${m.mine}|${if (m.baseMm >= 50) 2 else if (m.baseMm >= 40) 1 else 0}"
+            val s = sprites[m.id] ?: run {
+                val e = EntityManager.get().create()
+                val mi = spriteMat.createInstance()
+                RenderableManager.Builder(1).boundingBox(Box(0f, 0.5f, 0f, 0.6f, 0.6f, 0.6f))
+                    .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, quadVb, quadIb).material(0, mi)
+                    .castShadows(true).receiveShadows(false).build(engine, e)
+                scene.addEntity(e)
+                Sprite(e, mi, "").also { sprites[m.id] = it }
+            }
+            if (s.key != key) {
+                val tex = textures.getOrPut(key) { texture(figureBitmap(m.glyph, m.mine, m.baseMm)) }
+                s.mi.setParameter("tex", tex, sampler); s.key = key
+            }
+            val dim = when { m.down -> 0.45f; m.activated && m.id != activeId -> 0.7f; else -> 1f }
+            s.mi.setParameter("tint", dim, dim, dim, 1f)
+        }
+        tableCam?.let { faceCamera(it) }
+        return standees
+    }
+
+    // ------------------------------------------------------------------ the camera
+
+    fun setCamera(c: TableCamera) {
+        tableCam = c
+        applyCamera(c)
+        faceCamera(c)
+    }
+
+    private fun applyCamera(c: TableCamera) {
+        val e = c.eye; val t = c.target
+        camera.setProjection(TableCamera.FOV_DEG, width.toDouble() / height, c.near * INCH, c.far * INCH, Camera.Fov.VERTICAL)
+        camera.lookAt(e.x * INCH, e.y * INCH, e.z * INCH, t.x * INCH, t.y * INCH, t.z * INCH, 0.0, 1.0, 0.0)
+        // keep the middle of the screen sharp: the rows nearer and farther go soft
+        camera.setFocusDistance(((t - e).length * INCH).toFloat())
+    }
+
+    /** Turns every picture and ember to face the camera (upright: they only turn about the vertical). */
+    private fun faceCamera(c: TableCamera) {
+        val rx = cos(c.yaw).toFloat(); val rz = (-sin(c.yaw)).toFloat()      // the camera's right, on the table
+        val nx = sin(c.yaw).toFloat(); val nz = cos(c.yaw).toFloat()         // towards the camera
+        for (st in standees) {
+            val s = sprites[st.id] ?: continue
+            setTransform(s.entity, upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), st.foot.x.toFloat(), st.foot.y.toFloat(), st.foot.z.toFloat()))
+        }
+        for (e in embers) {
+            val (x, y, z) = emberAt[e] ?: continue
+            setTransform(e, upright(rx, rz, nx, nz, 0.7f, 0.7f, x.toFloat(), y.toFloat() + 0.05f, z.toFloat()))
+        }
+    }
+
+    /** A column-major transform: picture x along the camera's right, y up, z towards the camera; scaled to `w` x `h` inches, then to metres. */
+    private fun upright(rx: Float, rz: Float, nx: Float, nz: Float, w: Float, h: Float, x: Float, y: Float, z: Float): FloatArray {
+        val k = INCH.toFloat()
+        return floatArrayOf(
+            rx * w * k, 0f, rz * w * k, 0f,
+            0f, h * k, 0f, 0f,
+            nx * k, 0f, nz * k, 0f,
+            x * k, y * k, z * k, 1f,
+        )
+    }
+
+    private fun scaleOnly(): FloatArray { val k = INCH.toFloat(); return floatArrayOf(k, 0f, 0f, 0f, 0f, k, 0f, 0f, 0f, 0f, k, 0f, 0f, 0f, 0f, 1f) }
+
+    private fun setTransform(e: Int, m: FloatArray) {
+        val tm = engine.transformManager
+        var i = tm.getInstance(e)
+        if (i == 0) i = tm.create(e)
+        tm.setTransform(i, m)
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private fun loadMaterial(path: String): Material {
+        val bytes = context.assets.open(path).use { it.readBytes() }
+        val buf = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes)
+        buf.flip()
+        return Material.Builder().payload(buf, bytes.size).build(engine)
+    }
+
+    private fun floats(a: FloatArray): ByteBuffer =
+        ByteBuffer.allocateDirect(a.size * 4).order(ByteOrder.nativeOrder()).also { it.asFloatBuffer().put(a) }
+
+    private fun texture(bmp: Bitmap): Texture {
+        val levels = 1 + (31 - Integer.numberOfLeadingZeros(maxOf(bmp.width, bmp.height)))
+        val t = Texture.Builder().width(bmp.width).height(bmp.height).levels(levels)
+            .sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.SRGB8_A8)
+            .usage(Texture.Usage.DEFAULT or Texture.Usage.GEN_MIPMAPPABLE)
+            .build(engine)
+        TextureHelper.setBitmap(engine, t, 0, bmp)
+        t.generateMipmaps(engine)
+        return t
+    }
+
+    /** Placeholder art until real sprites exist: a hooded figure in the side's colours, the model's letter on its chest. */
+    private fun figureBitmap(glyph: Char, mine: Boolean, baseMm: Int): Bitmap {
+        val w = 128; val h = if (baseMm >= 50) 160 else 205
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val cloak = if (mine) 0xFF3E5470.toInt() else 0xFF6E1F22.toInt()
+        val trim = if (mine) 0xFFD8B65A.toInt() else 0xFFE0C08A.toInt()
+        val dark = 0xFF14100C.toInt()
+        val big = baseMm >= 50
+        // cloak: a wide bell from the shoulders to the ground, outlined dark like a pixel-art sprite
+        val body = Path().apply {
+            moveTo(w * 0.5f, h * 0.2f)
+            cubicTo(w * 0.86f, h * 0.24f, w * (if (big) 0.98f else 0.9f), h * 0.7f, w * (if (big) 0.96f else 0.86f), h * 0.97f)
+            lineTo(w * (if (big) 0.04f else 0.14f), h * 0.97f)
+            cubicTo(w * (if (big) 0.02f else 0.1f), h * 0.7f, w * 0.14f, h * 0.24f, w * 0.5f, h * 0.2f)
+            close()
+        }
+        p.style = Paint.Style.FILL; p.color = cloak; c.drawPath(body, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 6f; p.color = dark; c.drawPath(body, p)
+        // a weapon held across the body
+        p.strokeWidth = 7f; p.color = 0xFF2A2420.toInt(); c.drawLine(w * 0.12f, h * 0.88f, w * 0.92f, h * 0.18f, p)
+        p.strokeWidth = 3f; p.color = 0xFF8C8478.toInt(); c.drawLine(w * 0.12f, h * 0.88f, w * 0.92f, h * 0.18f, p)
+        // head: helmet or hood, a lit rim on the right (the sun's side)
+        val head = RectF(w * 0.32f, h * 0.02f, w * 0.68f, h * 0.02f + w * 0.36f)
+        p.style = Paint.Style.FILL; p.color = if (mine) 0xFF7C848C.toInt() else 0xFF3A1416.toInt(); c.drawOval(head, p)
+        p.color = 0xFF0C0A08.toInt(); c.drawRect(w * 0.38f, h * 0.02f + w * 0.15f, w * 0.62f, h * 0.02f + w * 0.21f, p)   // eye slit
+        p.style = Paint.Style.STROKE; p.strokeWidth = 5f; p.color = dark; c.drawOval(head, p)
+        // the letter on a trim-coloured badge
+        p.style = Paint.Style.FILL; p.color = trim; c.drawCircle(w * 0.5f, h * 0.56f, w * 0.17f, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 4f; p.color = dark; c.drawCircle(w * 0.5f, h * 0.56f, w * 0.17f, p)
+        p.style = Paint.Style.FILL; p.color = dark; p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.DEFAULT_BOLD; p.textSize = w * 0.26f
+        c.drawText(glyph.toString(), w * 0.5f, h * 0.56f + w * 0.09f, p)
+        return bmp
+    }
+
+    private fun emberBitmap(): Bitmap {
+        val s = 64
+        val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        // a flame: a teardrop, hot at the bottom (masked material: the edge is the cut-out)
+        p.shader = RadialGradient(s / 2f, s * 0.7f, s * 0.45f, intArrayOf(0xFFFFF2B0.toInt(), 0xFFFF9A2A.toInt(), 0xFFB8300A.toInt()), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+        val flame = Path().apply {
+            moveTo(s / 2f, s * 0.05f)
+            cubicTo(s * 0.7f, s * 0.35f, s * 0.9f, s * 0.6f, s * 0.75f, s * 0.85f)
+            cubicTo(s * 0.62f, s * 0.98f, s * 0.38f, s * 0.98f, s * 0.25f, s * 0.85f)
+            cubicTo(s * 0.1f, s * 0.6f, s * 0.3f, s * 0.35f, s / 2f, s * 0.05f)
+            close()
+        }
+        Canvas(bmp).drawPath(flame, p)
+        return bmp
+    }
+
+    fun destroy() {
+        running = false
+        Choreographer.getInstance().removeFrameCallback(frame)
+        uiHelper.detach()
+        clearTerrain()
+        for (s in sprites.values) { scene.removeEntity(s.entity); engine.destroyEntity(s.entity); EntityManager.get().destroy(s.entity); engine.destroyMaterialInstance(s.mi) }
+        sprites.clear()
+        for (t in textures.values) engine.destroyTexture(t)
+        engine.destroyTexture(emberTex)
+        engine.destroyVertexBuffer(quadVb); engine.destroyIndexBuffer(quadIb)
+        engine.destroyEntity(sun); EntityManager.get().destroy(sun)
+        engine.destroyMaterial(terrainMat); engine.destroyMaterial(spriteMat)
+        engine.destroySkybox(skybox); engine.destroyIndirectLight(indirect); engine.destroyColorGrading(grading)
+        engine.destroyRenderer(renderer); engine.destroyView(view); engine.destroyScene(scene)
+        engine.destroyCameraComponent(cameraEntity); EntityManager.get().destroy(cameraEntity)
+        engine.destroy()
+    }
+
+    /** The look's dials in one place, for tuning on the device. */
+    object Dials {
+        /** Sunlight in lux at exposure 1: about pi gives a lit surface its own colour. */
+        const val SUN_LUX = 3.6f
+        const val AMBIENT_R = 0.26f
+        const val AMBIENT_G = 0.29f
+        const val AMBIENT_B = 0.38f
+        const val FIRE_LUMENS = 0.12f
+        /** The lens's f-number: smaller blurs the near and far rows more. */
+        const val APERTURE = 2f
+        /** Extra blur on top of the lens's own. */
+        const val BLUR = 2.5f
+    }
+
+    companion object {
+        /** Metres per table inch. */
+        const val INCH = 0.0254
+        const val MAX_GLOW_LIGHTS = 8
+    }
+}
