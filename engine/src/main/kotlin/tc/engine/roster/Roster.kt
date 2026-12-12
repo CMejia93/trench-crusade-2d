@@ -595,7 +595,7 @@ object Rosters {
             "brazen-bull" -> {
                 for (id in d.weapons.distinct()) {
                     val w = data.weapons[id] ?: continue
-                    if ("INNATE" !in w.tags && "HEAVY" !in w.tags && (w.hands > 0 || "GRENADE" in w.tags)) err("${d.name}: ${w.name} is not a HEAVY Weapon")
+                    if ("INNATE" !in w.tags && "HEAVY" !in w.tags && (w.hands > 0 || "GRENADE" in w.tags || w.id == "bayonet")) err("${d.name}: ${w.name} is not a HEAVY Weapon")
                 }
                 for (id in d.weapons.distinct()) if (id == "shovel-kit") err("${d.name}: can only have a Marid Shovel, not a Shovel")
             }

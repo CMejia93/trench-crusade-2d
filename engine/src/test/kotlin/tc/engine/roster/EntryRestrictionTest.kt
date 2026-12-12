@@ -96,4 +96,11 @@ class EntryRestrictionTest {
         assertTrue(accepted("lust", "yoke-fiend", "restraining-muzzle", "trench-shield"))
         assertTrue(accepted(null, "yoke-fiend", "trench-shield"))
     }
+
+    @Test fun `a Brazen Bull has only HEAVY Weapons, so no Bayonet (Sultanate p16)`() {
+        assertFalse("bayonet" in offered(null, "brazen-bull"))
+        assertFalse(accepted(null, "brazen-bull", "bayonet"))
+        // Special Battlekit is Equipment, not a Weapon (Rulebook p.73): the Rocket-Propelled Grenade stays allowed
+        assertTrue(accepted(null, "brazen-bull", "rocket-propelled-grenade"))
+    }
 }
