@@ -2481,6 +2481,278 @@
     "ELITE"
    ],
    "max": 3
+  },
+  {
+   "faction": "Heretic Legions",
+   "id": "heretic-priest",
+   "name": "Heretic Priest",
+   "role": "Leader",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 2,
+   "melee": 2,
+   "baseCost": 80,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "puppet-master",
+    "tough"
+   ],
+   "keywords": [
+    "HERETIC",
+    "ELITE",
+    "LEADER",
+    "TOUGH"
+   ],
+   "max": 1
+  },
+  {
+   "faction": "Heretic Legions",
+   "id": "death-commando",
+   "name": "Death Commando",
+   "role": "Infiltrator",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 2,
+   "baseCost": 90,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "hide",
+    "stealth-generator"
+   ],
+   "keywords": [
+    "HERETIC",
+    "ELITE",
+    "INFILTRATOR"
+   ],
+   "max": 1
+  },
+  {
+   "faction": "Heretic Legions",
+   "id": "chorister",
+   "name": "Chorister",
+   "role": "Support Elite",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": -2,
+   "melee": 2,
+   "baseCost": 65,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "unholy-hymns",
+    "fear-innate"
+   ],
+   "keywords": [
+    "HERETIC",
+    "ELITE",
+    "FEAR"
+   ],
+   "max": 1
+  },
+  {
+   "faction": "Heretic Legions",
+   "id": "heretic-trooper",
+   "name": "Heretic Trooper",
+   "role": "Troop",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": 0,
+   "baseCost": 30,
+   "weapons": [],
+   "gear": [],
+   "abilities": [],
+   "keywords": [
+    "HERETIC"
+   ]
+  },
+  {
+   "faction": "Heretic Legions",
+   "id": "legion-wretched",
+   "name": "Wretched of the Legions",
+   "role": "Expendable",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": -1,
+   "melee": -1,
+   "baseCost": 25,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "chattel",
+    "dark-blessing",
+    "law-of-hell"
+   ],
+   "keywords": [
+    "HERETIC",
+    "UNPROMOTABLE"
+   ]
+  },
+  {
+   "faction": "Heretic Legions",
+   "id": "anointed-heavy-infantry",
+   "name": "Anointed Heavy Infantry",
+   "role": "Heavy Troop",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 50,
+   "weapons": [],
+   "gear": [
+    "reinforced-armour",
+    "infernal-brand"
+   ],
+   "abilities": [],
+   "keywords": [
+    "HERETIC",
+    "STRONG"
+   ],
+   "armour": 0,
+   "fixed": [
+    "reinforced-armour",
+    "infernal-brand"
+   ],
+   "max": 5
+  },
+  {
+   "faction": "Heretic Legions",
+   "id": "artillery-witch",
+   "name": "Artillery Witch",
+   "role": "Artillery",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 0,
+   "melee": -1,
+   "baseCost": 100,
+   "weapons": [
+    "infernal-bomb"
+   ],
+   "gear": [],
+   "abilities": [
+    "abiotic-life",
+    "levitate",
+    "artillery-witch-battery"
+   ],
+   "keywords": [
+    "HERETIC",
+    "ARTIFICIAL",
+    "LIMITED POTENTIAL",
+    "NEGATE FEAR",
+    "NEGATE GAS"
+   ],
+   "fixed": [
+    "infernal-bomb"
+   ],
+   "max": 2
+  },
+  {
+   "faction": "Heretic Legions",
+   "id": "war-wolf",
+   "name": "War Wolf",
+   "role": "Heavy / Tank",
+   "baseMm": 50,
+   "move": 8,
+   "ranged": null,
+   "melee": 2,
+   "baseCost": 145,
+   "weapons": [
+    "chainsaw-mouth",
+    "shredding-claws"
+   ],
+   "gear": [],
+   "abilities": [
+    "loping-dash",
+    "fear-innate",
+    "tough"
+   ],
+   "keywords": [
+    "HERETIC",
+    "ARTIFICIAL",
+    "FEAR",
+    "NEGATE DIFFICULT TERRAIN",
+    "TOUGH",
+    "UNPROMOTABLE"
+   ],
+   "armour": 3,
+   "fixed": [
+    "chainsaw-mouth",
+    "shredding-claws"
+   ],
+   "max": 1
+  },
+  {
+   "id": "goetic-warlock-legions",
+   "name": "Goetic Warlock (4 Glory)",
+   "faction": "Heretic Legions",
+   "role": "Mercenary",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "flaying-iron-claws"
+   ],
+   "gear": [
+    "reinforced-armour"
+   ],
+   "abilities": [
+    "fear-innate",
+    "barbed-embrace",
+    "disturbing-presence",
+    "necrotic-gaze",
+    "goetic-portal"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "ARTIFICIAL",
+    "DEMONIC",
+    "FEAR"
+   ],
+   "max": 1,
+   "glory": 4
+  },
+  {
+   "id": "sin-eater-legions",
+   "name": "Sin Eater (6 Glory)",
+   "faction": "Heretic Legions",
+   "role": "Mercenary",
+   "baseMm": 50,
+   "move": 6,
+   "ranged": null,
+   "melee": 2,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "tenderiser-maul",
+    "tenderiser-maul-crushing"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "combat-helmet"
+   ],
+   "abilities": [
+    "fear-innate",
+    "tough",
+    "devour-the-guilty",
+    "purge",
+    "hunger-for-sin"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "DEMONIC",
+    "FEAR",
+    "STRONG",
+    "TOUGH",
+    "NEGATE SHRAPNEL"
+   ],
+   "max": 1,
+   "glory": 6
   }
  ]
 }

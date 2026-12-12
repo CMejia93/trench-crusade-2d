@@ -408,7 +408,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
                 (choosers[m.side]?.castBlackHeart(this, m, bonus + agile(m), true, "Black Serenade (Horn of Luxuria): RISKY DASH") ?: true) && payBlood(1, m.side, m, "Black Serenade")) {
                 bonus += 1; note("  Black Serenade: ${name(m)} spends a Sin Marker for +1 DICE on the Dash")
             }
-            if (!first || riskySuccess(m, rng, bonus + agile(m), "RISKY DASH")) {
+            if (!first || riskySuccess(m, rng, bonus + agile(m) + lopingDash(m), "RISKY DASH")) {
                 if (multiStep) { act.dashLeft = budget - plan.cost; act.dashOpen = act.dashLeft > 0 }
                 note("${name(m)} dashes ${m.pos.x},${m.pos.y} -> ${a.to.x},${a.to.y} (${plan.cost}\" of ${budget}\")")
                 walk(m, plan.cells, rng, "dash")

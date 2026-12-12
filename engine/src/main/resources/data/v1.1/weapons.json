@@ -11,7 +11,8 @@
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ],
    "hands": 1
   },
@@ -31,7 +32,8 @@
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ],
    "hands": 1
   },
@@ -153,7 +155,8 @@
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -227,7 +230,8 @@
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
     "ARMOURY:PROCESSION",
-    "BAYONET LUG-PROCESSION"
+    "BAYONET LUG-PROCESSION",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -246,7 +250,8 @@
     "New Antioch": 3,
     "Sultanate": 3,
     "Trench Pilgrims": 2,
-    "Procession": 2
+    "Procession": 2,
+    "Heretic Legions": 3
    },
    "hands": 2
   },
@@ -331,7 +336,8 @@
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -352,7 +358,8 @@
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -375,7 +382,8 @@
     "SHIELD COMBO",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -440,7 +448,8 @@
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ],
    "hands": 1
   },
@@ -458,7 +467,8 @@
     "SHIELD COMBO",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -484,7 +494,8 @@
     "FLAMETHROWER",
     "HEAVY",
     "ARMOURY:NA",
-    "ARMOURY:COURT"
+    "ARMOURY:COURT",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -502,7 +513,8 @@
    ],
    "limit": 1,
    "limitBy": {
-    "New Antioch": 1
+    "New Antioch": 1,
+    "Heretic Legions": 2
    },
    "hands": 2
   },
@@ -551,7 +563,8 @@
    "cost": 15,
    "tags": [
     "FIRE",
-    "ARMOURY:COURT"
+    "ARMOURY:COURT",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -560,7 +573,16 @@
     }
    ],
    "limit": 3,
-   "hands": 2
+   "hands": 2,
+   "limitBy": {
+    "Heretic Legions": 2
+   },
+   "costBy": {
+    "Heretic Legions": 0
+   },
+   "gloryBy": {
+    "Heretic Legions": 1
+   }
   },
   {
    "id": "headtaker",
@@ -716,12 +738,20 @@
     "AUTOMATIC 2",
     "FOCUSED FIRE",
     "BAYONET LUG",
-    "ARMOURY:NA"
+    "ARMOURY:NA",
+    "ARMOURY:HL"
    ],
    "limitBy": {
-    "New Antioch": 1
+    "New Antioch": 1,
+    "Heretic Legions": 2
    },
-   "hands": 2
+   "hands": 2,
+   "costBy": {
+    "Heretic Legions": 0
+   },
+   "gloryBy": {
+    "Heretic Legions": 2
+   }
   },
   {
    "id": "automatic-shotgun",
@@ -734,7 +764,8 @@
     "SHOTGUN",
     "ARMOURY:NA",
     "SHIELD COMBO",
-    "BAYONET LUG"
+    "BAYONET LUG",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -761,7 +792,8 @@
     "BAYONET LUG",
     "ARMOURY:NA",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ],
    "hands": 2
   },
@@ -787,7 +819,8 @@
     "BLAST 3",
     "HEAVY",
     "SHRAPNEL",
-    "ARMOURY:NA"
+    "ARMOURY:NA",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -795,7 +828,8 @@
     }
    ],
    "limitBy": {
-    "New Antioch": 2
+    "New Antioch": 2,
+    "Heretic Legions": 2
    },
    "hands": 2
   },
@@ -849,11 +883,13 @@
     "RELOAD",
     "ARMOURY:NA",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:HL"
    ],
    "limitBy": {
     "New Antioch": 2,
-    "Sultanate": 1
+    "Sultanate": 1,
+    "Heretic Legions": 1
    },
    "hands": 2,
    "costBy": {
@@ -874,7 +910,8 @@
     "BAYONET LUG",
     "ARMOURY:NA",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ],
    "hands": 2
   },
@@ -931,7 +968,8 @@
     "SHIELD COMBO",
     "BAYONET LUG",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ],
    "limitBy": {
     "New Antioch": 2
@@ -939,11 +977,13 @@
    "hands": 2,
    "costBy": {
     "Trench Pilgrims": 0,
-    "Procession": 0
+    "Procession": 0,
+    "Heretic Legions": 0
    },
    "gloryBy": {
     "Trench Pilgrims": 2,
-    "Procession": 2
+    "Procession": 2,
+    "Heretic Legions": 2
    }
   },
   {
@@ -958,7 +998,8 @@
     "SHIELD COMBO",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ],
    "hands": 0
   },
@@ -1001,7 +1042,8 @@
     "SHRAPNEL",
     "ARMOURY:NA",
     "FUMBLE",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -1030,7 +1072,8 @@
     "REQ-SULTANATE:jabirean-alchemist",
     "ARMOURY:COURT",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -1087,7 +1130,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "REQ-COURT:yoke-fiend+yoke-fiend-muzzled+wretched+wretched-arquebus",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:HL"
    ],
    "hands": 2
   },
@@ -1162,7 +1206,8 @@
     "ASSAULT",
     "SHRAPNEL",
     "REQ:hell-knight+desecrated-saint",
-    "ARMOURY:COURT"
+    "ARMOURY:COURT",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -1173,7 +1218,10 @@
     }
    ],
    "hands": 1,
-   "glory": 3
+   "glory": 3,
+   "limitBy": {
+    "Heretic Legions": 2
+   }
   },
   {
    "id": "musket",
@@ -1211,7 +1259,8 @@
     "GAS",
     "FUMBLE",
     "ARMOURY:SULTANATE",
-    "ARMOURY:COURT"
+    "ARMOURY:COURT",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -2435,6 +2484,181 @@
     }
    ],
    "hands": 1
+  },
+  {
+   "id": "anti-materiel-rifle-hl",
+   "name": "Anti-Materiel Rifle",
+   "kind": "RANGED",
+   "range": 36,
+   "cost": 0,
+   "glory": 3,
+   "tags": [
+    "CRITICAL",
+    "HEAVY",
+    "ARMOURY:HL"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "limitBy": {
+    "Heretic Legions": 1
+   },
+   "hands": 2
+  },
+  {
+   "id": "silenced-pistol",
+   "name": "Silenced Pistol",
+   "kind": "RANGED",
+   "range": 12,
+   "cost": 15,
+   "tags": [
+    "ASSAULT",
+    "PISTOL",
+    "ARMOURY:HL",
+    "REQ-HL:ELITE",
+    "UNMODELED"
+   ],
+   "hands": 1
+  },
+  {
+   "id": "blasphemous-staff",
+   "name": "Blasphemous Staff",
+   "kind": "MELEE",
+   "cost": 0,
+   "glory": 2,
+   "tags": [
+    "CRITICAL",
+    "FIRE",
+    "ARMOURY:HL",
+    "REQ-HL:ELITE",
+    "UNMODELED"
+   ],
+   "effects": [
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "sacrificial-blade",
+   "name": "Sacrificial Blade",
+   "kind": "MELEE",
+   "cost": 23,
+   "tags": [
+    "RISKY",
+    "ARMOURY:HL",
+    "REQ-HL:ELITE"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 2
+    }
+   ],
+   "limitBy": {
+    "Heretic Legions": 2
+   },
+   "hands": 1
+  },
+  {
+   "id": "tartarus-claws",
+   "name": "Tartarus Claws",
+   "kind": "MELEE",
+   "cost": 15,
+   "tags": [
+    "CLEAVE 2",
+    "CRITICAL",
+    "CUMBERSOME",
+    "ARMOURY:HL",
+    "REQ-HL:death-commando",
+    "UNMODELED"
+   ],
+   "effects": [
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 2
+  },
+  {
+   "id": "infernal-bomb",
+   "name": "Infernal Bomb",
+   "kind": "RANGED",
+   "range": 36,
+   "cost": 0,
+   "tags": [
+    "BLAST 3",
+    "INNATE",
+    "RELOAD",
+    "SCATTER",
+    "SHRAPNEL"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_COVER"
+    },
+    {
+     "stat": "IGNORE_LONG_RANGE"
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "chainsaw-mouth",
+   "name": "Chainsaw Mouth",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "RISKY",
+    "INNATE",
+    "ABILITY-ATTACK"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "shredding-claws",
+   "name": "Shredding Claws",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "CUMBERSOME",
+    "RISKY",
+    "INNATE",
+    "ABILITY-ATTACK"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    }
+   ],
+   "hands": 0
   }
  ]
 }

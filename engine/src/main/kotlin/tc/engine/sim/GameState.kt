@@ -344,6 +344,8 @@ class GameState(
     fun negates(t: ModelState, kw: String) = "NEGATE $kw" in t.def.keywords || data.gearOf(t.def).any { "NEGATE $kw" in it.tags }
     /** Agile (Lion of Jabir): +1 DICE to Risky Success Rolls for Climbing, Jumping, Diving Charges and Dashes. */
     fun agile(m: ModelState) = if ("agile" in m.def.abilities) 1 else 0
+    /** Loping Dash (War Wolf, Heretic Legions p.13): +1 DICE to the Risky Success Roll for a Dash ACTION only. */
+    fun lopingDash(m: ModelState) = if ("loping-dash" in m.def.abilities) 1 else 0
     fun isStrong(m: ModelState) = "STRONG" in m.def.keywords
     fun cost(m: ModelState) = data.totalCost(m.def)
     fun rangedWeapons(m: ModelState): List<WeaponDef> = if (m.def.ranged == null) emptyList() else

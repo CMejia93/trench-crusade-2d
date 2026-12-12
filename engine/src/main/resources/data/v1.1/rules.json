@@ -18,7 +18,8 @@
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ]
   },
   {
@@ -42,7 +43,9 @@
     "ARMOURY:TP",
     "REQ-TP:ELITE",
     "ARMOURY:PROCESSION",
-    "REQ-PROCESSION:ELITE"
+    "REQ-PROCESSION:ELITE",
+    "ARMOURY:HL",
+    "REQ-HL:ELITE+anointed-heavy-infantry"
    ]
   },
   {
@@ -63,7 +66,8 @@
     "SHIELD COMBO",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ]
   },
   {
@@ -211,7 +215,8 @@
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ]
   },
   {
@@ -274,7 +279,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "HEADGEAR",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:HL"
    ]
   },
   {
@@ -288,7 +294,8 @@
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ]
   },
   {
@@ -336,7 +343,9 @@
     "ARMOURY:TP",
     "LIMIT-TP:1",
     "ARMOURY:PROCESSION",
-    "LIMIT-PROCESSION:1"
+    "LIMIT-PROCESSION:1",
+    "ARMOURY:HL",
+    "LIMIT-HL:1"
    ],
    "glory": 1
   },
@@ -347,7 +356,8 @@
    "tags": [
     "EQUIPMENT",
     "ARMOURY:COURT",
-    "KEYWORD:FEAR"
+    "KEYWORD:FEAR",
+    "ARMOURY:HL"
    ],
    "effects": [
     {
@@ -362,7 +372,8 @@
    "cost": 15,
    "tags": [
     "EQUIPMENT",
-    "ARMOURY:COURT"
+    "ARMOURY:COURT",
+    "ARMOURY:HL"
    ]
   },
   {
@@ -783,7 +794,9 @@
     "REQ:ELITE",
     "ARMOURY:NA",
     "BINOCULARS",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:HL",
+    "REQ-HL:ELITE"
    ]
   },
   {
@@ -845,7 +858,9 @@
     "ARMOURY:TP",
     "LIMIT-TP:1",
     "ARMOURY:PROCESSION",
-    "LIMIT-PROCESSION:1"
+    "LIMIT-PROCESSION:1",
+    "ARMOURY:HL",
+    "LIMIT-HL:2"
    ]
   },
   {
@@ -1320,7 +1335,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "ARMOURY:TP",
-    "ARMOURY:PROCESSION"
+    "ARMOURY:PROCESSION",
+    "ARMOURY:HL"
    ]
   },
   {
@@ -4301,6 +4317,138 @@
     "POWER",
     "ABILITY",
     "UNKEYWORD:ELITE"
+   ]
+  },
+  {
+   "id": "hellbound-soul-contract",
+   "name": "Hellbound Soul Contract",
+   "cost": 5,
+   "tags": [
+    "EQUIPMENT",
+    "ARMOURY:HL",
+    "REQ-HL:heretic-trooper",
+    "LIMIT:3",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "infernal-brand",
+   "name": "Infernal Brand",
+   "cost": 5,
+   "tags": [
+    "EQUIPMENT",
+    "NEGATE FIRE",
+    "ARMOURY:HL"
+   ]
+  },
+  {
+   "id": "puppet-master",
+   "name": "Puppet Master ACTION",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "hide",
+   "name": "Hide ACTION",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "stealth-generator",
+   "name": "Stealth Generator",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "unholy-hymns",
+   "name": "Unholy Hymns",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "legionnaire-ranged",
+   "name": "Heretic Legionnaire (Ranged +1)",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:HL",
+    "REQ-HL:heretic-trooper",
+    "SET-RANGED:1"
+   ]
+  },
+  {
+   "id": "legionnaire-melee",
+   "name": "Heretic Legionnaire (Melee +1)",
+   "cost": 10,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:HL",
+    "REQ-HL:heretic-trooper",
+    "SET-MELEE:1"
+   ]
+  },
+  {
+   "id": "chattel",
+   "name": "Chattel",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "dark-blessing",
+   "name": "Dark Blessing",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "abiotic-life",
+   "name": "Abiotic Life",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "levitate",
+   "name": "Levitate",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "artillery-witch-battery",
+   "name": "Artillery Witch Battery",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "loping-dash",
+   "name": "Loping Dash",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
    ]
   }
  ]

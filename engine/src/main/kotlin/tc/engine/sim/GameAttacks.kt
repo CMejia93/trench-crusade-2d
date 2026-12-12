@@ -88,6 +88,10 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         }
         if (!ranged && t.id == retreatingId && "hit-and-run" in t.def.abilities) add("Hit & Run Tactics: the target is making a Retreat" to -1)
         if (ranged && a.id == active?.id && act.aimed) add("Aim ACTION" to 2)
+        // Stealth Generator (Death Commando, Heretic Legions p.9): -1 DICE to Ranged Attacks that target it
+        if (ranged && "stealth-generator" in t.def.abilities) add("Stealth Generator (Death Commando)" to -1)
+        // Unholy Hymns (Chorister, Heretic Legions p.9): -1 DICE to Success Rolls of enemy models within 8" of a Chorister
+        if (models.any { it.side != a.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && cheb(it.pos, aPos) <= 8 }) add("Unholy Hymns (an enemy Chorister within 8\")" to -1)
         // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): +3 DICE against a target standing at least 2" higher than the shooter.
         if (w.id == "lightbringer-rifle" && board.groundAt(tPos) - board.groundAt(aPos) >= 2) add("Pride Comes Before the Fall (target at least 2\" higher)" to 3)
         // Elevated position (rulebook p.21): +1 DICE when the shooter's base is at least 3" higher than the target's.

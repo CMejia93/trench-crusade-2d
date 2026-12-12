@@ -658,6 +658,93 @@
     "name": "Knightly Order",
     "text": "A Leper-Knight uses the Lazarist Castigator entry (50 ducats) but must wear a suit of Armour and has a Melee Characteristic of +2 DICE. A Knights of Saint Lazarus warband must include 1-3 Leper-Knights."
    }
-  ]
+  ],
+  "heretic-priest": [
+   {
+    "name": "Puppet Master ACTION",
+    "text": "Heretic Priest (Heretic Legions p.8): a Risky Success Roll; on a Success pick 1 model (friend or foe) within 12\" and in Line of Sight, not the Priest, and make a forced straight-line move of up to D6\" with it (it can move within 1\" of an enemy, retreat, Climb, Jump or Jump Down, but not Diving Charge and does not count as charging)."
+   }
+  ],
+  "death-commando": [
+   {
+    "name": "Hide ACTION",
+    "text": "Death Commando (p.9): in contact with a terrain piece at least 1/2\" high, a Risky Success Roll at +1 DICE; on a Success enemies cannot choose it as the target of a Ranged Attack or Charge until it moves, charges, retreats, shoots, or an enemy comes within 1.5\". BLAST and Flame Cannon attacks still hit it."
+   },
+   {
+    "name": "Stealth Generator",
+    "text": "Death Commando (p.9): add -1 DICE to Ranged Attacks that target a Death Commando."
+   },
+   {
+    "name": "Battlekit",
+    "text": "The only Ranged Weapons are Silenced Pistols and Tormentor Chains, and the only Grenades are Gas Grenades (p.9)."
+   }
+  ],
+  "chorister": [
+   {
+    "name": "Unholy Hymns",
+    "text": "Chorister (p.9): add -1 DICE to Success Rolls taken for enemy models within 8\" of friendly Choristers. Simulated for enemy attacks; other Success Rolls (Dash, ACTIONs) are not simulated."
+   }
+  ],
+  "heretic-trooper": [
+   {
+    "name": "Heretic Legionnaires",
+    "text": "Heretic Troopers (p.10): upgraded to a Heretic Legionnaire for +10 ducats: Ranged or Melee Characteristic from 0 to +1. No more Legionnaires than Troopers in the warband."
+   }
+  ],
+  "legion-wretched": [
+   {
+    "name": "Chattel",
+    "text": "Wretched of the Legions (p.11): in a campaign, sold in the Quartermaster Step for 25 ducats plus half the ducat cost of their Battlekit."
+   },
+   {
+    "name": "Dark Blessing",
+    "text": "Wretched of the Legions (p.11): when a Wretched is taken Out of Action, place 1 BLESSING MARKER next to the nearest friendly ELITE HERETIC model."
+   },
+   {
+    "name": "Law of Hell",
+    "text": "If an attack by a Wretched takes an ELITE enemy Out of Action, the Wretched wins its freedom: it is removed from the game, no longer counts for Morale Checks and is crossed off the roster."
+   },
+   {
+    "name": "Battlekit",
+    "text": "Only Battlekit that costs up to 10 ducats, and at least 1 Weapon (p.11)."
+   }
+  ],
+  "anointed-heavy-infantry": [
+   {
+    "name": "Battlekit",
+    "text": "Always has Reinforced Armour and an Infernal Brand (INNATE, included in its 95); no other Armour (p.11)."
+   }
+  ],
+  "artillery-witch": [
+   {
+    "name": "Abiotic Life",
+    "text": "Artillery Witch (p.12): add -1 INJURY DICE to Injury Rolls that have the GAS Keyword for an Artillery Witch."
+   },
+   {
+    "name": "Levitate",
+    "text": "Artillery Witch (p.12): no Risky Success Roll when it Climbs or Jumps, and no Injury Roll if it Falls."
+   },
+   {
+    "name": "Artillery Witch Battery",
+    "text": "Artillery Witch (p.12): a 2nd Artillery Witch may be included if the game's Threshold Value is 1,000 ducats or more."
+   }
+  ],
+  "war-wolf": [
+   {
+    "name": "Loping Dash",
+    "text": "War Wolf (p.13): add +1 DICE to the Risky Success Roll for a War Wolf taking a Dash ACTION."
+   },
+   {
+    "name": "Battlekit",
+    "text": "Always has a Chainsaw Mouth and Shredding Claws (Type Special, INNATE); it cannot have any other Battlekit (p.13)."
+   }
+  ],
+  "goetic-warlock-legions": [
+   {
+    "name": "Goetic Magick in a Heretic Legions warband (not simulated)",
+    "text": "The Warlock pays its spells with BLOOD MARKERS next to enemy models or friendly Wretched instead of SIN MARKERS (Mercenaries p.13)."
+   }
+  ],
+  "sin-eater-legions": []
  }
 }

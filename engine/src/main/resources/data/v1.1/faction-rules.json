@@ -93,6 +93,27 @@
    ],
    "keyword": "PILGRIM",
    "alignment": "Faithful"
+  },
+  "Heretic Legions": {
+   "title": "Heretic Legions (all warbands)",
+   "summary": "700 ducats for a campaign warband. Heretic Legions are Fallen and use the HERETIC Faction Keyword.",
+   "rules": [
+    {
+     "name": "Standard warband",
+     "text": "No special rules apply to a Heretic Legions warband (compendium p.6). It must include 1 Heretic Priest. Its own Battlekit: Blasphemous Staff, Sacrificial Blade and Tartarus Claws."
+    },
+    {
+     "name": "Heretic Legionnaires",
+     "text": "Heretic Troopers can be upgraded to Legionnaires for +10 (Ranged or Melee +1); never more Legionnaires than Troopers."
+    },
+    {
+     "name": "Goetic Warlock",
+     "text": "A Goetic Warlock hired by Heretic Legions pays its spells with BLOOD MARKERS on enemies or friendly Wretched (not simulated).",
+     "sim": false
+    }
+   ],
+   "keyword": "HERETIC",
+   "alignment": "Fallen"
   }
  },
  "variants": {

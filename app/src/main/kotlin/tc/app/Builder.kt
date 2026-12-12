@@ -51,7 +51,7 @@ import tc.engine.roster.WarbandRules
 internal fun wbTokens(key: String) = key.split('+').drop(1)
 internal fun wbKey(base: String, tokens: Collection<String>) = (listOf(base) + tokens.distinct().sorted()).joinToString("+")
 
-internal fun factionIcon(f: String) = when (f) { "Sultanate" -> "🌙"; "Court" -> "🐍"; "New Antioch" -> "✝"; "Trench Pilgrims" -> "🕯"; "Procession" -> "🔔"; else -> "⚑" }
+internal fun factionIcon(f: String) = when (f) { "Sultanate" -> "🌙"; "Court" -> "🐍"; "New Antioch" -> "✝"; "Trench Pilgrims" -> "🕯"; "Procession" -> "🔔"; "Heretic Legions" -> "🔥"; else -> "⚑" }
 private fun dice(n: Int?): String = if (n == null) "–" else if (n > 0) "+$n" else "$n"
 
 /** "55 ◈", "4 ☼" or "40 ◈ + 2 ☼". */

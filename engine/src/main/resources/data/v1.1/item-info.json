@@ -2266,6 +2266,140 @@
      "text": "When a model with a Penitent's Phylactery makes a Melee Attack that targets a model with the HERETIC, THE COURT or BLACK GRAIL Keyword, place 1 extra BLOOD MARKER next to the target model after making the Injury Roll (even if the Injury Roll has No Effect)."
     }
    ]
+  },
+  "anti-materiel-rifle-hl": {
+   "keywords": [
+    "2-Handed",
+    "Range 36\"",
+    "+1 Injury Dice",
+    "Critical",
+    "Heavy",
+    "Ignore Armour"
+   ],
+   "lore": "Huge rifles built to defeat armoured vehicles and strongpoints (Rulebook p.34). Heretic Legions: 3 Glory, Limit 1.",
+   "rules": []
+  },
+  "silenced-pistol": {
+   "keywords": [
+    "1-Handed",
+    "Range 12\"/Melee",
+    "Assault",
+    "Pistol"
+   ],
+   "lore": "A sophisticated sidearm made of orichalcum or other holy metals, or from Infernal iron taken from the very prisons of Hell to muffle the wails of the damned.",
+   "rules": [
+    {
+     "name": "Silent (not simulated)",
+     "text": "Add +1 DICE to the roll if the attacker is in contact with a terrain piece that is at least 1/2\" tall and that lies in between it and the target model."
+    }
+   ]
+  },
+  "blasphemous-staff": {
+   "keywords": [
+    "1-Handed",
+    "Critical",
+    "Fire"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Evil Power (not simulated)",
+     "text": "Add +1 DICE to rolls for a model with a Blasphemous Staff, apart from rolls for taking a Dash ACTION or for Ranged or Melee Attacks."
+    }
+   ]
+  },
+  "sacrificial-blade": {
+   "keywords": [
+    "1-Handed",
+    "+2 Injury Modifier",
+    "Risky"
+   ],
+   "lore": "",
+   "rules": []
+  },
+  "tartarus-claws": {
+   "keywords": [
+    "2-Handed",
+    "Cleave 2",
+    "Critical",
+    "Cumbersome"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Harrowing Assault (not simulated)",
+     "text": "Once per Turn, if an attack made with Tartarus Claws takes a model Down or Out of Action, you can immediately move the attacking model up to 3\" without taking any free strikes. You can use this to move within 1\" of another enemy model, and if you do so, it can take a second Fight ACTION targeting it."
+    }
+   ]
+  },
+  "infernal-bomb": {
+   "keywords": [
+    "1-Handed",
+    "Range 36\"",
+    "Blast 3\"",
+    "Ignore Cover",
+    "Ignore Elevated Position",
+    "Ignore Long Range",
+    "Innate",
+    "Reload",
+    "Scatter",
+    "Shrapnel"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Infernal Strike (not simulated)",
+     "text": "A Success or Critical Success against an enemy model, or a Failure whose point scatters onto a model's base, applies DEADLY to that model's Injury Roll; the others in the BLAST roll normally."
+    },
+    {
+     "name": "Mighty Explosion (not simulated)",
+     "text": "A model hit and not taken Out of Action is blown D3\" in a straight line, away from the Witch (the target) or from the target point (models caught in the BLAST)."
+    },
+    {
+     "name": "Duck (not simulated)",
+     "text": "-1 INJURY DICE for a model hit that is in contact with a terrain piece at least 1/2\" tall between it and the target point."
+    }
+   ]
+  },
+  "chainsaw-mouth": {
+   "keywords": [
+    "Special",
+    "+1 Dice",
+    "+1 Injury Dice",
+    "Ignore Armour",
+    "Innate",
+    "Risky"
+   ],
+   "lore": "",
+   "rules": []
+  },
+  "shredding-claws": {
+   "keywords": [
+    "Special",
+    "+1 Injury Dice",
+    "Cumbersome",
+    "Innate",
+    "Risky"
+   ],
+   "lore": "",
+   "rules": []
+  },
+  "hellbound-soul-contract": {
+   "keywords": [],
+   "lore": "An infernal contract signed by a Heretic and the demon who will come to collect the damned soul when death is close.",
+   "rules": [
+    {
+     "name": "Fiery Exodus (not simulated)",
+     "text": "If a model with a Hellbound Soul Contract is taken Out of Action, before removing it add 1 BLOOD MARKER to each enemy model within 1\" of it, unless that model has NEGATE FIRE."
+    }
+   ]
+  },
+  "infernal-brand": {
+   "keywords": [
+    "Negate Fire"
+   ],
+   "lore": "A Heretic who has made a holy pilgrimage into Hell itself is branded by their patron devil with an ever-burning mark. Mortal fire no longer has the power to harm them.",
+   "rules": []
   }
  }
 }

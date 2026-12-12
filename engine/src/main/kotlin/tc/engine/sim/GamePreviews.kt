@@ -16,7 +16,7 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
     // Black Heart (cast ahead): its +1 DICE goes to the first Success Roll of the route, the one that is taken first
     var extra = if (heart && blackHeartSin(m) > 0) 1 else 0
     fun add(label: String, dice: Int = 0) { out += label to riskyChance(m, dice + extra); extra = 0 }
-    if (dash && !act.dashed) add("RISKY DASH", dashDice(m) + agile(m))
+    if (dash && !act.dashed) add("RISKY DASH", dashDice(m) + agile(m) + lopingDash(m))
     if (isFlying(m)) { if (planHazards(m, plan).isNotEmpty()) add("RISKY WIRE"); return out }
     var from = m.pos; var danger = board.dangerous(from)
     val defused = HashSet<Mine>()

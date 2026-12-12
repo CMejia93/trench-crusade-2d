@@ -20,7 +20,7 @@ class BareTest {
         assertTrue(data.model(Rosters.bareKey(data, "jabirean-alchemist")).ammoOn.isEmpty())
     }
     @Test fun bareGamesRun() {
-        for (f in listOf("Sultanate", "Court", "New Antioch", "Trench Pilgrims", "Procession")) {
+        for (f in listOf("Sultanate", "Court", "New Antioch", "Trench Pilgrims", "Procession", "Heretic Legions")) {
             val ids = data.models.values.filter { it.faction == f && "MERCENARY" !in it.keywords }.map { Rosters.bareKey(data, it.id) }
             val w = Warband(f, ids)
             repeat(3) { i ->

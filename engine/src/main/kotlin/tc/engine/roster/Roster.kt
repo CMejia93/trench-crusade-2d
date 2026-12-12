@@ -223,7 +223,7 @@ object Rosters {
     }
 
     /** The faction's name in data tags (`ARMOURY:NA`, `OPTION:TP`, `LIMIT-SULTANATE:`, `REQ-COURT:`). */
-    fun factionTag(faction: String) = when (faction) { "New Antioch" -> "NA"; "Trench Pilgrims" -> "TP"; else -> faction.uppercase() }
+    fun factionTag(faction: String) = when (faction) { "New Antioch" -> "NA"; "Trench Pilgrims" -> "TP"; "Heretic Legions" -> "HL"; else -> faction.uppercase() }
 
     /**
      * The "X only" restriction of an item in the armoury of faction `tag`: its `REQ-<tag>:` list, else its `REQ:` list. The Trench Pilgrims' restrictions
@@ -231,7 +231,7 @@ object Rosters {
      * Procession of the Sacred Affliction's (`REQ-PROCESSION:`).
      */
     fun reqOf(tags: List<String>, tag: String): List<String>? =
-        (tags.firstOrNull { it.startsWith("REQ-$tag:") } ?: if (tag == "TP" || tag == "PROCESSION") null else tags.firstOrNull { it.startsWith("REQ:") })?.substringAfter(':')?.split('+')
+        (tags.firstOrNull { it.startsWith("REQ-$tag:") } ?: if (tag == "TP" || tag == "PROCESSION" || tag == "HL") null else tags.firstOrNull { it.startsWith("REQ:") })?.substringAfter(':')?.split('+')
 
     /**
      * Is `id` in a list this model may buy from (Rulebook p.43: a warband buys from its Faction's Armoury Tables, "X only" stipulations aside)? The faction's
@@ -362,6 +362,15 @@ object Rosters {
         if (faction0 == "Trench Pilgrims" && variant == null) { val n = entries.count { it.id == "war-prophet" }; if (n != 1) err("A Trench Pilgrims warband must include 1 War Prophet (you have $n)") }
         // "A Sacred Affliction Warband must include 1 Lazarist Prophet" (Procession p.21)
         if (faction0 == "Procession") { val n = entries.count { it.id == "lazarist-prophet" }; if (n != 1) err("A Procession of the Sacred Affliction warband must include 1 Lazarist Prophet (you have $n)") }
+        // "A Heretic Legions Warband must include 1 Heretic Priest" (p.8); Artillery Witch Battery: a 2nd Artillery Witch at a Threshold of 1,000 or more (p.12)
+        if (faction0 == "Heretic Legions") {
+            val n = entries.count { it.id == "heretic-priest" }; if (n != 1) err("A Heretic Legions warband must include 1 Heretic Priest (you have $n)")
+            val witches = entries.count { it.id == "artillery-witch" }; if (witches > 1 && r.budget < 1000) err("Artillery Witch: a 2nd one needs a Threshold Value of 1,000 ducats or more (you have $witches)")
+            // Heretic Legionnaires (p.10): never more Legionnaires than Heretic Troopers
+            val leg = entries.count { it.id == "heretic-trooper" && ("legionnaire-ranged" in it.abilities || "legionnaire-melee" in it.abilities) }
+            val troopers = entries.count { it.id == "heretic-trooper" } - leg
+            if (leg > troopers) err("Heretic Legionnaires: no more Legionnaires than Heretic Troopers ($leg for $troopers)")
+        }
         // Shepherds and Lambs (Blessed Flock, Procession p.44): 1 Lazarist Castigator for each 2 Lazarist Communicants or part thereof
         if (variant?.id == "flock") { val c = entries.count { it.id == "lazarist-communicant" }; val k = entries.count { it.id == "lazarist-castigator" }
             if (k < (c + 1) / 2) err("Shepherds and Lambs: $c Lazarist Communicants need ${(c + 1) / 2} Lazarist Castigators (you have $k)") }
@@ -471,7 +480,7 @@ object Rosters {
             val given = v0?.grants?.values?.flatten()?.toSet() ?: emptySet()
             val kitTokens = d.key.split('+').drop(1).filter { it !in given && (it.removePrefix("~") in data.weapons || it.startsWith("~")) }
             if (faction == "Sultanate") sultanate(data, d, variant, ::err)
-            else if (faction == "Trench Pilgrims" || faction == "Procession") pilgrims(data, d, variant, ::err)
+            else if (faction == "Trench Pilgrims" || faction == "Procession" || faction == "Heretic Legions") pilgrims(data, d, variant, ::err)
             else if (kitTokens.any { !it.startsWith("~") }) warn("${d.name}: kit changed from the standard loadout; the $faction armoury restrictions are not checked")
         }
         if (faction == "New Antioch" || faction == "Court") for (d in entries.distinctBy { it.key }) {
@@ -577,7 +586,7 @@ object Rosters {
         val base = data.models.getValue(d.id)
         fun name(id: String) = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
         val tag = factionTag(d.faction)
-        val fname = if (tag == "TP") "Trench Pilgrims" else "Procession of the Sacred Affliction"
+        val fname = when (tag) { "TP" -> "Trench Pilgrims"; "HL" -> "Heretic Legions"; else -> "Procession of the Sacred Affliction" }
         // the Procession's entries that print the Trench Pilgrims' Battlekit sentences
         val role = d.id.removePrefix("procession-").let { if (it == "lazarist-communicant") "communicant" else it }
         val given = (variant?.grants?.get("*").orEmpty() + variant?.grants?.get(d.id).orEmpty()).toSet()
@@ -634,11 +643,37 @@ object Rosters {
                 if (d.gear.any { "ARMOUR" in (data.rules[it]?.tags ?: emptyList()) }) err("${d.name}: a model with Wrath of God cannot have Armour")
             }
         }
+        if (tag == "HL") legions(data, d, bought, ::name, err)
         // a Bayonet needs a weapon with a Bayonet Lug (Rulebook); the Procession's Flamethrowers have one (p.12)
         if ("bayonet" in d.weapons && d.weapons.none { w -> data.weapons[w]?.tags?.let { "BAYONET LUG" in it || "BAYONET LUG-$tag" in it } == true }) err("${d.name}: a Bayonet needs a weapon with a Bayonet Lug")
         // Martyrdom Pills: not on a base larger than 32mm (Rulebook p.40), and no effect on a Martyr Penitent (p.11)
         if ("martyrdom-pills" in d.gear && d.baseMm > 32) err("${d.name}: Martyrdom Pills can only be used by models on a 32mm or smaller base")
         if ("martyrdom-pills" in d.gear && "martyr-penitent" in d.abilities) err("${d.name}: Martyrdom Pills have no effect on a Martyr Penitent")
+    }
+
+    /** The Heretic Legions entries' Battlekit sentences (compendium pp.8-13). `bought`: kit beyond the entry's own. */
+    private fun legions(data: GameData, d: tc.engine.data.ModelDef, bought: List<String>, name: (String) -> String, err: (String) -> Unit) {
+        fun ranged(id: String) = data.weapons[id]?.let { it.kind == tc.engine.data.WeaponKind.RANGED && "GRENADE" !in it.tags } == true
+        fun grenade(id: String) = data.weapons[id]?.let { "GRENADE" in it.tags } == true
+        when (d.id) {
+            // "The only Ranged Weapons they can have are Silenced Pistols and Tormentor Chains, and the only Grenades they can have are Gas Grenades" (p.9)
+            "death-commando" -> for (id in d.weapons.distinct()) {
+                if (ranged(id) && id != "silenced-pistol" && id != "tormentor-chain") err("${d.name}: the only Ranged Weapons a Death Commando can have are Silenced Pistols and Tormentor Chains")
+                if (grenade(id) && id != "gas-grenade") err("${d.name}: the only Grenades a Death Commando can have are Gas Grenades")
+            }
+            // "any Battlekit ... that costs up to 10 ducats. A Wretched must have at least 1 Weapon" (p.11)
+            "legion-wretched" -> {
+                for (id in bought) if (data.itemCost(d.faction, id) > 10 || data.itemGlory(d.faction, id) > 0) err("${d.name}: only Battlekit that costs up to 10 ducats, not ${name(id)}")
+                if (d.weapons.none { data.weapons[it]?.tags?.contains("ABILITY-ATTACK") != true }) err("${d.name} must have at least 1 Weapon")
+            }
+            // "... apart from Armour" (p.11)
+            "anointed-heavy-infantry" -> for (id in bought) if ("ARMOUR" in (data.rules[id]?.tags ?: emptyList())) err("${d.name} cannot have other Armour (${name(id)})")
+            // "... except for Ranged Weapons or Grenades" (p.12)
+            "artillery-witch" -> for (id in bought) if (ranged(id) || grenade(id)) err("${d.name} cannot have Ranged Weapons or Grenades (${name(id)})")
+            // "It cannot have any other Battlekit" (p.13)
+            "war-wolf" -> for (id in bought) err("${d.name} cannot have any other Battlekit (${name(id)})")
+            "heretic-trooper" -> if ("legionnaire-ranged" in d.abilities && "legionnaire-melee" in d.abilities) err("${d.name}: a Legionnaire raises either its Ranged or its Melee Characteristic, not both")
+        }
     }
 
     /** Variant checks: forbidden / required / own entries, per-model picks (assassin arts, alchemist secrets, Homunculus formulas). */

@@ -109,7 +109,7 @@ class BuilderOptionsTest {
     // ---------------------------------------------------------------- Rosters.options
 
     private fun contexts(): List<Triple<String?, ModelDef, String>> = buildList {
-        for (f in listOf("New Antioch", "Court", "Sultanate", "Trench Pilgrims", "Procession")) for (v in listOf<Variant?>(null) + Variants.forFaction(f)) {
+        for (f in listOf("New Antioch", "Court", "Sultanate", "Trench Pilgrims", "Procession", "Heretic Legions")) for (v in listOf<Variant?>(null) + Variants.forFaction(f)) {
             for (m in data.models.values.filter { it.faction == f && it.id !in Rosters.KIT_ENTRIES }) {
                 val ok = if (v == null) Variants.all.none { m.id in it.own } else m.id !in v.forbidden && (m.id in v.own || Variants.all.none { m.id in it.own })
                 if (ok && !Rosters.fullyFixed(m)) add(Triple(v?.id, m, Rosters.bareKey(data, m.id)))
