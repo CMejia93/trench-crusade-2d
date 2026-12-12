@@ -1,0 +1,180 @@
+# Tabletop movement and measuring (free positions, base-to-base): plan
+
+Status: Phase 0 (read only), 2026-12-12, on 7dd60ee. No code has changed. The phases below wait for the user's answers to "Open questions".
+Starter prompt: `prompts/2026-12-12-tabletop-movement-prompt.md` in the project files. Every later phase starts by reading this file.
+
+## The problem
+
+Models stand on 1" cells, always on the cell centre (`ModelState.pos: Pos`). A base is a disc of radius mm/50.8" (`Sizes.radiusIn`). Anything over 25 mm overhangs its cell: a 32 mm base by 0.13", a 50 mm base by 0.48" and a 60 mm base by 0.68" on every side. `walkable`/`board.passable` look only at the centre cell, and `crowded` looks only at other models. So nothing stops a base from overlapping a wall, a column or a cell 3" higher. The flat 2D map hid this; the HD-2D view (`TableSprites.standee`) draws the picture at the cell centre, so it clips into the terrain.
+
+The measuring is also off the tabletop rules in two ways:
+- **Chebyshev distances.** `cheb()` counts a diagonal step as 1", so a 6" Move covers 6 diagonal cells, 8.5" in real distance. The same applies to every range, aura and "within".
+- **Centre to centre.** Almost every "within N" check is `cheb(a.pos, b.pos) <= N` between centres. The Rulebook measures from base edge to base edge (p.15), so for two 25 mm models every aura, range and "within" is about 1" short, and more for big bases. Only contact and engagement (`near`/`touch`/`clearance`) and cover (`targetInCover`) use the base size, and they round it to the grid.
+
+## Inventory (from `tools/grep.sh` on 7dd60ee)
+
+Totals in `engine/src/main` and `app/src/main`: 158 `cheb(`, about 349 `.pos`, 138 `: Pos` parameters, 54 `Set<Pos>`, 42 `hasLos(`, 66 `near(`, 21 `touch(`, 16 `crowded(`, 12 `clearance(`. Tests: about 209 `Pos(` (MapGeneratorTest 29 and MapsTest 26 are terrain, not models; then HereticLegionsSimTest 17, AllyMovementTest 15, SkirmisherTest 13, ChargeWrapTest 11, CourtTest 10, ScenarioTest 8, TerrainViewTest 7, NoMansLandTest 6, TableViewTest 6, TakwinArmTest 5) and 31 `cheb(`.
+
+Per file (cheb / near / touch / crowded / clearance / ring / occupied / walkable / hasLos / targetInCover):
+
+| File | cheb | near | touch | crowded | clearance | ring | occupied | walkable | hasLos | cover |
+|---|---|---|---|---|---|---|---|---|---|---|
+| GameAttacks | 25 | 14 | 0 | 0 | 1 | 0 | 2 | 2 | 4 | 1 |
+| GameSpecials | 30 | 14 | 2 | 1 | 0 | 0 | 0 | 4 | 8 | 0 |
+| GameTurns | 22 | 11 | 3 | 0 | 1 | 1 | 0 | 3 | 7 | 1 |
+| GameMovement | 16 | 6 | 15 | 13 | 2 | 1 | 3 | 4 | 3 | 0 |
+| GameFactions | 14 | 6 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| GamePreviews | 10 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
+| Ai | 10 | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 5 | 0 |
+| Deployment | 8 (own copy of `cheb`) | 0 | 0 | 1 | 0 | 0 | 6 | 0 | 1 | 0 |
+| GameState | 5 | 2 | 1 | 1 | 4 | 1 | 1 | 0 | 1 | 0 |
+| InteractiveSession | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
+| Board | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| TerminalPlayer | 1 | | | | | | | | | |
+| MapGenerator, MapValidator | 9, 1 | | | | | | | | 0, 4 | 0, 2 |
+| HdBoard (app) | | | | | | 4 | | | | |
+| GameScreen (app) | `Sizes.covers` x7 (taps on a base) | | | | | | | | | |
+
+MapGenerator, MapValidator and TerrainPieces measure terrain against terrain. They stay on cells and are out of scope.
+
+### The `cheb(` calls by kind (`file:line`)
+
+- **Contact, engagement and placement** (base-aware today, rounded to cells): GameState 315 `near`, 317 `touch`, 320 `crowded`; GameMovement 481 `overlapsModel`; GameAttacks 86 (shooting into melee: friends within 1" of the target); GameFactions 240 `nearAltar`.
+- **Weapon range, Long Range, point targets** (centre to centre): GameAttacks 66, 178, 196, 222, 450; GamePreviews 145, 163, 174, 477; GameSpecials 148, 422, 425, 435, 448, 461, 463, 464; GameTurns 113, 318; InteractiveSession 570, 843. Log text only: GameAttacks 170, 245, 287; InteractiveSession 689, 862; TerminalPlayer 79.
+- **Charge declaration 12", nearest-enemy rules** (Charge of Hatred, Call of the Flesh lure): GameMovement 238, 321, 406, 407; GamePreviews 38, 39; GameSpecials 145, 154; GameTurns 287, 292, 297, 341, 345, 346, 353, 354, 362, 364, 365; Ai 245, 246, 247, 291, 293; InteractiveSession 573.
+- **Auras and "within N"** (centre to centre): GameAttacks 21, 24, 73, 77, 94, 99, 100, 102, 111, 140, 546, 668; GameFactions 16, 18, 20, 25, 56, 91, 99, 125, 165; GameSpecials 158, 159, 160, 161, 162, 174, 189, 426, 428, 477; GameState 325 (Musical Instrument 4"), 331; GameTurns 139, 141, 150, 177, 219, 239; GamePreviews 179; GameMovement 88 (Daemonium Meridianum makes ground Difficult within 6").
+- **Mines, markers, trench sections** (cell within 1"): GameMovement 313, 597; GamePreviews 28; GameTurns 259.
+- **Areas: BLAST, SCATTER, Blow Back, pulls**: GameAttacks 256 (BLAST radius), 266 (scatter ring), 294; GamePreviews 132, 133 (stray targets); GameMovement 544 (push over a ledge), 567 (Blow Back log); GameFactions 99, 102, 103, 104 (Lanx pull towards the carrier).
+- **Deployment**: Deployment 104, 113, 125, 131, 132 (INFILTRATOR 8", Survey the Land 16"), 137, 150; GameTurns 102 (redeploy nearest free cell); GameSpecials 550, 564; GameFactions 260 (Altar anchor).
+- **Ordering and AI heuristics only** (a nearest-first sort or a score; no rule depends on the exact value): GameMovement 31, 227, 228, 342, 344, 346; GameSpecials 112, 113, 234, 443, 444, 445, 452, 454; GameTurns 485; Ai 69, 89, 211, 219, 300.
+- **Cover reach**: Board 218 (`targetInCover`: a cover cell within the base's reach of the target).
+
+Other cell-bound pieces: `GameMovement.dijkstra/stepCost/climbs/falls/trenchWall/flightSearch/moveSearch/retreatSearch/chargeSearch/chargeWraps/evadeCells/walkSteps/forcedStep/blowBack/pushOverLedge`, `Plan(cells, cum: List<Int>)`, `moveAllowance` (Int: `moveStat(m) / 2` drops the half inch), `Board.hasLos/line/between/targetInCover`, `objectiveHolders` (`it.pos in board.objectiveArea(o)`), the `Action.Move/Retreat/Dash(to: Pos)` and `Shoot(at: Pos)` actions, the `InteractiveSession` view (`moveCells`, `dashCells`, `retreatCells`, `routeFor(to: Pos)`, `ModelView.pos`, `Deploy.zones`), `TableSprites.standee(pos: Pos)`, `TableCamera.pick` (returns a cell) and `GameScreen.covers`.
+
+## Rulebook (V1.1 Digital Rulebook) against the engine today
+
+| Rule (page) | Engine today | With free positions |
+|---|---|---|
+| Measure from the base (p.15) | Centre to centre, Chebyshev | Edge to edge: centre distance minus both radii, Euclidean |
+| "In contact": any part of the models or bases touch (p.15) | `cheb <= clearance` (rounded; up to ~1/3" overlap allowed) | Edge distance ≤ ε (ε = 0.01") |
+| "Within": nearest points ≤ distance (p.15) | `cheb(centres) <= N` | Edge distance ≤ N |
+| Line of Sight to any part of the target model, not its base, hands, feet or kit; 360° (p.15) | Bresenham cell line, an eye 1.5" over each cell, centre to centre | Rays from the attacker's eye to sample points on the target's body, through the height grid |
+| A point is 1 mm across and high (p.15) | A cell | A point (`Pt`) at ground height |
+| Placement: no overlap with Impassable terrain or another base; more than half the base on the battlefield or terrain (p.15) | Centre cell passable; model overlap rounded | Disc against the terrain cells and other discs (see "Standing height") |
+| Fractions kept for distances (p.15) | `moveStat(m) / 2` is Int division | Hundredths of an inch keep the .5 |
+| Pre-measuring at any time (p.16) | UI shows cells | UI ruler in inches |
+| Move up to the Movement Characteristic, any path (p.17) | Dijkstra, diagonal step = 1" | Path length in real inches |
+| Move across a friend only with enough movement to clear it (p.17) | Pass through friends, never stop on one | The same, with discs |
+| A Move cannot go within 1" of an enemy (p.17) | `touch` against enemies, rounded | Edge distance > 1" along the whole path |
+| Starting within 1": stay within 1" of each such enemy, or retreat (p.17) | Checked on cells | Checked along the path |
+| No part of the base ends further from the start than the Movement (p.17) | Implied by the path cost | Centre displacement ≤ Movement (a translation moves every point equally), plus path length ≤ Movement |
+| Charge: target visible and within 12" (p.17, p.18) | `cheb <= 12` and `hasLos` (centres) | Edge distance ≤ 12" and the new LoS |
+| Interposing enemies: route within 1" of another enemy (p.18) | `touch` on route cells | Minimum edge distance along the route ≤ 1" |
+| Charge Bonus D6, Movement up to 12" (p.18) | Yes | Same, in inches |
+| Shortest route straight towards the target; jump, climb or Dangerous optional if the detour is as short as possible; stop at base contact unless carrying on keeps contact (p.18) | Dijkstra to the nearest touching cell, no climbs, falls or Dangerous; `chargeWraps` for carrying on | Any-angle shortest path to the contact circle; wrap = an arc around the target at contact distance |
+| Retreat ends more than 1" from all enemies; free strikes when leaving 1" (p.18) | Cells | Edge distances along the path; the free strike happens at the exact point where it crosses 1" |
+| Cover: on or in contact with a piece at least ½" high and at least as wide as the base, which partially blocks LoS (p.19) | `targetInCover`: a cover cell on the line within the base's reach, run of cover across the line ≥ base width | Same piece test with real contact, plus partial LoS from the ray samples (see question 3) |
+| "In" terrain: more than half the base inside the boundary (p.19) | Centre cell | Area of the disc over the terrain cells (> 50%) |
+| Openings: pass if at least half the base wide; cannot finish in one narrower than the base (p.19) | One cell is always wide enough | Path clearance with radius/2; stopping clearance with the full radius |
+| Up to 1" high, and trench walls up to 3", are Open terrain (p.19) | `climbs`: step > 1" and not a trench wall | Same, per base |
+| Climbing a sheer surface: Risky, enough movement to clear it, placement on top is free (p.19) | `stepCost` = height; Risky in `walkSteps` | Same, and the base must fit on top |
+| Jumping over gaps: at least 1" deep, base-wide, at most half the Movement, Risky; height added if the far side is higher (p.20) | Not simulated | P3b (see question 5) |
+| Jumping down is free; 3" or more is Falling (p.20) | `falls` | Same |
+| Falling: straight down; +1 INJURY DICE per 3" (p.20) | `fallInjury` | Same |
+| Range: closest base point to closest base point (p.20) | `cheb(centres) <= range` | Edge distance ≤ range |
+| Short/Long Range: half the range (p.21) | `cheb * 2 > range` | Edge distance × 2 > range |
+| Elevated +1 DICE: 3" higher, using the bases (p.21) | Cell heights | Standing heights |
+| Diving Charge: jump down 3" or more and land within 1" (p.22) | `chargeSearch(dive)` | Same on the new path |
+| BLAST: radius includes height, from the centre of the target's base (or the point) to the closest point of the other base (p.24) | `cheb(it.pos, c) <= radius` + LoS from the point | 3D distance from the centre point to the other disc |
+| DIFFICULT: each 1" counts as 2" (p.25) | Per cell entered | Length inside Difficult cells counted twice |
+| DANGEROUS: Risky on entering or Activating in it (p.25) | Cell entered | "In" = more than half the base (p.19), or the first touch? (question 8) |
+| FLYING: path through the air; must end on the battlefield or terrain, never Impassable (p.25) | Straight line, Chebyshev | Straight line, Euclidean |
+| IMPASSABLE: cannot move onto or across (p.26) | `passable` on the centre cell | The disc never overlaps it |
+| MINED: on contact with the Marker or piece (p.26) | Cell within 1 | Disc against the marker or the piece's cells |
+| INFILTRATOR: out of LoS of all enemies and at least 8" away (p.26) | `cheb >= 8`, `hasLos` | Edge distance ≥ 8", new LoS |
+| Deployment zone: models set up wholly within it (p.77) | The centre cell in the zone | The whole disc inside the zone cells |
+| Objectives: "within 1" of one or more of their models" (p.80) and "control" | `pos in objectiveArea(o)` | Edge distance to the objective marker or piece; each scenario's text is checked in P2 |
+
+## Design proposal (recommended options)
+
+### a. Position type
+Recommended: **fixed point in hundredths of an inch**, `data class Pt(val x: Int, val y: Int)`, with `Pt.cell: Pos` (floor of /100). A 48" table is 4,800 units; squares fit in a `Long`. It gives exact equality and hashing for sets, routes and replay tests, deterministic logs and no floating-point drift across many simulated games. Distances come back as `Double` inches; rules compare with a 0.01" tolerance. `Pos` stays for terrain cells (`Board` is untouched). `ModelState.pos` becomes a `Pt`, and `ModelState.cell` gives the cell under the centre for terrain lookups. Doubles would also work, but tests that pin exact positions get fragile.
+
+### b. Geometry core (`sim/Geometry.kt`, pure functions)
+- `Base(centre: Pt, radiusIn)`; `edgeDistance(a, b) = max(0, |ca − cb| − ra − rb)`; `inContact` (≤ ε); `within(a, b, n)`; `engaged` (≤ 1").
+- `discCells(base)`: the cells the disc overlaps, with the area fraction of each (for "in" terrain and "more than half on the battlefield").
+- **Standing height** (question 2). Recommended: a model stands at the height of the cell under its centre. Its disc may hang over lower cells, as long as more than half of its area is at that height or within 1" below it (p.15). It may never overlap a cell more than 1" **above** its standing height (a sheer face or a wall), except a trench wall up to 3", and never a `WALL` or piece cell. This last rule is the one that stops the clipping.
+- Distance between a model and a point or a set of cells (objectives, mines, markers, BLAST centres).
+
+### c. Movement and paths
+- Recommended: **any-angle Theta\* over a ¼" lattice** (a 37×37 table is 148×148 = about 22,000 nodes). Edges have Euclidean length; Difficult cells count their part of a segment twice; a sheer step costs its height and carries the Risky roll, as `stepCost` does now.
+- **Clearance maps** built once per board and cached: for each of the 5 base radii in the data (25, 30/32, 40, 50, 60 mm) and each standing height, whether a disc fits at each lattice node. A moving model passes with radius/2 (openings, p.19) and stops only where the full radius fits. Rebuilt only when pieces, smoke or fire change. Other models are checked per node against their discs.
+- Enemies: a Move keeps the edge distance above 1" along the whole path. A model that starts engaged keeps within 1" of each starting enemy, or Retreats. Friends: pass through, never stop overlapping.
+- FLYING: a straight line, Euclidean; the end must be a legal placement.
+- Destinations for the AI and the odds: they cannot try every point. Candidates are the reachable 1" lattice (cell centres, the same count as today), plus contact points around each enemy in reach (12 angles at contact distance), plus points against cover pieces. The AI does about the same amount of work as today; the extra cost is in the path search and the distance maths.
+- `Plan` becomes a polyline of `Pt` with cumulative inches (`Double`). `walkSteps` replays it segment by segment, so mines, Dangerous terrain, free strikes and falls happen at the right point.
+
+### d. Charges
+- Goal: the contact circle around the target (centre distance = ra + rb). Theta\* to the nearest reachable point of it. Climbing, jumping down and Dangerous ground stay out unless the route through them is shorter (p.18; the engine excludes them today; keep that for P3 and list it).
+- Interposing: the route's minimum edge distance to another enemy is at most 1". Wrap: points on the contact circle reachable along the arc within the spare movement, within 1" of another enemy (`chargeWraps`).
+- Diving Charge, SKIRMISHER evade (D3", ends more than 1" from all enemies) and Charge of Hatred keep their logic on the new distances.
+
+### e. Line of Sight and cover
+- **Body heights** (question 4). Recommended: use the HD-2D picture's height (`TableSprites.size`), so what the player sees is what the engine uses: about 1.4" for 25 mm, 1.8" for 32 mm, 2.3" for 40 mm, 2.25" for 50 mm and 2.7" for 60 mm. The eye is at 90% of that height.
+- Rays from the eye to 9 points on the target's body: centre and both sides (± radius, across the line), at the bottom, middle and top. Each ray is walked through the height grid with a 3D DDA. `WALL` blocks; `BLOCKER` and raised ground block below their top; smoke blocks; cover obstacles do not block (as today).
+- Seen = at least one ray is clear. Partial = some rays are blocked.
+- Cover (question 3). Recommended: the book's own test. The target is on or in contact with a piece at least ½" high and as wide as its base (today's `coverWidth`, with real contact), **and** LoS is partial.
+- Elevated: standing heights differ by 3" or more. BLAST: the 3D distance from the centre point to the other disc, plus LoS from the point.
+
+### f. Placement
+- Deployment: the whole disc inside the zone's cells (p.77). INFILTRATOR: edge distance ≥ 8" from every enemy, out of their LoS. Survey the Land 16" and Guardian 12" the same way.
+- Objectives: per the scenario text (P2 lists each scenario's wording); "within 1" of their models" uses edge distance to the marker.
+- Mines: the disc touching the marker or the piece's cells. Altar of Torment: the same. Blow Back and forced moves: move the centre along the direction and stop at the first point where the disc would overlap terrain or another base (then the existing ledge/fall rules).
+
+### g. Interaction (2D map and HD-2D)
+- The engine's view model gives the UI: the reach region as a mask on the ¼" lattice (Move, Dash, Retreat, Deploy) and its outline as polygons; `routeFor(pt)` (the polyline and its length); `snap(pt)` (the nearest legal point); and each model's `Pt` and radius.
+- Move by dragging a ghost base. It snaps to the nearest legal point and shows a ruler with the path length ("5.6 of 8"); lift to confirm, or tap Confirm. A tap on a model hits its disc (or the picture in 3D).
+- 2D: shade the region and draw its edge instead of cells. 3D: lay the region on the table as a mesh or a texture. That part waits for the HD-2D conversation's work to merge.
+- Fx (`FxDraw`) and the camera follow use `Pt` in inches instead of cell centres.
+
+### h. The old grid mode
+Recommended: **drop it** once P3 lands. Keep `baseSizes` only until then: the odds should match the tabletop, and keeping two geometries doubles the tests.
+
+### i. Speed
+Baseline: see "Speed" below. Budget: no worse than 2× slower in games per second. Caches: clearance maps per board; edge distances per pair, per activation (invalidated when anyone moves); LoS per pair of `Pt`s within an activation; the reach search per model and activation, shared by the AI, the previews and the UI.
+
+## Phases (rough size in conversation-days)
+
+| Phase | What | Size | Tests that change |
+|---|---|---|---|
+| P1 | Geometry core: `Pt`, `Base`, edge distance, contact, discs over cells, standing height, clearance maps. Pure functions with tests from the book's examples (9" halved to 4.5", a 60 mm base through a 30 mm gap, a 6" mover jumping a 3" gap, range between base edges, BLAST with height). No behaviour change. | 2–3 | New ones only |
+| P2 | Measuring: every range, within, aura, charge-12", contact and engagement call goes through the core, with models still on cell centres (`Pt` = centre of the cell). Removes `cheb` from rules; keeps `crowded` as today. | 3–4 | Expectations where Chebyshev diagonals and centre-to-centre become edge-to-edge inches. Notable: auras and ranges reach about 1" further for 25 mm pairs; two 32 mm models two cells apart in a straight line become engaged (edge 0.74"). Each one goes in "Changed expectations" |
+| P3 | Free positions and movement: `ModelState.pos: Pt`, Theta\*, Move/Dash/Retreat/Charge/wrap/evade, forced moves, climbing, falling, FLYING, deployment, AI candidate points, `Action`s with `Pt`. P3b: Jumping over gaps (new). | 6–9 | Every test that places or moves models on cells (AllyMovement, Skirmisher, ChargeWrap, HereticLegionsSim, NoMansLand, Court...): converted with a `cellPt(x, y)` helper |
+| P4 | LoS and cover from body sample points; Elevated and BLAST on standing heights. | 3–4 | LoS and cover tests, MapValidator LoS checks stay cell-based |
+| P5 | UI: 2D map first (drag, ruler, region, discs, Fx in inches), then HD-2D (after the other conversation merges: `TableSprites.standee(pt)`, picking a point, region on the table). | 5–7 | TableViewTest, TerrainViewTest, app compile |
+| P6 | Speed and AI tuning, full suites, the slow classes, docs, fixed-bugs entry. | 2–3 | Sim balance tests if any shift |
+
+Total: about 21–30 conversation-days. P1 and P2 are engine-only and can run alongside the HD-2D work.
+
+## Speed
+
+Measured on 7dd60ee in the cloud workspace (`gradle :engine:run`, 1,000 games each):
+- Sultanate (Yüzbaşı, 2 Janissaries, 2 Azeb Skirmishers) against New Antioch (Lieutenant, 4 Yeomen), Scenario I: 1,000 games in 122.0 s, **8 games/s**.
+- Court (Praetor, Yoke Fiend, 2 Wretched, Brazen Bull) against Sultanate (Yüzbaşı, 2 Janissaries, Azeb Skirmisher, Anchorite Shrine), skirmish: 1,000 games in 102.9 s, **9 games/s** (this one has 50 mm and 60 mm bases).
+- Workspace with 4 cores; `gradle -q :engine:run --args="..."`. Repeat these two runs after each phase, on the same kind of workspace.
+
+## Open questions (answers decide P1)
+
+1. Position unit: fixed point in hundredths of an inch (recommended) or `Double` inches?
+2. Standing height when a base spans cells of different heights: the rule in "b" (recommended)?
+3. Cover: the book's test, a piece in contact as wide as the base **and** partial LoS (recommended)? Or keep today's piece-only test with real contact?
+4. Body heights for LoS: from the HD-2D picture sizes per base (recommended), or one 1.5" eye for everyone as today?
+5. Jumping over gaps (p.20) is not simulated today: add it in P3b (recommended), or leave it out?
+6. Drop the old grid mode after P3 (recommended), or keep it as an option?
+7. Moving in the UI: drag a ghost base with a ruler and snapping (recommended), or tap a point?
+8. Dangerous terrain trigger: when more than half the base is in it ("in" terrain, p.19; recommended), or on the first touch?
+9. Speed budget: no worse than 2× slower than today (recommended)?
+
+## Changed expectations
+
+(Filled in by P2 onwards: test, old value, new value, rule, page.)
