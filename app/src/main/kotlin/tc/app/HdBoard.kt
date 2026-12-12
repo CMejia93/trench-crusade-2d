@@ -53,8 +53,19 @@ internal fun HdBoardPane(
     modifier: Modifier, onTap: (Pos) -> Unit, route: RouteDraw? = null,
 ) {
     val ctx = LocalContext.current
-    val renderer = remember { TableRenderer(ctx) }
-    DisposableEffect(renderer) { onDispose { renderer.destroy() } }
+    // a failure in the 3D view shows its message on the map instead of closing the app (a crash inside Filament's native code still closes it)
+    var failure by remember { mutableStateOf<String?>(null) }
+    val made = remember { runCatching { TableRenderer(ctx) } }
+    val renderer = made.getOrNull()
+    if (renderer == null || failure != null) {
+        val e = made.exceptionOrNull()
+        Box(modifier.background(P.bg).padding(16.dp)) {
+            Text("The 3D view could not start: " + (failure ?: "${e?.javaClass?.simpleName}: ${e?.message}") + "\nTap 2D to go back.", color = P.bone, fontSize = 13.sp)
+        }
+        if (e != null) android.util.Log.e("TC3D", "start-up failed", e)
+        return
+    }
+    DisposableEffect(renderer) { onDispose { runCatching { renderer.destroy() } } }
     var tc by remember(board.width, board.height) { mutableStateOf(TableCamera(board.width, board.height)) }
     var fps by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(renderer) { while (true) { delay(500); fps = renderer.fps } }
@@ -63,9 +74,14 @@ internal fun HdBoardPane(
     }
     // push what is shown to the 3D scene after every composition (each call is cheap when nothing changed)
     SideEffect {
-        renderer.setBoard(board)
-        renderer.setModels(view.models, view.activeId, board)
-        renderer.setCamera(tc)
+        try {
+            renderer.setBoard(board)
+            renderer.setModels(view.models, view.activeId, board)
+            renderer.setCamera(tc)
+        } catch (e: Exception) {
+            android.util.Log.e("TC3D", "update failed", e)
+            failure = "${e.javaClass.simpleName}: ${e.message}"
+        }
     }
 
     LaunchedEffect(cam.n) {

@@ -103,7 +103,9 @@ class TableRenderer(private val context: Context) {
     private var running = false
 
     init {
+        step("filament init")
         Filament.init()
+        step("engine")
         engine = Engine.create()
         renderer = engine.createRenderer()
         scene = engine.createScene()
@@ -113,9 +115,11 @@ class TableRenderer(private val context: Context) {
         view.setScene(scene)
         view.setCamera(camera)
 
+        step("materials")
         terrainMat = loadMaterial("materials/terrain.filamat")
         spriteMat = loadMaterial("materials/sprite.filamat")
 
+        step("sky and lights")
         skybox = Skybox.Builder().color(0.018f, 0.015f, 0.013f, 1f).build(engine)
         scene.setSkybox(skybox)
         // a cool sky fill, so the shade is blue-grey and the sun warm
@@ -136,6 +140,7 @@ class TableRenderer(private val context: Context) {
         // exposure 1 (aperture f/2, 1 s, ISO 480): light values are plain multipliers, and the wide aperture gives the miniature-table blur
         camera.setExposure(Dials.APERTURE, 1f, 1.2f * Dials.APERTURE * Dials.APERTURE * 100f)
 
+        step("post-processing")
         grading = ColorGrading.Builder().toneMapper(ToneMapper.Filmic()).contrast(1.1f).saturation(1.08f).vibrance(1.1f).build(engine)
         view.setColorGrading(grading)
         view.setAntiAliasing(View.AntiAliasing.FXAA)
@@ -149,6 +154,7 @@ class TableRenderer(private val context: Context) {
         // the picture quad: 1 x 1, standing on its bottom edge, centred across; uv v = 0 at the top of the picture
         val quadPos = floatArrayOf(-0.5f, 0f, 0f, 0.5f, 0f, 0f, 0.5f, 1f, 0f, -0.5f, 1f, 0f)
         val quadUv = floatArrayOf(0f, 1f, 1f, 1f, 1f, 0f, 0f, 0f)
+        step("picture quad")
         quadVb = VertexBuffer.Builder().vertexCount(4).bufferCount(2)
             .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
             .attribute(VertexBuffer.VertexAttribute.UV0, 1, VertexBuffer.AttributeType.FLOAT2, 0, 8)
@@ -157,11 +163,13 @@ class TableRenderer(private val context: Context) {
         quadVb.setBufferAt(engine, 1, floats(quadUv))
         quadIb = IndexBuffer.Builder().indexCount(6).bufferType(IndexBuffer.Builder.IndexType.USHORT).build(engine)
         quadIb.setBuffer(engine, ByteBuffer.allocateDirect(12).order(ByteOrder.nativeOrder()).apply { asShortBuffer().put(shortArrayOf(0, 1, 2, 0, 2, 3)) })
+        step("textures")
         emberTex = texture(emberBitmap())
 
         uiHelper.setRenderCallback(object : UiHelper.RendererCallback {
             override fun onNativeWindowChanged(surface: Surface) {
                 swapChain?.let { engine.destroySwapChain(it) }
+                step("swap chain")
                 swapChain = engine.createSwapChain(surface)
                 surfaceView?.display?.let { displayHelper.attach(renderer, it) }
             }
@@ -180,6 +188,7 @@ class TableRenderer(private val context: Context) {
     }
 
     fun attach(sv: SurfaceView) {
+        step("attach")
         surfaceView = sv
         uiHelper.attachTo(sv)
         running = true
@@ -192,6 +201,7 @@ class TableRenderer(private val context: Context) {
             Choreographer.getInstance().postFrameCallback(this)
             val sc = swapChain ?: return
             if (!uiHelper.isReadyToRender) return
+            if (frames == 0 && fps == 0f) step("first frame")
             if (renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame() }
             frames++
             if (fpsSince == 0L) fpsSince = now
@@ -206,7 +216,9 @@ class TableRenderer(private val context: Context) {
         if (b === board) return
         board = b
         clearTerrain()
+        step("table mesh")
         val m = TableMeshes.build(b)
+        step("table mesh: ${m.vertexCount} vertices, uploading")
         val n = m.vertexCount
         val quats = ByteBuffer.allocateDirect(n * 16).order(ByteOrder.nativeOrder())
         val so = SurfaceOrientation.Builder().vertexCount(n).normals(floats(m.normals).asFloatBuffer()).build()
@@ -233,6 +245,7 @@ class TableRenderer(private val context: Context) {
             .build(engine, e)
         setTransform(e, scaleOnly())
         scene.addEntity(e)
+        step("table on screen; ${m.glows.size} glows")
         terrain = e; terrainVb = vb; terrainIb = ib; terrainMi = mi
 
         // fire and lava: a warm light and a glowing ember on each (a few lights at most: they are the dearest thing on a phone)
@@ -273,6 +286,7 @@ class TableRenderer(private val context: Context) {
 
     /** Puts every model that is on the table where it stands; models that left (or are out of action) are taken away. */
     fun setModels(models: List<ModelView>, activeId: Int?, b: Board): List<Standee> {
+        if (sprites.isEmpty()) step("models")
         val live = models.filter { it.alive && it.pos.x >= 0 && b.inBounds(it.pos) }
         val ids = live.map { it.id }.toSet()
         for (id in sprites.keys.toList()) if (id !in ids) {
@@ -445,6 +459,9 @@ class TableRenderer(private val context: Context) {
         engine.destroyCameraComponent(cameraEntity); EntityManager.get().destroy(cameraEntity)
         engine.destroy()
     }
+
+    /** How far start-up got, in the log (Logcat tag TC3D): when the app closes, the last line says which step it died in. */
+    private fun step(what: String) { android.util.Log.i("TC3D", what) }
 
     /** The look's dials in one place, for tuning on the device. */
     object Dials {
