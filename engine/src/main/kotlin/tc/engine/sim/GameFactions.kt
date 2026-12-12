@@ -13,16 +13,16 @@ import tc.engine.sim.GameState.Mercurial
 // ---------- Desecrated Saint auras (the Sin is carried by the aura ability) ----------
 internal fun GameState.saintsWith(aura: String) = models.filter { it.alive && aura in it.def.abilities }
 /** Seething Heat (Wrath): +1 DICE on Melee Attacks and Dash rolls within 8" of a friendly Desecrated Saint, the Saint included. */
-fun GameState.wrathAura(m: ModelState) = if (saintsWith("seething-heat").any { it.side == m.side && cheb(it.pos, m.pos) <= 8 }) 1 else 0
+fun GameState.wrathAura(m: ModelState) = if (saintsWith("seething-heat").any { it.side == m.side && within(it, m, 8) }) 1 else 0
 /** Penetrating Gaze (Lust): enemies within 4" of the Saint add no -INJURY MODIFIER from armour (IMPERVIOUS armour still counts). */
-fun GameState.lustNegates(t: ModelState) = saintsWith("penetrating-gaze").any { it.side != t.side && cheb(it.pos, t.pos) <= 4 }
+fun GameState.lustNegates(t: ModelState) = saintsWith("penetrating-gaze").any { it.side != t.side && within(it, t, 4) }
 /** Soporific Smog (Sloth): enemies within 8" of the Saint treat Minor Hit as Down. */
-fun GameState.slothAura(t: ModelState) = saintsWith("soporific-smog").any { it.side != t.side && cheb(it.pos, t.pos) <= 8 }
+fun GameState.slothAura(t: ModelState) = saintsWith("soporific-smog").any { it.side != t.side && within(it, t, 8) }
 /**
  * Maw of Comparison (Envy, p.29): an enemy within 6" of the Saint cannot charge a model that has another friendly model within 1", does not treat such a model as an
  * interposing enemy, and draws no free strike from it on a charge move (a charge never provokes one in this engine, so that part has nothing to remove).
  */
-internal fun GameState.envyBlocks(m: ModelState, t: ModelState) = saintsWith("maw-of-comparison").any { it.side != m.side && cheb(it.pos, m.pos) <= 6 } &&
+internal fun GameState.envyBlocks(m: ModelState, t: ModelState) = saintsWith("maw-of-comparison").any { it.side != m.side && within(it, m, 6) } &&
     models.any { it.side == t.side && it.id != t.id && it.onTable && near(it, t) }
 /** Places Blessing Markers (a model never holds more than 6) and returns how many were placed. */
 /** Tabot, Virtuous Rewards (Abyssinia): each time a friendly ACTION removes Blood Markers from friends, every friendly model with a Tabot gets a Blessing Marker. */
@@ -53,7 +53,7 @@ fun GameState.weregildThreshold() = when { turn <= 1 -> 100; turn == 2 -> 80; tu
 /** A model's worth in ducats; null for Mercenaries paid in Glory (neither above nor below the Threshold). */
 /** Amass Wealth (Greed): enemy models within 8" of the Saint count the Threshold as half its value. */
 fun GameState.thresholdFor(t: ModelState): Int =
-    if (saintsWith("amass-wealth").any { it.side != t.side && cheb(it.pos, t.pos) <= 8 }) weregildThreshold() / 2 else weregildThreshold()
+    if (saintsWith("amass-wealth").any { it.side != t.side && within(it, t, 8) }) weregildThreshold() / 2 else weregildThreshold()
 /**
  * Lustful (Lust, p.25): an enemy gets -1 DICE on every Success Roll while an unmuzzled Lustful Yoke Fiend is within 1" of it and the friendly Yoke Fiends within 1"
  * of the enemy (that Fiend included) outnumber the enemy's other models within 1" of it.
@@ -88,7 +88,7 @@ fun GameState.leechPenalty(e: ModelState): Int {
 /** Lanx Ciborum Exquisitorum: a model without BLACK GRAIL or DEMONIC within 8" of an enemy's bearer makes its Success Rolls Risky. */
 private fun GameState.lanxCarriers(side: Int) = models.filter { it.side == side && it.onTable && it.alive && data.gearOf(it.def).any { g -> g.id == "lanx-ciborum-exquisitorum" } }
 private fun GameState.lanxAffects(m: ModelState) = "DEMONIC" !in m.def.keywords && "BLACK GRAIL" !in m.def.keywords
-fun GameState.lanxRisky(m: ModelState) = lanxAffects(m) && lanxCarriers(1 - m.side).any { cheb(it.pos, m.pos) <= 8 }
+fun GameState.lanxRisky(m: ModelState) = lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) }
 /** A Success Roll the Lanx made Risky has failed: the activation ends. */
 internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { endAct(EndReason.RISKY_FAILED, "Irresistible Delights"); note("  Irresistible Delights: the failed Success Roll was Risky; ${name(m)}'s activation ends") } }
 /**
@@ -96,10 +96,10 @@ internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxR
  * (free strikes as for any forced move). Climbs of more than 1" and drops stop the move; Dangerous ground and Diving Charges are not simulated.
  */
 internal fun GameState.lanxPull(m: ModelState, rng: Rng) {
-    for (t in models.filter { it.onTable && it.alive && it.id != m.id && lanxAffects(it) && cheb(it.pos, m.pos) <= 8 }.sortedBy { cheb(it.pos, m.pos) }) {
+    for (t in models.filter { it.onTable && it.alive && it.id != m.id && lanxAffects(it) && within(it, m, 8) }.sortedBy { apart(it, m) }) {
         var moved = 0
         while (moved < 3 && !over && t.alive && !near(t, m) && t.status != Status.OUT) {
-            val here = cheb(t.pos, m.pos)
+            val here = cheb(t.pos, m.pos)   // the pull steps cell by cell towards the carrier
             val next = board.neighbors(t.pos).filter { n -> board.passable(n) && !crowded(n, t) && !board.dangerous(n) && !climbs(t.pos, n) && !falls(t.pos, n) && cheb(n, m.pos) < here }
                 .minWithOrNull(compareBy({ cheb(it, m.pos) }, { Math.abs(it.x - m.pos.x) + Math.abs(it.y - m.pos.y) })) ?: break
             if (!forcedStep(t, next, rng)) break
@@ -122,7 +122,7 @@ internal fun GameState.ducatValue(t: ModelState): Int? = if (t.def.baseCost == 0
 internal fun GameState.exposed(m: ModelState): Boolean =
     board.at(m.pos) == Terrain.OPEN && !coverKeyword(m) && (-1..1).none { dx -> (-1..1).any { dy -> val p = Pos(m.pos.x + dx, m.pos.y + dy); board.inBounds(p) && board.at(p).let { tt -> tt == Terrain.COVER || tt == Terrain.BLOCKER } } }
 /** Aura of Sin: an enemy model within 6" of a Desecrated Saint does not count as friendly for abilities of its own side. */
-fun GameState.underAuraOfSin(x: ModelState) = saintsWith("aura-of-sin").any { it.side != x.side && cheb(it.pos, x.pos) <= 6 }
+fun GameState.underAuraOfSin(x: ModelState) = saintsWith("aura-of-sin").any { it.side != x.side && within(it, x, 6) }
 /** Totemic: a friendly DEMONIC model activating within 1" of another friendly Desecrated Saint gains a Sin Marker. */
 internal fun GameState.totemicSin(m: ModelState) {
     if ("DEMONIC" !in m.def.keywords) return
@@ -162,7 +162,7 @@ internal fun GameState.unsummon(m: ModelState) {
 }
 
 /** The default answer to Iscariot's Rope: a costly model on its last legs (Down, or heavy with Blood Markers) with an enemy close by. */
-fun GameState.autoUnsummon(m: ModelState): Boolean = cost(m) >= 50 && (m.status == Status.DOWN || m.blood >= 4) && enemiesOf(m).any { cheb(it.pos, m.pos) <= 8 }
+fun GameState.autoUnsummon(m: ModelState): Boolean = cost(m) >= 50 && (m.status == Status.DOWN || m.blood >= 4) && enemiesOf(m).any { within(it, m, 8) }
 /** Iscariot's Rope is worth asking about: the bearer is Down or carries 3 or more Blood Markers. */
 fun GameState.inPeril(m: ModelState) = m.status == Status.DOWN || m.blood >= 3
 /** After each ACTION, the other side's rope bearers in peril may unsummon (between ACTIONS, including during another model's Activation). */

@@ -103,8 +103,9 @@ class MovementTest {
     @Test fun `charge chance follows the distance needed`() {
         val g = game(board(), "janissary" to p(2, 2), "azeb-skirmisher" to p(2 + 12, 2))
         val m = g.models[0]
-        val plan = g.chargePlan(m, g.models[1])!!                          // 12" away, 11" to cover
-        val need = plan.cost - m.def.move
+        val plan = g.chargePlan(m, g.models[1])!!                          // 12 cells apart: 10" brings the bases within 1" (p.18), 11" into contact
+        assertEquals(10, plan.need); assertEquals(11, plan.cost)
+        val need = plan.need - m.def.move
         assertEquals(if (need <= 1) 1.0 else if (need > 6) 0.0 else (7 - need) / 6.0, g.chargeChance(m, plan), 1e-9)
     }
 

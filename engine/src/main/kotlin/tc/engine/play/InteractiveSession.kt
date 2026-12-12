@@ -18,6 +18,7 @@ import tc.engine.sim.Personality
 import tc.engine.sim.Player
 import tc.engine.sim.RollEvent
 import tc.engine.sim.Pos
+import tc.engine.sim.Geometry
 import tc.engine.sim.Render
 import tc.engine.sim.Scenario
 import tc.engine.sim.Simulator
@@ -567,10 +568,10 @@ class InteractiveSession(
         val dash = if (engaged) emptySet() else g.dashCells(m, allowance, moves)
         val shoot = LinkedHashMap<Int, MutableList<String>>()
         if (!engaged) for (w in g.rangedWeapons(m)) for (e in enemies) {
-            val d = cheb(m.pos, e.pos)
-            if (w.range != null && d <= w.range && g.board.hasLos(m.pos, e.pos)) shoot.getOrPut(e.id) { mutableListOf() } += "${w.name} ${d}\""
+            val d = g.apart(m, e)
+            if (w.range != null && d <= w.range + Geometry.EPS && g.board.hasLos(m.pos, e.pos)) shoot.getOrPut(e.id) { mutableListOf() } += "${w.name} ${g.inch(d)}\""
         }
-        val charge = if (engaged) emptySet() else enemies.filter { g.board.hasLos(m.pos, it.pos) && cheb(m.pos, it.pos) <= 12 && g.chargePlan(m, it) != null }.map { it.id }.toSet()
+        val charge = if (engaged) emptySet() else enemies.filter { g.board.hasLos(m.pos, it.pos) && g.within(m, it, 12) && g.chargePlan(m, it) != null }.map { it.id }.toSet()
         val melee = if (engaged) enemies.filter { g.near(it, m) }.map { it.id }.toSet() else emptySet()
         return Preview(m.id, moves, dash, shoot, charge, melee, engaged)
     }
@@ -686,7 +687,7 @@ class InteractiveSession(
             stats = OddsView(o.pHit.toDouble(), o.pWound.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble())
             val situation = buildList {
                 add("${atk.attacker.def.name} attacks ${atk.target.def.name} with ${atk.weapon.name}" + if (atk.cost > 0) " (${atk.cost} Sin Marker${if (atk.cost == 1) "" else "s"} paid)" else "")
-                if (atk.weapon.kind == tc.engine.data.WeaponKind.RANGED) add("Distance ${cheb(atk.attacker.pos, atk.target.pos)}\" of ${atk.weapon.range}\": ${if (ctx.range == tc.engine.rules.RangeBand.LONG) "long range (beyond half)" else "short range"}")
+                if (atk.weapon.kind == tc.engine.data.WeaponKind.RANGED) add("Distance ${g.inch(g.apart(atk.attacker, atk.target))}\" of ${atk.weapon.range}\": ${if (ctx.range == tc.engine.rules.RangeBand.LONG) "long range (beyond half)" else "short range"}")
                 if (ctx.targetDown) add("The target is Down")
             }
             explain += tc.engine.rules.Explain.attack("${g.castLabel(c)}: ${atk.attacker.def.name} → ${atk.target.def.name}", situation, r, o).withBlood(g, atk.attacker, atk.weapon, atk.target, r)
@@ -840,7 +841,8 @@ class InteractiveSession(
                 val d = dive || (m.divingBonus && w.kind == tc.engine.data.WeaponKind.MELEE)
                 val ctx = g.attackContext(m, w, t, charged = charged, dive = d)
                 val (r, o) = g.cache.get(ctx)
-                val dist = cheb(m.pos, t.pos)
+                val distIn = g.apart(m, t)
+                val dist = g.inch(distIn)
                 val situation = buildList {
                     add("${m.def.name} attacks ${t.def.name} with ${w.name}")
                     if (w.kind == tc.engine.data.WeaponKind.RANGED) add("Distance $dist\" of the weapon's ${w.range}\": ${if (ctx.range == tc.engine.rules.RangeBand.LONG) "long range (beyond half)" else "short range"}")
@@ -849,7 +851,7 @@ class InteractiveSession(
                 }
                 val area = g.weaponArea(m, w, t)?.let { areaView(g, m, w, it) }
                 return Option(
-                    a, label, Render.odds(g, m, w, t, charged, d), t.id, w.name, dist,
+                    a, label, Render.odds(g, m, w, t, charged, d), t.id, w.name, Math.round(distIn).toInt(),   // whole inches for the screen until P5
                     OddsView(o.pHit.toDouble(), o.pWound.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble()),
                     r.targetHasTough && !t.toughUsed, d,
                     explain = listOf(tc.engine.rules.Explain.attack("${w.name}: ${m.def.name} → ${t.def.name}", situation, r, o).withBlood(g, m, w, t, r)) + listOfNotNull(area?.explain),
@@ -859,7 +861,7 @@ class InteractiveSession(
             val shoots = legal.filterIsInstance<Action.Shoot>().map {
                 val w = g.data.weapon(it.weaponId); val t = g.model(it.targetId)
                 val ex = it.mode == "excruciate"
-                opt(it, "Shoot ${glyph(t)} ${t.def.name} with ${w.name}${if (ex) " - Excruciate: 2 attacks, then reload" else ""} (${cheb(m.pos, t.pos)}\")", w, t).let { o -> if (ex) o.copy(weapon = "${w.name} (Excruciate)") else o }
+                opt(it, "Shoot ${glyph(t)} ${t.def.name} with ${w.name}${if (ex) " - Excruciate: 2 attacks, then reload" else ""} (${g.inch(g.apart(m, t))}\")", w, t).let { o -> if (ex) o.copy(weapon = "${w.name} (Excruciate)") else o }
             }
             val fights = legal.filterIsInstance<Action.Fight>().map {
                 val w = g.data.weapon(it.weaponId); val t = g.model(it.targetId)
@@ -874,7 +876,7 @@ class InteractiveSession(
                 val o = opt(it, "$what ${glyph(t)} ${t.def.name}$also (needs ${plan?.cost}\")" + (if (it.dive) ", risky roll" else "") + (if (g.willEvade(m, t)) ", may evade" else ""), best, t, charged = true, dive = it.dive)
                 if (plan == null) o else {
                     val tests = g.chargeTests(m, t, it.dive).map { (l, c) -> TestView(l, c, g.explainTest(m, l)) }
-                    o.copy(route = plan.cells, routeSplit = plan.cum.count { c -> c <= m.def.move }, need = plan.cost, chance = g.chargeOdds(m, t, plan), tests = tests,
+                    o.copy(route = plan.cells, routeSplit = plan.cum.count { c -> c <= m.def.move }, need = plan.need, chance = g.chargeOdds(m, t, plan), tests = tests,
                         explain = listOf(g.explainCharge(m, plan, t)) + o.explain + tests.mapNotNull { tv -> tv.explain })
                 }
             }

@@ -35,8 +35,8 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
 fun GameState.chargeTests(m: ModelState, t: ModelState, dive: Boolean): List<Pair<String, Double>> {
     val out = ArrayList<Pair<String, Double>>()
     if ("charge-of-hatred" in m.def.abilities) {
-        val closest = enemiesOf(m).filter { board.hasLos(m.pos, it.pos) }.minOfOrNull { cheb(m.pos, it.pos) }
-        if (closest != null && cheb(m.pos, t.pos) > closest) out += "CHARGE OF HATRED" to riskyChance(m)
+        val closest = enemiesOf(m).filter { board.hasLos(m.pos, it.pos) }.minOfOrNull { apart(m, it) }
+        if (closest != null && apart(m, t) > closest) out += "CHARGE OF HATRED" to riskyChance(m)
     }
     if (dive) out += "DIVING CHARGE" to riskyChance(m)
     return out
@@ -129,8 +129,8 @@ const val MASTERWORK_JEZZAIL = "masterwork-jezzail"
 
 /** Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): the enemy a Success Roll of `sum` carries the shot on to, the closest within (sum - 7)" of `t` with Line of Sight to it. */
 fun GameState.enhancedBulletsVictim(a: ModelState, t: ModelState, sum: Int): ModelState? = if (sum <= 7) null else
-    enemiesOf(a).filter { it.id != t.id && it.alive && cheb(it.pos, t.pos) <= sum - 7 && board.hasLos(t.pos, it.pos) }
-        .minWithOrNull(compareBy<ModelState>({ cheb(it.pos, t.pos) }, { it.id }))
+    enemiesOf(a).filter { it.id != t.id && it.alive && within(it, t, sum - 7) && board.hasLos(t.pos, it.pos) }
+        .minWithOrNull(compareBy<ModelState>({ apart(it, t) }, { it.id }))
 
 /** Rulebook p.24 and p.38: a BLAST weapon that is not a Grenade can target a visible point on the battlefield as well as an enemy model. */
 fun GameState.pointBlast(w: WeaponDef) = w.kind == tc.engine.data.WeaponKind.RANGED && blastRadius(w) > 0 && "GRENADE" !in w.tags && w.id != INFERNO_ATTACK
@@ -142,7 +142,7 @@ fun GameState.pointBlast(w: WeaponDef) = w.kind == tc.engine.data.WeaponKind.RAN
  */
 fun GameState.canShootPoint(m: ModelState, w: WeaponDef, at: Pos): Boolean =
     m.id == active?.id && pointBlast(w) && at.x in 0 until board.width && at.y in 0 until board.height && board.at(at) != Terrain.WALL &&
-        models.none { it.onTable && it.pos == at } && (w.range == null || cheb(m.pos, at) <= w.range) && board.hasLos(m.pos, at) &&
+        models.none { it.onTable && it.pos == at } && (w.range == null || toPoint(m, at) <= w.range + Geometry.EPS) && board.hasLos(m.pos, at) &&
         legalActions().any { it is Action.Shoot && it.weaponId == w.id && it.mode == "" }
 
 /**
@@ -160,7 +160,7 @@ fun GameState.pointShots(): List<Action.Shoot> {
         val seen = HashSet<Set<Int>>()
         val cells = enemiesOf(m).flatMap { e -> (-r..r).flatMap { dx -> (-r..r).map { dy -> Pos(e.pos.x + dx, e.pos.y + dy) } } }.distinct()
             .filter { at -> at.x in 0 until board.width && at.y in 0 until board.height && board.at(at) != Terrain.WALL && models.none { it.onTable && it.pos == at } &&
-                (w.range == null || cheb(m.pos, at) <= w.range) && board.hasLos(m.pos, at) }
+                (w.range == null || toPoint(m, at) <= w.range + Geometry.EPS) && board.hasLos(m.pos, at) }
         cells.mapNotNull { at ->
             val hit = blastHits(at, r, m).map { it.first }
             if (hit.isEmpty() || hit.any { it.side == m.side }) null else hit.map { it.id }.toSet().takeIf { seen.add(it) }?.let { at to it.size }
@@ -171,12 +171,12 @@ fun GameState.pointShots(): List<Action.Shoot> {
 
 /** The attack context of a shot at a point (Rulebook p.24): the shooter's own rules, range and height to the point; no Cover and no target's rules. */
 fun GameState.pointContext(a: ModelState, w: WeaponDef, at: Pos): tc.engine.rules.AttackContext {
-    val long = w.range != null && cheb(a.pos, at) * 2 > w.range
+    val long = w.range != null && toPoint(a, at) * 2 > w.range
     val parts = buildList<Pair<String, Int>> {
         if (lustfulPenalty(a) != 0) add("Lustful (a Yoke Fiend and its friends outnumber the attacker's side nearby)" to -1)
         if (leechPenalty(a) != 0) add("Leeching Presence (a Desecrated Saint touches the same terrain piece)" to -1)
         if ("petty-noble" in a.def.abilities && a.sin >= 3) add("Petty Noble: 3 or more Sin Markers" to 1)
-        if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && cheb(it.pos, a.pos) <= 3 }) add("Greedy (a friendly model within 3\")" to -1)
+        if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && within(it, a, 3) }) add("Greedy (a friendly model within 3\")" to -1)
         if (a.id == active?.id && act.aimed) add("Aim ACTION" to 2)
         if (board.groundAt(a.pos) - board.groundAt(at) >= 3)
             if ("marksmanship-iron-wall" in a.def.abilities) add("Elevated position (3\" or more above the point), Marksmanship of the Iron Wall (+2 instead of +1)" to 2)
@@ -371,12 +371,12 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
         else -> "Charge Bonus: roll 1D6 and add it, in inches, to the Movement"
     }
     val bonuses = chargeBonuses(m)
-    val ok = bonuses.count { b -> var total = minOf(12, if (hatred) 12 else moveStat(m) + b); if (standing) total /= 2; total >= plan.cost }
+    val ok = bonuses.count { b -> var total = minOf(12, if (hatred) 12 else moveStat(m) + b); if (standing) total /= 2; total >= plan.need }
     val notes = ArrayList<String>()
     if (plan.dive) notes += "Diving Charge: the landing is a separate Risky roll (shown below)"
     val evading = target?.let { evadeOdds(m, it) }
     if (target != null && evading != null) notes += "SKIRMISHER: ${target.def.name} is expected to evade D3\" first, leaving about ${Math.round(evading * 100)}% to reach it. The figures below are without the evade"
-    return tc.engine.rules.Explain.charge("Charge reach", plan.cost, moveStat(m), rule, 12, standing, bonuses.size, ok, notes)
+    return tc.engine.rules.Explain.charge("Charge reach", plan.need, moveStat(m), rule, 12, standing, bonuses.size, ok, notes)
 }
 
 // ---------- Blood Markers on an incoming attack: what the defending side sees before it spends the attacker's markers ----------
@@ -474,7 +474,7 @@ fun GameState.incomingAttack(a: ModelState, w: WeaponDef, t: ModelState, r: tc.e
     )
     val hitParts = if (a.inside) r.lines + tc.engine.rules.CalcLine(tc.engine.rules.Phase.HIT, tc.engine.rules.ExplainLine("Devoured: attacking its captor", a.def.name, DEVOURED_DICE, tc.engine.rules.Kind.DICE)) else r.lines
     val shown = r.copy(spec = r.spec.copy(hitNet = rows.first().hitNet), lines = hitParts)
-    val dist = cheb(a.pos, t.pos)
+    val dist = apart(a, t)
     val situation = buildList {
         add("${a.def.name} attacks ${t.def.name} with ${w.name} (${attackKind(a, w)})")
         if (w.kind == tc.engine.data.WeaponKind.RANGED) add("Distance $dist\"${w.range?.let { " of the weapon's $it\"" } ?: ""}")

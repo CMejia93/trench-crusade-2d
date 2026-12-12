@@ -110,7 +110,7 @@ fun GameState.gazeMod(m: ModelState, t: ModelState, note: Boolean = false): Int 
 
 /** The modifiers of a Necrotic Gaze Ranged Attack (Mercenaries p.13), each with its reason. */
 fun GameState.gazeParts(m: ModelState, t: ModelState): List<Pair<String, Int>> = buildList {
-    if (cheb(m.pos, t.pos) * 2 > 24) add("Long range (beyond 12\")" to -1)
+    if (apart(m, t) * 2 > 24) add("Long range (beyond 12\")" to -1)
     if (board.targetInCover(m.pos, t.pos, if (baseSizes) t.def.baseMm else 25) || coverKeyword(t)) add("Target in cover" to -1)
     if (m.id == active?.id && act.aimed) add("Aim ACTION" to 2)
     if (board.groundAt(m.pos) - board.groundAt(t.pos) >= 3) add("Elevated position" to 1)
@@ -136,9 +136,9 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     m.activated = true
     active = m
     totemicSin(m)
-    if ("superior" in m.def.abilities && models.any { it.onTable && it.alive && it.def.id.startsWith("wretched") && cheb(it.pos, m.pos) <= 18 && board.hasLos(m.pos, it.pos) }) { m.sin++; note("Superior: ${name(m)} gains a Sin Marker (${m.sin})") }
+    if ("superior" in m.def.abilities && models.any { it.onTable && it.alive && it.def.id.startsWith("wretched") && within(it, m, 18) && board.hasLos(m.pos, it.pos) }) { m.sin++; note("Superior: ${name(m)} gains a Sin Marker (${m.sin})") }
     if (sideHas(m.side, "non-pavebo") && "ELITE" in m.def.keywords && exposed(m)) { m.sin += 2; note("Non Pavebo: ${name(m)} stands exposed and gains 2 Sin Markers (${m.sin})") }
-    if (m.blood + m.blessing + m.sin >= 3 && saintsWith("amass-wealth").any { it.side == m.side && cheb(it.pos, m.pos) <= 8 }) { addBlessing(m); note("Amass Wealth: ${name(m)} activates near the Saint with 3+ markers and gains a Blessing Marker (${m.blessing})") }
+    if (m.blood + m.blessing + m.sin >= 3 && saintsWith("amass-wealth").any { it.side == m.side && within(it, m, 8) }) { addBlessing(m); note("Amass Wealth: ${name(m)} activates near the Saint with 3+ markers and gains a Blessing Marker (${m.blessing})") }
     if ("beacon-of-corruption" in m.def.abilities || "craven-vassalage-leviathan" in m.def.abilities) { m.sin++; note("Beacon of Corruption: ${name(m)} gains a Sin Marker (${m.sin})") }
     lureCaller?.let { c -> if (c.alive && c.side != m.side) { m.lured = c; lureCaller = null; note("  ${name(m)} is lured toward ${name(c)}") } }
     act = ActivationFlags()
@@ -147,7 +147,7 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     m.killsThisActivation = 0
     m.windActive = false
     // Sandstorm (Iron Wall, Banner of Desert Wind): models that start an Activation within 12" of an enemy that has the Banner (and is not Down) have 1 off their Movement.
-    m.sandstorm = enemiesOf(m).any { e -> e.onTable && e.alive && e.status != Status.DOWN && "banner-of-desert-wind" in e.def.gear && cheb(e.pos, m.pos) <= 12 }
+    m.sandstorm = enemiesOf(m).any { e -> e.onTable && e.alive && e.status != Status.DOWN && "banner-of-desert-wind" in e.def.gear && within(e, m, 12) }
     if (m.sandstorm) note("  Sandstorm: ${name(m)} starts within 12\" of the Banner of Desert Wind: -1\" Movement")
     for (e in enemiesOf(m).filter { "barbed-embrace" in it.def.abilities && it.onTable && near(it, m) }) { addBlood(m, 1, e); note("  Barbed Embrace: ${name(e)} places a Blood Marker on ${name(m)}") }
     // Spoils of Lust, Distressing Presence (Lust, p.27): one Blood Marker when an enemy activates within 1" of any carrier.
@@ -174,7 +174,7 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
         if (x > 0 && m.blood > 0 && !presenceBlocks(m)) { val n = minOf(x, m.blood); m.blood -= n; note("  REGENERATE: ${name(m)} removes $n Blood Marker(s)") }
     }
     if (m.status == Status.DOWN && m.def.baseMm <= 40 && enemiesOf(m).any { "pin" in it.def.abilities && near(it, m) }) { endAct(EndReason.STAYS_DOWN, "Pin, Lion of Jabir"); note("${name(m)} is pinned by a Lion of Jabir and cannot stand up") }
-    else if (m.status == Status.DOWN && rng != null && "ARTIFICIAL" !in m.def.keywords && enemiesOf(m).any { "horn-of-luxuria" in it.def.gear && it.onTable && it.alive && cheb(it.pos, m.pos) <= 4 } && !raptInPleasure(m, rng)) {
+    else if (m.status == Status.DOWN && rng != null && "ARTIFICIAL" !in m.def.keywords && enemiesOf(m).any { "horn-of-luxuria" in it.def.gear && it.onTable && it.alive && within(it, m, 4) } && !raptInPleasure(m, rng)) {
         endAct(EndReason.STAYS_DOWN, "Rapt in Pleasure, Horn of Luxuria"); note("  ${name(m)} cannot tear itself away from the Horn of Luxuria and stays Down")
     }
     else if (m.status == Status.DOWN) { m.status = Status.ACTIVE; act.standingUp = true; note("${name(m)} stands up") }
@@ -216,7 +216,7 @@ fun GameState.sinThreatensObjectiveHolders(courtSide: Int): Boolean {
     val pool = spellBlood(courtSide)
     return models.any { c ->
         c.onTable && c.side == courtSide && c.status != Status.OUT && injurySpells.any { (spell, info) ->
-            spell in c.def.abilities && pool >= info.first && victims.any { v -> cheb(c.pos, v.pos) <= (if (info.second < 0) c.def.move + 12 else info.second) }
+            spell in c.def.abilities && pool >= info.first && victims.any { v -> within(c, v, (if (info.second < 0) c.def.move + 12 else info.second)) }
         }
     }
 }
@@ -236,7 +236,7 @@ fun GameState.endActivation() {
         }
     }
     if (m != null && m.alive && "oppressive-brilliance" in m.def.abilities)
-        for (e in enemiesOf(m).filter { cheb(it.pos, m.pos) <= 8 }) { addBlood(e, 1, m); note("  Oppressive Brilliance: +1 Blood Marker on ${name(e)}") }
+        for (e in enemiesOf(m).filter { within(it, m, 8) }) { addBlood(e, 1, m); note("  Oppressive Brilliance: +1 Blood Marker on ${name(e)}") }
     active = null; checkTrenchRaid()
     if (m != null) { val e = settleEnd(m); lastEnd = e; activationEnded?.invoke(e) }
 }
@@ -284,17 +284,17 @@ fun GameState.legalActions(): List<Action> {
     if (!isEngaged && !act.heavyShot) reachable.forEach { out += Action.Move(it) }
     if (!act.movedOrCharged && !act.heavyShot) {
         if (!isEngaged) {
-            if (!act.shotNonAssault) for (e in enemies.filter { board.hasLos(m.pos, it.pos) && cheb(m.pos, it.pos) <= 12 }) {
+            if (!act.shotNonAssault) for (e in enemies.filter { board.hasLos(m.pos, it.pos) && within(m, it, 12) }) {
                 if (envyBlocks(m, e)) continue
                 if (chargePlan(m, e) != null) out += Action.Charge(e.id)
                 else for (x in interposers(m, e)) {
                     // Interposing Enemy Models: the enemy in the way is charged instead, even without a Line of Sight to it.
-                    if (cheb(m.pos, x.pos) <= 12 && !envyBlocks(m, x) && chargePlan(m, x) != null && out.none { it is Action.Charge && !it.dive && it.targetId == x.id && it.second < 0 }) out += Action.Charge(x.id)
+                    if (within(m, x, 12) && !envyBlocks(m, x) && chargePlan(m, x) != null && out.none { it is Action.Charge && !it.dive && it.targetId == x.id && it.second < 0 }) out += Action.Charge(x.id)
                 }
                 if (board.hasDrops && chargePlan(m, e, dive = true) != null) out += Action.Charge(e.id, dive = true)
                 if ("temporal-assassin" in m.def.abilities && !act.fought && chargePlan(m, e) != null) {
                     // Temporal Assassin: a second visible enemy within 12" with a free cell next to it.
-                    for (e2 in enemies) if (e2.id != e.id && board.hasLos(m.pos, e2.pos) && cheb(m.pos, e2.pos) <= 12 && !envyBlocks(m, e2) && landingCell(m, e2, e) != null) out += Action.Charge(e.id, second = e2.id)
+                    for (e2 in enemies) if (e2.id != e.id && board.hasLos(m.pos, e2.pos) && within(m, e2, 12) && !envyBlocks(m, e2) && landingCell(m, e2, e) != null) out += Action.Charge(e.id, second = e2.id)
                 }
             }
         } else {
@@ -315,8 +315,8 @@ fun GameState.legalActions(): List<Action> {
             if ((act.movedOrCharged || act.dashed) && isHeavy(m, w)) continue
             if ((act.charged || act.fought) && !isAssault(w)) continue   // only an ASSAULT weapon can Shoot after a Charge or Fight ACTION
             for (t in enemies) {
-                val d = cheb(m.pos, t.pos)
-                if (w.range != null && d <= w.range && board.hasLos(m.pos, t.pos)) {
+                val d = apart(m, t)
+                if (w.range != null && d <= w.range + Geometry.EPS && board.hasLos(m.pos, t.pos)) {
                     out += Action.Shoot(t.id, w.id)
                     // Excruciate (compendium p.8) is the player's choice, made before the attack, and needs STRONG or contact with a friendly model.
                     if (canExcruciate(m, w)) out += Action.Shoot(t.id, w.id, "excruciate")
@@ -338,7 +338,7 @@ fun GameState.legalActions(): List<Action> {
     if (lure != null && lure.alive && !act.movedOrCharged) {
         // Call of the Flesh: the first ACTION must be a Move, Charge or Retreat toward the caster.
         val charges = out.filter { it is Action.Charge && it.targetId == lure.id }
-        val forced = if (charges.isNotEmpty() && cheb(m.pos, lure.pos) <= 12) charges.filter { !(it as Action.Charge).dive }.ifEmpty { charges }
+        val forced = if (charges.isNotEmpty() && within(m, lure, 12)) charges.filter { !(it as Action.Charge).dive }.ifEmpty { charges }
         else {
             fun dest(a: Action) = when (a) { is Action.Move -> a.to; is Action.Retreat -> a.to; else -> null }
             val moves = out.filter { dest(it) != null }
@@ -350,8 +350,8 @@ fun GameState.legalActions(): List<Action> {
     out += castOptions(m)
     if ("hateful" in m.def.abilities && !isEngaged && !act.movedOrCharged) {
         // Hateful: must charge the closest enemy that is not Demonic or Black Grail, if one is within 12" and visible.
-        val prey = enemies.filter { cheb(m.pos, it.pos) <= 12 && board.hasLos(m.pos, it.pos) && "DEMONIC" !in it.def.keywords && "BLACK GRAIL" !in it.def.keywords }
-            .minByOrNull { cheb(m.pos, it.pos) }
+        val prey = enemies.filter { within(m, it, 12) && board.hasLos(m.pos, it.pos) && "DEMONIC" !in it.def.keywords && "BLACK GRAIL" !in it.def.keywords }
+            .minByOrNull { apart(m, it) }
         if (prey != null) {
             val forced = out.filter { it is Action.Charge && it.targetId == prey.id }
             if (forced.isNotEmpty()) return forced
@@ -359,10 +359,10 @@ fun GameState.legalActions(): List<Action> {
     }
     if ("wrathful" in m.def.abilities && !isEngaged && act.taken == 0 && !act.movedOrCharged) {
         // Wrathful (Wrath, p.36): more than 1" from every enemy with one within 12" in Line of Sight, the first ACTION is a Charge at the closest enemy.
-        val seen = enemies.filter { cheb(m.pos, it.pos) <= 12 && board.hasLos(m.pos, it.pos) }
+        val seen = enemies.filter { within(m, it, 12) && board.hasLos(m.pos, it.pos) }
         if (seen.isNotEmpty()) {
-            val d = enemies.minOf { cheb(m.pos, it.pos) }
-            val prey = enemies.filter { cheb(m.pos, it.pos) == d }.map { it.id }.toSet()
+            val d = enemies.minOf { apart(m, it) }
+            val prey = enemies.filter { apart(m, it) == d }.map { it.id }.toSet()
             val forced = out.filter { it is Action.Charge && it.targetId in prey }
             if (forced.isNotEmpty()) return forced
         }

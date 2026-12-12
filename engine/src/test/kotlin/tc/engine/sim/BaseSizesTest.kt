@@ -42,7 +42,7 @@ class BaseSizesTest {
         assertTrue(g.crowded(p(11, 4), small) && g.crowded(p(13, 5), small) && !g.crowded(p(10, 4), small))
         val plan = g.chargePlan(small, big)!!
         assertEquals(2, cheb(plan.cells.last(), big.pos), "the charger stops where the bases touch")
-        assertTrue(g.moveCells(small, 12).none { cheb(it, big.pos) <= 2 }, "a Move cannot end in contact with an enemy")
+        assertTrue(g.moveCells(small, 12).none { g.touch(it, small, big) }, "a Move cannot end within 1\" of an enemy (p.17), measured between the bases")
         assertTrue(g.moveCells(small, 12).contains(p(9, 4)))
     }
 

@@ -486,7 +486,7 @@ class CourtPowersTwoTest {
 
     @Test
     fun `slavemaster sacrifices or commands a yoke fiend within 18 inches`() {
-        val g = game(Triple(0, "sorcerer+slavemaster", p(2, 2)), Triple(0, "yoke-fiend", p(10, 2)), Triple(1, "azeb-skirmisher", p(12, 2)))
+        val g = game(Triple(0, "sorcerer+slavemaster", p(2, 2)), Triple(0, "yoke-fiend", p(10, 2)), Triple(1, "azeb-skirmisher", p(13, 2)))   // the Fiend is not within 1" of the Azeb (1.88")
         g.models[0].sin = 1
         val casts = g.legalActions().filterIsInstance<Action.Cast>().filter { it.spell == "slavemaster" }
         assertTrue(casts.any { it.cmd == "sacrifice" } && casts.any { it.cmd == "move" } && true)

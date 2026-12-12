@@ -110,7 +110,7 @@ object Deployment {
             val b = g.board
             val edge = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
                 (p.x == 0 || p.y == 0 || p.x == b.width - 1 || p.y == b.height - 1) && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) &&
-                    deployed.none { f -> f.side != m.side && cheb(p, f.pos) < 8 }
+                    deployed.none { f -> f.side != m.side && g.gapIn(m, p, f, f.pos) < 8 - Geometry.EPS }
             }
             return zone.toSet() + edge
         }
@@ -122,14 +122,14 @@ object Deployment {
         // Hallucinogen Disguise (Alamut, Art of Assassination): at least 8" from every enemy, but every other INFILTRATOR restriction is ignored.
         if (g.hasKit(m, "hallucinogen-disguise")) {
             val free = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-                b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) && foes.all { f -> cheb(p, f.pos) >= 8 }
+                b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) && foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS }
             }
             if (free.isNotEmpty()) return free.toSet() + own
         }
         val cells = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
             b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) &&
-                foes.all { f -> cheb(p, f.pos) >= 8 && !b.hasLos(p, f.pos) } &&
-                (p in own || scouts.none { f -> cheb(p, f.pos) < 16 })
+                foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS && !b.hasLos(p, f.pos) } &&
+                (p in own || scouts.none { f -> g.gapIn(m, p, f, f.pos) < 16 - Geometry.EPS })
         }
         if (cells.isNotEmpty()) return cells.toSet() + own
         // No legal infiltrator cell: up to 6" outside the Deployment Zone (1.1).

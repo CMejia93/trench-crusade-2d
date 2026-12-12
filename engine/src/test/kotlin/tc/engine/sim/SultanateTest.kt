@@ -88,8 +88,9 @@ class SultanateTest {
             g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
             return g.moveStat(g.models[0])
         }
-        assertEquals(5, move(12))
-        assertEquals(6, move(13))
+        // measured between the bases (Rulebook p.15): a 25mm Azeb and a 32mm Yüzbaşı, 1.12" of radii
+        assertEquals(5, move(13), "11.88\" between the bases")
+        assertEquals(6, move(14), "12.88\" between the bases")
         assertEquals(6, move(5, bannerDown = true), "not while the Banner's bearer is Down")
         // the bearer's own side is not slowed
         val g = game(Triple(0, m("yuzbasi+banner-of-desert-wind"), p(2, 2)), Triple(0, m("azeb-skirmisher"), p(4, 2)), Triple(1, m("azeb-skirmisher"), p(20, 2)))
@@ -188,9 +189,10 @@ class SultanateTest {
             g.models[1].blood = 2; if (down) g.models[1].status = Status.DOWN
             return g.legalActions().any { it is Action.Cast && it.spell == "ilm-al-mizan" && it.targetId == 1 }
         }
-        assertTrue(offered(p(10, 3), null), "5\" away")
-        assertTrue(offered(p(11, 3), null), "6\" away")
-        assertFalse(offered(p(12, 3), null), "7\" away")
+        // measured between the bases (Rulebook p.15): a 32mm Alchemist and a 50mm Lion, 0.63" + 0.98" from their centres
+        assertTrue(offered(p(10, 3), null), "3.39\" between the bases")
+        assertTrue(offered(p(12, 3), null), "5.39\" between the bases")
+        assertFalse(offered(p(13, 3), null), "6.39\" between the bases")
         assertFalse(offered(p(10, 3), p(6, 4)), "the Alchemist is within 1\" of an enemy")
     }
 
@@ -233,7 +235,8 @@ class SultanateTest {
         val foe = g.models.first { it.side == 1 }
         foe.pos = Pos(g.board.width - 2, 3); g.deployedModels += foe
         val cells = Deployment.allowedCells(g, g.models.first { it.side == 0 })
-        assertTrue(cells.isNotEmpty() && cells.all { Math.max(Math.abs(it.x - foe.pos.x), Math.abs(it.y - foe.pos.y)) >= 8 || it.x in 0..2 })
+        val assassin = g.models.first { it.side == 0 }
+        assertTrue(cells.isNotEmpty() && cells.all { g.gapIn(assassin, it, foe, foe.pos) >= 8 - Geometry.EPS || it.x in 0..2 }, "8\" between the bases (Rulebook p.15)")
         assertTrue(cells.any { it.x > 3 }, "not tied to its own zone")
     }
 

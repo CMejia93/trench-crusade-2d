@@ -309,12 +309,40 @@ class GameState(
 
     /** Base sizes (see [Sizes]): off, every model is one cell and all distances are as on the plain grid. */
     var baseSizes = true
-    /** Cells between the centres of two models when their bases touch. */
+    /** Cells between the centres of two models when their bases touch (placement only, until P3 of docs/tabletop-movement-v1.1.md). */
     fun clearance(a: ModelState, b: ModelState): Int = if (baseSizes) Sizes.clearance(a.def.baseMm, b.def.baseMm) else 1
-    /** Bases in contact or within the one inch of engagement: what the plain grid called "adjacent". */
-    fun near(a: ModelState, b: ModelState): Boolean = cheb(a.pos, b.pos) <= clearance(a, b)
-    /** Would a model `m` standing on cell `c` touch `e`? (the cell-based twin of [near]) */
-    fun touch(c: Pos, m: ModelState, e: ModelState): Boolean = cheb(c, e.pos) <= clearance(m, e)
+
+    // ---------- measuring (Rulebook p.15: from the bases; see sim/Geometry.kt) ----------
+    /** A model's base radius in inches (every model counts as 25mm with base sizes off). */
+    fun rad(m: ModelState): Double = Geometry.radius(if (baseSizes) m.def.baseMm else 25)
+    /** Inches between the nearest points of the bases of `a` standing on `pa` and `b` standing on `pb`, height included (models stand on cell centres until P3). */
+    fun gapIn(a: ModelState, pa: Pos, b: ModelState, pb: Pos): Double =
+        Geometry.edgeDistance(Pt.centreOf(pa), rad(a), standing(pa), Pt.centreOf(pb), rad(b), standing(pb))
+    /** The height a model standing on cell `p` stands at, in inches (0 off the table). */
+    fun standing(p: Pos): Double = if (board.inBounds(p)) board.heightAt(p).toDouble() else 0.0
+    /** Inches between the bases of two models where they stand. */
+    fun apart(a: ModelState, b: ModelState): Double = gapIn(a, a.pos, b, b.pos)
+    /** Rulebook p.15, "Within": the bases are at most `n` inches apart. */
+    fun within(a: ModelState, b: ModelState, n: Number): Boolean = apart(a, b) <= n.toDouble() + Geometry.EPS
+    /** [within] for `a` standing on `pa` and `b` on `pb`. */
+    fun withinAt(a: ModelState, pa: Pos, b: ModelState, pb: Pos, n: Number): Boolean = gapIn(a, pa, b, pb) <= n.toDouble() + Geometry.EPS
+    /** Inches from the base of `m` (standing on `from`) to a point on the battlefield (the centre of cell `p`). */
+    fun toPoint(m: ModelState, p: Pos, from: Pos = m.pos): Double = Geometry.pointToBase(Pt.centreOf(p), Pt.centreOf(from), rad(m))
+    /** Inches from the base of `m` (standing on `from`) to the nearest point of terrain cell `c` (a terrain piece is measured to its nearest part, p.15). */
+    fun toCell(m: ModelState, c: Pos, from: Pos = m.pos): Double = Geometry.baseToCell(Pt.centreOf(from), rad(m), c)
+    /** Rulebook p.24, BLAST: from the centre of the target (cell `c`, at its height) to the nearest point of the base of `o`, height included. */
+    fun blastReach(c: Pos, o: ModelState): Double = Geometry.blastDistance(Pt.centreOf(c), board.heightAt(c).toDouble(), Pt.centreOf(o.pos), rad(o), board.heightAt(o.pos).toDouble())
+    /** A distance for logs and the screen: inches with one decimal ("4.5", "12"). */
+    fun inch(d: Double): String = (Math.round(d * 10) / 10.0).let { if (it == Math.floor(it)) it.toLong().toString() else it.toString() }
+    /**
+     * Base contact on the cell grid (until P3 of docs/tabletop-movement-v1.1.md): `m` on cell `c` is as close to `e` as bases may stand ([clearance]).
+     * A charge moves into base contact (Rulebook p.18) and succeeds if it ends within 1" ([touch]).
+     */
+    fun contact(c: Pos, m: ModelState, e: ModelState): Boolean = cheb(c, e.pos) <= clearance(m, e)
+    /** Bases in contact or within 1": engagement (Rulebook pp.17-18). */
+    fun near(a: ModelState, b: ModelState): Boolean = within(a, b, 1)
+    /** Would a model `m` standing on cell `c` be within 1" of `e`? (the cell-based twin of [near]) */
+    fun touch(c: Pos, m: ModelState, e: ModelState): Boolean = withinAt(m, c, e, e.pos, 1)
     /** Whether `m` cannot stand on `p` because its base would overlap another model's (a model already overlapping may still step away; models not yet deployed, at x = -1, take no room). */
     fun crowded(p: Pos, m: ModelState, only: (ModelState) -> Boolean = { true }): Boolean = models.any { o ->
         only(o) && o.onTable && o.pos.x >= 0 && o !== m && cheb(p, o.pos) < clearance(m, o) && !(m.onTable && m.pos.x >= 0 && cheb(m.pos, o.pos) < clearance(m, o) && cheb(p, o.pos) >= cheb(m.pos, o.pos))
@@ -322,13 +350,13 @@ class GameState(
     /** The cells around `centre` within `k` cells, the centre excluded: where a model could stand to touch a base `k` cells from its middle. */
     fun ring(centre: Pos, k: Int): List<Pos> = (-k..k).flatMap { dx -> (-k..k).map { dy -> Pos(centre.x + dx, centre.y + dy) } }.filter { it != centre && board.inBounds(it) }
     /** A friendly model (itself included) within 4" carries a Musical Instrument. */
-    fun nearInstrument(m: ModelState) = models.any { it.side == m.side && it.status != Status.OUT && "musical-instrument" in it.def.gear && cheb(it.pos, m.pos) <= 4 }
+    fun nearInstrument(m: ModelState) = models.any { it.side == m.side && it.status != Status.OUT && "musical-instrument" in it.def.gear && within(it, m, 4) }
     /** Glory Lost (Yoke Fiend): +1 DICE on melee attacks while friendly Yoke Fiends hold 3+ Sin Markers between them. */
     fun gloryLost(m: ModelState) =
         if ("glory-lost" in m.def.abilities && models.filter { it.alive && it.side == m.side && "glory-lost" in it.def.abilities }.sumOf { it.sin } >= 3) 1 else 0
     /** Goaded Forth (Wretched): +1 DICE on Dash rolls with a friendly Yoke Fiend within 8" and in line of sight. */
     fun goadedForth(m: ModelState) =
-        if ("goaded-forth" in m.def.abilities && models.any { it.alive && it.side == m.side && it.def.id.startsWith("yoke-fiend") && cheb(it.pos, m.pos) <= 8 && board.hasLos(m.pos, it.pos) }) 1 else 0
+        if ("goaded-forth" in m.def.abilities && models.any { it.alive && it.side == m.side && it.def.id.startsWith("yoke-fiend") && within(it, m, 8) && board.hasLos(m.pos, it.pos) }) 1 else 0
 
     // 1.1: the per-sin auras (Wrath, Envy, Lust, Pride, Sloth, Gluttony, Greed) are replaced by Aura of Sin on every Desecrated Saint.
     /** Court Sin warbands (October Rules Review): the abilities of a side, for the rules a whole warband has. */
@@ -386,8 +414,10 @@ class GameState(
     internal var resolvingFight = false
     // ---------- pathing ----------
     /** A route: the cells entered after the start, the cumulative movement spent on each, and whether it ends in a Diving Charge. */
-    class Plan(val cells: List<Pos>, val cum: List<Int>, val dive: Boolean = false) {
+    class Plan(val cells: List<Pos>, val cum: List<Int>, val dive: Boolean = false, val reachAt: Int = -1) {
         val cost get() = cum.lastOrNull() ?: 0
+        /** For a charge: the movement that brings the charger within 1" of its target (a success, Rulebook p.18); the route itself goes on into base contact. */
+        val need get() = if (reachAt in cum.indices) cum[reachAt] else cost
     }
 
     /** The side that makes the first Activation of the turn: the one with the Initiative, unless it chose to let the other go first. */

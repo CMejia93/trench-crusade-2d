@@ -18,10 +18,10 @@ import tc.engine.rules.Resolver
 
 /** Onward Christian Soldiers: friendly NEW ANTIOCH models within 8" of a Trench Cleric have NEGATE FEAR. */
 private fun GameState.onwardAura(m: ModelState) = "NEW ANTIOCH" in m.def.keywords &&
-    models.any { it.side == m.side && it.status != Status.OUT && "onward-christian-soldiers" in it.def.abilities && cheb(it.pos, m.pos) <= 8 }
+    models.any { it.side == m.side && it.status != Status.OUT && "onward-christian-soldiers" in it.def.abilities && within(it, m, 8) }
 /** Bagpipes: friendly models within 8" of a model carrying them have NEGATE FEAR. */
 private fun GameState.bagpipesAura(m: ModelState) =
-    models.any { it.side == m.side && it.status != Status.OUT && it.onTable && cheb(it.pos, m.pos) <= 8 && data.gearOf(it.def).any { g -> "BAGPIPES" in g.tags } }
+    models.any { it.side == m.side && it.status != Status.OUT && it.onTable && within(it, m, 8) && data.gearOf(it.def).any { g -> "BAGPIPES" in g.tags } }
 /** The weapons a Fight ACTION can use: Melee Weapons, and PISTOLs (a single Ranged Attack within 1" in place of a Melee Attack). */
 fun GameState.fightWeapons(m: ModelState): List<WeaponDef> {
     val all = meleeWeapons(m) + (if (m.def.ranged == null) emptyList() else data.weaponsOf(m.def).filter { it.kind == WeaponKind.RANGED && "PISTOL" in it.tags && it.id !in m.usedUp })
@@ -63,18 +63,18 @@ private fun GameState.critParts(a: ModelState, w: WeaponDef, t: ModelState): Lis
 /** `infernoPaid`: the Sin Markers paid for a Burning Inferno (its AP and IGNORE ARMOUR depend on them); the cast being resolved by default, any number for a preview. `infernoDirectHit`: `t` is the model the Burning Inferno hits directly (Court p.11: only that model gets IGNORE ARMOUR at 3 markers). */
 fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, infernoPaid: Int = infernoCost, infernoDirectHit: Boolean = t.id == infernoDirect): AttackContext {
     val ranged = w.kind == WeaponKind.RANGED
-    val long = ranged && w.range != null && cheb(aPos, tPos) * 2 > w.range
+    val long = ranged && w.range != null && gapIn(a, aPos, t, tPos) * 2 > w.range
     val parts = buildList<Pair<String, Int>> {
         if (lustfulPenalty(a) != 0) add("Lustful (a Yoke Fiend and its friends outnumber the attacker's side nearby)" to -1)
         if (leechPenalty(a) != 0) add("Leeching Presence (a Desecrated Saint touches the same terrain piece)" to -1)
         // Slothful (Sloth, p.39): +1 DICE on Melee and Ranged Attacks against a target that has Activated this Turn.
         if ("slothful" in a.def.abilities && t.activated) add("Slothful: the target has Activated this Turn" to 1)
         // Tawdry Finery, Most Conspicuous (Gluttony, p.35): -1 DICE on Ranged Attacks against a friend of the wearer within 3" of it (the wearer itself is not counted, as with Queen's Bones).
-        if (ranged && models.any { it.side == t.side && it.id != t.id && it.onTable && it.alive && cheb(it.pos, tPos) <= 3 && data.gearOf(it.def).any { g -> g.id == "tawdry-finery" } }) add("Tawdry Finery: the target stands within 3\" of one" to -1)
+        if (ranged && models.any { it.side == t.side && it.id != t.id && it.onTable && it.alive && withinAt(it, it.pos, t, tPos, 3) && data.gearOf(it.def).any { g -> g.id == "tawdry-finery" } }) add("Tawdry Finery: the target stands within 3\" of one" to -1)
         // Petty Noble (Envy, p.28): +1 DICE on attacks by a Hell Knight holding 3 or more Sin Markers.
         if ("petty-noble" in a.def.abilities && a.sin >= 3) add("Petty Noble: 3 or more Sin Markers" to 1)
         // Greedy (Greed, p.20): -1 DICE on every attack while another friendly model is within 3".
-        if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && cheb(it.pos, aPos) <= 3 }) add("Greedy (a friendly model within 3\")" to -1)
+        if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && withinAt(it, it.pos, a, aPos, 3) }) add("Greedy (a friendly model within 3\")" to -1)
         // Queen's Bones (Greed, p.23): +1 DICE against a model worth the Weregild Threshold or more, from a model within 1" of a carrier.
         if (aboveThreshold(t) && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && "queens-bones" in it.def.gear && near(it, a) }) add("Queen's Bones: Indentured Computation (target worth ${thresholdFor(t)} or more)" to 1)
         if (!ranged) {
@@ -83,7 +83,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
             if (a.id == active?.id && act.snapTarget == t.id) add("Snap Shut (Jaws of Iron)" to 1)
         }
         if (!ranged && "chewa" in a.def.abilities) {
-            val friends = models.count { it.side == a.side && it.id != a.id && it.onTable && cheb(it.pos, tPos) <= clearance(it, t) }
+            val friends = models.count { it.side == a.side && it.id != a.id && it.onTable && withinAt(it, it.pos, t, tPos, 1) }
             if (friends > 0) add("Chewa: ${minOf(2, friends)} other friendly model(s) within 1\" of the target" to minOf(2, friends))
         }
         if (!ranged && t.id == retreatingId && "hit-and-run" in t.def.abilities) add("Hit & Run Tactics: the target is making a Retreat" to -1)
@@ -91,15 +91,15 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         // Stealth Generator (Death Commando, Heretic Legions p.9): -1 DICE to Ranged Attacks that target it
         if (ranged && "stealth-generator" in t.def.abilities) add("Stealth Generator (Death Commando)" to -1)
         // Sinister Whispers (Urn of the Bitter Ashes, Dirge of the Lost Hegemon p.18): -1 DICE to Ranged Attacks against the bearer or a model within 3" of it
-        if (ranged && models.any { it.side == t.side && it.onTable && it.alive && "urn-of-bitter-ashes" in it.def.gear && cheb(it.pos, tPos) <= 3 }) add("Sinister Whispers (Urn of the Bitter Ashes)" to -1)
+        if (ranged && models.any { it.side == t.side && it.onTable && it.alive && "urn-of-bitter-ashes" in it.def.gear && withinAt(it, it.pos, t, tPos, 3) }) add("Sinister Whispers (Urn of the Bitter Ashes)" to -1)
         // Mist-Shrouded (Abyssal Commando, Naval Raiders p.23): the same -1 DICE
         if (ranged && "mist-shrouded" in t.def.abilities) add("Mist-Shrouded (Abyssal Commando)" to -1)
         // Unholy Hymns (Chorister, Heretic Legions p.9): -1 DICE to Success Rolls of enemy models within 8" of a Chorister
         // Mounting Madness (Drowned Choir, Naval Raiders p.36): +4" while another friendly Chorister or the Leviathal Chorus is within 8"
-        fun hymns(c: ModelState) = 8 + (if ("mounting-madness" in c.def.abilities && models.any { o -> o.id != c.id && o.side == c.side && o.onTable && o.alive && ("drowned-chorister" == o.def.id || "leviathal-chorus" in o.def.abilities) && cheb(o.pos, c.pos) <= 8 }) 4 else 0)
-        if (models.any { it.side != a.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && cheb(it.pos, aPos) <= hymns(it) }) add("Unholy Hymns (an enemy Chorister within 8\")" to -1)
+        fun hymns(c: ModelState) = 8 + (if ("mounting-madness" in c.def.abilities && models.any { o -> o.id != c.id && o.side == c.side && o.onTable && o.alive && ("drowned-chorister" == o.def.id || "leviathal-chorus" in o.def.abilities) && within(o, c, 8) }) 4 else 0)
+        if (models.any { it.side != a.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && withinAt(it, it.pos, a, aPos, hymns(it)) }) add("Unholy Hymns (an enemy Chorister within 8\")" to -1)
         // A Wretched Chorus (Drowned Choir, p.36): Melee +1 DICE instead of +0 within 8" of a friendly Drowned Chorister or the Leviathal Chorus
-        if (!ranged && "wretched-chorus" in a.def.abilities && models.any { it.side == a.side && it.onTable && it.alive && it.def.id == "drowned-chorister" && cheb(it.pos, aPos) <= 8 })
+        if (!ranged && "wretched-chorus" in a.def.abilities && models.any { it.side == a.side && it.onTable && it.alive && it.def.id == "drowned-chorister" && withinAt(it, it.pos, a, aPos, 8) })
             add("A Wretched Chorus (a Drowned Chorister within 8\")" to 1)
         // Feeding Frenzy (Leviathan Shoal, p.38): +1 DICE per model with BLOOD MARKERS within 1" of the attacker, up to +3
         if (!ranged && "feeding-frenzy" in a.def.abilities) {
@@ -108,7 +108,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         }
         // Overwhelming Horde (Grail Thrall, Black Grail p.13): +1 DICE in melee per other friendly model within 3"
         if (!ranged && "overwhelming-horde" in a.def.abilities) {
-            val n = models.count { it.id != a.id && it.side == a.side && it.onTable && it.alive && cheb(it.pos, aPos) <= 3 }
+            val n = models.count { it.id != a.id && it.side == a.side && it.onTable && it.alive && withinAt(it, it.pos, a, aPos, 3) }
             if (n > 0) add("Overwhelming Horde: $n other friendly model(s) within 3\"" to n)
         }
         // Slow and Creeping (Trench Ghosts, Heretic Legions p.14): -1 DICE to attacks against an enemy that is making a Retreat
@@ -137,7 +137,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
             // Punishing Millstones (Procession p.11): +1 INJURY DICE in melee against a Down target, +2 with a Blessed Millstone (p.16)
             (if (!ranged && t.status == Status.DOWN && "punishing-millstones" in a.def.abilities) listOf((if ("blessed-millstone" in a.def.gear) "Punishing Millstones, Blessed Millstone: the target is Down" else "Punishing Millstones: the target is Down") to (if ("blessed-millstone" in a.def.gear) 2 else 1)) else emptyList()) +
             // Barbed Wire Banshee (Trench Ghosts, p.14): +1 INJURY DICE for enemy models within 8" of it; Semi-corporeal: -1 INJURY DICE from Ranged Attacks
-            (if (models.any { it.side != t.side && it.onTable && it.alive && "barbed-wire-banshee-aura" in it.def.abilities && cheb(it.pos, tPos) <= 8 }) listOf("Barbed Wire Banshee (an enemy Banshee within 8\" of the target)" to 1) else emptyList()) +
+            (if (models.any { it.side != t.side && it.onTable && it.alive && "barbed-wire-banshee-aura" in it.def.abilities && withinAt(it, it.pos, t, tPos, 8) }) listOf("Barbed Wire Banshee (an enemy Banshee within 8\" of the target)" to 1) else emptyList()) +
             // Undead Fortitude (Black Grail pp.10-15): -1 INJURY DICE unless FIRE; Corpulent (Amalgam, p.16): -2 INJURY DICE
             (if ("undead-fortitude" in t.def.abilities && "FIRE" !in w.tags) listOf("Undead Fortitude (no FIRE)" to -1) else emptyList()) +
             (if ("corpulent" in t.def.abilities) listOf("Corpulent (Amalgam)" to -2) else emptyList()) +
@@ -167,7 +167,7 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w: WeaponDef
     if ("CONSUMABLE" in w.tags) m.usedUp += w.id
     if (w.id == "flame-cannon") { greekFire(m, original, w, rng); return }
     var target = original
-    note("${name(m)} shoots ${name(original)} with ${w.name} (${cheb(m.pos, original.pos)}\"${if (w.range != null) " of ${w.range}\"" else ""})")
+    note("${name(m)} shoots ${name(original)} with ${w.name} (${inch(apart(m, original))}\"${if (w.range != null) " of ${w.range}\"" else ""})")
     val friends = alliesOf(m).filter { near(it, original) }
     var strayFail = false
     // Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): no D6 to see if a friendly model is hit.
@@ -175,7 +175,7 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w: WeaponDef
     if (friends.isNotEmpty() && !(w.id == "vengeful-scripture" && near(m, original)) && w.id != MASTERWORK_JEZZAIL && rng.d6() <= 3) {
         // Shooting into Melee (rulebook p.20): on a 1-3 the SHOOTER picks another of its own models within 1" of the enemy that it can see and reach
         // with this weapon; if there is none, the Ranged Attack is a Failure.
-        val options = friends.filter { f -> board.hasLos(m.pos, f.pos) && (w.range == null || cheb(m.pos, f.pos) <= w.range) }
+        val options = friends.filter { f -> board.hasLos(m.pos, f.pos) && (w.range == null || within(m, f, w.range)) }
         if (options.isEmpty()) { strayFail = true; note("  shot into melee: no friendly model within reach to take the shot - the attack fails") }
         else {
             val pick = choosers[m.side]?.strayShot(this, m, w, original, options)?.takeIf { p -> options.any { it.id == p.id } }
@@ -193,8 +193,8 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w: WeaponDef
         if (i > 0 && !tgt.alive) {
             // AUTOMATIC: later attacks may pick a model within 6" of the others (not with FOCUSED FIRE).
             if ("FOCUSED FIRE" in w.tags) break
-            tgt = enemiesOf(m).filter { cheb(it.pos, original.pos) <= 6 && w.range != null && cheb(m.pos, it.pos) <= w.range && board.hasLos(m.pos, it.pos) }
-                .minByOrNull { cheb(m.pos, it.pos) } ?: break
+            tgt = enemiesOf(m).filter { within(it, original, 6) && w.range != null && within(m, it, w.range) && board.hasLos(m.pos, it.pos) }
+                .minByOrNull { apart(m, it) } ?: break
         }
         val hit = if (radius > 0) { blast(m, w, tgt, radius, rng); null } else resolveAttack(m, w, tgt, rng)
         if (hit == true && w.id == MASTERWORK_JEZZAIL) enhancedBullets(m, w, tgt, lastHitSum, rng)
@@ -219,7 +219,7 @@ private fun GameState.enhancedBullets(a: ModelState, w: WeaponDef, t: ModelState
 
 /** The cells a Flame Cannon's stream crosses: a straight line from the attacker through the target, up to 12", stopped by a wall or a taller piece. */
 fun GameState.flameLine(a: ModelState, t: ModelState): List<Pos> {
-    val d = maxOf(1, cheb(a.pos, t.pos))
+    val d = maxOf(1, cheb(a.pos, t.pos))   // a direction on the grid, not a measurement
     val reach = 12
     val end = Pos((a.pos.x + Math.round((t.pos.x - a.pos.x).toDouble() * reach / d)).toInt().coerceIn(0, board.width - 1),
                   (a.pos.y + Math.round((t.pos.y - a.pos.y).toDouble() * reach / d)).toInt().coerceIn(0, board.height - 1))
@@ -242,7 +242,7 @@ fun GameState.greekFireVictims(a: ModelState, t: ModelState): List<ModelState> {
 
 /** Greek Fire: no Success Roll; every model the stream touches takes an Injury Roll. */
 private fun GameState.greekFire(m: ModelState, t: ModelState, w: WeaponDef, rng: Rng) {
-    note("${name(m)} shoots ${name(t)} with ${w.name} (${cheb(m.pos, t.pos)}\" of ${w.range}\")")
+    note("${name(m)} shoots ${name(t)} with ${w.name} (${inch(apart(m, t))}\" of ${w.range}\")")
     val victims = greekFireVictims(m, t)
     if (victims.isEmpty()) note("  the stream finds nothing")
     for (v in victims) if (!over && v.alive) { if (v.side == m.side) note("  Greek Fire: friendly ${name(v)} is caught in the flames"); resolveAttack(m, w, v, rng, skipHit = true) }
@@ -253,7 +253,7 @@ private fun GameState.blastVictims(c: Pos, radius: Int, a: ModelState): List<Mod
 
 /** [blastVictims] with the reason each model is hit: inside the radius (BLAST) or a friend of the attacker within 1" of an enemy hit (NEAR_FRIEND). */
 internal fun GameState.blastHits(c: Pos, radius: Int, a: ModelState): List<Pair<ModelState, AreaRole>> {
-    val inside = models.filter { it.onTable && cheb(it.pos, c) <= radius && (cheb(it.pos, c) == 0 || board.hasLos(c, it.pos)) }
+    val inside = models.filter { it.onTable && blastReach(c, it) <= radius + Geometry.EPS && (it.pos == c || board.hasLos(c, it.pos)) }
     val enemiesHit = inside.filter { it.side != a.side }
     val extra = models.filter { it.onTable && it.side == a.side && it !in inside && enemiesHit.any { e -> near(e, it) } }
     return inside.map { it to AreaRole.BLAST } + extra.map { it to AreaRole.NEAR_FRIEND }
@@ -284,14 +284,14 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
     if (isHeavy(m, w)) act.heavyShot = true
     if ("CONSUMABLE" in w.tags) m.usedUp += w.id
     val radius = blastRadius(w)
-    note("${name(m)} shoots ${w.name} at a point on the battlefield, ${at.x},${at.y} (${cheb(m.pos, at)}\"${if (w.range != null) " of ${w.range}\"" else ""})")
+    note("${name(m)} shoots ${w.name} at a point on the battlefield, ${at.x},${at.y} (${inch(toPoint(m, at))}\"${if (w.range != null) " of ${w.range}\"" else ""})")
     val (resolved, _) = cache.get(pointContext(m, w, at))
     val spec = resolved.spec
     val title = "${w.name} -> point ${at.x},${at.y}"
     var net = spec.hitNet
     rollNotes.clear()
     // The opponent may still spend the shooter's Blood Markers on the Success Roll; its prompt names the enemy closest to the point.
-    val rep = enemiesOf(m).minByOrNull { cheb(it.pos, at) }
+    val rep = enemiesOf(m).minByOrNull { toPoint(it, at) }
     val cap = if (rep == null) 0 else bloodSpendCap(m, w, rep, spec)
     if (rep != null && cap > 0) {
         val j = (forcedBloodSpend(m, rep, cap) ?: choosers[rep.side]?.spendOnAttackRoll(this, m, w, rep, resolved) ?: 0).coerceIn(0, cap)
@@ -447,7 +447,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     val (resolved, odds0) = cache.get(attackCtx)
     val spec = resolved.spec
     val attackBase: () -> tc.engine.rules.Explanation = {
-        val dist = cheb(a.pos, t.pos)
+        val dist = inch(apart(a, t))
         val situation = buildList {
             add("${a.def.name} attacks ${t.def.name} with ${w.name}")
             if (w.kind == WeaponKind.RANGED) add("Distance $dist\" of the weapon's ${w.range}\": ${if (attackCtx.range == tc.engine.rules.RangeBand.LONG) "long range (beyond half)" else "short range"}")
@@ -521,7 +521,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         // Dragged Forwards: no Injury Roll; 1 Blood Marker (+1 for SHRAPNEL), then the target is dragged up to 12" toward the attacker.
         addBlood(t, 1, a); addBlood(t, 1, a)
         var moved = 0
-        while (moved < 12 && !near(t, a)) {
+        while (moved < 12 && !contact(t.pos, t, a)) {   // "as close as possible to the attacking model" (Rulebook p.36): into base contact
             val next = Pos(t.pos.x + Integer.signum(a.pos.x - t.pos.x), t.pos.y + Integer.signum(a.pos.y - t.pos.y))
             if (!walkable(next) || occupied(next) || climbs(t.pos, next)) break
             if (!forcedStep(t, next, rng)) break
@@ -543,7 +543,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
             moved++
         }
         if (moved > 0) note("  Yours to Take: ${name(t)} is pulled $moved\" toward ${name(a)}")
-        if (critical) for (v in models.filter { it.onTable && it.alive && it.side != a.side && cheb(it.pos, t.pos) <= 2 }) if (v.status != Status.DOWN) { v.status = Status.DOWN; note("  New Sensations: ${name(v)} is taken Down") }
+        if (critical) for (v in models.filter { it.onTable && it.alive && it.side != a.side && within(it, t, 2) }) if (v.status != Status.DOWN) { v.status = Status.DOWN; note("  New Sensations: ${name(v)} is taken Down") }
         if (!t.alive || over) return true
     }
     val bloodAtHit = t.blood
@@ -665,7 +665,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     val newlyDown = outcome == InjuryOutcome.DOWN && !stayUp && !wasDown
     if (newlyDown && "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) { a.sin++; note("  Omnia Devoranda: ${name(a)} took ${name(t)} Down and gains a Sin Marker (${a.sin})") }
     if (!friendly && (newlyDown || outcome == InjuryOutcome.OUT_OF_ACTION) && sideHas(a.side, "potestas-negata"))
-        models.filter { it.side == a.side && it.id != a.id && it.alive && "DEMONIC" in it.def.keywords && cheb(it.pos, a.pos) <= 6 }.forEach { it.sin++; note("  Potestas Negata: ${name(it)} gains a Sin Marker (${it.sin})") }
+        models.filter { it.side == a.side && it.id != a.id && it.alive && "DEMONIC" in it.def.keywords && within(it, a, 6) }.forEach { it.sin++; note("  Potestas Negata: ${name(it)} gains a Sin Marker (${it.sin})") }
     if (w.id == "rocket-propelled-grenade" && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION) blowBack(t, a, rng.d6(), rng)
     fireteamOf(a)?.let { t.teamHits[it] = a.id }
     if (t.alive) for (kw in listOf("FIRE", "SHRAPNEL", "GAS")) {

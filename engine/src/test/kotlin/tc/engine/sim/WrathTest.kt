@@ -72,7 +72,7 @@ class WrathTest {
     }
 
     // ---- Hellfire Spit -------------------------------------------------------------------------------------------------------------------
-    private fun locust(sin: Int, ability: Boolean = true, enemyAt: Pos = p(7, 3)): GameState {
+    private fun locust(sin: Int, ability: Boolean = true, enemyAt: Pos = p(8, 3)): GameState {   // 1.92" between the bases: not within 1"
         val g = game(Triple(0, wrath(def("pit-locust", if (ability) listOf("hellfire-spit") else emptyList())), p(5, 3)), Triple(1, data.model("wretched"), enemyAt))
         g.models[0].sin = sin
         return g
@@ -100,8 +100,9 @@ class WrathTest {
     }
 
     @Test fun `Hellfire Spit - the Range is 4 inches`() {
-        assertTrue(spits(locust(2, enemyAt = p(9, 3))).isNotEmpty(), "4 inches")
-        assertTrue(spits(locust(2, enemyAt = p(10, 3))).isEmpty(), "5 inches")
+        // measured between the bases (Rulebook p.20): a 30mm Pit Locust and a 25mm Wretched, 1.08" of radii
+        assertTrue(spits(locust(2, enemyAt = p(10, 3))).isNotEmpty(), "3.92 inches")
+        assertTrue(spits(locust(2, enemyAt = p(11, 3))).isEmpty(), "4.92 inches")
     }
 
     @Test fun `Hellfire Spit - ASSAULT lets the Pit Locust Charge or Fight afterwards`() {

@@ -76,7 +76,7 @@ class TerminalPlayer(
         fun line(prefix: String, i: Int, text: String, odds: String?) = out.println("  $prefix$i  $text" + (if (odds != null && showOdds) "\n       $odds" else ""))
         shoots.forEachIndexed { i, a ->
             val w = g.data.weapon(a.weaponId); val t = g.model(a.targetId)
-            line("s", i + 1, "shoot ${Render.glyph(t, side)} ${t.def.name} with ${w.name} (${cheb(m.pos, t.pos)}\")", Render.odds(g, m, w, t))
+            line("s", i + 1, "shoot ${Render.glyph(t, side)} ${t.def.name} with ${w.name} (${g.inch(g.apart(m, t))}\")", Render.odds(g, m, w, t))
         }
         fights.forEachIndexed { i, a ->
             val w = g.data.weapon(a.weaponId); val t = g.model(a.targetId)

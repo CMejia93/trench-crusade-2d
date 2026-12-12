@@ -195,6 +195,29 @@ Measured on 7dd60ee in the cloud workspace (`gradle :engine:run`, 1,000 games ea
 - `ClearanceMap(board, mm)`: `canStop`/`canPass` on a 1/4" lattice that includes every cell centre, `snap`. Building the five maps (25, 32, 40, 50, 60 mm) for a 36x36 `Board.fields(dense, trenches)` takes about 30 ms once warm (75 ms cold). That is about a quarter of one simulated game today (about 110 ms), so P3 must cache them on the `Board` (lazily per base size: games of a batch share one board), not per game.
 - Choices made in P1 that P2/P3 rely on: a base must lie wholly on the table (the p.15 "in the air" allowance is read as ledges and drops, not the table edge); a base may touch a wall face but not reach into it by more than 0.01"; "in" terrain needs more than half the area plus 0.1% (exactly half is not "in").
 
+## P2: measuring base to base (delivered)
+
+Models still stand on cell centres; every rule distance between models now goes through `Geometry`:
+- `GameState`: `rad(m)`, `standing(p)`, `gapIn(a, pa, b, pb)` (edge to edge, **height included**: two models 0.5" apart across a 3" cliff are 3.04" apart), `apart`, `within`, `withinAt`, `toPoint` (base to a point), `toCell` (base to a terrain cell), `blastReach` (BLAST, p.24, with height), `inch` (log text), `contact` (base contact on the grid, the old `clearance` test).
+- `near`/`touch` = within 1" between the bases (pp.17-18). `crowded`, `overlapsModel` and `nearAltar` keep the grid's `clearance` (placement is P3).
+- Converted: every aura and "within N" (GameAttacks, GameFactions, GameSpecials, GameTurns, GameState, GamePreviews), weapon range and Long Range (model and point targets), shooting into melee (friends within 1" of the target), charge declaration 12", Charge of Hatred's closest enemy, Enhanced Bullets, Undo Creation's 12" to the piece, Daemonium Meridianum, INFILTRATOR 8" / Flanking 8" / Survey the Land 16" / Hallucinogen Disguise, the AI's range and charge-reach checks, the Session's shoot and charge lists and the distances it shows.
+- **Charges** (p.18): the route goes into base contact (`contact`, as before), but the charge succeeds as soon as it ends within 1" of the target. `Plan.need` is the movement to get within 1"; `chargeChance`, the previews, the AI and the Session's "need" use it. Wrapping round the target still needs base contact.
+- **Tormentor Chain** (p.36): drags the target "as close as possible", so into base contact (`contact`), not just within 1".
+- Left on the grid on purpose (P3/P4): mines and markers, trench-raid sections, objectives, Blow Back, Lanx pull steps, flame lines, Left Hand Path and Goetic Portal points, evade cell choice, AI scoring heuristics, `targetInCover`, Line of Sight, Elevated (+1 DICE still compares ground heights).
+- The Session's `Option.distance` stays whole inches (rounded) until the UI phase.
+
+Speed after P2 (same two runs as the baseline): Scenario I 98.6 s (10 games/s, was 8), the big-base skirmish 137.4 s (7 games/s, was 9): 1.34x slower at worst, inside the 2x budget.
+
 ## Changed expectations
 
-(Filled in by P2 onwards: test, old value, new value, rule, page.)
+| Test | Was | Now | Rule |
+|---|---|---|---|
+| `SultanateTest` Sandstorm | 12 cells apart within 12", 13 not | 13 cells (11.88" between bases) within, 14 (12.88") not | p.15 measuring from the base |
+| `SultanateTest` Ilm al-Mizan | 6 cells within 6", 7 not | 7 cells (5.39") within, 8 (6.39") not | p.15 |
+| `SultanateTest` Hallucinogen Disguise | 8 cells (Chebyshev) from the enemy | 8" between the bases | p.15, p.26 INFILTRATOR |
+| `WrathTest` Hellfire Spit range 4" | 4 cells in, 5 out | 5 cells (3.92") in, 6 (4.92") out | p.20 range between bases |
+| `WrathTest` Hellfire Spit (default enemy) | Pit Locust 2 cells from a Wretched | 3 cells: 2 cells is 0.92" between the bases, within 1", so no Ranged Attack | p.20 |
+| `CourtTest` Slavemaster | Azeb 2 cells from the Yoke Fiend | 3 cells: at 2 cells (0.88") the Fiend is engaged | pp.17-18 |
+| `BaseSizesTest` large model | no Move ends 2 cells (Chebyshev) from a Praetor | no Move ends within 1" between the bases (diagonal cells 2 off are 1.22" away and now allowed) | p.17 |
+| `MovementTest` charge chance | the chance uses the cost to base contact (11") | uses `need`, the cost to within 1" (10") | p.18 |
+| `CourtTest` Tormentor Chain | stops within 1" | still passes: now drags into base contact | p.36 |

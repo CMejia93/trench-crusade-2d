@@ -70,7 +70,7 @@ class HeuristicAi(val p: Personality) : Player {
             val dc = d - (g.clearance(m, e) - 1)    // grid distance as if both bases were one cell: contact is 1
             if (canShoot && dc > 1) for (w in g.rangedWeapons(m)) {
                 if (moved && g.isHeavy(m, w)) continue
-                if (w.range != null && d <= w.range && g.board.hasLos(pos, e.pos)) best = maxOf(best, attackValue(g, m, w, e, pos, e.pos))
+                if (w.range != null && g.withinAt(m, pos, e, e.pos, w.range) && g.board.hasLos(pos, e.pos)) best = maxOf(best, attackValue(g, m, w, e, pos, e.pos))
             }
             val melee = bestMelee(g, m, e, pos, e.pos, charged = dc > 1)
             if (dc <= 1) best = maxOf(best, melee)
@@ -91,7 +91,7 @@ class HeuristicAi(val p: Personality) : Player {
             val standing = e.status == Status.DOWN
             var worst = 0.0
             for (w in g.rangedWeapons(e)) {
-                if (w.range != null && d <= w.range && dc > 1 && g.board.hasLos(e.pos, pos))
+                if (w.range != null && g.withinAt(e, e.pos, m, pos, w.range) && dc > 1 && g.board.hasLos(e.pos, pos))
                     worst = maxOf(worst, valueVs(g, e, w, m, e.pos, pos))
             }
             for (w in g.meleeWeapons(e)) {
@@ -242,14 +242,14 @@ class HeuristicAi(val p: Personality) : Player {
         val ideal = m.def.move + 3
         val start = m.pos
         for (t in g.enemiesOf(m)) {
-            if (g.board.hasLos(start, t.pos) && cheb(start, t.pos) <= 12) continue    // already chargeable: no need to Dash first
-            val picks = cells.filter { cheb(it, t.pos) in 2..12 && g.board.hasLos(it, t.pos) }
-                .sortedBy { Math.abs(cheb(it, t.pos) - ideal) }.take(4)
+            if (g.board.hasLos(start, t.pos) && g.withinAt(m, start, t, t.pos, 12)) continue    // already chargeable: no need to Dash first
+            val picks = cells.filter { g.gapIn(m, it, t, t.pos).let { d -> d > 1 + Geometry.EPS && d <= 12 + Geometry.EPS } && g.board.hasLos(it, t.pos) }
+                .sortedBy { Math.abs(g.gapIn(m, it, t, t.pos) - ideal) }.take(4)
             for (c in picks) {
                 m.pos = c
                 try {
                     val plan = g.chargePlan(m, t) ?: continue
-                    val reach = g.evadeOdds(m, t) ?: reachProb(g, m, plan.cost, false)
+                    val reach = g.evadeOdds(m, t) ?: reachProb(g, m, plan.need, false)
                     val fight = bestMelee(g, m, t, charged = true)
                     val retaliation = g.meleeWeapons(t).maxOfOrNull { valueVs(g, t, it, m, t.pos, plan.cells.last()) } ?: 0.0
                     val v = reach * fight * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach
@@ -288,9 +288,9 @@ class HeuristicAi(val p: Personality) : Player {
                         "dispassionate-gaze" -> markerWorth(g, t!!) * (if (t.activated) 2 else 1) * 1.2 * p.aggression
                         "entropys-arrow" ->
                             // Worth it for a caster with nothing to hit yet while friends are still to Activate: it acts last, with the board settled.
-                            if (g.candidates(m.side).any { it.id != m.id } && g.enemiesOf(m).none { cheb(m.pos, it.pos) <= 12 && g.board.hasLos(m.pos, it.pos) }) 1.0 else continue
+                            if (g.candidates(m.side).any { it.id != m.id } && g.enemiesOf(m).none { g.within(m, it, 12) && g.board.hasLos(m.pos, it.pos) }) 1.0 else continue
                         "lotus-eater" -> {
-                            if (t!!.def.move + 3 < cheb(m.pos, t.pos) - 1) continue
+                            if (t!!.def.move + 3 < g.apart(m, t)) continue
                             bestMelee(g, m, t, charged = true) * p.aggression * 0.9
                         }
                         "undo-creation" -> {
@@ -378,7 +378,7 @@ class HeuristicAi(val p: Personality) : Player {
                     val t = g.model(a.targetId)
                     val plan = g.chargePlan(m, t, a.dive)!!
                     val standing = flags.standingUp
-                    val reach = g.evadeOdds(m, t) ?: reachProb(g, m, plan.cost, standing)   // SKIRMISHER: the same odds the resolver plays out
+                    val reach = g.evadeOdds(m, t) ?: reachProb(g, m, plan.need, standing)   // SKIRMISHER: the same odds the resolver plays out
                     val retaliation = g.meleeWeapons(t).maxOfOrNull { valueVs(g, t, it, m, t.pos, plan.cells.last()) } ?: 0.0
                     if (!a.dive) {
                         val fight = bestMelee(g, m, t, charged = true)

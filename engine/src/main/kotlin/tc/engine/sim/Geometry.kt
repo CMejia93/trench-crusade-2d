@@ -58,6 +58,14 @@ object Geometry {
 
     /** Distance between the nearest points of two bases, in inches (0 when they touch or overlap). Rulebook p.15, "Within"; p.20, range. */
     fun edgeDistance(a: Pt, ra: Double, b: Pt, rb: Double): Double = max(0.0, a.distTo(b) - ra - rb)
+    /**
+     * Distance between the nearest points of two bases standing at heights `ha` and `hb` (inches): the gap across the table and the difference in height
+     * together, as a tape measure would take it. Two models 0.5" apart across a 3" cliff are 3.04" apart, not within 1".
+     */
+    fun edgeDistance(a: Pt, ra: Double, ha: Double, b: Pt, rb: Double, hb: Double): Double {
+        val across = edgeDistance(a, ra, b, rb); val up = ha - hb
+        return if (up == 0.0) across else sqrt(across * across + up * up)
+    }
     /** Signed gap between two bases: negative when they overlap. */
     fun gap(a: Pt, ra: Double, b: Pt, rb: Double): Double = a.distTo(b) - ra - rb
     /** Rulebook p.15, "In Contact". */
@@ -68,6 +76,13 @@ object Geometry {
     fun engaged(a: Pt, ra: Double, b: Pt, rb: Double): Boolean = within(a, ra, b, rb, 1.0)
     /** Distance from a point (a marker, a BLAST centre) to the nearest point of a base, in inches. */
     fun pointToBase(p: Pt, b: Pt, rb: Double): Double = max(0.0, p.distTo(b) - rb)
+
+    /** Distance from a base to the nearest point of a terrain cell, in inches (0 when it touches or overlaps it). */
+    fun baseToCell(c: Pt, r: Double, cell: Pos): Double {
+        val cx = toInches(c.x); val cy = toInches(c.y)
+        val nx = cx.coerceIn(cell.x.toDouble(), cell.x + 1.0); val ny = cy.coerceIn(cell.y.toDouble(), cell.y + 1.0)
+        return max(0.0, hypot(cx - nx, cy - ny) - r)
+    }
 
     /**
      * Rulebook p.24, BLAST X": the radius includes height, from the centre of the target's base (or the chosen point) to the closest point of the other
