@@ -135,7 +135,7 @@ class TableRenderer(private val context: Context) {
             .build(engine, sun)
         scene.addEntity(sun)
 
-        // exposure 1 (aperture f/2, 1 s, ISO 480): light values are plain multipliers, and the wide aperture gives the miniature-table blur
+        // exposure 1 (aperture f/8, 1 s, ISO 7680): light values are plain multipliers; the aperture sets how soft the near and far rows go
         camera.setExposure(Dials.APERTURE, 1f, 1.2f * Dials.APERTURE * Dials.APERTURE * 100f)
 
         step("post-processing")
@@ -144,7 +144,8 @@ class TableRenderer(private val context: Context) {
         view.setAntiAliasing(View.AntiAliasing.FXAA)
         view.setShadowType(View.ShadowType.DPCF)
         view.setBloomOptions(View.BloomOptions().apply { enabled = true; strength = 0.22f; threshold = true; levels = 6 })
-        view.setDepthOfFieldOptions(View.DepthOfFieldOptions().apply { enabled = true; cocScale = Dials.BLUR })
+        // the blur is capped (in pixels): zoomed in, the lens alone would blur nearly everything, and a wide blur is the dearest effect on a phone
+        view.setDepthOfFieldOptions(View.DepthOfFieldOptions().apply { enabled = true; cocScale = Dials.BLUR; maxForegroundCOC = Dials.MAX_BLUR_PX; maxBackgroundCOC = Dials.MAX_BLUR_PX })
         view.setVignetteOptions(View.VignetteOptions().apply { enabled = true; midPoint = 0.6f; feather = 0.65f; roundness = 0.6f; color = floatArrayOf(0.03f, 0.02f, 0.015f, 1f) })
         view.setFogOptions(View.FogOptions().apply { enabled = true; density = 0.09f; maximumOpacity = 0.35f; color = floatArrayOf(0.55f, 0.46f, 0.36f); height = -0.05f; heightFalloff = 2f; distance = 0.6f })
         view.setAmbientOcclusionOptions(View.AmbientOcclusionOptions().apply { enabled = true; radius = 0.025f; intensity = 1.2f; power = 1.2f })
@@ -470,9 +471,11 @@ class TableRenderer(private val context: Context) {
         const val AMBIENT_B = 0.38f
         const val FIRE_LUMENS = 0.12f
         /** The lens's f-number: smaller blurs the near and far rows more. */
-        const val APERTURE = 2f
+        const val APERTURE = 8f
         /** Extra blur on top of the lens's own. */
-        const val BLUR = 2.5f
+        const val BLUR = 1f
+        /** The most a point may be blurred, in pixels. */
+        const val MAX_BLUR_PX = 8
     }
 
     companion object {

@@ -5,7 +5,7 @@ Status 2026-12-12: first spike, behind the **3D** button in the top right corner
 ## What it is
 - Filament 1.75.1 (`filament-android`) draws the table in 3D: ground blocks at their heights, cliffs, walls and towers as stone columns, one low-poly prop per `Look`, fire and lava with a warm light and a glowing flame.
 - Models are flat pictures standing on their cell, facing the camera (HD-2D). Placeholder art is drawn in code (`TableRenderer.figureBitmap`): a hooded figure in the side's colours with the model's letter.
-- Look: low warm sun with soft shadows (DPCF), cool sky fill, SSAO, bloom, tilt-shift depth of field (the scene is real size, an inch is 2.54 cm, so the f/2 lens blurs it like a photographed miniature table), fog, vignette, filmic tone mapping.
+- Look: low warm sun with soft shadows (DPCF), cool sky fill, SSAO, bloom, tilt-shift depth of field (the scene is real size, an inch is 2.54 cm, so an f/8 lens with the blur capped at 8 px gives a light miniature-table softness), fog, vignette, filmic tone mapping.
 - Fixed pitch camera from a diagonal corner; the ⟲ ⟳ buttons turn it a quarter. Drag pans, pinch zooms, − + ⤢ work as on the flat map.
 - A Compose layer on top draws move/deploy highlights, objectives, rings round the active model and targets, the route and the line of sight at eye height, and takes the taps.
 - An fps counter sits in the bottom right corner, for the performance check.
