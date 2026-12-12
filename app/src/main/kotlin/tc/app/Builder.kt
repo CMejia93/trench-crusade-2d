@@ -153,7 +153,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
     fun tagsOf(id: String): List<String> = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: emptyList()
     fun nameOf(id: String) = (data.weapons[id]?.name ?: data.rules[id]?.name ?: id)
     fun costOf(id: String) = vd?.kitCost?.get(id) ?: data.itemCost(base.faction, id)
-    fun gloryOf(id: String) = data.itemGlory(base.faction, id)
+    fun gloryOf(id: String) = if (vd?.kitCost?.containsKey(id) == true) 0 else data.itemGlory(base.faction, id)
 
     // What the engine allows this model now (the other models of the warband and the variant count); nothing else is listed.
     val key = wbKey(base.id, picked)

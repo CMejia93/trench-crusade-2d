@@ -724,6 +724,18 @@
   "heaven-awaits": {
    "name": "Heaven Awaits",
    "text": "Cavalcade of the Tenth Plague (Trench Pilgrims p.14): the Cavalcade rejects the doctrine of the Meta-Christ. Its Trench Pilgrims cannot be resurrected as Martyr Penitents (replaces Resurrection)."
+  },
+  "anchorite-armoury": {
+   "name": "Anchorite Armoury",
+   "text": "War Pilgrimage of Saint Methodius (Trench Pilgrims p.15): the Anchorite Shrine has a Ranged Characteristic of +0 DICE instead of -, and can replace its Catherine Wheel with an Anchorite Ranged Weapon."
+  },
+  "mortal-sin": {
+   "name": "Mortal Sin",
+   "text": "War Pilgrimage of Saint Methodius (Trench Pilgrims p.15): no model can be Broken on the Wheel of an Anchorite Shrine (replaces Broken on the Wheel)."
+  },
+  "treasure-in-heaven": {
+   "name": "Treasure in Heaven",
+   "text": "War Pilgrimage of Saint Methodius (Trench Pilgrims p.15): Trench Pilgrims cannot be resurrected as Martyr Penitents (replaces Resurrection)."
   }
  }
 }

@@ -123,6 +123,11 @@ object Rosters {
             val priced = if (price.firstOnly) minOf(1, n) else n
             total += priced * (price.glory - (data.models[id]?.glory ?: 0))
         }
+        // a variant's own price (kitCost) replaces the Glory price too: Saint Methodius's Machine Gun is 50 ducats, not 2 Glory (Trench Pilgrims p.16)
+        for (id in v.kitCost.keys) {
+            val glory = data.itemGlory(v.faction, id).takeIf { it > 0 } ?: continue
+            total -= glory * live.entries.sumOf { (key, k) -> k * data.model(key).let { d -> (d.weapons + d.gear).count { it == id } } }
+        }
         return total
     }
 
@@ -245,6 +250,7 @@ object Rosters {
         if (d.faction == "Court" && "POWER" in tags && tags.any { it.startsWith("WHO:") }) return true
         if (d.faction == "Court" && (v?.borrowedKit ?: 0) > 0 && isBorrowed(data, id)) return true
         if (v != null && v.collections.any { "ARMOURY:$it" in tags }) return true
+        if (v != null && id in v.extraKit) return true
         return false
     }
 
@@ -568,14 +574,21 @@ object Rosters {
         for (id in bought) {
             val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: continue
             if ("SPECIAL-RULE" in tags || "ABILITY-OF-VARIANT" in tags) continue
-            if ("ARMOURY:TP" !in tags && "OPTION:TP" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") }) { err("${d.name}: ${name(id)} is not in the Trench Pilgrims Armoury"); continue }
+            if ("ARMOURY:TP" !in tags && "OPTION:TP" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") } && id !in (variant?.extraKit ?: emptySet())) { err("${d.name}: ${name(id)} is not in the Trench Pilgrims Armoury"); continue }
             val req = reqOf(tags, "TP")
             if (req != null && id !in (variant?.reqLifted ?: emptySet()) && !reqOk(d, req)) err("${d.name} cannot take ${name(id)}")
         }
         when (d.id) {
             // "It cannot have any other Battlekit" (p.13)
             // ... except a Sacrificial Lamb in a Cavalcade of the Tenth Plague warband (Only the Righteous, p.14)
-            "anchorite-shrine" -> bought.filter { data.rules[it]?.tags?.contains("POWER") != true && !(it == "sacrificial-lamb" && variant?.id == "cavalcade") }.forEach { err("${d.name} cannot have any other Battlekit (${name(it)})") }
+            // ... and the Anchorite Ranged Weapons (one, in place of the Catherine Wheel) and up to 2 pieces of Anchorite Battlekit in a War Pilgrimage of Saint Methodius (pp.15-16)
+            "anchorite-shrine" -> {
+                fun anchorite(id: String, tag: String) = variant?.id == "methodius" && tag in (data.weapons[id]?.tags ?: data.rules[id]?.tags ?: emptyList())
+                bought.filter { data.rules[it]?.tags?.contains("POWER") != true && !(it == "sacrificial-lamb" && variant?.id == "cavalcade") && !anchorite(it, "ANCHORITE-RANGED") && !anchorite(it, "ANCHORITE-KIT") }
+                    .forEach { err("${d.name} cannot have any other Battlekit (${name(it)})") }
+                if (d.weapons.count { anchorite(it, "ANCHORITE-RANGED") } > 1) err("${d.name}: only one Anchorite Ranged Weapon, in place of its Catherine Wheel")
+                if (d.gear.distinct().count { anchorite(it, "ANCHORITE-KIT") } > 2) err("${d.name}: up to 2 pieces of Anchorite Battlekit")
+            }
             // "They cannot have any other Battlekit" (p.12)
             "ecclesiastic-prisoner" -> bought.filter { it != "martyrdom-device" && it != "minenhelm" && data.rules[it]?.tags?.contains("POWER") != true }
                 .forEach { err("${d.name}: can only have a Martyrdom Device and a Minenhelm, not ${name(it)}") }
@@ -587,6 +600,11 @@ object Rosters {
                 else if (id != "pistol" && id != "automatic-pistol") err("${d.name}: the only Ranged Weapons a Stigmatic Nun can have are Automatic Pistols and Pistols")
             }
             "communicant" -> if ("communicant-cross" !in d.gear) err("${d.name} always has a Communicant Cross")
+        }
+        // Chaste Order (Saint Methodius, p.15): every Stigmatic Nun must have Standard Armour
+        if (d.id == "stigmatic-nun" && variant?.id == "methodius") {
+            if ("standard-armour" !in d.gear) err("${d.name} must have Standard Armour (Chaste Order)")
+            d.gear.distinct().filter { it != "standard-armour" && "ARMOUR" in (data.rules[it]?.tags ?: emptyList()) }.forEach { err("${d.name}: the only Armour a Stigmatic Nun can have is Standard Armour (Chaste Order)") }
         }
         // Martyrdom Pills: not on a base larger than 32mm (Rulebook p.40), and no effect on a Martyr Penitent (p.11)
         if ("martyrdom-pills" in d.gear && d.baseMm > 32) err("${d.name}: Martyrdom Pills can only be used by models on a 32mm or smaller base")

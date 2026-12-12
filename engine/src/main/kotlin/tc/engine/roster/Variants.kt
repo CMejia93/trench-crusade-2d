@@ -2,7 +2,7 @@ package tc.engine.roster
 
 /**
  * A warband variant (Fida'i of Alamut, House of Wisdom, Defenders of the Iron Wall): which entries it forbids, requires or
- * limits differently. Checked against the V1.1 compendia: Sultanate, New Antioch (Papal States, Éire, Alba, Abyssinia), Free State of Prussia, Trench Pilgrims (Cavalcade) and the Court
+ * limits differently. Checked against the V1.1 compendia: Sultanate, New Antioch (Papal States, Éire, Alba, Abyssinia), Free State of Prussia, Trench Pilgrims (Cavalcade, Saint Methodius) and the Court
  * (see the audit files in docs, named after the factions); the rest was built from the 1.0.2 books.
  */
 data class Variant(
@@ -72,6 +72,8 @@ data class Variant(
     val wretchedLimit: Boolean = true,
     /** Other factions' armouries (data tags NA, TP) the warband may buy 1 piece of Battlekit from each (Weapon Collections, House of Wisdom, Sultanate p.23). */
     val collections: List<String> = emptyList(),
+    /** Items from other armouries the variant adds to the faction's own Armoury (Saint Methodius's Automatic Rifle, Trench Pilgrims p.16). */
+    val extraKit: Set<String> = emptySet(),
 )
 
 /** What a model costs in a variant: ducats and Glory Points instead of the entry's own price. [firstOnly]: only the first such model. */
@@ -183,6 +185,25 @@ object Variants {
             notSimulated = listOf(
                 "Day of His Wrath ACTION (War Prophet)", "Favour of the Lord (1 BLESSING MARKER at the start of each Turn)",
                 "Hyssop Weave: Purifying Rite ACTION", "Sacrificial Lamb: Warded by Blood", "Blood of the Lamb: the Castigators' extra Battle Scar (campaign)",
+            ),
+        ),
+
+        // ---- Trench Pilgrims: War Pilgrimage of Saint Methodius (V1.1 compendium pp.15-17)
+        Variant("methodius", "War Pilgrimage of Saint Methodius", "Trench Pilgrims",
+            // Communicant Heresy: no Communicants, Mendelist Ammo Monks or Communicant Anti-Tank Hunters
+            forbidden = setOf("communicant", "ammo-monk-pilgrims", "communicant-anti-tank-hunter-pilgrims"),
+            max = mapOf("anchorite-shrine" to 2, "stigmatic-nun" to 3),         // Anchorite Cloister; Chaste Order
+            forbiddenKit = setOf("martyr-penitent"),                            // Treasure in Heaven
+            kitBan = mapOf("martyrdom-device" to setOf("ecclesiastic-prisoner")),   // Mortal Sin
+            // Ranged Weapons (p.16): they replace the Trench Pilgrims Armoury entries, priced in ducats with no Glory
+            extraKit = setOf("automatic-rifle"),
+            kitCost = mapOf("automatic-rifle" to 40, "machine-gun" to 50, "submachine-gun" to 30),
+            kitLimit = mapOf("automatic-rifle" to 1, "machine-gun" to 2, "submachine-gun" to 1),
+            grants = mapOf("anchorite-shrine" to listOf("anchorite-armoury", "mortal-sin"), "trench-pilgrim" to listOf("treasure-in-heaven")),
+            notSimulated = listOf(
+                "Autocannon Full Auto", "Gas Censer: Cloud of Gas", "Trench Mortar: High Trajectory (6\" minimum range)",
+                "Grand Anchorite: Impossible to Stop", "Holy Diesel Engine: Advanced Design", "Piston Legs: Grind to Dust ACTION",
+                "Wrathful Cherub Face: Cower Before The Lord", "Hallowed Anchorite (campaign)", "Followers of Saint Methodius (Patron, campaign)",
             ),
         ),
 

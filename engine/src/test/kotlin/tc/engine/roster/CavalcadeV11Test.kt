@@ -30,7 +30,7 @@ class CavalcadeV11Test {
     @Test fun `the variant is a Trench Pilgrims variant with its core rules (p14)`() {
         val v = Variants.byId("cavalcade")!!
         assertEquals("Trench Pilgrims", v.faction)
-        assertEquals(listOf("cavalcade"), Variants.forFaction("Trench Pilgrims").map { it.id })
+        assertTrue("cavalcade" in Variants.forFaction("Trench Pilgrims").map { it.id })
         val names = WarbandRules.variant("cavalcade")!!.rules.map { it.name }
         assertTrue(listOf("Blood of the Lamb", "Day of His Wrath", "Favour of the Lord", "Heaven Awaits", "Only the Righteous", "Stolen Communicants", "The Unclean").all { it in names }, "$names")
         assertTrue(Rosters.validate(data, Roster("t", mapOf(key("lieutenant") to 1), 2000, "cavalcade")).any { "Trench Pilgrims variant" in it.text })

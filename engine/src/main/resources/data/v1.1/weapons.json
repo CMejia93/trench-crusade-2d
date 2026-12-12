@@ -2238,6 +2238,167 @@
     }
    ],
    "hands": 1
+  },
+  {
+   "id": "anchorite-anti-materiel-rifle",
+   "name": "Anti-Materiel Rifle",
+   "kind": "RANGED",
+   "range": 36,
+   "cost": 40,
+   "tags": [
+    "CRITICAL",
+    "HEAVY",
+    "ANCHORITE-RANGED",
+    "VARIANT-ITEM:methodius",
+    "REQ-TP:anchorite-shrine"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "autocannon",
+   "name": "Autocannon",
+   "kind": "RANGED",
+   "range": 48,
+   "cost": 55,
+   "tags": [
+    "AUTOMATIC 3",
+    "HEAVY",
+    "UNMODELED",
+    "ANCHORITE-RANGED",
+    "VARIANT-ITEM:methodius",
+    "REQ-TP:anchorite-shrine"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "gas-censer",
+   "name": "Gas Censer",
+   "kind": "RANGED",
+   "range": 6,
+   "cost": 50,
+   "tags": [
+    "GAS",
+    "RELOAD",
+    "UNMODELED",
+    "ANCHORITE-RANGED",
+    "VARIANT-ITEM:methodius",
+    "REQ-TP:anchorite-shrine"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_ARMOUR",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "anchorite-heavy-flamethrower",
+   "name": "Heavy Flamethrower",
+   "kind": "RANGED",
+   "range": 10,
+   "cost": 45,
+   "tags": [
+    "AUTOMATIC 2",
+    "FIRE",
+    "FLAMETHROWER",
+    "HEAVY",
+    "ANCHORITE-RANGED",
+    "VARIANT-ITEM:methodius",
+    "REQ-TP:anchorite-shrine"
+   ],
+   "effects": [
+    {
+     "stat": "AUTO_HIT",
+     "amount": 1
+    },
+    {
+     "stat": "IGNORE_ARMOUR",
+     "amount": 1
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": -1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "anchorite-punt-gun",
+   "name": "Punt Gun",
+   "kind": "RANGED",
+   "range": 18,
+   "cost": 10,
+   "tags": [
+    "HEAVY",
+    "SHOTGUN",
+    "SHRAPNEL",
+    "UNMODELED",
+    "ANCHORITE-RANGED",
+    "VARIANT-ITEM:methodius",
+    "REQ-TP:anchorite-shrine"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "SHOTGUN",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "trench-mortar",
+   "name": "Trench Mortar",
+   "kind": "RANGED",
+   "range": 36,
+   "cost": 40,
+   "tags": [
+    "BLAST 3",
+    "FIRE",
+    "HEAVY",
+    "SCATTER",
+    "UNMODELED",
+    "ANCHORITE-RANGED",
+    "VARIANT-ITEM:methodius",
+    "REQ-TP:anchorite-shrine"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "IGNORE_COVER"
+    }
+   ],
+   "hands": 1
   }
  ]
 }

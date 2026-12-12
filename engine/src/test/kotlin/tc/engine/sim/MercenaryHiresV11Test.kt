@@ -108,7 +108,8 @@ class MercenaryHiresV11Test {
         val leader = mapOf("New Antioch" to "lieutenant", "Sultanate" to "yuzbasi", "Trench Pilgrims" to "war-prophet")
         val all = data.models.values.filter { "MERCENARY" in it.keywords && it.faction in leader }.map { it.id to it.faction }
         assertTrue(all.size >= entries.size + 9, "the six older Mercenaries are checked too")
-        for ((id, faction) in all) for (v in listOf(null) + Variants.all.filter { it.faction == faction }.map { it.id }) {
+        // a variant that bans a Mercenary by name (Communicant Heresy, Saint Methodius, Trench Pilgrims p.15) is checked in its own test
+        for ((id, faction) in all) for (v in listOf(null) + Variants.all.filter { it.faction == faction && id !in it.forbidden }.map { it.id }) {
             val base = errs(leader.getValue(faction) to 1, variant = v).toSet()
             val with = errs(leader.getValue(faction) to 1, id to 1, variant = v)
             assertEquals(emptyList(), with.filter { it !in base }, "$id in ${v ?: faction}")

@@ -4013,6 +4013,123 @@
     "ABILITY",
     "UNMODELED"
    ]
+  },
+  {
+   "id": "gas-filters",
+   "name": "Gas Filters",
+   "cost": 5,
+   "tags": [
+    "EQUIPMENT",
+    "ANCHORITE-KIT",
+    "VARIANT-ITEM:methodius",
+    "REQ-TP:anchorite-shrine",
+    "NEGATE GAS"
+   ]
+  },
+  {
+   "id": "grand-anchorite",
+   "name": "Grand Anchorite",
+   "cost": 15,
+   "tags": [
+    "EQUIPMENT",
+    "ANCHORITE-KIT",
+    "VARIANT-ITEM:methodius",
+    "REQ-TP:anchorite-shrine",
+    "UNMODELED",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "hallowed-anchorite",
+   "name": "Hallowed Anchorite",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "ANCHORITE-KIT",
+    "VARIANT-ITEM:methodius",
+    "REQ-TP:anchorite-shrine",
+    "UNMODELED",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "holy-diesel-engine",
+   "name": "Holy Diesel Engine",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "ANCHORITE-KIT",
+    "VARIANT-ITEM:methodius",
+    "REQ-TP:anchorite-shrine",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "piston-legs",
+   "name": "Piston Legs",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "ANCHORITE-KIT",
+    "VARIANT-ITEM:methodius",
+    "REQ-TP:anchorite-shrine",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "sacred-geometry",
+   "name": "Sacred Geometry",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "ANCHORITE-KIT",
+    "VARIANT-ITEM:methodius",
+    "REQ-TP:anchorite-shrine",
+    "SET-RANGED:1",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "wrathful-cherub-face",
+   "name": "Wrathful Cherub Face",
+   "cost": 20,
+   "tags": [
+    "EQUIPMENT",
+    "ANCHORITE-KIT",
+    "VARIANT-ITEM:methodius",
+    "REQ-TP:anchorite-shrine",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "anchorite-armoury",
+   "name": "Anchorite Armoury",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SET-RANGED:0"
+   ]
+  },
+  {
+   "id": "mortal-sin",
+   "name": "Mortal Sin",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "DROP:broken-on-the-wheel"
+   ]
+  },
+  {
+   "id": "treasure-in-heaven",
+   "name": "Treasure in Heaven",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "DROP:resurrection"
+   ]
   }
  ]
 }

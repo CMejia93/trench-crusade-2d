@@ -710,6 +710,51 @@
      "text": "0-2 Ecclesiastic Prisoners."
     }
    ]
+  },
+  "methodius": {
+   "title": "War Pilgrimage of Saint Methodius",
+   "summary": "Orthodox monks with two Anchorite Shrines armed with modern guns, and no Communicants.",
+   "rules": [
+    {
+     "name": "Anchorite Armoury",
+     "text": "Anchorite Shrines have a Ranged Characteristic of +0 DICE and can replace their Catherine Wheel with one Anchorite Ranged Weapon (counted as 1-Handed): Anti-Materiel Rifle 40, Autocannon 55, Gas Censer 50, Heavy Flamethrower 45, Punt Gun 10, Trench Mortar 40. Autocannon Full Auto, Gas Censer Cloud of Gas and Trench Mortar High Trajectory are not simulated.",
+     "sim": false
+    },
+    {
+     "name": "Anchorite Battlekit",
+     "text": "An Anchorite Shrine can have up to 2 of: Gas Filters 5, Grand Anchorite 15 (Limit 1), Hallowed Anchorite 10 (Limit 1), Holy Diesel Engine 10, Piston Legs 10, Sacred Geometry 10 (Limit 1), Wrathful Cherub Face 20. Gas Filters and Sacred Geometry are simulated; the others are not.",
+     "sim": false
+    },
+    {
+     "name": "Anchorite Cloister",
+     "text": "Up to 2 Anchorite Shrines. They are not forced to end their Dash moves as close as possible to a visible enemy model."
+    },
+    {
+     "name": "Chaste Order",
+     "text": "Every Stigmatic Nun must have Standard Armour, and the warband cannot include more than 3 Stigmatic Nuns."
+    },
+    {
+     "name": "Communicant Heresy",
+     "text": "No Mendelist Ammo Monks, Communicants or Communicant Anti-Tank Hunters."
+    },
+    {
+     "name": "Followers of Saint Methodius",
+     "text": "The warband's Patron is always a Learned Saint (campaign: the app has no Patron choice).",
+     "sim": false
+    },
+    {
+     "name": "Mortal Sin",
+     "text": "Ecclesiastic Prisoners cannot have a Martyrdom Device, and no model can be Broken on the Wheel of an Anchorite Shrine."
+    },
+    {
+     "name": "Ranged Weapons",
+     "text": "Replacing the Trench Pilgrims Armoury entries: Automatic Rifle 40 ducats (Limit 1), Machine Gun 50 ducats (Limit 2), Submachine Gun 30 ducats (Limit 1); no Glory price."
+    },
+    {
+     "name": "Treasure in Heaven",
+     "text": "Trench Pilgrims cannot be resurrected as Martyr Penitents: the builder does not offer the Martyr Penitent profile."
+    }
+   ]
   }
  }
 }

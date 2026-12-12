@@ -98,3 +98,39 @@ Simulated: the STRONG Nun; every Builder rule (prices, limits, bans).
 - Day of His Wrath is printed twice (the replacement rule and the ACTION): shown as one rule.
 - "Laying on Hands" (p.14) vs "Laying on of Hands" (War Prophet, p.8): read as the same ACTION.
 - "The following piece of Battlekit" introduces two items; the Sacrificial Lamb's who and price come from Only the Righteous.
+
+---
+
+# War Pilgrimage of Saint Methodius (Warband Variant, pp.15-17)
+
+Audited 2026-12-12 from the V1.1 compendium pages (Markdown copy in the git-ignored `rules/` folder). Variant id `methodius` (`roster/Variants.kt`),
+rule texts in `faction-rules.json` `variants.methodius`. Before this audit nothing of the variant was in the data. Tests: `MethodiusV11Test`.
+
+## Step 2: where each purchase is printed
+| Item | Printed in | Price, Limit, who | Stored as |
+|---|---|---|---|
+| Automatic Rifle | variant Ranged Weapons (p.16) | 40, Limit 1 | existing `automatic-rifle` added to the TP armoury by `Variant.extraKit`; `kitCost`, `kitLimit` |
+| Machine Gun / Submachine Gun | variant Ranged Weapons, "replace those in the standard Trench Pilgrim Armoury" | 50 Limit 2 / 30 Limit 1, ducats (base TP: 2 ☼) | `kitCost` (now also replaces the Glory price: `Rosters.gloryCost`, Builder `gloryOf`), `kitLimit` |
+| Anti-Materiel Rifle, Autocannon, Gas Censer, Heavy Flamethrower, Punt Gun, Trench Mortar | Anchorite Ranged Weapons (p.16) | 40, 55, 50, 45, 10, 40; Anchorite Shrine, one in place of the Catherine Wheel, 1-Handed | own ids (`anchorite-anti-materiel-rifle`, `autocannon`, `gas-censer`, `anchorite-heavy-flamethrower`, `anchorite-punt-gun`, `trench-mortar`): `ANCHORITE-RANGED`, `VARIANT-ITEM:methodius`, `REQ-TP:anchorite-shrine`, hands 1. Picking one drops the Catherine Wheel (`GameData.model`). The Shrine's Punt Gun has no Limit and does not count against the base Punt Gun Limit 2 |
+| Gas Filters, Grand Anchorite (L1), Hallowed Anchorite (L1), Holy Diesel Engine, Piston Legs, Sacred Geometry (L1), Wrathful Cherub Face | Anchorite Battlekit (pp.16-17), Type Equipment/Special, INNATE | 5, 15, 10, 10, 10, 10, 20; up to 2 per Shrine | bought Battlekit (`EQUIPMENT`, `ANCHORITE-KIT`, `VARIANT-ITEM:methodius`, `REQ-TP:anchorite-shrine`); not tagged `INNATE` in the data, because INNATE kit is locked "always" in the Builder |
+| Ranged +0 | Anchorite Armoury | free, Shrine | granted `anchorite-armoury` (`SET-RANGED:0`); Sacred Geometry `SET-RANGED:1` |
+
+## Fixes (rule / was / now)
+- Variant missing / no Saint Methodius warband / `Variant("methodius")`.
+- Anchorite Cloister / 0-1 Shrine / up to 2 (`max`).
+- Chaste Order / 0-4 Nuns, any armour / at most 3, each must have Standard Armour and no other (`Rosters.pilgrims`).
+- Communicant Heresy / Communicant, Ammo Monk, Anti-Tank Hunter hireable / `forbidden`.
+- Mortal Sin / Prisoners buy a Martyrdom Device; Broken on the Wheel on the Shrine / `kitBan`; granted `mortal-sin` drops Broken on the Wheel.
+- Treasure in Heaven / Martyr Penitent sold / `forbiddenKit`, granted `treasure-in-heaven` drops Resurrection.
+- Anchorite Shrine "cannot have any other Battlekit" (p.13) / now allows the Anchorite list in this variant: one Ranged Weapon, up to 2 Anchorite Battlekit.
+
+## Not simulated (variant `notSimulated`, rules flagged `"sim": false`, items `UNMODELED`)
+Autocannon Full Auto; Gas Censer Cloud of Gas; Trench Mortar High Trajectory (6" minimum range); Grand Anchorite (Impossible to Stop); Holy Diesel Engine
+(Advanced Design); Piston Legs (Grind to Dust); Wrathful Cherub Face (Cower Before The Lord); Hallowed Anchorite (campaign: UNPROMOTABLE kept in the data);
+Followers of Saint Methodius (Patron, campaign). The Dash clause of Anchorite Cloister changes nothing in play (the base forced Dash is not simulated).
+Simulated: Ranged +0/+1, the weapons' profiles (AUTOMATIC, BLAST, SCATTER, GAS, FIRE), Gas Filters (NEGATE GAS), every Builder rule.
+
+## Book inconsistencies (check the PDF)
+- p.17: the Holy Diesel Engine heading carries only its lore; "Advanced Design" and its Special/INNATE table are printed after the Wrathful Cherub Face without a heading. Read as the Holy Diesel Engine's rule.
+- p.16: "Machiwne Gun" (typo).
+- The Anti-Materiel Rifle and Heavy Flamethrower profiles are not printed in the variant: Rulebook p.34 used.

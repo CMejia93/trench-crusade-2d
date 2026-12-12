@@ -2041,6 +2041,180 @@
      "text": "When you deploy a model that has a Sacrificial Lamb, you can say that they will use it to sacrifice it and anoint themselves with its blood. If you do so, the first BLOOD MARKER placed on the model is ignored. (Cavalcade of the Tenth Plague, Trench Pilgrims p.14: 5 ducats, any PILGRIM model including an Anchorite Shrine, except Ecclesiastic Prisoners.)"
     }
    ]
+  },
+  "anchorite-anti-materiel-rifle": {
+   "keywords": [
+    "Range 36\"",
+    "+1 Injury Dice",
+    "Critical",
+    "Heavy",
+    "Ignore Armour"
+   ],
+   "lore": "Huge rifles built to defeat armoured vehicles. On an Anchorite Shrine of Saint Methodius it counts as a 1-Handed weapon (Trench Pilgrims p.16).",
+   "rules": []
+  },
+  "autocannon": {
+   "keywords": [
+    "Range 48\"",
+    "+1 Injury Dice",
+    "Automatic 3",
+    "Heavy",
+    "Innate"
+   ],
+   "lore": "Autocannons are fully automatic guns that fire large-calibre 0.787 shells. Capable of generating extremely rapid firepower, autocannons overheat quickly if used for sustained fire.",
+   "rules": [
+    {
+     "name": "Full Auto (not simulated)",
+     "text": "When choosing an Autocannon to make a Ranged Attack, you can say that the attacking model will turn the weapon to Full Auto. A Full Auto Ranged Attack replaces the AUTOMATIC 3 Keyword with the AUTOMATIC 5 Keyword, and gains the RISKY and RELOAD Keywords."
+    }
+   ]
+  },
+  "gas-censer": {
+   "keywords": [
+    "Range 6\"",
+    "Gas",
+    "Ignore Armour",
+    "Innate",
+    "Reload"
+   ],
+   "lore": "This censer is a lethal chemical weapon and an object of veneration to the Pilgrims.",
+   "rules": [
+    {
+     "name": "Cloud of Gas (not simulated)",
+     "text": "When you take a Shoot ACTION with this model, instead of making a Ranged Attack, you can unleash a cloud of gas. If you do so, do not make a Success Roll. Instead, all other models within 6\" of the model using the Gas Censer are hit, and an Injury Roll must be made for each one. The attack hits all models, friend or foe, apart from the model making the attack, regardless of Line of Sight."
+    }
+   ]
+  },
+  "anchorite-heavy-flamethrower": {
+   "keywords": [
+    "-1 Injury Dice",
+    "Automatic 2",
+    "Fire",
+    "Flamethrower",
+    "Heavy",
+    "Ignore Armour"
+   ],
+   "lore": "These massive flamethrowers are normally mounted on armoured vehicles. On an Anchorite Shrine of Saint Methodius it counts as a 1-Handed weapon (Trench Pilgrims p.16).",
+   "rules": []
+  },
+  "anchorite-punt-gun": {
+   "keywords": [
+    "+1 Dice",
+    "+1 Injury Dice",
+    "Heavy",
+    "Shotgun",
+    "Shrapnel"
+   ],
+   "lore": "A punt gun is an enormous shotgun loaded with up to 25 ounces of shot. It can be loaded with a risky amount of powder and square shot, which causes widespread damage and destruction. It is a very popular weapon among Trench Pilgrims who lack access to conventional heavy weapons. On an Anchorite Shrine of Saint Methodius it costs 10 and counts as a 1-Handed weapon (Trench Pilgrims p.16).",
+   "rules": [
+    {
+     "name": "Overcharge",
+     "text": "When choosing a Punt Gun to make a Ranged Attack, you can say that the attacking model will Overcharge the weapon. To do so, the model has to either have the STRONG Keyword or be in contact with a friendly model. An Overcharged Ranged Attack gains the BLAST 3\" and RELOAD Keywords. After an Overcharged attack has been carried out, place 1 BLOOD MARKER next to the model that made the attack, and its Activation immediately ends. (Not simulated: the simulator never Overcharges.)"
+    }
+   ]
+  },
+  "trench-mortar": {
+   "keywords": [
+    "Range 6\"-36\"",
+    "+1 Injury Dice",
+    "Blast 3\"",
+    "Fire",
+    "Heavy",
+    "Ignores Cover",
+    "Scatter",
+    "Innate"
+   ],
+   "lore": "A trench mortar is a smooth-bore, muzzle-loading weapon with high angles of fire. The shell contains both explosives and deadly Greek fire.",
+   "rules": [
+    {
+     "name": "High Trajectory (not simulated)",
+     "text": "When a Trench Mortar is used to make a Ranged Attack, the target model (or target point, if targeting a point on the ground) cannot be within 6\" of the attacking model. If the attack Scatters it may end up landing within 6\" of the attacking model."
+    }
+   ]
+  },
+  "gas-filters": {
+   "keywords": [
+    "Innate"
+   ],
+   "lore": "The Anchorite is installed with a holy incense system that cleanses and purifies the air the monk inside the Anchorite breathes.",
+   "rules": [
+    {
+     "name": "NEGATE GAS",
+     "text": "The Anchorite Shrine ignores the effects of the GAS Keyword."
+    }
+   ]
+  },
+  "grand-anchorite": {
+   "keywords": [
+    "Innate"
+   ],
+   "lore": "Built to an extraordinary size, the Anchorite Shrine is all but impossible to stop or slow down once it starts moving.",
+   "rules": [
+    {
+     "name": "Impossible to Stop (not simulated)",
+     "text": "Enemy models are not allowed to make a Melee Attack when a Grand Anchorite Shrine that is within 1\" of them retreats. In addition, a Grand Anchorite Shrine can take a Move or Charge ACTION if it starts within 1\" of any enemy models."
+    }
+   ]
+  },
+  "hallowed-anchorite": {
+   "keywords": [
+    "Innate"
+   ],
+   "lore": "The Anchorite has been anointed with holy chrism, the oil made of pure myrrh, the ash from burnt icons and fifty-six other sacred ingredients.",
+   "rules": [
+    {
+     "name": "Manifold Blessings (campaign)",
+     "text": "A Hallowed Anchorite Shrine does not have the UNPROMOTABLE Keyword and can be promoted to ELITE status in the Promotions & Experience Step of the Campaign Phase."
+    }
+   ]
+  },
+  "holy-diesel-engine": {
+   "keywords": [
+    "Innate"
+   ],
+   "lore": "The Anchorite is equipped with an advanced diesel engine with an experimental cooling system.",
+   "rules": [
+    {
+     "name": "Advanced Design (not simulated)",
+     "text": "When you take a Dash ACTION with this Anchorite Shrine, you can choose to add +2 DICE to the Success Roll. If you do so, you must place 1 BLOOD MARKER next to the model. (Printed without a heading on p.17; read as the Holy Diesel Engine's rule.)"
+    }
+   ]
+  },
+  "piston-legs": {
+   "keywords": [
+    "Innate"
+   ],
+   "lore": "The feet of the Anchorite Shrine are equipped with special piston engines designed to grind its enemies into a shattered ruin of broken bones and burst flesh.",
+   "rules": [
+    {
+     "name": "Grind to Dust ACTION (not simulated)",
+     "text": "This Anchorite Shrine can take a Grind to Dust ACTION. If it does so, it makes a Melee Attack but must target an enemy model within 1\" that is Down and is mounted on a base that is 32mm or smaller. The attack does not use a Melee Weapon."
+    }
+   ]
+  },
+  "sacred-geometry": {
+   "keywords": [
+    "Innate"
+   ],
+   "lore": "The monk is well-versed in geometries intended to make the viewer see the world through mathematics, granting a better understanding of the divine.",
+   "rules": [
+    {
+     "name": "Divine Accuracy",
+     "text": "Add +1 DICE to the Ranged Characteristic of this Anchorite Shrine (+0 becomes +1)."
+    }
+   ]
+  },
+  "wrathful-cherub-face": {
+   "keywords": [
+    "Innate"
+   ],
+   "lore": "The Anchorite is decorated with an angelic face that is the very image of the wrath of the Lord. All must cower before the face of the Lord.",
+   "rules": [
+    {
+     "name": "Cower Before The Lord (not simulated)",
+     "text": "An enemy model that does not have the FEAR keyword and that starts an Activation within 1\" of this Anchorite Shrine must take a Retreat ACTION as part of the Activation. It cannot take any ACTIONS that require a Risky Success Roll while it is within 1\" of this Anchorite Shrine."
+    }
+   ]
   }
  }
 }

@@ -24,7 +24,9 @@ class GameData private constructor(
         return variants.computeIfAbsent(id) {
             val parts = it.split('+').mapNotNull { t -> if (t in LEGACY) LEGACY[t] else t }
             val base = models[parts[0]] ?: error("unknown model '${parts[0]}'")
-            val removed = parts.drop(1).filter { g -> g.startsWith("~") }.map { g -> g.removePrefix("~") }.toSet()
+            // an Anchorite Ranged Weapon replaces the Shrine's Catherine Wheel (War Pilgrimage of Saint Methodius, Trench Pilgrims p.16)
+            val replaced = if (parts.drop(1).any { g -> weapons[g]?.tags?.contains("ANCHORITE-RANGED") == true }) setOf("catherine-wheel") else emptySet()
+            val removed = parts.drop(1).filter { g -> g.startsWith("~") }.map { g -> g.removePrefix("~") }.toSet() + replaced
             val newWeapons = parts.drop(1).filter { g -> weapons.containsKey(g) }.distinct().filter { g -> g !in base.weapons }
             // "dup:sword-axe" is a second copy of a 1-Handed weapon the model already carries.
             val dups = parts.drop(1).filter { g -> g.startsWith("dup:") }.map { g -> g.removePrefix("dup:") }.filter { g -> weapons.containsKey(g) }
