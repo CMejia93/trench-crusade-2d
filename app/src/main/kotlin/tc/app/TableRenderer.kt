@@ -241,7 +241,7 @@ class TableRenderer(private val context: Context) {
                 val l = EntityManager.get().create()
                 LightManager.Builder(LightManager.Type.POINT)
                     .color(1f, 0.55f, 0.2f).intensity(Dials.FIRE_LUMENS).falloff(0.16f)
-                    .position((p.x + 0.5f) * INCH, (b.groundAt(p) + 0.6f) * INCH, (p.y + 0.5f) * INCH)
+                    .position(((p.x + 0.5) * INCH).toFloat(), ((b.groundAt(p) + 0.6) * INCH).toFloat(), ((p.y + 0.5) * INCH).toFloat())
                     .build(engine, l)
                 scene.addEntity(l); glowLights += l
             }
