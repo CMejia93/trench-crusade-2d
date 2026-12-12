@@ -2215,6 +2215,57 @@
      "text": "An enemy model that does not have the FEAR keyword and that starts an Activation within 1\" of this Anchorite Shrine must take a Retreat ACTION as part of the Activation. It cannot take any ACTIONS that require a Risky Success Roll while it is within 1\" of this Anchorite Shrine."
     }
    ]
+  },
+  "holy-icon-armour": {
+   "keywords": [
+    "-1 Injury Modifier",
+    "Impervious"
+   ],
+   "lore": "This suit of armour is made of blessed icons and scripture text within decorative scrollwork, written with the blood of saints.",
+   "rules": []
+  },
+  "ragged-vestments": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Leap of Faith (not simulated)",
+     "text": "Add +1 DICE to Risky Success Roll whenever a model with Ragged Vestments Climbs, Jumps, or makes a Diving Charge, or takes a Dash ACTION, as long as the model does not have a Shield, or any Weapons with the HEAVY Keyword."
+    }
+   ]
+  },
+  "bells-of-warding": {
+   "keywords": [
+    "Held",
+    "Leader"
+   ],
+   "lore": "In many places the afflicted are required to announce their presence and status by ringing bells. In a Procession of the Sacred Affliction warband, those who join have their bells gathered together and rung by a chosen member.",
+   "rules": [
+    {
+     "name": "Gathering Call (not simulated)",
+     "text": "Add +1 DICE to Risky Success Rolls for friendly models that are taking a Dash ACTION and are within 4\" of one or more models with Bells of Warding or a Musical Instrument."
+    }
+   ]
+  },
+  "blessed-millstone": {
+   "keywords": [],
+   "lore": "Followers of the Procession of the Sacred Affliction carry weighty millstones as reminders of their sins.",
+   "rules": [
+    {
+     "name": "Weighted with Sin",
+     "text": "Subtract 1\" from the Movement Characteristic of a model with a Blessed Millstone, but add +2 INJURY DICE because of the Punishing Millstones special rule instead of the usual +1 INJURY DICE (simulated). If the model takes an enemy Out of Action with a Melee Attack it can be freed of the Millstone, regaining its full Movement plus 1\" and using Punishing Millstones normally (not simulated)."
+    }
+   ]
+  },
+  "penitents-phylactery": {
+   "keywords": [],
+   "lore": "A small box of either leather or sandalwood strapped to the Faithful's arm or head. It contains dried wafers of the blessed sores gleaned from those who bear the Sacred Affliction itself.",
+   "rules": [
+    {
+     "name": "Repudiation of Sin (not simulated)",
+     "text": "When a model with a Penitent's Phylactery makes a Melee Attack that targets a model with the HERETIC, THE COURT or BLACK GRAIL Keyword, place 1 extra BLOOD MARKER next to the target model after making the Injury Roll (even if the Injury Roll has No Effect)."
+    }
+   ]
   }
  }
 }

@@ -227,10 +227,11 @@ object Rosters {
 
     /**
      * The "X only" restriction of an item in the armoury of faction `tag`: its `REQ-<tag>:` list, else its `REQ:` list. The Trench Pilgrims' restrictions
-     * are all printed as `REQ-TP:` (their Automatic Pistol, Misericordia and Martyrdom Pills are open to any model, unlike New Antioch's).
+     * are all printed as `REQ-TP:` (their Automatic Pistol, Misericordia and Martyrdom Pills are open to any model, unlike New Antioch's); so are the
+     * Procession of the Sacred Affliction's (`REQ-PROCESSION:`).
      */
     fun reqOf(tags: List<String>, tag: String): List<String>? =
-        (tags.firstOrNull { it.startsWith("REQ-$tag:") } ?: if (tag == "TP") null else tags.firstOrNull { it.startsWith("REQ:") })?.substringAfter(':')?.split('+')
+        (tags.firstOrNull { it.startsWith("REQ-$tag:") } ?: if (tag == "TP" || tag == "PROCESSION") null else tags.firstOrNull { it.startsWith("REQ:") })?.substringAfter(':')?.split('+')
 
     /**
      * Is `id` in a list this model may buy from (Rulebook p.43: a warband buys from its Faction's Armoury Tables, "X only" stipulations aside)? The faction's
@@ -359,6 +360,8 @@ object Rosters {
         val faction0 = entries.first().faction
         if (faction0 == "Sultanate" && variant == null) { val n = entries.count { it.id == "yuzbasi" }; if (n != 1) err("An Iron Sultanate warband must include 1 Yüzbaşı (you have $n)") }
         if (faction0 == "Trench Pilgrims" && variant == null) { val n = entries.count { it.id == "war-prophet" }; if (n != 1) err("A Trench Pilgrims warband must include 1 War Prophet (you have $n)") }
+        // "A Sacred Affliction Warband must include 1 Lazarist Prophet" (Procession p.21)
+        if (faction0 == "Procession") { val n = entries.count { it.id == "lazarist-prophet" }; if (n != 1) err("A Procession of the Sacred Affliction warband must include 1 Lazarist Prophet (you have $n)") }
         if (variant != null) variant(data, variant, entries, faction0, ::err, ::warn)
         else {
             val vOnly = Variants.all.flatMap { it.own }.toSet()
@@ -465,7 +468,7 @@ object Rosters {
             val given = v0?.grants?.values?.flatten()?.toSet() ?: emptySet()
             val kitTokens = d.key.split('+').drop(1).filter { it !in given && (it.removePrefix("~") in data.weapons || it.startsWith("~")) }
             if (faction == "Sultanate") sultanate(data, d, variant, ::err)
-            else if (faction == "Trench Pilgrims") pilgrims(data, d, variant, ::err)
+            else if (faction == "Trench Pilgrims" || faction == "Procession") pilgrims(data, d, variant, ::err)
             else if (kitTokens.any { !it.startsWith("~") }) warn("${d.name}: kit changed from the standard loadout; the $faction armoury restrictions are not checked")
         }
         if (faction == "New Antioch" || faction == "Court") for (d in entries.distinctBy { it.key }) {
@@ -563,22 +566,27 @@ object Rosters {
      * The Trench Pilgrims Armoury Tables and the entries' Battlekit sentences (compendium pp.6-13): a piece of kit that is not part of the entry's standard
      * kit must be in the Trench Pilgrims Armoury (`ARMOURY:TP`), be an option its entry prints (`OPTION:TP`: Zealot Strength, the Martyr Penitent profile,
      * the Martyrdom Device and Minenhelm) or a piece of the warband variant, and meet its `REQ-TP:` restriction. The Stigmatic Nun's Ranged Weapons and
-     * Grenades, the Ecclesiastic Prisoner's and the Anchorite Shrine's Battlekit are held to their entries.
+     * Grenades, the Ecclesiastic Prisoner's and the Anchorite Shrine's Battlekit are held to their entries. The Procession of the Sacred Affliction (its own
+     * compendium pp.11-38) is checked the same way with its own tags (`ARMOURY:PROCESSION`, `OPTION:PROCESSION`, `REQ-PROCESSION:`) and entries.
      */
     private fun pilgrims(data: GameData, d: tc.engine.data.ModelDef, variant: Variant?, err: (String) -> Unit) {
         if (fullyFixed(d) || isGuardian(d)) return
         val base = data.models.getValue(d.id)
         fun name(id: String) = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
+        val tag = factionTag(d.faction)
+        val fname = if (tag == "TP") "Trench Pilgrims" else "Procession of the Sacred Affliction"
+        // the Procession's entries that print the Trench Pilgrims' Battlekit sentences
+        val role = d.id.removePrefix("procession-").let { if (it == "lazarist-communicant") "communicant" else it }
         val given = (variant?.grants?.get("*").orEmpty() + variant?.grants?.get(d.id).orEmpty()).toSet()
         val bought = (d.weapons + d.gear + d.abilities).distinct().filter { it !in base.weapons && it !in base.gear && it !in base.abilities && it !in given }
         for (id in bought) {
             val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: continue
             if ("SPECIAL-RULE" in tags || "ABILITY-OF-VARIANT" in tags) continue
-            if ("ARMOURY:TP" !in tags && "OPTION:TP" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") } && id !in (variant?.extraKit ?: emptySet())) { err("${d.name}: ${name(id)} is not in the Trench Pilgrims Armoury"); continue }
-            val req = reqOf(tags, "TP")
+            if ("ARMOURY:$tag" !in tags && "OPTION:$tag" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") } && id !in (variant?.extraKit ?: emptySet())) { err("${d.name}: ${name(id)} is not in the $fname Armoury"); continue }
+            val req = reqOf(tags, tag)
             if (req != null && id !in (variant?.reqLifted ?: emptySet()) && !reqOk(d, req)) err("${d.name} cannot take ${name(id)}")
         }
-        when (d.id) {
+        when (role) {
             // "It cannot have any other Battlekit" (p.13)
             // ... except a Sacrificial Lamb in a Cavalcade of the Tenth Plague warband (Only the Righteous, p.14)
             // ... and the Anchorite Ranged Weapons (one, in place of the Catherine Wheel) and up to 2 pieces of Anchorite Battlekit in a War Pilgrimage of Saint Methodius (pp.15-16)
@@ -599,13 +607,28 @@ object Rosters {
                 if ("GRENADE" in w.tags) { if (id != "warcross") err("${d.name}: the only Grenades a Stigmatic Nun can have are Warcrosses") }
                 else if (id != "pistol" && id != "automatic-pistol") err("${d.name}: the only Ranged Weapons a Stigmatic Nun can have are Automatic Pistols and Pistols")
             }
-            "communicant" -> if ("communicant-cross" !in d.gear) err("${d.name} always has a Communicant Cross")
+            "communicant" -> if (tag == "TP" && "communicant-cross" !in d.gear) err("${d.name} always has a Communicant Cross")
         }
         // Chaste Order (Saint Methodius, p.15): every Stigmatic Nun must have Standard Armour
         if (d.id == "stigmatic-nun" && variant?.id == "methodius") {
             if ("standard-armour" !in d.gear) err("${d.name} must have Standard Armour (Chaste Order)")
             d.gear.distinct().filter { it != "standard-armour" && "ARMOUR" in (data.rules[it]?.tags ?: emptyList()) }.forEach { err("${d.name}: the only Armour a Stigmatic Nun can have is Standard Armour (Chaste Order)") }
         }
+        if (tag == "PROCESSION") {
+            // the Lazarist Communicant's Cross or Helm counts as an Iron Capirote and a Gas Mask; it cannot have Martyrdom Pills (p.24)
+            if (d.id == "lazarist-communicant") {
+                if ("iron-capirote" !in d.gear || "gas-mask" !in d.gear) err("${d.name} always has its Communicant Cross or Helm (Iron Capirote and Gas Mask)")
+                if ("martyrdom-pills" in d.gear) err("${d.name} cannot have Martyrdom Pills")
+            }
+            // Wrath of God (p.11): no Ranged Weapons or Armour (a Shield is allowed). Grenades are their own Armoury table, not Ranged Weapons: the sample
+            // list Purge it with Fire (p.51) gives a Wrath of God Leper-Pilgrim a Molotov Cocktail
+            if ("wrath-of-god" in d.abilities) {
+                if (d.weapons.any { data.weapons[it]?.let { w -> w.kind == tc.engine.data.WeaponKind.RANGED && "GRENADE" !in w.tags } == true }) err("${d.name}: a model with Wrath of God cannot have Ranged Weapons")
+                if (d.gear.any { "ARMOUR" in (data.rules[it]?.tags ?: emptyList()) }) err("${d.name}: a model with Wrath of God cannot have Armour")
+            }
+        }
+        // a Bayonet needs a weapon with a Bayonet Lug (Rulebook); the Procession's Flamethrowers have one (p.12)
+        if ("bayonet" in d.weapons && d.weapons.none { w -> data.weapons[w]?.tags?.let { "BAYONET LUG" in it || "BAYONET LUG-$tag" in it } == true }) err("${d.name}: a Bayonet needs a weapon with a Bayonet Lug")
         // Martyrdom Pills: not on a base larger than 32mm (Rulebook p.40), and no effect on a Martyr Penitent (p.11)
         if ("martyrdom-pills" in d.gear && d.baseMm > 32) err("${d.name}: Martyrdom Pills can only be used by models on a 32mm or smaller base")
         if ("martyrdom-pills" in d.gear && "martyr-penitent" in d.abilities) err("${d.name}: Martyrdom Pills have no effect on a Martyr Penitent")

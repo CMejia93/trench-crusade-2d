@@ -109,6 +109,8 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
         forceArmourPiercing = (w.id == INFERNO_ATTACK && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
         injParts = (if (!ranged && "gluttonous" in a.def.abilities && (t.status == Status.DOWN || t.def.baseMm < a.def.baseMm)) listOf("Gluttonous: the target is Down or on a smaller base" to 1) else emptyList()) +
+            // Punishing Millstones (Procession p.11): +1 INJURY DICE in melee against a Down target, +2 with a Blessed Millstone (p.16)
+            (if (!ranged && t.status == Status.DOWN && "punishing-millstones" in a.def.abilities) listOf((if ("blessed-millstone" in a.def.gear) "Punishing Millstones, Blessed Millstone: the target is Down" else "Punishing Millstones: the target is Down") to (if ("blessed-millstone" in a.def.gear) 2 else 1)) else emptyList()) +
             (if (w.id == "herodic-hammer" && (ducatValue(t) ?: Int.MAX_VALUE) < (ducatValue(a) ?: 0)) listOf("Herodic Hammer: Beneath Me (target worth less than the attacker)" to 1) else emptyList()) +
             (if (w.id == "de-coronate" && ("ELITE" in t.def.keywords || t.def.baseMm >= a.def.baseMm)) listOf("De-Coronate: the target is ELITE or on an equal or larger base" to 2) else emptyList()),
         extraEffects = (if (w.id == "lying-knife") mercurial?.effects ?: emptyList() else emptyList()) +

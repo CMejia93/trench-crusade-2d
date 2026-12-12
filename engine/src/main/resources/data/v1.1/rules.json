@@ -17,7 +17,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ]
   },
   {
@@ -39,7 +40,9 @@
     "ARMOURY:SULTANATE",
     "REQ-SULTANATE:ELITE+janissary",
     "ARMOURY:TP",
-    "REQ-TP:ELITE"
+    "REQ-TP:ELITE",
+    "ARMOURY:PROCESSION",
+    "REQ-PROCESSION:ELITE"
    ]
   },
   {
@@ -59,7 +62,8 @@
     "ARMOURY:COURT",
     "SHIELD COMBO",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ]
   },
   {
@@ -206,7 +210,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ]
   },
   {
@@ -282,7 +287,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ]
   },
   {
@@ -328,7 +334,9 @@
     "ARMOURY:SULTANATE",
     "LIMIT-SULTANATE:1",
     "ARMOURY:TP",
-    "LIMIT-TP:1"
+    "LIMIT-TP:1",
+    "ARMOURY:PROCESSION",
+    "LIMIT-PROCESSION:1"
    ],
    "glory": 1
   },
@@ -761,7 +769,8 @@
     "EQUIPMENT",
     "ARMOURY:NA",
     "FIELD SHRINE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "glory": 2
   },
@@ -787,7 +796,9 @@
     "ARMOURY:NA",
     "LIMIT:2",
     "ARMOURY:TP",
-    "LIMIT-TP:3"
+    "LIMIT-TP:3",
+    "ARMOURY:PROCESSION",
+    "LIMIT-PROCESSION:3"
    ],
    "effects": [
     {
@@ -802,8 +813,10 @@
    ],
    "glory": 1,
    "costBy": {
-    "Trench Pilgrims": 20
-   }
+    "Trench Pilgrims": 20,
+    "Procession": 20
+   },
+   "gloryBy": {}
   },
   {
    "id": "medi-kit",
@@ -814,7 +827,8 @@
     "MEDI-KIT",
     "ARMOURY:NA",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ]
   },
   {
@@ -829,7 +843,9 @@
     "ARMOURY:SULTANATE",
     "LIMIT-SULTANATE:2",
     "ARMOURY:TP",
-    "LIMIT-TP:1"
+    "LIMIT-TP:1",
+    "ARMOURY:PROCESSION",
+    "LIMIT-PROCESSION:1"
    ]
   },
   {
@@ -1177,7 +1193,9 @@
     "REQ:ELITE",
     "ARMOURY:SULTANATE",
     "ARMOURY:TP",
-    "REQ-TP:ELITE"
+    "REQ-TP:ELITE",
+    "ARMOURY:PROCESSION",
+    "REQ-PROCESSION:ELITE"
    ],
    "glory": 2
   },
@@ -1301,7 +1319,8 @@
     "LIMIT:1",
     "ARMOURY:NA",
     "ARMOURY:COURT",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ]
   },
   {
@@ -3659,7 +3678,7 @@
   },
   {
    "id": "holy-icon-shield",
-   "name": "Holy Icon Shield (2 Glory)",
+   "name": "Holy Icon Shield",
    "cost": 0,
    "glory": 2,
    "tags": [
@@ -3667,7 +3686,8 @@
     "SHIELD COMBO",
     "IMPERVIOUS",
     "ARMOURY:TP",
-    "REQ-TP:ELITE"
+    "REQ-TP:ELITE",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -3675,7 +3695,10 @@
      "amount": 1,
      "scope": "DEFENDING"
     }
-   ]
+   ],
+   "costBy": {
+    "Procession": 20
+   }
   },
   {
    "id": "blessed-icon",
@@ -3685,7 +3708,8 @@
     "EQUIPMENT",
     "CONSUMABLE",
     "ARMOURY:TP",
-    "UNMODELED"
+    "UNMODELED",
+    "ARMOURY:PROCESSION"
    ]
   },
   {
@@ -3717,7 +3741,10 @@
     "OPTION:TP",
     "REQ-TP:ecclesiastic-prisoner",
     "LIMIT-TP:4",
-    "UNMODELED"
+    "UNMODELED",
+    "OPTION:PROCESSION",
+    "REQ-PROCESSION:procession-ecclesiastic-prisoner",
+    "LIMIT-PROCESSION:4"
    ]
   },
   {
@@ -3729,7 +3756,9 @@
     "OPTION:TP",
     "REQ-TP:ecclesiastic-prisoner",
     "NEEDS-ANY:martyrdom-device",
-    "UNMODELED"
+    "UNMODELED",
+    "OPTION:PROCESSION",
+    "REQ-PROCESSION:procession-ecclesiastic-prisoner"
    ],
    "effects": [
     {
@@ -3867,7 +3896,9 @@
     "ABILITY",
     "OPTION:TP",
     "REQ-TP:castigator",
-    "KEYWORD:STRONG"
+    "KEYWORD:STRONG",
+    "OPTION:PROCESSION",
+    "REQ-PROCESSION:lazarist-castigator"
    ]
   },
   {
@@ -3881,7 +3912,10 @@
     "REQ-TP:trench-pilgrim",
     "KEYWORD:STRONG",
     "SET-MM:32",
-    "LIMIT-TP:1"
+    "LIMIT-TP:1",
+    "OPTION:PROCESSION",
+    "REQ-PROCESSION:leper-pilgrim",
+    "LIMIT-PROCESSION:3"
    ]
   },
   {
@@ -3893,7 +3927,9 @@
     "ABILITY",
     "OPTION:TP",
     "REQ-TP:trench-pilgrim",
-    "SET-MELEE:1"
+    "SET-MELEE:1",
+    "OPTION:PROCESSION",
+    "REQ-PROCESSION:leper-pilgrim"
    ],
    "effects": [
     {
@@ -4129,6 +4165,113 @@
     "POWER",
     "ABILITY",
     "DROP:resurrection"
+   ]
+  },
+  {
+   "id": "holy-icon-armour",
+   "name": "Holy Icon Armour",
+   "cost": 30,
+   "tags": [
+    "ARMOUR",
+    "IMPERVIOUS",
+    "ARMOURY:PROCESSION"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 1,
+     "scope": "DEFENDING"
+    },
+    {
+     "stat": "IMPERVIOUS_ARMOUR",
+     "amount": 1,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "ragged-vestments",
+   "name": "Ragged Vestments",
+   "cost": 10,
+   "tags": [
+    "ARMOUR",
+    "ARMOURY:PROCESSION",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "bells-of-warding",
+   "name": "Bells of Warding",
+   "cost": 0,
+   "glory": 2,
+   "tags": [
+    "EQUIPMENT",
+    "HELD",
+    "LEADER",
+    "ARMOURY:PROCESSION",
+    "REQ-PROCESSION:ELITE",
+    "LIMIT:1",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "blessed-millstone",
+   "name": "Blessed Millstone",
+   "cost": 5,
+   "tags": [
+    "EQUIPMENT",
+    "ARMOURY:PROCESSION",
+    "REQ-PROCESSION:leper-pilgrim",
+    "LIMIT:2",
+    "SET-MOVE:5"
+   ]
+  },
+  {
+   "id": "penitents-phylactery",
+   "name": "Penitent's Phylactery",
+   "cost": 12,
+   "tags": [
+    "EQUIPMENT",
+    "ARMOURY:PROCESSION",
+    "LIMIT:2",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "wrath-of-god",
+   "name": "Wrath of God",
+   "cost": 15,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "OPTION:PROCESSION",
+    "REQ-PROCESSION:lazarist-castigator+leper-pilgrim",
+    "LIMIT:1",
+    "KEYWORD:NEGATE FEAR",
+    "SET-MM:32"
+   ],
+   "effects": [
+    {
+     "stat": "NEGATE_FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "punishing-millstones",
+   "name": "Punishing Millstones",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "gift-of-the-sacrament",
+   "name": "Gift of the Sacrament ACTION",
+   "cost": 0,
+   "tags": [
+    "ABILITY",
+    "UNMODELED"
    ]
   }
  ]

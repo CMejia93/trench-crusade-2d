@@ -497,6 +497,145 @@
     "name": "Sworn Brethren",
     "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack. Not simulated."
    }
+  ],
+  "lazarist-prophet": [
+   {
+    "name": "Gift of the Sacrament ACTION",
+    "text": "When you Activate a Lazarist Prophet they can take a Gift of the Sacrament ACTION. Take a Success Roll: on a Success remove 1 BLOOD or 1 INFECTION MARKER from a friendly model within 6\" (the Prophet included); on a Critical Success remove 3 BLOOD or 3 INFECTION MARKERS instead."
+   },
+   {
+    "name": "Loudspeakers ACTION",
+    "text": "A War Prophet can take a Loudspeakers ACTION. If they do so, take a Risky Success Roll for the model and add +2 DICE to the roll. If the roll is a Success or Critical Success, all friendly models within 8\" of the War Prophet may each make a forced move of up to 3\". They must end the move as close as possible to the nearest enemy model that was visible to them at the start of the move, and will Climb, Jump, and move through Dangerous terrain to do so. This move can be used to bring a model within 1\" of an enemy model in which case the model counts as charging. If no enemy models are visible, they can move normally."
+   },
+   {
+    "name": "Memento Mori",
+    "text": "The first time the War Prophet suffers an Out of Action result on the Injury Table, it is treated as a No Effect result instead. A War Prophet cannot have the TOUGH Keyword."
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): add +1 INJURY DICE to Melee Attacks made by this model if the target is Down, on top of the usual +1 (+2 in total). With a Blessed Millstone it adds +2 instead."
+   }
+  ],
+  "lazarist-communicant": [
+   {
+    "name": "Bodyguard",
+    "text": "If a friendly PILGRIM model within 1\" of a Communicant is hit by a Ranged Attack or Melee Attack, you can say that the Communicant will take the hit. If you do so, make an Injury Roll for the Communicant instead of the original target. This ability cannot be used against attacks that would hit multiple models simultaneously, such as attacks that have the BLAST Keyword, or an attack made by a Flame Cannon."
+   },
+   {
+    "name": "The Communicant Cross or Helm",
+    "text": "A Lazarist Communicant counts as having an Iron Capirote and a Gas Mask at no cost (included in its 100). It can have any other Procession Battlekit except Martyrdom Pills."
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): add +1 INJURY DICE to Melee Attacks made by this model if the target is Down, on top of the usual +1 (+2 in total). With a Blessed Millstone it adds +2 instead."
+   }
+  ],
+  "lazarist-castigator": [
+   {
+    "name": "Enforced Orthodoxy ACTION",
+    "text": "A Castigator can take an Enforced Orthodoxy ACTION. If they do so, take a Risky Success Roll for the model and add +1 DICE to the roll. If the roll is a Success or Critical Success, all friendly models that are within 8\" of the Castigator that are Down immediately stand back up at no cost to their movement."
+   },
+   {
+    "name": "Whip of God",
+    "text": "When a Castigator makes a Melee Attack, they can target a friendly model that is within 1\" instead of an enemy model and can add -1 INJURY DICE to the Injury Roll if they do so. Set aside a D6 each time a Castigator attacks a friendly model and takes them Out of Action with a Melee Attack. The next time the Castigator's Warband is forced to take a Morale Check, each D6 that was put aside adds +1 DICE to the roll and is then discarded."
+   },
+   {
+    "name": "Zealot Strength",
+    "text": "Castigator ability, +5 ducats (Trench Pilgrims p.10): the Castigator has the STRONG Keyword."
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): add +1 INJURY DICE to Melee Attacks made by this model if the target is Down, on top of the usual +1 (+2 in total). With a Blessed Millstone it adds +2 instead."
+   }
+  ],
+  "leper-pilgrim": [
+   {
+    "name": "Resurrection",
+    "text": "If a Leper-Pilgrim is killed after a game (see the Campaign rules in the Rulebook), they can be resurrected in the following Quartermaster Step as a Martyr Penitent with the Martyr Penitent Profile at a cost of 45 ducats. Add -1 INJURY DICE to Injury Rolls for a Martyr Penitent. A Martyr Penitent keeps their Battlekit and Zealot Strength if the ability was purchased, but loses any Scars, Experience, and Advancements. Martyrdom Pills have no effect on a Martyr Penitent model. (Campaign rule: in the Builder, add a Leper-Pilgrim and take the Martyr Penitent profile.)"
+   },
+   {
+    "name": "Zealot Strength",
+    "text": "When you add a Leper-Pilgrim or Martyr Penitent to your Warband you can purchase the STRONG Keyword for them for 5 ducats. No more than 3 models with Zealot Strength in the Warband. Models with Zealot Strength have a 32mm base."
+   },
+   {
+    "name": "Martyr Penitent",
+    "text": "The Martyr Penitent profile of a Leper-Pilgrim (p.11): Melee +1 DICE, and add -1 INJURY DICE to Injury Rolls against it. A fallen Leper-Pilgrim is resurrected as one for 45 ducats; here the upgrade adds 15 to the Pilgrim's 30 so the model costs 45. Martyrdom Pills have no effect on it."
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): add +1 INJURY DICE to Melee Attacks made by this model if the target is Down, on top of the usual +1 (+2 in total). With a Blessed Millstone it adds +2 instead."
+   }
+  ],
+  "procession-stigmatic-nun": [
+   {
+    "name": "Agile",
+    "text": "Add +1 DICE to the Risky Success Roll when this model Climbs, Jumps, makes a Diving Charge or takes a Dash ACTION (Lion of Jabir, Sultanate p.15; Stigmatic Nun, Trench Pilgrims p.11)."
+   },
+   {
+    "name": "Blessed Stigmata",
+    "text": "Each time you remove a BLOOD MARKER from a Stigmatic Nun because of the REGENERATE 1 Keyword, place 1 BLESSING MARKER next to the Stigmatic Nun."
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): add +1 INJURY DICE to Melee Attacks made by this model if the target is Down, on top of the usual +1 (+2 in total). With a Blessed Millstone it adds +2 instead."
+   }
+  ],
+  "procession-ecclesiastic-prisoner": [
+   {
+    "name": "Awaited",
+    "text": "An Ecclesiastic Prisoner that is taken Out of Action when their Martyrdom Device is triggered does not count towards the number of models from the Warband taken Out of Action for Morale Checks."
+   },
+   {
+    "name": "Feeble Flailing",
+    "text": "An Ecclesiastic Prisoner can make a Melee Attack even though it doesn't have a melee weapon. If it does so, add -1 DICE to the Success Roll for the attack."
+   },
+   {
+    "name": "Mad Dash",
+    "text": "Add +1 DICE to the Risky Success Roll for an Ecclesiastic Prisoner that is taking a Dash ACTION."
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): add +1 INJURY DICE to Melee Attacks made by this model if the target is Down, on top of the usual +1 (+2 in total). With a Blessed Millstone it adds +2 instead."
+   }
+  ],
+  "procession-anchorite-shrine": [
+   {
+    "name": "Broken on the Wheel",
+    "text": "At the start of each game, before deployment, you can say that one Leper-Pilgrim or Ecclesiastic Prisoner will be broken on the wheel. The model you choose is permanently removed from your Warband (in a campaign you can add their Battlekit to your Warband's Arsenal). Until the Anchorite Shrine suffers an Out of Action result on the Injury Table it has an Armour Characteristic of 0, does not have the NEGATE SHRAPNEL and TOUGH Keywords, and treats Down results as Minor Hit results. The first time it suffers an Out of Action result it is treated as No Effect, its BLOOD MARKERS are removed, and from then on it has Armour -3, NEGATE SHRAPNEL and TOUGH. (Not simulated: the Shrine plays with its printed profile.)"
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): add +1 INJURY DICE to Melee Attacks made by this model if the target is Down, on top of the usual +1 (+2 in total). With a Blessed Millstone it adds +2 instead."
+   }
+  ],
+  "communicant-anti-tank-hunter-procession": [],
+  "observer-procession": [],
+  "scripture-guardian-procession": [
+   {
+    "name": "Slow",
+    "text": "Treat a Scripture Guardian as having a Movement Characteristic of 3”/Infantry when it takes a Dash ACTION."
+   },
+   {
+    "name": "Vengeful Scripture",
+    "text": "A Ranged Weapon of the Scripture Guardian (18\", ASSAULT, IGNORE COVER, INNATE) that replaces the old ACTION. Spoken: it may target an enemy within 1\" without randomizing the target. Unmaking: +1 INJURY MODIFIER for each BLOOD MARKER next to the target (before they are spent). On a Critical Success it also has IGNORE ARMOUR, +1 INJURY DICE and another +1 INJURY MODIFIER per BLOOD MARKER next to the target."
+   }
+  ],
+  "witchburner-procession": [],
+  "ammo-monk-procession": [
+   {
+    "name": "No weapons",
+    "text": "A Mendelist Ammo Monk only has a Gas Mask: it has no weapons and therefore cannot attack (Mercenaries p.7)."
+   }
+  ],
+  "sister-of-saint-cosmas-procession": [
+   {
+    "name": "Expert Medic",
+    "text": "Add +2 DICE to the Risky Success Roll when a Sister of Saint Cosmas carries out a Treat ACTION with their Medi-kit."
+   },
+   {
+    "name": "Finish the Fallen",
+    "text": "Add +1 INJURY DICE to Injury Rolls for Melee Attacks made by a Sister of Saint Cosmas if the target is Down and does not have the BLACK GRAIL or DEMONIC Keywords."
+   }
   ]
  }
 }

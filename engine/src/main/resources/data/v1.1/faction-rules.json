@@ -72,6 +72,27 @@
    ],
    "keyword": "PILGRIM",
    "alignment": "Faithful"
+  },
+  "Procession": {
+   "title": "Procession of the Sacred Affliction (all warbands)",
+   "summary": "700 ducats for a campaign warband. The Procession of the Sacred Affliction is Faithful and uses the PILGRIM Faction Keyword.",
+   "rules": [
+    {
+     "name": "Standard warband",
+     "text": "It must include 1 Lazarist Prophet (compendium p.21). Its own Battlekit: Bells of Warding, Blessed Millstone, Great Flail/Scourge, Holy Icon Armour, Penitent's Phylactery, Punt Gun, Ragged Vestments and Warcross; its Flamethrowers have a Bayonet Lug."
+    },
+    {
+     "name": "Punishing Millstones",
+     "text": "Add +1 INJURY DICE to Melee Attacks made by models of this warband if the target is Down, on top of the usual +1 (+2 in total)."
+    },
+    {
+     "name": "Wrath of God",
+     "text": "Up to 1 Lazarist Castigator, Leper-Pilgrim or Martyr Penitent can have Wrath of God for 15 ducats: NEGATE FEAR, 32mm base, never Broken on the Wheel, no Ranged Weapons or Armour (a Shield is allowed). BLOOD MARKERS are never placed next to it (not simulated).",
+     "sim": false
+    }
+   ],
+   "keyword": "PILGRIM",
+   "alignment": "Faithful"
   }
  },
  "variants": {

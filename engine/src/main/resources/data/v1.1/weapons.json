@@ -10,7 +10,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "hands": 1
   },
@@ -29,7 +30,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "hands": 1
   },
@@ -150,7 +152,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -222,7 +225,9 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION",
+    "BAYONET LUG-PROCESSION"
    ],
    "effects": [
     {
@@ -240,7 +245,8 @@
    "limitBy": {
     "New Antioch": 3,
     "Sultanate": 3,
-    "Trench Pilgrims": 2
+    "Trench Pilgrims": 2,
+    "Procession": 2
    },
    "hands": 2
   },
@@ -324,7 +330,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -344,7 +351,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -366,7 +374,8 @@
     "ARMOURY:COURT",
     "SHIELD COMBO",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -414,7 +423,8 @@
     "SHRAPNEL",
     "ARMOURY:COURT",
     "SHIELD COMBO",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "hands": 2
   },
@@ -429,7 +439,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "hands": 1
   },
@@ -446,7 +457,8 @@
     "ARMOURY:COURT",
     "SHIELD COMBO",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -683,11 +695,13 @@
     "PISTOL",
     "REQ:ELITE",
     "ARMOURY:NA",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "limitBy": {
     "New Antioch": 3,
-    "Trench Pilgrims": 2
+    "Trench Pilgrims": 2,
+    "Procession": 2
    },
    "hands": 1
   },
@@ -746,7 +760,8 @@
    "tags": [
     "BAYONET LUG",
     "ARMOURY:NA",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "hands": 2
   },
@@ -858,7 +873,8 @@
     "ASSAULT",
     "BAYONET LUG",
     "ARMOURY:NA",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "hands": 2
   },
@@ -875,7 +891,8 @@
     "ARMOURY:NA",
     "ARMOURY:SULTANATE",
     "REQ-SULTANATE:ELITE+janissary+dervish",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -893,10 +910,12 @@
    },
    "hands": 2,
    "costBy": {
-    "Trench Pilgrims": 0
+    "Trench Pilgrims": 0,
+    "Procession": 0
    },
    "gloryBy": {
-    "Trench Pilgrims": 2
+    "Trench Pilgrims": 2,
+    "Procession": 2
    }
   },
   {
@@ -911,17 +930,20 @@
     "ARMOURY:NA",
     "SHIELD COMBO",
     "BAYONET LUG",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "limitBy": {
     "New Antioch": 2
    },
    "hands": 2,
    "costBy": {
-    "Trench Pilgrims": 0
+    "Trench Pilgrims": 0,
+    "Procession": 0
    },
    "gloryBy": {
-    "Trench Pilgrims": 2
+    "Trench Pilgrims": 2,
+    "Procession": 2
    }
   },
   {
@@ -935,7 +957,8 @@
     "ARMOURY:NA",
     "SHIELD COMBO",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "hands": 0
   },
@@ -947,7 +970,8 @@
    "tags": [
     "REQ:combat-medic",
     "ARMOURY:NA",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -959,7 +983,8 @@
    ],
    "limitBy": {
     "New Antioch": 1,
-    "Trench Pilgrims": 1
+    "Trench Pilgrims": 1,
+    "Procession": 1
    },
    "hands": 1
   },
@@ -1004,7 +1029,8 @@
     "ARMOURY:SULTANATE",
     "REQ-SULTANATE:jabirean-alchemist",
     "ARMOURY:COURT",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -1158,7 +1184,8 @@
    "tags": [
     "BAYONET LUG",
     "ARMOURY:SULTANATE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -1876,7 +1903,8 @@
    "tags": [
     "VARIANT-ITEM:sloth",
     "ARMOURY:TP",
-    "UNMODELED"
+    "UNMODELED",
+    "ARMOURY:PROCESSION"
    ],
    "hands": 1,
    "effects": [
@@ -2041,7 +2069,8 @@
     "RISKY",
     "ARMOURY:TP",
     "REQ-TP:ELITE",
-    "UNMODELED"
+    "UNMODELED",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -2057,7 +2086,8 @@
     }
    ],
    "limitBy": {
-    "Trench Pilgrims": 3
+    "Trench Pilgrims": 3,
+    "Procession": 3
    },
    "hands": 2
   },
@@ -2073,7 +2103,8 @@
     "FIRE",
     "FUMBLE",
     "LIQUID FIRE",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -2097,7 +2128,8 @@
    "tags": [
     "CUMBERSOME",
     "HEAVY",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -2110,7 +2142,8 @@
     }
    ],
    "limitBy": {
-    "Trench Pilgrims": 1
+    "Trench Pilgrims": 1,
+    "Procession": 3
    },
    "hands": 2
   },
@@ -2125,7 +2158,8 @@
     "SHOTGUN",
     "SHRAPNEL",
     "ARMOURY:TP",
-    "UNMODELED"
+    "UNMODELED",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {
@@ -2142,7 +2176,8 @@
     }
    ],
    "limitBy": {
-    "Trench Pilgrims": 2
+    "Trench Pilgrims": 2,
+    "Procession": 1
    },
    "hands": 2
   },
@@ -2155,7 +2190,8 @@
    "tags": [
     "GRENADE",
     "ASSAULT",
-    "ARMOURY:TP"
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION"
    ],
    "effects": [
     {

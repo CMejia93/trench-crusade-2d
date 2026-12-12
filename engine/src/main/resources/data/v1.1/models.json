@@ -2082,6 +2082,382 @@
    "ammoOn": {
     "alchemical-ammunition": "mamluk-jezzail"
    }
+  },
+  {
+   "faction": "Procession",
+   "id": "lazarist-prophet",
+   "name": "Lazarist Prophet",
+   "role": "Leader",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 2,
+   "melee": 2,
+   "baseCost": 90,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "gift-of-the-sacrament",
+    "loudspeakers",
+    "memento-mori",
+    "punishing-millstones"
+   ],
+   "keywords": [
+    "PILGRIM",
+    "ELITE",
+    "LEADER"
+   ],
+   "max": 1
+  },
+  {
+   "faction": "Procession",
+   "id": "lazarist-communicant",
+   "name": "Lazarist Communicant",
+   "role": "Melee Elite",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": -3,
+   "melee": 2,
+   "baseCost": 88,
+   "weapons": [],
+   "gear": [
+    "iron-capirote",
+    "gas-mask"
+   ],
+   "abilities": [
+    "bodyguard",
+    "tough",
+    "punishing-millstones"
+   ],
+   "keywords": [
+    "PILGRIM",
+    "ELITE",
+    "REGENERATE 1",
+    "STRONG",
+    "TOUGH"
+   ],
+   "max": 1,
+   "fixed": [
+    "iron-capirote",
+    "gas-mask"
+   ]
+  },
+  {
+   "faction": "Procession",
+   "id": "lazarist-castigator",
+   "name": "Lazarist Castigator",
+   "role": "Officer",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 50,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "enforced-orthodoxy",
+    "whip-of-god",
+    "punishing-millstones"
+   ],
+   "keywords": [
+    "PILGRIM",
+    "ELITE"
+   ],
+   "max": 1
+  },
+  {
+   "faction": "Procession",
+   "id": "leper-pilgrim",
+   "name": "Leper-Pilgrim",
+   "role": "Troop",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": 0,
+   "baseCost": 30,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "resurrection",
+    "punishing-millstones"
+   ],
+   "keywords": [
+    "PILGRIM"
+   ]
+  },
+  {
+   "faction": "Procession",
+   "id": "procession-stigmatic-nun",
+   "name": "Stigmatic Nun",
+   "role": "Melee Troop",
+   "baseMm": 25,
+   "move": 8,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 60,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "agile",
+    "blessed-stigmata",
+    "punishing-millstones"
+   ],
+   "keywords": [
+    "PILGRIM",
+    "REGENERATE 1"
+   ],
+   "max": 4
+  },
+  {
+   "faction": "Procession",
+   "id": "procession-ecclesiastic-prisoner",
+   "name": "Ecclesiastic Prisoner",
+   "role": "Expendable",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": null,
+   "melee": -1,
+   "baseCost": 20,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "awaited",
+    "feeble-flailing",
+    "mad-dash",
+    "punishing-millstones"
+   ],
+   "keywords": [
+    "PILGRIM",
+    "UNPROMOTABLE"
+   ]
+  },
+  {
+   "faction": "Procession",
+   "id": "procession-anchorite-shrine",
+   "name": "Anchorite Shrine",
+   "role": "Heavy / Tank",
+   "baseMm": 60,
+   "move": 6,
+   "ranged": null,
+   "melee": 2,
+   "baseCost": 140,
+   "weapons": [
+    "bonebreaker-mace",
+    "catherine-wheel"
+   ],
+   "gear": [],
+   "armour": 3,
+   "abilities": [
+    "broken-on-the-wheel",
+    "fear-innate",
+    "tough",
+    "punishing-millstones"
+   ],
+   "keywords": [
+    "PILGRIM",
+    "FEAR",
+    "NEGATE SHRAPNEL",
+    "STRONG",
+    "TOUGH",
+    "UNPROMOTABLE"
+   ],
+   "max": 1,
+   "fixed": [
+    "bonebreaker-mace",
+    "catherine-wheel"
+   ]
+  },
+  {
+   "id": "communicant-anti-tank-hunter-procession",
+   "name": "Communicant Anti-Tank Hunter (5 Glory)",
+   "faction": "Procession",
+   "role": "Mercenary",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 1,
+   "weapons": [
+    "anti-materiel-rifle",
+    "iron-fists"
+   ],
+   "gear": [
+    "combat-helmet"
+   ],
+   "abilities": [
+    "tough"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "REGENERATE 1",
+    "STRONG",
+    "TOUGH"
+   ],
+   "max": 1,
+   "glory": 5
+  },
+  {
+   "id": "observer-procession",
+   "name": "Observer (5 Glory)",
+   "faction": "Procession",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 8,
+   "ranged": 1,
+   "melee": 2,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "spear-of-the-synod"
+   ],
+   "gear": [
+    "combat-helmet",
+    "gas-mask",
+    "medi-kit",
+    "standard-armour"
+   ],
+   "abilities": [
+    "temporal-fugue",
+    "eye-of-god",
+    "voice-of-god"
+   ],
+   "keywords": [
+    "MERCENARY"
+   ],
+   "max": 1,
+   "glory": 5
+  },
+  {
+   "id": "scripture-guardian-procession",
+   "name": "Scripture Guardian (7 Glory)",
+   "faction": "Procession",
+   "role": "Mercenary",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": 2,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "sword-axe",
+    "trench-club",
+    "vengeful-scripture"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "combat-helmet"
+   ],
+   "abilities": [
+    "slow",
+    "negate-fear"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "GOLEM",
+    "NEGATE FEAR",
+    "NEGATE GAS",
+    "NEGATE SHRAPNEL"
+   ],
+   "fixed": [
+    "vengeful-scripture",
+    "reinforced-armour",
+    "combat-helmet"
+   ],
+   "max": 1,
+   "glory": 7
+  },
+  {
+   "id": "witchburner-procession",
+   "name": "Witchburner (6 Glory)",
+   "faction": "Procession",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 0,
+   "melee": 2,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "gavel-of-justice"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "combat-helmet"
+   ],
+   "abilities": [
+    "fear-innate",
+    "tough",
+    "dignified-conduct",
+    "divine-judgement",
+    "elitist",
+    "found-guilty"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "ELITE",
+    "FEAR",
+    "NEGATE DIFFICULT TERRAIN",
+    "NEGATE FIRE",
+    "TOUGH"
+   ],
+   "max": 1,
+   "glory": 6
+  },
+  {
+   "id": "ammo-monk-procession",
+   "name": "Mendelist Ammo Monk (2 Glory)",
+   "faction": "Procession",
+   "role": "Mercenary",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": -1,
+   "melee": -1,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [],
+   "gear": [
+    "gas-mask"
+   ],
+   "abilities": [
+    "ammunition-sacrament",
+    "faithful-followers"
+   ],
+   "keywords": [
+    "MERCENARY"
+   ],
+   "max": 1,
+   "glory": 2
+  },
+  {
+   "id": "sister-of-saint-cosmas-procession",
+   "name": "Sister of Saint Cosmas (2 Glory)",
+   "faction": "Procession",
+   "role": "Mercenary",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": 0,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "misericordia"
+   ],
+   "gear": [
+    "standard-armour",
+    "gas-mask",
+    "medi-kit"
+   ],
+   "abilities": [
+    "negate-fear",
+    "expert-medic",
+    "finish-the-fallen"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "NEGATE FEAR"
+   ],
+   "max": 1,
+   "glory": 2
   }
  ]
 }

@@ -736,6 +736,18 @@
   "treasure-in-heaven": {
    "name": "Treasure in Heaven",
    "text": "War Pilgrimage of Saint Methodius (Trench Pilgrims p.15): Trench Pilgrims cannot be resurrected as Martyr Penitents (replaces Resurrection)."
+  },
+  "wrath-of-god": {
+   "name": "Wrath of God",
+   "text": "Procession of the Sacred Affliction (p.11): up to 1 Lazarist Castigator, Leper-Pilgrim or Martyr Penitent, 15 ducats. The model has NEGATE FEAR, a 32mm base, cannot be Broken on the Wheel, and cannot have Ranged Weapons or Armour (it can have a Shield). BLOOD MARKERS are never placed next to it (not simulated)."
+  },
+  "punishing-millstones": {
+   "name": "Punishing Millstones",
+   "text": "Procession of the Sacred Affliction (p.11): add +1 INJURY DICE to Melee Attacks made by this model if the target is Down, on top of the usual +1 (+2 in total). With a Blessed Millstone it adds +2 instead."
+  },
+  "gift-of-the-sacrament": {
+   "name": "Gift of the Sacrament ACTION",
+   "text": "When you Activate a Lazarist Prophet they can take a Gift of the Sacrament ACTION. Take a Success Roll: on a Success remove 1 BLOOD or 1 INFECTION MARKER from a friendly model within 6\" (the Prophet included); on a Critical Success remove 3 BLOOD or 3 INFECTION MARKERS instead."
   }
  }
 }
