@@ -120,6 +120,15 @@ class TableViewTest {
     }
 
     @Test
+    fun aFingerOnTheTablePicksThePointUnderIt() {
+        val b = flat(6, 6)
+        val cam = TableCamera(6, 6, targetX = 3.0, targetZ = 3.0, zoom = 2.0)
+        val sp = assertNotNull(cam.project(V3(2.3, 0.0, 3.7), 1000.0, 800.0))
+        val (x, z) = assertNotNull(cam.pickPoint(sp.x, sp.y, 1000.0, 800.0, b))
+        assertEquals(2.3, x, 0.02); assertEquals(3.7, z, 0.02)
+    }
+
+    @Test
     fun aPictureStandsWhereTheEngineStandsTheModelNotOnTheCellCentre() {
         // P5 of docs/tabletop-movement-v1.1.md: a 50mm base flush against a wall stands off its cell centre; the picture follows it
         val b = flat(6, 6)

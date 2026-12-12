@@ -99,12 +99,13 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var hd by remember { mutableStateOf(true) }
     var unitsSel by remember { mutableStateOf<Int?>(null) }
     var sinPick by remember { mutableStateOf<Map<Int, Int>>(emptyMap()) }       // Sin Markers the player has chosen to pay, by model id
-    var moveIntent by remember { mutableStateOf(false) }                      // the Move / Dash button was pressed: the map shows what the ground does to the unit
+    var moveIntent by remember { mutableStateOf(false) }
+    var ghost by remember { mutableStateOf<tc.engine.play.DragSnap?>(null) }     // the ghost base being dragged (or left where the drag ended)                      // the Move / Dash button was pressed: the map shows what the ground does to the unit
 
     val cam = remember { CameraCtl() }
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
-        pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; sinPick = emptyMap()
+        pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; sinPick = emptyMap(); ghost = null
         // A Dash in progress stays a Dash across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
         // only a new Activation, another unit or a unit that has not Dashed clears it. Clearing it on any other prompt showed the Move's
         // full allowance after a Dash step, and the next tap became a new Move ACTION (fixed-bugs.md, split Dash).
@@ -134,6 +135,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         tapNote = ""
         if (prompt is Prompt.SpendOnInjury) { InjuryDraft.extra = 0; InjuryDraft.bloodbath = false }
         if (prompt is Prompt.PickAction || prompt is Prompt.PickModel || prompt is Prompt.Deploy || prompt is Prompt.DeployAltar || prompt is Prompt.ChargeWrap || prompt is Prompt.PaySin || prompt is Prompt.GoFirst || prompt is Prompt.StrayShot || prompt is Prompt.SoundRetreat) tab = 0
+    }
+
+    // the ghost base stays only while its move waits for confirmation
+    LaunchedEffect(pendingMove) {
+        val to = when (val a = pendingMove?.action) { is Action.Move -> a.to; is Action.Dash -> a.to; is Action.Retreat -> a.to; else -> null }
+        if (to == null || to != ghost?.to) ghost = null
     }
 
     // Preview: computed while the game thread waits at this prompt, so reading the engine state is safe.
@@ -295,11 +302,27 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val armedCast0 = (prompt as? Prompt.PickAction)?.casts?.firstOrNull { it.action == armed }
         val armedArea = armedOption?.area ?: armedCast0?.area
         val areaDraw = armedArea?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }) }
+        // Dragging the active unit's base: the ghost settles on the reachable spot nearest the finger and its route waits for ✔ like a tapped move.
+        val dragCtl: DragCtl? = (prompt as? Prompt.PickAction)?.let { pa ->
+            val dash = dashOn(pa)
+            val retreat = !dash && pa.moveCells.isEmpty() && pa.retreatCells.isNotEmpty()
+            val cells = if (dash) pa.dashCells else if (retreat) pa.retreatCells else pa.moveCells
+            if (cells.isEmpty()) null else DragCtl(pa.active.id, ghost, onMove = move@{ x, y ->
+                val snap = s.dragTo(x, y, cells, retreat = retreat, dash = dash) ?: return@move
+                val changed = ghost?.to != snap.to
+                ghost = snap
+                if (changed) {
+                    val act: Action = when { dash -> Action.Dash(snap.to); retreat -> Action.Retreat(snap.to); else -> Action.Move(snap.to) }
+                    val route = s.routeFor(snap.to, retreat = retreat, dash = dash)
+                    if (route != null) { armed = null; pendingMove = PendingMove(act, pa.active.pos, route.first, route.second, s.routeNotes(snap.to, retreat = retreat, dash = dash), s.routeTests(snap.to, retreat = retreat, dash = dash)) }
+                }
+            }, onEnd = {})
+        }
         val board: @Composable (Modifier) -> Unit = { mod ->
-            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw)
+            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw, dragCtl)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { tap(it) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
-                fx, if (prompt is Prompt.Watching) fx?.takeIf { it.byAi }?.text else null, previewId, previewFocus, routeDraw, showProps, areaDraw,
+                fx, if (prompt is Prompt.Watching) fx?.takeIf { it.byAi }?.text else null, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
             )
         }
         val tools: @Composable () -> Unit = {

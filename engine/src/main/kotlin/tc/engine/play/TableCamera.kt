@@ -89,6 +89,28 @@ data class TableCamera(
         return null
     }
 
+    /**
+     * The table point under a finger, in inches (x across, then z down the table as [Pos.y]): where the ray from the eye first passes below the solid
+     * top of a cell, settled onto that top. Used to drag a ghost base in the 3D view. Null when the ray misses the table.
+     */
+    fun pickPoint(sx: Double, sy: Double, w: Double, h: Double, board: Board): Pair<Double, Double>? {
+        val o = eye; val d = ray(sx, sy, w, h)
+        if (d.y >= 0) return null
+        val step = 0.05
+        var t = 0.0
+        val maxT = (o.y + 2) / -d.y
+        while (t <= maxT) {
+            val p = o + d * t
+            val c = Pos(floor(p.x).toInt(), floor(p.z).toInt())
+            if (c.x in 0 until boardW && c.y in 0 until boardH) {
+                val top = TableMeshes.solidTop(board, c)
+                if (p.y <= top) { val k = (o.y - top) / -d.y; val q = o + d * k; return q.x.coerceIn(c.x.toDouble(), c.x + 0.999) to q.z.coerceIn(c.y.toDouble(), c.y + 0.999) }
+            }
+            t += step
+        }
+        return null
+    }
+
     /** Pick against a board: walls and tall pieces by their top, everything else by where a model would stand. */
     fun pick(sx: Double, sy: Double, w: Double, h: Double, board: Board): Pos? = pick(sx, sy, w, h) { TableMeshes.solidTop(board, it) }
 

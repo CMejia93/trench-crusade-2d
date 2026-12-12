@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import tc.engine.play.DragSnap
 import tc.engine.play.Fx
 import tc.engine.play.ModelView
 import tc.engine.sim.Motion
@@ -592,6 +593,8 @@ internal fun BoardPane(
     props: Boolean = true,
     /** The area and models an armed attack or ACTION would affect; drawn above the terrain picture. */
     area: AreaDraw? = null,
+    /** Dragging the active model's ghost base (null: no drag). */
+    drag: DragCtl? = null,
 ) {
     val progress = remember { Animatable(1f) }
     LaunchedEffect(fx?.id) {
@@ -604,6 +607,7 @@ internal fun BoardPane(
     val density = LocalDensity.current
     val latestTap by rememberUpdatedState(onTap)
     val latestView by rememberUpdatedState(view)
+    val latestDrag by rememberUpdatedState(drag)
     // The gold pulse round the active unit. It runs only while a unit is active: an endless animation asks for a new frame 60 times a second
     // even when nothing else moves, so with nobody active the map is not redrawn at all.
     val pulseState = remember { Animatable(1f) }
@@ -762,6 +766,12 @@ internal fun BoardPane(
                             center.snapTo(clamp(Offset(center.value.x - pan.x / (base * z), center.value.y - pan.y / (base * z)), z))
                         }
                     }
+                }
+                .pointerInput(board, vw, vh) {
+                    dragGhost({ latestDrag }, { o ->
+                        val cp = base * zoom.value
+                        Offset((o.x - (vw / 2 - center.value.x * cp)) / cp, (o.y - (vh / 2 - center.value.y * cp)) / cp)
+                    }) { id, q -> latestView.models.firstOrNull { it.id == id }?.let { m -> onBase(m, q.x, q.y) } == true }
                 },
         ) {
             val z = zoom.value; val ctr = center.value
@@ -772,7 +782,9 @@ internal fun BoardPane(
                 drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, progress.value, previewId)
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
+                drag?.ghost?.let { g -> drawGhost(g, view.models.firstOrNull { it.id == drag.from }, base) }
             }
+            drag?.ghost?.let { g -> rulerLabel(g.ruler, Offset(tx + g.x * base * z, ty + (g.y - g.radius) * base * z) , paint) }
         }
 
         if (legend) Legend(Modifier.align(Alignment.BottomStart).padding(8.dp))
@@ -867,5 +879,31 @@ private fun Legend(modifier: Modifier) {
             Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.DEPLOY, 0f, 0f, size.width) }
             Text("Deployment zone", color = P.bone, fontSize = 11.sp)
         }
+    }
+}
+
+/** Whether the table point (x, y), inches, lies on the base of `m` (with a little room for a finger). */
+internal fun onBase(m: ModelView, x: Float, y: Float): Boolean {
+    val r = m.baseMm / 50.8f + 0.2f
+    return (m.atX - x) * (m.atX - x) + (m.atY - y) * (m.atY - y) <= r * r
+}
+
+/** The ghost base being dragged (cell units `c` pixels each, inside the map's transform), with a tape from the model to it. */
+private fun DrawScope.drawGhost(g: DragSnap, from: ModelView?, c: Float) {
+    val at = Offset(g.x * c, g.y * c); val r = g.radius * c
+    if (from != null) drawLine(P.gold.copy(alpha = 0.8f), Offset(from.atX * c, from.atY * c), at, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
+    drawCircle(P.gold.copy(alpha = 0.28f), r, at)
+    drawCircle(P.gold, r, at, style = Stroke(2.dp.toPx()))
+}
+
+/** The ruler's text ("5.6 of 8") on a dark tag, centred above `at` (screen pixels). */
+internal fun DrawScope.rulerLabel(text: String, at: Offset, paint: Paint) {
+    drawIntoCanvas { cv ->
+        val p = Paint(paint).apply { textSize = 13.sp.toPx(); color = android.graphics.Color.rgb(0xE8, 0xDF, 0xC8); textAlign = Paint.Align.CENTER; isFakeBoldText = true }
+        val w = p.measureText(text); val h = p.textSize
+        val y = at.y - 8.dp.toPx()
+        val bg = Paint().apply { color = android.graphics.Color.argb(220, 0x1C, 0x1A, 0x17) }
+        cv.nativeCanvas.drawRoundRect(at.x - w / 2 - 6.dp.toPx(), y - h, at.x + w / 2 + 6.dp.toPx(), y + 5.dp.toPx(), 4.dp.toPx(), 4.dp.toPx(), bg)
+        cv.nativeCanvas.drawText(text, at.x, y, p)
     }
 }

@@ -250,6 +250,14 @@ The fix for the original report (big bases clipping into terrain in the HD-2D vi
 - 2D map: tokens, effects (`FxDraw`), the sight line, area marks and the camera follow use the spot. A tap inside a model's base picks that model, even where the base spills over a neighbouring cell.
 - Still on cells: the highlights (reach regions), the route line, and the travel animation (it runs cell centre to cell centre and settles on the spot). Next (P5b): drag a ghost base with a ruler and snapping, and the reach region drawn as a shape instead of cells.
 
+## P5b: dragging a ghost base (delivered)
+
+Decision 7. Press on the active model's base and drag (2D map and 3D view):
+- The ghost base settles on the reachable spot nearest the finger: of the highlighted cells for the current mode (Move, Dash with the toggle on, or Retreat when only that is open), the one whose stand spot, where the model would really end, is nearest (`InteractiveSession.dragTo`, tested in `DragSessionTest`). A dashed tape runs from the model to the ghost, and a ruler above it reads the movement the route spends of what the model may spend ("5.6 of 8", difficult ground counted double).
+- Each new spot plans its route like a tapped cell: the route, its hazards and Risky rolls show in the move bar. Lifting the finger leaves the move waiting for the usual tick (or a second tap on the same cell), so a slip of the finger never moves a model by itself.
+- A drag that does not start on the active base pans the map as before; taps and pinches are unchanged. In 3D the finger's point comes from `TableCamera.pickPoint` (the first solid top under the finger).
+- Still on cells: the reach highlights. The end point is still one spot per cell (the engine's stand spot), so the ghost moves in steps of about an inch.
+
 ## Changed expectations
 
 | Test | Was | Now | Rule |

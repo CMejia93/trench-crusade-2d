@@ -57,7 +57,11 @@ import kotlin.math.sin
 internal fun HdBoardPane(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?, cam: CameraCtl,
     modifier: Modifier, onTap: (Pos) -> Unit, route: RouteDraw? = null,
+    /** Dragging the active model's ghost base (null: no drag). */
+    drag: DragCtl? = null,
 ) {
+    val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
+    val latestView by androidx.compose.runtime.rememberUpdatedState(view)
     val ctx = LocalContext.current
     // a failure in the 3D view shows its message on the map instead of closing the app (a crash inside Filament's native code still closes it)
     var failure by remember { mutableStateOf<String?>(null) }
@@ -122,13 +126,18 @@ internal fun HdBoardPane(
                     detectTransformGestures { _, pan, zoom, _ ->
                         tc = tc.panned(pan.x.toDouble(), pan.y.toDouble(), size.height.toDouble()).zoomedBy(zoom.toDouble())
                     }
+                }
+                .pointerInput(board) {
+                    dragGhost({ latestDrag }, { o ->
+                        tc.pickPoint(o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble(), board)?.let { (x, z) -> Offset(x.toFloat(), z.toFloat()) }
+                    }) { id, q -> latestView.models.firstOrNull { it.id == id }?.let { m -> onBase(m, q.x, q.y) } == true }
                 },
         ) {
             // the camera is read here, in the draw phase, so the 3D view and the highlights always use the same one: a drag or pinch changes it
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setCamera(cam3) }
-            drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route)
+            drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag)
         }
         Text(
             "${fps.toInt()} fps", color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,
@@ -139,7 +148,7 @@ internal fun HdBoardPane(
 
 /** Highlights over the 3D table, drawn flat at their projected places: cells to move or deploy to, objectives, rings round models, route, sight line. */
 private fun DrawScope.drawHdOverlay(
-    tc: TableCamera, board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?, route: RouteDraw?,
+    tc: TableCamera, board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?, route: RouteDraw?, drag: DragCtl?,
 ) {
     val w = size.width.toDouble(); val h = size.height.toDouble()
     fun pt(x: Double, y: Double, z: Double): Offset? = tc.project(V3(x, y, z), w, h)?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
@@ -178,6 +187,24 @@ private fun DrawScope.drawHdOverlay(
             val dice = i > route.split
             drawLine(if (dice) P.amber else P.gold, pts[i - 1], pts[i], 3.dp.toPx(), pathEffect = if (dice) PathEffect.dashPathEffect(floatArrayOf(10f, 7f)) else null)
         }
+    }
+
+    // the ghost base being dragged, on the ground where it would stand, with a tape from the model and the ruler above it
+    val g = drag?.ghost
+    if (g != null) {
+        val gy = stand(g.to) + 0.04
+        val path = Path(); var ok = true
+        for (i in 0..32) {
+            val ang = 2 * PI * i / 32
+            val q = pt(g.x + g.radius * cos(ang), gy, g.y + g.radius * sin(ang))
+            if (q == null) { ok = false; break }
+            if (i == 0) path.moveTo(q.x, q.y) else path.lineTo(q.x, q.y)
+        }
+        if (ok) { drawPath(path, P.gold.copy(alpha = 0.3f)); drawPath(path, P.gold, style = Stroke(2.dp.toPx())) }
+        val from = view.models.firstOrNull { it.id == drag.from }
+        val p0 = from?.let { pt(it.atX.toDouble(), stand(it.pos) + 0.04, it.atY.toDouble()) }; val p1 = pt(g.x.toDouble(), gy, g.y.toDouble())
+        if (p0 != null && p1 != null) drawLine(P.gold.copy(alpha = 0.8f), p0, p1, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
+        pt(g.x.toDouble(), gy + 1.9, g.y.toDouble())?.let { rulerLabel(g.ruler, it, android.graphics.Paint().apply { isAntiAlias = true }) }
     }
 }
 

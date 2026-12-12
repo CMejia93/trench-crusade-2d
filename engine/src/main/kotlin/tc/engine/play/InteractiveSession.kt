@@ -124,6 +124,12 @@ data class ModelView(
 data class ActiveInfo(val moved: Boolean, val dashed: Boolean, val shot: Boolean, val fought: Boolean, val standingUp: Boolean)
 
 /** One thing a model did: the Turn (round) it did it in and a short description. */
+/** Where a dragged ghost base settles: the cell `to`, the spot (inches) the model would stand on, the movement the route spends of what it may (inches), and the base radius. */
+data class DragSnap(val to: Pos, val x: Float, val y: Float, val inches: Float, val of: Float, val radius: Float) {
+    /** The ruler's text: "5.6 of 8". */
+    val ruler: String get() = "${fmt(inches)} of ${fmt(of)}"
+    private fun fmt(v: Float): String = (Math.round(v * 10) / 10.0).let { if (it == Math.floor(it)) it.toLong().toString() else it.toString() }
+}
 data class HistoryEntry(val turn: Int, val actor: Int, val text: String)
 
 /** An Altar of Torment on the table: `mine` is whether it is yours, `blood` and `sin` the markers next to it, `tortured` whether it holds a Tortured model. */
@@ -477,6 +483,27 @@ class InteractiveSession(
         val g = state; val m = g.active ?: return null
         val plan = g.movePlanH(m, to, retreat, if (retreat) null else if (dash) g.dashBudgetH() else g.moveBudgetH()) ?: return null
         return plan.cells to plan.cost
+    }
+
+    /**
+     * Dragging a ghost base (docs/tabletop-movement-v1.1.md, decision 7): of the `cells` the active model may move to, the one whose stand spot (where
+     * the model would end, [tc.engine.sim.GameState.ptOf]) is nearest the finger at (`x`, `y`) inches, with that spot, the movement the route spends
+     * and what the model may spend. Only valid while a PickAction prompt is open.
+     */
+    fun dragTo(x: Float, y: Float, cells: Set<Pos>, retreat: Boolean = false, dash: Boolean = false): DragSnap? {
+        val g = state; val m = g.active ?: return null
+        val fx = x * 100f; val fy = y * 100f
+        var best: Pos? = null; var spot: tc.engine.sim.Pt? = null; var bestD = Float.MAX_VALUE
+        for (c in cells) {
+            val sp = g.ptOf(m, c)
+            val d = (sp.x - fx) * (sp.x - fx) + (sp.y - fy) * (sp.y - fy)
+            if (d < bestD || (d == bestD && best != null && (c.y < best.y || (c.y == best.y && c.x < best.x)))) { bestD = d; best = c; spot = sp }
+        }
+        val to = best ?: return null
+        val budget = if (retreat) null else if (dash) g.dashBudgetH() else g.moveBudgetH()
+        val plan = g.movePlanH(m, to, retreat, budget) ?: return null
+        val of = (budget ?: g.moveBudgetH()) / 100f
+        return DragSnap(to, spot!!.x / 100f, spot.y / 100f, plan.len / 100f, of, g.rad(m).toFloat())
     }
 
     /** The Risky Success Rolls a Move, Dash or Retreat to `to` would need, with their chances. Only valid while a PickAction prompt is open. */
