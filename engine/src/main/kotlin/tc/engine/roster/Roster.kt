@@ -79,11 +79,11 @@ object Rosters {
         if (!isGuardian(d) || data.models.getValue(d.id).let { id in it.fixed || id in it.weapons || id in it.gear }) return null
         val w = data.weapons[id] ?: return "a Scripture Guardian carries only Melee Weapons bought from its Armoury"
         if (w.kind != tc.engine.data.WeaponKind.MELEE) return "a Scripture Guardian carries only Melee Weapons"
-        val fac = when (d.faction) { "New Antioch" -> "NA"; else -> d.faction.uppercase() }
+        val fac = factionTag(d.faction)
         // its starting weapons stay available; otherwise the faction's Armoury (items tagged for it, or carried by at least two of its entries)
         val shared = data.models.values.filter { it.faction == d.faction && !isGuardian(it) }.count { id in it.weapons } >= 2
         if (id !in data.models.getValue(d.id).weapons && "ARMOURY:$fac" !in w.tags && !shared) return "not in the ${d.faction} Armoury"
-        val req = w.tags.firstOrNull { it.startsWith("REQ:") }?.removePrefix("REQ:")?.split('+')
+        val req = reqOf(w.tags, fac)
         if (req != null && !reqOk(d, req)) return "restricted to ${req.joinToString(" / ")}"
         return null
     }
@@ -151,7 +151,8 @@ object Rosters {
             delta += (if (price.firstOnly) minOf(1, n) else n) * (price.ducats - (data.models[id]?.baseCost ?: 0))
         }
         for ((id, n) in v.kitCost) {
-            val normal = data.weapons[id]?.cost ?: data.rules[id]?.cost ?: continue
+            if (data.weapons[id] == null && data.rules[id] == null) continue
+            val normal = data.itemCost(v.faction, id)
             val carried = live.entries.sumOf { (key, k) -> k * data.model(key).let { d -> (d.weapons + d.gear).count { it == id } } }
             delta += carried * (n - normal)
         }
@@ -167,11 +168,15 @@ object Rosters {
     fun powerSlots(data: GameData, v: Variant?, d: tc.engine.data.ModelDef): Int =
         (data.models[d.id]?.powerSlots ?: 0) + (v?.extraSlots?.get(d.id) ?: 0) + (if ("koraktor" in d.gear) 1 else 0)
 
-    /** A piece of another faction's armoury (New Antioch, Sultanate): the Envious Eyes borrowed kit. */
+    /**
+     * A piece of another faction's armoury (New Antioch, Trench Pilgrims, Sultanate) with a cost in ducats: the Envious Eyes borrowed kit (Court p.29,
+     * "Battlekit that have a cost in 👑").
+     */
     fun isBorrowed(data: GameData, id: String): Boolean {
         val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: return false
+        if ((data.weapons[id]?.glory ?: data.rules[id]?.glory ?: 0) > 0 || (data.weapons[id]?.cost ?: data.rules[id]?.cost ?: 0) == 0) return false
         return "ARMOURY:COURT" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") } && "INNATE" !in tags && "POWER" !in tags &&
-            ("ARMOURY:NA" in tags || "ARMOURY:SULTANATE" in tags || data.models.values.any { m -> m.faction != "Court" && (id in m.weapons || id in m.gear) }) &&
+            ("ARMOURY:NA" in tags || "ARMOURY:SULTANATE" in tags || "ARMOURY:TP" in tags || data.models.values.any { m -> m.faction != "Court" && (id in m.weapons || id in m.gear) }) &&
             data.models.values.none { m -> m.faction == "Court" && (id in m.weapons || id in m.gear) }
     }
 
@@ -212,7 +217,15 @@ object Rosters {
         try { data.model(it); false } catch (e: Exception) { true }
     }
 
-    private fun factionTag(faction: String) = when (faction) { "New Antioch" -> "NA"; else -> faction.uppercase() }
+    /** The faction's name in data tags (`ARMOURY:NA`, `OPTION:TP`, `LIMIT-SULTANATE:`, `REQ-COURT:`). */
+    fun factionTag(faction: String) = when (faction) { "New Antioch" -> "NA"; "Trench Pilgrims" -> "TP"; else -> faction.uppercase() }
+
+    /**
+     * The "X only" restriction of an item in the armoury of faction `tag`: its `REQ-<tag>:` list, else its `REQ:` list. The Trench Pilgrims' restrictions
+     * are all printed as `REQ-TP:` (their Automatic Pistol, Misericordia and Martyrdom Pills are open to any model, unlike New Antioch's).
+     */
+    fun reqOf(tags: List<String>, tag: String): List<String>? =
+        (tags.firstOrNull { it.startsWith("REQ-$tag:") } ?: if (tag == "TP") null else tags.firstOrNull { it.startsWith("REQ:") })?.substringAfter(':')?.split('+')
 
     /**
      * Is `id` in a list this model may buy from (Rulebook p.43: a warband buys from its Faction's Armoury Tables, "X only" stipulations aside)? The faction's
@@ -231,6 +244,7 @@ object Rosters {
         if ("ARMOURY:$fac" in tags || "OPTION:$fac" in tags || tags.any { it.startsWith("VARIANT-ITEM:") }) return true
         if (d.faction == "Court" && "POWER" in tags && tags.any { it.startsWith("WHO:") }) return true
         if (d.faction == "Court" && (v?.borrowedKit ?: 0) > 0 && isBorrowed(data, id)) return true
+        if (v != null && v.collections.any { "ARMOURY:$it" in tags }) return true
         return false
     }
 
@@ -338,12 +352,15 @@ object Rosters {
         if (r.variant != null && variant == null) err("Unknown warband variant '${r.variant}'")
         val faction0 = entries.first().faction
         if (faction0 == "Sultanate" && variant == null) { val n = entries.count { it.id == "yuzbasi" }; if (n != 1) err("An Iron Sultanate warband must include 1 Yüzbaşı (you have $n)") }
+        if (faction0 == "Trench Pilgrims" && variant == null) { val n = entries.count { it.id == "war-prophet" }; if (n != 1) err("A Trench Pilgrims warband must include 1 War Prophet (you have $n)") }
         if (variant != null) variant(data, variant, entries, faction0, ::err, ::warn)
         else {
             val vOnly = Variants.all.flatMap { it.own }.toSet()
             for (d in entries.distinctBy { it.id }) if (d.id in vOnly) err("${d.name} belongs to a warband variant (pick the variant)")
             for (d in entries.distinctBy { it.key }) for (t in d.key.split('+').drop(1)) {
-                val vi = (data.rules[t]?.tags ?: data.weapons[t]?.tags)?.firstOrNull { it.startsWith("VARIANT-ITEM:") }
+                val tt = data.rules[t]?.tags ?: data.weapons[t]?.tags
+                if (tt != null && "ARMOURY:${factionTag(d.faction)}" in tt) continue
+                val vi = tt?.firstOrNull { it.startsWith("VARIANT-ITEM:") }
                 if (vi != null) err("${data.rules[t]?.name ?: data.weapons[t]!!.name} belongs to the ${Variants.byId(vi.removePrefix("VARIANT-ITEM:"))?.name} variant")
             }
         }
@@ -425,10 +442,7 @@ object Rosters {
         }
         for ((id, n) in ruleCount) {
             val rule = data.rules[id] ?: continue
-            val lim = (if (entries.first().faction == "Sultanate") rule.tags.firstOrNull { it.startsWith("LIMIT-SULTANATE:") }?.removePrefix("LIMIT-SULTANATE:")?.toIntOrNull() else null)
-                ?: rule.tags.firstOrNull { it.startsWith("LIMIT:") }?.removePrefix("LIMIT:")?.toIntOrNull()
-                ?: (if (court) rule.tags.firstOrNull { it.startsWith("LIMIT-COURT:") }?.removePrefix("LIMIT-COURT:")?.toIntOrNull() else null)
-                ?: if (id == "musical-instrument") 1 else null
+            val lim = Loadout.limitOf(data, entries.first().faction, id)
             val eff = v0?.kitLimit?.get(id) ?: if (id == "alchemist-armour" && r.variant == "wisdom") 2 else lim
             if (eff != null && n > eff) err("${rule.name}: limit $eff per warband (you have $n)")
         }
@@ -443,6 +457,7 @@ object Rosters {
             val given = v0?.grants?.values?.flatten()?.toSet() ?: emptySet()
             val kitTokens = d.key.split('+').drop(1).filter { it !in given && (it.removePrefix("~") in data.weapons || it.startsWith("~")) }
             if (faction == "Sultanate") sultanate(data, d, variant, ::err)
+            else if (faction == "Trench Pilgrims") pilgrims(data, d, variant, ::err)
             else if (kitTokens.any { !it.startsWith("~") }) warn("${d.name}: kit changed from the standard loadout; the $faction armoury restrictions are not checked")
         }
         if (faction == "New Antioch" || faction == "Court") for (d in entries.distinctBy { it.key }) {
@@ -507,7 +522,13 @@ object Rosters {
             if ("FORMULA" in tags || "SECRET" in tags || "ART" in tags || tags.any { it.startsWith("FIRETEAM:") }) continue
             // A piece of the warband variant (Grand Cannon) is outside the Armoury but keeps its own restriction. An ability a model's entry lets it buy
             // (OPTION:SULTANATE: Royal Lion, Janissary Veteran, Light Skirmishers) is not in the Armoury either, and keeps its REQ restriction.
-            if ("ARMOURY:SULTANATE" !in tags && "OPTION:SULTANATE" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") }) { err("${d.name}: ${name(id)} is not in the Sultanate Armoury"); continue }
+            if ("ARMOURY:SULTANATE" !in tags && "OPTION:SULTANATE" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") }) {
+                // Weapon Collections (House of Wisdom, Sultanate p.23): a piece of the New Antioch or Trench Pilgrims Armoury, with that armoury's stipulations
+                val from = variant?.collections?.filter { "ARMOURY:$it" in tags }.orEmpty()
+                if (from.isEmpty()) { err("${d.name}: ${name(id)} is not in the Sultanate Armoury"); continue }
+                if (from.none { f -> reqOf(tags, f)?.let { reqOk(d, it) } != false }) err("${d.name} cannot take ${name(id)}")
+                continue
+            }
             val only = tags.firstOrNull { it.startsWith("REQ-SULTANATE:") }?.removePrefix("REQ-SULTANATE:")?.split('+')
             val req = tags.firstOrNull { it.startsWith("REQ:") }?.removePrefix("REQ:")?.split('+')
             val gargantuan = d.id == "takwin-homunculus" && "formula-gargantuan-size" in d.gear && req != null && "brazen-bull" in req
@@ -528,6 +549,45 @@ object Rosters {
                 for (id in d.weapons.distinct()) if (id == "shovel-kit") err("${d.name}: can only have a Marid Shovel, not a Shovel")
             }
         }
+    }
+
+    /**
+     * The Trench Pilgrims Armoury Tables and the entries' Battlekit sentences (compendium pp.6-13): a piece of kit that is not part of the entry's standard
+     * kit must be in the Trench Pilgrims Armoury (`ARMOURY:TP`), be an option its entry prints (`OPTION:TP`: Zealot Strength, the Martyr Penitent profile,
+     * the Martyrdom Device and Minenhelm) or a piece of the warband variant, and meet its `REQ-TP:` restriction. The Stigmatic Nun's Ranged Weapons and
+     * Grenades, the Ecclesiastic Prisoner's and the Anchorite Shrine's Battlekit are held to their entries.
+     */
+    private fun pilgrims(data: GameData, d: tc.engine.data.ModelDef, variant: Variant?, err: (String) -> Unit) {
+        if (fullyFixed(d) || isGuardian(d)) return
+        val base = data.models.getValue(d.id)
+        fun name(id: String) = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
+        val given = (variant?.grants?.get("*").orEmpty() + variant?.grants?.get(d.id).orEmpty()).toSet()
+        val bought = (d.weapons + d.gear + d.abilities).distinct().filter { it !in base.weapons && it !in base.gear && it !in base.abilities && it !in given }
+        for (id in bought) {
+            val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: continue
+            if ("SPECIAL-RULE" in tags || "ABILITY-OF-VARIANT" in tags) continue
+            if ("ARMOURY:TP" !in tags && "OPTION:TP" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") }) { err("${d.name}: ${name(id)} is not in the Trench Pilgrims Armoury"); continue }
+            val req = reqOf(tags, "TP")
+            if (req != null && id !in (variant?.reqLifted ?: emptySet()) && !reqOk(d, req)) err("${d.name} cannot take ${name(id)}")
+        }
+        when (d.id) {
+            // "It cannot have any other Battlekit" (p.13)
+            "anchorite-shrine" -> bought.filter { data.rules[it]?.tags?.contains("POWER") != true }.forEach { err("${d.name} cannot have any other Battlekit (${name(it)})") }
+            // "They cannot have any other Battlekit" (p.12)
+            "ecclesiastic-prisoner" -> bought.filter { it != "martyrdom-device" && it != "minenhelm" && data.rules[it]?.tags?.contains("POWER") != true }
+                .forEach { err("${d.name}: can only have a Martyrdom Device and a Minenhelm, not ${name(it)}") }
+            // "The only Ranged Weapons they can have are Automatic Pistols and Pistols, and the only Grenades they can have are Warcrosses" (p.11)
+            "stigmatic-nun" -> for (id in d.weapons.distinct()) {
+                val w = data.weapons[id] ?: continue
+                if (w.kind != tc.engine.data.WeaponKind.RANGED || "INNATE" in w.tags) continue
+                if ("GRENADE" in w.tags) { if (id != "warcross") err("${d.name}: the only Grenades a Stigmatic Nun can have are Warcrosses") }
+                else if (id != "pistol" && id != "automatic-pistol") err("${d.name}: the only Ranged Weapons a Stigmatic Nun can have are Automatic Pistols and Pistols")
+            }
+            "communicant" -> if ("communicant-cross" !in d.gear) err("${d.name} always has a Communicant Cross")
+        }
+        // Martyrdom Pills: not on a base larger than 32mm (Rulebook p.40), and no effect on a Martyr Penitent (p.11)
+        if ("martyrdom-pills" in d.gear && d.baseMm > 32) err("${d.name}: Martyrdom Pills can only be used by models on a 32mm or smaller base")
+        if ("martyrdom-pills" in d.gear && "martyr-penitent" in d.abilities) err("${d.name}: Martyrdom Pills have no effect on a Martyr Penitent")
     }
 
     /** Variant checks: forbidden / required / own entries, per-model picks (assassin arts, alchemist secrets, Homunculus formulas). */
@@ -553,7 +613,7 @@ object Rosters {
                 val tags = data.rules[k]?.tags ?: data.weapons[k]?.tags ?: continue
                 val name = data.rules[k]?.name ?: data.weapons[k]!!.name
                 val vi = tags.firstOrNull { it.startsWith("VARIANT-ITEM:") }?.removePrefix("VARIANT-ITEM:")
-                if (vi != null && vi != v.id) err("${d.name}: $name belongs to another variant")
+                if (vi != null && vi != v.id && "ARMOURY:${factionTag(faction)}" !in tags) err("${d.name}: $name belongs to another variant")
                 if (k in v.forbiddenKit && d.id !in v.naKit) err("${d.name}: $name is not allowed in ${v.name}")
                 for (t in tags.filter { it.startsWith("NOT:") }) {
                     val other = t.removePrefix("NOT:")
@@ -634,6 +694,20 @@ object Rosters {
         for ((item, range) in v.requiredKit) {
             val n = entries.count { item in it.weapons || item in it.gear }
             if (n !in range) err("${v.name} needs ${if (range.first == range.last) "exactly ${range.first}" else "${range.first}-${range.last}"} ${nameOf(item)} (you have $n)")
+        }
+        if (v.collections.isNotEmpty()) {
+            // Weapon Collections (House of Wisdom, Sultanate p.23): 1 piece of Battlekit from each other armoury; a piece both sell counts for either one
+            val own = "ARMOURY:${factionTag(faction)}"
+            val pieces = entries.flatMap { d ->
+                val base = data.models.getValue(d.id)
+                (d.weapons + d.gear).distinct().filter { it !in base.weapons && it !in base.gear }.mapNotNull { id ->
+                    val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: return@mapNotNull null
+                    if (own in tags || tags.any { it.startsWith("VARIANT-ITEM:") || it.startsWith("OPTION:") }) null
+                    else v.collections.filter { "ARMOURY:$it" in tags }.takeIf { it.isNotEmpty() }
+                }
+            }
+            fun fits(i: Int, used: Set<String>): Boolean = i == pieces.size || pieces[i].any { it !in used && fits(i + 1, used + it) }
+            if (!fits(0, emptySet())) err("${v.name}: Weapon Collections allows 1 piece of Battlekit from the ${v.collections.joinToString(" and 1 from the ") { if (it == "NA") "New Antioch" else "Trench Pilgrims" }} Armoury (you have ${pieces.size})")
         }
         if (v.id == "papal") {
             val guards = entries.count { "swiss-guard" in it.abilities && it.id != "lieutenant" }

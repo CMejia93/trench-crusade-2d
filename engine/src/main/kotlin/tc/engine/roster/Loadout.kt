@@ -122,9 +122,10 @@ object Loadout {
         variant?.kitLimit?.get(id)?.let { return it }
         data.weapons[id]?.let { w -> return w.limitBy[faction] ?: if (faction == "Court") w.limit else null }
         val r = data.rules[id] ?: return null
-        if (faction == "Sultanate") r.tags.firstOrNull { it.startsWith("LIMIT-SULTANATE:") }?.removePrefix("LIMIT-SULTANATE:")?.toIntOrNull()?.let { return it }
+        // the faction's own Limit (LIMIT-SULTANATE:, LIMIT-COURT:, LIMIT-TP:) before the general one
+        val own = "LIMIT-${Rosters.factionTag(faction)}:"
+        r.tags.firstOrNull { it.startsWith(own) }?.removePrefix(own)?.toIntOrNull()?.let { return it }
         return r.tags.firstOrNull { it.startsWith("LIMIT:") }?.removePrefix("LIMIT:")?.toIntOrNull()
-            ?: (if (faction == "Court") r.tags.firstOrNull { it.startsWith("LIMIT-COURT:") }?.removePrefix("LIMIT-COURT:")?.toIntOrNull() else null)
             ?: if (id == "musical-instrument") 1 else null
     }
 

@@ -327,7 +327,7 @@
   },
   "agile": {
    "name": "Agile",
-   "text": "Add +1 DICE to the Risky Success Roll when a Lion of Jabir Climbs, Jumps, makes a Diving Charge or takes a Dash ACTION."
+   "text": "Add +1 DICE to the Risky Success Roll when this model Climbs, Jumps, makes a Diving Charge or takes a Dash ACTION (Lion of Jabir, Sultanate p.15; Stigmatic Nun, Trench Pilgrims p.11)."
   },
   "slow": {
    "name": "Slow (Dash 3\")",
@@ -624,6 +624,70 @@
   "secret-philosophy": {
    "name": "Philosophy, Poetry and Theology",
    "text": "Secret of the House of Wisdom, 20 ducats (p.22): +1 DICE to the warband's Morale Checks while this Alchemist is not Down or Out of Action, and a Shaken warband's rolls do not become Risky (it may still flee). The Alchemist has NEGATE FEAR. Each Secret can be given to one Alchemist only."
+  },
+  "laying-on-of-hands": {
+   "name": "Laying on of Hands ACTION",
+   "text": "A War Prophet can take a Laying on of Hands ACTION. If they do so, take a Success Roll for the model. If the roll is a Success, remove 1 BLOOD MARKER from a friendly model within 6\" of the War Prophet. If the roll is a Critical Success, remove 3 BLOOD MARKERS from a friendly model within 6\" of the War Prophet instead of only 1."
+  },
+  "loudspeakers": {
+   "name": "Loudspeakers ACTION",
+   "text": "A War Prophet can take a Loudspeakers ACTION. If they do so, take a Risky Success Roll for the model and add +2 DICE to the roll. If the roll is a Success or Critical Success, all friendly models within 8\" of the War Prophet may each make a forced move of up to 3\". They must end the move as close as possible to the nearest enemy model that was visible to them at the start of the move, and will Climb, Jump, and move through Dangerous terrain to do so. This move can be used to bring a model within 1\" of an enemy model in which case the model counts as charging. If no enemy models are visible, they can move normally."
+  },
+  "memento-mori": {
+   "name": "Memento Mori",
+   "text": "The first time the War Prophet suffers an Out of Action result on the Injury Table, it is treated as a No Effect result instead. A War Prophet cannot have the TOUGH Keyword."
+  },
+  "bodyguard": {
+   "name": "Bodyguard",
+   "text": "If a friendly PILGRIM model within 1\" of a Communicant is hit by a Ranged Attack or Melee Attack, you can say that the Communicant will take the hit. If you do so, make an Injury Roll for the Communicant instead of the original target. This ability cannot be used against attacks that would hit multiple models simultaneously, such as attacks that have the BLAST Keyword, or an attack made by a Flame Cannon."
+  },
+  "enforced-orthodoxy": {
+   "name": "Enforced Orthodoxy ACTION",
+   "text": "A Castigator can take an Enforced Orthodoxy ACTION. If they do so, take a Risky Success Roll for the model and add +1 DICE to the roll. If the roll is a Success or Critical Success, all friendly models that are within 8\" of the Castigator that are Down immediately stand back up at no cost to their movement."
+  },
+  "path-of-righteousness": {
+   "name": "Path of Righteousness",
+   "text": "Friendly models with the PILGRIM Keyword are not forced to end their Dash moves as close as possible to an enemy model that was visible at the start of their move if they started the Dash within 6\" of a friendly Castigator."
+  },
+  "whip-of-god": {
+   "name": "Whip of God",
+   "text": "When a Castigator makes a Melee Attack, they can target a friendly model that is within 1\" instead of an enemy model and can add -1 INJURY DICE to the Injury Roll if they do so. Set aside a D6 each time a Castigator attacks a friendly model and takes them Out of Action with a Melee Attack. The next time the Castigator's Warband is forced to take a Morale Check, each D6 that was put aside adds +1 DICE to the roll and is then discarded."
+  },
+  "resurrection": {
+   "name": "Resurrection",
+   "text": "If a Trench Pilgrim is killed after a game (see the Campaign rules in the Rulebook), they can be resurrected in the following Quartermaster Step as a Martyr Penitent with the Martyr Penitent Profile at a cost of 45 ducats. Add -1 INJURY DICE to Injury Rolls for a Martyr Penitent. A Martyr Penitent keeps their Battlekit and Zealot Strength if the ability was purchased, but loses any Scars, Experience, and Advancements. Martyrdom Pills have no effect on a Martyr Penitent model. (Campaign rule: in the Builder, add a Trench Pilgrim and take the Martyr Penitent profile.)"
+  },
+  "blessed-stigmata": {
+   "name": "Blessed Stigmata",
+   "text": "Each time you remove a BLOOD MARKER from a Stigmatic Nun because of the REGENERATE 1 Keyword, place 1 BLESSING MARKER next to the Stigmatic Nun."
+  },
+  "awaited": {
+   "name": "Awaited",
+   "text": "An Ecclesiastic Prisoner that is taken Out of Action when their Martyrdom Device is triggered does not count towards the number of models from the Warband taken Out of Action for Morale Checks."
+  },
+  "mad-dash": {
+   "name": "Mad Dash",
+   "text": "Add +1 DICE to the Risky Success Roll for an Ecclesiastic Prisoner that is taking a Dash ACTION."
+  },
+  "broken-on-the-wheel": {
+   "name": "Broken on the Wheel",
+   "text": "At the start of each game, before deployment, you can say that one Trench Pilgrim or Ecclesiastic Prisoner will be broken on the wheel. The model you choose is permanently removed from your Warband (in a campaign you can add their Battlekit to your Warband's Arsenal). Until the Anchorite Shrine suffers an Out of Action result on the Injury Table it has an Armour Characteristic of 0, does not have the NEGATE SHRAPNEL and TOUGH Keywords, and treats Down results as Minor Hit results. The first time it suffers an Out of Action result it is treated as No Effect, its BLOOD MARKERS are removed, and from then on it has Armour -3, NEGATE SHRAPNEL and TOUGH. (Not simulated: the Shrine plays with its printed profile.)"
+  },
+  "feeble-flailing": {
+   "name": "Feeble Flailing",
+   "text": "An Ecclesiastic Prisoner can make a Melee Attack even though it doesn't have a melee weapon. If it does so, add -1 DICE to the Success Roll for the attack."
+  },
+  "zealot-strength-castigator": {
+   "name": "Zealot Strength",
+   "text": "Castigator ability, +5 ducats (Trench Pilgrims p.10): the Castigator has the STRONG Keyword."
+  },
+  "zealot-strength": {
+   "name": "Zealot Strength",
+   "text": "Up to 1 Trench Pilgrim or Martyr Penitent can have the STRONG Keyword at a cost of +5 ducats; its base becomes 32mm (Trench Pilgrims p.11)."
+  },
+  "martyr-penitent": {
+   "name": "Martyr Penitent",
+   "text": "The Martyr Penitent profile of a Trench Pilgrim (p.11): Melee +1 DICE, and add -1 INJURY DICE to Injury Rolls against it. A fallen Trench Pilgrim is resurrected as one for 45 ducats; here the upgrade adds 15 to the Pilgrim's 30 so the model costs 45. Martyrdom Pills have no effect on it."
   }
  }
 }

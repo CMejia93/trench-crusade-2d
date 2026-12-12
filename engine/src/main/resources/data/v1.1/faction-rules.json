@@ -13,7 +13,9 @@
      "name": "Concentrated Attack",
      "text": "Fireteam ability. When a Fireteam member hits a target that the other member already hit earlier in the same joint Activation, you can spend 3 BLOOD MARKERS to turn the Injury Roll of that second attack into a Bloodbath Roll, even if the target is not Down. In v1.1 every attack of the second model gets the cheaper Bloodbath Roll."
     }
-   ]
+   ],
+   "keyword": "NEW ANTIOCH",
+   "alignment": "Faithful"
   },
   "Sultanate": {
    "title": "Sultanate (all warbands)",
@@ -23,7 +25,9 @@
      "name": "Standard warband",
      "text": "No special rules apply to a standard Iron Sultanate warband. Pick one of the variants (Fida'i of Alamut, House of Wisdom, Defenders of the Iron Wall) for its own rules."
     }
-   ]
+   ],
+   "keyword": "SULTANATE",
+   "alignment": "Faithful"
   },
   "Court": {
    "title": "Court (all warbands)",
@@ -53,7 +57,21 @@
      "name": "Perversion of God's Laws",
      "text": "When a BLOOD MARKER would be placed next to a friendly DEMONIC model with SIN MARKERS, your opponent can instead choose to remove 1 SIN MARKER from it. (A Yoke Fiend with 3 SIN MARKERS that would take 2 BLOOD MARKERS from SHRAPNEL can lose 1 SIN MARKER and take 1 BLOOD MARKER.)"
     }
-   ]
+   ],
+   "keyword": "THE COURT",
+   "alignment": "Fallen"
+  },
+  "Trench Pilgrims": {
+   "title": "Trench Pilgrims (all warbands)",
+   "summary": "700 ducats for a campaign warband. Trench Pilgrims are Faithful and use the PILGRIM Faction Keyword.",
+   "rules": [
+    {
+     "name": "Standard warband",
+     "text": "No special rules apply to a Trench Pilgrims warband (compendium p.6). It must include 1 War Prophet. Its own Battlekit: Great Flail/Scourge, Iron Capirote, Punt Gun and Warcross."
+    }
+   ],
+   "keyword": "PILGRIM",
+   "alignment": "Faithful"
   }
  },
  "variants": {
@@ -188,7 +206,7 @@
     },
     {
      "name": "Envious Eyes",
-     "text": "When the warband is created add 2 different Battlekit pieces with a ducat cost from the New Antioch, Trench Pilgrims, Iron Sultanate or Heretic Legions armouries. They keep their restrictions and are Hell Knights only; they cannot be sold or reallocated. (The builder offers the New Antioch and Sultanate armouries.)",
+     "text": "When the warband is created add 2 different Battlekit pieces with a ducat cost from the New Antioch, Trench Pilgrims, Iron Sultanate or Heretic Legions armouries. They keep their restrictions and are Hell Knights only; they cannot be sold or reallocated. (The builder offers the New Antioch, Trench Pilgrims and Sultanate armouries; Heretic Legions is not in the data yet.)",
      "sim": false
     },
     {
@@ -607,8 +625,7 @@
     },
     {
      "name": "Weapon Collections",
-     "text": "At creation you can buy 1 item from the New Antioch Armoury and 1 from the Trench Pilgrims Armoury (their stipulations still apply).",
-     "sim": false
+     "text": "At creation you can buy 1 piece of Battlekit from the New Antioch Armoury and 1 from the Trench Pilgrims Armoury that the Sultanate Armoury does not sell; their stipulations still apply (ELITE only and the like)."
     }
    ]
   },

@@ -51,7 +51,7 @@ import tc.engine.roster.WarbandRules
 internal fun wbTokens(key: String) = key.split('+').drop(1)
 internal fun wbKey(base: String, tokens: Collection<String>) = (listOf(base) + tokens.distinct().sorted()).joinToString("+")
 
-internal fun factionIcon(f: String) = when (f) { "Sultanate" -> "🌙"; "Court" -> "🐍"; "New Antioch" -> "✝"; else -> "⚑" }
+internal fun factionIcon(f: String) = when (f) { "Sultanate" -> "🌙"; "Court" -> "🐍"; "New Antioch" -> "✝"; "Trench Pilgrims" -> "🕯"; else -> "⚑" }
 private fun dice(n: Int?): String = if (n == null) "–" else if (n > 0) "+$n" else "$n"
 
 /** "55 ◈", "4 ☼" or "40 ◈ + 2 ☼". */
@@ -152,8 +152,8 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
 
     fun tagsOf(id: String): List<String> = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: emptyList()
     fun nameOf(id: String) = (data.weapons[id]?.name ?: data.rules[id]?.name ?: id)
-    fun costOf(id: String) = vd?.kitCost?.get(id) ?: data.weapons[id]?.cost ?: data.rules[id]?.cost ?: 0
-    fun gloryOf(id: String) = data.weapons[id]?.glory ?: data.rules[id]?.glory ?: 0
+    fun costOf(id: String) = vd?.kitCost?.get(id) ?: data.itemCost(base.faction, id)
+    fun gloryOf(id: String) = data.itemGlory(base.faction, id)
 
     // What the engine allows this model now (the other models of the warband and the variant count); nothing else is listed.
     val key = wbKey(base.id, picked)

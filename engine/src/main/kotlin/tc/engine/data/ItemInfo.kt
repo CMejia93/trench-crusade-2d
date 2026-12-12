@@ -28,7 +28,8 @@ object ItemInfo {
         val info = texts[id]
         val out = ArrayList<Pair<String, String>>()
         val gl = w?.glory ?: r!!.glory
-        out += "Cost" to if (gl > 0) "$gl \u263c" else "${w?.cost ?: r!!.cost}"
+        out += "Cost" to (if (gl > 0) "$gl \u263c" else "${w?.cost ?: r!!.cost}") + (w?.costBy?.keys.orEmpty() + w?.gloryBy?.keys.orEmpty() + r?.costBy?.keys.orEmpty() + r?.gloryBy?.keys.orEmpty())
+            .distinct().joinToString("") { f -> val g = data.itemGlory(f, id); ", $f: " + if (g > 0) "$g \u263c" else "${data.itemCost(f, id)}" }
         if (w != null) {
             val grenade = "GRENADE" in w.tags
             out += "Range" to (w.range?.let { "$it\"" } ?: "Melee")
@@ -49,9 +50,10 @@ object ItemInfo {
         val lim = listOfNotNull(limit, w?.limitBy?.entries?.joinToString(", ") { "${it.value} (${it.key})" }?.takeIf { it.isNotEmpty() },
             tags.firstOrNull { it.startsWith("LIMIT:") }?.removePrefix("LIMIT:"),
             tags.firstOrNull { it.startsWith("LIMIT-COURT:") }?.removePrefix("LIMIT-COURT:")?.let { "$it (Court)" },
-            tags.firstOrNull { it.startsWith("LIMIT-SULTANATE:") }?.removePrefix("LIMIT-SULTANATE:")?.let { "$it (Sultanate)" }).joinToString(", ")
+            tags.firstOrNull { it.startsWith("LIMIT-SULTANATE:") }?.removePrefix("LIMIT-SULTANATE:")?.let { "$it (Sultanate)" },
+            tags.firstOrNull { it.startsWith("LIMIT-TP:") }?.removePrefix("LIMIT-TP:")?.let { "$it (Trench Pilgrims)" }).joinToString(", ")
         if (lim.isNotEmpty()) out += "Limit" to lim
-        val req = tags.filter { it.startsWith("REQ:") || it.startsWith("REQ-SULTANATE:") || it.startsWith("REQ-COURT:") }.joinToString("; ") { t ->
+        val req = tags.filter { it.startsWith("REQ:") || it.startsWith("REQ-SULTANATE:") || it.startsWith("REQ-COURT:") || it.startsWith("REQ-TP:") }.joinToString("; ") { t ->
             t.substringAfter(':').split('+').joinToString(" or ") { x -> data.models[x]?.name ?: pretty(x.replace('-', ' ')) }
         }
         if (req.isNotEmpty()) out += "Only for" to req

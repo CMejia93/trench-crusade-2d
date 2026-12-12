@@ -9,7 +9,8 @@
    "tags": [
     "ARMOURY:NA",
     "ARMOURY:COURT",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:TP"
    ],
    "hands": 1
   },
@@ -27,7 +28,8 @@
    "tags": [
     "ARMOURY:NA",
     "ARMOURY:COURT",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:TP"
    ],
    "hands": 1
   },
@@ -147,7 +149,8 @@
     "HEAVY",
     "ARMOURY:NA",
     "ARMOURY:COURT",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:TP"
    ],
    "effects": [
     {
@@ -218,7 +221,8 @@
     "FLAMETHROWER",
     "ARMOURY:NA",
     "ARMOURY:COURT",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:TP"
    ],
    "effects": [
     {
@@ -235,7 +239,8 @@
    "limit": 2,
    "limitBy": {
     "New Antioch": 3,
-    "Sultanate": 3
+    "Sultanate": 3,
+    "Trench Pilgrims": 2
    },
    "hands": 2
   },
@@ -318,7 +323,8 @@
     "CRITICAL",
     "ARMOURY:NA",
     "ARMOURY:COURT",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:TP"
    ],
    "effects": [
     {
@@ -337,7 +343,8 @@
     "HEAVY",
     "ARMOURY:NA",
     "ARMOURY:COURT",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:TP"
    ],
    "effects": [
     {
@@ -358,7 +365,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "SHIELD COMBO",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:TP"
    ],
    "effects": [
     {
@@ -405,7 +413,8 @@
    "tags": [
     "SHRAPNEL",
     "ARMOURY:COURT",
-    "SHIELD COMBO"
+    "SHIELD COMBO",
+    "ARMOURY:TP"
    ],
    "hands": 2
   },
@@ -419,7 +428,8 @@
     "PISTOL",
     "ARMOURY:NA",
     "ARMOURY:COURT",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:TP"
    ],
    "hands": 1
   },
@@ -435,7 +445,8 @@
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "SHIELD COMBO",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:TP"
    ],
    "effects": [
     {
@@ -671,10 +682,12 @@
     "AUTOMATIC 2",
     "PISTOL",
     "REQ:ELITE",
-    "ARMOURY:NA"
+    "ARMOURY:NA",
+    "ARMOURY:TP"
    ],
    "limitBy": {
-    "New Antioch": 3
+    "New Antioch": 3,
+    "Trench Pilgrims": 2
    },
    "hands": 1
   },
@@ -732,7 +745,8 @@
    "cost": 10,
    "tags": [
     "BAYONET LUG",
-    "ARMOURY:NA"
+    "ARMOURY:NA",
+    "ARMOURY:TP"
    ],
    "hands": 2
   },
@@ -819,13 +833,20 @@
     "HEAVY",
     "RELOAD",
     "ARMOURY:NA",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:TP"
    ],
    "limitBy": {
     "New Antioch": 2,
     "Sultanate": 1
    },
-   "hands": 2
+   "hands": 2,
+   "costBy": {
+    "Trench Pilgrims": 0
+   },
+   "gloryBy": {
+    "Trench Pilgrims": 2
+   }
   },
   {
    "id": "semi-automatic-rifle",
@@ -836,7 +857,8 @@
    "tags": [
     "ASSAULT",
     "BAYONET LUG",
-    "ARMOURY:NA"
+    "ARMOURY:NA",
+    "ARMOURY:TP"
    ],
    "hands": 2
   },
@@ -852,7 +874,8 @@
     "BULLS EYE",
     "ARMOURY:NA",
     "ARMOURY:SULTANATE",
-    "REQ-SULTANATE:ELITE+janissary+dervish"
+    "REQ-SULTANATE:ELITE+janissary+dervish",
+    "ARMOURY:TP"
    ],
    "effects": [
     {
@@ -868,7 +891,13 @@
     "New Antioch": 3,
     "Sultanate": 2
    },
-   "hands": 2
+   "hands": 2,
+   "costBy": {
+    "Trench Pilgrims": 0
+   },
+   "gloryBy": {
+    "Trench Pilgrims": 2
+   }
   },
   {
    "id": "submachine-gun",
@@ -881,12 +910,19 @@
     "QUICK BURSTS",
     "ARMOURY:NA",
     "SHIELD COMBO",
-    "BAYONET LUG"
+    "BAYONET LUG",
+    "ARMOURY:TP"
    ],
    "limitBy": {
     "New Antioch": 2
    },
-   "hands": 2
+   "hands": 2,
+   "costBy": {
+    "Trench Pilgrims": 0
+   },
+   "gloryBy": {
+    "Trench Pilgrims": 2
+   }
   },
   {
    "id": "bayonet",
@@ -898,7 +934,8 @@
     "NEEDS:BAYONET LUG",
     "ARMOURY:NA",
     "SHIELD COMBO",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:TP"
    ],
    "hands": 0
   },
@@ -909,7 +946,8 @@
    "cost": 15,
    "tags": [
     "REQ:combat-medic",
-    "ARMOURY:NA"
+    "ARMOURY:NA",
+    "ARMOURY:TP"
    ],
    "effects": [
     {
@@ -920,7 +958,8 @@
     }
    ],
    "limitBy": {
-    "New Antioch": 1
+    "New Antioch": 1,
+    "Trench Pilgrims": 1
    },
    "hands": 1
   },
@@ -964,7 +1003,8 @@
     "FUMBLE",
     "ARMOURY:SULTANATE",
     "REQ-SULTANATE:jabirean-alchemist",
-    "ARMOURY:COURT"
+    "ARMOURY:COURT",
+    "ARMOURY:TP"
    ],
    "effects": [
     {
@@ -1117,7 +1157,8 @@
    "cost": 5,
    "tags": [
     "BAYONET LUG",
-    "ARMOURY:SULTANATE"
+    "ARMOURY:SULTANATE",
+    "ARMOURY:TP"
    ],
    "effects": [
     {
@@ -1833,9 +1874,17 @@
    "kind": "MELEE",
    "cost": 5,
    "tags": [
-    "VARIANT-ITEM:sloth"
+    "VARIANT-ITEM:sloth",
+    "ARMOURY:TP",
+    "UNMODELED"
    ],
-   "hands": 1
+   "hands": 1,
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    }
+   ]
   },
   {
    "id": "anti-materiel-rifle",
@@ -1980,6 +2029,196 @@
    "kind": "MELEE",
    "cost": 0,
    "tags": [],
+   "hands": 0
+  },
+  {
+   "id": "anti-tank-hammer",
+   "name": "Anti-Tank Hammer",
+   "kind": "MELEE",
+   "cost": 35,
+   "tags": [
+    "CRITICAL",
+    "RISKY",
+    "ARMOURY:TP",
+    "REQ-TP:ELITE",
+    "UNMODELED"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    },
+    {
+     "stat": "CRIT_BONUS",
+     "amount": 1
+    }
+   ],
+   "limitBy": {
+    "Trench Pilgrims": 3
+   },
+   "hands": 2
+  },
+  {
+   "id": "molotov-cocktail",
+   "name": "Molotov Cocktail",
+   "kind": "RANGED",
+   "range": 6,
+   "cost": 5,
+   "tags": [
+    "GRENADE",
+    "ASSAULT",
+    "FIRE",
+    "FUMBLE",
+    "LIQUID FIRE",
+    "ARMOURY:TP"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": -1
+    },
+    {
+     "stat": "IGNORE_COVER"
+    },
+    {
+     "stat": "IGNORE_LONG_RANGE"
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "great-flail-scourge",
+   "name": "Great Flail/Scourge",
+   "kind": "MELEE",
+   "cost": 15,
+   "tags": [
+    "CUMBERSOME",
+    "HEAVY",
+    "ARMOURY:TP"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    }
+   ],
+   "limitBy": {
+    "Trench Pilgrims": 1
+   },
+   "hands": 2
+  },
+  {
+   "id": "punt-gun",
+   "name": "Punt Gun",
+   "kind": "RANGED",
+   "range": 18,
+   "cost": 20,
+   "tags": [
+    "HEAVY",
+    "SHOTGUN",
+    "SHRAPNEL",
+    "ARMOURY:TP",
+    "UNMODELED"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "SHOTGUN",
+     "amount": 1
+    }
+   ],
+   "limitBy": {
+    "Trench Pilgrims": 2
+   },
+   "hands": 2
+  },
+  {
+   "id": "warcross",
+   "name": "Warcross",
+   "kind": "RANGED",
+   "range": 8,
+   "cost": 5,
+   "tags": [
+    "GRENADE",
+    "ASSAULT",
+    "ARMOURY:TP"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_LONG_RANGE"
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "bonebreaker-mace",
+   "name": "Bonebreaker Mace",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "INNATE",
+    "RISKY"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "catherine-wheel",
+   "name": "Catherine Wheel",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "INNATE",
+    "RISKY",
+    "DEADLY",
+    "HEAVY"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "DEADLY",
+     "amount": 1
+    }
+   ],
+   "hands": 1
+  },
+  {
+   "id": "feeble-flailing-attack",
+   "name": "Feeble Flailing",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "ABILITY-ATTACK",
+    "INNATE"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1
+    }
+   ],
    "hands": 0
   }
  ]

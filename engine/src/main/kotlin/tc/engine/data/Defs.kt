@@ -66,6 +66,10 @@ data class WeaponDef(
     val hands: Int = 2,
     /** Price in Glory Points (the book's ☼) instead of ducats. */
     val glory: Int = 0,
+    /** A faction's own price, in ducats, replacing [cost] and [glory] for that faction's models (with [gloryBy]): the Trench Pilgrims' Martyrdom Pills. */
+    val costBy: Map<String, Int> = emptyMap(),
+    /** A faction's own price in Glory Points, replacing [cost] and [glory] (with [costBy]): the Trench Pilgrims' Machine Gun costs 2 ☼. */
+    val gloryBy: Map<String, Int> = emptyMap(),
     val tags: List<String> = emptyList(),
     val effects: List<Effect> = emptyList(),
 )
@@ -82,6 +86,9 @@ data class RuleDef(
     val onlyWeapons: List<String> = emptyList(),
     /** Price in Glory Points (☼). */
     val glory: Int = 0,
+    /** A faction's own price (ducats and Glory), as on [WeaponDef.costBy]. */
+    val costBy: Map<String, Int> = emptyMap(),
+    val gloryBy: Map<String, Int> = emptyMap(),
 )
 
 @Serializable

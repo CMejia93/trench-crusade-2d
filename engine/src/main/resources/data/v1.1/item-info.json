@@ -1846,6 +1846,170 @@
      "text": "The Mamluk's Greatsword does not have the HEAVY Keyword (Mercenaries p.12)."
     }
    ]
+  },
+  "anti-tank-hammer": {
+   "keywords": [
+    "+1 Injury Dice",
+    "Critical",
+    "Ignore Armour",
+    "Risky"
+   ],
+   "lore": "A polearm with a directional explosive mounted on its head. It is exceedingly good at taking out armoured targets but puts its user in grave danger.",
+   "rules": [
+    {
+     "name": "Dangerous",
+     "text": "Place 1 BLOOD MARKER next to the model using this Weapon if it makes a Melee Attack and the Success Roll is a Success or a Critical Success. (Not simulated.)"
+    }
+   ]
+  },
+  "molotov-cocktail": {
+   "keywords": [
+    "-1 Injury Dice",
+    "Assault",
+    "Fire",
+    "Fumble",
+    "Ignore Cover",
+    "Ignore Long Range"
+   ],
+   "lore": "Developed on the desperate Finnish battle frontier against ice demons, this improvised weapon consists of a glass bottle containing a flammable substance such as gasoline, alcohol or a napalm-like mixture plus a source of ignition.",
+   "rules": [
+    {
+     "name": "Liquid Fire",
+     "text": "If the Success Roll for a Ranged Attack made with a Molotov Cocktail is a Critical Success then the Injury Roll for the attack has the IGNORE ARMOUR Keyword."
+    }
+   ]
+  },
+  "great-flail-scourge": {
+   "keywords": [
+    "+1 Dice",
+    "+1 Injury Dice",
+    "Cumbersome",
+    "Heavy"
+   ],
+   "lore": "Some Pilgrims eschew a sword or rifle, instead wielding a bundle of chains, relics, ropes, and bells attached to an iron handle. Anointed by oil and herb, these great weapons wreak incredible devastation with an accuracy belying their heft.",
+   "rules": []
+  },
+  "punt-gun": {
+   "keywords": [
+    "+1 Dice",
+    "+1 Injury Dice",
+    "Heavy",
+    "Shotgun",
+    "Shrapnel"
+   ],
+   "lore": "A punt gun is an enormous shotgun loaded with up to 25 ounces of shot. It can be loaded with a risky amount of powder and square shot, which causes widespread damage and destruction. It is a very popular weapon among Trench Pilgrims who lack access to conventional heavy weapons.",
+   "rules": [
+    {
+     "name": "Overcharge",
+     "text": "When choosing a Punt Gun to make a Ranged Attack, you can say that the attacking model will Overcharge the weapon. To do so, the model has to either have the STRONG Keyword or be in contact with a friendly model. An Overcharged Ranged Attack gains the BLAST 3\" and RELOAD Keywords. After an Overcharged attack has been carried out, place 1 BLOOD MARKER next to the model that made the attack, and its Activation immediately ends. (Not simulated: the simulator never Overcharges.)"
+    }
+   ]
+  },
+  "warcross": {
+   "keywords": [
+    "Assault",
+    "Ignore Long Range"
+   ],
+   "lore": "A warcross (also known as a wurfkreuz in the Holy Roman Empire) is a four-pronged throwing weapon in the shape of a cross. It is engraved with prayers and psalms that guide it on an unerring path.",
+   "rules": []
+  },
+  "iron-capirote": {
+   "keywords": [
+    "Headgear",
+    "Negate Fear",
+    "Negate Shrapnel"
+   ],
+   "lore": "A conical helmet blessed by the Church and often containing a fragment of a relic. Iron capirotes shield their wearers from the psychological horror of war and allow them to face creatures from the pits of Hell unflinchingly.",
+   "rules": []
+  },
+  "holy-icon-shield": {
+   "keywords": [
+    "-1 Injury Modifier",
+    "Impervious"
+   ],
+   "lore": "These shields are made from icons that have performed miracles. Mounted on blessed wood, they are harder than any steel and virtually indestructible. Only the most revered fighters in the service of the Church carry one.",
+   "rules": []
+  },
+  "blessed-icon": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "Small icons of saints, great angels and holy warriors are a common sight amongst the Trench Pilgrims. They are hung on rosaries, belts, or attached to portable shrines carried on the Pilgrims' backs.",
+   "rules": [
+    {
+     "name": "Talisman",
+     "text": "Once during a game, when a Risky Success Roll for a model with a Blessed Icon is a Failure, you can say that the model will use it. If you do, the model's Activation does not end. (Not simulated.)"
+    }
+   ]
+  },
+  "communicant-cross": {
+   "keywords": [
+    "Headgear",
+    "Innate",
+    "Negate Fear",
+    "Negate Gas",
+    "Negate Shrapnel"
+   ],
+   "lore": "They see more clearly blind, so blessed crosses are nailed through their eyes.",
+   "rules": []
+  },
+  "martyrdom-device": {
+   "keywords": [
+    "Blast 3\"",
+    "Consumable",
+    "Shrapnel"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Detonate ACTION",
+     "text": "An Ecclesiastic Prisoner with a Martyrdom Device can take a Detonate ACTION. If they do so, the Martyrdom Device detonates and cannot be used again. When a Martyrdom Device detonates, all other models (friend or foe) within 3\" of the Ecclesiastic Prisoner taking the Detonate ACTION and in its Line of Sight are hit by a Ranged Attack with the SHRAPNEL Keyword. Add +1 INJURY DICE to the Injury Rolls for models that are within 1\" of the Ecclesiastic Prisoner taking the Detonate ACTION."
+    },
+    {
+     "name": "Seek Martyrdom",
+     "text": "When an Ecclesiastic Prisoner takes a Detonate ACTION, make an Injury Roll for the Ecclesiastic Prisoner by rolling 4D6 and adding all 4 dice together. If an Ecclesiastic Prisoner detonates its Martyrdom Device and survives the game, you must either buy it a new Martyrdom Device for 25 ducats or use it without one."
+    },
+    {
+     "name": "Simulator",
+     "text": "The Detonate ACTION is not simulated."
+    }
+   ]
+  },
+  "minenhelm": {
+   "keywords": [
+    "Innate"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Last Act",
+     "text": "Add +1 INJURY DICE to the Injury Rolls for models that are within 1\" of an Ecclesiastic Prisoner with a Minenhelm when it takes a Detonate ACTION (for a total of +2 INJURY DICE instead of +1). Ecclesiastic Prisoners that have a Minenhelm are automatically killed when their Martyrdom Device detonates. (Not simulated.)"
+    },
+    {
+     "name": "Minenhelm Slam",
+     "text": "An Ecclesiastic Prisoner that has a Minenhelm does not add the additional -1 DICE to Success Rolls for Melee Attacks from the Feeble Flailing ability."
+    }
+   ]
+  },
+  "bonebreaker-mace": {
+   "keywords": [
+    "+1 Injury Dice",
+    "Innate",
+    "Risky"
+   ],
+   "lore": "",
+   "rules": []
+  },
+  "catherine-wheel": {
+   "keywords": [
+    "+1 Dice",
+    "Deadly",
+    "Heavy",
+    "Innate",
+    "Risky"
+   ],
+   "lore": "",
+   "rules": []
   }
  }
 }

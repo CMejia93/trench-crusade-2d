@@ -85,19 +85,35 @@ class GameData private constructor(
         return own + companions + abilityAttacks
     }
 
+    /**
+     * Ducats a weapon, Battlekit item or ability costs a model of `faction`: its armoury price, or the faction's own (`costBy`/`gloryBy`: a Trench Pilgrims
+     * Machine Gun costs 2 Glory, not 40 ducats; their Martyrdom Pills 20 ducats, not 1 Glory; Trench Pilgrims p.6).
+     */
+    fun itemCost(faction: String, id: String): Int {
+        weapons[id]?.let { w -> return if (faction in w.costBy || faction in w.gloryBy) w.costBy[faction] ?: 0 else w.cost }
+        val r = rules[id] ?: return 0
+        return if (faction in r.costBy || faction in r.gloryBy) r.costBy[faction] ?: 0 else r.cost
+    }
+    /** Glory Points (☼) the item costs a model of `faction` (see [itemCost]). */
+    fun itemGlory(faction: String, id: String): Int {
+        weapons[id]?.let { w -> return if (faction in w.costBy || faction in w.gloryBy) w.gloryBy[faction] ?: 0 else w.glory }
+        val r = rules[id] ?: return 0
+        return if (faction in r.costBy || faction in r.gloryBy) r.gloryBy[faction] ?: 0 else r.glory
+    }
+
     /** Base cost plus every weapon, gear item and ability. */
     fun totalCost(m: ModelDef): Int =
         // a Mercenary whose kit is all INNATE (not the Scripture Guardian, which buys melee weapons) pays only its Glory price: its kit has no ducat cost
         if ("MERCENARY" in m.keywords && m.fixed.isEmpty()) m.baseCost else
         // a Mercenary's fixed kit is INNATE and inside its Glory price (Mercenaries p.5): the Scripture Guardian's Armour and Helmet cost no ducats
         ("MERCENARY" in m.keywords).let { merc ->
-            m.baseCost + weaponsOf(m).filter { !merc || it.id !in m.fixed }.sumOf { it.cost } + gearOf(m).filter { !merc || it.id !in m.fixed }.sumOf { it.cost } +
-                abilitiesOf(m).sumOf { it.cost }
+            m.baseCost + weaponsOf(m).filter { !merc || it.id !in m.fixed }.sumOf { itemCost(m.faction, it.id) } + gearOf(m).filter { !merc || it.id !in m.fixed }.sumOf { itemCost(m.faction, it.id) } +
+                abilitiesOf(m).sumOf { itemCost(m.faction, it.id) }
         }
 
     /** Glory Points (the book's ☼) a model costs: its own price plus its weapons, gear and abilities. */
     fun gloryCost(m: ModelDef): Int =
-        m.glory + weaponsOf(m).sumOf { it.glory } + gearOf(m).sumOf { it.glory } + abilitiesOf(m).sumOf { it.glory }
+        m.glory + weaponsOf(m).sumOf { itemGlory(m.faction, it.id) } + gearOf(m).sumOf { itemGlory(m.faction, it.id) } + abilitiesOf(m).sumOf { itemGlory(m.faction, it.id) }
 
     companion object {
         private val json = Json { ignoreUnknownKeys = false }

@@ -6,7 +6,8 @@ import tc.engine.data.GameData
 /** One core ("Special") rule of a faction or variant. [sim] is false when the simulator prices/validates it but does not apply it. */
 @Serializable data class CoreRule(val name: String, val text: String, val sim: Boolean = true)
 /** The core rules of one faction or variant warband. */
-@Serializable data class RuleSet(val title: String, val summary: String = "", val rules: List<CoreRule> = emptyList())
+/** [keyword] is the faction's Faction Keyword (PILGRIM is shared by the Trench Pilgrims and the Procession; Mercenaries are hired by it), [alignment] Faithful or Fallen. */
+@Serializable data class RuleSet(val title: String, val summary: String = "", val rules: List<CoreRule> = emptyList(), val keyword: String = "", val alignment: String = "")
 @Serializable private data class CoreRulesFile(val rulesVersion: String, val factions: Map<String, RuleSet>, val variants: Map<String, RuleSet>)
 
 /** The core rules every warband plays by: its faction's, plus its variant's (data/v1.1/faction-rules.json, tools/faction-rules-gen.py). */

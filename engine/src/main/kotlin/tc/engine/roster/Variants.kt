@@ -70,6 +70,8 @@ data class Variant(
     val needsPraetor: Boolean = true,
     /** False when the Wretched need not be outnumbered by DEMONIC models (Flesh Divan of Lust). */
     val wretchedLimit: Boolean = true,
+    /** Other factions' armouries (data tags NA, TP) the warband may buy 1 piece of Battlekit from each (Weapon Collections, House of Wisdom, Sultanate p.23). */
+    val collections: List<String> = emptyList(),
 )
 
 /** What a model costs in a variant: ducats and Glory Points instead of the entry's own price. [firstOnly]: only the first such model. */
@@ -92,7 +94,8 @@ object Variants {
             own = setOf("janissary-faris", "takwin-homunculus", "azeb-kavass-skirmisher", "azeb-kavass-flamer"),
             required = mapOf("jabirean-alchemist" to 1..2),
             max = mapOf("lion-of-jabir" to 3, "janissary-faris" to 2, "jabirean-alchemist" to 2),
-            notSimulated = listOf("Weapon Collections (1 New Antioch and 1 Trench Pilgrims item)", "Alchemist secrets: Cartography & Geometry, Chemistry & Alchemy and Secrets of Takwin", "Enslaved Mind (Fireteam with another model)"),
+            collections = listOf("NA", "TP"),
+            notSimulated = listOf("Alchemist secrets: Cartography & Geometry, Chemistry & Alchemy and Secrets of Takwin", "Enslaved Mind (Fireteam with another model)"),
         ),
         Variant("ironwall", "Defenders of the Iron Wall", "Sultanate",
             forbidden = setOf("yuzbasi", "lion-of-jabir", "sultanate-assassin", "master-assassin", "janissary"),
@@ -222,7 +225,7 @@ object Variants {
                 "*" to listOf("potestas-negata", "envious-eyes"),
             ),
             unmuzzled = setOf("envious"),
-            notSimulated = listOf("Envious Eyes: the borrowed armoury kit is limited to the New Antioch and Sultanate armouries"),
+            notSimulated = listOf("Envious Eyes: the Heretic Legions armoury is not in the data yet (New Antioch, Trench Pilgrims and Sultanate are)"),
         ),
         Variant("gluttony", "The Hungering Throne of Gluttony", "Court",
             max = mapOf("pit-locust" to 4),

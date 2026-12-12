@@ -1443,6 +1443,282 @@
    ],
    "max": 1,
    "glory": 5
+  },
+  {
+   "faction": "Trench Pilgrims",
+   "id": "war-prophet",
+   "name": "War Prophet",
+   "role": "Leader",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 2,
+   "melee": 2,
+   "baseCost": 90,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "laying-on-of-hands",
+    "loudspeakers",
+    "memento-mori"
+   ],
+   "keywords": [
+    "PILGRIM",
+    "ELITE",
+    "LEADER"
+   ],
+   "max": 1
+  },
+  {
+   "faction": "Trench Pilgrims",
+   "id": "communicant",
+   "name": "Communicant",
+   "role": "Melee Elite",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": -3,
+   "melee": 2,
+   "baseCost": 100,
+   "weapons": [],
+   "gear": [
+    "communicant-cross"
+   ],
+   "abilities": [
+    "bodyguard",
+    "tough"
+   ],
+   "keywords": [
+    "PILGRIM",
+    "ELITE",
+    "LIMITED POTENTIAL",
+    "REGENERATE 1",
+    "STRONG",
+    "TOUGH"
+   ],
+   "max": 1,
+   "fixed": [
+    "communicant-cross"
+   ]
+  },
+  {
+   "faction": "Trench Pilgrims",
+   "id": "castigator",
+   "name": "Castigator",
+   "role": "Officer",
+   "baseMm": 32,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 50,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "enforced-orthodoxy",
+    "path-of-righteousness",
+    "whip-of-god"
+   ],
+   "keywords": [
+    "PILGRIM",
+    "ELITE"
+   ],
+   "max": 1
+  },
+  {
+   "faction": "Trench Pilgrims",
+   "id": "trench-pilgrim",
+   "name": "Trench Pilgrim",
+   "role": "Troop",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": 0,
+   "melee": 0,
+   "baseCost": 30,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "resurrection"
+   ],
+   "keywords": [
+    "PILGRIM"
+   ]
+  },
+  {
+   "faction": "Trench Pilgrims",
+   "id": "stigmatic-nun",
+   "name": "Stigmatic Nun",
+   "role": "Melee Troop",
+   "baseMm": 25,
+   "move": 8,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 60,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "agile",
+    "blessed-stigmata"
+   ],
+   "keywords": [
+    "PILGRIM",
+    "REGENERATE 1"
+   ],
+   "max": 4
+  },
+  {
+   "faction": "Trench Pilgrims",
+   "id": "ecclesiastic-prisoner",
+   "name": "Ecclesiastic Prisoner",
+   "role": "Expendable",
+   "baseMm": 25,
+   "move": 6,
+   "ranged": null,
+   "melee": -1,
+   "baseCost": 20,
+   "weapons": [],
+   "gear": [],
+   "abilities": [
+    "awaited",
+    "feeble-flailing",
+    "mad-dash"
+   ],
+   "keywords": [
+    "PILGRIM",
+    "UNPROMOTABLE"
+   ]
+  },
+  {
+   "faction": "Trench Pilgrims",
+   "id": "anchorite-shrine",
+   "name": "Anchorite Shrine",
+   "role": "Heavy / Tank",
+   "baseMm": 60,
+   "move": 6,
+   "ranged": null,
+   "melee": 2,
+   "baseCost": 140,
+   "weapons": [
+    "bonebreaker-mace",
+    "catherine-wheel"
+   ],
+   "gear": [],
+   "armour": 3,
+   "abilities": [
+    "broken-on-the-wheel",
+    "fear-innate",
+    "tough"
+   ],
+   "keywords": [
+    "PILGRIM",
+    "FEAR",
+    "NEGATE SHRAPNEL",
+    "STRONG",
+    "TOUGH",
+    "UNPROMOTABLE"
+   ],
+   "max": 1,
+   "fixed": [
+    "bonebreaker-mace",
+    "catherine-wheel"
+   ]
+  },
+  {
+   "id": "communicant-anti-tank-hunter-pilgrims",
+   "name": "Communicant Anti-Tank Hunter (5 Glory)",
+   "faction": "Trench Pilgrims",
+   "role": "Mercenary",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": 1,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 1,
+   "weapons": [
+    "anti-materiel-rifle",
+    "iron-fists"
+   ],
+   "gear": [
+    "combat-helmet"
+   ],
+   "abilities": [
+    "tough"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "REGENERATE 1",
+    "STRONG",
+    "TOUGH"
+   ],
+   "max": 1,
+   "glory": 5
+  },
+  {
+   "id": "observer-pilgrims",
+   "name": "Observer (5 Glory)",
+   "faction": "Trench Pilgrims",
+   "role": "Mercenary",
+   "baseMm": 32,
+   "move": 8,
+   "ranged": 1,
+   "melee": 2,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "spear-of-the-synod"
+   ],
+   "gear": [
+    "combat-helmet",
+    "gas-mask",
+    "medi-kit",
+    "standard-armour"
+   ],
+   "abilities": [
+    "temporal-fugue",
+    "eye-of-god",
+    "voice-of-god"
+   ],
+   "keywords": [
+    "MERCENARY"
+   ],
+   "max": 1,
+   "glory": 5
+  },
+  {
+   "id": "scripture-guardian-pilgrims",
+   "name": "Scripture Guardian (7 Glory)",
+   "faction": "Trench Pilgrims",
+   "role": "Mercenary",
+   "baseMm": 40,
+   "move": 6,
+   "ranged": 2,
+   "melee": 1,
+   "baseCost": 0,
+   "armour": 0,
+   "weapons": [
+    "sword-axe",
+    "trench-club",
+    "vengeful-scripture"
+   ],
+   "gear": [
+    "reinforced-armour",
+    "combat-helmet"
+   ],
+   "abilities": [
+    "slow",
+    "negate-fear"
+   ],
+   "keywords": [
+    "MERCENARY",
+    "GOLEM",
+    "NEGATE FEAR",
+    "NEGATE GAS",
+    "NEGATE SHRAPNEL"
+   ],
+   "fixed": [
+    "vengeful-scripture",
+    "reinforced-armour",
+    "combat-helmet"
+   ],
+   "max": 1,
+   "glory": 7
   }
  ]
 }
