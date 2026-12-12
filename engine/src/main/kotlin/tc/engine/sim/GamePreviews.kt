@@ -35,7 +35,7 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
 fun GameState.chargeTests(m: ModelState, t: ModelState, dive: Boolean): List<Pair<String, Double>> {
     val out = ArrayList<Pair<String, Double>>()
     if ("charge-of-hatred" in m.def.abilities) {
-        val closest = enemiesOf(m).filter { board.hasLos(m.pos, it.pos) }.minOfOrNull { apart(m, it) }
+        val closest = enemiesOf(m).filter { sees(m, it) }.minOfOrNull { apart(m, it) }
         if (closest != null && apart(m, t) > closest) out += "CHARGE OF HATRED" to riskyChance(m)
     }
     if (dive) out += "DIVING CHARGE" to riskyChance(m)
@@ -129,7 +129,7 @@ const val MASTERWORK_JEZZAIL = "masterwork-jezzail"
 
 /** Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): the enemy a Success Roll of `sum` carries the shot on to, the closest within (sum - 7)" of `t` with Line of Sight to it. */
 fun GameState.enhancedBulletsVictim(a: ModelState, t: ModelState, sum: Int): ModelState? = if (sum <= 7) null else
-    enemiesOf(a).filter { it.id != t.id && it.alive && within(it, t, sum - 7) && board.hasLos(t.pos, it.pos) }
+    enemiesOf(a).filter { it.id != t.id && it.alive && within(it, t, sum - 7) && sees(t, it) }
         .minWithOrNull(compareBy<ModelState>({ apart(it, t) }, { it.id }))
 
 /** Rulebook p.24 and p.38: a BLAST weapon that is not a Grenade can target a visible point on the battlefield as well as an enemy model. */
@@ -142,7 +142,7 @@ fun GameState.pointBlast(w: WeaponDef) = w.kind == tc.engine.data.WeaponKind.RAN
  */
 fun GameState.canShootPoint(m: ModelState, w: WeaponDef, at: Pos): Boolean =
     m.id == active?.id && pointBlast(w) && at.x in 0 until board.width && at.y in 0 until board.height && board.at(at) != Terrain.WALL &&
-        models.none { it.onTable && it.pos == at } && (w.range == null || toPoint(m, at) <= w.range + Geometry.EPS) && board.hasLos(m.pos, at) &&
+        models.none { it.onTable && it.pos == at } && (w.range == null || toPoint(m, at) <= w.range + Geometry.EPS) && seesPoint(m, at) &&
         legalActions().any { it is Action.Shoot && it.weaponId == w.id && it.mode == "" }
 
 /**
@@ -160,7 +160,7 @@ fun GameState.pointShots(): List<Action.Shoot> {
         val seen = HashSet<Set<Int>>()
         val cells = enemiesOf(m).flatMap { e -> (-r..r).flatMap { dx -> (-r..r).map { dy -> Pos(e.pos.x + dx, e.pos.y + dy) } } }.distinct()
             .filter { at -> at.x in 0 until board.width && at.y in 0 until board.height && board.at(at) != Terrain.WALL && models.none { it.onTable && it.pos == at } &&
-                (w.range == null || toPoint(m, at) <= w.range + Geometry.EPS) && board.hasLos(m.pos, at) }
+                (w.range == null || toPoint(m, at) <= w.range + Geometry.EPS) && seesPoint(m, at) }
         cells.mapNotNull { at ->
             val hit = blastHits(at, r, m).map { it.first }
             if (hit.isEmpty() || hit.any { it.side == m.side }) null else hit.map { it.id }.toSet().takeIf { seen.add(it) }?.let { at to it.size }
@@ -178,7 +178,7 @@ fun GameState.pointContext(a: ModelState, w: WeaponDef, at: Pos): tc.engine.rule
         if ("petty-noble" in a.def.abilities && a.sin >= 3) add("Petty Noble: 3 or more Sin Markers" to 1)
         if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && within(it, a, 3) }) add("Greedy (a friendly model within 3\")" to -1)
         if (a.id == active?.id && act.aimed) add("Aim ACTION" to 2)
-        if (board.groundAt(a.pos) - board.groundAt(at) >= 3)
+        if (standing(a.pos) - standing(at) >= 3)
             if ("marksmanship-iron-wall" in a.def.abilities) add("Elevated position (3\" or more above the point), Marksmanship of the Iron Wall (+2 instead of +1)" to 2)
             else add("Elevated position (3\" or more above the point)" to 1)
     }
@@ -197,18 +197,18 @@ fun GameState.pointArea(a: ModelState, w: WeaponDef, at: Pos): Area {
     val bombard = w.id == "murad-bombard"
     val hits = blastHits(at, r, a)
     val cells = (-r..r).flatMap { dx -> (-r..r).map { dy -> Pos(at.x + dx, at.y + dy) } }
-        .filter { it.x in 0 until board.width && it.y in 0 until board.height && (it == at || board.hasLos(at, it)) }.toSet()
+        .filter { it.x in 0 until board.width && it.y in 0 until board.height && pointSeesPoint(at, it) }.toSet()
     return Area("${w.name}: BLAST ${r}\" at a point", cells, hits.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }, center = at, radius = r, scatter = "SCATTER" in w.tags)
 }
 
 /** A BLAST attack aimed at `t` (Rulebook p.24): the target, then every model the blast reaches if it hits. On a Bombard the others are only taken Down (Sultanate p.9). */
 fun GameState.blastArea(a: ModelState, w: WeaponDef, t: ModelState, radius: Int): Area {
     val bombard = w.id == "murad-bombard"
-    val others = blastHits(t.pos, radius, a).filter { it.first.id != t.id }.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }
+    val others = blastHits(t.pos, radius, a, target = t).filter { it.first.id != t.id }.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }
     val cells = HashSet<Pos>()
     for (dx in -radius..radius) for (dy in -radius..radius) {
         val c = Pos(t.pos.x + dx, t.pos.y + dy)
-        if (board.inBounds(c) && (c == t.pos || board.hasLos(t.pos, c))) cells += c
+        if (board.inBounds(c) && pointSeesPoint(t.pos, c)) cells += c
     }
     return Area("BLAST $radius\"", cells, listOf(Affected(t, AreaRole.TARGET)) + others, t.pos, radius, "SCATTER" in w.tags)
 }

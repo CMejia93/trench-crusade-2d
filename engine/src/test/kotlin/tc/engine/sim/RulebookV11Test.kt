@@ -122,7 +122,8 @@ class RulebookV11Test {
             assertEquals(target == p(6, 2), ctx.targetInCover)
             return cache.get(ctx).first.spec.hitNet
         }
-        assertEquals(hitNet(p(6, 3)) - 1, hitNet(p(6, 2)), "Defended Obstacle: -1 DICE")
+        // P4: the open target stands straight below the attacker; at (6,3) the crate touches its base and hides one leg (p.19 partial Line of Sight).
+        assertEquals(hitNet(p(5, 3)) - 1, hitNet(p(6, 2)), "Defended Obstacle: -1 DICE")
     }
 
     // ---------- Shooting into Melee (p.20) ----------

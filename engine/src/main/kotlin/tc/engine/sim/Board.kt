@@ -98,6 +98,8 @@ class Board(
 
     fun inBounds(p: Pos) = p.x in 0 until width && p.y in 0 until height
 
+    /** What [Sight] has worked out between two spots on this table, shared by every game on it (see [Sight.key]). */
+    internal val sightCache = java.util.concurrent.ConcurrentHashMap<Long, Int>()
     private val clearanceMaps = java.util.concurrent.ConcurrentHashMap<Int, ClearanceMap>()
     /** Where a base of `mm` can stand and pass on this table ([ClearanceMap]); built once per board and base size, shared by every game on it. */
     private val clearanceBySize = arrayOfNulls<ClearanceMap>(128)
@@ -225,6 +227,15 @@ class Board(
         for (c in mid) if (coverAt(c) && cheb(c, target) <= reach) candidates += c
         for (c in candidates) if (coverWidth(c, nx, ny) + 1e-9 >= width) return true
         return false
+    }
+
+    /** Cover from standing on a cover obstacle cell (barrels, rubble) whose connected run is, across the line of fire, at least the base's width. */
+    fun onCover(attacker: Pos, target: Pos, baseMm: Int): Boolean {
+        if (!isCover(at(target))) return false
+        val dx = (target.x - attacker.x).toDouble(); val dy = (target.y - attacker.y).toDouble()
+        val len = Math.hypot(dx, dy)
+        val nx = if (len == 0.0) 1.0 else -dy / len; val ny = if (len == 0.0) 0.0 else dx / len
+        return coverWidth(target, nx, ny) + 1e-9 >= baseMm / 25.4
     }
 
     /** How wide, across the direction (nx, ny), the connected run of cover cells through `start` is, in inches. */

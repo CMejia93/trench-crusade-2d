@@ -575,9 +575,9 @@ class InteractiveSession(
         val shoot = LinkedHashMap<Int, MutableList<String>>()
         if (!engaged) for (w in g.rangedWeapons(m)) for (e in enemies) {
             val d = g.apart(m, e)
-            if (w.range != null && d <= w.range + Geometry.EPS && g.board.hasLos(m.pos, e.pos)) shoot.getOrPut(e.id) { mutableListOf() } += "${w.name} ${g.inch(d)}\""
+            if (w.range != null && d <= w.range + Geometry.EPS && g.sees(m, e)) shoot.getOrPut(e.id) { mutableListOf() } += "${w.name} ${g.inch(d)}\""
         }
-        val charge = if (engaged) emptySet() else enemies.filter { g.board.hasLos(m.pos, it.pos) && g.within(m, it, 12) && g.chargePlan(m, it) != null }.map { it.id }.toSet()
+        val charge = if (engaged) emptySet() else enemies.filter { g.sees(m, it) && g.within(m, it, 12) && g.chargePlan(m, it) != null }.map { it.id }.toSet()
         val melee = if (engaged) enemies.filter { g.near(it, m) }.map { it.id }.toSet() else emptySet()
         return Preview(m.id, moves, dash, shoot, charge, melee, engaged)
     }

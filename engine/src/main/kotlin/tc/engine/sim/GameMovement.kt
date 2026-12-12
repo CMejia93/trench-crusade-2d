@@ -26,7 +26,7 @@ fun GameState.pilgrimBound(m: ModelState) = "PILGRIM" in m.def.keywords && "ELIT
 fun GameState.dashCells(m: ModelState, allowance: Int, cells: Set<Pos> = moveCells(m, allowance)): Set<Pos> {
     // Envious (Envy, p.28): a Yoke Fiend without a Restraining Muzzle is bound in the same way.
     if (!pilgrimBound(m) && "envious" !in m.def.abilities) return cells
-    val seen = enemiesOf(m).filter { board.hasLos(m.pos, it.pos) }
+    val seen = enemiesOf(m).filter { sees(m, it) }
     if (seen.isEmpty() || cells.isEmpty()) return cells
     fun d(c: Pos) = seen.minOf { cheb(c, it.pos) }
     val best = cells.minOf { d(it) }
@@ -540,7 +540,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
     var plan: Plan? = chargePlan(m, t, dive)!!
     val start = m.pos
     val hatred = "charge-of-hatred" in m.def.abilities
-    val closest = enemiesOf(m).filter { board.hasLos(m.pos, it.pos) }.minOfOrNull { apart(m, it) }
+    val closest = enemiesOf(m).filter { sees(m, it) }.minOfOrNull { apart(m, it) }
     if (hatred && closest != null && apart(m, t) > closest) {
         // Charge of Hatred: charging anything but the closest visible enemy needs a Risky roll first.
         if (!riskySuccess(m, rng, 0, "CHARGE OF HATRED")) { act.movedOrCharged = true; endAct(EndReason.RISKY_FAILED, "CHARGE OF HATRED"); return }
@@ -556,7 +556,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         plan = route
         if (next !== t) { note("  ${name(next)} is in the way: ${name(m)} must charge it instead"); t = next }
     }
-    val hadLos = board.hasLos(m.pos, t.pos)
+    val hadLos = sees(m, t)
     val bonus = rollChargeBonus(m, rng)
     var total = minOf(12, if (hatred) 12 else moveStat(m) + bonus)
     if (act.standingUp && "relentless" !in m.def.abilities) total /= 2

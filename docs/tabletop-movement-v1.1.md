@@ -232,6 +232,17 @@ Rulebook p.20, Jumping Over Gaps, in Move, Dash and Retreat routes (`jumpsFrom`,
 
 Speed after P3c (same two runs, 1,000 games): Scenario I 140.8 s (1.15x the baseline), the big-base skirmish 186.5 s (1.81x). Inside the 2x budget, with little room left: P6 should look at `ptOf`/`touch` in the move searches first.
 
+## P4: Line of Sight and Cover from the bodies (delivered)
+
+Rulebook p.15 (Line of Sight, Partial Line of Sight, points), p.19 (Cover), p.21 (Elevated, Defended Obstacle), p.24 (BLAST). New `sim/Sight.kt`; tests in `SightTest`, each citing its page.
+- A model looks from its eyes (`Geometry.eyeHeight`, above the surface it stands on, over its base centre) to 9 points of the target's body: the HD-2D picture (decision 4), `Geometry.bodyHeight` high, sampled 3 across (centre and 0.6 of the base radius either side) by 3 up (0.2, 0.55, 0.9 of the height; the base and feet are not looked at). A sight line is a straight 3D segment walked cell by cell: a wall or smoke blocks it, and so does any cell whose top (ground plus obstacle; an Altar of Torment counts 1") rises above the line where the line crosses it. Models never block. Some points seen and some not is a partial Line of Sight.
+- What changed against the old cell check (`Board.hasLos`, eyes 1.5" for everyone): low cover obstacles now hide the legs (they used to be ignored), ground steps of 1" hide what is below the line (they used to be ignored up to 1"), and a 50mm model's head shows over a 2" wall that hides a 25mm one.
+- Cover (decision 3): partial Line of Sight, and one of the hidden points is hidden last (nearest the target) by a cell rising at least 1/2" above the target's feet that its base touches (`Geometry.CONTACT`, the stand spots' resolution), whose connected run of such cells is at least the base's width across the line of fire. Walls and raised ground count as terrain pieces; smoke does not. A model standing on a cover obstacle cell keeps its Cover as before (`Board.onCover`). The same check is Defended Obstacle in melee.
+- Points (p.15): a point is 1mm across and high; a model sees it from its eyes. BLAST (p.24): a blast on a point hits the models whose eyes see the point; a blast on a model is measured from the centre of that model's base (its real spot) and hits the models that see that model. The blast area preview draws the cells whose centre the blast centre sees at ground level.
+- Elevated position, Pride Comes Before the Fall and the Necrotic Gaze preview now use the height the bases stand at (`standing`), as p.21 says.
+- `GameState.sees / seesAt / view / seesPoint / pointSees / pointSeesPoint / inCover` replace every rule and AI use of `Board.hasLos` and `Board.targetInCover`; the Session's shoot and charge lists use them too. `MapValidator` keeps the old cell checks (its table statistics are about the layout, not a game).
+- Speed: a cover check is skipped unless the base touches a cell rising 1/2" above its feet, and what one spot sees of another is remembered per table (`Board.sightCache`, keyed by both spots and base sizes, shared by every game on the table, cleared past a million entries). After P4 (same two runs, 1,000 games): Scenario I 154.0 s (1.26x the baseline), the big-base skirmish 170.0 s (1.65x). Without the cache the big-base run took 209 s (2.03x): the AI weighs Cover for every attack it considers.
+
 ## Changed expectations
 
 | Test | Was | Now | Rule |
@@ -260,3 +271,4 @@ Speed after P3c (same two runs, 1,000 games): Scenario I 140.8 s (1.15x the base
 | `SplitMoveSessionTest` | a cell 2 away (Chebyshev) costs 2" | a cell 2 away in a straight line (a diagonal is 1.41" a step) | p.17 |
 | `SplitDashSessionTest` | budgets add up in whole inches | steps shown rounded up, what is left rounded down: may differ by 1 after two steps; seed 2 for the Black Heart case (seed 3 now fails the first Risky Dash) | p.17 |
 | `GeometryTest` jump p.20 | a 2.5" gap with a 1" higher far side (3.5") is not allowed for a 6" mover | allowed (3.5" fits in the 6" it can move); not after a 3" move first | p.20 |
+| `RulebookV11Test` Defended Obstacle | the open target diagonally below the crate | straight below the attacker: diagonally, the crate touches the target and hides one leg, so it is in cover | p.19 partial Line of Sight |

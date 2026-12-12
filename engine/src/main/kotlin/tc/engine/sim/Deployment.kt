@@ -134,7 +134,7 @@ object Deployment {
         }
         val cells = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
             b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) &&
-                foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS && !b.hasLos(p, f.pos) } &&
+                foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS && !g.seesAt(f, f.pos, m, p) } &&
                 (p in own || scouts.none { f -> g.gapIn(m, p, f, f.pos) < 16 - Geometry.EPS })
         }
         if (cells.isNotEmpty()) return cells.toSet() + own

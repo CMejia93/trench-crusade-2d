@@ -114,9 +114,9 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         // Slow and Creeping (Trench Ghosts, Heretic Legions p.14): -1 DICE to attacks against an enemy that is making a Retreat
         if (t.id == retreatingId && "slow-and-creeping" in a.def.abilities) add("Slow and Creeping: the target is making a Retreat" to -1)
         // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): +3 DICE against a target standing at least 2" higher than the shooter.
-        if (w.id == "lightbringer-rifle" && board.groundAt(tPos) - board.groundAt(aPos) >= 2) add("Pride Comes Before the Fall (target at least 2\" higher)" to 3)
+        if (w.id == "lightbringer-rifle" && standing(tPos) - standing(aPos) >= 2) add("Pride Comes Before the Fall (target at least 2\" higher)" to 3)
         // Elevated position (rulebook p.21): +1 DICE when the shooter's base is at least 3" higher than the target's.
-        if (ranged && board.groundAt(aPos) - board.groundAt(tPos) >= 3)
+        if (ranged && standing(aPos) - standing(tPos) >= 3)
             if ("marksmanship-iron-wall" in a.def.abilities) add("Elevated position (3\" or more above the target), Marksmanship of the Iron Wall (+2 instead of +1)" to 2)
             else add("Elevated position (3\" or more above the target)" to 1)
         // Siege Jezzail Teams (Defenders of the Iron Wall): +1 DICE with a Siege Jezzail while a friendly model stands within 1" of the shooter.
@@ -125,7 +125,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
     return AttackContext(
         attackerId = a.def.key, weaponId = w.id, defenderId = t.def.key,
         range = if (long) RangeBand.LONG else RangeBand.SHORT,
-        targetInCover = board.targetInCover(aPos, tPos, if (baseSizes) t.def.baseMm else 25) || coverKeyword(t),   // Cover (ranged) / Defended Obstacle (melee)
+        targetInCover = inCover(a, t, aPos, tPos) || coverKeyword(t),   // Cover (ranged) / Defended Obstacle (melee)
         targetDown = t.status == Status.DOWN, targetActivated = t.activated, attackerCharged = charged, divingCharge = dive,
         hitAdjust = parts.sumOf { it.second }, hitParts = parts, critParts = critParts(a, w, t), armourNegated = lustNegates(t),
         targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),
@@ -175,7 +175,7 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w: WeaponDef
     if (friends.isNotEmpty() && !(w.id == "vengeful-scripture" && near(m, original)) && w.id != MASTERWORK_JEZZAIL && rng.d6() <= 3) {
         // Shooting into Melee (rulebook p.20): on a 1-3 the SHOOTER picks another of its own models within 1" of the enemy that it can see and reach
         // with this weapon; if there is none, the Ranged Attack is a Failure.
-        val options = friends.filter { f -> board.hasLos(m.pos, f.pos) && (w.range == null || within(m, f, w.range)) }
+        val options = friends.filter { f -> sees(m, f) && (w.range == null || within(m, f, w.range)) }
         if (options.isEmpty()) { strayFail = true; note("  shot into melee: no friendly model within reach to take the shot - the attack fails") }
         else {
             val pick = choosers[m.side]?.strayShot(this, m, w, original, options)?.takeIf { p -> options.any { it.id == p.id } }
@@ -193,7 +193,7 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w: WeaponDef
         if (i > 0 && !tgt.alive) {
             // AUTOMATIC: later attacks may pick a model within 6" of the others (not with FOCUSED FIRE).
             if ("FOCUSED FIRE" in w.tags) break
-            tgt = enemiesOf(m).filter { within(it, original, 6) && w.range != null && within(m, it, w.range) && board.hasLos(m.pos, it.pos) }
+            tgt = enemiesOf(m).filter { within(it, original, 6) && w.range != null && within(m, it, w.range) && sees(m, it) }
                 .minByOrNull { apart(m, it) } ?: break
         }
         val hit = if (radius > 0) { blast(m, w, tgt, radius, rng); null } else resolveAttack(m, w, tgt, rng)
@@ -252,8 +252,11 @@ private fun GameState.greekFire(m: ModelState, t: ModelState, w: WeaponDef, rng:
 private fun GameState.blastVictims(c: Pos, radius: Int, a: ModelState): List<ModelState> = blastHits(c, radius, a).map { it.first }
 
 /** [blastVictims] with the reason each model is hit: inside the radius (BLAST) or a friend of the attacker within 1" of an enemy hit (NEAR_FRIEND). */
-internal fun GameState.blastHits(c: Pos, radius: Int, a: ModelState): List<Pair<ModelState, AreaRole>> {
-    val inside = models.filter { it.onTable && blastReach(c, it) <= radius + Geometry.EPS && (it.pos == c || board.hasLos(c, it.pos)) }
+internal fun GameState.blastHits(c: Pos, radius: Int, a: ModelState, target: ModelState? = null): List<Pair<ModelState, AreaRole>> {
+    // p.24: every model with a Line of Sight to the target (a model's body, or the 1mm point) within the radius, measured from the target's centre
+    val inside = models.filter {
+        it.onTable && blastReach(c, it, target) <= radius + Geometry.EPS && (if (target != null) it === target || sees(it, target) else pointSees(c, it))
+    }
     val enemiesHit = inside.filter { it.side != a.side }
     val extra = models.filter { it.onTable && it.side == a.side && it !in inside && enemiesHit.any { e -> near(e, it) } }
     return inside.map { it to AreaRole.BLAST } + extra.map { it to AreaRole.NEAR_FRIEND }
@@ -263,7 +266,7 @@ internal fun GameState.blastHits(c: Pos, radius: Int, a: ModelState): List<Pair<
 private fun GameState.scatterPoint(a: ModelState, w: WeaponDef, from: Pos, radius: Int): Pos? {
     val dist = (7 - lastHitSum).coerceAtLeast(1)
     val ring = (-dist..dist).flatMap { dx -> (-dist..dist).map { dy -> Pos(from.x + dx, from.y + dy) } }
-        .filter { cheb(it, from) == dist && it.x in 0 until board.width && it.y in 0 until board.height && board.at(it) != Terrain.WALL && board.hasLos(from, it) }
+        .filter { cheb(it, from) == dist && it.x in 0 until board.width && it.y in 0 until board.height && board.at(it) != Terrain.WALL && pointSeesPoint(from, it) }
     val best = ring.maxByOrNull { p -> blastVictims(p, radius, a).sumOf { v -> if (v.side == a.side) cost(v) else -cost(v) } }
     if (best == null) { note("  scatter finds no point: the attack misses"); return null }
     note("  ${w.name} scatters $dist\" to ${best.x},${best.y}")

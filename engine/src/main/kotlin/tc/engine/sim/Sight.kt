@@ -1,0 +1,190 @@
+package tc.engine.sim
+
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.sqrt
+
+/**
+ * Line of Sight and Cover from the models' bodies (Rulebook V1.1 p.15, "Line of Sight", "Partial Line of Sight", "Points on the battlefield"; p.19,
+ * "Cover"). Pure functions of the table: nothing here reads a [GameState].
+ *
+ * A model looks from its eyes ([Geometry.eyeHeight] above the surface it stands on, over the centre of its base). The target's body is the HD-2D
+ * picture (decision 4): [Geometry.bodyHeight] high and a little narrower than the base, sampled at [SAMPLES] points (three across, three up; the base,
+ * hands and feet are not part of it). A sight line is a straight 3D segment; it is blocked by a wall, by smoke, and by any cell whose top (ground plus
+ * obstacle) rises above the segment where the segment crosses it. Models never block Line of Sight.
+ */
+object Sight {
+    /** Across the body, as a fraction of the base radius (the body is narrower than the base). */
+    private val ACROSS = doubleArrayOf(0.0, 0.6, -0.6)
+    /** Up the body, as a fraction of its height (feet left out). */
+    private val UP = doubleArrayOf(0.55, 0.9, 0.2)
+    /** How many points of a body are looked at. */
+    val SAMPLES = ACROSS.size * UP.size
+    /** A point on the battlefield is 1mm across and 1mm high (p.15). */
+    const val POINT = 0.04
+    /** How high a terrain piece must rise above a model's feet to give it Cover (p.19). */
+    const val COVER_HEIGHT = 0.5
+    /** Height given to an impassable piece set up during the game (Altars of Torment): it gives Cover and hides the low half of a body. */
+    const val PIECE_HEIGHT = 1
+
+    /**
+     * A cache key for two bases on one table: both spots (13 bits a coordinate, hundredths of an inch) and both base sizes (6 bits each, 20-83 mm).
+     * Null when something does not fit (then nothing is cached). Heights are not in the key: they follow from the spots and the table.
+     */
+    private fun key(a: Pt, mmA: Int, t: Pt, mmT: Int): Long? {
+        if (a.x !in 0 until 8192 || a.y !in 0 until 8192 || t.x !in 0 until 8192 || t.y !in 0 until 8192) return null
+        val ma = mmA - 20; val mt = mmT - 20
+        if (ma !in 0 until 64 || mt !in 0 until 64) return null
+        return (a.x.toLong() shl 51) or (a.y.toLong() shl 38) or (t.x.toLong() shl 25) or (t.y.toLong() shl 12) or (ma.toLong() shl 6) or mt.toLong()
+    }
+    private const val CACHE_MAX = 1_000_000
+    private const val HAS_VIEW = 4; private const val HAS_COVER = 8; private const val COVER = 16
+
+    private fun remember(b: Board, k: Long, add: Int) {
+        if (b.sightCache.size > CACHE_MAX) b.sightCache.clear()
+        b.sightCache.merge(k, add) { x, y -> x or y }
+    }
+
+    /** [view] remembered per table: what a model at `a` sees of one at `t` (heights are those of the cells they stand on). */
+    fun viewCached(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int): View {
+        val k = key(a, mmA, t, mmT) ?: return view(b, a, ha, mmA, t, ht, mmT)
+        val c = b.sightCache[k]
+        if (c != null && c and HAS_VIEW != 0) return View.entries[c and 3]
+        val v = view(b, a, ha, mmA, t, ht, mmT)
+        remember(b, k, HAS_VIEW or v.ordinal)
+        return v
+    }
+
+    /** [cover] remembered per table. */
+    fun coverCached(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int): Boolean {
+        val k = key(a, mmA, t, mmT) ?: return cover(b, a, ha, mmA, t, ht, mmT)
+        val c = b.sightCache[k]
+        if (c != null && c and HAS_COVER != 0) return c and COVER != 0
+        val v = cover(b, a, ha, mmA, t, ht, mmT)
+        remember(b, k, HAS_COVER or (if (v) COVER else 0))
+        return v
+    }
+
+    /** What a model sees of another. */
+    enum class View { NONE, PARTIAL, FULL }
+
+    /**
+     * The first (or, with `last`, the last) cell that blocks the segment from (ax, ay, az) to (bx, by, bz), in inches, as `y * width + x`; -1 when the
+     * segment is clear. Walks every cell the segment crosses (a segment through a corner visits both cells beside it).
+     */
+    fun blocker(b: Board, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double, last: Boolean = false): Int {
+        var cx = floor(ax).toInt(); var cy = floor(ay).toInt()
+        val ex = floor(bx).toInt(); val ey = floor(by).toInt()
+        val dx = bx - ax; val dy = by - ay
+        val sx = if (dx > 0) 1 else -1; val sy = if (dy > 0) 1 else -1
+        val inf = Double.POSITIVE_INFINITY
+        val tdx = if (dx == 0.0) inf else 1.0 / abs(dx)
+        val tdy = if (dy == 0.0) inf else 1.0 / abs(dy)
+        var tmx = if (dx > 0) (cx + 1 - ax) / dx else if (dx < 0) (ax - cx) / -dx else inf
+        var tmy = if (dy > 0) (cy + 1 - ay) / dy else if (dy < 0) (ay - cy) / -dy else inf
+        var t0 = 0.0
+        var found = -1
+        var guard = abs(ex - cx) + abs(ey - cy) + 2
+        while (true) {
+            val end = (cx == ex && cy == ey) || guard-- <= 0
+            val t1 = if (end) 1.0 else minOf(tmx, tmy, 1.0)
+            if (cx in 0 until b.width && cy in 0 until b.height) {
+                val p = Pos(cx, cy)
+                val low = minOf(az + (bz - az) * t0, az + (bz - az) * t1)
+                if (blocks(b, p, low)) { found = cy * b.width + cx; if (!last) return found }
+            }
+            if (end) return found
+            if (tmx < tmy) { cx += sx; t0 = tmx; tmx += tdx } else { cy += sy; t0 = tmy; tmy += tdy }
+        }
+    }
+
+    /** Whether cell `p` blocks a sight line whose lowest point over it is `low` inches up. */
+    private fun blocks(b: Board, p: Pos, low: Double): Boolean {
+        if (b.at(p) == Terrain.WALL) return true
+        if (b.hasSmoke && b.isSmoke(p)) return true
+        return top(b, p) > low + 1e-9
+    }
+
+    /** The height of the top of cell `p`: its ground plus any obstacle (an impassable piece set up during the game counts [PIECE_HEIGHT] high). */
+    fun top(b: Board, p: Pos): Int = b.heightAt(p) + if (p in b.pieces) PIECE_HEIGHT else 0
+
+    /**
+     * How much of a body standing at `t` (base `mmT`, feet at `ht`) the eyes of a model at `a` (base `mmA`, feet at `ha`) see: all of it, part of it or
+     * nothing. With `whole` false it stops at the first point seen and answers FULL (enough for "has Line of Sight").
+     */
+    fun view(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int, whole: Boolean = true): View {
+        val ax = Geometry.toInches(a.x); val ay = Geometry.toInches(a.y); val az = ha + Geometry.eyeHeight(mmA)
+        val tx = Geometry.toInches(t.x); val ty = Geometry.toInches(t.y)
+        val len = sqrt((tx - ax) * (tx - ax) + (ty - ay) * (ty - ay))
+        if (len < 1e-9) return View.FULL
+        val nx = -(ty - ay) / len; val ny = (tx - ax) / len
+        val r = Geometry.radius(mmT); val body = Geometry.bodyHeight(mmT)
+        var seen = 0; var hidden = 0
+        for (u in UP) for (s in ACROSS) {
+            val clear = blocker(b, ax, ay, az, tx + nx * s * r, ty + ny * s * r, ht + body * u) < 0
+            if (clear) { if (!whole) return View.FULL; seen++ } else hidden++
+        }
+        return when { seen == 0 -> View.NONE; hidden == 0 -> View.FULL; else -> View.PARTIAL }
+    }
+
+    /** Whether eyes at (a, az) see the 1mm point `p` (its feet at `hp`). */
+    fun seesPoint(b: Board, a: Pt, az: Double, p: Pt, hp: Double): Boolean =
+        blocker(b, Geometry.toInches(a.x), Geometry.toInches(a.y), az, Geometry.toInches(p.x), Geometry.toInches(p.y), hp + POINT) < 0
+
+    /**
+     * Cover (p.19): the target at `t` (feet at `ht`) is on or in contact with a terrain piece at least 1/2" high and at least as wide as its base, and that
+     * piece lies between it and the attacker so that it partially blocks the Line of Sight. Read here as: the attacker has a partial Line of Sight, and
+     * among the sight lines that are blocked, one is blocked last (nearest the target) by a cell rising 1/2" or more above the target's feet that its
+     * base touches ([Geometry.CONTACT], the stand spots' resolution), whose connected run of such cells measures, across the line of fire, at least the
+     * base's width. Smoke hides but is no terrain piece. A model standing on a cover obstacle cell is in Cover from it as before ([Board.targetInCover]).
+     */
+    fun cover(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int): Boolean {
+        if (!touchesPiece(b, t, ht, Geometry.radius(mmT))) return false
+        val ax = Geometry.toInches(a.x); val ay = Geometry.toInches(a.y); val az = ha + Geometry.eyeHeight(mmA)
+        val tx = Geometry.toInches(t.x); val ty = Geometry.toInches(t.y)
+        val len = sqrt((tx - ax) * (tx - ax) + (ty - ay) * (ty - ay))
+        if (len < 1e-9) return false
+        val nx = -(ty - ay) / len; val ny = (tx - ax) / len
+        val r = Geometry.radius(mmT); val body = Geometry.bodyHeight(mmT)
+        var seen = false
+        var pieces: HashSet<Int>? = null
+        for (u in UP) for (s in ACROSS) {
+            val hit = blocker(b, ax, ay, az, tx + nx * s * r, ty + ny * s * r, ht + body * u, last = true)
+            if (hit < 0) { seen = true; continue }
+            val p = Pos(hit % b.width, hit / b.width)
+            if (rises(b, p, ht) && Geometry.baseToCell(t, r, p) <= Geometry.CONTACT + Geometry.EPS) (pieces ?: HashSet<Int>().also { pieces = it }) += hit
+        }
+        val found = pieces ?: return false
+        if (!seen) return false
+        val width = mmT / 25.4
+        for (hit in found) if (runWidth(b, Pos(hit % b.width, hit / b.width), ht, nx, ny) + 1e-9 >= width) return true
+        return false
+    }
+
+    /** Whether the base at `t` (radius `r`, feet at `h`) touches any cell that [rises] above its feet: without one there is no Cover to look for. */
+    private fun touchesPiece(b: Board, t: Pt, h: Double, r: Double): Boolean {
+        val cx = Geometry.toInches(t.x); val cy = Geometry.toInches(t.y); val reach = r + Geometry.CONTACT + Geometry.EPS
+        for (gx in floor(cx - reach).toInt()..floor(cx + reach).toInt()) for (gy in floor(cy - reach).toInt()..floor(cy + reach).toInt()) {
+            if (gx !in 0 until b.width || gy !in 0 until b.height) continue
+            val p = Pos(gx, gy)
+            if (rises(b, p, h) && Geometry.baseToCell(t, r, p) <= Geometry.CONTACT + Geometry.EPS) return true
+        }
+        return false
+    }
+
+    /** A cell that is part of a terrain piece rising at least 1/2" above feet at `h` (walls always do; smoke is not terrain). */
+    private fun rises(b: Board, p: Pos, h: Double): Boolean = b.at(p) == Terrain.WALL || top(b, p) >= h + COVER_HEIGHT - 1e-9
+
+    /** How wide, across the direction (nx, ny), the connected run of cells through `start` that [rises] above `h` is, in inches. */
+    private fun runWidth(b: Board, start: Pos, h: Double, nx: Double, ny: Double): Double {
+        val seen = HashSet<Pos>(); val q = ArrayDeque<Pos>(); q += start; seen += start
+        var lo = Double.MAX_VALUE; var hi = -Double.MAX_VALUE
+        while (q.isNotEmpty() && seen.size <= 60) {
+            val c = q.removeFirst()
+            val pr = c.x * nx + c.y * ny
+            if (pr < lo) lo = pr; if (pr > hi) hi = pr
+            for (n in b.neighbors(c)) if (rises(b, n, h) && seen.add(n)) q += n
+        }
+        return hi - lo + abs(nx) + abs(ny)
+    }
+}

@@ -109,7 +109,7 @@ internal fun GameState.undoPieces(): List<Set<Pos>> {
 /** One cell for each piece Undo Creation can target from here: within 12" of the caster and in its Line of Sight, not yet ablaze (the nearest such cell). */
 private fun GameState.undoTargets(m: ModelState): List<Pos> =
     undoPieces().filter { pc -> !pc.all { board.ablaze(it) } }.mapNotNull { pc ->
-        pc.filter { toCell(m, it) <= 12 + Geometry.EPS && board.hasLos(m.pos, it) }.minWithOrNull(compareBy({ toCell(m, it) }, { it.y }, { it.x }))
+        pc.filter { toCell(m, it) <= 12 + Geometry.EPS && seesPoint(m, it) }.minWithOrNull(compareBy({ toCell(m, it) }, { it.y }, { it.x }))
     }.sortedWith(compareBy({ toCell(m, it) }, { it.y }, { it.x })).take(8)
 
 /** Sin Markers on the friendly models (Rend the World takes them from any of them). */
@@ -142,16 +142,16 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     // Flower of Lytos (Sloth, p.41): Lotus Eater, a Charge ACTION in which the target makes the charge move toward the eater.
     if (!act.movedOrCharged && !act.heavyShot && !act.shotNonAssault && enemiesOf(m).none { near(it, m) } && "flower-of-lytos" !in m.usedUp && m.status == Status.ACTIVE &&
         data.gearOf(m.def).any { it.id == "flower-of-lytos" })
-        for (e in enemiesOf(m).filter { within(m, it, 12) && board.hasLos(m.pos, it.pos) && !envyBlocks(m, it) }) out += Action.Cast("lotus-eater", e.id, 0)
+        for (e in enemiesOf(m).filter { within(m, it, 12) && sees(m, it) && !envyBlocks(m, it) }) out += Action.Cast("lotus-eater", e.id, 0)
     // Hellfire Spit ACTION (Wrath, p.36): an ability, not a weapon. A Pit Locust with 2 or more Sin Markers next to it makes a Ranged Attack at 4" (ASSAULT, FIRE, FLAMETHROWER).
     if ("hellfire-spit" in m.def.abilities && m.sin >= 2 && m.status == Status.ACTIVE && !act.shot && enemiesOf(m).none { near(it, m) })
-        for (e in enemiesOf(m).filter { it.id != m.avoidId && within(m, it, HELLFIRE_SPIT.range!!) && board.hasLos(m.pos, it.pos) }) out += Action.Cast("hellfire-spit", e.id, 0)
+        for (e in enemiesOf(m).filter { it.id != m.avoidId && within(m, it, HELLFIRE_SPIT.range!!) && sees(m, it) }) out += Action.Cast("hellfire-spit", e.id, 0)
     // Iscariot's Rope (Sloth, p.41): Unsummon, between ACTIONS.
     if (m.status != Status.OUT && "iscariots-rope" !in m.usedUp && data.gearOf(m.def).any { it.id == "iscariots-rope" }) out += Action.Cast("unsummon", -1, 0)
     // Spear of Apollyon (Wrath, p.38): Rend the World ACTION instead of a Fight ACTION, at an enemy in Line of Sight within 12".
     if (!act.fought && !act.shotNonAssault && m.status == Status.ACTIVE && data.weaponsOf(m.def).any { it.id == "spear-of-apollyon" } && friendlySin(m) > 0) {
         val sin = friendlySin(m)
-        for (e in enemiesOf(m).filter { within(m, it, 12) && board.hasLos(m.pos, it.pos) })
+        for (e in enemiesOf(m).filter { within(m, it, 12) && sees(m, it) })
             for (n in 1..minOf(sin, lineTouches(m, e.pos).size, 6)) out += Action.Cast("rend-the-world", e.id, 0, "${e.pos.x},${e.pos.y}:$n")
     }
     if ("aim" in ab && !act.aimed) add("aim")
@@ -160,7 +160,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if ("arise-and-be-healed" in ab) (alliesOf(m) + m).filter { it.onTable && within(it, m, 3) && (it.blood > 0 || (it.status == Status.DOWN && it.id != m.id)) }.forEach { add("arise-and-be-healed", it.id) }
     if ("away-serpents" in ab) enemiesOf(m).filter { it.onTable && it.status == Status.ACTIVE && within(it, m, 12) }.forEach { add("away-serpents", it.id) }
     if ("blessed-psalm" in ab && m.blessing > 0) alliesOf(m).filter { it.onTable && within(it, m, 6) && it.blessing < 6 }.forEach { add("blessed-psalm", it.id) }
-    if ("hold-your-fire" in ab) enemiesOf(m).filter { !it.activated && board.hasLos(m.pos, it.pos) }.forEach { add("hold-your-fire", it.id) }
+    if ("hold-your-fire" in ab) enemiesOf(m).filter { !it.activated && sees(m, it) }.forEach { add("hold-your-fire", it.id) }
     if (data.gearOf(m.def).any { "MEDI-KIT" in it.tags }) for (f in (alliesOf(m) + m).filter { near(it, m) }) {
         if (f.blood > 0) add("treat", f.id, "blood")
         if (f.status == Status.DOWN && f.id != m.id) add("treat", f.id, "stand")
@@ -171,7 +171,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if (data.gearOf(m.def).any { "WIND AMULET" in it.tags } && "wind-amulet" !in m.usedUp && !act.movedOrCharged && !act.dashed && !act.shot && !act.fought) add("wind-amulet")
     // 'Ilm al-Mizan (Al-inbiq Kit): not within 1" of an enemy; a friendly ARTIFICIAL model within 6" in Line of Sight may stand up and lose Blood Markers.
     if (data.gearOf(m.def).any { "AL-INBIQ" in it.tags } && enemiesOf(m).none { it.onTable && near(it, m) })
-        for (f in alliesOf(m).filter { "ARTIFICIAL" in it.def.keywords && it.onTable && (it.blood > 0 || it.status == Status.DOWN) && within(it, m, 6) && board.hasLos(m.pos, it.pos) }) add("ilm-al-mizan", f.id)
+        for (f in alliesOf(m).filter { "ARTIFICIAL" in it.def.keywords && it.onTable && (it.blood > 0 || it.status == Status.DOWN) && within(it, m, 6) && sees(m, it) }) add("ilm-al-mizan", f.id)
     // School of Medicine (Secrets of the House of Wisdom): a Success Roll with +1 DICE; 2 Blood Markers off, or a Down friend stands up, within 1".
     if (hasKit(m, "secret-medicine")) for (f in (alliesOf(m) + m).filter { it.onTable && near(it, m) }) {
         if (f.blood > 0) add("school-of-medicine", f.id, "blood")
@@ -413,7 +413,7 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
     out += specialOptions(m)
     val pool = spellBlood(m.side)
     val enemies = enemiesOf(m)
-    fun see(t: ModelState) = board.hasLos(m.pos, t.pos)
+    fun see(t: ModelState) = sees(m, t)
     for (spell in m.def.abilities + act.borrowed + (if ("craven-vassalage-moloch" in m.def.abilities) listOf("burning-inferno") else emptyList())) {
         val costs = castCosts[spell] ?: continue
         if (!spellAvailable(m, spell)) continue
@@ -432,7 +432,7 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
                 if (engaged.isNotEmpty()) { for (e in engaged) for (w in meleeWeapons(f)) out += Action.Cast(spell, f.id, c, "fight:${e.id}:${w.id}") }
                 else {
                     out += Action.Cast(spell, f.id, c, "move")
-                    for (w in rangedWeapons(f)) for (e in enemiesOf(f)) if (w.range != null && within(f, e, w.range) && board.hasLos(f.pos, e.pos)) out += Action.Cast(spell, f.id, c, "shoot:${e.id}:${w.id}")
+                    for (w in rangedWeapons(f)) for (e in enemiesOf(f)) if (w.range != null && within(f, e, w.range) && sees(f, e)) out += Action.Cast(spell, f.id, c, "shoot:${e.id}:${w.id}")
                 }
             }
             "uncaring-gluttony" -> for (e in enemies.filter { !it.activated }) for (g in e.def.gear.filter { "EQUIPMENT" in data.rule(it).tags }) out += Action.Cast(spell, e.id, c, g)

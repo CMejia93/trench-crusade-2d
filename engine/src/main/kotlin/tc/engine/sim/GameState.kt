@@ -423,8 +423,41 @@ class GameState(
     fun toPoint(m: ModelState, p: Pos, from: Pos = m.pos): Double = Geometry.pointToBase(Pt.centreOf(p), ptOf(m, from, Pt.centreOf(p)), rad(m))
     /** Inches from the base of `m` (standing on `from`) to the nearest point of terrain cell `c` (a terrain piece is measured to its nearest part, p.15). */
     fun toCell(m: ModelState, c: Pos, from: Pos = m.pos): Double = Geometry.baseToCell(ptOf(m, from, Pt.centreOf(c)), rad(m), c)
-    /** Rulebook p.24, BLAST: from the centre of the target (cell `c`, at its height) to the nearest point of the base of `o`, height included. */
-    fun blastReach(c: Pos, o: ModelState): Double = Geometry.blastDistance(Pt.centreOf(c), board.heightAt(c).toDouble(), o.at, rad(o), board.heightAt(o.pos).toDouble())
+    /** Rulebook p.24, BLAST: from the centre of the target (cell `c`, at its height; the centre of the target model's base when there is one) to the nearest point of the base of `o`, height included. */
+    fun blastReach(c: Pos, o: ModelState, target: ModelState? = null): Double =
+        Geometry.blastDistance(target?.at ?: Pt.centreOf(c), standing(target?.pos ?: c), o.at, rad(o), standing(o.pos))
+    // ---------- Line of Sight and Cover from the bodies (Rulebook p.15, p.19; docs/tabletop-movement-v1.1.md, Phase 4) ----------
+
+    /** Rulebook p.15: `a` standing on `pa` sees some part of the body of `b` standing on `pb` (a model off its own cell stands on its spot nearest the other). */
+    fun seesAt(a: ModelState, pa: Pos, b: ModelState, pb: Pos): Boolean {
+        val qb = if (pb == b.pos) b.at else ptOf(b, pb); val qa = if (pa == a.pos) a.at else ptOf(a, pa, qb)
+        return Sight.viewCached(board, qa, standing(qa.cell), baseMm(a), qb, standing(qb.cell), baseMm(b)) != Sight.View.NONE
+    }
+    /** `a` has a Line of Sight to `b` where they stand. */
+    fun sees(a: ModelState, b: ModelState): Boolean = seesAt(a, a.pos, b, b.pos)
+    /** How much of `b` `a` sees: all, part (a partial Line of Sight) or none. */
+    fun view(a: ModelState, b: ModelState): Sight.View = Sight.viewCached(board, a.at, standing(a.at.cell), baseMm(a), b.at, standing(b.at.cell), baseMm(b))
+    /** `m` (standing on `from`) sees the 1mm point at the centre of cell `p`, on whatever stands there (p.15, points on the battlefield or terrain). */
+    fun seesPoint(m: ModelState, p: Pos, from: Pos = m.pos): Boolean {
+        if (p == from) return true
+        val c = Pt.centreOf(p); val q = if (from == m.pos) m.at else ptOf(m, from, c)
+        return Sight.seesPoint(board, q, standing(from) + Geometry.eyeHeight(baseMm(m)), c, standing(p))
+    }
+    /** `o` has a Line of Sight to the 1mm point at the centre of cell `c` (BLAST, p.24: the models that see the point are hit). */
+    fun pointSees(c: Pos, o: ModelState): Boolean = o.pos == c || seesPoint(o, c)
+    /** Two 1mm points (cell centres) see each other: what a blast centred on `a` reaches on the ground (both 1mm high). */
+    fun pointSeesPoint(a: Pos, b: Pos): Boolean = a == b || Sight.seesPoint(board, Pt.centreOf(a), standing(a) + Sight.POINT, Pt.centreOf(b), standing(b))
+    /**
+     * Rulebook p.19, Cover: `t` (standing on `tPos`) is in cover from `a` (on `aPos`): a terrain piece at least 1/2" high and as wide as its base, which
+     * it touches, partially blocks the Line of Sight ([Sight.cover]); or it stands on a cover obstacle ([Board.onCover]). Also Defended Obstacle (p.21).
+     */
+    fun inCover(a: ModelState, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos): Boolean {
+        val mm = baseMm(t)
+        if (board.onCover(aPos, tPos, mm)) return true
+        val qt = if (tPos == t.pos) t.at else ptOf(t, tPos); val qa = if (aPos == a.pos) a.at else ptOf(a, aPos, qt)
+        return Sight.coverCached(board, qa, standing(qa.cell), baseMm(a), qt, standing(qt.cell), mm)
+    }
+
     /** A distance for logs and the screen: inches with one decimal ("4.5", "12"). */
     fun inch(d: Double): String = (Math.round(d * 10) / 10.0).let { if (it == Math.floor(it)) it.toLong().toString() else it.toString() }
     /**
@@ -461,7 +494,7 @@ class GameState(
         if ("glory-lost" in m.def.abilities && models.filter { it.alive && it.side == m.side && "glory-lost" in it.def.abilities }.sumOf { it.sin } >= 3) 1 else 0
     /** Goaded Forth (Wretched): +1 DICE on Dash rolls with a friendly Yoke Fiend within 8" and in line of sight. */
     fun goadedForth(m: ModelState) =
-        if ("goaded-forth" in m.def.abilities && models.any { it.alive && it.side == m.side && it.def.id.startsWith("yoke-fiend") && within(it, m, 8) && board.hasLos(m.pos, it.pos) }) 1 else 0
+        if ("goaded-forth" in m.def.abilities && models.any { it.alive && it.side == m.side && it.def.id.startsWith("yoke-fiend") && within(it, m, 8) && sees(m, it) }) 1 else 0
 
     // 1.1: the per-sin auras (Wrath, Envy, Lust, Pride, Sloth, Gluttony, Greed) are replaced by Aura of Sin on every Desecrated Saint.
     /** Court Sin warbands (October Rules Review): the abilities of a side, for the rules a whole warband has. */
