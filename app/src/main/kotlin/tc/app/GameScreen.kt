@@ -99,13 +99,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var hd by remember { mutableStateOf(true) }
     var unitsSel by remember { mutableStateOf<Int?>(null) }
     var sinPick by remember { mutableStateOf<Map<Int, Int>>(emptyMap()) }       // Sin Markers the player has chosen to pay, by model id
-    var moveIntent by remember { mutableStateOf(false) }
-    var ghost by remember { mutableStateOf<tc.engine.play.DragSnap?>(null) }     // the ghost base being dragged (or left where the drag ended)                      // the Move / Dash button was pressed: the map shows what the ground does to the unit
+    var moveIntent by remember { mutableStateOf(false) }                         // the Move / Dash button was pressed: the map shows what the ground does to the unit
+    var ghost by remember { mutableStateOf<tc.engine.play.DragSnap?>(null) }     // the ghost base being dragged (or left where the drag ended)
+    var lifted by remember { mutableStateOf(false) }                             // the active model was picked up with a tap (lift-to-move): the next tap or drag puts it down
 
     val cam = remember { CameraCtl() }
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
-        pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; sinPick = emptyMap(); ghost = null
+        pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; sinPick = emptyMap(); ghost = null; lifted = false
         // A Dash in progress stays a Dash across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
         // only a new Activation, another unit or a unit that has not Dashed clears it. Clearing it on any other prompt showed the Move's
         // full allowance after a Dash step, and the next tap became a new Move ACTION (fixed-bugs.md, split Dash).
@@ -182,6 +183,27 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         return PendingMove(pm.action, pm.from, pm.cells, pm.cost, pm.notes, s.routeTests(to, retreat = pm.action is Action.Retreat, dash = pm.action is Action.Dash))
     }
 
+    // What dragging or putting down the active model means now: the cells of the current mode (Move, Dash with the toggle on, or Retreat when only that is open).
+    class MoveMode(val cells: Set<Pos>, val dash: Boolean, val retreat: Boolean)
+    fun moveMode(pa: Prompt.PickAction): MoveMode {
+        val dash = dashOn(pa)
+        val retreat = !dash && pa.moveCells.isEmpty() && pa.retreatCells.isNotEmpty()
+        return MoveMode(if (dash) pa.dashCells else if (retreat) pa.retreatCells else pa.moveCells, dash, retreat)
+    }
+
+    // The ghost base settles on the reachable spot nearest the table point (x, y) in inches, and its route waits for ✔ like a tapped move.
+    fun placeGhost(pa: Prompt.PickAction, mm: MoveMode, x: Float, y: Float) {
+        val snap = s.dragTo(x, y, mm.cells, retreat = mm.retreat, dash = mm.dash) ?: return
+        val changed = ghost?.to != snap.to
+        ghost = snap
+        if (changed) {
+            val act: Action = when { mm.dash -> Action.Dash(snap.to); mm.retreat -> Action.Retreat(snap.to); else -> Action.Move(snap.to) }
+            val route = s.routeFor(snap.to, retreat = mm.retreat, dash = mm.dash)
+            if (route != null) { armed = null; pendingMove = PendingMove(act, pa.active.pos, route.first, route.second, s.routeNotes(snap.to, retreat = mm.retreat, dash = mm.dash), s.routeTests(snap.to, retreat = mm.retreat, dash = mm.dash)) }
+            else ghost = null
+        }
+    }
+
     // Reads the session's live prompt rather than anything captured earlier, so it can never be out of date.
     fun tap(p: Pos) {
         if (s.pausing) { skipPause(); return }     // a tap during the wait after an Activation only skips the wait
@@ -214,6 +236,16 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 }
             }
             is Prompt.PickAction -> {
+                // Lift-to-move (MOVE-1): a tap on the active model picks it up; the next tap anywhere puts it down on the reachable spot nearest
+                // that cell, and its route waits for ✔ as a drag's does. A tap on the held model puts it back; a tap on an enemy drops it and targets.
+                val held = lifted
+                lifted = false
+                if (p == cur.active.pos) {
+                    if (held) { pendingMove = null; tapNote = "Put back" }
+                    else if (moveMode(cur).cells.isEmpty()) tapNote = "This unit cannot move now"
+                    else { lifted = true; pendingMove = null; ghost = null; armed = null; castSpell = null; tapNote = "Picked up: tap or drag where to put it down" }
+                    return
+                }
                 // an enemy token: lock it as the target and jump to its card
                 val enemy = v.models.firstOrNull { it.pos == p && !it.mine && it.alive } ?: v.models.firstOrNull { covers(it, p) && !it.mine && it.alive }
                 if (enemy != null) {
@@ -223,6 +255,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     val c = castSpell?.let { sp -> cur.casts.filter { it.action.spell == sp && it.action.targetId == enemy.id }.minByOrNull { it.cost } }
                     if (c != null) { armed = c.action; pendingMove = null; tab = 0 }
                     else tapNote = if (cur.casts.any { it.action.targetId == enemy.id }) "Pick the spell in the panel first" else "No attack available against that unit"
+                    return
+                }
+                if (held) {
+                    placeGhost(cur, moveMode(cur), p.x + 0.5f, p.y + 0.5f)
+                    if (pendingMove == null) tapNote = "No route there"
                     return
                 }
                 val dash = dashOn(cur)
@@ -303,20 +340,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val armedArea = armedOption?.area ?: armedCast0?.area
         val areaDraw = armedArea?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }) }
         // Dragging the active unit's base: the ghost settles on the reachable spot nearest the finger and its route waits for ✔ like a tapped move.
+        // A held model (lift-to-move) follows a drag that starts anywhere on the table, and lifting the finger puts it down.
         val dragCtl: DragCtl? = (prompt as? Prompt.PickAction)?.let { pa ->
-            val dash = dashOn(pa)
-            val retreat = !dash && pa.moveCells.isEmpty() && pa.retreatCells.isNotEmpty()
-            val cells = if (dash) pa.dashCells else if (retreat) pa.retreatCells else pa.moveCells
-            if (cells.isEmpty()) null else DragCtl(pa.active.id, ghost, onMove = move@{ x, y ->
-                val snap = s.dragTo(x, y, cells, retreat = retreat, dash = dash) ?: return@move
-                val changed = ghost?.to != snap.to
-                ghost = snap
-                if (changed) {
-                    val act: Action = when { dash -> Action.Dash(snap.to); retreat -> Action.Retreat(snap.to); else -> Action.Move(snap.to) }
-                    val route = s.routeFor(snap.to, retreat = retreat, dash = dash)
-                    if (route != null) { armed = null; pendingMove = PendingMove(act, pa.active.pos, route.first, route.second, s.routeNotes(snap.to, retreat = retreat, dash = dash), s.routeTests(snap.to, retreat = retreat, dash = dash)) }
-                }
-            }, onEnd = {})
+            val mm = moveMode(pa)
+            if (mm.cells.isEmpty()) null
+            else DragCtl(pa.active.id, ghost, onMove = { x, y -> placeGhost(pa, mm, x, y) }, onEnd = { if (lifted) { lifted = false; tapNote = "" } }, held = lifted)
         }
         val board: @Composable (Modifier) -> Unit = { mod ->
             if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw, dragCtl)

@@ -818,6 +818,7 @@ internal fun BoardPane(
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
                 drag?.ghost?.let { g -> drawGhost(g, view.models.firstOrNull { it.id == drag.from }, base) }
+                if (drag?.held == true && drag.ghost == null) view.models.firstOrNull { it.id == drag.from }?.let { drawHeld(it, base) }
             }
             drag?.ghost?.let { g -> rulerLabel(g.ruler, Offset(tx + g.x * base * z, ty + (g.y - g.radius) * base * z) , paint) }
         }
@@ -929,6 +930,11 @@ private fun DrawScope.drawGhost(g: DragSnap, from: ModelView?, c: Float) {
     if (from != null) drawLine(P.gold.copy(alpha = 0.8f), Offset(from.atX * c, from.atY * c), at, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
     drawCircle(P.gold.copy(alpha = 0.28f), r, at)
     drawCircle(P.gold, r, at, style = Stroke(2.dp.toPx()))
+}
+
+/** A model picked up with a tap (lift-to-move): a dashed gold ring round its base until it is put down. */
+private fun DrawScope.drawHeld(m: ModelView, c: Float) {
+    drawCircle(P.gold, (m.baseMm / 50.8f + 0.15f) * c, Offset(m.atX * c, m.atY * c), style = Stroke(2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 5f))))
 }
 
 /** The ruler's text ("5.6 of 8") on a dark tag, centred above `at` (screen pixels). */

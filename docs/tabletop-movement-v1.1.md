@@ -258,6 +258,13 @@ Decision 7. Press on the active model's base and drag (2D map and 3D view):
 - A drag that does not start on the active base pans the map as before; taps and pinches are unchanged. In 3D the finger's point comes from `TableCamera.pickPoint` (the first solid top under the finger).
 - Still on cells: the reach highlights. The end point is still one spot per cell (the engine's stand spot), so the ghost moves in steps of about an inch.
 
+## Lift-to-move (MOVE-1, delivered)
+
+Picking the model up and putting it down, next to press-and-drag (which still works). App only (`GameScreen.tap`, `DragCtl.held`, `dragGhost`); the engine is the same `dragTo`.
+- A tap on the active model picks it up: a dashed gold ring round its base (2D map and 3D view) and "Picked up: tap or drag where to put it down" in the side panel. A model that cannot move now says so instead.
+- The next tap anywhere puts it down: the ghost base settles on the reachable spot nearest that cell (also when the tap is outside the highlighted area), with the tape and ruler, and its route waits for ✔ as a drag's does; a second tap on the same cell confirms. While held, a one-finger drag that starts anywhere on the table carries the ghost, and lifting the finger puts it down. A tap on the held model puts it back; a tap on an enemy drops it and targets the enemy as before.
+- While held, one finger no longer pans the map (it carries the model); a pinch still zooms, and the map buttons still pan and zoom. A new prompt, Undo, or a put-down clears the hold.
+
 ## P5c: reach regions drawn as one shape (delivered)
 
 Move, Dash, Retreat and Deploy highlights are now one filled area with a single border (dashed for Dash) on the 2D map and on the 3D table, instead of a grid of outlined tiles (`regionEdges`, `TableRenderer.Mark.edges`). The area is still the set of cells the engine says the model can reach; its border follows cell sides. Candidates and the picked cell keep their tile look.

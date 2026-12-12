@@ -189,6 +189,20 @@ private fun DrawScope.drawHdOverlay(
         }
     }
 
+    // a model picked up with a tap (lift-to-move): a dashed gold ring round its base until it is put down
+    val held = if (drag?.held == true && drag.ghost == null) view.models.firstOrNull { it.id == drag.from } else null
+    if (held != null) {
+        val r = held.baseMm / 50.8 + 0.15; val hy = stand(held.pos) + 0.06
+        val path = Path(); var ok = true
+        for (i in 0..32) {
+            val ang = 2 * PI * i / 32
+            val q = pt(held.atX + r * cos(ang), hy, held.atY + r * sin(ang))
+            if (q == null) { ok = false; break }
+            if (i == 0) path.moveTo(q.x, q.y) else path.lineTo(q.x, q.y)
+        }
+        if (ok) drawPath(path, P.gold, style = Stroke(2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 5f))))
+    }
+
     // the ghost base being dragged, on the ground where it would stand, with a tape from the model and the ruler above it
     val g = drag?.ghost
     if (g != null) {
