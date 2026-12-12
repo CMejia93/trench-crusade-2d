@@ -872,6 +872,34 @@
   "naval-legionnaire-melee": {
    "name": "Heretic Raider Legionnaire (Melee +1)",
    "text": "Heretic Raiders (p.27): a Legionnaire for +10, Melee Characteristic +1."
+  },
+  "leviathal-chorus": {
+   "name": "Leviathal Chorus",
+   "text": "The Drowned Choir (p.36): 1 Drowned Chorister must take this upgrade for +20: 40mm base, LEADER and TOUGH, and Dread Harmony instead of Unholy Hymns: all Success Rolls by enemy models within 8\" become Risky (not simulated)."
+  },
+  "wretched-chorus": {
+   "name": "A Wretched Chorus",
+   "text": "The Drowned Choir (p.36): Wretched cost 30 and have Melee +0 DICE, +1 DICE instead within 8\" of a Drowned Chorister or the Leviathal Chorus (simulated for Melee Attacks)."
+  },
+  "mounting-madness": {
+   "name": "Mounting Madness",
+   "text": "The Drowned Choir (p.36): +4\" to the range of this Chorister's Unholy Hymns while it is within 8\" of another friendly Drowned Chorister or the Leviathal Chorus."
+  },
+  "feeding-frenzy": {
+   "name": "Feeding Frenzy",
+   "text": "The Leviathan Shoal (p.38): +1 DICE to Melee Attacks for each model, friend or foe, with 1 or more BLOOD MARKERS within 1\" of the attacker, up to +3."
+  },
+  "chosen-sons": {
+   "name": "Chosen Sons",
+   "text": "The Leviathan Shoal (p.38): the first time an Anointed Heretic Raider takes an enemy Out of Action with a Melee Attack, it gains TOUGH for the rest of the game (not simulated)."
+  },
+  "shoal-chosen": {
+   "name": "Only the Strong Survive (ELITE)",
+   "text": "The Leviathan Shoal (p.38): up to 1 Anointed Heretic Raider can be recruited with the ELITE Keyword at no extra cost."
+  },
+  "shoal-strong-captain": {
+   "name": "Only the Strong Survive (STRONG)",
+   "text": "The Leviathan Shoal (p.38): the Heretic Captain has the STRONG Keyword."
   }
  }
 }

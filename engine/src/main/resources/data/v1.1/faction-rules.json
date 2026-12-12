@@ -971,6 +971,60 @@
      "sim": false
     }
    ]
+  },
+  "choir": {
+   "title": "The Drowned Choir",
+   "summary": "A wayward choir of Drowned Choristers led by a Leviathal Chorus, with Wretched as its congregation.",
+   "rules": [
+    {
+     "name": "A Song Within the Deep",
+     "text": "1-3 Drowned Choristers; exactly 1 must take the Leviathal Chorus upgrade (+20): 40mm base, LEADER, TOUGH."
+    },
+    {
+     "name": "Dread Harmony",
+     "text": "The Leviathal Chorus replaces Unholy Hymns: all Success Rolls by enemy models within 8\" of it become Risky. Not simulated.",
+     "sim": false
+    },
+    {
+     "name": "A Wretched Chorus",
+     "text": "Wretched cost 30 and have Melee +0 DICE, or +1 DICE within 8\" of a Drowned Chorister or the Leviathal Chorus."
+    },
+    {
+     "name": "Mounting Madness",
+     "text": "+4\" to a Drowned Chorister's Unholy Hymns while it is within 8\" of another friendly Drowned Chorister or the Leviathal Chorus."
+    },
+    {
+     "name": "To No Purpose Save Their Own",
+     "text": "No Heretic Captain, Abyssal Commando, Sea Hag or Anointed Heretic Raiders; the Leviathal Chorus is the LEADER."
+    }
+   ]
+  },
+  "shoal": {
+   "title": "The Leviathan Shoal",
+   "summary": "Leviathan's bloodthirsty worshippers: melee before guns, more Anointed, and frenzy at the smell of blood.",
+   "rules": [
+    {
+     "name": "Charge and Rend",
+     "text": "No more Ranged Weapons than Melee Weapons in the warband, no HEAVY Ranged Weapons; Sacrificial Blades are Limit 4 and Anointed Heretic Raiders may take them."
+    },
+    {
+     "name": "Chosen Sons",
+     "text": "The first time an Anointed Heretic Raider takes an enemy Out of Action in melee it gains TOUGH. Not simulated.",
+     "sim": false
+    },
+    {
+     "name": "Feeding Frenzy",
+     "text": "+1 DICE to Melee Attacks for each model, friend or foe, with BLOOD MARKERS within 1\" of the attacker, up to +3."
+    },
+    {
+     "name": "Only the Strong Survive",
+     "text": "0-4 Anointed Heretic Raiders, up to 1 of them ELITE at no extra cost; the Heretic Captain is STRONG."
+    },
+    {
+     "name": "No Weaklings",
+     "text": "No Drowned Choristers, Wretched or Sea Hags."
+    }
+   ]
   }
  }
 }

@@ -255,6 +255,25 @@ object Variants {
             ),
         ),
 
+        // ---- Heretic Naval Raiders (V1.1 compendium pp.35-38)
+        Variant("choir", "The Drowned Choir", "Heretic Naval Raiders",
+            required = mapOf("drowned-chorister" to 1..3), max = mapOf("drowned-chorister" to 3),   // A Song Within the Deep
+            requiredKit = mapOf("leviathal-chorus" to 1..1),
+            forbidden = setOf("heretic-captain", "abyssal-commando", "sea-hag", "anointed-heretic-raider"),   // To No Purpose Save Their Own
+            modelPrice = mapOf("naval-wretched" to Price(30, 0)),                                           // A Wretched Chorus
+            grants = mapOf("naval-wretched" to listOf("wretched-chorus"), "drowned-chorister" to listOf("mounting-madness")),
+            notSimulated = listOf("Dread Harmony (enemy Success Rolls within 8\" become Risky)"),
+        ),
+        Variant("shoal", "The Leviathan Shoal", "Heretic Naval Raiders",
+            max = mapOf("anointed-heretic-raider" to 4),                                                     // Only the Strong Survive
+            forbidden = setOf("drowned-chorister", "naval-wretched", "sea-hag"),
+            kitLimit = mapOf("sacrificial-blade" to 4),                                                      // Charge and Rend
+            reqLifted = setOf("sacrificial-blade"),
+            kitOnly = mapOf("sacrificial-blade" to setOf("heretic-captain", "abyssal-commando", "anointed-heretic-raider", "goetic-warlock-naval", "sin-eater-naval")),
+            grants = mapOf("*" to listOf("feeding-frenzy"), "anointed-heretic-raider" to listOf("chosen-sons"), "heretic-captain" to listOf("shoal-strong-captain")),
+            notSimulated = listOf("Chosen Sons (TOUGH after the first melee Out of Action)"),
+        ),
+
         // ---- The Court of the Seven-Headed Serpent: the seven Deadly Sins (October Rules Review 2026)
         Variant("pride", "The High Cathedra of Pride", "Court",
             requiredKit = mapOf("troop-flag-pride" to 1..1),

@@ -85,3 +85,35 @@ class NavalRaidersSimTest {
         assertEquals(-1, part("pistol")); assertEquals(0, part("sword-axe"))
     }
 }
+
+/** Naval Raiders variants (pp.36, 38): A Wretched Chorus, Mounting Madness, Feeding Frenzy. */
+class NavalVariantsSimTest {
+    private val data = TestShared.data
+    private fun game(vararg ms: Triple<Int, String, Pos>): GameState {
+        val b = Board(30, 8, MutableList(240) { Terrain.OPEN })
+        val models = ms.mapIndexed { i, (side, id, pos) -> ModelState(i, side, i, data.model(id), pos) }
+        return GameState(data, b, models, 5, TestShared.cache, ArrayList()).also { it.choosers[0] = NoChoice; it.choosers[1] = NoChoice }
+    }
+    private fun GameState.hit(a: Int, t: Int, w: String, label: String) = attackContext(models[a], data.weapon(w), models[t]).hitParts.filter { label in it.first }.sumOf { it.second }
+
+    @Test fun `A Wretched Chorus - +1 DICE in melee within 8 inches of a Drowned Chorister`() {
+        val g = game(Triple(1, "naval-wretched+wretched-chorus+trench-club", Pos(5, 3)), Triple(0, "trench-pilgrim+sword-axe", Pos(6, 3)), Triple(1, "drowned-chorister", Pos(12, 3)))
+        assertEquals(1, g.hit(0, 1, "trench-club", "A Wretched Chorus"))
+        g.models[2].pos = Pos(20, 3)
+        assertEquals(0, g.hit(0, 1, "trench-club", "A Wretched Chorus"))
+    }
+
+    @Test fun `Mounting Madness - Unholy Hymns reaches 12 inches near another Chorister`() {
+        val g = game(Triple(0, "trench-pilgrim+pistol", Pos(2, 3)), Triple(1, "drowned-chorister+mounting-madness", Pos(13, 3)), Triple(1, "heretic-raider", Pos(3, 3)), Triple(1, "drowned-chorister", Pos(25, 3)))
+        assertEquals(0, g.hit(0, 2, "pistol", "Unholy Hymns"))
+        g.models[3].pos = Pos(17, 3)
+        assertEquals(-1, g.hit(0, 2, "pistol", "Unholy Hymns"))
+    }
+
+    @Test fun `Feeding Frenzy - +1 DICE per bloodied model within 1 inch, up to 3`() {
+        val g = game(Triple(1, "heretic-raider+feeding-frenzy+sword-axe", Pos(5, 3)), Triple(0, "trench-pilgrim+sword-axe", Pos(6, 3)), Triple(1, "heretic-raider", Pos(5, 4)))
+        assertEquals(0, g.hit(0, 1, "sword-axe", "Feeding Frenzy"))
+        g.models[1].blood = 2; g.models[2].blood = 1
+        assertEquals(2, g.hit(0, 1, "sword-axe", "Feeding Frenzy"))
+    }
+}

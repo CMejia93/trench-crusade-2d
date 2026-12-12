@@ -4739,6 +4739,89 @@
     "REQ-NAVAL:heretic-raider",
     "SET-MELEE:1"
    ]
+  },
+  {
+   "id": "leviathal-chorus",
+   "name": "Leviathal Chorus",
+   "cost": 20,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "VARIANT-ITEM:choir",
+    "REQ-NAVAL:drowned-chorister",
+    "LIMIT:1",
+    "SET-MM:40",
+    "KEYWORD:LEADER",
+    "KEYWORD:TOUGH",
+    "DROP:unholy-hymns"
+   ],
+   "effects": [
+    {
+     "stat": "TOUGH",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "wretched-chorus",
+   "name": "A Wretched Chorus",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SET-MELEE:0"
+   ]
+  },
+  {
+   "id": "mounting-madness",
+   "name": "Mounting Madness",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "feeding-frenzy",
+   "name": "Feeding Frenzy",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "chosen-sons",
+   "name": "Chosen Sons",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "shoal-chosen",
+   "name": "Only the Strong Survive (ELITE)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "VARIANT-ITEM:shoal",
+    "REQ-NAVAL:anointed-heretic-raider",
+    "LIMIT:1",
+    "KEYWORD:ELITE"
+   ]
+  },
+  {
+   "id": "shoal-strong-captain",
+   "name": "Only the Strong Survive (STRONG)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "KEYWORD:STRONG"
+   ]
   }
  ]
 }

@@ -49,3 +49,27 @@ Beachhead Assault Doctrine 700 and Assassination Force Doctrine 700: entered mod
 - Not simulated (flagged `sim:false` in the faction rules): Puppet Master, Fade ACTION, Abyssal Armour, Leviathan Bell, Infernal Mine, Boarding, Blood Frenzy, Levitate.
 - Simulated: Fast as Lightning (Dash +1 DICE), Mist-Shrouded, Unholy Hymns, the Infernal Bomb as for the Artillery Witch.
 - Not added: the campaign Tormentor Chains (Glory item, 3, Limit 2), since the Builder has no campaign Glory items list.
+
+## Warband variants (prompts 12-13, pp.35-38)
+
+Tests: `NavalRaidersVariantsV11Test`, `NavalVariantsSimTest`.
+
+### The Drowned Choir (`choir`)
+| Rule | Build | Sim |
+|---|---|---|
+| A Song Within the Deep: 1-3 Drowned Choristers; exactly 1 takes the Leviathal Chorus upgrade (+20): 40mm base, LEADER, TOUGH, Unholy Hymns replaced by Dread Harmony | required drowned-chorister 1..3 (max 3); `leviathal-chorus` (VARIANT-ITEM, 20, Chorister only) requiredKit 1..1, SET-MM:40, KEYWORD LEADER and TOUGH (TOUGH effect), DROP:unholy-hymns | profile yes; Dread Harmony (enemy rolls within 8" become Risky) no |
+| A Wretched Chorus: Wretched cost 30, Melee +0; +1 within 8" of a Chorister or the Chorus | modelPrice 30; grant `wretched-chorus` (SET-MELEE:0); +1 DICE to its Melee Attacks within 8" of a friendly Chorister | yes |
+| Mounting Madness: +4" to Unholy Hymns if within 8" of another friendly Chorister or the Chorus | grant `mounting-madness` to Choristers; the Hymns range becomes 12" | yes |
+| To No Purpose Save Their Own: no Heretic Captain, Abyssal Commando, Sea Hag, Anointed Heretic Raiders | forbidden; the Captain requirement does not apply; the Leviathal Chorus is the LEADER | yes |
+
+Judgment call: the +1 for Wretched near a Chorister is read as Melee +1 DICE (their Melee Characteristic), applied to Melee Attacks only.
+
+### The Leviathan Shoal (`shoal`)
+| Rule | Build | Sim |
+|---|---|---|
+| Charge and Rend: no more Ranged Weapons than Melee Weapons in the warband; no HEAVY Ranged Weapons; Sacrificial Blades Limit 4 and allowed on Anointed Heretic Raiders | validation counts bought Ranged Weapons (Grenades and ability attacks not counted, since the Armoury lists Grenades as their own Type) against bought Melee Weapons over the whole roster; HEAVY Ranged Weapons refused; kitLimit sacrificial-blade 4; Anointed may take it | validation only |
+| Chosen Sons: an Anointed gains TOUGH after its first melee Out of Action | text | no |
+| Feeding Frenzy: +1 DICE to Melee Attacks per model (friend or foe) with BLOOD MARKERS within 1", max +3 | grant `feeding-frenzy` to every model | yes |
+| Only the Strong Survive: 0-4 Anointed, up to 1 ELITE for free; Captain STRONG; no Drowned Choristers, Wretched or Sea Hags | max anointed 4; `shoal-chosen` (VARIANT-ITEM, 0, Anointed only, Limit 1, KEYWORD:ELITE); Captain granted STRONG; forbidden | yes |
+
+Judgment call: Charge and Rend is counted over the whole roster ("models in a Leviathan Shoal Warband cannot have more...; remove Ranged Weapons from the Warband Roster"), not per model.

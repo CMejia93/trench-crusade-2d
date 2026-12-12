@@ -802,7 +802,7 @@ object Rosters {
             if (n > v.heavyRangedMax) err("${v.name}: at most ${v.heavyRangedMax} HEAVY Ranged Weapons (you have $n)")
         }
         for ((item, range) in v.requiredKit) {
-            val n = entries.count { item in it.weapons || item in it.gear }
+            val n = entries.count { item in it.weapons || item in it.gear || item in it.abilities }   // (an upgrade bought as an ability: the Leviathal Chorus)
             if (n !in range) err("${v.name} needs ${if (range.first == range.last) "exactly ${range.first}" else "${range.first}-${range.last}"} ${nameOf(item)} (you have $n)")
         }
         if (v.collections.isNotEmpty()) {
@@ -825,6 +825,14 @@ object Rosters {
             // Sarcophagus Mine: "cannot have any other Battlekit"; Tank Palanquin: "cannot have a Shield" (Heretic Legions p.14)
             if ("sarcophagus-mine" in bought && bought.size > 1) err("${d.name}: a model with a Sarcophagus Mine cannot have any other Battlekit")
             if ("tank-palanquin" in bought && bought.any { "SHIELD" in (data.rules[it]?.tags ?: emptyList()) }) err("${d.name}: a model with a Tank Palanquin cannot have a Shield")
+        }
+        if (v.id == "shoal") {
+            // Charge and Rend (Naval Raiders p.38): no more Ranged Weapons than Melee Weapons in the warband, and no HEAVY Ranged Weapons
+            fun bought(d: tc.engine.data.ModelDef) = d.weapons.filter { it !in data.models.getValue(d.id).weapons }.mapNotNull { data.weapons[it] }.filter { "INNATE" !in it.tags && "ABILITY-ATTACK" !in it.tags }
+            val ranged = entries.sumOf { d -> bought(d).count { it.kind == tc.engine.data.WeaponKind.RANGED && "GRENADE" !in it.tags } }
+            val melee = entries.sumOf { d -> bought(d).count { it.kind == tc.engine.data.WeaponKind.MELEE } }
+            if (ranged > melee) err("Charge and Rend: no more Ranged Weapons than Melee Weapons ($ranged Ranged, $melee Melee)")
+            for (d in entries.distinctBy { it.key }) for (w in bought(d)) if (w.kind == tc.engine.data.WeaponKind.RANGED && "HEAVY" in w.tags) err("${d.name}: Charge and Rend - no HEAVY Ranged Weapons (${w.name})")
         }
         if (v.id == "avarice") {
             // Mammon's Chosen (Heretic Legions p.15): no model under 80 ducats with its Battlekit, apart from Wretched (and Mercenaries priced in Glory)

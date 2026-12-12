@@ -93,7 +93,17 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         // Mist-Shrouded (Abyssal Commando, Naval Raiders p.23): the same -1 DICE
         if (ranged && "mist-shrouded" in t.def.abilities) add("Mist-Shrouded (Abyssal Commando)" to -1)
         // Unholy Hymns (Chorister, Heretic Legions p.9): -1 DICE to Success Rolls of enemy models within 8" of a Chorister
-        if (models.any { it.side != a.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && cheb(it.pos, aPos) <= 8 }) add("Unholy Hymns (an enemy Chorister within 8\")" to -1)
+        // Mounting Madness (Drowned Choir, Naval Raiders p.36): +4" while another friendly Chorister or the Leviathal Chorus is within 8"
+        fun hymns(c: ModelState) = 8 + (if ("mounting-madness" in c.def.abilities && models.any { o -> o.id != c.id && o.side == c.side && o.onTable && o.alive && ("drowned-chorister" == o.def.id || "leviathal-chorus" in o.def.abilities) && cheb(o.pos, c.pos) <= 8 }) 4 else 0)
+        if (models.any { it.side != a.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && cheb(it.pos, aPos) <= hymns(it) }) add("Unholy Hymns (an enemy Chorister within 8\")" to -1)
+        // A Wretched Chorus (Drowned Choir, p.36): Melee +1 DICE instead of +0 within 8" of a friendly Drowned Chorister or the Leviathal Chorus
+        if (!ranged && "wretched-chorus" in a.def.abilities && models.any { it.side == a.side && it.onTable && it.alive && it.def.id == "drowned-chorister" && cheb(it.pos, aPos) <= 8 })
+            add("A Wretched Chorus (a Drowned Chorister within 8\")" to 1)
+        // Feeding Frenzy (Leviathan Shoal, p.38): +1 DICE per model with BLOOD MARKERS within 1" of the attacker, up to +3
+        if (!ranged && "feeding-frenzy" in a.def.abilities) {
+            val n = models.count { it.id != a.id && it.onTable && it.status != Status.OUT && it.blood > 0 && near(it, a) }
+            if (n > 0) add("Feeding Frenzy: $n model(s) with BLOOD MARKERS within 1\"" to minOf(3, n))
+        }
         // Slow and Creeping (Trench Ghosts, Heretic Legions p.14): -1 DICE to attacks against an enemy that is making a Retreat
         if (t.id == retreatingId && "slow-and-creeping" in a.def.abilities) add("Slow and Creeping: the target is making a Retreat" to -1)
         // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): +3 DICE against a target standing at least 2" higher than the shooter.
