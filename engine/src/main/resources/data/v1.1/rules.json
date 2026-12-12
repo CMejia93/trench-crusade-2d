@@ -3904,6 +3904,63 @@
    ]
   },
   {
+   "id": "hyssop-weave",
+   "name": "Hyssop Weave",
+   "cost": 10,
+   "tags": [
+    "EQUIPMENT",
+    "VARIANT-ITEM:cavalcade",
+    "REQ-TP:ELITE+stigmatic-nun",
+    "LIMIT:3",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "sacrificial-lamb",
+   "name": "Sacrificial Lamb",
+   "cost": 5,
+   "tags": [
+    "EQUIPMENT",
+    "CONSUMABLE",
+    "VARIANT-ITEM:cavalcade",
+    "UNMODELED"
+   ]
+  },
+  {
+   "id": "blood-of-the-lamb-nun",
+   "name": "Blood of the Lamb (STRONG)",
+   "cost": 5,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "VARIANT-ITEM:cavalcade",
+    "REQ-TP:stigmatic-nun",
+    "KEYWORD:STRONG",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "day-of-his-wrath",
+   "name": "Day of His Wrath ACTION",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "UNMODELED",
+    "DROP:laying-on-of-hands"
+   ]
+  },
+  {
+   "id": "heaven-awaits",
+   "name": "Heaven Awaits",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "DROP:resurrection"
+   ]
+  },
+  {
    "id": "dignified-conduct",
    "name": "Dignified Conduct",
    "cost": 0,

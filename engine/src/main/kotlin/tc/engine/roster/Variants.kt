@@ -2,7 +2,7 @@ package tc.engine.roster
 
 /**
  * A warband variant (Fida'i of Alamut, House of Wisdom, Defenders of the Iron Wall): which entries it forbids, requires or
- * limits differently. Checked against the V1.1 compendia: Sultanate, New Antioch (Papal States, Éire, Alba, Abyssinia), Free State of Prussia and the Court
+ * limits differently. Checked against the V1.1 compendia: Sultanate, New Antioch (Papal States, Éire, Alba, Abyssinia), Free State of Prussia, Trench Pilgrims (Cavalcade) and the Court
  * (see the audit files in docs, named after the factions); the rest was built from the 1.0.2 books.
  */
 data class Variant(
@@ -171,6 +171,19 @@ object Variants {
             kitBan = mapOf("machine-armour" to setOf("mech-infantry")),
             heavyRangedMax = 3, heavyExempt = setOf("satchel-charge"),
             grants = mapOf("lieutenant" to listOf("short-range-marksmanship"), "yeoman" to listOf("short-range-marksmanship")),
+        ),
+
+        // ---- Trench Pilgrims (V1.1 compendium p.14)
+        Variant("cavalcade", "Cavalcade of the Tenth Plague", "Trench Pilgrims",
+            max = mapOf("ecclesiastic-prisoner" to 2),                          // The Unclean
+            modelPrice = mapOf("communicant" to Price(0, 5)),                   // Stolen Communicants: 5 Glory, no ducats
+            forbiddenKit = setOf("martyr-penitent"),                            // Heaven Awaits
+            kitBan = mapOf("sacrificial-lamb" to setOf("ecclesiastic-prisoner")),   // Only the Righteous
+            grants = mapOf("war-prophet" to listOf("day-of-his-wrath"), "trench-pilgrim" to listOf("heaven-awaits")),
+            notSimulated = listOf(
+                "Day of His Wrath ACTION (War Prophet)", "Favour of the Lord (1 BLESSING MARKER at the start of each Turn)",
+                "Hyssop Weave: Purifying Rite ACTION", "Sacrificial Lamb: Warded by Blood", "Blood of the Lamb: the Castigators' extra Battle Scar (campaign)",
+            ),
         ),
 
         // ---- The Court of the Seven-Headed Serpent: the seven Deadly Sins (October Rules Review 2026)

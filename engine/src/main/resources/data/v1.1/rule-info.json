@@ -712,6 +712,18 @@
   "faithful-followers": {
    "name": "Faithful Followers",
    "text": "When you Activate a model within 1\" of the Ammo Monk you can Activate the Monk too if it has not Activated this Turn; the two take their ACTIONS in any order, and if one Activation ends the other carries on (Mercenaries p.7). Not simulated."
+  },
+  "blood-of-the-lamb-nun": {
+   "name": "Blood of the Lamb",
+   "text": "Cavalcade of the Tenth Plague (Trench Pilgrims p.14): up to 1 Stigmatic Nun can have the STRONG Keyword at a cost of +5 ducats. (Castigators can also suffer 1 extra Battle Scar before they are Unfit for Duty: a campaign rule.)"
+  },
+  "day-of-his-wrath": {
+   "name": "Day of His Wrath ACTION",
+   "text": "Cavalcade of the Tenth Plague (Trench Pilgrims p.14): replaces the War Prophet's Laying on of Hands ACTION. Take a Risky Success Roll for the model. On a Success, make an Injury Roll with the IGNORE ARMOUR Keyword for 1 enemy model within 3\" of the War Prophet. On a Critical Success, make that Injury Roll with +1 INJURY DICE and the IGNORE ARMOUR Keyword instead."
+  },
+  "heaven-awaits": {
+   "name": "Heaven Awaits",
+   "text": "Cavalcade of the Tenth Plague (Trench Pilgrims p.14): the Cavalcade rejects the doctrine of the Meta-Christ. Its Trench Pilgrims cannot be resurrected as Martyr Penitents (replaces Resurrection)."
   }
  }
 }

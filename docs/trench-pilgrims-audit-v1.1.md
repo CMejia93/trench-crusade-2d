@@ -67,3 +67,34 @@ None inside the faction pages. The Martyr Penitent's 45 is printed as a resurrec
   would cost a Sultanate or Court model New Antioch's 1 ☼ (Envious Eyes refuses them as a Glory item). Edge case; no other borrowed item differs.
 - The Flail/Scourge is also a Sloth variant item (`VARIANT-ITEM:sloth`), so an Envy Hell Knight cannot borrow it from the Trench Pilgrims armoury.
 - `tools/faction-rules-gen.py` no longer reproduces `faction-rules.json` (two Pride rules already differed before this audit); the JSON was edited directly.
+
+---
+
+# Cavalcade of the Tenth Plague (Warband Variant, p.14)
+
+Audited 2026-12-12 from the V1.1 compendium page (Markdown copy in the git-ignored `rules/` folder). Variant id `cavalcade` (`roster/Variants.kt`),
+rule texts in `faction-rules.json` `variants.cavalcade`. Before this audit nothing of the variant was in the data. Tests: `CavalcadeV11Test`.
+
+## Step 2: where each purchase is printed
+| Item | Printed in | Price, Limit, who | Stored as |
+|---|---|---|---|
+| Hyssop Weave | variant Armoury & Battlekit | 10 ducats, Limit 3, ELITE & Stigmatic Nuns only | `hyssop-weave`: `EQUIPMENT`, `VARIANT-ITEM:cavalcade`, `REQ-TP:ELITE+stigmatic-nun`, `LIMIT:3` |
+| Sacrificial Lamb | variant Armoury & Battlekit; who and price in Only the Righteous | 5 ducats each, any PILGRIM model incl. the Anchorite Shrine, not Ecclesiastic Prisoners | `sacrificial-lamb`: `EQUIPMENT`, `CONSUMABLE`, `VARIANT-ITEM:cavalcade`; `kitBan` for the Prisoner |
+| STRONG for 1 Stigmatic Nun | Blood of the Lamb (variant rule) | +5 ducats, up to 1 | ability `blood-of-the-lamb-nun`: `POWER`, `VARIANT-ITEM:cavalcade`, `REQ-TP:stigmatic-nun`, `KEYWORD:STRONG`, `LIMIT:1` (no base change) |
+| Day of His Wrath ACTION | variant rule, replaces Laying on of Hands | free, War Prophet | granted `day-of-his-wrath` with `DROP:laying-on-of-hands` (like Éire's Strong in Faith) |
+| Communicant | Stolen Communicants | 5 ☼, no ducats | `modelPrice` `Price(0, 5)`; its Cross stays free; Battlekit it buys is still ducats |
+
+## Fixes (rule / was / now)
+- Variant missing / no Cavalcade warband / `Variant("cavalcade")` with the rules below.
+- The Unclean / any number of Ecclesiastic Prisoners / 0-2 (`max`).
+- Heaven Awaits / the Builder sells the Martyr Penitent (+15) / refused in Cavalcade (`forbiddenKit`); the Trench Pilgrim shows Heaven Awaits instead of Resurrection (granted `heaven-awaits`, `DROP:resurrection`). Zealot Strength is unchanged.
+- Only the Righteous / the Anchorite Shrine "cannot have any other Battlekit" (p.13) / it may take a Sacrificial Lamb in Cavalcade (exception in `Rosters.pilgrims`). Mercenaries have no PILGRIM Keyword (and no other Battlekit, Mercenaries p.5), so they cannot take one.
+
+## Not simulated (variant `notSimulated`, rules flagged `"sim": false`, items `UNMODELED`)
+Day of His Wrath ACTION, Favour of the Lord, Hyssop Weave's Purifying Rite, Sacrificial Lamb's Warded by Blood, Blood of the Lamb's extra Castigator Battle Scar (campaign).
+Simulated: the STRONG Nun; every Builder rule (prices, limits, bans).
+
+## Book inconsistencies
+- Day of His Wrath is printed twice (the replacement rule and the ACTION): shown as one rule.
+- "Laying on Hands" (p.14) vs "Laying on of Hands" (War Prophet, p.8): read as the same ACTION.
+- "The following piece of Battlekit" introduces two items; the Sacrificial Lamb's who and price come from Only the Righteous.

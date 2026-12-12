@@ -2019,6 +2019,28 @@
    ],
    "lore": "The staff of a Witchburner is both a mark of their office and a weapon imbued with the wrath of God against those who have broken divine law. It dooms the souls of those found guilty to burn in flames for all eternity.",
    "rules": []
+  },
+  "hyssop-weave": {
+   "keywords": [],
+   "lore": "Be it a decorative tabard, a wreath around the crown, or a band around the arm - the followers of the Cavalcade embrace the purifying role of the hyssop plant and wear them as proud talismans.",
+   "rules": [
+    {
+     "name": "Purifying Rite ACTION",
+     "text": "A model that has a Hyssop Weave and any number of BLESSING MARKERS next to it can take a Purifying Rite ACTION. If it does so, remove 1 BLESSING MARKER from the model taking the Purifying Rite ACTION, and place it next to another friendly PILGRIM model within 6\" and in their Line of Sight. (Cavalcade of the Tenth Plague, Trench Pilgrims p.14: 10 ducats, ELITE and Stigmatic Nuns only, Limit 3.)"
+    }
+   ]
+  },
+  "sacrificial-lamb": {
+   "keywords": [
+    "Consumable"
+   ],
+   "lore": "Before the battle, this lamb is sacrificed to God's glory, and the Pilgrim then anoints themselves with its blood, averting the wrath of Yahweh while fighting for His cause.",
+   "rules": [
+    {
+     "name": "Warded by Blood",
+     "text": "When you deploy a model that has a Sacrificial Lamb, you can say that they will use it to sacrifice it and anoint themselves with its blood. If you do so, the first BLOOD MARKER placed on the model is ignored. (Cavalcade of the Tenth Plague, Trench Pilgrims p.14: 5 ducats, any PILGRIM model including an Anchorite Shrine, except Ecclesiastic Prisoners.)"
+    }
+   ]
   }
  }
 }

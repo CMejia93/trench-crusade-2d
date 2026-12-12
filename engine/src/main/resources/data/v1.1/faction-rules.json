@@ -667,6 +667,49 @@
      "text": "Up to 1 Sipahi Automaton Cavalry for 110 ducats, using the Mercenary Mamluk Faris entry (SULTANATE instead of MERCENARY): Reinforced Armour, Combat Helmet, a Jezzail with Alchemical Ammunition and one of three loadouts (Great Sword; Polearm and Trench Shield; Pistol and Sword/Axe), and no other Battlekit. Martial Prowess: the Great Sword is not HEAVY, the Jezzail has ASSAULT and Shield Combo."
     }
    ]
+  },
+  "cavalcade": {
+   "title": "Cavalcade of the Tenth Plague",
+   "summary": "Pilgrims anointed in the blood of the lamb, with stolen Communicants and few Prisoners.",
+   "rules": [
+    {
+     "name": "Blood of the Lamb",
+     "text": "Up to 1 Stigmatic Nun can have the STRONG Keyword at a cost of +5 ducats. Castigators can suffer 1 extra Battle Scar before they are Unfit for Duty. (The STRONG Nun is simulated; the Battle Scar is a campaign rule.)",
+     "sim": false
+    },
+    {
+     "name": "Day of His Wrath",
+     "text": "The War Prophet replaces their Laying on of Hands ACTION with the Day of His Wrath ACTION: a Risky Success Roll; on a Success an Injury Roll with IGNORE ARMOUR for 1 enemy model within 3\", on a Critical Success with +1 INJURY DICE and IGNORE ARMOUR.",
+     "sim": false
+    },
+    {
+     "name": "Favour of the Lord",
+     "text": "At the start of each Turn, you can place 1 BLESSING MARKER next to a model from this Warband.",
+     "sim": false
+    },
+    {
+     "name": "Heaven Awaits",
+     "text": "Trench Pilgrims cannot be resurrected as Martyr Penitents: the builder does not offer the Martyr Penitent profile."
+    },
+    {
+     "name": "Hyssop Weave",
+     "text": "Battlekit, 10 ducats, ELITE and Stigmatic Nuns only, Limit 3. Purifying Rite ACTION: move 1 BLESSING MARKER from the model to another friendly PILGRIM model within 6\" and in Line of Sight.",
+     "sim": false
+    },
+    {
+     "name": "Only the Righteous",
+     "text": "Any PILGRIM model (an Anchorite Shrine included, Ecclesiastic Prisoners excepted) can have a Sacrificial Lamb for 5 ducats each: CONSUMABLE; Warded by Blood ignores the first BLOOD MARKER placed on the model.",
+     "sim": false
+    },
+    {
+     "name": "Stolen Communicants",
+     "text": "Communicants cost 5 Glory to recruit instead of ducats (Battlekit they buy is still paid in ducats)."
+    },
+    {
+     "name": "The Unclean",
+     "text": "0-2 Ecclesiastic Prisoners."
+    }
+   ]
   }
  }
 }

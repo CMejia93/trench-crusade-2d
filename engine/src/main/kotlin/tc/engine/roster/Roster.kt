@@ -574,7 +574,8 @@ object Rosters {
         }
         when (d.id) {
             // "It cannot have any other Battlekit" (p.13)
-            "anchorite-shrine" -> bought.filter { data.rules[it]?.tags?.contains("POWER") != true }.forEach { err("${d.name} cannot have any other Battlekit (${name(it)})") }
+            // ... except a Sacrificial Lamb in a Cavalcade of the Tenth Plague warband (Only the Righteous, p.14)
+            "anchorite-shrine" -> bought.filter { data.rules[it]?.tags?.contains("POWER") != true && !(it == "sacrificial-lamb" && variant?.id == "cavalcade") }.forEach { err("${d.name} cannot have any other Battlekit (${name(it)})") }
             // "They cannot have any other Battlekit" (p.12)
             "ecclesiastic-prisoner" -> bought.filter { it != "martyrdom-device" && it != "minenhelm" && data.rules[it]?.tags?.contains("POWER") != true }
                 .forEach { err("${d.name}: can only have a Martyrdom Device and a Minenhelm, not ${name(it)}") }
