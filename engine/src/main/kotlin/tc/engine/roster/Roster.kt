@@ -262,7 +262,7 @@ object Rosters {
         if (v != null && (v.grants["*"].orEmpty() + v.grants[d.id].orEmpty()).contains(id)) return true
         val fac = factionTag(d.faction)
         if ("ARMOURY:$fac" in tags || "OPTION:$fac" in tags || tags.any { it.startsWith("VARIANT-ITEM:") }) return true
-        if (d.faction == "Court" && "POWER" in tags && tags.any { it.startsWith("WHO:") }) return true
+        if (d.faction == "Court" && PowerClass.boughtGoetic(data, id)) return true
         if (d.faction == "Court" && (v?.borrowedKit ?: 0) > 0 && isBorrowed(data, id)) return true
         if (v != null && v.collections.any { "ARMOURY:$it" in tags }) return true
         if (v != null && id in v.extraKit) return true
@@ -404,7 +404,7 @@ object Rosters {
             if (variant?.id != "dirge" && lords == 0 && knights !in 1..3) err("A Cult of the Black Grail warband must include a Lord of Tumours or 1-3 Plague Knights (you have $knights)")
             if (lords > 0 && knights > 2) err("A Lord of Tumours can be accompanied by up to 2 Plague Knights (you have $knights)")
             val strains = if (r.budget >= 1000) 2 else 1
-            for (d in entries.distinctBy { it.key }) if (d.abilities.count { "GRAIL STRAIN" in (data.rules[it]?.tags ?: emptyList()) } > strains) err("${d.name}: at most $strains Grail Strain${if (strains > 1) "s" else ""}")
+            for (d in entries.distinctBy { it.key }) if (d.abilities.count { PowerClass.has(data.rules[it]?.tags, PowerClass.GRAIL_STRAIN) } > strains) err("${d.name}: at most $strains Grail Strain${if (strains > 1) "s" else ""}")
             val devoted = entries.count { d -> d.gear.any { it == "grail-devotee" || it == "grail-devotee-glory" } }
             if (devoted > 2) err("Grail Devotees: at most 2 models can have them (you have $devoted)")
         }
@@ -444,7 +444,7 @@ object Rosters {
             if (variant?.wretchedLimit != false && wretched > 0 && wretched >= demonic) err("Wretched ($wretched) must be outnumbered by DEMONIC models ($demonic)")
             // power slots and eligibility
             for (d in entries) {
-                val powers = d.abilities.filter { a -> data.rules[a]?.tags?.let { "POWER" in it && it.any { t -> t.startsWith("WHO:") } } == true }
+                val powers = d.abilities.filter { PowerClass.boughtGoetic(data, it) }
                 val slots = powerSlots(data, variant, d)
                 if (powers.size > slots) err("${d.name}: ${powers.size} Goetic Powers but only $slots allowed")
                 for (a in powers) {
@@ -579,7 +579,7 @@ object Rosters {
             val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: continue
             // (the entry's own INNATE kit is not checked: it is in `base`; another entry's INNATE kit, such as a Sorcerer's power, is checked like any other)
             if ("SPECIAL-RULE" in tags || "ABILITY-OF-VARIANT" in tags) continue
-            if ("FORMULA" in tags || "SECRET" in tags || "ART" in tags || tags.any { it.startsWith("FIRETEAM:") }) continue
+            if (PowerClass.of(tags) in setOf(PowerClass.FORMULA, PowerClass.SECRET, PowerClass.ART) || tags.any { it.startsWith("FIRETEAM:") }) continue
             // A piece of the warband variant (Grand Cannon) is outside the Armoury but keeps its own restriction. An ability a model's entry lets it buy
             // (OPTION:SULTANATE: Royal Lion, Janissary Veteran, Light Skirmishers) is not in the Armoury either, and keeps its REQ restriction.
             if ("ARMOURY:SULTANATE" !in tags && "OPTION:SULTANATE" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") }) {
@@ -705,20 +705,20 @@ object Rosters {
             "plague-knight", "executor" -> {
                 // "When recruited, it must have a suit of Armour"; one Plague Knight Rank; Rotten Cross: 1 Weapon from the other armouries (p.11)
                 if (d.gear.none { "ARMOUR" in tags(it) }) err("${d.name} must have a suit of Armour")
-                if (d.abilities.count { "PLAGUE KNIGHT RANK" in tags(it) } > 1) err("${d.name} can have only one Plague Knight Rank")
+                if (d.abilities.count { PowerClass.has(tags(it), PowerClass.PLAGUE_RANK) } > 1) err("${d.name} can have only one Plague Knight Rank")
                 if (kit.count { "ARMOURY:GRAIL" !in tags(it) } > 1) err("${d.name}: Knight of the Rotten Cross allows only 1 Weapon from another Armoury")
             }
             // The Bereaved (Dirge of the Lost Hegemon, p.17): Ranged Weapons, Grenades, a Trench Shield, Standard Armour, a Musical Instrument or a Troop Flag
             "bereaved" -> {
                 for (id in kit) if (data.weapons[id]?.kind != tc.engine.data.WeaponKind.RANGED && id !in setOf("trench-shield", "standard-armour", "musical-instrument", "troop-flag"))
                     err("${d.name}: only Ranged Weapons, Grenades, a Trench Shield, Standard Armour, a Musical Instrument or a Troop Flag, not ${name(id)}")
-                for (s in d.abilities) if ("GRAIL STRAIN" in tags(s) && s != "hellfly-host") err("${d.name}: the only Grail Strain a Bereaved can have is Hellfly Host")
+                for (s in d.abilities) if (PowerClass.has(tags(s), PowerClass.GRAIL_STRAIN) && s != "hellfly-host") err("${d.name}: the only Grail Strain a Bereaved can have is Hellfly Host")
             }
             "grail-thrall", "grail-hound", "amalgam" -> for (id in kit) err("${d.name} cannot have any Battlekit (${name(id)})")
             "herald-of-beelzebub" -> for (id in kit) if (id != "compound-eyes-helmet" && data.weapons[id]?.let { it.kind == tc.engine.data.WeaponKind.RANGED && "GRENADE" !in it.tags } != true)
                 err("${d.name}: only Ranged Weapons and a Compound Eyes Helmet, not ${name(id)}")
         }
-        if (d.id != "grail-thrall" && d.id != "bereaved" && d.abilities.any { "GRAIL STRAIN" in tags(it) }) err("${d.name}: only Grail Thralls can have Grail Strains")
+        if (d.id != "grail-thrall" && d.id != "bereaved" && d.abilities.any { PowerClass.has(tags(it), PowerClass.GRAIL_STRAIN) }) err("${d.name}: only Grail Thralls can have Grail Strains")
     }
 
     /** The Heretic Legions entries' Battlekit sentences (compendium pp.8-13). `bought`: kit beyond the entry's own. */
@@ -784,9 +784,9 @@ object Rosters {
                 for (t in tags.filter { it.startsWith("NEEDS:") }) for (need in t.removePrefix("NEEDS:").split('+')) if (need !in kit && need !in carried) err("${d.name}: $name needs ${data.rules[need]?.name ?: need}")
                 if ("NOT-ARTIFICIAL" in tags && "ARTIFICIAL" in d.keywords) err("${d.name}: $name cannot be used by ARTIFICIAL models")
             }
-            val arts = kit.distinct().count { "ART" in (data.rules[it]?.tags ?: emptyList()) }
+            val arts = kit.distinct().count { PowerClass.has(data.rules[it]?.tags, PowerClass.ART) }
             if (arts > 1) err("${d.name}: only one Art of Assassination ability")
-            val secrets = kit.distinct().count { "SECRET" in (data.rules[it]?.tags ?: emptyList()) }
+            val secrets = kit.distinct().count { PowerClass.has(data.rules[it]?.tags, PowerClass.SECRET) }
             if (secrets > 1) err("${d.name}: only one Secret of the House of Wisdom")
             if ("secret-medicine" in kit && "medi-kit" in kit) err("${d.name}: an Alchemist with the School of Medicine cannot have a Medi-kit")
             if (d.id == "takwin-homunculus") {
@@ -795,7 +795,7 @@ object Rosters {
                 val hands = "formula-human-hands" in kit; val seal = "formula-seal-of-solomon" in kit
                 for (g in d.gear.distinct()) {
                     val gt = data.rules[g]?.tags ?: emptyList()
-                    if ("FORMULA" in gt) continue
+                    if (PowerClass.has(gt, PowerClass.FORMULA)) continue
                     if ("SHIELD" in gt && hands && g in setOf("trench-shield", "fire-shield")) continue
                     if ("EQUIPMENT" in gt && "ARMOUR" !in gt && "SHIELD" !in gt && seal) continue
                     err("${d.name}: ${data.rules[g]?.name ?: g} - only Alchemical Formulas, and what Human Hands (Weapons, a Trench Shield or Fire Shield) or the Seal of Solomon (Equipment) allow")

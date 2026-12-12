@@ -1074,8 +1074,11 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier) {
         }
         // the model's printed abilities: tap one to read its rules
         if (m.abilityInfo.isNotEmpty()) {
-            SheetHeading("ABILITIES")
-            m.abilityInfo.forEach { a -> AbilityRow(m.id, a.name, a.text) }
+            // powers bought from a list of their own (Goetic Powers, Grail Strains, ...) under that list name, as the books print them
+            val (own, rest) = m.abilityInfo.partition { it.group == null }
+            if (own.isNotEmpty()) SheetHeading("ABILITIES")
+            own.forEach { a -> AbilityRow(m.id, a.name, a.text) }
+            rest.groupBy { it.group!! }.forEach { (g, rs) -> SheetHeading(g.uppercase()); rs.forEach { a -> AbilityRow(m.id, a.name, a.text) } }
         } else if (m.abilities.isNotEmpty()) {
             SheetHeading("ABILITIES")
             Text("✦ " + m.abilities.joinToString(", "), color = P.ash, fontSize = 11.sp)

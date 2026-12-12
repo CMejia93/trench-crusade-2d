@@ -6,7 +6,8 @@ import kotlinx.serialization.json.Json
 /** One parser for the info files (creating a Json per use is slow). */
 internal val InfoJson = Json { ignoreUnknownKeys = true }
 
-@Serializable data class InfoRule(val name: String, val text: String)
+/** A rule as printed; [group] is the class heading of a power bought from its own list (Goetic Powers, Grail Strains, ...), null for the rest. */
+@Serializable data class InfoRule(val name: String, val text: String, val group: String? = null)
 @Serializable data class ItemText(val keywords: List<String> = emptyList(), val lore: String = "", val rules: List<InfoRule> = emptyList())
 @Serializable private data class InfoFile(val rulesVersion: String, val items: Map<String, ItemText>)
 
@@ -39,11 +40,12 @@ object ItemInfo {
             }
             out += "Category" to if (grenade) "Grenade" else if (w.kind == WeaponKind.RANGED) "Ranged" else "Melee"
         } else out += "Category" to when {
+            tc.engine.roster.PowerClass.of(tags) != null -> tc.engine.roster.PowerClass.of(tags)!!.heading
             "ARMOUR" in tags -> "Armour"; "SHIELD" in tags -> "Shield"; "AMMUNITION" in tags -> "Ammunition"; else -> "Equipment"
         }
         val kw = LinkedHashSet<String>(info?.keywords.orEmpty())
         STIPULATIONS.forEach { (t, label) -> if (t in tags && kw.none { it.equals(label, true) }) kw += label }
-        if (info == null) tags.filter { it == it.uppercase() && ':' !in it && it !in STIPULATIONS && it !in setOf("EQUIPMENT", "ARMOUR", "SHIELD", "AMMUNITION", "POWER", "UNMODELED", "FORMULA", "SECRET", "ART") }.forEach { kw += pretty(it) }
+        if (info == null) tags.filter { it == it.uppercase() && ':' !in it && it !in STIPULATIONS && it !in setOf("EQUIPMENT", "ARMOUR", "SHIELD", "AMMUNITION", "POWER", "UNMODELED") }.forEach { kw += pretty(it) }
         if (kw.isNotEmpty()) out += "Keywords" to kw.joinToString(", ")
         val faction = null as String?
         val limit = w?.limit?.let { "$it (Court)" }
@@ -95,7 +97,7 @@ object ModelInfo {
             val n = norm(RuleInfo.name(id) ?: r.name)
             if (covered(n)) continue
             have += n
-            out += InfoRule(RuleInfo.name(id) ?: r.name, text.orEmpty())
+            out += InfoRule(RuleInfo.name(id) ?: r.name, text.orEmpty(), tc.engine.roster.PowerClass.of(r.tags)?.heading)
         }
         return out
     }

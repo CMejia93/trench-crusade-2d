@@ -38,6 +38,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import tc.engine.roster.Loadout
+import tc.engine.roster.PowerClass
 import tc.engine.roster.Problem
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
@@ -177,17 +178,20 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
     }
     /** A second copy of a 1-Handed weapon (two swords, two pistols), when the engine allows it. */
     fun canDouble(id: String): Boolean = options.any { it.id == "dup:$id" && (it.allowed || it.has) }
-    /** Court Goetic Powers (WHO-tagged POWER rules) are listed in their own section, not among the kit. */
-    fun powerRule(id: String): Boolean = data.rules[id]?.tags?.let { "POWER" in it && it.any { t -> t.startsWith("WHO:") } } == true
+    /** Court Goetic Powers a model buys (abilities and spells, CLASS:GOETIC) are listed in their own section, not among the kit. */
+    fun powerRule(id: String): Boolean = PowerClass.boughtGoetic(data, id)
+    /** The other lists the books sell as a class of their own (Secrets, Arts, Formulas, Grail Strains, Plague Knight Ranks): one section each. */
+    fun classOf(id: String): PowerClass? = PowerClass.of(data, id)?.takeIf { it != PowerClass.GOETIC }
     /** Rules that are the unit's own abilities rather than gear: shown with its abilities, never under Equipment. */
     fun abilityRule(id: String): Boolean = data.rules[id]?.tags?.let { t ->
-        "ABILITY" in t && "EQUIPMENT" !in t && "SPELL" !in t && !powerRule(id)
+        "ABILITY" in t && "EQUIPMENT" !in t && "SPELL" !in t && !powerRule(id) && classOf(id) == null
     } == true
     /** Variant-granted rules and fireteam letters are not purchases at all. */
     fun notPurchase(id: String): Boolean = data.rules[id]?.tags?.any { it == "SPECIAL-RULE" || it == "ABILITY-OF-VARIANT" || it.startsWith("FIRETEAM:") } == true
     // listed: what the model carries (to take it off) and what the engine allows it now
     val shownIds = (offered + (eff.weapons + eff.gear + eff.abilities).filter { id -> options.any { it.id == id } }).distinct()
-    val kit = shownIds.filter { !powerRule(it) && !notPurchase(it) && !abilityRule(it) }
+    val kit = shownIds.filter { !powerRule(it) && !notPurchase(it) && !abilityRule(it) && classOf(it) == null }
+    val classItems = shownIds.filter { classOf(it) != null && !notPurchase(it) && !(it in baseKit && costOf(it) == 0) }
     /** Purchasable ability upgrades (a price, a requirement or a limit): listed at the top of the abilities. */
     val upgrades = shownIds.filter { abilityRule(it) && !notPurchase(it) && !(it in baseKit && costOf(it) == 0 && "REQ" !in tagsOf(it).map { t -> t.substringBefore(':') }) }
     fun group(id: String): String = when {
@@ -272,21 +276,18 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                     }
                 }
 
-                val abilityPowers = powers.filter { "SPELL" !in it.tags }
-                val spellPowers = powers.filter { "SPELL" in it.tags }
-                val hasUpgrades = upgrades.isNotEmpty() || abilityPowers.isNotEmpty()
+                val hasUpgrades = upgrades.isNotEmpty()
 
                 // the model's own rules and abilities, as printed on its profile; purchasable upgrades come first
                 @Composable fun AbilitiesBlock() {
                     val printed = ModelInfo.profile(data, eff)
-                    val shown = (upgrades + abilityPowers.map { it.id }).map { nameOf(it).substringBefore(" (").lowercase() }.toSet()
+                    val shown = (upgrades + powerIds + classItems).map { nameOf(it).substringBefore(" (").lowercase() }.toSet()
                     val rest = printed.filter { it.name.lowercase() !in shown }
                     if (hasUpgrades || rest.isNotEmpty() || base.keywords.isNotEmpty()) {
                         Text("RULES AND ABILITIES", color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 2.dp))
                         if (hasUpgrades) {
                             Text("Upgrades you can buy", color = P.brass, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp))
                             upgrades.forEach { KitRow(it) }
-                            abilityPowers.forEach { PowerRow(it, false) }
                             if (rest.isNotEmpty() || base.keywords.isNotEmpty()) Text("Printed on the profile", color = P.brass, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
                         }
                         if (base.keywords.isNotEmpty()) Text("Keywords: " + base.keywords.joinToString(", "), color = P.ash, fontSize = 11.sp)
@@ -295,14 +296,20 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                         }
                     }
                 }
+                // Goetic Abilities and Goetic Spells together: both take a power slot (Court p.6)
                 @Composable fun GoeticBlock() {
-                    if (spellPowers.isEmpty()) return
-                    Text("✦ GOETIC SPELLS  $n / $slots powers", color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                    spellPowers.forEach { PowerRow(it, true) }
+                    if (powers.isEmpty()) return
+                    Text("✦ ${PowerClass.GOETIC.heading.uppercase()}  $n / $slots", color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                    powers.forEach { PowerRow(it, "SPELL" in it.tags) }
                 }
 
-                // Goetic spells come first, or second when there are ability upgrades to show above them
+                // Goetic Powers come first, or second when there are ability upgrades to show above them
                 if (hasUpgrades) { AbilitiesBlock(); GoeticBlock() } else { GoeticBlock(); AbilitiesBlock() }
+                // each other class of purchase under its own name (Secrets of the House of Wisdom, Grail Strains, ...)
+                classItems.groupBy { classOf(it)!! }.forEach { (c, ids) ->
+                    Text(c.heading.uppercase(), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                    ids.forEach { KitRow(it) }
+                }
 
                 listOf("🏹 Ranged weapons", "⚔ Melee weapons", "Grenades", "🛡 Armour", "Shields", "🎒 Equipment", "☼ Glory items").forEach { g ->
                     val inGroup = kit.filter { group(it) == g }

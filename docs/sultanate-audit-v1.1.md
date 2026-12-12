@@ -109,3 +109,9 @@ Book note: the name says "Automaton" but no ARTIFICIAL Keyword is printed; the p
 NEGATE FEAR and Mubarizun, Mehterân, Agile, Pin, Time Slip, Set Mine...) as Equipment or upgrade checkboxes because `Rosters.options` returned
 them; fixed there (`docs/builder-options-v1.1.md`). Innate kit checked against pp.10-25: the Sapper's Shovel, the Lion's Teeth and Claws, the Bull's
 Trample, the Homunculus's Pummelling Blows and the Sipahi's fixed kit are present. Nothing changed in the Sultanate data.
+
+2026-12-12 (power classes, Sultanate pp.17, 22, 25): Art of Assassination (one per Assassin, never the same on two), Secrets of the House of Wisdom
+(one per Jabirean Alchemist, never the same on two) and Alchemical Formulas (any number, each once; "cannot have any Battlekit but can have
+Alchemical Formulas") are bought for ducats only. Was: tagged `ART`, `SECRET`, `FORMULA`; the limits were already validated, but the Builder showed
+Arts and Secrets under "Upgrades you can buy" and Formulas under Equipment (the 2026-12-10 choice). Now: `CLASS:ART`, `CLASS:SECRET`,
+`CLASS:FORMULA` (`roster/PowerClass.kt`), each under its own heading in the Builder and sidebar. Test: `PowerClassTest`.

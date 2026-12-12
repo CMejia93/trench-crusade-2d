@@ -23,5 +23,5 @@ object WarbandRules {
 
     /** The Goetic Powers only the Court variant [variantId] (pride, greed, ...) can take, on top of the general ones. */
     fun variantPowers(data: GameData, variantId: String): List<String> =
-        data.rules.values.filter { r -> "VARIANT-ITEM:$variantId" in r.tags && "POWER" in r.tags && r.tags.any { it.startsWith("WHO:") } }.map { it.name.substringBefore(" (") }
+        data.rules.values.filter { r -> "VARIANT-ITEM:$variantId" in r.tags && PowerClass.boughtGoetic(data, r.id) }.map { it.name.substringBefore(" (") }
 }

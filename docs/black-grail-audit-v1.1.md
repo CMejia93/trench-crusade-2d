@@ -70,3 +70,5 @@ Tests: `DirgeV11Test`, `DirgeSimTest`. Plan: built with the recommended options 
 | The Lost | 0-2 Grail Hounds, 0-2 Heralds | yes |
 | Broken Crown | 20, ELITE, Limit 1; Locus of Despair | no |
 | Urn of the Bitter Ashes | 40, ELITE, Limit 1; Sinister Whispers -1 DICE to Ranged Attacks against the bearer or a friendly model within 3" | yes |
+
+**2026-12-12, power classes (Black Grail pp.11, 13).** Grail Strains (up to 1 per Grail Thrall, 2 at a Threshold of 1,000 ducats or more; bought at recruitment or in the Quartermaster Step) and Plague Knight Ranks (one per Plague Knight) are bought for ducats only. Was: tagged "GRAIL STRAIN" and "PLAGUE KNIGHT RANK"; limits validated, but the Builder showed both under "Upgrades you can buy". Now: `CLASS:GRAIL-STRAIN` and `CLASS:PLAGUE-RANK` (`roster/PowerClass.kt`), each under its own heading in the Builder and sidebar. Test: `PowerClassTest`.

@@ -164,7 +164,8 @@
       "TARGET_TOUGH"
      ]
     }
-   ]
+   ],
+   "tags": []
   },
   {
    "id": "artificial-life",
@@ -176,7 +177,8 @@
      "amount": -1,
      "scope": "DEFENDING"
     }
-   ]
+   ],
+   "tags": []
   },
   {
    "id": "fear",
@@ -187,7 +189,8 @@
      "stat": "FEAR",
      "scope": "ALWAYS"
     }
-   ]
+   ],
+   "tags": []
   },
   {
    "id": "fear-innate",
@@ -198,7 +201,8 @@
      "stat": "FEAR",
      "scope": "ALWAYS"
     }
-   ]
+   ],
+   "tags": []
   },
   {
    "id": "negate-fear",
@@ -209,7 +213,8 @@
      "stat": "NEGATE_FEAR",
      "scope": "ALWAYS"
     }
-   ]
+   ],
+   "tags": []
   },
   {
    "id": "musical-instrument",
@@ -247,7 +252,8 @@
      "stat": "TOUGH",
      "scope": "ALWAYS"
     }
-   ]
+   ],
+   "tags": []
   },
   {
    "id": "light-skirmishers",
@@ -412,7 +418,8 @@
    "tags": [
     "POWER",
     "SPELL",
-    "INNATE"
+    "INNATE",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -422,7 +429,8 @@
    "tags": [
     "POWER",
     "SPELL",
-    "WHO:SORCERER"
+    "WHO:SORCERER",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -432,7 +440,8 @@
    "tags": [
     "POWER",
     "SPELL",
-    "INNATE"
+    "INNATE",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -443,7 +452,8 @@
     "POWER",
     "SPELL",
     "INNATE",
-    "COST:1-3"
+    "COST:1-3",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -454,7 +464,8 @@
     "POWER",
     "SPELL",
     "WHO:ELITE",
-    "COST:1"
+    "COST:1",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -466,7 +477,8 @@
     "ABILITY",
     "WHO:ELITE",
     "LIMIT:3",
-    "VARIANT-ITEM:wrath"
+    "VARIANT-ITEM:wrath",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -478,7 +490,8 @@
     "ABILITY",
     "WHO:ELITE",
     "LIMIT:3",
-    "VARIANT-ITEM:wrath"
+    "VARIANT-ITEM:wrath",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -509,7 +522,8 @@
     "COST:2",
     "VARIANT-ITEM:envy",
     "LIMIT:2",
-    "WHO:ELITE"
+    "WHO:ELITE",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -533,7 +547,8 @@
     "SPELL",
     "WHO:ELITE",
     "VARIANT-ITEM:envy",
-    "COST:1-3"
+    "COST:1-3",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -545,7 +560,8 @@
     "SPELL",
     "WHO:PRAETOR+SORCERER",
     "COST:2",
-    "VARIANT-ITEM:lust"
+    "VARIANT-ITEM:lust",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -558,7 +574,8 @@
     "WHO:ELITE",
     "VARIANT-ITEM:lust",
     "LIMIT:3",
-    "COST:1-3"
+    "COST:1-3",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -569,7 +586,8 @@
     "POWER",
     "ABILITY",
     "WHO:PRAETOR+SORCERER",
-    "VARIANT-ITEM:lust"
+    "VARIANT-ITEM:lust",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -581,7 +599,8 @@
     "SPELL",
     "COST:2",
     "VARIANT-ITEM:pride",
-    "WHO:PRAETOR+SORCERER"
+    "WHO:PRAETOR+SORCERER",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -592,7 +611,8 @@
     "POWER",
     "ABILITY",
     "WHO:ELITE",
-    "VARIANT-ITEM:pride"
+    "VARIANT-ITEM:pride",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -604,7 +624,8 @@
     "SPELL",
     "COST:2",
     "VARIANT-ITEM:pride",
-    "WHO:PRAETOR+SORCERER"
+    "WHO:PRAETOR+SORCERER",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -616,7 +637,8 @@
     "SPELL",
     "WHO:ELITE",
     "COST:1",
-    "VARIANT-ITEM:sloth"
+    "VARIANT-ITEM:sloth",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -628,7 +650,8 @@
     "ABILITY",
     "WHO:ELITE",
     "LIMIT:1",
-    "VARIANT-ITEM:sloth"
+    "VARIANT-ITEM:sloth",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -650,7 +673,8 @@
     "POWER",
     "ABILITY",
     "WHO:ELITE",
-    "VARIANT-ITEM:gluttony"
+    "VARIANT-ITEM:gluttony",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -662,7 +686,8 @@
     "ABILITY",
     "VARIANT-ITEM:gluttony",
     "WHO:ELITE+PIT-LOCUST",
-    "LIMIT:3"
+    "LIMIT:3",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -675,7 +700,8 @@
     "WHO:ELITE",
     "LIMIT:1",
     "COST:2",
-    "VARIANT-ITEM:gluttony"
+    "VARIANT-ITEM:gluttony",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -687,7 +713,8 @@
     "SPELL",
     "WHO:ELITE",
     "LIMIT:2",
-    "COST:1"
+    "COST:1",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -701,7 +728,8 @@
     "LIMIT:1",
     "KEYWORD:GOLEM",
     "DROP:tough",
-    "VARIANT-ITEM:greed"
+    "VARIANT-ITEM:greed",
+    "CLASS:GOETIC"
    ],
    "effects": [
     {
@@ -719,7 +747,8 @@
     "WHO:ELITE",
     "VARIANT-ITEM:greed",
     "SPELL",
-    "COST:1"
+    "COST:1",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -729,7 +758,8 @@
    "tags": [
     "POWER",
     "SPELL",
-    "INNATE"
+    "INNATE",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -739,7 +769,8 @@
    "tags": [
     "POWER",
     "SPELL",
-    "INNATE"
+    "INNATE",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -1153,7 +1184,8 @@
    "tags": [
     "POWER",
     "ABILITY",
-    "WHO:HELL-KNIGHT"
+    "WHO:HELL-KNIGHT",
+    "CLASS:GOETIC"
    ],
    "effects": [
     {
@@ -1174,7 +1206,8 @@
     "SPELL",
     "WHO:ELITE",
     "COST:1-3",
-    "LIMIT:3"
+    "LIMIT:3",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -1395,7 +1428,8 @@
    "tags": [
     "ABILITY",
     "SPELL",
-    "INNATE"
+    "INNATE",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -1405,7 +1439,8 @@
    "tags": [
     "ABILITY",
     "SPELL",
-    "INNATE"
+    "INNATE",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -1445,7 +1480,8 @@
       "RANGED"
      ]
     }
-   ]
+   ],
+   "tags": []
   },
   {
    "id": "assassin-acolyte",
@@ -1470,7 +1506,7 @@
     "POWER",
     "ABILITY",
     "OPTION:SULTANATE",
-    "ART",
+    "CLASS:ART",
     "LIMIT:1",
     "REQ-SULTANATE:sultanate-assassin+master-assassin",
     "VARIANT-ITEM:fidai",
@@ -1486,7 +1522,7 @@
     "POWER",
     "ABILITY",
     "OPTION:SULTANATE",
-    "ART",
+    "CLASS:ART",
     "LIMIT:1",
     "REQ-SULTANATE:sultanate-assassin+master-assassin",
     "VARIANT-ITEM:fidai"
@@ -1507,7 +1543,7 @@
     "POWER",
     "ABILITY",
     "OPTION:SULTANATE",
-    "ART",
+    "CLASS:ART",
     "LIMIT:1",
     "REQ-SULTANATE:sultanate-assassin+master-assassin",
     "VARIANT-ITEM:fidai",
@@ -1523,7 +1559,7 @@
     "POWER",
     "ABILITY",
     "OPTION:SULTANATE",
-    "ART",
+    "CLASS:ART",
     "LIMIT:1",
     "REQ-SULTANATE:sultanate-assassin+master-assassin",
     "VARIANT-ITEM:fidai"
@@ -1548,7 +1584,7 @@
    "name": "Additional Arm",
    "cost": 15,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus"
    ],
@@ -1559,7 +1595,7 @@
    "name": "Elemental Resistance",
    "cost": 40,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus",
     "KEYWORD:NEGATE FIRE",
@@ -1572,7 +1608,7 @@
    "name": "Enslaved Mind",
    "cost": 10,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus",
     "UNMODELED"
@@ -1584,7 +1620,7 @@
    "name": "Gargantuan Size",
    "cost": 20,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus",
     "NEEDS:formula-human-hands+formula-inhuman-strength+formula-massive-size",
@@ -1597,7 +1633,7 @@
    "name": "Hawk Eyes",
    "cost": 10,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus",
     "SET-RANGED:1",
@@ -1611,7 +1647,7 @@
    "name": "Human Hands",
    "cost": 10,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus",
     "NOT:formula-wings"
@@ -1623,7 +1659,7 @@
    "name": "Hypnotic Eyes",
    "cost": 15,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus",
     "NOT:formula-hawk-eyes",
@@ -1645,7 +1681,7 @@
    "name": "Inhuman Strength",
    "cost": 15,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus",
     "KEYWORD:STRONG",
@@ -1659,7 +1695,7 @@
    "name": "Massive Size",
    "cost": 30,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus",
     "KEYWORD:TOUGH",
@@ -1678,7 +1714,7 @@
    "name": "Regenerative Tissue",
    "cost": 25,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus",
     "KEYWORD:REGENERATE 1"
@@ -1690,7 +1726,7 @@
    "name": "Seal of Solomon",
    "cost": 10,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus"
    ],
@@ -1701,7 +1737,7 @@
    "name": "Startling Speed",
    "cost": 10,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus"
    ],
@@ -1712,7 +1748,7 @@
    "name": "Terrifying Appearance",
    "cost": 10,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus",
     "KEYWORD:FEAR"
@@ -1729,7 +1765,7 @@
    "name": "Two Heads",
    "cost": 5,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus"
    ],
@@ -1740,7 +1776,7 @@
    "name": "Wings",
    "cost": 30,
    "tags": [
-    "FORMULA",
+    "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus",
     "KEYWORD:FLYING",
@@ -1758,7 +1794,7 @@
     "POWER",
     "ABILITY",
     "OPTION:SULTANATE",
-    "SECRET",
+    "CLASS:SECRET",
     "LIMIT:1",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:jabirean-alchemist"
@@ -1773,7 +1809,7 @@
     "POWER",
     "ABILITY",
     "OPTION:SULTANATE",
-    "SECRET",
+    "CLASS:SECRET",
     "LIMIT:1",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:jabirean-alchemist",
@@ -1789,7 +1825,7 @@
     "POWER",
     "ABILITY",
     "OPTION:SULTANATE",
-    "SECRET",
+    "CLASS:SECRET",
     "LIMIT:1",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:jabirean-alchemist",
@@ -1805,7 +1841,7 @@
     "POWER",
     "ABILITY",
     "OPTION:SULTANATE",
-    "SECRET",
+    "CLASS:SECRET",
     "LIMIT:1",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:jabirean-alchemist",
@@ -1821,7 +1857,7 @@
     "POWER",
     "ABILITY",
     "OPTION:SULTANATE",
-    "SECRET",
+    "CLASS:SECRET",
     "LIMIT:1",
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:jabirean-alchemist",
@@ -2696,7 +2732,8 @@
     "POWER",
     "ABILITY",
     "WHO:ELITE",
-    "VARIANT-ITEM:pride"
+    "VARIANT-ITEM:pride",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -2709,7 +2746,8 @@
     "WHO:SORCERER+GOETIC-WARLOCK",
     "VARIANT-ITEM:greed",
     "COST:1",
-    "LIMIT:1"
+    "LIMIT:1",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -2721,7 +2759,8 @@
     "ABILITY",
     "WHO:ELITE",
     "VARIANT-ITEM:envy",
-    "LIMIT:1"
+    "LIMIT:1",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -2734,7 +2773,8 @@
     "WHO:ELITE",
     "VARIANT-ITEM:wrath",
     "COST:3",
-    "LIMIT:1"
+    "LIMIT:1",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -2746,7 +2786,8 @@
     "SPELL",
     "WHO:HELL-KNIGHT",
     "VARIANT-ITEM:sloth",
-    "COST:1"
+    "COST:1",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -2759,7 +2800,8 @@
     "WHO:ELITE",
     "VARIANT-ITEM:sloth",
     "COST:2",
-    "LIMIT:3"
+    "LIMIT:3",
+    "CLASS:GOETIC"
    ]
   },
   {
@@ -5020,7 +5062,7 @@
     "OPTION:GRAIL",
     "REQ-GRAIL:plague-knight",
     "SET-RANGED:1",
-    "PLAGUE KNIGHT RANK"
+    "CLASS:PLAGUE-RANK"
    ]
   },
   {
@@ -5033,7 +5075,7 @@
     "OPTION:GRAIL",
     "REQ-GRAIL:plague-knight+executor",
     "SET-MELEE:3",
-    "PLAGUE KNIGHT RANK"
+    "CLASS:PLAGUE-RANK"
    ]
   },
   {
@@ -5046,7 +5088,7 @@
     "OPTION:GRAIL",
     "REQ-GRAIL:plague-knight+executor",
     "LIMIT:1",
-    "PLAGUE KNIGHT RANK"
+    "CLASS:PLAGUE-RANK"
    ]
   },
   {
@@ -5059,7 +5101,7 @@
     "OPTION:GRAIL",
     "REQ-GRAIL:plague-knight+executor",
     "UNMODELED",
-    "PLAGUE KNIGHT RANK"
+    "CLASS:PLAGUE-RANK"
    ]
   },
   {
@@ -5110,7 +5152,7 @@
     "OPTION:GRAIL",
     "REQ-GRAIL:grail-thrall",
     "UNMODELED",
-    "GRAIL STRAIN"
+    "CLASS:GRAIL-STRAIN"
    ]
   },
   {
@@ -5122,7 +5164,7 @@
     "ABILITY",
     "OPTION:GRAIL",
     "REQ-GRAIL:grail-thrall+bereaved",
-    "GRAIL STRAIN",
+    "CLASS:GRAIL-STRAIN",
     "KEYWORD:FLYING",
     "SET-MOVE:6",
     "DROP:undead-fortitude"
@@ -5137,7 +5179,7 @@
     "ABILITY",
     "OPTION:GRAIL",
     "REQ-GRAIL:grail-thrall",
-    "GRAIL STRAIN",
+    "CLASS:GRAIL-STRAIN",
     "SET-MELEE:0"
    ]
   },
@@ -5151,7 +5193,7 @@
     "OPTION:GRAIL",
     "REQ-GRAIL:grail-thrall",
     "UNMODELED",
-    "GRAIL STRAIN"
+    "CLASS:GRAIL-STRAIN"
    ]
   },
   {
@@ -5164,7 +5206,7 @@
     "OPTION:GRAIL",
     "REQ-GRAIL:executor",
     "SET-RANGED:2",
-    "PLAGUE KNIGHT RANK"
+    "CLASS:PLAGUE-RANK"
    ]
   },
   {
