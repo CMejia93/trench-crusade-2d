@@ -1,6 +1,6 @@
 # HD-2D table view (spike)
 
-Status 2026-12-12: first spike, behind the **3D** button in the top right corner of the map (off by default; the button sits in the top right corner of the map). Plan and estimates: `plans/isometric-map-plan.md` in the project files.
+Status 2026-12-12: first spike, behind the **3D** button in the top right corner of the map (on by default; the 2D/3D button sits in the top right corner of the map). Plan and estimates: `plans/isometric-map-plan.md` in the project files.
 
 ## What it is
 - Filament 1.75.1 (`filament-android`) draws the table in 3D: ground blocks at their heights, cliffs, walls and towers as stone columns, one low-poly prop per `Look`, fire and lava with a warm light and a glowing flame.

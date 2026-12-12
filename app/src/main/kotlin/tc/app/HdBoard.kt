@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -77,7 +78,6 @@ internal fun HdBoardPane(
         try {
             renderer.setBoard(board)
             renderer.setModels(view.models, view.activeId, board)
-            renderer.setCamera(tc)
         } catch (e: Exception) {
             android.util.Log.e("TC3D", "update failed", e)
             failure = "${e.javaClass.simpleName}: ${e.message}"
@@ -96,7 +96,7 @@ internal fun HdBoardPane(
         }
     }
 
-    Box(modifier.background(P.bg)) {
+    Box(modifier.background(P.bg).clipToBounds()) {
         AndroidView(factory = { c -> SurfaceView(c).also { renderer.attach(it) } }, modifier = Modifier.fillMaxSize())
         Canvas(
             Modifier.fillMaxSize()
@@ -114,7 +114,11 @@ internal fun HdBoardPane(
                     }
                 },
         ) {
-            drawHdOverlay(tc, board, view, overlays, attackable, armedTarget, route)
+            // the camera is read here, in the draw phase, so the 3D view and the highlights always use the same one: a drag or pinch changes it
+            // without recomposing, so pushing it from composition left the table behind while the highlights moved
+            val cam3 = tc
+            runCatching { renderer.setCamera(cam3) }
+            drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route)
         }
         Text(
             "${fps.toInt()} fps", color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,

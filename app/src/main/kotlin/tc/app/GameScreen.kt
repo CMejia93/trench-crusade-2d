@@ -95,8 +95,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var queued by remember { mutableStateOf<Action?>(null) }                  // a move tapped while previewing: applied as soon as the unit is activated
     var tapNote by remember { mutableStateOf("") }
     var legend by remember { mutableStateOf(false) }
-    // the HD-2D table (3D terrain, models as standing pictures) instead of the flat map: a spike, off by default
-    var hd by remember { mutableStateOf(false) }
+    // the HD-2D table (3D terrain, models as standing pictures) instead of the flat map; the 3D view is the default, the 2D button goes back
+    var hd by remember { mutableStateOf(true) }
     var unitsSel by remember { mutableStateOf<Int?>(null) }
     var sinPick by remember { mutableStateOf<Map<Int, Int>>(emptyMap()) }       // Sin Markers the player has chosen to pay, by model id
     var moveIntent by remember { mutableStateOf(false) }                      // the Move / Dash button was pressed: the map shows what the ground does to the unit
