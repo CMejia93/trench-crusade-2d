@@ -1,0 +1,63 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Read first, every session
+
+Before starting any work, read these three files in full:
+
+1. `docs/01-conventions.md`: project conventions (summaries; the details are in `docs/agent-reference.md`)
+2. `docs/02-audit-status.md`: which factions are audited against the V1.1 books and what is still open
+3. `docs/03-backlog.md`: the work queue
+
+If one is missing, say so to the user before going on. Do not read `docs/agent-reference.md` whole: list its sections with `tools/grep.sh -n "^## " -- docs/agent-reference.md` and read only the one you need.
+
+## What this is
+
+A Trench Crusade (tabletop wargame, rules V1.1) simulator: warband builder and validation, dice odds, and a full game simulation with AI. Two Gradle modules plus a web page:
+
+- `:engine`: plain Kotlin/JVM, all rules and simulation, and nearly all the tests. Builds anywhere.
+- `:app`: Android (Compose, Filament for the HD-2D table view). Only included in the build when an Android SDK is found (`local.properties` `sdk.dir`, or `ANDROID_HOME`/`ANDROID_SDK_ROOT`).
+- `web/`: a JS port (`engine.js`) and `calculator.html`, which is **generated** from `calculator.template.html` by `tools/build_calculator.py` (one line is ~57k characters, never grep or read it directly).
+
+## Commands
+
+```
+gradlew :engine:test                          # quick suite (everything not tagged slow), ~3-4 min
+gradlew :engine:test --tests '*EnvyTest'      # one class, seconds; use this while working
+gradlew :engine:testAll                       # everything incl. @Tag("slow") whole-game tests
+gradlew :app:compileDebugKotlin               # app compile (needs SDK)
+gradlew buildApk                              # quick tests + debug APK, copied to build/apk/
+python3 tools/testsum.py [--slowest 5]        # summarize results from engine/build/test-results
+node tools/test_engine_js.cjs                 # check web/engine.js against the shared Kotlin fixtures
+```
+
+- Gradle 8.14.3 / Kotlin 2.2.20 need JDK 17-24 (JDK 25 fails immediately). Never run two Gradle builds at once; send output to a file and read results with `testsum.py`, not the console.
+- Run the app compile only when `app/` changed or an engine API it calls changed; for data/engine-only work the engine tests are the check.
+- `check.bat` / `check-watch.bat` are a fixed-command watcher used by remote agents (request file `check-request.txt`). Never edit them to run other commands.
+- Before a commit: quick suite plus the slow classes (`:engine:testAll --tests '*CourtSinTest' --tests '*.SimTest' --tests '*CourtTest' --tests '*AntiochTest' --tests '*FullGameStressTest' --tests '*ScenarioTest'`).
+
+## Helper tools (use instead of raw search/reading big files)
+
+- `tools/grep.sh PATTERN [-- paths]`: git grep that skips generated files and caps line width and hit count.
+- `python3 tools/codemap.py <file.kt> [-g name]`: declarations with line ranges, so you read only the range you need.
+- `python3 tools/data.py <id> | --tag X | --find text | --variant v`: look up game data JSON entries with file:line.
+
+## Architecture
+
+**Data-driven rules.** Where possible rules live in JSON under `engine/src/main/resources/data/v1.1/` (`models.json`, `weapons.json`, `rules.json`, `faction-rules.json`, and `*-info.json` for in-app text), driven by tags (`ARMOURY:`, `REQ:`, `LIMIT:`, `VARIANT-ITEM:`, `INNATE`, `POWER`, `CLASS:` ...). Edit JSON with a script and keep the exact round-trip format (`json.dumps(indent=1, ensure_ascii=False)` + trailing newline); check `git diff --stat` shows only intended changes.
+
+- `data/GameData.kt` loads the data; `GameData.model(key)` understands composite keys like `shock-trooper+rapid-assault+~shotgun`.
+- `roster/`: warband variants are `Variant(...)` objects in `Variants.kt`; validation is `Rosters.validate` in `Roster.kt` (+ `Loadout.kt` for hands/shields/headgear). **The Builder lists only what `Rosters.options` returns**, and `options` is `validate` itself: never add a rule check in `app/.../Builder.kt`; fix `validate` or the data.
+- `rules/Resolver.kt`: `AttackContext -> ResolvedAttack`; `dice/`: exact odds (fractions) and rolls.
+- `sim/`: `GameState` is one class split across topic files (`GameMovement`, `GameAttacks`, `GameTurns`, `GameSpecials`, `GameFactions`, `GameRolls`, `GamePreviews`) as top-level `fun GameState.x()` extensions. New state fields must go in `GameState.kt` (extensions can't hold state). Ending an Activation goes through `endAct(reason, detail)`. Geometry/LoS/cover in `Geometry.kt`, `Sight.kt`; AI in `Ai.kt`.
+- `play/InteractiveSession.kt` is the engine-side API the app drives (imports the sim extensions explicitly).
+
+**Source of truth** is the V1.1 PDFs (and their Markdown text) kept outside the repo; never commit them and never rely on memory of 1.0.2 rules or the wiki. `rules/` in the repo holds Markdown compendia. Per-faction audit results are in `docs/<faction>-audit-v1.1.md`; rules not simulated are flagged `"sim": false` in `faction-rules.json`.
+
+## Test conventions
+
+- Each rule fix gets a test citing the compendium rule (book and page). Shared helpers: `TestShared` (one `GameData`/`OddsCache` per JVM), `ScriptedRng`, `SeededRng`, `Board(w,h,cells)`, `Simulator.newGameUndeployed(...)`.
+- Test names must not contain `.`. Tag a test `@Tag("slow")` if it plays more than a handful of whole games.
+- Invariant tests to keep green: `BuilderOptionsTest`, `ModelProfileTest` (every `ABILITY`/`POWER`/`SPELL` needs `rule-info.json` text), `WarbandRulesTest`.
+- Kotlin gotcha: `/*` inside a KDoc opens a nested comment (don't write `docs/*-x.md` in a comment).
