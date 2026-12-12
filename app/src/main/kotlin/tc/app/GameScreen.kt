@@ -307,11 +307,6 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             MapButton("+") { cam.send("in") }
             MapButton("⤢") { cam.send("fit") }
             MapButton("?", active = legend) { legend = !legend }
-            MapButton("3D", active = hd) { hd = !hd }
-            if (hd) {
-                MapButton("⟲") { cam.send("left") }
-                MapButton("⟳") { cam.send("right") }
-            }
         }
         // what the right panel inspects: a unit picked on the Units tab, the previewed unit, or the unit being aimed at
         val inspectId: Int? = when {
@@ -330,6 +325,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val mapWithOverlays: @Composable (Modifier) -> Unit = { mod ->
             Box(mod) {
                 board(Modifier.fillMaxSize())
+                // the 3D switch and the view's turn buttons sit on the map itself: the sidebar's button row is too narrow on a phone
+                Column(Modifier.align(Alignment.TopEnd).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
+                    MapButton(if (hd) "2D" else "3D", active = hd) { hd = !hd }
+                    if (hd) {
+                        MapButton("⟲") { cam.send("left") }
+                        MapButton("⟳") { cam.send("right") }
+                    }
+                }
                 Column(Modifier.align(Alignment.TopCenter).padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     endNote?.let { n -> EndToast(n, { skipPause() }) }
                     armedOption?.let { o ->
