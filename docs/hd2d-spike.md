@@ -7,7 +7,7 @@ Status 2026-12-12: first spike, behind the **3D** button in the top right corner
 - Models are flat pictures standing on their cell, facing the camera (HD-2D). Placeholder art is drawn in code (`TableRenderer.figureBitmap`): a hooded figure in the side's colours with the model's letter.
 - Look: low warm sun with soft shadows (DPCF), cool sky fill, SSAO, bloom, tilt-shift depth of field (the scene is real size, an inch is 2.54 cm, so an f/8 lens with the blur capped at 8 px gives a light miniature-table softness), fog, vignette, filmic tone mapping.
 - Fixed pitch camera from a diagonal corner; the ⟲ ⟳ buttons turn it a quarter. Drag pans, pinch zooms, − + ⤢ work as on the flat map.
-- A Compose layer on top draws move/deploy highlights, objectives, rings round the active model and targets, the route and the line of sight at eye height, and takes the taps.
+- Move/deploy highlights and objectives are laid on the table in 3D (so terrain hides them); a Compose layer on top draws rings round the active model and targets, the route and the line of sight at eye height, and takes the taps.
 - An fps counter sits in the bottom right corner, for the performance check.
 
 ## Code
@@ -24,6 +24,6 @@ Releases from 1.76 on depend on kotlin-stdlib 2.4.0, which the project's Kotlin 
 
 ## Known gaps (later phases)
 - No animations in 3D yet (models jump), no blast areas, no legend, no marker pips on models; the camera does not follow the action.
-- Highlights are drawn over everything, so a highlighted cell behind a wall still shows through it.
+- Rings, the route and the line of sight are still drawn flat over the picture.
 - It renders every frame while the 3D view is open (for the fps reading); a later phase renders only on change.
 - If the pictures show upside down, flip the quad's uv in `TableRenderer` (the texture orientation could not be checked without a device).

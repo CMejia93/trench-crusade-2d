@@ -80,6 +80,7 @@ internal fun HdBoardPane(
     SideEffect {
         try {
             renderer.setBoard(board)
+            renderer.setHighlights(overlays to view.objectives, hdMarks(overlays, view.objectives), board)
             renderer.setModels(view.models, view.activeId, board)
         } catch (e: Exception) {
             android.util.Log.e("TC3D", "update failed", e)
@@ -141,12 +142,6 @@ private fun DrawScope.drawHdOverlay(
     val w = size.width.toDouble(); val h = size.height.toDouble()
     fun pt(x: Double, y: Double, z: Double): Offset? = tc.project(V3(x, y, z), w, h)?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
     fun stand(p: Pos) = board.heightAt(p).toDouble()
-    fun cell(p: Pos, lift: Double = 0.03, inset: Double = 0.06): Path? {
-        val y = stand(p) + lift
-        val a = pt(p.x + inset, y, p.y + inset) ?: return null; val b = pt(p.x + 1 - inset, y, p.y + inset) ?: return null
-        val c = pt(p.x + 1 - inset, y, p.y + 1 - inset) ?: return null; val d = pt(p.x + inset, y, p.y + 1 - inset) ?: return null
-        return Path().apply { moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(c.x, c.y); lineTo(d.x, d.y); close() }
-    }
     fun ring(p: Pos, r: Double, color: Color, width: Float, dash: PathEffect? = null) {
         val y = stand(p) + 0.03; val cx = p.x + 0.5; val cz = p.y + 0.5
         val path = Path()
@@ -157,17 +152,6 @@ private fun DrawScope.drawHdOverlay(
         }
         drawPath(path, color, style = Stroke(width, pathEffect = dash))
     }
-
-    for ((p, o) in overlays) {
-        val col = when (o) {
-            Overlay.MOVE -> P.blue; Overlay.DASH -> P.amber; Overlay.RETREAT -> P.crimson
-            Overlay.DEPLOY -> P.moss; Overlay.CANDIDATE -> P.gold; Overlay.PICKED -> P.gold
-        }
-        val path = cell(p) ?: continue
-        drawPath(path, col.copy(alpha = if (o == Overlay.PICKED) 0.5f else 0.28f))
-        drawPath(path, col.copy(alpha = 0.55f), style = Stroke(1.dp.toPx()))
-    }
-    for (o in view.objectives) cell(o, inset = 0.0)?.let { drawPath(it, P.gold, style = Stroke(2.5f.dp.toPx())) }
 
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0) continue
@@ -192,4 +176,18 @@ private fun DrawScope.drawHdOverlay(
             drawLine(if (dice) P.amber else P.gold, pts[i - 1], pts[i], 3.dp.toPx(), pathEffect = if (dice) PathEffect.dashPathEffect(floatArrayOf(10f, 7f)) else null)
         }
     }
+}
+
+/** The highlighted cells and objectives as marks the 3D scene lays on the table. */
+private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<TableRenderer.Mark> {
+    val out = ArrayList<TableRenderer.Mark>()
+    for ((p, o) in overlays) {
+        val c = when (o) {
+            Overlay.MOVE -> P.blue; Overlay.DASH -> P.amber; Overlay.RETREAT -> P.crimson
+            Overlay.DEPLOY -> P.moss; Overlay.CANDIDATE -> P.gold; Overlay.PICKED -> P.gold
+        }
+        out += TableRenderer.Mark(p, c.red, c.green, c.blue, if (o == Overlay.PICKED) 0.5f else 0.3f)
+    }
+    for (o in objectives) out += TableRenderer.Mark(o, P.gold.red, P.gold.green, P.gold.blue, 0f, outlineOnly = true)
+    return out
 }

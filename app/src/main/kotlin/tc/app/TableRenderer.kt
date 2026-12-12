@@ -69,6 +69,7 @@ class TableRenderer(private val context: Context) {
     private val terrainMat: Material
     private val spriteMat: Material
     private val ghostMat: Material
+    private val highlightMat: Material
     private val sampler = TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.CLAMP_TO_EDGE)
     private val skybox: Skybox
     private val indirect: IndirectLight
@@ -119,6 +120,7 @@ class TableRenderer(private val context: Context) {
         terrainMat = loadMaterial("materials/terrain.filamat")
         spriteMat = loadMaterial("materials/sprite.filamat")
         ghostMat = loadMaterial("materials/ghost.filamat")
+        highlightMat = loadMaterial("materials/highlight.filamat")
 
         step("sky and lights")
         skybox = Skybox.Builder().color(0.018f, 0.015f, 0.013f, 1f).build(engine)
@@ -282,6 +284,78 @@ class TableRenderer(private val context: Context) {
         glowLights.clear()
         for (e in embers) { scene.removeEntity(e); engine.destroyEntity(e); EntityManager.get().destroy(e) }
         embers.clear(); emberAt.clear()
+    }
+
+    // ------------------------------------------------------------------ highlights
+
+    /** A highlighted cell: its colour (sRGB, 0..1) and how strongly it is filled. */
+    class Mark(val pos: Pos, val r: Float, val g: Float, val b: Float, val fill: Float, val outlineOnly: Boolean = false)
+
+    private var marksKey: Any? = null
+    private var hlEntity = 0
+    private var hlVb: VertexBuffer? = null
+    private var hlIb: IndexBuffer? = null
+    private var hlMi: MaterialInstance? = null
+
+    /**
+     * Lays the highlighted cells on the table as part of the 3D scene, so walls and raised ground in front of them hide them (drawn flat over the
+     * picture they showed through everything). `key` says when the marks changed; the mesh is rebuilt only then.
+     */
+    fun setHighlights(key: Any, marks: List<Mark>, b: Board) {
+        if (key == marksKey && b === board) return
+        marksKey = key
+        clearHighlights()
+        if (marks.isEmpty()) return
+        val pos = ArrayList<Float>(); val col = ArrayList<Float>(); val idx = ArrayList<Int>()
+        fun lin(v: Float) = Math.pow(v.toDouble(), 2.2).toFloat()
+        fun quad(x0: Double, z0: Double, x1: Double, z1: Double, y: Double, m: Mark, a: Float) {
+            val base = pos.size / 3
+            for ((x, z) in listOf(x0 to z0, x1 to z0, x1 to z1, x0 to z1)) {
+                pos += x.toFloat(); pos += y.toFloat(); pos += z.toFloat()
+                col += lin(m.r) * a; col += lin(m.g) * a; col += lin(m.b) * a; col += a     // premultiplied, as transparent materials want
+            }
+            idx += base; idx += base + 1; idx += base + 2; idx += base; idx += base + 2; idx += base + 3
+        }
+        for (m in marks) {
+            if (!b.inBounds(m.pos)) continue
+            val y = TableMeshes.solidTop(b, m.pos) + 0.04
+            val x0 = m.pos.x.toDouble(); val z0 = m.pos.y.toDouble(); val x1 = x0 + 1; val z1 = z0 + 1
+            val e = if (m.outlineOnly) 0.1 else 0.06; val i = if (m.outlineOnly) 0.0 else 0.06
+            if (!m.outlineOnly) quad(x0 + e, z0 + e, x1 - e, z1 - e, y, m, m.fill)
+            // the outline: four strips round the cell
+            val a = if (m.outlineOnly) 0.95f else 0.6f
+            quad(x0 + i, z0 + i, x1 - i, z0 + i + 0.06, y + 0.005, m, a)
+            quad(x0 + i, z1 - i - 0.06, x1 - i, z1 - i, y + 0.005, m, a)
+            quad(x0 + i, z0 + i + 0.06, x0 + i + 0.06, z1 - i - 0.06, y + 0.005, m, a)
+            quad(x1 - i - 0.06, z0 + i + 0.06, x1 - i, z1 - i - 0.06, y + 0.005, m, a)
+        }
+        val n = pos.size / 3
+        val vb = VertexBuffer.Builder().vertexCount(n).bufferCount(2)
+            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
+            .attribute(VertexBuffer.VertexAttribute.COLOR, 1, VertexBuffer.AttributeType.FLOAT4, 0, 16)
+            .build(engine)
+        vb.setBufferAt(engine, 0, floats(pos.toFloatArray()))
+        vb.setBufferAt(engine, 1, floats(col.toFloatArray()))
+        val ib = IndexBuffer.Builder().indexCount(idx.size).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine)
+        ib.setBuffer(engine, ByteBuffer.allocateDirect(idx.size * 4).order(ByteOrder.nativeOrder()).apply { asIntBuffer().put(idx.toIntArray()) })
+        val mi = highlightMat.createInstance()
+        val e = EntityManager.get().create()
+        val w = b.width.toFloat(); val h = b.height.toFloat()
+        RenderableManager.Builder(1)
+            .boundingBox(Box(w / 2, 5f, h / 2, w / 2 + 1, 10f, h / 2 + 1))
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib).material(0, mi)
+            .priority(6).castShadows(false).receiveShadows(false)
+            .build(engine, e)
+        setTransform(e, scaleOnly())
+        scene.addEntity(e)
+        hlEntity = e; hlVb = vb; hlIb = ib; hlMi = mi
+    }
+
+    private fun clearHighlights() {
+        if (hlEntity != 0) { scene.removeEntity(hlEntity); engine.destroyEntity(hlEntity); EntityManager.get().destroy(hlEntity); hlEntity = 0 }
+        hlMi?.let { engine.destroyMaterialInstance(it) }; hlMi = null
+        hlVb?.let { engine.destroyVertexBuffer(it) }; hlVb = null
+        hlIb?.let { engine.destroyIndexBuffer(it) }; hlIb = null
     }
 
     // ------------------------------------------------------------------ the models
@@ -463,13 +537,14 @@ class TableRenderer(private val context: Context) {
         Choreographer.getInstance().removeFrameCallback(frame)
         uiHelper.detach()
         clearTerrain()
+        clearHighlights()
         for (s in sprites.values) dropSprite(s)
         sprites.clear()
         for (t in textures.values) engine.destroyTexture(t)
         engine.destroyTexture(emberTex)
         engine.destroyVertexBuffer(quadVb); engine.destroyIndexBuffer(quadIb)
         engine.destroyEntity(sun); EntityManager.get().destroy(sun)
-        engine.destroyMaterial(terrainMat); engine.destroyMaterial(spriteMat); engine.destroyMaterial(ghostMat)
+        engine.destroyMaterial(terrainMat); engine.destroyMaterial(spriteMat); engine.destroyMaterial(ghostMat); engine.destroyMaterial(highlightMat)
         engine.destroySkybox(skybox); engine.destroyIndirectLight(indirect); engine.destroyColorGrading(grading)
         engine.destroyRenderer(renderer); engine.destroyView(view); engine.destroyScene(scene)
         engine.destroyCameraComponent(cameraEntity); EntityManager.get().destroy(cameraEntity)

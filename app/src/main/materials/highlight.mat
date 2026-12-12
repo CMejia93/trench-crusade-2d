@@ -1,0 +1,16 @@
+// Cell highlights (move, dash, deploy, objectives) laid on the table: see-through, coloured per vertex, hidden by whatever stands in front of them.
+material {
+    name : highlight,
+    shadingModel : unlit,
+    blending : transparent,
+    depthWrite : false,
+    doubleSided : true,
+    requires : [ color ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = getColor();
+    }
+}
