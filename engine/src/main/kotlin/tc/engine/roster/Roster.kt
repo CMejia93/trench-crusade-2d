@@ -88,9 +88,18 @@ object Rosters {
         return null
     }
 
-    /** Equipment that stays on a model: INNATE items, the entry's fixed kit, and everything a Mercenary carries. */
-    fun isInnate(data: GameData, d: tc.engine.data.ModelDef, id: String) =
-        fullyFixed(d) || id in d.fixed || "INNATE" in (data.weapons[id]?.tags ?: data.rules[id]?.tags ?: emptyList())
+    /**
+     * Equipment that stays on a model: the entry's fixed kit, everything a Mercenary carries, and INNATE items of its own entry. An INNATE item a list
+     * sells (a variant's, an option, an Armoury piece) is bought like any other: the Cloak of the Morningstar (Pride, 3 Glory, Court p.18) is ticked
+     * and unticked in the Builder, and only stays on once bought.
+     */
+    fun isInnate(data: GameData, d: tc.engine.data.ModelDef, id: String): Boolean {
+        if (fullyFixed(d) || id in d.fixed) return true
+        val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: return false
+        if ("INNATE" !in tags) return false
+        val own = data.models[d.id]?.let { id in it.weapons || id in it.gear } ?: true
+        return own || tags.none { it.startsWith("VARIANT-ITEM:") || it.startsWith("OPTION:") || it.startsWith("ARMOURY:") || it.startsWith("WHO:") }
+    }
 
     /** The Mechanized Heavy Infantry always wears Reinforced or Machine Armour (New Antioch and Prussia Compendia, Battlekit). */
     fun alwaysArmoured(d: tc.engine.data.ModelDef) = d.id == "mech-infantry"
