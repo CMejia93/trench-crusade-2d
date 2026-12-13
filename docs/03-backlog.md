@@ -4,7 +4,7 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 
 **IDs.** Every open item has a stable ID: its section prefix plus a number (`APP-3`, `MOVE-1`). The prefix is the item's main section; other sections it touches go in brackets after the ID. Give a new item the next free number of its prefix and bump that number here. IDs are never reused or renumbered: a fixed item's ID retires with it (quote it in its `docs/fixed-bugs.md` entry). Commits, threads and prompts name the item by its ID ("do MOVE-1").
 
-Next free: APP-14, BUILDER-17, SIM-11, RULES-6, MOVE-3, SCENARIOS-2, BUILD-8, TEST-2, DOCS-2.
+Next free: APP-14, BUILDER-17, SIM-11, RULES-6, MOVE-3, SCENARIOS-2, BUILD-9, TEST-2, DOCS-2.
 
 When an item is fixed: remove it here and add a short entry (what, cause, commit, tests) at the end of `docs/fixed-bugs.md` in the repo, committed with the fix. The history of fixed bugs up to 2026-12-10 is in that file; read it only when a task needs it (`git grep -n` it).
 
@@ -63,4 +63,5 @@ When an item is fixed: remove it here and add a short entry (what, cause, commit
 - **BUILD-5**: a fresh sandbox has no Gradle cache. Use the installed `gradle` (not `--offline`); Maven Central may answer 429, so retry. The engine builds without an Android SDK (`settings.gradle.kts` leaves `:app` out).
 - **BUILD-6**: the PC app compile warns about an `ExperimentalSerializationApi` opt-in at `TrenchCompanionExport.kt:49` (older code), and about an unchecked cast at `InteractiveSession.kt:774` (older code; was 733 before ed98137, 726 before f2751ed, 685 before the GameState split). Harmless today; fix when those lines are next touched.
 - **BUILD-7** (also APP): decide on `app/build.gradle.kts` test dependencies (see 01-conventions.md).
+- **BUILD-8** [PHONE] (c72c12f, GitHub Actions CI): every push to `main` that changes more than docs runs `.github/workflows/ci.yml` on GitHub: job "Quick tests" (`:engine:test`, red while TEST-1 fails; the run page shows a summary with each failure) and job "Debug APK", uploaded as the artifact `trench-crusade-sim-debug-<commit>` (zip with the APK, kept 30 days); the APK job does not wait for the tests. "Slow tests" (`:engine:testAll`) runs only from Actions > Slow tests > Run workflow. Check: (1) the first run on github.com (Actions tab) built the APK and the tests job shows only TEST-1; (2) the APK installs on the phone. It is signed with the runner's debug key, not the PC's, so uninstall a PC-built copy first (and the reverse). Fix any workflow error in a PC session.
 - **DOCS-1**: test counts are stale: the quick suite is 965 tests (at acdb31a), slow classes 102. `docs/testing.md` and 01-conventions.md still say 882 (`docs/agent-reference.md` updated).
