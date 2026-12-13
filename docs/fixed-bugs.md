@@ -82,3 +82,7 @@ The pose maths of the 2D map (path, easing, lunge and recoil by weapon, shove on
 ## APP-28 (H1): the side panels took half the landscape screen
 
 A first step of the tactical HUD, behind Options > "Tactical HUD (preview)" (off by default, so the usual layout is unchanged): the map fills the screen, a thin top bar holds ☰ and the turn and VP, the map tools sit at the bottom right, and the game panel (the same side panel, so every prompt still works) is a drawer over the left of the map that opens by itself when you have a choice and shuts while the AI plays. Later phases: the action bar (H3), prompt sheet and target card (H4), roster rail and roll toast (H5), portrait (H6), then removing the old layout (H7).
+
+## APP-13 (phase 3): no camera to aim from a model's eyes
+
+`play/EyeCamera.kt`: the Eye view's camera, from the point Line of Sight is judged from (`GameState.seesPoint`), with yaw, pitch held to -60..+30 degrees, projection and rays, and `hit`, which walks the cells a ray crosses as `Sight` does: it lands on a cell's top, or is stopped by a wall, smoke or the side of higher ground, or goes off the table. `EyeCameraTest`: the eye matches Line of Sight's for every base size and on raised ground; on the standard tables the crosshair lands on a cell exactly when the model sees its point in over 99% of 30,000 sampled lines (the rest are lines through cell corners and a few long lines, left for phase 6); walls stop it. Phases 4-6 (the screen, following the shot, the phone check) are still to do.
