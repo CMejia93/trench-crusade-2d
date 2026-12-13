@@ -706,8 +706,9 @@ class InteractiveSession(
         // The opponent's actions are held longer so each one can be followed.
         val base = when (m) {
             is tc.engine.sim.Motion.Activate -> if (byAi) 1800 else 0
-            // APP-39 L2: your own moves at walking pace (about 0.9 s for 6"); the screen cuts the game's wait short and plays it out while the next choice is built
-            is tc.engine.sim.Motion.Travel -> (if (byAi) 700 + 260 * (m.path.size - 1).coerceAtMost(10) else 200 + 90 * (m.path.size - 1).coerceAtMost(10))
+            // APP-39 L2: your own moves at walking pace; the screen cuts the game's wait short and plays it out while the next choice is built.
+            // APP-45: by the distance walked, not the number of path points, so one long straight run is not over in a blink (about 1.1 s for 6")
+            is tc.engine.sim.Motion.Travel -> travelBase(m, byAi)
             is tc.engine.sim.Motion.Strike -> if (byAi) 2400 else if (m.ranged) 1100 else 950
             is tc.engine.sim.Motion.Special -> if (byAi) 1900 else 900
         }
@@ -1265,3 +1266,12 @@ class InteractiveSession(
 
 /** The answer "none" to a [Prompt.FavourOfTheLord] (a prompt answer cannot be null). */
 private val NO_FAVOUR = Any()
+
+/**
+ * How long a move plays before the pace setting (ms), by the distance walked (APP-45). The AI's moves keep their slower pace so they can be
+ * followed; your own are about 1.1 s for 6" at normal pace. Long moves are capped at 10".
+ */
+internal fun travelBase(m: tc.engine.sim.Motion.Travel, byAi: Boolean): Int {
+    val inches = FxPose.pathLength(m.path).coerceAtMost(10f)
+    return if (byAi) (700 + 260 * inches).toInt() else (100 + 110 * inches).toInt()
+}

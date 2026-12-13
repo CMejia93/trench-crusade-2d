@@ -105,7 +105,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             SwitchRow("Show cover from the active model", "While a model is active, each enemy it can see shows 🛡 when it is in cover from it, 👁 when it stands in the open. During the AI's turn that is your models against the AI's active one.", showCover) { showCover = it; Settings.setShowCover(it) }
             SwitchRow("Camera follows the action", "The map's camera moves to each move and attack, yours and the AI's, in 2D and 3D. Off: it still frames an attack you aim and a unit you preview.", follow) { follow = it; Settings.setCameraFollow(it) }
             SwitchRow("Marker pips on the map", "Blood, Sin and Blessing Markers as small pips on the 2D tokens. Off: a unit's markers and state show only on its sheet (tap the unit).", pips) { pips = it; Settings.setMarkerPips(it) }
-            SwitchRow("Tactical HUD (preview)", "The map fills the screen; the game panel opens from ☰ at the top left and opens by itself when it is your choice. Work in progress (APP-28).", hud) { hud = it; Settings.setHudLayout(it) }
+            SwitchRow("Full-screen map (tactical HUD)", "The map fills the screen; the game panel opens from ☰ at the top left and opens by itself when it is your choice; each roll shows for a moment at the bottom. Off: the classic side panels.", hud) { hud = it; Settings.setHudLayout(it) }
         }
 
         Section("Display") {

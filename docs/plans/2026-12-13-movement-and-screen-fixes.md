@@ -192,3 +192,11 @@ Size: step 1, 0.25 day (`[CODE]`, Claude Code on the PC); steps 2-3 are APP-28's
 - **APP-47** [CODE] (then APP-28): tactical HUD on by default (the earlier plan was built only as an off-by-default preview), then
   APP-28 H3-H7; roll cards as a toast.
 - Plan: `docs/plans/2026-12-13-movement-and-screen-fixes.md`.
+
+## Progress (2026-12-13)
+- **APP-47 step 1 done:** the tactical HUD is on by default under a new settings key (an old "off" from the preview does not stick), the Options switch is "Full-screen map (tactical HUD)", and the newest roll shows as a card at the bottom of the map for 3.5 s (plan step 3, the roll toast). Steps 2 (APP-28 H3-H7) left.
+- **APP-45 steps 1-2 done:** a cut move keeps walking its path in 3D (`TableRenderer.setMotion`; an Undo stops it at once); `FxPose.alongPath` spaces time by distance (2D too); `travelBase` sets move time by inches walked (yours 100 + 110 ms/", the AI's 700 + 260 ms/", capped at 10"). Steps 3-4 (heights, flight arc, two-point routes) left.
+- **APP-46 done in part:** the two-finger twist (`TableCamera.twisted` / `settled`, 12° minimum, nearest 45° step) in a gesture handler that keeps pan and pinch. Left: the two-thumb sideways drag and the thumb-corner buttons (the twist covers the thumbs; the drag would take away the two-finger pan).
+- Tests: `MovePaceTest` (pace by distance, travel time, twist settling).
+- **MOVE-4 finding:** the Corner ruin's 3" floor cannot hold a 50 mm base (the Sorcerer): the floor is an L of three cells against two walls, so the only spot 0.98" clear of both walls is the lattice point (2.0, 2.0), whose cell is the 0" ground, and the base's height comes from that cell. Three quarters of the base would be on the floor. The engine ties a model's cell to the centre of its base (`ModelState.pos` is `at.cell`) and reads every height from that cell (elevation, sight, climbs, falls, Diving Charge), so step 1 needs a standing cell kept apart from the centre's cell; that is the MOVE-4 thread's main job.
+

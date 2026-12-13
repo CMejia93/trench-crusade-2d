@@ -126,14 +126,17 @@ class TableRenderer(private val context: Context) {
     private fun Play.t(): Float = ((android.os.SystemClock.uptimeMillis() - startMs).toFloat() / maxOf(1, ms)).coerceIn(0f, 1f)
 
     /**
-     * The action now playing ([fx] started at [startMs], SystemClock.uptimeMillis) and the view it plays in; null when nothing plays. A play cut
-     * short (the player's own move is skipped, APP-25) glides the rest of the way from wherever its standees are.
+     * The action now playing ([fx] started at [startMs], SystemClock.uptimeMillis) and the view it plays in; null when nothing plays.
+     * APP-45: a move whose wait the screen cut short (your own Move, Dash, Retreat or Charge after a 250 ms beat) keeps walking its path to the
+     * end; before, the rest was a straight 300 ms glide that cut through walls. A play replaced by a newer one glides from where its standees are.
      */
     fun setMotion(fx: tc.engine.play.Fx?, startMs: Long?, view: tc.engine.play.ViewState, b: tc.engine.sim.Board) {
         playView = view
         val p = play
         if (fx == null || startMs == null) {
-            if (p != null) endPlay(p)
+            // the cut move keeps walking only while its mover still ends where the path ends (an Undo moved it back: stop at once)
+            val walking = (p?.motion as? tc.engine.sim.Motion.Travel)?.let { mv -> view.models.firstOrNull { it.id == mv.actor }?.pos == mv.path.last() } == true
+            if (p != null && !walking) endPlay(p)
             return
         }
         if (p?.id == fx.id) return

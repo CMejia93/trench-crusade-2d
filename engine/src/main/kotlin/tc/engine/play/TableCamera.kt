@@ -127,6 +127,17 @@ data class TableCamera(
     fun zoomedBy(k: Double): TableCamera = copy(zoom = (zoom * k).coerceIn(MIN_ZOOM, MAX_ZOOM))
     /** Turns [by] steps of 45°; the view starts where it was (the spin makes up the difference) and swings round as the spin goes back to 0. */
     fun turned(by: Int): TableCamera = copy(turn = Math.floorMod(turn + by, STEPS), spinDeg = spinDeg - STEP_DEG * by)
+    /** APP-46: a two-finger twist turns the view freely by [deg] while the fingers are down (the spin carries it). */
+    fun twisted(deg: Double): TableCamera = copy(spinDeg = spinDeg + deg)
+    /**
+     * APP-46: when the fingers lift, the nearest 45° step: a twist under 12° goes back, anything more turns at least one step. The view stays where
+     * it is (the spin makes up the difference) and swings to the step as the spin goes back to 0.
+     */
+    fun settled(): TableCamera {
+        val s = spinDeg
+        val k = if (Math.abs(s) < TWIST_MIN_DEG) 0 else Math.signum(s).toInt() * maxOf(1, Math.round(Math.abs(s) / STEP_DEG).toInt())
+        return turned(k)
+    }
     /** Back to the first view (turn 0) the shorter way round. */
     fun home(): TableCamera = turned(Math.floorMod(-turn + STEPS / 2, STEPS) - STEPS / 2)
     /**
@@ -159,5 +170,7 @@ data class TableCamera(
         /** The view turns in eighths (APP-20). */
         const val STEPS = 8
         const val STEP_DEG = 360.0 / STEPS
+        /** The smallest twist that turns the view (APP-46): less goes back, so a pinch to zoom does not turn it by accident. */
+        const val TWIST_MIN_DEG = 12.0
     }
 }

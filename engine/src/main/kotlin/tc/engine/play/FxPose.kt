@@ -25,16 +25,29 @@ object FxPose {
     internal fun bump(t: Float, from: Float, to: Float): Float = sin(PI * seg(t, from, to)).toFloat()
     internal fun smooth(k: Float) = k * k * (3f - 2f * k)
 
-    /** The point `t` of the way along a path of cells (cell coordinates of the cell's top-left corner). */
+    /**
+     * The point `t` of the way along a path of cells (cell coordinates of the cell's top-left corner), by distance (APP-45): a long straight
+     * segment takes as long as its length, so the walk keeps one pace instead of racing along long runs.
+     */
     fun alongPath(path: List<Pos>, t: Float): Pair<Float, Float> {
         if (path.size < 2) return path[0].x.toFloat() to path[0].y.toFloat()
-        val segs = path.size - 1
-        val f = t.coerceIn(0f, 1f) * segs
-        val i = min(f.toInt(), segs - 1)
-        val k = f - i
-        val a = path[i]; val b = path[i + 1]
-        return (a.x + (b.x - a.x) * k) to (a.y + (b.y - a.y) * k)
+        val total = pathLength(path)
+        if (total <= 0f) return path[0].x.toFloat() to path[0].y.toFloat()
+        var left = t.coerceIn(0f, 1f) * total
+        for (i in 0 until path.size - 1) {
+            val a = path[i]; val b = path[i + 1]
+            val len = segLength(a, b)
+            if (left <= len || i == path.size - 2) {
+                val k = if (len <= 0f) 1f else (left / len).coerceIn(0f, 1f)
+                return (a.x + (b.x - a.x) * k) to (a.y + (b.y - a.y) * k)
+            }
+            left -= len
+        }
+        return path.last().x.toFloat() to path.last().y.toFloat()
     }
+    private fun segLength(a: Pos, b: Pos): Float { val dx = (b.x - a.x).toFloat(); val dy = (b.y - a.y).toFloat(); return sqrt(dx * dx + dy * dy) }
+    /** The length of a path of cells, in inches (one cell is 1"). */
+    fun pathLength(path: List<Pos>): Float = (0 until path.size - 1).sumOf { segLength(path[it], path[it + 1]).toDouble() }.toFloat()
 
     /** How a kind of travel eases: a Dash bursts away, a Charge builds up speed, a Retreat is wary, a Move is steady. */
     fun travelEase(kind: String, t: Float): Float = when (kind) {

@@ -8,7 +8,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroidSize
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -187,9 +193,38 @@ internal fun HdBoardPane(
                     }
                 }
                 .pointerInput(board) {
-                    detectTransformGestures { _, pan, zoom, _ ->
-                        glideJob?.cancel()      // the player's hand wins over a glide (APP-32)
-                        tc = tc.panned(pan.x.toDouble(), pan.y.toDouble(), size.height.toDouble()).zoomedBy(zoom.toDouble())
+                    // pan and pinch as before (detectTransformGestures' own steps), plus APP-46: a two-finger twist turns the table freely while the
+                    // fingers are down and settles on the nearest 45° step when they lift
+                    awaitEachGesture {
+                        var rotation = 0f; var zoom = 1f; var pan = Offset.Zero; var pastSlop = false; var twisted = false
+                        val slop = viewConfiguration.touchSlop
+                        awaitFirstDown(requireUnconsumed = false)
+                        do {
+                            val ev = awaitPointerEvent()
+                            val canceled = ev.changes.any { it.isConsumed }
+                            if (!canceled) {
+                                val zc = ev.calculateZoom(); val rc = ev.calculateRotation(); val pc = ev.calculatePan()
+                                if (!pastSlop) {
+                                    zoom *= zc; rotation += rc; pan += pc
+                                    val cs = ev.calculateCentroidSize(useCurrent = false)
+                                    if (kotlin.math.abs(1 - zoom) * cs > slop || kotlin.math.abs(rotation * Math.PI.toFloat() * cs / 180f) > slop || pan.getDistance() > slop) pastSlop = true
+                                }
+                                if (pastSlop) {
+                                    if (zc != 1f || pc != Offset.Zero || rc != 0f) {
+                                        glideJob?.cancel()      // the player's hand wins over a glide (APP-32)
+                                        var c = tc.panned(pc.x.toDouble(), pc.y.toDouble(), size.height.toDouble()).zoomedBy(zc.toDouble())
+                                        if (rc != 0f && ev.changes.count { it.pressed } >= 2) { c = c.twisted(-rc.toDouble()); twisted = true }
+                                        tc = c
+                                    }
+                                    ev.changes.forEach { if (it.positionChanged()) it.consume() }
+                                }
+                            }
+                        } while (!canceled && ev.changes.any { it.pressed })
+                        if (twisted) scope.launch {
+                            tc = tc.settled()
+                            val spin = Animatable(tc.spinDeg.toFloat())
+                            spin.animateTo(0f, tween(300, easing = FastOutSlowInEasing)) { tc = tc.copy(spinDeg = value.toDouble()) }
+                        }
                     }
                 }
                 .pointerInput(board) {

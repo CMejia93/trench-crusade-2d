@@ -439,3 +439,10 @@ From: the APP-7 G6/G2 commit.
 5. (G5) Cast Raining Blood (cost 1) with three enemies within 18". Expect: a "RAINING BLOOD" screen with the nearest ticked; tap another instead and confirm: the Blood Marker goes on the one you chose.
 6. (G5) Rend the World with 3 Sin Markers through two enemies. Expect: after the roll a "REND THE WORLD" screen with one row per D6 and the automatic pairing selected; tapping a model on another die swaps the two; the button needs one die on the caster; the markers land as you paired them.
 
+### APP-47 step 1, APP-45 steps 1-2, APP-46 (2026-12-13)
+1. Start a match: the map fills the screen at once (no side panels); ☰ opens the game panel, and it opens by itself on your choices. Options > "Full-screen map (tactical HUD)" off brings the classic panels back.
+2. Make any roll (a Dash, a shot): its card shows at the bottom of the map for about 3.5 s; a tap hides it. The full list is in the drawer's log tab.
+3. In 3D, Move a model round a wall corner: the standee walks the whole path, never through the wall, and the next choice still comes back after a short beat.
+4. A long straight Move and a short zig-zag Move: the walking pace looks the same (time goes by distance now); a 6" move takes about 1 s.
+5. Undo right after a Move in 3D: the standee goes back at once instead of finishing the walk.
+6. In 3D, put two fingers (thumbs) on the table and twist: the table turns with them; let go and it settles on the nearest 45° view (a twist under about 12° springs back). Check the turn goes the way your fingers do; if it is reversed, say so (one sign to flip). Pinch-zoom and pan still work, and a pinch does not turn it.

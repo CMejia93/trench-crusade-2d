@@ -583,6 +583,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).clickable { drawer = true }.padding(horizontal = 8.dp, vertical = 5.dp))
             }
             Row(Modifier.align(Alignment.BottomEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { tools() }
+            // APP-47: the right-hand roll column is gone in the HUD; the newest roll shows as a card at the bottom for a few seconds (tap to dismiss),
+            // the whole history stays in the drawer's log tab
+            RollToast(view, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).width(240.dp))
             if (drawer) side(Modifier.align(Alignment.TopStart).padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else 0.55f).background(P.bg.copy(alpha = 0.97f)))
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())
@@ -593,6 +596,21 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             side(Modifier.weight(1f).fillMaxWidth())
         }
     }
+}
+
+/** APP-47: the newest roll as a card over the bottom of the map for 3.5 s; a tap hides it. Shown once per roll. */
+@Composable
+private fun RollToast(view: ViewState, modifier: Modifier) {
+    val last = view.rolls.lastOrNull()
+    var shown by remember { mutableStateOf<tc.engine.sim.RollEvent?>(null) }
+    LaunchedEffect(view.rolls.size) {
+        if (last == null) return@LaunchedEffect
+        shown = last
+        kotlinx.coroutines.delay(3500)
+        if (shown === last) shown = null
+    }
+    val e = shown ?: return
+    Box(modifier.alpha(0.95f).clickable { shown = null }) { RollCard(e, view) }
 }
 
 /** A move the player has picked but not yet confirmed. */
