@@ -88,11 +88,13 @@ fun GameState.leechPenalty(e: ModelState): Int {
 /** Lanx Ciborum Exquisitorum: a model without BLACK GRAIL or DEMONIC within 8" of an enemy's bearer makes its Success Rolls Risky. */
 private fun GameState.lanxCarriers(side: Int) = models.filter { it.side == side && it.onTable && it.alive && data.gearOf(it.def).any { g -> g.id == "lanx-ciborum-exquisitorum" } }
 private fun GameState.lanxAffects(m: ModelState) = "DEMONIC" !in m.def.keywords && "BLACK GRAIL" !in m.def.keywords
-fun GameState.lanxRisky(m: ModelState) = (lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) }) || guidanceRisky(m)
+fun GameState.lanxRisky(m: ModelState) = (lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) }) || guidanceRisky(m) || buzzingRisky(m)
+/** Maddening Buzzing (Herald of Beelzebub, Black Grail p.14): enemy Success Rolls within 8" of the Herald become Risky. */
+fun GameState.buzzingRisky(m: ModelState) = models.any { it.side != m.side && it.alive && it.onTable && "maddening-buzzing" in it.def.abilities && within(it, m, 8) }
 /** Guidance (Procession of the Blessed Flock, p.44): a Lazarist Communicant that Activated more than 6" from every friendly Lazarist Castigator makes its Success Rolls Risky in that Activation. */
 fun GameState.guidanceRisky(m: ModelState) = guidanceId == m.id && m.id == active?.id
 /** A Success Roll the Lanx made Risky has failed: the activation ends. */
-internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { val why = if (guidanceRisky(m)) "Guidance" else "Irresistible Delights"; endAct(EndReason.RISKY_FAILED, why); note("  $why: the failed Success Roll was Risky; ${name(m)}'s activation ends") } }
+internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { val why = if (guidanceRisky(m)) "Guidance" else if (buzzingRisky(m) && !(lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) })) "Maddening Buzzing" else "Irresistible Delights"; endAct(EndReason.RISKY_FAILED, why); note("  $why: the failed Success Roll was Risky; ${name(m)}'s activation ends") } }
 /**
  * Irresistible Delights: when a bearer activates, every other model within 8" without BLACK GRAIL or DEMONIC makes a forced move of 3" straight toward it, nearest first
  * (free strikes as for any forced move). Climbs of more than 1" and drops stop the move; Dangerous ground and Diving Charges are not simulated.
@@ -379,6 +381,15 @@ internal fun GameState.courtSide(side: Int) = models.any { it.side == side && it
  * Places `n` Blood Markers on `t`. Court warband rules (1.1): Mortal Suffering - a DEMONIC attacker that would deal a Blood Marker
  * to an enemy takes a Sin Marker instead; Perversion of God's Law - a DEMONIC model with Sin Markers may lose one instead of a Blood Marker.
  */
+/** An Injury Roll's markers: Infection Markers for an attack with the INFECTION MARKERS keyword, otherwise Blood Markers. */
+fun GameState.placeMarkers(t: ModelState, n: Int, by: ModelState?, infection: Boolean) = if (infection) addInfection(t, n) else addBlood(t, n, by)
+
+/** INFECTION MARKERS (Black Grail compendium p.6): placed like Blood Markers, up to 6. Rules that stop Blood Markers do not stop them. */
+fun GameState.addInfection(t: ModelState, n: Int) {
+    if (n <= 0) return
+    t.infection = minOf(6, t.infection + n); note("  ${name(t)} gains $n Infection Marker(s) (${t.infection})")
+}
+
 fun GameState.addBlood(t: ModelState, n0: Int, by: ModelState? = null) {
     // Berserker (Éire Rangers): Blood Markers are never placed on the model under any circumstances.
     if ("berserker" in t.def.abilities) { if (n0 > 0) note("  Berserker: no Blood Markers are placed on ${name(t)}"); return }

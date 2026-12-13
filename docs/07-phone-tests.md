@@ -393,3 +393,10 @@ From: the SIM-15 batch 1 commit.
 3. Naval Raiders: give an Anointed Heretic Raider a Shark Tooth Talisman and fight next to a bloodied model. Expect: log "invokes a Blood Frenzy", +1 DICE in the preview; only once per game.
 4. Leviathan Shoal: an Anointed kills an enemy in melee. Expect: log "Chosen Sons", the model is TOUGH afterwards.
 
+### SIM-13 (batch 1): Infection Markers
+From: the SIM-13 batch 1 commit.
+1. Play a Black Grail warband with a Plague Blade or Putrid Shotgun and wound an enemy. Expect: a green ☣ pill on the enemy instead of 🩸; the log says Infection Marker.
+2. Let that enemy Activate. Expect: one more ☣ (log: the infection spreads).
+3. Activate an enemy next to a Grail Hound. Expect: it gains ☣ first.
+4. When your models are within 8" of a Herald with Maddening Buzzing, the roll preview marks their Success Rolls Risky.
+

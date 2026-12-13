@@ -53,7 +53,8 @@ Requirement: at least 1 Lord of Tumours or 1 Plague Knight; with a Lord, at most
 ## Result
 - Built as its own faction "Black Grail" (tag GRAIL); fixed attacks (Crushing Blows, the Thrall, Herald and Hound attacks) are INNATE `ABILITY-ATTACK` weapons like the War Wolf's; the Gluttonous Arsenal is two fixed INNATE weapon profiles (melee and 16").
 - Simulated: Undead Fortitude, Corpulent, Overwhelming Horde, Frightening Speed (Dash), Compound Eyes Helmet, Grail Devotees, all weapon profiles.
-- Not simulated: INFECTION MARKERS (every rule that places or spends them), Terrifying, Beelzebub's Touch, Bodyguard, Parasite Host, Power of the Black Grail, Self Sacrifice, Terrifying Hallucinations, Maddening Buzzing, Disease Carrier, Plague Almoner, Bolgias Gut, Tapeworm Throng, Leech Grip's Retreat marker, the Amalgam's Absorb, Trample, Unstoppable and Curse on Creation, Bombardment Horde's BLAST option.
+- Simulated by SIM-13 batch 1: INFECTION MARKERS (placement by the INFECTION MARKERS keyword, Semi-Sentient Bullets on a Critical, Infested Carcasses; spread at Activation; spent with Blood Markers, Blood first; 6 of each; Bloodletting on the 6th of either), Terrifying, Beelzebub's Touch, Parasite Host, Maddening Buzzing, Disease Carrier.
+- Not simulated: Bodyguard, Power of the Black Grail, Self Sacrifice, Terrifying Hallucinations, Plague Almoner, Bolgias Gut, Tapeworm Throng, Leech Grip's Retreat marker, the Amalgam's Absorb, Trample, Unstoppable and Curse on Creation, Bombardment Horde's BLAST option.
 
 ## Dirge of the Lost Hegemon (prompt 15, pp.17-18), variant id `dirge`
 

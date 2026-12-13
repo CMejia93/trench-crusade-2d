@@ -907,11 +907,11 @@
   },
   "terrifying": {
    "name": "Terrifying",
-   "text": "Black Grail (p.6): the opponent adds -1 DICE to Morale Checks unless its Faction Keyword is THE COURT or BLACK GRAIL. Not simulated."
+   "text": "Black Grail (p.6): the opponent adds -1 DICE to Morale Checks unless its Faction Keyword is THE COURT or BLACK GRAIL."
   },
   "beelzebubs-touch": {
    "name": "Beelzebub's Touch",
-   "text": "Lord of Tumours (p.10): a Melee Attack that places BLOOD or INFECTION MARKERS places 1 extra INFECTION MARKER. Not simulated."
+   "text": "Lord of Tumours (p.10): a Melee Attack that places BLOOD or INFECTION MARKERS places 1 extra INFECTION MARKER."
   },
   "bodyguard-grail": {
    "name": "Bodyguard",
@@ -919,7 +919,7 @@
   },
   "parasite-host": {
    "name": "Parasite Host",
-   "text": "Corpse Guard (p.12): a Melee Attack that places markers lets it remove 1 of its own BLOOD or INFECTION MARKERS. Not simulated."
+   "text": "Corpse Guard (p.12): a Melee Attack that places markers lets it remove 1 of its own BLOOD or INFECTION MARKERS (an INFECTION MARKER first)."
   },
   "overwhelming-horde": {
    "name": "Overwhelming Horde",
@@ -927,11 +927,11 @@
   },
   "infected-proboscis": {
    "name": "Infected Proboscis",
-   "text": "Herald of Beelzebub (p.14): melee without a Melee Weapon, with INFECTION MARKERS (markers not simulated)."
+   "text": "Herald of Beelzebub (p.14): melee without a Melee Weapon, with INFECTION MARKERS."
   },
   "disease-carrier": {
    "name": "Disease Carrier",
-   "text": "Grail Hound (p.15): an enemy Activated within 1\" gains 1 INFECTION MARKER. Not simulated."
+   "text": "Grail Hound (p.15): an enemy Activated within 1\" gains 1 INFECTION MARKER."
   },
   "frightening-speed": {
    "name": "Frightening Speed",
@@ -963,11 +963,11 @@
   },
   "maddening-buzzing": {
    "name": "Maddening Buzzing",
-   "text": "Herald of Beelzebub (p.14, up to 1): enemy Success Rolls within 8\" become Risky. Not simulated."
+   "text": "Herald of Beelzebub (p.14, up to 1): enemy Success Rolls within 8\" become Risky."
   },
   "infested-carcasses": {
    "name": "Infested Carcasses",
-   "text": "Grail Hound (p.15): +5 to give its Melee Attacks the INFECTION MARKERS Keyword. Not simulated."
+   "text": "Grail Hound (p.15): +5 to give its Melee Attacks the INFECTION MARKERS Keyword."
   },
   "bombardment-horde": {
    "name": "Vile Corpus: Bombardment Horde",

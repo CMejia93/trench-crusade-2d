@@ -133,6 +133,10 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     require(m.alive && (!m.activated || m.deferred)) { "model cannot activate" }
     m.deferred = false
     if (m.sacrament != null) m.sacramentLive = true
+    // The Infection Spreads (Black Grail compendium p.6): a model Activating with Infection Markers gains 1 more before anything else
+    if (m.infection > 0 && m.infection < 6) { m.infection++; note("The infection spreads: ${name(m)} gains an Infection Marker (${m.infection})") }
+    // Disease Carrier (Grail Hound, Black Grail p.15): an enemy Activated within 1" of a Grail Hound gains 1 Infection Marker before its Actions
+    if (models.any { it.side != m.side && it.alive && it.onTable && "disease-carrier" in it.def.abilities && near(it, m) }) { note("Disease Carrier: ${name(m)} Activates next to a Grail Hound"); addInfection(m, 1) }
     guidanceId = if ("shepherds-and-lambs" in m.def.abilities && models.none { it.side == m.side && it.alive && it.onTable && it.def.id == "lazarist-castigator" && within(it, m, 6) }) m.id else -1
     if (guidanceId == m.id) note("Guidance: ${name(m)} is far from its Castigators; its Success Rolls are Risky this Activation")
     lastSide = m.side
@@ -592,7 +596,9 @@ private fun GameState.endOfGame() {
 fun GameState.moraleDice(s: Int): Int {
     val leader = models.any { it.side == s && it.status == Status.ACTIVE && isLeader(it) }
     val philosophy = models.any { it.side == s && it.status == Status.ACTIVE && hasKit(it, "secret-philosophy") }
-    return (if (leader) 1 else 0) + (if (models.any { it.side == s && "brave" in it.def.abilities }) 1 else 0) + (if (philosophy) 1 else 0) + whipDice[s]
+    // Terrifying (Black Grail p.6): -1 DICE to the opponent's Morale Checks unless its Faction Keyword is THE COURT or BLACK GRAIL
+    val terrified = models.any { it.side != s && "terrifying" in it.def.abilities } && models.none { it.side == s && (it.def.faction == "Court" || it.def.faction == "Black Grail") && !it.def.keywords.contains("MERCENARY") }
+    return (if (leader) 1 else 0) + (if (models.any { it.side == s && "brave" in it.def.abilities }) 1 else 0) + (if (philosophy) 1 else 0) + whipDice[s] - (if (terrified) 1 else 0)
 }
 
 private fun GameState.morale(rng: Rng) {

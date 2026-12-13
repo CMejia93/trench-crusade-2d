@@ -113,7 +113,7 @@ fun GameState.explainAction(m: ModelState, a: Action.Cast, r: ActionRoll): tc.en
     fixedTestParts(m).forEach { (l, n) -> lines += diceLine(l, n, m.def.name) }
     val net = (r.parts + fixedTestParts(m)).sumOf { it.second }
     fun info(s: String) = tc.engine.rules.ExplainLine(s, m.def.name, null, tc.engine.rules.Kind.INFO)
-    if (m.blood > 0) lines += info("Your opponent may spend this model's ${m.blood} Blood Marker(s) for -1 DICE each (not counted in the chance)")
+    if (m.markers > 0) lines += info("Your opponent may spend this model's ${m.markers} Blood/Infection Marker(s) for -1 DICE each (not counted in the chance)")
     if (m.blessing > 0) lines += info("You may spend Blessing Markers for +1 DICE each (not counted in the chance)")
     if (m.id == active?.id && blackHeartSin(m) > 0) lines += info("Black Heart: you may pay 1 Sin Marker for +1 DICE (not counted in the chance)")
     val lanx = !r.risky && lanxRisky(m)

@@ -313,7 +313,7 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
     val cap = if (rep == null) 0 else bloodSpendCap(m, w, rep, spec)
     if (rep != null && cap > 0) {
         val j = (forcedBloodSpend(m, rep, cap) ?: choosers[rep.side]?.spendOnAttackRoll(this, m, w, rep, resolved) ?: 0).coerceIn(0, cap)
-        if (j > 0) { m.blood -= j; net -= j; note("  the opposing side spends $j of ${name(m)}'s Blood Markers: -$j to hit"); rollNote("Blood Markers spent by the defending side", m.def.name, -j) }
+        if (j > 0) { m.spendMarkers(j); net -= j; note("  the opposing side spends $j of ${name(m)}'s Blood Markers: -$j to hit"); rollNote("Blood Markers spent by the defending side", m.def.name, -j) }
     }
     net = blackHeart(m, net, false, title)
     val acediaHit = acediaActive && m.id == active?.id
@@ -442,7 +442,7 @@ internal fun GameState.envious(a: ModelState, w: WeaponDef) =
  * 0 when there is no roll, the target is a friend, the attacker holds none, Envious or Absolute Faith forbids it; at most 6. The resolver and the prompt both use it.
  */
 fun GameState.bloodSpendCap(a: ModelState, w: WeaponDef, t: ModelState, spec: tc.engine.dice.AttackSpec): Int =
-    if (spec.autoHit || t.side == a.side || a.blood <= 0 || envious(a, w) || ("absolute-faith" in a.def.abilities && w.kind == WeaponKind.RANGED)) 0 else minOf(6, a.blood)
+    if (spec.autoHit || t.side == a.side || a.markers <= 0 || envious(a, w) || ("absolute-faith" in a.def.abilities && w.kind == WeaponKind.RANGED)) 0 else minOf(6, a.markers)
 
 /** Overindulgence (Gluttony, p.33): a side that spends Blood Markers next to enemy models must spend as many as it can. Null when the side chooses. */
 internal fun GameState.forcedBloodSpend(a: ModelState, t: ModelState, cap: Int): Int? = if (sideHas(t.side, "overindulgence")) cap else null
@@ -494,7 +494,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     val bloodCap = if (skipHit) 0 else bloodSpendCap(a, w, t, spec)
     if (bloodCap > 0) {
         val j = (forcedBloodSpend(a, t, bloodCap) ?: choosers[t.side]?.spendOnAttackRoll(this, a, w, t, resolved) ?: 0).coerceIn(0, bloodCap)
-        if (j > 0) { a.blood -= j; hitNet -= j; note("  ${name(t)}'s side spends $j of ${name(a)}'s Blood Markers: -$j to hit"); rollNote("Blood Markers spent by the defending side", a.def.name, -j) }
+        if (j > 0) { a.spendMarkers(j); hitNet -= j; note("  ${name(t)}'s side spends $j of ${name(a)}'s Blood Markers: -$j to hit"); rollNote("Blood Markers spent by the defending side", a.def.name, -j) }
     }
     if (!spec.autoHit && !skipHit) hitNet = blackHeart(a, hitNet, false, "${w.name} -> ${t.def.name}")
     val acediaHit = !spec.autoHit && !skipHit && acediaActive && a.id == active?.id
@@ -582,14 +582,14 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     val bloodAtHit = t.blood
     // The attacking side may spend the target's Blood Markers for +INJURY DICE or a Bloodbath Roll.
     var spend = InjurySpend.NONE
-    if (!friendly && t.blood > 0) {
-        val q = if (sideHas(a.side, "overindulgence")) InjurySpend(extraDice = t.blood) else choosers[a.side]?.spendOnInjury(this, a, w, t, resolved, critical) ?: InjurySpend.NONE
+    if (!friendly && t.markers > 0) {
+        val q = if (sideHas(a.side, "overindulgence")) InjurySpend(extraDice = t.markers) else choosers[a.side]?.spendOnInjury(this, a, w, t, resolved, critical) ?: InjurySpend.NONE
         val need = if (q.bloodbath) bloodbathCost(t, a) else 0
-        if (q.extraDice >= 0 && need + q.extraDice <= t.blood) spend = q
+        if (q.extraDice >= 0 && need + q.extraDice <= t.markers) spend = q
     }
     val bloodbath = spend.bloodbath
     if (bloodbath || spend.extraDice > 0) {
-        t.blood -= (if (bloodbath) bloodbathCost(t, a) else 0) + spend.extraDice
+        t.spendMarkers((if (bloodbath) bloodbathCost(t, a) else 0) + spend.extraDice)
         note("  spends target's Blood Markers: ${if (bloodbath) "Bloodbath Roll" else ""}${if (spend.extraDice > 0) " +${spend.extraDice} injury dice" else ""}")
     }
     var dice = spec.injDice + (if (critical) spec.critBonus else 0) + spend.extraDice
@@ -642,6 +642,10 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     if (scourgeMinor && outcome == InjuryOutcome.MINOR_HIT) { outcome = InjuryOutcome.NO_EFFECT; note("  The Minor Hit counts as No Effect") }
     val injStep = injuryStep(dice, injMod, bloodbath, injRolled)
     val bloodBefore = t.blood
+    val infectionBefore = t.infection
+    // INFECTION MARKERS (Rulebook p.26, keyword): the Injury Roll places Infection Markers instead of Blood Markers
+    val infects = "INFECTION MARKERS" in w.tags || (w.id == "infested-rifle" && critical) || (w.kind == WeaponKind.MELEE && "infested-carcasses" in a.def.abilities)
+    if (infects && "INFECTION MARKERS" !in w.tags) note(if (w.id == "infested-rifle") "  Semi-Sentient Bullets: the Critical Success gives the Injury Roll INFECTION MARKERS" else "  Infested Carcasses: INFECTION MARKERS")
     var spellLabel: String? = null
     if (!friendly && (outcome == InjuryOutcome.DOWN || outcome == InjuryOutcome.OUT_OF_ACTION) && "oracle-beast-cloak" in t.def.abilities &&
         t.oracleTurn != turn && payBlood(3, t.side)) {
@@ -675,8 +679,8 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     when (outcome) {
         InjuryOutcome.NO_EFFECT -> {}
         // Agonising Injuries (Torture Instrument) double the Blood Markers the roll causes
-        InjuryOutcome.MINOR_HIT -> addBlood(t, if (spec.agonising) 2 else 1, a)
-        InjuryOutcome.DOWN -> { addBlood(t, (if (t.status == Status.DOWN) 2 else 1) * (if (spec.agonising) 2 else 1), a); if (!stayUp) t.status = Status.DOWN }
+        InjuryOutcome.MINOR_HIT -> placeMarkers(t, if (spec.agonising) 2 else 1, a, infects)
+        InjuryOutcome.DOWN -> { placeMarkers(t, (if (t.status == Status.DOWN) 2 else 1) * (if (spec.agonising) 2 else 1), a, infects); if (!stayUp) t.status = Status.DOWN }
         InjuryOutcome.OUT_OF_ACTION -> {
             t.status = Status.OUT
             // Usurper's Saw-Wire, Bitterly Unsatisfying: taking an enemy Out of Action with De-Coronate places 2 Sin Markers next to the attacker.
@@ -705,6 +709,13 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
             if (w.kind == WeaponKind.RANGED && "ELITE" in t.def.keywords && ctx.range == RangeBand.LONG && ctx.targetInCover) deed(a.side, "Sniper")
             }
         }
+    }
+    val markersPlaced = (t.blood - bloodBefore) + (t.infection - infectionBefore) > 0
+    // Beelzebub's Touch (Lord of Tumours, Black Grail p.10): a Melee Attack that places markers places 1 extra Infection Marker
+    if (w.kind == WeaponKind.MELEE && markersPlaced && t.alive && "beelzebubs-touch" in a.def.abilities) { note("  Beelzebub's Touch"); addInfection(t, 1) }
+    // Parasite Host (Corpse Guard, Black Grail p.12): its Melee Attack placing markers lets it remove 1 of its own (an Infection Marker first: it spreads)
+    if (w.kind == WeaponKind.MELEE && markersPlaced && a.alive && "parasite-host" in a.def.abilities && a.markers > 0) {
+        if (a.infection > 0) a.infection-- else a.blood--; note("  Parasite Host: ${name(a)} removes one of its own markers")
     }
     // Rune of Mammon (Coin Hammer, Avarice): an Injury Roll that placed Blood Markers gives the wielder a Blessing Marker
     if (w.id == "coin-hammer" && t.blood > bloodBefore && a.alive) { addBlessing(a); note("  Rune of Mammon: ${name(a)} gains a Blessing Marker (${a.blessing})") }
@@ -770,7 +781,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         a.status = Status.OUT; a.freed = true
         note("  ${name(a)} has won its freedom (Law of Hell) and leaves the game")
     }
-    if (t.alive && t.side != a.side && bloodBefore < 6 && t.blood >= 6) deed(a.side, "Bloodletting")
+    if (t.alive && t.side != a.side && ((bloodBefore < 6 && t.blood >= 6) || (infectionBefore < 6 && t.infection >= 6))) deed(a.side, "Bloodletting")
     run {
         val toughNote = if (r.outcome == InjuryOutcome.OUT_OF_ACTION && outcome == InjuryOutcome.DOWN) "TOUGH: OUT -> DOWN" else null
         val label = spellLabel ?: toughNote ?: injStep.verdict

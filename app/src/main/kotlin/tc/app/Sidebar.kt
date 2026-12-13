@@ -1032,6 +1032,7 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
                 else -> Pill("♥", P.moss)
             }
             if (m.blood > 0) Pill("🩸${m.blood}", P.crimson)
+            if (m.infection > 0) Pill("☣${m.infection}", P.moss)
             if (m.sin > 0) Pill("☠${m.sin}", P.gold)
             if (m.blessing > 0) Pill("✦${m.blessing}", Color(0xFFFFE9A0))
             if (m.tough) Pill(if (m.toughUsed) "✚ used" else "✚ Tough", if (m.toughUsed) P.ash else P.moss)

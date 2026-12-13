@@ -2597,7 +2597,7 @@
    "lore": "An enormous axe eternally covered with the corruption and filth of Beelzebub.",
    "rules": [
     {
-     "name": "Infection Markers (not simulated)",
+     "name": "Infection Markers",
      "text": "Injury Rolls for this weapon place INFECTION MARKERS instead of BLOOD MARKERS."
     }
    ]
@@ -2611,7 +2611,7 @@
    "lore": "Carrying the viral strain of Beelzebub himself.",
    "rules": [
     {
-     "name": "Infection Markers (not simulated)",
+     "name": "Infection Markers",
      "text": "Injury Rolls for this weapon place INFECTION MARKERS instead of BLOOD MARKERS."
     }
    ]
@@ -2637,7 +2637,7 @@
    "lore": "Tainted, semi-sentient bullets.",
    "rules": [
     {
-     "name": "Semi-Sentient Bullets (not simulated)",
+     "name": "Semi-Sentient Bullets",
      "text": "On a Critical Success the Injury Roll has the INFECTION MARKERS Keyword."
     }
    ]
@@ -2673,7 +2673,7 @@
    "lore": "Nicknamed \"blunderpus\" by the New Antioch troops.",
    "rules": [
     {
-     "name": "Infection Markers (not simulated)",
+     "name": "Infection Markers",
      "text": "Injury Rolls for this weapon place INFECTION MARKERS instead of BLOOD MARKERS."
     }
    ]

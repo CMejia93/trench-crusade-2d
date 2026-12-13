@@ -40,6 +40,13 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     var avoidId = -1
     var status = Status.ACTIVE
     var blood = 0
+    /** INFECTION MARKERS (Black Grail compendium p.6): up to 6 beside up to 6 Blood Markers; spent like Blood Markers (both kinds may be combined);
+     *  one more is placed whenever the model Activates with any. Rules that remove Blood Markers do not remove them unless they say so. */
+    var infection = 0
+    /** Blood and Infection Markers the opponent can spend on this model's rolls. */
+    val markers get() = blood + infection
+    /** Spends [n] markers: Blood Markers first, so the Infection Markers stay and keep spreading (the spender's best choice). */
+    fun spendMarkers(n: Int) { val b = minOf(n, blood); blood -= b; infection = maxOf(0, infection - (n - b)) }
     /** SIN MARKERS (1.1): spent by friendly Court spells; only DEMONIC models gain them. */
     var sin = 0
         set(v) { field = minOf(6, v) }   // no model can have more than 6 SIN MARKERS
@@ -636,6 +643,7 @@ class GameState(
             else if (!standsClear(m)) v += "${name(m)}'s base reaches into terrain at ${m.at}"
             if (!seen.add(m.pos)) v += "two models share ${m.pos}"
             if (m.blood !in 0..6) v += "${name(m)} has ${m.blood} Blood Markers"
+            if (m.infection !in 0..6) v += "${name(m)} has ${m.infection} Infection Markers"
         }
         return v
     }

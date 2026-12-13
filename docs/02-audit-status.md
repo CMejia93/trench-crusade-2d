@@ -20,7 +20,7 @@
 | Movement and measuring (Rulebook pp.15-26) | Done (plan ee14c50, P1 20d8dcb, P2 9682d1c, P3 3ab2209 + 883e0ba, P4 384fe9c, P5 232ce69 + 0e2819b + 22e819d, P6 d71fbbd) | `docs/tabletop-movement-v1.1.md` | Tabletop measuring replaces the cell grid: every model stands on a real point (hundredths of an inch), bases fit the terrain and touch, never overlap; distances base to base with height; moves any angle; jumping gaps (p.20); Line of Sight from eyes to body, partial LoS and Cover (pp.15, 19). Both views draw models at their spot, a ghost base is dragged with a ruler, reach regions are one shape. The old grid mode is gone. Speed 1.17x/1.73x of the grid (budget 2x). |
 
 ## Known gaps in audited factions (rules the builder prices or validates but the simulator does not apply)
-- General: INFECTION MARKERS; Patron Skills (Dragonslayer, Followers of Saint Patrick).
+- General: Patron Skills (Dragonslayer, Followers of Saint Patrick).
 - New Antioch: Rampant Charge (IGNORE DEFENDED OBSTACLE: obstacles are never defended); Cold Steel discount only in the warband total; Specialist Force campaign parts; Flanking ignores a Scenario that makes Infiltrators deploy normally.
 - Sultanate: Killing Squad and Enslaved Mind (Fireteam assignment), Secret Paths, Cartography, Chemistry, Takwin secrets, Bow of Alamut slipstream, Grand Cannon battery, Anqa Guard, Explosive Charges, Slashing Attack Dash retreat.
 - Prussia: the Trench Companion export names the Hauptmann, Stosstruppen and Prussian Yeomen by their New Antioch entries (Builder, game and log use the Prussian names since BUILDER-8); incendiary price 15 now in each model's price too (BUILDER-9).
@@ -31,7 +31,7 @@
 - Procession: Broken on the Wheel (as Trench Pilgrims).
 - Heretic Legions: Puppet Master, Hide, Chattel; Ghosts: Sarcophagus Mine trigger, 3" Dash, Death From On High; Avarice: Price of Greed, Golden Calf Altar, Standard of Mammon, Target of Wrath, Worship Mammon.
 - Heretic Naval Raiders: Puppet Master, Fade, Abyssal Armour in water, Infernal Mine; Choir: Dread Harmony. Campaign Tormentor Chains (3 Glory, L2) not in the data.
-- Black Grail: INFECTION MARKERS and every rule that places or spends them (Plague Blade, Beelzebub's Axe, Putrid Shotgun, Semi-Sentient Bullets, Self Sacrifice, Beelzebub's Touch, Parasite Host, Disease Carrier, Infested Carcasses, Bolgias Gut, Hegemon's Will, Broken Crown); Terrifying, Bodyguard, Power of the Black Grail, Terrifying Hallucinations, Maddening Buzzing, Plague Almoner, Tapeworm Throng, Leech Grip retreat marker, Amalgam Absorb/Trample/Unstoppable/Curse on Creation, Bombardment Horde BLAST.
+- Black Grail: Self Sacrifice, Bolgias Gut, Hegemon's Will, Broken Crown (INFECTION MARKERS themselves and the rules that place them are simulated, SIM-13 batch 1); Bodyguard, Power of the Black Grail, Terrifying Hallucinations, Plague Almoner, Tapeworm Throng, Leech Grip retreat marker, Amalgam Absorb/Trample/Unstoppable/Curse on Creation, Bombardment Horde BLAST.
 
 ## Book inconsistencies decided in favour of the Rulebook or the sister book
 - Prussia Blitzkrieg sample Feldkaplan: Pistol + SMG is 3 hands (rejected).

@@ -167,12 +167,15 @@
     },
     {
      "name": "Infection Markers",
-     "text": "Placed like BLOOD MARKERS, they spread by 1 at each Activation and can be spent like BLOOD MARKERS (p.6). Not simulated: weapons that place them place nothing.",
-     "sim": false
+     "text": "Placed like BLOOD MARKERS (up to 6 beside up to 6 BLOOD MARKERS), 1 more each time the model Activates, spent like BLOOD MARKERS and combined with them (p.6)."
     },
     {
      "name": "Terrifying",
-     "text": "The opponent adds -1 DICE to Morale Checks unless it is THE COURT or BLACK GRAIL (p.6). Not simulated.",
+     "text": "The opponent adds -1 DICE to Morale Checks unless it is THE COURT or BLACK GRAIL (p.6)."
+    },
+    {
+     "name": "Not simulated",
+     "text": "Bodyguard, Power of the Black Grail, Self Sacrifice, Terrifying Hallucinations, Plague Almoner, Bolgias Gut, Tapeworm Throng, Leech Grip, the Amalgam rules, Bombardment Horde BLAST, Hegemon's Will.",
      "sim": false
     },
     {

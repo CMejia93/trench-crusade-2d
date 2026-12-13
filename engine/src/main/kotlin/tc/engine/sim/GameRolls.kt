@@ -33,12 +33,12 @@ private fun GameState.wantsBlackHeart(m: ModelState, dice: Int, risky: Boolean, 
 
 /** The opponent's window to spend `m`'s Blood Markers (-1 DICE each) on a Success Roll for `m` that is not an attack on a model (attacks have their own step). Returns the dice left. */
 private fun GameState.bloodOnTest(m: ModelState, dice: Int, what: String): Int {
-    if (m.blood <= 0) return dice
+    if (m.markers <= 0) return dice
     if (what == "TORTURE" && "mutual-satisfaction" in m.def.abilities) return dice   // Mutual Satisfaction: its Blood Markers cannot add -DICE to a Torture roll
     val cap = 6
-    val j = (if (sideHas(1 - m.side, "overindulgence")) minOf(cap, m.blood) else choosers[1 - m.side]?.spendOnTest(this, m, dice, what) ?: 0).coerceIn(0, minOf(cap, m.blood))
+    val j = (if (sideHas(1 - m.side, "overindulgence")) minOf(cap, m.markers) else choosers[1 - m.side]?.spendOnTest(this, m, dice, what) ?: 0).coerceIn(0, minOf(cap, m.markers))
     if (j <= 0) return dice
-    m.blood -= j
+    m.spendMarkers(j)
     note("  The opponent spends $j of ${name(m)}'s Blood Markers: -$j DICE on $what")
     rollNote("Blood Markers spent by the opponent", m.def.name, -j)
     return dice - j

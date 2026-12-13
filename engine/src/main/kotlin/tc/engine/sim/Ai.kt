@@ -166,7 +166,7 @@ class HeuristicAi(val p: Personality) : Player {
         var best = 0; var bestScore = 0.0
         val spec = resolved.spec
         val baseline = value(g, target, g.cache.odds(spec), resolved.targetHasTough)
-        for (j in 1..attacker.blood) {
+        for (j in 1..minOf(6, attacker.markers)) {
             val v = value(g, target, g.cache.odds(spec.copy(hitNet = spec.hitNet - j)), resolved.targetHasTough)
             val score = (baseline - v) - j * markerWorth(g, attacker)
             if (score > bestScore) { bestScore = score; best = j }
@@ -179,7 +179,7 @@ class HeuristicAi(val p: Personality) : Player {
         var best = 0; var bestScore = 0.0
         val stake = 0.3 * g.cost(m)           // a failed roll wastes the activation
         val base = SuccessRoll.passChance(dice).toDouble()
-        for (j in 1..m.blood) {
+        for (j in 1..minOf(6, m.markers)) {
             val score = (base - SuccessRoll.passChance(dice - j).toDouble()) * stake - j * markerWorth(g, m)
             if (score > bestScore) { bestScore = score; best = j }
         }
@@ -195,8 +195,8 @@ class HeuristicAi(val p: Personality) : Player {
         val bbCost = g.bloodbathCost(target, attacker)
         for (bb in listOf(false, true)) {
             val need = if (bb) bbCost else 0
-            if (need > target.blood) continue
-            for (k in 0..(target.blood - need)) {
+            if (need > target.markers) continue
+            for (k in 0..(target.markers - need)) {
                 if (!bb && k == 0) continue
                 val v = injuryValue(g, target, dice + k, spec.injMod, bb, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt) - (need + k) * hold
                 if (v > bestScore) { bestScore = v; best = InjurySpend(k, bb) }

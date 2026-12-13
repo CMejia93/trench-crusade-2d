@@ -163,6 +163,8 @@ data class ModelView(
     val abilityInfo: List<tc.engine.data.InfoRule> = emptyList(), val keywords: List<String> = emptyList(),
     /** Where the centre of the base stands, in inches from the table's top-left corner (Rulebook p.15; `pos` is the cell under it). A view draws the base here. */
     val atX: Float = pos.x + 0.5f, val atY: Float = pos.y + 0.5f,
+    /** INFECTION MARKERS (Black Grail): spent like Blood Markers, one more each time the model Activates. */
+    val infection: Int = 0,
 ) { val alive get() = status != Status.OUT; val down get() = status == Status.DOWN }
 
 /** Everything a screen needs, copied at a moment when the game thread is paused. */
@@ -795,7 +797,7 @@ class InteractiveSession(
             g.turn, g.maxTurns, scenario.name,
             g.models.filter { !it.inside }.map {
                 ModelView(it.id, glyph(it), it.def.name, it.side == humanSide, it.pos, it.status, it.blood, it.def.move, it.activated, g.cost(it),
-                    baseMm = it.def.baseMm, entryName = g.data.models[it.def.id]?.name?.takeIf { n -> n != it.def.name }, sin = it.sin, blessing = it.blessing, tough = tc.engine.rules.Resolver.hasTough(g.data, it.def.key), weapons = g.data.weaponsOf(it.def).map { w -> w.name },
+                    baseMm = it.def.baseMm, entryName = g.data.models[it.def.id]?.name?.takeIf { n -> n != it.def.name }, sin = it.sin, blessing = it.blessing, infection = it.infection, tough = tc.engine.rules.Resolver.hasTough(g.data, it.def.key), weapons = g.data.weaponsOf(it.def).map { w -> w.name },
                     ranged = it.def.ranged, meleeDice = it.def.melee, armour = tc.engine.rules.Resolver.armourOf(g.data, it.def.key),
                     gear = g.data.gearOf(it.def).map { r -> r.name }, abilities = g.data.abilitiesOf(it.def).map { r -> r.name },
                     toughUsed = it.toughUsed, flying = g.isFlying(it), weaponInfo = g.data.weaponsOf(it.def).map { w -> w.name to w.range },
@@ -1152,14 +1154,15 @@ class InteractiveSession(
             }
 
         override fun spendOnTest(g: GameState, m: ModelState, dice: Int, what: String): Int {
-            if (!blessingPrompts || !askBloodOnTests || m.blood <= 0) return 0
-            val chances = (0..m.blood).map { tc.engine.dice.SuccessRoll.passChance(dice - it).toDouble() }
-            return ask(Prompt.SpendOnTest(m, what, dice, m.blood, chances)) { it is Int && it in 0..m.blood } as Int
+            if (!blessingPrompts || !askBloodOnTests || m.markers <= 0) return 0
+            val cap = minOf(6, m.markers)
+            val chances = (0..cap).map { tc.engine.dice.SuccessRoll.passChance(dice - it).toDouble() }
+            return ask(Prompt.SpendOnTest(m, what, dice, cap, chances)) { it is Int && it in 0..cap } as Int
         }
 
         override fun spendOnInjury(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack, critical: Boolean): InjurySpend =
-            ask(Prompt.SpendOnInjury(attacker, target, critical, target.blood, g.bloodbathCost(target, attacker))) { a ->
-                a is InjurySpend && a.extraDice >= 0 && (if (a.bloodbath) g.bloodbathCost(target, attacker) else 0) + a.extraDice <= target.blood
+            ask(Prompt.SpendOnInjury(attacker, target, critical, target.markers, g.bloodbathCost(target, attacker))) { a ->
+                a is InjurySpend && a.extraDice >= 0 && (if (a.bloodbath) g.bloodbathCost(target, attacker) else 0) + a.extraDice <= target.markers
             } as InjurySpend
     }
 }

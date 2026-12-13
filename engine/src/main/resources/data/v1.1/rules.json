@@ -4930,8 +4930,7 @@
    "name": "Terrifying",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -4939,8 +4938,7 @@
    "name": "Beelzebub's Touch",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -4957,8 +4955,7 @@
    "name": "Parasite Host",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -4982,8 +4979,7 @@
    "name": "Disease Carrier",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -5072,8 +5068,7 @@
     "ABILITY",
     "OPTION:GRAIL",
     "REQ-GRAIL:herald-of-beelzebub",
-    "LIMIT:1",
-    "UNMODELED"
+    "LIMIT:1"
    ]
   },
   {
@@ -5084,8 +5079,7 @@
     "POWER",
     "ABILITY",
     "OPTION:GRAIL",
-    "REQ-GRAIL:grail-hound",
-    "UNMODELED"
+    "REQ-GRAIL:grail-hound"
    ]
   },
   {
