@@ -1,0 +1,158 @@
+# Plans for the pending findings batch (2026-12-13)
+
+Written against commit 36692bf (read in a clone of the PC bundle). No code changed. Companion: `2026-12-13-findings-batch-chain.md` (the ranked chain and the starter blocks).
+
+**Scope.** The 16 findings left in `06-findings.md` after APP-45 closed. Six already have a plan (APP-42, APP-43, MOVE-4, MOVE-5, APP-46, APP-47: the 3D projectiles and movement plans of 2026-12-13); they are not re-planned here, but section P4 says how the new findings change them. Ten need a plan: SIM-17, SIM-18, SIM-19, SIM-21, APP-40, APP-41, BUILD-10, BUILD-11, DOCS-3, DOCS-4. SIM-20 is a decision, not a plan (P6). One new finding was found while reading: DOCS-5.
+
+## How the findings touch each other
+
+| Cluster | Findings | What ties them |
+|---|---|---|
+| Board hygiene | DOCS-5 (new), DOCS-4, DOCS-3 | Every thread reads 03 first. 06 and 03 are behind the code (MOVE-5 is built but listed nowhere), so a thread could plan or build it twice. |
+| Tooling | BUILD-11, BUILD-10, APP-41 | BUILD-11 and BUILD-10 both edit `.github/workflows/ci.yml`. APP-41 and BUILD-11 both need Python on the PC. APP-41 must land before APP-37 (New Antioch bake) and before APP-42's projectile launch frames. |
+| Markers | SIM-19 part 1, SIM-13 (backlog), SIM-19 part 2, APP-43 (finding) | SIM-19's removal half is the "left: removal of Infection Markers" already in SIM-13. Its pip half is the Infection icon APP-43 E1 already draws. Virtuous Rewards (Tabot) triggers on removed Blood **or** Infection Markers, so the removal helper must report what it removed. |
+| Prompts | SIM-18, APP-40, SIM-17 | All three change a `Prompt` card or hook in `InteractiveSession`, `Sidebar.kt` and `GameScreen.kt`. APP-28's open "prompt sheet" (H4) will later move every drawer prompt, so new cards must follow the existing card pattern and be listed for it. APP-43's effect list wants Blood Frenzy (SIM-18 decides when it is "on"). SIM-17's human screen uses MOVE-2's Deploy cells: MOVE-2 (backlog, left: `at` for Retreat and Deploy) must adapt after it. |
+| Rule data | SIM-21, DOCS-3 | Both touch the Troop Flag (HELD tag; stale "no effect in the simulator" warning). SIM-21 changes Builder validation, DOCS-3 only labels. |
+| Campaign | SIM-20, BUILD-1 (backlog) | Same group of campaign-only rules; one decision covers both. |
+
+---
+
+## P0. Board hygiene: DOCS-5, DOCS-4, DOCS-3
+
+### DOCS-5 (new): 06 and 03 are behind the code
+Checked against `git log`, `08-solved.md`, `03-backlog.md`, `07-phone-tests.md`:
+
+| ID | State at 36692bf | Action |
+|---|---|---|
+| APP-45 | Done (be3108f, 84a5e81); in 08 | Remove the 06 line (it is marked done). |
+| MOVE-5 | Ladders built (243c011). Left in the movement plan: the "every raised level has a safe way up" check on the generated tables, the ladder icon on drag routes | Entry in 08 for the ladders; the two leftovers go to 06 as findings (new IDs). |
+| MOVE-4 | Step 1 done another way (inside corners, 84a5e81). Left: `PlacementScanTest` over the generated tables; crate-stack and wreck tops need Christian's OK | Into 03 as "Done: corner ruin. Left: scan test, crate tops (needs OK)". |
+| APP-46 | Twist done (be3108f). Left: two-thumb drag, thumb-corner buttons | Into 03 with Done / Left. |
+| APP-47 | Step 1 done (HUD on by default). Steps 2-3 are APP-28 H3-H7 | Remove from 06; APP-28 in 03 already holds the rest. |
+| APP-42, APP-43 | Planned (`2026-12-13-3d-projectiles-and-status-effects.md`), never moved into 03 | Into 03 with their plan. APP-44 (their phone check) into 07. |
+
+### DOCS-4: APP-36 items
+APP-36 S0-S4 done (7b9728e); S5 (phone check and tuning) and S6 (optional 2D and Builder art) left; APP-37 (New Antioch sheets) proposed, never moved. Into 03: APP-36 "Done S0-S4; Left S5, S6", APP-37 [THREAD] (art; after APP-41). The phone check already exists in 07 as "APP-36 (S0-S4) (the APP-38 check)": keep one name (APP-38) in both places.
+
+### DOCS-3: stale statements about what is simulated
+Found at 36692bf (the finding listed a, c; b is new):
+- a. `docs/not-simulated-flags-v1.1.md` (the Éire line and others) still lists Berserker, Loose Formation, Melt Armour and Vanguard Forces, which the engine simulates.
+- b. New: `item-info.json:2584` names "Blood Frenzy (not simulated)" although the engine simulates it (`GameAttacks.kt:388`, SIM-15 batch 1). In all, 46 info entries carry "(not simulated)" (item-info 34, rule-info 7, model-info 5) against 28 `"sim": false` flags in `faction-rules.json`: every label needs checking against the engine.
+- c. New: `Roster.kt:759` warns "has no effect in the simulator" for `troop-flag` and `unholy-trinket`, but SIM-6 (b406301) made the Troop Flag a LEADER for Morale. Drop `troop-flag` from that warning. Re-read the `notSimulated` lists in `Variants.kt` (line 117 and its siblings) the same way.
+- d. `01-conventions.md` line 70 says the ui-test dependencies in `app/build.gradle.kts` are uncommitted. BUILD-7 (946a821) committed them. **Needs Christian's OK** to edit 01. Proposed wording: "BUILD-7 (946a821): the Compose UI test dependencies and `isIncludeAndroidResources` are committed; three Robolectric smoke tests run in CI."
+
+**Test to stop it recurring:** `NotSimulatedLabelsTest`: every info entry whose name ends "(not simulated)" must match a rule that is flagged `"sim": false` or tagged UNMODELED, and the reverse; a short allow-list inside the test names the known exceptions. Run it, then clear the stale labels until it passes.
+
+Note on the PC: the 36692bf bundle came with ` M app/build.gradle.kts` uncommitted on the PC. Before step d, `git diff app/build.gradle.kts` and ask Christian whether it is the old working copy (superseded by BUILD-7) or new work.
+
+Size: 0a (DOCS-5, DOCS-4, doc edits) 1 h, docs only; 0b (b, c, the test, the data edits) 2-3 h with the quick suite. `[THREAD]` for 0a, `[CODE]` for 0b.
+
+---
+
+## P1. Tooling: BUILD-11, BUILD-10, APP-41
+
+### BUILD-11: Python on the PC and a stale calculator
+Decision (recommended): **install Python 3.12 on the PC** (`winget install Python.Python.3.12`, then `python --version`), not port five scripts to Node. 01 already says to use `python` where `python3` is missing, and CI and the cloud workspace have Python.
+1. After installing, `python tools/build_calculator.py` regenerates `web/calculator.html`. It is stale now: it holds one `fear` entry that `calculator.template.html` and the data no longer have (RULES-2). (Regeneration was run once in the cloud clone while reading and reverted; it works and writes about 163 KB.)
+2. CI drift check in the `tests` job: `python3 tools/build_calculator.py && git diff --exit-code web/calculator.html`, with the failure message "run tools/build_calculator.py and commit web/calculator.html". A data edit that changes the calculator then needs the regenerated file in the same commit. Propose one sentence for 01 (Christian's OK).
+3. `testsum.py`, `data.py`, `codemap.py` work on the PC again; threads there stop falling back to the cloud.
+
+### BUILD-10: Robolectric jar cache
+Cheap to do while `ci.yml` is open: an `actions/cache` step on `~/.m2/repository/org/robolectric` (key: hash of `app/build.gradle.kts`) before `:app:testDebugUnitTest`. The finding said "if it happens again"; doing it now costs six lines and removes the flake. If the cache saves nothing in two runs, remove it.
+
+### APP-41: the generator writes a frame that does not exist
+`tools/sprites/run96.py:8` has `"death": {"gone": 12}` for every model; the Pit Locust's death row has 11 frames, so `gone` must be 10 (fixed in `pit-locust.json` only; `SpriteAtlasTest` lines 33-35 check the imported JSON, not the generator). Fix: derive `gone` from the row's frame count (`frames - 1`) and assert `event < frames` before the generator writes its JSON; remove the "Known fix made on import" line from `tools/sprites/README.md`. Check: run the generator for the Pit Locust into a temporary folder and compare `death.events.gone` with 10. Retag `[TEAM] (art)` to `[CODE] (art)` (this account cannot change code). Before APP-37 and APP-42 P1.
+
+Size: BUILD-11 + BUILD-10 + APP-41 about 0.5 day, `[CODE]`, one session on the PC (all three need Python or `ci.yml`). Christian's part: installing Python, 5 minutes.
+
+---
+
+## P2. Marker removal: SIM-19 part 1
+
+**Rule.** The Black Grail compendium adds INFECTION MARKERS beside BLOOD MARKERS. Some texts remove "1 BLOOD or 1 INFECTION MARKER". The code removes Blood only in every removal site.
+
+**Texts that name INFECTION (from the data JSON; read each on its book page first):** Gift of the Sacrament (Lazarist Prophet, Procession p.20; "1 BLOOD or 1 INFECTION MARKER", 3 on a Critical Success), Arise and be Healed! ACTION, School of Medicine (Secret of the House of Wisdom, p.22), Hegemon's Will (Dirge of the Lost Hegemon p.17; stays in SIM-13 but uses the helper), Parasite Host (done), and the Virtuous Rewards trigger (Tabot: "removes one or more BLOOD or INFECTION MARKERS"). Texts that say Blood only stay Blood only, with a test that pins it.
+
+**Sites to change (read each text, then each site):** `GameSpecials.kt` 231 (Gift), 406 (Treat), 411 (Arise), 471 and 481 (Laying on of Hands), 508 (School of Medicine), 743 (What is Yours Is Mine); `GameFactions.kt` 219 (Knightly Code); `GameTurns.kt` 183 (REGENERATE).
+
+**Design.**
+1. `GameState.removeMarkers(t, n, kinds, by): Int` (kinds: BLOOD, INFECTION, EITHER) returns how many it removed, so `virtuousRewards` and the log can use the count. EITHER removes Infection first: it grows every Activation, and Parasite Host already does the same.
+2. The marker locks (`presenceBlocks`, `markerLock`) stop Blood only; `addInfection` already says "rules that stop Blood Markers do not stop them": keep that for removal where the text says so.
+3. No new prompt: with both kinds present, the engine picks Infection first. If Christian wants the choice, it is a screen (ask first).
+
+**Tests (`MarkerRemovalTest`).** Gift on a model with Infection only removes 1 (3 on a Critical); Arise and School of Medicine as their text reads; a Blood-only text leaves Infection alone; Virtuous Rewards fires on an Infection removal; one slow whole-game seed with Black Grail against Procession keeps the invariants (`GameState.kt:657`).
+
+Size 1 day. `[THREAD]`. Closes SIM-19 part 1 and SIM-13's "removal" leftover. Phone test: a Lazarist Prophet removes an Infection Marker from your own model (07).
+
+---
+
+## P3. Prompts: SIM-18, SIM-17, APP-40
+
+One thread, in this order (engine first, then the cards, because the three share `InteractiveSession`, `Sidebar.kt` and `GameScreen.kt`).
+
+### SIM-18: ask before using Blood Frenzy
+Today `doFight` invokes it at the first Fight ACTION in which a model within 1" has Blood Markers (`GameAttacks.kt:388-391`; once per game through `usedUp`). The rule is "once during a game", and a human may want to keep it for a better fight.
+- New chooser hook `bloodFrenzy(g, m): Boolean` (default true, the AI's behaviour today). `InteractiveSession` overrides it with `Prompt.BloodFrenzy(model, marked, withOdds, withoutOdds)`, asked where the automatic code runs now.
+- Declining does not spend `usedUp`; it is not asked again in the same Activation (`act.frenzyDeclined`); asked again in later Activations while the condition holds.
+- Options > In a match > "Ask me about Blood Frenzy", on by default, same pattern as `askEvade`. Recorded as a `Step` so Undo and Restart replay it.
+- Card in the same style as `EvadeChoice` (Sidebar around 1339): "+1 DICE to its Melee Attacks this Activation", the chance to hit with and without it, **Use** / **Keep it**.
+- Read the Naval Raiders text for the exact condition first: only BLOOD MARKERS count; Infection Markers do not.
+- Tests (`BloodFrenzyPromptTest`): prompt only for a human side with the talisman and a Blood-marked model within 1"; Keep leaves it available; Use marks it spent; Undo replays; prompts off equals today's seeded play.
+
+### SIM-17: Rapid Redeployment
+- **a. Own cell.** Start with a failing test (`RapidRedeployHumanTest`): every redeployable model's own cell is in `redeployCells` when it is still legal. `redeployCells` takes only the model itself off `deployed`, then `allowedCells` filters with `g.crowded(cell, m)` and `g.fits`; read `crowded` (`GameState.kt:509`) first, the likely cause is the model's own position or the not-yet-moved friends blocking cells. The book says the side re-places its models, so the cleaner rule is to lift all of the side's redeployable models off the table first, then place them one by one (AI and human). Read the Defenders of the Iron Wall text to confirm; if it changes AI placement, run the slow suite.
+- **b. AI Infiltrators ignore objectives.** `aiInfiltrate` (`Deployment.kt:196-219`) scores threat, safety, cover and nearness. Add an objective term using the AI's own `objectiveValue` (`Ai.kt:212`, now private: move it to a shared internal function), weighted by `vpPerObjectiveEachTurn`. Test (`InfiltratorObjectiveTest`): in a scenario with one objective far from the zone, over 50 seeds the infiltrator ends nearer the objective than with the term off. Run `FullGameStressTest` and `ScenarioTest`, and compare win rates over 200 seeded games before and after: report the shift (expected under 3 points).
+- Phone test: a Defenders of the Iron Wall warband offers every model's own cell when redeploying.
+
+### APP-40: show the charger's path while the evade card is up
+`Prompt.EvadeChoice` carries `stay` and `evade` chances but no route. Add `chargePath: List<Pos>` from `GameState.travelPath` (APP-45 added it for evade routing): the charger's walk to the engage cell next to the target. 2D: a dotted line with an arrowhead in `Board.kt`'s overlay layer (look first at what `ChargeWrap` already draws). 3D: the same points through `TableCamera.project` in the Compose layer that draws the rings (APP-30 A2's approach). On `EvadeWhere` keep the path faded and tint the reachable cells as today. Test (`EvadePromptPathTest`): path starts at the charger, ends within 1" of the target, crosses no wall. Phone test: with the card up, a line runs from the charger to your Skirmisher.
+
+Size: SIM-18 1 day, SIM-17 1 day, APP-40 0.5 day. About 2.5 days, `[THREAD]`. Each new card goes on APP-28's list of prompts to move into the H4 prompt sheet.
+
+---
+
+## P4. Already planned: how the new findings change them
+
+- **APP-43** (finding; plan 2026-12-13-3d-projectiles-and-status-effects.md): E1's Infection icon closes SIM-19 part 2 (pips on the 2D token and the 3D standee). E0's list reads `act.bloodFrenzy`; build it after SIM-18 so "on" means "invoked", not "available". E2's pops make removals (P2) visible without more hooks.
+- **APP-42** (finding): P1 launches shots on the sprite `fire` event frame; do APP-41 first so the bake no longer writes frames that do not exist.
+- **MOVE-2** (backlog): its Deploy `at` step changes the cells type `Prompt.Deploy` carries; SIM-17 goes first.
+- **MOVE-4, APP-46** (their leftovers, DOCS-5): unchanged, run from the movement plan.
+
+---
+
+## P5. SIM-21: Troop Flags and the HELD tag
+
+The Troop Flag has LEADER but not the printed HELD tag (`rules.json:341`; `troop-flag-pride` at 2796 is Pride's own, item-info already says "Held"). HELD counts toward hands in `Loadout.violations` and in the Builder summary ("held n"), so adding it can make a saved warband invalid.
+1. Scan first: `templates.json` has no Troop Flag (0 matches), so the six samples and printed lists are safe; the Variants that require it are `troop-flag-pride` (check its HELD count).
+2. Add HELD to `troop-flag` and run `RosterTest`, `WarbandRulesTest`, `TemplatesTest`, `BuilderOptionsTest`, `ModelProfileTest`, and `CourtBuilderTest` (lines 79-82 build `praetor+troop-flag` and `hell-knight+troop-flag`: with HELD, "both hands are full" (`Loadout.kt:101-105`) can fire if the model's own weapon needs two hands; read the Court kit lists on their book pages before deciding whether the test or the data moves).
+3. Saved warbands live only on phones (`RosterStore`). Check what the Builder does with a saved roster that fails validation (it shows the errors; verify it does not delete). If it only shows errors, accept the change and add one line to the release notes.
+**Decision for Christian:** recommended yes (the printed tag decides hands). Size 0.5 day, `[CODE]`, after DOCS-3 (the same Troop Flag warning).
+
+## P6. SIM-20: campaign-only rules
+Nine rules wait for a campaign mode (Tormentor Chains, three Patrons, Battle Scar, Hallowed Anchorite, Quartermaster, Specialist Force, Mammonite Trade Network, The Prince of Greed, Seek Exploration), the same family as BUILD-1 (backlog). **Decision for Christian:** recommended **no campaign mode for now**; keep them flagged and grouped under one CAMPAIGN heading (BUILD-1's 30-minute step) and revisit when the single-game rules are done. No work item until he decides.
+
+---
+
+## Sizes and lanes
+
+| Part | Findings | Size | Lane |
+|---|---|---|---|
+| P0a | DOCS-5, DOCS-4, edits to 03, 07, 08 | 1 h | THREAD (docs) |
+| P0b | DOCS-3 b, c, `NotSimulatedLabelsTest`, data edits | 2-3 h | CODE |
+| P1 | BUILD-11, BUILD-10, APP-41 | 0.5 d | CODE (PC with Python) |
+| P2 | SIM-19 part 1 (+ SIM-13's removal) | 1 d | THREAD |
+| P3 | SIM-18, SIM-17, APP-40 | 2.5 d | THREAD |
+| P4 | APP-43 (incl. SIM-19 part 2), APP-42 | 3 d + 2.75 d | THREAD, two threads, parallel |
+| P5 | SIM-21 | 0.5 d | CODE (needs OK) |
+| P6 | SIM-20 | decision | TEAM |
+
+## Proposed backlog items (a thread moves them from 06 into "Planned" in 03, IDs unchanged)
+- **DOCS-5** [THREAD], **DOCS-4** [THREAD], **DOCS-3** [CODE]: P0 (DOCS-3 with `NotSimulatedLabelsTest`; the 01 edit needs Christian's OK).
+- **BUILD-11** [CODE] (also BUILD-10, APP-41 in one session): P1.
+- **APP-41** [CODE] (art, retagged): P1, before APP-37 and APP-42.
+- **SIM-19** [THREAD] (part 1 only; part 2 moves to APP-43 E1): P2 `MarkerRemovalTest`.
+- **SIM-18** [THREAD], **SIM-17** [THREAD], **APP-40** [THREAD]: P3, one thread.
+- **SIM-21** [CODE] (needs Christian's OK): P5.
+- **SIM-20** [TEAM]: stays in 06 until Christian decides (P6).
+- **APP-42**, **APP-43** (+ APP-44 in 07), **APP-36** left S5/S6, **APP-37**, **MOVE-4** and **APP-46** leftovers: moved by DOCS-5 / DOCS-4.
+- New findings to add to 06 when DOCS-5 runs: the two MOVE-5 leftovers (safe-way-up check, ladder icon on drag routes).
