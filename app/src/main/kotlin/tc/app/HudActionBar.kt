@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,3 +72,65 @@ internal fun HudActionBar(
         btn("✔ End", P.crimson, false, true, onEnd)
     }
 }
+
+/**
+ * APP-28 H5: the roster rail, your models as small tokens down the right edge of the map (acted ones dimmed, Down ones greyed, no marker
+ * counts: status lives in the unit panel). While you pick a unit to activate, the ones you can pick are ringed; a tap previews one, a second
+ * tap on the same one activates it. At other times a tap only previews (the unit panel shows it).
+ */
+@Composable
+internal fun HudRosterRail(view: ViewState, pickable: Set<Int>, previewId: Int?, onTap: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val mine = view.models.filter { it.mine && it.alive && it.pos.x >= 0 }
+    if (mine.isEmpty()) return
+    val shape = RoundedCornerShape(6.dp)
+    androidx.compose.foundation.layout.Column(
+        modifier.clip(shape).background(P.iron.copy(alpha = 0.85f), shape).border(1.dp, P.hair, shape)
+            .verticalScroll(rememberScrollState()).padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        for (m in mine) {
+            val ring = when { m.id == previewId -> P.gold; m.id in pickable -> P.moss; else -> Color.Transparent }
+            Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).border(2.dp, ring, androidx.compose.foundation.shape.CircleShape).clickable { onTap(m.id) }.padding(2.dp)) {
+                TokenBadge(m.glyph.toString(), true, 30.dp, dim = m.activated || m.down)
+            }
+        }
+    }
+}
+
+
+/**
+ * APP-28 H4: the target card. An attack armed from the map or the action bar shows here, over the bottom right of the map, instead of opening
+ * the panel: the target, 🛡 when it is in cover, the chances, and the button to make the attack (or ✕).
+ */
+@Composable
+internal fun HudTargetCard(o: tc.engine.play.Option, verb: String, view: ViewState, onGo: () -> Unit, onCancel: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(6.dp)
+    val t = o.targetId?.let { id -> view.models.firstOrNull { it.id == id } }
+    androidx.compose.foundation.layout.Column(
+        modifier.clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (t != null) TokenBadge(t.glyph.toString(), t.mine, 24.dp, dim = t.down)
+            Text(t?.name ?: o.label, color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+            if (o.cover) Text("🛡", fontSize = 14.sp)
+        }
+        Text(listOfNotNull(o.weapon, o.range?.let { "$it\"" }, if (o.diving) "Dive" else null).joinToString(" • "), color = P.ash, fontSize = 11.sp, maxLines = 1)
+        val st = o.stats
+        val line = when {
+            o.chance != null && st != null -> "reach ${pct(o.chance!!)} · hit ${pct(st.hit)} · down ${pct(st.down)} · out ${pct(st.out)}"
+            st != null -> "hit ${pct(st.hit)} · down ${pct(st.down)} · out ${pct(st.out)}"
+            o.chance != null -> "reach ${pct(o.chance!!)}"
+            else -> o.odds ?: ""
+        }
+        if (line.isNotEmpty()) Text(line, color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        if (o.targetTough) Text("TOUGH: first Out of Action becomes Down", color = P.amber, fontSize = 10.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TacticalButton(verb, onGo, Modifier.weight(1f))
+            TacticalButton("☰", onMore, Modifier.width(48.dp), filled = false)
+            TacticalButton("✕", onCancel, Modifier.width(48.dp), color = P.crimson, filled = false)
+        }
+    }
+}
+
+private fun pct(d: Double) = "${Math.round(d * 100)}%"

@@ -107,7 +107,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val hudLayout = remember { Settings.hudLayout }
     var drawer by remember { mutableStateOf(false) }
     // APP-28 H3: on your Activation's choices the action bar takes the panel's place, so the drawer stays shut until a list is asked for
-    LaunchedEffect(hudLayout, prompt) { if (hudLayout) drawer = prompt !is Prompt.Watching && prompt !is Prompt.PickAction }
+    LaunchedEffect(hudLayout, prompt) { if (hudLayout) drawer = prompt !is Prompt.Watching && prompt !is Prompt.PickAction && prompt !is Prompt.PickModel }
     var lastDashFor by remember { mutableStateOf<Int?>(null) }              // a Dash step was just taken by this unit: its next step is a Dash too
     var queued by remember { mutableStateOf<Action?>(null) }                  // a move tapped while previewing: applied as soon as the unit is activated
     var tapNote by remember { mutableStateOf("") }
@@ -588,9 +588,33 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             // the whole history stays in the drawer's log tab
             val bar = prompt is Prompt.PickAction && !drawer && pendingMove == null
             RollToast(view, Modifier.align(Alignment.BottomCenter).padding(bottom = if (bar) 70.dp else 6.dp).width(240.dp))
-            // APP-28 H3: your Activation's choices as a bar at the bottom; a target tapped on the map (an armed attack) opens the panel to confirm it
-            LaunchedEffect(armed, castSpell) { if (armed != null || castSpell != null) drawer = true }
-            if (bar) HudActionBar(prompt as Prompt.PickAction, view, dashOn(prompt), { on ->
+            // APP-28 H4: an armed attack shows as the target card (bottom right) instead of opening the panel; a spell being cast still opens the
+            // panel (its steps live there)
+            val pa = prompt as? Prompt.PickAction
+            val armedOpt = pa?.let { q -> armed?.let { a -> (q.shoots + q.fights + q.charges).firstOrNull { it.action == a } } }
+            LaunchedEffect(castSpell, armed) { if (castSpell != null || (armed != null && armedOpt == null)) drawer = true }
+            if (pa != null && armedOpt != null && !drawer) {
+                val verb = when { pa.shoots.any { it.action == armed } -> "Fire"; pa.fights.any { it.action == armed } -> "Strike"; else -> "Charge" }
+                HudTargetCard(armedOpt, verb, view, onGo = { if (s.prompt === prompt) s.act(armedOpt.action) }, onCancel = { armed = null }, onMore = { tab = 0; drawer = true },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 52.dp).width(260.dp))
+            }
+            // APP-28 H5: your models down the right edge; while picking a unit a tap previews it and a second tap activates it
+            if (!drawer && prompt !is Prompt.Watching) {
+                val pickable = (prompt as? Prompt.PickModel)?.candidates?.map { it.id }?.toSet() ?: emptySet()
+                HudRosterRail(view, pickable, previewId, onTap = { id ->
+                    val pm = s.prompt as? Prompt.PickModel
+                    val cand = pm?.candidates?.firstOrNull { it.id == id }
+                    if (pm === prompt && cand != null && previewId == id) s.chooseModel(cand) else previewId = id
+                }, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).heightIn(max = 220.dp))
+            }
+            if (prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }) {
+                val cand = prompt.candidates.first { it.id == previewId }
+                Row(Modifier.align(Alignment.BottomStart).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TacticalButton("▶ Activate " + (view.models.firstOrNull { it.id == cand.id }?.name ?: ""), { if (s.prompt === prompt) s.chooseModel(cand) }, Modifier.width(220.dp))
+                    TacticalButton("☰", { tab = 0; drawer = true }, Modifier.width(48.dp), filled = false)
+                }
+            }
+            if (bar && armedOpt == null) HudActionBar(prompt as Prompt.PickAction, view, dashOn(prompt), { on ->
                     moveIntent = true; setDashMode(on)
                     cam.send("focus", (if (on) prompt.dashBudget else prompt.moveBudget).toFloat())
                 }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onMore = { tab = 0; drawer = true }, onEnd = { if (s.prompt === prompt) s.endActivation() },
