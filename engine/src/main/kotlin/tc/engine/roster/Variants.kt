@@ -46,6 +46,8 @@ data class Variant(
     val reqLifted: Set<String> = emptySet(),
     /** Price of an item in this variant, replacing the armoury price. */
     val kitCost: Map<String, Int> = emptyMap(),
+    /** BUILDER-8: entries this variant prints under another name (entry id to printed name): Prussia's Lieutenant is the Hauptmann. */
+    val renames: Map<String, String> = emptyMap(),
     /** Cold Steel: the first copy of each Melee Weapon the warband buys costs half. */
     val coldSteel: Boolean = false,
     /** Rules every model of an entry carries for free ("*" = every entry); they are added when the warband is played and validated. */
@@ -159,6 +161,8 @@ object Variants {
             forbiddenKit = setOf("trench-mole", "grenade-launcher", "martyrdom-pills"),
             kitLimit = mapOf("submachine-gun" to 4, "machine-gun" to 1, "sniper-rifle" to 2),
             kitCost = mapOf("incendiary-grenade" to 15),
+            // the Prussian entries "1 Hauptmann", "Prussian Yeomen" and "2 - 8 Stosstruppen"; the assembly guide names one model "Prussian Yeoman" and "Stosstruppen"
+            renames = mapOf("lieutenant" to "Hauptmann", "shock-trooper" to "Stosstruppen", "yeoman" to "Prussian Yeoman"),
             naKit = setOf("feldkaplan"),
             kitOnly = mapOf("reinforced-armour" to setOf("lieutenant", "mech-infantry"), "machine-armour" to setOf("lieutenant", "mech-infantry")),
             reqLifted = setOf("automatic-pistol"),

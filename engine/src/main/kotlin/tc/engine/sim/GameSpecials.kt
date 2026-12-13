@@ -560,7 +560,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
         }
         "raining-blood" -> for (id in a.cmd.split(',').map { it.toInt() }) { val e = model(id); if (e.alive) { addBlood(e, 1, m); note("  Blood rains on ${name(e)}") } }
         "call-of-the-flesh" -> { lureCaller = m; endAct(EndReason.RULE, "Call of the Flesh") }
-        "uncaring-gluttony" -> { t!!.def = data.model(t.def.key + "+~" + a.cmd); note("  ${name(t)} chews up its ${data.rule(a.cmd).name}") }
+        "uncaring-gluttony" -> { t!!.def = data.model(t.def.key + "+~" + a.cmd).copy(name = t.def.name); note("  ${name(t)} chews up its ${data.rule(a.cmd).name}") }
         "necrotic-gaze" -> {
             t!!
             gazeMod(m, t, note = true)

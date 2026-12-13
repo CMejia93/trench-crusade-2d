@@ -1011,7 +1011,7 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
             TokenBadge(m.glyph.toString(), m.mine, 28.dp, dim = !m.alive || m.down)
             Column(Modifier.weight(1f)) {
                 Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 13.sp)
-                Text("${m.cost} ◈", color = P.ash, fontSize = 11.sp)
+                Text(listOfNotNull(m.entryName?.let { "($it)" }, "${m.cost} ◈").joinToString(" · "), color = P.ash, fontSize = 11.sp)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

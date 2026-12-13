@@ -192,6 +192,12 @@ From: the BUILDER-9 commit.
 2. Kingdom of Alba, two models with a Great Sword/Axe on one line. Expect: the line shows "for 2" and is 3 ducats less than twice 7 more than the plain model (Cold Steel's half price on the first copy).
 3. Start a game with the Prussia warband and open the units list. Expect: the grenadier's cost shows the 15-ducat grenade.
 
+### BUILDER-8: Prussian names
+From: the BUILDER-8 commit.
+1. Builder, New Antioch, Free State of Prussia. Expect: the list shows Hauptmann, Stosstruppen and Prussian Yeoman instead of Lieutenant, Shock Trooper and Yeoman.
+2. Open the Hauptmann's kit. Expect: the title reads "Hauptmann (Lieutenant)".
+3. Play a game with the Prussian warband. Expect: the unit list, the unit sheet ("(Lieutenant)" under the name) and the log say Hauptmann.
+
 ## D. Deployment and movement
 
 ### APP-4: Deployment cells

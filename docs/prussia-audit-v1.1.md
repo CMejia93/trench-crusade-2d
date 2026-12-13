@@ -44,7 +44,7 @@ Every Armoury list (pp.12-14), the Battlekit section (pp.15-17), the model entri
 
 ## Still not simulated
 - The sample lists' fluff and the assembly guide have no rules.
-- The Hauptmann, Stosstruppen and Yeomen keep their New Antioch names in the Builder and the logs (Lieutenant, Shock Trooper, Yeoman).
+- The Hauptmann, Stosstruppen and Prussian Yeomen carry their Prussian names in the Builder, the game and the log since BUILDER-8 (2026-12-13, `Variant.renames`); the Builder's kit editor and the unit sheet add the New Antioch entry name in brackets. The Trench Companion export keeps the New Antioch names (its model ids).
 - The Dragonslayer exemption of the Tank-Splitter Sword (Patron Skills are not simulated).
 - The Prussian price of Incendiary Grenades (15 instead of 10) shows in the warband total, not in a model's own price.
 

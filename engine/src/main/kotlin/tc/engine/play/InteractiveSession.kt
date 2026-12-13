@@ -142,6 +142,8 @@ data class ModelView(
     val blood: Int, val move: Int, val activated: Boolean, val cost: Int,
     /** Base diameter in mm: the token is drawn at that size. */
     val baseMm: Int = 25,
+    /** BUILDER-8: the entry's own name when the warband's book prints another one (the Hauptmann is a "Lieutenant"), so the rules can be found under either. */
+    val entryName: String? = null,
     val tough: Boolean = false, val weapons: List<String> = emptyList(),
     /** Sin Markers (Court, 1.1). */
     val sin: Int = 0,
@@ -741,7 +743,7 @@ class InteractiveSession(
             g.turn, g.maxTurns, scenario.name,
             g.models.filter { !it.inside }.map {
                 ModelView(it.id, glyph(it), it.def.name, it.side == humanSide, it.pos, it.status, it.blood, it.def.move, it.activated, g.cost(it),
-                    baseMm = it.def.baseMm, sin = it.sin, blessing = it.blessing, tough = tc.engine.rules.Resolver.hasTough(g.data, it.def.key), weapons = g.data.weaponsOf(it.def).map { w -> w.name },
+                    baseMm = it.def.baseMm, entryName = g.data.models[it.def.id]?.name?.takeIf { n -> n != it.def.name }, sin = it.sin, blessing = it.blessing, tough = tc.engine.rules.Resolver.hasTough(g.data, it.def.key), weapons = g.data.weaponsOf(it.def).map { w -> w.name },
                     ranged = it.def.ranged, meleeDice = it.def.melee, armour = tc.engine.rules.Resolver.armourOf(g.data, it.def.key),
                     gear = g.data.gearOf(it.def).map { r -> r.name }, abilities = g.data.abilitiesOf(it.def).map { r -> r.name },
                     toughUsed = it.toughUsed, flying = g.isFlying(it), weaponInfo = g.data.weaponsOf(it.def).map { w -> w.name to w.range },

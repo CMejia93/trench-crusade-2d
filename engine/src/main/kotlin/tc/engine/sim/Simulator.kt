@@ -6,7 +6,10 @@ import tc.engine.dice.SeededRng
 import java.util.stream.IntStream
 
 /** A warband for a game: its models and, when known, what each cost in it with the variant's prices (BUILDER-9, `Rosters.warband`). */
-data class Warband(val name: String, val modelIds: List<String>, val costs: List<Int>? = null)
+data class Warband(val name: String, val modelIds: List<String>, val costs: List<Int>? = null, val names: List<String>? = null) {
+    /** The model in [slot], under the name its warband's book prints (BUILDER-8: a Prussian Lieutenant is the Hauptmann). */
+    fun def(data: GameData, slot: Int): tc.engine.data.ModelDef = data.model(modelIds[slot]).let { d -> names?.getOrNull(slot)?.takeIf { it != d.name }?.let { d.copy(name = it) } ?: d }
+}
 
 /** Anything that can decide for one side: the AI, a terminal player, a future touch UI. */
 interface Player : BloodChooser {
@@ -60,8 +63,8 @@ object Simulator {
         val board = board ?: scenario.board()
         val models = ArrayList<ModelState>()
         val taken = HashSet<Pos>()
-        fun deploy(side: Int, ids: List<String>, left: Boolean) {
-            ids.forEachIndexed { slot, id ->
+        fun deploy(side: Int, wb: Warband, left: Boolean) {
+            wb.modelIds.forEachIndexed { slot, id ->
                 var p: Pos
                 val mm = data.model(id).baseMm
                 var tries = 0
@@ -71,11 +74,11 @@ object Simulator {
                     tries++
                 } while (!board.passable(p) || p in taken || (tries < 200 && !board.clearanceFor(mm).canStop(Pt.centreOf(p))))
                 taken += p
-                models += ModelState(models.size, side, slot, data.model(id), p)
+                models += ModelState(models.size, side, slot, wb.def(data, slot), p)
             }
         }
-        deploy(0, a.modelIds, aOnLeft)
-        deploy(1, b.modelIds, !aOnLeft)
+        deploy(0, a, aOnLeft)
+        deploy(1, b, !aOnLeft)
         return GameState(data, board, models, maxTurns ?: scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.autoAltars() }
     }
 
@@ -85,8 +88,8 @@ object Simulator {
         scenario: Scenario = Scenario.SKIRMISH, log: MutableList<String>? = null,
     ): GameState {
         val models = ArrayList<ModelState>()
-        a.modelIds.forEachIndexed { slot, id -> models += ModelState(models.size, 0, slot, data.model(id), Pos(-1, -1)) }
-        b.modelIds.forEachIndexed { slot, id -> models += ModelState(models.size, 1, slot, data.model(id), Pos(-1, -1)) }
+        a.modelIds.indices.forEach { slot -> models += ModelState(models.size, 0, slot, a.def(data, slot), Pos(-1, -1)) }
+        b.modelIds.indices.forEach { slot -> models += ModelState(models.size, 1, slot, b.def(data, slot), Pos(-1, -1)) }
         return GameState(data, scenario.board(), models, scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b) }
     }
 
