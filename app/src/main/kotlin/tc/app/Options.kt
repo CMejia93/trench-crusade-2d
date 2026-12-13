@@ -16,6 +16,13 @@ import androidx.compose.ui.unit.sp
 import tc.engine.play.SufferingMode
 import tc.engine.play.WrapMode
 
+/** "0.2.136 (136)": the installed version name and code (BUILD-3a; the code is the commit count). */
+fun appVersion(ctx: android.content.Context): String = runCatching {
+    val p = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+    val code = if (android.os.Build.VERSION.SDK_INT >= 28) p.longVersionCode else @Suppress("DEPRECATION") p.versionCode.toLong()
+    "${p.versionName} ($code)"
+}.getOrDefault("unknown")
+
 /** One option row: a switch with a title and a line of explanation. */
 @Composable
 private fun SwitchRow(title: String, note: String, checked: Boolean, onChange: (Boolean) -> Unit) {
@@ -132,6 +139,7 @@ fun OptionsScreen(onBack: () -> Unit) {
         Section("About") {
             Text("Trench Crusade 2D Alpha", color = P.bone, fontWeight = FontWeight.Bold)
             Text("Rules v1.1. Fan-made tool: it is not affiliated with the game's publisher.", color = P.ash, fontSize = 12.sp)
+            Text("Version ${appVersion(ctx)}", color = P.ash, fontSize = 12.sp)
         }
         Spacer(Modifier.height(12.dp))
     }

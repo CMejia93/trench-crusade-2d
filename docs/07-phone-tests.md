@@ -38,6 +38,12 @@ From: commit112.
 1. Look at the app icon on the home screen. Expect: label "Trench Crusade 2D Alpha"; icon is a crusader cross with barbed wire (not the official logo).
 2. Open the app. Expect: the title on the main menu and in the game reads "Trench Crusade 2D Alpha".
 
+### BUILD-3a: Version number in Options
+From: BUILD-3a (the commit after cf05955).
+1. Install the newest CI APK over the one already on the phone (no uninstall). Expect: it installs as an update.
+2. Open Options and scroll to About. Expect: a line "Version 0.2.N (N)", N being a number above 136.
+3. Install a later APK the same way. Expect: it installs over this one, and N is higher.
+
 ## B. Lobby and quick match
 
 ### APP-17: Lobby in landscape and portrait
@@ -166,6 +172,12 @@ From: d2de5b6.
 3. Alamut Assassin. Expect: "Art of Assassination".
 4. Black Grail. Expect: Grail Thrall shows "Grail Strains"; Plague Knight shows "Plague Knight Ranks".
 5. In a game with a Sorcerer that bought powers. Expect: the side panel lists them under GOETIC POWERS.
+
+### RULES-4 and RULES-5: Rocket-Propelled Grenade and Bayonet Lug
+From: f43e3be, 45eab02.
+1. Builder, Court warband, add a Sorcerer, open its kit. Expect: the Rocket-Propelled Grenade is offered; Pistols and other Ranged Weapons are not.
+2. Builder, Sultanate warband, a Janissary with a Jezzail and no other gun, open its kit. Expect: no Bayonet offered.
+3. Give the same Janissary a Musket. Expect: the Bayonet is offered and the warband saves without an error.
 
 ## D. Deployment and movement
 

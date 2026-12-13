@@ -4,6 +4,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+/** The number of commits up to HEAD (BUILD-3a); null when git or the history is missing. CI checks out the whole history for it. */
+val gitCommitCount: Int? = runCatching {
+    providers.exec { commandLine("git", "rev-list", "--count", "HEAD"); isIgnoreExitValue = true }.standardOutput.asText.get().trim().toInt()
+}.getOrNull()
+
 android {
     namespace = "tc.app"
     compileSdk = 36
@@ -12,8 +17,10 @@ android {
         applicationId = "tc.sim"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2"
+        // BUILD-3a: versionCode is the git commit count, so every build installs over the last one; versionName 0.<minor>.<count>
+        // (minor in gradle.properties). Without git (a copy with no history) it falls back to 2 / 0.<minor>.
+        versionCode = gitCommitCount ?: 2
+        versionName = "0.${providers.gradleProperty("appVersionMinor").getOrElse("2")}" + (gitCommitCount?.let { ".$it" } ?: "")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
