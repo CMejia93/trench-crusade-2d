@@ -12,7 +12,7 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-55, BUILDER-17, SIM-22, RULES-6, MOVE-6, SCENARIOS-3, BUILD-12, TEST-3, DOCS-6.
+Next free: APP-57, BUILDER-17, SIM-22, RULES-6, MOVE-6, SCENARIOS-3, BUILD-12, TEST-3, DOCS-6.
 
 ## Findings
 - **SIM-17** [CODE] (PLAN-CHAIN, SIM-8 at 08b700a): Rapid Redeployment for a human does not offer the model's own cell (it is still standing there), and the AI's Infiltrator placement scores threat and safety but not objectives.
@@ -40,3 +40,4 @@ Next free: APP-55, BUILDER-17, SIM-22, RULES-6, MOVE-6, SCENARIOS-3, BUILD-12, T
 - **APP-51** [THREAD] (same): attack animations are too fast (own Strike about 1.5 s) and the roll shows its result as the animation starts; a 2 s rolling-dice animation on the roll strip in step with the attack. Plan: same file, item 4.
 - **APP-52** [CODE] (same): no screen lists every roll made so far (snapshots keep the last 30; the drawer log is text). Plan: same file, item 5.
 - **APP-53** [CODE] (same): no quick way to see a model's state now (stats, equipment, actions taken) in the HUD; `UnitSheet` is only under ☰ → Units. Plan: same file, item 6. Phone check for APP-48 to APP-53: APP-54 (reserved for 07).
+- **APP-55** [CODE] (Christian, Team account, 2026-12-13, at 4c0ce41): no Library in the app; add a menu entry with the game's PDFs as a cover gallery to read in the app, save a copy or share (PDFs imported by the player; download only if approved, since the PDFs may not be committed). Plan: `docs/plans/2026-12-13-pdf-library.md`. Phone check: APP-56 (reserved for 07).

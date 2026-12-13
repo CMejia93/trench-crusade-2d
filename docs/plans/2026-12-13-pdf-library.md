@@ -1,0 +1,78 @@
+# APP-55: Library, the game's PDFs as a gallery to read or download (plan)
+
+Written against commit 4c0ce41 (2026-12-13, Team account). No code changed. Lane: UI (`app/` only, no engine change). Runs on the personal account: `[CODE]`, Claude Code on the PC, about 1 day across phases 1 to 3. The phone check is APP-56 (reserved for 07).
+
+## Goal
+A **Library** button on the main menu opens a gallery of the game's PDFs: Rulebook V1.1, Quickstart rules, the 10 faction and Mercenaries compendiums, and later FAQs or campaign books. Each book shows as a cover card. The player can read it in the app, save a copy to the phone, or share it.
+
+## What the code has today (at 4c0ce41)
+- Navigation is a string `screen` in `MainActivity.onCreate` (`"menu"`, `"guide"`, `"options"`, `"calc"` ...), with a `BackHandler` that returns to `"menu"`. `MenuScreen` holds the Play and Simulators groups, then full-width "Quickstart rules" (`GuideScreen`, `Guide.kt`) and "Options" buttons.
+- `minSdk 26`, `compileSdk`/`targetSdk 36`, Compose BOM 2024.12.01, material3. The app has **no `INTERNET` permission** and no `FileProvider`. The calculator is a local asset in a `WebView`.
+- Storage pattern: `RosterStore`/`Settings` use private `SharedPreferences`.
+- **The PDFs are not in the repo.** `rules/` (gitignored, on the PC only) holds just the Markdown text of the 14 books (Rulebook, Quickstart, Prussia, New Antioch, Sultanate, Court, Heretic Legions, Naval Raiders, Procession, Black Grail, Trench Pilgrims, Mercenaries). CLAUDE.md says never to commit the PDFs.
+- `rule-info.json` already cites pages inline as text ("p.11"). There is no structured page field.
+
+## Decision for Christian first: where the PDFs come from
+| Option | How | For | Against |
+|---|---|---|---|
+| A. Bundled | PDFs in `app/src/main/assets/library/` | Offline from install | The APK grows by every PDF, and it also goes to Google Drive (BUILD-9). It means committing the PDFs, which CLAUDE.md forbids, and redistributing the publisher's files. |
+| B. Import | Player picks the PDFs on the phone (`ACTION_OPEN_DOCUMENT`). The app copies them to `filesDir/library/`. | No new permission, nothing committed, no licence question | Player must have the PDFs on the phone first |
+| C. Download | Catalog holds each book's official download link. The app fetches it on the first open. | Small APK, one tap | Adds `INTERNET` permission. Breaks if the links move. Downloads must be checked against the publisher's terms. |
+
+**Recommendation: B first (phases 1 to 3), then C as phase 4 if Christian approves it and the official links are stable.** A is ruled out by the repo rule unless Christian changes it.
+
+## Design
+
+### Catalog (`app/src/main/assets/library/catalog.json`, committed, no PDFs)
+One entry per book: `id`, `title`, `group` (Core | Faction | Mercenaries | Extra), `version` ("1.1"), `faction` (engine faction id, for the Theme colour), `fileHints` (lowercase name fragments for matching an imported file, e.g. `["court", "seven-headed"]`), and optionally `url` (phase 4) and `sha256` (to flag a different printing).
+The 14 books match the `rules/*.md` set, so the catalog can be generated once from `rules/INDEX.md` names.
+
+### `LibraryStore.kt` (new, same style as `RosterStore`)
+- `books(ctx)`: the catalog merged with the files in `filesDir/library/`. State per book: Missing, Present, or Unknown version (sha differs).
+- `import(ctx, uris)`: copies each picked file and matches it to a book by `fileHints`. A file that matches no book still appears as an "Extra" card using its own file name, so house rules and FAQs work too.
+- `delete`, `lastPage`/`setLastPage` (private prefs `library`).
+- Copies run on `Dispatchers.IO`. A PDF that `PdfRenderer` cannot open (encrypted or damaged) is refused with a message.
+
+### Gallery (`Library.kt`: `LibraryScreen`)
+- Top bar: "< Menu", title, and an **Import PDFs** button (multi-select `OpenMultipleDocuments("application/pdf")`).
+- Group chips (All / Core / Factions / Mercenaries / Extra) and a title search field.
+- `LazyVerticalGrid(GridCells.Adaptive(150.dp))` of cards in the app's `panel()` style: cover, title, version badge. Present books show their cover and open on tap. Missing books show a placeholder in the faction colour, labelled "Not on this phone: Import", and tapping one opens the picker.
+- Covers come from `PdfRenderer` page 1, rendered once to `cacheDir/library-covers/<id>.png` off the main thread.
+- A long press opens a menu: Save a copy…, Share, Open in another app, Remove from library.
+
+### Reader (`PdfReader.kt`: `PdfReaderScreen`)
+- `PdfRenderer` over a `ParcelFileDescriptor` (available on all supported API levels). Pages go in a `LazyColumn`, rendered at screen width on IO, with an LRU bitmap cache of about 6 pages so the 400-page Rulebook stays within memory.
+- Pinch-zoom and pan (`transformable`), a "page n / N" indicator, jump-to-page, and reopening at the last page read.
+- `PdfRenderer` has no text search, so the top bar has **Open in…**, which hands the file to the phone's PDF app.
+- Later, optionally: the Jetpack `androidx.pdf` viewer adds search and text selection. Check its stability and minSdk at build time, and do not adopt it while it is alpha.
+
+### Save, share, open elsewhere
+- **Save a copy…**: `CreateDocument("application/pdf")` with the book's file name, then copy the bytes. No storage permission is needed.
+- **Share / Open in…**: `ACTION_SEND` / `ACTION_VIEW` with a `FileProvider` URI and `FLAG_GRANT_READ_URI_PERMISSION`. This needs a new `<provider>` in `AndroidManifest.xml` and `res/xml/file_paths.xml` exposing `files/library/` only.
+
+### Navigation
+- `MenuScreen`: a "Library" button under "Quickstart rules", in the same style (`TacticalButton`, `P.gold`, not filled).
+- `MainActivity`: `screen == "library" -> LibraryScreen(onBack = { screen = "menu" }, onOpen = { readerBook = it; screen = "reader" })` and `screen == "reader" -> PdfReaderScreen(readerBook) { screen = "library" }`. The `BackHandler` sends `"reader"` back to `"library"`, not to the menu.
+
+## Phases
+1. **Catalog, store, gallery, import.** Commit, then the PC app compile.
+2. **Reader.** Zoom, page indicator, resume, Open in…. Compile.
+3. **Save a copy, Share, Remove.** FileProvider. Compile, then the phone check APP-56.
+4. **(Only if approved) Download.** `INTERNET` permission, a URL per catalog entry, progress on the card, and a sha check that flags a new printing.
+5. **(Later) "View in book".** Rule and item info (`InfoUi.kt`) opens the book at the page. This needs a structured `book`+`page` field in `rule-info.json`/`item-info.json` (today the page is inline text "p.11"), and `ModelProfileTest`-style coverage. It is an engine data change, so plan it separately.
+
+## Tests and checks
+- Robolectric or JVM tests for `LibraryStore`: catalog parse, file-to-book matching from `fileHints`, unknown file becomes Extra, delete.
+- PC app compile after each phase. No engine test changes.
+- Phone check APP-56 (for 07): import the 14 PDFs, check covers and groups, scroll through the Rulebook for memory and speed, zoom, resume at the last page, Save a copy to Downloads, Share to Drive or Gmail, Open in another app, Remove, and back navigation (reader → library → menu).
+
+## Open questions for Christian
+1. Source: B only, or B + C (download)? If C, which links count as official?
+2. Should FAQs, errata and campaign PDFs get catalog entries now, or arrive as "Extra" through import?
+3. Phase 5 (rule → book page): wanted? It needs a data change across `rule-info.json`/`item-info.json`.
+
+## Proposed backlog items (for the personal account to move into 03)
+- **APP-55** [CODE]: Library, phases 1 to 3 (catalog + gallery + import, reader, save/share). This plan.
+- **APP-55b** [CODE]: Library phase 4, download on demand (only if approved).
+- **APP-56** [PHONE]: Library phone check (for 07, list above).
+- Follow-up for later: structured book/page refs in the info JSON, so rules link into the Library (phase 5).
