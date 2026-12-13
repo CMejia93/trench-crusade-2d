@@ -2,11 +2,11 @@
 
 | Command | What it runs | About |
 |---|---|---|
-| `./gradlew :engine:test` | everything except the tests tagged `slow` (670 tests: every rule, the builder, the play session) | 2.5 minutes on 2 cores |
-| `./gradlew :engine:testAll` | all 687 tests, the slow ones included | 13 minutes on 2 cores, less with more cores |
+| `./gradlew :engine:test` | everything except the tests tagged `slow` (1,140 tests on 2026-12-12: every rule, the builder, the play session) | about 4-7 minutes |
+| `./gradlew :engine:testAll` | all 1,157 tests, the slow ones included | longest; before a commit the slow classes below are enough |
 | `./gradlew :engine:test --tests '*EnvyTest'` | one class | seconds |
 
-Use `test` while working, one class while building a feature, and `testAll` before a commit or release.
+Use one class while building a feature, and before a commit `test` plus the slow classes: `./gradlew :engine:testAll --tests '*CourtSinTest' --tests '*.SimTest' --tests '*CourtTest' --tests '*AntiochTest' --tests '*FullGameStressTest' --tests '*ScenarioTest'` (107 tests, 15 of them tagged `slow`; about 7-8 minutes).
 
 ## What is slow, and why
 The 17 tests tagged `@Tag("slow")` play whole simulated games (hundreds of them, over every model, scenario and table) and check invariants. They find crashes and broken invariants in random play rather than a rule going wrong, so they are not needed after every edit. Tag a new test `slow` when it plays more than a handful of whole games.
