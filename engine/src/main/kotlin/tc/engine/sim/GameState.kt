@@ -663,6 +663,12 @@ class GameState(
     /** Called on the game thread for every roll that matters. */
     var rollListener: ((RollEvent) -> Unit)? = null
     private var rollSeq = 0
+    /** APP-13 phase 5: called for every shot at a point and every scattered BLAST shot, after its landing is known. */
+    var flightListener: ((ShotFlight) -> Unit)? = null
+    private var flightSeq = 0
+    internal fun flight(shooter: ModelState, aimed: Pos, landing: Pos?, scattered: Boolean, caught: List<ModelState>, arcing: Boolean) {
+        flightListener?.let { it(ShotFlight(++flightSeq, shooter.id, aimed, landing, scattered, caught.map { m -> m.id }, arcing, rollSeq)) }
+    }
     /** What changed the dice of the roll about to be made (Black Heart, Blessing or Blood Markers spent...), shown in the roll's explanation; the next [emit] takes them. */
     internal val rollNotes = ArrayList<tc.engine.rules.ExplainLine>()
     internal fun rollNote(label: String, source: String, dice: Int?) { rollNotes += tc.engine.rules.ExplainLine(label, source, dice, if (dice != null) tc.engine.rules.Kind.DICE else tc.engine.rules.Kind.INFO) }

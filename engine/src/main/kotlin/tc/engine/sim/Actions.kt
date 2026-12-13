@@ -6,7 +6,7 @@ sealed interface Action {
     data class Move(val to: Pos, val at: Pt? = null) : Action
     /** `second` >= 0: a Sultanate Assassin splits itself through time (Temporal Assassin) and also strikes that second enemy. */
     data class Charge(val targetId: Int, val dive: Boolean = false, val second: Int = -1) : Action
-    data class Retreat(val to: Pos) : Action
+    data class Retreat(val to: Pos, val at: Pt? = null) : Action
     /** Dash: a Risky roll first (a failure ends the activation), then a move of up to the model's Movement. Once per activation, before or after a Move or Charge. */
     data class Dash(val to: Pos, val at: Pt? = null) : Action
     /**

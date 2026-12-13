@@ -3,6 +3,8 @@ package tc.engine.play
 import tc.engine.data.GameData
 import tc.engine.sim.Scenario
 import tc.engine.sim.Warband
+import tc.engine.sim.reachAt
+import tc.engine.sim.moveBudgetH
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -37,6 +39,15 @@ class DragSessionTest {
                         // a finger far off the table snaps to the nearest reachable spot, never off the reach
                         val off = assertNotNull(s.dragTo(-50f, -50f, p.moveCells))
                         assertTrue(off.to in p.moveCells)
+                        // MOVE-2: every snap of a fine drag is a ¼" lattice point the engine accepts as the Move's end
+                        val g = s.state
+                        for (c in p.moveCells.take(12)) for ((dx, dy) in listOf(0.13f to 0.37f, -0.31f to 0.08f, 0.44f to -0.21f)) {
+                            val sp = g.ptOf(m, c)
+                            val sn = assertNotNull(s.dragTo(sp.x / 100f + dx, sp.y / 100f + dy, p.moveCells))
+                            val pt = sn.at ?: g.ptOf(m, sn.to)
+                            assertEquals(0, pt.x % tc.engine.sim.Geometry.LATTICE); assertEquals(0, pt.y % tc.engine.sim.Geometry.LATTICE)
+                            if (sn.at != null) assertNotNull(g.reachAt(m, sn.at!!, g.moveBudgetH()), "snap $pt is a legal end")
+                        }
                         done.countDown()
                     }
                     s.endActivation()

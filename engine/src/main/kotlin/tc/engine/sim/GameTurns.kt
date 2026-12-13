@@ -410,6 +410,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
     // MOVE-2: a Move or Dash to an exact point is the cell's Move or Dash, with the point checked by reachAt
     else if (a is Action.Move && a.at != null) require(a.at.cell == a.to && Action.Move(a.to) in legalActions() && reachAt(m, a.at, moveBudgetH()) != null) { "illegal action $a" }
     else if (a is Action.Dash && a.at != null) require(a.at.cell == a.to && Action.Dash(a.to) in legalActions() && reachAt(m, a.at, dashBudgetH()) != null) { "illegal action $a" }
+    else if (a is Action.Retreat && a.at != null) require(a.at.cell == a.to && Action.Retreat(a.to) in legalActions() && retreatPointOk(m, a.at)) { "illegal action $a" }
     else require(a in legalActions() || isRendAtPoint(m, a)) { "illegal action $a" }
     if (a !is Action.Fight && act.fightWeapons.isNotEmpty()) act.fought = true      // anything else ends the Fight ACTION: no Off-Hand attack later
     if (a !is Action.Shoot) act.shootOpen = false
@@ -456,7 +457,11 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
             }
         }
         is Action.Charge -> doCharge(m, model(a.targetId), a.dive, rng, a.second)
-        is Action.Retreat -> doRetreat(m, a.to, rng)
+        is Action.Retreat -> {
+            doRetreat(m, a.to, rng)
+            // MOVE-2: a Retreat put down on an exact ¼" point of its cell
+            if (a.at != null && m.pos == a.to && m.status == Status.ACTIVE && retreatPointOk(m, a.at)) m.at = a.at
+        }
         is Action.Shoot -> {
             val w = data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId } ?: data.weapon(a.weaponId)
             if (a.at != null) doShootPoint(m, a.at, w, rng)

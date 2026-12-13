@@ -310,6 +310,15 @@ fun GameState.retreatCellsH(m: ModelState, allowance: Int): Set<Pos> {
  * base must fit there (Rulebook p.15, Model Placement) without touching another base, and the route to the cell of `p` has its last step re-aimed at `p`
  * (the step's cost scaled by its new length, half the base clear along it as in MOVE-3), all within `budget` (the model's move by default).
  */
+/** MOVE-2: whether [m]'s base can be put down at lattice point [p] as it stands now: on the ¼" lattice, where the base fits, and over no other base. */
+fun GameState.canStandAt(m: ModelState, p: Pt): Boolean =
+    p.x % Geometry.LATTICE == 0 && p.y % Geometry.LATTICE == 0 && board.inBounds(p.cell) && board.clearanceFor(baseMm(m)).canStop(p) &&
+        models.none { o -> o !== m && o.onTable && o.pos.x >= 0 && Geometry.gap(p, rad(m), o.at, rad(o)) < -Geometry.EPS }
+
+/** MOVE-2: a Retreat's end point: where the base fits and more than 1" from every enemy (a Retreat leaves the combat, Rulebook p.18). */
+fun GameState.retreatPointOk(m: ModelState, p: Pt): Boolean =
+    canStandAt(m, p) && enemiesOf(m).none { e -> Geometry.edgeDistance(p, rad(m), standing(p.cell), e.at, rad(e), standing(e.pos)) <= 1 + Geometry.EPS }
+
 fun GameState.reachAt(m: ModelState, p: Pt, budget: Int? = null): Int? {
     val allowance = budget ?: hundredths(moveAllowance(m, act.standingUp))
     return reachAt(m, p, allowance, if (p.cell == m.pos) null else movePlanH(m, p.cell, budget = allowance) ?: return null)

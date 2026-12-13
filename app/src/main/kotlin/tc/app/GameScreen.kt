@@ -148,6 +148,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var pointSin by remember { mutableStateOf(1) }
     // APP-13 phase 4: the Eye view while aiming at a point in 3D (null: the table camera). Back keeps the aimed point.
     var eyeCam by remember { mutableStateOf<tc.engine.play.EyeCamera?>(null) }
+    // APP-13 phase 5: the newest shot at a point the camera follows (Options > Follow the shot), and whether the last one you fired was aimed from the Eye view
+    var firedFromEye by remember { mutableStateOf(false) }
+    var followedId by remember { mutableStateOf(view.flights.lastOrNull()?.id ?: 0) }
+    val toFollow = view.flights.lastOrNull()?.takeIf { f ->
+        f.id > followedId && view.models.firstOrNull { it.id == f.shooter }?.mine == true && (Settings.followShot == 2 || (Settings.followShot == 1 && firedFromEye))
+    }
     val pointActs: List<tc.engine.play.PointAction> = remember(prompt) {
         if (prompt is Prompt.PickAction) runCatching { s.pointWeapons() }.getOrDefault(emptyList()) else emptyList()
     }
@@ -274,7 +280,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         ghost = snap
         if (changed) {
             // MOVE-2: a drag puts the base down on the exact ¼" point the ghost shows (snap.at), a tap on the cell's best spot
-            val act: Action = when { mm.dash -> Action.Dash(snap.to, snap.at); mm.retreat -> Action.Retreat(snap.to); else -> Action.Move(snap.to, snap.at) }
+            val act: Action = when { mm.dash -> Action.Dash(snap.to, snap.at); mm.retreat -> Action.Retreat(snap.to, snap.at); else -> Action.Move(snap.to, snap.at) }
             val route = s.routeFor(snap.to, retreat = mm.retreat, dash = mm.dash)
             if (route != null) { armed = null; pendingMove = PendingMove(act, pa.active.pos, route.first, route.second, s.routeNotes(snap.to, retreat = mm.retreat, dash = mm.dash), s.routeTests(snap.to, retreat = mm.retreat, dash = mm.dash)) }
             else ghost = null
@@ -436,7 +442,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw, dragCtl, cover = coverMap,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
                 caption = if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text,
-                eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt)
+                eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = pointAim?.range,
+                flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false })
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { tap(it) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
@@ -534,12 +541,13 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                             Text("☠$pointSin", color = P.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             IconBtn("+", { aimPoint(at, (pointSin + 1).coerceAtMost(aim.maxSin)) }, enabled = at != null && pointSin < aim.maxSin, size = 32)
                         }
-                        // APP-13 phase 4: look from the model's eyes (3D only); tap again to come back to the table with the point kept
-                        if (hd) IconBtn(if (eyeCam != null) "⤢" else "👁", {
+                        // APP-13 phase 4: look from the model's eyes (from 2D it switches to 3D); tap again to come back to the table with the point kept
+                        IconBtn(if (eyeCam != null) "⤢" else "👁", {
+                            if (!hd) hd = true      // the Eye view lives in the 3D view: from the 2D map it switches to 3D
                             eyeCam = if (eyeCam != null) null else s.state.active?.let { m -> runCatching { tc.engine.play.EyeCamera.start(s.state, m, at) }.getOrNull() }
                         }, color = P.gold, size = 36)
                         IconBtn("✕", { pointAim = null; pointAt = null; pointPv = null; eyeCam = null; tapNote = "" }, color = P.crimson, size = 36)
-                        IconBtn("✔", { val a = aim; val t = at; pointAim = null; pointAt = null; pointPv = null; eyeCam = null; if (t != null) s.shootPoint(a.id, t, pointSin) },
+                        IconBtn("✔", { val a = aim; val t = at; firedFromEye = eyeCam != null; pointAim = null; pointAt = null; pointPv = null; eyeCam = null; if (t != null) s.shootPoint(a.id, t, pointSin) },
                             enabled = pv?.legal == true, color = P.moss, size = 36)
                     }
                 }

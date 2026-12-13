@@ -72,6 +72,8 @@ import tc.engine.sim.moveCells
 import tc.engine.sim.movePlan
 import tc.engine.sim.movePlanH
 import tc.engine.sim.reachAt
+import tc.engine.sim.canStandAt
+import tc.engine.sim.retreatPointOk
 import tc.engine.sim.notSimulatedRolls
 import tc.engine.sim.objectiveController
 import tc.engine.sim.planHazards
@@ -211,6 +213,8 @@ data class ViewState(
     val rolls: List<RollEvent> = emptyList(),
     /** Every move and attack so far, oldest first. */
     val history: List<HistoryEntry> = emptyList(),
+    /** APP-13 phase 5: the latest shots at a point and scattered BLAST shots, oldest first; ids only ever grow. */
+    val flights: List<tc.engine.sim.ShotFlight> = emptyList(),
     /** While a model is active: each enemy of it that it sees, keyed by id, and whether that enemy is in cover from it (SIM-11, for APP-23 view C). */
     val coverMarks: Map<Int, CoverMark> = emptyMap(),
 ) {
@@ -279,7 +283,7 @@ data class WrapChoice(val to: Pos)
 /** A model the player picked, by id (a [ModelState] belongs to one run of the game; ids carry over to a replay). */
 data class PickedModel(val id: Int)
 /** A deployment placement, by model id. */
-data class PlacedModel(val id: Int, val at: Pos)
+data class PlacedModel(val id: Int, val at: Pos, val pt: tc.engine.sim.Pt? = null)
 
 /**
  * One answer the player gave, in a form that survives into a replay of the same game. [undoPoint] marks the answers
@@ -408,6 +412,7 @@ class InteractiveSession(
 ) {
     val log = ArrayList<String>()
     private val rollLog = java.util.Collections.synchronizedList(ArrayList<RollEvent>())
+    private val flightLog = ArrayList<tc.engine.sim.ShotFlight>()
     val state: GameState
     @Volatile var prompt: Prompt = Prompt.Starting
         private set
@@ -466,6 +471,7 @@ class InteractiveSession(
         val b = if (humanSide == 0) theirs else mine
         state = Simulator.newGameUndeployed(data, OddsCache(data), a, b, aOnLeft = true, scenario = scenario, log = log)
         state.rollListener = { rollLog.add(it) }
+        state.flightListener = { synchronized(flightLog) { flightLog.add(it) } }
         state.motion = { onMotion(it) }
         state.activationEnded = { onActivationEnd(it) }
         state.multiStepSide = humanSide
@@ -487,13 +493,13 @@ class InteractiveSession(
                     override fun rapidRedeploy(side: Int): Boolean = ask(Prompt.RapidRedeploy(side)) { it is Boolean } as Boolean
                     override fun redeploy(remaining: List<ModelState>): DeployChoice {
                         val zones = remaining.associate { it.id to Deployment.redeployCells(state, it) }
-                        return ask(Prompt.Deploy(remaining, zones, redeploy = true)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty()) } as DeployChoice
+                        return ask(Prompt.Deploy(remaining, zones, redeploy = true)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && state.canStandAt(a.model, a.pt)))) } as DeployChoice
                     }
                 }
                 Deployment.run(state, rng, if (manualDeploy) humanSide else null, altarHooks) { remaining ->
                     // Each model's own cells: its base and its deployment rules decide where it may go, not those of the first one in the list.
                     val zones = remaining.associate { it.id to Deployment.allowedCells(state, it) }
-                    ask(Prompt.Deploy(remaining, zones)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty()) } as DeployChoice
+                    ask(Prompt.Deploy(remaining, zones)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && state.canStandAt(a.model, a.pt)))) } as DeployChoice
                 }
                 Game(state, players).play(rng)
                 publish(Prompt.GameOver(summary()))
@@ -516,7 +522,8 @@ class InteractiveSession(
     private fun answer(a: Any) {
         if (!stopped.get()) answers.offer(a)
     }
-    fun deploy(model: ModelState, at: Pos) = answer(DeployChoice.Place(model, at))
+    /** [pt]: MOVE-2, an exact ¼" point inside cell [at] for the base (null: the cell's best spot). */
+    fun deploy(model: ModelState, at: Pos, pt: tc.engine.sim.Pt? = null) = answer(DeployChoice.Place(model, at, pt))
     fun deployRest() = answer(DeployChoice.Auto)
     fun chooseModel(m: ModelState) = answer(m)
     fun act(a: Action) = answer(a)
@@ -626,7 +633,24 @@ class InteractiveSession(
         val plan = g.movePlanH(m, to, retreat, budget) ?: return null
         val of = (budget ?: g.moveBudgetH()) / 100f
         val coarse = DragSnap(to, spot!!.x / 100f, spot.y / 100f, plan.len / 100f, of, g.rad(m).toFloat())
-        if (retreat || !fine) return coarse
+        if (!fine) return coarse
+        if (retreat) {
+            // MOVE-2: a Retreat goes to a whole cell's route (its length is the route's), then the base settles on the ¼" point nearest the finger
+            // in that cell or the cell under the finger, wherever it fits
+            val under = tc.engine.sim.Pt(Math.round(fx), Math.round(fy)).cell
+            var bp: tc.engine.sim.Pt? = null; var bd = Float.MAX_VALUE; var bplan = plan
+            for (c in listOf(to, under).distinct()) {
+                if (c != to && c !in cells) continue
+                val pl = if (c == to) plan else g.movePlanH(m, c, true, null) ?: continue
+                for (p in g.board.clearanceFor(g.baseMm(m)).spots(c)) {
+                    val d = (p.x - fx) * (p.x - fx) + (p.y - fy) * (p.y - fy)
+                    if (d < bd && g.retreatPointOk(m, p)) { bp = p; bd = d; bplan = pl }
+                }
+            }
+            val p = bp ?: return coarse
+            if (p == spot) return coarse
+            return DragSnap(p.cell, p.x / 100f, p.y / 100f, bplan.len / 100f, of, g.rad(m).toFloat(), p)
+        }
         // MOVE-2: the legal ¼" point nearest the finger, in that cell or the cell under the finger (two routes planned, 16 points each)
         val allowance = budget ?: g.moveBudgetH()
         val under = tc.engine.sim.Pt(Math.round(fx), Math.round(fy)).cell
@@ -876,6 +900,7 @@ class InteractiveSession(
             altars = g.altars.filter { it.placed }.map { AltarView(it.owner == humanSide, it.cells, it.tortured, it.blood, it.sin) },
             active = if (g.active == null) null else g.act.let { ActiveInfo(it.movedOrCharged, it.dashed, it.shot, it.fought, it.standingUp) },
             rolls = synchronized(rollLog) { rollLog.takeLast(30).toList() },
+            flights = synchronized(flightLog) { flightLog.takeLast(5).toList() },
             coverMarks = g.active?.let { a -> if (a.alive && a.pos.x >= 0) coverAgainst(g, a) else null } ?: emptyMap(),
             history = synchronized(historyLog) { historyLog.toList() },
         )
@@ -911,17 +936,18 @@ class InteractiveSession(
         // MOVE-2: a Move or Dash put down on an exact point of a cell the player may move to
         a is Action.Move && a.at != null -> a.at.cell == a.to && Action.Move(a.to) in g.legalActions() && g.reachAt(m, a.at, g.moveBudgetH()) != null
         a is Action.Dash && a.at != null -> a.at.cell == a.to && Action.Dash(a.to) in g.legalActions() && g.reachAt(m, a.at, g.dashBudgetH()) != null
+        a is Action.Retreat && a.at != null -> a.at.cell == a.to && Action.Retreat(a.to) in g.legalActions() && g.retreatPointOk(m, a.at)
         else -> g.isRendAtPoint(m, a)
     }
 
     private fun toStep(a: Any): Any = when (a) {
         is ModelState -> PickedModel(a.id)
-        is DeployChoice.Place -> PlacedModel(a.model.id, a.at)
+        is DeployChoice.Place -> PlacedModel(a.model.id, a.at, a.pt)
         else -> a
     }
     private fun fromStep(a: Any): Any? = when (a) {
         is PickedModel -> state.models.firstOrNull { it.id == a.id }
-        is PlacedModel -> state.models.firstOrNull { it.id == a.id }?.let { DeployChoice.Place(it, a.at) }
+        is PlacedModel -> state.models.firstOrNull { it.id == a.id }?.let { DeployChoice.Place(it, a.at, a.pt) }
         else -> a
     }
 

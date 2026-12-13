@@ -482,3 +482,13 @@ From: the APP-7 G6/G2 commit.
 3. Drag to look around (up and down stops at about 60° down and 30° up). Tap a spot on the ground: a gold ring marks it and the aim bar shows the hit chance or why it is refused. A tap on a wall or the sky does nothing.
 4. ✔ fires at the ringed point; ⤢ goes back to the table with the point kept; ✕ drops the aim.
 
+### APP-13 (phase 4 rest, phase 5): range ring, Eye view from 2D, follow the shot (2026-12-13)
+1. In the 2D map, aim a point ACTION and tap 👁: the screen switches to 3D and the Eye view. An amber dashed ring on the ground shows the weapon’s range.
+2. Fire (✔) from the Eye view: the camera follows the shell from the model to where it lands (a lob for a Grenade Launcher or Bombard), slowing near the end, holds a moment, then returns. A tap skips it at once.
+3. A miss that scatters bends towards where it really came down. A plain miss flies to the aimed point.
+4. Options > Follow the shot: "Always" follows your point shots aimed from the map too; "Off" never follows. AI shots are never followed.
+5. Phase 6: on the lowest-end phone, the Eye view and the followed shot stay smooth; the view agrees with what the engine says is visible in trenches, on banks and behind walls.
+
+### MOVE-2 (rest): exact spots for Retreat (2026-12-13)
+1. With a model in combat, drag its ghost to Retreat: the base settles on the ¼" point nearest the finger (not only the cell’s middle), never within 1" of an enemy. Confirm: it stands exactly there.
+

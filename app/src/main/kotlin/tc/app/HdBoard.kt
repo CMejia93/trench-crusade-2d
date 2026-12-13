@@ -84,7 +84,9 @@ internal fun HdBoardPane(
     /** The opponent's action in words while it plays, as on the 2D map (APP-30 A4). */
     caption: String? = null,
     /** APP-13 phase 4: the Eye view from the active model's eyes (null: the table camera), turned by a drag; a tap aims at the cell under it. */
-    eye: tc.engine.play.EyeCamera? = null, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit = {}, onEyeAim: (Pos) -> Unit = {}, eyeAimed: Pos? = null,
+    eye: tc.engine.play.EyeCamera? = null, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit = {}, onEyeAim: (Pos) -> Unit = {}, eyeAimed: Pos? = null, eyeRange: Int? = null,
+    /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */
+    flight: tc.engine.sim.ShotFlight? = null, onFlightDone: () -> Unit = {},
 ) {
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
     val latestView by androidx.compose.runtime.rememberUpdatedState(view)
@@ -102,6 +104,20 @@ internal fun HdBoardPane(
         return
     }
     DisposableEffect(renderer) { onDispose { runCatching { renderer.destroy() } } }
+    // APP-13 phase 5: follow the shot from the shooter's eyes to where it came down (or towards the aimed point on a plain miss)
+    var following by remember { mutableStateOf(false) }
+    val latestDone by androidx.compose.runtime.rememberUpdatedState(onFlightDone)
+    LaunchedEffect(flight?.id) {
+        val f = flight ?: return@LaunchedEffect
+        val sh = view.models.firstOrNull { it.id == f.shooter } ?: run { latestDone(); return@LaunchedEffect }
+        fun ground(p: Pos) = V3(p.x + 0.5, tc.engine.play.TableMeshes.drawnTop(board, p), p.y + 0.5)
+        val from = V3(sh.atX.toDouble(), board.heightAt(sh.pos) + Geometry.eyeHeight(sh.baseMm), sh.atY.toDouble())
+        val to = ground(f.landing ?: f.aimed)
+        val path = tc.engine.play.ShotPath.path(board, from, to, f.arcing, if (f.scattered) ground(f.aimed) else null)
+        renderer.onFollowEnd = { android.os.Handler(android.os.Looper.getMainLooper()).post { following = false; latestDone() } }
+        renderer.followShot(path, if (f.arcing) 2200 else 1400)
+        following = true
+    }
     var tc by remember(board.width, board.height) { mutableStateOf(TableCamera(board.width, board.height)) }
     var fps by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(renderer) { while (true) { delay(500); fps = renderer.fps } }
@@ -242,7 +258,9 @@ internal fun HdBoardPane(
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
             if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover)
         }
-        if (eye != null) EyeOverlay(eye, board, eyeAimed, onEyeTurn, onEyeAim)
+        if (eye != null) EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim)
+        // a tap skips the followed shot at once
+        if (following) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { renderer.stopFollow() } })
         if (caption != null) {
             val shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
             Text(
@@ -362,7 +380,7 @@ private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<Ta
  * The aimed cell is ringed where it lies.
  */
 @Composable
-private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?, onTurn: (tc.engine.play.EyeCamera) -> Unit, onAim: (Pos) -> Unit) {
+private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?, range: Int?, onTurn: (tc.engine.play.EyeCamera) -> Unit, onAim: (Pos) -> Unit) {
     val latest by androidx.compose.runtime.rememberUpdatedState(eye)
     Canvas(
         Modifier.fillMaxSize()
@@ -389,6 +407,20 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
         drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x + r / 2, c.y), Offset(c.x + 2 * r, c.y), 1.5.dp.toPx())
         drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x, c.y - 2 * r), Offset(c.x, c.y - r / 2), 1.5.dp.toPx())
         drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x, c.y + r / 2), Offset(c.x, c.y + 2 * r), 1.5.dp.toPx())
+        // the weapon's range as a ring on the ground round the model (dashed; the parts behind the eye are skipped)
+        if (range != null) {
+            val ex = eye.eye.x; val ez = eye.eye.z
+            var prev: Offset? = null
+            for (i in 0..96) {
+                val a = 2 * PI * i / 96
+                val x = ex + range * cos(a); val z = ez + range * kotlin.math.sin(a)
+                val c = Pos(kotlin.math.floor(x).toInt(), kotlin.math.floor(z).toInt())
+                val gy = if (board.inBounds(c)) board.heightAt(c).toDouble() + 0.05 else 0.05
+                val q = eye.project(V3(x, gy, z), w.toDouble(), h.toDouble())?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
+                if (q != null && prev != null && i % 2 == 0) drawLine(P.amber.copy(alpha = 0.8f), prev, q, 2.dp.toPx())
+                prev = q
+            }
+        }
         if (aimed != null) {
             val y = tc.engine.sim.Sight.top(board, aimed).toDouble() + 0.03
             val path = Path(); var ok = true

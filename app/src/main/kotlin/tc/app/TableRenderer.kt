@@ -291,6 +291,7 @@ class TableRenderer(private val context: Context) {
             if (!uiHelper.isReadyToRender) return
             if (frames == 0 && fps == 0f) step("first frame")
             play?.let { if (it.t() >= 1f) play = null }
+            if (follow != null) tableCam?.let { applyCamera(it) }
             if (glides.isNotEmpty() || play != null || tilted.isNotEmpty() || flashed.isNotEmpty() || lightOn || sprites.values.any { it.sheet != null }) tableCam?.let { faceCamera(it) }
             if (renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame() }
             frames++
@@ -602,7 +603,61 @@ class TableRenderer(private val context: Context) {
         tableCam?.let { applyCamera(it); faceCamera(it) }
     }
 
+    // APP-13 phase 5: following a shot. A chase camera rides a little behind and above the shell along its flight (tc.engine.play.ShotPath), at
+    // full speed at first and slowing over the last fifth, holds on the landing for a moment, then hands back to the view the player came from.
+    private class Follow(val path: List<tc.engine.play.V3>, val startMs: Long, val ms: Int)
+    private var follow: Follow? = null
+    private var shell = 0
+    private var shellMi: MaterialInstance? = null
+    /** Called on the frame thread when a followed shot has finished (or was skipped). */
+    var onFollowEnd: (() -> Unit)? = null
+    val following: Boolean get() = follow != null
+    fun followShot(path: List<tc.engine.play.V3>, ms: Int) {
+        if (path.size < 2) return
+        follow = Follow(path, android.os.SystemClock.uptimeMillis(), ms)
+        if (shell == 0) {
+            shell = EntityManager.get().create()
+            val mi = spriteMat.createInstance().apply { setParameter("tex", emberTex, sampler); setParameter("tint", 5f, 3.2f, 1.6f, 1f) }
+            RenderableManager.Builder(1).boundingBox(Box(0f, 0.5f, 0f, 0.6f, 0.6f, 0.6f))
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, quadVb, quadIb).material(0, mi)
+                .castShadows(false).receiveShadows(false).build(engine, shell)
+            shellMi = mi
+        }
+        scene.addEntity(shell)
+    }
+    fun stopFollow() {
+        if (follow == null) return
+        follow = null
+        if (shell != 0) scene.removeEntity(shell)
+        tableCam?.let { applyCamera(it); faceCamera(it) }
+        onFollowEnd?.invoke()
+    }
+    /** Where along the path at time fraction [u]: 80% of the way in the first 70% of the time, then easing out over the rest. */
+    private fun progress(u: Float): Float = if (u < 0.7f) u / 0.7f * 0.8f else 0.8f + 0.2f * (1f - (1f - (u - 0.7f) / 0.3f).let { it * it })
+    private fun along(path: List<tc.engine.play.V3>, s: Float): tc.engine.play.V3 {
+        val x = s.coerceIn(0f, 1f) * (path.size - 1); val i = x.toInt().coerceAtMost(path.size - 2); val k = (x - i).toDouble()
+        return path[i] + (path[i + 1] - path[i]) * k
+    }
+
     private fun applyCamera(c: TableCamera) {
+        follow?.let { fo ->
+            val el = android.os.SystemClock.uptimeMillis() - fo.startMs
+            if (el > fo.ms + HOLD_MS) { follow = null; if (shell != 0) scene.removeEntity(shell); onFollowEnd?.invoke() }
+            else {
+                val s = progress((el.toFloat() / fo.ms).coerceIn(0f, 1f))
+                val p = along(fo.path, s); val back = along(fo.path, (s - 0.06f).coerceAtLeast(0f))
+                var d = p - back; if (d.length < 1e-6) d = fo.path.last() - fo.path.first()
+                val flat = tc.engine.play.V3(d.x, 0.0, d.z).let { v -> if (v.length < 1e-6) tc.engine.play.V3(0.0, 0.0, 1.0) else v * (1.0 / v.length) }
+                val eye = p - flat * 3.0 + tc.engine.play.V3(0.0, 1.4, 0.0)
+                val look = p + flat * 1.5
+                camera.setProjection(60.0, width.toDouble() / height, 0.05 * INCH, c.far * INCH * 2, Camera.Fov.VERTICAL)
+                camera.lookAt(eye.x * INCH, eye.y * INCH, eye.z * INCH, look.x * INCH, look.y * INCH, look.z * INCH, 0.0, 1.0, 0.0)
+                // the shell faces the camera (it looks along the flight): towards the camera is -flat, its right (-flat.z, flat.x)
+                val sz = if (el <= fo.ms) 0.5f else 1.6f
+                setTransform(shell, upright((-flat.z).toFloat(), flat.x.toFloat(), (-flat.x).toFloat(), (-flat.z).toFloat(), sz, sz, p.x.toFloat(), (p.y - sz / 2).toFloat(), p.z.toFloat()))
+                return
+            }
+        }
         eyeCam?.let { ec ->
             val e = ec.eye; val f = ec.forward
             camera.setProjection(ec.fovDeg, width.toDouble() / height, tc.engine.play.EyeCamera.NEAR * INCH, c.far * INCH * 2, Camera.Fov.VERTICAL)
@@ -810,6 +865,8 @@ class TableRenderer(private val context: Context) {
         engine.destroyTexture(emberTex)
         engine.destroyVertexBuffer(quadVb); engine.destroyIndexBuffer(quadIb)
         engine.destroyEntity(sun); EntityManager.get().destroy(sun)
+        if (shell != 0) { scene.removeEntity(shell); engine.destroyEntity(shell); EntityManager.get().destroy(shell); shell = 0 }
+        shellMi?.let { engine.destroyMaterialInstance(it) }; shellMi = null
         if (flashLight != 0) { scene.removeEntity(flashLight); engine.destroyEntity(flashLight); EntityManager.get().destroy(flashLight); flashLight = 0 }
         engine.destroyMaterial(terrainMat); engine.destroyMaterial(spriteMat); engine.destroyMaterial(ghostMat); engine.destroyMaterial(highlightMat)
         engine.destroySkybox(skybox); engine.destroyIndirectLight(indirect); engine.destroyColorGrading(grading)
@@ -843,6 +900,8 @@ class TableRenderer(private val context: Context) {
 
         /** Metres per table inch. */
         const val INCH = 0.0254
+        /** How long a followed shot holds on its landing before the camera goes back (ms). */
+        const val HOLD_MS = 700
         /** How long a standee glides to its new spot (ns). */
         const val GLIDE_NS = 300_000_000L
         /** How far a Down model leans back (radians): 75°, so it lies on the ground but its picture still shows from a low camera. */

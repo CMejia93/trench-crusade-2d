@@ -350,6 +350,7 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
         if (best == null) { if ("SCATTER" !in w.tags) note("${name(m)}'s ${w.name} misses the point"); victims = emptyList() }
         else { victims = blastVictims(best, radius, m); direct = best }
     }
+    flight(m, at, if (ok) at else direct, !ok && direct != null, victims, radius > 0)
     for (v in victims) if (!over && v.alive) {
         if (w.id == "murad-bombard" && v.pos == direct) resolveAttack(m, w, v, rng, skipHit = true)
         else if (w.id == "murad-bombard") { placeDown(v); note("  Echoing Blast: ${name(v)} is thrown Down") }
@@ -374,6 +375,7 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
         val best = scatterPoint(a, w, t.pos, radius) ?: return
         victims = blastVictims(best, radius, a)
         direct = best
+        flight(a, t.pos, best, true, victims, true)
         // Court p.11: a scattered Burning Inferno counts as a direct hit on the model whose base the point lands on
         infernoDirect = victims.firstOrNull { it.pos == best }?.id ?: -1
     } else return

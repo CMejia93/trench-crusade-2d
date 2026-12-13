@@ -16,6 +16,13 @@ data class DiceStep(
     val tone: Tone,
 )
 
+/**
+ * APP-13 phase 5: where a shot at a point (or a BLAST shot that scattered) flew: the shooter, the point aimed at, where it came down ([landing]:
+ * the aimed point on a hit, the scatter point, or null on a plain miss), whether it scattered, the models caught, and whether the weapon arcs
+ * (a BLAST weapon lobs its shell; anything else flies straight). [rollId] is the id of the attack's hit roll, so a UI can hold its dice until impact.
+ */
+data class ShotFlight(val id: Int, val shooter: Int, val aimed: Pos, val landing: Pos?, val scattered: Boolean, val caught: List<Int>, val arcing: Boolean, val rollId: Int)
+
 /** Everything a UI needs to show one dice moment: a title, one or more steps, and a closing badge. */
 data class RollEvent(
     val id: Int,

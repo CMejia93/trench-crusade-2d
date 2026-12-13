@@ -32,6 +32,8 @@ object Settings {
     var showUnavailableKit = true; private set
     /** The tactical HUD layout (APP-28): the map fills the screen and the panels open from ☰. On by default since APP-47 (a new key, so an old "off" from the preview days does not keep the side panels). */
     var hudLayout = true; private set
+    /** APP-13 phase 5: follow a shot at a point in 3D: 2 always, 1 only from the Eye view (default), 0 off. */
+    var followShot = 1; private set
     /** A window to spend an enemy's Blood Markers before its Success Rolls that do not target a model. */
     var askBloodOnTests = true; private set
     var askEvade = true; private set
@@ -62,6 +64,7 @@ object Settings {
         markerPips = sp.getBoolean("markerPips", false)
         showUnavailableKit = sp.getBoolean("showUnavailableKit", true)
         hudLayout = sp.getBoolean("hudLayout2", true)
+        followShot = sp.getInt("followShot", 1)
         askBloodOnTests = sp.getBoolean("askBloodOnTests", true)
         askEvade = sp.getBoolean("askEvade", true)
         showTimings = sp.getBoolean("showTimings", false)
@@ -88,6 +91,7 @@ object Settings {
     fun setCameraFollow(v: Boolean) { cameraFollow = v; p()?.edit()?.putBoolean("cameraFollow", v)?.apply() }
     fun setMarkerPips(v: Boolean) { markerPips = v; p()?.edit()?.putBoolean("markerPips", v)?.apply() }
     fun setShowUnavailableKit(v: Boolean) { showUnavailableKit = v; p()?.edit()?.putBoolean("showUnavailableKit", v)?.apply() }
+    fun setFollowShot(v: Int) { followShot = v; p()?.edit()?.putInt("followShot", v)?.apply() }
     fun setHudLayout(v: Boolean) { hudLayout = v; p()?.edit()?.putBoolean("hudLayout2", v)?.apply() }
     fun setShowCover(v: Boolean) { showCover = v; p()?.edit()?.putBoolean("showCover", v)?.apply() }
     fun setKeepAwake(v: Boolean) { keepAwake = v; p()?.edit()?.putBoolean("keepAwake", v)?.apply() }

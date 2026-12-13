@@ -31,6 +31,9 @@ object TableMeshes {
     /** A full-cell solid piece (building wall, tower, landmark, altar, bare sight blocker): its top and colour. Null for ground and props. */
     private class Column(val top: Double, val color: Int)
 
+    /** The top of what stands on cell [p] as the 3D table draws it (walls at their drawn height, lava walls none), in inches; the ground when nothing stands there. */
+    fun drawnTop(board: Board, p: Pos): Double = column(board, p)?.top ?: board.groundAt(p).toDouble()
+
     private fun hash(p: Pos, salt: Int = 0): Double {
         var h = p.x * 73856093 xor (p.y * 19349663) xor (salt * 83492791)
         h = h xor (h ushr 13); h *= 1274126177; h = h xor (h ushr 16)

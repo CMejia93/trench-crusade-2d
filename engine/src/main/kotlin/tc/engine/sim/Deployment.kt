@@ -4,7 +4,8 @@ import tc.engine.dice.Rng
 
 /** Choice made at a deployment prompt. */
 sealed interface DeployChoice {
-    data class Place(val model: ModelState, val at: Pos) : DeployChoice
+    /** [pt]: MOVE-2, an exact ¼" point inside cell [at] to put the base on (null: the cell's best spot). */
+    data class Place(val model: ModelState, val at: Pos, val pt: Pt? = null) : DeployChoice
     /** Let the AI place all of this side's remaining models. */
     data object Auto : DeployChoice
 }
@@ -97,6 +98,7 @@ object Deployment {
             val before = c.model.pos
             require(c.at in redeployCells(g, c.model)) { "${c.at} is not a legal cell for ${c.model.def.name}" }
             deployed -= c.model; c.model.pos = c.at; deployed += c.model; remaining.remove(c.model)
+            if (c.pt != null && c.pt.cell == c.at && g.canStandAt(c.model, c.pt)) c.model.at = c.pt
             if (c.at != before) order += "${g.name(c.model)} redeployed from ${before.x},${before.y} to ${c.at.x},${c.at.y}"
         }
         order += "Rapid Redeployment (${g.name(lead)}): side ${'A' + side} redeploys its models"
@@ -234,10 +236,10 @@ object Deployment {
             val remaining = Array(2) { s -> g.models.filter { it.side == s && it.alive && phaseOf(it) == phase }.toMutableList() }
             while (remaining[0].isNotEmpty() || remaining[1].isNotEmpty()) {
                 if (remaining[turn].isEmpty()) turn = 1 - turn
-                val m: ModelState; val at: Pos
+                val m: ModelState; val at: Pos; var pt: Pt? = null
                 if (humanSide == turn && !autoHuman) {
                     when (val c = ask(remaining[turn])) {
-                        is DeployChoice.Place -> { m = c.model; at = c.at }
+                        is DeployChoice.Place -> { m = c.model; at = c.at; pt = c.pt }
                         DeployChoice.Auto -> { autoHuman = true; m = remaining[turn].first(); at = if (phase >= 1) aiInfiltrate(g, m, rng) else aiChoose(g, m, rng) }
                     }
                 } else {
@@ -246,6 +248,7 @@ object Deployment {
                 require(m in remaining[turn]) { "model already deployed" }
                 require(at in allowedCells(g, m)) { "$at is not a legal cell for ${m.def.name}" }
                 m.pos = at
+                if (pt != null && pt.cell == at && g.canStandAt(m, pt)) m.at = pt
                 remaining[turn].remove(m)
                 deployed += m
                 order += "${g.name(m)} deployed at ${at.x},${at.y}${if (phase == 2) " (infiltrating)" else if (phase == 3 && !inZone(g, m.side, at)) " (Automaton Destrier)" else if (phase == 1 && !inZone(g, m.side, at)) " (flanking)" else ""}"
