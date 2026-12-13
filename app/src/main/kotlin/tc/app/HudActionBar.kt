@@ -75,8 +75,8 @@ internal fun HudActionBar(
 
 /**
  * APP-28 H5: the roster rail, your models as small tokens down the right edge of the map (acted ones dimmed, Down ones greyed, no marker
- * counts: status lives in the unit panel). While you pick a unit to activate, the ones you can pick are ringed; a tap previews one, a second
- * tap on the same one activates it. At other times a tap only previews (the unit panel shows it).
+ * counts: status lives in the unit panel). While you pick a unit to activate, the ones you can pick are ringed green; a tap previews one
+ * (ringed gold), as a tap on the map does, and the Activate button activates it, so a stray tap never activates.
  */
 @Composable
 internal fun HudRosterRail(view: ViewState, pickable: Set<Int>, previewId: Int?, onTap: (Int) -> Unit, modifier: Modifier = Modifier) {

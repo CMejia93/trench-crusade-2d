@@ -504,7 +504,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 // Aim at a point (APP-6): the point ACTIONs the active model can take now, then the aimed cell with its odds or the reason it is refused
                 if (pendingMove == null && !acting && prompt is Prompt.PickAction && pointActs.isNotEmpty()) {
                     val aim = pointAim
-                    if (aim == null) Column(Modifier.align(Alignment.BottomStart).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (aim == null) Column(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (hudLayout && !drawer) 70.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         pointActs.forEach { pa ->
                             Text("◎ ${pa.name} at a point", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.panel(false).clickable { armed = null; castSpell = null; lifted = false; pointAim = pa; pointAt = null; pointPv = null; pointSin = 1; tapNote = "Tap the point to aim at" }
@@ -580,13 +580,13 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 MapButton(if (drawer) "✕" else "☰", active = drawer) { drawer = !drawer }
                 Text("T${view.turn}/${view.maxTurns}" + (if (view.usesVp) "  ·  VP ${view.vpMine}–${view.vpTheirs}" else ""), color = P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).padding(horizontal = 8.dp, vertical = 5.dp))
-                if (!drawer && prompt !is Prompt.Watching && !acting) Text("Your choice ☰", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                if (!drawer && prompt !is Prompt.Watching && prompt !is Prompt.PickAction && prompt !is Prompt.PickModel && !acting) Text("Your choice ☰", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).clickable { drawer = true }.padding(horizontal = 8.dp, vertical = 5.dp))
             }
             Row(Modifier.align(Alignment.BottomEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { tools() }
             // APP-47: the right-hand roll column is gone in the HUD; the newest roll shows as a card at the bottom for a few seconds (tap to dismiss),
             // the whole history stays in the drawer's log tab
-            val bar = prompt is Prompt.PickAction && !drawer && pendingMove == null
+            val bar = prompt is Prompt.PickAction && !drawer && pendingMove == null && pointAim == null
             RollToast(view, Modifier.align(Alignment.BottomCenter).padding(bottom = if (bar) 70.dp else 6.dp).width(240.dp))
             // APP-28 H4: an armed attack shows as the target card (bottom right) instead of opening the panel; a spell being cast still opens the
             // panel (its steps live there)
@@ -598,14 +598,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 HudTargetCard(armedOpt, verb, view, onGo = { if (s.prompt === prompt) s.act(armedOpt.action) }, onCancel = { armed = null }, onMore = { tab = 0; drawer = true },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 52.dp).width(260.dp))
             }
-            // APP-28 H5: your models down the right edge; while picking a unit a tap previews it and a second tap activates it
+            // APP-28 H5: your models down the right edge; a tap previews one (as a tap on the map does); activating is the Activate button
             if (!drawer && prompt !is Prompt.Watching) {
                 val pickable = (prompt as? Prompt.PickModel)?.candidates?.map { it.id }?.toSet() ?: emptySet()
-                HudRosterRail(view, pickable, previewId, onTap = { id ->
-                    val pm = s.prompt as? Prompt.PickModel
-                    val cand = pm?.candidates?.firstOrNull { it.id == id }
-                    if (pm === prompt && cand != null && previewId == id) s.chooseModel(cand) else previewId = id
-                }, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).heightIn(max = 220.dp))
+                HudRosterRail(view, pickable, previewId, onTap = { id -> previewId = id }, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).heightIn(max = 220.dp))
             }
             if (prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }) {
                 val cand = prompt.candidates.first { it.id == previewId }

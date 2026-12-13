@@ -467,7 +467,7 @@ From: the APP-7 G6/G2 commit.
 5. ☰ opens the full panel (Black Heart, Blessing set-aside, log, units); ✔ End ends the Activation.
 
 ### APP-28 (H4, H5): target card and roster rail (2026-12-13)
-1. When it is your turn to pick a unit, the drawer stays shut: your models show as tokens down the right edge, the ones you can activate ringed green. Tap one: it rings gold and an "▶ Activate <name>" button shows at the bottom left; tap it (or the token again) to activate.
+1. When it is your turn to pick a unit, the drawer stays shut: your models show as tokens down the right edge, the ones you can activate ringed green. Tap one: it rings gold and an "▶ Activate <name>" button shows at the bottom left; tap it to activate (a second tap on the token does nothing more).
 2. While active, tap an enemy on the map (or pick an attack from the 🏹 list): a card at the bottom right shows the target, 🛡 if in cover, hit / down / out chances and Fire (Strike, Charge). Fire makes the attack; ✕ drops it; ☰ opens the full panel.
 3. Spells still open the panel. Mid-roll prompts (Blood Markers, Injury dice, evade) still open the panel as before.
 
