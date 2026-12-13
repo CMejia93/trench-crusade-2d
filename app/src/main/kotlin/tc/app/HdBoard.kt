@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -104,6 +106,15 @@ internal fun HdBoardPane(
         return
     }
     DisposableEffect(renderer) { onDispose { runCatching { renderer.destroy() } } }
+    // APP-30 A2: how far the action playing has got (0..1), driving the 2D effects drawn onto the table in 3D
+    val fxProgress = remember { Animatable(1f) }
+    LaunchedEffect(fx?.id) {
+        val f = fx ?: return@LaunchedEffect
+        val el = fxStart?.let { android.os.SystemClock.uptimeMillis() - it } ?: 0L
+        val at = tc.engine.play.FxTiming.resume(f.ms, el) ?: run { fxProgress.snapTo(1f); return@LaunchedEffect }
+        fxProgress.snapTo(at)
+        fxProgress.animateTo(1f, tween(maxOf(1, (f.ms - el).toInt()), easing = androidx.compose.animation.core.LinearEasing))
+    }
     // APP-13 phase 5: follow the shot from the shooter's eyes to where it came down (or towards the aimed point on a plain miss)
     var following by remember { mutableStateOf(false) }
     val latestDone by androidx.compose.runtime.rememberUpdatedState(onFlightDone)
@@ -257,6 +268,7 @@ internal fun HdBoardPane(
             val cam3 = tc
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
             if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover)
+            if (eye == null && fx != null && fxProgress.value < 1f) drawTableFx(cam3, board, view, fx, fxProgress.value)
         }
         if (eye != null) EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim)
         // a tap skips the followed shot at once
@@ -434,3 +446,47 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
         }
     }
 }
+
+/**
+ * APP-30 A2 (docs/plans/2026-12-12-3d-animations.md): the 2D map's effects for moves (footprints, dust, labels) and melee strikes (slashes, sparks,
+ * cracks) drawn on the 3D table. The same drawing code as the 2D map (FxDraw.kt) runs in board space (FX_PX pixels per inch) through a
+ * perspective transform that lays that space on a level plane of the table: the ground under the mover for a move, chest height of the striker
+ * for a melee blow. The plane is exact for marks on the ground and close enough at chest height; ranged attacks and spells are APP-42 / APP-43.
+ */
+private fun DrawScope.drawTableFx(tc: TableCamera, board: Board, view: ViewState, fx: Fx, t: Float) {
+    val m = fx.motion
+    val (actorId, chest) = when (m) {
+        is tc.engine.sim.Motion.Travel -> m.actor to false
+        is tc.engine.sim.Motion.Strike -> if (m.fx.kind.ranged) return else m.actor to true
+        else -> return
+    }
+    val a = view.models.firstOrNull { it.id == actorId } ?: return
+    val h = board.heightAt(a.pos) + if (chest) 0.6 * Geometry.bodyHeight(a.baseMm) else 0.02
+    // a 16" square round the actor, on the plane: its four corners on screen give the transform
+    val cx = a.atX.toDouble(); val cz = a.atY.toDouble(); val r = 8.0
+    val corners = listOf(cx - r to cz - r, cx + r to cz - r, cx + r to cz + r, cx - r to cz + r)
+    val w = size.width.toDouble(); val hh = size.height.toDouble()
+    val dst = FloatArray(8); val src = FloatArray(8)
+    for ((i, c) in corners.withIndex()) {
+        val q = tc.project(V3(c.first, h, c.second), w, hh) ?: return
+        if (q.depth <= 0) return
+        dst[2 * i] = q.x.toFloat(); dst[2 * i + 1] = q.y.toFloat()
+        src[2 * i] = (c.first * FX_PX).toFloat(); src[2 * i + 1] = (c.second * FX_PX).toFloat()
+    }
+    val mat = android.graphics.Matrix()
+    if (!mat.setPolyToPoly(src, 0, dst, 0, 4)) return
+    val paint = android.graphics.Paint().apply { isAntiAlias = true }
+    drawIntoCanvas { cv ->
+        cv.nativeCanvas.save(); cv.nativeCanvas.concat(mat)
+        try {
+            when (m) {
+                is tc.engine.sim.Motion.Travel -> drawTravelFx(m, view, FX_PX, t, paint)
+                is tc.engine.sim.Motion.Strike -> drawStrikeFx(m, view, FX_PX, t, paint)
+                else -> {}
+            }
+        } finally { cv.nativeCanvas.restore() }
+    }
+}
+
+/** Board-space pixels per inch for [drawTableFx]: the 2D effects are drawn at this cell size, then laid on the table. */
+private const val FX_PX = 40f

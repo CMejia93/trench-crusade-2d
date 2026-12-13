@@ -492,3 +492,8 @@ From: the APP-7 G6/G2 commit.
 ### MOVE-2 (rest): exact spots for Retreat (2026-12-13)
 1. With a model in combat, drag its ghost to Retreat: the base settles on the ¼" point nearest the finger (not only the cell’s middle), never within 1" of an enemy. Confirm: it stands exactly there.
 
+### APP-30 (A2): move and melee effects on the 3D table (2026-12-13)
+1. In 3D, move a model: the footprints, dust and distance label of the 2D map show on the ground along its path, in perspective.
+2. Fight in melee: the slash, sparks and cracks show at the fighters’ chest height, between them.
+3. Shots and spells show no 2D effect in 3D (those come with APP-42 / APP-43).
+
