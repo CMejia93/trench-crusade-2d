@@ -36,7 +36,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.onSizeChanged
 import tc.engine.play.TableCamera
+import tc.engine.play.CameraDirector
+import tc.engine.play.FxTiming
+import tc.engine.play.Shot
+import tc.engine.play.Fx
 import tc.engine.play.TableSprites
 import tc.engine.play.V3
 import tc.engine.play.ViewState
@@ -50,8 +56,9 @@ import kotlin.math.sin
 
 /**
  * The HD-2D map (spike): the Filament table (TableRenderer) with a thin Compose layer on top that draws the highlights at their projected places
- * and turns touches into cells. Drag pans, pinch zooms, the map buttons zoom, fit, focus and turn the view a quarter at a time.
- * Not yet here (later phases): animations, blast areas, the legend and the pips of markers on the models.
+ * and turns touches into cells. Drag pans, pinch zooms, the map buttons zoom, fit, focus and turn the view in 45° steps. The camera glides to follow
+ * actions, frame an aim, a previewed unit and the active model's reach, with the 2D map's rules ([CameraDirector], APP-32); a drag or
+ * pinch stops a glide. Not yet here (later phases): animations, blast areas, the legend and the pips of markers on the models.
  */
 @Composable
 internal fun HdBoardPane(
@@ -61,6 +68,10 @@ internal fun HdBoardPane(
     drag: DragCtl? = null,
     /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */
     cover: Map<Int, Boolean> = emptyMap(),
+    /** The action playing and when it started (APP-18): the camera follows it (APP-32). */
+    fx: Fx? = null, fxStart: Long? = null,
+    /** The unit being previewed and what to frame with it (APP-32). */
+    previewId: Int? = null, previewFocus: List<Pos>? = null,
 ) {
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
     val latestView by androidx.compose.runtime.rememberUpdatedState(view)
@@ -97,15 +108,59 @@ internal fun HdBoardPane(
     }
 
     LaunchedEffect(tc.yaw) { cam.yawDeg = Math.toDegrees(tc.yaw).toFloat() }
+    // The camera glides (APP-32): centre and zoom move together from where they are (zoom in log space, so it feels even); a new glide replaces
+    // the old one, a drag or pinch stops it, and the turn animation runs alongside untouched.
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var glideJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var paneW by remember { mutableFloatStateOf(0f) }; var paneH by remember { mutableFloatStateOf(0f) }
+    fun glide(toX: Double, toZ: Double, toZoom: Double, ms: Int) {
+        glideJob?.cancel()
+        val from = tc
+        if (ms <= 0) { tc = tc.copy(targetX = toX, targetZ = toZ, zoom = toZoom); return }
+        glideJob = scope.launch {
+            val a = Animatable(0f)
+            val lz0 = Math.log(from.zoom); val lz1 = Math.log(toZoom)
+            a.animateTo(1f, tween(ms, easing = FastOutSlowInEasing)) {
+                val k = value.toDouble()
+                tc = tc.copy(targetX = from.targetX + (toX - from.targetX) * k, targetZ = from.targetZ + (toZ - from.targetZ) * k, zoom = Math.exp(lz0 + (lz1 - lz0) * k))
+            }
+        }
+    }
+    fun frame(shot: Shot?, ms: Int = shot?.ms ?: 0) {
+        if (shot == null || paneW <= 0f || paneH <= 0f) return
+        val c = tc.framing(shot, paneW.toDouble(), paneH.toDouble())
+        glide(c.targetX, c.targetZ, c.zoom, ms)
+    }
+    // follow the action (the Options switch can turn it off); a pane that appears late (the view switch) jumps to the end framing (APP-18)
+    LaunchedEffect(fx?.id) {
+        val f = fx ?: return@LaunchedEffect
+        if (!Settings.cameraFollow) return@LaunchedEffect
+        val el = fxStart?.let { android.os.SystemClock.uptimeMillis() - it } ?: 0L
+        val f0 = FxTiming.resume(f.ms, el) ?: return@LaunchedEffect
+        val shot = CameraDirector.forFx(f, latestView) ?: return@LaunchedEffect
+        frame(shot, if (f0 >= FxTiming.FOLLOW_UNTIL) 0 else shot.ms)
+    }
+    // aiming: the attacker and the target both on screen
+    LaunchedEffect(armedTarget) {
+        val v = latestView
+        val t = v.models.firstOrNull { it.id == armedTarget } ?: return@LaunchedEffect
+        val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
+        frame(CameraDirector.forAim(a, t))
+    }
+    // previewing a unit: it and every enemy it could target
+    LaunchedEffect(previewId) {
+        if (previewId == null) return@LaunchedEffect
+        frame(CameraDirector.forPreview(previewFocus ?: return@LaunchedEffect))
+    }
     LaunchedEffect(cam.n) {
-        tc = when (cam.cmd) {
-            "in" -> tc.zoomedBy(1.35)
-            "out" -> tc.zoomedBy(1 / 1.35)
-            "fit" -> TableCamera(board.width, board.height, turn = tc.turn)
-            "left", "right" -> tc.turned(if (cam.cmd == "left") -1 else 1)
-            "home" -> tc.home()
-            "focus" -> view.models.firstOrNull { it.id == view.activeId }?.let { a -> tc.centredOn(a.atX.toDouble(), a.atY.toDouble()).copy(zoom = 2.6) } ?: tc
-            else -> tc
+        when (cam.cmd) {
+            "in" -> { val z = (tc.zoom * 1.35).coerceIn(TableCamera.MIN_ZOOM, TableCamera.MAX_ZOOM); glide(tc.targetX, tc.targetZ, z, 200) }
+            "out" -> { val z = (tc.zoom / 1.35).coerceIn(TableCamera.MIN_ZOOM, TableCamera.MAX_ZOOM); glide(tc.targetX, tc.targetZ, z, 200) }
+            "fit" -> glide(board.width / 2.0, board.height / 2.0, 1.0, 300)
+            "left", "right" -> tc = tc.turned(if (cam.cmd == "left") -1 else 1)
+            "home" -> tc = tc.home()
+            "focus" -> view.models.firstOrNull { it.id == view.activeId }?.let { a -> frame(CameraDirector.forFocus(a, cam.radius)) }
+            else -> {}
         }
         // swing round to the new view instead of jumping (45° steps, APP-20; a tap mid-spin carries on from where the view is)
         if (tc.spinDeg != 0.0) {
@@ -114,7 +169,7 @@ internal fun HdBoardPane(
         }
     }
 
-    Box(modifier.background(P.bg).clipToBounds()) {
+    Box(modifier.background(P.bg).clipToBounds().onSizeChanged { paneW = it.width.toFloat(); paneH = it.height.toFloat() }) {
         AndroidView(factory = { c -> SurfaceView(c).also { renderer.attach(it) } }, modifier = Modifier.fillMaxSize())
         Canvas(
             Modifier.fillMaxSize()
@@ -128,6 +183,7 @@ internal fun HdBoardPane(
                 }
                 .pointerInput(board) {
                     detectTransformGestures { _, pan, zoom, _ ->
+                        glideJob?.cancel()      // the player's hand wins over a glide (APP-32)
                         tc = tc.panned(pan.x.toDouble(), pan.y.toDouble(), size.height.toDouble()).zoomedBy(zoom.toDouble())
                     }
                 }

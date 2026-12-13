@@ -129,6 +129,21 @@ data class TableCamera(
     fun turned(by: Int): TableCamera = copy(turn = Math.floorMod(turn + by, STEPS), spinDeg = spinDeg - STEP_DEG * by)
     /** Back to the first view (turn 0) the shorter way round. */
     fun home(): TableCamera = turned(Math.floorMod(-turn + STEPS / 2, STEPS) - STEPS / 2)
+    /**
+     * The camera that shows [shot] on a [w] x [h] screen (APP-32): centred on it, the turn kept, zoomed in as far as the box's corners (on the
+     * ground and [FRAME_HEIGHT] up, for the standees) stay inside the screen with a margin; found by bisection, as perspective has no simple closed form.
+     */
+    fun framing(shot: Shot, w: Double, h: Double): TableCamera {
+        val base = copy(targetX = shot.cx.coerceIn(0.0, boardW.toDouble()), targetZ = shot.cz.coerceIn(0.0, boardH.toDouble()), spinDeg = 0.0)
+        val corners = listOf(-1.0, 1.0).flatMap { sx -> listOf(-1.0, 1.0).flatMap { sz -> listOf(0.0, FRAME_HEIGHT).map { y -> V3(shot.cx + sx * shot.halfW, y, shot.cz + sz * shot.halfH) } } }
+        val mx = w * 0.06; val my = h * 0.06
+        fun fits(z: Double): Boolean { val c = base.copy(zoom = z); return corners.all { p -> c.project(p, w, h)?.let { it.x in mx..(w - mx) && it.y in my..(h - my) } == true } }
+        if (fits(MAX_ZOOM)) return base.copy(zoom = MAX_ZOOM, spinDeg = spinDeg)
+        if (!fits(MIN_ZOOM)) return base.copy(zoom = MIN_ZOOM, spinDeg = spinDeg)
+        var lo = MIN_ZOOM; var hi = MAX_ZOOM
+        repeat(14) { val mid = (lo + hi) / 2; if (fits(mid)) lo = mid else hi = mid }
+        return base.copy(zoom = lo, spinDeg = spinDeg)
+    }
     fun centredOn(x: Double, z: Double): TableCamera = copy(targetX = x.coerceIn(0.0, boardW.toDouble()), targetZ = z.coerceIn(0.0, boardH.toDouble()))
 
     companion object {
@@ -139,6 +154,8 @@ data class TableCamera(
         const val FOV_DEG = 30.0
         const val MIN_ZOOM = 1.0
         const val MAX_ZOOM = 5.0
+        /** How high above the ground a framed box reaches (a standee's head), inches. */
+        const val FRAME_HEIGHT = 2.0
         /** The view turns in eighths (APP-20). */
         const val STEPS = 8
         const val STEP_DEG = 360.0 / STEPS

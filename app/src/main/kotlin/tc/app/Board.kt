@@ -703,6 +703,9 @@ internal fun BoardPane(
         }
         /** Zoom at which a box of half-size (hw, hh) cells around the centre fills the view. */
         fun zoomFor(hw: Float, hh: Float) = minOf(vw / (2 * hw * base), vh / (2 * hh * base)).coerceIn(1f, 3.2f)
+        /** A framing from the shared rules (APP-32, `CameraDirector`) as this map's centre and zoom. */
+        suspend fun moveTo(s: tc.engine.play.Shot, ms: Int = s.ms) =
+            moveCam(Offset(s.cx.toFloat(), s.cz.toFloat()), if (s.single) tc.engine.play.CameraDirector.SINGLE_ZOOM_2D else zoomFor(s.halfW.toFloat(), s.halfH.toFloat()), ms)
 
         LaunchedEffect(cam.n) {
             when (cam.cmd) {
@@ -712,8 +715,7 @@ internal fun BoardPane(
                 "focus" -> {
                     val v = latestView
                     val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
-                    val r = cam.radius + 1.5f
-                    moveCam(Offset(a.atX, a.atY), zoomFor(r, r), 350)
+                    moveTo(tc.engine.play.CameraDirector.forFocus(a, cam.radius))
                 }
             }
         }
@@ -724,23 +726,9 @@ internal fun BoardPane(
             // a pane that appears late (the 2D/3D switch) jumps to the end framing without a swing; a finished action is not followed
             val f0 = fxAt(f)?.first ?: return@LaunchedEffect
             val late = f0 >= tc.engine.play.FxTiming.FOLLOW_UNTIL
-            val v = latestView
-            fun at(id: Int) = v.models.firstOrNull { it.id == id }?.pos?.let { Offset(it.x + 0.5f, it.y + 0.5f) }
-            fun mid(a: Offset, b: Offset): Pair<Offset, Float> {
-                val c = Offset((a.x + b.x) / 2, (a.y + b.y) / 2)
-                return c to zoomFor(Math.abs(a.x - b.x) / 2 + 2.5f, Math.abs(a.y - b.y) / 2 + 2.5f)
-            }
-            val m = f.motion
-            val target: Pair<Offset, Float>? = when (m) {
-                is Motion.Travel -> {
-                    val d = m.path.last().let { Offset(it.x + 0.5f, it.y + 0.5f) }; val st = m.path.first().let { Offset(it.x + 0.5f, it.y + 0.5f) }
-                    d to zoomFor(Math.abs(st.x - d.x) + 2.5f, Math.abs(st.y - d.y) + 2.5f)
-                }
-                is Motion.Strike -> { val a = at(m.actor); val t = at(m.target); if (a != null && t != null) mid(a, t) else (a ?: t)?.let { it to 2.2f } }
-                is Motion.Special -> { val a = at(m.actor); val t = if (m.target >= 0 && m.target != m.actor) at(m.target) else null; if (a != null && t != null) mid(a, t) else a?.let { it to 2.2f } }
-                is Motion.Activate -> at(m.actor)?.let { it to 2.2f }
-            }
-            if (target != null) moveCam(target.first, target.second, if (late) 0 else minOf(450, maxOf(0, f.ms / 2)))
+            if (!Settings.cameraFollow) return@LaunchedEffect      // Options: the camera does not follow each action
+            val shot = tc.engine.play.CameraDirector.forFx(f, latestView) ?: return@LaunchedEffect
+            moveTo(shot, if (late) 0 else shot.ms)
         }
 
         // Aiming at a target: the camera goes to the middle of the attacker and the target, zoomed so both are on screen.
@@ -748,17 +736,14 @@ internal fun BoardPane(
             val v = latestView
             val t = v.models.firstOrNull { it.id == armedTarget } ?: return@LaunchedEffect
             val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
-            val tc = Offset(t.atX, t.atY); val ac = Offset(a.atX, a.atY)
-            moveCam(Offset((tc.x + ac.x) / 2, (tc.y + ac.y) / 2), zoomFor(Math.abs(tc.x - ac.x) / 2 + 2.5f, Math.abs(tc.y - ac.y) / 2 + 2.5f), 350)
+            moveTo(tc.engine.play.CameraDirector.forAim(a, t))
         }
 
         // Previewing a unit: frame it together with every enemy it could target.
         LaunchedEffect(previewId) {
             val pts = previewFocus ?: return@LaunchedEffect
-            if (previewId == null || pts.isEmpty()) return@LaunchedEffect
-            val minX = pts.minOf { it.x } + 0.5f; val maxX = pts.maxOf { it.x } + 0.5f
-            val minY = pts.minOf { it.y } + 0.5f; val maxY = pts.maxOf { it.y } + 0.5f
-            moveCam(Offset((minX + maxX) / 2, (minY + maxY) / 2), zoomFor((maxX - minX) / 2 + 2.5f, (maxY - minY) / 2 + 2.5f), 400)
+            if (previewId == null) return@LaunchedEffect
+            moveTo(tc.engine.play.CameraDirector.forPreview(pts) ?: return@LaunchedEffect)
         }
 
         // The terrain is its own layer in map coordinates (one cell = `base` pixels); panning and zooming only move and scale the finished layer on the

@@ -24,6 +24,8 @@ object Settings {
     var confirmLeave = true; private set
     /** Cover markers relative to the active model on the map (APP-23 view C). */
     var showCover = true; private set
+    /** The camera follows each move and attack, yours and the AI's (APP-32); aiming and previews are framed either way. */
+    var cameraFollow = true; private set
     /** A window to spend an enemy's Blood Markers before its Success Rolls that do not target a model. */
     var askBloodOnTests = true; private set
     var suffering = SufferingMode.ASK; private set
@@ -47,6 +49,7 @@ object Settings {
         chargeWrap = runCatching { WrapMode.valueOf(sp.getString("chargeWrap", "ASK") ?: "ASK") }.getOrDefault(WrapMode.ASK)
         confirmLeave = sp.getBoolean("confirmLeave", true)
         showCover = sp.getBoolean("showCover", true)
+        cameraFollow = sp.getBoolean("cameraFollow", true)
         askBloodOnTests = sp.getBoolean("askBloodOnTests", true)
         endPauseMs = sp.getInt("endPauseMs", 1000).takeIf { it in END_PAUSES } ?: 1000
         suffering = runCatching { SufferingMode.valueOf(sp.getString("suffering", "ASK") ?: "ASK") }.getOrDefault(SufferingMode.ASK)
@@ -66,6 +69,7 @@ object Settings {
     fun setSuffering(v: SufferingMode) { suffering = v; p()?.edit()?.putString("suffering", v.name)?.apply() }
     fun setAskBloodOnTests(v: Boolean) { askBloodOnTests = v; p()?.edit()?.putBoolean("askBloodOnTests", v)?.apply() }
     fun setConfirmLeave(v: Boolean) { confirmLeave = v; p()?.edit()?.putBoolean("confirmLeave", v)?.apply() }
+    fun setCameraFollow(v: Boolean) { cameraFollow = v; p()?.edit()?.putBoolean("cameraFollow", v)?.apply() }
     fun setShowCover(v: Boolean) { showCover = v; p()?.edit()?.putBoolean("showCover", v)?.apply() }
     fun setKeepAwake(v: Boolean) { keepAwake = v; p()?.edit()?.putBoolean("keepAwake", v)?.apply() }
     fun setImmersive(v: Boolean) { immersive = v; p()?.edit()?.putBoolean("immersive", v)?.apply() }
