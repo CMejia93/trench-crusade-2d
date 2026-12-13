@@ -16,8 +16,15 @@ data class Pos(val x: Int, val y: Int)
  */
 enum class Terrain { OPEN, COVER, WALL, DIFFICULT, DANGEROUS, TRENCH, BLOCKER }
 
-/** What an obstacle is, for drawing. */
-enum class Look { NONE, BARREL, CRATES, ROCKS, DEBRIS, HEDGE, SANDBAGS, STONE_WALL, PILLAR, CRATE_STACK, WRECK }
+/**
+ * What an obstacle is, for drawing, and whether a model may stand on top of it (Rulebook p.19: the players decide which surfaces can be stood on).
+ * Line pieces (sandbags, hedges, low walls) and solid objects (barrels, crates, pillars, wrecks) are crossed, not stood on; rubble and rocks are
+ * ground a model stands in (decided 2026-12-12, MOVE-3). NONE is a bare obstacle with no look (test tables): standable, as before.
+ */
+enum class Look(val standable: Boolean) {
+    NONE(true), BARREL(false), CRATES(false), ROCKS(true), DEBRIS(true), HEDGE(false), SANDBAGS(false), STONE_WALL(false), PILLAR(false),
+    CRATE_STACK(false), WRECK(false)
+}
 
 /** The tallest a cover obstacle and a Line-of-Sight blocker may be, in inches. */
 const val MAX_COVER_HEIGHT = 2
@@ -114,6 +121,8 @@ class Board(
     /** Height of the obstacle on the cell: 0 when there is none. */
     fun obstacleAt(p: Pos): Int = obst[p.y * width + p.x]
     fun lookAt(p: Pos): Look = looks[p.y * width + p.x]
+    /** A model may stand on this cell's surface: no obstacle, or one whose [Look] is [Look.standable] (MOVE-3). */
+    fun standableAt(p: Pos): Boolean = obst[p.y * width + p.x] == 0 || looks[p.y * width + p.x].standable
     /**
      * Anything that gives Cover: the cells of a cover obstacle or a Line-of-Sight blocker. Cover is a property of those terrain pieces (barrels, crates,
      * rocks, debris, hedges, sandbags, wall fragments, pillars, wrecks: Rulebook p.19, a piece at least 1/2" high), never a marker of its own: on the

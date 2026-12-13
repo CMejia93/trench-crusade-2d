@@ -342,6 +342,8 @@ class GameState(
     fun fits(p: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m)).stopsIn(p)
     /** Rulebook p.19, Moving through Openings: `m` can pass over cell `p` (half its base fits there). */
     fun squeezes(p: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m)).passesIn(p)
+    /** [squeezes] for a step from `from` to `to`: half the base also stays clear along the way, so no slipping between blocks that meet at a corner (MOVE-3). */
+    fun squeezes(from: Pos, to: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m)).let { it.passesIn(to) && it.passesBetween(from, to) }
     /**
      * Where in cell `p` the base of `m` would stand: the [ClearanceMap.spots] point nearest `toward` (the cell centre when null) where the base fits the
      * terrain and overlaps no other base (Rulebook p.15, Model Placement). Null when there is none. A model whose base already overlaps another's may still

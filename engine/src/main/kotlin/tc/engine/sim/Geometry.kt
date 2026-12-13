@@ -162,15 +162,19 @@ object Geometry {
      * - never reaches into an Impassable cell (a `WALL` or a deployed piece);
      * - never reaches into a cell more than 1" above its standing height (a sheer surface: Rulebook p.19 treats up to 1" as Open terrain), unless that
      *   step is a trench wall of up to 3" (one of the two cells is a `TRENCH`);
-     * - has more than half of its area on ground at its own height or up to 1" below it (the rest may hang "in the air" over a drop).
+     * - has more than half of its area on ground at its own height or up to 1" below it (the rest may hang "in the air" over a drop);
+     * - when `standing` (finishing a move, not passing over): is not centred on an obstacle that is not stood on (sandbags, hedges, low walls, barrels,
+     *   crates, pillars, wrecks: [Look.standable]) and does not reach into one that rises above its standing height. Touching it is fine (contact gives
+     *   Cover, p.19); crossing it is unchanged (up to 1" is Open terrain), so a model moves over a sandbag line but cannot stop on it (MOVE-3).
      * Other bases are not checked here (the game state knows where they are).
      */
-    fun place(board: Board, c: Pt, r: Double): Placement {
+    fun place(board: Board, c: Pt, r: Double, standing: Boolean = true): Placement {
         val centre = c.cell
         if (!board.inBounds(centre)) return Placement(false, 0, "off the table")
         if (!board.passable(centre)) return Placement(false, 0, "impassable")
         val cx = toInches(c.x); val cy = toInches(c.y)
         if (cx - r < -EPS || cy - r < -EPS || cx + r > board.width + EPS || cy + r > board.height + EPS) return Placement(false, 0, "off the table edge")
+        if (standing && !board.standableAt(centre)) return Placement(false, board.heightAt(centre), "on an obstacle")
         val h = board.heightAt(centre)
         val trenchHere = board.at(centre) == Terrain.TRENCH
         var lowCells = false
@@ -178,6 +182,7 @@ object Geometry {
             if (!board.inBounds(p)) return Placement(false, h, "off the table edge")
             if (!board.passable(p)) return Placement(false, h, "impassable")
             val step = board.heightAt(p) - h
+            if (standing && step > 0 && !board.standableAt(p)) return Placement(false, h, "into an obstacle")
             if (step > 1 && !((trenchHere || board.at(p) == Terrain.TRENCH) && step <= 3)) return Placement(false, h, "sheer surface")
             if (step < -1) lowCells = true
         }
@@ -214,13 +219,16 @@ class ClearanceMap(val board: Board, val mm: Int) {
     val rows = board.height * Geometry.UNIT / step + 1
     private val stop = BooleanArray(cols * rows)
     private val pass = BooleanArray(cols * rows)
+    // half the base clear of Impassable cells and the table edge, whatever the heights: the width test along a step ([lineClear])
+    private val wide = BooleanArray(cols * rows)
 
     init {
         val r = Geometry.radius(mm)
         for (j in 0 until rows) for (i in 0 until cols) {
             val p = Pt(i * step, j * step)
             stop[j * cols + i] = Geometry.place(board, p, r).ok
-            pass[j * cols + i] = stop[j * cols + i] || Geometry.place(board, p, r / 2).ok
+            pass[j * cols + i] = stop[j * cols + i] || Geometry.place(board, p, r / 2, standing = false).ok
+            wide[j * cols + i] = pass[j * cols + i] || Geometry.overlapped(p, r / 2).all { board.inBounds(it) && board.passable(it) }
         }
     }
 
@@ -239,7 +247,49 @@ class ClearanceMap(val board: Board, val mm: Int) {
     /** The base can pass over cell `c` somewhere (half of it fits, Rulebook p.19). */
     fun passesIn(c: Pos): Boolean = board.inBounds(c) && anyPass[c.y * board.width + c.x]
 
+    /**
+     * Rulebook p.19, Moving through Openings, along the way and not only at the cells (MOVE-3): half the base stays clear of Impassable terrain and the
+     * table edge on every lattice point of the straight segment from `a` to `b`. A diagonal step between two walls meeting at a corner fails here, as a
+     * zero-width gap. Heights are left to the step rules (climbs, drops, jumps), which the cells already answer.
+     */
+    fun lineClear(a: Pt, b: Pt): Boolean {
+        val dx = b.x - a.x; val dy = b.y - a.y
+        val n = maxOf(1, Math.ceil(hypot(dx.toDouble(), dy.toDouble()) / step).toInt())
+        for (i in 0..n) { val k = idx(Pt(a.x + dx * i / n, a.y + dy * i / n)); if (k < 0 || !wide[k]) return false }
+        return true
+    }
+
+    // for each cell, the 8 neighbour steps that keep half the base clear (bit per direction), worked out on first use
+    private val edges = IntArray(board.width * board.height) { -1 }
+
+    /**
+     * A step from cell `a` to the neighbouring cell `b` keeps half the base clear the whole way ([lineClear]): centre to centre, or else between some
+     * pair of spots of the two cells where half the base fits. Cells further apart are tested centre to centre.
+     */
+    fun passesBetween(a: Pos, b: Pos): Boolean {
+        if (!board.inBounds(a) || !board.inBounds(b)) return false
+        val dx = b.x - a.x; val dy = b.y - a.y
+        if (dx == 0 && dy == 0) return true
+        if (abs(dx) > 1 || abs(dy) > 1) return lineClear(Pt.centreOf(a), Pt.centreOf(b))
+        val k = a.y * board.width + a.x
+        var e = edges[k]
+        if (e < 0) {
+            e = 0
+            for ((d, dir) in DIRS.withIndex()) if (edgeClear(a, Pos(a.x + dir.x, a.y + dir.y))) e = e or (1 shl d)
+            edges[k] = e
+        }
+        return e and (1 shl DIRS.indexOf(Pos(dx, dy))) != 0
+    }
+
+    private fun edgeClear(a: Pos, b: Pos): Boolean {
+        if (!board.inBounds(b)) return false
+        if (lineClear(Pt.centreOf(a), Pt.centreOf(b))) return true
+        val sa = spots(a).filter { idx(it).let { k -> k >= 0 && wide[k] } }; val sb = spots(b).filter { idx(it).let { k -> k >= 0 && wide[k] } }
+        return sa.any { p -> sb.any { q -> lineClear(p, q) } }
+    }
+
     companion object {
+        private val DIRS = listOf(Pos(-1, -1), Pos(0, -1), Pos(1, -1), Pos(-1, 0), Pos(1, 0), Pos(-1, 1), Pos(0, 1), Pos(1, 1))
         /** Offsets of the lattice points inside a cell, nearest its centre first. */
         val SPOTS: List<Pt> = (0 until Geometry.UNIT step Geometry.LATTICE).flatMap { x -> (0 until Geometry.UNIT step Geometry.LATTICE).map { y -> Pt(x, y) } }
             .sortedWith(compareBy({ (it.x - Geometry.UNIT / 2) * (it.x - Geometry.UNIT / 2) + (it.y - Geometry.UNIT / 2) * (it.y - Geometry.UNIT / 2) }, { it.x }, { it.y }))

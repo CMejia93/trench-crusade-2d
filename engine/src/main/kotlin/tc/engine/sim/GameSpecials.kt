@@ -230,7 +230,7 @@ private fun GameState.lotusEater(m: ModelState, a: Action.Cast, rng: Rng) {
     note("${name(m)} eats the Flower of Lytos: ${name(t)} must charge toward it (Movement ${t.def.move}+$bonus)")
     if (cannotBeMoved(t) || t.status == Status.OUT) { note("  ${name(t)} cannot be moved"); return }
     pathMover = t
-    val sr = dijkstra(t.pos, hundredths(allowance), { f, to -> squeezes(to, t) && !crowded(to, t) && !board.dangerous(to) && !climbs(f, to) && !falls(f, to) })
+    val sr = dijkstra(t.pos, hundredths(allowance), { f, to -> squeezes(f, to, t) && !crowded(to, t) && !board.dangerous(to) && !climbs(f, to) && !falls(f, to) })
     val goal = sr.cost.keys.filter { it == t.pos || fits(it, t) }.minWithOrNull(compareBy<Pos>({ if (reaches(it, t, m)) 0 else 1 }, { cheb(it, m.pos) }, { sr.cost.getValue(it) }, { it.y }, { it.x })) ?: return
     if (goal == t.pos) { note("  ${name(t)} cannot get any closer"); return }
     val start = t.pos

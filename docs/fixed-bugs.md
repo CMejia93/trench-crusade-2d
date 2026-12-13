@@ -50,3 +50,7 @@ Moved out of the project doc 03-backlog.md on 2026-12-10, so that conversations 
 ## APP-12 (T0): full faction names in the app
 
 The Builder, the lobby filters and dropdowns and the Quick match briefing showed the short faction keys ("New Antioch", "Court"). `faction-rules.json` now carries a `name` per faction (e.g. "The Principality of New Antioch") and `WarbandRules.displayName(faction)` returns it; every app label uses it. Keys are unchanged (saved rosters still load). Engine validation messages still print the short key. Test: `FactionNameTest`.
+
+## MOVE-3: models stood on sandbags and slipped diagonally between walls
+
+`Geometry.place` stood a base on any 1" obstacle cell and let it overlap one beside it, and the move searches only checked the destination cell, so a diagonal step between two walls meeting at a corner passed through a zero-width gap. Now `Look.standable` (sandbags, hedges, low walls, barrels, crates, pillars, wrecks: no; rubble, rocks and bare obstacles: yes) stops a base finishing on or reaching into those pieces (crossing them is unchanged, p.19), and every Move, Dash, Retreat, Charge, wrap, evade, Flower of Lytos and blow-back step checks half the base clear of Impassable cells along the way (`ClearanceMap.passesBetween`, `lineClear`; the any-angle shortcut too). Rulebook V1.1 pp.15, 19. Test: `ObstacleSqueezeTest`.

@@ -203,8 +203,10 @@ internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: I
 /** The cells from `a` (excluded) to `b` along a straight line. */
 internal fun Board.lineFrom(a: Pos, b: Pos): List<Pos> = line(a, b).let { if (it.first() == a) it else it.reversed() }.drop(1)
 
-/** A straight run from `a` to `b` over plain level ground: every step allowed, none Difficult, climbing, falling or risky. */
+/** A straight run from `a` to `b` over plain level ground: every step allowed, none Difficult, climbing, falling or risky, and half the mover's base clear along it. */
 private fun GameState.plainLine(a: Pos, b: Pos, canStep: (Pos, Pos) -> Boolean): Boolean {
+    val pm = pathMover
+    if (pm != null && !board.clearanceFor(baseMm(pm)).lineClear(Pt.centreOf(a), Pt.centreOf(b))) return false
     var prev = a
     for (c in board.lineFrom(a, b)) {
         if (!canStep(prev, c) || stepRisk(prev, c) != 0 || stepCost(prev, c) != (if (c.x != prev.x && c.y != prev.y) DIAGONAL else Geometry.UNIT)) return false
@@ -262,12 +264,12 @@ private fun GameState.moveSearch(m: ModelState, allowance: Int): Search {
     val enemies = enemiesOf(m)
     pathMover = m
     // models move through friendly models (they just cannot stop on one); enemies stay in the way
-    val sr = walkOrJump(m, allowance) { _, to -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && enemies.none { e -> touch(to, m, e) } }
+    val sr = walkOrJump(m, allowance) { from, to -> squeezes(from, to, m) && !crowded(to, m) { it.side != m.side } && enemies.none { e -> touch(to, m, e) } }
     return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost)
 }
 
 private fun GameState.retreatSearch(m: ModelState, allowance: Int): Search { if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = false); pathMover = m
-    val sr = walkOrJump(m, allowance) { _, to -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } }
+    val sr = walkOrJump(m, allowance) { from, to -> squeezes(from, to, m) && !crowded(to, m) { it.side != m.side } }
     return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost) }
 
 /**
@@ -388,7 +390,7 @@ private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, 
     pathMover = m
     val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) }
     val ok = { to: Pos -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && (!avoid || others.none { e -> touch(to, m, e) }) && !board.dangerous(to) }
-    val sr = dijkstra(m.pos, hundredths(maxSteps), { from, to -> ok(to) && !climbs(from, to) && !falls(from, to) }, stopAt = { contact(it, m, t) })
+    val sr = dijkstra(m.pos, hundredths(maxSteps), { from, to -> ok(to) && squeezes(from, to, m) && !climbs(from, to) && !falls(from, to) }, stopAt = { contact(it, m, t) })
     if (!dive) {
         val goal = sr.cost.filterKeys { it != m.pos && contact(it, m, t) && !crowded(it, m) && fits(it, m) && (!avoid || others.none { e -> touch(it, m, e) }) }.minWithOrNull(compareBy({ it.value }, { it.key.y }, { it.key.x }))?.key ?: return null
         return planTo(m.pos, goal, sr)
@@ -397,7 +399,7 @@ private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, 
     for ((n, c) in sr.cost) {
         if (reaches(n, m, t)) continue
         for (g in board.neighbors(n)) {
-            if (!reaches(g, m, t) || !ok(g) || crowded(g, m) || !fits(g, m) || drop(n, g) < 3) continue
+            if (!reaches(g, m, t) || !ok(g) || !squeezes(n, g, m) || crowded(g, m) || !fits(g, m) || drop(n, g) < 3) continue
             val total = c + stepCost(n, g)
             if (total > hundredths(maxSteps)) continue
             if (best == null || total < best.third || (total == best.third && (g.y < best.second.y || (g.y == best.second.y && g.x < best.second.x)))) best = Triple(n, g, total)
@@ -422,7 +424,7 @@ fun GameState.chargeWrapsH(m: ModelState, t: ModelState, from: Pos, spare: Int):
     if (others.isEmpty()) return emptyList()
     pathMover = m
     val ok = { to: Pos -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && contact(to, m, t) && !board.dangerous(to) }
-    val sr = dijkstra(from, spare, { f, to -> ok(to) && !climbs(f, to) && !falls(f, to) })
+    val sr = dijkstra(from, spare, { f, to -> ok(to) && squeezes(f, to, m) && !climbs(f, to) && !falls(f, to) })
     val out = ArrayList<WrapOption>()
     for ((c, cost) in sr.cost) {
         if (c == from || cost > spare || crowded(c, m) || !fits(c, m)) continue
@@ -448,7 +450,7 @@ fun GameState.evadeCells(t: ModelState, inches: Int): List<Pos> {
     pathMover = t
     val foes = enemiesOf(t).filter { it.onTable }
     val ok = { to: Pos -> squeezes(to, t) && !crowded(to, t) { it.side != t.side } && foes.none { touch(to, t, it) } && !board.dangerous(to) && mines.none { mine -> mine.cells.any { cheb(it, to) <= 1 } } }
-    val sr = dijkstra(t.pos, hundredths(inches), { from, to -> ok(to) && !climbs(from, to) && !falls(from, to) })
+    val sr = dijkstra(t.pos, hundredths(inches), { from, to -> ok(to) && squeezes(from, to, t) && !climbs(from, to) && !falls(from, to) })
     return (listOf(t.pos) + sr.cost.filter { (c, cost) -> c != t.pos && cost <= hundredths(inches) && !crowded(c, t) && fits(c, t) }.keys).sortedWith(compareBy({ it.y }, { it.x }))
 }
 
@@ -735,7 +737,7 @@ internal fun GameState.blowBack(t: ModelState, from: ModelState, dist: Int, rng:
     for (i in 1..dist) {
         val next = Pos(Math.round(origin.x + dx / len * i).toInt(), Math.round(origin.y + dy / len * i).toInt())
         if (next == t.pos) continue
-        if (!board.inBounds(next) || !walkable(next) || occupied(next) || !fits(next, t) || climbs(t.pos, next)) break
+        if (!board.inBounds(next) || !walkable(next) || occupied(next) || !fits(next, t) || !squeezes(t.pos, next, t) || climbs(t.pos, next)) break
         if (!forcedStep(t, next, rng)) break
     }
     if (t.pos != origin) note("  ${name(t)} is blown ${cheb(t.pos, origin)}\" back by the blast")
