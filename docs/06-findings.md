@@ -12,7 +12,7 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-36, BUILDER-17, SIM-12, RULES-6, MOVE-4, SCENARIOS-3, BUILD-9, TEST-3, DOCS-2.
+Next free: APP-36, BUILDER-17, SIM-12, RULES-6, MOVE-4, SCENARIOS-3, BUILD-9, TEST-3, DOCS-3.
 
 ## Findings
 - **MOVE-2** [THREAD] (tabletop movement follow-up, if wanted): finer standing spots, smaller than one per cell (today the ghost base moves about 1" at a time).
@@ -43,3 +43,4 @@ Next free: APP-36, BUILDER-17, SIM-12, RULES-6, MOVE-4, SCENARIOS-3, BUILD-9, TE
 - **BUILD-5** [THREAD]: a fresh sandbox has no Gradle cache. Use the installed `gradle` (not `--offline`); Maven Central may answer 429, so retry. The engine builds without an Android SDK (`settings.gradle.kts` leaves `:app` out).
 - **BUILD-6** [CODE]: the PC app compile warns about an `ExperimentalSerializationApi` opt-in at `TrenchCompanionExport.kt:49` (older code), and about an unchecked cast at `InteractiveSession.kt:774` (older code; was 733 before ed98137, 726 before f2751ed, 685 before the GameState split). Harmless today; fix when those lines are next touched.
 - **BUILD-7** [TEAM] (also APP): decide on `app/build.gradle.kts` test dependencies (see 01-conventions.md).
+- **DOCS-2** [CODE] (Team account, 2026-12-13, `docs/03-backlog.md` lines 20-21): APP-22 and APP-34 sit under "Planned (executable; each names its plan)" but do not name their plan. Their plans exist: APP-22 is proposed in `docs/plans/2026-12-12-3d-camera-45-degree-steps.md`, APP-34 in `docs/plans/2026-12-12-3d-camera-direction.md`. Fix: add "Plan: ..." to both lines in 03.
