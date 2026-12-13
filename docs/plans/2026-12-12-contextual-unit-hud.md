@@ -79,13 +79,17 @@ The map fills the screen. Over it, in layers, only what the current moment needs
 ### Status only in the unit status panel (request 2)
 - Remove the pills from `ActiveBanner` (the banner itself goes: the panel replaces it), from `UnitCard` and from the units list; those
   rows keep glyph, name and cost/Move only. **"Activated" and "Down" stay as dimming of the token**, not as words.
-- Map tokens: **[decide]** (a) strict: no pips on 2D tokens or 3D standees, only the Down/acted dimming (recommended, it is what was asked
-  and it frees the token); or (b) keep tiny marker pips, behind an Options switch "Marker pips on the map" (off by default).
+- Map tokens (decided 2026-12-12): by default no pips on 2D tokens or 3D standees, only the Down/acted dimming. Marker pips stay available
+  behind Options > In a match > "Marker pips on the map", **off by default** (2D: today's pips; 3D: none until the HD-2D pips phase).
 - The roster rail and target card show no marker counts either; the target card shows only what affects the attack (cover, chances).
 
 ### Settings and migration
-- Options > In a match > **Layout: Tactical HUD / Classic panels**. Tactical HUD is the default once it ships; Classic keeps today's panels
-  for one release so nothing is lost while it beds in. **[decide]** whether Classic stays afterwards.
+- **The Classic panels are dropped** (decided 2026-12-12). While the phases are under way, a developer switch (`Settings.hudLayout`, not
+  shown in Options) keeps the old layout reachable, so main always has a playable screen; the last phase deletes it and the switch.
+- **Built from the current components, not from scratch.** Nothing is copied. Each piece is moved out of `Sidebar.kt` into its own small
+  composable (in new files `HudUnitPanel.kt`, `HudActionBar.kt`, `HudPrompts.kt`, `HudDrawer.kt`), the old panels call the moved piece while both
+  layouts exist, and the HUD calls the same piece. So the logic (prompt flows, `stale()` checks, Undo, Black Heart and Blessing toggles, injury
+  spending) is written once, and nothing is re-implemented. Git keeps the old screen (tag the commit before the deletion, `pre-hud`).
 - Nothing in the engine changes: every element reads the same `Prompt`, `ViewState` and session calls as today. The prompt flows of
   `ActionBody` are hosted, not rewritten, so no rule logic moves.
 
@@ -99,6 +103,7 @@ The map fills the screen. Over it, in layers, only what the current moment needs
 | H4 | Prompt sheet hosting the other `ActionBody` branches; target card | 1 |
 | H5 | Roster rail; roll toast; AI-turn behaviour | 1 |
 | H6 | Portrait arrangement; phone check on a small phone and a tablet | 0.5-1 |
+| H7 | Delete the Classic panels and the switch (tag `pre-hud` first) | 0.25 |
 Total about 6-7 days, `[THREAD]`. H2 alone delivers request 2 in the Classic layout too, so it can ship first.
 
 ## Checks
@@ -113,7 +118,7 @@ Total about 6-7 days, `[THREAD]`. H2 alone delivers request 2 in the Classic lay
 - **APP-27** [CODE]: unit status only in the unit status panel: remove marker and state pills from `ActiveBanner`, the pick-a-unit cards
   and the units list; token pips per the decision (H2 of `docs/plans/2026-12-12-contextual-unit-hud.md`, works in the current layout).
 - **APP-28** [THREAD] (after APP-27): Tactical HUD layout (H1, H3-H6): full-screen map, top bar + ☰ drawer, unit status panel, action bar,
-  target card, prompt sheet, roster rail, roll toast; Options switch Tactical HUD / Classic.
+  target card, prompt sheet, roster rail, roll toast; Classic panels deleted at the end (H7).
 - **APP-29** [PHONE]: check APP-27 and each APP-28 phase on the phone (landscape and portrait).
 
 ## Sources (research, 2026-12-12)

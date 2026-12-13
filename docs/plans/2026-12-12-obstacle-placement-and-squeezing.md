@@ -42,12 +42,12 @@ In `Geometry.place`, for a base standing at ground height `g = groundAt(centre)`
   model still crosses a sandbag line in one move; it just cannot stop on it. Obstacles of 2-3" stay climbable (Risky roll) but likewise cannot be
   stood on unless their kind allows it.
 
-| Look | Stand on top? (proposal) | Why |
+| Look | Stand on top? (decided 2026-12-12) | Why |
 |---|---|---|
 | SANDBAGS, HEDGE, STONE_WALL (the line pieces, `MapValidator.LINE_LOOKS`) | **No** | What the user asked; narrow tops |
 | BARREL, CRATES, CRATE_STACK, PILLAR, WRECK | **No** | Solid objects; same reasoning |
 | ROCKS, DEBRIS (rubble) | **Yes** (as today) | Ground you stand in; `Board.onCover` gives Cover from standing in it |
-**[decide]** this table. Add it as `Look.standable` in `Board.kt` so map pieces carry the rule with them.
+Agreed by Christian 2026-12-12 (rubble and rocks stay standable, the rest not). Add it as `Look.standable` in `Board.kt` so map pieces carry the rule with them.
 
 Consequences to handle in the same change:
 - `Board.onCover` (cover from standing on a cover obstacle) then only applies to ROCKS/DEBRIS; Cover from sandbags comes from contact
