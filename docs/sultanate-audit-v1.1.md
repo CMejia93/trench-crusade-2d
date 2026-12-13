@@ -47,7 +47,7 @@ Method: every entry, price, limit, keyword, ability, Battlekit item and the thre
 - **S21** Slashing Attack (Assassin's Dagger): once a dagger Melee Attack has placed a Blood Marker, a retreat in that Activation draws no free strikes.
 - **S22** 'Ilm al-Mizan (Al-inbiq Kit): the model must be more than 1" from every enemy; the target is an ARTIFICIAL friend within 6" in Line of Sight (it was within 1"), a Down target stands up for free, and D3 Blood Markers come off.
 - **S23** School of Medicine ACTION (Success Roll with +1 DICE; 2 Blood Markers off, or a Down friend within 1" stands up) and Philosophy, Poetry and Theology (+1 DICE on the warband's Morale Check while the Alchemist is not Down or Out).
-- **S24** Rapid Redeployment: after both sides have deployed and before any Infiltrator, the AI side with a Silahdar re-places its models, now that it has seen the enemy. A human side is not asked yet.
+- **S24** Rapid Redeployment: after both sides have deployed and before any Infiltrator, the AI side with a Silahdar re-places its models, now that it has seen the enemy. Since SIM-8 (2026-12-13) a human side is asked too and re-places its models one by one.
 - **S25** Hallucinogen Disguise: the Assassin may deploy anywhere at least 8" from every enemy, ignoring every other INFILTRATOR restriction.
 
 ## Abilities printed as equipment, and the reverse (cross-faction check, 2026-12-10)
@@ -96,7 +96,6 @@ Book note: the name says "Automaton" but no ARTIFICIAL Keyword is printed; the p
 - **Weapon Collections** (one New Antioch and one Trench Pilgrims item): both armouries are in the data; since RULES-1 (2026-12-13) each piece is priced as the armoury it is taken from sells it (`id@SRC`; Martyrdom Pills from the Trench Pilgrims cost 20 ducats).
 - **School of Medicine / 'Ilm al-Mizan:** INFECTION MARKERS do not exist in the simulator.
 - **Slashing Attack's Dash retreat:** the Assassin retreats with the normal Retreat ACTION; the Dash ACTION is still refused while engaged.
-- **Rapid Redeployment for a human player:** the ability is applied only to an AI side.
 - **Enemy Hallucinogen / Secret Paths for the AI:** the AI places the Assassin like any Infiltrator.
 
 Resolved by SIM-6 (2026-12-13): the Banner of Desert Wind and the Troop Flag count as LEADER for Morale Checks. Philosophy, Poetry and Theology's second clause (a Shaken warband's Success Rolls stay normal) needs nothing: the V1.1 Rulebook has no Shaken-Risky rule (only the Quickstart has it), so rolls are never Risky for being Shaken.

@@ -384,7 +384,7 @@ private fun ActionBody(
         is Prompt.Deploy -> {
             val cur = selected ?: p.remaining.firstOrNull()
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Text("SELECT A UNIT, THEN TAP A GREEN CELL", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em) }
+                item { Text(if (p.redeploy) "RAPID REDEPLOYMENT: SELECT A UNIT, THEN TAP A GREEN CELL" else "SELECT A UNIT, THEN TAP A GREEN CELL", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em) }
                 items(p.remaining, key = { it.id }) { m ->
                     view.model(m.id)?.let { mv ->
                         UnitCard(mv, "Move ${mv.move}\" • ${mv.weapons.joinToString(", ")}", m === cur, if (m === cur) "Placing" else null) { select(m) }
@@ -669,7 +669,7 @@ private fun ActionBody(
                 }
             }
         }
-        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain -> AltarPrompts(s, p, view) { stale() }
+        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy -> AltarPrompts(s, p, view) { stale() }
         is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon, is Prompt.FavourOfTheLord -> EnvyPrompts(s, p, view) { stale() }
         is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon -> SlothPrompts(s, p, view) { stale() }
         is Prompt.FillPockets -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -890,6 +890,7 @@ private fun Footer(
             is Prompt.MorpheanMind -> "Morphean Mind: give away the Initiative?" to P.ash
             is Prompt.Unsummon -> "Iscariot's Rope: unsummon?" to P.ash
             is Prompt.PainEngine -> "Torture a Wretched on the Altar?" to P.ash
+            is Prompt.RapidRedeploy -> "Rapid Redeployment?" to P.ash
             is Prompt.DeployAltar -> "📍 Tap a green cell for the Altar" to P.moss
             is Prompt.WrackWithPain -> "Wrack with Pain: choose the INJURY DICE" to P.ash
             is Prompt.ChargeWrap -> "↻ Tap a highlighted cell to circle the target" to P.moss
@@ -906,7 +907,7 @@ private fun Footer(
         val m = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
         when (prompt) {
             is Prompt.PickAction -> {} // the action list carries its own confirm buttons
-            is Prompt.Deploy -> TacticalButton("⚡ Deploy rest", { if (!stale()) s.deployRest() }, m, filled = false)
+            is Prompt.Deploy -> TacticalButton(if (prompt.redeploy) "✓ Keep the rest" else "⚡ Deploy rest", { if (!stale()) s.deployRest() }, m, filled = false)
             is Prompt.SpendOnInjury -> TacticalButton("🎲 Injury", {
                 if (!stale()) s.spendOnInjury(tc.engine.sim.InjurySpend(InjuryDraft.extra, InjuryDraft.bloodbath))
                 InjuryDraft.extra = 0; InjuryDraft.bloodbath = false
@@ -1276,6 +1277,12 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
                     Text("A Wretched can still Submit to it during the game", color = P.ash, fontSize = 12.sp)
                 }
             }
+        }
+    else if (p is Prompt.RapidRedeploy) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("RAPID REDEPLOYMENT", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text("Both warbands are on the table. Your Silahdar lets you pick up your models and place them again in your Deployment Zone.", color = P.bone)
+            Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.rapidRedeploy(true) }.padding(14.dp)) { Text("Redeploy my models", color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.rapidRedeploy(false) }.padding(14.dp)) { Text("Keep them where they are", color = P.ash, fontWeight = FontWeight.Bold) }
         }
     else if (p is Prompt.DeployAltar) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ALTAR OF TORMENT", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)

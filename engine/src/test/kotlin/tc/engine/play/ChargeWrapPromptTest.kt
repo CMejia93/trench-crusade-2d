@@ -43,6 +43,7 @@ class ChargeWrapPromptTest {
                 is Prompt.ScourgeChoice -> s.scourge(false)
                 is Prompt.TemptFate -> s.temptFate(1)
                 is Prompt.PainEngine -> s.painEngine(true)
+                is Prompt.RapidRedeploy -> s.rapidRedeploy(false)
                 is Prompt.PettyNoble -> s.pettyNoble(p.tied.first())
                 is Prompt.FavourOfTheLord -> s.favourOfTheLord(p.options.first())
                 is Prompt.MeatShield -> s.meatShield(true)

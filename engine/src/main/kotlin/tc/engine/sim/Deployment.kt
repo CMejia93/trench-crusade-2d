@@ -15,6 +15,10 @@ interface AltarHooks {
     fun torture(carrier: ModelState): Boolean
     /** Where to set the Altar (a top-left cell of `anchors`), or null to let the AI choose. */
     fun place(carrier: ModelState, anchors: Set<Pos>): Pos?
+    /** SIM-8, Rapid Redeployment for a human side: redeploy now that the enemy is on the table? */
+    fun rapidRedeploy(side: Int): Boolean = false
+    /** SIM-8: re-place one of [remaining] (each already on the table), or [DeployChoice.Auto] to keep the rest where they are. */
+    fun redeploy(remaining: List<ModelState>): DeployChoice = DeployChoice.Auto
 }
 
 /**
@@ -78,6 +82,31 @@ object Deployment {
             if (at != before) order += "${g.name(m)} redeployed from ${before.x},${before.y} to ${at.x},${at.y}"
         }
         order += "Rapid Redeployment (${g.name(lead)}): side ${'A' + side} redeploys its models"
+    }
+
+    /** SIM-8: a human side with Rapid Redeployment re-places its models one by one, as at deployment; Auto keeps the rest where they are. */
+    private fun humanRedeploy(g: GameState, side: Int, hooks: AltarHooks, order: MutableList<String>) {
+        val lead = g.models.firstOrNull { it.side == side && it.alive && "rapid-redeployment" in it.def.abilities } ?: return
+        if (!hooks.rapidRedeploy(side)) return
+        val deployed = g.deployedModels
+        val remaining = g.models.filter { it.side == side && it.alive && !isInfiltrator(it) && !isFlanker(it) && it in deployed }.toMutableList()
+        while (remaining.isNotEmpty()) {
+            val c = hooks.redeploy(remaining.toList())
+            if (c !is DeployChoice.Place) break
+            require(c.model in remaining) { "model already redeployed" }
+            val before = c.model.pos
+            require(c.at in redeployCells(g, c.model)) { "${c.at} is not a legal cell for ${c.model.def.name}" }
+            deployed -= c.model; c.model.pos = c.at; deployed += c.model; remaining.remove(c.model)
+            if (c.at != before) order += "${g.name(c.model)} redeployed from ${before.x},${before.y} to ${c.at.x},${c.at.y}"
+        }
+        order += "Rapid Redeployment (${g.name(lead)}): side ${'A' + side} redeploys its models"
+    }
+    /** The cells a deployed model may be moved to by Rapid Redeployment: its deployment cells with itself taken off the table. */
+    fun redeployCells(g: GameState, m: ModelState): Set<Pos> {
+        val deployed = g.deployedModels
+        val was = m in deployed
+        deployed -= m
+        try { return allowedCells(g, m) } finally { if (was) deployed += m }
     }
 
     fun isInfiltrator(m: ModelState) = "INFILTRATOR" in m.def.keywords
@@ -147,13 +176,29 @@ object Deployment {
 
     private fun cheb(a: Pos, b: Pos) = maxOf(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
 
-    /** AI placement for an infiltrator: as close to the enemy as the rule allows. */
-    private fun aiInfiltrate(g: GameState, m: ModelState, rng: Rng): Pos {
+    /**
+     * SIM-8, AI placement for an INFILTRATOR or a Flanker: each allowed cell is scored by the threat it poses next Turn (the value of the enemies within its
+     * Move plus an average Charge Bonus, ELITE and LEADER models counting half again) against its safety (the enemy shooters that would see it there,
+     * Cover helping), with a little noise. Fighters weigh threat more, shooters safety.
+     */
+    fun aiInfiltrate(g: GameState, m: ModelState, rng: Rng): Pos {
         val deployed = g.deployedModels
         val cells = allowedCells(g, m)
         val foes = deployed.filter { it.side != m.side }
-        if (foes.isEmpty()) return aiChoose(g, m, rng)
-        return cells.minByOrNull { p -> foes.minOf { cheb(p, it.pos) } + rng.nextInt(100) / 100.0 } ?: aiChoose(g, m, rng)
+        if (foes.isEmpty() || cells.isEmpty()) return aiChoose(g, m, rng)
+        val reach = g.moveStat(m) + 4.0
+        val top = foes.maxOf { g.cost(it) }.coerceAtLeast(1).toDouble()
+        val shooters = foes.filter { f -> g.data.weaponsOf(f.def).any { it.kind == tc.engine.data.WeaponKind.RANGED } }
+        val fighter = !backRanks(m)
+        val (wThreat, wSafe) = if (fighter) 1.0 to 0.6 else 0.5 to 1.0
+        return cells.maxByOrNull { p ->
+            var threat = 0.0
+            for (f in foes) if (g.gapIn(m, p, f, f.pos) <= reach) threat += g.cost(f) / top * (if ("ELITE" in f.def.keywords || "LEADER" in f.def.keywords) 1.5 else 1.0)
+            val seen = shooters.count { f -> g.seesAt(f, f.pos, m, p) }
+            val cover = g.board.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER } || g.board.neighbors(p).any { g.board.at(it) == Terrain.BLOCKER || g.board.at(it) == Terrain.WALL }
+            val near = foes.minOf { g.gapIn(m, p, it, it.pos) }
+            wThreat * threat - wSafe * 0.5 * seen + (if (cover) 0.4 else 0.0) - 0.02 * near + rng.nextInt(1000) / 4000.0
+        } ?: aiChoose(g, m, rng)
     }
 
     /**
@@ -203,7 +248,7 @@ object Deployment {
                 }
                 turn = 1 - turn
             }
-            if (phase == 0) for (s in 0..1) if (s != humanSide) rapidRedeploy(g, s, rng, order)
+            if (phase == 0) for (s in 0..1) if (s != humanSide) rapidRedeploy(g, s, rng, order) else if (altarHooks != null && !autoHuman) humanRedeploy(g, s, altarHooks, order)
         }
         return order
     }

@@ -264,7 +264,7 @@ sealed interface Prompt {
      * Place one of [remaining]. [zones] holds, for each of them by model id, the cells it may be placed on: its own base against the models already
      * deployed and its own deployment rules (Flanking, Forward Positions, INFILTRATOR). Highlight and check with [zoneOf] for the model the player chose.
      */
-    data class Deploy(val remaining: List<ModelState>, val zones: Map<Int, Set<Pos>>) : Prompt {
+    data class Deploy(val remaining: List<ModelState>, val zones: Map<Int, Set<Pos>>, val redeploy: Boolean = false) : Prompt {
         fun zoneOf(m: ModelState): Set<Pos> = zones[m.id].orEmpty()
     }
     data class PickModel(val candidates: List<ModelState>) : Prompt
@@ -305,6 +305,8 @@ sealed interface Prompt {
     data class TemptFate(val caster: ModelState, val target: ModelState) : Prompt
     /** Pain Engine: [carrier]'s Altar of Torment may have one of your [wretched] tortured on it before deployment. Answer with [InteractiveSession.painEngine]. */
     data class PainEngine(val carrier: ModelState, val wretched: Int) : Prompt
+    /** SIM-8, Rapid Redeployment (Defenders of the Iron Wall): redeploy now that the enemy has deployed? Answer with [InteractiveSession.rapidRedeploy]. */
+    data class RapidRedeploy(val side: Int) : Prompt
     /** Set [carrier]'s Altar of Torment (2 x 2 cells) anywhere wholly inside your Deployment Zone: tap the top-left cell, one of [anchors]. Answer with [InteractiveSession.deployAltar]. */
     data class DeployAltar(val carrier: ModelState, val anchors: Set<Pos>) : Prompt
     /**
@@ -434,6 +436,11 @@ class InteractiveSession(
                     }
                     override fun place(carrier: ModelState, anchors: Set<Pos>): Pos =
                         ask(Prompt.DeployAltar(carrier, anchors)) { it is Pos && it in anchors } as Pos
+                    override fun rapidRedeploy(side: Int): Boolean = ask(Prompt.RapidRedeploy(side)) { it is Boolean } as Boolean
+                    override fun redeploy(remaining: List<ModelState>): DeployChoice {
+                        val zones = remaining.associate { it.id to Deployment.redeployCells(state, it) }
+                        return ask(Prompt.Deploy(remaining, zones, redeploy = true)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty()) } as DeployChoice
+                    }
                 }
                 Deployment.run(state, rng, if (manualDeploy) humanSide else null, altarHooks) { remaining ->
                     // Each model's own cells: its base and its deployment rules decide where it may go, not those of the first one in the list.
@@ -501,6 +508,8 @@ class InteractiveSession(
     fun mercurialBlade(i: Int) = answer(i)
     /** Answers a [Prompt.PainEngine]: true tortures a Wretched on the Altar. */
     fun painEngine(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.RapidRedeploy]. */
+    fun rapidRedeploy(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.DeployAltar] with the top-left cell of the Altar. */
     fun deployAltar(at: Pos) = answer(at)
     /** Answers a [Prompt.WrackWithPain]: INJURY DICE added (0 to 3) and Blood Markers spent for further INJURY DICE. */

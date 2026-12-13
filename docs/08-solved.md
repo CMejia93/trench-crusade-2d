@@ -10,3 +10,5 @@ An item done only in part stays in 03 with "Done: ... Left: ..." on its line; it
 **Format.** `- **ID** [TAG] (done YYYY-MM-DD; commits): intent in one sentence. Applied: the solution in one or two sentences. Plan: docs/plans/<file> (Outcome). Phone test: ID or none.`
 
 ## Solved
+
+- **SIM-8** [THREAD] (done 2026-12-13; SIM-8 commit): the AI places Infiltrators where they threaten the enemy and stay safe, and a human Defenders warband gets Rapid Redeployment. Applied: a threat-versus-safety cell score in `Deployment.aiInfiltrate`; a Rapid Redeployment card that reopens the Deploy screen. Plan: docs/plans/2026-12-13-sim-8-special-deployment.md (Outcome). Phone test: SIM-8.

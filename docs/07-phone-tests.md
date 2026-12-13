@@ -375,3 +375,8 @@ From: the SIM-3 batch 3 commit.
 2. Pick Echo of his Word and pass the roll, then activate the friend and shoot. Expect: the attack shows +1 INJURY DICE; after that Activation the log says the Sacrament ends.
 3. Fail the Sacrament roll. Expect: the Monk's Activation ends.
 
+### SIM-8: Infiltrators and Rapid Redeployment
+From: the SIM-8 commit.
+1. Play against an AI Sultanate warband with an Assassin. Expect: the Assassin appears out of sight of your models, within reach of one of them, ideally behind cover.
+2. Deploy a Defenders of the Iron Wall warband (with the Silahdar) by hand. Expect: after both warbands are down a "Rapid Redeployment" card asks; "Redeploy my models" reopens the Deploy screen headed RAPID REDEPLOYMENT with a "Keep the rest" button; "Keep them where they are" goes on to the game.
+
