@@ -1,0 +1,126 @@
+# Tactical HUD: unit information only when it matters, status in one place (plan)
+
+Written against commit 93d6698 (2026-12-12). No code changed. Lane: APP (`GameScreen.kt`, `Sidebar.kt`, `Board.kt`, `HdBoard.kt`, `Options.kt`;
+no engine change). Covers two requests: a BG3/XCOM-style contextual HUD that gives the map as much of the screen as possible, and **unit status
+shown only in the unit status panel**.
+
+## Where the space goes today (landscape, `GameScreen.kt:~327-445`)
+- **Left `Sidebar`**, `0.21 × width` clamped to 224-272 dp: tab bar (⚔ actions / ≡ log / ☗ units), pace, undo, ?, ✕; map tools row; the
+  `ActiveBanner`; the scrolling `ActionBody` (every prompt: deploy list, pick a unit, move/dash pills, attack cards, casts, Blood Markers,
+  injury spending, Altar/Sloth/Envy prompts…); the `Footer`.
+- **Right `LogPanel`**, `0.16 × width` clamped to 176-224 dp: scenario pill, the inspected unit's `UnitSheet`, its action history, preview
+  targets, the last 3-6 roll cards.
+- On an 800 dp-wide phone that is **400-500 dp of panels: the map gets about half the width**, always, including during the AI's turn when
+  most of the panels say nothing new.
+- Portrait: map on top, the sidebar in the bottom half.
+
+## Where unit status shows today (the second request)
+| Place | What it shows |
+|---|---|
+| `ActiveBanner` (top of the left panel) | Stood up, Moved, Dashed, Shot, Fought, Can dash, Tough, blood, sin, blessing |
+| `UnitCard` (the pick-a-unit list in `ActionBody`) | Down, Tough, blood, sin, blessing |
+| `UnitsBody` (☗ Units tab) | Down/Out, Activated, Tough, blood, sin, blessing |
+| `UnitSheet` (right panel) | ☠ / Down / ♥, 🩸 blood, sin, ✦ blessing, ✚ Tough (used), ✓ acted, Flying, plus stats |
+| 2D map tokens (`Board.kt:504-540`) | blood pips (lower rim), sin pips (top), blessing pips (right), a Down arrow, greyed when Down/acted |
+| 3D standees (`TableRenderer.kt:399`) | dimmed when Down or acted (no pips yet) |
+Five places repeat the same markers. The request: **one unit status panel holds the status**; everything else just identifies the unit.
+
+## What the reference games do (research summary)
+- **XCOM 2:** a small **unit flag** over each model (HP pips and a cover shield beside them) and an **ability bar** at the bottom centre that
+  appears for the active soldier; enemies in sight are listed as small heads at the bottom right; choosing a target opens a **shot panel**
+  with the hit chance and its breakdown. Moving shows cover and flank icons at the destination.
+- **Baldur's Gate 3:** the **hotbar** with the active character's portrait at the bottom; **turn order** portraits along the top; hovering an
+  enemy shows its name, health, level and **conditions at the top of the screen**; a full **Examine** sheet opens on demand.
+- **Mobile tactics in general:** little screen, no hover, so information goes into **contextual panels that appear when a model is touched**,
+  and the permanent HUD is kept to an anchor or two.
+Common pattern: the map is full screen; a compact **active-unit card + action bar** at the bottom while you act; a **target card** while you
+aim; a **detail sheet** only on request; everything else hidden. That is the design below.
+
+## Design: "Tactical HUD" layout
+The map fills the screen. Over it, in layers, only what the current moment needs:
+
+```
+┌ ☰  T2/4 · VP 3–1 ────────── [odds / charge / tests bars] ──────────── 2D/3D ⟲ ⟳ ┐
+│                                                                          − + ⤢ ? │
+│                                                                                  │
+│                               M  A  P                              ◉ roster rail │
+│                                                                    ◉ (your units,│
+│                                                                    ◉  tap = look)│
+│ ┌ UNIT STATUS ───────────┐                               ┌ TARGET ─────────────┐ │
+│ │ ◉ Sniper Priest   ✓ ▾ │                               │ ◉ Hell Knight  🛡   │ │
+│ │ 6" +1 +0 🛡1  🩸1 ✚    │  [👣Move][⚡Dash][🎯Shoot▾]     │ 58% hit · 22% down  │ │
+│ └────────────────────────┘  [✝Cast▾][⚔Fight][■ End]       └─────────────────────┘ │
+└──────────────────────────────────────────────────────────────────────────────────┘
+```
+1. **Unit status panel** (bottom left, about 240 × 72 dp collapsed): the **only** place markers and states appear: name, glyph, Move /
+   Ranged / Melee / Armour, and the status row (Down/Out, blood, sin, blessing, Tough/used, Flying, acted, plus this Activation's Moved / Dashed /
+   Shot / Fought and COVER Keyword). It shows the unit that matters: the active one; during deployment the selected one; when you tap any model
+   (yours or an enemy) that one, with a ✕ to go back. **▾ expands it** to the full sheet (today's `UnitSheet` + abilities + equipment +
+   `ActionHistory`) as a bottom sheet over the lower half of the map. Hidden when nobody is active and nothing is selected.
+2. **Action bar** (bottom centre, only on your `PickAction`): one 48 dp button per kind: Move, Dash (the `ModePills` toggle becomes two
+   buttons), Shoot ▾ / Fight ▾ / Charge ▾ (a ▾ opens that kind's weapons and targets: today's attack cards), Cast ▾, special ACTIONs, Black
+   Heart and Blessing set-aside as small toggles, **End**. Disabled buttons are shown greyed, with the reason on long-press.
+3. **Target card** (bottom right): while an attack, charge or spell is armed or a target is tapped: target name, a 🛡 when it is in cover
+   from the attacker (cover-indicator plan), hit / down / out chances, "How is this calculated?". The odds bar at the top stays as today.
+4. **Prompt sheet**: every prompt that is a choice rather than an action (Deploy list, pick a unit to activate, Go First, Stray Shot, Pay
+   Sin, Blood Markers on an attack, injury spending, charge wrap, Altar / Sloth / Envy prompts) opens in a **bottom sheet** over the lower
+   third of the map, hosting today's `ActionBody` branches unchanged. The map above stays live for taps.
+5. **Top bar** (one thin row): ☰ (menu drawer: undo, pace, guide, restart, quit, log, all units), turn and VP chip, the calculation bars
+   (already there), the map tools on the right (2D/3D, ⟲ ⟳, − + ⤢ ?).
+6. **Roster rail** (right edge, BG3's portraits): small round tokens of your models, acted ones dimmed, Down ones greyed, **no marker
+   counts** (status lives in the panel). Tap = select (the panel shows it, the camera frames it); during "pick a unit" the candidates glow and a
+   second tap activates. A toggle at the top flips to the enemy list.
+7. **Log and dice**: the log moves into the ☰ drawer ("Log"). Each new roll shows for about 2 s as a small **roll toast** under the top bar
+   (today's `RollCard`, compact), tap to pin it, and the last rolls are in the drawer.
+8. **The AI's turn**: only the top bar, the caption at the bottom and the **unit status panel of the acting AI model** (so you see its
+   state), plus the cover markers relative to it (cover-indicator plan). The action bar and sheets are hidden.
+9. **Portrait**: the same layers; the action bar wraps to two rows; panels and sheets take the full width.
+
+### Status only in the unit status panel (request 2)
+- Remove the pills from `ActiveBanner` (the banner itself goes: the panel replaces it), from `UnitCard` and from the units list; those
+  rows keep glyph, name and cost/Move only. **"Activated" and "Down" stay as dimming of the token**, not as words.
+- Map tokens: **[decide]** (a) strict: no pips on 2D tokens or 3D standees, only the Down/acted dimming (recommended, it is what was asked
+  and it frees the token); or (b) keep tiny marker pips, behind an Options switch "Marker pips on the map" (off by default).
+- The roster rail and target card show no marker counts either; the target card shows only what affects the attack (cover, chances).
+
+### Settings and migration
+- Options > In a match > **Layout: Tactical HUD / Classic panels**. Tactical HUD is the default once it ships; Classic keeps today's panels
+  for one release so nothing is lost while it beds in. **[decide]** whether Classic stays afterwards.
+- Nothing in the engine changes: every element reads the same `Prompt`, `ViewState` and session calls as today. The prompt flows of
+  `ActionBody` are hosted, not rewritten, so no rule logic moves.
+
+## Phases
+| Phase | What | Days |
+|---|---|---|
+| H0 | Inventory: every element of `Sidebar`, `Footer`, `ActiveBanner`, `LogPanel` mapped to its HUD home (table in the PR) | 0.25 |
+| H1 | HUD shell: full-screen map, top bar with ☰ drawer (undo, pace, guide, restart, quit, log), layout switch in Options | 1 |
+| H2 | Unit status panel (collapsed + expanded sheet) from `UnitSheet`; status removed everywhere else (request 2); token pips per the decision | 1 |
+| H3 | Action bar from the `PickAction` branch of `ActionBody` (ModePills, attack cards, casts, specials, Black Heart, Blessing, End) | 1.5 |
+| H4 | Prompt sheet hosting the other `ActionBody` branches; target card | 1 |
+| H5 | Roster rail; roll toast; AI-turn behaviour | 1 |
+| H6 | Portrait arrangement; phone check on a small phone and a tablet | 0.5-1 |
+Total about 6-7 days, `[THREAD]`. H2 alone delivers request 2 in the Classic layout too, so it can ship first.
+
+## Checks
+- PC app compile after each phase. No Compose UI tests today (BUILD-7); keep each phase small and phone-checked.
+- Map share: at 800 × 360 dp the map should use the full width with panels collapsed (today about 50%).
+- Every prompt type still reachable: walk through a Court game (Sin, Altars), an Envy game, a Sultanate game with Blessing/Blood Markers and
+  injury spending, a charge wrap, Go First, Stray Shot.
+- fps: the HUD must not recompose the board; keep panel state out of `BoardPane`/`HdBoardPane` parameters (APP-8's note on `Sidebar`
+  recomposition applies).
+
+## Proposed backlog items
+- **APP-27** [CODE]: unit status only in the unit status panel: remove marker and state pills from `ActiveBanner`, the pick-a-unit cards
+  and the units list; token pips per the decision (H2 of `docs/plans/2026-12-12-contextual-unit-hud.md`, works in the current layout).
+- **APP-28** [THREAD] (after APP-27): Tactical HUD layout (H1, H3-H6): full-screen map, top bar + ☰ drawer, unit status panel, action bar,
+  target card, prompt sheet, roster rail, roll toast; Options switch Tactical HUD / Classic.
+- **APP-29** [PHONE]: check APP-27 and each APP-28 phase on the phone (landscape and portrait).
+
+## Sources (research, 2026-12-12)
+- ufopaedia.org, "Indicators (LWR)": XCOM unit flag, HP pips, cover shield, enemy heads at the bottom right.
+- gamedeveloper.com, "A Deep Dive Into XCOM and XCOM 2": partial and full cover.
+- gamepressure.com, Baldur's Gate 3 "Interface" and "How to read character statuses": hotbar, portrait, conditions shown at the top for a
+  highlighted enemy.
+- kotaku.com, BG3 settings: tooltips on hover, Examine sheet.
+- gamesradar.com, BG3 combat guide: turn order at the top of the screen.
+- gamedev.net, "Simplicity vs complexity": on mobile, information goes into contextual menus that appear when an object is touched.
