@@ -5,7 +5,8 @@ import tc.engine.dice.Rng
 import tc.engine.dice.SeededRng
 import java.util.stream.IntStream
 
-data class Warband(val name: String, val modelIds: List<String>)
+/** A warband for a game: its models and, when known, what each cost in it with the variant's prices (BUILDER-9, `Rosters.warband`). */
+data class Warband(val name: String, val modelIds: List<String>, val costs: List<Int>? = null)
 
 /** Anything that can decide for one side: the AI, a terminal player, a future touch UI. */
 interface Player : BloodChooser {
@@ -75,7 +76,7 @@ object Simulator {
         }
         deploy(0, a.modelIds, aOnLeft)
         deploy(1, b.modelIds, !aOnLeft)
-        return GameState(data, board, models, maxTurns ?: scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.autoAltars() }
+        return GameState(data, board, models, maxTurns ?: scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.autoAltars() }
     }
 
     /** A game with every model created but not yet on the table (positions are -1,-1); [Deployment] then places them. */
@@ -86,8 +87,11 @@ object Simulator {
         val models = ArrayList<ModelState>()
         a.modelIds.forEachIndexed { slot, id -> models += ModelState(models.size, 0, slot, data.model(id), Pos(-1, -1)) }
         b.modelIds.forEachIndexed { slot, id -> models += ModelState(models.size, 1, slot, data.model(id), Pos(-1, -1)) }
-        return GameState(data, scenario.board(), models, scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1)
+        return GameState(data, scenario.board(), models, scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b) }
     }
+
+    /** BUILDER-9: each side's model costs, when a warband carries one per model. */
+    private fun costsOf(a: Warband, b: Warband): Array<List<Int>?> = arrayOf(a.costs?.takeIf { it.size == a.modelIds.size }, b.costs?.takeIf { it.size == b.modelIds.size })
 
     fun playOne(
         data: GameData, cache: OddsCache, a: Warband, b: Warband, seed: Long, index: Int = 0,

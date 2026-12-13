@@ -186,6 +186,12 @@ From: the RULES-1/RULES-3 commit.
 3. Court, Black Klismos of Envy, a Hell Knight, open its kit. Expect: Martyrdom Pills only from the Trench Pilgrims Armoury; a Flail/Scourge from the Trench Pilgrims Armoury at 5; Heretic Legions pieces listed.
 4. Open an Envy or House of Wisdom warband saved before this update that has a borrowed piece. Expect: it still loads; a note may ask you to take the piece off and add it again.
 
+### BUILDER-9: Variant prices in each model's own price
+From: the BUILDER-9 commit.
+1. Builder, New Antioch, Free State of Prussia, add two Lieutenants and give one an Incendiary Grenade. Expect: that line's price is 15 ducats more than the other's, and the lines add up to the total at the top.
+2. Kingdom of Alba, two models with a Great Sword/Axe on one line. Expect: the line shows "for 2" and is 3 ducats less than twice 7 more than the plain model (Cold Steel's half price on the first copy).
+3. Start a game with the Prussia warband and open the units list. Expect: the grenadier's cost shows the 15-ducat grenade.
+
 ## D. Deployment and movement
 
 ### APP-4: Deployment cells

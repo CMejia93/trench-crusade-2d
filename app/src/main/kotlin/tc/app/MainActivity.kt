@@ -222,7 +222,7 @@ fun SimScreen(onBack: () -> Unit) {
 
     fun run() {
         running = true; result = ""
-        val wa = Warband("A", a!!.modelIds(data)); val wb = Warband("B", b!!.modelIds(data))
+        val wa = Rosters.warband(data, a!!, "A"); val wb = Rosters.warband(data, b!!, "B")
         val sc = scenario; val pa = styleA; val pb = styleB; val n = games
         Thread {
             val text = try {

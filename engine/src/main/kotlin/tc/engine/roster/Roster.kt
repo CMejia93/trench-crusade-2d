@@ -155,6 +155,47 @@ object Rosters {
         return cost(data, Roster("", with, 0, variant)) - cost(data, Roster("", base, 0, variant))
     }
 
+
+    /**
+     * BUILDER-9: what each model costs in the warband, with the variant's own prices (`modelPrice`, `kitCost`, Cold Steel), one entry per model in
+     * [Roster.modelIds] order; the entries sum exactly to [cost]. A `firstOnly` model price and Cold Steel's half price for the first copy of each Melee
+     * Weapon go to the first model in that order that qualifies, as the warband list shows them.
+     */
+    fun modelCosts(data: GameData, r: Roster): List<Int> {
+        val keys = r.models.filterValues { it > 0 }.entries.sortedBy { e -> data.models.keys.indexOf(e.key.substringBefore('+')) }.flatMap { (k, n) -> List(n) { k } }
+        val out = keys.map { data.totalCost(data.model(it)) }.toMutableList()
+        val v = Variants.byId(r.variant) ?: return out
+        for ((id, price) in v.modelPrice) {
+            var first = true
+            for ((i, k) in keys.withIndex()) if (k.substringBefore('+') == id) {
+                if (!price.firstOnly || first) out[i] += price.ducats - (data.models[id]?.baseCost ?: 0)
+                first = false
+            }
+        }
+        for ((id, n) in v.kitCost) {
+            if (data.weapons[id] == null && data.rules[id] == null) continue
+            val normal = data.itemCost(v.faction, id)
+            for ((i, k) in keys.withIndex()) data.model(k).let { d -> out[i] += (d.weapons + d.gear).count { it == id } * (n - normal) }
+        }
+        if (v.coldSteel) {
+            val melee = keys.distinct().flatMap { data.model(it).weapons }.distinct().mapNotNull { data.weapons[it] }.filter { it.kind == tc.engine.data.WeaponKind.MELEE && "INNATE" !in it.tags }
+            for (w in melee) {
+                val i = keys.indexOfFirst { w.id in data.model(it).weapons }
+                if (i >= 0) out[i] -= (v.kitCost[w.id] ?: w.cost) / 2
+            }
+        }
+        return out
+    }
+
+    /** BUILDER-9: each line of the warband list (a model key and all its copies) in ducats, with the variant's prices; the lines sum to [cost]. */
+    fun lineCosts(data: GameData, r: Roster): Map<String, Int> {
+        val keys = r.models.filterValues { it > 0 }.entries.sortedBy { e -> data.models.keys.indexOf(e.key.substringBefore('+')) }.flatMap { (k, n) -> List(n) { k } }
+        return keys.zip(modelCosts(data, r)).groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+    }
+
+    /** BUILDER-9: the warband as a game takes it: its models ([Roster.modelIds]) and what each one cost in it ([modelCosts]). */
+    fun warband(data: GameData, r: Roster, name: String) = tc.engine.sim.Warband(name, r.modelIds(data), modelCosts(data, r))
+
     /** Ducats the variant's own prices add or take off the plain total. */
     fun variantDelta(data: GameData, r: Roster): Int {
         val v = Variants.byId(r.variant) ?: return 0

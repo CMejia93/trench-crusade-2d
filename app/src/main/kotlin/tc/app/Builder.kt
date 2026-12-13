@@ -603,6 +603,8 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
     val live = Roster(name.trim(), counts.filterValues { it > 0 }.toMap(), budget, variant, glory)
     val gloryUsed = Rosters.gloryCost(data, live)
     val total = Rosters.cost(data, live)
+    // BUILDER-9: each line's ducats with the variant's prices; the lines add up to the total
+    val lines = Rosters.lineCosts(data, live)
     val budgetNow = budget + (vDef?.budgetAdjust ?: 0)
     val gloryNow = glory + (vDef?.gloryBonus ?: 0)
     val problems = if (live.models.isEmpty()) emptyList() else Rosters.validate(data, live)
@@ -706,7 +708,7 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(d.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.weight(1f))
                             if (preset != null) Pill("★ ${preset.name}", P.blue) else if (diff.isNotEmpty()) Pill("custom", P.amber)
-                            Text(priceText(Rosters.marginalCost(data, variant, counts.toMap().let { c -> c + (key to ((c[key] ?: 1) - 1)) }, key), data.gloryCost(d)), color = P.gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(priceText(lines[key] ?: 0, n * data.gloryCost(d)) + if (n > 1) " for $n" else "", color = P.gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                         if (merc) Text("Mercenary: its Battlekit is INNATE and cannot be changed", color = P.ash, fontSize = 10.sp)
                         Text(statLine(data, d), color = P.bone, fontSize = 12.sp)

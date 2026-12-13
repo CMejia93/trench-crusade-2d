@@ -30,7 +30,7 @@ Older tests that encoded the wrong rules were updated: `NaVariantTest` (Alba Sho
 - SKIRMISHER is simulated (see `rules-audit-v1.1.md`), so Loose Formation and the Fianna's Keyword now work. A human player is not asked yet: the engine decides for their models.
 - Rampant Charge (IGNORE DEFENDED OBSTACLE): obstacles are never defended in the simulator.
 - Followers of Saint Patrick (Patrons).
-- Cold Steel halves the first copy of each Melee Weapon in the warband total, not in a model's own price.
+- Cold Steel halves the first copy of each Melee Weapon in the warband total; since BUILDER-9 (2026-12-13) the discount shows in the price of the first model in the list that carries it.
 - Specialist Force is applied as a one-off adjustment (200 ducats fewer, 11 Glory more); its campaign parts (500 ducats, +4 Glory per reinforcement call) are not.
 - Flanking does not look for a Scenario rule that makes Infiltrators deploy normally (the simulator has none).
 

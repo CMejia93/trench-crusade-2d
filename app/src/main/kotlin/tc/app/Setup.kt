@@ -95,7 +95,7 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     }
 
     fun session(): InteractiveSession = Settings.applyTo(
-        InteractiveSession(data, Warband("You", mine!!.modelIds(data)), Warband("AI", theirs!!.modelIds(data)), play, System.nanoTime(), if (second) 1 else 0, style, manual, blessingPrompts = true),
+        InteractiveSession(data, tc.engine.roster.Rosters.warband(data, mine!!, "You"), tc.engine.roster.Rosters.warband(data, theirs!!, "AI"), play, System.nanoTime(), if (second) 1 else 0, style, manual, blessingPrompts = true),
     )
 }
 

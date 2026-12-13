@@ -56,7 +56,7 @@ fun QuickMatchScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, again: Boole
             if (m == null) TacticalButton("🎲  Roll the match", { match = roll() }, Modifier.fillMaxWidth(), enabled = (sizes[ducats] ?: 0) >= 2)
             else Briefing(m, wide, onReroll = { match = roll() }) {
                 Holder.lastWasQuick = true
-                onStart(Settings.applyTo(InteractiveSession(data, Warband("You", m.mine.modelIds(data)), Warband("AI", m.theirs.modelIds(data)), m.play, m.seed, m.humanSide, Settings.style, manualDeploy = true, blessingPrompts = true)))
+                onStart(Settings.applyTo(InteractiveSession(data, tc.engine.roster.Rosters.warband(data, m.mine, "You"), tc.engine.roster.Rosters.warband(data, m.theirs, "AI"), m.play, m.seed, m.humanSide, Settings.style, manualDeploy = true, blessingPrompts = true)))
             }
         }
     }

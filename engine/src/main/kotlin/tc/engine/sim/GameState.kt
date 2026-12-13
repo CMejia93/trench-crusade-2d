@@ -513,7 +513,10 @@ class GameState(
     /** Loping Dash (War Wolf, Heretic Legions p.13): +1 DICE to the Risky Success Roll for a Dash ACTION only. */
     fun lopingDash(m: ModelState) = if ("loping-dash" in m.def.abilities || "fast-as-lightning" in m.def.abilities || "frightening-speed" in m.def.abilities) 1 else 0   // and Fast as Lightning (Naval Raiders p.11)
     fun isStrong(m: ModelState) = "STRONG" in m.def.keywords
-    fun cost(m: ModelState) = data.totalCost(m.def)
+    /** BUILDER-9: what each model cost in its warband (by side, then slot), with the variant's prices; null: the plain price. */
+    var warbandCosts: Array<List<Int>?> = arrayOf(null, null)
+    /** Ducats the model cost: its share of its warband's price when the game knows it (a Prussian Incendiary at 15), else its plain price. */
+    fun cost(m: ModelState) = warbandCosts[m.side]?.getOrNull(m.slot) ?: data.totalCost(m.def)
     fun rangedWeapons(m: ModelState): List<WeaponDef> = if (m.def.ranged == null) emptyList() else
         data.weaponsOf(m.def).filter { it.kind == WeaponKind.RANGED }.distinctBy { it.id }
     fun meleeWeapons(m: ModelState): List<WeaponDef> = if (m.def.melee == null) emptyList() else data.weaponsOf(m.def).filter { it.kind == WeaponKind.MELEE } + deCoronate(m)
