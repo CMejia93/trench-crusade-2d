@@ -386,3 +386,10 @@ From: the SIM-7 commit.
 2. Tap Evade. Expect: the reachable cells are tinted and the suggested one marked; tapping one moves the Azeb there, then the charge goes on (or goes to a model left in the way).
 3. Turn off Options > Ask me about Skirmisher evades and play again. Expect: no card; evades happen on their own.
 
+### SIM-15 (batch 1): Heretic small rules
+From: the SIM-15 batch 1 commit.
+1. Play a Heretic Legions warband with an Artillery Witch and climb a wall with her. Expect: no Risky Climb roll; the log says Levitate on a fall.
+2. Let a Legions Wretched be taken Out of Action. Expect: the nearest ELITE HERETIC gains a Blessing Marker (log: Dark Blessing).
+3. Naval Raiders: give an Anointed Heretic Raider a Shark Tooth Talisman and fight next to a bloodied model. Expect: log "invokes a Blood Frenzy", +1 DICE in the preview; only once per game.
+4. Leviathan Shoal: an Anointed kills an enemy in melee. Expect: log "Chosen Sons", the model is TOUGH afterwards.
+

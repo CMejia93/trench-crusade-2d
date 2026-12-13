@@ -29,8 +29,8 @@
 - Pride/Greed campaign-only items.
 - Trench Pilgrims, Saint Methodius: Autocannon Full Auto, Gas Censer, Trench Mortar minimum range, Grand Anchorite, Holy Diesel Engine, Piston Legs, Wrathful Cherub Face, Hallowed Anchorite (campaign), Patron.
 - Procession: Broken on the Wheel (as Trench Pilgrims).
-- Heretic Legions: Puppet Master, Hide, Chattel, Dark Blessing, Abiotic Life, Levitate; Ghosts: Sarcophagus Mine trigger, 3" Dash, Death From On High; Avarice: Choking Gas, Price of Greed, Rune of Mammon, Golden Calf Altar, Standard of Mammon, Target of Wrath, Worship Mammon.
-- Heretic Naval Raiders: Puppet Master, Fade, Abyssal Armour in water, Leviathan Bell, Infernal Mine, Boarding, Blood Frenzy, Levitate; Choir: Dread Harmony; Shoal: Chosen Sons. Campaign Tormentor Chains (3 Glory, L2) not in the data.
+- Heretic Legions: Puppet Master, Hide, Chattel; Ghosts: Sarcophagus Mine trigger, 3" Dash, Death From On High; Avarice: Price of Greed, Golden Calf Altar, Standard of Mammon, Target of Wrath, Worship Mammon.
+- Heretic Naval Raiders: Puppet Master, Fade, Abyssal Armour in water, Infernal Mine; Choir: Dread Harmony. Campaign Tormentor Chains (3 Glory, L2) not in the data.
 - Black Grail: INFECTION MARKERS and every rule that places or spends them (Plague Blade, Beelzebub's Axe, Putrid Shotgun, Semi-Sentient Bullets, Self Sacrifice, Beelzebub's Touch, Parasite Host, Disease Carrier, Infested Carcasses, Bolgias Gut, Hegemon's Will, Broken Crown); Terrifying, Bodyguard, Power of the Black Grail, Terrifying Hallucinations, Maddening Buzzing, Plague Almoner, Tapeworm Throng, Leech Grip retreat marker, Amalgam Absorb/Trample/Unstoppable/Curse on Creation, Bombardment Horde BLAST.
 
 ## Book inconsistencies decided in favour of the Rulebook or the sister book

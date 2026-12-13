@@ -27,7 +27,7 @@ Stealth Generator (-1 DICE to Ranged Attacks at a Death Commando); Unholy Hymns 
 the Infernal Bomb's BLAST, SCATTER, IGNORE COVER, IGNORE LONG RANGE; the War Wolf's attacks; Legionnaire profiles; every Builder rule.
 
 ## Not simulated (flagged)
-Puppet Master, Hide, Unholy Hymns on non-attack Success Rolls, Dark Blessing, Chattel (campaign), Abiotic Life, Levitate, Infernal Bomb Infernal Strike / Mighty
+Puppet Master, Hide, Unholy Hymns on non-attack Success Rolls, Chattel (campaign) (Dark Blessing, Abiotic Life, Levitate: simulated by SIM-15), Infernal Bomb Infernal Strike / Mighty
 Explosion / Duck / IGNORE ELEVATED POSITION, Silenced Pistol Silent, Blasphemous Staff Evil Power, Tartarus Claws Harrowing Assault, Hellbound Soul Contract
 Fiery Exodus, Goetic Warlock paying spells with BLOOD MARKERS in this faction.
 
@@ -57,7 +57,7 @@ Plan and discrepancies: `audits/hl-variants-discrepancies.md` (approved as liste
 | Rule | How it is built | Simulated |
 |---|---|---|
 | Corrupt Merchants | `collections = NA, SULTANATE`: 1 piece from each, with that armoury's stipulations (the armoury check now accepts collection pieces for every faction that uses it) | yes |
-| Gas Bombs | Artillery Witch: Infernal Bomb replaced with Gas Bombs (36", BLAST 3", GAS, -1 INJURY DICE, IGNORE ARMOUR, IGNORE COVER, RELOAD, SCATTER) | attack yes, Choking Gas no |
+| Gas Bombs | Artillery Witch: Infernal Bomb replaced with Gas Bombs (36", BLAST 3", GAS, -1 INJURY DICE, IGNORE ARMOUR, IGNORE COVER, RELOAD, SCATTER) | attack yes, Choking Gas yes (SIM-15) |
 | Goetic Warlocks | Up to 2; the first costs 110 ducats and no Glory | yes |
 | Infernal Rivalry | Death Commandos forbidden | yes |
 | Mammon's Chosen | Every model at least 80 ducats with its Battlekit, apart from Wretched and Glory-priced Mercenaries | yes (validation) |

@@ -252,7 +252,7 @@ object Variants {
             forbiddenKit = setOf("incendiary-ammunition", "grenade-launcher"),
             grants = mapOf("artillery-witch" to listOf("~infernal-bomb", "gas-bombs", "gas-bombs-witch"), "heretic-priest" to listOf("price-of-greed")),
             notSimulated = listOf(
-                "Gas Bombs: Choking Gas", "Price of Greed ACTION", "Coin Hammer: Rune of Mammon", "Golden Calf Altar", "Standard of Mammon: Kneel Before Me",
+                "Price of Greed ACTION", "Golden Calf Altar", "Standard of Mammon: Kneel Before Me",
                 "Tarnished Armour: Target of Wrath", "Worship Mammon (Patron, campaign)",
             ),
         ),
@@ -273,7 +273,7 @@ object Variants {
             reqLifted = setOf("sacrificial-blade"),
             kitOnly = mapOf("sacrificial-blade" to setOf("heretic-captain", "abyssal-commando", "anointed-heretic-raider", "goetic-warlock-naval", "sin-eater-naval")),
             grants = mapOf("*" to listOf("feeding-frenzy"), "anointed-heretic-raider" to listOf("chosen-sons"), "heretic-captain" to listOf("shoal-strong-captain")),
-            notSimulated = listOf("Chosen Sons (TOUGH after the first melee Out of Action)"),
+            notSimulated = emptyList(),
         ),
 
         // ---- Cult of the Black Grail: Dirge of the Lost Hegemon (V1.1 compendium pp.17-18)

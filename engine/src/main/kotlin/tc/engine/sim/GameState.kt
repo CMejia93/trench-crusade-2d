@@ -94,6 +94,8 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
 
 /** What the active model has already done this activation. */
 class ActivationFlags {
+    /** Blood Frenzy (Shark Tooth Talisman): +1 DICE to the model's Melee Attacks for the rest of this Activation. */
+    var bloodFrenzy = false
     /** Slashing Attack (Assassin's Dagger): a Melee Attack with it placed a Blood Marker this Activation, so a retreat draws no free strikes. */
     var slashed = false
     /** Brand of Moloch, Infanticide: the next Goetic Spell this Activation costs no Sin Markers (a variable cost is paid at its maximum). */
@@ -518,6 +520,9 @@ class GameState(
     /** NEGATE X from Battlekit or from the model's own keywords. */
     fun negates(t: ModelState, kw: String) = "NEGATE $kw" in t.def.keywords || data.gearOf(t.def).any { "NEGATE $kw" in it.tags }
     /** Agile (Lion of Jabir): +1 DICE to Risky Success Rolls for Climbing, Jumping, Diving Charges and Dashes. */
+    /** Levitate (Artillery Witch, Sea Hag) and the Leviathan Bell (Drowned Chorister): no Risky roll to Climb or Jump, no Injury Roll for a Fall. */
+    fun levitates(m: ModelState) = "levitate" in m.def.abilities || "leviathan-bell" in m.def.abilities
+    fun levitateName(m: ModelState) = if ("leviathan-bell" in m.def.abilities) "Leviathan Bell" else "Levitate"
     fun agile(m: ModelState) = (if ("agile" in m.def.abilities) 1 else 0) + leapOfFaith(m)
     /** Leap of Faith (Ragged Vestments, Procession p.17): +1 DICE to the same Risky rolls as Agile, without a Shield or a HEAVY Weapon. */
     fun leapOfFaith(m: ModelState) = if ("ragged-vestments" in m.def.gear && data.gearOf(m.def).none { "SHIELD" in it.tags } && data.weaponsOf(m.def).none { "HEAVY" in it.tags }) 1 else 0

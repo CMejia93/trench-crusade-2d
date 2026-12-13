@@ -65,6 +65,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
     val ranged = w.kind == WeaponKind.RANGED
     val long = ranged && w.range != null && gapIn(a, aPos, t, tPos) * 2 > w.range
     val parts = buildList<Pair<String, Int>> {
+        if (!ranged && a.id == active?.id && act.bloodFrenzy) add("Blood Frenzy (Shark Tooth Talisman)" to 1)
         if (lustfulPenalty(a) != 0) add("Lustful (a Yoke Fiend and its friends outnumber the attacker's side nearby)" to -1)
         if (leechPenalty(a) != 0) add("Leeching Presence (a Desecrated Saint touches the same terrain piece)" to -1)
         // Slothful (Sloth, p.39): +1 DICE on Melee and Ranged Attacks against a target that has Activated this Turn.
@@ -133,7 +134,8 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         enforceLoadout = w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && !w.id.startsWith("martyrdom-blast"),
         offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
         forceArmourPiercing = (w.id == INFERNO_ATTACK && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
-        injParts = (if (ranged && a.sacrament == "echo") listOf("Echo of his Word Sacrament" to 1) else emptyList()) +
+        injParts = (if ("abiotic-life" in t.def.abilities && (a.element == "GAS" || w.tags.any { it == "GAS" || it.startsWith("GAS ") })) listOf("Abiotic Life: a GAS attack" to -1) else emptyList()) +
+            (if (ranged && a.sacrament == "echo") listOf("Echo of his Word Sacrament" to 1) else emptyList()) +
             (if (!ranged && t.side == a.side && "whip-of-god" in a.def.abilities) listOf("Whip of God: a friendly target" to -1) else emptyList()) +
             (if (!ranged && "gluttonous" in a.def.abilities && (t.status == Status.DOWN || t.def.baseMm < a.def.baseMm)) listOf("Gluttonous: the target is Down or on a smaller base" to 1) else emptyList()) +
             // Punishing Millstones (Procession p.11): +1 INJURY DICE in melee against a Down target, +2 with a Blessed Millstone (p.16)
@@ -378,6 +380,10 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
 }
 
 internal fun GameState.doFight(m: ModelState, t: ModelState, w: WeaponDef, rng: Rng) {
+    // Blood Frenzy (Shark Tooth Talisman, Naval Raiders): once per game, invoked the first time a model within 1" has Blood Markers
+    if (!act.bloodFrenzy && m.id == active?.id && "shark-tooth-talisman" in m.def.gear && "blood-frenzy" !in m.usedUp && models.any { it.alive && it.onTable && it.blood > 0 && it.id != m.id && near(it, m) }) {
+        act.bloodFrenzy = true; m.usedUp += "blood-frenzy"; note("  ${name(m)} invokes a Blood Frenzy: +1 DICE to its Melee Attacks this Activation")
+    }
     val off = fightOffHand(m, w)
     if (w.id == "de-coronate") m.usedUp += "usurpers-saw-wire"
     act.fightWeapons += w.id
@@ -681,6 +687,11 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
             if ("ELITE" in t.def.keywords) a.eliteKills++
             if (w.kind == WeaponKind.MELEE) a.meleeKillsThisTurn++
             if (w.kind == WeaponKind.MELEE && t.side != a.side) procesionKill(a, t)
+            darkBlessing(t)
+            // Chosen Sons (Leviathan Shoal): the first enemy an Anointed Heretic Raider takes Out of Action in melee gives it TOUGH for the rest of the game
+            if (w.kind == WeaponKind.MELEE && t.side != a.side && "chosen-sons" in a.def.abilities && a.alive && "chosen-sons-used" !in a.usedUp) {
+                a.usedUp += "chosen-sons-used"; a.def = data.model(a.def.key + "+tough").copy(name = a.def.name); note("  Chosen Sons: ${name(a)} gains TOUGH for the rest of the game")
+            }
             if (w.kind == WeaponKind.MELEE && t.side == a.side && "whip-of-god" in a.def.abilities) { whipDice[a.side]++; note("  Whip of God: a D6 is set aside (+${whipDice[a.side]} DICE on the next Morale Check)") }
             if (scenario.vpPerTenDucatsTaken) vp[1 - t.side] += (cost(t) + 9) / 10   // friendly-fire losses also score for the opponent
             if (t.side != a.side) {
@@ -695,6 +706,10 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
             }
         }
     }
+    // Rune of Mammon (Coin Hammer, Avarice): an Injury Roll that placed Blood Markers gives the wielder a Blessing Marker
+    if (w.id == "coin-hammer" && t.blood > bloodBefore && a.alive) { addBlessing(a); note("  Rune of Mammon: ${name(a)} gains a Blessing Marker (${a.blessing})") }
+    // Choking Gas (Gas Bombs, Artillery Witch): a model hit and not taken Out of Action staggers D3" straight away from the Witch, even if Down (no Climb)
+    if (w.id == "gas-bombs" && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t)) { val d = (rng.d6() + 1) / 2; note("  Choking Gas: ${name(t)} staggers $d\""); blowBack(t, a, d, rng) }
     val newlyDown = outcome == InjuryOutcome.DOWN && !stayUp && !wasDown
     if (newlyDown && "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) { a.sin++; note("  Omnia Devoranda: ${name(a)} took ${name(t)} Down and gains a Sin Marker (${a.sin})") }
     if (!friendly && (newlyDown || outcome == InjuryOutcome.OUT_OF_ACTION) && sideHas(a.side, "potestas-negata"))

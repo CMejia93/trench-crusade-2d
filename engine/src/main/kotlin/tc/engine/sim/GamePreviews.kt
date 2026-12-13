@@ -21,7 +21,7 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
     var from = m.pos; var danger = board.dangerous(from)
     val defused = HashSet<Mine>()
     for (c in plan.cells) {
-        if (climbs(from, c)) add("RISKY CLIMB")
+        if (climbs(from, c) && !levitates(m)) add("RISKY CLIMB", if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0)
         if (board.dangerous(c) && !danger) add("RISKY WIRE")
         if (board.dangerous(c)) danger = true
         // Defuse Mine (Prussia p.29): a Combat Engineer moving into contact with a mine that is not its own halts and takes a Risky Success Roll (as `checkMines` does).

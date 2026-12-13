@@ -2729,8 +2729,7 @@
     "GAS",
     "INNATE",
     "RELOAD",
-    "SCATTER",
-    "UNMODELED"
+    "SCATTER"
    ],
    "effects": [
     {
@@ -2785,8 +2784,7 @@
    "cost": 20,
    "tags": [
     "HEAVY",
-    "VARIANT-ITEM:avarice",
-    "UNMODELED"
+    "VARIANT-ITEM:avarice"
    ],
    "effects": [
     {

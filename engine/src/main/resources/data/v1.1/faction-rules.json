@@ -147,7 +147,7 @@
     },
     {
      "name": "Not simulated",
-     "text": "Puppet Master, Fade ACTION, Abyssal Armour, Leviathan Bell, Infernal Mine, Boarding, Blood Frenzy, Levitate.",
+     "text": "Puppet Master, Fade ACTION, Abyssal Armour, Infernal Mine.",
      "sim": false
     }
    ]
@@ -964,8 +964,7 @@
     },
     {
      "name": "Gas Bombs",
-     "text": "Artillery Witches replace their Infernal Bombs with Gas Bombs (-1 INJURY DICE, BLAST 3\", GAS, IGNORE ARMOUR, IGNORE COVER). Choking Gas is not simulated.",
-     "sim": false
+     "text": "Artillery Witches replace their Infernal Bombs with Gas Bombs (-1 INJURY DICE, BLAST 3\", GAS, IGNORE ARMOUR, IGNORE COVER). Choking Gas: a model hit and not taken Out of Action staggers D3\" away from the Witch, even if Down."
     },
     {
      "name": "Goetic Warlocks",
@@ -995,7 +994,7 @@
     },
     {
      "name": "Battlekit",
-     "text": "Coin Hammer 20 (Limit 2), Golden Calf Altar 20 (Limit 3), Standard of Mammon 25 (Limit 1), Tarnished Armour 50 (Limit 1). Their special rules are not simulated.",
+     "text": "Coin Hammer 20 (Limit 2), Golden Calf Altar 20 (Limit 3), Standard of Mammon 25 (Limit 1), Tarnished Armour 50 (Limit 1). Rune of Mammon (Coin Hammer) is simulated; the Altar, Standard and Tarnished Armour rules are not yet.",
      "sim": false
     }
    ]
@@ -1037,8 +1036,7 @@
     },
     {
      "name": "Chosen Sons",
-     "text": "The first time an Anointed Heretic Raider takes an enemy Out of Action in melee it gains TOUGH. Not simulated.",
-     "sim": false
+     "text": "The first time an Anointed Heretic Raider takes an enemy Out of Action in melee it gains TOUGH."
     },
     {
      "name": "Feeding Frenzy",

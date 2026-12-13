@@ -4448,8 +4448,7 @@
    "name": "Dark Blessing",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -4457,8 +4456,7 @@
    "name": "Abiotic Life",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -4466,8 +4464,7 @@
    "name": "Levitate",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -4718,8 +4715,7 @@
     "POWER",
     "ABILITY",
     "OPTION:NAVAL",
-    "REQ-NAVAL:drowned-chorister",
-    "UNMODELED"
+    "REQ-NAVAL:drowned-chorister"
    ]
   },
   {
@@ -4814,8 +4810,7 @@
    "cost": 0,
    "tags": [
     "POWER",
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {

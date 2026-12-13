@@ -644,6 +644,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
 /** Falling 3" or more: an Injury Roll with +1 INJURY DICE for every 3" (none for FLYING models, which never fall). */
 private fun GameState.fallInjury(m: ModelState, inches: Int, rng: Rng) {
     if (inches < 3) return
+    if (levitates(m)) { note("  ${levitateName(m)}: ${name(m)} takes no Injury Roll for the fall"); return }
     applyHazardInjury(m, inches / 3, rng, "falls $inches\"")
 }
 
@@ -686,7 +687,8 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
             if (over) return
             continue
         }
-        if (climbs(m.pos, c) && !riskySuccess(m, rng, agile(m) + (if (data.gearOf(m.def).any { "MOUNTAINEER" in it.tags }) 1 else 0) + (if ("sappers-corps" in m.def.abilities) 1 else 0), "RISKY CLIMB")) {
+        // Levitate / Leviathan Bell: no Risky roll to Climb. Boarding (Boarding Axe, Naval Raiders): +1 DICE to it.
+        if (climbs(m.pos, c) && !levitates(m) && !riskySuccess(m, rng, agile(m) + (if (data.gearOf(m.def).any { "MOUNTAINEER" in it.tags }) 1 else 0) + (if ("sappers-corps" in m.def.abilities) 1 else 0) + (if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0), "RISKY CLIMB")) {
             endAct(EndReason.RISKY_FAILED, "RISKY CLIMB"); note("  ${name(m)} fails a Risky roll climbing at ${c.x},${c.y}: activation ends"); return
         }
         val from = m.pos
@@ -717,7 +719,7 @@ private fun GameState.jumpGap(m: ModelState, to: Pos, rng: Rng, trail: MutableLi
     val gapCells = board.lineFrom(from, to).dropLast(1)
     val step = if (from.x != to.x && from.y != to.y) DIAGONAL else Geometry.UNIT
     val wide = gapCells.size * step >= Math.round(baseMm(m) / 25.4 * Geometry.UNIT)
-    if (wide && !riskySuccess(m, rng, agile(m), "RISKY JUMP")) {
+    if (wide && !levitates(m) && !riskySuccess(m, rng, agile(m), "RISKY JUMP")) {
         val into = gapCells.first()
         note("  ${name(m)} fails the Risky roll to jump the gap at ${into.x},${into.y} and falls: activation ends")
         val depth = board.heightAt(from) - board.heightAt(into)

@@ -202,6 +202,13 @@ fun GameState.crushing(m: ModelState) = "blessed-millstone" in m.def.gear && "mi
  * millstone (its full Movement plus 1", Punishing Millstones as normal). Knightly Code (Leper-Knight, Lazarus p.44): an ELITE victim gives the Knight a Blessing
  * Marker; otherwise 1 Blood Marker comes off the Knight or the friend within 3" with the most.
  */
+/** Dark Blessing (Heretic Legions, Naval Raiders): a Wretched taken Out of Action gives 1 Blessing Marker to the nearest friendly ELITE HERETIC model. */
+internal fun GameState.darkBlessing(t: ModelState) {
+    if ("dark-blessing" !in t.def.abilities) return
+    val to = models.filter { it.side == t.side && it.alive && it.onTable && "ELITE" in it.def.keywords && "HERETIC" in it.def.keywords }.minByOrNull { apart(it, t) } ?: return
+    addBlessing(to); note("  Dark Blessing: ${name(to)} gains a Blessing Marker (${to.blessing})")
+}
+
 internal fun GameState.procesionKill(a: ModelState, t: ModelState) {
     if (crushing(a)) { a.usedUp += "millstone-freed"; note("  Weighted with Sin: ${name(a)} casts off the Blessed Millstone (+1\" Movement from now on)") }
     if ("knightly-code" !in a.def.abilities || !a.alive) return

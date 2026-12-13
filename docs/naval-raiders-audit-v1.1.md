@@ -23,14 +23,14 @@ Every item exists already (Heretic Legions armoury) and gets `ARMOURY:NAVAL` wit
 | Tartarus Claws | Abyssal Commando only | Death Commando | REQ-NAVAL:abyssal-commando |
 | Tormentor Chain | campaign Glory item only (3 Glory, L2) | in the armoury | not added (campaign only) |
 
-New Battlekit (pp.15-18): Boarding Axe (10, 1H, ARMOUR PIERCING, CRITICAL, RISKY; Boarding climb bonus not simulated), Hull Drill (20, Abyssal Commando only, 1H, CRITICAL, HELD, IGNORE ARMOUR, RISKY), Shark Tooth Talisman (10, CONSUMABLE, NEGATE FEAR; Blood Frenzy not simulated), Wrecker's Torch (15, ELITE only, 2H, ARMOUR PIERCING, BLOCK, CUMBERSOME, FIRE, Shield Combo). Blasphemous Staff, Sacrificial Blade, Tartarus Claws, Silenced Pistol, Hellblade: the Heretic Legions ids are reused (same profile and price).
+New Battlekit (pp.15-18): Boarding Axe (10, 1H, ARMOUR PIERCING, CRITICAL, RISKY; Boarding climb bonus simulated (SIM-15)), Hull Drill (20, Abyssal Commando only, 1H, CRITICAL, HELD, IGNORE ARMOUR, RISKY), Shark Tooth Talisman (10, CONSUMABLE, NEGATE FEAR; Blood Frenzy not simulated), Wrecker's Torch (15, ELITE only, 2H, ARMOUR PIERCING, BLOCK, CUMBERSOME, FIRE, Shield Combo). Blasphemous Staff, Sacrificial Blade, Tartarus Claws, Silenced Pistol, Hellblade: the Heretic Legions ids are reused (same profile and price).
 
 ## Entries (pp.20-34)
 | Entry (new id) | Price, limit | Kit and abilities | Keywords |
 |---|---|---|---|
 | Heretic Captain `heretic-captain` | 80, exactly 1 | Puppet Master (not simulated) | HERETIC ELITE LEADER TOUGH |
 | Abyssal Commando `abyssal-commando` | 90, 0-1 | Fade ACTION (not simulated), Mist-Shrouded (-1 DICE to Ranged Attacks against it, simulated), Abyssal Armour upgrade +5 on bought Reinforced Armour (water terrain not simulated); only Silenced Pistols as Ranged Weapons and Gas Grenades | HERETIC ELITE INFILTRATOR |
-| Drowned Chorister `drowned-chorister` | 65, 0-1 | Unholy Hymns (simulated), Leviathan Bell option +10 (as Levitate, not simulated) | HERETIC ELITE FEAR |
+| Drowned Chorister `drowned-chorister` | 65, 0-1 | Unholy Hymns (simulated), Leviathan Bell option +10 (as Levitate, simulated by SIM-15) | HERETIC ELITE FEAR |
 | Heretic Raider `heretic-raider` | 30 | Legionnaire +10 (Ranged or Melee +1, never more Legionnaires than Raiders) | HERETIC |
 | Wretched `naval-wretched` | 25 | Battlekit up to 10 ducats, at least 1 Weapon; Chattel, Dark Blessing, Law of Hell | HERETIC |
 | Anointed Heretic Raider `anointed-heretic-raider` | 95, 0-2 | fixed INNATE Reinforced Armour and Infernal Brand (base 50), no other Armour | HERETIC STRONG |
@@ -46,7 +46,7 @@ Beachhead Assault Doctrine 700 and Assassination Force Doctrine 700: entered mod
 
 ## Result
 - Built as its own faction "Heretic Naval Raiders" (tag NAVAL). Both sample lists validate and cost 700 ducats with the printed per-model prices.
-- Not simulated (flagged `sim:false` in the faction rules): Puppet Master, Fade ACTION, Abyssal Armour, Leviathan Bell, Infernal Mine, Boarding, Blood Frenzy, Levitate.
+- Not simulated (flagged `sim:false` in the faction rules): Puppet Master, Fade ACTION, Abyssal Armour, Infernal Mine. Leviathan Bell, Boarding, Blood Frenzy, Levitate, Dark Blessing, Abiotic Life and Chosen Sons are simulated (SIM-15 batch 1).
 - Simulated: Fast as Lightning (Dash +1 DICE), Mist-Shrouded, Unholy Hymns, the Infernal Bomb as for the Artillery Witch.
 - Not added: the campaign Tormentor Chains (Glory item, 3, Limit 2), since the Builder has no campaign Glory items list.
 
@@ -68,7 +68,7 @@ Judgment call: the +1 for Wretched near a Chorister is read as Melee +1 DICE (th
 | Rule | Build | Sim |
 |---|---|---|
 | Charge and Rend: no more Ranged Weapons than Melee Weapons in the warband; no HEAVY Ranged Weapons; Sacrificial Blades Limit 4 and allowed on Anointed Heretic Raiders | validation counts bought Ranged Weapons (Grenades and ability attacks not counted, since the Armoury lists Grenades as their own Type) against bought Melee Weapons over the whole roster; HEAVY Ranged Weapons refused; kitLimit sacrificial-blade 4; Anointed may take it | validation only |
-| Chosen Sons: an Anointed gains TOUGH after its first melee Out of Action | text | no |
+| Chosen Sons: an Anointed gains TOUGH after its first melee Out of Action | text | yes (SIM-15) |
 | Feeding Frenzy: +1 DICE to Melee Attacks per model (friend or foe) with BLOOD MARKERS within 1", max +3 | grant `feeding-frenzy` to every model | yes |
 | Only the Strong Survive: 0-4 Anointed, up to 1 ELITE for free; Captain STRONG; no Drowned Choristers, Wretched or Sea Hags | max anointed 4; `shoal-chosen` (VARIANT-ITEM, 0, Anointed only, Limit 1, KEYWORD:ELITE); Captain granted STRONG; forbidden | yes |
 
