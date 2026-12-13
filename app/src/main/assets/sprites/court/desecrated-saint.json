@@ -1,0 +1,202 @@
+{
+ "model": "desecrated-saint",
+ "image": "desecrated-saint.png",
+ "frameWidth": 96,
+ "frameHeight": 96,
+ "view": "three-quarter",
+ "facing": "right",
+ "anchor": {
+  "x": 46,
+  "y": 90
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 8,
+   "fps": 6,
+   "loop": true,
+   "events": {}
+  },
+  "move": {
+   "row": 1,
+   "frames": 8,
+   "fps": 8,
+   "loop": true,
+   "events": {}
+  },
+  "charge": {
+   "row": 2,
+   "frames": 8,
+   "fps": 11,
+   "loop": true,
+   "events": {}
+  },
+  "hit": {
+   "row": 3,
+   "frames": 5,
+   "fps": 9,
+   "loop": false,
+   "events": {}
+  },
+  "down": {
+   "row": 4,
+   "frames": 9,
+   "fps": 9,
+   "loop": false,
+   "events": {}
+  },
+  "death": {
+   "row": 5,
+   "frames": 13,
+   "fps": 9,
+   "loop": false,
+   "events": {
+    "gone": 12
+   }
+  },
+  "fight:sword-axe": {
+   "row": 6,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:trench-club": {
+   "row": 7,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:trench-knife": {
+   "row": 8,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:headtaker": {
+   "row": 9,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:great-sword-axe": {
+   "row": 10,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:great-hammer-maul": {
+   "row": 11,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:polearm": {
+   "row": 12,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:hellblade": {
+   "row": 13,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:malebranche-sword": {
+   "row": 14,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:torture-instrument": {
+   "row": 15,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "shoot_pistol:tormentor-chain": {
+   "row": 16,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 3
+   }
+  }
+ },
+ "attacks": {
+  "sword-axe": [
+   "fight:sword-axe"
+  ],
+  "trench-club": [
+   "fight:trench-club"
+  ],
+  "trench-knife": [
+   "fight:trench-knife"
+  ],
+  "headtaker": [
+   "fight:headtaker"
+  ],
+  "great-sword-axe": [
+   "fight:great-sword-axe"
+  ],
+  "great-hammer-maul": [
+   "fight:great-hammer-maul"
+  ],
+  "polearm": [
+   "fight:polearm"
+  ],
+  "hellblade": [
+   "fight:hellblade"
+  ],
+  "malebranche-sword": [
+   "fight:malebranche-sword"
+  ],
+  "torture-instrument": [
+   "fight:torture-instrument"
+  ],
+  "tormentor-chain": [
+   "shoot_pistol:tormentor-chain"
+  ]
+ },
+ "baseMm": 60,
+ "default": {
+  "arms": [
+   "sword-axe",
+   "trench-club",
+   "hellblade",
+   null
+  ]
+ },
+ "name": "Desecrated Saint"
+}

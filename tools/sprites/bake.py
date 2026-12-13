@@ -1,0 +1,476 @@
+"""96 px baked sprites: the body and its weapons and gear are drawn together at 288 px and reduced once, so every
+attack row is its own animation with the weapon in it.  numpy versions of the reduction, rim light and outline."""
+import math, json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import numpy as np
+from PIL import Image, ImageDraw
+import praetor as R
+import praetor32 as Q
+import praetor34 as T
+import praetor64 as M
+import praetor_grim as G
+import items as I
+
+S, K, BIG = 96, 3, 288
+M.S, M.K, M.BIG = S, K, BIG
+Q.S, Q.K = S, K
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out96")
+os.makedirs(OUT, exist_ok=True)
+OUTL = np.array(Q.OUTL, np.uint8) if hasattr(Q, "OUTL") else np.array([8, 4, 8, 255], np.uint8)
+GLOWS = {(214, 76, 24), (196, 52, 18), (246, 116, 34), (255, 196, 120), (255, 110, 20), (255, 196, 60), (255, 248, 200)}
+
+
+def set_scale(base_mm, anchor_x=45.0, ground_y=86.0, power=0.6):
+    k = (base_mm / 50.0) ** power
+    M.WIN = 88.0 / k
+    M.SC = M.BIG / M.WIN
+    M.X0 = R.BASE["x"] - anchor_x * M.K / M.SC
+    M.Y0 = R.GROUND - ground_y * M.K / M.SC
+    T.BASE_SCALE = k
+    return k
+
+
+# ---------- numpy reduction ----------
+def reduce(img, thr):
+    a = np.asarray(img, np.uint8).reshape(S, K, S, K, 4).transpose(0, 2, 1, 3, 4).reshape(S * S, K * K, 4)
+    code = (a[..., 0].astype(np.uint32) << 24) | (a[..., 1].astype(np.uint32) << 16) | (a[..., 2].astype(np.uint32) << 8) | a[..., 3]
+    opaque = a[..., 3] > 0
+    eq = (code[:, :, None] == code[:, None, :]) & opaque[:, None, :]
+    cnt = eq.sum(2)
+    cnt[~opaque] = -1
+    best = cnt.argmax(1)
+    out = a[np.arange(S * S), best].copy()
+    out[opaque.sum(1) < thr] = 0
+    return Image.fromarray(out.reshape(S, S, 4), "RGBA")
+
+
+def _shift(m, dy, dx):
+    o = np.zeros_like(m)
+    ys, xs = slice(max(dy, 0), S + min(dy, 0)), slice(max(dx, 0), S + min(dx, 0))
+    yd, xd = slice(max(-dy, 0), S + min(-dy, 0)), slice(max(-dx, 0), S + min(-dx, 0))
+    o[yd, xd] = m[ys, xs]
+    return o
+
+
+def finish(img, rim=True, shade=True, ids=None):
+    """drop stray pixels, light the rims (cold from above-left, hellfire from below-right) and add the outline"""
+    a = np.asarray(img, np.uint8).copy()
+    op = a[..., 3] > 0
+    nb = _shift(op, -1, 0) | _shift(op, 1, 0) | _shift(op, 0, -1) | _shift(op, 0, 1)
+    a[op & ~nb] = 0
+    op = a[..., 3] > 0
+    glow = np.zeros(op.shape, bool)
+    for c in GLOWS:
+        glow |= (a[..., 0] == c[0]) & (a[..., 1] == c[1]) & (a[..., 2] == c[2])
+    bright = a[..., :3].max(2) > 225                                   # flames, runes, eyes: emissive, never shaded
+    lit = op & ~glow & ~bright
+    if shade and lit.any():
+        f = a[..., :3].astype(np.float32)
+        mul = np.ones(op.shape, np.float32)
+        ids = ids if ids is not None else op.astype(np.int32)
+        ids = np.where(op, ids, 0)
+        sh = lambda dy, dx: _shift(ids, dy, dx)
+        # each part: its upper-left edge catches the light, its lower-right turns into core shadow
+        hi = np.zeros(op.shape, bool)
+        for dy, dx in ((-1, 0), (0, -1), (-1, -1)):
+            n = sh(dy, dx)
+            hi |= (n != ids) & (n < ids)
+        core1 = np.zeros(op.shape, bool)
+        core2 = np.zeros(op.shape, bool)
+        for dy, dx in ((1, 0), (0, 1), (1, 1)):
+            n = sh(dy, dx)
+            core1 |= (n != ids) & (n < ids)
+        for dy, dx in ((2, 1), (1, 2), (2, 2), (2, 0), (0, 2)):
+            n = sh(dy, dx)
+            core2 |= (n != ids) & (n < ids)
+        # cast shadow: a part in front (higher id) just above-left of a pixel throws it into shade
+        cast = np.zeros(op.shape, bool)
+        for dy, dx in ((-1, -1), (-2, -1), (-1, -2), (-2, -2), (-3, -2), (-2, -3)):
+            cast |= sh(dy, dx) > ids
+        mul[core2] = 0.8
+        mul[core1] = 0.58
+        mul[cast & ~core1] = np.minimum(mul[cast & ~core1], 0.56)
+        mul[hi & ~core1 & ~cast] = 1.18
+        # broad volume from the whole silhouette: lit from the upper left
+        import cv2
+        hgt = cv2.GaussianBlur(op.astype(np.float32), (0, 0), 3.0)
+        gy, gx = np.gradient(hgt)
+        lam = np.clip(0.5 + 2.2 * (gx + gy), 0.0, 1.0)                 # gradient toward the light = facing it
+        mul *= 0.82 + 0.3 * lam
+        ys = np.nonzero(op.any(1))[0]
+        top, bot = ys[0], ys[-1]
+        tt = np.clip(((np.arange(S) - top) / max(1, bot - top) - 0.5) / 0.5, 0, 1)
+        mul *= (1 - 0.22 * tt)[:, None]                                # light falls off toward the ground
+        f *= mul[..., None]
+        f[..., 2] += np.clip(1 - mul, 0, 1) * 16                       # shadows go cold
+        a[..., :3] = np.where(lit[..., None], np.clip(f, 0, 255), a[..., :3]).astype(np.uint8)
+    if rim:
+        up, left = _shift(op, -1, 0), _shift(op, 0, -1)
+        down, right = _shift(op, 1, 0), _shift(op, 0, 1)
+        cold = op & ~glow & (~up | ~left)
+        hot = op & ~glow & ~cold & (~down | ~right)
+        f = a.astype(np.int16)
+        f[cold, 0] += 26; f[cold, 1] += 24; f[cold, 2] += 28
+        f[hot, 0] += 34; f[hot, 1] -= 4; f[hot, 2] -= 6
+        a = np.clip(f, 0, 255).astype(np.uint8)
+    edge = ~op & (_shift(op, -1, 0) | _shift(op, 1, 0) | _shift(op, 0, -1) | _shift(op, 0, 1))
+    a[edge] = OUTL
+    return Image.fromarray(a, "RGBA")
+
+
+def whiten(img):
+    a = np.asarray(img, np.uint8).copy()
+    m = (a[..., 3] > 0) & ~((a[..., 0] == OUTL[0]) & (a[..., 1] == OUTL[1]) & (a[..., 2] == OUTL[2]))
+    a[m] = (255, 236, 236, 255)
+    return Image.fromarray(a, "RGBA")
+
+
+def burn(char, fx, t, fi, colors=None):
+    a = np.asarray(char, np.uint8).copy()
+    f = np.asarray(fx, np.uint8).copy()
+    yy, xx = np.mgrid[0:S, 0:S]
+    h = (xx * 131 + yy * 7919) * 374761393 + 5 * 668265263
+    h = (h ^ (h >> 13)) * 1274126177
+    n = ((h & 0xFFFF) / 65536.0)
+    key = n * 0.55 + (yy / S) * 0.45
+    th = t * 1.05
+    op = a[..., 3] > 0
+    gone = op & (key < th)
+    edge = op & ~gone & (key < th + 0.03)
+    a[gone] = 0
+    c1, c2 = colors or (R.FL1, R.FL2)
+    a[edge] = c1
+    ember = gone & (key > th - 0.05)
+    ys, xs = np.nonzero(ember)
+    for y, x in zip(ys, xs):
+        ey = y - 2 - (x * 7 + y * 3 + fi) % 6
+        if 0 <= ey < S:
+            f[ey, x] = c1 if (x + y) % 3 else c2
+    return Image.fromarray(a, "RGBA"), Image.fromarray(f, "RGBA")
+
+
+# ---------- sockets in rig space ----------
+def scr_angle(g, base3, dir3):
+    a, b = g.s(base3), g.s(T.v3add(base3, dir3))
+    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+
+
+def sockets(g, p):
+    """name -> dict(o3, A, under, vis, scr, ang).  Hand sockets carry a 3D origin and a sagittal angle A, so items are drawn
+    in the rig's own three-quarter projection; head and back keep a flat screen frame."""
+    J = g.J
+    far = p.get("grip", "near") == "far"
+    hand = (J["bhand"][0], J["bhand"][1], 2.0) if far else J["fhand"]
+    s = {}
+
+    def put(name, o3, A, under, vis=True):
+        s[name] = dict(o3=o3, A=A, under=under, vis=vis, scr=g.s(o3), ang=scr_angle(g, o3, T.sag(A)))
+
+    put("main", hand, p["wa"], p.get("wback", 0) >= 0.5, not p.get("hide_main"))
+    if far:
+        put("off", J["fel"], p["fs"] + p["fe"], False)
+    else:
+        put("off", J["bhand"], p["bs"] + p["be"], True)
+    for key, sid, under in (("arm3", "f2", False), ("arm4", "b2", True)):
+        if sid + "hand" in J:
+            put(key, J[sid + "hand"], p.get(sid + "wa", 90), under)
+    t = p["lean"] + p["head"]
+    s["head"] = dict(o3=J["head"], A=None, under=False, vis=True, scr=g.s(J["head"]), ang=t)
+    bk = g.body(-3.6 * T.BD, 15, 0)
+    s["back"] = dict(o3=bk, A=None, under=True, vis=True, scr=g.s(bk), ang=p["lean"] - 90)
+    return s
+
+
+def dark(col, f=0.6, cool=True):
+    r, gg, b = col[0] * f, col[1] * f, col[2] * f
+    if cool:
+        b += 8 * (1 - f)
+        r += 4 * (1 - f)
+    return (int(min(255, r)), int(min(255, gg)), int(min(255, b)), col[3] if len(col) > 3 else 255)
+
+
+def lighten(col, f):
+    return (min(255, int(col[0] * f + 10 * (f - 1))), min(255, int(col[1] * f + 10 * (f - 1))), min(255, int(col[2] * f + 12 * (f - 1))),
+            col[3] if len(col) > 3 else 255)
+
+
+ITEM_SCALE = 1.3          # hand-held items are drawn a little oversized so they read at sprite scale
+ITEM_SCALE_BY_POSE = {"melee2": 1.08}   # long two-handers already reach the frame edge on the wind-up
+
+
+class Pen3:
+    """Item pen in the rig's 3D space: t along the item (sagittal angle A), s across it in the sagittal plane (+ = underside),
+    n toward the camera side.  Flat shapes get a slab thickness, so blades, stocks and shields show an edge in 3/4 view."""
+
+    def __init__(self, d, g, o3, A, k, depth=1.3):
+        self.d, self.g, self.o, self.k, self.dep = d, g, o3, k, depth
+        self.t3, self.s3 = T.sag(A), T.sag(A - 90)
+        self.a = math.radians(scr_angle(g, o3, self.t3))
+
+    def V(self, t, s, n=0.0):
+        k = self.k
+        return (self.o[0] + k * (t * self.t3[0] + s * self.s3[0]),
+                self.o[1] + k * (t * self.t3[1] + s * self.s3[1]),
+                self.o[2] + k * n)
+
+    def P(self, t, s, n=None):
+        return self.g.s(self.V(t, s, self.dep / 2 if n is None else n))
+
+    def _slab(self, draw, col):
+        """the far copy peeks out up and to the right: the item's top/back edge, which faces the light"""
+        h = self.dep / 2
+        draw(-h, lighten(col, 1.32))
+        draw(0.0, lighten(col, 1.12))
+        draw(h, col)
+
+    def poly(self, pts, col):
+        self._slab(lambda n, c: self.d.polygon([self.P(t, s, n) for t, s in pts], fill=c), col)
+
+    def seg(self, a, b, w, col):
+        self._slab(lambda n, c: R.seg(self.d, self.P(*a, n), self.P(*b, n), w * self.k, c), col)
+
+    def line(self, pts, col, w=1):
+        self.d.line([self.P(t, s) for t, s in pts], fill=col, width=w)
+
+    def disc(self, c, r, col):
+        self._slab(lambda n, cc: R.disc(self.d, self.P(*c, n), r * self.k, cc), col)
+
+    def dot(self, c, col):
+        self.d.point(self.P(*c), fill=col)
+
+
+class Pen(I.ItemPen if hasattr(I, "ItemPen") else object):
+    pass
+
+
+def _pen(d, at, ang, k):
+    import layers
+    pen = layers.ItemPen(d, ang, k)
+    pen.c = at
+    return pen
+
+
+DEPTH = {"melee1": 2.0, "melee2": 2.6, "pistol": 2.4, "long": 3.0, "heavy": 3.8, "grenade": 3.0, "gear": 2.2, "bow": 1.8, "tome": 4.2}
+
+
+def item_depth(info):
+    return info.get("depth", DEPTH.get(info.get("pose"), 2.2))
+
+
+def draw_item(d, item, sock, k, g=None):
+    if not sock["vis"] or item not in I.ITEMS:
+        return
+    fn, info = I.ITEMS[item]
+    if sock["A"] is not None and g is not None:
+        fn(Pen3(d, g, sock["o3"], sock["A"], k * info.get("scale", ITEM_SCALE_BY_POSE.get(info.get("pose"), ITEM_SCALE)), item_depth(info)))
+    else:
+        fn(_pen(d, sock["scr"], sock["ang"], k))
+
+
+# ---------- far-side shading ----------
+class ShadeSD(M.SD):
+    """SD that darkens fills while dim < 1 (far limbs, far wings), and paints a part-id buffer alongside: consecutive filled
+    shapes of one colour share an id, later parts get higher ids (they are in front).  finish() shades from it."""
+    dim = 1.0
+
+    def __init__(self, d, idd=None):
+        M.SD.__init__(self, d)
+        self.idd, self.cur, self.last = idd, 0, None
+
+    def _f(self, fill):
+        return dark(fill, self.dim) if (fill is not None and self.dim < 1 and isinstance(fill, tuple)) else fill
+
+    def _id(self, fill):
+        if fill != self.last:
+            self.cur, self.last = self.cur + 1, fill
+        return self.cur
+
+    def polygon(self, pts, fill=None, **kw):
+        M.SD.polygon(self, pts, fill=self._f(fill))
+        if self.idd is not None and fill is not None and len(pts) > 2:
+            self.idd.polygon(self._pts(pts), fill=self._id(fill))
+
+    def line(self, pts, fill=None, width=1, **kw):
+        M.SD.line(self, pts, fill=self._f(fill), width=width)
+
+    def point(self, xy, fill=None):
+        M.SD.point(self, xy, fill=self._f(fill))
+
+    def ellipse(self, box, fill=None, **kw):
+        M.SD.ellipse(self, box, fill=self._f(fill))
+        if self.idd is not None and fill is not None and box[2] - box[0] > 1.2:
+            x0, y0, x1, y1 = box
+            self.idd.ellipse([(x0 - M.X0) * M.SC, (y0 - M.Y0) * M.SC, (x1 - M.X0) * M.SC, (y1 - M.Y0) * M.SC], fill=self._id(fill))
+
+    def arc(self, box, start, end, fill=None, width=1):
+        M.SD.arc(self, box, start, end, fill=self._f(fill), width=width)
+
+
+FAR_DIM = 0.66
+
+
+def _far_wrap(fn, far_of):
+    if getattr(fn, "_far_wrapped", False):
+        return fn
+
+    def w(d, g, *a, **kw):
+        if not isinstance(d, ShadeSD) or not far_of(a):
+            return fn(d, g, *a, **kw)
+        old = d.dim
+        d.dim = min(old, FAR_DIM)
+        try:
+            return fn(d, g, *a, **kw)
+        finally:
+            d.dim = old
+    w._far_wrapped = True
+    return w
+
+
+def install_far_shading():
+    """wrap the unit's limb and wing painters (as the unit module left them) so the far ones are drawn darker"""
+    T.arm = _far_wrap(T.arm, lambda a: str(a[0]).startswith("b"))
+    T.leg = _far_wrap(T.leg, lambda a: str(a[0]).startswith("b"))
+    T.wings = _far_wrap(T.wings, lambda a: len(a) > 2 and a[2] < 0)
+
+
+# ---------- one baked frame ----------
+def render(p, effects, fi, flash, burn_t, place, k, body_parts):
+    """place: list of (item, socket name).  body_parts(d, g, p, fi) draws the body."""
+    p["_items"] = [it for it, _ in place]
+    g = T.solve(p)
+    socks = sockets(g, p)
+    big = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
+    idimg = Image.new("I", (BIG, BIG), 0)
+    d = ShadeSD(ImageDraw.Draw(big), ImageDraw.Draw(idimg))
+    for it, s in place:
+        if s in socks and socks[s]["under"]:
+            draw_item(d, it, socks[s], k, g)
+    body_parts(d, g, p, fi)
+    for it, s in place:
+        if s in socks and not socks[s]["under"]:
+            draw_item(d, it, socks[s], k, g)
+    g.J["tip"] = T.v3add(g.J["fhand"], T.v3mul(T.sag(p["wa"]), 18 * k))
+    fxb = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
+    fd = M.SD(ImageDraw.Draw(fxb))
+    T.fx_layer(fd, g, p, effects, fi)
+    if p.get("muzzle"):
+        for it, s in place:
+            info = I.ITEMS.get(it, (None, {}))[1]
+            if s == "main" and "muzzle" in info and s in socks and info.get("fx", "muzzle-flash"):
+                sk = socks[s]
+                pen = Pen3(fd, g, sk["o3"], sk["A"], k * info.get("scale", ITEM_SCALE_BY_POSE.get(info.get("pose"), ITEM_SCALE)), item_depth(info))
+                at = pen.P(info["muzzle"][0], info["muzzle"][1])
+                fxn = info.get("fx", "muzzle-flash")
+                I.ITEMS[fxn][0](_pen(fd, at, sk["ang"], k))
+    char = finish(reduce(big, 4), ids=np.asarray(idimg, np.int32)[1::3, 1::3])
+    gy_px = int((R.GROUND - M.Y0) * M.SC / M.K + 3)
+    if gy_px < S:                                     # a blade or maul striking the ground sinks into it
+        a = np.asarray(char).copy()
+        a[gy_px:] = 0
+        char = Image.fromarray(a, "RGBA")
+    if flash:
+        char = whiten(char)
+    fx = reduce(fxb, 3)
+    if gy_px < S:
+        f_ = np.asarray(fx).copy(); f_[gy_px:] = 0; fx = Image.fromarray(f_, "RGBA")
+    if burn_t is not None:
+        char, fx = burn(char, fx, burn_t, fi)
+    if p.get("shade") is not None:                       # dissolving into shadow (teleports)
+        char, fx = burn(char, fx, p["shade"], fi, ((70, 30, 96, 255), (150, 80, 200, 255)))
+    frame = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    cx = (g.ox - M.X0) * M.SC / M.K
+    gy = (R.GROUND - M.Y0) * M.SC / M.K
+    if p.get("sigil", 0) > 0:
+        frame.alpha_composite(G.sigil(p["sigil"], cx, gy, fi))
+    if p.get("shadow", 1) > 0:
+        r = 24 * T.BASE_SCALE
+        sd = ImageDraw.Draw(frame)
+        sd.ellipse([cx - r, gy - r * 0.22, cx + r - 1, gy + r * 0.12], fill=(10, 4, 10, int(120 * p.get("shadow", 1))))
+        sd.ellipse([cx - r * 0.62, gy - r * 0.14, cx + r * 0.62, gy + r * 0.07], fill=(6, 2, 6, int(190 * p.get("shadow", 1))))
+    frame.alpha_composite(char)
+    frame.alpha_composite(fx)
+    return frame
+
+
+def standard_body(d, g, p, fi):
+    if p.get("wback", 0) >= 0.5:
+        T.arm(d, g, "f", False)
+    T.wings(d, g, p, fi, -1)
+    T.arm(d, g, "b", False)
+    T.leg(d, g, "b", False)
+    T.tail(d, g, p)
+    T.wings(d, g, p, fi, 1)
+    T.leg(d, g, "f", True)
+    T.torso(d, g, p)
+    T.loincloth(d, g, p)
+    T.head(d, g, p)
+    if p.get("wback", 0) < 0.5:
+        T.arm(d, g, "f", True)
+
+
+# ---------- sheets ----------
+FAMILY = {"melee1": "fight", "melee2": "fight2h", "pistol": "shoot_pistol", "long": "shoot_long", "heavy": "shoot_heavy",
+          "grenade": "throw", "bow": "shoot_bow", "tome": "shoot_tome"}
+
+
+def plan_rows(base_rows, kit, default, library, events, fps, loops, extra_attacks=None):
+    """base rows carry the default kit; then one attack row per weapon in the kit (row name 'family:weapon')."""
+    rows = []
+    main = default.get("melee") or default.get("ranged")
+    gear = [(g_, I.ITEMS[g_][1]["socket"]) for g_ in default.get("gear", [])]
+    for r in base_rows:
+        rows.append((r, library[r], fps.get(r, 10), r in loops, events.get(r, {}), ([(main, "main")] if main else []) + gear, None))
+    for w in kit:
+        info = I.ITEMS[w][1]
+        fam = FAMILY.get(info["pose"])
+        if not fam or fam not in library:
+            continue
+        rows.append((f"{fam}:{w}", library[fam], fps.get(fam, 10), False, events.get(fam, {}), [(w, "main")] + gear, w))
+    for name, fn, ev, place in (extra_attacks or []):
+        rows.append((name, fn, fps.get(name.split(":")[0], 10), False, ev, place + gear, None))
+    return rows
+
+
+def build(uid, rows, k, body_parts=standard_body, meta=None):
+    install_far_shading()
+    out_rows = []
+    for name, fn, fps, loop, events, place, weapon in rows:
+        items = fn()
+        frames = []
+        for fi, it in enumerate(items):
+            p = dict(it[0])
+            p.setdefault("wing", 0.7)
+            frames.append(render(p, it[1], fi, it[2] if len(it) > 2 else False, it[3] if len(it) > 3 else None,
+                                 [x for x in place if x[0]], k, body_parts))
+        out_rows.append((name, frames, fps, loop, events, weapon))
+    cols = max(len(r[1]) for r in out_rows)
+    sheet = Image.new("RGBA", (cols * S, len(out_rows) * S), (0, 0, 0, 0))
+    gy = (R.GROUND - M.Y0) * M.SC / M.K
+    atlas = {"model": uid, "image": f"{uid}.png", "frameWidth": S, "frameHeight": S, "view": "three-quarter", "facing": "right",
+             "anchor": {"x": round((R.BASE["x"] - M.X0) * M.SC / M.K), "y": round(gy)}, "animations": {}, "attacks": {}}
+    atlas.update(meta or {})
+    for r, (name, frames, fps, loop, events, weapon) in enumerate(out_rows):
+        for c, fr in enumerate(frames):
+            sheet.paste(fr, (c * S, r * S))
+        atlas["animations"][name] = {"row": r, "frames": len(frames), "fps": fps, "loop": loop, "events": events}
+        if weapon:
+            atlas["attacks"].setdefault(weapon, []).append(name)
+    sheet.save(os.path.join(OUT, f"{uid}.png"))
+    with open(os.path.join(OUT, f"{uid}.json"), "w") as f:
+        json.dump(atlas, f, indent=1)
+    return sheet, atlas
+
+
+def edge_report(uid):
+    a = json.load(open(os.path.join(OUT, f"{uid}.json")))
+    im = np.asarray(Image.open(os.path.join(OUT, f"{uid}.png")))
+    bad = []
+    keep = {(8, 4, 8), (96, 90, 86), (214, 76, 24)}
+    for n, v in a["animations"].items():
+        for f in range(v["frames"]):
+            fr = im[v["row"] * S:(v["row"] + 1) * S, f * S:(f + 1) * S]
+            e = np.concatenate([fr[0], fr[-1], fr[:, 0], fr[:, -1]])
+            e = [tuple(px[:3]) for px in e if px[3] > 0 and tuple(px[:3]) not in keep]
+            if e:
+                bad.append((n, f, len(e)))
+    return bad

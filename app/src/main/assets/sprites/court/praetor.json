@@ -1,0 +1,345 @@
+{
+ "model": "praetor",
+ "image": "praetor.png",
+ "frameWidth": 96,
+ "frameHeight": 96,
+ "view": "three-quarter",
+ "facing": "right",
+ "anchor": {
+  "x": 45,
+  "y": 86
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 8,
+   "fps": 8,
+   "loop": true,
+   "events": {}
+  },
+  "move": {
+   "row": 1,
+   "frames": 8,
+   "fps": 9,
+   "loop": true,
+   "events": {}
+  },
+  "fly": {
+   "row": 2,
+   "frames": 8,
+   "fps": 10,
+   "loop": true,
+   "events": {}
+  },
+  "charge": {
+   "row": 3,
+   "frames": 6,
+   "fps": 13,
+   "loop": true,
+   "events": {}
+  },
+  "cast": {
+   "row": 4,
+   "frames": 12,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "cast": 7
+   }
+  },
+  "hit": {
+   "row": 5,
+   "frames": 5,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "down": {
+   "row": 6,
+   "frames": 9,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "death": {
+   "row": 7,
+   "frames": 13,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "gone": 12
+   }
+  },
+  "fight:sword-axe": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:trench-club": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:trench-knife": {
+   "row": 10,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:headtaker": {
+   "row": 11,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:great-sword-axe": {
+   "row": 12,
+   "frames": 10,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 5
+   }
+  },
+  "fight2h:great-hammer-maul": {
+   "row": 13,
+   "frames": 10,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 5
+   }
+  },
+  "fight2h:polearm": {
+   "row": 14,
+   "frames": 10,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 5
+   }
+  },
+  "fight2h:hellblade": {
+   "row": 15,
+   "frames": 10,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 5
+   }
+  },
+  "fight2h:malebranche-sword": {
+   "row": 16,
+   "frames": 10,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 5
+   }
+  },
+  "fight2h:torture-instrument": {
+   "row": 17,
+   "frames": 10,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 5
+   }
+  },
+  "shoot_pistol:pistol": {
+   "row": 18,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 3
+   }
+  },
+  "shoot_long:arquebus": {
+   "row": 19,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_long:blunderbuss": {
+   "row": 20,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_long:shotgun": {
+   "row": 21,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_long:ophidian-rifle": {
+   "row": 22,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_long:rocket-propelled-grenade": {
+   "row": 23,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_heavy:flamethrower": {
+   "row": 24,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "fire": 2
+   }
+  },
+  "shoot_heavy:heavy-flamethrower": {
+   "row": 25,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "fire": 2
+   }
+  },
+  "shoot_heavy:serpent-assault-gun": {
+   "row": 26,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "fire": 2
+   }
+  },
+  "shoot_heavy:fiendbound-gatling-gun": {
+   "row": 27,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "fire": 2
+   }
+  },
+  "throw:incendiary-grenade": {
+   "row": 28,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "throw": 4
+   }
+  },
+  "throw:gas-grenade": {
+   "row": 29,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "throw": 4
+   }
+  }
+ },
+ "attacks": {
+  "sword-axe": [
+   "fight:sword-axe"
+  ],
+  "trench-club": [
+   "fight:trench-club"
+  ],
+  "trench-knife": [
+   "fight:trench-knife"
+  ],
+  "headtaker": [
+   "fight:headtaker"
+  ],
+  "great-sword-axe": [
+   "fight2h:great-sword-axe"
+  ],
+  "great-hammer-maul": [
+   "fight2h:great-hammer-maul"
+  ],
+  "polearm": [
+   "fight2h:polearm"
+  ],
+  "hellblade": [
+   "fight2h:hellblade"
+  ],
+  "malebranche-sword": [
+   "fight2h:malebranche-sword"
+  ],
+  "torture-instrument": [
+   "fight2h:torture-instrument"
+  ],
+  "pistol": [
+   "shoot_pistol:pistol"
+  ],
+  "arquebus": [
+   "shoot_long:arquebus"
+  ],
+  "blunderbuss": [
+   "shoot_long:blunderbuss"
+  ],
+  "shotgun": [
+   "shoot_long:shotgun"
+  ],
+  "ophidian-rifle": [
+   "shoot_long:ophidian-rifle"
+  ],
+  "rocket-propelled-grenade": [
+   "shoot_long:rocket-propelled-grenade"
+  ],
+  "flamethrower": [
+   "shoot_heavy:flamethrower"
+  ],
+  "heavy-flamethrower": [
+   "shoot_heavy:heavy-flamethrower"
+  ],
+  "serpent-assault-gun": [
+   "shoot_heavy:serpent-assault-gun"
+  ],
+  "fiendbound-gatling-gun": [
+   "shoot_heavy:fiendbound-gatling-gun"
+  ],
+  "incendiary-grenade": [
+   "throw:incendiary-grenade"
+  ],
+  "gas-grenade": [
+   "throw:gas-grenade"
+  ]
+ },
+ "baseMm": 50,
+ "default": {
+  "melee": "sword-axe",
+  "ranged": "pistol"
+ }
+}

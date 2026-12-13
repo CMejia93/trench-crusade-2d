@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Court sprite preview</title>
+<meta name="claude:search" content="A preview of baked pixel-art sprite sheets for a grimdark skirmish wargame faction. Pick a model or one of its variations, then play its idle, movement, special and attack animations, with one attack animation per weapon it can carry. Similar to a sprite viewer in a game engine.">
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#17120f;--mud:#2a211b;--ink:#efe6d8;--dim:#a99b88;--acc:#ff7a1a;--brass:#c9a04a;--line:#3d322a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Pirata One",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1240px;margin:0 auto;padding:22px 16px 6px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+header h1{font-size:clamp(34px,6vw,52px)}
+header p{margin:0;color:var(--dim)}
+.units{max-width:1240px;margin:0 auto;padding:4px 16px;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+.units button{flex:none;scroll-snap-align:start;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--mud);border-radius:8px;cursor:pointer;font-size:14px}
+.units button[aria-pressed=true]{background:var(--acc);color:#1a0e05;border-color:var(--acc);font-weight:600}
+.stage{max-width:1240px;margin:0 auto;padding:10px 16px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}}
+#view{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:#0e0b09}
+#cv{width:100%;height:100%;display:block;image-rendering:pixelated}
+#tag{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--dim);background:#0009;padding:2px 8px;border-radius:6px}
+.panel{display:flex;flex-direction:column;gap:12px}
+.panel h2{font-size:24px}
+.anims{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.anims button{min-height:44px;border:1px solid var(--line);background:var(--mud);border-radius:8px;cursor:pointer;font-size:14px}
+.anims button[aria-pressed=true]{background:var(--acc);color:#1a0e05;border-color:var(--acc);font-weight:600}
+.row{display:flex;gap:8px;align-items:center}
+.row select{flex:1;min-height:44px;background:var(--mud);border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px}
+.ctl{display:flex;gap:8px}
+.ctl button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--mud);border-radius:8px;cursor:pointer}
+#info{font-size:14px;color:var(--dim);margin:0}
+#info b{color:var(--brass);font-weight:600}
+.note{max-width:1240px;margin:0 auto;padding:6px 16px 40px;color:var(--dim);font-size:14px}
+.note p{max-width:75ch;margin:6px 0}
+</style>
+<header>
+  <h1>The Court</h1>
+  <p>Baked sprites · 96×96 · three-quarter view · original designs</p>
+</header>
+<nav class="units" id="units"></nav>
+<section class="stage">
+  <div id="view"><canvas id="cv" width="320" height="240"></canvas><span id="tag"></span></div>
+  <div class="panel">
+    <h2>Animations</h2>
+    <div class="anims" id="anims"></div>
+    <h2>Attacks</h2>
+    <div class="row"><select id="atk" aria-label="Attack animation"></select></div>
+    <div class="ctl"><button id="play">Pause</button><button id="prev">◀ Frame</button><button id="next">Frame ▶</button><button id="flip">Face left</button></div>
+    <p id="info"></p>
+  </div>
+</section>
+<section class="note">
+  <p>Weapons and gear are drawn into every frame. The idle, movement and special rows show each model's default kit; every weapon the Builder lets it carry has its own attack row (named family:weapon), so the app plays the row of the weapon being used.</p>
+</section>
+<script>
+{
+const UNITS=__UNITS__;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),g=cv.getContext('2d');
+let U=null,cur='idle',fi=0,playing=true,acc=0,last=0,hold=0,face=1;
+const imgs={};
+function img(src){if(!imgs[src]){const i=new Image();i.src=src;imgs[src]=i}return imgs[src]}
+$('units').innerHTML=UNITS.map((u,i)=>`<button data-i="${i}" aria-pressed="${i===0}">${u.name}</button>`).join('');
+$('units').onclick=e=>{const b=e.target.closest('button');if(!b)return;pick(+b.dataset.i)};
+const nice=n=>n.replace(':',' · ').replace(/_/g,' ').replace(/-/g,' ');
+function pick(i){
+  U=UNITS[i];[...$('units').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+  img(U.src);
+  const names=Object.keys(U.atlas.animations);
+  const base=names.filter(n=>!n.includes(':')),atk=names.filter(n=>n.includes(':'));
+  if(!names.includes(cur))cur='idle';
+  $('anims').innerHTML=base.map(n=>`<button data-n="${n}" aria-pressed="${n===cur}">${nice(n)}</button>`).join('');
+  $('atk').innerHTML='<option value="">choose a weapon attack</option>'+atk.map(n=>`<option value="${n}"${n===cur?' selected':''}>${nice(n)}</option>`).join('');
+  $('atk').parentElement.style.display=atk.length?'':'none';
+  fi=0;draw();
+}
+$('anims').onclick=e=>{const b=e.target.closest('button');if(!b)return;setAnim(b.dataset.n)};
+$('atk').onchange=e=>{if(e.target.value)setAnim(e.target.value)};
+function setAnim(n){cur=n;fi=0;acc=0;hold=0;playing=true;$('play').textContent='Pause';
+  [...$('anims').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===cur));if(!cur.includes(':'))$('atk').value='';draw()}
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play'};
+$('prev').onclick=()=>{playing=false;$('play').textContent='Play';fi=(fi-1+A().frames)%A().frames;draw()};
+$('next').onclick=()=>{playing=false;$('play').textContent='Play';fi=(fi+1)%A().frames;draw()};
+$('flip').onclick=()=>{face=-face;$('flip').textContent=face>0?'Face left':'Face right';draw()};
+const A=()=>U.atlas.animations[cur];
+function backdrop(){
+  const W=cv.width,H=cv.height,gy=H*0.82,s=g.createLinearGradient(0,0,0,gy);
+  s.addColorStop(0,'#3a2418');s.addColorStop(1,'#7a3a1c');g.fillStyle=s;g.fillRect(0,0,W,gy);
+  g.fillStyle='#241a14';for(let x=0;x<W;x+=8){const h=10+((x*37)%23);g.fillRect(x,gy-h*0.6,8,h)}
+  g.fillStyle='#3b2c21';g.fillRect(0,gy,W,H-gy);return gy}
+function draw(){
+  if(!U)return;g.imageSmoothingEnabled=false;
+  const gy=backdrop(),a=A(),S=U.atlas.frameWidth,z=2;
+  g.save();g.translate(Math.round(cv.width/2),Math.round(gy-U.atlas.anchor.y*z));if(face<0)g.scale(-1,1);g.scale(z,z);g.translate(-U.atlas.anchor.x,0);
+  g.drawImage(img(U.src),fi*S,a.row*S,S,S,0,0,S,S);g.restore();
+  const ev=Object.entries(a.events).find(([k,v])=>v===fi);
+  $('tag').textContent=`${nice(cur)} · frame ${fi+1}/${a.frames}${ev?' · event: '+ev[0]:''}`;
+  const D=U.atlas.default||{},kit=[D.melee,D.ranged,...(D.gear||[]),...(D.arms||[])].filter(Boolean).map(k=>k.replace(/-/g,' '));
+  $('info').innerHTML=`<b>${U.name}</b> · ${U.atlas.baseMm} mm base · ${Object.keys(U.atlas.animations).length} animations · default kit: ${kit.join(', ')||'its own body'}`;
+}
+function tick(t){const dt=Math.min(100,t-(last||t));last=t;
+  if(playing&&U){const a=A();acc+=dt;const step=1000/a.fps;
+    while(acc>=step){acc-=step;if(fi<a.frames-1)fi++;else if(a.loop)fi=0;else{hold+=step;if(hold>900){fi=0;hold=0}}}
+    draw()}
+  requestAnimationFrame(tick)}
+pick(0);requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

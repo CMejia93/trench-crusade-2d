@@ -165,6 +165,10 @@ data class ModelView(
     val atX: Float = pos.x + 0.5f, val atY: Float = pos.y + 0.5f,
     /** INFECTION MARKERS (Black Grail): spent like Blood Markers, one more each time the model Activates. */
     val infection: Int = 0,
+    /** APP-36: the model's `models.json` id (`ModelDef.id`), for its sprite sheet. */
+    val modelId: String = "",
+    /** APP-36: which of its model's looks it wears (the nth model with this id on its side, by model id): a renderer takes it modulo its variations. */
+    val look: Int = 0,
 ) { val alive get() = status != Status.OUT; val down get() = status == Status.DOWN }
 
 /** Everything a screen needs, copied at a moment when the game thread is paused. */
@@ -832,6 +836,7 @@ class InteractiveSession(
             g.turn, g.maxTurns, scenario.name,
             g.models.filter { !it.inside }.map {
                 ModelView(it.id, glyph(it), it.def.name, it.side == humanSide, it.pos, it.status, it.blood, it.def.move, it.activated, g.cost(it),
+                    modelId = it.def.id, look = g.models.count { o -> o.side == it.side && o.id < it.id && SpriteRows.baseModel(o.def.id) == SpriteRows.baseModel(it.def.id) },
                     baseMm = it.def.baseMm, entryName = g.data.models[it.def.id]?.name?.takeIf { n -> n != it.def.name }, sin = it.sin, blessing = it.blessing, infection = it.infection, tough = tc.engine.rules.Resolver.hasTough(g.data, it.def.key), weapons = g.data.weaponsOf(it.def).map { w -> w.name },
                     ranged = it.def.ranged, meleeDice = it.def.melee, armour = tc.engine.rules.Resolver.armourOf(g.data, it.def.key),
                     gear = g.data.gearOf(it.def).map { r -> r.name }, abilities = g.data.abilitiesOf(it.def).map { r -> r.name },

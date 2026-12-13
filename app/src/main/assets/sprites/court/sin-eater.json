@@ -1,0 +1,89 @@
+{
+ "model": "sin-eater",
+ "image": "sin-eater.png",
+ "frameWidth": 96,
+ "frameHeight": 96,
+ "view": "three-quarter",
+ "facing": "right",
+ "anchor": {
+  "x": 45,
+  "y": 86
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 8,
+   "fps": 7,
+   "loop": true,
+   "events": {}
+  },
+  "move": {
+   "row": 1,
+   "frames": 8,
+   "fps": 9,
+   "loop": true,
+   "events": {}
+  },
+  "charge": {
+   "row": 2,
+   "frames": 6,
+   "fps": 12,
+   "loop": true,
+   "events": {}
+  },
+  "devour": {
+   "row": 3,
+   "frames": 11,
+   "fps": 9,
+   "loop": false,
+   "events": {
+    "seize": 2,
+    "devour": 6
+   }
+  },
+  "hit": {
+   "row": 4,
+   "frames": 5,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "down": {
+   "row": 5,
+   "frames": 9,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "death": {
+   "row": 6,
+   "frames": 13,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "gone": 12
+   }
+  },
+  "fight2h:tenderiser-maul": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  }
+ },
+ "attacks": {
+  "tenderiser-maul": [
+   "fight2h:tenderiser-maul"
+  ]
+ },
+ "baseMm": 50,
+ "default": {
+  "melee": "tenderiser-maul",
+  "ranged": null
+ },
+ "name": "Sin Eater",
+ "variantOf": null
+}

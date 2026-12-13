@@ -1,0 +1,85 @@
+{
+ "model": "pit-locust",
+ "image": "pit-locust.png",
+ "frameWidth": 96,
+ "frameHeight": 96,
+ "view": "three-quarter",
+ "facing": "right",
+ "anchor": {
+  "x": 46,
+  "y": 86
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 8,
+   "fps": 7,
+   "loop": true,
+   "events": {}
+  },
+  "move": {
+   "row": 1,
+   "frames": 8,
+   "fps": 9,
+   "loop": true,
+   "events": {}
+  },
+  "fly": {
+   "row": 2,
+   "frames": 6,
+   "fps": 10,
+   "loop": true,
+   "events": {}
+  },
+  "charge": {
+   "row": 3,
+   "frames": 6,
+   "fps": 12,
+   "loop": true,
+   "events": {}
+  },
+  "sting": {
+   "row": 4,
+   "frames": 7,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "hit": {
+   "row": 5,
+   "frames": 4,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "down": {
+   "row": 6,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "death": {
+   "row": 7,
+   "frames": 11,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "gone": 10
+   }
+  }
+ },
+ "attacks": {},
+ "baseMm": 30,
+ "default": {
+  "melee": null,
+  "ranged": null,
+  "gear": [
+   "crown-of-hellfire"
+  ]
+ },
+ "name": "Pit Locust",
+ "variantOf": null
+}

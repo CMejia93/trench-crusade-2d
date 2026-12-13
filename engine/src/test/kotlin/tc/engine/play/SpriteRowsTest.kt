@@ -1,0 +1,86 @@
+package tc.engine.play
+
+import tc.engine.sim.AttackFx
+import tc.engine.sim.Motion
+import tc.engine.sim.Pos
+import tc.engine.sim.SpecialFx
+import tc.engine.sim.Status
+import tc.engine.sim.StrikeFx
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** APP-36 S1: the sheet row each motion plays ([SpriteRows]), the blow's frame on the impact, and the facing against the camera. */
+class SpriteRowsTest {
+    private val dir = listOf(File("../app/src/main/assets/sprites/court"), File("app/src/main/assets/sprites/court")).first { it.isDirectory }
+    private fun atlas(n: String) = SpriteAtlas.parse(File(dir, "$n.json").readText())
+    private val praetor = atlas("praetor")
+    private val hunter = atlas("hunter-left-hand-path")
+    private fun strike(result: String, weaponId: String = "trench-club", ranged: Boolean = false, kind: AttackFx = AttackFx.BLUDGEON) =
+        Motion.Strike(1, 2, "Trench Club", ranged, result, Status.ACTIVE, StrikeFx(kind), weaponId)
+
+    @Test fun `travel plays move, a dash faster, a charge its own row, a flyer flies`() {
+        val path = listOf(Pos(0, 0), Pos(3, 0))
+        assertEquals("move", SpriteRows.during(praetor, Motion.Travel(1, path, "move"), 1, 1000)?.name)
+        assertEquals("move", SpriteRows.during(praetor, Motion.Travel(1, path, "retreat"), 1, 1000)?.name)
+        val dash = SpriteRows.during(praetor, Motion.Travel(1, path, "dash"), 1, 1000)!!
+        assertEquals("move" to 1.5f, dash.name to dash.speed)
+        assertEquals("charge", SpriteRows.during(praetor, Motion.Travel(1, path, "charge"), 1, 1000)?.name)
+        assertEquals("fly", SpriteRows.during(praetor, Motion.Travel(1, path, "move"), 1, 1000, flying = true)?.name)
+        assertNull(SpriteRows.during(praetor, Motion.Travel(1, path, "move"), 7, 1000), "a model the motion does not move rests")
+    }
+
+    @Test fun `the attacker plays its weapon's row and the blow lands on the impact`() {
+        val ms = 1200
+        val p = SpriteRows.during(praetor, strike("MINOR HIT"), 1, ms)!!
+        assertEquals("fight:trench-club", p.name)
+        val impact = FxPose.impactAt(StrikeFx(AttackFx.BLUDGEON)) * ms
+        assertEquals(p.anim.events.getValue("hit"), p.frameAt(impact + 1f), "the hit frame shows at the impact")
+        assertTrue(p.frameAt(impact - 1000f / p.anim.fps) < p.anim.events.getValue("hit"))
+        // a weapon with no row of its own plays its family's row
+        assertEquals("shoot_long:arquebus", SpriteRows.during(praetor, strike("MISS", "no-such-gun", ranged = true, kind = AttackFx.RIFLE), 1, ms)?.name)
+        assertTrue(SpriteRows.during(praetor, strike("MISS", "no-such-blade"), 1, ms)!!.name.startsWith("fight"))
+    }
+
+    @Test fun `the target rests on a miss, recoils on a hit, falls when Down and burns when Out`() {
+        assertNull(SpriteRows.during(praetor, strike("MISS"), 2, 1000))
+        assertEquals("hit", SpriteRows.during(praetor, strike("NO EFFECT"), 2, 1000)?.name)
+        assertEquals("hit", SpriteRows.during(praetor, strike("MINOR HIT"), 2, 1000)?.name)
+        val down = SpriteRows.during(praetor, strike("DOWN"), 2, 1000)!!
+        assertEquals("down", down.name)
+        assertEquals(down.anim.frames - 1, down.frameAt(100_000f), "Down holds its last frame")
+        val out = SpriteRows.during(praetor, strike("OUT OF ACTION"), 2, 1000)!!
+        assertEquals("death", out.name)
+        assertFalse(out.reached("gone", out.startMs)); assertTrue(out.reached("gone", 100_000f))
+    }
+
+    @Test fun `specials play teleport, cast or idle`() {
+        assertEquals("teleport", SpriteRows.during(hunter, Motion.Special(1, "Shadow Walker", fx = SpecialFx.PORTAL), 1, 1000)?.name)
+        assertEquals("cast", SpriteRows.during(praetor, Motion.Special(1, "A spell", fx = SpecialFx.CURSE), 1, 1000)?.name)
+        assertEquals("idle", SpriteRows.during(atlas("pit-locust"), Motion.Special(1, "A spell", fx = SpecialFx.CURSE), 1, 1000)?.name)
+    }
+
+    @Test fun `at rest models breathe out of step, Down lies, Out is hidden`() {
+        val a = SpriteRows.atRest(praetor, 1, Status.ACTIVE)!!; val b = SpriteRows.atRest(praetor, 2, Status.ACTIVE)!!
+        assertEquals("idle", a.name)
+        assertTrue((0..2000 step 50).any { a.frameAt(it.toFloat()) != b.frameAt(it.toFloat()) })
+        val d = SpriteRows.atRest(praetor, 1, Status.DOWN)!!
+        assertEquals("down" to d.anim.frames - 1, d.name to d.frameAt(0f))
+        assertNull(SpriteRows.atRest(praetor, 1, Status.OUT))
+    }
+
+    @Test fun `facing follows the heading and flips when the camera turns 180 degrees`() {
+        val h = SpriteRows.heading(Motion.Travel(1, listOf(Pos(0, 0), Pos(4, 1)), "move"), 1) { null }!!
+        assertTrue(SpriteRows.facesRight(h.first, h.second, 1f, 0f))
+        assertFalse(SpriteRows.facesRight(h.first, h.second, -1f, 0f))
+        assertFalse(SpriteRows.facesRight(0f, 0f, 1f, 0f, current = false), "no heading keeps the facing")
+        val at = mapOf(1 to (5f to 5f), 2 to (2f to 5f))
+        val toward = SpriteRows.heading(strike("MISS"), 1) { at[it] }!!
+        assertFalse(SpriteRows.facesRight(toward.first, toward.second, 1f, 0f), "the attacker faces its target on its left")
+        val back = SpriteRows.heading(strike("MISS"), 2) { at[it] }!!
+        assertTrue(SpriteRows.facesRight(back.first, back.second, 1f, 0f), "the target faces its attacker")
+    }
+}

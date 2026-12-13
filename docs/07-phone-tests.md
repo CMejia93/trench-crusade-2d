@@ -421,3 +421,12 @@ From: the APP-39 L1 commit.
 2. Repeat in 3D.
 3. (L2) In 2D, Dash 6". Expect: the token starts within about a quarter second of the tap and walks about a second; the shoot and charge targets appear while it walks; no Dash area is left behind. The AI's moves still play at their slower pace.
 
+### APP-36 (S0-S4): unit sprites on the 3D table (the APP-38 check)
+From: the APP-36 commit.
+1. Play a Court warband (two Hell Knights, two Yoke Fiends, a Praetor, Wretched) in 3D. Expect: each Court model is a pixel-art figure that breathes, not the hooded placeholder; the two Hell Knights and the two Yoke Fiends look different; enemy models of other factions keep the placeholder.
+2. Move, Dash and Charge. Expect: the figure walks (faster on a Dash), charges with its own row, and faces the way it goes; turn the camera 180° and it faces the other way on screen.
+3. Attack in melee and at range. Expect: the attacker plays the swing or shot of the weapon it uses, and the blow lands as the target recoils; a missed target does not move.
+4. Knock a Court model Down and take one Out. Expect: the Down one lies down in the art (no tilt) and stays lying; the Out one burns away.
+5. Look at a model behind a wall. Expect: its silhouette shows the same pose.
+6. Watch the fps counter with a full Court warband on the table. Expect: within about 10% of a game without Court models. In Logcat (tag TC3D) the lines "sprite sheet ..." give the texture memory: about 5 MB a cut.
+

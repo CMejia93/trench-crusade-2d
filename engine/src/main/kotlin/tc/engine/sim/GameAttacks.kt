@@ -523,7 +523,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         if ("RISKY" in w.tags && a.id == active?.id) { endAct(EndReason.RISKY_FAILED, "RISKY ${w.name}"); note("  RISKY weapon: the failed Success Roll ends the activation") }
         else if (a.id == active?.id && lanxRisky(a)) lanxFail(a)
         emit(title, a, t, listOfNotNull(hitStep), "MISS", Tone.BAD, attackBase)
-        motion?.invoke(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, "MISS", before, FxStyle.of(w)))
+        motion?.invoke(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, "MISS", before, FxStyle.of(w), w.id))
         if ("time-slip" in t.def.abilities && !friendly) timeSlip(t)
         return false
     }
@@ -794,6 +794,6 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     if (outcome == InjuryOutcome.OUT_OF_ACTION) checkElimination()
     motion?.invoke(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, when (outcome) {
         InjuryOutcome.NO_EFFECT -> "NO EFFECT"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; InjuryOutcome.DOWN -> "DOWN"; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"
-    }, before, FxStyle.of(w)))
+    }, before, FxStyle.of(w), w.id))
     return true
 }

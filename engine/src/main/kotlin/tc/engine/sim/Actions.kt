@@ -29,7 +29,7 @@ sealed interface Motion {
     /** A model moved along `path` (its first cell is where it started). `kind` is move, dash, charge or retreat. */
     data class Travel(override val actor: Int, val path: List<Pos>, val kind: String) : Motion
     /** An attack. `result` is MISS, NO EFFECT, MINOR HIT, DOWN or OUT OF ACTION; `before` is the target's status before it. */
-    data class Strike(override val actor: Int, val target: Int, val weapon: String, val ranged: Boolean, val result: String, val before: Status, val fx: StrikeFx = StrikeFx.DEFAULT) : Motion
+    data class Strike(override val actor: Int, val target: Int, val weapon: String, val ranged: Boolean, val result: String, val before: Status, val fx: StrikeFx = StrikeFx.DEFAULT, val weaponId: String = "") : Motion
     /** A spell or special ACTION. */
     data class Special(override val actor: Int, val label: String, val target: Int = -1, val fx: SpecialFx = SpecialFx.GENERIC) : Motion
 }

@@ -1,0 +1,203 @@
+{
+ "model": "sorcerer",
+ "image": "sorcerer.png",
+ "frameWidth": 96,
+ "frameHeight": 96,
+ "view": "three-quarter",
+ "facing": "right",
+ "anchor": {
+  "x": 45,
+  "y": 90
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 8,
+   "fps": 7,
+   "loop": true,
+   "events": {}
+  },
+  "move": {
+   "row": 1,
+   "frames": 8,
+   "fps": 9,
+   "loop": true,
+   "events": {}
+  },
+  "fly": {
+   "row": 2,
+   "frames": 8,
+   "fps": 10,
+   "loop": true,
+   "events": {}
+  },
+  "charge": {
+   "row": 3,
+   "frames": 6,
+   "fps": 12,
+   "loop": true,
+   "events": {}
+  },
+  "cast": {
+   "row": 4,
+   "frames": 12,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "cast": 7
+   }
+  },
+  "hit": {
+   "row": 5,
+   "frames": 5,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "down": {
+   "row": 6,
+   "frames": 9,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "death": {
+   "row": 7,
+   "frames": 13,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "gone": 12
+   }
+  },
+  "fight:sword-axe": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:trench-club": {
+   "row": 9,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:trench-knife": {
+   "row": 10,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:headtaker": {
+   "row": 11,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:great-sword-axe": {
+   "row": 12,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:great-hammer-maul": {
+   "row": 13,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:polearm": {
+   "row": 14,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:hellblade": {
+   "row": 15,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:malebranche-sword": {
+   "row": 16,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:torture-instrument": {
+   "row": 17,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  }
+ },
+ "attacks": {
+  "sword-axe": [
+   "fight:sword-axe"
+  ],
+  "trench-club": [
+   "fight:trench-club"
+  ],
+  "trench-knife": [
+   "fight:trench-knife"
+  ],
+  "headtaker": [
+   "fight:headtaker"
+  ],
+  "great-sword-axe": [
+   "fight2h:great-sword-axe"
+  ],
+  "great-hammer-maul": [
+   "fight2h:great-hammer-maul"
+  ],
+  "polearm": [
+   "fight2h:polearm"
+  ],
+  "hellblade": [
+   "fight2h:hellblade"
+  ],
+  "malebranche-sword": [
+   "fight2h:malebranche-sword"
+  ],
+  "torture-instrument": [
+   "fight2h:torture-instrument"
+  ]
+ },
+ "baseMm": 50,
+ "default": {
+  "melee": "sword-axe",
+  "ranged": null
+ },
+ "name": "Sorcerer",
+ "variantOf": null
+}

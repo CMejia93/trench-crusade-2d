@@ -1,0 +1,16 @@
+# Unit sprite generator (APP-36)
+
+Draws the baked 96×96 pixel-art sheets in `app/src/main/assets/sprites/<faction>/` (one PNG and one JSON atlas per sheet). Original
+designs; no official art is copied. Needs Python 3 with Pillow (`pip install pillow`).
+
+- Run from this folder. `python3 praetor96.py` for the Praetor; `python3 run96.py <module>` for the others (`w96`, `sorc96`, `hunter96`,
+  `locust96`, `warlock96`, `guard96`, `sin96`); `HK=a|b|c python3 run96.py hk96` for the three Hell Knight looks; `YF=1..5 python3 run96.py yf96`
+  for the five Yoke Fiend builds; `python3 saint96.py` for the Desecrated Saint.
+- The weapons a model may carry come from the game data. Set `TC_DATA` to `engine/src/main/resources/data/v1.1` when this folder is not
+  inside the repo.
+- Copy the new `<id>.png` and `<id>.json` into `app/src/main/assets/sprites/court/`, then run `gradlew :engine:test --tests '*SpriteAtlasTest'`:
+  it checks every row, frame, event and weapon of every sheet.
+
+The atlas format and which row the 3D table plays for each action are described in `engine/.../play/SpriteRows.kt`.
+Known fix made on import: `pit-locust.json` named its death row's `gone` event on frame 12 of 11; it is the last frame (10), as on every
+other sheet.

@@ -1,0 +1,60 @@
+package tc.engine.play
+
+import tc.engine.sim.TestShared
+import java.io.File
+import java.io.RandomAccessFile
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+/**
+ * APP-36 S0: the baked Court sheets in the app's assets (`app/src/main/assets/sprites/court/`) are whole: every atlas parses, every row and
+ * frame fits its PNG, every event lands on a frame of its row, every attack row exists, every weapon named is in `weapons.json`, and every
+ * Court model in `models.json` finds a sheet ([SpriteRows.sheetFor]).
+ */
+class SpriteAtlasTest {
+    private val data = TestShared.data
+    private val dir = listOf(File("../app/src/main/assets/sprites/court"), File("app/src/main/assets/sprites/court")).first { it.isDirectory }
+    private val atlases = dir.listFiles { f -> f.name.endsWith(".json") }!!.sortedBy { it.name }.associate { it.nameWithoutExtension to SpriteAtlas.parse(it.readText()) }
+
+    /** Width and height from the PNG's IHDR chunk. */
+    private fun pngSize(f: File): Pair<Int, Int> = RandomAccessFile(f, "r").use { r -> r.seek(16); r.readInt() to r.readInt() }
+
+    @Test fun `the 17 Court sheets parse and fit their images`() {
+        assertEquals(17, atlases.size, "sheets: ${atlases.keys}")
+        for ((name, a) in atlases) {
+            val png = File(dir, a.image)
+            assertTrue(png.isFile, "$name: ${a.image} is missing")
+            val (w, h) = pngSize(png)
+            assertEquals(96, a.frameWidth); assertEquals(96, a.frameHeight)
+            for ((row, an) in a.animations) {
+                assertTrue((an.row + 1) * a.frameHeight <= h, "$name.$row: row ${an.row} is below the ${h}px image")
+                assertTrue(an.frames in 1..(w / a.frameWidth), "$name.$row: ${an.frames} frames in a ${w}px image")
+                assertTrue(an.fps > 0, "$name.$row: fps")
+                for ((e, f) in an.events) assertTrue(f in 0 until an.frames, "$name.$row: event $e on frame $f of ${an.frames}")
+            }
+            assertTrue(a.anchor.x in 0 until a.frameWidth && a.anchor.y in 0 until a.frameHeight, "$name: anchor")
+            for (base in listOf("idle", "move", "charge", "hit", "down", "death")) assertTrue(base in a.animations, "$name has no $base row")
+        }
+    }
+
+    @Test fun `every attack row exists and names a weapon of the data`() {
+        for ((name, a) in atlases) for ((w, rows) in a.attacks) {
+            if (data.weapons[w] == null) fail("$name: weapon $w is not in weapons.json")
+            for (r in rows) assertTrue(r in a.animations, "$name: attack row $r for $w is missing")
+        }
+    }
+
+    @Test fun `every Court model finds a sheet, variations by look`() {
+        val court = data.models.values.filter { it.faction == "Court" }.map { it.id }
+        assertTrue(court.size >= 11, "Court models: $court")
+        for (id in court) {
+            val sheet = SpriteRows.sheetFor(id, 0, atlases.keys) ?: fail("no sheet for $id")
+            assertEquals(SpriteRows.baseModel(id), atlases.getValue(sheet).modelId, "$id draws $sheet")
+            assertTrue(data.models[atlases.getValue(sheet).modelId] != null, "$sheet names a model that is not in models.json")
+        }
+        assertEquals(listOf("hell-knight-a", "hell-knight-b", "hell-knight-c", "hell-knight-a"), (0..3).map { SpriteRows.sheetFor("hell-knight", it, atlases.keys) })
+        assertEquals(5, (0..4).mapNotNull { SpriteRows.sheetFor("yoke-fiend-muzzled", it, atlases.keys) }.toSet().size)
+    }
+}

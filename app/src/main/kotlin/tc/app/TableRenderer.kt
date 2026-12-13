@@ -71,6 +71,8 @@ class TableRenderer(private val context: Context) {
     private val ghostMat: Material
     private val highlightMat: Material
     private val sampler = TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.CLAMP_TO_EDGE)
+    /** APP-36: pixel-art sheets are sampled nearest, with no mipmaps, so the pixels stay sharp. */
+    private val pixelSampler = TextureSampler(TextureSampler.MinFilter.NEAREST, TextureSampler.MagFilter.NEAREST, TextureSampler.WrapMode.CLAMP_TO_EDGE)
     private val skybox: Skybox
     private val indirect: IndirectLight
     private val grading: ColorGrading
@@ -90,8 +92,17 @@ class TableRenderer(private val context: Context) {
     private val quadIb: IndexBuffer
     private val textures = HashMap<String, Texture>()
     private val emberTex: Texture
-    /** A model's picture, and its silhouette drawn where something hides it. */
-    private class Sprite(val entity: Int, val mi: MaterialInstance, val ghost: Int, val ghostMi: MaterialInstance, var key: String)
+    /** A model's picture, and its silhouette drawn where something hides it; [sheet] when the model has baked sprite art (APP-36). */
+    private class Sprite(val entity: Int, val mi: MaterialInstance, val ghost: Int, val ghostMi: MaterialInstance, var key: String, val sheet: SheetSprite? = null)
+
+    // APP-36: baked unit sheets. A model with one gets its own quad (the frame is chosen by its UVs, so the material is unchanged and the
+    // silhouette shares the frame) and a texture cut from its sheet, shared by models with the same sheet and kit. Others keep the placeholder.
+    private val sheets by lazy { SheetSprites(context) }
+    private class SheetSprite(val cut: SheetSprites.Cut, val vb: VertexBuffer) { var uvKey = -1L }
+    private val cutTex = HashMap<String, Pair<SheetSprites.Cut, Texture>>()
+    private val heading = HashMap<Int, Pair<Float, Float>>()
+    private val shownModels = HashMap<Int, ModelView>()
+    private val uvBuf = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder())
     private val sprites = HashMap<Int, Sprite>()
     private var standees: List<Standee> = emptyList()
     // A standee that changed spot glides there in a straight line over GLIDE_NS instead of jumping (APP-25, until the 3D animations, APP-30).
@@ -268,7 +279,7 @@ class TableRenderer(private val context: Context) {
             if (!uiHelper.isReadyToRender) return
             if (frames == 0 && fps == 0f) step("first frame")
             play?.let { if (it.t() >= 1f) play = null }
-            if (glides.isNotEmpty() || play != null || tilted.isNotEmpty()) tableCam?.let { faceCamera(it) }
+            if (glides.isNotEmpty() || play != null || tilted.isNotEmpty() || sprites.values.any { it.sheet != null }) tableCam?.let { faceCamera(it) }
             if (renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame() }
             frames++
             if (fpsSince == 0L) fpsSince = now
@@ -447,7 +458,7 @@ class TableRenderer(private val context: Context) {
             }
             shownFoot[st.id] = st.foot
         }
-        shownFoot.keys.retainAll(ids); glides.keys.retainAll(ids)
+        shownFoot.keys.retainAll(ids); glides.keys.retainAll(ids); heading.keys.retainAll(ids); shownModels.keys.retainAll(ids)
         restTilt.clear(); for (m in live) if (m.down) restTilt[m.id] = 1f
         standees = newStandees
         for ((m, st) in live.zip(standees)) {
@@ -455,8 +466,10 @@ class TableRenderer(private val context: Context) {
             val s = sprites[m.id] ?: run {
                 val e = EntityManager.get().create()
                 val mi = spriteMat.createInstance()
+                val sheet = sheetFor(m)
+                val vb = sheet?.vb ?: quadVb
                 RenderableManager.Builder(1).boundingBox(Box(0f, 0.5f, 0f, 0.6f, 0.6f, 0.6f))
-                    .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, quadVb, quadIb).material(0, mi)
+                    .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, quadIb).material(0, mi)
                     .castShadows(true).receiveShadows(false).build(engine, e)
                 scene.addEntity(e)
                 // the silhouette: same picture and place, drawn last, only where it fails the depth test (something is in front)
@@ -465,12 +478,19 @@ class TableRenderer(private val context: Context) {
                 gmi.setDepthFunc(TextureSampler.CompareFunction.LESS)
                 if (m.mine) gmi.setParameter("color", 0.35f, 0.62f, 1f, 0.55f) else gmi.setParameter("color", 1f, 0.36f, 0.3f, 0.55f)
                 RenderableManager.Builder(1).boundingBox(Box(0f, 0.5f, 0f, 0.6f, 0.6f, 0.6f))
-                    .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, quadVb, quadIb).material(0, gmi)
+                    .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, quadIb).material(0, gmi)
                     .priority(7).castShadows(false).receiveShadows(false).build(engine, g)
                 scene.addEntity(g)
-                Sprite(e, mi, g, gmi, "").also { sprites[m.id] = it }
+                if (sheet != null) {
+                    val tex = cutTex.getValue(sheet.cut.key).second
+                    mi.setParameter("tex", tex, pixelSampler); gmi.setParameter("tex", tex, pixelSampler)
+                    // at deployment a model faces the middle of the table
+                    heading.getOrPut(m.id) { (b.width / 2f - m.atX) to (b.height / 2f - m.atY) }
+                }
+                Sprite(e, mi, g, gmi, if (sheet != null) "sheet" else "", sheet).also { sprites[m.id] = it }
             }
-            if (s.key != key) {
+            shownModels[m.id] = m
+            if (s.sheet == null && s.key != key) {
                 val tex = textures.getOrPut(key) { texture(figureBitmap(m.glyph, m.mine, m.baseMm)) }
                 s.mi.setParameter("tex", tex, sampler); s.ghostMi.setParameter("tex", tex, sampler); s.key = key
             }
@@ -484,6 +504,70 @@ class TableRenderer(private val context: Context) {
     private fun dropSprite(s: Sprite) {
         for (e in intArrayOf(s.entity, s.ghost)) { scene.removeEntity(e); engine.destroyEntity(e); EntityManager.get().destroy(e) }
         engine.destroyMaterialInstance(s.mi); engine.destroyMaterialInstance(s.ghostMi)
+        s.sheet?.let { engine.destroyVertexBuffer(it.vb) }
+    }
+
+    /**
+     * APP-36: the sheet art of model [m], or null (no sheet for its model: the placeholder). Its quad stands the frame's anchor (the centre of the
+     * base in the art) on the foot; the frame is picked each frame by [showFrame].
+     */
+    private fun sheetFor(m: ModelView): SheetSprite? {
+        val name = runCatching { tc.engine.play.SpriteRows.sheetFor(m.modelId, m.look, sheets.atlases.keys) }.getOrNull() ?: return null
+        val weapons = m.weaponRefs.map { it.id }
+        val key = sheets.key(name, weapons)
+        val (cut, _) = cutTex.getOrPut(key) {
+            val c = runCatching { sheets.cut(name, weapons) }.getOrElse { step("sprite sheet $name: ${it.message}"); return null }
+            val t = Texture.Builder().width(c.bitmap.width).height(c.bitmap.height).levels(1)
+                .sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.SRGB8_A8).build(engine)
+            TextureHelper.setBitmap(engine, t, 0, c.bitmap)
+            step("sprite sheet $key: ${c.bitmap.width}x${c.bitmap.height}, ${cutTex.size + 1} cuts, ${(cutTex.values.sumOf { it.first.bitmap.byteCount.toLong() } + c.bitmap.byteCount) / 1_048_576} MB")
+            c to t
+        }
+        val a = cut.atlas
+        val x0 = -a.anchor.x.toFloat() / a.frameWidth; val x1 = 1f + x0
+        val y1 = a.anchor.y.toFloat() / a.frameHeight; val y0 = y1 - 1f
+        val vb = VertexBuffer.Builder().vertexCount(4).bufferCount(2)
+            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
+            .attribute(VertexBuffer.VertexAttribute.UV0, 1, VertexBuffer.AttributeType.FLOAT2, 0, 8)
+            .build(engine)
+        vb.setBufferAt(engine, 0, floats(floatArrayOf(x0, y0, 0f, x1, y0, 0f, x1, y1, 0f, x0, y1, 0f)))
+        return SheetSprite(cut, vb).also { showFrame(it, 0, 0, true) }
+    }
+
+    /** Points [s]'s quad at frame [frame] of packed row [row], mirrored when the model faces left; uploads only on a change. */
+    private fun showFrame(s: SheetSprite, row: Int, frame: Int, right: Boolean) {
+        val k = (row.toLong() shl 20) or (frame.toLong() shl 1) or (if (right) 1L else 0L)
+        if (k == s.uvKey) return
+        s.uvKey = k
+        val bmp = s.cut.bitmap; val a = s.cut.atlas
+        val inset = 0.25f   // a quarter texel inside the frame, so a neighbour's edge never bleeds in
+        var u0 = (frame * a.frameWidth + inset) / bmp.width; var u1 = ((frame + 1) * a.frameWidth - inset) / bmp.width
+        if (!right) { val t = u0; u0 = u1; u1 = t }
+        // v = 1 is the top of the picture (as the placeholder quad), so bitmap row y sits at v = 1 - y / height
+        val vTop = 1f - (row * a.frameHeight + inset) / bmp.height; val vBot = 1f - ((row + 1) * a.frameHeight - inset) / bmp.height
+        uvBuf.clear(); uvBuf.asFloatBuffer().put(floatArrayOf(u0, vBot, u1, vBot, u1, vTop, u0, vTop)); uvBuf.rewind()
+        s.vb.setBufferAt(engine, 1, uvBuf)
+    }
+
+    /** APP-36: the row and frame each sheet model shows now: its part in the action playing, else its idle (or Down) row on the clock. */
+    private fun animateSheet(id: Int, s: SheetSprite, rx: Float, rz: Float) {
+        val m = shownModels[id] ?: return
+        val now = android.os.SystemClock.uptimeMillis()
+        val p = play
+        val a = s.cut.atlas
+        var playing: tc.engine.play.SpritePlay? = null; var at = now.toFloat()
+        if (p != null) {
+            playing = tc.engine.play.SpriteRows.during(a, p.motion, id, p.ms, m.flying)
+            at = (now - p.startMs).toFloat()
+            tc.engine.play.SpriteRows.heading(p.motion, id) { o -> playView.models.firstOrNull { it.id == o }?.let { it.atX to it.atY } }?.let { heading[id] = it }
+        }
+        // before its row starts (a target waiting for the blow, an attacker winding up late) a model idles
+        if (playing != null && at < playing.startMs) playing = null
+        if (playing == null) { playing = tc.engine.play.SpriteRows.atRest(a, id, (p?.motion as? tc.engine.sim.Motion.Strike)?.takeIf { it.target == id }?.before ?: m.status); at = now.toFloat() }
+        val h = heading[id] ?: (0f to 0f)
+        val right = tc.engine.play.SpriteRows.facesRight(h.first, h.second, rx, rz)
+        if (playing == null) return
+        showFrame(s, playing.anim.row, playing.frameAt(at), right)
     }
 
     // ------------------------------------------------------------------ the camera
@@ -510,8 +594,15 @@ class TableRenderer(private val context: Context) {
         for (st in standees) {
             val s = sprites[st.id] ?: continue
             val f = footAt(st, now)
-            val tilt = tilted[st.id] ?: restTilt[st.id] ?: 0f
-            val t = upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), f.x.toFloat(), f.y.toFloat(), f.z.toFloat(), tilt)
+            val sh = s.sheet
+            val t = if (sh != null) {
+                // the art lies a Down model down itself (its down row), so no tilt; the 96-pixel frame covers FRAME_INCHES
+                animateSheet(st.id, sh, rx, rz)
+                upright(rx, rz, nx, nz, SheetSprites.FRAME_INCHES, SheetSprites.FRAME_INCHES, f.x.toFloat(), f.y.toFloat(), f.z.toFloat())
+            } else {
+                val tilt = tilted[st.id] ?: restTilt[st.id] ?: 0f
+                upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), f.x.toFloat(), f.y.toFloat(), f.z.toFloat(), tilt)
+            }
             setTransform(s.entity, t); setTransform(s.ghost, t)
         }
         for (e in embers) {
@@ -631,6 +722,8 @@ class TableRenderer(private val context: Context) {
         for (s in sprites.values) dropSprite(s)
         sprites.clear()
         for (t in textures.values) engine.destroyTexture(t)
+        for ((c, t) in cutTex.values) { engine.destroyTexture(t); c.bitmap.recycle() }
+        cutTex.clear()
         engine.destroyTexture(emberTex)
         engine.destroyVertexBuffer(quadVb); engine.destroyIndexBuffer(quadIb)
         engine.destroyEntity(sun); EntityManager.get().destroy(sun)
