@@ -74,3 +74,7 @@ The six samples were a list in code and the printed sample lists of the books we
 ## BUILDER-16 (T2, first part): templates in the app
 
 The lobby badge reads "template", a template's card shows its note and the book page of a printed list, a template of the chosen game size is checked at its own ducats and Glory (900 flex), and the Builder has "Start from a template": the copy opens in the editor as "<name> (mine)" and is saved as your own warband; the template stays read-only. Setup's category and style filters are not done yet (all templates are 700 for now).
+
+## APP-30 (A0, A1, A4): the 3D view played no animations
+
+The pose maths of the 2D map (path, easing, lunge and recoil by weapon, shove on a hit, impact time) moved to the engine as `play/FxPose.kt` (`FxPoseTest` keeps the old numbers); 2D calls it unchanged. In 3D the standees an action touches now take that pose every frame: movers walk their path with a small bob, strikers lunge or kick back, targets are shoved and fall back when knocked Down; Down models lie back at rest (75°, so the picture still reads); a target taken Out of Action stays until the shot has played. The AI's caption shows in 3D as in 2D. Not done: effects drawn in 3D (A2), lights and hit flash (A3), fading Out of Action models.

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -72,6 +74,8 @@ internal fun HdBoardPane(
     fx: Fx? = null, fxStart: Long? = null,
     /** The unit being previewed and what to frame with it (APP-32). */
     previewId: Int? = null, previewFocus: List<Pos>? = null,
+    /** The opponent's action in words while it plays, as on the 2D map (APP-30 A4). */
+    caption: String? = null,
 ) {
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
     val latestView by androidx.compose.runtime.rememberUpdatedState(view)
@@ -100,6 +104,7 @@ internal fun HdBoardPane(
         try {
             renderer.setBoard(board)
             renderer.setHighlights(overlays to view.objectives, hdMarks(overlays, view.objectives), board)
+            renderer.setMotion(fx, fxStart, view, board)
             renderer.setModels(view.models, view.activeId, board)
         } catch (e: Exception) {
             android.util.Log.e("TC3D", "update failed", e)
@@ -198,6 +203,14 @@ internal fun HdBoardPane(
             val cam3 = tc
             runCatching { renderer.setCamera(cam3) }
             drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover)
+        }
+        if (caption != null) {
+            val shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+            Text(
+                caption, color = P.bone, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 2,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp, start = 12.dp, end = 12.dp)
+                    .clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, P.crimson, shape).padding(horizontal = 12.dp, vertical = 8.dp),
+            )
         }
         Text(
             "${fps.toInt()} fps", color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,

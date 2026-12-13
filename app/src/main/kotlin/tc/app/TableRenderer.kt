@@ -99,8 +99,57 @@ class TableRenderer(private val context: Context) {
     private val glides = HashMap<Int, Glide>()
     private val shownFoot = HashMap<Int, tc.engine.play.V3>()
 
+    // APP-30 A1: the action playing. The standees it touches (the mover, the striker, the target) take their pose from the same maths as the 2D
+    // map (tc.engine.play.FxPose): they walk the path, lunge or kick back, are shoved, and fall when knocked Down. Everyone else stays put.
+    private class Play(val id: Int, val motion: tc.engine.sim.Motion, val startMs: Long, val ms: Int, val board: tc.engine.sim.Board)
+    private var play: Play? = null
+    private var playView: tc.engine.play.ViewState = tc.engine.play.ViewState.EMPTY
+    private val restTilt = HashMap<Int, Float>()
+    private val tilted = HashMap<Int, Float>()
+
+    private fun Play.involves(id: Int) = when (val m = motion) {
+        is tc.engine.sim.Motion.Travel -> m.actor == id
+        is tc.engine.sim.Motion.Strike -> m.actor == id || m.target == id
+        else -> false
+    }
+    private fun Play.t(): Float = ((android.os.SystemClock.uptimeMillis() - startMs).toFloat() / maxOf(1, ms)).coerceIn(0f, 1f)
+
+    /**
+     * The action now playing ([fx] started at [startMs], SystemClock.uptimeMillis) and the view it plays in; null when nothing plays. A play cut
+     * short (the player's own move is skipped, APP-25) glides the rest of the way from wherever its standees are.
+     */
+    fun setMotion(fx: tc.engine.play.Fx?, startMs: Long?, view: tc.engine.play.ViewState, b: tc.engine.sim.Board) {
+        playView = view
+        val p = play
+        if (fx == null || startMs == null) {
+            if (p != null) endPlay(p)
+            return
+        }
+        if (p?.id == fx.id) return
+        if (p != null) endPlay(p)
+        play = Play(fx.id, fx.motion, startMs, fx.ms, b)
+    }
+
+    private fun endPlay(p: Play) {
+        play = null
+        if (p.t() >= 1f) return
+        val now = System.nanoTime()
+        for (st in standees) if (p.involves(st.id)) posed(st, p)?.let { (at, _) -> glides[st.id] = Glide(at, st.foot, now) }
+    }
+
+    /** Where a standee the play touches is drawn now, and how far it has fallen; null when the play does not touch it. */
+    private fun posed(st: Standee, p: Play): Pair<tc.engine.play.V3, Float>? {
+        if (!p.involves(st.id)) return null
+        val m = playView.models.firstOrNull { it.id == st.id } ?: return null
+        val pose = tc.engine.play.FxPose.pose(m, playView, p.motion, p.t())
+        val f = tc.engine.play.TableSprites.standee(st.id, p.board, pose.x.toDouble(), pose.z.toDouble(), m.baseMm).foot
+        return tc.engine.play.V3(f.x, f.y + pose.lift, f.z) to pose.tilt
+    }
+
     /** Where standee [st] is drawn at [now]: on its way while it glides, else at its foot. */
     private fun footAt(st: Standee, now: Long): tc.engine.play.V3 {
+        play?.let { p -> posed(st, p)?.let { (at, tilt) -> tilted[st.id] = tilt; return at } }
+        tilted.remove(st.id)
         val g = glides[st.id] ?: return st.foot
         val t = (now - g.startNs).toDouble() / GLIDE_NS
         if (t >= 1.0 || g.to != st.foot) { glides.remove(st.id); return st.foot }
@@ -218,7 +267,8 @@ class TableRenderer(private val context: Context) {
             val sc = swapChain ?: return
             if (!uiHelper.isReadyToRender) return
             if (frames == 0 && fps == 0f) step("first frame")
-            if (glides.isNotEmpty()) tableCam?.let { faceCamera(it) }
+            play?.let { if (it.t() >= 1f) play = null }
+            if (glides.isNotEmpty() || play != null || tilted.isNotEmpty()) tableCam?.let { faceCamera(it) }
             if (renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame() }
             frames++
             if (fpsSince == 0L) fpsSince = now
@@ -379,7 +429,9 @@ class TableRenderer(private val context: Context) {
     /** Puts every model that is on the table where it stands; models that left (or are out of action) are taken away. */
     fun setModels(models: List<ModelView>, activeId: Int?, b: Board): List<Standee> {
         if (sprites.isEmpty()) step("models")
-        val live = models.filter { it.alive && it.pos.x >= 0 && b.inBounds(it.pos) }
+        // the target of a shot that takes it Out of Action stays on the table until the shot has played (APP-30)
+        val keep = (play?.motion as? tc.engine.sim.Motion.Strike)?.target
+        val live = models.filter { (it.alive || it.id == keep) && it.pos.x >= 0 && b.inBounds(it.pos) }
         val ids = live.map { it.id }.toSet()
         for (id in sprites.keys.toList()) if (id !in ids) {
             dropSprite(sprites.remove(id)!!)
@@ -388,7 +440,7 @@ class TableRenderer(private val context: Context) {
         val now = System.nanoTime()
         for (st in newStandees) {
             val was = shownFoot[st.id]
-            if (was != null && was != st.foot) {
+            if (was != null && was != st.foot && play?.involves(st.id) != true) {
                 // start from where it is drawn now (a glide in progress carries on from its current point)
                 val from = standees.firstOrNull { it.id == st.id }?.let { footAt(it, now) } ?: was
                 glides[st.id] = Glide(from, st.foot, now)
@@ -396,6 +448,7 @@ class TableRenderer(private val context: Context) {
             shownFoot[st.id] = st.foot
         }
         shownFoot.keys.retainAll(ids); glides.keys.retainAll(ids)
+        restTilt.clear(); for (m in live) if (m.down) restTilt[m.id] = 1f
         standees = newStandees
         for ((m, st) in live.zip(standees)) {
             val key = "${m.glyph}|${m.mine}|${if (m.baseMm >= 50) 2 else if (m.baseMm >= 40) 1 else 0}"
@@ -457,7 +510,8 @@ class TableRenderer(private val context: Context) {
         for (st in standees) {
             val s = sprites[st.id] ?: continue
             val f = footAt(st, now)
-            val t = upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), f.x.toFloat(), f.y.toFloat(), f.z.toFloat())
+            val tilt = tilted[st.id] ?: restTilt[st.id] ?: 0f
+            val t = upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), f.x.toFloat(), f.y.toFloat(), f.z.toFloat(), tilt)
             setTransform(s.entity, t); setTransform(s.ghost, t)
         }
         for (e in embers) {
@@ -466,14 +520,20 @@ class TableRenderer(private val context: Context) {
         }
     }
 
-    /** A column-major transform: picture x along the camera's right, y up, z towards the camera; scaled to `w` x `h` inches, then to metres. */
-    private fun upright(rx: Float, rz: Float, nx: Float, nz: Float, w: Float, h: Float, x: Float, y: Float, z: Float): FloatArray {
+    /**
+     * A column-major transform: picture x along the camera's right, y up, z towards the camera; scaled to `w` x `h` inches, then to metres.
+     * [tilt] 0 stands it up, 1 lays it back away from the camera (a Down model, APP-30), not quite flat so the picture still reads.
+     */
+    private fun upright(rx: Float, rz: Float, nx: Float, nz: Float, w: Float, h: Float, x: Float, y: Float, z: Float, tilt: Float = 0f): FloatArray {
         val k = INCH.toFloat()
+        val a = tilt * DOWN_TILT
+        val c = kotlin.math.cos(a); val s = kotlin.math.sin(a)
+        val lift = if (tilt > 0f) 0.03f else 0f
         return floatArrayOf(
             rx * w * k, 0f, rz * w * k, 0f,
-            0f, h * k, 0f, 0f,
-            nx * k, 0f, nz * k, 0f,
-            x * k, y * k, z * k, 1f,
+            -nx * s * h * k, c * h * k, -nz * s * h * k, 0f,
+            nx * c * k, s * k, nz * c * k, 0f,
+            x * k, (y + lift) * k, z * k, 1f,
         )
     }
 
@@ -608,6 +668,8 @@ class TableRenderer(private val context: Context) {
         const val INCH = 0.0254
         /** How long a standee glides to its new spot (ns). */
         const val GLIDE_NS = 300_000_000L
+        /** How far a Down model leans back (radians): 75°, so it lies on the ground but its picture still shows from a low camera. */
+        const val DOWN_TILT = (75.0 * Math.PI / 180.0).toFloat()
         const val MAX_GLOW_LIGHTS = 8
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import tc.engine.play.FxPose
 import tc.engine.play.ModelView
 import tc.engine.play.ViewState
 import tc.engine.sim.AttackFx
@@ -65,84 +66,13 @@ private fun cellCentre(p: tc.engine.sim.Pos, c: Float) = Offset((p.x + 0.5f) * c
 
 // ---------------------------------------------------------------- where tokens are drawn while a motion plays
 
-/** The point `t` of the way along a path of cells (cell coordinates of the cell's top-left corner). */
-private fun alongPath(path: List<tc.engine.sim.Pos>, t: Float): Offset {
-    if (path.size < 2) return Offset(path[0].x.toFloat(), path[0].y.toFloat())
-    val segs = path.size - 1
-    val f = t.coerceIn(0f, 1f) * segs
-    val i = min(f.toInt(), segs - 1)
-    val k = f - i
-    val a = path[i]; val b = path[i + 1]
-    return Offset(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k)
-}
-
-/** How a kind of travel eases: a Dash bursts away, a Charge builds up speed, a Retreat is wary, a Move is steady. */
-private fun travelEase(kind: String, t: Float): Float = when (kind) {
-    "dash" -> 1f - (1f - t) * (1f - t) * (1f - t)
-    "charge" -> t * t * (1.6f - 0.6f * t)
-    "retreat" -> smooth(t)
-    else -> smooth(t) * 0.35f + t * 0.65f
-}
-
-/** How far the striker has swung forward (cells, along the line to its target) and sideways, at time t. */
-private fun swing(fx: StrikeFx, t: Float): Pair<Float, Float> = when (fx.kind) {
-    AttackFx.STAB -> bump(t, 0.05f, 0.25f) * 0.5f + bump(t, 0.25f, 0.45f) * 0.5f to 0f
-    AttackFx.SLASH -> bump(t, 0.05f, 0.5f) * 0.5f to (bump(t, 0.1f, 0.5f) * 0.18f)
-    AttackFx.CLEAVE, AttackFx.SMASH -> (-0.35f * bump(t, 0f, 0.5f) * (if (t < 0.4f) 1f else 0f) + bump(t, 0.38f, 0.8f) * 0.65f) to 0f
-    AttackFx.BLUDGEON -> (-0.2f * bump(t, 0f, 0.42f) * (if (t < 0.35f) 1f else 0f) + bump(t, 0.3f, 0.7f) * 0.55f) to 0f
-    AttackFx.THRUST -> (-0.18f * bump(t, 0f, 0.3f) * (if (t < 0.2f) 1f else 0f) + bump(t, 0.2f, 0.65f) * 0.8f) to 0f
-    AttackFx.CLAWS -> max(bump(t, 0.05f, 0.2f), max(bump(t, 0.21f, 0.36f), bump(t, 0.37f, 0.52f))) * 0.32f to 0f
-    AttackFx.WHIP, AttackFx.LASH -> bump(t, 0.05f, 0.5f) * 0.15f to 0f
-    // a ranged attacker kicks back as it fires
-    AttackFx.PISTOL -> -bump(t, 0.05f, 0.2f) * 0.08f to 0f
-    AttackFx.RIFLE, AttackFx.ARROW -> -bump(t, 0.05f, 0.3f) * (if (fx.heavy) 0.18f else 0.12f) to 0f
-    AttackFx.SNIPER -> -bump(t, 0.38f, 0.6f) * 0.2f to 0f
-    AttackFx.SHOTGUN -> -bump(t, 0.05f, 0.3f) * 0.2f to 0f
-    AttackFx.SHELL -> -bump(t, 0.05f, 0.4f) * 0.25f to 0f
-    AttackFx.BURST -> -(sin(t * 90f) * 0.04f).coerceAtLeast(0f) * (if (t < 0.55f) 1f else 0f) to 0f
-    AttackFx.GRENADE -> (-0.12f * bump(t, 0f, 0.15f) + 0.1f * bump(t, 0.15f, 0.3f)) to 0f
-    AttackFx.FLAME, AttackFx.SPELL -> 0f to 0f
-}
-
+// The maths lives in the engine (tc.engine.play.FxPose, APP-30 A0) so the 3D table poses its standees from the same numbers.
+private fun alongPath(path: List<tc.engine.sim.Pos>, t: Float): Offset = FxPose.alongPath(path, t).let { Offset(it.first, it.second) }
+private fun travelEase(kind: String, t: Float): Float = FxPose.travelEase(kind, t)
 /** When the blow or shot lands, as a part of the animation. */
-internal fun impactAt(fx: StrikeFx): Float = when (fx.kind) {
-    AttackFx.PISTOL -> 0.35f; AttackFx.RIFLE -> 0.4f; AttackFx.SNIPER -> 0.55f; AttackFx.BURST -> 0.55f; AttackFx.SHOTGUN -> 0.35f
-    AttackFx.FLAME -> 0.55f; AttackFx.GRENADE -> 0.55f; AttackFx.SHELL -> 0.65f; AttackFx.ARROW -> 0.5f; AttackFx.SPELL -> 0.6f; AttackFx.LASH -> 0.3f
-    AttackFx.STAB -> 0.32f; AttackFx.SLASH -> 0.3f; AttackFx.CLEAVE, AttackFx.SMASH -> 0.55f; AttackFx.THRUST -> 0.42f; AttackFx.BLUDGEON -> 0.5f
-    AttackFx.CLAWS -> 0.3f; AttackFx.WHIP -> 0.3f
-}
-
-/**
- * Where model `m` is drawn (cell coordinates of the middle of its cell) while `anim` plays: a mover is part-way along its path, a striker
- * swings or recoils in the manner of its weapon, and a target that is hit is shoved back.
- */
-internal fun fxCentre(m: ModelView, view: ViewState, anim: Motion?, t: Float): Offset {
-    val home = Offset(m.atX, m.atY)
-    return when (anim) {
-        is Motion.Travel -> if (m.id == anim.actor) { val o = alongPath(anim.path, travelEase(anim.kind, t)); Offset(o.x + 0.5f, o.y + 0.5f) } else home
-        is Motion.Strike -> {
-            val other = view.models.firstOrNull { it.id == (if (m.id == anim.actor) anim.target else anim.actor) } ?: return home
-            val u = unit(home, Offset(other.atX, other.atY))
-            if (m.id == anim.actor) {
-                val (fwd, side) = swing(anim.fx, t)
-                Offset(home.x + u.x * fwd + perp(u).x * side, home.y + u.y * fwd + perp(u).y * side)
-            } else if (m.id == anim.target) {
-                val ti = impactAt(anim.fx)
-                val away = Offset(-u.x, -u.y)   // u points from the target to the striker
-                when {
-                    anim.result == "MISS" -> if (anim.fx.kind.ranged) home else Offset(home.x + perp(u).x * 0.25f * bump(t, ti - 0.12f, ti + 0.25f), home.y + perp(u).y * 0.25f * bump(t, ti - 0.12f, ti + 0.25f))
-                    else -> {
-                        val big = if (anim.result == "DOWN" || anim.result == "OUT OF ACTION") 1.6f else 1f
-                        val push = bump(t, ti, ti + 0.25f) * (if (anim.fx.heavy) 0.34f else 0.16f) * big
-                        val shake = if (t in ti..(ti + 0.3f)) sin(t * 140f) * 0.05f * (if (anim.fx.heavy) 2f else 1f) else 0f
-                        Offset(home.x + away.x * push + perp(u).x * shake, home.y + away.y * push + perp(u).y * shake)
-                    }
-                }
-            } else home
-        }
-        else -> home
-    }
-}
+internal fun impactAt(fx: StrikeFx): Float = FxPose.impactAt(fx)
+/** Where model `m` is drawn (cell coordinates of the middle of its cell) while `anim` plays: see [FxPose.centre]. */
+internal fun fxCentre(m: ModelView, view: ViewState, anim: Motion?, t: Float): Offset = FxPose.centre(m, view, anim, t).let { Offset(it.first, it.second) }
 
 // ---------------------------------------------------------------- travel
 

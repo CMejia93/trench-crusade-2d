@@ -113,8 +113,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var pendingSwitch by remember { mutableStateOf(false) }
     LaunchedEffect(acting) { if (!acting && pendingSwitch) { pendingSwitch = false; hd = !hd } }
     // The animation is consumed when it ends: a board created later (the 2D/3D switch) gets no fx and replays nothing.
-    // The 3D view does not animate moves yet, so it waits only a beat after the human's own move, dash, retreat or charge (enough to see
-    // the standee land) and cuts the game's wait short: the next prompt, with the movement left, arrives at once (APP-25).
+    // In 3D the human's own move, dash, retreat or charge plays only a beat (its standee starts walking, then glides the rest of the way)
+    // and the game's wait is cut short: the next prompt, with the movement left, arrives at once (APP-25; kept with APP-30's animations).
     LaunchedEffect(play) {
         val p = play ?: return@LaunchedEffect
         val left = (p.fx.ms - (android.os.SystemClock.uptimeMillis() - p.startedAt)).coerceAtLeast(0)
@@ -417,7 +417,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         }
         val board: @Composable (Modifier) -> Unit = { mod ->
             if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw, dragCtl, cover = coverMap,
-                fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus)
+                fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
+                caption = if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else null)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { tap(it) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else null, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
