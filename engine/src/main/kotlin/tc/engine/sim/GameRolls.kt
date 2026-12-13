@@ -20,7 +20,7 @@ fun GameState.fixedTestParts(m: ModelState): List<Pair<String, Int>> = buildList
     leechPenalty(m).takeIf { it != 0 }?.let { add("Leeching Presence (a Desecrated Saint touches the same terrain piece)" to it) }
 }
 
-// ---------- terrain hazards ----------
+// ---------- Black Heart and Blood Markers on Success Rolls ----------
 /** Sin Markers available to pay for Black Heart if `m` has it and has not cast it this activation, else 0. */
 fun GameState.blackHeartSin(m: ModelState): Int =
     if ("black-heart" in m.def.abilities && "black-heart" !in m.spellsCast) spellBlood(m.side) else 0
@@ -83,6 +83,7 @@ internal fun GameState.riskySuccess(m: ModelState, rng: Rng, dice: Int = 0, why:
     return ok
 }
 
+// ---------- elemental protection and terrain hazards (Injuries that do not come from an attack) ----------
 /**
  * INJURY DICE a target's kit takes away from an attack with the FIRE and/or GAS Keyword, even one that ignores armour: Alchemist Armour (Protection From Harm,
  * FIRE or GAS), a Fire Shield (Flame Repellent, FIRE) and a Takwin Homunculus's Elemental Resistance (FIRE or GAS). (label, -1 DICE)

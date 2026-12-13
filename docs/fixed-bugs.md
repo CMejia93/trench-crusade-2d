@@ -118,3 +118,7 @@ No model, faction, variant or source used it (FEAR printed on a model is `fear-i
 ## BUILD-6: two compiler warnings (fixed 2026-12-13)
 
 `TrenchCompanionExport.export` opts in to `ExperimentalSerializationApi` for `prettyPrintIndent` (exports stay byte-identical); the Wrack with Pain answer in `InteractiveSession` is copied into a typed `Pair<Int, Int>` instead of an unchecked cast. The plan's reified `askAs` helper was not used: a reified check on `Pair<Int, Int>` is still erased. Plan `docs/plans/2026-12-13-small-fixes.md`.
+
+## SIM-9: section headers out of place after the GameState split (fixed 2026-12-13)
+
+`GameRolls.kt`: the "terrain hazards" header sat above Black Heart; it is now "Black Heart and Blood Markers on Success Rolls", and a hazards header sits above `elementalGuard` / `applyHazardInjury`. The other split files' headers were checked and match. GameState's fields were not regrouped (the plan warns it changes initialisation order). Plan `docs/plans/2026-12-13-small-fixes.md`.
