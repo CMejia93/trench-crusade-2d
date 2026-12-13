@@ -76,6 +76,9 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     val teamHits = HashMap<String, Int>()
     /** Consumable weapons (Satchel Charge) already used. */
     val usedUp = HashSet<String>()
+    /** SIM-3, Ammunition Sacrament (Mendelist Ammo Monk): "guided", "wrath" or "echo", until the end of the model's next Activation ([sacramentLive] once it has begun). */
+    var sacrament: String? = null
+    var sacramentLive = false
     /** Charm of Acedia has been cast: the next ACTION's first roll is an automatic Success. */
     var acedia = false
     /** Entropy's Arrow (Sloth): this model may Activate again once every other friendly model has Activated this Turn. */

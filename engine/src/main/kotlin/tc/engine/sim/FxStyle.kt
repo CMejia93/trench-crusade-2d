@@ -66,7 +66,7 @@ object FxStyle {
     }
 
     fun spell(id: String, isSpell: Boolean = false): SpecialFx = when (id) {
-        "god-is-with-us", "blessed-psalm", "speak-a-blessing", "arise-and-be-healed", "blessing-serpent-moon", "purifying-rite" -> SpecialFx.BLESS
+        "god-is-with-us", "blessed-psalm", "speak-a-blessing", "arise-and-be-healed", "blessing-serpent-moon", "purifying-rite", "ammunition-sacrament" -> SpecialFx.BLESS
         "treat", "ilm-al-mizan", "school-of-medicine", "laying-on-of-hands", "gift-of-the-sacrament" -> SpecialFx.HEAL
         "aim" -> SpecialFx.AIM
         "hold-your-fire", "slavemaster", "charm-of-acedia", "away-serpents", "lotus-eater", "enforced-orthodoxy", "loudspeakers" -> SpecialFx.COMMAND

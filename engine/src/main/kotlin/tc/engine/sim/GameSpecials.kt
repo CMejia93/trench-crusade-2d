@@ -56,6 +56,7 @@ fun GameState.castLabel(c: Action.Cast): String {
         "fools-reward" -> "$spell: a flamethrower blast at ${t!!.def.name}"
         "lotus-eater" -> "Lotus Eater (Flower of Lytos): ${t!!.def.name} must charge toward this model"
         "unsummon" -> "Unsummon (Iscariot's Rope): take this model Out of Action"
+        "ammunition-sacrament" -> "Ammunition Sacrament ACTION - ${t!!.def.name}: ${SACRAMENTS[c.cmd]}"
         "divine-judgement" -> "Divine Judgement ACTION: an 18\" FIRE attack at ${t!!.def.name} (no Line of Sight needed)"
         "hellfire-spit" -> "Hellfire Spit ACTION: a flamethrower blast at ${t!!.def.name}"
         "undo-creation" -> "$spell: set the terrain piece at ${c.cmd} ablaze"
@@ -78,7 +79,8 @@ fun GameState.castLabel(c: Action.Cast): String {
     }
 }
 
-private val SPECIALS = setOf("divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
+internal val SACRAMENTS = mapOf("guided" to "Bullet of the Guided Path (IGNORE COVER, IGNORE LONG RANGE)", "wrath" to "Cartridge of his Wrath (BLAST 2\", SHRAPNEL)", "echo" to "Echo of his Word (+1 INJURY DICE)")
+private val SPECIALS = setOf("ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
 private fun GameState.terrainPiece(p: Pos): Set<Pos>? {
@@ -186,6 +188,8 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
         data.gearOf(m.def).any { it.id == "flower-of-lytos" })
         for (e in enemiesOf(m).filter { within(m, it, 12) && sees(m, it) && !envyBlocks(m, it) }) out += Action.Cast("lotus-eater", e.id, 0)
     // Hellfire Spit ACTION (Wrath, p.36): an ability, not a weapon. A Pit Locust with 2 or more Sin Markers next to it makes a Ranged Attack at 4" (ASSAULT, FIRE, FLAMETHROWER).
+    // Ammunition Sacrament (Mendelist Ammo Monk): a friend within 1" in sight, one of three Sacraments
+    if ("ammunition-sacrament" in m.def.abilities) alliesOf(m).filter { it.onTable && near(it, m) && sees(m, it) }.forEach { f -> for (k in listOf("guided", "wrath", "echo")) out += Action.Cast("ammunition-sacrament", f.id, 0, k) }
     // Divine Judgement (Witchburner): no Line of Sight needed; not while engaged, as for any Ranged Attack without ASSAULT
     if ("divine-judgement" in m.def.abilities && m.status == Status.ACTIVE && !act.shot && enemiesOf(m).none { near(it, m) })
         for (e in enemiesOf(m).filter { it.onTable && it.id != m.avoidId && within(m, it, DIVINE_JUDGEMENT.range!!) }) out += Action.Cast("divine-judgement", e.id, 0)
@@ -377,6 +381,15 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "lotus-eater" -> lotusEater(m, a, rng)
         "hellfire-spit" -> doShoot(m, t!!, HELLFIRE_SPIT, rng)
         "divine-judgement" -> doShoot(m, t!!, DIVINE_JUDGEMENT, rng)
+        "ammunition-sacrament" -> {
+            var dice = testDice(m, actionRoll(m, a)!!.net, true, "AMMUNITION SACRAMENT")
+            dice = blessRoll(m, dice, true, "AMMUNITION SACRAMENT")
+            val rolled = SuccessRoll.rollDetailed(dice, rng)
+            val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
+            emit("AMMUNITION SACRAMENT - ${t!!.def.name}", m, t, listOf(successStep("RISKY", dice, rolled)), if (ok) "BLESSED AMMUNITION" else "FAILED - ACTIVATION ENDS", if (ok) Tone.GOOD else Tone.BAD)
+            if (!ok) { riskyFailed = true; endAct(EndReason.RISKY_FAILED, "AMMUNITION SACRAMENT") }
+            else { t.sacrament = a.cmd; t.sacramentLive = t.id == active?.id; note("  ${name(t)} receives the ${SACRAMENTS[a.cmd]} Sacrament until the end of its next Activation") }
+        }
         "unsummon" -> unsummon(m)
         "hold-your-fire" -> { forcedNext = a.targetId; endAct(EndReason.RULE, "Hold Your Fire!"); note("${name(m)}: Hold Your Fire! The opponent must activate ${name(t!!)} next") }
         "treat" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "TREAT")) {

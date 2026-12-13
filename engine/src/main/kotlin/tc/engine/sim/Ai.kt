@@ -317,6 +317,7 @@ class HeuristicAi(val p: Personality) : Player {
                         }
                         "submit" -> if (g.models.any { it.side == m.side && it.alive && "DEMONIC" in it.def.keywords }) 3.0 else continue
                         "hellfire-spit" -> attackValue(g, m, HELLFIRE_SPIT, t!!) * p.aggression
+                        "ammunition-sacrament" -> if (t!!.activated || g.data.weaponsOf(t.def).none { it.kind == tc.engine.data.WeaponKind.RANGED }) continue else chance(g, m, a) * (if (a.cmd == "echo") 1.2 else 0.8) * p.aggression
                         "divine-judgement" -> attackValue(g, m, DIVINE_JUDGEMENT, t!!) * p.aggression * 0.8
                         "fools-reward" -> attackValue(g, m, g.data.weapon("fools-reward-attack"), t!!) * p.aggression * 0.9
                         "burning-inferno" -> {

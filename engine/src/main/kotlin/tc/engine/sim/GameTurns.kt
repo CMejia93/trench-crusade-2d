@@ -132,6 +132,7 @@ fun GameState.markerLock(t: ModelState): String? = when {
 fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     require(m.alive && (!m.activated || m.deferred)) { "model cannot activate" }
     m.deferred = false
+    if (m.sacrament != null) m.sacramentLive = true
     guidanceId = if ("shepherds-and-lambs" in m.def.abilities && models.none { it.side == m.side && it.alive && it.onTable && it.def.id == "lazarist-castigator" && within(it, m, 6) }) m.id else -1
     if (guidanceId == m.id) note("Guidance: ${name(m)} is far from its Castigators; its Success Rolls are Risky this Activation")
     lastSide = m.side
@@ -245,6 +246,7 @@ fun GameState.endActivation() {
     }
     if (m != null && m.alive && "oppressive-brilliance" in m.def.abilities)
         for (e in enemiesOf(m).filter { within(it, m, 8) }) { addBlood(e, 1, m); note("  Oppressive Brilliance: +1 Blood Marker on ${name(e)}") }
+    if (m != null && m.sacrament != null && m.sacramentLive) { m.sacrament = null; m.sacramentLive = false; note("  ${name(m)}'s Ammunition Sacrament ends") }
     active = null; checkTrenchRaid()
     if (m != null) { val e = settleEnd(m); lastEnd = e; activationEnded?.invoke(e) }
 }

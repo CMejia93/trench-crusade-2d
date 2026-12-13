@@ -4091,8 +4091,7 @@
    "name": "Ammunition Sacrament ACTION",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {

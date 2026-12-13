@@ -70,6 +70,7 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
             else r("Devour the Guilty ACTION", false, "$tn is devoured", "nothing happens", "Mercenaries p.14", "Devouring a friendly model" to 1)
         "day-of-his-wrath" -> r("Day of His Wrath ACTION", true, "an IGNORE ARMOUR Injury Roll for $tn (+1 INJURY DICE on a Critical Success)", ends, "Trench Pilgrims (Cavalcade)")
         "loudspeakers" -> r("Loudspeakers ACTION", true, "friends within 8\" make a forced move of up to 3\" toward the nearest enemy they see", ends, "Trench Pilgrims (War Prophet)", "Loudspeakers" to 2)
+        "ammunition-sacrament" -> r("Ammunition Sacrament ACTION", true, "${SACRAMENTS[a.cmd]} for $tn until the end of its next Activation", ends, "Mercenaries")
         "gift-of-the-sacrament" -> r("Gift of the Sacrament ACTION", false, "1 Blood Marker removed from ${if (self) "this model" else tn} (3 on a Critical Success)", "nothing happens", "Procession")
         "laying-on-of-hands" -> r("Laying on of Hands ACTION", false, "1 Blood Marker removed from ${if (self) "this model" else tn} (3 on a Critical Success)", "nothing happens", "Trench Pilgrims (War Prophet)")
         "enforced-orthodoxy" -> r("Enforced Orthodoxy ACTION", true, "every friendly Down model within 8\" stands up", ends, "Trench Pilgrims (Castigator)", "Enforced Orthodoxy" to 1)

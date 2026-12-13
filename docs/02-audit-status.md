@@ -25,7 +25,7 @@
 - Sultanate: Killing Squad and Enslaved Mind (Fireteam assignment), Secret Paths, Cartography, Chemistry, Takwin secrets, Bow of Alamut slipstream, Grand Cannon battery, Anqa Guard, Explosive Charges, Slashing Attack Dash retreat, AI placement of the Assassin.
 - Prussia: the Trench Companion export names the Hauptmann, Stosstruppen and Prussian Yeomen by their New Antioch entries (Builder, game and log use the Prussian names since BUILDER-8); incendiary price 15 now in each model's price too (BUILDER-9).
 - Trench Pilgrims: Broken on the Wheel. Cavalcade: Castigator Battle Scar (campaign).
-- Court / Mercenaries: see their docs (Torture Instrument, Pain Amplifier, Temporal Fugue, Eye of God re-rolls, etc.). Commits 114-118 added nothing new to this list: every item they fixed is simulated. 46f33a0: Ammo Monk Ammunition Sacrament, Faithful Followers; Mamluk Faris Automaton Destrier, Sworn Brethren.
+- Court / Mercenaries: see their docs (Torture Instrument, Pain Amplifier, Temporal Fugue, Eye of God re-rolls, etc.). Commits 114-118 added nothing new to this list: every item they fixed is simulated. 46f33a0: Ammo Monk Faithful Followers; Mamluk Faris Automaton Destrier, Sworn Brethren.
 - Pride/Greed campaign-only items.
 - Trench Pilgrims, Saint Methodius: Autocannon Full Auto, Gas Censer, Trench Mortar minimum range, Grand Anchorite, Holy Diesel Engine, Piston Legs, Wrathful Cherub Face, Hallowed Anchorite (campaign), Patron.
 - Procession: Broken on the Wheel (as Trench Pilgrims).

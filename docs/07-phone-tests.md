@@ -369,3 +369,9 @@ From: the SIM-3 batch 1 commit.
 1. Hire a Witchburner and activate it. Expect: no Dash option; a Divine Judgement ACTION lists every enemy within 18", also ones behind walls.
 2. Use Divine Judgement on a Heretic model. Expect: a FIRE attack; the target never goes Out of Action (Down instead) and gets one extra Blood Marker (Found Guilty).
 3. Put the Witchburner in base contact with a non-ELITE enemy only. Expect: Move is offered; next to an ELITE enemy it is not.
+### SIM-3 (batch 3): Ammunition Sacrament
+From: the SIM-3 batch 3 commit.
+1. Put a Mendelist Ammo Monk in base contact with a friendly shooter that has not activated. Expect: three Ammunition Sacrament options for that friend (Guided Path, Wrath, Echo).
+2. Pick Echo of his Word and pass the roll, then activate the friend and shoot. Expect: the attack shows +1 INJURY DICE; after that Activation the log says the Sacrament ends.
+3. Fail the Sacrament roll. Expect: the Monk's Activation ends.
+

@@ -58,4 +58,29 @@ class MercenariesSimTest {
         val e = game(Triple(0, m(wb), p(5, 3)), Triple(1, m("yuzbasi"), p(6, 3)))
         assertTrue(e.legalActions().none { it is Action.Move })
     }
+
+    @Test fun `Ammunition Sacrament - a Risky roll gives a friend within 1 inch a Sacrament until the end of its next Activation (p7)`() {
+        val g = game(Triple(0, m("ammo-monk-antioch"), p(5, 3)), Triple(0, m("trench-pilgrim+bolt-action-rifle"), p(6, 3)), Triple(1, m("azeb-skirmisher"), p(25, 3)))
+        val acts = g.legalActions().filterIsInstance<Action.Cast>().filter { it.spell == "ammunition-sacrament" }
+        assertEquals(setOf("guided", "wrath", "echo"), acts.map { it.cmd }.toSet())
+        g.apply(acts.single { it.cmd == "echo" }, ScriptedRng(List(10) { 4 }))
+        val f = g.models[1]
+        assertEquals("echo", f.sacrament)
+        assertEquals(1, g.attackContext(f, g.data.weaponsOf(f.def).first { it.kind == tc.engine.data.WeaponKind.RANGED }, g.models[2]).injParts.sumOf { it.second })
+        g.endActivation()
+        assertEquals("echo", f.sacrament, "it has not had its next Activation yet")
+        g.beginActivation(f); g.endActivation()
+        assertEquals(null, f.sacrament)
+        val miss = game(Triple(0, m("ammo-monk-antioch"), p(5, 3)), Triple(0, m("trench-pilgrim+bolt-action-rifle"), p(6, 3)), Triple(1, m("azeb-skirmisher"), p(25, 3)))
+        miss.apply(Action.Cast("ammunition-sacrament", 1, 0, "guided"), ScriptedRng(List(10) { 1 }))
+        assertTrue(miss.act.ended); assertEquals(null, miss.models[1].sacrament)
+    }
+
+    @Test fun `Cartridge of his Wrath - BLAST 2 and SHRAPNEL only on plain Ranged Weapons (p7)`() {
+        val g = game(Triple(0, m("trench-pilgrim+bolt-action-rifle"), p(5, 3)), Triple(1, m("azeb-skirmisher"), p(25, 3)))
+        val f = g.models[0]; f.sacrament = "wrath"
+        val rifle = g.data.weaponsOf(f.def).first { it.kind == tc.engine.data.WeaponKind.RANGED }
+        assertEquals(2, g.blastRadius(g.sacramentWeapon(f, rifle)))
+        assertTrue("SHRAPNEL" in g.sacramentWeapon(f, rifle).tags)
+    }
 }

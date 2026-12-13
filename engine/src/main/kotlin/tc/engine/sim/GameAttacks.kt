@@ -124,8 +124,8 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
     }
     return AttackContext(
         attackerId = a.def.key, weaponId = w.id, defenderId = t.def.key,
-        range = if (long) RangeBand.LONG else RangeBand.SHORT,
-        targetInCover = inCover(a, t, aPos, tPos) || coverKeyword(t),   // Cover (ranged) / Defended Obstacle (melee)
+        range = if (long && !(ranged && a.sacrament == "guided")) RangeBand.LONG else RangeBand.SHORT,
+        targetInCover = (inCover(a, t, aPos, tPos) || coverKeyword(t)) && !(ranged && a.sacrament == "guided"),   // Cover (ranged) / Defended Obstacle (melee)
         targetDown = t.status == Status.DOWN, targetActivated = t.activated, attackerCharged = charged, divingCharge = dive,
         hitAdjust = parts.sumOf { it.second }, hitParts = parts, critParts = critParts(a, w, t), armourNegated = lustNegates(t),
         targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),
@@ -133,7 +133,8 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         enforceLoadout = w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && !w.id.startsWith("martyrdom-blast"),
         offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
         forceArmourPiercing = (w.id == INFERNO_ATTACK && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
-        injParts = (if (!ranged && t.side == a.side && "whip-of-god" in a.def.abilities) listOf("Whip of God: a friendly target" to -1) else emptyList()) +
+        injParts = (if (ranged && a.sacrament == "echo") listOf("Echo of his Word Sacrament" to 1) else emptyList()) +
+            (if (!ranged && t.side == a.side && "whip-of-god" in a.def.abilities) listOf("Whip of God: a friendly target" to -1) else emptyList()) +
             (if (!ranged && "gluttonous" in a.def.abilities && (t.status == Status.DOWN || t.def.baseMm < a.def.baseMm)) listOf("Gluttonous: the target is Down or on a smaller base" to 1) else emptyList()) +
             // Punishing Millstones (Procession p.11): +1 INJURY DICE in melee against a Down target, +2 with a Blessed Millstone (p.16)
             (if (!ranged && t.status == Status.DOWN && "punishing-millstones" in a.def.abilities) listOf((if (crushing(a)) "Punishing Millstones, Blessed Millstone: the target is Down" else "Punishing Millstones: the target is Down") to (if (crushing(a)) 2 else 1)) else emptyList()) +
@@ -163,7 +164,14 @@ fun GameState.canOvercharge(m: ModelState, w: WeaponDef) = w.id == "punt-gun" &&
 fun overcharged(w: WeaponDef) = w.copy(tags = w.tags + listOf("BLAST 3", "RELOAD"))
 fun GameState.canExcruciate(m: ModelState, w: WeaponDef) = w.id == "fiendbound-gatling-gun" && (isStrong(m) || alliesOf(m).any { near(it, m) })
 
-internal fun GameState.doShoot(m: ModelState, original: ModelState, w: WeaponDef, rng: Rng, excruciate: Boolean = false) {
+/** Cartridge of his Wrath Sacrament: BLAST 2" and SHRAPNEL on a Ranged Weapon without AUTOMATIC, BLAST, HEAVY or FLAMETHROWER. */
+internal fun GameState.sacramentWeapon(m: ModelState, w: WeaponDef): WeaponDef =
+    if (m.sacrament != "wrath" || w.kind != WeaponKind.RANGED || w.tags.any { it.startsWith("AUTOMATIC") || it.startsWith("BLAST") || it == "HEAVY" || it == "FLAMETHROWER" }) w
+    else w.copy(tags = w.tags + listOf("BLAST 2", "SHRAPNEL"))
+
+internal fun GameState.doShoot(m: ModelState, original: ModelState, w0: WeaponDef, rng: Rng, excruciate: Boolean = false) {
+    val w = sacramentWeapon(m, w0)
+    if (w !== w0) note("  Cartridge of his Wrath: the ${w.name} gains BLAST 2\" and SHRAPNEL")
     act.shot = true
     act.shootOpen = !act.shootOpen || !secondGun(m, w)   // the second weapon of an Additional Arm completes the Shoot ACTION
     act.shots++; act.lastShot = w.id
