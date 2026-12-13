@@ -25,6 +25,14 @@ From: CI (c72c12f, cfb1fdb, 464b34b).
 2. Uninstall any Android Studio copy of the app from the phone, then install this APK. Expect: it installs and opens with no "app not installed" error.
 3. Open GitHub > Actions. Expect: the newest push to `main` has a "Quick tests" run, and a green run has a "Debug APK" artifact.
 
+### BUILD-9: APKs reach Google Drive (PC and phone)
+From: BUILD-9 (see `docs/fixed-bugs.md`).
+1. On the PC run `tools/get-apk.ps1`. Expect: it prints `APK:`, `Info:`, `History:` and up to 5 history file names, and no "Drive for desktop is not running" warning.
+2. Open your Google Drive folder for `apk` (drive.google.com > Computers, or the folder you linked). Expect: within a few minutes it holds `trench-crusade-sim-debug.apk`, `trench-crusade-sim-debug.txt` and a `history` folder with the same 5 files as `build\apk\history` on the PC. Builds removed from history are in Drive's trash.
+3. Open the `.txt` in Drive. Expect: it names the same commit as step 1.
+4. On the phone, open Google Drive, download `trench-crusade-sim-debug.apk` from that folder and install it. Expect: it installs over the CI build and opens.
+5. Quit Drive for desktop (tray icon > settings > Quit), run `tools/get-apk.ps1` again. Expect: the warning "Drive for desktop is not running..." prints and the files are still in `build\apk`. Start Drive for desktop. Expect: no new upload is needed or it uploads within a few minutes.
+
 ### APP-10: App name and icon
 From: commit112.
 1. Look at the app icon on the home screen. Expect: label "Trench Crusade 2D Alpha"; icon is a crusader cross with barbed wire (not the official logo).

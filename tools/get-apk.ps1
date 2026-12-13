@@ -1,8 +1,10 @@
 # BUILD-8: copy the debug APK from the latest green CI run on GitHub into build/apk/ (the same file `gradlew buildApk` writes).
 #   powershell -ExecutionPolicy Bypass -File tools\get-apk.ps1            # latest successful CI run on main
 #   powershell -ExecutionPolicy Bypass -File tools\get-apk.ps1 123456789  # a given run id
-# Needs the GitHub CLI signed in (gh auth login). Replaces build/apk/trench-crusade-sim-debug.apk and writes the
-# commit it was built from to build/apk/trench-crusade-sim-debug.txt.
+# Needs the GitHub CLI signed in (gh auth login). Hands the APK to tools\publish-apk.ps1 (BUILD-9), which replaces
+# build/apk/trench-crusade-sim-debug.apk, writes the commit and run to build/apk/trench-crusade-sim-debug.txt and keeps
+# the last 5 builds in build/apk/history/. Drive for desktop mirrors build/apk/ to Google Drive: never delete or rename
+# that folder itself.
 param([string]$RunId)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -25,11 +27,6 @@ if ($LASTEXITCODE -ne 0) { throw "No APK artifact in run $RunId (tests failed, o
 $apk = Get-ChildItem -Path $tmp -Recurse -Filter *.apk | Select-Object -First 1
 if (-not $apk) { throw "No APK artifact in run $RunId." }
 
-$out = Join-Path $repo 'build\apk'
-New-Item -ItemType Directory -Force $out | Out-Null
-Copy-Item $apk.FullName (Join-Path $out 'trench-crusade-sim-debug.apk') -Force
-"commit $($info.headSha)`nrun $($info.url)`nbuilt $($info.createdAt) (CI, signed with GitHub's debug key)" |
-    Set-Content -Encoding utf8 (Join-Path $out 'trench-crusade-sim-debug.txt')
+& (Join-Path $PSScriptRoot 'publish-apk.ps1') -Apk $apk.FullName -Commit $info.headSha -Source "ci $($info.url)" -Built $info.createdAt
 Remove-Item -Recurse -Force $tmp
-Write-Output "APK:    $(Join-Path $out 'trench-crusade-sim-debug.apk')"
 Write-Output "Commit: $($info.headSha.Substring(0,7))  Run: $($info.url)"

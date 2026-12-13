@@ -8,7 +8,8 @@ plugins {
 }
 
 // One command for a tested debug APK:  gradlew buildApk
-// Runs the quick engine suite and the app compile, assembles the debug APK, then copies it to build/apk/ and prints its version.
+// Runs the quick engine suite and the app compile, assembles the debug APK, then copies it to build/apk/ and prints its version
+// (on Windows through tools/publish-apk.ps1, which also keeps build/apk/history/ for the Google Drive mirror; BUILD-9).
 // A failed step stops the build before the copy, so an APK already in build/apk/ is then from an earlier run.
 val apkCopy = layout.buildDirectory.file("apk/trench-crusade-sim-debug.apk")
 tasks.register("buildApk") {
@@ -19,12 +20,30 @@ tasks.register("buildApk") {
     } else {
         dependsOn(":engine:test", ":app:compileDebugKotlin", ":app:assembleDebug")
         val built = file("app/build/outputs/apk/debug")
+        val root = rootDir
         doLast {
             val metadata = groovy.json.JsonSlurper().parse(built.resolve("output-metadata.json")) as Map<*, *>
             val apk = (metadata["elements"] as List<*>).single() as Map<*, *>
             val target = apkCopy.get().asFile
-            built.resolve(apk["outputFile"] as String).copyTo(target, overwrite = true)
-            println("APK:     ${target.absolutePath}")
+            val source = built.resolve(apk["outputFile"] as String)
+            if (System.getProperty("os.name").startsWith("Windows")) {
+                // BUILD-9: on the PC, tools/publish-apk.ps1 puts it in build/apk/ (mirrored to Google Drive by Drive
+                // for desktop) with the last 5 builds in build/apk/history/.
+                fun run(vararg cmd: String): String {
+                    val p = ProcessBuilder(*cmd).directory(root).redirectErrorStream(true).start()
+                    val text = p.inputStream.bufferedReader().readText()
+                    if (p.waitFor() != 0) throw GradleException("${cmd.joinToString(" ")} failed:\n$text")
+                    return text
+                }
+                val sha = run("git", "rev-parse", "HEAD").trim()
+                val dirty = run("git", "status", "--porcelain", "--untracked-files=no").isNotBlank()
+                print(run("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/publish-apk.ps1",
+                    "-Apk", source.absolutePath, "-Commit", if (dirty) "$sha-dirty" else sha,
+                    "-Version", apk["versionName"].toString(), "-Source", "local"))
+            } else {
+                source.copyTo(target, overwrite = true)
+                println("APK:     ${target.absolutePath}")
+            }
             println("Version: ${apk["versionName"]} (versionCode ${apk["versionCode"]}), debug build")
         }
     }
