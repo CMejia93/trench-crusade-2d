@@ -28,7 +28,8 @@ android {
     }
     buildFeatures { compose = true }
     // Robolectric unit tests (app/src/test): they draw tiles into a real bitmap on the JVM, no emulator needed
-    testOptions { unitTests { isReturnDefaultValues = true } }
+    // BUILD-7: Android resources too, so Compose screens can be composed in Robolectric smoke tests (app/src/test/.../SmokeTest.kt)
+    testOptions { unitTests { isReturnDefaultValues = true; isIncludeAndroidResources = true } }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 
@@ -51,4 +52,8 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    // BUILD-7: Compose UI tests on the JVM (Robolectric); the manifest library supplies the empty activity the test rule starts
+    testImplementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

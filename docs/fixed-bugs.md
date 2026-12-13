@@ -138,3 +138,7 @@ Ran on the PC with JDK 21 (5 min 9 s, APK 0.2 published by `publish-apk.ps1`); r
 ## BUILD-3a: the app version never changed (fixed 2026-12-13)
 
 `versionCode` is the git commit count and `versionName` `0.<appVersionMinor>.<count>` (`appVersionMinor=2` in `gradle.properties`), falling back to 2 / `0.2` without git; CI's APK job checks out the whole history and names the APK `trench-crusade-sim-debug-<version>-<commit7>.apk`. Options > About shows "Version 0.2.N (N)". The plan's crash/feedback text does not exist in the app, so only Options shows it. Phone test BUILD-3a in 07. Plan `docs/plans/2026-12-13-build-release-and-test-deps.md`.
+
+## BUILD-7: no app UI tests (fixed 2026-12-13)
+
+Decided 2026-12-13: Compose UI test dependencies back (`ui-test-junit4`, `ui-test-manifest`, `isIncludeAndroidResources = true`) and `app/src/test/kotlin/tc/app/SmokeTest.kt`: the menu, the Builder and a running game screen compose under Robolectric without crashing (about 7 s on the PC). CI's APK job runs `:app:testDebugUnitTest` (these and `TileDrawTest`) before building the APK. Plan `docs/plans/2026-12-13-build-release-and-test-deps.md`.

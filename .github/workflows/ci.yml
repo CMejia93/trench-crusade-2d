@@ -1,6 +1,6 @@
 # BUILD-8: on every push to main (and on pull requests), two jobs, one after the other:
 #   tests  - the quick engine suite (`:engine:test`, everything not tagged slow). A failing test turns the run red.
-#   apk    - only when the tests pass: a debug APK, uploaded as the artifact "trench-crusade-sim-debug-<commit>"
+#   apk    - only when the tests pass: the app's Robolectric smoke tests (BUILD-7), then a debug APK, uploaded as the artifact "trench-crusade-sim-debug-<commit>"
 #            (download it from the run's page). A failing test means no APK for that commit.
 # Pushes that change only docs skip the run. The slow suite is in slow-tests.yml (manual).
 name: CI
@@ -64,6 +64,9 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
       # The runner image has the Android SDK and sets ANDROID_HOME, so settings.gradle.kts includes :app.
+      # BUILD-7: Robolectric tests of the app (screens compose without crashing, tile drawing); a failure means no APK
+      - name: App smoke tests
+        run: ./gradlew :app:testDebugUnitTest
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug
       - name: Name the APK
