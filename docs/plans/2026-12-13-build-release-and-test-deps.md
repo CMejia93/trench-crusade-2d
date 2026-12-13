@@ -49,7 +49,7 @@ excludes `*.jks`, `*.keystore`, `keystore.properties`).
 - Options: **(a)** add Compose UI tests back (`ui-test-junit4`, `ui-test-manifest`, `isIncludeAndroidResources = true`) and write a few
   Robolectric screen tests (lobby, game screen, builder) to catch layout breaks the phone checks find today; **(b)** keep the app untested
   and rely on engine tests + phone checks (today).
-- Recommendation: **(a)**, now that the HUD and landscape lobby plans add a lot of UI: start with 3 smoke tests (each screen composes with a
+- **Decided 2026-12-13: (a).** Reason: now that the HUD and landscape lobby plans add a lot of UI: start with 3 smoke tests (each screen composes with a
   sample warband without crashing) running in CI's test job.
 - Plan for (a): add the deps, `testOptions.unitTests.isIncludeAndroidResources = true`, `app/src/test/.../SmokeTest.kt`; extend `ci.yml` to
   run `:app:testDebugUnitTest` after the engine tests; measure the CI time added (Robolectric's first run downloads an android-all jar).
@@ -58,5 +58,5 @@ excludes `*.jks`, `*.keystore`, `keystore.properties`).
 - **BUILD-2** [CODE]: run `buildApk` on Windows through the watcher, fail early on Java 25+, record it; then close.
 - **BUILD-3** split: **BUILD-3a** [CODE] automatic version numbers from the commit count; **BUILD-3b** [THREAD] signed release with the
   keystore held by Christian (env vars only), `buildRelease`; **BUILD-3c** [CODE] update check (decide GitHub Releases or `docs/latest.json`).
-- **BUILD-7** [TEAM → CODE]: recommended: add the Compose UI test deps back and three Robolectric smoke tests in CI.
+- **BUILD-7** [CODE] (decided 2026-12-13): add the Compose UI test deps back and three Robolectric smoke tests in CI.
   Plan: `docs/plans/2026-12-13-build-release-and-test-deps.md`.

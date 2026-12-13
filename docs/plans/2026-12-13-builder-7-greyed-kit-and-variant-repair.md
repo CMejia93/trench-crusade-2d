@@ -1,7 +1,7 @@
 # BUILDER-7: show kit that is blocked for now (greyed, with the reason), and an engine "repair to this variant" (plan)
 
 Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: BUILDER (engine `roster/`, app `Builder.kt`).
-Backlog marks it `[TEAM]` (design); this plan proposes the design.
+Backlog marked it `[TEAM]` (design). **Design approved by Christian 2026-12-13.**
 
 ## Today
 - `Rosters.options(data, r, key)` (`Roster.kt:325`) returns a `KitOption(id, has, allowed, reason)` for every candidate: `allowed = false`
@@ -26,7 +26,7 @@ caused by the current kit or the rest of the warband). `options` already knows w
 - Tapping a greyed item shows the full reason in a snackbar; it never ticks it.
 - `NEVER` items stay hidden, as today.
 - A switch at the top of the editor, "Show unavailable kit" (on by default; remembered), for players who prefer today's short list.
-  **[decide]** default on (recommended) or off.
+  Default on.
 
 ### 3. `Rosters.repairForVariant(data, r, newVariant): Repair`
 ```kotlin
@@ -52,6 +52,6 @@ data class Repair(val roster: Roster, val removed: List<Pair<String /*model key*
 Engine 0.5 day; Builder 0.5 day. `[CODE]` (two sessions) once the design is agreed.
 
 ## Proposed backlog change
-- **BUILDER-7** [CODE] (after agreeing): `KitOption.kind` (NEVER / NOW), greyed blocked-for-now kit with its reason in the editor, "Show
+- **BUILDER-7** [CODE] (design approved 2026-12-13): `KitOption.kind` (NEVER / NOW), greyed blocked-for-now kit with its reason in the editor, "Show
   unavailable kit" switch; `Rosters.repairForVariant` + `presetFits` replace the app's `variantKitOk*` with a removals dialog:
   `docs/plans/2026-12-13-builder-7-greyed-kit-and-variant-repair.md`.

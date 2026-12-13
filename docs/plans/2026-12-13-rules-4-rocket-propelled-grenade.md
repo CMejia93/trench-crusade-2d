@@ -1,6 +1,6 @@
-# RULES-4: is the Rocket-Propelled Grenade a Ranged Weapon for "no Ranged Weapons" models? (decision memo + plan)
+# RULES-4: is the Rocket-Propelled Grenade a Ranged Weapon for "no Ranged Weapons" models? (decided: Equipment everywhere)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: RULES. `[TEAM]`: needs Christian's decision first.
+Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: RULES. **Decided by Christian 2026-12-13: Option A, the RPG is Equipment everywhere.**
 
 ## The text
 - **Rulebook p.73, Rocket-Propelled Grenade, Disposable Rocket:** "A Rocket-Propelled Grenade is **a piece of Equipment** that can be used
@@ -20,7 +20,7 @@ Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane
 So the code already reads the RPG **as Equipment** for the Takwin and **as a Ranged Weapon** for the Sorcerer. That inconsistency is the issue.
 
 ## Options
-- **A. Equipment everywhere (recommended).** It is "a piece of Equipment"; "used as a Ranged Weapon" describes how it is fired, not what it is
+- **A. Equipment everywhere (chosen 2026-12-13).** It is "a piece of Equipment"; "used as a Ranged Weapon" describes how it is fired, not what it is
   for kit restrictions. A Sorcerer, Artillery Witch or Wrath of God model may carry one (if its armoury sells it); in play it is fired with a
   Shoot ACTION once. Matches p.73's first clause and our Takwin reading.
 - **B. Ranged Weapon for "no Ranged Weapons" rules, Equipment for slot rules.** Keeps the Sorcerer refused; the Takwin stays on the Seal.
@@ -45,5 +45,6 @@ Option B: only add a comment at `:218` and `:803` saying why the two differ, and
 30 min after the decision. `[CODE]`.
 
 ## Proposed backlog change
-- **RULES-4** [TEAM]: decide A / B / C (recommended A: Equipment everywhere, as p.73 says); then a 30-minute `[CODE]` change per
+- **RULES-4** [CODE] (decided 2026-12-13: Equipment everywhere): `Rosters.isRangedWeaponForKit` excludes the RPG from every "no Ranged
+  Weapons" rule (Sorcerer, Artillery Witch, Sea Hag, Wrath of God); Takwin stays on the Seal of Solomon:
   `docs/plans/2026-12-13-rules-4-rocket-propelled-grenade.md`.

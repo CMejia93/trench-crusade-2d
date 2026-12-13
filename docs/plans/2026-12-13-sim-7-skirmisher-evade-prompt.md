@@ -1,7 +1,7 @@
 # SIM-7: let a human player decide SKIRMISHER evades (plan)
 
 Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lanes: SIM (session prompt) + APP (screen).
-Per 01: "If a rule needs a screen for a human player's choice, tell me before building it": this plan is that notice.
+Per 01: "If a rule needs a screen for a human player's choice, tell me before building it": **screen approved by Christian 2026-12-13.**
 
 ## Rule (Keywords Glossary, SKIRMISHER; `docs/rules-audit-v1.1.md`)
 A model with SKIRMISHER that is chosen as a charge target may evade before the charge move, if no enemy is within 1": roll a D3, move that
@@ -38,5 +38,5 @@ many inches, finish more than 1" from every enemy. If that leaves another model 
 Session 0.5 day; screen 0.5 day. `[THREAD]`.
 
 ## Proposed backlog change
-- **SIM-7** [THREAD] (needs Christian's OK for the screen): `EvadeChoice` / `EvadeWhere` prompts with the charger's chance both ways,
+- **SIM-7** [THREAD] (screen approved 2026-12-13): `EvadeChoice` / `EvadeWhere` prompts with the charger's chance both ways,
   Options switch, recorded for Undo: `docs/plans/2026-12-13-sim-7-skirmisher-evade-prompt.md`.

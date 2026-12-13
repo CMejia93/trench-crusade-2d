@@ -11,7 +11,7 @@ Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane
 | Elitist | Witchburner | non-ELITE enemies cannot free-strike it when it retreats; may Move or Charge while within 1" only of non-ELITE enemies | free-strike filter; `legalActions` engagement exception | — | 2 h |
 | Found Guilty | Witchburner | after a Gavel or Divine Judgement Injury Roll against a Fallen Warband model, +1 BLOOD MARKER even on No Effect | post-injury hook; "Fallen Warband" = Court, Heretic Legions, Naval Raiders, Black Grail (check the Mercenaries/ Rulebook definition) | — | 1 h |
 | Ammunition Sacrament ACTION | Ammo Monk | Risky roll: a friend within 1" in LoS gets one Sacrament until the end of its next Activation: IGNORE COVER + IGNORE LONG RANGE / BLAST 2" + SHRAPNEL on plain guns / +1 INJURY DICE | P1 + a timed buff on `ModelState` (expires at the end of the target's next Activation); attack context reads it | choose the friend and the Sacrament (one prompt with three buttons; AI: by expected value) | 1 d |
-| Faithful Followers | Ammo Monk | Activating a model within 1" of the Monk can Activate the Monk too; the two act in any order, one ending does not end the other | **largest change: two models active at once.** Activation becomes a pair: `act.pair`, the action prompt lists both models' actions, End per model. Touches `InteractiveSession`, the AI's activation loop, Undo | the side panel shows both, with a switch between them | 2 d |
+| Faithful Followers | Ammo Monk | see the section below (decided: simulate it) | **largest change: two models active at once** | the side panel shows both, with a switch between them | 2 d |
 | Automaton Destrier | Mamluk Faris | when the scenario allows Infiltrator deployment: after them, deploy within 1" of any table edge and > 8" from enemies | `Deployment.allowedCells` branch after Infiltrators (pairs with SIM-8's AI scoring) | — (normal manual deploy, its own cells) | 3 h |
 | Sworn Brethren | Mamluk Faris | when recruited, may form a FIRETEAM with 1 other ELITE model, beyond the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack | roster: a `fireteam` pairing on the roster (the Builder already models New Antioch Fireteams? check `Roster.kt` FIRETEAM); play: Concentrated Attack rule (`GameAttacks` FIRETEAM) reads the pairing | Builder: pick the partner | 4 h |
 
@@ -19,16 +19,41 @@ Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane
 1. Witchburner (Dignified Conduct, Elitist, Found Guilty, Divine Judgement). 1 day.
 2. Mamluk Faris (Automaton Destrier, Sworn Brethren). ½-1 day.
 3. Ammo Monk Ammunition Sacrament. 1 day.
-4. Ammo Monk Faithful Followers (paired Activation). 2 days; **[decide]** worth it for one Mercenary, or keep it "not simulated".
+4. Ammo Monk Faithful Followers (paired Activation). 2 days. **Decided 2026-12-13: simulate it** (section below).
+
+## Faithful Followers in detail (decided 2026-12-13)
+Rule as Christian summarised it (Mercenaries p.7; **check the wording against `rules/Mercenaries-Compendium.md` before coding**, the V1.1
+book is the source of truth):
+- **Trigger:** when you Activate a friendly model within 1" of the Ammo Monk, you may Activate the Monk at the same time, if the Monk has not
+  Activated this Turn.
+- **Order:** the two take their ACTIONS in any order, switching back and forth freely.
+- **Ending:** if one Activation ends early (a failed Risky roll, e.g. the Monk's Ammunition Sacrament), the other is unaffected and finishes.
+- **Activation count:** it uses **two** Activations in one go, so the opponent may end the Turn with several Activations in a row
+  (the existing "the side with models left keeps activating" logic in `GameTurns` must count the Monk as activated).
+
+Engine design:
+1. `ActivationState` gains `partner: ModelState?` with its own flags (moved, dashed, shot, fought, ACTIONS used, `ended`). Today's single
+   `act` becomes "the activation of model X"; a pair is two of them sharing one turn slot.
+2. `Prompt.PickModel` → after choosing a model within 1" of an un-activated Monk (or the Monk next to a friend): `Prompt.FaithfulFollowers
+   (model, monk)` → Boolean ("Activate the Ammo Monk too?"). Also offered when the Monk itself is chosen and a friend is within 1".
+3. `Prompt.PickAction` lists **the actions of both models**, grouped by model, with the active one selected; a "switch to the Monk / to
+   <friend>" control; **End** ends only the selected model. The pair is over when both have ended.
+4. Effects that end "the Activation" (Risky failure, Overcharge, Time Slip…) end only the model's own half.
+5. Ammunition Sacrament given to the partner applies at once ("until the end of its next Activation" counts the current one as that
+   Activation if it is still running: **[check]** the Sacrament wording; the Takeaways read it as usable immediately).
+6. **AI:** activates the Monk with a partner when it has a shooter within 1" that benefits; plans Sacrament first, then the partner's Shoot.
+7. **Undo:** each half's actions are steps in one list; undoing past the Faithful Followers answer returns to `PickModel`.
+8. **App:** the side panel / HUD unit panel shows both models (two tabs or a switch), the map rings both.
 
 ## Tests
 `MercenariesSimTest` per batch, rules cited (Mercenaries p.6-7): Divine Judgement hits a target out of LoS within 18" and never takes it Out;
 a forced move never moves a Witchburner; Sacrament buff lasts exactly until the end of the target's next Activation; paired Activation:
-both act, either can end first; Undo across a paired Activation. Quick suite, slow classes, `WarbandRulesTest` with flags removed.
+both act in any interleaving, either can end first without ending the other, a failed Sacrament roll leaves the partner active, the turn
+counts two Activations (the opponent then activates twice in a row at the end); Undo across a paired Activation. Quick suite, slow classes, `WarbandRulesTest` with flags removed.
 
 ## Size
-3-5 days depending on Faithful Followers. `[THREAD]`.
+About 5 days with Faithful Followers. `[THREAD]`.
 
 ## Proposed backlog change
-- **SIM-3** [THREAD]: four batches (Witchburner, Mamluk Faris, Sacrament, Faithful Followers last and only if wanted: it needs two models
-  active at once): `docs/plans/2026-12-13-sim-3-mercenaries.md`.
+- **SIM-3** [THREAD]: four batches (Witchburner, Mamluk Faris, Sacrament, then Faithful Followers, decided 2026-12-13: two models active
+  at once, any order, either ending independently, counts as two Activations): `docs/plans/2026-12-13-sim-3-mercenaries.md`.
