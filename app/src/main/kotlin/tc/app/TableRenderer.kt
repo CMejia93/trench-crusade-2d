@@ -116,6 +116,11 @@ class TableRenderer(private val context: Context) {
     private var play: Play? = null
     private var playView: tc.engine.play.ViewState = tc.engine.play.ViewState.EMPTY
     private val restTilt = HashMap<Int, Float>()
+    // APP-30 A3: the tint a standee rests at (dimmed when Down or acted), so a hit flash can return to it; one pooled flash light
+    private val restDim = HashMap<Int, Float>()
+    private val flashed = HashSet<Int>()
+    private var flashLight = 0
+    private var lightOn = false
     private val tilted = HashMap<Int, Float>()
 
     private fun Play.involves(id: Int) = when (val m = motion) {
@@ -286,7 +291,7 @@ class TableRenderer(private val context: Context) {
             if (!uiHelper.isReadyToRender) return
             if (frames == 0 && fps == 0f) step("first frame")
             play?.let { if (it.t() >= 1f) play = null }
-            if (glides.isNotEmpty() || play != null || tilted.isNotEmpty() || sprites.values.any { it.sheet != null }) tableCam?.let { faceCamera(it) }
+            if (glides.isNotEmpty() || play != null || tilted.isNotEmpty() || flashed.isNotEmpty() || lightOn || sprites.values.any { it.sheet != null }) tableCam?.let { faceCamera(it) }
             if (renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame() }
             frames++
             if (fpsSince == 0L) fpsSince = now
@@ -503,6 +508,7 @@ class TableRenderer(private val context: Context) {
             }
             val dim = when { m.down -> 0.45f; m.activated && m.id != activeId -> 0.7f; else -> 1f }
             s.mi.setParameter("tint", dim, dim, dim, 1f)
+            restDim[m.id] = dim; flashed.remove(m.id)
         }
         tableCam?.let { faceCamera(it) }
         return standees
@@ -612,10 +618,60 @@ class TableRenderer(private val context: Context) {
             }
             setTransform(s.entity, t); setTransform(s.ghost, t)
         }
+        strikeTouches()
         for (e in embers) {
             val (x, y, z) = emberAt[e] ?: continue
             setTransform(e, upright(rx, rz, nx, nz, 0.7f, 0.7f, x.toFloat(), y.toFloat() + 0.05f, z.toFloat()))
         }
+    }
+
+    /**
+     * APP-30 A3: an attack's light and the hit. A ranged attack lights a short flash at the shooter's muzzle just before the impact (at the
+     * target for a BLAST), coloured by the attack (fire orange, gas green, else warm white); a hit tints the target red for about 120 ms; a
+     * miss shows nothing on it. One light, created once and moved, since lights are the dearest thing on a low-end phone.
+     */
+    private fun strikeTouches() {
+        val p = play
+        val mv = p?.motion as? tc.engine.sim.Motion.Strike
+        var lit = 0f
+        if (p != null && mv != null) {
+            val t = p.t()
+            val ti = tc.engine.play.FxPose.impactAt(mv.fx)
+            val frac = 120f / maxOf(1, p.ms)
+            // the hit flash on the target
+            val hit = mv.result != "MISS"
+            val tgt = sprites[mv.target]
+            if (tgt != null) {
+                if (hit && t >= ti && t < ti + frac) { tgt.mi.setParameter("tint", 1.9f, 0.45f, 0.4f, 1f); flashed += mv.target }
+                else if (mv.target in flashed) { val d = restDim[mv.target] ?: 1f; tgt.mi.setParameter("tint", d, d, d, 1f); flashed -= mv.target }
+            }
+            // the muzzle or blast light
+            if (mv.fx.kind.ranged || mv.fx.fire || mv.fx.blast > 0) {
+                val at = if (mv.fx.blast > 0) ti else ti - 0.1f
+                val k = 1f - kotlin.math.abs(t - at) / (2f * frac)
+                if (k > 0f) {
+                    val who = if (mv.fx.blast > 0) mv.target else mv.actor
+                    standees.firstOrNull { it.id == who }?.let { st ->
+                        val f = footAt(st, System.nanoTime())
+                        if (flashLight == 0) {
+                            flashLight = EntityManager.get().create()
+                            LightManager.Builder(LightManager.Type.POINT).color(1f, 0.8f, 0.5f).intensity(0f).falloff(0.3f).build(engine, flashLight)
+                            scene.addEntity(flashLight)
+                        }
+                        val lm = engine.lightManager; val li = lm.getInstance(flashLight)
+                        val c = when { mv.fx.gas -> floatArrayOf(0.5f, 1f, 0.4f); mv.fx.fire -> floatArrayOf(1f, 0.55f, 0.2f); else -> floatArrayOf(1f, 0.82f, 0.55f) }
+                        lm.setColor(li, c[0], c[1], c[2])
+                        lm.setPosition(li, (f.x * INCH).toFloat(), ((f.y + st.height * 0.6) * INCH).toFloat(), (f.z * INCH).toFloat())
+                        lit = k * Dials.FIRE_LUMENS * (if (mv.fx.blast > 0 || mv.fx.heavy) 4f else 2.5f)
+                    }
+                }
+            }
+        } else if (flashed.isNotEmpty()) {
+            for (id in flashed) sprites[id]?.let { s -> val d = restDim[id] ?: 1f; s.mi.setParameter("tint", d, d, d, 1f) }
+            flashed.clear()
+        }
+        if (flashLight != 0 && (lit > 0f || lightOn)) engine.lightManager.let { lm -> lm.setIntensity(lm.getInstance(flashLight), lit) }
+        lightOn = lit > 0f
     }
 
     /**
@@ -734,6 +790,7 @@ class TableRenderer(private val context: Context) {
         engine.destroyTexture(emberTex)
         engine.destroyVertexBuffer(quadVb); engine.destroyIndexBuffer(quadIb)
         engine.destroyEntity(sun); EntityManager.get().destroy(sun)
+        if (flashLight != 0) { scene.removeEntity(flashLight); engine.destroyEntity(flashLight); EntityManager.get().destroy(flashLight); flashLight = 0 }
         engine.destroyMaterial(terrainMat); engine.destroyMaterial(spriteMat); engine.destroyMaterial(ghostMat); engine.destroyMaterial(highlightMat)
         engine.destroySkybox(skybox); engine.destroyIndirectLight(indirect); engine.destroyColorGrading(grading)
         engine.destroyRenderer(renderer); engine.destroyView(view); engine.destroyScene(scene)

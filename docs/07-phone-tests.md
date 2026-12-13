@@ -471,3 +471,8 @@ From: the APP-7 G6/G2 commit.
 2. While active, tap an enemy on the map (or pick an attack from the 🏹 list): a card at the bottom right shows the target, 🛡 if in cover, hit / down / out chances and Fire (Strike, Charge). Fire makes the attack; ✕ drops it; ☰ opens the full panel.
 3. Spells still open the panel. Mid-roll prompts (Blood Markers, Injury dice, evade) still open the panel as before.
 
+### APP-30 (A3): muzzle light and hit flash (2026-12-13)
+1. In 3D, let a model shoot: a short warm light flares at the shooter just before the shot lands (orange for flame weapons, green for gas; at the target for grenades and shells).
+2. A hit flashes the target red for a moment; a miss does not. The target returns to its normal shade (dimmed if Down).
+3. Watch an AI turn with several shots: the frame rate stays smooth (APP-30 A5).
+
