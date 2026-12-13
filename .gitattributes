@@ -1,0 +1,2 @@
+# TEST-1: golden files and map data keep LF on every checkout (core.autocrlf on Windows would make them CRLF).
+engine/src/test/resources/** text eol=lf

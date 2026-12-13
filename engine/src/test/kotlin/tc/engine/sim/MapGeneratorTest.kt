@@ -84,11 +84,12 @@ class MapGeneratorTest {
         assertTrue(Maps.board(Maps.generate(Maps.generatedPresets.first { it.id == "nml-sunken-lane" }).layout).features.any { it.kind == FeatureKind.TRENCH_CORRIDOR })
     }
 
+    // TEST-1: line ends normalised, so a CRLF checkout on Windows (core.autocrlf) still matches.
     @Test fun goldenTableForTheDefaultPreset() {
         val got = ascii(Maps.board(Maps.defaultNoMansLand)).trimEnd() + "\n"
         val f = File("src/test/resources/maps/golden-${Maps.generatedPresets.first().id}.txt")
         if (!f.exists() || System.getProperty("updateGolden") != null) { f.parentFile.mkdirs(); f.writeText(got) }
-        assertEquals(f.readText(), got, "the default table changed; delete ${f.path} to accept the new one")
+        assertEquals(f.readText().replace("\r\n", "\n"), got, "the default table changed; delete ${f.path} to accept the new one")
     }
 
     // ---------------- validator
