@@ -93,13 +93,13 @@ Book note: the name says "Automaton" but no ARTIFICIAL Keyword is printed; the p
 - **Secret Paths** (arrives from a table edge from Turn 2), **Cartography & Geometry** (two models become Infiltrators), **Chemistry & Alchemy** (an Elemental Obstacle terrain piece), **Secrets of Takwin** (a hit may be passed to the Homunculus).
 - **Bow of Alamut** Temporal Slipstream (the shooter is redeployed next to the target).
 - **Defenders of the Iron Wall:** the Grand Cannon gun battery (an Armoury piece that stands on the board, Reposition! and Unstoppable Object), Anqa Guard (Pre-battle Deployment, Combat Deployment), Explosive Charges (hidden marker, detonation), the Iron Wall Kalkan's Othismos push.
-- **Banner of Desert Wind** and the **Troop Flag** carry the LEADER Keyword in the book; the simulator does not count flags for Morale Checks.
 - **Weapon Collections** (one New Antioch and one Trench Pilgrims item): both armouries are in the data; since RULES-1 (2026-12-13) each piece is priced as the armoury it is taken from sells it (`id@SRC`; Martyrdom Pills from the Trench Pilgrims cost 20 ducats).
-- **Philosophy, Poetry and Theology's** second clause (a Shaken warband's Success Rolls stay normal): the simulator does not turn Success Rolls Risky when a warband is Shaken at all.
 - **School of Medicine / 'Ilm al-Mizan:** INFECTION MARKERS do not exist in the simulator.
 - **Slashing Attack's Dash retreat:** the Assassin retreats with the normal Retreat ACTION; the Dash ACTION is still refused while engaged.
 - **Rapid Redeployment for a human player:** the ability is applied only to an AI side.
 - **Enemy Hallucinogen / Secret Paths for the AI:** the AI places the Assassin like any Infiltrator.
+
+Resolved by SIM-6 (2026-12-13): the Banner of Desert Wind and the Troop Flag count as LEADER for Morale Checks. Philosophy, Poetry and Theology's second clause (a Shaken warband's Success Rolls stay normal) needs nothing: the V1.1 Rulebook has no Shaken-Risky rule (only the Quickstart has it), so rolls are never Risky for being Shaken.
 
 ## Notes for the next audit
 - The stale `sim:false` flags in `faction-rules.json` ("not simulated" pills) have not been reviewed for the earlier Sins or for the Sultanate variants; that is a separate pass.

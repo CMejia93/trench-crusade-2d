@@ -670,7 +670,7 @@ private fun ActionBody(
             }
         }
         is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain -> AltarPrompts(s, p, view) { stale() }
-        is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade -> EnvyPrompts(s, p, view) { stale() }
+        is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon -> EnvyPrompts(s, p, view) { stale() }
         is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon -> SlothPrompts(s, p, view) { stale() }
         is Prompt.FillPockets -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val t = view.model(p.target.id)
@@ -882,7 +882,8 @@ private fun Footer(
             is Prompt.ScourgeChoice -> "Ignore armour, or give a Sin Marker?" to P.ash
             is Prompt.TemptFate -> "Bet on the dice" to P.ash
             is Prompt.PettyNoble -> "Petty Noble: which Hell Knight gains a Sin Marker?" to P.ash
-            is Prompt.MeatShield -> "Meat Shield: let a Wretched take the hit?" to P.ash
+            is Prompt.MeatShield -> "${prompt.rule}: let ${prompt.wretched.def.name} take the hit?" to P.ash
+            is Prompt.BlessedIcon -> "Blessed Icon: keep the Activation going?" to P.ash
             is Prompt.MercurialBlade -> "Mercurial Blade: borrow a Keyword" to P.ash
             is Prompt.TaediumOperandi -> "Taedium Operandi: make the roll Risky?" to P.ash
             is Prompt.MorpheanMind -> "Morphean Mind: give away the Initiative?" to P.ash
@@ -1356,11 +1357,11 @@ private fun EnvyPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stale
                 }
             }
             is Prompt.MeatShield -> {
-                Text("MEAT SHIELD", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+                Text(p.rule.uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text("${p.attacker.def.name} hit your ${p.target.def.name}. A friendly ${p.wretched.def.name} is within 1\": it can take the hit and make the Injury Roll in its place.", color = P.bone)
                 Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.meatShield(true) }.padding(14.dp)) {
                     Column {
-                        Text("Let the Wretched take it", color = P.bone, fontWeight = FontWeight.Bold)
+                        Text("Let ${p.wretched.def.name} take it", color = P.bone, fontWeight = FontWeight.Bold)
                         Text("The Injury Roll is made for ${p.wretched.def.name}", color = P.ash, fontSize = 12.sp)
                     }
                 }
@@ -1370,6 +1371,12 @@ private fun EnvyPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stale
                         Text("The Injury Roll is made for ${p.target.def.name}", color = P.ash, fontSize = 12.sp)
                     }
                 }
+            }
+            is Prompt.BlessedIcon -> {
+                Text("BLESSED ICON", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+                Text("${view.model(p.model.id)?.name ?: p.model.def.name} failed a Risky Success Roll (${p.what}). Once a game its Blessed Icon can keep the Activation going.", color = P.bone)
+                Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.blessedIcon(true) }.padding(14.dp)) { Text("Use the Icon: keep activating", color = P.bone, fontWeight = FontWeight.Bold) }
+                Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.blessedIcon(false) }.padding(14.dp)) { Text("Save it: the Activation ends", color = P.ash, fontWeight = FontWeight.Bold) }
             }
             is Prompt.MercurialBlade -> {
                 Text("MERCURIAL BLADE", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)

@@ -133,7 +133,8 @@ object Resolver {
         }
 
         // --- to hit ---
-        var hit = (if (ranged) attacker.ranged else attacker.melee)
+        // an attack that hits automatically (the Martyrdom Device, SIM-2) needs no Ranged / Melee stat
+        var hit = (if (ranged) attacker.ranged else attacker.melee) ?: (if (weapon.effects.any { it.stat == Stat.AUTO_HIT }) 0 else null)
             ?: error("${attacker.name} has no ${if (ranged) "Ranged" else "Melee"} stat")
         add(Phase.HIT, "${if (ranged) "Ranged" else "Melee"} stat", attacker.name, hit, Kind.DICE, "${signed(hit)} ${if (ranged) "Ranged" else "Melee"} stat (${attacker.name})")
         note(Stat.HIT_DICE); hit += sum(Stat.HIT_DICE)
@@ -156,6 +157,8 @@ object Resolver {
         }
         if (!ranged && ctx.divingCharge) { hit += 1; add(Phase.HIT, "Diving Charge", "", 1, Kind.DICE, "+1 HIT_DICE (Diving Charge)") }
         if (ctx.offHand) { hit -= 1; add(Phase.HIT, "Off-Hand Weapon (second attack of a Fight ACTION)", "", -1, Kind.DICE, "-1 HIT_DICE (Off-Hand Weapon)") }
+        // SIM-2: Flail/Scourge, Unwieldy (Rulebook Battlekit): its +1 DICE does not apply when it is used as an Off-Hand Weapon
+        if (ctx.offHand && weapon.id == "flail-scourge") { hit -= 1; add(Phase.HIT, "Unwieldy: no +1 DICE as an Off-Hand Weapon", "", -1, Kind.DICE, "-1 HIT_DICE (Unwieldy)") }
         if (ctx.attackerDown) { hit -= 1; add(Phase.HIT, "Attacker is Down", "", -1, Kind.DICE, "-1 HIT_DICE (attacker Down)") }
         val atkFear = atkSrc.any { it.e.stat == Stat.FEAR }
         val atkNegate = ctx.negateFearAura || atkSrc.any { it.e.stat == Stat.NEGATE_FEAR }

@@ -151,6 +151,15 @@ internal fun GameState.taediumOutcome(m: ModelState, swapped: Boolean, ok: Boole
     if (ok) { if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All") }
     else { riskyFailed = true; endAct(EndReason.RISKY_FAILED, "Taedium Operandi"); note("  Taedium Operandi: the failed Risky roll ends ${name(m)}'s activation") }
 }
+/**
+ * SIM-2: Memento Mori (War Prophet, Trench Pilgrims): "The first time the War Prophet suffers an Out of Action result on the Injury Table, it is treated
+ * as a No Effect result instead." True (and used up) when it turns this Out of Action into No Effect.
+ */
+internal fun GameState.mementoMori(t: ModelState): Boolean {
+    if ("memento-mori" !in t.def.abilities || "memento-mori" in t.usedUp) return false
+    t.usedUp += "memento-mori"; note("  Memento Mori: ${name(t)}'s first Out of Action counts as No Effect")
+    return true
+}
 /** Iscariot's Rope, Unsummon: the model takes itself Out of Action (as with any non-attack Out of Action, a scenario that scores them gives the opponent the points). The Trauma Step is a campaign matter. */
 internal fun GameState.unsummon(m: ModelState) {
     m.usedUp += "iscariots-rope"

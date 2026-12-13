@@ -195,6 +195,10 @@ interface BloodChooser {
     fun pettyNoble(g: GameState, side: Int, tied: List<ModelState>): ModelState = tied.first()
     /** Meat Shield: [wretched] could take the hit that landed on [target]. */
     fun meatShield(g: GameState, target: ModelState, wretched: ModelState, attacker: ModelState): Boolean = g.autoMeatShield(target, wretched)
+    /** Bodyguard (Trench Pilgrims): the Communicant [guard] could take the hit that landed on the PILGRIM [target]. */
+    fun bodyguard(g: GameState, target: ModelState, guard: ModelState, attacker: ModelState): Boolean = g.autoMeatShield(target, guard)
+    /** Blessed Icon, Talisman (once a game): [m]'s Risky Success Roll ([what]) failed; use the Icon so that the Activation does not end? The default uses it. */
+    fun blessedIcon(g: GameState, m: ModelState, what: String): Boolean = true
     /** Lying Knife, Mercurial Blade: which keyword of the target's Melee Weapons to add (an index into [options]; -1 for none). */
     fun mercurialBlade(g: GameState, attacker: ModelState, target: ModelState, options: List<String>): Int = g.autoMercurial(options)
     /** Wrack with Pain: (INJURY DICE added, 0 to 3, then Blood Markers next to the Altar spent for further INJURY DICE). */
@@ -546,6 +550,9 @@ class GameState(
     /** The Movement Characteristic as it stands: the Wind Amulet's +3, Thunderbolt of Alamut's +2, the Sandstorm's -1. */
     fun moveStat(m: ModelState): Int = maxOf(0, m.def.move + (if (m.windActive) 3 else 0) + (if (hasKit(m, "thunderbolt-of-alamut")) 2 else 0) - (if (m.sandstorm) 1 else 0))
     fun hasKit(m: ModelState, id: String) = id in m.def.gear || id in m.def.abilities
+    /** SIM-6: a model counts as a LEADER for the LEADER Keyword's effect (Rulebook, Keyword Glossary: +1 DICE to Morale Checks) by its own Keywords or by Equipment it carries that has the LEADER Keyword (the Troop Flag,
+     *  Rulebook Equipment; the Banner of Desert Wind; the Standard of Mammon). Warband building still reads the model's own Keywords ("LEADER only" kit). */
+    fun isLeader(m: ModelState) = "LEADER" in m.def.keywords || data.gearOf(m.def).any { "LEADER" in it.tags }
     fun moveAllowance(m: ModelState, standing: Boolean = false) = if (standing && "relentless" !in m.def.abilities) moveStat(m) / 2 else moveStat(m)
     fun livingCount(side: Int) = models.count { it.side == side && it.alive }
     fun score(side: Int) = models.filter { it.side != side }.filter { !it.alive && !it.freed }.sumOf { cost(it) }
@@ -576,6 +583,8 @@ class GameState(
     // ---------- applying actions ----------
     /** A Risky Success Roll failed during the action being applied (the Supreme Pontiff's Crucifix keeps the activation going). */
     internal var riskyFailed = false
+    /** Whip of God (Castigator, Trench Pilgrims): D6s set aside per side, each +1 DICE on that side's next Morale Check. */
+    val whipDice = IntArray(2)
     fun apply(a: Action, rng: Rng) {
         val had = act.borrowed
         val carriedOn = (a is Action.Move && act.moveOpen) || (a is Action.Dash && act.dashOpen)
@@ -678,6 +687,15 @@ class GameState(
  * The Ranged Attack of the Hellfire Spit ACTION (Iron Curule of Wrath, compendium p.36): an ability of a Pit Locust, not an item in any armoury.
  * Its profile (Range 4", ASSAULT, FIRE, FLAMETHROWER) lives in the engine and is not in the weapon list.
  */
+/**
+ * SIM-2: a Martyrdom Device's detonation (Trench Pilgrims, Ecclesiastic Prisoner): every other model within 3" in the Prisoner's Line of Sight "is hit by
+ * a Ranged Attack with the SHRAPNEL Keyword", with +1 INJURY DICE within 1" (+2 with a Minenhelm). Index = the extra INJURY DICE (0, 1, 2).
+ */
+internal val MARTYRDOM_BLAST: List<WeaponDef> = (0..2).map { n ->
+    WeaponDef(id = "martyrdom-blast-$n", name = "Martyrdom Device", kind = WeaponKind.RANGED, range = 3, hands = 0, tags = listOf("SHRAPNEL", "INNATE"),
+        effects = listOf(Effect(Stat.AUTO_HIT)) + (if (n > 0) listOf(Effect(Stat.INJ_DICE, n)) else emptyList()))
+}
+
 internal val HELLFIRE_SPIT = WeaponDef(
     id = "hellfire-spit", name = "Hellfire Spit", kind = WeaponKind.RANGED, range = 4, hands = 0,
     tags = listOf("ASSAULT", "FIRE", "FLAMETHROWER", "INNATE"), effects = listOf(Effect(Stat.AUTO_HIT)),

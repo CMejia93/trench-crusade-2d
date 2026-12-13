@@ -65,12 +65,15 @@ fun GameState.castLabel(c: Action.Cast): String {
         "purge" -> "Purge ACTION - release ${(active?.devoured)?.def?.name ?: "the devoured model"}"
         "elemental-change" -> "Elemental Change: ${c.cmd}"
         "ilm-al-mizan" -> "Ilm-al-Mizan: heal ${t!!.def.name}"
+        "laying-on-of-hands" -> "Laying on of Hands ACTION - ${if (t!!.id == active?.id) "self" else t.def.name}"
+        "enforced-orthodoxy" -> "Enforced Orthodoxy ACTION: Down friends within 8\" stand up"
+        "detonate" -> "Detonate ACTION (Martyrdom Device)"
         "school-of-medicine" -> "School of Medicine ACTION - ${if (c.cmd == "stand") "stand up" else "remove 2 Blood Markers from"} ${if (t!!.id == active?.id) "self" else t.def.name}"
         else -> spell + (if (t != null) " on ${t.def.name}" else "")
     }
 }
 
-private val SPECIALS = setOf("devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
+private val SPECIALS = setOf("laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
 private fun GameState.terrainPiece(p: Pos): Set<Pos>? {
@@ -212,6 +215,10 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
         if (f.blood > 0) add("school-of-medicine", f.id, "blood")
         if (f.status == Status.DOWN && f.id != m.id) add("school-of-medicine", f.id, "stand")
     }
+    // SIM-2, Trench Pilgrims: Laying on of Hands (War Prophet), Enforced Orthodoxy (Castigator), Detonate (Martyrdom Device)
+    if ("laying-on-of-hands" in ab) (alliesOf(m) + m).filter { it.onTable && it.blood > 0 && within(it, m, 6) }.forEach { add("laying-on-of-hands", it.id) }
+    if ("enforced-orthodoxy" in ab && orthodoxyTargets(m).isNotEmpty()) add("enforced-orthodoxy")
+    if (data.gearOf(m.def).any { it.id == "martyrdom-device" } && "martyrdom-device" !in m.usedUp && m.onTable) add("detonate")
     if ("elemental-change" in ab && m.element != null) listOf("FIRE", "GAS", "SHRAPNEL").filter { it != m.element }.forEach { add("elemental-change", -1, it) }
     if (!act.fought && data.weaponsOf(m.def).any { it.id == "torture-instrument" } && ("DEMONIC" in m.def.keywords || "mutual-satisfaction" in m.def.abilities))
         alliesOf(m).filter { near(it, m) && "DEMONIC" !in it.def.keywords && it.status == Status.ACTIVE }.forEach { add("torture", it.id) }
@@ -225,6 +232,37 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if ("devour-the-guilty" in ab && m.devoured == null && !m.inside) models.filter { it.onTable && it.id != m.id && it.id != act.purged && near(it, m) && it.def.baseMm <= 40 && it.devoured == null }.forEach { add("devour-the-guilty", it.id) }
     if ("purge" in ab && m.devoured != null && releaseSpot(m, m.devoured!!) != null) add("purge")
     return out
+}
+
+/** Enforced Orthodoxy (Castigator, Trench Pilgrims): the friendly models within 8" that are Down. */
+internal fun GameState.orthodoxyTargets(m: ModelState) = alliesOf(m).filter { it.onTable && it.status == Status.DOWN && within(it, m, 8) }
+
+/** Who a Detonate ACTION hits: every other model within 3" of the Prisoner and in its Line of Sight, with the extra INJURY DICE each one gets. */
+fun GameState.detonateVictims(m: ModelState): List<Pair<ModelState, Int>> {
+    val close = if ("minenhelm" in m.def.gear) 2 else 1
+    return models.filter { it !== m && it.onTable && within(m, it, 3) && sees(m, it) }.map { it to (if (within(m, it, 1)) close else 0) }
+}
+
+/**
+ * Martyrdom Device, Detonate ACTION (Trench Pilgrims): the device is used up; each model [detonateVictims] lists is hit by a SHRAPNEL Ranged Attack. Seek
+ * Martyrdom: the Prisoner then makes an Injury Roll of 4D6 added together; with a Minenhelm (Last Act) it is killed outright. Awaited: taken Out of Action
+ * this way, it does not count for Morale Checks.
+ */
+private fun GameState.detonate(m: ModelState, rng: Rng) {
+    m.usedUp += "martyrdom-device"
+    note("${name(m)} detonates its Martyrdom Device")
+    for ((v, extra) in detonateVictims(m)) if (!over && v.alive) resolveAttack(m, MARTYRDOM_BLAST[extra], v, rng, skipHit = true)
+    if (!m.alive) { m.usedUp += "awaited-out"; return }
+    if ("minenhelm" in m.def.gear) {
+        m.status = Status.OUT; m.usedUp += "awaited-out"
+        if (scenario.vpPerTenDucatsTaken) vp[1 - m.side] += (cost(m) + 9) / 10
+        note("  Last Act: ${name(m)} is killed by its Minenhelm")
+        if (m.id == active?.id) endAct(EndReason.OUT_OF_ACTION)
+        checkElimination()
+    } else {
+        applyHazardInjury(m, 0, rng, "Seek Martyrdom", sumAll = 4)
+        if (m.status == Status.OUT) m.usedUp += "awaited-out"
+    }
 }
 
 /**
@@ -368,6 +406,21 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             val n = (rng.d6() + 1) / 2
             if (t.blood > 0) { if (presenceBlocks(t)) note("  ${markerLock(t)}: the Blood Markers cannot be removed from ${name(t)}") else { t.blood = maxOf(0, t.blood - n); note("${name(m)} restores ${name(t)}: -$n Blood Marker(s)") } }
         } else endAct(EndReason.RISKY_FAILED, "ILM-AL-MIZAN")
+        "laying-on-of-hands" -> {
+            val md = testDice(m, actionRoll(m, a)!!.net, false, "LAYING ON OF HANDS")
+            val rolled = SuccessRoll.rollDetailed(md, rng)
+            val res = SuccessRoll.classify(rolled.sum)
+            emit("LAYING ON OF HANDS - ${t!!.def.name}", m, t, listOf(successStep("LAYING ON OF HANDS", md, rolled)), if (res == RollResult.FAILURE) "FAILED" else "HEALED", if (res == RollResult.FAILURE) Tone.BAD else Tone.GOOD)
+            if (res != RollResult.FAILURE) {
+                val n = if (res == RollResult.CRITICAL) 3 else 1
+                if (presenceBlocks(t)) note("  ${markerLock(t)}: the Blood Markers cannot be removed from ${name(t)}")
+                else { val had = t.blood; t.blood = maxOf(0, t.blood - n); note("${name(m)} lays hands on ${name(t)}: -${had - t.blood} Blood Marker(s)"); if (had > t.blood) virtuousRewards(m) }
+            }
+        }
+        "enforced-orthodoxy" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ENFORCED ORTHODOXY")) {
+            for (f in orthodoxyTargets(m)) { f.status = Status.ACTIVE; note("  Enforced Orthodoxy: ${name(f)} stands back up") }
+        } else endAct(EndReason.RISKY_FAILED, "ENFORCED ORTHODOXY")
+        "detonate" -> detonate(m, rng)
         "school-of-medicine" -> {
             val md = testDice(m, actionRoll(m, a)!!.net, false, "SCHOOL OF MEDICINE")
             val rolled = SuccessRoll.rollDetailed(md, rng)

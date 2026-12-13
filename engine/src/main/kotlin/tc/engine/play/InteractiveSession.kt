@@ -314,7 +314,9 @@ sealed interface Prompt {
     /** Petty Noble (Envy): your Hell Knights [tied] hold the fewest Sin Markers; pick which one gains the Sin Marker at the start of the turn. Answer with [InteractiveSession.pettyNoble]. */
     data class PettyNoble(val side: Int, val tied: List<ModelState>) : Prompt
     /** Meat Shield (Envy): [attacker] hit your [target]; your Wretched [wretched] within 1" can take the hit instead. Answer with [InteractiveSession.meatShield]: true lets the Wretched take it. */
-    data class MeatShield(val target: ModelState, val wretched: ModelState, val attacker: ModelState) : Prompt
+    data class MeatShield(val target: ModelState, val wretched: ModelState, val attacker: ModelState, val rule: String = "Meat Shield") : Prompt
+    /** Blessed Icon (Talisman, once a game): your [model] failed [what], a Risky Success Roll. Answer with [InteractiveSession.blessedIcon]: true keeps the Activation going. */
+    data class BlessedIcon(val model: ModelState, val what: String) : Prompt
     /** Mercurial Blade (Envy): [attacker]'s Lying Knife is about to hit [target]; pick one of [options] to borrow from a Melee Weapon of the target. Answer with [InteractiveSession.mercurialBlade] (the index, or -1 for none). */
     data class MercurialBlade(val attacker: ModelState, val target: ModelState, val options: List<String>) : Prompt
     /** Taedium Operandi (Sloth): your [model] is about to make [what] (a roll with a [chance] of passing). Answer with [InteractiveSession.taediumOperandi]: true makes it a Risky Success Roll and places [sin] Sin Marker(s) next to the model. */
@@ -482,6 +484,8 @@ class InteractiveSession(
     fun pettyNoble(m: ModelState) = answer(m)
     /** Answers a [Prompt.MeatShield]: true lets the Wretched take the hit. */
     fun meatShield(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.BlessedIcon]: true uses the Icon. */
+    fun blessedIcon(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.TaediumOperandi]. */
     fun taediumOperandi(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.MorpheanMind]: the id of the enemy to bar, or -1 to keep the Initiative. */
@@ -943,6 +947,16 @@ class InteractiveSession(
         override fun meatShield(g: GameState, target: ModelState, wretched: ModelState, attacker: ModelState): Boolean {
             if (!blessingPrompts) return g.autoMeatShield(target, wretched)
             return ask(Prompt.MeatShield(target, wretched, attacker)) { it is Boolean } as Boolean
+        }
+
+        override fun bodyguard(g: GameState, target: ModelState, guard: ModelState, attacker: ModelState): Boolean {
+            if (!blessingPrompts) return g.autoMeatShield(target, guard)
+            return ask(Prompt.MeatShield(target, guard, attacker, "Bodyguard")) { it is Boolean } as Boolean
+        }
+
+        override fun blessedIcon(g: GameState, m: ModelState, what: String): Boolean {
+            if (!blessingPrompts) return true
+            return ask(Prompt.BlessedIcon(m, what)) { it is Boolean } as Boolean
         }
 
         override fun mercurialBlade(g: GameState, attacker: ModelState, target: ModelState, options: List<String>): Int {

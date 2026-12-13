@@ -33,7 +33,7 @@ class HeuristicAi(val p: Personality) : Player {
         // TOUGH turns the first Out of Action into Down, so a fresh TOUGH target cannot be taken out outright.
         val ooa = if (fresh) 0.0 else pOoa
         var v = c * (ooa + (pDown - ooa) * 0.35 + (pWound - pDown) * 0.08)
-        if ("LEADER" in target.def.keywords) v *= 1.25
+        if (g.isLeader(target)) v *= 1.25
         return v
     }
 
@@ -343,6 +343,15 @@ class HeuristicAi(val p: Personality) : Player {
                         "away-serpents" -> chance(g, m, a) * g.cost(t!!) * 0.45 * p.aggression
                         "treat" -> chance(g, m, a) *
                             (if (a.cmd == "stand") g.cost(t!!) * 0.3 else markerWorth(g, t!!))
+                        "laying-on-of-hands" -> chance(g, m, a) * markerWorth(g, t!!) * minOf(t.blood.toDouble(), 1.2)
+                        "enforced-orthodoxy" -> chance(g, m, a) * g.orthodoxyTargets(m).sumOf { g.cost(it) * 0.3 }
+                        "detonate" -> {
+                            // worth it when the blast is expected to cost the enemy more than the friends caught and the Prisoner itself
+                            val gain = g.detonateVictims(m).sumOf { (v, n) -> val w = MARTYRDOM_BLAST[n]; if (v.side == m.side) -attackValue(g, m, w, v) * 1.2 else attackValue(g, m, w, v) }
+                            val own = g.cost(m) * (if ("minenhelm" in m.def.gear) 1.0 else 0.9)
+                            if (gain - own <= 0.0) continue
+                            (gain - own) * p.aggression
+                        }
                         "school-of-medicine" -> chance(g, m, a) * (if (a.cmd == "stand") g.cost(t!!) * 0.3 else markerWorth(g, t!!) * minOf(2, t!!.blood))
                         "ilm-al-mizan" -> chance(g, m, a) * ((if (t!!.status == Status.DOWN) g.cost(t) * 0.3 else 0.0) + markerWorth(g, t) * minOf(2, maxOf(1, t.blood)))
                         else -> continue
@@ -378,7 +387,7 @@ class HeuristicAi(val p: Personality) : Player {
                     attackValue(g, m, w, t) * (1 + extra) * (if (ex) 2 else g.autoCount(w)) * p.aggression * (if (friendly) 0.4 else 1.0)
                     }
                 }
-                is Action.Fight -> attackValue(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) * p.aggression
+                is Action.Fight -> if (g.model(a.targetId).side == m.side) continue else attackValue(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) * p.aggression
                 is Action.Charge -> {
                     val t = g.model(a.targetId)
                     val plan = g.chargePlan(m, t, a.dive)!!

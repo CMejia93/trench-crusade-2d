@@ -19,6 +19,7 @@ fun GameState.dashDiceParts(m: ModelState): List<Pair<String, Int>> = buildList 
     if (wrathAura(m) != 0) add("Seething Heat (Desecrated Saint within 8\")" to wrathAura(m))
     if (sideHas(m.side, "starving-masses") && "ELITE" !in m.def.keywords) add("Starving Masses (not ELITE)" to 1)
     if (goadedForth(m) != 0) add("Goaded Forth: a friendly Yoke Fiend within 8\" in sight" to goadedForth(m))
+    if ("mad-dash" in m.def.abilities) add("Mad Dash (Ecclesiastic Prisoner)" to 1)
 }
 
 /** PILGRIM models without ELITE (and Envious Yoke Fiends) must end a Dash as close as possible to an enemy that was visible when it began. */
@@ -26,6 +27,8 @@ fun GameState.pilgrimBound(m: ModelState) = "PILGRIM" in m.def.keywords && "ELIT
 fun GameState.dashCells(m: ModelState, allowance: Int, cells: Set<Pos> = moveCells(m, allowance)): Set<Pos> {
     // Envious (Envy, p.28): a Yoke Fiend without a Restraining Muzzle is bound in the same way.
     if (!pilgrimBound(m) && "envious" !in m.def.abilities) return cells
+    // Path of Righteousness (Castigator, Trench Pilgrims): a PILGRIM that starts its Dash within 6" of a friendly Castigator is not bound
+    if ("PILGRIM" in m.def.keywords && models.any { c -> c !== m && c.side == m.side && c.onTable && c.alive && "path-of-righteousness" in c.def.abilities && within(c, m, 6) }) return cells
     val seen = enemiesOf(m).filter { sees(m, it) }
     if (seen.isEmpty() || cells.isEmpty()) return cells
     fun d(c: Pos) = seen.minOf { cheb(c, it.pos) }

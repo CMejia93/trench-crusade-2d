@@ -46,6 +46,7 @@ class BloodWindowPromptTest {
                 is Prompt.PainEngine -> s.painEngine(true)
                 is Prompt.PettyNoble -> s.pettyNoble(p.tied.first())
                 is Prompt.MeatShield -> s.meatShield(true)
+                is Prompt.BlessedIcon -> s.blessedIcon(true)
                 is Prompt.MercurialBlade -> s.mercurialBlade(0)
                 is Prompt.TaediumOperandi -> s.taediumOperandi(false)
                 is Prompt.MorpheanMind -> s.morpheanMind(-1)

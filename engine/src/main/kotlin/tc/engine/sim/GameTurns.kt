@@ -171,7 +171,11 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
         val kw = m.def.keywords.firstOrNull { it.startsWith("REGENERATE") }?.substringAfter(' ')?.toIntOrNull() ?: (if (m.devoured != null && "hunger-for-sin" in m.def.abilities) 1 else 0)
         // Jawed Bascinet, Ravening Jaws (Gluttony, p.35): REGENERATE 3 while within 1" of an enemy.
         val x = maxOf(kw, if (data.gearOf(m.def).any { it.id == "jawed-bascinet" } && enemiesOf(m).any { near(it, m) }) 3 else 0)
-        if (x > 0 && m.blood > 0 && !presenceBlocks(m)) { val n = minOf(x, m.blood); m.blood -= n; note("  REGENERATE: ${name(m)} removes $n Blood Marker(s)") }
+        if (x > 0 && m.blood > 0 && !presenceBlocks(m)) {
+            val n = minOf(x, m.blood); m.blood -= n; note("  REGENERATE: ${name(m)} removes $n Blood Marker(s)")
+            // Blessed Stigmata (Stigmatic Nun, Trench Pilgrims): each Blood Marker REGENERATE removes places a Blessing Marker
+            if ("blessed-stigmata" in m.def.abilities) { val got = addBlessing(m, n); note("  Blessed Stigmata: ${name(m)} gains $got Blessing Marker(s) (${m.blessing})") }
+        }
     }
     if (m.status == Status.DOWN && m.def.baseMm <= 40 && enemiesOf(m).any { "pin" in it.def.abilities && near(it, m) }) { endAct(EndReason.STAYS_DOWN, "Pin, Lion of Jabir"); note("${name(m)} is pinned by a Lion of Jabir and cannot stand up") }
     else if (m.status == Status.DOWN && rng != null && "ARTIFICIAL" !in m.def.keywords && enemiesOf(m).any { "horn-of-luxuria" in it.def.gear && it.onTable && it.alive && within(it, m, 4) } && !raptInPleasure(m, rng)) {
@@ -332,6 +336,9 @@ fun GameState.legalActions(): List<Action> {
             out += Action.Fight(t.id, w.id)
         }
     }
+    // Whip of God (Castigator, Trench Pilgrims): its Melee Attacks may target a friendly model within 1" instead of an enemy
+    if (!act.fought && !act.shotNonAssault && "whip-of-god" in m.def.abilities && m.status == Status.ACTIVE)
+        for (w in fightWeapons(m).distinctBy { it.id }) for (f in alliesOf(m).filter { it.onTable && near(m, it) }) if (copiesLeft(m, w) > 0) out += Action.Fight(f.id, w.id)
     if (m.avoidId >= 0) out.removeAll { (it is Action.Shoot && it.targetId == m.avoidId) || (it is Action.Fight && it.targetId == m.avoidId) || (it is Action.Charge && it.targetId == m.avoidId) }
     if (capped) { out.retainAll { (it is Action.Move && act.moveOpen) || (it is Action.Dash && act.dashOpen) }; out += Action.End; return out.distinct() }
     val lure = m.lured
@@ -447,6 +454,12 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
     if (m.lured != null && (a is Action.Move || a is Action.Retreat || a is Action.Charge)) { m.avoidId = m.lured!!.id; m.lured = null }
     // Inspiring Relic: the bearer does not end its activation after a failed Risky Success Roll
     if (riskyFailed && !wasEnded && act.ended && m.status == Status.ACTIVE && data.gearOf(m.def).any { "INSPIRING RELIC" in it.tags }) { act.ended = false; act.endReason = null; act.endDetail = null; note("  ${name(m)}'s Inspiring Relic: the activation does not end") }
+    // Blessed Icon, Talisman (Rulebook Equipment): once a game, after a failed Risky Success Roll, the model's Activation does not end
+    if (riskyFailed && !wasEnded && act.ended && act.endReason == EndReason.RISKY_FAILED && m.status == Status.ACTIVE && hasKit(m, "blessed-icon") && "blessed-icon" !in m.usedUp &&
+        choosers[m.side]?.blessedIcon(this, m, act.endDetail ?: "a Risky Success Roll") != false) {
+        m.usedUp += "blessed-icon"; act.ended = false; act.endReason = null; act.endDetail = null
+        note("  ${name(m)} uses its Blessed Icon (Talisman): the activation does not end")
+    }
     if (m.status != Status.ACTIVE) endAct(if (m.status == Status.OUT) EndReason.OUT_OF_ACTION else EndReason.TAKEN_DOWN)       // a model that is Down (or gone) cannot act any more this turn
     allAreBeneathMe(m)
 }
@@ -559,20 +572,22 @@ private fun GameState.endOfGame() {
 
 /** The DICE on a side's Morale Check: a standing LEADER, Brave (Alba), and Philosophy, Poetry and Theology (House of Wisdom) while the Alchemist that has it is neither Down nor Out of Action. */
 fun GameState.moraleDice(s: Int): Int {
-    val leader = models.any { it.side == s && it.status == Status.ACTIVE && "LEADER" in it.def.keywords }
+    val leader = models.any { it.side == s && it.status == Status.ACTIVE && isLeader(it) }
     val philosophy = models.any { it.side == s && it.status == Status.ACTIVE && hasKit(it, "secret-philosophy") }
-    return (if (leader) 1 else 0) + (if (models.any { it.side == s && "brave" in it.def.abilities }) 1 else 0) + (if (philosophy) 1 else 0)
+    return (if (leader) 1 else 0) + (if (models.any { it.side == s && "brave" in it.def.abilities }) 1 else 0) + (if (philosophy) 1 else 0) + whipDice[s]
 }
 
 private fun GameState.morale(rng: Rng) {
     val needs = BooleanArray(2) { s ->
-        val down = models.count { it.side == s && it.status != Status.ACTIVE && !it.freed }
+        // Awaited (Ecclesiastic Prisoner): taken Out of Action by its own Martyrdom Device, it does not count for the Morale Check
+        val down = models.count { it.side == s && it.status != Status.ACTIVE && !it.freed && !(it.status == Status.OUT && "awaited-out" in it.usedUp) }
         !models.any { it.side == s && it.alive && "proud-defiance" in it.def.abilities } &&
             (shaken[s] || down * 2 >= rosterSize[s] - models.count { it.side == s && it.freed } + minOf(9, 3 * shrines[s]))
     }
     for (s in listOf(initiative, 1 - initiative)) {
         if (!needs[s]) continue
         val dice = moraleDice(s)
+        whipDice[s] = 0      // Whip of God: the dice set aside are used on this check and discarded
         val mr = SuccessRoll.rollDetailed(dice, rng)
         val pass = SuccessRoll.classify(mr.sum) != RollResult.FAILURE
         emit("MORALE - side ${'A' + s}", null, null, listOf(successStep("MORALE", dice, mr)), if (pass) "PASSED" else "FAILED", if (pass) Tone.GOOD else Tone.BAD)

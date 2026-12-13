@@ -130,10 +130,11 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         hitAdjust = parts.sumOf { it.second }, hitParts = parts, critParts = critParts(a, w, t), armourNegated = lustNegates(t),
         targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),
         profile = w.takeIf { it.id !in data.weapons },
-        enforceLoadout = w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit",
+        enforceLoadout = w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && !w.id.startsWith("martyrdom-blast"),
         offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
         forceArmourPiercing = (w.id == INFERNO_ATTACK && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
-        injParts = (if (!ranged && "gluttonous" in a.def.abilities && (t.status == Status.DOWN || t.def.baseMm < a.def.baseMm)) listOf("Gluttonous: the target is Down or on a smaller base" to 1) else emptyList()) +
+        injParts = (if (!ranged && t.side == a.side && "whip-of-god" in a.def.abilities) listOf("Whip of God: a friendly target" to -1) else emptyList()) +
+            (if (!ranged && "gluttonous" in a.def.abilities && (t.status == Status.DOWN || t.def.baseMm < a.def.baseMm)) listOf("Gluttonous: the target is Down or on a smaller base" to 1) else emptyList()) +
             // Punishing Millstones (Procession p.11): +1 INJURY DICE in melee against a Down target, +2 with a Blessed Millstone (p.16)
             (if (!ranged && t.status == Status.DOWN && "punishing-millstones" in a.def.abilities) listOf((if ("blessed-millstone" in a.def.gear) "Punishing Millstones, Blessed Millstone: the target is Down" else "Punishing Millstones: the target is Down") to (if ("blessed-millstone" in a.def.gear) 2 else 1)) else emptyList()) +
             // Barbed Wire Banshee (Trench Ghosts, p.14): +1 INJURY DICE for enemy models within 8" of it; Semi-corporeal: -1 INJURY DICE from Ranged Attacks
@@ -518,6 +519,17 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
             try { return resolveAttackCore(a, w, wr, rng, dive, true, critical) } finally { shielding = false; lastHitSum = sum }
         }
     }
+    // Bodyguard (Communicant, Trench Pilgrims): a friendly PILGRIM within 1" of the Communicant that is hit (not by an attack that hits several models) may have the
+    // Communicant take the hit and make the Injury Roll in its place.
+    if (!friendly && "PILGRIM" in t.def.keywords && !shielding && !hitsMany(w)) {
+        val bg = models.filter { it.side == t.side && it.id != t.id && it.onTable && it.alive && "bodyguard" in it.def.abilities && near(it, t) }.minByOrNull { cost(it) }
+        if (bg != null && (choosers[t.side]?.bodyguard(this, t, bg, a) ?: autoMeatShield(t, bg))) {
+            note("  Bodyguard: ${name(bg)} takes the hit meant for ${name(t)}")
+            shielding = true
+            val sum = lastHitSum
+            try { return resolveAttackCore(a, w, bg, rng, dive, true, critical) } finally { shielding = false; lastHitSum = sum }
+        }
+    }
     if (a.id == active?.id && w.id == "jaws-of-iron") { act.snapTarget = t.id; note("  Snap Shut: +1 DICE on ${name(a)}'s melee attacks against ${name(t)} this activation") }
     if (w.id == "iron-maiden-flail" && a.crushed) { a.sin++; note("  Crushed Inside: ${name(a)} gains a Sin Marker (${a.sin})") }
     if (w.id == "tormentor-chain" && !friendly) {
@@ -622,6 +634,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         outcome = InjuryOutcome.DOWN; note("  ${name(t)} is a GOLEM: Out of Action becomes Down")
     }
     if (r.outcome == InjuryOutcome.OUT_OF_ACTION && t.devoured != null) release(t, "the Sin Eater was taken Out of Action")
+    if (outcome == InjuryOutcome.OUT_OF_ACTION && mementoMori(t)) { outcome = InjuryOutcome.NO_EFFECT; spellLabel = "MEMENTO MORI: NO EFFECT" }
     if (outcome == InjuryOutcome.OUT_OF_ACTION && resolved.targetHasTough && !t.toughUsed) {
         t.toughUsed = true; outcome = InjuryOutcome.DOWN
         note("  ${name(t)}'s TOUGH turns Out of Action into Down")
@@ -637,6 +650,8 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     if (!friendly && "DEMONIC" in a.def.keywords && sideHas(a.side, "exterminans-omnium") && (a.element == "FIRE" || w.tags.any { it == "FIRE" || it.startsWith("FIRE ") })) {
         a.sin++; note("  Exterminans Omnium: a FIRE attack makes ${name(a)} gain a Sin Marker (${a.sin})")
     }
+    // Anti-Tank Hammer, Dangerous (Rulebook Battlekit): a Melee Attack whose Success Roll succeeds places 1 BLOOD MARKER on its wielder
+    if (w.id == "anti-tank-hammer" && a.alive) { addBlood(a, 1); note("  Dangerous: the Anti-Tank Hammer places a Blood Marker on ${name(a)} (${a.blood})") }
     if (w.id == "assassins-dagger" && (outcome == InjuryOutcome.MINOR_HIT || outcome == InjuryOutcome.DOWN) && a.id == active?.id) act.slashed = true
     when (outcome) {
         InjuryOutcome.NO_EFFECT -> {}
@@ -652,6 +667,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
             if (t.side != a.side) a.enemyKills++
             if ("ELITE" in t.def.keywords) a.eliteKills++
             if (w.kind == WeaponKind.MELEE) a.meleeKillsThisTurn++
+            if (w.kind == WeaponKind.MELEE && t.side == a.side && "whip-of-god" in a.def.abilities) { whipDice[a.side]++; note("  Whip of God: a D6 is set aside (+${whipDice[a.side]} DICE on the next Morale Check)") }
             if (scenario.vpPerTenDucatsTaken) vp[1 - t.side] += (cost(t) + 9) / 10   // friendly-fire losses also score for the opponent
             if (t.side != a.side) {
             if (bloodbath && t.enemyKills > 0) deed(a.side, "Personal Revenge")

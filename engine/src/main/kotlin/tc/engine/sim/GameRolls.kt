@@ -96,15 +96,17 @@ fun GameState.elementalGuard(t: ModelState, fire: Boolean, gas: Boolean): List<P
 }
 
 /** Applies an Injury Table result that did not come from an attack (falls, Dangerous terrain). */
-internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, why: String, armour: Boolean = true, fire: Boolean = false) {
+internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, why: String, armour: Boolean = true, fire: Boolean = false, sumAll: Int = 0) {
     // DANGEROUS TERRAIN (FIRE) (Undo Creation, Wrath): the Injury Roll carries the FIRE Keyword, so an Alchemist's Protection From Harm takes away a die.
     val dice = dice0 + elementalGuard(t, fire, false).sumOf { (label, d) -> note("  ${name(t)}'s $label: $d INJURY DICE"); d }
     val hmod = if (armour) -minOf(3, Resolver.armourOf(data, t.def.key)) else 0
-    val hr = Injury.rollDetailed(dice, false, rng)
+    // Seek Martyrdom (Trench Pilgrims): "rolling 4D6 and adding all 4 dice together"
+    val hr = if (sumAll > 0) tc.engine.dice.Pool.rollDetailed(sumAll, sumAll, tc.engine.dice.Keep.ALL, rng) else Injury.rollDetailed(dice, false, rng)
     val total = hr.sum + hmod
     var outcome = Injury.classify(total)
     val hstep = injuryStep(dice, hmod, false, hr)
     emit("INJURY - ${t.def.name} ($why)", null, t, listOf(hstep), hstep.verdict, hstep.tone)
+    if (outcome == InjuryOutcome.OUT_OF_ACTION && mementoMori(t)) outcome = InjuryOutcome.NO_EFFECT
     if (outcome == InjuryOutcome.OUT_OF_ACTION && Resolver.hasTough(data, t.def.key) && !t.toughUsed) {
         t.toughUsed = true; outcome = InjuryOutcome.DOWN
         note("  ${name(t)}'s TOUGH turns Out of Action into Down")

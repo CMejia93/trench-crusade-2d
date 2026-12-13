@@ -42,7 +42,7 @@ Communicant always has the Cross; Martyrdom Pills not above 32mm (Rulebook p.40)
 ## Fixes outside the faction
 | Rule | Was | Now |
 |---|---|---|
-| Flail/Scourge (Rulebook p.36): +1 DICE | the Sloth variant item had no effect | +1 DICE; Unwieldy (no +1 DICE off-hand) flagged not simulated |
+| Flail/Scourge (Rulebook p.36): +1 DICE | the Sloth variant item had no effect | +1 DICE; Unwieldy (no +1 DICE off-hand) simulated since SIM-2 batch 1 |
 | Weapon Collections (House of Wisdom, Sultanate p.23) | not implemented ("not simulated" note on `wisdom`; the starter prompt said `ironwall`, but the rule is the House of Wisdom's) | `Variant.collections = NA, TP`: one piece from each armoury that the Sultanate Armoury does not sell, with that armoury's restriction; a piece both sell counts for either |
 | Envious Eyes (Court p.29) | New Antioch and Sultanate armouries; Glory items borrowable | adds the Trench Pilgrims armoury; only pieces with a cost in ducats (the Field Shrine, Holy Icon Shield and the like are refused) |
 | Scripture Guardian restriction | read `REQ:` only | reads the faction's own (`reqOf`) |
@@ -52,10 +52,10 @@ Communicant always has the Cross; Martyrdom Pills not above 32mm (Rulebook p.40)
 (Mercenaries pp.8, 10, 11). Witchburner, Mendelist Ammo Monk and Sister of Saint Cosmas: "finish Mercenaries".
 
 ## Not simulated (flagged `UNMODELED`; the warband check warns)
-War Prophet: Laying on of Hands, Loudspeakers, Memento Mori. Communicant: Bodyguard. Castigator: Enforced Orthodoxy, Path of Righteousness, Whip of God.
-Stigmatic Nun: Blessed Stigmata. Ecclesiastic Prisoner: Martyrdom Device (Detonate, Seek Martyrdom), Minenhelm Last Act, Awaited, Mad Dash.
-Anchorite Shrine: Broken on the Wheel (plays with its printed profile). Kit: Punt Gun Overcharge, Anti-Tank Hammer Dangerous, Blessed Icon Talisman,
-Flail/Scourge Unwieldy. Campaign: Resurrection.
+War Prophet: Loudspeakers.
+Anchorite Shrine: Broken on the Wheel (plays with its printed profile). Kit: Punt Gun Overcharge. Campaign: Resurrection.
+SIM-2 batches 1-3 (2026-12-13) simulate Bodyguard, Whip of God, the Blessed Icon Talisman, Memento Mori, Path of Righteousness, Blessed Stigmata, Mad Dash, Anti-Tank Hammer Dangerous, Flail/Scourge Unwieldy,
+Laying on of Hands, Enforced Orthodoxy, the Martyrdom Device (Detonate, Seek Martyrdom), Minenhelm Last Act and Awaited.
 Simulated: REGENERATE 1, STRONG, TOUGH, FEAR, the NEGATE Keywords (Cross, Iron Capirote), Agile (Nun), Feeble Flailing (-1 DICE, cancelled by the
 Minenhelm), IMPERVIOUS (Holy Icon Shield), Molotov Liquid Fire, Warcross IGNORE LONG RANGE, DEADLY and RISKY on the Anchorite's weapons.
 

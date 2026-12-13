@@ -327,6 +327,25 @@ From: APP-28 H1, overnight run 2026-12-13.
 3. Let your turn come and let the AI play. Expect: the panel opens by itself on your turn and shuts while the AI plays.
 4. Turn the option off. Expect: the usual layout.
 
+### SIM-6: Troop Flag as a LEADER
+From: the SIM-6 commit.
+1. A warband whose only LEADER is lost, or with no LEADER-Keyword model, and a Troop Flag bearer: reach a Morale Check. Expect: the check shows +1 DICE while the bearer is not Down.
+2. Knock the bearer Down and reach the next check. Expect: no +1 DICE from it.
+
+### SIM-2 (batches 1-3): Trench Pilgrims rules
+From: the SIM-2 commit.
+1. A Trench Pilgrims game: let the War Prophet be taken Out of Action. Expect: the first time the log says Memento Mori and it stays in play; the second time it goes.
+2. A Stigmatic Nun with Blood Markers activates. Expect: one Blood Marker comes off and one Blessing Marker is placed.
+3. Dash with an Ecclesiastic Prisoner. Expect: the Dash roll shows +1 DICE for Mad Dash.
+4. Dash a Trench Pilgrim within 6" of the Castigator while an enemy is in sight. Expect: it may end the Dash anywhere it can reach, not only toward the enemy.
+5. Fight with an Anti-Tank Hammer and hit. Expect: the wielder gets a Blood Marker.
+6. Activate the War Prophet near a friend with Blood Markers. Expect: Laying on of Hands is offered with its chance; a Success removes 1 marker (3 on a Critical).
+7. With friends Down within 8" of the Castigator, take Enforced Orthodoxy. Expect: a Risky roll with +1 DICE; on a Success they all stand up.
+8. Move a Prisoner with a Martyrdom Device next to enemies and take Detonate. Expect: everyone within 3" in its sight takes an Injury Roll, the Prisoner makes its own 4D6 roll (with a Minenhelm it dies), and Detonate is not offered again.
+9. Let an enemy hit a Trench Pilgrim standing next to your Communicant. Expect: a "Bodyguard" prompt; choosing the Communicant makes the Injury Roll for it.
+10. Give a model a Blessed Icon and fail a Risky roll (a Dash). Expect: a "Blessed Icon" prompt; using it keeps the Activation going; the next failure ends it.
+11. Put the Castigator next to a friend. Expect: the friend is in the Fight list; taking it Out of Action adds +1 DICE to your next Morale Check.
+
 ## G. 3D view
 
 ### APP-19: Switching 3D to 2D

@@ -2002,7 +2002,6 @@
    "tags": [
     "VARIANT-ITEM:sloth",
     "ARMOURY:TP",
-    "UNMODELED",
     "ARMOURY:PROCESSION"
    ],
    "hands": 1,
@@ -2168,7 +2167,6 @@
     "RISKY",
     "ARMOURY:TP",
     "REQ-TP:ELITE",
-    "UNMODELED",
     "ARMOURY:PROCESSION"
    ],
    "effects": [
