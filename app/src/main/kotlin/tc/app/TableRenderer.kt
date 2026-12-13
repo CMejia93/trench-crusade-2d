@@ -292,7 +292,7 @@ class TableRenderer(private val context: Context) {
             if (frames == 0 && fps == 0f) step("first frame")
             play?.let { if (it.t() >= 1f) play = null }
             if (follow != null) tableCam?.let { applyCamera(it) }
-            if (glides.isNotEmpty() || play != null || tilted.isNotEmpty() || flashed.isNotEmpty() || lightOn || sprites.values.any { it.sheet != null }) tableCam?.let { faceCamera(it) }
+            if (glides.isNotEmpty() || play != null || tilted.isNotEmpty() || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty() || sprites.values.any { it.sheet != null }) tableCam?.let { faceCamera(it) }
             if (renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame() }
             frames++
             if (fpsSince == 0L) fpsSince = now
@@ -694,10 +694,65 @@ class TableRenderer(private val context: Context) {
             setTransform(s.entity, t); setTransform(s.ghost, t)
         }
         strikeTouches()
+        flyShots(rx, rz, nx, nz)
         for (e in embers) {
             val (x, y, z) = emberAt[e] ?: continue
             setTransform(e, upright(rx, rz, nx, nz, 0.7f, 0.7f, x.toFloat(), y.toFloat() + 0.05f, z.toFloat()))
         }
+    }
+
+    // APP-42 P1: what flies for the play now running (tc.engine.play.Projectiles), drawn as glowing pictures from a pool, so walls hide them
+    private val shotPool = ArrayList<Pair<Int, MaterialInstance>>()
+    private val shotShown = HashSet<Int>()
+    private var shotPlanFor = -1
+    private var shotPlan: List<tc.engine.play.Projectiles.Shot> = emptyList()
+    private val roundTex by lazy { texture(roundBitmap()) }
+    private fun shotEntity(i: Int): Pair<Int, MaterialInstance> {
+        while (shotPool.size <= i) {
+            val e = EntityManager.get().create()
+            val mi = spriteMat.createInstance().apply { setParameter("tex", roundTex, sampler); setParameter("tint", 1f, 1f, 1f, 1f) }
+            RenderableManager.Builder(1).boundingBox(Box(0f, 0.5f, 0f, 0.6f, 0.6f, 0.6f))
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, quadVb, quadIb).material(0, mi)
+                .castShadows(false).receiveShadows(false).build(engine, e)
+            shotPool += e to mi
+        }
+        return shotPool[i]
+    }
+    private fun flyShots(rx: Float, rz: Float, nx: Float, nz: Float) {
+        val p = play
+        if (p == null) { for (i in shotShown) scene.removeEntity(shotPool[i].first); shotShown.clear(); return }
+        if (shotPlanFor != p.id) {
+            shotPlanFor = p.id
+            shotPlan = runCatching { tc.engine.play.Projectiles.plan(p.motion, playView, p.board, p.ms, p.id) }.getOrDefault(emptyList()).take(MAX_SHOTS)
+        }
+        val ms = (android.os.SystemClock.uptimeMillis() - p.startMs).toInt()
+        val now = HashSet<Int>()
+        for ((i, s) in shotPlan.withIndex()) {
+            // in flight, or the 120 ms flash where a hit lands
+            val pos = tc.engine.play.Projectiles.at(s, ms) ?: if (s.hit && ms in s.landMs..s.landMs + 120) s.to else null
+            if (pos == null) continue
+            val (e, mi) = shotEntity(i)
+            val flash = ms > s.landMs
+            val glow = when (s.kind) { tc.engine.play.Projectiles.Kind.FLAME -> 6f; tc.engine.play.Projectiles.Kind.ORB -> 4f; tc.engine.play.Projectiles.Kind.GRENADE, tc.engine.play.Projectiles.Kind.SHELL -> 1f; else -> 3f } * (if (flash) 1.6f else 1f)
+            mi.setParameter("tint", ((s.colour shr 16) and 255) / 255f * glow, ((s.colour shr 8) and 255) / 255f * glow, (s.colour and 255) / 255f * glow, 1f)
+            // flame puffs grow as they go; streaks (tracer, lash, arrow) are drawn wider than tall
+            val k = ((ms - s.launchMs).toFloat() / (s.landMs - s.launchMs).coerceAtLeast(1)).coerceIn(0f, 1f)
+            val sz = (s.size * (if (s.kind == tc.engine.play.Projectiles.Kind.FLAME) 0.5 + k else 1.0) * (if (flash) 2.5 else 1.0)).toFloat()
+            val wide = when (s.kind) { tc.engine.play.Projectiles.Kind.TRACER -> 3f; tc.engine.play.Projectiles.Kind.LASH, tc.engine.play.Projectiles.Kind.ARROW -> 2f; else -> 1f }
+            setTransform(e, upright(rx, rz, nx, nz, sz * if (flash) 1f else wide, sz, pos.x.toFloat(), (pos.y - sz / 2).toFloat(), pos.z.toFloat()))
+            if (i !in shotShown) scene.addEntity(e)
+            now += i
+        }
+        for (i in shotShown) if (i !in now) scene.removeEntity(shotPool[i].first)
+        shotShown.clear(); shotShown += now
+    }
+    private fun roundBitmap(): Bitmap {
+        val s = 32
+        val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = RadialGradient(s / 2f, s / 2f, s / 2f, intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0x00FFFFFF), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+        android.graphics.Canvas(bmp).drawCircle(s / 2f, s / 2f, s / 2f, paint)
+        return bmp
     }
 
     /**
@@ -865,6 +920,8 @@ class TableRenderer(private val context: Context) {
         engine.destroyTexture(emberTex)
         engine.destroyVertexBuffer(quadVb); engine.destroyIndexBuffer(quadIb)
         engine.destroyEntity(sun); EntityManager.get().destroy(sun)
+        for ((e, mi) in shotPool) { scene.removeEntity(e); engine.destroyEntity(e); EntityManager.get().destroy(e); engine.destroyMaterialInstance(mi) }
+        shotPool.clear()
         if (shell != 0) { scene.removeEntity(shell); engine.destroyEntity(shell); EntityManager.get().destroy(shell); shell = 0 }
         shellMi?.let { engine.destroyMaterialInstance(it) }; shellMi = null
         if (flashLight != 0) { scene.removeEntity(flashLight); engine.destroyEntity(flashLight); EntityManager.get().destroy(flashLight); flashLight = 0 }
@@ -902,6 +959,8 @@ class TableRenderer(private val context: Context) {
         const val INCH = 0.0254
         /** How long a followed shot holds on its landing before the camera goes back (ms). */
         const val HOLD_MS = 700
+        /** APP-42: at most this many projectiles at once (a pooled entity each). */
+        const val MAX_SHOTS = 24
         /** How long a standee glides to its new spot (ns). */
         const val GLIDE_NS = 300_000_000L
         /** How far a Down model leans back (radians): 75°, so it lies on the ground but its picture still shows from a low camera. */

@@ -497,3 +497,9 @@ From: the APP-7 G6/G2 commit.
 2. Fight in melee: the slash, sparks and cracks show at the fighters’ chest height, between them.
 3. Shots and spells show no 2D effect in 3D (those come with APP-42 / APP-43).
 
+### APP-44 (part, APP-42 P0-P1): projectiles in 3D (2026-12-13)
+1. In 3D, shoot with a rifle or pistol: a bright bullet crosses from the shooter to the target and lands as the target recoils; a hit flashes where it lands.
+2. A miss flies past the target and stops at the wall or table edge behind it. A model behind a wall hides the bullet as it passes.
+3. A burst fires several bullets one after another; a shotgun five pellets in a fan; a flamer a stream of growing orange puffs; a grenade or Bombard lobs a dark shell.
+4. A spell on an enemy (a curse, Raining Blood) sends a coloured orb.
+
