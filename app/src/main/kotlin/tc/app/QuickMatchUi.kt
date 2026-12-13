@@ -71,8 +71,8 @@ private fun Briefing(m: QuickMatchSetup, wide: Boolean, onReroll: () -> Unit, on
         Text(m.scenario.name, color = P.gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Text((if (m.scenario.id in m.map.madeFor) "★ " else "") + m.map.name, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         if (m.map.scene.isNotEmpty()) Text(m.map.scene, color = P.ash, fontSize = 12.sp)
-        Text("You: ${m.mine.name.removePrefix("Sample: ")} (${factionOf(data, m.mine) ?: "?"})", color = P.blue, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Text("AI: ${m.theirs.name.removePrefix("Sample: ")} (${factionOf(data, m.theirs) ?: "?"})", color = P.crimson, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text("You: ${m.mine.name.removePrefix("Sample: ")} (${factionName(factionOf(data, m.mine))})", color = P.blue, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text("AI: ${m.theirs.name.removePrefix("Sample: ")} (${factionName(factionOf(data, m.theirs))})", color = P.crimson, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Text("You play from the ${if (m.humanSide == 0) "left" else "right"} edge · AI style ${Settings.style.name} · you deploy your models (⚡ Deploy rest places the others)", color = P.ash, fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TacticalButton("↻ Reroll", onReroll, filled = false)

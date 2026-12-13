@@ -364,16 +364,16 @@ internal fun WarbandPicker(data: tc.engine.data.GameData, all: List<Roster>, duc
 
 @Composable
 private fun FactionFilter(factions: List<String>, current: String?, onPick: (String) -> Unit) {
-    ChipRow(false) { factions.forEach { f -> LobbyChip(f, current == f, { onPick(f) }) } }
+    ChipRow(false) { factions.forEach { f -> LobbyChip(factionName(f), current == f, { onPick(f) }) } }
 }
 
 @Composable
 private fun FactionDropdown(factions: List<String>, current: String?, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Chip((current?.let { "${factionIcon(it)} $it" } ?: "Choose a faction") + "  ▾", current != null, { open = true }, modifier0 = Modifier.minimumInteractiveComponentSize())
+        Chip((current?.let { "${factionIcon(it)} ${factionName(it)}" } ?: "Choose a faction") + "  ▾", current != null, { open = true }, modifier0 = Modifier.minimumInteractiveComponentSize())
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            factions.forEach { f -> DropdownMenuItem(text = { Text("${factionIcon(f)} $f") }, onClick = { open = false; onPick(f) }) }
+            factions.forEach { f -> DropdownMenuItem(text = { Text("${factionIcon(f)} ${factionName(f)}") }, onClick = { open = false; onPick(f) }) }
         }
     }
 }

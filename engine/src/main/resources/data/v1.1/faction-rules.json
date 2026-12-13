@@ -3,6 +3,7 @@
  "factions": {
   "New Antioch": {
    "title": "New Antioch (all warbands)",
+   "name": "The Principality of New Antioch",
    "summary": "700 ducats for a campaign warband. New Antioch warbands are Faithful. These rules apply to every New Antioch warband, variants included.",
    "rules": [
     {
@@ -19,6 +20,7 @@
   },
   "Sultanate": {
    "title": "Sultanate (all warbands)",
+   "name": "The Sultanate of the Iron Wall",
    "summary": "700 ducats for a campaign warband. The Sultanate of the Iron Wall are Faithful.",
    "rules": [
     {
@@ -31,6 +33,7 @@
   },
   "Court": {
    "title": "Court (all warbands)",
+   "name": "The Court of the Seven-Headed Serpent",
    "summary": "700 ducats for a campaign warband. The Court of the Seven-Headed Serpent are Fallen. These rules apply to every Court warband, variants included.",
    "rules": [
     {
@@ -63,6 +66,7 @@
   },
   "Trench Pilgrims": {
    "title": "Trench Pilgrims (all warbands)",
+   "name": "Trench Pilgrims",
    "summary": "700 ducats for a campaign warband. Trench Pilgrims are Faithful and use the PILGRIM Faction Keyword.",
    "rules": [
     {
@@ -75,6 +79,7 @@
   },
   "Procession": {
    "title": "Procession of the Sacred Affliction (all warbands)",
+   "name": "Procession of the Sacred Affliction",
    "summary": "700 ducats for a campaign warband. The Procession of the Sacred Affliction is Faithful and uses the PILGRIM Faction Keyword.",
    "rules": [
     {
@@ -96,6 +101,7 @@
   },
   "Heretic Legions": {
    "title": "Heretic Legions (all warbands)",
+   "name": "Heretic Legions",
    "summary": "700 ducats for a campaign warband. Heretic Legions are Fallen and use the HERETIC Faction Keyword.",
    "rules": [
     {
@@ -117,6 +123,7 @@
   },
   "Heretic Naval Raiders": {
    "title": "Heretic Naval Raiders (all warbands)",
+   "name": "Heretic Naval Raiders",
    "summary": "700 ducats for a campaign warband. Heretic Naval Raiders are Fallen and use the HERETIC Faction Keyword.",
    "rules": [
     {
@@ -148,6 +155,7 @@
   },
   "Black Grail": {
    "title": "Cult of the Black Grail (all warbands)",
+   "name": "The Cult of the Black Grail",
    "summary": "700 ducats for a campaign warband. The Cult of the Black Grail is Fallen and uses the BLACK GRAIL Faction Keyword.",
    "rules": [
     {

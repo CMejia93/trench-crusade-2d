@@ -73,6 +73,9 @@ internal fun kitDiff(data: GameData, key: String): String = wbTokens(key).filter
 }
 
 /** The warband's faction, or null if it is empty. */
+/** A faction key's full name for the screen ("Court" → "The Court of the Seven-Headed Serpent", APP-12). */
+internal fun factionName(f: String?): String = if (f == null) "?" else tc.engine.roster.WarbandRules.displayName(f)
+
 internal fun factionOf(data: GameData, r: Roster): String? = r.models.keys.firstOrNull()?.let { runCatching { data.model(it).faction }.getOrNull() }
 
 /** A readable lineup: "1× Praetor, 2× Hell Knight (+Blind Rage)". */
@@ -361,7 +364,7 @@ internal fun WarbandCard(
             if (badge != null) Pill(badge, P.ash)
             Pill(if (legal) "✔ legal" else "✖ illegal", if (legal) P.moss else P.crimson, filled = legal)
         }
-        Text(listOfNotNull(faction, Variants.byId(r.variant)?.let { variantShort(it) }, "${r.size} models").joinToString(" · "), color = P.ash, fontSize = 12.sp)
+        Text(listOfNotNull(faction?.let { factionName(it) }, Variants.byId(r.variant)?.let { variantShort(it) }, "${r.size} models").joinToString(" · "), color = P.ash, fontSize = 12.sp)
         val gl = remember(r) { Rosters.gloryCost(data, r) }
         val budgetNow = ducats + (vAdj?.budgetAdjust ?: 0); val gloryNow = r.glory + (vAdj?.gloryBonus ?: 0)
         Text("$cost / $budgetNow ◈" + if (gl > 0 || gloryNow > 0) "  ·  $gl / $gloryNow ☼" else "", color = if (cost > budgetNow || gl > gloryNow) P.crimson else P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -468,7 +471,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 data.models.values.map { it.faction }.distinct().forEach { f ->
-                    TacticalButton("${factionIcon(f)}  $f", { chooseFaction = false; editing = null to f }, Modifier.fillMaxWidth(), filled = false)
+                    TacticalButton("${factionIcon(f)}  ${factionName(f)}", { chooseFaction = false; editing = null to f }, Modifier.fillMaxWidth(), filled = false)
                 }
             }
         },
@@ -607,7 +610,7 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                 TacticalButton("💾 $saveLabel", { onSave(live, initial?.name) }, enabled = name.isNotBlank() && live.models.isNotEmpty() && errors.isEmpty())
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${factionIcon(faction)} $faction", color = P.ash, fontSize = 12.sp)
+                Text("${factionIcon(faction)} ${factionName(faction)}", color = P.ash, fontSize = 12.sp)
                 Spacer(Modifier.weight(1f))
                 Text("$total / $budgetNow ◈", color = if (total > budgetNow) P.crimson else P.gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 IconBtn("−", { budget = maxOf(Rosters.MIN_BUDGET, budget - 50) }, size = 32)
