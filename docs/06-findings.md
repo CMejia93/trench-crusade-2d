@@ -12,7 +12,7 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-42, BUILDER-17, SIM-22, RULES-6, MOVE-4, SCENARIOS-3, BUILD-12, TEST-3, DOCS-5.
+Next free: APP-45, BUILDER-17, SIM-22, RULES-6, MOVE-4, SCENARIOS-3, BUILD-12, TEST-3, DOCS-5.
 
 ## Findings
 - **SIM-17** [CODE] (PLAN-CHAIN, SIM-8 at 08b700a): Rapid Redeployment for a human does not offer the model's own cell (it is still standing there), and the AI's Infiltrator placement scores threat and safety but not objectives.
@@ -26,3 +26,5 @@ Next free: APP-42, BUILDER-17, SIM-22, RULES-6, MOVE-4, SCENARIOS-3, BUILD-12, T
 - **DOCS-3** [CODE] (PLAN-CHAIN, BUILD-7 and SIM-12): `01-conventions.md`'s note about the ui-test dependencies is stale since BUILD-7 (change needs Christian's OK); `docs/not-simulated-flags-v1.1.md` still lists Berserker, Loose Formation, Melt Armour and Vanguard Forces, which the engine simulates (read at 6560267).
 - **DOCS-4** [TEAM] (PLAN-CHAIN, APP-36): the APP-36 plan's proposed items (APP-36, APP-37, APP-38) were never moved into 03; APP-36 S0-S4 are done (7b9728e, see the plan's Progress section), S5 is the phone check (APP-38), S6 optional.
 - **APP-41** [TEAM] (art) (PLAN-CHAIN, APP-36 at 7b9728e): the sprite generator writes the Pit Locust's death `gone` event on frame 12 of an 11-frame row (fixed in the imported JSON only); fix it in `tools/sprites/run96.py` before the next bake.
+- **APP-42** [THREAD] (Christian, PLAN-CHAIN thread, 2026-12-13): 3D projectiles for firearms and spells (shots and spell orbs that fly across the 3D table, hidden by walls, landing on `impactAt`). Plan: `docs/plans/2026-12-13-3d-projectiles-and-status-effects.md`.
+- **APP-43** [THREAD] (Christian, PLAN-CHAIN thread, 2026-12-13): show status effects on models (Aim, Blessing, Raining Blood, Black Heart and the rest) as icons, lasting 3D looks and pops. Plan: same file. Phone check for both: APP-44.

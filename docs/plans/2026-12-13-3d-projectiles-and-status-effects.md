@@ -1,0 +1,146 @@
+# 3D projectiles for firearms and spells, and status effects shown on models (plan)
+
+Written against commit 3bcf534 (2026-12-13), asked by Christian in the PLAN-CHAIN thread. No code changed. Two items:
+**APP-42** (projectiles) and **APP-43** (status effects). Lane: APP (`TableRenderer.kt`, `HdBoard.kt`, `Board.kt`, `FxDraw.kt`), with a pure
+engine part in `play/` for each, so the maths is tested on the PC.
+
+## Today (checked on 3bcf534)
+- Each attack reaches the screen as an `Fx` with a `Motion.Strike` (attacker, target, `weaponId` since APP-36, `ranged`, result, `StrikeFx`:
+  `AttackFx` kind, heavy, fire, gas, shots, blast) and each spell or ACTION as a `Motion.Special` (actor, optional target, `SpecialFx`:
+  15 kinds). `FxPose.impactAt(fx)` says when a blow or shot lands, as a part of the animation.
+- **2D** draws shots and spells as flat effects (`FxDraw.drawStrikeFx`, `drawSpecialFx`: tracers, pellets, flame, grenade arc, arrow, spell orb,
+  blessing glow, aim reticle, blood drops ...).
+- **3D** draws no shot at all: standees lunge and recoil (APP-30 A1) and Court models play their sheet rows (APP-36), but nothing crosses
+  the table. APP-30's open phases A2 (2D effects projected over the 3D table through an `FxSpace`, drawn on top of the picture, so not
+  hidden by walls) and A3 (a muzzle or blast light, a hit flash) are the only planned 3D effects.
+- **Status effects** are model and activation state in the engine: `ModelState.blood`, `infection`, `blessing`, `sin`, `sacrament`,
+  `acedia`, `fortified`, `element`, `windActive`, `sandstorm`, `divingBonus`, `bloodFrenzy`, `toughUsed`, `lured` ..., and for the active model
+  `ActState.aimed` (the Aim ACTION, +2 DICE on its next ranged attack, `GameAttacks.kt:91`), `doubled`, `freeSpell`. `ModelView` carries only
+  blood, infection, blessing, sin, tough and `toughUsed`; the screens show them as pills in the unit panel. Nothing marks a model on the
+  map or the table: a Blessing, a Black Heart (cast on the roll, `GameRolls.kt:59`), an Aim or Raining Blood is seen only as a one-off
+  `SpecialFx` and in the log.
+
+## APP-42: projectiles in 3D
+
+### Design
+Real objects in the Filament scene, so walls and terrain hide them as they hide models, and the camera sees them in depth. They are
+**billboards with the existing `sprite.mat`** (unlit, masked, `tint` above 1 glows through the bloom, as the fire embers already do), so no new
+material and no `matc` are needed. Textures are small generated bitmaps (a round glow, a streak, a pellet, an arrow, an orb), made once like
+`emberBitmap()`.
+
+### P0: flight maths (engine, `play/Projectiles.kt`, pure)
+- `Projectiles.plan(motion: Motion, view: ViewState, board: Board, fxMs: Int): List<Shot>`, one `Shot` per thing that flies:
+  `kind` (BULLET, TRACER, PELLET, FLAME, GRENADE, SHELL, ARROW, ORB, LASH), `from`/`to` (V3 in inches: the attacker's muzzle at chest height,
+  `0.6 × Geometry.bodyHeight(baseMm)` above its standing surface, a little towards the target; the target's chest), `launchMs`, `landMs`,
+  `arc` (peak height for thrown and lobbed kinds), `size`, `colour`, and `hit: Boolean`.
+- Kinds from `StrikeFx.kind`: PISTOL, RIFLE, SNIPER → one fast BULLET (SNIPER a long TRACER); BURST → `shots` bullets 60 ms apart; SHOTGUN →
+  5 pellets in a 6° cone; FLAME → a stream of 12 FLAME puffs that grow and fade; GRENADE → GRENADE on an arc (peak 1.5"); SHELL → SHELL on a
+  high arc (peak 4"); ARROW → ARROW on a shallow arc that points along its velocity; SPELL → ORB; LASH → a short LASH streak. A `Motion.Special`
+  with a target gets an ORB coloured by its `SpecialFx` (CURSE violet, BLOOD red, LIGHT white-gold, ELEMENT by element, GAZE green).
+- Timing: `landMs = impactAt(fx) × fxMs`, so the shot lands when the target recoils (and on the frame the APP-36 sheet's `fire` event points
+  at, which is already timed to `impactAt`). Flight time from distance and kind (bullet 25"/s ... shell 8"/s), so `launchMs = landMs - flight`,
+  not earlier than 0 (a very long shot then flies faster).
+- A miss flies past: `to` is moved off the target by a deterministic offset (from the fx id, so a replay looks the same) and carried on
+  until the first wall or the table edge along the line (`Sight` already walks lines through cells); a missed grenade or shell lands on
+  the ground nearby; a scattered BLAST lands where the game put it (the scatter point is in the log today; add it to `Motion.Strike` as
+  `landedAt: Pos?` for SCATTER, set in `blastResolve`/`pointBlast`).
+- `at(shot, ms) → V3?` (null before launch and after landing) and `heading(shot, ms)` for streaks and arrows.
+- `ProjectilesTest`: a rifle shot starts at the attacker's muzzle height and reaches the target's chest exactly at `impactAt`; a burst has
+  `shots` bullets; a grenade's arc peaks halfway; a miss ends at the wall behind the target, not inside it; a shot is never launched before 0;
+  the same fx gives the same plan twice.
+
+### P1: drawing (`TableRenderer`)
+- A pool of projectile entities (say 24) sharing one quad and per-kind textures; each frame, for the play now running, `Projectiles.at`
+  places, orients and scales the live ones: round kinds face the camera; streaks (TRACER, LASH, a bullet's trail) are quads stretched along
+  the velocity and turned about that axis towards the camera; ARROW turns along its velocity.
+- Glow: `tint` above 1 (BULLET 3, FLAME 6, ORB 4) so the bloom lifts them; FLAME puffs grow, redden and fade (`tint.a`).
+- Impact: a 120 ms flash quad at `to` (sparks on a hit, a puff of dust on a miss into the ground or a wall); a BLAST lands with a short
+  expanding ring on the ground (a flat quad with a ring texture) of the blast radius.
+- Lights: reuse APP-30 A3's single pooled point light: at the muzzle on launch, at the impact for BLAST, FLAME and fire spells. If A3 is not
+  done yet, P1 adds that light here and A3 shrinks to the hit flash.
+- Cost: at most ~24 transforms per frame during a shot, nothing at rest.
+
+### P2: 2D parity (optional, small)
+- 2D already draws its own tracers; only switch its timing to `Projectiles.plan` (`launchMs`, `landMs`, miss end) so both views agree. No new
+  look in 2D.
+
+### How it fits APP-30
+- APP-30 A2 (2D effects projected over the 3D picture) keeps only ground marks (footprints, charge dust, auras) and melee swings; the ranged
+  and spell parts of A2 are replaced by APP-42 (real 3D, hidden by walls). APP-30's backlog line should say so when APP-42 is planned in.
+
+## APP-43: status effects on models
+
+### Design
+One engine list of what is on each model now, and two ways to show it: **a row of small icons above the model** (2D token and 3D standee)
+and **a lasting look on the model itself** for the strongest effects (a glow, a ground aura, drips), plus a short pop when an effect is gained
+or lost. The unit panel lists the same effects with their rule text.
+
+### E0: the effect list (engine, `play/StatusEffects.kt`, pure)
+- `data class StatusEffect(val id: String, val label: String, val kind: BUFF | DEBUFF | MARKER, val count: Int = 0, val until: GAME | TURN |
+  ACTIVATION | NEXT_ROLL | NEXT_SHOT, val source: String, val ruleId: String?)`.
+- `StatusEffects.of(g: GameState, m: ModelState, humanSide: Int): List<StatusEffect>`, from the engine's own state, first group:
+  - Markers: Blood (`blood`, DEBUFF, count; covers Raining Blood, Rend the World, Dangerous ground), Infection (`infection`), Blessing
+    (`blessing`, BUFF, count; the priest's blessings), Sin (`sin`, MARKER).
+  - Aim (`act.aimed` on the active model, BUFF, NEXT_SHOT, "+2 DICE on its next ranged attack").
+  - Black Heart: armed for the next roll (`InteractiveSession.blackHeartNext` for your side; the AI decides at the roll, so its models show
+    nothing until it is cast) and the cast itself as a pop.
+  - Blessings that last: Ammunition Sacrament (`sacrament`, `sacramentLive`), Charm of Acedia (`acedia`), fortified, Blood Frenzy, Diving
+    Charge bonus (`divingBonus`), Element and Wind (`element`, `windActive`), Sandstorm, Lured (`lured`), TOUGH spent (`toughUsed`).
+  - Auras a model is inside (Aura of Wrath and the other Sin auras, a Trench Cleric's Onward Christian Soldiers): from the same helpers the
+    resolver uses (`hitParts` of `attackContext`), listed on the models they affect, BUFF or DEBUFF by side.
+- `ModelView.effects: List<StatusEffect>` filled in `snapshot()`.
+- `StatusEffectsTest`: after Raining Blood the targets list Blood 1; after an Aim ACTION the active model lists Aim until its shot, then not;
+  a Blessing Marker shows and goes when spent; Black Heart armed shows only on your model; every effect has rule text in `rule-info.json`
+  or `item-info.json` (like `ModelProfileTest` does for abilities).
+
+### E1: icons (2D map and 3D table)
+- One small icon per effect id (drawn in Compose: a drop, a halo, a crosshair, a heart, a skull ...), with the count for markers, coloured
+  by kind (buff gold-green, debuff red, marker grey). At most 4 icons per model, buffs first; "+n" for the rest.
+- 2D: a row just above the token (`Board.kt`; today the ☣ infection pill is only in the unit panel). 3D: the same row projected above the standee's head
+  through `TableCamera.project` in the Compose layer that draws the rings (the APP-30 A2 approach for a few points, cheap), hidden while the
+  model is hidden behind a wall (its silhouette is showing).
+- A setting "Effect icons: all / mine / off" under Options.
+
+### E2: lasting looks and pops (3D)
+- Lasting: Blessing → a soft gold glow under the standee (a ground aura quad, `tint` 2); Blood 3+ → slow red drips (2-3 pooled particles);
+  Aim → a thin crosshair ring on the ground in front of the model; Black Heart armed → a dark red pulse at the chest; Acedia / Sin auras →
+  a faint coloured ring of the aura's radius while the model is selected.
+- Pops: when an effect appears or its count goes up, a 600 ms rising icon over the model ("+1 ✚", "+1 🩸", "AIM"); when it ends, the icon
+  fades. Driven by diffing `effects` between snapshots, so every way of gaining an effect gets one without new engine hooks.
+- 2D gets the same pops (Compose), not the lasting looks (the icons are enough on a flat map).
+
+### E3: the unit panel
+- The unit panel's pills become the effect list: icon, label, count, how long it lasts ("until its next shot", "this Turn") and a tap for
+  the rule text (`InfoRule`).
+
+## Tests and checks
+- Engine: `ProjectilesTest`, `StatusEffectsTest`; quick suite and the slow classes.
+- Phone (07, one section each): a rifle shot behind a wall is hidden by it; a burst fires its shots one after another; a grenade arcs and
+  lands with a ring; a miss flies past and stops at the wall; spells fly as coloured orbs; after Raining Blood the targets show a drop icon
+  with 1; an Aim shows a crosshair until the shot; a Blessing shows a gold glow and its count; fps during a burst within ~10% of idle on the
+  2 GB phone.
+
+## Sizes
+| Phase | Days |
+|---|---|
+| P0 flight maths + `landedAt` for SCATTER + tests | 1 |
+| P1 Filament projectiles, impacts, light | 1.5 |
+| P2 2D timing parity (optional) | 0.25 |
+| E0 effect list + `ModelView.effects` + tests | 1 |
+| E1 icons in 2D and 3D, setting | 1 |
+| E2 lasting looks and pops | 1 |
+| E3 unit panel list | 0.5 |
+About 6 days in all: APP-42 about 2.75, APP-43 about 3.5. Both `[THREAD]`; they share nothing but the pooled light, so they can run in
+parallel threads.
+
+## Open points for Christian
+- Which effects get a lasting look in 3D (E2) beyond Blessing, Blood, Aim and Black Heart: the list above is a proposal.
+- Whether the AI's armed Black Heart should be shown (the AI decides at the roll today, so there is nothing to show before it).
+
+## Proposed backlog items
+- **APP-42** [THREAD] (after APP-36; replaces the ranged and spell parts of APP-30 A2): 3D projectiles for firearms and spells:
+  `play/Projectiles.kt` flight plans timed to `impactAt` (+ `ProjectilesTest`), misses that stop at walls, SCATTER landing point in the motion,
+  pooled glowing billboards in Filament with impacts and a muzzle/blast light: `docs/plans/2026-12-13-3d-projectiles-and-status-effects.md`.
+- **APP-43** [THREAD] (also SIM): status effects on models: `play/StatusEffects.kt` and `ModelView.effects` (+ `StatusEffectsTest`), icons over
+  tokens and standees, lasting 3D looks for Blessing, Blood, Aim and Black Heart, gain/loss pops, the unit panel list: same plan.
+- **APP-44** [PHONE] (for `07-phone-tests.md`): the phone checks above, after APP-42 and APP-43.
