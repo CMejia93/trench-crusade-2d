@@ -1,7 +1,7 @@
 # APP-7: what the attack preview still leaves out (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lanes: SIM (`sim/Areas.kt`, odds) then APP (draw it).
-Inventory: `docs/odds-and-area-preview-v1.1.md` (commit120 result, "Still missing").
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lanes: SIM (`sim/Areas.kt`, odds) then APP (draw it).
+Inventory: `docs/odds-and-area-preview-v1.1.md` (commit120 result, "Still missing"). Checked again 2026-12-13 against 71a9dd9 (after the overnight run): SIM-10 and APP-6 are done (ee11a96, 1af346b): a human can now aim Rend the World, a Grenade Launcher or a Bombard at a point, with a preview of what it catches; G5 below is now only about choosing Raining Blood's targets and Rend the World's dice pairing.
 
 ## The gaps, one by one
 | # | Gap | Why it matters | Approach | Size |
@@ -10,7 +10,7 @@ Inventory: `docs/odds-and-area-preview-v1.1.md` (commit120 result, "Still missin
 | G2 | **AUTOMATIC later targets** (later attacks may switch to a model within 6") | Only the first target's odds show | The engine already picks; expose the pick order: `automaticPlan(attack) → List<(target, odds)>` and show each shot's target and chance as rows. Optional later: let the player choose (needs a prompt, like Raining Blood below) | 0.5 day |
 | G3 | **Lance of Asmoday, New Sensations** (on a Critical, enemies within 2" of the target go Down) | Area not drawn | Add an `Area` with role `ON_CRITICAL` (2" from the target, enemies only) and P(Critical) as its chance; draw it with a lighter tint and "on a Critical" in the legend | 2 hours |
 | G4 | **Slavemaster command with a BLAST weapon** | Attack shown, area not | `castArea` for the Slavemaster command calls `weaponArea` of the Yoke Fiend's weapon from the Fiend's spot | 2 hours |
-| G5 | **Raining Blood / Rend the World**: the engine picks (nearest N enemies; the pairing of dice) and the player cannot choose | A human loses a real choice | A prompt (choice screen, `[decide]` per 01 rule "if a rule needs a screen, tell me first"): Raining Blood: tap N enemies within 18" (the default selection is today's pick, so one tap confirms); Rend the World: assign the dice to the touched models, default as today. Engine hooks in the chooser like `evadeTo` | 1 day |
+| G5 | **Raining Blood / Rend the World**: the engine picks (nearest N enemies; the pairing of dice) and the player cannot choose | A human loses a real choice | A prompt (choice screen, `[decide]` per 01 rule "if a rule needs a screen, tell me first"): Raining Blood: tap N enemies within 18" (the default selection is today's pick, so one tap confirms); Rend the World (the line is now aimed by the player, APP-6): assign the dice to the touched models, default as today. Engine hooks in the chooser like `evadeTo` | 1 day |
 | G6 | **Table choices not in the headline chance** (Blessing Markers, Black Heart, Taedium Operandi; Blood Markers the opponent may spend) | The chance shown assumes none spent | Under the headline, one line per choice: "With 1 Blessing Marker: 71%", "If the opponent spends 2 Blood Markers: 48%". Uses the same resolver contexts the prompts already use (`SpendBlessingOnRoll` already computes `chances`). Headline stays "as is" | 0.5 day |
 
 ## Order

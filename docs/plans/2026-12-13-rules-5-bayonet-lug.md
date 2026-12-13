@@ -1,6 +1,6 @@
 # RULES-5: every faction checks that a Bayonet has a weapon with a Bayonet Lug (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: RULES (`roster/Roster.kt`).
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: RULES (`roster/Roster.kt`).
 
 ## Today
 - The Bayonet (`weapons.json`: `NEEDS:BAYONET LUG`, sold by NA, SULTANATE, TP, PROCESSION, HL, NAVAL, GRAIL armouries) needs another weapon

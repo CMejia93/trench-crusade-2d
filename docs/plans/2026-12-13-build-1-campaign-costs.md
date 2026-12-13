@@ -1,7 +1,7 @@
 # BUILD-1: Quartermaster costs and the other campaign-only rules (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: BUILDER + RULES. Note: the backlog tags it BUILD-1 but it
-is a campaign rule, not a build task; the working thread may want to rename it (e.g. CAMPAIGN-1).
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: BUILDER + RULES. Note: the backlog tags it BUILD-1 but it
+is a campaign rule, not a build task. IDs are never renumbered (01), so it keeps BUILD-1; mark the campaign items with "(campaign)" in 06 instead of a new prefix.
 
 ## The item
 Court p.6: a model that gains a Goetic Power in the Quartermaster Step (campaign) pays **+1 Glory per model**.
@@ -31,6 +31,6 @@ campaign", Scars/Experience/Promotions in general, Glory bank (`glory-bank` is e
 Step 1: 30 min, `[CODE]`. Step 2: a separate planning conversation (`[TEAM]`). Step 3: part of the campaign work.
 
 ## Proposed backlog change
-- **BUILD-1** → rename **CAMPAIGN-1** [TEAM]: no campaign mode exists, so the Quartermaster +1 Glory cannot be charged yet; pin
+- **BUILD-1** [TEAM] (keeps its ID; campaign items marked "(campaign)" in 06): no campaign mode exists, so the Quartermaster +1 Glory cannot be charged yet; pin
   `quartermasterGlory` with a test now and gather all campaign-only rules under one CAMPAIGN group; decide whether to plan a campaign mode:
   `docs/plans/2026-12-13-build-1-campaign-costs.md`.

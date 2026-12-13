@@ -1,6 +1,6 @@
 # BUILDER-9: variant price changes in each model's own price, not just the total (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: BUILDER (engine `roster/`, app `Builder.kt`, session).
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: BUILDER (engine `roster/`, app `Builder.kt`, session).
 
 ## Today
 - Variant prices: `Variant.kitCost` (Prussia Incendiary Grenade 15; Claymore Smiths Great Sword/Axe 7; others), `modelPrice` (per entry,

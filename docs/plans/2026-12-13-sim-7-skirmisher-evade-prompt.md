@@ -1,6 +1,6 @@
 # SIM-7: let a human player decide SKIRMISHER evades (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lanes: SIM (session prompt) + APP (screen).
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lanes: SIM (session prompt) + APP (screen).
 Per 01: "If a rule needs a screen for a human player's choice, tell me before building it": **screen approved by Christian 2026-12-13.**
 
 ## Rule (Keywords Glossary, SKIRMISHER; `docs/rules-audit-v1.1.md`)

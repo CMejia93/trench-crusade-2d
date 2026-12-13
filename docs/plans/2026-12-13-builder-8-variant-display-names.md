@@ -1,7 +1,7 @@
 # BUILDER-8: variant names for renamed entries (Hauptmann, Stosstruppen, Prussian Yeomen) (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: BUILDER (engine `roster/Variants.kt`; app and the session
-use the result). Similar in shape to APP-12 (faction full names); do it after APP-12 so both use one naming helper.
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: BUILDER (engine `roster/Variants.kt`; app and the session
+use the result). APP-12 is done (4de5b71: `WarbandRules.displayName(faction)`, `FactionNameTest`): put the model helper next to it so names come from one place. Checked again 2026-12-13 against 71a9dd9 (after the overnight run).
 
 ## Today
 - Free State of Prussia (`Variants.kt:154`) is a New Antioch variant that reuses New Antioch entries: the book calls the Lieutenant a
@@ -31,6 +31,6 @@ use the result). Similar in shape to APP-12 (faction full names); do it after AP
 About half a day. `[THREAD]` (touches engine, session and app).
 
 ## Proposed backlog change
-- **BUILDER-8** [THREAD] (after APP-12): `Variant.renames` + `Rosters.displayName`, `Warband.variant` so games and logs use Hauptmann,
+- **BUILDER-8** [THREAD] (APP-12 done): `Variant.renames` + `Rosters.displayName`, `Warband.variant` so games and logs use Hauptmann,
   Stosstruppen, Prussian Yeomen; check other variants for renamed entries:
   `docs/plans/2026-12-13-builder-8-variant-display-names.md`.

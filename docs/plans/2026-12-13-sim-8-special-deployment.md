@@ -1,6 +1,6 @@
 # SIM-8: AI placement of Infiltrators / Assassins, and Rapid Redeployment for a human (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lanes: SIM (AI, `sim/Deployment.kt`) + APP (human redeploy).
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lanes: SIM (AI, `sim/Deployment.kt`) + APP (human redeploy).
 
 ## Today (`sim/Deployment.kt`)
 - **INFILTRATOR** (Rulebook 1.1): placed after everyone else, anywhere out of Line of Sight of every deployed enemy and at least 8" from

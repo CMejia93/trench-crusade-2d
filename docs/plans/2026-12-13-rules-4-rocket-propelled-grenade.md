@@ -1,6 +1,6 @@
 # RULES-4: is the Rocket-Propelled Grenade a Ranged Weapon for "no Ranged Weapons" models? (decided: Equipment everywhere)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: RULES. **Decided by Christian 2026-12-13: Option A, the RPG is Equipment everywhere.**
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: RULES. **Decided by Christian 2026-12-13: Option A, the RPG is Equipment everywhere.**
 
 ## The text
 - **Rulebook p.73, Rocket-Propelled Grenade, Disposable Rocket:** "A Rocket-Propelled Grenade is **a piece of Equipment** that can be used

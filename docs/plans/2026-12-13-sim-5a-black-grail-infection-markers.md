@@ -1,6 +1,6 @@
 # SIM-5 (Black Grail) and SIM-6 (INFECTION MARKERS): simulate the Cult of the Black Grail (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: SIM (large; also touches odds, AI, app markers).
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: SIM (large; also touches odds, AI, app markers).
 Sources: Rulebook p.26 (INFECTION MARKERS keyword: "causes INFECTION MARKERS instead of BLOOD MARKERS … see Infection Markers in the Black
 Grail Warband Compendium"), Rulebook p.45/48/79 (skills and scenario text that mention them), `docs/black-grail-audit-v1.1.md` (summary: placed
 like BLOOD MARKERS, spread at Activation, spent like BLOOD MARKERS), rule texts in `rule-info.json` / `item-info.json`.

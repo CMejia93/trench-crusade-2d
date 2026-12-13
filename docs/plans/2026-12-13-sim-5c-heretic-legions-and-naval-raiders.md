@@ -1,6 +1,6 @@
 # SIM-5 (Heretic Legions and Heretic Naval Raiders): simulate their remaining rules (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: SIM. Sources: `docs/heretic-legions-audit-v1.1.md`,
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: SIM. Sources: `docs/heretic-legions-audit-v1.1.md`,
 `docs/naval-raiders-audit-v1.1.md`, 02 Known gaps, texts in the data. Both factions share the Heretic Priest's Puppet Master and the
 Levitate / Leviathan Bell pattern; one plan, two batches.
 

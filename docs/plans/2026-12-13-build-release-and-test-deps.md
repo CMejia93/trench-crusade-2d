@@ -1,6 +1,6 @@
 # BUILD-2, BUILD-3, BUILD-7: Windows one-command build, versions, signed release, update check, app test dependencies (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: BUILD (Gradle files, CI workflows; no game logic).
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: BUILD (Gradle files, CI workflows; no game logic).
 Keystore rule from the project: **Christian creates and holds any signing keystore; never stored or committed** (`.gitignore` already
 excludes `*.jks`, `*.keystore`, `keystore.properties`).
 

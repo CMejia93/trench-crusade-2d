@@ -1,6 +1,6 @@
 # BUILDER-7: show kit that is blocked for now (greyed, with the reason), and an engine "repair to this variant" (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: BUILDER (engine `roster/`, app `Builder.kt`).
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: BUILDER (engine `roster/`, app `Builder.kt`).
 Backlog marked it `[TEAM]` (design). **Design approved by Christian 2026-12-13.**
 
 ## Today

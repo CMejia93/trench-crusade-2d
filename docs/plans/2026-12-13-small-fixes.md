@@ -1,6 +1,6 @@
 # Small fixes: TEST-1, RULES-2, BUILD-6, SIM-9 (plan)
 
-Written against commit 9f8298d (2026-12-12; the PC was offline on 2026-12-13, so no newer commit was checked). No code changed.
+Written against commit 9f8298d; checked again 2026-12-13 against 71a9dd9 (after the overnight run): still open, line numbers updated. No code changed.
 Four items too small for a plan each. One `[CODE]` session of about 2 hours can do all four; each is its own commit.
 
 ## TEST-1: golden map test fails on Windows (CRLF)
@@ -27,7 +27,7 @@ Four items too small for a plan each. One `[CODE]` session of about 2 hours can 
 1. `ExperimentalSerializationApi` at `roster/TrenchCompanionExport.kt:~49`: `Json { prettyPrint = true; prettyPrintIndent = "  " }`.
    `prettyPrintIndent` is experimental. Either add `@OptIn(ExperimentalSerializationApi::class)` to the function, or drop the custom indent
    (the default is 4 spaces; Trench Companion reads either). Prefer the opt-in: the file format stays byte-identical to existing exports.
-2. Unchecked cast in `InteractiveSession.kt` (line moved several times; today around `:812`, `WrackWithPain`): `ask(...) as Pair<Int, Int>`.
+2. Unchecked cast in `InteractiveSession.kt` (line moved several times; at 71a9dd9 around `:944`, `WrackWithPain`): `ask(...) as Pair<Int, Int>`.
    Replace with a typed helper so no cast is unchecked:
    ```kotlin
    private inline fun <reified T> askAs(p: Prompt, crossinline ok: (T) -> Boolean): T =

@@ -1,6 +1,6 @@
 # TEST-2: `FullGameStressTest` leaves skirmish games unfinished (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: SIM (tests only, unless step 3 finds a real hang).
+Written against commit 9f8298d; checked again 2026-12-13 against 71a9dd9 (after the overnight run): `FullGameStressTest` still sets `pace = 0.0` without `endPauseMs = 0`. No code changed. Lane: SIM (tests only, unless step 3 finds a real hang).
 
 ## Symptom (backlog TEST-2)
 The slow `FullGameStressTest` ("random human play against the AI never throws",

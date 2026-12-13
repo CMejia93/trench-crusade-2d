@@ -1,7 +1,7 @@
 # MOVE-2: put a model down anywhere on the ¼" lattice, not only on one spot per cell (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: SIM (engine `sim/`, `play/`), then APP (ghost base).
-Backlog: "if wanted". Do after MOVE-3 (sandbags / squeezing plan), which changes the same clearance code.
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: SIM (engine `sim/`, `play/`), then APP (ghost base).
+Backlog: "if wanted". MOVE-3 is done (0e7866b): reuse its `ClearanceMap.passesBetween(from, to)` and `Board.standableAt` / `Look.standable` for the last leg to a point. Checked again 2026-12-13 against 71a9dd9 (after the overnight run).
 
 ## Today (`docs/tabletop-movement-v1.1.md`)
 - Bases stand at real points (`ModelState.at: Pt`, ¼" `Geometry.LATTICE`), but **actions are cell based**: `Action.Move(to: Pos)`,
@@ -16,7 +16,7 @@ Backlog: "if wanted". Do after MOVE-3 (sandbags / squeezing plan), which changes
    (or the base's spot rule picks it if null, so the AI and every existing caller are unchanged).
 2. **Reach of a point:** the search is per cell and gives the route to the cell's spot. For a point `p` in cell `c`: legal if
    `canStop(p)`, no base overlap, and **route length to `p` ≤ allowance**, where the route is the cell's route with its last leg re-aimed at
-   `p` (`last vertex → p`, clearance checked along the leg with MOVE-3's segment test). `GameState.reachAt(m, p, mode): Double?`
+   `p` (`last vertex → p`, clearance checked along the leg with MOVE-3's segment test, the same sampling `passesBetween` uses). `GameState.reachAt(m, p, mode): Double?`
    (length or null). One function used by validation, the ghost and the ruler.
 3. **Snap:** `InteractiveSession.snapMove(m, pt)` → the nearest legal lattice point to a finger position (search the lattice spots of the
    touched cell and its neighbours: at most 9 × 16 = 144 checks, each a disc test, fine per drag frame at 60 Hz… throttle to every 30 ms).
@@ -38,5 +38,5 @@ Backlog: "if wanted". Do after MOVE-3 (sandbags / squeezing plan), which changes
 Engine 1.5 days; session + app 1 day. `[THREAD]`.
 
 ## Proposed backlog change
-- **MOVE-2** [THREAD] (after MOVE-3): optional `at: Pt` on Move/Dash/Retreat/Deploy, `reachAt` for a point, ¼" ghost snapping while
+- **MOVE-2** [THREAD] (MOVE-3 done): optional `at: Pt` on Move/Dash/Retreat/Deploy, `reachAt` for a point, ¼" ghost snapping while
   dragging; AI unchanged: `docs/plans/2026-12-13-move-2-finer-standing-spots.md`.

@@ -1,6 +1,6 @@
 # SIM-5 (Procession of the Sacred Affliction and Saint Methodius): simulate their remaining rules (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: SIM. Sources: `docs/procession-audit-v1.1.md`,
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: SIM. Sources: `docs/procession-audit-v1.1.md`,
 `docs/trench-pilgrims-audit-v1.1.md` (Saint Methodius), 02 Known gaps, texts in the data. Do **after SIM-2**: most Procession rules are the
 Trench Pilgrims ones by another name, implemented once by ability id.
 

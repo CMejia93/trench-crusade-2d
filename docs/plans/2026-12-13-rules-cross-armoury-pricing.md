@@ -1,6 +1,6 @@
 # RULES-1 and RULES-3: kit borrowed from another armoury, priced at that armoury's price (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: RULES (engine `roster/`, `data/`; Builder follows).
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: RULES (engine `roster/`, `data/`; Builder follows).
 
 ## The rules that borrow
 | Rule | Book | Borrows from | Today |

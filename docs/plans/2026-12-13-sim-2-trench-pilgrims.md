@@ -1,6 +1,6 @@
 # SIM-2: simulate the Trench Pilgrims rules still marked "not simulated" (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: SIM (engine `sim/`, `play/`; prompts need a screen: listed).
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: SIM (engine `sim/`, `play/`; prompts need a screen: listed).
 Source: `docs/trench-pilgrims-audit-v1.1.md`, rule texts in `rule-info.json` / `item-info.json` (from the Trench Pilgrims compendium V1.1).
 Rule of the lane: write each rule from the book text first, test with `ScriptedRng` (exact rolls) / `SeededRng` (statistics), keep the AI's
 odds in step with the resolver, remove the "not simulated" flag and keep `WarbandRulesTest` passing.

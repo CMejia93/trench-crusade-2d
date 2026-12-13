@@ -1,6 +1,6 @@
 # SIM-6 (general gaps) and the other factions' leftovers: Shaken rolls, Troop Flag LEADER, Patrons, and what no item covers yet (plan)
 
-Written against commit 9f8298d (PC offline on 2026-12-13). No code changed. Lane: SIM. INFECTION MARKERS (also in SIM-6) are planned in
+Written against commit 9f8298d; checked again against 71a9dd9 (2026-12-13, after the overnight run): still current. No code changed. Lane: SIM. INFECTION MARKERS (also in SIM-6) are planned in
 `2026-12-13-sim-5a-black-grail-infection-markers.md`.
 
 ## 1. Shaken warband: Success Rolls Risky (02, General)
