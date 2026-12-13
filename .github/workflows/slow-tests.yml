@@ -1,0 +1,37 @@
+# BUILD-8: the whole engine suite, slow whole-game tests included (`:engine:testAll`). Manual only, to save Actions minutes:
+# GitHub > Actions > "Slow tests" > Run workflow.
+name: Slow tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-all:
+    name: All engine tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: All engine tests
+        run: ./gradlew :engine:testAll --continue
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          { echo '### All engine tests'; echo '```'; python3 tools/testsum.py --slowest 10 || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload test report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-report-all-${{ github.sha }}
+          path: |
+            engine/build/reports/tests/testAll/
+            engine/build/test-results/testAll/
+          retention-days: 14
