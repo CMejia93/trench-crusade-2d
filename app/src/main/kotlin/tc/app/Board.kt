@@ -79,6 +79,17 @@ private fun DrawScope.poly(color: Color, x: Float, y: Float, s: Float, vararg pt
     drawPath(path, color, style = style)
 }
 
+/** A cover marker over a model (APP-23): 🛡 on gold = in cover from the threat, 👁 on red = it sees the model in the open. */
+internal fun DrawScope.coverBadge(inCover: Boolean, at: Offset, size: Float) {
+    val ring = if (inCover) P.gold else Color(0xFFFF6B5E)
+    drawCircle(if (inCover) Color(0xEE2A2208) else Color(0xEE2A0A08), size, at)
+    drawCircle(ring, size, at, style = Stroke(1.5f.dp.toPx()))
+    drawIntoCanvas {
+        val p = Paint().apply { isAntiAlias = true; textAlign = Paint.Align.CENTER; textSize = size * 1.15f }
+        it.nativeCanvas.drawText(if (inCover) "🛡" else "👁", at.x, at.y + size * 0.42f, p)
+    }
+}
+
 internal fun DrawScope.text(paint: Paint, str: String, x: Float, y: Float, size: Float, color: Color) {
     paint.textSize = size; paint.color = color.toArgb()
     drawIntoCanvas { it.nativeCanvas.drawText(str, x, y, paint) }
@@ -471,6 +482,8 @@ private val RETICLE_TICKS = listOf(0f to -1f, 0f to 1f, -1f to 0f, 1f to 0f)
 private fun DrawScope.drawTokens(
     view: ViewState, c: Float, paint: Paint, pulse: Float, attackable: Set<Int>, armed: Int?,
     fx: Fx? = null, t: Float = 1f, preview: Int? = null,
+    /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */
+    cover: Map<Int, Boolean> = emptyMap(),
 ) {
     val anim = if (fx != null && t < 1f) fx.motion else null
     val r = c * 0.38f
@@ -541,6 +554,7 @@ private fun DrawScope.drawTokens(
             drawLine(P.moss, Offset(bx - k, by), Offset(bx - k * 0.2f, by + k * 0.8f), 2.dp.toPx())
             drawLine(P.moss, Offset(bx - k * 0.2f, by + k * 0.8f), Offset(bx + k, by - k * 0.7f), 2.dp.toPx())
         }
+        cover[m.id]?.let { coverBadge(it, Offset(cx - r * 0.8f, cy - r * 0.8f), maxOf(c * 0.2f, 9.dp.toPx())) }
         if (m.id == armed) {   // dashed targeting reticle with tick marks
             val rr = r + 6.dp.toPx()
             drawCircle(Color(0xFFFF6B5E), rr, Offset(cx, cy), style = Stroke(2.dp.toPx(), pathEffect = DASH_RETICLE))
@@ -634,6 +648,8 @@ internal fun BoardPane(
     drag: DragCtl? = null,
     /** When [fx] started (SystemClock.uptimeMillis): a pane that appears while it plays resumes it instead of replaying it (APP-18). */
     fxStart: Long? = null,
+    /** Cover markers by model id (APP-23). */
+    cover: Map<Int, Boolean> = emptyMap(),
 ) {
     val progress = remember { Animatable(1f) }
     // how far [fx] has got: null once it has ended (a pane created after it ends plays nothing)
@@ -830,7 +846,7 @@ internal fun BoardPane(
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 val still = fx == null || progress.value >= 1f
                 if (area != null && still) drawAreaGround(area, base)
-                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, progress.value, previewId)
+                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, progress.value, previewId, cover)
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
                 drag?.ghost?.let { g -> drawGhost(g, view.models.firstOrNull { it.id == drag.from }, base) }

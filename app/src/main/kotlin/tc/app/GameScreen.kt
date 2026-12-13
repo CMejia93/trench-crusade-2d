@@ -182,6 +182,25 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val options = if (prompt is Prompt.PickAction) prompt.shoots + prompt.fights + prompt.charges else emptyList()
     val armedOption = options.firstOrNull { it.action == armed }
     val armedTarget = options.firstOrNull { it.action == armed }?.targetId ?: (armed as? Action.Cast)?.targetId?.takeIf { it >= 0 }
+    // Cover markers (APP-23), relative to the threat at the moment it matters: (A) a move being planned: each enemy that would see the
+    // destination, 🛡 when it is in cover from it, 👁 when in the open; (B) an attack aimed: 🛡 on a target in cover; (C) otherwise, with the option
+    // on, each enemy the active model sees, against it (during the AI's turn: your models against the AI's active one).
+    val planTo: Pos? = when (val a = pendingMove?.action) { is Action.Move -> a.to; is Action.Dash -> a.to; is Action.Retreat -> a.to; else -> null } ?: ghost?.to
+    val planCover: List<tc.engine.play.CoverMark>? = remember(prompt, planTo) {
+        val pa = prompt as? Prompt.PickAction
+        if (pa == null || planTo == null) null else runCatching { s.coverFrom(pa.active.id, planTo) }.getOrNull()
+    }
+    val coverMap: Map<Int, Boolean> = when {
+        // while a model moves the marks are stale; during the AI's activation hold, attacks and ACTIONs they stay (your models against the actor)
+        play?.fx?.motion is tc.engine.sim.Motion.Travel -> emptyMap()
+        planCover != null -> planCover.filter { it.sees }.associate { it.otherId to it.inCover }
+        armedOption?.targetId != null -> if (armedOption.cover) mapOf(armedOption.targetId!! to true) else emptyMap()
+        Settings.showCover && view.activeId != null -> view.coverMarks.mapValues { it.value.inCover }
+        else -> emptyMap()
+    }
+    val coverNote: String? = planCover?.filter { it.sees }?.let { seen ->
+        if (seen.isEmpty()) "🛡 No enemy can see this spot" else "🛡 In cover from ${seen.count { it.inCover }} of ${seen.size} ${if (seen.size == 1) "enemy that sees" else "enemies that see"} it"
+    }
     // the targets of the spell being cast are marked on the map like the targets of an attack
     val castTargets: Set<Int> = if (prompt is Prompt.PickAction && castSpell != null) prompt.casts.filter { it.action.spell == castSpell }.mapNotNull { it.action.targetId.takeIf { id -> id >= 0 } }.toSet() else emptySet()
     val attackable: Set<Int> = if (preview != null) preview.shoot.keys + preview.charge + preview.melee else options.mapNotNull { it.targetId }.toSet() + castTargets
@@ -374,11 +393,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             else DragCtl(pa.active.id, ghost, onMove = { x, y -> placeGhost(pa, mm, x, y) }, onEnd = { if (lifted) { lifted = false; tapNote = "" } }, held = lifted)
         }
         val board: @Composable (Modifier) -> Unit = { mod ->
-            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw, dragCtl)
+            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw, dragCtl, cover = coverMap)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { tap(it) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else null, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
-                fxStart = play?.startedAt,
+                fxStart = play?.startedAt, cover = coverMap,
             )
         }
         val tools: @Composable () -> Unit = {
@@ -422,6 +441,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         val open = Modifier.clickable { if (o.explain.isNotEmpty()) explainItems = o.explain }
                         if (o.route != null) ChargeBar(o, moveOf, open)
                         if (o.stats != null) OddsBar(o, view, open)
+                        // the Cover modifier, visible without opening the calculation (APP-23)
+                        if (o.cover) Pill(if (o.coverIgnored) "🛡 Cover ignored (IGNORE COVER)" else "🛡 Target in cover: -1 DICE", P.gold, modifier = open)
                     }
                     // a spell or ACTION that makes an attack (Burning Inferno, Fool's Reward, Hellfire Spit, Light of Samael, a Slavemaster command)
                     armedCast?.let { c ->
@@ -429,6 +450,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         if (c.stats != null) OddsBar(tc.engine.play.Option(c.action, c.label, null, c.action.targetId.takeIf { it >= 0 }, c.label.substringBefore(':'), stats = c.stats), view, open)
                     }
                     armedArea?.let { a -> AreaBar(a, view, Modifier.clickable { explainItems = armedOption?.explain ?: armedCast?.explain ?: listOf(a.explain) }) }
+                    if (coverNote != null && !acting) Pill(coverNote, P.gold)
                     TestsBar(calcTests, Modifier.clickable { calcTests.mapNotNull { it.explain }.takeIf { it.isNotEmpty() }?.let { explainItems = it } })
                 }
                 pendingMove?.let { pm ->

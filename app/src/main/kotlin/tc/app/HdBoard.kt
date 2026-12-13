@@ -59,6 +59,8 @@ internal fun HdBoardPane(
     modifier: Modifier, onTap: (Pos) -> Unit, route: RouteDraw? = null,
     /** Dragging the active model's ghost base (null: no drag). */
     drag: DragCtl? = null,
+    /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */
+    cover: Map<Int, Boolean> = emptyMap(),
 ) {
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
     val latestView by androidx.compose.runtime.rememberUpdatedState(view)
@@ -139,7 +141,7 @@ internal fun HdBoardPane(
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setCamera(cam3) }
-            drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag)
+            drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover)
         }
         Text(
             "${fps.toInt()} fps", color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,
@@ -151,6 +153,7 @@ internal fun HdBoardPane(
 /** Highlights over the 3D table, drawn flat at their projected places: cells to move or deploy to, objectives, rings round models, route, sight line. */
 private fun DrawScope.drawHdOverlay(
     tc: TableCamera, board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?, route: RouteDraw?, drag: DragCtl?,
+    cover: Map<Int, Boolean> = emptyMap(),
 ) {
     val w = size.width.toDouble(); val h = size.height.toDouble()
     fun pt(x: Double, y: Double, z: Double): Offset? = tc.project(V3(x, y, z), w, h)?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
@@ -172,6 +175,13 @@ private fun DrawScope.drawHdOverlay(
         if (!m.mine && m.id in attackable) ring(m, 0.03, Color(0xFFFF6B5E).copy(alpha = 0.8f), 1.5f.dp.toPx())
         if (m.id == view.activeId) ring(m, 0.09, P.gold, 2.5f.dp.toPx())
         if (m.id == armedTarget) ring(m, 0.15, Color(0xFFFF6B5E), 2.dp.toPx(), PathEffect.dashPathEffect(floatArrayOf(9f, 7f)))
+    }
+
+    // cover markers above the heads (APP-23)
+    for (m in view.models) {
+        val c = cover[m.id] ?: continue
+        if (!m.alive || m.pos.x < 0) continue
+        pt(m.atX.toDouble(), stand(m.pos) + Geometry.eyeHeight(m.baseMm) + 0.7, m.atY.toDouble())?.let { coverBadge(c, it, 10.dp.toPx()) }
     }
 
     // the line of sight at eye height, from the active model to the target

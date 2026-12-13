@@ -55,6 +55,7 @@ fun OptionsScreen(onBack: () -> Unit) {
     var ask by remember { mutableStateOf(Settings.askBlessing) }
     var wrap by remember { mutableStateOf(Settings.chargeWrap) }
     var confirm by remember { mutableStateOf(Settings.confirmLeave) }
+    var showCover by remember { mutableStateOf(Settings.showCover) }
     var bloodAsk by remember { mutableStateOf(Settings.askBloodOnTests) }
     var suffering by remember { mutableStateOf(Settings.suffering) }
     var awake by remember { mutableStateOf(Settings.keepAwake) }
@@ -87,6 +88,7 @@ fun OptionsScreen(onBack: () -> Unit) {
                 listOf("Ask me" to SufferingMode.ASK, "Sin Marker" to SufferingMode.SIN, "Blood Marker" to SufferingMode.BLOOD).forEach { (l, v) -> Chip(l, suffering == v, { suffering = v; Settings.setSuffering(v) }) }
             }
             SwitchRow("Confirm before leaving a match", "Asks before the Back button abandons a game in progress.", confirm) { confirm = it; Settings.setConfirmLeave(it) }
+            SwitchRow("Show cover from the active model", "While a model is active, each enemy it can see shows 🛡 when it is in cover from it, 👁 when it stands in the open. During the AI's turn that is your models against the AI's active one.", showCover) { showCover = it; Settings.setShowCover(it) }
         }
 
         Section("Display") {
@@ -115,7 +117,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             }
             TacticalButton("Reset all options", {
                 Settings.resetAll(ctx)
-                pace = Settings.pace; endPause = Settings.endPauseMs; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; suffering = Settings.suffering
+                pace = Settings.pace; endPause = Settings.endPauseMs; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; suffering = Settings.suffering; showCover = Settings.showCover
                 awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
                 style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
             }, Modifier.fillMaxWidth(), filled = false)
