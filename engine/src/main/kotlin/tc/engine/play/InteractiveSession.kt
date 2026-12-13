@@ -944,7 +944,8 @@ class InteractiveSession(
             if (!blessingPrompts) return g.autoWrack(altar) to 0
             val v = altar.victim!!
             val armour = minOf(3, tc.engine.rules.Resolver.armourOf(g.data, v.def.key))
-            return ask(Prompt.WrackWithPain(actor, v, armour, altar.blood, altar.sin)) { it is Pair<*, *> && it.first is Int && it.second is Int && (it.first as Int) in 0..3 && (it.second as Int) in 0..altar.blood } as Pair<Int, Int>
+            return ask(Prompt.WrackWithPain(actor, v, armour, altar.blood, altar.sin)) { it is Pair<*, *> && it.first is Int && it.second is Int && (it.first as Int) in 0..3 && (it.second as Int) in 0..altar.blood }
+                .let { it as Pair<*, *>; (it.first as Int) to (it.second as Int) }  // typed copy, no unchecked cast (BUILD-6)
         }
 
         override fun fillPockets(g: GameState, target: ModelState, gain: Int): Boolean {

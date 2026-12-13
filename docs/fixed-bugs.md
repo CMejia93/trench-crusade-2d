@@ -114,3 +114,7 @@ Cause: the 1 s Activation-end hold (`InteractiveSession.endPauseMs`, ed98137, AP
 ## RULES-2: dead 5-ducat `fear` rule in rules.json (fixed 2026-12-13)
 
 No model, faction, variant or source used it (FEAR printed on a model is `fear-innate`); deleted. The Yeoman's two Bolt-Action Rifles in the Builder (its own at 5, the Armoury one at 10) are what the book allows: recorded in `docs/builder-options-v1.1.md` ("Known behaviour"). `web/calculator.html` still embeds the old data until it is next regenerated (harmless). Plan `docs/plans/2026-12-13-small-fixes.md`.
+
+## BUILD-6: two compiler warnings (fixed 2026-12-13)
+
+`TrenchCompanionExport.export` opts in to `ExperimentalSerializationApi` for `prettyPrintIndent` (exports stay byte-identical); the Wrack with Pain answer in `InteractiveSession` is copied into a typed `Pair<Int, Int>` instead of an unchecked cast. The plan's reified `askAs` helper was not used: a reified check on `Pair<Int, Int>` is still erased. Plan `docs/plans/2026-12-13-small-fixes.md`.

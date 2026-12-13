@@ -29,6 +29,8 @@ object TrenchCompanionExport {
     private fun item(vararg kv: Pair<String, JsonElement>) = JsonObject(mapOf(*kv))
     private fun str(s: String) = JsonPrimitive(s)
 
+    // prettyPrintIndent is experimental; kept so exports stay byte-identical to earlier ones (BUILD-6)
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     fun export(data: GameData, r: Roster): String {
         val v = Variants.byId(r.variant)
         val models = JsonArray(r.models.filterValues { it > 0 }.flatMap { (key, n) ->
