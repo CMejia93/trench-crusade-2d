@@ -12,7 +12,7 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-57, BUILDER-17, SIM-22, RULES-6, MOVE-6, SCENARIOS-3, BUILD-12, TEST-3, DOCS-6.
+Next free: APP-58, BUILDER-17, SIM-22, RULES-6, MOVE-6, SCENARIOS-3, BUILD-12, TEST-3, DOCS-6.
 
 ## Findings
 - **SIM-20** [TEAM] (campaign) (PLAN-CHAIN, end of chain): rules that need a campaign mode and stay flagged: Tormentor Chains, Patrons (Followers of Saint Patrick, Followers of Saint Lazarus, Bank of Mammon), Battle Scar, Hallowed Anchorite, Quartermaster (BUILD-1 step 2), Specialist Force, Mammonite Trade Network, The Prince of Greed, Seek Exploration.
@@ -21,3 +21,4 @@ Next free: APP-57, BUILDER-17, SIM-22, RULES-6, MOVE-6, SCENARIOS-3, BUILD-12, T
 - **MOVE-5** [THREAD] (Christian, same date): ladders and rugged walls that non-flying models climb with no Risky roll (Rulebook p.19). Plan: same file.
 - **APP-46** [CODE] (Christian, same date): rotate the 3D camera with a two-finger twist or two-thumb drag. Plan: same file.
 - **APP-47** [CODE] (Christian, same date): the tactical HUD (APP-28) is built only as an off-by-default preview, so the screen-space fix "took no effect"; turn it on by default, then APP-28 H3-H7. Plan: same file.
+- **APP-57** [CODE] (MOVE-2 close-out, 2026-12-13): deployment is by tap, so the exact ¼" point the engine now accepts for a deployment (`InteractiveSession.deploy(model, at, pt)`) is not offered in the app; a drag-to-deploy ghost like the Move drag would use it.

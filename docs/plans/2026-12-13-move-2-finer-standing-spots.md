@@ -40,3 +40,6 @@ Engine 1.5 days; session + app 1 day. `[THREAD]`.
 ## Proposed backlog change
 - **MOVE-2** [THREAD] (MOVE-3 done): optional `at: Pt` on Move/Dash/Retreat/Deploy, `reachAt` for a point, ¼" ghost snapping while
   dragging; AI unchanged: `docs/plans/2026-12-13-move-2-finer-standing-spots.md`.
+
+## Outcome (2026-12-13)
+Done. Move and Dash earlier (see fixed-bugs); Retreat and Deploy now: `Action.Retreat(to, at)`, checked by `retreatPointOk` (the base fits, more than 1" from every enemy), the drag snaps a Retreat to the nearest such ¼" point; `DeployChoice.Place(model, at, pt)` and `InteractiveSession.deploy(model, at, pt)` put a deployed base on its point (`canStandAt`), Rapid Redeployment too. Tests: `FineSpotRetreatDeployTest`, the snapping check in `DragSessionTest`. AI unchanged. Not done: a drag gesture for deployment in the app (APP-57, a finding).
