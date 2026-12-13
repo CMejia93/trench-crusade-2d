@@ -6,7 +6,7 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 
 **Lanes.** After its ID every item carries a tag saying where it runs best: `[CODE]` Claude Code on the PC (small, under about an hour, or quick phone iteration); `[THREAD]` a thread in this project (multi-day, several phases, or can run unattended); `[PHONE]` a phone check Christian does himself; `[TEAM]` the Team account (planning, decisions and queries only). Give a new item its tag when you add it.
 
-Next free: APP-14, BUILDER-17, SIM-11, RULES-6, MOVE-3, SCENARIOS-2, BUILD-9, TEST-3, DOCS-2.
+Next free: APP-35, BUILDER-17, SIM-12, RULES-6, MOVE-4, SCENARIOS-3, BUILD-9, TEST-3, DOCS-2. (APP-14 to APP-34, SIM-11, MOVE-3 and SCENARIOS-2 are reserved by the plans in `docs/plans/`, 2026-12-12.)
 
 When an item is fixed: remove it here and add a short entry (what, cause, commit, tests) at the end of `docs/fixed-bugs.md` in the repo, committed with the fix. The history of fixed bugs up to 2026-12-10 is in that file; read it only when a task needs it (`git grep -n` it).
 
@@ -67,3 +67,27 @@ When an item is fixed: remove it here and add a short entry (what, cause, commit
 - **BUILD-6** [CODE]: the PC app compile warns about an `ExperimentalSerializationApi` opt-in at `TrenchCompanionExport.kt:49` (older code), and about an unchecked cast at `InteractiveSession.kt:774` (older code; was 733 before ed98137, 726 before f2751ed, 685 before the GameState split). Harmless today; fix when those lines are next touched.
 - **BUILD-7** [TEAM] (also APP): decide on `app/build.gradle.kts` test dependencies (see 01-conventions.md).
 - **BUILD-8** [PHONE] (c72c12f, cfb1fdb, 464b34b, GitHub Actions CI): every push to `main` that changes more than docs runs `.github/workflows/ci.yml` on GitHub: job "Quick tests" (`:engine:test`, about 12 minutes; the run page shows a summary with each failure), then, only if it passes, job "Debug APK", uploaded as the artifact `trench-crusade-sim-debug-<commit>` (zip with the APK, kept 30 days). A newer push cancels the older run. "Slow tests" (`:engine:testAll`) runs only from Actions > Slow tests > Run workflow. `gh` (GitHub CLI) is installed and signed in on the PC, so threads check their run and then copy its APK to `build/apk/trench-crusade-sim-debug.apk` with `tools/get-apk.ps1` (01, Committing and pushing; Christian can run it himself for the latest green run). Check: the APK from a green run installs on the phone. It is signed with the runner's debug key, not the PC's, so uninstall a PC-built copy first (and the reverse).
+- **APP-14** [CODE] (also SIM): Quick match (`play/QuickMatch.kt`, menu button, briefing with Reroll). Plan: `docs/plans/2026-12-12-quick-match.md`.
+- **APP-15** [PHONE]: check Quick match on the phone once APP-14 is in.
+- **APP-16** [CODE]: landscape lobby (`SetupState` + section composables, three-pane landscape, Start always on screen). Plan: `docs/plans/2026-12-12-landscape-lobby.md`.
+- **APP-17** [PHONE]: check the lobby on the phone in landscape and portrait, with no scrolling past the map.
+- **APP-18** [CODE]: fix the 3D → 2D switch replaying the last animation (stale `fx`, never cleared), and lock the 2D/3D button while an action plays. Plan: `docs/plans/2026-12-12-view-switch-replay-and-lock.md`.
+- **APP-19** [PHONE]: check APP-18 on the phone (steps in the plan).
+- **APP-20** [CODE]: 3D camera turns in 45° steps (`TableCamera` eighths, 300 ms spin, compass). Plan: `docs/plans/2026-12-12-3d-camera-45-degree-steps.md`.
+- **APP-21** [PHONE]: check the eight 3D views on the phone: lighting, picking at edge-on views, quick repeated turns, compass.
+- **APP-22** [TEAM] (optional): two-finger twist to turn the 3D view, snapping to 45°.
+- **APP-23** [CODE] (after SIM-11): cover markers while planning a move and on attack targets. Plan: `docs/plans/2026-12-12-cover-indicator.md`.
+- **APP-24** [PHONE]: check the cover markers in 2D and 3D.
+- **APP-25** [CODE] (also SIM; after APP-18): 3D movement area stays after a move; hide the move, dash and retreat overlays while an action plays. Plan: `docs/plans/2026-12-12-3d-move-area-lag.md`.
+- **APP-26** [PHONE]: check APP-25 on the phone (steps in the plan).
+- **APP-27** [CODE]: unit status only in the unit status panel (remove the marker and state pills from `ActiveBanner`, and so on). Plan: `docs/plans/2026-12-12-contextual-unit-hud.md`.
+- **APP-28** [THREAD] (after APP-27): tactical HUD layout, phases H1 and H3-H6 (full-screen map, top bar and drawer, unit status panel, action bar).
+- **APP-29** [PHONE]: check APP-27 and each APP-28 phase on the phone (landscape and portrait).
+- **APP-30** [THREAD] (also SIM; after APP-18): 3D animations for moves, attacks and actions (`play/FxPose.kt`, standees glide). Plan: `docs/plans/2026-12-12-3d-animations.md`.
+- **APP-31** [PHONE]: check APP-30 on the phone: 2D unchanged, fps during AI attacks on the low-end phone.
+- **APP-32** [CODE] (also SIM; after APP-18): 3D camera follows actions and frames targets (`play/CameraDirector.kt`, shared by 2D and 3D). Plan: `docs/plans/2026-12-12-3d-camera-direction.md`.
+- **APP-33** [PHONE]: check APP-32 on the phone: the 3D camera follows your moves and the AI's attacks, and frames the aim.
+- **APP-34** [TEAM] (optional): the 3D camera turns to the nearest 45° view that sees both models when the target is hidden.
+- **SIM-11** [CODE] (also APP): `InteractiveSession.coverFrom` / `coverAgainst` and `CoverViewTest`; no rule change. Plan: `docs/plans/2026-12-12-cover-indicator.md`.
+- **MOVE-3** [THREAD] (also SCENARIOS): bases cannot stand on or overlap sandbags, hedges, low walls and solid obstacles; a base crosses an opening only if it fits along the whole path. Plan: `docs/plans/2026-12-12-obstacle-placement-and-squeezing.md`.
+- **SCENARIOS-2** [PHONE] (after MOVE-3): check that no model can be put on sandbags (deploy, move, drag) and that moves no longer pass through gaps too narrow for the base.
