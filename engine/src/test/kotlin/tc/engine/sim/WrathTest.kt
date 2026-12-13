@@ -282,6 +282,24 @@ class WrathTest {
         assertEquals(4, g.models[1].blood, "the rest on the Wretched")
     }
 
+    @Test fun `Rend the World - the player pairs the dice, the default is the automatic pairing (APP-7 G5)`() {
+        // Court p.38: choose a rolled D6 for each model the line touches; at least one must go to the attacking model
+        var seen: List<Int>? = null
+        fun pairing(answer: List<Int>) = object : BloodChooser by NoChoice {
+            override fun rendTheWorld(g: GameState, m: ModelState, dice: List<Int>, candidates: List<ModelState>, suggested: List<Int>): List<Int> { seen = suggested; return answer }
+        }
+        val g = spear(3, Triple(1, data.model("wretched"), p(8, 3)), Triple(1, data.model("hell-knight"), p(10, 3)))
+        g.choosers[0] = pairing(listOf(0, 2, 1))
+        g.apply(rends(g).first { it.cmd == "10,3:3" }, ScriptedRng(listOf(2, 6, 4)))
+        assertEquals(listOf(0, 1, 2), seen, "the default: 2 on the attacker, 4 on the Wretched, 6 on the Hell Knight")
+        assertEquals(2, g.models[0].blood); assertEquals(4, g.models[2].blood, "the player gave the Hell Knight the 4"); assertEquals(6, g.models[1].blood)
+        // an answer that leaves the attacker out is not allowed: the default is used
+        val h = spear(3, Triple(1, data.model("wretched"), p(8, 3)), Triple(1, data.model("hell-knight"), p(10, 3)))
+        h.choosers[0] = pairing(listOf(1, 2, 2))
+        h.apply(rends(h).first { it.cmd == "10,3:3" }, ScriptedRng(listOf(2, 6, 4)))
+        assertEquals(2, h.models[0].blood); assertEquals(6, h.models[2].blood)
+    }
+
     @Test fun `Rend the World - the attacker always gets a die, even with one Sin Marker`() {
         val g = spear(1, Triple(1, data.model("hell-knight"), p(10, 3)))
         g.apply(rends(g).single(), ScriptedRng(listOf(5)))

@@ -572,3 +572,27 @@ fun GameState.automaticPlan(m: ModelState, w: WeaponDef, t: ModelState, ctx: tc.
         AutoShot(k, Math.pow(stand, (k - 1).toDouble()), o.pHit.toDouble(), o.pDownOrWorse.toDouble(), next, no?.pHit?.toDouble() ?: 0.0, no?.pDownOrWorse?.toDouble() ?: 0.0)
     }
 }
+
+/** APP-7 G1: one way a SCATTER attack can miss: the roll leaves it [dist]" off, with chance [p]; the opponent drops it [at] (null: nowhere, it misses) catching [hit]. */
+data class ScatterLanding(val dist: Int, val p: Double, val at: Pos?, val hit: List<ModelState>)
+
+/**
+ * APP-7 G1, SCATTER (Rulebook p.27): where a missed blast of [a] in [area] can land. For each missing roll (2-6, from the resolver's own sum
+ * distribution) the blast moves 7 minus the roll in inches and the opponent picks the point, as the game picks it ([scatterLanding]: the point
+ * that hurts [a]'s side most). Empty when the area does not scatter.
+ */
+fun GameState.scatterLandings(a: ModelState, w: WeaponDef?, area: Area, cost: Int = 0): List<ScatterLanding> {
+    if (!area.scatter || w == null) return emptyList()
+    val target = area.affected.firstOrNull { it.role == AreaRole.TARGET }?.model
+    val from = target?.pos ?: area.center ?: return emptyList()
+    val net = if (target != null) cache.get(attackContext(a, w, target, infernoPaid = cost, infernoDirectHit = true)).first.spec.hitNet
+        else cache.get(pointContext(a, w, from)).first.spec.hitNet
+    val sums = SuccessRoll.sumDistribution(net).probs
+    return (2..6).mapNotNull { s ->
+        val p = sums[s]?.toDouble() ?: 0.0
+        if (p <= 0.0) null else {
+            val at = scatterLanding(a, from, area.radius, 7 - s)
+            ScatterLanding(7 - s, p, at, at?.let { blastHits(it, area.radius, a).map { h -> h.first } }.orEmpty())
+        }
+    }
+}

@@ -239,6 +239,14 @@ interface BloodChooser {
     fun chargeWrap(g: GameState, m: ModelState, target: ModelState, from: Pos, options: List<WrapOption>, spare: Int): WrapOption? = null
     /** SKIRMISHER: `charger` has selected `target` of this side as the target of a charge: evade before the charge move? */
     fun evade(g: GameState, target: ModelState, charger: ModelState): Boolean = g.autoEvade(charger, target)
+    /** APP-7 G5, Raining Blood (Court p.38): the `n` enemies (ids, from `candidates`, those within 18") that each take a Blood Marker. The default is `suggested`, the nearest. */
+    fun rainingBlood(g: GameState, m: ModelState, n: Int, candidates: List<ModelState>, suggested: List<Int>): List<Int> = suggested
+    /**
+     * APP-7 G5, Rend the World (Court p.38): `dice` (ascending) were rolled; return the model id each die is paired with, in the same order: distinct ids
+     * from `candidates` (the models the line touches), one of them the attacking model `m`. The default is `suggested` (the lowest die on `m`, the
+     * highest on the most valuable enemies).
+     */
+    fun rendTheWorld(g: GameState, m: ModelState, dice: List<Int>, candidates: List<ModelState>, suggested: List<Int>): List<Int> = suggested
     /** SKIRMISHER: where the evading model ends its D3" move: one of `options` (its own cell is among them). */
     fun evadeTo(g: GameState, target: ModelState, charger: ModelState, options: List<Pos>): Pos = g.autoEvadeCell(charger, target, options)
     /** Taedium Operandi (Sloth): `m` is about to make `what`, a Success Roll with a `chance` of passing. Turn it into a Risky Success Roll and place `sin` Sin Markers next to `m`? The default decides by the odds. */

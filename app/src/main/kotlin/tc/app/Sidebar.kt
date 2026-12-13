@@ -168,6 +168,8 @@ internal fun AreaBar(a: tc.engine.play.AreaView, view: ViewState, modifier: Modi
             }
         }
         if (a.rows.size > 6) Text("+${a.rows.size - 6} more", color = P.muted, fontSize = 9.sp)
+        // APP-7 G1: where a miss can land, the opponent choosing
+        a.scatterNote?.let { Text(it, color = P.ash, fontSize = 9.sp, maxLines = 3) }
     }
 }
 
@@ -669,7 +671,8 @@ private fun ActionBody(
                 }
             }
         }
-        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere -> AltarPrompts(s, p, view) { stale() }
+        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere,
+        is Prompt.RainingBloodTargets, is Prompt.RendDice -> AltarPrompts(s, p, view) { stale() }
         is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon, is Prompt.FavourOfTheLord -> EnvyPrompts(s, p, view) { stale() }
         is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon -> SlothPrompts(s, p, view) { stale() }
         is Prompt.FillPockets -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -892,6 +895,8 @@ private fun Footer(
             is Prompt.PainEngine -> "Torture a Wretched on the Altar?" to P.ash
             is Prompt.RapidRedeploy -> "Rapid Redeployment?" to P.ash
             is Prompt.EvadeChoice -> "⚠ Your Skirmisher is charged: evade?" to P.amber
+            is Prompt.RainingBloodTargets -> "Raining Blood: choose the enemies" to P.ash
+            is Prompt.RendDice -> "Rend the World: pair the dice" to P.ash
             is Prompt.EvadeWhere -> "↻ Tap a highlighted cell to evade to" to P.moss
             is Prompt.DeployAltar -> "📍 Tap a green cell for the Altar" to P.moss
             is Prompt.WrackWithPain -> "Wrack with Pain: choose the INJURY DICE" to P.ash
@@ -1278,6 +1283,54 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
                 Column {
                     Text("Leave the Altar empty", color = P.bone, fontWeight = FontWeight.Bold)
                     Text("A Wretched can still Submit to it during the game", color = P.ash, fontSize = 12.sp)
+                }
+            }
+        }
+    else if (p is Prompt.RainingBloodTargets) {
+            // APP-7 G5: the nearest enemies are picked; tap to change, then confirm
+            var picked by remember(p) { mutableStateOf(p.suggested.toSet()) }
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("RAINING BLOOD", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+                Text("Choose ${p.n} enem${if (p.n == 1) "y" else "ies"} within 18\" of ${view.model(p.caster.id)?.name ?: p.caster.def.name}: each takes a Blood Marker.", color = P.bone)
+                for (c in p.candidates) {
+                    val on = c.id in picked
+                    val v = view.model(c.id)
+                    Row(Modifier.fillMaxWidth().panel(on).clickable { picked = if (on) picked - c.id else if (picked.size < p.n) picked + c.id else picked }.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        v?.let { TokenBadge(it.glyph.toString(), it.mine, 18.dp) }
+                        Text((if (on) "✓ " else "") + (v?.name ?: c.def.name) + (if (c.blood > 0) "  (${c.blood} Blood)" else ""), color = P.bone)
+                    }
+                }
+                val ok = picked.size == p.n
+                Box(Modifier.fillMaxWidth().panel(ok).clickable { if (ok && !stale()) s.chooseIds(p.candidates.map { it.id }.filter { it in picked }) }.padding(14.dp)) {
+                    Text(if (ok) "Rain blood on these" else "Pick ${p.n - picked.size} more", color = if (ok) P.bone else P.muted, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    else if (p is Prompt.RendDice) {
+            // APP-7 G5: each die goes to a different model the line touches, one to the attacking model; the automatic pairing is the default
+            var pick by remember(p) { mutableStateOf(p.suggested) }
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("REND THE WORLD", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+                Text("Pair each D6 with a model the line touches: it takes that many Blood Markers. Each model takes one die at most, and one die must go to ${view.model(p.caster.id)?.name ?: p.caster.def.name}.", color = P.bone)
+                p.dice.forEachIndexed { i, d ->
+                    Text("D6 = $d", color = P.ash, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (c in p.candidates) {
+                            val on = pick[i] == c.id
+                            Box(Modifier.panel(on).clickable {
+                                // taking a model from another die swaps the two dice
+                                val j = pick.indexOf(c.id)
+                                pick = pick.toMutableList().also { l -> if (j >= 0) l[j] = l[i]; l[i] = c.id }
+                            }.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                                Text((view.model(c.id)?.name ?: c.def.name) + if (c.id == p.caster.id) " (caster)" else "", color = P.bone, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+                val ok = p.caster.id in pick && pick.distinct().size == pick.size
+                Box(Modifier.fillMaxWidth().panel(ok).clickable { if (ok && !stale()) s.chooseIds(pick) }.padding(14.dp)) {
+                    Text(if (ok) "Place the Blood Markers" else "One die must go to the caster", color = if (ok) P.bone else P.muted, fontWeight = FontWeight.Bold)
                 }
             }
         }

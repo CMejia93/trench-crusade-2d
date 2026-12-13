@@ -10,6 +10,7 @@ import tc.engine.sim.DeployChoice
 import tc.engine.sim.Deployment
 import tc.engine.sim.tableChoices
 import tc.engine.sim.automaticPlan
+import tc.engine.sim.scatterLandings
 import tc.engine.sim.autoEvade
 import tc.engine.sim.autoEvadeCell
 import tc.engine.sim.chargeChance
@@ -149,7 +150,9 @@ data class PointPreview(val legal: Boolean, val reason: String?, val longRange: 
 data class AreaRow(val id: Int, val name: String, val mine: Boolean, val role: String, val hit: Double, val down: Double, val out: Double, val note: String = "", val tough: Boolean = false, val target: Boolean = false)
 
 /** The ground and the models an attack or ACTION would affect, from the same engine functions that resolve it (`GameState.weaponArea` / `castArea`). */
-data class AreaView(val label: String, val cells: Set<Pos>, val center: Pos?, val radius: Int, val scatter: Boolean, val rows: List<AreaRow>, val explain: tc.engine.rules.Explanation)
+data class AreaView(val label: String, val cells: Set<Pos>, val center: Pos?, val radius: Int, val scatter: Boolean, val rows: List<AreaRow>, val explain: tc.engine.rules.Explanation,
+    /** APP-7 G1: where the opponent can drop a missed SCATTER blast, and who it catches with what chance ("If it misses ..."); null when it does not scatter. */
+    val scatterNote: String? = null, val scatterAt: List<Pos> = emptyList())
 
 /** A model as the UI needs to draw it: immutable, so it can be shown while the game thread keeps running. */
 data class ModelView(
@@ -336,6 +339,10 @@ sealed interface Prompt {
     /** Pain Engine: [carrier]'s Altar of Torment may have one of your [wretched] tortured on it before deployment. Answer with [InteractiveSession.painEngine]. */
     data class PainEngine(val carrier: ModelState, val wretched: Int) : Prompt
     /** SIM-7: your SKIRMISHER [target] is charged by [charger]: evade? [stay] and [evade] are the charger's chances to arrive; [suggested] is the default choice. Answer with [InteractiveSession.evade]. */
+    /** APP-7 G5, Raining Blood: choose [n] enemies of [candidates] (within 18") for a Blood Marker each; [suggested] is the automatic pick. Answer with [InteractiveSession.chooseIds]. */
+    data class RainingBloodTargets(val caster: ModelState, val n: Int, val candidates: List<ModelState>, val suggested: List<Int>) : Prompt
+    /** APP-7 G5, Rend the World: pair each of [dice] (ascending) with a different model of [candidates], one of them [caster]; [suggested] is the automatic pairing (ids in dice order). Answer with [InteractiveSession.chooseIds]. */
+    data class RendDice(val caster: ModelState, val dice: List<Int>, val candidates: List<ModelState>, val suggested: List<Int>) : Prompt
     data class EvadeChoice(val target: ModelState, val charger: ModelState, val stay: Double, val evade: Double, val suggested: Boolean) : Prompt
     /** SIM-7: where [target] evades to after rolling [rolled]" (D3): one of [options]; [suggested] is the default cell. Answer with [InteractiveSession.evadeTo]. */
     data class EvadeWhere(val target: ModelState, val charger: ModelState, val rolled: Int, val options: List<Pos>, val suggested: Pos) : Prompt
@@ -549,6 +556,8 @@ class InteractiveSession(
     fun mercurialBlade(i: Int) = answer(i)
     /** Answers a [Prompt.PainEngine]: true tortures a Wretched on the Altar. */
     fun painEngine(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.RainingBloodTargets] or a [Prompt.RendDice]: model ids (for Rend the World, in the dice's order). */
+    fun chooseIds(ids: List<Int>) = answer(ids.toList())
     /** Answers a [Prompt.EvadeChoice]. */
     fun evade(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.EvadeWhere] with one of its cells. */
@@ -948,9 +957,17 @@ class InteractiveSession(
     /** The models `area` would affect, each with the odds the engine works out for it. */
     private fun areaView(g: GameState, m: ModelState, w: WeaponDef?, area: tc.engine.sim.Area, cost: Int = 0, cast: Action.Cast? = null): AreaView {
         val rows = g.areaOdds(m, w, area, cost, cast)
+        val landings = g.scatterLandings(m, w, area, cost)
+        val caught = landings.flatMap { l -> l.hit.map { it to l.p } }.groupBy({ it.first.id }, { it.second }).mapValues { it.value.sum() }
+        val scatterNote = if (landings.isEmpty()) null else {
+            fun pc(x: Double) = "${Math.round(x * 100)}%"
+            val miss = landings.sumOf { it.p }
+            "If it misses (${pc(miss)}), the opponent drops it on: " + (if (caught.isEmpty()) "nobody" else caught.entries.sortedByDescending { it.value }.joinToString(", ") { (id, p) ->
+                val v = g.model(id); (if (v.side == humanSide) "your " else "") + "${v.def.name} ${pc(p)}" })
+        }
         return AreaView(area.label, area.cells, area.center, area.radius, area.scatter,
             rows.map { r -> AreaRow(r.model.id, r.model.def.name, r.model.side == humanSide, r.role.text, r.pHit, r.pDown, r.pOut, r.note, r.tough, r.role == tc.engine.sim.AreaRole.TARGET) },
-            g.explainArea(m, area, rows, w))
+            g.explainArea(m, area, rows, w), scatterNote, landings.mapNotNull { it.at })
     }
 
     /** A spell or special ACTION with its Success Roll, the attack it makes and the models it affects, all from the engine's own functions. */
@@ -1029,6 +1046,18 @@ class InteractiveSession(
             val plan = g.chargePlan(charger, target) ?: g.chargePlan(charger, target, dive = true)
             val stay = plan?.let { g.chargeChance(charger, it) } ?: 0.0
             return ask(Prompt.EvadeChoice(target, charger, stay, g.chanceAfterEvade(charger, target), g.autoEvade(charger, target))) { it is Boolean } as Boolean
+        }
+
+        override fun rainingBlood(g: GameState, m: ModelState, n: Int, candidates: List<ModelState>, suggested: List<Int>): List<Int> {
+            if (!blessingPrompts || candidates.size <= n) return suggested
+            @Suppress("UNCHECKED_CAST")
+            return ask(Prompt.RainingBloodTargets(m, n, candidates, suggested)) { a -> a is List<*> && a.size == n && a.distinct().size == n && a.all { id -> candidates.any { it.id == id } } } as List<Int>
+        }
+
+        override fun rendTheWorld(g: GameState, m: ModelState, dice: List<Int>, candidates: List<ModelState>, suggested: List<Int>): List<Int> {
+            if (!blessingPrompts || dice.size <= 1) return suggested   // one die: it must go to the caster
+            @Suppress("UNCHECKED_CAST")
+            return ask(Prompt.RendDice(m, dice, candidates, suggested)) { a -> a is List<*> && a.size == dice.size && a.distinct().size == dice.size && m.id in a && a.all { id -> candidates.any { it.id == id } } } as List<Int>
         }
 
         override fun evadeTo(g: GameState, target: ModelState, charger: ModelState, options: List<Pos>): Pos {

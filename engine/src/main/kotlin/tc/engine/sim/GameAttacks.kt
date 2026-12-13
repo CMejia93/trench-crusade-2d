@@ -263,6 +263,13 @@ private fun GameState.greekFire(m: ModelState, t: ModelState, w: WeaponDef, rng:
     for (v in victims) if (!over && v.alive) { if (v.side == m.side) note("  Greek Fire: friendly ${name(v)} is caught in the flames"); resolveAttack(m, w, v, rng, skipHit = true) }
 }
 
+/** Where the opponent drops a blast of [a] that scatters [dist]" from [from]: the visible point on that ring that hurts [a]'s side most (APP-7 G1 previews it). */
+internal fun GameState.scatterLanding(a: ModelState, from: Pos, radius: Int, dist: Int): Pos? {
+    val ring = (-dist..dist).flatMap { dx -> (-dist..dist).map { dy -> Pos(from.x + dx, from.y + dy) } }
+        .filter { cheb(it, from) == dist && it.x in 0 until board.width && it.y in 0 until board.height && board.at(it) != Terrain.WALL && pointSeesPoint(from, it) }
+    return ring.maxByOrNull { p -> blastVictims(p, radius, a).sumOf { v -> if (v.side == a.side) cost(v) else -cost(v) } }
+}
+
 /** Models hit by a blast centred on `c`: everything within `radius` that sees it, plus the attacker's friends within 1" of an enemy hit. */
 private fun GameState.blastVictims(c: Pos, radius: Int, a: ModelState): List<ModelState> = blastHits(c, radius, a).map { it.first }
 
@@ -280,9 +287,7 @@ internal fun GameState.blastHits(c: Pos, radius: Int, a: ModelState, target: Mod
 /** SCATTER (Rulebook p.27): a missed BLAST attack moves 7 minus the roll in inches from `from`; the opponent picks the direction (the visible point that hurts the attacker's side most). Null: no point, the attack misses. */
 private fun GameState.scatterPoint(a: ModelState, w: WeaponDef, from: Pos, radius: Int): Pos? {
     val dist = (7 - lastHitSum).coerceAtLeast(1)
-    val ring = (-dist..dist).flatMap { dx -> (-dist..dist).map { dy -> Pos(from.x + dx, from.y + dy) } }
-        .filter { cheb(it, from) == dist && it.x in 0 until board.width && it.y in 0 until board.height && board.at(it) != Terrain.WALL && pointSeesPoint(from, it) }
-    val best = ring.maxByOrNull { p -> blastVictims(p, radius, a).sumOf { v -> if (v.side == a.side) cost(v) else -cost(v) } }
+    val best = scatterLanding(a, from, radius, dist)
     if (best == null) { note("  scatter finds no point: the attack misses"); return null }
     note("  ${w.name} scatters $dist\" to ${best.x},${best.y}")
     return best

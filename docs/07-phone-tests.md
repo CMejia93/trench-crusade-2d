@@ -435,4 +435,7 @@ From: the APP-7 G6/G2 commit.
 1. Give a model Blessing Markers (Sultanate Coin Song, or a Procession blessing) and arm a shot. Expect: under the attack bar, "With 1 Blessing Marker: hit N%, Down or worse N%" (up to 3 lines), each higher than the bar.
 2. Arm a shot with a model that holds Blood Markers. Expect: "If the opponent spends 1 Blood Marker: ..." lines, lower than the bar.
 3. Arm a Machine Gun or Heavy Flamethrower shot at an enemy with another enemy within 6" of it. Expect: "Shot 2: ... (N%) hit ..., else <that enemy> (N%) hit ..." and a Shot 3 line for AUTOMATIC 3. An Automatic Rifle (FOCUSED FIRE) shows no "else".
+4. (G1) Arm a M.U.R.A.D. Bombard (Brazen Bull) or Burning Inferno shot at an enemy with one of your models a few inches behind it. Expect: the area bar ends with "If it misses (N%), the opponent drops it on: your <model> N%, ...".
+5. (G5) Cast Raining Blood (cost 1) with three enemies within 18". Expect: a "RAINING BLOOD" screen with the nearest ticked; tap another instead and confirm: the Blood Marker goes on the one you chose.
+6. (G5) Rend the World with 3 Sin Markers through two enemies. Expect: after the roll a "REND THE WORLD" screen with one row per D6 and the automatic pairing selected; tapping a model on another die swaps the two; the button needs one die on the caster; the markers land as you paired them.
 

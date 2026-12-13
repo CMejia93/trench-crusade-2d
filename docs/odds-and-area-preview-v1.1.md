@@ -95,4 +95,6 @@ App: the side panel shows no numbers, only "How is this calculated?" (the calcul
 
 APP-7 G2 and G6 (2026-12-13): under the attack bar, one line per table choice (`GameState.tableChoices`: 1-3 Blessing Markers spent on the hit roll, 1-3 of the attacker's Blood Markers the opponent may spend, capped as the game caps it) and one line per later shot of an AUTOMATIC weapon (`GameState.automaticPlan`: the chance the shot is still on the first target, else on `automaticNext`, the same pick the game makes; TOUGH not counted). The headline chance assumes no choice taken.
 
-Still missing: odds of who a scattered blast hits (only the direct hit is previewed); Black Heart and Taedium Operandi as table-choice lines; F1, F2, F3, F6 above (backlog SIM items).
+APP-7 G1 (2026-12-13): a SCATTER blast's area bar adds "If it misses (N%), the opponent drops it on: ..." (`GameState.scatterLandings`: for each missing roll the point the game itself picks, `scatterLanding`, and who it catches, summed per model).
+
+Still missing: the miss ring drawn on the map (G1 shows it as text only); Black Heart and Taedium Operandi as table-choice lines; F1, F2, F3, F6 above (backlog SIM items).

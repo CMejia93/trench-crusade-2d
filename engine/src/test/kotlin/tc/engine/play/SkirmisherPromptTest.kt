@@ -45,6 +45,8 @@ class SkirmisherPromptTest {
                 is Prompt.PainEngine -> s.painEngine(true)
                 is Prompt.EvadeChoice -> { choices += p; s.evade(true) }
                 is Prompt.EvadeWhere -> { wheres += p; s.evadeTo(p.options.first()) }
+                is Prompt.RainingBloodTargets -> s.chooseIds(p.suggested)
+                is Prompt.RendDice -> s.chooseIds(p.suggested)
                 is Prompt.RapidRedeploy -> s.rapidRedeploy(false)
                 is Prompt.PettyNoble -> s.pettyNoble(p.tied.first())
                 is Prompt.FavourOfTheLord -> s.favourOfTheLord(p.options.first())

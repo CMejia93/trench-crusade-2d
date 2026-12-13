@@ -82,4 +82,24 @@ class AreaPreviewGapsTest {
         assertEquals(g.cache.get(g.attackContext(a, w, next)).second.pHit.toDouble(), plan[0].thenHit, 1e-12)
         assertEquals(null, g.automaticNext(a, data.weapon("automatic-rifle"), t), "FOCUSED FIRE never switches")
     }
+
+    @Test fun `G1 - a missed SCATTER blast lands where the game drops it, and a friend 3 inches behind the target can be caught`() {
+        // Rulebook p.24 (BLAST), p.27 (SCATTER: a miss moves 7 minus the roll in inches, the opponent picks the direction)
+        val g = game(Triple(0, data.model("brazen-bull+murad-bombard"), p(2, 2)), Triple(1, data.model("janissary"), p(14, 2)),
+            Triple(0, data.model("janissary"), p(17, 2)))
+        val a = g.models[0]; val t = g.models[1]; val friend = g.models[2]
+        val w = data.weapon("murad-bombard")
+        val area = assertNotNull(g.weaponArea(a, w, t))
+        assertTrue(area.scatter)
+        val landings = g.scatterLandings(a, w, area)
+        val net = g.cache.get(g.attackContext(a, w, t)).first.spec.hitNet
+        assertEquals(1 - SuccessRoll.passChance(net).toDouble(), landings.sumOf { it.p }, 1e-12, "the landings cover every missing roll")
+        assertEquals((1..5).toList(), landings.map { it.dist }.sorted())
+        for (l in landings) {
+            assertEquals(g.scatterLanding(a, t.pos, area.radius, l.dist), l.at)
+            assertEquals(l.at?.let { g.blastHits(it, area.radius, a).map { h -> h.first.id } }.orEmpty(), l.hit.map { it.id })
+        }
+        val pFriend = landings.filter { l -> l.hit.any { it.id == friend.id } }.sumOf { it.p }
+        assertTrue(pFriend > 0, "the opponent can drop the miss on the friend 3 inches behind")
+    }
 }

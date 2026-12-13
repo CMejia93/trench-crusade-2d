@@ -330,7 +330,13 @@ private fun GameState.rendTheWorld(m: ModelState, a: Action.Cast, rng: Rng) {
     note("${name(m)} rends the world: $n Sin Marker(s) removed, ${dice.joinToString(", ", "D6: ")}; the line touches ${touched.joinToString { name(it) }}")
     val order = listOf(m) + touched.filter { it.side != m.side }.sortedWith(compareByDescending<ModelState> { cost(it) }.thenBy { it.id }) + touched.filter { it.side == m.side && it.id != m.id }
     val enemiesFirst = dice.drop(1).sortedDescending()
-    val pairs = listOf(m to dice[0]) + order.drop(1).zip(enemiesFirst)
+    val auto = listOf(m to dice[0]) + order.drop(1).zip(enemiesFirst)
+    // APP-7 G5: the caster's side pairs the dice (each die with a different model the line touches, one with the attacking model)
+    val unpaired = auto.toMutableList()
+    val suggested = dice.map { d -> unpaired.first { it.second == d }.also { unpaired.remove(it) }.first.id }
+    val picked = choosers[m.side]?.rendTheWorld(this, m, dice, touched, suggested)
+        ?.takeIf { p -> p.size == dice.size && p.distinct().size == p.size && m.id in p && p.all { id -> touched.any { it.id == id } } } ?: suggested
+    val pairs = picked.mapIndexed { i, id -> model(id) to dice[i] }
     for ((o, d) in pairs) { note("  $d Blood Marker(s) next to ${name(o)}"); addBlood(o, d, m) }
     checkElimination()
 }
@@ -679,7 +685,14 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             }
             if (got == 0) note("  Greedy Hearts finds nothing to take")
         }
-        "raining-blood" -> for (id in a.cmd.split(',').map { it.toInt() }) { val e = model(id); if (e.alive) { addBlood(e, 1, m); note("  Blood rains on ${name(e)}") } }
+        "raining-blood" -> {
+            // APP-7 G5: the caster's side may pick other enemies within 18" than the nearest (the cmd's pick is the default)
+            val auto = a.cmd.split(',').map { it.toInt() }
+            val candidates = enemiesOf(m).filter { it.onTable && it.alive && within(m, it, 18) }
+            val ids = choosers[m.side]?.rainingBlood(this, m, auto.size, candidates, auto)
+                ?.takeIf { p -> p.size == auto.size && p.distinct().size == p.size && p.all { id -> candidates.any { it.id == id } } } ?: auto
+            for (id in ids) { val e = model(id); if (e.alive) { addBlood(e, 1, m); note("  Blood rains on ${name(e)}") } }
+        }
         "call-of-the-flesh" -> { lureCaller = m; endAct(EndReason.RULE, "Call of the Flesh") }
         "uncaring-gluttony" -> { t!!.def = data.model(t.def.key + "+~" + a.cmd).copy(name = t.def.name); note("  ${name(t)} chews up its ${data.rule(a.cmd).name}") }
         "necrotic-gaze" -> {

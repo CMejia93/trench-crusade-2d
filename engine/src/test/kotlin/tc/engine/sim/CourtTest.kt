@@ -277,6 +277,24 @@ class CourtTest {
     }
 
     @Test
+    fun `raining blood - the player may pick other enemies within 18 inches, the nearest by default (APP-7 G5)`() {
+        val g = game(Triple(0, "sorcerer+raining-blood", p(2, 2)), Triple(1, "azeb-skirmisher", p(8, 2)), Triple(1, "azeb-skirmisher", p(10, 2)),
+            Triple(1, "azeb-skirmisher", p(14, 2)), Triple(1, "azeb-skirmisher", p(25, 2)))
+        g.models[0].sin = 1
+        var seen: Pair<List<Int>, List<Int>>? = null
+        g.choosers[0] = object : BloodChooser by NoChoice.declineSuffering() {
+            override fun rainingBlood(g: GameState, m: ModelState, n: Int, candidates: List<ModelState>, suggested: List<Int>): List<Int> {
+                seen = suggested to candidates.map { it.id }; return listOf(3)
+            }
+        }
+        val cast = g.legalActions().filterIsInstance<Action.Cast>().first { it.spell == "raining-blood" && it.cost == 1 }
+        g.apply(cast, SeededRng(1))
+        assertEquals(listOf(1), seen?.first, "the default is the nearest enemy")
+        assertEquals(listOf(1, 2, 3), seen?.second, "the one 23 inches away is not a candidate")
+        assertEquals(0, g.models[1].blood); assertEquals(1, g.models[3].blood)
+    }
+
+    @Test
     fun `infernal challenge adds an injury die against tough targets`() {
         val plain = Resolver.resolve(data, AttackContext("hell-knight", "hellblade", "desecrated-saint", enforceLoadout = false)).spec.injDice
         val with = Resolver.resolve(data, AttackContext("hell-knight+infernal-challenge", "hellblade", "desecrated-saint", enforceLoadout = false)).spec.injDice
