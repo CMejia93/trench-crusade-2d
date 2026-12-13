@@ -129,3 +129,10 @@ Total about 6-7 days, `[THREAD]`. H2 alone delivers request 2 in the Classic lay
 - kotaku.com, BG3 settings: tooltips on hover, Examine sheet.
 - gamesradar.com, BG3 combat guide: turn order at the top of the screen.
 - gamedev.net, "Simplicity vs complexity": on mobile, information goes into contextual menus that appear when an object is touched.
+
+## Progress (2026-12-13)
+- H3 (0ccd5e9): `HudActionBar` at the bottom of the map on your Activation: Move, Dash, one button per attack kind with its count, ☰, End; a kind opens the drawer on its list (`HudBridge.cat`). The drawer no longer opens by itself on PickAction or PickModel.
+- H4 in part (a4a2eef): `HudTargetCard`, an armed attack shown over the map with target, cover, chances, Fire / ☰ / ✕. Left: the prompt sheet (mid-roll prompts still open the drawer).
+- H5 (a4a2eef, 91de339): `HudRosterRail`, your models down the right edge, a tap previews, "▶ Activate" activates; the roll card (APP-47). AI turns keep the drawer shut.
+- Left: H4 prompt sheet, H6 portrait, H7 delete the Classic panels and the switch (after the phone check of H3-H5).
+
