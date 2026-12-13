@@ -1,7 +1,7 @@
-# BUILD-8: on every push to main (and on pull requests), two jobs side by side:
+# BUILD-8: on every push to main (and on pull requests), two jobs, one after the other:
 #   tests  - the quick engine suite (`:engine:test`, everything not tagged slow). A failing test turns the run red.
-#   apk    - a debug APK, uploaded as the artifact "trench-crusade-sim-debug-<commit>" (download it from the run's page).
-# The APK job does not wait for the tests, so a red test still leaves an APK to install; check the tests job before trusting it.
+#   apk    - only when the tests pass: a debug APK, uploaded as the artifact "trench-crusade-sim-debug-<commit>"
+#            (download it from the run's page). A failing test means no APK for that commit.
 # Pushes that change only docs skip the run. The slow suite is in slow-tests.yml (manual).
 name: CI
 
@@ -13,7 +13,7 @@ on:
     paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 
-# A newer push to the same branch cancels the run still going for the older one.
+# A newer push to the same branch cancels the run still going for the older one, so no APK is built for a commit already behind.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -51,6 +51,7 @@ jobs:
 
   apk:
     name: Debug APK
+    needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
