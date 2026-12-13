@@ -8,6 +8,8 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 
 Next free: APP-35, BUILDER-17, SIM-12, RULES-6, MOVE-4, SCENARIOS-3, BUILD-9, TEST-3, DOCS-2. (APP-14 to APP-34, SIM-11, MOVE-3 and SCENARIOS-2 are reserved by the plans in `docs/plans/`, 2026-12-12.)
 
+**Queue order (2026-12-13, Christian):** SIM-10, APP-6, BUILDER-16 (after APP-12), APP-30 (after APP-18), APP-28 (after APP-27), APP-13 (after SIM-10 and APP-6). SIM-10 and APP-6 come first because they are short and close a rules gap (a human cannot aim a Grenade Launcher at a point); APP-13 comes last as the largest.
+
 When an item is fixed: remove it here and add a short entry (what, cause, commit, tests) at the end of `docs/fixed-bugs.md` in the repo, committed with the fix. The history of fixed bugs up to 2026-12-10 is in that file; read it only when a task needs it (`git grep -n` it).
 
 ## Open items
