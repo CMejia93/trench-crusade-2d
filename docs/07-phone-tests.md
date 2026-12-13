@@ -400,3 +400,8 @@ From: the SIM-13 batch 1 commit.
 3. Activate an enemy next to a Grail Hound. Expect: it gains ☣ first.
 4. When your models are within 8" of a Herald with Maddening Buzzing, the roll preview marks their Success Rolls Risky.
 
+### SIM-12 (batch 1) and SIM-3 (batch 2): Rampant Charge, Automaton Destrier
+From: the SIM-12 / SIM-3 batch commit.
+1. Alba warband: charge an enemy standing behind sandbags. Expect: the attack preview shows no Cover for the target.
+2. Hire a Mamluk Faris and deploy. Expect: it is placed last (after any Infiltrators), and its cells include the table edges more than 8" from enemies.
+

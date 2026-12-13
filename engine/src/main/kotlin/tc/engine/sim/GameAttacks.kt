@@ -126,7 +126,8 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
     return AttackContext(
         attackerId = a.def.key, weaponId = w.id, defenderId = t.def.key,
         range = if (long && !(ranged && a.sacrament == "guided")) RangeBand.LONG else RangeBand.SHORT,
-        targetInCover = (inCover(a, t, aPos, tPos) || coverKeyword(t)) && !(ranged && a.sacrament == "guided"),   // Cover (ranged) / Defended Obstacle (melee)
+        // Cover (ranged) / Defended Obstacle (melee); Rampant Charge (Alba): IGNORE DEFENDED OBSTACLE
+        targetInCover = (inCover(a, t, aPos, tPos) || coverKeyword(t)) && !(ranged && a.sacrament == "guided") && !(!ranged && ("rampant-charge" in a.def.abilities || "IGNORE DEFENDED OBSTACLE" in a.def.keywords)),
         targetDown = t.status == Status.DOWN, targetActivated = t.activated, attackerCharged = charged, divingCharge = dive,
         hitAdjust = parts.sumOf { it.second }, hitParts = parts, critParts = critParts(a, w, t), armourNegated = lustNegates(t),
         targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),

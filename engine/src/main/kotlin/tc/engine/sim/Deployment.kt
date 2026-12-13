@@ -38,7 +38,7 @@ object Deployment {
             .filter { b.passable(it) && !b.dangerous(it) && b.heightAt(it) == 0 && !g.occupied(it) }
     }
 
-    private fun inZone(g: GameState, side: Int, p: Pos) = if (isLeft(g, side)) p.x < ZONE_DEPTH else p.x >= g.board.width - ZONE_DEPTH
+    fun inZone(g: GameState, side: Int, p: Pos) = if (isLeft(g, side)) p.x < ZONE_DEPTH else p.x >= g.board.width - ZONE_DEPTH
 
     fun firstSide(g: GameState, rng: Rng): Int {
         val n = IntArray(2) { s -> g.models.count { it.side == s && it.alive } }
@@ -72,7 +72,7 @@ object Deployment {
     fun rapidRedeploy(g: GameState, side: Int, rng: Rng, order: MutableList<String>) {
         val lead = g.models.firstOrNull { it.side == side && it.alive && "rapid-redeployment" in it.def.abilities } ?: return
         val deployed = g.deployedModels
-        val mine = g.models.filter { it.side == side && it.alive && !isInfiltrator(it) && !isFlanker(it) && it in deployed }
+        val mine = g.models.filter { it.side == side && it.alive && !isInfiltrator(it) && !isFlanker(it) && !isDestrier(it) && it in deployed }
         for (m in mine) {
             val before = m.pos
             deployed -= m
@@ -89,7 +89,7 @@ object Deployment {
         val lead = g.models.firstOrNull { it.side == side && it.alive && "rapid-redeployment" in it.def.abilities } ?: return
         if (!hooks.rapidRedeploy(side)) return
         val deployed = g.deployedModels
-        val remaining = g.models.filter { it.side == side && it.alive && !isInfiltrator(it) && !isFlanker(it) && it in deployed }.toMutableList()
+        val remaining = g.models.filter { it.side == side && it.alive && !isInfiltrator(it) && !isFlanker(it) && !isDestrier(it) && it in deployed }.toMutableList()
         while (remaining.isNotEmpty()) {
             val c = hooks.redeploy(remaining.toList())
             if (c !is DeployChoice.Place) break
@@ -112,6 +112,9 @@ object Deployment {
     fun isInfiltrator(m: ModelState) = "INFILTRATOR" in m.def.keywords
     /** Flanking (Expeditionary Forces of Abyssinia, Vanguard Forces): deployed after every other model but before the Infiltrators. */
     fun isFlanker(m: ModelState) = "flanking" in m.def.abilities && !isInfiltrator(m)
+    /** Automaton Destrier (Mamluk Faris, Mercenaries p.7): after any Infiltrators, within 1" of any battlefield edge and more than 8" from every enemy. */
+    fun isDestrier(m: ModelState) = m.def.id.startsWith("mamluk-faris") && !isInfiltrator(m) && !isFlanker(m)
+    private fun phaseOf(m: ModelState) = if (isDestrier(m)) 3 else if (isInfiltrator(m)) 2 else if (isFlanker(m)) 1 else 0
 
     /**
      * INFILTRATOR (1.1): anywhere on the battlefield out of the Line of Sight of every enemy already deployed and at least 8" from the
@@ -139,6 +142,15 @@ object Deployment {
                     zone.any { z -> cheb(p, z) <= 6 } && b.neighbors(p).any { tall(it) }
             }
             return zone.toSet() + extra
+        }
+        if (isDestrier(m)) {
+            // Automaton Destrier: its own Deployment Zone, or within 1" of an edge and more than 8" from every enemy model
+            val b = g.board
+            val edge = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
+                (p.x <= 1 || p.y <= 1 || p.x >= b.width - 2 || p.y >= b.height - 2) && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) &&
+                    deployed.none { f -> f.side != m.side && g.gapIn(m, p, f, f.pos) <= 8 + Geometry.EPS }
+            }
+            return zone.toSet() + edge
         }
         if (isFlanker(m)) {
             // Flanking: in the model's own Deployment Zone, or in contact with any edge of the battlefield and at least 8" from every enemy model.
@@ -218,8 +230,8 @@ object Deployment {
         var turn = firstSide(g, rng)
         var autoHuman = false
         order += "Side ${'A' + turn} deploys first (${if (g.models.count { it.side == 0 } == g.models.count { it.side == 1 }) "die roll" else "more models"})"
-        for (phase in 0..2) {
-            val remaining = Array(2) { s -> g.models.filter { it.side == s && it.alive && (if (isInfiltrator(it)) 2 else if (isFlanker(it)) 1 else 0) == phase }.toMutableList() }
+        for (phase in 0..3) {
+            val remaining = Array(2) { s -> g.models.filter { it.side == s && it.alive && phaseOf(it) == phase }.toMutableList() }
             while (remaining[0].isNotEmpty() || remaining[1].isNotEmpty()) {
                 if (remaining[turn].isEmpty()) turn = 1 - turn
                 val m: ModelState; val at: Pos
@@ -236,7 +248,7 @@ object Deployment {
                 m.pos = at
                 remaining[turn].remove(m)
                 deployed += m
-                order += "${g.name(m)} deployed at ${at.x},${at.y}${if (phase == 2) " (infiltrating)" else if (phase == 1 && !inZone(g, m.side, at)) " (flanking)" else ""}"
+                order += "${g.name(m)} deployed at ${at.x},${at.y}${if (phase == 2) " (infiltrating)" else if (phase == 3 && !inZone(g, m.side, at)) " (Automaton Destrier)" else if (phase == 1 && !inZone(g, m.side, at)) " (flanking)" else ""}"
                 // After the carrier is deployed its Altar of Torment may be set up anywhere wholly inside its Deployment Zone (the carrier no longer carries it).
                 altarOf[m.id]?.let { al ->
                     val anchors = g.altarAnchors(m.side)

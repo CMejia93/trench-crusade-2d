@@ -64,4 +64,17 @@ class SpecialDeploymentTest {
         assertEquals(1, n.asked)
         assertTrue(nOrder.none { "Rapid Redeployment" in it })
     }
+
+    @Test fun `Automaton Destrier - a Mamluk Faris deploys after the Infiltrators, in its zone or near an edge more than 8 inches from enemies (Mercenaries p7)`() {
+        for (seed in 1..10) {
+            val g = undeployed(listOf("mamluk-faris-sultanate", "janissary"), listOf("yuzbasi", "azeb-skirmisher", "sultanate-assassin"))
+            val log = Deployment.run(g, SeededRng(seed.toLong()), humanSide = null) { error("no human") }
+            assertEquals(emptyList(), g.invariantViolations())
+            val faris = g.models.first { it.def.id == "mamluk-faris-sultanate" }
+            assertTrue(Deployment.isDestrier(faris))
+            val idxF = log.indexOfFirst { it.contains(g.name(faris)) }; val idxA = log.indexOfFirst { it.contains("infiltrating") }
+            if (idxA >= 0) assertTrue(idxF > idxA, "after the Infiltrators: $log")
+            if (!Deployment.inZone(g, faris.side, faris.pos)) assertTrue(g.models.filter { it.side != faris.side }.all { g.gapIn(faris, faris.pos, it, it.pos) > 8 })
+        }
+    }
 }

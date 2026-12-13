@@ -51,7 +51,7 @@ Hiring lists in the data match the book for these three (Warlock: Court; Sin Eat
 | Communicant Anti-Tank Hunter | 5 ☼ | New Antioch, Pilgrims | Anti-Materiel Rifle, Iron Fists (CLEAVE 2 unarmed), REGENERATE 1, STRONG, TOUGH. |
 | Combat Biologist | 3 ☼ | New Antioch, Sultanate | Vivisector, Gas Grenades, extra Glorious Deed, Blessing Marker on Prize Specimens. |
 | Observer | 5 ☼ | New Antioch, Pilgrims | Eye of God re-rolls, Temporal Fugue, Voice of God (activate any model). |
-| Mamluk Faris | 4 ☼ | New Antioch, Sultanate | Three loadouts, Automaton Destrier, Sworn Brethren fireteam. |
+| Mamluk Faris | 4 ☼ | New Antioch, Sultanate | Three loadouts, Automaton Destrier (simulated, SIM-3 batch 2), Sworn Brethren fireteam (not yet). |
 
 (The Mamluk is partly represented by the Sultanate variant's Sipahi at 110 ducats: since 2026-12-11 with all three loadouts, Martial Prowess and the printed Keywords, see `sultanate-audit-v1.1.md` P1-P4.)
 

@@ -544,7 +544,8 @@
     },
     {
      "name": "Cold Steel",
-     "text": "The first copy of each Melee Weapon the warband buys costs half (the first Sword/Axe costs 2, later ones 4)."
+     "text": "The first copy of each Melee Weapon the warband buys costs half (the first Sword/Axe costs 2, later ones 4).",
+     "sim": false
     },
     {
      "name": "Dum-Dum Ammunition",
@@ -564,8 +565,7 @@
     },
     {
      "name": "Rampant Charge",
-     "text": "Every model has the IGNORE DEFENDED OBSTACLE Keyword.",
-     "sim": false
+     "text": "Every model has the IGNORE DEFENDED OBSTACLE Keyword: a model it fights behind an obstacle gets no Defended Obstacle cover."
     },
     {
      "name": "Strained Supply",
