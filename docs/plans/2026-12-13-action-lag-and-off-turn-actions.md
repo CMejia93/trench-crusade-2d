@@ -120,6 +120,18 @@ Before S1, ask Christian one question: which model was active, what it did (Move
 did what. If it is one of the rule-backed reactions, S2 is the fix and S1 is the safety net. If not, write its failing test first (with the
 `2b. Simulation: bug fix` method in `04-starter-prompts.md`) and fix that cause before S1.
 
+**Answer (Christian, 2026-12-13 09:03): his model had just declared a Charge.** In `doCharge` (`GameMovement.kt:579`) the only thing an enemy
+does during a charge is the **SKIRMISHER evade** (`tryEvade`, `GameMovement.kt:553`): before the charge move, the target moves away D3"
+(`Motion.Travel`, kind "move", actor = the AI's model). `onMotion` then marks it `byAi`, switches the prompt to `Watching`, shows the AI caption
+and waits the AI's travel time (`(700 + 260 × inches) × 1.375` ms), before your charger moves. If it moved somewhere new, your charge may also
+switch to a model left in the way. That is a rule (SKIRMISHER, quoted above `canEvade`), shown as if it were the AI's turn. SKIRMISHER models in
+the data: Azeb (Skirmisher), Azeb Kavass (Skirmisher), Herald of Beelzebub (and any upgrade that grants the Keyword). So:
+- **First step:** a test with `ScriptedRng`: charge a SKIRMISHER that is not within 1" of an enemy → one evade `Travel` by the target, then the
+  charge; charge a model without SKIRMISHER, or a SKIRMISHER already within 1" of an enemy, or a Down one → no motion by the target.
+- If Christian's target was **not** one of those models, the second case fails: that is case (b), and it is fixed first.
+- If it was, S2 is the fix for this report: the banner reads "Reaction: SKIRMISHER evade (D3\")", the prompt stays yours, and the evade is
+  played at the human pace, so the charge follows at once. S1 still runs as the safety net for the other reactions.
+
 ## Order and size
 1. S3 question (a message) and L1 measuring: 2-3 hours. `[THREAD]`.
 2. L2 (no wait for your own actions): 2-3 hours with tests. Fixes most of reports 1 and 2 in 2D.
