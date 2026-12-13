@@ -12,7 +12,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 @Serializable data class PosDto(val x: Int, val y: Int)
-@Serializable data class CellDto(val x: Int, val y: Int, val t: String, val h: Int = 0, val ob: Int = 0, val look: String = "NONE", val smoke: Boolean = false)
+@Serializable data class CellDto(val x: Int, val y: Int, val t: String, val h: Int = 0, val ob: Int = 0, val look: String = "NONE", val smoke: Boolean = false, val ladder: Boolean = false)
 @Serializable data class FeatureDto(
     val id: String, val kind: String, val name: String, val cells: List<CellDto>,
     val objectiveMarker: PosDto? = null, val fixed: Boolean = false, val placedOnId: String? = null, val pairId: String? = null,
@@ -46,7 +46,7 @@ object MapIo {
                     val t = b.at(c)
                     // a piece standing on another is stored relative to the ground it stands on
                     val h = if (f.placedOnId != null) (if (t == Terrain.COVER || t == Terrain.BLOCKER) 0 else b.groundAt(c) - base) else b.groundAt(c)
-                    CellDto(c.x, c.y, t.name, h, b.obstacleAt(c), b.lookAt(c).name, f.kind == FeatureKind.SMOKE)
+                    CellDto(c.x, c.y, t.name, h, b.obstacleAt(c), b.lookAt(c).name, f.kind == FeatureKind.SMOKE, c in b.ladders)
                 },
                 f.objectiveMarker?.let { PosDto(it.x, it.y) }, f.fixed, f.placedOnId, f.pairId, f.setupOrder, f.placedBy,
             )
@@ -71,7 +71,7 @@ object MapIo {
             val xs = f.cells.map { it.x }; val ys = f.cells.map { it.y }
             val x0 = xs.min(); val y0 = ys.min()
             val cells = f.cells.associate { c ->
-                Pos(c.x - x0, c.y - y0) to Cell(Terrain.valueOf(c.t), c.h, c.ob, Look.valueOf(c.look), c.smoke)
+                Pos(c.x - x0, c.y - y0) to Cell(Terrain.valueOf(c.t), c.h, c.ob, Look.valueOf(c.look), c.smoke, c.ladder)
             }
             val kind = FeatureKind.valueOf(f.kind)
             val piece = Piece(f.name, xs.max() - x0 + 1, ys.max() - y0 + 1, cells, kind = kind)

@@ -1,7 +1,8 @@
 package tc.engine.sim
 
 /** One cell of a terrain piece: its kind, the ground height in inches, and the obstacle on it (height in inches and what it looks like). */
-data class Cell(val t: Terrain, val h: Int = 0, val ob: Int = 0, val look: Look = Look.NONE, val smoke: Boolean = false)
+/** `ladder` (MOVE-5): a ladder, rungs or a rugged face on the sides of this cell that drop more than 1" (Rulebook p.19: climbed as Open terrain). */
+data class Cell(val t: Terrain, val h: Int = 0, val ob: Int = 0, val look: Look = Look.NONE, val smoke: Boolean = false, val ladder: Boolean = false)
 
 /**
  * A reusable terrain piece, built from the Terrain Guide of the rulebook (hills, ruined buildings, corner ruins, linear terrain, trenches,
@@ -34,6 +35,8 @@ class Canvas(val w: Int, val h: Int) {
         for (i in x until x + rw) { put(i, y, t); put(i, y + rh - 1, t) }
         for (j in y until y + rh) { put(x, j, t); put(x + rw - 1, j, t) }
     }
+    /** MOVE-5: a ladder (or rugged face) on the sheer sides of the cell already put at (x, y). */
+    fun ladder(x: Int, y: Int) { m[Pos(x, y)]?.let { m[Pos(x, y)] = it.copy(ladder = true) } }
     fun build(name: String, about: String = "", sectionRow: Int? = null, kind: FeatureKind? = null) = Piece(name, w, h, m.toMap(), about, sectionRow, kind)
     fun smoke(x: Int, y: Int) { if (x in 0 until w && y in 0 until h) m[Pos(x, y)] = Cell(Terrain.OPEN, smoke = true) }
 }
@@ -59,7 +62,8 @@ object TerrainPieces {
         c.rect(0, 0, w, d, Terrain.OPEN, top)
         val sx = w / 2 - 1
         for (s in 1..stairs) { c.put(sx, d + stairs - s, Terrain.OPEN, s); c.put(sx + 1, d + stairs - s, Terrain.OPEN, s) }
-        return c.build(name, "Plateau $top\" high, sheer on three sides, ramp on the fourth")
+        c.ladder(0, d / 2); c.ladder(w - 1, d / 2)          // MOVE-5: rugged faces up the two short sides
+        return c.build(name, "Plateau $top\" high, sheer on three sides with a ladder on two of them, ramp on the fourth")
     }
 
     /** Three tiers (3", 6" and 9") of ruined temple platform, sheer on every side; ramps and stairs at opposite corners. Point-symmetric. */
@@ -72,7 +76,9 @@ object TerrainPieces {
         both(1, 10, 1); both(1, 9, 2)      // ground -> tier 1 (3")
         both(3, 8, 4); both(4, 8, 5)       // tier 1 -> tier 2 (6")
         both(5, 7, 7); both(6, 7, 8)       // tier 2 -> tier 3 (9")
-        return c.build(name, "Three-tier platform: 3\", 6\" and 9\"")
+        fun ladder2(x: Int, y: Int) { c.ladder(x, y); c.ladder(12 - x, 10 - y) }
+        ladder2(0, 5); ladder2(3, 5); ladder2(5, 5)    // MOVE-5: a ladder up each tier on the west and east faces
+        return c.build(name, "Three-tier platform: 3\", 6\" and 9\", ladders up each tier")
     }
 
     /** The temple platform at 12 x 10, so it can be centred on a 24 x 14 table: tiers of 3", 6" and 9", ramps and stairs at opposite corners. */
@@ -85,7 +91,9 @@ object TerrainPieces {
         both(1, 9, 1); both(1, 8, 2)      // ground -> tier 1 (3")
         both(3, 7, 4); both(4, 7, 5)      // tier 1 -> tier 2 (6")
         both(5, 6, 7); both(6, 6, 8)      // tier 2 -> tier 3 (9")
-        return c.build(name, "Three-tier platform: 3\", 6\" and 9\"")
+        fun ladder2(x: Int, y: Int) { c.ladder(x, y); c.ladder(11 - x, 9 - y) }
+        ladder2(0, 4); ladder2(3, 4); ladder2(5, 4)    // MOVE-5: a ladder up each tier on the west and east faces
+        return c.build(name, "Three-tier platform: 3\", 6\" and 9\", ladders up each tier")
     }
 
     /**
@@ -317,7 +325,8 @@ object TerrainPieces {
         val c = Canvas(len, 3)
         for (x in 0 until len) { c.put(x, 0, Terrain.OPEN, 4); c.put(x, 1, Terrain.DIFFICULT, 0) }
         for (x in listOf(0, len - 1)) { c.put(x, 0, Terrain.OPEN, 3); c.put(x, 1, Terrain.OPEN, 2); c.put(x, 2, Terrain.OPEN, 1) }
-        return c.build(name, "4\" ridge with ramps at the ends")
+        c.ladder(len / 2, 0)                                 // MOVE-5: a rugged face in the middle of the front
+        return c.build(name, "4\" ridge with ramps at the ends and a rugged face in the middle")
     }
 
 

@@ -45,6 +45,8 @@ class Board(
     val pieces: Set<Pos> = emptySet(),
     /** Cells set ablaze for the rest of the game (Undo Creation, Wrath): they count as DANGEROUS TERRAIN (FIRE) on top of what the cell already is. */
     val fire: Set<Pos> = emptySet(),
+    /** MOVE-5: cells with a ladder, rungs or a rugged face on their sheer sides (Rulebook p.19: climbed as Open terrain). */
+    val ladders: Set<Pos> = emptySet(),
 ) {
     // what the board was built from, so [withPieces] can make a copy
     private val srcCells = cells.toList()
@@ -154,9 +156,15 @@ class Board(
     val hasDrops: Boolean by lazy { (total.maxOrNull() ?: 0) - (total.minOrNull() ?: 0) >= 3 }
     fun passable(p: Pos) = inBounds(p) && at(p) != Terrain.WALL && p !in pieces
     /** A copy of this board with more impassable pieces on it (the board itself never changes, games run side by side on one table). */
-    fun withPieces(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire)
+    fun withPieces(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire, ladders)
     /** A copy of this board with more cells ablaze (Undo Creation). */
-    fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra)
+    fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra, ladders)
+    /**
+     * MOVE-5, Rulebook p.19: "ladders, ramps, ropes, stairs, and other devices meant for climbing ... are treated as Open terrain". A step between
+     * neighbouring cells more than 1" apart in height where either cell carries a ladder: no Risky roll to climb it and no Fall coming down it.
+     */
+    fun ladderBetween(a: Pos, b: Pos): Boolean =
+        (a in ladders || b in ladders) && cheb(a, b) == 1 && inBounds(a) && inBounds(b) && Math.abs(heightAt(a) - heightAt(b)) > 1
     /** Dangerous terrain: DANGEROUS cells and cells set ablaze. */
     fun dangerous(p: Pos): Boolean = at(p) == Terrain.DANGEROUS || p in fire
     /** Terrain set ablaze by Undo Creation, whose Injury Rolls carry the FIRE Keyword. */

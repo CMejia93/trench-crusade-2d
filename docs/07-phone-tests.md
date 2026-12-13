@@ -454,3 +454,8 @@ From: the APP-7 G6/G2 commit.
 4. Have an enemy Skirmisher evade round a wall corner: it runs round the corner, not through the wall.
 5. Put the Sorcerer (50 mm) on the Corner ruin's 3" floor (the L-shaped floor in the corner of the two walls): it is now allowed, and it stands at 3" with its base hanging over the open corner.
 
+### MOVE-5: ladders (2026-12-13)
+1. Play a table with a Mesa, a Ziggurat or a Ridge. In 2D, look for brown rungs across a bright sheer edge; in 3D, a wooden ladder against the face.
+2. Move a non-flying model up the ladder: the route shows no Risky roll, it climbs straight up, and it costs the height in movement (3" for a 3" face).
+3. Move it back down the same face: no Falling roll. Elsewhere on the same face (no ladder) the climb still asks for the Risky roll.
+

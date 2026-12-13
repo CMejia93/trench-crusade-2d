@@ -83,11 +83,11 @@ internal class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val pare
  * drops no more than 3" is an ordinary move, with no climb, no Falling roll and no extra movement.
  */
 fun GameState.trenchWall(from: Pos, to: Pos) = (board.at(from) == Terrain.TRENCH || board.at(to) == Terrain.TRENCH) && Math.abs(board.heightAt(to) - board.heightAt(from)) <= 3
-/** A step up of more than 1" is a sheer surface to Climb (a trench wall of up to 3" is not one). */
-fun GameState.climbs(from: Pos, to: Pos) = board.heightAt(to) - board.heightAt(from) > 1 && !trenchWall(from, to)
+/** A step up of more than 1" is a sheer surface to Climb (a trench wall of up to 3" is not one, nor a face with a ladder, MOVE-5). */
+fun GameState.climbs(from: Pos, to: Pos) = board.heightAt(to) - board.heightAt(from) > 1 && !trenchWall(from, to) && !board.ladderBetween(from, to)
 fun GameState.drop(from: Pos, to: Pos) = board.heightAt(from) - board.heightAt(to)
-/** A step down of 3" or more counts as Falling (a trench wall does not). */
-fun GameState.falls(from: Pos, to: Pos) = drop(from, to) >= 3 && !trenchWall(from, to)
+/** A step down of 3" or more counts as Falling (a trench wall does not, nor climbing down a ladder, MOVE-5). */
+fun GameState.falls(from: Pos, to: Pos) = drop(from, to) >= 3 && !trenchWall(from, to) && !board.ladderBetween(from, to)
 
 /** NEGATE DIFFICULT TERRAIN: the Desecrated Saint, and the unmuzzled Yoke Fiends of the Wrath variant (Wrathful). */
 fun GameState.negatesDifficult(m: ModelState) = "NEGATE DIFFICULT TERRAIN" in m.def.keywords || "wrathful" in m.def.abilities
@@ -105,7 +105,8 @@ fun GameState.stepCost(from: Pos, to: Pos): Int {
     // Part a Path (Gluttony, p.35): a piece the Ostentatious Ornamentation touches is Difficult for enemies and Open for friends of the bearer.
     if (pm != null) for ((bearer, cells) in partedPaths()) if (to in cells) base = if (bearer.side != pm.side) 2 else 1
     val up = board.heightAt(to) - board.heightAt(from)
-    return if (climbs(from, to)) maxOf(base * len, up * Geometry.UNIT) else base * len
+    // MOVE-5: a ladder is Open terrain but still as tall as the face: going up or down it costs its height, as a climb does
+    return if (climbs(from, to) || board.ladderBetween(from, to)) maxOf(base * len, Math.abs(up) * Geometry.UNIT) else base * len
 }
 /** Length of a diagonal step between cell centres, in hundredths of an inch (the square root of 2). */
 const val DIAGONAL = 141

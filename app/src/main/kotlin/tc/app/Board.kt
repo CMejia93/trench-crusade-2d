@@ -446,6 +446,26 @@ private fun DrawScope.drawBase(
             else if (d <= -2) { drawLine(edge, Offset(x * c, (y + 1) * c + ew / 2), Offset((x + 1) * c, (y + 1) * c + ew / 2), ew); drawLine(shade, Offset(x * c, (y + 1) * c - ew / 2), Offset((x + 1) * c, (y + 1) * c - ew / 2), ew) }
         }
     }
+    // MOVE-5: ladders and rugged faces, drawn as rungs across the sheer edge (climbed with no Risky roll)
+    if (props) for (q in board.ladders) {
+        if (q.x !in xs || q.y !in ys) continue
+        val hq = board.heightAt(q)
+        for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
+            val n = Pos(q.x + dx, q.y + dy)
+            val hn = if (board.inBounds(n)) board.heightAt(n) else 0
+            if (hq - hn <= 1) continue
+            val ex = if (dx < 0) q.x * c else if (dx > 0) (q.x + 1) * c else q.x * c + c * 0.5f
+            val ey = if (dy < 0) q.y * c else if (dy > 0) (q.y + 1) * c else q.y * c + c * 0.5f
+            val rail = Color(0xFF8E6A42); val rw = maxOf(1.5f, c * 0.06f)
+            for (k in -1..1) {
+                val s = k * c * 0.16f
+                if (dx != 0) drawLine(rail, Offset(ex - c * 0.18f, ey + s), Offset(ex + c * 0.18f, ey + s), rw)
+                else drawLine(rail, Offset(ex + s, ey - c * 0.18f), Offset(ex + s, ey + c * 0.18f), rw)
+            }
+            if (dx != 0) { drawLine(rail, Offset(ex - c * 0.18f, ey - c * 0.22f), Offset(ex - c * 0.18f, ey + c * 0.22f), rw); drawLine(rail, Offset(ex + c * 0.18f, ey - c * 0.22f), Offset(ex + c * 0.18f, ey + c * 0.22f), rw) }
+            else { drawLine(rail, Offset(ex - c * 0.22f, ey - c * 0.18f), Offset(ex + c * 0.22f, ey - c * 0.18f), rw); drawLine(rail, Offset(ex - c * 0.22f, ey + c * 0.18f), Offset(ex + c * 0.22f, ey + c * 0.18f), rw) }
+        }
+    }
     if (board.hasSmoke) for (y in ys) for (x in xs) if (board.isSmoke(Pos(x, y))) drawSmoke(x * c, y * c, c)
     // Undo Creation: terrain set ablaze for the rest of the game
     for (q in board.fire) {
@@ -902,7 +922,7 @@ private fun Legend(modifier: Modifier) {
             Key(Terrain.DIFFICULT, 0, 0, Look.NONE, "Difficult: moving costs double"),
             Key(Terrain.DANGEROUS, 0, 0, Look.NONE, "Dangerous: risky roll or injury. Swamp water is Difficult as well (amber strokes): moving costs double"),
             Key(Terrain.TRENCH, 0, 0, Look.NONE, "Trench: a 2\"-4\" corridor between two banks of raised ground"),
-            Key(Terrain.OPEN, 3, 0, Look.NONE, "Raised ground (height in inches; levels start at 3\"). Steps of 1\" are free; a bright edge is a sheer face: climbing is risky, drops of 3\"+ hurt"),
+            Key(Terrain.OPEN, 3, 0, Look.NONE, "Raised ground (height in inches; levels start at 3\"). Steps of 1\" are free; a bright edge is a sheer face: climbing is risky, drops of 3\"+ hurt; rungs across an edge are a ladder: no roll up or down"),
             Key(Terrain.OPEN, 12, 0, Look.NONE, "Tall ground: hills and towers hide what is behind them"),
         ).forEach { k ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

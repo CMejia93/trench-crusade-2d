@@ -171,6 +171,7 @@ object TableMeshes {
                 if (low >= top) continue
                 val (a, c) = e
                 b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(sideRgb, 0.85))
+                if (p in board.ladders && top - low > 1) ladder(b, a, c, n, low, top)
             }
 
             // what stands on the cell
@@ -178,6 +179,27 @@ object TableMeshes {
             if (col == null && oh > 0) prop(b, board, p, g, oh)
         }
         return b.build(glows)
+    }
+
+    /**
+     * MOVE-5: a wooden ladder against the face from `a` to `c` (its foot edge, facing `n`), from `low` to `top`: two rails over the middle of the face and a
+     * rung every half inch, standing a little proud of it.
+     */
+    private fun ladder(b: Builder, a: V3, c: V3, n: V3, low: Double, top: Double) {
+        val wood = 0x7A5634; val rung = 0x8E6A42
+        val out0 = 0.01; val out1 = 0.07                      // how far in front of the face
+        fun along(k: Double) = V3(a.x + (c.x - a.x) * k, 0.0, a.z + (c.z - a.z) * k)
+        fun slab(k0: Double, k1: Double, y0: Double, y1: Double, rgb: Int) {
+            val p0 = along(k0); val p1 = along(k1)
+            val xs = listOf(p0.x, p1.x, p0.x + n.x * out0, p0.x + n.x * out1); val zs = listOf(p0.z, p1.z, p0.z + n.z * out0, p0.z + n.z * out1)
+            // the slab spans k0..k1 along the face and out0..out1 out from it
+            val x0 = if (n.x != 0.0) minOf(xs[2], xs[3]) else minOf(xs[0], xs[1]); val x1 = if (n.x != 0.0) maxOf(xs[2], xs[3]) else maxOf(xs[0], xs[1])
+            val z0 = if (n.z != 0.0) minOf(zs[2], zs[3]) else minOf(zs[0], zs[1]); val z1 = if (n.z != 0.0) maxOf(zs[2], zs[3]) else maxOf(zs[0], zs[1])
+            b.box(x0, x1, y0, y1, z0, z1, rgb)
+        }
+        slab(0.28, 0.34, low, top + 0.2, wood); slab(0.66, 0.72, low, top + 0.2, wood)
+        var y = low + 0.4
+        while (y < top) { slab(0.34, 0.66, y, y + 0.08, rung); y += 0.5 }
     }
 
     /** The prop on a cover or sight-blocking cell, by its look; `g` is the ground under it and `oh` its height. */

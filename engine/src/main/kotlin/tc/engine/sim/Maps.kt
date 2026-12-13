@@ -474,6 +474,7 @@ object Maps {
         val t = Array(n) { Terrain.OPEN }; val ht = IntArray(n); val ob = IntArray(n); val lk = Array(n) { Look.NONE }
         val owner = IntArray(n) { -1 }
         val smoke = HashSet<Pos>()
+        val ladders = HashSet<Pos>()   // MOVE-5
         val sections = ArrayList<List<Pos>>()
         class Draft(val id: String, val piece: Piece, val pairId: String?, val marker: Pos?, val onTopOf: String?) { val cells = LinkedHashSet<Pos>(); var fixed = false }
         val drafts = ArrayList<Draft>()
@@ -493,12 +494,14 @@ object Maps {
                     require(owner[i] == base || owner[i] < 0) { "${l.id}: ${p.name} overlaps another piece than $onTopOf at $x,$y" }
                     if (c == Cell(Terrain.OPEN)) continue          // a plain-ground filler cell leaves the piece underneath as it is
                     t[i] = c.t; ht[i] = ht[i] + c.h; ob[i] = c.ob; lk[i] = c.look
+                    if (c.ladder) ladders += Pos(x, y) else ladders -= Pos(x, y)
                     owner[i] = idx; d.cells += Pos(x, y)
                     drafts[base].fixed = true
                 } else {
                     require(owner[i] < 0) { "${l.id}: ${p.name} overlaps another piece at $x,$y" }
                     owner[i] = idx; d.cells += Pos(x, y)
                     t[i] = c.t; ht[i] = c.h; ob[i] = c.ob; lk[i] = c.look
+                    if (c.ladder) ladders += Pos(x, y)
                 }
             }
             if (marker != null) {
@@ -529,7 +532,7 @@ object Maps {
             val maxH = d.cells.maxOfOrNull { c -> ht[c.y * l.w + c.x] + ob[c.y * l.w + c.x] } ?: 0
             TerrainFeature(d.id, d.piece.featureKind, d.piece.name, d.cells, d.marker, d.fixed || d.marker != null, d.onTopOf, d.pairId, rank[i], (rank[i] - 1) % 2, maxH)
         }
-        return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke)
+        return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders)
     }
 
     /** The terrain setup of a table as an alternating placement plan: the five objective pieces first, then the rest. */
