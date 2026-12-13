@@ -257,7 +257,7 @@ private fun Telemetry(s: OddsView) {
 // ---------------------------------------------------------------- sidebar
 
 /** The ACTION families of an activation; picking one swaps the list for that family's targets. */
-private enum class ActCat(val icon: String, val title: String, val verb: String) {
+internal enum class ActCat(val icon: String, val title: String, val verb: String) {
     Shoot("🏹", "Shoot", "Fire"), Fight("⚔", "Fight", "Strike"), Charge("🏃", "Charge", "Charge"), Cast("✦", "Spells and special ACTIONS", "Cast"),
 }
 
@@ -407,6 +407,8 @@ private fun ActionBody(
             var setAside by remember(p.hashCode(), view.activeId) { mutableStateOf(s.blessNext) }
             var armHeart by remember(p.hashCode(), view.activeId) { mutableStateOf(s.blackHeartNext) }
             var cat by remember(p) { mutableStateOf<ActCat?>(null) }
+            // APP-28 H3: the HUD's action bar opens the panel on one attack list
+            LaunchedEffect(HudBridge.cat) { HudBridge.cat?.let { c -> cat = c; HudBridge.cat = null } }
             var castTgt by remember(p) { mutableStateOf<Pair<Int, String>?>(null) }   // (target id, command) of the spell being cast
             // a target tapped on the map arms an option: show the family it belongs to
             val armedCat = when {

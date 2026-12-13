@@ -106,7 +106,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // APP-28 H1: the tactical HUD (a preview behind Options) and its ☰ drawer, open when the player has a choice and shut while the AI plays
     val hudLayout = remember { Settings.hudLayout }
     var drawer by remember { mutableStateOf(false) }
-    LaunchedEffect(hudLayout, prompt::class, (prompt as? Prompt.PickAction)?.active?.id) { if (hudLayout) drawer = prompt !is Prompt.Watching }
+    // APP-28 H3: on your Activation's choices the action bar takes the panel's place, so the drawer stays shut until a list is asked for
+    LaunchedEffect(hudLayout, prompt) { if (hudLayout) drawer = prompt !is Prompt.Watching && prompt !is Prompt.PickAction }
     var lastDashFor by remember { mutableStateOf<Int?>(null) }              // a Dash step was just taken by this unit: its next step is a Dash too
     var queued by remember { mutableStateOf<Action?>(null) }                  // a move tapped while previewing: applied as soon as the unit is activated
     var tapNote by remember { mutableStateOf("") }
@@ -585,7 +586,15 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             Row(Modifier.align(Alignment.BottomEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { tools() }
             // APP-47: the right-hand roll column is gone in the HUD; the newest roll shows as a card at the bottom for a few seconds (tap to dismiss),
             // the whole history stays in the drawer's log tab
-            RollToast(view, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).width(240.dp))
+            val bar = prompt is Prompt.PickAction && !drawer && pendingMove == null
+            RollToast(view, Modifier.align(Alignment.BottomCenter).padding(bottom = if (bar) 70.dp else 6.dp).width(240.dp))
+            // APP-28 H3: your Activation's choices as a bar at the bottom; a target tapped on the map (an armed attack) opens the panel to confirm it
+            LaunchedEffect(armed, castSpell) { if (armed != null || castSpell != null) drawer = true }
+            if (bar) HudActionBar(prompt as Prompt.PickAction, view, dashOn(prompt), { on ->
+                    moveIntent = true; setDashMode(on)
+                    cam.send("focus", (if (on) prompt.dashBudget else prompt.moveBudget).toFloat())
+                }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onMore = { tab = 0; drawer = true }, onEnd = { if (s.prompt === prompt) s.endActivation() },
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp, end = 120.dp))
             if (drawer) side(Modifier.align(Alignment.TopStart).padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else 0.55f).background(P.bg.copy(alpha = 0.97f)))
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())

@@ -459,3 +459,10 @@ From: the APP-7 G6/G2 commit.
 2. Move a non-flying model up the ladder: the route shows no Risky roll, it climbs straight up, and it costs the height in movement (3" for a 3" face).
 3. Move it back down the same face: no Falling roll. Elsewhere on the same face (no ladder) the climb still asks for the Risky roll.
 
+### APP-28 (H3): the action bar (2026-12-13)
+1. Activate one of your models: the drawer stays shut and a bar at the bottom left shows 👣 Move, ⚡ Dash, a button per attack kind with its count (🏹 Shoot 2, ⚔ Fight 1 ...), ☰ and ✔ End.
+2. Tap ⚡: the Dash area shows and the camera frames the model; tap 👣 to go back to Move. Drag or tap to move as before; the bar comes back after the move.
+3. Tap 🏹 Shoot: the drawer opens on the Shoot list; pick and Fire. After the shot the drawer shuts and the bar is back.
+4. Tap an enemy on the map while active: the drawer opens with that attack armed, ready to confirm.
+5. ☰ opens the full panel (Black Heart, Blessing set-aside, log, units); ✔ End ends the Activation.
+
