@@ -1,0 +1,78 @@
+package tc.engine.play
+
+import tc.engine.roster.Roster
+import tc.engine.roster.Rosters
+import tc.engine.roster.Samples
+import tc.engine.sim.Scenario
+import tc.engine.sim.TestShared
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** APP-14 quick match (`docs/plans/2026-12-12-quick-match.md`): which warbands count, which sizes are offered, and what a roll gives. */
+class QuickMatchTest {
+    private val data = TestShared.data
+    private val samples = Samples.WARBANDS
+    private val sultanate = samples[0]; private val court = samples[2]
+
+    @Test fun theSixSamplesOfferOnly700() = assertEquals(listOf(700), QuickMatch.sizes(data, samples))
+
+    @Test fun aSizeNeedsTwoEligibleWarbands() {
+        assertNull(QuickMatch.roll(data, listOf(sultanate), 700, Random(1)))
+        assertTrue(700 !in QuickMatch.sizes(data, listOf(sultanate)))
+        assertTrue(700 in QuickMatch.sizes(data, listOf(sultanate, court)))
+    }
+
+    @Test fun twoCopiesOfOneListCountOnce() {
+        val copy = sultanate.copy(name = "My copy")
+        assertEquals(1, QuickMatch.eligible(data, listOf(sultanate, copy), 700).size)
+        assertTrue(700 !in QuickMatch.sizes(data, listOf(sultanate, copy)))
+    }
+
+    @Test fun aListBuiltForAnotherSizeDoesNotCount() {
+        assertTrue(QuickMatch.eligible(data, samples, 1000).isEmpty(), "700 lists are legal at 1,000 but not built for it")
+        val big = samples.map { it.copy(budget = 1000) }
+        assertEquals(samples.size, QuickMatch.eligible(data, big, 1000).size)
+    }
+
+    @Test fun anIllegalListDoesNotCount() {
+        val broken = Roster("Broken", mapOf("yoke-fiend" to 1), 700)   // no leader
+        assertTrue(Rosters.validate(data, broken).isNotEmpty())
+        assertTrue(QuickMatch.eligible(data, listOf(broken, sultanate), 700).none { it.name == "Broken" })
+    }
+
+    @Test fun rollsNeverMirrorAndPickTwoFactionsWhenTheyCan() {
+        repeat(200) { i ->
+            val m = assertNotNull(QuickMatch.roll(data, samples, 700, Random(i)))
+            assertNotEquals(m.mine.models to m.mine.variant, m.theirs.models to m.theirs.variant)
+            assertNotEquals(data.model(m.mine.models.keys.first()).faction, data.model(m.theirs.models.keys.first()).faction)
+        }
+        // only one faction: a mirror of that faction, still two different lists
+        val m = assertNotNull(QuickMatch.roll(data, samples.take(2), 700, Random(3)))
+        assertNotEquals(m.mine.name, m.theirs.name)
+    }
+
+    @Test fun theTableAlwaysSuitsTheScenario() {
+        repeat(200) { i ->
+            val m = assertNotNull(QuickMatch.roll(data, samples, 700, Random(i)))
+            assertNull(m.scenario.misfit(m.map), "${m.scenario.id} on ${m.map.id}")
+            assertTrue(m.map in QuickMatch.tables(m.scenario))
+        }
+    }
+
+    @Test fun theSameSeedGivesTheSameMatch() =
+        assertEquals(QuickMatch.roll(data, samples, 700, Random(42)), QuickMatch.roll(data, samples, 700, Random(42)))
+
+    @Test fun everyScenarioBothEdgesAndBothSidesComeUp() {
+        val rng = Random(7)
+        val rolls = List(2000) { assertNotNull(QuickMatch.roll(data, samples, 700, rng)) }
+        assertEquals(Scenario.all.map { it.id }.toSet(), rolls.map { it.scenario.id }.toSet())
+        assertEquals(setOf(0, 1), rolls.map { it.humanSide }.toSet())
+        // neither side is favoured: each sample turns up as the player's and as the AI's
+        for (s in samples) { assertTrue(rolls.any { it.mine.name == s.name }); assertTrue(rolls.any { it.theirs.name == s.name }) }
+    }
+}

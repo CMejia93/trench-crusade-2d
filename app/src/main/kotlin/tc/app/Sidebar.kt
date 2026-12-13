@@ -927,7 +927,7 @@ private fun Footer(
             }, m)
             is Prompt.GameOver -> Row(m, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TacticalButton("↻ Restart", onRestart, Modifier.weight(1f), filled = false)
-                TacticalButton("New game", onExit, Modifier.weight(1f))
+                TacticalButton(if (Holder.lastWasQuick) "Quick match again" else "New game", onExit, Modifier.weight(1f))
             }
             else -> {}
         }

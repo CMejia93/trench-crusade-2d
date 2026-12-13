@@ -74,6 +74,8 @@ object Holder {
     var setupSecond: Boolean = false
     var setupMine: String? = null
     var setupTheirs: String? = null
+    /** The match being played came from Quick match: Game Over offers another at the same size (APP-14). */
+    var lastWasQuick = false
     /** The saved options' defaults (AI style, ducats, base sizes) have been put into the match setup once for this process. */
     var defaultsApplied = false
     val data: GameData by lazy { GameData.loadBundled() }
@@ -89,7 +91,8 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = P.bg) {
                     var screen by remember { mutableStateOf(if (Holder.session != null) "play" else "menu") }
                     var session by remember { mutableStateOf(Holder.session) }
-                    var builderReturn by remember { mutableStateOf<String?>(null) }   // "play" when the builder was opened from the match setup
+                    var builderReturn by remember { mutableStateOf<String?>(null) }   // "play" or "quick" when the builder was opened from a lobby
+                    var quickAgain by remember { mutableStateOf(false) }
                     var confirmLeave by remember { mutableStateOf(false) }
                     fun leaveGame() { Holder.session?.stop(); Holder.session = null; session = null; screen = "menu" }
                     BackHandler(enabled = screen != "menu" && screen != "builder") {
@@ -108,16 +111,24 @@ class MainActivity : ComponentActivity() {
                     when {
                         screen == "menu" -> MenuScreen { screen = it }
                         screen == "sim" -> SimScreen { screen = "menu" }
+                        screen == "quick" && s == null -> QuickMatchScreen(
+                            onBack = { quickAgain = false; screen = "menu" }, onOpenBuilder = { builderReturn = "quick"; screen = "builder" }, again = quickAgain,
+                        ) { quickAgain = false; Holder.session = it; session = it; screen = "play" }
                         screen == "calc" -> CalculatorScreen { screen = "menu" }
                         screen == "options" -> OptionsScreen { screen = "menu" }
                         screen == "guide" -> GuideScreen { screen = "menu" }
                         screen == "builder" -> BuilderScreen(
-                            returnLabel = if (builderReturn == "play") "the match setup" else null,
+                            returnLabel = when (builderReturn) { "play" -> "the match setup"; "quick" -> "Quick match"; else -> null },
                             onBack = { screen = builderReturn ?: "menu"; builderReturn = null },
-                            onSavedReturn = { screen = "play"; builderReturn = null },
+                            onSavedReturn = { screen = builderReturn ?: "play"; builderReturn = null },
                         )
-                        s == null -> SetupScreen(onOpenBuilder = { builderReturn = "play"; screen = "builder" }) { Holder.session = it; session = it }
-                        else -> GameScreen(s, { leaveGame() }) { n -> Holder.session = n; session = n }
+                        s == null -> SetupScreen(onOpenBuilder = { builderReturn = "play"; screen = "builder" }) { Holder.lastWasQuick = false; Holder.session = it; session = it }
+                        // after a quick match's Game Over, "Quick match again" rolls another at the same size
+                        else -> GameScreen(s, {
+                            val again = Holder.lastWasQuick && s.prompt is Prompt.GameOver
+                            leaveGame()
+                            if (again) { quickAgain = true; screen = "quick" }
+                        }) { n -> Holder.session = n; session = n }
                     }
                 }
             }
@@ -143,7 +154,8 @@ private fun MenuGroup(title: String, note: String, modifier: Modifier = Modifier
 
 @Composable
 private fun PlayGroup(m: Modifier, go: (String) -> Unit) = MenuGroup("Play", "Command a warband yourself.", m) {
-    TacticalButton("Play against the AI", { go("play") }, Modifier.fillMaxWidth().height(56.dp))
+    TacticalButton("Quick match", { go("quick") }, Modifier.fillMaxWidth().height(56.dp))
+    TacticalButton("Play against the AI", { go("play") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
     TacticalButton("Warband builder", { go("builder") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
 }
 

@@ -35,6 +35,8 @@ object Settings {
     var style: Personality = Personality.BALANCED; private set
     var ducats = 700; private set
     var simGames = 300; private set
+    /** The size picked last in Quick match (APP-14). */
+    var quickDucats = 700; private set
 
     fun load(ctx: Context) {
         val sp = ctx.getSharedPreferences("options", Context.MODE_PRIVATE); prefs = sp
@@ -51,6 +53,7 @@ object Settings {
         style = STYLES.firstOrNull { it.name == sp.getString("style", "") } ?: Personality.BALANCED
         ducats = sp.getInt("ducats", tc.engine.roster.Rosters.MIN_BUDGET).takeIf { it in DUCATS } ?: tc.engine.roster.Rosters.MIN_BUDGET
         simGames = sp.getInt("simGames", 300)
+        quickDucats = sp.getInt("quickDucats", tc.engine.roster.Rosters.MIN_BUDGET).takeIf { it in DUCATS } ?: tc.engine.roster.Rosters.MIN_BUDGET
     }
 
     fun setPace(v: Double) { pace = v; p()?.edit()?.putFloat("pace", v.toFloat())?.apply() }
@@ -66,6 +69,7 @@ object Settings {
     fun setStyle(v: Personality) { style = v; p()?.edit()?.putString("style", v.name)?.apply(); Holder.setupStyle = v }
     fun setDucats(v: Int) { ducats = v; p()?.edit()?.putInt("ducats", v)?.apply(); Holder.setupDucats = v }
     fun setSimGames(v: Int) { simGames = v; p()?.edit()?.putInt("simGames", v)?.apply() }
+    fun setQuickDucats(v: Int) { quickDucats = v; p()?.edit()?.putInt("quickDucats", v)?.apply() }
 
     /** Puts the saved defaults into the match setup (once per process; the setup screen then keeps its own choices). */
     fun applyDefaultsToSetup() {
