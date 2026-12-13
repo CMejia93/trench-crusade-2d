@@ -12,6 +12,17 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-40, BUILDER-17, SIM-17, RULES-6, MOVE-4, SCENARIOS-3, BUILD-10, TEST-3, DOCS-3.
+Next free: APP-42, BUILDER-17, SIM-22, RULES-6, MOVE-4, SCENARIOS-3, BUILD-12, TEST-3, DOCS-5.
 
 ## Findings
+- **SIM-17** [CODE] (PLAN-CHAIN, SIM-8 at 08b700a): Rapid Redeployment for a human does not offer the model's own cell (it is still standing there), and the AI's Infiltrator placement scores threat and safety but not objectives.
+- **APP-40** [THREAD] (PLAN-CHAIN, SIM-7 at 06219a7): while the "Your Skirmisher is charged: evade?" card is up, the charger's path is not drawn on the map, so the player judges the evade blind.
+- **SIM-18** [THREAD] (PLAN-CHAIN, SIM-15 at f47cb3f): Blood Frenzy is applied automatically the first time it can be; a human gets no prompt to keep it for later.
+- **SIM-19** [CODE] (PLAN-CHAIN, SIM-13 at 901ace1): rules that remove Blood Markers (Gift of the Sacrament, Arise and Be Healed and others) still remove Blood only; read each text for INFECTION MARKERS. Also: no infection pips on the 2D map or in 3D (only the unit panel pill).
+- **SIM-20** [TEAM] (campaign) (PLAN-CHAIN, end of chain): rules that need a campaign mode and stay flagged: Tormentor Chains, Patrons (Followers of Saint Patrick, Followers of Saint Lazarus, Bank of Mammon), Battle Scar, Hallowed Anchorite, Quartermaster (BUILD-1 step 2), Specialist Force, Mammonite Trade Network, The Prince of Greed, Seek Exploration.
+- **SIM-21** [CODE] (PLAN-CHAIN, SIM-6 at b406301): the Troop Flags got the LEADER tag but not the printed HELD tag, because HELD changes the Builder's hand count and could reject saved warbands; needs Christian's OK.
+- **BUILD-10** [CODE] (PLAN-CHAIN, CI for 06219a7): the Robolectric smoke tests once failed to download android-all from Maven (a rerun passed); if it happens again, cache the Robolectric jars in CI.
+- **BUILD-11** [TEAM] (PLAN-CHAIN, whole chain): Python is not installed on the PC, so `tools/testsum.py`, `tools/data.py`, `tools/codemap.py` and `tools/build_calculator.py` cannot run there; `web/calculator.html` was not regenerated after RULES-2 (it still lists the dead `fear` entry). Install Python, or port the helpers to Node.
+- **DOCS-3** [CODE] (PLAN-CHAIN, BUILD-7 and SIM-12): `01-conventions.md`'s note about the ui-test dependencies is stale since BUILD-7 (change needs Christian's OK); `docs/not-simulated-flags-v1.1.md` still lists Berserker, Loose Formation, Melt Armour and Vanguard Forces, which the engine simulates (read at 6560267).
+- **DOCS-4** [TEAM] (PLAN-CHAIN, APP-36): the APP-36 plan's proposed items (APP-36, APP-37, APP-38) were never moved into 03; APP-36 S0-S4 are done (7b9728e, see the plan's Progress section), S5 is the phone check (APP-38), S6 optional.
+- **APP-41** [TEAM] (art) (PLAN-CHAIN, APP-36 at 7b9728e): the sprite generator writes the Pit Locust's death `gone` event on frame 12 of an 11-frame row (fixed in the imported JSON only); fix it in `tools/sprites/run96.py` before the next bake.
