@@ -12,7 +12,7 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-36, BUILDER-17, SIM-16, RULES-6, MOVE-4, SCENARIOS-3, BUILD-10, TEST-3, DOCS-3.
+Next free: APP-39, BUILDER-17, SIM-16, RULES-6, MOVE-4, SCENARIOS-3, BUILD-10, TEST-3, DOCS-3.
 
 ## Findings
 None open. All findings were planned and moved into 03 on 2026-12-13 (`docs/plans/2026-12-13-backlog-plans-index.md`, `docs/plans/2026-12-13-retire-done-findings.md`).
