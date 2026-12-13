@@ -12,5 +12,4 @@ designs; no official art is copied. Needs Python 3 with Pillow (`pip install pil
   it checks every row, frame, event and weapon of every sheet.
 
 The atlas format and which row the 3D table plays for each action are described in `engine/.../play/SpriteRows.kt`.
-Known fix made on import: `pit-locust.json` named its death row's `gone` event on frame 12 of 11; it is the last frame (10), as on every
-other sheet.
+The death row's `gone` event is set to the row's last frame by `bake.build` (APP-41), and every event is checked against the row's frame count.

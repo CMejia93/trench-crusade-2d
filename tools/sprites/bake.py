@@ -452,6 +452,10 @@ def build(uid, rows, k, body_parts=standard_body, meta=None):
     for r, (name, frames, fps, loop, events, weapon) in enumerate(out_rows):
         for c, fr in enumerate(frames):
             sheet.paste(fr, (c * S, r * S))
+        # APP-41: "gone" is always the row's last frame (a death row may have fewer frames than the default), and no event may name a frame the row lacks
+        events = {k: (len(frames) - 1 if k == "gone" else v) for k, v in events.items()}
+        for k, v in events.items():
+            assert 0 <= v < len(frames), f"{uid} {name}: event {k} on frame {v} of {len(frames)}"
         atlas["animations"][name] = {"row": r, "frames": len(frames), "fps": fps, "loop": loop, "events": events}
         if weapon:
             atlas["attacks"].setdefault(weapon, []).append(name)

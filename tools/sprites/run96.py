@@ -5,7 +5,8 @@ import bake as B
 import items as I
 
 EVENTS = {"fight": {"hit": 3}, "fight2h": {"hit": 3}, "shoot_pistol": {"fire": 3}, "shoot_long": {"fire": 4}, "shoot_heavy": {"fire": 2},
-          "throw": {"throw": 4}, "cast": {"cast": 7}, "death": {"gone": 12}, "shoot_bow": {"fire": 4}, "shoot_tome": {"fire": 4}}
+          "throw": {"throw": 4}, "cast": {"cast": 7}, "death": {"gone": -1},  # APP-41: bake.build sets "gone" to the row's last frame
+          "shoot_bow": {"fire": 4}, "shoot_tome": {"fire": 4}}
 FPS = {"idle": 7, "move": 9, "fly": 10, "charge": 12, "fight": 12, "fight2h": 11, "shoot_pistol": 10, "shoot_long": 10, "shoot_heavy": 12,
        "throw": 11, "cast": 10, "hit": 10, "down": 10, "death": 10, "shoot_bow": 10, "shoot_tome": 10, "teleport": 12, "devour": 9, "sting": 12}
 LOOPS = {"idle", "move", "fly", "charge"}
