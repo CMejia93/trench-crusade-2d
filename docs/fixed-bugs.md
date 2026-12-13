@@ -122,3 +122,7 @@ No model, faction, variant or source used it (FEAR printed on a model is `fear-i
 ## SIM-9: section headers out of place after the GameState split (fixed 2026-12-13)
 
 `GameRolls.kt`: the "terrain hazards" header sat above Black Heart; it is now "Black Heart and Blood Markers on Success Rolls", and a hazards header sits above `elementalGuard` / `applyHazardInjury`. The other split files' headers were checked and match. GameState's fields were not regrouped (the plan warns it changes initialisation order). Plan `docs/plans/2026-12-13-small-fixes.md`.
+
+## RULES-5: the Sultanate did not check the Bayonet Lug (fixed 2026-12-13)
+
+The check lived only in `antioch()` and `pilgrims()`; it is now one check in `validate` for every faction (borrowed kit included), keeping the Procession's `BAYONET LUG-PROCESSION` Flamethrower; a fully fixed Mercenary's printed kit is skipped. The Sultanate data already matched the book (Jezzail and Flamethrower print no lug). Test `BayonetLugTest` (Rulebook PDF pp.36, 43). Plan `docs/plans/2026-12-13-rules-5-bayonet-lug.md`.

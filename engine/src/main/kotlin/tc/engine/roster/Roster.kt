@@ -526,6 +526,12 @@ object Rosters {
                 err("${d.name}: ${data.rules[id]?.name ?: data.weapons[id]?.name ?: id} is not in the ${if (faction == "Court") "Court's" else "New Antioch"} Armoury or the entry's options")
         }
         for (d in entries.distinctBy { it.key }) Loadout.problems(data, d).forEach { err(it) }
+        // RULES-5: a Bayonet needs a Ranged Weapon with a Bayonet Lug (Rulebook pp.36, 43), for every faction and borrowed kit alike;
+        // the Procession's Flamethrowers have one there only (`BAYONET LUG-PROCESSION`, Procession p.12). A Mercenary's printed kit is not bought.
+        for (d in entries.distinctBy { it.key }) if (!fullyFixed(d) && "bayonet" in d.weapons) {
+            val tag = factionTag(d.faction)
+            if (d.weapons.none { w -> data.weapons[w]?.tags?.let { "BAYONET LUG" in it || "BAYONET LUG-$tag" in it } == true }) err("${d.name}: a Bayonet needs a weapon with a Bayonet Lug")
+        }
         // NEEDS-ANY:a+b: the model must already have one of these (Ducal Winged Armour needs a Battlefield Title or Knighthood).
         for (d in entries.distinctBy { it.key }) for (k in (d.gear + d.weapons).distinct()) {
             val need = (data.rules[k]?.tags ?: data.weapons[k]?.tags)?.firstOrNull { it.startsWith("NEEDS-ANY:") }?.removePrefix("NEEDS-ANY:")?.split('+') ?: continue
@@ -690,8 +696,6 @@ object Rosters {
         }
         if (tag == "GRAIL") grail(data, d, bought, ::name, err)
         if (tag == "HL" || tag == "NAVAL") legions(data, d, bought, ::name, err)
-        // a Bayonet needs a weapon with a Bayonet Lug (Rulebook); the Procession's Flamethrowers have one (p.12)
-        if ("bayonet" in d.weapons && d.weapons.none { w -> data.weapons[w]?.tags?.let { "BAYONET LUG" in it || "BAYONET LUG-$tag" in it } == true }) err("${d.name}: a Bayonet needs a weapon with a Bayonet Lug")
         // Martyrdom Pills: not on a base larger than 32mm (Rulebook p.40), and no effect on a Martyr Penitent (p.11)
         if ("martyrdom-pills" in d.gear && d.baseMm > 32) err("${d.name}: Martyrdom Pills can only be used by models on a 32mm or smaller base")
         if ("martyrdom-pills" in d.gear && "martyr-penitent" in d.abilities) err("${d.name}: Martyrdom Pills have no effect on a Martyr Penitent")
@@ -939,7 +943,6 @@ object Rosters {
             if (alwaysArmoured(d) && d.gear.none { it == "reinforced-armour" || it == "machine-armour" }) err("${d.name} always has Reinforced Armour (85 \uD83D\uDC51) or Machine Armour (95 \uD83D\uDC51)")
             if ("machine-armour" in d.gear && "trench-shield" in d.gear) err("${d.name}: Machine Armour is Bulky and cannot use a Trench Shield")
             if (d.weapons.count { it == "satchel-charge" } > 1) err("${d.name}: only one Satchel Charge per model")
-            if (d.weapons.contains("bayonet") && d.weapons.none { "BAYONET LUG" in (data.weapons[it]?.tags ?: emptyList()) }) err("${d.name}: a Bayonet needs a weapon with a Bayonet Lug")
             val heavy = d.weapons.mapNotNull { data.weapons[it] }.filter { "HEAVY" in it.tags }
             if (!("STRONG" in d.keywords) && heavy.size > 1) err("${d.name} has more than one HEAVY weapon")
         }
