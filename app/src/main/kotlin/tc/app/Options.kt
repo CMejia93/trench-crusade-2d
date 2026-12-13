@@ -57,6 +57,7 @@ fun OptionsScreen(onBack: () -> Unit) {
     var confirm by remember { mutableStateOf(Settings.confirmLeave) }
     var showCover by remember { mutableStateOf(Settings.showCover) }
     var follow by remember { mutableStateOf(Settings.cameraFollow) }
+    var pips by remember { mutableStateOf(Settings.markerPips) }
     var bloodAsk by remember { mutableStateOf(Settings.askBloodOnTests) }
     var suffering by remember { mutableStateOf(Settings.suffering) }
     var awake by remember { mutableStateOf(Settings.keepAwake) }
@@ -91,6 +92,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             SwitchRow("Confirm before leaving a match", "Asks before the Back button abandons a game in progress.", confirm) { confirm = it; Settings.setConfirmLeave(it) }
             SwitchRow("Show cover from the active model", "While a model is active, each enemy it can see shows 🛡 when it is in cover from it, 👁 when it stands in the open. During the AI's turn that is your models against the AI's active one.", showCover) { showCover = it; Settings.setShowCover(it) }
             SwitchRow("Camera follows the action", "The map's camera moves to each move and attack, yours and the AI's, in 2D and 3D. Off: it still frames an attack you aim and a unit you preview.", follow) { follow = it; Settings.setCameraFollow(it) }
+            SwitchRow("Marker pips on the map", "Blood, Sin and Blessing Markers as small pips on the 2D tokens. Off: a unit's markers and state show only on its sheet (tap the unit).", pips) { pips = it; Settings.setMarkerPips(it) }
         }
 
         Section("Display") {
@@ -119,7 +121,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             }
             TacticalButton("Reset all options", {
                 Settings.resetAll(ctx)
-                pace = Settings.pace; endPause = Settings.endPauseMs; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow
+                pace = Settings.pace; endPause = Settings.endPauseMs; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips
                 awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
                 style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
             }, Modifier.fillMaxWidth(), filled = false)

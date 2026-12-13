@@ -54,3 +54,7 @@ The Builder, the lobby filters and dropdowns and the Quick match briefing showed
 ## MOVE-3: models stood on sandbags and slipped diagonally between walls
 
 `Geometry.place` stood a base on any 1" obstacle cell and let it overlap one beside it, and the move searches only checked the destination cell, so a diagonal step between two walls meeting at a corner passed through a zero-width gap. Now `Look.standable` (sandbags, hedges, low walls, barrels, crates, pillars, wrecks: no; rubble, rocks and bare obstacles: yes) stops a base finishing on or reaching into those pieces (crossing them is unchanged, p.19), and every Move, Dash, Retreat, Charge, wrap, evade, Flower of Lytos and blow-back step checks half the base clear of Impassable cells along the way (`ClearanceMap.passesBetween`, `lineClear`; the any-angle shortcut too). Rulebook V1.1 pp.15, 19. Test: `ObstacleSqueezeTest`.
+
+## APP-27: unit status repeated in five places
+
+The banner over the actions, the pick-a-unit cards, the units list, the unit sheet and the 2D tokens all showed Down, Tough, Blood, Sin and Blessing. Now the unit sheet is the one place: it also lists this Activation's Stood up / Moved / Dashed / Shot / Fought for the active unit; the banner keeps the name and "Can dash"; cards and the units list only dim a Down or acted unit, and a unit tapped in the ☗ list opens its sheet (portrait has no right panel). 2D marker pips are behind Options > "Marker pips on the map", off by default; the Down arrow stays. H2 of the contextual HUD plan.

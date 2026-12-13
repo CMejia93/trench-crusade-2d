@@ -522,22 +522,24 @@ private fun DrawScope.drawTokens(
         drawCircle(if (done || m.down) P.bone.copy(alpha = 0.45f) else P.bone, r, Offset(cx, cy), style = Stroke(ringW))
         if (isActive) drawCircle(P.gold.copy(alpha = pulse), r + 4.dp.toPx(), Offset(cx, cy), style = Stroke(2.5f.dp.toPx()))
         text(paint, m.glyph.toString(), cx, cy + c * 0.17f, c * 0.5f, if (m.down) P.bone.copy(alpha = 0.7f) else P.bone)
+        // marker pips only when the Options ask for them (APP-27: status lives on the unit sheet)
+        val pips = Settings.markerPips
         // blood markers as pips along the lower rim
-        for (i in 0 until m.blood) {
+        if (pips) for (i in 0 until m.blood) {
             val ang = Math.toRadians(90.0 + (i - (m.blood - 1) / 2f) * 22.0)
             val pc = Offset(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat())
             drawCircle(Color(0xFF1A0505), c * 0.085f, pc)
             drawCircle(Color(0xFFFF5A4D), c * 0.06f, pc)
         }
         // sin markers (Court): violet pips along the upper rim
-        for (i in 0 until m.sin) {
+        if (pips) for (i in 0 until m.sin) {
             val ang = Math.toRadians(270.0 + (i - (m.sin - 1) / 2f) * 22.0)
             val pc = Offset(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat())
             drawCircle(Color(0xFF14081F), c * 0.085f, pc)
             drawCircle(Color(0xFFB57CFF), c * 0.06f, pc)
         }
         // blessing markers: pale gold pips along the right rim
-        for (i in 0 until m.blessing) {
+        if (pips) for (i in 0 until m.blessing) {
             val ang = Math.toRadians(0.0 + (i - (m.blessing - 1) / 2f) * 22.0)
             val pc = Offset(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat())
             drawCircle(Color(0xFF2A2208), c * 0.085f, pc)

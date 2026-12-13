@@ -206,7 +206,7 @@ internal fun LogPanel(view: ViewState, previewId: Int?, preview: tc.engine.play.
         // A unit's sheet (previewed, activated, or the one the opponent is acting with) goes on top; its latest rolls follow underneath.
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (sheet != null) {
-                UnitSheet(sheet)
+                UnitSheet(sheet, act = view.active.takeIf { sheet.id == view.activeId })
                 ActionHistory(sheet.id, view)
                 if (preview != null) PreviewTargets(preview, view)
             }
@@ -231,13 +231,6 @@ private fun UnitCard(m: ModelView, subtitle: String, selected: Boolean, trailing
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
             Text(subtitle, color = P.ash, fontSize = 12.sp, maxLines = 1)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (m.down) Pill("Down", P.amber)
-                if (m.tough) Pill("Tough", P.moss)
-                if (m.blood > 0) Pill("${m.blood} blood", P.crimson)
-                if (m.sin > 0) Pill("${m.sin} sin", P.gold)
-                if (m.blessing > 0) Pill("${m.blessing} blessing", BLESSING_GOLD)
-            }
         }
         if (trailing != null) Pill(trailing, P.brass) else Text("›", color = P.brass, fontSize = 24.sp)
     }
@@ -351,7 +344,6 @@ internal fun Sidebar(
 private fun ActiveBanner(view: ViewState, prompt: Prompt) {
     val id = view.activeId ?: return
     val m = view.model(id) ?: return
-    val a = view.active
     Row(
         Modifier.fillMaxWidth().background(P.slate).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -359,16 +351,8 @@ private fun ActiveBanner(view: ViewState, prompt: Prompt) {
         TokenBadge(m.glyph.toString(), m.mine, 30.dp, dim = m.down)
         Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
-            if (a != null && a.standingUp) Pill("Stood up", P.amber)
-            if (a != null && a.moved) Pill("Moved", P.ash)
-            if (a != null && a.dashed) Pill("Dashed", P.amber)
-            if (a != null && a.shot) Pill("Shot", P.ash)
-            if (a != null && a.fought) Pill("Fought", P.ash)
+            // APP-27: the unit's state and markers show on its sheet (right panel); here only what can still be done
             if (prompt is Prompt.PickAction && prompt.dashCells.isNotEmpty()) Pill("Can dash", P.moss)
-            if (m.tough) Pill("Tough", P.moss)
-            if (m.blood > 0) Pill("${m.blood} blood", P.crimson)
-                if (m.sin > 0) Pill("${m.sin} sin", P.gold)
-                if (m.blessing > 0) Pill("${m.blessing} blessing", BLESSING_GOLD)
         }
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
@@ -985,25 +969,18 @@ private fun UnitsBody(view: ViewState, sel: Int?, setSel: (Int?) -> Unit) {
     val sorted = remember(view.models) { view.models.sortedWith(compareByDescending<ModelView> { it.mine }.thenBy { it.id }) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(sorted, key = { it.id }) { m ->
-            val status = when (m.status) { Status.ACTIVE -> null; Status.DOWN -> "Down"; Status.OUT -> "Out" }
             Row(
                 Modifier.fillMaxWidth().panel(m.id == sel).clickable { setSel(if (m.id == sel) null else m.id) }.padding(10.dp).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                TokenBadge(m.glyph.toString(), m.mine, 30.dp, dim = !m.alive || m.down)
+                TokenBadge(m.glyph.toString(), m.mine, 30.dp, dim = !m.alive || m.down || m.activated)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(m.name, color = if (m.alive) P.bone else P.muted, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
                     Text("${m.cost} ducats • Move ${m.move}\"", color = P.ash, fontSize = 11.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (status != null) Pill(status, if (m.alive) P.amber else P.crimson)
-                        if (m.activated && m.alive) Pill("Activated", P.ash)
-                        if (m.tough) Pill("Tough", P.moss)
-                        if (m.blood > 0) Pill("${m.blood} blood", P.crimson)
-                if (m.sin > 0) Pill("${m.sin} sin", P.gold)
-                if (m.blessing > 0) Pill("${m.blessing} blessing", BLESSING_GOLD)
-                    }
                 }
             }
+            // the tapped unit opens its sheet, where its state and markers are (APP-27; in portrait this is the only unit sheet)
+            if (m.id == sel) UnitSheet(m, Modifier.padding(top = 4.dp), act = view.active.takeIf { m.id == view.activeId })
         }
     }
 }
@@ -1028,7 +1005,7 @@ private fun dice(n: Int?): String = if (n == null) "–" else if (n > 0) "+$n" e
 
 /** Datasheet of a unit: stats, current state and equipment. Shown in the right-hand panel while a unit is previewed. */
 @Composable
-internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier) {
+internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engine.play.ActiveInfo? = null) {
     Column(modifier.fillMaxWidth().panel(true).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TokenBadge(m.glyph.toString(), m.mine, 28.dp, dim = !m.alive || m.down)
@@ -1055,6 +1032,14 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier) {
             if (m.tough) Pill(if (m.toughUsed) "✚ used" else "✚ Tough", if (m.toughUsed) P.ash else P.moss)
             if (m.activated) Pill("✓ acted", P.ash)
             if (m.flying) Pill("🪽 Flying", P.blue)
+            // this Activation so far (APP-27: moved here from the banner over the actions)
+            if (act != null) {
+                if (act.standingUp) Pill("Stood up", P.amber)
+                if (act.moved) Pill("Moved", P.ash)
+                if (act.dashed) Pill("Dashed", P.amber)
+                if (act.shot) Pill("Shot", P.ash)
+                if (act.fought) Pill("Fought", P.ash)
+            }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
         var info by remember(m.id) { mutableStateOf<String?>(null) }
