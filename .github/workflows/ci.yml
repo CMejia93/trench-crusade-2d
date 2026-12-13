@@ -41,7 +41,7 @@ jobs:
           { echo '### Quick tests'; echo '```'; python3 tools/testsum.py --slowest 5 || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload test report
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: test-report-${{ github.sha }}
           path: |
@@ -70,7 +70,7 @@ jobs:
           cp app/build/outputs/apk/debug/*.apk "out/trench-crusade-sim-debug-${GITHUB_SHA::7}.apk"
           echo "### Debug APK" >> "$GITHUB_STEP_SUMMARY"
           echo "trench-crusade-sim-debug-${GITHUB_SHA::7}.apk: download it under Artifacts below, unzip, install on the phone." >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: trench-crusade-sim-debug-${{ github.sha }}
           path: out/*.apk

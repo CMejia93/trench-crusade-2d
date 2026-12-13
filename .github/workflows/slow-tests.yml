@@ -28,7 +28,7 @@ jobs:
           { echo '### All engine tests'; echo '```'; python3 tools/testsum.py --slowest 10 || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload test report
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: test-report-all-${{ github.sha }}
           path: |
