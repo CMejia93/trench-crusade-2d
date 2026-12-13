@@ -103,6 +103,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var armed by remember { mutableStateOf<Action?>(null) }           // the attack card that is locked in
     var castSpell by remember { mutableStateOf<String?>(null) }       // the spell whose targets the player is choosing
     var tab by remember { mutableStateOf(0) }
+    // APP-28 H1: the tactical HUD (a preview behind Options) and its ☰ drawer, open when the player has a choice and shut while the AI plays
+    val hudLayout = remember { Settings.hudLayout }
+    var drawer by remember { mutableStateOf(false) }
+    LaunchedEffect(hudLayout, prompt::class, (prompt as? Prompt.PickAction)?.active?.id) { if (hudLayout) drawer = prompt !is Prompt.Watching }
     var lastDashFor by remember { mutableStateOf<Int?>(null) }              // a Dash step was just taken by this unit: its next step is a Dash too
     var queued by remember { mutableStateOf<Action?>(null) }                  // a move tapped while previewing: applied as soon as the unit is activated
     var tapNote by remember { mutableStateOf("") }
@@ -548,7 +552,21 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 onBlackHeart = { pendingMove?.let { pm -> pendingMove = withFreshTests(pm) } },
             )
         }
-        if (wide) Row(Modifier.fillMaxSize()) {
+        if (hudLayout) Box(Modifier.fillMaxSize()) {
+            // APP-28 H1, the tactical HUD shell: the map fills the screen; a thin top bar holds ☰ and the turn; the game panel (today's
+            // side panel, unchanged, so every prompt still works) is a drawer over the left of the map that opens by itself when the
+            // player has a choice to make and stays shut while the AI plays. The action bar, prompt sheet and roster rail are later phases.
+            mapWithOverlays(Modifier.fillMaxSize())
+            Row(Modifier.align(Alignment.TopStart).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                MapButton(if (drawer) "✕" else "☰", active = drawer) { drawer = !drawer }
+                Text("T${view.turn}/${view.maxTurns}" + (if (view.usesVp) "  ·  VP ${view.vpMine}–${view.vpTheirs}" else ""), color = P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).padding(horizontal = 8.dp, vertical = 5.dp))
+                if (!drawer && prompt !is Prompt.Watching && !acting) Text("Your choice ☰", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).clickable { drawer = true }.padding(horizontal = 8.dp, vertical = 5.dp))
+            }
+            Row(Modifier.align(Alignment.BottomEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { tools() }
+            if (drawer) side(Modifier.align(Alignment.TopStart).padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else 0.55f).background(P.bg.copy(alpha = 0.97f)))
+        } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())
             mapWithOverlays(Modifier.weight(1f).fillMaxHeight())
             LogPanel(view, inspectId, if (inspectId == previewId && prompt is Prompt.PickModel) preview else null, Modifier.width(rightWidth).fillMaxHeight())

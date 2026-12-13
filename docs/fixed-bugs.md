@@ -78,3 +78,7 @@ The lobby badge reads "template", a template's card shows its note and the book 
 ## APP-30 (A0, A1, A4): the 3D view played no animations
 
 The pose maths of the 2D map (path, easing, lunge and recoil by weapon, shove on a hit, impact time) moved to the engine as `play/FxPose.kt` (`FxPoseTest` keeps the old numbers); 2D calls it unchanged. In 3D the standees an action touches now take that pose every frame: movers walk their path with a small bob, strikers lunge or kick back, targets are shoved and fall back when knocked Down; Down models lie back at rest (75°, so the picture still reads); a target taken Out of Action stays until the shot has played. The AI's caption shows in 3D as in 2D. Not done: effects drawn in 3D (A2), lights and hit flash (A3), fading Out of Action models.
+
+## APP-28 (H1): the side panels took half the landscape screen
+
+A first step of the tactical HUD, behind Options > "Tactical HUD (preview)" (off by default, so the usual layout is unchanged): the map fills the screen, a thin top bar holds ☰ and the turn and VP, the map tools sit at the bottom right, and the game panel (the same side panel, so every prompt still works) is a drawer over the left of the map that opens by itself when you have a choice and shuts while the AI plays. Later phases: the action bar (H3), prompt sheet and target card (H4), roster rail and roll toast (H5), portrait (H6), then removing the old layout (H7).

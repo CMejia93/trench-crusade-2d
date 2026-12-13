@@ -28,6 +28,8 @@ object Settings {
     var cameraFollow = true; private set
     /** Blood, Sin and Blessing pips on the 2D tokens (APP-27: off by default, the unit sheet is where status shows). */
     var markerPips = false; private set
+    /** The tactical HUD layout (APP-28, a preview while its phases land): the map fills the screen and the panels open from ☰. */
+    var hudLayout = false; private set
     /** A window to spend an enemy's Blood Markers before its Success Rolls that do not target a model. */
     var askBloodOnTests = true; private set
     var suffering = SufferingMode.ASK; private set
@@ -53,6 +55,7 @@ object Settings {
         showCover = sp.getBoolean("showCover", true)
         cameraFollow = sp.getBoolean("cameraFollow", true)
         markerPips = sp.getBoolean("markerPips", false)
+        hudLayout = sp.getBoolean("hudLayout", false)
         askBloodOnTests = sp.getBoolean("askBloodOnTests", true)
         endPauseMs = sp.getInt("endPauseMs", 1000).takeIf { it in END_PAUSES } ?: 1000
         suffering = runCatching { SufferingMode.valueOf(sp.getString("suffering", "ASK") ?: "ASK") }.getOrDefault(SufferingMode.ASK)
@@ -74,6 +77,7 @@ object Settings {
     fun setConfirmLeave(v: Boolean) { confirmLeave = v; p()?.edit()?.putBoolean("confirmLeave", v)?.apply() }
     fun setCameraFollow(v: Boolean) { cameraFollow = v; p()?.edit()?.putBoolean("cameraFollow", v)?.apply() }
     fun setMarkerPips(v: Boolean) { markerPips = v; p()?.edit()?.putBoolean("markerPips", v)?.apply() }
+    fun setHudLayout(v: Boolean) { hudLayout = v; p()?.edit()?.putBoolean("hudLayout", v)?.apply() }
     fun setShowCover(v: Boolean) { showCover = v; p()?.edit()?.putBoolean("showCover", v)?.apply() }
     fun setKeepAwake(v: Boolean) { keepAwake = v; p()?.edit()?.putBoolean("keepAwake", v)?.apply() }
     fun setImmersive(v: Boolean) { immersive = v; p()?.edit()?.putBoolean("immersive", v)?.apply() }
