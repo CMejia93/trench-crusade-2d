@@ -69,7 +69,7 @@ object FxStyle {
         "god-is-with-us", "blessed-psalm", "speak-a-blessing", "arise-and-be-healed", "blessing-serpent-moon" -> SpecialFx.BLESS
         "treat", "ilm-al-mizan", "school-of-medicine", "laying-on-of-hands" -> SpecialFx.HEAL
         "aim" -> SpecialFx.AIM
-        "hold-your-fire", "slavemaster", "charm-of-acedia", "away-serpents", "lotus-eater", "enforced-orthodoxy" -> SpecialFx.COMMAND
+        "hold-your-fire", "slavemaster", "charm-of-acedia", "away-serpents", "lotus-eater", "enforced-orthodoxy", "loudspeakers" -> SpecialFx.COMMAND
         "raining-blood", "black-heart", "exquisite-pain", "call-of-the-flesh" -> SpecialFx.BLOOD
         "necrotic-gaze", "dispassionate-gaze" -> SpecialFx.GAZE
         "goetic-portal", "left-hand-path", "entropys-arrow", "unsummon", "shadow-walker", "time-slip", "temporal-assassin" -> SpecialFx.PORTAL

@@ -324,6 +324,7 @@ fun GameState.legalActions(): List<Action> {
                     out += Action.Shoot(t.id, w.id)
                     // Excruciate (compendium p.8) is the player's choice, made before the attack, and needs STRONG or contact with a friendly model.
                     if (canExcruciate(m, w)) out += Action.Shoot(t.id, w.id, "excruciate")
+                    if (canOvercharge(m, w)) out += Action.Shoot(t.id, w.id, "overcharge")
                 }
             }
         }
@@ -445,6 +446,13 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
         is Action.Shoot -> {
             val w = data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId } ?: data.weapon(a.weaponId)
             if (a.at != null) doShootPoint(m, a.at, w, rng)
+            else if (a.mode == "overcharge" && canOvercharge(m, w)) {
+                // Overcharge: then 1 Blood Marker on the shooter, and its Activation ends
+                note("  ${name(m)} Overcharges the Punt Gun: BLAST 3\" and RELOAD")
+                doShoot(m, model(a.targetId), overcharged(w), rng)
+                if (m.alive) { addBlood(m, 1); note("  Overcharge: a Blood Marker on ${name(m)} (${m.blood})") }
+                endAct(EndReason.RULE, "Punt Gun, Overcharge")
+            }
             else doShoot(m, model(a.targetId), w, rng, excruciate = a.mode == "excruciate" && canExcruciate(m, w))
         }
         is Action.Fight -> doFight(m, model(a.targetId), data.weapon(a.weaponId), rng)

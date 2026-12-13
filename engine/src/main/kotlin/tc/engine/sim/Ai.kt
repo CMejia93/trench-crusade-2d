@@ -344,6 +344,7 @@ class HeuristicAi(val p: Personality) : Player {
                         "treat" -> chance(g, m, a) *
                             (if (a.cmd == "stand") g.cost(t!!) * 0.3 else markerWorth(g, t!!))
                         "laying-on-of-hands" -> chance(g, m, a) * markerWorth(g, t!!) * minOf(t.blood.toDouble(), 1.2)
+                        "loudspeakers" -> chance(g, m, a) * g.loudspeakerTargets(m).sumOf { (f, e) -> if (g.apart(f, e) <= 4.0) g.cost(f) * 0.15 else g.cost(f) * 0.03 } * p.aggression
                         "enforced-orthodoxy" -> chance(g, m, a) * g.orthodoxyTargets(m).sumOf { g.cost(it) * 0.3 }
                         "detonate" -> {
                             // worth it when the blast is expected to cost the enemy more than the friends caught and the Prisoner itself
@@ -365,7 +366,8 @@ class HeuristicAi(val p: Personality) : Player {
                     g.areaOdds(m, w, area).sumOf { r -> value(g, r.model, r.pWound, r.pDown, r.pOut, r.tough) } * p.aggression
                 } else {
                     val t = g.model(a.targetId)
-                    val w = g.data.weapon(a.weaponId)
+                    val oc = a.mode == "overcharge"
+                    val w = g.data.weapon(a.weaponId).let { if (oc) overcharged(it) else it }
                     val r = g.blastRadius(w)
                     if (w.id == "flame-cannon") {
                         // Greek Fire: weigh everything the stream touches; friends in the flames count against it.
@@ -384,7 +386,7 @@ class HeuristicAi(val p: Personality) : Player {
                     // (it could not retreat after reloading) and a single attack has little chance to put the target Down.
                     val ex = a.mode == "excruciate"
                     if (ex && g.enemiesOf(m).any { g.near(it, m) } && g.cache.get(g.attackContext(m, w, t)).second.pDownOrWorse.toDouble() < 0.25) continue
-                    attackValue(g, m, w, t) * (1 + extra) * (if (ex) 2 else g.autoCount(w)) * p.aggression * (if (friendly) 0.4 else 1.0)
+                    attackValue(g, m, w, t) * (1 + extra) * (if (ex) 2 else g.autoCount(w)) * p.aggression * (if (friendly) 0.4 else 1.0) - (if (oc) markerWorth(g, m) + 2.0 else 0.0)
                     }
                 }
                 is Action.Fight -> if (g.model(a.targetId).side == m.side) continue else attackValue(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) * p.aggression

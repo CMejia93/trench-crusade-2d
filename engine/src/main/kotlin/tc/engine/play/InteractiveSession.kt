@@ -1068,6 +1068,7 @@ class InteractiveSession(
             val shoots = legal.filterIsInstance<Action.Shoot>().map {
                 val w = g.data.weapon(it.weaponId); val t = g.model(it.targetId)
                 val ex = it.mode == "excruciate"
+                if (it.mode == "overcharge") return@map opt(it, "Shoot ${glyph(t)} ${t.def.name} with ${w.name} - Overcharge: BLAST 3\", reload, +1 Blood Marker (${g.inch(g.apart(m, t))}\")", tc.engine.sim.overcharged(w), t)
                 opt(it, "Shoot ${glyph(t)} ${t.def.name} with ${w.name}${if (ex) " - Excruciate: 2 attacks, then reload" else ""} (${g.inch(g.apart(m, t))}\")", w, t).let { o -> if (ex) o.copy(weapon = "${w.name} (Excruciate)") else o }
             }
             val fights = legal.filterIsInstance<Action.Fight>().map {

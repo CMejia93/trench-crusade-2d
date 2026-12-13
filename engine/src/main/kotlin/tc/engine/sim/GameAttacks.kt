@@ -157,6 +157,10 @@ private fun GameState.crushedPlate(a: ModelState, w: WeaponDef, t: ModelState) =
     w.kind == WeaponKind.MELEE && a.id == active?.id && act.meleeAttacks > 0 && act.firstMelee == "ruinous-pernach" && act.firstMeleeTarget == t.id
 
 /** Fiendbound Gatling Gun, Excruciate: the model must be STRONG or in contact with a friendly model. */
+/** Punt Gun, Overcharge (Trench Pilgrims): STRONG or in contact with a friendly model. */
+fun GameState.canOvercharge(m: ModelState, w: WeaponDef) = w.id == "punt-gun" && (isStrong(m) || alliesOf(m).any { it.onTable && near(it, m) })
+/** The Overcharged Punt Gun: BLAST 3" and RELOAD added (the resolver keeps reading the Punt Gun itself). */
+fun overcharged(w: WeaponDef) = w.copy(tags = w.tags + listOf("BLAST 3", "RELOAD"))
 fun GameState.canExcruciate(m: ModelState, w: WeaponDef) = w.id == "fiendbound-gatling-gun" && (isStrong(m) || alliesOf(m).any { near(it, m) })
 
 internal fun GameState.doShoot(m: ModelState, original: ModelState, w: WeaponDef, rng: Rng, excruciate: Boolean = false) {

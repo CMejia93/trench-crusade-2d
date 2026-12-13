@@ -68,6 +68,7 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
         "devour-the-guilty" ->
             if (t != null && t.side != m.side) r("Devour the Guilty ACTION", true, "$tn is devoured", ends, "Mercenaries p.14")
             else r("Devour the Guilty ACTION", false, "$tn is devoured", "nothing happens", "Mercenaries p.14", "Devouring a friendly model" to 1)
+        "loudspeakers" -> r("Loudspeakers ACTION", true, "friends within 8\" make a forced move of up to 3\" toward the nearest enemy they see", ends, "Trench Pilgrims (War Prophet)", "Loudspeakers" to 2)
         "laying-on-of-hands" -> r("Laying on of Hands ACTION", false, "1 Blood Marker removed from ${if (self) "this model" else tn} (3 on a Critical Success)", "nothing happens", "Trench Pilgrims (War Prophet)")
         "enforced-orthodoxy" -> r("Enforced Orthodoxy ACTION", true, "every friendly Down model within 8\" stands up", ends, "Trench Pilgrims (Castigator)", "Enforced Orthodoxy" to 1)
         "school-of-medicine" -> r("School of Medicine ACTION", false, if (a.cmd == "stand") "$tn stands up" else "2 Blood Markers removed from ${if (self) "this model" else tn}", "nothing happens", "Sultanate p.22",

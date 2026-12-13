@@ -65,6 +65,7 @@ fun GameState.castLabel(c: Action.Cast): String {
         "purge" -> "Purge ACTION - release ${(active?.devoured)?.def?.name ?: "the devoured model"}"
         "elemental-change" -> "Elemental Change: ${c.cmd}"
         "ilm-al-mizan" -> "Ilm-al-Mizan: heal ${t!!.def.name}"
+        "loudspeakers" -> "Loudspeakers ACTION: friends within 8\" surge 3\" toward the enemy"
         "laying-on-of-hands" -> "Laying on of Hands ACTION - ${if (t!!.id == active?.id) "self" else t.def.name}"
         "enforced-orthodoxy" -> "Enforced Orthodoxy ACTION: Down friends within 8\" stand up"
         "detonate" -> "Detonate ACTION (Martyrdom Device)"
@@ -73,7 +74,7 @@ fun GameState.castLabel(c: Action.Cast): String {
     }
 }
 
-private val SPECIALS = setOf("laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
+private val SPECIALS = setOf("loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
 private fun GameState.terrainPiece(p: Pos): Set<Pos>? {
@@ -218,6 +219,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     // SIM-2, Trench Pilgrims: Laying on of Hands (War Prophet), Enforced Orthodoxy (Castigator), Detonate (Martyrdom Device)
     if ("laying-on-of-hands" in ab) (alliesOf(m) + m).filter { it.onTable && it.blood > 0 && within(it, m, 6) }.forEach { add("laying-on-of-hands", it.id) }
     if ("enforced-orthodoxy" in ab && orthodoxyTargets(m).isNotEmpty()) add("enforced-orthodoxy")
+    if ("loudspeakers" in ab && loudspeakerTargets(m).isNotEmpty()) add("loudspeakers")
     if (data.gearOf(m.def).any { it.id == "martyrdom-device" } && "martyrdom-device" !in m.usedUp && m.onTable) add("detonate")
     if ("elemental-change" in ab && m.element != null) listOf("FIRE", "GAS", "SHRAPNEL").filter { it != m.element }.forEach { add("elemental-change", -1, it) }
     if (!act.fought && data.weaponsOf(m.def).any { it.id == "torture-instrument" } && ("DEMONIC" in m.def.keywords || "mutual-satisfaction" in m.def.abilities))
@@ -232,6 +234,34 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if ("devour-the-guilty" in ab && m.devoured == null && !m.inside) models.filter { it.onTable && it.id != m.id && it.id != act.purged && near(it, m) && it.def.baseMm <= 40 && it.devoured == null }.forEach { add("devour-the-guilty", it.id) }
     if ("purge" in ab && m.devoured != null && releaseSpot(m, m.devoured!!) != null) add("purge")
     return out
+}
+
+/**
+ * Loudspeakers (War Prophet, Trench Pilgrims): each friendly model within 8" that is standing, not already within 1" of an enemy, and sees an enemy, with
+ * the nearest enemy it sees (the one it must end as close as possible to).
+ */
+fun GameState.loudspeakerTargets(m: ModelState): List<Pair<ModelState, ModelState>> =
+    alliesOf(m).filter { it.onTable && it.status == Status.ACTIVE && within(it, m, 8) && enemiesOf(it).none { e -> near(e, it) } }
+        .mapNotNull { f -> enemiesOf(f).filter { it.onTable && sees(f, it) }.minByOrNull { apart(f, it) }?.let { f to it } }
+
+/**
+ * Loudspeakers, on a Success: every model [loudspeakerTargets] lists makes a forced move of up to 3" toward the nearest enemy it saw (nearest friend first),
+ * through Dangerous ground; one that ends within 1" of the enemy counts as charging. The "may" is taken for every model (no choice is offered); models that
+ * see no enemy do not move (the book lets them move normally); Climbs of more than 1" and drops stop the move, as for other forced moves.
+ */
+private fun GameState.loudspeakers(m: ModelState, rng: Rng) {
+    for ((f, e) in loudspeakerTargets(m).sortedBy { apart(it.first, m) }) {
+        var moved = 0
+        while (moved < 3 && !over && f.alive && f.status == Status.ACTIVE && !near(f, e)) {
+            val here = cheb(f.pos, e.pos)
+            val next = board.neighbors(f.pos).filter { n -> board.passable(n) && !crowded(n, f) && fits(n, f) && !climbs(f.pos, n) && !falls(f.pos, n) && cheb(n, e.pos) < here }
+                .minWithOrNull(compareBy({ cheb(it, e.pos) }, { Math.abs(it.x - e.pos.x) + Math.abs(it.y - e.pos.y) })) ?: break
+            if (!forcedStep(f, next, rng)) break
+            moved++
+        }
+        if (moved > 0) note("  Loudspeakers: ${name(f)} surges $moved\" toward ${name(e)}")
+        if (f.alive && near(f, e)) { f.chargedThisTurn = true; note("  ${name(f)} is within 1\" of ${name(e)}: it counts as charging") }
+    }
 }
 
 /** Enforced Orthodoxy (Castigator, Trench Pilgrims): the friendly models within 8" that are Down. */
@@ -421,6 +451,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             for (f in orthodoxyTargets(m)) { f.status = Status.ACTIVE; note("  Enforced Orthodoxy: ${name(f)} stands back up") }
         } else endAct(EndReason.RISKY_FAILED, "ENFORCED ORTHODOXY")
         "detonate" -> detonate(m, rng)
+        "loudspeakers" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "LOUDSPEAKERS")) loudspeakers(m, rng) else endAct(EndReason.RISKY_FAILED, "LOUDSPEAKERS")
         "school-of-medicine" -> {
             val md = testDice(m, actionRoll(m, a)!!.net, false, "SCHOOL OF MEDICINE")
             val rolled = SuccessRoll.rollDetailed(md, rng)

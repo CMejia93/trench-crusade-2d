@@ -52,9 +52,8 @@ Communicant always has the Cross; Martyrdom Pills not above 32mm (Rulebook p.40)
 (Mercenaries pp.8, 10, 11). Witchburner, Mendelist Ammo Monk and Sister of Saint Cosmas: "finish Mercenaries".
 
 ## Not simulated (flagged `UNMODELED`; the warband check warns)
-War Prophet: Loudspeakers.
-Anchorite Shrine: Broken on the Wheel (plays with its printed profile). Kit: Punt Gun Overcharge. Campaign: Resurrection.
-SIM-2 batches 1-3 (2026-12-13) simulate Bodyguard, Whip of God, the Blessed Icon Talisman, Memento Mori, Path of Righteousness, Blessed Stigmata, Mad Dash, Anti-Tank Hammer Dangerous, Flail/Scourge Unwieldy,
+Anchorite Shrine: Broken on the Wheel (plays with its printed profile). Campaign: Resurrection.
+SIM-2 batches 1-5 (2026-12-13) simulate Loudspeakers, Punt Gun Overcharge, Bodyguard, Whip of God, the Blessed Icon Talisman, Memento Mori, Path of Righteousness, Blessed Stigmata, Mad Dash, Anti-Tank Hammer Dangerous, Flail/Scourge Unwieldy,
 Laying on of Hands, Enforced Orthodoxy, the Martyrdom Device (Detonate, Seek Martyrdom), Minenhelm Last Act and Awaited.
 Simulated: REGENERATE 1, STRONG, TOUGH, FEAR, the NEGATE Keywords (Cross, Iron Capirote), Agile (Nun), Feeble Flailing (-1 DICE, cancelled by the
 Minenhelm), IMPERVIOUS (Holy Icon Shield), Molotov Liquid Fire, Warcross IGNORE LONG RANGE, DEADLY and RISKY on the Anchorite's weapons.

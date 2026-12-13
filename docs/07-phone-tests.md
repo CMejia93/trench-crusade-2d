@@ -332,7 +332,7 @@ From: the SIM-6 commit.
 1. A warband whose only LEADER is lost, or with no LEADER-Keyword model, and a Troop Flag bearer: reach a Morale Check. Expect: the check shows +1 DICE while the bearer is not Down.
 2. Knock the bearer Down and reach the next check. Expect: no +1 DICE from it.
 
-### SIM-2 (batches 1-3): Trench Pilgrims rules
+### SIM-2 (batches 1-5): Trench Pilgrims rules
 From: the SIM-2 commit.
 1. A Trench Pilgrims game: let the War Prophet be taken Out of Action. Expect: the first time the log says Memento Mori and it stays in play; the second time it goes.
 2. A Stigmatic Nun with Blood Markers activates. Expect: one Blood Marker comes off and one Blessing Marker is placed.
@@ -345,6 +345,8 @@ From: the SIM-2 commit.
 9. Let an enemy hit a Trench Pilgrim standing next to your Communicant. Expect: a "Bodyguard" prompt; choosing the Communicant makes the Injury Roll for it.
 10. Give a model a Blessed Icon and fail a Risky roll (a Dash). Expect: a "Blessed Icon" prompt; using it keeps the Activation going; the next failure ends it.
 11. Put the Castigator next to a friend. Expect: the friend is in the Fight list; taking it Out of Action adds +1 DICE to your next Morale Check.
+12. Take Loudspeakers with friends within 8" that see enemies. Expect: a Risky roll with +2 DICE; on a Success each surges up to 3" toward its nearest enemy; one that reaches 1" counts as charging.
+13. Shoot a Punt Gun with a friend in base contact. Expect: an extra "Overcharge" option with a blast preview; after it the shooter has a Blood Marker and its Activation ends.
 
 ## G. 3D view
 

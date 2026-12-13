@@ -160,8 +160,31 @@ class PilgrimsSimTest {
         assertEquals(1, g.whipDice[0]); assertEquals(before + 1, g.moraleDice(0))
     }
 
+    // ---- batches 4-5: Loudspeakers, Overcharge -----------------------------------------------------------------------------------------------------
+    @Test fun `Loudspeakers - friends within 8 inches surge up to 3 inches toward the nearest enemy they see, ending within 1 inch counts as charging`() {
+        val g = game(Triple(0, m("war-prophet"), p(3, 3)), Triple(0, m("trench-pilgrim"), p(5, 3)), Triple(0, m("trench-pilgrim"), p(6, 5)), Triple(1, m("azeb-skirmisher"), p(20, 3)), Triple(1, m("azeb-skirmisher"), p(10, 5)))
+        assertEquals(2, g.actionRoll(g.models[0], Action.Cast("loudspeakers"))!!.net)
+        g.apply(Action.Cast("loudspeakers"), ScriptedRng(List(10) { 6 }))
+        assertEquals(8, g.models[1].pos.x, "3 inches toward the nearest enemy it sees (the one at 10,5)")
+        assertTrue(g.near(g.models[2], g.models[4]), "within 1 inch of the enemy")
+        assertTrue(g.models[2].chargedThisTurn, "counts as charging")
+        assertFalse(g.models[1].chargedThisTurn)
+    }
+
+    @Test fun `Punt Gun Overcharge - needs STRONG or a friend in contact, gains BLAST 3, then a Blood Marker and the Activation ends`() {
+        val alone = game(Triple(0, m("trench-pilgrim+punt-gun"), p(3, 3)), Triple(1, m("azeb-skirmisher"), p(10, 3)))
+        assertTrue(alone.legalActions().filterIsInstance<Action.Shoot>().none { it.mode == "overcharge" })
+        val g = game(Triple(0, m("trench-pilgrim+punt-gun"), p(3, 3)), Triple(0, m("trench-pilgrim"), p(3, 4)), Triple(1, m("azeb-skirmisher"), p(10, 3)), Triple(1, m("azeb-skirmisher"), p(11, 4)))
+        val oc = g.legalActions().filterIsInstance<Action.Shoot>().single { it.mode == "overcharge" && it.targetId == 2 }
+        assertEquals(3, g.blastRadius(overcharged(g.data.weapon("punt-gun"))))
+        g.apply(oc, ScriptedRng(List(60) { 6 }))
+        assertEquals(1, g.models[0].blood)
+        assertTrue(g.act.ended)
+        assertTrue(g.models[3].status != Status.ACTIVE || g.models[3].blood > 0, "the blast caught the second enemy")
+    }
+
     @Test fun `the simulated rules are no longer flagged as not simulated`() {
-        for (id in listOf("memento-mori", "path-of-righteousness", "blessed-stigmata", "mad-dash", "laying-on-of-hands", "enforced-orthodoxy", "awaited", "martyrdom-device", "minenhelm", "bodyguard", "whip-of-god", "blessed-icon")) assertFalse("UNMODELED" in data.rule(id).tags, id)
-        for (id in listOf("anti-tank-hammer", "flail-scourge")) assertFalse("UNMODELED" in data.weapon(id).tags, id)
+        for (id in listOf("memento-mori", "path-of-righteousness", "blessed-stigmata", "mad-dash", "laying-on-of-hands", "enforced-orthodoxy", "awaited", "martyrdom-device", "minenhelm", "bodyguard", "whip-of-god", "blessed-icon", "loudspeakers")) assertFalse("UNMODELED" in data.rule(id).tags, id)
+        for (id in listOf("anti-tank-hammer", "flail-scourge", "punt-gun")) assertFalse("UNMODELED" in data.weapon(id).tags, id)
     }
 }

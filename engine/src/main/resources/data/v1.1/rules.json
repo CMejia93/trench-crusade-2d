@@ -3854,8 +3854,7 @@
    "name": "Loudspeakers ACTION",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
