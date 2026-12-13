@@ -157,7 +157,11 @@ class TableRenderer(private val context: Context) {
         val m = playView.models.firstOrNull { it.id == st.id } ?: return null
         val pose = tc.engine.play.FxPose.pose(m, playView, p.motion, p.t())
         val f = tc.engine.play.TableSprites.standee(st.id, p.board, pose.x.toDouble(), pose.z.toDouble(), m.baseMm).foot
-        return tc.engine.play.V3(f.x, f.y + pose.lift, f.z) to pose.tilt
+        // APP-45: a mover's feet follow the ground along its path (ramps, climbs at the wall face, drops), and a FLYING model arcs over what it crosses
+        val mv = p.motion as? tc.engine.sim.Motion.Travel
+        val y = if (mv != null && mv.actor == st.id && mv.path.size > 1)
+            tc.engine.play.FxPose.travelHeight(p.board, mv.path, tc.engine.play.FxPose.travelEase(mv.kind, p.t()), m.flying).toDouble() else f.y
+        return tc.engine.play.V3(f.x, y + pose.lift, f.z) to pose.tilt
     }
 
     /** Where standee [st] is drawn at [now]: on its way while it glides, else at its foot. */

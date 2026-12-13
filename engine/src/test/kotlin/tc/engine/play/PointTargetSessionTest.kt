@@ -54,7 +54,9 @@ class PointTargetSessionTest {
 
     @Test fun `p24 the preview agrees with the engine and gives the reason a point is refused`() {
         var checked = 0
-        val errs = atLauncher(3L) { s, p ->
+        // the first seed whose launcher has a legal point when it first activates (MOVE-4's edge spots moved where seed 3 deploys)
+        for (seed in 3L..12L) {
+        val errs = atLauncher(seed) { s, p ->
             val g = s.state; val m = g.model(p.active.id)
             val pw = s.pointWeapons()
             assertEquals(listOf("grenade-launcher"), pw.map { it.id })
@@ -75,6 +77,8 @@ class PointTargetSessionTest {
             true
         }
         assertTrue(errs.isEmpty(), errs.joinToString { it.message ?: it.toString() })
+        if (checked > 0) break
+        }
         assertTrue(checked > 0, "no legal point found")
     }
 

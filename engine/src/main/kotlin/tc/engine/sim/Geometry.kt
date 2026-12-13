@@ -235,11 +235,19 @@ class ClearanceMap(val board: Board, val mm: Int) {
     /** The lattice point nearest to `p`. */
     fun snap(p: Pt): Pt = Pt(Math.floorDiv(p.x + step / 2, step) * step, Math.floorDiv(p.y + step / 2, step) * step)
     private fun idx(p: Pt): Int { val s = snap(p); val i = s.x / step; val j = s.y / step; return if (s.x < 0 || s.y < 0 || i >= cols || j >= rows) -1 else j * cols + i }
-    fun canStop(p: Pt): Boolean = idx(p).let { it >= 0 && stop[it] }
+    /**
+     * The whole base fits at `p` ([Geometry.place]). Lattice points are read from the map; any other point (the [EDGE_SPOTS]) is worked out once
+     * and kept.
+     */
+    fun canStop(p: Pt): Boolean {
+        if (p.x % step == 0 && p.y % step == 0) return idx(p).let { it >= 0 && stop[it] }
+        return offLattice.getOrPut(p) { Geometry.place(board, p, Geometry.radius(mm)).ok }
+    }
+    private val offLattice = HashMap<Pt, Boolean>()
     fun canPass(p: Pt): Boolean = idx(p).let { it >= 0 && pass[it] }
 
-    /** The lattice points of cell `c` (a quarter inch apart, the cell centre included), nearest the centre first. */
-    fun spots(c: Pos): List<Pt> = SPOTS.map { Pt(c.x * Geometry.UNIT + it.x, c.y * Geometry.UNIT + it.y) }
+    /** The lattice points of cell `c` (a quarter inch apart, the cell centre included), nearest the centre first, then its [EDGE_SPOTS]. */
+    fun spots(c: Pos): List<Pt> = ALL_SPOTS.map { Pt(c.x * Geometry.UNIT + it.x, c.y * Geometry.UNIT + it.y) }
     private val anyStop = BooleanArray(board.width * board.height) { k -> spots(Pos(k % board.width, k / board.width)).any { canStop(it) } }
     private val anyPass = BooleanArray(board.width * board.height) { k -> spots(Pos(k % board.width, k / board.width)).any { canPass(it) } }
     /** The base can stand somewhere in cell `c` (on one of its [spots]). */
@@ -293,5 +301,19 @@ class ClearanceMap(val board: Board, val mm: Int) {
         /** Offsets of the lattice points inside a cell, nearest its centre first. */
         val SPOTS: List<Pt> = (0 until Geometry.UNIT step Geometry.LATTICE).flatMap { x -> (0 until Geometry.UNIT step Geometry.LATTICE).map { y -> Pt(x, y) } }
             .sortedWith(compareBy({ (it.x - Geometry.UNIT / 2) * (it.x - Geometry.UNIT / 2) + (it.y - Geometry.UNIT / 2) * (it.y - Geometry.UNIT / 2) }, { it.x }, { it.y }))
+        /**
+         * MOVE-4 (Rulebook p.15, Model Placement): points on the far edges of a cell (0.99" in), used only when no lattice point of the cell fits. A base
+         * in the inside corner of an L-shaped floor (the Corner ruin's 3" floor) has to sit with its centre right on the corner of the cells to clear
+         * both walls; on the lattice that point belongs to the cell outside the floor, so the base was read as standing on the ground below and
+         * refused, although three quarters of it are on the floor. 0.99" keeps the centre, and so the standing height, on the floor's cell.
+         */
+        val EDGE_SPOTS: List<Pt> = run {
+            val e = Geometry.UNIT - 1
+            val offs = (0 until Geometry.UNIT step Geometry.LATTICE).toList() + e
+            offs.flatMap { x -> offs.map { y -> Pt(x, y) } }.filter { it.x == e || it.y == e }
+                .sortedWith(compareBy({ (it.x - Geometry.UNIT / 2) * (it.x - Geometry.UNIT / 2) + (it.y - Geometry.UNIT / 2) * (it.y - Geometry.UNIT / 2) }, { it.x }, { it.y }))
+        }
+        /** [SPOTS] then [EDGE_SPOTS]. */
+        val ALL_SPOTS: List<Pt> = SPOTS + EDGE_SPOTS
     }
 }

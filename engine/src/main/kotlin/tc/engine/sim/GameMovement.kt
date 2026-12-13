@@ -550,6 +550,28 @@ fun GameState.willEvade(m: ModelState, t: ModelState): Boolean = evadeOdds(m, t)
 /** The chance that a charge declared on `t` along `plan` reaches it, an expected evade included. */
 fun GameState.chargeOdds(m: ModelState, t: ModelState, plan: Plan): Double = evadeOdds(m, t) ?: chargeChance(m, plan)
 
+/**
+ * APP-45: the cells an animation walks from `a` to `b` for a move the rules give only as start and end (an evade): the straight line when every
+ * cell on it can be entered (and always for FLYING models, which go over), else the shortest way round through cells that can be entered
+ * (8 neighbours, up to 6" of detour); the straight line if there is none.
+ */
+internal fun GameState.travelPath(m: ModelState, a: Pos, b: Pos): List<Pos> {
+    if (a == b) return listOf(a)
+    if (isFlying(m) || board.lineFrom(a, b).all { board.passable(it) }) return listOf(a, b)
+    val reach = cheb(a, b) + 6
+    val prev = HashMap<Pos, Pos>(); val queue = ArrayDeque<Pos>(); queue.add(a); prev[a] = a
+    while (queue.isNotEmpty()) {
+        val c = queue.removeFirst()
+        if (c == b) break
+        for (n in board.neighbors(c)) if (n !in prev && board.passable(n) && cheb(n, a) <= reach && cheb(n, b) <= reach) { prev[n] = c; queue.add(n) }
+    }
+    if (b !in prev) return listOf(a, b)
+    val out = ArrayList<Pos>(); var c = b
+    while (c != a) { out += c; c = prev.getValue(c) }
+    out += a
+    return out.reversed()
+}
+
 /** Lets `t` evade if it can and wants to; returns whether it did. */
 private fun GameState.tryEvade(m: ModelState, t: ModelState, rng: Rng): Boolean {
     if (!canEvade(t) || !(choosers[t.side]?.evade(this, t, m) ?: autoEvade(m, t))) return false
@@ -560,7 +582,7 @@ private fun GameState.tryEvade(m: ModelState, t: ModelState, rng: Rng): Boolean 
     if (to != t.pos) {
         val from = t.pos
         t.pos = to; t.fortified = false
-        motion?.invoke(Motion.Travel(t.id, listOf(from, to), "evade"))
+        motion?.invoke(Motion.Travel(t.id, travelPath(t, from, to), "evade"))
     }
     return true
 }

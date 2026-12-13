@@ -446,3 +446,11 @@ From: the APP-7 G6/G2 commit.
 4. A long straight Move and a short zig-zag Move: the walking pace looks the same (time goes by distance now); a 6" move takes about 1 s.
 5. Undo right after a Move in 3D: the standee goes back at once instead of finishing the walk.
 6. In 3D, put two fingers (thumbs) on the table and twist: the table turns with them; let go and it settles on the nearest 45° view (a twist under about 12° springs back). Check the turn goes the way your fingers do; if it is reversed, say so (one sign to flip). Pinch-zoom and pan still work, and a pinch does not turn it.
+
+### APP-45 (steps 3-4) and MOVE-4: heights along moves, flight arcs, standing in corners (2026-12-13)
+1. In 3D, Move a model up a ramp or stair: the standee walks up the slope instead of popping a step at a time.
+2. Climb a wall (a Risky climb): the standee walks to the face, goes straight up at it, and walks on.
+3. Move a FLYING model (the Sorcerer) over a ruin or a wall: it arcs over it and lands, never sinks into it or pops onto it.
+4. Have an enemy Skirmisher evade round a wall corner: it runs round the corner, not through the wall.
+5. Put the Sorcerer (50 mm) on the Corner ruin's 3" floor (the L-shaped floor in the corner of the two walls): it is now allowed, and it stands at 3" with its base hanging over the open corner.
+

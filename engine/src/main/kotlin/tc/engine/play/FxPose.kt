@@ -1,6 +1,7 @@
 package tc.engine.play
 
 import tc.engine.sim.AttackFx
+import tc.engine.sim.Board
 import tc.engine.sim.Motion
 import tc.engine.sim.Pos
 import tc.engine.sim.Status
@@ -46,6 +47,43 @@ object FxPose {
         return path.last().x.toFloat() to path.last().y.toFloat()
     }
     private fun segLength(a: Pos, b: Pos): Float { val dx = (b.x - a.x).toFloat(); val dy = (b.y - a.y).toFloat(); return sqrt(dx * dx + dy * dy) }
+    /**
+     * APP-45: the height (inches) of a mover's feet `t` of the way along its path, so a standee walks up ramps, climbs at the wall face and drops
+     * off ledges instead of snapping from cell to cell. A step of up to 1" is a slope across the cell boundary; a climb or a drop stays level until
+     * the wall face (the middle of the step) and goes straight up or down there. FLYING: an arc at least [FLY_CLEAR] over the highest cell the line
+     * crosses, rising from the start and landing at the end.
+     */
+    fun travelHeight(board: Board, path: List<Pos>, t: Float, flying: Boolean = false): Float {
+        fun h(p: Pos) = if (board.inBounds(p)) board.heightAt(p).toFloat() else 0f
+        if (path.size < 2) return h(path[0])
+        val tt = t.coerceIn(0f, 1f)
+        val from = h(path.first()); val to = h(path.last())
+        if (flying) {
+            var top = max(from, to)
+            for (i in 0 until path.size - 1) for (c in board.line(path[i], path[i + 1])) top = max(top, h(c))
+            val peak = top + FLY_CLEAR
+            val base = from + (to - from) * tt
+            val lift = sin(PI * tt).toFloat()
+            return base + (peak - base) * min(1f, lift * 1.6f)
+        }
+        val total = pathLength(path)
+        if (total <= 0f) return to
+        var left = tt * total
+        for (i in 0 until path.size - 1) {
+            val a = path[i]; val b = path[i + 1]
+            val len = segLength(a, b)
+            if (left <= len || i == path.size - 2) {
+                val k = if (len <= 0f) 1f else (left / len).coerceIn(0f, 1f)
+                val ha = h(a); val hb = h(b)
+                return if (abs(hb - ha) <= 1f) ha + (hb - ha) * smooth(seg(k, 0.3f, 0.7f))
+                else ha + (hb - ha) * seg(k, 0.45f, 0.55f)
+            }
+            left -= len
+        }
+        return to
+    }
+    const val FLY_CLEAR = 1f
+
     /** The length of a path of cells, in inches (one cell is 1"). */
     fun pathLength(path: List<Pos>): Float = (0 until path.size - 1).sumOf { segLength(path[it], path[it + 1]).toDouble() }.toFloat()
 

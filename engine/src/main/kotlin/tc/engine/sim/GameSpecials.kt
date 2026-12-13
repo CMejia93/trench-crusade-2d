@@ -360,8 +360,10 @@ private fun GameState.lotusEater(m: ModelState, a: Action.Cast, rng: Rng) {
     if (goal == t.pos) { note("  ${name(t)} cannot get any closer"); return }
     val start = t.pos
     var moved = 0
-    for (c in planTo(t.pos, goal, sr).cells) { if (over || !forcedStep(t, c, rng)) break; moved++ }
-    if (moved > 0) motion?.invoke(Motion.Travel(t.id, listOf(start, t.pos), "charge"))
+    val cells = planTo(t.pos, goal, sr).cells
+    for (c in cells) { if (over || !forcedStep(t, c, rng)) break; moved++ }
+    // APP-45: the animation follows the cells walked, not a straight line from start to end (which could cross a wall)
+    if (moved > 0) motion?.invoke(Motion.Travel(t.id, (listOf(start) + cells.take(moved)).let { if (it.last() == t.pos) it else it + t.pos }, "charge"))
     note("  ${name(t)} is drawn to ${t.pos.x},${t.pos.y}${if (near(t, m)) ", in contact with ${name(m)}" else ""}")
 }
 
