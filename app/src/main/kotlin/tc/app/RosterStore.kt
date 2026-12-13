@@ -10,6 +10,8 @@ object RosterStore {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("rosters", Context.MODE_PRIVATE)
 
     fun all(ctx: Context): List<Roster> = Rosters.fromJson(prefs(ctx).getString(KEY, "[]") ?: "[]").sortedBy { it.name.lowercase() }
+    /** What every lobby picks from (match setup, simulator, quick match): the saved warbands plus the samples no saved one shadows by name. */
+    fun pool(ctx: Context): List<Roster> { val saved = all(ctx); return saved + SAMPLE_WARBANDS.filter { s -> saved.none { it.name == s.name } } }
 
     private fun write(ctx: Context, list: List<Roster>) { prefs(ctx).edit().putString(KEY, Rosters.toJson(list)).apply() }
 

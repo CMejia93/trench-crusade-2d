@@ -1,13 +1,19 @@
 package tc.app
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,11 +22,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tc.engine.data.GameData
 import tc.engine.play.InteractiveSession
 import tc.engine.roster.Roster
-import tc.engine.sim.Look
 import tc.engine.sim.MapLayout
 import tc.engine.sim.Maps
 import tc.engine.sim.Scenario
@@ -40,144 +48,359 @@ internal val SAMPLE_WARBANDS = listOf(
 /** Game sizes offered in the setup, the simulator and the options: the engine's list, 700 ducats and up (Rulebook p.42, p.52). */
 internal val DUCATS = tc.engine.roster.Rosters.BUDGETS
 
+/** The lobby gets its three-pane landscape layout on a wide screen (APP-16): landscape and at least 600 dp wide, or 840 dp wide in any shape. */
+internal fun lobbyIsWide(w: Dp, h: Dp) = (w > h && w >= 600.dp) || w >= 840.dp
+
+/**
+ * The match setup's choices, shared by the portrait and the landscape layout (APP-16). Kept in [Holder] while the player visits the warband
+ * builder ([save]) and restored from there.
+ */
+internal class SetupState(val data: GameData, val all: List<Roster>) {
+    var scenario by mutableStateOf(Holder.setupScenario)
+    /** The table picked; null = the scenario's own. */
+    var mapId by mutableStateOf(Holder.setupMapId)
+    var ducats by mutableStateOf(Holder.setupDucats)
+    var style by mutableStateOf(Holder.setupStyle)
+    var manual by mutableStateOf(Holder.setupManual)
+    var second by mutableStateOf(Holder.setupSecond)
+    var mineName by mutableStateOf(Holder.setupMine)
+    var theirName by mutableStateOf(Holder.setupTheirs)
+    /** The landscape warband pane shows one side at a time: 0 yours, 1 the AI's. */
+    var side by mutableStateOf(0)
+    /** The validator's diagnostics drawn over the table preview. */
+    var analysis by mutableStateOf(false)
+    val sampleNames = SAMPLE_WARBANDS.map { it.name }.toSet()
+
+    fun legal(r: Roster) = Rosters_ok(data, r, ducats)
+    val mine: Roster? get() = all.firstOrNull { it.name == mineName }
+    val theirs: Roster? get() = all.firstOrNull { it.name == theirName }
+    val ownMap: MapLayout get() = Maps.byId(scenario.mapId ?: "") ?: Maps.village
+    /** The map: the scenario's own unless another that suits the scenario is picked. */
+    val picked: MapLayout? get() = mapId?.let { Maps.byId(it) }?.takeIf { scenario.misfit(it) == null && it.id != scenario.mapId }
+    val shownMap: MapLayout get() = picked ?: ownMap
+    val play: Scenario get() = picked?.let { scenario.withMap(it) } ?: scenario
+    /** Tables built for the chosen game mode, other than its own; the others can still be played where the scenario's objectives fit. */
+    val suited: List<MapLayout> get() = Maps.madeFor(scenario.id).filter { it.id != ownMap.id && scenario.misfit(it) == null }
+    val rest: List<MapLayout> get() = Maps.all.filter { it.id != ownMap.id && it !in suited }
+
+    /** What still stops the match, and which warband side it is on (null side: none); null when the match can start. */
+    val missing: Pair<String, Int?>? get() {
+        val m = mine; val t = theirs
+        return when {
+            m == null -> "Pick your warband" to 0
+            !legal(m) -> "Your warband is not legal at $ducats ◈" to 0
+            t == null -> "Pick the AI's warband" to 1
+            !legal(t) -> "The AI's warband is not legal at $ducats ◈" to 1
+            else -> null
+        }
+    }
+    val ready: Boolean get() = missing == null
+
+    fun save() {
+        Holder.setupScenario = scenario; Holder.setupMapId = mapId; Holder.setupDucats = ducats; Holder.setupStyle = style
+        Holder.setupManual = manual; Holder.setupSecond = second; Holder.setupMine = mineName; Holder.setupTheirs = theirName
+    }
+
+    fun session(): InteractiveSession = Settings.applyTo(
+        InteractiveSession(data, Warband("You", mine!!.modelIds(data)), Warband("AI", theirs!!.modelIds(data)), play, System.nanoTime(), if (second) 1 else 0, style, manual, blessingPrompts = true),
+    )
+}
+
 /**
  * Match setup. Warbands are only listed here, never edited: each card shows the name, faction, subfaction, lineup, its cost
  * and whether it is legal at the ducats chosen for the match. "Warband builder" takes the player to the builder and brings them
- * back here once a warband is saved.
+ * back here once a warband is saved. A wide screen gets three panes (match, table, warbands); a narrow one the single column (APP-16).
+ * Both keep the ready bar, with Start, on screen.
  */
 @Composable
 fun SetupScreen(onOpenBuilder: () -> Unit, onStart: (InteractiveSession) -> Unit) {
-    val data = Holder.data
     val ctx = LocalContext.current
-    var scenario by remember { mutableStateOf(Holder.setupScenario) }
-    var mapId by remember { mutableStateOf(Holder.setupMapId) }
-    var ducats by remember { mutableStateOf(Holder.setupDucats) }
-    var style by remember { mutableStateOf(Holder.setupStyle) }
-    var manual by remember { mutableStateOf(Holder.setupManual) }
-    var second by remember { mutableStateOf(Holder.setupSecond) }
-    var mineName by remember { mutableStateOf(Holder.setupMine) }
-    var theirName by remember { mutableStateOf(Holder.setupTheirs) }
-    val saved = remember { RosterStore.all(ctx) }
-    val all = remember { saved + SAMPLE_WARBANDS.filter { s -> saved.none { it.name == s.name } } }
-    val sampleNames = SAMPLE_WARBANDS.map { it.name }.toSet()
-    fun legal(r: Roster) = Rosters_ok(data, r, ducats)
-    val mine = all.firstOrNull { it.name == mineName }
-    val theirs = all.firstOrNull { it.name == theirName }
-    val ready = mine != null && theirs != null && legal(mine) && legal(theirs)
-    // the map: the scenario's own unless another that suits the scenario is picked
-    val picked: MapLayout? = mapId?.let { Maps.byId(it) }?.takeIf { scenario.misfit(it) == null && it.id != scenario.mapId }
-    val shownMap: MapLayout = picked ?: Maps.byId(scenario.mapId ?: "") ?: Maps.village
-    val play: Scenario = if (picked == null) scenario else scenario.withMap(picked)
-
-    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Play against the AI", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
-
-        Label("Scenario")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SCENARIOS.forEach { sc -> Chip(sc.name, scenario === sc, { scenario = sc }) }
-        }
-        // tables built for the chosen game mode come first; the others can still be played where the scenario's objectives fit
-        val ownMap = Maps.byId(scenario.mapId ?: "") ?: Maps.village
-        val suited = Maps.madeFor(scenario.id).filter { it.id != ownMap.id && scenario.misfit(it) == null }
-        val rest = Maps.all.filter { it.id != ownMap.id && it !in suited }
-        Label("Tables built for ${scenario.name}")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Chip("★ ${ownMap.name}", picked == null, { mapId = null })
-            suited.forEach { l -> Chip("★ ${l.name}", picked?.id == l.id, { mapId = l.id }) }
-        }
-        Label("Other tables")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            rest.forEach { l -> Chip(l.name, picked?.id == l.id, { mapId = l.id }, enabled = scenario.misfit(l) == null) }
-        }
-        MapPreview(shownMap, scenario)
-        Text((if (scenario.id in shownMap.madeFor) "★ " else "") + shownMap.name, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        if (shownMap.scene.isNotEmpty()) Text(shownMap.scene, color = P.bone, fontSize = 12.sp)
-        if (shownMap.logic.isNotEmpty()) Text("Layout: " + shownMap.logic, color = P.ash, fontSize = 11.sp)
-        else Text(shownMap.blurb, color = P.ash, fontSize = 11.sp)
-        Text("${Maps.PLAY}\" × ${Maps.H}\" between two 3\" deployment zones · raised levels at ${shownMap.levels.joinToString(", ") { "$it\"" }}", color = P.muted, fontSize = 10.sp)
-        scenario.advice(shownMap)?.let { Text("⚠ $it", color = P.amber, fontSize = 11.sp) }
-        rest.filter { scenario.misfit(it) != null }.takeIf { it.isNotEmpty() }?.let { off ->
-            Text("Greyed out: terrain lies on an objective of ${scenario.name} (${off.joinToString { it.name }}).", color = P.muted, fontSize = 10.sp)
-        }
-        Label("Ducats for this match")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            DUCATS.forEach { d -> Chip("$d ◈", ducats == d, { ducats = d }) }
-        }
-        Label("AI style")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { STYLES.forEach { st -> Chip(st.name, style === st, { style = st }) } }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = manual, onCheckedChange = { manual = it }); Spacer(Modifier.width(8.dp)); Text("Deploy my models myself", fontSize = 14.sp)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = second, onCheckedChange = { second = it }); Spacer(Modifier.width(8.dp)); Text("Play from the right edge", fontSize = 14.sp)
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Label("Your warband", Modifier.weight(1f))
-            TacticalButton("✎ Warband builder", { saveChoices(scenario, mapId, ducats, style, manual, second, mineName, theirName); onOpenBuilder() }, filled = false)
-        }
-        WarbandPicker(data, all, ducats, mineName, sampleNames) { mineName = it }
-
-        Label("AI warband")
-        WarbandPicker(data, all, ducats, theirName, sampleNames) { theirName = it }
-
-        TacticalButton(
-            if (ready) "▶  Start game" else "Pick a legal warband for each side", {
-                saveChoices(scenario, mapId, ducats, style, manual, second, mineName, theirName)
-                onStart(Settings.applyTo(InteractiveSession(data, Warband("You", mine!!.modelIds(data)), Warband("AI", theirs!!.modelIds(data)), play, System.nanoTime(), if (second) 1 else 0, style, manual, blessingPrompts = true)))
-            },
-            Modifier.fillMaxWidth(), enabled = ready,
-        )
-        Spacer(Modifier.height(12.dp))
+    val st = remember { SetupState(Holder.data, RosterStore.pool(ctx)) }
+    val builder = { st.save(); onOpenBuilder() }
+    val start = { st.save(); onStart(st.session()) }
+    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
+        if (lobbyIsWide(maxWidth, maxHeight)) SetupLandscape(st, builder, start, maxWidth) else SetupPortrait(st, builder, start)
     }
 }
 
-/** Pick a faction first, then one of its warbands (illegal ones for [ducats] are listed but cannot be chosen). */
 @Composable
-internal fun WarbandPicker(data: tc.engine.data.GameData, all: List<Roster>, ducats: Int, selected: String?, sampleNames: Set<String>, onPick: (String?) -> Unit) {
+private fun SetupPortrait(st: SetupState, onBuilder: () -> Unit, onStart: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Play against the AI", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
+            ScenarioChips(st, wrap = false)
+            TableChips(st)
+            val b = remember(st.shownMap) { Maps.board(st.shownMap) }
+            MapPreview(st.shownMap, st.scenario, st.analysis, Modifier.fillMaxWidth().aspectRatio(b.width.toFloat() / b.height))
+            TableNotes(st)
+            AnalysisSwitch(st)
+            AnalysisReport(st)
+            DucatChips(st, wrap = false)
+            StyleChips(st, wrap = false)
+            SetupSwitches(st)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Label("Your warband", Modifier.weight(1f))
+                TacticalButton("✎ Warband builder", onBuilder, filled = false)
+            }
+            WarbandPicker(st.data, st.all, st.ducats, st.mineName, st.sampleNames) { st.mineName = it }
+            Label("AI warband")
+            WarbandPicker(st.data, st.all, st.ducats, st.theirName, st.sampleNames) { st.theirName = it }
+            Spacer(Modifier.height(4.dp))
+        }
+        ReadyBar(st, onStart)
+    }
+}
+
+@Composable
+private fun SetupLandscape(st: SetupState, onBuilder: () -> Unit, onStart: () -> Unit, width: Dp) {
+    var about by remember { mutableStateOf(false) }
+    if (about) AboutTableDialog(st) { about = false }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.weight(1f).fillMaxWidth()) {
+            // match pane: what kind of game
+            Column(
+                Modifier.width((width * 0.28f).coerceIn(220.dp, 300.dp)).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("Play against the AI", color = P.bone, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                ScenarioChips(st, wrap = true)
+                DucatChips(st, wrap = true)
+                StyleChips(st, wrap = true)
+                SetupSwitches(st)
+            }
+            // table pane: one dropdown, the preview sized by the height left, the notes behind "About this table"
+            Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 12.dp, horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Label("Table")
+                TableDropdown(st)
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    val b = remember(st.shownMap) { Maps.board(st.shownMap) }
+                    MapPreview(st.shownMap, st.scenario, st.analysis, Modifier.heightIn(max = maxHeight).aspectRatio(b.width.toFloat() / b.height, matchHeightConstraintsFirst = true))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text((if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + st.shownMap.name, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text("ⓘ About this table", color = P.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { about = true }.minimumInteractiveComponentSize().padding(horizontal = 4.dp))
+                }
+                st.scenario.advice(st.shownMap)?.let { Text("⚠ $it", color = P.amber, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            }
+            // warbands pane: one picker at a time, You / AI
+            Column(Modifier.width((width * 0.32f).coerceIn(280.dp, 380.dp)).fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Chip("You" + (if (st.mine != null) " ✔" else ""), st.side == 0, { st.side = 0 }, modifier0 = Modifier.minimumInteractiveComponentSize())
+                    Chip("AI" + (if (st.theirs != null) " ✔" else ""), st.side == 1, { st.side = 1 }, color = P.crimson, modifier0 = Modifier.minimumInteractiveComponentSize())
+                    Spacer(Modifier.weight(1f))
+                    TacticalButton("✎ Builder", onBuilder, filled = false)
+                }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    key(st.side) {
+                        if (st.side == 0) WarbandPicker(st.data, st.all, st.ducats, st.mineName, st.sampleNames, compact = true) { st.mineName = it }
+                        else WarbandPicker(st.data, st.all, st.ducats, st.theirName, st.sampleNames, compact = true) { st.theirName = it }
+                    }
+                }
+            }
+        }
+        ReadyBar(st, onStart)
+    }
+}
+
+/** Chips in a wrapping block (landscape panes) or one sideways-scrolling row (portrait, as before). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ChipRow(wrap: Boolean, content: @Composable () -> Unit) {
+    if (wrap) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) { content() }
+    else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+}
+
+/** A lobby chip: at least a 48 dp touch target. */
+@Composable
+internal fun LobbyChip(text: String, selected: Boolean, onClick: () -> Unit, enabled: Boolean = true, color: Color = P.brass) =
+    Chip(text, selected, onClick, color = color, enabled = enabled, modifier0 = Modifier.minimumInteractiveComponentSize())
+
+@Composable
+private fun ScenarioChips(st: SetupState, wrap: Boolean) {
+    Label("Scenario")
+    ChipRow(wrap) { SCENARIOS.forEach { sc -> LobbyChip(sc.name, st.scenario === sc, { st.scenario = sc }) } }
+}
+
+@Composable
+private fun DucatChips(st: SetupState, wrap: Boolean) {
+    Label("Ducats for this match")
+    ChipRow(wrap) { DUCATS.forEach { d -> LobbyChip("$d ◈", st.ducats == d, { st.ducats = d }) } }
+}
+
+@Composable
+private fun StyleChips(st: SetupState, wrap: Boolean) {
+    Label("AI style")
+    ChipRow(wrap) { STYLES.forEach { s -> LobbyChip(s.name, st.style === s, { st.style = s }) } }
+}
+
+@Composable
+private fun SetupSwitches(st: SetupState) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Switch(checked = st.manual, onCheckedChange = { st.manual = it }); Spacer(Modifier.width(8.dp)); Text("Deploy my models myself", fontSize = 14.sp)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Switch(checked = st.second, onCheckedChange = { st.second = it }); Spacer(Modifier.width(8.dp)); Text("Play from the right edge", fontSize = 14.sp)
+    }
+}
+
+/** Portrait: the tables as chips, the ones built for the scenario first (as before APP-16). */
+@Composable
+private fun TableChips(st: SetupState) {
+    Label("Tables built for ${st.scenario.name}")
+    ChipRow(false) {
+        LobbyChip("★ ${st.ownMap.name}", st.picked == null, { st.mapId = null })
+        st.suited.forEach { l -> LobbyChip("★ ${l.name}", st.picked?.id == l.id, { st.mapId = l.id }) }
+    }
+    Label("Other tables")
+    ChipRow(false) { st.rest.forEach { l -> LobbyChip(l.name, st.picked?.id == l.id, { st.mapId = l.id }, enabled = st.scenario.misfit(l) == null) } }
+}
+
+/** Landscape: one dropdown; ★ tables built for the scenario first, then the others, greyed with the reason when terrain lies on an objective. */
+@Composable
+private fun TableDropdown(st: SetupState) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Chip((if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + st.shownMap.name + "  ▾", true, { open = true }, modifier0 = Modifier.minimumInteractiveComponentSize())
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            fun pick(id: String?) { st.mapId = id; open = false }
+            DropdownMenuItem(text = { Text("★ ${st.ownMap.name}", fontWeight = FontWeight.Bold) }, onClick = { pick(null) })
+            st.suited.forEach { l -> DropdownMenuItem(text = { Text("★ ${l.name}") }, onClick = { pick(l.id) }) }
+            st.rest.forEach { l ->
+                val why = st.scenario.misfit(l)
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(l.name, color = if (why == null) P.bone else P.ash)
+                            if (why != null) Text("Terrain lies on an objective of ${st.scenario.name}", color = P.ash, fontSize = 12.sp)
+                        }
+                    },
+                    onClick = { pick(l.id) }, enabled = why == null,
+                )
+            }
+        }
+    }
+}
+
+/** The chosen table's name, scene, layout and size, with the scenario's advice. */
+@Composable
+private fun TableNotes(st: SetupState) {
+    val m = st.shownMap
+    Text((if (st.scenario.id in m.madeFor) "★ " else "") + m.name, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    if (m.scene.isNotEmpty()) Text(m.scene, color = P.bone, fontSize = 13.sp)
+    if (m.logic.isNotEmpty()) Text("Layout: " + m.logic, color = P.ash, fontSize = 12.sp)
+    else Text(m.blurb, color = P.ash, fontSize = 12.sp)
+    Text("${Maps.PLAY}\" × ${Maps.H}\" between two 3\" deployment zones · raised levels at ${m.levels.joinToString(", ") { "$it\"" }}", color = P.ash, fontSize = 12.sp)
+    st.scenario.advice(m)?.let { Text("⚠ $it", color = P.amber, fontSize = 12.sp) }
+    st.rest.filter { st.scenario.misfit(it) != null }.takeIf { it.isNotEmpty() }?.let { off ->
+        Text("Greyed out: terrain lies on an objective of ${st.scenario.name} (${off.joinToString { it.name }}).", color = P.ash, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun AboutTableDialog(st: SetupState, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+        title = { Text("About this table") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                TableNotes(st)
+                AnalysisSwitch(st)
+                AnalysisReport(st)
+            }
+        },
+    )
+}
+
+@Composable
+private fun AnalysisSwitch(st: SetupState) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Switch(checked = st.analysis, onCheckedChange = { st.analysis = it }); Spacer(Modifier.width(8.dp))
+        Text("Show analysis", fontSize = 13.sp)
+    }
+}
+
+/** The validator's report for the chosen table, when "Show analysis" is on. */
+@Composable
+private fun AnalysisReport(st: SetupState) {
+    val r = analysisOf(st.shownMap, st.analysis) ?: return
+    Text(if (r.hardPass) "Quality %.0f / 100".format(r.score) else "Fails: " + r.hardFailures.joinToString { it.id }, color = if (r.hardPass) P.moss else P.crimson, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    for (cat in r.categories) Text("${cat.name} ${(cat.score * 100).toInt()}% — ${cat.notes.joinToString("; ")}", color = P.ash, fontSize = 12.sp)
+    Text("Green: cover for a 32mm model · red: ground a 60mm base cannot cross · lines: the north, middle and south routes · dashed orange: the longest firing lanes", color = P.ash, fontSize = 12.sp)
+}
+
+@Composable
+private fun analysisOf(layout: MapLayout, on: Boolean) = remember(layout, on) {
+    if (!on) null else (Maps.generatedPresets.firstOrNull { it.id == layout.id }?.let { Maps.generate(it).report } ?: tc.engine.sim.MapValidator.validate(layout))
+}
+
+/**
+ * The match in one line and the Start button, always on screen in both layouts (APP-16). When the match cannot start yet the line says what is
+ * missing, and a tap on it shows that side's warbands.
+ */
+@Composable
+private fun ReadyBar(st: SetupState, onStart: () -> Unit) {
+    val miss = st.missing
+    Row(
+        Modifier.fillMaxWidth().panel(false).let { m -> if (miss?.second != null) m.clickable { st.side = miss.second!! } else m }.padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        val sum = if (miss != null) miss.first
+        else "${st.scenario.name} · ${st.shownMap.name} · ${st.ducats} ◈ · You: ${st.mineName?.removePrefix("Sample: ")}  vs  AI: ${st.theirName?.removePrefix("Sample: ")}"
+        Text(sum, color = if (miss != null) P.amber else P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        TacticalButton("▶  Start game", onStart, enabled = miss == null)
+    }
+}
+
+/** Pick a faction first, then one of its warbands (illegal ones for [ducats] are listed but cannot be chosen). [compact]: the narrow pane's cards and faction dropdown. */
+@Composable
+internal fun WarbandPicker(data: tc.engine.data.GameData, all: List<Roster>, ducats: Int, selected: String?, sampleNames: Set<String>, compact: Boolean = false, onPick: (String?) -> Unit) {
     val factions = remember(all) { all.map { (factionOf(data, it) ?: "?") }.distinct().sorted() }
     var faction by remember { mutableStateOf(all.firstOrNull { it.name == selected }?.let { (factionOf(data, it) ?: "?") }) }
-    FactionFilter(factions, faction) { f ->
+    val choose: (String) -> Unit = { f ->
         faction = f
         if (all.firstOrNull { it.name == selected }?.let { (factionOf(data, it) ?: "?") } != f) onPick(null)
     }
-    if (faction == null) Text("Choose a faction to see its warbands", color = P.muted, fontSize = 12.sp)
+    if (compact) FactionDropdown(factions, faction, choose) else FactionFilter(factions, faction, choose)
+    if (faction == null) Text("Choose a faction to see its warbands", color = P.ash, fontSize = 12.sp)
     all.filter { (factionOf(data, it) ?: "?") == faction }.forEach { r ->
         val ok = Rosters_ok(data, r, ducats)
-        WarbandCard(data, r, ducats, selected = r.name == selected, onClick = if (ok) ({ onPick(r.name) }) else null, badge = if (r.name in sampleNames) "sample" else null)
+        WarbandCard(data, r, ducats, selected = r.name == selected, onClick = if (ok) ({ onPick(r.name) }) else null, badge = if (r.name in sampleNames) "sample" else null, compact = compact)
     }
 }
 
 @Composable
 private fun FactionFilter(factions: List<String>, current: String?, onPick: (String) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        factions.forEach { f -> Chip(f, current == f, { onPick(f) }) }
+    ChipRow(false) { factions.forEach { f -> LobbyChip(f, current == f, { onPick(f) }) } }
+}
+
+@Composable
+private fun FactionDropdown(factions: List<String>, current: String?, onPick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Chip((current?.let { "${factionIcon(it)} $it" } ?: "Choose a faction") + "  ▾", current != null, { open = true }, modifier0 = Modifier.minimumInteractiveComponentSize())
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            factions.forEach { f -> DropdownMenuItem(text = { Text("${factionIcon(f)} $f") }, onClick = { open = false; onPick(f) }) }
+        }
     }
 }
 
 @Composable
-internal fun Label(text: String, modifier: Modifier = Modifier) = Text(text.uppercase(), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = modifier)
+internal fun Label(text: String, modifier: Modifier = Modifier) = Text(text.uppercase(), color = P.ash, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = modifier)
 
 internal fun Rosters_ok(data: tc.engine.data.GameData, r: Roster, ducats: Int) = legality(data, r, ducats).first.isEmpty()
 
-private fun saveChoices(sc: tc.engine.sim.Scenario, mapId: String?, ducats: Int, style: tc.engine.sim.Personality, manual: Boolean, second: Boolean, mine: String?, theirs: String?) {
-    Holder.setupScenario = sc; Holder.setupMapId = mapId; Holder.setupDucats = ducats; Holder.setupStyle = style
-    Holder.setupManual = manual; Holder.setupSecond = second; Holder.setupMine = mine; Holder.setupTheirs = theirs
-}
-
 /**
- * A small picture of the table: terrain, raised ground, obstacles, smoke, the deployment zones and the objective pieces. "Show analysis" adds the
- * validator's diagnostics (cover cells, the three route families, the longest firing lanes, ground a 60mm base cannot cross) and its score.
+ * A small picture of the table: terrain, raised ground, obstacles, smoke, the deployment zones and the objective pieces. With [analysis] it adds the
+ * validator's diagnostics (cover cells, the three route families, the longest firing lanes, ground a 60mm base cannot cross). [modifier] sizes it:
+ * by the width in portrait, by the height left in the landscape table pane.
  */
 @Composable
-private fun MapPreview(layout: MapLayout, scenario: Scenario) {
+internal fun MapPreview(layout: MapLayout, scenario: Scenario, analysis: Boolean, modifier: Modifier) {
     val board = remember(layout) { Maps.board(layout) }
-    var analysis by remember { mutableStateOf(false) }
-    val report = remember(layout, analysis) {
-        if (!analysis) null else (Maps.generatedPresets.firstOrNull { it.id == layout.id }?.let { Maps.generate(it).report } ?: tc.engine.sim.MapValidator.validate(layout))
-    }
+    val report = analysisOf(layout, analysis)
     val objectives = remember(layout, scenario) { if (scenario.objectives.isEmpty()) emptyList() else Maps.objectivesOf(layout).ifEmpty { scenario.pointObjectives } }
-    Canvas(Modifier.fillMaxWidth().aspectRatio(board.width.toFloat() / board.height)) {
+    Canvas(modifier) {
         val c = size.width / board.width
         for (y in 0 until board.height) for (x in 0 until board.width) {
             val p = tc.engine.sim.Pos(x, y)
@@ -215,14 +438,5 @@ private fun MapPreview(layout: MapLayout, scenario: Scenario) {
             for ((name, cells) in d.routes) cells.zipWithNext { a, b -> drawLine(routeColors[name] ?: Color.White, Offset((a.x + 0.5f) * c, (a.y + 0.5f) * c), Offset((b.x + 0.5f) * c, (b.y + 0.5f) * c), maxOf(2f, c * 0.35f)) }
             for ((a, b) in d.longLanes) drawLine(Color(0xFFFF8844), Offset((a.x + 0.5f) * c, (a.y + 0.5f) * c), Offset((b.x + 0.5f) * c, (b.y + 0.5f) * c), maxOf(1.5f, c * 0.25f), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(c, c)))
         }
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Switch(checked = analysis, onCheckedChange = { analysis = it }); Spacer(Modifier.width(8.dp))
-        Text("Show analysis", fontSize = 13.sp)
-    }
-    report?.let { r ->
-        Text(if (r.hardPass) "Quality %.0f / 100".format(r.score) else "Fails: " + r.hardFailures.joinToString { it.id }, color = if (r.hardPass) P.moss else P.crimson, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        for (cat in r.categories) Text("${cat.name} ${(cat.score * 100).toInt()}% — ${cat.notes.joinToString("; ")}", color = P.ash, fontSize = 10.sp)
-        Text("Green: cover for a 32mm model · red: ground a 60mm base cannot cross · lines: the north, middle and south routes · dashed orange: the longest firing lanes", color = P.muted, fontSize = 10.sp)
     }
 }

@@ -13,6 +13,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -198,53 +199,90 @@ fun SimScreen(onBack: () -> Unit) {
     var ducats by remember { mutableStateOf(Settings.ducats) }
     var nameA by remember { mutableStateOf<String?>(null) }
     var nameB by remember { mutableStateOf<String?>(null) }
-    val saved = remember { RosterStore.all(ctx) }
-    val all = remember { saved + SAMPLE_WARBANDS.filter { s -> saved.none { it.name == s.name } } }
+    val all = remember { RosterStore.pool(ctx) }
     val sampleNames = remember { SAMPLE_WARBANDS.map { it.name }.toSet() }
     val a = all.firstOrNull { it.name == nameA }
     val b = all.firstOrNull { it.name == nameB }
     val ready = a != null && b != null && Rosters_ok(data, a, ducats) && Rosters_ok(data, b, ducats)
     var running by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf("") }
+    var side by remember { mutableStateOf(0) }     // landscape: which warband the picker shows, A or B (APP-16)
 
-    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TextButton(onClick = onBack) { Text("< Menu") }
-        Text("Simulate", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("Two AIs play the scenario many times; sides swap edges every game. Warbands come from the warband builder (and the samples).")
+    fun run() {
+        running = true; result = ""
+        val wa = Warband("A", a!!.modelIds(data)); val wb = Warband("B", b!!.modelIds(data))
+        val sc = scenario; val pa = styleA; val pb = styleB; val n = games
+        Thread {
+            val text = try {
+                Simulator.runBatch(data, wa, wb, n, System.nanoTime(), pa, pb, scenario = sc).format()
+            } catch (e: Throwable) { "Simulation failed: ${e.message}" }
+            handler.post { result = text; running = false }
+        }.start()
+    }
+    val runLabel = if (running) "Simulating... (this can take a minute)" else if (ready) "Run simulation" else "Pick a legal warband for A and B"
+    @Composable fun settings(wrap: Boolean) {
         Label("Scenario")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SCENARIOS.forEach { sc -> Chip(sc.name, scenario === sc, { scenario = sc }) }
-        }
+        ChipRow(wrap) { SCENARIOS.forEach { sc -> LobbyChip(sc.name, scenario === sc, { scenario = sc }) } }
         Label("Ducats per warband")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            DUCATS.forEach { d -> Chip("$d", ducats == d, { ducats = d }) }
-        }
+        ChipRow(wrap) { DUCATS.forEach { d -> LobbyChip("$d", ducats == d, { ducats = d }) } }
         Label("Games")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(100, 300, 1000).forEach { n -> Chip("$n", games == n, { games = n }) }
+        ChipRow(wrap) { listOf(100, 300, 1000).forEach { n -> LobbyChip("$n", games == n, { games = n }) } }
+    }
+    @Composable fun resultText() { if (result.isNotEmpty()) Text(result, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 12.sp) }
+
+    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
+        val w = maxWidth
+        if (lobbyIsWide(maxWidth, maxHeight)) Column(Modifier.fillMaxSize()) {
+            // the lobby shell (APP-16): settings left, results in the middle, one warband picker right, the Run bar always on screen
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                Column(Modifier.width((w * 0.28f).coerceIn(220.dp, 300.dp)).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = onBack) { Text("< Menu") }
+                        Text("Simulate", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                    settings(true)
+                    Label("Warband A style")
+                    ChipRow(true) { STYLES.forEach { st -> LobbyChip(st.name, styleA === st, { styleA = st }) } }
+                    Label("Warband B style")
+                    ChipRow(true) { STYLES.forEach { st -> LobbyChip(st.name, styleB === st, { styleB = st }) } }
+                }
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (result.isEmpty()) Text("Two AIs play the scenario many times; sides swap edges every game. Warbands come from the warband builder (and the samples). The results appear here.", color = P.ash, fontSize = 13.sp)
+                    resultText()
+                }
+                Column(Modifier.width((w * 0.32f).coerceIn(280.dp, 380.dp)).fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LobbyChip("A" + (if (a != null) " ✔" else ""), side == 0, { side = 0 })
+                        LobbyChip("B" + (if (b != null) " ✔" else ""), side == 1, { side = 1 }, color = P.crimson)
+                    }
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        key(side) {
+                            if (side == 0) WarbandPicker(data, all, ducats, nameA, sampleNames, compact = true) { nameA = it }
+                            else WarbandPicker(data, all, ducats, nameB, sampleNames, compact = true) { nameB = it }
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().panel(false).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(if (ready) "${scenario.name} · $ducats ◈ · $games games · A: ${nameA?.removePrefix("Sample: ")}  vs  B: ${nameB?.removePrefix("Sample: ")}" else if (a == null) "Pick warband A" else "Pick warband B",
+                    color = if (ready) P.bone else P.amber, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).clickable { if (!ready) side = if (a == null) 0 else 1 })
+                TacticalButton(if (running) "Simulating..." else "▶  Run", { run() }, enabled = ready && !running)
+            }
+        } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            TextButton(onClick = onBack) { Text("< Menu") }
+            Text("Simulate", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Two AIs play the scenario many times; sides swap edges every game. Warbands come from the warband builder (and the samples).")
+            settings(false)
+            Label("Warband A")
+            ChipRow(false) { STYLES.forEach { st -> LobbyChip(st.name, styleA === st, { styleA = st }) } }
+            WarbandPicker(data, all, ducats, nameA, sampleNames) { nameA = it }
+            Label("Warband B")
+            ChipRow(false) { STYLES.forEach { st -> LobbyChip(st.name, styleB === st, { styleB = st }) } }
+            WarbandPicker(data, all, ducats, nameB, sampleNames) { nameB = it }
+            TacticalButton(runLabel, { run() }, Modifier.fillMaxWidth(), enabled = ready && !running)
+            resultText()
         }
-        Label("Warband A")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { STYLES.forEach { st -> Chip(st.name, styleA === st, { styleA = st }) } }
-        WarbandPicker(data, all, ducats, nameA, sampleNames) { nameA = it }
-        Label("Warband B")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { STYLES.forEach { st -> Chip(st.name, styleB === st, { styleB = st }) } }
-        WarbandPicker(data, all, ducats, nameB, sampleNames) { nameB = it }
-        TacticalButton(
-            if (running) "Simulating... (this can take a minute)" else if (ready) "Run simulation" else "Pick a legal warband for A and B",
-            {
-                running = true; result = ""
-                val wa = Warband("A", a!!.modelIds(data)); val wb = Warband("B", b!!.modelIds(data))
-                val sc = scenario; val pa = styleA; val pb = styleB; val n = games
-                Thread {
-                    val text = try {
-                        Simulator.runBatch(data, wa, wb, n, System.nanoTime(), pa, pb, scenario = sc).format()
-                    } catch (e: Throwable) { "Simulation failed: ${e.message}" }
-                    handler.post { result = text; running = false }
-                }.start()
-            },
-            Modifier.fillMaxWidth(), enabled = ready && !running,
-        )
-        if (result.isNotEmpty()) Text(result, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 11.sp)
     }
 }
 

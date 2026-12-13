@@ -343,7 +343,10 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
 internal fun WarbandCard(
     data: GameData, r: Roster, ducats: Int, selected: Boolean = false, onClick: (() -> Unit)? = null,
     badge: String? = null, actions: (@Composable RowScope.() -> Unit)? = null,
+    /** The lobby's narrow pane (APP-16): name, legal pill and cost on one line, the lineup on two; the selected card shows in full. */
+    compact: Boolean = false,
 ) {
+    if (compact && !selected) { CompactWarbandCard(data, r, ducats, onClick, badge); return }
     val (errors, warnings) = remember(r, ducats) { legality(data, r, ducats) }
     val legal = errors.isEmpty()
     val faction = factionOf(data, r)
@@ -369,6 +372,25 @@ internal fun WarbandCard(
         if (faction != null) Text("📜 Core rules", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { rules = true }.padding(vertical = 4.dp))
         if (rules && faction != null) CoreRulesDialog(data, faction, r.variant) { rules = false }
         if (actions != null) Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+    }
+}
+
+@Composable
+private fun CompactWarbandCard(data: GameData, r: Roster, ducats: Int, onClick: (() -> Unit)?, badge: String?) {
+    val legal = remember(r, ducats) { legality(data, r, ducats).first.isEmpty() }
+    val faction = factionOf(data, r)
+    val cost = remember(r) { runCatching { Rosters.cost(data, r) }.getOrDefault(0) }
+    Column(
+        Modifier.fillMaxWidth().panel(false).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("${factionIcon(faction ?: "")} ${r.name}", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (badge != null) Pill(badge, P.ash)
+            Pill(if (legal) "✔" else "✖", if (legal) P.moss else P.crimson, filled = legal)
+            Text("$cost ◈", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(lineupOf(data, r), color = P.ash, fontSize = 12.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
