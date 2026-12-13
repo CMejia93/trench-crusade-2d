@@ -66,3 +66,7 @@ A human player had no way to ask the session for a BLAST shot at a point, and Re
 ## APP-6: a human player could not aim a Grenade Launcher, Bombard or Rend the World at a point
 
 The Shoot flow offered only models. During your PickAction a "◎ <weapon> at a point" button now shows for each point ACTION the session lists (`pointWeapons`); tapping the table moves the aim, the cells and models it would catch are highlighted in 2D and 3D with the hit chance, long range and the AreaBar odds (or the engine's reason the point is refused), Rend the World gets a Sin Marker − / + stepper, and ✔ sends `shootPoint`. Rulebook p.24, Court p.38.
+
+## BUILDER-16 (T1): ready-made warbands hard-coded in the app; no 900 game size
+
+The six samples were a list in code and the printed sample lists of the books were only in tests. Now `templates.json` + `roster/Templates.kt` hold them as templates (id, faction, variant, category 700 / 800 / 900 flex, swap, elite / horde, note, source); the six samples and the six printed lists (Prussia x2, Procession x2, Naval Raiders x2) are the first twelve, and the app's ready-made warbands are `Templates.rosters`. `Rosters.BUDGETS` gains 900 (Threshold Table, Rulebook p.52). Tests: `TemplatesTest`; `BuilderOptionsTest` builds every template item by item, each model inside its list.

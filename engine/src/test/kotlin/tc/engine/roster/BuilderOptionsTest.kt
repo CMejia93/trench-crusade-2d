@@ -212,8 +212,10 @@ class BuilderOptionsTest {
                 "azeb-skirmisher+~jezzail+~trench-club+shotgun+trench-knife+standard-armour+gas-mask", "hell-knight+fear-upgrade+heavy-flamethrower",
                 "yoke-fiend+~trench-club+restraining-muzzle+shotgun", "wretched+~trench-club+arquebus", "lieutenant+combat-helmet", "trench-cleric+dup:pistol",
                 "yeoman+mountaineer-kit"),
-        )
-        for ((v, keys) in lists) for (k in keys) {
+        ).flatMap { (v, keys) -> keys.map { Triple(v, it, emptyMap<String, Int>()) } } +
+            // BUILDER-16: every template too, each model built inside the rest of its list (a Legionnaire needs other Raiders beside it)
+            Templates.all(data).flatMap { t -> t.models.keys.map { k -> Triple(t.variant, k, t.models - k) } }
+        for ((v, k, others) in lists) {
             val base = k.substringBefore('+')
             val target = data.model(k)
             // start from the bare model with the printed removals of standard kit (taking kit off is always allowed)
@@ -222,11 +224,16 @@ class BuilderOptionsTest {
             val profiles = data.weapons.values.flatMap { w -> w.tags.filter { it.startsWith("DUAL:") }.map { it.removePrefix("DUAL:") } }.toSet()
             val want = (target.weapons + target.gear + target.abilities).filter { it !in profiles && it !in data.model(cur).let { d -> d.weapons + d.gear + d.abilities } }.distinct() +
                 k.split('+').filter { it.startsWith("dup:") }
-            for (id in want.sortedBy { data.rules[it]?.tags?.any { t -> t.startsWith("NEEDS") } == true }) {
-                val o = Rosters.options(data, Roster("t", mapOf(cur to 1), 100000, v, 1000), cur).firstOrNull { it.id == id }
+            // in any order the Builder allows (a Bayonet once the rifle with its lug is there): each step takes the first piece offered now
+            var pending = want.sortedBy { data.rules[it]?.tags?.any { t -> t.startsWith("NEEDS") } == true }
+            while (pending.isNotEmpty()) {
+                fun opt(id: String) = Rosters.options(data, Roster("t", others + (cur to 1), 100000, v, 1000), cur).firstOrNull { it.id == id }
+                val id = pending.firstOrNull { opt(it)?.allowed == true } ?: pending.first()
+                val o = opt(id)
                 assertNotNull(o, "$k: $id is not a candidate")
                 assertTrue(o.allowed, "$k: $id not offered after ${cur}: ${o.reason}")
                 cur = Rosters.withKit(data, cur, id)
+                pending = pending - id
             }
             assertEquals(target.weapons.sorted() + target.gear.sorted() + target.abilities.sorted(),
                 data.model(cur).let { it.weapons.sorted() + it.gear.sorted() + it.abilities.sorted() }, k)

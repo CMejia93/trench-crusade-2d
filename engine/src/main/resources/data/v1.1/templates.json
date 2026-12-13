@@ -1,0 +1,641 @@
+{
+ "rulesVersion": "1.1",
+ "items": [
+  {
+   "id": "court-700-elite-infernal",
+   "name": "Court infernal elite",
+   "faction": "Court",
+   "variant": null,
+   "category": 700,
+   "swap": 0,
+   "style": "elite",
+   "models": [
+    {
+     "key": "praetor",
+     "n": 1
+    },
+    {
+     "key": "desecrated-saint",
+     "n": 1
+    },
+    {
+     "key": "hell-knight+fear-upgrade+heavy-flamethrower",
+     "n": 1
+    },
+    {
+     "key": "sorcerer",
+     "n": 1
+    },
+    {
+     "key": "pit-locust",
+     "n": 1
+    }
+   ],
+   "note": "Five hard DEMONIC models: the Saint and the Hell Knight hold the centre while the Sorcerer spends the Sin Markers the warband makes.",
+   "source": "built"
+  },
+  {
+   "id": "court-700-horde-rabble",
+   "name": "Court rabble and fiends",
+   "faction": "Court",
+   "variant": null,
+   "category": 700,
+   "swap": 0,
+   "style": "horde",
+   "models": [
+    {
+     "key": "praetor",
+     "n": 1
+    },
+    {
+     "key": "yoke-fiend",
+     "n": 5
+    },
+    {
+     "key": "yoke-fiend+~trench-club+restraining-muzzle+shotgun",
+     "n": 3
+    },
+    {
+     "key": "wretched",
+     "n": 4
+    },
+    {
+     "key": "wretched+~trench-club+arquebus",
+     "n": 3
+    }
+   ],
+   "note": "Sixteen cheap bodies around a Praetor: Yoke Fiends rush the objectives while the Wretched screen and shoot.",
+   "source": "built"
+  },
+  {
+   "id": "na-700-elite-squad",
+   "name": "New Antioch elite squad",
+   "faction": "New Antioch",
+   "variant": null,
+   "category": 700,
+   "swap": 0,
+   "style": "elite",
+   "models": [
+    {
+     "key": "lieutenant+combat-helmet",
+     "n": 1
+    },
+    {
+     "key": "sniper-priest",
+     "n": 2
+    },
+    {
+     "key": "trench-cleric+dup:pistol",
+     "n": 1
+    },
+    {
+     "key": "mech-infantry",
+     "n": 3
+    },
+    {
+     "key": "combat-medic",
+     "n": 1
+    }
+   ],
+   "note": "Two Sniper Priests cover the advance of three Mechanized Heavy Infantry; the Medic and the Cleric keep them standing.",
+   "source": "built"
+  },
+  {
+   "id": "na-700-horde-rifles",
+   "name": "New Antioch rifle line",
+   "faction": "New Antioch",
+   "variant": null,
+   "category": 700,
+   "swap": 0,
+   "style": "horde",
+   "models": [
+    {
+     "key": "lieutenant+combat-helmet",
+     "n": 1
+    },
+    {
+     "key": "yeoman",
+     "n": 4
+    },
+    {
+     "key": "yeoman+mountaineer-kit",
+     "n": 3
+    },
+    {
+     "key": "shock-trooper",
+     "n": 3
+    },
+    {
+     "key": "combat-engineer",
+     "n": 1
+    },
+    {
+     "key": "combat-medic",
+     "n": 1
+    }
+   ],
+   "note": "A long rifle line of Yeomen (three can climb to high ground) with Shock Troopers to take the objectives.",
+   "source": "built"
+  },
+  {
+   "id": "na-prussia-700-elite-blitz",
+   "name": "Prussia: Blitzkrieg",
+   "faction": "New Antioch",
+   "variant": "prussia",
+   "category": 700,
+   "swap": 0,
+   "style": "elite",
+   "models": [
+    {
+     "key": "lieutenant+automatic-rifle+tank-splitter-sword+frag-grenade+rapid-assault+~pistol+~sword-axe",
+     "n": 1
+    },
+    {
+     "key": "feldkaplan+submachine-gun+sword-axe+standard-armour+combat-helmet+~pistol",
+     "n": 1
+    },
+    {
+     "key": "shock-trooper+submachine-gun+frag-grenade+rapid-assault+~shotgun+~sword-axe",
+     "n": 1
+    },
+    {
+     "key": "shock-trooper+flamethrower+combat-helmet+stosstruppen-infiltrator+rapid-assault+~shotgun+~sword-axe",
+     "n": 1
+    },
+    {
+     "key": "shock-trooper+submachine-gun+frag-grenade+combat-helmet+rapid-assault+~shotgun+~sword-axe",
+     "n": 1
+    },
+    {
+     "key": "yeoman+pistol+musical-instrument+~bolt-action-rifle-yeoman+~trench-knife",
+     "n": 1
+    },
+    {
+     "key": "yeoman+bayonet+frag-grenade+combat-helmet+~trench-knife",
+     "n": 1
+    },
+    {
+     "key": "yeoman+shotgun+bayonet+combat-helmet+medi-kit+~bolt-action-rifle-yeoman+~trench-knife",
+     "n": 1
+    }
+   ],
+   "note": "The printed list, fast Shock Troopers with automatic weapons. The printed Feldkaplan's Pistol is left out: with the Submachine Gun it is three hands (Rulebook p.33), so 692 ducats.",
+   "source": "Free State of Prussia, sample list Blitzkrieg"
+  },
+  {
+   "id": "na-prussia-700-elite-oblique",
+   "name": "Prussia: Oblique Order",
+   "faction": "New Antioch",
+   "variant": "prussia",
+   "category": 700,
+   "swap": 0,
+   "style": "elite",
+   "models": [
+    {
+     "key": "lieutenant+tank-splitter-sword+frag-grenade+reinforced-armour+combat-helmet+gas-mask+rapid-assault+~pistol+~sword-axe+~standard-armour",
+     "n": 1
+    },
+    {
+     "key": "feldkaplan+tank-splitter-sword+frag-grenade+standard-armour+combat-helmet+gas-mask+holy-smoke+~pistol+~sword-axe",
+     "n": 1
+    },
+    {
+     "key": "shock-trooper+sword-axe+trench-club+frag-grenade+standard-armour+combat-helmet+rapid-assault+~shotgun",
+     "n": 1
+    },
+    {
+     "key": "shock-trooper+sword-axe+trench-club+frag-grenade+standard-armour+gas-mask+stosstruppen-infiltrator+rapid-assault+~shotgun",
+     "n": 1
+    },
+    {
+     "key": "shock-trooper+trench-club+frag-grenade+standard-armour+combat-helmet+rapid-assault+~shotgun+~sword-axe",
+     "n": 1
+    },
+    {
+     "key": "yeoman+pistol+combat-helmet+musical-instrument+~bolt-action-rifle-yeoman+~trench-knife",
+     "n": 1
+    },
+    {
+     "key": "yeoman+bayonet+trench-club+combat-helmet+~trench-knife",
+     "n": 1
+    },
+    {
+     "key": "yeoman+flamethrower+combat-helmet+medi-kit+~bolt-action-rifle-yeoman+~trench-knife",
+     "n": 1
+    }
+   ],
+   "note": "The printed list: an assault wing of Shock Troopers led by the Lieutenant and the Feldkaplan, Yeomen in support.",
+   "source": "Free State of Prussia, sample list Oblique Order"
+  },
+  {
+   "id": "naval-700-elite-assassination",
+   "name": "Naval Raiders: Assassination Force",
+   "faction": "Heretic Naval Raiders",
+   "variant": null,
+   "category": 700,
+   "swap": 0,
+   "style": "elite",
+   "models": [
+    {
+     "id": "heretic-captain",
+     "kit": [
+      "pistol",
+      "wreckers-torch",
+      "reinforced-armour",
+      "combat-helmet",
+      "infernal-brand"
+     ],
+     "n": 1
+    },
+    {
+     "id": "drowned-chorister",
+     "kit": [
+      "sacrificial-blade",
+      "trench-shield",
+      "standard-armour",
+      "combat-helmet"
+     ],
+     "n": 1
+    },
+    {
+     "id": "heretic-raider",
+     "kit": [
+      "submachine-gun",
+      "sword-axe",
+      "trench-club",
+      "combat-helmet",
+      "unseen-advance",
+      "naval-legionnaire-melee"
+     ],
+     "n": 1
+    },
+    {
+     "id": "heretic-raider",
+     "kit": [
+      "boarding-axe",
+      "sword-axe",
+      "gas-grenade",
+      "combat-helmet",
+      "unseen-advance",
+      "naval-legionnaire-melee"
+     ],
+     "n": 1
+    },
+    {
+     "id": "heretic-raider",
+     "kit": [
+      "semi-automatic-rifle",
+      "bayonet",
+      "combat-helmet"
+     ],
+     "n": 1
+    },
+    {
+     "id": "heretic-raider",
+     "kit": [
+      "grenade-launcher",
+      "trench-knife",
+      "combat-helmet"
+     ],
+     "n": 1
+    },
+    {
+     "id": "anointed-heretic-raider",
+     "kit": [
+      "automatic-shotgun",
+      "great-sword-axe",
+      "trench-shield",
+      "combat-helmet",
+      "unseen-advance"
+     ],
+     "n": 1
+    }
+   ],
+   "note": "The printed Assassination Force Doctrine list: infiltrators that strike the enemy's leaders early.",
+   "source": "Heretic Naval Raiders Compendium pp.44-46"
+  },
+  {
+   "id": "naval-700-elite-beachhead",
+   "name": "Naval Raiders: Beachhead Assault",
+   "faction": "Heretic Naval Raiders",
+   "variant": null,
+   "category": 700,
+   "swap": 0,
+   "style": "elite",
+   "models": [
+    {
+     "id": "heretic-captain",
+     "kit": [
+      "submachine-gun",
+      "sacrificial-blade",
+      "trench-shield",
+      "reinforced-armour",
+      "combat-helmet",
+      "infernal-brand"
+     ],
+     "n": 1
+    },
+    {
+     "id": "drowned-chorister",
+     "kit": [
+      "sacrificial-blade",
+      "sword-axe",
+      "standard-armour",
+      "combat-helmet"
+     ],
+     "n": 1
+    },
+    {
+     "id": "heretic-raider",
+     "kit": [
+      "submachine-gun",
+      "bayonet",
+      "combat-helmet",
+      "naval-legionnaire-ranged"
+     ],
+     "n": 2
+    },
+    {
+     "id": "heretic-raider",
+     "kit": [
+      "bolt-action-rifle",
+      "bayonet",
+      "combat-helmet"
+     ],
+     "n": 2
+    },
+    {
+     "id": "anointed-heretic-raider",
+     "kit": [
+      "machine-gun",
+      "great-sword-axe",
+      "combat-helmet"
+     ],
+     "n": 1
+    }
+   ],
+   "note": "The printed Beachhead Assault Doctrine list: a firestorm of submachine guns and a machine gun.",
+   "source": "Heretic Naval Raiders Compendium pp.41-43"
+  },
+  {
+   "id": "procession-700-elite-gods-chosen",
+   "name": "Procession: God's Chosen",
+   "faction": "Procession",
+   "variant": null,
+   "category": 700,
+   "swap": 0,
+   "style": "elite",
+   "models": [
+    {
+     "id": "lazarist-prophet",
+     "kit": [
+      "shotgun",
+      "flail-scourge",
+      "sword-axe",
+      "holy-icon-armour"
+     ],
+     "n": 1
+    },
+    {
+     "id": "lazarist-castigator",
+     "kit": [
+      "punt-gun",
+      "flail-scourge",
+      "trench-club",
+      "standard-armour",
+      "gas-mask",
+      "zealot-strength-castigator"
+     ],
+     "n": 1
+    },
+    {
+     "id": "leper-pilgrim",
+     "kit": [
+      "flail-scourge",
+      "holy-icon-shield",
+      "blessed-millstone",
+      "wrath-of-god"
+     ],
+     "n": 1
+    },
+    {
+     "id": "leper-pilgrim",
+     "kit": [
+      "flamethrower",
+      "bayonet"
+     ],
+     "n": 1
+    },
+    {
+     "id": "leper-pilgrim",
+     "kit": [
+      "sword-axe",
+      "molotov-cocktail",
+      "gas-mask",
+      "musical-instrument"
+     ],
+     "n": 1
+    },
+    {
+     "id": "leper-pilgrim",
+     "kit": [
+      "sword-axe",
+      "trench-shield",
+      "gas-mask"
+     ],
+     "n": 1
+    },
+    {
+     "id": "leper-pilgrim",
+     "kit": [
+      "shotgun",
+      "great-flail-scourge",
+      "standard-armour",
+      "zealot-strength"
+     ],
+     "n": 1
+    },
+    {
+     "id": "procession-stigmatic-nun",
+     "kit": [
+      "sword-axe",
+      "dup:sword-axe",
+      "warcross",
+      "standard-armour",
+      "medi-kit"
+     ],
+     "n": 1
+    },
+    {
+     "id": "procession-ecclesiastic-prisoner",
+     "kit": [
+      "martyrdom-device"
+     ],
+     "n": 1
+    }
+   ],
+   "note": "The printed God's Chosen Proclamation list: flails and scourges in close combat around the Prophet.",
+   "source": "Procession Compendium pp.47-49"
+  },
+  {
+   "id": "procession-700-elite-purge",
+   "name": "Procession: Purge it with Fire",
+   "faction": "Procession",
+   "variant": null,
+   "category": 700,
+   "swap": 0,
+   "style": "elite",
+   "models": [
+    {
+     "id": "lazarist-prophet",
+     "kit": [
+      "semi-automatic-rifle",
+      "anti-tank-hammer",
+      "molotov-cocktail",
+      "standard-armour"
+     ],
+     "n": 1
+    },
+    {
+     "id": "lazarist-castigator",
+     "kit": [
+      "great-sword-axe",
+      "trench-club",
+      "molotov-cocktail",
+      "standard-armour",
+      "zealot-strength-castigator"
+     ],
+     "n": 1
+    },
+    {
+     "id": "leper-pilgrim",
+     "kit": [
+      "sword-axe",
+      "molotov-cocktail",
+      "trench-shield",
+      "wrath-of-god"
+     ],
+     "n": 1
+    },
+    {
+     "id": "leper-pilgrim",
+     "kit": [
+      "flamethrower",
+      "bayonet"
+     ],
+     "n": 1
+    },
+    {
+     "id": "leper-pilgrim",
+     "kit": [
+      "sword-axe",
+      "molotov-cocktail",
+      "musical-instrument"
+     ],
+     "n": 1
+    },
+    {
+     "id": "leper-pilgrim",
+     "kit": [
+      "flamethrower",
+      "trench-club"
+     ],
+     "n": 1
+    },
+    {
+     "id": "leper-pilgrim",
+     "kit": [
+      "shotgun",
+      "great-sword-axe",
+      "molotov-cocktail",
+      "zealot-strength"
+     ],
+     "n": 1
+    },
+    {
+     "id": "procession-stigmatic-nun",
+     "kit": [
+      "anti-tank-hammer",
+      "warcross"
+     ],
+     "n": 1
+    },
+    {
+     "id": "procession-ecclesiastic-prisoner",
+     "kit": [
+      "martyrdom-device"
+     ],
+     "n": 1
+    }
+   ],
+   "note": "The printed Purge it with Fire Proclamation list: flamethrowers and Molotovs.",
+   "source": "Procession Compendium pp.50-52"
+  },
+  {
+   "id": "sultanate-700-elite-guard",
+   "name": "Sultanate elite guard",
+   "faction": "Sultanate",
+   "variant": null,
+   "category": 700,
+   "swap": 0,
+   "style": "elite",
+   "models": [
+    {
+     "key": "yuzbasi+janissary-veteran",
+     "n": 1
+    },
+    {
+     "key": "brazen-bull",
+     "n": 1
+    },
+    {
+     "key": "janissary+combat-helmet",
+     "n": 1
+    },
+    {
+     "key": "jabirean-alchemist",
+     "n": 1
+    },
+    {
+     "key": "sultanate-sapper",
+     "n": 1
+    }
+   ],
+   "note": "A Brazen Bull spearheads a small, tough guard; the Alchemist and the Sapper support it.",
+   "source": "built"
+  },
+  {
+   "id": "sultanate-700-horde-azebs",
+   "name": "Sultanate azeb horde",
+   "faction": "Sultanate",
+   "variant": null,
+   "category": 700,
+   "swap": 0,
+   "style": "horde",
+   "models": [
+    {
+     "key": "yuzbasi",
+     "n": 1
+    },
+    {
+     "key": "lion-of-jabir",
+     "n": 1
+    },
+    {
+     "key": "azeb-skirmisher+light-skirmishers",
+     "n": 6
+    },
+    {
+     "key": "azeb-skirmisher+~jezzail+~trench-club+shotgun+trench-knife+standard-armour+gas-mask",
+     "n": 1
+    },
+    {
+     "key": "azeb-skirmisher+~jezzail+~trench-club+flamethrower+trench-knife",
+     "n": 3
+    }
+   ],
+   "note": "Ten Azebs screen and shoot while the Lion of Jabir hunts; three flamethrowers clear the trenches.",
+   "source": "built"
+  }
+ ]
+}

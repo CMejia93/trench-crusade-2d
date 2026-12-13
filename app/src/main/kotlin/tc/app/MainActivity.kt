@@ -276,7 +276,7 @@ fun SimScreen(onBack: () -> Unit) {
                 }
             }
             Row(Modifier.fillMaxWidth().panel(false).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(if (ready) "${scenario.name} · $ducats ◈ · $games games · A: ${nameA?.removePrefix("Sample: ")}  vs  B: ${nameB?.removePrefix("Sample: ")}" else if (a == null) "Pick warband A" else "Pick warband B",
+                Text(if (ready) "${scenario.name} · $ducats ◈ · $games games · A: ${nameA?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  B: ${nameB?.removePrefix(tc.engine.roster.Templates.PREFIX)}" else if (a == null) "Pick warband A" else "Pick warband B",
                     color = if (ready) P.bone else P.amber, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).clickable { if (!ready) side = if (a == null) 0 else 1 })
                 TacticalButton(if (running) "Simulating..." else "▶  Run", { run() }, enabled = ready && !running)

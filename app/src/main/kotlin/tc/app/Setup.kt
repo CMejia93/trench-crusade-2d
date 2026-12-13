@@ -36,7 +36,7 @@ import tc.engine.sim.Terrain
 import tc.engine.sim.Warband
 
 /** Ready-made warbands so there is always something to pick, including as the AI's opponent (now in the engine, `Samples`, APP-14). */
-internal val SAMPLE_WARBANDS = tc.engine.roster.Samples.WARBANDS
+internal val SAMPLE_WARBANDS: List<tc.engine.roster.Roster> get() = tc.engine.roster.Templates.rosters(Holder.data)
 
 /** Game sizes offered in the setup, the simulator and the options: the engine's list, 700 ducats and up (Rulebook p.42, p.52). */
 internal val DUCATS = tc.engine.roster.Rosters.BUDGETS
@@ -339,7 +339,7 @@ private fun ReadyBar(st: SetupState, onStart: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val sum = if (miss != null) miss.first
-        else "${st.scenario.name} · ${st.shownMap.name} · ${st.ducats} ◈ · You: ${st.mineName?.removePrefix("Sample: ")}  vs  AI: ${st.theirName?.removePrefix("Sample: ")}"
+        else "${st.scenario.name} · ${st.shownMap.name} · ${st.ducats} ◈ · You: ${st.mineName?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  AI: ${st.theirName?.removePrefix(tc.engine.roster.Templates.PREFIX)}"
         Text(sum, color = if (miss != null) P.amber else P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         TacticalButton("▶  Start game", onStart, enabled = miss == null)
     }

@@ -2,7 +2,7 @@ package tc.engine.play
 
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
-import tc.engine.roster.Samples
+import tc.engine.roster.Templates
 import tc.engine.sim.Scenario
 import tc.engine.sim.TestShared
 import kotlin.random.Random
@@ -16,10 +16,10 @@ import kotlin.test.assertTrue
 /** APP-14 quick match (`docs/plans/2026-12-12-quick-match.md`): which warbands count, which sizes are offered, and what a roll gives. */
 class QuickMatchTest {
     private val data = TestShared.data
-    private val samples = Samples.WARBANDS
-    private val sultanate = samples[0]; private val court = samples[2]
+    private val samples = Templates.rosters(data)
+    private val sultanate = samples.first { it.name.contains("Sultanate elite") }; private val court = samples.first { it.name.contains("Court infernal") }
 
-    @Test fun theSixSamplesOfferOnly700() = assertEquals(listOf(700), QuickMatch.sizes(data, samples))
+    @Test fun theTemplatesOfferOnly700() = assertEquals(listOf(700), QuickMatch.sizes(data, samples))
 
     @Test fun aSizeNeedsTwoEligibleWarbands() {
         assertNull(QuickMatch.roll(data, listOf(sultanate), 700, Random(1)))
