@@ -90,7 +90,9 @@ internal fun lineupOf(data: GameData, r: Roster): String =
 
 /** Is this warband legal at `ducats`? Returns the blocking problems (empty = legal) and the warnings. */
 internal fun legality(data: GameData, r: Roster, ducats: Int): Pair<List<String>, List<String>> {
-    val probs: List<Problem> = Rosters.validate(data, r.copy(budget = ducats))
+    // a template of this game size is checked at its own ducats and Glory: a 900 flex list trades Glory for ducats (BUILDER-16)
+    val t = tc.engine.roster.Templates.named(data, r.name)
+    val probs: List<Problem> = Rosters.validate(data, if (t != null && t.category == ducats) r else r.copy(budget = ducats))
     return probs.filter { it.severity == Severity.ERROR }.map { it.text } to probs.filter { it.severity == Severity.WARNING }.map { it.text }
 }
 
@@ -369,6 +371,11 @@ internal fun WarbandCard(
         val budgetNow = ducats + (vAdj?.budgetAdjust ?: 0); val gloryNow = r.glory + (vAdj?.gloryBonus ?: 0)
         Text("$cost / $budgetNow ◈" + if (gl > 0 || gloryNow > 0) "  ·  $gl / $gloryNow ☼" else "", color = if (cost > budgetNow || gl > gloryNow) P.crimson else P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text(lineupOf(data, r), color = P.bone, fontSize = 12.sp)
+        // a template says how it plays (BUILDER-16)
+        remember(r.name) { tc.engine.roster.Templates.named(data, r.name) }?.let { t ->
+            Text(t.note, color = P.ash, fontSize = 11.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+            if (t.source != "built") Text("📖 " + t.source, color = P.ash, fontSize = 10.sp)
+        }
         if (!legal) errors.take(2).forEach { Text("✖ $it", color = Color(0xFFD9534F), fontSize = 11.sp) }
         else if (warnings.isNotEmpty()) Text("⚠ ${warnings.size}", color = P.ash, fontSize = 11.sp)
         var rules by remember { mutableStateOf(false) }
@@ -408,6 +415,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
     val saved = remember(refresh) { RosterStore.all(ctx) }
     var editing by remember { mutableStateOf<Pair<Roster?, String>?>(null) }   // (roster or null for new, faction)
     var chooseFaction by remember { mutableStateOf(false) }
+    var chooseTemplate by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<Roster?>(null) }
     var importing by remember { mutableStateOf(false) }
     var importReport by remember { mutableStateOf<String?>(null) }
@@ -435,6 +443,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
         }
         if (returnLabel != null) Text("Edit or create a warband, then save it to return to $returnLabel.", color = P.ash, fontSize = 12.sp)
         TacticalButton("＋  New warband", { chooseFaction = true }, Modifier.fillMaxWidth())
+        TacticalButton("📋  Start from a template", { chooseTemplate = true }, Modifier.fillMaxWidth(), filled = false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (saved.isEmpty()) Text("No saved warbands yet. Start a new one, or import a shared one with ⇩.", color = P.ash, fontSize = 13.sp)
             saved.forEach { r ->
@@ -476,6 +485,27 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
             }
         },
         confirmButton = { TextButton(onClick = { chooseFaction = false }) { Text("Cancel") } },
+        containerColor = P.slate,
+    )
+    // BUILDER-16: a template is copied into the editor as a new warband of your own; the template itself stays as it is
+    if (chooseTemplate) AlertDialog(
+        onDismissRequest = { chooseTemplate = false },
+        title = { Text("Start from a template") },
+        text = {
+            val all = remember { tc.engine.roster.Templates.all(data) }
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                all.groupBy { it.faction }.toSortedMap().forEach { (f, ts) ->
+                    Text("${factionIcon(f)} ${factionName(f)}", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    ts.forEach { t ->
+                        WarbandCard(data, t.roster(), t.ducats, onClick = {
+                            chooseTemplate = false
+                            editing = t.roster().copy(name = t.name + " (mine)") to t.faction
+                        }, badge = "${t.category}${if (t.category == 900) " flex" else ""} · ${t.style}", compact = true)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { chooseTemplate = false }) { Text("Cancel") } },
         containerColor = P.slate,
     )
     confirmDelete?.let { r ->

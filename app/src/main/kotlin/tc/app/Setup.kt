@@ -358,7 +358,7 @@ internal fun WarbandPicker(data: tc.engine.data.GameData, all: List<Roster>, duc
     if (faction == null) Text("Choose a faction to see its warbands", color = P.ash, fontSize = 12.sp)
     all.filter { (factionOf(data, it) ?: "?") == faction }.forEach { r ->
         val ok = Rosters_ok(data, r, ducats)
-        WarbandCard(data, r, ducats, selected = r.name == selected, onClick = if (ok) ({ onPick(r.name) }) else null, badge = if (r.name in sampleNames) "sample" else null, compact = compact)
+        WarbandCard(data, r, ducats, selected = r.name == selected, onClick = if (ok) ({ onPick(r.name) }) else null, badge = if (r.name in sampleNames) "template" else null, compact = compact)
     }
 }
 

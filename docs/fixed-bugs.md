@@ -70,3 +70,7 @@ The Shoot flow offered only models. During your PickAction a "◎ <weapon> at a 
 ## BUILDER-16 (T1): ready-made warbands hard-coded in the app; no 900 game size
 
 The six samples were a list in code and the printed sample lists of the books were only in tests. Now `templates.json` + `roster/Templates.kt` hold them as templates (id, faction, variant, category 700 / 800 / 900 flex, swap, elite / horde, note, source); the six samples and the six printed lists (Prussia x2, Procession x2, Naval Raiders x2) are the first twelve, and the app's ready-made warbands are `Templates.rosters`. `Rosters.BUDGETS` gains 900 (Threshold Table, Rulebook p.52). Tests: `TemplatesTest`; `BuilderOptionsTest` builds every template item by item, each model inside its list.
+
+## BUILDER-16 (T2, first part): templates in the app
+
+The lobby badge reads "template", a template's card shows its note and the book page of a printed list, a template of the chosen game size is checked at its own ducats and Glory (900 flex), and the Builder has "Start from a template": the copy opens in the editor as "<name> (mine)" and is saved as your own warband; the template stays read-only. Setup's category and style filters are not done yet (all templates are 700 for now).
