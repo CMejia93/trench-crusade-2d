@@ -466,6 +466,13 @@ class InteractiveSession(
     fun stayPut() = answer(NoWrap)
     /** Cuts short the wait after an Activation ended (a tap). Does nothing when the game is not waiting. */
     fun skipPause() { pauseLatch?.countDown() }
+    @Volatile private var fxWait: Pair<Int, java.util.concurrent.CountDownLatch>? = null
+    /**
+     * Cuts short the wait for the animation now playing (APP-25: the 3D view, which does not animate moves, skips the human's own so the
+     * next prompt and the remaining movement arrive at once). Only the timing changes: the game state, dice and AI choices are the same.
+     * Does nothing unless the animation [fxId] ([Fx.id]) is the one playing, so a late skip never cuts a later action short.
+     */
+    fun skipFx(fxId: Int) { fxWait?.takeIf { it.first == fxId }?.second?.countDown() }
     /** Ask before each Success Roll of a model that holds Blessing Markers. Off: only the markers set aside with [blessNext] are spent on rolls. */
     @Volatile var askBlessing = true
     /** Blessing Markers the player has set aside for the next Success Roll of the model they activate (cleared when the next model is picked). */
@@ -562,8 +569,12 @@ class InteractiveSession(
         if (byAi && prompt !== Prompt.Watching) prompt = Prompt.Watching
         val fx = Fx(++fxId, m, ms, byAi, text)
         val v = snapshot(); view = v
+        // a latch rather than a sleep so the UI can cut the wait short (skipFx); set before the listener so a skip from it is not lost
+        val latch = java.util.concurrent.CountDownLatch(1)
+        fxWait = fx.id to latch
         l(fx, prompt, v)
-        try { Thread.sleep(ms.toLong()) } catch (e: InterruptedException) { throw Stop() }
+        try { latch.await(ms.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS) } catch (e: InterruptedException) { throw Stop() } finally { fxWait = null }
+        if (stopped.get()) throw Stop()
     }
 
     /** The engine reports why an Activation ended: log it, show it and hold the next Activation for [endPauseMs]. */

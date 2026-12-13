@@ -94,6 +94,18 @@ class TableRenderer(private val context: Context) {
     private class Sprite(val entity: Int, val mi: MaterialInstance, val ghost: Int, val ghostMi: MaterialInstance, var key: String)
     private val sprites = HashMap<Int, Sprite>()
     private var standees: List<Standee> = emptyList()
+    // A standee that changed spot glides there in a straight line over GLIDE_NS instead of jumping (APP-25, until the 3D animations, APP-30).
+    private class Glide(val from: tc.engine.play.V3, val to: tc.engine.play.V3, val startNs: Long)
+    private val glides = HashMap<Int, Glide>()
+    private val shownFoot = HashMap<Int, tc.engine.play.V3>()
+
+    /** Where standee [st] is drawn at [now]: on its way while it glides, else at its foot. */
+    private fun footAt(st: Standee, now: Long): tc.engine.play.V3 {
+        val g = glides[st.id] ?: return st.foot
+        val t = (now - g.startNs).toDouble() / GLIDE_NS
+        if (t >= 1.0 || g.to != st.foot) { glides.remove(st.id); return st.foot }
+        return g.from + (g.to - g.from) * t
+    }
     private var tableCam: TableCamera? = null
 
     var width = 1; private set
@@ -206,6 +218,7 @@ class TableRenderer(private val context: Context) {
             val sc = swapChain ?: return
             if (!uiHelper.isReadyToRender) return
             if (frames == 0 && fps == 0f) step("first frame")
+            if (glides.isNotEmpty()) tableCam?.let { faceCamera(it) }
             if (renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame() }
             frames++
             if (fpsSince == 0L) fpsSince = now
@@ -371,7 +384,19 @@ class TableRenderer(private val context: Context) {
         for (id in sprites.keys.toList()) if (id !in ids) {
             dropSprite(sprites.remove(id)!!)
         }
-        standees = live.map { m -> tc.engine.play.TableSprites.standee(b, m) }
+        val newStandees = live.map { m -> tc.engine.play.TableSprites.standee(b, m) }
+        val now = System.nanoTime()
+        for (st in newStandees) {
+            val was = shownFoot[st.id]
+            if (was != null && was != st.foot) {
+                // start from where it is drawn now (a glide in progress carries on from its current point)
+                val from = standees.firstOrNull { it.id == st.id }?.let { footAt(it, now) } ?: was
+                glides[st.id] = Glide(from, st.foot, now)
+            }
+            shownFoot[st.id] = st.foot
+        }
+        shownFoot.keys.retainAll(ids); glides.keys.retainAll(ids)
+        standees = newStandees
         for ((m, st) in live.zip(standees)) {
             val key = "${m.glyph}|${m.mine}|${if (m.baseMm >= 50) 2 else if (m.baseMm >= 40) 1 else 0}"
             val s = sprites[m.id] ?: run {
@@ -428,9 +453,11 @@ class TableRenderer(private val context: Context) {
     private fun faceCamera(c: TableCamera) {
         val rx = cos(c.yaw).toFloat(); val rz = (-sin(c.yaw)).toFloat()      // the camera's right, on the table
         val nx = sin(c.yaw).toFloat(); val nz = cos(c.yaw).toFloat()         // towards the camera
+        val now = System.nanoTime()
         for (st in standees) {
             val s = sprites[st.id] ?: continue
-            val t = upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), st.foot.x.toFloat(), st.foot.y.toFloat(), st.foot.z.toFloat())
+            val f = footAt(st, now)
+            val t = upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), f.x.toFloat(), f.y.toFloat(), f.z.toFloat())
             setTransform(s.entity, t); setTransform(s.ghost, t)
         }
         for (e in embers) {
@@ -579,6 +606,8 @@ class TableRenderer(private val context: Context) {
 
         /** Metres per table inch. */
         const val INCH = 0.0254
+        /** How long a standee glides to its new spot (ns). */
+        const val GLIDE_NS = 300_000_000L
         const val MAX_GLOW_LIGHTS = 8
     }
 }

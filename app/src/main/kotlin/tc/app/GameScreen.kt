@@ -85,12 +85,6 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         kotlinx.coroutines.delay(maxOf(n.pauseMs + 400, 1500).toLong())
         if (endNote?.id == n.id) endNote = null
     }
-    // the animation is consumed when it ends: a board created later (the 2D/3D switch) gets no fx and replays nothing
-    LaunchedEffect(play) {
-        val p = play ?: return@LaunchedEffect
-        kotlinx.coroutines.delay((p.fx.ms - (android.os.SystemClock.uptimeMillis() - p.startedAt)).coerceAtLeast(0))
-        if (play === p) play = null
-    }
     val acting = play != null
     fun skipPause() { s.skipPause(); endNote = null }
     val prompt = snap.prompt
@@ -114,6 +108,16 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // a tap on 2D/3D while an action plays: the switch waits for the action to end (APP-18; a second tap cancels it)
     var pendingSwitch by remember { mutableStateOf(false) }
     LaunchedEffect(acting) { if (!acting && pendingSwitch) { pendingSwitch = false; hd = !hd } }
+    // The animation is consumed when it ends: a board created later (the 2D/3D switch) gets no fx and replays nothing.
+    // The 3D view does not animate moves yet, so it waits only a beat after the human's own move, dash, retreat or charge (enough to see
+    // the standee land) and cuts the game's wait short: the next prompt, with the movement left, arrives at once (APP-25).
+    LaunchedEffect(play) {
+        val p = play ?: return@LaunchedEffect
+        val left = (p.fx.ms - (android.os.SystemClock.uptimeMillis() - p.startedAt)).coerceAtLeast(0)
+        val skip = hd && !p.fx.byAi && p.fx.motion is tc.engine.sim.Motion.Travel
+        kotlinx.coroutines.delay(if (skip) minOf(250L, left) else left)
+        if (play === p) { if (skip) s.skipFx(p.fx.id); play = null }
+    }
     var unitsSel by remember { mutableStateOf<Int?>(null) }
     var sinPick by remember { mutableStateOf<Map<Int, Int>>(emptyMap()) }       // Sin Markers the player has chosen to pay, by model id
     var moveIntent by remember { mutableStateOf(false) }                         // the Move / Dash button was pressed: the map shows what the ground does to the unit
@@ -322,7 +326,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         }
     }
 
-    val overlays: Map<Pos, Overlay> = when (prompt) {
+    val overlays0: Map<Pos, Overlay> = when (prompt) {
         // The green cells of the unit being placed (its own base and deployment rules), not of the first one in the list.
         is Prompt.Deploy -> (selected?.takeIf { it in prompt.remaining } ?: prompt.remaining.firstOrNull())?.let { prompt.zoneOf(it) }.orEmpty()
             .filter { z -> view.models.none { covers(it, z) } }.associateWith { Overlay.DEPLOY }
@@ -340,6 +344,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 prompt.retreatCells.associateWith { Overlay.RETREAT }
         else -> emptyMap()
     }
+    // While an action plays the prompt is still the one from before it: its move, dash and retreat areas are stale, so none is drawn (APP-25).
+    val overlays: Map<Pos, Overlay> = if (acting) overlays0.filterValues { it != Overlay.MOVE && it != Overlay.DASH && it != Overlay.RETREAT } else overlays0
 
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
         val wide = maxWidth > maxHeight
@@ -347,7 +353,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val leftWidth = (maxWidth * 0.21f).coerceIn(224.dp, 272.dp)
         val rightWidth = (maxWidth * 0.16f).coerceIn(176.dp, 224.dp)
         val moveOf = (prompt as? Prompt.PickAction)?.active?.def?.move ?: 0
-        val routeDraw: RouteDraw? = pendingMove?.let { pm -> RouteDraw(pm.from, pm.cells, pm.cells.size, "${pm.cost}\"") }
+        val routeDraw: RouteDraw? = if (acting) null else pendingMove?.let { pm -> RouteDraw(pm.from, pm.cells, pm.cells.size, "${pm.cost}\"") }
             ?: armedOption?.takeIf { it.route != null }?.let { o -> RouteDraw((prompt as Prompt.PickAction).active.pos, o.route!!, o.routeSplit, "${o.need}\"") }
         // What the ground does (Difficult and Dangerous ground, cover, heights) is shown only while the player is planning a move: a Move or Dash button was
         // pressed, a route waits for confirmation, a Charge is locked in, a charge can wrap round its target, or a unit's reach is being previewed. The ? key shows it too.
@@ -355,7 +361,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         // the area and models the armed attack or ACTION would affect, as the engine works them out (drawn on the token layer, not in `overlays`)
         val armedCast0 = (prompt as? Prompt.PickAction)?.casts?.firstOrNull { it.action == armed }
         val armedArea = armedOption?.area ?: armedCast0?.area
-        val areaDraw = armedArea?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }) }
+        val areaDraw = armedArea?.takeIf { !acting }?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }) }
         // Dragging the active unit's base: the ghost settles on the reachable spot nearest the finger and its route waits for ✔ like a tapped move.
         // A held model (lift-to-move) follows a drag that starts anywhere on the table, and lifting the finger puts it down.
         val dragCtl: DragCtl? = (prompt as? Prompt.PickAction)?.let { pa ->
