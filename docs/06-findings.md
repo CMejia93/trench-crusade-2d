@@ -21,4 +21,3 @@ Next free: APP-57, BUILDER-17, SIM-22, RULES-6, MOVE-6, SCENARIOS-3, BUILD-12, T
 - **MOVE-5** [THREAD] (Christian, same date): ladders and rugged walls that non-flying models climb with no Risky roll (Rulebook p.19). Plan: same file.
 - **APP-46** [CODE] (Christian, same date): rotate the 3D camera with a two-finger twist or two-thumb drag. Plan: same file.
 - **APP-47** [CODE] (Christian, same date): the tactical HUD (APP-28) is built only as an off-by-default preview, so the screen-space fix "took no effect"; turn it on by default, then APP-28 H3-H7. Plan: same file.
-- **APP-55** [CODE] (Christian, Team account, 2026-12-13, at 4c0ce41): no Library in the app; add a menu entry with the game's PDFs as a cover gallery to read in the app, save a copy or share (PDFs imported by the player; download only if approved, since the PDFs may not be committed). Plan: `docs/plans/2026-12-13-pdf-library.md`. Phone check: APP-56 (reserved for 07).

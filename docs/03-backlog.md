@@ -59,3 +59,7 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 - **APP-43** [THREAD] (chain findings step 6; after SIM-19 and SIM-18): status effects on models as icons and one-off pops, infection pips (SIM-19 part 2); impact times on APP-51's dice timeline. Plan: `docs/plans/2026-12-13-3d-projectiles-and-status-effects.md` (E0-E3) with `docs/plans/2026-12-13-findings-batch-plans.md`, P4. Phone check APP-44.
 - **APP-42** [THREAD] (chain findings step 7; after APP-41; may run parallel with step 6): 3D projectiles for firearms and spells, landing on APP-51's dice timeline. Plan: `docs/plans/2026-12-13-3d-projectiles-and-status-effects.md` (P0-P1). Phone check APP-44.
 - **SIM-21** [CODE] (chain findings step 8; approved 2026-12-13): add the printed HELD tag to the Troop Flags; saved warbands that now fail show the error. Plan: `docs/plans/2026-12-13-findings-batch-plans.md`, P5.
+
+## After the chains (Christian, 2026-12-13): last in the backlog
+- **APP-55** [CODE] (plan 2026-12-13; runs after both chains): Library, phases 1 to 3: a menu entry with the game's PDFs as a cover gallery, imported by the player, read in the app, save a copy or share. Plan: `docs/plans/2026-12-13-pdf-library.md`. Phone check APP-56 (reserved for 07).
+- **APP-55b** [CODE] (after APP-55; gate: only if Christian approves downloading the PDFs, which may not be committed): Library phase 4, download on demand. Plan: same file.
