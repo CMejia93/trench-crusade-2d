@@ -301,6 +301,43 @@ fun GameState.retreatCellsH(m: ModelState, allowance: Int): Set<Pos> {
     return retreatSearch(m, allowance).dest.keys.filter { it != m.pos && enemies.none { e -> touch(it, m, e) } }.toSet()
 }
 
+/**
+ * MOVE-2: the movement (hundredths of an inch) a Move or Dash spends to put the base of `m` down at the lattice point `p`, or null when it cannot: the
+ * base must fit there (Rulebook p.15, Model Placement) without touching another base, and the route to the cell of `p` has its last step re-aimed at `p`
+ * (the step's cost scaled by its new length, half the base clear along it as in MOVE-3), all within `budget` (the model's move by default).
+ */
+fun GameState.reachAt(m: ModelState, p: Pt, budget: Int? = null): Int? {
+    val allowance = budget ?: hundredths(moveAllowance(m, act.standingUp))
+    return reachAt(m, p, allowance, if (p.cell == m.pos) null else movePlanH(m, p.cell, budget = allowance) ?: return null)
+}
+
+/** [reachAt] with the route to the cell of `p` already planned (null when `p` is in the model's own cell): the drag ghost tries 16 points per cell. */
+fun GameState.reachAt(m: ModelState, p: Pt, allowance: Int, plan: Plan?): Int? {
+    if (p.x % Geometry.LATTICE != 0 || p.y % Geometry.LATTICE != 0) return null
+    val map = board.clearanceFor(baseMm(m))
+    if (!map.canStop(p)) return null
+    if (models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && Geometry.gap(p, rad(m), o.at, rad(o)) < -Geometry.EPS }) return null
+    val c = p.cell
+    // as for whole cells (touch): a Move never ends within 1" of an enemy, only a Charge does
+    if (enemiesOf(m).any { e -> Geometry.edgeDistance(p, rad(m), standing(c), e.at, rad(e), standing(e.pos)) <= 1 + Geometry.EPS }) return null
+    val len = if (c == m.pos) {
+        if (!map.lineClear(m.at, p)) return null
+        Math.round(m.at.distTo(p) * Geometry.UNIT).toInt()
+    } else {
+        if (plan == null) return null
+        val n = plan.cells.size
+        val prev = if (n >= 2) plan.cells[n - 2] else m.pos
+        val before = if (n >= 2) plan.cum[n - 2] else 0
+        if (cheb(prev, c) > 1 || isFlying(m)) plan.len     // a jump or a flight lands in the cell; the spot inside it does not change the distance
+        else {
+            if (!map.lineClear(Pt.centreOf(prev), p)) return null
+            val step = plan.len - before; val geo = Pt.centreOf(prev).distTo(Pt.centreOf(c))
+            before + Math.round(step * Pt.centreOf(prev).distTo(p) / geo).toInt()
+        }
+    }
+    return len.takeIf { it <= allowance }
+}
+
 /** The route a Move or Retreat to `to` would take with `budget` inches (the model's move by default). */
 fun GameState.movePlan(m: ModelState, to: Pos, retreat: Boolean = false, budget: Int? = null): Plan? = movePlanH(m, to, retreat, budget?.let { hundredths(it) })
 /** [movePlan] with the budget in hundredths of an inch. */

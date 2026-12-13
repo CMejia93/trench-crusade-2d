@@ -385,6 +385,9 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
     val wasEnded = act.ended
     // A shot at a point is checked by canShootPoint (any visible free point can be picked, so they are not listed).
     if (a is Action.Shoot && a.at != null) { val w = data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId } ?: data.weapon(a.weaponId); require(canShootPoint(m, w, a.at)) { "illegal action $a" } }
+    // MOVE-2: a Move or Dash to an exact point is the cell's Move or Dash, with the point checked by reachAt
+    else if (a is Action.Move && a.at != null) require(a.at.cell == a.to && Action.Move(a.to) in legalActions() && reachAt(m, a.at, moveBudgetH()) != null) { "illegal action $a" }
+    else if (a is Action.Dash && a.at != null) require(a.at.cell == a.to && Action.Dash(a.to) in legalActions() && reachAt(m, a.at, dashBudgetH()) != null) { "illegal action $a" }
     else require(a in legalActions() || isRendAtPoint(m, a)) { "illegal action $a" }
     if (a !is Action.Fight && act.fightWeapons.isNotEmpty()) act.fought = true      // anything else ends the Fight ACTION: no Off-Hand attack later
     if (a !is Action.Shoot) act.shootOpen = false
@@ -399,15 +402,18 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
         is Action.End -> { if (legalActions().size > 1) act.endChosen = true; act.ended = true; note("  ${name(m)} ends its activation") }
         is Action.Move -> {
             val budget = moveBudgetH()
-            val plan = movePlanH(m, a.to, budget = budget)!!
+            val plan = movePlanH(m, a.to, budget = budget) ?: GameState.Plan(emptyList(), emptyList())
+            val len = a.at?.let { reachAt(m, it, budget) } ?: plan.len
             act.movedOrCharged = true
-            note("${name(m)} moves ${m.pos.x},${m.pos.y} -> ${a.to.x},${a.to.y} (${inch(plan.len / 100.0)}\" of ${inch(budget / 100.0)}\")")
-            walk(m, plan.cells, rng)
-            if (multiStep) { act.moveLeft = budget - plan.len; act.moveOpen = act.moveLeft > 0 && !act.ended }
+            note("${name(m)} moves ${m.pos.x},${m.pos.y} -> ${a.to.x},${a.to.y} (${inch(len / 100.0)}\" of ${inch(budget / 100.0)}\")")
+            if (plan.cells.isNotEmpty()) walk(m, plan.cells, rng)
+            if (a.at != null && m.pos == a.to && m.status == Status.ACTIVE) m.at = a.at
+            if (multiStep) { act.moveLeft = budget - len; act.moveOpen = act.moveLeft > 0 && !act.ended }
         }
         is Action.Dash -> {
             val budget = dashBudgetH()
-            val plan = movePlanH(m, a.to, budget = budget)!!
+            val plan = movePlanH(m, a.to, budget = budget) ?: GameState.Plan(emptyList(), emptyList())
+            val len = a.at?.let { reachAt(m, it, budget) } ?: plan.len
             val first = !act.dashed
             act.dashed = true
             var bonus = dashDice(m)
@@ -417,9 +423,10 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
                 bonus += 1; note("  Black Serenade: ${name(m)} spends a Sin Marker for +1 DICE on the Dash")
             }
             if (!first || riskySuccess(m, rng, bonus + agile(m) + lopingDash(m), "RISKY DASH")) {
-                if (multiStep) { act.dashLeft = budget - plan.len; act.dashOpen = act.dashLeft > 0 }
-                note("${name(m)} dashes ${m.pos.x},${m.pos.y} -> ${a.to.x},${a.to.y} (${inch(plan.len / 100.0)}\" of ${inch(budget / 100.0)}\")")
-                walk(m, plan.cells, rng, "dash")
+                if (multiStep) { act.dashLeft = budget - len; act.dashOpen = act.dashLeft > 0 }
+                note("${name(m)} dashes ${m.pos.x},${m.pos.y} -> ${a.to.x},${a.to.y} (${inch(len / 100.0)}\" of ${inch(budget / 100.0)}\")")
+                if (plan.cells.isNotEmpty()) walk(m, plan.cells, rng, "dash")
+                if (a.at != null && m.pos == a.to && m.status == Status.ACTIVE) m.at = a.at
                 if (act.ended) act.dashOpen = false
             } else {
                 note("${name(m)} fails the Risky roll to Dash: activation over")

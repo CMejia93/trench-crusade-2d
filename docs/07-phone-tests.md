@@ -252,6 +252,13 @@ From: commit113.
 1. In a game, make a move and tap Undo. Expect: the model goes back and can act again.
 2. Preview one of your units (tap it before activating), then tap one of its highlighted cells. Expect: the unit activates and moves there.
 
+### MOVE-2: Exact spots when dragging
+From: the MOVE-2 commit.
+1. In a game, press on the active model and drag slowly inside one highlighted cell, near a wall. Expect: the ghost base moves in small steps (a quarter inch), not cell to cell, and stops flush with the wall.
+2. Let go and tap ✔. Expect: the model stands exactly where the ghost was, and the ruler's "x of y" matched the movement left afterwards.
+3. Do the same with Dash. Expect: the same, and the Dash roll still happens first.
+4. Drag next to an enemy. Expect: the ghost never ends within 1" of it.
+
 ## E. Attacks and previews
 
 ### APP-35 (part 1): Aim at a point

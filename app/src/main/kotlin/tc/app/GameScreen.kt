@@ -260,10 +260,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // The ghost base settles on the reachable spot nearest the table point (x, y) in inches, and its route waits for ✔ like a tapped move.
     fun placeGhost(pa: Prompt.PickAction, mm: MoveMode, x: Float, y: Float) {
         val snap = s.dragTo(x, y, mm.cells, retreat = mm.retreat, dash = mm.dash) ?: return
-        val changed = ghost?.to != snap.to
+        val changed = ghost?.to != snap.to || ghost?.at != snap.at
         ghost = snap
         if (changed) {
-            val act: Action = when { mm.dash -> Action.Dash(snap.to); mm.retreat -> Action.Retreat(snap.to); else -> Action.Move(snap.to) }
+            // MOVE-2: a drag puts the base down on the exact ¼" point the ghost shows (snap.at), a tap on the cell's best spot
+            val act: Action = when { mm.dash -> Action.Dash(snap.to, snap.at); mm.retreat -> Action.Retreat(snap.to); else -> Action.Move(snap.to, snap.at) }
             val route = s.routeFor(snap.to, retreat = mm.retreat, dash = mm.dash)
             if (route != null) { armed = null; pendingMove = PendingMove(act, pa.active.pos, route.first, route.second, s.routeNotes(snap.to, retreat = mm.retreat, dash = mm.dash), s.routeTests(snap.to, retreat = mm.retreat, dash = mm.dash)) }
             else ghost = null
