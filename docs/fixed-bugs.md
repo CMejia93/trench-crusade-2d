@@ -126,3 +126,7 @@ No model, faction, variant or source used it (FEAR printed on a model is `fear-i
 ## RULES-5: the Sultanate did not check the Bayonet Lug (fixed 2026-12-13)
 
 The check lived only in `antioch()` and `pilgrims()`; it is now one check in `validate` for every faction (borrowed kit included), keeping the Procession's `BAYONET LUG-PROCESSION` Flamethrower; a fully fixed Mercenary's printed kit is skipped. The Sultanate data already matched the book (Jezzail and Flamethrower print no lug). Test `BayonetLugTest` (Rulebook PDF pp.36, 43). Plan `docs/plans/2026-12-13-rules-5-bayonet-lug.md`.
+
+## RULES-4: the Rocket-Propelled Grenade read two ways (fixed 2026-12-13)
+
+Decided 2026-12-13: Equipment everywhere (Rulebook p.73). `Rosters.isRangedWeaponForKit` leaves the RPG (the only `SPECIAL` ranged item) out of every "cannot have Ranged Weapons" rule (Court Sorcerer, Wrath of God, Artillery Witch / Sea Hag); the Takwin keeps carrying it with the Seal of Solomon. Test `RocketPropelledGrenadeTest`; `EntryRestrictionTest` uses the helper. Plan `docs/plans/2026-12-13-rules-4-rocket-propelled-grenade.md`.

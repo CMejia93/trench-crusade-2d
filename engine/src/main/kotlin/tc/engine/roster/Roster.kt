@@ -205,6 +205,13 @@ object Rosters {
      * keep their own rules; INNATE kit of another entry is not bought (a variant's INNATE purchase, such as the Cloak of the Morningstar, still is).
      * The Desecrated Saint's "no other Battlekit" is in [Loadout] with its arms.
      */
+    /**
+     * RULES-4: whether [w] counts as a Ranged Weapon for a "cannot have Ranged Weapons" rule. The Rocket-Propelled Grenade (the only `SPECIAL`
+     * ranged item) is "a piece of Equipment that can be used once ... as a Ranged Weapon" (Rulebook p.73): Equipment for every kit rule,
+     * as the Takwin's Seal of Solomon already reads it (decided 2026-12-13). Fired in play like any Ranged Weapon.
+     */
+    fun isRangedWeaponForKit(w: tc.engine.data.WeaponDef) = w.kind == tc.engine.data.WeaponKind.RANGED && "SPECIAL" !in w.tags
+
     fun kitBan(data: GameData, d: tc.engine.data.ModelDef, id: String): String? {
         if (d.faction != "Court" || fullyFixed(d)) return null
         val w = data.weapons[id]
@@ -213,9 +220,9 @@ object Rosters {
         if ("POWER" in tags || ("INNATE" in tags && tags.none { it.startsWith("VARIANT-ITEM:") })) return null
         val cost = data.itemCost(d.faction, id)
         val glory = data.itemGlory(d.faction, id)
-        val ranged = w != null && w.kind == tc.engine.data.WeaponKind.RANGED && "GRENADE" !in tags
+        val ranged = w != null && isRangedWeaponForKit(w) && "GRENADE" !in tags
         return when (d.id) {
-            "sorcerer" -> if (w != null && w.kind == tc.engine.data.WeaponKind.RANGED) "a Sorcerer cannot have Ranged Weapons or Grenades" else null
+            "sorcerer" -> if (w != null && isRangedWeaponForKit(w)) "a Sorcerer cannot have Ranged Weapons or Grenades" else null
             "hunter-left-hand-path" -> when {
                 w != null && w.hands == 2 -> "a Hunter of the Left-Hand Path cannot have 2-Handed Weapons"
                 "SHIELD" in tags -> "a Hunter of the Left-Hand Path cannot have Shields"
@@ -690,7 +697,7 @@ object Rosters {
             // Wrath of God (p.11): no Ranged Weapons or Armour (a Shield is allowed). Grenades are their own Armoury table, not Ranged Weapons: the sample
             // list Purge it with Fire (p.51) gives a Wrath of God Leper-Pilgrim a Molotov Cocktail
             if ("wrath-of-god" in d.abilities) {
-                if (d.weapons.any { data.weapons[it]?.let { w -> w.kind == tc.engine.data.WeaponKind.RANGED && "GRENADE" !in w.tags } == true }) err("${d.name}: a model with Wrath of God cannot have Ranged Weapons")
+                if (d.weapons.any { data.weapons[it]?.let { w -> isRangedWeaponForKit(w) && "GRENADE" !in w.tags } == true }) err("${d.name}: a model with Wrath of God cannot have Ranged Weapons")
                 if (d.gear.any { "ARMOUR" in (data.rules[it]?.tags ?: emptyList()) }) err("${d.name}: a model with Wrath of God cannot have Armour")
             }
         }
@@ -727,7 +734,7 @@ object Rosters {
 
     /** The Heretic Legions entries' Battlekit sentences (compendium pp.8-13). `bought`: kit beyond the entry's own. */
     private fun legions(data: GameData, d: tc.engine.data.ModelDef, bought: List<String>, name: (String) -> String, err: (String) -> Unit) {
-        fun ranged(id: String) = data.weapons[id]?.let { it.kind == tc.engine.data.WeaponKind.RANGED && "GRENADE" !in it.tags } == true
+        fun ranged(id: String) = data.weapons[id]?.let { isRangedWeaponForKit(it) && "GRENADE" !in it.tags } == true
         fun grenade(id: String) = data.weapons[id]?.let { "GRENADE" in it.tags } == true
         when (d.id) {
             // "The only Ranged Weapons they can have are Silenced Pistols and Tormentor Chains, and the only Grenades they can have are Gas Grenades" (p.9)

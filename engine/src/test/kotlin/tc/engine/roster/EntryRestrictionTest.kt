@@ -30,7 +30,8 @@ class EntryRestrictionTest {
         // the Lightbringer Rifle is ELITE only, Limit 1, 40 ducats in the Pride Armoury (p.18): the Sorcerer is ELITE, but its entry still forbids it
         val pride = offered("pride", "sorcerer")
         assertFalse("lightbringer-rifle" in pride)
-        assertFalse(pride.any { data.weapons[it]?.kind == tc.engine.data.WeaponKind.RANGED })
+        // the Rocket-Propelled Grenade is Equipment for this rule (RULES-4, Rulebook p.73)
+        assertFalse(pride.any { data.weapons[it]?.let { w -> Rosters.isRangedWeaponForKit(w) } == true })
         assertFalse(accepted("pride", "sorcerer", "lightbringer-rifle"))
         assertFalse(accepted("greed", "sorcerer", "ring-gun-40"))          // 40-Bore Ring Gun, Greed p.22
         assertFalse(accepted("sloth", "sorcerer", "desidian-matchlock"))   // Sloth p.41

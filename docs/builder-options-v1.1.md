@@ -78,3 +78,4 @@ An entry's Battlekit sentence now holds for kit from every source (`kitBan` no l
 ## Known behaviour (2026-12-13, RULES-2)
 - A Yeoman sees two Bolt-Action Rifles in the Builder: its own entry rifle (`bolt-action-rifle-yeoman`, 5 ducats) and the New Antioch Armoury one (10). The book allows both, so this is not a bug.
 - The unused 5-ducat `fear` rule was removed from `rules.json` (no model, faction or variant used it); FEAR printed on a model is `fear-innate`.
+- RULES-4 (decided 2026-12-13): the Rocket-Propelled Grenade is "a piece of Equipment that can be used once ... as a Ranged Weapon" (Rulebook p.73), so no "cannot have Ranged Weapons" rule refuses it (`Rosters.isRangedWeaponForKit`): a Court Sorcerer may carry one (Court Limit 1), and a Takwin Homunculus carries it with the Seal of Solomon. The Heretic, Procession and Grail armouries do not sell it.
