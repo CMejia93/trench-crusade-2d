@@ -91,7 +91,19 @@ data class Option(
     val explain: List<tc.engine.rules.Explanation> = emptyList(),
     /** Every model the attack would affect when it reaches more than one (BLAST, Greek Fire, Swinging Blow), with its chances; null for one target. */
     val area: AreaView? = null,
+    /** Attacks only: the target is in cover from the attacker or has the COVER Keyword (Rulebook p.19, p.21, p.25; SIM-11). */
+    val cover: Boolean = false,
+    /** ...and the weapon ignores it (IGNORE COVER), so it costs no dice. */
+    val coverIgnored: Boolean = false,
 )
+
+/**
+ * Cover between two models, for the screen (SIM-11, `docs/plans/2026-12-12-cover-indicator.md`): [otherId] is the enemy (for [InteractiveSession.coverFrom])
+ * or the attacker (for [InteractiveSession.coverAgainst]); whether it sees the model, whether the model is in cover from it (p.19 terrain, or the
+ * COVER Keyword, p.25) and whether that cover is the Keyword (Fortify, Dug In p.41, a Kalkan), which does not depend on where the enemy stands.
+ * It is the same test the attacks use (`GameState.inCover` || `coverKeyword`, the Resolver's `targetInCover`).
+ */
+data class CoverMark(val otherId: Int, val sees: Boolean, val inCover: Boolean, val keyword: Boolean)
 
 /** One model caught by an [AreaView]: why, and its chance to be hit, taken Down or worse, and taken Out of Action (0..1). */
 data class AreaRow(val id: Int, val name: String, val mine: Boolean, val role: String, val hit: Double, val down: Double, val out: Double, val note: String = "", val tough: Boolean = false, val target: Boolean = false)
@@ -147,6 +159,8 @@ data class ViewState(
     val rolls: List<RollEvent> = emptyList(),
     /** Every move and attack so far, oldest first. */
     val history: List<HistoryEntry> = emptyList(),
+    /** While a model is active: each enemy of it that it sees, keyed by id, and whether that enemy is in cover from it (SIM-11, for APP-23 view C). */
+    val coverMarks: Map<Int, CoverMark> = emptyMap(),
 ) {
     companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, false, emptyList(), emptyList(), null) }
 }
@@ -599,6 +613,30 @@ class InteractiveSession(
         if (stopped.get()) throw Stop()
     }
 
+    /**
+     * SIM-11: for each enemy of [modelId] on the table, whether it sees [modelId] standing on [at] (where it stands when null; a destination being
+     * planned otherwise) and whether that spot is in cover from it (Rulebook p.19, p.21). The COVER Keyword (p.25; Fortify, Dug In p.41) counts only
+     * where the model stands now: moving away ends Fortify and Dug In. Call it while the game thread waits at a prompt (as [routeFor]).
+     */
+    fun coverFrom(modelId: Int, at: Pos? = null): List<CoverMark> {
+        val g = state; val m = g.model(modelId)
+        val tPos = at ?: m.pos
+        val kw = tPos == m.pos && g.coverKeyword(m)
+        return g.enemiesOf(m).filter { it.alive && it.pos.x >= 0 }.map { e ->
+            val sees = g.seesAt(e, e.pos, m, tPos)
+            CoverMark(e.id, sees, sees && (kw || g.inCover(e, m, e.pos, tPos)), kw)
+        }
+    }
+
+    /** SIM-11: every enemy of [attackerId] that it can see, keyed by id, and whether that enemy is in cover from it (same test as [coverFrom]). */
+    fun coverAgainst(attackerId: Int): Map<Int, CoverMark> = coverAgainst(state, state.model(attackerId))
+
+    private fun coverAgainst(g: GameState, a: ModelState): Map<Int, CoverMark> =
+        g.enemiesOf(a).filter { it.alive && it.pos.x >= 0 && g.sees(a, it) }.associate { t ->
+            val kw = g.coverKeyword(t)
+            t.id to CoverMark(a.id, true, kw || g.inCover(a, t), kw)
+        }
+
     /** What `m` could do from where it stands. Only valid while a PickModel prompt is open (the game thread is paused). */
     fun preview(m: ModelState): Preview {
         val g = state
@@ -638,6 +676,7 @@ class InteractiveSession(
             altars = g.altars.filter { it.placed }.map { AltarView(it.owner == humanSide, it.cells, it.tortured, it.blood, it.sin) },
             active = if (g.active == null) null else g.act.let { ActiveInfo(it.movedOrCharged, it.dashed, it.shot, it.fought, it.standingUp) },
             rolls = synchronized(rollLog) { rollLog.takeLast(30).toList() },
+            coverMarks = g.active?.let { a -> if (a.alive && a.pos.x >= 0) coverAgainst(g, a) else null } ?: emptyMap(),
             history = synchronized(historyLog) { historyLog.toList() },
         )
     }
@@ -898,6 +937,7 @@ class InteractiveSession(
                     r.targetHasTough && !t.toughUsed, d,
                     explain = listOf(tc.engine.rules.Explain.attack("${w.name}: ${m.def.name} → ${t.def.name}", situation, r, o).withBlood(g, m, w, t, r)) + listOfNotNull(area?.explain),
                     area = area,
+                    cover = ctx.targetInCover, coverIgnored = ctx.targetInCover && r.lines.any { it.line.label == "Cover ignored" },
                 )
             }
             val shoots = legal.filterIsInstance<Action.Shoot>().map {
