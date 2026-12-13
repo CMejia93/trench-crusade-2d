@@ -94,19 +94,21 @@ internal fun HdBoardPane(
         }
     }
 
+    LaunchedEffect(tc.yaw) { cam.yawDeg = Math.toDegrees(tc.yaw).toFloat() }
     LaunchedEffect(cam.n) {
         tc = when (cam.cmd) {
             "in" -> tc.zoomedBy(1.35)
             "out" -> tc.zoomedBy(1 / 1.35)
             "fit" -> TableCamera(board.width, board.height, turn = tc.turn)
             "left", "right" -> tc.turned(if (cam.cmd == "left") -1 else 1)
+            "home" -> tc.home()
             "focus" -> view.models.firstOrNull { it.id == view.activeId }?.let { a -> tc.centredOn(a.atX.toDouble(), a.atY.toDouble()).copy(zoom = 2.6) } ?: tc
             else -> tc
         }
-        // swing round to the new quarter instead of jumping
+        // swing round to the new view instead of jumping (45° steps, APP-20; a tap mid-spin carries on from where the view is)
         if (tc.spinDeg != 0.0) {
             val spin = Animatable(tc.spinDeg.toFloat())
-            spin.animateTo(0f, tween(450, easing = FastOutSlowInEasing)) { tc = tc.copy(spinDeg = value.toDouble()) }
+            spin.animateTo(0f, tween(300, easing = FastOutSlowInEasing)) { tc = tc.copy(spinDeg = value.toDouble()) }
         }
     }
 

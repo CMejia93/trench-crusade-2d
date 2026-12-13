@@ -60,7 +60,7 @@ class TableViewTest {
 
     @Test
     fun targetProjectsToTheMiddleOfTheScreen() {
-        for (turn in 0..3) {
+        for (turn in 0 until TableCamera.STEPS) {
             val cam = TableCamera(10, 8, turn = turn)
             val p = assertNotNull(cam.project(cam.target, 1600.0, 1000.0))
             assertTrue(abs(p.x - 800) < 1e-6 && abs(p.y - 500) < 1e-6)
@@ -80,7 +80,7 @@ class TableViewTest {
     @Test
     fun tapInTheMiddlePicksTheCellUnderTheTarget() {
         val b = flat(5, 5)
-        for (turn in 0..3) {
+        for (turn in 0 until TableCamera.STEPS) {
             val cam = TableCamera(5, 5, targetX = 2.5, targetZ = 2.5, turn = turn)
             assertEquals(Pos(2, 2), cam.pick(500.0, 400.0, 1000.0, 800.0, b))
         }
@@ -94,7 +94,7 @@ class TableViewTest {
         val cam = TableCamera(5, 5, targetX = 1.5, targetZ = 1.5, turn = 0, zoom = 3.0)
         assertEquals(Pos(2, 2), cam.pick(500.0, 400.0, 1000.0, 800.0, b))
         // seen from the opposite corner, (1,1) is in plain view
-        val back = TableCamera(5, 5, targetX = 1.5, targetZ = 1.5, turn = 2, zoom = 3.0)
+        val back = TableCamera(5, 5, targetX = 1.5, targetZ = 1.5, turn = 4, zoom = 3.0)
         assertEquals(Pos(1, 1), back.pick(500.0, 400.0, 1000.0, 800.0, b))
     }
 
@@ -138,11 +138,46 @@ class TableViewTest {
     }
 
     @Test
-    fun aQuarterTurnStartsWhereTheViewWasAndEndsAQuarterRound() {
+    fun aStepStartsWhereTheViewWasAndEndsAnEighthRound() {
         val cam = TableCamera(10, 10)
         val turning = cam.turned(1)
         assertTrue(abs(turning.yaw - cam.yaw) < 1e-9)
-        assertTrue(abs(turning.copy(spinDeg = 0.0).yaw - cam.yaw - Math.PI / 2) < 1e-9)
+        assertTrue(abs(turning.copy(spinDeg = 0.0).yaw - cam.yaw - Math.PI / 4) < 1e-9)
         assertEquals(0, cam.turned(-1).copy(spinDeg = 0.0).turned(1).turn)
+    }
+
+    @Test
+    fun eightStepsComeBackToTheStart() {
+        var cam = TableCamera(10, 10)
+        repeat(TableCamera.STEPS) { cam = cam.turned(1).copy(spinDeg = 0.0) }
+        assertEquals(0, cam.turn)
+        assertTrue(abs(cam.yaw - TableCamera(10, 10).yaw) < 1e-9)
+    }
+
+    @Test
+    fun oddStepsLookStraightAlongATableAxis() {
+        for (turn in 1 until TableCamera.STEPS step 2) {
+            val cam = TableCamera(10, 10, turn = turn)
+            val e = cam.eye; val t = cam.target
+            assertTrue(abs(e.x - t.x) < 1e-9 || abs(e.z - t.z) < 1e-9, "turn $turn: eye $e target $t")
+        }
+    }
+
+    @Test
+    fun homeTurnsBackTheShorterWay() {
+        assertEquals(0, TableCamera(10, 10, turn = 3).home().turn)
+        assertEquals(135.0, TableCamera(10, 10, turn = 3).home().spinDeg, 1e-9)
+        assertEquals(-135.0, TableCamera(10, 10, turn = 5).home().spinDeg, 1e-9)
+    }
+
+    @Test
+    fun anEdgeOnViewSeesATallColumnHideTheCellBehindIt() {
+        // turn 1: yaw 90°, the eye is straight out along +x: cell (2,1) stands between the eye and cell (1,1)
+        val heights = List(25) { if (it == 1 * 5 + 2) 6 else 0 }
+        val b = flat(5, 5, heights)
+        val cam = TableCamera(5, 5, targetX = 1.5, targetZ = 1.5, turn = 1, zoom = 3.0)
+        assertEquals(Pos(2, 1), cam.pick(500.0, 400.0, 1000.0, 800.0, b))
+        // from the other edge (turn 5) the same cell is in plain view
+        assertEquals(Pos(1, 1), cam.copy(turn = 5).pick(500.0, 400.0, 1000.0, 800.0, b))
     }
 }

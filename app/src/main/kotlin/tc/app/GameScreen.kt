@@ -13,6 +13,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -409,6 +413,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     if (hd) {
                         MapButton("⟲") { cam.send("left") }
                         MapButton("⟳") { cam.send("right") }
+                        Compass(cam.yawDeg) { cam.send("home") }
                     }
                 }
                 Column(Modifier.align(Alignment.TopCenter).padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -495,4 +500,19 @@ private fun ViewSwitchButton(label: String, active: Boolean, play: FxPlay?, onCl
             if (locked) drawArc(P.brass, -90f, 360f * ring.value, useCenter = false, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
         },
     ) { MapButton(label, active = active, onClick = onClick) }
+}
+
+/** Which way the top of the 2D map (north) lies in the 3D view: the arrow turns with the view; a tap goes back to the first view (APP-20). */
+@Composable
+private fun Compass(yawDeg: Float, onClick: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+    Box(
+        Modifier.size(28.dp).clip(shape).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(Modifier.rotate(yawDeg), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("▲", color = P.crimson, fontSize = 9.sp, lineHeight = 9.sp)
+            Text("N", color = P.bone, fontSize = 9.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold)
+        }
+    }
 }

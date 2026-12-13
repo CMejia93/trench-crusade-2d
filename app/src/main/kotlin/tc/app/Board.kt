@@ -616,6 +616,8 @@ class CameraCtl {
     var cmd by mutableStateOf("")
     /** For "focus": how many cells around the active model must stay in view. */
     var radius by mutableStateOf(0f)
+    /** The 3D view's heading in degrees (its yaw), for the compass; 45 is the first view (APP-20). */
+    var yawDeg by mutableStateOf(45f)
     fun send(c: String, radius: Float = 0f) { cmd = c; this.radius = radius; n++ }
 }
 

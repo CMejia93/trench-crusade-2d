@@ -24,7 +24,8 @@ data class V3(val x: Double, val y: Double, val z: Double) {
 data class ScreenPoint(val x: Double, val y: Double, val depth: Double)
 
 /**
- * The camera of the HD-2D table view: a fixed pitch looking down at the table from one of four diagonal corners (quarter `turn`s 0..3), a zoom and
+ * The camera of the HD-2D table view: a fixed pitch looking down at the table from one of eight directions (eighth `turn`s 0..7, APP-20: even turns
+ * look from a diagonal corner, odd turns straight along a table axis from an edge), a zoom and
  * the point of the table it centres on. Everything here is plain math in table inches, shared by the renderer (which hands the same eye, target and
  * field of view to Filament) and by the touches (a tap is turned into a ray and walked over the height grid), so what is drawn and what is tapped
  * always agree.
@@ -34,10 +35,10 @@ data class TableCamera(
     val targetX: Double = boardW / 2.0, val targetZ: Double = boardH / 2.0,
     val turn: Int = 0,
     val zoom: Double = 1.0,
-    /** Degrees added to the turn while the view swings round to a new quarter (animated back to 0). */
+    /** Degrees added to the turn while the view swings round to a new step (animated back to 0). */
     val spinDeg: Double = 0.0,
 ) {
-    val yaw: Double get() = Math.toRadians(45.0 + 90.0 * Math.floorMod(turn, 4) + spinDeg)
+    val yaw: Double get() = Math.toRadians(45.0 + STEP_DEG * Math.floorMod(turn, STEPS) + spinDeg)
     val pitch: Double get() = Math.toRadians(PITCH_DEG)
     val fovY: Double get() = Math.toRadians(FOV_DEG)
 
@@ -124,8 +125,10 @@ data class TableCamera(
     }
 
     fun zoomedBy(k: Double): TableCamera = copy(zoom = (zoom * k).coerceIn(MIN_ZOOM, MAX_ZOOM))
-    /** A quarter turn; the view starts where it was (the spin makes up the difference) and swings round as the spin goes back to 0. */
-    fun turned(by: Int): TableCamera = copy(turn = Math.floorMod(turn + by, 4), spinDeg = spinDeg - 90.0 * by)
+    /** Turns [by] steps of 45°; the view starts where it was (the spin makes up the difference) and swings round as the spin goes back to 0. */
+    fun turned(by: Int): TableCamera = copy(turn = Math.floorMod(turn + by, STEPS), spinDeg = spinDeg - STEP_DEG * by)
+    /** Back to the first view (turn 0) the shorter way round. */
+    fun home(): TableCamera = turned(Math.floorMod(-turn + STEPS / 2, STEPS) - STEPS / 2)
     fun centredOn(x: Double, z: Double): TableCamera = copy(targetX = x.coerceIn(0.0, boardW.toDouble()), targetZ = z.coerceIn(0.0, boardH.toDouble()))
 
     companion object {
@@ -136,5 +139,8 @@ data class TableCamera(
         const val FOV_DEG = 30.0
         const val MIN_ZOOM = 1.0
         const val MAX_ZOOM = 5.0
+        /** The view turns in eighths (APP-20). */
+        const val STEPS = 8
+        const val STEP_DEG = 360.0 / STEPS
     }
 }
