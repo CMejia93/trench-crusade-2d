@@ -62,3 +62,7 @@ The banner over the actions, the pick-a-unit cards, the units list, the unit she
 ## SIM-10: no session API for point-targeted ACTIONs; Rend the World only at enemies
 
 A human player had no way to ask the session for a BLAST shot at a point, and Rend the World (Court, Wrath p.38) was offered only at enemy positions although the book allows any point in Line of Sight within 12". `InteractiveSession` now has `pointWeapons()`, `previewPoint(id, at, sin)` (legal or the reason, long range, hit chance, the area and its odds, the action to send) and `shootPoint`; the PickAction prompt and Undo replay accept point shots and Rend the World at a point, checked by `canShootPoint` / `canRendAt` as `applyAction` checks them. Points are cell centres. Tests: `RendAtPointTest`, `PointTargetSessionTest`.
+
+## APP-6: a human player could not aim a Grenade Launcher, Bombard or Rend the World at a point
+
+The Shoot flow offered only models. During your PickAction a "◎ <weapon> at a point" button now shows for each point ACTION the session lists (`pointWeapons`); tapping the table moves the aim, the cells and models it would catch are highlighted in 2D and 3D with the hit chance, long range and the AreaBar odds (or the engine's reason the point is refused), Rend the World gets a Sin Marker − / + stepper, and ✔ sends `shootPoint`. Rulebook p.24, Court p.38.

@@ -128,10 +128,28 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var ghost by remember { mutableStateOf<tc.engine.play.DragSnap?>(null) }     // the ghost base being dragged (or left where the drag ended)
     var lifted by remember { mutableStateOf(false) }                             // the active model was picked up with a tap (lift-to-move): the next tap or drag puts it down
 
+    // Aiming at a point (APP-6, Rulebook p.24 BLAST "a visible point on the battlefield"; Rend the World, Court p.38): the ACTION picked, the cell tapped,
+    // the engine's preview of it and the Sin Markers Rend the World removes. Points are cell centres (SIM-10).
+    var pointAim by remember { mutableStateOf<tc.engine.play.PointAction?>(null) }
+    var pointAt by remember { mutableStateOf<Pos?>(null) }
+    var pointPv by remember { mutableStateOf<tc.engine.play.PointPreview?>(null) }
+    var pointSin by remember { mutableStateOf(1) }
+    val pointActs: List<tc.engine.play.PointAction> = remember(prompt) {
+        if (prompt is Prompt.PickAction) runCatching { s.pointWeapons() }.getOrDefault(emptyList()) else emptyList()
+    }
+    fun aimPoint(at: Pos?, sin: Int = pointSin) {
+        val pa = pointAim ?: return
+        pointAt = at; pointSin = sin
+        pointPv = at?.let { runCatching { s.previewPoint(pa.id, it, sin) }.getOrNull() }
+        // Rend the World: the dice can be no more than the models the line touches (the preview settles the number)
+        (pointPv?.action as? Action.Cast)?.cmd?.substringAfter(':')?.toIntOrNull()?.let { pointSin = it }
+    }
+
     val cam = remember { CameraCtl() }
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
         pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; sinPick = emptyMap(); ghost = null; lifted = false
+        pointAim = null; pointAt = null; pointPv = null; pointSin = 1
         // A Dash in progress stays a Dash across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
         // only a new Activation, another unit or a unit that has not Dashed clears it. Clearing it on any other prompt showed the Move's
         // full allowance after a Dash step, and the next tap became a new Move ACTION (fixed-bugs.md, split Dash).
@@ -280,6 +298,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 }
             }
             is Prompt.PickAction -> {
+                // aiming at a point (APP-6): every tap moves the aim; the engine says whether the point is legal and why not
+                if (pointAim != null) { aimPoint(p); return }
                 // Lift-to-move (MOVE-1): a tap on the active model picks it up; the next tap anywhere puts it down on the reachable spot nearest
                 // that cell, and its route waits for ✔ as a drag's does. A tap on the held model puts it back; a tap on an enemy drops it and targets.
                 val held = lifted
@@ -362,7 +382,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         is Prompt.DeployAltar -> prompt.anchors.associateWith { Overlay.DEPLOY }
         is Prompt.StrayShot -> prompt.options.associate { it.pos to Overlay.CANDIDATE }
         is Prompt.PaySin -> prompt.holders.associate { it.pos to (if ((sinPick[it.id] ?: 0) > 0) Overlay.PICKED else Overlay.CANDIDATE) }
-        is Prompt.PickAction ->
+        is Prompt.PickAction -> if (pointAim != null)
+            // aiming at a point: the cells it would catch, the aimed cell picked out (APP-6)
+            pointPv?.area?.cells.orEmpty().associateWith { Overlay.CANDIDATE } + listOfNotNull(pointAt).associateWith { Overlay.PICKED }
+        else
             (if (dashOn(prompt)) prompt.dashCells.associateWith { Overlay.DASH } else prompt.moveCells.associateWith { Overlay.MOVE }) +
                 prompt.retreatCells.associateWith { Overlay.RETREAT }
         else -> emptyMap()
@@ -383,7 +406,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val showProps = tc.engine.play.TerrainView.propsVisible(prompt, armed, pendingMove != null, moveIntent, legend, preview != null)
         // the area and models the armed attack or ACTION would affect, as the engine works them out (drawn on the token layer, not in `overlays`)
         val armedCast0 = (prompt as? Prompt.PickAction)?.casts?.firstOrNull { it.action == armed }
-        val armedArea = armedOption?.area ?: armedCast0?.area
+        val armedArea = (if (pointAim != null) pointPv?.area else null) ?: armedOption?.area ?: armedCast0?.area
         val areaDraw = armedArea?.takeIf { !acting }?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }) }
         // Dragging the active unit's base: the ghost settles on the reachable spot nearest the finger and its route waits for ✔ like a tapped move.
         // A held model (lift-to-move) follows a drag that starts anywhere on the table, and lifting the finger puts it down.
@@ -450,9 +473,44 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         val open = Modifier.clickable { if (c.explain.isNotEmpty()) explainItems = c.explain }
                         if (c.stats != null) OddsBar(tc.engine.play.Option(c.action, c.label, null, c.action.targetId.takeIf { it >= 0 }, c.label.substringBefore(':'), stats = c.stats), view, open)
                     }
-                    armedArea?.let { a -> AreaBar(a, view, Modifier.clickable { explainItems = armedOption?.explain ?: armedCast?.explain ?: listOf(a.explain) }) }
+                    armedArea?.let { a -> AreaBar(a, view, Modifier.clickable { explainItems = if (pointAim != null) listOf(a.explain) else armedOption?.explain ?: armedCast?.explain ?: listOf(a.explain) }) }
                     if (coverNote != null && !acting) Pill(coverNote, P.gold)
                     TestsBar(calcTests, Modifier.clickable { calcTests.mapNotNull { it.explain }.takeIf { it.isNotEmpty() }?.let { explainItems = it } })
+                }
+                // Aim at a point (APP-6): the point ACTIONs the active model can take now, then the aimed cell with its odds or the reason it is refused
+                if (pendingMove == null && !acting && prompt is Prompt.PickAction && pointActs.isNotEmpty()) {
+                    val aim = pointAim
+                    if (aim == null) Column(Modifier.align(Alignment.BottomStart).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        pointActs.forEach { pa ->
+                            Text("◎ ${pa.name} at a point", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.panel(false).clickable { armed = null; castSpell = null; lifted = false; pointAim = pa; pointAt = null; pointPv = null; pointSin = 1; tapNote = "Tap the point to aim at" }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp))
+                        }
+                    } else Row(
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp, start = 8.dp, end = 8.dp).panel(true).padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        val pv = pointPv; val at = pointAt
+                        Column(Modifier.weight(1f, fill = false)) {
+                            Text("◎ ${aim.name}" + (at?.let { " → ${it.x},${it.y}" } ?: ""), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val line = when {
+                                at == null -> "Tap a point on the table" + (aim.range?.let { " within $it\"" } ?: "")
+                                pv == null -> "…"
+                                !pv.legal -> "✕ " + (pv.reason ?: "not here")
+                                pv.hit != null -> "${Math.round(pv.hit!! * 100)}% to hit" + (if (pv.longRange) " · long range" else "") + " · ${pv.area?.rows?.size ?: 0} caught"
+                                else -> "${pv.area?.rows?.size ?: 0} touched by the line"
+                            }
+                            Text(line, color = if (pv != null && !pv.legal) P.crimson else P.ash, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
+                        }
+                        if (aim.rend && aim.maxSin > 1) {
+                            IconBtn("−", { aimPoint(at, (pointSin - 1).coerceAtLeast(1)) }, enabled = at != null && pointSin > 1, size = 32)
+                            Text("☠$pointSin", color = P.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            IconBtn("+", { aimPoint(at, (pointSin + 1).coerceAtMost(aim.maxSin)) }, enabled = at != null && pointSin < aim.maxSin, size = 32)
+                        }
+                        IconBtn("✕", { pointAim = null; pointAt = null; pointPv = null; tapNote = "" }, color = P.crimson, size = 36)
+                        IconBtn("✔", { val a = aim; val t = at; pointAim = null; pointAt = null; pointPv = null; if (t != null) s.shootPoint(a.id, t, pointSin) },
+                            enabled = pv?.legal == true, color = P.moss, size = 36)
+                    }
                 }
                 pendingMove?.let { pm ->
                     // The movement prompt shows only the move, with Cancel and OK. Black Heart is armed where the activation's
