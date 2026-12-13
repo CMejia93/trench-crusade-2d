@@ -41,7 +41,7 @@ Powers that attack **without** a Success Roll (part A asks for their injury odds
 | Fool's Reward | Court (Greed) | FLAMETHROWER + SHRAPNEL attack, 8"; repeats while the target fills its pockets | yes | nothing |
 | Hellfire Spit | Court p.36 | FLAMETHROWER + FIRE, 4" | yes | nothing |
 | Light of Samael | Court (Pride) | Injury Roll only, then push D6" | yes | nothing |
-| Slavemaster: Shoot / Fight | Court p.9 | the Yoke Fiend's own attack | yes | nothing |
+| Slavemaster: Shoot / Fight | Court p.9 | the Yoke Fiend's own attack | yes | the Fiend's weapon area (BLAST) from where it stands (APP-7 G4) |
 | Rend the World (Spear of Apollyon) | Court p.38 | D6 per Sin Marker, no Success Roll | yes | nothing |
 
 Out of scope (not an ACTION the player confirms, or not a Success Roll): Morale Checks; Tempt Fate (a 2D6 bet, Court); Wrack with Pain (has its own prompt); Rapt in Pleasure stand-up roll (Horn of Luxuria).
@@ -64,7 +64,7 @@ Rulebook BLAST (p.24): one Success Roll; on a hit every model within X" that has
 | Living Battering Ram | Sultanate p.16 | each enemy within 1" | yes, enemies only (F1 fixed 2026-12-11) | nothing |
 | Raining Blood | Court p.9 | N enemies within 18", no LoS (N = Sin paid) | yes; the engine picks the N nearest, the player cannot choose | nothing |
 | Greedy Hearts | Court p.21 | markers from models within 3" above the Weregild Threshold | yes | nothing |
-| Lance of Asmoday, New Sensations | Court p.27 | on a Critical, enemies within 2" of the target Down | yes | target only |
+| Lance of Asmoday, New Sensations | Court p.27 | on a Critical, enemies within 2" of the target Down | yes | target + enemies within 2", chance of a Critical (APP-7 G3; measured before the pull of Yours to Take) |
 | AUTOMATIC weapons (e.g. Heavy Flamethrower) | Rulebook | later attacks may switch to a model within 6" | yes (engine picks) | first target only |
 | Masterwork Jezzail, Enhanced Bullets | Sultanate p.7 | roll > 7: Injury Roll for the closest enemy within (roll-7)" | yes: `enhancedBulletsVictim`, role `PASS_THROUGH` with the chance of a roll that reaches it (F2 fixed 2026-12-11) | - |
 | Petals of Blood Roses | Court (Pride) | BLAST redirection | not simulated (flagged) | - |
@@ -93,4 +93,4 @@ Engine (one source for the roll and the odds; no rule changed):
 
 App: the side panel shows no numbers, only "How is this calculated?" (the calculations window: the roll, the attack, then who is affected). The map shows the odds bar of a spell's attack, the tests bar, and an area bar listing each affected model with Down / Out chances; the area is tinted and the affected models ringed (yours in red) on the token layer, not in `overlays`/`TerrainKey`.
 
-Still missing: odds of who a scattered blast hits (only the direct hit is previewed); AUTOMATIC weapons' later targets; Lance of Asmoday New Sensations (Critical only) is not drawn as an area; a Slavemaster command with a BLAST weapon shows the attack but not the area; choices at the table (Blood Markers the opponent spends, Blessing Markers, Black Heart, Taedium Operandi) are listed but not in the chance; F1, F2, F3, F6 above (backlog SIM items).
+Still missing: odds of who a scattered blast hits (only the direct hit is previewed); AUTOMATIC weapons' later targets; choices at the table (Blood Markers the opponent spends, Blessing Markers, Black Heart, Taedium Operandi) are listed but not in the chance; F1, F2, F3, F6 above (backlog SIM items).

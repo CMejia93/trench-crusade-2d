@@ -405,3 +405,8 @@ From: the SIM-12 / SIM-3 batch commit.
 1. Alba warband: charge an enemy standing behind sandbags. Expect: the attack preview shows no Cover for the target.
 2. Hire a Mamluk Faris and deploy. Expect: it is placed last (after any Infiltrators), and its cells include the table edges more than 8" from enemies.
 
+### APP-7 (G3, G4): New Sensations and Slavemaster areas
+From: the APP-7 G3/G4 commit.
+1. Court (Lust): aim a Lance of Asmoday at an enemy with another enemy within 2". Expect: the area card lists that enemy as "taken Down on a Critical" with the Critical chance.
+2. Court: Slavemaster command a Yoke Fiend carrying a grenade to Shoot. Expect: the blast circle around the target and the models in it, with chances.
+

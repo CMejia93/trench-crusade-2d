@@ -18,6 +18,8 @@ enum class AreaRole(val text: String) {
     PASS_THROUGH("hit if the roll is high enough"),
     /** Gets or loses markers, no roll (Raining Blood, Greedy Hearts). */
     MARKERS("markers, no roll"),
+    /** Taken Down if the attack is a Critical Success (Lance of Asmoday, New Sensations: enemies within 2" of the target). */
+    ON_CRITICAL("taken Down on a Critical"),
 }
 
 data class Affected(val model: ModelState, val role: AreaRole)

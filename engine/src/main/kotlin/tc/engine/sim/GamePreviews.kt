@@ -230,6 +230,10 @@ fun GameState.weaponArea(a: ModelState, w: WeaponDef, t: ModelState, cost: Int =
     w.id == MASTERWORK_JEZZAIL -> (8..12).mapNotNull { enhancedBulletsVictim(a, t, it) }.distinctBy { it.id }.takeIf { it.isNotEmpty() }?.let { v ->
         Area("Enhanced Bullets: the closest enemy within (roll - 7)\" of the target", (v + t).map { it.pos }.toSet(), listOf(Affected(t, AreaRole.TARGET)) + v.map { Affected(it, AreaRole.PASS_THROUGH) })
     }
+    // Lance of Asmoday, New Sensations (Lust p.27): on a Critical every enemy within 2" of the target is taken Down (as the resolver picks them)
+    w.id == "lance-of-asmoday" -> models.filter { it.onTable && it.alive && it.side != a.side && it.id != t.id && within(it, t, 2) }.takeIf { it.isNotEmpty() }?.let { v ->
+        Area("New Sensations: enemies within 2\" of the target, Down on a Critical", (v + t).map { it.pos }.toSet(), listOf(Affected(t, AreaRole.TARGET)) + v.map { Affected(it, AreaRole.ON_CRITICAL) })
+    }
     w.id == "tenderiser-maul" -> swingTargets(a, t).let { v ->
         Area("Swinging Blow: each enemy within 1\"", v.map { it.pos }.toSet(), v.map { Affected(it, if (it.id == t.id) AreaRole.TARGET else AreaRole.EACH) })
     }
@@ -249,6 +253,8 @@ fun GameState.castArea(m: ModelState, a: Action.Cast): Area? {
             val end = a.cmd.substringBefore(':').split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
             Area("Rend the World: a line to ${end.x},${end.y}", board.line(m.pos, end).toSet(), lineTouches(m, end).map { Affected(it, AreaRole.LINE) })
         }
+        // A Slavemaster command to shoot or fight: the Yoke Fiend's own weapon area from where the Fiend stands
+        "slavemaster" -> castAttack(m, a)?.let { ca -> weaponArea(ca.attacker, ca.weapon, ca.target) }
         "greedy-hearts" -> greedyTakes(m).map { it.first }.distinctBy { it.id }.let { v ->
             Area("Greedy Hearts: models within 3\" above the Weregild Threshold", v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.MARKERS) })
         }
@@ -301,6 +307,11 @@ fun GameState.areaOdds(a: ModelState, w: WeaponDef?, area: Area, cost: Int = 0, 
                 AffectedOdds(v, role, p, p * o.pDownOrWorse.toDouble(), p * o.pOutOfAction.toDouble(), "", tough, p * o.pWound.toDouble())
             }
             AreaRole.DOWN_ONLY -> AffectedOdds(v, role, pMain, pMain, 0.0, "taken Down, no Injury Roll")
+            AreaRole.ON_CRITICAL -> {
+                val spec = cache.get(attackContext(a, w!!, target!!)).first.spec
+                val p = if (spec.autoHit) 0.0 else SuccessRoll.probabilities(spec.hitNet, spec.critAt).getValue(tc.engine.dice.RollResult.CRITICAL).toDouble()
+                AffectedOdds(v, role, p, if (v.status == Status.DOWN) 0.0 else p, 0.0, "taken Down on a Critical")
+            }
             AreaRole.MARKERS -> AffectedOdds(v, role, 1.0, 0.0, 0.0, when (cast?.spell) { "raining-blood" -> "+1 Blood Marker"; "greedy-hearts" -> "its markers can be taken"; else -> "" })
         }
     }

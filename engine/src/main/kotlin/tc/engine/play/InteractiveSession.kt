@@ -932,7 +932,7 @@ class InteractiveSession(
                 )),
             ))
         }
-        val area = g.castArea(m, c)?.let { areaView(g, m, atk?.weapon, it, atk?.cost ?: 0, c) }
+        val area = g.castArea(m, c)?.let { areaView(g, atk?.attacker ?: m, atk?.weapon, it, atk?.cost ?: 0, c) }
         area?.let { explain += it.explain }
         return CastView(c, g.castLabel(c), c.cost, test, stats, area, explain)
     }
