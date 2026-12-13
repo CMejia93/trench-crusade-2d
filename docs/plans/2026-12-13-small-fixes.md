@@ -1,0 +1,50 @@
+# Small fixes: TEST-1, RULES-2, BUILD-6, SIM-9 (plan)
+
+Written against commit 9f8298d (2026-12-12; the PC was offline on 2026-12-13, so no newer commit was checked). No code changed.
+Four items too small for a plan each. One `[CODE]` session of about 2 hours can do all four; each is its own commit.
+
+## TEST-1: golden map test fails on Windows (CRLF)
+- **Cause (confirmed by the backlog note):** `MapGeneratorTest.goldenTableForTheDefaultPreset` (`MapGeneratorTest.kt:87-92`) compares
+  `f.readText()` with a generated `String` built with `\n`. On the PC, git checks out `engine/src/test/resources/maps/golden-nml-broken-halls.txt`
+  with CRLF (no `.gitattributes` in the repo), so the two differ on every line. Linux CI passes.
+- **Fix, both parts:**
+  1. Add a root `.gitattributes` with `* text=auto` and `engine/src/test/resources/** text eol=lf` (golden files and map JSON keep LF everywhere).
+     After committing, the user runs once on the PC: `git add --renormalize .` is **not** needed for this file if it is stored as LF already
+     (check with `git ls-files --eol engine/src/test/resources/maps/`); if the index shows `i/crlf`, renormalize and commit.
+  2. Make the test independent of line ends anyway: compare `f.readText().replace("\r\n", "\n")`. Belt and braces: a fresh clone with
+     `core.autocrlf=true` but no attributes would fail again otherwise.
+- **Check:** the PC watcher's `test` request (quick suite) passes `MapGeneratorTest`; CI stays green.
+
+## RULES-2: dead `fear` rule in `rules.json`
+- `rules.json:184` `{"id": "fear", "name": "FEAR", "cost": 5, …}` is referenced by **no** model, faction, variant or Kotlin source (searched
+  `data/v1.1/*.json` and `engine/src/main`); only `SultanateTest.kt:24` names it, to assert the Lion does **not** have it.
+- **Fix:** delete the entry; keep `fear-innate` and the rest. Update `SultanateTest` to assert only `fear-innate` is absent, or keep the
+  `"fear"` check (it stays true). Run `WarbandRulesTest` and `RulesDataTest` (data integrity), plus the quick suite.
+- The second half of the note (a Yeoman sees two Bolt-Action Rifles, its own at 5 and the Armoury one at 10) is what the book allows: no change.
+  Move that sentence to `docs/builder-options-v1.1.md` as a known behaviour and drop it from the backlog.
+
+## BUILD-6: two compiler warnings
+1. `ExperimentalSerializationApi` at `roster/TrenchCompanionExport.kt:~49`: `Json { prettyPrint = true; prettyPrintIndent = "  " }`.
+   `prettyPrintIndent` is experimental. Either add `@OptIn(ExperimentalSerializationApi::class)` to the function, or drop the custom indent
+   (the default is 4 spaces; Trench Companion reads either). Prefer the opt-in: the file format stays byte-identical to existing exports.
+2. Unchecked cast in `InteractiveSession.kt` (line moved several times; today around `:812`, `WrackWithPain`): `ask(...) as Pair<Int, Int>`.
+   Replace with a typed helper so no cast is unchecked:
+   ```kotlin
+   private inline fun <reified T> askAs(p: Prompt, crossinline ok: (T) -> Boolean): T =
+       ask(p) { it is T && ok(it) } as T
+   ```
+   and use it for every `ask(...) as X` (about a dozen calls; the `Pair` one is the only unchecked one, but one pattern for all is clearer).
+- **Check:** PC app compile shows neither warning; quick suite passes.
+
+## SIM-9: comment headers out of place after the GameState split
+- `GameRolls.kt:23` has `// ---------- terrain hazards ----------` above `blackHeartSin` / `wantsBlackHeart` (Black Heart, not terrain).
+  Rename it to `// ---------- Black Heart ----------` and move the terrain-hazard header to the first hazard function in the file (find the
+  first `risky`/`dangerous terrain` function after the Black Heart block).
+- Walk the other split files (`GameAttacks.kt`, `GameMovement.kt`, `GameTurns.kt`, `GamePreviews.kt`, `GameRolls.kt`) for headers whose
+  next function is about something else; fix wording only.
+- **Do not** regroup `GameState`'s fields in this session: the backlog warns that moving them changes their initialisation order. If done
+  later, it needs its own commit and a full slow run.
+- **Check:** quick suite (comments only, but run it to be sure nothing else moved).
+
+## Proposed backlog changes
+- TEST-1, RULES-2, BUILD-6, SIM-9: one `[CODE]` session per this plan (`docs/plans/2026-12-13-small-fixes.md`), four commits.
