@@ -5,7 +5,7 @@ import tc.engine.data.GameData
 /**
  * A list the books sell as its own class of purchase, with its own limit and campaign cost; every power of the class carries the tag `CLASS:<tag>`
  * (`ABILITY` / `SPELL` stay the kind). The Builder groups them under [heading]; [quartermasterGlory] is what the campaign must add per model when one is
- * bought in the Quartermaster Step (not charged yet: docs 03-backlog).
+ * bought in the Quartermaster Step (not charged: there is no campaign mode yet, BUILD-1; pinned by `PowerClassTest`).
  */
 enum class PowerClass(val tag: String, val heading: String, val quartermasterGlory: Int) {
     /** Court p.6: "Goetic Powers are divided into Goetic Abilities and Goetic Spells"; 1 Glory per model in the Quartermaster Step. Slots: [Rosters.powerSlots]. */

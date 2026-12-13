@@ -65,4 +65,11 @@ class PowerClassTest {
         val r = Roster("bg", mapOf(pk to 1, Rosters.bareKey(data, "grail-thrall") to 1), 1000, null, 10)
         assertTrue(errs(r).any { "only one Plague Knight Rank" in it }, "${errs(r)}")
     }
+
+    @Test fun `the Quartermaster Glory per class is pinned (Court p6, campaign only)`() {
+        // BUILD-1: "+1 Glory per model" for a Goetic Power gained in the Quartermaster Step (Court p.6); the other books add nothing. There is no
+        // campaign mode yet, so it is not charged; this keeps the data from drifting until there is one.
+        assertEquals(mapOf(PowerClass.GOETIC to 1, PowerClass.SECRET to 0, PowerClass.ART to 0, PowerClass.FORMULA to 0, PowerClass.GRAIL_STRAIN to 0, PowerClass.PLAGUE_RANK to 0),
+            PowerClass.entries.associateWith { it.quartermasterGlory })
+    }
 }
