@@ -25,3 +25,7 @@ About 1 day. `[THREAD]` (two small prompts).
 ## Proposed backlog change
 - **SIM-4** [THREAD] (after SIM-2's Laying on of Hands): Day of His Wrath, Favour of the Lord (turn-start prompt), Purifying Rite, Warded by
   Blood (always on, decided 2026-12-13); Battle Scar stays campaign: `docs/plans/2026-12-13-sim-4-cavalcade.md`.
+
+## Outcome (2026-12-13)
+- **SIM-4.** Intent: the Cavalcade of the Tenth Plague plays its own rules. Applied: Day of His Wrath, Favour of the Lord (a turn-start card), Purifying Rite and Warded by Blood (always on); Blood of the Lamb stays campaign. Commits: a7bf7ae. Left out: nothing. Phone test: SIM-4.
+Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).

@@ -73,3 +73,8 @@ PDF checks 30 min. Engine 1 day with tests. Builder source picker half a day. `[
   as that armoury sells it; Envy gains the Heretic Legions armoury and the Flail; PDF check first:
   `docs/plans/2026-12-13-rules-cross-armoury-pricing.md`.
 - **RULES-3** [CODE]: Grail Devotee / Vile Corpus PDF checks; Tormentor Chains moved to the campaign group (BUILD-1).
+
+## Outcome (2026-12-13)
+- **RULES-1.** Intent: borrowed kit costs what its own armoury charges. Applied: borrowed kit priced and checked as its source armoury sells it (with RULES-3). Commits: 52ac21b. Left out: nothing. Phone test: RULES-1.
+- **RULES-3.** Intent: borrowed kit follows its source armoury's limits. Applied: checked with the source armoury's rules, in the same change as RULES-1. Commits: 52ac21b. Left out: nothing. Phone test: none.
+Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).

@@ -48,3 +48,10 @@ Four items too small for a plan each. One `[CODE]` session of about 2 hours can 
 
 ## Proposed backlog changes
 - TEST-1, RULES-2, BUILD-6, SIM-9: one `[CODE]` session per this plan (`docs/plans/2026-12-13-small-fixes.md`), four commits.
+
+## Outcome (2026-12-13)
+- **TEST-1.** Intent: the golden map test passes on Windows as on Linux. Applied: golden files stored with LF and line ends normalised before comparing. Commits: 414ee63. Left out: nothing. Phone test: none.
+- **RULES-2.** Intent: no dead rule entry left in the data. Applied: the unused 5-ducat fear rule removed from the data. Commits: c8e6c36. Left out: nothing. Phone test: none.
+- **BUILD-6.** Intent: a clean build log. Applied: the ExperimentalSerializationApi opt-in and the unchecked casts fixed. Commits: 7c84da9. Left out: nothing. Phone test: none.
+- **SIM-9.** Intent: GameRolls.kt reads as it is organised. Applied: section headers moved to match the code under them. Commits: 6827d49. Left out: nothing. Phone test: none.
+Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).

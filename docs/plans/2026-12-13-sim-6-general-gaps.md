@@ -51,3 +51,7 @@ Sections 1-2: half a day, `[CODE]`. Section 4: 5-7 days across factions, `[THREA
   INFECTION MARKERS → SIM-13: `docs/plans/2026-12-13-sim-6-general-gaps.md`.
 - **SIM-12** [THREAD] (new): the not-simulated rules of New Antioch, Éire, Alba, Prussia, Abyssinia, Sultanate, Court and Mercenaries listed
   in 02 that no item names yet.
+
+## Outcome (2026-12-13)
+- **SIM-6.** Intent: a Troop Flag makes its bearer a LEADER for Morale. Applied: LEADER read from Keywords or carried Equipment (Troop Flag) for Morale and AI target value; Shaken-Risky dropped (not in the V1.1 Rulebook). Commits: b406301. Left out: nothing. Phone test: SIM-6.
+Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).

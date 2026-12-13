@@ -33,3 +33,7 @@ About 45 minutes. `[CODE]`.
 ## Proposed backlog change
 - **RULES-5** [CODE]: one Bayonet Lug check for every faction in `validate`, Sultanate included; PDF check of Sultanate guns first:
   `docs/plans/2026-12-13-rules-5-bayonet-lug.md`.
+
+## Outcome (2026-12-13)
+- **RULES-5.** Intent: one Bayonet Lug rule for every faction. Applied: a single Bayonet Lug check in validation, the Sultanate included. Commits: 45eab02. Left out: nothing. Phone test: none.
+Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).

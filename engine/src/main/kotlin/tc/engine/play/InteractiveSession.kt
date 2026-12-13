@@ -8,6 +8,10 @@ import tc.engine.rules.ResolvedAttack
 import tc.engine.sim.Action
 import tc.engine.sim.DeployChoice
 import tc.engine.sim.Deployment
+import tc.engine.sim.autoEvade
+import tc.engine.sim.autoEvadeCell
+import tc.engine.sim.chargeChance
+import tc.engine.sim.chanceAfterEvade
 import tc.engine.sim.Game
 import tc.engine.sim.GameState
 import tc.engine.sim.HeuristicAi
@@ -305,6 +309,10 @@ sealed interface Prompt {
     data class TemptFate(val caster: ModelState, val target: ModelState) : Prompt
     /** Pain Engine: [carrier]'s Altar of Torment may have one of your [wretched] tortured on it before deployment. Answer with [InteractiveSession.painEngine]. */
     data class PainEngine(val carrier: ModelState, val wretched: Int) : Prompt
+    /** SIM-7: your SKIRMISHER [target] is charged by [charger]: evade? [stay] and [evade] are the charger's chances to arrive; [suggested] is the default choice. Answer with [InteractiveSession.evade]. */
+    data class EvadeChoice(val target: ModelState, val charger: ModelState, val stay: Double, val evade: Double, val suggested: Boolean) : Prompt
+    /** SIM-7: where [target] evades to after rolling [rolled]" (D3): one of [options]; [suggested] is the default cell. Answer with [InteractiveSession.evadeTo]. */
+    data class EvadeWhere(val target: ModelState, val charger: ModelState, val rolled: Int, val options: List<Pos>, val suggested: Pos) : Prompt
     /** SIM-8, Rapid Redeployment (Defenders of the Iron Wall): redeploy now that the enemy has deployed? Answer with [InteractiveSession.rapidRedeploy]. */
     data class RapidRedeploy(val side: Int) : Prompt
     /** Set [carrier]'s Altar of Torment (2 x 2 cells) anywhere wholly inside your Deployment Zone: tap the top-left cell, one of [anchors]. Answer with [InteractiveSession.deployAltar]. */
@@ -393,6 +401,8 @@ class InteractiveSession(
     @Volatile var chargeWrapMode = WrapMode.ASK
     /** Offer a window to spend an enemy's Blood Markers before its Success Rolls that do not target a model (needs the session to prompt at all). */
     @Volatile var askBloodOnTests = true
+    /** SIM-7: ask the human whether (and where) its SKIRMISHER models evade a charge; false: the automatic choice. */
+    @Volatile var askEvade = true
     /** What to do when a Court rule offers a Sin Marker instead of a Blood Marker on an enemy (only matters when the session prompts at all). */
     @Volatile var sufferingMode = SufferingMode.ASK
     /** What the human seat does when Perversion of God's Laws lets it strip a Sin Marker instead of placing a Blood Marker: SIN removes the Sin Marker, BLOOD places the Blood Marker. */
@@ -508,6 +518,10 @@ class InteractiveSession(
     fun mercurialBlade(i: Int) = answer(i)
     /** Answers a [Prompt.PainEngine]: true tortures a Wretched on the Altar. */
     fun painEngine(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.EvadeChoice]. */
+    fun evade(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.EvadeWhere] with one of its cells. */
+    fun evadeTo(p: Pos) = answer(p)
     /** Answers a [Prompt.RapidRedeploy]. */
     fun rapidRedeploy(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.DeployAltar] with the top-left cell of the Altar. */
@@ -866,7 +880,7 @@ class InteractiveSession(
 
     private fun again(seed: Long, replay: List<Step>): InteractiveSession {
         val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay)
-        n.pace = pace; n.endPauseMs = endPauseMs; n.askBlessing = askBlessing; n.chargeWrapMode = chargeWrapMode; n.askBloodOnTests = askBloodOnTests; n.sufferingMode = sufferingMode; n.perversionMode = perversionMode
+        n.pace = pace; n.endPauseMs = endPauseMs; n.askBlessing = askBlessing; n.chargeWrapMode = chargeWrapMode; n.askBloodOnTests = askBloodOnTests; n.askEvade = askEvade; n.sufferingMode = sufferingMode; n.perversionMode = perversionMode
         return n
     }
 
@@ -951,6 +965,20 @@ class InteractiveSession(
         override fun temptFate(g: GameState, target: ModelState, caster: ModelState): Int {
             if (!blessingPrompts) return 1
             return ask(Prompt.TemptFate(caster, target)) { it is Int } as Int
+        }
+
+        override fun evade(g: GameState, target: ModelState, charger: ModelState): Boolean {
+            if (!blessingPrompts || !askEvade) return g.autoEvade(charger, target)
+            val plan = g.chargePlan(charger, target) ?: g.chargePlan(charger, target, dive = true)
+            val stay = plan?.let { g.chargeChance(charger, it) } ?: 0.0
+            return ask(Prompt.EvadeChoice(target, charger, stay, g.chanceAfterEvade(charger, target), g.autoEvade(charger, target))) { it is Boolean } as Boolean
+        }
+
+        override fun evadeTo(g: GameState, target: ModelState, charger: ModelState, options: List<Pos>): Pos {
+            val auto = g.autoEvadeCell(charger, target, options)
+            if (!blessingPrompts || !askEvade || options.size <= 1) return auto
+            val rolled = options.maxOf { maxOf(Math.abs(it.x - target.pos.x), Math.abs(it.y - target.pos.y)) }
+            return ask(Prompt.EvadeWhere(target, charger, rolled, options, auto)) { it is Pos && it in options } as Pos
         }
 
         override fun favourOfTheLord(g: GameState, side: Int, options: List<ModelState>): ModelState? {

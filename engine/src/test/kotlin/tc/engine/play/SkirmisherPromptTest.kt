@@ -1,0 +1,87 @@
+package tc.engine.play
+
+import tc.engine.data.GameData
+import tc.engine.sim.Action
+import tc.engine.sim.InjurySpend
+import tc.engine.sim.Scenario
+import tc.engine.sim.Warband
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** SIM-7: a human player decides whether (and where) its SKIRMISHER models evade a charge (Rulebook, Keywords Glossary: SKIRMISHER). */
+class SkirmisherPromptTest {
+    private val data = GameData.loadBundled()
+    private val mine = Warband("me", listOf("azeb-skirmisher+light-skirmishers", "azeb-skirmisher+light-skirmishers", "azeb-skirmisher+light-skirmishers", "azeb-skirmisher+light-skirmishers", "yuzbasi"))
+    private val theirs = Warband("ai", listOf("brazen-bull", "lion-of-jabir", "janissary", "janissary", "dervish"))
+
+    private fun run(seed: Long, ask: Boolean, choices: MutableList<Prompt.EvadeChoice>, wheres: MutableList<Prompt.EvadeWhere>) {
+        val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, blessingPrompts = true).noPause()
+        s.askEvade = ask
+        val done = CountDownLatch(1)
+        s.listener = { p ->
+            when (p) {
+                is Prompt.Deploy -> if (p.remaining.size > 1) s.deploy(p.remaining[0], p.zoneOf(p.remaining[0]).minWith(compareBy({ it.y }, { -it.x }))) else s.deployRest()
+                is Prompt.PickModel -> s.chooseModel(p.candidates.first())
+                is Prompt.PickAction -> {
+                    val a = (p.fights.firstOrNull() ?: p.charges.firstOrNull() ?: p.shoots.firstOrNull())?.action
+                    if (a != null && a !is Action.End) s.act(a)
+                    else if (p.moveCells.isNotEmpty() && p.fights.isEmpty()) s.act(Action.Move(p.moveCells.maxBy { it.x }))
+                    else s.endActivation()
+                }
+                is Prompt.SpendOnTest -> s.spendOnTest(0)
+                is Prompt.SpendOnAttack -> s.spendOnAttack(0)
+                is Prompt.SpendOnInjury -> s.spendOnInjury(InjurySpend.NONE)
+                is Prompt.SpendBlessingOnRoll, is Prompt.SpendBlessingOnInjury -> s.spendBlessing(0)
+                is Prompt.CastBlackHeart -> s.castBlackHeart(false)
+                is Prompt.MortalSuffering -> s.mortalSuffering(true)
+                is Prompt.Perversion -> s.perversion(true)
+                is Prompt.FillPockets -> s.fillPockets(false)
+                is Prompt.ScourgeChoice -> s.scourge(false)
+                is Prompt.TemptFate -> s.temptFate(1)
+                is Prompt.PainEngine -> s.painEngine(true)
+                is Prompt.EvadeChoice -> { choices += p; s.evade(true) }
+                is Prompt.EvadeWhere -> { wheres += p; s.evadeTo(p.options.first()) }
+                is Prompt.RapidRedeploy -> s.rapidRedeploy(false)
+                is Prompt.PettyNoble -> s.pettyNoble(p.tied.first())
+                is Prompt.FavourOfTheLord -> s.favourOfTheLord(p.options.first())
+                is Prompt.MeatShield -> s.meatShield(true)
+                is Prompt.BlessedIcon -> s.blessedIcon(true)
+                is Prompt.MercurialBlade -> s.mercurialBlade(0)
+                is Prompt.TaediumOperandi -> s.taediumOperandi(false)
+                is Prompt.MorpheanMind -> s.morpheanMind(-1)
+                is Prompt.Unsummon -> s.unsummon(false)
+                is Prompt.DeployAltar -> s.deployAltar(p.anchors.first())
+                is Prompt.WrackWithPain -> s.wrack(0, 0)
+                is Prompt.GoFirst -> s.goFirst(true)
+                is Prompt.StrayShot -> s.strayShot(p.options.first())
+                is Prompt.SoundRetreat -> s.soundRetreat(false)
+                is Prompt.PaySin -> s.paySinAuto()
+                is Prompt.ChargeWrap -> s.stayPut()
+                is Prompt.GameOver -> done.countDown()
+                Prompt.Starting -> {}
+                Prompt.Watching -> {}
+            }
+        }
+        s.start()
+        assertTrue(done.await(90, TimeUnit.SECONDS), "seed $seed did not finish; last prompt ${s.prompt::class.simpleName}")
+        assertEquals(emptyList(), s.state.invariantViolations(), "seed $seed")
+    }
+
+    @Test fun `an evade is asked with both chances, then where to, from legal cells only`() {
+        val choices = CopyOnWriteArrayList<Prompt.EvadeChoice>(); val wheres = CopyOnWriteArrayList<Prompt.EvadeWhere>()
+        for (seed in 1L..8L) run(seed, true, choices, wheres)
+        assertTrue(choices.isNotEmpty(), "no Skirmisher was charged in 8 games")
+        for (c in choices) { assertEquals(0, c.target.side); assertTrue(c.stay in 0.0..1.0 && c.evade in 0.0..1.0) }
+        for (w in wheres) { assertTrue(w.suggested in w.options); assertTrue(w.rolled in 1..3) }
+    }
+
+    @Test fun `with the option off no evade prompt is shown`() {
+        val choices = CopyOnWriteArrayList<Prompt.EvadeChoice>(); val wheres = CopyOnWriteArrayList<Prompt.EvadeWhere>()
+        for (seed in 1L..3L) run(seed, false, choices, wheres)
+        assertTrue(choices.isEmpty() && wheres.isEmpty())
+    }
+}

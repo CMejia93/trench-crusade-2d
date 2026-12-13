@@ -34,6 +34,7 @@ object Settings {
     var hudLayout = false; private set
     /** A window to spend an enemy's Blood Markers before its Success Rolls that do not target a model. */
     var askBloodOnTests = true; private set
+    var askEvade = true; private set
     var suffering = SufferingMode.ASK; private set
     /** The wait after an Activation ends so its reason can be read, in ms (0 off, 500, 1000, 2000). Display only: it changes nothing in the game. */
     var endPauseMs = 1000; private set
@@ -60,6 +61,7 @@ object Settings {
         showUnavailableKit = sp.getBoolean("showUnavailableKit", true)
         hudLayout = sp.getBoolean("hudLayout", false)
         askBloodOnTests = sp.getBoolean("askBloodOnTests", true)
+        askEvade = sp.getBoolean("askEvade", true)
         endPauseMs = sp.getInt("endPauseMs", 1000).takeIf { it in END_PAUSES } ?: 1000
         suffering = runCatching { SufferingMode.valueOf(sp.getString("suffering", "ASK") ?: "ASK") }.getOrDefault(SufferingMode.ASK)
         keepAwake = sp.getBoolean("keepAwake", true)
@@ -76,6 +78,7 @@ object Settings {
     fun setAskBlessing(v: Boolean) { askBlessing = v; p()?.edit()?.putBoolean("askBlessing", v)?.apply() }
     fun setChargeWrap(v: WrapMode) { chargeWrap = v; p()?.edit()?.putString("chargeWrap", v.name)?.apply() }
     fun setSuffering(v: SufferingMode) { suffering = v; p()?.edit()?.putString("suffering", v.name)?.apply() }
+    fun setAskEvade(v: Boolean) { askEvade = v; p()?.edit()?.putBoolean("askEvade", v)?.apply() }
     fun setAskBloodOnTests(v: Boolean) { askBloodOnTests = v; p()?.edit()?.putBoolean("askBloodOnTests", v)?.apply() }
     fun setConfirmLeave(v: Boolean) { confirmLeave = v; p()?.edit()?.putBoolean("confirmLeave", v)?.apply() }
     fun setCameraFollow(v: Boolean) { cameraFollow = v; p()?.edit()?.putBoolean("cameraFollow", v)?.apply() }
@@ -98,7 +101,7 @@ object Settings {
 
     /** Hands a new match the options that belong to it. */
     fun applyTo(s: InteractiveSession): InteractiveSession {
-        s.pace = pace; s.endPauseMs = endPauseMs; s.askBlessing = askBlessing; s.chargeWrapMode = chargeWrap; s.askBloodOnTests = askBloodOnTests; s.sufferingMode = suffering
+        s.pace = pace; s.endPauseMs = endPauseMs; s.askBlessing = askBlessing; s.chargeWrapMode = chargeWrap; s.askBloodOnTests = askBloodOnTests; s.askEvade = askEvade; s.sufferingMode = suffering
         return s
     }
 

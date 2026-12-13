@@ -669,7 +669,7 @@ private fun ActionBody(
                 }
             }
         }
-        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy -> AltarPrompts(s, p, view) { stale() }
+        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere -> AltarPrompts(s, p, view) { stale() }
         is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon, is Prompt.FavourOfTheLord -> EnvyPrompts(s, p, view) { stale() }
         is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon -> SlothPrompts(s, p, view) { stale() }
         is Prompt.FillPockets -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -891,6 +891,8 @@ private fun Footer(
             is Prompt.Unsummon -> "Iscariot's Rope: unsummon?" to P.ash
             is Prompt.PainEngine -> "Torture a Wretched on the Altar?" to P.ash
             is Prompt.RapidRedeploy -> "Rapid Redeployment?" to P.ash
+            is Prompt.EvadeChoice -> "⚠ Your Skirmisher is charged: evade?" to P.amber
+            is Prompt.EvadeWhere -> "↻ Tap a highlighted cell to evade to" to P.moss
             is Prompt.DeployAltar -> "📍 Tap a green cell for the Altar" to P.moss
             is Prompt.WrackWithPain -> "Wrack with Pain: choose the INJURY DICE" to P.ash
             is Prompt.ChargeWrap -> "↻ Tap a highlighted cell to circle the target" to P.moss
@@ -1277,6 +1279,20 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
                     Text("A Wretched can still Submit to it during the game", color = P.ash, fontSize = 12.sp)
                 }
             }
+        }
+    else if (p is Prompt.EvadeChoice) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val tn = view.model(p.target.id)?.name ?: p.target.def.name
+            val cn = view.model(p.charger.id)?.name ?: p.charger.def.name
+            Text("SKIRMISHER", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text("$cn charges $tn. $tn can evade: it moves D3\" and must end more than 1\" from every enemy.", color = P.bone)
+            Text("Charger's chance to arrive: ${(p.stay * 100).toInt()}% if you stay, ${(p.evade * 100).toInt()}% if you evade.", color = P.ash, fontSize = 12.sp)
+            Box(Modifier.fillMaxWidth().panel(p.suggested).clickable { if (!stale()) s.evade(true) }.padding(14.dp)) { Text("Evade" + if (p.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(!p.suggested).clickable { if (!stale()) s.evade(false) }.padding(14.dp)) { Text("Stay" + if (!p.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) }
+        }
+    else if (p is Prompt.EvadeWhere) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("EVADE: ${p.rolled}\"", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text("Tap a highlighted cell on the map to move there. If a model is left in the way, the charge goes to that model instead.", color = P.bone)
+            Box(Modifier.fillMaxWidth().panel(true).clickable { if (!stale()) s.evadeTo(p.suggested) }.padding(14.dp)) { Text("Use the suggested cell (${p.suggested.x},${p.suggested.y})", color = P.bone, fontWeight = FontWeight.Bold) }
         }
     else if (p is Prompt.RapidRedeploy) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("RAPID REDEPLOYMENT", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)

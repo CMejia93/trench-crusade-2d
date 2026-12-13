@@ -62,3 +62,9 @@ excludes `*.jks`, `*.keystore`, `keystore.properties`).
   keystore held by Christian (env vars only), `buildRelease`; **BUILD-3c** [CODE] update check from GitHub Releases (decided 2026-12-13).
 - **BUILD-7** [CODE] (decided 2026-12-13): add the Compose UI test deps back and three Robolectric smoke tests in CI.
   Plan: `docs/plans/2026-12-13-build-release-and-test-deps.md`.
+
+## Outcome (2026-12-13)
+- **BUILD-2.** Intent: buildApk works on Windows and explains a too-new Java. Applied: buildApk runs on Windows; a clear message on Java 25+. Commits: cf05955. Left out: nothing. Phone test: none.
+- **BUILD-3a.** Intent: every APK has a version you can read. Applied: the version code comes from the commit count and Options shows it. Commits: 9c7b40f. Left out: nothing. Phone test: BUILD-3a.
+- **BUILD-7.** Intent: the app UI gets tests in CI. Applied: Compose UI test dependencies and three Robolectric smoke tests run in CI. Commits: 946a821. Left out: nothing. Phone test: none.
+Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).

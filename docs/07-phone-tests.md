@@ -380,3 +380,9 @@ From: the SIM-8 commit.
 1. Play against an AI Sultanate warband with an Assassin. Expect: the Assassin appears out of sight of your models, within reach of one of them, ideally behind cover.
 2. Deploy a Defenders of the Iron Wall warband (with the Silahdar) by hand. Expect: after both warbands are down a "Rapid Redeployment" card asks; "Redeploy my models" reopens the Deploy screen headed RAPID REDEPLOYMENT with a "Keep the rest" button; "Keep them where they are" goes on to the game.
 
+### SIM-7: Skirmisher evades
+From: the SIM-7 commit.
+1. Play a Sultanate warband with Light Skirmishers (Azebs) against an AI that charges them. Expect: a SKIRMISHER card with the charger's chance if you stay and if you evade, the suggested button highlighted.
+2. Tap Evade. Expect: the reachable cells are tinted and the suggested one marked; tapping one moves the Azeb there, then the charge goes on (or goes to a model left in the way).
+3. Turn off Options > Ask me about Skirmisher evades and play again. Expect: no card; evades happen on their own.
+

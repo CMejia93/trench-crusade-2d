@@ -41,3 +41,7 @@ Step 0: 30 min. Engine 0.5 day. App rows 1 hour. `[CODE]`.
 - **BUILDER-9** [CODE]: audit every price shown/used first (the Builder may already use `marginalCost`); `Rosters.lineCosts` for rows that
   sum to the total; games carry each model's real cost (`Warband.costs`) for the side panel and the AI:
   `docs/plans/2026-12-13-builder-9-variant-prices-per-model.md`.
+
+## Outcome (2026-12-13)
+- **BUILDER-9.** Intent: each model shows the price its variant really charges. Applied: variant prices folded into each model's own price in the Builder and the game. Commits: 966abfe. Left out: nothing. Phone test: BUILDER-9.
+Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).

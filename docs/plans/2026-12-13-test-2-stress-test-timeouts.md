@@ -47,3 +47,7 @@ Steps 1-2 and 4: about 1 hour. Step 3 only if needed: 2-3 hours. `[CODE]`.
 - **TEST-2** [CODE]: cause found in planning (likely): the 1 s Activation-end pause (ed98137) is not turned off by `pace = 0`; set
   `endPauseMs = 0` through one test helper for all session tests; watchdog with a clear reason if a game still hangs:
   `docs/plans/2026-12-13-test-2-stress-test-timeouts.md`.
+
+## Outcome (2026-12-13)
+- **TEST-2.** Intent: session and stress tests stop timing out on a slow PC. Applied: session tests skip the Activation-end pause; the stress test waits on progress instead of a fixed time. Commits: 34e66e9. Left out: nothing. Phone test: none.
+Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).

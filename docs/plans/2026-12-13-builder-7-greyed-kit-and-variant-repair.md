@@ -55,3 +55,7 @@ Engine 0.5 day; Builder 0.5 day. `[CODE]` (two sessions) once the design is agre
 - **BUILDER-7** [CODE] (design approved 2026-12-13): `KitOption.kind` (NEVER / NOW), greyed blocked-for-now kit with its reason in the editor, "Show
   unavailable kit" switch; `Rosters.repairForVariant` + `presetFits` replace the app's `variantKitOk*` with a removals dialog:
   `docs/plans/2026-12-13-builder-7-greyed-kit-and-variant-repair.md`.
+
+## Outcome (2026-12-13)
+- **BUILDER-7.** Intent: you see why kit is blocked instead of it vanishing. Applied: blocked-for-now kit is listed greyed with its reason; the variant repair moved into the engine. Commits: 4622b20. Left out: nothing. Phone test: BUILDER-7.
+Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).

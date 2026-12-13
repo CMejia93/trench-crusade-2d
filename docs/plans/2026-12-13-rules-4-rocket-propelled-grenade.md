@@ -48,3 +48,7 @@ Option B: only add a comment at `:218` and `:803` saying why the two differ, and
 - **RULES-4** [CODE] (decided 2026-12-13: Equipment everywhere): `Rosters.isRangedWeaponForKit` excludes the RPG from every "no Ranged
   Weapons" rule (Sorcerer, Artillery Witch, Sea Hag, Wrath of God); Takwin stays on the Seal of Solomon:
   `docs/plans/2026-12-13-rules-4-rocket-propelled-grenade.md`.
+
+## Outcome (2026-12-13)
+- **RULES-4.** Intent: the Rocket-Propelled Grenade counts as Equipment for every kit rule. Applied: tagged and validated as Equipment everywhere (hands, limits, Builder lists). Commits: f43e3be. Left out: nothing. Phone test: RULES-4.
+Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).

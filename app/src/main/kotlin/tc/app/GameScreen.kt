@@ -182,7 +182,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         }
         tapNote = ""
         if (prompt is Prompt.SpendOnInjury) { InjuryDraft.extra = 0; InjuryDraft.bloodbath = false }
-        if (prompt is Prompt.PickAction || prompt is Prompt.PickModel || prompt is Prompt.Deploy || prompt is Prompt.DeployAltar || prompt is Prompt.ChargeWrap || prompt is Prompt.PaySin || prompt is Prompt.GoFirst || prompt is Prompt.StrayShot || prompt is Prompt.SoundRetreat) tab = 0
+        if (prompt is Prompt.PickAction || prompt is Prompt.PickModel || prompt is Prompt.Deploy || prompt is Prompt.DeployAltar || prompt is Prompt.ChargeWrap || prompt is Prompt.PaySin || prompt is Prompt.GoFirst || prompt is Prompt.StrayShot || prompt is Prompt.SoundRetreat || prompt is Prompt.EvadeWhere) tab = 0
     }
 
     // the ghost base stays only while its move waits for confirmation
@@ -366,6 +366,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 if (h != null) s.strayShot(h) else tapNote = "Tap one of the highlighted models, or pick from the list"
             }
             is Prompt.DeployAltar -> if (p in cur.anchors) s.deployAltar(p) else tapNote = "Tap a highlighted cell: the top-left cell of the Altar"
+            is Prompt.EvadeWhere -> if (p in cur.options) s.evadeTo(p) else tapNote = "Tap a highlighted cell, or use the suggested one"
             is Prompt.ChargeWrap -> {
                 val o = cur.options.firstOrNull { it.to == p }
                 if (o != null) s.chargeWrap(o) else tapNote = "Tap a highlighted cell, or choose Stay here"
@@ -385,6 +386,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         }
         is Prompt.ChargeWrap -> prompt.options.associate { it.to to Overlay.MOVE }
         is Prompt.DeployAltar -> prompt.anchors.associateWith { Overlay.DEPLOY }
+        is Prompt.EvadeWhere -> prompt.options.associateWith { Overlay.MOVE } + mapOf(prompt.suggested to Overlay.PICKED)
         is Prompt.StrayShot -> prompt.options.associate { it.pos to Overlay.CANDIDATE }
         is Prompt.PaySin -> prompt.holders.associate { it.pos to (if ((sinPick[it.id] ?: 0) > 0) Overlay.PICKED else Overlay.CANDIDATE) }
         is Prompt.PickAction -> if (pointAim != null)
