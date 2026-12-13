@@ -72,8 +72,7 @@ material and no `matc` are needed. Textures are small generated bitmaps (a round
 
 ### Design
 One engine list of what is on each model now, and two ways to show it: **a row of small icons above the model** (2D token and 3D standee)
-and **a lasting look on the model itself** for the strongest effects (a glow, a ground aura, drips), plus a short pop when an effect is gained
-or lost. The unit panel lists the same effects with their rule text.
+and **a short pop played once** when an effect is gained or lost (Christian, 2026-12-13: play the effect once, no lasting 3D look). The unit panel lists the same effects with their rule text.
 
 ### E0: the effect list (engine, `play/StatusEffects.kt`, pure)
 - `data class StatusEffect(val id: String, val label: String, val kind: BUFF | DEBUFF | MARKER, val count: Int = 0, val until: GAME | TURN |
@@ -82,15 +81,16 @@ or lost. The unit panel lists the same effects with their rule text.
   - Markers: Blood (`blood`, DEBUFF, count; covers Raining Blood, Rend the World, Dangerous ground), Infection (`infection`), Blessing
     (`blessing`, BUFF, count; the priest's blessings), Sin (`sin`, MARKER).
   - Aim (`act.aimed` on the active model, BUFF, NEXT_SHOT, "+2 DICE on its next ranged attack").
-  - Black Heart: armed for the next roll (`InteractiveSession.blackHeartNext` for your side; the AI decides at the roll, so its models show
-    nothing until it is cast) and the cast itself as a pop.
+  - Black Heart: armed for the next roll (`InteractiveSession.blackHeartNext` for your side). The AI decides at the roll
+    (`wantsBlackHeart`), so for its models arming and casting are one moment: show it there as the same small self-buff pop over the
+    model (Christian, 2026-12-13: show the AI arming Black Heart, small, as when buffing itself).
   - Blessings that last: Ammunition Sacrament (`sacrament`, `sacramentLive`), Charm of Acedia (`acedia`), fortified, Blood Frenzy, Diving
     Charge bonus (`divingBonus`), Element and Wind (`element`, `windActive`), Sandstorm, Lured (`lured`), TOUGH spent (`toughUsed`).
   - Auras a model is inside (Aura of Wrath and the other Sin auras, a Trench Cleric's Onward Christian Soldiers): from the same helpers the
     resolver uses (`hitParts` of `attackContext`), listed on the models they affect, BUFF or DEBUFF by side.
 - `ModelView.effects: List<StatusEffect>` filled in `snapshot()`.
 - `StatusEffectsTest`: after Raining Blood the targets list Blood 1; after an Aim ACTION the active model lists Aim until its shot, then not;
-  a Blessing Marker shows and goes when spent; Black Heart armed shows only on your model; every effect has rule text in `rule-info.json`
+  a Blessing Marker shows and goes when spent; your armed Black Heart shows on your model, and an AI cast gives its model a pop; every effect has rule text in `rule-info.json`
   or `item-info.json` (like `ModelProfileTest` does for abilities).
 
 ### E1: icons (2D map and 3D table)
@@ -101,13 +101,14 @@ or lost. The unit panel lists the same effects with their rule text.
   model is hidden behind a wall (its silhouette is showing).
 - A setting "Effect icons: all / mine / off" under Options.
 
-### E2: lasting looks and pops (3D)
-- Lasting: Blessing → a soft gold glow under the standee (a ground aura quad, `tint` 2); Blood 3+ → slow red drips (2-3 pooled particles);
-  Aim → a thin crosshair ring on the ground in front of the model; Black Heart armed → a dark red pulse at the chest; Acedia / Sin auras →
-  a faint coloured ring of the aura's radius while the model is selected.
-- Pops: when an effect appears or its count goes up, a 600 ms rising icon over the model ("+1 ✚", "+1 🩸", "AIM"); when it ends, the icon
-  fades. Driven by diffing `effects` between snapshots, so every way of gaining an effect gets one without new engine hooks.
-- 2D gets the same pops (Compose), not the lasting looks (the icons are enough on a flat map).
+### E2: pops, played once (2D and 3D)
+- No lasting look on the model in 3D (no glow, aura, drips or pulse): the icons (E1) carry the state between pops.
+- When an effect appears or its count goes up, one 600 ms pop over the model: a small icon that rises and fades ("+1 ✚", "+1 🩸", "AIM",
+  the Black Heart heart for a self-buff). When it ends or its count goes down, the icon fades once. Each change plays once and is not
+  repeated on later frames or snapshots.
+- Driven by diffing `effects` between snapshots, so every way of gaining an effect gets one without new engine hooks; an AI Black Heart cast
+  (seen only in the `Motion.Special` "Black Heart") gives its pop from that motion.
+- Same pops in 2D (Compose) and 3D (projected over the standee, as the icons are).
 
 ### E3: the unit panel
 - The unit panel's pills become the effect list: icon, label, count, how long it lasts ("until its next shot", "this Turn") and a tap for
@@ -117,7 +118,7 @@ or lost. The unit panel lists the same effects with their rule text.
 - Engine: `ProjectilesTest`, `StatusEffectsTest`; quick suite and the slow classes.
 - Phone (07, one section each): a rifle shot behind a wall is hidden by it; a burst fires its shots one after another; a grenade arcs and
   lands with a ring; a miss flies past and stops at the wall; spells fly as coloured orbs; after Raining Blood the targets show a drop icon
-  with 1; an Aim shows a crosshair until the shot; a Blessing shows a gold glow and its count; fps during a burst within ~10% of idle on the
+  with 1; an Aim shows a crosshair until the shot; a Blessing shows its icon and count and pops once; fps during a burst within ~10% of idle on the
   2 GB phone.
 
 ## Sizes
@@ -128,19 +129,19 @@ or lost. The unit panel lists the same effects with their rule text.
 | P2 2D timing parity (optional) | 0.25 |
 | E0 effect list + `ModelView.effects` + tests | 1 |
 | E1 icons in 2D and 3D, setting | 1 |
-| E2 lasting looks and pops | 1 |
+| E2 pops played once | 0.5 |
 | E3 unit panel list | 0.5 |
-About 6 days in all: APP-42 about 2.75, APP-43 about 3.5. Both `[THREAD]`; they share nothing but the pooled light, so they can run in
+About 5.5 days in all: APP-42 about 2.75, APP-43 about 3. Both `[THREAD]`; they share nothing but the pooled light, so they can run in
 parallel threads.
 
-## Open points for Christian
-- Which effects get a lasting look in 3D (E2) beyond Blessing, Blood, Aim and Black Heart: the list above is a proposal.
-- Whether the AI's armed Black Heart should be shown (the AI decides at the roll today, so there is nothing to show before it).
+## Decided by Christian (2026-12-13)
+- Effects play once as a pop; no lasting 3D look on models.
+- The AI's Black Heart is shown, small, as a self-buff pop when it arms and casts it.
 
 ## Proposed backlog items
 - **APP-42** [THREAD] (after APP-36; replaces the ranged and spell parts of APP-30 A2): 3D projectiles for firearms and spells:
   `play/Projectiles.kt` flight plans timed to `impactAt` (+ `ProjectilesTest`), misses that stop at walls, SCATTER landing point in the motion,
   pooled glowing billboards in Filament with impacts and a muzzle/blast light: `docs/plans/2026-12-13-3d-projectiles-and-status-effects.md`.
 - **APP-43** [THREAD] (also SIM): status effects on models: `play/StatusEffects.kt` and `ModelView.effects` (+ `StatusEffectsTest`), icons over
-  tokens and standees, lasting 3D looks for Blessing, Blood, Aim and Black Heart, gain/loss pops, the unit panel list: same plan.
+  tokens and standees, gain/loss pops played once (no lasting 3D look), the AI's Black Heart as a small self-buff pop, the unit panel list: same plan.
 - **APP-44** [PHONE] (for `07-phone-tests.md`): the phone checks above, after APP-42 and APP-43.
