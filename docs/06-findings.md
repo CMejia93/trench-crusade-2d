@@ -12,7 +12,7 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-45, BUILDER-17, SIM-22, RULES-6, MOVE-4, SCENARIOS-3, BUILD-12, TEST-3, DOCS-5.
+Next free: APP-48, BUILDER-17, SIM-22, RULES-6, MOVE-6, SCENARIOS-3, BUILD-12, TEST-3, DOCS-5.
 
 ## Findings
 - **SIM-17** [CODE] (PLAN-CHAIN, SIM-8 at 08b700a): Rapid Redeployment for a human does not offer the model's own cell (it is still standing there), and the AI's Infiltrator placement scores threat and safety but not objectives.
@@ -28,3 +28,8 @@ Next free: APP-45, BUILDER-17, SIM-22, RULES-6, MOVE-4, SCENARIOS-3, BUILD-12, T
 - **APP-41** [TEAM] (art) (PLAN-CHAIN, APP-36 at 7b9728e): the sprite generator writes the Pit Locust's death `gone` event on frame 12 of an 11-frame row (fixed in the imported JSON only); fix it in `tools/sprites/run96.py` before the next bake.
 - **APP-42** [THREAD] (Christian, PLAN-CHAIN thread, 2026-12-13): 3D projectiles for firearms and spells (shots and spell orbs that fly across the 3D table, hidden by walls, landing on `impactAt`). Plan: `docs/plans/2026-12-13-3d-projectiles-and-status-effects.md`.
 - **APP-43** [THREAD] (Christian, PLAN-CHAIN thread, 2026-12-13): show status effects on models (Aim, Blessing, Raining Blood, Black Heart and the rest) as icons and pops played once (no lasting 3D look; the AI's Black Heart shown as a small self-buff pop). Plan: same file. Phone check for both: APP-44.
+- **APP-45** [CODE] (Christian, PLAN-CHAIN thread, 2026-12-13): in 3D your own moves are cut to a straight 300 ms glide after the 250 ms beat (through walls, too fast); FLYING pops onto walls. Plan: `docs/plans/2026-12-13-movement-and-screen-fixes.md`.
+- **MOVE-4** [THREAD] (Christian, same date): a base must stand on the level holding more than half of it (Rulebook p.15), not the level under its centre (the Sorcerer on ledges); scan for similar refusals. Plan: same file.
+- **MOVE-5** [THREAD] (Christian, same date): ladders and rugged walls that non-flying models climb with no Risky roll (Rulebook p.19). Plan: same file.
+- **APP-46** [CODE] (Christian, same date): rotate the 3D camera with a two-finger twist or two-thumb drag. Plan: same file.
+- **APP-47** [CODE] (Christian, same date): the tactical HUD (APP-28) is built only as an off-by-default preview, so the screen-space fix "took no effect"; turn it on by default, then APP-28 H3-H7. Plan: same file.

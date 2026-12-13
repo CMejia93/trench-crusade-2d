@@ -1,0 +1,194 @@
+# Movement and screen fixes: 3D moves, standing on platforms, safe climbing, thumb rotation, screen space (plan)
+
+Written against commit 679b933 (2026-12-13), asked by Christian in the PLAN-CHAIN thread. No code changed. Five items, each can run on its own:
+**APP-45** (3D moves too fast and through walls), **MOVE-4** (standing on platforms), **MOVE-5** (safe climbing faces), **APP-46** (rotate the
+camera with the thumbs), **APP-47** (the screen-space layout that "took no effect").
+
+---
+
+## APP-45: in 3D, units move too fast and sometimes through walls
+
+### What happens (read on 679b933)
+- Your own Move, Dash, Retreat or Charge in 3D: `GameScreen.kt:124-135` waits only a 250 ms beat, then calls `s.skipFx` and sets `play = null`.
+  `HdBoardPane` then passes `fx = null`, and `TableRenderer.setMotion` calls `endPlay` (`TableRenderer.kt:144-149`), which replaces the rest of
+  the walk with a **straight 300 ms glide from where the standee is to where it ends** (`Glide`, `GLIDE_NS = 300 ms`, `footAt`). That glide
+  ignores the path: it cuts across corners and walls, and the whole move takes about 0.55 s whatever its length. That is both symptoms.
+  (APP-25 added the beat; APP-39 L2 kept it in 3D and made 2D play its path to the end, but 3D still glides.)
+- `Motion.Travel` time is by number of cells, not distance (`InteractiveSession.kt:710`); your own moves are `200 + 90 × cells` ms, so a
+  6-cell move is about 1 s at normal pace.
+- FLYING moves (the Sorcerer, Levitate): the trail is the straight line of cells (`planTo`, `flyFrom`), and the standee's height is the cell
+  under it (`TableSprites.standee`: `board.heightAt(cell)`), so it pops onto each wall and roof it passes over instead of flying over them.
+- Two-point Travels (an evade, a forced move, a Charge from a rule at `GameSpecials.kt:364`) are drawn as one straight line from start to end,
+  whatever the route.
+
+### Fix
+1. **3D keeps playing your move after the beat (`TableRenderer`, `HdBoard`).** The game still gets its next choice after 250 ms, but the
+   renderer keeps the `Play` until its own time ends instead of dropping it when `fx` becomes null: `setMotion(null)` marks the play
+   "detached" and `footAt` keeps posing along the path to t = 1; `endPlay` with its straight glide is used only when a *new* fx arrives
+   before the old one finished, and then it glides along the rest of the path (pose at t, t+..., 1) in 150 ms, not in a straight line. Same
+   idea as 2D (`delay(left - beat)`): the engine has already moved the model, so the next choice matches where it will stand.
+2. **Walking pace by distance (`InteractiveSession`).** Travel time = `distance in inches × msPerInch` with a floor: about 150 ms/" for your
+   own moves (6" ≈ 0.9 s), 260 ms/" for the AI (unchanged feel), Dash × 0.8, Charge × 0.9; distance from the path (diagonal steps 1.41").
+   `FxPose.alongPath` then spaces time by segment length, not by segment count, so a long straight run does not race.
+3. **Heights along the path (engine `play/FxPose.kt`, the A0 part APP-30 left).** `Pose.lift` follows the standing height between cells (a
+   1" step is a ramp, a climb rises straight up at the wall face, a jump arcs, a drop falls), so the standee no longer snaps up and down.
+   FLYING: the lift follows a **flight arc** at least 1" above the highest cell under the line, rising at the start and landing at the end.
+4. **Two-point Travels follow a route.** When a Travel has only start and end and the straight line crosses an Impassable cell, the pose
+   uses the engine's route (`planTo` over the movement search for that base, computed once when the fx is built and stored in `Motion.Travel.path`).
+   Engine change: every `Motion.Travel(..., listOf(a, b), ...)` site builds its path with a helper `travelPath(m, a, b)`.
+
+### Tests
+- `FxPoseTest`: a FLYING path over a 3" wall never has `lift` below the wall top + 1" while over it; a climb rises only at the wall face;
+  time along a path with one 4" segment and four 1" segments is shared 4:1:1:1:1; a two-point Travel across a wall has a path round it.
+- `TravelPaceTest` (engine): a 6" Move takes 0.8-1.0 s at normal pace for you, 1.4-1.7 s for the AI.
+- Phone (07): move round a wall corner in 3D: the standee walks the path, never through the wall, at the same pace as 2D; the Sorcerer
+  flies over a ruin instead of popping onto it.
+
+Size: 1.5 days. `[CODE]` for steps 1-2 (Claude Code on the PC, phone check right after), `[THREAD]` if done with 3-4.
+
+---
+
+## MOVE-4: a model cannot stand on a platform that holds more than half its base
+
+### The rule
+Rulebook p.15, Model Placement: a model can be set up "so that part of its base is ... in the air, as long as more than half of the model's
+base is on the battlefield or in terrain". So a base hanging over a ledge is legal when more than half of it is on the ledge.
+
+### What the engine does (`Geometry.place`, `Geometry.kt:171-193`)
+- The standing height is the height of **the cell under the base's centre**. A 50 mm base (the Sorcerer, 0.98" radius) whose centre is just
+  off a platform but with 60% of its area on it is placed at the *lower* height, and the platform cells under it are then a "sheer surface"
+  (more than 1" above): refused. With the centre on the platform and 40% off, it is accepted. So the test is "centre on the platform", not
+  "more than half on it".
+- Standing spots are a ¼" lattice inside the cell (`ClearanceMap.spots`); a spot whose centre is off the platform can never stand on it.
+- Pieces whose `Look` is not standable (crate stacks, wrecks, pillars, barrels: `Board.kt:24-27`) refuse any base whose centre is on them,
+  even flat-topped crate stacks and wrecks a large base could sit on.
+
+### Fix
+1. **Standing height = the level that carries more than half the base.** In `place`, compute the area of the base on each standing height
+   under it (`coverage`, already there); the base stands at the height `h` whose cells at `h` (or up to 1" below it, as today) hold more than
+   half of it. If no height does, refuse with "more than half in the air". The centre cell must still not be Impassable. Everything else
+   (no Impassable cell under the base, nothing more than 1" above `h` under it except trench walls, obstacles) stays as it is.
+2. `ModelView` and `TableSprites.standee` take the standing height from the engine (`Placement.height`, stored with `m.at`) instead of the
+   cell under the centre, so 2D and 3D draw the model on the ledge it stands on.
+3. **Similar cases: a scan.** A slow test `PlacementScanTest` runs over every table the game generates (each table template × a few seeds)
+   and every base size used by the data (25, 28, 32, 40, 50, 60 mm and the large ones) and lists every lattice spot where more than half of
+   the base is on one level and nothing Impassable is under it, but `place` says no, grouped by reason. The scan's list (expected: platform
+   edges, crate-stack and wreck tops, trench lips, 1" steps next to 3" walls) is checked by hand; each reason is either fixed by step 1 or
+   written in the plan's Outcome as intended (for example "a base reaching into a wall higher than it" stays refused).
+4. Decide with the scan: whether flat-topped `CRATE_STACK` and `WRECK` should be standable. The 2026-12-12 decision (MOVE-3) was "rubble only";
+   changing it needs Christian's OK, so the plan asks before step 4 is coded.
+5. Movement uses `ClearanceMap.canStop`, built from `place`, so the reach map and the drag ghost pick up the change with no other code.
+
+### Tests
+- `BasePlacementTest`: a 50 mm base with 60% on a 3" platform stands at 3"; with 40% on it, at the ground; a 25 mm base on a 1"-wide ledge
+  stands; a base touching a wall higher than its level is still refused; trench walls unchanged.
+- Re-run `MovementTest`, `DragSessionTest`, `SimTest` and the slow classes (placement feeds everything).
+- Phone: the Sorcerer lands on the ledge it could not stand on (Christian's case; send the table and spot if the scan does not find it).
+
+Size: 1-1.5 days. `[THREAD]` (engine-wide effect, needs the slow suite).
+
+---
+
+## MOVE-5: ledges and rugged walls that non-flying models climb safely
+
+### The rule
+Rulebook p.19, Climbing & Jumping: "ladders, ramps, ropes, stairs, and other devices meant for climbing ... are treated as Open terrain." So a
+wall face with a ladder, rungs or a rugged face is climbed with no Risky roll and no Fall; it still costs its height in movement, and the
+model must be able to stand at the top (Model Placement).
+
+### Today
+- A climb is any step of more than 1" (`GameMovement.kt:87`, `climbs`): it costs its height and takes a Risky roll (`stepRisk`). Ladders exist
+  only as 1"/2" step cells in two ruin pieces (`TerrainPieces.kt:109-125`), which work as stairs but take a cell of floor each.
+- No face of a wall can be marked climbable.
+
+### Design
+1. **Climbable faces on the board (engine `Board`).** A new `climbable: Set<Edge>` (an `Edge` is a pair of neighbouring cells, stored
+   both ways). `climbs(from, to)` stays true (it still costs the height), but `stepRisk` adds no Risky roll and `falls` is false across a
+   climbable edge (climbing down a ladder is not a fall). Jumps are unchanged.
+2. **Pieces get them (`TerrainPieces.kt`).** Each piece with a level of 2" or more gets at least one climbable face: the ruined buildings and
+   L-ruins a ladder on an outer wall, raised ground a rugged slope face, wrecks and crate stacks (if MOVE-4 makes them standable) a ladder
+   side. The table generator keeps the rule "every raised level can be reached without a Risky roll" (a check in `MapGeneratorTest`).
+3. **Drawing.** 2D: rungs drawn on the edge (`Board.kt` terrain pass). 3D: a ladder or rugged-stone quad on the wall face
+   (`TableRenderer` terrain mesh, same atlas as the walls; a generated texture, no new art needed).
+4. **The AI** already plans by `stepCost` and `stepRisk`, so it starts using ladders for free; check its route choice in a test.
+5. The route shown while dragging marks a climbable face with a ladder icon instead of the Risky die.
+
+### Tests
+- `ClimbTest`: a 3" climb over a climbable edge costs 3" and makes no Risky roll; down it, no Falling roll; the same wall elsewhere still
+  needs the roll; a model without the movement to clear it cannot start it (Rulebook p.19); FLYING models unaffected.
+- `MapGeneratorTest`: every generated table has a safe way up to each level of 2" or more.
+- Phone: a Trench Pilgrim walks up a ruin's ladder with no roll; the ladder is visible in 2D and 3D.
+
+Size: 1.5-2 days. `[THREAD]`.
+
+---
+
+## APP-46: rotate the 3D camera with the thumbs
+
+### Today
+`HdBoard.kt:189-193` uses `detectTransformGestures { _, pan, zoom, _ -> ... }`: the fourth value, the **rotation** of a two-finger gesture,
+is ignored. Turning is only the ⟲ ⟳ buttons on the right (45° steps, `TableCamera.turned`, with a 300 ms swing on `spinDeg`).
+
+### Design
+1. **Two-finger twist turns the table.** Use the rotation delta: while the fingers are down, the camera yaw follows the twist freely
+   (`spinDeg` accumulates); when they lift, it swings to the nearest 45° step (the existing 300 ms swing), so the 45° views and the compass
+   stay as they are. A twist smaller than 12° snaps back (no accidental turns while pinching to zoom).
+2. **Two-thumb drag.** Two fingers moving sideways together (both near the bottom corners, the usual landscape grip) turn the table too:
+   horizontal movement of the pair's midpoint turns, vertical movement pans (as today). Both gestures live in one `awaitEachGesture` handler
+   so a pinch, a twist and a pan cannot fight.
+3. **Optional thumb buttons:** an Options switch "Turn buttons at the thumbs" moves ⟲ ⟳ to the bottom left and right corners of the map.
+4. Engine part (`TableCamera`, pure, tested): `twisted(deg)` and `settled()` (nearest step and its remaining spin) with `TableCameraTest`
+   cases (in `TableViewTest`): 30° twist then release → one step; 10° → back; 100° → two steps; yaw wraps past 360°.
+
+Size: 0.5-0.75 day. `[CODE]`: Claude Code on the PC with live phone testing (a gesture needs the hand on the phone).
+
+---
+
+## APP-47: the UI still takes too much screen space
+
+### Why the earlier plan "took no effect"
+The plan is APP-28 (`docs/plans/2026-12-12-contextual-unit-hud.md`, tactical HUD). Only its **H1** is built (af3c290), and it is behind
+**Options > "Tactical HUD (preview)", off by default** (`Settings.kt:33`, `Options.kt:108`). With it off, the game is the old layout: the left
+`Sidebar` (0.21 × width, 224-272 dp) and the right `LogPanel` (0.16 × width, 176-224 dp), about half the width on an 800 dp phone, which is
+what Christian's screenshot of 2026-12-13 shows. H2-H7 (action bar, prompt sheet and target card, roster rail and roll toast, portrait,
+removing the old layout) were never done.
+
+### Plan
+1. **Now (small):** turn the tactical HUD on by default and keep the switch for one more release as "Classic panels" (off), so the map fills
+   the screen at once. Check the H1 drawer covers every prompt (it shows today's game panel, so nothing is lost).
+2. **Then APP-28 H3-H7 in its plan's order** (action bar, prompt sheet and target card, roster rail and roll toast, portrait, remove the old
+   layout and the switch). These are already planned and in 03 as APP-28; APP-47 only adds step 1 and the order.
+3. **Right panel while H5 is pending:** in the HUD, the roll cards (the right panel in the screenshot) become a toast that shows the last roll
+   for 3 s and a ≡ button for the history, instead of a fixed column.
+4. Size target from the HUD plan: the map at least 85% of the width in landscape while you act, 100% while the AI plays.
+
+### Tests
+- Robolectric smoke test (BUILD-7's job): the game screen opens with the HUD on by default and the map's width is the screen's width.
+- Phone: the screenshot's moment (an enemy Risky Dash with Blood Markers to spend) shows the prompt in the drawer and the map full width.
+
+Size: step 1, 0.25 day (`[CODE]`, Claude Code on the PC); steps 2-3 are APP-28's remaining 3-4 days (`[THREAD]`).
+
+---
+
+## Order and where to run
+| Item | Size | Where |
+|---|---|---|
+| APP-47 step 1 (HUD on by default) | 0.25 d | Claude Code on the PC: one switch, check on the phone at once |
+| APP-45 steps 1-2 (3D keeps the path, pace by distance) | 0.5 d | Claude Code on the PC: needs the phone to judge the pace |
+| APP-46 thumb rotation | 0.5-0.75 d | Claude Code on the PC: gesture work needs the hand on the phone |
+| MOVE-4 standing on platforms | 1-1.5 d | new thread: engine-wide, slow suite |
+| MOVE-5 safe climbing faces | 1.5-2 d | new thread, after MOVE-4 (both touch placement and pieces) |
+| APP-45 steps 3-4 (heights, flight arc, routes) | 1 d | same thread as APP-30's remaining phases |
+| APP-47 steps 2-3 (APP-28 H3-H7) | 3-4 d | new thread (APP-28) |
+
+## Proposed backlog items
+- **APP-45** [CODE] (bug; then THREAD for steps 3-4): 3D moves follow their path to the end instead of a straight 300 ms glide after the
+  250 ms beat; walking pace by distance; heights and flight arcs along the path; two-point Travels routed round walls.
+- **MOVE-4** [THREAD] (also SIM): a base stands on the level that holds more than half of it (Rulebook p.15), not the level under its
+  centre; `PlacementScanTest` lists every similar refusal on the generated tables; crate-stack and wreck tops need Christian's OK.
+- **MOVE-5** [THREAD] (also SIM, after MOVE-4): climbable faces (ladders, rugged walls; Rulebook p.19 Open terrain): no Risky roll, no
+  Fall, still cost their height; every raised level reachable safely; drawn in 2D and 3D.
+- **APP-46** [CODE]: two-finger twist and two-thumb drag turn the 3D camera, settling on 45° steps; optional turn buttons at the thumbs.
+- **APP-47** [CODE] (then APP-28): tactical HUD on by default (the earlier plan was built only as an off-by-default preview), then
+  APP-28 H3-H7; roll cards as a toast.
+- Plan: `docs/plans/2026-12-13-movement-and-screen-fixes.md`.
