@@ -43,6 +43,13 @@ One working tree at a time on the PC (01): run the steps in rank order. Steps 4 
 | 8 | HELD on the Troop Flag may make a saved warband show a "both hands are full" error. | Yes, add the printed tag. |
 | - | SIM-20: plan a campaign mode now? | No; keep flagged and grouped (BUILD-1's step). |
 
+## Decided by Christian (2026-12-13): all recommended answers taken
+- Step 2: yes, edit `01-conventions.md` line 70 (wording in the plans, P0 d). If the uncommitted `app/build.gradle.kts` on the PC is the old test-dependency copy, restore it; if it is new work, ask first.
+- Step 3: yes, install Python 3.12 on the PC (`winget install Python.Python.3.12`, Christian does it before starting the step); yes to the 01 sentence about running `tools/build_calculator.py` after a data change (CI fails otherwise).
+- Step 5: the SIM-18 card ("Use" / "Keep it" with the chances shown) is approved.
+- Step 8: yes, add the printed HELD tag to the Troop Flag (SIM-21 starts as soon as step 2 is done; no further question).
+- SIM-20: no campaign mode for now; keep the rules flagged and grouped under one CAMPAIGN heading (BUILD-1's step); stays in 06.
+
 ## Starter blocks
 
 Each block is pasted as the first message of a new conversation inside this project, after the usual PC prep in 04 (commit your changes, double-click `check-watch.bat`). Conversation names carry the lane prefix.
@@ -68,7 +75,7 @@ Read 01-conventions.md and 03-backlog.md. Do the Session setup in 01-conventions
 ### Step 7: `UI: 3D projectiles (APP-42)` (parallel with step 6)
 Read 01-conventions.md and 03-backlog.md. Do the Session setup in 01-conventions.md (touches `app/`). Task: APP-42 from `docs/plans/2026-12-13-3d-projectiles-and-status-effects.md`, P0 to P1 (P2 optional). APP-41 is done: launch shots on the sprite `fire` event frame. It replaces the ranged and spell part of APP-30 A2 in 03. Quick suite, app compile, commit and deliver; tell me the frame rate you could and could not check. Phone test APP-44 (projectile half) into 07. Write 02, 03 and 07 once.
 
-### Step 8: `Builder: Troop Flag HELD tag (SIM-21)` (only after I answer yes)
+### Step 8: `Builder: Troop Flag HELD tag (SIM-21)` (approved 2026-12-13)
 Read 01-conventions.md and 03-backlog.md. Do the Session setup in 01-conventions.md (touches `app/` only for the saved-warband check). Task: plan section P5. Add HELD to `troop-flag`; run the five test classes the plan names plus `CourtBuilderTest`; show me every test that changes and why before editing a test. Check what the Builder does with a saved warband that now fails validation (it must show the error, not delete). Quick suite and the slow classes, commit and deliver. Write 03 once.
 
 ## Done means (the whole chain)
