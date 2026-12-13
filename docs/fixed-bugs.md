@@ -58,3 +58,7 @@ The Builder, the lobby filters and dropdowns and the Quick match briefing showed
 ## APP-27: unit status repeated in five places
 
 The banner over the actions, the pick-a-unit cards, the units list, the unit sheet and the 2D tokens all showed Down, Tough, Blood, Sin and Blessing. Now the unit sheet is the one place: it also lists this Activation's Stood up / Moved / Dashed / Shot / Fought for the active unit; the banner keeps the name and "Can dash"; cards and the units list only dim a Down or acted unit, and a unit tapped in the ☗ list opens its sheet (portrait has no right panel). 2D marker pips are behind Options > "Marker pips on the map", off by default; the Down arrow stays. H2 of the contextual HUD plan.
+
+## SIM-10: no session API for point-targeted ACTIONs; Rend the World only at enemies
+
+A human player had no way to ask the session for a BLAST shot at a point, and Rend the World (Court, Wrath p.38) was offered only at enemy positions although the book allows any point in Line of Sight within 12". `InteractiveSession` now has `pointWeapons()`, `previewPoint(id, at, sin)` (legal or the reason, long range, hit chance, the area and its odds, the action to send) and `shootPoint`; the PickAction prompt and Undo replay accept point shots and Rend the World at a point, checked by `canShootPoint` / `canRendAt` as `applyAction` checks them. Points are cell centres. Tests: `RendAtPointTest`, `PointTargetSessionTest`.

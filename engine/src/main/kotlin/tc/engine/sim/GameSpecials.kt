@@ -112,6 +112,40 @@ private fun GameState.undoTargets(m: ModelState): List<Pos> =
         pc.filter { toCell(m, it) <= 12 + Geometry.EPS && seesPoint(m, it) }.minWithOrNull(compareBy({ toCell(m, it) }, { it.y }, { it.x }))
     }.sortedWith(compareBy({ toCell(m, it) }, { it.y }, { it.x })).take(8)
 
+/** The Rend the World ACTION is open to `m` now (Spear of Apollyon, Wrath p.38): instead of a Fight ACTION, with Sin Markers on the warband to remove. */
+fun GameState.canRend(m: ModelState): Boolean =
+    !act.fought && !act.shotNonAssault && m.status == Status.ACTIVE && data.weaponsOf(m.def).any { it.id == "spear-of-apollyon" } && friendlySin(m) > 0
+
+/**
+ * Why the active model `m` cannot take Rend the World at the point `at` (null when it can). Court p.38: "a straight line 1mm wide and up to 12" long
+ * from the model ... to a point on the battlefield, on a terrain piece or a model's base that is also in its Line of Sight". A point is a cell centre;
+ * a model standing there is seen as a model. SIM-10.
+ */
+fun GameState.rendReason(m: ModelState, at: Pos): String? {
+    if (m.id != active?.id || !canRend(m)) return "Rend the World cannot be taken now"
+    if (!board.inBounds(at)) return "off the table"
+    if (at == m.pos) return "the model's own position"
+    val there = models.firstOrNull { it.onTable && it.alive && it.id != m.id && it.pos == at }
+    if (there != null) {
+        if (!within(m, there, 12)) return "out of range (more than 12\")"
+        if (!sees(m, there)) return "no Line of Sight"
+        return null
+    }
+    if (toPoint(m, at) > 12 + Geometry.EPS) return "out of range (more than 12\")"
+    if (!seesPoint(m, at)) return "no Line of Sight"
+    return null
+}
+
+/** Whether Rend the World with `n` Sin Markers at `at` is legal now ([rendReason]; 1 to the Sin on the warband, the models touched and 6). */
+fun GameState.canRendAt(m: ModelState, at: Pos, n: Int): Boolean =
+    rendReason(m, at) == null && n in 1..minOf(friendlySin(m), lineTouches(m, at).size, 6)
+
+/** The Rend the World ACTION at `at` with `n` Sin Markers, as [legalActions] lists it when an enemy stands there. */
+fun GameState.rendAction(m: ModelState, at: Pos, n: Int): Action.Cast {
+    val e = enemiesOf(m).firstOrNull { it.onTable && it.alive && it.pos == at }
+    return Action.Cast("rend-the-world", e?.id ?: -1, 0, "${at.x},${at.y}:$n")
+}
+
 /** Sin Markers on the friendly models (Rend the World takes them from any of them). */
 fun GameState.friendlySin(m: ModelState) = models.filter { it.side == m.side && it.onTable && it.alive }.sumOf { it.sin }
 
@@ -148,8 +182,9 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
         for (e in enemiesOf(m).filter { it.id != m.avoidId && within(m, it, HELLFIRE_SPIT.range!!) && sees(m, it) }) out += Action.Cast("hellfire-spit", e.id, 0)
     // Iscariot's Rope (Sloth, p.41): Unsummon, between ACTIONS.
     if (m.status != Status.OUT && "iscariots-rope" !in m.usedUp && data.gearOf(m.def).any { it.id == "iscariots-rope" }) out += Action.Cast("unsummon", -1, 0)
-    // Spear of Apollyon (Wrath, p.38): Rend the World ACTION instead of a Fight ACTION, at an enemy in Line of Sight within 12".
-    if (!act.fought && !act.shotNonAssault && m.status == Status.ACTIVE && data.weaponsOf(m.def).any { it.id == "spear-of-apollyon" } && friendlySin(m) > 0) {
+    // Spear of Apollyon (Wrath, p.38): Rend the World ACTION instead of a Fight ACTION, at an enemy in Line of Sight within 12" (listed for the AI and the
+    // action list; any other point is checked by canRendAt, SIM-10).
+    if (canRend(m)) {
         val sin = friendlySin(m)
         for (e in enemiesOf(m).filter { within(m, it, 12) && sees(m, it) })
             for (n in 1..minOf(sin, lineTouches(m, e.pos).size, 6)) out += Action.Cast("rend-the-world", e.id, 0, "${e.pos.x},${e.pos.y}:$n")

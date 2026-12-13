@@ -72,6 +72,18 @@ import tc.engine.sim.spellBlood
 import tc.engine.sim.spellUnits
 import tc.engine.sim.weaponArea
 import tc.engine.sim.willEvade
+import tc.engine.sim.pointBlast
+import tc.engine.sim.canShootPoint
+import tc.engine.sim.pointContext
+import tc.engine.sim.pointArea
+import tc.engine.sim.canRend
+import tc.engine.sim.rendReason
+import tc.engine.sim.canRendAt
+import tc.engine.sim.rendAction
+import tc.engine.sim.friendlySin
+import tc.engine.sim.lineTouches
+import tc.engine.sim.isRendAtPoint
+import tc.engine.sim.legalActions
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -104,6 +116,19 @@ data class Option(
  * It is the same test the attacks use (`GameState.inCover` || `coverKeyword`, the Resolver's `targetInCover`).
  */
 data class CoverMark(val otherId: Int, val sees: Boolean, val inCover: Boolean, val keyword: Boolean)
+
+/**
+ * SIM-10: an ACTION the active model can aim at a point on the battlefield now. [id] is the weapon id for a BLAST shot that is not a Grenade (Rulebook
+ * p.24), or "rend-the-world" (Court, Wrath p.38). [range] in inches; [maxSin] the Sin Markers Rend the World may remove (0 for a shot).
+ */
+data class PointAction(val id: String, val name: String, val rend: Boolean, val range: Int?, val maxSin: Int = 0)
+
+/**
+ * SIM-10: what aiming [PointAction] at a cell centre would do. [reason] says why it is not legal (null when it is); [longRange] for a shot beyond half
+ * its range; [hit] the chance the shot hits (null for Rend the World, which has no roll); [area] the cells and models it would catch with their odds;
+ * [action] the action to send when legal.
+ */
+data class PointPreview(val legal: Boolean, val reason: String?, val longRange: Boolean = false, val hit: Double? = null, val area: AreaView? = null, val action: Action? = null)
 
 /** One model caught by an [AreaView]: why, and its chance to be hit, taken Down or worse, and taken Out of Action (0..1). */
 data class AreaRow(val id: Int, val name: String, val mine: Boolean, val role: String, val hit: Double, val down: Double, val out: Double, val note: String = "", val tough: Boolean = false, val target: Boolean = false)
@@ -637,6 +662,57 @@ class InteractiveSession(
             t.id to CoverMark(a.id, true, kw || g.inCover(a, t), kw)
         }
 
+    // ---------- point-targeted ACTIONs (SIM-10; the app's tap-a-point mode, APP-6, and Eye view, APP-13) ----------
+
+    /** The active model's ACTIONs that can target a point now (empty unless a PickAction prompt for your model is open). */
+    fun pointWeapons(): List<PointAction> {
+        val p = prompt as? Prompt.PickAction ?: return emptyList()
+        val g = state; val m = g.active ?: return emptyList()
+        if (m.id != p.active.id) return emptyList()
+        val legal = g.legalActions()
+        val shots = legal.filterIsInstance<Action.Shoot>().filter { it.mode == "" }.map { it.weaponId }.distinct().mapNotNull { wid ->
+            val w = g.data.weaponsOf(m.def).firstOrNull { it.id == wid } ?: g.data.weapon(wid)
+            if (g.pointBlast(w)) PointAction(w.id, w.name, false, w.range) else null
+        }
+        // a Ranged BLAST weapon with no enemy in range or sight still has no Shoot in the list, so it is not offered (canShootPoint needs one too)
+        val rend = if (g.canRend(m)) listOf(PointAction("rend-the-world", "Rend the World", true, 12, minOf(g.friendlySin(m), 6))) else emptyList()
+        return shots + rend
+    }
+
+    /** What aiming [id] (a [PointAction.id]) at the cell [at] would do; [sin] is the Sin Markers to remove for Rend the World. Call it at a PickAction prompt. */
+    fun previewPoint(id: String, at: Pos, sin: Int = 1): PointPreview {
+        val g = state; val m = g.active ?: return PointPreview(false, "no model is acting")
+        if (id == "rend-the-world") {
+            g.rendReason(m, at)?.let { return PointPreview(false, it) }
+            val touched = g.lineTouches(m, at).size
+            val n = sin.coerceIn(1, minOf(g.friendlySin(m), touched, 6).coerceAtLeast(1))
+            if (!g.canRendAt(m, at, n)) return PointPreview(false, "no Sin Marker to remove")
+            val a = g.rendAction(m, at, n)
+            return PointPreview(true, null, area = g.castArea(m, a)?.let { areaView(g, m, null, it, cast = a) }, action = a)
+        }
+        val w = g.data.weaponsOf(m.def).firstOrNull { it.id == id } ?: return PointPreview(false, "the model has no such weapon")
+        val reason = when {
+            !g.pointBlast(w) -> "${w.name} cannot target a point"
+            g.legalActions().none { it is Action.Shoot && it.weaponId == w.id && it.mode == "" } -> "${w.name} cannot shoot now"
+            !g.board.inBounds(at) -> "off the table"
+            g.board.at(at) == tc.engine.sim.Terrain.WALL -> "a wall"
+            g.models.any { it.onTable && it.pos == at } -> "a model stands there: target the model"
+            w.range != null && g.toPoint(m, at) > w.range + Geometry.EPS -> "out of range (${w.range}\")"
+            !g.seesPoint(m, at) -> "no Line of Sight"
+            else -> null
+        }
+        if (reason != null || !g.canShootPoint(m, w, at)) return PointPreview(false, reason ?: "cannot shoot there")
+        val long = w.range != null && g.toPoint(m, at) * 2 > w.range
+        val hit = g.cache.get(g.pointContext(m, w, at)).second.pHit.toDouble()
+        return PointPreview(true, null, long, hit, areaView(g, m, w, g.pointArea(m, w, at)), Action.Shoot(-1, w.id, at = at))
+    }
+
+    /** Takes [id] at [at] when [previewPoint] finds it legal (the same action the map would send); false otherwise. */
+    fun shootPoint(id: String, at: Pos, sin: Int = 1): Boolean {
+        val a = previewPoint(id, at, sin).action ?: return false
+        act(a); return true
+    }
+
     /** What `m` could do from where it stands. Only valid while a PickModel prompt is open (the game thread is paused). */
     fun preview(m: ModelState): Preview {
         val g = state
@@ -703,6 +779,12 @@ class InteractiveSession(
         try {
             while (true) { val a = answers.take(); if (valid(a)) { steps.add(Step(toStep(a), blessNext, askBlessing, p is Prompt.Deploy || p is Prompt.PickModel || p is Prompt.PickAction, blackHeartNext)); return a } }
         } catch (e: InterruptedException) { throw Stop() }
+    }
+
+    /** A point shot or Rend the World at a point (SIM-10): legal by the engine's own checks, as `applyAction` makes them. */
+    private fun pointLegal(g: GameState, m: ModelState, a: Action): Boolean = when {
+        a is Action.Shoot && a.at != null -> (g.data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId })?.let { g.canShootPoint(m, it, a.at) } ?: false
+        else -> g.isRendAtPoint(m, a)
     }
 
     private fun toStep(a: Any): Any = when (a) {
@@ -968,7 +1050,7 @@ class InteractiveSession(
             // ACTIONs and roll rules of this model that the simulator does not play: listed with "not simulated" instead of numbers (they cannot be taken)
             val casts = legal.filterIsInstance<Action.Cast>().map { castView(g, m, it) } +
                 g.notSimulatedRolls(m).map { (name, text) -> CastView(Action.Cast("not-simulated:$name", -1, 0), name, 0, notSimulated = text) }
-            return ask(Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m))) { it is Action && it in legal } as Action
+            return ask(Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m))) { it is Action && (it in legal || pointLegal(g, m, it)) } as Action
         }
 
         override fun spendOnAttackRoll(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack): Int =
