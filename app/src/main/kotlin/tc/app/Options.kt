@@ -68,6 +68,7 @@ fun OptionsScreen(onBack: () -> Unit) {
     var hud by remember { mutableStateOf(Settings.hudLayout) }
     var bloodAsk by remember { mutableStateOf(Settings.askBloodOnTests) }
     var evadeAsk by remember { mutableStateOf(Settings.askEvade) }
+    var timingsShow by remember { mutableStateOf(Settings.showTimings) }
     var suffering by remember { mutableStateOf(Settings.suffering) }
     var awake by remember { mutableStateOf(Settings.keepAwake) }
     var immersive by remember { mutableStateOf(Settings.immersive) }
@@ -93,6 +94,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             SwitchRow("Ask before spending Blessing Markers", "A prompt before each Success Roll of a model that holds Blessing Markers. Off: only the markers you set aside are spent.", ask) { ask = it; Settings.setAskBlessing(it) }
             SwitchRow("Ask before enemy Success Rolls", "A window to spend an enemy's Blood Markers (-1 DICE each) before its Dashes, climbs and other Success Rolls that do not attack a model. Off: you only get the choice when you are attacked.", bloodAsk) { bloodAsk = it; Settings.setAskBloodOnTests(it) }
             SwitchRow("Ask me about Skirmisher evades", "When the enemy charges one of your SKIRMISHER models, choose whether it evades and where, with the charger's chance both ways. Off: the automatic choice.", evadeAsk) { evadeAsk = it; Settings.setAskEvade(it) }
+            SwitchRow("Show timings", "Under the map: how long the last action took, from your tap to the token moving and to your next choice (for finding lag).", timingsShow) { timingsShow = it; Settings.setShowTimings(it) }
             ChoiceRow("Charging round the target", "When a charge reaches its target with movement to spare, it may carry on round the target to finish near other enemies.") {
                 listOf("Ask me" to WrapMode.ASK, "Automatic" to WrapMode.AUTO, "Never" to WrapMode.NEVER).forEach { (l, v) -> Chip(l, wrap == v, { wrap = v; Settings.setChargeWrap(v) }) }
             }
@@ -132,7 +134,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             }
             TacticalButton("Reset all options", {
                 Settings.resetAll(ctx)
-                pace = Settings.pace; endPause = Settings.endPauseMs; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; hud = Settings.hudLayout
+                pace = Settings.pace; endPause = Settings.endPauseMs; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; timingsShow = Settings.showTimings; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; hud = Settings.hudLayout
                 awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
                 style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
             }, Modifier.fillMaxWidth(), filled = false)

@@ -35,6 +35,8 @@ object Settings {
     /** A window to spend an enemy's Blood Markers before its Success Rolls that do not target a model. */
     var askBloodOnTests = true; private set
     var askEvade = true; private set
+    /** APP-39: show the last action's timings under the map's top bar. */
+    var showTimings = false; private set
     var suffering = SufferingMode.ASK; private set
     /** The wait after an Activation ends so its reason can be read, in ms (0 off, 500, 1000, 2000). Display only: it changes nothing in the game. */
     var endPauseMs = 1000; private set
@@ -62,6 +64,7 @@ object Settings {
         hudLayout = sp.getBoolean("hudLayout", false)
         askBloodOnTests = sp.getBoolean("askBloodOnTests", true)
         askEvade = sp.getBoolean("askEvade", true)
+        showTimings = sp.getBoolean("showTimings", false)
         endPauseMs = sp.getInt("endPauseMs", 1000).takeIf { it in END_PAUSES } ?: 1000
         suffering = runCatching { SufferingMode.valueOf(sp.getString("suffering", "ASK") ?: "ASK") }.getOrDefault(SufferingMode.ASK)
         keepAwake = sp.getBoolean("keepAwake", true)
@@ -78,6 +81,7 @@ object Settings {
     fun setAskBlessing(v: Boolean) { askBlessing = v; p()?.edit()?.putBoolean("askBlessing", v)?.apply() }
     fun setChargeWrap(v: WrapMode) { chargeWrap = v; p()?.edit()?.putString("chargeWrap", v.name)?.apply() }
     fun setSuffering(v: SufferingMode) { suffering = v; p()?.edit()?.putString("suffering", v.name)?.apply() }
+    fun setShowTimings(v: Boolean) { showTimings = v; p()?.edit()?.putBoolean("showTimings", v)?.apply() }
     fun setAskEvade(v: Boolean) { askEvade = v; p()?.edit()?.putBoolean("askEvade", v)?.apply() }
     fun setAskBloodOnTests(v: Boolean) { askBloodOnTests = v; p()?.edit()?.putBoolean("askBloodOnTests", v)?.apply() }
     fun setConfirmLeave(v: Boolean) { confirmLeave = v; p()?.edit()?.putBoolean("confirmLeave", v)?.apply() }

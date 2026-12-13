@@ -415,3 +415,9 @@ From: the SIM-16 S2 commit.
 1. Charge an AI Azeb with Light Skirmishers that is clear of your models. Expect: the caption reads "Reaction (SKIRMISHER evade): ... evades N"", the token is labelled EVADE, your buttons stay (no AI turn screen), then your charge goes on.
 2. Retreat from an AI model in melee. Expect: "Reaction (free strike): ..." and the turn stays yours.
 
+### APP-39 (L1): measure the lag
+From: the APP-39 L1 commit.
+1. Options > Show timings on. Play a game in 2D and Dash 6" with one of your models. Expect: a line at the bottom left of the map such as "Dash: moves after N ms · animation waits N ms · N snapshots N ms · next choice after N ms (built in N ms)". Send Christian's numbers for a Dash, a Move and a Shoot to the thread (they decide whether L3-L5 are needed).
+2. Repeat in 3D.
+3. (L2) In 2D, Dash 6". Expect: the token starts within about a quarter second of the tap and walks about a second; the shoot and charge targets appear while it walks; no Dash area is left behind. The AI's moves still play at their slower pace.
+

@@ -119,12 +119,19 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // The animation is consumed when it ends: a board created later (the 2D/3D switch) gets no fx and replays nothing.
     // In 3D the human's own move, dash, retreat or charge plays only a beat (its standee starts walking, then glides the rest of the way)
     // and the game's wait is cut short: the next prompt, with the movement left, arrives at once (APP-25; kept with APP-30's animations).
+    // APP-39 L2: in 2D too the game no longer waits out your own move, dash, retreat, charge, shot, blow or ACTION: after a beat the next
+    // choice is built while the 2D animation plays to its end (the engine has already moved the model, so the new choice matches where it stands).
+    // The AI's actions and its reactions during your turn keep their full wait so they can be followed.
     LaunchedEffect(play) {
         val p = play ?: return@LaunchedEffect
         val left = (p.fx.ms - (android.os.SystemClock.uptimeMillis() - p.startedAt)).coerceAtLeast(0)
-        val skip = hd && !p.fx.byAi && p.fx.motion is tc.engine.sim.Motion.Travel
-        kotlinx.coroutines.delay(if (skip) minOf(250L, left) else left)
-        if (play === p) { if (skip) s.skipFx(p.fx.id); play = null }
+        val own = !p.fx.byAi && !p.fx.reaction && p.fx.motion !is tc.engine.sim.Motion.Activate
+        val skip = own && (!hd || p.fx.motion is tc.engine.sim.Motion.Travel)
+        val beat = minOf(250L, left.toLong())
+        kotlinx.coroutines.delay(if (skip) beat else left.toLong())
+        if (skip) s.skipFx(p.fx.id)
+        if (skip && !hd) kotlinx.coroutines.delay(left - beat)   // 2D: the token finishes its path while you already have the next choice
+        if (play === p) play = null
     }
     var unitsSel by remember { mutableStateOf<Int?>(null) }
     var sinPick by remember { mutableStateOf<Map<Int, Int>>(emptyMap()) }       // Sin Markers the player has chosen to pay, by model id
@@ -455,6 +462,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val mapWithOverlays: @Composable (Modifier) -> Unit = { mod ->
             Box(mod) {
                 board(Modifier.fillMaxSize())
+                if (Settings.showTimings) s.timings.peekLast()?.let { t ->
+                    Text(t.text(), color = P.bone, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
+                        .background(P.iron.copy(alpha = 0.85f)).padding(horizontal = 6.dp, vertical = 3.dp))
+                }
                 // the 3D switch and the view's turn buttons sit on the map itself: the sidebar's button row is too narrow on a phone
                 Column(Modifier.align(Alignment.TopEnd).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
                     // locked while an action plays: dimmed, a ring shows the time left, and a tap queues the switch (⏳) for when it ends

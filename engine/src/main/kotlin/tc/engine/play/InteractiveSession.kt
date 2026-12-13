@@ -218,6 +218,16 @@ data class CastView(
 )
 
 /** One animation the UI should play. `ms` is how long the game thread waits for it; `text` is a caption for the opponent's actions. */
+/**
+ * APP-39 L1: where the time goes after you answer with an action (milliseconds, on the game thread): until the first motion starts, waiting out
+ * animations, building view snapshots, and until the next choice is published (of which [promptBuild] is building that choice).
+ */
+class ActionTiming(val action: String) {
+    var toFirstMotion = -1L; var waits = 0L; var snapshotNanos = 0L; var snapshotCount = 0; var toNextPrompt = -1L; var promptBuild = -1L
+    val snapshots get() = snapshotNanos / 1_000_000.0
+    fun text() = "$action: moves after ${toFirstMotion.coerceAtLeast(0)} ms · animation waits $waits ms · $snapshotCount snapshots ${"%.1f".format(snapshots)} ms · next choice after $toNextPrompt ms (built in $promptBuild ms)"
+}
+
 /** [reaction]: the opponent's model acts during your Activation because a rule lets it (SIM-16): shown as a reaction, not as the opponent's turn. */
 data class Fx(val id: Int, val motion: tc.engine.sim.Motion, val ms: Int, val byAi: Boolean, val text: String, val reaction: Boolean = false)
 
@@ -400,6 +410,11 @@ class InteractiveSession(
     val pausing: Boolean get() = pauseLatch != null
     /** Animation and pause length multiplier: 1 normal, 0.5 fast, 0 none. */
     @Volatile var pace = 1.0
+    /** APP-39: the last 20 actions' timings, newest last ([ActionTiming]); always kept, cheap (a few clock reads per action). */
+    val timings = java.util.concurrent.ConcurrentLinkedDeque<ActionTiming>()
+    private var timing: ActionTiming? = null
+    private var answeredAt = 0L
+    private fun msSince(t: Long) = (System.nanoTime() - t) / 1_000_000
     /** What happens when a charge of yours could carry on round its target (see [Prompt.ChargeWrap]). Only matters when the session prompts at all. */
     @Volatile var chargeWrapMode = WrapMode.ASK
     /** Offer a window to spend an enemy's Blood Markers before its Success Rolls that do not target a model (needs the session to prompt at all). */
@@ -664,11 +679,13 @@ class InteractiveSession(
         } + "): " + plain
         if (m !is tc.engine.sim.Motion.Activate) historyLog.add(HistoryEntry(g.turn, m.actor, text.substringAfter(nm(m.actor)).removePrefix(":").trim().ifEmpty { text }))
         if (replaying) return
+        timing?.let { if (it.toFirstMotion < 0) it.toFirstMotion = msSince(answeredAt) }
         val l = fxListener ?: return
         // The opponent's actions are held longer so each one can be followed.
         val base = when (m) {
             is tc.engine.sim.Motion.Activate -> if (byAi) 1800 else 0
-            is tc.engine.sim.Motion.Travel -> (if (byAi) 700 + 260 * (m.path.size - 1).coerceAtMost(10) else 300 + 140 * (m.path.size - 1).coerceAtMost(10))
+            // APP-39 L2: your own moves at walking pace (about 0.9 s for 6"); the screen cuts the game's wait short and plays it out while the next choice is built
+            is tc.engine.sim.Motion.Travel -> (if (byAi) 700 + 260 * (m.path.size - 1).coerceAtMost(10) else 200 + 90 * (m.path.size - 1).coerceAtMost(10))
             is tc.engine.sim.Motion.Strike -> if (byAi) 2400 else if (m.ranged) 1100 else 950
             is tc.engine.sim.Motion.Special -> if (byAi) 1900 else 900
         }
@@ -681,7 +698,8 @@ class InteractiveSession(
         val latch = java.util.concurrent.CountDownLatch(1)
         fxWait = fx.id to latch
         l(fx, prompt, v)
-        try { latch.await(ms.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS) } catch (e: InterruptedException) { throw Stop() } finally { fxWait = null }
+        val w0 = System.nanoTime()
+        try { latch.await(ms.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS) } catch (e: InterruptedException) { throw Stop() } finally { fxWait = null; timing?.let { it.waits += msSince(w0) } }
         if (stopped.get()) throw Stop()
     }
 
@@ -802,6 +820,13 @@ class InteractiveSession(
 
     // ---------- plumbing ----------
     private fun snapshot(): ViewState {
+        val t0 = System.nanoTime()
+        val v = snapshotNow()
+        timing?.let { it.snapshotNanos += System.nanoTime() - t0; it.snapshotCount++ }
+        return v
+    }
+
+    private fun snapshotNow(): ViewState {
         val g = state
         return ViewState(
             g.turn, g.maxTurns, scenario.name,
@@ -1101,6 +1126,7 @@ class InteractiveSession(
 
         override fun pickAction(g: GameState, legal: List<Action>, rng: Rng): Action {
             if (legal.size == 1) return Action.End
+            val entry = System.nanoTime()
             val m = g.active!!
             fun opt(a: Action, label: String, w: WeaponDef?, t: ModelState?, charged: Boolean = m.chargedThisTurn, dive: Boolean = false): Option {
                 if (w == null || t == null) return Option(a, label, null)
@@ -1154,7 +1180,12 @@ class InteractiveSession(
             // ACTIONs and roll rules of this model that the simulator does not play: listed with "not simulated" instead of numbers (they cannot be taken)
             val casts = legal.filterIsInstance<Action.Cast>().map { castView(g, m, it) } +
                 g.notSimulatedRolls(m).map { (name, text) -> CastView(Action.Cast("not-simulated:$name", -1, 0), name, 0, notSimulated = text) }
-            return ask(Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m))) { it is Action && (it in legal || pointLegal(g, m, it)) } as Action
+            val pick = Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m))
+            timing?.let { t -> t.promptBuild = msSince(entry); t.toNextPrompt = msSince(answeredAt); timings.addLast(t); while (timings.size > 20) timings.pollFirst() }
+            timing = null
+            val a = ask(pick) { it is Action && (it in legal || pointLegal(g, m, it)) } as Action
+            if (!replaying) { timing = ActionTiming(a::class.simpleName ?: "Action"); answeredAt = System.nanoTime() }
+            return a
         }
 
         override fun spendOnAttackRoll(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack): Int =
