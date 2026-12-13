@@ -8,6 +8,8 @@ import tc.engine.rules.ResolvedAttack
 import tc.engine.sim.Action
 import tc.engine.sim.DeployChoice
 import tc.engine.sim.Deployment
+import tc.engine.sim.tableChoices
+import tc.engine.sim.automaticPlan
 import tc.engine.sim.autoEvade
 import tc.engine.sim.autoEvadeCell
 import tc.engine.sim.chargeChance
@@ -113,6 +115,13 @@ data class Option(
     val cover: Boolean = false,
     /** ...and the weapon ignores it (IGNORE COVER), so it costs no dice. */
     val coverIgnored: Boolean = false,
+    /**
+     * APP-7 G6: the chances if a choice made at the table is taken, one line each: your Blessing Markers spent on the hit roll (+1 DICE each),
+     * or the opponent spending this model's Blood Markers on it (-1 DICE each). The headline ([stats]) assumes none.
+     */
+    val choices: List<String> = emptyList(),
+    /** APP-7 G2: an AUTOMATIC attack's later shots, one line each: who each goes at and its chances ([automaticPlan]). */
+    val autoShots: List<String> = emptyList(),
 )
 
 /**
@@ -823,6 +832,12 @@ class InteractiveSession(
     }
 
     // ---------- plumbing ----------
+    /** APP-7 G6: [Option.choices] as text ([tableChoices]). */
+    private fun tableChoices(g: GameState, m: ModelState, w: tc.engine.data.WeaponDef, t: ModelState, ctx: tc.engine.rules.AttackContext, r: tc.engine.rules.ResolvedAttack): List<String> {
+        fun pc(x: Double) = "${Math.round(x * 100)}%"
+        return g.tableChoices(m, w, t, ctx, r).map { "${it.label}: hit ${pc(it.pHit)}, Down or worse ${pc(it.pDown)}" }
+    }
+
     private fun snapshot(): ViewState {
         val t0 = System.nanoTime()
         val v = snapshotNow()
@@ -1154,6 +1169,12 @@ class InteractiveSession(
                     explain = listOf(tc.engine.rules.Explain.attack("${w.name}: ${m.def.name} → ${t.def.name}", situation, r, o).withBlood(g, m, w, t, r)) + listOfNotNull(area?.explain),
                     area = area,
                     cover = ctx.targetInCover, coverIgnored = ctx.targetInCover && r.lines.any { it.line.label == "Cover ignored" },
+                    choices = tableChoices(g, m, w, t, ctx, r),
+                    autoShots = g.automaticPlan(m, w, t, ctx).map { s ->
+                        fun pc(x: Double) = "${Math.round(x * 100)}%"
+                        "Shot ${s.shot}: ${t.def.name}" + (if (s.then != null) " (${pc(s.pOnTarget)})" else "") + " hit ${pc(s.pHit)}, Down or worse ${pc(s.pDown)}" +
+                            (s.then?.let { n -> " · else ${glyph(n)} ${n.def.name} (${pc(1 - s.pOnTarget)}) hit ${pc(s.thenHit)}, Down or worse ${pc(s.thenDown)}" } ?: "")
+                    },
                 )
             }
             val shoots = legal.filterIsInstance<Action.Shoot>().map {

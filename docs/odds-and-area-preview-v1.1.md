@@ -93,4 +93,6 @@ Engine (one source for the roll and the odds; no rule changed):
 
 App: the side panel shows no numbers, only "How is this calculated?" (the calculations window: the roll, the attack, then who is affected). The map shows the odds bar of a spell's attack, the tests bar, and an area bar listing each affected model with Down / Out chances; the area is tinted and the affected models ringed (yours in red) on the token layer, not in `overlays`/`TerrainKey`.
 
-Still missing: odds of who a scattered blast hits (only the direct hit is previewed); AUTOMATIC weapons' later targets; choices at the table (Blood Markers the opponent spends, Blessing Markers, Black Heart, Taedium Operandi) are listed but not in the chance; F1, F2, F3, F6 above (backlog SIM items).
+APP-7 G2 and G6 (2026-12-13): under the attack bar, one line per table choice (`GameState.tableChoices`: 1-3 Blessing Markers spent on the hit roll, 1-3 of the attacker's Blood Markers the opponent may spend, capped as the game caps it) and one line per later shot of an AUTOMATIC weapon (`GameState.automaticPlan`: the chance the shot is still on the first target, else on `automaticNext`, the same pick the game makes; TOUGH not counted). The headline chance assumes no choice taken.
+
+Still missing: odds of who a scattered blast hits (only the direct hit is previewed); Black Heart and Taedium Operandi as table-choice lines; F1, F2, F3, F6 above (backlog SIM items).

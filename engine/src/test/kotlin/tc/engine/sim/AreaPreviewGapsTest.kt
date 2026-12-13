@@ -45,4 +45,41 @@ class AreaPreviewGapsTest {
         assertTrue(area.affected.any { it.model.id == 3 && it.role == AreaRole.BLAST })
         assertEquals(area, g.weaponArea(g.models[1], data.weapon("frag-grenade"), g.models[2]))
     }
+
+    @Test fun `G6 - Blessing Markers and the opponent's Blood Markers show their chances under the headline`() {
+        val g = game(Triple(0, data.model("janissary"), p(2, 2)), Triple(1, data.model("janissary"), p(10, 2)))
+        val a = g.models[0]; val t = g.models[1]
+        val w = data.weaponsOf(a.def).first { it.kind == tc.engine.data.WeaponKind.RANGED }
+        val ctx = g.attackContext(a, w, t)
+        val r = g.cache.get(ctx).first
+        assertTrue(g.tableChoices(a, w, t, ctx, r).isEmpty(), "no markers: no lines")
+        a.blessing = 2
+        val bless = g.tableChoices(a, w, t, ctx, r)
+        assertEquals(listOf("With 1 Blessing Marker", "With 2 Blessing Markers"), bless.map { it.label })
+        // the same chance the Blessing prompt shows for 1 spent (passChance(dice + 1))
+        assertEquals(SuccessRoll.passChance(r.spec.hitNet + 1).toDouble(), bless[0].pHit, 1e-12)
+        a.blessing = 0; a.blood = 5
+        val blood = g.tableChoices(a, w, t, ctx, r)
+        assertEquals(minOf(3, g.bloodSpendCap(a, w, t, r.spec)), blood.size)
+        assertEquals(SuccessRoll.passChance(r.spec.hitNet - 1).toDouble(), blood[0].pHit, 1e-12)
+    }
+
+    @Test fun `G2 - an AUTOMATIC weapon's later shots stay on the target while it stands, else go to the game's next pick`() {
+        val g = game(Triple(0, data.model("janissary+machine-gun"), p(2, 2)), Triple(1, data.model("wretched"), p(12, 2)),
+            Triple(1, data.model("wretched"), p(15, 2)), Triple(1, data.model("wretched"), p(14, 4)), Triple(1, data.model("wretched"), p(25, 2)))
+        val a = g.models[0]; val t = g.models[1]
+        val w = data.weapon("machine-gun")
+        val ctx = g.attackContext(a, w, t)
+        val plan = g.automaticPlan(a, w, t, ctx)
+        assertEquals(listOf(2, 3), plan.map { it.shot }, "AUTOMATIC 3: two later shots")
+        val o = g.cache.get(ctx).second
+        val stand = 1 - o.pOutOfAction.toDouble()
+        assertEquals(stand, plan[0].pOnTarget, 1e-12); assertEquals(stand * stand, plan[1].pOnTarget, 1e-12)
+        // the switch: the nearest enemy to the attacker within 6 inches of the target (the far one at 25 is not)
+        val next = assertNotNull(plan[0].then)
+        assertEquals(g.automaticNext(a, w, t)?.id, next.id)
+        assertTrue(next.id in setOf(2, 3))
+        assertEquals(g.cache.get(g.attackContext(a, w, next)).second.pHit.toDouble(), plan[0].thenHit, 1e-12)
+        assertEquals(null, g.automaticNext(a, data.weapon("automatic-rifle"), t), "FOCUSED FIRE never switches")
+    }
 }

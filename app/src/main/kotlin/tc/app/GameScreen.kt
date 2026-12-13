@@ -486,6 +486,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         if (o.stats != null) OddsBar(o, view, open)
                         // the Cover modifier, visible without opening the calculation (APP-23)
                         if (o.cover) Pill(if (o.coverIgnored) "🛡 Cover ignored (IGNORE COVER)" else "🛡 Target in cover: -1 DICE", P.gold, modifier = open)
+                        // APP-7 G6: the chances if a table choice is taken (Blessing Markers, the opponent's Blood Markers); the bar above assumes none
+                        for (c in o.choices) Pill(c, P.bone, modifier = open)
+                        // APP-7 G2: the later shots of an AUTOMATIC weapon, and who each goes at
+                        for (c in o.autoShots) Pill(c, P.bone, modifier = open)
                     }
                     // a spell or ACTION that makes an attack (Burning Inferno, Fool's Reward, Hellfire Spit, Light of Samael, a Slavemaster command)
                     armedCast?.let { c ->

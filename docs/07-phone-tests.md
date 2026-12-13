@@ -430,3 +430,9 @@ From: the APP-36 commit.
 5. Look at a model behind a wall. Expect: its silhouette shows the same pose.
 6. Watch the fps counter with a full Court warband on the table. Expect: within about 10% of a game without Court models. In Logcat (tag TC3D) the lines "sprite sheet ..." give the texture memory: about 5 MB a cut.
 
+### APP-7 (G6, G2): table choices and AUTOMATIC shots in the attack preview
+From: the APP-7 G6/G2 commit.
+1. Give a model Blessing Markers (Sultanate Coin Song, or a Procession blessing) and arm a shot. Expect: under the attack bar, "With 1 Blessing Marker: hit N%, Down or worse N%" (up to 3 lines), each higher than the bar.
+2. Arm a shot with a model that holds Blood Markers. Expect: "If the opponent spends 1 Blood Marker: ..." lines, lower than the bar.
+3. Arm a Machine Gun or Heavy Flamethrower shot at an enemy with another enemy within 6" of it. Expect: "Shot 2: ... (N%) hit ..., else <that enemy> (N%) hit ..." and a Shot 3 line for AUTOMATIC 3. An Automatic Rifle (FOCUSED FIRE) shows no "else".
+

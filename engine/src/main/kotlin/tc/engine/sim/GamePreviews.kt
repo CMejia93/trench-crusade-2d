@@ -521,3 +521,54 @@ fun tc.engine.rules.Explanation.withBlood(g: GameState, a: ModelState, w: Weapon
     }
     return copy(sections = sections + bloodSection(rows, a.def.name, "your opponent", note))
 }
+
+/** APP-7 G6: one choice made at the table and the attack chances if it is taken: [dice] is its net DICE on the hit roll. */
+data class TableChoice(val label: String, val dice: Int, val pHit: Double, val pDown: Double)
+
+/**
+ * APP-7 G6: the chances of the attack of [m] with [w] on [t] (context [ctx], resolved [r]) if a choice is taken at the table: 1 to 3 Blessing
+ * Markers of [m] spent on the hit roll (+1 DICE each), or 1 to 3 of its Blood Markers spent by the opponent (-1 DICE each, capped as the game
+ * caps it: [bloodSpendCap]). Empty for an attack that hits automatically. The headline chance assumes none.
+ */
+fun GameState.tableChoices(m: ModelState, w: tc.engine.data.WeaponDef, t: ModelState, ctx: tc.engine.rules.AttackContext, r: tc.engine.rules.ResolvedAttack): List<TableChoice> {
+    if (r.spec.autoHit) return emptyList()
+    fun choice(label: String, n: Int, part: String): TableChoice {
+        val o = cache.get(ctx.copy(hitAdjust = ctx.hitAdjust + n, hitParts = ctx.hitParts + (part to n))).second
+        return TableChoice(label, n, o.pHit.toDouble(), o.pDownOrWorse.toDouble())
+    }
+    val bless = (1..minOf(m.blessing, 3)).map { n -> choice("With $n Blessing Marker${if (n > 1) "s" else ""}", n, "Blessing Markers") }
+    val blood = (1..minOf(bloodSpendCap(m, w, t, r.spec), 3)).map { n -> choice("If the opponent spends $n Blood Marker${if (n > 1) "s" else ""}", -n, "Blood Markers spent by the opponent") }
+    return bless + blood
+}
+
+/**
+ * APP-7 G2: one later shot of an AUTOMATIC attack. It goes at the first target with chance [pOnTarget] (the earlier shots left it in play), else
+ * at [then], the model the game switches to ([automaticNext]); each with its chances to hit and to put the model Down or worse.
+ */
+data class AutoShot(val shot: Int, val pOnTarget: Double, val pHit: Double, val pDown: Double, val then: ModelState?, val thenHit: Double = 0.0, val thenDown: Double = 0.0)
+
+/**
+ * The model the later attacks of an AUTOMATIC weapon switch to once [original] is Out of Action (Rulebook, AUTOMATIC: a model within 6" of the
+ * first target; not with FOCUSED FIRE), the same pick as the game makes: the nearest to the attacker, in range and in sight.
+ */
+fun GameState.automaticNext(m: ModelState, w: WeaponDef, original: ModelState): ModelState? {
+    if ("FOCUSED FIRE" in w.tags) return null
+    return enemiesOf(m).filter { it.id != original.id && it.alive && within(it, original, 6) && w.range != null && within(m, it, w.range) && sees(m, it) }
+        .minByOrNull { apart(m, it) }
+}
+
+/**
+ * APP-7 G2: the shots after the first of an AUTOMATIC attack of [m] with [w] on [t] ([ctx]): shot k stays on [t] while the shots before it have
+ * not taken it Out of Action (TOUGH is not counted), else goes to [automaticNext]. Empty for a weapon with one attack.
+ */
+fun GameState.automaticPlan(m: ModelState, w: WeaponDef, t: ModelState, ctx: tc.engine.rules.AttackContext): List<AutoShot> {
+    val n = autoCount(w)
+    if (n <= 1 || w.kind != tc.engine.data.WeaponKind.RANGED) return emptyList()
+    val o = cache.get(ctx).second
+    val stand = 1.0 - o.pOutOfAction.toDouble()
+    val next = automaticNext(m, w, t)
+    val no = next?.let { cache.get(attackContext(m, w, it)).second }
+    return (2..n).map { k ->
+        AutoShot(k, Math.pow(stand, (k - 1).toDouble()), o.pHit.toDouble(), o.pDownOrWorse.toDouble(), next, no?.pHit?.toDouble() ?: 0.0, no?.pDownOrWorse?.toDouble() ?: 0.0)
+    }
+}

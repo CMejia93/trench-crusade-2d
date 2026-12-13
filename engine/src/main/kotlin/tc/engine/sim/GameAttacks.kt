@@ -208,9 +208,8 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w0: WeaponDe
         if (over || !m.alive || strayFail) break
         if (i > 0 && !tgt.alive) {
             // AUTOMATIC: later attacks may pick a model within 6" of the others (not with FOCUSED FIRE).
-            if ("FOCUSED FIRE" in w.tags) break
-            tgt = enemiesOf(m).filter { within(it, original, 6) && w.range != null && within(m, it, w.range) && sees(m, it) }
-                .minByOrNull { apart(m, it) } ?: break
+            // the same pick the preview shows (APP-7 G2)
+            tgt = automaticNext(m, w, original) ?: break
         }
         val hit = if (radius > 0) { blast(m, w, tgt, radius, rng); null } else resolveAttack(m, w, tgt, rng)
         if (hit == true && w.id == MASTERWORK_JEZZAIL) enhancedBullets(m, w, tgt, lastHitSum, rng)
