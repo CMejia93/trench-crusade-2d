@@ -198,6 +198,13 @@ From: the BUILDER-8 commit.
 2. Open the Hauptmann's kit. Expect: the title reads "Hauptmann (Lieutenant)".
 3. Play a game with the Prussian warband. Expect: the unit list, the unit sheet ("(Lieutenant)" under the name) and the log say Hauptmann.
 
+### BUILDER-7: Greyed kit and the variant change dialog
+From: the BUILDER-7 commit.
+1. Builder, Iron Sultanate, a Janissary: take off its Siege Jezzail and give it a Jezzail, then open its kit. Expect: the Bayonet is listed greyed with a 🔒 and a reason about the Bayonet Lug; tapping it shows the reason and ticks nothing.
+2. Untick "Show unavailable kit" at the top of the kit editor. Expect: greyed rows disappear; close and reopen the editor, the switch stays off. Turn it back on.
+3. New Antioch warband with a Trench Cleric and a Yeoman with Martyrdom Pills, change the variant to Free State of Prussia. Expect: a dialog "Change to Free State of Prussia?" listing the Trench Cleric and the Martyrdom Pills; Cancel keeps everything; Change removes them.
+4. Change a warband's variant when nothing needs removing. Expect: no dialog, the variant just changes.
+
 ## D. Deployment and movement
 
 ### APP-4: Deployment cells

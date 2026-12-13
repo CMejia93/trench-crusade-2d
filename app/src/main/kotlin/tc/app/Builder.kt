@@ -96,24 +96,6 @@ internal fun legality(data: GameData, r: Roster, ducats: Int): Pair<List<String>
     return probs.filter { it.severity == Severity.ERROR }.map { it.text } to probs.filter { it.severity == Severity.WARNING }.map { it.text }
 }
 
-/** May a warband of variant [v] (null = the standard list) field this model? Entries of other variants are out. */
-internal fun variantAllows(v: Variant?, id: String): Boolean =
-    if (v == null) Variants.all.none { id in it.own } else id !in v.forbidden && (id in v.own || Variants.all.none { id in it.own })
-
-/** May a model of a [v] warband carry this kit token? Another variant's items and the variant's forbidden kit are out; "~x" removals always stay. */
-internal fun variantKitOk(data: GameData, v: Variant?, token: String): Boolean {
-    if (token.startsWith("~")) return true
-    val id = token.removePrefix("dup:")
-    val tags = data.rules[id]?.tags ?: data.weapons[id]?.tags ?: return true
-    val vi = tags.firstOrNull { it.startsWith("VARIANT-ITEM:") }?.removePrefix("VARIANT-ITEM:")
-    return (vi == null || vi == v?.id) && id !in (v?.forbiddenKit ?: emptySet())
-}
-
-/** Does a saved model key (preset) only use kit its warband variant allows? */
-internal fun variantKitOkAll(data: GameData, v: String?, key: String): Boolean {
-    val vd = Variants.byId(v)
-    return wbTokens(key).none { it.startsWith("aura-") } && wbTokens(key).all { variantKitOk(data, vd, it) }
-}
 
 /** Short name for chips and cards: "Fida'i of Alamut". */
 internal fun variantShort(v: Variant) = v.name.substringBefore(" - ").removePrefix("The ")
@@ -168,6 +150,10 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
     val key = wbKey(base.id, picked)
     val options = remember(key, others, variant) { Rosters.options(data, Roster("editor", others + (key to (others[key] ?: 0) + 1), 100000, variant, 1000), key) }
     val offered = options.filter { it.allowed && !it.id.startsWith("dup:") }.map { it.id }
+    // BUILDER-7: kit this model could take but cannot right now (its kit or the warband stops it), listed greyed with the reason
+    var showBlocked by remember { mutableStateOf(Settings.showUnavailableKit) }
+    val blocked = if (showBlocked) options.filter { it.kind == tc.engine.roster.Block.NOW && !it.id.startsWith("dup:") }.associate { it.id to (it.reason ?: "Not available now") } else emptyMap()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     // POWER rules (Goetic and variant abilities) land in the model's abilities, everything else in its weapons or gear
     fun has(id: String) = bare(id).let { b -> (b in eff.weapons || b in eff.gear || b in eff.abilities) && ('@' !in id || eff.kitSource[b] == srcOf(id)) }
     fun setKit(id: String, on: Boolean) {
@@ -198,7 +184,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
     /** Variant-granted rules and fireteam letters are not purchases at all. */
     fun notPurchase(id: String): Boolean = data.rules[bare(id)]?.tags?.any { it == "SPECIAL-RULE" || it == "ABILITY-OF-VARIANT" || it.startsWith("FIRETEAM:") } == true
     // listed: what the model carries (to take it off) and what the engine allows it now
-    val shownIds = (offered + (eff.weapons + eff.gear + eff.abilities).filter { id -> options.any { it.id == id } }).distinct()
+    val shownIds = (offered + (eff.weapons + eff.gear + eff.abilities).filter { id -> options.any { it.id == id } } + blocked.keys).distinct()
     val kit = shownIds.filter { !powerRule(it) && !notPurchase(it) && !abilityRule(it) && classOf(it) == null }
     val classItems = shownIds.filter { classOf(it) != null && !notPurchase(it) && !(it in baseKit && costOf(it) == 0) }
     /** Purchasable ability upgrades (a price, a requirement or a limit): listed at the top of the abilities. */
@@ -225,7 +211,10 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                 Text(statLine(data, eff), color = P.bone, fontSize = 13.sp)
                 Text(Loadout.summary(data, eff), color = P.ash, fontSize = 11.sp)
                 Loadout.problems(data, eff).forEach { Text("✖ $it", color = Color(0xFFD9534F), fontSize = 11.sp) }
-                Text("Lists only what this model can take now in this warband.", color = P.ash, fontSize = 10.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { showBlocked = !showBlocked; Settings.setShowUnavailableKit(showBlocked) }) {
+                    Checkbox(checked = showBlocked, onCheckedChange = { showBlocked = it; Settings.setShowUnavailableKit(it) })
+                    Text("Show unavailable kit (greyed, with the reason)", color = P.ash, fontSize = 11.sp)
+                }
             }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // Court elites: Goetic Powers (spells; the powers that are abilities join the ability upgrades)
@@ -236,8 +225,9 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
 
                 @Composable fun KitRow(id: String) {
                     val fixed = id in base.fixed || Rosters.isInnate(data, base, id)
-                    // every row is something the model has or the engine allows: only fixed kit is locked
-                    val ok = true
+                    // every row is something the model has or the engine allows, or (greyed) could take once its kit or the warband changes
+                    val why = if (has(id)) null else blocked[id]
+                    val ok = why == null
                     val w = data.weapons[bare(id)]
                     val limit = Loadout.limitOf(data, base.faction, bare(id), vd)
                     val note = when {
@@ -246,10 +236,12 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                         "UNMODELED" in tagsOf(id) -> "not simulated"
                         else -> ""
                     }
-                    Row(Modifier.fillMaxWidth().clickable(enabled = ok && !fixed) { toggle(id, !has(id)) }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = has(id), enabled = ok && !fixed, onCheckedChange = { toggle(id, it) })
+                    Row(Modifier.fillMaxWidth().clickable(enabled = !fixed) { if (ok) toggle(id, !has(id)) else android.widget.Toast.makeText(ctx, why, android.widget.Toast.LENGTH_LONG).show() }, verticalAlignment = Alignment.CenterVertically) {
+                        if (ok) Checkbox(checked = has(id), enabled = !fixed, onCheckedChange = { toggle(id, it) })
+                        else Text("🔒", fontSize = 16.sp, modifier = Modifier.width(48.dp), textAlign = TextAlign.Center)
                         Column(Modifier.weight(1f)) {
                             Text(nameOf(id).substringBefore(" ("), color = if (ok) P.bone else P.muted, fontSize = 14.sp)
+                            if (why != null) Text(why, color = P.ash, fontSize = 12.sp, maxLines = 2)
                             val from = srcOf(id)?.let { "from the ${GameData.ARMOURY_NAME[it] ?: it} Armoury" }
                             val sub = listOfNotNull(w?.range?.let { "$it\"" }, note.ifEmpty { null }, from).joinToString(" · ")
                             if (sub.isNotEmpty()) Text(sub, color = P.ash, fontSize = 10.sp)
@@ -573,11 +565,6 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
 
 // ---------------------------------------------------------------- builder: editing one warband
 
-private fun MutableMap<String, Int>.rekeyAll(f: (String) -> String) {
-    val old = toMap(); clear()
-    old.forEach { (k, n) -> val nk = f(k); this[nk] = (this[nk] ?: 0) + n }
-}
-
 @Composable
 private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, onCancel: () -> Unit, onSave: (Roster, String?) -> Unit) {
     val data = Holder.data
@@ -596,9 +583,11 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
     var presets by remember { mutableStateOf(PresetStore.all(ctx)) }
     // preset dialog: (variant id, name so far, already a preset?)
     var naming by remember { mutableStateOf<Triple<String, String, Boolean>?>(null) }
+    /** BUILDER-7: a variant change that takes models or kit away, waiting for the player's OK. */
+    var pendingVariant by remember { mutableStateOf<Rosters.Repair?>(null) }
 
     val vDef = Variants.byId(variant)
-    val defs = data.models.values.filter { it.faction == faction && it.id !in Rosters.KIT_ENTRIES && variantAllows(vDef, it.id) }
+    val defs = data.models.values.filter { it.faction == faction && it.id !in Rosters.KIT_ENTRIES && Rosters.variantAllows(vDef, it.id) }
     fun maxOfKind(d: ModelDef): Int = vDef?.max?.get(d.id) ?: d.max ?: 6
     val live = Roster(name.trim(), counts.filterValues { it > 0 }.toMap(), budget, variant, glory)
     val gloryUsed = Rosters.gloryCost(data, live)
@@ -619,20 +608,14 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
         val per = (d.weapons + d.gear.distinct()).groupingBy { it }.eachCount()
         return per.any { (id, k) -> !Rosters.isInnate(data, d, id) && (Loadout.limitOf(data, faction, id, vDef)?.let { (cnt[id] ?: 0) + k > it } == true) }
     }
-    /** Switch the warband's variant: models and kit the new rules forbid are dropped, kit it forbids on a standard model is removed. */
+    /** BUILDER-7: switch the warband's variant with the engine's repair ([Rosters.repairForVariant]); [pendingVariant] asks first when it takes anything away. */
+    fun applyVariant(rep: Rosters.Repair) {
+        variant = rep.roster.variant
+        counts.clear(); rep.roster.models.forEach { (k, n) -> counts[k] = n }
+    }
     fun pickVariant(id: String?) {
-        val old = vDef; val nv = Variants.byId(id)
-        variant = id
-        counts.keys.filter { !variantAllows(nv, it.substringBefore('+')) }.toList().forEach { counts.remove(it) }
-        counts.rekeyAll { k ->
-            val b = k.substringBefore('+')
-            var toks = wbTokens(k).filter { variantKitOk(data, nv, it) && !(it.startsWith("~") && it.removePrefix("~") in (old?.forbiddenKit ?: emptySet())) }
-            val eff = data.model(wbKey(b, toks))
-            nv?.forbiddenKit?.filter { it in eff.weapons || it in eff.gear }?.forEach { toks = toks + "~$it" }
-            wbKey(b, toks)
-        }
-        // the mandatory entries (Master Assassin, Silahdar, an Alchemist) are added bare
-        nv?.required?.forEach { (rid, r) -> if (r.first > 0 && counts.keys.none { it.substringBefore('+') == rid }) data.models[rid]?.let { counts[plainKey(it)] = 1 } }
+        val rep = Rosters.repairForVariant(data, live.copy(models = counts.toMap()), id)
+        if (rep.removed.isEmpty() && rep.dropped.isEmpty()) applyVariant(rep) else pendingVariant = rep
     }
     fun add(key: String) { counts[key] = (counts[key] ?: 0) + 1 }
     fun remove(key: String) { val n = counts[key] ?: 0; if (n <= 1) counts.remove(key) else counts[key] = n - 1 }
@@ -745,7 +728,7 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                         Text(kitLine(data, shown).ifEmpty { "No equipment: add it with Customize" }, color = P.ash, fontSize = 11.sp)
                         val prof = ModelInfo.profile(data, shown).map { it.name.substringBefore(" (") }
                         if (prof.isNotEmpty()) Text("✦ " + prof.joinToString(", "), color = P.ash, fontSize = 11.sp)
-                        val mine = presets.filter { it.key.substringBefore('+') == d.id && variantKitOkAll(data, variant, it.key) }
+                        val mine = presets.filter { it.key.substringBefore('+') == d.id && Rosters.presetFits(data, variant, it.key) }
                         if (mine.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("PRESETS", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -800,6 +783,22 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                 edit = null
             },
             onCancel = { edit = null })
+    }
+    pendingVariant?.let { rep ->
+        val vName = Variants.byId(rep.roster.variant)?.name ?: (factionName(faction) + " (standard list)")
+        val lines = rep.dropped.groupingBy { it }.eachCount().map { (k, n) -> (if (n > 1) "$n × " else "") + Rosters.displayName(data, variant, k) } +
+            rep.removed.groupBy({ it.second }, { it.first }).map { (item, keys) ->
+                val who = keys.sumOf { counts[it] ?: 0 }
+                (data.weapons[item]?.name ?: data.rules[item]?.name ?: item).substringBefore(" (") + " from " + (if (who == 1) Rosters.displayName(data, variant, keys.first()) else "$who models")
+            }
+        AlertDialog(
+            onDismissRequest = { pendingVariant = null },
+            title = { Text("Change to $vName?") },
+            text = { Text("This removes: " + lines.joinToString("; ") + ".", color = P.bone, fontSize = 13.sp) },
+            confirmButton = { TextButton(onClick = { applyVariant(rep); pendingVariant = null }) { Text("Change") } },
+            dismissButton = { TextButton(onClick = { pendingVariant = null }) { Text("Cancel") } },
+            containerColor = P.slate,
+        )
     }
     naming?.let { (key, initial, existing) ->
         var nm by remember(key) { mutableStateOf(initial) }

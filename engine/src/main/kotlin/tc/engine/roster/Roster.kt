@@ -22,7 +22,11 @@ enum class Severity { ERROR, WARNING }
  * One piece of kit the Builder may list for a model ([Rosters.options]): [has] the model carries it now; [allowed] the engine accepts it on this model in
  * this warband right now (adding it, or for an armour swapping it in); otherwise [reason] is the first error `validate` gives.
  */
-data class KitOption(val id: String, val has: Boolean, val allowed: Boolean, val reason: String? = null)
+data class KitOption(val id: String, val has: Boolean, val allowed: Boolean, val reason: String? = null, val kind: Block? = null)
+
+/** BUILDER-7: why a piece of kit is refused: [NEVER] this model can never take it here (not in its lists, another variant's item, forbidden by the
+ *  variant); [NOW] it could, but the model's kit or the rest of the warband stops it (a Bayonet without a lugged gun, a Limit reached). */
+enum class Block { NEVER, NOW }
 data class Problem(val severity: Severity, val text: String)
 
 object Rosters {
@@ -424,12 +428,22 @@ object Rosters {
         val free = (v?.grants?.get("*").orEmpty() + v?.grants?.get(d.id).orEmpty()).toSet()
         val dups = d.weapons.distinct().filter { id -> data.weapons[id]?.let { it.hands == 1 && "GRENADE" !in it.tags && "INNATE" !in it.tags } == true && id !in d.fixed }.map { "dup:$it" }
         val out = ArrayList<KitOption>()
+        // BUILDER-7: a refusal is NOW when the model would take the piece in a warband of its own (the rest of the warband stops it) or as its bare
+        // entry (its current kit stops it: a Bayonet without a lugged gun); otherwise, and for another variant's items, it is NEVER
+        fun okAlone(k: String, with: String): Boolean = runCatching {
+            val b = kitErrors(data, Roster("t", mapOf(k to 1), r.budget, r.variant, r.glory))
+            (kitErrors(data, Roster("t", mapOf(withKit(data, k, with) to 1), r.budget, r.variant, r.glory)).keys - b.keys).isEmpty()
+        }.getOrDefault(false)
+        // a piece that NEEDS another (the Bayonet and its Bayonet Lug) is NOW whenever it is in the model's lists: buying the other piece unlocks it
+        fun needs(id: String) = (data.weapons[id.substringBefore('@')]?.tags ?: data.rules[id.substringBefore('@')]?.tags).orEmpty().any { it.startsWith("NEEDS:") }
+        fun blockOf(id: String): Block =
+            if (!id.startsWith("dup:") && !variantKitOk(data, v, id)) Block.NEVER else if (needs(id) || okAlone(key, id) || okAlone(bareKey(data, d.id), id)) Block.NOW else Block.NEVER
         // the entry's own printed abilities (FEAR, TOUGH, its ACTIONs) are not purchases: the Builder shows them with the profile, never as kit
         val printed = data.models[d.id]?.abilities.orEmpty().toSet() - tokens
         for (id in candidates(data).filter { it !in free && it !in printed } + dups) {
             if (if (id.startsWith("dup:")) id in tokens else (id in d.weapons || id in d.gear || id in d.abilities)) { out += KitOption(id, has = true, allowed = true); continue }
             if (!id.startsWith("dup:") && !isGuardian(d) && !listed(data, v, granted, id)) {
-                out += KitOption(id, has = false, allowed = false, reason = "not in the ${d.faction} lists"); continue
+                out += KitOption(id, has = false, allowed = false, reason = "not in the ${d.faction} lists", kind = Block.NEVER); continue
             }
             // RULES-1: a borrowed piece is offered as "id@SRC", once per price among the armouries it may come from (Martyrdom Pills: Trench Pilgrims 20 ducats)
             val srcs = if (id.startsWith("dup:")) emptyList() else borrowSources(data, v, granted, id)
@@ -438,15 +452,82 @@ object Rosters {
                     val sid = "$id@$src"
                     val after = runCatching { errsWith(withKit(data, key, sid)) }.getOrElse { mapOf("x" to "unknown kit") }
                     val fresh = after.keys - before.keys
-                    out += KitOption(sid, has = false, allowed = fresh.isEmpty(), reason = fresh.firstOrNull()?.let { after.getValue(it) })
+                    out += KitOption(sid, has = false, allowed = fresh.isEmpty(), reason = fresh.firstOrNull()?.let { after.getValue(it) }, kind = if (fresh.isEmpty()) null else blockOf(sid))
                 }
                 continue
             }
             val after = runCatching { errsWith(withKit(data, key, id)) }.getOrElse { mapOf("x" to "unknown kit") }
             val fresh = after.keys - before.keys
-            out += KitOption(id, has = false, allowed = fresh.isEmpty(), reason = fresh.firstOrNull()?.let { after.getValue(it) })
+            out += KitOption(id, has = false, allowed = fresh.isEmpty(), reason = fresh.firstOrNull()?.let { after.getValue(it) }, kind = if (fresh.isEmpty()) null else blockOf(id))
         }
         return out
+    }
+
+    /** May a warband of variant [v] (null = the standard list) field entry [id]? Entries of other variants are out, and those the variant forbids. */
+    fun variantAllows(v: Variant?, id: String): Boolean =
+        if (v == null) Variants.all.none { id in it.own } else id !in v.forbidden && (id in v.own || Variants.all.none { id in it.own })
+
+    /**
+     * May a model [d] of a [v] warband carry kit token [token]? Another variant's items and the variant's forbidden kit are out; "~x" removals always stay.
+     * A borrowed piece ("id@SRC") stays only while the warband still borrows it from that armoury (checked when [d] is given).
+     */
+    private fun variantKitOk(data: GameData, v: Variant?, token: String, d: tc.engine.data.ModelDef? = null): Boolean {
+        if (token.startsWith("~")) return true
+        val id = token.removePrefix("dup:").substringBefore('@')
+        if ('@' in token) return id !in (v?.forbiddenKit ?: emptySet()) && (d == null || token.substringAfter('@') in borrowSources(data, v, d, id))
+        val tags = data.rules[id]?.tags ?: data.weapons[id]?.tags ?: return true
+        val vi = tags.firstOrNull { it.startsWith("VARIANT-ITEM:") }?.removePrefix("VARIANT-ITEM:")
+        return (vi == null || vi == v?.id) && id !in (v?.forbiddenKit ?: emptySet())
+    }
+
+    /** BUILDER-7: does a saved model key (a preset) use only kit a [variant] warband may carry, and no legacy Sin token? */
+    fun presetFits(data: GameData, variant: String?, key: String): Boolean {
+        val v = Variants.byId(variant)
+        val toks = key.split('+').drop(1)
+        return variantAllows(v, key.substringBefore('+')) && toks.none { it.startsWith("aura-") } && toks.all { variantKitOk(data, v, it) }
+    }
+
+    /** What [repairForVariant] did: the repaired roster, each piece of kit taken off (model key before the change, item id) and each model dropped (its key). */
+    data class Repair(val roster: Roster, val removed: List<Pair<String, String>>, val dropped: List<String>, val added: List<String>)
+
+    /**
+     * BUILDER-7: the warband [r] moved to [newVariant] (null = the standard list): models the new rules forbid are dropped, and those over its `max`;
+     * another variant's items, the new variant's forbidden kit and legacy Sin tokens come off; "~x" removals stay unless they removed what the old variant
+     * forbade; the new variant's mandatory entries are added bare. The Builder shows [Repair.removed] and [Repair.dropped] before it applies the change.
+     */
+    fun repairForVariant(data: GameData, r: Roster, newVariant: String?): Repair {
+        val old = Variants.byId(r.variant); val nv = Variants.byId(newVariant)
+        val removed = ArrayList<Pair<String, String>>(); val dropped = ArrayList<String>(); val added = ArrayList<String>()
+        val out = LinkedHashMap<String, Int>()
+        for ((k, n) in r.models) {
+            if (n <= 0) continue
+            val b = k.substringBefore('+')
+            if (!variantAllows(nv, b)) { repeat(n) { dropped += k }; continue }
+            var toks = k.split('+').drop(1).filter { t ->
+                val keep = !t.startsWith("aura-") && variantKitOk(data, nv, t, data.model(k)) && !(t.startsWith("~") && t.removePrefix("~") in (old?.forbiddenKit ?: emptySet()))
+                if (!keep && !t.startsWith("~") && !t.startsWith("aura-")) removed += k to t.removePrefix("dup:").substringBefore('@')
+                keep
+            }
+            val eff = data.model((listOf(b) + toks).joinToString("+"))
+            nv?.forbiddenKit?.filter { it in eff.weapons || it in eff.gear }?.forEach { toks = toks + "~$it"; removed += k to it }
+            val nk = (listOf(b) + toks.distinct().sorted()).joinToString("+")
+            out[nk] = (out[nk] ?: 0) + n
+        }
+        // a new max for an entry: the copies listed last go
+        for ((id, max) in nv?.max.orEmpty()) {
+            var over = out.entries.filter { it.key.substringBefore('+') == id }.sumOf { it.value } - max
+            for (k in out.keys.filter { it.substringBefore('+') == id }.reversed()) {
+                if (over <= 0) break
+                val take = minOf(over, out.getValue(k)); over -= take
+                repeat(take) { dropped += k }
+                if (out.getValue(k) == take) out.remove(k) else out[k] = out.getValue(k) - take
+            }
+        }
+        // the mandatory entries (Master Assassin, Silahdar, an Alchemist) are added bare
+        nv?.required?.forEach { (rid, range) ->
+            if (range.first > 0 && out.keys.none { it.substringBefore('+') == rid } && data.models[rid] != null) { val k = bareKey(data, rid); out[k] = 1; added += k }
+        }
+        return Repair(r.copy(models = out, variant = newVariant), removed.distinct(), dropped, added)
     }
 
     /** Warband-building checks that the data can express. Errors make the warband illegal; warnings are worth a look. */
