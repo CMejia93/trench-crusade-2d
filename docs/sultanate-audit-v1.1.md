@@ -94,7 +94,7 @@ Book note: the name says "Automaton" but no ARTIFICIAL Keyword is printed; the p
 - **Bow of Alamut** Temporal Slipstream (the shooter is redeployed next to the target).
 - **Defenders of the Iron Wall:** the Grand Cannon gun battery (an Armoury piece that stands on the board, Reposition! and Unstoppable Object), Anqa Guard (Pre-battle Deployment, Combat Deployment), Explosive Charges (hidden marker, detonation), the Iron Wall Kalkan's Othismos push.
 - **Banner of Desert Wind** and the **Troop Flag** carry the LEADER Keyword in the book; the simulator does not count flags for Morale Checks.
-- **Weapon Collections** (one New Antioch and one Trench Pilgrims item): the Trench Pilgrims armoury is not in the data.
+- **Weapon Collections** (one New Antioch and one Trench Pilgrims item): both armouries are in the data; since RULES-1 (2026-12-13) each piece is priced as the armoury it is taken from sells it (`id@SRC`; Martyrdom Pills from the Trench Pilgrims cost 20 ducats).
 - **Philosophy, Poetry and Theology's** second clause (a Shaken warband's Success Rolls stay normal): the simulator does not turn Success Rolls Risky when a warband is Shaken at all.
 - **School of Medicine / 'Ilm al-Mizan:** INFECTION MARKERS do not exist in the simulator.
 - **Slashing Attack's Dash retreat:** the Assassin retreats with the normal Retreat ACTION; the Dash ACTION is still refused while engaged.

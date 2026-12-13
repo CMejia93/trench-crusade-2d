@@ -182,16 +182,48 @@ object Rosters {
     fun powerSlots(data: GameData, v: Variant?, d: tc.engine.data.ModelDef): Int =
         (data.models[d.id]?.powerSlots ?: 0) + (v?.extraSlots?.get(d.id) ?: 0) + (if ("koraktor" in d.gear) 1 else 0)
 
+    /** The armouries Envious Eyes borrows from (Court p.29): New Antioch, Trench Pilgrims, Iron Sultanate and Heretic Legions. */
+    val ENVY_SOURCES = listOf("NA", "TP", "SULTANATE", "HL")
+
     /**
-     * A piece of another faction's armoury (New Antioch, Trench Pilgrims, Sultanate) with a cost in ducats: the Envious Eyes borrowed kit (Court p.29,
-     * "Battlekit that have a cost in 👑").
+     * RULES-1: the armouries an Envy warband can borrow [id] from: those of [ENVY_SOURCES] that sell it with a cost in ducats there (Court p.29, "Battlekit
+     * that have a cost in 👑"): Martyrdom Pills from the Trench Pilgrims (20 ducats), not from New Antioch (1 Glory). An item of a Court variant
+     * (`VARIANT-ITEM:`) counts only through an ordinary armoury that also sells it (the Flail/Scourge of the Trench Pilgrims).
+     */
+    fun envySources(data: GameData, id: String): List<String> {
+        val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: return emptyList()
+        if ("ARMOURY:COURT" in tags || "INNATE" in tags || "POWER" in tags) return emptyList()
+        if (data.models.values.any { m -> m.faction == "Court" && (id in m.weapons || id in m.gear) }) return emptyList()
+        return ENVY_SOURCES.filter { s -> "ARMOURY:$s" in tags && data.itemGlory(GameData.ARMOURY_FACTION.getValue(s), id) == 0 && data.itemCost(GameData.ARMOURY_FACTION.getValue(s), id) > 0 }
+    }
+
+    /**
+     * A piece of another faction's kit with a cost in ducats: the Envious Eyes borrowed kit (Court p.29). Sold by an armoury Envy borrows from
+     * ([envySources]), or carried by another faction's entry and priced in ducats.
      */
     fun isBorrowed(data: GameData, id: String): Boolean {
+        if (envySources(data, id).isNotEmpty()) return true
         val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: return false
         if ((data.weapons[id]?.glory ?: data.rules[id]?.glory ?: 0) > 0 || (data.weapons[id]?.cost ?: data.rules[id]?.cost ?: 0) == 0) return false
-        return "ARMOURY:COURT" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") } && "INNATE" !in tags && "POWER" !in tags &&
-            ("ARMOURY:NA" in tags || "ARMOURY:SULTANATE" in tags || "ARMOURY:TP" in tags || data.models.values.any { m -> m.faction != "Court" && (id in m.weapons || id in m.gear) }) &&
+        return "ARMOURY:COURT" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") || it.startsWith("ARMOURY:") } && "INNATE" !in tags && "POWER" !in tags &&
+            data.models.values.any { m -> m.faction != "Court" && (id in m.weapons || id in m.gear) } &&
             data.models.values.none { m -> m.faction == "Court" && (id in m.weapons || id in m.gear) }
+    }
+
+    /**
+     * RULES-1: the armouries model [d] of variant [v] may take [id] from when it is not in its own lists: Envious Eyes (Court), Weapon Collections
+     * (House of Wisdom), Corrupt Merchants (Knights of Avarice), Knight of the Rotten Cross (Black Grail p.11). Empty when the model's own armoury
+     * sells it, or no rule lets it borrow it. Each piece is bought, and priced, as the armoury it comes from sells it.
+     */
+    fun borrowSources(data: GameData, v: Variant?, d: tc.engine.data.ModelDef, id: String): List<String> {
+        val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: return emptyList()
+        val fac = factionTag(d.faction)
+        if ("ARMOURY:$fac" in tags || "OPTION:$fac" in tags) return emptyList()
+        val out = LinkedHashSet<String>()
+        if (d.faction == "Court" && (v?.borrowedKit ?: 0) > 0) out += envySources(data, id)
+        if (v != null) out += v.collections.filter { "ARMOURY:$it" in tags }
+        if (fac == "GRAIL" && "knight-rotten-cross" in d.abilities && id in data.weapons && "GRENADE" !in tags) out += listOf("NA", "HL").filter { "ARMOURY:$it" in tags }
+        return out.toList()
     }
 
     /** Does the model meet a "REQ:" list (ELITE, an entry id, Machine Armour, ...)? */
@@ -303,7 +335,12 @@ object Rosters {
         val toks = key.split('+').drop(1).toMutableSet()
         val baseKit = base.weapons + base.gear + base.abilities
         if (id.startsWith("dup:")) toks += id
-        else {
+        else if ('@' in id) {
+            // RULES-1: a borrowed piece with its source armoury replaces the same piece from any other source
+            val bare = id.substringBefore('@')
+            toks.removeAll { it == bare || it == "~$bare" || it.substringBefore('@') == bare }
+            toks += id
+        } else {
             if ("ARMOUR" in (data.rules[id]?.tags ?: emptyList())) {
                 for (a in data.model(key).gear.filter { it != id && "ARMOUR" in (data.rules[it]?.tags ?: emptyList()) && it !in base.fixed }) {
                     if (a in baseKit) toks += "~$a" else toks -= a
@@ -348,6 +385,17 @@ object Rosters {
             if (if (id.startsWith("dup:")) id in tokens else (id in d.weapons || id in d.gear || id in d.abilities)) { out += KitOption(id, has = true, allowed = true); continue }
             if (!id.startsWith("dup:") && !isGuardian(d) && !listed(data, v, granted, id)) {
                 out += KitOption(id, has = false, allowed = false, reason = "not in the ${d.faction} lists"); continue
+            }
+            // RULES-1: a borrowed piece is offered as "id@SRC", once per price among the armouries it may come from (Martyrdom Pills: Trench Pilgrims 20 ducats)
+            val srcs = if (id.startsWith("dup:")) emptyList() else borrowSources(data, v, granted, id)
+            if (srcs.isNotEmpty()) {
+                for (src in srcs.distinctBy { s -> data.itemCost(d.faction, id, s) to data.itemGlory(d.faction, id, s) }) {
+                    val sid = "$id@$src"
+                    val after = runCatching { errsWith(withKit(data, key, sid)) }.getOrElse { mapOf("x" to "unknown kit") }
+                    val fresh = after.keys - before.keys
+                    out += KitOption(sid, has = false, allowed = fresh.isEmpty(), reason = fresh.firstOrNull()?.let { after.getValue(it) })
+                }
+                continue
             }
             val after = runCatching { errsWith(withKit(data, key, id)) }.getOrElse { mapOf("x" to "unknown kit") }
             val fresh = after.keys - before.keys
@@ -533,6 +581,20 @@ object Rosters {
                 err("${d.name}: ${data.rules[id]?.name ?: data.weapons[id]?.name ?: id} is not in the ${if (faction == "Court") "Court's" else "New Antioch"} Armoury or the entry's options")
         }
         for (d in entries.distinctBy { it.key }) Loadout.problems(data, d).forEach { err(it) }
+        // RULES-1: a piece borrowed from another armoury ("id@SRC") must be one this model may take from that armoury; a borrowed piece saved before
+        // sources existed is priced as before, with a note when the armouries it may come from sell it at another price
+        for (d in entries.distinctBy { it.key }) {
+            for ((id, src) in d.kitSource) {
+                val nm = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
+                if (src !in borrowSources(data, v0, d, id)) err("${d.name}: $nm cannot be taken from the ${GameData.ARMOURY_NAME[src] ?: src} Armoury here")
+            }
+            val base = data.models.getValue(d.id)
+            for (id in (d.weapons + d.gear).distinct().filter { it !in d.kitSource && it !in base.weapons && it !in base.gear }) {
+                val srcs = borrowSources(data, v0, d, id)
+                if (srcs.isNotEmpty() && srcs.any { s -> data.itemCost(d.faction, id, s) != data.itemCost(d.faction, id) || data.itemGlory(d.faction, id, s) != data.itemGlory(d.faction, id) })
+                    warn("${d.name}: ${data.weapons[id]?.name ?: data.rules[id]?.name ?: id} has no source armoury; take it off and add it again to price it as the ${srcs.joinToString(" or ") { GameData.ARMOURY_NAME[it] ?: it }} Armoury sells it")
+            }
+        }
         // RULES-5: a Bayonet needs a Ranged Weapon with a Bayonet Lug (Rulebook pp.36, 43), for every faction and borrowed kit alike;
         // the Procession's Flamethrowers have one there only (`BAYONET LUG-PROCESSION`, Procession p.12). A Mercenary's printed kit is not bought.
         for (d in entries.distinctBy { it.key }) if (!fullyFixed(d) && "bayonet" in d.weapons) {
@@ -597,7 +659,7 @@ object Rosters {
             // (OPTION:SULTANATE: Royal Lion, Janissary Veteran, Light Skirmishers) is not in the Armoury either, and keeps its REQ restriction.
             if ("ARMOURY:SULTANATE" !in tags && "OPTION:SULTANATE" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") }) {
                 // Weapon Collections (House of Wisdom, Sultanate p.23): a piece of the New Antioch or Trench Pilgrims Armoury, with that armoury's stipulations
-                val from = variant?.collections?.filter { "ARMOURY:$it" in tags }.orEmpty()
+                val from = variant?.collections?.filter { "ARMOURY:$it" in tags && (d.kitSource[id] ?: it) == it }.orEmpty()
                 if (from.isEmpty()) { err("${d.name}: ${name(id)} is not in the Sultanate Armoury"); continue }
                 if (from.none { f -> reqOf(tags, f)?.let { reqOk(d, it) } != false }) err("${d.name} cannot take ${name(id)}")
                 continue
@@ -648,7 +710,7 @@ object Rosters {
                 // Corrupt Merchants (Knights of Avarice, Heretic Legions p.15): a piece of the New Antioch or Iron Sultanate Armoury, with its stipulations;
                 // Knight of the Rotten Cross (Black Grail p.11): a Ranged or Melee Weapon from the New Antioch or Heretic Legions Armoury
                 val cross = if (tag == "GRAIL" && "knight-rotten-cross" in d.abilities && id in data.weapons && "GRENADE" !in tags) listOf("NA", "HL") else emptyList()
-                val from = (variant?.collections.orEmpty() + cross).filter { "ARMOURY:$it" in tags }
+                val from = (variant?.collections.orEmpty() + cross).filter { "ARMOURY:$it" in tags && (d.kitSource[id] ?: it) == it }
                 if (from.isEmpty()) { err("${d.name}: ${name(id)} is not in the $fname Armoury"); continue }
                 if (from.none { f -> reqOf(tags, f)?.let { reqOk(d, it) } != false }) err("${d.name} cannot take ${name(id)}")
                 continue
@@ -879,7 +941,7 @@ object Rosters {
                 (d.weapons + d.gear).distinct().filter { it !in base.weapons && it !in base.gear }.mapNotNull { id ->
                     val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: return@mapNotNull null
                     if (own in tags || tags.any { it.startsWith("VARIANT-ITEM:") || it.startsWith("OPTION:") }) null
-                    else v.collections.filter { "ARMOURY:$it" in tags }.takeIf { it.isNotEmpty() }
+                    else v.collections.filter { "ARMOURY:$it" in tags && (d.kitSource[id] ?: it) == it }.takeIf { it.isNotEmpty() }
                 }
             }
             fun fits(i: Int, used: Set<String>): Boolean = i == pieces.size || pieces[i].any { it !in used && fits(i + 1, used + it) }

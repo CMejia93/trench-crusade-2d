@@ -22,7 +22,7 @@ class EntryRestrictionTest {
     /** The ids `Rosters.options` lets the Builder add to the bare entry `id`. */
     private fun offered(variant: String?, id: String, vararg kit: String): Set<String> {
         val key = Rosters.bareKey(data, id, kit.toList())
-        return Rosters.options(data, Roster("t", mapOf(key to 1), 100000, variant, 1000), key).filter { it.allowed && !it.has }.map { it.id }.toSet()
+        return Rosters.options(data, Roster("t", mapOf(key to 1), 100000, variant, 1000), key).filter { it.allowed && !it.has }.map { it.id.substringBefore('@') }.toSet()
     }
 
     @Test fun `a Sorcerer has no Ranged Weapons or Grenades from a Sin armoury (Court p11)`() {

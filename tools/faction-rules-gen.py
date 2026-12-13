@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """
+HISTORICAL, DO NOT RUN (RULES-1, 2026-12-13): faction-rules.json has been edited by hand since; this script no longer reproduces it
+and would overwrite those edits.
+
 Writes engine/src/main/resources/data/v1.1/faction-rules.json: the core ("Special") rules of every faction and warband
 variant, in paraphrase, from the Warbands book (1.0.2) with the v1.1 changelog applied.
 

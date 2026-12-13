@@ -48,7 +48,7 @@ Requirement: at least 1 Lord of Tumours or 1 Plague Knight; with a Lord, at most
 - p.8: Grail Devotee "the second ... is paid in 👑 instead of 👑": a symbol is lost. Read as: one Devotee in ducats and one in Glory per model.
 - p.16: only one Vile Corpus (Bombardment Horde) is printed though the text says "up to 1 Vile Corpus (see below)".
 - The Amalgam's Gluttonous Arsenal profile mixes "Armour" in the table header; taken as Type Special, Melee/16".
-- p.11 (judgment call): a Knight of the Rotten Cross weapon is priced at the item's base (Rulebook) price, not the price of the armoury it comes from (a Hellblade costs 15 ducats, not 1 Glory). PDF check.
+- p.11: a Knight of the Rotten Cross weapon is "purchased ... from the New Antioch or Heretic Legions Armoury Tables", so since RULES-1/RULES-3 (2026-12-13) it is priced as that armoury sells it (`id@SRC`: a Hellblade from Heretic Legions costs 1 Glory, no ducats). A roster saved before keeps the base price and gets a note to re-add the weapon. The Markdown text prints no price rule; PDF check still welcome. Grail Devotee (p.8, lost symbol) and the single Vile Corpus (p.16): readings unchanged, PDF checks for Christian (agents do not open PDFs).
 
 ## Result
 - Built as its own faction "Black Grail" (tag GRAIL); fixed attacks (Crushing Blows, the Thrall, Herald and Hound attacks) are INNATE `ABILITY-ATTACK` weapons like the War Wolf's; the Gluttonous Arsenal is two fixed INNATE weapon profiles (melee and 16").

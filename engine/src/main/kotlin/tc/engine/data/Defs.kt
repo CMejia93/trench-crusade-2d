@@ -120,6 +120,8 @@ data class ModelDef(
     val ammoOn: Map<String, String> = emptyMap(),
     val abilities: List<String> = emptyList(),
     val keywords: List<String> = emptyList(),
+    /** RULES-1: kit borrowed from another armoury -> that armoury's tag (from `id@SRC` tokens in the key); priced as that armoury sells it. */
+    val kitSource: Map<String, String> = emptyMap(),
     /** Rules the model has that the engine does not model yet (shown in the UI as "not applied"). */
     val unmodeled: List<String> = emptyList(),
 )

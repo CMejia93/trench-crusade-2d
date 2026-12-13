@@ -22,7 +22,10 @@ class GameData private constructor(
         models[id]?.let { return it }
         require('+' in id) { "unknown model '$id'" }
         return variants.computeIfAbsent(id) {
-            val parts = it.split('+').mapNotNull { t -> if (t in LEGACY) LEGACY[t] else t }
+            // RULES-1: "id@SRC" is a piece borrowed from another armoury (SRC: NA, TP, SULTANATE, HL...), priced as that armoury sells it
+            val sources = it.split('+').drop(1).filter { t -> '@' in t && !t.startsWith("~") && !t.startsWith("dup:") }
+                .associate { t -> t.substringBefore('@') to t.substringAfter('@') }
+            val parts = it.split('+').mapIndexed { i, t -> if (i > 0 && '@' in t && !t.startsWith("~") && !t.startsWith("dup:")) t.substringBefore('@') else t }.mapNotNull { t -> if (t in LEGACY) LEGACY[t] else t }
             val base = models[parts[0]] ?: error("unknown model '${parts[0]}'")
             // an Anchorite Ranged Weapon replaces the Shrine's Catherine Wheel (War Pilgrimage of Saint Methodius, Trench Pilgrims p.16)
             val replaced = if (parts.drop(1).any { g -> weapons[g]?.tags?.contains("ANCHORITE-RANGED") == true }) setOf("catherine-wheel") else emptySet()
@@ -42,6 +45,7 @@ class GameData private constructor(
             fun setTag(prefix: String) = extra.flatMap { r -> r.tags.filter { t -> t.startsWith(prefix) } }.mapNotNull { t -> t.removePrefix(prefix).toIntOrNull() }
             base.copy(
                 key = it,
+                kitSource = sources,
                 // Warband-variant formulas and the like that replace a characteristic (SET-MELEE:1, SET-MM:50, ...).
                 ranged = setTag("SET-RANGED:").lastOrNull() ?: base.ranged ?: if (allWeapons.contains("tormentor-chain")) 0 else null,
                 melee = setTag("SET-MELEE:").lastOrNull() ?: base.melee,
@@ -92,13 +96,15 @@ class GameData private constructor(
      * Ducats a weapon, Battlekit item or ability costs a model of `faction`: its armoury price, or the faction's own (`costBy`/`gloryBy`: a Trench Pilgrims
      * Machine Gun costs 2 Glory, not 40 ducats; their Martyrdom Pills 20 ducats, not 1 Glory; Trench Pilgrims p.6).
      */
-    fun itemCost(faction: String, id: String): Int {
+    fun itemCost(faction: String, id: String, source: String? = null): Int {
+        if (source != null) return itemCost(ARMOURY_FACTION[source] ?: faction, id)
         weapons[id]?.let { w -> return if (faction in w.costBy || faction in w.gloryBy) w.costBy[faction] ?: 0 else w.cost }
         val r = rules[id] ?: return 0
         return if (faction in r.costBy || faction in r.gloryBy) r.costBy[faction] ?: 0 else r.cost
     }
     /** Glory Points (☼) the item costs a model of `faction` (see [itemCost]). */
-    fun itemGlory(faction: String, id: String): Int {
+    fun itemGlory(faction: String, id: String, source: String? = null): Int {
+        if (source != null) return itemGlory(ARMOURY_FACTION[source] ?: faction, id)
         weapons[id]?.let { w -> return if (faction in w.costBy || faction in w.gloryBy) w.gloryBy[faction] ?: 0 else w.glory }
         val r = rules[id] ?: return 0
         return if (faction in r.costBy || faction in r.gloryBy) r.gloryBy[faction] ?: 0 else r.glory
@@ -110,15 +116,22 @@ class GameData private constructor(
         if ("MERCENARY" in m.keywords && m.fixed.isEmpty()) m.baseCost else
         // a Mercenary's fixed kit is INNATE and inside its Glory price (Mercenaries p.5): the Scripture Guardian's Armour and Helmet cost no ducats
         ("MERCENARY" in m.keywords).let { merc ->
-            m.baseCost + weaponsOf(m).filter { !merc || it.id !in m.fixed }.sumOf { itemCost(m.faction, it.id) } + gearOf(m).filter { !merc || it.id !in m.fixed }.sumOf { itemCost(m.faction, it.id) } +
+            m.baseCost + weaponsOf(m).filter { !merc || it.id !in m.fixed }.sumOf { itemCost(m.faction, it.id, m.kitSource[it.id]) } + gearOf(m).filter { !merc || it.id !in m.fixed }.sumOf { itemCost(m.faction, it.id, m.kitSource[it.id]) } +
                 abilitiesOf(m).sumOf { itemCost(m.faction, it.id) }
         }
 
     /** Glory Points (the book's ☼) a model costs: its own price plus its weapons, gear and abilities. */
     fun gloryCost(m: ModelDef): Int =
-        m.glory + weaponsOf(m).sumOf { itemGlory(m.faction, it.id) } + gearOf(m).sumOf { itemGlory(m.faction, it.id) } + abilitiesOf(m).sumOf { itemGlory(m.faction, it.id) }
+        m.glory + weaponsOf(m).sumOf { itemGlory(m.faction, it.id, m.kitSource[it.id]) } + gearOf(m).sumOf { itemGlory(m.faction, it.id, m.kitSource[it.id]) } + abilitiesOf(m).sumOf { itemGlory(m.faction, it.id) }
 
     companion object {
+        /** RULES-1: the faction whose prices an armoury tag stands for, for a piece borrowed from it (`id@SRC` in a model key). */
+        val ARMOURY_FACTION = mapOf("NA" to "New Antioch", "TP" to "Trench Pilgrims", "SULTANATE" to "Sultanate", "HL" to "Heretic Legions",
+            "PROCESSION" to "Procession", "NAVAL" to "Heretic Naval Raiders", "GRAIL" to "Black Grail", "COURT" to "Court")
+        /** The armoury's name as the books print it ("the Trench Pilgrims Armoury"). */
+        val ARMOURY_NAME = mapOf("NA" to "New Antioch", "TP" to "Trench Pilgrims", "SULTANATE" to "Iron Sultanate", "HL" to "Heretic Legions",
+            "PROCESSION" to "Procession", "NAVAL" to "Heretic Naval Raiders", "GRAIL" to "Black Grail", "COURT" to "Court")
+
         private val json = Json { ignoreUnknownKeys = false }
 
         fun fromJson(modelsJson: String, weaponsJson: String, rulesJson: String): GameData {

@@ -134,6 +134,16 @@ class BuilderOptionsTest {
                 if (id in eff.weapons || id in eff.gear || id in eff.abilities) continue
                 // granted free by the variant: not a purchase, and never listed
                 if (data.model(Variants.granted(Variants.byId(v), bare)).let { g -> id in g.abilities || id in g.gear }) { assertTrue(o == null, "${v} ${m.id}: granted $id listed"); continue }
+                // RULES-1: a borrowed piece is offered once per source armoury ("id@SRC"); each of those must match validate
+                val sourced = opts.filter { '@' in it.id && it.id.substringBefore('@') == id }
+                if (sourced.isNotEmpty()) {
+                    for (so in sourced) {
+                        val okS = added(v, Rosters.withKit(data, bare, so.id)).isEmpty()
+                        assertEquals(okS, so.allowed, "${v ?: "-"} ${m.id} + ${so.id}: validate ${if (okS) "accepts" else "refuses"}, options ${so.allowed}")
+                        if (okS) offered++
+                    }
+                    continue
+                }
                 val with = Rosters.withKit(data, bare, id)
                 val ok = added(v, with).isEmpty()
                 assertEquals(ok, o?.allowed == true, "${v ?: "-"} ${m.id} + $id: validate ${if (ok) "accepts" else "refuses: " + added(v, with)}, options ${o?.allowed}")
@@ -144,7 +154,7 @@ class BuilderOptionsTest {
     }
 
     private fun allowed(v: String?, key: String, others: Map<String, Int> = emptyMap()) =
-        Rosters.options(data, Roster("t", others + (key to 1), 100000, v, 1000), key).filter { it.allowed && !it.has }.map { it.id }.toSet()
+        Rosters.options(data, Roster("t", others + (key to 1), 100000, v, 1000), key).filter { it.allowed && !it.has }.map { it.id.substringBefore('@') }.toSet()
 
     @Test fun `the kit the Builder used to offer wrongly is not offered`() {
         val lion = allowed(null, key("lion-of-jabir"))                       // Armour and/or a Wind Amulet only (Sultanate p.15)

@@ -179,6 +179,13 @@ From: f43e3be, 45eab02.
 2. Builder, Sultanate warband, a Janissary with a Jezzail and no other gun, open its kit. Expect: no Bayonet offered.
 3. Give the same Janissary a Musket. Expect: the Bayonet is offered and the warband saves without an error.
 
+### RULES-1: Borrowed kit priced by the armoury it comes from
+From: the RULES-1/RULES-3 commit.
+1. Builder, Sultanate, House of Wisdom variant, add a Jabirean Alchemist, open its kit. Expect: Martyrdom Pills listed twice, one row "from the New Antioch Armoury" at 1 ☼ and one "from the Trench Pilgrims Armoury" at 20 ducats.
+2. Tick the Trench Pilgrims row. Expect: the model's price goes up by 20 ducats, no Glory.
+3. Court, Black Klismos of Envy, a Hell Knight, open its kit. Expect: Martyrdom Pills only from the Trench Pilgrims Armoury; a Flail/Scourge from the Trench Pilgrims Armoury at 5; Heretic Legions pieces listed.
+4. Open an Envy or House of Wisdom warband saved before this update that has a borrowed piece. Expect: it still loads; a note may ask you to take the piece off and add it again.
+
 ## D. Deployment and movement
 
 ### APP-4: Deployment cells

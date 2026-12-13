@@ -156,23 +156,27 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
     val na = base.faction == "New Antioch"
     val baseKit = base.weapons + base.gear
 
-    fun tagsOf(id: String): List<String> = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: emptyList()
-    fun nameOf(id: String) = (data.weapons[id]?.name ?: data.rules[id]?.name ?: id)
-    fun costOf(id: String) = vd?.kitCost?.get(id) ?: data.itemCost(base.faction, id)
-    fun gloryOf(id: String) = if (vd?.kitCost?.containsKey(id) == true) 0 else data.itemGlory(base.faction, id)
+    // RULES-1: an option "id@SRC" is a piece borrowed from another armoury; it is priced as that armoury sells it
+    fun bare(id: String) = id.substringBefore('@')
+    fun srcOf(id: String): String? = id.substringAfter('@', "").ifEmpty { null } ?: eff.kitSource[id]
+    fun tagsOf(id: String): List<String> = data.weapons[bare(id)]?.tags ?: data.rules[bare(id)]?.tags ?: emptyList()
+    fun nameOf(id: String) = (data.weapons[bare(id)]?.name ?: data.rules[bare(id)]?.name ?: bare(id))
+    fun costOf(id: String) = vd?.kitCost?.get(bare(id)) ?: data.itemCost(base.faction, bare(id), srcOf(id))
+    fun gloryOf(id: String) = if (vd?.kitCost?.containsKey(bare(id)) == true) 0 else data.itemGlory(base.faction, bare(id), srcOf(id))
 
     // What the engine allows this model now (the other models of the warband and the variant count); nothing else is listed.
     val key = wbKey(base.id, picked)
     val options = remember(key, others, variant) { Rosters.options(data, Roster("editor", others + (key to (others[key] ?: 0) + 1), 100000, variant, 1000), key) }
     val offered = options.filter { it.allowed && !it.id.startsWith("dup:") }.map { it.id }
     // POWER rules (Goetic and variant abilities) land in the model's abilities, everything else in its weapons or gear
-    fun has(id: String) = id in eff.weapons || id in eff.gear || id in eff.abilities
+    fun has(id: String) = bare(id).let { b -> (b in eff.weapons || b in eff.gear || b in eff.abilities) && ('@' !in id || eff.kitSource[b] == srcOf(id)) }
     fun setKit(id: String, on: Boolean) {
         picked = if (on) wbTokens(Rosters.withKit(data, wbKey(base.id, picked), id)).toSet() else {
-            var p = picked - id - "dup:$id"
-            if (id in baseKit) p = p + "~$id"
+            val b = bare(id)
+            var p = picked.filter { it.substringBefore('@') != b }.toSet() - "dup:$b"
+            if (b in baseKit) p = p + "~$b"
             // a dual-purpose weapon's Melee profile goes with it
-            data.weapons[id]?.tags?.filter { it.startsWith("DUAL:") }?.map { it.removePrefix("DUAL:") }?.filter { it in baseKit }?.forEach { p = p + "~$it" }
+            data.weapons[b]?.tags?.filter { it.startsWith("DUAL:") }?.map { it.removePrefix("DUAL:") }?.filter { it in baseKit }?.forEach { p = p + "~$it" }
             p
         }
     }
@@ -184,15 +188,15 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
     /** A second copy of a 1-Handed weapon (two swords, two pistols), when the engine allows it. */
     fun canDouble(id: String): Boolean = options.any { it.id == "dup:$id" && (it.allowed || it.has) }
     /** Court Goetic Powers a model buys (abilities and spells, CLASS:GOETIC) are listed in their own section, not among the kit. */
-    fun powerRule(id: String): Boolean = PowerClass.boughtGoetic(data, id)
+    fun powerRule(id: String): Boolean = PowerClass.boughtGoetic(data, bare(id))
     /** The other lists the books sell as a class of their own (Secrets, Arts, Formulas, Grail Strains, Plague Knight Ranks): one section each. */
-    fun classOf(id: String): PowerClass? = PowerClass.of(data, id)?.takeIf { it != PowerClass.GOETIC }
+    fun classOf(id: String): PowerClass? = PowerClass.of(data, bare(id))?.takeIf { it != PowerClass.GOETIC }
     /** Rules that are the unit's own abilities rather than gear: shown with its abilities, never under Equipment. */
-    fun abilityRule(id: String): Boolean = data.rules[id]?.tags?.let { t ->
+    fun abilityRule(id: String): Boolean = data.rules[bare(id)]?.tags?.let { t ->
         "ABILITY" in t && "EQUIPMENT" !in t && "SPELL" !in t && !powerRule(id) && classOf(id) == null
     } == true
     /** Variant-granted rules and fireteam letters are not purchases at all. */
-    fun notPurchase(id: String): Boolean = data.rules[id]?.tags?.any { it == "SPECIAL-RULE" || it == "ABILITY-OF-VARIANT" || it.startsWith("FIRETEAM:") } == true
+    fun notPurchase(id: String): Boolean = data.rules[bare(id)]?.tags?.any { it == "SPECIAL-RULE" || it == "ABILITY-OF-VARIANT" || it.startsWith("FIRETEAM:") } == true
     // listed: what the model carries (to take it off) and what the engine allows it now
     val shownIds = (offered + (eff.weapons + eff.gear + eff.abilities).filter { id -> options.any { it.id == id } }).distinct()
     val kit = shownIds.filter { !powerRule(it) && !notPurchase(it) && !abilityRule(it) && classOf(it) == null }
@@ -201,9 +205,9 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
     val upgrades = shownIds.filter { abilityRule(it) && !notPurchase(it) && !(it in baseKit && costOf(it) == 0 && "REQ" !in tagsOf(it).map { t -> t.substringBefore(':') }) }
     fun group(id: String): String = when {
         "GLORY" in tagsOf(id) -> "☼ Glory items"
-        id in data.weapons && "GRENADE" in tagsOf(id) -> "Grenades"
-        data.weapons[id]?.kind == WeaponKind.RANGED -> "🏹 Ranged weapons"
-        id in data.weapons -> "⚔ Melee weapons"
+        bare(id) in data.weapons && "GRENADE" in tagsOf(id) -> "Grenades"
+        data.weapons[bare(id)]?.kind == WeaponKind.RANGED -> "🏹 Ranged weapons"
+        bare(id) in data.weapons -> "⚔ Melee weapons"
         "ARMOUR" in tagsOf(id) -> "🛡 Armour"
         "SHIELD" in tagsOf(id) -> "Shields"
         else -> "🎒 Equipment"
@@ -234,8 +238,8 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                     val fixed = id in base.fixed || Rosters.isInnate(data, base, id)
                     // every row is something the model has or the engine allows: only fixed kit is locked
                     val ok = true
-                    val w = data.weapons[id]
-                    val limit = Loadout.limitOf(data, base.faction, id, vd)
+                    val w = data.weapons[bare(id)]
+                    val limit = Loadout.limitOf(data, base.faction, bare(id), vd)
                     val note = when {
                         fixed -> "always"
                         limit != null -> "limit $limit"
@@ -246,7 +250,8 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                         Checkbox(checked = has(id), enabled = ok && !fixed, onCheckedChange = { toggle(id, it) })
                         Column(Modifier.weight(1f)) {
                             Text(nameOf(id).substringBefore(" ("), color = if (ok) P.bone else P.muted, fontSize = 14.sp)
-                            val sub = listOfNotNull(w?.range?.let { "$it\"" }, note.ifEmpty { null }).joinToString(" · ")
+                            val from = srcOf(id)?.let { "from the ${GameData.ARMOURY_NAME[it] ?: it} Armoury" }
+                            val sub = listOfNotNull(w?.range?.let { "$it\"" }, note.ifEmpty { null }, from).joinToString(" · ")
                             if (sub.isNotEmpty()) Text(sub, color = P.ash, fontSize = 10.sp)
                         }
                         if (has(id) && canDouble(id)) {
@@ -256,7 +261,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                                 Text("×2", color = P.bone, fontSize = 12.sp)
                             }
                         }
-                        IconBtn("ⓘ", { info = id }, size = 32)
+                        IconBtn("ⓘ", { info = bare(id) }, size = 32)
                         Text(priceText(costOf(id), gloryOf(id)), color = P.gold, fontSize = 13.sp, modifier = Modifier.width(48.dp), textAlign = TextAlign.End)
                     }
                 }
