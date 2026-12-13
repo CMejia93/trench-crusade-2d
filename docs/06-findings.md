@@ -12,7 +12,7 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-48, BUILDER-17, SIM-22, RULES-6, MOVE-6, SCENARIOS-3, BUILD-12, TEST-3, DOCS-6.
+Next free: APP-55, BUILDER-17, SIM-22, RULES-6, MOVE-6, SCENARIOS-3, BUILD-12, TEST-3, DOCS-6.
 
 ## Findings
 - **SIM-17** [CODE] (PLAN-CHAIN, SIM-8 at 08b700a): Rapid Redeployment for a human does not offer the model's own cell (it is still standing there), and the AI's Infiltrator placement scores threat and safety but not objectives.
@@ -34,3 +34,9 @@ Next free: APP-48, BUILDER-17, SIM-22, RULES-6, MOVE-6, SCENARIOS-3, BUILD-12, T
 - **APP-46** [CODE] (Christian, same date): rotate the 3D camera with a two-finger twist or two-thumb drag. Plan: same file.
 - **APP-47** [CODE] (Christian, same date): the tactical HUD (APP-28) is built only as an off-by-default preview, so the screen-space fix "took no effect"; turn it on by default, then APP-28 H3-H7. Plan: same file.
 - **DOCS-5** [THREAD] (Team account, 2026-12-13, at 36692bf): 06 and 03 are behind the code: APP-45 and MOVE-5 (243c011) are built, MOVE-4 (84a5e81), APP-46 (be3108f) and APP-47 step 1 (be3108f) are built in part, yet MOVE-4, MOVE-5, APP-46 and APP-47 are in neither 03 nor 08, and APP-42 and APP-43 (planned) were never moved into 03. Plan: `docs/plans/2026-12-13-findings-batch-plans.md` P0.
+- **APP-48** [CODE] (Christian, Team account, 2026-12-13, at 36692bf): the HUD's camera controls (2D/3D, ⟲ ⟳ compass at the top right; − + ⤢ ? at the bottom right) overlap the roster rail and the target card; put them all at the upper left under the ☰ row. Plan: `docs/plans/2026-12-13-hud-camera-rolls-and-model-sheet.md`, item 1.
+- **APP-49** [CODE] (same): the roll toast (full `RollCard`, 150-210 dp tall at the bottom centre) covers the acting models; a compact strip placed away from them, and camera framing that keeps clear of the HUD. Plan: same file, item 2.
+- **APP-50** [THREAD] (same): terrain should turn see-through around the focused unit and its target so it does not hide the action (3D cut-away in `terrain.mat`; 2D props faded). Plan: same file, item 3.
+- **APP-51** [THREAD] (same): attack animations are too fast (own Strike about 1.5 s) and the roll shows its result as the animation starts; a 2 s rolling-dice animation on the roll strip in step with the attack. Plan: same file, item 4.
+- **APP-52** [CODE] (same): no screen lists every roll made so far (snapshots keep the last 30; the drawer log is text). Plan: same file, item 5.
+- **APP-53** [CODE] (same): no quick way to see a model's state now (stats, equipment, actions taken) in the HUD; `UnitSheet` is only under ☰ → Units. Plan: same file, item 6. Phone check for APP-48 to APP-53: APP-54 (reserved for 07).
