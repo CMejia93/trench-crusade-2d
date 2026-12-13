@@ -24,7 +24,8 @@ APP-43 should follow; steps 4 and 5 are new screens that link to each other; ste
 material rebuild), so a problem there blocks nothing else.
 
 ## Links to other work
-- Step 3 and APP-42 / APP-43 (findings-batch chain, steps 6-7): whichever runs second puts its impact times on the other's timeline.
+- This chain runs **before** the findings-batch chain (Christian, 2026-12-13). So step 3 sets the strike timeline, and APP-42 / APP-43
+  (findings-batch chain, steps 6-7) put their impact times on it later.
 - APP-28 H4 / H6 / H7 (backlog) change the same HUD code in `GameScreen.kt`: run them before step 1 or after step 5, not in between. H7
   (deleting the Classic panels) is simplest after this chain.
 - Step 4's "All…" link opens step 5's roll history: whichever runs second adds the link.

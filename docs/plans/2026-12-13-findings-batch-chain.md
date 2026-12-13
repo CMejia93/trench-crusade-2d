@@ -1,6 +1,6 @@
 # Chain for the pending findings batch: ranked steps and starter blocks (2026-12-13)
 
-Written against commit 36692bf. For the personal account's working threads. The plans are in `docs/plans/2026-12-13-findings-batch-plans.md` (sections P0-P6); this file says **in what order, what gates each step, and what to paste**. Nothing here changes a rule: each step executes its plan section as written.
+Written against commit 36692bf. For the personal account's working threads. **Runs after the HUD batch chain** (`2026-12-13-hud-batch-chain.md`; order set by Christian, 2026-12-13): steps 6-7 (APP-43, APP-42) put their impact times on APP-51's dice timeline. The plans are in `docs/plans/2026-12-13-findings-batch-plans.md` (sections P0-P6); this file says **in what order, what gates each step, and what to paste**. Nothing here changes a rule: each step executes its plan section as written.
 
 ## Ranking
 
