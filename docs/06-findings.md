@@ -1,11 +1,11 @@
 # Findings backlog: what agents find (input for plans, not executable)
 
-**What goes here.** Any task, fix, bug, gap or follow-up that an agent (a thread, Claude Code on the PC, or the coordinator) finds while working, including "not simulated" rules from audits and problems a phone check turns up. Agents never add items to `03-backlog.md`; they add them here.
+**What goes here.** Any task, fix, bug, gap or follow-up that an agent (a thread, Claude Code on the PC, or the coordinator) finds while working, including "not simulated" rules from audits and problems a phone test turns up. A new phone test (a check Christian must do on the phone) goes into `07-phone-tests.md` instead. Agents never add items to `03-backlog.md`; they add them here.
 
 **Not executable.** Nothing in this file is run as it stands. The Team account reads it (from the repo's `docs/06-findings.md` mirror) and writes plans in `docs/plans/`. When a plan for a finding is committed, a thread moves the item from here into "Planned" in 03 with the same ID and names the plan. Until then the item waits, however small it is.
 
 **Format.** One line per finding: `- **ID** [TAG] (where found): short description.`
-- **ID**: the section prefix plus the next free number below (sections as in 03: RULES, SIM, BUILDER, APP, MOVE, SCENARIOS, BUILD, TEST, DOCS); bump the number when you use it. IDs are shared with 03 and never reused.
+- **ID**: the section prefix plus the next free number below (sections as in 03: RULES, SIM, BUILDER, APP, MOVE, SCENARIOS, BUILD, TEST, DOCS); bump the number when you use it. IDs are shared with 03 and 07 and never reused.
 - **[TAG]**: the suggested run lane, `[CODE]`, `[THREAD]`, `[PHONE]` or `[TEAM]`, as defined in 03.
 - **Where found**: the commit, file and line, test, thread or phone check where it showed up.
 - **Description**: what is wrong or missing and, if known, the likely cause or fix, in a sentence or two. The plan holds the detail.

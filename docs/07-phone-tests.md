@@ -1,0 +1,322 @@
+# Phone tests: Christian's backlog (step by step)
+
+**What this is.** Every check that needs a real phone, and only those. Christian runs them; agents never do. Each test is a numbered list of steps: do the step, then compare what you see with **Expect**. A test passes when every step matches.
+
+**Before a session.**
+1. Get the newest APK: on the PC run `tools/get-apk.ps1` (copies the APK of the latest green CI run to `build/apk/trench-crusade-sim-debug.apk`), or download it from GitHub > Actions > the newest green run > Artifacts.
+2. If the phone has a copy built in Android Studio, uninstall it first (the CI APK is signed with a different key; the same applies the other way round).
+3. Install the APK and open "Trench Crusade 2D Alpha".
+4. Tests are grouped by screen, so one session can cover a whole group. "A game" means Play against the AI, any scenario, unless a test says otherwise.
+
+**Reporting.** Tell the coordinator in the project chat, by ID:
+- "APP-1 passed": the test is removed from this file.
+- "APP-1 failed at step 2: the ruler never appears" (a screenshot helps): the failure becomes a finding in `06-findings.md`, and the test stays here until the fix is in and it passes.
+- "APP-1 skipped": no change.
+
+**For agents.** When your work needs a phone check, add a test here at the end of the task (with the other project docs): next free ID from the top of `06-findings.md`, the `[PHONE]` tag, the commit, then numbered steps with an **Expect** for each, written for someone holding the phone, not reading the code. Put it in the right group. Remove a test only when Christian says it passed.
+
+---
+
+## A. Install and app
+
+### BUILD-8: APK from GitHub installs
+From: CI (c72c12f, cfb1fdb, 464b34b).
+1. On the PC run `tools/get-apk.ps1`. Expect: it reports a commit and copies `trench-crusade-sim-debug.apk` to `build/apk/`.
+2. Uninstall any Android Studio copy of the app from the phone, then install this APK. Expect: it installs and opens with no "app not installed" error.
+3. Open GitHub > Actions. Expect: the newest push to `main` has a "Quick tests" run, and a green run has a "Debug APK" artifact.
+
+### APP-10: App name and icon
+From: commit112.
+1. Look at the app icon on the home screen. Expect: label "Trench Crusade 2D Alpha"; icon is a crusader cross with barbed wire (not the official logo).
+2. Open the app. Expect: the title on the main menu and in the game reads "Trench Crusade 2D Alpha".
+
+## B. Lobby and quick match
+
+### APP-17: Lobby in landscape and portrait
+From: APP-16 (landscape lobby).
+1. Hold the phone in landscape. Open Play against the AI. Expect: three panes; the Start button is visible without scrolling; nothing is hidden behind the notch or camera.
+2. Pick a table from the dropdown. Expect: the map preview fits the height of the screen; you don't need to scroll past the map to reach the warbands.
+3. Switch between the You and AI tabs. Expect: the warband cards are compact and readable at arm's length.
+4. Turn the phone to portrait and repeat steps 1-3. Expect: everything is still reachable and Start is always on screen.
+
+### APP-15: Quick match
+From: APP-14.
+1. Main menu > Play > "Quick match". Expect: a screen with one chip per size (700, 800, 900, 1,000).
+2. Look at the chips. Expect: a size with fewer than 2 legal warbands built for that size is greyed, with a line saying how many you have and a "Warband builder" button.
+3. Pick 700 and tap "Roll the match". Expect: a briefing card with the scenario, a table picture, "You: <warband> (<faction>)" vs "AI: <warband>", and your edge.
+4. Tap ↻ Reroll a few times. Expect: the scenario, table, warbands or edge change; the two warbands are never identical and usually from different factions.
+5. Tap ▶ Start. Expect: deployment starts with you placing models; ⚡ Deploy rest places the remaining ones.
+6. Finish or concede the game. Expect: Game Over offers "Play again" as another quick match at the same size.
+7. Leave and reopen Quick match. Expect: the size you picked last time is selected.
+
+### APP-35 (part 2): Warband templates
+From: BUILDER-16, overnight run 2026-12-13.
+1. Open the Warband Builder and tap "Start from a template". Expect: 12 templates listed by faction.
+2. Pick one. Expect: it opens in the editor named "<name> (mine)".
+3. Go to the lobby and choose that warband. Expect: its card shows a "template" badge, the template's note and the book page.
+
+## C. Warband Builder
+
+### BUILDER-1: Kit that hides other kit
+From: commit121.
+1. Sultanate > add a Brazen Bull > tick Great Hammer/Maul. Expect: Great Sword/Axe and Marid Shovel disappear.
+2. Court > Praetor > tick Great Sword/Axe. Expect: Sword/Axe and Trench Shield are still offered.
+3. Sultanate > Lion of Jabir. Expect: only Royal Lion x2, Armour and Wind Amulet are offered.
+4. Sultanate (House of Wisdom) > Takwin Homunculus. Expect: only Formulas and Secrets. Tick Human Hands: Sultanate Weapons and Trench/Fire Shield appear. Untick, tick Seal of Solomon instead: Equipment appears.
+5. Takwin with Human Hands + Additional Arm. Expect: a third 1-Handed Melee Weapon can be picked.
+6. Prussia > Yeoman. Expect: Trench Mole is listed among ability upgrades (no checkbox); with 2 Moles in the warband it disappears (3 at 1,000 ducats); no Machine Armour, Knighthood or Ducal Winged Armour.
+7. New Antioch (Éire). Expect: no HEAVY weapon and no Reinforced/Machine Armour except on the MHI. Alba: a Lieutenant can take a Great Sword together with a Sword/Axe.
+8. MHI > tick Machine Armour. Expect: Reinforced Armour is unticked. Untick Machine Armour: Reinforced Armour comes back.
+9. Tick a Shotgun on any model that can take one. Expect: Bayonet appears. Tick a Musical Instrument: Bagpipes/Carnyx appear.
+10. Open the editor on a full warband and tick several items. Expect: each tick feels instant.
+11. Sultanate > Yüzbaşı with a Halberd-Gun. Expect: the Halberd-Gun is listed once.
+12. Start a game with a Takwin that has Additional Arm. Fight with it. Expect: three attacks, the last at -1 DICE. Shoot: a second Shoot with the other gun is offered.
+
+### BUILDER-2: Sipahi and Court Keywords
+From: b1ac976, 7fc8c93.
+1. Sultanate (Defenders of the Iron Wall). Expect: three Sipahi entries (Great Sword; Polearm and Shield; Pistol and Sword/Axe), each 110 ducats.
+2. Add one Sipahi, then try to add another. Expect: the second is refused.
+3. Open the Sipahi's editor. Expect: nothing to buy; the Keywords line has no ARTIFICIAL; kit shows "Jezzail (Martial Prowess)" and, on the first entry, "Great Sword (Martial Prowess)" without HEAVY.
+4. In a game, Charge or Fight with the Sipahi. Expect: it can still Shoot afterwards.
+5. Court: open a Pit Locust and a Desecrated Saint. Expect: LIMITED POTENTIAL. Open a Wretched and a Yoke Fiend: UNPROMOTABLE.
+
+### BUILDER-3: Burning Inferno is printed, not bought
+From: 054dd2c.
+1. Court > Sorcerer. Expect: Burning Inferno is under "Printed on the profile", not among the Goetic Powers to tick, and 3 other powers can still be ticked.
+2. In a game, activate the Sorcerer. Expect: no Shoot with Burning Inferno; a Cast Spell ACTION with 1-3 Sin instead.
+3. Arm it with 1, 2 and 3 Sin. Expect: the area preview grows with the Sin paid.
+
+### BUILDER-4: Abilities shown as abilities
+From: 254f2c2..456217a.
+1. Open Praetor, Sorcerer, Pit Locust, Desecrated Saint and Brazen Bull. Expect: no "FEAR" or "TOUGH" row under Equipment; they are in the Keywords line.
+2. Open Lieutenant, Trench Cleric, Yüzbaşı, Janissary, Sniper Priest, Combat Engineer and Sultanate Sapper. Expect: no TOUGH, NEGATE FEAR, Aim, Hold Your Fire, Set Mine or Mehterân rows under Equipment or "Upgrades you can buy"; they are under "Printed on the profile".
+3. Sorcerer. Expect: "Auxilia Sorcerer" among the ability upgrades; no "LEADER" under Equipment.
+4. Hunter of the Left-Hand Path and Hell Knight. Expect: their spells only under "Printed on the profile".
+5. Expect still among the ability upgrades: Hell Knight "Corpse Candles (FEAR)", Lion of Jabir "Royal Lion (FEAR)/(CLEAVE 2)", Azeb "Light Skirmishers", Silahdar "Janissary Veteran (Mehteran)". Pit Locust shows Insectile Stingers with its abilities; Sipahi costs 110.
+6. Scripture Guardian. Expect: Reinforced Armour and Combat Helmet shown "always"; price 7 Glory plus its weapons.
+7. In a game, open the Warlock, Sin Eater, Guardian, Biologist and Observer. Expect: their Armour is listed under Equipment, with the same Armour value as before.
+8. Prussia > add a Yeoman. Expect: no rifle, 30 ducats. Tick "Bolt-Action Rifle" (5): it hides Machine Gun and Pistol. Untick it: they return.
+
+### BUILDER-5: Trench Pilgrims
+From: acdb31a.
+1. New warband > "Choose a faction". Expect: Trench Pilgrims with a candle icon. Create one: a warning until it has 1 War Prophet.
+2. Add each entry. Expect: added bare at its printed price: War Prophet 90, Communicant 100 (Communicant Cross shown always), Castigator 50, Trench Pilgrim 30, Stigmatic Nun 60 (0-4), Ecclesiastic Prisoner 20, Anchorite Shrine 140 with Bonebreaker Mace and Catherine Wheel and nothing to buy.
+3. Look at the armoury. Expect: Machine Gun, Sniper Rifle and SMG cost 2 ☼; Martyrdom Pills 20 ducats. In a New Antioch warband the same items show New Antioch's prices.
+4. Castigator and Trench Pilgrim. Expect: Zealot Strength (+5) among ability upgrades; the Pilgrim also shows Martyr Penitent (+15, model 45). Give a second Pilgrim Zealot Strength: refused.
+5. Stigmatic Nun. Expect: only Pistol, Automatic Pistol and Warcross among Ranged/Grenades. Ecclesiastic Prisoner: only the Martyrdom Device, then the Minenhelm.
+6. War Prophet, Castigator and Prisoner. Expect: their abilities are under "Printed on the profile".
+7. Mercenaries. Expect: Communicant Anti-Tank Hunter, Observer and Scripture Guardian (Glory).
+8. Sultanate (House of Wisdom). Expect: one New Antioch and one Trench Pilgrims item offered to its models. Court (Envy) Hell Knight: can borrow Trench Pilgrims kit, with a ducat cost.
+
+### BUILDER-6: Mercenaries
+From: 46f33a0.
+1. New Antioch > Mercenaries. Expect: Witchburner 6 ☼, Mendelist Ammo Monk 2 ☼, three Mamluk Faris entries (Great Sword; Polearm and Shield; Pistol and Sword/Axe) at 4 ☼.
+2. Add one Mamluk, then a Mamluk of another loadout. Expect: the second is refused.
+3. Sultanate. Expect: the three Mamluk Faris entries. Defenders of the Iron Wall: listed next to its Sipahi.
+4. Trench Pilgrims. Expect: Sister of Saint Cosmas 2 ☼, Witchburner and Ammo Monk.
+5. Add each Mercenary. Expect: added with its kit, nothing to buy, 0 ducats; Witchburner, Ammo Monk and Mamluk show a "not simulated" warning.
+6. New Antioch (Éire Rangers) > add a Scripture Guardian or Witchburner. Expect: no Reinforced Armour error.
+
+### BUILDER-11: Cavalcade of the Tenth Plague
+From: 93541b5.
+1. Trench Pilgrims warband > variant. Expect: "Cavalcade of the Tenth Plague" offered; pick it.
+2. Add a Communicant. Expect: 5 ☼ and 0 ducats. Add three Ecclesiastic Prisoners: the third is refused.
+3. Trench Pilgrim. Expect: no Martyr Penitent (Zealot Strength still there); Heaven Awaits shown. War Prophet: Day of His Wrath instead of Laying on of Hands, with a "not simulated" warning.
+4. Stigmatic Nun. Expect: Blood of the Lamb (STRONG, +5; a second is refused) and Hyssop Weave (10).
+5. War Prophet, Communicant, Castigator. Expect: Hyssop Weave offered. Trench Pilgrim: not offered. Buy Weaves until a fourth: refused.
+6. Every PILGRIM model, Anchorite Shrine included. Expect: Sacrificial Lamb (5). Prisoners and Mercenaries: not offered.
+
+### BUILDER-12: Factions from audits 4-15
+From: c15d4a0..f2183aa.
+1. "Choose a faction". Expect: Procession 🔔, Heretic Legions 🔥, Heretic Naval Raiders ⚓, Black Grail ☣. Create each: a warning until its leader is in (Lazarist Prophet, Heretic Priest, Heretic Captain, Lord of Tumours or a Plague Knight).
+2. Saint Methodius > Shrine. Expect: 6 Anchorite guns (picking one removes the Catherine Wheel) and Anchorite kit; MG shows 50 ducats, not 2 Glory.
+3. Procession. Expect: the Communicant shows Iron Capirote and Gas Mask "always" (100). Wrath of God variant hides ranged weapons and armour. Lazarus variant offers the Leper-Knight. Flock's Communicant has no ELITE.
+4. Heretic Legions. Expect: Anointed show Reinforced Armour and Infernal Brand "always" (95); a second Artillery Witch only at 1,000; Ghosts offer the Barbed Wire Banshee and no Mercenaries; Avarice shows one New Antioch and one Sultanate item and refuses a model under 80.
+5. Naval Raiders. Expect: Unseen Advance only on non-ELITE models (3 at most); SMG 25 ducats, MG 50. Choir: needs a Leviathal Chorus on one Chorister (40mm, LEADER). Shoal: Sacrificial Blades on the Anointed; HEAVY guns refused.
+6. Black Grail. Expect: Thralls list only Grail Strains; Plague Knights one Rank each; the Amalgam shows Gluttonous Arsenal "always" and only Bombardment Horde. Dirge: offers Bereaved and Executor, no Lord or Amalgam.
+
+### BUILDER-13: Entry restrictions
+From: a689e1f, 738d302.
+1. Court (Pride) > Sorcerer. Expect: no Lightbringer Rifle, no Ranged Weapon or Grenade offered.
+2. Court, any Sin > Pit Locust. Expect: only its Crown of Hellfire offered. Wretched: no Sin kit over 10 ducats, no Glory item except the Cruel Helmet.
+3. Desecrated Saint. Expect: no Grenade or Rocket-Propelled Grenade; still offered Troop Flag, Glorious Light, Lance of Asmoday, Usurper's Saw-Wire, Desidian Matchlock, Tormentor Chain.
+4. Court (Lust) > Yoke Fiend without a Muzzle. Expect: no Shield offered.
+5. Sultanate > Brazen Bull. Expect: no Bayonet offered.
+
+### BUILDER-14: Cloak of the Morningstar
+From: 6a7b5a5, c8364e0.
+1. Court (Pride) > Praetor > tick the Cloak. Expect: its armour is swapped out.
+2. Untick it on the Praetor and tick it on the Saint. Expect: allowed. Now tick it on the Praetor as well: refused (only one Cloak).
+3. Hell Knight. Expect: Cloak not offered; keeps Infernal Iron Armour.
+4. Court (Envy). Expect: the Saint can tick the Iron Maiden Flail; a Hell Knight can tick Craven Vassalage.
+5. Sultanate (Defenders of the Iron Wall) > Janissary Officer. Expect: Regimental Kaşık offered.
+
+### BUILDER-15: Power classes
+From: d2de5b6.
+1. Court (Pride) > Sorcerer. Expect: Proud Defiance and Wounded Pride sit under "Goetic Powers n / 3" with the spells and count towards the 3; Burning Inferno stays under "Printed on the profile".
+2. Sultanate (House of Wisdom). Expect: Alchemist shows "Secrets of the House of Wisdom"; Homunculus shows "Alchemical Formulas" (not Equipment).
+3. Alamut Assassin. Expect: "Art of Assassination".
+4. Black Grail. Expect: Grail Thrall shows "Grail Strains"; Plague Knight shows "Plague Knight Ranks".
+5. In a game with a Sorcerer that bought powers. Expect: the side panel lists them under GOETIC POWERS.
+
+## D. Deployment and movement
+
+### APP-4: Deployment cells
+From: f2751ed.
+1. A game with Court (Pride), deploying yourself, Praetor placed first. Select a Yoke Fiend. Expect: green cells are the Fiend's own.
+2. Place the Fiend. Select a Wretched. Expect: cells next to the Fiend are green; tapping one places the Wretched.
+3. Select the Praetor. Expect: its cells keep 2 cells away from both.
+4. Tap Undo. Expect: the last placement is taken back.
+5. A game with Sultanate and a Sapper. Select the Sapper. Expect: Forward Positions cells outside the zone are green. Select the Yüzbaşı: they are not.
+
+### APP-1: Bases against walls, drag ghost, move areas
+From: tabletop movement P5 (232ce69, 0e2819b, 22e819d).
+1. In a game, switch to 3D and move a big-base model (60mm) up to a wall. Expect: it stands flush, no clipping into the wall.
+2. Press on the active model and drag. Expect: a ghost base follows the finger, a ruler reads "x of y", and the move waits for ✔.
+3. Tap Move, then Dash, and look at deployment areas in a new game. Expect: each area is one shape with a border.
+
+### APP-11: Lift-to-move
+From: MOVE-1.
+Do every step in the 2D map, then again in the 3D view.
+1. Tap the active model. Expect: a dashed gold ring round its base; "Picked up" in the side panel.
+2. Tap a spot inside the highlighted area, then one outside it. Expect: the ghost base and ruler appear on the nearest reachable spot; the move waits for ✔.
+3. Tap the same cell again. Expect: the model moves there.
+4. Pick up a model and drag from anywhere on the map. Expect: the ghost follows; lifting the finger puts it down.
+5. Pick up a model and tap the model itself. Expect: it is put back; no move waiting.
+6. While holding a model, pinch. Expect: the map zooms. Press-and-drag on the base still works.
+
+### SCENARIOS-2: No standing on sandbags, no squeezing
+From: MOVE-3.
+1. Deploy, then try to place a model on a sandbag cell (tap and drag). Expect: refused.
+2. Move and Dash a model towards sandbags. Expect: it can cross a 1-cell sandbag line and stand in contact on the far side, but never on the bags.
+3. Try to move a 60mm model through a 1" gap between walls. Expect: refused. A 25mm or 40mm model gets through, but cannot stop inside the gap.
+4. Try a diagonal step between two walls meeting at a corner. Expect: refused for every base size.
+
+### SCENARIOS-1: Map cover and line pieces
+From: 2f8824c.
+1. Open every map. Expect: no green shields anywhere; hedges look like a band of bushes.
+2. Plan a move. Expect: no cover cells are tinted (only the height label on obstacles).
+3. Look at sandbags, hedges and wall fragments on fixed maps and generated ones. Expect: they run north-south, and the pictures are drawn upright (bags stacked along the line, not across it).
+4. Artillery Park. Expect: the gun pits open towards their own side's edge.
+5. Open the map legend. Expect: the new sandbag line is shown.
+6. Farmstead. Expect: L-shaped hedged field corners are still there.
+
+### APP-9: Undo, and tapping a cell while previewing
+From: commit113.
+1. In a game, make a move and tap Undo. Expect: the model goes back and can act again.
+2. Preview one of your units (tap it before activating), then tap one of its highlighted cells. Expect: the unit activates and moves there.
+
+## E. Attacks and previews
+
+### APP-35 (part 1): Aim at a point
+From: APP-6, overnight run 2026-12-13.
+Do these steps in 2D, then again in 3D.
+1. In a game, activate a model with a Grenade Launcher or Bombard, or a Sorcerer with Rend the World. Tap "◎ ... at a point". Expect: aiming mode starts.
+2. Tap a spot on the table. Expect: the area and the hit chance appear, or the reason it can't be done.
+3. With Rend the World, use Sin − / +. Expect: the area and chance change.
+4. Tap ✕. Expect: cancelled, nothing fired. Aim again and tap ✔: it fires.
+
+### APP-5: Area attacks and Success Rolls
+From: commit120.
+1. Court Sorcerer > Burning Inferno on a target with another enemy and one of your models nearby. Try 1, 2 and 3 Sin. Expect: the tinted square grows (1", 2", 3"); the area bar lists the target, the enemies, and your model in red; ARMOUR PIERCING appears in the calculation from 2 Sin.
+2. Tap "How is this calculated?". Expect: the hit roll, the injury and "Who is affected".
+3. A Yeoman with a Frag Grenade or Grenade Launcher, target near your own models. Expect: friends within 1" of an enemy that is hit are ringed red.
+4. Brazen Bull. Expect: area lines for the Flame Cannon and M.U.R.A.D. Bombard (other weapons show "DWN" only). After a Charge, Living Battering Ram lists each model within 1".
+5. Sin Eater with the Tenderiser Maul next to two enemies. Expect: both are listed.
+6. Try the Success Roll ACTIONs (Alchemist Elemental Change and School of Medicine, Sapper Set Mine, Sin Eater Devour, Goetic Warlock Necrotic Gaze, Trench Cleric God is With Us). Expect: the side panel shows "Success Roll" and its link; the top of the map shows the chance.
+7. Mercenary Observer. Expect: Voice of God and Eye of God show "Not simulated".
+8. Arm an area attack, then tap Undo. Expect: the tint disappears.
+9. With an area showing, pan and zoom. Expect: smooth; no stutter.
+
+### SIM-1: Battering Ram, stray shots, AI blasts
+From: 64dc5a7..9f11313.
+1. Charge a Brazen Bull into contact with an enemy and one of your own models. Expect: Living Battering Ram lists only the enemy; its chance uses no Melee stat.
+2. Shoot a Masterwork Jezzail at an enemy in melee with your model. Expect: the shot never strays to your model; the preview lists a second enemy near the target ("hit if the roll is high enough").
+3. Play a few games against an AI with a Grenade Launcher or Bombard. Expect: it sometimes fires at an empty cell between two of your models.
+
+### APP-2: Blood Marker prompt
+From: 5ad5173.
+1. Play against a warband that gains Blood Markers (Court). Wait until an enemy with Blood Markers attacks your model. Expect: a prompt with the attack (Shoot, Fight or spell; weapon; Keyword chips) and the to-hit dice.
+2. Look at the buttons. Expect: one button per number of markers, each with hit, critical, down and out chances, and notes on what isn't counted.
+3. Tap "How is this calculated?". Expect: a Blood Markers section.
+4. Scroll the prompt in portrait. Expect: everything fits and scrolls on the narrow screen.
+
+### APP-24: Cover markers
+From: APP-23. Do these steps in 2D, then again in 3D.
+1. Plan a move to a spot behind a wall, with enemies around. Expect: the ghost shows a shield badge and "In cover from n of m enemies that can see it"; each enemy that sees the spot shows 🛡 (gold, in cover from it) or 👁 (red, open to it); enemies that can't see it show nothing.
+2. Aim an attack at an enemy behind cover. Expect: 🛡 on the target and a "Cover -1 DICE" chip on the odds bar (or "Cover ignored" with IGNORE COVER).
+3. During your Activation and during an AI Activation. Expect: the enemies of the active model show 🛡 or 👁 relative to it; nothing when no one is active.
+4. A model with Fortify or Dug In. Expect: its card shows "COVER (Fortify)" or "COVER (Dug In)".
+
+## F. Activation flow and HUD
+
+### APP-3: Activation end toast and pause
+From: ed98137.
+1. End an Activation with ACTIONS left. Expect: a toast at the top of the map with a brass stripe, "You end X's Activation.", a bar running down for 1 s, then the opponent starts; the side panel says "ACTIVATION ENDS" meanwhile.
+2. Watch the AI end one. Expect: crimson stripe; the AI caption at the bottom doesn't overlap it.
+3. Fail a Dash, and fire a RELOAD weapon. Expect: the toast shows the roll or the weapon in brackets.
+4. During the wait, tap the map or the toast. Expect: the wait is skipped.
+5. During the wait, tap Undo. Expect: back to before you ended.
+6. Options > In a match > "Pause after an Activation" = Off. Expect: the toast still shows for about 1.5 s with no wait. Set it to 2 s: the wait is 2 s.
+7. Play to the end of a turn and to the end of the game. Expect: Morale and the next Go First prompt follow the toast; the last Activation shows the toast, then Game Over.
+8. Open the Log tab and the unit's ACTIONS history. Expect: the "Activation ends: ..." line is there.
+
+### APP-29: Unit status panel and tactical HUD
+From: APP-27, APP-28 (H1 so far). Do in landscape, then portrait.
+1. In a game, look at the active unit banner, the pick-a-unit cards and the units list. Expect: no marker or state pills there; status shows only in the unit status panel.
+2. Open the unit status panel. Expect: collapsed and expanded views both show the unit's state and markers.
+3. Repeat for each new HUD phase as it lands (this test grows with APP-28).
+
+### APP-35 (part 3): Tactical HUD preview
+From: APP-28 H1, overnight run 2026-12-13.
+1. Options > In a match > "Tactical HUD (preview)" on. Start a game. Expect: the map fills the screen, with a top bar showing ☰ and turn/VP.
+2. Tap ☰. Expect: the game panel opens; tap again, it shuts.
+3. Let your turn come and let the AI play. Expect: the panel opens by itself on your turn and shuts while the AI plays.
+4. Turn the option off. Expect: the usual layout.
+
+## G. 3D view
+
+### APP-19: Switching 3D to 2D
+From: APP-18.
+1. Move a model in 3D, wait 3 s, tap 2D. Expect: no animation replays; no camera swing.
+2. Tap 2D during your own move. Expect: the button is dimmed; the switch happens when the move ends.
+3. During an AI turn. Expect: the button unlocks between actions.
+4. Use Undo and Restart. Expect: both views show the right state.
+
+### APP-21: Eight 3D views
+From: APP-20.
+1. In 3D, tap ⟳ eight times, stopping at each view. Expect: eight views, 45° apart; the last returns to the start; no view is badly lit.
+2. At an edge-on view (looking straight along a table side), tap models and cells behind walls. Expect: taps pick what you touched.
+3. Tap ⟲ / ⟳ quickly several times. Expect: no jumps or wrong final view.
+4. Look at the compass under ⟲ ⟳. Expect: its arrow turns with the view and points at your deployment edge.
+
+### APP-26: 3D move area after a move
+From: APP-25.
+1. In 3D, move a model 6" with a split Move and tap ✔. Expect: the old area disappears at once; the remaining area appears within about a quarter second.
+2. Dash after a Move. Expect: the same.
+3. Watch AI moves in 3D. Expect: still readable speed; move, dash and retreat overlays hidden while an action plays.
+4. Repeat 1-2 in 2D. Expect: unchanged.
+
+### APP-31: 3D animations
+From: APP-30 (first part).
+1. In 3D, move, attack and get attacked. Expect: standees walk, lunge, recoil, are shoved; a model knocked Down falls back and lies back; a target taken Out stays until the shot finishes.
+2. Watch AI actions in 3D. Expect: the AI caption shows.
+3. Play the same in 2D. Expect: animations look the same as before.
+4. On the low-end phone (2 GB, Android 9), watch AI attacks in 3D. Expect: no clear drop in smoothness compared with idle.
+
+### APP-33: 3D camera follows the action
+From: APP-32.
+1. In 3D, move a model. Expect: the camera follows to the destination.
+2. Watch AI attacks. Expect: the camera frames attacker and target.
+3. Aim an attack and preview a unit. Expect: the camera frames both models, and the unit plus the enemies it could target.
+4. Drag the map during a follow. Expect: the camera stops following.
+5. Repeat in 2D. Expect: behaves as before.
+
+## H. Performance
+
+### APP-8: Map speed and sharpness
+From: commit119.
+1. Start a game on a 37x37 table, zoom all the way out. Expect: smooth while idle and during attacks.
+2. Tap Move, Dash, and a deploy selection. Expect: highlights appear at once.
+3. Zoom to 1-2x, then above 2x. Expect: tiles look sharp at both.
+4. Watch fire (Undo Creation), Altars and objective ownership change. Expect: the map updates.
