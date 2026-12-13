@@ -476,3 +476,9 @@ From: the APP-7 G6/G2 commit.
 2. A hit flashes the target red for a moment; a miss does not. The target returns to its normal shade (dimmed if Down).
 3. Watch an AI turn with several shots: the frame rate stays smooth (APP-30 A5).
 
+### APP-13 (phase 4): Eye view (2026-12-13)
+1. In 3D, activate a model with a point ACTION (a Grenade Launcher, a Bombard, or Rend the World) and tap "◎ ... at a point". The aim bar shows a 👁 button.
+2. Tap 👁: the view jumps to the model’s eyes, looking at the nearest enemy (or the point already aimed). The model’s own picture is not in the way, and the picture is sharp (no miniature blur).
+3. Drag to look around (up and down stops at about 60° down and 30° up). Tap a spot on the ground: a gold ring marks it and the aim bar shows the hit chance or why it is refused. A tap on a wall or the sky does nothing.
+4. ✔ fires at the ringed point; ⤢ goes back to the table with the point kept; ✕ drops the aim.
+

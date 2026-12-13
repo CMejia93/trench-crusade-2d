@@ -8,6 +8,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroidSize
@@ -82,6 +83,8 @@ internal fun HdBoardPane(
     previewId: Int? = null, previewFocus: List<Pos>? = null,
     /** The opponent's action in words while it plays, as on the 2D map (APP-30 A4). */
     caption: String? = null,
+    /** APP-13 phase 4: the Eye view from the active model's eyes (null: the table camera), turned by a drag; a tap aims at the cell under it. */
+    eye: tc.engine.play.EyeCamera? = null, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit = {}, onEyeAim: (Pos) -> Unit = {}, eyeAimed: Pos? = null,
 ) {
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
     val latestView by androidx.compose.runtime.rememberUpdatedState(view)
@@ -236,9 +239,10 @@ internal fun HdBoardPane(
             // the camera is read here, in the draw phase, so the 3D view and the highlights always use the same one: a drag or pinch changes it
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
-            runCatching { renderer.setCamera(cam3) }
-            drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover)
+            runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
+            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover)
         }
+        if (eye != null) EyeOverlay(eye, board, eyeAimed, onEyeTurn, onEyeAim)
         if (caption != null) {
             val shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
             Text(
@@ -350,4 +354,51 @@ private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<Ta
     }
     for (o in objectives) out += TableRenderer.Mark(o, P.gold.red, P.gold.green, P.gold.blue, 0f, outlineOnly = true)
     return out
+}
+
+/**
+ * APP-13 phase 4: the Eye view's controls over the 3D picture. A drag looks around (yaw and pitch, pitch kept to the camera's limits), a tap aims at
+ * the cell under the finger (the same ray picking as the crosshair: a wall, smoke or the sky aims at nothing), and the crosshair marks the middle.
+ * The aimed cell is ringed where it lies.
+ */
+@Composable
+private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?, onTurn: (tc.engine.play.EyeCamera) -> Unit, onAim: (Pos) -> Unit) {
+    val latest by androidx.compose.runtime.rememberUpdatedState(eye)
+    Canvas(
+        Modifier.fillMaxSize()
+            .pointerInput(board) {
+                detectDragGestures { ch, d ->
+                    ch.consume()
+                    // a full screen width turns the view by its field of view and a bit more, so it feels like looking, not like panning a map
+                    val k = Math.toRadians(80.0) / size.width
+                    onTurn(latest.turned(-d.x * k, d.y * k))
+                }
+            }
+            .pointerInput(board) {
+                detectTapGestures { o ->
+                    val e = latest
+                    val ray = e.ray(o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble())
+                    (e.hit(board, ray) as? tc.engine.play.EyeCamera.Hit.Point)?.let { onAim(it.cell) }
+                }
+            },
+    ) {
+        val w = size.width; val h = size.height
+        val c = Offset(w / 2, h / 2); val r = 14.dp.toPx()
+        drawCircle(Color.White.copy(alpha = 0.8f), r, c, style = Stroke(1.5.dp.toPx()))
+        drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x - 2 * r, c.y), Offset(c.x - r / 2, c.y), 1.5.dp.toPx())
+        drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x + r / 2, c.y), Offset(c.x + 2 * r, c.y), 1.5.dp.toPx())
+        drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x, c.y - 2 * r), Offset(c.x, c.y - r / 2), 1.5.dp.toPx())
+        drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x, c.y + r / 2), Offset(c.x, c.y + 2 * r), 1.5.dp.toPx())
+        if (aimed != null) {
+            val y = tc.engine.sim.Sight.top(board, aimed).toDouble() + 0.03
+            val path = Path(); var ok = true
+            for (i in 0..24) {
+                val a = 2 * PI * i / 24
+                val q = eye.project(V3(aimed.x + 0.5 + 0.45 * cos(a), y, aimed.y + 0.5 + 0.45 * kotlin.math.sin(a)), w.toDouble(), h.toDouble())
+                if (q == null) { ok = false; break }
+                if (i == 0) path.moveTo(q.x.toFloat(), q.y.toFloat()) else path.lineTo(q.x.toFloat(), q.y.toFloat())
+            }
+            if (ok) drawPath(path, P.gold, style = Stroke(2.5.dp.toPx()))
+        }
+    }
 }

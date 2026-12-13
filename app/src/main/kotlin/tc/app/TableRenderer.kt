@@ -591,7 +591,24 @@ class TableRenderer(private val context: Context) {
         faceCamera(c)
     }
 
+    // APP-13 phase 4: the Eye view. While set, the scene is seen from the model's eyes ([tc.engine.play.EyeCamera]) instead of the table
+    // camera; the model's own picture is hidden and the miniature blur is off (it makes no sense at eye height).
+    private var eyeCam: tc.engine.play.EyeCamera? = null
+    private var eyeHide: Int? = null
+    fun setEye(e: tc.engine.play.EyeCamera?, hide: Int?) {
+        val was = eyeCam != null
+        eyeCam = e; eyeHide = if (e != null) hide else null
+        if (was != (e != null)) view.setDepthOfFieldOptions(View.DepthOfFieldOptions().apply { enabled = e == null; cocScale = Dials.BLUR; maxForegroundCOC = Dials.MAX_BLUR_PX; maxBackgroundCOC = Dials.MAX_BLUR_PX })
+        tableCam?.let { applyCamera(it); faceCamera(it) }
+    }
+
     private fun applyCamera(c: TableCamera) {
+        eyeCam?.let { ec ->
+            val e = ec.eye; val f = ec.forward
+            camera.setProjection(ec.fovDeg, width.toDouble() / height, tc.engine.play.EyeCamera.NEAR * INCH, c.far * INCH * 2, Camera.Fov.VERTICAL)
+            camera.lookAt(e.x * INCH, e.y * INCH, e.z * INCH, (e.x + f.x) * INCH, (e.y + f.y) * INCH, (e.z + f.z) * INCH, 0.0, 1.0, 0.0)
+            return
+        }
         val e = c.eye; val t = c.target
         camera.setProjection(TableCamera.FOV_DEG, width.toDouble() / height, c.near * INCH, c.far * INCH, Camera.Fov.VERTICAL)
         camera.lookAt(e.x * INCH, e.y * INCH, e.z * INCH, t.x * INCH, t.y * INCH, t.z * INCH, 0.0, 1.0, 0.0)
@@ -601,11 +618,14 @@ class TableRenderer(private val context: Context) {
 
     /** Turns every picture and ember to face the camera (upright: they only turn about the vertical). */
     private fun faceCamera(c: TableCamera) {
-        val rx = cos(c.yaw).toFloat(); val rz = (-sin(c.yaw)).toFloat()      // the camera's right, on the table
-        val nx = sin(c.yaw).toFloat(); val nz = cos(c.yaw).toFloat()         // towards the camera
+        // in the Eye view the pictures face the eye: its forward is (sin yaw, cos yaw), the table camera's is (-sin yaw, -cos yaw)
+        val yaw = eyeCam?.let { it.yaw + Math.PI } ?: c.yaw
+        val rx = cos(yaw).toFloat(); val rz = (-sin(yaw)).toFloat()      // the camera's right, on the table
+        val nx = sin(yaw).toFloat(); val nz = cos(yaw).toFloat()         // towards the camera
         val now = System.nanoTime()
         for (st in standees) {
             val s = sprites[st.id] ?: continue
+            if (st.id == eyeHide) { val z = FloatArray(16); setTransform(s.entity, z); setTransform(s.ghost, z); continue }
             val f = footAt(st, now)
             val sh = s.sheet
             val t = if (sh != null) {

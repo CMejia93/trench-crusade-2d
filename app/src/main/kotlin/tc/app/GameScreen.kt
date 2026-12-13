@@ -146,6 +146,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var pointAt by remember { mutableStateOf<Pos?>(null) }
     var pointPv by remember { mutableStateOf<tc.engine.play.PointPreview?>(null) }
     var pointSin by remember { mutableStateOf(1) }
+    // APP-13 phase 4: the Eye view while aiming at a point in 3D (null: the table camera). Back keeps the aimed point.
+    var eyeCam by remember { mutableStateOf<tc.engine.play.EyeCamera?>(null) }
     val pointActs: List<tc.engine.play.PointAction> = remember(prompt) {
         if (prompt is Prompt.PickAction) runCatching { s.pointWeapons() }.getOrDefault(emptyList()) else emptyList()
     }
@@ -161,7 +163,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
         pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; sinPick = emptyMap(); ghost = null; lifted = false
-        pointAim = null; pointAt = null; pointPv = null; pointSin = 1
+        pointAim = null; pointAt = null; pointPv = null; pointSin = 1; eyeCam = null
         // A Dash in progress stays a Dash across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
         // only a new Activation, another unit or a unit that has not Dashed clears it. Clearing it on any other prompt showed the Move's
         // full allowance after a Dash step, and the next tap became a new Move ACTION (fixed-bugs.md, split Dash).
@@ -433,7 +435,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val board: @Composable (Modifier) -> Unit = { mod ->
             if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw, dragCtl, cover = coverMap,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
-                caption = if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text)
+                caption = if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text,
+                eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { tap(it) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
@@ -531,8 +534,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                             Text("☠$pointSin", color = P.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             IconBtn("+", { aimPoint(at, (pointSin + 1).coerceAtMost(aim.maxSin)) }, enabled = at != null && pointSin < aim.maxSin, size = 32)
                         }
-                        IconBtn("✕", { pointAim = null; pointAt = null; pointPv = null; tapNote = "" }, color = P.crimson, size = 36)
-                        IconBtn("✔", { val a = aim; val t = at; pointAim = null; pointAt = null; pointPv = null; if (t != null) s.shootPoint(a.id, t, pointSin) },
+                        // APP-13 phase 4: look from the model's eyes (3D only); tap again to come back to the table with the point kept
+                        if (hd) IconBtn(if (eyeCam != null) "⤢" else "👁", {
+                            eyeCam = if (eyeCam != null) null else s.state.active?.let { m -> runCatching { tc.engine.play.EyeCamera.start(s.state, m, at) }.getOrNull() }
+                        }, color = P.gold, size = 36)
+                        IconBtn("✕", { pointAim = null; pointAt = null; pointPv = null; eyeCam = null; tapNote = "" }, color = P.crimson, size = 36)
+                        IconBtn("✔", { val a = aim; val t = at; pointAim = null; pointAt = null; pointPv = null; eyeCam = null; if (t != null) s.shootPoint(a.id, t, pointSin) },
                             enabled = pv?.legal == true, color = P.moss, size = 36)
                     }
                 }
