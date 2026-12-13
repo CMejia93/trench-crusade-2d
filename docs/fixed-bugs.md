@@ -106,3 +106,7 @@ New `tools/publish-apk.ps1` keeps `build\apk\` at the newest debug APK under its
 ## TEST-1: the golden map test failed on Windows (fixed 2026-12-13)
 
 `MapGeneratorTest.goldenTableForTheDefaultPreset` compared the golden file read from disk with a string built with `\n`; with `core.autocrlf=true` the PC checks the file out with CRLF, so every line differed (Linux CI passed). New root `.gitattributes` keeps `engine/src/test/resources/**` LF on every checkout, and the test normalises line ends anyway. Plan `docs/plans/2026-12-13-small-fixes.md`.
+
+## TEST-2: FullGameStressTest left skirmish games unfinished (fixed 2026-12-13)
+
+Cause: the 1 s Activation-end hold (`InteractiveSession.endPauseMs`, ed98137, APP-3) is not turned off by `pace = 0`, so a 40-80 Activation game spent 40-80 s waiting against an 8 s budget. Fix: test helper `InteractiveSession.noPause()` used by every session test except `ActivationEndSessionTest`; the stress test now fails a game only when it stops making progress (no prompt for 5 s, or over 2 minutes; a fixed 8 s still failed one game while the other slow classes ran beside it) and joins each game thread (`stopAndWait`). 72/72 games finish. Plan `docs/plans/2026-12-13-test-2-stress-test-timeouts.md`.

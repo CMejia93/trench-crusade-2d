@@ -19,7 +19,7 @@ class SessionTest {
     private val theirs = Warband("ai", listOf("brazen-bull", "azeb-flamer", "lion-of-jabir"))
 
     private fun session(seed: Long, scenario: Scenario = Scenario.I, side: Int = 0, manual: Boolean = true) =
-        InteractiveSession(data, mine, theirs, scenario, seed, side, manualDeploy = manual)
+        InteractiveSession(data, mine, theirs, scenario, seed, side, manualDeploy = manual).noPause()
 
     /** A stand-in for a touch UI that answers every prompt on the game thread, like a very fast player. */
     private fun bot(s: InteractiveSession, seen: MutableList<Prompt>, done: CountDownLatch, attack: Boolean = true) {

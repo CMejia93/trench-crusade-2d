@@ -21,7 +21,7 @@ class UndoTest {
     private val data = GameData.loadBundled()
     private val mine = Warband("me", listOf("yuzbasi", "janissary", "azeb-skirmisher"))
     private val theirs = Warband("ai", listOf("brazen-bull", "azeb-flamer", "lion-of-jabir"))
-    private fun session(seed: Long) = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, blessingPrompts = true)
+    private fun session(seed: Long) = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, blessingPrompts = true).noPause()
 
     private fun fp(s: InteractiveSession, p: Prompt): String =
         p::class.simpleName + "|t" + s.state.turn + "|" + s.state.models.joinToString(";") { "${it.id}@${it.pos.x},${it.pos.y}:${it.status}:${it.blood}:${it.activated}" } + "|log" + s.log.size + "|vp" + s.state.vp.joinToString(",")

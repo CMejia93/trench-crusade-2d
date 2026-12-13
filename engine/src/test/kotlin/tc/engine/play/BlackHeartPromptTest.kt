@@ -19,7 +19,7 @@ class BlackHeartPromptTest {
     private val theirs = Warband("ai", listOf("brazen-bull", "azeb-flamer", "lion-of-jabir"))
 
     private fun run(seed: Long, cast: Boolean, arm: Boolean = false): Pair<InteractiveSession, List<Prompt>> {
-        val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, manualDeploy = false, blessingPrompts = true)
+        val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, manualDeploy = false, blessingPrompts = true).noPause()
         s.askBlessing = false
         val seen = CopyOnWriteArrayList<Prompt>(); val done = CountDownLatch(1)
         s.listener = { p ->

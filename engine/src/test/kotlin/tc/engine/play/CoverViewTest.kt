@@ -25,7 +25,7 @@ class CoverViewTest {
 
     /** Plays until [check] has run on [n] of the human's PickAction prompts (on the game thread, while the prompt is open); returns the failures. */
     private fun play(seed: Long, n: Int, check: (InteractiveSession, Prompt.PickAction) -> Unit): List<Throwable> {
-        val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false)
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false).noPause()
         s.endPauseMs = 0
         val errors = CopyOnWriteArrayList<Throwable>(); var seen = 0; val done = CountDownLatch(1)
         s.listener = { p ->

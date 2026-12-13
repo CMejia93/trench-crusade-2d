@@ -92,7 +92,7 @@ class ExplainTest {
     fun `options and unit views carry explanations and info references`() {
         val mine = Warband("me", listOf("yuzbasi", "janissary", "azeb-skirmisher"))
         val theirs = Warband("ai", listOf("brazen-bull", "azeb-flamer", "lion-of-jabir"))
-        val s = InteractiveSession(data, mine, theirs, Scenario.I, 5L, 0, manualDeploy = false)
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, 5L, 0, manualDeploy = false).noPause()
         val opts = CopyOnWriteArrayList<Option>(); val views = CopyOnWriteArrayList<ViewState>(); val done = CountDownLatch(1)
         s.listener = { p ->
             when (p) {

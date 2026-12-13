@@ -21,7 +21,7 @@ class FxSkipTest {
 
     /** Plays a game where the human moves each model as far right as it can; [skip] answers each animation. Returns the log and the fx seen. */
     private fun play(pace: Double, skip: ((InteractiveSession, Fx) -> Unit)?): Pair<List<String>, List<Fx>> {
-        val s = InteractiveSession(data, mine, theirs, Scenario.I, 11L, 0, manualDeploy = false)
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, 11L, 0, manualDeploy = false).noPause()
         s.pace = pace; s.endPauseMs = 0
         val fx = CopyOnWriteArrayList<Fx>(); val done = CountDownLatch(1)
         if (skip != null) s.fxListener = { f, _, _ -> fx += f; skip(s, f) }

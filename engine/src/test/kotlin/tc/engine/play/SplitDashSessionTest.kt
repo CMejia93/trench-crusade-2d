@@ -21,7 +21,7 @@ class SplitDashSessionTest {
 
     /** Plays the human's first activation as Dash steps of at most 5", answering Black Heart with yes; returns every prompt seen and the step costs. */
     private fun dashSteps(mine: Warband, theirs: Warband, scenario: Scenario, seed: Long, pick: (List<tc.engine.sim.ModelState>) -> tc.engine.sim.ModelState): Pair<List<Prompt>, List<Int>> {
-        val s = InteractiveSession(data, mine, theirs, scenario, seed, 0, manualDeploy = false, blessingPrompts = true)
+        val s = InteractiveSession(data, mine, theirs, scenario, seed, 0, manualDeploy = false, blessingPrompts = true).noPause()
         s.askBlessing = false
         val seen = CopyOnWriteArrayList<Prompt>(); val costs = CopyOnWriteArrayList<Int>(); val done = CountDownLatch(1)
         var actions = 0

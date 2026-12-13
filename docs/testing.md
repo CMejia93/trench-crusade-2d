@@ -2,7 +2,7 @@
 
 | Command | What it runs | About |
 |---|---|---|
-| `./gradlew :engine:test` | everything except the tests tagged `slow` (1,140 tests on 2026-12-12: every rule, the builder, the play session) | about 4-7 minutes |
+| `./gradlew :engine:test` | everything except the tests tagged `slow` (1,204 tests on 2026-12-13: every rule, the builder, the play session) | about 4-7 minutes |
 | `./gradlew :engine:testAll` | all 1,157 tests, the slow ones included | longest; before a commit the slow classes below are enough |
 | `./gradlew :engine:test --tests '*EnvyTest'` | one class | seconds |
 
@@ -14,3 +14,6 @@ The 17 tests tagged `@Tag("slow")` play whole simulated games (hundreds of them,
 ## Settings worth knowing
 - `-PtestForks=N` sets how many test JVMs run side by side (default: half the cores, at most 4; `-PtestForks=1` runs one at a time).
 - `TestShared` (in the test sources) holds one `GameData` and one `OddsCache` for all classes in a JVM; the heavy classes use it, which saves about 10%. A test that needs its own data keeps `GameData.loadBundled()`.
+
+## Play-session tests (TEST-2, 2026-12-13)
+Every test that builds an `InteractiveSession` calls `.noPause()` (`engine/src/test/kotlin/tc/engine/play/TestSessions.kt`): it turns off the 1 s hold after each Activation (`endPauseMs`, APP-3), which `pace = 0` does not. Only `ActivationEndSessionTest` keeps the pause, since it tests it. `FullGameStressTest` fails a game only when no prompt arrives for 5 s (or after 2 minutes), and waits for each game thread to end (`stopAndWait`); 72/72 games finish, about 2 minutes with the other slow classes running beside it.

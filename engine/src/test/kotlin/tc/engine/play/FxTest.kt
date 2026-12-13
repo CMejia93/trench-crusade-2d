@@ -18,7 +18,7 @@ class FxTest {
 
     @Test
     fun `the AI's moves and attacks arrive as animations the game waits for`() {
-        val s = InteractiveSession(data, mine, theirs, Scenario.I, 7L, 0, manualDeploy = false)
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, 7L, 0, manualDeploy = false).noPause()
         s.pace = 0.02
         val fx = CopyOnWriteArrayList<Fx>(); val prompts = CopyOnWriteArrayList<Prompt>(); val done = CountDownLatch(1)
         s.fxListener = { f, p, _ -> fx += f; prompts += p }
@@ -44,7 +44,7 @@ class FxTest {
 
     @Test
     fun `without a listener nothing waits`() {
-        val s = InteractiveSession(data, mine, theirs, Scenario.I, 8L, 0, manualDeploy = false)
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, 8L, 0, manualDeploy = false).noPause()
         val done = CountDownLatch(1)
         s.listener = { p ->
             when (p) {
@@ -63,7 +63,7 @@ class FxTest {
 
     @Test
     fun `a unit can be previewed before it is activated`() {
-        val s = InteractiveSession(data, mine, theirs, Scenario.I, 9L, 0, manualDeploy = false)
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, 9L, 0, manualDeploy = false).noPause()
         val got = CountDownLatch(1); var pv: Preview? = null
         s.listener = { p ->
             if (p is Prompt.PickModel && pv == null) {

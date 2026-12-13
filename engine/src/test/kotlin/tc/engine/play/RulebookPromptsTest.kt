@@ -22,7 +22,7 @@ class RulebookPromptsTest {
 
     /** A human who stands still (so the AI wins fights) and answers the three choices with the given policy. */
     private fun run(seed: Long, goFirst: Boolean, retreat: Boolean): Run {
-        val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, manualDeploy = false, blessingPrompts = true)
+        val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, manualDeploy = false, blessingPrompts = true).noPause()
         s.askBlessing = false; s.sufferingMode = SufferingMode.BLOOD
         val seen = CopyOnWriteArrayList<Prompt>(); val done = CountDownLatch(1)
         s.listener = { p ->

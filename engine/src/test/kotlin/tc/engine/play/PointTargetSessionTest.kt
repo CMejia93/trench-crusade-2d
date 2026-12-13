@@ -29,7 +29,7 @@ class PointTargetSessionTest {
 
     /** Plays until a PickAction of the launcher model offers a point action, runs [check] there (on the game thread) and stops. */
     private fun atLauncher(seed: Long, check: (InteractiveSession, Prompt.PickAction) -> Boolean): List<Throwable> {
-        val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false)
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false).noPause()
         s.endPauseMs = 0
         val errors = CopyOnWriteArrayList<Throwable>(); val done = CountDownLatch(1)
         s.listener = { p ->
@@ -79,7 +79,7 @@ class PointTargetSessionTest {
     }
 
     @Test fun `p24 a point shot goes through the session and Undo replays it`() {
-        val s = InteractiveSession(data, mine, theirs, Scenario.I, 5L, 0, manualDeploy = false)
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, 5L, 0, manualDeploy = false).noPause()
         s.endPauseMs = 0
         var phase = 0; var shooter = -1; var undone: InteractiveSession? = null
         val errors = CopyOnWriteArrayList<Throwable>(); val done = CountDownLatch(1)

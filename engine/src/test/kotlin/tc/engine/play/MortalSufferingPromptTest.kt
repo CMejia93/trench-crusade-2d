@@ -19,7 +19,7 @@ class MortalSufferingPromptTest {
     private val theirs = Warband("ai", listOf("lieutenant", "yeoman", "shock-trooper"))
 
     private fun run(seed: Long, mode: SufferingMode, sin: Boolean): Pair<InteractiveSession, List<Prompt>> {
-        val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, manualDeploy = false, blessingPrompts = true)
+        val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, manualDeploy = false, blessingPrompts = true).noPause()
         s.askBlessing = false; s.sufferingMode = mode
         val seen = CopyOnWriteArrayList<Prompt>(); val done = CountDownLatch(1)
         s.listener = { p ->

@@ -444,6 +444,9 @@ class InteractiveSession(
     /** Abandon the game (the thread ends at its next prompt). */
     fun stop() { stopped.set(true); thread?.interrupt() }
 
+    /** [stop], then wait up to [ms] for the game thread to end (tests start the next game only once the last one is gone; TEST-2). */
+    fun stopAndWait(ms: Long = 2000) { stop(); thread?.join(ms) }
+
     // ---------- answers from the UI ----------
     /** Never blocks. Answers that arrive while no prompt is open (double taps) are dropped when the next prompt opens. */
     private fun answer(a: Any) {

@@ -19,7 +19,7 @@ class BloodWindowPromptTest {
     private val theirs = Warband("ai", listOf("brazen-bull", "azeb-flamer", "lion-of-jabir", "janissary", "janissary"))
 
     private fun run(seed: Long, spend: Int, ask: Boolean, seen: MutableList<Prompt.SpendOnTest>) {
-        val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, blessingPrompts = true)
+        val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, blessingPrompts = true).noPause()
         s.askBloodOnTests = ask; s.pace = 0.0
         val done = CountDownLatch(1)
         s.listener = { p ->

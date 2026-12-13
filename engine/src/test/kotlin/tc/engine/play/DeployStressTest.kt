@@ -24,7 +24,7 @@ class DeployStressTest {
         try {
             for (sc in listOf(Scenario.SKIRMISH, Scenario.I, Scenario.IX, Scenario.XII)) for (side in 0..1) for ((i, a) in sets.withIndex()) for (placeN in listOf(0, 1, 3, 5)) {
                 val b = sets[(i + 1) % sets.size]
-                val s = InteractiveSession(data, Warband("me", a), Warband("ai", b), sc, 100L * placeN + i, side, manualDeploy = true)
+                val s = InteractiveSession(data, Warband("me", a), Warband("ai", b), sc, 100L * placeN + i, side, manualDeploy = true).noPause()
                 val reached = CountDownLatch(1); var placed = 0
                 s.listener = { p ->
                     when (p) {

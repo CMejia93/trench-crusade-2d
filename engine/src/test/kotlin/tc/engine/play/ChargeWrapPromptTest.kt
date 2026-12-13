@@ -19,7 +19,7 @@ class ChargeWrapPromptTest {
     private val theirs = Warband("ai", listOf("brazen-bull", "azeb-flamer", "lion-of-jabir", "janissary", "janissary"))
 
     private fun run(seed: Long, wrap: Boolean, seen: MutableList<Prompt.ChargeWrap>, mode: WrapMode = WrapMode.ASK) {
-        val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, blessingPrompts = true)
+        val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, blessingPrompts = true).noPause()
         s.chargeWrapMode = mode
         val done = CountDownLatch(1)
         s.listener = { p ->

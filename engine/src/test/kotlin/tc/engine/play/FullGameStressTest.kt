@@ -32,9 +32,11 @@ class FullGameStressTest {
             for (sc in listOf(Scenario.SKIRMISH, Scenario.I, Scenario.IX, Scenario.XII)) for (i in sets.indices) for (k in 0..2) {
                 val side = (i + k) % 2      // each warband set and deployment mode is played from both seats across the three variants, not all six
                 val a = sets[i]; val b = sets[(i + 1 + k * 2) % sets.size]
-                val s = InteractiveSession(data, Warband("me", a), Warband("ai", b), sc, 31L * i + k, side, manualDeploy = k != 1)
+                val s = InteractiveSession(data, Warband("me", a), Warband("ai", b), sc, 31L * i + k, side, manualDeploy = k != 1).noPause()
                 val done = CountDownLatch(1); val rnd = java.util.Random(i * 10L + k)
+                val steps = java.util.concurrent.atomic.AtomicInteger()
                 s.listener = { p ->
+                    steps.incrementAndGet()
                     when (p) {
                         is Prompt.Deploy -> if (rnd.nextBoolean()) s.deployRest() else s.deploy(p.remaining.first(), p.zoneOf(p.remaining.first()).filter { z -> s.view.models.none { it.pos == z } }.let { it[rnd.nextInt(it.size)] })
                         is Prompt.PickModel -> s.chooseModel(p.candidates[rnd.nextInt(p.candidates.size)])
@@ -56,8 +58,16 @@ class FullGameStressTest {
                 s.pace = 0.0
                 games++
                 s.start()
-                if (done.await(8, TimeUnit.SECONDS)) finished++ else errors += "unfinished ${sc.id}/$side/$i/$k at ${s.prompt::class.simpleName}"
-                s.stop(); Thread.sleep(10)
+                // TEST-2: a game fails only when it stops making progress (no prompt for 5 s) or takes over 2 minutes, so a machine busy
+                // with other test classes in parallel no longer fails a game that is merely slow
+                val began = System.nanoTime(); var seen = -1; var stuck = false
+                while (!done.await(5, TimeUnit.SECONDS)) {
+                    val now = steps.get()
+                    if (now == seen || System.nanoTime() - began > 120_000_000_000L) { stuck = true; break }
+                    seen = now
+                }
+                if (!stuck) finished++ else errors += "unfinished ${sc.id}/$side/$i/$k at ${s.prompt::class.simpleName} after ${steps.get()} prompts, turn ${s.view.turn}"
+                s.stopAndWait()
             }
         } finally { Thread.setDefaultUncaughtExceptionHandler(old) }
         println("games=$games finished=$finished errors: ${errors.take(8)}")

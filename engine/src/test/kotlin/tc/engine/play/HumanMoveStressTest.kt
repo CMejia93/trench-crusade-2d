@@ -23,7 +23,7 @@ class HumanMoveStressTest {
         val moves = AtomicInteger()
         for (sc in listOf(Scenario.SKIRMISH, Scenario.I, Scenario.IX, Scenario.XII)) for (side in 0..1) for ((i, a) in sets.withIndex()) {
             val b = sets[(i + 1) % sets.size]
-            val s = InteractiveSession(data, Warband("me", a), Warband("ai", b), sc, 11L + i, side, manualDeploy = false)
+            val s = InteractiveSession(data, Warband("me", a), Warband("ai", b), sc, 11L + i, side, manualDeploy = false).noPause()
             val done = CountDownLatch(1); val prompts = AtomicInteger()
             val rnd = java.util.Random(5)
             s.listener = { p ->

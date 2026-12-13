@@ -39,7 +39,7 @@ class DeployFootprintTest {
         val ids = pride.modelIds(data)
         assertEquals(listOf("praetor", "wretched", "yoke-fiend"), ids.distinct().map { it.substringBefore('+') }, "the Praetor is first in the deployment list")
         val s = InteractiveSession(data, Warband("You", ids), Warband("AI", listOf("lieutenant", "yeoman", "yeoman", "yeoman", "yeoman")),
-            Scenario.SKIRMISH, 7L, 0, manualDeploy = true)
+            Scenario.SKIRMISH, 7L, 0, manualDeploy = true).noPause()
         val errors = CopyOnWriteArrayList<String>()
         val placed3 = CountDownLatch(1)
         var step = 0
@@ -132,7 +132,7 @@ class DeployFootprintTest {
         var tried = 0
         for (seed in 1L..40L) {
             val s = InteractiveSession(data, Warband("You", ids), Warband("AI", listOf("lieutenant", "yeoman", "yeoman", "yeoman")),
-                Scenario.SKIRMISH, seed, 0, manualDeploy = true)
+                Scenario.SKIRMISH, seed, 0, manualDeploy = true).noPause()
             val errors = CopyOnWriteArrayList<String>()
             val done = CountDownLatch(1)
             var sapperOut: Pos? = null; var sapper: ModelState? = null; var noForward = false; var infiltrated = false

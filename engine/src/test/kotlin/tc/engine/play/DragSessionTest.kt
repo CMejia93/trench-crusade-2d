@@ -15,7 +15,7 @@ class DragSessionTest {
     private val data = GameData.loadBundled()
 
     @Test fun `a dragged base snaps to the reachable spot nearest the finger and measures the route`() {
-        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 7L, 0, manualDeploy = false)
+        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 7L, 0, manualDeploy = false).noPause()
         val done = CountDownLatch(1)
         var checked = false
         s.listener = { p ->

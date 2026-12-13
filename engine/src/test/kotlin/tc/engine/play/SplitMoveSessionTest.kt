@@ -17,7 +17,7 @@ class SplitMoveSessionTest {
     private val data = GameData.loadBundled()
 
     @Test fun `a human move can be split over several prompts`() {
-        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 7L, 0, manualDeploy = false)
+        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 7L, 0, manualDeploy = false).noPause()
         val acts = CopyOnWriteArrayList<Prompt.PickAction>(); val done = CountDownLatch(1)
         var step = 0
         s.listener = { p ->

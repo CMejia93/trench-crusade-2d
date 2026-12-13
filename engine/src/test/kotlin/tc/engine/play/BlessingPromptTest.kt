@@ -19,7 +19,7 @@ class BlessingPromptTest {
     private val theirs = Warband("ai", listOf("brazen-bull", "azeb-flamer", "lion-of-jabir"))
 
     private fun run(seed: Long, ask: Boolean, setAside: Int = 0, answer: (Prompt) -> Int): Pair<InteractiveSession, List<Prompt>> {
-        val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, manualDeploy = false, blessingPrompts = true)
+        val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, manualDeploy = false, blessingPrompts = true).noPause()
         s.askBlessing = ask
         val seen = CopyOnWriteArrayList<Prompt>(); val done = CountDownLatch(1)
         s.listener = { p ->
