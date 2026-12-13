@@ -425,10 +425,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val board: @Composable (Modifier) -> Unit = { mod ->
             if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw, dragCtl, cover = coverMap,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
-                caption = if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else null)
+                caption = if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { tap(it) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
-                play?.fx, if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else null, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
+                play?.fx, if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap,
             )
         }

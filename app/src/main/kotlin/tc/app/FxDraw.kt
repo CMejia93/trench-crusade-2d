@@ -80,6 +80,7 @@ private fun travelLabel(kind: String, cells: Int) = when (kind) {
     "dash" -> "DASH ${cells}\""
     "charge" -> "CHARGE ${cells}\""
     "retreat" -> "RETREAT ${cells}\""
+    "evade" -> "EVADE ${cells}\""
     else -> "MOVE ${cells}\""
 }
 

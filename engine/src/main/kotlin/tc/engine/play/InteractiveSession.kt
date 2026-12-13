@@ -218,7 +218,8 @@ data class CastView(
 )
 
 /** One animation the UI should play. `ms` is how long the game thread waits for it; `text` is a caption for the opponent's actions. */
-data class Fx(val id: Int, val motion: tc.engine.sim.Motion, val ms: Int, val byAi: Boolean, val text: String)
+/** [reaction]: the opponent's model acts during your Activation because a rule lets it (SIM-16): shown as a reaction, not as the opponent's turn. */
+data class Fx(val id: Int, val motion: tc.engine.sim.Motion, val ms: Int, val byAi: Boolean, val text: String, val reaction: Boolean = false)
 
 /**
  * The end of an Activation as the player sees it: the engine's reason ([tc.engine.sim.ActivationEnd]), the model, whether it is the player's,
@@ -645,13 +646,22 @@ class InteractiveSession(
         if (stopped.get()) throw Stop()
         val g = state
         val byAi = g.model(m.actor).side != humanSide
+        // SIM-16: the opponent's model acting while one of yours is active is a reaction a rule allows (a SKIRMISHER evade, a free strike...),
+        // not the opponent's turn: the prompt stays yours and the text names the rule
+        val reaction = byAi && g.active?.side == humanSide && m !is tc.engine.sim.Motion.Activate
         fun nm(id: Int) = g.model(id).def.name
-        val text = when (m) {
+        val plain = when (m) {
             is tc.engine.sim.Motion.Activate -> "${nm(m.actor)} activates"
-            is tc.engine.sim.Motion.Travel -> "${nm(m.actor)} ${when (m.kind) { "charge" -> "charges"; "dash" -> "dashes"; "retreat" -> "retreats"; else -> "moves" }} ${m.path.size - 1}\""
+            is tc.engine.sim.Motion.Travel -> "${nm(m.actor)} ${when (m.kind) { "charge" -> "charges"; "dash" -> "dashes"; "retreat" -> "retreats"; "evade" -> "evades"; else -> "moves" }} ${m.path.size - 1}\""
             is tc.engine.sim.Motion.Strike -> "${nm(m.actor)} ${if (m.ranged) "shoots" else "strikes"} ${nm(m.target)} with ${m.weapon}: ${m.result}"
             is tc.engine.sim.Motion.Special -> "${nm(m.actor)}: ${m.label}"
         }
+        val text = if (!reaction) plain else "Reaction (" + when {
+            m is tc.engine.sim.Motion.Travel && m.kind == "evade" -> "SKIRMISHER evade"
+            m is tc.engine.sim.Motion.Strike && !m.ranged -> "free strike"
+            m is tc.engine.sim.Motion.Travel -> "forced move"
+            else -> "a rule"
+        } + "): " + plain
         if (m !is tc.engine.sim.Motion.Activate) historyLog.add(HistoryEntry(g.turn, m.actor, text.substringAfter(nm(m.actor)).removePrefix(":").trim().ifEmpty { text }))
         if (replaying) return
         val l = fxListener ?: return
@@ -664,8 +674,8 @@ class InteractiveSession(
         }
         val ms = (base * 1.1 * 1.25 * pace).toInt()
         if (ms <= 0) return
-        if (byAi && prompt !== Prompt.Watching) prompt = Prompt.Watching
-        val fx = Fx(++fxId, m, ms, byAi, text)
+        if (byAi && !reaction && prompt !== Prompt.Watching) prompt = Prompt.Watching
+        val fx = Fx(++fxId, m, ms, byAi, text, reaction)
         val v = snapshot(); view = v
         // a latch rather than a sleep so the UI can cut the wait short (skipFx); set before the listener so a skip from it is not lost
         val latch = java.util.concurrent.CountDownLatch(1)

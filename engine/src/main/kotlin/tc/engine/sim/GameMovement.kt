@@ -560,7 +560,7 @@ private fun GameState.tryEvade(m: ModelState, t: ModelState, rng: Rng): Boolean 
     if (to != t.pos) {
         val from = t.pos
         t.pos = to; t.fortified = false
-        motion?.invoke(Motion.Travel(t.id, listOf(from, to), "move"))
+        motion?.invoke(Motion.Travel(t.id, listOf(from, to), "evade"))
     }
     return true
 }

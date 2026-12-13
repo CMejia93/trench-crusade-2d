@@ -15,5 +15,3 @@ Add findings once, at the end of a task, with the other project docs (01-convent
 Next free: APP-40, BUILDER-17, SIM-17, RULES-6, MOVE-4, SCENARIOS-3, BUILD-10, TEST-3, DOCS-3.
 
 ## Findings
-- **APP-39** [THREAD] (Christian, phone, 2026-12-13; read at 0243bc4): actions lag behind the tap: a Dash starts late, and after it the Dash option stays on before the shoot and charge targets appear. Likely: the 2D view waits out your own animation (about 1.6 s for 6"), and the next prompt (odds and charge plans for every enemy) and a full `snapshot()` are built only after it. Plan: `docs/plans/2026-12-13-action-lag-and-off-turn-actions.md`, Part 1.
-- **SIM-16** [THREAD] (Christian, phone, 2026-12-13; read at 0243bc4): an opponent's model takes an action while one of yours is activated. The engine has rule-backed reactions (free strikes on a Retreat or forced move, SKIRMISHER evade, Flower of Lytos, Time Slip) that the screen shows as the AI's turn with no rule named; a real out-of-turn action is not ruled out. Plan: same file, Part 2.

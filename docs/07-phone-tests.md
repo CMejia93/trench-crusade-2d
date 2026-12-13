@@ -410,3 +410,8 @@ From: the APP-7 G3/G4 commit.
 1. Court (Lust): aim a Lance of Asmoday at an enemy with another enemy within 2". Expect: the area card lists that enemy as "taken Down on a Critical" with the Critical chance.
 2. Court: Slavemaster command a Yoke Fiend carrying a grenade to Shoot. Expect: the blast circle around the target and the models in it, with chances.
 
+### SIM-16 (S2): reactions during your Activation
+From: the SIM-16 S2 commit.
+1. Charge an AI Azeb with Light Skirmishers that is clear of your models. Expect: the caption reads "Reaction (SKIRMISHER evade): ... evades N"", the token is labelled EVADE, your buttons stay (no AI turn screen), then your charge goes on.
+2. Retreat from an AI model in melee. Expect: "Reaction (free strike): ..." and the turn stays yours.
+
