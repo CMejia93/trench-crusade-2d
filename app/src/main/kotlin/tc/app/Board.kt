@@ -630,10 +630,21 @@ internal fun BoardPane(
     area: AreaDraw? = null,
     /** Dragging the active model's ghost base (null: no drag). */
     drag: DragCtl? = null,
+    /** When [fx] started (SystemClock.uptimeMillis): a pane that appears while it plays resumes it instead of replaying it (APP-18). */
+    fxStart: Long? = null,
 ) {
     val progress = remember { Animatable(1f) }
+    // how far [fx] has got: null once it has ended (a pane created after it ends plays nothing)
+    fun fxAt(f: Fx): Pair<Float, Long>? {
+        val el = fxStart?.let { android.os.SystemClock.uptimeMillis() - it } ?: 0L
+        return tc.engine.play.FxTiming.resume(f.ms, el)?.let { it to el }
+    }
     LaunchedEffect(fx?.id) {
-        if (fx != null) { progress.snapTo(0f); progress.animateTo(1f, tween(maxOf(1, fx.ms), easing = LinearEasing)) }
+        val f = fx ?: return@LaunchedEffect
+        val at = fxAt(f)
+        if (at == null) { progress.snapTo(1f); return@LaunchedEffect }
+        progress.snapTo(at.first)
+        progress.animateTo(1f, tween(maxOf(1, (f.ms - at.second).toInt()), easing = LinearEasing))
     }
     // The camera: a zoom and a centre in cell coordinates. Dragging pans in any direction, pinching zooms.
     val zoom = remember { Animatable(1f) }
@@ -692,6 +703,9 @@ internal fun BoardPane(
         // Follow the action: moves centre on the destination, self-targeted skills on the model, attacks on the middle of both.
         LaunchedEffect(fx?.id) {
             val f = fx ?: return@LaunchedEffect
+            // a pane that appears late (the 2D/3D switch) jumps to the end framing without a swing; a finished action is not followed
+            val f0 = fxAt(f)?.first ?: return@LaunchedEffect
+            val late = f0 >= tc.engine.play.FxTiming.FOLLOW_UNTIL
             val v = latestView
             fun at(id: Int) = v.models.firstOrNull { it.id == id }?.pos?.let { Offset(it.x + 0.5f, it.y + 0.5f) }
             fun mid(a: Offset, b: Offset): Pair<Offset, Float> {
@@ -708,7 +722,7 @@ internal fun BoardPane(
                 is Motion.Special -> { val a = at(m.actor); val t = if (m.target >= 0 && m.target != m.actor) at(m.target) else null; if (a != null && t != null) mid(a, t) else a?.let { it to 2.2f } }
                 is Motion.Activate -> at(m.actor)?.let { it to 2.2f }
             }
-            if (target != null) moveCam(target.first, target.second, minOf(450, maxOf(0, f.ms / 2)))
+            if (target != null) moveCam(target.first, target.second, if (late) 0 else minOf(450, maxOf(0, f.ms / 2)))
         }
 
         // Aiming at a target: the camera goes to the middle of the attacker and the target, zoomed so both are on screen.

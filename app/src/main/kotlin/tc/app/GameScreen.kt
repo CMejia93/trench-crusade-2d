@@ -12,6 +12,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,6 +33,10 @@ import tc.engine.sim.ModelState
 import tc.engine.sim.Pos
 
 private class Snap(val prompt: Prompt, val view: ViewState, val n: Int)
+
+/** An action's animation and when it started (APP-18): it is consumed when it ends, so nothing can replay it, and a board that appears
+ *  while it plays resumes it ([tc.engine.play.FxTiming]). */
+private class FxPlay(val fx: Fx, val startedAt: Long)
 
 /** Whether the base of a model lies over a cell (a larger base also covers its neighbours). */
 private fun covers(m: tc.engine.play.ModelView, p: Pos): Boolean =
@@ -57,16 +63,17 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
     val handler = remember { Handler(Looper.getMainLooper()) }
     var snap by remember { mutableStateOf(Snap(s.prompt, s.view, 0)) }
-    var fx by remember { mutableStateOf<Fx?>(null) }
+    // The action animation playing now (null: none). While it plays the 2D/3D switch is locked (APP-18).
+    var play by remember { mutableStateOf<FxPlay?>(null) }
     // Why the last Activation ended (the engine's reason): shown over the map while the game waits, then for a moment more.
     var endNote by remember { mutableStateOf<EndNote?>(null) }
     DisposableEffect(s) {
         // a new session (undo, restart) replaces the old one: show its state, not the old prompt
-        snap = Snap(s.prompt, s.view, snap.n + 1); fx = null; endNote = null
+        snap = Snap(s.prompt, s.view, snap.n + 1); play = null; endNote = null
         s.endPauseMs = Settings.endPauseMs
         s.listener = { p -> handler.post { snap = Snap(p, s.view, snap.n + 1) } }
         // Each move or attack: show the new state and play its animation; the game thread waits for it.
-        s.fxListener = { f, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); fx = f } }
+        s.fxListener = { f, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, android.os.SystemClock.uptimeMillis()) } }
         // An Activation ended: the game thread waits endPauseMs (a tap skips it) before the next one starts.
         s.endListener = { n, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); endNote = n } }
         if (s.prompt == Prompt.Starting && !s.running) s.start()
@@ -78,6 +85,13 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         kotlinx.coroutines.delay(maxOf(n.pauseMs + 400, 1500).toLong())
         if (endNote?.id == n.id) endNote = null
     }
+    // the animation is consumed when it ends: a board created later (the 2D/3D switch) gets no fx and replays nothing
+    LaunchedEffect(play) {
+        val p = play ?: return@LaunchedEffect
+        kotlinx.coroutines.delay((p.fx.ms - (android.os.SystemClock.uptimeMillis() - p.startedAt)).coerceAtLeast(0))
+        if (play === p) play = null
+    }
+    val acting = play != null
     fun skipPause() { s.skipPause(); endNote = null }
     val prompt = snap.prompt
     val view = snap.view
@@ -97,6 +111,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var legend by remember { mutableStateOf(false) }
     // the HD-2D table (3D terrain, models as standing pictures) instead of the flat map; the 3D view is the default, the 2D button goes back
     var hd by remember { mutableStateOf(true) }
+    // a tap on 2D/3D while an action plays: the switch waits for the action to end (APP-18; a second tap cancels it)
+    var pendingSwitch by remember { mutableStateOf(false) }
+    LaunchedEffect(acting) { if (!acting && pendingSwitch) { pendingSwitch = false; hd = !hd } }
     var unitsSel by remember { mutableStateOf<Int?>(null) }
     var sinPick by remember { mutableStateOf<Map<Int, Int>>(emptyMap()) }       // Sin Markers the player has chosen to pay, by model id
     var moveIntent by remember { mutableStateOf(false) }                         // the Move / Dash button was pressed: the map shows what the ground does to the unit
@@ -350,7 +367,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw, dragCtl)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { tap(it) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
-                fx, if (prompt is Prompt.Watching) fx?.takeIf { it.byAi }?.text else null, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
+                play?.fx, if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else null, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
+                fxStart = play?.startedAt,
             )
         }
         val tools: @Composable () -> Unit = {
@@ -378,7 +396,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 board(Modifier.fillMaxSize())
                 // the 3D switch and the view's turn buttons sit on the map itself: the sidebar's button row is too narrow on a phone
                 Column(Modifier.align(Alignment.TopEnd).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
-                    MapButton(if (hd) "2D" else "3D", active = hd) { hd = !hd }
+                    // locked while an action plays: dimmed, a ring shows the time left, and a tap queues the switch (⏳) for when it ends
+                    ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play) {
+                        if (acting) pendingSwitch = !pendingSwitch else hd = !hd
+                    }
                     if (hd) {
                         MapButton("⟲") { cam.send("left") }
                         MapButton("⟳") { cam.send("right") }
@@ -447,3 +468,25 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
 
 /** A move the player has picked but not yet confirmed. */
 private class PendingMove(val action: Action, val from: Pos, val cells: List<Pos>, val cost: Int, val notes: List<String>, val tests: List<tc.engine.play.TestView> = emptyList())
+
+/** The 2D/3D button. While [play] runs it is dimmed and a thin ring fills up with the time the action has left (APP-18). */
+@Composable
+private fun ViewSwitchButton(label: String, active: Boolean, play: FxPlay?, onClick: () -> Unit) {
+    val ring = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(play) {
+        val p = play
+        if (p == null) { ring.snapTo(1f); return@LaunchedEffect }
+        val el = android.os.SystemClock.uptimeMillis() - p.startedAt
+        val f0 = tc.engine.play.FxTiming.resume(p.fx.ms, el)
+        if (f0 == null) { ring.snapTo(1f); return@LaunchedEffect }
+        ring.snapTo(f0)
+        ring.animateTo(1f, androidx.compose.animation.core.tween((p.fx.ms - el).toInt().coerceAtLeast(1), easing = androidx.compose.animation.core.LinearEasing))
+    }
+    val locked = play != null
+    Box(
+        Modifier.alpha(if (locked) 0.55f else 1f).drawWithContent {
+            drawContent()
+            if (locked) drawArc(P.brass, -90f, 360f * ring.value, useCenter = false, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+        },
+    ) { MapButton(label, active = active, onClick = onClick) }
+}
