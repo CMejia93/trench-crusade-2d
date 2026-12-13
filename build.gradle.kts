@@ -12,6 +12,11 @@ plugins {
 // (on Windows through tools/publish-apk.ps1, which also keeps build/apk/history/ for the Google Drive mirror; BUILD-9).
 // A failed step stops the build before the copy, so an APK already in build/apk/ is then from an earlier run.
 val apkCopy = layout.buildDirectory.file("apk/trench-crusade-sim-debug.apk")
+// BUILD-2: a clear message instead of an obscure failure when Gradle runs on Java 25 or later (this Gradle and Kotlin need JDK 17-24).
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.name == "buildApk" } && JavaVersion.current() >= JavaVersion.VERSION_25)
+        throw GradleException("buildApk: use JDK 17-24 (set JAVA_HOME, for example C:\\Program Files\\Java\\jdk-21); Java " + JavaVersion.current() + " breaks this Gradle")
+}
 tasks.register("buildApk") {
     group = "build"
     description = "Quick tests, app compile and debug APK, copied to build/apk/."

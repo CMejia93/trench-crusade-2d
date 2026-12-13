@@ -17,3 +17,6 @@ The 17 tests tagged `@Tag("slow")` play whole simulated games (hundreds of them,
 
 ## Play-session tests (TEST-2, 2026-12-13)
 Every test that builds an `InteractiveSession` calls `.noPause()` (`engine/src/test/kotlin/tc/engine/play/TestSessions.kt`): it turns off the 1 s hold after each Activation (`endPauseMs`, APP-3), which `pace = 0` does not. Only `ActivationEndSessionTest` keeps the pause, since it tests it. `FullGameStressTest` fails a game only when no prompt arrives for 5 s (or after 2 minutes), and waits for each game thread to end (`stopAndWait`); 72/72 games finish, about 2 minutes with the other slow classes running beside it.
+
+## `gradlew buildApk` on Windows (BUILD-2, 2026-12-13)
+Ran on the PC at f43e3be with JDK 21 (`JAVA_HOME=C:\Program Files\Java\jdk-21`): quick suite, app compile and debug APK 0.2 (versionCode 2) in 5 min 9 s with a warm daemon, published to `build\apk\` by `tools\publish-apk.ps1`. Run it directly from a PC thread; the watcher (`check-watch.bat`) keeps its fixed commands. On Java 25 or later `buildApk` stops with a message naming JDK 17-24, when Gradle gets far enough to plan tasks.

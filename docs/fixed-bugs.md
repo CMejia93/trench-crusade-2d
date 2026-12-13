@@ -130,3 +130,7 @@ The check lived only in `antioch()` and `pilgrims()`; it is now one check in `va
 ## RULES-4: the Rocket-Propelled Grenade read two ways (fixed 2026-12-13)
 
 Decided 2026-12-13: Equipment everywhere (Rulebook p.73). `Rosters.isRangedWeaponForKit` leaves the RPG (the only `SPECIAL` ranged item) out of every "cannot have Ranged Weapons" rule (Court Sorcerer, Wrath of God, Artillery Witch / Sea Hag); the Takwin keeps carrying it with the Seal of Solomon. Test `RocketPropelledGrenadeTest`; `EntryRestrictionTest` uses the helper. Plan `docs/plans/2026-12-13-rules-4-rocket-propelled-grenade.md`.
+
+## BUILD-2: `buildApk` never run on Windows (fixed 2026-12-13)
+
+Ran on the PC with JDK 21 (5 min 9 s, APK 0.2 published by `publish-apk.ps1`); recorded in `docs/testing.md`. `buildApk` now names JDK 17-24 when Gradle runs on Java 25+. The plan's watcher request was not added: CLAUDE.md forbids changing the watcher's fixed commands, and PC threads run Gradle directly. Plan `docs/plans/2026-12-13-build-release-and-test-deps.md`.
