@@ -181,18 +181,6 @@
    "tags": []
   },
   {
-   "id": "fear",
-   "name": "FEAR",
-   "cost": 5,
-   "effects": [
-    {
-     "stat": "FEAR",
-     "scope": "ALWAYS"
-    }
-   ],
-   "tags": []
-  },
-  {
    "id": "fear-innate",
    "name": "FEAR",
    "cost": 0,

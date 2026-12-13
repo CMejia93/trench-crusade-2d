@@ -74,3 +74,7 @@ Now `options` leaves out the entry's printed abilities (unless a token added the
 
 ## Entry restrictions and variant kit (2026-12-12)
 An entry's Battlekit sentence now holds for kit from every source (`kitBan` no longer skips `VARIANT-ITEM:` kit; the Saint's rule in `Loadout`), so `options` stops offering a Pride Sorcerer the Lightbringer Rifle and the like. Details in `docs/fixed-bugs.md`; test `EntryRestrictionTest`.
+
+## Known behaviour (2026-12-13, RULES-2)
+- A Yeoman sees two Bolt-Action Rifles in the Builder: its own entry rifle (`bolt-action-rifle-yeoman`, 5 ducats) and the New Antioch Armoury one (10). The book allows both, so this is not a bug.
+- The unused 5-ducat `fear` rule was removed from `rules.json` (no model, faction or variant used it); FEAR printed on a model is `fear-innate`.

@@ -110,3 +110,7 @@ New `tools/publish-apk.ps1` keeps `build\apk\` at the newest debug APK under its
 ## TEST-2: FullGameStressTest left skirmish games unfinished (fixed 2026-12-13)
 
 Cause: the 1 s Activation-end hold (`InteractiveSession.endPauseMs`, ed98137, APP-3) is not turned off by `pace = 0`, so a 40-80 Activation game spent 40-80 s waiting against an 8 s budget. Fix: test helper `InteractiveSession.noPause()` used by every session test except `ActivationEndSessionTest`; the stress test now fails a game only when it stops making progress (no prompt for 5 s, or over 2 minutes; a fixed 8 s still failed one game while the other slow classes ran beside it) and joins each game thread (`stopAndWait`). 72/72 games finish. Plan `docs/plans/2026-12-13-test-2-stress-test-timeouts.md`.
+
+## RULES-2: dead 5-ducat `fear` rule in rules.json (fixed 2026-12-13)
+
+No model, faction, variant or source used it (FEAR printed on a model is `fear-innate`); deleted. The Yeoman's two Bolt-Action Rifles in the Builder (its own at 5, the Armoury one at 10) are what the book allows: recorded in `docs/builder-options-v1.1.md` ("Known behaviour"). `web/calculator.html` still embeds the old data until it is next regenerated (harmless). Plan `docs/plans/2026-12-13-small-fixes.md`.
