@@ -4059,8 +4059,7 @@
    "name": "Dignified Conduct",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -4068,8 +4067,7 @@
    "name": "Divine Judgement ACTION",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -4077,8 +4075,7 @@
    "name": "Elitist",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -4086,8 +4083,7 @@
    "name": "Found Guilty",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {

@@ -702,6 +702,15 @@ internal val MARTYRDOM_BLAST: List<WeaponDef> = (0..2).map { n ->
         effects = listOf(Effect(Stat.AUTO_HIT)) + (if (n > 0) listOf(Effect(Stat.INJ_DICE, n)) else emptyList()))
 }
 
+/** Divine Judgement (Witchburner, Mercenaries p.10): a Ranged Attack of 18" with FIRE, IGNORE COVER and IGNORE LONG RANGE that needs no Line of Sight. */
+internal val DIVINE_JUDGEMENT = WeaponDef(
+    id = "divine-judgement", name = "Divine Judgement", kind = WeaponKind.RANGED, range = 18, hands = 0,
+    tags = listOf("FIRE", "INNATE"), effects = listOf(Effect(Stat.IGNORE_COVER), Effect(Stat.IGNORE_LONG_RANGE)),
+)
+
+/** The Fallen Warbands (Rulebook: the heretic factions), for Found Guilty. */
+internal val FALLEN = setOf("Court", "Heretic Legions", "Heretic Naval Raiders", "Black Grail")
+
 internal val HELLFIRE_SPIT = WeaponDef(
     id = "hellfire-spit", name = "Hellfire Spit", kind = WeaponKind.RANGED, range = 4, hands = 0,
     tags = listOf("ASSAULT", "FIRE", "FLAMETHROWER", "INNATE"), effects = listOf(Effect(Stat.AUTO_HIT)),

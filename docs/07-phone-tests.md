@@ -364,49 +364,8 @@ From: the SIM-14 commit.
 5. A Knights of Saint Lazarus model in melee. Expect: no Retreat option. After a Leper-Knight's melee kill, a Blood Marker comes off it or a friend within 3" (a Blessing Marker for an ELITE kill).
 6. A Blessed Flock Communicant far from every Castigator. Expect: the log says Guidance; a failed attack roll ends its Activation.
 
-## G. 3D view
-
-### APP-19: Switching 3D to 2D
-From: APP-18.
-1. Move a model in 3D, wait 3 s, tap 2D. Expect: no animation replays; no camera swing.
-2. Tap 2D during your own move. Expect: the button is dimmed; the switch happens when the move ends.
-3. During an AI turn. Expect: the button unlocks between actions.
-4. Use Undo and Restart. Expect: both views show the right state.
-
-### APP-21: Eight 3D views
-From: APP-20.
-1. In 3D, tap ⟳ eight times, stopping at each view. Expect: eight views, 45° apart; the last returns to the start; no view is badly lit.
-2. At an edge-on view (looking straight along a table side), tap models and cells behind walls. Expect: taps pick what you touched.
-3. Tap ⟲ / ⟳ quickly several times. Expect: no jumps or wrong final view.
-4. Look at the compass under ⟲ ⟳. Expect: its arrow turns with the view and points at your deployment edge.
-
-### APP-26: 3D move area after a move
-From: APP-25.
-1. In 3D, move a model 6" with a split Move and tap ✔. Expect: the old area disappears at once; the remaining area appears within about a quarter second.
-2. Dash after a Move. Expect: the same.
-3. Watch AI moves in 3D. Expect: still readable speed; move, dash and retreat overlays hidden while an action plays.
-4. Repeat 1-2 in 2D. Expect: unchanged.
-
-### APP-31: 3D animations
-From: APP-30 (first part).
-1. In 3D, move, attack and get attacked. Expect: standees walk, lunge, recoil, are shoved; a model knocked Down falls back and lies back; a target taken Out stays until the shot finishes.
-2. Watch AI actions in 3D. Expect: the AI caption shows.
-3. Play the same in 2D. Expect: animations look the same as before.
-4. On the low-end phone (2 GB, Android 9), watch AI attacks in 3D. Expect: no clear drop in smoothness compared with idle.
-
-### APP-33: 3D camera follows the action
-From: APP-32.
-1. In 3D, move a model. Expect: the camera follows to the destination.
-2. Watch AI attacks. Expect: the camera frames attacker and target.
-3. Aim an attack and preview a unit. Expect: the camera frames both models, and the unit plus the enemies it could target.
-4. Drag the map during a follow. Expect: the camera stops following.
-5. Repeat in 2D. Expect: behaves as before.
-
-## H. Performance
-
-### APP-8: Map speed and sharpness
-From: commit119.
-1. Start a game on a 37x37 table, zoom all the way out. Expect: smooth while idle and during attacks.
-2. Tap Move, Dash, and a deploy selection. Expect: highlights appear at once.
-3. Zoom to 1-2x, then above 2x. Expect: tiles look sharp at both.
-4. Watch fire (Undo Creation), Altars and objective ownership change. Expect: the map updates.
+### SIM-3 (batch 1): the Witchburner
+From: the SIM-3 batch 1 commit.
+1. Hire a Witchburner and activate it. Expect: no Dash option; a Divine Judgement ACTION lists every enemy within 18", also ones behind walls.
+2. Use Divine Judgement on a Heretic model. Expect: a FIRE attack; the target never goes Out of Action (Down instead) and gets one extra Blood Marker (Found Guilty).
+3. Put the Witchburner in base contact with a non-ELITE enemy only. Expect: Move is offered; next to an ELITE enemy it is not.

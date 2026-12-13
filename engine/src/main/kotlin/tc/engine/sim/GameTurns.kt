@@ -184,7 +184,8 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     else if (m.status == Status.DOWN && rng != null && "ARTIFICIAL" !in m.def.keywords && enemiesOf(m).any { "horn-of-luxuria" in it.def.gear && it.onTable && it.alive && within(it, m, 4) } && !raptInPleasure(m, rng)) {
         endAct(EndReason.STAYS_DOWN, "Rapt in Pleasure, Horn of Luxuria"); note("  ${name(m)} cannot tear itself away from the Horn of Luxuria and stays Down")
     }
-    else if (m.status == Status.DOWN) { m.status = Status.ACTIVE; act.standingUp = true; note("${name(m)} stands up") }
+    // Dignified Conduct (Witchburner): its Movement is not halved when it stands up
+    else if (m.status == Status.DOWN) { m.status = Status.ACTIVE; act.standingUp = "dignified-conduct" !in m.def.abilities; note("${name(m)} stands up") }
     // Activating a model that is standing in Dangerous terrain needs a Risky Success Roll.
     if (rng != null && board.dangerous(m.pos) && !riskySuccess(m, rng, 0, "RISKY TERRAIN")) {
         note("  ${name(m)} fails a Risky roll in Dangerous terrain")
@@ -286,11 +287,13 @@ fun GameState.legalActions(): List<Action> {
     val allowance = moveAllowance(m, act.standingUp)
 
     val mb = moveBudgetH(); val db = dashBudgetH()
-    val reachable = if (!isEngaged && !act.heavyShot && mb > 0) moveCellsH(m, mb) else emptySet()
+    // Elitist (Witchburner): it may Move or Charge while no enemy within 1" of it is ELITE
+    val held = if ("elitist" in m.def.abilities) enemies.any { near(it, m) && "ELITE" in it.def.keywords } else isEngaged
+    val reachable = if (!held && !act.heavyShot && mb > 0) moveCellsH(m, mb) else emptySet()
     if (db > 0 && !act.heavyShot && !isEngaged && !act.ended && !noDash(m)) dashCells(m, db / Geometry.UNIT, if (db == mb) reachable else moveCellsH(m, db)).forEach { out += Action.Dash(it) }
-    if (!isEngaged && !act.heavyShot) reachable.forEach { out += Action.Move(it) }
+    if (!held && !act.heavyShot) reachable.forEach { out += Action.Move(it) }
     if (!act.movedOrCharged && !act.heavyShot) {
-        if (!isEngaged) {
+        if (!held) {
             if (!act.shotNonAssault) for (e in enemies.filter { sees(m, it) && within(m, it, 12) }) {
                 if (envyBlocks(m, e)) continue
                 if (chargePlan(m, e) != null) out += Action.Charge(e.id)

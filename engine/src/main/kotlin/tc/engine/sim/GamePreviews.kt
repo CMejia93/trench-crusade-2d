@@ -262,6 +262,7 @@ fun GameState.castAttack(m: ModelState, a: Action.Cast): CastAttack? {
         "burning-inferno" -> CastAttack(m, data.weapon(INFERNO_ATTACK), t, a.cost)
         "fools-reward" -> CastAttack(m, data.weapon("fools-reward-attack"), t, 0)
         "hellfire-spit" -> CastAttack(m, HELLFIRE_SPIT, t, 0)
+        "divine-judgement" -> CastAttack(m, DIVINE_JUDGEMENT, t, 0)
         "slavemaster" -> a.cmd.split(':').takeIf { it[0] == "fight" || it[0] == "shoot" }?.let { p -> CastAttack(t, data.weapon(p[2]), model(p[1].toInt()), 0) }
         else -> null
     }
@@ -414,7 +415,7 @@ fun GameState.attackKind(a: ModelState, w: WeaponDef): String {
     return when {
         w.id == INFERNO_ATTACK -> "Goetic Spell"
         w.id == "fools-reward-attack" -> "Spell"
-        w.id == HELLFIRE_SPIT.id -> "ACTION (ability)"
+        w.id == HELLFIRE_SPIT.id || w.id == DIVINE_JUDGEMENT.id -> "ACTION (ability)"
         !carried -> "Spell or ability"
         a.id != active?.id -> if (w.kind == tc.engine.data.WeaponKind.RANGED) "Ranged Attack (outside its Activation)" else "Melee Attack (outside its Activation)"
         w.kind == tc.engine.data.WeaponKind.RANGED -> "Shoot"

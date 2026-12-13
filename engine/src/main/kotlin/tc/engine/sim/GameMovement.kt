@@ -64,7 +64,7 @@ fun GameState.chargeChance(m: ModelState, plan: Plan): Double {
 }
 
 /** Weltschmerz Weave (Shroud of Balak): no Dash ACTIONS. */
-fun GameState.noDash(m: ModelState) = data.gearOf(m.def).any { it.id == "shroud-of-balak" }
+fun GameState.noDash(m: ModelState) = data.gearOf(m.def).any { it.id == "shroud-of-balak" } || "dignified-conduct" in m.def.abilities
 private class Node(val pos: Pos, val cost: Int, val risk: Int, val len: Int = 0)
 /** `transit` are cells the route may pass through but not stop on (a friendly model stands there). */
 /**
@@ -767,7 +767,8 @@ internal fun GameState.pushOverLedge(t: ModelState, rng: Rng) {
 
 /** Cloak of the Morningstar, Defiant Rebellion: the model cannot be made to make a forced move (the rest of whatever would have moved it still applies). */
 fun GameState.cannotBeMoved(t: ModelState): Boolean =
-    ("cloak-of-the-morningstar" in t.def.gear).also { if (it) note("  Defiant Rebellion: ${name(t)} cannot be made to make a forced move") }
+    ("cloak-of-the-morningstar" in t.def.gear).also { if (it) note("  Defiant Rebellion: ${name(t)} cannot be made to make a forced move") } ||
+        ("dignified-conduct" in t.def.abilities).also { if (it) note("  Dignified Conduct: ${name(t)} never makes a forced move") }
 
 /** Disposable Rocket: a model that survives the hit is blown up to [dist]" in a straight line away from the attacker, stopping at a model, Impassable terrain or a climb. */
 internal fun GameState.blowBack(t: ModelState, from: ModelState, dist: Int, rng: Rng) {
@@ -793,7 +794,8 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
     val shadow = slashing || ("shadow-walker" in m.def.abilities && payBlood(2, m.side))
     if (slashing) note("  Slashing Attack: ${name(m)} drew blood this Activation, so enemies within 1\" cannot make free strikes")
     else if (shadow) note("  ${name(m)} casts Shadow-walker: no free strikes")
-    for (e in enemiesOf(m).filter { !shadow && near(it, m) && it.status == Status.ACTIVE }) {
+    // Elitist (Witchburner): enemies without ELITE make no free strikes when it retreats
+    for (e in enemiesOf(m).filter { !shadow && near(it, m) && it.status == Status.ACTIVE && ("elitist" !in m.def.abilities || "ELITE" in it.def.keywords) }) {
         // A free strike is a single Melee Attack with one weapon (CLEAVE X gives X attacks); a PISTOL may make a single Ranged Attack instead.
         val weapons = fightWeapons(e).filter { (it.id != "trample" || m.status == Status.DOWN) && it.id != "de-coronate" }
         val w = weapons.maxByOrNull { cache.get(attackContext(e, it, m)).second.pDownOrWorse } ?: continue

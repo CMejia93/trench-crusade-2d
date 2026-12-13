@@ -317,6 +317,7 @@ class HeuristicAi(val p: Personality) : Player {
                         }
                         "submit" -> if (g.models.any { it.side == m.side && it.alive && "DEMONIC" in it.def.keywords }) 3.0 else continue
                         "hellfire-spit" -> attackValue(g, m, HELLFIRE_SPIT, t!!) * p.aggression
+                        "divine-judgement" -> attackValue(g, m, DIVINE_JUDGEMENT, t!!) * p.aggression * 0.8
                         "fools-reward" -> attackValue(g, m, g.data.weapon("fools-reward-attack"), t!!) * p.aggression * 0.9
                         "burning-inferno" -> {
                             // The resolver's blast list and odds (cover, range, armour, AP by Sin paid), the same numbers the player is shown.

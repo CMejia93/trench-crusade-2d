@@ -130,7 +130,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         hitAdjust = parts.sumOf { it.second }, hitParts = parts, critParts = critParts(a, w, t), armourNegated = lustNegates(t),
         targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),
         profile = w.takeIf { it.id !in data.weapons },
-        enforceLoadout = w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && !w.id.startsWith("martyrdom-blast"),
+        enforceLoadout = w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && !w.id.startsWith("martyrdom-blast"),
         offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
         forceArmourPiercing = (w.id == INFERNO_ATTACK && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
         injParts = (if (!ranged && t.side == a.side && "whip-of-god" in a.def.abilities) listOf("Whip of God: a friendly target" to -1) else emptyList()) +
@@ -638,6 +638,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         outcome = InjuryOutcome.DOWN; note("  ${name(t)} is a GOLEM: Out of Action becomes Down")
     }
     if (r.outcome == InjuryOutcome.OUT_OF_ACTION && t.devoured != null) release(t, "the Sin Eater was taken Out of Action")
+    if (outcome == InjuryOutcome.OUT_OF_ACTION && w.id == DIVINE_JUDGEMENT.id) { outcome = InjuryOutcome.DOWN; note("  Divine Judgement: Out of Action is treated as Down") }
     if (outcome == InjuryOutcome.OUT_OF_ACTION && mementoMori(t)) { outcome = InjuryOutcome.NO_EFFECT; spellLabel = "MEMENTO MORI: NO EFFECT" }
     if (outcome == InjuryOutcome.OUT_OF_ACTION && resolved.targetHasTough && !t.toughUsed) {
         t.toughUsed = true; outcome = InjuryOutcome.DOWN
@@ -700,6 +701,11 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         if (negates(t, kw) && !(kw == "FIRE" && "alchemical-fire" in a.def.gear)) continue
         val before = t.blood; addBlood(t, 1, a)
         if (t.blood > before) note("  $kw: +1 Blood Marker on ${name(t)}")
+    }
+    // Found Guilty (Witchburner, Mercenaries p.10): after a Gavel of Justice or Divine Judgement Injury Roll, 1 extra Blood Marker on a model of a Fallen Warband
+    if (t.alive && (w.id == "gavel-of-justice" || w.id == DIVINE_JUDGEMENT.id) && "found-guilty" in a.def.abilities && t.def.faction in FALLEN) {
+        val before = t.blood; addBlood(t, 1, a)
+        if (t.blood > before) note("  Found Guilty: +1 Blood Marker on ${name(t)}")
     }
     // Repudiation of Sin (Penitent's Phylactery, Procession p.17): a Melee Attack against a HERETIC, THE COURT or BLACK GRAIL model places 1 extra Blood Marker after the Injury Roll
     if (t.alive && w.kind == WeaponKind.MELEE && "penitents-phylactery" in a.def.gear && t.def.keywords.any { it == "HERETIC" || it == "THE COURT" || it == "BLACK GRAIL" }) {
