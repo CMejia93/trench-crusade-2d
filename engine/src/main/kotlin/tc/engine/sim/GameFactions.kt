@@ -88,9 +88,11 @@ fun GameState.leechPenalty(e: ModelState): Int {
 /** Lanx Ciborum Exquisitorum: a model without BLACK GRAIL or DEMONIC within 8" of an enemy's bearer makes its Success Rolls Risky. */
 private fun GameState.lanxCarriers(side: Int) = models.filter { it.side == side && it.onTable && it.alive && data.gearOf(it.def).any { g -> g.id == "lanx-ciborum-exquisitorum" } }
 private fun GameState.lanxAffects(m: ModelState) = "DEMONIC" !in m.def.keywords && "BLACK GRAIL" !in m.def.keywords
-fun GameState.lanxRisky(m: ModelState) = lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) }
+fun GameState.lanxRisky(m: ModelState) = (lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) }) || guidanceRisky(m)
+/** Guidance (Procession of the Blessed Flock, p.44): a Lazarist Communicant that Activated more than 6" from every friendly Lazarist Castigator makes its Success Rolls Risky in that Activation. */
+fun GameState.guidanceRisky(m: ModelState) = guidanceId == m.id && m.id == active?.id
 /** A Success Roll the Lanx made Risky has failed: the activation ends. */
-internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { endAct(EndReason.RISKY_FAILED, "Irresistible Delights"); note("  Irresistible Delights: the failed Success Roll was Risky; ${name(m)}'s activation ends") } }
+internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { val why = if (guidanceRisky(m)) "Guidance" else "Irresistible Delights"; endAct(EndReason.RISKY_FAILED, why); note("  $why: the failed Success Roll was Risky; ${name(m)}'s activation ends") } }
 /**
  * Irresistible Delights: when a bearer activates, every other model within 8" without BLACK GRAIL or DEMONIC makes a forced move of 3" straight toward it, nearest first
  * (free strikes as for any forced move). Climbs of more than 1" and drops stop the move; Dangerous ground and Diving Charges are not simulated.
@@ -192,6 +194,38 @@ internal fun GameState.pettyNobleCheck() {
     }
 }
 /** At the start of each Turn, before anyone Activates, the friendly Hell Knight with the fewest Sin Markers gains one (the player chooses among ties). */
+/** A Blessed Millstone that has not been cast off (Weighted with Sin, Procession p.16): -1" Movement, +2 INJURY DICE from Punishing Millstones. */
+fun GameState.crushing(m: ModelState) = "blessed-millstone" in m.def.gear && "millstone-freed" !in m.usedUp
+
+/**
+ * SIM-14, after a Procession model takes an enemy Out of Action with a Melee Attack. Weighted with Sin (Blessed Millstone, p.16): the model is always freed of the
+ * millstone (its full Movement plus 1", Punishing Millstones as normal). Knightly Code (Leper-Knight, Lazarus p.44): an ELITE victim gives the Knight a Blessing
+ * Marker; otherwise 1 Blood Marker comes off the Knight or the friend within 3" with the most.
+ */
+internal fun GameState.procesionKill(a: ModelState, t: ModelState) {
+    if (crushing(a)) { a.usedUp += "millstone-freed"; note("  Weighted with Sin: ${name(a)} casts off the Blessed Millstone (+1\" Movement from now on)") }
+    if ("knightly-code" !in a.def.abilities || !a.alive) return
+    if ("ELITE" in t.def.keywords) { addBlessing(a); note("  Knightly Code: an ELITE foe falls; ${name(a)} gains a Blessing Marker (${a.blessing})"); return }
+    val f = (models.filter { it.side == a.side && it.alive && it.onTable && it.blood > 0 && (it.id == a.id || within(it, a, 3)) && !presenceBlocks(it) }).maxByOrNull { it.blood } ?: return
+    f.blood--; note("  Knightly Code: 1 Blood Marker comes off ${name(f)} (${f.blood})")
+}
+
+/**
+ * SIM-4, Favour of the Lord (Cavalcade of the Tenth Plague): at the start of each Turn the warband may place 1 Blessing Marker next to one of its models
+ * (the Cavalcade is known by its War Prophet's Day of His Wrath). The default picks an ELITE model before others, the one nearest an enemy.
+ */
+internal fun GameState.favourOfTheLord() {
+    for (side in 0..1) {
+        if (!sideHas(side, "day-of-his-wrath")) continue
+        val options = models.filter { it.side == side && it.onTable && it.alive }
+        if (options.isEmpty()) continue
+        val pick = choosers[side]?.favourOfTheLord(this, side, options) ?: autoFavour(options)
+        if (pick == null || pick !in options) continue
+        addBlessing(pick); note("Favour of the Lord: a Blessing Marker for ${name(pick)} (${pick.blessing})")
+    }
+}
+fun GameState.autoFavour(options: List<ModelState>): ModelState? =
+    options.minWithOrNull(compareBy<ModelState>({ if ("ELITE" in it.def.keywords) 0 else 1 }, { m -> enemiesOf(m).filter { it.onTable }.minOfOrNull { apart(m, it) } ?: 99.0 }))
 internal fun GameState.pettyNobleSin() {
     for (side in 0..1) {
         val ks = models.filter { it.side == side && it.alive && "petty-noble" in it.def.abilities }
@@ -341,7 +375,11 @@ internal fun GameState.courtSide(side: Int) = models.any { it.side == side && it
 fun GameState.addBlood(t: ModelState, n0: Int, by: ModelState? = null) {
     // Berserker (Éire Rangers): Blood Markers are never placed on the model under any circumstances.
     if ("berserker" in t.def.abilities) { if (n0 > 0) note("  Berserker: no Blood Markers are placed on ${name(t)}"); return }
+    // Wrath of God (Procession p.11): BLOOD MARKERS are never placed next to the model
+    if ("wrath-of-god" in t.def.abilities) { if (n0 > 0) note("  Wrath of God: no Blood Markers are placed on ${name(t)}"); return }
     var n = n0
+    // Sacrificial Lamb, Warded by Blood (Cavalcade; always used, decided 2026-12-13): the first Blood Marker placed on the model is ignored
+    if (n > 0 && hasKit(t, "sacrificial-lamb") && "warded-by-blood" !in t.usedUp) { t.usedUp += "warded-by-blood"; n--; note("  Warded by Blood: the first Blood Marker on ${name(t)} is ignored") }
     // Vetiti Voluptas (Lust, p.25): an ACTION that would put 2 or more Blood Markers on another friendly model puts 1 there and a Sin Marker on the model taking it.
     if (n >= 2 && by != null && by.side == t.side && by.id != t.id && by.id == active?.id && sideHas(by.side, "vetiti-voluptas")) {
         n = 1; by.sin++; note("  Vetiti Voluptas: only 1 Blood Marker on ${name(t)}; ${name(by)} gains a Sin Marker (${by.sin})")

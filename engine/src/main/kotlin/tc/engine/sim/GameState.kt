@@ -193,6 +193,8 @@ interface BloodChooser {
     fun temptFate(g: GameState, target: ModelState, caster: ModelState): Int = 1
     /** Petty Noble: several of your Hell Knights hold the fewest Sin Markers; which one takes the new one. */
     fun pettyNoble(g: GameState, side: Int, tied: List<ModelState>): ModelState = tied.first()
+    /** Favour of the Lord (Cavalcade): which of [options] gains a Blessing Marker at the start of the Turn, or null for none. */
+    fun favourOfTheLord(g: GameState, side: Int, options: List<ModelState>): ModelState? = g.autoFavour(options)
     /** Meat Shield: [wretched] could take the hit that landed on [target]. */
     fun meatShield(g: GameState, target: ModelState, wretched: ModelState, attacker: ModelState): Boolean = g.autoMeatShield(target, wretched)
     /** Bodyguard (Trench Pilgrims): the Communicant [guard] could take the hit that landed on the PILGRIM [target]. */
@@ -492,7 +494,7 @@ class GameState(
     /** The cells around `centre` within `k` cells, the centre excluded: where a model could stand to touch a base `k` cells from its middle. */
     fun ring(centre: Pos, k: Int): List<Pos> = (-k..k).flatMap { dx -> (-k..k).map { dy -> Pos(centre.x + dx, centre.y + dy) } }.filter { it != centre && board.inBounds(it) }
     /** A friendly model (itself included) within 4" carries a Musical Instrument. */
-    fun nearInstrument(m: ModelState) = models.any { it.side == m.side && it.status != Status.OUT && "musical-instrument" in it.def.gear && within(it, m, 4) }
+    fun nearInstrument(m: ModelState) = models.any { it.side == m.side && it.status != Status.OUT && ("musical-instrument" in it.def.gear || "bells-of-warding" in it.def.gear) && within(it, m, 4) }
     /** Glory Lost (Yoke Fiend): +1 DICE on melee attacks while friendly Yoke Fiends hold 3+ Sin Markers between them. */
     fun gloryLost(m: ModelState) =
         if ("glory-lost" in m.def.abilities && models.filter { it.alive && it.side == m.side && "glory-lost" in it.def.abilities }.sumOf { it.sin } >= 3) 1 else 0
@@ -513,7 +515,9 @@ class GameState(
     /** NEGATE X from Battlekit or from the model's own keywords. */
     fun negates(t: ModelState, kw: String) = "NEGATE $kw" in t.def.keywords || data.gearOf(t.def).any { "NEGATE $kw" in it.tags }
     /** Agile (Lion of Jabir): +1 DICE to Risky Success Rolls for Climbing, Jumping, Diving Charges and Dashes. */
-    fun agile(m: ModelState) = if ("agile" in m.def.abilities) 1 else 0
+    fun agile(m: ModelState) = (if ("agile" in m.def.abilities) 1 else 0) + leapOfFaith(m)
+    /** Leap of Faith (Ragged Vestments, Procession p.17): +1 DICE to the same Risky rolls as Agile, without a Shield or a HEAVY Weapon. */
+    fun leapOfFaith(m: ModelState) = if ("ragged-vestments" in m.def.gear && data.gearOf(m.def).none { "SHIELD" in it.tags } && data.weaponsOf(m.def).none { "HEAVY" in it.tags }) 1 else 0
     /** Loping Dash (War Wolf, Heretic Legions p.13): +1 DICE to the Risky Success Roll for a Dash ACTION only. */
     fun lopingDash(m: ModelState) = if ("loping-dash" in m.def.abilities || "fast-as-lightning" in m.def.abilities || "frightening-speed" in m.def.abilities) 1 else 0   // and Fast as Lightning (Naval Raiders p.11)
     fun isStrong(m: ModelState) = "STRONG" in m.def.keywords
@@ -548,7 +552,7 @@ class GameState(
     /** Indolent Elites (Gluttony, p.33): ELITE models of a Hungering Throne roll D3 for the Charge Bonus instead of D6. */
     fun indolent(m: ModelState) = sideHas(m.side, "starving-masses") && "ELITE" in m.def.keywords
     /** The Movement Characteristic as it stands: the Wind Amulet's +3, Thunderbolt of Alamut's +2, the Sandstorm's -1. */
-    fun moveStat(m: ModelState): Int = maxOf(0, m.def.move + (if (m.windActive) 3 else 0) + (if (hasKit(m, "thunderbolt-of-alamut")) 2 else 0) - (if (m.sandstorm) 1 else 0))
+    fun moveStat(m: ModelState): Int = maxOf(0, m.def.move + (if ("millstone-freed" in m.usedUp) 2 else 0) + (if (m.windActive) 3 else 0) + (if (hasKit(m, "thunderbolt-of-alamut")) 2 else 0) - (if (m.sandstorm) 1 else 0))
     fun hasKit(m: ModelState, id: String) = id in m.def.gear || id in m.def.abilities
     /** SIM-6: a model counts as a LEADER for the LEADER Keyword's effect (Rulebook, Keyword Glossary: +1 DICE to Morale Checks) by its own Keywords or by Equipment it carries that has the LEADER Keyword (the Troop Flag,
      *  Rulebook Equipment; the Banner of Desert Wind; the Standard of Mammon). Warband building still reads the model's own Keywords ("LEADER only" kit). */
@@ -583,6 +587,8 @@ class GameState(
     // ---------- applying actions ----------
     /** A Risky Success Roll failed during the action being applied (the Supreme Pontiff's Crucifix keeps the activation going). */
     internal var riskyFailed = false
+    /** Guidance (Blessed Flock): the model whose Success Rolls are Risky in this Activation, or -1. */
+    internal var guidanceId = -1
     /** Whip of God (Castigator, Trench Pilgrims): D6s set aside per side, each +1 DICE on that side's next Morale Check. */
     val whipDice = IntArray(2)
     fun apply(a: Action, rng: Rng) {

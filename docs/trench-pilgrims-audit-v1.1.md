@@ -90,7 +90,7 @@ rule texts in `faction-rules.json` `variants.cavalcade`. Before this audit nothi
 - Only the Righteous / the Anchorite Shrine "cannot have any other Battlekit" (p.13) / it may take a Sacrificial Lamb in Cavalcade (exception in `Rosters.pilgrims`). Mercenaries have no PILGRIM Keyword (and no other Battlekit, Mercenaries p.5), so they cannot take one.
 
 ## Not simulated (variant `notSimulated`, rules flagged `"sim": false`, items `UNMODELED`)
-Day of His Wrath ACTION, Favour of the Lord, Hyssop Weave's Purifying Rite, Sacrificial Lamb's Warded by Blood, Blood of the Lamb's extra Castigator Battle Scar (campaign).
+Blood of the Lamb's extra Castigator Battle Scar (campaign). Simulated since SIM-4 (2026-12-13): Day of His Wrath ACTION, Favour of the Lord, Hyssop Weave's Purifying Rite, Sacrificial Lamb's Warded by Blood.
 Simulated: the STRONG Nun; every Builder rule (prices, limits, bans).
 
 ## Book inconsistencies

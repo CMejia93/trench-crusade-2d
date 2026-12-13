@@ -39,9 +39,10 @@ Punishing Millstones (+1 INJURY DICE in melee against a Down target; +2 with a B
 Holy Icon Armour (-1, IMPERVIOUS like the Holy Icon Shield), every Builder rule.
 
 ## Not simulated (flagged)
-Gift of the Sacrament, Loudspeakers, Memento Mori, Bodyguard, Enforced Orthodoxy, Whip of God, Blessed Stigmata, Awaited, Mad Dash, Martyrdom Device, Minenhelm
-Last Act, Broken on the Wheel (as in TP); Wrath of God's "never BLOOD MARKERS"; Blessed Millstone freeing after a kill; Penitent's Phylactery (Repudiation of
-Sin); Ragged Vestments (Leap of Faith); Bells of Warding (Gathering Call); Punt Gun Overcharge.
+Broken on the Wheel (as in TP). Simulated since SIM-2 and SIM-14 (2026-12-13), shared with Trench Pilgrims by ability id: Loudspeakers, Memento Mori, Bodyguard,
+Enforced Orthodoxy, Whip of God, Blessed Stigmata, Awaited, Mad Dash, Martyrdom Device, Minenhelm Last Act, Punt Gun Overcharge; the Procession's own: Gift of the
+Sacrament (Blood Markers only until INFECTION MARKERS exist), Wrath of God's "never BLOOD MARKERS", Blessed Millstone freeing after a kill (always taken), Penitent's
+Phylactery (Repudiation of Sin), Ragged Vestments (Leap of Faith), Bells of Warding (Gathering Call, as a Musical Instrument).
 
 ## Book inconsistencies
 - Wrath of God forbids Ranged Weapons, but the sample list Purge it with Fire (p.51) gives Aphrah (Wrath of God) a Molotov Cocktail: Grenades are their own
@@ -62,7 +63,7 @@ Variant id `lazarus`. Tests: `ProcessionVariantsV11Test`. Nothing of it was in t
 | Sacred Code | 1-6 Nuns; no Communicants or Castigators; no voluntary Retreat | `required`/`max` Nuns; `forbidden` |
 | Followers of Saint Lazarus | Temporal Lord Patron | text (campaign) |
 
-Not simulated: Knightly Code, no voluntary Retreat, the Patron.
+Not simulated: the Patron. Simulated since SIM-14: Knightly Code (automatic pick), no voluntary Retreat.
 
 # Procession of the Blessed Flock (Warband Variant, p.44)
 
@@ -77,4 +78,4 @@ Variant id `flock`. Tests: `ProcessionVariantsV11Test`.
 | Shepherds and Lambs | 1-3 Castigators, 1-6 Communicants (read as at least 1 of each, decided 2026-12-12), 1 Castigator per 2 Communicants or part; Communicants lose ELITE | `required`/`max`; ratio in `Rosters.validate`; granted `shepherds-and-lambs` with the new `UNKEYWORD:ELITE` tag (`GameData.model`) |
 
 Also fixed: a variant's banned kit no longer counts against a Mercenary's own kit (the Scripture Guardian's and Witchburner's Reinforced Armour in the Blessed Flock).
-Not simulated: Guidance.
+Simulated since SIM-14: Guidance (the attack rolls are made Risky, as the Lanx does).

@@ -343,7 +343,9 @@ class HeuristicAi(val p: Personality) : Player {
                         "away-serpents" -> chance(g, m, a) * g.cost(t!!) * 0.45 * p.aggression
                         "treat" -> chance(g, m, a) *
                             (if (a.cmd == "stand") g.cost(t!!) * 0.3 else markerWorth(g, t!!))
-                        "laying-on-of-hands" -> chance(g, m, a) * markerWorth(g, t!!) * minOf(t.blood.toDouble(), 1.2)
+                        "laying-on-of-hands", "gift-of-the-sacrament" -> chance(g, m, a) * markerWorth(g, t!!) * minOf(t.blood.toDouble(), 1.2)
+                        "day-of-his-wrath" -> chance(g, m, a) * injuryValue(g, t!!, 0, 0, false, tc.engine.rules.Resolver.hasTough(g.data, t.def.key)) * p.aggression
+                        "purifying-rite" -> if (t!!.blessing >= 2 || ("ELITE" in m.def.keywords && "ELITE" !in t.def.keywords)) continue else 0.5
                         "loudspeakers" -> chance(g, m, a) * g.loudspeakerTargets(m).sumOf { (f, e) -> if (g.apart(f, e) <= 4.0) g.cost(f) * 0.15 else g.cost(f) * 0.03 } * p.aggression
                         "enforced-orthodoxy" -> chance(g, m, a) * g.orthodoxyTargets(m).sumOf { g.cost(it) * 0.3 }
                         "detonate" -> {

@@ -35,6 +35,7 @@ import tc.engine.sim.withBlood
 import tc.engine.sim.autoBlessingInjury
 import tc.engine.sim.autoBlessingRoll
 import tc.engine.sim.autoMeatShield
+import tc.engine.sim.autoFavour
 import tc.engine.sim.autoMercurial
 import tc.engine.sim.autoTaedium
 import tc.engine.sim.autoUnsummon
@@ -313,6 +314,8 @@ sealed interface Prompt {
     data class WrackWithPain(val actor: ModelState, val victim: ModelState, val armour: Int, val blood: Int, val sin: Int) : Prompt
     /** Petty Noble (Envy): your Hell Knights [tied] hold the fewest Sin Markers; pick which one gains the Sin Marker at the start of the turn. Answer with [InteractiveSession.pettyNoble]. */
     data class PettyNoble(val side: Int, val tied: List<ModelState>) : Prompt
+    /** Favour of the Lord (Cavalcade): pick one of [options] to gain a Blessing Marker at the start of the Turn. Answer with [InteractiveSession.favourOfTheLord] (null for none). */
+    data class FavourOfTheLord(val side: Int, val options: List<ModelState>) : Prompt
     /** Meat Shield (Envy): [attacker] hit your [target]; your Wretched [wretched] within 1" can take the hit instead. Answer with [InteractiveSession.meatShield]: true lets the Wretched take it. */
     data class MeatShield(val target: ModelState, val wretched: ModelState, val attacker: ModelState, val rule: String = "Meat Shield") : Prompt
     /** Blessed Icon (Talisman, once a game): your [model] failed [what], a Risky Success Roll. Answer with [InteractiveSession.blessedIcon]: true keeps the Activation going. */
@@ -482,6 +485,8 @@ class InteractiveSession(
     fun temptFate(bet: Int) = answer(bet)
     /** Answers a [Prompt.PettyNoble]: the Hell Knight that gains the Sin Marker. */
     fun pettyNoble(m: ModelState) = answer(m)
+    /** Answers a [Prompt.FavourOfTheLord]: the model that gains the Blessing Marker, or null for none. */
+    fun favourOfTheLord(m: ModelState?) = answer(m ?: NO_FAVOUR)
     /** Answers a [Prompt.MeatShield]: true lets the Wretched take the hit. */
     fun meatShield(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.BlessedIcon]: true uses the Icon. */
@@ -939,6 +944,12 @@ class InteractiveSession(
             return ask(Prompt.TemptFate(caster, target)) { it is Int } as Int
         }
 
+        override fun favourOfTheLord(g: GameState, side: Int, options: List<ModelState>): ModelState? {
+            if (!blessingPrompts) return g.autoFavour(options)
+            val r = ask(Prompt.FavourOfTheLord(side, options)) { it === NO_FAVOUR || (it is ModelState && it in options) }
+            return r as? ModelState
+        }
+
         override fun pettyNoble(g: GameState, side: Int, tied: List<ModelState>): ModelState {
             if (!blessingPrompts) return tied.first()
             return ask(Prompt.PettyNoble(side, tied)) { it is ModelState && it in tied } as ModelState
@@ -1115,3 +1126,6 @@ class InteractiveSession(
             } as InjurySpend
     }
 }
+
+/** The answer "none" to a [Prompt.FavourOfTheLord] (a prompt answer cannot be null). */
+private val NO_FAVOUR = Any()

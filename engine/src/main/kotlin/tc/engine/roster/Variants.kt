@@ -187,8 +187,7 @@ object Variants {
             kitBan = mapOf("sacrificial-lamb" to setOf("ecclesiastic-prisoner")),   // Only the Righteous
             grants = mapOf("war-prophet" to listOf("day-of-his-wrath"), "trench-pilgrim" to listOf("heaven-awaits")),
             notSimulated = listOf(
-                "Day of His Wrath ACTION (War Prophet)", "Favour of the Lord (1 BLESSING MARKER at the start of each Turn)",
-                "Hyssop Weave: Purifying Rite ACTION", "Sacrificial Lamb: Warded by Blood", "Blood of the Lamb: the Castigators' extra Battle Scar (campaign)",
+                "Blood of the Lamb: the Castigators' extra Battle Scar (campaign)",
             ),
         ),
 
@@ -220,7 +219,7 @@ object Variants {
             // Blessed Armoury: no Ranged Weapon over 15 ducats or costing Glory
             forbiddenKit = setOf("flamethrower", "punt-gun", "sniper-rifle", "submachine-gun"),
             kitCost = mapOf("automatic-pistol" to 15, "great-sword-axe" to 7),
-            notSimulated = listOf("Knightly Code (Leper-Knight)", "Sacred Code: no voluntary Retreat ACTION", "Followers of Saint Lazarus (Temporal Lord Patron, campaign)"),
+            notSimulated = listOf("Followers of Saint Lazarus (Temporal Lord Patron, campaign)"),
         ),
         Variant("flock", "Procession of the Blessed Flock", "Procession",
             required = mapOf("lazarist-castigator" to 1..3, "lazarist-communicant" to 1..6),   // Shepherds and Lambs
@@ -228,7 +227,6 @@ object Variants {
             forbidden = setOf("procession-anchorite-shrine", "leper-pilgrim"),                 // Dishevelled Procession
             forbiddenKit = setOf("automatic-pistol", "semi-automatic-rifle", "sniper-rifle", "submachine-gun", "incendiary-grenade", "reinforced-armour"),   // Scavenged Armoury
             grants = mapOf("procession-ecclesiastic-prisoner" to listOf("flagellant-flock"), "lazarist-communicant" to listOf("shepherds-and-lambs")),
-            notSimulated = listOf("Guidance (a Communicant far from a Castigator rolls Risky)"),
         ),
 
         // ---- Heretic Legions (V1.1 compendium pp.14-16)

@@ -40,6 +40,7 @@ fun GameState.startTurn(rng: Rng) {
     morpheanBar = -1; morpheanBarSide = -1
     models.forEach { it.activated = false; it.deferred = false; it.chargedThisTurn = false; it.meleeKillsThisTurn = 0; it.avoidId = -1; it.lured = null; it.teamHits.clear() }
     pettyNobleSin()
+    favourOfTheLord()
     forcedNext = -1
     lureCaller = null
     val n = IntArray(2) { s -> models.count { it.side == s && it.status == Status.ACTIVE } }
@@ -131,6 +132,8 @@ fun GameState.markerLock(t: ModelState): String? = when {
 fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     require(m.alive && (!m.activated || m.deferred)) { "model cannot activate" }
     m.deferred = false
+    guidanceId = if ("shepherds-and-lambs" in m.def.abilities && models.none { it.side == m.side && it.alive && it.onTable && it.def.id == "lazarist-castigator" && within(it, m, 6) }) m.id else -1
+    if (guidanceId == m.id) note("Guidance: ${name(m)} is far from its Castigators; its Success Rolls are Risky this Activation")
     lastSide = m.side
     forcedNext = -1
     m.activated = true
@@ -305,7 +308,9 @@ fun GameState.legalActions(): List<Action> {
             // Prideful (Pride, p.17): a Yoke Fiend without a Restraining Muzzle cannot voluntarily make a retreat move
             // Gluttonous (Gluttony, p.32): no Retreat while an enemy within 1" has Blood Markers next to it.
             val gluttonousHeld = "gluttonous" in m.def.abilities && enemiesOf(m).any { near(it, m) && it.blood > 0 }
-            if ("prideful" !in m.def.abilities && !gluttonousHeld) retreatCells(m, allowance).forEach { out += Action.Retreat(it) }
+            // Sacred Code (Knights of Saint Lazarus, Procession p.44): no voluntary Retreat ACTION (the warband is known by its Leper-Knights' Knightly Code)
+            val sacredCode = sideHas(m.side, "knightly-code")
+            if ("prideful" !in m.def.abilities && !gluttonousHeld && !sacredCode) retreatCells(m, allowance).forEach { out += Action.Retreat(it) }
         }
     }
     if (isEngaged && !act.shotNonAssault) {

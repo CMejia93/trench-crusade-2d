@@ -136,7 +136,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         injParts = (if (!ranged && t.side == a.side && "whip-of-god" in a.def.abilities) listOf("Whip of God: a friendly target" to -1) else emptyList()) +
             (if (!ranged && "gluttonous" in a.def.abilities && (t.status == Status.DOWN || t.def.baseMm < a.def.baseMm)) listOf("Gluttonous: the target is Down or on a smaller base" to 1) else emptyList()) +
             // Punishing Millstones (Procession p.11): +1 INJURY DICE in melee against a Down target, +2 with a Blessed Millstone (p.16)
-            (if (!ranged && t.status == Status.DOWN && "punishing-millstones" in a.def.abilities) listOf((if ("blessed-millstone" in a.def.gear) "Punishing Millstones, Blessed Millstone: the target is Down" else "Punishing Millstones: the target is Down") to (if ("blessed-millstone" in a.def.gear) 2 else 1)) else emptyList()) +
+            (if (!ranged && t.status == Status.DOWN && "punishing-millstones" in a.def.abilities) listOf((if (crushing(a)) "Punishing Millstones, Blessed Millstone: the target is Down" else "Punishing Millstones: the target is Down") to (if (crushing(a)) 2 else 1)) else emptyList()) +
             // Barbed Wire Banshee (Trench Ghosts, p.14): +1 INJURY DICE for enemy models within 8" of it; Semi-corporeal: -1 INJURY DICE from Ranged Attacks
             (if (models.any { it.side != t.side && it.onTable && it.alive && "barbed-wire-banshee-aura" in it.def.abilities && withinAt(it, it.pos, t, tPos, 8) }) listOf("Barbed Wire Banshee (an enemy Banshee within 8\" of the target)" to 1) else emptyList()) +
             // Undead Fortitude (Black Grail pp.10-15): -1 INJURY DICE unless FIRE; Corpulent (Amalgam, p.16): -2 INJURY DICE
@@ -671,6 +671,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
             if (t.side != a.side) a.enemyKills++
             if ("ELITE" in t.def.keywords) a.eliteKills++
             if (w.kind == WeaponKind.MELEE) a.meleeKillsThisTurn++
+            if (w.kind == WeaponKind.MELEE && t.side != a.side) procesionKill(a, t)
             if (w.kind == WeaponKind.MELEE && t.side == a.side && "whip-of-god" in a.def.abilities) { whipDice[a.side]++; note("  Whip of God: a D6 is set aside (+${whipDice[a.side]} DICE on the next Morale Check)") }
             if (scenario.vpPerTenDucatsTaken) vp[1 - t.side] += (cost(t) + 9) / 10   // friendly-fire losses also score for the opponent
             if (t.side != a.side) {
@@ -699,6 +700,11 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         if (negates(t, kw) && !(kw == "FIRE" && "alchemical-fire" in a.def.gear)) continue
         val before = t.blood; addBlood(t, 1, a)
         if (t.blood > before) note("  $kw: +1 Blood Marker on ${name(t)}")
+    }
+    // Repudiation of Sin (Penitent's Phylactery, Procession p.17): a Melee Attack against a HERETIC, THE COURT or BLACK GRAIL model places 1 extra Blood Marker after the Injury Roll
+    if (t.alive && w.kind == WeaponKind.MELEE && "penitents-phylactery" in a.def.gear && t.def.keywords.any { it == "HERETIC" || it == "THE COURT" || it == "BLACK GRAIL" }) {
+        val before = t.blood; addBlood(t, 1, a)
+        if (t.blood > before) note("  Repudiation of Sin: +1 Blood Marker on ${name(t)}")
     }
     // Wounded Pride (Pride, p.19): Blood Markers an attack by a non-ELITE model places next to this model are placed next to the attacker too.
     if (!friendly && a.alive && t.blood > bloodBefore && "wounded-pride" in t.def.abilities && "ELITE" !in a.def.keywords) {

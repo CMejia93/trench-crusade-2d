@@ -670,7 +670,7 @@ private fun ActionBody(
             }
         }
         is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain -> AltarPrompts(s, p, view) { stale() }
-        is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon -> EnvyPrompts(s, p, view) { stale() }
+        is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon, is Prompt.FavourOfTheLord -> EnvyPrompts(s, p, view) { stale() }
         is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon -> SlothPrompts(s, p, view) { stale() }
         is Prompt.FillPockets -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val t = view.model(p.target.id)
@@ -882,6 +882,7 @@ private fun Footer(
             is Prompt.ScourgeChoice -> "Ignore armour, or give a Sin Marker?" to P.ash
             is Prompt.TemptFate -> "Bet on the dice" to P.ash
             is Prompt.PettyNoble -> "Petty Noble: which Hell Knight gains a Sin Marker?" to P.ash
+            is Prompt.FavourOfTheLord -> "Favour of the Lord: who gains a Blessing Marker?" to P.ash
             is Prompt.MeatShield -> "${prompt.rule}: let ${prompt.wretched.def.name} take the hit?" to P.ash
             is Prompt.BlessedIcon -> "Blessed Icon: keep the Activation going?" to P.ash
             is Prompt.MercurialBlade -> "Mercurial Blade: borrow a Keyword" to P.ash
@@ -1371,6 +1372,17 @@ private fun EnvyPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stale
                         Text("The Injury Roll is made for ${p.target.def.name}", color = P.ash, fontSize = 12.sp)
                     }
                 }
+            }
+            is Prompt.FavourOfTheLord -> {
+                Text("FAVOUR OF THE LORD", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+                Text("A new Turn begins. Place 1 Blessing Marker next to one of your models.", color = P.bone)
+                for (k in p.options) Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.favourOfTheLord(k) }.padding(14.dp)) {
+                    Column {
+                        Text(view.model(k.id)?.name ?: k.def.name, color = P.bone, fontWeight = FontWeight.Bold)
+                        Text("${k.blessing} Blessing Marker(s) now", color = P.ash, fontSize = 12.sp)
+                    }
+                }
+                Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.favourOfTheLord(null) }.padding(14.dp)) { Text("Place none", color = P.ash, fontWeight = FontWeight.Bold) }
             }
             is Prompt.BlessedIcon -> {
                 Text("BLESSED ICON", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)

@@ -348,6 +348,22 @@ From: the SIM-2 commit.
 12. Take Loudspeakers with friends within 8" that see enemies. Expect: a Risky roll with +2 DICE; on a Success each surges up to 3" toward its nearest enemy; one that reaches 1" counts as charging.
 13. Shoot a Punt Gun with a friend in base contact. Expect: an extra "Overcharge" option with a blast preview; after it the shooter has a Blood Marker and its Activation ends.
 
+### SIM-4: Cavalcade of the Tenth Plague
+From: the SIM-4 commit.
+1. Play a Cavalcade warband. Expect: at the start of each Turn a "Favour of the Lord" card lists your models; the one you tap gains a Blessing Marker; "Place none" skips it.
+2. Bring the War Prophet within 3" of an enemy. Expect: Day of His Wrath is offered (not Laying on of Hands); on a Success the enemy takes an Injury Roll that ignores armour.
+3. A Stigmatic Nun with a Hyssop Weave and Blessing Markers. Expect: Purifying Rite moves one marker to a Pilgrim within 6" it sees.
+4. A model with a Sacrificial Lamb takes its first Blood Marker. Expect: the log says Warded by Blood and no marker is placed.
+
+### SIM-14: Procession of the Sacred Affliction
+From: the SIM-14 commit.
+1. A Lazarist Prophet near a friend with Blood Markers. Expect: a Gift of the Sacrament ACTION; a Success removes 1 marker.
+2. A Leper-Pilgrim with Wrath of God is hit. Expect: the log says Wrath of God and no Blood Marker is placed.
+3. A Leper-Pilgrim with a Blessed Millstone. Expect: Movement 5"; after it takes an enemy Out of Action in melee the log says it casts off the millstone and its Move is 7".
+4. Hit a HERETIC model in melee with a Penitent's Phylactery. Expect: one extra Blood Marker, even when the Injury Roll has no effect.
+5. A Knights of Saint Lazarus model in melee. Expect: no Retreat option. After a Leper-Knight's melee kill, a Blood Marker comes off it or a friend within 3" (a Blessing Marker for an ELITE kill).
+6. A Blessed Flock Communicant far from every Castigator. Expect: the log says Guidance; a failed attack roll ends its Activation.
+
 ## G. 3D view
 
 ### APP-19: Switching 3D to 2D

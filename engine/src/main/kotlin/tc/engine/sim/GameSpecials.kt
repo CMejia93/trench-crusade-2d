@@ -65,7 +65,10 @@ fun GameState.castLabel(c: Action.Cast): String {
         "purge" -> "Purge ACTION - release ${(active?.devoured)?.def?.name ?: "the devoured model"}"
         "elemental-change" -> "Elemental Change: ${c.cmd}"
         "ilm-al-mizan" -> "Ilm-al-Mizan: heal ${t!!.def.name}"
+        "day-of-his-wrath" -> "Day of His Wrath ACTION - ${t!!.def.name}"
+        "purifying-rite" -> "Purifying Rite ACTION - a Blessing Marker to ${t!!.def.name}"
         "loudspeakers" -> "Loudspeakers ACTION: friends within 8\" surge 3\" toward the enemy"
+        "gift-of-the-sacrament" -> "Gift of the Sacrament ACTION - ${if (t!!.id == active?.id) "self" else t.def.name}"
         "laying-on-of-hands" -> "Laying on of Hands ACTION - ${if (t!!.id == active?.id) "self" else t.def.name}"
         "enforced-orthodoxy" -> "Enforced Orthodoxy ACTION: Down friends within 8\" stand up"
         "detonate" -> "Detonate ACTION (Martyrdom Device)"
@@ -74,7 +77,7 @@ fun GameState.castLabel(c: Action.Cast): String {
     }
 }
 
-private val SPECIALS = setOf("loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
+private val SPECIALS = setOf("gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
 private fun GameState.terrainPiece(p: Pos): Set<Pos>? {
@@ -217,9 +220,14 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
         if (f.status == Status.DOWN && f.id != m.id) add("school-of-medicine", f.id, "stand")
     }
     // SIM-2, Trench Pilgrims: Laying on of Hands (War Prophet), Enforced Orthodoxy (Castigator), Detonate (Martyrdom Device)
-    if ("laying-on-of-hands" in ab) (alliesOf(m) + m).filter { it.onTable && it.blood > 0 && within(it, m, 6) }.forEach { add("laying-on-of-hands", it.id) }
+    // Gift of the Sacrament (Lazarist Prophet, Procession p.20): as Laying on of Hands (Blood Markers only until INFECTION MARKERS are simulated, SIM-13)
+    if ("gift-of-the-sacrament" in ab) (alliesOf(m) + m).filter { it.onTable && it.blood > 0 && within(it, m, 6) }.forEach { add("gift-of-the-sacrament", it.id) }
+    if ("laying-on-of-hands" in ab && "day-of-his-wrath" !in ab) (alliesOf(m) + m).filter { it.onTable && it.blood > 0 && within(it, m, 6) }.forEach { add("laying-on-of-hands", it.id) }
     if ("enforced-orthodoxy" in ab && orthodoxyTargets(m).isNotEmpty()) add("enforced-orthodoxy")
     if ("loudspeakers" in ab && loudspeakerTargets(m).isNotEmpty()) add("loudspeakers")
+    // SIM-4, Cavalcade of the Tenth Plague: Day of His Wrath (War Prophet), Purifying Rite (Hyssop Weave)
+    if ("day-of-his-wrath" in ab) enemiesOf(m).filter { it.onTable && within(m, it, 3) }.forEach { add("day-of-his-wrath", it.id) }
+    if (hasKit(m, "hyssop-weave") && m.blessing > 0) alliesOf(m).filter { it.onTable && "PILGRIM" in it.def.keywords && within(m, it, 6) && sees(m, it) }.forEach { add("purifying-rite", it.id) }
     if (data.gearOf(m.def).any { it.id == "martyrdom-device" } && "martyrdom-device" !in m.usedUp && m.onTable) add("detonate")
     if ("elemental-change" in ab && m.element != null) listOf("FIRE", "GAS", "SHRAPNEL").filter { it != m.element }.forEach { add("elemental-change", -1, it) }
     if (!act.fought && data.weaponsOf(m.def).any { it.id == "torture-instrument" } && ("DEMONIC" in m.def.keywords || "mutual-satisfaction" in m.def.abilities))
@@ -436,7 +444,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             val n = (rng.d6() + 1) / 2
             if (t.blood > 0) { if (presenceBlocks(t)) note("  ${markerLock(t)}: the Blood Markers cannot be removed from ${name(t)}") else { t.blood = maxOf(0, t.blood - n); note("${name(m)} restores ${name(t)}: -$n Blood Marker(s)") } }
         } else endAct(EndReason.RISKY_FAILED, "ILM-AL-MIZAN")
-        "laying-on-of-hands" -> {
+        "laying-on-of-hands", "gift-of-the-sacrament" -> {
             val md = testDice(m, actionRoll(m, a)!!.net, false, "LAYING ON OF HANDS")
             val rolled = SuccessRoll.rollDetailed(md, rng)
             val res = SuccessRoll.classify(rolled.sum)
@@ -451,6 +459,17 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             for (f in orthodoxyTargets(m)) { f.status = Status.ACTIVE; note("  Enforced Orthodoxy: ${name(f)} stands back up") }
         } else endAct(EndReason.RISKY_FAILED, "ENFORCED ORTHODOXY")
         "detonate" -> detonate(m, rng)
+        "day-of-his-wrath" -> {
+            // a Risky Success Roll; Success: an IGNORE ARMOUR Injury Roll for the enemy, Critical Success: with +1 INJURY DICE as well
+            var dice = testDice(m, actionRoll(m, a)!!.net, true, "DAY OF HIS WRATH")
+            dice = blessRoll(m, dice, true, "DAY OF HIS WRATH")
+            val rolled = SuccessRoll.rollDetailed(dice, rng)
+            val res = SuccessRoll.classify(rolled.sum)
+            emit("DAY OF HIS WRATH - ${t!!.def.name}", m, t, listOf(successStep("RISKY", dice, rolled)), if (res == RollResult.FAILURE) "FAILED - ACTIVATION ENDS" else "SMITTEN", if (res == RollResult.FAILURE) Tone.BAD else Tone.GOOD)
+            if (res == RollResult.FAILURE) { riskyFailed = true; endAct(EndReason.RISKY_FAILED, "DAY OF HIS WRATH") }
+            else applyHazardInjury(t, if (res == RollResult.CRITICAL) 1 else 0, rng, "is smitten by the Day of His Wrath", armour = false)
+        }
+        "purifying-rite" -> { m.blessing--; addBlessing(t!!); note("${name(m)}'s Purifying Rite: a Blessing Marker passes to ${name(t)} (${t.blessing})") }
         "loudspeakers" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "LOUDSPEAKERS")) loudspeakers(m, rng) else endAct(EndReason.RISKY_FAILED, "LOUDSPEAKERS")
         "school-of-medicine" -> {
             val md = testDice(m, actionRoll(m, a)!!.net, false, "SCHOOL OF MEDICINE")

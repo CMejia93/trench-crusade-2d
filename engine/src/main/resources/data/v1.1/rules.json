@@ -4008,8 +4008,7 @@
     "EQUIPMENT",
     "VARIANT-ITEM:cavalcade",
     "REQ-TP:ELITE+stigmatic-nun",
-    "LIMIT:3",
-    "UNMODELED"
+    "LIMIT:3"
    ]
   },
   {
@@ -4019,8 +4018,7 @@
    "tags": [
     "EQUIPMENT",
     "CONSUMABLE",
-    "VARIANT-ITEM:cavalcade",
-    "UNMODELED"
+    "VARIANT-ITEM:cavalcade"
    ]
   },
   {
@@ -4043,7 +4041,6 @@
    "tags": [
     "POWER",
     "ABILITY",
-    "UNMODELED",
     "DROP:laying-on-of-hands"
    ]
   },
@@ -4256,8 +4253,7 @@
    "cost": 10,
    "tags": [
     "ARMOUR",
-    "ARMOURY:PROCESSION",
-    "UNMODELED"
+    "ARMOURY:PROCESSION"
    ]
   },
   {
@@ -4271,8 +4267,7 @@
     "LEADER",
     "ARMOURY:PROCESSION",
     "REQ-PROCESSION:ELITE",
-    "LIMIT:1",
-    "UNMODELED"
+    "LIMIT:1"
    ]
   },
   {
@@ -4294,8 +4289,7 @@
    "tags": [
     "EQUIPMENT",
     "ARMOURY:PROCESSION",
-    "LIMIT:2",
-    "UNMODELED"
+    "LIMIT:2"
    ]
   },
   {
@@ -4331,8 +4325,7 @@
    "name": "Gift of the Sacrament ACTION",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -4340,8 +4333,7 @@
    "name": "Knightly Code",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {

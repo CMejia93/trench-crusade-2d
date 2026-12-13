@@ -66,14 +66,14 @@ object FxStyle {
     }
 
     fun spell(id: String, isSpell: Boolean = false): SpecialFx = when (id) {
-        "god-is-with-us", "blessed-psalm", "speak-a-blessing", "arise-and-be-healed", "blessing-serpent-moon" -> SpecialFx.BLESS
-        "treat", "ilm-al-mizan", "school-of-medicine", "laying-on-of-hands" -> SpecialFx.HEAL
+        "god-is-with-us", "blessed-psalm", "speak-a-blessing", "arise-and-be-healed", "blessing-serpent-moon", "purifying-rite" -> SpecialFx.BLESS
+        "treat", "ilm-al-mizan", "school-of-medicine", "laying-on-of-hands", "gift-of-the-sacrament" -> SpecialFx.HEAL
         "aim" -> SpecialFx.AIM
         "hold-your-fire", "slavemaster", "charm-of-acedia", "away-serpents", "lotus-eater", "enforced-orthodoxy", "loudspeakers" -> SpecialFx.COMMAND
         "raining-blood", "black-heart", "exquisite-pain", "call-of-the-flesh" -> SpecialFx.BLOOD
         "necrotic-gaze", "dispassionate-gaze" -> SpecialFx.GAZE
         "goetic-portal", "left-hand-path", "entropys-arrow", "unsummon", "shadow-walker", "time-slip", "temporal-assassin" -> SpecialFx.PORTAL
-        "light-of-samael", "too-proud-to-fall" -> SpecialFx.LIGHT
+        "light-of-samael", "too-proud-to-fall", "day-of-his-wrath" -> SpecialFx.LIGHT
         "devour-the-guilty", "purge" -> SpecialFx.DEVOUR
         "set-mine", "fortify" -> SpecialFx.DIG
         "torture", "break-vessel", "wrack", "submit", "infanticide" -> SpecialFx.TORTURE

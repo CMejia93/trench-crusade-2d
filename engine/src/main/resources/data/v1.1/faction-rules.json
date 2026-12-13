@@ -92,8 +92,7 @@
     },
     {
      "name": "Wrath of God",
-     "text": "Up to 1 Lazarist Castigator, Leper-Pilgrim or Martyr Penitent can have Wrath of God for 15 ducats: NEGATE FEAR, 32mm base, never Broken on the Wheel, no Ranged Weapons or Armour (a Shield is allowed). BLOOD MARKERS are never placed next to it (not simulated).",
-     "sim": false
+     "text": "Up to 1 Lazarist Castigator, Leper-Pilgrim or Martyr Penitent can have Wrath of God for 15 ducats: NEGATE FEAR, 32mm base, never Broken on the Wheel, no Ranged Weapons or Armour (a Shield is allowed). BLOOD MARKERS are never placed next to it (not simulated)."
     }
    ],
    "keyword": "PILGRIM",
@@ -788,13 +787,11 @@
     },
     {
      "name": "Day of His Wrath",
-     "text": "The War Prophet replaces their Laying on of Hands ACTION with the Day of His Wrath ACTION: a Risky Success Roll; on a Success an Injury Roll with IGNORE ARMOUR for 1 enemy model within 3\", on a Critical Success with +1 INJURY DICE and IGNORE ARMOUR.",
-     "sim": false
+     "text": "The War Prophet replaces their Laying on of Hands ACTION with the Day of His Wrath ACTION: a Risky Success Roll; on a Success an Injury Roll with IGNORE ARMOUR for 1 enemy model within 3\", on a Critical Success with +1 INJURY DICE and IGNORE ARMOUR."
     },
     {
      "name": "Favour of the Lord",
-     "text": "At the start of each Turn, you can place 1 BLESSING MARKER next to a model from this Warband.",
-     "sim": false
+     "text": "At the start of each Turn, you can place 1 BLESSING MARKER next to a model from this Warband."
     },
     {
      "name": "Heaven Awaits",
@@ -802,13 +799,11 @@
     },
     {
      "name": "Hyssop Weave",
-     "text": "Battlekit, 10 ducats, ELITE and Stigmatic Nuns only, Limit 3. Purifying Rite ACTION: move 1 BLESSING MARKER from the model to another friendly PILGRIM model within 6\" and in Line of Sight.",
-     "sim": false
+     "text": "Battlekit, 10 ducats, ELITE and Stigmatic Nuns only, Limit 3. Purifying Rite ACTION: move 1 BLESSING MARKER from the model to another friendly PILGRIM model within 6\" and in Line of Sight."
     },
     {
      "name": "Only the Righteous",
-     "text": "Any PILGRIM model (an Anchorite Shrine included, Ecclesiastic Prisoners excepted) can have a Sacrificial Lamb for 5 ducats each: CONSUMABLE; Warded by Blood ignores the first BLOOD MARKER placed on the model.",
-     "sim": false
+     "text": "Any PILGRIM model (an Anchorite Shrine included, Ecclesiastic Prisoners excepted) can have a Sacrificial Lamb for 5 ducats each: CONSUMABLE; Warded by Blood ignores the first BLOOD MARKER placed on the model."
     },
     {
      "name": "Stolen Communicants",
@@ -884,13 +879,11 @@
     },
     {
      "name": "Knightly Code",
-     "text": "When a Leper-Knight takes an enemy model Out of Action with a Melee Attack, remove 1 BLOOD MARKER from it or a friendly model within 3\"; against an ELITE model, place 1 BLESSING MARKER beside the Leper-Knight instead.",
-     "sim": false
+     "text": "When a Leper-Knight takes an enemy model Out of Action with a Melee Attack, remove 1 BLOOD MARKER from it or a friendly model within 3\"; against an ELITE model, place 1 BLESSING MARKER beside the Leper-Knight instead."
     },
     {
      "name": "Sacred Code",
-     "text": "1-6 Stigmatic Nuns; no Lazarist Communicants or Lazarist Castigators. Models cannot voluntarily take a Retreat ACTION (not simulated: the AI may still retreat).",
-     "sim": false
+     "text": "1-6 Stigmatic Nuns; no Lazarist Communicants or Lazarist Castigators. Models cannot voluntarily take a Retreat ACTION (not simulated: the AI may still retreat)."
     }
    ]
   },
@@ -908,8 +901,7 @@
     },
     {
      "name": "Guidance",
-     "text": "A Lazarist Communicant that Activates while not within 6\" of a friendly Lazarist Castigator makes all its Success Rolls Risky during that Activation.",
-     "sim": false
+     "text": "A Lazarist Communicant that Activates while not within 6\" of a friendly Lazarist Castigator makes all its Success Rolls Risky during that Activation."
     },
     {
      "name": "Scavenged Armoury",
