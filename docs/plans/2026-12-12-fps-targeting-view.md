@@ -1,5 +1,7 @@
 # Eye view: aiming a point-targeted action from the model's eyes (plan)
 
+Backlog ID: APP-13 (open: phases 4-6 and the last 1% crosshair disagreement; see 03). Added 2026-12-13; this plan predates fixed IDs.
+
 Written against commit 043cf80 (2026-12-12). No code changed. Lane: APP, with an engine part (play/, sim/).
 
 ## The feature

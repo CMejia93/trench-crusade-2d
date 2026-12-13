@@ -1,5 +1,7 @@
 # Warband templates for every faction and subfaction, and full faction names: plan
 
+Backlog ID: BUILDER-16 (open phases: Setup filters, T3 Court, T4 other factions, T5 counters and docs; see 03). Added 2026-12-13; this plan predates fixed IDs.
+
 Repo state: `6a7dee0` (2026-12-12 16:21). Written by the planning lane; no code was changed. Reviewed the same day (second pass): corrections are marked **[review]**. Updated after the user's answers (17:01): 700 has no Glory, elite + horde per category, the 900 category is always flexible, every faction gets its full name.
 
 ## Question

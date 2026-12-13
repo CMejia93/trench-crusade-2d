@@ -86,3 +86,15 @@ A first step of the tactical HUD, behind Options > "Tactical HUD (preview)" (off
 ## APP-13 (phase 3): no camera to aim from a model's eyes
 
 `play/EyeCamera.kt`: the Eye view's camera, from the point Line of Sight is judged from (`GameState.seesPoint`), with yaw, pitch held to -60..+30 degrees, projection and rays, and `hit`, which walks the cells a ray crosses as `Sight` does: it lands on a cell's top, or is stopped by a wall, smoke or the side of higher ground, or goes off the table. `EyeCameraTest`: the eye matches Line of Sight's for every base size and on raised ground; on the standard tables the crosshair lands on a cell exactly when the model sees its point in over 99% of 30,000 sampled lines (the rest are lines through cell corners and a few long lines, left for phase 6); walls stop it. Phases 4-6 (the screen, following the shot, the phone check) are still to do.
+
+## BUILDER-10: Alchemical Formulas listed under Equipment (retired 2026-12-13)
+
+Already done in d2de5b6: `PowerClass.FORMULA` ("Alchemical Formulas", Sultanate p.25) gives the Takwin Homunculus's formulas their own class, and `Roster.kt` validates them. Checked by phone test BUILDER-15 step 2. Retired by the Team account (`docs/plans/2026-12-13-retire-done-findings.md`).
+
+## BUILD-4, BUILD-5: sandbox notes (no Android SDK, no Gradle cache) (retired 2026-12-13)
+
+Standing instructions, not tasks. Both are written down in `docs/agent-reference.md` ("Android SDK: agents do not install it" and the quick-suite line); the different signing key of a release APK is covered by BUILD-3b's plan. Retired by the Team account (`docs/plans/2026-12-13-retire-done-findings.md`).
+
+## DOCS-2: APP-22 and APP-34 in 03 did not name their plans (fixed 2026-12-13)
+
+Their lines in 03 now name `docs/plans/2026-12-12-3d-camera-45-degree-steps.md` (APP-22) and `docs/plans/2026-12-12-3d-camera-direction.md` (APP-34). Docs only; fixed by the Team account in the commit that moved every finding into 03.

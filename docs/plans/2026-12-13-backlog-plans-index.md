@@ -2,6 +2,8 @@
 
 Written against commit 9f8298d; checked again against 71a9dd9 (after the overnight run, with 03 = planned work, 06 = findings, 07 = phone tests). No code changed.
 
+**Moved into 03 on 2026-12-13** (Team account, asked by Christian, at 46a77e2): every planned finding is now in "Planned" in 03 with its plan, the proposed splits applied (SIM-12 to SIM-15, BUILD-3a/3b/3c). BUILD-4, BUILD-5, BUILDER-10 and DOCS-2 retired: `2026-12-13-retire-done-findings.md`.
+
 Every finding in `06-findings.md` now has a plan below, except BUILD-4, BUILD-5 (sandbox notes) and BUILDER-10 (decided). Per 01, a thread moves each planned finding from 06 into "Planned" in 03 with its ID unchanged when asked to "add the new plans to the backlog".
 
 ## Not planned, on purpose
