@@ -41,7 +41,9 @@ excludes `*.jks`, `*.keystore`, `keystore.properties`).
 
 ## BUILD-3c: in-app update check (half a day, `[CODE]`, after 3a)
 - Source: GitHub Releases of the repo (if public) via `https://api.github.com/repos/<owner>/<repo>/releases/latest`, or a small JSON in the
-  repo (`docs/latest.json`: version code, name, download URL, notes) if the repo is private. **[decide]** which.
+  repo (`docs/latest.json`: version code, name, download URL, notes) if the repo is private. **Decided 2026-12-13: GitHub Releases.**
+  The repo must then be public, or the check needs a token (never shipped in the APK): confirm the repo's visibility before building it.
+  The release workflow (3b) attaches the APK to a GitHub Release whose tag is the version (`v0.2.<count>`).
 - On the menu screen, at most once a day: if the latest code > installed, a banner "Version 0.3.140 is out: Download". No auto-install.
 - Needs the INTERNET permission (check the manifest) and a network-safe failure (no banner when offline).
 
@@ -57,6 +59,6 @@ excludes `*.jks`, `*.keystore`, `keystore.properties`).
 ## Proposed backlog changes
 - **BUILD-2** [CODE]: run `buildApk` on Windows through the watcher, fail early on Java 25+, record it; then close.
 - **BUILD-3** split: **BUILD-3a** [CODE] automatic version numbers from the commit count; **BUILD-3b** [THREAD] signed release with the
-  keystore held by Christian (env vars only), `buildRelease`; **BUILD-3c** [CODE] update check (decide GitHub Releases or `docs/latest.json`).
+  keystore held by Christian (env vars only), `buildRelease`; **BUILD-3c** [CODE] update check from GitHub Releases (decided 2026-12-13).
 - **BUILD-7** [CODE] (decided 2026-12-13): add the Compose UI test deps back and three Robolectric smoke tests in CI.
   Plan: `docs/plans/2026-12-13-build-release-and-test-deps.md`.

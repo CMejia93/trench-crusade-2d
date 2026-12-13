@@ -38,7 +38,7 @@ Every finding in `06-findings.md` now has a plan below, except BUILD-4, BUILD-5 
 ## Suggested order
 1. **Quick wins that unblock testing:** TEST-2, small fixes (TEST-1 first: the PC suite is red without it), RULES-5.
 2. **Decisions:** taken 2026-12-13 for RULES-4 (Equipment everywhere), BUILDER-7 (approved), BUILD-7 (UI test deps + smoke tests),
-   SIM-7 (screen approved), SIM-3 (Faithful Followers simulated). Still open: BUILD-3c update source (GitHub Releases or `docs/latest.json`).
+   SIM-7 (screen approved), SIM-3 (Faithful Followers simulated). BUILD-3c reads GitHub Releases; Sacrificial Lamb always on (both 2026-12-13). No decisions left open.
 3. **Builder/rules:** RULES-1/3, BUILDER-9, BUILDER-8, BUILDER-7.
 4. **Finish what 03 already holds:** BUILDER-16, APP-30, APP-28, APP-13 (queue order of 2026-12-13); then MOVE-2.
 5. **Simulation coverage, in this order:** SIM-6 sections 1-2 → SIM-2 → SIM-4 → SIM-5b → SIM-3 → SIM-8 → SIM-5c → SIM-13 (infection)
