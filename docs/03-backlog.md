@@ -16,8 +16,7 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 
 ## Chain: findings batch 2, steps 0-1 (`docs/plans/2026-12-14-findings-batch-2-chain.md`), before the HUD chain
 
-## Chain: HUD batch (`docs/plans/2026-12-13-hud-batch-chain.md`), in this order (phone check APP-54 after step 6)
-- **APP-50** [THREAD] [Opus] (chain HUD step 6; plan 2026-12-13): see-through terrain around the focus models in 3D (masked dither cut-away in `terrain.mat`, `FocusSet` + test), 2D props faded during actions, Options switch; matc download and v1 stipple accepted. Plan: `docs/plans/2026-12-13-app-50-see-through-terrain.md`.
+## Chain: HUD batch (`docs/plans/2026-12-13-hud-batch-chain.md`), in this order (phone check APP-54 after step 6; all six steps done, APP-50 last on 2026-12-14)
 
 ## Chain: findings batch (`docs/plans/2026-12-13-findings-batch-chain.md`), in this order, after the HUD chain
 - **DOCS-3** [CODE] [Sonnet] (chain findings step 2): stale "not simulated" labels and the Troop Flag "has no effect" warning; `NotSimulatedLabelsTest`; (the 01 ui-test note, step d, done by DOCS-6 on 2026-12-14). Plan: `docs/plans/2026-12-13-findings-batch-plans.md`, P0b.

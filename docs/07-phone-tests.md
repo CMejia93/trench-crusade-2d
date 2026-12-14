@@ -463,8 +463,8 @@ From: the APP-7 G6/G2 commit.
 2. While active, tap an enemy on the map (or pick an attack from the 🏹 list): a card at the bottom right shows the target, 🛡 if in cover, hit / down / out chances and Fire (Strike, Charge). Fire makes the attack; ✕ drops it; ☰ opens the full panel.
 3. Spells still open the panel. Mid-roll prompts (Blood Markers, Injury dice, evade) still open the panel as before.
 
-### APP-54: HUD batch (APP-48 to APP-53; grows as each lands)
-From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2), APP-53 (b147ca4), APP-52 (6fe8000). Tactical HUD on (Options > "Full-screen map (tactical HUD)"). Do on a phone in landscape, then portrait.
+### APP-54: HUD batch (APP-48 to APP-53, APP-50; complete)
+From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2), APP-53 (b147ca4), APP-52 (6fe8000), APP-50 (3ed09d3). Tactical HUD on (Options > "Full-screen map (tactical HUD)"). Do on a phone in landscape, then portrait.
 1. (APP-48) Start a match in 3D. Expect: every camera control sits at the upper left, right under the ☰ / turn row: first row 2D/3D, ⟲, the compass, ⟳; second row −, +, ⤢, ?. Nothing is left at the top right or bottom right.
 2. (APP-48) Tap 2D. Expect: the first row shows only the 3D button (no ⟲ ⟳ compass); the second row stays. Tap 3D to go back.
 3. (APP-48) Tap ⟲, ⟳, the compass, −, + and ⤢ in 3D. Expect: the view turns left and right, the compass returns to north, zoom in and out work, ⤢ frames the whole table. ? shows the ground legend and turns brass; tap again to hide it.
@@ -496,6 +496,12 @@ From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2), APP-53 (b147ca4), AP
 17. (APP-51) Tap the strip while its dice are still rolling. Expect: the dice land at once with the real result; the model's animation carries on. A second tap opens the full roll card as before.
 18. (APP-51) Options > Animation speed Fast, then None. Expect: Fast rolls the dice for about 1 s; None shows the result at once. Options > "Dice animation" off: results show at once and your attacks are as short as before.
 19. (APP-51) A roll with no attack (a Dash or climb test, a Blood Marker roll) and an Undo. Expect: the loose roll tumbles for under a second; after Undo the rolls already made show settled, nothing rolls again. With the Classic layout (tactical HUD off) the newest roll rolls on top of the right panel, then becomes its card. Note how long your turn feels now (APP-39 lag numbers).
+26. (APP-50) In 3D, turn the view so one of your models stands just behind a wall or building, then tap it on the roster rail to preview it. Expect: within a moment the part of the wall between the camera and the model turns see-through (a fine dotted screen, about a third of the wall left), and the model shows in full colour through it; the ground under and round the model stays solid. Tap elsewhere to stop previewing: the wall closes again over about a third of a second.
+27. (APP-50) With a model whose target stands behind a wall, arm an attack on it (the target card shows), then fire; also watch the AI shoot or charge at one of your models behind cover. Expect: the wall in front of the attacker and of the target opens while you aim and while the attack plays, and closes after it. A wall that hides nothing, or one behind the models, never opens.
+28. (APP-50) Turn and zoom the camera while a wall is open. Expect: the opening follows the camera and stays between it and the model; note whether the dotted screen shimmers badly while the view moves, and whether shadows near the models look wrong (both accepted for v1, judged here).
+29. (APP-50) Watch a move behind a wall and a BLAST (a grenade or shell) landing behind one. Expect: the opening follows the moving model along its path; for the BLAST it is as wide as the blast round where it lands. Embers or fire inside the opening fade with it.
+30. (APP-50) Switch to 2D, arm an attack, then watch an attack play, zoomed in far enough to see crate and barrel pictures. Expect: the terrain pictures, heights and ground tints fade to about a third while you aim and while the attack plays, then come back; the 🛡 / 👁 cover marks of models the attack is not about are hidden meanwhile; walls, trenches and objectives do not change.
+31. (APP-50) Options > "See-through terrain" > Off, then repeat steps 26 and 30. Expect: no wall opens in 3D and nothing fades in 2D. Note the 3D frame rate (bottom right) with the option on and off during an AI turn; say if it drops by more than a few fps.
 
 ### APP-30 (A3): muzzle light and hit flash (2026-12-13)
 1. In 3D, let a model shoot: a short warm light flares at the shooter just before the shot lands (orange for flame weapons, green for gas; at the target for grenades and shells).

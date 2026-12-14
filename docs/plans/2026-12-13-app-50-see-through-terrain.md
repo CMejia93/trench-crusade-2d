@@ -47,3 +47,27 @@ Checks: PC app compile; engine tests for any engine piece; phone check APP-54 (r
 
 ## Proposed backlog item
 - **APP-50** [THREAD]: see-through terrain around the focus models in 3D (masked dither cut-away in `terrain.mat`, `FocusSet` + `FocusSetTest`), 2D props faded during actions, Options switch. Plan: `docs/plans/2026-12-13-app-50-see-through-terrain.md`.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T14:40:06-05:00 | 2026-12-14T15:19:31-05:00 | 39m | 3ed09d3 | done (Opus) |
+
+Started 2026-12-14T14:40:06-05:00 · Resolved 2026-12-14T15:19:31-05:00 · Elapsed 39m · Active 39m
+
+## Outcome (2026-12-14)
+**Intent.** When the view is about a unit and its target, the terrain between the camera and them turns see-through, so it does not hide the action.
+
+**Applied solution** (3ed09d3, CI run 49379808711 green):
+- `engine/.../play/FocusSet.kt`: `FocusSet.of` gives the focus (the action playing: actor and target, a BLAST's centre as wide as the blast up to 3", the mover; aiming: the active model and the armed target or the aimed cell; a previewed unit; nothing in the Eye view), `FocusSet.hidden` / `isHidden` keep only points that terrain hides from the camera (a cell walk from the eye to the model's foot, middle and head against `TableMeshes.solidTop`; one lookup per cell crossed, so it runs on every frame the camera moves). `FocusSetTest` (10 tests).
+- `terrain.mat`: `blending : masked`, `focus` (float4[4], metres), `camPos`, `cut`; a capsule from the camera to 0.6 radii above each focus foot, only between them and above foot + 0.1", keeps 1 - 0.7 x cut of its pixels by a 4x4 ordered dither, with a soft rim (full cut inside 80% of the radius). `terrain.filamat` rebuilt with matc 1.75.1 for Windows.
+- `TableRenderer`: `setFocus(armed, aimedCell, preview, on)`; each frame the focus follows the models where they are drawn, the hidden check reruns only when the camera or a point moved, `cut` eases in 200 ms and out 300 ms; embers inside a capsule fade with it. `camPos` is the app's own camera eye (table, Eye or chase camera).
+- 2D (`Board.kt`): while an action plays or you aim, a bare-table picture (no props, no tile pictures) is drawn under the full terrain picture, which fades to 35% (200 ms in, 300 ms out; zoomed in, the same with a layer); the cover marks of models the focus does not name are hidden. Painted once when first wanted, then kept.
+- Options > In a match > "See-through terrain": Around the action (default) / Off (both views).
+- Differences from the plan: the hidden test walks cells instead of reusing `EyeCamera.hit` (it needs a segment, not a ray, and a skip round the model's own base). The second mode "All raised terrain at 50%" was not added (the plan made it optional, for after the phone check).
+- Tooling: there was no matc on the PC and no WSL; Christian approved fetching the Windows release (2026-12-14). Only `matc.exe` is kept, in `C:\Users\Crist\tools\filament-1.75.1\` (outside the repo). It runs `tools/build_materials.sh` from Git Bash: `tools/build_materials.sh /c/Users/Crist/tools/filament-1.75.1/matc.exe` (only `terrain.filamat` was rebuilt here; a test rebuild of the unchanged `sprite.mat` came out the same size as the committed one). APP-30's Out of Action fade can use it.
+- Tests: `FocusSetTest`; engine quick suite and the slow classes on the PC (one failure, `WarbandRulesTest` Choir "Dread Harmony", caused by uncommitted SIM-15 edits in the working tree, not in this commit; CI's quick suite is green); app compile and app unit tests.
+
+**Left out.** Nothing from the plan. Not verified on a device: how the dither looks while the camera moves, shadows near the focus (accepted for v1), the frame rate cost of the masked terrain; all in the phone check.
+
+**Phone test.** APP-54 steps 26-31 (07).
