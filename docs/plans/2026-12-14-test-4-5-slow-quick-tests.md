@@ -29,3 +29,23 @@ The quick suite keeps **one small sample of every whole-game check**, so CI on e
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-14T16:56:24-05:00 | 2026-12-14T17:30:00-05:00 | 34m | 4d9e1b9 (code), docs commit | done |
+
+Started 2026-12-14T16:56:24-05:00 · Resolved 2026-12-14T17:30:00-05:00 · Elapsed 34m · Active 34m
+
+## Outcome (2026-12-14)
+**Intent.** Stop `HumanMoveStressTest` failing under load (TEST-5) and take the whole-game parts of four quick classes out of the quick suite, keeping a small sample of each in CI (TEST-4).
+
+**Applied solution** (4d9e1b9, tests only, plus the CLAUDE.md and `docs/agent-reference.md` slow-class lists).
+- Step 0, per-method timings (quiet PC, quick suite once): `HumanMoveStressTest` 78 s (one method), `BareTest.bareGamesRun` 84 s, `SkirmisherTest` charge-odds method 103 s, `MapPickerTest.aGameCanBePlayedOnEveryFittingMap` 35 s. The time was where the plan expected, so steps 3 and 4 went ahead unchanged. Whole suite: 7m 18s wall (includes compile), 831 summed seconds.
+- Step 1 (TEST-5): the listener stamps every prompt; the test waits 1 s at a time and fails only after 15 s without a prompt or 120 s for one game. The message keeps "stalled <scenario>/<side>/<set> at <prompt> after N prompts" and adds seconds without a prompt and in total.
+- Step 2: quick = `Scenario.SKIRMISH`, side 0, three sets (3 games; the `moves` floor is lowered from 20 to 5 for the quick test, commented); slow = the 24-game matrix with the old floor of 20.
+- Step 3: `bareGamesRun` plays game 0 of each faction; `bareGamesRunMoreSeeds` (slow) plays games 1 and 2.
+- Step 4: `SkirmisherTest`: the exact checks stay quick (`the charge odds shown to players and AI are exact`), the 1000-seed loop is slow under the old name. `MapPickerTest`: quick = every map with its first fitting scenario; slow `aGameCanBePlayedOnEveryFittingMapAndScenario` = every pair as before.
+- Step 5, local: the four classes pass with `:engine:testAll` (both parts); the full quick suite passes at 3m 40s wall, 622 summed seconds (the four classes went from 300 s to 53 s).
+- Step 6: both slow-class lists now end with the four classes (`:engine:testAll` runs both parts of each).
+- **CI (run 49405837722, 4d9e1b9, green):** Quick engine suite step 16m 04s, whole run 16m 49s. The log shows `:engine:compileKotlin FROM-CACHE` but **`:engine:test` ran** (no FROM-CACHE; expected, the test sources changed). This is **not** the 3-4 minute saving the plan expected: earlier runs the same day took 12m 01s, 14m 51s, 16m 20s and 17m 01s for the same step, so the runner noise (2 cores, `-PtestForks=2`) is larger than the saving, and CI can't show it in one run. No test failed or timed out. See TEST-6 (finding).
+
+**Left out.** TEST-6 (finding): CI Quick suite time is still 12-17 min; the classes that now dominate the quick suite are listed there.
+
+**Phone test.** None.
