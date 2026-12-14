@@ -243,9 +243,12 @@ internal fun diceNow(clock: DiceClock?): Long {
     if (clock == null || clock.diceMs <= 0) return Long.MAX_VALUE / 2
     val t = remember(clock) { mutableStateOf(android.os.SystemClock.uptimeMillis()) }
     LaunchedEffect(clock, clock.revealed) {
+        // advanced by the frame clock, not read from the system clock each frame, so it always ends (a test's paused clock included)
+        val from = android.os.SystemClock.uptimeMillis()
+        val frame0 = androidx.compose.runtime.withFrameMillis { it }
         while (!clock.revealed && t.value < clock.end() + POP_MS.toLong()) {
-            androidx.compose.runtime.withFrameMillis { }
-            t.value = android.os.SystemClock.uptimeMillis()
+            val f = androidx.compose.runtime.withFrameMillis { it }
+            t.value = from + (f - frame0)
         }
         t.value = maxOf(t.value, clock.end() + POP_MS.toLong())
     }

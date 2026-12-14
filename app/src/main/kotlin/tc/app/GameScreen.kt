@@ -715,7 +715,7 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
         shown = last
         // APP-51: the 2.5 s start when the dice have landed (a tap lands them at once)
         val clock = latestClock(last)
-        while (clock.rolling(android.os.SystemClock.uptimeMillis())) kotlinx.coroutines.delay(clock.left(android.os.SystemClock.uptimeMillis()).coerceIn(16, 100))
+        kotlinx.coroutines.delay(clock.left(android.os.SystemClock.uptimeMillis()))
         kotlinx.coroutines.delay(2500)
         if (shown === last && !pinned) shown = null
     }
