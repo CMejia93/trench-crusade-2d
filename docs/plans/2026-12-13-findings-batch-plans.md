@@ -197,3 +197,12 @@ Started 2026-12-14T16:30:13-05:00 · Resolved 2026-12-14T16:56:00-05:00 · Elaps
 - **Applied solution (2af9128):** `actions/cache@v4` on `~/.m2/repository/org/robolectric`, key `robolectric-` plus the hash of `app/build.gradle.kts`, placed before `:app:testDebugUnitTest` in `ci.yml`. Run 49397771904: miss, saved 327 MB, run 15m 3s. Run 49401967507 (manual dispatch, same commit): hit restored in 4 s, `:engine:test FROM-CACHE`, whole run about 2m 10s. `-PtestForks=2` untouched.
 - **Left out:** the plan said to remove the step if two runs show no saving; the time saving is about 3 s on the smoke tests, but the download is gone, so it stays.
 - **Phone test:** none.
+
+### APP-41
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14 (time not recorded) | 2026-12-14 (time not recorded) | not recorded | b5ed5ec | done (code); check: Pit Locust gone = 10 |
+| 2 | 2026-12-14 (time not recorded) | 2026-12-14 (time not recorded) | not recorded | none yet | close-out (docs); commit and push held for Christian's OK |
+
+## Outcome (2026-12-14)
+APP-41 done: `bake.build` sets the death row's `gone` event to its last frame and checks every event against the frame count (b5ed5ec). Check: the Pit Locust generator gives 11 frames and `death.events.gone` = 10. Python packages Pillow, numpy and opencv-python-headless were installed on the PC for the bake.

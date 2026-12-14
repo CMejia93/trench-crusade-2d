@@ -21,7 +21,6 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 ## Chain: HUD batch (`docs/plans/2026-12-13-hud-batch-chain.md`), in this order (phone check APP-54 after step 6; all six steps done, APP-50 last on 2026-12-14)
 
 ## Chain: findings batch (`docs/plans/2026-12-13-findings-batch-chain.md`), in this order, after the HUD chain
-- **APP-41** [CODE] [Haiku] (art) (chain findings step 3, after BUILD-11 (findings 2 step 0); before APP-37 and APP-42) (code done b5ed5ec: `bake.build` sets `gone` to the row's last frame and asserts every event is inside its row; left: run the generator for the Pit Locust once Python is on the PC (BUILD-11) and check `death.events.gone` is 10): fix the Pit Locust `gone` frame in `tools/sprites/run96.py`. Plan: `docs/plans/2026-12-13-findings-batch-plans.md`, P1.
 - **SIM-19** [THREAD] [Opus] (chain findings step 4; part 1 only, part 2 goes to APP-43 E1): rules that remove markers also remove INFECTION MARKERS where their text says so; `GameState.removeMarkers`, `MarkerRemovalTest`. Plan: `docs/plans/2026-12-13-findings-batch-plans.md`, P2.
 - **SIM-17** [THREAD] [Opus] (chain findings step 5): Rapid Redeployment offers the model's own cell; the AI's Infiltrator placement scores objectives (200-game before/after). Plan: `docs/plans/2026-12-13-findings-batch-plans.md`, P3.
 - **SIM-18** [THREAD] [Opus] (chain findings step 5; card approved 2026-12-13): ask before using Blood Frenzy ("Use" / "Keep it" with the chances), Options switch. Plan: `docs/plans/2026-12-13-findings-batch-plans.md`, P3.
