@@ -16,10 +16,12 @@ import kotlin.test.assertTrue
 /** APP-14 quick match (`docs/plans/2026-12-12-quick-match.md`): which warbands count, which sizes are offered, and what a roll gives. */
 class QuickMatchTest {
     private val data = TestShared.data
-    private val samples = Templates.rosters(data)
+    private val all = Templates.rosters(data)
+    /** BUILDER-16 added 800 and 900 templates; the checks below are about 700, so they use the 700 ones. */
+    private val samples = all.filter { it.budget == 700 }
     private val sultanate = samples.first { it.name.contains("Sultanate elite") }; private val court = samples.first { it.name.contains("Court infernal") }
 
-    @Test fun theTemplatesOfferOnly700() = assertEquals(listOf(700), QuickMatch.sizes(data, samples))
+    @Test fun theTemplatesOfferEveryTemplateSize() = assertEquals(listOf(700, 800, 900), QuickMatch.sizes(data, all))
 
     @Test fun aSizeNeedsTwoEligibleWarbands() {
         assertNull(QuickMatch.roll(data, listOf(sultanate), 700, Random(1)))

@@ -30,18 +30,44 @@ class TemplatesTest {
     }
 
     @Test fun `every template is legal and spends at least 98 percent of its ducats and its Glory`() {
+        val bad = ArrayList<String>()
         for (t in all) {
             val r = t.roster()
             val errors = Rosters.validate(data, r).filter { it.severity == Severity.ERROR }.map { it.text }
-            assertEquals(emptyList(), errors, t.id)
+            if (errors.isNotEmpty()) bad += "${t.id}: $errors"
             val budget = r.budget + (Variants.byId(t.variant)?.budgetAdjust ?: 0)
             val cost = Rosters.cost(data, r)
-            assertTrue(cost <= budget && cost * 100 >= budget * 98, "${t.id}: $cost of $budget ducats")
+            if (!(cost <= budget && cost * 100 >= budget * 98)) bad += "${t.id}: $cost of $budget ducats"
             val glory = r.glory + (Variants.byId(t.variant)?.gloryBonus ?: 0)
             val spent = Rosters.gloryCost(data, r)
-            assertTrue(spent <= glory && spent >= glory - 1, "${t.id}: $spent of $glory Glory")
+            if (!(spent <= glory && spent >= glory - 1)) bad += "${t.id}: $spent of $glory Glory"
             if (t.category == 700) assertEquals(0, t.glory, t.id)
         }
+        assertEquals(emptyList(), bad)
+    }
+
+    /** Every subfaction (each faction's standard list and each variant, 32 in all) has an elite and a horde template at 700, 800 and 900 (plan decision 4). */
+    @Test fun `every subfaction has an elite and a horde template in every category`() {
+        val subs = WarbandRules.factionKeys.map { it to null as String? } + Variants.all.map { it.faction to it.id }
+        assertEquals(32, subs.size)
+        val missing = subs.flatMap { (f, v) -> Templates.CATEGORIES.flatMap { c -> listOf("elite", "horde").map { s -> Triple(c, s, Unit) }.filter { (c2, s2) -> all.none { it.faction == f && it.variant == v && it.category == c2 && it.style == s2 } }.map { "$f/${v ?: "-"} ${it.first} ${it.second}" } } }
+        assertEquals(emptyList(), missing)
+    }
+
+    /** Only "not simulated" warnings, named in the note (plan B1); a warband with no LEADER entry to take (Envy has no Praetor or Sorcerer, Court p.28) may warn so. */
+    @Test fun `every template warns only about rules the simulator does not apply`() {
+        val failures = ArrayList<String>()
+        for (t in all) {
+            val v = Variants.byId(t.variant)
+            val noLeader = data.models.values.none { it.faction == t.faction && "LEADER" in it.keywords && Rosters.variantAllows(v, it.id) && it.id !in (v?.forbidden ?: emptySet()) } || t.variant == "envy"
+            val warns = Rosters.validate(data, t.roster()).filter { it.severity == Severity.WARNING }.map { it.text }
+            // a Court model with a weapon bought always warns that "the Court armoury restrictions are not checked", though validate checks them (finding BUILDER-17)
+            val bad = warns.filterNot { "not simulated" in it || "not fully simulated" in it || "no effect in the simulator" in it || (noLeader && it.startsWith("No LEADER")) ||
+                (t.faction == "Court" && "kit changed from the standard loadout" in it) }
+            if (bad.isNotEmpty()) failures += "${t.id}: $bad"
+            if (warns.any { "not simulated" in it || "no effect in the simulator" in it } && t.source == "built" && "Not simulated" !in t.note) failures += "${t.id}: the note does not name what is not simulated: $warns"
+        }
+        assertEquals(emptyList(), failures)
     }
 
     @Test fun `a template's warband carries its category's ducats and Glory`() {
