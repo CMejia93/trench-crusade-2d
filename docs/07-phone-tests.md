@@ -33,6 +33,11 @@ From: BUILD-9 (see `docs/fixed-bugs.md`).
 4. On the phone, open Google Drive, download `trench-crusade-sim-debug.apk` from that folder and install it. Expect: it installs over the CI build and opens.
 5. Quit Drive for desktop (tray icon > settings > Quit), run `tools/get-apk.ps1` again. Expect: the warning "Drive for desktop is not running..." prints and the files are still in `build\apk`. Start Drive for desktop. Expect: no new upload is needed or it uploads within a few minutes.
 
+### BUILD-11: the calculator is current
+From: BUILD-11 (74d4792).
+1. Open the app's Odds Calculator. Expect: it opens, and the line under the title shows the rules version and a count of pilot models.
+2. Pick an Attacker, a Weapon and a Target. Expect: the chances and "How it was worked out" fill in, as before.
+
 ### APP-10: App name and icon
 From: commit112.
 1. Look at the app icon on the home screen. Expect: label "Trench Crusade 2D Alpha"; icon is a crusader cross with barbed wire (not the official logo).

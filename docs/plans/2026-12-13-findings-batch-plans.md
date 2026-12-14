@@ -156,3 +156,18 @@ Nine rules wait for a campaign mode (Tormentor Chains, three Patrons, Battle Sca
 - **SIM-20** [TEAM]: stays in 06 until Christian decides (P6).
 - **APP-42**, **APP-43** (+ APP-44 in 07), **APP-36** left S5/S6, **APP-37**, **MOVE-4** and **APP-46** leftovers: moved by DOCS-5 / DOCS-4.
 - New findings to add to 06 when DOCS-5 runs: the two MOVE-5 leftovers (safe-way-up check, ladder icon on drag routes).
+
+## Execution log
+
+### BUILD-11
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T07:35:36-05:00 | 2026-12-14T08:27:15-05:00 | 51m | 74d4792 | done |
+
+Started 2026-12-14T07:35:36-05:00 · Resolved 2026-12-14T08:27:15-05:00 · Elapsed 51m · Active 51m
+
+## Outcome (2026-12-14): BUILD-11
+- **Intent:** Python on the PC so the repo's Python tools run there, a fresh `web/calculator.html` (it still held the removed FEAR entry, RULES-2), and a CI check that keeps it fresh.
+- **Applied solution (74d4792):** Christian installed Python 3.12.10. `tools/build_calculator.py` regenerated the calculator from the committed data (in a temporary worktree, so Christian's uncommitted `rules.json` edits stayed out). Two small fixes inside the plan: the script now also writes `app/src/main/assets/calculator.html` (the copy the app loads, which was just as stale), and `book.py`, `codemap.py`, `data.py` and `testsum.py` set SIGPIPE only where it exists and print UTF-8 on Windows (on the PC they crashed at start, and piped output garbled accented text). The CI "Quick tests" job has a "Calculator is up to date" step that regenerates both copies and fails with "run tools/build_calculator.py and commit ...". 01 (Tokens: tools, and Essentials: Data) says Python 3.12 is on the PC and that a data edit commits the regenerated pages. Tests: quick suite and slow classes 1459 tests, 0 failed; CI run 49291778747 green with the new step passing.
+- **Left out:** `tools/test_engine_js.cjs` has two stale costs (2 of 35 checks fail): TEST-3 (finding).
+- **Phone test:** BUILD-11 (07).

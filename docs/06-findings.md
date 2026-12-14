@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-58, BUILDER-21, SIM-23, RULES-6, MOVE-6, SCENARIOS-3, BUILD-13, TEST-3, DOCS-7.
+Next free: APP-58, BUILDER-21, SIM-23, RULES-6, MOVE-6, SCENARIOS-3, BUILD-13, TEST-4, DOCS-7.
 
 ## Findings
-(none open)
+- **TEST-3** [CODE] (BUILD-11, `tools/test_engine_js.cjs` line 27): the JS engine check expects `lion-of-jabir` 85 and `azeb-skirmisher` 40, but the data and `GameDataTest` say 75 and 35, so 2 of 35 checks fail at 97e6353. Update the two costs (and consider running the script in CI).
