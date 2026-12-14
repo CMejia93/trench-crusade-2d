@@ -21,7 +21,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
       - name: All engine tests
-        run: ./gradlew :engine:testAll --continue
+        run: ./gradlew :engine:testAll --continue -PtestForks=2
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
