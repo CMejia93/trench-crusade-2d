@@ -18,7 +18,9 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -105,6 +107,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var tab by remember { mutableStateOf(0) }
     // APP-28 H1: the tactical HUD (a preview behind Options) and its ☰ drawer, open when the player has a choice and shut while the AI plays
     val hudLayout = remember { Settings.hudLayout }
+    var cardH by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }   // the target card's measured height (APP-48: the rail stops above it)
+    val density = androidx.compose.ui.platform.LocalDensity.current
     var drawer by remember { mutableStateOf(false) }
     // APP-28 H3: on your Activation's choices the action bar takes the panel's place, so the drawer stays shut until a list is asked for
     LaunchedEffect(hudLayout, prompt) { if (hudLayout) drawer = prompt !is Prompt.Watching && prompt !is Prompt.PickAction && prompt !is Prompt.PickModel }
@@ -418,6 +422,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
 
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
         val wide = maxWidth > maxHeight
+        val screenW = maxWidth; val screenH = maxHeight   // the HUD's own boxes cannot read the constraints' scope (APP-48)
         // The map is limited by the screen height, so the side panels can take the spare width: menu (with the log as a tab) left, dice results right.
         val leftWidth = (maxWidth * 0.21f).coerceIn(224.dp, 272.dp)
         val rightWidth = (maxWidth * 0.16f).coerceIn(176.dp, 224.dp)
@@ -478,7 +483,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         .background(P.iron.copy(alpha = 0.85f)).padding(horizontal = 6.dp, vertical = 3.dp))
                 }
                 // the 3D switch and the view's turn buttons sit on the map itself: the sidebar's button row is too narrow on a phone
-                Column(Modifier.align(Alignment.TopEnd).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
+                // (the tactical HUD has them all in its camera bar at the upper left instead, APP-48)
+                if (!hudLayout) Column(Modifier.align(Alignment.TopEnd).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
                     // locked while an action plays: dimmed, a ring shows the time left, and a tap queues the switch (⏳) for when it ends
                     ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play) {
                         if (acting) pendingSwitch = !pendingSwitch else hd = !hd
@@ -489,7 +495,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         Compass(cam.yawDeg) { cam.send("home") }
                     }
                 }
-                Column(Modifier.align(Alignment.TopCenter).padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                // APP-48: on a narrow (portrait) screen the HUD's calculation bars start right of the camera bar, so they never run under it
+                val calcStart = if (hudLayout && screenW < HudLayout.NARROW) HudLayout.CAMERA_WIDTH else 0.dp
+                Column(Modifier.align(Alignment.TopCenter).padding(top = 4.dp, start = calcStart).testTag("hud-calc"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     endNote?.let { n -> EndToast(n, { skipPause() }) }
                     armedOption?.let { o ->
                         val open = Modifier.clickable { if (o.explain.isNotEmpty()) explainItems = o.explain }
@@ -591,32 +599,36 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             // side panel, unchanged, so every prompt still works) is a drawer over the left of the map that opens by itself when the
             // player has a choice to make and stays shut while the AI plays. The action bar, prompt sheet and roster rail are later phases.
             mapWithOverlays(Modifier.fillMaxSize())
-            Row(Modifier.align(Alignment.TopStart).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.align(Alignment.TopStart).padding(6.dp).testTag("hud-top"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 MapButton(if (drawer) "✕" else "☰", active = drawer) { drawer = !drawer }
                 Text("T${view.turn}/${view.maxTurns}" + (if (view.usesVp) "  ·  VP ${view.vpMine}–${view.vpTheirs}" else ""), color = P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).padding(horizontal = 8.dp, vertical = 5.dp))
                 if (!drawer && prompt !is Prompt.Watching && prompt !is Prompt.PickAction && prompt !is Prompt.PickModel && !acting) Text("Your choice ☰", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).clickable { drawer = true }.padding(horizontal = 8.dp, vertical = 5.dp))
             }
-            Row(Modifier.align(Alignment.BottomEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { tools() }
             // APP-47: the right-hand roll column is gone in the HUD; the newest roll shows as a card at the bottom for a few seconds (tap to dismiss),
             // the whole history stays in the drawer's log tab
             val bar = prompt is Prompt.PickAction && !drawer && pendingMove == null && pointAim == null
-            RollToast(view, Modifier.align(Alignment.BottomCenter).padding(bottom = if (bar) 70.dp else 6.dp).width(240.dp))
+            RollToast(view, Modifier.align(Alignment.BottomCenter).padding(bottom = if (bar) 70.dp else 6.dp).width(240.dp).testTag("hud-roll"))
             // APP-28 H4: an armed attack shows as the target card (bottom right) instead of opening the panel; a spell being cast still opens the
             // panel (its steps live there)
             val pa = prompt as? Prompt.PickAction
             val armedOpt = pa?.let { q -> armed?.let { a -> (q.shoots + q.fights + q.charges).firstOrNull { it.action == a } } }
             LaunchedEffect(castSpell, armed) { if (castSpell != null || (armed != null && armedOpt == null)) drawer = true }
-            if (pa != null && armedOpt != null && !drawer) {
+            val cardShown = pa != null && armedOpt != null && !drawer
+            if (cardShown) {
                 val verb = when { pa.shoots.any { it.action == armed } -> "Fire"; pa.fights.any { it.action == armed } -> "Strike"; else -> "Charge" }
                 HudTargetCard(armedOpt, verb, view, onGo = { if (s.prompt === prompt) s.act(armedOpt.action) }, onCancel = { armed = null }, onMore = { tab = 0; drawer = true },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 52.dp).width(260.dp))
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = HudLayout.CARD_BOTTOM).width(260.dp).testTag("hud-card")
+                        .onGloballyPositioned { c -> cardH = with(density) { c.size.height.toDp() } })
             }
             // APP-28 H5: your models down the right edge; a tap previews one (as a tap on the map does); activating is the Activate button
             if (!drawer && prompt !is Prompt.Watching) {
                 val pickable = (prompt as? Prompt.PickModel)?.candidates?.map { it.id }?.toSet() ?: emptySet()
-                HudRosterRail(view, pickable, previewId, onTap = { id -> previewId = id }, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).heightIn(max = 220.dp))
+                // APP-48: the rail runs from under the top row down to the target card (measured) or the bottom edge, so it never meets either
+                val railMax = HudLayout.railMaxHeight(screenH, if (cardShown) cardH ?: HudLayout.CARD_GUESS else null)
+                HudRosterRail(view, pickable, previewId, onTap = { id -> previewId = id },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = HudLayout.RAIL_TOP).heightIn(max = railMax).testTag("hud-rail"))
             }
             if (prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }) {
                 val cand = prompt.candidates.first { it.id == previewId }
@@ -629,8 +641,18 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     moveIntent = true; setDashMode(on)
                     cam.send("focus", (if (on) prompt.dashBudget else prompt.moveBudget).toFloat())
                 }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onMore = { tab = 0; drawer = true }, onEnd = { if (s.prompt === prompt) s.endActivation() },
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp, end = 120.dp))
-            if (drawer) side(Modifier.align(Alignment.TopStart).padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else 0.55f).background(P.bg.copy(alpha = 0.97f)))
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp, end = 120.dp).testTag("hud-actionbar"))
+            if (drawer) side(Modifier.align(Alignment.TopStart).padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else HudLayout.DRAWER_PORTRAIT).background(P.bg.copy(alpha = 0.97f)))
+            // APP-48: every camera control in one block at the upper left, under the ☰ row; beside (or under) the drawer when it is open,
+            // so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
+            val (camX, camY) = HudLayout.cameraOffset(drawer, wide, screenH, leftWidth)
+            HudCameraBar(
+                hd = hd, eye = hd && eyeCam != null && pointAim != null && prompt is Prompt.PickAction, legend = legend,
+                switch = { ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play) { if (acting) pendingSwitch = !pendingSwitch else hd = !hd } },
+                compass = { Compass(cam.yawDeg) { cam.send("home") } },
+                onCam = { cam.send(it) }, onLegend = { legend = !legend }, onEyeBack = { eyeCam = null },
+                modifier = Modifier.align(Alignment.TopStart).padding(start = camX, top = camY).testTag("hud-camera"),
+            )
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())
             mapWithOverlays(Modifier.weight(1f).fillMaxHeight())

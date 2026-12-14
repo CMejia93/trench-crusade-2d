@@ -1,0 +1,80 @@
+package tc.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/**
+ * APP-48 (docs/plans/2026-12-13-app-48-hud-camera-controls.md): where the tactical HUD puts its pieces, so the camera controls, the roster rail
+ * and the target card never meet. The ☰ / turn row sits at the top left (6 dp in, 28 dp high); the camera bar right under it; the right edge
+ * holds only the roster rail (from [RAIL_TOP] down) and, when an attack is armed, the target card ([CARD_BOTTOM] up from the bottom).
+ */
+internal object HudLayout {
+    /** Top of the camera bar: under the ☰ row (6 dp padding + 28 dp buttons + 6 dp gap). */
+    val CAMERA_TOP: Dp = 40.dp
+    /** Room the camera bar takes from the left edge (two rows of four 30 dp buttons, 6 dp apart, plus its 6 dp margin), with a little air. */
+    val CAMERA_WIDTH: Dp = 156.dp
+    /** Top of the roster rail on the right edge. */
+    val RAIL_TOP: Dp = 46.dp
+    /** The target card's distance from the bottom of the screen (it clears the − + row the Classic layout kept there). */
+    val CARD_BOTTOM: Dp = 52.dp
+    /** The card's height before it has been measured (a target name, weapon line, chances and buttons). */
+    val CARD_GUESS: Dp = 130.dp
+    /** Screens narrower than this (portrait phones) push the calculation bars right of the camera bar. */
+    val NARROW: Dp = 600.dp
+    /** Share of the height under the top row that the drawer takes in portrait (`GameScreen`'s drawer `fillMaxHeight`). */
+    const val DRAWER_PORTRAIT = 0.55f
+
+    /**
+     * The roster rail's tallest size: from [RAIL_TOP] to 6 dp above the target card when it shows ([cardHeight] non-null), else to 6 dp
+     * above the bottom edge. Never less than one token.
+     */
+    fun railMaxHeight(screenHeight: Dp, cardHeight: Dp?): Dp {
+        val bottom = if (cardHeight != null) cardHeight + CARD_BOTTOM + 6.dp else 6.dp
+        return (screenHeight - RAIL_TOP - bottom).coerceAtLeast(40.dp)
+    }
+
+    /** The camera bar's top-left corner: under the ☰ row, or beside (landscape) or under (portrait) the open drawer. */
+    fun cameraOffset(drawer: Boolean, wide: Boolean, screenHeight: Dp, drawerWidth: Dp): Pair<Dp, Dp> = when {
+        !drawer -> 6.dp to CAMERA_TOP
+        wide -> drawerWidth + 6.dp to CAMERA_TOP
+        else -> 6.dp to (CAMERA_TOP + (screenHeight - CAMERA_TOP) * DRAWER_PORTRAIT + 6.dp)
+    }
+}
+
+/**
+ * APP-48: the tactical HUD's camera controls in one block at the upper left: row 1 the 2D/3D switch and, in 3D, ⟲ · compass · ⟳; row 2
+ * − · + · ⤢ · ? (the ground legend). In the Eye view (APP-13) only ⤢ shows, which goes back to the table camera.
+ * [switch] and [compass] are the buttons `GameScreen` already draws (lock ring, turning arrow).
+ */
+@Composable
+internal fun HudCameraBar(
+    hd: Boolean, eye: Boolean, legend: Boolean, switch: @Composable () -> Unit, compass: @Composable () -> Unit,
+    onCam: (String) -> Unit, onLegend: () -> Unit, onEyeBack: () -> Unit, modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (eye) {
+            MapButton("⤢", onClick = onEyeBack)
+            return@Column
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            switch()
+            if (hd) {
+                MapButton("⟲") { onCam("left") }
+                compass()
+                MapButton("⟳") { onCam("right") }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            MapButton("−") { onCam("out") }
+            MapButton("+") { onCam("in") }
+            MapButton("⤢") { onCam("fit") }
+            MapButton("?", active = legend, onClick = onLegend)
+        }
+    }
+}
