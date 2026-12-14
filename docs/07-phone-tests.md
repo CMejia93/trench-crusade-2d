@@ -464,7 +464,7 @@ From: the APP-7 G6/G2 commit.
 3. Spells still open the panel. Mid-roll prompts (Blood Markers, Injury dice, evade) still open the panel as before.
 
 ### APP-54: HUD batch (APP-48 to APP-53; grows as each lands)
-From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2), APP-53 (b147ca4). Tactical HUD on (Options > "Full-screen map (tactical HUD)"). Do on a phone in landscape, then portrait.
+From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2), APP-53 (b147ca4), APP-52 (6fe8000). Tactical HUD on (Options > "Full-screen map (tactical HUD)"). Do on a phone in landscape, then portrait.
 1. (APP-48) Start a match in 3D. Expect: every camera control sits at the upper left, right under the ☰ / turn row: first row 2D/3D, ⟲, the compass, ⟳; second row −, +, ⤢, ?. Nothing is left at the top right or bottom right.
 2. (APP-48) Tap 2D. Expect: the first row shows only the 3D button (no ⟲ ⟳ compass); the second row stays. Tap 3D to go back.
 3. (APP-48) Tap ⟲, ⟳, the compass, −, + and ⤢ in 3D. Expect: the view turns left and right, the compass returns to north, zoom in and out work, ⤢ frames the whole table. ? shows the ground legend and turns brass; tap again to hide it.
@@ -485,6 +485,11 @@ From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2), APP-53 (b147ca4). Ta
 18. (APP-53) Activate a model and tap ⓘ on the action bar. Expect: the active model's sheet; its ACTIONS list shows this Turn's moves highlighted "now" with the earlier Turns below.
 19. (APP-53) Arm an attack so the target card shows and tap ⓘ on it. Expect: the target's sheet opens without losing the card.
 20. (APP-53) While the AI acts, tap its caption at the bottom of the map. Expect: the acting model's sheet; the ROLLS section lists its latest rolls (at most 5).
+21. (APP-52) Tap the 🎲 turn chip at the top left (T3/8 …). Expect: a dice history opens over the right half of the map (the whole screen in portrait): newest roll first under a "Turn N" header that stays at the top while you scroll, one line per roll with who rolled at whom, the title and its result; the chip turns brass. Tap the chip again or ✕ to close it.
+22. (APP-52) Tap a line. Expect: it opens to the full roll card with its dice and the calculation toggle; tap it again to fold it.
+23. (APP-52) Tap Mine, then Opponent, then All. Expect: Mine lists only rolls your models made, Opponent only the AI's, All everything.
+24. (APP-52) Long-press a model, then tap "All…" next to ROLLS in its sheet. Expect: the history opens with a chip named after that model selected, listing only the rolls it made or took part in.
+25. (APP-52) Leave the history open while the AI shoots, and open ☰: the "Dice" row sits under the header. Expect: the new roll appears at the top without closing the sheet; the "Dice" row opens the same history. With the Classic layout (tactical HUD off) the right panel has an "All rolls…" link that opens it. On a narrow portrait phone the calculation bars start right of the 🎲 chip and never run under it.
 14. (APP-49) A roll with more than three steps (for example a shot that hits, wounds and rolls injuries, or a Blessing re-roll). Expect: at most three lines, then "+N more"; tapping shows all of them.
 15. (APP-51) Shoot or fight an enemy at normal speed. Expect: the strip's dice tumble ("= ?", no verdict, 🎲 instead of the result); the hit line lands at about 1 s as the shot or blow lands, the injury line at about 2 s, then the result pill pops; your attack takes about 2.6 s in all. The strip hides about 2.5 s after the dice land.
 16. (APP-51) Watch an attack that knocks a model Down or takes it Out of Action, in 3D and in 2D. Expect: the target is hit when the hit dice land but only falls (or plays its death) when the injury dice land; the "DOWN" / "OUT OF ACTION" label rises then too.

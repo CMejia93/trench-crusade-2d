@@ -30,3 +30,19 @@ Checks: PC app compile; engine tests for any engine piece; phone check APP-54 (r
 
 ## Proposed backlog item
 - **APP-52** [CODE]: roll history sheet (all rolls, by Turn, filters), `InteractiveSession.rollHistory()` + `RollHistoryTest`. Plan: `docs/plans/2026-12-13-app-52-roll-history.md`.
+
+## Execution log
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T13:59:33-05:00 | 2026-12-14T14:39:00-05:00 | 39m | f14c03e, 6fe8000 | done |
+
+Started 2026-12-14T13:59:33-05:00 · Resolved 2026-12-14T14:39:00-05:00 · Elapsed 39m · Active 39m
+
+## Outcome (2026-12-14)
+- **Intent:** there is a menu to review every roll made so far.
+- **Applied solution (f14c03e, 6fe8000):** `InteractiveSession.rollHistory()` (a copy of the whole `rollLog`; after Undo the new session holds only the replayed rolls). New `HudRollHistory.kt`: `RollHistorySheet` (newest first, a sticky header per Turn, one line per roll with actor → target badges, title and outcome pill, a tap expands it to the full `RollCard` with its Explain; filters All / Mine / Opponent / the model it was opened from; read when opened and again when a newer roll arrives), a panel over the right half of the map in landscape and the whole screen in portrait, plus the pure helpers `filterRolls` and `rollsByTurn`. Entry points: the 🎲 turn chip at the top left (HUD), a "Dice" row under the ☰ drawer's header (HUD), an "All rolls…" link above the right panel's rolls (Classic) and an "All…" link in the model sheet's ROLLS (APP-53), which filters on that model.
+- **Tests:** `RollHistoryTest` (engine: every roll in order, the snapshot is its tail; after Undo the history equals the reference game's at the earlier prompt, smaller, nothing doubled), `RollHistoryFilterTest` (app: filters and grouping); app compile, all app unit tests, quick suite and slow classes green except `WarbandRulesTest` (choir), which fails only because of Christian's uncommitted `Variants.kt` / `rules.json` work on the PC (CI, which has only committed code, is green).
+- **Differences from the plan:** the 🎲 button is the turn chip itself (a separate button widened the top row over the calculation bars in portrait: `HudLayoutTest` failed in CI on f14c03e), so `HudLayout.CAMERA_WIDTH` went from 156 to 176 dp, which also narrows the portrait calculation bars by 20 dp.
+- **Left out:** the per-filter tally (needs each roll's odds kept with it, as the plan said) and the per-Activation grouping of the model sheet's actions (APP-59, finding).
+- **Phone test:** APP-54 (07), steps 21-25 for APP-52.
