@@ -319,6 +319,15 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                     Text(g.uppercase(), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
                     inGroup.forEach { KitRow(it) }
                 }
+                // Sworn Brethren (Mamluk Faris, Mercenaries p.9): the Faris and 1 ELITE model of the warband form a Fireteam (Rosters.validate checks the pair)
+                val faris = base.id.startsWith("mamluk-faris")
+                if (faris || ("ELITE" in base.keywords && others.keys.any { runCatching { data.model(it).id.startsWith("mamluk-faris") }.getOrDefault(false) })) {
+                    Text("SWORN BRETHREN (FIRETEAM WITH THE MAMLUK FARIS)", color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Chip("No", "sworn-brethren" !in picked, { picked = picked - "sworn-brethren" })
+                        Chip("Yes", "sworn-brethren" in picked, { picked = picked + "sworn-brethren" })
+                    }
+                }
                 if (na) {
                     Text("FIRETEAM (TWO MODELS SHARE A LETTER)", color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

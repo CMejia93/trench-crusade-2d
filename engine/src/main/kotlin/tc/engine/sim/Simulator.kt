@@ -28,17 +28,21 @@ class Game(val state: GameState, private val ais: Array<out Player>) {
                 val ai = ais[side]
                 val m = ai.pickModel(state, state.candidates(side), rng)
                 state.beginActivation(m, rng)
-                var guard = 0
-                while (!state.over && state.active != null && guard++ < ActivationEnd.ACTION_LIMIT) {
-                    val legal = state.legalActions()
-                    val a = ai.pickAction(state, legal, rng)
-                    // the player chose to end it while other ACTIONS were legal (with only End left, the engine settles "no ACTIONS left")
-                    if (a is Action.End) { if (legal.size > 1) state.act.endChosen = true; break }
-                    state.apply(a, rng)
-                    afterAction?.invoke(state)
-                }
-                if (guard > ActivationEnd.ACTION_LIMIT) state.act.hitLimit = true
-                state.endActivation()
+                // Faithful Followers: the Ammo Monk next to it may be Activated with it (two Activations taken together, each ending on its own)
+                state.followerFor(m)?.let { monk -> if (state.choosers[side]?.faithfulFollowers(state, m, monk) != false) state.beginPair(m, monk, rng) }
+                do {
+                    var guard = 0
+                    while (!state.over && state.active != null && guard++ < ActivationEnd.ACTION_LIMIT) {
+                        val legal = state.legalActions()
+                        val a = ai.pickAction(state, legal, rng)
+                        // the player chose to end it while other ACTIONS were legal (with only End left, the engine settles "no ACTIONS left")
+                        if (a is Action.End) { if (legal.size > 1) state.act.endChosen = true; break }
+                        state.apply(a, rng)
+                        afterAction?.invoke(state)
+                    }
+                    if (guard > ActivationEnd.ACTION_LIMIT) state.act.hitLimit = true
+                    state.endActivation()
+                } while (state.resumePair())
             }
             if (!state.over) state.endTurn(rng)
         }

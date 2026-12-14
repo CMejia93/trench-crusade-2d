@@ -1193,9 +1193,6 @@
     "SULTANATE",
     "IGNORE OFF-HAND"
    ],
-   "unmodeled": [
-    "Sworn Brethren Fireteam"
-   ],
    "abilities": [],
    "faction": "Sultanate",
    "ammoOn": {
@@ -1232,9 +1229,6 @@
    "keywords": [
     "SULTANATE",
     "IGNORE OFF-HAND"
-   ],
-   "unmodeled": [
-    "Sworn Brethren Fireteam"
    ],
    "abilities": [],
    "faction": "Sultanate",
@@ -1273,9 +1267,6 @@
    "keywords": [
     "SULTANATE",
     "IGNORE OFF-HAND"
-   ],
-   "unmodeled": [
-    "Sworn Brethren Fireteam"
    ],
    "abilities": [],
    "faction": "Sultanate",
@@ -1902,9 +1893,6 @@
    ],
    "max": 1,
    "glory": 4,
-   "unmodeled": [
-    "Sworn Brethren Fireteam"
-   ],
    "ammoOn": {
     "alchemical-ammunition": "mamluk-jezzail"
    }
@@ -1937,9 +1925,6 @@
    ],
    "max": 1,
    "glory": 4,
-   "unmodeled": [
-    "Sworn Brethren Fireteam"
-   ],
    "ammoOn": {
     "alchemical-ammunition": "mamluk-jezzail"
    }
@@ -1972,9 +1957,6 @@
    ],
    "max": 1,
    "glory": 4,
-   "unmodeled": [
-    "Sworn Brethren Fireteam"
-   ],
    "ammoOn": {
     "alchemical-ammunition": "mamluk-jezzail"
    }
@@ -2006,9 +1988,6 @@
    ],
    "max": 1,
    "glory": 4,
-   "unmodeled": [
-    "Sworn Brethren Fireteam"
-   ],
    "ammoOn": {
     "alchemical-ammunition": "mamluk-jezzail"
    }
@@ -2041,9 +2020,6 @@
    ],
    "max": 1,
    "glory": 4,
-   "unmodeled": [
-    "Sworn Brethren Fireteam"
-   ],
    "ammoOn": {
     "alchemical-ammunition": "mamluk-jezzail"
    }
@@ -2076,9 +2052,6 @@
    ],
    "max": 1,
    "glory": 4,
-   "unmodeled": [
-    "Sworn Brethren Fireteam"
-   ],
    "ammoOn": {
     "alchemical-ammunition": "mamluk-jezzail"
    }

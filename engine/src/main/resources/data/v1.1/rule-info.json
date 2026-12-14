@@ -1000,6 +1000,10 @@
   "on-the-wheel": {
    "name": "On the Wheel",
    "text": "Broken on the Wheel: a model of this warband was broken on the Anchorite Shrine's wheel before deployment. Until the Shrine first suffers an Out of Action result on the Injury Table it has Armour 0, no NEGATE SHRAPNEL or TOUGH, and treats Down results as Minor Hit results. That first Out of Action counts as No Effect: its Blood Markers are removed and it has Armour -3, NEGATE SHRAPNEL and TOUGH again."
+  },
+  "sworn-brethren": {
+   "name": "Sworn Brethren (Fireteam)",
+   "text": "Mamluk Faris (Mercenaries p.9): when recruited it may form a FIRETEAM with 1 other ELITE model of the warband, on top of the warband's other Fireteams. Both gain the FIRETEAM Keyword. With a New Antioch model only that model can use Concentrated Attack; in other warbands the Fireteam has no rule of its own."
   }
  }
 }

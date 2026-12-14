@@ -215,6 +215,8 @@ interface BloodChooser {
     fun bodyguard(g: GameState, target: ModelState, guard: ModelState, attacker: ModelState): Boolean = g.autoMeatShield(target, guard)
     /** Blessed Icon, Talisman (once a game): [m]'s Risky Success Roll ([what]) failed; use the Icon so that the Activation does not end? The default uses it. */
     fun blessedIcon(g: GameState, m: ModelState, what: String): Boolean = true
+    /** Faithful Followers (Mercenaries p.7): [m] was just Activated within 1" of the un-Activated Ammo Monk [monk]; Activate the Monk too? The default always does. */
+    fun faithfulFollowers(g: GameState, m: ModelState, monk: ModelState): Boolean = true
     /** Holy Diesel Engine, Advanced Design (Saint Methodius): +2 DICE on [m]'s Dash roll for 1 Blood Marker on it? The default: when the roll has no DICE of its own and [m] holds fewer than 2 Blood Markers. */
     fun advancedDesign(g: GameState, m: ModelState, dice: Int): Boolean = dice <= 0 && m.blood < 2
     /** Lying Knife, Mercurial Blade: which keyword of the target's Melee Weapons to add (an index into [options]; -1 for none). */
@@ -569,7 +571,9 @@ class GameState(
     fun blastRadius(w: WeaponDef): Int = w.tags.firstOrNull { it.startsWith("BLAST") }?.substringAfter(' ')?.toIntOrNull() ?: 0
     fun fireteamOf(m: ModelState): String? = m.def.abilities.firstNotNullOfOrNull { a -> data.rules[a]?.tags?.firstOrNull { it.startsWith("FIRETEAM:") }?.removePrefix("FIRETEAM:") }
     /** Concentrated Attack (New Antioch p.6). A Mercenary does not benefit from rules for "models in a [Faction] Warband" (Mercenaries p.5); its hits still count for its partner. */
-    fun concentrated(a: ModelState, t: ModelState): Boolean = "MERCENARY" !in a.def.keywords && fireteamOf(a)?.let { team -> t.teamHits[team]?.let { it != a.id } } == true
+    fun concentrated(a: ModelState, t: ModelState): Boolean = "MERCENARY" !in a.def.keywords && fireteamOf(a)?.let { team ->
+        // Sworn Brethren: only a New Antioch partner of the Mamluk Faris has Concentrated Attack (it is a New Antioch rule)
+        (team != "SWORN" || a.def.faction == "New Antioch") && t.teamHits[team]?.let { it != a.id } == true } == true
     internal fun coverKeyword(m: ModelState) = m.fortified || data.gearOf(m.def).any { "COVER" in it.tags }
     fun isAssault(w: WeaponDef) = "ASSAULT" in w.tags
     fun noChargeBonus(m: ModelState) = !isStrong(m) && data.weaponsOf(m.def).any { "HEAVY" in it.tags && !heavyIgnored(m, it) }
@@ -617,11 +621,15 @@ class GameState(
     // ---------- applying actions ----------
     /** A Risky Success Roll failed during the action being applied (the Supreme Pontiff's Crucifix keeps the activation going). */
     internal var riskyFailed = false
+    /** Faithful Followers (Ammo Monk, Mercenaries p.7): the other model of a paired Activation, waiting with its own flags ([pairFlags]) while [active] acts. */
+    var pairWaiting: ModelState? = null
+    internal var pairFlags: ActivationFlags? = null
     /** Guidance (Blessed Flock): the model whose Success Rolls are Risky in this Activation, or -1. */
     internal var guidanceId = -1
     /** Whip of God (Castigator, Trench Pilgrims): D6s set aside per side, each +1 DICE on that side's next Morale Check. */
     val whipDice = IntArray(2)
     fun apply(a: Action, rng: Rng) {
+        if (a is Action.Cast && a.spell == FAITHFUL_SWITCH) { switchPair(); return }   // switching halves of a paired Activation is no ACTION
         val had = act.borrowed
         val carriedOn = (a is Action.Move && act.moveOpen) || (a is Action.Dash && act.dashOpen)
         applyAction(a, rng)

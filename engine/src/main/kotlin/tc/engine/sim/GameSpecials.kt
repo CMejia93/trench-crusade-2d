@@ -74,6 +74,7 @@ fun GameState.castLabel(c: Action.Cast): String {
         "laying-on-of-hands" -> "Laying on of Hands ACTION - ${if (t!!.id == active?.id) "self" else t.def.name}"
         "enforced-orthodoxy" -> "Enforced Orthodoxy ACTION: Down friends within 8\" stand up"
         "detonate" -> "Detonate ACTION (Martyrdom Device)"
+        FAITHFUL_SWITCH -> "Faithful Followers: switch to ${t!!.def.name}"
         "cloud-of-gas" -> "Shoot: Cloud of Gas (Gas Censer): every other model within 6\" is hit"
         "grind-to-dust" -> "Grind to Dust ACTION - ${t!!.def.name}"
         "school-of-medicine" -> "School of Medicine ACTION - ${if (c.cmd == "stand") "stand up" else "remove 2 Blood Markers from"} ${if (t!!.id == active?.id) "self" else t.def.name}"
@@ -404,7 +405,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
             emit("AMMUNITION SACRAMENT - ${t!!.def.name}", m, t, listOf(successStep("RISKY", dice, rolled)), if (ok) "BLESSED AMMUNITION" else "FAILED - ACTIVATION ENDS", if (ok) Tone.GOOD else Tone.BAD)
             if (!ok) { riskyFailed = true; endAct(EndReason.RISKY_FAILED, "AMMUNITION SACRAMENT") }
-            else { t.sacrament = a.cmd; t.sacramentLive = t.id == active?.id; note("  ${name(t)} receives the ${SACRAMENTS[a.cmd]} Sacrament until the end of its next Activation") }
+            else { t.sacrament = a.cmd; t.sacramentLive = t.id == active?.id || t === pairWaiting; note("  ${name(t)} receives the ${SACRAMENTS[a.cmd]} Sacrament until the end of its next Activation") }
         }
         "unsummon" -> unsummon(m)
         "hold-your-fire" -> { forcedNext = a.targetId; endAct(EndReason.RULE, "Hold Your Fire!"); note("${name(m)}: Hold Your Fire! The opponent must activate ${name(t!!)} next") }

@@ -693,6 +693,15 @@ object Rosters {
             val lim = v0?.kitLimit?.get(id) ?: w.limitBy[faction] ?: if (faction == "Court") w.limit else null
             if (lim != null && n > lim) err("${w.name}: limit $lim per warband (you have $n)")
         }
+        // Sworn Brethren (Mamluk Faris, Mercenaries p.9): a FIRETEAM of the Faris and 1 other ELITE model, on top of the warband's own Fireteams
+        val sworn = entries.filter { "sworn-brethren" in it.abilities }
+        if (sworn.isNotEmpty()) {
+            val faris = sworn.filter { it.id.startsWith("mamluk-faris") }
+            if (faris.size != 1) err("Sworn Brethren: the Fireteam must hold exactly one Mamluk Faris")
+            for (d in (sworn - faris.toSet()).distinctBy { it.key }) if ("ELITE" !in d.keywords) err("Sworn Brethren: ${d.name} is not ELITE")
+            if (sworn.size > 2) err("Sworn Brethren: the Fireteam is the Mamluk Faris and 1 other model (it has ${sworn.size})")
+            else if (sworn.size == 1) warn("Sworn Brethren: pick the ELITE model that forms the Fireteam with the Mamluk Faris")
+        }
         if (faction == "New Antioch") antioch(data, entries, r.budget, v0, ::err, ::warn)
         if (faction != "New Antioch") for (d in entries.distinctBy { it.key }) {
             val given = v0?.grants?.values?.flatten()?.toSet() ?: emptySet()

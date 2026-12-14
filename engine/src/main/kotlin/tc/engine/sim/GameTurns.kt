@@ -281,6 +281,40 @@ fun GameState.checkTrenchRaid() {
 /** Wrathful Cherub Face: an enemy Anchorite Shrine with it stands within 1" of [m] ([m] without FEAR). */
 fun GameState.cherubNear(m: ModelState) = "FEAR" !in m.def.keywords && enemiesOf(m).any { it.onTable && it.alive && hasKit(it, "wrathful-cherub-face") && near(it, m) }
 
+/** The pseudo-ACTION that switches between the two models of a paired Activation (Faithful Followers). */
+const val FAITHFUL_SWITCH = "faithful-switch"
+
+/**
+ * Faithful Followers (Mendelist Ammo Monk, Mercenaries p.7): "When you Activate a model within 1" of a Mendelist Ammo Monk, you can also Activate the
+ * Mendelist Monk if they have not yet been Activated during the Turn. If you do so, the two models can take their ACTIONS in any order you wish, and you
+ * can switch between the two models freely. If the Activation of either model ends ... the other model can carry on with its Activation normally."
+ * The Monk that could join [m]'s Activation, or null.
+ */
+fun GameState.followerFor(m: ModelState): ModelState? =
+    if (pairWaiting != null || "faithful-followers" in m.def.abilities) null
+    else models.firstOrNull { it !== m && it.side == m.side && it.alive && it.onTable && !it.activated && "faithful-followers" in it.def.abilities && near(it, m) }
+/** Starts the paired Activation: the Monk acts first (so a Sacrament can serve the friend in this very Activation); [m] waits with its own flags. */
+fun GameState.beginPair(m: ModelState, monk: ModelState, rng: Rng?) {
+    note("Faithful Followers: ${name(monk)} is Activated together with ${name(m)}")
+    pairWaiting = m; pairFlags = act
+    beginActivation(monk, rng)
+}
+/** Switches to the waiting model of a paired Activation. */
+fun GameState.switchPair() {
+    val w = pairWaiting ?: return; val f = pairFlags ?: return
+    pairWaiting = active; pairFlags = act; active = w; act = f
+    note("  Faithful Followers: switch to ${name(w)}")
+}
+/** After one half of a paired Activation ended ([endActivation] ran for it): the other carries on, unless it is gone or its Activation has ended too. */
+fun GameState.resumePair(): Boolean {
+    val w = pairWaiting ?: return false; val f = pairFlags ?: return false
+    pairWaiting = null; pairFlags = null
+    if (over || !w.alive || f.ended) return false
+    active = w; act = f
+    note("  Faithful Followers: ${name(w)} carries on with its Activation")
+    return true
+}
+
 // ---------- legal actions ----------
 fun GameState.legalActions(): List<Action> {
     val m = active ?: return listOf(Action.End)
@@ -377,6 +411,7 @@ fun GameState.legalActions(): List<Action> {
         if (forced.isNotEmpty()) return forced
     }
     out += castOptions(m)
+    pairWaiting?.let { w -> if (w.alive && pairFlags?.ended == false) out += Action.Cast(FAITHFUL_SWITCH, w.id) }
     // Wrathful Cherub Face, Cower Before The Lord (Saint Methodius, p.17): a model without FEAR that starts its Activation within 1" of the Shrine
     // must Retreat (its first ACTION here), and takes no ACTION needing a Risky Success Roll while within 1" of it.
     if (act.cherub && !act.movedOrCharged) out.filter { it is Action.Retreat }.let { if (it.isNotEmpty()) return it + Action.End }

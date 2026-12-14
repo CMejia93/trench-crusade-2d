@@ -2556,6 +2556,17 @@
    ]
   },
   {
+   "id": "sworn-brethren",
+   "name": "Sworn Brethren (Fireteam)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "KEYWORD:FIRETEAM",
+    "FIRETEAM:SWORN"
+   ]
+  },
+  {
    "id": "light-melee",
    "name": "Light Melee",
    "cost": 0,
@@ -4110,8 +4121,7 @@
    "name": "Faithful Followers",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {

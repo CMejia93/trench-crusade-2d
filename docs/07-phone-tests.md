@@ -503,3 +503,8 @@ From: the APP-7 G6/G2 commit.
 3. A burst fires several bullets one after another; a shotgun five pellets in a fan; a flamer a stream of growing orange puffs; a grenade or Bombard lobs a dark shell.
 4. A spell on an enemy (a curse, Raining Blood) sends a coloured orb.
 
+### SIM-3: Faithful Followers and Sworn Brethren (2026-12-13)
+1. With an Ammo Monk in your warband, Activate a model standing within 1" of it: the Monk is Activated too and acts first; the action list has "Faithful Followers: switch to ..." to swap between the two at any time.
+2. End one of the two (or fail a Risky roll with it): the other carries on; the Turn counts both as Activated.
+3. In the Builder, a Mamluk Faris shows "Sworn Brethren" Yes/No; so does an ELITE model of a warband that holds a Faris. Yes on both: no warning; Yes on a non-ELITE model: an error.
+

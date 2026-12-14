@@ -118,8 +118,9 @@ class MercenaryHiresV11Test {
 
     @Test fun `the abilities the simulator does not play are flagged not simulated`() {
         val w = warns("lieutenant" to 1, "witchburner-antioch" to 1, "ammo-monk-antioch" to 1, "mamluk-faris-antioch" to 1)
+        // SIM-3 batch 4 and Sworn Brethren (2026-12-13): both are simulated now
         for (n in listOf("Faithful Followers", "Sworn Brethren"))
-            assertTrue(w.any { n in it && "not simulated" in it }, "$n: $w")
+            assertTrue(w.none { n in it && "not simulated" in it }, "$n: $w")
         // SIM-3 batch 2: the Automaton Destrier deployment is simulated
         assertTrue(w.none { "Automaton Destrier" in it && "not simulated" in it }, w.toString())
         // SIM-3 batch 1: the Witchburner is fully simulated
