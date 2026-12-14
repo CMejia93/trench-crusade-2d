@@ -206,3 +206,16 @@ Started 2026-12-14T16:30:13-05:00 · Resolved 2026-12-14T16:56:00-05:00 · Elaps
 
 ## Outcome (2026-12-14)
 APP-41 done: `bake.build` sets the death row's `gone` event to its last frame and checks every event against the frame count (b5ed5ec). Check: the Pit Locust generator gives 11 frames and `death.events.gone` = 10. Python packages Pillow, numpy and opencv-python-headless were installed on the PC for the bake.
+
+### SIM-19
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T17:39:28-05:00 | 2026-12-14T18:19:20-05:00 | 39m | 7484016 | done (Opus) |
+
+Started 2026-12-14T17:39:28-05:00 · Resolved 2026-12-14T18:19:20-05:00 · Elapsed 39m · Active 39m
+
+## Outcome (2026-12-14): SIM-19
+- **Intent:** rules that remove markers take Infection Markers only where their text names them (Black Grail p.6, Removing Infection Markers), so a Lazarist Prophet can cure a plagued model and a Medi-kit cannot.
+- **Applied solution (7484016):** `GameState.removeMarkers(t, n, kinds, infectionN)` in `GameFactions.kt` with `MarkerKinds` BLOOD, MIX ("and/or": Infection first) and ONE_KIND ("N BLOOD or N INFECTION": Infection when the model has any), returning `MarkersRemoved` (counts and whether a lock held Blood Markers). Gift of the Sacrament (Procession p.20, ONE_KIND, offered for Infection alone), Arise and be Healed! (New Antioch pp.14, 16, 17, MIX), 'Ilm al-Mizan (Sultanate p.8, MIX; not in the plan's list, but its book text says "BLOOD MARKERS and/or INFECTION MARKERS") and School of Medicine (Sultanate p.22, 2 Blood or 1 Infection) use it; Treat, Laying on of Hands, Knightly Code (p.41) and REGENERATE (Rulebook p.27) stay Blood only, with comments citing the text. GOLEM and Disturbing Presence lock Blood Markers only (both texts say BLOOD). Virtuous Rewards fires on any removal. The AI values and the action previews and labels count what each rule can take. Arise still rolls its D3 when it did before, so seeded games keep their dice. Hegemon's Will stays in SIM-13 and can use the helper. `MarkerRemovalTest`: 12 quick tests (each rule, the lock, the Tabot) and one slow whole-game test (Black Grail against the Procession, 8 games, invariants after every action; Gift removed an Infection Marker once). Quick suite 1510 tests and the slow classes green; CI run 49414955894 green in 17m 8s.
+- **Left out:** with both kinds on a model the engine picks Infection first, as the plan decided (no prompt). Greedy Hearts still takes only Blessing and Sin Markers (an AI choice, unchanged). SIM-19 part 2 (infection pips) is APP-43 E1.
+- **Phone test:** SIM-19 (07).

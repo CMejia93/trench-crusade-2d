@@ -392,6 +392,12 @@ From: the SIM-13 batch 1 commit.
 3. Activate an enemy next to a Grail Hound. Expect: it gains ☣ first.
 4. When your models are within 8" of a Herald with Maddening Buzzing, the roll preview marks their Success Rolls Risky.
 
+### SIM-19: healing removes Infection Markers
+From: 7484016.
+1. Play a Procession warband against a Black Grail warband (or any warband with a Plague Blade). Let one of your models gain ☣ and no 🩸, then Activate your Lazarist Prophet within 6" of it. Expect: Gift of the Sacrament is offered for that model, and on a Success the log says "-1 Infection Marker" and one ☣ is gone.
+2. Do it again on a model with both 🩸 and ☣. Expect: the ☣ goes first; 🩸 stays.
+3. With a War Prophet (Trench Pilgrims), look at a model that has only ☣. Expect: Laying on of Hands is not offered for it (Blood Markers only).
+
 ### SIM-12 (batch 1) and SIM-3 (batch 2): Rampant Charge, Automaton Destrier
 From: the SIM-12 / SIM-3 batch commit.
 1. Alba warband: charge an enemy standing behind sandbags. Expect: the attack preview shows no Cover for the target.
