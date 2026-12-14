@@ -29,6 +29,7 @@ gradlew :engine:testAll                       # everything incl. @Tag("slow") wh
 gradlew :app:compileDebugKotlin               # app compile (needs SDK)
 gradlew buildApk                              # quick tests + debug APK, copied to build/apk/
 python3 tools/testsum.py [--slowest 5]        # summarize results from engine/build/test-results
+python tools/quicktest.py --run               # the tests for what changed, while working (BUILD-12); add --help for the rules
 node tools/test_engine_js.cjs                 # check web/engine.js against the shared Kotlin fixtures
 ```
 
