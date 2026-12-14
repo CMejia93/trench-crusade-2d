@@ -17,8 +17,8 @@ import androidx.compose.ui.unit.dp
 internal object HudLayout {
     /** Top of the camera bar: under the ☰ row (6 dp padding + 28 dp buttons + 6 dp gap). */
     val CAMERA_TOP: Dp = 40.dp
-    /** Room the camera bar takes from the left edge (two rows of four 30 dp buttons, 6 dp apart, plus its 6 dp margin), with a little air. */
-    val CAMERA_WIDTH: Dp = 156.dp
+    /** Room the camera bar takes from the left edge (two rows of four 30 dp buttons, 6 dp apart, plus its 6 dp margin); in portrait the ☰ row (☰ and the 🎲 turn chip) must also end before it (APP-52). */
+    val CAMERA_WIDTH: Dp = 176.dp
     /** Top of the roster rail on the right edge. */
     val RAIL_TOP: Dp = 46.dp
     /** Room the roster rail takes from the right edge (30 dp tokens with their ring and padding, plus its 6 dp margin), with a little air. */
