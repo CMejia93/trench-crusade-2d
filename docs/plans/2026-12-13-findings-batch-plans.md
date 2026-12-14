@@ -171,3 +171,16 @@ Started 2026-12-14T07:35:36-05:00 · Resolved 2026-12-14T08:27:15-05:00 · Elaps
 - **Applied solution (74d4792):** Christian installed Python 3.12.10. `tools/build_calculator.py` regenerated the calculator from the committed data (in a temporary worktree, so Christian's uncommitted `rules.json` edits stayed out). Two small fixes inside the plan: the script now also writes `app/src/main/assets/calculator.html` (the copy the app loads, which was just as stale), and `book.py`, `codemap.py`, `data.py` and `testsum.py` set SIGPIPE only where it exists and print UTF-8 on Windows (on the PC they crashed at start, and piped output garbled accented text). The CI "Quick tests" job has a "Calculator is up to date" step that regenerates both copies and fails with "run tools/build_calculator.py and commit ...". 01 (Tokens: tools, and Essentials: Data) says Python 3.12 is on the PC and that a data edit commits the regenerated pages. Tests: quick suite and slow classes 1459 tests, 0 failed; CI run 49291778747 green with the new step passing.
 - **Left out:** `tools/test_engine_js.cjs` has two stale costs (2 of 35 checks fail): TEST-3 (finding).
 - **Phone test:** BUILD-11 (07).
+
+### DOCS-3
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T15:21:21-05:00 | 2026-12-14T15:55:00-05:00 | 34m | 3814d26 | done |
+
+Started 2026-12-14T15:21:21-05:00 · Resolved 2026-12-14T15:55:00-05:00 · Elapsed 34m · Active 34m
+
+## Outcome (2026-12-14): DOCS-3
+- **Intent:** the app and docs stop calling rules "not simulated" that the engine applies, and a test keeps it that way.
+- **Applied solution (3814d26):** a, b, c as in the plan (d was done by DOCS-6). Labels cleared where the engine code exists; the Variants.kt note for Banner of Desert Wind (it has the LEADER tag) dropped; `Roster.kt` warns "no effect" for Unholy Trinket only. `NotSimulatedLabelsTest` has three tests; two allow-lists name the exceptions. Worked in a git worktree because Christian's uncommitted SIM-15 edits touch `Variants.kt` and `rules.json`; the calculator pages were regenerated. Quick suite 1380 tests with one load-related failure (TEST-5) that passes alone; slow classes green.
+- **Left out (06):** DOCS-7 (22 UNMODELED items without a label), RULES-6 (Infernal Bomb and Putrid Spray labels with no UNMODELED tag), TEST-5.
+- **Phone test:** none.

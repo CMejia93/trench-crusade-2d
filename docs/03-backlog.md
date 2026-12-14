@@ -19,7 +19,6 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 ## Chain: HUD batch (`docs/plans/2026-12-13-hud-batch-chain.md`), in this order (phone check APP-54 after step 6; all six steps done, APP-50 last on 2026-12-14)
 
 ## Chain: findings batch (`docs/plans/2026-12-13-findings-batch-chain.md`), in this order, after the HUD chain
-- **DOCS-3** [CODE] [Sonnet] (chain findings step 2): stale "not simulated" labels and the Troop Flag "has no effect" warning; `NotSimulatedLabelsTest`; (the 01 ui-test note, step d, done by DOCS-6 on 2026-12-14). Plan: `docs/plans/2026-12-13-findings-batch-plans.md`, P0b.
 - **BUILD-10** [CODE] [Sonnet] (chain findings step 3; BUILD-11 moved to findings 2 step 0): cache the Robolectric jars in CI. Plan: `docs/plans/2026-12-13-findings-batch-plans.md`, P1.
 - **APP-41** [CODE] [Haiku] (art) (chain findings step 3, after BUILD-11 (findings 2 step 0); before APP-37 and APP-42) (code done b5ed5ec: `bake.build` sets `gone` to the row's last frame and asserts every event is inside its row; left: run the generator for the Pit Locust once Python is on the PC (BUILD-11) and check `death.events.gone` is 10): fix the Pit Locust `gone` frame in `tools/sprites/run96.py`. Plan: `docs/plans/2026-12-13-findings-batch-plans.md`, P1.
 - **SIM-19** [THREAD] [Opus] (chain findings step 4; part 1 only, part 2 goes to APP-43 E1): rules that remove markers also remove INFECTION MARKERS where their text says so; `GameState.removeMarkers`, `MarkerRemovalTest`. Plan: `docs/plans/2026-12-13-findings-batch-plans.md`, P2.
