@@ -1,17 +1,56 @@
 // The table: ground, cliffs, walls and props. One lit material; each vertex carries its colour (built by tc.engine.play.TableMesh).
+// APP-50: see-through terrain round the focus models (tc.engine.play.FocusSet). For each focus point (x, y, z of a model's foot, w = radius,
+// in metres; w = 0: unused) a capsule runs from `camPos` to a point 0.6 radii above the foot. A fragment inside a capsule, nearer the camera
+// than the model and more than 0.1" above its foot, keeps only 1 - 0.7 x `cut` of its pixels (a 4 x 4 ordered dither against the mask), so the
+// wall reads as about 30% solid and the model behind it shows. `cut` eases from 0 to 1 in the app; at 0 nothing is cut. `camPos` comes from
+// the app (not the built-in camera), so the shadow pass cuts the same fragments.
 material {
     name : terrain,
     shadingModel : lit,
+    blending : masked,
+    maskThreshold : 0.5,
     requires : [ color ],
     parameters : [
-        { type : float, name : roughness }
+        { type : float, name : roughness },
+        { type : float4[4], name : focus },
+        { type : float3, name : camPos },
+        { type : float, name : cut }
     ]
 }
 
 fragment {
+    // 4 x 4 Bayer matrix, as thresholds in (0, 1)
+    float bayer4(vec2 fc) {
+        int x = int(mod(fc.x, 4.0));
+        int y = int(mod(fc.y, 4.0));
+        int i = x + y * 4;
+        const float m[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+        return (m[i] + 0.5) / 16.0;
+    }
+
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
-        material.baseColor = getColor();
+        vec4 c = getColor();
+        float keep = 1.0;
+        float cut = materialParams.cut;
+        if (cut > 0.0) {
+            highp vec3 p = getUserWorldPosition();
+            highp vec3 cam = materialParams.camPos;
+            for (int i = 0; i < 4; i++) {
+                highp vec4 f = materialParams.focus[i];
+                if (f.w <= 0.0) continue;
+                if (p.y < f.y + 0.00254) continue;                 // the ground under and round the model stays
+                highp vec3 seg = f.xyz + vec3(0.0, 0.6 * f.w, 0.0) - cam;
+                highp float len2 = max(dot(seg, seg), 1e-8);
+                highp float h = dot(p - cam, seg) / len2;
+                if (h <= 0.0 || h >= 1.0) continue;                 // only between the camera and the model
+                highp float d = length(p - cam - seg * h);
+                // full cut inside 80% of the radius, fading to none at the rim
+                float k = 1.0 - smoothstep(0.8 * f.w, f.w, d);
+                keep = min(keep, 1.0 - 0.7 * cut * k);
+            }
+        }
+        material.baseColor = vec4(c.rgb, keep >= 1.0 ? 1.0 : (keep > bayer4(gl_FragCoord.xy) ? 1.0 : 0.0));
         material.roughness = materialParams.roughness;
         material.metallic = 0.0;
         material.reflectance = 0.3;

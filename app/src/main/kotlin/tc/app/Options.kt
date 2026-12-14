@@ -67,6 +67,7 @@ fun OptionsScreen(onBack: () -> Unit) {
     var pips by remember { mutableStateOf(Settings.markerPips) }
     var hud by remember { mutableStateOf(Settings.hudLayout) }
     var followShotPick by remember { mutableStateOf(Settings.followShot) }
+    var seeThroughPick by remember { mutableStateOf(Settings.seeThrough) }
     var bloodAsk by remember { mutableStateOf(Settings.askBloodOnTests) }
     var evadeAsk by remember { mutableStateOf(Settings.askEvade) }
     var timingsShow by remember { mutableStateOf(Settings.showTimings) }
@@ -93,6 +94,9 @@ fun OptionsScreen(onBack: () -> Unit) {
             SwitchRow("Dice animation", "An attack's dice roll on the roll strip while it plays: the blow lands when the hit dice settle and the target falls with the injury dice. A tap on the strip shows the result at once. Off: the result shows at once and your attacks are shorter.", diceRoll) { diceRoll = it; Settings.setDiceAnimation(it) }
             ChoiceRow("Follow the shot", "In 3D, after you fire at a point, the camera follows the shell to where it lands, then comes back. A tap skips it.") {
                 listOf("Always" to 2, "From Eye view" to 1, "Off" to 0).forEach { (l, v) -> Chip(l, followShotPick == v, { followShotPick = v; Settings.setFollowShot(v) }) }
+            }
+            ChoiceRow("See-through terrain", "In 3D, walls and raised ground between the camera and the models an attack, a move or your aim is about turn see-through, so the action behind them shows. In 2D the terrain pictures and the cover marks of the other models fade while an action plays or you aim. Off: the terrain stays as it is.") {
+                listOf("Around the action" to 1, "Off" to 0).forEach { (l, v) -> Chip(l, seeThroughPick == v, { seeThroughPick = v; Settings.setSeeThrough(v) }) }
             }
             ChoiceRow("Pause after an Activation", "When a model's Activation ends, why it ended is shown and the game waits this long before the next one. A tap on the map skips the wait.") {
                 listOf("Off" to 0, "0.5 s" to 500, "1 s" to 1000, "2 s" to 2000).forEach { (l, v) -> Chip(l, endPause == v, { endPause = v; Settings.setEndPause(v) }) }
@@ -140,7 +144,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             }
             TacticalButton("Reset all options", {
                 Settings.resetAll(ctx)
-                pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; timingsShow = Settings.showTimings; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; hud = Settings.hudLayout
+                pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; timingsShow = Settings.showTimings; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; hud = Settings.hudLayout
                 awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
                 style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
             }, Modifier.fillMaxWidth(), filled = false)

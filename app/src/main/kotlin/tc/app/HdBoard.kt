@@ -96,6 +96,8 @@ internal fun HdBoardPane(
     focus: FocusCtl? = null,
     /** APP-53: a long press on a model or cell opens a model sheet; [onCaption]: a tap on the opponent's caption. */
     onLong: (Pos) -> Unit = {}, onCaption: (() -> Unit)? = null,
+    /** APP-50: the cell a point ACTION aims at (null: none); with the action playing, the aim and the preview it says what terrain turns see-through. */
+    aimedCell: Pos? = null,
 ) {
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
     val latestView by androidx.compose.runtime.rememberUpdatedState(view)
@@ -150,6 +152,7 @@ internal fun HdBoardPane(
             renderer.setHighlights(overlays to view.objectives, hdMarks(overlays, view.objectives), board)
             renderer.setMotion(fx, fxStart, view, board)
             renderer.setModels(view.models, view.activeId, board)
+            renderer.setFocus(armedTarget, aimedCell, previewId, Settings.seeThrough != 0)
         } catch (e: Exception) {
             android.util.Log.e("TC3D", "update failed", e)
             failure = "${e.javaClass.simpleName}: ${e.message}"

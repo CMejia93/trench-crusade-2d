@@ -39,6 +39,8 @@ object Settings {
     var askEvade = true; private set
     /** APP-39: show the last action's timings under the map's top bar. */
     var showTimings = false; private set
+    /** APP-50: terrain turns see-through round the models an action, an aim or a preview is about: 1 around the action (default), 0 off. */
+    var seeThrough = 1; private set
     /** APP-51: an action's dice roll on the roll strip while it plays (on by default); the pace still scales it. */
     var diceAnimation = true; private set
     var suffering = SufferingMode.ASK; private set
@@ -71,6 +73,7 @@ object Settings {
         askEvade = sp.getBoolean("askEvade", true)
         showTimings = sp.getBoolean("showTimings", false)
         diceAnimation = sp.getBoolean("diceAnimation", true)
+        seeThrough = sp.getInt("seeThrough", 1).takeIf { it in 0..1 } ?: 1
         endPauseMs = sp.getInt("endPauseMs", 1000).takeIf { it in END_PAUSES } ?: 1000
         suffering = runCatching { SufferingMode.valueOf(sp.getString("suffering", "ASK") ?: "ASK") }.getOrDefault(SufferingMode.ASK)
         keepAwake = sp.getBoolean("keepAwake", true)
@@ -95,6 +98,7 @@ object Settings {
     fun setCameraFollow(v: Boolean) { cameraFollow = v; p()?.edit()?.putBoolean("cameraFollow", v)?.apply() }
     fun setMarkerPips(v: Boolean) { markerPips = v; p()?.edit()?.putBoolean("markerPips", v)?.apply() }
     fun setShowUnavailableKit(v: Boolean) { showUnavailableKit = v; p()?.edit()?.putBoolean("showUnavailableKit", v)?.apply() }
+    fun setSeeThrough(v: Int) { seeThrough = v; p()?.edit()?.putInt("seeThrough", v)?.apply() }
     fun setFollowShot(v: Int) { followShot = v; p()?.edit()?.putInt("followShot", v)?.apply() }
     fun setHudLayout(v: Boolean) { hudLayout = v; p()?.edit()?.putBoolean("hudLayout2", v)?.apply() }
     fun setShowCover(v: Boolean) { showCover = v; p()?.edit()?.putBoolean("showCover", v)?.apply() }

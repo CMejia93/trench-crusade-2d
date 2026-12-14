@@ -38,6 +38,9 @@ import com.google.android.filament.Viewport
 import com.google.android.filament.android.DisplayHelper
 import com.google.android.filament.android.TextureHelper
 import com.google.android.filament.android.UiHelper
+import tc.engine.play.Focus
+import tc.engine.play.FocusPoint
+import tc.engine.play.FocusSet
 import tc.engine.play.ModelView
 import tc.engine.play.Standee
 import tc.engine.play.TableCamera
@@ -147,6 +150,7 @@ class TableRenderer(private val context: Context) {
         if (p?.id == fx.id) return
         if (p != null) endPlay(p)
         play = Play(fx.id, fx.motion, startMs, fx.ms, b)
+        playFx = fx
     }
 
     private fun endPlay(p: Play) {
@@ -292,7 +296,9 @@ class TableRenderer(private val context: Context) {
             if (frames == 0 && fps == 0f) step("first frame")
             play?.let { if (it.t() >= 1f) play = null }
             if (follow != null) tableCam?.let { applyCamera(it) }
+            if (play == null) playFx = null
             if (glides.isNotEmpty() || play != null || tilted.isNotEmpty() || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty() || sprites.values.any { it.sheet != null }) tableCam?.let { faceCamera(it) }
+            updateCut(now / 1_000_000L)
             if (renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame() }
             frames++
             if (fpsSince == 0L) fpsSince = now
@@ -325,7 +331,11 @@ class TableRenderer(private val context: Context) {
         vb.setBufferAt(engine, 2, floats(m.colors))
         val ib = IndexBuffer.Builder().indexCount(m.indices.size).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine)
         ib.setBuffer(engine, ByteBuffer.allocateDirect(m.indices.size * 4).order(ByteOrder.nativeOrder()).apply { asIntBuffer().put(m.indices) })
-        val mi = terrainMat.createInstance().apply { setParameter("roughness", 0.85f) }
+        val mi = terrainMat.createInstance().apply {
+            setParameter("roughness", 0.85f); setParameter("cut", 0f); setParameter("camPos", 0f, 0f, 0f)
+            setParameter("focus", MaterialInstance.FloatElement.FLOAT4, FloatArray(16), 0, FocusSet.MAX)
+        }
+        sentCut = 0f; sentFocus = null
         val e = EntityManager.get().create()
         val w = b.width.toFloat(); val h = b.height.toFloat()
         RenderableManager.Builder(1)
@@ -354,7 +364,7 @@ class TableRenderer(private val context: Context) {
             RenderableManager.Builder(1).boundingBox(Box(0f, 0.5f, 0f, 0.6f, 0.6f, 0.6f))
                 .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, quadVb, quadIb).material(0, emi)
                 .castShadows(false).receiveShadows(false).build(engine, ember)
-            scene.addEntity(ember); embers += ember
+            scene.addEntity(ember); embers += ember; emberMi[ember] = emi
             emberAt[ember] = Triple(p.x + 0.5, b.groundAt(p).toDouble(), p.y + 0.5)
         }
         tableCam?.let { faceCamera(it) }
@@ -370,7 +380,8 @@ class TableRenderer(private val context: Context) {
         for (l in glowLights) { scene.removeEntity(l); engine.destroyEntity(l); EntityManager.get().destroy(l) }
         glowLights.clear()
         for (e in embers) { scene.removeEntity(e); engine.destroyEntity(e); EntityManager.get().destroy(e) }
-        embers.clear(); emberAt.clear()
+        for (mi in emberMi.values) engine.destroyMaterialInstance(mi)
+        embers.clear(); emberAt.clear(); emberMi.clear(); emberAlpha.clear()
     }
 
     // ------------------------------------------------------------------ highlights
@@ -471,7 +482,7 @@ class TableRenderer(private val context: Context) {
             }
             shownFoot[st.id] = st.foot
         }
-        shownFoot.keys.retainAll(ids); glides.keys.retainAll(ids); heading.keys.retainAll(ids); shownModels.keys.retainAll(ids)
+        shownFoot.keys.retainAll(ids); drawnFoot.keys.retainAll(ids); glides.keys.retainAll(ids); heading.keys.retainAll(ids); shownModels.keys.retainAll(ids)
         restTilt.clear(); for (m in live) if (m.down) restTilt[m.id] = 1f
         standees = newStandees
         for ((m, st) in live.zip(standees)) {
@@ -584,6 +595,103 @@ class TableRenderer(private val context: Context) {
         showFrame(s, playing.anim.row, playing.frameAt(at), right)
     }
 
+    // ------------------------------------------------------------------ APP-50: see-through terrain
+
+    // The terrain material cuts a see-through capsule from the camera to each focus model (tc.engine.play.FocusSet) that terrain hides, so the
+    // action behind a wall shows. The cut eases in over CUT_IN_MS and out over CUT_OUT_MS; the points follow the models as they are drawn.
+    private var playFx: tc.engine.play.Fx? = null
+    private var armedFocus: Int? = null
+    private var aimedFocus: Pos? = null
+    private var previewFocus: Int? = null
+    private var seeThrough = true
+    private var focusKey: List<Any?>? = null
+    private var focusView: tc.engine.play.ViewState? = null
+    private var focusBoard: Board? = null
+    private var focus: Focus = Focus.NONE
+    private var hiddenKey: Any? = null
+    private var hidden: List<FocusPoint> = emptyList()
+    /** The points the material cuts round now: kept while the cut eases out after the focus has gone. */
+    private var cutPoints: List<FocusPoint> = emptyList()
+    private var cut = 0f
+    private var cutAtMs = 0L
+    private var sentCut = -1f
+    private var sentFocus: Any? = null
+    private val focusBuf = FloatArray(4 * FocusSet.MAX)
+    private val drawnFoot = HashMap<Int, tc.engine.play.V3>()
+    private var camEye = tc.engine.play.V3(0.0, 0.0, 0.0)
+    private val emberAlpha = HashMap<Int, Float>()
+    private val emberMi = HashMap<Int, MaterialInstance>()
+
+    /**
+     * What the screen aims at besides the action playing: [armedTarget] the model an armed attack, charge or spell aims at, [aimedCell] the cell a
+     * point ACTION aims at, [previewId] the previewed unit; [on] is the Options switch (Off: nothing is cut).
+     */
+    fun setFocus(armedTarget: Int?, aimedCell: Pos?, previewId: Int?, on: Boolean) {
+        armedFocus = armedTarget; aimedFocus = aimedCell; previewFocus = previewId; seeThrough = on
+    }
+
+    private fun updateCut(nowMs: Long) {
+        val b = board ?: return
+        val mi = terrainMi ?: return
+        val dt = if (cutAtMs == 0L) 0L else (nowMs - cutAtMs).coerceIn(0L, 100L)
+        cutAtMs = nowMs
+        // which models: worked out again only when what decides it changes
+        val fxNow = if (play != null) playFx else null
+        val key = listOf(fxNow?.id, armedFocus, aimedFocus, previewFocus, seeThrough, eyeCam != null)
+        if (key != focusKey || focusView !== playView || focusBoard !== b) {
+            focusKey = key; focusView = playView; focusBoard = b
+            focus = if (!seeThrough) Focus.NONE else FocusSet.of(playView, b, fxNow, armedFocus, aimedFocus, previewFocus, eye = eyeCam != null)
+        }
+        // where they are drawn now, and which of them terrain hides from the camera
+        val live = focus.points.map { p -> drawnFoot[p.id]?.let { f -> p.copy(x = f.x, y = f.y, z = f.z) } ?: p }
+        val hk = Triple(live, camEye, b)
+        if (hk != hiddenKey) { hiddenKey = hk; hidden = live.filter { FocusSet.isHidden(it, b, camEye) } }
+        if (hidden.isNotEmpty()) { cutPoints = hidden; cut = minOf(1f, cut + dt.toFloat() / CUT_IN_MS) }
+        else { cut = maxOf(0f, cut - dt.toFloat() / CUT_OUT_MS); if (cut == 0f) cutPoints = emptyList() }
+        val fk = Pair(cutPoints, camEye)
+        if (fk != sentFocus) {
+            sentFocus = fk
+            focusBuf.fill(0f)
+            for ((i, p) in cutPoints.take(FocusSet.MAX).withIndex()) {
+                focusBuf[i * 4] = (p.x * INCH).toFloat(); focusBuf[i * 4 + 1] = (p.y * INCH).toFloat()
+                focusBuf[i * 4 + 2] = (p.z * INCH).toFloat(); focusBuf[i * 4 + 3] = (p.r * INCH).toFloat()
+            }
+            mi.setParameter("focus", MaterialInstance.FloatElement.FLOAT4, focusBuf, 0, FocusSet.MAX)
+            mi.setParameter("camPos", (camEye.x * INCH).toFloat(), (camEye.y * INCH).toFloat(), (camEye.z * INCH).toFloat())
+        }
+        if (cut != sentCut) { sentCut = cut; mi.setParameter("cut", cut) }
+        fadeEmbers()
+    }
+
+    /** Embers inside a capsule fade with the walls (their tint's alpha), the same amount as the terrain round them. */
+    private fun fadeEmbers() {
+        if (embers.isEmpty() || (cut == 0f && emberAlpha.isEmpty())) return
+        for (e in embers) {
+            val (x, y, z) = emberAt[e] ?: continue
+            val p = tc.engine.play.V3(x, y + 0.4, z)
+            var k = 0.0
+            for (f in cutPoints) k = maxOf(k, capsule(p, f))
+            val a = (1.0 - 0.7 * cut * k).toFloat()
+            val was = emberAlpha[e] ?: 1f
+            if (Math.abs(a - was) < 0.01f) continue
+            if (a >= 1f) emberAlpha.remove(e) else emberAlpha[e] = a
+            emberMi[e]?.setParameter("tint", 6f, 2.6f, 0.9f, a)
+        }
+    }
+
+    /** How far inside the see-through capsule to focus point [f] table point [p] is: 1 well inside, 0 outside (the shader's rule, in inches). */
+    private fun capsule(p: tc.engine.play.V3, f: FocusPoint): Double {
+        if (p.y < f.y + 0.1) return 0.0
+        val seg = f.aim - camEye
+        val len2 = maxOf(seg dot seg, 1e-9)
+        val h = ((p - camEye) dot seg) / len2
+        if (h <= 0.0 || h >= 1.0) return 0.0
+        val d = (p - camEye - seg * h).length
+        val e0 = 0.8 * f.r; val e1 = f.r
+        val t = ((d - e0) / (e1 - e0)).coerceIn(0.0, 1.0)
+        return 1.0 - t * t * (3 - 2 * t)
+    }
+
     // ------------------------------------------------------------------ the camera
 
     fun setCamera(c: TableCamera) {
@@ -652,6 +760,7 @@ class TableRenderer(private val context: Context) {
                 val look = p + flat * 1.5
                 camera.setProjection(60.0, width.toDouble() / height, 0.05 * INCH, c.far * INCH * 2, Camera.Fov.VERTICAL)
                 camera.lookAt(eye.x * INCH, eye.y * INCH, eye.z * INCH, look.x * INCH, look.y * INCH, look.z * INCH, 0.0, 1.0, 0.0)
+                camEye = eye
                 // the shell faces the camera (it looks along the flight): towards the camera is -flat, its right (-flat.z, flat.x)
                 val sz = if (el <= fo.ms) 0.5f else 1.6f
                 setTransform(shell, upright((-flat.z).toFloat(), flat.x.toFloat(), (-flat.x).toFloat(), (-flat.z).toFloat(), sz, sz, p.x.toFloat(), (p.y - sz / 2).toFloat(), p.z.toFloat()))
@@ -662,11 +771,13 @@ class TableRenderer(private val context: Context) {
             val e = ec.eye; val f = ec.forward
             camera.setProjection(ec.fovDeg, width.toDouble() / height, tc.engine.play.EyeCamera.NEAR * INCH, c.far * INCH * 2, Camera.Fov.VERTICAL)
             camera.lookAt(e.x * INCH, e.y * INCH, e.z * INCH, (e.x + f.x) * INCH, (e.y + f.y) * INCH, (e.z + f.z) * INCH, 0.0, 1.0, 0.0)
+            camEye = e
             return
         }
         val e = c.eye; val t = c.target
         camera.setProjection(TableCamera.FOV_DEG, width.toDouble() / height, c.near * INCH, c.far * INCH, Camera.Fov.VERTICAL)
         camera.lookAt(e.x * INCH, e.y * INCH, e.z * INCH, t.x * INCH, t.y * INCH, t.z * INCH, 0.0, 1.0, 0.0)
+        camEye = e
         // keep the middle of the screen sharp: the rows nearer and farther go soft
         camera.setFocusDistance(((t - e).length * INCH).toFloat())
     }
@@ -692,6 +803,7 @@ class TableRenderer(private val context: Context) {
                 upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), f.x.toFloat(), f.y.toFloat(), f.z.toFloat(), tilt)
             }
             setTransform(s.entity, t); setTransform(s.ghost, t)
+            drawnFoot[st.id] = f
         }
         strikeTouches()
         flyShots(rx, rz, nx, nz)
@@ -966,5 +1078,8 @@ class TableRenderer(private val context: Context) {
         /** How far a Down model leans back (radians): 75°, so it lies on the ground but its picture still shows from a low camera. */
         const val DOWN_TILT = (75.0 * Math.PI / 180.0).toFloat()
         const val MAX_GLOW_LIGHTS = 8
+        /** APP-50: how long the see-through cut takes to open and to close (ms). */
+        const val CUT_IN_MS = 200f
+        const val CUT_OUT_MS = 300f
     }
 }

@@ -374,6 +374,8 @@ internal const val ICON_PX = 22f
 
 /** Longest side, in pixels, of the terrain picture (2048 x 2048 ARGB is 16 MB). */
 private const val TERRAIN_MAX_PX = 2048f
+/** APP-50: how strongly the terrain's props show while an action plays or you aim. */
+private const val FADED = 0.35f
 
 /** A block of cells: columns `x0 until x1`, rows `y0 until y1`. */
 private data class CellWindow(val x0: Int, val x1: Int, val y0: Int, val y1: Int) {
@@ -678,6 +680,8 @@ internal fun BoardPane(
     focus: FocusCtl? = null,
     /** APP-53: a long press on the map (the cell, or the model's own cell where its base was pressed) opens a model sheet; [onCaption]: a tap on the opponent's caption. */
     onLong: (Pos) -> Unit = {}, onCaption: (() -> Unit)? = null,
+    /** APP-50: the cell a point ACTION aims at (null: none). */
+    aimedCell: Pos? = null,
 ) {
     val progress = remember { Animatable(1f) }
     // how far [fx] has got: null once it has ended (a pane created after it ends plays nothing)
@@ -821,6 +825,26 @@ internal fun BoardPane(
             val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { renderTerrain(board, view, overlays, cell, if (terrainKey.icons) ICON_PX else 0f, props, density) }
             cache.set(terrainKey, cell, bmp)
         }
+        // APP-50: while an action plays or you aim, the terrain's pictures (crates, barrels, rubble), heights and ground tints fade to 35% so the
+        // line between the models reads clearly. A second picture of the bare table (no props, no pictures) is drawn under the full one, which is
+        // then drawn at [fade]: what both pictures share (open ground, walls, trenches, objectives) does not change. Painted the first time it is
+        // wanted and kept. Nothing to fade (zoomed out with the properties off) draws as before.
+        val playing by remember(fx) { derivedStateOf { fx != null && progress.value < 1f } }
+        val busy = Settings.seeThrough != 0 && (playing || armedTarget != null || aimedCell != null)
+        val fade = remember { Animatable(1f) }
+        LaunchedEffect(busy) { fade.animateTo(if (busy) FADED else 1f, tween(if (busy) 200 else 300)) }
+        val plainKey = terrainKey.copy(props = false, icons = false)
+        val plain = remember { TerrainCache() }
+        val wantPlain = plainKey != terrainKey && (busy || plain.key != null)
+        LaunchedEffect(plainKey, rasterK, base, wantPlain) {
+            if (!wantPlain || (plain.key == plainKey && plain.cell == base * rasterK)) return@LaunchedEffect
+            val cell = base * rasterK
+            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { renderTerrain(board, view, overlays, cell, 0f, false, density) }
+            plain.set(plainKey, cell, bmp)
+        }
+        // the cover marks of models the action or the aim is not about are hidden meanwhile
+        val focusIds = if (busy) tc.engine.play.FocusSet.of(view, board, fx.takeIf { playing }, armedTarget, aimedCell).ids else null
+        val coverShown = if (focusIds == null) cover else cover.filterKeys { it in focusIds }
         Canvas(
             Modifier
                 .layout { m, _ -> val pl = m.measure(Constraints.fixed(worldW.roundToInt(), worldH.roundToInt())); layout(0, 0) { pl.place(0, 0) } }
@@ -833,11 +857,23 @@ internal fun BoardPane(
         ) {
             val w = window
             val bmp = cache.bitmap
+            val a = fade.value
+            val fading = a < 1f && plainKey != terrainKey
+            val dst = androidx.compose.ui.unit.IntSize(worldW.roundToInt(), worldH.roundToInt())
             if (w == null && bmp != null && cache.key == terrainKey) {
-                drawImage(bmp, dstSize = androidx.compose.ui.unit.IntSize(worldW.roundToInt(), worldH.roundToInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+                val under = plain.bitmap?.takeIf { fading && plain.key == plainKey && plain.cell == cache.cell }
+                if (under != null) drawImage(under, dstSize = dst, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+                drawImage(bmp, dstSize = dst, alpha = if (under != null) a else 1f, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
             } else {
                 // zoomed in, or the picture of what is now shown is still being painted: draw the tiles directly (for the first frames only, when zoomed out)
-                drawBase(board, view, overlays, base, paint, if (iconsOn) ICON_PX else 0f, props, w?.xs ?: (0 until board.width), w?.ys ?: (0 until board.height))
+                val xs = w?.xs ?: (0 until board.width); val ys = w?.ys ?: (0 until board.height)
+                if (fading) {
+                    drawBase(board, view, overlays, base, paint, 0f, false, xs, ys)
+                    val r = androidx.compose.ui.geometry.Rect(xs.first * base, ys.first * base, (xs.last + 1) * base, (ys.last + 1) * base)
+                    drawIntoCanvas { it.saveLayer(r, androidx.compose.ui.graphics.Paint().apply { alpha = a }) }
+                    drawBase(board, view, overlays, base, paint, if (iconsOn) ICON_PX else 0f, props, xs, ys)
+                    drawIntoCanvas { it.restore() }
+                } else drawBase(board, view, overlays, base, paint, if (iconsOn) ICON_PX else 0f, props, xs, ys)
             }
         }
         // Tokens, the route and the effects on top; this layer takes the touches.
@@ -879,7 +915,7 @@ internal fun BoardPane(
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 val still = fx == null || progress.value >= 1f
                 if (area != null && still) drawAreaGround(area, base)
-                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, progress.value, previewId, cover)
+                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, progress.value, previewId, coverShown)
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
                 drag?.ghost?.let { g -> drawGhost(g, view.models.firstOrNull { it.id == drag.from }, base) }
