@@ -503,3 +503,8 @@ From: the APP-7 G6/G2 commit.
 3. A burst fires several bullets one after another; a shotgun five pellets in a fan; a flamer a stream of growing orange puffs; a grenade or Bombard lobs a dark shell.
 4. A spell on an enemy (a curse, Raining Blood) sends a coloured orb.
 
+
+### BUILDER-16: template filters (2026-12-13)
+1. Setup, pick a faction, open the warband list: templates of that faction show, filtered to the game size you chose (700, 800 or 900); the size, style (elite, horde) and subfaction chips narrow the list, and your saved warbands always show.
+2. Builder, "Start from a template": faction chips show one faction at a time; the same size, style and subfaction chips filter it. Pick an 800 or 900 template: the Builder shows its ducats and Glory at that size with no error.
+3. Play a quick match at 800 or 900: it now rolls (there are templates at those sizes).
