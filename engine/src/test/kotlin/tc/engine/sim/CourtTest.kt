@@ -733,12 +733,13 @@ class SultanateAssassinTest {
     fun `forward positions lets a sapper deploy up to 6 inches out beside tall terrain`() {
         val cells = MutableList(150) { Terrain.OPEN }; cells[2 * 30 + 8] = Terrain.COVER
         val g = game(cells, Triple(0, "sultanate-sapper", p(0, 0)), Triple(0, "azeb-skirmisher", p(0, 1)), Triple(1, "azeb-skirmisher", p(29, 2)))
-        val zone = Deployment.zoneCells(g, 0).toSet()
+        // each model's own cell counts as free for it (SIM-17: a model is never in its own way)
+        val zone = Deployment.zoneCells(g, 0, g.models[0]).toSet()
         val sapper = Deployment.allowedCells(g, g.models[0])
         val extra = sapper - zone
         assertTrue(extra.isNotEmpty() && p(7, 2) in extra)
         assertTrue(extra.all { e -> cheb(e, p(8, 2)) <= 1 && zone.any { z -> cheb(e, z) <= 6 } })
-        assertEquals(zone, Deployment.allowedCells(g, g.models[1]))
+        assertEquals(Deployment.zoneCells(g, 0, g.models[1]).toSet(), Deployment.allowedCells(g, g.models[1]))
     }
 
     @Test
