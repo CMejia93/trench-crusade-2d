@@ -17,7 +17,6 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 ## Chain: findings batch 2, steps 0-1 (`docs/plans/2026-12-14-findings-batch-2-chain.md`), before the HUD chain
 
 ## Chain: HUD batch (`docs/plans/2026-12-13-hud-batch-chain.md`), in this order (phone check APP-54 after step 6)
-- **APP-53** [CODE] [Sonnet] (chain HUD step 4, after APP-48; plan 2026-12-13): model sheet (stats, state, equipment, actions taken, its rolls) opened by long-press on the map or rail and ⓘ on the target card / action bar; enemy toggle on the rail. Plan: `docs/plans/2026-12-13-app-53-model-sheet.md`.
 - **APP-52** [CODE] [Sonnet] (chain HUD step 5; plan 2026-12-13): roll history sheet (all rolls, by Turn, filters), `InteractiveSession.rollHistory()` + `RollHistoryTest`. Plan: `docs/plans/2026-12-13-app-52-roll-history.md`.
 - **APP-50** [THREAD] [Opus] (chain HUD step 6; plan 2026-12-13): see-through terrain around the focus models in 3D (masked dither cut-away in `terrain.mat`, `FocusSet` + test), 2D props faded during actions, Options switch; matc download and v1 stipple accepted. Plan: `docs/plans/2026-12-13-app-50-see-through-terrain.md`.
 

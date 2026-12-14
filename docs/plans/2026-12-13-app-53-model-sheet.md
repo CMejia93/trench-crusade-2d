@@ -35,3 +35,19 @@ Checks: PC app compile; engine tests for any engine piece; phone check APP-54 (r
 
 ## Proposed backlog item
 - **APP-53** [CODE]: model sheet (stats, state, equipment, actions taken, its rolls) opened by long-press on the map or rail and ⓘ on the target card / action bar; enemy toggle on the rail. Plan: `docs/plans/2026-12-13-app-53-model-sheet.md`.
+
+## Execution log
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T13:46:09-05:00 | 2026-12-14T13:49:51-05:00 | 4m | b147ca4 | done |
+
+Started 2026-12-14T13:46:09-05:00 · Resolved 2026-12-14T13:49:51-05:00 · Elapsed 4m · Active 4m
+
+## Outcome (2026-12-14)
+- **Intent:** a model's state now (stats, equipment, actions taken, its rolls) is one long-press or ⓘ away from the map, the rail, the target card and the action bar, enemy models included.
+- **Applied solution (b147ca4):** new `HudModelSheet.kt` with `ModelSheet` (✕; `UnitSheet` as it is; "Actions" from `view.history` grouped by Turn, newest first, this Turn highlighted "now" while the model is the active one; "Rolls": the last 5 in `view.rolls` where it is actor or target, one line each) and the pure helpers `actionsByTurn` / `rollsOf`. `GameScreen` holds `sheetId`: 300 dp panel right of the rail in landscape (`HudLayout.SHEET_WIDTH`), bottom sheet of at most 55% of the height in portrait; it is a reserved rect for the roll strip's placement. Opened by `detectTapGestures(onLongPress)` on the 2D and 3D boards (`onLong`; a tap and the drags keep their meaning, the 3D pan and `dragGhost` only start after touch slop), a long-press on a rail token, ⓘ on the target card and on the action bar, and a tap on the AI caption (`onCaption`) while it acts. The rail has the ⚑ / ☠ toggle at its top (yours / the opponent's models); a tap on an opponent's token opens its sheet. `ViewState.model` in `Sidebar.kt` is now `internal`.
+- **Tests:** `ModelSheetTest` (2 tests: actions grouped by Turn, rolls filtered to the model and capped at 5, newest first); app compile and `:app:testDebugUnitTest` green. No engine change.
+- **Differences from the plan:** "All…" is left out (APP-52 is not built yet); the current Activation is approximated by the current Turn because `HistoryEntry` has no Activation counter (the plan's optional piece).
+- **Left out:** the "All…" link and a per-Activation grouping (APP-59, finding).
+- **Phone test:** APP-54 (07), steps 14-20 for APP-53.

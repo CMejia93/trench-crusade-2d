@@ -464,7 +464,7 @@ From: the APP-7 G6/G2 commit.
 3. Spells still open the panel. Mid-roll prompts (Blood Markers, Injury dice, evade) still open the panel as before.
 
 ### APP-54: HUD batch (APP-48 to APP-53; grows as each lands)
-From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2). Tactical HUD on (Options > "Full-screen map (tactical HUD)"). Do on a phone in landscape, then portrait.
+From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2), APP-53 (b147ca4). Tactical HUD on (Options > "Full-screen map (tactical HUD)"). Do on a phone in landscape, then portrait.
 1. (APP-48) Start a match in 3D. Expect: every camera control sits at the upper left, right under the ☰ / turn row: first row 2D/3D, ⟲, the compass, ⟳; second row −, +, ⤢, ?. Nothing is left at the top right or bottom right.
 2. (APP-48) Tap 2D. Expect: the first row shows only the 3D button (no ⟲ ⟳ compass); the second row stays. Tap 3D to go back.
 3. (APP-48) Tap ⟲, ⟳, the compass, −, + and ⤢ in 3D. Expect: the view turns left and right, the compass returns to north, zoom in and out work, ⤢ frames the whole table. ? shows the ground legend and turns brass; tap again to hide it.
@@ -478,6 +478,13 @@ From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2). Tactical HUD on (Opt
 11. (APP-49) Shoot when both models are in the lower part of the screen, then when they are in the upper part. Expect: the strip goes to the top in the first case and stays at the bottom in the second; it never covers the shooter or the target, the camera buttons, the roster rail or the action bar.
 12. (APP-49) Tap the strip. Expect: it stays and opens to the full roll card (with the calculation toggle); tap it again or ✕ to close it.
 13. (APP-49) Watch the camera follow a shot in 3D and in 2D. Expect: the shooter and target end up in the clear middle of the map, below the camera buttons and the odds bars, above the action bar and left of the rail, not under any of them.
+14. (APP-53) Long-press (hold about half a second) one of your models on the 3D map. Expect: a sheet opens on the right (left of the roster rail in landscape, at the bottom in portrait) with its stats, state, weapons, equipment and abilities, then ACTIONS and ROLLS; ✕ closes it. A normal tap still previews or selects as before, and dragging or pinching the map does not open it.
+15. (APP-53) Do the same on an enemy model, and in 2D. Expect: the same sheet for that model.
+16. (APP-53) Long-press a token on the roster rail. Expect: its sheet opens; a plain tap still previews it as before.
+17. (APP-53) Tap ☠ at the top of the roster rail. Expect: the rail shows the opponent's models; tapping one opens its sheet; ⚑ goes back to yours.
+18. (APP-53) Activate a model and tap ⓘ on the action bar. Expect: the active model's sheet; its ACTIONS list shows this Turn's moves highlighted "now" with the earlier Turns below.
+19. (APP-53) Arm an attack so the target card shows and tap ⓘ on it. Expect: the target's sheet opens without losing the card.
+20. (APP-53) While the AI acts, tap its caption at the bottom of the map. Expect: the acting model's sheet; the ROLLS section lists its latest rolls (at most 5).
 14. (APP-49) A roll with more than three steps (for example a shot that hits, wounds and rolls injuries, or a Blessing re-roll). Expect: at most three lines, then "+N more"; tapping shows all of them.
 15. (APP-51) Shoot or fight an enemy at normal speed. Expect: the strip's dice tumble ("= ?", no verdict, 🎲 instead of the result); the hit line lands at about 1 s as the shot or blow lands, the injury line at about 2 s, then the result pill pops; your attack takes about 2.6 s in all. The strip hides about 2.5 s after the dice land.
 16. (APP-51) Watch an attack that knocks a model Down or takes it Out of Action, in 3D and in 2D. Expect: the target is hit when the hit dice land but only falls (or plays its death) when the injury dice land; the "DOWN" / "OUT OF ACTION" label rises then too.
