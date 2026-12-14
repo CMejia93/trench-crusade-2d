@@ -12,7 +12,10 @@ copy /mnt/user-data/uploads/trench-crusade-sim/rules; pass --dir otherwise.
 The text files are git-ignored: never commit them or copy them anywhere else in the repo.
 """
 import glob, os, re, sys, argparse, signal
-signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+if hasattr(signal, "SIGPIPE"):  # not on Windows (BUILD-11)
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+else:  # Windows: print UTF-8 even when piped (the console default would garble the books' text)
+    sys.stdout.reconfigure(encoding="utf-8")
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument('book', nargs='?'); ap.add_argument('pages', nargs='?')

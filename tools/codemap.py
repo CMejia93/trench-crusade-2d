@@ -12,7 +12,10 @@ Each line: start-end  kind  signature. Then read a range with
 A file name without a path is looked up anywhere under engine/ and app/.
 """
 import os, re, sys, argparse, signal
-signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+if hasattr(signal, "SIGPIPE"):  # not on Windows (BUILD-11)
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+else:  # Windows: print UTF-8 even when piped (the console default would garble the books' text)
+    sys.stdout.reconfigure(encoding="utf-8")
 
 DECL = re.compile(r'^(\s*)(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:private|internal|public|protected|override|inline|data|sealed|enum|abstract|open|suspend|tailrec|operator|infix|const|lateinit|companion|inner|value|annotation|actual|expect)\s+)*(class|object|interface|fun|val|var|typealias)\b(.*)')
 

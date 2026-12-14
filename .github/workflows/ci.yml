@@ -1,5 +1,5 @@
 # BUILD-8: on every push to main (and on pull requests), two jobs, one after the other:
-#   tests  - the quick engine suite (`:engine:test`, everything not tagged slow). A failing test turns the run red.
+#   tests  - a check that the generated calculator pages match the data (BUILD-11), then the quick engine suite (`:engine:test`, everything not tagged slow). A failing test turns the run red.
 #   apk    - only when the tests pass: the app's Robolectric smoke tests (BUILD-7), then a debug APK, uploaded as the artifact "trench-crusade-sim-debug-<commit>"
 #            (download it from the run's page). A failing test means no APK for that commit.
 # Pushes that change only docs skip the run. The slow suite is in slow-tests.yml (manual).
@@ -33,6 +33,12 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
+      # BUILD-11: the calculator pages are generated from the data; a data edit must commit them regenerated
+      - name: Calculator is up to date
+        run: |
+          python3 tools/build_calculator.py
+          git diff --exit-code -- web/calculator.html app/src/main/assets/calculator.html \
+            || { echo "::error::run tools/build_calculator.py and commit web/calculator.html and app/src/main/assets/calculator.html"; exit 1; }
       - name: Quick engine suite
         run: ./gradlew :engine:test --continue
       - name: Summary

@@ -10,7 +10,10 @@ stack trace has one, and the first lines of the message. Results are the XML fil
 they are kept from the last run, so check the time it prints.
 """
 import glob, os, re, sys, time, argparse, signal
-signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+if hasattr(signal, "SIGPIPE"):  # not on Windows (BUILD-11)
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+else:  # Windows: print UTF-8 even when piped (the console default would garble the books' text)
+    sys.stdout.reconfigure(encoding="utf-8")
 import xml.etree.ElementTree as ET
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

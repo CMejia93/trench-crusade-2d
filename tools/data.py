@@ -11,7 +11,10 @@ Each hit shows file:line (the line of its "id" or key) so an edit script or sed 
 Read-only: edit the JSON with a script as 01-conventions.md says.
 """
 import json, os, re, sys, argparse, signal
-signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+if hasattr(signal, "SIGPIPE"):  # not on Windows (BUILD-11)
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+else:  # Windows: print UTF-8 even when piped (the console default would garble the books' text)
+    sys.stdout.reconfigure(encoding="utf-8")
 
 D = 'engine/src/main/resources/data/v1.1'
 LISTS = ['models.json', 'weapons.json', 'rules.json']
