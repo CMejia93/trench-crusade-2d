@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -93,9 +94,12 @@ internal fun HdBoardPane(
     insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
     /** APP-49: where models stand on screen, for the roll strip's placement. */
     focus: FocusCtl? = null,
+    /** APP-53: a long press on a model or cell opens a model sheet; [onCaption]: a tap on the opponent's caption. */
+    onLong: (Pos) -> Unit = {}, onCaption: (() -> Unit)? = null,
 ) {
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
     val latestView by androidx.compose.runtime.rememberUpdatedState(view)
+    val latestLong by androidx.compose.runtime.rememberUpdatedState(onLong)
     val ctx = LocalContext.current
     // a failure in the 3D view shows its message on the map instead of closing the app (a crash inside Filament's native code still closes it)
     var failure by remember { mutableStateOf<String?>(null) }
@@ -236,12 +240,16 @@ internal fun HdBoardPane(
         Canvas(
             Modifier.fillMaxSize()
                 .pointerInput(board) {
-                    detectTapGestures { o ->
+                    fun cellAt(o: Offset): Pos? {
                         val w = size.width.toDouble(); val h = size.height.toDouble()
                         val hit = TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, standees)
                         val cell = hit?.let { s -> Pos(Math.floor(s.foot.x).toInt(), Math.floor(s.foot.z).toInt()) } ?: tc.pick(o.x.toDouble(), o.y.toDouble(), w, h, board)
-                        if (cell != null && board.inBounds(cell)) onTap(cell)
+                        return cell?.takeIf { board.inBounds(it) }
                     }
+                    detectTapGestures(
+                        onLongPress = { o -> cellAt(o)?.let { latestLong(it) } },
+                        onTap = { o -> cellAt(o)?.let { onTap(it) } },
+                    )
                 }
                 .pointerInput(board) {
                     // pan and pinch as before (detectTransformGestures' own steps), plus APP-46: a two-finger twist turns the table freely while the
@@ -299,7 +307,7 @@ internal fun HdBoardPane(
             Text(
                 caption, color = P.bone, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 2,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp, start = 12.dp, end = 12.dp)
-                    .clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, P.crimson, shape).padding(horizontal = 12.dp, vertical = 8.dp),
+                    .clip(shape).background(P.iron.copy(alpha = 0.92f), shape).let { m -> if (onCaption != null) m.clickable(onClick = onCaption) else m }.border(1.dp, P.crimson, shape).padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
         Text(

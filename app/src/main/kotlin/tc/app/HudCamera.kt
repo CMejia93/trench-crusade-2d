@@ -23,6 +23,9 @@ internal object HudLayout {
     val RAIL_TOP: Dp = 46.dp
     /** Room the roster rail takes from the right edge (30 dp tokens with their ring and padding, plus its 6 dp margin), with a little air. */
     val RAIL_WIDTH: Dp = 56.dp
+    /** APP-53: the model sheet's width in landscape, and the share of the screen height its bottom sheet may take in portrait. */
+    val SHEET_WIDTH: Dp = 300.dp
+    const val SHEET_PORTRAIT = 0.55f
     /** The target card's distance from the bottom of the screen (it clears the − + row the Classic layout kept there). */
     val CARD_BOTTOM: Dp = 52.dp
     /** The card's height before it has been measured (a target name, weapon line, chances and buttons). */

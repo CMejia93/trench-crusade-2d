@@ -7,7 +7,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,6 +47,8 @@ internal object HudBridge {
 internal fun HudActionBar(
     p: Prompt.PickAction, view: ViewState, dashOn: Boolean, setDash: (Boolean) -> Unit,
     onCat: (ActCat) -> Unit, onMore: () -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
+    /** APP-53: ⓘ opens the active model's sheet. */
+    onInfo: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(6.dp)
     Row(
@@ -68,6 +73,7 @@ internal fun HudActionBar(
             val n = counts.getValue(c)
             if (n > 0) btn("${c.icon} ${if (c == ActCat.Cast) "Act" else c.title} $n", P.gold, false, true) { onCat(c) }
         }
+        if (onInfo != null) btn("ⓘ", P.brass, false, true, onInfo)
         btn("☰", P.brass, false, true, onMore)
         btn("✔ End", P.crimson, false, true, onEnd)
     }
@@ -79,19 +85,30 @@ internal fun HudActionBar(
  * (ringed gold), as a tap on the map does, and the Activate button activates it, so a stray tap never activates.
  */
 @Composable
-internal fun HudRosterRail(view: ViewState, pickable: Set<Int>, previewId: Int?, onTap: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val mine = view.models.filter { it.mine && it.alive && it.pos.x >= 0 }
-    if (mine.isEmpty()) return
+internal fun HudRosterRail(
+    view: ViewState, pickable: Set<Int>, previewId: Int?, onTap: (Int) -> Unit, modifier: Modifier = Modifier,
+    /** APP-53: the toggle at the top (yours / the opponent's models) and a long press on a token, which open a model sheet. */
+    enemy: Boolean = false, onToggle: (() -> Unit)? = null, onLong: ((Int) -> Unit)? = null,
+) {
+    val mine = view.models.filter { it.mine != enemy && it.alive && it.pos.x >= 0 }
+    if (mine.isEmpty() && !enemy) return
     val shape = RoundedCornerShape(6.dp)
     androidx.compose.foundation.layout.Column(
         modifier.clip(shape).background(P.iron.copy(alpha = 0.85f), shape).border(1.dp, P.hair, shape)
             .verticalScroll(rememberScrollState()).padding(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (onToggle != null) Box(
+            Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, if (enemy) P.crimson else P.blue, androidx.compose.foundation.shape.CircleShape).clickable(onClick = onToggle),
+            contentAlignment = Alignment.Center,
+        ) { Text(if (enemy) "☠" else "⚑", color = if (enemy) P.crimson else P.blue, fontSize = 15.sp) }
         for (m in mine) {
             val ring = when { m.id == previewId -> P.gold; m.id in pickable -> P.moss; else -> Color.Transparent }
-            Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).border(2.dp, ring, androidx.compose.foundation.shape.CircleShape).clickable { onTap(m.id) }.padding(2.dp)) {
-                TokenBadge(m.glyph.toString(), true, 30.dp, dim = m.activated || m.down)
+            Box(
+                Modifier.clip(androidx.compose.foundation.shape.CircleShape).border(2.dp, ring, androidx.compose.foundation.shape.CircleShape)
+                    .pointerInput(m.id, onLong != null) { detectTapGestures(onTap = { onTap(m.id) }, onLongPress = { onLong?.invoke(m.id) }) }.padding(2.dp),
+            ) {
+                TokenBadge(m.glyph.toString(), m.mine, 30.dp, dim = m.activated || m.down)
             }
         }
     }
@@ -103,7 +120,7 @@ internal fun HudRosterRail(view: ViewState, pickable: Set<Int>, previewId: Int?,
  * the panel: the target, 🛡 when it is in cover, the chances, and the button to make the attack (or ✕).
  */
 @Composable
-internal fun HudTargetCard(o: tc.engine.play.Option, verb: String, view: ViewState, onGo: () -> Unit, onCancel: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HudTargetCard(o: tc.engine.play.Option, verb: String, view: ViewState, onGo: () -> Unit, onCancel: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier, onInfo: ((Int) -> Unit)? = null) {
     val shape = RoundedCornerShape(6.dp)
     val t = o.targetId?.let { id -> view.models.firstOrNull { it.id == id } }
     androidx.compose.foundation.layout.Column(
@@ -114,6 +131,8 @@ internal fun HudTargetCard(o: tc.engine.play.Option, verb: String, view: ViewSta
             if (t != null) TokenBadge(t.glyph.toString(), t.mine, 24.dp, dim = t.down)
             Text(t?.name ?: o.label, color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
             if (o.cover) Text("🛡", fontSize = 14.sp)
+            // APP-53: ⓘ opens the target's sheet
+            if (t != null && onInfo != null) Text("ⓘ", color = P.brass, fontSize = 18.sp, modifier = Modifier.clickable { onInfo(t.id) }.padding(horizontal = 6.dp, vertical = 4.dp))
         }
         Text(listOfNotNull(o.weapon, o.range?.let { "$it\"" }, if (o.diving) "Dive" else null).joinToString(" • "), color = P.ash, fontSize = 11.sp, maxLines = 1)
         val st = o.stats

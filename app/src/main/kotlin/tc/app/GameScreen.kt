@@ -116,6 +116,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val focusCtl = remember { FocusCtl() }        // APP-49: where the board shows the acting models
     val hudRects = remember { HudRects() }        // APP-49: where the HUD pieces are
     var drawer by remember { mutableStateOf(false) }
+    var sheetId by remember { mutableStateOf<Int?>(null) }       // APP-53: the model whose sheet is open (long-press, rail, ⓘ)
+    var railEnemy by remember { mutableStateOf(false) }          // APP-53: the rail shows the opponent's models
     // APP-28 H3: on your Activation's choices the action bar takes the panel's place, so the drawer stays shut until a list is asked for
     LaunchedEffect(hudLayout, prompt) { if (hudLayout) drawer = prompt !is Prompt.Watching && prompt !is Prompt.PickAction && prompt !is Prompt.PickModel }
     var lastDashFor by remember { mutableStateOf<Int?>(null) }              // a Dash step was just taken by this unit: its next step is a Dash too
@@ -452,8 +454,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             if (mm.cells.isEmpty()) null
             else DragCtl(pa.active.id, ghost, onMove = { x, y -> placeGhost(pa, mm, x, y) }, onEnd = { if (lifted) { lifted = false; tapNote = "" } }, held = lifted)
         }
+        // APP-53: a long press on a model (the cell its base covers) opens its sheet; a tap on the opponent's caption opens the acting model's
+        val longPress: (Pos) -> Unit = { p -> if (hudLayout) (view.models.firstOrNull { it.alive && it.pos == p } ?: view.models.firstOrNull { it.alive && covers(it, p) })?.let { sheetId = it.id } }
+        val captionTap: (() -> Unit)? = if (hudLayout && prompt is Prompt.Watching) view.activeId?.let { id -> { sheetId = id } } else null
         val board: @Composable (Modifier) -> Unit = { mod ->
             if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw, dragCtl, cover = coverMap, insets = hudInsets, focus = focusCtl,
+                onLong = longPress, onCaption = captionTap,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
                 caption = if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text,
                 eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = pointAim?.range,
@@ -461,7 +467,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { tap(it) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
-                fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, focus = focusCtl,
+                fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, focus = focusCtl, onLong = longPress, onCaption = captionTap,
             )
         }
         val tools: @Composable () -> Unit = {
@@ -629,7 +635,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             val cardShown = pa != null && armedOpt != null && !drawer
             if (cardShown) {
                 val verb = when { pa.shoots.any { it.action == armed } -> "Fire"; pa.fights.any { it.action == armed } -> "Strike"; else -> "Charge" }
-                HudTargetCard(armedOpt, verb, view, onGo = { if (s.prompt === prompt) s.act(armedOpt.action) }, onCancel = { armed = null }, onMore = { tab = 0; drawer = true },
+                HudTargetCard(armedOpt, verb, view, onGo = { if (s.prompt === prompt) s.act(armedOpt.action) }, onCancel = { armed = null }, onMore = { tab = 0; drawer = true }, onInfo = { id -> sheetId = id },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = HudLayout.CARD_BOTTOM).width(260.dp).hudRect("hud-card", hudRects, density)
                         .onGloballyPositioned { c -> cardH = with(density) { c.size.height.toDp() } })
             }
@@ -638,7 +644,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val pickable = (prompt as? Prompt.PickModel)?.candidates?.map { it.id }?.toSet() ?: emptySet()
                 // APP-48: the rail runs from under the top row down to the target card (measured) or the bottom edge, so it never meets either
                 val railMax = HudLayout.railMaxHeight(screenH, if (cardShown) cardH ?: HudLayout.CARD_GUESS else null)
-                HudRosterRail(view, pickable, previewId, onTap = { id -> previewId = id },
+                HudRosterRail(view, pickable, previewId, onTap = { id -> if (railEnemy) sheetId = id else previewId = id },
+                    enemy = railEnemy, onToggle = { railEnemy = !railEnemy }, onLong = { id -> sheetId = id },
                     modifier = Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = HudLayout.RAIL_TOP).heightIn(max = railMax).hudRect("hud-rail", hudRects, density))
             }
             if (prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }) {
@@ -652,7 +659,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     moveIntent = true; setDashMode(on)
                     cam.send("focus", (if (on) prompt.dashBudget else prompt.moveBudget).toFloat())
                 }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onMore = { tab = 0; drawer = true }, onEnd = { if (s.prompt === prompt) s.endActivation() },
+                onInfo = { sheetId = prompt.active.id },
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp, end = 120.dp).hudRect("hud-actionbar", hudRects, density))
+            // APP-53: a model's sheet, a panel on the right (left of the rail) in landscape and a bottom sheet in portrait; ✕ closes it
+            sheetId?.let { id ->
+                val sheetMod = if (wide) Modifier.align(Alignment.TopEnd).padding(end = HudLayout.RAIL_WIDTH + 4.dp, top = HudLayout.RAIL_TOP, bottom = 6.dp).width(HudLayout.SHEET_WIDTH).heightIn(max = screenH - HudLayout.RAIL_TOP - 6.dp)
+                    else Modifier.align(Alignment.BottomCenter).padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = screenH * HudLayout.SHEET_PORTRAIT)
+                ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density))
+            }
             if (drawer) side(Modifier.align(Alignment.TopStart).padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else HudLayout.DRAWER_PORTRAIT).background(P.bg.copy(alpha = 0.97f)))
             // APP-48: every camera control in one block at the upper left, under the ☰ row; beside (or under) the drawer when it is open,
             // so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
@@ -673,12 +687,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val pts = focusCtl.project?.invoke(listOfNotNull(e.actorId, e.targetId).distinct()).orEmpty()
                     .map { (x, y) -> with(density) { x.toDp().value.toDouble() to y.toDp().value.toDouble() } }
                 val r = hudRects.rects
-                val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-rail"]?.takeIf { railShown }, r["hud-card"]?.takeIf { cardShown },
+                val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-rail"]?.takeIf { railShown }, r["hud-card"]?.takeIf { cardShown }, r["hud-sheet"]?.takeIf { sheetId != null },
                     r["hud-actionbar"]?.takeIf { barShown }, r["hud-activate"]?.takeIf { activateShown })
                 val calcBottom = r["hud-calc"]?.takeIf { !it.isEmpty }?.bottom ?: 0.0
                 tc.engine.play.HudPlacement.rollAnchor(w, hh, HudLayout.STRIP_WIDTH.value.toDouble(), h, tc.engine.play.ScreenRect.around(pts, HudLayout.FOCUS_PAD), reserved,
                     topY = maxOf(HudLayout.RAIL_TOP.value.toDouble(), calcBottom + 6), bottomY = hh - (if (barShown) 70.0 else 6.0),
-                    rightX = (r["hud-rail"]?.takeIf { railShown }?.left ?: w) - 6)
+                    rightX = minOf(r["hud-rail"]?.takeIf { railShown }?.left ?: w, r["hud-sheet"]?.takeIf { sheetId != null && wide }?.left ?: w) - 6)
             })
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())

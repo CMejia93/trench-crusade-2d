@@ -676,6 +676,8 @@ internal fun BoardPane(
     insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
     /** APP-49: where models stand on screen, for the roll strip's placement. */
     focus: FocusCtl? = null,
+    /** APP-53: a long press on the map (the cell, or the model's own cell where its base was pressed) opens a model sheet; [onCaption]: a tap on the opponent's caption. */
+    onLong: (Pos) -> Unit = {}, onCaption: (() -> Unit)? = null,
 ) {
     val progress = remember { Animatable(1f) }
     // how far [fx] has got: null once it has ended (a pane created after it ends plays nothing)
@@ -696,6 +698,7 @@ internal fun BoardPane(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val latestTap by rememberUpdatedState(onTap)
+    val latestLong by rememberUpdatedState(onLong)
     val latestView by rememberUpdatedState(view)
     val latestDrag by rememberUpdatedState(drag)
     // The gold pulse round the active unit. It runs only while a unit is active: an endless animation asks for a new frame 60 times a second
@@ -841,16 +844,19 @@ internal fun BoardPane(
         Canvas(
             Modifier.fillMaxSize()
                 .pointerInput(board, vw, vh) {
-                    detectTapGestures { o ->
+                    // a tap on a model's base picks the model, even where the base spills over a neighbouring cell
+                    fun pick(o: Offset): Pos {
                         val cp = base * zoom.value
                         val wx = (o.x - (vw / 2 - center.value.x * cp)) / cp; val wy = (o.y - (vh / 2 - center.value.y * cp)) / cp
-                        // a tap on a model's base picks the model, even where the base spills over a neighbouring cell
                         val onBase = latestView.models.filter { it.alive && it.pos.x >= 0 }
                             .filter { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) <= (m.baseMm / 50.8f) * (m.baseMm / 50.8f) }
                             .minByOrNull { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) }
-                        val p = onBase?.pos ?: Pos(Math.floor(wx.toDouble()).toInt(), Math.floor(wy.toDouble()).toInt())
-                        if (board.inBounds(p)) latestTap(p)
+                        return onBase?.pos ?: Pos(Math.floor(wx.toDouble()).toInt(), Math.floor(wy.toDouble()).toInt())
                     }
+                    detectTapGestures(
+                        onLongPress = { o -> val p = pick(o); if (board.inBounds(p)) latestLong(p) },
+                        onTap = { o -> val p = pick(o); if (board.inBounds(p)) latestTap(p) },
+                    )
                 }
                 .pointerInput(board, vw, vh) {
                     detectTransformGestures { _, pan, gz, _ ->
@@ -890,7 +896,7 @@ internal fun BoardPane(
             Text(
                 caption, color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp, start = 12.dp, end = 12.dp)
-                    .clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, P.crimson, shape).padding(horizontal = 12.dp, vertical = 8.dp),
+                    .clip(shape).background(P.iron.copy(alpha = 0.92f), shape).let { m -> if (onCaption != null) m.clickable(onClick = onCaption) else m }.border(1.dp, P.crimson, shape).padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
     }

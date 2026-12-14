@@ -46,7 +46,7 @@ import tc.engine.sim.Tone
 
 internal fun toneColor(t: Tone): Color = when (t) { Tone.GOOD -> P.moss; Tone.WARN -> P.amber; Tone.BAD -> P.crimson; Tone.NEUTRAL -> P.ash }
 private fun pct(d: Double) = "${Math.round(d * 100)}%"
-private fun ViewState.model(id: Int) = models.firstOrNull { it.id == id }
+internal fun ViewState.model(id: Int) = models.firstOrNull { it.id == id }
 
 // ---------------------------------------------------------------- roll feedback toast
 
