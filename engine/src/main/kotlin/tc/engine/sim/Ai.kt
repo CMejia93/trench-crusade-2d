@@ -206,29 +206,7 @@ class HeuristicAi(val p: Personality) : Player {
         return best
     }
 
-    /**
-     * Pull toward objective pieces the side does not already hold: worth more the more turns are left to score it.
-     * Standing on a piece the side already holds keeps a smaller value so holders do not wander off.
-     */
-    private fun objectiveValue(g: GameState, m: ModelState, pos: Pos): Double {
-        val sc = g.scenario
-        if ("Trench Raider" in sc.deedVp && "Trench Raider" !in g.deeds[m.side]) {
-            val v = sc.deedVp.getValue("Trench Raider") * 12.0 * 2
-            val d = g.raidSections(m.side).minOfOrNull { sec -> sec.minOf { cheb(pos, it) } } ?: return 0.0
-            return if (d == 0) v else v * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5
-        }
-        if (sc.vpPerObjectiveEachTurn == 0) return 0.0
-        val turnsLeft = (g.maxTurns - g.turn + 1).coerceAtLeast(1)
-        val perVp = 12.0 * minOf(turnsLeft, 3)
-        var best = 0.0
-        for (o in sc.objectives) {
-            val d = maxOf(0, cheb(pos, o) - 1)
-            val mine = g.objectiveController(o) == m.side
-            val v = sc.vpPerObjectiveEachTurn * perVp * (if (mine) 0.6 else 1.0)
-            best = maxOf(best, if (d == 0) v else v * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5)
-        }
-        return best
-    }
+    private fun objectiveValue(g: GameState, m: ModelState, pos: Pos): Double = aiObjectiveValue(g, m, pos)
 
     override fun pickModel(g: GameState, cands: List<ModelState>, rng: Rng): ModelState =
         cands.maxByOrNull { m ->
@@ -453,4 +431,29 @@ class HeuristicAi(val p: Personality) : Player {
         }
         return best
     }
+}
+
+/**
+ * Pull toward objective pieces the side does not already hold: worth more the more turns are left to score it.
+ * Standing on a piece the side already holds keeps a smaller value so holders do not wander off. Shared by the AI's moves and its INFILTRATOR
+ * placement (SIM-17).
+ */
+internal fun aiObjectiveValue(g: GameState, m: ModelState, pos: Pos): Double {
+    val sc = g.scenario
+    if ("Trench Raider" in sc.deedVp && "Trench Raider" !in g.deeds[m.side]) {
+        val v = sc.deedVp.getValue("Trench Raider") * 12.0 * 2
+        val d = g.raidSections(m.side).minOfOrNull { sec -> sec.minOf { cheb(pos, it) } } ?: return 0.0
+        return if (d == 0) v else v * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5
+    }
+    if (sc.vpPerObjectiveEachTurn == 0) return 0.0
+    val turnsLeft = (g.maxTurns - g.turn + 1).coerceAtLeast(1)
+    val perVp = 12.0 * minOf(turnsLeft, 3)
+    var best = 0.0
+    for (o in sc.objectives) {
+        val d = maxOf(0, cheb(pos, o) - 1)
+        val mine = g.objectiveController(o) == m.side
+        val v = sc.vpPerObjectiveEachTurn * perVp * (if (mine) 0.6 else 1.0)
+        best = maxOf(best, if (d == 0) v else v * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5)
+    }
+    return best
 }

@@ -34,12 +34,16 @@ object Deployment {
 
     fun isLeft(g: GameState, side: Int) = g.leftSide == side
 
-    fun zoneCells(g: GameState, side: Int): List<Pos> {
+    /** The free cells of [side]'s Deployment Zone; [except] (a model being re-placed) does not count as standing on its own cell (SIM-17). */
+    fun zoneCells(g: GameState, side: Int, except: ModelState? = null): List<Pos> {
         val b = g.board
         val xs = if (isLeft(g, side)) 0 until ZONE_DEPTH else (b.width - ZONE_DEPTH) until b.width
         return xs.flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }
-            .filter { b.passable(it) && !b.dangerous(it) && b.heightAt(it) == 0 && !g.occupied(it) }
+            .filter { b.passable(it) && !b.dangerous(it) && b.heightAt(it) == 0 && !taken(g, it, except) }
     }
+
+    /** Another model on the table stands on cell [p] ([except] left out: a model is never in its own way). */
+    private fun taken(g: GameState, p: Pos, except: ModelState?) = g.models.any { it !== except && it.onTable && it.pos == p }
 
     fun inZone(g: GameState, side: Int, p: Pos) = if (isLeft(g, side)) p.x < ZONE_DEPTH else p.x >= g.board.width - ZONE_DEPTH
 
@@ -55,7 +59,7 @@ object Deployment {
 
     /** A sensible AI placement: shooters at the back (in cover if they can), fighters at the front, a little noise. */
     fun aiChoose(g: GameState, m: ModelState, rng: Rng, noise: Boolean = true): Pos {
-        val free = allowedCells(g, m).toList().ifEmpty { zoneCells(g, m.side) }
+        val free = allowedCells(g, m).toList().ifEmpty { zoneCells(g, m.side, m) }
         val left = isLeft(g, m.side)
         val mid = (g.board.height - 1) / 2.0
         return free.maxByOrNull { p ->
@@ -69,8 +73,8 @@ object Deployment {
 
     /**
      * Rapid Redeployment (Defenders of the Iron Wall, the Silahdar): after both Warbands have deployed, before any Infiltrators, the side re-places its
-     * models by the Scenario's Deployment rules, now that it has seen the enemy. The AI re-places every friendly model, best cell first; a human side is not asked
-     * (the ability is optional, and the board prompt does not offer it yet).
+     * models by the Scenario's Deployment rules, now that it has seen the enemy. The AI re-places every friendly model, best cell first (its own cell counts,
+     * SIM-17); a human side is asked through [AltarHooks.rapidRedeploy].
      */
     fun rapidRedeploy(g: GameState, side: Int, rng: Rng, order: MutableList<String>) {
         val lead = g.models.firstOrNull { it.side == side && it.alive && "rapid-redeployment" in it.def.abilities } ?: return
@@ -105,12 +109,16 @@ object Deployment {
         }
         order += "Rapid Redeployment (${g.name(lead)}): side ${'A' + side} redeploys its models"
     }
-    /** The cells a deployed model may be moved to by Rapid Redeployment: its deployment cells with itself taken off the table. */
+    /**
+     * The cells a deployed model may be moved to by Rapid Redeployment: its deployment cells with itself taken off the table, and always its own cell
+     * (SIM-17: "you can redeploy any friendly model", Sultanate p.19, so a model may stay where it stands even when a friend placed later now stands
+     * close enough that the cell would not be offered as a fresh placement).
+     */
     fun redeployCells(g: GameState, m: ModelState): Set<Pos> {
         val deployed = g.deployedModels
         val was = m in deployed
         deployed -= m
-        try { return allowedCells(g, m) } finally { if (was) deployed += m }
+        try { return allowedCells(g, m) + m.pos } finally { if (was) deployed += m }
     }
 
     fun isInfiltrator(m: ModelState) = "INFILTRATOR" in m.def.keywords
@@ -129,20 +137,20 @@ object Deployment {
     fun allowedCells(g: GameState, m: ModelState): Set<Pos> {
         val free = rulesCells(g, m).filter { !g.crowded(it, m) && g.fits(it, m) }
         // Rulebook p.77: set up wholly within the Deployment Zone (a cell outside the zone was allowed by a rule that places the model elsewhere)
-        val zone = zoneCells(g, m.side).toSet()
+        val zone = zoneCells(g, m.side, m).toSet()
         val whole = free.filter { it !in zone || g.whollyIn(it, m, zone) }
         return (whole.ifEmpty { free }).toSet()
     }
 
     private fun rulesCells(g: GameState, m: ModelState): Set<Pos> {
         val deployed = g.deployedModels
-        val zone = zoneCells(g, m.side)
+        val zone = zoneCells(g, m.side, m)
         if ("forward-positions" in m.def.abilities && !isInfiltrator(m)) {
             // Forward Positions: up to 6" outside the deployment zone, in contact with a terrain piece at least 1/2" high.
             val b = g.board
             fun tall(p: Pos) = b.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER || it == Terrain.WALL || it == Terrain.DIFFICULT } || b.heightAt(p) > 0
             val extra = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-                p !in zone && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) &&
+                p !in zone && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !taken(g, p, m) &&
                     zone.any { z -> cheb(p, z) <= 6 } && b.neighbors(p).any { tall(it) }
             }
             return zone.toSet() + extra
@@ -151,7 +159,7 @@ object Deployment {
             // Automaton Destrier: its own Deployment Zone, or within 1" of an edge and more than 8" from every enemy model
             val b = g.board
             val edge = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-                (p.x <= 1 || p.y <= 1 || p.x >= b.width - 2 || p.y >= b.height - 2) && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) &&
+                (p.x <= 1 || p.y <= 1 || p.x >= b.width - 2 || p.y >= b.height - 2) && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !taken(g, p, m) &&
                     deployed.none { f -> f.side != m.side && g.gapIn(m, p, f, f.pos) <= 8 + Geometry.EPS }
             }
             return zone.toSet() + edge
@@ -160,7 +168,7 @@ object Deployment {
             // Flanking: in the model's own Deployment Zone, or in contact with any edge of the battlefield and at least 8" from every enemy model.
             val b = g.board
             val edge = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-                (p.x == 0 || p.y == 0 || p.x == b.width - 1 || p.y == b.height - 1) && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) &&
+                (p.x == 0 || p.y == 0 || p.x == b.width - 1 || p.y == b.height - 1) && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !taken(g, p, m) &&
                     deployed.none { f -> f.side != m.side && g.gapIn(m, p, f, f.pos) < 8 - Geometry.EPS }
             }
             return zone.toSet() + edge
@@ -173,19 +181,19 @@ object Deployment {
         // Hallucinogen Disguise (Alamut, Art of Assassination): at least 8" from every enemy, but every other INFILTRATOR restriction is ignored.
         if (g.hasKit(m, "hallucinogen-disguise")) {
             val free = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-                b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) && foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS }
+                b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !taken(g, p, m) && foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS }
             }
             if (free.isNotEmpty()) return free.toSet() + own
         }
         val cells = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-            b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) &&
+            b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !taken(g, p, m) &&
                 foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS && !g.seesAt(f, f.pos, m, p) } &&
                 (p in own || scouts.none { f -> g.gapIn(m, p, f, f.pos) < 16 - Geometry.EPS })
         }
         if (cells.isNotEmpty()) return cells.toSet() + own
         // No legal infiltrator cell: up to 6" outside the Deployment Zone (1.1).
         val near = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-            p !in own && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !g.occupied(p) && own.any { z -> cheb(p, z) <= 6 }
+            p !in own && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !taken(g, p, m) && own.any { z -> cheb(p, z) <= 6 }
         }
         return own + near
     }
@@ -195,9 +203,10 @@ object Deployment {
     /**
      * SIM-8, AI placement for an INFILTRATOR or a Flanker: each allowed cell is scored by the threat it poses next Turn (the value of the enemies within its
      * Move plus an average Charge Bonus, ELITE and LEADER models counting half again) against its safety (the enemy shooters that would see it there,
-     * Cover helping), with a little noise. Fighters weigh threat more, shooters safety.
+     * Cover helping), with a little noise. Fighters weigh threat more, shooters safety. SIM-17: nearness to the Scenario's objectives counts too
+     * ([objectiveTerm] false only for the comparison test).
      */
-    fun aiInfiltrate(g: GameState, m: ModelState, rng: Rng): Pos {
+    fun aiInfiltrate(g: GameState, m: ModelState, rng: Rng, objectiveTerm: Boolean = true): Pos {
         val deployed = g.deployedModels
         val cells = allowedCells(g, m)
         val foes = deployed.filter { it.side != m.side }
@@ -207,13 +216,16 @@ object Deployment {
         val shooters = foes.filter { f -> g.data.weaponsOf(f.def).any { it.kind == tc.engine.data.WeaponKind.RANGED } }
         val fighter = !backRanks(m)
         val (wThreat, wSafe) = if (fighter) 1.0 to 0.6 else 0.5 to 1.0
+        // SIM-17: the objectives the Scenario scores, as the AI values them when it moves (`aiObjectiveValue`, which scales with the VP per objective
+        // each Turn); 1/24 makes standing on an unheld objective worth about as much as threatening the whole enemy Warband.
+        val wObj = if (objectiveTerm) 1.0 / 24 else 0.0
         return cells.maxByOrNull { p ->
             var threat = 0.0
             for (f in foes) if (g.gapIn(m, p, f, f.pos) <= reach) threat += g.cost(f) / top * (if ("ELITE" in f.def.keywords || "LEADER" in f.def.keywords) 1.5 else 1.0)
             val seen = shooters.count { f -> g.seesAt(f, f.pos, m, p) }
             val cover = g.board.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER } || g.board.neighbors(p).any { g.board.at(it) == Terrain.BLOCKER || g.board.at(it) == Terrain.WALL }
             val near = foes.minOf { g.gapIn(m, p, it, it.pos) }
-            wThreat * threat - wSafe * 0.5 * seen + (if (cover) 0.4 else 0.0) - 0.02 * near + rng.nextInt(1000) / 4000.0
+            wThreat * threat - wSafe * 0.5 * seen + (if (cover) 0.4 else 0.0) - 0.02 * near + wObj * aiObjectiveValue(g, m, p) + rng.nextInt(1000) / 4000.0
         } ?: aiChoose(g, m, rng)
     }
 
