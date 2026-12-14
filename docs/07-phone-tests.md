@@ -464,7 +464,7 @@ From: the APP-7 G6/G2 commit.
 3. Spells still open the panel. Mid-roll prompts (Blood Markers, Injury dice, evade) still open the panel as before.
 
 ### APP-54: HUD batch (APP-48 to APP-53; grows as each lands)
-From: APP-48 (86323a0), APP-49 (b271cb2). Tactical HUD on (Options > "Full-screen map (tactical HUD)"). Do on a phone in landscape, then portrait.
+From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2). Tactical HUD on (Options > "Full-screen map (tactical HUD)"). Do on a phone in landscape, then portrait.
 1. (APP-48) Start a match in 3D. Expect: every camera control sits at the upper left, right under the ☰ / turn row: first row 2D/3D, ⟲, the compass, ⟳; second row −, +, ⤢, ?. Nothing is left at the top right or bottom right.
 2. (APP-48) Tap 2D. Expect: the first row shows only the 3D button (no ⟲ ⟳ compass); the second row stays. Tap 3D to go back.
 3. (APP-48) Tap ⟲, ⟳, the compass, −, + and ⤢ in 3D. Expect: the view turns left and right, the compass returns to north, zoom in and out work, ⤢ frames the whole table. ? shows the ground legend and turns brass; tap again to hide it.
@@ -479,6 +479,11 @@ From: APP-48 (86323a0), APP-49 (b271cb2). Tactical HUD on (Options > "Full-scree
 12. (APP-49) Tap the strip. Expect: it stays and opens to the full roll card (with the calculation toggle); tap it again or ✕ to close it.
 13. (APP-49) Watch the camera follow a shot in 3D and in 2D. Expect: the shooter and target end up in the clear middle of the map, below the camera buttons and the odds bars, above the action bar and left of the rail, not under any of them.
 14. (APP-49) A roll with more than three steps (for example a shot that hits, wounds and rolls injuries, or a Blessing re-roll). Expect: at most three lines, then "+N more"; tapping shows all of them.
+15. (APP-51) Shoot or fight an enemy at normal speed. Expect: the strip's dice tumble ("= ?", no verdict, 🎲 instead of the result); the hit line lands at about 1 s as the shot or blow lands, the injury line at about 2 s, then the result pill pops; your attack takes about 2.6 s in all. The strip hides about 2.5 s after the dice land.
+16. (APP-51) Watch an attack that knocks a model Down or takes it Out of Action, in 3D and in 2D. Expect: the target is hit when the hit dice land but only falls (or plays its death) when the injury dice land; the "DOWN" / "OUT OF ACTION" label rises then too.
+17. (APP-51) Tap the strip while its dice are still rolling. Expect: the dice land at once with the real result; the model's animation carries on. A second tap opens the full roll card as before.
+18. (APP-51) Options > Animation speed Fast, then None. Expect: Fast rolls the dice for about 1 s; None shows the result at once. Options > "Dice animation" off: results show at once and your attacks are as short as before.
+19. (APP-51) A roll with no attack (a Dash or climb test, a Blood Marker roll) and an Undo. Expect: the loose roll tumbles for under a second; after Undo the rolls already made show settled, nothing rolls again. With the Classic layout (tactical HUD off) the newest roll rolls on top of the right panel, then becomes its card. Note how long your turn feels now (APP-39 lag numbers).
 
 ### APP-30 (A3): muzzle light and hit flash (2026-12-13)
 1. In 3D, let a model shoot: a short warm light flares at the shooter just before the shot lands (orange for flame weapons, green for gas; at the target for grenades and shells).

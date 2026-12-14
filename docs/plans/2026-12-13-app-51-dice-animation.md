@@ -46,3 +46,22 @@ Checks: PC app compile; engine tests for any engine piece; phone check APP-54 (r
 
 ## Proposed backlog item
 - **APP-51** [THREAD]: rolling dice for 2 s on the roll strip in step with the attack animation: `Fx.rollIds`, `FxTiming.DICE_MS`, impact and Down/Out on the dice settle times, own Strikes about 2.6 s at pace 1. Plan: `docs/plans/2026-12-13-app-51-dice-animation.md`.
+
+## Execution log
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T11:13:17-05:00 | 2026-12-14T11:38:00-05:00 | 25m | 5c135c2 | done |
+
+Started 2026-12-14T11:13:17-05:00 · Resolved 2026-12-14T11:38:00-05:00 · Elapsed 25m · Active 25m
+
+## Outcome (2026-12-14)
+- **Intent:** attacks no longer flash past: the dice roll for about 2 s on the roll strip while the attack plays, and the blow and the target's fall land when their dice do.
+- **Applied solution (5c135c2):**
+  - Engine (`play/`): `Fx.rollIds` (the rolls made since the previous animation; each roll goes with one animation at most) and `Fx.diceMs`; `FxTiming.DICE_MS` 2000, `REVEAL_MS` 600, `LOOSE_ROLL_MS` 800, `settleAt`, `diceMs`, `withDice`, `strikeBeats`. An attack or ACTION with dice lasts at least (2000 + 600) × pace: your own Strikes 2.6 s at pace 1 (were 1.3 to 1.5 s), the AI's 3.3 s unchanged; moves unchanged (a roll on the way rolls on its own). `InteractiveSession.diceAnimation` (off: old lengths, no beats).
+  - The timeline: `StrikeFx.hitAt` / `fallAt` (set by the session on the Fx's copy of the Strike) are the parts of the animation where the first and the last dice step settle. `FxPose.impactAt` returns `hitAt`, `FxPose.resultAt` the fall, `FxPose.warp` maps real time onto the weapon's own timeline so its wind-up spreads over the hit dice and its impact frame lands on the hit. So the 2D tokens, the 3D poses, the sprite rows (Down/death on the fall), the 2D strike effects (`drawStrikeFx` on the warped time, the result label on the fall) and APP-42's projectiles (`Projectiles` reads `impactAt`) all follow the dice.
+  - App: `DiceClock` / `DiceClocks` (`DiceUi.kt`): a roll's clock is fixed when it first shows: with the playing Fx from its start, a roll with no animation for 0.8 s × pace, a roll from an undo's replay (`ViewState.rollsSettled`, new) or with the option off settled. `RollStrip` tumbles random faces every 70 ms (rotation and a 2 dp hop) until each step lands, "= ?" and no verdict meanwhile, then the real faces, kept/dropped colours and the verdict; the outcome pill pops (1.2 → 1) when the last dice land. The HUD strip hides 2.5 s after the dice land; a tap while they roll lands them at once (it does not skip the model's animation). The Classic right panel shows the newest roll as the rolling strip on top, then as its card. Options > In a match > "Dice animation" (on by default; `Settings.diceAnimation`).
+- **Tests:** `DiceTimelineTest` (6: settle times, lengths with pace and with the option off, beats and warp, the target stands and keeps its old state until the injury dice, a whole game where every attack carries its own roll and lasts at least 2.6 s with impact and fall on the settle times, no roll shown twice, moves not slowed, the option off plays the same game with the old lengths). Quick suite 1365 tests and the slow classes green; app compile green.
+- **Differences from the plan:** the hit and fall times ride on the Strike's `StrikeFx` (copied per Fx) instead of a new parameter on `FxPose.impactAt`, so every reader (2D, 3D, sprites, projectiles) follows the dice without changing its call; the strip tap reveals without pinning (a second tap pins as before). APP-42's "landing on APP-51's dice timeline" and APP-13's "holding the dice until impact" came with it (finding APP-58).
+- **Left out:** nothing from the plan. APP-39's lag numbers should be re-read on the phone with the longer own attacks (plan risk; phone test).
+- **Phone test:** APP-54 (07), steps 15-19.
