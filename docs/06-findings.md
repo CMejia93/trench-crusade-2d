@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-59, BUILDER-21, SIM-23, RULES-6, MOVE-6, SCENARIOS-3, BUILD-14, TEST-5, DOCS-7.
+Next free: APP-59, BUILDER-21, SIM-23, RULES-6, MOVE-6, SCENARIOS-3, BUILD-15, TEST-5, DOCS-7.
 
 ## Findings
 - **APP-58** [TEAM] (APP-51, 5c135c2, `play/Projectiles.kt` and `FxPose.impactAt`): the dice timeline already moves APP-42's projectiles (they land at `FxPose.impactAt`, now the hit dice's settle time) and holds the dice until impact for APP-13's followed shot (the strip's dice land with the shell). APP-42's "landing on APP-51's dice timeline" and APP-13's "holding the dice until impact" may only need a phone check; trim their plans. Affects: APP-42, APP-13.
