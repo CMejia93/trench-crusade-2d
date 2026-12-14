@@ -114,7 +114,7 @@ object Variants {
             fixedKitOnly = SIPAHI,
             forbiddenKit = setOf("cloak-of-alamut", "wind-amulet"),
             grants = mapOf("*" to listOf("marksmanship-iron-wall", "siege-jezzail-teams"), "sultanate-sapper" to listOf("sappers-corps")),
-            notSimulated = listOf("Grand Cannon gun batteries and Unstoppable Object push", "Anqa Guard, Explosive Charges, Iron Wall Kalkan (Othismos)", "Banner of Desert Wind's LEADER Keyword (as with the Troop Flag)"),
+            notSimulated = listOf("Grand Cannon gun batteries and Unstoppable Object push", "Anqa Guard, Explosive Charges, Iron Wall Kalkan (Othismos)"),
         ),
         // ---- New Antioch (1.0.2 book, "Warband Variants")
         Variant("papal", "Papal States Intervention Force", "New Antioch",

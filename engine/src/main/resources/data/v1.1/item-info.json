@@ -2229,7 +2229,7 @@
    "lore": "",
    "rules": [
     {
-     "name": "Leap of Faith (not simulated)",
+     "name": "Leap of Faith",
      "text": "Add +1 DICE to Risky Success Roll whenever a model with Ragged Vestments Climbs, Jumps, or makes a Diving Charge, or takes a Dash ACTION, as long as the model does not have a Shield, or any Weapons with the HEAVY Keyword."
     }
    ]
@@ -2242,7 +2242,7 @@
    "lore": "In many places the afflicted are required to announce their presence and status by ringing bells. In a Procession of the Sacred Affliction warband, those who join have their bells gathered together and rung by a chosen member.",
    "rules": [
     {
-     "name": "Gathering Call (not simulated)",
+     "name": "Gathering Call",
      "text": "Add +1 DICE to Risky Success Rolls for friendly models that are taking a Dash ACTION and are within 4\" of one or more models with Bells of Warding or a Musical Instrument."
     }
    ]
@@ -2262,7 +2262,7 @@
    "lore": "A small box of either leather or sandalwood strapped to the Faithful's arm or head. It contains dried wafers of the blessed sores gleaned from those who bear the Sacred Affliction itself.",
    "rules": [
     {
-     "name": "Repudiation of Sin (not simulated)",
+     "name": "Repudiation of Sin",
      "text": "When a model with a Penitent's Phylactery makes a Melee Attack that targets a model with the HERETIC, THE COURT or BLACK GRAIL Keyword, place 1 extra BLOOD MARKER next to the target model after making the Injury Roll (even if the Injury Roll has No Effect)."
     }
    ]
@@ -2454,7 +2454,7 @@
    "lore": "Included in the cost of the Artillery Witch (Knights of Avarice, Heretic Legions p.16).",
    "rules": [
     {
-     "name": "Choking Gas (not simulated)",
+     "name": "Choking Gas",
      "text": "If a model hit by a Gas Bomb is not taken Out of Action, it staggers D3\" in a straight line, even if Down: away from the Artillery Witch (the target) or from the target point (models in the BLAST). It cannot Climb as part of this move."
     },
     {
@@ -2484,7 +2484,7 @@
    "lore": "",
    "rules": [
     {
-     "name": "Rune of Mammon (not simulated)",
+     "name": "Rune of Mammon",
      "text": "If the Injury Roll for an attack made with a Coin Hammer places 1 or more BLOOD MARKERS next to the target, place 1 BLESSING MARKER next to the model using the Coin Hammer."
     }
    ]
@@ -2543,7 +2543,7 @@
    "lore": "Raider boarding axes feature serrated blades to bite deep into hulls or rails.",
    "rules": [
     {
-     "name": "Boarding (not simulated)",
+     "name": "Boarding",
      "text": "Add +1 DICE to Risky Success Rolls for friendly models with this special rule that are attempting to Climb a sheer surface."
     }
    ]
@@ -2581,7 +2581,7 @@
    "lore": "The fiercest raiders style talismans made from sharks' teeth.",
    "rules": [
     {
-     "name": "Blood Frenzy (not simulated)",
+     "name": "Blood Frenzy",
      "text": "Once during a game: if any model within 1\" of the wearer has 1 or more BLOOD MARKERS, +1 DICE to its Melee Attacks for the rest of its Activation."
     }
    ]

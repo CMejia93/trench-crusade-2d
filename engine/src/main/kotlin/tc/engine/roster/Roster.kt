@@ -765,7 +765,7 @@ object Rosters {
         for ((note, who) in weaponNotes) warn("Weapon rules not simulated - $note (carried by ${who.joinToString()})")
         for (d in distinct) for (g in d.gear) {
             val rule = data.rules[g] ?: continue
-            if (rule.id in setOf("troop-flag", "unholy-trinket")) warn("${d.name}: ${rule.name} has no effect in the simulator")
+            if (rule.id == "unholy-trinket") warn("${d.name}: ${rule.name} has no effect in the simulator")
             else if ("UNMODELED" in rule.tags) warn("${d.name}: ${rule.name} is not simulated")
         }
         return out

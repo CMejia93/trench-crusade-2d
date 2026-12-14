@@ -739,7 +739,7 @@
   },
   "wrath-of-god": {
    "name": "Wrath of God",
-   "text": "Procession of the Sacred Affliction (p.11): up to 1 Lazarist Castigator, Leper-Pilgrim or Martyr Penitent, 15 ducats. The model has NEGATE FEAR, a 32mm base, cannot be Broken on the Wheel, and cannot have Ranged Weapons or Armour (it can have a Shield). BLOOD MARKERS are never placed next to it (not simulated)."
+   "text": "Procession of the Sacred Affliction (p.11): up to 1 Lazarist Castigator, Leper-Pilgrim or Martyr Penitent, 15 ducats. The model has NEGATE FEAR, a 32mm base, cannot be Broken on the Wheel, and cannot have Ranged Weapons or Armour (it can have a Shield). BLOOD MARKERS are never placed next to it."
   },
   "punishing-millstones": {
    "name": "Punishing Millstones",
@@ -751,7 +751,7 @@
   },
   "knightly-code": {
    "name": "Knightly Code",
-   "text": "When a Leper-Knight makes a Melee Attack that takes an enemy model Out of Action, you can remove 1 BLOOD MARKER from the Leper-Knight or a friendly model within 3\" of the Leper-Knight. If the enemy model had the ELITE Keyword, you can place 1 BLESSING MARKER beside the Leper-Knight instead of removing a BLOOD MARKER. (Knights of Saint Lazarus, Procession p.41; not simulated.)"
+   "text": "When a Leper-Knight makes a Melee Attack that takes an enemy model Out of Action, you can remove 1 BLOOD MARKER from the Leper-Knight or a friendly model within 3\" of the Leper-Knight. If the enemy model had the ELITE Keyword, you can place 1 BLESSING MARKER beside the Leper-Knight instead of removing a BLOOD MARKER. (Knights of Saint Lazarus, Procession p.41.)"
   },
   "flagellant-flock": {
    "name": "Flagellant Flock",
@@ -859,7 +859,7 @@
   },
   "leviathan-bell": {
    "name": "Leviathan Bell",
-   "text": "Drowned Chorister (p.25): for +10, no Risky Success Roll to Climb or Jump and no Injury Roll for a Fall. Not simulated."
+   "text": "Drowned Chorister (p.25): for +10, no Risky Success Roll to Climb or Jump and no Injury Roll for a Fall."
   },
   "infernal-mine": {
    "name": "Infernal Mine",
@@ -891,7 +891,7 @@
   },
   "chosen-sons": {
    "name": "Chosen Sons",
-   "text": "The Leviathan Shoal (p.38): the first time an Anointed Heretic Raider takes an enemy Out of Action with a Melee Attack, it gains TOUGH for the rest of the game (not simulated)."
+   "text": "The Leviathan Shoal (p.38): the first time an Anointed Heretic Raider takes an enemy Out of Action with a Melee Attack, it gains TOUGH for the rest of the game."
   },
   "shoal-chosen": {
    "name": "Only the Strong Survive (ELITE)",
