@@ -36,3 +36,13 @@ Two changes Christian pushed on 2026-12-14 already cut the engine side: a9fa639 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-14T12:53:27-05:00 | 2026-12-14T13:34:00-05:00 | 41m | 19b857a | done (Sonnet) |
+
+Started 2026-12-14T12:53:27-05:00 · Resolved 2026-12-14T13:34:00-05:00 · Elapsed 41m · Active 41m
+
+## Outcome (2026-12-14)
+- **Intent:** the app tests and the APK build no longer wait for the engine tests; the APK is still published only when both pass.
+- **Applied solution (19b857a):** `ci.yml` has three jobs: `tests` (unchanged), `app` ("App tests and APK", no `needs`: app tests, assemble, name the APK, internal artifact `apk-build-<sha>` for 1 day, file name passed as a job output) and `apk` ("Debug APK", `needs: [tests, app]`: downloads that artifact and uploads `trench-crusade-sim-debug-<sha>` for 30 days, same file name as before). Header comment updated. Doc line in 01 "CI check" updated.
+- **Checks:** green run 49353486227 (on 19b857a): "Quick tests" 17m 17s and "App tests and APK" 4m 19s side by side, "Debug APK" 7 s after both; total 17m 48s against 22m 30s for run #65 (this run's engine tests were not cached, since ci.yml was the changed file's run and the engine suite ran in full; an app-only push now takes about 4-5 minutes when the engine tests come from cache). Artifacts: `trench-crusade-sim-debug-<sha>` (23 MB) and `apk-build-<sha>`. Failing case: draft PR with `assertTrue(false)` (run 49357246001): "Quick tests" failed, "App tests and APK" passed, "Debug APK" skipped, no `trench-crusade-sim-debug-*` artifact; PR closed and branch deleted. `tools/get-apk.ps1` was not run (no APK needed on the PC); it matches `trench-crusade-sim-debug-*`, which `apk-build-*` does not.
+- **Left out:** splitting the engine suite across jobs; TEST-4, BUILD-13 (findings), as in the plan.
+- **Phone test:** none.
