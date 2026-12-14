@@ -1,5 +1,7 @@
 # BUILD-9: every APK that lands in build/apk/ also reaches Google Drive, latest + last 5 (plan)
 
+> Status (2026-12-14, DOCS-6): done (BUILD-9, de2e239) before `08-solved.md` existed; the write-up is in `docs/fixed-bugs.md`. Kept as history; nothing to run.
+
 Written against commit f91676b (2026-12-13, Team account). No code changed. Lane: BUILD (`tools/`, root `build.gradle.kts`; no game logic).
 Runs on the personal account: `[CODE]`, Claude Code on the PC, about 1 hour.
 

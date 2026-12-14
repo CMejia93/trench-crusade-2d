@@ -1,5 +1,7 @@
 # Models standing on sandbags, and moving through gaps they cannot fit (plan)
 
+> Status (2026-12-14, DOCS-6): done (MOVE-3, 0e7866b (SCENARIOS-2 phone check in 07)) before `08-solved.md` existed; the write-up is in `docs/fixed-bugs.md`. Kept as history; nothing to run.
+
 Written against commit 93d6698 (2026-12-12). No code changed. Lane: SIM (engine: `Geometry.kt`, `GameMovement.kt`), with SCENARIOS checks
 (maps, validator, golden tables). The app needs no change: it draws what the engine allows.
 

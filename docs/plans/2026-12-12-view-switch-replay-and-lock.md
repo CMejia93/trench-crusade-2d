@@ -1,5 +1,7 @@
 # 3D → 2D switch replays the last animation; lock the view switch while an action plays (plan)
 
+> Status (2026-12-14, DOCS-6): done (APP-18, 118c5f8) before `08-solved.md` existed; the write-up is in `docs/fixed-bugs.md`. Kept as history; nothing to run.
+
 Written against commit 93d6698 (2026-12-12). No code changed. Lane: APP (bug fix, `GameScreen.kt` and `Board.kt`; no engine change).
 Shares the "an action is playing" state with the 3D movement-area plan (`2026-12-12-3d-move-area-lag.md`): do them together or this one first.
 

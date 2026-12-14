@@ -38,5 +38,9 @@ Who does what: **T** = Team account (it owns 03/06 moves and plans since 2026-12
 | C9 | `03` history paragraphs | "Moved in from 06 (2026-12-13 ...)", "(2026-12-14 ...)" and the done half of "Queue order" are history. | Delete (git log keeps it). | T |
 | C10 | `08` location tags | Entries still call SIM-22, APP-57, BUILDER-17..19 "(finding)"; they are in 03 now. | Change to "(backlog)" when next written. | C |
 
-## Proposed backlog items
-- **DOCS-6** [CODE] (this plan; gate: Christian approves the 01 wording in A1 and B5): repo-doc fixes A1, A7, B5, C6, C7, C10. Team-account rows (A5, A6, B1, B2, C1-C5, C9) are done by the Team account when Christian says go; Christian's rows (A2-A4, B3, B4, C8) need his answer.
+## Outcome (2026-12-14)
+- **Intent:** one set of instructions with no contradictions, and a board with nothing finished or duplicated on it.
+- **Applied solution:** Christian asked the Team account to plan and run this task itself (2026-12-14), so every row was done in one docs-only commit, not via Claude Code: A1, B5, C6 (repo 01); A5, C9, B1, B2, C2, C4 (03: one "Order of execution", history paragraphs gone, SIM-20 folded into BUILD-1, APP-22 cut to the 45° snap, MOVE-4, MOVE-5, APP-46, APP-36, APP-37 added with Done / Left); C1, C2, C3 (06 emptied: APP-45 done, APP-47 into APP-28, the rest moved to 03); A6 (chain file notes); A7, C7 (02); B3, B4 (two 07 tests dropped), the APP-38 check renamed; C10 (08 tags); C5 (status line on seven old plans). DOCS-5 and DOCS-4 were closed by the same commit (08). DOCS-3 step d (the 01 ui-test note) is done here; DOCS-3 keeps its other steps. The MOVE-5 leftovers stay on its 03 line rather than becoming new findings, because the 2026-12-14 rule keeps planned work out of 06.
+- **Team project docs (A2, A3, A4, C8, C6 in 04):** `claude/01-conventions.md` and `claude/04-starter-prompts.md` are rewritten by the same task in the Team project, not in the repo.
+- **Left out:** none. The order for "Planned" items outside the chains (A5, point 5) is the Team account's reading of the old Queue order; Christian corrects it if wrong.
+- **Phone test:** none.

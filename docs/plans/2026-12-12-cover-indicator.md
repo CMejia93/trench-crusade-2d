@@ -1,5 +1,7 @@
 # Showing when a model is in cover, and a review of the cover rules (plan)
 
+> Status (2026-12-14, DOCS-6): done (APP-23, bbd3163 (APP-24 phone check in 07)) before `08-solved.md` existed; the write-up is in `docs/fixed-bugs.md`. Kept as history; nothing to run.
+
 Written against commit 93d6698 (2026-12-12). No code changed. Lanes: RULES (review, no change found needed), APP + a small engine API (`play/`).
 
 ## 1. Cover rules review (Rulebook V1.1, Markdown copy in `rules/`)

@@ -1,5 +1,7 @@
 # Landscape lobby: a layout made for a wide, short screen (plan)
 
+> Status (2026-12-14, DOCS-6): done (APP-16, 4a91921 (APP-17 phone check in 07)) before `08-solved.md` existed; the write-up is in `docs/fixed-bugs.md`. Kept as history; nothing to run.
+
 Written against commit 93d6698 (2026-12-12). No code changed. Lane: APP (UI only, no engine change).
 
 ## The problem (from the code)

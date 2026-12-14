@@ -1,5 +1,7 @@
 # 3D view: the movement area stays for a second or two after a move (plan)
 
+> Status (2026-12-14, DOCS-6): done (APP-25, 5bb5dc7) before `08-solved.md` existed; the write-up is in `docs/fixed-bugs.md`. Kept as history; nothing to run.
+
 Written against commit 93d6698 (2026-12-12). No code changed. Lane: APP, with a small `InteractiveSession` change (`play/`).
 Builds on the "action playing" state of `2026-12-12-view-switch-replay-and-lock.md` (APP-18); do that one first or in the same change.
 

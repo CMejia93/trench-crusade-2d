@@ -1,5 +1,7 @@
 # Quick match: pick a game size, everything else is rolled (plan)
 
+> Status (2026-12-14, DOCS-6): done (APP-14, 9417c57 (APP-15 phone check in 07)) before `08-solved.md` existed; the write-up is in `docs/fixed-bugs.md`. Kept as history; nothing to run.
+
 Written against commit 93d6698 (2026-12-12). No code changed. Lane: APP, with a small engine part (`play/`).
 
 ## The feature

@@ -55,12 +55,14 @@ One working tree at a time on the PC (01): run the steps in rank order. Steps 4 
 Each block is pasted as the first message of a new conversation inside this project, after the usual PC prep in 04 (commit your changes, double-click `check-watch.bat`). Conversation names carry the lane prefix.
 
 ### Step 1: `Docs: board hygiene (DOCS-5, DOCS-4)`
+> Done 2026-12-14 by DOCS-6 (Team account); see 08.
 Read the project docs 01-conventions.md, 02-audit-status.md and 03-backlog.md. Do the Session setup in 01-conventions.md. Task: bring 03, 06, 07 and 08 in line with the code, as plan section P0 (DOCS-5 and DOCS-4) of `docs/plans/2026-12-13-findings-batch-plans.md` says, (this chain's items are already in 03, moved by the Team account on 2026-12-13; move only what DOCS-5 and DOCS-4 find: MOVE-4, MOVE-5, APP-46, APP-47, APP-36 S5/S6, APP-37). Check each claim in the DOCS-5 table against `git log` and the code before writing it. Write APP-44 into 07 for APP-42 and APP-43. Add the two MOVE-5 leftovers to 06 as new findings. No code changes. Write 03, 06, 07 and 08 once, at the end. Report which IDs moved where.
 
 ### Step 2: `Rules: honest not-simulated labels (DOCS-3)`
 Read the project docs 01-conventions.md, 02-audit-status.md and 03-backlog.md. Do the Session setup in 01-conventions.md. Task: DOCS-3, plan section P0b. Add `NotSimulatedLabelsTest` first and let it list the stale labels (the Blood Frenzy entry in `item-info.json` is one); fix the labels and `docs/not-simulated-flags-v1.1.md`; drop `troop-flag` from the "has no effect" warning in `Roster.kt` (SIM-6 made it a LEADER for Morale) and re-read the `notSimulated` lists in `Variants.kt`. Run `git diff app/build.gradle.kts` and tell me what it shows before touching 01. Edit 01-conventions.md line 70 only after I agree to the wording in the plan. Quick suite and the slow classes, then commit and deliver. Write 02 and 03 once.
 
 ### Step 3: `Build: Python, calculator and CI (BUILD-11, BUILD-10, APP-41)`
+> BUILD-11 moved to `2026-12-14-findings-batch-2-chain.md` step 0 (Christian, 2026-12-14); this step keeps BUILD-10 and APP-41.
 Read the project docs 01-conventions.md and 03-backlog.md. Do the Session setup in 01-conventions.md. Task: plan section P1. I have installed Python on the PC (answer `python --version` first; if it is missing, stop and tell me). Regenerate `web/calculator.html` with `tools/build_calculator.py` and check that only the dead `fear` entry changes; add the drift check and the Robolectric jar cache to `.github/workflows/ci.yml`; fix the `gone` frame in `tools/sprites/run96.py` as the plan says and check it against `pit-locust.json`. Wait for the CI run with `gh` and fix a red one (BUILD-8). No game or UI logic. Write 03 once.
 
 ### Step 4: `SIM: Infection Markers removal (SIM-19 part 1)`

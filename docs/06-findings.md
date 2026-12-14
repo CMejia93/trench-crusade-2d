@@ -15,9 +15,4 @@ Add findings once, at the end of a task, with the other project docs (01-convent
 Next free: APP-58, BUILDER-21, SIM-23, RULES-6, MOVE-6, SCENARIOS-3, BUILD-13, TEST-3, DOCS-7.
 
 ## Findings
-- **SIM-20** [TEAM] (campaign) (PLAN-CHAIN, end of chain): rules that need a campaign mode and stay flagged: Tormentor Chains, Patrons (Followers of Saint Patrick, Followers of Saint Lazarus, Bank of Mammon), Battle Scar, Hallowed Anchorite, Quartermaster (BUILD-1 step 2), Specialist Force, Mammonite Trade Network, The Prince of Greed, Seek Exploration.
-- **APP-45** [CODE] (done 2026-12-13, see 08) (Christian, PLAN-CHAIN thread, 2026-12-13): in 3D your own moves are cut to a straight 300 ms glide after the 250 ms beat (through walls, too fast); FLYING pops onto walls. Plan: `docs/plans/2026-12-13-movement-and-screen-fixes.md`.
-- **MOVE-4** [THREAD] (Christian, same date): a base must stand on the level holding more than half of it (Rulebook p.15), not the level under its centre (the Sorcerer on ledges); scan for similar refusals. Plan: same file.
-- **MOVE-5** [THREAD] (Christian, same date): ladders and rugged walls that non-flying models climb with no Risky roll (Rulebook p.19). Plan: same file.
-- **APP-46** [CODE] (Christian, same date): rotate the 3D camera with a two-finger twist or two-thumb drag. Plan: same file.
-- **APP-47** [CODE] (Christian, same date): the tactical HUD (APP-28) is built only as an off-by-default preview, so the screen-space fix "took no effect"; turn it on by default, then APP-28 H3-H7. Plan: same file.
+(none open)

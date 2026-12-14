@@ -63,12 +63,6 @@ From: APP-14.
 6. Finish or concede the game. Expect: Game Over offers "Play again" as another quick match at the same size.
 7. Leave and reopen Quick match. Expect: the size you picked last time is selected.
 
-### APP-35 (part 2): Warband templates
-From: BUILDER-16, overnight run 2026-12-13.
-1. Open the Warband Builder and tap "Start from a template". Expect: 12 templates listed by faction.
-2. Pick one. Expect: it opens in the editor named "<name> (mine)".
-3. Go to the lobby and choose that warband. Expect: its card shows a "template" badge, the template's note and the book page.
-
 ## C. Warband Builder
 
 ### BUILDER-1: Kit that hides other kit
@@ -320,13 +314,6 @@ From: APP-27, APP-28 (H1 so far). Do in landscape, then portrait.
 2. Open the unit status panel. Expect: collapsed and expanded views both show the unit's state and markers.
 3. Repeat for each new HUD phase as it lands (this test grows with APP-28).
 
-### APP-35 (part 3): Tactical HUD preview
-From: APP-28 H1, overnight run 2026-12-13.
-1. Options > In a match > "Tactical HUD (preview)" on. Start a game. Expect: the map fills the screen, with a top bar showing ☰ and turn/VP.
-2. Tap ☰. Expect: the game panel opens; tap again, it shuts.
-3. Let your turn come and let the AI play. Expect: the panel opens by itself on your turn and shuts while the AI plays.
-4. Turn the option off. Expect: the usual layout.
-
 ### SIM-6: Troop Flag as a LEADER
 From: the SIM-6 commit.
 1. A warband whose only LEADER is lost, or with no LEADER-Keyword model, and a Troop Flag bearer: reach a Morale Check. Expect: the check shows +1 DICE while the bearer is not Down.
@@ -421,7 +408,7 @@ From: the APP-39 L1 commit.
 2. Repeat in 3D.
 3. (L2) In 2D, Dash 6". Expect: the token starts within about a quarter second of the tap and walks about a second; the shoot and charge targets appear while it walks; no Dash area is left behind. The AI's moves still play at their slower pace.
 
-### APP-36 (S0-S4): unit sprites on the 3D table (the APP-38 check)
+### APP-38: unit sprites on the 3D table (APP-36 S0-S4)
 From: the APP-36 commit.
 1. Play a Court warband (two Hell Knights, two Yoke Fiends, a Praetor, Wretched) in 3D. Expect: each Court model is a pixel-art figure that breathes, not the hooded placeholder; the two Hell Knights and the two Yoke Fiends look different; enemy models of other factions keep the placeholder.
 2. Move, Dash and Charge. Expect: the figure walks (faster on a Dash), charges with its own row, and faces the way it goes; turn the camera 180° and it faces the other way on screen.
