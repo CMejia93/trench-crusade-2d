@@ -20,9 +20,9 @@ Written against commit 5ea5428 (Team account, read in a clone of the PC bundle).
 2. **Check the mapping on history.** For the last 10 commits that added or changed a test together with main code, run the script on the main-code part of the diff and confirm it picks that test. Report hits and misses; fix the rules for any miss.
 3. **Docs.** One line under Commands in `CLAUDE.md` (`python tools/quicktest.py --run`: the tests for what changed, while working); one sentence in 01 "Tests" (needs Christian's OK): while working, `tools/quicktest.py`; before delivering, the full quick suite and the slow classes, as now. Watcher scripts (`check.bat`, `check-watch.bat`) do not change.
 
-**D1 for Christian: Python or Gradle.** Python fits the other tools but needs Python on the PC (BUILD-11, findings chain step 3, not done yet). The alternative is a Gradle property (`gradlew :engine:test -PchangedOnly`) that runs the same rules inside `engine/build.gradle.kts` with `providers.exec { git diff }`: no Python, but harder to read and test. Recommended: Python, after BUILD-11.
+**D1, decided (Christian, 2026-12-14): Python, after BUILD-11.** The options were: Python fits the other tools but needs Python on the PC (BUILD-11, findings chain step 3, not done yet). The alternative is a Gradle property (`gradlew :engine:test -PchangedOnly`) that runs the same rules inside `engine/build.gradle.kts` with `providers.exec { git diff }`: no Python, but harder to read and test. Python was chosen; BUILD-11 runs just before this item (chain step 0).
 
 **Size:** 1.5-2 h, `[CODE]` (PC: timing needs the real machine).
 
 ## Proposed backlog item
-- **BUILD-12** [CODE] (after BUILD-11, or D1 = Gradle): measure the slowest classes, `tools/quicktest.py` (changed files to test classes, full-suite fallback for core and data), check it on recent history, one CLAUDE.md line and one 01 sentence (OK needed). Plan: this file.
+- **BUILD-12** [CODE] (after BUILD-11; both ahead of the active chains): measure the slowest classes, `tools/quicktest.py` (changed files to test classes, full-suite fallback for core and data), check it on recent history, one CLAUDE.md line and one 01 sentence (OK needed). Plan: this file.

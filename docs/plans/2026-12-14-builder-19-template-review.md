@@ -22,7 +22,7 @@ Written against commit 5ea5428 (Team account, read in a clone of the PC bundle a
 
 **R5. The weak list.** Rerun the 21 weak templates (after R2 and R3) at 40 games, sides alternating. For each still at 25% or less, one row in the review doc: wins before and after, the cause class (list composition / AI play / rules not simulated in the list / faction-wide), and the action. Faction-wide lows (Procession, Naval Raiders, Trench Pilgrims) are most likely AI or simulation causes (rules flagged not simulated, AI not using a faction mechanic); each such cause becomes a 06 finding with the game seeds that show it, not a template tweak.
 
-**R6. Christian's review.** The finding says a person judges each template. Proposed instead: Christian reviews only the rows R5 leaves flagged plus a sample of one template per faction (about 15), using the review doc (list, note, wins). Gate: Christian agrees to the reduced review, or asks for all 183.
+**R6. Christian's review** (decided 2026-12-14): Christian reviews the 21 weak templates (the 0-1/10 rows of the BUILDER-20 report), after the R5 rerun, using the review doc (list, note, wins before and after, cause). Not all 183.
 
 ## Order, files, size
 - Waits for BUILDER-17 and BUILDER-18 (they change the warnings the workbench scores). Runs on the PC (long Gradle runs, `-PtestHeap=4g`).
@@ -30,4 +30,4 @@ Written against commit 5ea5428 (Team account, read in a clone of the PC bundle a
 - Size: R0-R2 half a day, R3-R5 one to two days with the runs, R6 Christian. `[THREAD]`.
 
 ## Proposed backlog item
-- **BUILDER-19** [THREAD] (after BUILDER-17 and -18; gate R6: reduced human review): template review: counts (R0), a side-alternating report with draws (R1), a workbench penalty for stripping a model's only melee weapon (R2), regenerate the affected subfactions (R3), Wrath and Greed Sin checks (R4), weak list rerun with causes as 06 findings (R5), Christian reviews the flagged rows (R6). Plan: this file.
+- **BUILDER-19** [THREAD] (after BUILDER-17 and -18; R6: Christian reviews the 21 weak templates): template review: counts (R0), a side-alternating report with draws (R1), a workbench penalty for stripping a model's only melee weapon (R2), regenerate the affected subfactions (R3), Wrath and Greed Sin checks (R4), weak list rerun with causes as 06 findings (R5), Christian reviews the 21 weak templates (R6). Plan: this file.
