@@ -58,7 +58,7 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
         "god-is-with-us" -> r("God is With Us! ACTION", true, "1 Blessing Marker next to ${if (self) "this model" else tn}", ends, "New Antioch (Trench Cleric), Prussia (Feldkaplan)")
         "treat" -> r("Treat ACTION", true, if (a.cmd == "stand") "$tn stands up" else "1 Blood Marker removed from ${if (self) "this model" else tn}", ends, "Rulebook p.41 (Medi-kit)",
             "Expert Medic" to (if ("expert-medic" in m.def.abilities) 2 else 0), "Holy Water of Lalibela" to (if (holyWater(m)) 1 else 0))
-        "arise-and-be-healed" -> r("Arise and be Healed! ACTION", true, "${if (self) "this model" else tn} stands up and loses up to D3 Blood Markers", ends, "New Antioch (Papal States, Éire, Abyssinia)",
+        "arise-and-be-healed" -> r("Arise and be Healed! ACTION", true, "${if (self) "this model" else tn} stands up and loses up to D3 Blood and/or Infection Markers", ends, "New Antioch (Papal States, Éire, Abyssinia)",
             "Holy Water of Lalibela" to (if (holyWater(m)) 1 else 0))
         "away-serpents" -> r("Away Serpents! ACTION", true, "$tn is taken Down", ends, "New Antioch (Éire Rangers)",
             "Target on a 40mm base or larger" to (if ((t?.def?.baseMm ?: 0) >= 40) -1 else 0))
@@ -71,13 +71,13 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
         "day-of-his-wrath" -> r("Day of His Wrath ACTION", true, "an IGNORE ARMOUR Injury Roll for $tn (+1 INJURY DICE on a Critical Success)", ends, "Trench Pilgrims (Cavalcade)")
         "loudspeakers" -> r("Loudspeakers ACTION", true, "friends within 8\" make a forced move of up to 3\" toward the nearest enemy they see", ends, "Trench Pilgrims (War Prophet)", "Loudspeakers" to 2)
         "ammunition-sacrament" -> r("Ammunition Sacrament ACTION", true, "${SACRAMENTS[a.cmd]} for $tn until the end of its next Activation", ends, "Mercenaries")
-        "gift-of-the-sacrament" -> r("Gift of the Sacrament ACTION", false, "1 Blood Marker removed from ${if (self) "this model" else tn} (3 on a Critical Success)", "nothing happens", "Procession")
+        "gift-of-the-sacrament" -> r("Gift of the Sacrament ACTION", false, "1 ${if ((t?.infection ?: 0) > 0) "Infection" else "Blood"} Marker removed from ${if (self) "this model" else tn} (3 on a Critical Success)", "nothing happens", "Procession")
         "laying-on-of-hands" -> r("Laying on of Hands ACTION", false, "1 Blood Marker removed from ${if (self) "this model" else tn} (3 on a Critical Success)", "nothing happens", "Trench Pilgrims (War Prophet)")
         "enforced-orthodoxy" -> r("Enforced Orthodoxy ACTION", true, "every friendly Down model within 8\" stands up", ends, "Trench Pilgrims (Castigator)", "Enforced Orthodoxy" to 1)
-        "school-of-medicine" -> r("School of Medicine ACTION", false, if (a.cmd == "stand") "$tn stands up" else "2 Blood Markers removed from ${if (self) "this model" else tn}", "nothing happens", "Sultanate p.22",
+        "school-of-medicine" -> r("School of Medicine ACTION", false, if (a.cmd == "stand") "$tn stands up" else "${if ((t?.infection ?: 0) > 0) "1 Infection Marker" else "2 Blood Markers"} removed from ${if (self) "this model" else tn}", "nothing happens", "Sultanate p.22",
             "School of Medicine" to 1)
         "elemental-change" -> r("Elemental Change ACTION", true, "the weapons' element becomes ${a.cmd}", ends, "Sultanate p.12")
-        "ilm-al-mizan" -> r("'Ilm al-Mizan ACTION", true, "$tn stands up and loses up to D3 Blood Markers", ends, "Sultanate p.8")
+        "ilm-al-mizan" -> r("'Ilm al-Mizan ACTION", true, "$tn stands up and loses up to D3 Blood and/or Infection Markers", ends, "Sultanate p.8")
         "torture" -> r("Torture ACTION (Melee Attack)", false, "$tn is taken Down (no Injury Roll) and this model gains 1 Sin Marker", "nothing happens", "Court p.9",
             "Melee stat" to (m.def.melee ?: 0), "Mutual Satisfaction" to (if ("mutual-satisfaction" in m.def.abilities) 2 else 0))
         "battering-ram" -> if (t == null) null else r("Living Battering Ram against $tn", false, "$tn is taken Down", "$tn stays standing", "Sultanate p.16",

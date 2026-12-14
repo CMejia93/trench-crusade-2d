@@ -177,6 +177,7 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
         }
     }
     // REGENERATE X (keyword) and a Sin Eater's regeneration while it has a devoured model.
+    // Rulebook p.27, REGENERATE: "remove up to X BLOOD MARKERS": never Infection Markers (Black Grail p.6, SIM-19).
     run {
         val kw = m.def.keywords.firstOrNull { it.startsWith("REGENERATE") }?.substringAfter(' ')?.toIntOrNull() ?: (if (m.devoured != null && "hunger-for-sin" in m.def.abilities) 1 else 0)
         // Jawed Bascinet, Ravening Jaws (Gluttony, p.35): REGENERATE 3 while within 1" of an enemy.

@@ -26,7 +26,7 @@ fun GameState.slothAura(t: ModelState) = saintsWith("soporific-smog").any { it.s
 internal fun GameState.envyBlocks(m: ModelState, t: ModelState) = saintsWith("maw-of-comparison").any { it.side != m.side && within(it, m, 6) } &&
     models.any { it.side == t.side && it.id != t.id && it.onTable && near(it, t) }
 /** Places Blessing Markers (a model never holds more than 6) and returns how many were placed. */
-/** Tabot, Virtuous Rewards (Abyssinia): each time a friendly ACTION removes Blood Markers from friends, every friendly model with a Tabot gets a Blessing Marker. */
+/** Tabot, Virtuous Rewards (Abyssinia, New Antioch p.15): each time a friendly ACTION removes Blood and/or Infection Markers from friends, every friendly model with a Tabot gets a Blessing Marker. */
 internal fun GameState.virtuousRewards(by: ModelState) {
     for (c in models.filter { it.side == by.side && it.onTable && it.alive && data.gearOf(it.def).any { g -> "TABOT" in g.tags } }) {
         addBlessing(c, 1); note("  Tabot (Virtuous Rewards): ${name(c)} gains a Blessing Marker")
@@ -252,6 +252,7 @@ internal fun GameState.procesionKill(a: ModelState, t: ModelState) {
     if ("knightly-code" !in a.def.abilities || !a.alive) return
     if ("ELITE" in t.def.keywords) { addBlessing(a); note("  Knightly Code: an ELITE foe falls; ${name(a)} gains a Blessing Marker (${a.blessing})"); return }
     val f = (models.filter { it.side == a.side && it.alive && it.onTable && it.blood > 0 && (it.id == a.id || within(it, a, 3)) && !presenceBlocks(it) }).maxByOrNull { it.blood } ?: return
+    // Procession p.41 says "1 BLOOD MARKER": never an Infection Marker (Black Grail p.6, SIM-19)
     f.blood--; note("  Knightly Code: 1 Blood Marker comes off ${name(f)} (${f.blood})")
 }
 
@@ -424,6 +425,53 @@ fun GameState.placeMarkers(t: ModelState, n: Int, by: ModelState?, infection: Bo
 fun GameState.addInfection(t: ModelState, n: Int) {
     if (n <= 0) return
     t.infection = minOf(6, t.infection + n); note("  ${name(t)} gains $n Infection Marker(s) (${t.infection})")
+}
+
+/** Which markers a removal rule may take (SIM-19). */
+enum class MarkerKinds {
+    /** Blood Markers only: "Rules that allow a BLOOD MARKER to be removed ... cannot be used to remove an INFECTION MARKER unless specifically noted" (Black Grail p.6). */
+    BLOOD,
+    /** "up to N BLOOD MARKERS and/or INFECTION MARKERS" (Arise and be Healed!, 'Ilm al-Mizan): any mix, Infection Markers first. */
+    MIX,
+    /** "N BLOOD or N INFECTION MARKERS" (Gift of the Sacrament, School of Medicine): one kind only, Infection when the model has any. */
+    ONE_KIND,
+}
+
+/** What a removal took off; `locked` says a marker lock kept Blood Markers on the model. */
+data class MarkersRemoved(val blood: Int, val infection: Int, val locked: Boolean = false) {
+    val total get() = blood + infection
+    /** "-2 Blood Markers, -1 Infection Marker", or "no markers". */
+    fun describe(): String = listOfNotNull(
+        blood.takeIf { it > 0 }?.let { "-$it Blood Marker${if (it > 1) "s" else ""}" },
+        infection.takeIf { it > 0 }?.let { "-$it Infection Marker${if (it > 1) "s" else ""}" },
+    ).joinToString(", ").ifEmpty { "no markers" }
+}
+
+/** True when a removal of `kinds` could take at least one marker off `t` (offers; a lock is reported when the ACTION resolves). */
+fun canLoseMarkers(t: ModelState, kinds: MarkerKinds) = t.blood > 0 || (kinds != MarkerKinds.BLOOD && t.infection > 0)
+
+/**
+ * Removes up to `n` markers of `kinds` from `t` (SIM-19) and returns what it removed. `infectionN` is the count for the Infection kind of a
+ * [MarkerKinds.ONE_KIND] rule that prints different numbers ("2 BLOOD MARKERS or 1 INFECTION MARKER", School of Medicine).
+ * A marker lock (`markerLock`: GOLEM, Disturbing Presence) stops Blood Markers only: both texts say "cannot remove BLOOD MARKERS".
+ * Infection Markers go first when the rule allows either kind: they grow every Activation (The Infection Spreads, Black Grail p.6).
+ */
+fun GameState.removeMarkers(t: ModelState, n: Int, kinds: MarkerKinds, infectionN: Int = n): MarkersRemoved {
+    val locked = markerLock(t) != null
+    val inf = when (kinds) {
+        MarkerKinds.BLOOD -> 0
+        MarkerKinds.MIX -> minOf(n, t.infection)
+        MarkerKinds.ONE_KIND -> minOf(infectionN, t.infection)
+    }
+    // Blood Markers the rule would take if no lock stood in the way
+    val wanted = when (kinds) {
+        MarkerKinds.BLOOD -> minOf(n, t.blood)
+        MarkerKinds.MIX -> minOf(n - inf, t.blood)
+        MarkerKinds.ONE_KIND -> if (inf > 0) 0 else minOf(n, t.blood)
+    }
+    val blood = if (locked) 0 else wanted
+    t.infection -= inf; t.blood -= blood
+    return MarkersRemoved(blood, inf, locked && wanted > 0)
 }
 
 fun GameState.addBlood(t: ModelState, n0: Int, by: ModelState? = null) {

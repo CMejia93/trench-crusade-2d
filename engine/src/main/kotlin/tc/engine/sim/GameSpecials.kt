@@ -77,7 +77,7 @@ fun GameState.castLabel(c: Action.Cast): String {
         FAITHFUL_SWITCH -> "Faithful Followers: switch to ${t!!.def.name}"
         "cloud-of-gas" -> "Shoot: Cloud of Gas (Gas Censer): every other model within 6\" is hit"
         "grind-to-dust" -> "Grind to Dust ACTION - ${t!!.def.name}"
-        "school-of-medicine" -> "School of Medicine ACTION - ${if (c.cmd == "stand") "stand up" else "remove 2 Blood Markers from"} ${if (t!!.id == active?.id) "self" else t.def.name}"
+        "school-of-medicine" -> "School of Medicine ACTION - ${if (c.cmd == "stand") "stand up" else if (t!!.infection > 0) "remove 1 Infection Marker from" else "remove 2 Blood Markers from"} ${if (t!!.id == active?.id) "self" else t.def.name}"
         else -> spell + (if (t != null) " on ${t.def.name}" else "")
     }
 }
@@ -210,7 +210,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if ("aim" in ab && !act.aimed) add("aim")
     if ("god-is-with-us" in ab) (alliesOf(m) + m).filter { it.status != Status.OUT && within(it, m, 6) && it.blessing < 6 }.forEach { add("god-is-with-us", it.id) }
     if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) alliesOf(m).filter { it.onTable && within(it, m, 12) && it.blessing < 6 }.forEach { add("speak-a-blessing", it.id) }
-    if ("arise-and-be-healed" in ab) (alliesOf(m) + m).filter { it.onTable && within(it, m, 3) && (it.blood > 0 || (it.status == Status.DOWN && it.id != m.id)) }.forEach { add("arise-and-be-healed", it.id) }
+    if ("arise-and-be-healed" in ab) (alliesOf(m) + m).filter { it.onTable && within(it, m, 3) && (canLoseMarkers(it, MarkerKinds.MIX) || (it.status == Status.DOWN && it.id != m.id)) }.forEach { add("arise-and-be-healed", it.id) }
     if ("away-serpents" in ab) enemiesOf(m).filter { it.onTable && it.status == Status.ACTIVE && within(it, m, 12) }.forEach { add("away-serpents", it.id) }
     if ("blessed-psalm" in ab && m.blessing > 0) alliesOf(m).filter { it.onTable && within(it, m, 6) && it.blessing < 6 }.forEach { add("blessed-psalm", it.id) }
     if ("hold-your-fire" in ab) enemiesOf(m).filter { !it.activated && sees(m, it) }.forEach { add("hold-your-fire", it.id) }
@@ -222,17 +222,17 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if ("fortify" in ab && !m.fortified) add("fortify")
     if ("living-battering-ram" in ab && act.charged && ramTargets(m).isNotEmpty()) add("battering-ram")
     if (data.gearOf(m.def).any { "WIND AMULET" in it.tags } && "wind-amulet" !in m.usedUp && !act.movedOrCharged && !act.dashed && !act.shot && !act.fought) add("wind-amulet")
-    // 'Ilm al-Mizan (Al-inbiq Kit): not within 1" of an enemy; a friendly ARTIFICIAL model within 6" in Line of Sight may stand up and lose Blood Markers.
+    // 'Ilm al-Mizan (Al-inbiq Kit, Sultanate p.8): not within 1" of an enemy; a friendly ARTIFICIAL model within 6" in Line of Sight may stand up and lose up to D3 Blood and/or Infection Markers.
     if (data.gearOf(m.def).any { "AL-INBIQ" in it.tags } && enemiesOf(m).none { it.onTable && near(it, m) })
-        for (f in alliesOf(m).filter { "ARTIFICIAL" in it.def.keywords && it.onTable && (it.blood > 0 || it.status == Status.DOWN) && within(it, m, 6) && sees(m, it) }) add("ilm-al-mizan", f.id)
-    // School of Medicine (Secrets of the House of Wisdom): a Success Roll with +1 DICE; 2 Blood Markers off, or a Down friend stands up, within 1".
+        for (f in alliesOf(m).filter { "ARTIFICIAL" in it.def.keywords && it.onTable && (canLoseMarkers(it, MarkerKinds.MIX) || it.status == Status.DOWN) && within(it, m, 6) && sees(m, it) }) add("ilm-al-mizan", f.id)
+    // School of Medicine (Secrets of the House of Wisdom, Sultanate p.22): a Success Roll with +1 DICE; 2 Blood Markers or 1 Infection Marker off, or a Down friend stands up, within 1".
     if (hasKit(m, "secret-medicine")) for (f in (alliesOf(m) + m).filter { it.onTable && near(it, m) }) {
-        if (f.blood > 0) add("school-of-medicine", f.id, "blood")
+        if (canLoseMarkers(f, MarkerKinds.ONE_KIND)) add("school-of-medicine", f.id, "blood")
         if (f.status == Status.DOWN && f.id != m.id) add("school-of-medicine", f.id, "stand")
     }
     // SIM-2, Trench Pilgrims: Laying on of Hands (War Prophet), Enforced Orthodoxy (Castigator), Detonate (Martyrdom Device)
-    // Gift of the Sacrament (Lazarist Prophet, Procession p.20): as Laying on of Hands (Blood Markers only until INFECTION MARKERS are simulated, SIM-13)
-    if ("gift-of-the-sacrament" in ab) (alliesOf(m) + m).filter { it.onTable && it.blood > 0 && within(it, m, 6) }.forEach { add("gift-of-the-sacrament", it.id) }
+    // Gift of the Sacrament (Lazarist Prophet, Procession p.20): as Laying on of Hands, but 1 BLOOD or 1 INFECTION MARKER (3 of one kind on a Critical Success)
+    if ("gift-of-the-sacrament" in ab) (alliesOf(m) + m).filter { it.onTable && canLoseMarkers(it, MarkerKinds.ONE_KIND) && within(it, m, 6) }.forEach { add("gift-of-the-sacrament", it.id) }
     if ("laying-on-of-hands" in ab && "day-of-his-wrath" !in ab) (alliesOf(m) + m).filter { it.onTable && it.blood > 0 && within(it, m, 6) }.forEach { add("laying-on-of-hands", it.id) }
     if ("enforced-orthodoxy" in ab && orthodoxyTargets(m).isNotEmpty()) add("enforced-orthodoxy")
     if ("loudspeakers" in ab && loudspeakerTargets(m).isNotEmpty()) add("loudspeakers")
@@ -411,13 +411,13 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "hold-your-fire" -> { forcedNext = a.targetId; endAct(EndReason.RULE, "Hold Your Fire!"); note("${name(m)}: Hold Your Fire! The opponent must activate ${name(t!!)} next") }
         "treat" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "TREAT")) {
             if (a.cmd == "stand") { t!!.status = Status.ACTIVE; note("${name(m)} stands ${name(t)} up") }
-            else if (presenceBlocks(t!!)) note("  ${markerLock(t)}: the Blood Marker cannot be removed from ${name(t)}")
-            else { val had = t.blood; t.blood = maxOf(0, t.blood - 1); note("${name(m)} treats ${name(t)}: -1 Blood Marker"); if (had > t.blood) virtuousRewards(m) }
+            else healed(m, t!!, removeMarkers(t, 1, MarkerKinds.BLOOD), "treats")
         } else endAct(EndReason.RISKY_FAILED, "TREAT")
         "arise-and-be-healed" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ARISE AND BE HEALED!")) {
             if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note("${name(m)} raises ${name(t)}: it stands up") }
-            if (presenceBlocks(t)) note("  ${markerLock(t)}: Markers cannot be removed from ${name(t)}")
-            else { val n = (rng.d6() + 1) / 2; val had = t.blood; t.blood = maxOf(0, t.blood - n); note("${name(m)} heals ${name(t)}: -${had - t.blood} Blood Marker(s)"); if (had > t.blood) virtuousRewards(m) }
+            // the D3 is rolled as before SIM-19 (always, unless a lock keeps every marker on), so seeded games keep their dice
+            if (presenceBlocks(t) && t.infection == 0) { if (t.blood > 0) note("  ${markerLock(t)}: the Blood Markers cannot be removed from ${name(t)}") }
+            else healed(m, t, removeMarkers(t, (rng.d6() + 1) / 2, MarkerKinds.MIX), "heals")
         } else endAct(EndReason.RISKY_FAILED, "ARISE AND BE HEALED!")
         "away-serpents" -> {
             t!!
@@ -477,7 +477,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "ilm-al-mizan" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ILM-AL-MIZAN")) {
             if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note("${name(m)}'s 'Ilm al-Mizan: ${name(t)} stands back up at no cost to its movement") }
             val n = (rng.d6() + 1) / 2
-            if (t.blood > 0) { if (presenceBlocks(t)) note("  ${markerLock(t)}: the Blood Markers cannot be removed from ${name(t)}") else { t.blood = maxOf(0, t.blood - n); note("${name(m)} restores ${name(t)}: -$n Blood Marker(s)") } }
+            if (t.markers > 0) healed(m, t, removeMarkers(t, n, MarkerKinds.MIX), "restores")
         } else endAct(EndReason.RISKY_FAILED, "ILM-AL-MIZAN")
         "laying-on-of-hands", "gift-of-the-sacrament" -> {
             val md = testDice(m, actionRoll(m, a)!!.net, false, "LAYING ON OF HANDS")
@@ -486,8 +486,8 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             emit("LAYING ON OF HANDS - ${t!!.def.name}", m, t, listOf(successStep("LAYING ON OF HANDS", md, rolled)), if (res == RollResult.FAILURE) "FAILED" else "HEALED", if (res == RollResult.FAILURE) Tone.BAD else Tone.GOOD)
             if (res != RollResult.FAILURE) {
                 val n = if (res == RollResult.CRITICAL) 3 else 1
-                if (presenceBlocks(t)) note("  ${markerLock(t)}: the Blood Markers cannot be removed from ${name(t)}")
-                else { val had = t.blood; t.blood = maxOf(0, t.blood - n); note("${name(m)} lays hands on ${name(t)}: -${had - t.blood} Blood Marker(s)"); if (had > t.blood) virtuousRewards(m) }
+                // Laying on of Hands (Trench Pilgrims) says BLOOD MARKER only; Gift of the Sacrament (Procession p.20) "BLOOD or INFECTION"
+                healed(m, t, removeMarkers(t, n, if (a.spell == "gift-of-the-sacrament") MarkerKinds.ONE_KIND else MarkerKinds.BLOOD), "lays hands on")
             }
         }
         "enforced-orthodoxy" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ENFORCED ORTHODOXY")) {
@@ -521,8 +521,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             emit("SCHOOL OF MEDICINE - ${t!!.def.name}", m, t, listOf(successStep("MEDICINE", md, rolled)), if (ok) "HEALED" else "FAILED", if (ok) Tone.GOOD else Tone.BAD)
             if (ok) {
                 if (a.cmd == "stand") { t.status = Status.ACTIVE; note("${name(m)}'s School of Medicine stands ${name(t)} up") }
-                else if (presenceBlocks(t)) note("  ${markerLock(t)}: the Blood Markers cannot be removed from ${name(t)}")
-                else { val had = t.blood; t.blood = maxOf(0, t.blood - 2); note("${name(m)}'s School of Medicine treats ${name(t)}: -2 Blood Markers"); if (had > t.blood) virtuousRewards(m) }
+                else healed(m, t, removeMarkers(t, 2, MarkerKinds.ONE_KIND, infectionN = 1), "treats (School of Medicine)")
             }
         }
         "elemental-change" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ELEMENTAL CHANGE")) { m.element = a.cmd; note("${name(m)} changes its element to ${a.cmd}") } else endAct(EndReason.RISKY_FAILED, "ELEMENTAL CHANGE")
@@ -813,3 +812,9 @@ private val BORROWABLE = setOf("aim", "god-is-with-us", "arise-and-be-healed", "
 fun GameState.freeSpellGain(m: ModelState): Int =
     (m.def.abilities + act.borrowed).filter { it !in m.spellsCast }.mapNotNull { castCosts[it]?.max() }.filter { it > spellBlood(m.side) }.maxOrNull() ?: 0
 private fun GameState.mockable(e: ModelState): Set<String> = e.def.abilities.filter { it in BORROWABLE || it in castCosts }.toSet()
+
+/** SIM-19: the log line of a marker-removal ACTION, the marker lock when it kept Blood Markers on, and Virtuous Rewards (Tabot) when anything came off. */
+private fun GameState.healed(m: ModelState, t: ModelState, r: MarkersRemoved, verb: String) {
+    if (r.locked) note("  ${markerLock(t)}: the Blood Markers cannot be removed from ${name(t)}")
+    if (r.total > 0) { note("${name(m)} $verb ${name(t)}: ${r.describe()}"); virtuousRewards(m) }
+}

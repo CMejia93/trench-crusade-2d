@@ -342,11 +342,13 @@ class HeuristicAi(val p: Personality) : Player {
                         "necrotic-gaze" -> if (t!!.side == m.side) continue else chance(g, m, a) * markerWorth(g, t) * maxOf(1, t.blood) * 1.2
                         "devour-the-guilty" -> if (t!!.side == m.side) continue else chance(g, m, a) * g.cost(t) * 0.45 * p.aggression
                         "god-is-with-us" -> chance(g, m, a) * g.cost(t!!) * 0.06
-                        "arise-and-be-healed" -> chance(g, m, a) * ((if (t!!.status == Status.DOWN) g.cost(t) * 0.3 else 0.0) + markerWorth(g, t) * minOf(2, maxOf(1, t.blood)))
+                        "arise-and-be-healed" -> chance(g, m, a) * ((if (t!!.status == Status.DOWN) g.cost(t) * 0.3 else 0.0) + markerWorth(g, t) * minOf(2, maxOf(1, t.markers)))
                         "away-serpents" -> chance(g, m, a) * g.cost(t!!) * 0.45 * p.aggression
                         "treat" -> chance(g, m, a) *
                             (if (a.cmd == "stand") g.cost(t!!) * 0.3 else markerWorth(g, t!!))
-                        "laying-on-of-hands", "gift-of-the-sacrament" -> chance(g, m, a) * markerWorth(g, t!!) * minOf(t.blood.toDouble(), 1.2)
+                        "laying-on-of-hands" -> chance(g, m, a) * markerWorth(g, t!!) * minOf(t.blood.toDouble(), 1.2)
+                        // SIM-19: Gift of the Sacrament also takes Infection Markers (Procession p.20)
+                        "gift-of-the-sacrament" -> chance(g, m, a) * markerWorth(g, t!!) * minOf(t.markers.toDouble(), 1.2)
                         "day-of-his-wrath" -> chance(g, m, a) * injuryValue(g, t!!, 0, 0, false, tc.engine.rules.Resolver.hasTough(g.data, t.def.key)) * p.aggression
                         "purifying-rite" -> if (t!!.blessing >= 2 || ("ELITE" in m.def.keywords && "ELITE" !in t.def.keywords)) continue else 0.5
                         "loudspeakers" -> chance(g, m, a) * g.loudspeakerTargets(m).sumOf { (f, e) -> if (g.apart(f, e) <= 4.0) g.cost(f) * 0.15 else g.cost(f) * 0.03 } * p.aggression
@@ -365,8 +367,8 @@ class HeuristicAi(val p: Personality) : Player {
                             if (gain - own <= 0.0) continue
                             (gain - own) * p.aggression
                         }
-                        "school-of-medicine" -> chance(g, m, a) * (if (a.cmd == "stand") g.cost(t!!) * 0.3 else markerWorth(g, t!!) * minOf(2, t!!.blood))
-                        "ilm-al-mizan" -> chance(g, m, a) * ((if (t!!.status == Status.DOWN) g.cost(t) * 0.3 else 0.0) + markerWorth(g, t) * minOf(2, maxOf(1, t.blood)))
+                        "school-of-medicine" -> chance(g, m, a) * (if (a.cmd == "stand") g.cost(t!!) * 0.3 else markerWorth(g, t!!) * (if (t.infection > 0) 1.5 else minOf(2, t.blood).toDouble()))
+                        "ilm-al-mizan" -> chance(g, m, a) * ((if (t!!.status == Status.DOWN) g.cost(t) * 0.3 else 0.0) + markerWorth(g, t) * minOf(2, maxOf(1, t.markers)))
                         else -> continue
                     }
                 }
