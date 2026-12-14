@@ -1,7 +1,7 @@
-# BUILD-8: on every push to main (and on pull requests), two jobs, one after the other:
+# BUILD-8, BUILD-14: on every push to main (and on pull requests), three jobs; the first two run side by side:
 #   tests  - a check that the generated calculator pages match the data (BUILD-11), then the quick engine suite (`:engine:test`, everything not tagged slow). A failing test turns the run red.
-#   apk    - only when the tests pass: the app's Robolectric smoke tests (BUILD-7), then a debug APK, uploaded as the artifact "trench-crusade-sim-debug-<commit>"
-#            (download it from the run's page). A failing test means no APK for that commit.
+#   app    - the app's Robolectric smoke tests (BUILD-7), then a debug APK, uploaded as the INTERNAL artifact "apk-build-<commit>" (1 day; not for the phone, the engine tests have not checked it).
+#   apk    - only when both tests and app pass: republishes that APK as "trench-crusade-sim-debug-<commit>" (download it from the run's page). A failing test means no APK for that commit.
 # Pushes that change only docs skip the run. The slow suite is in slow-tests.yml (manual).
 name: CI
 
@@ -55,11 +55,12 @@ jobs:
             engine/build/test-results/test/
           retention-days: 14
 
-  apk:
-    name: Debug APK
-    needs: tests
+  app:
+    name: App tests and APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      apk-name: ${{ steps.name.outputs.apk_name }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -76,12 +77,34 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug
       - name: Name the APK
+        id: name
         run: |
           mkdir -p out
           version="0.$(grep -oP "^appVersionMinor=\\K.*" gradle.properties || echo 2).$(git rev-list --count HEAD)"
-          cp app/build/outputs/apk/debug/*.apk "out/trench-crusade-sim-debug-${version}-${GITHUB_SHA::7}.apk"
+          name="trench-crusade-sim-debug-${version}-${GITHUB_SHA::7}.apk"
+          cp app/build/outputs/apk/debug/*.apk "out/${name}"
+          echo "apk_name=${name}" >> "$GITHUB_OUTPUT"
+      # BUILD-14: internal hand-off to the publish job; the name must not match trench-crusade-sim-debug-* (tools/get-apk.ps1)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: apk-build-${{ github.sha }}
+          path: out/*.apk
+          retention-days: 1
+
+  apk:
+    name: Debug APK
+    needs: [tests, app]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: apk-build-${{ github.sha }}
+          path: out
+      - name: Summary
+        run: |
           echo "### Debug APK" >> "$GITHUB_STEP_SUMMARY"
-          echo "trench-crusade-sim-debug-${version}-${GITHUB_SHA::7}.apk (version ${version}): download it under Artifacts below, unzip, install on the phone." >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ needs.app.outputs.apk-name }}: download it under Artifacts below, unzip, install on the phone." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
           name: trench-crusade-sim-debug-${{ github.sha }}
