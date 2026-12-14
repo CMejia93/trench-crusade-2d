@@ -71,6 +71,12 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
       # The runner image has the Android SDK and sets ANDROID_HOME, so settings.gradle.kts includes :app.
+      # BUILD-10: Robolectric downloads its android-all jars into ~/.m2 on every run; cache them (the key changes with the Robolectric version in app/build.gradle.kts)
+      - name: Cache Robolectric jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts') }}
       # BUILD-7: Robolectric tests of the app (screens compose without crashing, tile drawing); a failure means no APK
       - name: App smoke tests
         run: ./gradlew :app:testDebugUnitTest
