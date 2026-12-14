@@ -1,5 +1,6 @@
 package tc.engine.roster
 
+import org.junit.jupiter.api.Tag
 import tc.engine.data.GameData
 import tc.engine.dice.SeededRng
 import tc.engine.sim.*
@@ -19,11 +20,19 @@ class BareTest {
         assertTrue(data.totalCost(jan) < data.totalCost(data.models.getValue("janissary")))
         assertTrue(data.model(Rosters.bareKey(data, "jabirean-alchemist")).ammoOn.isEmpty())
     }
-    @Test fun bareGamesRun() {
-        for (f in listOf("Sultanate", "Court", "New Antioch", "Trench Pilgrims", "Procession", "Heretic Legions", "Heretic Naval Raiders", "Black Grail")) {
+    private val factions = listOf("Sultanate", "Court", "New Antioch", "Trench Pilgrims", "Procession", "Heretic Legions", "Heretic Naval Raiders", "Black Grail")
+
+    /** Quick sample (TEST-4): game 0 of every faction. Games 1 and 2 are the slow test below. */
+    @Test fun bareGamesRun() = playBare(0..0)
+
+    @Tag("slow")
+    @Test fun bareGamesRunMoreSeeds() = playBare(1..2)
+
+    private fun playBare(games: IntRange) {
+        for (f in factions) {
             val ids = data.models.values.filter { it.faction == f && "MERCENARY" !in it.keywords }.map { Rosters.bareKey(data, it.id) }
             val w = Warband(f, ids)
-            repeat(3) { i ->
+            for (i in games) {
                 val rng = SeededRng(77L + i)
                 val g = Simulator.newGame(data, cache, w, w, i % 2 == 0, rng, scenario = Scenario.IX, log = ArrayList())
                 Game(g, arrayOf(HeuristicAi(Personality.BALANCED), HeuristicAi(Personality.BALANCED))).play(rng) { s -> assertEquals(emptyList(), s.invariantViolations()) }

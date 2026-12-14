@@ -1,6 +1,7 @@
 package tc.engine.sim
 
 import java.io.File
+import org.junit.jupiter.api.Tag
 import tc.engine.dice.SeededRng
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -311,12 +312,18 @@ class MapPickerTest {
         }
     }
 
-    @Test fun aGameCanBePlayedOnEveryFittingMap() {
+    /** Quick sample (TEST-4): every map once, with its first fitting scenario. The full map x scenario set is the slow test below. */
+    @Test fun aGameCanBePlayedOnEveryFittingMap() = playOnMaps(firstScenarioOnly = true)
+
+    @Tag("slow")
+    @Test fun aGameCanBePlayedOnEveryFittingMapAndScenario() = playOnMaps(firstScenarioOnly = false)
+
+    private fun playOnMaps(firstScenarioOnly: Boolean) {
         val data = tc.engine.data.GameData.loadBundled()
         val cache = tc.engine.sim.OddsCache(data)
         val a = Warband("a", listOf("yuzbasi", "janissary", "azeb-skirmisher"))
         val b = Warband("b", listOf("brazen-bull", "azeb-skirmisher", "lion-of-jabir"))
-        for (l in Maps.all) for (sc in Scenario.all.filter { it.misfit(l) == null }) {
+        for (l in Maps.all) for (sc in Scenario.all.filter { it.misfit(l) == null }.let { if (firstScenarioOnly) it.take(1) else it }) {
             val rng = SeededRng(l.id.hashCode().toLong() + sc.id.hashCode())
             val g = Simulator.newGame(data, cache, a, b, true, rng, scenario = sc.withMap(l))
             Game(g, arrayOf(HeuristicAi(Personality.BALANCED), HeuristicAi(Personality.BALANCED))).play(rng) { s -> assertEquals(emptyList(), s.invariantViolations()) }

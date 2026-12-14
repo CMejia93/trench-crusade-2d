@@ -1,5 +1,6 @@
 package tc.engine.play
 
+import org.junit.jupiter.api.Tag
 import tc.engine.data.GameData
 import tc.engine.sim.Action
 import tc.engine.sim.Scenario
@@ -7,6 +8,7 @@ import tc.engine.sim.Warband
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -18,15 +20,37 @@ class HumanMoveStressTest {
         listOf("lieutenant", "yeoman", "shock-trooper", "mech-infantry"),
     )
 
+    /** Quick sample (TEST-4): one scenario, one side, the three warband sets (3 games). The full matrix is the slow test below. */
     @Test fun `every offered cell has a route and every move is accepted`() {
+        val (problems, moves) = play(listOf(Scenario.SKIRMISH), listOf(0))
+        assertTrue(problems.isEmpty(), problems.take(10).toString())
+        // 3 games reach this comfortably (lower than the full matrix's 20, which has 24 games)
+        assertTrue(moves > 5)
+    }
+
+    /** The full matrix: 4 scenarios x 2 sides x 3 sets = 24 games. */
+    @Tag("slow")
+    @Test fun `every offered cell has a route and every move is accepted in every scenario and side`() {
+        val (problems, moves) = play(listOf(Scenario.SKIRMISH, Scenario.I, Scenario.IX, Scenario.XII), listOf(0, 1))
+        assertTrue(problems.isEmpty(), problems.take(10).toString())
+        assertTrue(moves > 20)
+    }
+
+    /**
+     * TEST-5: a game fails when no prompt has arrived for [STALL_SECONDS] (a stuck game), or when it passes
+     * [GAME_SECONDS] in total (a real hang). A slow machine slows the test down instead of failing it.
+     */
+    private fun play(scenarios: List<Scenario>, sides: List<Int>): Pair<List<String>, Int> {
         val problems = java.util.concurrent.CopyOnWriteArrayList<String>()
         val moves = AtomicInteger()
-        for (sc in listOf(Scenario.SKIRMISH, Scenario.I, Scenario.IX, Scenario.XII)) for (side in 0..1) for ((i, a) in sets.withIndex()) {
+        for (sc in scenarios) for (side in sides) for ((i, a) in sets.withIndex()) {
             val b = sets[(i + 1) % sets.size]
             val s = InteractiveSession(data, Warband("me", a), Warband("ai", b), sc, 11L + i, side, manualDeploy = false).noPause()
             val done = CountDownLatch(1); val prompts = AtomicInteger()
+            val lastPrompt = AtomicLong(System.nanoTime())
             val rnd = java.util.Random(5)
             s.listener = { p ->
+                lastPrompt.set(System.nanoTime())
                 if (prompts.incrementAndGet() > 60) done.countDown()
                 when (p) {
                     is Prompt.PickModel -> s.chooseModel(p.candidates[rnd.nextInt(p.candidates.size)])
@@ -45,10 +69,25 @@ class HumanMoveStressTest {
                     else -> {}
                 }
             }
-            s.start(); val fin = done.await(20, TimeUnit.SECONDS); s.stop(); if (!fin) problems += "stalled ${sc.id}/$side/$i at ${s.prompt::class.simpleName} after ${prompts.get()} prompts"
+            val startedAt = System.nanoTime()
+            s.start()
+            var fin = false; var idleS = 0L; var totalS = 0L
+            while (!fin) {
+                fin = done.await(1, TimeUnit.SECONDS)
+                if (fin) break
+                val now = System.nanoTime()
+                idleS = TimeUnit.NANOSECONDS.toSeconds(now - lastPrompt.get()); totalS = TimeUnit.NANOSECONDS.toSeconds(now - startedAt)
+                if (idleS >= STALL_SECONDS || totalS >= GAME_SECONDS) break
+            }
+            s.stop()
+            if (!fin) problems += "stalled ${sc.id}/$side/$i at ${s.prompt::class.simpleName} after ${prompts.get()} prompts (${idleS} s without a prompt, ${totalS} s in total)"
         }
         println("moves tried: ${moves.get()}; problems: ${problems.take(10)}")
-        assertTrue(problems.isEmpty(), problems.take(10).toString())
-        assertTrue(moves.get() > 20)
+        return problems.toList() to moves.get()
+    }
+
+    private companion object {
+        const val STALL_SECONDS = 15L
+        const val GAME_SECONDS = 120L
     }
 }

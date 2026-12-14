@@ -1,5 +1,6 @@
 package tc.engine.sim
 
+import org.junit.jupiter.api.Tag
 import tc.engine.data.WeaponDef
 import tc.engine.dice.ScriptedRng
 import tc.engine.dice.SeededRng
@@ -98,7 +99,7 @@ class SkirmisherTest {
         assertFalse(even.willEvade(even.models[0], even.models[1]))
     }
 
-    @Test fun `the charge odds shown to players and AI match what happens`() {
+    @Test fun `the charge odds shown to players and AI are exact`() {
         val g = duel().activate(0)
         val plan = g.chargePlan(g.models[0], g.models[1])!!
         assertEquals(1.0, g.chargeChance(g.models[0], plan), 1e-9)
@@ -106,6 +107,14 @@ class SkirmisherTest {
         val odds = g.chargeOdds(g.models[0], g.models[1], plan)
         assertEquals(5.0 / 6.0, odds, 1e-9)
         assertEquals(Pos(10, 10), g.models[1].pos, "working out the odds moves nobody")
+    }
+
+    /** The 1000-seed sampling loop (TEST-4: slow); the exact checks above stay quick. */
+    @Tag("slow")
+    @Test fun `the charge odds shown to players and AI match what happens`() {
+        val g = duel().activate(0)
+        val plan = g.chargePlan(g.models[0], g.models[1])!!
+        val odds = g.chargeOdds(g.models[0], g.models[1], plan)
         val n = 1000
         var reached = 0
         for (seed in 1..n) {

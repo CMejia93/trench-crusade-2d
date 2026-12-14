@@ -36,7 +36,7 @@ node tools/test_engine_js.cjs                 # check web/engine.js against the 
 - Gradle 8.14.3 / Kotlin 2.2.20 need JDK 17-24 (JDK 25 fails immediately). Never run two Gradle builds at once; send output to a file and read results with `testsum.py`, not the console.
 - Run the app compile only when `app/` changed or an engine API it calls changed; for data/engine-only work the engine tests are the check.
 - `check.bat` / `check-watch.bat` are a fixed-command watcher used by remote agents (request file `check-request.txt`). Never edit them to run other commands.
-- Before a commit: quick suite plus the slow classes (`:engine:testAll --tests '*CourtSinTest' --tests '*.SimTest' --tests '*CourtTest' --tests '*AntiochTest' --tests '*FullGameStressTest' --tests '*ScenarioTest'`).
+- Before a commit: quick suite plus the slow classes (`:engine:testAll --tests '*CourtSinTest' --tests '*.SimTest' --tests '*CourtTest' --tests '*AntiochTest' --tests '*FullGameStressTest' --tests '*ScenarioTest' --tests '*HumanMoveStressTest' --tests '*BareTest' --tests '*SkirmisherTest' --tests '*MapPickerTest'`; the last four classes mix a quick sample and a slow full set, TEST-4).
 
 ## Helper tools (use instead of raw search/reading big files)
 
