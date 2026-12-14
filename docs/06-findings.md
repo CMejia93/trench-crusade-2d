@@ -13,7 +13,8 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-58, BUILDER-21, SIM-23, RULES-6, MOVE-6, SCENARIOS-3, BUILD-13, TEST-4, DOCS-7.
+Next free: APP-58, BUILDER-21, SIM-23, RULES-6, MOVE-6, SCENARIOS-3, BUILD-13, TEST-5, DOCS-7.
 
 ## Findings
 - **TEST-3** [CODE] (BUILD-11, `tools/test_engine_js.cjs` line 27): the JS engine check expects `lion-of-jabir` 85 and `azeb-skirmisher` 40, but the data and `GameDataTest` say 75 and 35, so 2 of 35 checks fail at 97e6353. Update the two costs (and consider running the script in CI).
+- **TEST-4** [CODE] (BUILD-12 step 0, quick suite on the PC 2026-12-14): five quick classes take 614 of the suite's 1249 summed seconds (BareTest 174 s, SkirmisherTest 150 s, HumanMoveStressTest 105 s, MapPickerTest 101 s, BuilderOptionsTest 84 s), and `tools/quicktest.py` falls back to the full suite for 8 of the last 10 sim commits. Tag the whole-game parts of the first four slow (or split them), keeping BuilderOptionsTest (an invariant) quick; Team decides what CI must still cover.

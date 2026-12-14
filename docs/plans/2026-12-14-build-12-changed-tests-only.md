@@ -26,3 +26,20 @@ Written against commit 5ea5428 (Team account, read in a clone of the PC bundle).
 
 ## Proposed backlog item
 - **BUILD-12** [CODE] (after BUILD-11; both ahead of the active chains): measure the slowest classes, `tools/quicktest.py` (changed files to test classes, full-suite fallback for core and data), check it on recent history, one CLAUDE.md line and one 01 sentence (OK needed). Plan: this file.
+
+## Execution log
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T08:28:17-05:00 | 2026-12-14T09:02:21-05:00 | 34m | 20611b6 | done |
+
+Started 2026-12-14T08:28:17-05:00 · Resolved 2026-12-14T09:02:21-05:00 · Elapsed 34m · Active 34m
+
+## Outcome (2026-12-14)
+- **Intent:** a quick check while working that runs only the tests for what changed, instead of the whole 3-4 minute quick suite; the full suite stays the gate before delivering and in CI.
+- **Applied solution (20611b6):** `tools/quicktest.py` with the plan's rules (no tests for docs/tools/web; the full quick suite for build files, resources, `GameData.kt`, `Defs.kt`, `GameState.kt`, `dice/`, `Resolver.kt`; otherwise changed test classes plus the classes naming a top-level declaration of a changed file, the three roster invariants for `roster/`, full suite above 40 classes; an app compile note for `app/`). Additions: a class whose tests are all tagged slow goes to `:engine:testAll` in the same command; `--commit SHA` replays a past commit (used for step 2); `--run` writes `engine/build/quicktest.log` and runs `testsum.py` on the tasks it ran. One line in `CLAUDE.md` (Commands) and the approved sentence in 01 (Essentials, Tests).
+- **Step 0 (measure):** quick suite on the PC 10m 24s wall in a fresh worktree (compile included), 183 classes, 1249 s summed; the top 5 classes take 614 s (BareTest 174, SkirmisherTest 150, HumanMoveStressTest 105, MapPickerTest 101, BuilderOptionsTest 84), the top 10 897 s.
+- **Step 2 (history):** the last 10 commits with a test and main code: 0 misses. 8 of the 10 fall back to the full quick suite (the commit touches `GameState.kt` or data, or its files are named by over 40 test classes); 6433883 picks 1 class, be3108f 32. An experiment that kept only the declarations around the changed lines still picked about 63 classes on average over 20 commits, with 2 misses, so it was not adopted. The script saves most for leaf files (`play/`, single features); for sim changes the bigger win is the slow classes: TEST-4 (finding).
+- **Tests:** no engine code changed; the quick suite and slow classes passed on this engine code in BUILD-11 (1459 tests, 0 failed); `--run` checked on a probe change (ProjectilesTest, 0 failed); CI run 49298684264 green.
+- **Left out:** tagging or splitting the slowest quick classes (step 0 suggests it): TEST-4 (finding).
+- **Phone test:** none.
