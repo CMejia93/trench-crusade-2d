@@ -40,7 +40,7 @@ jobs:
           git diff --exit-code -- web/calculator.html app/src/main/assets/calculator.html \
             || { echo "::error::run tools/build_calculator.py and commit web/calculator.html and app/src/main/assets/calculator.html"; exit 1; }
       - name: Quick engine suite
-        run: ./gradlew :engine:test --continue
+        run: ./gradlew :engine:test --continue -PtestForks=2
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
