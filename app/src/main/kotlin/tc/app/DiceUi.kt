@@ -7,6 +7,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -137,9 +144,17 @@ internal fun InjuryScale(modifier: Modifier = Modifier) {
  * 14 dp dice, the total, the verdict), at most [STRIP_STEPS] lines. A tap on it shows the full [RollCard].
  */
 @Composable
-internal fun RollStrip(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, modifier: Modifier = Modifier) {
+internal fun RollStrip(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, modifier: Modifier = Modifier, clock: DiceClock? = null) {
     val color = toneColor(e.tone)
     val shape = RoundedCornerShape(4.dp)
+    // APP-51: while the dice roll the strip redraws each frame from the clock; the state lives here, nowhere else
+    val now = diceNow(clock)
+    val n = e.steps.size
+    fun settled(i: Int) = clock == null || clock.settled(i, n, now)
+    val allSettled = clock == null || clock.settled(n - 1, n, now)
+    // the outcome pill pops (1.2 to 1) as the last dice land
+    val pop = if (clock == null || clock.revealed || clock.diceMs <= 0) 1f
+        else 1f + 0.2f * (1f - ((now - clock.end()).toFloat() / POP_MS).coerceIn(0f, 1f))
     Column(
         modifier.clip(shape).background(P.slate, shape).border(1.dp, color, shape).padding(horizontal = 6.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -152,20 +167,89 @@ internal fun RollStrip(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewStat
                 TokenBadge(it.glyph.toString(), it.mine, 16.dp)
             }
             Text(e.title, color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Pill(e.outcome, color, filled = true)
+            if (allSettled) Box(Modifier.graphicsLayer { scaleX = pop; scaleY = pop }) { Pill(e.outcome, color, filled = true) }
+            else Text("🎲", fontSize = 12.sp)
         }
-        for (st in e.steps.take(STRIP_STEPS)) {
+        e.steps.take(STRIP_STEPS).forEachIndexed { si, st ->
+            val landed = settled(si)
             Row(Modifier.height(STRIP_LINE), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(st.label, color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 64.dp))
-                st.dice.take(STRIP_DICE).forEachIndexed { i, d -> DieIcon(d, 14.dp, faded = !st.kept.getOrElse(i) { true }) }
+                st.dice.take(STRIP_DICE).forEachIndexed { i, d ->
+                    if (landed) DieIcon(d, 14.dp, faded = !st.kept.getOrElse(i) { true })
+                    else {
+                        // a tumbling die: a new random face every TUMBLE_MS, turning and hopping a little
+                        val tick = (now / TUMBLE_MS).toInt()
+                        val face = 1 + Math.floorMod((tick * 7919 + i * 104729 + si * 31 + e.id * 13) xor (tick ushr 3), 6)
+                        val k = (now % TUMBLE_MS).toFloat() / TUMBLE_MS
+                        Box(Modifier.graphicsLayer {
+                            rotationZ = (if ((i + si) % 2 == 0) 1f else -1f) * (k * 90f - 45f)
+                            translationY = -kotlin.math.sin(k * Math.PI).toFloat() * 2.dp.toPx()
+                        }) { DieIcon(face, 14.dp) }
+                    }
+                }
                 if (st.dice.size > STRIP_DICE) Text("…", color = P.ash, fontSize = 10.sp)
-                Text("= ${st.total}", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                Text(st.verdict, color = toneColor(st.tone), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                Text(if (landed) "= ${st.total}" else "= ?", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                Text(if (landed) st.verdict else "", color = toneColor(st.tone), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
             }
         }
         if (e.steps.size > STRIP_STEPS) Text("+${e.steps.size - STRIP_STEPS} more", color = P.muted, fontSize = 9.sp)
     }
+}
+
+/** APP-51: a rolling die shows a new face this often (ms), and the outcome pill pops for [POP_MS] once the dice have landed. */
+internal const val TUMBLE_MS = 70L
+internal const val POP_MS = 220f
+
+/**
+ * APP-51 (docs/plans/2026-12-13-app-51-dice-animation.md): when one roll's dice roll on screen: from [start] (uptime ms) for [diceMs], step `i`
+ * of `n` landing at [tc.engine.play.FxTiming.settleAt]. A tap ([revealed]) lands them all at once. [diceMs] 0: shown settled.
+ */
+@Stable
+internal class DiceClock(val start: Long, val diceMs: Int) {
+    var revealed by mutableStateOf(false)
+    fun end(): Long = start + diceMs
+    fun settled(step: Int, steps: Int, now: Long): Boolean =
+        revealed || diceMs <= 0 || steps <= 0 || now >= start + (tc.engine.play.FxTiming.settleAt(step, steps) * diceMs).toLong()
+    fun rolling(now: Long): Boolean = !revealed && diceMs > 0 && now < end()
+    /** How long until the last dice land (0 when they have). */
+    fun left(now: Long): Long = if (revealed) 0 else (end() - now).coerceAtLeast(0)
+}
+
+/**
+ * APP-51: the clocks of one match's rolls, by roll id, fixed the first time a roll is seen: a roll that goes with the animation playing
+ * ([tc.engine.play.Fx.rollIds]) rolls with it from its start; any other new roll (a test at a prompt, a Blood Marker roll) rolls for
+ * [tc.engine.play.FxTiming.LOOSE_ROLL_MS]; rolls made during an undo's replay ([tc.engine.play.ViewState.rollsSettled]) and with the dice
+ * animation off show settled.
+ */
+internal class DiceClocks {
+    private val clocks = HashMap<Int, DiceClock>()
+    fun see(view: tc.engine.play.ViewState, fx: tc.engine.play.Fx?, fxStart: Long?) { view.rolls.forEach { of(it, view, fx, fxStart) } }
+    fun of(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, fx: tc.engine.play.Fx?, fxStart: Long?): DiceClock = clocks.getOrPut(e.id) {
+        val now = android.os.SystemClock.uptimeMillis()
+        when {
+            fx != null && fxStart != null && e.id in fx.rollIds -> DiceClock(fxStart, fx.diceMs)
+            !Settings.diceAnimation || e.id <= view.rollsSettled || e.steps.isEmpty() -> DiceClock(now, 0)
+            else -> DiceClock(now, (tc.engine.play.FxTiming.LOOSE_ROLL_MS * Settings.pace).toInt())
+        }
+    }
+    /** The clock already fixed for [e], if any. */
+    operator fun get(e: tc.engine.sim.RollEvent): DiceClock? = clocks[e.id]
+}
+
+/** The time the strip draws at: the frame clock while [clock]'s dice roll or its pill pops, then fixed. */
+@Composable
+internal fun diceNow(clock: DiceClock?): Long {
+    if (clock == null || clock.diceMs <= 0) return Long.MAX_VALUE / 2
+    val t = remember(clock) { mutableStateOf(android.os.SystemClock.uptimeMillis()) }
+    LaunchedEffect(clock, clock.revealed) {
+        while (!clock.revealed && t.value < clock.end() + POP_MS.toLong()) {
+            androidx.compose.runtime.withFrameMillis { }
+            t.value = android.os.SystemClock.uptimeMillis()
+        }
+        t.value = maxOf(t.value, clock.end() + POP_MS.toLong())
+    }
+    return t.value
 }
 
 /** Step lines the strip shows before "+N more", and dice per line before "…". */

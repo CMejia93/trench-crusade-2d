@@ -70,6 +70,7 @@ fun OptionsScreen(onBack: () -> Unit) {
     var bloodAsk by remember { mutableStateOf(Settings.askBloodOnTests) }
     var evadeAsk by remember { mutableStateOf(Settings.askEvade) }
     var timingsShow by remember { mutableStateOf(Settings.showTimings) }
+    var diceRoll by remember { mutableStateOf(Settings.diceAnimation) }
     var suffering by remember { mutableStateOf(Settings.suffering) }
     var awake by remember { mutableStateOf(Settings.keepAwake) }
     var immersive by remember { mutableStateOf(Settings.immersive) }
@@ -89,6 +90,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             ChoiceRow("Animation speed", "How long moves, attacks and the opponent's actions are shown. You can still change it during a match.") {
                 listOf("Normal" to 1.0, "Fast" to 0.5, "None" to 0.0).forEach { (l, v) -> Chip(l, pace == v, { pace = v; Settings.setPace(v) }) }
             }
+            SwitchRow("Dice animation", "An attack's dice roll on the roll strip while it plays: the blow lands when the hit dice settle and the target falls with the injury dice. A tap on the strip shows the result at once. Off: the result shows at once and your attacks are shorter.", diceRoll) { diceRoll = it; Settings.setDiceAnimation(it) }
             ChoiceRow("Follow the shot", "In 3D, after you fire at a point, the camera follows the shell to where it lands, then comes back. A tap skips it.") {
                 listOf("Always" to 2, "From Eye view" to 1, "Off" to 0).forEach { (l, v) -> Chip(l, followShotPick == v, { followShotPick = v; Settings.setFollowShot(v) }) }
             }
@@ -138,7 +140,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             }
             TacticalButton("Reset all options", {
                 Settings.resetAll(ctx)
-                pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; timingsShow = Settings.showTimings; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; hud = Settings.hudLayout
+                pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; timingsShow = Settings.showTimings; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; hud = Settings.hudLayout
                 awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
                 style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
             }, Modifier.fillMaxWidth(), filled = false)

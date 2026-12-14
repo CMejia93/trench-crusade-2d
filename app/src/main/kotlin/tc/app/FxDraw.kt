@@ -223,21 +223,23 @@ private fun DrawScope.crack(at: Offset, c: Float, k: Float, n: Int, seed: Int, c
     }
 }
 
-internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Float, t: Float, paint: Paint) {
+internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Float, t0: Float, paint: Paint) {
     val am = view.models.firstOrNull { it.id == anim.actor } ?: return
     val bm = view.models.firstOrNull { it.id == anim.target } ?: return
     val fx = anim.fx
+    // APP-51: the effects run on the weapon's own timeline, stretched so its impact lands when the hit dice settle; the tokens use the real time
+    val t = FxPose.warp(fx, t0)
     val miss = anim.result == "MISS"
     val seed = anim.actor * 31 + anim.target
     // the two ends, as the tokens are drawn right now (the striker may be mid-swing)
-    val a = fxCentre(am, view, anim, t).let { Offset(it.x * c, it.y * c) }
+    val a = fxCentre(am, view, anim, t0).let { Offset(it.x * c, it.y * c) }
     val a0 = Offset((am.atX) * c, (am.atY) * c)
     val b0 = Offset((bm.atX) * c, (bm.atY) * c)
-    val b = fxCentre(bm, view, anim, t).let { Offset(it.x * c, it.y * c) }
+    val b = fxCentre(bm, view, anim, t0).let { Offset(it.x * c, it.y * c) }
     val u = unit(a0, b0); val pv = perp(u)
     val ra = c * 0.38f * (am.baseMm.coerceAtLeast(25) / 25f); val rb = c * 0.38f * (bm.baseMm.coerceAtLeast(25) / 25f)
     val muzzle = a0.plus2(u, ra * 0.9f)
-    val ti = impactAt(fx)
+    val ti = FxPose.nativeImpact(fx)
     val hit = t - ti          // time since the blow landed (negative before)
     val k = seg(t, ti, 1f)    // 0..1 over the aftermath
     // where a missed shot ends up: past the target and a little to one side
@@ -456,9 +458,10 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
         }
     }
 
-    // the result: a ring where the blow landed, then its name rising from the target
-    if (hit > 0f) {
-        val e = k
+    // the result: a ring where the blow landed, then its name rising from the target (APP-51: a hit's result shows when the injury dice land)
+    val shownAt = if (miss) impactAt(fx) else FxPose.resultAt(fx).let { if (fx.fallAt != null) it else impactAt(fx) }
+    if (t0 > shownAt) {
+        val e = seg(t0, shownAt, 1f)
         val ring = when (anim.result) { "MISS" -> P.ash; "NO EFFECT", "MINOR HIT" -> P.amber; else -> Color(0xFFFF4B3E) }
         if (!miss) drawCircle(ring.copy(alpha = (1f - e) * 0.5f), rb * (0.5f + e * 1.1f * (if (fx.heavy) 1.4f else 1f)), b)
         if (anim.result == "DOWN" || anim.result == "OUT OF ACTION") drawCircle(ring.copy(alpha = (1f - e) * 0.8f), rb * (0.9f + e * 1.8f), b, style = Stroke(3.dp.toPx()))

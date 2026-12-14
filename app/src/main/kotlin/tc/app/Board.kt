@@ -526,7 +526,7 @@ private fun DrawScope.drawTokens(
         var m = m0
         val fc = fxCentre(m0, view, anim, t)
         val fxx = fc.x; val fyy = fc.y
-        if (anim is Motion.Strike && m0.id == anim.target && t < impactAt(anim.fx) + 0.08f) m = m0.copy(status = anim.before)
+        if (anim is Motion.Strike && m0.id == anim.target) m = m0.copy(status = tc.engine.play.FxPose.shownStatus(m0, anim, t))
         if (m.pos.x < 0 || !m.alive) continue
         val cx = fxx * c; val cy = fyy * c
         // the token is drawn at the size of the model's base (25mm is the one-cell token)

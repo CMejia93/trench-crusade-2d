@@ -12,8 +12,12 @@ enum class AttackFx(val ranged: Boolean) {
 /**
  * The picture of one attack: its [kind], whether the weapon is [heavy], burns ([fire]) or gasses ([gas]), how many [shots] a burst or spread fires
  * and the radius of its [blast] in inches (0 = none).
+ * APP-51: [hitAt] and [fallAt] are set by the session when the attack's dice roll on screen while it plays: the part of the animation at which
+ * the hit dice settle (the blow or shot lands) and at which the last dice settle (the target falls or shows its injury). Null: the weapon's own
+ * timing ([tc.engine.play.FxPose.impactAt]).
  */
-data class StrikeFx(val kind: AttackFx, val heavy: Boolean = false, val fire: Boolean = false, val gas: Boolean = false, val shots: Int = 1, val blast: Int = 0) {
+data class StrikeFx(val kind: AttackFx, val heavy: Boolean = false, val fire: Boolean = false, val gas: Boolean = false, val shots: Int = 1, val blast: Int = 0,
+                    val hitAt: Float? = null, val fallAt: Float? = null) {
     companion object { val DEFAULT = StrikeFx(AttackFx.RIFLE) }
 }
 

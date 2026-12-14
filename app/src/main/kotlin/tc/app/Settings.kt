@@ -39,6 +39,8 @@ object Settings {
     var askEvade = true; private set
     /** APP-39: show the last action's timings under the map's top bar. */
     var showTimings = false; private set
+    /** APP-51: an action's dice roll on the roll strip while it plays (on by default); the pace still scales it. */
+    var diceAnimation = true; private set
     var suffering = SufferingMode.ASK; private set
     /** The wait after an Activation ends so its reason can be read, in ms (0 off, 500, 1000, 2000). Display only: it changes nothing in the game. */
     var endPauseMs = 1000; private set
@@ -68,6 +70,7 @@ object Settings {
         askBloodOnTests = sp.getBoolean("askBloodOnTests", true)
         askEvade = sp.getBoolean("askEvade", true)
         showTimings = sp.getBoolean("showTimings", false)
+        diceAnimation = sp.getBoolean("diceAnimation", true)
         endPauseMs = sp.getInt("endPauseMs", 1000).takeIf { it in END_PAUSES } ?: 1000
         suffering = runCatching { SufferingMode.valueOf(sp.getString("suffering", "ASK") ?: "ASK") }.getOrDefault(SufferingMode.ASK)
         keepAwake = sp.getBoolean("keepAwake", true)
@@ -85,6 +88,7 @@ object Settings {
     fun setChargeWrap(v: WrapMode) { chargeWrap = v; p()?.edit()?.putString("chargeWrap", v.name)?.apply() }
     fun setSuffering(v: SufferingMode) { suffering = v; p()?.edit()?.putString("suffering", v.name)?.apply() }
     fun setShowTimings(v: Boolean) { showTimings = v; p()?.edit()?.putBoolean("showTimings", v)?.apply() }
+    fun setDiceAnimation(v: Boolean) { diceAnimation = v; p()?.edit()?.putBoolean("diceAnimation", v)?.apply() }
     fun setAskEvade(v: Boolean) { askEvade = v; p()?.edit()?.putBoolean("askEvade", v)?.apply() }
     fun setAskBloodOnTests(v: Boolean) { askBloodOnTests = v; p()?.edit()?.putBoolean("askBloodOnTests", v)?.apply() }
     fun setConfirmLeave(v: Boolean) { confirmLeave = v; p()?.edit()?.putBoolean("confirmLeave", v)?.apply() }
@@ -109,7 +113,7 @@ object Settings {
 
     /** Hands a new match the options that belong to it. */
     fun applyTo(s: InteractiveSession): InteractiveSession {
-        s.pace = pace; s.endPauseMs = endPauseMs; s.askBlessing = askBlessing; s.chargeWrapMode = chargeWrap; s.askBloodOnTests = askBloodOnTests; s.askEvade = askEvade; s.sufferingMode = suffering
+        s.pace = pace; s.diceAnimation = diceAnimation; s.endPauseMs = endPauseMs; s.askBlessing = askBlessing; s.chargeWrapMode = chargeWrap; s.askBloodOnTests = askBloodOnTests; s.askEvade = askEvade; s.sufferingMode = suffering
         return s
     }
 

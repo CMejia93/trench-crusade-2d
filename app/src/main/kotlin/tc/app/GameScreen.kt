@@ -92,6 +92,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         kotlinx.coroutines.delay(maxOf(n.pauseMs + 400, 1500).toLong())
         if (endNote?.id == n.id) endNote = null
     }
+    // APP-51: each roll's dice clock, fixed when the roll first shows: rolls that go with the animation playing roll in step with it
+    val diceClocks = remember(s) { DiceClocks() }
+    LaunchedEffect(snap.n) { diceClocks.see(snap.view, play?.fx, play?.startedAt) }
     val acting = play != null
     fun skipPause() { s.skipPause(); endNote = null }
     val prompt = snap.prompt
@@ -665,7 +668,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             val railShown = !drawer && prompt !is Prompt.Watching
             val barShown = bar && armedOpt == null
             val activateShown = prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }
-            HudRolls(view, screenW, screenH, place = { e, h ->
+            HudRolls(view, screenW, screenH, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, place = { e, h ->
                 val w = screenW.value.toDouble(); val hh = screenH.value.toDouble()
                 val pts = focusCtl.project?.invoke(listOfNotNull(e.actorId, e.targetId).distinct()).orEmpty()
                     .map { (x, y) -> with(density) { x.toDp().value.toDouble() to y.toDp().value.toDouble() } }
@@ -680,7 +683,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())
             mapWithOverlays(Modifier.weight(1f).fillMaxHeight())
-            LogPanel(view, inspectId, if (inspectId == previewId && prompt is Prompt.PickModel) preview else null, Modifier.width(rightWidth).fillMaxHeight())
+            LogPanel(view, inspectId, if (inspectId == previewId && prompt is Prompt.PickModel) preview else null, Modifier.width(rightWidth).fillMaxHeight(),
+                clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) })
         } else Column(Modifier.fillMaxSize()) {
             mapWithOverlays(Modifier.weight(1f).fillMaxWidth())
             side(Modifier.weight(1f).fillMaxWidth())
@@ -690,13 +694,16 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
 
 /**
  * APP-49: the newest roll as a compact [RollStrip] at the spot [place] picks for it (away from the models taking part and the HUD), read 100 ms
- * after the roll so the camera has started its glide. It hides 2.5 s later; a tap pins it and shows the full [RollCard], a second tap or ✕
- * closes it. Shown once per roll. (APP-51 will start the 2.5 s when its dice settle.)
+ * after the roll so the camera has started its glide. Its dice roll in step with the action (APP-51, [clockOf]); it hides 2.5 s after they
+ * land. A tap while they roll lands them at once; after that a tap pins it and shows the full [RollCard], a second tap or ✕ closes it.
+ * Shown once per roll.
  */
 @Composable
-private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit.Dp, screenH: androidx.compose.ui.unit.Dp, place: (tc.engine.sim.RollEvent, Double) -> tc.engine.play.RollAnchor) {
+private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit.Dp, screenH: androidx.compose.ui.unit.Dp, clockOf: (tc.engine.sim.RollEvent) -> DiceClock,
+                              place: (tc.engine.sim.RollEvent, Double) -> tc.engine.play.RollAnchor) {
     val last = view.rolls.lastOrNull()
     val latestPlace by rememberUpdatedState(place)
+    val latestClock by rememberUpdatedState(clockOf)
     var shown by remember { mutableStateOf<tc.engine.sim.RollEvent?>(null) }
     var anchor by remember { mutableStateOf<tc.engine.play.RollAnchor?>(null) }
     var pinned by remember { mutableStateOf(false) }
@@ -706,6 +713,9 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
         anchor = latestPlace(last, rollStripHeight(last))
         pinned = false
         shown = last
+        // APP-51: the 2.5 s start when the dice have landed (a tap lands them at once)
+        val clock = latestClock(last)
+        while (clock.rolling(android.os.SystemClock.uptimeMillis())) kotlinx.coroutines.delay(clock.left(android.os.SystemClock.uptimeMillis()).coerceIn(16, 100))
         kotlinx.coroutines.delay(2500)
         if (shown === last && !pinned) shown = null
     }
@@ -717,11 +727,15 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
     val left = minOf(a.rect.left.dp, screenW - width - 6.dp).coerceAtLeast(6.dp)
     val at = if (bottom) Modifier.align(Alignment.BottomStart).padding(start = left, bottom = (screenH - a.rect.bottom.dp).coerceAtLeast(0.dp))
         else Modifier.align(Alignment.TopStart).padding(start = left, top = a.rect.top.dp)
-    Box(at.width(width).testTag("hud-roll").clickable { if (pinned) { pinned = false; shown = null } else pinned = true }) {
+    val clock = clockOf(e)
+    Box(at.width(width).testTag("hud-roll").clickable {
+        if (clock.rolling(android.os.SystemClock.uptimeMillis())) clock.revealed = true
+        else if (pinned) { pinned = false; shown = null } else pinned = true
+    }) {
         if (pinned) Box {
             RollCard(e, view)
             Text("✕", color = P.ash, fontSize = 13.sp, modifier = Modifier.align(Alignment.TopEnd).clickable { pinned = false; shown = null }.padding(horizontal = 6.dp, vertical = 2.dp))
-        } else RollStrip(e, view, Modifier.alpha(0.95f))
+        } else RollStrip(e, view, Modifier.alpha(0.95f), clock)
     }
 }
 

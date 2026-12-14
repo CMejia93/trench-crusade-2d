@@ -95,8 +95,21 @@ object FxPose {
         else -> smooth(t) * 0.35f + t * 0.65f
     }
 
+    /**
+     * APP-51: the time `t` of the animation on the weapon's own timeline: when the dice set the moment of the hit ([StrikeFx.hitAt]), the
+     * wind-up is spread over the hit dice and the follow-through over the rest, so the weapon's own impact ([nativeImpact]) falls on the hit.
+     */
+    fun warp(fx: StrikeFx, t: Float): Float {
+        val h = fx.hitAt ?: return t
+        val n = nativeImpact(fx)
+        val tt = t.coerceIn(0f, 1f)
+        return if (tt <= h) (if (h <= 0f) n else tt / h * n) else n + (tt - h) / (1f - h).coerceAtLeast(0.001f) * (1f - n)
+    }
+
     /** How far the striker has swung forward (cells, along the line to its target) and sideways, at time t. */
-    fun swing(fx: StrikeFx, t: Float): Pair<Float, Float> = when (fx.kind) {
+    fun swing(fx: StrikeFx, t: Float): Pair<Float, Float> = swingNative(fx, warp(fx, t))
+
+    private fun swingNative(fx: StrikeFx, t: Float): Pair<Float, Float> = when (fx.kind) {
         AttackFx.STAB -> bump(t, 0.05f, 0.25f) * 0.5f + bump(t, 0.25f, 0.45f) * 0.5f to 0f
         AttackFx.SLASH -> bump(t, 0.05f, 0.5f) * 0.5f to (bump(t, 0.1f, 0.5f) * 0.18f)
         AttackFx.CLEAVE, AttackFx.SMASH -> (-0.35f * bump(t, 0f, 0.5f) * (if (t < 0.4f) 1f else 0f) + bump(t, 0.38f, 0.8f) * 0.65f) to 0f
@@ -115,8 +128,17 @@ object FxPose {
         AttackFx.FLAME, AttackFx.SPELL -> 0f to 0f
     }
 
-    /** When the blow or shot lands, as a part of the animation. */
-    fun impactAt(fx: StrikeFx): Float = when (fx.kind) {
+    /** When the blow or shot lands, as a part of the animation: when its hit dice settle (APP-51), else at the weapon's own moment. */
+    fun impactAt(fx: StrikeFx): Float = fx.hitAt ?: nativeImpact(fx)
+
+    /**
+     * APP-51: when the target shows the result (falls Down, is taken Out, shows its injury), as a part of the animation: when the last dice
+     * settle, else just after the blow lands.
+     */
+    fun resultAt(fx: StrikeFx): Float = fx.fallAt ?: (impactAt(fx) + 0.05f)
+
+    /** When the blow or shot lands on the weapon's own timeline, before any dice timing. */
+    fun nativeImpact(fx: StrikeFx): Float = when (fx.kind) {
         AttackFx.PISTOL -> 0.35f; AttackFx.RIFLE -> 0.4f; AttackFx.SNIPER -> 0.55f; AttackFx.BURST -> 0.55f; AttackFx.SHOTGUN -> 0.35f
         AttackFx.FLAME -> 0.55f; AttackFx.GRENADE -> 0.55f; AttackFx.SHELL -> 0.65f; AttackFx.ARROW -> 0.5f; AttackFx.SPELL -> 0.6f; AttackFx.LASH -> 0.3f
         AttackFx.STAB -> 0.32f; AttackFx.SLASH -> 0.3f; AttackFx.CLEAVE, AttackFx.SMASH -> 0.55f; AttackFx.THRUST -> 0.42f; AttackFx.BLUDGEON -> 0.5f
@@ -125,7 +147,7 @@ object FxPose {
 
     /** The status a model shows at `t`: a target that was just hit still shows its old state until the blow lands. */
     fun shownStatus(m: ModelView, anim: Motion?, t: Float): Status =
-        if (anim is Motion.Strike && m.id == anim.target && t < impactAt(anim.fx) + 0.08f) anim.before else m.status
+        if (anim is Motion.Strike && m.id == anim.target && t < (anim.fx.fallAt ?: (impactAt(anim.fx) + 0.08f))) anim.before else m.status
 
     /**
      * Where model `m` is (inches, the centre of its base) while `anim` plays: a mover is part-way along its path, a striker swings or recoils
@@ -150,7 +172,8 @@ object FxPose {
                             (m.atX + px * k) to (m.atY + py * k)
                         }
                         else -> {
-                            val big = if (anim.result == "DOWN" || anim.result == "OUT OF ACTION") 1.6f else 1f
+                            // the big shove of a Down or Out of Action waits for the injury dice when they roll on screen (APP-51)
+                            val big = if (anim.fx.fallAt == null && (anim.result == "DOWN" || anim.result == "OUT OF ACTION")) 1.6f else 1f
                             val push = bump(t, ti, ti + 0.25f) * (if (anim.fx.heavy) 0.34f else 0.16f) * big
                             val shake = if (t in ti..(ti + 0.3f)) sin(t * 140f) * 0.05f * (if (anim.fx.heavy) 2f else 1f) else 0f
                             // u points from the target to the striker: the shove goes the other way
@@ -175,8 +198,8 @@ object FxPose {
         } else 0f
         val tilt = when {
             anim is Motion.Strike && m.id == anim.target && anim.before != Status.DOWN && m.status == Status.DOWN -> {
-                val ti = impactAt(anim.fx)
-                smooth(seg(t, ti + 0.05f, ti + 0.35f))
+                val from = resultAt(anim.fx)
+                smooth(seg(t, from, maxOf(from + 0.01f, minOf(from + 0.3f, 0.99f))))
             }
             shownStatus(m, anim, t) == Status.DOWN -> 1f
             else -> 0f

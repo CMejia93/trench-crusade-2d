@@ -211,6 +211,8 @@ data class ViewState(
     val active: ActiveInfo? = null,
     /** The most recent dice moments, oldest first; ids only ever grow. */
     val rolls: List<RollEvent> = emptyList(),
+    /** APP-51: rolls up to this id were made before the game went live (an undo's replay): a screen shows them settled, without rolling dice. */
+    val rollsSettled: Int = 0,
     /** Every move and attack so far, oldest first. */
     val history: List<HistoryEntry> = emptyList(),
     /** APP-13 phase 5: the latest shots at a point and scattered BLAST shots, oldest first; ids only ever grow. */
@@ -248,8 +250,13 @@ class ActionTiming(val action: String) {
     fun text() = "$action: moves after ${toFirstMotion.coerceAtLeast(0)} ms · animation waits $waits ms · $snapshotCount snapshots ${"%.1f".format(snapshots)} ms · next choice after $toNextPrompt ms (built in $promptBuild ms)"
 }
 
-/** [reaction]: the opponent's model acts during your Activation because a rule lets it (SIM-16): shown as a reaction, not as the opponent's turn. */
-data class Fx(val id: Int, val motion: tc.engine.sim.Motion, val ms: Int, val byAi: Boolean, val text: String, val reaction: Boolean = false)
+/**
+ * [reaction]: the opponent's model acts during your Activation because a rule lets it (SIM-16): shown as a reaction, not as the opponent's turn.
+ * APP-51: [rollIds] are the ids of the rolls ([RollEvent.id]) made since the previous animation, the dice this one shows; they roll on screen
+ * for [diceMs] from the animation's start (0: no rolling dice), step `i` of `n` settling at [FxTiming.settleAt] of it.
+ */
+data class Fx(val id: Int, val motion: tc.engine.sim.Motion, val ms: Int, val byAi: Boolean, val text: String, val reaction: Boolean = false,
+              val rollIds: List<Int> = emptyList(), val diceMs: Int = 0)
 
 /**
  * The end of an Activation as the player sees it: the engine's reason ([tc.engine.sim.ActivationEnd]), the model, whether it is the player's,
@@ -412,6 +419,9 @@ class InteractiveSession(
 ) {
     val log = ArrayList<String>()
     private val rollLog = java.util.Collections.synchronizedList(ArrayList<RollEvent>())
+    /** APP-51: the id of the last roll handed to an animation (or passed over while none played): later rolls go with the next [Fx]. */
+    private var rollMark = 0
+    @Volatile private var rollsSettled = 0
     private val flightLog = ArrayList<tc.engine.sim.ShotFlight>()
     val state: GameState
     @Volatile var prompt: Prompt = Prompt.Starting
@@ -435,6 +445,8 @@ class InteractiveSession(
     val pausing: Boolean get() = pauseLatch != null
     /** Animation and pause length multiplier: 1 normal, 0.5 fast, 0 none. */
     @Volatile var pace = 1.0
+    /** APP-51: the dice of an action roll on screen while it plays (Options > Dice animation); off, actions keep their own lengths. */
+    @Volatile var diceAnimation = true
     /** APP-39: the last 20 actions' timings, newest last ([ActionTiming]); always kept, cheap (a few clock reads per action). */
     val timings = java.util.concurrent.ConcurrentLinkedDeque<ActionTiming>()
     private var timing: ActionTiming? = null
@@ -705,6 +717,9 @@ class InteractiveSession(
     // ---------- animation ----------
     private fun onMotion(m: tc.engine.sim.Motion) {
         if (stopped.get()) throw Stop()
+        // APP-51: the rolls made since the last animation are this one's dice (taken here even when nothing plays, so they never go with a later one)
+        val rolls = synchronized(rollLog) { rollLog.filter { it.id > rollMark }.toList() }
+        rolls.lastOrNull()?.let { rollMark = it.id }
         val g = state
         val byAi = g.model(m.actor).side != humanSide
         // SIM-16: the opponent's model acting while one of yours is active is a reaction a rule allows (a SKIRMISHER evade, a free strike...),
@@ -736,10 +751,19 @@ class InteractiveSession(
             is tc.engine.sim.Motion.Strike -> if (byAi) 2400 else if (m.ranged) 1100 else 950
             is tc.engine.sim.Motion.Special -> if (byAi) 1900 else 900
         }
-        val ms = (base * 1.1 * 1.25 * pace).toInt()
-        if (ms <= 0) return
+        val own = (base * 1.1 * 1.25 * pace).toInt()
+        if (own <= 0) return
+        // APP-51: an action that rolls dice lasts until they have settled and been read; an attack's blow lands with its hit dice, and the
+        // target falls with its injury dice (the attack's own roll is the last one made by its striker against its target)
+        // (moves keep their walking pace: a roll on the way, such as a Dangerous Terrain test, rolls on its own as a roll with no animation)
+        val shown = if (m is tc.engine.sim.Motion.Strike || m is tc.engine.sim.Motion.Special) rolls else emptyList()
+        val main = (m as? tc.engine.sim.Motion.Strike)?.let { s -> shown.lastOrNull { it.actorId == s.actor && it.targetId == s.target } } ?: shown.lastOrNull()
+        val steps = main?.steps?.size ?: 0
+        val diceMs = FxTiming.diceMs(pace, steps > 0, diceAnimation)
+        val ms = FxTiming.withDice(own, diceMs, pace)
+        val motion = if (m is tc.engine.sim.Motion.Strike) FxTiming.strikeBeats(ms, diceMs, steps)?.let { (hit, fall) -> m.copy(fx = m.fx.copy(hitAt = hit, fallAt = fall)) } ?: m else m
         if (byAi && !reaction && prompt !== Prompt.Watching) prompt = Prompt.Watching
-        val fx = Fx(++fxId, m, ms, byAi, text, reaction)
+        val fx = Fx(++fxId, motion, ms, byAi, text, reaction, shown.map { it.id }, diceMs)
         val v = snapshot(); view = v
         // a latch rather than a sleep so the UI can cut the wait short (skipFx); set before the listener so a skip from it is not lost
         val latch = java.util.concurrent.CountDownLatch(1)
@@ -899,7 +923,7 @@ class InteractiveSession(
             objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveController(o); if (c < 0) -1 else if (c == humanSide) 0 else 1 },
             altars = g.altars.filter { it.placed }.map { AltarView(it.owner == humanSide, it.cells, it.tortured, it.blood, it.sin) },
             active = if (g.active == null) null else g.act.let { ActiveInfo(it.movedOrCharged, it.dashed, it.shot, it.fought, it.standingUp) },
-            rolls = synchronized(rollLog) { rollLog.takeLast(30).toList() },
+            rolls = synchronized(rollLog) { rollLog.takeLast(30).toList() }, rollsSettled = rollsSettled,
             flights = synchronized(flightLog) { flightLog.takeLast(5).toList() },
             coverMarks = g.active?.let { a -> if (a.alive && a.pos.x >= 0) coverAgainst(g, a) else null } ?: emptyMap(),
             history = synchronized(historyLog) { historyLog.toList() },
@@ -922,6 +946,7 @@ class InteractiveSession(
             }
             replayAt = replay.size   // the record no longer fits the game: play on live from here
         }
+        if (replaying) synchronized(rollLog) { rollLog.lastOrNull()?.id?.let { rollMark = it; rollsSettled = it } }
         replaying = false
         answers.clear()
         publish(p)
@@ -973,7 +998,7 @@ class InteractiveSession(
 
     private fun again(seed: Long, replay: List<Step>): InteractiveSession {
         val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay)
-        n.pace = pace; n.endPauseMs = endPauseMs; n.askBlessing = askBlessing; n.chargeWrapMode = chargeWrapMode; n.askBloodOnTests = askBloodOnTests; n.askEvade = askEvade; n.sufferingMode = sufferingMode; n.perversionMode = perversionMode
+        n.pace = pace; n.diceAnimation = diceAnimation; n.endPauseMs = endPauseMs; n.askBlessing = askBlessing; n.chargeWrapMode = chargeWrapMode; n.askBloodOnTests = askBloodOnTests; n.askEvade = askEvade; n.sufferingMode = sufferingMode; n.perversionMode = perversionMode
         return n
     }
 
