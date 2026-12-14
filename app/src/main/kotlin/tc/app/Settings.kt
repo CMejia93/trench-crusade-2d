@@ -37,6 +37,8 @@ object Settings {
     /** A window to spend an enemy's Blood Markers before its Success Rolls that do not target a model. */
     var askBloodOnTests = true; private set
     var askEvade = true; private set
+    /** SIM-18: ask before your Shark Tooth Talisman invokes its Blood Frenzy. */
+    var askBloodFrenzy = true; private set
     /** APP-39: show the last action's timings under the map's top bar. */
     var showTimings = false; private set
     /** APP-50: terrain turns see-through round the models an action, an aim or a preview is about: 1 around the action (default), 0 off. */
@@ -71,6 +73,7 @@ object Settings {
         followShot = sp.getInt("followShot", 1)
         askBloodOnTests = sp.getBoolean("askBloodOnTests", true)
         askEvade = sp.getBoolean("askEvade", true)
+        askBloodFrenzy = sp.getBoolean("askBloodFrenzy", true)
         showTimings = sp.getBoolean("showTimings", false)
         diceAnimation = sp.getBoolean("diceAnimation", true)
         seeThrough = sp.getInt("seeThrough", 1).takeIf { it in 0..1 } ?: 1
@@ -93,6 +96,7 @@ object Settings {
     fun setShowTimings(v: Boolean) { showTimings = v; p()?.edit()?.putBoolean("showTimings", v)?.apply() }
     fun setDiceAnimation(v: Boolean) { diceAnimation = v; p()?.edit()?.putBoolean("diceAnimation", v)?.apply() }
     fun setAskEvade(v: Boolean) { askEvade = v; p()?.edit()?.putBoolean("askEvade", v)?.apply() }
+    fun setAskBloodFrenzy(v: Boolean) { askBloodFrenzy = v; p()?.edit()?.putBoolean("askBloodFrenzy", v)?.apply() }
     fun setAskBloodOnTests(v: Boolean) { askBloodOnTests = v; p()?.edit()?.putBoolean("askBloodOnTests", v)?.apply() }
     fun setConfirmLeave(v: Boolean) { confirmLeave = v; p()?.edit()?.putBoolean("confirmLeave", v)?.apply() }
     fun setCameraFollow(v: Boolean) { cameraFollow = v; p()?.edit()?.putBoolean("cameraFollow", v)?.apply() }
@@ -117,7 +121,7 @@ object Settings {
 
     /** Hands a new match the options that belong to it. */
     fun applyTo(s: InteractiveSession): InteractiveSession {
-        s.pace = pace; s.diceAnimation = diceAnimation; s.endPauseMs = endPauseMs; s.askBlessing = askBlessing; s.chargeWrapMode = chargeWrap; s.askBloodOnTests = askBloodOnTests; s.askEvade = askEvade; s.sufferingMode = suffering
+        s.pace = pace; s.diceAnimation = diceAnimation; s.endPauseMs = endPauseMs; s.askBlessing = askBlessing; s.chargeWrapMode = chargeWrap; s.askBloodOnTests = askBloodOnTests; s.askEvade = askEvade; s.askBloodFrenzy = askBloodFrenzy; s.sufferingMode = suffering
         return s
     }
 

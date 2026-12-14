@@ -349,12 +349,22 @@ sealed interface Prompt {
     data class TemptFate(val caster: ModelState, val target: ModelState) : Prompt
     /** Pain Engine: [carrier]'s Altar of Torment may have one of your [wretched] tortured on it before deployment. Answer with [InteractiveSession.painEngine]. */
     data class PainEngine(val carrier: ModelState, val wretched: Int) : Prompt
-    /** SIM-7: your SKIRMISHER [target] is charged by [charger]: evade? [stay] and [evade] are the charger's chances to arrive; [suggested] is the default choice. Answer with [InteractiveSession.evade]. */
     /** APP-7 G5, Raining Blood: choose [n] enemies of [candidates] (within 18") for a Blood Marker each; [suggested] is the automatic pick. Answer with [InteractiveSession.chooseIds]. */
     data class RainingBloodTargets(val caster: ModelState, val n: Int, val candidates: List<ModelState>, val suggested: List<Int>) : Prompt
     /** APP-7 G5, Rend the World: pair each of [dice] (ascending) with a different model of [candidates], one of them [caster]; [suggested] is the automatic pairing (ids in dice order). Answer with [InteractiveSession.chooseIds]. */
     data class RendDice(val caster: ModelState, val dice: List<Int>, val candidates: List<ModelState>, val suggested: List<Int>) : Prompt
+    /** SIM-7: your SKIRMISHER [target] is charged by [charger]: evade? [stay] and [evade] are the charger's chances to arrive; [suggested] is the default choice. Answer with [InteractiveSession.evade]. */
     data class EvadeChoice(val target: ModelState, val charger: ModelState, val stay: Double, val evade: Double, val suggested: Boolean) : Prompt
+    /**
+     * SIM-18, Blood Frenzy (Heretic Naval Raiders p.17): your [model] with a Shark Tooth Talisman is about to attack [target] with [weapon] while [marked]
+     * (within 1") have Blood Markers. Invoke the once-per-game Blood Frenzy now (+1 DICE to its Melee Attacks for the rest of this Activation)?
+     * [hitWith] / [hitWithout] and [downWith] / [downWithout] are this attack's chances to hit and to put the target Down or worse. Answer with
+     * [InteractiveSession.bloodFrenzy]: true uses it, false keeps it (not asked again this Activation).
+     */
+    data class BloodFrenzy(
+        val model: ModelState, val target: ModelState, val weapon: String, val marked: List<ModelState>,
+        val hitWith: Double, val hitWithout: Double, val downWith: Double, val downWithout: Double,
+    ) : Prompt
     /** SIM-7: where [target] evades to after rolling [rolled]" (D3): one of [options]; [suggested] is the default cell. Answer with [InteractiveSession.evadeTo]. */
     data class EvadeWhere(val target: ModelState, val charger: ModelState, val rolled: Int, val options: List<Pos>, val suggested: Pos) : Prompt
     /** SIM-8, Rapid Redeployment (Defenders of the Iron Wall): redeploy now that the enemy has deployed? Answer with [InteractiveSession.rapidRedeploy]. */
@@ -461,6 +471,8 @@ class InteractiveSession(
     @Volatile var askBloodOnTests = true
     /** SIM-7: ask the human whether (and where) its SKIRMISHER models evade a charge; false: the automatic choice. */
     @Volatile var askEvade = true
+    /** SIM-18: ask the human before its Shark Tooth Talisman invokes the Blood Frenzy; false: invoked at the first chance, as the AI does. */
+    @Volatile var askBloodFrenzy = true
     /** What to do when a Court rule offers a Sin Marker instead of a Blood Marker on an enemy (only matters when the session prompts at all). */
     @Volatile var sufferingMode = SufferingMode.ASK
     /** What the human seat does when Perversion of God's Laws lets it strip a Sin Marker instead of placing a Blood Marker: SIN removes the Sin Marker, BLOOD places the Blood Marker. */
@@ -582,6 +594,8 @@ class InteractiveSession(
     fun chooseIds(ids: List<Int>) = answer(ids.toList())
     /** Answers a [Prompt.EvadeChoice]. */
     fun evade(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.BloodFrenzy]: true invokes it now, false keeps it for later. */
+    fun bloodFrenzy(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.EvadeWhere] with one of its cells. */
     fun evadeTo(p: Pos) = answer(p)
     /** Answers a [Prompt.RapidRedeploy]. */
@@ -1001,7 +1015,7 @@ class InteractiveSession(
 
     private fun again(seed: Long, replay: List<Step>): InteractiveSession {
         val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay)
-        n.pace = pace; n.diceAnimation = diceAnimation; n.endPauseMs = endPauseMs; n.askBlessing = askBlessing; n.chargeWrapMode = chargeWrapMode; n.askBloodOnTests = askBloodOnTests; n.askEvade = askEvade; n.sufferingMode = sufferingMode; n.perversionMode = perversionMode
+        n.pace = pace; n.diceAnimation = diceAnimation; n.endPauseMs = endPauseMs; n.askBlessing = askBlessing; n.chargeWrapMode = chargeWrapMode; n.askBloodOnTests = askBloodOnTests; n.askEvade = askEvade; n.askBloodFrenzy = askBloodFrenzy; n.sufferingMode = sufferingMode; n.perversionMode = perversionMode
         return n
     }
 
@@ -1094,6 +1108,18 @@ class InteractiveSession(
         override fun temptFate(g: GameState, target: ModelState, caster: ModelState): Int {
             if (!blessingPrompts) return 1
             return ask(Prompt.TemptFate(caster, target)) { it is Int } as Int
+        }
+
+        override fun bloodFrenzy(g: GameState, m: ModelState, t: ModelState, w: WeaponDef): Boolean {
+            if (!blessingPrompts || !askBloodFrenzy) return true
+            val marked = g.models.filter { it.alive && it.onTable && it.blood > 0 && it.id != m.id && g.near(it, m) }
+            fun odds(on: Boolean): tc.engine.dice.AttackOdds {
+                val was = g.act.bloodFrenzy
+                g.act.bloodFrenzy = on
+                try { return g.cache.get(g.attackContext(m, w, t)).second } finally { g.act.bloodFrenzy = was }
+            }
+            val with = odds(true); val without = odds(false)
+            return ask(Prompt.BloodFrenzy(m, t, w.name, marked, with.pHit.toDouble(), without.pHit.toDouble(), with.pDownOrWorse.toDouble(), without.pDownOrWorse.toDouble())) { it is Boolean } as Boolean
         }
 
         override fun evade(g: GameState, target: ModelState, charger: ModelState): Boolean {

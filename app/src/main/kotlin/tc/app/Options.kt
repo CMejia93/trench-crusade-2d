@@ -70,6 +70,7 @@ fun OptionsScreen(onBack: () -> Unit) {
     var seeThroughPick by remember { mutableStateOf(Settings.seeThrough) }
     var bloodAsk by remember { mutableStateOf(Settings.askBloodOnTests) }
     var evadeAsk by remember { mutableStateOf(Settings.askEvade) }
+    var frenzyAsk by remember { mutableStateOf(Settings.askBloodFrenzy) }
     var timingsShow by remember { mutableStateOf(Settings.showTimings) }
     var diceRoll by remember { mutableStateOf(Settings.diceAnimation) }
     var suffering by remember { mutableStateOf(Settings.suffering) }
@@ -104,6 +105,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             SwitchRow("Ask before spending Blessing Markers", "A prompt before each Success Roll of a model that holds Blessing Markers. Off: only the markers you set aside are spent.", ask) { ask = it; Settings.setAskBlessing(it) }
             SwitchRow("Ask before enemy Success Rolls", "A window to spend an enemy's Blood Markers (-1 DICE each) before its Dashes, climbs and other Success Rolls that do not attack a model. Off: you only get the choice when you are attacked.", bloodAsk) { bloodAsk = it; Settings.setAskBloodOnTests(it) }
             SwitchRow("Ask me about Skirmisher evades", "When the enemy charges one of your SKIRMISHER models, choose whether it evades and where, with the charger's chance both ways. Off: the automatic choice.", evadeAsk) { evadeAsk = it; Settings.setAskEvade(it) }
+            SwitchRow("Ask me about Blood Frenzy", "Before your Shark Tooth Talisman invokes its once-a-game Blood Frenzy, choose Use or Keep it, with the chance to hit both ways. Off: used at the first chance.", frenzyAsk) { frenzyAsk = it; Settings.setAskBloodFrenzy(it) }
             SwitchRow("Show timings", "Under the map: how long the last action took, from your tap to the token moving and to your next choice (for finding lag).", timingsShow) { timingsShow = it; Settings.setShowTimings(it) }
             ChoiceRow("Charging round the target", "When a charge reaches its target with movement to spare, it may carry on round the target to finish near other enemies.") {
                 listOf("Ask me" to WrapMode.ASK, "Automatic" to WrapMode.AUTO, "Never" to WrapMode.NEVER).forEach { (l, v) -> Chip(l, wrap == v, { wrap = v; Settings.setChargeWrap(v) }) }
@@ -144,7 +146,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             }
             TacticalButton("Reset all options", {
                 Settings.resetAll(ctx)
-                pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; timingsShow = Settings.showTimings; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; hud = Settings.hudLayout
+                pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; hud = Settings.hudLayout
                 awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
                 style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
             }, Modifier.fillMaxWidth(), filled = false)

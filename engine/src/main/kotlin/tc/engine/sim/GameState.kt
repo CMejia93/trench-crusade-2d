@@ -110,6 +110,8 @@ class ActivationFlags {
     var cherub = false
     /** Blood Frenzy (Shark Tooth Talisman): +1 DICE to the model's Melee Attacks for the rest of this Activation. */
     var bloodFrenzy = false
+    /** SIM-18: the player chose to keep the Blood Frenzy at this Activation's first chance; not asked again until the next Activation. */
+    var frenzyDeclined = false
     /** Slashing Attack (Assassin's Dagger): a Melee Attack with it placed a Blood Marker this Activation, so a retreat draws no free strikes. */
     var slashed = false
     /** Brand of Moloch, Infanticide: the next Goetic Spell this Activation costs no Sin Markers (a variable cost is paid at its maximum). */
@@ -248,6 +250,12 @@ interface BloodChooser {
     fun soundRetreat(g: GameState, side: Int): Boolean = false
     /** A charge has reached its target with movement to spare (`spare` inches): carry on around it to one of `options` (cells in contact with the target and within 1" of another enemy), or null to stop. `from` is the cell of first contact. The default stops. */
     fun chargeWrap(g: GameState, m: ModelState, target: ModelState, from: Pos, options: List<WrapOption>, spare: Int): WrapOption? = null
+    /**
+     * SIM-18, Blood Frenzy (Heretic Naval Raiders p.17, Shark Tooth Talisman: "Once during a game ... can invoke a Blood Frenzy"): `m` is about to make
+     * a Melee Attack at `t` with `w` while a model within 1" has Blood Markers: invoke it now (+1 DICE to its Melee Attacks for the rest of this
+     * Activation)? The default always does, the AI's behaviour.
+     */
+    fun bloodFrenzy(g: GameState, m: ModelState, t: ModelState, w: WeaponDef): Boolean = true
     /** SKIRMISHER: `charger` has selected `target` of this side as the target of a charge: evade before the charge move? */
     fun evade(g: GameState, target: ModelState, charger: ModelState): Boolean = g.autoEvade(charger, target)
     /** APP-7 G5, Raining Blood (Court p.38): the `n` enemies (ids, from `candidates`, those within 18") that each take a Blood Marker. The default is `suggested`, the nearest. */

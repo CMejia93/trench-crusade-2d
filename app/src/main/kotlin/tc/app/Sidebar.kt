@@ -688,7 +688,7 @@ private fun ActionBody(
                 }
             }
         }
-        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere,
+        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy,
         is Prompt.RainingBloodTargets, is Prompt.RendDice -> AltarPrompts(s, p, view) { stale() }
         is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon, is Prompt.FavourOfTheLord -> EnvyPrompts(s, p, view) { stale() }
         is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon -> SlothPrompts(s, p, view) { stale() }
@@ -912,6 +912,7 @@ private fun Footer(
             is Prompt.PainEngine -> "Torture a Wretched on the Altar?" to P.ash
             is Prompt.RapidRedeploy -> "Rapid Redeployment?" to P.ash
             is Prompt.EvadeChoice -> "⚠ Your Skirmisher is charged: evade?" to P.amber
+            is Prompt.BloodFrenzy -> "Blood Frenzy: use it now?" to P.ash
             is Prompt.RainingBloodTargets -> "Raining Blood: choose the enemies" to P.ash
             is Prompt.RendDice -> "Rend the World: pair the dice" to P.ash
             is Prompt.EvadeWhere -> "↻ Tap a highlighted cell to evade to" to P.moss
@@ -1359,6 +1360,18 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
             Text("Charger's chance to arrive: ${(p.stay * 100).toInt()}% if you stay, ${(p.evade * 100).toInt()}% if you evade.", color = P.ash, fontSize = 12.sp)
             Box(Modifier.fillMaxWidth().panel(p.suggested).clickable { if (!stale()) s.evade(true) }.padding(14.dp)) { Text("Evade" + if (p.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) }
             Box(Modifier.fillMaxWidth().panel(!p.suggested).clickable { if (!stale()) s.evade(false) }.padding(14.dp)) { Text("Stay" + if (!p.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) }
+        }
+    else if (p is Prompt.BloodFrenzy) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // SIM-18: once a game (Heretic Naval Raiders p.17, Shark Tooth Talisman)
+            val mn = view.model(p.model.id)?.name ?: p.model.def.name
+            val tn = view.model(p.target.id)?.name ?: p.target.def.name
+            val marked = p.marked.joinToString { view.model(it.id)?.name ?: it.def.name }
+            fun pc(d: Double) = "${(d * 100).toInt()}%"
+            Text("BLOOD FRENZY", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text("$marked within 1\" of $mn has Blood Markers. Once a game, its Shark Tooth Talisman can invoke a Blood Frenzy: +1 DICE to its Melee Attacks this Activation.", color = P.bone)
+            Text("${p.weapon} at $tn: hit ${pc(p.hitWith)} with it, ${pc(p.hitWithout)} without; Down or worse ${pc(p.downWith)} with it, ${pc(p.downWithout)} without.", color = P.ash, fontSize = 12.sp)
+            Box(Modifier.fillMaxWidth().panel(true).clickable { if (!stale()) s.bloodFrenzy(true) }.padding(14.dp)) { Text("Use", color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.bloodFrenzy(false) }.padding(14.dp)) { Text("Keep it (asked again in a later Activation)", color = P.ash, fontWeight = FontWeight.Bold) }
         }
     else if (p is Prompt.EvadeWhere) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("EVADE: ${p.rolled}\"", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)

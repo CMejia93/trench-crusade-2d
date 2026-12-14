@@ -390,10 +390,17 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
     }
 }
 
+/** SIM-18: the active model `m` carries a Shark Tooth Talisman whose Blood Frenzy is unspent, not invoked yet and not kept this Activation. */
+internal fun GameState.bloodFrenzyOpen(m: ModelState) =
+    !act.bloodFrenzy && !act.frenzyDeclined && m.id == active?.id && "shark-tooth-talisman" in m.def.gear && "blood-frenzy" !in m.usedUp
+
 internal fun GameState.doFight(m: ModelState, t: ModelState, w: WeaponDef, rng: Rng) {
-    // Blood Frenzy (Shark Tooth Talisman, Naval Raiders): once per game, invoked the first time a model within 1" has Blood Markers
-    if (!act.bloodFrenzy && m.id == active?.id && "shark-tooth-talisman" in m.def.gear && "blood-frenzy" !in m.usedUp && models.any { it.alive && it.onTable && it.blood > 0 && it.id != m.id && near(it, m) }) {
-        act.bloodFrenzy = true; m.usedUp += "blood-frenzy"; note("  ${name(m)} invokes a Blood Frenzy: +1 DICE to its Melee Attacks this Activation")
+    // Blood Frenzy (Shark Tooth Talisman, Naval Raiders p.17): once per game, when a model within 1" has BLOOD MARKERS (Infection Markers do not count).
+    // The AI invokes it at the first chance; a human player is asked (SIM-18), and keeping it is not asked again this Activation.
+    if (bloodFrenzyOpen(m) && models.any { it.alive && it.onTable && it.blood > 0 && it.id != m.id && near(it, m) }) {
+        if (choosers[m.side]?.bloodFrenzy(this, m, t, w) ?: true) {
+            act.bloodFrenzy = true; m.usedUp += "blood-frenzy"; note("  ${name(m)} invokes a Blood Frenzy: +1 DICE to its Melee Attacks this Activation")
+        } else { act.frenzyDeclined = true; note("  ${name(m)} keeps its Blood Frenzy for later") }
     }
     val off = fightOffHand(m, w)
     if (w.id == "de-coronate") m.usedUp += "usurpers-saw-wire"
