@@ -12,10 +12,11 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-58, BUILDER-17, SIM-22, RULES-6, MOVE-6, SCENARIOS-3, BUILD-12, TEST-3, DOCS-6.
+Next free: APP-58, BUILDER-17, SIM-23, RULES-6, MOVE-6, SCENARIOS-3, BUILD-12, TEST-3, DOCS-6.
 
 ## Findings
 - **SIM-20** [TEAM] (campaign) (PLAN-CHAIN, end of chain): rules that need a campaign mode and stay flagged: Tormentor Chains, Patrons (Followers of Saint Patrick, Followers of Saint Lazarus, Bank of Mammon), Battle Scar, Hallowed Anchorite, Quartermaster (BUILD-1 step 2), Specialist Force, Mammonite Trade Network, The Prince of Greed, Seek Exploration.
+- **SIM-22** [CODE] (PLAN-CHAIN thread, 2026-12-13, from SIM-2 batch 6): a screen for a human player's Broken on the Wheel choice (which Trench Pilgrim, Leper-Pilgrim or Ecclesiastic Prisoner to break on the Anchorite Shrine's wheel, or none). The engine hook is there (`AltarHooks.breakOnWheel`, before deployment); today a human side gets the AI's rule (break the cheapest Ecclesiastic Prisoner, never a Pilgrim). Needs Christian's OK for a new screen (01).
 - **APP-45** [CODE] (done 2026-12-13, see 08) (Christian, PLAN-CHAIN thread, 2026-12-13): in 3D your own moves are cut to a straight 300 ms glide after the 250 ms beat (through walls, too fast); FLYING pops onto walls. Plan: `docs/plans/2026-12-13-movement-and-screen-fixes.md`.
 - **MOVE-4** [THREAD] (Christian, same date): a base must stand on the level holding more than half of it (Rulebook p.15), not the level under its centre (the Sorcerer on ledges); scan for similar refusals. Plan: same file.
 - **MOVE-5** [THREAD] (Christian, same date): ladders and rugged walls that non-flying models climb with no Risky roll (Rulebook p.19). Plan: same file.

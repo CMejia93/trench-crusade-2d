@@ -1,6 +1,7 @@
 package tc.engine.sim
 
 import tc.engine.data.Effect
+import tc.engine.dice.InjuryOutcome
 import tc.engine.data.Stat
 import tc.engine.data.WeaponDef
 import tc.engine.dice.Rng
@@ -155,6 +156,41 @@ internal fun GameState.taediumOutcome(m: ModelState, swapped: Boolean, ok: Boole
     if (ok) { if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All") }
     else { riskyFailed = true; endAct(EndReason.RISKY_FAILED, "Taedium Operandi"); note("  Taedium Operandi: the failed Risky roll ends ${name(m)}'s activation") }
 }
+/**
+ * SIM-2 batch 6: Broken on the Wheel (Anchorite Shrine, Trench Pilgrims p.12; Procession p.26): "At the start of each game, before deployment, you can say
+ * that one Trench Pilgrim or Ecclesiastic Prisoner (Procession: Leper-Pilgrim or Ecclesiastic Prisoner) will be broken on the wheel ... The model you choose
+ * is permanently removed from your Warband." Never a Wrath of God model (Procession p.6), never in a War Pilgrimage of Saint Methodius (Mortal Sin).
+ */
+fun GameState.wheelVictims(shrine: ModelState): List<ModelState> {
+    if ("broken-on-the-wheel" !in shrine.def.abilities || "mortal-sin" in shrine.def.abilities || "mortal-sin" in shrine.def.gear || !shrine.alive) return emptyList()
+    if (models.any { it.side == shrine.side && "on-the-wheel" in it.usedUp }) return emptyList()
+    return models.filter { it.side == shrine.side && it.alive && !it.inside && it.def.id in WHEEL_VICTIMS && "wrath-of-god" !in it.def.abilities }
+}
+private val WHEEL_VICTIMS = setOf("trench-pilgrim", "ecclesiastic-prisoner", "leper-pilgrim", "procession-ecclesiastic-prisoner")
+/** The AI's value rule: break the cheapest Ecclesiastic Prisoner, never a Pilgrim (a Prisoner is what the rule expects; a Pilgrim is worth more on the table). */
+fun GameState.aiWheelVictim(options: List<ModelState>): ModelState? = options.filter { it.def.id.endsWith("ecclesiastic-prisoner") }.minByOrNull { cost(it) }
+/** Breaks [victim] on [shrine]'s wheel: the victim leaves the warband (not a casualty) and the Shrine takes the rule's profile ("on-the-wheel"). */
+fun GameState.breakOnWheel(shrine: ModelState, victim: ModelState) {
+    require(victim in wheelVictims(shrine)) { "${victim.def.name} cannot be broken on the wheel" }
+    victim.status = Status.OUT; victim.freed = true
+    shrine.def = data.model(shrine.def.key + "+on-the-wheel"); shrine.usedUp += "on-the-wheel"
+    note("Broken on the Wheel: ${name(victim)} is broken on ${name(shrine)}'s wheel (it leaves the warband)")
+}
+/** While the victim lives the Shrine treats Down as a Minor Hit; its first Out of Action is No Effect and ends the rule (Armour -3, NEGATE SHRAPNEL, TOUGH again). */
+internal fun GameState.onTheWheel(t: ModelState, outcome: InjuryOutcome): InjuryOutcome {
+    if ("on-the-wheel" !in t.usedUp) return outcome
+    return when (outcome) {
+        InjuryOutcome.OUT_OF_ACTION -> {
+            t.usedUp -= "on-the-wheel"; t.blood = 0
+            t.def = data.model(t.def.key.split('+').filter { it != "on-the-wheel" }.joinToString("+"))
+            note("  Broken on the Wheel: the victim dies instead of ${name(t)} (No Effect); its Blood Markers are removed and it has Armour -3, NEGATE SHRAPNEL and TOUGH again")
+            InjuryOutcome.NO_EFFECT
+        }
+        InjuryOutcome.DOWN -> { note("  Broken on the Wheel: ${name(t)} treats Down as a Minor Hit"); InjuryOutcome.MINOR_HIT }
+        else -> outcome
+    }
+}
+
 /**
  * SIM-2: Memento Mori (War Prophet, Trench Pilgrims): "The first time the War Prophet suffers an Out of Action result on the Injury Table, it is treated
  * as a No Effect result instead." True (and used up) when it turns this Out of Action into No Effect.

@@ -3933,8 +3933,20 @@
    "name": "Broken on the Wheel",
    "cost": 0,
    "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "on-the-wheel",
+   "name": "On the Wheel",
+   "cost": 0,
+   "tags": [
+    "POWER",
     "ABILITY",
-    "UNMODELED"
+    "SET-ARMOUR:0",
+    "UNKEYWORD:NEGATE SHRAPNEL",
+    "UNKEYWORD:TOUGH",
+    "DROP:tough"
    ]
   },
   {

@@ -664,6 +664,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     }
     if (r.outcome == InjuryOutcome.OUT_OF_ACTION && t.devoured != null) release(t, "the Sin Eater was taken Out of Action")
     if (outcome == InjuryOutcome.OUT_OF_ACTION && w.id == DIVINE_JUDGEMENT.id) { outcome = InjuryOutcome.DOWN; note("  Divine Judgement: Out of Action is treated as Down") }
+    outcome = onTheWheel(t, outcome)
     if (outcome == InjuryOutcome.OUT_OF_ACTION && mementoMori(t)) { outcome = InjuryOutcome.NO_EFFECT; spellLabel = "MEMENTO MORI: NO EFFECT" }
     if (outcome == InjuryOutcome.OUT_OF_ACTION && resolved.targetHasTough && !t.toughUsed) {
         t.toughUsed = true; outcome = InjuryOutcome.DOWN

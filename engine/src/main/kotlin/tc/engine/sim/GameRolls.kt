@@ -106,6 +106,7 @@ internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, wh
     var outcome = Injury.classify(total)
     val hstep = injuryStep(dice, hmod, false, hr)
     emit("INJURY - ${t.def.name} ($why)", null, t, listOf(hstep), hstep.verdict, hstep.tone)
+    outcome = onTheWheel(t, outcome)
     if (outcome == InjuryOutcome.OUT_OF_ACTION && mementoMori(t)) outcome = InjuryOutcome.NO_EFFECT
     if (outcome == InjuryOutcome.OUT_OF_ACTION && Resolver.hasTough(data, t.def.key) && !t.toughUsed) {
         t.toughUsed = true; outcome = InjuryOutcome.DOWN
