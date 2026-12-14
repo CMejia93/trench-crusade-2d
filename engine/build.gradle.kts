@@ -57,6 +57,16 @@ val testAll by tasks.registering(Test::class) {
     }
 }
 
+// BUILDER-20: the template report and workbench read these. Gradle properties reach the test JVM as system properties (and count as task inputs, so a
+// new value reruns the task); an environment variable set on the client may not reach a daemon's test workers. -PtemplateReport=10 -PworkbenchIters=N
+tasks.withType<Test>().configureEach {
+    listOf("templateReport" to "tc.templateReport", "workbench" to "tc.workbench", "workbenchIters" to "tc.workbenchIters").forEach { (p, sp) ->
+        (findProperty(p) as String?)?.let { systemProperty(sp, it) }
+    }
+    // The report's 1950 games ran out of the default 512 MB test heap after about 155 templates; -PtestHeap=4g gives the test JVM more.
+    (findProperty("testHeap") as String?)?.let { maxHeapSize = it }
+}
+
 // Lets `gradlew :engine:run` read the keyboard for the play mode, and keeps accented model names readable.
 tasks.named<JavaExec>("run") {
     standardInput = System.`in`

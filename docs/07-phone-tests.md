@@ -508,3 +508,9 @@ From: the APP-7 G6/G2 commit.
 2. End one of the two (or fail a Risky roll with it): the other carries on; the Turn counts both as Activated.
 3. In the Builder, a Mamluk Faris shows "Sworn Brethren" Yes/No; so does an ELITE model of a warband that holds a Faris. Yes on both: no warning; Yes on a non-ELITE model: an error.
 
+
+
+### BUILDER-16: template filters (2026-12-13)
+1. Setup, pick a faction, open the warband list: templates of that faction show, filtered to the game size you chose (700, 800 or 900); the size, style (elite, horde) and subfaction chips narrow the list, and your saved warbands always show.
+2. Builder, "Start from a template": faction chips show one faction at a time; the same size, style and subfaction chips filter it. Pick an 800 or 900 template: the Builder shows its ducats and Glory at that size with no error.
+3. Play a quick match at 800 or 900: it now rolls (there are templates at those sizes).

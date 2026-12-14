@@ -499,8 +499,13 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
         title = { Text("Start from a template") },
         text = {
             val all = remember { tc.engine.roster.Templates.all(data) }
+            // BUILDER-16: one faction at a time, narrowed by size, style and subfaction (192 templates in all)
+            var pick by remember { mutableStateOf(all.firstOrNull()?.faction) }
+            val filter = remember { TemplateFilter() }
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                all.groupBy { it.faction }.toSortedMap().forEach { (f, ts) ->
+                ChipRow(false) { all.map { it.faction }.distinct().sorted().forEach { f -> LobbyChip("${factionIcon(f)} ${factionName(f)}", pick == f, { pick = f; filter.sub = null }) } }
+                TemplateFilterChips(filter, all.filter { it.faction == pick }, wrap = false)
+                all.filter { it.faction == pick && filter.matches(it) }.groupBy { it.faction }.forEach { (f, ts) ->
                     Text("${factionIcon(f)} ${factionName(f)}", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     ts.forEach { t ->
                         WarbandCard(data, t.roster(), t.ducats, onClick = {

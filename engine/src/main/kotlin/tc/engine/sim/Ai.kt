@@ -112,8 +112,9 @@ class HeuristicAi(val p: Personality) : Player {
     /** Value of keeping one Blood Marker on a model for later: roughly one extra injury die on a future hit. */
     private fun markerWorth(g: GameState, m: ModelState) = 0.07 * g.cost(m)
 
-    private fun injuryValue(g: GameState, t: ModelState, dice: Int, mod: Int, bloodbath: Boolean, tough: Boolean, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false): Double {
-        val d = Injury.distribution(dice, mod, bloodbath, deadly, agonising, melt)
+    internal fun injuryValue(g: GameState, t: ModelState, dice: Int, mod: Int, bloodbath: Boolean, tough: Boolean, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false): Double {
+        // The exact pool stops at 14 dice (base up to 4 + 10); more extra dice change the odds by almost nothing, so the estimate caps them.
+        val d = Injury.distribution(dice.coerceIn(-10, 10), mod, bloodbath, deadly, agonising, melt)
         val pWound = 1.0 - d.probWhere { it <= 1 }.toDouble()
         val pDown = d.probWhere { it >= 7 }.toDouble()
         val pOoa = d.probWhere { it >= 9 }.toDouble()

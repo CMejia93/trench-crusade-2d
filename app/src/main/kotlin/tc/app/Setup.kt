@@ -356,9 +356,41 @@ internal fun WarbandPicker(data: tc.engine.data.GameData, all: List<Roster>, duc
     }
     if (compact) FactionDropdown(factions, faction, choose) else FactionFilter(factions, faction, choose)
     if (faction == null) Text("Choose a faction to see its warbands", color = P.ash, fontSize = 12.sp)
-    all.filter { (factionOf(data, it) ?: "?") == faction }.forEach { r ->
+    // BUILDER-16: the templates of a faction (up to 48) are narrowed by game size, style and subfaction; your own warbands are always listed
+    val filter = remember(ducats) { TemplateFilter(ducats.takeIf { it in tc.engine.roster.Templates.CATEGORIES }) }
+    val ofFaction = all.filter { (factionOf(data, it) ?: "?") == faction }
+    val templates = ofFaction.mapNotNull { r -> tc.engine.roster.Templates.named(data, r.name)?.let { r to it } }
+    if (templates.isNotEmpty()) TemplateFilterChips(filter, templates.map { it.second }, wrap = compact)
+    ofFaction.filter { r -> templates.firstOrNull { it.first === r }?.second?.let { filter.matches(it) } ?: true }.forEach { r ->
         val ok = Rosters_ok(data, r, ducats)
         WarbandCard(data, r, ducats, selected = r.name == selected, onClick = if (ok) ({ onPick(r.name) }) else null, badge = if (r.name in sampleNames) "template" else null, compact = compact)
+    }
+}
+
+/** BUILDER-16: which templates a list shows: a game size (700, 800, 900 flex), a style (elite, horde) and a subfaction ("" for the standard list); null = all. */
+internal class TemplateFilter(category: Int? = null) {
+    var category by mutableStateOf(category)
+    var style by mutableStateOf<String?>(null)
+    var sub by mutableStateOf<String?>(null)
+    fun matches(t: tc.engine.roster.Template) = (category == null || t.category == category) && (style == null || t.style == style) && (sub == null || (t.variant ?: "") == sub)
+}
+
+/** The template filters: size, style and, when the faction has templates of more than one subfaction, the subfaction. */
+@Composable
+internal fun TemplateFilterChips(f: TemplateFilter, templates: List<tc.engine.roster.Template>, wrap: Boolean) {
+    ChipRow(wrap) {
+        LobbyChip("All sizes", f.category == null, { f.category = null })
+        tc.engine.roster.Templates.CATEGORIES.forEach { c -> LobbyChip(if (c == 900) "900 flex" else "$c", f.category == c, { f.category = c }) }
+    }
+    ChipRow(wrap) {
+        LobbyChip("Any style", f.style == null, { f.style = null })
+        LobbyChip("Elite", f.style == "elite", { f.style = "elite" })
+        LobbyChip("Horde", f.style == "horde", { f.style = "horde" })
+    }
+    val subs = templates.map { it.variant ?: "" }.distinct()
+    if (subs.size > 1) ChipRow(wrap) {
+        LobbyChip("All lists", f.sub == null, { f.sub = null })
+        subs.forEach { s -> LobbyChip(tc.engine.roster.Variants.byId(s.ifEmpty { null })?.let { variantShort(it) } ?: "Standard", f.sub == s, { f.sub = s }) }
     }
 }
 

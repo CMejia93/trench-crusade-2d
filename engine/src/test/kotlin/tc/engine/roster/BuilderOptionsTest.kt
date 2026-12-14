@@ -223,8 +223,21 @@ class BuilderOptionsTest {
                 "yoke-fiend+~trench-club+restraining-muzzle+shotgun", "wretched+~trench-club+arquebus", "lieutenant+combat-helmet", "trench-cleric+dup:pistol",
                 "yeoman+mountaineer-kit"),
         ).flatMap { (v, keys) -> keys.map { Triple(v, it, emptyMap<String, Int>()) } } +
-            // BUILDER-16: every template too, each model built inside the rest of its list (a Legionnaire needs other Raiders beside it)
-            Templates.all(data).flatMap { t -> t.models.keys.map { k -> Triple(t.variant, k, t.models - k) } }
+            // BUILDER-16: the hand-made and printed templates too (every template: the slow test below)
+            templateModels(Templates.all(data).filter { it.source != "built" || it.id in HAND_MADE })
+        buildsFromOptions(lists)
+    }
+
+    /** BUILDER-16: every template (195 lists, about 600 distinct loadouts, several minutes), each model built inside the rest of its list. */
+    @org.junit.jupiter.api.Tag("slow")
+    @Test fun `every template can be built from the offered kit`() = buildsFromOptions(templateModels(Templates.all(data)))
+
+    private val HAND_MADE = setOf("court-700-elite-infernal", "court-700-horde-rabble", "na-700-elite-squad", "na-700-horde-rifles", "sultanate-700-elite-guard", "sultanate-700-horde-azebs")
+
+    /** Each model of the templates with the rest of its list beside it (a Legionnaire needs other Raiders), each loadout once per variant. */
+    private fun templateModels(ts: List<Template>) = ts.flatMap { t -> t.models.keys.map { k -> Triple(t.variant, k, t.models - k) } }.distinctBy { it.first to it.second }
+
+    private fun buildsFromOptions(lists: List<Triple<String?, String, Map<String, Int>>>) {
         for ((v, k, others) in lists) {
             val base = k.substringBefore('+')
             val target = data.model(k)
@@ -232,8 +245,11 @@ class BuilderOptionsTest {
             var cur = (listOf(base) + (Rosters.bareKey(data, base).split('+').drop(1) + k.split('+').filter { it.startsWith("~") }).distinct().sorted()).joinToString("+")
             // add the printed kit one piece at a time, each time from the options of the current model
             val profiles = data.weapons.values.flatMap { w -> w.tags.filter { it.startsWith("DUAL:") }.map { it.removePrefix("DUAL:") } }.toSet()
-            val want = (target.weapons + target.gear + target.abilities).filter { it !in profiles && it !in data.model(cur).let { d -> d.weapons + d.gear + d.abilities } }.distinct() +
+            var want = (target.weapons + target.gear + target.abilities).filter { it !in profiles && it !in data.model(cur).let { d -> d.weapons + d.gear + d.abilities } }.distinct() +
                 k.split('+').filter { it.startsWith("dup:") }
+            // a piece bought from another armoury (Envious Eyes, Weapon Collections) is offered as "id@SRC"
+            val borrowed = k.split('+').filter { '@' in it }.associateBy { it.substringBefore('@') }
+            want = want.map { borrowed[it] ?: it }
             // in any order the Builder allows (a Bayonet once the rifle with its lug is there): each step takes the first piece offered now
             var pending = want.sortedBy { data.rules[it]?.tags?.any { t -> t.startsWith("NEEDS") } == true }
             while (pending.isNotEmpty()) {
