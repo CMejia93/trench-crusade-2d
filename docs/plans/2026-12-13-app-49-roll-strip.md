@@ -52,3 +52,24 @@ Checks: PC app compile; engine tests for any engine piece; phone check APP-54 (r
 
 ## Proposed backlog item
 - **APP-49** [CODE]: compact roll strip (about 90 dp instead of 150-210) placed away from the acting models; `HudPlacement` + `HudPlacementTest`; `CameraDirector` framing insets. Plan: `docs/plans/2026-12-13-app-49-roll-strip.md`.
+
+## Execution log
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T09:49:05-05:00 | 2026-12-14T10:49:05-05:00 | 1h 0m | b271cb2 | done |
+
+Started 2026-12-14T09:49:05-05:00 · Resolved 2026-12-14T10:49:05-05:00 · Elapsed 1h 0m · Active 1h 0m
+
+## Outcome (2026-12-14)
+- **Intent:** a roll no longer covers a large part of the screen and the models taking part: a small strip, placed where the action is not, and a camera that frames the action in the part of the screen the HUD leaves free.
+- **Applied solution (b271cb2):**
+  - `RollStrip` (`DiceUi.kt`): one header line (actor → target, title, outcome) and one 22 dp line per dice step (label, 14 dp dice, total, verdict), at most 3 lines then "+N more"; about 78 dp for two steps, 220 dp wide. A tap pins it and shows the full `RollCard` (260 dp, with ✕); a second tap or ✕ closes it; unpinned it hides 2.5 s after it shows (APP-51 moves that to after its dice settle).
+  - `play/HudPlacement.kt` (engine): `ScreenRect`, `RollSpot`, `HudPlacement.rollAnchor`: bottom centre, top centre, bottom left, top right; the first clear of the focus box and the reserved rectangles, else the least overlap with the focus counted double.
+  - `FocusCtl` (`HudCamera.kt`): the 2D and 3D board panes report the acting models' screen points for the framing the camera is heading to (the 3D pane keeps the glide's destination, the 2D pane the animations' targets), set in a `SideEffect`, so the board never recomposes for it. `GameScreen` records the HUD pieces' rectangles as they are laid out (`hudRect`, no state) and places the strip 100 ms after each roll (`HudRolls`), on AI turns too.
+  - `ViewInsets` (`CameraDirector.kt`): `TableCamera.framing` and the 2D map's `moveTo` keep the framed box in the free part of the view (HUD bands top 110, bottom 70, right 50 dp) and centre it there; the Classic layout passes none.
+- **Tests:** `HudPlacementTest` (6: nothing to avoid, focus low → top, focus high → bottom, focus filling the centre → bottom left, card and left models → top right, nothing free → least overlap); `CameraDirectorTest` +2 (with insets every corner of three shots lands in the free rectangle and the centre near its middle, in all 8 view turns; no insets frames as before). Quick suite 1359 tests, slow classes 1467, 0 failed; app unit tests (HudLayoutTest 4, SmokeTest 3, TileDrawTest 11) and app compile green; CI run 49321573822 green.
+- **Fixed on the way:** `HudLayoutTest` found the portrait calculation bars (APP-48) running under the roster rail once a roll moved; they now end 56 dp from the right edge on narrow screens (`HudLayout.RAIL_WIDTH`).
+- **Differences from the plan:** the focus is read at the camera's destination, not at "Fx start plus 100 ms" (the plan's risk note), so a strip never jumps; the 2D map gets the same insets as the 3D view.
+- **Left out:** the 2.5 s after the dice settle waits for APP-51 (backlog), which builds the rolling dice on this strip.
+- **Phone test:** APP-54 (07), steps 10-14.

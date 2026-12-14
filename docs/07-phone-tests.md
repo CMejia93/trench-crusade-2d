@@ -464,7 +464,7 @@ From: the APP-7 G6/G2 commit.
 3. Spells still open the panel. Mid-roll prompts (Blood Markers, Injury dice, evade) still open the panel as before.
 
 ### APP-54: HUD batch (APP-48 to APP-53; grows as each lands)
-From: APP-48 (86323a0). Tactical HUD on (Options > "Full-screen map (tactical HUD)"). Do on a phone in landscape, then portrait.
+From: APP-48 (86323a0), APP-49 (b271cb2). Tactical HUD on (Options > "Full-screen map (tactical HUD)"). Do on a phone in landscape, then portrait.
 1. (APP-48) Start a match in 3D. Expect: every camera control sits at the upper left, right under the ☰ / turn row: first row 2D/3D, ⟲, the compass, ⟳; second row −, +, ⤢, ?. Nothing is left at the top right or bottom right.
 2. (APP-48) Tap 2D. Expect: the first row shows only the 3D button (no ⟲ ⟳ compass); the second row stays. Tap 3D to go back.
 3. (APP-48) Tap ⟲, ⟳, the compass, −, + and ⤢ in 3D. Expect: the view turns left and right, the compass returns to north, zoom in and out work, ⤢ frames the whole table. ? shows the ground legend and turns brass; tap again to hide it.
@@ -474,6 +474,11 @@ From: APP-48 (86323a0). Tactical HUD on (Options > "Full-screen map (tactical HU
 7. (APP-48) In portrait, arm an attack so the odds bars show at the top. Expect: the bars start right of the camera buttons and do not run under them or the ☰ row.
 8. (APP-48) In 3D, aim a point ACTION and tap 👁 (Eye view). Expect: the upper left shows only ⤢; tapping it goes back to the table camera with the point kept.
 9. (APP-48) Options > "Full-screen map (tactical HUD)" off. Expect: the classic layout keeps its own buttons (2D/3D column at the top right of the map, − + ⤢ ? in the side panel) as before.
+10. (APP-49) Shoot at an enemy (or let the AI shoot). Expect: the roll shows as a small strip (one title line with ✔/✕ result and a short line per roll, about a third of the screen height at most), not the big card, and it vanishes after about 2.5 s.
+11. (APP-49) Shoot when both models are in the lower part of the screen, then when they are in the upper part. Expect: the strip goes to the top in the first case and stays at the bottom in the second; it never covers the shooter or the target, the camera buttons, the roster rail or the action bar.
+12. (APP-49) Tap the strip. Expect: it stays and opens to the full roll card (with the calculation toggle); tap it again or ✕ to close it.
+13. (APP-49) Watch the camera follow a shot in 3D and in 2D. Expect: the shooter and target end up in the clear middle of the map, below the camera buttons and the odds bars, above the action bar and left of the rail, not under any of them.
+14. (APP-49) A roll with more than three steps (for example a shot that hits, wounds and rolls injuries, or a Blessing re-roll). Expect: at most three lines, then "+N more"; tapping shows all of them.
 
 ### APP-30 (A3): muzzle light and hit flash (2026-12-13)
 1. In 3D, let a model shoot: a short warm light flares at the shooter just before the shot lands (orange for flame weapons, green for gas; at the target for grenades and shells).

@@ -15,7 +15,6 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 ## Chain: findings batch 2, steps 0-1 (`docs/plans/2026-12-14-findings-batch-2-chain.md`), before the HUD chain
 
 ## Chain: HUD batch (`docs/plans/2026-12-13-hud-batch-chain.md`), in this order (phone check APP-54 after step 6)
-- **APP-49** [CODE] (chain HUD step 2, after APP-48; plan 2026-12-13): compact roll strip (about 90 dp instead of 150-210) placed away from the acting models; `HudPlacement` + test; `CameraDirector` framing insets. Plan: `docs/plans/2026-12-13-app-49-roll-strip.md`.
 - **APP-51** [THREAD] (chain HUD step 3, after APP-49; plan 2026-12-13): rolling dice for 2 s on the roll strip in step with the attack: `Fx.rollIds`, `FxTiming.DICE_MS`, impact and Down/Out on the dice settle times, own Strikes about 2.6 s at pace 1 (accepted). Plan: `docs/plans/2026-12-13-app-51-dice-animation.md`.
 - **APP-53** [CODE] (chain HUD step 4, after APP-48; plan 2026-12-13): model sheet (stats, state, equipment, actions taken, its rolls) opened by long-press on the map or rail and ⓘ on the target card / action bar; enemy toggle on the rail. Plan: `docs/plans/2026-12-13-app-53-model-sheet.md`.
 - **APP-52** [CODE] (chain HUD step 5; plan 2026-12-13): roll history sheet (all rolls, by Turn, filters), `InteractiveSession.rollHistory()` + `RollHistoryTest`. Plan: `docs/plans/2026-12-13-app-52-roll-history.md`.
