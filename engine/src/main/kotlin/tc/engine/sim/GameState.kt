@@ -49,7 +49,12 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     fun spendMarkers(n: Int) { val b = minOf(n, blood); blood -= b; infection = maxOf(0, infection - (n - b)) }
     /** SIN MARKERS (1.1): spent by friendly Court spells; only DEMONIC models gain them. */
     var sin = 0
-        set(v) { field = minOf(6, v) }   // no model can have more than 6 SIN MARKERS
+        set(v) { val c = minOf(6, v); if (c > field) sinGained += c - field else sinLost += field - c; field = c }   // no model can have more than 6 SIN MARKERS
+    /** BUILDER-16: Sin Markers this model gained and lost (spent on spells, given up to Perversion of God's Laws, moved away) over the game. */
+    var sinGained = 0
+    var sinLost = 0
+    /** BUILDER-16: Goetic Spells this model cast over the game (each [spellsCast] entry added once per Activation). */
+    var casts = 0
     /** Set when Time Slip redeployed this model during the attack being resolved (a retreat then ends). */
     var slipped = false
     /** Iron Maiden Flail: a Wretched was crushed inside it at the start of the game (IGNORE ARMOUR, Sin on a hit). */
@@ -75,7 +80,7 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     /** Law of Hell: the model won its freedom and left the game (it is not a casualty). */
     var freed = false
     /** Goetic Spells already cast in this activation. */
-    val spellsCast = HashSet<String>()
+    val spellsCast: HashSet<String> = object : HashSet<String>() { override fun add(element: String): Boolean = super.add(element).also { if (it) casts++ } }
     var oracleTurn = -1
     /** COVER keyword from a Shovel on Open ground or a Fortify ACTION, kept until the model moves. */
     var fortified = false
