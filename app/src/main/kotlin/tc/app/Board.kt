@@ -603,20 +603,37 @@ private fun DrawScope.drawTokens(
 
 // ---------------------------------------------------------------- the map pane
 
-/** A route to draw: from `start` through `cells`; the first `split` cells are covered by plain movement, the rest need the dice. */
-class RouteDraw(val start: Pos, val cells: List<Pos>, val split: Int, val label: String)
+/**
+ * A route to draw: from `start` through `cells`; the first `split` cells are covered by plain movement, the rest need the dice.
+ * APP-40: `arrow` puts an arrowhead at the end (an enemy's charge at your model), `faded` draws it at low alpha (the evade cells are the choice now).
+ */
+class RouteDraw(val start: Pos, val cells: List<Pos>, val split: Int, val label: String, val arrow: Boolean = false, val faded: Boolean = false)
 
 private fun DrawScope.drawRoute(r: RouteDraw, c: Float, paint: Paint) {
     val pts = listOf(r.start) + r.cells
     fun ctr(p: Pos) = Offset((p.x + 0.5f) * c, (p.y + 0.5f) * c)
     val w = 3.dp.toPx()
+    val k = if (r.faded) 0.35f else 1f
     for (i in 0 until pts.size - 1) {
         val col = if (i < r.split) P.gold else P.crimson
-        drawLine(col.copy(alpha = 0.95f), ctr(pts[i]), ctr(pts[i + 1]), w, pathEffect = DASH_ROUTE)
+        drawLine(col.copy(alpha = 0.95f * k), ctr(pts[i]), ctr(pts[i + 1]), w, pathEffect = DASH_ROUTE)
     }
-    for (i in 1 until pts.size) drawCircle((if (i - 1 < r.split) P.gold else P.crimson).copy(alpha = 0.9f), c * 0.09f, ctr(pts[i]))
+    for (i in 1 until pts.size) drawCircle((if (i - 1 < r.split) P.gold else P.crimson).copy(alpha = 0.9f * k), c * 0.09f, ctr(pts[i]))
     val end = ctr(pts.last())
-    drawCircle(if (r.cells.size <= r.split) P.gold else P.crimson, c * 0.34f, end, style = Stroke(w))
+    if (r.arrow && pts.size >= 2) {
+        // APP-40: an arrowhead on the last leg, pointing at the charged model
+        val from = ctr(pts[pts.size - 2]); val dx = end.x - from.x; val dy = end.y - from.y
+        val len = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(1f); val ux = dx / len; val uy = dy / len
+        val tip = Offset(end.x + ux * c * 0.3f, end.y + uy * c * 0.3f); val back = c * 0.4f; val half = c * 0.22f
+        val head = Path().apply {
+            moveTo(tip.x, tip.y)
+            lineTo(tip.x - ux * back - uy * half, tip.y - uy * back + ux * half)
+            lineTo(tip.x - ux * back + uy * half, tip.y - uy * back - ux * half)
+            close()
+        }
+        drawPath(head, (if (r.cells.size <= r.split) P.gold else P.crimson).copy(alpha = 0.95f * k))
+    }
+    drawCircle((if (r.cells.size <= r.split) P.gold else P.crimson).copy(alpha = k), c * 0.34f, end, style = Stroke(w))
     if (r.label.isNotEmpty()) {
         drawRect(Color(0xCC000000), Offset(end.x - c * 0.6f, end.y - c * 0.95f), Size(c * 1.2f, c * 0.5f))
         text(paint, r.label, end.x, end.y - c * 0.58f, c * 0.34f, P.bone)

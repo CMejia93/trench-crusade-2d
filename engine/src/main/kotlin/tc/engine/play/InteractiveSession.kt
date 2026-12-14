@@ -353,8 +353,16 @@ sealed interface Prompt {
     data class RainingBloodTargets(val caster: ModelState, val n: Int, val candidates: List<ModelState>, val suggested: List<Int>) : Prompt
     /** APP-7 G5, Rend the World: pair each of [dice] (ascending) with a different model of [candidates], one of them [caster]; [suggested] is the automatic pairing (ids in dice order). Answer with [InteractiveSession.chooseIds]. */
     data class RendDice(val caster: ModelState, val dice: List<Int>, val candidates: List<ModelState>, val suggested: List<Int>) : Prompt
-    /** SIM-7: your SKIRMISHER [target] is charged by [charger]: evade? [stay] and [evade] are the charger's chances to arrive; [suggested] is the default choice. Answer with [InteractiveSession.evade]. */
-    data class EvadeChoice(val target: ModelState, val charger: ModelState, val stay: Double, val evade: Double, val suggested: Boolean) : Prompt
+    /**
+     * SIM-7: your SKIRMISHER [target] is charged by [charger]: evade? [stay] and [evade] are the charger's chances to arrive; [suggested] is the default choice.
+     * APP-40: [chargePath] is the charger's route if [target] stays (its own cell first, then the cells it enters, ending within 1" of [target]; empty when
+     * it has none); the first [chargeSplit] cells after its own are within its Move, the rest need the charge roll ([chargeNeed] inches in all).
+     * Answer with [InteractiveSession.evade].
+     */
+    data class EvadeChoice(
+        val target: ModelState, val charger: ModelState, val stay: Double, val evade: Double, val suggested: Boolean,
+        val chargePath: List<Pos> = emptyList(), val chargeSplit: Int = 0, val chargeNeed: Int = 0,
+    ) : Prompt
     /**
      * SIM-18, Blood Frenzy (Heretic Naval Raiders p.17): your [model] with a Shark Tooth Talisman is about to attack [target] with [weapon] while [marked]
      * (within 1") have Blood Markers. Invoke the once-per-game Blood Frenzy now (+1 DICE to its Melee Attacks for the rest of this Activation)?
@@ -366,7 +374,7 @@ sealed interface Prompt {
         val hitWith: Double, val hitWithout: Double, val downWith: Double, val downWithout: Double,
     ) : Prompt
     /** SIM-7: where [target] evades to after rolling [rolled]" (D3): one of [options]; [suggested] is the default cell. Answer with [InteractiveSession.evadeTo]. */
-    data class EvadeWhere(val target: ModelState, val charger: ModelState, val rolled: Int, val options: List<Pos>, val suggested: Pos) : Prompt
+    data class EvadeWhere(val target: ModelState, val charger: ModelState, val rolled: Int, val options: List<Pos>, val suggested: Pos, val chargePath: List<Pos> = emptyList()) : Prompt
     /** SIM-8, Rapid Redeployment (Defenders of the Iron Wall): redeploy now that the enemy has deployed? Answer with [InteractiveSession.rapidRedeploy]. */
     data class RapidRedeploy(val side: Int) : Prompt
     /** Set [carrier]'s Altar of Torment (2 x 2 cells) anywhere wholly inside your Deployment Zone: tap the top-left cell, one of [anchors]. Answer with [InteractiveSession.deployAltar]. */
@@ -1126,7 +1134,9 @@ class InteractiveSession(
             if (!blessingPrompts || !askEvade) return g.autoEvade(charger, target)
             val plan = g.chargePlan(charger, target) ?: g.chargePlan(charger, target, dive = true)
             val stay = plan?.let { g.chargeChance(charger, it) } ?: 0.0
-            return ask(Prompt.EvadeChoice(target, charger, stay, g.chanceAfterEvade(charger, target), g.autoEvade(charger, target))) { it is Boolean } as Boolean
+            val path = plan?.let { listOf(charger.pos) + it.cells }.orEmpty()
+            val split = plan?.cum?.count { c -> c <= charger.def.move * 100 } ?: 0
+            return ask(Prompt.EvadeChoice(target, charger, stay, g.chanceAfterEvade(charger, target), g.autoEvade(charger, target), path, split, plan?.need ?: 0)) { it is Boolean } as Boolean
         }
 
         override fun rainingBlood(g: GameState, m: ModelState, n: Int, candidates: List<ModelState>, suggested: List<Int>): List<Int> {
@@ -1145,7 +1155,8 @@ class InteractiveSession(
             val auto = g.autoEvadeCell(charger, target, options)
             if (!blessingPrompts || !askEvade || options.size <= 1) return auto
             val rolled = options.maxOf { maxOf(Math.abs(it.x - target.pos.x), Math.abs(it.y - target.pos.y)) }
-            return ask(Prompt.EvadeWhere(target, charger, rolled, options, auto)) { it is Pos && it in options } as Pos
+            val path = (g.chargePlan(charger, target) ?: g.chargePlan(charger, target, dive = true))?.let { listOf(charger.pos) + it.cells }.orEmpty()
+            return ask(Prompt.EvadeWhere(target, charger, rolled, options, auto, path)) { it is Pos && it in options } as Pos
         }
 
         override fun favourOfTheLord(g: GameState, side: Int, options: List<ModelState>): ModelState? {

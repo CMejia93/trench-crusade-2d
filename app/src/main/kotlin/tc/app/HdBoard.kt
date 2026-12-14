@@ -65,6 +65,7 @@ import tc.engine.sim.Pos
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * The HD-2D map (spike): the Filament table (TableRenderer) with a thin Compose layer on top that draws the highlights at their projected places
@@ -365,9 +366,23 @@ private fun DrawScope.drawHdOverlay(
     // a planned route, along the ground
     if (route != null) {
         val pts = (listOf(route.start) + route.cells).mapNotNull { p -> pt(p.x + 0.5, stand(p) + 0.08, p.y + 0.5) }
+        val k = if (route.faded) 0.35f else 1f
         for (i in 1 until pts.size) {
             val dice = i > route.split
-            drawLine(if (dice) P.amber else P.gold, pts[i - 1], pts[i], 3.dp.toPx(), pathEffect = if (dice) PathEffect.dashPathEffect(floatArrayOf(10f, 7f)) else null)
+            drawLine((if (dice) P.amber else P.gold).copy(alpha = k), pts[i - 1], pts[i], 3.dp.toPx(), pathEffect = if (dice) PathEffect.dashPathEffect(floatArrayOf(10f, 7f)) else null)
+        }
+        if (route.arrow && pts.size >= 2) {
+            // APP-40: an arrowhead on the last leg, in screen space, pointing at the charged model
+            val a = pts[pts.size - 2]; val b = pts.last(); val dx = b.x - a.x; val dy = b.y - a.y
+            val len = sqrt(dx * dx + dy * dy).coerceAtLeast(1f); val ux = dx / len; val uy = dy / len
+            val back = 14.dp.toPx(); val half = 7.dp.toPx()
+            val head = Path().apply {
+                moveTo(b.x, b.y)
+                lineTo(b.x - ux * back - uy * half, b.y - uy * back + ux * half)
+                lineTo(b.x - ux * back + uy * half, b.y - uy * back - ux * half)
+                close()
+            }
+            drawPath(head, (if (pts.size - 1 > route.split) P.amber else P.gold).copy(alpha = k))
         }
     }
 

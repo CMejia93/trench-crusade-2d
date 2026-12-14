@@ -18,6 +18,20 @@ class SkirmisherPromptTest {
     private val mine = Warband("me", listOf("azeb-skirmisher+light-skirmishers", "azeb-skirmisher+light-skirmishers", "azeb-skirmisher+light-skirmishers", "azeb-skirmisher+light-skirmishers", "yuzbasi"))
     private val theirs = Warband("ai", listOf("brazen-bull", "lion-of-jabir", "janissary", "janissary", "dervish"))
 
+    /** APP-40: what each evade card's charge route got wrong, checked while the card is up (the game waits for the answer). */
+    private val pathErrors = CopyOnWriteArrayList<String>()
+    private val pathsSeen = CopyOnWriteArrayList<Int>()
+
+    private fun checkPath(s: InteractiveSession, p: Prompt.EvadeChoice) {
+        val g = s.state; val path = p.chargePath
+        if (path.isEmpty()) return
+        pathsSeen += path.size
+        if (path.first() != p.charger.pos) pathErrors += "starts at ${path.first()}, not at the charger's ${p.charger.pos}"
+        if (!g.withinAt(p.charger, path.last(), p.target, p.target.pos, 1)) pathErrors += "ends at ${path.last()}, not within 1\" of ${p.target.pos}"
+        path.filter { g.board.at(it) == tc.engine.sim.Terrain.WALL }.forEach { pathErrors += "crosses the wall at $it" }
+        if (p.chargeSplit !in 0..path.size - 1) pathErrors += "split ${p.chargeSplit} outside the route"
+    }
+
     private fun run(seed: Long, ask: Boolean, choices: MutableList<Prompt.EvadeChoice>, wheres: MutableList<Prompt.EvadeWhere>) {
         val s = InteractiveSession(data, mine, theirs, Scenario.SKIRMISH, seed, 0, blessingPrompts = true).noPause()
         s.askEvade = ask
@@ -43,8 +57,8 @@ class SkirmisherPromptTest {
                 is Prompt.ScourgeChoice -> s.scourge(false)
                 is Prompt.TemptFate -> s.temptFate(1)
                 is Prompt.PainEngine -> s.painEngine(true)
-                is Prompt.EvadeChoice -> { choices += p; s.evade(true) }
-                is Prompt.EvadeWhere -> { wheres += p; s.evadeTo(p.options.first()) }
+                is Prompt.EvadeChoice -> { choices += p; checkPath(s, p); s.evade(true) }
+                is Prompt.EvadeWhere -> { wheres += p; if (p.chargePath.isNotEmpty() && p.chargePath.first() != p.charger.pos) pathErrors += "the faded route starts away from the charger"; s.evadeTo(p.options.first()) }
                 is Prompt.RainingBloodTargets -> s.chooseIds(p.suggested)
                 is Prompt.RendDice -> s.chooseIds(p.suggested)
                 is Prompt.RapidRedeploy -> s.rapidRedeploy(false)
@@ -80,6 +94,13 @@ class SkirmisherPromptTest {
         assertTrue(choices.isNotEmpty(), "no Skirmisher was charged in 8 games")
         for (c in choices) { assertEquals(0, c.target.side); assertTrue(c.stay in 0.0..1.0 && c.evade in 0.0..1.0) }
         for (w in wheres) { assertTrue(w.suggested in w.options); assertTrue(w.rolled in 1..3) }
+    }
+
+    @Test fun `the evade card carries the charger's route - from the charger to within 1 inch of the target, through no wall (APP-40)`() {
+        val choices = CopyOnWriteArrayList<Prompt.EvadeChoice>(); val wheres = CopyOnWriteArrayList<Prompt.EvadeWhere>()
+        for (seed in 1L..4L) run(seed, true, choices, wheres)
+        assertTrue(pathsSeen.isNotEmpty(), "no evade card carried a route")
+        assertEquals(emptyList(), pathErrors.toList())
     }
 
     @Test fun `with the option off no evade prompt is shown`() {

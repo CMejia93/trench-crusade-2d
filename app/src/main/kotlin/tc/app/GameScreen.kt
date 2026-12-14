@@ -442,6 +442,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val moveOf = (prompt as? Prompt.PickAction)?.active?.def?.move ?: 0
         val routeDraw: RouteDraw? = if (acting) null else pendingMove?.let { pm -> RouteDraw(pm.from, pm.cells, pm.cells.size, "${pm.cost}\"") }
             ?: armedOption?.takeIf { it.route != null }?.let { o -> RouteDraw((prompt as Prompt.PickAction).active.pos, o.route!!, o.routeSplit, "${o.need}\"") }
+            // APP-40: the enemy's charge at your Skirmisher, while you decide whether (and where) it evades
+            ?: (prompt as? Prompt.EvadeChoice)?.takeIf { it.chargePath.size > 1 }?.let { e -> RouteDraw(e.chargePath.first(), e.chargePath.drop(1), e.chargeSplit, "${e.chargeNeed}\"", arrow = true) }
+            ?: (prompt as? Prompt.EvadeWhere)?.takeIf { it.chargePath.size > 1 }?.let { e -> RouteDraw(e.chargePath.first(), e.chargePath.drop(1), e.chargePath.size - 1, "", arrow = true, faded = true) }
         // What the ground does (Difficult and Dangerous ground, cover, heights) is shown only while the player is planning a move: a Move or Dash button was
         // pressed, a route waits for confirmation, a Charge is locked in, a charge can wrap round its target, or a unit's reach is being previewed. The ? key shows it too.
         val showProps = tc.engine.play.TerrainView.propsVisible(prompt, armed, pendingMove != null, moveIntent, legend, preview != null)
