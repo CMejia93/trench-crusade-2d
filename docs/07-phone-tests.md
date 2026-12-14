@@ -463,6 +463,18 @@ From: the APP-7 G6/G2 commit.
 2. While active, tap an enemy on the map (or pick an attack from the 🏹 list): a card at the bottom right shows the target, 🛡 if in cover, hit / down / out chances and Fire (Strike, Charge). Fire makes the attack; ✕ drops it; ☰ opens the full panel.
 3. Spells still open the panel. Mid-roll prompts (Blood Markers, Injury dice, evade) still open the panel as before.
 
+### APP-54: HUD batch (APP-48 to APP-53; grows as each lands)
+From: APP-48 (86323a0). Tactical HUD on (Options > "Full-screen map (tactical HUD)"). Do on a phone in landscape, then portrait.
+1. (APP-48) Start a match in 3D. Expect: every camera control sits at the upper left, right under the ☰ / turn row: first row 2D/3D, ⟲, the compass, ⟳; second row −, +, ⤢, ?. Nothing is left at the top right or bottom right.
+2. (APP-48) Tap 2D. Expect: the first row shows only the 3D button (no ⟲ ⟳ compass); the second row stays. Tap 3D to go back.
+3. (APP-48) Tap ⟲, ⟳, the compass, −, + and ⤢ in 3D. Expect: the view turns left and right, the compass returns to north, zoom in and out work, ⤢ frames the whole table. ? shows the ground legend and turns brass; tap again to hide it.
+4. (APP-48) When you pick a unit (your tokens down the right edge). Expect: the roster rail starts just below the top of the screen on the right and never touches the camera buttons; with many models it scrolls instead of running off the bottom.
+5. (APP-48) Activate a model and tap an enemy so the target card shows at the bottom right. Expect: the roster rail ends above the card with a small gap; neither covers the other.
+6. (APP-48) Open the drawer (☰). Expect: in landscape the camera buttons move to the right edge of the drawer; in portrait they sit just under the drawer. The view can still be turned and zoomed while the drawer is open.
+7. (APP-48) In portrait, arm an attack so the odds bars show at the top. Expect: the bars start right of the camera buttons and do not run under them or the ☰ row.
+8. (APP-48) In 3D, aim a point ACTION and tap 👁 (Eye view). Expect: the upper left shows only ⤢; tapping it goes back to the table camera with the point kept.
+9. (APP-48) Options > "Full-screen map (tactical HUD)" off. Expect: the classic layout keeps its own buttons (2D/3D column at the top right of the map, − + ⤢ ? in the side panel) as before.
+
 ### APP-30 (A3): muzzle light and hit flash (2026-12-13)
 1. In 3D, let a model shoot: a short warm light flares at the shooter just before the shot lands (orange for flame weapons, green for gas; at the target for grenades and shells).
 2. A hit flashes the target red for a moment; a miss does not. The target returns to its normal shade (dimmed if Down).
