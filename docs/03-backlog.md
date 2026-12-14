@@ -63,4 +63,4 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 - **APP-55b** [CODE] [Sonnet] (after APP-55; gate: only if Christian approves downloading the PDFs, which may not be committed): Library phase 4, download on demand. Plan: same file.
 
 ## Appended plans (Team account, ranked; new plans go at the end)
-(none yet)
+- **TEST-4** + **TEST-5** [CODE] [Sonnet] (plan 2026-12-14; one session, tests only): HumanMoveStressTest waits on progress instead of a fixed 20 s per game (the CI and PC "stalled" failures); the whole-game parts of HumanMoveStressTest, BareTest, SkirmisherTest and MapPickerTest move to `@Tag("slow")`, each keeping a small quick sample; CLAUDE.md slow-class list updated. Plan: `docs/plans/2026-12-14-test-4-5-slow-quick-tests.md`.
