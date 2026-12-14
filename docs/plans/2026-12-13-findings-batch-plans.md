@@ -184,3 +184,16 @@ Started 2026-12-14T15:21:21-05:00 · Resolved 2026-12-14T15:55:00-05:00 · Elaps
 - **Applied solution (3814d26):** a, b, c as in the plan (d was done by DOCS-6). Labels cleared where the engine code exists; the Variants.kt note for Banner of Desert Wind (it has the LEADER tag) dropped; `Roster.kt` warns "no effect" for Unholy Trinket only. `NotSimulatedLabelsTest` has three tests; two allow-lists name the exceptions. Worked in a git worktree because Christian's uncommitted SIM-15 edits touch `Variants.kt` and `rules.json`; the calculator pages were regenerated. Quick suite 1380 tests with one load-related failure (TEST-5) that passes alone; slow classes green.
 - **Left out (06):** DOCS-7 (22 UNMODELED items without a label), RULES-6 (Infernal Bomb and Putrid Spray labels with no UNMODELED tag), TEST-5.
 - **Phone test:** none.
+
+### BUILD-10
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T16:30:13-05:00 | 2026-12-14T16:56:00-05:00 | 26m | 2af9128 | done |
+
+Started 2026-12-14T16:30:13-05:00 · Resolved 2026-12-14T16:56:00-05:00 · Elapsed 26m · Active 26m
+
+## Outcome (2026-12-14): BUILD-10
+- **Intent:** the app job stops downloading the Robolectric android-all jars from Maven on every run (the old download flake).
+- **Applied solution (2af9128):** `actions/cache@v4` on `~/.m2/repository/org/robolectric`, key `robolectric-` plus the hash of `app/build.gradle.kts`, placed before `:app:testDebugUnitTest` in `ci.yml`. Run 49397771904: miss, saved 327 MB, run 15m 3s. Run 49401967507 (manual dispatch, same commit): hit restored in 4 s, `:engine:test FROM-CACHE`, whole run about 2m 10s. `-PtestForks=2` untouched.
+- **Left out:** the plan said to remove the step if two runs show no saving; the time saving is about 3 s on the smoke tests, but the download is gone, so it stays.
+- **Phone test:** none.
