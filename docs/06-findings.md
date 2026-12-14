@@ -12,7 +12,7 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-58, BUILDER-21, SIM-23, RULES-6, MOVE-6, SCENARIOS-3, BUILD-13, TEST-3, DOCS-6.
+Next free: APP-58, BUILDER-21, SIM-23, RULES-6, MOVE-6, SCENARIOS-3, BUILD-13, TEST-3, DOCS-7.
 
 ## Findings
 - **SIM-20** [TEAM] (campaign) (PLAN-CHAIN, end of chain): rules that need a campaign mode and stay flagged: Tormentor Chains, Patrons (Followers of Saint Patrick, Followers of Saint Lazarus, Bank of Mammon), Battle Scar, Hallowed Anchorite, Quartermaster (BUILD-1 step 2), Specialist Force, Mammonite Trade Network, The Prince of Greed, Seek Exploration.
