@@ -14,6 +14,16 @@ class DiceTest {
         assertEquals(Frac.ONE, Frac.parse("1"))
     }
 
+    /** BUILDER-16 template report: an AI Injury estimate with 12 extra dice overflowed (num x den products past 6^24). (An arithmetic bug, not a rule: extra Injury dice are kept highest 2.) */
+    @Test
+    fun `a big injury pool sums without overflow`() {
+        for (extra in 10..12) {
+            val d = Injury.distribution(extra, 0)
+            assertEquals(Frac.ONE, d.total(), "extra $extra")
+            assertEquals(true, d.probWhere { it >= 7 } > Frac.of(9, 10), "extra $extra")
+        }
+    }
+
     @Test
     fun `every pool distribution sums to one`() {
         for (net in -3..3) {
