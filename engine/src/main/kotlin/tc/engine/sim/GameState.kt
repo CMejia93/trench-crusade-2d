@@ -101,6 +101,8 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
 
 /** What the active model has already done this activation. */
 class ActivationFlags {
+    /** Wrathful Cherub Face (Saint Methodius): the model started this Activation within 1" of the Shrine without FEAR, so it must Retreat and takes no Risky ACTION near it. */
+    var cherub = false
     /** Blood Frenzy (Shark Tooth Talisman): +1 DICE to the model's Melee Attacks for the rest of this Activation. */
     var bloodFrenzy = false
     /** Slashing Attack (Assassin's Dagger): a Melee Attack with it placed a Blood Marker this Activation, so a retreat draws no free strikes. */
@@ -213,6 +215,8 @@ interface BloodChooser {
     fun bodyguard(g: GameState, target: ModelState, guard: ModelState, attacker: ModelState): Boolean = g.autoMeatShield(target, guard)
     /** Blessed Icon, Talisman (once a game): [m]'s Risky Success Roll ([what]) failed; use the Icon so that the Activation does not end? The default uses it. */
     fun blessedIcon(g: GameState, m: ModelState, what: String): Boolean = true
+    /** Holy Diesel Engine, Advanced Design (Saint Methodius): +2 DICE on [m]'s Dash roll for 1 Blood Marker on it? The default: when the roll has no DICE of its own and [m] holds fewer than 2 Blood Markers. */
+    fun advancedDesign(g: GameState, m: ModelState, dice: Int): Boolean = dice <= 0 && m.blood < 2
     /** Lying Knife, Mercurial Blade: which keyword of the target's Melee Weapons to add (an index into [options]; -1 for none). */
     fun mercurialBlade(g: GameState, attacker: ModelState, target: ModelState, options: List<String>): Int = g.autoMercurial(options)
     /** Wrack with Pain: (INJURY DICE added, 0 to 3, then Blood Markers next to the Altar spent for further INJURY DICE). */
@@ -730,6 +734,10 @@ class GameState(
  * SIM-2: a Martyrdom Device's detonation (Trench Pilgrims, Ecclesiastic Prisoner): every other model within 3" in the Prisoner's Line of Sight "is hit by
  * a Ranged Attack with the SHRAPNEL Keyword", with +1 INJURY DICE within 1" (+2 with a Minenhelm). Index = the extra INJURY DICE (0, 1, 2).
  */
+/** Piston Legs, Grind to Dust ACTION (Saint Methodius, Trench Pilgrims p.17): "The attack does not use a Melee Weapon": a plain Melee Attack. */
+internal val GRIND_TO_DUST = WeaponDef(id = "grind-to-dust", name = "Grind to Dust", kind = WeaponKind.MELEE, hands = 0, tags = listOf("INNATE"))
+/** Gas Censer, Cloud of Gas (Saint Methodius, p.16): no Success Roll, every other model within 6" is hit. */
+internal fun censerCloud(w: WeaponDef) = w.copy(effects = w.effects + Effect(Stat.AUTO_HIT))
 internal val MARTYRDOM_BLAST: List<WeaponDef> = (0..2).map { n ->
     WeaponDef(id = "martyrdom-blast-$n", name = "Martyrdom Device", kind = WeaponKind.RANGED, range = 3, hands = 0, tags = listOf("SHRAPNEL", "INNATE"),
         effects = listOf(Effect(Stat.AUTO_HIT)) + (if (n > 0) listOf(Effect(Stat.INJ_DICE, n)) else emptyList()))

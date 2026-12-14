@@ -204,9 +204,7 @@ object Variants {
             kitLimit = mapOf("automatic-rifle" to 1, "machine-gun" to 2, "submachine-gun" to 1),
             grants = mapOf("anchorite-shrine" to listOf("anchorite-armoury", "mortal-sin"), "trench-pilgrim" to listOf("treasure-in-heaven")),
             notSimulated = listOf(
-                "Autocannon Full Auto", "Gas Censer: Cloud of Gas", "Trench Mortar: High Trajectory (6\" minimum range)",
-                "Grand Anchorite: Impossible to Stop", "Holy Diesel Engine: Advanced Design", "Piston Legs: Grind to Dust ACTION",
-                "Wrathful Cherub Face: Cower Before The Lord", "Hallowed Anchorite (campaign)", "Followers of Saint Methodius (Patron, campaign)",
+                "Hallowed Anchorite (campaign)", "Followers of Saint Methodius (Patron, campaign)",
             ),
         ),
 

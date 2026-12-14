@@ -2408,7 +2408,6 @@
    "tags": [
     "AUTOMATIC 3",
     "HEAVY",
-    "UNMODELED",
     "ANCHORITE-RANGED",
     "VARIANT-ITEM:methodius",
     "REQ-TP:anchorite-shrine"
@@ -2430,7 +2429,6 @@
    "tags": [
     "GAS",
     "RELOAD",
-    "UNMODELED",
     "ANCHORITE-RANGED",
     "VARIANT-ITEM:methodius",
     "REQ-TP:anchorite-shrine"
@@ -2516,10 +2514,10 @@
     "FIRE",
     "HEAVY",
     "SCATTER",
-    "UNMODELED",
     "ANCHORITE-RANGED",
     "VARIANT-ITEM:methodius",
-    "REQ-TP:anchorite-shrine"
+    "REQ-TP:anchorite-shrine",
+    "MIN-RANGE:6"
    ],
    "effects": [
     {

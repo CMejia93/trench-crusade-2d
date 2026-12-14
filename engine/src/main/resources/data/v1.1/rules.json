@@ -4135,7 +4135,6 @@
     "ANCHORITE-KIT",
     "VARIANT-ITEM:methodius",
     "REQ-TP:anchorite-shrine",
-    "UNMODELED",
     "LIMIT:1"
    ]
   },
@@ -4160,8 +4159,7 @@
     "EQUIPMENT",
     "ANCHORITE-KIT",
     "VARIANT-ITEM:methodius",
-    "REQ-TP:anchorite-shrine",
-    "UNMODELED"
+    "REQ-TP:anchorite-shrine"
    ]
   },
   {
@@ -4172,8 +4170,7 @@
     "EQUIPMENT",
     "ANCHORITE-KIT",
     "VARIANT-ITEM:methodius",
-    "REQ-TP:anchorite-shrine",
-    "UNMODELED"
+    "REQ-TP:anchorite-shrine"
    ]
   },
   {
@@ -4197,8 +4194,7 @@
     "EQUIPMENT",
     "ANCHORITE-KIT",
     "VARIANT-ITEM:methodius",
-    "REQ-TP:anchorite-shrine",
-    "UNMODELED"
+    "REQ-TP:anchorite-shrine"
    ]
   },
   {

@@ -2064,7 +2064,7 @@
    "lore": "Autocannons are fully automatic guns that fire large-calibre 0.787 shells. Capable of generating extremely rapid firepower, autocannons overheat quickly if used for sustained fire.",
    "rules": [
     {
-     "name": "Full Auto (not simulated)",
+     "name": "Full Auto",
      "text": "When choosing an Autocannon to make a Ranged Attack, you can say that the attacking model will turn the weapon to Full Auto. A Full Auto Ranged Attack replaces the AUTOMATIC 3 Keyword with the AUTOMATIC 5 Keyword, and gains the RISKY and RELOAD Keywords."
     }
    ]
@@ -2080,7 +2080,7 @@
    "lore": "This censer is a lethal chemical weapon and an object of veneration to the Pilgrims.",
    "rules": [
     {
-     "name": "Cloud of Gas (not simulated)",
+     "name": "Cloud of Gas",
      "text": "When you take a Shoot ACTION with this model, instead of making a Ranged Attack, you can unleash a cloud of gas. If you do so, do not make a Success Roll. Instead, all other models within 6\" of the model using the Gas Censer are hit, and an Injury Roll must be made for each one. The attack hits all models, friend or foe, apart from the model making the attack, regardless of Line of Sight."
     }
    ]
@@ -2127,7 +2127,7 @@
    "lore": "A trench mortar is a smooth-bore, muzzle-loading weapon with high angles of fire. The shell contains both explosives and deadly Greek fire.",
    "rules": [
     {
-     "name": "High Trajectory (not simulated)",
+     "name": "High Trajectory",
      "text": "When a Trench Mortar is used to make a Ranged Attack, the target model (or target point, if targeting a point on the ground) cannot be within 6\" of the attacking model. If the attack Scatters it may end up landing within 6\" of the attacking model."
     }
    ]
@@ -2151,7 +2151,7 @@
    "lore": "Built to an extraordinary size, the Anchorite Shrine is all but impossible to stop or slow down once it starts moving.",
    "rules": [
     {
-     "name": "Impossible to Stop (not simulated)",
+     "name": "Impossible to Stop",
      "text": "Enemy models are not allowed to make a Melee Attack when a Grand Anchorite Shrine that is within 1\" of them retreats. In addition, a Grand Anchorite Shrine can take a Move or Charge ACTION if it starts within 1\" of any enemy models."
     }
    ]
@@ -2175,7 +2175,7 @@
    "lore": "The Anchorite is equipped with an advanced diesel engine with an experimental cooling system.",
    "rules": [
     {
-     "name": "Advanced Design (not simulated)",
+     "name": "Advanced Design",
      "text": "When you take a Dash ACTION with this Anchorite Shrine, you can choose to add +2 DICE to the Success Roll. If you do so, you must place 1 BLOOD MARKER next to the model. (Printed without a heading on p.17; read as the Holy Diesel Engine's rule.)"
     }
    ]
@@ -2187,7 +2187,7 @@
    "lore": "The feet of the Anchorite Shrine are equipped with special piston engines designed to grind its enemies into a shattered ruin of broken bones and burst flesh.",
    "rules": [
     {
-     "name": "Grind to Dust ACTION (not simulated)",
+     "name": "Grind to Dust ACTION",
      "text": "This Anchorite Shrine can take a Grind to Dust ACTION. If it does so, it makes a Melee Attack but must target an enemy model within 1\" that is Down and is mounted on a base that is 32mm or smaller. The attack does not use a Melee Weapon."
     }
    ]
@@ -2211,7 +2211,7 @@
    "lore": "The Anchorite is decorated with an angelic face that is the very image of the wrath of the Lord. All must cower before the face of the Lord.",
    "rules": [
     {
-     "name": "Cower Before The Lord (not simulated)",
+     "name": "Cower Before The Lord",
      "text": "An enemy model that does not have the FEAR keyword and that starts an Activation within 1\" of this Anchorite Shrine must take a Retreat ACTION as part of the Activation. It cannot take any ACTIONS that require a Risky Success Roll while it is within 1\" of this Anchorite Shrine."
     }
    ]

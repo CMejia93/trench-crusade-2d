@@ -831,7 +831,8 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
     // Elitist (Witchburner): enemies without ELITE make no free strikes when it retreats
     for (e in enemiesOf(m).filter { !shadow && near(it, m) && it.status == Status.ACTIVE && ("elitist" !in m.def.abilities || "ELITE" in it.def.keywords) }) {
         // A free strike is a single Melee Attack with one weapon (CLEAVE X gives X attacks); a PISTOL may make a single Ranged Attack instead.
-        val weapons = fightWeapons(e).filter { (it.id != "trample" || m.status == Status.DOWN) && it.id != "de-coronate" }
+        // Grand Anchorite, Impossible to Stop (Saint Methodius, p.17): no Melee Attack at it as it retreats (a PISTOL shot is still allowed)
+        val weapons = fightWeapons(e).filter { (it.id != "trample" || m.status == Status.DOWN) && it.id != "de-coronate" && !(hasKit(m, "grand-anchorite") && it.kind == WeaponKind.MELEE) }
         val w = weapons.maxByOrNull { cache.get(attackContext(e, it, m)).second.pDownOrWorse } ?: continue
         note("  free strike by ${name(e)}")
         m.slipped = false

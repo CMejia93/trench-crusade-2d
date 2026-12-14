@@ -74,13 +74,15 @@ fun GameState.castLabel(c: Action.Cast): String {
         "laying-on-of-hands" -> "Laying on of Hands ACTION - ${if (t!!.id == active?.id) "self" else t.def.name}"
         "enforced-orthodoxy" -> "Enforced Orthodoxy ACTION: Down friends within 8\" stand up"
         "detonate" -> "Detonate ACTION (Martyrdom Device)"
+        "cloud-of-gas" -> "Shoot: Cloud of Gas (Gas Censer): every other model within 6\" is hit"
+        "grind-to-dust" -> "Grind to Dust ACTION - ${t!!.def.name}"
         "school-of-medicine" -> "School of Medicine ACTION - ${if (c.cmd == "stand") "stand up" else "remove 2 Blood Markers from"} ${if (t!!.id == active?.id) "self" else t.def.name}"
         else -> spell + (if (t != null) " on ${t.def.name}" else "")
     }
 }
 
 internal val SACRAMENTS = mapOf("guided" to "Bullet of the Guided Path (IGNORE COVER, IGNORE LONG RANGE)", "wrath" to "Cartridge of his Wrath (BLAST 2\", SHRAPNEL)", "echo" to "Echo of his Word (+1 INJURY DICE)")
-private val SPECIALS = setOf("ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
+private val SPECIALS = setOf("cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
 private fun GameState.terrainPiece(p: Pos): Set<Pos>? {
@@ -237,6 +239,9 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if ("day-of-his-wrath" in ab) enemiesOf(m).filter { it.onTable && within(m, it, 3) }.forEach { add("day-of-his-wrath", it.id) }
     if (hasKit(m, "hyssop-weave") && m.blessing > 0) alliesOf(m).filter { it.onTable && "PILGRIM" in it.def.keywords && within(m, it, 6) && sees(m, it) }.forEach { add("purifying-rite", it.id) }
     if (data.gearOf(m.def).any { it.id == "martyrdom-device" } && "martyrdom-device" !in m.usedUp && m.onTable) add("detonate")
+    // Saint Methodius Anchorite kit (Trench Pilgrims pp.16-17): Gas Censer, Cloud of Gas (a Shoot ACTION); Piston Legs, Grind to Dust ACTION
+    if (m.def.weapons.contains("gas-censer") && m.onTable && !act.shot && !act.charged && !act.fought && !act.heavyShot && enemiesOf(m).none { it.onTable && near(it, m) } && cloudVictims(m).isNotEmpty()) add("cloud-of-gas")
+    if (hasKit(m, "piston-legs") && !act.fought && m.status == Status.ACTIVE) enemiesOf(m).filter { it.onTable && it.status == Status.DOWN && near(m, it) && it.def.baseMm <= 32 }.forEach { add("grind-to-dust", it.id) }
     if ("elemental-change" in ab && m.element != null) listOf("FIRE", "GAS", "SHRAPNEL").filter { it != m.element }.forEach { add("elemental-change", -1, it) }
     if (!act.fought && data.weaponsOf(m.def).any { it.id == "torture-instrument" } && ("DEMONIC" in m.def.keywords || "mutual-satisfaction" in m.def.abilities))
         alliesOf(m).filter { near(it, m) && "DEMONIC" !in it.def.keywords && it.status == Status.ACTIVE }.forEach { add("torture", it.id) }
@@ -282,6 +287,9 @@ private fun GameState.loudspeakers(m: ModelState, rng: Rng) {
 
 /** Enforced Orthodoxy (Castigator, Trench Pilgrims): the friendly models within 8" that are Down. */
 internal fun GameState.orthodoxyTargets(m: ModelState) = alliesOf(m).filter { it.onTable && it.status == Status.DOWN && within(it, m, 8) }
+
+/** Who a Cloud of Gas hits: every other model within 6" of the Gas Censer, friend or foe, regardless of Line of Sight. */
+fun GameState.cloudVictims(m: ModelState): List<ModelState> = models.filter { it !== m && it.onTable && it.alive && within(m, it, 6) }
 
 /** Who a Detonate ACTION hits: every other model within 3" of the Prisoner and in its Line of Sight, with the extra INJURY DICE each one gets. */
 fun GameState.detonateVictims(m: ModelState): List<Pair<ModelState, Int>> {
@@ -485,6 +493,14 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             for (f in orthodoxyTargets(m)) { f.status = Status.ACTIVE; note("  Enforced Orthodoxy: ${name(f)} stands back up") }
         } else endAct(EndReason.RISKY_FAILED, "ENFORCED ORTHODOXY")
         "detonate" -> detonate(m, rng)
+        "cloud-of-gas" -> {
+            val w = censerCloud(data.weaponsOf(m.def).first { it.id == "gas-censer" })
+            act.shot = true; act.shotNonAssault = true; act.lastShot = w.id
+            note("${name(m)} unleashes a Cloud of Gas from its Gas Censer")
+            for (v in cloudVictims(m)) if (!over && v.alive) resolveAttack(m, w, v, rng, skipHit = true)
+            if (!act.ended && m.alive) { endAct(EndReason.RELOAD, w.name); note("  ${name(m)} must reload: activation ends") }
+        }
+        "grind-to-dust" -> { act.fought = true; resolveAttack(m, GRIND_TO_DUST, t!!, rng) }
         "day-of-his-wrath" -> {
             // a Risky Success Roll; Success: an IGNORE ARMOUR Injury Roll for the enemy, Critical Success: with +1 INJURY DICE as well
             var dice = testDice(m, actionRoll(m, a)!!.net, true, "DAY OF HIS WRATH")

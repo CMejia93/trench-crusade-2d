@@ -350,6 +350,13 @@ class HeuristicAi(val p: Personality) : Player {
                         "purifying-rite" -> if (t!!.blessing >= 2 || ("ELITE" in m.def.keywords && "ELITE" !in t.def.keywords)) continue else 0.5
                         "loudspeakers" -> chance(g, m, a) * g.loudspeakerTargets(m).sumOf { (f, e) -> if (g.apart(f, e) <= 4.0) g.cost(f) * 0.15 else g.cost(f) * 0.03 } * p.aggression
                         "enforced-orthodoxy" -> chance(g, m, a) * g.orthodoxyTargets(m).sumOf { g.cost(it) * 0.3 }
+                        "cloud-of-gas" -> {
+                            val w = censerCloud(g.data.weaponsOf(m.def).first { it.id == "gas-censer" })
+                            val gain = g.cloudVictims(m).sumOf { v -> if (v.side == m.side) -attackValue(g, m, w, v) * 1.2 else attackValue(g, m, w, v) }
+                            if (gain <= 0.0) continue
+                            gain * p.aggression
+                        }
+                        "grind-to-dust" -> attackValue(g, m, GRIND_TO_DUST, t!!) * p.aggression
                         "detonate" -> {
                             // worth it when the blast is expected to cost the enemy more than the friends caught and the Prisoner itself
                             val gain = g.detonateVictims(m).sumOf { (v, n) -> val w = MARTYRDOM_BLAST[n]; if (v.side == m.side) -attackValue(g, m, w, v) * 1.2 else attackValue(g, m, w, v) }
@@ -370,8 +377,8 @@ class HeuristicAi(val p: Personality) : Player {
                     g.areaOdds(m, w, area).sumOf { r -> value(g, r.model, r.pWound, r.pDown, r.pOut, r.tough) } * p.aggression
                 } else {
                     val t = g.model(a.targetId)
-                    val oc = a.mode == "overcharge"
-                    val w = g.data.weapon(a.weaponId).let { if (oc) overcharged(it) else it }
+                    val oc = a.mode == "overcharge" || a.mode == "fullauto"   // both end the Activation (Full Auto by RELOAD, and it is RISKY)
+                    val w = g.data.weapon(a.weaponId).let { if (a.mode == "overcharge") overcharged(it) else if (a.mode == "fullauto") fullAuto(it) else it }
                     val r = g.blastRadius(w)
                     if (w.id == "flame-cannon") {
                         // Greek Fire: weigh everything the stream touches; friends in the flames count against it.
@@ -390,7 +397,7 @@ class HeuristicAi(val p: Personality) : Player {
                     // (it could not retreat after reloading) and a single attack has little chance to put the target Down.
                     val ex = a.mode == "excruciate"
                     if (ex && g.enemiesOf(m).any { g.near(it, m) } && g.cache.get(g.attackContext(m, w, t)).second.pDownOrWorse.toDouble() < 0.25) continue
-                    attackValue(g, m, w, t) * (1 + extra) * (if (ex) 2 else g.autoCount(w)) * p.aggression * (if (friendly) 0.4 else 1.0) - (if (oc) markerWorth(g, m) + 2.0 else 0.0)
+                    attackValue(g, m, w, t) * (1 + extra) * (if (ex) 2 else g.autoCount(w)) * p.aggression * (if (friendly) 0.4 else 1.0) - (if (a.mode == "overcharge") markerWorth(g, m) + 2.0 else if (oc) 2.0 else 0.0)
                     }
                 }
                 is Action.Fight -> if (g.model(a.targetId).side == m.side) continue else attackValue(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) * p.aggression

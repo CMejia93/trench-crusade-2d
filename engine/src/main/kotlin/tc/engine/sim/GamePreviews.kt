@@ -148,7 +148,7 @@ fun GameState.pointBlast(w: WeaponDef) = w.kind == tc.engine.data.WeaponKind.RAN
  */
 fun GameState.canShootPoint(m: ModelState, w: WeaponDef, at: Pos): Boolean =
     m.id == active?.id && pointBlast(w) && at.x in 0 until board.width && at.y in 0 until board.height && board.at(at) != Terrain.WALL &&
-        models.none { it.onTable && it.pos == at } && (w.range == null || toPoint(m, at) <= w.range + Geometry.EPS) && seesPoint(m, at) &&
+        models.none { it.onTable && it.pos == at } && (w.range == null || toPoint(m, at) <= w.range + Geometry.EPS) && toPoint(m, at) > minRange(w) && seesPoint(m, at) &&
         legalActions().any { it is Action.Shoot && it.weaponId == w.id && it.mode == "" }
 
 /**
@@ -166,7 +166,7 @@ fun GameState.pointShots(): List<Action.Shoot> {
         val seen = HashSet<Set<Int>>()
         val cells = enemiesOf(m).flatMap { e -> (-r..r).flatMap { dx -> (-r..r).map { dy -> Pos(e.pos.x + dx, e.pos.y + dy) } } }.distinct()
             .filter { at -> at.x in 0 until board.width && at.y in 0 until board.height && board.at(at) != Terrain.WALL && models.none { it.onTable && it.pos == at } &&
-                (w.range == null || toPoint(m, at) <= w.range + Geometry.EPS) && seesPoint(m, at) }
+                (w.range == null || toPoint(m, at) <= w.range + Geometry.EPS) && toPoint(m, at) > minRange(w) && seesPoint(m, at) }
         cells.mapNotNull { at ->
             val hit = blastHits(at, r, m).map { it.first }
             if (hit.isEmpty() || hit.any { it.side == m.side }) null else hit.map { it.id }.toSet().takeIf { seen.add(it) }?.let { at to it.size }

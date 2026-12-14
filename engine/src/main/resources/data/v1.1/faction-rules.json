@@ -824,7 +824,7 @@
    "rules": [
     {
      "name": "Anchorite Armoury",
-     "text": "Anchorite Shrines have a Ranged Characteristic of +0 DICE and can replace their Catherine Wheel with one Anchorite Ranged Weapon (counted as 1-Handed): Anti-Materiel Rifle 40, Autocannon 55, Gas Censer 50, Heavy Flamethrower 45, Punt Gun 10, Trench Mortar 40. Autocannon Full Auto, Gas Censer Cloud of Gas and Trench Mortar High Trajectory are not simulated.",
+     "text": "Anchorite Shrines have a Ranged Characteristic of +0 DICE and can replace their Catherine Wheel with one Anchorite Ranged Weapon (counted as 1-Handed): Anti-Materiel Rifle 40, Autocannon 55, Gas Censer 50, Heavy Flamethrower 45, Punt Gun 10, Trench Mortar 40.",
      "sim": false
     },
     {

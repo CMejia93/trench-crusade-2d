@@ -150,6 +150,8 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     if ("beacon-of-corruption" in m.def.abilities || "craven-vassalage-leviathan" in m.def.abilities) { m.sin++; note("Beacon of Corruption: ${name(m)} gains a Sin Marker (${m.sin})") }
     lureCaller?.let { c -> if (c.alive && c.side != m.side) { m.lured = c; lureCaller = null; note("  ${name(m)} is lured toward ${name(c)}") } }
     act = ActivationFlags()
+    act.cherub = m.status == Status.ACTIVE && "FEAR" !in m.def.keywords && cherubNear(m)
+    if (act.cherub) note("  Cower Before The Lord: ${name(m)} starts next to a Wrathful Cherub Face and must Retreat")
     if (rng != null && data.gearOf(m.def).any { it.id == "lanx-ciborum-exquisitorum" }) lanxPull(m, rng)
     allAreBeneathMe(m)
     m.killsThisActivation = 0
@@ -276,6 +278,9 @@ fun GameState.checkTrenchRaid() {
     }
 }
 
+/** Wrathful Cherub Face: an enemy Anchorite Shrine with it stands within 1" of [m] ([m] without FEAR). */
+fun GameState.cherubNear(m: ModelState) = "FEAR" !in m.def.keywords && enemiesOf(m).any { it.onTable && it.alive && hasKit(it, "wrathful-cherub-face") && near(it, m) }
+
 // ---------- legal actions ----------
 fun GameState.legalActions(): List<Action> {
     val m = active ?: return listOf(Action.End)
@@ -294,7 +299,8 @@ fun GameState.legalActions(): List<Action> {
 
     val mb = moveBudgetH(); val db = dashBudgetH()
     // Elitist (Witchburner): it may Move or Charge while no enemy within 1" of it is ELITE
-    val held = if ("elitist" in m.def.abilities) enemies.any { near(it, m) && "ELITE" in it.def.keywords } else isEngaged
+    // Grand Anchorite, Impossible to Stop (Saint Methodius, p.17): it may Move or Charge even when it starts within 1" of enemies
+    val held = if ("elitist" in m.def.abilities) enemies.any { near(it, m) && "ELITE" in it.def.keywords } else if (hasKit(m, "grand-anchorite")) false else isEngaged
     val reachable = if (!held && !act.heavyShot && mb > 0) moveCellsH(m, mb) else emptySet()
     if (db > 0 && !act.heavyShot && !isEngaged && !act.ended && !noDash(m)) dashCells(m, db / Geometry.UNIT, if (db == mb) reachable else moveCellsH(m, db)).forEach { out += Action.Dash(it) }
     if (!held && !act.heavyShot) reachable.forEach { out += Action.Move(it) }
@@ -334,8 +340,9 @@ fun GameState.legalActions(): List<Action> {
             if ((act.charged || act.fought) && !isAssault(w)) continue   // only an ASSAULT weapon can Shoot after a Charge or Fight ACTION
             for (t in enemies) {
                 val d = apart(m, t)
-                if (w.range != null && d <= w.range + Geometry.EPS && sees(m, t)) {
+                if (w.range != null && d <= w.range + Geometry.EPS && d > minRange(w) + Geometry.EPS * (if (minRange(w) > 0) 1 else -1) && sees(m, t)) {
                     out += Action.Shoot(t.id, w.id)
+                    if (w.id == "autocannon") out += Action.Shoot(t.id, w.id, "fullauto")
                     // Excruciate (compendium p.8) is the player's choice, made before the attack, and needs STRONG or contact with a friendly model.
                     if (canExcruciate(m, w)) out += Action.Shoot(t.id, w.id, "excruciate")
                     if (canOvercharge(m, w)) out += Action.Shoot(t.id, w.id, "overcharge")
@@ -370,6 +377,12 @@ fun GameState.legalActions(): List<Action> {
         if (forced.isNotEmpty()) return forced
     }
     out += castOptions(m)
+    // Wrathful Cherub Face, Cower Before The Lord (Saint Methodius, p.17): a model without FEAR that starts its Activation within 1" of the Shrine
+    // must Retreat (its first ACTION here), and takes no ACTION needing a Risky Success Roll while within 1" of it.
+    if (act.cherub && !act.movedOrCharged) out.filter { it is Action.Retreat }.let { if (it.isNotEmpty()) return it + Action.End }
+    if (cherubNear(m)) out.removeAll { a -> a is Action.Dash || (a is Action.Cast && actionRoll(m, a)?.risky == true) ||
+        (a is Action.Shoot && "RISKY" in (data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId }?.tags ?: emptyList())) ||
+        (a is Action.Shoot && a.mode == "fullauto") || (a is Action.Fight && "RISKY" in (data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId }?.tags ?: emptyList())) }
     if ("hateful" in m.def.abilities && !isEngaged && !act.movedOrCharged) {
         // Hateful: must charge the closest enemy that is not Demonic or Black Grail, if one is within 12" and visible.
         val prey = enemies.filter { within(m, it, 12) && sees(m, it) && "DEMONIC" !in it.def.keywords && "BLACK GRAIL" !in it.def.keywords }
@@ -445,6 +458,10 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
                 (choosers[m.side]?.castBlackHeart(this, m, bonus + agile(m), true, "Black Serenade (Horn of Luxuria): RISKY DASH") ?: true) && payBlood(1, m.side, m, "Black Serenade")) {
                 bonus += 1; note("  Black Serenade: ${name(m)} spends a Sin Marker for +1 DICE on the Dash")
             }
+            // Holy Diesel Engine, Advanced Design (Saint Methodius, p.17): +2 DICE on the Dash for 1 Blood Marker on the Shrine
+            if (first && hasKit(m, "holy-diesel-engine") && (choosers[m.side]?.advancedDesign(this, m, bonus + agile(m) + lopingDash(m)) ?: false)) {
+                bonus += 2; addBlood(m, 1); note("  Advanced Design: ${name(m)} takes a Blood Marker for +2 DICE on the Dash (${m.blood})")
+            }
             if (!first || riskySuccess(m, rng, bonus + agile(m) + lopingDash(m), "RISKY DASH")) {
                 if (multiStep) { act.dashLeft = budget - len; act.dashOpen = act.dashLeft > 0 }
                 note("${name(m)} dashes ${m.pos.x},${m.pos.y} -> ${a.to.x},${a.to.y} (${inch(len / 100.0)}\" of ${inch(budget / 100.0)}\")")
@@ -472,6 +489,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
                 if (m.alive) { addBlood(m, 1); note("  Overcharge: a Blood Marker on ${name(m)} (${m.blood})") }
                 endAct(EndReason.RULE, "Punt Gun, Overcharge")
             }
+            else if (a.mode == "fullauto" && w.id == "autocannon") { note("  ${name(m)} turns the Autocannon to Full Auto: AUTOMATIC 5, RISKY and RELOAD"); doShoot(m, model(a.targetId), fullAuto(w), rng) }
             else doShoot(m, model(a.targetId), w, rng, excruciate = a.mode == "excruciate" && canExcruciate(m, w))
         }
         is Action.Fight -> doFight(m, model(a.targetId), data.weapon(a.weaponId), rng)

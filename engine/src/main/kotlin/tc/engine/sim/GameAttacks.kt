@@ -165,6 +165,10 @@ private fun GameState.crushedPlate(a: ModelState, w: WeaponDef, t: ModelState) =
 fun GameState.canOvercharge(m: ModelState, w: WeaponDef) = w.id == "punt-gun" && (isStrong(m) || alliesOf(m).any { it.onTable && near(it, m) })
 /** The Overcharged Punt Gun: BLAST 3" and RELOAD added (the resolver keeps reading the Punt Gun itself). */
 fun overcharged(w: WeaponDef) = w.copy(tags = w.tags + listOf("BLAST 3", "RELOAD"))
+/** Autocannon, Full Auto (Saint Methodius, Trench Pilgrims p.16): AUTOMATIC 3 becomes AUTOMATIC 5, with RISKY and RELOAD. */
+fun fullAuto(w: WeaponDef) = w.copy(tags = w.tags.map { if (it.startsWith("AUTOMATIC")) "AUTOMATIC 5" else it } + listOf("RISKY", "RELOAD"))
+/** Trench Mortar, High Trajectory (p.16): the target (model or point) cannot be within this many inches of the attacker (tag MIN-RANGE:n). */
+fun minRange(w: WeaponDef): Double = w.tags.firstOrNull { it.startsWith("MIN-RANGE:") }?.substringAfter(':')?.toDoubleOrNull() ?: 0.0
 fun GameState.canExcruciate(m: ModelState, w: WeaponDef) = w.id == "fiendbound-gatling-gun" && (isStrong(m) || alliesOf(m).any { near(it, m) })
 
 /** Cartridge of his Wrath Sacrament: BLAST 2" and SHRAPNEL on a Ranged Weapon without AUTOMATIC, BLAST, HEAVY or FLAMETHROWER. */

@@ -41,3 +41,6 @@ After SIM-2: about 2-3 days, `[THREAD]`.
 ## Proposed backlog change
 - **SIM-5 (Procession + Saint Methodius part)** → **SIM-14** [THREAD] (after SIM-2): step 0 reading of the rules whose texts are missing,
   then Procession's own rules and the Anchorite kit: `docs/plans/2026-12-13-sim-5b-procession-and-saint-methodius.md`.
+
+## Outcome
+Done 2026-12-13. Procession part earlier (see 08). Saint Methodius, step 0: the texts were read from the compendium (pp.16-17; the Holy Diesel Engine's Advanced Design text sits below the Wrathful Cherub Face heading in the Markdown). Applied: `fullAuto`, `minRange` (tag MIN-RANGE:6 on the Trench Mortar) in `GameAttacks.kt`; Shoot mode `fullauto`; `cloud-of-gas` and `grind-to-dust` specials (`GameSpecials.kt`, AI values in `Ai.kt`); `held` false for a Grand Anchorite and no Melee free strikes at it as it retreats; `BloodChooser.advancedDesign` (default: when the Dash roll has no DICE of its own and the Shrine holds fewer than 2 Blood Markers; a human player gets that default, no prompt); `ActivationFlags.cherub` and `cherubNear` (the forced Retreat is the first ACTION; no Dash, Risky spell, RISKY weapon or Full Auto within 1"). Tests: `SaintMethodiusTest`. Not simulated: Hallowed Anchorite and the Patron (campaign, SIM-20).

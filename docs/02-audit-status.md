@@ -27,7 +27,7 @@
 - Trench Pilgrims: Broken on the Wheel. Cavalcade: Castigator Battle Scar (campaign).
 - Court / Mercenaries: see their docs (Torture Instrument, Pain Amplifier, Temporal Fugue, Eye of God re-rolls, etc.). Commits 114-118 added nothing new to this list: every item they fixed is simulated. 46f33a0: Ammo Monk Faithful Followers; Mamluk Faris Sworn Brethren (Automaton Destrier simulated, SIM-3 batch 2).
 - Pride/Greed campaign-only items.
-- Trench Pilgrims, Saint Methodius: Autocannon Full Auto, Gas Censer, Trench Mortar minimum range, Grand Anchorite, Holy Diesel Engine, Piston Legs, Wrathful Cherub Face, Hallowed Anchorite (campaign), Patron.
+- Trench Pilgrims, Saint Methodius: Hallowed Anchorite (campaign), Patron (the Anchorite kit is simulated since SIM-14, 2026-12-13).
 - Procession: Broken on the Wheel (as Trench Pilgrims).
 - Heretic Legions: Puppet Master, Hide, Chattel; Ghosts: Sarcophagus Mine trigger, 3" Dash, Death From On High; Avarice: Price of Greed, Golden Calf Altar, Standard of Mammon, Target of Wrath, Worship Mammon.
 - Heretic Naval Raiders: Puppet Master, Fade, Abyssal Armour in water, Infernal Mine; Choir: Dread Harmony. Campaign Tormentor Chains (3 Glory, L2) not in the data.
