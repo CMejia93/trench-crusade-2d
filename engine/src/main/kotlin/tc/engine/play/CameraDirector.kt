@@ -10,6 +10,22 @@ import tc.engine.sim.Pos
 data class Shot(val cx: Double, val cz: Double, val halfW: Double, val halfH: Double, val ms: Int, val single: Boolean = false)
 
 /**
+ * APP-49: the bands of the view that the HUD covers, as fractions of its width ([left], [right]) and height ([top], [bottom]). A framing keeps
+ * what it shows inside the rest (the free rectangle) and centres it there, so the models taking part are not under the HUD.
+ */
+data class ViewInsets(val left: Double = 0.0, val top: Double = 0.0, val right: Double = 0.0, val bottom: Double = 0.0) {
+    /** The free rectangle on a [w] x [h] view, in its pixels. */
+    fun free(w: Double, h: Double): ScreenRect = ScreenRect(left * w, top * h, w - right * w, h - bottom * h)
+    companion object {
+        val NONE = ViewInsets()
+        /** From bands measured in any unit on a view [w] x [h] of the same unit; each kept under 40% so a framing always has room. */
+        fun of(w: Double, h: Double, left: Double, top: Double, right: Double, bottom: Double): ViewInsets =
+            if (w <= 0 || h <= 0) NONE
+            else ViewInsets((left / w).coerceIn(0.0, 0.4), (top / h).coerceIn(0.0, 0.4), (right / w).coerceIn(0.0, 0.4), (bottom / h).coerceIn(0.0, 0.4))
+    }
+}
+
+/**
  * One set of framing rules for both views (APP-32, `docs/plans/2026-12-12-3d-camera-direction.md`): follow an action, frame an aim, a previewed
  * unit, or the active model's reach. The numbers are the 2D map's own, lifted unchanged; the 2D map turns a [Shot] into its zoom, the 3D view
  * into a [TableCamera] with [TableCamera.framing].

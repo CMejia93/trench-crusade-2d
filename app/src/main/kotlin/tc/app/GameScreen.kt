@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -109,6 +110,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val hudLayout = remember { Settings.hudLayout }
     var cardH by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }   // the target card's measured height (APP-48: the rail stops above it)
     val density = androidx.compose.ui.platform.LocalDensity.current
+    val focusCtl = remember { FocusCtl() }        // APP-49: where the board shows the acting models
+    val hudRects = remember { HudRects() }        // APP-49: where the HUD pieces are
     var drawer by remember { mutableStateOf(false) }
     // APP-28 H3: on your Activation's choices the action bar takes the panel's place, so the drawer stays shut until a list is asked for
     LaunchedEffect(hudLayout, prompt) { if (hudLayout) drawer = prompt !is Prompt.Watching && prompt !is Prompt.PickAction && prompt !is Prompt.PickModel }
@@ -423,6 +426,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
         val wide = maxWidth > maxHeight
         val screenW = maxWidth; val screenH = maxHeight   // the HUD's own boxes cannot read the constraints' scope (APP-48)
+        // APP-49: the bands the HUD covers, kept out of the camera's framing (the Classic layout has panels beside the map, not over it)
+        val hudInsets = if (hudLayout) tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), 0.0, HudLayout.INSET_TOP, HudLayout.INSET_RIGHT, HudLayout.INSET_BOTTOM)
+            else tc.engine.play.ViewInsets.NONE
         // The map is limited by the screen height, so the side panels can take the spare width: menu (with the log as a tab) left, dice results right.
         val leftWidth = (maxWidth * 0.21f).coerceIn(224.dp, 272.dp)
         val rightWidth = (maxWidth * 0.16f).coerceIn(176.dp, 224.dp)
@@ -444,7 +450,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             else DragCtl(pa.active.id, ghost, onMove = { x, y -> placeGhost(pa, mm, x, y) }, onEnd = { if (lifted) { lifted = false; tapNote = "" } }, held = lifted)
         }
         val board: @Composable (Modifier) -> Unit = { mod ->
-            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw, dragCtl, cover = coverMap,
+            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw, dragCtl, cover = coverMap, insets = hudInsets, focus = focusCtl,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
                 caption = if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text,
                 eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = pointAim?.range,
@@ -452,7 +458,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { tap(it) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
-                fxStart = play?.startedAt, cover = coverMap,
+                fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, focus = focusCtl,
             )
         }
         val tools: @Composable () -> Unit = {
@@ -496,8 +502,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     }
                 }
                 // APP-48: on a narrow (portrait) screen the HUD's calculation bars start right of the camera bar, so they never run under it
-                val calcStart = if (hudLayout && screenW < HudLayout.NARROW) HudLayout.CAMERA_WIDTH else 0.dp
-                Column(Modifier.align(Alignment.TopCenter).padding(top = 4.dp, start = calcStart).testTag("hud-calc"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                // (and, APP-49, end left of the roster rail)
+                val narrowHud = hudLayout && screenW < HudLayout.NARROW
+                val calcStart = if (narrowHud) HudLayout.CAMERA_WIDTH else 0.dp
+                val calcEnd = if (narrowHud) HudLayout.RAIL_WIDTH else 0.dp
+                Column(Modifier.align(Alignment.TopCenter).padding(top = 4.dp, start = calcStart, end = calcEnd).hudRect("hud-calc", hudRects, density), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     endNote?.let { n -> EndToast(n, { skipPause() }) }
                     armedOption?.let { o ->
                         val open = Modifier.clickable { if (o.explain.isNotEmpty()) explainItems = o.explain }
@@ -594,22 +603,21 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 onBlackHeart = { pendingMove?.let { pm -> pendingMove = withFreshTests(pm) } },
             )
         }
-        if (hudLayout) Box(Modifier.fillMaxSize()) {
+        if (hudLayout) Box(Modifier.fillMaxSize().onGloballyPositioned { hudRects.origin = it.boundsInRoot().topLeft }) {
             // APP-28 H1, the tactical HUD shell: the map fills the screen; a thin top bar holds ☰ and the turn; the game panel (today's
             // side panel, unchanged, so every prompt still works) is a drawer over the left of the map that opens by itself when the
             // player has a choice to make and stays shut while the AI plays. The action bar, prompt sheet and roster rail are later phases.
             mapWithOverlays(Modifier.fillMaxSize())
-            Row(Modifier.align(Alignment.TopStart).padding(6.dp).testTag("hud-top"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.align(Alignment.TopStart).padding(6.dp).hudRect("hud-top", hudRects, density), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 MapButton(if (drawer) "✕" else "☰", active = drawer) { drawer = !drawer }
                 Text("T${view.turn}/${view.maxTurns}" + (if (view.usesVp) "  ·  VP ${view.vpMine}–${view.vpTheirs}" else ""), color = P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).padding(horizontal = 8.dp, vertical = 5.dp))
                 if (!drawer && prompt !is Prompt.Watching && prompt !is Prompt.PickAction && prompt !is Prompt.PickModel && !acting) Text("Your choice ☰", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).clickable { drawer = true }.padding(horizontal = 8.dp, vertical = 5.dp))
             }
-            // APP-47: the right-hand roll column is gone in the HUD; the newest roll shows as a card at the bottom for a few seconds (tap to dismiss),
-            // the whole history stays in the drawer's log tab
+            // APP-47: the right-hand roll column is gone in the HUD; the newest roll shows for a few seconds (APP-49: as a compact strip placed
+            // away from the action, `HudRolls` below), the whole history stays in the drawer's log tab
             val bar = prompt is Prompt.PickAction && !drawer && pendingMove == null && pointAim == null
-            RollToast(view, Modifier.align(Alignment.BottomCenter).padding(bottom = if (bar) 70.dp else 6.dp).width(240.dp).testTag("hud-roll"))
             // APP-28 H4: an armed attack shows as the target card (bottom right) instead of opening the panel; a spell being cast still opens the
             // panel (its steps live there)
             val pa = prompt as? Prompt.PickAction
@@ -619,7 +627,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             if (cardShown) {
                 val verb = when { pa.shoots.any { it.action == armed } -> "Fire"; pa.fights.any { it.action == armed } -> "Strike"; else -> "Charge" }
                 HudTargetCard(armedOpt, verb, view, onGo = { if (s.prompt === prompt) s.act(armedOpt.action) }, onCancel = { armed = null }, onMore = { tab = 0; drawer = true },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = HudLayout.CARD_BOTTOM).width(260.dp).testTag("hud-card")
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = HudLayout.CARD_BOTTOM).width(260.dp).hudRect("hud-card", hudRects, density)
                         .onGloballyPositioned { c -> cardH = with(density) { c.size.height.toDp() } })
             }
             // APP-28 H5: your models down the right edge; a tap previews one (as a tap on the map does); activating is the Activate button
@@ -628,11 +636,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 // APP-48: the rail runs from under the top row down to the target card (measured) or the bottom edge, so it never meets either
                 val railMax = HudLayout.railMaxHeight(screenH, if (cardShown) cardH ?: HudLayout.CARD_GUESS else null)
                 HudRosterRail(view, pickable, previewId, onTap = { id -> previewId = id },
-                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = HudLayout.RAIL_TOP).heightIn(max = railMax).testTag("hud-rail"))
+                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = HudLayout.RAIL_TOP).heightIn(max = railMax).hudRect("hud-rail", hudRects, density))
             }
             if (prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }) {
                 val cand = prompt.candidates.first { it.id == previewId }
-                Row(Modifier.align(Alignment.BottomStart).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.align(Alignment.BottomStart).padding(6.dp).hudRect("hud-activate", hudRects, density), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TacticalButton("▶ Activate " + (view.models.firstOrNull { it.id == cand.id }?.name ?: ""), { if (s.prompt === prompt) s.chooseModel(cand) }, Modifier.width(220.dp))
                     TacticalButton("☰", { tab = 0; drawer = true }, Modifier.width(48.dp), filled = false)
                 }
@@ -641,7 +649,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     moveIntent = true; setDashMode(on)
                     cam.send("focus", (if (on) prompt.dashBudget else prompt.moveBudget).toFloat())
                 }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onMore = { tab = 0; drawer = true }, onEnd = { if (s.prompt === prompt) s.endActivation() },
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp, end = 120.dp).testTag("hud-actionbar"))
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp, end = 120.dp).hudRect("hud-actionbar", hudRects, density))
             if (drawer) side(Modifier.align(Alignment.TopStart).padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else HudLayout.DRAWER_PORTRAIT).background(P.bg.copy(alpha = 0.97f)))
             // APP-48: every camera control in one block at the upper left, under the ☰ row; beside (or under) the drawer when it is open,
             // so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
@@ -651,8 +659,24 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 switch = { ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play) { if (acting) pendingSwitch = !pendingSwitch else hd = !hd } },
                 compass = { Compass(cam.yawDeg) { cam.send("home") } },
                 onCam = { cam.send(it) }, onLegend = { legend = !legend }, onEyeBack = { eyeCam = null },
-                modifier = Modifier.align(Alignment.TopStart).padding(start = camX, top = camY).testTag("hud-camera"),
+                modifier = Modifier.align(Alignment.TopStart).padding(start = camX, top = camY).hudRect("hud-camera", hudRects, density),
             )
+            // APP-49: the newest roll as a compact strip, placed where neither the models taking part nor the other HUD pieces are
+            val railShown = !drawer && prompt !is Prompt.Watching
+            val barShown = bar && armedOpt == null
+            val activateShown = prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }
+            HudRolls(view, screenW, screenH, place = { e, h ->
+                val w = screenW.value.toDouble(); val hh = screenH.value.toDouble()
+                val pts = focusCtl.project?.invoke(listOfNotNull(e.actorId, e.targetId).distinct()).orEmpty()
+                    .map { (x, y) -> with(density) { x.toDp().value.toDouble() to y.toDp().value.toDouble() } }
+                val r = hudRects.rects
+                val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-rail"]?.takeIf { railShown }, r["hud-card"]?.takeIf { cardShown },
+                    r["hud-actionbar"]?.takeIf { barShown }, r["hud-activate"]?.takeIf { activateShown })
+                val calcBottom = r["hud-calc"]?.takeIf { !it.isEmpty }?.bottom ?: 0.0
+                tc.engine.play.HudPlacement.rollAnchor(w, hh, HudLayout.STRIP_WIDTH.value.toDouble(), h, tc.engine.play.ScreenRect.around(pts, HudLayout.FOCUS_PAD), reserved,
+                    topY = maxOf(HudLayout.RAIL_TOP.value.toDouble(), calcBottom + 6), bottomY = hh - (if (barShown) 70.0 else 6.0),
+                    rightX = (r["hud-rail"]?.takeIf { railShown }?.left ?: w) - 6)
+            })
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())
             mapWithOverlays(Modifier.weight(1f).fillMaxHeight())
@@ -664,19 +688,55 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
 }
 
-/** APP-47: the newest roll as a card over the bottom of the map for 3.5 s; a tap hides it. Shown once per roll. */
+/**
+ * APP-49: the newest roll as a compact [RollStrip] at the spot [place] picks for it (away from the models taking part and the HUD), read 100 ms
+ * after the roll so the camera has started its glide. It hides 2.5 s later; a tap pins it and shows the full [RollCard], a second tap or ✕
+ * closes it. Shown once per roll. (APP-51 will start the 2.5 s when its dice settle.)
+ */
 @Composable
-private fun RollToast(view: ViewState, modifier: Modifier) {
+private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit.Dp, screenH: androidx.compose.ui.unit.Dp, place: (tc.engine.sim.RollEvent, Double) -> tc.engine.play.RollAnchor) {
     val last = view.rolls.lastOrNull()
+    val latestPlace by rememberUpdatedState(place)
     var shown by remember { mutableStateOf<tc.engine.sim.RollEvent?>(null) }
+    var anchor by remember { mutableStateOf<tc.engine.play.RollAnchor?>(null) }
+    var pinned by remember { mutableStateOf(false) }
     LaunchedEffect(view.rolls.size) {
         if (last == null) return@LaunchedEffect
+        kotlinx.coroutines.delay(100)
+        anchor = latestPlace(last, rollStripHeight(last))
+        pinned = false
         shown = last
-        kotlinx.coroutines.delay(3500)
-        if (shown === last) shown = null
+        kotlinx.coroutines.delay(2500)
+        if (shown === last && !pinned) shown = null
     }
     val e = shown ?: return
-    Box(modifier.alpha(0.95f).clickable { shown = null }) { RollCard(e, view) }
+    val a = anchor ?: return
+    val bottom = a.spot == tc.engine.play.RollSpot.BOTTOM_CENTRE || a.spot == tc.engine.play.RollSpot.BOTTOM_LEFT
+    val width = if (pinned) HudLayout.CARD_WIDTH else HudLayout.STRIP_WIDTH
+    // the pinned card is wider: it keeps the strip's left edge unless that would push it off the right of the screen
+    val left = minOf(a.rect.left.dp, screenW - width - 6.dp).coerceAtLeast(6.dp)
+    val at = if (bottom) Modifier.align(Alignment.BottomStart).padding(start = left, bottom = (screenH - a.rect.bottom.dp).coerceAtLeast(0.dp))
+        else Modifier.align(Alignment.TopStart).padding(start = left, top = a.rect.top.dp)
+    Box(at.width(width).testTag("hud-roll").clickable { if (pinned) { pinned = false; shown = null } else pinned = true }) {
+        if (pinned) Box {
+            RollCard(e, view)
+            Text("✕", color = P.ash, fontSize = 13.sp, modifier = Modifier.align(Alignment.TopEnd).clickable { pinned = false; shown = null }.padding(horizontal = 6.dp, vertical = 2.dp))
+        } else RollStrip(e, view, Modifier.alpha(0.95f))
+    }
+}
+
+/** APP-49: the HUD pieces' rectangles in dp, relative to the HUD box, recorded as they are laid out and read when a roll strip is placed. */
+private class HudRects {
+    var origin = androidx.compose.ui.geometry.Offset.Zero
+    val rects = HashMap<String, tc.engine.play.ScreenRect>()
+}
+
+private fun Modifier.hudRect(tag: String, r: HudRects, density: androidx.compose.ui.unit.Density): Modifier = testTag(tag).onGloballyPositioned { c ->
+    val b = c.boundsInRoot()
+    with(density) {
+        r.rects[tag] = tc.engine.play.ScreenRect((b.left - r.origin.x).toDp().value.toDouble(), (b.top - r.origin.y).toDp().value.toDouble(),
+            (b.right - r.origin.x).toDp().value.toDouble(), (b.bottom - r.origin.y).toDp().value.toDouble())
+    }
 }
 
 /** A move the player has picked but not yet confirmed. */

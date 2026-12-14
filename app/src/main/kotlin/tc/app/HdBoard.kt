@@ -89,6 +89,10 @@ internal fun HdBoardPane(
     eye: tc.engine.play.EyeCamera? = null, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit = {}, onEyeAim: (Pos) -> Unit = {}, eyeAimed: Pos? = null, eyeRange: Int? = null,
     /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */
     flight: tc.engine.sim.ShotFlight? = null, onFlightDone: () -> Unit = {},
+    /** APP-49: the bands the HUD covers; framings keep the models in the rest of the view. */
+    insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
+    /** APP-49: where models stand on screen, for the roll strip's placement. */
+    focus: FocusCtl? = null,
 ) {
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
     val latestView by androidx.compose.runtime.rememberUpdatedState(view)
@@ -154,22 +158,39 @@ internal fun HdBoardPane(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var glideJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var paneW by remember { mutableFloatStateOf(0f) }; var paneH by remember { mutableFloatStateOf(0f) }
+    // APP-49: where the running glide is heading (null when none), so the HUD places the roll strip against the resting framing
+    val glideTo = remember { arrayOfNulls<TableCamera>(1) }
     fun glide(toX: Double, toZ: Double, toZoom: Double, ms: Int) {
         glideJob?.cancel()
         val from = tc
-        if (ms <= 0) { tc = tc.copy(targetX = toX, targetZ = toZ, zoom = toZoom); return }
+        if (ms <= 0) { tc = tc.copy(targetX = toX, targetZ = toZ, zoom = toZoom); glideTo[0] = null; return }
+        val dest = tc.copy(targetX = toX, targetZ = toZ, zoom = toZoom)
+        glideTo[0] = dest
         glideJob = scope.launch {
-            val a = Animatable(0f)
-            val lz0 = Math.log(from.zoom); val lz1 = Math.log(toZoom)
-            a.animateTo(1f, tween(ms, easing = FastOutSlowInEasing)) {
-                val k = value.toDouble()
-                tc = tc.copy(targetX = from.targetX + (toX - from.targetX) * k, targetZ = from.targetZ + (toZ - from.targetZ) * k, zoom = Math.exp(lz0 + (lz1 - lz0) * k))
+            try {
+                val a = Animatable(0f)
+                val lz0 = Math.log(from.zoom); val lz1 = Math.log(toZoom)
+                a.animateTo(1f, tween(ms, easing = FastOutSlowInEasing)) {
+                    val k = value.toDouble()
+                    tc = tc.copy(targetX = from.targetX + (toX - from.targetX) * k, targetZ = from.targetZ + (toZ - from.targetZ) * k, zoom = Math.exp(lz0 + (lz1 - lz0) * k))
+                }
+            } finally { if (glideTo[0] === dest) glideTo[0] = null }
+        }
+    }
+    SideEffect {
+        focus?.project = { ids ->
+            val c = (glideTo[0] ?: tc).let { g -> g.copy(turn = tc.turn, spinDeg = tc.spinDeg) }
+            val w = paneW.toDouble(); val h = paneH.toDouble()
+            if (w <= 0 || h <= 0) emptyList()
+            else ids.flatMap { id ->
+                val m = latestView.models.firstOrNull { it.id == id && it.pos.x >= 0 } ?: return@flatMap emptyList<Pair<Float, Float>>()
+                listOf(0.0, TableCamera.FRAME_HEIGHT).mapNotNull { y -> c.project(V3(m.atX.toDouble(), y, m.atY.toDouble()), w, h)?.let { it.x.toFloat() to it.y.toFloat() } }
             }
         }
     }
     fun frame(shot: Shot?, ms: Int = shot?.ms ?: 0) {
         if (shot == null || paneW <= 0f || paneH <= 0f) return
-        val c = tc.framing(shot, paneW.toDouble(), paneH.toDouble())
+        val c = tc.framing(shot, paneW.toDouble(), paneH.toDouble(), insets)
         glide(c.targetX, c.targetZ, c.zoom, ms)
     }
     // follow the action (the Options switch can turn it off); a pane that appears late (the view switch) jumps to the end framing (APP-18)

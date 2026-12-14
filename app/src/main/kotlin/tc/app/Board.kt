@@ -672,6 +672,10 @@ internal fun BoardPane(
     fxStart: Long? = null,
     /** Cover markers by model id (APP-23). */
     cover: Map<Int, Boolean> = emptyMap(),
+    /** APP-49: the bands the HUD covers; framings keep the models in the rest of the map. */
+    insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
+    /** APP-49: where models stand on screen, for the roll strip's placement. */
+    focus: FocusCtl? = null,
 ) {
     val progress = remember { Animatable(1f) }
     // how far [fx] has got: null once it has ended (a pane created after it ends plays nothing)
@@ -725,9 +729,25 @@ internal fun BoardPane(
         }
         /** Zoom at which a box of half-size (hw, hh) cells around the centre fills the view. */
         fun zoomFor(hw: Float, hh: Float) = minOf(vw / (2 * hw * base), vh / (2 * hh * base)).coerceIn(1f, 3.2f)
-        /** A framing from the shared rules (APP-32, `CameraDirector`) as this map's centre and zoom. */
-        suspend fun moveTo(s: tc.engine.play.Shot, ms: Int = s.ms) =
-            moveCam(Offset(s.cx.toFloat(), s.cz.toFloat()), if (s.single) tc.engine.play.CameraDirector.SINGLE_ZOOM_2D else zoomFor(s.halfW.toFloat(), s.halfH.toFloat()), ms)
+        /**
+         * A framing from the shared rules (APP-32, `CameraDirector`) as this map's centre and zoom; with HUD [insets] (APP-49) the box is sized to
+         * the free part of the map and centred there.
+         */
+        suspend fun moveTo(s: tc.engine.play.Shot, ms: Int = s.ms) {
+            val free = insets.free(vw.toDouble(), vh.toDouble())
+            val fw = free.width.toFloat(); val fh = free.height.toFloat()
+            val z = (if (s.single) tc.engine.play.CameraDirector.SINGLE_ZOOM_2D
+                else minOf(fw / (2 * s.halfW.toFloat() * base), fh / (2 * s.halfH.toFloat() * base)).coerceIn(1f, 3.2f)).coerceIn(1f, 4f)
+            val dx = ((free.left + free.right) / 2 - vw / 2).toFloat(); val dy = ((free.top + free.bottom) / 2 - vh / 2).toFloat()
+            moveCam(Offset(s.cx.toFloat() - dx / (base * z), s.cz.toFloat() - dy / (base * z)), z, ms)
+        }
+        // APP-49: model positions on screen where the camera is heading (read by the HUD once per roll)
+        SideEffect {
+            focus?.project = { ids ->
+                val c = center.targetValue; val z = zoom.targetValue
+                ids.mapNotNull { id -> latestView.models.firstOrNull { it.id == id && it.pos.x >= 0 }?.let { m -> ((m.atX - c.x) * base * z + vw / 2) to ((m.atY - c.y) * base * z + vh / 2) } }
+            }
+        }
 
         LaunchedEffect(cam.n) {
             when (cam.cmd) {

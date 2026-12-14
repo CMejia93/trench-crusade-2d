@@ -61,4 +61,33 @@ class CameraDirectorTest {
         assertTrue(tight.zoom > wide.zoom, "${tight.zoom} > ${wide.zoom}")
         assertTrue(tight.zoom <= TableCamera.MAX_ZOOM)
     }
+
+    /** APP-49: with the HUD's bands as insets, the framed attacker and target land in the free part of the view, in every turn of the view. */
+    @Test fun insetsKeepTheFramedModelsInTheFreePartOfTheView() {
+        val w = 1600.0; val h = 720.0
+        // the HUD on an 800 x 360 dp phone at 2 px per dp: top 110 dp (☰ row, camera bar, calc bars), bottom 70 dp (action bar), right 50 dp (rail)
+        val insets = ViewInsets.of(800.0, 360.0, 0.0, 110.0, 50.0, 70.0)
+        val free = insets.free(w, h)
+        val shots = listOf(
+            assertNotNull(CameraDirector.forFx(fx(Motion.Strike(1, 11, "Rifle", true, "hit", Status.ACTIVE, StrikeFx.DEFAULT)), view)),
+            CameraDirector.forAim(mv(1, 10, 14), mv(11, 16, 12)),
+            assertNotNull(CameraDirector.forFx(fx(Motion.Special(1, "Aim")), view)),
+        )
+        for (shot in shots) for (turn in 0 until TableCamera.STEPS) {
+            val c = TableCamera(30, 30, turn = turn).framing(shot, w, h, insets)
+            for (sx in listOf(-1.0, 1.0)) for (sz in listOf(-1.0, 1.0)) for (y in listOf(0.0, TableCamera.FRAME_HEIGHT)) {
+                val p = assertNotNull(c.project(V3(shot.cx + sx * shot.halfW, y, shot.cz + sz * shot.halfH), w, h))
+                assertTrue(p.x in free.left..free.right && p.y in free.top..free.bottom, "turn $turn shot $shot corner $sx,$sz,$y at $p, free $free")
+            }
+            // and the middle of the shot is near the middle of the free part, not of the whole view
+            val m = assertNotNull(c.project(V3(shot.cx, 0.0, shot.cz), w, h))
+            assertTrue(Math.abs(m.y - (free.top + free.bottom) / 2) < h * 0.08, "turn $turn: centre at ${m.y}, free centre ${(free.top + free.bottom) / 2}")
+        }
+    }
+
+    @Test fun noInsetsFrameAsBefore() {
+        val shot = Shot(10.0, 12.0, 4.0, 3.0, 300)
+        assertEquals(TableCamera(30, 30).framing(shot, 1600.0, 900.0), TableCamera(30, 30).framing(shot, 1600.0, 900.0, ViewInsets.NONE))
+        assertEquals(ScreenRect(0.0, 0.0, 1600.0, 900.0), ViewInsets.NONE.free(1600.0, 900.0))
+    }
 }

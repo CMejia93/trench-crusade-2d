@@ -21,6 +21,8 @@ internal object HudLayout {
     val CAMERA_WIDTH: Dp = 156.dp
     /** Top of the roster rail on the right edge. */
     val RAIL_TOP: Dp = 46.dp
+    /** Room the roster rail takes from the right edge (30 dp tokens with their ring and padding, plus its 6 dp margin), with a little air. */
+    val RAIL_WIDTH: Dp = 56.dp
     /** The target card's distance from the bottom of the screen (it clears the − + row the Classic layout kept there). */
     val CARD_BOTTOM: Dp = 52.dp
     /** The card's height before it has been measured (a target name, weapon line, chances and buttons). */
@@ -29,6 +31,18 @@ internal object HudLayout {
     val NARROW: Dp = 600.dp
     /** Share of the height under the top row that the drawer takes in portrait (`GameScreen`'s drawer `fillMaxHeight`). */
     const val DRAWER_PORTRAIT = 0.55f
+    /**
+     * APP-49: the bands the HUD covers, kept out of the camera's framing: the top (☰ row, camera bar, calculation bars), the bottom (action bar)
+     * and the right edge (roster rail), in dp.
+     */
+    const val INSET_TOP = 110.0
+    const val INSET_BOTTOM = 70.0
+    const val INSET_RIGHT = 50.0
+    /** The roll strip's width, and the full roll card's when the strip is tapped (APP-49). */
+    val STRIP_WIDTH: Dp = 220.dp
+    val CARD_WIDTH: Dp = 260.dp
+    /** Room kept round the acting models' points on screen (a standee or token is about this wide), dp. */
+    const val FOCUS_PAD = 24.0
 
     /**
      * The roster rail's tallest size: from [RAIL_TOP] to 6 dp above the target card when it shows ([cardHeight] non-null), else to 6 dp
@@ -45,6 +59,14 @@ internal object HudLayout {
         wide -> drawerWidth + 6.dp to CAMERA_TOP
         else -> 6.dp to (CAMERA_TOP + (screenHeight - CAMERA_TOP) * DRAWER_PORTRAIT + 6.dp)
     }
+}
+
+/**
+ * APP-49: the board panes tell the HUD where models stand on screen, in the pane's pixels, for the views's resting framing (where a camera
+ * glide is heading, not where it is now). Read once per roll; setting it never recomposes the board (fps rule from APP-8 / APP-28).
+ */
+internal class FocusCtl {
+    var project: ((List<Int>) -> List<Pair<Float, Float>>)? = null
 }
 
 /**

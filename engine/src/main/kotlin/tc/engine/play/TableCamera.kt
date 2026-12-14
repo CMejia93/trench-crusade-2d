@@ -144,16 +144,20 @@ data class TableCamera(
      * The camera that shows [shot] on a [w] x [h] screen (APP-32): centred on it, the turn kept, zoomed in as far as the box's corners (on the
      * ground and [FRAME_HEIGHT] up, for the standees) stay inside the screen with a margin; found by bisection, as perspective has no simple closed form.
      */
-    fun framing(shot: Shot, w: Double, h: Double): TableCamera {
+    fun framing(shot: Shot, w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE): TableCamera {
         val base = copy(targetX = shot.cx.coerceIn(0.0, boardW.toDouble()), targetZ = shot.cz.coerceIn(0.0, boardH.toDouble()), spinDeg = 0.0)
         val corners = listOf(-1.0, 1.0).flatMap { sx -> listOf(-1.0, 1.0).flatMap { sz -> listOf(0.0, FRAME_HEIGHT).map { y -> V3(shot.cx + sx * shot.halfW, y, shot.cz + sz * shot.halfH) } } }
-        val mx = w * 0.06; val my = h * 0.06
-        fun fits(z: Double): Boolean { val c = base.copy(zoom = z); return corners.all { p -> c.project(p, w, h)?.let { it.x in mx..(w - mx) && it.y in my..(h - my) } == true } }
-        if (fits(MAX_ZOOM)) return base.copy(zoom = MAX_ZOOM, spinDeg = spinDeg)
-        if (!fits(MIN_ZOOM)) return base.copy(zoom = MIN_ZOOM, spinDeg = spinDeg)
+        // APP-49: the box goes in the part of the view the HUD leaves free, centred there (the camera is panned by the free centre's offset)
+        val free = insets.free(w, h)
+        val mx = free.width * 0.06; val my = free.height * 0.06
+        val dx = (free.left + free.right) / 2 - w / 2; val dy = (free.top + free.bottom) / 2 - h / 2
+        fun at(z: Double): TableCamera = base.copy(zoom = z).let { if (dx == 0.0 && dy == 0.0) it else it.panned(dx, dy, h) }
+        fun fits(z: Double): Boolean { val c = at(z); return corners.all { p -> c.project(p, w, h)?.let { it.x in (free.left + mx)..(free.right - mx) && it.y in (free.top + my)..(free.bottom - my) } == true } }
+        if (fits(MAX_ZOOM)) return at(MAX_ZOOM).copy(spinDeg = spinDeg)
+        if (!fits(MIN_ZOOM)) return at(MIN_ZOOM).copy(spinDeg = spinDeg)
         var lo = MIN_ZOOM; var hi = MAX_ZOOM
         repeat(14) { val mid = (lo + hi) / 2; if (fits(mid)) lo = mid else hi = mid }
-        return base.copy(zoom = lo, spinDeg = spinDeg)
+        return at(lo).copy(spinDeg = spinDeg)
     }
     fun centredOn(x: Double, z: Double): TableCamera = copy(targetX = x.coerceIn(0.0, boardW.toDouble()), targetZ = z.coerceIn(0.0, boardH.toDouble()))
 

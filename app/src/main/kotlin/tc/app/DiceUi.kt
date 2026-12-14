@@ -2,6 +2,7 @@ package tc.app
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -129,3 +130,49 @@ internal fun InjuryScale(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/**
+ * APP-49 (docs/plans/2026-12-13-app-49-roll-strip.md): the newest roll as a compact strip over the map, about 90 dp tall for a hit and an injury
+ * roll instead of the full card's 150-210: one header line (actor → target, title, outcome) and one 22 dp line per dice step (short label,
+ * 14 dp dice, the total, the verdict), at most [STRIP_STEPS] lines. A tap on it shows the full [RollCard].
+ */
+@Composable
+internal fun RollStrip(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, modifier: Modifier = Modifier) {
+    val color = toneColor(e.tone)
+    val shape = RoundedCornerShape(4.dp)
+    Column(
+        modifier.clip(shape).background(P.slate, shape).border(1.dp, color, shape).padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            fun badge(id: Int?) = id?.let { i -> view.models.firstOrNull { it.id == i } }
+            badge(e.actorId)?.let { TokenBadge(it.glyph.toString(), it.mine, 16.dp) }
+            badge(e.targetId)?.takeIf { e.targetId != e.actorId }?.let {
+                Text("→", color = P.ash, fontSize = 10.sp)
+                TokenBadge(it.glyph.toString(), it.mine, 16.dp)
+            }
+            Text(e.title, color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Pill(e.outcome, color, filled = true)
+        }
+        for (st in e.steps.take(STRIP_STEPS)) {
+            Row(Modifier.height(STRIP_LINE), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(st.label, color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 64.dp))
+                st.dice.take(STRIP_DICE).forEachIndexed { i, d -> DieIcon(d, 14.dp, faded = !st.kept.getOrElse(i) { true }) }
+                if (st.dice.size > STRIP_DICE) Text("…", color = P.ash, fontSize = 10.sp)
+                Text("= ${st.total}", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                Text(st.verdict, color = toneColor(st.tone), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
+            }
+        }
+        if (e.steps.size > STRIP_STEPS) Text("+${e.steps.size - STRIP_STEPS} more", color = P.muted, fontSize = 9.sp)
+    }
+}
+
+/** Step lines the strip shows before "+N more", and dice per line before "…". */
+internal const val STRIP_STEPS = 3
+internal const val STRIP_DICE = 6
+internal val STRIP_LINE = 22.dp
+
+/** The strip's height in dp for [e], before it is measured (header, step lines, "+N more", padding). */
+internal fun rollStripHeight(e: tc.engine.sim.RollEvent): Double =
+    8.0 + 20.0 + minOf(e.steps.size, STRIP_STEPS) * (STRIP_LINE.value + 2.0) + (if (e.steps.size > STRIP_STEPS) 14.0 else 0.0) + 2.0
