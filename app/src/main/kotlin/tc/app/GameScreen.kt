@@ -118,6 +118,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var drawer by remember { mutableStateOf(false) }
     var sheetId by remember { mutableStateOf<Int?>(null) }       // APP-53: the model whose sheet is open (long-press, rail, ⓘ)
     var railEnemy by remember { mutableStateOf(false) }          // APP-53: the rail shows the opponent's models
+    var historyOpen by remember { mutableStateOf(false) }        // APP-52: the roll history sheet (🎲), all rolls of the match
+    var historyModel by remember { mutableStateOf<Int?>(null) }  // APP-52: the model it is filtered on when opened from a model's sheet
     // APP-28 H3: on your Activation's choices the action bar takes the panel's place, so the drawer stays shut until a list is asked for
     LaunchedEffect(hudLayout, prompt) { if (hudLayout) drawer = prompt !is Prompt.Watching && prompt !is Prompt.PickAction && prompt !is Prompt.PickModel }
     var lastDashFor by remember { mutableStateOf<Int?>(null) }              // a Dash step was just taken by this unit: its next step is a Dash too
@@ -610,6 +612,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 onUndo = { s.undone()?.let(onSwap) }, onRestart = { onSwap(s.restarted()) },
                 endText = endNote?.takeIf { it.pauseMs > 0 && prompt is Prompt.Watching }?.text,
                 onBlackHeart = { pendingMove?.let { pm -> pendingMove = withFreshTests(pm) } },
+                onRollHistory = if (hudLayout) ({ historyModel = null; historyOpen = true }) else null,
             )
         }
         if (hudLayout) Box(Modifier.fillMaxSize().onGloballyPositioned { hudRects.origin = it.boundsInRoot().topLeft }) {
@@ -619,6 +622,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             mapWithOverlays(Modifier.fillMaxSize())
             Row(Modifier.align(Alignment.TopStart).padding(6.dp).hudRect("hud-top", hudRects, density), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 MapButton(if (drawer) "✕" else "☰", active = drawer) { drawer = !drawer }
+                MapButton("\uD83C\uDFB2", active = historyOpen) { historyModel = null; historyOpen = !historyOpen }
                 Text("T${view.turn}/${view.maxTurns}" + (if (view.usesVp) "  ·  VP ${view.vpMine}–${view.vpTheirs}" else ""), color = P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).padding(horizontal = 8.dp, vertical = 5.dp))
                 if (!drawer && prompt !is Prompt.Watching && prompt !is Prompt.PickAction && prompt !is Prompt.PickModel && !acting) Text("Your choice ☰", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
@@ -665,7 +669,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             sheetId?.let { id ->
                 val sheetMod = if (wide) Modifier.align(Alignment.TopEnd).padding(end = HudLayout.RAIL_WIDTH + 4.dp, top = HudLayout.RAIL_TOP, bottom = 6.dp).width(HudLayout.SHEET_WIDTH).heightIn(max = screenH - HudLayout.RAIL_TOP - 6.dp)
                     else Modifier.align(Alignment.BottomCenter).padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = screenH * HudLayout.SHEET_PORTRAIT)
-                ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density))
+                ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density), onAllRolls = { historyModel = id; historyOpen = true })
             }
             if (drawer) side(Modifier.align(Alignment.TopStart).padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else HudLayout.DRAWER_PORTRAIT).background(P.bg.copy(alpha = 0.97f)))
             // APP-48: every camera control in one block at the upper left, under the ☰ row; beside (or under) the drawer when it is open,
@@ -698,11 +702,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             side(Modifier.width(leftWidth).fillMaxHeight())
             mapWithOverlays(Modifier.weight(1f).fillMaxHeight())
             LogPanel(view, inspectId, if (inspectId == previewId && prompt is Prompt.PickModel) preview else null, Modifier.width(rightWidth).fillMaxHeight(),
-                clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) })
+                clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, onAllRolls = { historyModel = null; historyOpen = true })
         } else Column(Modifier.fillMaxSize()) {
             mapWithOverlays(Modifier.weight(1f).fillMaxWidth())
             side(Modifier.weight(1f).fillMaxWidth())
         }
+        // APP-52: the roll history, a panel over the right half of the map in landscape, the whole screen in portrait
+        if (historyOpen) RollHistorySheet(s, view, historyModel, { historyOpen = false },
+            (if (wide) Modifier.align(Alignment.TopEnd).fillMaxWidth(0.5f).fillMaxHeight().padding(6.dp) else Modifier.fillMaxSize().padding(6.dp)))
     }
 }
 

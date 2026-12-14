@@ -419,6 +419,9 @@ class InteractiveSession(
 ) {
     val log = ArrayList<String>()
     private val rollLog = java.util.Collections.synchronizedList(ArrayList<RollEvent>())
+
+    /** APP-52: every roll made so far, oldest first (a copy; snapshots keep only the last 30). After an Undo the new session holds only the replayed rolls. */
+    fun rollHistory(): List<RollEvent> = synchronized(rollLog) { rollLog.toList() }
     /** APP-51: the id of the last roll handed to an animation (or passed over while none played): later rolls go with the next [Fx]. */
     private var rollMark = 0
     @Volatile private var rollsSettled = 0

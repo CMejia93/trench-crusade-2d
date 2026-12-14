@@ -198,7 +198,7 @@ internal fun RollCard(e: RollEvent, view: ViewState) {
  * ([clockOf]) it shows as the rolling [RollStrip] on top, then as its full card.
  */
 @Composable
-internal fun LogPanel(view: ViewState, previewId: Int?, preview: tc.engine.play.Preview?, modifier: Modifier, clockOf: ((RollEvent) -> DiceClock)? = null) {
+internal fun LogPanel(view: ViewState, previewId: Int?, preview: tc.engine.play.Preview?, modifier: Modifier, clockOf: ((RollEvent) -> DiceClock)? = null, onAllRolls: (() -> Unit)? = null) {
     Column(modifier.background(P.iron).border(1.dp, P.hair)) {
         Row(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (previewId != null) "\uD83D\uDC41" else "\uD83C\uDFB2", fontSize = 16.sp)
@@ -206,6 +206,8 @@ internal fun LogPanel(view: ViewState, previewId: Int?, preview: tc.engine.play.
             ScenarioPill(view, Modifier)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
+        if (onAllRolls != null) Text("All rolls… ›", color = P.brass, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp).clickable(onClick = onAllRolls).padding(horizontal = 10.dp, vertical = 9.dp))
         val rolls = remember(view.rolls) { view.rolls.takeLast(6).reversed() }
         val sheet = previewId?.let { id -> view.model(id) }
         // A unit's sheet (previewed, activated, or the one the opponent is acting with) goes on top; its latest rolls follow underneath.
@@ -284,6 +286,8 @@ internal fun Sidebar(
     endText: String? = null,
     /** Called after Black Heart is armed or taken back, so a route waiting for OK can refresh its odds. */
     onBlackHeart: () -> Unit = {},
+    /** APP-52: opens the roll history (a "Dice" row under the header); null hides the row. */
+    onRollHistory: (() -> Unit)? = null,
 ) {
     var confirmQuit by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
@@ -319,6 +323,10 @@ internal fun Sidebar(
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
         if (tools != null) { Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { tools() }; Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair)) }
+        if (onRollHistory != null) Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).clickable(onClick = onRollHistory).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("\uD83C\uDFB2  Dice", color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("${view.rolls.lastOrNull()?.id ?: 0} ›", color = P.brass, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
         ActiveBanner(view, prompt)
 
         // ---- scrollable body
