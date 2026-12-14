@@ -5,9 +5,9 @@
 2. **Remove the item from 03.**
 3. **Add an entry here**, newest first, in the format below.
 
-An item done only in part stays in 03 with "Done: ... Left: ..." on its line; it comes here only when nothing in its plan is left. If a plan covers several items, each gets its own entry and the plan gets one Outcome section naming them all. Bug fixes done outside a plan still go to `docs/fixed-bugs.md` only.
+The four times come from the `## Execution log` at the end of the plan (01-conventions.md, "Execution log in every plan"); entries before 2026-12-14 have none. An item done only in part stays in 03 with "Done: ... Left: ..." on its line; it comes here only when nothing in its plan is left. If a plan covers several items, each gets its own entry and the plan gets one Outcome section naming them all. Bug fixes done outside a plan still go to `docs/fixed-bugs.md` only.
 
-**Format.** `- **ID** [TAG] (done YYYY-MM-DD; commits): intent in one sentence. Applied: the solution in one or two sentences. Plan: docs/plans/<file> (Outcome). Phone test: ID or none.`
+**Format.** `- **ID** [TAG] (done YYYY-MM-DD; commits; started <timestamp>, resolved <timestamp>, elapsed <time>, active <time>): intent in one sentence. Applied: the solution in one or two sentences. Plan: docs/plans/<file> (Outcome). Phone test: ID or none.`
 
 ## Solved
 
