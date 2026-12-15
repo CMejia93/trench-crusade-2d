@@ -61,7 +61,10 @@ object SpriteRows {
     private const val DASH_SPEED = 1.5f
 
     /** Builder entries drawn with another model's sheet: the same figure with another kit (the idle row shows the sheet's default kit). */
-    private val SAME_FIGURE = mapOf("wretched-arquebus" to "wretched", "yoke-fiend-muzzled" to "yoke-fiend")
+    private val SAME_FIGURE = mapOf("wretched-arquebus" to "wretched", "yoke-fiend-muzzled" to "yoke-fiend") +
+        // the same Mercenary hired by another faction (APP-37)
+        listOf("sultanate", "antioch", "pilgrims", "procession").associate { "scripture-guardian-$it" to "scripture-guardian" } +
+        listOf("legions", "naval").associate { "goetic-warlock-$it" to "goetic-warlock" } + listOf("legions", "naval", "grail").associate { "sin-eater-$it" to "sin-eater" }
 
     /** The model whose sheet draws entry [modelId] (`ModelView.modelId`). */
     fun baseModel(modelId: String): String = SAME_FIGURE[modelId] ?: modelId

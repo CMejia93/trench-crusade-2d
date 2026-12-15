@@ -712,6 +712,7 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                         val diff = added.joinToString(", ") { t -> val id = t.removePrefix("dup:"); (if (t.startsWith("dup:")) "2nd " else "") + (data.rules[id]?.name ?: data.weapons[id]?.name ?: id).substringBefore(" (") }
                         val preset = presets.firstOrNull { it.key == key }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            UnitFigure(d.id, 44.dp)
                             Text(Rosters.displayName(data, variant, key), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.weight(1f))
                             if (preset != null) Pill("★ ${preset.name}", P.blue) else if (diff.isNotEmpty()) Pill("custom", P.amber)
                             Text(priceText(lines[key] ?: 0, n * data.gloryCost(d)) + if (n > 1) " for $n" else "", color = P.gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -741,6 +742,7 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                     val shown = data.model(plainKey(d))
                     Column(Modifier.fillMaxWidth().panel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            UnitFigure(d.id, 44.dp)
                             Text(Rosters.displayName(data, variant, d.id), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.weight(1f))
                             if (have > 0) Pill("$have", P.blue, filled = true)
                             (vDef?.max?.get(d.id) ?: d.max)?.let { Pill("max $it", P.ash) }

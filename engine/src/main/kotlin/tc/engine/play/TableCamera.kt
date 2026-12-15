@@ -148,6 +148,8 @@ data class TableCamera(
     fun turned(by: Int): TableCamera = copy(turn = Math.floorMod(turn + by, STEPS), spinDeg = spinDeg - STEP_DEG * by)
     /** APP-46: a two-finger twist turns the view freely by [deg] while the fingers are down (the spin carries it). */
     fun twisted(deg: Double): TableCamera = copy(spinDeg = spinDeg + deg)
+    /** APP-46 step 2: both thumbs dragged sideways by [dx] pixels on a screen [w] pixels wide turn the view, half a turn for the whole width. */
+    fun thumbed(dx: Double, w: Double): TableCamera = if (w <= 0) this else twisted(-dx / w * THUMB_TURN_DEG)
     /**
      * APP-46: when the fingers lift, the nearest 45° step: a twist under 12° goes back, anything more turns at least one step. The view stays where
      * it is (the spin makes up the difference) and swings to the step as the spin goes back to 0.
@@ -195,5 +197,13 @@ data class TableCamera(
         const val STEP_DEG = 360.0 / STEPS
         /** The smallest twist that turns the view (APP-46): less goes back, so a pinch to zoom does not turn it by accident. */
         const val TWIST_MIN_DEG = 12.0
+        /** Degrees the table turns for a two-thumb drag across the whole screen. */
+        const val THUMB_TURN_DEG = 180.0
+        /**
+         * APP-46 step 2: two touches at ([ax], [ay]) and ([bx], [by]) are two thumbs holding the phone: one in the left third and one in the right third of the
+         * [w] x [h] screen, both in its lower half. Their sideways drag turns the table; two fingers anywhere else pan it.
+         */
+        fun thumbGrip(ax: Double, ay: Double, bx: Double, by: Double, w: Double, h: Double): Boolean =
+            minOf(ax, bx) < w / 3 && maxOf(ax, bx) > w * 2 / 3 && ay > h / 2 && by > h / 2
     }
 }

@@ -15,16 +15,18 @@ import kotlin.test.fail
  */
 class SpriteAtlasTest {
     private val data = TestShared.data
-    private val dir = listOf(File("../app/src/main/assets/sprites/court"), File("app/src/main/assets/sprites/court")).first { it.isDirectory }
-    private val atlases = dir.listFiles { f -> f.name.endsWith(".json") }!!.sortedBy { it.name }.associate { it.nameWithoutExtension to SpriteAtlas.parse(it.readText()) }
+    private val root = listOf(File("../app/src/main/assets/sprites"), File("app/src/main/assets/sprites")).first { it.isDirectory }
+    private val files = root.listFiles { f -> f.isDirectory }!!.flatMap { it.listFiles { f -> f.name.endsWith(".json") }!!.toList() }.sortedBy { it.name }
+    private val atlases = files.associate { it.nameWithoutExtension to SpriteAtlas.parse(it.readText()) }
 
     /** Width and height from the PNG's IHDR chunk. */
     private fun pngSize(f: File): Pair<Int, Int> = RandomAccessFile(f, "r").use { r -> r.seek(16); r.readInt() to r.readInt() }
 
-    @Test fun `the 17 Court sheets parse and fit their images`() {
-        assertEquals(17, atlases.size, "sheets: ${atlases.keys}")
+    @Test fun `the 17 Court and 10 New Antioch sheets parse and fit their images`() {
+        assertEquals(mapOf("court" to 17, "new-antioch" to 10), files.groupingBy { it.parentFile.name }.eachCount())
+        assertEquals(files.size, atlases.size, "no two sheets share a name")
         for ((name, a) in atlases) {
-            val png = File(dir, a.image)
+            val png = File(files.first { it.nameWithoutExtension == name }.parentFile, a.image)
             assertTrue(png.isFile, "$name: ${a.image} is missing")
             val (w, h) = pngSize(png)
             assertEquals(96, a.frameWidth); assertEquals(96, a.frameHeight)
@@ -43,6 +45,18 @@ class SpriteAtlasTest {
         for ((name, a) in atlases) for ((w, rows) in a.attacks) {
             if (data.weapons[w] == null) fail("$name: weapon $w is not in weapons.json")
             for (r in rows) assertTrue(r in a.animations, "$name: attack row $r for $w is missing")
+        }
+    }
+
+    @Test fun `every New Antioch model has its own sheet with a row for each weapon it starts with`() {
+        val own = data.models.values.filter { it.faction == "New Antioch" && "MERCENARY" !in it.keywords }
+        assertEquals(10, own.size, "models: ${own.map { it.id }}")
+        for (m in own) {
+            assertEquals(m.id, SpriteRows.sheetFor(m.id, 0, atlases.keys))
+            for (w in m.weapons) assertTrue(w in atlases.getValue(m.id).attacks, "${m.id} has no row for $w")
+        }
+        for (id in listOf("scripture-guardian-antioch", "goetic-warlock-naval", "sin-eater-grail")) {
+            assertTrue(id in data.models, id); assertTrue(SpriteRows.sheetFor(id, 0, atlases.keys) != null, "$id draws the Court's sheet of the same Mercenary")
         }
     }
 

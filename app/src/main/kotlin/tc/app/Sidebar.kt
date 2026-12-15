@@ -1061,6 +1061,7 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
                 Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 13.sp)
                 Text(listOfNotNull(m.entryName?.let { "($it)" }, "${m.cost} ◈").joinToString(" · "), color = P.ash, fontSize = 11.sp)
             }
+            if (m.alive) UnitFigure(m.modelId, 56.dp, look = m.look, moving = !m.down)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Stat("👣", "${m.move}\"")

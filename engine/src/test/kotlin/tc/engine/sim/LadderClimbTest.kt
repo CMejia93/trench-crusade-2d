@@ -47,6 +47,12 @@ class LadderClimbTest {
         assertFailsWith<IllegalStateException>("a Risky roll is asked for") { g.walk(g.models[0], listOf(Pos(2, 0)), ScriptedRng(emptyList())) }
     }
 
+    @Test fun `p19 a route marks the steps that go up or down a ladder`() {
+        val b = board()
+        assertEquals(listOf(Pos(1, 1) to Pos(2, 1)), b.laddersOn(listOf(Pos(0, 1), Pos(1, 1), Pos(2, 1), Pos(3, 1))))
+        assertEquals(emptyList(), b.laddersOn(listOf(Pos(0, 0), Pos(1, 0), Pos(2, 0))))
+    }
+
     @Test fun `p19 a ladder still costs its height`() {
         val g = game(board(), Pos(1, 1))
         assertEquals(300, g.stepCost(Pos(1, 1), Pos(2, 1)), "3\" up")

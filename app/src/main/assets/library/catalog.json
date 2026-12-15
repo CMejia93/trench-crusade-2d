@@ -1,0 +1,130 @@
+{
+ "books": [
+  {
+   "id": "rulebook",
+   "title": "Rulebook",
+   "group": "Core",
+   "version": "1.1",
+   "color": "#8E6A42",
+   "fileHints": [
+    "rulebook"
+   ]
+  },
+  {
+   "id": "quickstart",
+   "title": "Quickstart Rules",
+   "group": "Core",
+   "version": "1.1",
+   "color": "#8E6A42",
+   "fileHints": [
+    "quickstart",
+    "quick-start"
+   ]
+  },
+  {
+   "id": "new-antioch",
+   "title": "The Principality of New Antioch",
+   "group": "Factions",
+   "version": "1.1",
+   "color": "#3E7CB1",
+   "fileHints": [
+    "antioch"
+   ]
+  },
+  {
+   "id": "trench-pilgrims",
+   "title": "Trench Pilgrims",
+   "group": "Factions",
+   "version": "1.1",
+   "color": "#A39A8C",
+   "fileHints": [
+    "pilgrims"
+   ]
+  },
+  {
+   "id": "sacred-affliction",
+   "title": "Procession of the Sacred Affliction",
+   "group": "Factions",
+   "version": "1.1",
+   "color": "#9C7A5B",
+   "fileHints": [
+    "sacred-affliction",
+    "procession"
+   ]
+  },
+  {
+   "id": "sultanate",
+   "title": "The Sultanate of the Iron Wall",
+   "group": "Factions",
+   "version": "1.1",
+   "color": "#2F8577",
+   "fileHints": [
+    "iron-wall",
+    "sultanate"
+   ]
+  },
+  {
+   "id": "prussia",
+   "title": "Free State of Prussia",
+   "group": "Factions",
+   "version": "1.1",
+   "color": "#5A6472",
+   "fileHints": [
+    "prussia"
+   ]
+  },
+  {
+   "id": "heretic-legions",
+   "title": "Heretic Legions",
+   "group": "Factions",
+   "version": "1.1",
+   "color": "#B33A3A",
+   "fileHints": [
+    "heretic-legion"
+   ]
+  },
+  {
+   "id": "naval-raiders",
+   "title": "Heretic Naval Raiders",
+   "group": "Factions",
+   "version": "1.1",
+   "color": "#3B5F6B",
+   "fileHints": [
+    "naval-raider",
+    "naval"
+   ]
+  },
+  {
+   "id": "black-grail",
+   "title": "The Cult of the Black Grail",
+   "group": "Factions",
+   "version": "1.1",
+   "color": "#5C8D58",
+   "fileHints": [
+    "black-grail"
+   ]
+  },
+  {
+   "id": "court",
+   "title": "The Court of the Seven-Headed Serpent",
+   "group": "Factions",
+   "version": "1.1",
+   "color": "#8A4A7D",
+   "fileHints": [
+    "seven-headed",
+    "serpent"
+   ]
+  },
+  {
+   "id": "mercenaries",
+   "title": "Mercenaries",
+   "group": "Mercenaries",
+   "version": "1.1",
+   "color": "#D97724",
+   "fileHints": [
+    "mercenaries",
+    "mercenary"
+   ]
+  }
+ ]
+}

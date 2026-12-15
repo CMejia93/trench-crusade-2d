@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- APP-55: only the Library's own PDFs can be handed to other apps -->
+<paths>
+    <files-path name="library" path="library/" />
+</paths>

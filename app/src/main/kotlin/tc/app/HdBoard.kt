@@ -265,9 +265,10 @@ internal fun HdBoardPane(
                 }
                 .pointerInput(board) {
                     // pan and pinch as before (detectTransformGestures' own steps), plus APP-46: a two-finger twist turns the table freely while the
-                    // fingers are down and settles on the nearest 45° step when they lift
+                    // fingers are down and settles on the nearest 45° step when they lift; two thumbs at the lower corners dragged sideways together turn
+                    // it too (up and down still pans)
                     awaitEachGesture {
-                        var rotation = 0f; var zoom = 1f; var pan = Offset.Zero; var pastSlop = false; var twisted = false
+                        var rotation = 0f; var zoom = 1f; var pan = Offset.Zero; var pastSlop = false; var twisted = false; var thumbs: Boolean? = null
                         val slop = viewConfiguration.touchSlop
                         awaitFirstDown(requireUnconsumed = false)
                         do {
@@ -280,11 +281,17 @@ internal fun HdBoardPane(
                                     val cs = ev.calculateCentroidSize(useCurrent = false)
                                     if (kotlin.math.abs(1 - zoom) * cs > slop || kotlin.math.abs(rotation * Math.PI.toFloat() * cs / 180f) > slop || pan.getDistance() > slop) pastSlop = true
                                 }
+                                val down = ev.changes.filter { it.pressed }
+                                if (down.size != 2) thumbs = null
+                                else if (thumbs == null) thumbs = down.let { (a, b) ->
+                                    TableCamera.thumbGrip(a.position.x.toDouble(), a.position.y.toDouble(), b.position.x.toDouble(), b.position.y.toDouble(), size.width.toDouble(), size.height.toDouble()) }
                                 if (pastSlop) {
                                     if (zc != 1f || pc != Offset.Zero || rc != 0f) {
                                         glideJob?.cancel()      // the player's hand wins over a glide (APP-32)
-                                        var c = tc.panned(pc.x.toDouble(), pc.y.toDouble(), size.height.toDouble()).zoomedBy(zc.toDouble())
+                                        val turning = thumbs == true
+                                        var c = tc.panned(if (turning) 0.0 else pc.x.toDouble(), pc.y.toDouble(), size.height.toDouble()).zoomedBy(zc.toDouble())
                                         if (rc != 0f && ev.changes.count { it.pressed } >= 2) { c = c.twisted(-rc.toDouble()); twisted = true }
+                                        if (turning && pc.x != 0f) { c = c.thumbed(pc.x.toDouble(), size.width.toDouble()); twisted = true }
                                         tc = c
                                     }
                                     ev.changes.forEach { if (it.positionChanged()) it.consume() }
@@ -402,6 +409,10 @@ private fun DrawScope.drawHdOverlay(
         if (p0 != null && p1 != null) drawLine(P.gold.copy(alpha = 0.85f), p0, p1, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
     }
 
+    // MOVE-5: a ladder on the route, half way up the face
+    fun ladderAt(a: Pos, b: Pos) {
+        pt((a.x + b.x + 1) / 2.0, (stand(a) + stand(b)) / 2, (a.y + b.y + 1) / 2.0)?.let { ladderMark(it, 10.dp.toPx()) }
+    }
     // a planned route, along the ground
     if (route != null) {
         val pts = (listOf(route.start) + route.cells).mapNotNull { p -> pt(p.x + 0.5, stand(p) + 0.08, p.y + 0.5) }
@@ -410,6 +421,7 @@ private fun DrawScope.drawHdOverlay(
             val dice = i > route.split
             drawLine((if (dice) P.amber else P.gold).copy(alpha = k), pts[i - 1], pts[i], 3.dp.toPx(), pathEffect = if (dice) PathEffect.dashPathEffect(floatArrayOf(10f, 7f)) else null)
         }
+        for ((a, b) in route.ladders) ladderAt(a, b)
         if (route.arrow && pts.size >= 2) {
             // APP-40: an arrowhead on the last leg, in screen space, pointing at the charged model
             val a = pts[pts.size - 2]; val b = pts.last(); val dx = b.x - a.x; val dy = b.y - a.y
@@ -454,6 +466,7 @@ private fun DrawScope.drawHdOverlay(
         val from = if (drag.startOk != null) null else view.models.firstOrNull { it.id == drag.from }   // no tape or ruler while deploying (APP-57)
         val p0 = from?.let { pt(it.atX.toDouble(), stand(it.pos) + 0.04, it.atY.toDouble()) }; val p1 = pt(g.x.toDouble(), gy, g.y.toDouble())
         if (p0 != null && p1 != null) drawLine(P.gold.copy(alpha = 0.8f), p0, p1, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
+        for ((a, b) in g.ladders) ladderAt(a, b)
         if (drag.startOk == null) pt(g.x.toDouble(), gy + 1.9, g.y.toDouble())?.let { rulerLabel(g.ruler, it, android.graphics.Paint().apply { isAntiAlias = true }) }
     }
 }

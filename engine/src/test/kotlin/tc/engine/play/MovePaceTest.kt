@@ -41,6 +41,10 @@ class MovePaceTest {
         val cam = TableCamera(24, 24)
         val yaw0 = cam.yaw
         fun deg(c: TableCamera) = Math.toDegrees(c.yaw - yaw0)
+        // APP-46 step 2: two thumbs at the lower corners, dragged sideways together
+        assertTrue(TableCamera.thumbGrip(100.0, 600.0, 1400.0, 650.0, 1600.0, 800.0) && TableCamera.thumbGrip(1400.0, 650.0, 100.0, 600.0, 1600.0, 800.0))
+        assertTrue(!TableCamera.thumbGrip(100.0, 300.0, 1400.0, 650.0, 1600.0, 800.0) && !TableCamera.thumbGrip(700.0, 600.0, 900.0, 650.0, 1600.0, 800.0), "a pinch in the middle is not a grip")
+        assertEquals(-45.0, cam.thumbed(400.0, 1600.0).spinDeg, 1e-9); assertEquals(Math.floorMod(cam.turn - 1, TableCamera.STEPS), cam.thumbed(400.0, 1600.0).settled().turn)
         val small = cam.twisted(10.0).settled()
         assertEquals(cam.turn, small.turn, "a 10 degree twist goes back")
         assertEquals(10.0, deg(small), 1e-6, "and starts from where the fingers left it")

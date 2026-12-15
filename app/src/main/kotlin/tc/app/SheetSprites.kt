@@ -57,6 +57,16 @@ class SheetSprites(private val context: Context) {
         return Cut(key(sheet, weaponIds), atlas, out)
     }
 
+    /** The idle row of [sheet] as one picture (APP-36 S6: figures in the Builder and on the unit sheet). */
+    internal fun idleRow(sheet: String): Figures.Idle {
+        val a = atlases.getValue(sheet); val an = a.animations.getValue("idle")
+        val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inScaled = false }
+        return context.assets.open("$ROOT/${folderOf.getValue(sheet)}/${a.image}").use { input ->
+            @Suppress("DEPRECATION") val dec = BitmapRegionDecoder.newInstance(input, false)!!
+            try { Figures.Idle(dec.decodeRegion(Rect(0, an.row * a.frameHeight, an.frames * a.frameWidth, (an.row + 1) * a.frameHeight), opts), an, a.frameWidth) } finally { dec.recycle() }
+        }
+    }
+
     companion object {
         const val ROOT = "sprites"
         /** How many inches of table one 96-pixel frame covers: a 32 mm Yoke Fiend stands about as tall as the old placeholder (1.84"). */

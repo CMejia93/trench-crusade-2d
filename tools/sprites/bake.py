@@ -16,6 +16,7 @@ M.S, M.K, M.BIG = S, K, BIG
 Q.S, Q.K = S, K
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out96")
 os.makedirs(OUT, exist_ok=True)
+HOT = (34, -4, -6)        # the rim light from below right: hellfire for the Court; a unit module may set its own
 OUTL = np.array(Q.OUTL, np.uint8) if hasattr(Q, "OUTL") else np.array([8, 4, 8, 255], np.uint8)
 GLOWS = {(214, 76, 24), (196, 52, 18), (246, 116, 34), (255, 196, 120), (255, 110, 20), (255, 196, 60), (255, 248, 200)}
 
@@ -111,7 +112,7 @@ def finish(img, rim=True, shade=True, ids=None):
         hot = op & ~glow & ~cold & (~down | ~right)
         f = a.astype(np.int16)
         f[cold, 0] += 26; f[cold, 1] += 24; f[cold, 2] += 28
-        f[hot, 0] += 34; f[hot, 1] -= 4; f[hot, 2] -= 6
+        f[hot, 0] += HOT[0]; f[hot, 1] += HOT[1]; f[hot, 2] += HOT[2]
         a = np.clip(f, 0, 255).astype(np.uint8)
     edge = ~op & (_shift(op, -1, 0) | _shift(op, 1, 0) | _shift(op, 0, -1) | _shift(op, 0, 1))
     a[edge] = OUTL

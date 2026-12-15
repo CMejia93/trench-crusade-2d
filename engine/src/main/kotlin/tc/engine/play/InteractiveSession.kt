@@ -197,7 +197,9 @@ data class ActiveInfo(val moved: Boolean, val dashed: Boolean, val shot: Boolean
 /** One thing a model did: the Turn (round) it did it in and a short description. */
 /** Where a dragged ghost base settles: the cell `to`, the spot (inches) the model would stand on, the movement the route spends of what it may (inches), and the base radius. */
 /** Where a dragged ghost base settles: cell [to], at table point ([x], [y]) in inches; [at] is that exact ¼" point when it is not the cell's best spot (MOVE-2). */
-data class DragSnap(val to: Pos, val x: Float, val y: Float, val inches: Float, val of: Float, val radius: Float, val at: tc.engine.sim.Pt? = null) {
+data class DragSnap(val to: Pos, val x: Float, val y: Float, val inches: Float, val of: Float, val radius: Float, val at: tc.engine.sim.Pt? = null,
+    /** The steps of the route that climb a ladder or rugged face (MOVE-5). */
+    val ladders: List<Pair<Pos, Pos>> = emptyList()) {
     /** The ruler's text: "5.6 of 8". */
     val ruler: String get() = "${fmt(inches)} of ${fmt(of)}"
     private fun fmt(v: Float): String = (Math.round(v * 10) / 10.0).let { if (it == Math.floor(it)) it.toLong().toString() else it.toString() }
@@ -735,7 +737,8 @@ class InteractiveSession(
         val budget = if (retreat) null else if (dash) g.dashBudgetH() else g.moveBudgetH()
         val plan = g.movePlanH(m, to, retreat, budget) ?: return null
         val of = (budget ?: g.moveBudgetH()) / 100f
-        val coarse = DragSnap(to, spot!!.x / 100f, spot.y / 100f, plan.len / 100f, of, g.rad(m).toFloat())
+        fun ladders(pl: tc.engine.sim.GameState.Plan?) = if (pl == null) emptyList() else g.board.laddersOn(listOf(m.pos) + pl.cells)
+        val coarse = DragSnap(to, spot!!.x / 100f, spot.y / 100f, plan.len / 100f, of, g.rad(m).toFloat(), ladders = ladders(plan))
         if (!fine) return coarse
         if (retreat) {
             // MOVE-2: a Retreat goes to a whole cell's route (its length is the route's), then the base settles on the ¼" point nearest the finger
@@ -752,12 +755,12 @@ class InteractiveSession(
             }
             val p = bp ?: return coarse
             if (p == spot) return coarse
-            return DragSnap(p.cell, p.x / 100f, p.y / 100f, bplan.len / 100f, of, g.rad(m).toFloat(), p)
+            return DragSnap(p.cell, p.x / 100f, p.y / 100f, bplan.len / 100f, of, g.rad(m).toFloat(), p, ladders(bplan))
         }
         // MOVE-2: the legal ¼" point nearest the finger, in that cell or the cell under the finger (two routes planned, 16 points each)
         val allowance = budget ?: g.moveBudgetH()
         val under = tc.engine.sim.Pt(Math.round(fx), Math.round(fy)).cell
-        var bestPt: tc.engine.sim.Pt? = null; var bestLen = 0; var bestPd = Float.MAX_VALUE
+        var bestPt: tc.engine.sim.Pt? = null; var bestLen = 0; var bestPd = Float.MAX_VALUE; var bestPlan: tc.engine.sim.GameState.Plan? = null
         for (c in listOf(to, under).distinct()) {
             if (c != to && c !in cells) continue
             val pl = if (c == m.pos) null else g.movePlanH(m, c, false, allowance) ?: continue
@@ -765,12 +768,12 @@ class InteractiveSession(
                 val d = (p.x - fx) * (p.x - fx) + (p.y - fy) * (p.y - fy)
                 if (d >= bestPd) continue
                 val len = g.reachAt(m, p, allowance, pl) ?: continue
-                bestPt = p; bestLen = len; bestPd = d
+                bestPt = p; bestLen = len; bestPd = d; bestPlan = pl
             }
         }
         val p = bestPt ?: return coarse
         if (p == spot) return coarse
-        return DragSnap(p.cell, p.x / 100f, p.y / 100f, bestLen / 100f, of, g.rad(m).toFloat(), p)
+        return DragSnap(p.cell, p.x / 100f, p.y / 100f, bestLen / 100f, of, g.rad(m).toFloat(), p, ladders(bestPlan))
     }
 
     /**

@@ -178,6 +178,8 @@ class Board(
      */
     fun ladderBetween(a: Pos, b: Pos): Boolean =
         (a in ladders || b in ladders) && cheb(a, b) == 1 && inBounds(a) && inBounds(b) && Math.abs(heightAt(a) - heightAt(b)) > 1
+    /** The steps of a route (its start cell first) that go up or down a ladder or rugged face: no Risky roll and no Fall there (MOVE-5). */
+    fun laddersOn(route: List<Pos>): List<Pair<Pos, Pos>> = route.zipWithNext().filter { (a, b) -> ladderBetween(a, b) }
     /** Dangerous terrain: DANGEROUS cells and cells set ablaze. */
     fun dangerous(p: Pos): Boolean = at(p) == Terrain.DANGEROUS || p in fire || p in elements
     /** Terrain set ablaze by Undo Creation, whose Injury Rolls carry the FIRE Keyword. */

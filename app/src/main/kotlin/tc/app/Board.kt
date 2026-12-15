@@ -646,7 +646,17 @@ private fun DrawScope.drawTokens(
  * A route to draw: from `start` through `cells`; the first `split` cells are covered by plain movement, the rest need the dice.
  * APP-40: `arrow` puts an arrowhead at the end (an enemy's charge at your model), `faded` draws it at low alpha (the evade cells are the choice now).
  */
-class RouteDraw(val start: Pos, val cells: List<Pos>, val split: Int, val label: String, val arrow: Boolean = false, val faded: Boolean = false)
+class RouteDraw(val start: Pos, val cells: List<Pos>, val split: Int, val label: String, val arrow: Boolean = false, val faded: Boolean = false,
+    /** The steps that go up or down a ladder (MOVE-5), marked with a ladder: no Risky roll there. */
+    val ladders: List<Pair<Pos, Pos>> = emptyList())
+
+/** MOVE-5: a small ladder on a dark disc, at a point of a route where a ladder or rugged face is climbed. */
+internal fun DrawScope.ladderMark(at: Offset, r: Float) {
+    drawCircle(Color(0xE61C1A17), r, at); drawCircle(P.gold, r, at, style = Stroke(maxOf(1f, r * 0.12f)))
+    val w = maxOf(1.5f, r * 0.16f)
+    for (s in listOf(-1f, 1f)) drawLine(P.bone, Offset(at.x + s * r * 0.32f, at.y - r * 0.62f), Offset(at.x + s * r * 0.32f, at.y + r * 0.62f), w)
+    for (k in -1..1) drawLine(P.bone, Offset(at.x - r * 0.32f, at.y + k * r * 0.36f), Offset(at.x + r * 0.32f, at.y + k * r * 0.36f), w)
+}
 
 private fun DrawScope.drawRoute(r: RouteDraw, c: Float, paint: Paint) {
     val pts = listOf(r.start) + r.cells
@@ -658,6 +668,7 @@ private fun DrawScope.drawRoute(r: RouteDraw, c: Float, paint: Paint) {
         drawLine(col.copy(alpha = 0.95f * k), ctr(pts[i]), ctr(pts[i + 1]), w, pathEffect = DASH_ROUTE)
     }
     for (i in 1 until pts.size) drawCircle((if (i - 1 < r.split) P.gold else P.crimson).copy(alpha = 0.9f * k), c * 0.09f, ctr(pts[i]))
+    for ((a, b) in r.ladders) ladderMark((ctr(a) + ctr(b)) / 2f, c * 0.3f)
     val end = ctr(pts.last())
     if (r.arrow && pts.size >= 2) {
         // APP-40: an arrowhead on the last leg, pointing at the charged model
@@ -1103,6 +1114,7 @@ internal fun onBase(m: ModelView, x: Float, y: Float): Boolean {
 private fun DrawScope.drawGhost(g: DragSnap, from: ModelView?, c: Float) {
     val at = Offset(g.x * c, g.y * c); val r = g.radius * c
     if (from != null) drawLine(P.gold.copy(alpha = 0.8f), Offset(from.atX * c, from.atY * c), at, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
+    for ((a, b) in g.ladders) ladderMark(Offset((a.x + b.x + 1) * c / 2, (a.y + b.y + 1) * c / 2), c * 0.3f)
     drawCircle(P.gold.copy(alpha = 0.28f), r, at)
     drawCircle(P.gold, r, at, style = Stroke(2.dp.toPx()))
 }

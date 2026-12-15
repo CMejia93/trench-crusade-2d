@@ -8,6 +8,8 @@ designs; no official art is copied. Needs Python 3 with Pillow (`pip install pil
   for the five Yoke Fiend builds; `python3 saint96.py` for the Desecrated Saint.
 - The weapons a model may carry come from the game data. Set `TC_DATA` to `engine/src/main/resources/data/v1.1` when this folder is not
   inside the repo.
+- New Antioch (APP-37): `python3 antioch96.py` bakes the ten models into `out96/` (`antioch96.py yeoman` for one) and writes `antioch-peek.png`, a contact
+  sheet. One soldier painter draws them all; each model is an entry of `LOOKS`. Copy them into `app/src/main/assets/sprites/new-antioch/`.
 - Copy the new `<id>.png` and `<id>.json` into `app/src/main/assets/sprites/court/`, then run `gradlew :engine:test --tests '*SpriteAtlasTest'`:
   it checks every row, frame, event and weapon of every sheet.
 

@@ -94,11 +94,12 @@ class MainActivity : ComponentActivity() {
                     var builderReturn by remember { mutableStateOf<String?>(null) }   // "play" or "quick" when the builder was opened from a lobby
                     var quickAgain by remember { mutableStateOf(false) }
                     var confirmLeave by remember { mutableStateOf(false) }
+                    var readerBook by remember { mutableStateOf<Book?>(null) }     // the Library book being read (APP-55)
                     fun leaveGame() { Holder.session?.stop(); Holder.session = null; session = null; screen = "menu" }
                     BackHandler(enabled = screen != "menu" && screen != "builder") {
                         val live = session?.let { it.prompt !is Prompt.GameOver } == true
                         if (screen == "play" && live && Settings.confirmLeave) confirmLeave = true
-                        else if (screen == "play") leaveGame() else screen = "menu"
+                        else if (screen == "play") leaveGame() else screen = if (screen == "reader") "library" else "menu"
                     }
                     if (confirmLeave) AlertDialog(
                         onDismissRequest = { confirmLeave = false },
@@ -116,6 +117,8 @@ class MainActivity : ComponentActivity() {
                         ) { quickAgain = false; Holder.session = it; session = it; screen = "play" }
                         screen == "calc" -> CalculatorScreen { screen = "menu" }
                         screen == "options" -> OptionsScreen { screen = "menu" }
+                        screen == "library" || (screen == "reader" && readerBook == null) -> LibraryScreen(onBack = { screen = "menu" }, onOpen = { readerBook = it; screen = "reader" })
+                        screen == "reader" -> PdfReaderScreen(readerBook!!) { screen = "library" }
                         screen == "guide" -> GuideScreen { screen = "menu" }
                         screen == "builder" -> BuilderScreen(
                             returnLabel = when (builderReturn) { "play" -> "the match setup"; "quick" -> "Quick match"; else -> null },
@@ -178,6 +181,7 @@ fun MenuScreen(go: (String) -> Unit) {
             }
         }
         TacticalButton("Quickstart rules", { go("guide") }, Modifier.fillMaxWidth().height(52.dp), color = P.gold, filled = false)
+        TacticalButton("Library", { go("library") }, Modifier.fillMaxWidth().height(52.dp), color = P.gold, filled = false)
         TacticalButton("Options", { go("options") }, Modifier.fillMaxWidth().height(52.dp), color = P.ash, filled = false)
     }
 }

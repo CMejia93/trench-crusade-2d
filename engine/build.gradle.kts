@@ -60,6 +60,8 @@ val testAll by tasks.registering(Test::class) {
 // BUILDER-20: the template report and workbench read these. Gradle properties reach the test JVM as system properties (and count as task inputs, so a
 // new value reruns the task); an environment variable set on the client may not reach a daemon's test workers. -PtemplateReport=10 -PworkbenchIters=N
 tasks.withType<Test>().configureEach {
+    // SpriteAtlasTest and SpriteRowsTest read the app's sprite sheets: a changed sheet must rerun them, also with the build cache
+    inputs.dir(rootProject.file("app/src/main/assets/sprites")).withPropertyName("spriteSheets").withPathSensitivity(PathSensitivity.RELATIVE)
     listOf("templateReport" to "tc.templateReport", "templateOnly" to "tc.templateOnly", "workbench" to "tc.workbench", "workbenchIters" to "tc.workbenchIters").forEach { (p, sp) ->
         (findProperty(p) as String?)?.let { systemProperty(sp, it) }
     }
