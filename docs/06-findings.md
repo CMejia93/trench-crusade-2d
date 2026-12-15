@@ -13,7 +13,8 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-68, BUILDER-24, SIM-27, RULES-7, MOVE-9, SCENARIOS-3, BUILD-17, TEST-11, DOCS-9.
+Next free: APP-68, BUILDER-24, SIM-28, RULES-7, MOVE-9, SCENARIOS-3, BUILD-17, TEST-11, DOCS-9.
 
 ## Findings
 - **TEST-10** [CODE] [Sonnet] (Team account, SIM-26/MOVE-8 planning, GameState.kt:756): `invariantViolations()` checks models on the same cell and bases in terrain, but not two bases overlapping on neighbouring cells (a 60mm base reaches into the next cell), so overlaps like the one behind MOVE-8 pass every invariant test. Add a base-overlap check (`Geometry.gap < -EPS` between models on the table) once MOVE-8 is done, and see how many seeded games it turns red before keeping it.
+- **SIM-27** [CODE] [BLOCKER] (SIM-26 step 2, `invariantViolations()` in GameState.kt): two small bases can legally stand in one 1" cell (a 32mm and a 25mm base 0.12" apart in Scenario I game 46; Rulebook p.15 only forbids overlapping bases), but the invariant still says one model per cell, so SIM-26's planned fix (restore `pos`, already derived from `at`) does nothing, and MOVE-8 turns two quick tests red. Decide: (A, recommended) allow it: the invariant checks overlapping bases instead (takes in TEST-10), and code that finds "the model on this cell" is reviewed (`rendReason`/`rendAction` in GameSpecials.kt, `occupied` in drags and shoves, `Render.board`, taps in the app's GameScreen.kt); or (B) forbid it in `standAt`/`crowded`, which refuses some legal positions. Evidence and measurements: Execution log of `docs/plans/2026-12-15-sim-26-move-8-placement-bugs.md`. Affects: SIM-26, MOVE-8, BUILD-15.
