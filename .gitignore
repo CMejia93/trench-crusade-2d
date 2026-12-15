@@ -13,3 +13,5 @@ keystore.properties
 *.bundle
 git-check.log
 rules/
+
+TrenchCrusade-images_to_process/
