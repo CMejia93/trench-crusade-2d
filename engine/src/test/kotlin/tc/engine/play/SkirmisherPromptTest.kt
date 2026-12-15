@@ -88,17 +88,13 @@ class SkirmisherPromptTest {
         assertEquals(emptyList(), s.state.invariantViolations(), "seed $seed")
     }
 
-    @Test fun `an evade is asked with both chances, then where to, from legal cells only`() {
+    @Test fun `an evade is asked with both chances and the charger's route, then where to, from legal cells only`() {
         val choices = CopyOnWriteArrayList<Prompt.EvadeChoice>(); val wheres = CopyOnWriteArrayList<Prompt.EvadeWhere>()
         for (seed in 1L..8L) run(seed, true, choices, wheres)
         assertTrue(choices.isNotEmpty(), "no Skirmisher was charged in 8 games")
         for (c in choices) { assertEquals(0, c.target.side); assertTrue(c.stay in 0.0..1.0 && c.evade in 0.0..1.0) }
         for (w in wheres) { assertTrue(w.suggested in w.options); assertTrue(w.rolled in 1..3) }
-    }
-
-    @Test fun `the evade card carries the charger's route - from the charger to within 1 inch of the target, through no wall (APP-40)`() {
-        val choices = CopyOnWriteArrayList<Prompt.EvadeChoice>(); val wheres = CopyOnWriteArrayList<Prompt.EvadeWhere>()
-        for (seed in 1L..4L) run(seed, true, choices, wheres)
+        // APP-40: each card's charge route starts at the charger, ends within 1" of the target and crosses no wall (checked while the card was up)
         assertTrue(pathsSeen.isNotEmpty(), "no evade card carried a route")
         assertEquals(emptyList(), pathErrors.toList())
     }
