@@ -57,13 +57,26 @@ val testAll by tasks.registering(Test::class) {
     }
 }
 
-// BUILD-15: only the tests tagged "slow"; the "Slow tests" workflow runs this on every code push (the quick suite already runs in CI).
+// BUILD-15, BUILD-16: only the tests tagged "slow" (the quick suite runs in ci.yml). The "Slow tests" workflow runs this nightly and by hand in 4 shards:
+// -PslowShard=i/n runs only the classes engine/slow-shards.txt puts in shard i (a class not listed goes to abs(simple name hashCode) % n). Without it, everything runs.
+val slowShardOf: (String, Int) -> Int = { simpleName, n ->
+    val listed = file("slow-shards.txt").takeIf { it.exists() }?.readLines()
+        ?.map { it.trim() }?.filter { it.isNotEmpty() && !it.startsWith("#") }
+        ?.associate { line -> line.split(Regex("\\s+")).let { it[0] to it[1].toInt() } }.orEmpty()
+    listed[simpleName] ?: (Math.abs(simpleName.hashCode().toLong()) % n).toInt()
+}
 val testSlow by tasks.registering(Test::class) {
-    description = "Runs only the tests tagged slow."
+    description = "Runs only the tests tagged slow (-PslowShard=i/n: only shard i of n)."
     group = "verification"
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags("slow") }
+    (findProperty("slowShard") as String?)?.let { spec ->
+        val (i, n) = spec.split("/").map { it.trim().toInt() }
+        exclude { el ->
+            el.name.endsWith(".class") && slowShardOf(el.name.removeSuffix(".class").substringBefore('$'), n) != i
+        }
+    }
     maxParallelForks = testForks
     testLogging {
         events("passed", "skipped", "failed")
@@ -75,6 +88,8 @@ val testSlow by tasks.registering(Test::class) {
 // new value reruns the task); an environment variable set on the client may not reach a daemon's test workers. -PtemplateReport=10 -PworkbenchIters=N
 tasks.withType<Test>().configureEach {
     // SpriteAtlasTest and SpriteRowsTest read the app's sprite sheets: a changed sheet must rerun them, also with the build cache
+    // BUILD-16: SlowShardsTest reads the shard list (outside src), and testSlow picks classes by it
+    inputs.file("slow-shards.txt").withPropertyName("slowShards").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(rootProject.file("app/src/main/assets/sprites")).withPropertyName("spriteSheets").withPathSensitivity(PathSensitivity.RELATIVE)
     listOf("templateReport" to "tc.templateReport", "templateOnly" to "tc.templateOnly", "workbench" to "tc.workbench", "workbenchIters" to "tc.workbenchIters").forEach { (p, sp) ->
         (findProperty(p) as String?)?.let { systemProperty(sp, it) }

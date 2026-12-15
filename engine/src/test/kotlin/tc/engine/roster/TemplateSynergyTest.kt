@@ -1,55 +1,7 @@
 package tc.engine.roster
 
 import org.junit.jupiter.api.Tag
-import tc.engine.sim.Simulator
-import tc.engine.sim.TestShared
-import kotlin.test.Test
-import kotlin.test.assertTrue
 
-/**
- * BUILDER-16 T3 (docs/plans/2026-12-12-warband-templates-and-faction-names.md, sections B5 and E; synergy rows in docs/template-synergy-v1.1.md):
- * a Court template is built around its Sin Markers, so in play it must make them and spend them. Each Court template plays [GAMES] seeded games against
- * the New Antioch horde template of its own category; across them the warband must gain Sin Markers, cast Goetic Spells in most games and lose (spend)
- * some of what it gained. Sin Markers come from the warband's own rule (Mortal Suffering, Court p.6, or the Sin's replacement), spells are cast by
- * paying Sin Markers (Court p.6). A warband gains far more than it can spend (one cast of a spell per Activation, at most 6 markers on a model), so the
- * share spent is low by nature (3% to 90% measured on 2026-12-13); the bar only catches a list with nothing to spend them on. The two hand-made Court
- * samples (BUILDER-16 T1) predate the synergy sheet and are not held to it.
- */
+// BUILD-16: half 0 of the Court template synergy check, see TemplateSynergyBase.
 @Tag("slow")
-class TemplateSynergyTest {
-    private val data = TestShared.data
-    private val all = Templates.all(data)
-
-    private fun reference(category: Int): Template =
-        all.first { it.faction == "New Antioch" && it.variant == null && it.category == category && it.style == "horde" }
-
-    @Test fun `every Court template makes Sin Markers and spends them on spells`() {
-        val report = StringBuilder()
-        val failures = ArrayList<String>()
-        for (t in all.filter { it.faction == "Court" && it.id !in HAND_MADE }) {
-            val mine = Rosters.warband(data, t.roster(), "A")
-            val ref = reference(t.category)
-            val theirs = Rosters.warband(data, ref.roster(), "B")
-            val games = (0 until GAMES).toList().parallelStream().map { i -> Simulator.playOne(data, TestShared.cache, mine, theirs, 7L, i) }.toList()
-            val gained = games.sumOf { it.sinGained[0] }
-            val lost = games.sumOf { it.sinLost[0] }
-            val castGames = games.count { it.spellsCast[0] > 0 }
-            val wins = games.count { it.winner == 0 }
-            report.append("${t.id}: Sin gained $gained, lost $lost, spells in $castGames/$GAMES games, won $wins/$GAMES\n")
-            if (gained < GAMES) failures += "${t.id}: only $gained Sin Markers in $GAMES games"
-            if (castGames * 100 < GAMES * MIN_CAST_PERCENT) failures += "${t.id}: spells cast in only $castGames of $GAMES games"
-            // BUILDER-19: Sin spent from an Altar of Torment counts (the two Greed 800 lists pay from theirs first), so Greed as a whole
-            // needs no exemption. One list does: its bought spell is Raining Blood, which the AI does not cast yet.
-            if (t.id != "court-greed-800-horde-audited-host" && lost * 100 < gained * MIN_SPENT_PERCENT) failures += "${t.id}: spent $lost of $gained Sin Markers"
-        }
-        println(report)
-        assertTrue(failures.isEmpty(), failures.joinToString("\n") + "\n" + report)
-    }
-
-    companion object {
-        const val GAMES = 20
-        const val MIN_CAST_PERCENT = 50
-        const val MIN_SPENT_PERCENT = 3
-        val HAND_MADE = setOf("court-700-elite-infernal", "court-700-horde-rabble")
-    }
-}
+class TemplateSynergyTest : TemplateSynergyBase(0)
