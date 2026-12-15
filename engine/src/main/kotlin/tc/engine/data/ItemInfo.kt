@@ -75,6 +75,8 @@ object ModelInfo {
         if (raw == null) emptyMap() else InfoJson.decodeFromString(ModelInfoFile.serializer(), raw).items
     }
     fun abilities(id: String): List<InfoRule> = texts[id.substringBefore('+')].orEmpty()
+    /** APP-43: the first printed ability of any model with this name (case and punctuation ignored), for rules a status effect names. */
+    fun find(name: String): InfoRule? = norm(name).let { n -> texts.values.firstNotNullOfOrNull { l -> l.firstOrNull { norm(it.name) == n } } }
 
     private fun norm(s: String) = s.substringBefore('(').lowercase().replace('\u2019', '\'').replace(Regex("[^a-z0-9]+"), " ").trim()
 

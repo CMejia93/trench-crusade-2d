@@ -17,10 +17,10 @@ import tc.engine.rules.Resolver
 // GameState, part: attacks and the resolver glue (weapons a model may fight with, off-hand and extra arms, attackContext, shooting, flame lines and blasts, fighting, resolveAttack and resolveAttackCore, Bloodbath cost). See docs/agent-reference.md, "sim/ file layout".
 
 /** Onward Christian Soldiers: friendly NEW ANTIOCH models within 8" of a Trench Cleric have NEGATE FEAR. */
-private fun GameState.onwardAura(m: ModelState) = "NEW ANTIOCH" in m.def.keywords &&
+internal fun GameState.onwardAura(m: ModelState) = "NEW ANTIOCH" in m.def.keywords &&
     models.any { it.side == m.side && it.status != Status.OUT && "onward-christian-soldiers" in it.def.abilities && within(it, m, 8) }
 /** Bagpipes: friendly models within 8" of a model carrying them have NEGATE FEAR. */
-private fun GameState.bagpipesAura(m: ModelState) =
+internal fun GameState.bagpipesAura(m: ModelState) =
     models.any { it.side == m.side && it.status != Status.OUT && it.onTable && within(it, m, 8) && data.gearOf(it.def).any { g -> "BAGPIPES" in g.tags } }
 /** The weapons a Fight ACTION can use: Melee Weapons, and PISTOLs (a single Ranged Attack within 1" in place of a Melee Attack). */
 fun GameState.fightWeapons(m: ModelState): List<WeaponDef> {

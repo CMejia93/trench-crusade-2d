@@ -1,0 +1,202 @@
+package tc.engine.play
+
+import tc.engine.data.ItemInfo
+import tc.engine.data.ModelInfo
+import tc.engine.data.RuleInfo
+import tc.engine.sim.GameState
+import tc.engine.sim.ModelState
+import tc.engine.sim.bagpipesAura
+import tc.engine.sim.lustNegates
+import tc.engine.sim.onwardAura
+import tc.engine.sim.slothAura
+import tc.engine.sim.underAuraOfSin
+import tc.engine.sim.wrathAura
+
+/**
+ * APP-43 (docs/plans/2026-12-13-3d-projectiles-and-status-effects.md, E0): what is on a model right now (markers, blessings that last, auras it
+ * stands in), read from the engine's own state, so every way of gaining an effect shows without new hooks. The screens draw a row of icons above
+ * the model (E1), a pop when an effect comes or goes (E2, [EffectPops]) and the list with its rule text in the unit panel (E3).
+ */
+data class StatusEffect(
+    /** Stable id, one per kind of effect ("blood", "aim", "aura-wrath" ...): a pop compares effects by it. */
+    val id: String,
+    val label: String,
+    val kind: Kind,
+    /** Markers: how many (0 for effects that are simply on). */
+    val count: Int = 0,
+    val until: Until = Until.GAME,
+    /** Who or what gives it ("Desecrated Saint", "Wind Amulet" ...), empty when it is the model's own state. */
+    val source: String = "",
+    /** The small symbol drawn for it on the map, the table and in the unit panel. */
+    val icon: String = "•",
+    /** The rule's name and text as printed (rule-info.json, item-info.json or model-info.json); [text] is empty when none was found. */
+    val ruleName: String = label,
+    val text: String = "",
+) {
+    enum class Kind { BUFF, DEBUFF, MARKER }
+    enum class Until(val words: String) {
+        GAME("for the game"), TURN("this Turn"), ACTIVATION("this Activation"), NEXT_ACTIVATION("until the end of its next Activation"),
+        NEXT_ROLL("until its next Success Roll"), NEXT_SHOT("until its next shot"), NEXT_MELEE("until its next Melee Attack"),
+        MOVE("until it moves"), AURA("while in range"), SPENT("until spent"),
+    }
+    /** "🩸 Blood 3" for a list line. */
+    val line: String get() = "$icon $label" + if (count > 0) " $count" else ""
+}
+
+object StatusEffects {
+    /** Where an effect's rule text is printed: rule-info.json by id, item-info.json by item id (first rule, or the one named), or a model's printed ability. */
+    internal sealed interface Src { val name: String? }
+    internal data class Rule(val id: String, override val name: String? = null) : Src
+    internal data class Item(val id: String, override val name: String? = null) : Src
+    internal data class Printed(override val name: String) : Src
+
+    /** Every effect id and where its rule is printed (the test checks each has a text). */
+    internal val SOURCES: Map<String, Src> = linkedMapOf(
+        "blessing" to Rule("blessing-markers"), "blood" to Rule("blood-markers"), "infection" to Rule("infection-markers"), "sin" to Rule("sin-markers"),
+        "aim" to Printed("Aim ACTION"), "blood-frenzy" to Item("shark-tooth-talisman", "Blood Frenzy"), "black-heart" to Rule("black-heart"),
+        "sacrament" to Rule("ammunition-sacrament"), "acedia" to Rule("charm-of-acedia"), "fortified" to Printed("Fortify ACTION"), "dug-in" to Rule("dug-in"),
+        "diving" to Rule("diving-charge"), "element" to Rule("mastery-of-elements"), "wind" to Item("wind-amulet"),
+        "aura-wrath" to Rule("seething-heat"), "aura-onward" to Printed("Onward Christian Soldiers!"), "aura-bagpipes" to Rule("bagpipes-aura"),
+        "tough-spent" to Rule("tough-keyword"), "sandstorm" to Item("banner-of-desert-wind", "Sandstorm"), "lured" to Rule("call-of-the-flesh"),
+        "aura-lust" to Rule("penetrating-gaze"), "aura-sloth" to Rule("soporific-smog"), "aura-sin" to Rule("aura-of-sin"),
+    )
+
+    private fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
+
+    /** The printed name and rules text of effect [id], or null when none is found. */
+    internal fun ruleText(id: String): Pair<String, String>? = when (val src = SOURCES[id]) {
+        null -> null
+        is Rule -> RuleInfo.text(src.id)?.let { (RuleInfo.name(src.id) ?: src.name ?: src.id) to it }
+        is Item -> ItemInfo.text(src.id)?.rules?.let { rs -> rs.firstOrNull { r -> src.name != null && norm(r.name) == norm(src.name) } ?: rs.firstOrNull() }?.let { it.name to it.text }
+        is Printed -> ModelInfo.find(src.name)?.let { it.name to it.text }
+    }
+    private val texts = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
+
+    private fun eff(id: String, label: String, kind: StatusEffect.Kind, icon: String, count: Int = 0, until: StatusEffect.Until = StatusEffect.Until.GAME, source: String = ""): StatusEffect {
+        val t = texts.getOrPut(id) { ruleText(id) ?: (label to "") }
+        return StatusEffect(id, label, kind, count, until, source, icon, t.first, t.second)
+    }
+
+    /** The Black Heart armed for the active model's next Success Roll (your side only: the AI decides at the roll, and its cast is a pop). */
+    fun blackHeart(): StatusEffect = eff("black-heart", "Black Heart armed", StatusEffect.Kind.BUFF, "♥", until = StatusEffect.Until.NEXT_ROLL)
+
+    /**
+     * Everything on [m] now, buffs first, then markers, then debuffs. [blackHeartArmed]: your Black Heart is armed for this (active) model.
+     * Reads only state, so it is cheap enough to fill every snapshot.
+     */
+    fun of(g: GameState, m: ModelState, blackHeartArmed: Boolean = false): List<StatusEffect> {
+        if (!m.alive || m.inside) return emptyList()
+        val B = StatusEffect.Kind.BUFF; val D = StatusEffect.Kind.DEBUFF; val M = StatusEffect.Kind.MARKER
+        val active = g.active?.id == m.id
+        val out = ArrayList<StatusEffect>()
+        // markers (Rulebook p.14; Black Grail p.6; Court p.6)
+        if (m.blessing > 0) out += eff("blessing", "Blessing", B, "✦", m.blessing, StatusEffect.Until.SPENT)
+        if (m.blood > 0) out += eff("blood", "Blood", D, "🩸", m.blood, StatusEffect.Until.SPENT)
+        if (m.infection > 0) out += eff("infection", "Infection", D, "☣", m.infection, StatusEffect.Until.SPENT)
+        if (m.sin > 0) out += eff("sin", "Sin", M, "☠", m.sin, StatusEffect.Until.SPENT)
+        // the active model's own Activation (Aim: +2 DICE on its Ranged Attacks for the rest of the Activation, New Antioch p.21 Sniper Priest)
+        if (active && g.act.aimed) out += eff("aim", "Aim", B, "⌖", until = StatusEffect.Until.ACTIVATION)
+        if (active && g.act.bloodFrenzy) out += eff("blood-frenzy", "Blood Frenzy", B, "🦈", until = StatusEffect.Until.ACTIVATION, source = "Shark Tooth Talisman")
+        if (active && blackHeartArmed) out += blackHeart()
+        // blessings that last
+        m.sacrament?.let { s -> out += eff("sacrament", "Sacrament: $s", B, "✝", until = StatusEffect.Until.NEXT_ACTIVATION, source = "Ammo Monk") }
+        if (m.acedia) out += eff("acedia", "Charm of Acedia", B, "☾", until = StatusEffect.Until.NEXT_ROLL)
+        if (m.fortified) {
+            val dug = g.data.weaponsOf(m.def).any { it.id.startsWith("shovel") || it.id == "marid-shovel" }
+            out += eff(if (dug) "dug-in" else "fortified", "Fortified (COVER)", B, "⛨", until = StatusEffect.Until.MOVE)
+        }
+        if (m.divingBonus) out += eff("diving", "Diving Charge", B, "⤓", until = StatusEffect.Until.NEXT_MELEE)
+        m.element?.let { e -> out += eff("element", "Element: ${e.lowercase().replaceFirstChar { it.uppercase() }}", B, "🜂") }
+        if (m.windActive) out += eff("wind", "Wind Amulet", B, "≋", until = StatusEffect.Until.ACTIVATION, source = "Wind Amulet")
+        // auras the model stands in (the same helpers the resolver uses)
+        if (g.wrathAura(m) != 0) out += eff("aura-wrath", "Seething Heat", B, "▲", until = StatusEffect.Until.AURA, source = "Desecrated Saint")
+        if (g.onwardAura(m)) out += eff("aura-onward", "Onward Christian Soldiers!", B, "✠", until = StatusEffect.Until.AURA, source = "Trench Cleric")
+        if (g.bagpipesAura(m)) out += eff("aura-bagpipes", "Bagpipes", B, "♪", until = StatusEffect.Until.AURA, source = "Bagpipes")
+        // spent or harmful
+        if (m.toughUsed) out += eff("tough-spent", "TOUGH spent", M, "✚", until = StatusEffect.Until.GAME)
+        if (m.sandstorm) out += eff("sandstorm", "Sandstorm", D, "≈", until = StatusEffect.Until.ACTIVATION, source = "Banner of Desert Wind")
+        m.lured?.let { c -> out += eff("lured", "Lured", D, "⇢", until = StatusEffect.Until.TURN, source = c.def.name) }
+        if (g.lustNegates(m)) out += eff("aura-lust", "Penetrating Gaze", D, "◉", until = StatusEffect.Until.AURA, source = "Desecrated Saint")
+        if (g.slothAura(m)) out += eff("aura-sloth", "Soporific Smog", D, "☁", until = StatusEffect.Until.AURA, source = "Desecrated Saint")
+        if (g.underAuraOfSin(m)) out += eff("aura-sin", "Aura of Sin", D, "⛧", until = StatusEffect.Until.AURA, source = "Desecrated Saint")
+        return out.sortedBy { it.kind.ordinal }
+    }
+
+    /** At most [max] icons for the row over a model, buffs first; the rest is counted for a "+n". */
+    fun shown(effects: List<StatusEffect>, max: Int = 4): Pair<List<StatusEffect>, Int> =
+        if (effects.size <= max) effects to 0 else effects.take(max - 1) to effects.size - (max - 1)
+
+    /** One change between two lists of a model's effects: gained (or its count went up) or lost (or its count went down). */
+    data class Change(val effect: StatusEffect, val gained: Boolean, val delta: Int) {
+        /** The pop's text: "+1 🩸", "⌖ Aim", "-2 ✦". */
+        val text: String get() = when {
+            effect.count > 0 || delta != 0 && !gained -> (if (gained) "+" else "-") + "${maxOf(1, kotlin.math.abs(delta))} ${effect.icon}"
+            else -> "${effect.icon} ${effect.label}"
+        }
+    }
+
+    /** What changed from [old] to [new] (one model): new ids and higher counts are gains, missing ids and lower counts are losses. */
+    fun changes(old: List<StatusEffect>, new: List<StatusEffect>): List<Change> {
+        val before = old.associateBy { it.id }; val after = new.associateBy { it.id }
+        val out = ArrayList<Change>()
+        for (e in new) {
+            val o = before[e.id]
+            if (o == null) out += Change(e, true, e.count)
+            else if (e.count > o.count) out += Change(e, true, e.count - o.count)
+            else if (e.count < o.count) out += Change(e, false, o.count - e.count)
+        }
+        for (o in old) if (o.id !in after) out += Change(o, false, o.count)
+        return out
+    }
+}
+
+/**
+ * APP-43 E2: the pops played once over a model when an effect comes or goes. The screen hands it every new [ViewState] ([see]); it diffs each
+ * model's effects with the last view it saw and starts one pop per change. A view seen again, or a later view with the same effects, starts
+ * nothing, so a change never plays twice. The first view only sets the baseline. A model hit by the attack playing gets its pops when the blow
+ * lands (APP-51's dice timeline, [FxPose.impactAt]); an AI or player Black Heart cast (seen only as its `Motion.Special`) gives its model a pop.
+ */
+class EffectPops(val popMs: Long = POP_MS) {
+    data class Pop(val id: Int, val modelId: Int, val text: String, val kind: StatusEffect.Kind, val gained: Boolean, val startMs: Long)
+
+    private var last: Map<Int, List<StatusEffect>>? = null
+    private val pops = ArrayList<Pop>()
+    private var nextId = 1
+    private var lastFx = -1
+    /** Bumped whenever a pop is added: a screen restarts its frame clock on it. */
+    var version = 0; private set
+
+    fun see(view: ViewState, fx: Fx? = null, fxStartMs: Long? = null, nowMs: Long) {
+        val now = view.models.associate { it.id to it.effects }
+        val before = last
+        last = now
+        val firstId = nextId
+        fun add(model: Int, c: StatusEffects.Change, at: Long) { pops += Pop(nextId++, model, c.text, c.effect.kind, c.gained, at) }
+        if (fx != null && fx.id != lastFx) {
+            lastFx = fx.id
+            val mo = fx.motion
+            if (mo is tc.engine.sim.Motion.Special && mo.label == "Black Heart")
+                pops += Pop(nextId++, mo.actor, "♥ Black Heart", StatusEffect.Kind.BUFF, true, fxStartMs ?: nowMs)
+        }
+        if (before != null) for ((id, effs) in now) {
+            val cs = StatusEffects.changes(before[id].orEmpty(), effs)
+            if (cs.isEmpty()) continue
+            val mo = fx?.motion
+            val at = if (mo is tc.engine.sim.Motion.Strike && mo.target == id && fxStartMs != null)
+                fxStartMs + (FxPose.impactAt(mo.fx) * fx.ms).toLong() else nowMs
+            // an armed Black Heart that was just cast is shown by the cast's own pop, not a second "-♥"
+            cs.filterNot { !it.gained && it.effect.id == "black-heart" }.forEach { add(id, it, at) }
+        }
+        pops.removeAll { nowMs - it.startMs > popMs }
+        if (nextId != firstId) version++
+    }
+
+    /** The pops showing at [nowMs], each with how far it has played (0..1). */
+    fun live(nowMs: Long): List<Pair<Pop, Float>> =
+        pops.filter { nowMs >= it.startMs && nowMs - it.startMs <= popMs }.map { it to ((nowMs - it.startMs).toFloat() / popMs) }
+
+    /** Whether a pop is still to play or playing at [nowMs] (the screen keeps redrawing until this is false). */
+    fun busy(nowMs: Long): Boolean = pops.any { nowMs - it.startMs <= popMs }
+
+    companion object { const val POP_MS = 600L }
+}

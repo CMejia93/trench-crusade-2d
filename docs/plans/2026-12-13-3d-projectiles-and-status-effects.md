@@ -145,3 +145,8 @@ parallel threads.
 - **APP-43** [THREAD] (also SIM): status effects on models: `play/StatusEffects.kt` and `ModelView.effects` (+ `StatusEffectsTest`), icons over
   tokens and standees, gain/loss pops played once (no lasting 3D look), the AI's Black Heart as a small self-buff pop, the unit panel list: same plan.
 - **APP-44** [PHONE] (for `07-phone-tests.md`): the phone checks above, after APP-42 and APP-43.
+
+## Execution log (APP-43)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T19:31:43-05:00 | | | | |

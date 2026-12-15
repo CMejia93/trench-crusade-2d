@@ -1004,6 +1004,38 @@
   "sworn-brethren": {
    "name": "Sworn Brethren (Fireteam)",
    "text": "Mamluk Faris (Mercenaries p.9): when recruited it may form a FIRETEAM with 1 other ELITE model of the warband, on top of the warband's other Fireteams. Both gain the FIRETEAM Keyword. With a New Antioch model only that model can use Concentrated Attack; in other warbands the Fireteam has no rule of its own."
+  },
+  "blood-markers": {
+   "name": "Blood Markers",
+   "text": "Rulebook p.14. Each time a model suffers a wound, place a BLOOD MARKER next to it (at most 6). Every time a Success Roll is taken for the model, the opponent can spend its BLOOD MARKERS for -1 DICE each; or, when the opponent makes an Injury Roll for it, for +1 INJURY DICE each."
+  },
+  "blessing-markers": {
+   "name": "Blessing Markers",
+   "text": "Rulebook p.14. Each time a model receives a blessing, place a BLESSING MARKER next to it (at most 6). When you take a Success Roll for the model you can spend them for +1 DICE each; or, when the opponent makes an Injury Roll for it, for -1 INJURY DICE each."
+  },
+  "infection-markers": {
+   "name": "Infection Markers",
+   "text": "Cult of the Black Grail p.6. INFECTION MARKERS work in the same way as BLOOD MARKERS, except that they grow and multiply over time if left untreated. A model may have up to six INFECTION MARKERS and up to six BLOOD MARKERS at the same time. If a model has one or more when it is Activated, place 1 more next to it before it carries out any Actions. Rules that remove BLOOD MARKERS cannot remove INFECTION MARKERS unless they say so."
+  },
+  "sin-markers": {
+   "name": "Sin Markers",
+   "text": "Court of the Seven-Headed Serpent p.6. SIN MARKERS are spent to fuel Goetic Spells: to cast one, remove SIN MARKERS from friendly models equal to the spell's cost. They are gained through Special Rules (such as Mortal Suffering) or Battlekit (such as a Chthonic Vessel). No model can have more than 6 SIN MARKERS."
+  },
+  "diving-charge": {
+   "name": "Diving Charge",
+   "text": "Rulebook p.22. A charge that Jumps Down at least 3\" and lands within 1\" of a target can be a Diving Charge: take a Risky Success Roll. On a Failure the model is taken Down and takes a Falling Injury Roll; on a Success it takes no Falling Injury Roll, and +1 DICE is added to the Success Roll for the next Melee Attack it makes."
+  },
+  "tough-keyword": {
+   "name": "TOUGH",
+   "text": "Rulebook p.27. The first time a model with this Keyword suffers an Out of Action result on the Injury Table, it is treated as a Down result instead."
+  },
+  "dug-in": {
+   "name": "Dug In",
+   "text": "Rulebook p.41 (Shovel). A model equipped with a Shovel that starts the game on Open terrain has the COVER Keyword until it moves away from its starting position."
+  },
+  "bagpipes-aura": {
+   "name": "Bagpipes",
+   "text": "New Antioch p.18 (Kingdom of Alba). Friendly models within 8\" of a model that has a set of Bagpipes have the NEGATE FEAR Keyword."
   }
  }
 }

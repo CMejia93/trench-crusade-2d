@@ -183,6 +183,8 @@ data class ModelView(
     val modelId: String = "",
     /** APP-36: which of its model's looks it wears (the nth model with this id on its side, by model id): a renderer takes it modulo its variations. */
     val look: Int = 0,
+    /** APP-43: what is on the model now (markers, blessings that last, auras), buffs first ([StatusEffects.of]). */
+    val effects: List<StatusEffect> = emptyList(),
 ) { val alive get() = status != Status.OUT; val down get() = status == Status.DOWN }
 
 /** Everything a screen needs, copied at a moment when the game thread is paused. */
@@ -942,7 +944,8 @@ class InteractiveSession(
                     weaponRefs = g.data.weaponsOf(it.def).map { w -> ItemRef(w.id, w.name) }.distinctBy { r -> r.id },
                     gearRefs = g.data.gearOf(it.def).map { r -> ItemRef(r.id, r.name) },
                     abilityInfo = tc.engine.data.ModelInfo.profile(g.data, it.def), keywords = it.def.keywords,
-                    atX = it.at.x / 100f, atY = it.at.y / 100f)
+                    atX = it.at.x / 100f, atY = it.at.y / 100f,
+                    effects = StatusEffects.of(g, it, blackHeartArmed = blackHeartNext && it.side == humanSide))
             },
             g.vp[humanSide], g.vp[1 - humanSide], scenario.usesVp, log.toList().takeLast(200), scenario.objectives, g.active?.id,
             objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveController(o); if (c < 0) -1 else if (c == humanSide) 0 else 1 },
