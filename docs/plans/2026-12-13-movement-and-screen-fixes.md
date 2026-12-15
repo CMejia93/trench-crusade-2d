@@ -142,6 +142,9 @@ is ignored. Turning is only the ⟲ ⟳ buttons on the right (45° steps, `Table
 
 Size: 0.5-0.75 day. `[CODE]`: Claude Code on the PC with live phone testing (a gesture needs the hand on the phone).
 
+### Amendment (2026-12-14, backlog audit; Christian decided)
+**Step 3 is dropped.** APP-48 (done) put all camera controls in the upper left at Christian's request, and the bottom of the screen now holds the roll strip (APP-49) and the action bar, so ⟲ ⟳ do not move to the bottom corners and no Options switch is added. Step 1 is done (be3108f); what is left of APP-46 is step 2, the two-thumb drag, with its phone check. Size now about 0.25-0.5 day.
+
 ---
 
 ## APP-47: the UI still takes too much screen space
