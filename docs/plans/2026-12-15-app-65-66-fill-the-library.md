@@ -6,7 +6,7 @@ Written against commit 7a9067b (2026-12-15, Team account). No code changed. Aske
 |---|---|---|---|---|
 | Step 0 | Christian, phone | none | 5 min | Import the 12 PDFs with the Library that shipped in APP-55. No code. |
 | APP-65 | [CODE] | [Sonnet] | 40-60 min (APP-55, a bigger UI item, took 26 min active) | Import a whole folder at once, skip unchanged re-imports, and an adb push script for test phones. |
-| APP-66 | [THREAD] | [Opus] | 4-6 h over 3 phases | "View in book": every rule, item and model info card gets a book + page link that opens the Library reader at that page. |
+| APP-66 | [THREAD] | [Opus] | 6-8 h over 4 phases (amended 2026-12-15) | "View in book": every rule, item and model info card gets a book + page link that opens the Library reader at that page. |
 
 ## What is there today (7a9067b)
 - APP-55 is done (d366ece): Main menu > Library, `Library.kt`, `LibraryStore.kt`, `PdfReader.kt`, `assets/library/catalog.json` (12 books). Import is `OpenMultipleDocuments`; each file is copied to `filesDir/library/<book id>.pdf` and matched by `fileHints` (longest hint in the normalised name wins). No internet permission. APP-55b (download) stays gated as before.
@@ -48,14 +48,26 @@ Tests: extend `LibraryStoreTest`: the 12 real file names map to the 12 ids (the 
 - If the book is missing: "Not in your Library: Import" opens the Library's import, then returns.
 - Phone check APP-67 (for 07): open info for 3 items from 3 factions in the Builder and 2 in a game; each opens on the right page; back returns to the card with the game unchanged.
 
-**Open questions for Christian** (answer before V1, or the thread uses the defaults):
-1. Coverage: every entry (default), or only abilities and weapons first?
-2. Should the "Source" row also appear on the model sheet (APP-53) and the roll explanations? Default: info cards only; the rest as a follow-up finding.
+**Christian's answers (2026-12-15):** see the amendment below. V1 to V3 above stand, with its changes.
 
 ## Order and why
 1. Step 0 now: it fills the Library today and runs phone check APP-56 at the same time.
 2. APP-65 next: small, makes refilling (new phone, reinstall, a new book version) one tap, and the adb push makes test phones quick.
 3. APP-66 after APP-56 passes: the real payoff of a full Library, but it is a long data job that reads the books, so Opus.
+
+## Amendment (2026-12-15, APP-66)
+Christian answered the two open questions:
+1. **Coverage: abilities and weapons first, shown in the Builder's info panel everywhere.** Wherever an ability or a weapon appears, a tap opens the same `ItemInfoDialog` the warband builder uses (`InfoUi.kt`), and that panel carries the Source button. There is one panel, not a new one per screen.
+2. **Placement: all three.** The Source button is reachable from the info cards, the model sheet (APP-53) and the roll explanations.
+
+What changes:
+- **V1 data scope.** `src` is required first for abilities (every `ABILITY`/`POWER`/`SPELL` in `rule-info.json`) and weapons (weapon entries in `item-info.json`). Armour, equipment and models (`model-info.json`) come in a last phase, V4, by the same script; `BookRefTest` gets its required-coverage check for them in V4 too (until then, it only checks that any `src` given is valid).
+- **V3 the Source button lives in `ItemInfoDialog` only.** The "Source" row and button go into `ItemInfo.rows` / `ItemInfoDialog`, so every screen that opens the panel gets them. The reader opens as a full-screen `Dialog` on top of the panel; back returns to the panel.
+- **Info cards and model sheet.** The Builder (`Builder.kt:202`) and the unit sheet (`UnitSheet`, `Sidebar.kt:1098`, which the HUD model sheet `ModelSheet` in `HudModelSheet.kt` shows) already open `ItemInfoDialog` for equipment and abilities. Check that every ability and weapon row in `UnitSheet` is tappable (effects in APP-43's EFFECTS list too, when the effect comes from an ability); add the tap where one is missing.
+- **New V3b: roll explanations.** Today `ExplainLine(label, source, amount, kind)` (`engine/.../rules/Explain.kt:17`) carries the source only as text, so `ExplanationView` cannot open a panel. Add `val ref: String? = null` (an item, weapon or rule id that `ItemInfo.rows` understands) to `ExplainLine`, set it wherever the resolver and previews build a line from a weapon or an ability (`tools/grep.sh -n "ExplainLine(" -- engine/src/main/kotlin`), and make a line with a `ref` tappable in `ExplanationView` (underlined source, opens `ItemInfoDialog(Holder.data, ref)` above `ExplainDialog`). Engine test: an attack's explanation with a weapon and an ability modifier carries both refs, and every `ref` given resolves in `ItemInfo.rows` (no "unknown id"). Keep `web/engine.js` unchanged: the field is optional, and the shared fixtures do not compare it (check with `node tools/test_engine_js.cjs`).
+- **V4 (new): armour, equipment and models** get `src` with the same script, and `BookRefTest` requires them from then on.
+- **Phone check APP-67** adds: from a roll explanation, tap a weapon's source and an ability's source; each opens the panel, then the book at its page; back, back returns to the explanation with the game unchanged. From the HUD model sheet, the same for one weapon and one ability.
+- Size goes from 4-6 h to 6-8 h (engine change in V3b, V4). The model stays [Opus].
 
 ## Execution log (APP-65)
 | Session | Start | End | Duration | Commits | Result |
