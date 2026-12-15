@@ -52,3 +52,18 @@ About 5-6 days, `[THREAD]` over several conversations.
 - **SIM-5 (Heretic Legions + Naval Raiders part)** → **SIM-15** [THREAD]: step 0 reading, then shared Puppet Master / Levitate, small
   modifiers, mines, Avarice's Altar and Target of Wrath:
   `docs/plans/2026-12-13-sim-5c-heretic-legions-and-naval-raiders.md`.
+
+## Execution log (SIM-15)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T03:47:55-05:00 | 2026-12-15T04:17:09-05:00 | 29m | ad6f80e | done; the Infernal Mine is in the SIM-13 commit |
+
+Started 2026-12-15T03:47:55-05:00 · Resolved 2026-12-15T04:17:09-05:00 · Elapsed 29m · Active 29m
+
+## Outcome (2026-12-15): SIM-15
+- **Intent:** the rest of the Heretic Legions and Naval Raiders rules.
+- **Applied solution (ad6f80e):** Puppet Master, Hide and Fade, Sarcophagus Mine, Price of Greed, Golden Calf Altar, Standard of Mammon, Target of Wrath, Dread Harmony, Abyssal Armour, Death From On High and the 3" Dash. Most of it came from the unreviewed branch `wip/sim-15-found` (ac0684f), read against the books and corrected. The Infernal Mine shares its code with Bolgias Gut, so it is in the SIM-13 commit.
+- **Corrected from the branch:** Hide ends for any model that is moved, checked at the end of the move; the Kneel Before Me dice are shown; Target of Wrath only forces a Charge whose route has no hazard; the player is asked before a Sarcophagus Mine goes off.
+- **Tests:** `Sim15Test`; full run with SIM-3: 1621 tests, 0 failed.
+- **Choices made while Christian was away:** Puppet Master does not Climb on the way; the Altar's Illusions follow its bearer and double the movement cost; water counts as larger than 32mm from two cells up.
+- **Left out:** the Place Altar ACTION of the Golden Calf Altar; the campaign rules (Worship Mammon, Chattel, Tormentor Chains), which belong to BUILD-1; the release-signing snippet of the branch, which belongs to BUILD-3b. The branch can be deleted. **Phone test:** none.

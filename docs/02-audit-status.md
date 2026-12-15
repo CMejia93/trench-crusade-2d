@@ -25,12 +25,12 @@
 - Sultanate: Killing Squad and Enslaved Mind (Fireteam assignment), Secret Paths, Cartography, Chemistry, Takwin secrets, Bow of Alamut slipstream, Grand Cannon battery, Anqa Guard, Explosive Charges, Slashing Attack Dash retreat.
 - Prussia: the Trench Companion export names the Hauptmann, Stosstruppen and Prussian Yeomen by their New Antioch entries (Builder, game and log use the Prussian names since BUILDER-8); incendiary price 15 now in each model's price too (BUILDER-9).
 - Trench Pilgrims: Broken on the Wheel is simulated (SIM-2 batch 6); the human player's choice screen is SIM-22 (backlog). Cavalcade: Castigator Battle Scar (campaign).
-- Court / Mercenaries: see their docs (Torture Instrument, Pain Amplifier, Temporal Fugue, Eye of God re-rolls, etc.). Commits 114-118 added nothing new to this list: every item they fixed is simulated. Ammo Monk Faithful Followers and Mamluk Faris Sworn Brethren are in the engine (SIM-3); the app parts of Faithful Followers are left (SIM-3, backlog).
+- Court / Mercenaries: see their docs (Torture Instrument, Pain Amplifier, Temporal Fugue, Eye of God re-rolls, etc.). Commits 114-118 added nothing new to this list: every item they fixed is simulated. Ammo Monk Faithful Followers and Mamluk Faris Sworn Brethren are simulated (SIM-3).
 - Pride/Greed campaign-only items.
 - Trench Pilgrims, Saint Methodius: Hallowed Anchorite (campaign), Patron (the Anchorite kit is simulated since SIM-14, 2026-12-13).
 - Procession: Broken on the Wheel as Trench Pilgrims (simulated; choice screen SIM-22, backlog).
-- Heretic Legions: Puppet Master, Hide, Chattel; Ghosts: Sarcophagus Mine trigger, 3" Dash, Death From On High; Avarice: Price of Greed, Golden Calf Altar, Standard of Mammon, Target of Wrath, Worship Mammon.
-- Heretic Naval Raiders: Puppet Master, Fade, Abyssal Armour in water, Infernal Mine; Choir: Dread Harmony. Campaign Tormentor Chains (3 Glory, L2) not in the data.
+- Heretic Legions: Chattel (campaign); Avarice: the Place Altar ACTION of the Golden Calf Altar, Worship Mammon (campaign). The rest is simulated since SIM-15.
+- Heretic Naval Raiders: campaign Tormentor Chains (3 Glory, L2) not in the data. The rest is simulated since SIM-15.
 - Black Grail: Self Sacrifice, Bolgias Gut, Hegemon's Will, Broken Crown (INFECTION MARKERS themselves, the rules that place them (SIM-13 batch 1) and the rules that remove them (SIM-19) are simulated); Bodyguard, Power of the Black Grail, Terrifying Hallucinations, Plague Almoner, Tapeworm Throng, Leech Grip retreat marker, Amalgam Absorb/Trample/Unstoppable/Curse on Creation, Bombardment Horde BLAST.
 
 ## Book inconsistencies decided in favour of the Rulebook or the sister book

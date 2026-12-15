@@ -57,3 +57,17 @@ About 5 days with Faithful Followers. `[THREAD]`.
 ## Proposed backlog change
 - **SIM-3** [THREAD]: four batches (Witchburner, Mamluk Faris, Sacrament, then Faithful Followers, decided 2026-12-13: two models active
   at once, any order, either ending independently, counts as two Activations): `docs/plans/2026-12-13-sim-3-mercenaries.md`.
+
+## Execution log (SIM-3)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T03:46:26-05:00 | 2026-12-15T04:17:09-05:00 | 31m | 162545b | done |
+
+Started 2026-12-15T03:46:26-05:00 · Resolved 2026-12-15T04:17:09-05:00 · Elapsed 31m · Active 31m
+
+## Outcome (2026-12-15): SIM-3
+- **Intent:** the player can use Faithful Followers, not only the engine.
+- **Applied solution (162545b):** when you Activate a model within 1" of an Ammo Monk that has not been Activated, the app asks whether to Activate both; a Switch button changes between the two, and both are marked on the map.
+- **Tests:** `FaithfulFollowersPromptTest`; full run with SIM-15: 1621 tests, 0 failed.
+- **Choices made while Christian was away:** the switch is a button of its own, not a line among the ACTIONs, because switching is not an ACTION.
+- **Left out:** nothing. **Phone test:** none.
