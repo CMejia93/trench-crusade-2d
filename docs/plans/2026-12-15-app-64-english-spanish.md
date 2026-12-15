@@ -78,3 +78,38 @@ Written against commit 75253f3 (2026-12-15) by the Team account.
 L0 notes: the root provides `LocalLang` (a static composition local) instead of a `key`, so a language change keeps each screen's state; a text kept in `remember` must take the language as a key. Options opens only from the menu, so "change the language mid-match" (Design, L4 step 3) has no way in yet.
 
 Glossary answers (Christian, 2026-12-15) change Decision 2: CAPS keywords and names stay in English, but the capitalised game terms are translated (activación, tirada de éxito, marcador de sangre, the ACTION buttons), the books' results too, except Turn, Warband and Fireteam. `docs/i18n-glossary-es.md` 2b is the list.
+
+## Amendment (2026-12-15, names in Spanish)
+Written against commit 16a9c8b by the Team account, from the code thread's report during L1 and Christian's answers the same day.
+
+**What changes.** Decision 2 changes again: **names are translated too.** Models, weapons, items, rules and abilities, spells, factions, warband variants, scenarios and maps get Spanish names when the app is in Spanish. This settles glossary point 7 ("our reading, to be confirmed"). CAPS keywords still stay in English. How names show (Christian): **the Spanish name everywhere; info cards also show the English name in small type under it (so the player can find it in the English books and the Library's PDFs); search in the Builder, the Library and the cards matches both languages.**
+
+**Still English, by design:** the data's `name` fields and every id. The game compares some English names: rosters and templates are looked up by their name (`Setup.kt` 68-69, `MainActivity.kt` 220-221, `Templates.named`), and factions are matched as English strings (`factionOf`). So the Spanish names are a **display-only table**; nothing in the engine or the app logic reads it. Warband and template names (the player's own and the 195 sample warbands) are not translated: they are names the player gives or picks, and they key the saved files. The Trench Companion export stays English. Saved warbands store ids and their own names, so they are safe either way.
+
+**Size:** about 700 to 900 names (models.json 114, weapons.json 140, rules.json 411 and rule-info.json 260 with overlap, plus factions, variants, scenarios and maps). This adds a phase of about 3 to 4 h, so the item becomes about 13 to 18 h. The model stays `[Opus]`.
+
+### Until LN: L1 and L2 (applies now)
+Every name in a Spanish sentence goes in through a placeholder (`{model}`, `{weapon}`, `{rule}`, `{faction}`, `{scenario}`) and is never written into a template's text. L1 and L2 fill those placeholders with the English name for now. LN replaces that one fill function, so no template changes again. A name glued into a template is a bug for LN to find: `I18nCatalogTest` gets a check that no ES template contains an English name from the data (with a short allowlist for words that are the same in both languages).
+
+### New phase LN: Spanish names (between L2 and L3, about 3 to 4 h)
+1. **Draft the table.** `engine/src/main/resources/i18n/names.es.json`, `{kind: {id: "nombre"}}` with the kinds `model`, `weapon`, `rule`, `faction`, `variant`, `scenario`, `map`, keys sorted, the same round-trip format as the catalogs. Write it with a script that lists every id and English name per kind, then fill in the Spanish by hand following the glossary. Rules for names (add them to the glossary as section 8):
+   - Short, like the English. Sentence case unless the English is a proper noun.
+   - Persons' names stay as they are (Jabir, Lazarus, Moloch). Places take their usual Spanish form (New Antioch → Nueva Antioquía, the Iron Wall → el Muro de Hierro).
+   - A CAPS keyword inside a name stays in English and in caps.
+   - Two ids with the same English name get the same Spanish name, and no two different English names in one kind get the same Spanish one.
+   - Do not invent "official" Spanish names from memory. Where Christian knows a published Spanish name, his name wins.
+2. **Review file for Christian.** Generate `docs/i18n-names-es.md` from the JSON: one table per kind (English | Español | id), the small kinds first (factions, variants, scenarios, maps, then models, weapons, rules). Commit and push both.
+3. **Stop: gate.** Christian approves the names. He may approve kind by kind: wire up (step 4) only the approved kinds and keep the rest English (they fall back per id).
+4. **Wire it in, display only.** In `engine/.../i18n/`, add `Names.show(kind, id, englishName)`: the Spanish name under `Tr.lang == ES` when the table has the id, else the English name. The single fill function from "Until LN" calls it. App screens call it wherever a name is shown: Builder rows and pickers, roster rail, HUD and target card, model sheet, roll cards, Library index, scenario and map pickers, Setup and results. Info cards (`InfoUi.kt`, `ItemInfoDialog`): the Spanish name as the title, the English name under it in small type when the two differ. Search in the Builder, the Library and the cards matches the query against both names (accents and case ignored).
+5. **Logic stays English.** Search the code for every place that compares, sorts by or parses a name (`tools/grep.sh -n '\.name ==\|\.name in \|firstOrNull { it.name\|sortedBy { it.name\|faction ==' -- app engine/src/main`). Each must use the id or the English data name, never a shown name. Sorting a list shown to the player uses the shown name, with `Collator` for Spanish.
+
+**Tests (LN):**
+- `NamesEsTest`: every id of every kind has a Spanish name or is in `namesEsPending` (emptied by the end of LN); there are no duplicates inside a kind; CAPS keywords are kept; no `{` or `}`.
+- `NamesLogicTest`: the same seeded AI game and the same three rosters (one with an error) run under `Tr.with(Lang.EN)` and `Tr.with(Lang.ES)` give the same winner, VP, ducats and roster problems (codes, not text), so the names change only what is shown.
+- App: one search test (a Spanish query and an English query find the same model).
+
+### Changes to L3 and L4
+- **L3:** a card text that names a model, weapon, rule or spell uses its approved Spanish name. `CardTextEsTest` adds a check: an English name from the table does not appear in a Spanish text, unless its Spanish name is the same word.
+- **L4:** the narrow places are checked with Spanish names (longer than the English in places; shorten in the table, not the type). The 07 phone test adds: names shown in Spanish, the English name on the info cards, search works in both languages.
+
+**06:** the code thread need not log this as a finding at L1's close-out: this amendment covers it, and a finding is never in both 06 and 03.
