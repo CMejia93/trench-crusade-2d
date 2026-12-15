@@ -105,7 +105,7 @@ internal fun GameState.release(eater: ModelState, why: String, stayIfNoRoom: Boo
 
 /** Where a model released by a Sin Eater lands: a free cell within 1" of it (next to enemy models is fine), or null. */
 internal fun GameState.releaseSpot(eater: ModelState, d: ModelState): Pos? =
-    board.neighbors(eater.pos).filter { walkable(it) && fits(it, d) && !board.dangerous(it) }.minByOrNull { cheb(it, d.pos) }
+    board.neighbors(eater.pos).filter { walkable(it, d) && !board.dangerous(it) }.minByOrNull { cheb(it, d.pos) }
 
 /**
  * Necrotic Gaze is a Ranged Attack with a Range of 24" (Mercenaries Compendium p.13), so the Ranged Attack dice modifiers apply: -1 DICE beyond half range

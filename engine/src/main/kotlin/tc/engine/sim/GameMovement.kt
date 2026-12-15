@@ -660,7 +660,8 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         val at = cells.last()
         val options = chargeWrapsH(m, t, at, spare)
         if (options.isNotEmpty()) {
-            val pick = choosers[m.side]?.chargeWrap(this, m, t, at, options, spare / Geometry.UNIT)?.takeIf { p -> options.any { it === p } }
+            // whole inches rounded up, like the options' costs: 1.5" left and a 1.41" way round read "2 of 2", not "2 of 1"
+            val pick = choosers[m.side]?.chargeWrap(this, m, t, at, options, (spare + Geometry.UNIT - 1) / Geometry.UNIT)?.takeIf { p -> options.any { it === p } }
             if (pick != null) {
                 route = route + pick.path
                 wrapNote = ", then circles to ${pick.to.x},${pick.to.y} (within reach of ${pick.touching.joinToString { name(model(it)) }})"
@@ -880,7 +881,7 @@ internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: St
 
 /** The nearest free cell within 2" of [t] that is a drop of 3" or more (a ledge): [t] falls there and takes the Falling Injury Roll. */
 internal fun GameState.pushOverLedge(t: ModelState, rng: Rng) {
-    val spot = (-2..2).flatMap { dx -> (-2..2).map { dy -> Pos(t.pos.x + dx, t.pos.y + dy) } }.filter { it != t.pos && board.inBounds(it) && board.passable(it) && !occupied(it) && falls(t.pos, it) }
+    val spot = (-2..2).flatMap { dx -> (-2..2).map { dy -> Pos(t.pos.x + dx, t.pos.y + dy) } }.filter { it != t.pos && board.inBounds(it) && board.passable(it) && !crowded(it, t) && falls(t.pos, it) }
         .minByOrNull { cheb(it, t.pos) } ?: return
     if (cannotBeMoved(t)) return
     val d = drop(t.pos, spot)
@@ -902,7 +903,7 @@ internal fun GameState.blowBack(t: ModelState, from: ModelState, dist: Int, rng:
     for (i in 1..dist) {
         val next = Pos(Math.round(origin.x + dx / len * i).toInt(), Math.round(origin.y + dy / len * i).toInt())
         if (next == t.pos) continue
-        if (!board.inBounds(next) || !walkable(next) || occupied(next) || !fits(next, t) || !squeezes(t.pos, next, t) || climbs(t.pos, next)) break
+        if (!board.inBounds(next) || !walkable(next, t) || !squeezes(t.pos, next, t) || climbs(t.pos, next)) break
         if (!forcedStep(t, next, rng)) break
     }
     if (t.pos != origin) note("  ${name(t)} is blown ${cheb(t.pos, origin)}\" back by the blast")

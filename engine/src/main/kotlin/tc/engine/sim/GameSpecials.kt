@@ -160,7 +160,7 @@ fun GameState.rendReason(m: ModelState, at: Pos): String? {
     if (m.id != active?.id || !canRend(m)) return "Rend the World cannot be taken now"
     if (!board.inBounds(at)) return "off the table"
     if (at == m.pos) return "the model's own position"
-    val there = models.firstOrNull { it.onTable && it.alive && it.id != m.id && it.pos == at }
+    val there = baseAt(Pt.centreOf(at)) { it.alive && it.id != m.id }
     if (there != null) {
         if (!within(m, there, 12)) return "out of range (more than 12\")"
         if (!sees(m, there)) return "no Line of Sight"
@@ -177,7 +177,7 @@ fun GameState.canRendAt(m: ModelState, at: Pos, n: Int): Boolean =
 
 /** The Rend the World ACTION at `at` with `n` Sin Markers, as [legalActions] lists it when an enemy stands there. */
 fun GameState.rendAction(m: ModelState, at: Pos, n: Int): Action.Cast {
-    val e = enemiesOf(m).firstOrNull { it.onTable && it.alive && it.pos == at }
+    val e = baseAt(Pt.centreOf(at)) { it.alive && it.side != m.side }
     return Action.Cast("rend-the-world", e?.id ?: -1, 0, "${at.x},${at.y}:$n")
 }
 
@@ -831,7 +831,7 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
             "necrotic-gaze" -> models.filter { it.onTable && it.id != m.id && within(m, it, 24) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
             "goetic-portal" -> {
                 val cands = (-6..6).flatMap { dx -> (-6..6).map { dy -> Pos(m.pos.x + dx, m.pos.y + dy) } }.filter { p ->
-                    p != m.pos && board.inBounds(p) && walkable(p) && fits(p, m) && !board.dangerous(p) && board.heightAt(p) == board.heightAt(m.pos)
+                    p != m.pos && board.inBounds(p) && walkable(p, m) && !board.dangerous(p) && board.heightAt(p) == board.heightAt(m.pos)
                 }.sortedWith(compareBy({ p -> enemies.minOfOrNull { e -> cheb(p, e.pos) } ?: 0 }, { it.y }, { it.x }))
                 val picks = ArrayList<Pos>()
                 for (p in cands) { if (picks.size >= 6) break; if (picks.all { q -> cheb(p, q) >= 2 }) picks += p }
@@ -937,7 +937,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             m.pos = Pos(x, y)
             note("  ${name(m)} steps through a Goetic Portal to $x,$y")
             if (t != null && t.alive && !cannotBeMoved(t)) {
-                val spot = board.neighbors(m.pos).filter { walkable(it) && fits(it, m) && !board.dangerous(it) }.minByOrNull { cheb(it, oldPos) }
+                val spot = board.neighbors(m.pos).filter { walkable(it, t) && !board.dangerous(it) }.minByOrNull { cheb(it, oldPos) }
                 if (spot != null) { t.pos = spot; note("  ${name(t)} is dragged through the portal to ${spot.x},${spot.y}") }
             }
         }
@@ -971,7 +971,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
                 var pos = from
                 for (i in 1..rng.d6()) {
                     val next = Pos(Math.round(from.x + dx / len * i).toInt(), Math.round(from.y + dy / len * i).toInt())
-                    if (next == pos || !walkable(next) || !fits(next, t) || climbs(pos, next)) break
+                    if (next == pos || !walkable(next, t) || climbs(pos, next)) break
                     pos = next
                 }
                 if (pos != from) { t.pos = pos; note("  ${name(t)} is driven back") }

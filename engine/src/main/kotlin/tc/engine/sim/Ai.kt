@@ -368,7 +368,7 @@ class HeuristicAi(val p: Personality) : Player {
                             var p0 = t.pos; var v = 0.0
                             for (k in 1..g.moveStat(m)) {
                                 val p1 = Pos(p0.x + dx, p0.y + dy)
-                                if (!g.board.inBounds(p1) || g.models.any { it.onTable && it !== m && it !== t && it.pos == p1 }) break
+                                if (!g.board.inBounds(p1) || g.crowded(p1, t, only = { it !== m })) break
                                 if (!g.board.passable(p1) || g.board.heightAt(p1) > g.board.heightAt(p0) || g.falls(p0, p1)) { v = g.cost(t) * 0.1; break }
                                 p0 = p1
                             }

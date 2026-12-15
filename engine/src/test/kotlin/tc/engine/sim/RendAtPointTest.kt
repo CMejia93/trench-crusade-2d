@@ -57,6 +57,18 @@ class RendAtPointTest {
             "at an enemy it is the listed action")
     }
 
+    @Test fun `p38 the point is on a model's base wherever that base reaches`() {
+        // the Brazen Bull's 60mm base at (10,3) lies over the centre of (11,3); the Wretched at the corner of (14,6) leaves the centre of its cell free (SIM-27)
+        val g = game(2, Triple(1, data.model("brazen-bull"), p(10, 3)), Triple(0, data.model("wretched"), p(14, 6)))
+        g.models[2].at = Pt(1499, 699)
+        assertNull(g.rendReason(g.models[0], p(11, 3)))
+        assertEquals(1, g.rendAction(g.models[0], p(11, 3), 1).targetId)
+        assertEquals(p(14, 6), g.models[2].pos)
+        assertNull(g.rendReason(g.models[0], p(14, 6)))
+        assertEquals(-1, g.rendAction(g.models[0], p(14, 6), 1).targetId)
+        assertNull(g.baseAt(Pt.centreOf(p(14, 6))))
+    }
+
     @Test fun `p38 no more dice than models on the line, and not without Sin`() {
         val g = game(4, Triple(1, data.model("hell-knight"), p(20, 6)))
         val m = g.models[0]

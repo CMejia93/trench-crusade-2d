@@ -363,9 +363,10 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
     if (landing != null && leftAsMine(m, w, landing, victims)) victims = emptyList()
     flight(m, at, landing, !ok && direct != null, victims, radius > 0)
     blastLanding = landing
+    val directHit = direct?.let { d -> baseAt(Pt.centreOf(d)) { it in victims } }
     try {
         for (v in victims) if (!over && v.alive) {
-            if (w.id == "murad-bombard" && v.pos == direct) resolveAttack(m, w, v, rng, skipHit = true)
+            if (w.id == "murad-bombard" && v === directHit) resolveAttack(m, w, v, rng, skipHit = true)
             else if (w.id == "murad-bombard") { placeDown(v); note("  Echoing Blast: ${name(v)} is thrown Down") }
             else resolveAttack(m, w, v, rng, skipHit = true)
         }
@@ -393,12 +394,13 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
         if (leftAsMine(a, w, best, victims)) { flight(a, t.pos, best, true, emptyList(), true); return }
         flight(a, t.pos, best, true, victims, true)
         // Court p.11: a scattered Burning Inferno counts as a direct hit on the model whose base the point lands on
-        infernoDirect = victims.firstOrNull { it.pos == best }?.id ?: -1
+        infernoDirect = baseAt(Pt.centreOf(best)) { it in victims }?.id ?: -1
     } else return
     blastLanding = direct
+    val directHit = direct?.let { d -> baseAt(Pt.centreOf(d)) { it in victims } }
     try {
         for (v in victims) if (!over && v.alive) {
-            if (w.id == "murad-bombard" && v.pos == direct) resolveAttack(a, w, v, rng, skipHit = true)
+            if (w.id == "murad-bombard" && v === directHit) resolveAttack(a, w, v, rng, skipHit = true)
             else if (w.id == "murad-bombard") { placeDown(v); note("  Echoing Blast: ${name(v)} is thrown Down") }
             else resolveAttack(a, w, v, rng, skipHit = true)
         }
@@ -631,7 +633,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         var moved = 0
         while (moved < 12 && !contact(t.pos, t, a)) {   // "as close as possible to the attacking model" (Rulebook p.36): into base contact
             val next = Pos(t.pos.x + Integer.signum(a.pos.x - t.pos.x), t.pos.y + Integer.signum(a.pos.y - t.pos.y))
-            if (!walkable(next) || occupied(next) || !fits(next, t) || climbs(t.pos, next)) break
+            if (next == t.pos || !walkable(next, t) || climbs(t.pos, next)) break
             if (!forcedStep(t, next, rng)) break
             moved++
         }
@@ -646,7 +648,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         var moved = 0
         while (moved < d && !near(t, a)) {
             val next = Pos(t.pos.x + Integer.signum(a.pos.x - t.pos.x), t.pos.y + Integer.signum(a.pos.y - t.pos.y))
-            if (!board.inBounds(next) || !walkable(next) || occupied(next) || !fits(next, t) || climbs(t.pos, next)) break
+            if (!board.inBounds(next) || !walkable(next, t) || climbs(t.pos, next)) break
             if (!forcedStep(t, next, rng)) break
             moved++
         }

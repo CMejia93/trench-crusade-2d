@@ -46,7 +46,7 @@ object Deployment {
             .filter { b.passable(it) && !b.dangerous(it) && b.heightAt(it) == 0 && !taken(g, it, except) }
     }
 
-    /** Another model on the table stands on cell [p] ([except] left out: a model is never in its own way). */
+    /** Another model on the table stands on cell [p] ([except] left out: a model is never in its own way). Deployment keeps one model per cell: stricter than the book, always legal (SIM-27). */
     private fun taken(g: GameState, p: Pos, except: ModelState?) = g.models.any { it !== except && it.onTable && it.pos == p }
 
     fun inZone(g: GameState, side: Int, p: Pos) = if (isLeft(g, side)) p.x < ZONE_DEPTH else p.x >= g.board.width - ZONE_DEPTH

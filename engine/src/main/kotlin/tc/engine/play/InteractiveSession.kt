@@ -974,7 +974,7 @@ class InteractiveSession(
             g.legalActions().none { it is Action.Shoot && it.weaponId == w.id && it.mode == "" } -> "${w.name} cannot shoot now"
             !g.board.inBounds(at) -> "off the table"
             g.board.at(at) == tc.engine.sim.Terrain.WALL -> "a wall"
-            g.models.any { it.onTable && it.pos == at } -> "a model stands there: target the model"
+            g.baseAt(tc.engine.sim.Pt.centreOf(at)) != null -> "a model stands there: target the model"
             w.range != null && g.toPoint(m, at) > w.range + Geometry.EPS -> "out of range (${w.range}\")"
             !g.seesPoint(m, at) -> "no Line of Sight"
             else -> null

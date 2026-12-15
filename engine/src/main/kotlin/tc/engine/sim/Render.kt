@@ -17,12 +17,12 @@ object Render {
     fun board(g: GameState, humanSide: Int, highlight: Set<Pos> = emptySet()): String = buildString {
         val b = g.board
         append("    "); for (x in 0 until b.width) append(String.format("%-2d", x % 100)); append('\n')
-        val byPos = g.models.filter { it.onTable }.associateBy { it.pos }
+        val byPos = g.models.filter { it.onTable }.groupBy { it.pos }
         for (y in 0 until b.height) {
             append(String.format("%2d  ", y))
             for (x in 0 until b.width) {
                 val p = Pos(x, y)
-                val m = byPos[p]
+                val m = g.baseAt(Pt.centreOf(p)) { it.pos == p } ?: byPos[p]?.first()   // two small bases may share a cell
                 val primary = when {
                     m != null -> glyph(m, humanSide)
                     p in highlight -> '*'
