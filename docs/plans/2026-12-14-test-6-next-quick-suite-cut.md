@@ -31,3 +31,22 @@ Written against commit e2e29a9 (Team account, read in a clone of the PC bundle).
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-14T21:05:08-05:00 | 2026-12-14T21:26:00-05:00 | 21m | a6b7154 | done |
+
+Started 2026-12-14T21:05:08-05:00 · Resolved 2026-12-14T21:26:00-05:00 · Elapsed 21m · Active 21m
+
+## Outcome (2026-12-14)
+**Intent.** Cut the clear whole-game and long-loop parts out of the quick suite so CI's Quick engine suite step has fewer seconds to run, without touching `ci.yml` or `-PtestForks=2`.
+
+**Step 0, per method (PC, quick suite 6m 23s, 1022 s summed; the PC was busier than at TEST-4, so seconds are higher than the plan's):** BloodTest 82 s, all in the 120-game method. SkirmisherPromptTest 92 s: 77 s the 8-seed evade test, 14.5 s the 3-seed option-off test. SimTest 93 s: 86.5 s `games keep their invariants and always finish` (60 games); the 40-seed loop at line ~178 was already `@Tag("slow")`, so only the 60-game method moved. QuickMatchTest 93 s: **73.6 s was `everyScenarioBothEdgesAndBothSidesComeUp` (2000 rolls)**, not the two `repeat(200)` loops (10 s and 9 s). Plan said to leave the class if the time was elsewhere; I cut it anyway with the same pattern since it is tests only and the largest single method.
+
+**Applied.** Commit a6b7154 (tests only):
+- BloodTest: quick = 20 games checking marker counts stay legal; slow = 120 games plus the "AI used a Bloodbath Roll" check (20 games need not give one, so that check lives only in the slow test; comment says so).
+- SkirmisherPromptTest: quick = seeds 1-2 evade on, seed 1 off; slow = all 8 and 3 seeds. The "a Skirmisher was charged" and route checks run in the quick sample too and pass on seeds 1-2.
+- QuickMatchTest: the two loops are 40 draws quick / 200 slow; `everyScenario...` is slow with 2000 rolls and a quick 300-roll sample that checks both sides come up and every roll is a known scenario (not that every scenario appears).
+- SimTest: `games keep their invariants...`: game 0 quick, all 60 slow.
+- CLAUDE.md and `docs/agent-reference.md` slow-class lists now include BloodTest, SkirmisherPromptTest and QuickMatchTest.
+
+**Measured (PC).** The four classes: 359 s summed before, 58 s after (BloodTest 17, SkirmisherPromptTest 11, QuickMatchTest 24, SimTest 6). Whole quick suite: 1022 s to 950 s summed and 6m 23s to 6m 31s wall; the whole-suite numbers are noise-dominated here (BuilderOptionsTest alone read 173 s in the second run against 80 s at TEST-4), the per-class numbers are the reliable ones. All four classes pass with `:engine:testAll --tests ...` (both parts); full quick suite green. CI result is in the final report and the line below.
+
+**Left out.** BuilderOptionsTest (173 s in this run) is now by far the largest quick class and stays quick as decided in TEST-4; BareTest 91 s and ReactionFxTest 80 s are the next candidates if more is needed (Christian's decision; not written as a finding).

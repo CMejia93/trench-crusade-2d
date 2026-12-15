@@ -14,9 +14,6 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 
 **Times:** every session on an item adds a row (start, end, duration) to the `## Execution log` at the end of its plan (01). **When an item's plan is fully done:** close the log (started, resolved, elapsed, active), add an `## Outcome (date)` section to its plan (intent, applied solution, left out, phone test), remove the item here and add its entry to `08-solved.md` (format at its top). An item done in part stays here with "Done: ... Left: ...". Bug fixes outside a plan get a short entry (what, cause, commit, tests) at the end of `docs/fixed-bugs.md`, committed with the fix. The history of fixed bugs up to 2026-12-10 is in that file; read it only when a task needs it (`git grep -n` it).
 
-## First (Christian, 2026-12-14: ahead of the chains)
-- **TEST-6** [CODE] [Sonnet] (plan 2026-12-14; first in 03 at Christian's request; tests only, `ci.yml` unchanged): the next quick-suite cut: whole games and long waits in BloodTest, SkirmisherPromptTest, QuickMatchTest and SimTest move to `@Tag("slow")`, each keeping a small quick sample; measure per method first. Plan: `docs/plans/2026-12-14-test-6-next-quick-suite-cut.md`.
-
 ## Chain: findings batch 2, steps 0-1 (`docs/plans/2026-12-14-findings-batch-2-chain.md`), before the HUD chain
 
 ## Chain: HUD batch (`docs/plans/2026-12-13-hud-batch-chain.md`), in this order (phone check APP-54 after step 6; all six steps done, APP-50 last on 2026-12-14)
