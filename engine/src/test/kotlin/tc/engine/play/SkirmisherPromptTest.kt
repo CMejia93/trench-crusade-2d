@@ -58,6 +58,7 @@ class SkirmisherPromptTest {
                 is Prompt.ScourgeChoice -> s.scourge(false)
                 is Prompt.TemptFate -> s.temptFate(1)
                 is Prompt.PainEngine -> s.painEngine(true)
+                is Prompt.BreakOnWheel -> s.breakOnWheel(null)
                 is Prompt.EvadeChoice -> { choices += p; checkPath(s, p); s.evade(true) }
                 is Prompt.EvadeWhere -> { wheres += p; if (p.chargePath.isNotEmpty() && p.chargePath.first() != p.charger.pos) pathErrors += "the faded route starts away from the charger"; s.evadeTo(p.options.first()) }
                 is Prompt.RainingBloodTargets -> s.chooseIds(p.suggested)

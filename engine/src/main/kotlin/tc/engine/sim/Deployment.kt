@@ -20,7 +20,7 @@ interface AltarHooks {
     fun rapidRedeploy(side: Int): Boolean = false
     /** SIM-8: re-place one of [remaining] (each already on the table), or [DeployChoice.Auto] to keep the rest where they are. */
     fun redeploy(remaining: List<ModelState>): DeployChoice = DeployChoice.Auto
-    /** SIM-2: Broken on the Wheel for a human side: which of [options] to break on [shrine]'s wheel, or null for none. The default is the AI's value rule (no screen yet). */
+    /** SIM-2: Broken on the Wheel for a human side: which of [options] to break on [shrine]'s wheel, or null for none. The default is the AI's value rule. */
     fun breakOnWheel(g: GameState, shrine: ModelState, options: List<ModelState>): ModelState? = g.aiWheelVictim(options)
 }
 
@@ -232,21 +232,22 @@ object Deployment {
     /**
      * Runs the whole deployment. `human` is asked for each of its side's placements (null = the AI places everything).
      * Models with Flanking are deployed after all the others, and models with INFILTRATOR after those. Returns the order of placements for the log.
+     * [choiceSide] is asked the warband choices made before anything is placed (the wheel and the Pain Engine), also when the AI places its models (SIM-22).
      */
-    fun run(g: GameState, rng: Rng, humanSide: Int?, altarHooks: AltarHooks? = null, ask: (remaining: List<ModelState>) -> DeployChoice): List<String> {
+    fun run(g: GameState, rng: Rng, humanSide: Int?, altarHooks: AltarHooks? = null, choiceSide: Int? = humanSide, ask: (remaining: List<ModelState>) -> DeployChoice): List<String> {
         val order = ArrayList<String>()
         val deployed = g.deployedModels
         // Broken on the Wheel (Trench Pilgrims p.12, Procession p.26): at the start of the game, before deployment
         for (s in g.models.filter { g.wheelVictims(it).isNotEmpty() }) {
             val options = g.wheelVictims(s)
-            val pick = (if (s.side == humanSide && altarHooks != null) altarHooks.breakOnWheel(g, s, options) else g.aiWheelVictim(options))?.takeIf { it in options } ?: continue
+            val pick = (if (s.side == choiceSide && altarHooks != null) altarHooks.breakOnWheel(g, s, options) else g.aiWheelVictim(options))?.takeIf { it in options } ?: continue
             g.breakOnWheel(s, pick)
             order += "${g.name(pick)} is broken on ${g.name(s)}'s wheel"
         }
         // Pain Engine: before deployment each Altar of Torment may have a friendly Wretched tortured on it.
         val altarOf = HashMap<Int, GameState.Altar>()
         for (c in g.models.filter { g.carriesAltar(it) }) {
-            val yes = if (c.side == humanSide && altarHooks != null) altarHooks.torture(c) else true
+            val yes = if (c.side == choiceSide && altarHooks != null) altarHooks.torture(c) else true
             altarOf[c.id] = g.setUpPainEngine(c, yes)
             order += "${g.name(c)}'s Altar of Torment${if (altarOf[c.id]!!.tortured) " holds a tortured Wretched" else " is empty"}"
         }

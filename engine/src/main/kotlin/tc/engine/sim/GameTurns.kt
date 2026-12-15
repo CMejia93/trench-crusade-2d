@@ -10,8 +10,8 @@ import tc.engine.dice.SuccessRoll
 fun GameState.startTurn(rng: Rng) {
     turn++
     lastSide = -1
-    // A Shovel on Open ground gives COVER from the start of the game until the model moves.
-    if (turn == 1) for (m in models) if (board.at(m.pos) == Terrain.OPEN && data.weaponsOf(m.def).any { it.id == "shovel" || it.id == "shovel-kit" || it.id == "marid-shovel" }) m.fortified = true
+    // A Shovel on Open ground gives COVER from the start of the game until the model moves. (A model broken on the wheel or tortured on an Altar before deployment never came to the table.)
+    if (turn == 1) for (m in models) if (m.onTable && board.at(m.pos) == Terrain.OPEN && data.weaponsOf(m.def).any { it.id == "shovel" || it.id == "shovel-kit" || it.id == "marid-shovel" }) m.fortified = true
     if (!startEffectsDone) {
         startEffectsDone = true
         // Iron Maiden Flail - Crushed Inside: a Wretched of the same warband is removed from the game (not a casualty).

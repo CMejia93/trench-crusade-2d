@@ -8,6 +8,7 @@ import tc.engine.rules.ResolvedAttack
 import tc.engine.sim.Action
 import tc.engine.sim.DeployChoice
 import tc.engine.sim.Deployment
+import tc.engine.sim.aiWheelVictim
 import tc.engine.sim.tableChoices
 import tc.engine.sim.automaticPlan
 import tc.engine.sim.scatterLandings
@@ -351,6 +352,11 @@ sealed interface Prompt {
     data class TemptFate(val caster: ModelState, val target: ModelState) : Prompt
     /** Pain Engine: [carrier]'s Altar of Torment may have one of your [wretched] tortured on it before deployment. Answer with [InteractiveSession.painEngine]. */
     data class PainEngine(val carrier: ModelState, val wretched: Int) : Prompt
+    /**
+     * SIM-22, Broken on the Wheel: before deployment one of [options] may be broken on [shrine]'s wheel (it leaves the warband for the game); [suggested] is
+     * the AI's pick, if it has one. Answer with [InteractiveSession.breakOnWheel].
+     */
+    data class BreakOnWheel(val shrine: ModelState, val options: List<ModelState>, val suggested: ModelState?) : Prompt
     /** APP-7 G5, Raining Blood: choose [n] enemies of [candidates] (within 18") for a Blood Marker each; [suggested] is the automatic pick. Answer with [InteractiveSession.chooseIds]. */
     data class RainingBloodTargets(val caster: ModelState, val n: Int, val candidates: List<ModelState>, val suggested: List<Int>) : Prompt
     /** APP-7 G5, Rend the World: pair each of [dice] (ascending) with a different model of [candidates], one of them [caster]; [suggested] is the automatic pairing (ids in dice order). Answer with [InteractiveSession.chooseIds]. */
@@ -519,7 +525,12 @@ class InteractiveSession(
         check(thread == null) { "already started" }
         thread = Thread({
             try {
-                val altarHooks = if (!manualDeploy) null else object : tc.engine.sim.AltarHooks {
+                // The wheel and the Pain Engine are warband choices, asked with automatic deployment too (SIM-22); the placing ones only come with manual deployment.
+                val altarHooks = object : tc.engine.sim.AltarHooks {
+                    override fun breakOnWheel(g: GameState, shrine: ModelState, options: List<ModelState>): ModelState? {
+                        val id = ask(Prompt.BreakOnWheel(shrine, options, g.aiWheelVictim(options))) { it is Int && (it == -1 || options.any { o -> o.id == it }) } as Int
+                        return options.firstOrNull { it.id == id }
+                    }
                     override fun torture(carrier: ModelState): Boolean {
                         val wretched = state.models.count { it.side == carrier.side && it.alive && it.def.id.startsWith("wretched") }
                         if (wretched == 0) return false
@@ -533,7 +544,7 @@ class InteractiveSession(
                         return ask(Prompt.Deploy(remaining, zones, redeploy = true)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && state.canStandAt(a.model, a.pt)))) } as DeployChoice
                     }
                 }
-                Deployment.run(state, rng, if (manualDeploy) humanSide else null, altarHooks) { remaining ->
+                Deployment.run(state, rng, if (manualDeploy) humanSide else null, altarHooks, choiceSide = humanSide) { remaining ->
                     // Each model's own cells: its base and its deployment rules decide where it may go, not those of the first one in the list.
                     val zones = remaining.associate { it.id to Deployment.allowedCells(state, it) }
                     ask(Prompt.Deploy(remaining, zones)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && state.canStandAt(a.model, a.pt)))) } as DeployChoice
@@ -600,6 +611,8 @@ class InteractiveSession(
     fun mercurialBlade(i: Int) = answer(i)
     /** Answers a [Prompt.PainEngine]: true tortures a Wretched on the Altar. */
     fun painEngine(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.BreakOnWheel]: the id of the model to break on the wheel, or null for none. */
+    fun breakOnWheel(id: Int?) = answer(id ?: -1)
     /** Answers a [Prompt.RainingBloodTargets] or a [Prompt.RendDice]: model ids (for Rend the World, in the dice's order). */
     fun chooseIds(ids: List<Int>) = answer(ids.toList())
     /** Answers a [Prompt.EvadeChoice]. */

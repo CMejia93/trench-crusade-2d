@@ -689,7 +689,7 @@ private fun ActionBody(
             }
         }
         is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy,
-        is Prompt.RainingBloodTargets, is Prompt.RendDice -> AltarPrompts(s, p, view) { stale() }
+        is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice -> AltarPrompts(s, p, view) { stale() }
         is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon, is Prompt.FavourOfTheLord -> EnvyPrompts(s, p, view) { stale() }
         is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon -> SlothPrompts(s, p, view) { stale() }
         is Prompt.FillPockets -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -909,6 +909,7 @@ private fun Footer(
             is Prompt.TaediumOperandi -> "Taedium Operandi: make the roll Risky?" to P.ash
             is Prompt.MorpheanMind -> "Morphean Mind: give away the Initiative?" to P.ash
             is Prompt.Unsummon -> "Iscariot's Rope: unsummon?" to P.ash
+            is Prompt.BreakOnWheel -> "Broken on the Wheel: choose the victim" to P.ash
             is Prompt.PainEngine -> "Torture a Wretched on the Altar?" to P.ash
             is Prompt.RapidRedeploy -> "Rapid Redeployment?" to P.ash
             is Prompt.EvadeChoice -> "⚠ Your Skirmisher is charged: evade?" to P.amber
@@ -1319,6 +1320,24 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
                     Text("Leave the Altar empty", color = P.bone, fontWeight = FontWeight.Bold)
                     Text("A Wretched can still Submit to it during the game", color = P.ash, fontSize = 12.sp)
                 }
+            }
+        }
+    else if (p is Prompt.BreakOnWheel) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // SIM-22 (Trench Pilgrims p.12, Procession of the Sacred Affliction p.26)
+            val sn = view.model(p.shrine.id)?.name ?: p.shrine.def.name
+            Text("BROKEN ON THE WHEEL", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text("You can break one of these models on $sn's wheel before deployment. It leaves your warband for the whole game (it is not a casualty). While it is on the wheel, $sn has Armour 0, no TOUGH and no NEGATE SHRAPNEL, and treats Down as a Minor Hit. Its first Out of Action becomes No Effect and gives it back Armour -3, TOUGH and NEGATE SHRAPNEL.", color = P.bone)
+            for (o in p.options) {
+                val suggested = o.id == p.suggested?.id
+                Box(Modifier.fillMaxWidth().panel(suggested).clickable { if (!stale()) s.breakOnWheel(o.id) }.padding(14.dp)) {
+                    Column {
+                        Text((view.model(o.id)?.name ?: o.def.name) + if (suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold)
+                        Text("${s.state.cost(o)} ducats", color = P.ash, fontSize = 12.sp)
+                    }
+                }
+            }
+            Box(Modifier.fillMaxWidth().panel(p.suggested == null).clickable { if (!stale()) s.breakOnWheel(null) }.padding(14.dp)) {
+                Text("Break no one" + if (p.suggested == null) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold)
             }
         }
     else if (p is Prompt.RainingBloodTargets) {
