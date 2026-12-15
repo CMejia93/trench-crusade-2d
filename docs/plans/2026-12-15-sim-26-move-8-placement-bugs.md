@@ -53,6 +53,11 @@ Commit: `Move: MOVE-8 bases set up clear of each other and the table edge; the p
 - If SIM-26's step 2 shows a different cause, or MOVE-8's step 2 shows neither candidate, pause that item with a `[BLOCKER]` finding naming the step that moved the model (01, "A finding that disrupts the plan").
 - After both are done, BUILD-15 still needs BUILD-16 (the timeout) before Slow tests can go green; do not start BUILD-16 work here.
 
+## Amendment (2026-12-15, SIM-27)
+Christian chose option A (2026-12-15): two models may share a cell; only overlapping bases are illegal (Rulebook p.15). Plan: `docs/plans/2026-12-15-sim-27-shared-cells.md`.
+- **SIM-26:** steps 3 and 4 are dropped (`pos` is derived from `at`, so there is nothing to restore and nothing to guard). The repro (step 1) becomes SIM-27's regression test. SIM-26 is closed by SIM-27's executing session: Outcome "no engine bug, cleared by SIM-27" and an 08 entry. Do not run SIM-26 on its own.
+- **MOVE-8:** delivered with SIM-27: SIM-27 is built on `move-8-placement` rebased on main, and both are pushed together once SIM-27's suites pass ("To finish" above is done by SIM-27's step 0 and step 6). The placer's second fallback (a terrain-clear spot that may overlap a base) stays, but SIM-27's overlap check will show whether anything still reaches it.
+
 ## Execution log
 ### SIM-26
 | Session | Start | End | Duration | Commits | Result |
