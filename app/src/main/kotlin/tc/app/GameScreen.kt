@@ -50,6 +50,12 @@ private class FxPlay(val fx: Fx, val startedAt: Long)
 private fun covers(m: tc.engine.play.ModelView, p: Pos): Boolean =
     m.pos == p || (m.alive && m.pos.x >= 0 && tc.engine.sim.Sizes.covers(m.baseMm, p.x - m.pos.x, p.y - m.pos.y))
 
+/** Which of `models` a tap on cell `p` means (SIM-27: two small bases may share a cell). With a model under the finger (`id`), that one or none; else the one standing in the cell nearest its centre, else one whose base covers it. */
+internal fun tapped(models: List<tc.engine.play.ModelView>, p: Pos, id: Int?): tc.engine.play.ModelView? =
+    if (id != null) models.firstOrNull { it.id == id }
+    else models.filter { it.pos == p }.minByOrNull { (it.atX - p.x - 0.5f) * (it.atX - p.x - 0.5f) + (it.atY - p.y - 0.5f) * (it.atY - p.y - 0.5f) }
+        ?: models.firstOrNull { covers(it, p) }
+
 @Composable
 /** [onSwap] hands over a new session of the same match: the game rolled back one model action, or started again. */
 fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSession) -> Unit = {}) {
@@ -310,7 +316,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
 
     // Reads the session's live prompt rather than anything captured earlier, so it can never be out of date.
-    fun tap(p: Pos) {
+    fun tap(p: Pos, id: Int? = null) {
         if (s.pausing) { skipPause(); return }     // a tap during the wait after an Activation only skips the wait
         val cur = s.prompt
         val v = s.view
@@ -327,7 +333,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             }
             is Prompt.PickModel -> {
                 // A tap previews a unit (its reach and targets); the Activate button on its card activates it.
-                val m = cur.candidates.firstOrNull { it.pos == p } ?: cur.candidates.firstOrNull { c -> v.models.firstOrNull { it.id == c.id }?.let { mv -> covers(mv, p) } == true }
+                val m = tapped(v.models.filter { mv -> cur.candidates.any { it.id == mv.id } }, p, id)?.let { mv -> cur.candidates.first { it.id == mv.id } }
                 val pv = preview
                 when {
                     m == null && pv != null && (p in pv.moveCells || p in pv.dashCells) -> {
@@ -347,14 +353,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 // that cell, and its route waits for ✔ as a drag's does. A tap on the held model puts it back; a tap on an enemy drops it and targets.
                 val held = lifted
                 lifted = false
-                if (p == cur.active.pos) {
+                if (p == cur.active.pos && (id == null || id == cur.active.id)) {
                     if (held) { pendingMove = null; tapNote = Tr.t("ui.map.note.putBack") }
                     else if (moveMode(cur).cells.isEmpty()) tapNote = Tr.t("ui.map.note.cannotMove")
                     else { lifted = true; pendingMove = null; ghost = null; armed = null; castSpell = null; tapNote = Tr.t("ui.map.note.pickedUp") }
                     return
                 }
                 // an enemy token: lock it as the target and jump to its card
-                val enemy = v.models.firstOrNull { it.pos == p && !it.mine && it.alive } ?: v.models.firstOrNull { covers(it, p) && !it.mine && it.alive }
+                val enemy = tapped(v.models.filter { !it.mine && it.alive }, p, id)
                 if (enemy != null) {
                     val o = (cur.shoots + cur.fights + cur.charges).firstOrNull { it.targetId == enemy.id }
                     if (o != null) { armed = o.action; pendingMove = null; tab = 0; castSpell = null; return }
@@ -391,7 +397,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             }
             is Prompt.PaySin -> {
                 // tapping a model that holds Sin Markers takes one more from it (up to what it holds); one tap beyond that clears it
-                val h = cur.holders.firstOrNull { hm -> v.models.firstOrNull { it.id == hm.id }?.let { mv -> covers(mv, p) } == true }
+                val h = tapped(v.models.filter { mv -> cur.holders.any { it.id == mv.id } }, p, id)?.let { mv -> cur.holders.first { it.id == mv.id } }
                 if (h == null) tapNote = Tr.t("ui.map.note.sin")
                 else {
                     val now = sinPick[h.id] ?: 0
@@ -400,7 +406,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 }
             }
             is Prompt.StrayShot -> {
-                val h = cur.options.firstOrNull { om -> v.models.firstOrNull { it.id == om.id }?.let { mv -> covers(mv, p) } == true }
+                val h = tapped(v.models.filter { mv -> cur.options.any { it.id == mv.id } }, p, id)?.let { mv -> cur.options.first { it.id == mv.id } }
                 if (h != null) s.strayShot(h) else tapNote = Tr.t("ui.map.note.stray")
             }
             is Prompt.DeployAltar -> if (p in cur.anchors) s.deployAltar(p) else tapNote = Tr.t("ui.map.note.altar")
@@ -483,10 +489,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             }
         }
         // APP-53: a long press on a model (the cell its base covers) opens its sheet; a tap on the opponent's caption opens the acting model's
-        val longPress: (Pos) -> Unit = { p -> if (hudLayout) (view.models.firstOrNull { it.alive && it.pos == p } ?: view.models.firstOrNull { it.alive && covers(it, p) })?.let { sheetId = it.id } }
+        val longPress: (Pos, Int?) -> Unit = { p, id -> if (hudLayout) tapped(view.models.filter { it.alive }, p, id)?.let { sheetId = it.id } }
         val captionTap: (() -> Unit)? = if (hudLayout && prompt is Prompt.Watching) view.activeId?.let { id -> { sheetId = id } } else null
         val board: @Composable (Modifier) -> Unit = { mod ->
-            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { tap(it) }, routeDraw, dragCtl, cover = coverMap, insets = hudInsets, focus = focusCtl,
+            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id -> tap(p, id) }, routeDraw, dragCtl, cover = coverMap, insets = hudInsets, focus = focusCtl,
                 onLong = longPress, onCaption = captionTap,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
                 caption = if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text,
@@ -494,7 +500,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops)
             else BoardPane(
-                s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { tap(it) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
+                s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id -> tap(p, id) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, focus = focusCtl, onLong = longPress, onCaption = captionTap,
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops,

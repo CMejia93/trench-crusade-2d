@@ -80,7 +80,7 @@ import kotlin.math.sqrt
 @Composable
 internal fun HdBoardPane(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?, cam: CameraCtl,
-    modifier: Modifier, onTap: (Pos) -> Unit, route: RouteDraw? = null,
+    modifier: Modifier, onTap: (Pos, Int?) -> Unit, route: RouteDraw? = null,
     /** Dragging the active model's ghost base (null: no drag). */
     drag: DragCtl? = null,
     /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */
@@ -100,7 +100,7 @@ internal fun HdBoardPane(
     /** APP-49: where models stand on screen, for the roll strip's placement. */
     focus: FocusCtl? = null,
     /** APP-53: a long press on a model or cell opens a model sheet; [onCaption]: a tap on the opponent's caption. */
-    onLong: (Pos) -> Unit = {}, onCaption: (() -> Unit)? = null,
+    onLong: (Pos, Int?) -> Unit = { _, _ -> }, onCaption: (() -> Unit)? = null,
     /** APP-50: the cell a point ACTION aims at (null: none); with the action playing, the aim and the preview it says what terrain turns see-through. */
     aimedCell: Pos? = null,
     /** APP-43: the status effect pops to play over the models. */
@@ -253,15 +253,16 @@ internal fun HdBoardPane(
         Canvas(
             Modifier.fillMaxSize()
                 .pointerInput(board) {
-                    fun cellAt(o: Offset): Pos? {
+                    // the cell tapped and the model whose picture is under the finger, if any
+                    fun cellAt(o: Offset): Pair<Pos, Int?>? {
                         val w = size.width.toDouble(); val h = size.height.toDouble()
                         val hit = TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, standees)
                         val cell = hit?.let { s -> Pos(Math.floor(s.foot.x).toInt(), Math.floor(s.foot.z).toInt()) } ?: tc.pick(o.x.toDouble(), o.y.toDouble(), w, h, board)
-                        return cell?.takeIf { board.inBounds(it) }
+                        return cell?.takeIf { board.inBounds(it) }?.let { it to hit?.id }
                     }
                     detectTapGestures(
-                        onLongPress = { o -> cellAt(o)?.let { latestLong(it) } },
-                        onTap = { o -> cellAt(o)?.let { onTap(it) } },
+                        onLongPress = { o -> cellAt(o)?.let { (p, id) -> latestLong(p, id) } },
+                        onTap = { o -> cellAt(o)?.let { (p, id) -> onTap(p, id) } },
                     )
                 }
                 .pointerInput(board) {

@@ -742,7 +742,8 @@ class CameraCtl {
 internal fun BoardPane(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?,
     legend: Boolean, cam: CameraCtl,
-    modifier: Modifier, onTap: (Pos) -> Unit, fx: Fx? = null, caption: String? = null, previewId: Int? = null, previewFocus: List<Pos>? = null, route: RouteDraw? = null,
+    /** A tap: the cell, and the id of the model whose base is under the finger (two small bases may share a cell, SIM-27). [onLong] the same. */
+    modifier: Modifier, onTap: (Pos, Int?) -> Unit, fx: Fx? = null, caption: String? = null, previewId: Int? = null, previewFocus: List<Pos>? = null, route: RouteDraw? = null,
     /** Whether the terrain's properties (Difficult / Dangerous ground, cover, heights) are drawn; the game screen turns them on while a move is being planned. */
     props: Boolean = true,
     /** The area and models an armed attack or ACTION would affect; drawn above the terrain picture. */
@@ -758,7 +759,7 @@ internal fun BoardPane(
     /** APP-49: where models stand on screen, for the roll strip's placement. */
     focus: FocusCtl? = null,
     /** APP-53: a long press on the map (the cell, or the model's own cell where its base was pressed) opens a model sheet; [onCaption]: a tap on the opponent's caption. */
-    onLong: (Pos) -> Unit = {}, onCaption: (() -> Unit)? = null,
+    onLong: (Pos, Int?) -> Unit = { _, _ -> }, onCaption: (() -> Unit)? = null,
     /** APP-50: the cell a point ACTION aims at (null: none). */
     aimedCell: Pos? = null,
     /** APP-43: the status effect pops to play over the models. */
@@ -967,17 +968,17 @@ internal fun BoardPane(
             Modifier.fillMaxSize()
                 .pointerInput(board, vw, vh) {
                     // a tap on a model's base picks the model, even where the base spills over a neighbouring cell
-                    fun pick(o: Offset): Pos {
+                    fun pick(o: Offset): Pair<Pos, Int?> {
                         val cp = base * zoom.value
                         val wx = (o.x - (vw / 2 - center.value.x * cp)) / cp; val wy = (o.y - (vh / 2 - center.value.y * cp)) / cp
                         val onBase = latestView.models.filter { it.alive && it.pos.x >= 0 }
                             .filter { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) <= (m.baseMm / 50.8f) * (m.baseMm / 50.8f) }
                             .minByOrNull { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) }
-                        return onBase?.pos ?: Pos(Math.floor(wx.toDouble()).toInt(), Math.floor(wy.toDouble()).toInt())
+                        return (onBase?.pos ?: Pos(Math.floor(wx.toDouble()).toInt(), Math.floor(wy.toDouble()).toInt())) to onBase?.id
                     }
                     detectTapGestures(
-                        onLongPress = { o -> val p = pick(o); if (board.inBounds(p)) latestLong(p) },
-                        onTap = { o -> val p = pick(o); if (board.inBounds(p)) latestTap(p) },
+                        onLongPress = { o -> val (p, id) = pick(o); if (board.inBounds(p)) latestLong(p, id) },
+                        onTap = { o -> val (p, id) = pick(o); if (board.inBounds(p)) latestTap(p, id) },
                     )
                 }
                 .pointerInput(board, vw, vh) {
