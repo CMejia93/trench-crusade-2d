@@ -64,6 +64,22 @@ class AreaPreviewGapsTest {
         assertEquals(SuccessRoll.passChance(r.spec.hitNet - 1).toDouble(), blood[0].pHit, 1e-12)
     }
 
+    @Test fun `G6 - Black Heart and Taedium Operandi show their chances for the active model (Court p39)`() {
+        val g = game(Triple(0, data.model("hell-knight+black-heart+bolt-action-rifle"), p(2, 2)), Triple(1, data.model("janissary"), p(10, 2)))
+        val a = g.models[0]; val t = g.models[1]
+        val w = data.weapon("bolt-action-rifle"); val ctx = g.attackContext(a, w, t); val r = g.cache.get(ctx).first
+        assertTrue(g.tableChoices(a, w, t, ctx, r).isEmpty(), "no Sin Marker to pay with")
+        a.sin = 1
+        val heart = g.tableChoices(a, w, t, ctx, r).single()
+        assertEquals("With Black Heart (1 Sin Marker)", heart.label)
+        assertEquals(SuccessRoll.passChance(r.spec.hitNet + 1).toDouble(), heart.pHit, 1e-12)
+        val h = game(Triple(0, data.model("hell-knight+taedium-operandi+bolt-action-rifle"), p(2, 2)), Triple(1, data.model("janissary"), p(10, 2)))
+        val hc = h.attackContext(h.models[0], w, h.models[1])
+        val taedium = h.tableChoices(h.models[0], w, h.models[1], hc, h.cache.get(hc).first).single()
+        assertEquals(h.cache.get(hc).second.pHit.toDouble(), taedium.pHit, 1e-12)
+        assertEquals("a miss ends the Activation", taedium.note)
+    }
+
     @Test fun `G2 - an AUTOMATIC weapon's later shots stay on the target while it stands, else go to the game's next pick`() {
         val g = game(Triple(0, data.model("janissary+machine-gun"), p(2, 2)), Triple(1, data.model("wretched"), p(12, 2)),
             Triple(1, data.model("wretched"), p(15, 2)), Triple(1, data.model("wretched"), p(14, 4)), Triple(1, data.model("wretched"), p(25, 2)))

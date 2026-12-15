@@ -21,6 +21,21 @@ sealed interface Action {
     data object End : Action
 }
 
+/**
+ * SIM-16: the rules that let a model other than the active one act, with the page. Every [Motion] of a model that is not active has one
+ * ([GameState.offTurn] sets it, [GameState.emitMotion] checks it).
+ */
+enum class OffTurn(val text: String) {
+    FREE_STRIKE_RETREAT("free strike (Retreat, Rulebook p.18)"),
+    FREE_STRIKE_FORCED("free strike (moved away, Rulebook p.18)"),
+    EVADE("SKIRMISHER evade (Rulebook p.27)"),
+    FORCED_MOVE("forced move"),
+    LOTUS_EATER("Lotus Eater charge (Court p.42)"),
+    TIME_SLIP("Time Slip (Sultanate p.13)"),
+    COMMANDED("ordered by the active model"),
+    MINE("a mine or device goes off"),
+}
+
 /** What just happened on the board, for a UI that animates it. Sent after the state has already changed. */
 sealed interface Motion {
     val actor: Int

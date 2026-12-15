@@ -328,7 +328,7 @@ internal fun GameState.orthodoxyTargets(m: ModelState) = alliesOf(m).filter { it
 internal fun GameState.detonateMine(b: ModelState, rng: Rng) {
     b.usedUp += "sarcophagus-mine"
     note("${name(b)} triggers its Sarcophagus Mine")
-    for ((v, extra) in detonateVictims(b)) if (!over && v.alive) resolveAttack(b, MARTYRDOM_BLAST[extra], v, rng, skipHit = true)
+    offTurn(OffTurn.MINE) { for ((v, extra) in detonateVictims(b)) if (!over && v.alive) resolveAttack(b, MARTYRDOM_BLAST[extra], v, rng, skipHit = true) }
     if (!over && b.alive) {
         b.status = Status.OUT
         if (scenario.vpPerTenDucatsTaken) vp[1 - b.side] += (cost(b) + 9) / 10
@@ -341,7 +341,7 @@ internal fun GameState.detonateMine(b: ModelState, rng: Rng) {
 /** Bolgias Gut (Grail Thrall, Black Grail p.13): every other model within 3" in Line of Sight is hit by [GUT_BURST]; the Thrall is then Out of Action. */
 internal fun GameState.burstGut(b: ModelState, rng: Rng) {
     note("${name(b)} bursts (Bolgias Gut)")
-    for ((v, _) in detonateVictims(b)) if (!over && v.alive) resolveAttack(b, GUT_BURST, v, rng, skipHit = true)
+    offTurn(OffTurn.MINE) { for ((v, _) in detonateVictims(b)) if (!over && v.alive) resolveAttack(b, GUT_BURST, v, rng, skipHit = true) }
     if (!over && b.alive) {
         b.status = Status.OUT
         if (scenario.vpPerTenDucatsTaken) vp[1 - b.side] += (cost(b) + 9) / 10
@@ -381,7 +381,7 @@ internal fun GameState.detonateInfernal(mk: GameState.InfernalMark, rng: Rng) {
     val hag = model(mk.owner); val w = data.weapon("infernal-bomb")
     note("The Infernal Mine of ${name(hag)} explodes at ${mk.pos.x},${mk.pos.y}")
     blastLanding = mk.pos
-    try { for ((v, _) in blastHits(mk.pos, blastRadius(w), hag)) if (!over && v.alive) resolveAttack(hag, w, v, rng, skipHit = true) } finally { blastLanding = null }
+    try { offTurn(OffTurn.MINE) { for ((v, _) in blastHits(mk.pos, blastRadius(w), hag)) if (!over && v.alive) resolveAttack(hag, w, v, rng, skipHit = true) } } finally { blastLanding = null }
 }
 
 /** Infernal Mine: after scatter, [a]'s Infernal Bomb at [at] may be left as a marker (one per Sea Hag). True when it was left there. */
@@ -545,14 +545,14 @@ private fun GameState.lotusEater(m: ModelState, a: Action.Cast, rng: Rng) {
     val cells = planTo(t.pos, goal, sr).cells
     for (c in cells) { if (over || !forcedStep(t, c, rng)) break; moved++ }
     // APP-45: the animation follows the cells walked, not a straight line from start to end (which could cross a wall)
-    if (moved > 0) motion?.invoke(Motion.Travel(t.id, (listOf(start) + cells.take(moved)).let { if (it.last() == t.pos) it else it + t.pos }, "charge"))
+    if (moved > 0) offTurn(OffTurn.LOTUS_EATER) { emitMotion(Motion.Travel(t.id, (listOf(start) + cells.take(moved)).let { if (it.last() == t.pos) it else it + t.pos }, "charge")) }
     note("  ${name(t)} is drawn to ${t.pos.x},${t.pos.y}${if (near(t, m)) ", in contact with ${name(m)}" else ""}")
 }
 
 private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
     m.spellsCast += a.spell
     val t = if (a.targetId >= 0) model(a.targetId) else null
-    motion?.invoke(Motion.Special(m.id, castLabel(a), a.targetId, FxStyle.spell(a.spell, "SPELL" in (data.rules[a.spell]?.tags ?: emptyList()))))
+    emitMotion(Motion.Special(m.id, castLabel(a), a.targetId, FxStyle.spell(a.spell, "SPELL" in (data.rules[a.spell]?.tags ?: emptyList()))))
     when (a.spell) {
         "aim" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "AIM")) { act.aimed = true; note("${name(m)} takes aim: +2 DICE on Ranged Attacks this activation") } else endAct(EndReason.RISKY_FAILED, "AIM")
         "god-is-with-us" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "GOD IS WITH US!")) {
@@ -875,7 +875,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
     else if (!payBlood(a.cost, m.side, m, a.spell.replace('-', ' ').replaceFirstChar { it.uppercase() })) return
     m.spellsCast += a.spell
     if (a.spell in castCosts) { if (a.spell in act.castSpells) act.doubled = true; act.castSpells += a.spell }
-    motion?.invoke(Motion.Special(m.id, castLabel(a), a.targetId, FxStyle.spell(a.spell, "SPELL" in (data.rules[a.spell]?.tags ?: emptyList()))))
+    emitMotion(Motion.Special(m.id, castLabel(a), a.targetId, FxStyle.spell(a.spell, "SPELL" in (data.rules[a.spell]?.tags ?: emptyList()))))
     val t = if (a.targetId >= 0) model(a.targetId) else null
     note("${name(m)} casts ${a.spell.replace('-', ' ')} (${a.cost} Sin Markers)${if (t != null) " on ${name(t)}" else ""}")
     when (a.spell) {
@@ -950,8 +950,8 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
                         .minWithOrNull(compareBy({ c -> foes.minOfOrNull { e -> cheb(c, e.pos) } ?: 0 }, { it.y }, { it.x }))
                     if (best != null) { t.pos = best; note("  ${name(t)} moves toward the enemy") }
                 }
-                "fight" -> { val v = model(parts[1].toInt()); val w = data.weapon(parts[2]); repeat(cleaveCount(w)) { if (!over && v.alive && t.alive && near(t, v)) resolveAttack(t, w, v, rng) } }
-                "shoot" -> { val v = model(parts[1].toInt()); if (!over) resolveAttack(t, data.weapon(parts[2]), v, rng) }
+                "fight" -> { val v = model(parts[1].toInt()); val w = data.weapon(parts[2]); offTurn(OffTurn.COMMANDED) { repeat(cleaveCount(w)) { if (!over && v.alive && t.alive && near(t, v)) resolveAttack(t, w, v, rng) } } }
+                "shoot" -> { val v = model(parts[1].toInt()); offTurn(OffTurn.COMMANDED) { if (!over) resolveAttack(t, data.weapon(parts[2]), v, rng) } }
             }
         }
         "exquisite-pain" -> addBlood(t!!, a.cost, m)

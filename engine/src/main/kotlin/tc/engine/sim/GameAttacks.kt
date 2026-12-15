@@ -593,7 +593,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         val slips = "time-slip" in t.def.abilities && !friendly
         // APP-42: the picture plays before [blastResolve] scatters the shot, so it asks for the same point here (not for a target that slips away
         // first: its scatter is measured from where it went)
-        motion?.invoke(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, "MISS", before, FxStyle.of(w), w.id,
+        emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, "MISS", before, FxStyle.of(w), w.id,
             landedAt = if (scatterRadius > 0 && "SCATTER" in w.tags && !slips) scatterLanding(a, t.pos, scatterRadius, scatterInches()) else null))
         if (slips) timeSlip(t)
         return false
@@ -881,7 +881,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     note("${name(a)} ${if (w.kind == WeaponKind.RANGED) "shoots" else "strikes"} ${name(t)} with ${w.name}: ${if (r.critical) "critical " else ""}hit${if (bloodbath) " (Bloodbath)" else ""}, ${outcome.name.lowercase().replace('_', ' ')}")
     if (t.id == active?.id && !t.alive) endAct(EndReason.OUT_OF_ACTION)
     if (outcome == InjuryOutcome.OUT_OF_ACTION) checkElimination()
-    motion?.invoke(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, when (outcome) {
+    emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, when (outcome) {
         InjuryOutcome.NO_EFFECT -> "NO EFFECT"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; InjuryOutcome.DOWN -> "DOWN"; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"
     }, before, FxStyle.of(w), w.id, landedAt = if (w.kind == WeaponKind.RANGED) blastLanding else null))
     // Terrifying Hallucinations (Parasite Grenades, Black Grail p.8): after the Injury Roll the target can be moved up to 3" in a straight line

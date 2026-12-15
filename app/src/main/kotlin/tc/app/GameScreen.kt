@@ -465,7 +465,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         // the area and models the armed attack or ACTION would affect, as the engine works them out (drawn on the token layer, not in `overlays`)
         val armedCast0 = (prompt as? Prompt.PickAction)?.casts?.firstOrNull { it.action == armed }
         val armedArea = (if (pointAim != null) pointPv?.area else null) ?: armedOption?.area ?: armedCast0?.area
-        val areaDraw = armedArea?.takeIf { !acting }?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }) }
+        val areaDraw = armedArea?.takeIf { !acting }?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }, a.scatterAt) }
         // Dragging the active unit's base: the ghost settles on the reachable spot nearest the finger and its route waits for ✔ like a tapped move.
         // A held model (lift-to-move) follows a drag that starts anywhere on the table, and lifting the finger puts it down.
         val dragCtl: DragCtl? = (prompt as? Prompt.PickAction)?.let { pa ->

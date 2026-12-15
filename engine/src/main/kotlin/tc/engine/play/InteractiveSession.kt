@@ -841,12 +841,7 @@ class InteractiveSession(
             is tc.engine.sim.Motion.Strike -> "${nm(m.actor)} ${if (m.ranged) "shoots" else "strikes"} ${nm(m.target)} with ${m.weapon}: ${m.result}"
             is tc.engine.sim.Motion.Special -> "${nm(m.actor)}: ${m.label}"
         }
-        val text = if (!reaction) plain else "Reaction (" + when {
-            m is tc.engine.sim.Motion.Travel && m.kind == "evade" -> "SKIRMISHER evade"
-            m is tc.engine.sim.Motion.Strike && !m.ranged -> "free strike"
-            m is tc.engine.sim.Motion.Travel -> "forced move"
-            else -> "a rule"
-        } + "): " + plain
+        val text = if (!reaction) plain else "Reaction: ${g.motionCause?.text ?: "a rule"}: $plain"
         if (m !is tc.engine.sim.Motion.Activate) historyLog.add(HistoryEntry(g.turn, m.actor, text.substringAfter(nm(m.actor)).removePrefix(":").trim().ifEmpty { text }))
         if (replaying) return
         timing?.let { if (it.toFirstMotion < 0) it.toFirstMotion = msSince(answeredAt) }
@@ -1006,7 +1001,7 @@ class InteractiveSession(
     /** APP-7 G6: [Option.choices] as text ([tableChoices]). */
     private fun tableChoices(g: GameState, m: ModelState, w: tc.engine.data.WeaponDef, t: ModelState, ctx: tc.engine.rules.AttackContext, r: tc.engine.rules.ResolvedAttack): List<String> {
         fun pc(x: Double) = "${Math.round(x * 100)}%"
-        return g.tableChoices(m, w, t, ctx, r).map { "${it.label}: hit ${pc(it.pHit)}, Down or worse ${pc(it.pDown)}" }
+        return g.tableChoices(m, w, t, ctx, r).map { "${it.label}: hit ${pc(it.pHit)}, Down or worse ${pc(it.pDown)}" + (it.note?.let { n -> "; $n" } ?: "") }
     }
 
     private fun snapshot(): ViewState {

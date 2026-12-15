@@ -683,7 +683,9 @@ private fun DrawScope.drawRoute(r: RouteDraw, c: Float, paint: Paint) {
  * The ground and the models an armed attack or ACTION would affect (BLAST, Greek Fire, Swinging Blow...), from the engine's `AreaView`.
  * Drawn on the token layer, never through `overlays`: those are part of `TerrainKey`, and a preview must not repaint the terrain picture.
  */
-class AreaDraw(val cells: Set<Pos>, val center: Pos?, val radius: Int, val mine: Map<Int, Boolean>)
+class AreaDraw(val cells: Set<Pos>, val center: Pos?, val radius: Int, val mine: Map<Int, Boolean>,
+    /** APP-7 G1: where the opponent can drop a SCATTER blast that misses, one point per distance. */
+    val misses: List<Pos> = emptyList())
 
 private fun DrawScope.drawAreaGround(a: AreaDraw, c: Float) {
     val fill = P.amber.copy(alpha = 0.22f)
@@ -693,6 +695,15 @@ private fun DrawScope.drawAreaGround(a: AreaDraw, c: Float) {
         val o = Offset((ctr.x + 0.5f) * c, (ctr.y + 0.5f) * c)
         drawRect(P.amber.copy(alpha = 0.9f), Offset(o.x - r, o.y - r), Size(2 * r, 2 * r), style = Stroke(2.dp.toPx(), pathEffect = DASH_ROUTE))
     }
+}
+
+/** The miss ring (APP-7 G1): the cells a missed blast can come down on, a dashed ring round each, and the ground it would then catch. */
+private fun DrawScope.drawMissRing(a: AreaDraw, c: Float) {
+    if (a.misses.isEmpty()) return
+    val r = a.radius
+    val ground = a.misses.flatMap { m -> (-r..r).flatMap { dx -> (-r..r).map { dy -> Pos(m.x + dx, m.y + dy) } } }.toSet() - a.cells
+    for (p in ground) drawRect(P.crimson.copy(alpha = 0.10f), Offset(p.x * c, p.y * c), Size(c, c))
+    for (m in a.misses.toSet()) drawCircle(P.crimson.copy(alpha = 0.9f), c * 0.42f, Offset((m.x + 0.5f) * c, (m.y + 0.5f) * c), style = Stroke(1.5.dp.toPx(), pathEffect = DASH_ROUTE))
 }
 
 private fun DrawScope.drawAreaMarks(a: AreaDraw, view: ViewState, c: Float) {
@@ -977,7 +988,7 @@ internal fun BoardPane(
             val tx = size.width / 2 - ctr.x * base * z; val ty = size.height / 2 - ctr.y * base * z
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 val still = fx == null || progress.value >= 1f
-                if (area != null && still) drawAreaGround(area, base)
+                if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }
                 drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, progress.value, previewId, coverShown, pops, popNow, shotEnd)
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)

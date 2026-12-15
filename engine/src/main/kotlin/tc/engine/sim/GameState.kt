@@ -387,6 +387,26 @@ class GameState(
     internal var lastHitSum = 0
     /** Receives every move, attack and special ACTION after it happened (a UI animates them). */
     var motion: ((Motion) -> Unit)? = null
+    /** SIM-16: the rule that lets a model act while it is not the active one, while its code runs; and the one of the last motion sent. */
+    internal var offTurnCause: OffTurn? = null
+    var motionCause: OffTurn? = null
+        private set
+    /** SIM-16: motions of a model that is not active and that no rule explains: a bug. Tests make them throw ([strictActors]). */
+    var strictActors = false
+    internal fun emitMotion(m: Motion) {
+        val off = m !is Motion.Activate && m.actor != active?.id && m.actor != pairWaiting?.id
+        motionCause = if (off) offTurnCause else null
+        if (off && offTurnCause == null) {
+            note("  (no rule named for ${model(m.actor).def.name} acting now: $m)")
+            check(!strictActors) { "${name(model(m.actor))} acts while ${active?.let { name(it) } ?: "nobody"} is active, and no rule is named: $m" }
+        }
+        motion?.invoke(m)
+    }
+    /** Runs [block] with [cause] as the rule that lets a model that is not active act. */
+    internal inline fun <T> offTurn(cause: OffTurn, block: () -> T): T {
+        val before = offTurnCause; offTurnCause = cause
+        try { return block() } finally { offTurnCause = before }
+    }
     /** Receives the end of each Activation with its reason (a UI shows it); the last one is kept in [lastEnd]. */
     var activationEnded: ((ActivationEnd) -> Unit)? = null
     var lastEnd: ActivationEnd? = null

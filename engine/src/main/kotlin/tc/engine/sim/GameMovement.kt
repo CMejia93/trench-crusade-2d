@@ -605,7 +605,7 @@ private fun GameState.tryEvade(m: ModelState, t: ModelState, rng: Rng): Boolean 
     if (to != t.pos) {
         val from = t.pos
         t.pos = to; t.fortified = false
-        motion?.invoke(Motion.Travel(t.id, travelPath(t, from, to), "evade"))
+        offTurn(OffTurn.EVADE) { emitMotion(Motion.Travel(t.id, travelPath(t, from, to), "evade")) }
     }
     return true
 }
@@ -667,7 +667,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
             }
         }
     }
-    if (route.isNotEmpty()) { m.pos = route.last(); if (reached) standAt(m.pos, m, t.at)?.let { m.at = it }; motion?.invoke(Motion.Travel(m.id, listOf(start) + route, "charge")) }
+    if (route.isNotEmpty()) { m.pos = route.last(); if (reached) standAt(m.pos, m, t.at)?.let { m.at = it }; emitMotion(Motion.Travel(m.id, listOf(start) + route, "charge")) }
     note("${name(m)} ${if (dive) "dives at" else "charges"} ${name(t)} (move ${moveStat(m)}+$bonus): ${if (reached) "reaches" else "falls short"}$wrapNote")
     if (reached && !hadLos) deed(m.side, "No Escape")
     if (reached && second >= 0 && second != t.id && !over) temporalStrike(m, t, model(second), rng)
@@ -709,7 +709,7 @@ internal fun GameState.walk(m: ModelState, cells: List<Pos>, rng: Rng, kind: Str
         // a move that stops part way (a failed Risky roll, a fall, a mine) may stop over a friend the route passed through, or in a gap its base only
         // squeezes through (Rulebook p.19): it ends on the last cell where its base can stand instead
         while (trail.size > 1 && m.onTable && (overlapsModel(m) || !standsClear(m))) { trail.removeAt(trail.size - 1); m.pos = trail.last() }
-        if (trail.size > 1) motion?.invoke(Motion.Travel(m.id, trail, kind))
+        if (trail.size > 1) emitMotion(Motion.Travel(m.id, trail, kind))
     }
 }
 
@@ -806,7 +806,7 @@ internal fun GameState.forcedStep(t: ModelState, next: Pos, rng: Rng): Boolean {
         val weapons = fightWeapons(e).filter { (it.id != "trample" || t.status == Status.DOWN) && it.id != "de-coronate" }
         val w = weapons.maxByOrNull { cache.get(attackContext(e, it, t)).second.pDownOrWorse } ?: continue
         note("  free strike by ${name(e)} as ${name(t)} is moved away")
-        repeat(if (w.kind == WeaponKind.MELEE) cleaveCount(w, e) else 1) { if (!over && t.alive && t.status == Status.ACTIVE) resolveAttack(e, w, t, rng) }
+        offTurn(OffTurn.FREE_STRIKE_FORCED) { repeat(if (w.kind == WeaponKind.MELEE) cleaveCount(w, e) else 1) { if (!over && t.alive && t.status == Status.ACTIVE) resolveAttack(e, w, t, rng) } }
         if (over || !t.alive || t.status != standing) return false
     }
     t.pos = next
@@ -874,7 +874,7 @@ internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: St
         if (falls(from, c)) { fallInjury(t, drop(from, c), rng); break }
     }
     t.fortified = t.fortified && t.pos == start
-    if (trail.size > 1) motion?.invoke(Motion.Travel(t.id, trail, "move"))
+    offTurn(OffTurn.FORCED_MOVE) { if (trail.size > 1) emitMotion(Motion.Travel(t.id, trail, "move")) }
     note("  ${name(t)} is moved to ${t.pos.x},${t.pos.y}")
 }
 
@@ -928,7 +928,7 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
         val w = weapons.maxByOrNull { cache.get(attackContext(e, it, m)).second.pDownOrWorse } ?: continue
         note("  free strike by ${name(e)}")
         m.slipped = false
-        repeat(if (w.kind == WeaponKind.MELEE) cleaveCount(w, e) else 1) { if (!over && m.alive && m.status == Status.ACTIVE && !m.slipped) resolveAttack(e, w, m, rng) }
+        offTurn(OffTurn.FREE_STRIKE_RETREAT) { repeat(if (w.kind == WeaponKind.MELEE) cleaveCount(w, e) else 1) { if (!over && m.alive && m.status == Status.ACTIVE && !m.slipped) resolveAttack(e, w, m, rng) } }
         if (over) return
         if (m.slipped) { m.slipped = false; note("  the retreat ends after the Time Slip"); return }
         if (m.status != Status.ACTIVE) { endAct(EndReason.TAKEN_DOWN); note("  retreat fails"); return }

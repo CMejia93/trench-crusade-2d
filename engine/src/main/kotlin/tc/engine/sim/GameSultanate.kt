@@ -112,8 +112,8 @@ internal fun GameState.othismos(m: ModelState, t: ModelState, rng: Rng) {
         m.pos = b; mine += b
         if (dangerousTo(n, t)) { terrainInjury(t, n, rng); if (!t.alive) break }
     }
-    if (mine.size > 1) motion?.invoke(Motion.Travel(m.id, mine, "move"))
-    if (trail.size > 1) motion?.invoke(Motion.Travel(t.id, trail, "move"))
+    if (mine.size > 1) emitMotion(Motion.Travel(m.id, mine, "move"))
+    offTurn(OffTurn.FORCED_MOVE) { if (trail.size > 1) emitMotion(Motion.Travel(t.id, trail, "move")) }
     note("${name(m)} pushes ${name(t)} from ${from.x},${from.y} to ${t.pos.x},${t.pos.y} (Othismos)")
     checkElimination()
 }

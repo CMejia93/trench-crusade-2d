@@ -86,6 +86,6 @@ class ReactionFxTest {
         val seen = CopyOnWriteArrayList<Pair<Fx, Prompt>>()
         for (seed in 1L..40L) { run(seed, seen); if (seen.size >= 2) break }
         assertTrue(seen.isNotEmpty(), "no AI Skirmisher evaded in 40 games: $logs")
-        for ((fx, p) in seen) { assertTrue(fx.reaction && fx.byAi, fx.text); assertTrue(p !is Prompt.Watching, fx.text); assertTrue(fx.text.startsWith("Reaction (SKIRMISHER evade)"), fx.text) }
+        for ((fx, p) in seen) { assertTrue(fx.reaction && fx.byAi, fx.text); assertTrue(p !is Prompt.Watching, fx.text); assertTrue(fx.text.startsWith("Reaction: SKIRMISHER evade"), fx.text) }
     }
 }

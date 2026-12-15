@@ -59,7 +59,7 @@ internal fun GameState.testDice(m: ModelState, dice0: Int, risky: Boolean, what:
 internal fun GameState.blackHeart(m: ModelState, dice: Int, risky: Boolean, what: String): Int {
     if (!wantsBlackHeart(m, dice, risky, what) || !payBlood(1, m.side, m, "Black Heart")) return dice
     m.spellsCast += "black-heart"; note("  ${name(m)} casts Black Heart: +1 DICE"); rollNote("Black Heart (1 Sin Marker paid)", m.def.name, 1)
-    motion?.invoke(Motion.Special(m.id, "Black Heart", -1, FxStyle.spell("black-heart", true)))
+    emitMotion(Motion.Special(m.id, "Black Heart", -1, FxStyle.spell("black-heart", true)))
     return dice + 1
 }
 

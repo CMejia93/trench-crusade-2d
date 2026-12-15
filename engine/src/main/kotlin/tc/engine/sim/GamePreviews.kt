@@ -529,12 +529,14 @@ fun tc.engine.rules.Explanation.withBlood(g: GameState, a: ModelState, w: Weapon
 }
 
 /** APP-7 G6: one choice made at the table and the attack chances if it is taken: [dice] is its net DICE on the hit roll. */
-data class TableChoice(val label: String, val dice: Int, val pHit: Double, val pDown: Double)
+data class TableChoice(val label: String, val dice: Int, val pHit: Double, val pDown: Double,
+    /** What else the choice does (Taedium Operandi: the dice stay as they are, but a miss ends the Activation). */
+    val note: String? = null)
 
 /**
  * APP-7 G6: the chances of the attack of [m] with [w] on [t] (context [ctx], resolved [r]) if a choice is taken at the table: 1 to 3 Blessing
  * Markers of [m] spent on the hit roll (+1 DICE each), or 1 to 3 of its Blood Markers spent by the opponent (-1 DICE each, capped as the game
- * caps it: [bloodSpendCap]). Empty for an attack that hits automatically. The headline chance assumes none.
+ * caps it: [bloodSpendCap]); Black Heart cast on it (+1 DICE for 1 Sin Marker); or the roll made Risky by Taedium Operandi. Empty for an attack that hits automatically. The headline chance assumes none.
  */
 fun GameState.tableChoices(m: ModelState, w: tc.engine.data.WeaponDef, t: ModelState, ctx: tc.engine.rules.AttackContext, r: tc.engine.rules.ResolvedAttack): List<TableChoice> {
     if (r.spec.autoHit) return emptyList()
@@ -544,7 +546,12 @@ fun GameState.tableChoices(m: ModelState, w: tc.engine.data.WeaponDef, t: ModelS
     }
     val bless = (1..minOf(m.blessing, 3)).map { n -> choice("With $n Blessing Marker${if (n > 1) "s" else ""}", n, "Blessing Markers") }
     val blood = (1..minOf(bloodSpendCap(m, w, t, r.spec), 3)).map { n -> choice("If the opponent spends $n Blood Marker${if (n > 1) "s" else ""}", -n, "Blood Markers spent by the opponent") }
-    return bless + blood
+    // Black Heart (Court) and Taedium Operandi (Sloth p.39) are only for the active model's own rolls, as resolveAttack offers them
+    val heart = if (m.id == active?.id && blackHeartSin(m) > 0) listOf(choice("With Black Heart (1 Sin Marker)", 1, "Black Heart")) else emptyList()
+    val sin = minOf(if ("ELITE" in m.def.keywords) 2 else 1, 6 - m.sin)
+    val risky = "RISKY" in w.tags || lanxRisky(m)
+    val taedium = if (!risky && taediumOffered(m)) listOf(choice("With Taedium Operandi (+$sin Sin Marker${if (sin > 1) "s" else ""})", 0, "Taedium Operandi").copy(note = "a miss ends the Activation")) else emptyList()
+    return heart + taedium + bless + blood
 }
 
 /**

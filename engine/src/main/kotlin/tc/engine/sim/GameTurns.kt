@@ -176,7 +176,7 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     m.spellsCast.clear()
     m.riskySuccesses = 0
     m.startedActivationDown = m.status == Status.DOWN
-    if (m.inside) { m.status = Status.DOWN; note("> ${name(m)} struggles inside its captor"); motion?.invoke(Motion.Activate(m.id)); return }
+    if (m.inside) { m.status = Status.DOWN; note("> ${name(m)} struggles inside its captor"); emitMotion(Motion.Activate(m.id)); return }
     m.devoured?.let { d ->
         if (!d.alive) m.devoured = null
         else {
@@ -211,7 +211,7 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
         endAct(EndReason.RISKY_FAILED, "RISKY TERRAIN")
     }
     note("> ${name(m)} activates at ${m.pos.x},${m.pos.y} (Move ${m.def.move}\"${if (act.standingUp) ", standing up${if ("relentless" in m.def.abilities) "" else ": half movement"}" else ""})")
-    motion?.invoke(Motion.Activate(m.id))
+    emitMotion(Motion.Activate(m.id))
 }
 
 /** Rapt in Pleasure (Horn of Luxuria, Lust p.27): a Down non-ARTIFICIAL model within 4" of the Horn must pass a Success Roll to stand up. */
@@ -640,7 +640,7 @@ internal fun GameState.temporalStrike(m: ModelState, first: ModelState, second: 
     val at = landingCell(m, second, null) ?: return
     note("  ${name(m)} reappears beside ${name(second)} at ${at.x},${at.y}")
     m.pos = at
-    motion?.invoke(Motion.Special(m.id, "Temporal Assassin", second.id, SpecialFx.PORTAL))
+    emitMotion(Motion.Special(m.id, "Temporal Assassin", second.id, SpecialFx.PORTAL))
     note("${name(m)} fights ${name(second)} with ${w.name}")
     strike(second)
 }
@@ -660,7 +660,7 @@ internal fun GameState.timeSlip(t: ModelState) {
     val to = cells.minByOrNull { p -> (foes.minOfOrNull { cheb(p, it.pos) } ?: 99) * 1.0 + cheb(p, t.pos) * 0.01 } ?: return
     note("  Time Slip: ${name(t)} slips into the future, now at ${to.x},${to.y}")
     t.pos = to; t.slipped = true
-    motion?.invoke(Motion.Special(t.id, "Time Slip", -1, SpecialFx.PORTAL))
+    offTurn(OffTurn.TIME_SLIP) { emitMotion(Motion.Special(t.id, "Time Slip", -1, SpecialFx.PORTAL)) }
 }
 
 internal fun GameState.checkElimination() {
