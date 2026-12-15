@@ -13,6 +13,6 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-68, BUILDER-23, SIM-26, RULES-7, MOVE-8, SCENARIOS-3, BUILD-15, TEST-7, DOCS-8.
+Next free: APP-68, BUILDER-23, SIM-26, RULES-7, MOVE-8, SCENARIOS-3, BUILD-16, TEST-9, DOCS-9.
 
 ## Findings

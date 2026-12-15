@@ -1,0 +1,55 @@
+# TEST-7, TEST-8, BUILD-15, DOCS-8: faster tests per backlog item
+
+Written 2026-12-15 by the Team account against `610c9bf`. Asked by Christian (2026-12-15): cut test time per item without losing coverage; fixed seeds and smaller iteration counts in tests; a fork trial; the slow suite on GitHub on every code push (decided 2026-12-15: every code push, slow-tagged tests only); then a trimmed local rule.
+
+| ID | Lane | Model | Size | Waits for |
+|---|---|---|---|---|
+| TEST-7 | [CODE] | [Sonnet] | 1.5-2 h | - |
+| TEST-8 | [CODE] | [Sonnet] | about 1.5 h (mostly waiting on Gradle) | TEST-7 |
+| BUILD-15 | [CODE] | [Sonnet] | about 1 h plus two pushes | - |
+| DOCS-8 | [TEAM] | [Opus] | 30 min | BUILD-15 green on two code pushes in a row |
+
+## Where the time goes (testAll run on the PC, 2026-12-15 14:55 UTC, the 13 pre-commit slow classes)
+Class times add up to about 2,040 s (about 17 min of wall time at 2 forks). Largest: ScenarioTest 431 s, FullGameStressTest 255, HumanMoveStressTest 198, SimTest 187, SkirmisherTest 164, QuickMatchTest 163, BareTest 163, MapPickerTest 114, BloodTest 94, CourtTest 82, SkirmisherPromptTest 82, CourtSinTest 55, AntiochTest 55.
+
+**Seeds are already fixed.** Every slow class already seeds its randomness (`SeededRng(n)`, `Simulator.runBatch(..., seed = n)`, `java.util.Random(n)`, `kotlin.random.Random(n)`), so the runs are deterministic. TEST-7 therefore works on how many games and samples a test plays, and on games played twice.
+
+## TEST-7: fewer games where the check does not need them `[CODE] [Sonnet]`
+Each step keeps what the test proves. Run only the touched class while working (`gradlew :engine:testAll --tests '*ScenarioTest'`), then the usual pre-delivery runs.
+0. Confirm no slow class uses an unseeded `Random()` or the clock as a seed (`tools/grep.sh -n "Random()" -- engine/src/test`). Any that does gets a fixed seed.
+1. **ScenarioTest: the same games are played twice** (`play(sc, i)` is deterministic: `SeededRng(77L * 1_000_003 + i)`).
+   - `scenario XII never ends by fleeing and scores ceil of cost over ten per enemy taken` (games 0-149) and `scenario XII winner is the side with more VP unless one is wiped out` (games 0-99) become one test over games 0-149 that makes both checks. Name it so both checks are clear, for example `scenario XII never ends by fleeing, scores per enemy taken and the side with more VP wins`.
+   - `scenario I games respect length and objective VP accounting` (0-149) and `a deed is only awarded once per warband` (0-99) are merged the same way.
+   - Do not share games across test methods through a field: JUnit makes a new instance for each method, so a `lazy` field would not be shared. Merging is the simple way. Saves about 120 s.
+2. **SimTest `batch results do not depend on thread scheduling`:** an equality check (parallel and serial runs of the same seed give the same result), not a statistical one. Drop 200 games to 40 a side (still several games per worker thread). Saves about 50 s.
+3. **SkirmisherTest `the charge odds shown to players and AI match what happens`:** 1,000 seeds, tolerance 0.05 at p = 5/6. Use n = 250 and tolerance 0.095. That is 4 standard errors (`4 * sqrt(p(1-p)/n)` ≈ 0.094), and a real bug moves the odds by a whole D6 face (1/6 ≈ 0.167), so it still fails. Put the formula in a comment. The exact-odds test above it (Rulebook p.18) stays as it is. Saves about 120 s.
+4. **QuickMatchTest `everyScenarioBothEdgesAndBothSidesComeUp`:** roll with the same `Random(7)` until every scenario, both human sides and every sample as mine and as theirs have come up, at most 2,000 rolls; fail as now if the cap is reached first. Same sequence, so pass or fail is unchanged. Print the roll count once in the Execution log. Saves most of 104 s.
+5. **Optional, SimTest `the stronger warband wins more often`** (300 games, gap > 0.2): print the two rates once. Cut to 100 games only if the observed gap minus 0.2 is still more than `4 * sqrt((w0 + w1) / 100)`. Otherwise leave it.
+6. **Leave alone:** FullGameStressTest (its three variants cover seat and manual deploy), HumanMoveStressTest's full matrix, MapPickerTest (every map once), BareTest, `a mirror match is fair` (800 games are what give 0.09), and any test that cites a book page. If a cut would weaken one of these, stop and ask Christian.
+7. Re-time the 13 classes (`python3 tools/testsum.py --slowest 15`) and put the before/after table in the Execution log. Expected: about 340 s less class time (about 3 min of wall time at 2 forks).
+
+## TEST-8: fork trial on the PC `[CODE] [Sonnet]` (after TEST-7)
+The default today is half the cores, at most 4 (`engine/build.gradle.kts`, `testForks`); CI passes `-PtestForks=2` itself in both workflows, so a new local default does not change CI.
+1. Note the PC's cores and RAM. Each fork is a test JVM with a 512 MB heap unless `-PtestHeap` is set; forks × heap must fit in free RAM with the IDE open.
+2. Run the quick suite (`:engine:test --rerun-tasks`, output to a file, `testsum.py`) twice each at `-PtestForks=2`, `4`, `6`, and `8` if there are 8 or more cores. Note the wall time, failures and timeouts. Watch the wall-clock tests (HumanMoveStressTest, FullGameStressTest stuck checks, the interactive session waits): a timeout under load is a fail for that count.
+3. Take the fastest count with no failures in both runs, then run the 13 slow classes once at it to confirm.
+4. If it beats today's default, change the formula (for example `availableProcessors() - 2`, capped at the count chosen) and its comment. Keep `-PtestForks=N` working.
+5. Timing table and chosen value in the Execution log. If 2 and 4 come out the same, change nothing and say so.
+
+## BUILD-15: slow tests on every code push `[CODE] [Sonnet]`
+1. `engine/build.gradle.kts`: add a `testSlow` task (like `testAll`, with `useJUnitPlatform { includeTags("slow") }` and the same `maxParallelForks`). The quick suite runs in CI already, so the slow workflow runs only what CI does not.
+2. `.github/workflows/slow-tests.yml`: trigger `push` to `main` with the same `paths-ignore` as `ci.yml`, keep `workflow_dispatch`, add `concurrency` with `cancel-in-progress: true` (group `slow-${{ github.ref }}`), run `./gradlew :engine:testSlow --continue -PtestForks=2`, and point the report upload at `testSlow`. Update the header comment and the "(manual)" note in `ci.yml`'s header.
+3. `tools/testsum.py` reads every folder under `engine/build/test-results`, so `testSlow` needs no change; check that the summary step shows it.
+4. Check the job time on the first run (expected about 10-14 min on the 2-core runner; the 90-minute timeout stays). If the repository is private, note this month's Actions minutes from GitHub's billing page in the Execution log.
+5. Done when the "Slow tests" run is green on two code pushes in a row. A red run becomes a 06 finding and keeps DOCS-8 waiting.
+
+## DOCS-8: trimmed local rule `[TEAM] [Opus]` (after BUILD-15)
+Christian asked for this change on 2026-12-15; the Team account writes it once BUILD-15 is green twice. In 42 of the last 68 code commits the diff touched `engine/src/main/`, so the local slow run would be skipped on roughly 4 items in 10 (app, web, tools, CI and test-only changes); the slow tests still run on GitHub for every code push.
+- **Rule:** before delivering, run the quick suite. Also run the 13 slow classes when `git diff --name-only origin/main...HEAD` lists anything under `engine/src/main/` (code or data). After pushing, watch both GitHub runs for the code commit ("CI" and "Slow tests"); a red run in either comes first.
+- **Where it is written:**
+  - Project `claude/04-starter-prompts.md`, E1: "run the single classes while working and the quick suite plus the slow classes once before delivering" becomes "run the single classes while working; before delivering, the quick suite, plus the slow classes if the diff touches `engine/src/main/`"; "watch the code commit's CI run" becomes "watch the code commit's CI and Slow tests runs".
+  - Repo `docs/01-conventions.md`, "Tests" (line 74, "before delivering, the full quick suite and the slow classes, as now") and "CI check" (add the "Slow tests" run: `gh run list -c <commit> -w "Slow tests" -L 1`, then `gh run watch <id> --exit-status`).
+  - `CLAUDE.md` "Before a commit" line and `docs/testing.md` line 9: the same condition.
+- One docs commit; tell the executing account the rule changed.
+
+## Execution log
