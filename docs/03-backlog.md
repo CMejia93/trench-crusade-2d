@@ -1,5 +1,11 @@
 # Backlog: planned work only (tag each item with its section)
 
+> **🔒 LOCKED (Christian, 2026-12-14): no thread starts a new item from this file** until Christian reports these phone checks in `07-phone-tests.md` passed: **A. the smoke check**, **APP-39 (L1)**, **APP-54** and **APP-38**. While locked:
+> - A thread that reads this stops before starting any item, says the backlog is locked and which of the four checks are still open, and does nothing else.
+> - An item already started may be finished and delivered as 01 says.
+> - The only items that may run are fixes for a failure in one of these four checks: the Team account plans them and puts them under "First" with "(lock fix)" on the entry.
+> - Only Christian lifts the lock; the Team account then deletes this block.
+
 Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (lobby, UI/UX, animations), MOVE (tabletop movement), SCENARIOS (scenarios and maps), BUILD (APK build and release), TEST (failing or missing tests), DOCS.
 
 **Two backlogs (since 2026-12-13, Christian).** This file holds only work that has a plan in `docs/plans/`, and only those items may be executed. Phone tests for Christian live in `07-phone-tests.md`. Anything an agent finds (a bug, a fix, a gap, a follow-up) goes into `06-findings.md`, never here: agents do not add items to 03. The Team account owns planning (Christian, 2026-12-14): in one commit it writes the plan in `docs/plans/` under the item's ID, ranks the new plans and appends them at the end of this file with their IDs unchanged and their plans named, and deletes them from 06. An item is never in both 06 and 03. Claude Code on the PC executes only items here that name a plan in `docs/plans/`.
