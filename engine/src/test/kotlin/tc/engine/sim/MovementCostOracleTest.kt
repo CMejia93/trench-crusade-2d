@@ -24,14 +24,15 @@ class MovementCostOracleTest {
         val base = (if ((t == Terrain.DIFFICULT || water) && !negate) 2 else 1) * (if (from.x != to.x && from.y != to.y) 141 else 100)
         val up = b.heightAt(to) - b.heightAt(from)
         val trenchWall = (t == Terrain.TRENCH || b.at(from) == Terrain.TRENCH) && Math.abs(up) <= 3      // trench walls up to 3" are Open terrain (rulebook p.19)
-        return if (up > 1 && !trenchWall) maxOf(base, up * 100) else base
+        // MOVE-5: a ladder is Open terrain but as tall as the face, so a step on it, up or down, costs its height like a climb (the oracle reads the board's ladders itself)
+        return if (b.ladderBetween(from, to) || (up > 1 && !trenchWall)) maxOf(base, Math.abs(up) * 100) else base
     }
 
     /** Straight-line distance between two cell centres in hundredths: no route can be shorter. */
     private fun tape(a: Pos, b: Pos): Int = Math.round(Math.hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble()) * 100).toInt() - cheb(a, b)   // less a hundredth a step: a diagonal counts 1.41" (each straight run is rounded once, so runs may also exceed the grid sum by as much)
 
     /** Cheapest cost to every cell, by plain Dijkstra over the 8 neighbours, never entering a wall. */
-    private fun oracle(b: Board, start: Pos, budget: Int, negate: Boolean, passes: (Pos) -> Boolean = { true }): Map<Pos, Int> {
+    private fun oracle(b: Board, start: Pos, budget: Int, negate: Boolean, passes: (Pos, Pos) -> Boolean = { _, _ -> true }): Map<Pos, Int> {
         val best = HashMap<Pos, Int>(); best[start] = 0
         val q = PriorityQueue<Pair<Pos, Int>>(compareBy { it.second }); q.add(start to 0)
         while (q.isNotEmpty()) {
@@ -40,7 +41,7 @@ class MovementCostOracleTest {
             for (dx in -1..1) for (dy in -1..1) {
                 if (dx == 0 && dy == 0) continue
                 val n = Pos(p.x + dx, p.y + dy)
-                if (!b.inBounds(n) || b.at(n) == Terrain.WALL || !passes(n)) continue
+                if (!b.inBounds(n) || b.at(n) == Terrain.WALL || !passes(p, n)) continue
                 val nc = c + costOf(b, p, n, negate)
                 if (nc <= budget && nc < (best[n] ?: Int.MAX_VALUE)) { best[n] = nc; q.add(n to nc) }
             }
@@ -68,7 +69,7 @@ class MovementCostOracleTest {
                     val g = game(b, id, s, enemyAt)
                     val m = g.models[0]
                     val allowance = g.moveAllowance(m)
-                    val want = oracle(b, s, allowance * 100, negate) { g.squeezes(it, m) }
+                    val want = oracle(b, s, allowance * 100, negate) { f, t -> g.squeezes(f, t, m) }   // a step keeps half the base clear the whole way (p.19), not only at the cell it ends in: a diagonal between two wall corners is no gap
                     val got = g.moveCells(m, allowance)
                     // same set of cells: the engine may only differ by cells it refuses for a reason the oracle does not model (an enemy's reach, a model in the way)
                     val missing = want.keys.filter { g.fits(it, m) }.toSet() - got - s
