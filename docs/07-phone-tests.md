@@ -15,6 +15,15 @@
 
 **For agents.** When your work needs a phone check, add a test here at the end of the task (with the other project docs): next free ID from the top of `06-findings.md`, the `[PHONE]` tag, the commit, then numbered steps with an **Expect** for each, written for someone holding the phone, not reading the code. Put it in the right group. Remove a test only when Christian says it passed.
 
+
+**Priority order (Team account audit, 2026-12-14).** 72 tests are open. Do them in this order; groups 1 and 2 decide backlog work, the rest confirm things already shipped.
+1. **Unblock backlog items:** APP-39 (L1) (its numbers decide whether APP-39 L3-L5 are needed); APP-28 (H3), APP-28 (H4, H5) and APP-54 (APP-28 H7 deletes the Classic layout only after these pass); APP-38 (APP-36 S5 tuning waits for it); APP-13 step 5, phase 6 on the lowest-end phone.
+2. **Things you meet in every game, newest first:** APP-44 (both parts), SIM-18, APP-40, SIM-17, APP-30 (A2, A3), APP-3, APP-24, APP-5, APP-11, MOVE-2.
+3. **Faction rules in play:** the SIM-* tests, when you next play that faction.
+4. **Warband Builder screens:** the BUILDER-* and RULES-* tests (their logic is covered by unit tests; the phone check is mostly how they look).
+5. **Install and app:** BUILD-8, BUILD-3a and APP-10 are likely passing already if you have been installing CI APKs with `tools/get-apk.ps1`: report them passed once you have looked. BUILD-9 and BUILD-11 need a deliberate check.
+Steps marked *(audit 2026-12-14)* were corrected because later work changed what you should see.
+
 ---
 
 ## A. Install and app
@@ -127,7 +136,7 @@ From: 46f33a0.
 2. Add one Mamluk, then a Mamluk of another loadout. Expect: the second is refused.
 3. Sultanate. Expect: the three Mamluk Faris entries. Defenders of the Iron Wall: listed next to its Sipahi.
 4. Trench Pilgrims. Expect: Sister of Saint Cosmas 2 ☼, Witchburner and Ammo Monk.
-5. Add each Mercenary. Expect: added with its kit, nothing to buy, 0 ducats; Witchburner, Ammo Monk and Mamluk show a "not simulated" warning.
+5. Add each Mercenary. Expect: added with its kit, nothing to buy, 0 ducats; Witchburner and Ammo Monk show no "not simulated" warning any more (SIM-3 simulates them); the Mamluk Faris may still warn, because its Raiding Party deployment is not simulated. *(audit 2026-12-14)*
 6. New Antioch (Éire Rangers) > add a Scripture Guardian or Witchburner. Expect: no Reinforced Armour error.
 
 ### BUILDER-11: Cavalcade of the Tenth Plague
@@ -304,7 +313,7 @@ From: APP-23. Do these steps in 2D, then again in 3D.
 
 ### APP-3: Activation end toast and pause
 From: ed98137.
-1. End an Activation with ACTIONS left. Expect: a toast at the top of the map with a brass stripe, "You end X's Activation.", a bar running down for 1 s, then the opponent starts; the side panel says "ACTIVATION ENDS" meanwhile.
+1. End an Activation with ACTIONS left. Expect: a toast at the top of the map with a brass stripe, "You end X's Activation.", a bar running down for 1 s, then the opponent starts; with the Classic layout, the side panel says "ACTIVATION ENDS" meanwhile (the tactical HUD has no side panel). *(audit 2026-12-14)*
 2. Watch the AI end one. Expect: crimson stripe; the AI caption at the bottom doesn't overlap it.
 3. Fail a Dash, and fire a RELOAD weapon. Expect: the toast shows the roll or the weapon in brackets.
 4. During the wait, tap the map or the toast. Expect: the wait is skipped.
@@ -317,7 +326,7 @@ From: ed98137.
 From: APP-27, APP-28 (H1 so far). Do in landscape, then portrait.
 1. In a game, look at the active unit banner, the pick-a-unit cards and the units list. Expect: no marker or state pills there; status shows only in the unit status panel.
 2. Open the unit status panel. Expect: collapsed and expanded views both show the unit's state and markers.
-3. Repeat for each new HUD phase as it lands (this test grows with APP-28).
+3. (Dropped: the HUD phases have their own tests now, APP-28 H3, APP-28 H4/H5 and APP-54.) *(audit 2026-12-14)*
 
 ### SIM-6: Troop Flag as a LEADER
 From: the SIM-6 commit.
@@ -458,7 +467,7 @@ From: the APP-7 G6/G2 commit.
 
 ### APP-47 step 1, APP-45 steps 1-2, APP-46 (2026-12-13)
 1. Start a match: the map fills the screen at once (no side panels); ☰ opens the game panel, and it opens by itself on your choices. Options > "Full-screen map (tactical HUD)" off brings the classic panels back.
-2. Make any roll (a Dash, a shot): its card shows at the bottom of the map for about 3.5 s; a tap hides it. The full list is in the drawer's log tab.
+2. (Replaced: the roll card became the roll strip, APP-49; check it with APP-54 steps 10-13.) *(audit 2026-12-14)*
 3. In 3D, Move a model round a wall corner: the standee walks the whole path, never through the wall, and the next choice still comes back after a short beat.
 4. A long straight Move and a short zig-zag Move: the walking pace looks the same (time goes by distance now); a 6" move takes about 1 s.
 5. Undo right after a Move in 3D: the standee goes back at once instead of finishing the walk.
@@ -515,18 +524,18 @@ From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2), APP-53 (b147ca4), AP
 23. (APP-52) Tap Mine, then Opponent, then All. Expect: Mine lists only rolls your models made, Opponent only the AI's, All everything.
 24. (APP-52) Long-press a model, then tap "All…" next to ROLLS in its sheet. Expect: the history opens with a chip named after that model selected, listing only the rolls it made or took part in.
 25. (APP-52) Leave the history open while the AI shoots, and open ☰: the "Dice" row sits under the header. Expect: the new roll appears at the top without closing the sheet; the "Dice" row opens the same history. With the Classic layout (tactical HUD off) the right panel has an "All rolls…" link that opens it. On a narrow portrait phone the calculation bars start right of the 🎲 chip and never run under it.
-14. (APP-49) A roll with more than three steps (for example a shot that hits, wounds and rolls injuries, or a Blessing re-roll). Expect: at most three lines, then "+N more"; tapping shows all of them.
-15. (APP-51) Shoot or fight an enemy at normal speed. Expect: the strip's dice tumble ("= ?", no verdict, 🎲 instead of the result); the hit line lands at about 1 s as the shot or blow lands, the injury line at about 2 s, then the result pill pops; your attack takes about 2.6 s in all. The strip hides about 2.5 s after the dice land.
-16. (APP-51) Watch an attack that knocks a model Down or takes it Out of Action, in 3D and in 2D. Expect: the target is hit when the hit dice land but only falls (or plays its death) when the injury dice land; the "DOWN" / "OUT OF ACTION" label rises then too.
-17. (APP-51) Tap the strip while its dice are still rolling. Expect: the dice land at once with the real result; the model's animation carries on. A second tap opens the full roll card as before.
-18. (APP-51) Options > Animation speed Fast, then None. Expect: Fast rolls the dice for about 1 s; None shows the result at once. Options > "Dice animation" off: results show at once and your attacks are as short as before.
-19. (APP-51) A roll with no attack (a Dash or climb test, a Blood Marker roll) and an Undo. Expect: the loose roll tumbles for under a second; after Undo the rolls already made show settled, nothing rolls again. With the Classic layout (tactical HUD off) the newest roll rolls on top of the right panel, then becomes its card. Note how long your turn feels now (APP-39 lag numbers).
-26. (APP-50) In 3D, turn the view so one of your models stands just behind a wall or building, then tap it on the roster rail to preview it. Expect: within a moment the part of the wall between the camera and the model turns see-through (a fine dotted screen, about a third of the wall left), and the model shows in full colour through it; the ground under and round the model stays solid. Tap elsewhere to stop previewing: the wall closes again over about a third of a second.
-27. (APP-50) With a model whose target stands behind a wall, arm an attack on it (the target card shows), then fire; also watch the AI shoot or charge at one of your models behind cover. Expect: the wall in front of the attacker and of the target opens while you aim and while the attack plays, and closes after it. A wall that hides nothing, or one behind the models, never opens.
-28. (APP-50) Turn and zoom the camera while a wall is open. Expect: the opening follows the camera and stays between it and the model; note whether the dotted screen shimmers badly while the view moves, and whether shadows near the models look wrong (both accepted for v1, judged here).
-29. (APP-50) Watch a move behind a wall and a BLAST (a grenade or shell) landing behind one. Expect: the opening follows the moving model along its path; for the BLAST it is as wide as the blast round where it lands. Embers or fire inside the opening fade with it.
-30. (APP-50) Switch to 2D, arm an attack, then watch an attack play, zoomed in far enough to see crate and barrel pictures. Expect: the terrain pictures, heights and ground tints fade to about a third while you aim and while the attack plays, then come back; the 🛡 / 👁 cover marks of models the attack is not about are hidden meanwhile; walls, trenches and objectives do not change.
-31. (APP-50) Options > "See-through terrain" > Off, then repeat steps 26 and 30. Expect: no wall opens in 3D and nothing fades in 2D. Note the 3D frame rate (bottom right) with the option on and off during an AI turn; say if it drops by more than a few fps.
+26. (APP-49) A roll with more than three steps (for example a shot that hits, wounds and rolls injuries, or a Blessing re-roll). Expect: at most three lines, then "+N more"; tapping shows all of them.
+27. (APP-51) Shoot or fight an enemy at normal speed. Expect: the strip's dice tumble ("= ?", no verdict, 🎲 instead of the result); the hit line lands at about 1 s as the shot or blow lands, the injury line at about 2 s, then the result pill pops; your attack takes about 2.6 s in all. The strip hides about 2.5 s after the dice land.
+28. (APP-51) Watch an attack that knocks a model Down or takes it Out of Action, in 3D and in 2D. Expect: the target is hit when the hit dice land but only falls (or plays its death) when the injury dice land; the "DOWN" / "OUT OF ACTION" label rises then too.
+29. (APP-51) Tap the strip while its dice are still rolling. Expect: the dice land at once with the real result; the model's animation carries on. A second tap opens the full roll card as before.
+30. (APP-51) Options > Animation speed Fast, then None. Expect: Fast rolls the dice for about 1 s; None shows the result at once. Options > "Dice animation" off: results show at once and your attacks are as short as before.
+31. (APP-51) A roll with no attack (a Dash or climb test, a Blood Marker roll) and an Undo. Expect: the loose roll tumbles for under a second; after Undo the rolls already made show settled, nothing rolls again. With the Classic layout (tactical HUD off) the newest roll rolls on top of the right panel, then becomes its card. Note how long your turn feels now (APP-39 lag numbers).
+32. (APP-50) In 3D, turn the view so one of your models stands just behind a wall or building, then tap it on the roster rail to preview it. Expect: within a moment the part of the wall between the camera and the model turns see-through (a fine dotted screen, about a third of the wall left), and the model shows in full colour through it; the ground under and round the model stays solid. Tap elsewhere to stop previewing: the wall closes again over about a third of a second.
+33. (APP-50) With a model whose target stands behind a wall, arm an attack on it (the target card shows), then fire; also watch the AI shoot or charge at one of your models behind cover. Expect: the wall in front of the attacker and of the target opens while you aim and while the attack plays, and closes after it. A wall that hides nothing, or one behind the models, never opens.
+34. (APP-50) Turn and zoom the camera while a wall is open. Expect: the opening follows the camera and stays between it and the model; note whether the dotted screen shimmers badly while the view moves, and whether shadows near the models look wrong (both accepted for v1, judged here).
+35. (APP-50) Watch a move behind a wall and a BLAST (a grenade or shell) landing behind one. Expect: the opening follows the moving model along its path; for the BLAST it is as wide as the blast round where it lands. Embers or fire inside the opening fade with it.
+36. (APP-50) Switch to 2D, arm an attack, then watch an attack play, zoomed in far enough to see crate and barrel pictures. Expect: the terrain pictures, heights and ground tints fade to about a third while you aim and while the attack plays, then come back; the 🛡 / 👁 cover marks of models the attack is not about are hidden meanwhile; walls, trenches and objectives do not change.
+37. (APP-50) Options > "See-through terrain" > Off, then repeat steps 26 and 30. Expect: no wall opens in 3D and nothing fades in 2D. Note the 3D frame rate (bottom right) with the option on and off during an AI turn; say if it drops by more than a few fps.
 
 ### APP-30 (A3): muzzle light and hit flash (2026-12-13)
 1. In 3D, let a model shoot: a short warm light flares at the shooter just before the shot lands (orange for flame weapons, green for gas; at the target for grenades and shells).
@@ -541,7 +550,7 @@ From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2), APP-53 (b147ca4), AP
 
 ### APP-13 (phase 4 rest, phase 5): range ring, Eye view from 2D, follow the shot (2026-12-13)
 1. In the 2D map, aim a point ACTION and tap 👁: the screen switches to 3D and the Eye view. An amber dashed ring on the ground shows the weapon’s range.
-2. Fire (✔) from the Eye view: the camera follows the shell from the model to where it lands (a lob for a Grenade Launcher or Bombard), slowing near the end, holds a moment, then returns. A tap skips it at once.
+2. Fire (✔) from the Eye view: the camera follows the shell from the model to where it lands (a lob for a Grenade Launcher or Bombard), slowing near the end, holds a moment, then returns. A tap skips it at once. For now check the path and the skip only: the camera does not yet arrive with the hit dice (APP-13 Amendment 2026-12-14 fixes that). *(audit 2026-12-14)*
 3. A miss that scatters bends towards where it really came down. A plain miss flies to the aimed point.
 4. Options > Follow the shot: "Always" follows your point shots aimed from the map too; "Off" never follows. AI shots are never followed.
 5. Phase 6: on the lowest-end phone, the Eye view and the followed shot stay smooth; the view agrees with what the engine says is visible in trenches, on banks and behind walls.
@@ -552,10 +561,10 @@ From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2), APP-53 (b147ca4), AP
 ### APP-30 (A2): move and melee effects on the 3D table (2026-12-13)
 1. In 3D, move a model: the footprints, dust and distance label of the 2D map show on the ground along its path, in perspective.
 2. Fight in melee: the slash, sparks and cracks show at the fighters’ chest height, between them.
-3. Shots and spells show no 2D effect in 3D (those come with APP-42 / APP-43).
+3. Shots and spells show no 2D effect in 3D: they show as projectiles (APP-44) and status pops (APP-44, APP-43) instead. *(audit 2026-12-14)*
 
 ### APP-44 (part, APP-42 P0-P1): projectiles in 3D (2026-12-13)
-1. In 3D, shoot with a rifle or pistol: a bright bullet crosses from the shooter to the target and lands as the target recoils; a hit flashes where it lands.
+1. In 3D, shoot with a rifle or pistol: a bright bullet crosses from the shooter to the target and lands as the hit dice on the roll strip stop and the target recoils (APP-51 timing); a hit flashes where it lands. *(audit 2026-12-14)*
 2. A miss flies past the target and stops at the wall or table edge behind it. A model behind a wall hides the bullet as it passes.
 3. A burst fires several bullets one after another; a shotgun five pellets in a fan; a flamer a stream of growing orange puffs; a grenade or Bombard lobs a dark shell.
 4. A spell on an enemy (a curse, Raining Blood) sends a coloured orb.
