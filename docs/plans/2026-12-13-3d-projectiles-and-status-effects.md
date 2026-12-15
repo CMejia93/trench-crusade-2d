@@ -174,3 +174,23 @@ Started 2026-12-14T19:31:43-05:00 · Resolved 2026-12-14T20:15:07-05:00 · Elaps
   - Tests: quick suite 1415 passed, slow classes 1545 passed, app unit tests passed; CI run 49434771860 green (11m 32s).
 - **Left out:** auras and effects with no simple "within X" helper (Maw of Comparison, Barbed Wire Banshee, Sinister Whispers, Infanticide's free spell, Weltschmerz doubling), and the icon row of a hit model changes when the view arrives, before the blow (its pop waits for the blow): APP-60 (finding).
 - **Phone test:** APP-44 (part, APP-43) in 07.
+
+## Execution log (APP-42)
+P0 and P1 were built on 2026-12-13 (6433883), before plans kept a log; this table covers the rest.
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T22:16:19-05:00 | 2026-12-14T22:40:36-05:00 | 24m | 7e5a3f6 | done |
+
+Started 2026-12-14T22:16:19-05:00 · Resolved 2026-12-14T22:40:36-05:00 · Elapsed 24m · Active 24m
+
+## Outcome (2026-12-14): APP-42
+- **Intent:** shots and spells fly across the 3D table as real objects that walls hide, land with the dice, and end where the game says they do, with the 2D map agreeing.
+- **Applied solution:**
+  - P0 and P1 (6433883, 2026-12-13): `play/Projectiles.kt` and the pool of glowing pictures in `TableRenderer`, with a 120 ms flash where a hit lands. The landing on the dice timeline came with APP-51 (5c135c2).
+  - Scattered BLAST (7e5a3f6): `Motion.Strike.landedAt` is the landing cell of a BLAST that scattered or was aimed at a point. The projectile, the 2D explosion and the 3D blast light use it, also for the models the blast catches.
+  - P2 (7e5a3f6): `StrikeFx.launchAt`, set by the session from `Projectiles.launchAt`, times the 2D shot, the muzzle flash and the shooter's kick (both views) to the launch; `Projectiles.offTarget` ends a 2D miss at the same wall, table edge or ground spot as the 3D one.
+  - Differences from the plan: the Amendment pointed at `ShotFlight.landing`, but for a shot at a model that report comes after the miss has played, so the Strike carries the cell itself (the plan's original `landedAt`); `ShotFlightTest` checks both are the same cell. A shot at a point that hits also lands on the point. A missed lash keeps its old short 2D end.
+  - Tests: `ProjectilesTest` (3 new), `ShotFlightTest` (2 new), `DiceTimelineTest` (launch before landing). Quick suite with the app unit tests: 1528 tests, 0 failed. Slow classes: 1579 tests, 0 failed. CI on 7e5a3f6 was still running at this close-out.
+- **Left out:** P1's streaks turned along the flight, the ring of a BLAST and the dust of a miss: APP-61 (finding). A shot at a point that catches nobody draws no projectile: APP-62 (finding). Found on the way: Time Slip against a SCATTER weapon resolves in the wrong order, and that one case shows an ordinary miss: SIM-23 (finding).
+- **Phone test:** none of its own; smoke check step 7 in 07.

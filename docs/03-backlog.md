@@ -21,7 +21,6 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 ## Chain: HUD batch (`docs/plans/2026-12-13-hud-batch-chain.md`), in this order (phone check APP-54 after step 6; all six steps done, APP-50 last on 2026-12-14)
 
 ## Chain: findings batch (`docs/plans/2026-12-13-findings-batch-chain.md`), in this order, after the HUD chain
-- **APP-42** [THREAD] [Opus] (chain findings step 7; after APP-41 (done, e108a73); may run parallel with step 6): (P0 and P1 done 2026-12-13: `play/Projectiles.kt` + `ProjectilesTest`; a pool of glowing pictures in `TableRenderer`, hidden by walls, a 120 ms flash where a hit lands; landing on APP-51’s dice timeline done by APP-51 (phone check only, Amendment 2026-12-14); left: a scattered BLAST shown landing at its scatter point (`ShotFlight.landing`), P2 2D timing parity) 3D projectiles for firearms and spells. Plan: `docs/plans/2026-12-13-3d-projectiles-and-status-effects.md` (P0-P1). Phone check: smoke check steps 7 and 10 in 07.
 - **SIM-21** [CODE] [Sonnet] (chain findings step 8; approved 2026-12-13): add the printed HELD tag to the Troop Flags; saved warbands that now fail show the error. Plan: `docs/plans/2026-12-13-findings-batch-plans.md`, P5.
 
 ## Chain: findings batch 2, steps 2-5 (`docs/plans/2026-12-14-findings-batch-2-chain.md`), after the HUD and findings chains
