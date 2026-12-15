@@ -5,6 +5,7 @@ import tc.engine.roster.Rosters
 import tc.engine.roster.Templates
 import tc.engine.sim.Scenario
 import tc.engine.sim.TestShared
+import org.junit.jupiter.api.Tag
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,8 +48,14 @@ class QuickMatchTest {
         assertTrue(QuickMatch.eligible(data, listOf(broken, sultanate), 700).none { it.name == "Broken" })
     }
 
-    @Test fun rollsNeverMirrorAndPickTwoFactionsWhenTheyCan() {
-        repeat(200) { i ->
+    /** TEST-6: 40 draws in the quick suite, the same checks over 200 in the slow test. */
+    @Test fun rollsNeverMirrorQuickSample() = rollsNeverMirror(40)
+
+    @Tag("slow")
+    @Test fun rollsNeverMirrorAndPickTwoFactionsWhenTheyCan() = rollsNeverMirror(200)
+
+    private fun rollsNeverMirror(n: Int) {
+        repeat(n) { i ->
             val m = assertNotNull(QuickMatch.roll(data, samples, 700, Random(i)))
             assertNotEquals(m.mine.models to m.mine.variant, m.theirs.models to m.theirs.variant)
             assertNotEquals(data.model(m.mine.models.keys.first()).faction, data.model(m.theirs.models.keys.first()).faction)
@@ -58,8 +65,13 @@ class QuickMatchTest {
         assertNotEquals(m.mine.name, m.theirs.name)
     }
 
-    @Test fun theTableAlwaysSuitsTheScenario() {
-        repeat(200) { i ->
+    @Test fun theTableSuitsTheScenarioQuickSample() = tableSuits(40)
+
+    @Tag("slow")
+    @Test fun theTableAlwaysSuitsTheScenario() = tableSuits(200)
+
+    private fun tableSuits(n: Int) {
+        repeat(n) { i ->
             val m = assertNotNull(QuickMatch.roll(data, samples, 700, Random(i)))
             assertNull(m.scenario.misfit(m.map), "${m.scenario.id} on ${m.map.id}")
             assertTrue(m.map in QuickMatch.tables(m.scenario))
@@ -69,9 +81,18 @@ class QuickMatchTest {
     @Test fun theSameSeedGivesTheSameMatch() =
         assertEquals(QuickMatch.roll(data, samples, 700, Random(42)), QuickMatch.roll(data, samples, 700, Random(42)))
 
+    private fun rolls(n: Int): List<QuickMatchSetup> { val rng = Random(7); return List(n) { assertNotNull(QuickMatch.roll(data, samples, 700, rng)) } }
+
+    /** TEST-6: quick sample of 300 rolls checks both sides come up and every roll is a known scenario; the full coverage of 2000 rolls is the slow test. */
+    @Test fun rollsComeUpOnBothSidesQuickSample() {
+        val rolls = rolls(300)
+        assertTrue(Scenario.all.map { it.id }.toSet().containsAll(rolls.map { it.scenario.id }.toSet()))
+        assertEquals(setOf(0, 1), rolls.map { it.humanSide }.toSet())
+    }
+
+    @Tag("slow")
     @Test fun everyScenarioBothEdgesAndBothSidesComeUp() {
-        val rng = Random(7)
-        val rolls = List(2000) { assertNotNull(QuickMatch.roll(data, samples, 700, rng)) }
+        val rolls = rolls(2000)
         assertEquals(Scenario.all.map { it.id }.toSet(), rolls.map { it.scenario.id }.toSet())
         assertEquals(setOf(0, 1), rolls.map { it.humanSide }.toSet())
         // neither side is favoured: each sample turns up as the player's and as the AI's

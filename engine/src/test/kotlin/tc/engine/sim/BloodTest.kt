@@ -1,5 +1,6 @@
 package tc.engine.sim
 
+import org.junit.jupiter.api.Tag
 import tc.engine.data.GameData
 import tc.engine.data.WeaponDef
 import tc.engine.dice.Rng
@@ -144,12 +145,11 @@ class BloodTest {
         assertFalse("Personal Revenge" in g.deeds[0])
     }
 
-    @Test
-    fun `games with spending keep marker counts legal and sometimes use bloodbath`() {
+    private fun spendingGames(n: Int): Int {
         val a = Warband("a", listOf("yuzbasi", "janissary", "janissary"))
         val b = Warband("b", listOf("brazen-bull", "azeb-skirmisher", "azeb-flamer"))
         var bloodbaths = 0
-        repeat(120) { i ->
+        repeat(n) { i ->
             val log = ArrayList<String>()
             val rng = SeededRng(5L * 1_000_003 + i)
             val g = Simulator.newGame(data, cache, a, b, i % 2 == 0, rng, scenario = Scenario.IX, log = log)
@@ -158,6 +158,18 @@ class BloodTest {
             }
             bloodbaths += log.count { it.contains("Bloodbath") }
         }
-        assertTrue(bloodbaths > 0, "AI never made a Bloodbath Roll in 120 games")
+        return bloodbaths
+    }
+
+    /** TEST-6: quick sample of 20 games; the "AI used a Bloodbath Roll" check lives only in the slow test (20 games need not give one). */
+    @Test
+    fun `games with spending keep marker counts legal quick sample`() {
+        spendingGames(20)
+    }
+
+    @Test
+    @Tag("slow")
+    fun `games with spending keep marker counts legal and sometimes use bloodbath`() {
+        assertTrue(spendingGames(120) > 0, "AI never made a Bloodbath Roll in 120 games")
     }
 }

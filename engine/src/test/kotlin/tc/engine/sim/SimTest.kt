@@ -161,9 +161,16 @@ class SimTest {
     private val big = Warband("big", listOf("yuzbasi", "janissary", "brazen-bull", "lion-of-jabir"))
     private val small = Warband("small", listOf("jabirean-alchemist", "sultanate-sapper", "azeb-skirmisher", "azeb-flamer", "azeb-skirmisher"))
 
+    /** TEST-6: quick sample = game 0 (aggressive); all 60 games are the slow test below. */
     @Test
-    fun `games keep their invariants and always finish`() {
-        for (i in 0 until 60) {
+    fun `games keep their invariants and finish quick sample`() = playGames(0 until 1)
+
+    @org.junit.jupiter.api.Tag("slow")
+    @Test
+    fun `games keep their invariants and always finish`() = playGames(0 until 60)
+
+    private fun playGames(range: IntRange) {
+        for (i in range) {
             val bad = ArrayList<String>()
             val r = Simulator.playOne(data, cache, big, small, 5, i,
                 if (i % 3 == 0) Personality.AGGRESSIVE else if (i % 3 == 1) Personality.DEFENSIVE else Personality.BALANCED, afterAction = { bad += it.invariantViolations() })

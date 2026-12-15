@@ -8,6 +8,7 @@ import tc.engine.sim.Warband
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import org.junit.jupiter.api.Tag
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -88,10 +89,10 @@ class SkirmisherPromptTest {
         assertEquals(emptyList(), s.state.invariantViolations(), "seed $seed")
     }
 
-    @Test fun `an evade is asked with both chances and the charger's route, then where to, from legal cells only`() {
+    private fun evadeAsked(seeds: LongRange) {
         val choices = CopyOnWriteArrayList<Prompt.EvadeChoice>(); val wheres = CopyOnWriteArrayList<Prompt.EvadeWhere>()
-        for (seed in 1L..8L) run(seed, true, choices, wheres)
-        assertTrue(choices.isNotEmpty(), "no Skirmisher was charged in 8 games")
+        for (seed in seeds) run(seed, true, choices, wheres)
+        assertTrue(choices.isNotEmpty(), "no Skirmisher was charged in seeds $seeds")
         for (c in choices) { assertEquals(0, c.target.side); assertTrue(c.stay in 0.0..1.0 && c.evade in 0.0..1.0) }
         for (w in wheres) { assertTrue(w.suggested in w.options); assertTrue(w.rolled in 1..3) }
         // APP-40: each card's charge route starts at the charger, ends within 1" of the target and crosses no wall (checked while the card was up)
@@ -99,9 +100,18 @@ class SkirmisherPromptTest {
         assertEquals(emptyList(), pathErrors.toList())
     }
 
-    @Test fun `with the option off no evade prompt is shown`() {
+    /** TEST-6: quick sample = seeds 1-2; all 8 seeds are the slow test. */
+    @Test fun `an evade is asked quick sample`() = evadeAsked(1L..2L)
+
+    @Test @Tag("slow") fun `an evade is asked with both chances and the charger's route, then where to, from legal cells only`() = evadeAsked(1L..8L)
+
+    private fun optionOff(seeds: LongRange) {
         val choices = CopyOnWriteArrayList<Prompt.EvadeChoice>(); val wheres = CopyOnWriteArrayList<Prompt.EvadeWhere>()
-        for (seed in 1L..3L) run(seed, false, choices, wheres)
+        for (seed in seeds) run(seed, false, choices, wheres)
         assertTrue(choices.isEmpty() && wheres.isEmpty())
     }
+
+    @Test fun `with the option off no evade prompt is shown quick sample`() = optionOff(1L..1L)
+
+    @Test @Tag("slow") fun `with the option off no evade prompt is shown`() = optionOff(1L..3L)
 }
