@@ -68,3 +68,17 @@ Part 1: 3-4 days. Part 2: 2-3 days. Part 3: 2 days. About 8 days in all, `[THREA
 - **SIM-6 (INFECTION MARKERS part)** and **SIM-5 (Black Grail part)** → one item **SIM-13** [THREAD]: read the compendium's Infection
   Markers rules first; core markers modelled on BLOOD MARKERS; then the rules that use them; Black Grail's other rules in parallel:
   `docs/plans/2026-12-13-sim-5a-black-grail-infection-markers.md`.
+
+## Execution log (SIM-13)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T03:53:39-05:00 | 2026-12-15T04:31:26-05:00 | 38m | 105def6 | done |
+
+Started 2026-12-15T03:53:39-05:00 · Resolved 2026-12-15T04:31:26-05:00 · Elapsed 38m · Active 38m
+
+## Outcome (2026-12-15): SIM-13
+- **Intent:** the Black Grail rules the simulator still left out (batch 2).
+- **Applied solution (105def6):** Self Sacrifice, Bolgias Gut, Hegemon's Will, Broken Crown, Bodyguard, Power of the Black Grail, Terrifying Hallucinations, Plague Almoner, Tapeworm Throng, Leech Grip on a Retreat, the Amalgam's Absorb, Trample and Unstoppable, the Bombardment Horde's BLAST, and the Infernal Mine of SIM-15. The player is asked about Self Sacrifice, leaving and setting off the mine, and where a commanded Bereaved moves.
+- **Tests:** `BlackGrailRulesTest`; full run: 1640 tests, 0 failed, and the slow classes.
+- **Choices made while Christian was away:** an Infernal Mine can be left only after a shot at a point or a scattered shot, one per Sea Hag, and it goes away when the Hag is Out of Action; Hegemon's Will takes its marker from the cheapest infected enemy by itself and commands only Bereaved that are not Down; weapons that hit automatically still face the Grail Shield roll, where only a Critical Success matters; the odds shown before a shot do not include the shield's roll; Trample is an ACTION of its own, for the Brazen Bull too; Absorb is resolved after the ACTION; with the INFECTION MARKERS Keyword the extra marker of GAS, FIRE or SHRAPNEL is an Infection Marker.
+- **Left out:** Curse on Creation (campaign). **Phone test:** none.

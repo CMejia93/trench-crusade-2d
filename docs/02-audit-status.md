@@ -31,7 +31,7 @@
 - Procession: Broken on the Wheel as Trench Pilgrims (simulated; choice screen SIM-22, backlog).
 - Heretic Legions: Chattel (campaign); Avarice: the Place Altar ACTION of the Golden Calf Altar, Worship Mammon (campaign). The rest is simulated since SIM-15.
 - Heretic Naval Raiders: campaign Tormentor Chains (3 Glory, L2) not in the data. The rest is simulated since SIM-15.
-- Black Grail: Self Sacrifice, Bolgias Gut, Hegemon's Will, Broken Crown (INFECTION MARKERS themselves, the rules that place them (SIM-13 batch 1) and the rules that remove them (SIM-19) are simulated); Bodyguard, Power of the Black Grail, Terrifying Hallucinations, Plague Almoner, Tapeworm Throng, Leech Grip retreat marker, Amalgam Absorb/Trample/Unstoppable/Curse on Creation, Bombardment Horde BLAST.
+- Black Grail: Curse on Creation (campaign). The rest is simulated since SIM-13.
 
 ## Book inconsistencies decided in favour of the Rulebook or the sister book
 - Prussia Blitzkrieg sample Feldkaplan: Pistol + SMG is 3 hands (rejected).

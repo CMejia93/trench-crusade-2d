@@ -54,7 +54,7 @@ Requirement: at least 1 Lord of Tumours or 1 Plague Knight; with a Lord, at most
 - Built as its own faction "Black Grail" (tag GRAIL); fixed attacks (Crushing Blows, the Thrall, Herald and Hound attacks) are INNATE `ABILITY-ATTACK` weapons like the War Wolf's; the Gluttonous Arsenal is two fixed INNATE weapon profiles (melee and 16").
 - Simulated: Undead Fortitude, Corpulent, Overwhelming Horde, Frightening Speed (Dash), Compound Eyes Helmet, Grail Devotees, all weapon profiles.
 - Simulated by SIM-13 batch 1: INFECTION MARKERS (placement by the INFECTION MARKERS keyword, Semi-Sentient Bullets on a Critical, Infested Carcasses; spread at Activation; spent with Blood Markers, Blood first; 6 of each; Bloodletting on the 6th of either), Terrifying, Beelzebub's Touch, Parasite Host, Maddening Buzzing, Disease Carrier.
-- Not simulated: Bodyguard, Power of the Black Grail, Self Sacrifice, Terrifying Hallucinations, Plague Almoner, Bolgias Gut, Tapeworm Throng, Leech Grip's Retreat marker, the Amalgam's Absorb, Trample, Unstoppable and Curse on Creation, Bombardment Horde's BLAST option.
+- Simulated by SIM-13 batch 2 (105def6): everything that was on this list. Not simulated: Curse on Creation (campaign).
 
 ## Dirge of the Lost Hegemon (prompt 15, pp.17-18), variant id `dirge`
 
@@ -67,9 +67,9 @@ Tests: `DirgeV11Test`, `DirgeSimTest`. Plan: built with the recommended options 
 | The Executor | Own entry `executor` (Plague Knight, Ranged +1, LEADER, TOUGH, 80), exactly 1; its Ranged rank is `executor-companion-ranged` (+1 to +2); 0-2 Plague Knights | yes |
 | The Fallen | No Lord of Tumours or Amalgam | yes |
 | Hegemon's Last Blessing | Putrid Shotgun Limit 3, Viscera Cannon Limit 3 and not ELITE only | yes |
-| Hegemon's Will | Command Bereaved ACTION on the Executor and Plague Knights | no (needs INFECTION MARKERS) |
+| Hegemon's Will | Command Bereaved ACTION on the Executor and Plague Knights | yes (SIM-13) |
 | The Lost | 0-2 Grail Hounds, 0-2 Heralds | yes |
-| Broken Crown | 20, ELITE, Limit 1; Locus of Despair | no |
+| Broken Crown | 20, ELITE, Limit 1; Locus of Despair | yes (SIM-13) |
 | Urn of the Bitter Ashes | 40, ELITE, Limit 1; Sinister Whispers -1 DICE to Ranged Attacks against the bearer or a friendly model within 3" | yes |
 
 **2026-12-12, power classes (Black Grail pp.11, 13).** Grail Strains (up to 1 per Grail Thrall, 2 at a Threshold of 1,000 ducats or more; bought at recruitment or in the Quartermaster Step) and Plague Knight Ranks (one per Plague Knight) are bought for ducats only. Was: tagged "GRAIL STRAIN" and "PLAGUE KNIGHT RANK"; limits validated, but the Builder showed both under "Upgrades you can buy". Now: `CLASS:GRAIL-STRAIN` and `CLASS:PLAGUE-RANK` (`roster/PowerClass.kt`), each under its own heading in the Builder and sidebar. Test: `PowerClassTest`.

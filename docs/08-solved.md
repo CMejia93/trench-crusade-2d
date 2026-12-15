@@ -11,6 +11,7 @@ The four times come from the `## Execution log` at the end of the plan (01-conve
 
 ## Solved
 
+- **SIM-13** [THREAD] [Opus] (done 2026-12-15; 105def6; started 2026-12-15T03:53:39-05:00, resolved 2026-12-15T04:31:26-05:00, elapsed 38m, active 38m): The rest of the Black Grail rules, and the Infernal Mine. Plan: `docs/plans/2026-12-13-sim-5a-black-grail-infection-markers.md` (Outcome). Phone test: none.
 - **SIM-15** [THREAD] [Opus] (done 2026-12-15; ad6f80e; started 2026-12-15T03:47:55-05:00, resolved 2026-12-15T04:17:09-05:00, elapsed 29m, active 29m): Heretic Legions and Naval Raiders rules, all but the Place Altar ACTION and the campaign rules. Plan: `docs/plans/2026-12-13-sim-5c-heretic-legions-and-naval-raiders.md` (Outcome). Phone test: none.
 - **SIM-3** [THREAD] [Opus] (done 2026-12-15; 162545b; started 2026-12-15T03:46:26-05:00, resolved 2026-12-15T04:17:09-05:00, elapsed 31m, active 31m): Mercenary rules: Faithful Followers asks in the app and has a Switch button. Plan: `docs/plans/2026-12-13-sim-3-mercenaries.md` (Outcome). Phone test: none.
 - **APP-57** [CODE] [Opus] (done 2026-12-14; 46fd49b; started 2026-12-14T23:36:56-05:00, resolved 2026-12-14T23:58:55-05:00, elapsed 22m, active 22m): drag a model from a green cell to the exact spot it deploys on, in 2D and 3D; the base always stays inside the zone. Applied: `Deployment.pointOk`, `InteractiveSession.deploySnap`, `DragCtl.startOk`. Plan: docs/plans/2026-12-14-app-57-drag-to-deploy.md (Outcome). Phone test: smoke check step 3.
