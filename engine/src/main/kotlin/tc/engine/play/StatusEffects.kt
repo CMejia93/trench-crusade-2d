@@ -187,7 +187,7 @@ class EffectPops(val popMs: Long = POP_MS) {
         if (fx != null && fx.id != lastFx) {
             lastFx = fx.id
             val mo = fx.motion
-            if (mo is tc.engine.sim.Motion.Special && mo.label == "Black Heart")
+            if (mo is tc.engine.sim.Motion.Special && mo.spell == "black-heart")
                 pops += Pop(nextId++, mo.actor, "♥ Black Heart", StatusEffect.Kind.BUFF, true, fxStartMs ?: nowMs)
         }
         if (before != null) for ((id, effs) in now) {

@@ -27,7 +27,8 @@ data class KitOption(val id: String, val has: Boolean, val allowed: Boolean, val
 /** BUILDER-7: why a piece of kit is refused: [NEVER] this model can never take it here (not in its lists, another variant's item, forbidden by the
  *  variant); [NOW] it could, but the model's kit or the rest of the warband stops it (a Bayonet without a lugged gun, a Limit reached). */
 enum class Block { NEVER, NOW }
-data class Problem(val severity: Severity, val text: String)
+/** Something [Rosters.validate] found. [budget]: it is about the warband's ducats or Glory, not about a model or its kit. */
+data class Problem(val severity: Severity, val text: String, val budget: Boolean = false)
 
 object Rosters {
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = false }
@@ -406,7 +407,7 @@ object Rosters {
     private fun norm(t: String) = t.replace(Regex("[0-9]+"), "#")
     /** Budget and Glory are the warband's business, not a reason to hide a piece of kit. */
     private fun kitErrors(data: GameData, r: Roster): Map<String, String> =
-        validate(data, r).filter { it.severity == Severity.ERROR && !it.text.startsWith("Over budget") && !it.text.startsWith("Over Glory budget") }.associate { norm(it.text) to it.text }
+        validate(data, r).filter { it.severity == Severity.ERROR && !it.budget }.associate { norm(it.text) to it.text }
 
     /**
      * What the Builder may list for the model `key` of roster `r` (`r.models` holds it at least once; one copy is the one being edited): every candidate the
@@ -541,7 +542,7 @@ object Rosters {
     /** Warband-building checks that the data can express. Errors make the warband illegal; warnings are worth a look. */
     fun validate(data: GameData, r: Roster): List<Problem> {
         val out = ArrayList<Problem>()
-        fun err(t: String) { out += Problem(Severity.ERROR, t) }
+        fun err(t: String, budget: Boolean = false) { out += Problem(Severity.ERROR, t, budget) }
         fun warn(t: String) { out += Problem(Severity.WARNING, t) }
         val bad = unknown(data, r.models)
         if (bad.isNotEmpty()) { err("Unknown models: ${bad.joinToString()}"); return out }
@@ -552,11 +553,11 @@ object Rosters {
         if (entries.map { it.faction }.distinct().size > 1) err("A warband cannot mix factions (${entries.map { it.faction }.distinct().joinToString()})")
         val total = cost(data, r)
         val budget = r.budget + (v0?.budgetAdjust ?: 0)
-        if (total > budget) err("Over budget: $total of $budget ducats" + if (v0 != null && v0.budgetAdjust != 0) " (${v0.name} has ${-v0.budgetAdjust} fewer than the game size)" else "")
+        if (total > budget) err("Over budget: $total of $budget ducats" + if (v0 != null && v0.budgetAdjust != 0) " (${v0.name} has ${-v0.budgetAdjust} fewer than the game size)" else "", budget = true)
 
         val gloryUsed = gloryCost(data, r)
         val gloryAllowed = r.glory + (v0?.gloryBonus ?: 0)
-        if (gloryUsed > gloryAllowed) err("Over Glory budget: $gloryUsed of $gloryAllowed ☼")
+        if (gloryUsed > gloryAllowed) err("Over Glory budget: $gloryUsed of $gloryAllowed ☼", budget = true)
         // 0-1 / 0-3 limits per entry
         val variant = Variants.byId(r.variant)
         if (r.variant != null && variant == null) err("Unknown warband variant '${r.variant}'")

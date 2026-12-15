@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
         Settings.load(this)
         if (!Holder.defaultsApplied) { Settings.applyDefaultsToSetup(); Holder.defaultsApplied = true }
         setContent {
-            TcTheme {
+            CompositionLocalProvider(LocalLang provides Settings.lang) { TcTheme {
                 Surface(Modifier.fillMaxSize(), color = P.bg) {
                     var screen by remember { mutableStateOf(if (Holder.session != null) "play" else "menu") }
                     var session by remember { mutableStateOf(Holder.session) }
@@ -134,7 +134,7 @@ class MainActivity : ComponentActivity() {
                         }) { n -> Holder.session = n; session = n }
                     }
                 }
-            }
+            } }
         }
     }
 

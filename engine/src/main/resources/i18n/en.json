@@ -1,0 +1,6 @@
+{
+ "ui.builder.notNow": "Not available now",
+ "ui.options.language.auto": "Automatic",
+ "ui.options.language.note": "Automatic: the phone's language. Game terms and names stay in English, as in the rulebook. Spanish is still being written: what is not translated yet shows in English.",
+ "ui.options.language.title": "Language"
+}

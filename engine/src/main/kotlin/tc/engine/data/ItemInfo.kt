@@ -11,6 +11,9 @@ internal val InfoJson = Json { ignoreUnknownKeys = true }
 @Serializable data class ItemText(val keywords: List<String> = emptyList(), val lore: String = "", val rules: List<InfoRule> = emptyList())
 @Serializable private data class InfoFile(val rulesVersion: String, val items: Map<String, ItemText>)
 
+/** A row of the info panel; [lore] marks the flavour text, printed in italics. */
+data class InfoLine(val label: String, val value: String, val lore: Boolean = false)
+
 /** The info panel for a weapon, armour, shield or equipment item: stats from the data, rules text and lore from the books. */
 object ItemInfo {
     private val texts: Map<String, ItemText> by lazy {
@@ -23,7 +26,7 @@ object ItemInfo {
     private fun pretty(t: String) = t.lowercase().split(' ').joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
 
     /** Label/value rows of the panel, in display order. Rows with nothing to say are left out. */
-    fun rows(data: GameData, id: String): List<Pair<String, String>> {
+    fun rows(data: GameData, id: String): List<InfoLine> {
         val w = data.weapons[id]; val r = data.rules[id]
         val tags = w?.tags ?: r?.tags ?: return emptyList()
         val info = texts[id]
@@ -61,8 +64,8 @@ object ItemInfo {
         if (req.isNotEmpty()) out += "Only for" to req
         if (info != null && info.rules.isNotEmpty()) out += "Rules" to info.rules.joinToString("\n") { "${it.name}: ${it.text}" }
         if ("UNMODELED" in tags) out += "Simulator" to "This item's effect is not simulated"
-        if (info != null && info.lore.isNotBlank()) out += "Lore" to info.lore
-        return out
+        val lines = out.map { (label, value) -> InfoLine(label, value) }
+        return if (info != null && info.lore.isNotBlank()) lines + InfoLine("Lore", info.lore, lore = true) else lines
     }
 }
 
@@ -121,6 +124,8 @@ object RuleInfo {
         if (raw == null) emptyMap() else InfoJson.decodeFromString(RuleInfoFile.serializer(), raw).items
     }
     fun text(id: String): String? = texts[id]?.text?.takeIf { it.isNotBlank() }
+    /** The English text whatever the language in use: the only one code may search (APP-64). */
+    fun bookText(id: String): String? = texts[id]?.text
     /** The name the book gives the rule when it differs from the data's (e.g. "Strong in Faith"). */
     fun name(id: String): String? = texts[id]?.name
 }

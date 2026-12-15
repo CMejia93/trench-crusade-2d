@@ -314,12 +314,16 @@ fun GameState.mercurialOptions(t: ModelState): List<Mercurial> {
  */
 fun GameState.borrowableWeapons(t: ModelState): List<WeaponDef> = meleeWeapons(t).filter { "ABILITY-ATTACK" !in it.tags && it.id != "de-coronate" }
 /** The AI's pick for the Mercurial Blade: the keyword that does most (Ignore Armour, Deadly, injury dice, injury modifier...). */
-fun GameState.autoMercurial(options: List<String>): Int {
-    fun score(l: String): Int = when {
-        "Ignore Armour" in l -> 100; "Deadly" in l -> 90
-        "Injury Dice" in l -> 30 * (Regex("\\+(\\d+)").find(l.substringAfter(": "))?.groupValues?.get(1)?.toInt() ?: 1)
-        "Injury Modifier" in l -> 18 * (Regex("\\+(\\d+)").find(l.substringAfter(": "))?.groupValues?.get(1)?.toInt() ?: 1)
-        "Fire" in l -> 12; "Shrapnel" in l -> 10; "Critical" in l -> 8; "Dice" in l -> 14; else -> 1
+fun GameState.autoMercurial(options: List<GameState.Mercurial>): Int {
+    fun score(o: GameState.Mercurial): Int = o.effects.firstOrNull { it.stat != tc.engine.data.Stat.CRIT_BONUS }.let { e ->
+        when (e?.stat) {
+            tc.engine.data.Stat.IGNORE_ARMOUR -> 100
+            tc.engine.data.Stat.DEADLY -> 90
+            tc.engine.data.Stat.INJ_DICE -> 30 * maxOf(1, e.amount)
+            tc.engine.data.Stat.INJ_MOD -> 18 * maxOf(1, e.amount)
+            tc.engine.data.Stat.HIT_DICE -> 14
+            else -> if ("FIRE" in o.tags) 12 else if ("SHRAPNEL" in o.tags) 10 else if ("CRITICAL" in o.tags) 8 else 1
+        }
     }
     return options.indices.maxByOrNull { score(options[it]) } ?: -1
 }

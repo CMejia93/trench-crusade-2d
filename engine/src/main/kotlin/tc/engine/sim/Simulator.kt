@@ -57,6 +57,8 @@ class GameResult(
     val outOfAction: Array<BooleanArray>, val kills: Array<IntArray>, val valueTaken: Array<IntArray>,
     /** BUILDER-16: per warband, Sin Markers gained and lost by its models (and spent from its Altars of Torment) and Goetic Spells cast over the game (TemplateSynergyTest). */
     val sinGained: IntArray = IntArray(2), val sinLost: IntArray = IntArray(2), val spellsCast: IntArray = IntArray(2),
+    /** The side that fled (0 or 1), or -1. */
+    val fledSide: Int = -1,
 )
 
 object Simulator {
@@ -120,7 +122,7 @@ object Simulator {
             state.winner, state.turn, state.endReason,
             IntArray(2) { state.score(it) }, IntArray(2) { state.livingCount(it) }, state.vp.copyOf(), ooa, kills, vt,
             IntArray(2) { s -> state.models.filter { it.side == s }.sumOf { it.sinGained } }, IntArray(2) { s -> state.models.filter { it.side == s }.sumOf { it.sinLost } + state.altars.filter { it.owner == s }.sumOf { it.spent } },
-            IntArray(2) { s -> state.models.filter { it.side == s }.sumOf { it.casts } },
+            IntArray(2) { s -> state.models.filter { it.side == s }.sumOf { it.casts } }, state.fledSide,
         )
     }
 
@@ -167,7 +169,7 @@ class BatchResult(
             val wins = IntArray(2); var draws = 0; val fled = IntArray(2)
             for (r in rs) {
                 if (r.winner < 0) draws++ else wins[r.winner]++
-                if (r.reason.endsWith("flees")) fled[if (r.reason.contains("side A")) 0 else 1]++
+                if (r.fledSide >= 0) fled[r.fledSide]++
             }
             val wbs = listOf(a, b)
             fun avg(f: (GameResult, Int) -> Double) = DoubleArray(2) { s -> rs.sumOf { f(it, s) } / n }

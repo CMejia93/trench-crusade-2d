@@ -106,7 +106,8 @@ fun GameState.actionChance(m: ModelState, r: ActionRoll): Double {
  */
 fun GameState.notSimulatedRolls(m: ModelState): List<Pair<String, String>> = m.def.abilities.mapNotNull { id ->
     val text = tc.engine.data.RuleInfo.text(id) ?: return@mapNotNull null
-    if ("Not simulated" in text && "Success Roll" in text) (tc.engine.data.RuleInfo.name(id) ?: data.rules[id]?.name ?: id) to text else null
+    val book = tc.engine.data.RuleInfo.bookText(id).orEmpty()
+    if ("Not simulated" in book && "Success Roll" in book) (tc.engine.data.RuleInfo.name(id) ?: data.rules[id]?.name ?: id) to text else null
 }
 
 /** The success test a special ACTION asks for, as (name, chance), or null if it needs none. */
@@ -445,10 +446,10 @@ fun GameState.attackKind(a: ModelState, w: WeaponDef): String {
 /** The Keywords of the attack that matter to the roll or the injury: the weapon's own, plus ARMOUR PIERCING / IGNORE ARMOUR when the resolver applied them. */
 fun attackKeywords(w: WeaponDef, r: tc.engine.rules.ResolvedAttack): List<String> {
     val own = w.tags.filter { ':' !in it && it !in QUIET_TAGS }
-    val armour = r.lines.filter { it.phase == tc.engine.rules.Phase.ARMOUR }.map { it.line.label }
+    val armour = r.lines.mapNotNull { it.line.mark }
     return (own + listOfNotNull(
-        "IGNORE ARMOUR".takeIf { armour.any { l -> l.startsWith("IGNORE ARMOUR") } },
-        "ARMOUR PIERCING".takeIf { armour.any { l -> l.startsWith("ARMOUR PIERCING") } },
+        "IGNORE ARMOUR".takeIf { tc.engine.rules.LineMark.IGNORE_ARMOUR in armour },
+        "ARMOUR PIERCING".takeIf { tc.engine.rules.LineMark.ARMOUR_PIERCING in armour },
         "CRITICAL".takeIf { r.spec.critBonus > 1 && "CRITICAL" !in own },
     )).distinct()
 }

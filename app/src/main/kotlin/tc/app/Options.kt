@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import tc.engine.i18n.Tr
 import tc.engine.play.SufferingMode
 import tc.engine.play.WrapMode
 
@@ -57,6 +58,7 @@ private fun ChoiceRow(title: String, note: String, content: @Composable RowScope
 @Composable
 fun OptionsScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
+    var language by remember { mutableStateOf(Settings.language) }
     var pace by remember { mutableStateOf(Settings.pace) }
     var endPause by remember { mutableStateOf(Settings.endPauseMs) }
     var ask by remember { mutableStateOf(Settings.askBlessing) }
@@ -88,6 +90,13 @@ fun OptionsScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = onBack) { Text("< Menu") }
         Text("Options", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+
+        Section(Tr.t("ui.options.language.title")) {
+            ChoiceRow(Tr.t("ui.options.language.title"), Tr.t("ui.options.language.note")) {
+                // each language in its own words, so either can be found from the other
+                listOf(Tr.t("ui.options.language.auto") to "auto", "English" to "en", "Español" to "es").forEach { (l, v) -> Chip(l, language == v, { language = v; Settings.setLanguage(v) }) }
+            }
+        }
 
         Section("In a match") {
             ChoiceRow("Animation speed", "How long moves, attacks and the opponent's actions are shown. You can still change it during a match.") {
@@ -150,7 +159,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             }
             TacticalButton("Reset all options", {
                 Settings.resetAll(ctx)
-                pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons; hud = Settings.hudLayout
+                language = Settings.language; pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons; hud = Settings.hudLayout
                 awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
                 style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
             }, Modifier.fillMaxWidth(), filled = false)

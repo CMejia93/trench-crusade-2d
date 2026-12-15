@@ -516,7 +516,7 @@ internal fun GameState.forcedBloodSpend(a: ModelState, t: ModelState, cap: Int):
 internal fun GameState.resolveAttack(a: ModelState, w: WeaponDef, t: ModelState, rng: Rng, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, skipHit: Boolean = false, forceCrit: Boolean = false): Boolean {
     if (w.id != "lying-knife" || shielding || mercurial != null || t.side == a.side) return resolveAttackCore(a, w, t, rng, dive, skipHit, forceCrit)
     val opts = mercurialOptions(t)
-    val i = if (opts.isEmpty()) -1 else (choosers[a.side]?.mercurialBlade(this, a, t, opts.map { it.label }) ?: autoMercurial(opts.map { it.label })).coerceIn(-1, opts.size - 1)
+    val i = if (opts.isEmpty()) -1 else (choosers[a.side]?.mercurialBlade(this, a, t, opts.map { it.label }) ?: autoMercurial(opts)).coerceIn(-1, opts.size - 1)
     if (i < 0) return resolveAttackCore(a, w, t, rng, dive, skipHit, forceCrit)
     val pick = opts[i]
     note("  Mercurial Blade: ${name(a)}'s Lying Knife borrows ${pick.label} from ${name(t)}")

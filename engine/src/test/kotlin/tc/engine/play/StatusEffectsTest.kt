@@ -70,7 +70,7 @@ class StatusEffectsTest {
         val pops = EffectPops()
         val v = view(listOf(mv(1)))
         pops.see(v, nowMs = 0)
-        val cast = Fx(7, Motion.Special(1, "Black Heart"), 800, byAi = true, text = "")
+        val cast = Fx(7, Motion.Special(1, "Black Heart", spell = "black-heart"), 800, byAi = true, text = "")
         pops.see(v, cast, fxStartMs = 100, nowMs = 100)
         pops.see(v, cast, fxStartMs = 100, nowMs = 120)
         val live = pops.live(150)

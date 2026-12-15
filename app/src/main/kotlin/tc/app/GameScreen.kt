@@ -560,7 +560,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     // a spell or ACTION that makes an attack (Burning Inferno, Fool's Reward, Hellfire Spit, Light of Samael, a Slavemaster command)
                     armedCast?.let { c ->
                         val open = Modifier.clickable { if (c.explain.isNotEmpty()) explainItems = c.explain }
-                        if (c.stats != null) OddsBar(tc.engine.play.Option(c.action, c.label, null, c.action.targetId.takeIf { it >= 0 }, c.label.substringBefore(':'), stats = c.stats), view, open)
+                        if (c.stats != null) OddsBar(tc.engine.play.Option(c.action, c.label, null, c.action.targetId.takeIf { it >= 0 }, spellName(c.action.spell), stats = c.stats), view, open)
                     }
                     armedArea?.let { a -> AreaBar(a, view, Modifier.clickable { explainItems = if (pointAim != null) listOf(a.explain) else armedOption?.explain ?: armedCast?.explain ?: listOf(a.explain) }) }
                     if (coverNote != null && !acting) Pill(coverNote, P.gold)

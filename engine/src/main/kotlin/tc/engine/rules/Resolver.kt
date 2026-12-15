@@ -78,8 +78,8 @@ object Resolver {
         val ranged = weapon.kind == WeaponKind.RANGED
         val log = mutableListOf<String>()
         val lines = mutableListOf<CalcLine>()
-        fun add(phase: Phase, label: String, source: String, amount: Int?, kind: Kind, text: String? = null) {
-            lines += CalcLine(phase, ExplainLine(label, source, amount, kind))
+        fun add(phase: Phase, label: String, source: String, amount: Int?, kind: Kind, text: String? = null, mark: LineMark? = null) {
+            lines += CalcLine(phase, ExplainLine(label, source, amount, kind, mark))
             if (text != null) log += text
         }
 
@@ -148,7 +148,7 @@ object Resolver {
         // Cover (ranged) and Defended Obstacle (melee) are the same -1 DICE for a target in cover from the attacker (rulebook p.21); IGNORE COVER lifts the ranged one.
         val coverName = if (ranged) "Target in cover" else "Defended Obstacle (target in cover)"
         if (ctx.targetInCover && !(ranged && has(Stat.IGNORE_COVER))) { hit += rangeCover; add(Phase.HIT, "$coverName$inv", "", rangeCover, Kind.DICE, "${signed(rangeCover)} HIT_DICE (${coverName.replaceFirstChar { it.lowercase() }}${if (inverted) ", Unnatural Inversion" else ""})") }
-        else if (ranged && ctx.targetInCover) add(Phase.HIT, "Cover ignored", src(Stat.IGNORE_COVER), null, Kind.INFO)
+        else if (ranged && ctx.targetInCover) add(Phase.HIT, "Cover ignored", src(Stat.IGNORE_COVER), null, Kind.INFO, mark = LineMark.COVER_IGNORED)
         if (ctx.hitAdjust != 0) {
             hit += ctx.hitAdjust
             if (ctx.hitParts.isNotEmpty() && ctx.hitParts.sumOf { it.second } == ctx.hitAdjust)
@@ -183,14 +183,14 @@ object Resolver {
         if (armour > 0) log += "armour $armour (${defender.name})"
         if (ctx.armourNegated && armour > 0) { armour = 0; add(Phase.ARMOUR, "Armour negated", "Penetrating Gaze", null, Kind.INFO, "Penetrating Gaze: armour negated") }
         val impervious = sum(Stat.IMPERVIOUS_ARMOUR)
-        if (has(Stat.IGNORE_ARMOUR) || ctx.forceIgnoreArmour) { armour = 0; add(Phase.ARMOUR, "IGNORE ARMOUR: the target's armour counts as 0", src(Stat.IGNORE_ARMOUR), null, Kind.INFO, "IGNORE ARMOUR: armour 0") }
-        else if (has(Stat.ARMOUR_PIERCING) || ctx.forceArmourPiercing) { armour = maxOf(0, armour - 1); add(Phase.ARMOUR, "ARMOUR PIERCING: armour reduced by 1 (now $armour)", src(Stat.ARMOUR_PIERCING), null, Kind.INFO, "ARMOUR PIERCING: armour $armour") }
+        if (has(Stat.IGNORE_ARMOUR) || ctx.forceIgnoreArmour) { armour = 0; add(Phase.ARMOUR, "IGNORE ARMOUR: the target's armour counts as 0", src(Stat.IGNORE_ARMOUR), null, Kind.INFO, "IGNORE ARMOUR: armour 0", LineMark.IGNORE_ARMOUR) }
+        else if (has(Stat.ARMOUR_PIERCING) || ctx.forceArmourPiercing) { armour = maxOf(0, armour - 1); add(Phase.ARMOUR, "ARMOUR PIERCING: armour reduced by 1 (now $armour)", src(Stat.ARMOUR_PIERCING), null, Kind.INFO, "ARMOUR PIERCING: armour $armour", LineMark.ARMOUR_PIERCING) }
         if (impervious > 0) { armour += impervious; add(Phase.ARMOUR, "IMPERVIOUS armour (not reduced by IGNORE ARMOUR or ARMOUR PIERCING)", src(Stat.IMPERVIOUS_ARMOUR), -impervious, Kind.MOD, "IMPERVIOUS armour $impervious (not reduced)") }
 
         note(Stat.INJ_MOD)
         val rawMod = sum(Stat.INJ_MOD) - armour
         val injMod = maxOf(rawMod, -ARMOUR_CAP)
-        if (injMod != rawMod) add(Phase.ARMOUR, "Cap: the injury modifier can never be worse than -$ARMOUR_CAP (it was $rawMod)", "", null, Kind.INFO, "injury modifier capped at -$ARMOUR_CAP (was $rawMod)")
+        if (injMod != rawMod) add(Phase.ARMOUR, "Cap: the injury modifier can never be worse than -$ARMOUR_CAP (it was $rawMod)", "", null, Kind.INFO, "injury modifier capped at -$ARMOUR_CAP (was $rawMod)", LineMark.ARMOUR_CAP)
 
         note(Stat.CRIT_BONUS)
         val crit = 1 + sum(Stat.CRIT_BONUS)

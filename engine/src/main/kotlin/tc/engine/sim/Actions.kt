@@ -44,10 +44,10 @@ sealed interface Motion {
     /** A model moved along `path` (its first cell is where it started). `kind` is move, dash, charge or retreat. */
     data class Travel(override val actor: Int, val path: List<Pos>, val kind: String) : Motion
     /**
-     * An attack. `result` is MISS, NO EFFECT, MINOR HIT, DOWN or OUT OF ACTION; `before` is the target's status before it. `landedAt` is where a
+     * An attack. `result` is MISS, NO EFFECT, MINOR HIT, DOWN or OUT OF ACTION, an id that is never translated (APP-64: what the player reads is made from it); `before` is the target's status before it. `landedAt` is where a
      * BLAST that scattered or was aimed at a point came down (the same cell as [ShotFlight.landing]; APP-42); null: at the target, or a plain miss.
      */
     data class Strike(override val actor: Int, val target: Int, val weapon: String, val ranged: Boolean, val result: String, val before: Status, val fx: StrikeFx = StrikeFx.DEFAULT, val weaponId: String = "", val landedAt: Pos? = null) : Motion
-    /** A spell or special ACTION. */
-    data class Special(override val actor: Int, val label: String, val target: Int = -1, val fx: SpecialFx = SpecialFx.GENERIC) : Motion
+    /** A spell or special ACTION; `spell` is the rule's id when something looks for it. */
+    data class Special(override val actor: Int, val label: String, val target: Int = -1, val fx: SpecialFx = SpecialFx.GENERIC, val spell: String = "") : Motion
 }

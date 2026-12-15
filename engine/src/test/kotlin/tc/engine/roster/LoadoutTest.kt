@@ -54,14 +54,14 @@ class LoadoutTest {
 class ItemInfoTest {
     private val data = tc.engine.data.GameData.loadBundled()
     @Test fun automaticRiflePanel() {
-        val rows = tc.engine.data.ItemInfo.rows(data, "automatic-rifle").toMap()
+        val rows = tc.engine.data.ItemInfo.rows(data, "automatic-rifle").associate { it.label to it.value }
         assertEquals("24\"", rows["Range"]); assertEquals("2 Hands (Ranged)", rows["Hands"]); assertEquals("Ranged", rows["Category"])
         assertTrue(rows["Keywords"]!!.contains("Assault") && rows["Keywords"]!!.contains("Automatic 2") && rows["Keywords"]!!.contains("Bayonet Lug"))
         assertTrue(rows["Rules"]!!.startsWith("Focused Fire:")); assertTrue(rows["Lore"]!!.startsWith("A marvel"))
     }
     @Test fun everyItemHasAPanel() {
         for (id in data.weapons.keys + data.rules.keys) assertTrue(tc.engine.data.ItemInfo.rows(data, id).isNotEmpty(), id)
-        assertTrue(tc.engine.data.ItemInfo.rows(data, "trench-shield").toMap()["Category"] == "Shield")
+        assertTrue(tc.engine.data.ItemInfo.rows(data, "trench-shield").associate { it.label to it.value }["Category"] == "Shield")
     }
 }
 
@@ -107,7 +107,7 @@ class GloryItemTest {
         assertTrue(errs(10, "yoke-fiend+restraining-muzzle-glory" to 4, "praetor" to 1).any { "limit 3" in it })
         assertEquals("Trench Companion", data.rules.getValue("trench-companion").name)
         assertNull(data.rules["trench-dog"])
-        assertTrue(tc.engine.data.ItemInfo.rows(data, "trench-companion").toMap()["Rules"]!!.contains("Fireteam"))
+        assertTrue(tc.engine.data.ItemInfo.rows(data, "trench-companion").associate { it.label to it.value }["Rules"]!!.contains("Fireteam"))
     }
 }
 

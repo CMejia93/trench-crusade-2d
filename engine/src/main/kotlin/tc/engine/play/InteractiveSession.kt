@@ -45,6 +45,7 @@ import tc.engine.sim.autoBlessingRoll
 import tc.engine.sim.autoMeatShield
 import tc.engine.sim.autoFavour
 import tc.engine.sim.autoMercurial
+import tc.engine.sim.mercurialOptions
 import tc.engine.sim.autoTaedium
 import tc.engine.sim.autoUnsummon
 import tc.engine.sim.autoWrack
@@ -347,7 +348,10 @@ sealed interface Prompt {
      * SIM-15, Sarcophagus Mine: an enemy finished a move within 3" of your [bearer]. Detonate now ([foes] enemies and [friends] of yours would be hit, and
      * the bearer goes Out of Action)? [suggested] is the automatic answer. Answer with [InteractiveSession.triggerMine].
      */
-    data class SarcophagusMine(val bearer: ModelState, val foes: Int, val friends: Int, val suggested: Boolean, val what: String = "Sarcophagus Mine") : Prompt
+    data class SarcophagusMine(val bearer: ModelState, val foes: Int, val friends: Int, val suggested: Boolean, val what: String = "Sarcophagus Mine") : Prompt {
+        /** An Infernal Mine marker of [bearer] goes off, not something it carries. */
+        val infernal get() = what == tc.engine.sim.INFERNAL_MINE
+    }
     /** SIM-13, Self Sacrifice (Viscera Cannon, Black Grail p.9): 0 to [max] Blood Markers on [attacker] for as many Infection Markers on [target]. Answer with [InteractiveSession.selfSacrifice]. */
     data class SelfSacrifice(val attacker: ModelState, val target: ModelState, val max: Int, val suggested: Int) : Prompt
     /** SIM-15, Infernal Mine (Naval Raiders p.34): the bomb of [hag] landed at [at]; leave it there as a mine, or explode now on [foes] enemies and [friends] of yours? Answer with [InteractiveSession.leaveMine]. */
@@ -445,7 +449,10 @@ sealed interface Prompt {
     data class MorpheanMind(val side: Int, val enemies: List<ModelState>) : Prompt
     /** Iscariot's Rope (Sloth): your [model] is in peril. Answer with [InteractiveSession.unsummon]: true takes it Out of Action. */
     data class Unsummon(val model: ModelState) : Prompt
-    data class CastBlackHeart(val model: ModelState, val what: String, val dice: Int, val sin: Int, val chances: List<Double>) : Prompt
+    data class CastBlackHeart(val model: ModelState, val what: String, val dice: Int, val sin: Int, val chances: List<Double>) : Prompt {
+        /** The Horn of Luxuria's Black Serenade asks, not the Black Heart spell. */
+        val serenade get() = what == tc.engine.sim.BLACK_SERENADE_DASH
+    }
     /**
      * Paying [cost] Sin Markers for [what], a Goetic Spell of [caster]: they can come from any of the [holders] (friendly DEMONIC models, anywhere on the
      * table). Answer with [InteractiveSession.paySin] (how many each gives up, adding up to [cost]) or [InteractiveSession.paySinAuto].
@@ -838,14 +845,16 @@ class InteractiveSession(
         // not the opponent's turn: the prompt stays yours and the text names the rule
         val reaction = byAi && g.active?.side == humanSide && m !is tc.engine.sim.Motion.Activate
         fun nm(id: Int) = g.model(id).def.name
-        val plain = when (m) {
-            is tc.engine.sim.Motion.Activate -> "${nm(m.actor)} activates"
-            is tc.engine.sim.Motion.Travel -> "${nm(m.actor)} ${when (m.kind) { "charge" -> "charges"; "dash" -> "dashes"; "retreat" -> "retreats"; "evade" -> "evades"; else -> "moves" }} ${m.path.size - 1}\""
-            is tc.engine.sim.Motion.Strike -> "${nm(m.actor)} ${if (m.ranged) "shoots" else "strikes"} ${nm(m.target)} with ${m.weapon}: ${m.result}"
-            is tc.engine.sim.Motion.Special -> "${nm(m.actor)}: ${m.label}"
+        // what it did, without its name: the unit's own history shows only this
+        val deed = when (m) {
+            is tc.engine.sim.Motion.Activate -> "activates"
+            is tc.engine.sim.Motion.Travel -> "${when (m.kind) { "charge" -> "charges"; "dash" -> "dashes"; "retreat" -> "retreats"; "evade" -> "evades"; else -> "moves" }} ${m.path.size - 1}\""
+            is tc.engine.sim.Motion.Strike -> "${if (m.ranged) "shoots" else "strikes"} ${nm(m.target)} with ${m.weapon}: ${m.result}"
+            is tc.engine.sim.Motion.Special -> m.label
         }
+        val plain = nm(m.actor) + (if (m is tc.engine.sim.Motion.Special) ": " else " ") + deed
         val text = if (!reaction) plain else "Reaction: ${g.motionCause?.text ?: "a rule"}: $plain"
-        if (m !is tc.engine.sim.Motion.Activate) historyLog.add(HistoryEntry(g.turn, m.actor, text.substringAfter(nm(m.actor)).removePrefix(":").trim().ifEmpty { text }))
+        if (m !is tc.engine.sim.Motion.Activate) historyLog.add(HistoryEntry(g.turn, m.actor, deed.ifEmpty { text }))
         if (replaying) return
         timing?.let { if (it.toFirstMotion < 0) it.toFirstMotion = msSince(answeredAt) }
         val l = fxListener ?: return
@@ -1321,7 +1330,7 @@ class InteractiveSession(
         }
 
         override fun mercurialBlade(g: GameState, attacker: ModelState, target: ModelState, options: List<String>): Int {
-            if (!blessingPrompts) return g.autoMercurial(options)
+            if (!blessingPrompts) return g.autoMercurial(g.mercurialOptions(target))
             return ask(Prompt.MercurialBlade(attacker, target, options)) { it is Int && it in -1 until options.size } as Int
         }
 
@@ -1424,7 +1433,7 @@ class InteractiveSession(
                     r.targetHasTough && !t.toughUsed, d,
                     explain = listOf(tc.engine.rules.Explain.attack("${w.name}: ${m.def.name} → ${t.def.name}", situation, r, o).withBlood(g, m, w, t, r)) + listOfNotNull(area?.explain),
                     area = area,
-                    cover = ctx.targetInCover, coverIgnored = ctx.targetInCover && r.lines.any { it.line.label == "Cover ignored" },
+                    cover = ctx.targetInCover, coverIgnored = ctx.targetInCover && r.lines.any { it.line.mark == tc.engine.rules.LineMark.COVER_IGNORED },
                     choices = tableChoices(g, m, w, t, ctx, r),
                     autoShots = g.automaticPlan(m, w, t, ctx).map { s ->
                         fun pc(x: Double) = "${Math.round(x * 100)}%"

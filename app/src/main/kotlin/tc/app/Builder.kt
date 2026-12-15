@@ -40,6 +40,7 @@ import androidx.compose.ui.text.withStyle
 import tc.engine.roster.Loadout
 import tc.engine.roster.PowerClass
 import tc.engine.roster.Problem
+import tc.engine.i18n.Tr
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
 import tc.engine.roster.Severity
@@ -152,7 +153,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
     val offered = options.filter { it.allowed && !it.id.startsWith("dup:") }.map { it.id }
     // BUILDER-7: kit this model could take but cannot right now (its kit or the warband stops it), listed greyed with the reason
     var showBlocked by remember { mutableStateOf(Settings.showUnavailableKit) }
-    val blocked = if (showBlocked) options.filter { it.kind == tc.engine.roster.Block.NOW && !it.id.startsWith("dup:") }.associate { it.id to (it.reason ?: "Not available now") } else emptyMap()
+    val blocked = if (showBlocked) options.filter { it.kind == tc.engine.roster.Block.NOW && !it.id.startsWith("dup:") }.associate { it.id to (it.reason ?: Tr.t("ui.builder.notNow")) } else emptyMap()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // POWER rules (Goetic and variant abilities) land in the model's abilities, everything else in its weapons or gear
     fun has(id: String) = bare(id).let { b -> (b in eff.weapons || b in eff.gear || b in eff.abilities) && ('@' !in id || eff.kitSource[b] == srcOf(id)) }

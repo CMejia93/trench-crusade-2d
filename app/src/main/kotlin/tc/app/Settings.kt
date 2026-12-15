@@ -1,10 +1,20 @@
 package tc.app
 
 import android.content.Context
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import tc.engine.i18n.Lang
+import tc.engine.i18n.Tr
 import tc.engine.play.InteractiveSession
 import tc.engine.play.SufferingMode
 import tc.engine.play.WrapMode
 import tc.engine.sim.Personality
+
+/**
+ * APP-64: the language in use, provided at the root. Static on purpose: a new value recomposes everything below it, with no state lost (screen, scroll,
+ * a match). A text kept in `remember` must take it as a key.
+ */
+val LocalLang = staticCompositionLocalOf { Lang.EN }
 
 /**
  * The player's application options, kept in private preferences and cached here so any screen can read them.
@@ -13,8 +23,22 @@ import tc.engine.sim.Personality
 object Settings {
     /** The choices for [endPauseMs]: off, 0.5 s, 1 s, 2 s. */
     val END_PAUSES = listOf(0, 500, 1000, 2000)
+    val LANGUAGES = listOf("auto", "en", "es")
     private var prefs: android.content.SharedPreferences? = null
     private fun p() = prefs
+
+    /** APP-64: the language of every text: "auto" (default) follows the phone, "en" or "es" overrides it. */
+    var language = "auto"; private set
+    /** The language a [setting] gives on a phone set to [phone]: any Spanish is Spanish, anything else English. */
+    fun langOf(setting: String, phone: java.util.Locale = java.util.Locale.getDefault()): Lang = when (setting) {
+        "en" -> Lang.EN
+        "es" -> Lang.ES
+        else -> if (phone.language == "es") Lang.ES else Lang.EN
+    }
+    private val langState = mutableStateOf(Lang.EN)
+    /** The language in use, as state: the root provides it ([LocalLang]), so a change recomposes every screen. */
+    val lang: Lang get() = langState.value
+    private fun applyLanguage() { langOf(language).let { Tr.lang = it; langState.value = it } }
 
     // ----- match
     /** Animation length multiplier: 1 normal, 0.5 fast, 0 none. */
@@ -63,6 +87,7 @@ object Settings {
 
     fun load(ctx: Context) {
         val sp = ctx.getSharedPreferences("options", Context.MODE_PRIVATE); prefs = sp
+        language = sp.getString("language", "auto")?.takeIf { it in LANGUAGES } ?: "auto"; applyLanguage()
         pace = sp.getFloat("pace", 1f).toDouble()
         askBlessing = sp.getBoolean("askBlessing", true)
         chargeWrap = runCatching { WrapMode.valueOf(sp.getString("chargeWrap", "ASK") ?: "ASK") }.getOrDefault(WrapMode.ASK)
@@ -91,6 +116,7 @@ object Settings {
         quickDucats = sp.getInt("quickDucats", tc.engine.roster.Rosters.MIN_BUDGET).takeIf { it in DUCATS } ?: tc.engine.roster.Rosters.MIN_BUDGET
     }
 
+    fun setLanguage(v: String) { language = v; p()?.edit()?.putString("language", v)?.apply(); applyLanguage() }
     fun setPace(v: Double) { pace = v; p()?.edit()?.putFloat("pace", v.toFloat())?.apply() }
     fun setEndPause(ms: Int) { endPauseMs = ms; p()?.edit()?.putInt("endPauseMs", ms)?.apply() }
     fun setAskBlessing(v: Boolean) { askBlessing = v; p()?.edit()?.putBoolean("askBlessing", v)?.apply() }

@@ -60,7 +60,7 @@ fun GameState.startTurn(rng: Rng) {
             morpheanBar = pick; morpheanBarSide = 1 - initiative; initiative = 1 - initiative
         }
     }
-    note("--- Turn $turn: side ${'A' + initiative} holds initiative")
+    note("${tc.engine.play.LogText.TURN} Turn $turn: side ${'A' + initiative} holds initiative")
     goSecond = choosers[initiative]?.goFirst(this, initiative) == false
     if (goSecond) note("  Side ${'A' + initiative} lets side ${'A' + firstSide} make the first Activation")
 }
@@ -550,7 +550,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
             var bonus = dashDice(m)
             // Black Serenade (Horn of Luxuria, Lust p.27): a Lust model dashing may spend 1 Sin Marker as if casting a Goetic Spell for +1 DICE.
             if (first && sideHas(m.side, "vetiti-voluptas") && spellBlood(m.side) >= 1 && models.any { it.side == m.side && it.onTable && it.alive && "horn-of-luxuria" in it.def.gear } &&
-                (choosers[m.side]?.castBlackHeart(this, m, bonus + agile(m), true, "Black Serenade (Horn of Luxuria): RISKY DASH") ?: true) && payBlood(1, m.side, m, "Black Serenade")) {
+                (choosers[m.side]?.castBlackHeart(this, m, bonus + agile(m), true, BLACK_SERENADE_DASH) ?: true) && payBlood(1, m.side, m, "Black Serenade")) {
                 bonus += 1; note("  Black Serenade: ${name(m)} spends a Sin Marker for +1 DICE on the Dash")
             }
             // Holy Diesel Engine, Advanced Design (Saint Methodius, p.17): +2 DICE on the Dash for 1 Blood Marker on the Shrine
@@ -671,7 +671,7 @@ internal fun GameState.checkElimination() {
 private fun GameState.finish(w: Int, reason: String) {
     if (over) return
     over = true; winner = w; endReason = reason
-    note("=== Game over: ${if (w < 0) "draw" else "side ${'A' + w} wins"} ($reason)")
+    note("${tc.engine.play.LogText.GAME} Game over: ${if (w < 0) "draw" else "side ${'A' + w} wins"} ($reason)")
 }
 
 // ---------- end of turn ----------
@@ -745,7 +745,7 @@ private fun GameState.morale(rng: Rng) {
             shaken[s] = false
             if (!firstMoralePass) { firstMoralePass = true; deed(s, "Hold Your Ground") }
         }
-        else if (shaken[s]) { finish(1 - s, "side ${'A' + s} flees"); return }
+        else if (shaken[s]) { fledSide = s; finish(1 - s, "side ${'A' + s} flees"); return }
         else if (choosers[s]?.soundRetreat(this, s) == true) { finish(1 - s, "side ${'A' + s} sounds the retreat"); return }
         else shaken[s] = true
     }

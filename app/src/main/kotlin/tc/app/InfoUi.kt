@@ -27,6 +27,7 @@ import tc.engine.data.ItemInfo
 import tc.engine.rules.Explanation
 import tc.engine.rules.ExplainLine
 import tc.engine.rules.Kind
+import tc.engine.rules.SectionKind
 
 /** The info panel of a weapon, armour, shield or equipment item: the same one the warband builder shows. */
 @Composable
@@ -37,10 +38,10 @@ internal fun ItemInfoDialog(data: GameData, id: String, onClose: () -> Unit) {
         title = { Text(name.substringBefore(" ("), fontFamily = FontFamily.Serif) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ItemInfo.rows(data, id).forEach { (label, value) ->
+                ItemInfo.rows(data, id).forEach { (label, value, lore) ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(label, color = P.ash, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(76.dp))
-                        Text(value, color = P.bone, fontSize = 13.sp, fontStyle = if (label == "Lore") FontStyle.Italic else null, modifier = Modifier.weight(1f))
+                        Text(value, color = P.bone, fontSize = 13.sp, fontStyle = if (lore) FontStyle.Italic else null, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -50,13 +51,13 @@ internal fun ItemInfoDialog(data: GameData, id: String, onClose: () -> Unit) {
     )
 }
 
-private fun stripeColor(title: String): Color = when {
-    title.startsWith("1") -> P.blue
-    title.startsWith("2") -> P.crimson
-    title.startsWith("3") -> P.ash
-    title.startsWith("Result") -> P.gold
-    title.startsWith("Roll") || title.startsWith("Charge") -> P.amber
-    else -> P.hair
+private fun stripeColor(kind: SectionKind): Color = when (kind) {
+    SectionKind.HIT -> P.blue
+    SectionKind.INJURY -> P.crimson
+    SectionKind.ARMOUR -> P.ash
+    SectionKind.RESULT -> P.gold
+    SectionKind.ROLL, SectionKind.CHARGE -> P.amber
+    SectionKind.OTHER -> P.hair
 }
 
 /** A modifier as a coloured chip: a die (or number) with its sign, green when it helps the roll and red when it hurts. */
@@ -82,14 +83,14 @@ internal fun ExplanationView(e: Explanation, modifier: Modifier = Modifier) {
         e.sections.forEach { sec ->
             // a positive number helps the roll (extra dice, a higher injury total); a charge's distances have no good or bad side
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(3.dp)).background(P.iron)) {
-                Box(Modifier.width(3.dp).fillMaxHeight().background(stripeColor(sec.title)))
+                Box(Modifier.width(3.dp).fillMaxHeight().background(stripeColor(sec.kind)))
                 Column(Modifier.weight(1f).padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(sec.title, color = P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     sec.pool?.let { DicePoolRow(it) }
                     if (sec.injuryScale) InjuryScale()
                     sec.lines.forEach { l ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
-                            if (l.amount != null) Box(Modifier.widthIn(min = 52.dp)) { ModifierChip(l, if (sec.title.startsWith("Charge")) null else true) }
+                            if (l.amount != null) Box(Modifier.widthIn(min = 52.dp)) { ModifierChip(l, if (sec.kind == SectionKind.CHARGE) null else true) }
                             else Text("•", color = P.muted, fontSize = 11.sp)
                             Column(Modifier.weight(1f)) {
                                 Text(l.label, color = if (l.amount != null) P.bone else P.ash, fontSize = 11.sp)

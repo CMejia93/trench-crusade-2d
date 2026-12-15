@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tc.engine.play.InteractiveSession
+import tc.engine.play.LogText
 import tc.engine.play.ModelView
 import tc.engine.play.Option
 import tc.engine.play.OddsView
@@ -590,7 +591,7 @@ internal fun ActionBody(
         }
         is Prompt.CastBlackHeart -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val m = view.model(p.model.id)
-            val serenade = p.what.startsWith("Black Serenade")
+            val serenade = p.serenade
             Text(if (serenade) "BLACK SERENADE" else "BLACK HEART", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
@@ -968,22 +969,11 @@ internal fun Footer(
 
 // ---------------------------------------------------------------- log and units tabs
 
-private val NAME = Regex("([^#\\n]+?)#(\\d+)\\(([AB])\\)")
-
 private fun styledLine(line: String, view: ViewState): AnnotatedString = buildAnnotatedString {
-    var last = 0
-    for (m in NAME.findAll(line)) {
-        append(line.substring(last, m.range.first))
-        val mine = view.models.firstOrNull { it.id == m.groupValues[2].toInt() }?.mine
-        val raw = m.groupValues[1]
-        // the regex also swallows leading words ("goes to Brazen Bull"); keep only the trailing model name
-        val full = view.models.firstOrNull { it.id == m.groupValues[2].toInt() }?.name ?: raw
-        val idx = raw.lastIndexOf(full)
-        append(if (idx > 0) raw.substring(0, idx) else "")
-        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = if (mine == true) Color(0xFF7FB2DD) else Color(0xFFE07A7A))) { append(full) }
-        last = m.range.last + 1
+    for (s in LogText.spans(line) { id -> view.models.firstOrNull { it.id == id }?.name }) {
+        if (s.model == null) append(s.text)
+        else withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = if (view.models.firstOrNull { it.id == s.model }?.mine == true) Color(0xFF7FB2DD) else Color(0xFFE07A7A))) { append(s.text) }
     }
-    append(line.substring(last))
 }
 
 @Composable
@@ -999,14 +989,14 @@ private fun EventLog(view: ViewState, modifier: Modifier, newestLast: Boolean) {
     LazyColumn(modifier, state = state, contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items(lines.size) { i ->
             val line = lines[i]
-            if (line.startsWith("---") || line.startsWith("===")) {
+            if (LogText.kind(line) == LogText.Kind.HEADING) {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(Modifier.width(10.dp).height(1.dp).background(P.brass))
-                    Text(line.trim('-', '=', ' ').uppercase(), color = P.brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+                    Text(LogText.heading(line).uppercase(), color = P.brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                     Box(Modifier.weight(1f).height(1.dp).background(P.brass.copy(alpha = 0.5f)))
                 }
             } else {
-                Text(styledLine(line, view), color = if (line.startsWith("  ")) P.ash else P.bone, fontSize = 12.sp)
+                Text(styledLine(line, view), color = if (LogText.kind(line) == LogText.Kind.DETAIL) P.ash else P.bone, fontSize = 12.sp)
             }
         }
     }
@@ -1238,7 +1228,7 @@ private fun BlessingSetAside(markers: Int, chosen: Int, onPick: (Int) -> Unit) {
 /** Spells that are attacks aimed like a ranged attack: their targets are marked on the map and shown with range and the chance to hit. */
 private val ATTACK_SPELLS = setOf("burning-inferno", "necrotic-gaze", "light-of-samael", "fools-reward", "hellfire-spit")
 
-private fun spellName(spell: String): String =
+internal fun spellName(spell: String): String =
     (Holder.data.rules[spell]?.name ?: spell.split('-').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }).substringBefore(" (")
 
 @Composable
@@ -1302,6 +1292,7 @@ private fun CastFlow(
     if (target != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TokenBadge(target.glyph.toString(), target.mine, 24.dp, dim = target.down)
         Text(prices.firstOrNull()?.label ?: target.name, color = P.bone, fontSize = 12.sp, modifier = Modifier.weight(1f))
+    // a label "Spell: what it does" says more than the spell's name; the colon is there in every language (docs/i18n-glossary-es.md)
     } else if (prices.firstOrNull()?.label?.contains(':') == true || tgt.second.isNotEmpty()) Text(prices.first().label, color = P.bone, fontSize = 12.sp)
     if (prices.size > 1) Text("How many Sin Markers to spend?", color = P.ash, fontSize = 11.sp)
     for (c in prices) {
@@ -1429,7 +1420,7 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
     else if (p is Prompt.SarcophagusMine) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // SIM-15 (Heretic Legions p.14; Naval Raiders p.34), SIM-13 (Black Grail p.13)
             val bn = view.model(p.bearer.id)?.name ?: p.bearer.def.name
-            val infernal = p.what == "Infernal Mine"
+            val infernal = p.infernal
             Text(p.what.uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text("An enemy finished a move within 3\" of " + (if (infernal) "the Infernal Mine of $bn" else bn) + ". Set it off? It hits ${p.foes} enem${if (p.foes == 1) "y" else "ies"} and ${p.friends} of your models" + (if (infernal) "." else ", and $bn goes Out of Action."), color = P.bone)
             Box(Modifier.fillMaxWidth().panel(p.suggested).clickable { if (!stale()) s.triggerMine(true) }.padding(14.dp)) { Text("Detonate" + if (p.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) }

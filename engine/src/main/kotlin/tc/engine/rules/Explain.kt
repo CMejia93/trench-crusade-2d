@@ -13,8 +13,11 @@ enum class Phase { HIT, INJURY, ARMOUR, CRIT }
 /** DICE: an extra (+) or removed (-) die. MOD: a flat number added to a total. INFO: a fact with no number. */
 enum class Kind { DICE, MOD, INFO }
 
+/** A line the code looks for later, whatever its label says (APP-64: labels are translated). */
+enum class LineMark { COVER_IGNORED, IGNORE_ARMOUR, ARMOUR_PIERCING, ARMOUR_CAP }
+
 /** One line of a breakdown: what it is, where it comes from, how much it changes the roll. */
-data class ExplainLine(val label: String, val source: String = "", val amount: Int? = null, val kind: Kind = Kind.INFO)
+data class ExplainLine(val label: String, val source: String = "", val amount: Int? = null, val kind: Kind = Kind.INFO, val mark: LineMark? = null)
 
 data class CalcLine(val phase: Phase, val line: ExplainLine)
 
@@ -30,6 +33,9 @@ enum class Tone { GOOD, STRONG, WARN, BAD, MISS }
 /** One outcome with its chance, drawn as a bar. */
 data class ExplainBar(val label: String, val p: Double, val tone: Tone)
 
+/** What a step is about: the UI colours it by this, not by its title (APP-64: titles are translated). */
+enum class SectionKind { HIT, INJURY, ARMOUR, RESULT, ROLL, CHARGE, OTHER }
+
 /**
  * A step of the calculation (to hit, injury, ...): the lines that make it up and what comes out of it.
  * `pool` draws the dice rolled, `bars` the chances of each outcome, `injuryScale` the Injury Roll result table.
@@ -37,6 +43,7 @@ data class ExplainBar(val label: String, val p: Double, val tone: Tone)
 data class ExplainSection(
     val title: String, val lines: List<ExplainLine>, val result: String? = null,
     val pool: DicePool? = null, val bars: List<ExplainBar> = emptyList(), val injuryScale: Boolean = false,
+    val kind: SectionKind = SectionKind.OTHER,
 )
 
 /** How one chance was worked out. `headline` is the number the player sees on the map. */
@@ -78,7 +85,7 @@ object Explain {
         val hit = ArrayList<ExplainLine>()
         if (s.autoHit) {
             hit += hitLines.filter { it.kind == Kind.INFO }
-            sections += ExplainSection("1 · To hit", hit, "No Success Roll: the attack always hits (and cannot be a critical).")
+            sections += ExplainSection("1 · To hit", hit, "No Success Roll: the attack always hits (and cannot be a critical).", kind = SectionKind.HIT)
         } else {
             hit += ExplainLine("Success Roll: start from 2 dice (2D6)", "", null, Kind.INFO)
             hit += hitLines
@@ -89,7 +96,7 @@ object Explain {
             sections += ExplainSection("1 · To hit", hit,
                 "Net ${signed(s.hitNet).let { if (s.hitNet == 0) "0" else it }} → hit ${pc(p.getValue(RollResult.SUCCESS) + p.getValue(RollResult.CRITICAL))} (critical ${pc(p.getValue(RollResult.CRITICAL))})",
                 pool = DicePool(2, s.hitNet),
-                bars = listOf(ExplainBar("Miss", 1.0 - pHitOnly - pCrit, Tone.MISS), ExplainBar("Hit", pHitOnly, Tone.GOOD), ExplainBar("Critical", pCrit, Tone.STRONG)))
+                bars = listOf(ExplainBar("Miss", 1.0 - pHitOnly - pCrit, Tone.MISS), ExplainBar("Hit", pHitOnly, Tone.GOOD), ExplainBar("Critical", pCrit, Tone.STRONG)), kind = SectionKind.HIT)
         }
 
         // ---- injury dice
@@ -105,7 +112,7 @@ object Explain {
             inj += ExplainLine("On a critical hit: +${s.critBonus} injury ${if (s.critBonus == 1) "die" else "dice"}", "", null, Kind.INFO)
             inj += critLines
         }
-        sections += ExplainSection("2 · Injury dice", inj, "Net ${if (s.injDice == 0) "0" else signed(s.injDice)} injury dice", pool = DicePool(base, s.injDice))
+        sections += ExplainSection("2 · Injury dice", inj, "Net ${if (s.injDice == 0) "0" else signed(s.injDice)} injury dice", pool = DicePool(base, s.injDice), kind = SectionKind.INJURY)
 
         // ---- armour and modifier
         val arm = ArrayList<ExplainLine>()
@@ -114,8 +121,8 @@ object Explain {
         val tough = r.targetHasTough
         arm += ExplainLine("Injury total = dice total ${signed(s.injMod).let { if (s.injMod == 0) "+0" else it }}", "", null, Kind.INFO)
         arm += ExplainLine("Total 2-6 Minor Hit (Blood Marker) · 7-8 Down · 9+ Out of Action · 1 or less no effect", "", null, Kind.INFO)
-        if (modLines.isEmpty() && arm.none { it.kind == Kind.INFO && "Cap" in it.label }) arm.add(0, ExplainLine("No armour or modifiers apply", "", null, Kind.INFO))
-        sections += ExplainSection("3 · Armour and modifier", arm, "Injury modifier ${if (s.injMod == 0) "0" else signed(s.injMod)}", injuryScale = true)
+        if (modLines.isEmpty() && arm.none { it.mark == LineMark.ARMOUR_CAP }) arm.add(0, ExplainLine("No armour or modifiers apply", "", null, Kind.INFO))
+        sections += ExplainSection("3 · Armour and modifier", arm, "Injury modifier ${if (s.injMod == 0) "0" else signed(s.injMod)}", injuryScale = true, kind = SectionKind.ARMOUR)
 
         // ---- result
         val res = ArrayList<ExplainLine>()
@@ -130,7 +137,7 @@ object Explain {
         if (tough) res += ExplainLine("The target is TOUGH: its first Out of Action becomes Down (not included above)", "", null, Kind.INFO)
         sections += ExplainSection("Result", res, bars = listOf(
             ExplainBar("Hit", o.pHit.toDouble(), Tone.GOOD), ExplainBar("Wound", o.pWound.toDouble(), Tone.WARN),
-            ExplainBar("Down or worse", o.pDownOrWorse.toDouble(), Tone.BAD), ExplainBar("Out of Action", o.pOutOfAction.toDouble(), Tone.STRONG)))
+            ExplainBar("Down or worse", o.pDownOrWorse.toDouble(), Tone.BAD), ExplainBar("Out of Action", o.pOutOfAction.toDouble(), Tone.STRONG)), kind = SectionKind.RESULT)
         return Explanation(title, "${pct(o.pHit.toDouble())} hit · ${pct(o.pWound.toDouble())} wound", sections)
     }
 
@@ -138,7 +145,7 @@ object Explain {
     fun test(title: String, what: String, dice: List<ExplainLine>, net: Int, passes: Double, auto: String? = null): Explanation {
         val sections = ArrayList<ExplainSection>()
         sections += ExplainSection("What it is", listOf(ExplainLine(what)))
-        if (auto != null) sections += ExplainSection("Roll", listOf(ExplainLine(auto)), "Always succeeds")
+        if (auto != null) sections += ExplainSection("Roll", listOf(ExplainLine(auto)), "Always succeeds", kind = SectionKind.ROLL)
         else {
             val lines = ArrayList<ExplainLine>()
             lines += ExplainLine("Success Roll: start from 2 dice (2D6)")
@@ -146,7 +153,7 @@ object Explain {
             cancelLine(dice, net)?.let { lines += it }
             lines += ExplainLine("${rollText(net)}; 7 or more succeeds (a critical is not needed)")
             sections += ExplainSection("Roll", lines, "Net ${if (net == 0) "0" else signed(net)} → ${pct(passes)} to pass", pool = DicePool(2, net),
-                bars = listOf(ExplainBar("Pass", passes, Tone.GOOD), ExplainBar("Fail", 1.0 - passes, Tone.MISS)))
+                bars = listOf(ExplainBar("Pass", passes, Tone.GOOD), ExplainBar("Fail", 1.0 - passes, Tone.MISS)), kind = SectionKind.ROLL)
         }
         return Explanation(title, pct(passes), sections)
     }
@@ -163,6 +170,6 @@ object Explain {
         val ch = if (outcomes == 0) 0.0 else reaching.toDouble() / outcomes
         return Explanation(title, pct(ch), listOf(ExplainSection("Charge Bonus", lines,
             if (extra == 0 && !halved) "Movement alone is enough: no bonus needed" else "$reaching of $outcomes bonus outcomes reach the target → ${pct(ch)}",
-            bars = listOf(ExplainBar("Reaches the target", ch, Tone.GOOD), ExplainBar("Falls short", 1.0 - ch, Tone.MISS)))))
+            bars = listOf(ExplainBar("Reaches the target", ch, Tone.GOOD), ExplainBar("Falls short", 1.0 - ch, Tone.MISS)), kind = SectionKind.CHARGE)))
     }
 }

@@ -11,6 +11,10 @@ import tc.engine.sim.GameState.Mine
 
 // GameState, part: special ACTIONs and spells (what a model may cast or use, their labels and costs, Undo Creation pieces, Rend the World, Lotus Eater, doSpecial and doCast). See docs/agent-reference.md, "sim/ file layout".
 
+/** The `what` of two choices the player's prompt words its own way: ids, never translated (APP-64). */
+const val BLACK_SERENADE_DASH = "Black Serenade (Horn of Luxuria): RISKY DASH"
+const val INFERNAL_MINE = "Infernal Mine"
+
 // ---------- Cast Spell ACTION ----------
 /** Spells that need a Cast Spell ACTION, with the Blood Marker costs the caster may choose from. */
 private val castCosts = mapOf(
@@ -371,7 +375,7 @@ internal fun GameState.blastWatch(stood: List<Pos>, rng: Rng) {
         if (over || enemiesOf(hag).none { moved(it) && toPoint(it, mk.pos) <= 3.0 + Geometry.EPS }) continue
         val victims = blastHits(mk.pos, 3, hag).map { it.first }
         val foes = victims.count { it.side != hag.side }; val friends = victims.size - foes
-        if (choosers[hag.side]?.sarcophagusTrigger(this, hag, foes, friends, "Infernal Mine") ?: (foes > friends)) detonateInfernal(mk, rng)
+        if (choosers[hag.side]?.sarcophagusTrigger(this, hag, foes, friends, INFERNAL_MINE) ?: (foes > friends)) detonateInfernal(mk, rng)
     }
 }
 

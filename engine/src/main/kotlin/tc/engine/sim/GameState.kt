@@ -259,7 +259,7 @@ interface BloodChooser {
     /** Holy Diesel Engine, Advanced Design (Saint Methodius): +2 DICE on [m]'s Dash roll for 1 Blood Marker on it? The default: when the roll has no DICE of its own and [m] holds fewer than 2 Blood Markers. */
     fun advancedDesign(g: GameState, m: ModelState, dice: Int): Boolean = dice <= 0 && m.blood < 2
     /** Lying Knife, Mercurial Blade: which keyword of the target's Melee Weapons to add (an index into [options]; -1 for none). */
-    fun mercurialBlade(g: GameState, attacker: ModelState, target: ModelState, options: List<String>): Int = g.autoMercurial(options)
+    fun mercurialBlade(g: GameState, attacker: ModelState, target: ModelState, options: List<String>): Int = g.autoMercurial(g.mercurialOptions(target))
     /** Wrack with Pain: (INJURY DICE added, 0 to 3, then Blood Markers next to the Altar spent for further INJURY DICE). */
     fun wrackWithPain(g: GameState, actor: ModelState, altar: GameState.Altar): Pair<Int, Int> = g.autoWrack(altar) to 0
     /**
@@ -353,6 +353,8 @@ class GameState(
     var over = false
     var winner = -1          // 0, 1, or -1 for a draw
     var endReason = ""
+    /** The side that lost by failing a Morale Check while Shaken, or -1. */
+    var fledSide = -1; internal set
     val choosers = arrayOfNulls<BloodChooser>(2)
     var active: ModelState? = null
     var act = ActivationFlags()
