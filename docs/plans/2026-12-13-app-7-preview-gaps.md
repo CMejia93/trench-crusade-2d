@@ -32,3 +32,16 @@ About 3.5-4 days in total, `[THREAD]`, can be split by gap.
 - **APP-7** [THREAD]: six gaps with an order and approach (on-Critical area for New Sensations, Slavemaster BLAST area, alternative chances
   for table choices, AUTOMATIC shot rows, scatter odds with the opponent's best direction, and choice screens for Raining Blood / Rend the
   World, both approved 2026-12-13): `docs/plans/2026-12-13-app-7-preview-gaps.md`.
+
+## Execution log (APP-7)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T04:36:31-05:00 | 2026-12-15T05:04:13-05:00 | 28m | 63e01fe | done |
+
+Started 2026-12-15T04:36:31-05:00 · Resolved 2026-12-15T05:04:13-05:00 · Elapsed 28m · Active 28m
+
+## Outcome (2026-12-15): APP-7
+- **Intent:** the two parts of the preview gaps that were left: the miss ring on the map (G1) and chance lines for Black Heart and Taedium Operandi (G6).
+- **Applied solution (63e01fe):** while a BLAST shot is armed, the map shows with dashed rings where a miss could land, beside the ground a hit covers. The target card lists the chance with Black Heart (when the model holds a Sin Marker) and with Taedium Operandi, with the note that a miss then ends the Activation.
+- **Tests:** `AreaPreviewGapsTest` (G6 rows); full run: 1661 engine tests (quick and slow) and the app tests, 0 failed.
+- **Choices made while Christian was away:** the ring is drawn on the 2D map only; the 3D view keeps the text line. **Phone test:** none.

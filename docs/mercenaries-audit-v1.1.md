@@ -11,7 +11,7 @@ Source of truth: `Mercenaries-Compendium.pdf` (V1.1, 14 pages). Rules are paraph
 - **M7** Hunger for Sin stops at 6 Sin Markers. **M8** Barbed Embrace works while the Warlock is Down. **M9** "Flaying Iron Claws" (id `flaying-iron-claws`), 2-Handed.
 - M3 is cosmetic and left as it is.
 - **Added:** Communicant Anti-Tank Hunter (5 ☼, New Antioch), Combat Biologist (3 ☼, New Antioch and Sultanate), Observer (5 ☼, New Antioch), each with its Glory price and no ducat cost.
-  - Not simulated and shown as such: the Combat Biologist's Gather Knowledge deed; the Observer's Eye of God re-rolls and Voice of God. Inflict Pain and Pain Amplifier (Vivisector), Temporal Fugue, Prize Specimens, Iron Fists, the Anti-Materiel Rifle, and the Observer's profile are simulated.
+  - Not simulated and shown as such: the Combat Biologist's Gather Knowledge deed. The Observer's Eye of God and Voice of God are simulated since SIM-12. Inflict Pain and Pain Amplifier (Vivisector), Temporal Fugue, Prize Specimens, Iron Fists, the Anti-Materiel Rifle, and the Observer's profile are simulated.
 - **Still missing:** Witchburner, Mendelist Ammo Monk, Mamluk Faris (New Antioch and Sultanate). Each needs new mechanics (Divine Judgement with no line of sight and the Found Guilty marker, shared Activations for the Ammo Monk's followers, the Automaton Destrier and Sworn Brethren fireteam). The Sister of Saint Cosmas is Pilgrims-only.
 
 ## What the compendium says in general (p.5)

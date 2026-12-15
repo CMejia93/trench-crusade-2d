@@ -89,13 +89,8 @@ Tests: `SultanateAbilityKitTest` (Keywords, three loadouts at 110 and 0-1, no ot
 Book note: the name says "Automaton" but no ARTIFICIAL Keyword is printed; the printed Keywords are followed.
 
 ## Still not simulated
-- **Killing Squad** (a free Fireteam of any two models) and **Enslaved Mind** (a Homunculus in a Fireteam with another model): the Fireteam rules exist (New Antioch) but the Sultanate builder cannot yet assign the team.
-- **Secret Paths** (arrives from a table edge from Turn 2), **Cartography & Geometry** (two models become Infiltrators), **Chemistry & Alchemy** (an Elemental Obstacle terrain piece), **Secrets of Takwin** (a hit may be passed to the Homunculus).
-- **Bow of Alamut** Temporal Slipstream (the shooter is redeployed next to the target).
-- **Defenders of the Iron Wall:** the Grand Cannon gun battery (an Armoury piece that stands on the board, Reposition! and Unstoppable Object), Anqa Guard (Pre-battle Deployment, Combat Deployment), Explosive Charges (hidden marker, detonation), the Iron Wall Kalkan's Othismos push.
+- **Defenders of the Iron Wall:** the Grand Cannon gun battery (SIM-25, finding). Everything else that was on this list is simulated since SIM-12 (fda5d0e).
 - **Weapon Collections** (one New Antioch and one Trench Pilgrims item): both armouries are in the data; since RULES-1 (2026-12-13) each piece is priced as the armoury it is taken from sells it (`id@SRC`; Martyrdom Pills from the Trench Pilgrims cost 20 ducats).
-- **School of Medicine / 'Ilm al-Mizan:** INFECTION MARKERS do not exist in the simulator.
-- **Slashing Attack's Dash retreat:** the Assassin retreats with the normal Retreat ACTION; the Dash ACTION is still refused while engaged.
 - **Enemy Hallucinogen / Secret Paths for the AI:** the AI places the Assassin like any Infiltrator.
 
 Resolved by SIM-6 (2026-12-13): the Banner of Desert Wind and the Troop Flag count as LEADER for Morale Checks. Philosophy, Poetry and Theology's second clause (a Shaken warband's Success Rolls stay normal) needs nothing: the V1.1 Rulebook has no Shaken-Risky rule (only the Quickstart has it), so rolls are never Risky for being Shaken.

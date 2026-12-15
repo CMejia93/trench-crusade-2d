@@ -55,3 +55,18 @@ Sections 1-2: half a day, `[CODE]`. Section 4: 5-7 days across factions, `[THREA
 ## Outcome (2026-12-13)
 - **SIM-6.** Intent: a Troop Flag makes its bearer a LEADER for Morale. Applied: LEADER read from Keywords or carried Equipment (Troop Flag) for Morale and AI target value; Shaken-Risky dropped (not in the V1.1 Rulebook). Commits: b406301. Left out: nothing. Phone test: SIM-6.
 Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).
+
+## Execution log (SIM-12)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T04:04:39-05:00 | 2026-12-15T05:04:13-05:00 | 1h 00m | fda5d0e | done; gun battery left as SIM-25 |
+
+Started 2026-12-15T04:04:39-05:00 · Resolved 2026-12-15T05:04:13-05:00 · Elapsed 1h 00m · Active 1h 00m
+
+## Outcome (2026-12-15): SIM-12
+- **Intent:** the rules listed in section 4 that no other item names.
+- **Applied solution (fda5d0e):** FIRETEAM: both members can be Activated at once (Rulebook p.26), asked in the app, with the switch button of Faithful Followers; Concentrated Attack now needs a hit in the same joint Activation. Observer: Eye of God, Voice of God. Sultanate: Slashing Attack by Dash, Killing Squad, Secret Paths, Temporal Slipstream, Secrets of Takwin, Cartography & Geometry, Chemistry & Alchemy (Elemental Obstacle), Enslaved Mind, Anqa Guard, Explosive Charges, Othismos, Unstoppable Object. Two general questions (pick an option, pick a cell) serve all of them in the app.
+- **Already simulated when checked:** Berserker, Loose Formation, Melt Armour, Vanguard Forces, Hallucinogen Disguise, Torture Instrument, Pain Amplifier, Temporal Fugue. No Scenario in the app makes Infiltrators deploy normally, so that Flanking case has nothing to do.
+- **Tests:** `Sim12Test`; full run: 1661 engine tests (quick and slow) and the app tests, 0 failed.
+- **Choices made while Christian was away:** a player who ends one half of a Fireteam, or runs out of ACTIONS with it, passes to the other half; a failed roll, RELOAD or injury ends both. The AI Activates a Fireteam together only when both have an enemy within 18" and neither carries a RELOAD weapon. Eye of God: the AI always re-rolls a Risky roll, and a plain roll only with +1 DICE or none. An Elemental Obstacle always stands across the table (2" by 6"). Secret Paths is used by default. An Othismos push is no retreat, so nobody strikes at the pushed model. An Anqa Guard takes 2 x 2 cells. Explosive Charges are planted on the piece nearest the middle by default and only their owner sees the mark.
+- **Left out:** the Grand Cannon gun battery (SIM-25, finding); Specialist Force and the Pride and Greed items (campaign, BUILD-1). **Phone test:** none.

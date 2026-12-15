@@ -22,10 +22,10 @@
 ## Known gaps in audited factions (rules the builder prices or validates but the simulator does not apply)
 - General: Patron Skills (Dragonslayer, Followers of Saint Patrick).
 - New Antioch: Cold Steel discount only in the warband total; Specialist Force campaign parts; Flanking ignores a Scenario that makes Infiltrators deploy normally.
-- Sultanate: Killing Squad and Enslaved Mind (Fireteam assignment), Secret Paths, Cartography, Chemistry, Takwin secrets, Bow of Alamut slipstream, Grand Cannon battery, Anqa Guard, Explosive Charges, Slashing Attack Dash retreat.
+- Sultanate: the Grand Cannon gun battery (SIM-25, finding). The rest is simulated since SIM-12.
 - Prussia: the Trench Companion export names the Hauptmann, Stosstruppen and Prussian Yeomen by their New Antioch entries (Builder, game and log use the Prussian names since BUILDER-8); incendiary price 15 now in each model's price too (BUILDER-9).
 - Trench Pilgrims: Broken on the Wheel is simulated (SIM-2 batch 6); the human player's choice screen is SIM-22 (backlog). Cavalcade: Castigator Battle Scar (campaign).
-- Court / Mercenaries: see their docs (Torture Instrument, Pain Amplifier, Temporal Fugue, Eye of God re-rolls, etc.). Commits 114-118 added nothing new to this list: every item they fixed is simulated. Ammo Monk Faithful Followers and Mamluk Faris Sworn Brethren are simulated (SIM-3).
+- Court / Mercenaries: see their docs (the Observer is simulated since SIM-12). Commits 114-118 added nothing new to this list: every item they fixed is simulated. Ammo Monk Faithful Followers and Mamluk Faris Sworn Brethren are simulated (SIM-3).
 - Pride/Greed campaign-only items.
 - Trench Pilgrims, Saint Methodius: Hallowed Anchorite (campaign), Patron (the Anchorite kit is simulated since SIM-14, 2026-12-13).
 - Procession: Broken on the Wheel as Trench Pilgrims (simulated; choice screen SIM-22, backlog).

@@ -151,3 +151,16 @@ the data: Azeb (Skirmisher), Azeb Kavass (Skirmisher), Herald of Beelzebub (and 
   numbers call for them: `docs/plans/2026-12-13-action-lag-and-off-turn-actions.md`, Part 1.
 - **SIM-16** [THREAD] (also APP): an opponent's model acts during your Activation: every off-turn motion must name the rule that allows it
   (checked by a 200-game test), the screen shows that rule instead of the AI's turn, and Christian's case is reproduced first: same plan, Part 2.
+
+## Execution log (SIM-16)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T04:36:31-05:00 | 2026-12-15T05:04:13-05:00 | 28m | 63e01fe | done |
+
+Started 2026-12-15T04:36:31-05:00 · Resolved 2026-12-15T05:04:13-05:00 · Elapsed 28m · Active 28m
+
+## Outcome (2026-12-15): SIM-16
+- **Intent:** prove that no model acts outside its Activation unless a rule lets it, and name that rule on the screen.
+- **Applied solution (63e01fe):** every movement or strike now passes one check: the model is the active one, or the code names a reason (`OffTurn`). Tests turn the check into an error. The screen starts each such event with its rule, for example "Reaction: SKIRMISHER evade".
+- **Result of the 200 games** (every faction template and every scenario, 2026-12-15): no model acted out of turn. What Christian saw was a rule-backed reaction shown without its name. The slow suite keeps 60 of those games (200 take about 10 minutes), the quick suite 8.
+- **Tests:** `OffTurnActionTest`, `ReactionFxTest`; full run: 1661 engine tests (quick and slow) and the app tests, 0 failed. **Phone test:** none.
