@@ -41,4 +41,4 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 - **APP-55b** [CODE] [Sonnet] (after APP-55; gate: only if Christian approves downloading the PDFs, which may not be committed): Library phase 4, download on demand. Plan: same file.
 
 ## Appended plans (Team account, ranked; new plans go at the end)
-(none yet)
+- **APP-64** [THREAD] [Opus] (plan 2026-12-15; gate: after L0, Christian approves `docs/i18n-glossary-es.md` before any Spanish is written): English / Spanish language option for the whole app (screens, engine text, card text); game terms and names stay English; default follows the phone; Options > Language. Phases L0 plumbing and glossary, L1 app screens, L2 engine text, L3 card text, L4 fit and phone test. Plan: `docs/plans/2026-12-15-app-64-english-spanish.md`.
