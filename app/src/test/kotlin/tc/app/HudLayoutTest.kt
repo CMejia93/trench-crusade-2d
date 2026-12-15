@@ -35,7 +35,7 @@ class HudLayoutTest {
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
-    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-rail", "hud-card", "hud-actionbar", "hud-roll")
+    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-rail", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate")
 
     /** The HUD pieces on screen now, by tag, with their bounds in the root; empty boxes (a calculation column with no bars) are left out. */
     private fun boxes(): Map<String, Rect> = tags.mapNotNull { t ->
@@ -43,17 +43,19 @@ class HudLayoutTest {
             ?.takeIf { it.width > 0f && it.height > 0f }?.let { t to it }
     }.toMap()
 
-    private fun checkNoOverlap() {
+    private fun checkNoOverlap(deploying: Boolean = false) {
         Settings.setHudLayout(true)
         val s = InteractiveSession(Holder.data, Warband("You", listOf("lieutenant", "yeoman", "yeoman", "yeoman")), Warband("AI", listOf("yuzbasi", "janissary")),
-            Scenario.I, 7L, 0, manualDeploy = false)
+            Scenario.I, 7L, 0, manualDeploy = deploying)
         s.pace = 0.0; s.endPauseMs = 0
         session = s
         s.start()
+        if (deploying) { val end = System.currentTimeMillis() + 10_000; while (s.prompt !is tc.engine.play.Prompt.Deploy && System.currentTimeMillis() < end) Thread.sleep(20) }
         rule.setContent { TcTheme { GameScreen(s, onExit = {}) } }
         rule.waitForIdle()
         val b = boxes()
         assertTrue("the ☰ row and the camera bar are on screen: $b", "hud-top" in b && "hud-camera" in b)
+        assertEquals("the prompt sheet shows for a choice (here: deployment) and only then", deploying, "hud-prompt" in b)
         val top = b.getValue("hud-top"); val camera = b.getValue("hud-camera")
         // the camera bar is at the upper left, right under the ☰ row
         assertTrue("camera bar under the ☰ row: $camera vs $top", camera.top >= top.bottom && camera.left < top.right)
@@ -68,6 +70,16 @@ class HudLayoutTest {
 
     @Test @Config(qualifiers = "w360dp-h800dp-port") fun portraitPhoneHasNoOverlaps() = checkNoOverlap()
 
+    // APP-28 H4: the prompt sheet, with a full warband on the rail
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun landscapePromptSheetHasNoOverlaps() = checkNoOverlap(deploying = true)
+
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun portraitPromptSheetHasNoOverlaps() = checkNoOverlap(deploying = true)
+
+    @Test fun everyChoiceOpensInThePromptSheetExceptTheBarTheRailAndTheEnd() {
+        assertTrue(listOf(tc.engine.play.Prompt.Starting, tc.engine.play.Prompt.Watching, tc.engine.play.Prompt.GameOver("over"), tc.engine.play.Prompt.PickModel(emptyList())).none { it.inSheet() })
+        assertTrue(listOf(tc.engine.play.Prompt.GoFirst(0, 1, 2, 3), tc.engine.play.Prompt.SoundRetreat(0), tc.engine.play.Prompt.RapidRedeploy(0), tc.engine.play.Prompt.Deploy(emptyList(), emptyMap())).all { it.inSheet() })
+    }
+
     @Test fun railStopsAboveTheTargetCard() {
         // 360 dp high, a 130 dp card 52 dp up: the card's top is at 178; the rail runs from 46 to at most 172
         val rail = HudLayout.railMaxHeight(360.dp, 130.dp)
@@ -75,6 +87,8 @@ class HudLayoutTest {
         assertTrue(HudLayout.RAIL_TOP + rail + 6.dp <= 360.dp - HudLayout.CARD_BOTTOM - 130.dp)
         // no card: the rail may run to 6 dp above the bottom edge
         assertEquals(308f, HudLayout.railMaxHeight(360.dp, null).value, 0.01f)
+        // APP-28 H4: above the prompt sheet (42% of 360 = 151.2 dp, 6 dp up, 6 dp of air)
+        assertEquals(150.8f, HudLayout.railMaxHeight(360.dp, null, HudLayout.promptHeight(true, 360.dp) + 12.dp).value, 0.01f)
         // a card taller than the screen leaves the rail one token high, never negative
         assertEquals(40f, HudLayout.railMaxHeight(360.dp, 400.dp).value, 0.01f)
     }

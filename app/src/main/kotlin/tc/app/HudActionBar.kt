@@ -43,18 +43,19 @@ internal object HudBridge {
     var cat by mutableStateOf<ActCat?>(null)
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun HudActionBar(
     p: Prompt.PickAction, view: ViewState, dashOn: Boolean, setDash: (Boolean) -> Unit,
     onCat: (ActCat) -> Unit, onMore: () -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
     /** APP-53: ⓘ opens the active model's sheet. */
     onInfo: (() -> Unit)? = null,
+    /** APP-28 H6: portrait: the buttons wrap to a second row instead of scrolling off the side. */
+    wrap: Boolean = false,
 ) {
     val shape = RoundedCornerShape(6.dp)
-    Row(
-        modifier.clip(shape).background(P.iron.copy(alpha = 0.94f), shape).border(1.dp, P.hair, shape).horizontalScroll(rememberScrollState()).padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val frame = modifier.clip(shape).background(P.iron.copy(alpha = 0.94f), shape).border(1.dp, P.hair, shape)
+    val buttons: @Composable () -> Unit = {
         @Composable
         fun btn(text: String, color: Color, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
             val s = RoundedCornerShape(4.dp)
@@ -77,6 +78,8 @@ internal fun HudActionBar(
         btn("☰", P.brass, false, true, onMore)
         btn("✔ End", P.crimson, false, true, onEnd)
     }
+    if (wrap) androidx.compose.foundation.layout.FlowRow(frame.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { buttons() }
+    else Row(frame.horizontalScroll(rememberScrollState()).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { buttons() }
 }
 
 /**

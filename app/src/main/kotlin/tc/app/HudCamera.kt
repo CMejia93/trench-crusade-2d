@@ -40,6 +40,13 @@ internal object HudLayout {
      */
     const val INSET_TOP = 110.0
     const val INSET_BOTTOM = 70.0
+    /** APP-28 H6: in portrait the action bar wraps, to two rows of 44 dp buttons as a rule: the room it takes at the bottom. */
+    const val INSET_BOTTOM_PORTRAIT = 122.0
+    /** APP-28 H4: the share of the screen height the prompt sheet takes, and the width of its line and button beside the list in landscape. */
+    const val PROMPT_WIDE = 0.42f
+    const val PROMPT_PORTRAIT = 0.4f
+    val PROMPT_FOOTER: Dp = 210.dp
+    fun promptHeight(wide: Boolean, screenHeight: Dp): Dp = screenHeight * (if (wide) PROMPT_WIDE else PROMPT_PORTRAIT)
     const val INSET_RIGHT = 50.0
     /** The roll strip's width, and the full roll card's when the strip is tapped (APP-49). */
     val STRIP_WIDTH: Dp = 220.dp
@@ -48,11 +55,11 @@ internal object HudLayout {
     const val FOCUS_PAD = 24.0
 
     /**
-     * The roster rail's tallest size: from [RAIL_TOP] to 6 dp above the target card when it shows ([cardHeight] non-null), else to 6 dp
-     * above the bottom edge. Never less than one token.
+     * The roster rail's tallest size: from [RAIL_TOP] to 6 dp above the target card when it shows ([cardHeight] non-null), else to [clear]
+     * above the bottom edge (6 dp, or the prompt sheet or a wrapped action bar, APP-28). Never less than one token.
      */
-    fun railMaxHeight(screenHeight: Dp, cardHeight: Dp?): Dp {
-        val bottom = if (cardHeight != null) cardHeight + CARD_BOTTOM + 6.dp else 6.dp
+    fun railMaxHeight(screenHeight: Dp, cardHeight: Dp?, clear: Dp = 6.dp): Dp {
+        val bottom = if (cardHeight != null) cardHeight + CARD_BOTTOM + 6.dp else clear
         return (screenHeight - RAIL_TOP - bottom).coerceAtLeast(40.dp)
     }
 

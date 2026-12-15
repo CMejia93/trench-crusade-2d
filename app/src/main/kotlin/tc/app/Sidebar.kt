@@ -376,7 +376,7 @@ private fun ActiveBanner(view: ViewState, prompt: Prompt) {
 }
 
 @Composable
-private fun ActionBody(
+internal fun ActionBody(
     s: tc.engine.play.InteractiveSession, p: Prompt, view: ViewState,
     selected: tc.engine.sim.ModelState?, select: (tc.engine.sim.ModelState) -> Unit,
     dashOn: Boolean, setDash: (Boolean) -> Unit, armed: Action?, setArmed: (Action?) -> Unit,
@@ -878,7 +878,7 @@ private fun ModePills(move: Int, dashLeft: Int, dashed: Boolean, p: Prompt.PickA
 }
 
 @Composable
-private fun Footer(
+internal fun Footer(
     s: tc.engine.play.InteractiveSession, prompt: Prompt, view: ViewState, dashOn: Boolean,
     armed: Action?, setArmed: (Action?) -> Unit, tapNote: String, onExit: () -> Unit, stale: () -> Boolean, previewId: Int? = null, onRestart: () -> Unit = {},
 ) {
