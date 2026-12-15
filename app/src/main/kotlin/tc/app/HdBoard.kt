@@ -358,6 +358,7 @@ private fun DrawScope.drawHdOverlay(
         if (!m.alive || m.pos.x < 0) continue
         if (!m.mine && m.id in attackable) ring(m, 0.03, Color(0xFFFF6B5E).copy(alpha = 0.8f), 1.5f.dp.toPx())
         if (m.id == view.activeId) ring(m, 0.09, P.gold, 2.5f.dp.toPx())
+        if (m.id == view.pairId) ring(m, 0.09, P.gold.copy(alpha = 0.6f), 1.2f.dp.toPx())   // SIM-3: the waiting half of a paired Activation
         if (m.id == armedTarget) ring(m, 0.15, Color(0xFFFF6B5E), 2.dp.toPx(), PathEffect.dashPathEffect(floatArrayOf(9f, 7f)))
     }
 

@@ -689,7 +689,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     cam.send("focus", (if (on) prompt.dashBudget else prompt.moveBudget).toFloat())
                 }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onMore = { tab = 0; drawer = true }, onEnd = { if (s.prompt === prompt) s.endActivation() },
                 onInfo = { sheetId = prompt.active.id },
-                wrap = !wide,
+                wrap = !wide, onSwitch = { a -> if (s.prompt === prompt) s.act(a) },
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp, end = if (wide) 120.dp else 6.dp).hudRect("hud-actionbar", hudRects, density))
             // APP-28 H4: the prompt sheet: the game panel's own list and button for this choice, with the map live above it
             if (promptShown) {

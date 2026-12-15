@@ -327,7 +327,7 @@ internal fun Sidebar(
             Text("\uD83C\uDFB2  Dice", color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("${view.rolls.lastOrNull()?.id ?: 0} ›", color = P.brass, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
-        ActiveBanner(view, prompt)
+        ActiveBanner(view, prompt) { a -> if (s.prompt === prompt) s.act(a) }
 
         // ---- scrollable body
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -358,7 +358,7 @@ internal fun Sidebar(
 }
 
 @Composable
-private fun ActiveBanner(view: ViewState, prompt: Prompt) {
+private fun ActiveBanner(view: ViewState, prompt: Prompt, onSwitch: (Action) -> Unit) {
     val id = view.activeId ?: return
     val m = view.model(id) ?: return
     Row(
@@ -370,6 +370,18 @@ private fun ActiveBanner(view: ViewState, prompt: Prompt) {
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
             // APP-27: the unit's state and markers show on its sheet (right panel); here only what can still be done
             if (prompt is Prompt.PickAction && prompt.dashCells.isNotEmpty()) Pill("Can dash", P.moss)
+        }
+    }
+    // SIM-3, Faithful Followers: the other half of a paired Activation; a tap switches to it
+    view.pairId?.let { view.model(it) }?.let { o ->
+        val sw = (prompt as? Prompt.PickAction)?.switchTo
+        Row(
+            Modifier.fillMaxWidth().background(P.iron).clickable(enabled = sw != null) { sw?.let(onSwitch) }.heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            TokenBadge(o.glyph.toString(), o.mine, 24.dp, dim = true)
+            Text(o.name, color = P.ash, fontFamily = FontFamily.Serif, maxLines = 1, modifier = Modifier.weight(1f))
+            if (sw != null) Text("⇄ Switch", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
@@ -688,7 +700,7 @@ internal fun ActionBody(
                 }
             }
         }
-        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy,
+        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy, is Prompt.FaithfulFollowers,
         is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice -> AltarPrompts(s, p, view) { stale() }
         is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon, is Prompt.FavourOfTheLord -> EnvyPrompts(s, p, view) { stale() }
         is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon -> SlothPrompts(s, p, view) { stale() }
@@ -913,6 +925,7 @@ internal fun Footer(
             is Prompt.PainEngine -> "Torture a Wretched on the Altar?" to P.ash
             is Prompt.RapidRedeploy -> "Rapid Redeployment?" to P.ash
             is Prompt.EvadeChoice -> "⚠ Your Skirmisher is charged: evade?" to P.amber
+            is Prompt.FaithfulFollowers -> "Faithful Followers: Activate the Monk too?" to P.ash
             is Prompt.BloodFrenzy -> "Blood Frenzy: use it now?" to P.ash
             is Prompt.RainingBloodTargets -> "Raining Blood: choose the enemies" to P.ash
             is Prompt.RendDice -> "Rend the World: pair the dice" to P.ash
@@ -1396,6 +1409,15 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
             Text("Charger's chance to arrive: ${(p.stay * 100).toInt()}% if you stay, ${(p.evade * 100).toInt()}% if you evade.", color = P.ash, fontSize = 12.sp)
             Box(Modifier.fillMaxWidth().panel(p.suggested).clickable { if (!stale()) s.evade(true) }.padding(14.dp)) { Text("Evade" + if (p.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) }
             Box(Modifier.fillMaxWidth().panel(!p.suggested).clickable { if (!stale()) s.evade(false) }.padding(14.dp)) { Text("Stay" + if (!p.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) }
+        }
+    else if (p is Prompt.FaithfulFollowers) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // SIM-3 (Mercenaries p.7)
+            val mn = view.model(p.model.id)?.name ?: p.model.def.name
+            val kn = view.model(p.monk.id)?.name ?: p.monk.def.name
+            Text("FAITHFUL FOLLOWERS", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text("$kn stands within 1\" of $mn and has not been Activated this Turn. Activate both together? They take their ACTIONS in any order and you switch freely; if one Activation ends, the other carries on. It uses both Activations.", color = P.bone)
+            Box(Modifier.fillMaxWidth().panel(true).clickable { if (!stale()) s.faithfulFollowers(true) }.padding(14.dp)) { Text("Activate both", color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.faithfulFollowers(false) }.padding(14.dp)) { Text("Only $mn ($kn can be Activated later)", color = P.ash, fontWeight = FontWeight.Bold) }
         }
     else if (p is Prompt.BloodFrenzy) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // SIM-18: once a game (Heretic Naval Raiders p.17, Shark Tooth Talisman)

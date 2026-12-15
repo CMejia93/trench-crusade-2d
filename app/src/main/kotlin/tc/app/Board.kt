@@ -540,13 +540,15 @@ private fun DrawScope.drawTokens(
         val r = c * 0.38f * (m.baseMm.coerceAtLeast(25) / 25f)
         val base = if (m.mine) P.blue else P.crimson
         val isActive = m.id == view.activeId
-        val done = m.activated && !isActive
+        val done = m.activated && !isActive && m.id != view.pairId
         val fill = if (m.down) lerp(base, Color(0xFF777777), 0.55f).copy(alpha = 0.8f) else base
         if (!m.mine && m.id in attackable) drawCircle(Color(0xFFFF6B5E).copy(alpha = 0.7f), r + 3.dp.toPx(), Offset(cx, cy), style = Stroke(1.5f.dp.toPx()))
         if (m.id == preview) drawCircle(P.gold, r + 5.dp.toPx(), Offset(cx, cy), style = Stroke(3.dp.toPx()))
         drawCircle(Color.Black.copy(alpha = 0.35f), r + 1.dp.toPx(), Offset(cx + 1.5f, cy + 2f))
         drawCircle(fill, r, Offset(cx, cy))
         drawCircle(if (done || m.down) P.bone.copy(alpha = 0.45f) else P.bone, r, Offset(cx, cy), style = Stroke(ringW))
+        // SIM-3: the waiting half of a paired Activation, a thin steady ring
+        if (m.id == view.pairId) drawCircle(P.gold.copy(alpha = 0.6f), r + 4.dp.toPx(), Offset(cx, cy), style = Stroke(1.2f.dp.toPx()))
         if (isActive) drawCircle(P.gold.copy(alpha = pulse), r + 4.dp.toPx(), Offset(cx, cy), style = Stroke(2.5f.dp.toPx()))
         text(paint, m.glyph.toString(), cx, cy + c * 0.17f, c * 0.5f, if (m.down) P.bone.copy(alpha = 0.7f) else P.bone)
         // marker pips only when the Options ask for them (APP-27: status lives on the unit sheet)

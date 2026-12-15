@@ -52,6 +52,8 @@ internal fun HudActionBar(
     onInfo: (() -> Unit)? = null,
     /** APP-28 H6: portrait: the buttons wrap to a second row instead of scrolling off the side. */
     wrap: Boolean = false,
+    /** SIM-3, Faithful Followers: switches to the other model of a paired Activation. */
+    onSwitch: ((tc.engine.sim.Action) -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(6.dp)
     val frame = modifier.clip(shape).background(P.iron.copy(alpha = 0.94f), shape).border(1.dp, P.hair, shape)
@@ -74,6 +76,7 @@ internal fun HudActionBar(
             val n = counts.getValue(c)
             if (n > 0) btn("${c.icon} ${if (c == ActCat.Cast) "Act" else c.title} $n", P.gold, false, true) { onCat(c) }
         }
+        p.switchTo?.let { sw -> if (onSwitch != null) btn("⇄ " + (view.pairId?.let { view.model(it) }?.name ?: "Switch").take(14), P.gold, false, true) { onSwitch(sw) } }
         if (onInfo != null) btn("ⓘ", P.brass, false, true, onInfo)
         btn("☰", P.brass, false, true, onMore)
         btn("✔ End", P.crimson, false, true, onEnd)

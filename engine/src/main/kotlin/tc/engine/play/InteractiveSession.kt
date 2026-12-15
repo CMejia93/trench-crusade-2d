@@ -222,6 +222,8 @@ data class ViewState(
     val flights: List<tc.engine.sim.ShotFlight> = emptyList(),
     /** While a model is active: each enemy of it that it sees, keyed by id, and whether that enemy is in cover from it (SIM-11, for APP-23 view C). */
     val coverMarks: Map<Int, CoverMark> = emptyMap(),
+    /** SIM-3, Faithful Followers: the other model of a paired Activation, waiting while [activeId] acts. */
+    val pairId: Int? = null,
 ) {
     companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, false, emptyList(), emptyList(), null) }
 }
@@ -323,7 +325,14 @@ sealed interface Prompt {
         val moveBudget: Int = 0, val dashBudget: Int = 0,
         /** Sin Markers the warband could pay for Black Heart if the active model may still cast it this activation; 0 when it cannot. */
         val blackHeartSin: Int = 0,
+        /** SIM-3, Faithful Followers: the other model of a paired Activation is waiting; [InteractiveSession.act] with this switches to it (no ACTION). */
+        val switchTo: Action.Cast? = null,
     ) : Prompt
+    /**
+     * SIM-3, Faithful Followers (Mercenaries p.7): [model], just Activated, stands within 1" of your [monk], which has not been Activated this Turn.
+     * Activate the Monk with it? Answer with [InteractiveSession.faithfulFollowers].
+     */
+    data class FaithfulFollowers(val model: ModelState, val monk: ModelState) : Prompt
     /**
      * [attacker] attacks your [target] and holds Blood Markers: spend 0..[maxMarkers] of them for -1 DICE each on its Success Roll to hit. [incoming] is what
      * is happening and the chances with 0, 1, 2... spent, from the same resolver and odds as the attacker's preview (its `explain` is the full calculation).
@@ -617,6 +626,8 @@ class InteractiveSession(
     fun chooseIds(ids: List<Int>) = answer(ids.toList())
     /** Answers a [Prompt.EvadeChoice]. */
     fun evade(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.FaithfulFollowers]: true Activates the Ammo Monk too. */
+    fun faithfulFollowers(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.BloodFrenzy]: true invokes it now, false keeps it for later. */
     fun bloodFrenzy(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.EvadeWhere] with one of its cells. */
@@ -988,6 +999,7 @@ class InteractiveSession(
             active = if (g.active == null) null else g.act.let { ActiveInfo(it.movedOrCharged, it.dashed, it.shot, it.fought, it.standingUp) },
             rolls = synchronized(rollLog) { rollLog.takeLast(30).toList() }, rollsSettled = rollsSettled,
             flights = synchronized(flightLog) { flightLog.takeLast(5).toList() },
+            pairId = g.pairWaiting?.takeIf { it.alive && g.pairFlags?.ended == false }?.id,
             coverMarks = g.active?.let { a -> if (a.alive && a.pos.x >= 0) coverAgainst(g, a) else null } ?: emptyMap(),
             history = synchronized(historyLog) { historyLog.toList() },
         )
@@ -1154,6 +1166,11 @@ class InteractiveSession(
         override fun temptFate(g: GameState, target: ModelState, caster: ModelState): Int {
             if (!blessingPrompts) return 1
             return ask(Prompt.TemptFate(caster, target)) { it is Int } as Int
+        }
+
+        override fun faithfulFollowers(g: GameState, m: ModelState, monk: ModelState): Boolean {
+            if (!blessingPrompts) return true
+            return ask(Prompt.FaithfulFollowers(m, monk)) { it is Boolean } as Boolean
         }
 
         override fun bloodFrenzy(g: GameState, m: ModelState, t: ModelState, w: WeaponDef): Boolean {
@@ -1364,9 +1381,10 @@ class InteractiveSession(
             val retreats = legal.filterIsInstance<Action.Retreat>().map { it.to }.toSet()
             val dashes = legal.filterIsInstance<Action.Dash>().map { it.to }.toSet()
             // ACTIONs and roll rules of this model that the simulator does not play: listed with "not simulated" instead of numbers (they cannot be taken)
-            val casts = legal.filterIsInstance<Action.Cast>().map { castView(g, m, it) } +
+            val (switches, acts) = legal.filterIsInstance<Action.Cast>().partition { it.spell == tc.engine.sim.FAITHFUL_SWITCH }
+            val casts = acts.map { castView(g, m, it) } +
                 g.notSimulatedRolls(m).map { (name, text) -> CastView(Action.Cast("not-simulated:$name", -1, 0), name, 0, notSimulated = text) }
-            val pick = Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m))
+            val pick = Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m), switches.firstOrNull())
             timing?.let { t -> t.promptBuild = msSince(entry); t.toNextPrompt = msSince(answeredAt); timings.addLast(t); while (timings.size > 20) timings.pollFirst() }
             timing = null
             val a = ask(pick) { it is Action && (it in legal || pointLegal(g, m, it)) } as Action
