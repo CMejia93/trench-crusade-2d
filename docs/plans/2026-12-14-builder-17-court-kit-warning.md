@@ -17,3 +17,16 @@ In `Rosters.validate` (Roster.kt:705-717) the per-entry kit check branches by fa
 
 ## Proposed backlog item
 - **BUILDER-17** [CODE]: drop the stale "kit changed" warning for Court and the `TemplatesTest` exception; test. Plan: this file.
+
+## Execution log (BUILDER-17)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T23:09:07-05:00 | 2026-12-14T23:34:10-05:00 | 25m | 9d1c6c6 | done (Opus, tagged Sonnet) |
+
+Started 2026-12-14T23:09:07-05:00 · Resolved 2026-12-14T23:34:10-05:00 · Elapsed 25m · Active 25m
+
+## Outcome (2026-12-14): BUILDER-17
+- **Intent:** a Court warband no longer warns that its armoury is unchecked, because `Rosters.validate` does check it.
+- **Applied solution (9d1c6c6):** the kit-changed warning in `Roster.kt` is skipped for the Court; the exception for it in `TemplatesTest` and the workbench is gone.
+- **Tests:** `LeaderWarningTest` and `TemplatesTest`. Quick suite with app tests 1428, slow classes 1585, 0 failed.
+- **Left out:** nothing. **Phone test:** none.

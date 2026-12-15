@@ -24,3 +24,17 @@ Written against commit 5ea5428 (Team account, read in a clone of the PC bundle a
 
 ## Proposed backlog item
 - **BUILDER-18** [CODE] (D1 decided: Troop Flag in the Wisdom and Envy recipes): one LEADER test for the Builder and the simulator (a Troop Flag counts), the warning names the Troop Flag when no LEADER entry exists, the template checks use the same helper; `LeaderWarningTest`. Plan: this file.
+
+## Execution log (BUILDER-18)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T23:09:07-05:00 | 2026-12-14T23:34:10-05:00 | 25m | 9d1c6c6 | done (Opus, tagged Sonnet) |
+
+Started 2026-12-14T23:09:07-05:00 · Resolved 2026-12-14T23:34:10-05:00 · Elapsed 25m · Active 25m
+
+## Outcome (2026-12-14): BUILDER-18
+- **Intent:** the No LEADER warning only speaks when the warband has no LEADER, counts a Troop Flag as one, and says what would fix it.
+- **Applied solution (9d1c6c6):** `GameData.isLeader` (keyword or LEADER gear) is the one test, shared by the game and the Builder; `Rosters.leaderEntryAvailable` tells whether the variant has a LEADER entry, and when it has none the warning names the Troop Flag (1 Glory). The Envy and Wisdom recipes favour the flag.
+- **Tests:** `LeaderWarningTest` (5), `TemplatesTest`. Quick suite with app tests 1428, slow classes 1585, 0 failed.
+- **Choice made while Christian was away (D1):** the recipes favour the Troop Flag now, but the Wisdom and Envy templates are regenerated in BUILDER-19, as this plan allows: a trial run gave the flag to models stripped of their weapon (a Brazen Bull, an Azeb), which BUILDER-19's melee-weapon penalty (R2) prevents.
+- **Left out:** the regeneration (BUILDER-19 R3). **Phone test:** none.
