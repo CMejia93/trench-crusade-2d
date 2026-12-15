@@ -134,6 +134,7 @@ class DiceTimelineTest {
             assertTrue(f.ms >= FxTiming.DICE_MS + FxTiming.REVEAL_MS, "${f.text} lasts ${f.ms} ms")
             val hit = m.fx.hitAt!!; val fall = m.fx.fallAt!!
             assertTrue(hit <= fall, "the blow lands before the fall")
+            if (m.fx.kind.ranged) assertTrue(m.fx.launchAt!! < hit, "APP-42: the shot is launched before it lands: ${f.text}") else assertNull(m.fx.launchAt)
             val n = attack!!.steps.size
             near(FxTiming.settleAt(0, n) * f.diceMs / f.ms, hit, "impact not before the hit step settles")
             near(FxTiming.settleAt(n - 1, n) * f.diceMs / f.ms, fall, "Down/Out on the last step")

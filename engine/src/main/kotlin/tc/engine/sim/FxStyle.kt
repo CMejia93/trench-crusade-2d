@@ -15,9 +15,11 @@ enum class AttackFx(val ranged: Boolean) {
  * APP-51: [hitAt] and [fallAt] are set by the session when the attack's dice roll on screen while it plays: the part of the animation at which
  * the hit dice settle (the blow or shot lands) and at which the last dice settle (the target falls or shows its injury). Null: the weapon's own
  * timing ([tc.engine.play.FxPose.impactAt]).
+ * APP-42: [launchAt] is the part of the animation at which a ranged attack's first shot leaves the muzzle ([tc.engine.play.Projectiles]), also set
+ * by the session, so the shooter's kick, the muzzle flash and the shot go together in 2D and 3D.
  */
 data class StrikeFx(val kind: AttackFx, val heavy: Boolean = false, val fire: Boolean = false, val gas: Boolean = false, val shots: Int = 1, val blast: Int = 0,
-                    val hitAt: Float? = null, val fallAt: Float? = null) {
+                    val hitAt: Float? = null, val fallAt: Float? = null, val launchAt: Float? = null) {
     companion object { val DEFAULT = StrikeFx(AttackFx.RIFLE) }
 }
 

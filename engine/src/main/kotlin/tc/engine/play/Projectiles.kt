@@ -16,12 +16,13 @@ import kotlin.math.sin
 /**
  * APP-42 P0 (docs/plans/2026-12-13-3d-projectiles-and-status-effects.md): what flies across the table for an attack or a spell, as pure maths
  * the 3D table draws. One [Shot] per thing that flies, from the attacker's muzzle (chest height, a little towards the target) to the target's
- * chest, landing exactly when the blow lands ([FxPose.impactAt]); a miss flies past and stops at the first wall or the table edge.
+ * chest, landing exactly when the blow lands ([FxPose.impactAt]); a miss flies past and stops at the first wall or the table edge, and a BLAST that
+ * scattered or was aimed at a point comes down on the cell the game gave ([Motion.Strike.landedAt]).
  */
 object Projectiles {
     enum class Kind { BULLET, TRACER, PELLET, FLAME, GRENADE, SHELL, ARROW, ORB, LASH }
 
-    /** One projectile: [from]/[to] in inches (x, height, z), launched at [launchMs] and landing at [landMs] of the animation, [arc] its peak above the line. */
+    /** One projectile: [from]/[to] in inches (x, height, z), launched at [launchMs] and landing at [landMs] of the animation, [arc] its peak above the line; [hit]: it goes off where it lands (a hit, or a BLAST that came down somewhere). */
     data class Shot(val kind: Kind, val from: V3, val to: V3, val launchMs: Int, val landMs: Int, val arc: Double, val size: Double, val colour: Int, val hit: Boolean)
 
     /** Flight speed in inches per second. */
@@ -41,8 +42,9 @@ object Projectiles {
         if (!s.fx.kind.ranged) return emptyList()
         val a = view.models.firstOrNull { it.id == s.actor } ?: return emptyList()
         val t = view.models.firstOrNull { it.id == s.target } ?: return emptyList()
-        val hit = s.result != "MISS"
-        val ac = chest(board, a); val tc = chest(board, t)
+        val landed = s.landedAt
+        val hit = s.result != "MISS" || landed != null
+        val ac = chest(board, a); val tc = if (landed != null) cellTop(board, landed) else chest(board, t)
         val dir = (tc - ac).let { d -> val l = hypot(d.x, d.z); if (l < 1e-9) V3(1.0, 0.0, 0.0) else V3(d.x / l, 0.0, d.z / l) }
         val muzzle = ac + dir * (Geometry.radius(a.baseMm) + 0.1)
         val land = (FxPose.impactAt(s.fx) * fxMs).toInt()
@@ -78,6 +80,17 @@ object Projectiles {
         }
     }
 
+    /** Where the 2D map ends an attack's shot when that is not on its target: the landing cell, or where a miss stops. Null: on the target, or not a shot. */
+    fun offTarget(s: Motion.Strike, view: ViewState, board: Board, fxMs: Int, fxId: Int = 0): V3? {
+        if (s.result != "MISS" && s.landedAt == null) return null
+        val shots = strike(s, view, board, fxMs, fxId)
+        return (if (s.fx.kind == AttackFx.SHOTGUN) shots.getOrNull(2) else shots.firstOrNull())?.to
+    }
+
+    /** The part of the animation at which the first shot of [s] leaves the muzzle; null when nothing flies. */
+    fun launchAt(s: Motion.Strike, view: ViewState, board: Board, fxMs: Int, fxId: Int = 0): Float? =
+        if (fxMs <= 0) null else strike(s, view, board, fxMs, fxId).minOfOrNull { it.launchMs }?.let { it.toFloat() / fxMs }
+
     private fun special(s: Motion.Special, view: ViewState, board: Board, fxMs: Int): List<Shot> {
         if (s.target < 0 || s.target == s.actor) return emptyList()
         val colour = when (s.fx) {
@@ -108,6 +121,8 @@ object Projectiles {
         val l = d.length
         return if (l < 1e-9) V3(1.0, 0.0, 0.0) else d * (1.0 / l)
     }
+
+    private fun cellTop(board: Board, c: Pos): V3 = V3(c.x + 0.5, board.heightAt(c).toDouble(), c.y + 0.5)
 
     private fun groundAt(board: Board, p: V3): V3 {
         val c = Pos(floor(p.x).toInt().coerceIn(0, board.width - 1), floor(p.z).toInt().coerceIn(0, board.height - 1))

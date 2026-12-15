@@ -223,18 +223,20 @@ private fun DrawScope.crack(at: Offset, c: Float, k: Float, n: Int, seed: Int, c
     }
 }
 
-internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Float, t0: Float, paint: Paint) {
+/** [end]: where the shot ends when not on its target, in cells ([tc.engine.play.Projectiles.offTarget], APP-42): the same point as on the 3D table. */
+internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Float, t0: Float, paint: Paint, end: Offset? = null) {
     val am = view.models.firstOrNull { it.id == anim.actor } ?: return
     val bm = view.models.firstOrNull { it.id == anim.target } ?: return
     val fx = anim.fx
     // APP-51: the effects run on the weapon's own timeline, stretched so its impact lands when the hit dice settle; the tokens use the real time
     val t = FxPose.warp(fx, t0)
-    val miss = anim.result == "MISS"
+    val landed = anim.landedAt != null   // a BLAST that scattered or was aimed at a point: it goes off there
+    val miss = anim.result == "MISS" && !landed
     val seed = anim.actor * 31 + anim.target
     // the two ends, as the tokens are drawn right now (the striker may be mid-swing)
     val a = fxCentre(am, view, anim, t0).let { Offset(it.x * c, it.y * c) }
     val a0 = Offset((am.atX) * c, (am.atY) * c)
-    val b0 = Offset((bm.atX) * c, (bm.atY) * c)
+    val b0 = if (landed && end != null) Offset(end.x * c, end.y * c) else Offset((bm.atX) * c, (bm.atY) * c)
     val b = fxCentre(bm, view, anim, t0).let { Offset(it.x * c, it.y * c) }
     val u = unit(a0, b0); val pv = perp(u)
     val ra = c * 0.38f * (am.baseMm.coerceAtLeast(25) / 25f); val rb = c * 0.38f * (bm.baseMm.coerceAtLeast(25) / 25f)
@@ -243,7 +245,8 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
     val hit = t - ti          // time since the blow landed (negative before)
     val k = seg(t, ti, 1f)    // 0..1 over the aftermath
     // where a missed shot ends up: past the target and a little to one side
-    val land = if (miss && fx.kind.ranged) b0.plus2(pv, rb * 1.1f).plus2(u, c * 1.3f) else b0.plus2(u, -rb * 0.6f)
+    val near = if (miss && fx.kind.ranged) b0.plus2(pv, rb * 1.1f).plus2(u, c * 1.3f) else b0.plus2(u, -rb * 0.6f)
+    val land = if (miss && end != null && fx.kind != AttackFx.LASH) Offset(end.x * c, end.y * c) else near   // a lash is never thrown: it stays near its target
     val col = if (fx.gas) GAS else if (fx.fire) FIRE else FLASH
     val heavyW = if (fx.heavy) 1.5f else 1f
 
@@ -311,7 +314,7 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
         AttackFx.GRENADE, AttackFx.SHELL -> {
             val shell = fx.kind == AttackFx.SHELL
             val kk = seg(t, if (shell) 0.08f else 0.05f, ti)
-            val spot = if (miss) land.plus2(u, -c * 0.8f) else b0
+            val spot = if (miss) (if (end != null) land else land.plus2(u, -c * 0.8f)) else b0
             if (kk in 0.001f..0.999f) {
                 val d = dist(muzzle, spot)
                 val h = (if (shell) 0.9f else 0.55f) * c + d * (if (shell) 0.18f else 0.1f)
@@ -459,11 +462,12 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
     }
 
     // the result: a ring where the blow landed, then its name rising from the target (APP-51: a hit's result shows when the injury dice land)
-    val shownAt = if (miss) impactAt(fx) else FxPose.resultAt(fx).let { if (fx.fallAt != null) it else impactAt(fx) }
+    val missed = anim.result == "MISS"
+    val shownAt = if (missed) impactAt(fx) else FxPose.resultAt(fx).let { if (fx.fallAt != null) it else impactAt(fx) }
     if (t0 > shownAt) {
         val e = seg(t0, shownAt, 1f)
         val ring = when (anim.result) { "MISS" -> P.ash; "NO EFFECT", "MINOR HIT" -> P.amber; else -> Color(0xFFFF4B3E) }
-        if (!miss) drawCircle(ring.copy(alpha = (1f - e) * 0.5f), rb * (0.5f + e * 1.1f * (if (fx.heavy) 1.4f else 1f)), b)
+        if (!missed) drawCircle(ring.copy(alpha = (1f - e) * 0.5f), rb * (0.5f + e * 1.1f * (if (fx.heavy) 1.4f else 1f)), b)
         if (anim.result == "DOWN" || anim.result == "OUT OF ACTION") drawCircle(ring.copy(alpha = (1f - e) * 0.8f), rb * (0.9f + e * 1.8f), b, style = Stroke(3.dp.toPx()))
         text(paint, anim.result, b.x, b.y - c * (0.7f + e * 0.7f), c * 0.42f, ring.copy(alpha = 1f - e * 0.7f))
     }

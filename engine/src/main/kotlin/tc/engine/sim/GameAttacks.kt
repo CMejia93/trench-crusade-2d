@@ -288,9 +288,12 @@ internal fun GameState.blastHits(c: Pos, radius: Int, a: ModelState, target: Mod
     return inside.map { it to AreaRole.BLAST } + extra.map { it to AreaRole.NEAR_FRIEND }
 }
 
+/** How far a missed SCATTER attack moves: 7 minus the roll in inches (Rulebook p.27). */
+private fun GameState.scatterInches() = (7 - lastHitSum).coerceAtLeast(1)
+
 /** SCATTER (Rulebook p.27): a missed BLAST attack moves 7 minus the roll in inches from `from`; the opponent picks the direction (the visible point that hurts the attacker's side most). Null: no point, the attack misses. */
 private fun GameState.scatterPoint(a: ModelState, w: WeaponDef, from: Pos, radius: Int): Pos? {
-    val dist = (7 - lastHitSum).coerceAtLeast(1)
+    val dist = scatterInches()
     val best = scatterLanding(a, from, radius, dist)
     if (best == null) { note("  scatter finds no point: the attack misses"); return null }
     note("  ${w.name} scatters $dist\" to ${best.x},${best.y}")
@@ -354,12 +357,16 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
         if (best == null) { if ("SCATTER" !in w.tags) note("${name(m)}'s ${w.name} misses the point"); victims = emptyList() }
         else { victims = blastVictims(best, radius, m); direct = best }
     }
-    flight(m, at, if (ok) at else direct, !ok && direct != null, victims, radius > 0)
-    for (v in victims) if (!over && v.alive) {
-        if (w.id == "murad-bombard" && v.pos == direct) resolveAttack(m, w, v, rng, skipHit = true)
-        else if (w.id == "murad-bombard") { placeDown(v); note("  Echoing Blast: ${name(v)} is thrown Down") }
-        else resolveAttack(m, w, v, rng, skipHit = true)
-    }
+    val landing = if (ok) at else direct
+    flight(m, at, landing, !ok && direct != null, victims, radius > 0)
+    blastLanding = landing
+    try {
+        for (v in victims) if (!over && v.alive) {
+            if (w.id == "murad-bombard" && v.pos == direct) resolveAttack(m, w, v, rng, skipHit = true)
+            else if (w.id == "murad-bombard") { placeDown(v); note("  Echoing Blast: ${name(v)} is thrown Down") }
+            else resolveAttack(m, w, v, rng, skipHit = true)
+        }
+    } finally { blastLanding = null }
     if ("RELOAD" in w.tags && !act.ended) { endAct(EndReason.RELOAD, w.name); note("  ${name(m)} must reload: activation ends") }
 }
 
@@ -370,7 +377,8 @@ internal fun GameState.blast(a: ModelState, w: WeaponDef, t: ModelState, radius:
 }
 
 private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
-    val hit = resolveAttack(a, w, t, rng)
+    if ("SCATTER" in w.tags) scatterRadius = radius
+    val hit = try { resolveAttack(a, w, t, rng) } finally { scatterRadius = 0 }
     infernoDirect = -1
     var direct: Pos? = null
     var victims: List<ModelState>
@@ -383,11 +391,14 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
         // Court p.11: a scattered Burning Inferno counts as a direct hit on the model whose base the point lands on
         infernoDirect = victims.firstOrNull { it.pos == best }?.id ?: -1
     } else return
-    for (v in victims) if (!over && v.alive) {
-        if (w.id == "murad-bombard" && v.pos == direct) resolveAttack(a, w, v, rng, skipHit = true)
-        else if (w.id == "murad-bombard") { placeDown(v); note("  Echoing Blast: ${name(v)} is thrown Down") }
-        else resolveAttack(a, w, v, rng, skipHit = true)
-    }
+    blastLanding = direct
+    try {
+        for (v in victims) if (!over && v.alive) {
+            if (w.id == "murad-bombard" && v.pos == direct) resolveAttack(a, w, v, rng, skipHit = true)
+            else if (w.id == "murad-bombard") { placeDown(v); note("  Echoing Blast: ${name(v)} is thrown Down") }
+            else resolveAttack(a, w, v, rng, skipHit = true)
+        }
+    } finally { blastLanding = null }
 }
 
 /** SIM-18: the active model `m` carries a Shark Tooth Talisman whose Blood Frenzy is unspent, not invoked yet and not kept this Activation. */
@@ -540,8 +551,12 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         if ("RISKY" in w.tags && a.id == active?.id) { endAct(EndReason.RISKY_FAILED, "RISKY ${w.name}"); note("  RISKY weapon: the failed Success Roll ends the activation") }
         else if (a.id == active?.id && lanxRisky(a)) lanxFail(a)
         emit(title, a, t, listOfNotNull(hitStep), "MISS", Tone.BAD, attackBase)
-        motion?.invoke(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, "MISS", before, FxStyle.of(w), w.id))
-        if ("time-slip" in t.def.abilities && !friendly) timeSlip(t)
+        val slips = "time-slip" in t.def.abilities && !friendly
+        // APP-42: the picture plays before [blastResolve] scatters the shot, so it asks for the same point here (not for a target that slips away
+        // first: its scatter is measured from where it went)
+        motion?.invoke(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, "MISS", before, FxStyle.of(w), w.id,
+            landedAt = if (scatterRadius > 0 && "SCATTER" in w.tags && !slips) scatterLanding(a, t.pos, scatterRadius, scatterInches()) else null))
+        if (slips) timeSlip(t)
         return false
     }
     val critical = roll == RollResult.CRITICAL
@@ -812,6 +827,6 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     if (outcome == InjuryOutcome.OUT_OF_ACTION) checkElimination()
     motion?.invoke(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, when (outcome) {
         InjuryOutcome.NO_EFFECT -> "NO EFFECT"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; InjuryOutcome.DOWN -> "DOWN"; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"
-    }, before, FxStyle.of(w), w.id))
+    }, before, FxStyle.of(w), w.id, landedAt = if (w.kind == WeaponKind.RANGED) blastLanding else null))
     return true
 }

@@ -691,6 +691,10 @@ class GameState(
     /** APP-13 phase 5: called for every shot at a point and every scattered BLAST shot, after its landing is known. */
     var flightListener: ((ShotFlight) -> Unit)? = null
     private var flightSeq = 0
+    /** APP-42, for the pictures only: the radius of the targeted SCATTER attack whose Success Roll is being made (0: none), so its miss can say where it comes down. */
+    internal var scatterRadius = 0
+    /** APP-42, for the pictures only: where the BLAST whose victims are being resolved came down, when that is not its target. */
+    internal var blastLanding: Pos? = null
     internal fun flight(shooter: ModelState, aimed: Pos, landing: Pos?, scattered: Boolean, caught: List<ModelState>, arcing: Boolean) {
         flightListener?.let { it(ShotFlight(++flightSeq, shooter.id, aimed, landing, scattered, caught.map { m -> m.id }, arcing, rollSeq)) }
     }

@@ -889,12 +889,14 @@ class TableRenderer(private val context: Context) {
             }
             // the muzzle or blast light
             if (mv.fx.kind.ranged || mv.fx.fire || mv.fx.blast > 0) {
-                val at = if (mv.fx.blast > 0) ti else ti - 0.1f
+                val at = if (mv.fx.blast > 0) ti else mv.fx.launchAt ?: (ti - 0.1f)
                 val k = 1f - kotlin.math.abs(t - at) / (2f * frac)
                 if (k > 0f) {
                     val who = if (mv.fx.blast > 0) mv.target else mv.actor
-                    standees.firstOrNull { it.id == who }?.let { st ->
-                        val f = footAt(st, System.nanoTime())
+                    val blown = if (mv.fx.blast > 0) mv.landedAt else null   // APP-42: a scattered BLAST lights the ground where it came down
+                    val spot = if (blown != null) tc.engine.play.V3(blown.x + 0.5, p.board.heightAt(blown) + 0.5, blown.y + 0.5)
+                        else standees.firstOrNull { it.id == who }?.let { st -> val f = footAt(st, System.nanoTime()); tc.engine.play.V3(f.x, f.y + st.height * 0.6, f.z) }
+                    spot?.let { f ->
                         if (flashLight == 0) {
                             flashLight = EntityManager.get().create()
                             LightManager.Builder(LightManager.Type.POINT).color(1f, 0.8f, 0.5f).intensity(0f).falloff(0.3f).build(engine, flashLight)
@@ -903,7 +905,7 @@ class TableRenderer(private val context: Context) {
                         val lm = engine.lightManager; val li = lm.getInstance(flashLight)
                         val c = when { mv.fx.gas -> floatArrayOf(0.5f, 1f, 0.4f); mv.fx.fire -> floatArrayOf(1f, 0.55f, 0.2f); else -> floatArrayOf(1f, 0.82f, 0.55f) }
                         lm.setColor(li, c[0], c[1], c[2])
-                        lm.setPosition(li, (f.x * INCH).toFloat(), ((f.y + st.height * 0.6) * INCH).toFloat(), (f.z * INCH).toFloat())
+                        lm.setPosition(li, (f.x * INCH).toFloat(), (f.y * INCH).toFloat(), (f.z * INCH).toFloat())
                         lit = k * Dials.FIRE_LUMENS * (if (mv.fx.blast > 0 || mv.fx.heavy) 4f else 2.5f)
                     }
                 }

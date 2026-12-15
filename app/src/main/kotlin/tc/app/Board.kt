@@ -508,6 +508,8 @@ private fun DrawScope.drawTokens(
     cover: Map<Int, Boolean> = emptyMap(),
     /** APP-43: the effect pops to play and the pop clock (uptime ms). */
     pops: tc.engine.play.EffectPops? = null, popNow: Long = 0L,
+    /** APP-42: where the shot playing ends when not on its target (cells). */
+    shotEnd: Offset? = null,
 ) {
     val anim = if (fx != null && t < 1f) fx.motion else null
     val heads = HashMap<Int, Offset>()   // APP-43: the point above each drawn token, where its icons and pops go
@@ -613,7 +615,7 @@ private fun DrawScope.drawTokens(
             drawCircle(P.gold.copy(alpha = (1f - t) * 0.5f), r + c * 0.45f * t, o, style = Stroke(2.dp.toPx()))
         }
         is Motion.Special -> drawSpecialFx(anim, view, c, t, paint)
-        is Motion.Strike -> drawStrikeFx(anim, view, c, t, paint)
+        is Motion.Strike -> drawStrikeFx(anim, view, c, t, paint, shotEnd)
         is Motion.Travel -> drawTravelFx(anim, view, c, t, paint)
         else -> {}
     }
@@ -721,6 +723,10 @@ internal fun BoardPane(
     pops: tc.engine.play.EffectPops? = null,
 ) {
     val progress = remember { Animatable(1f) }
+    // APP-42: where the shot playing ends when not on its target (a miss at a wall, a scattered BLAST on its landing cell), as on the 3D table
+    val shotEnd = remember(fx?.id) {
+        (fx?.motion as? Motion.Strike)?.let { tc.engine.play.Projectiles.offTarget(it, view, board, fx.ms, fx.id) }?.let { Offset(it.x.toFloat(), it.z.toFloat()) }
+    }
     val popNow = rememberPopClock(pops)
     // how far [fx] has got: null once it has ended (a pane created after it ends plays nothing)
     fun fxAt(f: Fx): Pair<Float, Long>? {
@@ -953,7 +959,7 @@ internal fun BoardPane(
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 val still = fx == null || progress.value >= 1f
                 if (area != null && still) drawAreaGround(area, base)
-                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, progress.value, previewId, coverShown, pops, popNow)
+                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, progress.value, previewId, coverShown, pops, popNow, shotEnd)
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
                 drag?.ghost?.let { g -> drawGhost(g, view.models.firstOrNull { it.id == drag.from }, base) }

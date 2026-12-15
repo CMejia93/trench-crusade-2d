@@ -790,8 +790,12 @@ class InteractiveSession(
         val ms = FxTiming.withDice(own, diceMs, pace)
         val motion = if (m is tc.engine.sim.Motion.Strike) FxTiming.strikeBeats(ms, diceMs, steps)?.let { (hit, fall) -> m.copy(fx = m.fx.copy(hitAt = hit, fallAt = fall)) } ?: m else m
         if (byAi && !reaction && prompt !== Prompt.Watching) prompt = Prompt.Watching
-        val fx = Fx(++fxId, motion, ms, byAi, text, reaction, shown.map { it.id }, diceMs)
         val v = snapshot(); view = v
+        val id = ++fxId
+        // APP-42: the shooter's kick and muzzle flash wait for the moment its first shot is launched
+        val timed = if (motion is tc.engine.sim.Motion.Strike && motion.fx.kind.ranged)
+            motion.copy(fx = motion.fx.copy(launchAt = Projectiles.launchAt(motion, v, state.board, ms, id))) else motion
+        val fx = Fx(id, timed, ms, byAi, text, reaction, shown.map { it.id }, diceMs)
         // a latch rather than a sleep so the UI can cut the wait short (skipFx); set before the listener so a skip from it is not lost
         val latch = java.util.concurrent.CountDownLatch(1)
         fxWait = fx.id to latch

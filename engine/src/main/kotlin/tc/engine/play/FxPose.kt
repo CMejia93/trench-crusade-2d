@@ -98,11 +98,18 @@ object FxPose {
     /**
      * APP-51: the time `t` of the animation on the weapon's own timeline: when the dice set the moment of the hit ([StrikeFx.hitAt]), the
      * wind-up is spread over the hit dice and the follow-through over the rest, so the weapon's own impact ([nativeImpact]) falls on the hit.
+     * APP-42: a ranged attack's own launch ([nativeLaunch]: the kick, the muzzle flash, the shot leaving) falls on [StrikeFx.launchAt] when it is known.
      */
     fun warp(fx: StrikeFx, t: Float): Float {
-        val h = fx.hitAt ?: return t
+        val launch = if (fx.kind.ranged) fx.launchAt else null
+        if (fx.hitAt == null && launch == null) return t
+        val h = impactAt(fx)
         val n = nativeImpact(fx)
         val tt = t.coerceIn(0f, 1f)
+        if (launch != null && launch < h && tt <= h) {
+            val n0 = nativeLaunch(fx)
+            return if (tt < launch) tt / launch * n0 else n0 + (tt - launch) / (h - launch) * (n - n0)
+        }
         return if (tt <= h) (if (h <= 0f) n else tt / h * n) else n + (tt - h) / (1f - h).coerceAtLeast(0.001f) * (1f - n)
     }
 
@@ -136,6 +143,12 @@ object FxPose {
      * settle, else just after the blow lands.
      */
     fun resultAt(fx: StrikeFx): Float = fx.fallAt ?: (impactAt(fx) + 0.05f)
+
+    /** When a ranged weapon fires on its own timeline: the start of its kick and of its shot's flight in the 2D drawing (FxDraw.kt). */
+    fun nativeLaunch(fx: StrikeFx): Float = when (fx.kind) {
+        AttackFx.SNIPER -> 0.38f; AttackFx.SHELL -> 0.08f; AttackFx.BURST, AttackFx.LASH -> 0.04f; AttackFx.FLAME -> 0f
+        else -> 0.05f
+    }
 
     /** When the blow or shot lands on the weapon's own timeline, before any dice timing. */
     fun nativeImpact(fx: StrikeFx): Float = when (fx.kind) {

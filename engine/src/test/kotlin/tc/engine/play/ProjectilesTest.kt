@@ -59,6 +59,42 @@ class ProjectilesTest {
         assertTrue(b.at(Pos(floor(s.to.x).toInt(), floor(s.to.z).toInt())) != Terrain.WALL)
     }
 
+    @Test fun `a scattered BLAST comes down on the reported landing cell, not on the target - Rulebook p27`() {
+        val v = view(mv(0, 2, 5, true), mv(1, 14, 5, false))
+        val m = strike(AttackFx.SHELL, "MISS").copy(landedAt = Pos(17, 2))
+        val s = Projectiles.plan(m, v, open, 1000).single()
+        assertEquals(V3(17.5, 0.0, 2.5), s.to)
+        assertEquals(s.to, Projectiles.at(s, s.landMs))
+        assertTrue(s.hit, "it goes off where it lands")
+        // a model caught by it is struck from the same landing point, and the 2D map ends the shot there too
+        assertEquals(s.to, Projectiles.plan(m.copy(result = "DOWN"), v, open, 1000).single().to)
+        assertEquals(s.to, Projectiles.offTarget(m, v, open, 1000))
+    }
+
+    @Test fun `the 2D map ends a miss where the 3D table does and a hit on its target`() {
+        val v = view(mv(0, 2, 5, true), mv(1, 12, 5, false))
+        for (k in listOf(AttackFx.RIFLE, AttackFx.SNIPER, AttackFx.GRENADE, AttackFx.ARROW)) {
+            assertEquals(Projectiles.plan(strike(k, "MISS"), v, open, 1000, 3).first().to, Projectiles.offTarget(strike(k, "MISS"), v, open, 1000, 3), "$k")
+            assertEquals(null, Projectiles.offTarget(strike(k), v, open, 1000, 3), "$k")
+        }
+    }
+
+    @Test fun `the shooter's own timeline fires when the first shot is launched and lands when it lands`() {
+        val v = view(mv(0, 2, 5, true), mv(1, 12, 5, false))
+        for (k in AttackFx.values().filter { it.ranged }) {
+            val m = strike(k).let { it.copy(fx = it.fx.copy(hitAt = 0.5f)) }
+            val launch = Projectiles.launchAt(m, v, open, 2600)!!
+            assertEquals(Projectiles.plan(m, v, open, 2600).minOf { it.launchMs } / 2600f, launch, 1e-6f, "$k")
+            val fx = m.fx.copy(launchAt = launch)
+            assertTrue(launch < 0.5f, "$k")
+            assertEquals(FxPose.nativeLaunch(fx), FxPose.warp(fx, launch), 1e-4f, "$k launch")
+            assertEquals(FxPose.nativeImpact(fx), FxPose.warp(fx, 0.5f), 1e-4f, "$k impact")
+            assertEquals(1f, FxPose.warp(fx, 1f), 1e-4f, "$k end")
+            var last = -1f
+            for (i in 0..100) { val w = FxPose.warp(fx, i / 100f); assertTrue(w >= last, "$k never runs back"); last = w }
+        }
+    }
+
     @Test fun `the same fx gives the same plan twice`() {
         val v = view(mv(0, 2, 5, true), mv(1, 12, 5, false))
         assertEquals(Projectiles.plan(strike(AttackFx.SHOTGUN, "MISS"), v, open, 700, 9), Projectiles.plan(strike(AttackFx.SHOTGUN, "MISS"), v, open, 700, 9))
