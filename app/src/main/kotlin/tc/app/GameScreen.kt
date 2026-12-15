@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import tc.engine.i18n.Tr
 import tc.engine.play.EndNote
 import tc.engine.play.Fx
 import tc.engine.play.InteractiveSession
@@ -258,7 +259,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         else -> emptyMap()
     }
     val coverNote: String? = planCover?.filter { it.sees }?.let { seen ->
-        if (seen.isEmpty()) "🛡 No enemy can see this spot" else "🛡 In cover from ${seen.count { it.inCover }} of ${seen.size} ${if (seen.size == 1) "enemy that sees" else "enemies that see"} it"
+        if (seen.isEmpty()) Tr.t("ui.map.cover.none") else Tr.n("ui.map.cover.some", seen.size, "covered" to seen.count { it.inCover })
     }
     // the targets of the spell being cast are marked on the map like the targets of an attack
     val castTargets: Set<Int> = if (prompt is Prompt.PickAction && castSpell != null) prompt.casts.filter { it.action.spell == castSpell }.mapNotNull { it.action.targetId.takeIf { id -> id >= 0 } }.toSet() else emptySet()
@@ -318,9 +319,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             is Prompt.Deploy -> {
                 val m = selected?.takeIf { it in cur.remaining } ?: cur.remaining.firstOrNull()
                 when {
-                    m == null -> tapNote = "Nothing left to deploy"
-                    p !in cur.zoneOf(m) -> tapNote = "Not a free green cell"
-                    v.models.any { covers(it, p) } -> tapNote = "That cell is occupied"
+                    m == null -> tapNote = Tr.t("ui.map.note.deployed")
+                    p !in cur.zoneOf(m) -> tapNote = Tr.t("ui.map.note.notGreen")
+                    v.models.any { covers(it, p) } -> tapNote = Tr.t("ui.map.note.occupied")
                     else -> s.deploy(m, p)
                 }
             }
@@ -334,7 +335,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         val mover = cur.candidates.firstOrNull { it.id == pv.modelId }
                         if (mover != null) { queued = if (p in pv.moveCells) Action.Move(p) else Action.Dash(p); s.chooseModel(mover) }
                     }
-                    m == null -> if (previewId != null) previewId = null else tapNote = "No activatable unit there"
+                    m == null -> if (previewId != null) previewId = null else tapNote = Tr.t("ui.map.note.noUnit")
                     previewId == m.id -> {}   // activation is the card's Activate button, never a second tap
                     else -> previewId = m.id
                 }
@@ -347,9 +348,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val held = lifted
                 lifted = false
                 if (p == cur.active.pos) {
-                    if (held) { pendingMove = null; tapNote = "Put back" }
-                    else if (moveMode(cur).cells.isEmpty()) tapNote = "This unit cannot move now"
-                    else { lifted = true; pendingMove = null; ghost = null; armed = null; castSpell = null; tapNote = "Picked up: tap or drag where to put it down" }
+                    if (held) { pendingMove = null; tapNote = Tr.t("ui.map.note.putBack") }
+                    else if (moveMode(cur).cells.isEmpty()) tapNote = Tr.t("ui.map.note.cannotMove")
+                    else { lifted = true; pendingMove = null; ghost = null; armed = null; castSpell = null; tapNote = Tr.t("ui.map.note.pickedUp") }
                     return
                 }
                 // an enemy token: lock it as the target and jump to its card
@@ -360,12 +361,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     // a spell chosen in the panel: tapping its target selects the cheapest cast, the panel then asks how many markers to spend
                     val c = castSpell?.let { sp -> cur.casts.filter { it.action.spell == sp && it.action.targetId == enemy.id }.minByOrNull { it.cost } }
                     if (c != null) { armed = c.action; pendingMove = null; tab = 0 }
-                    else tapNote = if (cur.casts.any { it.action.targetId == enemy.id }) "Pick the spell in the panel first" else "No attack available against that unit"
+                    else tapNote = if (cur.casts.any { it.action.targetId == enemy.id }) Tr.t("ui.map.note.spellFirst") else Tr.t("ui.map.note.noAttack")
                     return
                 }
                 if (held) {
                     placeGhost(cur, moveMode(cur), p.x + 0.5f, p.y + 0.5f)
-                    if (pendingMove == null) tapNote = "No route there"
+                    if (pendingMove == null) tapNote = Tr.t("ui.map.note.noRoute")
                     return
                 }
                 val dash = dashOn(cur)
@@ -376,12 +377,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     else -> null
                 }
                 if (act == null) {
-                    if (pendingMove != null) pendingMove = null else if (armed != null) armed = null else tapNote = "Not a highlighted cell"
+                    if (pendingMove != null) pendingMove = null else if (armed != null) armed = null else tapNote = Tr.t("ui.map.note.notHigh")
                 } else {
                     val route = s.routeFor(p, retreat = act is Action.Retreat, dash = act is Action.Dash)
                     val pm0 = pendingMove
                     if (pm0 != null && pm0.action == act) { pendingMove = null; lastDashFor = if (act is Action.Dash) cur.active.id else null; s.act(act); return }   // tapping the same cell again confirms
-                    if (route == null) tapNote = "No route there"
+                    if (route == null) tapNote = Tr.t("ui.map.note.noRoute")
                     else {
                         armed = null
                         pendingMove = PendingMove(act, cur.active.pos, route.first, route.second, s.routeNotes(p, retreat = act is Action.Retreat, dash = act is Action.Dash), s.routeTests(p, retreat = act is Action.Retreat, dash = act is Action.Dash))
@@ -391,7 +392,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             is Prompt.PaySin -> {
                 // tapping a model that holds Sin Markers takes one more from it (up to what it holds); one tap beyond that clears it
                 val h = cur.holders.firstOrNull { hm -> v.models.firstOrNull { it.id == hm.id }?.let { mv -> covers(mv, p) } == true }
-                if (h == null) tapNote = "Tap a highlighted model to take a Sin Marker from it"
+                if (h == null) tapNote = Tr.t("ui.map.note.sin")
                 else {
                     val now = sinPick[h.id] ?: 0
                     val total = sinPick.values.sum()
@@ -400,15 +401,15 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             }
             is Prompt.StrayShot -> {
                 val h = cur.options.firstOrNull { om -> v.models.firstOrNull { it.id == om.id }?.let { mv -> covers(mv, p) } == true }
-                if (h != null) s.strayShot(h) else tapNote = "Tap one of the highlighted models, or pick from the list"
+                if (h != null) s.strayShot(h) else tapNote = Tr.t("ui.map.note.stray")
             }
-            is Prompt.DeployAltar -> if (p in cur.anchors) s.deployAltar(p) else tapNote = "Tap a highlighted cell: the top-left cell of the Altar"
-            is Prompt.PuppetMove -> if (p in cur.options) s.puppetMove(p) else tapNote = "Tap a highlighted cell, or leave the model where it is"
-            is Prompt.ChooseCell -> if (p in cur.card.options) s.chooseCell(p) else tapNote = "Tap a highlighted cell, or use a button in the panel"
-            is Prompt.EvadeWhere -> if (p in cur.options) s.evadeTo(p) else tapNote = "Tap a highlighted cell, or use the suggested one"
+            is Prompt.DeployAltar -> if (p in cur.anchors) s.deployAltar(p) else tapNote = Tr.t("ui.map.note.altar")
+            is Prompt.PuppetMove -> if (p in cur.options) s.puppetMove(p) else tapNote = Tr.t("ui.map.note.puppet")
+            is Prompt.ChooseCell -> if (p in cur.card.options) s.chooseCell(p) else tapNote = Tr.t("ui.map.note.cell")
+            is Prompt.EvadeWhere -> if (p in cur.options) s.evadeTo(p) else tapNote = Tr.t("ui.map.note.evade")
             is Prompt.ChargeWrap -> {
                 val o = cur.options.firstOrNull { it.to == p }
-                if (o != null) s.chargeWrap(o) else tapNote = "Tap a highlighted cell, or choose Stay here"
+                if (o != null) s.chargeWrap(o) else tapNote = Tr.t("ui.map.note.wrap")
             }
             else -> {}
         }
@@ -551,7 +552,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         if (o.route != null) ChargeBar(o, moveOf, open)
                         if (o.stats != null) OddsBar(o, view, open)
                         // the Cover modifier, visible without opening the calculation (APP-23)
-                        if (o.cover) Pill(if (o.coverIgnored) "🛡 Cover ignored (IGNORE COVER)" else "🛡 Target in cover: -1 DICE", P.gold, modifier = open)
+                        if (o.cover) Pill(if (o.coverIgnored) Tr.t("ui.map.cover.ignored") else Tr.t("ui.map.cover.target"), P.gold, modifier = open)
                         // APP-7 G6: the chances if a table choice is taken (Blessing Markers, the opponent's Blood Markers); the bar above assumes none
                         for (c in o.choices) Pill(c, P.bone, modifier = open)
                         // APP-7 G2: the later shots of an AUTOMATIC weapon, and who each goes at
@@ -571,8 +572,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     val aim = pointAim
                     if (aim == null) Column(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (hudLayout && !drawer) barRoom.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         pointActs.forEach { pa ->
-                            Text("◎ ${pa.name} at a point", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.panel(false).clickable { armed = null; castSpell = null; lifted = false; pointAim = pa; pointAt = null; pointPv = null; pointSin = 1; tapNote = "Tap the point to aim at" }
+                            Text(Tr.t("ui.map.aim.at", "name" to pa.name), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.panel(false).clickable { armed = null; castSpell = null; lifted = false; pointAim = pa; pointAt = null; pointPv = null; pointSin = 1; tapNote = Tr.t("ui.map.aim.tap") }
                                     .padding(horizontal = 10.dp, vertical = 8.dp))
                         }
                     } else Row(
@@ -583,11 +584,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         Column(Modifier.weight(1f, fill = false)) {
                             Text("◎ ${aim.name}" + (at?.let { " → ${it.x},${it.y}" } ?: ""), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val line = when {
-                                at == null -> "Tap a point on the table" + (aim.range?.let { " within $it\"" } ?: "")
+                                at == null -> (aim.range?.let { Tr.t("ui.map.aim.pointIn", "range" to it) } ?: Tr.t("ui.map.aim.point"))
                                 pv == null -> "…"
-                                !pv.legal -> "✕ " + (pv.reason ?: "not here")
-                                pv.hit != null -> "${Math.round(pv.hit!! * 100)}% to hit" + (if (pv.longRange) " · long range" else "") + " · ${pv.area?.rows?.size ?: 0} caught"
-                                else -> "${pv.area?.rows?.size ?: 0} touched by the line"
+                                !pv.legal -> "✕ " + (pv.reason ?: Tr.t("ui.map.aim.notHere"))
+                                pv.hit != null -> Tr.t("ui.map.aim.hit", "chance" to Tr.pct(pv.hit!!, 0)) + (if (pv.longRange) " · " + Tr.t("ui.map.aim.long") else "") + " · " + Tr.n("ui.map.aim.caught", pv.area?.rows?.size ?: 0)
+                                else -> Tr.n("ui.map.aim.line", pv.area?.rows?.size ?: 0)
                             }
                             Text(line, color = if (pv != null && !pv.legal) P.crimson else P.ash, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
                         }
@@ -616,7 +617,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     ) {
                         val rough = pm.cells.count { s.state.board.isDifficult(it) }
                         Column(Modifier.weight(1f, fill = false)) {
-                            Text((if (pm.action is Action.Dash) "⚡ " else if (pm.action is Action.Retreat) "↩ " else "👣 ") + "${pm.cost}\"" + (if (rough > 0 && pm.cost > pm.cells.size) " · $rough difficult" else ""), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text((if (pm.action is Action.Dash) "⚡ " else if (pm.action is Action.Retreat) "↩ " else "👣 ") + "${pm.cost}\"" + (if (rough > 0 && pm.cost > pm.cells.size) " · " + Tr.t("ui.map.rough", "n" to rough) else ""), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (pm.notes.isNotEmpty()) Text("⚠ " + pm.notes.joinToString(" · "), color = P.amber, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
                         }
                         IconBtn("✕", { pendingMove = null }, color = P.crimson, size = 36)
@@ -650,10 +651,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             Row(Modifier.align(Alignment.TopStart).padding(6.dp).hudRect("hud-top", hudRects, density), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 MapButton(if (drawer) "✕" else "☰", active = drawer) { drawer = !drawer }
                 // APP-52: the 🎲 turn chip opens the roll history (a second tap closes it)
-                Text("\uD83C\uDFB2 T${view.turn}/${view.maxTurns}" + (if (view.usesVp) "  ·  VP ${view.vpMine}–${view.vpTheirs}" else ""), color = if (historyOpen) P.brass else P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                Text("\uD83C\uDFB2 T${view.turn}/${view.maxTurns}" + (if (view.usesVp) "  ·  ${Tr.t("ui.map.vp")} ${view.vpMine}–${view.vpTheirs}" else ""), color = if (historyOpen) P.brass else P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f))
                         .clickable { historyModel = null; historyOpen = !historyOpen }.padding(horizontal = 8.dp, vertical = 5.dp))
-                if (!drawer && !promptOpen && prompt.inSheet() && !acting) Text("Your choice ▴", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                if (!drawer && !promptOpen && prompt.inSheet() && !acting) Text(Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).clickable { promptOpen = true }.padding(horizontal = 8.dp, vertical = 5.dp))
             }
             // APP-47: the right-hand roll column is gone in the HUD; the newest roll shows for a few seconds (APP-49: as a compact strip placed
@@ -666,7 +667,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             LaunchedEffect(castSpell, armed) { if (castSpell != null || (armed != null && armedOpt == null)) drawer = true }
             val cardShown = pa != null && armedOpt != null && !drawer
             if (cardShown) {
-                val verb = when { pa.shoots.any { it.action == armed } -> "Fire"; pa.fights.any { it.action == armed } -> "Strike"; else -> "Charge" }
+                val verb = when { pa.shoots.any { it.action == armed } -> ActCat.Shoot.verb; pa.fights.any { it.action == armed } -> ActCat.Fight.verb; else -> ActCat.Charge.verb }
                 HudTargetCard(armedOpt, verb, view, onGo = { if (s.prompt === prompt) s.act(armedOpt.action) }, onCancel = { armed = null }, onMore = { tab = 0; drawer = true }, onInfo = { id -> sheetId = id },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(start = 6.dp, end = 6.dp, bottom = HudLayout.CARD_BOTTOM).let { if (wide) it.width(260.dp) else it.fillMaxWidth() }.hudRect("hud-card", hudRects, density)
                         .onGloballyPositioned { c -> cardH = with(density) { c.size.height.toDp() } })
@@ -684,7 +685,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             if (prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }) {
                 val cand = prompt.candidates.first { it.id == previewId }
                 Row(Modifier.align(Alignment.BottomStart).padding(6.dp).hudRect("hud-activate", hudRects, density), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TacticalButton("▶ Activate " + (view.models.firstOrNull { it.id == cand.id }?.name ?: ""), { if (s.prompt === prompt) s.chooseModel(cand) }, Modifier.width(220.dp))
+                    TacticalButton("▶ " + Tr.t("ui.map.activate", "model" to (view.models.firstOrNull { it.id == cand.id }?.name ?: "")), { if (s.prompt === prompt) s.chooseModel(cand) }, Modifier.width(220.dp))
                     TacticalButton("☰", { tab = 0; drawer = true }, Modifier.width(48.dp), filled = false)
                 }
             }

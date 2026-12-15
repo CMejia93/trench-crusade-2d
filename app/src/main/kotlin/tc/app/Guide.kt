@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import tc.engine.i18n.Tr
 import tc.engine.rules.GuideBlock
 import tc.engine.rules.GuideSection
 import tc.engine.rules.Quickstart
@@ -54,7 +55,7 @@ private fun BlockView(b: GuideBlock) {
         is GuideBlock.InApp -> Row(Modifier.fillMaxWidth().panel(false)) {
             Box(Modifier.width(4.dp).fillMaxHeight().background(P.blue))
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("IN THIS APP", color = P.blue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.08.em)
+                Text(Tr.t("ui.guide.inApp"), color = P.blue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.08.em)
                 Text(b.text, color = P.bone, fontSize = 13.sp, lineHeight = 18.sp)
             }
         }
@@ -90,7 +91,7 @@ internal fun GuideBody(modifier: Modifier = Modifier, sections: List<GuideSectio
 @Composable
 fun GuideScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        TextButton(onClick = onBack) { Text("< Menu") }
+        TextButton(onClick = onBack) { Text(Tr.t("ui.menu.back")) }
         GuideBody(Modifier.weight(1f).fillMaxWidth())
     }
 }
@@ -101,8 +102,8 @@ internal fun GuideDialog(onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(P.bg).systemBarsPadding()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Quickstart rules", style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f).padding(start = 16.dp))
-                TextButton(onClick = onClose) { Text("Close") }
+                Text(Tr.t("ui.menu.guide"), style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f).padding(start = 16.dp))
+                TextButton(onClick = onClose) { Text(Tr.t("ui.close")) }
             }
             GuideBody(Modifier.weight(1f).fillMaxWidth())
         }

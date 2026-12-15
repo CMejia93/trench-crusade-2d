@@ -29,6 +29,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tc.engine.i18n.Tr
 import tc.engine.play.Prompt
 import tc.engine.play.ViewState
 
@@ -74,12 +75,12 @@ internal fun HudActionBar(
         val counts = mapOf(ActCat.Shoot to p.shoots.size, ActCat.Fight to p.fights.size, ActCat.Charge to p.charges.size, ActCat.Cast to p.casts.map { it.action.spell }.distinct().size)
         for (c in ActCat.values()) {
             val n = counts.getValue(c)
-            if (n > 0) btn("${c.icon} ${if (c == ActCat.Cast) "Act" else c.title} $n", P.gold, false, true) { onCat(c) }
+            if (n > 0) btn("${c.icon} ${if (c == ActCat.Cast) Tr.t("ui.hud.act") else c.title} $n", P.gold, false, true) { onCat(c) }
         }
-        p.switchTo?.let { sw -> if (onSwitch != null) btn("⇄ " + (view.pairId?.let { view.model(it) }?.name ?: "Switch").take(14), P.gold, false, true) { onSwitch(sw) } }
+        p.switchTo?.let { sw -> if (onSwitch != null) btn("⇄ " + (view.pairId?.let { view.model(it) }?.name ?: Tr.t("ui.hud.switch")).take(14), P.gold, false, true) { onSwitch(sw) } }
         if (onInfo != null) btn("ⓘ", P.brass, false, true, onInfo)
         btn("☰", P.brass, false, true, onMore)
-        btn("✔ End", P.crimson, false, true, onEnd)
+        btn(Tr.t("ui.hud.end"), P.crimson, false, true, onEnd)
     }
     if (wrap) androidx.compose.foundation.layout.FlowRow(frame.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { buttons() }
     else Row(frame.horizontalScroll(rememberScrollState()).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { buttons() }
@@ -140,16 +141,16 @@ internal fun HudTargetCard(o: tc.engine.play.Option, verb: String, view: ViewSta
             // APP-53: ⓘ opens the target's sheet
             if (t != null && onInfo != null) Text("ⓘ", color = P.brass, fontSize = 18.sp, modifier = Modifier.clickable { onInfo(t.id) }.padding(horizontal = 6.dp, vertical = 4.dp))
         }
-        Text(listOfNotNull(o.weapon, o.range?.let { "$it\"" }, if (o.diving) "Dive" else null).joinToString(" • "), color = P.ash, fontSize = 11.sp, maxLines = 1)
+        Text(listOfNotNull(o.weapon, o.range?.let { "$it\"" }, if (o.diving) Tr.t("ui.game.dive") else null).joinToString(" • "), color = P.ash, fontSize = 11.sp, maxLines = 1)
         val st = o.stats
         val line = when {
-            o.chance != null && st != null -> "reach ${pct(o.chance!!)} · hit ${pct(st.hit)} · down ${pct(st.down)} · out ${pct(st.out)}"
-            st != null -> "hit ${pct(st.hit)} · down ${pct(st.down)} · out ${pct(st.out)}"
-            o.chance != null -> "reach ${pct(o.chance!!)}"
+            o.chance != null && st != null -> Tr.t("ui.hud.oddsCharge", "reach" to pct(o.chance!!), "hit" to pct(st.hit), "down" to pct(st.down), "out" to pct(st.out))
+            st != null -> Tr.t("ui.hud.odds", "hit" to pct(st.hit), "down" to pct(st.down), "out" to pct(st.out))
+            o.chance != null -> Tr.t("ui.hud.reach", "reach" to pct(o.chance!!))
             else -> o.odds ?: ""
         }
         if (line.isNotEmpty()) Text(line, color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        if (o.targetTough) Text("TOUGH: first Out of Action becomes Down", color = P.amber, fontSize = 10.sp)
+        if (o.targetTough) Text(Tr.t("ui.game.toughNote"), color = P.amber, fontSize = 10.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TacticalButton(verb, onGo, Modifier.weight(1f))
             TacticalButton("☰", onMore, Modifier.width(48.dp), filled = false)
@@ -158,4 +159,4 @@ internal fun HudTargetCard(o: tc.engine.play.Option, verb: String, view: ViewSta
     }
 }
 
-private fun pct(d: Double) = "${Math.round(d * 100)}%"
+private fun pct(d: Double) = Tr.pct(d, 0)

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.em
 import tc.engine.data.GameData
 import tc.engine.data.ModelDef
+import tc.engine.i18n.Tr
 import tc.engine.play.InteractiveSession
 import tc.engine.play.Option
 import tc.engine.play.Prompt
@@ -103,10 +104,10 @@ class MainActivity : ComponentActivity() {
                     }
                     if (confirmLeave) AlertDialog(
                         onDismissRequest = { confirmLeave = false },
-                        title = { Text("Leave the match?") },
-                        text = { Text("The game in progress is abandoned.") },
-                        confirmButton = { TextButton(onClick = { confirmLeave = false; leaveGame() }) { Text("Leave") } },
-                        dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Keep playing") } },
+                        title = { Text(Tr.t("ui.leave.title")) },
+                        text = { Text(Tr.t("ui.leave.text")) },
+                        confirmButton = { TextButton(onClick = { confirmLeave = false; leaveGame() }) { Text(Tr.t("ui.builder.leave.do")) } },
+                        dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(Tr.t("ui.game.leave.stay")) } },
                     )
                     val s = session
                     when {
@@ -121,7 +122,7 @@ class MainActivity : ComponentActivity() {
                         screen == "reader" -> PdfReaderScreen(readerBook!!) { screen = "library" }
                         screen == "guide" -> GuideScreen { screen = "menu" }
                         screen == "builder" -> BuilderScreen(
-                            returnLabel = when (builderReturn) { "play" -> "the match setup"; "quick" -> "Quick match"; else -> null },
+                            returnLabel = when (builderReturn) { "play" -> Tr.t("ui.menu.backToSetup"); "quick" -> Tr.t("ui.menu.quick"); else -> null },
                             onBack = { screen = builderReturn ?: "menu"; builderReturn = null },
                             onSavedReturn = { screen = builderReturn ?: "play"; builderReturn = null },
                         )
@@ -156,23 +157,23 @@ private fun MenuGroup(title: String, note: String, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun PlayGroup(m: Modifier, go: (String) -> Unit) = MenuGroup("Play", "Command a warband yourself.", m) {
-    TacticalButton("Quick match", { go("quick") }, Modifier.fillMaxWidth().height(56.dp))
-    TacticalButton("Play against the AI", { go("play") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
-    TacticalButton("Warband builder", { go("builder") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
+private fun PlayGroup(m: Modifier, go: (String) -> Unit) = MenuGroup(Tr.t("ui.menu.play"), Tr.t("ui.menu.play.note"), m) {
+    TacticalButton(Tr.t("ui.menu.quick"), { go("quick") }, Modifier.fillMaxWidth().height(56.dp))
+    TacticalButton(Tr.t("ui.setup.title"), { go("play") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
+    TacticalButton(Tr.t("ui.menu.builder"), { go("builder") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
 }
 
 @Composable
-private fun SimulatorGroup(m: Modifier, go: (String) -> Unit) = MenuGroup("Simulators", "Let the AI play both sides, or work out the odds of a single attack.", m) {
-    TacticalButton("Warband vs warband", { go("sim") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
-    TacticalButton("Odds calculator", { go("calc") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
+private fun SimulatorGroup(m: Modifier, go: (String) -> Unit) = MenuGroup(Tr.t("ui.menu.sims"), Tr.t("ui.menu.sims.note"), m) {
+    TacticalButton(Tr.t("ui.menu.versus"), { go("sim") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
+    TacticalButton(Tr.t("ui.menu.calc"), { go("calc") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
 }
 
 @Composable
 fun MenuScreen(go: (String) -> Unit) {
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Trench Crusade 2D Alpha", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("Rules v1.1", style = MaterialTheme.typography.bodyMedium)
+        Text(Tr.t("ui.menu.rules"), style = MaterialTheme.typography.bodyMedium)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (maxWidth > 640.dp) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 PlayGroup(Modifier.weight(1f), go); SimulatorGroup(Modifier.weight(1f), go)
@@ -180,16 +181,16 @@ fun MenuScreen(go: (String) -> Unit) {
                 PlayGroup(Modifier.fillMaxWidth(), go); SimulatorGroup(Modifier.fillMaxWidth(), go)
             }
         }
-        TacticalButton("Quickstart rules", { go("guide") }, Modifier.fillMaxWidth().height(52.dp), color = P.gold, filled = false)
-        TacticalButton("Library", { go("library") }, Modifier.fillMaxWidth().height(52.dp), color = P.gold, filled = false)
-        TacticalButton("Options", { go("options") }, Modifier.fillMaxWidth().height(52.dp), color = P.ash, filled = false)
+        TacticalButton(Tr.t("ui.menu.guide"), { go("guide") }, Modifier.fillMaxWidth().height(52.dp), color = P.gold, filled = false)
+        TacticalButton(Tr.t("ui.menu.library"), { go("library") }, Modifier.fillMaxWidth().height(52.dp), color = P.gold, filled = false)
+        TacticalButton(Tr.t("ui.menu.options"), { go("options") }, Modifier.fillMaxWidth().height(52.dp), color = P.ash, filled = false)
     }
 }
 
 @Composable
 fun CalculatorScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        TextButton(onClick = onBack) { Text("< Menu") }
+        TextButton(onClick = onBack) { Text(Tr.t("ui.menu.back")) }
         AndroidView(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             factory = { ctx ->
@@ -231,17 +232,17 @@ fun SimScreen(onBack: () -> Unit) {
         Thread {
             val text = try {
                 Simulator.runBatch(data, wa, wb, n, System.nanoTime(), pa, pb, scenario = sc).format()
-            } catch (e: Throwable) { "Simulation failed: ${e.message}" }
+            } catch (e: Throwable) { Tr.t("ui.sim.failed", "why" to e.message) }
             handler.post { result = text; running = false }
         }.start()
     }
-    val runLabel = if (running) "Simulating... (this can take a minute)" else if (ready) "Run simulation" else "Pick a legal warband for A and B"
+    val runLabel = if (running) Tr.t("ui.sim.runningLong") else if (ready) Tr.t("ui.sim.runLong") else Tr.t("ui.sim.pick")
     @Composable fun settings(wrap: Boolean) {
-        Label("Scenario")
+        Label(Tr.t("ui.setup.scenario"))
         ChipRow(wrap) { SCENARIOS.forEach { sc -> LobbyChip(sc.name, scenario === sc, { scenario = sc }) } }
-        Label("Ducats per warband")
+        Label(Tr.t("ui.ducatsPer"))
         ChipRow(wrap) { DUCATS.forEach { d -> LobbyChip("$d", ducats == d, { ducats = d }) } }
-        Label("Games")
+        Label(Tr.t("ui.sim.games"))
         ChipRow(wrap) { listOf(100, 300, 1000).forEach { n -> LobbyChip("$n", games == n, { games = n }) } }
     }
     @Composable fun resultText() { if (result.isNotEmpty()) Text(result, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 12.sp) }
@@ -253,17 +254,17 @@ fun SimScreen(onBack: () -> Unit) {
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 Column(Modifier.width((w * 0.28f).coerceIn(220.dp, 300.dp)).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = onBack) { Text("< Menu") }
-                        Text("Simulate", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = onBack) { Text(Tr.t("ui.menu.back")) }
+                        Text(Tr.t("ui.sim.title"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                     settings(true)
-                    Label("Warband A style")
-                    ChipRow(true) { STYLES.forEach { st -> LobbyChip(st.name, styleA === st, { styleA = st }) } }
-                    Label("Warband B style")
-                    ChipRow(true) { STYLES.forEach { st -> LobbyChip(st.name, styleB === st, { styleB = st }) } }
+                    Label(Tr.t("ui.sim.styleA"))
+                    ChipRow(true) { STYLES.forEach { st -> LobbyChip(styleName(st), styleA === st, { styleA = st }) } }
+                    Label(Tr.t("ui.sim.styleB"))
+                    ChipRow(true) { STYLES.forEach { st -> LobbyChip(styleName(st), styleB === st, { styleB = st }) } }
                 }
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (result.isEmpty()) Text("Two AIs play the scenario many times; sides swap edges every game. Warbands come from the warband builder (and the samples). The results appear here.", color = P.ash, fontSize = 13.sp)
+                    if (result.isEmpty()) Text(Tr.t("ui.sim.aboutHere"), color = P.ash, fontSize = 13.sp)
                     resultText()
                 }
                 Column(Modifier.width((w * 0.32f).coerceIn(280.dp, 380.dp)).fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -280,21 +281,21 @@ fun SimScreen(onBack: () -> Unit) {
                 }
             }
             Row(Modifier.fillMaxWidth().panel(false).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(if (ready) "${scenario.name} · $ducats ◈ · $games games · A: ${nameA?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  B: ${nameB?.removePrefix(tc.engine.roster.Templates.PREFIX)}" else if (a == null) "Pick warband A" else "Pick warband B",
+                Text(if (ready) "${scenario.name} · $ducats ◈ · ${Tr.t("ui.sim.nGames", "n" to games)} · A: ${nameA?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  B: ${nameB?.removePrefix(tc.engine.roster.Templates.PREFIX)}" else if (a == null) Tr.t("ui.sim.pickA") else Tr.t("ui.sim.pickB"),
                     color = if (ready) P.bone else P.amber, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).clickable { if (!ready) side = if (a == null) 0 else 1 })
-                TacticalButton(if (running) "Simulating..." else "▶  Run", { run() }, enabled = ready && !running)
+                TacticalButton(if (running) Tr.t("ui.sim.running") else Tr.t("ui.sim.run"), { run() }, enabled = ready && !running)
             }
         } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            TextButton(onClick = onBack) { Text("< Menu") }
-            Text("Simulate", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Two AIs play the scenario many times; sides swap edges every game. Warbands come from the warband builder (and the samples).")
+            TextButton(onClick = onBack) { Text(Tr.t("ui.menu.back")) }
+            Text(Tr.t("ui.sim.title"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(Tr.t("ui.sim.about"))
             settings(false)
-            Label("Warband A")
-            ChipRow(false) { STYLES.forEach { st -> LobbyChip(st.name, styleA === st, { styleA = st }) } }
+            Label(Tr.t("ui.sim.a"))
+            ChipRow(false) { STYLES.forEach { st -> LobbyChip(styleName(st), styleA === st, { styleA = st }) } }
             WarbandPicker(data, all, ducats, nameA, sampleNames) { nameA = it }
-            Label("Warband B")
-            ChipRow(false) { STYLES.forEach { st -> LobbyChip(st.name, styleB === st, { styleB = st }) } }
+            Label(Tr.t("ui.sim.b"))
+            ChipRow(false) { STYLES.forEach { st -> LobbyChip(styleName(st), styleB === st, { styleB = st }) } }
             WarbandPicker(data, all, ducats, nameB, sampleNames) { nameB = it }
             TacticalButton(runLabel, { run() }, Modifier.fillMaxWidth(), enabled = ready && !running)
             resultText()

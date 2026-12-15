@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import tc.engine.i18n.Tr
 import tc.engine.play.FxPose
 import tc.engine.play.ModelView
 import tc.engine.play.ViewState
@@ -77,11 +78,11 @@ internal fun fxCentre(m: ModelView, view: ViewState, anim: Motion?, t: Float): O
 // ---------------------------------------------------------------- travel
 
 private fun travelLabel(kind: String, cells: Int) = when (kind) {
-    "dash" -> "DASH ${cells}\""
-    "charge" -> "CHARGE ${cells}\""
-    "retreat" -> "RETREAT ${cells}\""
-    "evade" -> "EVADE ${cells}\""
-    else -> "MOVE ${cells}\""
+    "dash" -> Tr.t("ui.fx.dash", "cells" to cells)
+    "charge" -> Tr.t("ui.fx.charge", "cells" to cells)
+    "retreat" -> Tr.t("ui.fx.retreat", "cells" to cells)
+    "evade" -> Tr.t("ui.fx.evade", "cells" to cells)
+    else -> Tr.t("ui.fx.move", "cells" to cells)
 }
 
 internal fun DrawScope.drawTravelFx(anim: Motion.Travel, view: ViewState, c: Float, t: Float, paint: Paint) {
@@ -469,7 +470,7 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
         val ring = when (anim.result) { "MISS" -> P.ash; "NO EFFECT", "MINOR HIT" -> P.amber; else -> Color(0xFFFF4B3E) }
         if (!missed) drawCircle(ring.copy(alpha = (1f - e) * 0.5f), rb * (0.5f + e * 1.1f * (if (fx.heavy) 1.4f else 1f)), b)
         if (anim.result == "DOWN" || anim.result == "OUT OF ACTION") drawCircle(ring.copy(alpha = (1f - e) * 0.8f), rb * (0.9f + e * 1.8f), b, style = Stroke(3.dp.toPx()))
-        text(paint, anim.result, b.x, b.y - c * (0.7f + e * 0.7f), c * 0.42f, ring.copy(alpha = 1f - e * 0.7f))
+        text(paint, resultText(anim.result), b.x, b.y - c * (0.7f + e * 0.7f), c * 0.42f, ring.copy(alpha = 1f - e * 0.7f))
     }
 }
 

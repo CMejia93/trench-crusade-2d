@@ -37,6 +37,9 @@ object Tr {
         return fill(template, args.toMap())
     }
 
+    /** A text that counts something: `key.one` for exactly 1, `key.many` for any other number, with the number as `{n}`. */
+    fun n(key: String, count: Int, vararg args: Pair<String, Any?>): String = t(if (count == 1) "$key.one" else "$key.many", "n" to count, *args)
+
     /** One pass, so a value that holds braces is never filled again; a placeholder with no value stays visible. */
     internal fun fill(template: String, args: Map<String, Any?>): String =
         if ('{' !in template) template else PLACEHOLDER.replace(template) { m -> if (m.groupValues[1] in args) args[m.groupValues[1]].toString() else m.value }

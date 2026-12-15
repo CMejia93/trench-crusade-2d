@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tc.engine.i18n.Tr
 import tc.engine.rules.DicePool
 import tc.engine.rules.ExplainBar
 import tc.engine.rules.Tone
@@ -85,10 +86,10 @@ internal fun DicePoolRow(pool: DicePool, modifier: Modifier = Modifier) {
         }
         Text(
             when {
-                pool.net > 0 -> "Roll ${pool.rolled} dice, keep the ${pool.base} highest"
-                pool.net < 0 -> "Roll ${pool.rolled} dice, keep the ${pool.base} lowest"
-                else -> "Roll ${pool.base} dice, keep both"
-            }.let { if (pool.base != 2 && pool.net == 0) "Roll ${pool.base} dice, keep all" else it },
+                pool.net > 0 -> Tr.t("ui.dice.keepHigh", "n" to pool.rolled, "keep" to pool.base)
+                pool.net < 0 -> Tr.t("ui.dice.keepLow", "n" to pool.rolled, "keep" to pool.base)
+                else -> Tr.t("ui.dice.keepBoth", "n" to pool.base)
+            }.let { if (pool.base != 2 && pool.net == 0) Tr.t("ui.dice.keepAll", "n" to pool.base) else it },
             color = P.ash, fontSize = 10.sp,
         )
     }
@@ -127,7 +128,7 @@ internal fun OutcomeBars(bars: List<ExplainBar>, modifier: Modifier = Modifier) 
 /** What the Injury Roll total means, as coloured bands. */
 @Composable
 internal fun InjuryScale(modifier: Modifier = Modifier) {
-    val bands = listOf(Triple("1 or less", "No effect", Tone.MISS), Triple("2–6", "Minor Hit", Tone.WARN), Triple("7–8", "Down", Tone.BAD), Triple("9+", "Out of Action", Tone.STRONG))
+    val bands = listOf(Triple(Tr.t("ui.dice.oneOrLess"), Tr.t("ui.dice.noEffect"), Tone.MISS), Triple("2–6", Tr.t("ui.dice.minor"), Tone.WARN), Triple("7–8", Tr.t("ui.dice.down"), Tone.BAD), Triple("9+", Tr.t("ui.dice.out"), Tone.STRONG))
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp)), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
         bands.forEach { (range, name, t) ->
             Column(Modifier.weight(1f).background(CalcColors.tone(t).copy(alpha = 0.85f)).padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -193,7 +194,7 @@ internal fun RollStrip(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewStat
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
             }
         }
-        if (e.steps.size > STRIP_STEPS) Text("+${e.steps.size - STRIP_STEPS} more", color = P.muted, fontSize = 9.sp)
+        if (e.steps.size > STRIP_STEPS) Text(Tr.t("ui.dice.more", "n" to (e.steps.size - STRIP_STEPS)), color = P.muted, fontSize = 9.sp)
     }
 }
 

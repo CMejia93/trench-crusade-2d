@@ -51,6 +51,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.onSizeChanged
+import tc.engine.i18n.Tr
 import tc.engine.play.TableCamera
 import tc.engine.play.CameraDirector
 import tc.engine.play.FxTiming
@@ -117,7 +118,7 @@ internal fun HdBoardPane(
     if (renderer == null || failure != null) {
         val e = made.exceptionOrNull()
         Box(modifier.background(P.bg).padding(16.dp)) {
-            Text("The 3D view could not start: " + (failure ?: "${e?.javaClass?.simpleName}: ${e?.message}") + "\nTap 2D to go back.", color = P.bone, fontSize = 13.sp)
+            Text(Tr.t("ui.map.no3d", "why" to (failure ?: "${e?.javaClass?.simpleName}: ${e?.message}")), color = P.bone, fontSize = 13.sp)
         }
         if (e != null) android.util.Log.e("TC3D", "start-up failed", e)
         return

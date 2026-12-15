@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import tc.engine.i18n.Tr
 import tc.engine.play.InteractiveSession
 import tc.engine.play.ViewState
 import tc.engine.sim.RollEvent
@@ -68,13 +69,13 @@ internal fun RollHistorySheet(s: InteractiveSession, view: ViewState, modelId: I
     val groups = remember(all, view.models, filter, modelId) { rollsByTurn(filterRolls(all, view, filter, modelId)) }
     Column(modifier.clip(shape).background(P.bg.copy(alpha = 0.97f), shape).border(1.dp, P.gold, shape)) {
         Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("🎲 DICE · ${all.size}", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, modifier = Modifier.weight(1f))
+            Text(Tr.t("ui.hud.diceHead", "n" to all.size), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, modifier = Modifier.weight(1f))
             Box(Modifier.width(44.dp).heightIn(min = 44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val chips = buildList {
-                add(RollFilter.ALL to "All"); add(RollFilter.MINE to "Mine"); add(RollFilter.THEIRS to "Opponent")
-                if (modelId != null) add(RollFilter.MODEL to (view.model(modelId)?.name ?: "Model"))
+                add(RollFilter.ALL to Tr.t("ui.hud.filter.all")); add(RollFilter.MINE to Tr.t("ui.hud.filter.mine")); add(RollFilter.THEIRS to Tr.t("ui.hud.filter.theirs"))
+                if (modelId != null) add(RollFilter.MODEL to (view.model(modelId)?.name ?: Tr.t("ui.hud.filter.model")))
             }
             chips.forEach { (f, label) ->
                 Text(label, color = if (filter == f) P.bg else P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,

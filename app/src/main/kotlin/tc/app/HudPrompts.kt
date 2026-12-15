@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tc.engine.i18n.Tr
 import tc.engine.play.Prompt
 
 /**
@@ -54,7 +55,7 @@ internal fun HudPromptSheet(wide: Boolean, onFold: () -> Unit, onMore: () -> Uni
         }
     } else Column(frame) {
         Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("YOUR CHOICE", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(Tr.t("ui.hud.choice"), color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             buttons()
         }
         Box(Modifier.weight(1f).fillMaxWidth()) { body() }

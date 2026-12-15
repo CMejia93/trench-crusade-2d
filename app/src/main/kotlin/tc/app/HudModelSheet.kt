@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tc.engine.i18n.Tr
 import tc.engine.play.HistoryEntry
 import tc.engine.play.ViewState
 import tc.engine.sim.RollEvent
@@ -41,7 +42,7 @@ internal fun ModelSheet(id: Int, view: ViewState, onClose: () -> Unit, modifier:
     val m = view.model(id)
     Column(modifier.clip(shape).background(P.bg.copy(alpha = 0.97f), shape).border(1.dp, P.gold, shape)) {
         Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("MODEL", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, modifier = Modifier.weight(1f))
+            Text(Tr.t("ui.hud.model"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, modifier = Modifier.weight(1f))
             Box(Modifier.width(44.dp).heightIn(min = 44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
         }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 8.dp, end = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -70,7 +71,7 @@ private fun ModelActions(id: Int, view: ViewState) {
     // the current Activation: this Turn's entries, while the model is the active one
     val current = view.activeId == id
     Column(Modifier.fillMaxWidth().panel(false).padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text("ACTIONS", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+        Text(Tr.t("ui.game.actions"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
         if (groups.isEmpty()) Text("—", color = P.muted, fontSize = 11.sp)
         groups.forEach { (turn, es) ->
             val now = current && turn == view.turn
@@ -78,7 +79,7 @@ private fun ModelActions(id: Int, view: ViewState) {
                 Modifier.fillMaxWidth().then(if (now) Modifier.background(P.gold.copy(alpha = 0.12f)).padding(2.dp) else Modifier),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text("Turn $turn" + (if (now) " · now" else ""), color = if (now) P.gold else P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Turn $turn" + (if (now) " · " + Tr.t("ui.hud.now") else ""), color = if (now) P.gold else P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 es.forEach { h -> Text(h.text, color = P.bone, fontSize = 11.sp) }
             }
         }
@@ -90,9 +91,9 @@ private fun ModelRolls(id: Int, view: ViewState, onAll: (() -> Unit)?) {
     val rs = remember(view.rolls, id) { rollsOf(view.rolls, id) }
     Column(Modifier.fillMaxWidth().panel(false).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("ROLLS", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, modifier = Modifier.weight(1f))
+            Text(Tr.t("ui.hud.rolls"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, modifier = Modifier.weight(1f))
             // APP-52: the whole history, filtered on this model
-            if (onAll != null) Text("All… ›", color = P.brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.heightIn(min = 32.dp).clickable(onClick = onAll).padding(horizontal = 6.dp, vertical = 8.dp))
+            if (onAll != null) Text(Tr.t("ui.hud.allRolls"), color = P.brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.heightIn(min = 32.dp).clickable(onClick = onAll).padding(horizontal = 6.dp, vertical = 8.dp))
         }
         if (rs.isEmpty()) Text("—", color = P.muted, fontSize = 11.sp)
         rs.forEach { e ->

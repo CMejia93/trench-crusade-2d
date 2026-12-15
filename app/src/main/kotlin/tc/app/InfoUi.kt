@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import tc.engine.data.GameData
 import tc.engine.data.ItemInfo
+import tc.engine.i18n.Tr
 import tc.engine.rules.Explanation
 import tc.engine.rules.ExplainLine
 import tc.engine.rules.Kind
@@ -46,7 +47,7 @@ internal fun ItemInfoDialog(data: GameData, id: String, onClose: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onClose) { Text(Tr.t("ui.close")) } },
         containerColor = P.slate,
     )
 }
@@ -106,7 +107,7 @@ internal fun ExplanationView(e: Explanation, modifier: Modifier = Modifier) {
     }
 }
 
-/** "How is this calculated?" - a button that opens the main explanation window (no detail is drawn in the side panel). */
+/** Tr.t("ui.info.how") - a button that opens the main explanation window (no detail is drawn in the side panel). */
 @Composable
 internal fun ExplainToggle(items: List<Explanation>, modifier: Modifier = Modifier) {
     if (items.isEmpty()) return
@@ -116,7 +117,7 @@ internal fun ExplainToggle(items: List<Explanation>, modifier: Modifier = Modifi
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text("ƒ", color = P.gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        Text("How is this calculated?", color = P.ash, fontSize = 11.sp, modifier = Modifier.weight(1f))
+        Text(Tr.t("ui.info.how"), color = P.ash, fontSize = 11.sp, modifier = Modifier.weight(1f))
         Text("›", color = P.ash, fontSize = 14.sp)
     }
     if (open) ExplainDialog(items) { open = false }
@@ -127,9 +128,9 @@ internal fun ExplainToggle(items: List<Explanation>, modifier: Modifier = Modifi
 internal fun ExplainDialog(items: List<Explanation>, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("How it is calculated", fontFamily = FontFamily.Serif) },
+        title = { Text(Tr.t("ui.info.how.title"), fontFamily = FontFamily.Serif) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) { items.forEach { ExplanationView(it) } } },
-        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onClose) { Text(Tr.t("ui.close")) } },
         containerColor = P.slate,
     )
 }
@@ -152,13 +153,13 @@ internal fun EndToast(note: tc.engine.play.EndNote, onTap: () -> Unit, modifier:
     ) {
         Box(Modifier.width(4.dp).fillMaxHeight().background(stripe))
         Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("ACTIVATION ENDS · TURN ${note.end.turn}", color = stripe, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text(Tr.t("ui.info.actEnds", "turn" to note.end.turn), color = stripe, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(note.text, color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 3)
             if (note.pauseMs > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(P.hair)) {
                     Box(Modifier.fillMaxWidth(left.value).fillMaxHeight().background(stripe))
                 }
-                Text("tap to continue", color = P.ash, fontSize = 10.sp)
+                Text(Tr.t("ui.info.tap"), color = P.ash, fontSize = 10.sp)
             }
         }
     }

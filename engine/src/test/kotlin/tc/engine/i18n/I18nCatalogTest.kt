@@ -1,6 +1,9 @@
 package tc.engine.i18n
 
 import kotlin.test.*
+import tc.engine.roster.Variants
+import tc.engine.sim.Scenario
+import tc.engine.sim.TestShared
 
 /** APP-64: the Spanish catalog says the same things as the English one. */
 class I18nCatalogTest {
@@ -8,9 +11,7 @@ class I18nCatalogTest {
     private val es = Tr.catalog(Lang.ES)
 
     /** English keys still without Spanish. Phases L1 to L3 shrink this to empty; nothing is added once its phase is done. */
-    private val esPending = setOf(
-        "ui.builder.notNow", "ui.options.language.auto", "ui.options.language.note", "ui.options.language.title",
-    )
+    private val esPending = emptySet<String>()
 
     @Test fun `every English text has a Spanish one`() {
         assertEquals(emptySet(), en.keys - es.keys - esPending, "no Spanish")
@@ -31,5 +32,17 @@ class I18nCatalogTest {
 
     @Test fun `keys are sorted`() {
         assertEquals(en.keys.sorted(), en.keys.toList()); assertEquals(es.keys.sorted(), es.keys.toList())
+    }
+
+    /** Words that are both a name in the data and an ordinary word, a keyword or a term that stays in English (docs/i18n-glossary-es.md). */
+    private val sameInBoth = setOf("Warband", "Turn", "Fireteam", "Trench Companion")
+
+    @Test fun `no Spanish text has an English name written into it`() {
+        val d = TestShared.data
+        val names = (d.models.values.map { it.name } + d.weapons.values.map { it.name } + d.rules.values.map { it.name } +
+            Variants.all.map { it.name } + listOf(Scenario.SKIRMISH, Scenario.I, Scenario.IX, Scenario.XII).map { it.name }).map { it.substringBefore(" (") }
+            .filter { n -> n.length > 3 && n != n.uppercase() && n !in sameInBoth }.toSet()
+        val glued = es.flatMap { (k, v) -> names.filter { Regex("(?<![\\p{L}])" + Regex.escape(it) + "(?![\\p{L}])").containsMatchIn(v) }.map { "$k: $it" } }
+        assertEquals(emptyList(), glued, "put the name in through a placeholder (Names)")
     }
 }

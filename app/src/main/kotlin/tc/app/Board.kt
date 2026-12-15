@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import tc.engine.i18n.Tr
 import tc.engine.play.DragSnap
 import tc.engine.play.Fx
 import tc.engine.play.ModelView
@@ -1042,7 +1043,7 @@ internal fun ScenarioPill(v: ViewState, modifier: Modifier) {
     ) {
         Pill(if (v.turn == 0) "⛺" else "⏳ ${v.turn}/${v.maxTurns}", P.brass)
         if (v.usesVp) {
-            Text("VP", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(Tr.t("ui.map.vp"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Pill("${v.vpMine}", P.blue, filled = true)
             Text(":", color = P.ash)
             Pill("${v.vpTheirs}", P.crimson, filled = true)
@@ -1058,19 +1059,19 @@ private fun Legend(modifier: Modifier) {
         modifier.clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.hair, shape).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text("LEGEND", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+        Text(Tr.t("ui.legend.title"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
         class Key(val t: Terrain, val h: Int, val ob: Int, val look: Look, val label: String)
         listOf(
-            Key(Terrain.WALL, 0, 0, Look.NONE, "Impassable: walls, lava, landmarks. Blocks movement and sight"),
-            Key(Terrain.COVER, 0, 2, Look.BARREL, "Cover obstacle (barrels, crates, rocks, debris): up to 2\" high. A model touching it, with it between it and the shooter, is in cover; does not block sight"),
-            Key(Terrain.COVER, 0, 1, Look.SANDBAGS, "Sandbags, hedges and low walls: 1\" lines of cover that run north-south, facing the deployment zones"),
-            Key(Terrain.COVER, 0, 2, Look.CRATES, "Over 1\" high it must be climbed (risky roll)"),
-            Key(Terrain.BLOCKER, 0, 3, Look.STONE_WALL, "Sight-blocking obstacle (wall fragments, pillars, crate stacks, wrecks): up to 3\" high. Cover, and hides what is behind it from models on the ground"),
-            Key(Terrain.DIFFICULT, 0, 0, Look.NONE, "Difficult: moving costs double"),
-            Key(Terrain.DANGEROUS, 0, 0, Look.NONE, "Dangerous: risky roll or injury. Swamp water is Difficult as well (amber strokes): moving costs double"),
-            Key(Terrain.TRENCH, 0, 0, Look.NONE, "Trench: a 2\"-4\" corridor between two banks of raised ground"),
-            Key(Terrain.OPEN, 3, 0, Look.NONE, "Raised ground (height in inches; levels start at 3\"). Steps of 1\" are free; a bright edge is a sheer face: climbing is risky, drops of 3\"+ hurt; rungs across an edge are a ladder: no roll up or down"),
-            Key(Terrain.OPEN, 12, 0, Look.NONE, "Tall ground: hills and towers hide what is behind them"),
+            Key(Terrain.WALL, 0, 0, Look.NONE, Tr.t("ui.legend.wall")),
+            Key(Terrain.COVER, 0, 2, Look.BARREL, Tr.t("ui.legend.cover")),
+            Key(Terrain.COVER, 0, 1, Look.SANDBAGS, Tr.t("ui.legend.low")),
+            Key(Terrain.COVER, 0, 2, Look.CRATES, Tr.t("ui.legend.climb")),
+            Key(Terrain.BLOCKER, 0, 3, Look.STONE_WALL, Tr.t("ui.legend.blocker")),
+            Key(Terrain.DIFFICULT, 0, 0, Look.NONE, Tr.t("ui.legend.difficult")),
+            Key(Terrain.DANGEROUS, 0, 0, Look.NONE, Tr.t("ui.legend.dangerous")),
+            Key(Terrain.TRENCH, 0, 0, Look.NONE, Tr.t("ui.legend.trench")),
+            Key(Terrain.OPEN, 3, 0, Look.NONE, Tr.t("ui.legend.raised")),
+            Key(Terrain.OPEN, 12, 0, Look.NONE, Tr.t("ui.legend.tall")),
         ).forEach { k ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Canvas(Modifier.size(24.dp)) { drawTile(k.t, k.h, 0f, 0f, size.width, false, paint, true, k.ob, k.look) }
@@ -1079,27 +1080,27 @@ private fun Legend(modifier: Modifier) {
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.size(24.dp)) { drawRect(Color(0xFF2A2620)); drawSmoke(0f, 0f, size.width) }
-            Text("Smoke: blocks sight at any height; no effect on movement, no cover", color = P.bone, fontSize = 11.sp)
+            Text(Tr.t("ui.legend.smoke"), color = P.bone, fontSize = 11.sp)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.size(24.dp)) { drawRect(Color(0xFF2A2620)); drawRect(P.gold, Offset(2f, 2f), Size(size.width - 4f, size.height - 4f), style = Stroke(3f)) }
-            Text("Objective piece: the whole outlined piece is the objective", color = P.bone, fontSize = 11.sp)
+            Text(Tr.t("ui.legend.objective"), color = P.bone, fontSize = 11.sp)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.MOVE, 0f, 0f, size.width) }
-            Text("Move (safe)", color = P.bone, fontSize = 11.sp)
+            Text(Tr.t("ui.legend.move"), color = P.bone, fontSize = 11.sp)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.DASH, 0f, 0f, size.width) }
-            Text("Dash (risky roll)", color = P.bone, fontSize = 11.sp)
+            Text(Tr.t("ui.legend.dash"), color = P.bone, fontSize = 11.sp)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.RETREAT, 0f, 0f, size.width) }
-            Text("Retreat", color = P.bone, fontSize = 11.sp)
+            Text(Tr.t("ui.legend.retreat"), color = P.bone, fontSize = 11.sp)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.DEPLOY, 0f, 0f, size.width) }
-            Text("Deployment zone", color = P.bone, fontSize = 11.sp)
+            Text(Tr.t("ui.legend.zone"), color = P.bone, fontSize = 11.sp)
         }
     }
 }

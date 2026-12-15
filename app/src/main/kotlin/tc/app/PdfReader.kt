@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import tc.engine.i18n.Tr
 
 /** An open PDF (APP-55). Android's renderer opens one page at a time, so drawing goes through a lock; the last six pages drawn are kept. */
 private class PdfPages(file: java.io.File) {
@@ -72,13 +73,13 @@ fun PdfReaderScreen(b: Book, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("< Library") }
+            TextButton(onClick = onBack) { Text(Tr.t("ui.library.back")) }
             Text(b.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
             if (pages != null) TextButton({ jump = true }) { Text("${at + 1} / ${pages.count}") }
-            TextButton({ if (!sendBook(ctx, b, Intent.ACTION_VIEW)) note = "No app on this phone can open it." }) { Text("Open in...") }
+            TextButton({ if (!sendBook(ctx, b, Intent.ACTION_VIEW)) note = Tr.t("ui.library.noOpen") }) { Text(Tr.t("ui.library.openIn")) }
         }
         if (note.isNotEmpty()) Text(note, color = P.ash, modifier = Modifier.padding(horizontal = 16.dp))
-        if (pages == null) Text("This PDF could not be opened.", color = P.ash, modifier = Modifier.padding(16.dp))
+        if (pages == null) Text(Tr.t("ui.library.broken"), color = P.ash, modifier = Modifier.padding(16.dp))
         else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(P.bg).clipToBounds()) {
             val wide = with(LocalDensity.current) { maxWidth.roundToPx() }; val tall = with(LocalDensity.current) { maxHeight.toPx() }
             var zoom by remember { mutableFloatStateOf(1f) }
@@ -116,7 +117,7 @@ fun PdfReaderScreen(b: Book, onBack: () -> Unit) {
                 items(pages.count) { i ->
                     val bmp by produceState<Bitmap?>(null, i, drawn) { value = pages.page(i, drawn) ?: value }
                     val p = bmp
-                    if (p != null) Image(p.asImageBitmap(), "Page ${i + 1}", Modifier.fillMaxWidth().aspectRatio(p.width.toFloat() / p.height), contentScale = ContentScale.FillWidth)
+                    if (p != null) Image(p.asImageBitmap(), Tr.t("ui.library.page", "n" to (i + 1)), Modifier.fillMaxWidth().aspectRatio(p.width.toFloat() / p.height), contentScale = ContentScale.FillWidth)
                     else Box(Modifier.fillMaxWidth().aspectRatio(0.7071f).background(Color(0xFFE9E4D8)))
                 }
             }
@@ -128,13 +129,13 @@ fun PdfReaderScreen(b: Book, onBack: () -> Unit) {
         fun go() { if (to != null) { scope.launch { list.scrollToItem(to - 1) }; jump = false } }
         AlertDialog(
             onDismissRequest = { jump = false },
-            title = { Text("Go to page") },
+            title = { Text(Tr.t("ui.library.goTo")) },
             text = {
-                OutlinedTextField(text, { text = it.filter(Char::isDigit).take(4) }, singleLine = true, placeholder = { Text("1 to ${pages.count}") },
+                OutlinedTextField(text, { text = it.filter(Char::isDigit).take(4) }, singleLine = true, placeholder = { Text(Tr.t("ui.library.goRange", "n" to pages.count)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { go() }))
             },
-            confirmButton = { TextButton({ go() }, enabled = to != null) { Text("Go") } },
-            dismissButton = { TextButton({ jump = false }) { Text("Cancel") } },
+            confirmButton = { TextButton({ go() }, enabled = to != null) { Text(Tr.t("ui.library.go")) } },
+            dismissButton = { TextButton({ jump = false }) { Text(Tr.t("ui.cancel")) } },
         )
     }
 }

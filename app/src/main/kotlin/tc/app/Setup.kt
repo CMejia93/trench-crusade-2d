@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tc.engine.data.GameData
+import tc.engine.i18n.Tr
 import tc.engine.play.InteractiveSession
 import tc.engine.roster.Roster
 import tc.engine.sim.MapLayout
@@ -80,10 +81,10 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     val missing: Pair<String, Int?>? get() {
         val m = mine; val t = theirs
         return when {
-            m == null -> "Pick your warband" to 0
-            !legal(m) -> "Your warband is not legal at $ducats ◈" to 0
-            t == null -> "Pick the AI's warband" to 1
-            !legal(t) -> "The AI's warband is not legal at $ducats ◈" to 1
+            m == null -> Tr.t("ui.setup.pickMine") to 0
+            !legal(m) -> Tr.t("ui.setup.mineIllegal", "ducats" to ducats) to 0
+            t == null -> Tr.t("ui.setup.pickTheirs") to 1
+            !legal(t) -> Tr.t("ui.setup.theirsIllegal", "ducats" to ducats) to 1
             else -> null
         }
     }
@@ -120,7 +121,7 @@ fun SetupScreen(onOpenBuilder: () -> Unit, onStart: (InteractiveSession) -> Unit
 private fun SetupPortrait(st: SetupState, onBuilder: () -> Unit, onStart: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Play against the AI", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
+            Text(Tr.t("ui.setup.title"), style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
             ScenarioChips(st, wrap = false)
             TableChips(st)
             val b = remember(st.shownMap) { Maps.board(st.shownMap) }
@@ -132,11 +133,11 @@ private fun SetupPortrait(st: SetupState, onBuilder: () -> Unit, onStart: () -> 
             StyleChips(st, wrap = false)
             SetupSwitches(st)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Label("Your warband", Modifier.weight(1f))
-                TacticalButton("✎ Warband builder", onBuilder, filled = false)
+                Label(Tr.t("ui.setup.mine"), Modifier.weight(1f))
+                TacticalButton(Tr.t("ui.setup.builder"), onBuilder, filled = false)
             }
             WarbandPicker(st.data, st.all, st.ducats, st.mineName, st.sampleNames) { st.mineName = it }
-            Label("AI warband")
+            Label(Tr.t("ui.setup.theirs"))
             WarbandPicker(st.data, st.all, st.ducats, st.theirName, st.sampleNames) { st.theirName = it }
             Spacer(Modifier.height(4.dp))
         }
@@ -155,15 +156,15 @@ private fun SetupLandscape(st: SetupState, onBuilder: () -> Unit, onStart: () ->
                 Modifier.width((width * 0.28f).coerceIn(220.dp, 300.dp)).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("Play against the AI", color = P.bone, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(Tr.t("ui.setup.title"), color = P.bone, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 ScenarioChips(st, wrap = true)
                 DucatChips(st, wrap = true)
                 StyleChips(st, wrap = true)
                 SetupSwitches(st)
             }
-            // table pane: one dropdown, the preview sized by the height left, the notes behind "About this table"
+            // table pane: one dropdown, the preview sized by the height left, the notes behind Tr.t("ui.setup.aboutTitle")
             Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 12.dp, horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Label("Table")
+                Label(Tr.t("ui.setup.table"))
                 TableDropdown(st)
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     val b = remember(st.shownMap) { Maps.board(st.shownMap) }
@@ -171,17 +172,17 @@ private fun SetupLandscape(st: SetupState, onBuilder: () -> Unit, onStart: () ->
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text((if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + st.shownMap.name, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    Text("ⓘ About this table", color = P.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { about = true }.minimumInteractiveComponentSize().padding(horizontal = 4.dp))
+                    Text(Tr.t("ui.setup.about"), color = P.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { about = true }.minimumInteractiveComponentSize().padding(horizontal = 4.dp))
                 }
                 st.scenario.advice(st.shownMap)?.let { Text("⚠ $it", color = P.amber, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             }
             // warbands pane: one picker at a time, You / AI
             Column(Modifier.width((width * 0.32f).coerceIn(280.dp, 380.dp)).fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Chip("You" + (if (st.mine != null) " ✔" else ""), st.side == 0, { st.side = 0 }, modifier0 = Modifier.minimumInteractiveComponentSize())
-                    Chip("AI" + (if (st.theirs != null) " ✔" else ""), st.side == 1, { st.side = 1 }, color = P.crimson, modifier0 = Modifier.minimumInteractiveComponentSize())
+                    Chip(Tr.t("ui.setup.you") + (if (st.mine != null) " ✔" else ""), st.side == 0, { st.side = 0 }, modifier0 = Modifier.minimumInteractiveComponentSize())
+                    Chip(Tr.t("ui.setup.ai") + (if (st.theirs != null) " ✔" else ""), st.side == 1, { st.side = 1 }, color = P.crimson, modifier0 = Modifier.minimumInteractiveComponentSize())
                     Spacer(Modifier.weight(1f))
-                    TacticalButton("✎ Builder", onBuilder, filled = false)
+                    TacticalButton(Tr.t("ui.setup.builderShort"), onBuilder, filled = false)
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     key(st.side) {
@@ -210,41 +211,41 @@ internal fun LobbyChip(text: String, selected: Boolean, onClick: () -> Unit, ena
 
 @Composable
 private fun ScenarioChips(st: SetupState, wrap: Boolean) {
-    Label("Scenario")
+    Label(Tr.t("ui.setup.scenario"))
     ChipRow(wrap) { SCENARIOS.forEach { sc -> LobbyChip(sc.name, st.scenario === sc, { st.scenario = sc }) } }
 }
 
 @Composable
 private fun DucatChips(st: SetupState, wrap: Boolean) {
-    Label("Ducats for this match")
+    Label(Tr.t("ui.setup.ducats"))
     ChipRow(wrap) { DUCATS.forEach { d -> LobbyChip("$d ◈", st.ducats == d, { st.ducats = d }) } }
 }
 
 @Composable
 private fun StyleChips(st: SetupState, wrap: Boolean) {
-    Label("AI style")
-    ChipRow(wrap) { STYLES.forEach { s -> LobbyChip(s.name, st.style === s, { st.style = s }) } }
+    Label(Tr.t("ui.setup.style"))
+    ChipRow(wrap) { STYLES.forEach { s -> LobbyChip(styleName(s), st.style === s, { st.style = s }) } }
 }
 
 @Composable
 private fun SetupSwitches(st: SetupState) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Switch(checked = st.manual, onCheckedChange = { st.manual = it }); Spacer(Modifier.width(8.dp)); Text("Deploy my models myself", fontSize = 14.sp)
+        Switch(checked = st.manual, onCheckedChange = { st.manual = it }); Spacer(Modifier.width(8.dp)); Text(Tr.t("ui.setup.deployMyself"), fontSize = 14.sp)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Switch(checked = st.second, onCheckedChange = { st.second = it }); Spacer(Modifier.width(8.dp)); Text("Play from the right edge", fontSize = 14.sp)
+        Switch(checked = st.second, onCheckedChange = { st.second = it }); Spacer(Modifier.width(8.dp)); Text(Tr.t("ui.setup.rightEdge"), fontSize = 14.sp)
     }
 }
 
 /** Portrait: the tables as chips, the ones built for the scenario first (as before APP-16). */
 @Composable
 private fun TableChips(st: SetupState) {
-    Label("Tables built for ${st.scenario.name}")
+    Label(Tr.t("ui.setup.builtFor", "scenario" to st.scenario.name))
     ChipRow(false) {
         LobbyChip("★ ${st.ownMap.name}", st.picked == null, { st.mapId = null })
         st.suited.forEach { l -> LobbyChip("★ ${l.name}", st.picked?.id == l.id, { st.mapId = l.id }) }
     }
-    Label("Other tables")
+    Label(Tr.t("ui.setup.otherTables"))
     ChipRow(false) { st.rest.forEach { l -> LobbyChip(l.name, st.picked?.id == l.id, { st.mapId = l.id }, enabled = st.scenario.misfit(l) == null) } }
 }
 
@@ -264,7 +265,7 @@ private fun TableDropdown(st: SetupState) {
                     text = {
                         Column {
                             Text(l.name, color = if (why == null) P.bone else P.ash)
-                            if (why != null) Text("Terrain lies on an objective of ${st.scenario.name}", color = P.ash, fontSize = 12.sp)
+                            if (why != null) Text(Tr.t("ui.setup.misfit", "scenario" to st.scenario.name), color = P.ash, fontSize = 12.sp)
                         }
                     },
                     onClick = { pick(l.id) }, enabled = why == null,
@@ -280,12 +281,12 @@ private fun TableNotes(st: SetupState) {
     val m = st.shownMap
     Text((if (st.scenario.id in m.madeFor) "★ " else "") + m.name, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
     if (m.scene.isNotEmpty()) Text(m.scene, color = P.bone, fontSize = 13.sp)
-    if (m.logic.isNotEmpty()) Text("Layout: " + m.logic, color = P.ash, fontSize = 12.sp)
+    if (m.logic.isNotEmpty()) Text(Tr.t("ui.setup.layout", "text" to m.logic), color = P.ash, fontSize = 12.sp)
     else Text(m.blurb, color = P.ash, fontSize = 12.sp)
-    Text("${Maps.PLAY}\" × ${Maps.H}\" between two 3\" deployment zones · raised levels at ${m.levels.joinToString(", ") { "$it\"" }}", color = P.ash, fontSize = 12.sp)
+    Text(Tr.t("ui.setup.size", "w" to Maps.PLAY, "h" to Maps.H, "levels" to (m.levels.joinToString(", ") { "$it\"" })), color = P.ash, fontSize = 12.sp)
     st.scenario.advice(m)?.let { Text("⚠ $it", color = P.amber, fontSize = 12.sp) }
     st.rest.filter { st.scenario.misfit(it) != null }.takeIf { it.isNotEmpty() }?.let { off ->
-        Text("Greyed out: terrain lies on an objective of ${st.scenario.name} (${off.joinToString { it.name }}).", color = P.ash, fontSize = 12.sp)
+        Text(Tr.t("ui.setup.greyed", "scenario" to st.scenario.name, "tables" to (off.joinToString { it.name })), color = P.ash, fontSize = 12.sp)
     }
 }
 
@@ -293,8 +294,8 @@ private fun TableNotes(st: SetupState) {
 private fun AboutTableDialog(st: SetupState, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
-        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
-        title = { Text("About this table") },
+        confirmButton = { TextButton(onClick = onClose) { Text(Tr.t("ui.close")) } },
+        title = { Text(Tr.t("ui.setup.aboutTitle")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 TableNotes(st)
@@ -309,17 +310,17 @@ private fun AboutTableDialog(st: SetupState, onClose: () -> Unit) {
 private fun AnalysisSwitch(st: SetupState) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Switch(checked = st.analysis, onCheckedChange = { st.analysis = it }); Spacer(Modifier.width(8.dp))
-        Text("Show analysis", fontSize = 13.sp)
+        Text(Tr.t("ui.setup.analysis"), fontSize = 13.sp)
     }
 }
 
-/** The validator's report for the chosen table, when "Show analysis" is on. */
+/** The validator's report for the chosen table, when Tr.t("ui.setup.analysis") is on. */
 @Composable
 private fun AnalysisReport(st: SetupState) {
     val r = analysisOf(st.shownMap, st.analysis) ?: return
-    Text(if (r.hardPass) "Quality %.0f / 100".format(r.score) else "Fails: " + r.hardFailures.joinToString { it.id }, color = if (r.hardPass) P.moss else P.crimson, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-    for (cat in r.categories) Text("${cat.name} ${(cat.score * 100).toInt()}% — ${cat.notes.joinToString("; ")}", color = P.ash, fontSize = 12.sp)
-    Text("Green: cover for a 32mm model · red: ground a 60mm base cannot cross · lines: the north, middle and south routes · dashed orange: the longest firing lanes", color = P.ash, fontSize = 12.sp)
+    Text(if (r.hardPass) Tr.t("ui.setup.quality", "score" to Tr.num(r.score, 0)) else Tr.t("ui.setup.fails", "list" to r.hardFailures.joinToString { it.id }), color = if (r.hardPass) P.moss else P.crimson, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    for (cat in r.categories) Text("${cat.name} ${Tr.pct(cat.score, 0)} — ${cat.notes.joinToString("; ")}", color = P.ash, fontSize = 12.sp)
+    Text(Tr.t("ui.setup.analysis.key"), color = P.ash, fontSize = 12.sp)
 }
 
 @Composable
@@ -339,9 +340,9 @@ private fun ReadyBar(st: SetupState, onStart: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val sum = if (miss != null) miss.first
-        else "${st.scenario.name} · ${st.shownMap.name} · ${st.ducats} ◈ · You: ${st.mineName?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  AI: ${st.theirName?.removePrefix(tc.engine.roster.Templates.PREFIX)}"
+        else "${st.scenario.name} · ${st.shownMap.name} · ${st.ducats} ◈ · ${Tr.t("ui.setup.you")}: ${st.mineName?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  ${Tr.t("ui.setup.ai")}: ${st.theirName?.removePrefix(tc.engine.roster.Templates.PREFIX)}"
         Text(sum, color = if (miss != null) P.amber else P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        TacticalButton("▶  Start game", onStart, enabled = miss == null)
+        TacticalButton(Tr.t("ui.setup.start"), onStart, enabled = miss == null)
     }
 }
 
@@ -355,7 +356,7 @@ internal fun WarbandPicker(data: tc.engine.data.GameData, all: List<Roster>, duc
         if (all.firstOrNull { it.name == selected }?.let { (factionOf(data, it) ?: "?") } != f) onPick(null)
     }
     if (compact) FactionDropdown(factions, faction, choose) else FactionFilter(factions, faction, choose)
-    if (faction == null) Text("Choose a faction to see its warbands", color = P.ash, fontSize = 12.sp)
+    if (faction == null) Text(Tr.t("ui.setup.factionFirst"), color = P.ash, fontSize = 12.sp)
     // BUILDER-16: the templates of a faction (up to 48) are narrowed by game size, style and subfaction; your own warbands are always listed
     val filter = remember(ducats) { TemplateFilter(ducats.takeIf { it in tc.engine.roster.Templates.CATEGORIES }) }
     val ofFaction = all.filter { (factionOf(data, it) ?: "?") == faction }
@@ -363,7 +364,7 @@ internal fun WarbandPicker(data: tc.engine.data.GameData, all: List<Roster>, duc
     if (templates.isNotEmpty()) TemplateFilterChips(filter, templates.map { it.second }, wrap = compact)
     ofFaction.filter { r -> templates.firstOrNull { it.first === r }?.second?.let { filter.matches(it) } ?: true }.forEach { r ->
         val ok = Rosters_ok(data, r, ducats)
-        WarbandCard(data, r, ducats, selected = r.name == selected, onClick = if (ok) ({ onPick(r.name) }) else null, badge = if (r.name in sampleNames) "template" else null, compact = compact)
+        WarbandCard(data, r, ducats, selected = r.name == selected, onClick = if (ok) ({ onPick(r.name) }) else null, badge = if (r.name in sampleNames) Tr.t("ui.setup.template") else null, compact = compact)
     }
 }
 
@@ -379,18 +380,18 @@ internal class TemplateFilter(category: Int? = null) {
 @Composable
 internal fun TemplateFilterChips(f: TemplateFilter, templates: List<tc.engine.roster.Template>, wrap: Boolean) {
     ChipRow(wrap) {
-        LobbyChip("All sizes", f.category == null, { f.category = null })
+        LobbyChip(Tr.t("ui.setup.allSizes"), f.category == null, { f.category = null })
         tc.engine.roster.Templates.CATEGORIES.forEach { c -> LobbyChip(if (c == 900) "900 flex" else "$c", f.category == c, { f.category = c }) }
     }
     ChipRow(wrap) {
-        LobbyChip("Any style", f.style == null, { f.style = null })
-        LobbyChip("Elite", f.style == "elite", { f.style = "elite" })
-        LobbyChip("Horde", f.style == "horde", { f.style = "horde" })
+        LobbyChip(Tr.t("ui.setup.anyStyle"), f.style == null, { f.style = null })
+        LobbyChip(Tr.t("ui.template.elite"), f.style == "elite", { f.style = "elite" })
+        LobbyChip(Tr.t("ui.template.horde"), f.style == "horde", { f.style = "horde" })
     }
     val subs = templates.map { it.variant ?: "" }.distinct()
     if (subs.size > 1) ChipRow(wrap) {
-        LobbyChip("All lists", f.sub == null, { f.sub = null })
-        subs.forEach { s -> LobbyChip(tc.engine.roster.Variants.byId(s.ifEmpty { null })?.let { variantShort(it) } ?: "Standard", f.sub == s, { f.sub = s }) }
+        LobbyChip(Tr.t("ui.setup.allLists"), f.sub == null, { f.sub = null })
+        subs.forEach { s -> LobbyChip(tc.engine.roster.Variants.byId(s.ifEmpty { null })?.let { variantShort(it) } ?: Tr.t("ui.builder.standard"), f.sub == s, { f.sub = s }) }
     }
 }
 
@@ -403,7 +404,7 @@ private fun FactionFilter(factions: List<String>, current: String?, onPick: (Str
 private fun FactionDropdown(factions: List<String>, current: String?, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Chip((current?.let { "${factionIcon(it)} ${factionName(it)}" } ?: "Choose a faction") + "  ▾", current != null, { open = true }, modifier0 = Modifier.minimumInteractiveComponentSize())
+        Chip((current?.let { "${factionIcon(it)} ${factionName(it)}" } ?: Tr.t("ui.builder.chooseFaction")) + "  ▾", current != null, { open = true }, modifier0 = Modifier.minimumInteractiveComponentSize())
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             factions.forEach { f -> DropdownMenuItem(text = { Text("${factionIcon(f)} ${factionName(f)}") }, onClick = { open = false; onPick(f) }) }
         }

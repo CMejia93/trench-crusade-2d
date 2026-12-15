@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tc.engine.i18n.Tr
 import tc.engine.play.InteractiveSession
 import tc.engine.play.QuickMatch
 import tc.engine.play.QuickMatchSetup
@@ -37,11 +38,11 @@ fun QuickMatchScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, again: Boole
         val wide = lobbyIsWide(maxWidth, maxHeight)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text("< Menu") }
-                Text("Quick match", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                TextButton(onClick = onBack) { Text(Tr.t("ui.menu.back")) }
+                Text(Tr.t("ui.menu.quick"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
-            Text("Choose the size of the game. The scenario, the table, both warbands and your edge are rolled for you.", color = P.ash, fontSize = 13.sp)
-            Label("Ducats per warband")
+            Text(Tr.t("ui.quick.about"), color = P.ash, fontSize = 13.sp)
+            Label(Tr.t("ui.ducatsPer"))
             ChipRow(true) {
                 DUCATS.forEach { d ->
                     val ok = (sizes[d] ?: 0) >= 2
@@ -49,11 +50,11 @@ fun QuickMatchScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, again: Boole
                 }
             }
             DUCATS.filter { (sizes[it] ?: 0) < 2 }.takeIf { it.isNotEmpty() }?.let { off ->
-                Text(off.joinToString(" ") { d -> "%,d ◈ needs 2 legal warbands built for %,d: you have %d.".format(d, d, sizes[d] ?: 0) } + " Build one in the warband builder.", color = P.ash, fontSize = 12.sp)
-                TacticalButton("✎ Warband builder", onOpenBuilder, filled = false)
+                Text(off.joinToString(" ") { d -> Tr.t("ui.quick.needs", "ducats" to d, "have" to (sizes[d] ?: 0)) } + " " + Tr.t("ui.quick.build"), color = P.ash, fontSize = 12.sp)
+                TacticalButton(Tr.t("ui.setup.builder"), onOpenBuilder, filled = false)
             }
             val m = match
-            if (m == null) TacticalButton("🎲  Roll the match", { match = roll() }, Modifier.fillMaxWidth(), enabled = (sizes[ducats] ?: 0) >= 2)
+            if (m == null) TacticalButton(Tr.t("ui.quick.roll"), { match = roll() }, Modifier.fillMaxWidth(), enabled = (sizes[ducats] ?: 0) >= 2)
             else Briefing(m, wide, onReroll = { match = roll() }) {
                 Holder.lastWasQuick = true
                 onStart(Settings.applyTo(InteractiveSession(data, tc.engine.roster.Rosters.warband(data, m.mine, "You"), tc.engine.roster.Rosters.warband(data, m.theirs, "AI"), m.play, m.seed, m.humanSide, Settings.style, manualDeploy = true, blessingPrompts = true)))
@@ -71,12 +72,12 @@ private fun Briefing(m: QuickMatchSetup, wide: Boolean, onReroll: () -> Unit, on
         Text(m.scenario.name, color = P.gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Text((if (m.scenario.id in m.map.madeFor) "★ " else "") + m.map.name, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         if (m.map.scene.isNotEmpty()) Text(m.map.scene, color = P.ash, fontSize = 12.sp)
-        Text("You: ${m.mine.name.removePrefix(tc.engine.roster.Templates.PREFIX)} (${factionName(factionOf(data, m.mine))})", color = P.blue, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Text("AI: ${m.theirs.name.removePrefix(tc.engine.roster.Templates.PREFIX)} (${factionName(factionOf(data, m.theirs))})", color = P.crimson, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Text("You play from the ${if (m.humanSide == 0) "left" else "right"} edge · AI style ${Settings.style.name} · you deploy your models (⚡ Deploy rest places the others)", color = P.ash, fontSize = 12.sp)
+        Text("${Tr.t("ui.setup.you")}: ${m.mine.name.removePrefix(tc.engine.roster.Templates.PREFIX)} (${factionName(factionOf(data, m.mine))})", color = P.blue, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text("${Tr.t("ui.setup.ai")}: ${m.theirs.name.removePrefix(tc.engine.roster.Templates.PREFIX)} (${factionName(factionOf(data, m.theirs))})", color = P.crimson, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(Tr.t(if (m.humanSide == 0) "ui.quick.left" else "ui.quick.right", "style" to styleName(Settings.style)), color = P.ash, fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TacticalButton("↻ Reroll", onReroll, filled = false)
-            TacticalButton("▶  Start", onStart)
+            TacticalButton(Tr.t("ui.quick.reroll"), onReroll, filled = false)
+            TacticalButton(Tr.t("ui.quick.start"), onStart)
         }
     }
     val pic: @Composable (Modifier) -> Unit = { mod -> MapPreview(m.map, m.scenario, false, mod.aspectRatio(board.width.toFloat() / board.height)) }
