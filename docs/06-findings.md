@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other project docs (01-conventions.md, "Project docs: write once, at the end"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-64, BUILDER-23, SIM-26, RULES-7, MOVE-8, SCENARIOS-3, BUILD-15, TEST-7, DOCS-8.
+Next free: APP-65, BUILDER-23, SIM-26, RULES-7, MOVE-8, SCENARIOS-3, BUILD-15, TEST-7, DOCS-8.
 
 ## Findings
 - **TEST-3** [CODE] (BUILD-11, `tools/test_engine_js.cjs` line 27): the JS engine check expects `lion-of-jabir` 85 and `azeb-skirmisher` 40, but the data and `GameDataTest` say 75 and 35, so 2 of 35 checks fail at 97e6353. Update the two costs (and consider running the script in CI).
@@ -32,3 +32,4 @@ Next free: APP-64, BUILDER-23, SIM-26, RULES-7, MOVE-8, SCENARIOS-3, BUILD-15, T
 - **MOVE-6** [THREAD] (MOVE-4, `Geometry.place`, `PlacementScanTest`): a 60mm base is refused on the three-cell floor of a Corner ruin and at 8 spots of the 12" tower tops (Trench Line, Redoubt), although over half of it would be on that level (Rulebook p.15): its centre is over a lower cell there, and a model stands at the height of the cell under its centre. 60mm bases only; smaller bases stand there. A fix needs the standing height kept with the model instead of read from its cell. Best lane: a new thread (it touches Line of Sight, movement and both views), low value.
 - **MOVE-7** [DECISION] (MOVE-4, `Look.standable`): should models stand on flat-topped crate stacks and wrecks? On 2026-12-12 the answer was rubble only (MOVE-3). The scan finds about 6,000 spots on crate stacks and 8,000 on wrecks, over all tables and five base sizes, that the Rulebook (p.15) would allow. Needs Christian's answer; then best lane: Claude Code on the PC (one list in `Board.kt` and a look at the result on the phone).
 - **APP-63** [THREAD] (APP-37, `tools/sprites/`): the Mercenaries New Antioch can hire (Communicant Anti-Tank Hunter, Combat Biologist, Observer, Witchburner, Mendelist Ammo Monk, Mamluk Faris) still show the placeholder figure, like the other six factions. The Scripture Guardian uses the Court's sheet. Best lane: a new thread per faction (art only, no shared files).
+- **APP-64** [TEAM] (requested by Christian in project thread): app-wide language option, English and Spanish. Likely an Options setting that stores the locale; covers UI strings and card text; decide separately whether book/rules text stays English. Needs a Team-account plan (scope: string extraction, locale storage, Options toggle, phone checks).
