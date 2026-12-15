@@ -71,6 +71,8 @@ val testSlow by tasks.registering(Test::class) {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags("slow") }
+    // BUILD-16: a hung test fails by name after 25 minutes instead of silently using up the 45-minute job limit.
+    systemProperty("junit.jupiter.execution.timeout.default", "25m")
     (findProperty("slowShard") as String?)?.let { spec ->
         val (i, n) = spec.split("/").map { it.trim().toInt() }
         exclude { el ->
@@ -79,7 +81,7 @@ val testSlow by tasks.registering(Test::class) {
     }
     maxParallelForks = testForks
     testLogging {
-        events("passed", "skipped", "failed")
+        events("started", "passed", "skipped", "failed")
         showStandardStreams = false
     }
 }
