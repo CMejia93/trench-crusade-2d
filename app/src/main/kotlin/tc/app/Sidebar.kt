@@ -1054,11 +1054,8 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
                 m.down -> Pill("⤓ Down", P.amber)
                 else -> Pill("♥", P.moss)
             }
-            if (m.blood > 0) Pill("🩸${m.blood}", P.crimson)
-            if (m.infection > 0) Pill("☣${m.infection}", P.moss)
-            if (m.sin > 0) Pill("☠${m.sin}", P.gold)
-            if (m.blessing > 0) Pill("✦${m.blessing}", Color(0xFFFFE9A0))
-            if (m.tough) Pill(if (m.toughUsed) "✚ used" else "✚ Tough", if (m.toughUsed) P.ash else P.moss)
+            // APP-43 E3: markers and other effects are listed below with their rules; a spent TOUGH is one of them
+            if (m.tough && !m.toughUsed) Pill("✚ Tough", P.moss)
             if (m.activated) Pill("✓ acted", P.ash)
             if (m.flying) Pill("🪽 Flying", P.blue)
             // this Activation so far (APP-27: moved here from the banner over the actions)
@@ -1069,6 +1066,11 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
                 if (act.shot) Pill("Shot", P.ash)
                 if (act.fought) Pill("Fought", P.ash)
             }
+        }
+        // APP-43 E3: what is on the model now: icon, name, count, how long it lasts; a tap shows the rule
+        if (m.effects.isNotEmpty()) {
+            SheetHeading("EFFECTS")
+            m.effects.forEach { e -> EffectRow(m.id, e) }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
         var info by remember(m.id) { mutableStateOf<String?>(null) }
@@ -1109,6 +1111,21 @@ private fun InfoRow(text: String, onInfo: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onInfo), verticalAlignment = Alignment.CenterVertically) {
         Text(text, color = P.bone, fontSize = 11.sp, modifier = Modifier.weight(1f))
         Text("ⓘ", color = P.brass, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+    }
+}
+
+/** APP-43 E3: one status effect: its icon in the kind's colour, name and count, how long it lasts and who gives it; the rule once tapped. */
+@Composable
+private fun EffectRow(modelId: Int, e: tc.engine.play.StatusEffect) {
+    var open by remember(modelId, e.id) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().clickable(enabled = e.text.isNotEmpty()) { open = !open }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(e.icon, color = effectColor(e.kind), fontSize = 12.sp)
+            Text(e.label + if (e.count > 0) " ${e.count}" else "", color = P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(listOf(e.until.words, e.source).filter { it.isNotEmpty() }.joinToString(" · "), color = P.ash, fontSize = 10.sp, modifier = Modifier.weight(1f))
+            if (e.text.isNotEmpty()) Text(if (open) "▴" else "▾", color = P.ash, fontSize = 11.sp)
+        }
+        if (open) Text(e.ruleName + ": " + e.text, color = P.ash, fontSize = 11.sp)
     }
 }
 
