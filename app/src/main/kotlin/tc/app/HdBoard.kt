@@ -436,10 +436,10 @@ private fun DrawScope.drawHdOverlay(
             if (i == 0) path.moveTo(q.x, q.y) else path.lineTo(q.x, q.y)
         }
         if (ok) { drawPath(path, P.gold.copy(alpha = 0.3f)); drawPath(path, P.gold, style = Stroke(2.dp.toPx())) }
-        val from = view.models.firstOrNull { it.id == drag.from }
+        val from = if (drag.startOk != null) null else view.models.firstOrNull { it.id == drag.from }   // no tape or ruler while deploying (APP-57)
         val p0 = from?.let { pt(it.atX.toDouble(), stand(it.pos) + 0.04, it.atY.toDouble()) }; val p1 = pt(g.x.toDouble(), gy, g.y.toDouble())
         if (p0 != null && p1 != null) drawLine(P.gold.copy(alpha = 0.8f), p0, p1, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
-        pt(g.x.toDouble(), gy + 1.9, g.y.toDouble())?.let { rulerLabel(g.ruler, it, android.graphics.Paint().apply { isAntiAlias = true }) }
+        if (drag.startOk == null) pt(g.x.toDouble(), gy + 1.9, g.y.toDouble())?.let { rulerLabel(g.ruler, it, android.graphics.Paint().apply { isAntiAlias = true }) }
     }
 }
 

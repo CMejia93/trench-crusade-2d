@@ -463,6 +463,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             val mm = moveMode(pa)
             if (mm.cells.isEmpty()) null
             else DragCtl(pa.active.id, ghost, onMove = { x, y -> placeGhost(pa, mm, x, y) }, onEnd = { if (lifted) { lifted = false; tapNote = "" } }, held = lifted)
+        } ?: (prompt as? Prompt.Deploy)?.let { dp ->
+            // APP-57: a drag that starts on a green cell carries the model being deployed; lifting the finger puts it down there, as a tap does
+            (selected?.takeIf { it in dp.remaining } ?: dp.remaining.firstOrNull())?.let { m ->
+                val zone = dp.zoneOf(m)
+                DragCtl(m.id, ghost, onMove = { x, y -> if (s.prompt === dp) ghost = s.deploySnap(m, x, y) },
+                    onEnd = { ghost?.let { g -> if (s.prompt === dp) { tapNote = ""; s.deploy(m, g.to, g.at) } }; ghost = null },
+                    startOk = { o -> Pos(kotlin.math.floor(o.x).toInt(), kotlin.math.floor(o.y).toInt()) in zone }, onCancel = { ghost = null })
+            }
         }
         // APP-53: a long press on a model (the cell its base covers) opens its sheet; a tap on the opponent's caption opens the acting model's
         val longPress: (Pos) -> Unit = { p -> if (hudLayout) (view.models.firstOrNull { it.alive && it.pos == p } ?: view.models.firstOrNull { it.alive && covers(it, p) })?.let { sheetId = it.id } }

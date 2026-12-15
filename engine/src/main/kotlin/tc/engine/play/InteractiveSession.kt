@@ -541,13 +541,13 @@ class InteractiveSession(
                     override fun rapidRedeploy(side: Int): Boolean = ask(Prompt.RapidRedeploy(side)) { it is Boolean } as Boolean
                     override fun redeploy(remaining: List<ModelState>): DeployChoice {
                         val zones = remaining.associate { it.id to Deployment.redeployCells(state, it) }
-                        return ask(Prompt.Deploy(remaining, zones, redeploy = true)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && state.canStandAt(a.model, a.pt)))) } as DeployChoice
+                        return ask(Prompt.Deploy(remaining, zones, redeploy = true)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && Deployment.pointOk(state, a.model, a.pt)))) } as DeployChoice
                     }
                 }
                 Deployment.run(state, rng, if (manualDeploy) humanSide else null, altarHooks, choiceSide = humanSide) { remaining ->
                     // Each model's own cells: its base and its deployment rules decide where it may go, not those of the first one in the list.
                     val zones = remaining.associate { it.id to Deployment.allowedCells(state, it) }
-                    ask(Prompt.Deploy(remaining, zones)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && state.canStandAt(a.model, a.pt)))) } as DeployChoice
+                    ask(Prompt.Deploy(remaining, zones)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && Deployment.pointOk(state, a.model, a.pt)))) } as DeployChoice
                 }
                 Game(state, players).play(rng)
                 publish(Prompt.GameOver(summary()))
@@ -720,6 +720,24 @@ class InteractiveSession(
         val p = bestPt ?: return coarse
         if (p == spot) return coarse
         return DragSnap(p.cell, p.x / 100f, p.y / 100f, bestLen / 100f, of, g.rad(m).toFloat(), p)
+    }
+
+    /**
+     * APP-57: dragging [model] onto the table while a [Prompt.Deploy] is open: of the cells it is offered, the one whose best spot is nearest the finger at
+     * ([x], [y]) inches, then the nearest ¼" point of that cell or of the cell under the finger that [Deployment.pointOk] accepts. There is no route, so
+     * [DragSnap.inches] and [DragSnap.of] are 0. Answer the prompt with [deploy] at [DragSnap.to] and [DragSnap.at].
+     */
+    fun deploySnap(model: ModelState, x: Float, y: Float): DragSnap? {
+        val cells = (prompt as? Prompt.Deploy)?.zoneOf(model)?.ifEmpty { null } ?: return null
+        val g = state; val fx = x * 100f; val fy = y * 100f
+        fun d(p: tc.engine.sim.Pt) = (p.x - fx) * (p.x - fx) + (p.y - fy) * (p.y - fy)
+        val to = cells.minWith(compareBy({ d(g.ptOf(model, it)) }, { it.y }, { it.x }))
+        val spot = g.ptOf(model, to); val r = g.rad(model).toFloat()
+        val under = tc.engine.sim.Pt(Math.round(fx), Math.round(fy)).cell
+        val p = setOf(to, under).filter { it in cells }.flatMap { g.board.clearanceFor(g.baseMm(model)).spots(it) }
+            .sortedBy { d(it) }.firstOrNull { Deployment.pointOk(g, model, it) }
+        if (p == null || p == spot) return DragSnap(to, spot.x / 100f, spot.y / 100f, 0f, 0f, r)
+        return DragSnap(p.cell, p.x / 100f, p.y / 100f, 0f, 0f, r, p)
     }
 
     /** The Risky Success Rolls a Move, Dash or Retreat to `to` would need, with their chances. Only valid while a PickAction prompt is open. */

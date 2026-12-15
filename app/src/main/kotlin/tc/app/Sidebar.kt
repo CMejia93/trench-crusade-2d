@@ -887,7 +887,7 @@ private fun Footer(
         val (text, color) = when (prompt) {
             Prompt.Starting -> "Setting up..." to P.ash
             Prompt.Watching -> "👁 Opponent acting" to P.crimson
-            is Prompt.Deploy -> "📍 Tap a green cell" to P.moss
+            is Prompt.Deploy -> "📍 Tap or drag onto a green cell" to P.moss
             is Prompt.PickModel -> (if (previewId != null) "👁" else "") to P.ash
             is Prompt.PickAction -> "" to P.ash
             is Prompt.SpendOnAttack -> "🩸 Incoming attack: spend its Blood Markers?" to P.ash

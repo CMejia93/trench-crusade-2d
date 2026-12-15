@@ -104,7 +104,7 @@ object Deployment {
             val before = c.model.pos
             require(c.at in redeployCells(g, c.model)) { "${c.at} is not a legal cell for ${c.model.def.name}" }
             deployed -= c.model; c.model.pos = c.at; deployed += c.model; remaining.remove(c.model)
-            if (c.pt != null && c.pt.cell == c.at && g.canStandAt(c.model, c.pt)) c.model.at = c.pt
+            if (c.pt != null && c.pt.cell == c.at && pointOk(g, c.model, c.pt)) c.model.at = c.pt
             if (c.at != before) order += "${g.name(c.model)} redeployed from ${before.x},${before.y} to ${c.at.x},${c.at.y}"
         }
         order += "Rapid Redeployment (${g.name(lead)}): side ${'A' + side} redeploys its models"
@@ -140,6 +140,20 @@ object Deployment {
         val zone = zoneCells(g, m.side, m).toSet()
         val whole = free.filter { it !in zone || g.whollyIn(it, m, zone) }
         return (whole.ifEmpty { free }).toSet()
+    }
+
+    /**
+     * APP-57: whether [m] may be put down on the exact point [pt] of a cell it is offered: the base fits there ([canStandAt]) and, in the Deployment Zone,
+     * lies wholly inside it (Rulebook p.77), which a ¼" point near the zone's inner edge may not even when its cell does. Outside the zone (Infiltrators,
+     * Flanking, ...) the cell's own rule decides; it measures from the spots within ¼" of the cell's centre, so only those points are taken there.
+     */
+    fun pointOk(g: GameState, m: ModelState, pt: Pt): Boolean {
+        if (!g.canStandAt(m, pt)) return false
+        val b = g.board
+        fun ground(p: Pos) = b.inBounds(p) && inZone(g, m.side, p) && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0
+        if (ground(pt.cell)) return Geometry.overlapped(pt, g.rad(m)).all { ground(it) }
+        val c = Pt.centreOf(pt.cell)
+        return Math.abs(pt.x - c.x) <= Geometry.LATTICE && Math.abs(pt.y - c.y) <= Geometry.LATTICE
     }
 
     private fun rulesCells(g: GameState, m: ModelState): Set<Pos> {
@@ -270,7 +284,7 @@ object Deployment {
                 require(m in remaining[turn]) { "model already deployed" }
                 require(at in allowedCells(g, m)) { "$at is not a legal cell for ${m.def.name}" }
                 m.pos = at
-                if (pt != null && pt.cell == at && g.canStandAt(m, pt)) m.at = pt
+                if (pt != null && pt.cell == at && pointOk(g, m, pt)) m.at = pt
                 remaining[turn].remove(m)
                 deployed += m
                 order += "${g.name(m)} deployed at ${at.x},${at.y}${if (phase == 2) " (infiltrating)" else if (phase == 3 && !inZone(g, m.side, at)) " (Automaton Destrier)" else if (phase == 1 && !inZone(g, m.side, at)) " (flanking)" else ""}"

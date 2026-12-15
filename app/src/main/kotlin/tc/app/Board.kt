@@ -962,10 +962,10 @@ internal fun BoardPane(
                 drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, progress.value, previewId, coverShown, pops, popNow, shotEnd)
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
-                drag?.ghost?.let { g -> drawGhost(g, view.models.firstOrNull { it.id == drag.from }, base) }
+                drag?.ghost?.let { g -> drawGhost(g, if (drag.startOk != null) null else view.models.firstOrNull { it.id == drag.from }, base) }
                 if (drag?.held == true && drag.ghost == null) view.models.firstOrNull { it.id == drag.from }?.let { drawHeld(it, base) }
             }
-            drag?.ghost?.let { g -> rulerLabel(g.ruler, Offset(tx + g.x * base * z, ty + (g.y - g.radius) * base * z) , paint) }
+            drag?.ghost?.takeIf { drag.startOk == null }?.let { g -> rulerLabel(g.ruler, Offset(tx + g.x * base * z, ty + (g.y - g.radius) * base * z) , paint) }
         }
 
         if (legend) Legend(Modifier.align(Alignment.BottomStart).padding(8.dp))
