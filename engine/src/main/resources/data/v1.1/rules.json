@@ -4400,8 +4400,7 @@
    "name": "Puppet Master ACTION",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -4409,8 +4408,7 @@
    "name": "Hide ACTION",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -4510,8 +4508,7 @@
     "ARMOUR",
     "VARIANT-ITEM:ghosts",
     "REQ-HL:heretic-trooper",
-    "LIMIT:2",
-    "UNMODELED"
+    "LIMIT:2"
    ],
    "effects": [
     {
@@ -4617,8 +4614,7 @@
     "HELD",
     "LEADER",
     "VARIANT-ITEM:avarice",
-    "LIMIT:1",
-    "UNMODELED"
+    "LIMIT:1"
    ]
   },
   {
@@ -4629,8 +4625,7 @@
     "ARMOUR",
     "NEGATE GAS",
     "VARIANT-ITEM:avarice",
-    "LIMIT:1",
-    "UNMODELED"
+    "LIMIT:1"
    ],
    "effects": [
     {
@@ -4647,7 +4642,6 @@
    "tags": [
     "POWER",
     "ABILITY",
-    "UNMODELED",
     "DROP:puppet-master"
    ]
   },
@@ -4710,8 +4704,7 @@
    "name": "Fade ACTION",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -4722,8 +4715,7 @@
     "POWER",
     "ABILITY",
     "OPTION:NAVAL",
-    "REQ-NAVAL:abyssal-commando",
-    "UNMODELED"
+    "REQ-NAVAL:abyssal-commando"
    ]
   },
   {

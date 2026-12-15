@@ -2413,7 +2413,7 @@
      "text": "A model that has a Sarcophagus Mine cannot have any other Battlekit."
     },
     {
-     "name": "Trigger ACTION (not simulated)",
+     "name": "Trigger ACTION",
      "text": "During its Activation, or when an enemy finishes a move within 3\", the mine detonates: all other models within 3\" and in Line of Sight are hit by a Ranged Attack with SHRAPNEL (+1 INJURY DICE within 1\"); the model is then taken Out of Action."
     }
    ]
@@ -2430,7 +2430,7 @@
      "text": "A model with a Tank Palanquin is on a 50mm base, cannot have a Shield, and has a Charge Bonus of D3\" instead of D6\"."
     },
     {
-     "name": "Death From On High (not simulated)",
+     "name": "Death From On High",
      "text": "Add 3\" to its height when working out Elevated Position for its Ranged Attacks."
     },
     {
@@ -2501,7 +2501,7 @@
      "text": "Deploy the Altar (a 1/2\" high Impassable terrain piece on a 25mm base) within 1\"; it is lost at the end of the game."
     },
     {
-     "name": "Illusions (not simulated)",
+     "name": "Illusions",
      "text": "Enemy models treat Open terrain and all terrain within 3\" of a model with a Golden Calf Altar or of the Altar terrain piece as Difficult terrain, even if they have FLYING."
     }
    ]
@@ -2514,7 +2514,7 @@
    "lore": "",
    "rules": [
     {
-     "name": "Kneel Before Me (not simulated)",
+     "name": "Kneel Before Me",
      "text": "An enemy model that is Down within 1\" of the Standard cannot stand up. An enemy that finishes a charge within 1\" of it takes a Success Roll: on a Failure it is Down."
     }
    ]
@@ -2527,7 +2527,7 @@
    "lore": "",
    "rules": [
     {
-     "name": "Target of Wrath (not simulated)",
+     "name": "Target of Wrath",
      "text": "Enemy models that Activate within 12\" of the wearer, in Line of Sight and reachable without Dangerous terrain, Climbing, Jumping, Jumping Down or a Diving Charge, must take a Charge ACTION at it as their first ACTION."
     }
    ]

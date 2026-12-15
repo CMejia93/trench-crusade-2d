@@ -236,9 +236,6 @@ object Variants {
             forbiddenKit = setOf("hellbound-soul-contract", "infernal-brand"),
             // Lost Souls: the Anointed lose their Infernal Brand and still cost 95 (the brand comes off when the warband is played; the price is the entry's)
             grants = mapOf("anointed-heavy-infantry" to listOf("~infernal-brand", "lost-souls-anointed"), "*" to listOf("semi-corporeal", "slow-and-creeping", "undead-horror")),
-            notSimulated = listOf(
-                "Sarcophagus Mine: Trigger ACTION", "Slow and Creeping: Dash ACTION at 3\"", "Tank Palanquin: Death From On High",
-            ),
         ),
         Variant("avarice", "Knights of Avarice", "Heretic Legions",
             collections = listOf("NA", "SULTANATE"),                            // Corrupt Merchants
@@ -249,10 +246,7 @@ object Variants {
             noTags = setOf("FIRE", "SHRAPNEL"),
             forbiddenKit = setOf("incendiary-ammunition", "grenade-launcher"),
             grants = mapOf("artillery-witch" to listOf("~infernal-bomb", "gas-bombs", "gas-bombs-witch"), "heretic-priest" to listOf("price-of-greed")),
-            notSimulated = listOf(
-                "Price of Greed ACTION", "Golden Calf Altar", "Standard of Mammon: Kneel Before Me",
-                "Tarnished Armour: Target of Wrath", "Worship Mammon (Patron, campaign)",
-            ),
+            notSimulated = listOf("Golden Calf Altar: Place Altar ACTION", "Worship Mammon (Patron, campaign)"),
         ),
 
         // ---- Heretic Naval Raiders (V1.1 compendium pp.35-38)
@@ -262,7 +256,6 @@ object Variants {
             forbidden = setOf("heretic-captain", "abyssal-commando", "sea-hag", "anointed-heretic-raider"),   // To No Purpose Save Their Own
             modelPrice = mapOf("naval-wretched" to Price(30, 0)),                                           // A Wretched Chorus
             grants = mapOf("naval-wretched" to listOf("wretched-chorus"), "drowned-chorister" to listOf("mounting-madness")),
-            notSimulated = listOf("Dread Harmony (enemy Success Rolls within 8\" become Risky)"),
         ),
         Variant("shoal", "The Leviathan Shoal", "Heretic Naval Raiders",
             max = mapOf("anointed-heretic-raider" to 4),                                                     // Only the Strong Survive

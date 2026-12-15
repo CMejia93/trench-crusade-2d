@@ -189,13 +189,14 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
         }
     }
     if (m.status == Status.DOWN && m.def.baseMm <= 40 && enemiesOf(m).any { "pin" in it.def.abilities && near(it, m) }) { endAct(EndReason.STAYS_DOWN, "Pin, Lion of Jabir"); note("${name(m)} is pinned by a Lion of Jabir and cannot stand up") }
+    else if (m.status == Status.DOWN && kneelBefore(m)) { endAct(EndReason.STAYS_DOWN, "Kneel Before Me, Standard of Mammon"); note("${name(m)} cannot stand up next to the Standard of Mammon") }
     else if (m.status == Status.DOWN && rng != null && "ARTIFICIAL" !in m.def.keywords && enemiesOf(m).any { "horn-of-luxuria" in it.def.gear && it.onTable && it.alive && within(it, m, 4) } && !raptInPleasure(m, rng)) {
         endAct(EndReason.STAYS_DOWN, "Rapt in Pleasure, Horn of Luxuria"); note("  ${name(m)} cannot tear itself away from the Horn of Luxuria and stays Down")
     }
     // Dignified Conduct (Witchburner): its Movement is not halved when it stands up
     else if (m.status == Status.DOWN) { m.status = Status.ACTIVE; act.standingUp = "dignified-conduct" !in m.def.abilities; note("${name(m)} stands up") }
     // Activating a model that is standing in Dangerous terrain needs a Risky Success Roll.
-    if (rng != null && board.dangerous(m.pos) && !riskySuccess(m, rng, 0, "RISKY TERRAIN")) {
+    if (rng != null && dangerousTo(m.pos, m) && !riskySuccess(m, rng, 0, "RISKY TERRAIN")) {
         note("  ${name(m)} fails a Risky roll in Dangerous terrain")
         applyHazardInjury(m, 0, rng, "is injured", fire = board.ablaze(m.pos))
         endAct(EndReason.RISKY_FAILED, "RISKY TERRAIN")
@@ -279,6 +280,24 @@ fun GameState.checkTrenchRaid() {
     }
 }
 
+/** Standard of Mammon, Kneel Before Me (Knights of Avarice): an enemy bearer within 1" of [m]. */
+fun GameState.kneelBefore(m: ModelState) = enemiesOf(m).any { hasKit(it, "standard-of-mammon") && it.onTable && it.alive && near(it, m) }
+
+/**
+ * After [a], with every model's cell before it in [stood]: a Hide / Fade ends when the model moved (by itself or by a forced move), charged, retreated or
+ * made a Ranged Attack, and when an enemy moved to within 1.5" of it (looked at where the move ends, not at every step).
+ */
+internal fun GameState.hideCheck(a: Action, stood: List<Pos>) {
+    val moved = models.filterIndexed { i, m -> m.onTable && m.pos != stood[i] }
+    for (h in models.filter { it.hidden }) {
+        if (!h.onTable) { h.hidden = false; continue }
+        val own = h in moved || (h.id == active?.id && (a is Action.Move || a is Action.Dash || a is Action.Charge || a is Action.Retreat || a is Action.Shoot))
+        val found = moved.firstOrNull { it.side != h.side && apart(it, h) <= 1.5 + Geometry.EPS }
+        if (own) { h.hidden = false; note("  ${name(h)} is no longer hidden") }
+        else if (found != null) { h.hidden = false; note("  ${name(h)} is found: ${name(found)} moved within 1.5\"") }
+    }
+}
+
 /** Wrathful Cherub Face: an enemy Anchorite Shrine with it stands within 1" of [m] ([m] without FEAR). */
 fun GameState.cherubNear(m: ModelState) = "FEAR" !in m.def.keywords && enemiesOf(m).any { it.onTable && it.alive && hasKit(it, "wrathful-cherub-face") && near(it, m) }
 
@@ -341,7 +360,7 @@ fun GameState.legalActions(): List<Action> {
     if (!held && !act.heavyShot) reachable.forEach { out += Action.Move(it) }
     if (!act.movedOrCharged && !act.heavyShot) {
         if (!held) {
-            if (!act.shotNonAssault) for (e in enemies.filter { sees(m, it) && within(m, it, 12) }) {
+            if (!act.shotNonAssault) for (e in enemies.filter { sees(m, it) && within(m, it, 12) && !it.hidden }) {
                 if (envyBlocks(m, e)) continue
                 if (chargePlan(m, e) != null) out += Action.Charge(e.id)
                 else for (x in interposers(m, e)) {
@@ -375,7 +394,7 @@ fun GameState.legalActions(): List<Action> {
             if ((act.charged || act.fought) && !isAssault(w)) continue   // only an ASSAULT weapon can Shoot after a Charge or Fight ACTION
             for (t in enemies) {
                 val d = apart(m, t)
-                if (w.range != null && d <= w.range + Geometry.EPS && d > minRange(w) + Geometry.EPS * (if (minRange(w) > 0) 1 else -1) && sees(m, t)) {
+                if (w.range != null && d <= w.range + Geometry.EPS && !t.hidden && d > minRange(w) + Geometry.EPS * (if (minRange(w) > 0) 1 else -1) && sees(m, t)) {
                     out += Action.Shoot(t.id, w.id)
                     if (w.id == "autocannon") out += Action.Shoot(t.id, w.id, "fullauto")
                     // Excruciate (compendium p.8) is the player's choice, made before the attack, and needs STRONG or contact with a friendly model.
@@ -427,6 +446,12 @@ fun GameState.legalActions(): List<Action> {
             val forced = out.filter { it is Action.Charge && it.targetId == prey.id }
             if (forced.isNotEmpty()) return forced
         }
+    }
+    // Target of Wrath (Tarnished Armour, Heretic Legions p.15): within 12" of a wearer in Line of Sight that it can reach, the first ACTION must be a Charge at the wearer
+    // without crossing Dangerous terrain, climbing, jumping, jumping down or a Diving Charge
+    if (act.taken == 0 && !act.movedOrCharged) {
+        val wrath = out.filterIsInstance<Action.Charge>().filter { c -> !c.dive && c.second < 0 && model(c.targetId).let { w -> hasKit(w, "tarnished-armour") && within(m, w, 12) && sees(m, w) && chargePlan(m, w)?.let { p -> planHazards(m, p).isEmpty() } == true } }
+        if (wrath.isNotEmpty()) return wrath.distinct()
     }
     if ("wrathful" in m.def.abilities && !isEngaged && act.taken == 0 && !act.movedOrCharged) {
         // Wrathful (Wrath, p.36): more than 1" from every enemy with one within 12" in Line of Sight, the first ACTION is a Charge at the closest enemy.

@@ -147,7 +147,7 @@
     },
     {
      "name": "Not simulated",
-     "text": "Puppet Master, Fade ACTION, Abyssal Armour, Infernal Mine.",
+     "text": "Infernal Mine.",
      "sim": false
     }
    ]
@@ -934,8 +934,7 @@
     },
     {
      "name": "Sarcophagus Mine",
-     "text": "Battlekit, 30, Heretic Troopers only, Limit 2: Armour -3 INJURY MODIFIER; no other Battlekit. Trigger ACTION (a 3\" SHRAPNEL blast, then the model is Out of Action) is not simulated.",
-     "sim": false
+     "text": "Battlekit, 30, Heretic Troopers only, Limit 2: Armour -3 INJURY MODIFIER; no other Battlekit. Trigger ACTION, also right after an enemy finishes a move within 3\" (a 3\" SHRAPNEL blast, then the model is Out of Action)."
     },
     {
      "name": "Semi-corporeal",
@@ -943,13 +942,11 @@
     },
     {
      "name": "Slow and Creeping",
-     "text": "Movement counts as 3\" for a Dash ACTION (not simulated); -1 DICE to attacks against an enemy that is making a Retreat (simulated).",
-     "sim": false
+     "text": "Movement counts as 3\" for a Dash ACTION; -1 DICE to attacks against an enemy that is making a Retreat."
     },
     {
      "name": "Tank Palanquin",
-     "text": "Battlekit, 60, Heretic Priest only: Armour -3, STRONG, 50mm base, no Shield, D3\" Charge Bonus, Standfast. Death From On High (+3\" for Elevated Position) is not simulated.",
-     "sim": false
+     "text": "Battlekit, 60, Heretic Priest only: Armour -3, STRONG, 50mm base, no Shield, D3\" Charge Bonus, Standfast. Death From On High (+3\" for Elevated Position)."
     },
     {
      "name": "Undead Horror",
@@ -987,8 +984,7 @@
     },
     {
      "name": "Price of Greed",
-     "text": "The Heretic Priest has the Price of Greed ACTION instead of Puppet Master (not simulated).",
-     "sim": false
+     "text": "The Heretic Priest has the Price of Greed ACTION instead of Puppet Master."
     },
     {
      "name": "Worship Mammon",
@@ -997,7 +993,7 @@
     },
     {
      "name": "Battlekit",
-     "text": "Coin Hammer 20 (Limit 2), Golden Calf Altar 20 (Limit 3), Standard of Mammon 25 (Limit 1), Tarnished Armour 50 (Limit 1). Rune of Mammon (Coin Hammer) is simulated; the Altar, Standard and Tarnished Armour rules are not yet.",
+     "text": "Coin Hammer 20 (Limit 2), Golden Calf Altar 20 (Limit 3), Standard of Mammon 25 (Limit 1), Tarnished Armour 50 (Limit 1). All simulated except the Place Altar ACTION of the Golden Calf Altar: its Illusions follow the model that carries it.",
      "sim": false
     }
    ]
@@ -1012,8 +1008,7 @@
     },
     {
      "name": "Dread Harmony",
-     "text": "The Leviathal Chorus replaces Unholy Hymns: all Success Rolls by enemy models within 8\" of it become Risky. Not simulated.",
-     "sim": false
+     "text": "The Leviathal Chorus replaces Unholy Hymns: all Success Rolls by enemy models within 8\" of it become Risky."
     },
     {
      "name": "A Wretched Chorus",

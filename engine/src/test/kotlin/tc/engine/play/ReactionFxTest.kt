@@ -50,6 +50,8 @@ class ReactionFxTest {
                 is Prompt.RapidRedeploy -> s.rapidRedeploy(false)
                 is Prompt.BloodFrenzy -> s.bloodFrenzy(true)
                 is Prompt.FaithfulFollowers -> s.faithfulFollowers(true)
+                is Prompt.PuppetMove -> s.puppetMove(p.suggested)
+                is Prompt.SarcophagusMine -> s.triggerMine(p.suggested)
                 is Prompt.PettyNoble -> s.pettyNoble(p.tied.first())
                 is Prompt.FavourOfTheLord -> s.favourOfTheLord(p.options.first())
                 is Prompt.MeatShield -> s.meatShield(true)

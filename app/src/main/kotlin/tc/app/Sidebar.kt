@@ -700,7 +700,7 @@ internal fun ActionBody(
                 }
             }
         }
-        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy, is Prompt.FaithfulFollowers,
+        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy, is Prompt.FaithfulFollowers, is Prompt.PuppetMove, is Prompt.SarcophagusMine,
         is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice -> AltarPrompts(s, p, view) { stale() }
         is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon, is Prompt.FavourOfTheLord -> EnvyPrompts(s, p, view) { stale() }
         is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon -> SlothPrompts(s, p, view) { stale() }
@@ -925,6 +925,8 @@ internal fun Footer(
             is Prompt.PainEngine -> "Torture a Wretched on the Altar?" to P.ash
             is Prompt.RapidRedeploy -> "Rapid Redeployment?" to P.ash
             is Prompt.EvadeChoice -> "⚠ Your Skirmisher is charged: evade?" to P.amber
+            is Prompt.PuppetMove -> "↻ Tap a highlighted cell to move it to" to P.moss
+            is Prompt.SarcophagusMine -> "⚠ Set off the Sarcophagus Mine?" to P.amber
             is Prompt.FaithfulFollowers -> "Faithful Followers: Activate the Monk too?" to P.ash
             is Prompt.BloodFrenzy -> "Blood Frenzy: use it now?" to P.ash
             is Prompt.RainingBloodTargets -> "Raining Blood: choose the enemies" to P.ash
@@ -1409,6 +1411,22 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
             Text("Charger's chance to arrive: ${(p.stay * 100).toInt()}% if you stay, ${(p.evade * 100).toInt()}% if you evade.", color = P.ash, fontSize = 12.sp)
             Box(Modifier.fillMaxWidth().panel(p.suggested).clickable { if (!stale()) s.evade(true) }.padding(14.dp)) { Text("Evade" + if (p.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) }
             Box(Modifier.fillMaxWidth().panel(!p.suggested).clickable { if (!stale()) s.evade(false) }.padding(14.dp)) { Text("Stay" + if (!p.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) }
+        }
+    else if (p is Prompt.PuppetMove) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // SIM-15 (Heretic Legions p.8, Heretic Naval Raiders p.22)
+            val tn = view.model(p.target.id)?.name ?: p.target.def.name
+            Text("PUPPET MASTER: ${p.rolled}\"", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text("Move $tn up to ${p.rolled}\" in a straight line: tap a highlighted cell. Enemies it moves away from make free strikes at it; Dangerous terrain and falls count.", color = P.bone)
+            if (p.suggested != p.target.pos) Box(Modifier.fillMaxWidth().panel(true).clickable { if (!stale()) s.puppetMove(p.suggested) }.padding(14.dp)) { Text("Use the suggested cell (${p.suggested.x},${p.suggested.y})", color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(p.suggested == p.target.pos).clickable { if (!stale()) s.puppetMove(p.target.pos) }.padding(14.dp)) { Text("Leave it where it is", color = P.ash, fontWeight = FontWeight.Bold) }
+        }
+    else if (p is Prompt.SarcophagusMine) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // SIM-15 (Heretic Legions p.14)
+            val bn = view.model(p.bearer.id)?.name ?: p.bearer.def.name
+            Text("SARCOPHAGUS MINE", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text("An enemy finished a move within 3\" of $bn. Set off its mine? It hits ${p.foes} enem${if (p.foes == 1) "y" else "ies"} and ${p.friends} of your models with SHRAPNEL, and $bn goes Out of Action.", color = P.bone)
+            Box(Modifier.fillMaxWidth().panel(p.suggested).clickable { if (!stale()) s.triggerMine(true) }.padding(14.dp)) { Text("Detonate" + if (p.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(!p.suggested).clickable { if (!stale()) s.triggerMine(false) }.padding(14.dp)) { Text("Not now" + if (!p.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) }
         }
     else if (p is Prompt.FaithfulFollowers) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // SIM-3 (Mercenaries p.7)

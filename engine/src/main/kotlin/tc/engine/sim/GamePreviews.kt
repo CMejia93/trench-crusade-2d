@@ -18,12 +18,12 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
     fun add(label: String, dice: Int = 0) { out += label to riskyChance(m, dice + extra); extra = 0 }
     if (dash && !act.dashed) add("RISKY DASH", dashDice(m) + agile(m) + lopingDash(m))
     if (isFlying(m)) { if (planHazards(m, plan).isNotEmpty()) add("RISKY WIRE"); return out }
-    var from = m.pos; var danger = board.dangerous(from)
+    var from = m.pos; var danger = dangerousTo(from, m)
     val defused = HashSet<Mine>()
     for (c in plan.cells) {
         if (climbs(from, c) && !levitates(m)) add("RISKY CLIMB", if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0)
-        if (board.dangerous(c) && !danger) add("RISKY WIRE")
-        if (board.dangerous(c)) danger = true
+        if (dangerousTo(c, m) && !danger) add("RISKY WIRE")
+        if (dangerousTo(c, m)) danger = true
         // Defuse Mine (Prussia p.29): a Combat Engineer moving into contact with a mine that is not its own halts and takes a Risky Success Roll (as `checkMines` does).
         if ("defuse-mine" in m.def.abilities) for (mine in mines) if (mine !in defused && mine.setter != m.id && mine.cells.any { cheb(it, c) <= 1 }) { defused += mine; add("DEFUSE MINE") }
         from = c
@@ -62,6 +62,10 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
             "Holy Water of Lalibela" to (if (holyWater(m)) 1 else 0))
         "away-serpents" -> r("Away Serpents! ACTION", true, "$tn is taken Down", ends, "New Antioch (Éire Rangers)",
             "Target on a 40mm base or larger" to (if ((t?.def?.baseMm ?: 0) >= 40) -1 else 0))
+        "hide", "fade" -> r(if (a.spell == "hide") "Hide ACTION" else "Fade ACTION", true, "enemies cannot choose this model as the target of a Ranged Attack or Charge until it moves, charges, retreats or shoots, or an enemy moves within 1.5\"", ends,
+            if (a.spell == "hide") "Heretic Legions p.9 (Death Commando)" else "Heretic Naval Raiders p.23 (Abyssal Commando)", (if (a.spell == "hide") "Hide ACTION" else "Fade ACTION") to 1)
+        "puppet-master" -> r("Puppet Master ACTION", true, "you may move $tn up to D6\" in a straight line (enemies it leaves make free strikes)", ends, "Heretic Legions p.8, Heretic Naval Raiders p.22")
+        "price-of-greed" -> r("Price of Greed ACTION", true, "an Injury Roll for $tn (+1 INJURY DICE on a Critical Success, and +1 per -1 INJURY MODIFIER it has)", ends, "Heretic Legions (Knights of Avarice)")
         "fortify" -> r("Fortify ACTION", true, "this model has COVER until it moves", ends, "Sultanate p.14, Prussia p.29")
         "set-mine" -> r("Set Mine ACTION", false, "the terrain piece gains MINED", "nothing happens", "Sultanate p.14, Prussia p.30", "Set Mine ACTION" to 2)
         "speak-a-blessing" -> r("Speak a Blessing ACTION", false, "1 Blessing Marker next to $tn", "nothing happens", "Rulebook p.65 (Book of Battle Prayers)")
@@ -184,7 +188,7 @@ fun GameState.pointContext(a: ModelState, w: WeaponDef, at: Pos): tc.engine.rule
         if ("petty-noble" in a.def.abilities && a.sin >= 3) add("Petty Noble: 3 or more Sin Markers" to 1)
         if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && within(it, a, 3) }) add("Greedy (a friendly model within 3\")" to -1)
         if (a.id == active?.id && act.aimed) add("Aim ACTION" to 2)
-        if (standing(a.pos) - standing(at) >= 3)
+        if (standing(a.pos) + elevBonus(a) - standing(at) >= 3)
             if ("marksmanship-iron-wall" in a.def.abilities) add("Elevated position (3\" or more above the point), Marksmanship of the Iron Wall (+2 instead of +1)" to 2)
             else add("Elevated position (3\" or more above the point)" to 1)
     }

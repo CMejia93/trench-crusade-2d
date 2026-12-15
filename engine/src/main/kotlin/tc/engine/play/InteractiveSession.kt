@@ -73,6 +73,7 @@ import tc.engine.sim.moveCells
 import tc.engine.sim.movePlan
 import tc.engine.sim.movePlanH
 import tc.engine.sim.reachAt
+import tc.engine.sim.autoPuppet
 import tc.engine.sim.canStandAt
 import tc.engine.sim.retreatPointOk
 import tc.engine.sim.notSimulatedRolls
@@ -328,6 +329,16 @@ sealed interface Prompt {
         /** SIM-3, Faithful Followers: the other model of a paired Activation is waiting; [InteractiveSession.act] with this switches to it (no ACTION). */
         val switchTo: Action.Cast? = null,
     ) : Prompt
+    /**
+     * SIM-15, Puppet Master: [by] of yours may move [target] up to [rolled]" in a straight line to one of [options]; [suggested] is the automatic pick
+     * ([target]'s own cell: leave it). Answer with [InteractiveSession.puppetMove].
+     */
+    data class PuppetMove(val by: ModelState, val target: ModelState, val rolled: Int, val options: List<Pos>, val suggested: Pos) : Prompt
+    /**
+     * SIM-15, Sarcophagus Mine: an enemy finished a move within 3" of your [bearer]. Detonate now ([foes] enemies and [friends] of yours would be hit, and
+     * the bearer goes Out of Action)? [suggested] is the automatic answer. Answer with [InteractiveSession.triggerMine].
+     */
+    data class SarcophagusMine(val bearer: ModelState, val foes: Int, val friends: Int, val suggested: Boolean) : Prompt
     /**
      * SIM-3, Faithful Followers (Mercenaries p.7): [model], just Activated, stands within 1" of your [monk], which has not been Activated this Turn.
      * Activate the Monk with it? Answer with [InteractiveSession.faithfulFollowers].
@@ -626,6 +637,10 @@ class InteractiveSession(
     fun chooseIds(ids: List<Int>) = answer(ids.toList())
     /** Answers a [Prompt.EvadeChoice]. */
     fun evade(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.PuppetMove] with one of its cells, or the target's own cell to leave it. */
+    fun puppetMove(p: Pos) = answer(p)
+    /** Answers a [Prompt.SarcophagusMine]. */
+    fun triggerMine(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.FaithfulFollowers]: true Activates the Ammo Monk too. */
     fun faithfulFollowers(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.BloodFrenzy]: true invokes it now, false keeps it for later. */
@@ -1166,6 +1181,18 @@ class InteractiveSession(
         override fun temptFate(g: GameState, target: ModelState, caster: ModelState): Int {
             if (!blessingPrompts) return 1
             return ask(Prompt.TemptFate(caster, target)) { it is Int } as Int
+        }
+
+        override fun puppetMove(g: GameState, by: ModelState, t: ModelState, rolled: Int, options: List<Pos>): Pos {
+            val auto = g.autoPuppet(by, t, options)
+            if (!blessingPrompts) return auto
+            return ask(Prompt.PuppetMove(by, t, rolled, options, auto)) { it is Pos && (it == t.pos || it in options) } as Pos
+        }
+
+        override fun sarcophagusTrigger(g: GameState, bearer: ModelState, foes: Int, friends: Int): Boolean {
+            val auto = super.sarcophagusTrigger(g, bearer, foes, friends)
+            if (!blessingPrompts || foes == 0) return auto
+            return ask(Prompt.SarcophagusMine(bearer, foes, friends, auto)) { it is Boolean } as Boolean
         }
 
         override fun faithfulFollowers(g: GameState, m: ModelState, monk: ModelState): Boolean {

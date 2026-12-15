@@ -37,6 +37,8 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
         set(v) { field = minOf(6, v) }   // no model can have more than 6 BLESSING MARKERS
     /** Call of the Flesh: the caster this model must move toward with its first ACTION. */
     var lured: ModelState? = null
+    /** Hide / Fade ACTION (Death Commando, Abyssal Commando): enemies cannot choose this model as the target of a Ranged Attack or Charge until it moves, charges, retreats, shoots, or an enemy moves within 1.5". */
+    var hidden = false
     var avoidId = -1
     var status = Status.ACTIVE
     var blood = 0
@@ -222,6 +224,13 @@ interface BloodChooser {
     fun bodyguard(g: GameState, target: ModelState, guard: ModelState, attacker: ModelState): Boolean = g.autoMeatShield(target, guard)
     /** Blessed Icon, Talisman (once a game): [m]'s Risky Success Roll ([what]) failed; use the Icon so that the Activation does not end? The default uses it. */
     fun blessedIcon(g: GameState, m: ModelState, what: String): Boolean = true
+    /**
+     * Puppet Master ACTION (Heretic Legions p.8, Naval Raiders p.22): [by] may make a forced move with [t] to one of [options] (straight lines of up to [rolled]");
+     * [t]'s own cell leaves it where it is. The default: [autoPuppet].
+     */
+    fun puppetMove(g: GameState, by: ModelState, t: ModelState, rolled: Int, options: List<Pos>): Pos = g.autoPuppet(by, t, options)
+    /** Sarcophagus Mine (Trench Ghosts): an enemy just finished a move within 3" of [bearer]; detonate now ([foes] enemy and [friends] friendly models would be hit)? The default: when it hits more enemies than friends. */
+    fun sarcophagusTrigger(g: GameState, bearer: ModelState, foes: Int, friends: Int): Boolean = foes > friends
     /** Faithful Followers (Mercenaries p.7): [m] was just Activated within 1" of the un-Activated Ammo Monk [monk]; Activate the Monk too? The default always does. */
     fun faithfulFollowers(g: GameState, m: ModelState, monk: ModelState): Boolean = true
     /** Holy Diesel Engine, Advanced Design (Saint Methodius): +2 DICE on [m]'s Dash roll for 1 Blood Marker on it? The default: when the roll has no DICE of its own and [m] holds fewer than 2 Blood Markers. */
@@ -589,7 +598,7 @@ class GameState(
     fun concentrated(a: ModelState, t: ModelState): Boolean = "MERCENARY" !in a.def.keywords && fireteamOf(a)?.let { team ->
         // Sworn Brethren: only a New Antioch partner of the Mamluk Faris has Concentrated Attack (it is a New Antioch rule)
         (team != "SWORN" || a.def.faction == "New Antioch") && t.teamHits[team]?.let { it != a.id } == true } == true
-    internal fun coverKeyword(m: ModelState) = m.fortified || data.gearOf(m.def).any { "COVER" in it.tags }
+    internal fun coverKeyword(m: ModelState) = m.fortified || inWaterCover(m) || data.gearOf(m.def).any { "COVER" in it.tags }
     fun isAssault(w: WeaponDef) = "ASSAULT" in w.tags
     fun noChargeBonus(m: ModelState) = !isStrong(m) && data.weaponsOf(m.def).any { "HEAVY" in it.tags && !heavyIgnored(m, it) }
     fun cleaveCount(w: WeaponDef, m: ModelState? = null): Int =
@@ -605,6 +614,8 @@ class GameState(
     fun hasKit(m: ModelState, id: String) = id in m.def.gear || id in m.def.abilities
     /** SIM-6: does this model have the LEADER Keyword's effect, by itself or from its Equipment ([GameData.isLeader])? */
     fun isLeader(m: ModelState) = data.isLeader(m.def)
+    /** Death From On High (Tank Palanquin, Heretic Legions p.14): +3" to the height of the model when deciding Elevated Position for its Ranged Attacks. */
+    fun elevBonus(m: ModelState): Int = if ("tank-palanquin" in m.def.gear) 3 else 0
     fun moveAllowance(m: ModelState, standing: Boolean = false) = if (standing && "relentless" !in m.def.abilities) moveStat(m) / 2 else moveStat(m)
     fun livingCount(side: Int) = models.count { it.side == side && it.alive }
     fun score(side: Int) = models.filter { it.side != side }.filter { !it.alive && !it.freed }.sumOf { cost(it) }
@@ -646,7 +657,10 @@ class GameState(
         if (a is Action.Cast && a.spell == FAITHFUL_SWITCH) { switchPair(); return }   // switching halves of a paired Activation is no ACTION
         val had = act.borrowed
         val carriedOn = (a is Action.Move && act.moveOpen) || (a is Action.Dash && act.dashOpen)
+        val stood = if (models.any { it.hidden }) models.map { it.pos } else null
         applyAction(a, rng)
+        if (stood != null) hideCheck(a, stood)
+        if (!over) sarcophagusWatch(a, rng)
         if (a !is Action.End && !carriedOn) act.taken++
         if (had.isNotEmpty() && act.borrowed === had) act.borrowed = emptySet()   // a borrowed ACTION is taken right away or not at all
         pettyNobleCheck()
@@ -661,6 +675,8 @@ class GameState(
     val pocketed = IntArray(2)
 
     internal val coinSong = ArrayList<Boolean>()
+    /** Models with a Golden Calf Altar (Knights of Avarice): its Illusions make the ground round them Difficult for enemies. */
+    internal val calfBearers by lazy { models.filter { "golden-calf-altar" in it.def.gear } }
     internal val ropeBearers by lazy { models.filter { data.gearOf(it.def).any { g -> g.id == "iscariots-rope" } } }
     internal var shielding = false
     /** A keyword a Lying Knife can borrow for one Melee Attack: its label, the tags it adds and the effects it adds. */

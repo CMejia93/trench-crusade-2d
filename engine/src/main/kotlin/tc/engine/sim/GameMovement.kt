@@ -39,7 +39,7 @@ fun GameState.dashCells(m: ModelState, allowance: Int, cells: Set<Pos> = moveCel
 internal fun GameState.bulkyCharge(m: ModelState) = data.gearOf(m.def).any { "BULKY" in it.tags } && "celtic-machine-armour" !in m.def.abilities
 /** Hundredths of an inch a Move (or a Dash) could still cover right now. */
 fun GameState.moveBudgetH(): Int { val m = active ?: return 0; return if (multiStep && act.moveOpen) act.moveLeft else if (!act.movedOrCharged) hundredths(moveAllowance(m, act.standingUp)) else 0 }
-fun GameState.dashBudgetH(): Int { val m = active ?: return 0; if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) return 0; return if (multiStep && act.dashOpen) act.dashLeft else if (!act.dashed) hundredths(moveAllowance(m, act.standingUp).let { a -> if ("slow" in m.def.abilities) minOf(3, a) else a }) else 0 }
+fun GameState.dashBudgetH(): Int { val m = active ?: return 0; if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) return 0; return if (multiStep && act.dashOpen) act.dashLeft else if (!act.dashed) hundredths(moveAllowance(m, act.standingUp).let { a -> if ("slow" in m.def.abilities || "slow-and-creeping" in m.def.abilities) minOf(3, a) else a }) else 0 }
 /** Whole inches a Move (or a Dash) could still cover right now (for the screen; [moveBudgetH] has the fractions). */
 fun GameState.moveBudget(): Int = moveBudgetH() / Geometry.UNIT
 fun GameState.dashBudget(): Int = dashBudgetH() / Geometry.UNIT
@@ -92,6 +92,17 @@ fun GameState.falls(from: Pos, to: Pos) = drop(from, to) >= 3 && !trenchWall(fro
 /** NEGATE DIFFICULT TERRAIN: the Desecrated Saint, and the unmuzzled Yoke Fiends of the Wrath variant (Wrathful). */
 fun GameState.negatesDifficult(m: ModelState) = "NEGATE DIFFICULT TERRAIN" in m.def.keywords || "wrathful" in m.def.abilities
 
+/** Water a model can stand in: a swamp, pond or lake, a stream or a river. */
+fun GameState.water(p: Pos) = board.featureAt(p)?.kind.let { it == FeatureKind.SWAMP || it == FeatureKind.STREAM } && board.at(p).let { it == Terrain.DIFFICULT || it == Terrain.DANGEROUS }
+/** Abyssal Armour (Abyssal Commando, Naval Raiders p.22): water counts as Open terrain. */
+private fun abyssal(m: ModelState) = "abyssal-armour" in m.def.abilities
+/** Is [p] Dangerous terrain for [m]? Water is not for Abyssal Armour (unless it burns). */
+fun GameState.dangerousTo(p: Pos, m: ModelState?) = board.dangerous(p) && !(m != null && abyssal(m) && p !in board.fire && water(p))
+/** Abyssal Armour: touching water whose area is larger than a 32mm base (two cells or more here), the model counts as in Cover. */
+internal fun GameState.inWaterCover(m: ModelState) = abyssal(m) && m.onTable && (board.neighbors(m.pos) + m.pos).any { water(it) && (board.featureAt(it)?.cells?.size ?: 0) >= 2 }
+/** Illusions (Golden Calf Altar, Heretic Legions p.16): within 3" of an enemy that carries one, all ground is Difficult terrain, even for FLYING models. */
+private fun GameState.illusions(pm: ModelState, to: Pos) = calfBearers.isNotEmpty() && !negatesDifficult(pm) && calfBearers.any { it.side != pm.side && it.alive && it.onTable && withinAt(it, it.pos, pm, to, 3) }
+
 /**
  * Movement spent entering `to`, in hundredths of an inch (Rulebook p.17: moves are measured in inches, in any direction): 1" across a cell side, 1.41" across
  * a corner; difficult ground costs double (also swamp water, which is Dangerous too), a climb costs its height.
@@ -100,7 +111,8 @@ fun GameState.stepCost(from: Pos, to: Pos): Int {
     val len = if (from.x != to.x && from.y != to.y) DIAGONAL else Geometry.UNIT
     val t = board.at(to)
     val pm = pathMover
-    var base = if (board.isDifficult(to) && !(pm != null && negatesDifficult(pm))) 2 else 1
+    var base = if (board.isDifficult(to) && !(pm != null && (negatesDifficult(pm) || (abyssal(pm) && water(to))))) 2 else 1
+    if (pm != null && base == 1 && illusions(pm, to)) base = 2
     if (pm != null && (t == Terrain.OPEN || t == Terrain.DANGEROUS) && base == 1 && saintsWith("daemonium-meridianum").any { it.side != pm.side && withinAt(it, it.pos, pm, to, 6) }) base = 2
     // Part a Path (Gluttony, p.35): a piece the Ostentatious Ornamentation touches is Difficult for enemies and Open for friends of the bearer.
     if (pm != null) for ((bearer, cells) in partedPaths()) if (to in cells) base = if (bearer.side != pm.side) 2 else 1
@@ -115,7 +127,7 @@ fun hundredths(inches: Int) = inches * Geometry.UNIT
 
 /** How many Risky Success Rolls or Falls the step is likely to cost (used to break ties and by the AI). */
 private fun GameState.stepRisk(from: Pos, to: Pos): Int =
-    (if (climbs(from, to)) 1 else 0) + (if (board.dangerous(to) && !board.dangerous(from)) 1 else 0) + (if (falls(from, to)) 1 else 0)
+    (if (climbs(from, to)) 1 else 0) + (if (dangerousTo(to, pathMover) && !dangerousTo(from, pathMover)) 1 else 0) + (if (falls(from, to)) 1 else 0)
 
 /** Cheapest routes by movement spent, `budget` and costs in hundredths of an inch (ties: fewest risks, then position, so results are deterministic). */
 internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> Boolean, stopAt: (Pos) -> Boolean = { false }, jumper: ModelState? = null): Search {
@@ -256,7 +268,8 @@ private fun GameState.flightSearch(m: ModelState, allowance: Int, keepOffEnemies
     for (dx in -k..k) for (dy in -k..k) {
         val c = Pos(m.pos.x + dx, m.pos.y + dy)
         if (c == m.pos || !board.inBounds(c) || !walkable(c, m)) continue
-        val d = straight(m.pos, c)
+        // Illusions (Golden Calf Altar): the inches flown within 3" of an enemy's Altar count twice
+        val d = straight(m.pos, c) + (if (calfBearers.isEmpty()) 0 else board.lineFrom(m.pos, c).count { p -> illusions(m, p) } * Geometry.UNIT)
         if (d > allowance || enemies.any { e -> touch(c, m, e) }) continue
         cost[c] = d
     }
@@ -385,11 +398,11 @@ fun GameState.allMovePlans(m: ModelState): Map<Pos, Plan> {
 
 /** Risky rolls and falls along a plan, for the AI's estimate. */
 fun GameState.planHazards(m: ModelState, plan: Plan): List<Pair<Pos, Pos>> {
-    if (isFlying(m)) return if (plan.cells.isNotEmpty() && board.dangerous(plan.cells.last()) && !board.dangerous(m.pos)) listOf((plan.cells.getOrNull(plan.cells.size - 2) ?: m.pos) to plan.cells.last()) else emptyList()
-    val out = ArrayList<Pair<Pos, Pos>>(); var from = m.pos; var danger = board.dangerous(from)
+    if (isFlying(m)) return if (plan.cells.isNotEmpty() && board.dangerous(plan.cells.last()) && !dangerousTo(m.pos, m)) listOf((plan.cells.getOrNull(plan.cells.size - 2) ?: m.pos) to plan.cells.last()) else emptyList()
+    val out = ArrayList<Pair<Pos, Pos>>(); var from = m.pos; var danger = dangerousTo(from, m)
     for (c in plan.cells) {
-        if (cheb(from, c) > 1 || climbs(from, c) || falls(from, c) || (board.dangerous(c) && !danger)) out += from to c
-        if (board.dangerous(c)) danger = true
+        if (cheb(from, c) > 1 || climbs(from, c) || falls(from, c) || (dangerousTo(c, m) && !danger)) out += from to c
+        if (dangerousTo(c, m)) danger = true
         from = c
     }
     return out
@@ -411,7 +424,7 @@ private fun GameState.chargePlan0(m: ModelState, t: ModelState, dive: Boolean, m
         // A flying charge goes straight through the air to the nearest free cell touching the target, and cannot pass within 1" of another enemy.
         if (dive) return null
         val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) }   // Maw of Comparison: enemies with a friend within 1" are not interposing
-        val goals = ring(t.pos, clearance(m, t) + 1).filter { it != m.pos && contact(it, m, t) && walkable(it, m) && !board.dangerous(it) && others.none { e -> touch(it, m, e) } && straight(m.pos, it) <= hundredths(maxSteps) }
+        val goals = ring(t.pos, clearance(m, t) + 1).filter { it != m.pos && contact(it, m, t) && walkable(it, m) && !dangerousTo(it, m) && others.none { e -> touch(it, m, e) } && straight(m.pos, it) <= hundredths(maxSteps) }
         for (g in goals.sortedWith(compareBy({ straight(m.pos, it) }, { it.y }, { it.x }))) {
             val line = board.line(m.pos, g).drop(1)
             if (line.dropLast(1).any { c -> others.any { e -> touch(c, m, e) } }) continue
@@ -439,7 +452,7 @@ fun GameState.interposers(m: ModelState, t: ModelState, maxSteps: Int = 12): Lis
 private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int, avoid: Boolean): Plan? {
     pathMover = m
     val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) }
-    val ok = { to: Pos -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && (!avoid || others.none { e -> touch(to, m, e) }) && !board.dangerous(to) }
+    val ok = { to: Pos -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && (!avoid || others.none { e -> touch(to, m, e) }) && !dangerousTo(to, m) }
     val sr = dijkstra(m.pos, hundredths(maxSteps), { from, to -> ok(to) && squeezes(from, to, m) && !climbs(from, to) && !falls(from, to) }, stopAt = { contact(it, m, t) })
     if (!dive) {
         val goal = sr.cost.filterKeys { it != m.pos && contact(it, m, t) && !crowded(it, m) && fits(it, m) && (!avoid || others.none { e -> touch(it, m, e) }) }.minWithOrNull(compareBy({ it.value }, { it.key.y }, { it.key.x }))?.key ?: return null
@@ -473,7 +486,7 @@ fun GameState.chargeWrapsH(m: ModelState, t: ModelState, from: Pos, spare: Int):
     val others = enemiesOf(m).filter { it.id != t.id }
     if (others.isEmpty()) return emptyList()
     pathMover = m
-    val ok = { to: Pos -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && contact(to, m, t) && !board.dangerous(to) }
+    val ok = { to: Pos -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && contact(to, m, t) && !dangerousTo(to, m) }
     val sr = dijkstra(from, spare, { f, to -> ok(to) && squeezes(f, to, m) && !climbs(f, to) && !falls(f, to) })
     val out = ArrayList<WrapOption>()
     for ((c, cost) in sr.cost) {
@@ -499,7 +512,7 @@ fun GameState.canEvade(t: ModelState): Boolean = "SKIRMISHER" in t.def.keywords 
 fun GameState.evadeCells(t: ModelState, inches: Int): List<Pos> {
     pathMover = t
     val foes = enemiesOf(t).filter { it.onTable }
-    val ok = { to: Pos -> squeezes(to, t) && !crowded(to, t) { it.side != t.side } && foes.none { touch(to, t, it) } && !board.dangerous(to) && mines.none { mine -> mine.cells.any { cheb(it, to) <= 1 } } }
+    val ok = { to: Pos -> squeezes(to, t) && !crowded(to, t) { it.side != t.side } && foes.none { touch(to, t, it) } && !dangerousTo(to, t) && mines.none { mine -> mine.cells.any { cheb(it, to) <= 1 } } }
     val sr = dijkstra(t.pos, hundredths(inches), { from, to -> ok(to) && squeezes(from, to, t) && !climbs(from, to) && !falls(from, to) })
     return (listOf(t.pos) + sr.cost.filter { (c, cost) -> c != t.pos && cost <= hundredths(inches) && !crowded(c, t) && fits(c, t) }.keys).sortedWith(compareBy({ it.y }, { it.x }))
 }
@@ -671,6 +684,15 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
             endAct(EndReason.RISKY_FAILED, "DIVING CHARGE")
         }
     }
+    // Kneel Before Me (Standard of Mammon, Heretic Legions p.16): a Success Roll for a model that finishes a charge within 1" of the bearer; on a Failure it is Down
+    if (m.onTable && m.status == Status.ACTIVE && !over && kneelBefore(m)) {
+        val dice = blessRoll(m, testDice(m, 0, false, "KNEEL BEFORE ME"), false, "KNEEL BEFORE ME")
+        val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
+        val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
+        emit("KNEEL BEFORE ME - ${m.def.name}", m, null, listOf(successStep("KNEEL", dice, rolled)), if (ok) "STAYS ON ITS FEET" else "DOWN", if (ok) Tone.GOOD else Tone.BAD)
+        note("  Kneel Before Me (Standard of Mammon): ${name(m)} ${if (ok) "stays on its feet" else "falls Down"}")
+        if (!ok) { m.status = Status.DOWN; endAct(EndReason.TAKEN_DOWN) }
+    }
 }
 
 /** Falling 3" or more: an Injury Roll with +1 INJURY DICE for every 3" (none for FLYING models, which never fall). */
@@ -700,9 +722,9 @@ private fun GameState.overlapsModel(m: ModelState): Boolean = models.any { o -> 
 private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail: MutableList<Pos>) {
     if (isFlying(m)) {
         // FLYING: no climbing, no falling injury; a Risky roll only for ending the move on Dangerous terrain.
-        val wasDanger = board.dangerous(m.pos)
+        val wasDanger = dangerousTo(m.pos, m)
         m.pos = cells.last(); trail += cells
-        if (board.dangerous(m.pos) && !wasDanger && !riskySuccess(m, rng, 0, "RISKY WIRE")) {
+        if (dangerousTo(m.pos, m) && !wasDanger && !riskySuccess(m, rng, 0, "RISKY WIRE")) {
             note("  ${name(m)} fails a Risky roll in Dangerous terrain")
             applyHazardInjury(m, 0, rng, "is injured", fire = board.ablaze(m.pos))
             endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
@@ -710,7 +732,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
         if (mines.isNotEmpty()) checkMines(m, rng)
         return
     }
-    var rolledDanger = board.dangerous(m.pos)
+    var rolledDanger = dangerousTo(m.pos, m)
     for (c in cells) {
         if (cheb(m.pos, c) > 1) {
             if (!jumpGap(m, c, rng, trail)) return
@@ -726,7 +748,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
         val from = m.pos
         m.pos = c
         trail += c
-        if (board.dangerous(c) && !rolledDanger) {
+        if (dangerousTo(c, m) && !rolledDanger) {
             rolledDanger = true
             if (!riskySuccess(m, rng, 0, "RISKY WIRE")) {
                 note("  ${name(m)} fails a Risky roll in Dangerous terrain")
@@ -786,6 +808,69 @@ internal fun GameState.forcedStep(t: ModelState, next: Pos, rng: Rng): Boolean {
     }
     t.pos = next
     return true
+}
+
+/**
+ * Puppet Master: the cells [t] can be moved to in a straight line of up to [inches]", each with the cells on the way. It may end next to an enemy, retreat and
+ * Jump Down; a line that would Climb stops there (not simulated: a Climb on the way). A fall ends the line.
+ */
+internal fun GameState.puppetLines(t: ModelState, inches: Int): Map<Pos, List<Pos>> {
+    val out = LinkedHashMap<Pos, List<Pos>>()
+    for (dy in -inches..inches) for (dx in -inches..inches) {
+        val p = Pos(t.pos.x + dx, t.pos.y + dy)
+        if (p == t.pos || !board.inBounds(p) || Math.hypot(dx.toDouble(), dy.toDouble()) > inches + Geometry.EPS || !walkable(p, t)) continue
+        val line = board.lineFrom(t.pos, p)
+        var from = t.pos; var ok = true
+        for ((i, c) in line.withIndex()) {
+            if (!board.passable(c) || crowded(c, t) || !squeezes(from, c, t) || climbs(from, c) || (falls(from, c) && i != line.lastIndex)) { ok = false; break }
+            from = c
+        }
+        if (ok) out[p] = line
+    }
+    return out
+}
+
+/** What a Puppet Master gets out of moving [t] to [p], in rough points: falls, Dangerous terrain and free strikes for an enemy, a step toward the fight for a friend. */
+internal fun GameState.puppetWorth(by: ModelState, t: ModelState, p: Pos): Double {
+    val foe = t.side != by.side
+    val harm = (if (falls(t.pos, p) || drop(t.pos, p) >= 3) 6.0 else 0.0) + (if (dangerousTo(p, t) && !dangerousTo(t.pos, t)) 3.0 else 0.0) +
+        enemiesOf(t).count { it.onTable && it.status == Status.ACTIVE && near(it, t) && !touch(p, t, it) } * 3.0
+    if (foe) return harm
+    val near = enemiesOf(t).filter { it.onTable && it.alive }.minOfOrNull { cheb(it.pos, p) } ?: return -harm
+    return (if ((t.def.melee ?: -9) >= (t.def.ranged ?: -9) && t.status == Status.ACTIVE) (enemiesOf(t).filter { it.onTable && it.alive }.minOf { cheb(it.pos, t.pos) } - near) * 0.3 else 0.0) - harm
+}
+/** The default choice of a Puppet Master: the most useful of [options], or [t]'s own cell when none helps. */
+fun GameState.autoPuppet(by: ModelState, t: ModelState, options: List<Pos>): Pos =
+    options.maxWithOrNull(compareBy<Pos>({ puppetWorth(by, t, it) }, { -cheb(it, t.pos) }, { -it.y }, { -it.x }))?.takeIf { puppetWorth(by, t, it) > 0 } ?: t.pos
+
+/** Puppet Master ACTION, after its Success Roll: D6", a straight line, and a forced move of [t] (free strikes, Dangerous terrain and falls as they come). */
+internal fun GameState.puppetMaster(m: ModelState, t: ModelState, rng: Rng) {
+    if (cannotBeMoved(t)) return
+    val d = rng.d6()
+    note("  Puppet Master: ${name(t)} can be moved up to $d\"")
+    val lines = puppetLines(t, d)
+    if (lines.isEmpty()) { note("  there is nowhere to move it"); return }
+    val to = choosers[m.side]?.puppetMove(this, m, t, d, lines.keys.toList()) ?: autoPuppet(m, t, lines.keys.toList())
+    val line = lines[to] ?: run { note("  ${name(t)} is left where it is"); return }
+    val start = t.pos; val trail = arrayListOf(start)
+    var danger = dangerousTo(start, t)
+    for (c in line) {
+        val from = t.pos
+        if (over || !forcedStep(t, c, rng)) break
+        trail += c
+        if (dangerousTo(c, t) && !danger) {
+            danger = true
+            val dice = testDice(t, 0, true, "DANGEROUS TERRAIN")
+            val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
+            val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
+            emit("DANGEROUS TERRAIN - ${t.def.name}", t, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "INJURED", if (ok) Tone.GOOD else Tone.BAD)
+            if (!ok) { applyHazardInjury(t, 0, rng, "is injured", fire = board.ablaze(c)); break }
+        }
+        if (falls(from, c)) { fallInjury(t, drop(from, c), rng); break }
+    }
+    t.fortified = t.fortified && t.pos == start
+    if (trail.size > 1) motion?.invoke(Motion.Travel(t.id, trail, "move"))
+    note("  ${name(t)} is moved to ${t.pos.x},${t.pos.y}")
 }
 
 /** The nearest free cell within 2" of [t] that is a drop of 3" or more (a ledge): [t] falls there and takes the Falling Injury Roll. */

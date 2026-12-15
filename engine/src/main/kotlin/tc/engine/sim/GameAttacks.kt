@@ -117,7 +117,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): +3 DICE against a target standing at least 2" higher than the shooter.
         if (w.id == "lightbringer-rifle" && standing(tPos) - standing(aPos) >= 2) add("Pride Comes Before the Fall (target at least 2\" higher)" to 3)
         // Elevated position (rulebook p.21): +1 DICE when the shooter's base is at least 3" higher than the target's.
-        if (ranged && standing(aPos) - standing(tPos) >= 3)
+        if (ranged && standing(aPos) + elevBonus(a) - standing(tPos) >= 3)
             if ("marksmanship-iron-wall" in a.def.abilities) add("Elevated position (3\" or more above the target), Marksmanship of the Iron Wall (+2 instead of +1)" to 2)
             else add("Elevated position (3\" or more above the target)" to 1)
         // Siege Jezzail Teams (Defenders of the Iron Wall): +1 DICE with a Siege Jezzail while a friendly model stands within 1" of the shooter.

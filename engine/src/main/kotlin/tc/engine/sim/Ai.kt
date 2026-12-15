@@ -136,7 +136,7 @@ class HeuristicAi(val p: Personality) : Player {
                 val depth = g.board.heightAt(from) - g.board.heightAt(gap.first())
                 if (wide) total += pFail * (g.cost(m) * 0.05 + (if (depth >= 3) selfInjuryValue(g, m, depth / 3) else 0.0))
             } else if (g.climbs(from, to)) total += pFail * g.cost(m) * 0.05   // the rest of the activation is wasted
-            if (g.board.dangerous(to) && !g.board.dangerous(from)) total += pFail * selfInjuryValue(g, m, 0)
+            if (g.dangerousTo(to, m) && !g.dangerousTo(from, m)) total += pFail * selfInjuryValue(g, m, 0)
             val d = g.drop(from, to)
             if (g.falls(from, to)) total += selfInjuryValue(g, m, d / 3)
         }
@@ -338,6 +338,23 @@ class HeuristicAi(val p: Personality) : Player {
                             gain * p.aggression
                         }
                         "grind-to-dust" -> attackValue(g, m, GRIND_TO_DUST, t!!) * p.aggression
+                        "hide", "fade" -> if (m.hidden) continue else chance(g, m, a) * g.cost(m) * 0.1 * p.aggression
+                        // the best cell within an average D6 (3"): worth it for a ledge, Dangerous ground or a free strike, a little to bring a fighter up
+                        "puppet-master" -> {
+                            val best = g.puppetLines(t!!, 3).keys.maxOfOrNull { g.puppetWorth(m, t, it) } ?: continue
+                            if (best <= 0.0) continue
+                            chance(g, m, a) * g.cost(t) * 0.04 * best * p.aggression
+                        }
+                        "price-of-greed" -> {
+                            val mods = minOf(3, tc.engine.rules.Resolver.armourOf(g.data, t!!.def.key)).coerceAtLeast(0)
+                            chance(g, m, a) * injuryValue(g, t, mods, -mods, false, tc.engine.rules.Resolver.hasTough(g.data, t.def.key)) * p.aggression
+                        }
+                        "trigger-mine" -> {
+                            val gain = g.detonateVictims(m).sumOf { (v, n) -> val w = MARTYRDOM_BLAST[n]; if (v.side == m.side) -attackValue(g, m, w, v) * 1.2 else attackValue(g, m, w, v) }
+                            val own = g.cost(m) * 0.9
+                            if (gain - own <= 0.0) continue
+                            (gain - own) * p.aggression
+                        }
                         "detonate" -> {
                             // worth it when the blast is expected to cost the enemy more than the friends caught and the Prisoner itself
                             val gain = g.detonateVictims(m).sumOf { (v, n) -> val w = MARTYRDOM_BLAST[n]; if (v.side == m.side) -attackValue(g, m, w, v) * 1.2 else attackValue(g, m, w, v) }

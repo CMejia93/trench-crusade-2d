@@ -21,6 +21,10 @@ private val castCosts = mapOf(
 
 private fun GameState.touchesTerrain(p: Pos) = (board.neighbors(p) + p).any { board.at(it).let { t -> t == Terrain.COVER || t == Terrain.BLOCKER || t == Terrain.WALL || t == Terrain.DIFFICULT || t == Terrain.DANGEROUS } }
 
+/** Hide / Fade: in contact with a terrain piece at least ½" high: an obstacle, a wall, or ground that rises beside the model. */
+private fun GameState.hidingSpot(m: ModelState) = (board.neighbors(m.pos) + m.pos).any { p ->
+    board.at(p).let { t -> t == Terrain.COVER || t == Terrain.BLOCKER || t == Terrain.WALL } || board.heightAt(p) > board.heightAt(m.pos) }
+
 /** Short description of a Cast option for menus and logs. */
 fun GameState.castLabel(c: Action.Cast): String {
     val spell = (data.rules[c.spell]?.name ?: c.spell.replace('-', ' ')).substringBefore(" (")   // "treat" has no rule of its own
@@ -74,6 +78,10 @@ fun GameState.castLabel(c: Action.Cast): String {
         "laying-on-of-hands" -> "Laying on of Hands ACTION - ${if (t!!.id == active?.id) "self" else t.def.name}"
         "enforced-orthodoxy" -> "Enforced Orthodoxy ACTION: Down friends within 8\" stand up"
         "detonate" -> "Detonate ACTION (Martyrdom Device)"
+        "hide", "fade" -> "${if (c.spell == "hide") "Hide" else "Fade"} ACTION: enemies cannot target this model"
+        "price-of-greed" -> "Price of Greed ACTION - ${t!!.def.name}"
+        "puppet-master" -> "Puppet Master ACTION - move ${t!!.def.name}"
+        "trigger-mine" -> "Trigger ACTION (Sarcophagus Mine): detonate"
         FAITHFUL_SWITCH -> "Faithful Followers: switch to ${t!!.def.name}"
         "cloud-of-gas" -> "Shoot: Cloud of Gas (Gas Censer): every other model within 6\" is hit"
         "grind-to-dust" -> "Grind to Dust ACTION - ${t!!.def.name}"
@@ -83,7 +91,7 @@ fun GameState.castLabel(c: Action.Cast): String {
 }
 
 internal val SACRAMENTS = mapOf("guided" to "Bullet of the Guided Path (IGNORE COVER, IGNORE LONG RANGE)", "wrath" to "Cartridge of his Wrath (BLAST 2\", SHRAPNEL)", "echo" to "Echo of his Word (+1 INJURY DICE)")
-private val SPECIALS = setOf("cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
+private val SPECIALS = setOf("puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
 private fun GameState.terrainPiece(p: Pos): Set<Pos>? {
@@ -240,6 +248,12 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if ("day-of-his-wrath" in ab) enemiesOf(m).filter { it.onTable && within(m, it, 3) }.forEach { add("day-of-his-wrath", it.id) }
     if (hasKit(m, "hyssop-weave") && m.blessing > 0) alliesOf(m).filter { it.onTable && "PILGRIM" in it.def.keywords && within(m, it, 6) && sees(m, it) }.forEach { add("purifying-rite", it.id) }
     if (data.gearOf(m.def).any { it.id == "martyrdom-device" } && "martyrdom-device" !in m.usedUp && m.onTable) add("detonate")
+    // SIM-15, Heretic Legions and Naval Raiders: Hide (Death Commando), Fade (Abyssal Commando), Price of Greed (Knights of Avarice Heretic Priest), Trigger (Sarcophagus Mine)
+    if ("hide" in ab && !m.hidden && hidingSpot(m)) add("hide")
+    if ("fade" in ab && !m.hidden && (hidingSpot(m) || (board.neighbors(m.pos) + m.pos).any { water(it) })) add("fade")
+    if ("puppet-master" in ab) (alliesOf(m) + enemiesOf(m)).filter { it !== m && it.alive && it.onTable && within(m, it, 12) && sees(m, it) }.forEach { add("puppet-master", it.id) }
+    if ("price-of-greed" in ab) enemiesOf(m).filter { it.onTable && within(m, it, 12) && sees(m, it) }.forEach { add("price-of-greed", it.id) }
+    if (hasKit(m, "sarcophagus-mine") && "sarcophagus-mine" !in m.usedUp && m.onTable) add("trigger-mine")
     // Saint Methodius Anchorite kit (Trench Pilgrims pp.16-17): Gas Censer, Cloud of Gas (a Shoot ACTION); Piston Legs, Grind to Dust ACTION
     if (m.def.weapons.contains("gas-censer") && m.onTable && !act.shot && !act.charged && !act.fought && !act.heavyShot && enemiesOf(m).none { it.onTable && near(it, m) } && cloudVictims(m).isNotEmpty()) add("cloud-of-gas")
     if (hasKit(m, "piston-legs") && !act.fought && m.status == Status.ACTIVE) enemiesOf(m).filter { it.onTable && it.status == Status.DOWN && near(m, it) && it.def.baseMm <= 32 }.forEach { add("grind-to-dust", it.id) }
@@ -288,6 +302,36 @@ private fun GameState.loudspeakers(m: ModelState, rng: Rng) {
 
 /** Enforced Orthodoxy (Castigator, Trench Pilgrims): the friendly models within 8" that are Down. */
 internal fun GameState.orthodoxyTargets(m: ModelState) = alliesOf(m).filter { it.onTable && it.status == Status.DOWN && within(it, m, 8) }
+
+/**
+ * Sarcophagus Mine, Trigger ACTION (Trench Ghosts, Heretic Legions p.14): the mine detonates and cannot be used again; every other model within 3" of the
+ * bearer and in its Line of Sight is hit by a SHRAPNEL Ranged Attack (+1 INJURY DICE within 1"); the bearer is then taken Out of Action.
+ */
+internal fun GameState.detonateMine(b: ModelState, rng: Rng) {
+    b.usedUp += "sarcophagus-mine"
+    note("${name(b)} triggers its Sarcophagus Mine")
+    for ((v, extra) in detonateVictims(b)) if (!over && v.alive) resolveAttack(b, MARTYRDOM_BLAST[extra], v, rng, skipHit = true)
+    if (!over && b.alive) {
+        b.status = Status.OUT
+        if (scenario.vpPerTenDucatsTaken) vp[1 - b.side] += (cost(b) + 9) / 10
+        note("  ${name(b)} is taken Out of Action by its own mine")
+        if (b.id == active?.id) endAct(EndReason.OUT_OF_ACTION)
+        checkElimination()
+    }
+}
+
+/** Sarcophagus Mine: an enemy just finished a move within 3" of a bearer, who may trigger it immediately. */
+internal fun GameState.sarcophagusWatch(a: Action, rng: Rng) {
+    if (a !is Action.Move && a !is Action.Dash && a !is Action.Charge && a !is Action.Retreat) return
+    val mover = active ?: return
+    if (!mover.onTable) return
+    for (b in enemiesOf(mover).filter { it.onTable && it.alive && hasKit(it, "sarcophagus-mine") && "sarcophagus-mine" !in it.usedUp && apart(it, mover) <= 3.0 }) {
+        if (over || !mover.onTable) break
+        val victims = detonateVictims(b)
+        val foes = victims.count { it.first.side != b.side }; val friends = victims.size - foes
+        if (choosers[b.side]?.sarcophagusTrigger(this, b, foes, friends) != false) detonateMine(b, rng)
+    }
+}
 
 /** Who a Cloud of Gas hits: every other model within 6" of the Gas Censer, friend or foe, regardless of Line of Sight. */
 fun GameState.cloudVictims(m: ModelState): List<ModelState> = models.filter { it !== m && it.onTable && it.alive && within(m, it, 6) }
@@ -494,6 +538,23 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             for (f in orthodoxyTargets(m)) { f.status = Status.ACTIVE; note("  Enforced Orthodoxy: ${name(f)} stands back up") }
         } else endAct(EndReason.RISKY_FAILED, "ENFORCED ORTHODOXY")
         "detonate" -> detonate(m, rng)
+        "trigger-mine" -> detonateMine(m, rng)
+        "puppet-master" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "PUPPET MASTER")) puppetMaster(m, t!!, rng) else endAct(EndReason.RISKY_FAILED, "PUPPET MASTER")
+        "hide", "fade" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, a.spell.uppercase())) { m.hidden = true; note("${name(m)} is hidden: enemies cannot choose it as the target of a Ranged Attack or Charge") } else endAct(EndReason.RISKY_FAILED, a.spell.uppercase())
+        "price-of-greed" -> {
+            var dice = testDice(m, actionRoll(m, a)!!.net, true, "PRICE OF GREED")
+            dice = blessRoll(m, dice, true, "PRICE OF GREED")
+            val rolled = SuccessRoll.rollDetailed(dice, rng)
+            val res = SuccessRoll.classify(rolled.sum)
+            emit("PRICE OF GREED - ${t!!.def.name}", m, t, listOf(successStep("RISKY", dice, rolled)), if (res == RollResult.FAILURE) "FAILED - ACTIVATION ENDS" else "THE PRICE IS PAID", if (res == RollResult.FAILURE) Tone.BAD else Tone.GOOD)
+            if (res == RollResult.FAILURE) { riskyFailed = true; endAct(EndReason.RISKY_FAILED, "PRICE OF GREED") }
+            else {
+                // +1 INJURY DICE on a Critical Success and +1 for each -1 INJURY MODIFIER that applies to the target (the modifier still applies)
+                val mods = minOf(3, Resolver.armourOf(data, t.def.key)).coerceAtLeast(0)
+                note("  Price of Greed: ${name(t)} has $mods -1 INJURY MODIFIER(s): +$mods INJURY DICE")
+                applyHazardInjury(t, (if (res == RollResult.CRITICAL) 1 else 0) + mods, rng, "pays the Price of Greed", armour = true)
+            }
+        }
         "cloud-of-gas" -> {
             val w = censerCloud(data.weaponsOf(m.def).first { it.id == "gas-censer" })
             act.shot = true; act.shotNonAssault = true; act.lastShot = w.id

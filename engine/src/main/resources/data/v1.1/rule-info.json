@@ -819,7 +819,7 @@
   },
   "slow-and-creeping": {
    "name": "Slow and Creeping",
-   "text": "Trench Ghosts (p.14): the model counts as Movement 3\" when it takes a Dash ACTION (not simulated), and adds -1 DICE to attacks against an enemy model that is making a Retreat (simulated)."
+   "text": "Trench Ghosts (p.14): the model counts as Movement 3\" when it takes a Dash ACTION, and adds -1 DICE to attacks against an enemy model that is making a Retreat."
   },
   "undead-horror": {
    "name": "Undead Horror",
@@ -851,11 +851,11 @@
   },
   "fade": {
    "name": "Fade ACTION",
-   "text": "Abyssal Commando (p.23): in contact with water terrain or terrain at least 1/2\" high, a Risky Success Roll at +1 DICE; on a Success enemies cannot target it with Ranged Attacks or Charges until it moves, attacks, or an enemy moves within 1.5\" (BLAST still hits it). Not simulated."
+   "text": "Abyssal Commando (p.23): in contact with water terrain or terrain at least 1/2\" high, a Risky Success Roll at +1 DICE; on a Success enemies cannot target it with Ranged Attacks or Charges until it moves, attacks, or an enemy moves within 1.5\" (BLAST still hits it)."
   },
   "abyssal-armour": {
    "name": "Abyssal Armour",
-   "text": "Abyssal Commando (p.22): Reinforced Armour can be upgraded to Abyssal Armour for +5: water terrain counts as Open terrain, and the Fade ACTION counts as Cover in it. Not simulated."
+   "text": "Abyssal Commando (p.22): Reinforced Armour can be upgraded to Abyssal Armour for +5: water terrain counts as Open terrain, and the Fade ACTION counts as Cover in it."
   },
   "leviathan-bell": {
    "name": "Leviathan Bell",
@@ -875,7 +875,7 @@
   },
   "leviathal-chorus": {
    "name": "Leviathal Chorus",
-   "text": "The Drowned Choir (p.36): 1 Drowned Chorister must take this upgrade for +20: 40mm base, LEADER and TOUGH, and Dread Harmony instead of Unholy Hymns: all Success Rolls by enemy models within 8\" become Risky (not simulated)."
+   "text": "The Drowned Choir (p.36): 1 Drowned Chorister must take this upgrade for +20: 40mm base, LEADER and TOUGH, and Dread Harmony instead of Unholy Hymns: all Success Rolls by enemy models within 8\" become Risky."
   },
   "wretched-chorus": {
    "name": "A Wretched Chorus",
