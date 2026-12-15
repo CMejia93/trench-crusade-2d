@@ -63,3 +63,23 @@ Commit messages: `Sim: SIM-27 models may share a cell; the invariant checks over
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-15T14:45:58-05:00 | 2026-12-15T15:34:22-05:00 | 48m | eb0d72b, 0b4caf7, aec5397 (with MOVE-8, f373b9c) | done (stale check: only docs changed since a7bfdb4) |
+
+Started 2026-12-15T14:45:58-05:00 · Resolved 2026-12-15T15:34:22-05:00 · Elapsed 48m · Active 48m (waiting on tests included)
+
+**Overlap measurement (step 1).** 720 AI games (3 warband pairs, Scenarios I, IX, XII, 80 seeds each) with the new check: 12 overlaps, all ending in `walk`'s roll-back, one cause, so the gate was not reached. `standAt` let a model that already overlaps another (it is passing through a friend) take any spot that overlaps it less, and took the one nearest the cell centre even when a clear spot existed. The move then ended up to 0.36" into the friend, and `walk` undid it and could leave the model overlapping on its starting cell. No overlap came from deployment or from the placer's second fallback. After the fix: 0 in the same 720 games.
+
+**Seeded tests whose outcome changed:** one, `ChargeWrapPromptTest` (see Outcome).
+
+## Outcome (2026-12-15)
+**Intent.** Two models may stand in one 1" cell when their bases do not overlap (Rulebook p.15), and nothing in the engine or the app should assume one model per cell.
+**Applied solution.**
+- `invariantViolations()` reports overlapping bases, one line per pair, instead of shared cells (this is TEST-10).
+- `standAt` takes an overlapping spot only when the cell has no clear one. This is a movement bug fixed inside the plan, one line: a move through a friend to the cell behind it could be cancelled.
+- Forced moves (Dragged Forwards, Yours to Take, Blow Back, the ledge push, Light of Samael, the Goetic Portal, a Sin Eater's release, the AI's Othismos look-ahead) test the moved base. The portal tested the Warlock's base for the enemy it drags along; now the enemy's.
+- `GameState.baseAt(pt)` finds the model at a point: Rend the World, the Bombard's and the Burning Inferno's scattered direct hits, point shots, the text map.
+- App: the 2D and 3D boards pass the model under the finger with the cell, and `tapped` picks it (choosing a model, an enemy target, a Sin Marker holder, a stray shot, the long press).
+**Differences from the plan.** The two taps for Sin Markers and stray shots and the tap on the active model were changed too (same ambiguity). Dragged Forwards also stops when the target is already in the attacker's cell. The charge prompt's spare inches are rounded up like its options' costs: it could say 1" left beside an option costing 2" (1.41"), which a changed seeded game showed.
+**Tests.** `PlacementReproTest` (SIM-26's pinned game, shared cell and overlap, `baseAt`, a move through a friend, Dragged Forwards), `RendAtPointTest` (a base reaching into the next cell), app `TappedModelTest`. Quick suite 1,528 tests and the slow classes with `TerrainTest`, `MovementCostOracleTest`, `PlacementScanTest` and `BasePlacementTest` (189 tests) green on the PC.
+**Left out.** As in the plan: `lineTouches` measures from cell centres; deployment keeps one model per cell. A Slow tests run by hand was not started: BUILD-16 is not done, and the push started one that is likely to reach the 90-minute timeout.
+**Phone test:** 07 "Touch: moving models", step 7.

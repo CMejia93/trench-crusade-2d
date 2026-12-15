@@ -63,6 +63,9 @@ Christian chose option A (2026-12-15): two models may share a cell; only overlap
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-15T13:52:06-05:00 | 2026-12-15T13:53:33-05:00 | 1m | none | paused: SIM-27 (stale check: only docs changed since 0efaa78) |
+| 2 | 2026-12-15T14:45:58-05:00 | 2026-12-15T15:34:22-05:00 | in SIM-27 | eb0d72b, 0b4caf7, aec5397 | done (closed by SIM-27) |
+
+Started 2026-12-15T13:52:06-05:00 · Resolved 2026-12-15T15:34:22-05:00 · Elapsed 1h 42m · Active 1m, plus SIM-27's session
 
 **Step 2 found a different cause.** `ModelState.pos` has no field of its own (`get() = at.cell`, since 3ab2209), so `m.at = startAt` in `dashChargeSetups` does put the cell back, and `pos` and `at` can never disagree: the fix in step 3 and the guard in step 4 would do nothing. Game 46, turn 3: Janissary#2(A) ends a move 17,10 -> 15,10 (`walkSteps`, spot from `standAt`) at Pt(1599, 1000); its friend Azeb (Skirmisher)#3(A) (not the enemy Azeb) stands at Pt(1500, 1075) in the same cell. Gap between the bases +0.12": a legal stand (Rulebook p.15, Model Placement). Only the one-model-per-cell line of `invariantViolations()` objects, left over from the grid. See SIM-27 (finding).
 
@@ -70,9 +73,17 @@ Christian chose option A (2026-12-15): two models may share a cell; only overlap
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-15T13:53:33-05:00 | 2026-12-15T14:21:49-05:00 | 28m | 8fc4995 (branch `move-8-placement`, not on main) | paused at delivery: SIM-27 |
+| 2 | 2026-12-15T14:45:58-05:00 | 2026-12-15T15:34:22-05:00 | in SIM-27 | f373b9c (8fc4995 rebased, on main) | done (delivered with SIM-27) |
+
+Started 2026-12-15T13:53:33-05:00 · Resolved 2026-12-15T15:34:22-05:00 · Elapsed 1h 40m · Active 28m, plus SIM-27's session
 
 **Candidate 2 confirmed.** The Bull was set up at (1,31) overlapping the Azeb (Flamer) at (2,31) by 0.67"; its move went to (1,32) and `walk` backed it up to (1,31), where no spot was clear, so the placer's no-terrain fallback chose Pt(100, 3150). Steps 1-5 are done on the branch: `newGame` sets up bases clear of each other, the placer tries a terrain-clear spot before the no-terrain one, three tests in `PlacementReproTest` (all failed before the fix, pass after it), one sentence in `docs/tabletop-movement-v1.1.md`.
 
 **Why it is not on main.** The new set-ups change some seeded games, and the one-model-per-cell check now also fails `CavalcadeV11Test` (full legal warband) and `MapGeneratorTest` (gamesPlayThroughOnGeneratedTables) in the quick suite, so CI would be red. `TerrainTest` still fails on Scenario I game 46 (SIM-26). Measured with that check temporarily reporting a shared cell only when the two bases overlap (not committed): those classes, all 240 TerrainTest games, the 13 slow classes and `MovementCostOracleTest` pass, so no pair sharing a cell overlapped. Overlaps between neighbouring cells were not measured (TEST-10).
 
 **To finish:** once SIM-27 is settled, rebase `move-8-placement` on main, run the quick suite and the slow classes, push, then write the Outcome.
+
+## Outcome (2026-12-15)
+**SIM-26.** Intent: stop two models ending on one cell. Applied: no engine bug in the reported game: two bases legally shared a cell and the invariant said one per cell; cleared by SIM-27. The repro is kept as `PlacementReproTest > scenario I game 46 keeps its invariants`. Left out: steps 3 and 4 (dropped by the amendment). Phone test: none.
+
+**MOVE-8.** Intent: keep every base on the table and clear of the others. Applied (f373b9c): `Simulator.newGame` sets bases up clear of each other, scanning the whole zone when 200 random tries fail and throwing when nothing fits; the placer tries a spot that fits the terrain but may overlap a base before one that does not fit the terrain. Tests: `PlacementReproTest` (Scenario XII game 33, 200 crowded deployments, a base put back beside an ally). Left out: nothing. Phone test: none.

@@ -103,6 +103,7 @@ From: MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
 4. Drag slowly near a wall. Expect: the ghost moves in quarter-inch steps, not cell to cell, and stops flush; after ✔ the model stands exactly there and the ruler's "x of y" matched.
 5. In 3D, twist two fingers on the table. Expect: the table turns the way your fingers go; on release it settles on the nearest 45° view; a twist under about 12° springs back.
 6. In 3D, hold the phone with both thumbs near the lower corners and slide both the same way. Expect: the table turns with them and settles on a 45° view; two fingers in the middle still pan and pinch. (APP-46 step 2)
+7. When two small models stand side by side in one square (play until it happens, for example a move ending right beside a friend), tap each one, then long-press each. Expect: each tap previews, and each long press opens, the model under your finger. (SIM-27)
 
 ### Frame rate
 From: APP-30 A3/A5, APP-50, APP-5. Watch the fps counter (bottom right in 3D).
