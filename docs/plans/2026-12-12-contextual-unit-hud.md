@@ -136,3 +136,16 @@ Total about 6-7 days, `[THREAD]`. H2 alone delivers request 2 in the Classic lay
 - H5 (a4a2eef, 91de339): `HudRosterRail`, your models down the right edge, a tap previews, "▶ Activate" activates; the roll card (APP-47). AI turns keep the drawer shut.
 - Left: H4 prompt sheet, H6 portrait, H7 delete the Classic panels and the switch (after the phone check of H3-H5).
 
+## Execution log (APP-28)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T02:19:11-05:00 | 2026-12-15T03:46:13-05:00 | 1h 27m | 869ce0e | H4 and H6 done; left: H7 (waits for phone check APP-54) |
+
+Started 2026-12-15T02:19:11-05:00 · Resolved 2026-12-15T03:46:13-05:00 · Elapsed 1h 27m · Active 1h 27m
+
+## Outcome (2026-12-15): APP-28
+- **Intent:** choices in the middle of a roll no longer open the drawer over the map, and the HUD works in portrait.
+- **Applied solution (869ce0e):** `HudPrompts.kt`, a sheet along the bottom edge with the same content as the drawer; it folds to a "Your choice" chip, and the list button opens the full drawer. Portrait: the action bar wraps, the target card takes the full width, and the rail and roll strip make room.
+- **Tests:** `HudLayoutTest` covers the sheet while deploying in both orientations, and which prompts it takes. Full run: 1601 tests, 0 failed, and TemplateSynergyTest passed.
+- **Choices made while Christian was away:** the sheet takes 42% of the height in landscape and 40% in portrait; in landscape its buttons sit beside the list; Game Over still opens the drawer.
+- **Left out:** H7, removing the Classic layout. **Phone test:** 07 APP-54, steps 10 and 11.

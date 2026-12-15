@@ -84,3 +84,17 @@ About 4.5-5 days, `[THREAD]`.
   lunge / recoil / lie down when Down / fade when Out, 2D effects drawn in 3D through a projecting `FxSpace`, muzzle and blast lights, AI
   caption in 3D: `docs/plans/2026-12-12-3d-animations.md`.
 - **APP-31** [PHONE]: check APP-30 on the phone, 2D unchanged, fps during AI attacks on the low-end phone.
+
+## Execution log (APP-30)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T02:17:33-05:00 | 2026-12-15T03:46:13-05:00 | 1h 29m | 4d8264f | fade done; left: A5 (phone) |
+
+Started 2026-12-15T02:17:33-05:00 · Resolved 2026-12-15T03:46:13-05:00 · Elapsed 1h 29m · Active 1h 29m
+
+## Outcome (2026-12-15): APP-30
+- **Intent:** a model taken Out of Action leaves the 3D table without popping away.
+- **Applied solution (4d8264f):** the sprite material has a `fade` parameter (an ordered dither, so the picture stays masked); `FxPose.gone` starts the fade a beat after the result shows and ends it before the animation does. Pixel-art sheets with their own death row keep it.
+- **Tests:** one in `FxPoseTest`. Full run: 1601 tests, 0 failed, and TemplateSynergyTest passed. Not seen on a device.
+- **Choices made while Christian was away:** a dither instead of a transparent material; only the target of the strike fades, other models caught by a blast still vanish at once.
+- **Left out:** A5, the frame rate check. **Phone test:** 07 Frame rate, step 1.

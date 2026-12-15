@@ -67,8 +67,10 @@ From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3). Landsca
 5. Shoot when both models are in the lower part of the screen, then in the upper part. Expect: the roll strip moves to the top in the first case and stays at the bottom in the second; it never covers the shooter or the target.
 6. Watch the camera follow a shot in 3D and in 2D. Expect: shooter and target end up in the clear middle of the map, not under the camera buttons, the odds bars, the action bar or the rail.
 7. Long-press a model in landscape and in portrait. Expect: the sheet opens left of the rail in landscape and as a bottom sheet in portrait; the dice history (🎲) covers the right half in landscape and the whole screen in portrait.
-8. In 3D, aim a point ACTION and tap 👁. Expect: the upper left shows only ⤢.
+8. In 3D, aim a point ACTION and tap 👁. Expect: the upper left shows only ⤢ and, under it, a small map with your model and the way it looks.
 9. Options > "Full-screen map (tactical HUD)" off. Expect: the Classic layout still works with its own buttons (this is the fallback H7 removes).
+10. Deploy by hand, then get asked a choice in the middle of a roll. Expect: a sheet along the bottom with the choices, not the drawer; ▾ folds it to "Your choice ▴", and the map above it can still be tapped.
+11. Do step 10 in portrait, then activate a model and arm an attack. Expect: every button can be reached and read; the action bar wraps onto a second line instead of running off the screen.
 
 ### APP-38: unit sprites on the 3D table (APP-36 S0-S4). **Gate: APP-36 S5 tuning works from this.**
 From: the APP-36 commit.
@@ -82,8 +84,8 @@ From: the APP-36 commit.
 ### APP-13 (phase 6): Eye view and the followed shot on the lowest-end phone
 From: APP-13 phases 4-5 (2026-12-13).
 1. On the oldest phone you have (about 5 years old, 2 GB), open the Eye view and drag to look around. Expect: it stays smooth (about 60 fps while dragging, never below 45).
-2. Fire from the Eye view and watch the followed shot. Expect: smooth; a tap skips it at once. (The camera does not yet arrive together with the hit dice: the APP-13 Amendment of 2026-12-14 fixes that; check only the path and smoothness for now.)
-3. Look from the eyes of a model in a trench, on a bank and behind a wall. Expect: what you can see matches what the game says is in Line of Sight (aiming at a hidden spot is refused).
+2. Fire from the Eye view and watch the followed shot. Expect: smooth; a tap skips it at once. The camera reaches the blast as the hit dice stop (when the shot catches a model), and a scattered shot lands where the log says.
+3. Look from the eyes of a model in a trench, on a bank and behind a wall. Expect: what you can see matches what the game says is in Line of Sight (aiming at a hidden spot is refused). The small map under ⤢ turns with you, and the picture never freezes while you drag.
 
 ### Touch: moving models
 From: MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
@@ -95,7 +97,7 @@ From: MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
 
 ### Frame rate
 From: APP-30 A3/A5, APP-50, APP-5. Watch the fps counter (bottom right in 3D).
-1. Watch an AI turn with several shots in 3D. Expect: smooth; note the fps.
+1. Watch an AI turn with several shots in 3D. Expect: smooth; note the fps. A model taken Out fades away after its result shows.
 2. Options > "See-through terrain" Off, then On, during an AI turn. Expect: note both fps numbers; say if On drops it badly, or if the dotted see-through shimmers while the camera moves.
 3. Arm an area attack and pan and zoom with the area showing, in 2D. Expect: no stutter.
 

@@ -31,3 +31,20 @@ Written against commit 5ea5428 (Team account, read in a clone of the PC bundle a
 
 ## Proposed backlog item
 - **BUILDER-19** [THREAD] (after BUILDER-17 and -18; R6: Christian reviews the 21 weak templates): template review: counts (R0), a side-alternating report with draws (R1), a workbench penalty for stripping a model's only melee weapon (R2), regenerate the affected subfactions (R3), Wrath and Greed Sin checks (R4), weak list rerun with causes as 06 findings (R5), Christian reviews the 21 weak templates (R6). Plan: this file.
+
+## Execution log (BUILDER-19)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T23:58:58-05:00 | 2026-12-15T03:46:13-05:00 | 3h 47m | 6528df0 | R0 to R5 done; left: R6 (Christian) |
+
+Started 2026-12-14T23:58:58-05:00 · Resolved 2026-12-15T03:46:13-05:00 · Elapsed 3h 47m · Active 3h 47m
+
+## Outcome (2026-12-15): BUILDER-19
+- **Intent:** generated templates that can fight: no model without a weapon it needs, and a cause for each list that still loses.
+- **Applied solution (6528df0):** `docs/template-review-v1.1.md` has the counts, the 21 weak lists before and after, the Sin results and what changed in every list. The workbench charges 300 points for a model stripped of its only melee weapon or left with no weapon at all; the report alternates sides and shows W-D-L; 113 lists regenerated, ids kept.
+- **Result:** the 21 weak lists won 167 of 840 games before and 237 after. The New Antioch hordes' own mirrors are 61 of 120, so there is no side bias.
+- **Engine fix on the way:** Sin spent from an Altar of Torment was not counted in the simulator's totals.
+- **Tests:** two in `TemplatesTest` (stripped, weaponless); `TemplateSynergyTest` no longer exempts all of Greed. Full run with APP-28, APP-30 and APP-13: 1601 tests, 0 failed, and TemplateSynergyTest passed.
+- **Choices made while Christian was away:** (1) beyond the plan's R2 text, models with no weapon at all are penalised too: 58 lists had them, and R5 showed they did nothing; (2) only lists with such a model, plus the Wisdom, Envy, Wrath and Lust ones the plan or the Sin results called for, were replaced; (3) the hand-made `court-700-horde-rabble` and the printed samples keep their kit; (4) Wrath hordes must buy three spells and Lust hordes a Praetor; (5) one Greed list stays exempt in the synergy test because the AI never casts Raining Blood.
+- **Found:** BUILDER-21, BUILDER-22, SIM-24 (06).
+- **Left out:** R6, Christian's review of the 21 weak lists. **Phone test:** none.

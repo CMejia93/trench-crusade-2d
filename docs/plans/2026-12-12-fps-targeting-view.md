@@ -133,3 +133,17 @@ Checked against commit 669d1a9 (Team account). APP-58 suggested APP-51 already h
 Change to "holding the dice until impact": instead of holding the dice, **time the camera to the dice**. Give `followShot` the time left until the shell's landing on the running Strike (`Projectiles.plan(...)` for the same Motion gives the shell's `landMs`; subtract the Fx's elapsed time) instead of 1400 / 2200 ms, with a floor of about 600 ms so a very short Strike still reads. The camera, the shell and the hit dice then arrive together. Add the check to the phase 6 phone list: "the camera reaches the blast as the hit dice stop".
 
 Also seen while checking: "follow the shot with the landing point from the engine" looks done (`HdBoard.kt` aims at `ShotFlight.landing ?: aimed`, and `ShotPath` bends through the scatter). Confirm it on the phone and drop it from the list if so.
+
+## Execution log (APP-13)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T02:21:02-05:00 | 2026-12-15T03:46:13-05:00 | 1h 25m | 4d8264f | phases 4 and 5 done; left: phase 6 (phone) |
+
+Started 2026-12-15T02:21:02-05:00 · Resolved 2026-12-15T03:46:13-05:00 · Elapsed 1h 25m · Active 1h 25m
+
+## Outcome (2026-12-15): APP-13
+- **Intent:** finish the Eye view and the followed shot except the phone check.
+- **Applied solution (4d8264f):** the follow camera takes the time left until the shell of the running Strike lands (`Projectiles.followMs`, at least 600 ms; the old 1400 or 2200 ms when no Strike is playing); a small map in the Eye view with the model, its field of view and the aimed cell; in the Eye view a frame is drawn only when something changed; the crosshair treats corner ties and rays rising onto higher ground as Line of Sight does.
+- **Result:** crosshair and `seesPoint` disagree on 64 of 30,166 sampled lines (0.2%), down from 208 (0.7%). The rest go exactly through a corner or skim a ledge by under a millimetre.
+- **Tests:** one in `ProjectilesTest`, one in `EyeCameraTest`, whose limit is now 0.3%. Full run: 1601 tests, 0 failed, and TemplateSynergyTest passed. Drawing on change and the small map were not seen on a device.
+- **Left out:** the last 0.2% (the engine decides what is legal; the crosshair only picks the cell). A shot that catches nobody has no Strike to time to (APP-62). **Phone test:** 07 APP-13.
