@@ -1,6 +1,6 @@
 # Spanish glossary (APP-64)
 
-Status: **revised with Christian's answers of 2026-12-15 (section 7); the term table 2b is waiting for his look.** No Spanish goes into the app before that (gate after phase L0 of `docs/plans/2026-12-15-app-64-english-spanish.md`).
+Status: **approved by Christian 2026-12-15 with the changes in section 7.** The wording for the results (éxito, fracaso, impacto menor, derribado, fuera de combate) is ours and he may still change it (gate after phase L0 of `docs/plans/2026-12-15-app-64-english-spanish.md`).
 
 ## 1. Tone
 - Neutral Latin American Spanish, informal `tú` ("Elige", "Toca", "Tu modelo"). Never `vosotros`, `usted` or `vos`.
@@ -14,7 +14,7 @@ Status: **revised with Christian's answers of 2026-12-15 (section 7); the term t
 ACTION, AGONISING, AMMUNITION, ARMOUR PIERCING, ARTIFICIAL, ASSAULT, AUTOMATIC, BLACK GRAIL, BLAST, BLESSED, BLESSING MARKER, BLOCK, BLOOD MARKER, BLOODBATH, CLEAVE, CONSUMABLE, COVER, CRITICAL, CUMBERSOME, DANGEROUS TERRAIN, DEADLY, DEMONIC, DEPLOYABLE, DICE, DIFFICULT TERRAIN, ELITE, FEAR, FIRE, FIRETEAM, FLAMETHROWER, FLYING, FUMBLE, GAS, GOLEM, HEAVY, HELD, HERETIC, IGNORE (ARMOUR, COVER, DEFENDED OBSTACLE, ELEVATED, LONG RANGE), IMPASSABLE TERRAIN, IMPERVIOUS, INFECTION MARKER, INFILTRATOR, INJURY DICE, INJURY MODIFIER, INNATE, LEADER, LIMITED POTENTIAL, MERCENARY, MINED, NEGATE (anything), NEW ANTIOCH, PILGRIM, PISTOL, REGENERATE, RELOAD, RISKY, SCATTER, SHOTGUN, SHRAPNEL, SIN MARKER, SKIRMISHER, STRONG, SULTANATE, TOUGH, UNPROMOTABLE, and any other word the books print in capitals.
 
 ### 2b. Capitalised game terms: translated, except the few below (Christian, 2026-12-15)
-**Stay in English:** Turn (el Turn), Warband (la Warband, las Warbands), and the results in the books: Success, Critical Success, Failure, No Effect, Minor Hit, Down, Out of Action ("queda Down", "sufre un Minor Hit").
+**Stay in English:** Turn (el Turn), Warband (la Warband, las Warbands) and Fireteam (el Fireteam).
 
 **Translated:**
 
@@ -24,17 +24,21 @@ ACTION, AGONISING, AMMUNITION, ARMOUR PIERCING, ARTIFICIAL, ASSAULT, AUTOMATIC, 
 | Initiative | la iniciativa |
 | Success Roll, Risky Success Roll | la tirada de éxito, la tirada de éxito arriesgada |
 | Injury Roll, Injury Table | la tirada de herida, la tabla de heridas |
+| Success, Critical Success, Failure | un éxito, un éxito crítico, un fracaso ("fallo" is only a miss) |
+| No Effect, Minor Hit | sin efecto, un impacto menor |
+| Down, Out of Action | derribado, fuera de combate ("queda derribado") |
+| to fail a roll / to pass it | no superar la tirada / superarla |
 | Bloodbath Roll | la tirada de baño de sangre |
 | Morale Check, Shaken | el chequeo de moral, desmoralizado |
 | Blood / Blessing / Sin / Infection Marker | el marcador de sangre / bendición / pecado / infección |
 | Move, Dash, Charge, Retreat (buttons) | Mover, Correr, Cargar, Retirarse |
 | Shoot, Fight, Aim, Cast Spell (buttons) | Disparar, Luchar, Apuntar, Lanzar hechizo |
 | the same in a sentence | el movimiento, la carrera, la carga, la retirada, el disparo, el combate |
-| Charge Bonus, Diving Charge, Free Strike | el bono de carga, la carga en picada, el golpe gratuito |
+| Charge Bonus, Diving Charge, Free Strike | el bono de carga, la carga en caída, el golpe de oportunidad |
 | Ranged Attack, Melee Attack | el ataque a distancia, el ataque cuerpo a cuerpo |
 | Ranged Weapon, Melee Weapon | el arma a distancia, el arma cuerpo a cuerpo |
-| 1-Handed, 2-Handed, Off-Hand | de una mano, de dos manos, mano secundaria |
-| Battlekit, Armoury, Equipment | el equipo de batalla, la armería, el equipo |
+| 1-Handed, 2-Handed, Off-Hand | a una mano, a dos manos, mano secundaria |
+| Battlekit, Armoury, Equipment | el equipo de combate, la armería, el equipo |
 | Armour, Shield, Headgear, Grenade | la armadura, el escudo, la protección de cabeza, la granada |
 | Line of Sight, Defended Obstacle | la línea de visión, el obstáculo defendido |
 | Dangerous / Difficult / Impassable terrain | terreno peligroso / difícil / infranqueable |
@@ -43,7 +47,6 @@ ACTION, AGONISING, AMMUNITION, ARMOUR PIERCING, ARTIFICIAL, ASSAULT, AUTOMATIC, 
 | Spell, Goetic Spell, Goetic Power | el hechizo, el hechizo goético, el poder goético |
 | Glory, Ducats, Threshold Value | la gloria (☼), los ducados (◈), el valor umbral |
 | Victory Points (VP), Glorious Deed | los puntos de victoria (PV), la hazaña gloriosa |
-| Fireteam | el equipo de fuego |
 
 A CAPS keyword stays in English even when its ordinary form is translated (`BLOOD MARKER` in a card's text, "marcador de sangre" in the log).
 
@@ -109,9 +112,9 @@ Every model, weapon, item, rule, spell, faction, warband variant, scenario and m
 |---|---|
 | Turn 2: side A holds initiative | Turn 2: el bando A tiene la iniciativa |
 | Yeoman charges Janissary (move 6+4): reaches | Yeoman carga contra Janissary (Movimiento 6+4): llega |
-| Yeoman fails a Risky roll in Dangerous terrain | Yeoman falla una tirada arriesgada en terreno peligroso |
+| Yeoman fails a Risky roll in Dangerous terrain | Yeoman no supera una tirada arriesgada en terreno peligroso |
 | Janissary's side spends 2 of Yeoman's Blood Markers: -2 to hit | El bando de Janissary gasta 2 marcadores de sangre de Yeoman: -2 para impactar |
-| Janissary's TOUGH turns Out of Action into Down | El TOUGH de Janissary convierte Out of Action en Down |
+| Janissary's TOUGH turns Out of Action into Down | El TOUGH de Janissary convierte fuera de combate en derribado |
 
 ### Prompts
 | English | Spanish |
@@ -125,16 +128,17 @@ Every model, weapon, item, rule, spell, faction, warband variant, scenario and m
 ### Card texts
 | English | Spanish |
 |---|---|
-| **TOUGH.** Rulebook p.27. The first time a model with this Keyword suffers an Out of Action result on the Injury Table, it is treated as a Down result instead. | **TOUGH.** Rulebook p.27. La primera vez que un modelo con esta palabra clave sufre un resultado de Out of Action en la tabla de heridas, se trata como un resultado de Down en su lugar. |
+| **TOUGH.** Rulebook p.27. The first time a model with this Keyword suffers an Out of Action result on the Injury Table, it is treated as a Down result instead. | **TOUGH.** Rulebook p.27. La primera vez que un modelo con esta palabra clave sufre un resultado de fuera de combate en la tabla de heridas, se trata como derribado en su lugar. |
 | **Beacon of Corruption.** The Praetor gains 1 SIN MARKER every time it Activates. | **Beacon of Corruption.** El Praetor gana 1 SIN MARKER cada vez que se activa. |
 | **Black Heart.** Goetic Spell, Cost 1 SIN MARKER, 5 ducats. ELITE only, up to 2 per warband. Any Court warband can take it. Cast it before a Success Roll or Risky Success Roll for the caster: add +1 DICE to the roll. | **Black Heart.** Hechizo goético, costo 1 SIN MARKER, 5 ducados. Solo ELITE, hasta 2 por Warband. Cualquier Warband de la Court puede tenerlo. Lánzalo antes de una tirada de éxito o tirada de éxito arriesgada del lanzador: suma +1 DICE a la tirada. |
-| **Shadow-walker.** Spell, Cost 2 SIN MARKERS. Hunter of the Left-Hand Path only. Cast it before the Hunter takes a Retreat ACTION: enemy models cannot make free strikes against it. | **Shadow-walker.** Hechizo, costo 2 SIN MARKERS. Solo Hunter of the Left-Hand Path. Lánzalo antes de que el Hunter haga una ACTION de retirada: los modelos enemigos no pueden hacer golpes gratuitos contra él. |
-| **Too Proud to Fall.** Goetic Spell, Cost 2 SIN MARKERS, 10 ducats. Praetors and Sorcerers only (Pride). Cast it right after the caster is taken Down: it ignores the Down result and stays standing, but still suffers the other effects of the roll (BLOOD MARKERS are placed, a used TOUGH stays used). | **Too Proud to Fall.** Hechizo goético, costo 2 SIN MARKERS, 10 ducados. Solo Praetors y Sorcerers (Pride). Lánzalo justo después de que el lanzador quede Down: ignora el resultado de Down y sigue en pie, pero sufre los demás efectos de la tirada (se colocan los BLOOD MARKERS y un TOUGH gastado sigue gastado). |
+| **Shadow-walker.** Spell, Cost 2 SIN MARKERS. Hunter of the Left-Hand Path only. Cast it before the Hunter takes a Retreat ACTION: enemy models cannot make free strikes against it. | **Shadow-walker.** Hechizo, costo 2 SIN MARKERS. Solo Hunter of the Left-Hand Path. Lánzalo antes de que el Hunter haga una ACTION de retirada: los modelos enemigos no pueden hacer golpes de oportunidad contra él. |
+| **Too Proud to Fall.** Goetic Spell, Cost 2 SIN MARKERS, 10 ducats. Praetors and Sorcerers only (Pride). Cast it right after the caster is taken Down: it ignores the Down result and stays standing, but still suffers the other effects of the roll (BLOOD MARKERS are placed, a used TOUGH stays used). | **Too Proud to Fall.** Hechizo goético, costo 2 SIN MARKERS, 10 ducados. Solo Praetors y Sorcerers (Pride). Lánzalo justo después de que el lanzador quede derribado: ignora el resultado de derribado y sigue en pie, pero sufre los demás efectos de la tirada (se colocan los BLOOD MARKERS y un TOUGH gastado sigue gastado). |
 
 ## 7. Christian's answers (2026-12-15)
 1. Turn stays "Turn".
 2. Warband stays "la Warband".
 3. ACTION buttons in Spanish too (Mover, Disparar, …).
-4. HIT and MISS show as IMPACTO and FALLO; the books' results (Success, Down, Out of Action, …) stay in English.
+4. HIT and MISS show as IMPACTO and FALLO; the books' results stay in English (changed by 7).
 5. Neutral Latin American Spanish with `tú`; "costo".
 6. The other capitalised terms are translated ("la activación", "la carga", "la tirada de éxito", "el marcador de sangre", etc.): table 2b.
+7. Second round, the same day: the results go into Spanish too; "carga en caída", "golpe de oportunidad", "a una mano / a dos manos", "equipo de combate"; Fireteam stays; ALL CAPS keywords stay in English on the cards too (BLOOD MARKER, SIN MARKER). Names of models, weapons, rules, factions and scenarios stay in English (our reading, to be confirmed).

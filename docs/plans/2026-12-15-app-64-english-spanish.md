@@ -77,4 +77,4 @@ Written against commit 75253f3 (2026-12-15) by the Team account.
 
 L0 notes: the root provides `LocalLang` (a static composition local) instead of a `key`, so a language change keeps each screen's state; a text kept in `remember` must take the language as a key. Options opens only from the menu, so "change the language mid-match" (Design, L4 step 3) has no way in yet.
 
-Glossary answers (Christian, 2026-12-15) change Decision 2: CAPS keywords and names stay in English, but the capitalised game terms are translated (activación, tirada de éxito, marcador de sangre, the ACTION buttons), except Turn, Warband and the books' results. `docs/i18n-glossary-es.md` 2b is the list.
+Glossary answers (Christian, 2026-12-15) change Decision 2: CAPS keywords and names stay in English, but the capitalised game terms are translated (activación, tirada de éxito, marcador de sangre, the ACTION buttons), the books' results too, except Turn, Warband and Fireteam. `docs/i18n-glossary-es.md` 2b is the list.
