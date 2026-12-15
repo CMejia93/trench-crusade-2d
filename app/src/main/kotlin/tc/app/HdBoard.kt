@@ -55,6 +55,8 @@ import tc.engine.play.CameraDirector
 import tc.engine.play.FxTiming
 import tc.engine.play.Shot
 import tc.engine.play.Fx
+import tc.engine.sim.Motion
+import tc.engine.play.EffectPops
 import tc.engine.play.TableSprites
 import tc.engine.play.V3
 import tc.engine.play.ViewState
@@ -99,7 +101,10 @@ internal fun HdBoardPane(
     onLong: (Pos) -> Unit = {}, onCaption: (() -> Unit)? = null,
     /** APP-50: the cell a point ACTION aims at (null: none); with the action playing, the aim and the preview it says what terrain turns see-through. */
     aimedCell: Pos? = null,
+    /** APP-43: the status effect pops to play over the models. */
+    pops: EffectPops? = null,
 ) {
+    val popNow = rememberPopClock(pops)
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
     val latestView by androidx.compose.runtime.rememberUpdatedState(view)
     val latestLong by androidx.compose.runtime.rememberUpdatedState(onLong)
@@ -300,7 +305,7 @@ internal fun HdBoardPane(
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
-            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover)
+            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, fxProgress.value, pops, popNow)
             if (eye == null && fx != null && fxProgress.value < 1f) drawTableFx(cam3, board, view, fx, fxProgress.value)
         }
         if (eye != null) EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim)
@@ -325,6 +330,8 @@ internal fun HdBoardPane(
 private fun DrawScope.drawHdOverlay(
     tc: TableCamera, board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?, route: RouteDraw?, drag: DragCtl?,
     cover: Map<Int, Boolean> = emptyMap(),
+    /** APP-43: the action playing and how far it has got (a model walking keeps no icons until it stands), the pops and their clock. */
+    fx: Fx? = null, fxT: Float = 1f, pops: EffectPops? = null, popNow: Long = 0L,
 ) {
     val w = size.width.toDouble(); val h = size.height.toDouble()
     fun pt(x: Double, y: Double, z: Double): Offset? = tc.project(V3(x, y, z), w, h)?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
@@ -353,6 +360,23 @@ private fun DrawScope.drawHdOverlay(
         val c = cover[m.id] ?: continue
         if (!m.alive || m.pos.x < 0) continue
         pt(m.atX.toDouble(), stand(m.pos) + Geometry.eyeHeight(m.baseMm) + 0.7, m.atY.toDouble())?.let { coverBadge(c, it, 10.dp.toPx()) }
+    }
+
+    // APP-43 E1/E2: the effect icons just above each head and the pops over them, projected from the table; a model hidden behind a wall
+    // (its silhouette shows) keeps its icons hidden too, and a model on the move gets them back when it stands
+    val walking = (fx?.motion as? Motion.Travel)?.takeIf { fxT < 1f }?.actor
+    val heads = HashMap<Int, Offset>()
+    for (m in view.models) {
+        if (!m.alive || m.pos.x < 0 || m.id == walking) continue
+        val head = V3(m.atX.toDouble(), stand(m.pos) + Geometry.eyeHeight(m.baseMm) + 0.3, m.atY.toDouble())
+        if (!tc.sees(head, board)) continue
+        val p = pt(head.x, head.y, head.z) ?: continue
+        heads[m.id] = p
+        if (effectIconsFor(m)) drawEffectRow(m.effects, p, 11.dp.toPx())
+    }
+    if (pops != null) for ((pop, k) in pops.live(popNow)) {
+        val at = heads[pop.modelId] ?: continue
+        drawPop(pop, k, at - Offset(0f, 11.dp.toPx()), 13.dp.toPx())
     }
 
     // the line of sight at eye height, from the active model to the target

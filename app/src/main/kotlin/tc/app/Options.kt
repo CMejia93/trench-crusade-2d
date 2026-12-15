@@ -65,6 +65,7 @@ fun OptionsScreen(onBack: () -> Unit) {
     var showCover by remember { mutableStateOf(Settings.showCover) }
     var follow by remember { mutableStateOf(Settings.cameraFollow) }
     var pips by remember { mutableStateOf(Settings.markerPips) }
+    var effectIconsPick by remember { mutableStateOf(Settings.effectIcons) }
     var hud by remember { mutableStateOf(Settings.hudLayout) }
     var followShotPick by remember { mutableStateOf(Settings.followShot) }
     var seeThroughPick by remember { mutableStateOf(Settings.seeThrough) }
@@ -116,7 +117,10 @@ fun OptionsScreen(onBack: () -> Unit) {
             SwitchRow("Confirm before leaving a match", "Asks before the Back button abandons a game in progress.", confirm) { confirm = it; Settings.setConfirmLeave(it) }
             SwitchRow("Show cover from the active model", "While a model is active, each enemy it can see shows 🛡 when it is in cover from it, 👁 when it stands in the open. During the AI's turn that is your models against the AI's active one.", showCover) { showCover = it; Settings.setShowCover(it) }
             SwitchRow("Camera follows the action", "The map's camera moves to each move and attack, yours and the AI's, in 2D and 3D. Off: it still frames an attack you aim and a unit you preview.", follow) { follow = it; Settings.setCameraFollow(it) }
-            SwitchRow("Marker pips on the map", "Blood, Sin and Blessing Markers as small pips on the 2D tokens. Off: a unit's markers and state show only on its sheet (tap the unit).", pips) { pips = it; Settings.setMarkerPips(it) }
+            ChoiceRow("Effect icons", "A row of small icons over each model, in 2D and 3D, for what is on it now: markers with their count, Aim, Blessings that last, auras it stands in. A change pops once over the model. Tap the unit for the list and the rules.") {
+                listOf("All" to 0, "Mine" to 1, "Off" to 2).forEach { (l, v) -> Chip(l, effectIconsPick == v, { effectIconsPick = v; Settings.setEffectIcons(v) }) }
+            }
+            SwitchRow("Marker pips on the map", "Blood, Infection, Sin and Blessing Markers as small pips on the 2D tokens. Off: a unit's markers and state show only on its sheet (tap the unit).", pips) { pips = it; Settings.setMarkerPips(it) }
             SwitchRow("Full-screen map (tactical HUD)", "The map fills the screen; the game panel opens from ☰ at the top left and opens by itself when it is your choice; each roll shows for a moment at the bottom. Off: the classic side panels.", hud) { hud = it; Settings.setHudLayout(it) }
         }
 
@@ -146,7 +150,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             }
             TacticalButton("Reset all options", {
                 Settings.resetAll(ctx)
-                pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; hud = Settings.hudLayout
+                pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons; hud = Settings.hudLayout
                 awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
                 style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
             }, Modifier.fillMaxWidth(), filled = false)

@@ -26,8 +26,10 @@ object Settings {
     var showCover = true; private set
     /** The camera follows each move and attack, yours and the AI's (APP-32); aiming and previews are framed either way. */
     var cameraFollow = true; private set
-    /** Blood, Sin and Blessing pips on the 2D tokens (APP-27: off by default, the unit sheet is where status shows). */
+    /** Blood, Infection, Sin and Blessing pips on the 2D tokens (APP-27: off by default, the unit sheet is where status shows). */
     var markerPips = false; private set
+    /** APP-43: the row of status effect icons over each model, in 2D and 3D: 0 all models (default), 1 only yours, 2 off. */
+    var effectIcons = 0; private set
     /** BUILDER-7: the kit editor lists, greyed with the reason, kit this model could take but cannot right now. */
     var showUnavailableKit = true; private set
     /** The tactical HUD layout (APP-28): the map fills the screen and the panels open from ☰. On by default since APP-47 (a new key, so an old "off" from the preview days does not keep the side panels). */
@@ -68,6 +70,7 @@ object Settings {
         showCover = sp.getBoolean("showCover", true)
         cameraFollow = sp.getBoolean("cameraFollow", true)
         markerPips = sp.getBoolean("markerPips", false)
+        effectIcons = sp.getInt("effectIcons", 0).takeIf { it in 0..2 } ?: 0
         showUnavailableKit = sp.getBoolean("showUnavailableKit", true)
         hudLayout = sp.getBoolean("hudLayout2", true)
         followShot = sp.getInt("followShot", 1)
@@ -101,6 +104,7 @@ object Settings {
     fun setConfirmLeave(v: Boolean) { confirmLeave = v; p()?.edit()?.putBoolean("confirmLeave", v)?.apply() }
     fun setCameraFollow(v: Boolean) { cameraFollow = v; p()?.edit()?.putBoolean("cameraFollow", v)?.apply() }
     fun setMarkerPips(v: Boolean) { markerPips = v; p()?.edit()?.putBoolean("markerPips", v)?.apply() }
+    fun setEffectIcons(v: Int) { effectIcons = v; p()?.edit()?.putInt("effectIcons", v)?.apply() }
     fun setShowUnavailableKit(v: Boolean) { showUnavailableKit = v; p()?.edit()?.putBoolean("showUnavailableKit", v)?.apply() }
     fun setSeeThrough(v: Int) { seeThrough = v; p()?.edit()?.putInt("seeThrough", v)?.apply() }
     fun setFollowShot(v: Int) { followShot = v; p()?.edit()?.putInt("followShot", v)?.apply() }

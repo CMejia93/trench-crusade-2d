@@ -506,8 +506,11 @@ private fun DrawScope.drawTokens(
     fx: Fx? = null, t: Float = 1f, preview: Int? = null,
     /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */
     cover: Map<Int, Boolean> = emptyMap(),
+    /** APP-43: the effect pops to play and the pop clock (uptime ms). */
+    pops: tc.engine.play.EffectPops? = null, popNow: Long = 0L,
 ) {
     val anim = if (fx != null && t < 1f) fx.motion else null
+    val heads = HashMap<Int, Offset>()   // APP-43: the point above each drawn token, where its icons and pops go
     val r = c * 0.38f
     val ringW = 2.dp.toPx()
     val active = view.models.firstOrNull { it.id == view.activeId }
@@ -567,6 +570,16 @@ private fun DrawScope.drawTokens(
             drawCircle(Color(0xFF2A2208), c * 0.085f, pc)
             drawCircle(Color(0xFFFFE9A0), c * 0.06f, pc)
         }
+        // infection markers (Black Grail): sickly green pips along the left rim (SIM-19 part 2, APP-43)
+        if (pips) for (i in 0 until m.infection) {
+            val ang = Math.toRadians(180.0 + (i - (m.infection - 1) / 2f) * 22.0)
+            val pc = Offset(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat())
+            drawCircle(Color(0xFF0C1606), c * 0.085f, pc)
+            drawCircle(Color(0xFF9BD23C), c * 0.06f, pc)
+        }
+        heads[m.id] = Offset(cx, cy - r - 3.dp.toPx())
+        // APP-43 E1: what is on the model now, as a row of small icons just above the token
+        if (effectIconsFor(m)) drawEffectRow(m.effects, heads.getValue(m.id), maxOf(c * 0.26f, 11.dp.toPx()))
         if (m.down) {   // prone badge: downward arrow
             val bx = cx + r * 0.75f; val by = cy - r * 0.7f; val k = c * 0.15f
             drawCircle(Color(0xFF1A1109), k * 1.25f, Offset(bx, by))
@@ -586,6 +599,11 @@ private fun DrawScope.drawTokens(
                 drawLine(Color(0xFFFF6B5E), Offset(cx + dx * rr, cy + dy * rr), Offset(cx + dx * (rr + 5.dp.toPx()), cy + dy * (rr + 5.dp.toPx())), 2.dp.toPx())
             }
         }
+    }
+    // APP-43 E2: each change of a model's effects pops once over it
+    if (pops != null) for ((pop, k) in pops.live(popNow)) {
+        val at = heads[pop.modelId] ?: view.models.firstOrNull { it.id == pop.modelId }?.takeIf { it.pos.x >= 0 }?.let { Offset(it.atX * c, it.atY * c - r) } ?: continue
+        drawPop(pop, k, at - Offset(0f, maxOf(c * 0.26f, 11.dp.toPx())), maxOf(c * 0.3f, 13.dp.toPx()))
     }
     // effects drawn over the tokens: every kind of motion has its own picture (FxDraw.kt)
     when (anim) {
@@ -699,8 +717,11 @@ internal fun BoardPane(
     onLong: (Pos) -> Unit = {}, onCaption: (() -> Unit)? = null,
     /** APP-50: the cell a point ACTION aims at (null: none). */
     aimedCell: Pos? = null,
+    /** APP-43: the status effect pops to play over the models. */
+    pops: tc.engine.play.EffectPops? = null,
 ) {
     val progress = remember { Animatable(1f) }
+    val popNow = rememberPopClock(pops)
     // how far [fx] has got: null once it has ended (a pane created after it ends plays nothing)
     fun fxAt(f: Fx): Pair<Float, Long>? {
         val el = fxStart?.let { android.os.SystemClock.uptimeMillis() - it } ?: 0L
@@ -932,7 +953,7 @@ internal fun BoardPane(
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 val still = fx == null || progress.value >= 1f
                 if (area != null && still) drawAreaGround(area, base)
-                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, progress.value, previewId, coverShown)
+                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, progress.value, previewId, coverShown, pops, popNow)
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
                 drag?.ghost?.let { g -> drawGhost(g, view.models.firstOrNull { it.id == drag.from }, base) }

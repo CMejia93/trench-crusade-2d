@@ -112,6 +112,28 @@ class StatusEffectsTest {
         assertEquals(StatusEffect.Kind.BUFF, row.first().kind)
     }
 
+    @Test fun `withBlackHeart - arming on the screen adds the icon to your active model and disarming takes it off`() {
+        val v = view(listOf(mv(0), mv(1))).copy(activeId = 0)
+        val armed = StatusEffects.withBlackHeart(v, true)
+        assertEquals(listOf("black-heart"), armed.models[0].effects.map { it.id })
+        assertTrue(StatusEffects.withBlackHeart(armed, true) === armed, "unchanged views are not copied")
+        assertEquals(emptyList(), StatusEffects.withBlackHeart(armed, false).models[0].effects)
+        assertTrue(StatusEffects.withBlackHeart(v.copy(activeId = 1), true).models[1].effects.isEmpty(), "never on the opponent's model")
+    }
+
+    // ---- E1: icons hide with a model hidden behind a wall in 3D ---------------------------------------------------------------------------
+
+    @Test fun `TableCamera sees - a ridge between the camera and a point hides it, the open table does not`() {
+        val w = 24; val h = 14
+        val heights = List(w * h) { i -> if (i % w == 12) 10 else 0 }
+        val ridge = Board(w, h, List(w * h) { Terrain.OPEN }, heights)
+        val cam = TableCamera(w, h)
+        assertTrue(cam.eye.x > 12, "the default camera looks from the high-x side")
+        val far = V3(4.5, 1.5, 7.5); val near = V3(18.5, 1.5, 7.5)
+        assertFalse(cam.sees(far, ridge)); assertTrue(cam.sees(near, ridge))
+        assertTrue(cam.sees(far, Board.open(w, h)))
+    }
+
     // ---- E2: pops played once ---------------------------------------------------------------------------------------------------------------
 
     private fun eff(id: String, count: Int = 0) = StatusEffect(id, id, if (id == "blood") StatusEffect.Kind.DEBUFF else StatusEffect.Kind.BUFF, count, icon = if (id == "blood") "🩸" else "⌖")

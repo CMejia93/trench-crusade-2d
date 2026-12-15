@@ -98,7 +98,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val acting = play != null
     fun skipPause() { s.skipPause(); endNote = null }
     val prompt = snap.prompt
-    val view = snap.view
+    // APP-43: arming Black Heart is a tap that takes no snapshot, so its icon is put on the view here; a tick redraws it
+    var heartTick by remember { mutableStateOf(0) }
+    val view = remember(snap, heartTick) { tc.engine.play.StatusEffects.withBlackHeart(snap.view, s.blackHeartNext) }
+    // APP-43 E2: each change of a model's effects pops once; fed every new view (and the attack playing, so a hit model pops at the blow)
+    val effectPops = remember(s) { tc.engine.play.EffectPops() }
+    remember(view) { effectPops.see(view, play?.fx, play?.startedAt, android.os.SystemClock.uptimeMillis()); effectPops.version }
 
     // A move waiting for confirmation: the route is drawn on the map and ✔ / ✕ decide.
     var pendingMove by remember { mutableStateOf<PendingMove?>(null) }
@@ -469,12 +474,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 caption = if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text,
                 eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = pointAim?.range,
                 flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
-                aimedCell = pointAt.takeIf { pointAim != null })
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { tap(it) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, focus = focusCtl, onLong = longPress, onCaption = captionTap,
-                aimedCell = pointAt.takeIf { pointAim != null },
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops,
             )
         }
         val tools: @Composable () -> Unit = {
@@ -616,7 +621,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 sinPick = sinPick, setSinPick = { sinPick = it },
                 onUndo = { s.undone()?.let(onSwap) }, onRestart = { onSwap(s.restarted()) },
                 endText = endNote?.takeIf { it.pauseMs > 0 && prompt is Prompt.Watching }?.text,
-                onBlackHeart = { pendingMove?.let { pm -> pendingMove = withFreshTests(pm) } },
+                onBlackHeart = { heartTick++; pendingMove?.let { pm -> pendingMove = withFreshTests(pm) } },
                 onRollHistory = if (hudLayout) ({ historyModel = null; historyOpen = true }) else null,
             )
         }

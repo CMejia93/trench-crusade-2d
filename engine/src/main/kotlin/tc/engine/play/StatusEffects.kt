@@ -122,6 +122,18 @@ object StatusEffects {
         return out.sortedBy { it.kind.ordinal }
     }
 
+    /**
+     * The view with your armed Black Heart shown (or no longer shown) on your active model: arming it is a tap that takes no snapshot, so the
+     * screen applies it to the view it has. Returns [v] itself when nothing changes.
+     */
+    fun withBlackHeart(v: ViewState, armed: Boolean): ViewState {
+        val a = v.models.firstOrNull { it.id == v.activeId } ?: return v
+        val has = a.effects.any { it.id == "black-heart" }
+        if (!a.mine || has == armed) return v
+        val e = if (armed) (a.effects + blackHeart()).sortedBy { it.kind.ordinal } else a.effects.filter { it.id != "black-heart" }
+        return v.copy(models = v.models.map { if (it.id == a.id) it.copy(effects = e) else it })
+    }
+
     /** At most [max] icons for the row over a model, buffs first; the rest is counted for a "+n". */
     fun shown(effects: List<StatusEffect>, max: Int = 4): Pair<List<StatusEffect>, Int> =
         if (effects.size <= max) effects to 0 else effects.take(max - 1) to effects.size - (max - 1)

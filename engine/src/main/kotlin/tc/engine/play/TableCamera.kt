@@ -112,6 +112,25 @@ data class TableCamera(
         return null
     }
 
+    /**
+     * APP-43 E1: whether the point [p] (inches; y up) is in plain view from the eye: no wall or tall piece stands between them. The last
+     * [skip] inches before the point are not tested (the model's own cell and the ground at its feet). Marks drawn over a model use it, so
+     * the icons over a model hidden behind a wall hide with it.
+     */
+    fun sees(p: V3, board: Board, skip: Double = 0.75): Boolean {
+        val o = eye; val d = p - o; val len = d.length
+        if (len <= skip) return true
+        val u = d * (1 / len)
+        var t = 0.0
+        while (t < len - skip) {
+            val q = o + u * t
+            val c = Pos(floor(q.x).toInt(), floor(q.z).toInt())
+            if (c.x in 0 until boardW && c.y in 0 until boardH && q.y < TableMeshes.solidTop(board, c)) return false
+            t += 0.15
+        }
+        return true
+    }
+
     /** Pick against a board: walls and tall pieces by their top, everything else by where a model would stand. */
     fun pick(sx: Double, sy: Double, w: Double, h: Double, board: Board): Pos? = pick(sx, sy, w, h) { TableMeshes.solidTop(board, it) }
 
