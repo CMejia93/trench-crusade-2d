@@ -126,3 +126,10 @@ None left from the first round (answered 2026-12-12, see Decisions).
 - APP: check on the phone: eye view and follow-the-shot speed on the lowest-end phone, the view against the engine in trenches, on banks and behind
   walls, and the shell's path. Phase 6.
 - SIM (later): free points (`Pt`) for point shots instead of cell centres (agreed: cell centres for now).
+
+## Amendment (2026-12-14, APP-58)
+Checked against commit 669d1a9 (Team account). APP-58 suggested APP-51 already holds the dice until the followed shot lands. **It does not.** The roll strip's dice settle on the Strike's own timeline (`StrikeFx.hitAt`, APP-51), but the follow camera runs its own fixed time from when the flight appears: `renderer.followShot(path, if (f.arcing) 2200 else 1400)` (`HdBoard.kt`, the APP-13 phase 5 block). The two are not tied, so the dice can settle before or after the shell lands.
+
+Change to "holding the dice until impact": instead of holding the dice, **time the camera to the dice**. Give `followShot` the time left until the shell's landing on the running Strike (`Projectiles.plan(...)` for the same Motion gives the shell's `landMs`; subtract the Fx's elapsed time) instead of 1400 / 2200 ms, with a floor of about 600 ms so a very short Strike still reads. The camera, the shell and the hit dice then arrive together. Add the check to the phase 6 phone list: "the camera reaches the blast as the hit dice stop".
+
+Also seen while checking: "follow the shot with the landing point from the engine" looks done (`HdBoard.kt` aims at `ShotFlight.landing ?: aimed`, and `ShotPath` bends through the scatter). Confirm it on the phone and drop it from the list if so.

@@ -146,6 +146,17 @@ parallel threads.
   tokens and standees, gain/loss pops played once (no lasting 3D look), the AI's Black Heart as a small self-buff pop, the unit panel list: same plan.
 - **APP-44** [PHONE] (for `07-phone-tests.md`): the phone checks above, after APP-42 and APP-43.
 
+
+## Amendment (2026-12-14, APP-58)
+Checked against commit 669d1a9 (Team account). **"Landing on APP-51's dice timeline" is already done; it needs only the phone check.** APP-51 (5c135c2) made `FxPose.impactAt(fx)` return `StrikeFx.hitAt`, the moment the hit dice settle (`FxPose.kt:132`). `Projectiles.plan` times every shot's `landMs` from `impactAt` (`Projectiles.kt:48`), and `TableRenderer` draws from `Projectiles`, so 3D shots already land when the hit dice settle, with no change here. Do not rebuild it.
+
+What is left of APP-42:
+1. **A scattered BLAST lands at its scatter point.** `Projectiles` aims at the target; the engine already reports where a point shot or a scattered BLAST came down (`ShotFlight.landing`, used by APP-13's followed shot in `HdBoard.kt`). Use that landing point for the projectile's `to` when the Strike scattered, with a `ProjectilesTest` case (a scattered BLAST's last position is the reported landing cell, not the target).
+2. **P2, 2D timing parity (optional, small):** unchanged. 2D tracers already follow `impactAt`, so only the launch and miss end are left.
+3. **Phone check (APP-44):** add one line: in 3D, a shot's projectile hits as the hit dice on the roll strip stop, for a rifle, a burst and a grenade.
+
+Size now about 0.5 day (was the rest of 1.5). The model tag stays `[Opus]` (3D rendering).
+
 ## Execution log (APP-43)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
