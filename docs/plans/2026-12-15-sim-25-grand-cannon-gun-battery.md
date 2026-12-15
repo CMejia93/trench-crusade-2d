@@ -1,0 +1,33 @@
+# SIM-25: the Grand Cannon gun battery (plan)
+
+Written against commit 3ba7847 (2026-12-15, Team account). No code changed.
+
+**Lane / model / size:** [THREAD] [Opus], 6-10 h over four phases (roster format, Builder, deployment, firing and Reposition!, AI, both views). The biggest item in this batch.
+**Decision (Christian, 2026-12-15):** all of it, AI included (the AI may buy a battery in templates and fires it).
+
+## The rules (Sultanate PDF p.21, checked in the text; buying p.19)
+- Defenders of the Iron Wall can include 0-2 Grand Cannons at 60 ducats each (p.19, p.21 Limit 2). Each is either given to a Brazen Bull (works today: `grand-cannon`, REQ brazen-bull, VARIANT-ITEM ironwall) or **added to the Armoury as a gun battery**.
+- A battery is a terrain piece at least 1/2" high on a 50mm base, Impassable. It is deployed like a unit.
+- **Firing:** once per Turn, a friendly model within 1" of it fires it with a Shoot ACTION, if neither the model nor the battery is within 1" of an enemy and the model has not moved in this Activation. Range and LoS are measured from the battery. An Alchemist adds Mastery of the Elements. Profile: 48", +2 INJURY MODIFIER, HEAVY, IGNORE ARMOUR; Unstoppable Object applies (already in `GameAttacks.kt` ~806 for `grand-cannon`).
+- **Reposition! ACTION:** a friendly Brazen Bull in contact with it, instead of a Move, Dash or Charge, moves straight up to its Movement towards the battery, pushing it ahead; both stop if the battery comes within 2" of another model or a terrain piece over 1/2" high.
+- In a campaign it returns to the Armoury after the game (nothing to do: no campaign mode, BUILD-1).
+
+## What exists to reuse (3ba7847)
+- `Roster(name, models: Map<String, Int>, budget, variant, glory)` (`Roster.kt:10`); saved through `Rosters.toJson/fromJson` (`RosterStore.kt`).
+- `Board.pieces` (Board.kt:44): deployable impassable pieces set up during deployment, used by the Altars of Torment (`Deployment.run` ~255-270, `setUpPainEngine`), with Cover and drawn in both views. The battery is the same kind of piece, plus an owner and a "fired this Turn" flag.
+
+## Phases
+**G1. Roster and Builder (about 2 h).** Add `armoury: Map<String, Int> = emptyMap()` to `Roster` (default keeps every saved file loading; `fromJson` tolerates its absence; a round-trip test with an old file). `Rosters.validate`: `grand-cannon` in the armoury only in the ironwall variant, cost 60 each, Limit 2 counting both batteries and Bull-carried cannons (p.21). `Rosters.options` offers "Grand Cannon gun battery" as an armoury line; the Builder lists what `options` returns (never a check in `Builder.kt`): an "Armoury" section under the models with +/- and the cost. Templates: `TemplateWorkbench` may buy batteries for ironwall recipes (step G4).
+**G2. Deployment (about 1.5 h).** Each battery is deployed like a unit: `Deployment` gets an entry per battery (a 50mm footprint, 1" tall piece, Impassable, Cover), placed by the human with the existing drag-to-deploy (APP-57) or by the AI (`aiDeployBattery`: in the deployment zone with the longest clear lanes towards the middle, near a friendly shooter). New `GameState.batteries: List<Battery(owner side, cells, centre, firedTurn)>` in `GameState.kt`, the cells added to `Board.pieces`.
+**G3. Firing and Reposition! (about 2 h).** `legalActions`: a Shoot with the battery for a model within 1" (measured base to piece) that has not moved this Activation, neither within 1" of an enemy, battery not fired this Turn. The attack measures range and LoS from the battery's centre at its height (pass an origin override into the shot code; check first whether SIM-12's Observer code in `GameSultanate.kt` already has one to reuse), uses the `grand-cannon` profile, and Mastery of the Elements for an Alchemist. Reposition!: a Brazen Bull in contact, instead of Move/Dash/Charge, straight towards the battery up to its Move, the battery's cells moved ahead each step, stopped 2" from a model or a piece over 1/2". Both get prompts in `InteractiveSession` ("Fire the gun battery", "Reposition!") and history lines.
+**G4. AI and views (about 2 h).** AI: value a battery shot like any shot (the same `bestShot` scoring with the battery as origin); a model near a battery that has not moved weighs "fire the battery" against moving; Bulls use Reposition! when the battery has no target in range and one would be after the push. Templates: allow batteries in ironwall recipes and regenerate the ironwall templates (BUILDER-19 R3 process), measured 40 games before/after. Views: 2D draws the battery as a cannon picture on its piece; 3D a simple cannon mesh or standee on a 50mm plinth (reuse the Altar piece's way of drawing), muzzle flash at the battery on a shot.
+
+## Tests
+`GunBatteryTest` citing Sultanate p.21: roster validation (variant, Limit 2 shared with carried cannons, cost), old saved file loads; deployment places it as Impassable with Cover; firing rules (1" both ways, moved model refused, once per Turn, range/LoS from the battery, Unstoppable Object); Reposition! push and the 2" stop. `BuilderOptionsTest`, `WarbandRulesTest`, `SultanateTest` classes, the quick suite and slow classes. App compile after G1, G2, G4.
+**Phone:** one line in 07's smoke check (deploy and fire a battery). Update `docs/sultanate-audit-v1.1.md` and remove the battery from `not-simulated-flags-v1.1.md`.
+
+Commits: one per phase, `SIM: SIM-25 G<n> ...`.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|

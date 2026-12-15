@@ -1,0 +1,27 @@
+# APP-63: animated figures for the Mercenaries and the other factions (plan)
+
+Written against commit 3ba7847 (2026-12-15, Team account). No code changed.
+
+**Lane / model / size:** [THREAD] [Sonnet], one part per faction, each one session of 25-45 min (APP-37, ten New Antioch models, took 23 min active). Parts are independent: run them in the order below, one per session, and mark each done on the 03 line.
+
+## State (3ba7847)
+Sheets exist only for `court/` (17 sheets) and `new-antioch/` (10 models). Every other model shows the placeholder. The Scripture Guardian of New Antioch, Sultanate, Pilgrims and Procession uses the Court's sheet through `SpriteRows.kt:66`. Models per faction in `models.json`: Sultanate 25, Procession 14, Trench Pilgrims 13, Heretic Legions 11, Black Grail 10, Naval Raiders 9; New Antioch has 9 without a sheet (the six hired Mercenaries and their variants).
+
+## Process per part (as APP-37, `tools/sprites/README.md`)
+One script per faction in `tools/sprites/` (`<faction>96.py`, in the style of `antioch96.py`: one painter, one `LOOKS` entry per model, the weapons a model may carry read from the data), baked to `out96/`, a contact sheet `<faction>-peek.png` sent to Christian with the commit, then copied into `app/src/main/assets/sprites/<faction>/`. Map variant ids to one sheet in `SpriteRows.kt` where the figure is the same (as `mamluk-faris-antioch-*`). Original designs only: no official art copied. `SpriteAtlasTest` must pass; app compile on the PC.
+
+## Parts, in order (most-played first: templates and the factions Christian plays)
+- **P1 Mercenaries hired by New Antioch** (6 models + variants): Communicant Anti-Tank Hunter, Combat Biologist, Observer, Witchburner, Mendelist Ammo Monk, Mamluk Faris (polearm and pistol variants share one sheet with weapon layers). The Scripture Guardian keeps the Court sheet unless Christian asks for its own look.
+- **P2 Sultanate** (25; the largest: split into two sessions, Iron Wall models first).
+- **P3 Heretic Legions** (11) and **P4 Naval Raiders** (9; reuse the Legions painter with a naval palette).
+- **P5 Trench Pilgrims** (13). **P6 Procession** (14). **P7 Black Grail** (10).
+
+## Done when
+Every model in `models.json` has a sheet or a mapping (`SpriteAtlasTest` gets a check: no model left on the placeholder, with an allow-list that the parts empty).
+**Phone:** 07's APP-38 check covers the look; each part adds its faction to that check's list, no new test.
+
+Commits: `Art: APP-63 P<n> <faction> figures`.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
