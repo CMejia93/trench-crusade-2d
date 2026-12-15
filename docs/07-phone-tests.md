@@ -560,6 +560,17 @@ From: APP-48 (86323a0), APP-49 (b271cb2), APP-51 (5c135c2), APP-53 (b147ca4), AP
 3. A burst fires several bullets one after another; a shotgun five pellets in a fan; a flamer a stream of growing orange puffs; a grenade or Bombard lobs a dark shell.
 4. A spell on an enemy (a curse, Raining Blood) sends a coloured orb.
 
+### APP-44 (part, APP-43 E0-E3): status effects on models (2026-12-14)
+From: APP-43 (4b7ce89, fb11ec7, 58510d2).
+1. Options > Effect icons: All. Start a game with a model that can gain Blood Markers. Expect: models with markers show a small row of icons just above them in 3D and in 2D (🩸 with the count in red).
+2. Get one of your models hit so it takes a Blood Marker. Expect: a "+1 🩸" rises over it once, when the blow lands (not before), and fades; it does not play again on later screens.
+3. In 3D, turn the camera so a model with icons stands behind a wall. Expect: its icons hide with it; turning back shows them.
+4. Play the Black Grail (or face it) and Activate a model with Infection Markers; turn Options > Marker pips on. Expect: ☣ icon with its count over the model, and green pips on the left rim of its 2D token; the count goes up by 1 with a pop when it Activates.
+5. With a Sniper Priest, take the Aim ACTION and pass. Expect: a ⌖ icon pops over it and stays until its Activation ends.
+6. With a Court model with Black Heart, arm it in the action list. Expect: a ♥ icon appears over the model at once; when it is cast a "♥ Black Heart" pops. An AI cast also pops over its model.
+7. Tap a model with effects to open its sheet. Expect: an EFFECTS list (icon, name, count, how long it lasts, who gives it); tapping a line shows the rule text.
+8. Options > Effect icons: Mine, then Off. Expect: only your models' icons, then none (pops still play).
+
 ### SIM-3: Faithful Followers and Sworn Brethren (2026-12-13)
 1. With an Ammo Monk in your warband, Activate a model standing within 1" of it: the Monk is Activated too and acts first; the action list has "Faithful Followers: switch to ..." to swap between the two at any time.
 2. End one of the two (or fail a Risky roll with it): the other carries on; the Turn counts both as Activated.

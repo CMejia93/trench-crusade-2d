@@ -149,4 +149,17 @@ parallel threads.
 ## Execution log (APP-43)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-12-14T19:31:43-05:00 | | | | |
+| 1 | 2026-12-14T19:31:43-05:00 | 2026-12-14T20:15:07-05:00 | 43m | 4b7ce89, fb11ec7, 58510d2 | done (Opus) |
+
+Started 2026-12-14T19:31:43-05:00 · Resolved 2026-12-14T20:15:07-05:00 · Elapsed 43m · Active 43m
+
+## Outcome (2026-12-14): APP-43
+- **Intent:** show what is on each model (markers, Aim, lasting blessings, auras) on the map and the table, play each change once as a pop, list the effects with their rules in the unit panel, and put Infection Markers on the tokens (SIM-19 part 2).
+- **Applied solution:**
+  - E0 (4b7ce89): `play/StatusEffects.kt`: `StatusEffect` (id, label, kind BUFF/DEBUFF/MARKER, count, how long it lasts, source, icon, printed rule name and text) and `StatusEffects.of(g, m, blackHeartArmed)`: Blood, Infection, Blessing and Sin Markers; Aim and Blood Frenzy (active model); your armed Black Heart; Ammunition Sacrament, Charm of Acedia, Fortify / Dug In, Diving Charge, Mastery of the Elements, Wind Amulet; the auras Seething Heat, Onward Christian Soldiers!, Bagpipes, Penetrating Gaze, Soporific Smog, Aura of Sin (the resolver's own helpers); TOUGH spent, Sandstorm, Lured. `ModelView.effects` is filled in `snapshot()`. Rule texts found in rule-info, item-info or model-info; new rule-info entries with their pages: blood-markers, blessing-markers (Rulebook p.14), infection-markers (Black Grail p.6), sin-markers (Court p.6), diving-charge (p.22), tough-keyword (p.27), dug-in (p.41), bagpipes-aura (New Antioch p.18). `EffectPops` diffs views so each change plays once; a model hit by the attack playing pops at `FxPose.impactAt` (APP-51's dice timeline); a Black Heart cast (`Motion.Special`) gives its model a pop. `StatusEffectsTest` (12 tests).
+  - E1+E2 (fb11ec7, one commit: same files): `EffectsDraw.kt`: a row of up to 4 icons (buffs first, +n) just above each 2D token and 3D standee, coloured by kind; in 3D hidden with a model behind a wall (`TableCamera.sees`, tested) and while a model walks. Options > Effect icons: All / Mine / Off. Green Infection pips on the 2D token's left rim (with Marker pips on). Pops rise and fade over 600 ms in both views; a frame clock runs only while a pop plays. Your Black Heart toggle shows at once (`StatusEffects.withBlackHeart`).
+  - E3 (58510d2): the unit panel's marker pills became an EFFECTS list: icon, name, count, how long, source; a tap shows the printed rule.
+  - Differences from the plan: Aim lasts "for the rest of the Activation" (New Antioch p.21, as the engine does), not until the next shot. The plan's `until` set gained NEXT_ACTIVATION, NEXT_MELEE, MOVE, AURA and SPENT.
+  - Tests: quick suite 1415 passed, slow classes 1545 passed, app unit tests passed; CI run 49434771860 green (11m 32s).
+- **Left out:** auras and effects with no simple "within X" helper (Maw of Comparison, Barbed Wire Banshee, Sinister Whispers, Infanticide's free spell, Weltschmerz doubling), and the icon row of a hit model changes when the view arrives, before the blow (its pop waits for the blow): APP-60 (finding).
+- **Phone test:** APP-44 (part, APP-43) in 07.
