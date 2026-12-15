@@ -211,3 +211,40 @@ Size: step 1, 0.25 day (`[CODE]`, Claude Code on the PC); steps 2-3 are APP-28's
 - **APP-45 done** (be3108f, 84a5e81): 3D moves walk their whole path at one pace (yours 100 + 110 ms per inch, the AI’s 700 + 260 ms per inch, capped at 10"), feet follow the ground, climbs and drops at the wall face, FLYING arcs over walls, evades routed round walls. Phone test: 07 "APP-45".
 - Still open in this plan: MOVE-4 (crate-stack and wreck tops need Christian’s OK; the scan test), MOVE-5 (the "every level has a safe way up" check, the drag-route ladder icon), APP-46 (two-thumb drag, thumb buttons), APP-47 step 2 continues as APP-28 H6-H7.
 
+## Execution log (MOVE-4)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T04:55:28-05:00 | 2026-12-15T05:21:50-05:00 | 26m | d366ece | done |
+
+Started 2026-12-15T04:55:28-05:00 · Resolved 2026-12-15T05:21:50-05:00 · Elapsed 26m · Active 26m
+
+## Outcome (2026-12-15): MOVE-4
+- **Intent:** find every place where the Rulebook (p.15) lets a base stand and the game refuses.
+- **Applied solution (d366ece):** `PlacementScanTest` (slow suite) checks every table, five base sizes and every quarter inch. Apart from obstacles, the only refusal left is a 60mm base on the Corner ruin's small floor and at a few spots of two tower tops (MOVE-6, finding). Nothing else needed a code change: 84a5e81 had already fixed the ledges.
+- **Intended refusals:** sandbags, hedges, barrels, crates, stone walls and pillars are not stood on (MOVE-3).
+- **Left for Christian:** crate-stack and wreck tops (MOVE-7, finding). **Phone test:** none.
+
+## Execution log (MOVE-5)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T04:55:28-05:00 | 2026-12-15T05:21:50-05:00 | 26m | d366ece | done |
+
+Started 2026-12-15T04:55:28-05:00 · Resolved 2026-12-15T05:21:50-05:00 · Elapsed 26m · Active 26m
+
+## Outcome (2026-12-15): MOVE-5
+- **Intent:** every raised level has a safe way up, and the route shows where a ladder is used.
+- **Applied solution (d366ece):** the scan passes on all tables with no change to the pieces: each level of 2" or more can be reached without a Climb. A route or a dragged ghost shows a small ladder where it goes up or down one, in 2D and 3D.
+- **Tests:** `PlacementScanTest`, `LadderClimbTest`; full run: 1664 engine tests (quick and slow) and the app tests, 0 failed. **Phone test:** none.
+
+## Execution log (APP-46)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T04:55:28-05:00 | 2026-12-15T05:21:50-05:00 | 26m | d366ece | done (Opus, tagged Sonnet) |
+
+Started 2026-12-15T04:55:28-05:00 · Resolved 2026-12-15T05:21:50-05:00 · Elapsed 26m · Active 26m
+
+## Outcome (2026-12-15): APP-46
+- **Intent:** turn the 3D camera with both thumbs without letting go of the phone.
+- **Applied solution (d366ece):** one thumb in the left third and one in the right third, both in the lower half of the screen, dragged sideways together turn the table: half a turn for the whole width, then it settles on the nearest 45 degrees. Up and down still pans. Two fingers anywhere else pan, pinch and twist as before.
+- **Choice made while Christian was away:** the gesture needs both thumbs in those areas, so a normal two-finger pan never turns the table.
+- **Tests:** `MovePaceTest` (grip areas and angle). **Phone test:** 07, Touch: moving models, step 6.

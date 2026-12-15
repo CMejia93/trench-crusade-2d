@@ -81,6 +81,14 @@ From: the APP-36 commit.
 5. Look at a model behind a wall. Expect: its silhouette shows the same pose.
 6. Watch the fps counter with a full Court warband on the table. Expect: within about 10% of a game without Court models. In Logcat (tag TC3D) the "sprite sheet ..." lines give the texture memory: about 5 MB a cut.
 
+- Also with a New Antioch warband (APP-37): each of its models shows its own figure, and a shot or swing shows the weapon used. Say which figures are hard to tell apart.
+
+### APP-56: the Library (APP-55)
+1. Main menu > Library > Import PDFs: pick all your rulebook PDFs at once. Expect: each lands on its own book with its cover; other files go under Extra.
+2. Open the Rulebook and scroll fast for a minute. Expect: pages fill in quickly and the app does not close. Pinch to zoom and drag around: the text gets sharper.
+3. Tap the page number and jump to 200. Go back, open the book again. Expect: it opens on that page.
+4. Long-press a book: Save a copy, Share, Open in another app, then Remove. Expect: each works; Remove leaves your original file.
+
 ### APP-13 (phase 6): Eye view and the followed shot on the lowest-end phone
 From: APP-13 phases 4-5 (2026-12-13).
 1. On the oldest phone you have (about 5 years old, 2 GB), open the Eye view and drag to look around. Expect: it stays smooth (about 60 fps while dragging, never below 45).
@@ -94,6 +102,7 @@ From: MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
 3. While holding a model, pinch. Expect: the map zooms; press-and-drag on the base still works.
 4. Drag slowly near a wall. Expect: the ghost moves in quarter-inch steps, not cell to cell, and stops flush; after ✔ the model stands exactly there and the ruler's "x of y" matched.
 5. In 3D, twist two fingers on the table. Expect: the table turns the way your fingers go; on release it settles on the nearest 45° view; a twist under about 12° springs back.
+6. In 3D, hold the phone with both thumbs near the lower corners and slide both the same way. Expect: the table turns with them and settles on a 45° view; two fingers in the middle still pan and pinch. (APP-46 step 2)
 
 ### Frame rate
 From: APP-30 A3/A5, APP-50, APP-5. Watch the fps counter (bottom right in 3D).

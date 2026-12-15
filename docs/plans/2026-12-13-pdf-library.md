@@ -76,3 +76,17 @@ The 14 books match the `rules/*.md` set, so the catalog can be generated once fr
 - **APP-55b** [CODE]: Library phase 4, download on demand (only if approved).
 - **APP-56** [PHONE]: Library phone check (for 07, list above).
 - Follow-up for later: structured book/page refs in the info JSON, so rules link into the Library (phase 5).
+
+## Execution log (APP-55)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T04:55:28-05:00 | 2026-12-15T05:21:50-05:00 | 26m | d366ece | done (Opus, tagged Sonnet) |
+
+Started 2026-12-15T04:55:28-05:00 · Resolved 2026-12-15T05:21:50-05:00 · Elapsed 26m · Active 26m
+
+## Outcome (2026-12-15): APP-55
+- **Intent:** read the game's books inside the app.
+- **Applied solution (d366ece):** Main menu > Library shows the books as covers. Import PDFs copies the player's own files in and matches each to its book by file name; anything else appears under Extra. The reader scrolls, zooms with a pinch, jumps to a page and opens where it was left. A long press offers Save a copy, Share, Open in another app and Remove.
+- **Choices made while Christian was away:** import only, no download and no internet permission (download is APP-55b, backlog). The catalog has 12 books, not 14: `rules/` holds 12 plus an index and a readme. FAQs and errata arrive as Extra. No check for a different printing, because the official files' checksums are not known here.
+- **Not checked here:** no PDF could be opened on the PC tests, so reading, zoom and speed rest on the phone check.
+- **Tests:** `LibraryStoreTest` (names, import, damaged file, copy, remove, gallery opens). **Phone test:** APP-56 in 07.

@@ -112,3 +112,29 @@ About 3.5 days, `[THREAD]`. S6 adds about 1 day if wanted.
 - **Done, S0-S4** (commit "APP-36 (S0-S4)"): the 17 sheets in `app/src/main/assets/sprites/court/`, the generator in `tools/sprites/` with a README; `SpriteAtlasTest` (sheets whole, weapons exist, every Court model finds a sheet); `ModelView.modelId`/`look`, `Motion.Strike.weaponId`; `play/SpriteRows.kt` (`sheetFor`, `during`, `atRest`, `heading`, `facesRight`) with `SpriteRowsTest`; in the app `SheetSprites.kt` (per-model cuts with `BitmapRegionDecoder`, shared by sheet and kit) and `TableRenderer` (nearest sampler, no mipmaps, frame per draw, Down/Out from the rows, no tilt for sheet models).
 - **Differences from the plan:** (1) S2 picks the frame by each sprite model's own quad UVs instead of a `frame` parameter in `sprite.mat`: no material rebuild (matc is not on the PC), and the silhouette shares the quad, so it matches the frame for free. (2) `look` is the raw ordinal (the nth model on its side drawn with the same sheet); `SpriteRows.sheetFor` takes it modulo the variations it finds, so a new look needs no code. (3) `wretched-arquebus` and `yoke-fiend-muzzled` use the Wretched and Yoke Fiend sheets (their idle row shows the sheet's default kit; the attack rows are their own weapon). (4) `pit-locust.json`: the death row's `gone` event named frame 12 of 11; set to the last frame (10) on import. (5) The death row is held on its last frame until the model is taken off; no separate hide at `gone`. (6) Frame size: one 96-pixel frame covers 2.9" (`SheetSprites.FRAME_INCHES`), measured so a 32 mm Yoke Fiend stands about as tall as the old placeholder.
 - **Left:** S5 (the phone check and tuning, 07 "APP-36 (S0-S4)", which is APP-38), S6 (optional, 2D and Builder art).
+
+## Execution log (APP-37)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T04:58:31-05:00 | 2026-12-15T05:21:50-05:00 | 23m | d366ece | done (Opus, tagged Sonnet) |
+
+Started 2026-12-15T04:58:31-05:00 · Resolved 2026-12-15T05:21:50-05:00 · Elapsed 23m · Active 23m
+
+## Outcome (2026-12-15): APP-37
+- **Intent:** New Antioch models get their own animated figures, like the Court.
+- **Applied solution (d366ece):** ten sheets (Lieutenant, Sniper Priest, Trench Cleric, Feldkaplan, Yeoman, Shock Trooper, Combat Engineer, Mechanized Heavy Infantry, Combat Medic, Holy Warrior), each with six base rows and a row for every weapon its armoury offers, 3.7 MB in all. One painter (`tools/sprites/antioch96.py`) draws them, with a set of colours, headgear and extras per model; 17 weapons were drawn new. Swings are steel and there are no hellfire embers.
+- **Choices made while Christian was away:** original designs only. Prussian, Papal and other variants share these figures. A Mercenary the Court also hires uses the Court's sheet.
+- **Left out:** the other Mercenaries (APP-63, finding).
+- **Tests:** `SpriteAtlasTest`; full run: 1664 engine tests (quick and slow) and the app tests, 0 failed. **Phone test:** with APP-38 in 07 (step added).
+
+## Execution log (APP-36 S6)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T05:01:28-05:00 | 2026-12-15T05:21:50-05:00 | 20m | d366ece | S6 done (Opus, tagged Sonnet); S5 waits for APP-38 |
+
+Started 2026-12-15T05:01:28-05:00 · Resolved 2026-12-15T05:21:50-05:00 · Elapsed 20m · Active 20m
+
+## Outcome (2026-12-15): APP-36 S6
+- **Intent:** show the figures outside the 3D table (S6).
+- **Applied solution (d366ece):** the Builder's model cards and the in-game model sheet show the model's figure when it has a sheet; on the model sheet it breathes. The 2D map keeps its letter tokens.
+- **Choice made while Christian was away:** no figures on the 2D map, because at that size letters are easier to tell apart. **Left:** S5, after phone check APP-38.
