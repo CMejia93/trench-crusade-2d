@@ -219,3 +219,33 @@ Started 2026-12-14T17:39:28-05:00 · Resolved 2026-12-14T18:19:20-05:00 · Elaps
 - **Applied solution (7484016):** `GameState.removeMarkers(t, n, kinds, infectionN)` in `GameFactions.kt` with `MarkerKinds` BLOOD, MIX ("and/or": Infection first) and ONE_KIND ("N BLOOD or N INFECTION": Infection when the model has any), returning `MarkersRemoved` (counts and whether a lock held Blood Markers). Gift of the Sacrament (Procession p.20, ONE_KIND, offered for Infection alone), Arise and be Healed! (New Antioch pp.14, 16, 17, MIX), 'Ilm al-Mizan (Sultanate p.8, MIX; not in the plan's list, but its book text says "BLOOD MARKERS and/or INFECTION MARKERS") and School of Medicine (Sultanate p.22, 2 Blood or 1 Infection) use it; Treat, Laying on of Hands, Knightly Code (p.41) and REGENERATE (Rulebook p.27) stay Blood only, with comments citing the text. GOLEM and Disturbing Presence lock Blood Markers only (both texts say BLOOD). Virtuous Rewards fires on any removal. The AI values and the action previews and labels count what each rule can take. Arise still rolls its D3 when it did before, so seeded games keep their dice. Hegemon's Will stays in SIM-13 and can use the helper. `MarkerRemovalTest`: 12 quick tests (each rule, the lock, the Tabot) and one slow whole-game test (Black Grail against the Procession, 8 games, invariants after every action; Gift removed an Infection Marker once). Quick suite 1510 tests and the slow classes green; CI run 49414955894 green in 17m 8s.
 - **Left out:** with both kinds on a model the engine picks Infection first, as the plan decided (no prompt). Greedy Hearts still takes only Blessing and Sin Markers (an AI choice, unchanged). SIM-19 part 2 (infection pips) is APP-43 E1.
 - **Phone test:** SIM-19 (07).
+
+### SIM-17
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T18:22:08-05:00 | 2026-12-14T18:35:47-05:00 | 14m | 38771c6, 6142909 (test adapted during the quick suite) | done (Opus); delivered with the P3 push, CI 49426891986 green |
+
+Started 2026-12-14T18:22:08-05:00 · Resolved 2026-12-14T18:35:47-05:00 · Elapsed 14m · Active 14m
+
+### SIM-18
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T18:35:47-05:00 | 2026-12-14T18:42:38-05:00 | 7m | 886d67c | done (Opus); delivered with the P3 push, CI 49426891986 green |
+
+Started 2026-12-14T18:35:47-05:00 · Resolved 2026-12-14T18:42:38-05:00 · Elapsed 7m · Active 7m
+
+### APP-40
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T18:42:38-05:00 | 2026-12-14T19:29:09-05:00 | 47m | 98d8e0a, f5ca6cc | done (Opus); includes the P3 quick suite, slow classes, app compile, push and CI 49426891986 (green, 16m 15s) |
+
+Started 2026-12-14T18:42:38-05:00 · Resolved 2026-12-14T19:29:09-05:00 · Elapsed 47m · Active 47m
+
+## Outcome (2026-12-14): SIM-17, SIM-18, APP-40 (P3)
+Worked in a git worktree (branch `sim-17-prompts`), fast-forwarded into `main`. Quick suite 1404 tests and the slow classes (plus `SultanateTest`) green; app compile green; CI run 49426891986 green in 16m 15s (`:engine:test` ran in full, not FROM-CACHE).
+- **SIM-17. Intent:** a human Defenders of the Iron Wall player may leave a model where it stands when redeploying, and the AI's Infiltrators care about objectives. **Applied (38771c6, 6142909):** the cause was `Deployment.zoneCells` and `rulesCells` counting the model itself as occupying its own cell; they now take an `except` model, and `redeployCells` always includes the model's own cell (Sultanate p.19: "you can redeploy any friendly model"; a friend placed later can make the cell fail the wholly-in-zone check, so staying put is added explicitly). The plan's "lift every model first" was not needed: the book redeploys model by model. `aiInfiltrate` adds `aiObjectiveValue` (moved out of `HeuristicAi`, shared) at weight 1/24. Tests: `RapidRedeployHumanTest` (own cell offered over 10 seeds; no friend's cell offered), `InfiltratorObjectiveTest` (50 seeds, Scenario I: summed distance to the nearest objective 138 with the term, 182 without; nearer in 19 seeds, farther in none; no change without objectives). `CourtTest`'s Forward Positions test now counts each model's own cell as free. **200 seeded games before/after** (Scenario I, real deployment, vs a Sultanate list): Assassins list 97-96-7 -> 105-94-1 (+4 points), Defenders list 79-107-14 -> 91-98-11 (+6 points; the AI's own redeploy can now keep a model's cell). The Defenders shift is above the plan's expected 3 points but within two standard errors of 200 games (about 3.5 points each).
+- **SIM-18. Intent:** the once-a-game Blood Frenzy is the player's choice. **Applied (886d67c):** `BloodChooser.bloodFrenzy(g, m, t, w)` (default: invoke, the AI's behaviour); keeping it sets `act.frenzyDeclined` and does not spend it. `Prompt.BloodFrenzy` carries the bloodied models and the hit and Down-or-worse chances with and without it; `InteractiveSession.askBloodFrenzy` (copied on Undo/Restart; answers replay through `Step`). Only BLOOD MARKERS count (Naval Raiders p.17). App: a BLOOD FRENZY card (Use / Keep it) in the drawer, Options > "Ask me about Blood Frenzy" (on by default). Tests: `BloodFrenzyPromptTest` (7: hook, keep, use, asked again next Activation, Infection Markers do not count, the human prompt with chances, option off plays as before, Undo replays the answer); the six prompt bots answer the new prompt.
+- **APP-40. Intent:** see where the enemy's charge will go while deciding to evade. **Applied (98d8e0a, f5ca6cc):** `Prompt.EvadeChoice` carries `chargePath` (charger's cell, then its `chargePlan` route to within 1" of the target), `chargeSplit` and `chargeNeed`; `EvadeWhere` carries the route too. The plan suggested `travelPath`; the charge plan is the route the charge really takes, so it is used instead. `RouteDraw` gained an arrowhead and a faded mode: on the card a dashed route with an arrow (2D map and 3D table), faded while the evade cell is picked. Test: `SkirmisherPromptTest` checks each card's route while it is up (starts at the charger, ends within 1" of the target, no wall cell), inside the existing evade games so the quick suite plays no extra games.
+- **For APP-28 H4 (prompt sheet):** new drawer cards: Blood Frenzy (SIM-18); the evade card now has a map route (APP-40).
+- **Left out:** nothing. Not verified on a device: the card layout and the route drawing (phone tests below).
+- **Phone tests:** SIM-17, SIM-18, APP-40 (07); SIM-15's Blood Frenzy step updated for the card.

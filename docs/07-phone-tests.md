@@ -378,11 +378,30 @@ From: the SIM-7 commit.
 2. Tap Evade. Expect: the reachable cells are tinted and the suggested one marked; tapping one moves the Azeb there, then the charge goes on (or goes to a model left in the way).
 3. Turn off Options > Ask me about Skirmisher evades and play again. Expect: no card; evades happen on their own.
 
+### SIM-17: Rapid Redeployment keeps your own spot; AI Infiltrators near objectives
+From: 38771c6.
+1. Deploy a Defenders of the Iron Wall warband (with the Silahdar) by hand, then tap "Redeploy my models". Expect: for each model, the green cells include the cell it stands on now; tapping that cell leaves it where it is.
+2. Play Scenario I (Claim No Man's Land) against an AI Sultanate warband with an Assassin. Expect: the Assassin appears out of sight of your models and usually nearer an objective than before (most often by the middle of the table).
+
+### SIM-18: Blood Frenzy card
+From: 886d67c.
+1. Play a Naval Raiders warband with a Shark Tooth Talisman on an Anointed Heretic Raider. Fight with it next to a model (friend or foe) that has a Blood Marker. Expect: a BLOOD FRENZY card names the bloodied model and shows the chance to hit and to put the target Down or worse with and without it, and two buttons: Use and Keep it.
+2. Tap Keep it. Expect: the fight goes on without the +1 DICE; log "keeps its Blood Frenzy for later"; no card again in this Activation.
+3. In a later Activation, fight next to a bloodied model again. Expect: the card asks again; Use gives +1 DICE (log "invokes a Blood Frenzy") and the card never appears again this game.
+4. Tap Undo right after a fight where you tapped Use, then redo the next action. Expect: the game returns to where it was and the Blood Frenzy stays used (no card).
+5. Turn off Options > Ask me about Blood Frenzy and play again. Expect: no card; the Blood Frenzy is used at the first chance.
+
+### APP-40: the charger's route on the evade card
+From: 98d8e0a.
+1. Play a Sultanate warband with Light Skirmishers (Azebs) against an AI that charges them (as in SIM-7), on the 2D map. Expect: while the SKIRMISHER card is up, a dashed line with an arrowhead runs from the charger to your Azeb (gold within its Move, red where it needs the charge roll), with the inches it needs at the end.
+2. Tap Evade. Expect: the line stays, faded, while you pick the cell to evade to.
+3. Repeat in the 3D view. Expect: the same route along the ground, with an arrowhead at your Azeb.
+
 ### SIM-15 (batch 1): Heretic small rules
 From: the SIM-15 batch 1 commit.
 1. Play a Heretic Legions warband with an Artillery Witch and climb a wall with her. Expect: no Risky Climb roll; the log says Levitate on a fall.
 2. Let a Legions Wretched be taken Out of Action. Expect: the nearest ELITE HERETIC gains a Blessing Marker (log: Dark Blessing).
-3. Naval Raiders: give an Anointed Heretic Raider a Shark Tooth Talisman and fight next to a bloodied model. Expect: log "invokes a Blood Frenzy", +1 DICE in the preview; only once per game.
+3. Naval Raiders: give an Anointed Heretic Raider a Shark Tooth Talisman and fight next to a bloodied model. Expect: a Blood Frenzy card asks first (SIM-18; with Options > Ask me about Blood Frenzy off, none); after Use, log "invokes a Blood Frenzy", +1 DICE in the preview; only once per game.
 4. Leviathan Shoal: an Anointed kills an enemy in melee. Expect: log "Chosen Sons", the model is TOUGH afterwards.
 
 ### SIM-13 (batch 1): Infection Markers
