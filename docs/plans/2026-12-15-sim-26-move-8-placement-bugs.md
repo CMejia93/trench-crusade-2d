@@ -1,0 +1,58 @@
+# SIM-26 and MOVE-8: a model's cell and its base point fall out of step (plan)
+
+Written against commit 0efaa78 (2026-12-15, Team account). No code changed, no Gradle run: the causes below come from reading the code and must be confirmed by the repro in step 1 of each item.
+
+**SIM-26:** [CODE] [Opus], 30-45 min (one-line fix plus a pinned-seed test; SIM-22 took 24 min).
+**MOVE-8:** [CODE] [Opus], 45-75 min (the cause is less certain: two candidates, one repro decides).
+
+One plan for both because they were found together by the same slow test (`TerrainTest > games on the scenario boards keep their invariants...`), share the repro harness, and both are about `ModelState.pos` (the cell) and `ModelState.at` (the base's point) disagreeing. Run SIM-26 first: its fix may also clear MOVE-8.
+
+## The failing games
+`TerrainTest.kt` ~270-282: warbands `a` = yuzbasi, janissary x2, azeb-skirmisher; `b` = brazen-bull, azeb-skirmisher, azeb-flamer, lion-of-jabir; `rng = SeededRng(11L * 1_000_003 + i)`, `aOnLeft = i % 2 == 0`, two `HeuristicAi(BALANCED)`, `invariantViolations()` checked after every step.
+- **SIM-26:** Scenario I, `i = 46` (a on the left). Turn 3: "two models share Pos(x=15, y=10)" (a Janissary of `a` and the Azeb Skirmisher of `b`).
+- **MOVE-8:** Scenario XII (highlands), `i = 33` (b on the left). Turn 1: "Brazen Bull#4(B)'s base reaches into terrain at Pt(x=100, y=3150)". Correction to the finding: the Brazen Bull has a **60mm** base (`models.json`, `brazen-bull`), radius 1.18". At x = 1.00" it hangs 0.18" over the left table edge; the "terrain" in the message is the edge (`Geometry.place` "off the table edge"). Pt(100, 3150) is the left edge spot of cell (1,31), not a cell centre, so the point was chosen by `standAt`, not by the initial deployment.
+
+## SIM-26: what the code does (0efaa78)
+`Ai.kt` ~225-248, `dashChargeSetups`: for each candidate Dash cell it sets `m.pos = c` (the setter runs `placer`, which moves `m.at` too), scores a charge from there, and in `finally` restores **only** `m.at = startAt`. `m.pos` is never put back. Until 3ab2209 (tabletop movement P3a+P3b) the `finally` was `m.pos = start`; that commit swapped it for `m.at = startAt` instead of adding it.
+
+So after the AI weighs Dash-then-charge set-ups, the model's cell is the last cell tried while its base is back where it stood. If the model then does not move (it shoots, or ends), its `pos` stays on that cell. Anything that checks bases by point (`crowded`, `standAt`'s `near`) sees the cell as free, so an enemy can move onto it, and the cell check reports two models sharing it. A Janissary (melee, Dash-charge candidate) fits this exactly.
+
+### Steps
+1. **Repro first.** Add `PlacementReproTest` (not slow): play Scenario I game 46 with the exact set-up above, stopping at the first invariant violation, and assert the list is empty. Confirm it fails with the same message. If `Simulator.playOne` and the test's own loop give different games, copy the test's loop (`newGame` + `Game(...).play(rng) { ... }`), not `playOne`.
+2. Confirm the cause: log `m.pos` and `m.at.cell` for the Janissary after its activation in turn 3 (or assert `m.pos == m.at.cell` for every model in the repro's per-step hook). Expected: they differ right after a `dashChargeSetups` call. If they don't, stop and write what you found in the Execution log, then follow 01 "A finding that disrupts the plan" (`[BLOCKER]` on SIM-26).
+3. Fix: in `dashChargeSetups`, `finally { m.pos = start; m.at = startAt }` (in that order: the setter moves `at`, then `at` is put back exactly). Grep for other trial moves of the same shape (`tools/grep.sh -n "finally { .*\.at = " -- engine/src/main`; also the `t.at = home` in `GameMovement.kt` ~536 and `Ai.kt` ~244) and make sure each restores both fields.
+4. Guard: add a `pos`/`at` agreement line to `invariantViolations()` (`GameState.kt` ~756): `if (m.at.cell != m.pos) v += "${name(m)} stands at ${m.at} outside its cell ${m.pos}"`. Before keeping it, check that no legitimate state puts a base point outside its own cell (edge spots of `ClearanceMap.EDGE_SPOTS` are inside the cell; a point exactly on the far edge is `UNIT - 1`). If the quick suite or the slow classes turn red on it for a reason that is not this bug, drop the line and write a TEST finding instead of chasing it inside SIM-26.
+
+### Tests
+- `PlacementReproTest > scenario I game 46 keeps its invariants` (the pinned seed, one game, a few seconds: stays in the quick suite).
+- A small unit test on the AI: a Janissary 14" from an enemy it cannot charge yet; after `pickAction`, `m.pos` and `m.at` are what they were before. Cite no book page (AI, not a rule).
+- Then the quick suite, the 13 slow classes, and `TerrainTest` in full (it is slow).
+
+Commit: `SIM: SIM-26 the AI puts the model back on its cell after weighing Dash-charge set-ups`.
+
+## MOVE-8: two candidates (0efaa78)
+1. **The AI desync above.** If the Bull's `pos` is left on a trial cell, the next `pos` change (a move from the wrong cell, or `placer` re-running) can pick a bad spot. SIM-26's fix may clear MOVE-8 by itself.
+2. **The placer's no-terrain fallback.** `GameState.kt` ~426: `placer = { m, p -> standAt(p, m) ?: standAt(p, m, terrain = false) }`. When every spot of the cell that fits the terrain overlaps another base, the fallback drops the terrain test and takes a spot that only avoids the other bases. For a 60mm base in column 1 that is the left edge spot x = 1.00", 0.18" off the table. A crowded zone makes this likely: `Simulator.newGame`'s `deploy` (`Simulator.kt` ~74-88) keeps models on different **cells** (`taken`) but never checks that the **bases** clear each other, so a 60mm Bull can be set up overlapping a neighbour one cell away. It also accepts any free passable cell after 200 tries without the clearance test (`tries < 200 && ...`); unlikely to matter on a 3-column zone, but it is the same kind of hole.
+
+### Steps
+1. Run the MOVE-8 game (Scenario XII, `i = 33`) in `PlacementReproTest` **after** SIM-26's fix. If it now keeps its invariants, keep the test as MOVE-8's regression test, write "cleared by SIM-26" in the Outcome, and skip to step 5.
+2. If it still fails: find the step that moves the Bull's point to Pt(100, 3150) (assert `standsClear` for every model in the per-step hook and print the last Action and the models within 3" of the Bull). Confirm which candidate it is.
+3. Fix at the source, deployment: in `Simulator.newGame`'s `deploy`, reject a cell whose base would overlap a model already placed (`Geometry.gap(Pt.centreOf(p), radius, o.at, radius(o)) < -EPS`), and replace the 200-tries fallback with a scan of every zone cell in order (first one that fits terrain and bases), throwing if none fits (a warband too big for its zone is a test bug, not something to hide). Keep the RNG calls the same up to the first rejection where possible so other seeded tests keep their games; if many seeded tests change their outcome, say so in the Execution log rather than re-tuning them.
+4. Fix the fallback: change the placer to `standAt(p, m) ?: standAt(p, m, only = { false }) ?: standAt(p, m, terrain = false)`: first a spot clear of terrain and bases, then a spot clear of terrain that may overlap a base (a legal table position, the bases are pulled apart the next time either moves), and only then the old no-terrain spot. Check `standAt`'s `only` parameter really skips every other model when it returns false; if `standAt` treats it differently, add a `bases: Boolean = true` flag instead. Run the movement classes (`quicktest.py --run`) before the suites: MOVE-3/MOVE-4/MOVE-5 tests lean on `standAt`.
+5. Note in `docs/tabletop-movement-v1.1.md` (the section on `standAt`, one sentence) the fallback order.
+
+### Tests
+- `PlacementReproTest > scenario XII game 33 keeps its invariants` (pinned seed).
+- `newGame` deployment: a 60mm base and three 25mm bases on a 3-column zone with 200 seeds: every base clears the table edge and every other base (Rulebook p.15, bases on the table; cite the page in the test name's comment).
+- The placer: a 60mm model set onto a column-1 cell beside an ally whose base covers the cell's terrain-legal spots stays on the table (`standsClear` true).
+- Then the quick suite, the 13 slow classes, `TerrainTest` in full, and `MovementCostOracleTest` (slow).
+
+Commit: `Move: MOVE-8 bases set up clear of each other and the table edge; the placer keeps a base on the table`.
+
+## Both
+- If SIM-26's step 2 shows a different cause, or MOVE-8's step 2 shows neither candidate, pause that item with a `[BLOCKER]` finding naming the step that moved the model (01, "A finding that disrupts the plan").
+- After both are done, BUILD-15 still needs BUILD-16 (the timeout) before Slow tests can go green; do not start BUILD-16 work here.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
