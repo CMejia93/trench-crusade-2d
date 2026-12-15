@@ -129,7 +129,7 @@ class TemplateWorkbench {
 
     class Result(val models: Map<String, Int>, val score: Double, val cost: Int, val budget: Int, val glory: Int, val gloryAllowed: Int, val swap: Int, val warnings: List<String>)
 
-    private fun allowedWarning(t: String) = "not simulated" in t || "not fully simulated" in t || "no effect in the simulator" in t || "the Court armoury restrictions are not checked" in t
+    private fun allowedWarning(t: String) = "not simulated" in t || "not fully simulated" in t || "no effect in the simulator" in t
 
     private fun search(r: Recipe, pool: Map<String, List<Pair<String, Double>>>, leaders: List<String>, ducats: Int, glory: Int, style: String, target: Int, rnd: Random, iters: Int): Result {
         val v = Variants.byId(r.variant)
@@ -147,7 +147,7 @@ class TemplateWorkbench {
             val e = probs.count { it.severity == Severity.ERROR && !it.text.startsWith("Over budget") && !it.text.startsWith("Over Glory budget") }
             s += 1000.0 * e
             val warns = probs.filter { it.severity == Severity.WARNING }.map { it.text }
-            s += warns.sumOf { if (allowedWarning(it) || (leaders.isEmpty() && it.startsWith("No LEADER"))) 40.0 else 300.0 }
+            s += warns.sumOf { if (allowedWarning(it) || (!Rosters.leaderEntryAvailable(data, r.faction, v) && it.startsWith("No LEADER"))) 40.0 else 300.0 }
             // entry limits broken by several copies count once in the error list: weigh every copy over the limit
             for ((id, n) in m.entries.groupBy({ it.key.substringBefore('+') }, { it.value }).mapValues { it.value.sum() }) {
                 val max = v?.max?.get(id) ?: data.models[id]?.max ?: continue
@@ -243,7 +243,7 @@ class TemplateWorkbench {
                 }
                 val b = best!!
                 val name = "${r.names[style] ?: (r.label + " " + style)} $cat"
-                val ns = b.warnings.filter { allowedWarning(it) && "armoury restrictions are not checked" !in it }.map { it.substringAfter(": ").substringBefore(" is not").substringBefore(" has no effect").removePrefix("not simulated - ") }.distinct()
+                val ns = b.warnings.filter { allowedWarning(it) }.map { it.substringAfter(": ").substringBefore(" is not").substringBefore(" has no effect").removePrefix("not simulated - ") }.distinct()
                 val note = (r.note + (if (style == "elite") " Elite: few, well-kitted models." else " Horde: as many bodies as the Field Strength allows.") +
                     (if (ns.isNotEmpty()) " Not simulated: ${ns.joinToString("; ")}." else "")).trim()
                 val sb = StringBuilder()

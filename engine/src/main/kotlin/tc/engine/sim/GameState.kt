@@ -601,9 +601,8 @@ class GameState(
     /** The Movement Characteristic as it stands: the Wind Amulet's +3, Thunderbolt of Alamut's +2, the Sandstorm's -1. */
     fun moveStat(m: ModelState): Int = maxOf(0, m.def.move + (if ("millstone-freed" in m.usedUp) 2 else 0) + (if (m.windActive) 3 else 0) + (if (hasKit(m, "thunderbolt-of-alamut")) 2 else 0) - (if (m.sandstorm) 1 else 0))
     fun hasKit(m: ModelState, id: String) = id in m.def.gear || id in m.def.abilities
-    /** SIM-6: a model counts as a LEADER for the LEADER Keyword's effect (Rulebook, Keyword Glossary: +1 DICE to Morale Checks) by its own Keywords or by Equipment it carries that has the LEADER Keyword (the Troop Flag,
-     *  Rulebook Equipment; the Banner of Desert Wind; the Standard of Mammon). Warband building still reads the model's own Keywords ("LEADER only" kit). */
-    fun isLeader(m: ModelState) = "LEADER" in m.def.keywords || data.gearOf(m.def).any { "LEADER" in it.tags }
+    /** SIM-6: does this model have the LEADER Keyword's effect, by itself or from its Equipment ([GameData.isLeader])? */
+    fun isLeader(m: ModelState) = data.isLeader(m.def)
     fun moveAllowance(m: ModelState, standing: Boolean = false) = if (standing && "relentless" !in m.def.abilities) moveStat(m) / 2 else moveStat(m)
     fun livingCount(side: Int) = models.count { it.side == side && it.alive }
     fun score(side: Int) = models.filter { it.side != side }.filter { !it.alive && !it.freed }.sumOf { cost(it) }

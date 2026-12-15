@@ -59,11 +59,9 @@ class TemplatesTest {
         val failures = ArrayList<String>()
         for (t in all) {
             val v = Variants.byId(t.variant)
-            val noLeader = data.models.values.none { it.faction == t.faction && "LEADER" in it.keywords && Rosters.variantAllows(v, it.id) && it.id !in (v?.forbidden ?: emptySet()) } || t.variant == "envy"
+            val noLeader = !Rosters.leaderEntryAvailable(data, t.faction, v)
             val warns = Rosters.validate(data, t.roster()).filter { it.severity == Severity.WARNING }.map { it.text }
-            // a Court model with a weapon bought always warns that "the Court armoury restrictions are not checked", though validate checks them (finding BUILDER-17)
-            val bad = warns.filterNot { "not simulated" in it || "not fully simulated" in it || "no effect in the simulator" in it || (noLeader && it.startsWith("No LEADER")) ||
-                (t.faction == "Court" && "kit changed from the standard loadout" in it) }
+            val bad = warns.filterNot { "not simulated" in it || "not fully simulated" in it || "no effect in the simulator" in it || (noLeader && it.startsWith("No LEADER")) }
             if (bad.isNotEmpty()) failures += "${t.id}: $bad"
             if (warns.any { "not simulated" in it || "no effect in the simulator" in it } && t.source == "built" && "Not simulated" !in t.note) failures += "${t.id}: the note does not name what is not simulated: $warns"
         }

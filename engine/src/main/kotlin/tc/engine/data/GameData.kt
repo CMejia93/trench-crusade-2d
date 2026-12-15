@@ -78,6 +78,12 @@ class GameData private constructor(
     fun rule(id: String) = rules[id] ?: error("unknown rule '$id'")
 
     fun gearOf(m: ModelDef) = m.gear.map { rule(it) }
+    /**
+     * A model counts as a LEADER for the Keyword's effect (Rulebook p.26: +1 DICE to Morale Checks) by its own Keywords or by Equipment with the Keyword
+     * (the Troop Flag p.41, the Banner of Desert Wind, the Standard of Mammon). One test for the simulator and the Builder (BUILDER-18). "LEADER only" kit
+     * still reads the model's own Keywords.
+     */
+    fun isLeader(m: ModelDef) = "LEADER" in m.keywords || gearOf(m).any { "LEADER" in it.tags }
     fun abilitiesOf(m: ModelDef) = m.abilities.map { rule(it) }
     /** The model's weapons; Masters of the Grenade (Prussia) adds 4" to the range of every Grenade. */
     fun weaponsOf(m: ModelDef): List<WeaponDef> {

@@ -467,6 +467,14 @@ object Rosters {
     fun variantAllows(v: Variant?, id: String): Boolean =
         if (v == null) Variants.all.none { id in it.own } else id !in v.forbidden && (id in v.own || Variants.all.none { id in it.own })
 
+    /** May a warband of [faction] and variant [v] take any entry that is a LEADER? Not in the House of Wisdom (Sultanate p.22) or Envy (Court p.28). */
+    fun leaderEntryAvailable(data: GameData, faction: String, v: Variant?): Boolean =
+        data.models.values.any { it.faction == faction && "LEADER" in it.keywords && variantAllows(v, it.id) }
+
+    /** Is the Troop Flag (Rulebook p.41: LEADER) in the armoury of [faction], and not barred by the variant? */
+    private fun troopFlagSold(data: GameData, faction: String, v: Variant?): Boolean =
+        "ARMOURY:${factionTag(faction)}" in data.rules.getValue("troop-flag").tags && "troop-flag" !in (v?.forbiddenKit ?: emptySet())
+
     /**
      * May a model [d] of a [v] warband carry kit token [token]? Another variant's items and the variant's forbidden kit are out; "~x" removals always stay.
      * A borrowed piece ("id@SRC") stays only while the warband still borrows it from that armoury (checked when [d] is given).
@@ -708,7 +716,8 @@ object Rosters {
             val kitTokens = d.key.split('+').drop(1).filter { it !in given && (it.removePrefix("~") in data.weapons || it.startsWith("~")) }
             if (faction == "Sultanate") sultanate(data, d, variant, ::err)
             else if (faction == "Trench Pilgrims" || faction == "Procession" || faction == "Heretic Legions" || faction == "Heretic Naval Raiders" || faction == "Black Grail") pilgrims(data, d, variant, ::err)
-            else if (kitTokens.any { !it.startsWith("~") }) warn("${d.name}: kit changed from the standard loadout; the $faction armoury restrictions are not checked")
+            // Court's armoury is checked just below ([listed]) and in [kitBan]; this stays as a safety net for a faction added without an armoury check (BUILDER-17)
+            else if (faction != "Court" && kitTokens.any { !it.startsWith("~") }) warn("${d.name}: kit changed from the standard loadout; the $faction armoury restrictions are not checked")
         }
         if (faction == "New Antioch" || faction == "Court") for (d in entries.distinctBy { it.key }) {
             if (fullyFixed(d) || isGuardian(d)) continue
@@ -741,7 +750,8 @@ object Rosters {
             val need = (data.rules[k]?.tags ?: data.weapons[k]?.tags)?.firstOrNull { it.startsWith("NEEDS-ANY:") }?.removePrefix("NEEDS-ANY:")?.split('+') ?: continue
             if (need.none { it in d.gear }) err("${d.name}: ${data.rules[k]?.name ?: data.weapons[k]!!.name} needs ${need.joinToString(" or ") { data.rules[it]?.name ?: it }}")
         }
-        if (entries.count { "LEADER" in it.keywords } == 0) warn("No LEADER: the warband gets no +1 DICE on Morale Checks")
+        if (entries.none { data.isLeader(it) }) warn("No LEADER: the warband gets no +1 DICE on Morale Checks" +
+            (if (!leaderEntryAvailable(data, faction, v0) && troopFlagSold(data, faction, v0)) " (a Troop Flag, 1 Glory, gives one)" else ""))
         val distinct = entries.distinctBy { it.key }
         // Everything in the warband that the simulator does not apply, one line per source.
         for (d in distinct) if (d.unmodeled.isNotEmpty()) warn("${d.name}: not simulated - ${d.unmodeled.joinToString("; ")}")
