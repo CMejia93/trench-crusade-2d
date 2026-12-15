@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
  * share spent is low by nature (3% to 90% measured on 2026-12-13); the bar only catches a list with nothing to spend them on. The two hand-made Court
  * samples (BUILDER-16 T1) predate the synergy sheet and are not held to it.
  *
- * BUILD-16: the templates are split over [PARTS] subclasses (TemplateSynergyTest and TemplateSynergyBTest, template number mod [PARTS]) so the Slow tests
+ * BUILD-16: the templates are split over [PARTS] subclasses (TemplateSynergyTest, TemplateSynergyBTest, TemplateSynergyCTest, TemplateSynergyDTest; template number mod [PARTS]) so the Slow tests
  * shards can run the halves apart; together they play the same games as before.
  */
 abstract class TemplateSynergyBase(private val part: Int) {
@@ -49,7 +49,7 @@ abstract class TemplateSynergyBase(private val part: Int) {
     }
 
     companion object {
-        const val PARTS = 2
+        const val PARTS = 4
         const val GAMES = 20
         const val MIN_CAST_PERCENT = 50
         const val MIN_SPENT_PERCENT = 3
