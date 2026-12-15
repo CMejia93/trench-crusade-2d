@@ -419,7 +419,11 @@ class GameState(
     fun model(id: Int) = models[id]
     fun enemiesOf(m: ModelState) = models.filter { it.side != m.side && it.onTable }
     fun alliesOf(m: ModelState) = models.filter { it.side == m.side && it.onTable && it.id != m.id && !underAuraOfSin(it) }
+    /** A model's base point is in cell `p`. Not "no base fits there": two small bases may stand in one cell (SIM-27); ask [crowded] for that. */
     fun occupied(p: Pos) = models.any { it.onTable && it.pos == p }
+    /** The model on the table whose base contains the point `pt` (the one centred nearest it when there are several), or null: what stands at a point goes by bases, not cells (SIM-27). */
+    fun baseAt(pt: Pt, only: (ModelState) -> Boolean = { true }): ModelState? =
+        models.filter { it.onTable && it.pos.x >= 0 && only(it) && pt.distTo(it.at) <= rad(it) + Geometry.EPS }.minByOrNull { pt.distTo(it.at) }
     fun engaged(m: ModelState) = enemiesOf(m).any { near(it, m) }
 
     init {
@@ -454,8 +458,8 @@ class GameState(
     fun squeezes(from: Pos, to: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m)).let { it.passesIn(to) && it.passesBetween(from, to) }
     /**
      * Where in cell `p` the base of `m` would stand: the [ClearanceMap.spots] point nearest `toward` (the cell centre when null) where the base fits the
-     * terrain and overlaps no other base (Rulebook p.15, Model Placement). Null when there is none. A model whose base already overlaps another's may still
-     * move to a spot that overlaps it less. Bases of models `only` rejects are ignored; with `terrain` false only other bases count.
+     * terrain and overlaps no other base (Rulebook p.15, Model Placement). Null when there is none. A model whose base already overlaps another's (it is
+     * moving through a friend) may still take a spot that overlaps it less, but only when no spot of the cell is clear (SIM-27). Bases of models `only` rejects are ignored; with `terrain` false only other bases count.
      */
     fun standAt(p: Pos, m: ModelState, toward: Pt? = null, only: (ModelState) -> Boolean = { true }, terrain: Boolean = true): Pt? {
         if (!board.inBounds(p)) return null
@@ -483,11 +487,14 @@ class GameState(
             val s = Pt(sx, sy)
             if (terrain && !map.canStop(s)) continue
             val nm = near
+            var lapped = 0L
             if (nm != null && nm.any { o ->
                     val g = Geometry.gap(s, r, o.at, rad(o))
+                    if (g < -Geometry.EPS) lapped = 1L shl 57
                     g < -Geometry.EPS && !(placed && Geometry.gap(m.at, r, o.at, rad(o)).let { now -> now < -Geometry.EPS && g >= now })
                 }) continue
-            best = s; bestKey = key
+            if (key + lapped >= bestKey) continue
+            best = s; bestKey = key + lapped
         }
         return best
     }
@@ -757,13 +764,17 @@ class GameState(
     // ---------- invariants (used by tests) ----------
     fun invariantViolations(): List<String> {
         val v = ArrayList<String>()
-        val seen = HashSet<Pos>()
-        for (m in models.filter { it.onTable }) {
+        val standing = models.filter { it.onTable }
+        for (m in standing) {
             if (!board.passable(m.pos)) v += "${name(m)} is off the board or inside a wall"
             else if (!standsClear(m)) v += "${name(m)}'s base reaches into terrain at ${m.at}"
-            if (!seen.add(m.pos)) v += "two models share ${m.pos}"
             if (m.blood !in 0..6) v += "${name(m)} has ${m.blood} Blood Markers"
             if (m.infection !in 0..6) v += "${name(m)} has ${m.infection} Infection Markers"
+        }
+        // Rulebook p.15, Model Placement: a base never overlaps another. Two small bases may stand in one 1" cell (SIM-27).
+        for ((i, a) in standing.withIndex()) for (b in standing.subList(i + 1, standing.size)) {
+            val gap = Geometry.gap(a.at, rad(a), b.at, rad(b))
+            if (gap < -Geometry.EPS) v += "${name(a)} at ${a.at} and ${name(b)} at ${b.at} overlap by ${"%.2f".format(java.util.Locale.ROOT, -gap)}\""
         }
         return v
     }
