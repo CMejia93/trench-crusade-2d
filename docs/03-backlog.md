@@ -21,7 +21,6 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 ## Chain: HUD batch (`docs/plans/2026-12-13-hud-batch-chain.md`), in this order (phone check APP-54 after step 6; all six steps done, APP-50 last on 2026-12-14)
 
 ## Chain: findings batch (`docs/plans/2026-12-13-findings-batch-chain.md`), in this order, after the HUD chain
-- **SIM-21** [CODE] [Sonnet] (chain findings step 8; approved 2026-12-13): add the printed HELD tag to the Troop Flags; saved warbands that now fail show the error. Plan: `docs/plans/2026-12-13-findings-batch-plans.md`, P5.
 
 ## Chain: findings batch 2, steps 2-5 (`docs/plans/2026-12-14-findings-batch-2-chain.md`), after the HUD and findings chains
 - **BUILDER-17** [CODE] [Sonnet] (chain findings 2 step 2, one session with BUILDER-18; plan 2026-12-14): drop the stale "kit changed" warning for Court and the `TemplatesTest` exception; test. Plan: `docs/plans/2026-12-14-builder-17-court-kit-warning.md`.

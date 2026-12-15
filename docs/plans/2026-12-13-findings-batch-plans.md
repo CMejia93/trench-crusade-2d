@@ -249,3 +249,18 @@ Worked in a git worktree (branch `sim-17-prompts`), fast-forwarded into `main`. 
 - **For APP-28 H4 (prompt sheet):** new drawer cards: Blood Frenzy (SIM-18); the evade card now has a map route (APP-40).
 - **Left out:** nothing. Not verified on a device: the card layout and the route drawing (phone tests below).
 - **Phone tests:** SIM-17, SIM-18, APP-40 (07); SIM-15's Blood Frenzy step updated for the card.
+
+## Execution log (SIM-21)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T22:41:17-05:00 | 2026-12-14T23:09:01-05:00 | 28m | 1c6ed83 | done (Opus, tagged Sonnet) |
+
+Started 2026-12-14T22:41:17-05:00 · Resolved 2026-12-14T23:09:01-05:00 · Elapsed 28m · Active 28m
+
+## Outcome (2026-12-14): SIM-21
+- **Intent:** the Troop Flag takes a hand, as its printed LEADER, HELD says (Rulebook p.41; HELD p.26).
+- **Applied solution (1c6ed83):** HELD added to `troop-flag` and Pride's `troop-flag-pride` in `rules.json` (and to the generator line in `tools/court-sins.py`); calculator pages regenerated. The plan's scan was out of date: `templates.json` now has Troop Flags, and two templates broke the limit. The flag moved to another model at the same cost: Pride ranked host 900 (from the Hunter, whose bow is HELD, to the Hell Knight) and Choir of the deep 800 (from a Raider with a Submachine Gun to the Leviathal Chorus, who carries only a Trench Shield).
+- **Tests:** `LoadoutTest.troopFlagIsHeld` (new). Three tests built a Praetor with its standard Pistol and Sword plus a flag, which the book does not allow, so the tests drop the Pistol. Quick suite with app tests and the slow classes: 0 failed.
+- **Saved warbands:** `RosterStore.all` only reads the saved text and never validates or deletes, so a warband that breaks the limit stays and the Builder lists the error. Release note: a model with a Troop Flag can hold one 1-Handed Weapon or a Shield, not two Weapons or a 2-Handed one.
+- **Choices made while Christian was away:** which model carries the flag in the two templates (above); both flags got the tag, since the Pride one is the same printed item.
+- **Left out:** nothing. **Phone test:** none.
