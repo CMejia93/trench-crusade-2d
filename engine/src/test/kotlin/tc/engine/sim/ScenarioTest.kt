@@ -79,28 +79,20 @@ class ScenarioTest {
 
     @org.junit.jupiter.api.Tag("slow")
     @Test
-    fun `scenario XII never ends by fleeing and scores ceil of cost over ten per enemy taken`() {
+    fun `scenario XII never ends by fleeing, scores per enemy taken and the side with more VP wins`() {
         repeat(150) { i ->
             val g = play(Scenario.XII, i)
             assertFalse(g.endReason.contains("flees"), g.endReason)
             assertTrue(g.turn <= 5)
-            if (g.endReason.contains("turn limit")) { /* VP already includes everything */ }
             for (s in 0..1) {
                 val expected = g.models.filter { it.side != s && !it.alive }.sumOf { (g.cost(it) + 9) / 10 }
                 assertEquals(expected, g.vp[s], "side $s game $i")
             }
             assertEquals(emptyList(), g.invariantViolations())
-        }
-    }
-
-    @org.junit.jupiter.api.Tag("slow")
-    @Test
-    fun `scenario XII winner is the side with more VP unless one is wiped out`() {
-        repeat(100) { i ->
-            val g = play(Scenario.XII, i)
-            if (g.endReason.contains("eliminated")) return@repeat
-            val expected = if (g.vp[0] > g.vp[1]) 0 else if (g.vp[1] > g.vp[0]) 1 else -1
-            assertEquals(expected, g.winner, "game $i ${g.endReason}")
+            if (!g.endReason.contains("eliminated")) {
+                val expected = if (g.vp[0] > g.vp[1]) 0 else if (g.vp[1] > g.vp[0]) 1 else -1
+                assertEquals(expected, g.winner, "game $i ${g.endReason}")
+            }
         }
     }
 
@@ -123,21 +115,13 @@ class ScenarioTest {
 
     @org.junit.jupiter.api.Tag("slow")
     @Test
-    fun `scenario I games respect length and objective VP accounting`() {
+    fun `scenario I games respect length and objective VP accounting, and a deed is only awarded once per warband`() {
         repeat(150) { i ->
             val g = play(Scenario.I, i)
             assertTrue(g.turn <= 4)
             for (s in 0..1) assertTrue(g.vp[s] >= 0)
             assertEquals(emptyList(), g.invariantViolations())
             assertTrue(g.deeds.all { m -> m.keys.all { it in Scenario.I.deedVp } })
-        }
-    }
-
-    @org.junit.jupiter.api.Tag("slow")
-    @Test
-    fun `a deed is only awarded once per warband`() {
-        repeat(100) { i ->
-            val g = play(Scenario.I, i)
             for (s in 0..1) assertEquals(g.deeds[s].keys.size, g.deeds[s].keys.toSet().size)
         }
     }

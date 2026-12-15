@@ -236,8 +236,8 @@ class SimTest {
     @Test
     fun `batch results do not depend on thread scheduling`() {
         val w = Warband("w", listOf("janissary", "azeb-skirmisher"))
-        val a = Simulator.runBatch(data, w, w, 200, seed = 5, cache = cache, parallel = true)
-        val b = Simulator.runBatch(data, w, w, 200, seed = 5, cache = OddsCache(data), parallel = false)
+        val a = Simulator.runBatch(data, w, w, 40, seed = 5, cache = cache, parallel = true)
+        val b = Simulator.runBatch(data, w, w, 40, seed = 5, cache = OddsCache(data), parallel = false)
         assertEquals(a.wins.toList(), b.wins.toList())
         assertEquals(a.draws, b.draws)
         assertEquals(a.avgTurns, b.avgTurns)

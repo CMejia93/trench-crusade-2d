@@ -109,13 +109,15 @@ class SkirmisherTest {
         assertEquals(Pos(10, 10), g.models[1].pos, "working out the odds moves nobody")
     }
 
-    /** The 1000-seed sampling loop (TEST-4: slow); the exact checks above stay quick. */
+    /** The 250-seed sampling loop (TEST-4: slow); the exact checks above stay quick. */
     @Tag("slow")
     @Test fun `the charge odds shown to players and AI match what happens`() {
         val g = duel().activate(0)
         val plan = g.chargePlan(g.models[0], g.models[1])!!
         val odds = g.chargeOdds(g.models[0], g.models[1], plan)
-        val n = 1000
+        // TEST-7: n = 250 and a tolerance of 4 standard errors, 4 * sqrt(p(1-p)/n) = 4 * sqrt(5/36 / 250) = 0.094 at p = 5/6.
+        // A real bug moves the odds by a whole D6 face (1/6 = 0.167), so it still fails; the exact-odds test above is unchanged.
+        val n = 250
         var reached = 0
         for (seed in 1..n) {
             val s = duel().activate(0)
@@ -123,6 +125,6 @@ class SkirmisherTest {
             if (s.near(s.models[0], s.models[1])) reached++
             assertTrue(s.invariantViolations().isEmpty(), "seed $seed: ${s.invariantViolations()}")
         }
-        assertEquals(odds, reached.toDouble() / n, 0.05)
+        assertEquals(odds, reached.toDouble() / n, 0.095)
     }
 }

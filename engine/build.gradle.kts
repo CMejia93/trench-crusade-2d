@@ -57,6 +57,20 @@ val testAll by tasks.registering(Test::class) {
     }
 }
 
+// BUILD-15: only the tests tagged "slow"; the "Slow tests" workflow runs this on every code push (the quick suite already runs in CI).
+val testSlow by tasks.registering(Test::class) {
+    description = "Runs only the tests tagged slow."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("slow") }
+    maxParallelForks = testForks
+    testLogging {
+        events("passed", "skipped", "failed")
+        showStandardStreams = false
+    }
+}
+
 // BUILDER-20: the template report and workbench read these. Gradle properties reach the test JVM as system properties (and count as task inputs, so a
 // new value reruns the task); an environment variable set on the client may not reach a daemon's test workers. -PtemplateReport=10 -PworkbenchIters=N
 tasks.withType<Test>().configureEach {

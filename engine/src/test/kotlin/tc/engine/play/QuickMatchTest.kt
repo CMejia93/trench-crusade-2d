@@ -92,8 +92,15 @@ class QuickMatchTest {
 
     @Tag("slow")
     @Test fun everyScenarioBothEdgesAndBothSidesComeUp() {
-        val rolls = rolls(2000)
-        assertEquals(Scenario.all.map { it.id }.toSet(), rolls.map { it.scenario.id }.toSet())
+        // TEST-7: same Random(7) sequence as before, but stop once every case has come up (cap 2000 rolls; the cap is a failure as before)
+        val rng = Random(7)
+        val rolls = ArrayList<QuickMatchSetup>()
+        val ids = Scenario.all.map { it.id }.toSet()
+        fun covered() = rolls.map { it.scenario.id }.toSet() == ids && rolls.map { it.humanSide }.toSet() == setOf(0, 1) &&
+            samples.all { s -> rolls.any { it.mine.name == s.name } && rolls.any { it.theirs.name == s.name } }
+        while (rolls.size < 2000 && !covered()) rolls.add(assertNotNull(QuickMatch.roll(data, samples, 700, rng)))
+        println("TEST-7 everyScenarioBothEdgesAndBothSidesComeUp: ${rolls.size} rolls")
+        assertEquals(ids, rolls.map { it.scenario.id }.toSet())
         assertEquals(setOf(0, 1), rolls.map { it.humanSide }.toSet())
         // neither side is favoured: each sample turns up as the player's and as the AI's
         for (s in samples) { assertTrue(rolls.any { it.mine.name == s.name }); assertTrue(rolls.any { it.theirs.name == s.name }) }

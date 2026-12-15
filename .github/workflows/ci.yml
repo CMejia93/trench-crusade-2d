@@ -2,7 +2,7 @@
 #   tests  - a check that the generated calculator pages match the data (BUILD-11), then the quick engine suite (`:engine:test`, everything not tagged slow). A failing test turns the run red.
 #   app    - the app's Robolectric smoke tests (BUILD-7), then a debug APK, uploaded as the INTERNAL artifact "apk-build-<commit>" (1 day; not for the phone, the engine tests have not checked it).
 #   apk    - only when both tests and app pass: republishes that APK as "trench-crusade-sim-debug-<commit>" (download it from the run's page). A failing test means no APK for that commit.
-# Pushes that change only docs skip the run. The slow suite is in slow-tests.yml (manual).
+# Pushes that change only docs skip the run. The slow tests run in slow-tests.yml ("Slow tests", on every code push too, BUILD-15).
 name: CI
 
 on:

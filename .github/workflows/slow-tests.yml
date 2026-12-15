@@ -1,16 +1,24 @@
-# BUILD-8: the whole engine suite, slow whole-game tests included (`:engine:testAll`). Manual only, to save Actions minutes:
-# GitHub > Actions > "Slow tests" > Run workflow.
+# BUILD-8, BUILD-15: the slow whole-game tests only (`:engine:testSlow`; the quick suite runs in ci.yml). On every push to main that changes more than docs,
+# and by hand: GitHub > Actions > "Slow tests" > Run workflow.
 name: Slow tests
 
 on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
+
+# A newer push cancels the slow run still going for the older one.
+concurrency:
+  group: slow-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   test-all:
-    name: All engine tests
+    name: Slow engine tests
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -20,18 +28,18 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
-      - name: All engine tests
-        run: ./gradlew :engine:testAll --continue -PtestForks=2
+      - name: Slow engine tests
+        run: ./gradlew :engine:testSlow --continue -PtestForks=2
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
-          { echo '### All engine tests'; echo '```'; python3 tools/testsum.py --slowest 10 || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### Slow engine tests'; echo '```'; python3 tools/testsum.py --slowest 10 || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload test report
         if: ${{ failure() }}
         uses: actions/upload-artifact@v6
         with:
-          name: test-report-all-${{ github.sha }}
+          name: test-report-slow-${{ github.sha }}
           path: |
-            engine/build/reports/tests/testAll/
-            engine/build/test-results/testAll/
+            engine/build/reports/tests/testSlow/
+            engine/build/test-results/testSlow/
           retention-days: 14
