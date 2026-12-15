@@ -51,7 +51,7 @@ ACTION, AGONISING, AMMUNITION, ARMOUR PIERCING, ARTIFICIAL, ASSAULT, AUTOMATIC, 
 A CAPS keyword stays in English even when its ordinary form is translated (`BLOOD MARKER` in a card's text, "marcador de sangre" in the log).
 
 ### 2c. Names
-Every model, weapon, item, rule, spell, faction, warband variant, scenario and map name, exactly as the data has it.
+Model, weapon, item, rule, spell, faction, warband variant, scenario and map names get Spanish names for display (the plan's amendment of 2026-12-15, phase LN). Until that table is approved they show in English. A name is never written inside a template: it goes in through a placeholder (`{model}`, `{weapon}`, `{rule}`, `{faction}`, `{scenario}`), filled by `Names.show`.
 
 ## 3. Ordinary words
 
@@ -141,4 +141,6 @@ Every model, weapon, item, rule, spell, faction, warband variant, scenario and m
 4. HIT and MISS show as IMPACTO and FALLO; the books' results stay in English (changed by 7).
 5. Neutral Latin American Spanish with `tú`; "costo".
 6. The other capitalised terms are translated ("la activación", "la carga", "la tirada de éxito", "el marcador de sangre", etc.): table 2b.
-7. Second round, the same day: the results go into Spanish too; "carga en caída", "golpe de oportunidad", "a una mano / a dos manos", "equipo de combate"; Fireteam stays; ALL CAPS keywords stay in English on the cards too (BLOOD MARKER, SIN MARKER). Names of models, weapons, rules, factions and scenarios stay in English (our reading, to be confirmed).
+7. Second round, the same day: the results go into Spanish too; "carga en caída", "golpe de oportunidad", "a una mano / a dos manos", "equipo de combate"; Fireteam stays; ALL CAPS keywords stay in English on the cards too (BLOOD MARKER, SIN MARKER). Names of models, weapons, rules, factions and scenarios are translated too (Christian, the same day; see 2c).
+
+Also chosen in L1, to be checked on the phone: Act (HUD button) = Actuar, HIT / WND / DWN / OUT = IMP / HER / DER / FUE, warband preset = plantilla, warband template = modelo de lista, Strongbox = caja fuerte, VP = PV.

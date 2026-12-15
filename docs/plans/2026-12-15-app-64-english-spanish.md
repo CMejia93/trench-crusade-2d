@@ -74,8 +74,11 @@ Written against commit 75253f3 (2026-12-15) by the Team account.
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-15T08:27:26-05:00 | 2026-12-15T08:59:33-05:00 | 32m | 218f907 | gate: L0 done; Christian approves `docs/i18n-glossary-es.md` before L1 |
+| 2 | about 2026-12-15T09:23-05:00 | 2026-12-15T10:09:13-05:00 | about 50m | 4205848 | L1 done; stopped at Christian's request before L2 (PC handed to the Team account) |
 
 L0 notes: the root provides `LocalLang` (a static composition local) instead of a `key`, so a language change keeps each screen's state; a text kept in `remember` must take the language as a key. Options opens only from the menu, so "change the language mid-match" (Design, L4 step 3) has no way in yet.
+
+L1 notes: names go in through `Names.show(kind, id, english)` (`engine/.../i18n/Names.kt`), today English in both languages; LN changes that one function. Names the app mentions by itself use `ruleName` / `weaponName` / `modelName` in `UiText.kt`, whose id is made from the English name (`Names.idOf`): LN must check that these ids exist in its table. Most placeholders that show a name held by the game (`model.name`, faction, scenario, map) are still filled with the English name directly, so LN also has to route those through `Names.show`. Left for L2: the percentages from `Explain.pct`, engine sentences shown on the screens (roster problems, log, previews, notes), and the side names "You" / "AI" given to `Rosters.warband`. `ActionBody` in `Sidebar.kt` hit the method size limit: the marker prompts are now in `MarkerPrompts`. The Spanish screens have not been looked at on a phone yet (L4).
 
 Glossary answers (Christian, 2026-12-15) change Decision 2: CAPS keywords and names stay in English, but the capitalised game terms are translated (activación, tirada de éxito, marcador de sangre, the ACTION buttons), the books' results too, except Turn, Warband and Fireteam. `docs/i18n-glossary-es.md` 2b is the list.
 
