@@ -15,10 +15,10 @@ import kotlin.math.sqrt
 
 /**
  * Where a model stands while an action plays: `x`, `z` in table inches (the centre of its base), `lift` inches above the ground under it (a
- * walking bob), `tilt` 0 upright to 1 lying down. Both views read it, so the 2D map and the 3D table never drift apart (APP-30 A0,
+ * walking bob), `tilt` 0 upright to 1 lying down, `gone` 0 solid to 1 faded away (a model taken Out of Action). Both views read it, so the 2D map and the 3D table never drift apart (APP-30 A0,
  * docs/plans/2026-12-12-3d-animations.md).
  */
-data class Pose(val x: Float, val z: Float, val lift: Float = 0f, val tilt: Float = 0f)
+data class Pose(val x: Float, val z: Float, val lift: Float = 0f, val tilt: Float = 0f, val gone: Float = 0f)
 
 /** The timing and shape of every move, blow and shot, as pure functions of the animation's progress `t` (0 to 1). */
 object FxPose {
@@ -217,7 +217,13 @@ object FxPose {
             shownStatus(m, anim, t) == Status.DOWN -> 1f
             else -> 0f
         }
-        return Pose(x, z, lift, tilt)
+        // APP-30: a target taken Out of Action fades, a beat after its result shows (its fall reads first), to just before the action ends
+        val gone = if (anim is Motion.Strike && m.id == anim.target && m.status == Status.OUT) {
+            val shown = min(resultAt(anim.fx), 0.99f)
+            val from = shown + (1f - shown) * 0.3f
+            smooth(seg(t, from, if (from < 0.95f) 0.98f else 1f))
+        } else 0f
+        return Pose(x, z, lift, tilt, gone)
     }
 
     /** How high a walker bobs (inches). */

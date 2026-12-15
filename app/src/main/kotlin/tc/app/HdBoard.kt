@@ -20,6 +20,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -142,7 +143,9 @@ internal fun HdBoardPane(
         val to = ground(f.landing ?: f.aimed)
         val path = tc.engine.play.ShotPath.path(board, from, to, f.arcing, if (f.scattered) ground(f.aimed) else null)
         renderer.onFollowEnd = { android.os.Handler(android.os.Looper.getMainLooper()).post { following = false; latestDone() } }
-        renderer.followShot(path, if (f.arcing) 2200 else 1400)
+        // timed to land with the shell and the hit dice of the attack now playing
+        val el = fxStart?.let { (android.os.SystemClock.uptimeMillis() - it).toInt() } ?: 0
+        renderer.followShot(path, tc.engine.play.Projectiles.followMs(f, fx?.motion, view, board, fx?.ms ?: 0, fx?.id ?: 0, el))
         following = true
     }
     var tc by remember(board.width, board.height) { mutableStateOf(TableCamera(board.width, board.height)) }
@@ -308,7 +311,10 @@ internal fun HdBoardPane(
             if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, fxProgress.value, pops, popNow)
             if (eye == null && fx != null && fxProgress.value < 1f) drawTableFx(cam3, board, view, fx, fxProgress.value)
         }
-        if (eye != null) EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim)
+        if (eye != null) {
+            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim)
+            EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.CAMERA_TOP + 36.dp))
+        }
         // a tap skips the followed shot at once
         if (following) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { renderer.stopFollow() } })
         if (caption != null) {
@@ -515,6 +521,36 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
             }
             if (ok) drawPath(path, P.gold, style = Stroke(2.5.dp.toPx()))
         }
+    }
+}
+
+/**
+ * APP-13 phase 4: a small 2D map in the Eye view: where the model stands, which way it looks and how wide, the models on the table and the aimed
+ * cell. The ground is one bitmap pixel per cell, built once per board, so turning redraws only the wedge and the dots. It takes no touches.
+ */
+@Composable
+private fun EyeInset(eye: tc.engine.play.EyeCamera, board: Board, view: ViewState, aimed: Pos?, range: Int?, ratio: Double, modifier: Modifier) {
+    val ground = remember(board) {
+        val px = IntArray(board.width * board.height) { i ->
+            val p = Pos(i % board.width, i / board.width)
+            if (board.at(p) == tc.engine.sim.Terrain.WALL) 0xFFC9CDD3.toInt()
+            else { val v = (44 + 18 * board.heightAt(p)).coerceIn(24, 150); android.graphics.Color.rgb(v, v, v + 8) }
+        }
+        android.graphics.Bitmap.createBitmap(px, board.width, board.height, android.graphics.Bitmap.Config.ARGB_8888)
+    }
+    val longest = 110.dp; val k = maxOf(board.width, board.height)
+    Canvas(modifier.size(longest * (board.width.toFloat() / k), longest * (board.height.toFloat() / k)).border(1.dp, P.hair).clipToBounds()) {
+        val cell = size.width / board.width
+        drawIntoCanvas { it.nativeCanvas.drawBitmap(ground, null, android.graphics.RectF(0f, 0f, size.width, size.height), android.graphics.Paint().apply { isFilterBitmap = false; alpha = 225 }) }
+        val o = Offset(eye.eye.x.toFloat() * cell, eye.eye.z.toFloat() * cell)
+        // the field of view as wide as the screen shows it; as deep as the weapon reaches. Table yaw 0 looks down the map (+y), a canvas angle of 90 degrees.
+        val half = Math.toDegrees(kotlin.math.atan(kotlin.math.tan(Math.toRadians(eye.fovDeg / 2)) * ratio)).toFloat()
+        val r = (range ?: 24) * cell
+        val mid = 90f - Math.toDegrees(eye.yaw).toFloat()
+        drawArc(P.gold.copy(alpha = 0.28f), mid - half, 2 * half, true, Offset(o.x - r, o.y - r), androidx.compose.ui.geometry.Size(2 * r, 2 * r))
+        for (m in view.models) if (m.alive && m.pos.x >= 0) drawCircle(if (m.mine) P.blue else P.crimson, 2.2.dp.toPx(), Offset(m.atX * cell, m.atY * cell))
+        aimed?.let { drawCircle(P.gold, 3.5.dp.toPx(), Offset((it.x + 0.5f) * cell, (it.y + 0.5f) * cell), style = Stroke(1.5.dp.toPx())) }
+        drawCircle(P.bone, 2.8.dp.toPx(), o)
     }
 }
 

@@ -39,6 +39,22 @@ class ProjectilesTest {
         for (k in AttackFx.values().filter { it.ranged }) for (s in Projectiles.plan(strike(k), v, open, 300)) assertTrue(s.launchMs >= 0, "$k")
     }
 
+    @Test fun `the follow camera lands with the shell of the shot it follows`() {
+        val v = view(mv(0, 2, 5, true), mv(1, 14, 5, false))
+        val at = Pos(14, 5)
+        val s = Motion.Strike(0, 1, "w", true, "DOWN", Status.ACTIVE, StrikeFx(AttackFx.SHELL, hitAt = 0.5f), landedAt = at)
+        val f = tc.engine.sim.ShotFlight(1, 0, at, at, false, listOf(1), true, 1)
+        val land = Projectiles.plan(s, v, open, 4000, 7).single().landMs
+        assertEquals(2000, land, "the shell lands with the hit dice")
+        assertEquals(land - 150, Projectiles.followMs(f, s, v, open, 4000, 7, 150))
+        assertEquals(Projectiles.FOLLOW_MIN_MS, Projectiles.followMs(f, s, v, open, 4000, 7, 1900), "never too short to read")
+        // nobody caught, another model's attack, or an attack already over: the fixed times
+        assertEquals(2200, Projectiles.followMs(f, null, v, open, 0, 0, 0))
+        assertEquals(1400, Projectiles.followMs(f.copy(shooter = 5, arcing = false), s, v, open, 4000, 7, 150))
+        assertEquals(2200, Projectiles.followMs(f, s, v, open, 4000, 7, 2500))
+        assertEquals(2200, Projectiles.followMs(f.copy(landing = null), s.copy(landedAt = null), v, open, 4000, 7, 150))
+    }
+
     @Test fun `a grenade's arc peaks halfway and lands on the ground`() {
         val v = view(mv(0, 2, 5, true), mv(1, 10, 5, false))
         val s = Projectiles.plan(strike(AttackFx.GRENADE), v, open, 1000).single()

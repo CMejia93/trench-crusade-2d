@@ -67,7 +67,7 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
         var first = true
         while (cx in 0 until board.width && cz in 0 until board.height) {
             val c = Pos(cx, cz)
-            val s1 = minOf(tmx, tmz)
+            val s1 = maxOf(minOf(tmx, tmz), s0)   // never before s0: a near tie steps the later edge first
             val y0 = eye.y + d.y * s0; val y1 = eye.y + d.y * s1
             if (!first && (board.at(c) == Terrain.WALL || (board.hasSmoke && board.isSmoke(c)))) return Hit.Blocked(c)
             val top = Sight.top(board, c).toDouble()
@@ -78,8 +78,14 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
                 val k = s.coerceIn(s0, s1)
                 return Hit.Point(c, eye.x + d.x * k, eye.z + d.z * k)
             }
+            if (!first && d.y >= 0 && y0 <= top + Sight.POINT + 1e-9 && y1 >= top + Sight.POINT - 1e-9) {
+                // level or rising onto higher ground: it passes the 1mm point over this cell's top, which is what Line of Sight asks for
+                val k = if (d.y < 1e-12) (s0 + s1) / 2 else (((top + Sight.POINT) - eye.y) / d.y).coerceIn(s0, s1)
+                return Hit.Point(c, eye.x + d.x * k, eye.z + d.z * k)
+            }
             first = false
-            if (tmx < tmz) { cx += sx; s0 = tmx; tmx += tdx } else { cz += sz; s0 = tmz; tmz += tdz }
+            // a tie (the ray goes through a corner) steps across the rows first, as [Sight.blocker] does
+            if (tmx < tmz - 1e-9) { cx += sx; s0 = tmx; tmx += tdx } else { cz += sz; s0 = tmz; tmz += tdz }
         }
         return Hit.Sky
     }

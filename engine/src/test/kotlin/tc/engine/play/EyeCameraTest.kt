@@ -59,9 +59,19 @@ class EyeCameraTest {
             }
         }
         assertTrue(checked > 2000, "$checked")
-        // About 0.7% still disagree (lines through cell corners, where the two walks break a tie differently, and a few long lines): under 1% here,
-        // the rest is left to phase 6 (TEST item in the plan). Legality is always the engine's seesPoint; the crosshair only picks the cell.
-        assertTrue(wrong.size * 100 <= checked, "${wrong.size} of $checked disagree:\n" + wrong.take(15).joinToString("\n"))
+        // About 0.2% still disagree, all within a millimetre: lines exactly through a cell corner, and long lines that skim less than 1mm over a
+        // ledge on their way (aiming at the ledge and aiming past it are then the same ray). Legality is always the engine's seesPoint; the
+        // crosshair only picks the cell.
+        assertTrue(wrong.size * 1000 <= checked * 3, "${wrong.size} of $checked disagree:\n" + wrong.take(15).joinToString("\n"))
+    }
+
+    @Test fun `the crosshair lands on higher ground it looks up to or level at`() {
+        // the far half 2" up: a 32mm model's eyes are below that edge, so the ray to its 1mm point rises
+        val b = Board(20, 10, List(200) { Terrain.OPEN }, List(200) { i -> if (i % 20 >= 10) 2 else 0 })
+        val (g, m) = game(b, Pos(3, 5))
+        val cam = EyeCamera.lookingAt(g, m, Pos(10, 5))
+        assertTrue(cam.pitch > 0, "looking up: ${cam.pitch}")
+        assertEquals(g.seesPoint(m, Pos(10, 5)), (cam.hit(b) as? EyeCamera.Hit.Point)?.cell == Pos(10, 5))
     }
 
     @Test fun `a wall stops the crosshair and a level or upward ray never lands`() {

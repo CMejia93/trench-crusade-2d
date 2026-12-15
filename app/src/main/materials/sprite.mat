@@ -1,5 +1,7 @@
 // A model: a flat picture standing upright on its cell (HD-2D style). Unlit, so it reads clearly in shade; the cut-out edge comes from the alpha.
 // It still casts a shadow on the table. `tint` darkens a model that is down or has activated; values above 1 glow (bloom), used for fire.
+// `fade` (0 solid, the default, to 1 gone) drops that part of the pixels in a 4 x 4 ordered dither, as terrain.mat does: a model taken Out of Action (APP-30).
+// The picture stays masked, so it needs no sorting; the shadow thins with it.
 material {
     name : sprite,
     shadingModel : unlit,
@@ -9,14 +11,25 @@ material {
     requires : [ uv0 ],
     parameters : [
         { type : sampler2d, name : tex },
-        { type : float4, name : tint }
+        { type : float4, name : tint },
+        { type : float, name : fade }
     ]
 }
 
 fragment {
+    // 4 x 4 Bayer matrix, as thresholds in (0, 1)
+    float bayer4(vec2 fc) {
+        int x = int(mod(fc.x, 4.0));
+        int y = int(mod(fc.y, 4.0));
+        int i = x + y * 4;
+        const float m[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+        return (m[i] + 0.5) / 16.0;
+    }
+
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         vec4 c = texture(materialParams_tex, getUV0());
         material.baseColor = vec4(c.rgb * materialParams.tint.rgb, c.a * materialParams.tint.a);
+        if (materialParams.fade > 0.0 && bayer4(gl_FragCoord.xy) < materialParams.fade) material.baseColor.a = 0.0;
     }
 }

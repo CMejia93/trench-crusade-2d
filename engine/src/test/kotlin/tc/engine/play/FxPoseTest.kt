@@ -63,4 +63,18 @@ class FxPoseTest {
         assertEquals(1f, FxPose.pose(b, view(a, b), null, 0f).tilt)
         assertEquals(0f, FxPose.pose(a, view(a, b), null, 0f).tilt)
     }
+
+    @Test fun `a target taken Out of Action fades once its result shows and is gone before the action ends`() {
+        val a = mv(1, 0, 0); val b = mv(2, 3, 0, Status.OUT)
+        for (fx in listOf(StrikeFx(AttackFx.RIFLE), StrikeFx(AttackFx.SLASH), StrikeFx(AttackFx.RIFLE).copy(hitAt = 0.4f, fallAt = 0.8f), StrikeFx(AttackFx.RIFLE).copy(hitAt = 0.5f, fallAt = 0.99f))) {
+            val s = Motion.Strike(1, 2, "w", fx.kind.ranged, "OUT OF ACTION", Status.ACTIVE, fx)
+            fun gone(t: Float) = FxPose.pose(b, view(a, b), s, t).gone
+            assertEquals(0f, gone(FxPose.resultAt(fx)), "$fx: solid until the result shows")
+            assertEquals(1f, gone(1f), "$fx: gone at the end")
+            assertTrue((0..20).map { gone(it / 20f) }.zipWithNext().all { (x, y) -> y >= x }, "$fx: never comes back")
+            assertEquals(0f, FxPose.pose(a, view(a, b), s, 1f).gone, "the striker stays")
+        }
+        val down = mv(2, 3, 0, Status.DOWN)
+        assertEquals(0f, FxPose.pose(down, view(a, down), Motion.Strike(1, 2, "w", true, "DOWN", Status.ACTIVE, StrikeFx(AttackFx.RIFLE)), 1f).gone)
+    }
 }

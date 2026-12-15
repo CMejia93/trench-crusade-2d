@@ -125,6 +125,8 @@ class TableRenderer(private val context: Context) {
     private var flashLight = 0
     private var lightOn = false
     private val tilted = HashMap<Int, Float>()
+    // APP-30: how far each standee taken Out of Action has faded, as last sent to its material
+    private val faded = HashMap<Int, Float>()
 
     private fun Play.involves(id: Int) = when (val m = motion) {
         is tc.engine.sim.Motion.Travel -> m.actor == id
@@ -161,7 +163,7 @@ class TableRenderer(private val context: Context) {
     }
 
     /** Where a standee the play touches is drawn now, and how far it has fallen; null when the play does not touch it. */
-    private fun posed(st: Standee, p: Play): Pair<tc.engine.play.V3, Float>? {
+    private fun posed(st: Standee, p: Play): Pair<tc.engine.play.V3, tc.engine.play.Pose>? {
         if (!p.involves(st.id)) return null
         val m = playView.models.firstOrNull { it.id == st.id } ?: return null
         val pose = tc.engine.play.FxPose.pose(m, playView, p.motion, p.t())
@@ -170,13 +172,26 @@ class TableRenderer(private val context: Context) {
         val mv = p.motion as? tc.engine.sim.Motion.Travel
         val y = if (mv != null && mv.actor == st.id && mv.path.size > 1)
             tc.engine.play.FxPose.travelHeight(p.board, mv.path, tc.engine.play.FxPose.travelEase(mv.kind, p.t()), m.flying).toDouble() else f.y
-        return tc.engine.play.V3(f.x, y + pose.lift, f.z) to pose.tilt
+        return tc.engine.play.V3(f.x, y + pose.lift, f.z) to pose
     }
+
+    /** APP-30: thins a standee (and its see-through silhouette) as it leaves the table; sends nothing while nothing changes. */
+    private fun fade(id: Int, gone: Float) {
+        if ((faded[id] ?: 0f) == gone) return
+        val s = sprites[id] ?: return
+        if (s.sheet?.cut?.atlas?.animations?.containsKey("death") == true) return   // pixel art plays its own end
+        s.mi.setParameter("fade", gone)
+        playView.models.firstOrNull { it.id == id }?.let { ghostColour(s.ghostMi, it.mine, 1f - gone) }
+        if (gone == 0f) faded.remove(id) else faded[id] = gone
+    }
+
+    private fun ghostColour(mi: MaterialInstance, mine: Boolean, part: Float) =
+        if (mine) mi.setParameter("color", 0.35f, 0.62f, 1f, 0.55f * part) else mi.setParameter("color", 1f, 0.36f, 0.3f, 0.55f * part)
 
     /** Where standee [st] is drawn at [now]: on its way while it glides, else at its foot. */
     private fun footAt(st: Standee, now: Long): tc.engine.play.V3 {
-        play?.let { p -> posed(st, p)?.let { (at, tilt) -> tilted[st.id] = tilt; return at } }
-        tilted.remove(st.id)
+        play?.let { p -> posed(st, p)?.let { (at, pose) -> tilted[st.id] = pose.tilt; fade(st.id, pose.gone); return at } }
+        tilted.remove(st.id); fade(st.id, 0f)
         val g = glides[st.id] ?: return st.foot
         val t = (now - g.startNs).toDouble() / GLIDE_NS
         if (t >= 1.0 || g.to != st.foot) { glides.remove(st.id); return st.foot }
@@ -192,6 +207,9 @@ class TableRenderer(private val context: Context) {
     private var frames = 0
     private var fpsSince = 0L
     private var running = false
+    /** Frames still to draw in the Eye view after the last change (APP-13). */
+    private var stale = STALE_FRAMES
+    private fun touch() { stale = STALE_FRAMES }
 
     init {
         step("engine")
@@ -262,7 +280,7 @@ class TableRenderer(private val context: Context) {
             override fun onNativeWindowChanged(surface: Surface) {
                 swapChain?.let { engine.destroySwapChain(it) }
                 step("swap chain")
-                swapChain = engine.createSwapChain(surface)
+                swapChain = engine.createSwapChain(surface); touch()
                 surfaceView?.display?.let { displayHelper.attach(renderer, it) }
             }
             override fun onDetachedFromSurface() {
@@ -271,7 +289,7 @@ class TableRenderer(private val context: Context) {
                 swapChain = null
             }
             override fun onResized(w: Int, h: Int) {
-                width = maxOf(1, w); height = maxOf(1, h)
+                width = maxOf(1, w); height = maxOf(1, h); touch()
                 view.setViewport(Viewport(0, 0, width, height))
                 tableCam?.let { applyCamera(it) }
                 onResize?.invoke(width, height)
@@ -298,8 +316,13 @@ class TableRenderer(private val context: Context) {
             if (follow != null) tableCam?.let { applyCamera(it) }
             if (play == null) playFx = null
             if (glides.isNotEmpty() || play != null || tilted.isNotEmpty() || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty() || sprites.values.any { it.sheet != null }) tableCam?.let { faceCamera(it) }
+            val moving = follow != null || play != null || glides.isNotEmpty() || tilted.isNotEmpty() || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty()
+            val cutWas = cut
             updateCut(now / 1_000_000L)
-            if (renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame() }
+            // APP-13 phase 4: in the Eye view the picture stands still while you think, so a frame is drawn only when something changed (and a few
+            // after it, for the swap chain's buffers); the table view draws every frame as before. A held frame counts as on time in the fps.
+            if (moving || cut != cutWas) touch()
+            if ((eyeCam == null || stale > 0) && renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame(); if (stale > 0) stale-- }
             frames++
             if (fpsSince == 0L) fpsSince = now
             if (now - fpsSince >= 1_000_000_000L) { fps = frames * 1e9f / (now - fpsSince); frames = 0; fpsSince = now }
@@ -464,12 +487,13 @@ class TableRenderer(private val context: Context) {
     /** Puts every model that is on the table where it stands; models that left (or are out of action) are taken away. */
     fun setModels(models: List<ModelView>, activeId: Int?, b: Board): List<Standee> {
         if (sprites.isEmpty()) step("models")
+        touch()   // called after every composition: whatever changed on screen (the aimed area, a model) is drawn
         // the target of a shot that takes it Out of Action stays on the table until the shot has played (APP-30)
         val keep = (play?.motion as? tc.engine.sim.Motion.Strike)?.target
         val live = models.filter { (it.alive || it.id == keep) && it.pos.x >= 0 && b.inBounds(it.pos) }
         val ids = live.map { it.id }.toSet()
         for (id in sprites.keys.toList()) if (id !in ids) {
-            dropSprite(sprites.remove(id)!!)
+            dropSprite(sprites.remove(id)!!); faded.remove(id)
         }
         val newStandees = live.map { m -> tc.engine.play.TableSprites.standee(b, m) }
         val now = System.nanoTime()
@@ -500,7 +524,7 @@ class TableRenderer(private val context: Context) {
                 val g = EntityManager.get().create()
                 val gmi = ghostMat.createInstance()
                 gmi.setDepthFunc(TextureSampler.CompareFunction.LESS)
-                if (m.mine) gmi.setParameter("color", 0.35f, 0.62f, 1f, 0.55f) else gmi.setParameter("color", 1f, 0.36f, 0.3f, 0.55f)
+                ghostColour(gmi, m.mine, 1f)
                 RenderableManager.Builder(1).boundingBox(Box(0f, 0.5f, 0f, 0.6f, 0.6f, 0.6f))
                     .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, quadIb).material(0, gmi)
                     .priority(7).castShadows(false).receiveShadows(false).build(engine, g)
@@ -563,7 +587,7 @@ class TableRenderer(private val context: Context) {
     private fun showFrame(s: SheetSprite, row: Int, frame: Int, right: Boolean) {
         val k = (row.toLong() shl 20) or (frame.toLong() shl 1) or (if (right) 1L else 0L)
         if (k == s.uvKey) return
-        s.uvKey = k
+        s.uvKey = k; touch()
         val bmp = s.cut.bitmap; val a = s.cut.atlas
         val inset = 0.25f   // a quarter texel inside the frame, so a neighbour's edge never bleeds in
         var u0 = (frame * a.frameWidth + inset) / bmp.width; var u1 = ((frame + 1) * a.frameWidth - inset) / bmp.width
@@ -706,6 +730,7 @@ class TableRenderer(private val context: Context) {
     private var eyeHide: Int? = null
     fun setEye(e: tc.engine.play.EyeCamera?, hide: Int?) {
         val was = eyeCam != null
+        if (e != eyeCam) touch()
         eyeCam = e; eyeHide = if (e != null) hide else null
         if (was != (e != null)) view.setDepthOfFieldOptions(View.DepthOfFieldOptions().apply { enabled = e == null; cocScale = Dials.BLUR; maxForegroundCOC = Dials.MAX_BLUR_PX; maxBackgroundCOC = Dials.MAX_BLUR_PX })
         tableCam?.let { applyCamera(it); faceCamera(it) }
@@ -1073,6 +1098,8 @@ class TableRenderer(private val context: Context) {
         const val INCH = 0.0254
         /** How long a followed shot holds on its landing before the camera goes back (ms). */
         const val HOLD_MS = 700
+        /** How many frames the Eye view draws after a change before it rests (APP-13). */
+        const val STALE_FRAMES = 4
         /** APP-42: at most this many projectiles at once (a pooled entity each). */
         const val MAX_SHOTS = 24
         /** How long a standee glides to its new spot (ns). */

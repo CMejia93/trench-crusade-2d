@@ -5,6 +5,7 @@ import tc.engine.sim.Board
 import tc.engine.sim.Geometry
 import tc.engine.sim.Motion
 import tc.engine.sim.Pos
+import tc.engine.sim.ShotFlight
 import tc.engine.sim.SpecialFx
 import tc.engine.sim.Terrain
 import kotlin.math.cos
@@ -90,6 +91,19 @@ object Projectiles {
     /** The part of the animation at which the first shot of [s] leaves the muzzle; null when nothing flies. */
     fun launchAt(s: Motion.Strike, view: ViewState, board: Board, fxMs: Int, fxId: Int = 0): Float? =
         if (fxMs <= 0) null else strike(s, view, board, fxMs, fxId).minOfOrNull { it.launchMs }?.let { it.toFloat() / fxMs }
+
+    /**
+     * APP-13 (Amendment 2026-12-14): how long the camera that follows [flight] takes to reach the landing: the time left, [elapsedMs] into the
+     * animation, until the shell of the attack now playing lands, so the camera, the shell and the hit dice arrive together. At least
+     * [FOLLOW_MIN_MS], so a very short animation still reads. With no attack of that shot playing (it caught nobody), a fixed time.
+     */
+    fun followMs(flight: ShotFlight, motion: Motion?, view: ViewState, board: Board, fxMs: Int, fxId: Int, elapsedMs: Int): Int {
+        val s = (motion as? Motion.Strike)?.takeIf { it.actor == flight.shooter && it.landedAt == flight.landing && flight.landing != null }
+        val land = s?.let { strike(it, view, board, fxMs, fxId).maxOfOrNull { f -> f.landMs } }
+        if (land == null || land <= elapsedMs) return if (flight.arcing) 2200 else 1400
+        return max(FOLLOW_MIN_MS, land - elapsedMs)
+    }
+    const val FOLLOW_MIN_MS = 600
 
     private fun special(s: Motion.Special, view: ViewState, board: Board, fxMs: Int): List<Shot> {
         if (s.target < 0 || s.target == s.actor) return emptyList()
