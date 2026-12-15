@@ -32,6 +32,18 @@ class LoadoutTest {
         assertTrue(p(Rosters.bareKey(data, "praetor", listOf("musical-instrument", "pistol", "sword-axe"))).isNotEmpty())
         assertTrue(p(Rosters.bareKey(data, "praetor", listOf("musical-instrument", "pistol"))).isEmpty())
     }
+    /** SIM-21: the Troop Flag is printed LEADER, HELD (Rulebook p.41); a HELD item leaves a hand for one 1-Handed Weapon or a Shield (p.26). */
+    @Test fun troopFlagIsHeld() {
+        for (flag in listOf("troop-flag", "troop-flag-pride")) {
+            assertTrue("HELD" in data.rules.getValue(flag).tags, flag)
+            assertEquals(emptyList(), p(Rosters.bareKey(data, "praetor", listOf(flag, "pistol"))), flag)
+            assertEquals(emptyList(), p(Rosters.bareKey(data, "praetor", listOf(flag, "trench-shield"))), flag)
+            assertTrue(p(Rosters.bareKey(data, "praetor", listOf(flag, "ophidian-rifle"))).isNotEmpty(), flag)
+            assertTrue(p(Rosters.bareKey(data, "praetor", listOf(flag, "pistol", "sword-axe"))).isNotEmpty(), flag)
+            assertTrue(p(Rosters.bareKey(data, "praetor", listOf(flag, "pistol", "trench-shield"))).isNotEmpty(), flag)
+        }
+    }
+
     @Test fun warbandLimit() {
         assertEquals(3, Loadout.limitOf(data, "Court", "hellblade"))
         val counts = Loadout.kitCounts(data, mapOf(Rosters.bareKey(data, "hell-knight", listOf("hellblade")) to 3))

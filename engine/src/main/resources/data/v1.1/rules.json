@@ -344,6 +344,7 @@
    "tags": [
     "EQUIPMENT",
     "LEADER",
+    "HELD",
     "ARMOURY:NA",
     "ARMOURY:COURT",
     "LIMIT-COURT:1",
@@ -2810,6 +2811,7 @@
    "tags": [
     "EQUIPMENT",
     "LEADER",
+    "HELD",
     "VARIANT-ITEM:pride",
     "REQ:ELITE+desecrated-saint",
     "LIMIT:1"

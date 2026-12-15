@@ -146,7 +146,7 @@ def wpn(id, name, kind, cost, sin, who, tags, effects=(), hands=2, range=None, l
     weapon(id, name, kind, cost, t, effects, hands, range, limit, glory)
 
 # --- Pride
-gear("troop-flag-pride", "Troop Flag (Pride, 10 ducats)", 10, "ELITE+desecrated-saint", "pride", [], limit=1, unmodeled=True)
+gear("troop-flag-pride", "Troop Flag (Pride, 10 ducats)", 10, "ELITE+desecrated-saint", "pride", ["HELD"], limit=1, unmodeled=True)
 wpn("lightbringer-rifle", "Lightbringer Rifle", "RANGED", 40, "pride", "ELITE", ["CRITICAL"], [eff("CRIT_BONUS")], 2, 48, 1, unmodeled=True)
 gear("cloak-of-the-morningstar", "Cloak of the Morningstar (3 Glory)", 0, "ELITE+desecrated-saint", "pride", ["ARMOUR", "INNATE", "GLORY"], [eff("ARMOUR", 3, "DEFENDING")], glory=3, limit=1, unmodeled=True)
 gear("glorious-light", "Glorious Light", 20, "hell-knight+desecrated-saint", "pride", [], [eff("HIT_DICE", -1, "DEFENDING")], limit=2)

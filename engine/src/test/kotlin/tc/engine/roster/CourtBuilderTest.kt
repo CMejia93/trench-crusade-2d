@@ -77,7 +77,7 @@ class CourtBuilderTest {
 
     @Test fun `Troop Flag is limit 1 in the Court (p7) but not elsewhere`() {
         assertTrue(errs("praetor+troop-flag" to 1, "hell-knight+troop-flag" to 1).any { "limit 1" in it })
-        assertTrue(errs("praetor+troop-flag" to 1, "hell-knight" to 1).isEmpty())
+        assertTrue(errs("praetor+troop-flag+~pistol" to 1, "hell-knight" to 1).isEmpty())
         assertEquals(1, Loadout.limitOf(data, "Court", "troop-flag"))
         assertEquals(null, Loadout.limitOf(data, "New Antioch", "troop-flag"))
     }

@@ -33,7 +33,7 @@ class RosterTest {
         // a Sin's powers belong to that Sin's warband only
         assertTrue(errors(mapOf("praetor+blind-rage" to 1)).any { it.contains("belongs to the") && it.contains("Wrath") })
         assertTrue(errors(mapOf("praetor+blind-rage" to 1), variant = "pride").any { it.contains("another variant") })
-        assertEquals(emptyList(), errors(mapOf("praetor+light-of-samael+troop-flag-pride" to 1), variant = "pride"))
+        assertEquals(emptyList(), errors(mapOf("praetor+light-of-samael+troop-flag-pride+~pistol" to 1), variant = "pride"))
     }
 
     @Test

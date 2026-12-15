@@ -32,7 +32,7 @@ class CourtSinTest {
     }
 
     @Test fun `a legal warband of every Sin has no errors`() {
-        assertEquals(emptyList(), errs("pride", "praetor+light-of-samael+troop-flag-pride" to 1, "hell-knight" to 2, "yoke-fiend" to 2, "wretched" to 2, "desecrated-saint" to 1))
+        assertEquals(emptyList(), errs("pride", "praetor+light-of-samael+troop-flag-pride+~pistol" to 1, "hell-knight" to 2, "yoke-fiend" to 2, "wretched" to 2, "desecrated-saint" to 1))
         assertEquals(emptyList(), errs("greed", "praetor" to 1, "hell-knight+serpent-assault-gun" to 1, "yoke-fiend+reinforced-armour+shotgun" to 1, "wretched" to 1))
         assertEquals(emptyList(), errs("lust", "sorcerer+exquisite-pain" to 1, "wretched" to 4, "yoke-fiend" to 1, "desecrated-saint" to 1))
         assertEquals(emptyList(), errs("envy", "hell-knight+coveted-position" to 1, "hell-knight+jezzail" to 1, "yoke-fiend" to 2, "desecrated-saint" to 1, "wretched" to 1))
@@ -58,7 +58,7 @@ class CourtSinTest {
         assertTrue(errs("gluttony", "praetor" to 1, "pit-locust+eater-of-the-flesh+belly-of-the-beast" to 1).any { "allowed" in it }, "a Pit Locust has 1 power")
         assertTrue(errs(null, "praetor" to 1, "pit-locust+eater-of-the-flesh" to 1).isNotEmpty(), "Eater of the Flesh is for Gluttony")
         assertTrue(errs("lust", "sorcerer" to 1, "hell-knight+exquisite-pain" to 4).any { "limit 3" in it || "at most" in it })
-        assertTrue(errs("pride", "praetor+troop-flag-pride" to 1, "hell-knight+wounded-pride" to 1).isEmpty())
+        assertTrue(errs("pride", "praetor+troop-flag-pride+~pistol" to 1, "hell-knight+wounded-pride" to 1).isEmpty())
     }
 
     @Test fun `model limits and required models differ per Sin`() {

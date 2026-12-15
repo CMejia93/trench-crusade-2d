@@ -1502,11 +1502,11 @@
      "n": 1
     },
     {
-     "key": "hunter-left-hand-path+troop-flag-pride+~standard-armour",
+     "key": "hunter-left-hand-path+~standard-armour",
      "n": 1
     },
     {
-     "key": "hell-knight+slavemaster",
+     "key": "hell-knight+slavemaster+troop-flag-pride",
      "n": 1
     },
     {
@@ -5519,7 +5519,7 @@
    "style": "elite",
    "models": [
     {
-     "key": "drowned-chorister+leviathal-chorus+trench-shield",
+     "key": "drowned-chorister+leviathal-chorus+trench-shield+troop-flag",
      "n": 1
     },
     {
@@ -5543,7 +5543,7 @@
      "n": 1
     },
     {
-     "key": "heretic-raider+submachine-gun+sword-axe+troop-flag+unholy-relic",
+     "key": "heretic-raider+submachine-gun+sword-axe+unholy-relic",
      "n": 1
     }
    ],
