@@ -360,6 +360,24 @@ class HeuristicAi(val p: Personality) : Player {
                                 else -> 0.3
                             }
                         }
+                        // Voice of God: worth a little when a friend near the enemy can go before the enemy does
+                        "voice-of-god" -> if (t!!.side != m.side || g.act.taken == 0 || g.enemiesOf(t).none { g.within(t, it, 12) }) continue else chance(g, m, a) * 0.8
+                        "othismos" -> {
+                            // over a ledge, or against terrain close behind the enemy
+                            val dx = Integer.signum(t!!.pos.x - m.pos.x); val dy = Integer.signum(t.pos.y - m.pos.y)
+                            var p0 = t.pos; var v = 0.0
+                            for (k in 1..g.moveStat(m)) {
+                                val p1 = Pos(p0.x + dx, p0.y + dy)
+                                if (!g.board.inBounds(p1) || g.models.any { it.onTable && it !== m && it !== t && it.pos == p1 }) break
+                                if (!g.board.passable(p1) || g.board.heightAt(p1) > g.board.heightAt(p0) || g.falls(p0, p1)) { v = g.cost(t) * 0.1; break }
+                                p0 = p1
+                            }
+                            if (v == 0.0) continue else v * p.aggression
+                        }
+                        "detonate-charges" -> {
+                            val v = g.chargeVictims(g.hiddenCharges[a.cmd.toInt()].cells).sumOf { (if (it.side == m.side) -1.3 else 1.0) * (g.cost(it) * 0.15 + markerWorth(g, it)) }
+                            if (v < 3.0) continue else v * p.aggression
+                        }
                         "burst" -> {
                             val gain = g.detonateVictims(m).sumOf { (v, _) -> if (v.side == m.side) -attackValue(g, m, GUT_BURST, v) * 1.2 else attackValue(g, m, GUT_BURST, v) + markerWorth(g, v) } - g.cost(m) * 0.9
                             if (gain <= 0.0) continue

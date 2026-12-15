@@ -66,7 +66,8 @@ class RosterWarningsTest {
         assertTrue(w.any { it.startsWith("No LEADER") })
         assertTrue(w.none { it.contains("Batter") }, "the Arquebus melee profile is simulated now")
         assertTrue(w.any { it.contains("Arquebus") && it.contains("CUMBERSOME") }, "CUMBERSOME is still a general gap")
-        assertTrue(warnings(mapOf("observer" to 1)).any { it.contains("Voice of God") && it.contains("not simulated") }, "unmodelled rules of a Mercenary are listed")
+        assertTrue(warnings(mapOf("combat-biologist-sultanate" to 1)).any { it.contains("Vivisection") && it.contains("not simulated") }, "unmodelled rules of a Mercenary are listed")
+        assertTrue(warnings(mapOf("observer" to 1)).none { it.contains("Voice of God") && it.contains("not simulated") }, "the Observer is simulated since SIM-12")
         assertTrue(w.none { it.contains("Flying movement") })   // flying is simulated now
     }
 

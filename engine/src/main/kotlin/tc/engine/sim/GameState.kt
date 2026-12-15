@@ -104,8 +104,10 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     var inside = false
     /** The model this Sin Eater has devoured, if any. */
     var devoured: ModelState? = null
-    /** Alive and on the battlefield (not devoured). */
-    val onTable get() = alive && !inside
+    /** Secret Paths (Fida'i of Alamut p.17): off the table until it is Activated, from the second Turn on. */
+    var reserve = false
+    /** Alive and on the battlefield (not devoured, not on the Secret Paths). */
+    val onTable get() = alive && !inside && !reserve
 }
 
 /** What the active model has already done this activation. */
@@ -116,6 +118,8 @@ class ActivationFlags {
     var bloodFrenzy = false
     /** SIM-18: the player chose to keep the Blood Frenzy at this Activation's first chance; not asked again until the next Activation. */
     var frenzyDeclined = false
+    /** Temporal Slipstream (Bow of Alamut): the model the shot put Blood Markers on, until the attacker has chosen; -1 for none. */
+    var slipTo = -1
     /** Slashing Attack (Assassin's Dagger): a Melee Attack with it placed a Blood Marker this Activation, so a retreat draws no free strikes. */
     var slashed = false
     /** Brand of Moloch, Infanticide: the next Goetic Spell this Activation costs no Sin Markers (a variable cost is paid at its maximum). */
@@ -243,8 +247,15 @@ interface BloodChooser {
     fun leaveMine(g: GameState, hag: ModelState, at: Pos, foes: Int, friends: Int): Boolean = foes <= friends
     /** Sarcophagus Mine (Trench Ghosts): an enemy just finished a move within 3" of [bearer]; detonate now ([foes] enemy and [friends] friendly models would be hit)? The default: when it hits more enemies than friends. */
     fun sarcophagusTrigger(g: GameState, bearer: ModelState, foes: Int, friends: Int, what: String): Boolean = foes > friends
-    /** Faithful Followers (Mercenaries p.7): [m] was just Activated within 1" of the un-Activated Ammo Monk [monk]; Activate the Monk too? The default always does. */
-    fun faithfulFollowers(g: GameState, m: ModelState, monk: ModelState): Boolean = true
+    /**
+     * Faithful Followers (Mercenaries p.7): [m] was just Activated within 1" of the un-Activated Ammo Monk [monk]; Activate the Monk too? Or FIRETEAM (Rulebook
+     * p.26): [monk] is the other member of its Fireteam; Activate both at once? The default: always with a Monk, [autoTeam] for a Fireteam.
+     */
+    fun faithfulFollowers(g: GameState, m: ModelState, monk: ModelState): Boolean = "faithful-followers" in monk.def.abilities || g.autoTeam(m, monk)
+    /** SIM-12: a rule asks this side to pick one of [card]'s options (its index). The default takes the suggested one. */
+    fun choose(g: GameState, card: ChoiceCard): Int = card.suggested
+    /** SIM-12: a rule asks this side for a cell. The default takes the suggested one. */
+    fun chooseCell(g: GameState, card: CellCard): Pos = card.suggested
     /** Holy Diesel Engine, Advanced Design (Saint Methodius): +2 DICE on [m]'s Dash roll for 1 Blood Marker on it? The default: when the roll has no DICE of its own and [m] holds fewer than 2 Blood Markers. */
     fun advancedDesign(g: GameState, m: ModelState, dice: Int): Boolean = dice <= 0 && m.blood < 2
     /** Lying Knife, Mercurial Blade: which keyword of the target's Melee Weapons to add (an index into [options]; -1 for none). */
@@ -296,6 +307,11 @@ interface BloodChooser {
     /** Iscariot's Rope (Sloth): `m` is in peril between ACTIONS. Unsummon it (take it Out of Action)? The default decides by how badly it is hurt. */
     fun unsummon(g: GameState, m: ModelState): Boolean = g.autoUnsummon(m)
 }
+
+/** SIM-12: a question a rule asks a player, with a few answers to pick from; [suggested] is what the AI does. */
+data class ChoiceCard(val title: String, val text: String, val options: List<String>, val suggested: Int)
+/** SIM-12: a rule asks where something goes: one of [options], or [stay] (null: there is no declining). [m] is the model it is about. */
+data class CellCard(val m: ModelState, val title: String, val text: String, val options: List<Pos>, val suggested: Pos, val stay: Pos? = null, val stayText: String = "Leave it")
 
 /** Caches resolved dice for each attack situation; shared across games (thread-safe). */
 class OddsCache(val data: GameData) {
@@ -606,6 +622,7 @@ class GameState(
     fun autoCount(w: WeaponDef): Int = w.tags.firstOrNull { it.startsWith("AUTOMATIC") }?.substringAfter(' ')?.toIntOrNull() ?: 1
     fun blastRadius(w: WeaponDef): Int = w.tags.firstOrNull { it.startsWith("BLAST") }?.substringAfter(' ')?.toIntOrNull() ?: 0
     fun fireteamOf(m: ModelState): String? = m.def.abilities.firstNotNullOfOrNull { a -> data.rules[a]?.tags?.firstOrNull { it.startsWith("FIRETEAM:") }?.removePrefix("FIRETEAM:") }
+        ?: if (hasKit(m, "formula-enslaved-mind")) "MIND" else null      // Enslaved Mind (House of Wisdom p.23): the Homunculus and its partner
     /** Concentrated Attack (New Antioch p.6). A Mercenary does not benefit from rules for "models in a [Faction] Warband" (Mercenaries p.5); its hits still count for its partner. */
     fun concentrated(a: ModelState, t: ModelState): Boolean = "MERCENARY" !in a.def.keywords && fireteamOf(a)?.let { team ->
         // Sworn Brethren: only a New Antioch partner of the Mamluk Faris has Concentrated Attack (it is a New Antioch rule)
@@ -661,6 +678,13 @@ class GameState(
     /** Faithful Followers (Ammo Monk, Mercenaries p.7): the other model of a paired Activation, waiting with its own flags ([pairFlags]) while [active] acts. */
     var pairWaiting: ModelState? = null
     internal var pairFlags: ActivationFlags? = null
+    /** FIRETEAM (Rulebook p.26): the team whose simultaneous Activation is under way; null for none (a pair with an Ammo Monk is none). */
+    var jointTeam: String? = null
+    /** Voice of God (Observer, Mercenaries p.10): the model whose Activation begins next, whichever side it is on; -1 for none. */
+    internal var voiceNext = -1
+    /** Explosive Charges (Iron Wall p.20): the terrain pieces mined in secret, by side. */
+    class HiddenCharges(val side: Int, val cells: Set<Pos>)
+    val hiddenCharges = ArrayList<HiddenCharges>()
     /** Guidance (Blessed Flock): the model whose Success Rolls are Risky in this Activation, or -1. */
     internal var guidanceId = -1
     /** Whip of God (Castigator, Trench Pilgrims): D6s set aside per side, each +1 DICE on that side's next Morale Check. */

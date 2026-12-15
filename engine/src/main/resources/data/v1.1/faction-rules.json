@@ -670,8 +670,7 @@
     },
     {
      "name": "Art of Assassination",
-     "text": "Each Sultanate Assassin and Master Assassin can have one Art (never the same Art twice in the warband). Hallucinogen Disguise (20): an INFILTRATING Assassin must still deploy 8\" from enemies but ignores every other deployment restriction. Mirage of Time (15): attacks against it get -1 DICE. Secret Paths (10): starts off the table, and from Turn 2 enters at any edge more than 8\" from enemies. Thunderbolt of Alamut (20): +2\" Movement and +1 DICE to its Dash Risky Success Roll. (Hallucinogen Disguise, Mirage of Time and Thunderbolt are simulated; only Secret Paths is not.)",
-     "sim": false
+     "text": "Each Sultanate Assassin and Master Assassin can have one Art (never the same Art twice in the warband). Hallucinogen Disguise (20): an INFILTRATING Assassin must still deploy 8\" from enemies but ignores every other deployment restriction. Mirage of Time (15): attacks against it get -1 DICE. Secret Paths (10): starts off the table, and from Turn 2 enters at any edge more than 8\" from enemies. Thunderbolt of Alamut (20): +2\" Movement and +1 DICE to its Dash Risky Success Roll."
     },
     {
      "name": "Assassin Acolytes",
@@ -687,8 +686,7 @@
     },
     {
      "name": "Killing Squad",
-     "text": "The warband can include 1 Fireteam of any 2 models, both with the FIRETEAM Keyword at no cost.",
-     "sim": false
+     "text": "The warband can include 1 Fireteam of any 2 models, both with the FIRETEAM Keyword at no cost."
     },
     {
      "name": "Master Assassin",
@@ -722,8 +720,7 @@
     },
     {
      "name": "Secrets of the House of Wisdom",
-     "text": "Each Alchemist can have one Secret (never the same Secret twice). Medicine (15): no Medi-kit, but a School of Medicine ACTION that removes 2 BLOOD or 1 INFECTION MARKER, or stands up a friend within 1\". Cartography & Geometry (20): 2 models on 32mm bases or smaller become INFILTRATORS for the game. Secrets of Takwin (20): hits on the Alchemist within 1\" of its Homunculus can be applied to the Homunculus. Chemistry & Alchemy (25): sets up an Elemental Obstacle (2\"x6\", FIRE, GAS or SHRAPNEL dangerous ground) before the first Turn. Philosophy, Poetry and Theology (20): +1 DICE to the warband's Morale Checks while the Alchemist stands, ignores the Shaken Risky Success Roll rule, and the Alchemist has NEGATE FEAR (only NEGATE FEAR is simulated).",
-     "sim": false
+     "text": "Each Alchemist can have one Secret (never the same Secret twice). Medicine (15): no Medi-kit, but a School of Medicine ACTION that removes 2 BLOOD or 1 INFECTION MARKER, or stands up a friend within 1\". Cartography & Geometry (20): 2 models on 32mm bases or smaller become INFILTRATORS for the game. Secrets of Takwin (20): hits on the Alchemist within 1\" of its Homunculus can be applied to the Homunculus. Chemistry & Alchemy (25): sets up an Elemental Obstacle (2\"x6\", FIRE, GAS or SHRAPNEL dangerous ground) before the first Turn. Philosophy, Poetry and Theology (20): +1 DICE to the warband's Morale Checks while the Alchemist stands, ignores the Shaken Risky Success Roll rule, and the Alchemist has NEGATE FEAR."
     },
     {
      "name": "Takwin Homunculus",

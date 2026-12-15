@@ -64,9 +64,8 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
             "Target on a 40mm base or larger" to (if ((t?.def?.baseMm ?: 0) >= 40) -1 else 0))
         "hide", "fade" -> r(if (a.spell == "hide") "Hide ACTION" else "Fade ACTION", true, "enemies cannot choose this model as the target of a Ranged Attack or Charge until it moves, charges, retreats or shoots, or an enemy moves within 1.5\"", ends,
             if (a.spell == "hide") "Heretic Legions p.9 (Death Commando)" else "Heretic Naval Raiders p.23 (Abyssal Commando)", (if (a.spell == "hide") "Hide ACTION" else "Fade ACTION") to 1)
-        "burst" -> r("Burst ACTION", false, "every other model within 3\" in Line of Sight is hit (-1 INJURY DICE, GAS, INFECTION MARKERS); then this model is Out of Action", ends, "Black Grail p.13")
-        "detonate-infernal" -> r("Detonate ACTION", false, "the Infernal Mine explodes as an Infernal Bomb", ends, "Heretic Naval Raiders p.34")
-        "hegemons-will" -> r("Command Bereaved ACTION", false, "1 Infection Marker leaves an enemy and $tn carries out the Command", ends, "Dirge of the Lost Hegemon, Black Grail p.17")
+        "voice-of-god" -> r("Voice of God ACTION", true, "this Activation ends and $tn is Activated next", ends, "Mercenaries p.10")
+        "combat-deployment" -> r("Combat Deployment ACTION", true, "the Anqa Guard is set up within 1\"", ends, "Sultanate p.20 (Anqa Guard)", "Combat Deployment ACTION" to 2)
         "puppet-master" -> r("Puppet Master ACTION", true, "you may move $tn up to D6\" in a straight line (enemies it leaves make free strikes)", ends, "Heretic Legions p.8, Heretic Naval Raiders p.22")
         "price-of-greed" -> r("Price of Greed ACTION", true, "an Injury Roll for $tn (+1 INJURY DICE on a Critical Success, and +1 per -1 INJURY MODIFIER it has)", ends, "Heretic Legions (Knights of Avarice)")
         "fortify" -> r("Fortify ACTION", true, "this model has COVER until it moves", ends, "Sultanate p.14, Prussia p.29")

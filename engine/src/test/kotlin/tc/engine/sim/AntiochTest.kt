@@ -223,6 +223,7 @@ class AntiochTest {
         val g = game(Triple(0, "yeoman+fireteam-a", p(5, 2)), Triple(0, "yeoman+fireteam-a", p(5, 3)), Triple(1, "yeoman", p(9, 2)))
         val t = g.models[2]
         assertEquals(6, g.bloodbathCost(t, g.models[1]))
+        g.jointTeam = "A"      // a simultaneous Activation of the Fireteam (p.6: "earlier in the same joint Activation")
         g.apply(Action.Shoot(2, "bolt-action-rifle-yeoman"), ScriptedRng(listOf(4, 4) + ones()))
         assertTrue(g.concentrated(g.models[1], t))
         assertFalse(g.concentrated(g.models[0], t))

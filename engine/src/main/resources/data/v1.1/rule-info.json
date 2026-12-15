@@ -527,11 +527,11 @@
   },
   "eye-of-god": {
    "name": "Eye of God",
-   "text": "Failed Success Rolls and Risky Success Rolls of an Observer can be re-rolled; if any re-rolled die shows a 1, the roll is a Failure, the Observer goes Down and its Activation ends. Not simulated."
+   "text": "Failed Success Rolls and Risky Success Rolls of an Observer can be re-rolled; if any re-rolled die shows a 1, the roll is a Failure, the Observer goes Down and its Activation ends."
   },
   "voice-of-god": {
    "name": "Voice of God ACTION",
-   "text": "A Risky Success Roll for the Observer; on a Success it ends the Observer's Activation and begins that of any model on the table (friend or foe) that has not Activated this Turn. Not simulated."
+   "text": "A Risky Success Roll for the Observer; on a Success it ends the Observer's Activation and begins that of any model on the table (friend or foe) that has not Activated this Turn."
   },
   "rapid-redeployment": {
    "name": "Rapid Redeployment",
@@ -1003,7 +1003,11 @@
   },
   "sworn-brethren": {
    "name": "Sworn Brethren (Fireteam)",
-   "text": "Mamluk Faris (Mercenaries p.9): when recruited it may form a FIRETEAM with 1 other ELITE model of the warband, on top of the warband's other Fireteams. Both gain the FIRETEAM Keyword. With a New Antioch model only that model can use Concentrated Attack; in other warbands the Fireteam has no rule of its own."
+   "text": "Mamluk Faris (Mercenaries p.9): when recruited it may form a FIRETEAM with 1 other ELITE model of the warband, on top of the warband's other Fireteams. Both gain the FIRETEAM Keyword. With a New Antioch model only that model can use Concentrated Attack; in other warbands the two models can only be Activated simultaneously."
+  },
+  "enslaved-partner": {
+   "name": "Enslaved Mind (Fireteam)",
+   "text": "House of Wisdom (p.23): this model forms a FIRETEAM with the Takwin Homunculus that has the Enslaved Mind Formula. The two can be Activated simultaneously (Rulebook p.26): they take their ACTIONS in any order, and if the Activation of one ends, so does the other's."
   },
   "blood-markers": {
    "name": "Blood Markers",

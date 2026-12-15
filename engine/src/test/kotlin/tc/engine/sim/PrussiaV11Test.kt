@@ -158,6 +158,7 @@ class PrussiaV11Test {
         val g = game(Triple(0, "shock-trooper+fireteam-c", p(5, 2)), Triple(0, "yeoman+fireteam-c", p(5, 3)), Triple(1, "yeoman", p(9, 2)))
         val t = g.models[2]
         assertEquals(6, g.bloodbathCost(t, g.models[1]))
+        g.jointTeam = "C"
         g.apply(Action.Shoot(2, "shotgun"), ScriptedRng(listOf(4, 4) + List(80) { 1 }))
         assertTrue(g.concentrated(g.models[1], t))
         assertEquals(3, g.bloodbathCost(t, g.models[1]))

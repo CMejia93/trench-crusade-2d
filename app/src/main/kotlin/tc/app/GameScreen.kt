@@ -219,7 +219,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         }
         tapNote = ""
         if (prompt is Prompt.SpendOnInjury) { InjuryDraft.extra = 0; InjuryDraft.bloodbath = false }
-        if (prompt is Prompt.PickAction || prompt is Prompt.PickModel || prompt is Prompt.Deploy || prompt is Prompt.DeployAltar || prompt is Prompt.ChargeWrap || prompt is Prompt.PaySin || prompt is Prompt.GoFirst || prompt is Prompt.StrayShot || prompt is Prompt.SoundRetreat || prompt is Prompt.EvadeWhere || prompt is Prompt.PuppetMove || prompt is Prompt.SarcophagusMine || prompt is Prompt.SelfSacrifice || prompt is Prompt.LeaveMine) tab = 0
+        if (prompt is Prompt.PickAction || prompt is Prompt.PickModel || prompt is Prompt.Deploy || prompt is Prompt.DeployAltar || prompt is Prompt.ChargeWrap || prompt is Prompt.PaySin || prompt is Prompt.GoFirst || prompt is Prompt.StrayShot || prompt is Prompt.SoundRetreat || prompt is Prompt.EvadeWhere || prompt is Prompt.PuppetMove || prompt is Prompt.SarcophagusMine || prompt is Prompt.SelfSacrifice || prompt is Prompt.LeaveMine || prompt is Prompt.Choose || prompt is Prompt.ChooseCell) tab = 0
     }
 
     // the ghost base stays only while its move waits for confirmation
@@ -404,6 +404,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             }
             is Prompt.DeployAltar -> if (p in cur.anchors) s.deployAltar(p) else tapNote = "Tap a highlighted cell: the top-left cell of the Altar"
             is Prompt.PuppetMove -> if (p in cur.options) s.puppetMove(p) else tapNote = "Tap a highlighted cell, or leave the model where it is"
+            is Prompt.ChooseCell -> if (p in cur.card.options) s.chooseCell(p) else tapNote = "Tap a highlighted cell, or use a button in the panel"
             is Prompt.EvadeWhere -> if (p in cur.options) s.evadeTo(p) else tapNote = "Tap a highlighted cell, or use the suggested one"
             is Prompt.ChargeWrap -> {
                 val o = cur.options.firstOrNull { it.to == p }
@@ -425,6 +426,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         is Prompt.ChargeWrap -> prompt.options.associate { it.to to Overlay.MOVE }
         is Prompt.DeployAltar -> prompt.anchors.associateWith { Overlay.DEPLOY }
         is Prompt.PuppetMove -> prompt.options.associateWith { Overlay.MOVE } + (if (prompt.suggested in prompt.options) mapOf(prompt.suggested to Overlay.PICKED) else emptyMap())
+        is Prompt.ChooseCell -> prompt.card.options.associateWith { Overlay.MOVE } + (if (prompt.card.suggested in prompt.card.options) mapOf(prompt.card.suggested to Overlay.PICKED) else emptyMap())
         is Prompt.EvadeWhere -> prompt.options.associateWith { Overlay.MOVE } + mapOf(prompt.suggested to Overlay.PICKED)
         is Prompt.StrayShot -> prompt.options.associate { it.pos to Overlay.CANDIDATE }
         is Prompt.PaySin -> prompt.holders.associate { it.pos to (if ((sinPick[it.id] ?: 0) > 0) Overlay.PICKED else Overlay.CANDIDATE) }

@@ -39,6 +39,8 @@ fun GameState.startTurn(rng: Rng) {
     }
     morpheanBar = -1; morpheanBarSide = -1
     models.forEach { it.activated = false; it.deferred = false; it.chargedThisTurn = false; it.meleeKillsThisTurn = 0; it.avoidId = -1; it.lured = null; it.teamHits.clear() }
+    jointTeam = null; voiceNext = -1
+    if (turn == 1) elementalObstacles()
     pettyNobleSin()
     favourOfTheLord()
     forcedNext = -1
@@ -63,7 +65,9 @@ fun GameState.startTurn(rng: Rng) {
     if (goSecond) note("  Side ${'A' + initiative} lets side ${'A' + firstSide} make the first Activation")
 }
 fun GameState.candidates(side: Int): List<ModelState> {
-    var all = models.filter { it.side == side && it.alive && !it.activated }
+    // Voice of God: the model it picked is Activated now
+    if (voiceNext >= 0) models[voiceNext].let { v -> if (v.side == side && v.alive && !v.activated) return listOf(v) }
+    var all = models.filter { it.side == side && it.alive && !it.activated && (!it.reserve || (turn > 1 && pathCells(it).isNotEmpty())) }
     // Entropy's Arrow: once every other friendly model has Activated, the casters Activate again, whichever the player chooses.
     if (all.isEmpty()) all = models.filter { it.side == side && it.alive && it.deferred }
     // Morphean Mind: the model the opponent chose cannot be the first one this side Activates.
@@ -76,6 +80,7 @@ fun GameState.candidates(side: Int): List<ModelState> {
 }
 /** Which side activates next, or null when everyone has gone. */
 fun GameState.sideToAct(): Int? {
+    if (voiceNext >= 0) models[voiceNext].let { v -> if (v.alive && !v.activated && !v.reserve) return v.side else voiceNext = -1 }
     val has = { s: Int -> candidates(s).isNotEmpty() }
     val next = when {
         lastSide == -1 -> if (has(firstSide)) firstSide else 1 - firstSide
@@ -132,6 +137,8 @@ fun GameState.markerLock(t: ModelState): String? = when {
 fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     require(m.alive && (!m.activated || m.deferred)) { "model cannot activate" }
     m.deferred = false
+    voiceNext = -1
+    if (m.reserve) enterByPath(m)
     if (m.sacrament != null) m.sacramentLive = true
     // The Infection Spreads (Black Grail compendium p.6): a model Activating with Infection Markers gains 1 more before anything else
     if (m.infection > 0 && m.infection < 6) { m.infection++; note("The infection spreads: ${name(m)} gains an Infection Marker (${m.infection})") }
@@ -200,7 +207,7 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     // Activating a model that is standing in Dangerous terrain needs a Risky Success Roll.
     if (rng != null && dangerousTo(m.pos, m) && !riskySuccess(m, rng, 0, "RISKY TERRAIN")) {
         note("  ${name(m)} fails a Risky roll in Dangerous terrain")
-        applyHazardInjury(m, 0, rng, "is injured", fire = board.ablaze(m.pos))
+        terrainInjury(m, m.pos, rng)
         endAct(EndReason.RISKY_FAILED, "RISKY TERRAIN")
     }
     note("> ${name(m)} activates at ${m.pos.x},${m.pos.y} (Move ${m.def.move}\"${if (act.standingUp) ", standing up${if ("relentless" in m.def.abilities) "" else ": half movement"}" else ""})")
@@ -313,27 +320,45 @@ const val FAITHFUL_SWITCH = "faithful-switch"
  * The Monk that could join [m]'s Activation, or null.
  */
 fun GameState.followerFor(m: ModelState): ModelState? =
-    if (pairWaiting != null || "faithful-followers" in m.def.abilities) null
+    if (pairWaiting != null || jointTeam != null || act.ended || "faithful-followers" in m.def.abilities) null
     else models.firstOrNull { it !== m && it.side == m.side && it.alive && it.onTable && !it.activated && "faithful-followers" in it.def.abilities && near(it, m) }
+        // FIRETEAM (Rulebook p.26): "You can Activate friendly models that are part of the same Fireteam simultaneously"
+        ?: fireteamOf(m)?.let { team -> models.firstOrNull { it !== m && it.side == m.side && it.alive && it.onTable && !it.activated && fireteamOf(it) == team } }
+
+/**
+ * Whether the AI Activates a Fireteam at once: both stand with an enemy within 18", and neither carries a RELOAD weapon (its shot would end both Activations).
+ */
+fun GameState.autoTeam(m: ModelState, w: ModelState): Boolean = listOf(m, w).all { x ->
+    x.status == Status.ACTIVE && enemiesOf(x).any { it.onTable && within(x, it, 18) } && data.weaponsOf(x.def).none { "RELOAD" in it.tags } }
+private fun GameState.pairRule() = if (jointTeam != null) "Fireteam" else "Faithful Followers"
 /** Starts the paired Activation: the Monk acts first (so a Sacrament can serve the friend in this very Activation); [m] waits with its own flags. */
 fun GameState.beginPair(m: ModelState, monk: ModelState, rng: Rng?) {
-    note("Faithful Followers: ${name(monk)} is Activated together with ${name(m)}")
+    val team = if ("faithful-followers" in monk.def.abilities) null else fireteamOf(m)
+    jointTeam = team
+    if (team != null) models.forEach { it.teamHits.clear() }
+    note("${pairRule()}: ${name(monk)} is Activated together with ${name(m)}")
     pairWaiting = m; pairFlags = act
     beginActivation(monk, rng)
+    if (team != null && !act.ended) switchPair()      // the model the player Activated acts first
 }
 /** Switches to the waiting model of a paired Activation. */
 fun GameState.switchPair() {
     val w = pairWaiting ?: return; val f = pairFlags ?: return
     pairWaiting = active; pairFlags = act; active = w; act = f
-    note("  Faithful Followers: switch to ${name(w)}")
+    note("  ${pairRule()}: switch to ${name(w)}")
 }
 /** After one half of a paired Activation ended ([endActivation] ran for it): the other carries on, unless it is gone or its Activation has ended too. */
 fun GameState.resumePair(): Boolean {
-    val w = pairWaiting ?: return false; val f = pairFlags ?: return false
+    val w = pairWaiting ?: run { jointTeam = null; return false }
+    val f = pairFlags ?: return false
     pairWaiting = null; pairFlags = null
-    if (over || !w.alive || f.ended) return false
+    if (over || !w.alive || f.ended) { jointTeam = null; return false }
     active = w; act = f
-    note("  Faithful Followers: ${name(w)} carries on with its Activation")
+    // FIRETEAM: "if the Activation of either member of the Fireteam ends during a simultaneous Activation, it immediately ends for the other model too". A
+    // player who ends one half, or has no ACTIONS left with it, could as well have switched first, so then the other one carries on.
+    if (jointTeam != null && lastEnd?.reason !in setOf(EndReason.CHOSEN, EndReason.NO_ACTIONS_LEFT, EndReason.ACTION_LIMIT)) {
+        endAct(EndReason.RULE, "Fireteam"); note("  Fireteam: the Activation of ${name(w)} ends too")
+    } else note("  ${pairRule()}: ${name(w)} carries on with its Activation")
     return true
 }
 
@@ -362,6 +387,8 @@ fun GameState.legalActions(): List<Action> {
     val reachable = if (!held && !act.heavyShot && mb > 0) moveCellsH(m, mb) else emptySet()
     if (db > 0 && !act.heavyShot && !isEngaged && !act.ended && !noDash(m)) dashCells(m, db / Geometry.UNIT, if (db == mb) reachable else moveCellsH(m, db)).forEach { out += Action.Dash(it) }
     if (!held && !act.heavyShot) reachable.forEach { out += Action.Move(it) }
+    // Slashing Attack (Assassin's Dagger, Sultanate p.8): once it has drawn blood, a Dash ACTION may retreat
+    if (slashDash(m) && db > 0 && !act.heavyShot && isEngaged && !act.ended && !noDash(m)) retreatCellsH(m, db).forEach { out += Action.Retreat(it) }
     if (!act.movedOrCharged && !act.heavyShot) {
         if (!held) {
             if (!act.shotNonAssault) for (e in enemies.filter { sees(m, it) && within(m, it, 12) && !it.hidden }) {
@@ -542,7 +569,13 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
             }
         }
         is Action.Charge -> doCharge(m, model(a.targetId), a.dive, rng, a.second)
-        is Action.Retreat -> {
+        is Action.Retreat -> if (slashDash(m)) {
+            act.dashed = true
+            if (riskySuccess(m, rng, dashDice(m) + agile(m) + lopingDash(m), "RISKY DASH")) {
+                note("  Slashing Attack: ${name(m)} dashes out of the fight")
+                doRetreat(m, a.to, rng)
+            } else { note("${name(m)} fails the Risky roll to Dash: activation over"); endAct(EndReason.RISKY_FAILED, "RISKY DASH") }
+        } else {
             doRetreat(m, a.to, rng)
             // MOVE-2: a Retreat put down on an exact ¼" point of its cell
             if (a.at != null && m.pos == a.to && m.status == Status.ACTIVE && retreatPointOk(m, a.at)) m.at = a.at
@@ -564,6 +597,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
         is Action.Cast -> doCast(m, a, rng)
     }
     acediaActive = false
+    if (act.slipTo >= 0) { val t = model(act.slipTo); act.slipTo = -1; if (!over && m.status == Status.ACTIVE && t.alive && t.onTable) slipstream(m, t) }
     if (m.lured != null && (a is Action.Move || a is Action.Retreat || a is Action.Charge)) { m.avoidId = m.lured!!.id; m.lured = null }
     // Inspiring Relic: the bearer does not end its activation after a failed Risky Success Roll
     if (riskyFailed && !wasEnded && act.ended && m.status == Status.ACTIVE && data.gearOf(m.def).any { "INSPIRING RELIC" in it.tags }) { act.ended = false; act.endReason = null; act.endDetail = null; note("  ${name(m)}'s Inspiring Relic: the activation does not end") }

@@ -696,7 +696,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
 }
 
 /** Falling 3" or more: an Injury Roll with +1 INJURY DICE for every 3" (none for FLYING models, which never fall). */
-private fun GameState.fallInjury(m: ModelState, inches: Int, rng: Rng) {
+internal fun GameState.fallInjury(m: ModelState, inches: Int, rng: Rng) {
     if (inches < 3) return
     if (levitates(m)) { note("  ${levitateName(m)}: ${name(m)} takes no Injury Roll for the fall"); return }
     applyHazardInjury(m, inches / 3, rng, "falls $inches\"")
@@ -726,7 +726,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
         m.pos = cells.last(); trail += cells
         if (dangerousTo(m.pos, m) && !wasDanger && !riskySuccess(m, rng, 0, "RISKY WIRE")) {
             note("  ${name(m)} fails a Risky roll in Dangerous terrain")
-            applyHazardInjury(m, 0, rng, "is injured", fire = board.ablaze(m.pos))
+            terrainInjury(m, m.pos, rng)
             endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
         }
         if (mines.isNotEmpty()) checkMines(m, rng)
@@ -752,7 +752,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
             rolledDanger = true
             if (!riskySuccess(m, rng, 0, "RISKY WIRE")) {
                 note("  ${name(m)} fails a Risky roll in Dangerous terrain")
-                applyHazardInjury(m, 0, rng, "is injured", fire = board.ablaze(m.pos))
+                terrainInjury(m, m.pos, rng)
                 endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
             }
         }
@@ -869,7 +869,7 @@ internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: St
             val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
             val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
             emit("DANGEROUS TERRAIN - ${t.def.name}", t, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "INJURED", if (ok) Tone.GOOD else Tone.BAD)
-            if (!ok) { applyHazardInjury(t, 0, rng, "is injured", fire = board.ablaze(c)); break }
+            if (!ok) { terrainInjury(t, c, rng); break }
         }
         if (falls(from, c)) { fallInjury(t, drop(from, c), rng); break }
     }

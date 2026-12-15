@@ -73,7 +73,7 @@ internal fun GameState.riskySuccess(m: ModelState, rng: Rng, dice: Int = 0, why:
     }
     var dice = testDice(m, dice, true, why)
     dice = blessRoll(m, dice, true, why)
-    val rolled = SuccessRoll.rollDetailed(dice, rng)
+    val rolled = eyeOfGod(m, why, dice, SuccessRoll.rollDetailed(dice, rng), true, rng)
     val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
     if (!ok) riskyFailed = true
     val testLabel = when (why) { "AIM" -> "RISKY AIM"; "TREAT" -> "RISKY TREAT"; "GOD IS WITH US!" -> "RISKY PRAYER"; "FORTIFY" -> "RISKY FORTIFY"; "RISKY DASH", "RISKY CLIMB", "RISKY WIRE", "CHARGE OF HATRED", "DIVING CHARGE" -> why; else -> null }
@@ -81,6 +81,27 @@ internal fun GameState.riskySuccess(m: ModelState, rng: Rng, dice: Int = 0, why:
         testLabel?.let { l -> { explainTest(m, l) } })
     if (ok && m.id == active?.id && ++m.riskySuccesses >= 2) deed(m.side, "Risk It All")
     return ok
+}
+
+/**
+ * Eye of God (Observer, Mercenaries p.10): a failed Success Roll may be re-rolled; if any re-rolled die shows a 1 the roll is a Failure, the Observer is
+ * taken Down and its Activation ends. Returns the roll that counts.
+ */
+internal fun GameState.eyeOfGod(m: ModelState, what: String, dice: Int, first: tc.engine.dice.Pool.Rolled, risky: Boolean, rng: Rng): tc.engine.dice.Pool.Rolled {
+    if ("eye-of-god" !in m.def.abilities || !m.alive || SuccessRoll.classify(first.sum) != RollResult.FAILURE) return first
+    val n = SuccessRoll.BASE + Math.abs(dice)
+    val one = ((1 - Math.pow(5.0 / 6, n.toDouble())) * 100).toInt()
+    val card = ChoiceCard("Eye of God", "$what failed (${first.dice.joinToString(" ")}). Re-roll all $n dice? If any of them shows a 1 ($one%), the roll fails, the Observer is taken Down and its Activation ends.",
+        listOf("Re-roll", "Keep the failure"), if (risky || n == 2 || (n == 3 && dice > 0)) 0 else 1)
+    if ((choosers[m.side]?.choose(this, card) ?: card.suggested) != 0) return first
+    val again = SuccessRoll.rollDetailed(dice, rng)
+    note("  Eye of God: ${name(m)} re-rolls ${first.dice.joinToString(" ")} and gets ${again.dice.joinToString(" ")}")
+    rollNote("Eye of God: re-rolled a ${first.sum}", m.def.name, null)
+    if (again.dice.none { it == 1 }) return again
+    note("  a 1: the roll fails and ${name(m)} is taken Down")
+    if (m.status == Status.ACTIVE) placeDown(m)
+    if (m.id == active?.id) endAct(EndReason.TAKEN_DOWN)
+    return tc.engine.dice.Pool.Rolled(again.dice, again.kept, again.sum.coerceIn(3, 6))
 }
 
 // ---------- elemental protection and terrain hazards (Injuries that do not come from an attack) ----------
@@ -93,6 +114,13 @@ fun GameState.elementalGuard(t: ModelState, fire: Boolean, gas: Boolean): List<P
     if ((fire || gas) && gear.any { "PROTECTION FROM HARM" in it.tags }) add("Alchemist Armour (Protection From Harm)" to -1)
     if (fire && gear.any { it.id == "fire-shield" }) add("Fire Shield (Flame Repellent)" to -1)
     if ((fire || gas) && gear.any { it.id == "formula-elemental-resistance" }) add("Elemental Resistance (Alchemical Formula)" to -1)
+}
+
+/** The Injury Roll of DANGEROUS TERRAIN at [c]; on an Elemental Obstacle of GAS or SHRAPNEL (Chemistry & Alchemy) the Keyword adds its Blood Marker, as FIRE does. */
+internal fun GameState.terrainInjury(t: ModelState, c: Pos, rng: Rng) {
+    val kw = board.elements[c]
+    applyHazardInjury(t, 0, rng, "is injured", fire = board.ablaze(c))
+    if (kw != null && kw != "FIRE" && t.alive && !negates(t, kw)) { addBlood(t, 1); note("  $kw: +1 Blood Marker on ${name(t)}") }
 }
 
 /** Applies an Injury Table result that did not come from an attack (falls, Dangerous terrain). */

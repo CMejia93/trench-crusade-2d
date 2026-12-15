@@ -355,6 +355,10 @@ sealed interface Prompt {
      * Activate the Monk with it? Answer with [InteractiveSession.faithfulFollowers].
      */
     data class FaithfulFollowers(val model: ModelState, val monk: ModelState) : Prompt
+    /** SIM-12: a rule asks you to pick one of [card]'s options. Answer with [InteractiveSession.choose] (the index). */
+    data class Choose(val card: tc.engine.sim.ChoiceCard) : Prompt
+    /** SIM-12: a rule asks where something goes. Answer with [InteractiveSession.chooseCell]: one of the card's cells, or its `stay`. */
+    data class ChooseCell(val card: tc.engine.sim.CellCard) : Prompt
     /**
      * [attacker] attacks your [target] and holds Blood Markers: spend 0..[maxMarkers] of them for -1 DICE each on its Success Roll to hit. [incoming] is what
      * is happening and the chances with 0, 1, 2... spent, from the same resolver and odds as the attacker's preview (its `explain` is the full calculation).
@@ -569,6 +573,8 @@ class InteractiveSession(
                     }
                     override fun place(carrier: ModelState, anchors: Set<Pos>): Pos =
                         ask(Prompt.DeployAltar(carrier, anchors)) { it is Pos && it in anchors } as Pos
+                    override fun choose(card: tc.engine.sim.ChoiceCard): Int = ask(Prompt.Choose(card)) { it is Int && it in card.options.indices } as Int
+                    override fun chooseCell(card: tc.engine.sim.CellCard): Pos = ask(Prompt.ChooseCell(card)) { it is Pos && (it in card.options || it == card.stay) } as Pos
                     override fun rapidRedeploy(side: Int): Boolean = ask(Prompt.RapidRedeploy(side)) { it is Boolean } as Boolean
                     override fun redeploy(remaining: List<ModelState>): DeployChoice {
                         val zones = remaining.associate { it.id to Deployment.redeployCells(state, it) }
@@ -656,7 +662,11 @@ class InteractiveSession(
     fun leaveMine(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.SarcophagusMine]. */
     fun triggerMine(yes: Boolean) = answer(yes)
-    /** Answers a [Prompt.FaithfulFollowers]: true Activates the Ammo Monk too. */
+    /** Answers a [Prompt.Choose]. */
+    fun choose(i: Int) = answer(i)
+    /** Answers a [Prompt.ChooseCell]. */
+    fun chooseCell(p: Pos) = answer(p)
+    /** Answers a [Prompt.FaithfulFollowers]: true Activates the Ammo Monk (or the other member of the Fireteam) too. */
     fun faithfulFollowers(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.BloodFrenzy]: true invokes it now, false keeps it for later. */
     fun bloodFrenzy(yes: Boolean) = answer(yes)
@@ -1030,7 +1040,8 @@ class InteractiveSession(
             rolls = synchronized(rollLog) { rollLog.takeLast(30).toList() }, rollsSettled = rollsSettled,
             flights = synchronized(flightLog) { flightLog.takeLast(5).toList() },
             pairId = g.pairWaiting?.takeIf { it.alive && g.pairFlags?.ended == false }?.id,
-            mineMarks = g.infernalMarks.map { it.pos to (g.model(it.owner).side == humanSide) },
+            mineMarks = g.infernalMarks.map { it.pos to (g.model(it.owner).side == humanSide) } +
+                g.hiddenCharges.filter { it.side == humanSide }.map { h -> h.cells.minWith(compareBy({ it.y }, { it.x })) to true },      // SIM-12: only the side that planted them knows
             coverMarks = g.active?.let { a -> if (a.alive && a.pos.x >= 0) coverAgainst(g, a) else null } ?: emptyMap(),
             history = synchronized(historyLog) { historyLog.toList() },
         )
@@ -1229,8 +1240,18 @@ class InteractiveSession(
             return ask(Prompt.SarcophagusMine(bearer, foes, friends, auto, what)) { it is Boolean } as Boolean
         }
 
+        override fun choose(g: GameState, card: tc.engine.sim.ChoiceCard): Int {
+            if (!blessingPrompts) return card.suggested
+            return ask(Prompt.Choose(card)) { it is Int && it in card.options.indices } as Int
+        }
+
+        override fun chooseCell(g: GameState, card: tc.engine.sim.CellCard): Pos {
+            if (!blessingPrompts) return card.suggested
+            return ask(Prompt.ChooseCell(card)) { it is Pos && (it in card.options || it == card.stay) } as Pos
+        }
+
         override fun faithfulFollowers(g: GameState, m: ModelState, monk: ModelState): Boolean {
-            if (!blessingPrompts) return true
+            if (!blessingPrompts) return super.faithfulFollowers(g, m, monk)
             return ask(Prompt.FaithfulFollowers(m, monk)) { it is Boolean } as Boolean
         }
 

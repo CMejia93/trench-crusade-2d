@@ -29,7 +29,7 @@ class Game(val state: GameState, private val ais: Array<out Player>) {
                 val m = ai.pickModel(state, state.candidates(side), rng)
                 state.beginActivation(m, rng)
                 // Faithful Followers: the Ammo Monk next to it may be Activated with it (two Activations taken together, each ending on its own)
-                state.followerFor(m)?.let { monk -> if (state.choosers[side]?.faithfulFollowers(state, m, monk) != false) state.beginPair(m, monk, rng) }
+                state.followerFor(m)?.let { monk -> if (state.choosers[side]?.faithfulFollowers(state, m, monk) ?: ("faithful-followers" in monk.def.abilities || state.autoTeam(m, monk))) state.beginPair(m, monk, rng) }
                 do {
                     var guard = 0
                     while (!state.over && state.active != null && guard++ < ActivationEnd.ACTION_LIMIT) {

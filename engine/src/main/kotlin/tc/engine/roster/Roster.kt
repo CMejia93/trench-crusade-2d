@@ -710,6 +710,21 @@ object Rosters {
             if (sworn.size > 2) err("Sworn Brethren: the Fireteam is the Mamluk Faris and 1 other model (it has ${sworn.size})")
             else if (sworn.size == 1) warn("Sworn Brethren: pick the ELITE model that forms the Fireteam with the Mamluk Faris")
         }
+        if (faction == "Sultanate") {
+            // Killing Squad (Fida'i of Alamut p.17): 1 Fireteam of any 2 models. Enslaved Mind (House of Wisdom p.23): the Homunculus and 1 other model.
+            val squad = entries.count { "fireteam-a" in it.abilities }
+            if (squad > 0 && r.variant != "fidai") err("Fireteams: only the Fida'i of Alamut have a Killing Squad")
+            else if (squad > 2) err("Killing Squad: the Fireteam has $squad models (a Fireteam is exactly two)")
+            else if (squad == 1) warn("Killing Squad: the Fireteam has only one model")
+            if (entries.any { "fireteam-b" in it.abilities || "fireteam-c" in it.abilities }) err("Killing Squad: the warband can have only 1 Fireteam (A)")
+            val minds = entries.count { "formula-enslaved-mind" in it.gear || "formula-enslaved-mind" in it.abilities }
+            val bound = entries.count { "enslaved-partner" in it.abilities }
+            if (minds > 1) err("Enslaved Mind: only 1 Takwin Homunculus can have it (you have $minds)")
+            if (bound > 0 && minds == 0) err("Enslaved Mind: no Takwin Homunculus has the Formula")
+            else if (bound > 1) err("Enslaved Mind: the Homunculus forms a Fireteam with 1 other model (you picked $bound)")
+            else if (minds == 1 && bound == 0) warn("Enslaved Mind: pick the model that forms the Fireteam with the Homunculus")
+            if (entries.any { "enslaved-partner" in it.abilities && ("formula-enslaved-mind" in it.gear || "fireteam-a" in it.abilities) }) err("Enslaved Mind: a model cannot be in more than 1 Fireteam")
+        }
         if (faction == "New Antioch") antioch(data, entries, r.budget, v0, ::err, ::warn)
         if (faction != "New Antioch") for (d in entries.distinctBy { it.key }) {
             val given = v0?.grants?.values?.flatten()?.toSet() ?: emptySet()

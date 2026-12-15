@@ -80,9 +80,6 @@ class NotSimulatedLabelsTest {
      */
     private val unlabelledAllow = setOf(
         "masterwork-jezzail",
-        "mobile-grand-cannon",
-        "explosive-charges",
-        "iron-wall-kalkan",
         "knighthood",
         "battlefield-title",
         "sniper-scope",

@@ -326,7 +326,7 @@ fun GameState.autoMercurial(options: List<String>): Int {
 // ---------- Altar of Torment (Glory Item Cartulary) ----------
 /** A model with an Altar of Torment among its gear (the Glory item, or the 60-ducat one of a Flesh Divan warband). */
 fun GameState.carriesAltar(m: ModelState) = data.gearOf(m.def).any { it.id.startsWith("altar-of-torment") }
-private fun GameState.altarCells(anchor: Pos) = setOf(anchor, Pos(anchor.x + 1, anchor.y), Pos(anchor.x, anchor.y + 1), Pos(anchor.x + 1, anchor.y + 1))
+internal fun GameState.altarCells(anchor: Pos) = setOf(anchor, Pos(anchor.x + 1, anchor.y), Pos(anchor.x, anchor.y + 1), Pos(anchor.x + 1, anchor.y + 1))
 /** The altar of `side`'s warband a model stands within 1" of (own Altars only: its Sin Markers are the warband's). */
 fun GameState.nearAltar(m: ModelState, al: Altar) = al.placed && al.cells.any { cheb(it, m.pos) <= Sizes.clearance(m.def.baseMm, 25) }
 /**

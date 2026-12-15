@@ -1,0 +1,184 @@
+package tc.engine.sim
+
+import tc.engine.data.WeaponKind
+import tc.engine.dice.Rng
+
+// GameState, part: SIM-12, rules of the Sultanate's warband variants and the Observer: Secret Paths, the Secrets of the House of Wisdom, the Temporal Slipstream,
+// Othismos, the Anqa Guard and Explosive Charges.
+
+// ---------- Secret Paths (Fida'i of Alamut, Sultanate p.17) ----------
+/** "in contact with any edge of the battlefield and more than 8" away from all enemy models". */
+fun GameState.pathCells(m: ModelState): List<Pos> {
+    val foes = enemiesOf(m).filter { it.pos.x >= 0 }
+    val out = ArrayList<Pos>()
+    for (y in 0 until board.height) for (x in 0 until board.width) {
+        if (x != 0 && y != 0 && x != board.width - 1 && y != board.height - 1) continue
+        val p = Pos(x, y)
+        if (board.passable(p) && !board.dangerous(p) && board.heightAt(p) == 0 && walkable(p, m) && foes.none { gapIn(m, p, it, it.pos) <= 8 + Geometry.EPS }) out += p
+    }
+    return out
+}
+internal fun GameState.enterByPath(m: ModelState) {
+    val cells = pathCells(m)
+    val foes = enemiesOf(m)
+    val best = cells.minWith(compareBy({ c -> foes.minOfOrNull { cheb(c, it.pos) } ?: 0 }, { it.y }, { it.x }))
+    val card = CellCard(m, "Secret Paths", "${m.def.name} enters from any edge of the table, more than 8\" from every enemy, and then carries on with its Activation.", cells, best)
+    val at = choosers[m.side]?.chooseCell(this, card)?.takeIf { it in cells } ?: best
+    m.reserve = false; m.pos = at; deployedModels += m
+    note("Secret Paths: ${name(m)} enters the battlefield at ${at.x},${at.y}")
+}
+
+// ---------- Temporal Slipstream (Bow of Alamut, Sultanate p.18) ----------
+/** "you can immediately redeploy the attacking model within 1" of the target model, regardless of the distance or any intervening obstacles". */
+internal fun GameState.slipstream(m: ModelState, t: ModelState) {
+    if (cannotBeMoved(m)) return
+    val cells = ring(t.pos, clearance(m, t) + 1).filter { walkable(it, m) && !board.dangerous(it) && touch(it, m, t) }
+    if (cells.isEmpty()) return
+    val others = { c: Pos -> enemiesOf(m).count { it.id != t.id && touch(c, m, it) } }
+    val best = cells.minWith(compareBy({ others(it) }, { cheb(it, m.pos) }, { it.y }, { it.x }))
+    val go = !act.fought && others(best) == 0 && data.weaponsOf(m.def).any { it.kind == WeaponKind.MELEE } && (m.def.melee ?: 0) >= 1
+    val card = CellCard(m, "Temporal Slipstream", "The arrow drew blood: ${m.def.name} may appear within 1\" of ${t.def.name}.", cells, if (go) best else m.pos, m.pos, "Stay here")
+    val at = choosers[m.side]?.chooseCell(this, card)?.takeIf { it in cells } ?: (if (choosers[m.side] == null) card.suggested else m.pos)
+    if (at == m.pos) return
+    val from = m.pos
+    m.pos = at; m.fortified = false; act.moveOpen = false; act.dashOpen = false
+    note("  Temporal Slipstream: ${name(m)} steps from ${from.x},${from.y} to ${at.x},${at.y}, beside ${name(t)}")
+}
+
+// ---------- Chemistry & Alchemy (House of Wisdom, Sultanate p.22) ----------
+private fun GameState.obstacle(a: Pos) = (0..1).flatMap { dx -> (0..5).map { dy -> Pos(a.x + dx, a.y + dy) } }.toSet()
+/**
+ * Where an Elemental Obstacle 2" wide and 6" long can stand (its top-left cell): "more than 1" away from any other terrain pieces and more than 6" from any
+ * models". It is always set across the table, facing the deployment edges.
+ */
+fun GameState.obstacleAnchors(): List<Pos> {
+    val b = board
+    fun bare(p: Pos) = !b.inBounds(p) || (b.at(p) == Terrain.OPEN && b.obstacleAt(p) == 0 && b.heightAt(p) == 0 && b.featureAt(p) == null && p !in b.pieces && !b.dangerous(p))
+    val all = models.filter { it.onTable && it.pos.x >= 0 }
+    return (0..b.width - 2).flatMap { x -> (0..b.height - 6).map { y -> Pos(x, y) } }.filter { a ->
+        val c = obstacle(a)
+        c.all { p -> bare(p) && b.neighbors(p).all(::bare) } && all.none { m -> c.any { toCell(m, it) <= 6 + Geometry.EPS } }
+    }
+}
+/** At the start of the first Turn each Alchemist with Chemistry & Alchemy may set up its Elemental Obstacle. */
+internal fun GameState.elementalObstacles() {
+    for (m in models.filter { it.onTable && hasKit(it, "secret-chemistry") }) {
+        val cells = obstacleAnchors()
+        if (cells.isEmpty()) { note("Chemistry & Alchemy: there is no room for ${name(m)}'s Elemental Obstacle"); continue }
+        val mid = Pos(board.width / 2 - 1, board.height / 2 - 3)
+        val best = cells.minWith(compareBy({ cheb(it, mid) }, { it.y }, { it.x }))
+        val none = Pos(-1, -1)
+        val at = choosers[m.side]?.chooseCell(this, CellCard(m, "Chemistry & Alchemy", "Set up an Elemental Obstacle 2\" wide and 6\" long: Difficult and Dangerous terrain. Tap its top left cell.", cells, best, none, "No obstacle")) ?: best
+        if (at !in cells) continue
+        val kinds = listOf("FIRE", "GAS", "SHRAPNEL")
+        val foes = enemiesOf(m)
+        // the Keyword the fewest enemies shrug off (FIRE also does nothing more to DEMONIC models)
+        val auto = kinds.indices.minBy { k -> foes.count { negates(it, kinds[k]) || (kinds[k] == "FIRE" && "DEMONIC" in it.def.keywords) } }
+        val k = (choosers[m.side]?.choose(this, ChoiceCard("Chemistry & Alchemy", "Which Keyword does the Elemental Obstacle have?", kinds, auto)) ?: auto).coerceIn(0, 2)
+        board = board.withElement(obstacle(at), kinds[k])
+        note("Chemistry & Alchemy: ${name(m)} sets up an Elemental Obstacle of ${kinds[k]} at ${at.x},${at.y}")
+    }
+}
+
+// ---------- Othismos (Iron Wall Kalkan, Sultanate p.20) ----------
+/** The one enemy on a base of 40mm or smaller that [m], with an Iron Wall Kalkan, is in contact with, while it can still take a Move ACTION; else null. */
+fun GameState.othismosTarget(m: ModelState): ModelState? {
+    if (!hasKit(m, "iron-wall-kalkan") || m.status != Status.ACTIVE || act.movedOrCharged || act.dashed || act.heavyShot) return null
+    return enemiesOf(m).filter { it.onTable && contact(m.pos, m, it) }.singleOrNull()?.takeIf { it.def.baseMm <= 40 && !cannotBeMoved(it) }
+}
+/**
+ * The Bull moves up to its Movement straight at the enemy, which is pushed ahead of it. Another model in the way stops both; so does terrain more than 1/2"
+ * high, with an Injury Roll for the enemy; over a ledge the enemy Falls and the Bull stops. The push is not a retreat: nobody makes free strikes.
+ */
+internal fun GameState.othismos(m: ModelState, t: ModelState, rng: Rng) {
+    act.movedOrCharged = true; m.fortified = false; t.fortified = false
+    val dx = t.at.x - m.at.x; val dy = t.at.y - m.at.y; val big = maxOf(Math.abs(dx), Math.abs(dy)).toDouble()
+    val sx = Math.round(dx / big).toInt(); val sy = Math.round(dy / big).toInt()
+    val step = Math.hypot(sx.toDouble(), sy.toDouble()); val from = t.pos; val start = m.pos
+    val trail = arrayListOf(from); val mine = arrayListOf(start)
+    var left = moveStat(m).toDouble()
+    while (left + Geometry.EPS >= step && !over) {
+        val n = Pos(t.pos.x + sx, t.pos.y + sy); val b = Pos(m.pos.x + sx, m.pos.y + sy)
+        if (!board.inBounds(n)) break
+        if (!board.passable(n) || board.heightAt(n) - board.heightAt(t.pos) > 0 || !fits(n, t)) {
+            note("  ${name(t)} is crushed against the terrain")
+            applyHazardInjury(t, 0, rng, "is crushed"); break
+        }
+        // the Bull is moving up behind it, so only other models are in the way
+        if (crowded(n, t) { it !== m } || crowded(b, m) { it !== t } || !board.passable(b) || !fits(b, m) || Math.abs(board.heightAt(b) - board.heightAt(m.pos)) > 1 || board.dangerous(b)) break
+        val down = drop(t.pos, n); val fell = falls(t.pos, n)
+        t.pos = n; trail += n; left -= step
+        if (fell) { note("  ${name(t)} is pushed over the edge"); fallInjury(t, down, rng); break }
+        m.pos = b; mine += b
+        if (dangerousTo(n, t)) { terrainInjury(t, n, rng); if (!t.alive) break }
+    }
+    if (mine.size > 1) motion?.invoke(Motion.Travel(m.id, mine, "move"))
+    if (trail.size > 1) motion?.invoke(Motion.Travel(t.id, trail, "move"))
+    note("${name(m)} pushes ${name(t)} from ${from.x},${from.y} to ${t.pos.x},${t.pos.y} (Othismos)")
+    checkElimination()
+}
+
+// ---------- Anqa Guard (Sultanate p.20) ----------
+/** Where an Anqa Guard (a 40mm base, here 2 x 2 cells) can be set up within 1" of [m]: its top-left cells. */
+fun GameState.guardSpots(m: ModelState): List<Pos> {
+    val k = Sizes.clearance(m.def.baseMm, 25)
+    return ring(m.pos, k + 2).filter { a ->
+        val c = altarCells(a)
+        c.all { p -> board.inBounds(p) && board.at(p) == Terrain.OPEN && board.obstacleAt(p) == 0 && board.passable(p) && !board.dangerous(p) && board.heightAt(p) == board.heightAt(m.pos) } &&
+            models.none { o -> o.onTable && c.any { cheb(it, o.pos) < Sizes.clearance(o.def.baseMm, 25) } } && c.minOf { cheb(it, m.pos) } == k
+    }
+}
+/** Sets [m]'s Anqa Guard up at one of [cells]: Impassable, and Cover for whoever stands behind it. */
+internal fun GameState.deployGuard(m: ModelState, cells: List<Pos>, ask: ((CellCard) -> Pos)? = null) {
+    if (cells.isEmpty()) return
+    val foeX = if (Deployment.isLeft(this, m.side)) board.width else -1
+    val best = cells.minWith(compareBy({ cheb(it, m.pos) }, { Math.abs(it.x - foeX) }, { Math.abs(it.y - m.pos.y) }, { it.y }))
+    val card = CellCard(m, "Anqa Guard", "Set up the Anqa Guard (a 40mm piece, Impassable). Tap its top left cell.", cells, best, m.pos, "Keep carrying it")
+    val at = (if (ask != null) ask(card) else choosers[m.side]?.chooseCell(this, card)) ?: best
+    if (at !in cells) return
+    board = board.withPieces(altarCells(at)); m.usedUp += "anqa-guard"
+    note("${name(m)} sets up its Anqa Guard at ${at.x},${at.y}")
+}
+
+// ---------- Explosive Charges (Sultanate p.20) ----------
+/**
+ * The terrain pieces [m] can mine after deployment: up to 8" by 8", no part of them in the enemy Deployment Zone or within 1" of a model, and removable (not
+ * an objective, scenario terrain or a piece with another on top).
+ */
+fun GameState.minablePieces(m: ModelState): List<Set<Pos>> = undoPieces().filter { pc ->
+    pc.none { Deployment.inZone(this, 1 - m.side, it) } && models.none { o -> o.onTable && o.pos.x >= 0 && pc.any { toCell(o, it) <= 1 + Geometry.EPS } } &&
+        pc.none { c -> board.featureAt(c)?.let { it.isObjective || it.fixed } == true }
+}
+internal fun GameState.plantCharges(m: ModelState, ask: ((CellCard) -> Pos)? = null) {
+    val pieces = minablePieces(m)
+    if (pieces.isEmpty()) return
+    val spot = pieces.associateBy { pc -> val cx = pc.map { it.x }.average(); val cy = pc.map { it.y }.average(); pc.minBy { Math.hypot(it.x - cx, it.y - cy) } }
+    // the piece nearest the middle of the table, a little on the enemy's side: where its models pass or take Cover
+    val goal = Pos(board.width / 2 + (if (Deployment.isLeft(this, m.side)) 2 else -2), board.height / 2)
+    val best = spot.keys.minWith(compareBy({ cheb(it, goal) }, { it.y }, { it.x }))
+    val none = Pos(-1, -1)
+    val at = ask?.invoke(CellCard(m, "Explosive Charges", "Hide the charges on a terrain piece. At the start of any friendly Activation you can blow it up: everyone on it or touching it takes an Injury Roll.", spot.keys.toList(), best, none, "Do not plant them")) ?: best
+    val pc = spot[at] ?: return
+    m.usedUp += "explosive-charges"; hiddenCharges += GameState.HiddenCharges(m.side, pc)
+}
+/** Who the charges on [pc] hit: every model on the piece or touching it. */
+fun GameState.chargeVictims(pc: Set<Pos>): List<ModelState> = models.filter { o -> o.onTable && (o.pos in pc || pc.any { toCell(o, it) <= Geometry.CONTACT + Geometry.EPS }) }
+internal fun GameState.blowCharges(i: Int, rng: Rng) {
+    val c = hiddenCharges.getOrNull(i) ?: return
+    hiddenCharges.removeAt(i)
+    val victims = chargeVictims(c.cells)
+    val at = c.cells.minWith(compareBy({ it.y }, { it.x }))
+    note("Side ${'A' + c.side} detonates its hidden Explosive Charges at ${at.x},${at.y}: ${victims.size} model(s) caught")
+    val high = victims.associateWith { board.heightAt(it.pos) }
+    for (v in victims) if (!over && v.alive) {
+        applyHazardInjury(v, 0, rng, "is caught by the Explosive Charges")
+        if (v.alive && !negates(v, "SHRAPNEL")) { addBlood(v, 1); note("  SHRAPNEL: +1 Blood Marker on ${name(v)}") }
+    }
+    board = board.without(c.cells)
+    for ((v, h) in high) if (!over && v.alive) { val d = h - board.heightAt(v.pos); if (d >= 3) fallInjury(v, d, rng) }
+    checkElimination()
+}
+
+// ---------- Slashing Attack (Assassin's Dagger, Sultanate p.8) ----------
+/** The Assassin has moved and drawn blood with its dagger: its Dash ACTION may now take it out of the fight. */
+internal fun GameState.slashDash(m: ModelState): Boolean = m.id == active?.id && act.slashed && act.movedOrCharged && !act.dashed

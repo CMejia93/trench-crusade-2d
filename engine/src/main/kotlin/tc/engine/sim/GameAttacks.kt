@@ -571,7 +571,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     // Taedium Operandi (Sloth, p.39): once per Activation a friendly DEMONIC model's Success Roll can become a Risky Success Roll for Sin Markers.
     val taediumRisky = !spec.autoHit && !skipHit && !acediaHit &&
         taediumSwap(a, "${w.name} -> ${t.def.name}", hitNet, alreadyRisky = "RISKY" in w.tags || (w.kind == WeaponKind.MELEE && data.gearOf(t.def).any { "TAKWIN BIRD" in it.tags }))
-    val hitRolled = if (grail == RollResult.CRITICAL || spec.autoHit || acediaHit || skipHit) null else SuccessRoll.rollDetailed(hitNet, rng)
+    val hitRolled = if (grail == RollResult.CRITICAL || spec.autoHit || acediaHit || skipHit) null else eyeOfGod(a, "The attack on ${t.def.name}", hitNet, SuccessRoll.rollDetailed(hitNet, rng), "RISKY" in w.tags, rng)
     val roll = if (grail == RollResult.CRITICAL) RollResult.FAILURE else if (hitRolled == null) (if (forceCrit) RollResult.CRITICAL else RollResult.SUCCESS) else SuccessRoll.classify(hitRolled.sum, spec.critAt)
     taediumOutcome(a, taediumRisky, roll != RollResult.FAILURE)
     val title = "${w.name} -> ${t.def.name}"
@@ -612,11 +612,12 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     // Bodyguard (Communicant, Trench Pilgrims): a friendly PILGRIM within 1" of the Communicant that is hit (not by an attack that hits several models) may have the
     // Communicant take the hit and make the Injury Roll in its place.
     // Corpse Guard (Black Grail p.12): the same for a friendly BLACK GRAIL model.
-    val guard = if ("PILGRIM" in t.def.keywords) "bodyguard" else if ("BLACK GRAIL" in t.def.keywords) "bodyguard-grail" else null
+    // Secrets of Takwin (House of Wisdom p.22): the same for an Alchemist beside its Takwin Homunculus.
+    val guard = if ("PILGRIM" in t.def.keywords) "bodyguard" else if ("BLACK GRAIL" in t.def.keywords) "bodyguard-grail" else if (hasKit(t, "secret-takwin")) "takwin" else null
     if (!friendly && guard != null && !shielding && !hitsMany(w)) {
-        val bg = models.filter { it.side == t.side && it.id != t.id && it.onTable && it.alive && guard in it.def.abilities && near(it, t) }.minByOrNull { cost(it) }
+        val bg = models.filter { it.side == t.side && it.id != t.id && it.onTable && it.alive && (guard in it.def.abilities || (guard == "takwin" && it.def.id == "takwin-homunculus")) && near(it, t) }.minByOrNull { cost(it) }
         if (bg != null && (choosers[t.side]?.bodyguard(this, t, bg, a) ?: autoMeatShield(t, bg))) {
-            note("  Bodyguard: ${name(bg)} takes the hit meant for ${name(t)}")
+            note("  ${if (guard == "takwin") "Secrets of Takwin" else "Bodyguard"}: ${name(bg)} takes the hit meant for ${name(t)}")
             shielding = true
             val sum = lastHitSum
             try { return resolveAttackCore(a, w, bg, rng, dive, true, critical) } finally { shielding = false; lastHitSum = sum }
@@ -786,6 +787,8 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         }
     }
     val markersPlaced = (t.blood - bloodBefore) + (t.infection - infectionBefore) > 0
+    // Temporal Slipstream (Bow of Alamut, Sultanate p.18): after a shot that places Blood Markers the attacker may redeploy beside the target
+    if (w.id == "bow-of-alamut" && a.id == active?.id && t.alive && t.blood > bloodBefore) act.slipTo = t.id
     // Beelzebub's Touch (Lord of Tumours, Black Grail p.10): a Melee Attack that places markers places 1 extra Infection Marker
     if (w.kind == WeaponKind.MELEE && markersPlaced && t.alive && "beelzebubs-touch" in a.def.abilities) { note("  Beelzebub's Touch"); addInfection(t, 1) }
     // Parasite Host (Corpse Guard, Black Grail p.12): its Melee Attack placing markers lets it remove 1 of its own (an Infection Marker first: it spreads)
@@ -800,8 +803,13 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     if (newlyDown && "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) { a.sin++; note("  Omnia Devoranda: ${name(a)} took ${name(t)} Down and gains a Sin Marker (${a.sin})") }
     if (!friendly && (newlyDown || outcome == InjuryOutcome.OUT_OF_ACTION) && sideHas(a.side, "potestas-negata"))
         models.filter { it.side == a.side && it.id != a.id && it.alive && "DEMONIC" in it.def.keywords && within(it, a, 6) }.forEach { it.sin++; note("  Potestas Negata: ${name(it)} gains a Sin Marker (${it.sin})") }
+    // Unstoppable Object (Sultanate Grand Cannon, Sultanate p.21 and the Glory Item): a model hit and not taken Out of Action makes a forced move D6" straight away
+    if ((w.id == "grand-cannon" || w.id == "mobile-grand-cannon") && roll != RollResult.FAILURE && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t)) {
+        val d = rng.d6(); note("  Unstoppable Object: ${name(t)} is thrown back $d\""); blowBack(t, a, d, rng)
+    }
     if (w.id == "rocket-propelled-grenade" && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION) blowBack(t, a, rng.d6(), rng)
-    fireteamOf(a)?.let { t.teamHits[it] = a.id }
+    // Concentrated Attack (New Antioch p.6): only "earlier in the same joint Activation"
+    fireteamOf(a)?.let { if (it == jointTeam) t.teamHits[it] = a.id }
     if (t.alive) for (kw in listOf("FIRE", "SHRAPNEL", "GAS")) {
         // FIRE / SHRAPNEL / GAS: one extra Blood Marker even when the Injury Roll has no effect.
         val incendiary = kw == "FIRE" && w.kind == WeaponKind.RANGED && data.gearOf(a.def).any { "INCENDIARY" in it.tags && a.def.ammoOn[it.id] == w.id } && "incendiary-ammunition" !in a.usedUp

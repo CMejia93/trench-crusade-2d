@@ -475,9 +475,20 @@ private fun DrawScope.drawBase(
         drawCircle(Color(0xFFFFB347).copy(alpha = 0.55f), c * 0.26f, Offset(q.x * c + c * 0.5f, q.y * c + c * 0.58f))
         drawCircle(Color(0xFFFFE08A).copy(alpha = 0.6f), c * 0.12f, Offset(q.x * c + c * 0.5f, q.y * c + c * 0.62f))
     }
+    // SIM-12, Chemistry & Alchemy: an Elemental Obstacle, in the colour of its Keyword
+    for ((q, kw) in board.elements) {
+        val col = when (kw) { "FIRE" -> Color(0xFFE2571C); "GAS" -> Color(0xFF7FA63A); else -> Color(0xFF9AA3AD) }
+        drawRect(col.copy(alpha = 0.4f), Offset(q.x * c, q.y * c), Size(c, c))
+        for ((dx, dy) in listOf(0.3f to 0.35f, 0.65f to 0.3f, 0.5f to 0.7f)) drawCircle(col.copy(alpha = 0.75f), c * 0.12f, Offset((q.x + dx) * c, (q.y + dy) * c))
+    }
     // Altars of Torment: dark iron blocks with spikes and a blood-red rim
     for (q in board.pieces) {
         val ax = q.x * c; val ay = q.y * c
+        if (view.altars.none { q in it.cells }) {      // SIM-12: an Anqa Guard, blue ceramic with a gold rim
+            drawRect(Color(0xFF1F4E79), Offset(ax, ay), Size(c, c))
+            drawRect(Color(0xFFC9A24B), Offset(ax + c * 0.06f, ay + c * 0.06f), Size(c * 0.88f, c * 0.88f), style = Stroke(width = maxOf(1.5f, c * 0.06f)))
+            continue
+        }
         drawRect(Color(0xFF2B1A22), Offset(ax, ay), androidx.compose.ui.geometry.Size(c, c))
         drawRect(Color(0xFF8B2E3C), Offset(ax + c * 0.06f, ay + c * 0.06f), androidx.compose.ui.geometry.Size(c * 0.88f, c * 0.88f), style = Stroke(width = maxOf(1.5f, c * 0.06f)))
         drawLine(Color(0xFF8B2E3C), Offset(ax + c * 0.25f, ay + c * 0.25f), Offset(ax + c * 0.75f, ay + c * 0.75f), maxOf(1.5f, c * 0.05f))
@@ -527,7 +538,7 @@ private fun DrawScope.drawTokens(
         drawRect(Color(0xCC000000), Offset(mx - c * 0.55f, my - c * 0.3f), Size(c * 1.1f, c * 0.6f))
         text(paint, "$d\"", mx, my + c * 0.14f, c * 0.4f, P.gold)
     }
-    // SIM-15: Infernal Mine markers left on the table
+    // SIM-15: Infernal Mine markers left on the table (SIM-12: and your own hidden Explosive Charges)
     for ((p, mine) in view.mineMarks) {
         val o = Offset((p.x + 0.5f) * c, (p.y + 0.5f) * c)
         drawCircle(Color.Black.copy(alpha = 0.6f), c * 0.3f, o); drawCircle(if (mine) P.blue else P.crimson, c * 0.3f, o, style = Stroke(2.dp.toPx()))

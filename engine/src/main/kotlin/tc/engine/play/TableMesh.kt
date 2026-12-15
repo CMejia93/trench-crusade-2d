@@ -66,6 +66,7 @@ object TableMeshes {
         val t = board.at(p)
         return when {
             p in board.fire -> 0x5A2A14
+            p in board.elements -> when (board.elements[p]) { "FIRE" -> 0x5A2A14; "GAS" -> 0x46562A; else -> 0x5A5E64 }
             t == Terrain.WALL && kind == FeatureKind.LAVA -> 0xFF5A14
             kind == FeatureKind.STREAM || kind == FeatureKind.SWAMP -> if (t == Terrain.OPEN) 0x3E3526 else 0x24393A
             t == Terrain.DANGEROUS -> 0x4A2A22
@@ -142,7 +143,7 @@ object TableMeshes {
             val top = col?.top ?: g
             val x0 = x.toDouble(); val x1 = x + 1.0; val z0 = y.toDouble(); val z1 = y + 1.0
             val kind = board.featureAt(p)?.kind
-            if (p in board.fire || (board.at(p) == Terrain.WALL && kind == FeatureKind.LAVA)) glows += p
+            if (board.ablaze(p) || (board.at(p) == Terrain.WALL && kind == FeatureKind.LAVA)) glows += p
 
             // the top: a column's cap, or the ground (planks in a trench, slight unevenness elsewhere)
             if (col != null) {

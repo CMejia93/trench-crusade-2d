@@ -1499,8 +1499,7 @@
     "CLASS:ART",
     "LIMIT:1",
     "REQ-SULTANATE:sultanate-assassin+master-assassin",
-    "VARIANT-ITEM:fidai",
-    "UNMODELED"
+    "VARIANT-ITEM:fidai"
    ],
    "effects": []
   },
@@ -1536,8 +1535,7 @@
     "CLASS:ART",
     "LIMIT:1",
     "REQ-SULTANATE:sultanate-assassin+master-assassin",
-    "VARIANT-ITEM:fidai",
-    "UNMODELED"
+    "VARIANT-ITEM:fidai"
    ],
    "effects": []
   },
@@ -1600,8 +1598,7 @@
    "tags": [
     "CLASS:FORMULA",
     "VARIANT-ITEM:wisdom",
-    "REQ-SULTANATE:takwin-homunculus",
-    "UNMODELED"
+    "REQ-SULTANATE:takwin-homunculus"
    ],
    "effects": []
   },
@@ -1802,8 +1799,7 @@
     "CLASS:SECRET",
     "LIMIT:1",
     "VARIANT-ITEM:wisdom",
-    "REQ-SULTANATE:jabirean-alchemist",
-    "UNMODELED"
+    "REQ-SULTANATE:jabirean-alchemist"
    ],
    "effects": []
   },
@@ -1818,8 +1814,7 @@
     "CLASS:SECRET",
     "LIMIT:1",
     "VARIANT-ITEM:wisdom",
-    "REQ-SULTANATE:jabirean-alchemist",
-    "UNMODELED"
+    "REQ-SULTANATE:jabirean-alchemist"
    ],
    "effects": []
   },
@@ -1834,8 +1829,7 @@
     "CLASS:SECRET",
     "LIMIT:1",
     "VARIANT-ITEM:wisdom",
-    "REQ-SULTANATE:jabirean-alchemist",
-    "UNMODELED"
+    "REQ-SULTANATE:jabirean-alchemist"
    ],
    "effects": []
   },
@@ -1907,7 +1901,6 @@
     "DEPLOYABLE",
     "HEAVY",
     "REQ-SULTANATE:sultanate-sapper",
-    "UNMODELED",
     "VARIANT-ITEM:ironwall"
    ]
   },
@@ -1932,7 +1925,6 @@
     "CONSUMABLE",
     "LIMIT:1",
     "REQ-SULTANATE:silahdar+sultanate-sapper",
-    "UNMODELED",
     "VARIANT-ITEM:ironwall"
    ]
   },
@@ -1945,7 +1937,6 @@
     "COVER",
     "LIMIT:1",
     "REQ-SULTANATE:brazen-bull",
-    "UNMODELED",
     "VARIANT-ITEM:ironwall"
    ],
    "effects": []
@@ -2565,6 +2556,17 @@
     "ABILITY",
     "KEYWORD:FIRETEAM",
     "FIRETEAM:SWORN"
+   ]
+  },
+  {
+   "id": "enslaved-partner",
+   "name": "Enslaved Mind (Fireteam)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "KEYWORD:FIRETEAM",
+    "FIRETEAM:MIND"
    ]
   },
   {
@@ -3636,8 +3638,7 @@
    "name": "Eye of God",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -3645,8 +3646,7 @@
    "name": "Voice of God",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {

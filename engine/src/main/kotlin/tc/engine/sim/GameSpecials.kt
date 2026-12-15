@@ -88,7 +88,11 @@ fun GameState.castLabel(c: Action.Cast): String {
             "move" -> "moves"; "charge" -> "charges ${model(p[1].toInt()).def.name}"
             "fight" -> "fights ${model(p[1].toInt()).def.name}"; else -> "shoots ${model(p[1].toInt()).def.name} (${data.weapon(p[2]).name})" } }
         "trigger-mine" -> "Trigger ACTION (Sarcophagus Mine): detonate"
-        FAITHFUL_SWITCH -> "Faithful Followers: switch to ${t!!.def.name}"
+        "voice-of-god" -> "Voice of God ACTION - ${t!!.def.name} is Activated next"
+        "othismos" -> "Othismos ACTION - push ${t!!.def.name}"
+        "combat-deployment" -> "Combat Deployment ACTION (Anqa Guard)"
+        "detonate-charges" -> "Detonate the hidden Explosive Charges" + (hiddenCharges.getOrNull(c.cmd.toInt())?.cells?.minWithOrNull(compareBy({ it.y }, { it.x }))?.let { " at ${it.x},${it.y}" } ?: "")
+        FAITHFUL_SWITCH -> "${if (jointTeam != null) "Fireteam" else "Faithful Followers"}: switch to ${t!!.def.name}"
         "cloud-of-gas" -> "Shoot: Cloud of Gas (Gas Censer): every other model within 6\" is hit"
         "grind-to-dust" -> "Grind to Dust ACTION - ${t!!.def.name}"
         "school-of-medicine" -> "School of Medicine ACTION - ${if (c.cmd == "stand") "stand up" else if (t!!.infection > 0) "remove 1 Infection Marker from" else "remove 2 Blood Markers from"} ${if (t!!.id == active?.id) "self" else t.def.name}"
@@ -97,7 +101,7 @@ fun GameState.castLabel(c: Action.Cast): String {
 }
 
 internal val SACRAMENTS = mapOf("guided" to "Bullet of the Guided Path (IGNORE COVER, IGNORE LONG RANGE)", "wrath" to "Cartridge of his Wrath (BLAST 2\", SHRAPNEL)", "echo" to "Echo of his Word (+1 INJURY DICE)")
-private val SPECIALS = setOf("hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
+private val SPECIALS = setOf("voice-of-god", "othismos", "combat-deployment", "detonate-charges", "hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
 private fun GameState.terrainPiece(p: Pos): Set<Pos>? {
@@ -258,6 +262,11 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if ("hide" in ab && !m.hidden && hidingSpot(m)) add("hide")
     if ("fade" in ab && !m.hidden && (hidingSpot(m) || (board.neighbors(m.pos) + m.pos).any { water(it) })) add("fade")
     if ("bolgias-gut" in ab && m.status == Status.ACTIVE) add("burst")
+    // SIM-12: Voice of God (Observer), Othismos (Iron Wall Kalkan), Combat Deployment (Anqa Guard), hidden Explosive Charges
+    if ("voice-of-god" in ab) models.filter { it !== m && it.alive && it.onTable && !it.activated && it !== pairWaiting }.forEach { add("voice-of-god", it.id) }
+    othismosTarget(m)?.let { add("othismos", it.id) }
+    if (hasKit(m, "anqa-guard") && "anqa-guard" !in m.usedUp && guardSpots(m).isNotEmpty()) add("combat-deployment")
+    if (act.taken == 0 && !act.movedOrCharged && !act.dashed) for ((i, c) in hiddenCharges.withIndex()) if (c.side == m.side) add("detonate-charges", -1, i.toString())
     if (!act.shot && infernalMarks.any { it.owner == m.id }) add("detonate-infernal")
     out += commands(m)
     if ("puppet-master" in ab) (alliesOf(m) + enemiesOf(m)).filter { it !== m && it.alive && it.onTable && within(m, it, 12) && sees(m, it) }.forEach { add("puppet-master", it.id) }
@@ -659,6 +668,12 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         } else endAct(EndReason.RISKY_FAILED, "ENFORCED ORTHODOXY")
         "detonate" -> detonate(m, rng)
         "trigger-mine" -> detonateMine(m, rng)
+        "voice-of-god" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "VOICE OF GOD")) {
+            voiceNext = a.targetId; note("${name(m)} speaks with the Voice of God: ${name(t!!)} is Activated next"); endAct(EndReason.RULE, "Voice of God")
+        } else endAct(EndReason.RISKY_FAILED, "VOICE OF GOD")
+        "othismos" -> othismos(m, t!!, rng)
+        "combat-deployment" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "COMBAT DEPLOYMENT")) deployGuard(m, guardSpots(m)) else endAct(EndReason.RISKY_FAILED, "COMBAT DEPLOYMENT")
+        "detonate-charges" -> blowCharges(a.cmd.toInt(), rng)
         "burst" -> burstGut(m, rng)
         "detonate-infernal" -> infernalMarks.firstOrNull { it.owner == m.id }?.let { detonateInfernal(it, rng) }
         "hegemons-will" -> command(m, t!!, a.cmd, rng)

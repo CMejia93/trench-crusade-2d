@@ -115,6 +115,8 @@ class BloodFrenzyPromptTest {
             is Prompt.SarcophagusMine -> s.triggerMine(p.suggested)
             is Prompt.SelfSacrifice -> s.selfSacrifice(p.suggested)
             is Prompt.LeaveMine -> s.leaveMine(p.suggested)
+            is Prompt.Choose -> s.choose(p.card.suggested)
+            is Prompt.ChooseCell -> s.chooseCell(p.card.suggested)
             is Prompt.SpendOnTest -> s.spendOnTest(0)
             is Prompt.SpendOnAttack -> s.spendOnAttack(0)
             is Prompt.SpendOnInjury -> s.spendOnInjury(if (p.markers >= p.bloodbathCost) InjurySpend(0, true) else InjurySpend(p.markers, false))

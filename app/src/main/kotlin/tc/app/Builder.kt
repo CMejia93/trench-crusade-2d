@@ -328,6 +328,15 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                         Chip("Yes", "sworn-brethren" in picked, { picked = picked + "sworn-brethren" })
                     }
                 }
+                // Killing Squad (Fida'i of Alamut p.17) and Enslaved Mind (House of Wisdom p.23): Rosters.validate checks the pairs (SIM-12)
+                val mind = "enslaved-partner" in picked || (base.id != "takwin-homunculus" && others.keys.any { runCatching { "formula-enslaved-mind" in data.model(it).gear }.getOrDefault(false) })
+                for ((on, id, title) in listOf(Triple(vd?.id == "fidai", "fireteam-a", "KILLING SQUAD (FIRETEAM OF ANY TWO MODELS)"), Triple(vd?.id == "wisdom" && mind, "enslaved-partner", "ENSLAVED MIND (FIRETEAM WITH THE HOMUNCULUS)"))) if (on) {
+                    Text(title, color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Chip("No", id !in picked, { picked = picked - id })
+                        Chip("Yes", id in picked, { picked = picked + id })
+                    }
+                }
                 if (na) {
                     Text("FIRETEAM (TWO MODELS SHARE A LETTER)", color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

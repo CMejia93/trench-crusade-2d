@@ -47,6 +47,8 @@ class Board(
     val fire: Set<Pos> = emptySet(),
     /** MOVE-5: cells with a ladder, rungs or a rugged face on their sheer sides (Rulebook p.19: climbed as Open terrain). */
     val ladders: Set<Pos> = emptySet(),
+    /** SIM-12: cells of an Elemental Obstacle (Chemistry & Alchemy, House of Wisdom p.22), Difficult and DANGEROUS TERRAIN (X), with X: FIRE, GAS or SHRAPNEL. */
+    val elements: Map<Pos, String> = emptyMap(),
 ) {
     // what the board was built from, so [withPieces] can make a copy
     private val srcCells = cells.toList()
@@ -80,6 +82,7 @@ class Board(
         // Terrain can be both Difficult and Dangerous (core rules): swamp water is both (the rulebook lists swamps under each); a river is only Dangerous and a stream only Difficult (rulebook p.30), wire and fire are only Dangerous.
         for (i in cells.indices) roughAt[i] = cells[i] == Terrain.DIFFICULT ||
             (cells[i] == Terrain.DANGEROUS && featureIdx[i].let { k -> k >= 0 && features[k].kind == FeatureKind.SWAMP })
+        for (c in elements.keys) if (inBounds(c)) roughAt[c.y * width + c.x] = true
         for (f in features) if (f.kind == FeatureKind.SMOKE) for (c in f.cells) if (inBounds(c)) smokeAt[c.y * width + c.x] = true
     }
 
@@ -156,9 +159,19 @@ class Board(
     val hasDrops: Boolean by lazy { (total.maxOrNull() ?: 0) - (total.minOrNull() ?: 0) >= 3 }
     fun passable(p: Pos) = inBounds(p) && at(p) != Terrain.WALL && p !in pieces
     /** A copy of this board with more impassable pieces on it (the board itself never changes, games run side by side on one table). */
-    fun withPieces(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire, ladders)
+    fun withPieces(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire, ladders, elements)
     /** A copy of this board with more cells ablaze (Undo Creation). */
-    fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra, ladders)
+    fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra, ladders, elements)
+    /** A copy of this board with an Elemental Obstacle on it (SIM-12). */
+    fun withElement(cells: Set<Pos>, element: String): Board =
+        Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire, ladders, elements + cells.associateWith { element })
+    /** A copy of this board with a terrain piece taken away: its cells become Open ground at the level beside them (Explosive Charges, Sultanate p.20). */
+    fun without(gone: Set<Pos>): Board {
+        val level = gone.flatMap { neighbors(it) }.filter { it !in gone }.minOfOrNull { groundAt(it) } ?: 0
+        fun <T> swap(l: List<T>, v: T) = l.mapIndexed { i, x -> if (Pos(i % width, i / width) in gone) v else x }
+        return Board(width, height, swap(srcCells, Terrain.OPEN), swap(ground.toList(), level), trenchSections, srcObst?.let { swap(it, 0) }, srcLooks?.let { swap(it, Look.NONE) },
+            features.filter { f -> f.cells.none { it in gone } }, srcSmoke, pieces, fire - gone, ladders - gone, elements - gone)
+    }
     /**
      * MOVE-5, Rulebook p.19: "ladders, ramps, ropes, stairs, and other devices meant for climbing ... are treated as Open terrain". A step between
      * neighbouring cells more than 1" apart in height where either cell carries a ladder: no Risky roll to climb it and no Fall coming down it.
@@ -166,9 +179,9 @@ class Board(
     fun ladderBetween(a: Pos, b: Pos): Boolean =
         (a in ladders || b in ladders) && cheb(a, b) == 1 && inBounds(a) && inBounds(b) && Math.abs(heightAt(a) - heightAt(b)) > 1
     /** Dangerous terrain: DANGEROUS cells and cells set ablaze. */
-    fun dangerous(p: Pos): Boolean = at(p) == Terrain.DANGEROUS || p in fire
+    fun dangerous(p: Pos): Boolean = at(p) == Terrain.DANGEROUS || p in fire || p in elements
     /** Terrain set ablaze by Undo Creation, whose Injury Rolls carry the FIRE Keyword. */
-    fun ablaze(p: Pos): Boolean = p in fire
+    fun ablaze(p: Pos): Boolean = p in fire || elements[p] == "FIRE"
     private fun coverAt(p: Pos) = isCover(at(p)) || p in pieces
     /** Ground that costs double movement: Difficult terrain (streams included), and the water of a swamp (Dangerous and Difficult at once). */
     fun isDifficult(p: Pos): Boolean = inBounds(p) && roughAt[p.y * width + p.x]

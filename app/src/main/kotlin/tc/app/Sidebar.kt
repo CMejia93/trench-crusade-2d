@@ -700,7 +700,7 @@ internal fun ActionBody(
                 }
             }
         }
-        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy, is Prompt.FaithfulFollowers, is Prompt.PuppetMove, is Prompt.SarcophagusMine, is Prompt.SelfSacrifice, is Prompt.LeaveMine,
+        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy, is Prompt.FaithfulFollowers, is Prompt.PuppetMove, is Prompt.SarcophagusMine, is Prompt.SelfSacrifice, is Prompt.LeaveMine, is Prompt.Choose, is Prompt.ChooseCell,
         is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice -> AltarPrompts(s, p, view) { stale() }
         is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon, is Prompt.FavourOfTheLord -> EnvyPrompts(s, p, view) { stale() }
         is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon -> SlothPrompts(s, p, view) { stale() }
@@ -929,7 +929,9 @@ internal fun Footer(
             is Prompt.SarcophagusMine -> "⚠ ${prompt.what}: set it off?" to P.amber
             is Prompt.SelfSacrifice -> "☣ Self Sacrifice: how many Blood Markers?" to P.amber
             is Prompt.LeaveMine -> "⚠ Leave the bomb as an Infernal Mine?" to P.amber
-            is Prompt.FaithfulFollowers -> "Faithful Followers: Activate the Monk too?" to P.ash
+            is Prompt.FaithfulFollowers -> (if ("faithful-followers" in prompt.monk.def.abilities) "Faithful Followers: Activate the Monk too?" else "Fireteam: Activate both?") to P.ash
+            is Prompt.Choose -> "${prompt.card.title}: choose" to P.ash
+            is Prompt.ChooseCell -> "${prompt.card.title}: tap a highlighted cell" to P.moss
             is Prompt.BloodFrenzy -> "Blood Frenzy: use it now?" to P.ash
             is Prompt.RainingBloodTargets -> "Raining Blood: choose the enemies" to P.ash
             is Prompt.RendDice -> "Rend the World: pair the dice" to P.ash
@@ -1447,12 +1449,29 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
             Box(Modifier.fillMaxWidth().panel(!p.suggested).clickable { if (!stale()) s.leaveMine(false) }.padding(14.dp)) { Text("Explode now" + if (!p.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) }
             Box(Modifier.fillMaxWidth().panel(p.suggested).clickable { if (!stale()) s.leaveMine(true) }.padding(14.dp)) { Text("Leave it as a mine" + if (p.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) }
         }
+    else if (p is Prompt.Choose) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // SIM-12: any rule with a short list of answers
+            Text(p.card.title.uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text(p.card.text, color = P.bone)
+            p.card.options.forEachIndexed { i, o -> Box(Modifier.fillMaxWidth().panel(i == p.card.suggested).clickable { if (!stale()) s.choose(i) }.padding(14.dp)) {
+                Text(o + if (i == p.card.suggested) " (suggested)" else "", color = P.bone, fontWeight = FontWeight.Bold) } }
+        }
+    else if (p is Prompt.ChooseCell) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // SIM-12: any rule that asks for a place
+            val c = p.card; val stay = c.stay
+            Text(c.title.uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text(c.text, color = P.bone)
+            if (c.suggested != stay) Box(Modifier.fillMaxWidth().panel(true).clickable { if (!stale()) s.chooseCell(c.suggested) }.padding(14.dp)) { Text("Use the suggested cell (${c.suggested.x},${c.suggested.y})", color = P.bone, fontWeight = FontWeight.Bold) }
+            if (stay != null) Box(Modifier.fillMaxWidth().panel(c.suggested == stay).clickable { if (!stale()) s.chooseCell(stay) }.padding(14.dp)) { Text(c.stayText, color = P.ash, fontWeight = FontWeight.Bold) }
+        }
     else if (p is Prompt.FaithfulFollowers) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // SIM-3 (Mercenaries p.7)
             val mn = view.model(p.model.id)?.name ?: p.model.def.name
             val kn = view.model(p.monk.id)?.name ?: p.monk.def.name
-            Text("FAITHFUL FOLLOWERS", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Text("$kn stands within 1\" of $mn and has not been Activated this Turn. Activate both together? They take their ACTIONS in any order and you switch freely; if one Activation ends, the other carries on. It uses both Activations.", color = P.bone)
+            val team = "faithful-followers" !in p.monk.def.abilities      // SIM-12: a Fireteam (Rulebook p.26)
+            Text(if (team) "FIRETEAM" else "FAITHFUL FOLLOWERS", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            if (team) Text("$kn is in the same Fireteam as $mn and has not been Activated this Turn. Activate both together? They take their ACTIONS in any order and you switch freely, but if a failed roll, a RELOAD weapon or an injury ends one Activation, the other ends too. It uses both Activations.", color = P.bone)
+            else Text("$kn stands within 1\" of $mn and has not been Activated this Turn. Activate both together? They take their ACTIONS in any order and you switch freely; if one Activation ends, the other carries on. It uses both Activations.", color = P.bone)
             Box(Modifier.fillMaxWidth().panel(true).clickable { if (!stale()) s.faithfulFollowers(true) }.padding(14.dp)) { Text("Activate both", color = P.bone, fontWeight = FontWeight.Bold) }
             Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.faithfulFollowers(false) }.padding(14.dp)) { Text("Only $mn ($kn can be Activated later)", color = P.ash, fontWeight = FontWeight.Bold) }
         }
