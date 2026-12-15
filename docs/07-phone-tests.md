@@ -29,7 +29,7 @@ Landscape unless a step says otherwise. Tactical HUD on (the default).
 
 1. **Install.** The APK installs over the old one as an update. Options > About shows "Version 0.2.N (N)", N higher than last time. The icon and title read "Trench Crusade 2D Alpha".
 2. **Quick match.** Play > Quick match > pick a size > Roll the match. A briefing card shows scenario, table, both warbands and your edge; ↻ Reroll changes it. ▶ Start.
-3. **Deploy.** Tap a model, then a green cell: it is placed; drag one onto a cell: a ghost follows and it lands there. ⚡ Deploy rest places the others. Undo takes back the last placement.
+3. **Deploy.** Tap a model, then a green cell: it is placed; start a drag on a green cell: a ghost base follows the finger, stays inside the zone, and the model lands there when you lift. ⚡ Deploy rest places the others. Undo takes back the last placement.
 4. **Pick and activate.** Your models show as tokens down the right edge, the ones you can activate ringed green. Tap one: it previews; "▶ Activate" activates it. The action bar shows 👣 Move, ⚡ Dash, an attack button per kind, ⓘ, ☰ and ✔ End.
 5. **Move.** Drag the active model: a ghost base and a ruler "x of y" follow, it stops flush with walls and never within 1" of an enemy, and waits for ✔. Confirm: it walks there (in 3D the standee walks the path, never through a wall).
 6. **Dash.** ⚡ then a cell: the Dash roll shows on the roll strip, the token starts moving at once, and the next choices appear while it walks.

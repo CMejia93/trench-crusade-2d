@@ -23,8 +23,6 @@ Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (
 ## Chain: findings batch (`docs/plans/2026-12-13-findings-batch-chain.md`), in this order, after the HUD chain
 
 ## Chain: findings batch 2, steps 2-5 (`docs/plans/2026-12-14-findings-batch-2-chain.md`), after the HUD and findings chains
-- **SIM-22** [CODE] [Opus] (chain findings 2 step 3; plan 2026-12-14; card approved, D1 decided: asked with automatic deployment too, with the Pain Engine question): a pre-deployment card for the human player's Broken on the Wheel choice (`Prompt.BreakOnWheel`, `breakOnWheel(id)`), the Altar hooks built in both deployment modes. Plan: `docs/plans/2026-12-14-sim-22-broken-on-the-wheel-screen.md`.
-- **APP-57** [CODE] [Opus] (chain findings 2 step 4, after the HUD chain (same `GameScreen.kt`) and after SIM-22; plan 2026-12-14): E0 deployment points kept wholly inside the zone (`Deployment.pointOk`), E1 `deploySnap`, A1 drag-to-deploy ghost in 2D and 3D. Plan: `docs/plans/2026-12-14-app-57-drag-to-deploy.md`.
 - **BUILDER-19** [THREAD] [Opus] (chain findings 2 step 5, after BUILDER-17 and BUILDER-18; plan 2026-12-14; R6: Christian reviews the 21 weak templates): template review: counts (R0), a side-alternating report with draws (R1), a workbench penalty for stripping a model's only melee weapon (R2), regenerate the affected subfactions (R3), Wrath and Greed Sin checks (R4), weak list rerun with causes as 06 findings (R5), Christian's review (R6). Plan: `docs/plans/2026-12-14-builder-19-template-review.md`.
 
 ## Planned outside the chains (after the four chains; APP-30, APP-28, APP-13 first, as in the 2026-12-13 queue)

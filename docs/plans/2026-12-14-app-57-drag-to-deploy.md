@@ -18,3 +18,18 @@ The session accepts a deployment point when it is in an allowed cell and `canSta
 
 ## Proposed backlog item
 - **APP-57** [CODE] (after the HUD chain): E0 deployment points kept wholly inside the zone (`Deployment.pointOk`), E1 `deploySnap`, A1 drag-to-deploy ghost in 2D and 3D. Plan: this file.
+
+## Execution log (APP-57)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T23:36:56-05:00 | 2026-12-14T23:58:55-05:00 | 22m | 46fd49b | done |
+
+Started 2026-12-14T23:36:56-05:00 · Resolved 2026-12-14T23:58:55-05:00 · Elapsed 22m · Active 22m
+
+## Outcome (2026-12-14): APP-57
+- **Intent:** a model can be dragged onto an exact ¼" deployment point, and its base never crosses the zone line (Rulebook p.77).
+- **Applied solution (46fd49b):** E0 `Deployment.pointOk`, used by both Deploy checks of the session and by `Deployment.run` and the Rapid Redeployment; E1 `InteractiveSession.deploySnap`; A1 the drag in 2D and 3D: `DragCtl.startOk` (the drag starts on a green cell), no tape or ruler while deploying, the status line says tap or drag.
+- **Tests:** `DeploySnapTest` (4). Quick suite with app tests and slow classes: 1596, 0 failed.
+- **Choices made while Christian was away:** (1) outside the zone (Infiltrators, Flanking, Forward Positions) only the points within ¼" of the cell's centre are taken, because the 8" and Line of Sight checks of those cells measure from exactly those spots; (2) if Android takes the touch away mid-drag, the ghost disappears and nothing is deployed; (3) two fingers starting in the green zone still pinch.
+- **Found:** only bases up to 25mm may stand in the zone's last column (a wider base crosses the line from the cell's centre), so the gap this plan closes only concerned those.
+- **Left out:** nothing. **Phone test:** smoke check step 3 already had the drag; its wording now says where the drag starts.

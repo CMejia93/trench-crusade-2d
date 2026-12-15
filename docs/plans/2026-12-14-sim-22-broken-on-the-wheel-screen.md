@@ -23,3 +23,18 @@ Written against commit 5ea5428 (Team account, read in a clone of the PC bundle).
 
 ## Proposed backlog item
 - **SIM-22** [CODE] (card approved, D1 yes, 2026-12-14): pre-deployment card for Broken on the Wheel; `Prompt.BreakOnWheel`, `breakOnWheel(id)`, `BrokenOnTheWheelPromptTest`. Plan: this file.
+
+## Execution log (SIM-22)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14T23:34:28-05:00 | 2026-12-14T23:58:55-05:00 | 24m | ed9a6d7 | done |
+
+Started 2026-12-14T23:34:28-05:00 · Resolved 2026-12-14T23:58:55-05:00 · Elapsed 24m · Active 24m
+
+## Outcome (2026-12-14): SIM-22
+- **Intent:** the player, not the AI's rule, decides who is broken on the Anchorite Shrine's wheel before deployment (Trench Pilgrims p.12, Procession p.26).
+- **Applied solution (ed9a6d7):** `Prompt.BreakOnWheel` and `InteractiveSession.breakOnWheel(id)`; a card in `AltarPrompts` with the rule, a row per model with its cost, the AI's pick marked suggested, and Break no one. `Deployment.run` has a `choiceSide`, the side asked the warband choices, so the wheel and the Pain Engine are asked with automatic deployment too (D1), while placing stays with the AI there.
+- **Bug found and fixed on the way:** a game stopped for good at the start of Turn 1 when a model had left the warband before deployment (broken on the wheel, or tortured by the Pain Engine), because the Shovel rule in `startTurn` looked up the ground under a model that was never on the table. Any Court list with an Altar or Pilgrims list with a Shrine and a Prisoner could hit it.
+- **Tests:** `BrokenOnTheWheelPromptTest` (7, with two whole games after a model left); the seven driver tests answer the new prompt. Quick suite with app tests and slow classes: 1596, 0 failed (run together with APP-57).
+- **Choices made while Christian was away:** when the AI would break no one, Break no one is the row marked suggested.
+- **Left out:** nothing. **Phone test:** none (not core flow; covered by tests).
