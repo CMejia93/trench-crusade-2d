@@ -1,13 +1,13 @@
 # BUILD-16: which of the 4 "Slow tests" shards runs each slow class. One line per class: SimpleClassName shardIndex (0-based).
 # A class not listed here goes to abs(simpleName.hashCode()) % 4, so a new slow test is never dropped; it runs unbalanced until this list is refreshed
 # (SlowShardsTest in the quick suite fails when a slow class is missing). Timings: local `testSlow` run on 2026-12-15, 4 forks, class seconds summed.
-# Expected local seconds per shard: 0: 749, 1: 739, 2: 736, 3: 751
+# Expected local seconds per shard were about 740 each; the first CI run (2026-12-15) took 37, 36, 15 and 25 minutes for shards 0 to 3, so TerrainTest moved 0 to 2 and HumanMoveStressTest 1 to 3.
 AntiochTest 0
 CourtSinTest 0
 SkirmisherPromptTest 0
 TemplateSynergyTest 0
-TerrainTest 0
-HumanMoveStressTest 1
+TerrainTest 2
+HumanMoveStressTest 3
 MapPickerTest 1
 MovementCostOracleTest 1
 SessionTimingTest 1
