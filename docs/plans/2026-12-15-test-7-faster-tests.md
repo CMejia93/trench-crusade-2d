@@ -53,3 +53,16 @@ Christian asked for this change on 2026-12-15; the Team account writes it once B
 - One docs commit; tell the executing account the rule changed.
 
 ## Execution log
+
+### TEST-7 and BUILD-15 (one thread)
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15T10:33:17-05:00 | 2026-12-15T13:05:08-05:00 | 2h 32m | df333d3, defea41 | TEST-7 done; BUILD-15 part: task and workflow pushed, first Slow tests run red (SIM-26, MOVE-8 findings), needs two green runs |
+
+stale check: no drift (plan 563db33 against HEAD, no engine, tools or workflow file changed). Optional step 5 skipped.
+
+## Outcome (2026-12-15)
+
+**TEST-7, done.** Intent: cut slow-test time without losing coverage. Applied: steps 1-4 as planned (see the 08 entry); QuickMatch took 544 rolls. Timings in 08. Step 5 not done.  
+**BUILD-15, part.** `testSlow` in `engine/build.gradle.kts` and "Slow tests" on every code push (concurrency group `slow-${{ github.ref }}`; header comments in `slow-tests.yml` and `ci.yml` updated). Local `:engine:testSlow` runs 31 min on the PC (the whole slow set, not only the 13 classes); on the 2-core runner the first run was still going after 60 minutes (90-minute timeout; check its time on the next run). The first run found four failures in tests that had not run since the movement and Sultanate work: TEST-9 and BUILDER-23 (fixed, defea41), SIM-26 and MOVE-8 (engine bugs, 06). Left: fix SIM-26 and MOVE-8, then two green Slow tests runs; consider raising the timeout or splitting the job if the runner needs more than 90 minutes. DOCS-8 stays locked.
