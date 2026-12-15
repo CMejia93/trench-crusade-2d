@@ -423,7 +423,9 @@ class GameState(
     fun engaged(m: ModelState) = enemiesOf(m).any { near(it, m) }
 
     init {
-        models.forEach { m -> m.placer = { mm, p -> standAt(p, mm) ?: standAt(p, mm, terrain = false) } }
+        // a spot clear of terrain and bases; else one clear of terrain that may overlap a base (they part the next time either moves), so the base never hangs
+        // off the table or into a wall to dodge a neighbour (MOVE-8); only then one that fits no terrain
+        models.forEach { m -> m.placer = { mm, p -> standAt(p, mm) ?: standAt(p, mm, only = { false }) ?: standAt(p, mm, terrain = false) } }
         // a model set up on a cell whose centre its base does not fit (beside a wall) stands on the nearest spot of that cell that does
         models.forEach { m -> if (m.pos.x >= 0 && board.inBounds(m.pos) && !board.clearanceFor(baseMm(m)).canStop(m.at)) standAt(m.pos, m)?.let { m.at = it } }
     }

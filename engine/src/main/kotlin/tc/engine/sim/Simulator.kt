@@ -73,14 +73,18 @@ object Simulator {
         val taken = HashSet<Pos>()
         fun deploy(side: Int, wb: Warband, left: Boolean) {
             wb.modelIds.forEachIndexed { slot, id ->
-                var p: Pos
                 val mm = data.model(id).baseMm
+                val map = board.clearanceFor(mm); val r = Geometry.radius(mm)
+                // Rulebook p.15, Model Placement: the base fits the terrain and the table, and overlaps no base already set up (MOVE-8)
+                fun free(c: Pos): Boolean = board.passable(c) && c !in taken && Pt.centreOf(c).let { at ->
+                    map.canStop(at) && models.none { o -> Geometry.gap(at, r, o.at, Geometry.radius(o.def.baseMm)) < -Geometry.EPS }
+                }
+                fun cell(col: Int, row: Int) = Pos(if (left) col else board.width - 1 - col, row)
+                var p: Pos
                 var tries = 0
-                do {
-                    val col = rng.nextInt(3)
-                    p = Pos(if (left) col else board.width - 1 - col, rng.nextInt(board.height))
-                    tries++
-                } while (!board.passable(p) || p in taken || (tries < 200 && !board.clearanceFor(mm).canStop(Pt.centreOf(p))))
+                do { p = cell(rng.nextInt(3), rng.nextInt(board.height)); tries++ } while (!free(p) && tries < 200)
+                if (!free(p)) p = (0 until 3).firstNotNullOfOrNull { col -> (0 until board.height).map { cell(col, it) }.firstOrNull { free(it) } }
+                    ?: error("no room in the Deployment Zone for $id: the warband is too big for this table")
                 taken += p
                 models += ModelState(models.size, side, slot, wb.def(data, slot), p)
             }
