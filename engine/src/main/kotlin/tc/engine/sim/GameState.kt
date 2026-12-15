@@ -339,6 +339,8 @@ class GameState(
         var victim: ModelState? = null
         var blood = 0
         var sin = 0
+        /** Sin Markers spent from it over the game (for the template tests). */
+        var spent = 0
         val placed get() = cells.isNotEmpty()
         val tortured get() = victim != null
     }

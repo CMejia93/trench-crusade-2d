@@ -1,5 +1,5 @@
 {
- "about": "BUILDER-16 template recipes, read by TemplateWorkbench (engine tests, run with TC_WORKBENCH=all). Features: id:entry, kw:KEYWORD, kit:item (carried), buy:item (bought), tag:TAG (a tag of a carried item), buytag:TAG (a tag of a bought item); join with & for 'all of', end a part with * for a prefix. favour weights add to a model's score; avoid patterns are refused; require: at least N models with the feature. The synergy behind each recipe is docs/template-synergy-v1.1.md.",
+ "about": "BUILDER-16 template recipes, read by TemplateWorkbench (engine tests, run with TC_WORKBENCH=all). Features: id:entry, kw:KEYWORD, kit:item (carried), buy:item (bought), tag:TAG (a tag of a carried item), buytag:TAG (a tag of a bought item); join with & for 'all of', end a part with * for a prefix. favour weights add to a model's score; avoid patterns are refused; require: at least N models with the feature (requireHorde: the same for the horde lists, over require). A model that gives up its only Melee Weapon costs a list 300 points (BUILDER-19) unless the subfaction sets \"allowUnarmed\": true. The synergy behind each recipe is docs/template-synergy-v1.1.md.",
  "subfactions": {
   "Court": {"require": {"buytag:SPELL": 2}, "prefix": "court", "label": "Court", "names": {"elite": "Court sinful elite", "horde": "Court sin-fed host"},
    "note": "Every DEMONIC model turns the Blood it would cause into Sin Markers (Mortal Suffering); the Sorcerer and Praetor spend them on Goetic Spells.",
@@ -13,7 +13,7 @@
    "note": "Avaritian Audit pays Sin Markers for Blood placed on enemies worth the Weregild Threshold; costly hitters and spells to spend them. Kit on ELITE models and Yoke Fiends must cost 50+.",
    "favour": {"id:sorcerer": 2.5, "id:praetor": 2, "kw:DEMONIC": 1, "kw:ELITE&tag:SPELL": 1.5, "id:hell-knight": 1.5, "id:goetic-warlock": 1},
    "avoid": ["buy:restraining-muzzle*"]},
-  "Court/lust": {"require": {"buytag:SPELL": 2}, "prefix": "court", "label": "Lust", "names": {"elite": "Lust Divan elite", "horde": "Lust pleasure host"},
+  "Court/lust": {"require": {"buytag:SPELL": 2}, "requireHorde": {"id:praetor": 1}, "prefix": "court", "label": "Lust", "names": {"elite": "Lust Divan elite", "horde": "Lust pleasure host"},
    "note": "Vetiti Voluptas lets any friendly model's Sin Markers fuel spells and Wretched need not be outnumbered; unmuzzled Yoke Fiends crowd enemies for -1 DICE.",
    "favour": {"id:sorcerer": 2.5, "id:praetor": 1.5, "id:yoke-fiend": 1.5, "id:wretched": 1, "kw:ELITE&tag:SPELL": 1.5},
    "avoid": ["buy:restraining-muzzle*", "tag:FLAMETHROWER"]},
@@ -25,7 +25,7 @@
    "note": "Omnia Devoranda pays Sin Markers for taking models Down and striking Down models; ELITE models gain BLOCK, the rest Dash better. Melee DEMONIC models and spells to spend the Sin.",
    "favour": {"id:sorcerer": 2.5, "id:praetor": 2, "kw:DEMONIC": 1, "tag:MELEE": 0.3, "kw:ELITE&tag:SPELL": 1.5, "id:pit-locust": 1},
    "avoid": ["buy:restraining-muzzle*"]},
-  "Court/wrath": {"require": {"buytag:SPELL": 2}, "prefix": "court", "label": "Wrath", "names": {"elite": "Wrath burning elite", "horde": "Wrath fire-swarm"},
+  "Court/wrath": {"require": {"buytag:SPELL": 2}, "requireHorde": {"buytag:SPELL": 3}, "prefix": "court", "label": "Wrath", "names": {"elite": "Wrath burning elite", "horde": "Wrath fire-swarm"},
    "note": "Exterminans Omnium: a DEMONIC model's FIRE attack that causes an Injury Roll gains a Sin Marker, so FIRE goes on DEMONIC models (Pit Locusts' stingers are FIRE here) and spell users spend it; unmuzzled Yoke Fiends must Charge.",
    "favour": {"id:sorcerer": 2.5, "id:praetor": 1.5, "kw:DEMONIC&tag:FIRE": 1, "buy:heavy-flamethrower": 2.5, "buy:flamethrower": 1.5, "buy:hellfire-spit": 1.5, "buy:hellblade": 1, "buy:incendiary-grenades": 1, "id:pit-locust": 2.5, "kw:ELITE&tag:SPELL": 1.5, "id:desecrated-saint": 1},
    "avoid": ["buy:restraining-muzzle*", "id:wretched&tag:FIRE"]},

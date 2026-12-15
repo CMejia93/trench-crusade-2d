@@ -13,6 +13,18 @@ class TemplatesTest {
     private val data = TestShared.data
     private val all = Templates.all(data)
 
+    @Test fun `no generated template strips a model of its only Melee Weapon`() {
+        // Rulebook p.21: "In order to make a Melee Attack, a model must have a Melee Weapon". The printed sample lists and the hand-made rabble (Arquebus Wretched) keep theirs as written.
+        val bad = all.filter { it.source == "built" && it.id != "court-700-horde-rabble" }.flatMap { t -> t.models.keys.filter { strippedOfMelee(data, it) }.map { "${t.id}: $it" } }
+        assertTrue(bad.isEmpty(), bad.joinToString("\n"))
+    }
+
+    @Test fun `no generated template has a model without any weapon`() {
+        // Entries such as the Leper-Knight or the Stigmatic Nun start bare: without a bought weapon they can neither shoot nor fight (Rulebook p.21).
+        val bad = all.filter { it.source == "built" }.flatMap { t -> t.models.keys.filter { weaponless(data, it, t.variant) }.map { "${t.id}: $it" } }
+        assertTrue(bad.isEmpty(), bad.joinToString("\n"))
+    }
+
     @Test fun `every template loads with unique ids and names and a known faction, category and style`() {
         assertTrue(all.size >= 12, "${all.size}")
         assertEquals(all.size, all.map { it.id }.toSet().size, "ids")

@@ -38,8 +38,9 @@ class TemplateSynergyTest {
             report.append("${t.id}: Sin gained $gained, lost $lost, spells in $castGames/$GAMES games, won $wins/$GAMES\n")
             if (gained < GAMES) failures += "${t.id}: only $gained Sin Markers in $GAMES games"
             if (castGames * 100 < GAMES * MIN_CAST_PERCENT) failures += "${t.id}: spells cast in only $castGames of $GAMES games"
-            // Greed hoards: Greedy Hearts (1 Sin) pulls markers onto the caster, so the Sin it moves outweighs the Sin it spends.
-            if (t.variant != "greed" && lost * 100 < gained * MIN_SPENT_PERCENT) failures += "${t.id}: spent $lost of $gained Sin Markers"
+            // BUILDER-19: Sin spent from an Altar of Torment counts (the two Greed 800 lists pay from theirs first), so Greed as a whole
+            // needs no exemption. One list does: its bought spell is Raining Blood, which the AI does not cast yet.
+            if (t.id != "court-greed-800-horde-audited-host" && lost * 100 < gained * MIN_SPENT_PERCENT) failures += "${t.id}: spent $lost of $gained Sin Markers"
         }
         println(report)
         assertTrue(failures.isEmpty(), failures.joinToString("\n") + "\n" + report)

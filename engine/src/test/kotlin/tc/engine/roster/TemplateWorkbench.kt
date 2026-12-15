@@ -30,7 +30,7 @@ class TemplateWorkbench {
     private val data = TestShared.data
 
     class Recipe(val key: String, val faction: String, val variant: String?, val prefix: String, val label: String, val note: String,
-                 val favour: Map<String, Double>, val avoid: List<String>, val require: Map<String, Int>, val slug: Map<String, String>, val names: Map<String, String>)
+                 val favour: Map<String, Double>, val avoid: List<String>, val require: Map<String, Int>, val slug: Map<String, String>, val names: Map<String, String>, val allowUnarmed: Boolean, val requireHorde: Map<String, Int>)
 
     private fun recipes(): List<Recipe> {
         var dir = File(".").absoluteFile
@@ -44,7 +44,9 @@ class TemplateWorkbench {
                 r["avoid"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
                 r["require"]?.jsonObject?.mapValues { it.value.jsonPrimitive.int }.orEmpty(),
                 r["slug"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
-                r["names"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty())
+                r["names"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+                r["allowUnarmed"]?.jsonPrimitive?.contentOrNull == "true",
+                r["requireHorde"]?.jsonObject?.mapValues { it.value.jsonPrimitive.int }.orEmpty())
         }
     }
 
@@ -138,6 +140,8 @@ class TemplateWorkbench {
         val allKeys = pool.flatMap { (_, l) -> l }
         val prefOf = allKeys.toMap()
         val featOf = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
+        // BUILDER-19: a model stripped of its only Melee Weapon cannot make a Melee Attack at all (Rulebook p.21), and one whose entry starts bare and bought no weapon only walks
+        val unarmed = if (r.allowUnarmed) emptySet() else allKeys.map { it.first }.filter { strippedOfMelee(data, it) || weaponless(data, it, r.variant) }.toSet()
         val costOf = allKeys.associate { it.first to Rosters.cost(data, Roster("c", mapOf(it.first to 1), 0, r.variant)) }
         fun score(m: Map<String, Int>): Pair<Double, List<String>> {
             if (m.isEmpty()) return 1e9 to emptyList()
@@ -163,8 +167,9 @@ class TemplateWorkbench {
             val n = m.values.sum()
             s += if (style == "horde") Math.abs(n - target) * 100.0 else (if (n > target) (n - target) * 70.0 else if (n < target - 2) (target - 2 - n) * 12.0 else 0.0)
             for ((k, cnt) in m) s -= cnt * (prefOf[k] ?: 0.0) * (if (style == "horde") 2.0 else 4.0)
+            s += 300.0 * m.entries.sumOf { if (it.key in unarmed) it.value else 0 }
             // the recipe's musts: at least so many models with a feature (two models with a bought Goetic Spell to spend the Sin Markers)
-            for ((p, need) in r.require) { val have = m.entries.filter { matches(featOf.getOrPut(it.key) { features(Variants.granted(v, it.key)) }, p) }.sumOf { it.value }; if (have < need) s += 250.0 * (need - have) }
+            for ((p, need) in if (style == "horde") r.require + r.requireHorde else r.require) { val have = m.entries.filter { matches(featOf.getOrPut(it.key) { features(Variants.granted(v, it.key)) }, p) }.sumOf { it.value }; if (have < need) s += 250.0 * (need - have) }
             return s to warns
         }
         var best: Map<String, Int> = emptyMap(); var bestS = 1e18; var bestW = emptyList<String>()
@@ -263,37 +268,64 @@ class TemplateWorkbench {
     }
 
     /**
-     * The template report (plan section E): one line per template with its ducats, Glory, size and its wins in [games] seeded games against the New Antioch
-     * horde template of its category. Runs only with -PtemplateReport=N (N games, default 10; or TC_TEMPLATE_REPORT); writes docs/template-report-v1.1.md, and one line per
-     * template to engine/build/template-report-progress.log as it goes (the test prints nothing to the console).
+     * The template report (plan section E): one line per template with its ducats, Glory, size, the models that gave up their only Melee Weapon and its
+     * wins, draws and losses in [games] seeded games against the New Antioch horde template of its category. BUILDER-19: the template plays as side A and as
+     * side B in turn (and from each table edge with each), so no side or placement bias is counted as strength. Runs only with -PtemplateReport=N (N games;
+     * or TC_TEMPLATE_REPORT); writes docs/template-report-v1.1.md, and one line per template to engine/build/template-report-progress.log as it goes.
+     * -PtemplateOnly=id,id (or `all`) plays only those and writes engine/build/template-report-only.md instead; N = 0 plays nothing (the counts alone).
      */
     @Test fun report() {
         val want = System.getProperty("tc.templateReport") ?: System.getenv("TC_TEMPLATE_REPORT")
         assumeTrue(want != null, "run with -PtemplateReport=N (or TC_TEMPLATE_REPORT) to write the template report")
         val games = want!!.toIntOrNull() ?: 10
-        val all = Templates.all(data)
+        val only = System.getProperty("tc.templateOnly")?.split(',')?.map { it.trim() }
+        val every = Templates.all(data)
+        val all = if (only == null || only == listOf("all")) every else every.filter { it.id in only }
         var dir = File(".").absoluteFile
         while (!File(dir, "tools/template-recipes.json").exists()) dir = dir.parentFile
-        val sb = StringBuilder("# Template report (V1.1)\n\nBUILDER-16. Generated by `TemplateWorkbench.report` (TC_TEMPLATE_REPORT=$games): each template's ducats and Glory spent, its size, and its wins in $games seeded games " +
-            "against the New Antioch horde template of the same category (Skirmish, balanced AI on both sides). A sanity check, not a balance tool.\n\n" +
-            "| Template | Category | Style | Ducats | Glory | Models | Wins vs reference |\n|---|---|---|---|---|---|---|\n")
+        val out = File(dir, if (only == null) "docs/template-report-v1.1.md" else "engine/build/template-report-only.md")
+        val sb = StringBuilder("# Template report (V1.1)\n\nBUILDER-16, BUILDER-19. Generated by `TemplateWorkbench.report` (-PtemplateReport=$games): each template's ducats and Glory spent, its size, how many of its models gave up " +
+            "their only Melee Weapon, and its wins, draws and losses in $games seeded games against the New Antioch horde template of the same category (Skirmish, balanced AI on both sides, sides alternating). A sanity check, not a balance tool.\n\n" +
+            "| Template | Category | Style | Ducats | Glory | Models | No melee | W-D-L vs reference |\n|---|---|---|---|---|---|---|---|\n")
         val progress = File(dir, "engine/build/template-report-progress.log")
         progress.parentFile.mkdirs()
         progress.writeText("start ${java.time.LocalTime.now().withNano(0)}: ${all.size} templates x $games games\n")
         for ((n, t) in all.withIndex()) {
             val r = t.roster()
-            val ref = all.first { it.faction == "New Antioch" && it.variant == null && it.category == t.category && it.style == "horde" }
+            val ref = every.first { it.faction == "New Antioch" && it.variant == null && it.category == t.category && it.style == "horde" }
             val a = Rosters.warband(data, r, "A"); val b = Rosters.warband(data, ref.roster(), "B")
-            val wins = (0 until games).toList().parallelStream().map { i -> tc.engine.sim.Simulator.playOne(data, TestShared.cache, a, b, 11L, i).winner }.toList().count { it == 0 }
+            // playOne swaps the table edges on odd games, so the seats swap every second game: all four combinations
+            val res = (0 until games).toList().parallelStream().map { i ->
+                val asB = i / 2 % 2 == 1
+                val w = (if (asB) tc.engine.sim.Simulator.playOne(data, TestShared.cache, b, a, 11L, i) else tc.engine.sim.Simulator.playOne(data, TestShared.cache, a, b, 11L, i)).winner
+                if (w < 0) 0 else if ((w == 1) == asB) 1 else -1
+            }.toList()
+            val wdl = "${res.count { it == 1 }}-${res.count { it == 0 }}-${res.count { it == -1 }}"
             val v = Variants.byId(t.variant)
             sb.append("| ${t.id} | ${t.category}${if (t.category == 900) " (${t.ducats}/${t.glory})" else ""} | ${t.style} | ${Rosters.cost(data, r)}/${r.budget + (v?.budgetAdjust ?: 0)} | " +
-                "${Rosters.gloryCost(data, r)}/${r.glory + (v?.gloryBonus ?: 0)} | ${r.size} | $wins/$games |\n")
-            progress.appendText("${java.time.LocalTime.now().withNano(0)} ${n + 1}/${all.size} ${t.id} $wins/$games\n")
-            File(dir, "docs/template-report-v1.1.md").writeText(sb.toString())  // after each template, so a cut-off run keeps what it did
+                "${Rosters.gloryCost(data, r)}/${r.glory + (v?.gloryBonus ?: 0)} | ${r.size} | ${t.models.entries.sumOf { (k, c) -> if (strippedOfMelee(data, k)) c else 0 }} | $wdl |\n")
+            progress.appendText("${java.time.LocalTime.now().withNano(0)} ${n + 1}/${all.size} ${t.id} $wdl\n")
+            out.writeText(sb.toString())  // after each template, so a cut-off run keeps what it did
         }
         progress.appendText("done ${java.time.LocalTime.now().withNano(0)}\n")
-        File(dir, "docs/template-report-v1.1.md").writeText(sb.toString())
+        out.writeText(sb.toString())
     }
 
     private fun q(s: String) = kotlinx.serialization.json.JsonPrimitive(s).toString()
 }
+
+/**
+ * BUILDER-19: [key] gave up the only weapon its entry could make a Melee Attack with ("In order to make a Melee Attack, a model must have a Melee Weapon",
+ * Rulebook p.21; a PISTOL also strikes, p.27). An entry that starts without one is not counted.
+ */
+internal fun strippedOfMelee(data: GameData, key: String): Boolean {
+    fun fights(k: String): Boolean {
+        val d = data.model(k)
+        return d.melee != null && data.weaponsOf(d).any { it.kind == tc.engine.data.WeaponKind.MELEE || (d.ranged != null && "PISTOL" in it.tags) }
+    }
+    return !fights(key) && fights(key.substringBefore('+'))
+}
+
+/** BUILDER-19: [key] has no weapon of any kind though its entry may buy one (an entry with a fixed kit, like the Ammo Monk, is not counted). */
+internal fun weaponless(data: GameData, key: String, variant: String?) =
+    data.weaponsOf(data.model(Variants.granted(Variants.byId(variant), key))).isEmpty() && !Rosters.fullyFixed(data.models.getValue(key.substringBefore('+')))

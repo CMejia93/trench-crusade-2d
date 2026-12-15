@@ -394,7 +394,7 @@ internal fun GameState.payBlood(cost0: Int, side: Int, caster: ModelState? = nul
     // Sin Markers next to an Altar of Torment count as if next to a friendly DEMONIC model. They are spent first: no model holds them, so none is lost with a model that falls.
     var cost = cost0
     for (al in altars.filter { it.owner == side && it.sin > 0 }) {
-        val take = minOf(al.sin, cost); al.sin -= take; cost -= take
+        val take = minOf(al.sin, cost); al.sin -= take; al.spent += take; cost -= take
         note("  $what: $take Sin Marker${if (take == 1) "" else "s"} from the Altar of Torment")
         if (cost == 0) return true
     }

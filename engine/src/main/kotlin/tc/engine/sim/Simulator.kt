@@ -55,7 +55,7 @@ class GameResult(
     val ducatsTaken: IntArray, val survivors: IntArray, val vp: IntArray,
     /** per warband, per roster slot */
     val outOfAction: Array<BooleanArray>, val kills: Array<IntArray>, val valueTaken: Array<IntArray>,
-    /** BUILDER-16: per warband, Sin Markers gained and lost by its models and Goetic Spells cast over the game (TemplateSynergyTest). */
+    /** BUILDER-16: per warband, Sin Markers gained and lost by its models (and spent from its Altars of Torment) and Goetic Spells cast over the game (TemplateSynergyTest). */
     val sinGained: IntArray = IntArray(2), val sinLost: IntArray = IntArray(2), val spellsCast: IntArray = IntArray(2),
 )
 
@@ -119,7 +119,7 @@ object Simulator {
         return GameResult(
             state.winner, state.turn, state.endReason,
             IntArray(2) { state.score(it) }, IntArray(2) { state.livingCount(it) }, state.vp.copyOf(), ooa, kills, vt,
-            IntArray(2) { s -> state.models.filter { it.side == s }.sumOf { it.sinGained } }, IntArray(2) { s -> state.models.filter { it.side == s }.sumOf { it.sinLost } },
+            IntArray(2) { s -> state.models.filter { it.side == s }.sumOf { it.sinGained } }, IntArray(2) { s -> state.models.filter { it.side == s }.sumOf { it.sinLost } + state.altars.filter { it.owner == s }.sumOf { it.spent } },
             IntArray(2) { s -> state.models.filter { it.side == s }.sumOf { it.casts } },
         )
     }
