@@ -1,6 +1,6 @@
 # Backlog: planned work only (tag each item with its section)
 
-> **🔒 Phone-check waits (Christian, 2026-12-14).** An item or part marked "🔒 waits for phone check X" does not start until Christian reports X passed in `07-phone-tests.md` (or, for APP-39, sends its numbers). Skip that part, or the whole item if nothing else of it is left, and take the next. Everything else runs as usual. Only Christian clears a 🔒; the Team account then removes the mark.
+> **🔒 Phone-check waits (Christian, 2026-12-14).** An item or part marked "🔒 waits for phone check X" does not start until Christian reports X passed in `07-phone-tests.md` (or, for APP-39, sends its numbers). Skip that part, or the whole item if nothing else of it is left, and take the next. Everything else runs as usual. When Christian reports X passed, the thread he tells (Team account or code account) removes, in one docs commit: test X from 07, and every "🔒 waits for phone check X" mark in this file (the parts become normal work). That is the one change to this file the code account may make outside a plan. A failed X keeps its marks; the failure becomes a finding.
 
 Sections: RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (lobby, UI/UX, animations), MOVE (tabletop movement), SCENARIOS (scenarios and maps), BUILD (APK build and release), TEST (failing or missing tests), DOCS.
 

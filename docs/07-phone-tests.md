@@ -13,7 +13,7 @@ The 72 per-feature tests this file held until 2026-12-14 are in git history (`gi
 
 **Reporting.** Tell the coordinator in the project chat:
 - "Smoke passed on 0.2.N" (the version in Options > About), or "Smoke failed at step 7: the dice never land" (a screenshot helps). A failure becomes a finding in `06-findings.md`.
-- For a B test: "APP-39 passed", "APP-54 failed at step 4: ...", or the numbers it asks for. A passed B test is removed from this file; a failed one stays until the fix is in and it passes.
+- For a B test: "APP-39 passed", "APP-54 failed at step 4: ...", or the numbers it asks for. A passed B test is removed from this file, and in the same commit every "🔒 waits for phone check <ID>" mark in `03-backlog.md` is removed, so the work it held starts (whichever thread you tell does both). A failed one stays, with its marks, until the fix is in and it passes.
 
 **For agents (rule since 2026-12-14).** Agents never run these. When your work changes something a player sees:
 - If it is part of the core flow (lobby, deployment, moving, attacking, the dice, the AI turn, the Builder basics), add or adjust **one line** in the smoke check, in the place it belongs. Keep A at about 25 steps: replace a line rather than add one where you can.
