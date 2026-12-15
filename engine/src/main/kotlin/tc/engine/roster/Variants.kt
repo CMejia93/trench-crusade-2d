@@ -277,7 +277,7 @@ object Variants {
             kitLimit = mapOf("putrid-shotgun" to 3, "viscera-cannon" to 3),                                   // Hegemon's Last Blessing
             reqLifted = setOf("viscera-cannon"),
             grants = mapOf("executor" to listOf("hegemons-will"), "plague-knight" to listOf("hegemons-will")),
-            notSimulated = listOf("Hegemon's Will: Command Bereaved ACTION", "Broken Crown: Locus of Despair"),
+            notSimulated = emptyList(),
         ),
 
         // ---- The Court of the Seven-Headed Serpent: the seven Deadly Sins (October Rules Review 2026)

@@ -527,6 +527,12 @@ private fun DrawScope.drawTokens(
         drawRect(Color(0xCC000000), Offset(mx - c * 0.55f, my - c * 0.3f), Size(c * 1.1f, c * 0.6f))
         text(paint, "$d\"", mx, my + c * 0.14f, c * 0.4f, P.gold)
     }
+    // SIM-15: Infernal Mine markers left on the table
+    for ((p, mine) in view.mineMarks) {
+        val o = Offset((p.x + 0.5f) * c, (p.y + 0.5f) * c)
+        drawCircle(Color.Black.copy(alpha = 0.6f), c * 0.3f, o); drawCircle(if (mine) P.blue else P.crimson, c * 0.3f, o, style = Stroke(2.dp.toPx()))
+        text(paint, "✹", o.x, o.y + c * 0.13f, c * 0.38f, P.amber)
+    }
     for (m0 in view.models) {
         // While an animation plays, a mover is drawn part-way along its path, a striker swings or recoils in the manner of its
         // weapon, and a target that was just hit still shows its old state until the blow lands (see FxDraw.kt).

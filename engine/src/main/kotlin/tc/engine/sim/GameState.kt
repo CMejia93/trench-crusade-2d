@@ -86,6 +86,8 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     var oracleTurn = -1
     /** COVER keyword from a Shovel on Open ground or a Fortify ACTION, kept until the model moves. */
     var fortified = false
+    /** Hegemon's Will (Dirge, p.17): the Turn in which this Bereaved carried out a Command (one each Turn). */
+    var commandedTurn = 0
     /** Fireteam hits on this model this Turn: team -> the member that hit it (Concentrated Attack). */
     val teamHits = HashMap<String, Int>()
     /** Consumable weapons (Satchel Charge) already used. */
@@ -168,6 +170,10 @@ class ActivationFlags {
     /** Jaws of Iron hit: the Yoke Fiend has +1 DICE on melee attacks against this model for the rest of the Activation. */
     var snapTarget = -1
     /** Melee weapons already used by a Fight ACTION (Annihilator: one Fight ACTION per weapon). */
+    /** Trample (Brazen Bull, Amalgam): an ACTION of its own, beside the Fight ACTION. */
+    var trampled = false
+    /** Hegemon's Will: a Command Bereaved ACTION is under way; each further Command removes another Infection Marker. */
+    var commanding = false
     val fightWeapons = ArrayList<String>()
 }
 
@@ -228,9 +234,15 @@ interface BloodChooser {
      * Puppet Master ACTION (Heretic Legions p.8, Naval Raiders p.22): [by] may make a forced move with [t] to one of [options] (straight lines of up to [rolled]");
      * [t]'s own cell leaves it where it is. The default: [autoPuppet].
      */
-    fun puppetMove(g: GameState, by: ModelState, t: ModelState, rolled: Int, options: List<Pos>): Pos = g.autoPuppet(by, t, options)
+    fun puppetMove(g: GameState, by: ModelState, t: ModelState, rolled: Int, options: List<Pos>, what: String): Pos = g.autoPuppet(by, t, options)
+    /** Hegemon's Will, Move Command (Dirge of the Lost Hegemon p.17): where the Bereaved [f] goes. The default: as near the enemy as it gets safely. */
+    fun commandMove(g: GameState, by: ModelState, f: ModelState, options: List<Pos>): Pos = g.autoCommandMove(f, options)
+    /** Self Sacrifice (Viscera Cannon, Black Grail p.9): how many Blood Markers (0 to [max]) [a] takes to put as many Infection Markers on [t]. */
+    fun selfSacrifice(g: GameState, a: ModelState, t: ModelState, max: Int): Int = g.autoSacrifice(a, t, max)
+    /** Infernal Mine (Sea Hag): leave the bomb that landed at [at] as a mine, instead of exploding now on [foes] enemies and [friends] friends? */
+    fun leaveMine(g: GameState, hag: ModelState, at: Pos, foes: Int, friends: Int): Boolean = foes <= friends
     /** Sarcophagus Mine (Trench Ghosts): an enemy just finished a move within 3" of [bearer]; detonate now ([foes] enemy and [friends] friendly models would be hit)? The default: when it hits more enemies than friends. */
-    fun sarcophagusTrigger(g: GameState, bearer: ModelState, foes: Int, friends: Int): Boolean = foes > friends
+    fun sarcophagusTrigger(g: GameState, bearer: ModelState, foes: Int, friends: Int, what: String): Boolean = foes > friends
     /** Faithful Followers (Mercenaries p.7): [m] was just Activated within 1" of the un-Activated Ammo Monk [monk]; Activate the Monk too? The default always does. */
     fun faithfulFollowers(g: GameState, m: ModelState, monk: ModelState): Boolean = true
     /** Holy Diesel Engine, Advanced Design (Saint Methodius): +2 DICE on [m]'s Dash roll for 1 Blood Marker on it? The default: when the roll has no DICE of its own and [m] holds fewer than 2 Blood Markers. */
@@ -657,10 +669,12 @@ class GameState(
         if (a is Action.Cast && a.spell == FAITHFUL_SWITCH) { switchPair(); return }   // switching halves of a paired Activation is no ACTION
         val had = act.borrowed
         val carriedOn = (a is Action.Move && act.moveOpen) || (a is Action.Dash && act.dashOpen)
-        val stood = if (models.any { it.hidden }) models.map { it.pos } else null
+        if (act.commanding && !(a is Action.Cast && a.spell == "hegemons-will")) act.commanding = false
+        val stood = models.map { it.pos }; val wasUp = if (absorbers.isEmpty()) null else models.map { it.alive }
         applyAction(a, rng)
-        if (stood != null) hideCheck(a, stood)
-        if (!over) sarcophagusWatch(a, rng)
+        if (models.any { it.hidden }) hideCheck(a, stood)
+        if (!over) blastWatch(stood, rng)
+        if (wasUp != null) absorb(stood, wasUp)
         if (a !is Action.End && !carriedOn) act.taken++
         if (had.isNotEmpty() && act.borrowed === had) act.borrowed = emptySet()   // a borrowed ACTION is taken right away or not at all
         pettyNobleCheck()
@@ -677,6 +691,11 @@ class GameState(
     internal val coinSong = ArrayList<Boolean>()
     /** Models with a Golden Calf Altar (Knights of Avarice): its Illusions make the ground round them Difficult for enemies. */
     internal val calfBearers by lazy { models.filter { "golden-calf-altar" in it.def.gear } }
+    /** Amalgams (Black Grail p.16): Absorb. */
+    internal val absorbers by lazy { models.filter { "amalgam-rules" in it.def.abilities } }
+    /** Infernal Mine (Sea Hag, Naval Raiders p.34): a bomb left where it landed; [owner] is the Sea Hag's id. One per Sea Hag. */
+    class InfernalMark(val owner: Int, val pos: Pos)
+    val infernalMarks = ArrayList<InfernalMark>()
     internal val ropeBearers by lazy { models.filter { data.gearOf(it.def).any { g -> g.id == "iscariots-rope" } } }
     internal var shielding = false
     /** A keyword a Lying Knife can borrow for one Melee Attack: its label, the tags it adds and the effects it adds. */
@@ -784,6 +803,10 @@ internal val MARTYRDOM_BLAST: List<WeaponDef> = (0..2).map { n ->
     WeaponDef(id = "martyrdom-blast-$n", name = "Martyrdom Device", kind = WeaponKind.RANGED, range = 3, hands = 0, tags = listOf("SHRAPNEL", "INNATE"),
         effects = listOf(Effect(Stat.AUTO_HIT)) + (if (n > 0) listOf(Effect(Stat.INJ_DICE, n)) else emptyList()))
 }
+
+/** Bolgias Gut, Burst ACTION (Grail Thrall, Black Grail p.13): -1 INJURY DICE, GAS and INFECTION MARKERS on every other model within 3" in sight. */
+internal val GUT_BURST = WeaponDef(id = "bolgias-gut-burst", name = "Bolgias Gut", kind = WeaponKind.RANGED, range = 3, hands = 0,
+    tags = listOf("GAS", "INFECTION MARKERS", "INNATE"), effects = listOf(Effect(Stat.AUTO_HIT), Effect(Stat.INJ_DICE, -1)))
 
 /** Divine Judgement (Witchburner, Mercenaries p.10): a Ranged Attack of 18" with FIRE, IGNORE COVER and IGNORE LONG RANGE that needs no Line of Sight. */
 internal val DIVINE_JUDGEMENT = WeaponDef(

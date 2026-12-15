@@ -137,6 +137,8 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     if (m.infection > 0 && m.infection < 6) { m.infection++; note("The infection spreads: ${name(m)} gains an Infection Marker (${m.infection})") }
     // Disease Carrier (Grail Hound, Black Grail p.15): an enemy Activated within 1" of a Grail Hound gains 1 Infection Marker before its Actions
     if (models.any { it.side != m.side && it.alive && it.onTable && "disease-carrier" in it.def.abilities && near(it, m) }) { note("Disease Carrier: ${name(m)} Activates next to a Grail Hound"); addInfection(m, 1) }
+    // Locus of Despair (Broken Crown, Dirge of the Lost Hegemon p.18): 1 Infection Marker on each enemy within 1" when the wearer is Activated
+    if (hasKit(m, "broken-crown")) for (e in enemiesOf(m).filter { it.alive && it.onTable && near(it, m) }) { note("Locus of Despair: the Broken Crown of ${name(m)}"); addInfection(e, 1) }
     guidanceId = if ("shepherds-and-lambs" in m.def.abilities && models.none { it.side == m.side && it.alive && it.onTable && it.def.id == "lazarist-castigator" && within(it, m, 6) }) m.id else -1
     if (guidanceId == m.id) note("Guidance: ${name(m)} is far from its Castigators; its Success Rolls are Risky this Activation")
     lastSide = m.side
@@ -354,7 +356,9 @@ fun GameState.legalActions(): List<Action> {
     val mb = moveBudgetH(); val db = dashBudgetH()
     // Elitist (Witchburner): it may Move or Charge while no enemy within 1" of it is ELITE
     // Grand Anchorite, Impossible to Stop (Saint Methodius, p.17): it may Move or Charge even when it starts within 1" of enemies
-    val held = if ("elitist" in m.def.abilities) enemies.any { near(it, m) && "ELITE" in it.def.keywords } else if (hasKit(m, "grand-anchorite")) false else isEngaged
+    val held = if ("elitist" in m.def.abilities) enemies.any { near(it, m) && "ELITE" in it.def.keywords } else if (hasKit(m, "grand-anchorite")) false
+        else if ("amalgam-rules" in m.def.abilities) enemies.any { near(it, m) && !unstoppable(m, it) }   // Unstoppable (Black Grail p.16)
+        else isEngaged
     val reachable = if (!held && !act.heavyShot && mb > 0) moveCellsH(m, mb) else emptySet()
     if (db > 0 && !act.heavyShot && !isEngaged && !act.ended && !noDash(m)) dashCells(m, db / Geometry.UNIT, if (db == mb) reachable else moveCellsH(m, db)).forEach { out += Action.Dash(it) }
     if (!held && !act.heavyShot) reachable.forEach { out += Action.Move(it) }
@@ -408,10 +412,13 @@ fun GameState.legalActions(): List<Action> {
         for (w in fightWeapons(m).distinctBy { it.id }) for (t in enemies) {
             if (copiesLeft(m, w) <= 0) continue
             if (!near(m, t)) continue
-            if (w.id == "trample" && t.status != Status.DOWN) continue
+            if (w.id == "trample") continue
             out += Action.Fight(t.id, w.id)
         }
     }
+    // Trample ACTION (Brazen Bull, Sultanate; Amalgam, Black Grail p.16): a Melee Attack against an enemy that is Down, beside any Fight ACTION
+    if (!act.trampled && isEngaged && !act.shotNonAssault && meleeWeapons(m).any { it.id == "trample" })
+        for (t in enemies) if (t.status == Status.DOWN && near(m, t)) out += Action.Fight(t.id, "trample")
     // Whip of God (Castigator, Trench Pilgrims): its Melee Attacks may target a friendly model within 1" instead of an enemy
     if (!act.fought && !act.shotNonAssault && "whip-of-god" in m.def.abilities && m.status == Status.ACTIVE)
         for (w in fightWeapons(m).distinctBy { it.id }) for (f in alliesOf(m).filter { it.onTable && near(m, it) }) if (copiesLeft(m, w) > 0) out += Action.Fight(f.id, w.id)

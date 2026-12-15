@@ -2654,7 +2654,7 @@
    "lore": "Grenades filled with parasitic mind worms.",
    "rules": [
     {
-     "name": "Terrifying Hallucinations (not simulated)",
+     "name": "Terrifying Hallucinations",
      "text": "After the Injury Roll, the target can be moved up to 3\" in a straight line."
     }
    ]
@@ -2688,7 +2688,7 @@
    "lore": "The pride of Beelzebub.",
    "rules": [
     {
-     "name": "Self Sacrifice (not simulated)",
+     "name": "Self Sacrifice",
      "text": "After a hit, place up to 3 BLOOD MARKERS on the shooter and as many INFECTION MARKERS on the target."
     }
    ]
@@ -2701,7 +2701,7 @@
    "lore": "It moves to intercept bullets.",
    "rules": [
     {
-     "name": "Power of the Black Grail (not simulated)",
+     "name": "Power of the Black Grail",
      "text": "When targeted by a Ranged Attack, a Success Roll: Success gives -2 DICE to the attack; a Critical Success makes it fail."
     }
    ]
@@ -2781,7 +2781,7 @@
    "lore": "Flailing arms still wielding the weapons of its victims.",
    "rules": [
     {
-     "name": "Putrid Spray (not simulated)",
+     "name": "Putrid Spray",
      "text": "Melee Attacks made with a Gluttonous Arsenal have the INFECTION MARKERS Keyword."
     },
     {
@@ -2802,7 +2802,7 @@
    "lore": "Flailing arms still wielding the weapons of its victims.",
    "rules": [
     {
-     "name": "Putrid Spray (not simulated)",
+     "name": "Putrid Spray",
      "text": "Melee Attacks made with a Gluttonous Arsenal have the INFECTION MARKERS Keyword."
     },
     {
@@ -2826,7 +2826,7 @@
    "lore": "A crown of barbs and thorns made from the Hegemon's shattered armour.",
    "rules": [
     {
-     "name": "Locus of Despair (not simulated)",
+     "name": "Locus of Despair",
      "text": "Each time the wearer is Activated, place 1 INFECTION MARKER next to each enemy model within 1\"."
     }
    ]
@@ -2838,6 +2838,23 @@
     {
      "name": "Sinister Whispers",
      "text": "-1 DICE to Ranged Attacks that target the bearer or a model within 3\" of it."
+    }
+   ]
+  },
+  "gluttonous-arsenal-blast": {
+   "keywords": [
+    "Special",
+    "Range 16\"",
+    "Assault",
+    "Blast 3\"",
+    "Scatter",
+    "Innate"
+   ],
+   "lore": "Flailing arms still wielding the weapons of its victims.",
+   "rules": [
+    {
+     "name": "Bombardment Horde",
+     "text": "With this Vile Corpus the Gluttonous Arsenal may be shot with BLAST 3\" and SCATTER instead of AUTOMATIC 3."
     }
    ]
   }

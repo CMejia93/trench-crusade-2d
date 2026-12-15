@@ -788,6 +788,9 @@ private fun GameState.jumpGap(m: ModelState, to: Pos, rng: Rng, trail: MutableLi
     return true
 }
 
+/** Unstoppable (Amalgam, Black Grail p.16): enemies on bases of 32mm or smaller make no free strikes at it and do not hold it in place. */
+internal fun unstoppable(m: ModelState, e: ModelState) = "amalgam-rules" in m.def.abilities && e.def.baseMm <= 32
+
 internal fun GameState.doRetreat(m: ModelState, to: Pos, rng: Rng) {
     retreatingId = m.id
     try { retreat(m, to, rng) } finally { retreatingId = -1 }
@@ -799,7 +802,7 @@ internal fun GameState.doRetreat(m: ModelState, to: Pos, rng: Rng) {
 internal fun GameState.forcedStep(t: ModelState, next: Pos, rng: Rng): Boolean {
     if (cannotBeMoved(t)) return false
     val standing = t.status
-    for (e in enemiesOf(t).filter { it.onTable && it.status == Status.ACTIVE && near(it, t) && !touch(next, t, it) }) {
+    for (e in enemiesOf(t).filter { it.onTable && it.status == Status.ACTIVE && near(it, t) && !touch(next, t, it) && !unstoppable(t, it) }) {
         val weapons = fightWeapons(e).filter { (it.id != "trample" || t.status == Status.DOWN) && it.id != "de-coronate" }
         val w = weapons.maxByOrNull { cache.get(attackContext(e, it, t)).second.pDownOrWorse } ?: continue
         note("  free strike by ${name(e)} as ${name(t)} is moved away")
@@ -843,14 +846,16 @@ internal fun GameState.puppetWorth(by: ModelState, t: ModelState, p: Pos): Doubl
 fun GameState.autoPuppet(by: ModelState, t: ModelState, options: List<Pos>): Pos =
     options.maxWithOrNull(compareBy<Pos>({ puppetWorth(by, t, it) }, { -cheb(it, t.pos) }, { -it.y }, { -it.x }))?.takeIf { puppetWorth(by, t, it) > 0 } ?: t.pos
 
-/** Puppet Master ACTION, after its Success Roll: D6", a straight line, and a forced move of [t] (free strikes, Dangerous terrain and falls as they come). */
-internal fun GameState.puppetMaster(m: ModelState, t: ModelState, rng: Rng) {
+/**
+ * Puppet Master ACTION after its Success Roll (D6"), and Terrifying Hallucinations (Parasite Grenades, Black Grail p.8, 3"): a forced move of [t] in a
+ * straight line of up to [d]" that [m]'s player chooses (free strikes, Dangerous terrain and falls as they come).
+ */
+internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: String, rng: Rng) {
     if (cannotBeMoved(t)) return
-    val d = rng.d6()
-    note("  Puppet Master: ${name(t)} can be moved up to $d\"")
+    note("  $what: ${name(t)} can be moved up to $d\"")
     val lines = puppetLines(t, d)
     if (lines.isEmpty()) { note("  there is nowhere to move it"); return }
-    val to = choosers[m.side]?.puppetMove(this, m, t, d, lines.keys.toList()) ?: autoPuppet(m, t, lines.keys.toList())
+    val to = choosers[m.side]?.puppetMove(this, m, t, d, lines.keys.toList(), what) ?: autoPuppet(m, t, lines.keys.toList())
     val line = lines[to] ?: run { note("  ${name(t)} is left where it is"); return }
     val start = t.pos; val trail = arrayListOf(start)
     var danger = dangerousTo(start, t)
@@ -913,8 +918,10 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
     val shadow = slashing || ("shadow-walker" in m.def.abilities && payBlood(2, m.side))
     if (slashing) note("  Slashing Attack: ${name(m)} drew blood this Activation, so enemies within 1\" cannot make free strikes")
     else if (shadow) note("  ${name(m)} casts Shadow-walker: no free strikes")
+    // Leech Grip (Grail Strain, Black Grail p.13): a Retreat ACTION within 1" of the Thrall places 1 Blood Marker on the model retreating
+    for (e in enemiesOf(m).filter { it.onTable && it.alive && "leech-grip" in it.def.abilities && near(it, m) }) { note("  Leech Grip: a Blood Marker on ${name(m)}"); addBlood(m, 1, e) }
     // Elitist (Witchburner): enemies without ELITE make no free strikes when it retreats
-    for (e in enemiesOf(m).filter { !shadow && near(it, m) && it.status == Status.ACTIVE && ("elitist" !in m.def.abilities || "ELITE" in it.def.keywords) }) {
+    for (e in enemiesOf(m).filter { !shadow && !unstoppable(m, it) && near(it, m) && it.status == Status.ACTIVE && ("elitist" !in m.def.abilities || "ELITE" in it.def.keywords) }) {
         // A free strike is a single Melee Attack with one weapon (CLEAVE X gives X attacks); a PISTOL may make a single Ranged Attack instead.
         // Grand Anchorite, Impossible to Stop (Saint Methodius, p.17): no Melee Attack at it as it retreats (a PISTOL shot is still allowed)
         val weapons = fightWeapons(e).filter { (it.id != "trample" || m.status == Status.DOWN) && it.id != "de-coronate" && !(hasKit(m, "grand-anchorite") && it.kind == WeaponKind.MELEE) }

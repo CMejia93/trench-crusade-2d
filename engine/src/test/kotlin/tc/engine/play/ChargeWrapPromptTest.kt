@@ -53,6 +53,8 @@ class ChargeWrapPromptTest {
                 is Prompt.FaithfulFollowers -> s.faithfulFollowers(true)
                 is Prompt.PuppetMove -> s.puppetMove(p.suggested)
                 is Prompt.SarcophagusMine -> s.triggerMine(p.suggested)
+                is Prompt.SelfSacrifice -> s.selfSacrifice(p.suggested)
+                is Prompt.LeaveMine -> s.leaveMine(p.suggested)
                 is Prompt.PettyNoble -> s.pettyNoble(p.tied.first())
                 is Prompt.FavourOfTheLord -> s.favourOfTheLord(p.options.first())
                 is Prompt.MeatShield -> s.meatShield(true)

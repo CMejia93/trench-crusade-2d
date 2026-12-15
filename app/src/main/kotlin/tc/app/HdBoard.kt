@@ -362,6 +362,14 @@ private fun DrawScope.drawHdOverlay(
         if (m.id == armedTarget) ring(m, 0.15, Color(0xFFFF6B5E), 2.dp.toPx(), PathEffect.dashPathEffect(floatArrayOf(9f, 7f)))
     }
 
+    // SIM-15: an Infernal Mine left on the ground, a small ring with a dot
+    for ((p, mine) in view.mineMarks) {
+        val c = if (mine) P.gold else Color(0xFFFF6B5E); val y = stand(p) + 0.03
+        val rim = (0..20).mapNotNull { i -> val q = 2 * PI * i / 20; pt(p.x + 0.5 + 0.4 * cos(q), y, p.y + 0.5 + 0.4 * sin(q)) }
+        for (i in 1 until rim.size) drawLine(c, rim[i - 1], rim[i], 2.dp.toPx())
+        pt(p.x + 0.5, y, p.y + 0.5)?.let { drawCircle(c, 3.dp.toPx(), it) }
+    }
+
     // cover markers above the heads (APP-23)
     for (m in view.models) {
         val c = cover[m.id] ?: continue

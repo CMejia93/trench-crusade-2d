@@ -144,11 +144,6 @@
     {
      "name": "Mercenaries",
      "text": "The HERETIC Mercenaries (Goetic Warlock, Sin Eater) can be hired."
-    },
-    {
-     "name": "Not simulated",
-     "text": "Infernal Mine.",
-     "sim": false
     }
    ]
   },
@@ -175,7 +170,7 @@
     },
     {
      "name": "Not simulated",
-     "text": "Bodyguard, Power of the Black Grail, Self Sacrifice, Terrifying Hallucinations, Plague Almoner, Bolgias Gut, Tapeworm Throng, Leech Grip, the Amalgam rules, Bombardment Horde BLAST, Hegemon's Will.",
+     "text": "The Amalgam's Curse on Creation (campaign).",
      "sim": false
     },
     {
@@ -1076,8 +1071,7 @@
     },
     {
      "name": "Hegemon's Will",
-     "text": "Command Bereaved ACTION (spends enemy INFECTION MARKERS for Commands to Bereaved within 18\"). Not simulated.",
-     "sim": false
+     "text": "Command Bereaved ACTION (spends enemy INFECTION MARKERS for Commands to Bereaved within 18\")."
     },
     {
      "name": "The Lost",
@@ -1085,8 +1079,7 @@
     },
     {
      "name": "Battlekit",
-     "text": "Broken Crown 20, ELITE, Limit 1 (Locus of Despair, not simulated); Urn of the Bitter Ashes 40, ELITE, Limit 1 (Sinister Whispers: -1 DICE to Ranged Attacks against it or a model within 3\", simulated).",
-     "sim": false
+     "text": "Broken Crown 20, ELITE, Limit 1 (Locus of Despair); Urn of the Bitter Ashes 40, ELITE, Limit 1 (Sinister Whispers: -1 DICE to Ranged Attacks against it or a model within 3\")."
     }
    ]
   }

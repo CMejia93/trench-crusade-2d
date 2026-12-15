@@ -1,5 +1,6 @@
 package tc.engine.sim
 
+import tc.engine.data.WeaponDef
 import tc.engine.dice.Injury
 import tc.engine.dice.InjuryOutcome
 import tc.engine.dice.Rng
@@ -81,6 +82,11 @@ fun GameState.castLabel(c: Action.Cast): String {
         "hide", "fade" -> "${if (c.spell == "hide") "Hide" else "Fade"} ACTION: enemies cannot target this model"
         "price-of-greed" -> "Price of Greed ACTION - ${t!!.def.name}"
         "puppet-master" -> "Puppet Master ACTION - move ${t!!.def.name}"
+        "burst" -> "Burst ACTION (Bolgias Gut)"
+        "detonate-infernal" -> "Detonate ACTION (Infernal Mine)"
+        "hegemons-will" -> c.cmd.split(':').let { p -> "Command Bereaved ACTION - ${t!!.def.name} " + when (p[0]) {
+            "move" -> "moves"; "charge" -> "charges ${model(p[1].toInt()).def.name}"
+            "fight" -> "fights ${model(p[1].toInt()).def.name}"; else -> "shoots ${model(p[1].toInt()).def.name} (${data.weapon(p[2]).name})" } }
         "trigger-mine" -> "Trigger ACTION (Sarcophagus Mine): detonate"
         FAITHFUL_SWITCH -> "Faithful Followers: switch to ${t!!.def.name}"
         "cloud-of-gas" -> "Shoot: Cloud of Gas (Gas Censer): every other model within 6\" is hit"
@@ -91,7 +97,7 @@ fun GameState.castLabel(c: Action.Cast): String {
 }
 
 internal val SACRAMENTS = mapOf("guided" to "Bullet of the Guided Path (IGNORE COVER, IGNORE LONG RANGE)", "wrath" to "Cartridge of his Wrath (BLAST 2\", SHRAPNEL)", "echo" to "Echo of his Word (+1 INJURY DICE)")
-private val SPECIALS = setOf("puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
+private val SPECIALS = setOf("hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
 private fun GameState.terrainPiece(p: Pos): Set<Pos>? {
@@ -251,6 +257,9 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     // SIM-15, Heretic Legions and Naval Raiders: Hide (Death Commando), Fade (Abyssal Commando), Price of Greed (Knights of Avarice Heretic Priest), Trigger (Sarcophagus Mine)
     if ("hide" in ab && !m.hidden && hidingSpot(m)) add("hide")
     if ("fade" in ab && !m.hidden && (hidingSpot(m) || (board.neighbors(m.pos) + m.pos).any { water(it) })) add("fade")
+    if ("bolgias-gut" in ab && m.status == Status.ACTIVE) add("burst")
+    if (!act.shot && infernalMarks.any { it.owner == m.id }) add("detonate-infernal")
+    out += commands(m)
     if ("puppet-master" in ab) (alliesOf(m) + enemiesOf(m)).filter { it !== m && it.alive && it.onTable && within(m, it, 12) && sees(m, it) }.forEach { add("puppet-master", it.id) }
     if ("price-of-greed" in ab) enemiesOf(m).filter { it.onTable && within(m, it, 12) && sees(m, it) }.forEach { add("price-of-greed", it.id) }
     if (hasKit(m, "sarcophagus-mine") && "sarcophagus-mine" !in m.usedUp && m.onTable) add("trigger-mine")
@@ -320,17 +329,128 @@ internal fun GameState.detonateMine(b: ModelState, rng: Rng) {
     }
 }
 
-/** Sarcophagus Mine: an enemy just finished a move within 3" of a bearer, who may trigger it immediately. */
-internal fun GameState.sarcophagusWatch(a: Action, rng: Rng) {
-    if (a !is Action.Move && a !is Action.Dash && a !is Action.Charge && a !is Action.Retreat) return
-    val mover = active ?: return
-    if (!mover.onTable) return
-    for (b in enemiesOf(mover).filter { it.onTable && it.alive && hasKit(it, "sarcophagus-mine") && "sarcophagus-mine" !in it.usedUp && apart(it, mover) <= 3.0 }) {
-        if (over || !mover.onTable) break
+/** Bolgias Gut (Grail Thrall, Black Grail p.13): every other model within 3" in Line of Sight is hit by [GUT_BURST]; the Thrall is then Out of Action. */
+internal fun GameState.burstGut(b: ModelState, rng: Rng) {
+    note("${name(b)} bursts (Bolgias Gut)")
+    for ((v, _) in detonateVictims(b)) if (!over && v.alive) resolveAttack(b, GUT_BURST, v, rng, skipHit = true)
+    if (!over && b.alive) {
+        b.status = Status.OUT
+        if (scenario.vpPerTenDucatsTaken) vp[1 - b.side] += (cost(b) + 9) / 10
+        note("  ${name(b)} is taken Out of Action by its own burst")
+        if (b.id == active?.id) endAct(EndReason.OUT_OF_ACTION)
+        checkElimination()
+    }
+}
+
+/**
+ * What an enemy that finished a move within 3" sets off ([stood]: every model's cell before the ACTION): a Sarcophagus Mine (Trench Ghosts), a Bolgias Gut
+ * (Grail Thrall) or an Infernal Mine marker (Sea Hag). Its owner chooses each time.
+ */
+internal fun GameState.blastWatch(stood: List<Pos>, rng: Rng) {
+    if (infernalMarks.isNotEmpty()) infernalMarks.removeAll { !model(it.owner).alive }
+    fun moved(m: ModelState) = m.onTable && m.alive && stood[models.indexOf(m)].let { it.x >= 0 && it != m.pos }
+    for (b in models.filter { it.onTable && it.alive && ((hasKit(it, "sarcophagus-mine") && "sarcophagus-mine" !in it.usedUp) || "bolgias-gut" in it.def.abilities) }) {
+        if (over || !b.alive || !b.onTable || enemiesOf(b).none { moved(it) && apart(b, it) <= 3.0 + Geometry.EPS }) continue
+        val gut = "bolgias-gut" in b.def.abilities
         val victims = detonateVictims(b)
         val foes = victims.count { it.first.side != b.side }; val friends = victims.size - foes
-        if (choosers[b.side]?.sarcophagusTrigger(this, b, foes, friends) != false) detonateMine(b, rng)
+        val what = if (gut) "Bolgias Gut" else "Sarcophagus Mine"
+        if (choosers[b.side]?.sarcophagusTrigger(this, b, foes, friends, what) ?: (foes > friends)) { if (gut) burstGut(b, rng) else detonateMine(b, rng) }
     }
+    for (mk in infernalMarks.toList()) {
+        val hag = model(mk.owner)
+        if (over || enemiesOf(hag).none { moved(it) && toPoint(it, mk.pos) <= 3.0 + Geometry.EPS }) continue
+        val victims = blastHits(mk.pos, 3, hag).map { it.first }
+        val foes = victims.count { it.side != hag.side }; val friends = victims.size - foes
+        if (choosers[hag.side]?.sarcophagusTrigger(this, hag, foes, friends, "Infernal Mine") ?: (foes > friends)) detonateInfernal(mk, rng)
+    }
+}
+
+/** An Infernal Mine marker goes off: resolved as an Infernal Bomb that landed there (Naval Raiders p.34). */
+internal fun GameState.detonateInfernal(mk: GameState.InfernalMark, rng: Rng) {
+    infernalMarks.remove(mk)
+    val hag = model(mk.owner); val w = data.weapon("infernal-bomb")
+    note("The Infernal Mine of ${name(hag)} explodes at ${mk.pos.x},${mk.pos.y}")
+    blastLanding = mk.pos
+    try { for ((v, _) in blastHits(mk.pos, blastRadius(w), hag)) if (!over && v.alive) resolveAttack(hag, w, v, rng, skipHit = true) } finally { blastLanding = null }
+}
+
+/** Infernal Mine: after scatter, [a]'s Infernal Bomb at [at] may be left as a marker (one per Sea Hag). True when it was left there. */
+internal fun GameState.leftAsMine(a: ModelState, w: WeaponDef, at: Pos, victims: List<ModelState>): Boolean {
+    if (w.id != "infernal-bomb" || "infernal-mine" !in a.def.abilities || infernalMarks.any { it.owner == a.id }) return false
+    val foes = victims.count { it.side != a.side }; val friends = victims.size - foes
+    if (!(choosers[a.side]?.leaveMine(this, a, at, foes, friends) ?: (foes <= friends))) return false
+    infernalMarks += GameState.InfernalMark(a.id, at)
+    note("  ${name(a)} leaves an Infernal Mine at ${at.x},${at.y}")
+    return true
+}
+
+/**
+ * Absorb (Amalgam, Black Grail p.16): a model within 1" that was taken Out of Action removes 1 Blood Marker from the Amalgam, and one on a 40mm base or
+ * larger gives a used TOUGH back. [stood] and [wasUp]: every model's cell and whether it was in the fight before the ACTION.
+ */
+internal fun GameState.absorb(stood: List<Pos>, wasUp: List<Boolean>) {
+    for ((i, d) in models.withIndex()) {
+        if (!wasUp[i] || d.alive) continue
+        val at = if (d.pos.x >= 0) d.pos else stood[i]
+        for (g in absorbers) if (g !== d && g.alive && g.onTable && at.x >= 0 && withinAt(d, at, g, g.pos, 1)) {
+            if (removeMarkers(g, 1, MarkerKinds.BLOOD).total > 0) note("  Absorb: ${name(g)} removes a Blood Marker")
+            if (d.def.baseMm >= 40 && g.toughUsed) { g.toughUsed = false; note("  Absorb: ${name(g)} devours ${name(d)} and may use TOUGH again") }
+        }
+    }
+}
+
+/** Runs [body] as if [f] were the Active model with an Activation of its own (a Command it carries out during somebody else's Activation). */
+private fun <T> GameState.asActive(f: ModelState, body: () -> T): T {
+    val who = active; val flags = act; val charged = f.chargedThisTurn; val dive = f.divingBonus; val pair = pairWaiting
+    active = f; act = ActivationFlags(); pairWaiting = null
+    try { return body() } finally { active = who; act = flags; pairWaiting = pair; f.chargedThisTurn = charged; f.divingBonus = dive }
+}
+
+/** Hegemon's Will (Dirge of the Lost Hegemon p.17): the Commands [m] can give, as "move", "charge:id", "fight:id:weapon" and "shoot:id:weapon" for each Bereaved. */
+private fun GameState.commands(m: ModelState): List<Action.Cast> {
+    if ("hegemons-will" !in m.def.abilities || ("hegemons-will" in m.spellsCast && !act.commanding) || enemiesOf(m).none { it.onTable && it.infection > 0 }) return emptyList()
+    return alliesOf(m).filter { it.def.id == "bereaved" && it.onTable && it.status == Status.ACTIVE && it.commandedTurn != turn && within(m, it, 18) }.flatMap { f ->
+        val legal = asActive(f) { legalActions() }
+        val cmds = LinkedHashSet<String>()
+        for (a in legal) when (a) {
+            is Action.Move -> cmds += "move"
+            is Action.Charge -> if (!a.dive && a.second < 0) cmds += "charge:${a.targetId}"
+            is Action.Fight -> cmds += "fight:${a.targetId}:${a.weaponId}"
+            is Action.Shoot -> if (a.at == null && a.mode.isEmpty()) cmds += "shoot:${a.targetId}:${a.weaponId}"
+            else -> {}
+        }
+        cmds.map { Action.Cast("hegemons-will", f.id, 0, it) }
+    }
+}
+
+/** A Command's Move by default: the cell nearest to an enemy that needs no Risky roll and no fall. */
+fun GameState.autoCommandMove(f: ModelState, options: List<Pos>): Pos {
+    val foes = enemiesOf(f).filter { it.onTable && it.alive }
+    return (options.filter { c -> movePlan(f, c)?.let { planHazards(f, it).isEmpty() } == true }.ifEmpty { options })
+        .minWith(compareBy({ c -> foes.minOfOrNull { e -> cheb(c, e.pos) } ?: 0 }, { it.y }, { it.x }))
+}
+
+/** One Command: an Infection Marker comes off an enemy (the cheapest one, sparing the Command's own target), then the Bereaved carries it out. */
+private fun GameState.command(m: ModelState, f: ModelState, cmd: String, rng: Rng) {
+    val parts = cmd.split(':'); val aim = parts.getOrNull(1)?.toInt() ?: -1
+    val from = enemiesOf(m).filter { it.onTable && it.infection > 0 }.minWithOrNull(compareBy({ it.id == aim }, { cost(it) }, { it.id })) ?: return
+    from.infection--
+    act.commanding = true; f.commandedTurn = turn
+    note("${name(m)} commands ${name(f)} (Hegemon's Will): 1 Infection Marker leaves ${name(from)} (${from.infection})")
+    asActive(f) {
+        val a = when (parts[0]) {
+            "move" -> {
+                val cells = legalActions().filterIsInstance<Action.Move>().map { it.to }
+                Action.Move(choosers[m.side]?.commandMove(this, m, f, cells)?.takeIf { it in cells } ?: autoCommandMove(f, cells))
+            }
+            "charge" -> Action.Charge(aim)
+            "fight" -> Action.Fight(aim, parts[2])
+            else -> Action.Shoot(aim, parts[2])
+        }
+        applyAction(a, rng)
+    }
+    if (m.status != Status.ACTIVE) endAct(if (m.status == Status.OUT) EndReason.OUT_OF_ACTION else EndReason.TAKEN_DOWN)
 }
 
 /** Who a Cloud of Gas hits: every other model within 6" of the Gas Censer, friend or foe, regardless of Line of Sight. */
@@ -539,7 +659,10 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         } else endAct(EndReason.RISKY_FAILED, "ENFORCED ORTHODOXY")
         "detonate" -> detonate(m, rng)
         "trigger-mine" -> detonateMine(m, rng)
-        "puppet-master" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "PUPPET MASTER")) puppetMaster(m, t!!, rng) else endAct(EndReason.RISKY_FAILED, "PUPPET MASTER")
+        "burst" -> burstGut(m, rng)
+        "detonate-infernal" -> infernalMarks.firstOrNull { it.owner == m.id }?.let { detonateInfernal(it, rng) }
+        "hegemons-will" -> command(m, t!!, a.cmd, rng)
+        "puppet-master" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "PUPPET MASTER")) forcedLine(m, t!!, rng.d6(), "Puppet Master", rng) else endAct(EndReason.RISKY_FAILED, "PUPPET MASTER")
         "hide", "fade" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, a.spell.uppercase())) { m.hidden = true; note("${name(m)} is hidden: enemies cannot choose it as the target of a Ranged Attack or Charge") } else endAct(EndReason.RISKY_FAILED, a.spell.uppercase())
         "price-of-greed" -> {
             var dice = testDice(m, actionRoll(m, a)!!.net, true, "PRICE OF GREED")

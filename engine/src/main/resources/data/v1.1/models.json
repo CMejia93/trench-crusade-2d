@@ -3188,7 +3188,8 @@
    "baseCost": 150,
    "weapons": [
     "gluttonous-arsenal",
-    "gluttonous-arsenal-ranged"
+    "gluttonous-arsenal-ranged",
+    "trample"
    ],
    "gear": [],
    "abilities": [

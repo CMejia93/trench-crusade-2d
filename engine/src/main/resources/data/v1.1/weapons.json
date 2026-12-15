@@ -3082,6 +3082,20 @@
    ],
    "hands": 0,
    "range": 16
+  },
+  {
+   "id": "gluttonous-arsenal-blast",
+   "name": "Gluttonous Arsenal (Bombardment)",
+   "kind": "RANGED",
+   "cost": 0,
+   "tags": [
+    "INNATE",
+    "ASSAULT",
+    "BLAST 3",
+    "SCATTER"
+   ],
+   "hands": 0,
+   "range": 16
   }
  ]
 }

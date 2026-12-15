@@ -863,7 +863,7 @@
   },
   "infernal-mine": {
    "name": "Infernal Mine",
-   "text": "Sea Hag (pp.33-34): for +10 an Infernal Bomb can be left as a mine after scatter and detonated when an enemy finishes a move within 3\" or with a Detonate ACTION; 1 mine in play at a time. Not simulated."
+   "text": "Sea Hag (pp.33-34): for +10 an Infernal Bomb can be left as a mine after scatter and detonated when an enemy finishes a move within 3\" or with a Detonate ACTION; 1 mine in play at a time."
   },
   "naval-legionnaire-ranged": {
    "name": "Heretic Raider Legionnaire (Ranged +1)",
@@ -915,7 +915,7 @@
   },
   "bodyguard-grail": {
    "name": "Bodyguard",
-   "text": "Corpse Guard (p.12): it can take a hit meant for a friendly BLACK GRAIL model within 1\" (not against BLAST or Flame Cannon attacks). Not simulated."
+   "text": "Corpse Guard (p.12): it can take a hit meant for a friendly BLACK GRAIL model within 1\" (not against BLAST or Flame Cannon attacks)."
   },
   "parasite-host": {
    "name": "Parasite Host",
@@ -943,7 +943,7 @@
   },
   "amalgam-rules": {
    "name": "Absorb, Trample, Unstoppable, Curse on Creation",
-   "text": "Amalgam (p.16): Absorb (removes BLOOD MARKERS and may restore TOUGH), Trample ACTION (IGNORE ARMOUR attack on a Down enemy), Unstoppable (no free strikes from 32mm or smaller), Curse on Creation (campaign). Not simulated."
+   "text": "Amalgam (p.16): Absorb (removes BLOOD MARKERS and may restore TOUGH), Trample ACTION (IGNORE ARMOUR attack on a Down enemy), Unstoppable (no free strikes from 32mm or smaller), Curse on Creation (campaign, not simulated)."
   },
   "knight-companion-ranged": {
    "name": "Knight Companion of the Fly (Ranged +1)",
@@ -959,7 +959,7 @@
   },
   "plague-almoner": {
    "name": "Plague Almoner",
-   "text": "Plague Knight Rank (p.11): its Bloodbath Rolls cost 1 marker less. Not simulated."
+   "text": "Plague Knight Rank (p.11): its Bloodbath Rolls cost 1 marker less."
   },
   "maddening-buzzing": {
    "name": "Maddening Buzzing",
@@ -971,11 +971,11 @@
   },
   "bombardment-horde": {
    "name": "Vile Corpus: Bombardment Horde",
-   "text": "Amalgam (p.16): Ranged +1 DICE and Melee +0 DICE; its Gluttonous Arsenal may swap AUTOMATIC 3 for BLAST 3\" and SCATTER (not simulated)."
+   "text": "Amalgam (p.16): Ranged +1 DICE and Melee +0 DICE; its Gluttonous Arsenal may swap AUTOMATIC 3 for BLAST 3\" and SCATTER."
   },
   "bolgias-gut": {
    "name": "Grail Strain: Bolgias Gut",
-   "text": "Grail Thrall (p.13): Burst ACTION or when an enemy ends a move within 3\": a 3\" -1 INJURY DICE, GAS, INFECTION MARKERS attack on all models in Line of Sight, then the Thrall is Out of Action. Not simulated."
+   "text": "Grail Thrall (p.13): Burst ACTION or when an enemy ends a move within 3\": a 3\" -1 INJURY DICE, GAS, INFECTION MARKERS attack on all models in Line of Sight, then the Thrall is Out of Action."
   },
   "hellfly-host": {
    "name": "Grail Strain: Hellfly Host",
@@ -983,11 +983,11 @@
   },
   "leech-grip": {
    "name": "Grail Strain: Leech Grip",
-   "text": "Grail Thrall (p.13): Melee +0 DICE; an enemy that Retreats within 1\" gains 1 BLOOD MARKER (not simulated)."
+   "text": "Grail Thrall (p.13): Melee +0 DICE; an enemy that Retreats within 1\" gains 1 BLOOD MARKER."
   },
   "tapeworm-throng": {
    "name": "Grail Strain: Tapeworm Throng",
-   "text": "Grail Thrall (p.13): -1 DICE to Ranged Attacks against it at Short Range, unless it has NEGATE FEAR. Not simulated."
+   "text": "Grail Thrall (p.13): -1 DICE to Ranged Attacks against it at Short Range, unless it has NEGATE FEAR."
   },
   "executor-companion-ranged": {
    "name": "Knight Companion of the Fly (Ranged +1)",
@@ -995,7 +995,7 @@
   },
   "hegemons-will": {
    "name": "Hegemon's Will",
-   "text": "Hegemon's Will (Dirge of the Lost Hegemon, p.17): an Executor or Plague Knight removes INFECTION MARKERS from enemy models and gives a Bereaved within 18\" one Charge, Fight, Move or Shoot Command for each. Not simulated."
+   "text": "Hegemon's Will (Dirge of the Lost Hegemon, p.17): an Executor or Plague Knight removes INFECTION MARKERS from enemy models and gives a Bereaved within 18\" one Charge, Fight, Move or Shoot Command for each."
   },
   "on-the-wheel": {
    "name": "On the Wheel",

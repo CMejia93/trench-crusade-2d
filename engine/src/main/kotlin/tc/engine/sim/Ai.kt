@@ -42,7 +42,10 @@ class HeuristicAi(val p: Personality) : Player {
 
     private fun attackValue(g: GameState, a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == tc.engine.data.WeaponKind.MELEE): Double {
         val (resolved, odds) = g.cache.get(g.attackContext(a, w, t, aPos, tPos, charged, dive))
-        return value(g, t, odds, resolved.targetHasTough) * g.cleaveCount(w)
+        // Power of the Black Grail: the shield's Success Roll takes 2 DICE off the attack (or fails it) before it is rolled
+        val k = resolved.spec.hitNet; val s = SuccessRoll.passChance(0).toDouble()
+        val grail = if (w.kind == tc.engine.data.WeaponKind.RANGED && "black-grail-shield" in t.def.gear && !resolved.spec.autoHit) 1 - s + s * SuccessRoll.passChance(k - 2).toDouble() / SuccessRoll.passChance(k).toDouble() else 1.0
+        return value(g, t, odds, resolved.targetHasTough) * g.cleaveCount(w) * grail
     }
 
     private fun bestMelee(g: GameState, a: ModelState, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = false, dive: Boolean = false): Double =
@@ -348,6 +351,25 @@ class HeuristicAi(val p: Personality) : Player {
                         "price-of-greed" -> {
                             val mods = minOf(3, tc.engine.rules.Resolver.armourOf(g.data, t!!.def.key)).coerceAtLeast(0)
                             chance(g, m, a) * injuryValue(g, t, mods, -mods, false, tc.engine.rules.Resolver.hasTough(g.data, t.def.key)) * p.aggression
+                        }
+                        "hegemons-will" -> {
+                            val parts = a.cmd.split(':'); val f = t!!
+                            when (parts[0]) {
+                                "fight", "shoot" -> { val w = g.data.weapon(parts[2]); attackValue(g, f, w, g.model(parts[1].toInt())) * g.autoCount(w) * p.aggression * 0.9 }
+                                "charge" -> bestMelee(g, f, g.model(parts[1].toInt()), charged = true) * 0.3 * p.aggression
+                                else -> 0.3
+                            }
+                        }
+                        "burst" -> {
+                            val gain = g.detonateVictims(m).sumOf { (v, _) -> if (v.side == m.side) -attackValue(g, m, GUT_BURST, v) * 1.2 else attackValue(g, m, GUT_BURST, v) + markerWorth(g, v) } - g.cost(m) * 0.9
+                            if (gain <= 0.0) continue
+                            gain * p.aggression
+                        }
+                        "detonate-infernal" -> {
+                            val w = g.data.weapon("infernal-bomb"); val at = g.infernalMarks.firstOrNull { it.owner == m.id }?.pos ?: continue
+                            val gain = g.blastHits(at, 3, m).sumOf { (v, _) -> if (v.side == m.side) -attackValue(g, m, w, v) * 1.2 else attackValue(g, m, w, v) }
+                            if (gain <= 0.0) continue
+                            gain * p.aggression
                         }
                         "trigger-mine" -> {
                             val gain = g.detonateVictims(m).sumOf { (v, n) -> val w = MARTYRDOM_BLAST[n]; if (v.side == m.side) -attackValue(g, m, w, v) * 1.2 else attackValue(g, m, w, v) }

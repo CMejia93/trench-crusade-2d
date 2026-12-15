@@ -4737,8 +4737,7 @@
     "POWER",
     "ABILITY",
     "OPTION:NAVAL",
-    "REQ-NAVAL:sea-hag",
-    "UNMODELED"
+    "REQ-NAVAL:sea-hag"
    ]
   },
   {
@@ -4957,8 +4956,7 @@
    "name": "Bodyguard",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -5014,8 +5012,7 @@
    "name": "Absorb, Trample, Unstoppable, Curse on Creation",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {
@@ -5066,7 +5063,6 @@
     "ABILITY",
     "OPTION:GRAIL",
     "REQ-GRAIL:plague-knight+executor",
-    "UNMODELED",
     "CLASS:PLAGUE-RANK"
    ]
   },
@@ -5103,7 +5099,8 @@
     "OPTION:GRAIL",
     "REQ-GRAIL:amalgam",
     "SET-RANGED:1",
-    "SET-MELEE:0"
+    "SET-MELEE:0",
+    "ATTACK:gluttonous-arsenal-blast"
    ]
   },
   {
@@ -5115,7 +5112,6 @@
     "ABILITY",
     "OPTION:GRAIL",
     "REQ-GRAIL:grail-thrall",
-    "UNMODELED",
     "CLASS:GRAIL-STRAIN"
    ]
   },
@@ -5156,7 +5152,6 @@
     "ABILITY",
     "OPTION:GRAIL",
     "REQ-GRAIL:grail-thrall",
-    "UNMODELED",
     "CLASS:GRAIL-STRAIN"
    ]
   },
@@ -5181,8 +5176,7 @@
     "EQUIPMENT",
     "VARIANT-ITEM:dirge",
     "REQ-GRAIL:ELITE",
-    "LIMIT:1",
-    "UNMODELED"
+    "LIMIT:1"
    ]
   },
   {
@@ -5202,8 +5196,7 @@
    "cost": 0,
    "tags": [
     "POWER",
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   }
  ]

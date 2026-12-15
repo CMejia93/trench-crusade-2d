@@ -93,6 +93,8 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         if (ranged && "stealth-generator" in t.def.abilities) add("Stealth Generator (Death Commando)" to -1)
         // Sinister Whispers (Urn of the Bitter Ashes, Dirge of the Lost Hegemon p.18): -1 DICE to Ranged Attacks against the bearer or a model within 3" of it
         if (ranged && models.any { it.side == t.side && it.onTable && it.alive && "urn-of-bitter-ashes" in it.def.gear && withinAt(it, it.pos, t, tPos, 3) }) add("Sinister Whispers (Urn of the Bitter Ashes)" to -1)
+        // Tapeworm Throng (Grail Strain, Black Grail p.13): -1 DICE to Ranged Attacks from within Short Range, unless the shooter has NEGATE FEAR
+        if (ranged && !long && "tapeworm-throng" in t.def.abilities && !negates(a, "FEAR")) add("Tapeworm Throng (Short Range)" to -1)
         // Mist-Shrouded (Abyssal Commando, Naval Raiders p.23): the same -1 DICE
         if (ranged && "mist-shrouded" in t.def.abilities) add("Mist-Shrouded (Abyssal Commando)" to -1)
         // Unholy Hymns (Chorister, Heretic Legions p.9): -1 DICE to Success Rolls of enemy models within 8" of a Chorister
@@ -132,7 +134,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         hitAdjust = parts.sumOf { it.second }, hitParts = parts, critParts = critParts(a, w, t), armourNegated = lustNegates(t),
         targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),
         profile = w.takeIf { it.id !in data.weapons },
-        enforceLoadout = w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && !w.id.startsWith("martyrdom-blast"),
+        enforceLoadout = w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && w.id != GUT_BURST.id && !w.id.startsWith("martyrdom-blast"),
         offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
         forceArmourPiercing = (w.id == INFERNO_ATTACK && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
         injParts = (if ("abiotic-life" in t.def.abilities && (a.element == "GAS" || w.tags.any { it == "GAS" || it.startsWith("GAS ") })) listOf("Abiotic Life: a GAS attack" to -1) else emptyList()) +
@@ -345,7 +347,7 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
         return
     }
     var direct: Pos? = null
-    val victims: List<ModelState>
+    var victims: List<ModelState>
     if (ok) {
         emit(title, m, null, steps, "HIT", Tone.GOOD)
         victims = blastHits(at, radius, m).map { it.first }
@@ -358,6 +360,7 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
         else { victims = blastVictims(best, radius, m); direct = best }
     }
     val landing = if (ok) at else direct
+    if (landing != null && leftAsMine(m, w, landing, victims)) victims = emptyList()
     flight(m, at, landing, !ok && direct != null, victims, radius > 0)
     blastLanding = landing
     try {
@@ -387,6 +390,7 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
         val best = scatterPoint(a, w, t.pos, radius) ?: return
         victims = blastVictims(best, radius, a)
         direct = best
+        if (leftAsMine(a, w, best, victims)) { flight(a, t.pos, best, true, emptyList(), true); return }
         flight(a, t.pos, best, true, victims, true)
         // Court p.11: a scattered Burning Inferno counts as a direct hit on the model whose base the point lands on
         infernoDirect = victims.firstOrNull { it.pos == best }?.id ?: -1
@@ -406,6 +410,15 @@ internal fun GameState.bloodFrenzyOpen(m: ModelState) =
     !act.bloodFrenzy && !act.frenzyDeclined && m.id == active?.id && "shark-tooth-talisman" in m.def.gear && "blood-frenzy" !in m.usedUp
 
 internal fun GameState.doFight(m: ModelState, t: ModelState, w: WeaponDef, rng: Rng) {
+    if (w.id == "trample") {
+        // an ACTION of its own: it ends an open Fight ACTION and takes no place in one
+        act.trampled = true
+        if (act.fightWeapons.isNotEmpty()) act.fought = true
+        note("${name(m)} tramples ${name(t)}")
+        resolvingFight = true
+        try { doFightAttacks(m, t, w, rng) } finally { resolvingFight = false }
+        return
+    }
     // Blood Frenzy (Shark Tooth Talisman, Naval Raiders p.17): once per game, when a model within 1" has BLOOD MARKERS (Infection Markers do not count).
     // The AI invokes it at the first chance; a human player is asked (SIM-18), and keeping it is not asked again this Activation.
     if (bloodFrenzyOpen(m) && models.any { it.alive && it.onTable && it.blood > 0 && it.id != m.id && near(it, m) }) {
@@ -419,7 +432,7 @@ internal fun GameState.doFight(m: ModelState, t: ModelState, w: WeaponDef, rng: 
     // Annihilator: a Desecrated Saint takes one Fight ACTION per Melee Weapon it carries. Anyone else with a second weapon may use it in the
     // same Fight ACTION (the Off-Hand attack, -1 DICE): the ACTION is complete once two weapons have been used or none are left.
     act.fought = if ("annihilator" in m.def.abilities || armMelee(m)) meleeWeapons(m).size <= act.fightWeapons.size
-        else act.fightWeapons.size >= 2 || fightWeapons(m).none { copiesLeft(m, it) > 0 }
+        else act.fightWeapons.size >= 2 || fightWeapons(m).none { it.id != "trample" && copiesLeft(m, it) > 0 }
     if (w.id == "de-coronate") act.fought = true      // it takes the place of every Melee Weapon: the Fight ACTION is complete
     note("${name(m)} fights ${name(t)} with ${w.name}${if (off) " (Off-Hand: -1 DICE)" else ""}")
     offHandNow = off
@@ -443,10 +456,33 @@ private fun GameState.doFightAttacks(m: ModelState, t: ModelState, w: WeaponDef,
     }
 }
 
+/**
+ * Power of the Black Grail (Black Grail Shield, p.8): a Success Roll for the model a Ranged Attack targets, before the attack's own. A Success gives the
+ * attack -2 DICE; a Critical Success makes it a Failure.
+ */
+private fun GameState.grailPower(t: ModelState, rng: Rng): RollResult {
+    rollNotes.clear()
+    val what = "POWER OF THE BLACK GRAIL"
+    val dice = blessRoll(t, testDice(t, 0, false, what), false, what)
+    val rolled = SuccessRoll.rollDetailed(dice, rng)
+    val r = SuccessRoll.classify(rolled.sum)
+    emit("$what - ${t.def.name}", t, null, listOf(successStep("SHIELD", dice, rolled)),
+        when (r) { RollResult.CRITICAL -> "THE ATTACK FAILS"; RollResult.SUCCESS -> "-2 DICE TO THE ATTACK"; else -> "NO EFFECT" }, if (r == RollResult.FAILURE) Tone.BAD else Tone.GOOD)
+    note("  Power of the Black Grail: ${when (r) { RollResult.CRITICAL -> "the attack on ${name(t)} fails"; RollResult.SUCCESS -> "-2 DICE to the attack on ${name(t)}"; else -> "no effect" }}")
+    return r
+}
+
+/** Self Sacrifice by default: up to the target's Bloodbath when that is in reach, and otherwise while the shooter keeps 3 markers or fewer and the target is worth as much as it is. */
+fun GameState.autoSacrifice(a: ModelState, t: ModelState, max: Int): Int {
+    val brink = bloodbathCost(t, a) - t.markers
+    val safe = if (cost(t) >= cost(a)) (3 - a.markers).coerceIn(0, max) else 0
+    return if (brink in 1..max && a.markers + brink <= 4) maxOf(brink, safe) else safe
+}
+
 /** Meat Shield: the AI lets a Wretched take the hit when the shielded model is worth more. */
 fun GameState.autoMeatShield(target: ModelState, wretched: ModelState) = cost(target) > cost(wretched)
 /** Attacks that hit several models at once cannot be passed to a Wretched (BLAST, Flame Cannon). */
-private fun GameState.hitsMany(w: WeaponDef) = blastRadius(w) > 0 || w.id == "flame-cannon"
+private fun GameState.hitsMany(w: WeaponDef) = blastRadius(w) > 0 || w.id == "flame-cannon" || w.id == GUT_BURST.id || w.id.startsWith("martyrdom-blast")
 
 /** Usurper's Saw-Wire, De-Coronate: the Melee Attack the carrier may make once per game in place of a Melee Weapon. */
 internal fun GameState.deCoronate(m: ModelState): List<WeaponDef> =
@@ -455,7 +491,8 @@ internal fun GameState.deCoronate(m: ModelState): List<WeaponDef> =
 fun GameState.bloodbathCost(t: ModelState, attacker: ModelState? = null): Int {
     val base = if (t.status == Status.DOWN || (attacker != null && concentrated(attacker, t))) 3 else 6
     val pills = if (t.def.baseMm <= 32 && data.gearOf(t.def).any { it.id == "martyrdom-pills" }) 1 else 0   // Martyrdom Pills: 1 less Blood Marker needed
-    return maxOf(2, base - pills)                                                                            // never below 2
+    val almoner = if (attacker != null && "plague-almoner" in attacker.def.abilities) 1 else 0               // Plague Almoner (Plague Knight Rank, Black Grail p.11)
+    return maxOf(2, base - pills - almoner)                                                                            // never below 2
 }
 
 /** One attack. A Lying Knife first borrows a keyword (Mercurial Blade) from one Melee Weapon of its target. */
@@ -516,11 +553,13 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     val before = t.status
 
     // The defending side may spend the attacker's Blood Markers for -1 DICE on its to-hit roll.
+    val grail = if (w.kind == WeaponKind.RANGED && !skipHit && t.alive && "black-grail-shield" in t.def.gear) grailPower(t, rng) else RollResult.FAILURE
     var hitNet = spec.hitNet
     rollNotes.clear()
+    if (grail == RollResult.SUCCESS) { hitNet -= 2; rollNote("Power of the Black Grail (the target's shield)", a.def.name, -2) }
     if (a.inside) { hitNet += DEVOURED_DICE; rollNote("Devoured: attacking its captor", a.def.name, DEVOURED_DICE) }
     if (envious(a, w) && a.blood > 0 && !spec.autoHit && !skipHit && !friendly) note("  Envious: ${name(t)}'s side cannot spend ${name(a)}'s Blood Markers (another Yoke Fiend is within 1\")")
-    val bloodCap = if (skipHit) 0 else bloodSpendCap(a, w, t, spec)
+    val bloodCap = if (skipHit || grail == RollResult.CRITICAL) 0 else bloodSpendCap(a, w, t, spec)
     if (bloodCap > 0) {
         val j = (forcedBloodSpend(a, t, bloodCap) ?: choosers[t.side]?.spendOnAttackRoll(this, a, w, t, resolved) ?: 0).coerceIn(0, bloodCap)
         if (j > 0) { a.spendMarkers(j); hitNet -= j; note("  ${name(t)}'s side spends $j of ${name(a)}'s Blood Markers: -$j to hit"); rollNote("Blood Markers spent by the defending side", a.def.name, -j) }
@@ -532,8 +571,8 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     // Taedium Operandi (Sloth, p.39): once per Activation a friendly DEMONIC model's Success Roll can become a Risky Success Roll for Sin Markers.
     val taediumRisky = !spec.autoHit && !skipHit && !acediaHit &&
         taediumSwap(a, "${w.name} -> ${t.def.name}", hitNet, alreadyRisky = "RISKY" in w.tags || (w.kind == WeaponKind.MELEE && data.gearOf(t.def).any { "TAKWIN BIRD" in it.tags }))
-    val hitRolled = if (spec.autoHit || acediaHit || skipHit) null else SuccessRoll.rollDetailed(hitNet, rng)
-    val roll = if (hitRolled == null) (if (forceCrit) RollResult.CRITICAL else RollResult.SUCCESS) else SuccessRoll.classify(hitRolled.sum, spec.critAt)
+    val hitRolled = if (grail == RollResult.CRITICAL || spec.autoHit || acediaHit || skipHit) null else SuccessRoll.rollDetailed(hitNet, rng)
+    val roll = if (grail == RollResult.CRITICAL) RollResult.FAILURE else if (hitRolled == null) (if (forceCrit) RollResult.CRITICAL else RollResult.SUCCESS) else SuccessRoll.classify(hitRolled.sum, spec.critAt)
     taediumOutcome(a, taediumRisky, roll != RollResult.FAILURE)
     val title = "${w.name} -> ${t.def.name}"
     val hitStep = hitRolled?.let { successStep("HIT", hitNet, it) }
@@ -572,8 +611,10 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     }
     // Bodyguard (Communicant, Trench Pilgrims): a friendly PILGRIM within 1" of the Communicant that is hit (not by an attack that hits several models) may have the
     // Communicant take the hit and make the Injury Roll in its place.
-    if (!friendly && "PILGRIM" in t.def.keywords && !shielding && !hitsMany(w)) {
-        val bg = models.filter { it.side == t.side && it.id != t.id && it.onTable && it.alive && "bodyguard" in it.def.abilities && near(it, t) }.minByOrNull { cost(it) }
+    // Corpse Guard (Black Grail p.12): the same for a friendly BLACK GRAIL model.
+    val guard = if ("PILGRIM" in t.def.keywords) "bodyguard" else if ("BLACK GRAIL" in t.def.keywords) "bodyguard-grail" else null
+    if (!friendly && guard != null && !shielding && !hitsMany(w)) {
+        val bg = models.filter { it.side == t.side && it.id != t.id && it.onTable && it.alive && guard in it.def.abilities && near(it, t) }.minByOrNull { cost(it) }
         if (bg != null && (choosers[t.side]?.bodyguard(this, t, bg, a) ?: autoMeatShield(t, bg))) {
             note("  Bodyguard: ${name(bg)} takes the hit meant for ${name(t)}")
             shielding = true
@@ -767,6 +808,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         if (a.element != kw && kw !in w.tags && w.tags.none { it == kw || it.startsWith("$kw ") } && !incendiary) continue
         if (kw == "FIRE" && "DEMONIC" in t.def.keywords) continue
         if (negates(t, kw) && !(kw == "FIRE" && "alchemical-fire" in a.def.gear)) continue
+        if (infects) { note("  $kw: the extra marker is an Infection Marker"); addInfection(t, 1); continue }   // Rulebook p.26: INFECTION MARKERS instead of BLOOD MARKERS
         val before = t.blood; addBlood(t, 1, a)
         if (t.blood > before) note("  $kw: +1 Blood Marker on ${name(t)}")
     }
@@ -815,6 +857,12 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         a.status = Status.OUT; a.freed = true
         note("  ${name(a)} has won its freedom (Law of Hell) and leaves the game")
     }
+    // Self Sacrifice (Viscera Cannon, Black Grail p.9): up to 3 Blood Markers on the shooter, and as many Infection Markers on the target
+    if (w.id == "viscera-cannon" && !friendly && t.alive && a.alive && !over) {
+        val max = minOf(3, 6 - a.blood, 6 - t.infection)
+        val n = if (max <= 0) 0 else (choosers[a.side]?.selfSacrifice(this, a, t, max) ?: autoSacrifice(a, t, max)).coerceIn(0, max)
+        if (n > 0) { note("  Self Sacrifice: ${name(a)} takes $n Blood Marker(s)"); val b = a.blood; addBlood(a, n); if (a.blood > b) addInfection(t, a.blood - b) }
+    }
     if (t.alive && t.side != a.side && ((bloodBefore < 6 && t.blood >= 6) || (infectionBefore < 6 && t.infection >= 6))) deed(a.side, "Bloodletting")
     run {
         val toughNote = if (r.outcome == InjuryOutcome.OUT_OF_ACTION && outcome == InjuryOutcome.DOWN) "TOUGH: OUT -> DOWN" else null
@@ -828,5 +876,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     motion?.invoke(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, when (outcome) {
         InjuryOutcome.NO_EFFECT -> "NO EFFECT"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; InjuryOutcome.DOWN -> "DOWN"; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"
     }, before, FxStyle.of(w), w.id, landedAt = if (w.kind == WeaponKind.RANGED) blastLanding else null))
+    // Terrifying Hallucinations (Parasite Grenades, Black Grail p.8): after the Injury Roll the target can be moved up to 3" in a straight line
+    if (w.id == "parasite-grenades" && t.alive && t.onTable && !over) forcedLine(a, t, 3, "Terrifying Hallucinations", rng)
     return true
 }

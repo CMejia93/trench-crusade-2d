@@ -73,7 +73,9 @@ import tc.engine.sim.moveCells
 import tc.engine.sim.movePlan
 import tc.engine.sim.movePlanH
 import tc.engine.sim.reachAt
+import tc.engine.sim.autoCommandMove
 import tc.engine.sim.autoPuppet
+import tc.engine.sim.autoSacrifice
 import tc.engine.sim.canStandAt
 import tc.engine.sim.retreatPointOk
 import tc.engine.sim.notSimulatedRolls
@@ -225,6 +227,8 @@ data class ViewState(
     val coverMarks: Map<Int, CoverMark> = emptyMap(),
     /** SIM-3, Faithful Followers: the other model of a paired Activation, waiting while [activeId] acts. */
     val pairId: Int? = null,
+    /** SIM-15: Infernal Mine markers on the table (cell, yours). */
+    val mineMarks: List<Pair<Pos, Boolean>> = emptyList(),
 ) {
     companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, false, emptyList(), emptyList(), null) }
 }
@@ -305,6 +309,9 @@ data class PlacedModel(val id: Int, val at: Pos, val pt: tc.engine.sim.Pt? = nul
  */
 data class Step(val answer: Any, val blessNext: Int, val askBlessing: Boolean, val undoPoint: Boolean, val blackHeartNext: Boolean = false)
 
+/** [Prompt.PuppetMove.what] of a Move Command (Dirge of the Lost Hegemon): a Move ACTION, not a straight line. */
+const val HEGEMONS_WILL = "Hegemon's Will"
+
 /** What the game is waiting for. A UI shows the matching controls and answers through [InteractiveSession]. */
 sealed interface Prompt {
     data object Starting : Prompt
@@ -333,12 +340,16 @@ sealed interface Prompt {
      * SIM-15, Puppet Master: [by] of yours may move [target] up to [rolled]" in a straight line to one of [options]; [suggested] is the automatic pick
      * ([target]'s own cell: leave it). Answer with [InteractiveSession.puppetMove].
      */
-    data class PuppetMove(val by: ModelState, val target: ModelState, val rolled: Int, val options: List<Pos>, val suggested: Pos) : Prompt
+    data class PuppetMove(val by: ModelState, val target: ModelState, val rolled: Int, val options: List<Pos>, val suggested: Pos, val what: String = "Puppet Master") : Prompt
     /**
      * SIM-15, Sarcophagus Mine: an enemy finished a move within 3" of your [bearer]. Detonate now ([foes] enemies and [friends] of yours would be hit, and
      * the bearer goes Out of Action)? [suggested] is the automatic answer. Answer with [InteractiveSession.triggerMine].
      */
-    data class SarcophagusMine(val bearer: ModelState, val foes: Int, val friends: Int, val suggested: Boolean) : Prompt
+    data class SarcophagusMine(val bearer: ModelState, val foes: Int, val friends: Int, val suggested: Boolean, val what: String = "Sarcophagus Mine") : Prompt
+    /** SIM-13, Self Sacrifice (Viscera Cannon, Black Grail p.9): 0 to [max] Blood Markers on [attacker] for as many Infection Markers on [target]. Answer with [InteractiveSession.selfSacrifice]. */
+    data class SelfSacrifice(val attacker: ModelState, val target: ModelState, val max: Int, val suggested: Int) : Prompt
+    /** SIM-15, Infernal Mine (Naval Raiders p.34): the bomb of [hag] landed at [at]; leave it there as a mine, or explode now on [foes] enemies and [friends] of yours? Answer with [InteractiveSession.leaveMine]. */
+    data class LeaveMine(val hag: ModelState, val at: Pos, val foes: Int, val friends: Int, val suggested: Boolean) : Prompt
     /**
      * SIM-3, Faithful Followers (Mercenaries p.7): [model], just Activated, stands within 1" of your [monk], which has not been Activated this Turn.
      * Activate the Monk with it? Answer with [InteractiveSession.faithfulFollowers].
@@ -639,6 +650,10 @@ class InteractiveSession(
     fun evade(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.PuppetMove] with one of its cells, or the target's own cell to leave it. */
     fun puppetMove(p: Pos) = answer(p)
+    /** Answers a [Prompt.SelfSacrifice]. */
+    fun selfSacrifice(n: Int) = answer(n)
+    /** Answers a [Prompt.LeaveMine]: true leaves the mine. */
+    fun leaveMine(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.SarcophagusMine]. */
     fun triggerMine(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.FaithfulFollowers]: true Activates the Ammo Monk too. */
@@ -1015,6 +1030,7 @@ class InteractiveSession(
             rolls = synchronized(rollLog) { rollLog.takeLast(30).toList() }, rollsSettled = rollsSettled,
             flights = synchronized(flightLog) { flightLog.takeLast(5).toList() },
             pairId = g.pairWaiting?.takeIf { it.alive && g.pairFlags?.ended == false }?.id,
+            mineMarks = g.infernalMarks.map { it.pos to (g.model(it.owner).side == humanSide) },
             coverMarks = g.active?.let { a -> if (a.alive && a.pos.x >= 0) coverAgainst(g, a) else null } ?: emptyMap(),
             history = synchronized(historyLog) { historyLog.toList() },
         )
@@ -1183,16 +1199,34 @@ class InteractiveSession(
             return ask(Prompt.TemptFate(caster, target)) { it is Int } as Int
         }
 
-        override fun puppetMove(g: GameState, by: ModelState, t: ModelState, rolled: Int, options: List<Pos>): Pos {
+        override fun puppetMove(g: GameState, by: ModelState, t: ModelState, rolled: Int, options: List<Pos>, what: String): Pos {
             val auto = g.autoPuppet(by, t, options)
             if (!blessingPrompts) return auto
-            return ask(Prompt.PuppetMove(by, t, rolled, options, auto)) { it is Pos && (it == t.pos || it in options) } as Pos
+            return ask(Prompt.PuppetMove(by, t, rolled, options, auto, what)) { it is Pos && (it == t.pos || it in options) } as Pos
         }
 
-        override fun sarcophagusTrigger(g: GameState, bearer: ModelState, foes: Int, friends: Int): Boolean {
-            val auto = super.sarcophagusTrigger(g, bearer, foes, friends)
+        override fun commandMove(g: GameState, by: ModelState, f: ModelState, options: List<Pos>): Pos {
+            val auto = g.autoCommandMove(f, options)
+            if (!blessingPrompts || options.size <= 1) return auto
+            return ask(Prompt.PuppetMove(by, f, 0, options, auto, HEGEMONS_WILL)) { it is Pos && it in options } as Pos
+        }
+
+        override fun selfSacrifice(g: GameState, a: ModelState, t: ModelState, max: Int): Int {
+            val auto = g.autoSacrifice(a, t, max)
+            if (!blessingPrompts) return auto
+            return ask(Prompt.SelfSacrifice(a, t, max, auto)) { it is Int && it in 0..max } as Int
+        }
+
+        override fun leaveMine(g: GameState, hag: ModelState, at: Pos, foes: Int, friends: Int): Boolean {
+            val auto = super.leaveMine(g, hag, at, foes, friends)
+            if (!blessingPrompts) return auto
+            return ask(Prompt.LeaveMine(hag, at, foes, friends, auto)) { it is Boolean } as Boolean
+        }
+
+        override fun sarcophagusTrigger(g: GameState, bearer: ModelState, foes: Int, friends: Int, what: String): Boolean {
+            val auto = super.sarcophagusTrigger(g, bearer, foes, friends, what)
             if (!blessingPrompts || foes == 0) return auto
-            return ask(Prompt.SarcophagusMine(bearer, foes, friends, auto)) { it is Boolean } as Boolean
+            return ask(Prompt.SarcophagusMine(bearer, foes, friends, auto, what)) { it is Boolean } as Boolean
         }
 
         override fun faithfulFollowers(g: GameState, m: ModelState, monk: ModelState): Boolean {
