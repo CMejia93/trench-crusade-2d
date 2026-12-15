@@ -19,6 +19,9 @@ Keep the standing height with the model: `ModelState.standZ: Int?` (new state in
 
 Commit: `MOVE: MOVE-6 standing height kept with the model (Rulebook p.15)`.
 
+## Amendment (2026-12-15, MOVE-7)
+Locked behind MOVE-7 (backlog). MOVE-7 makes crate stacks and wrecks standable through `Geometry.place` and changes `PlacementScanTest`'s counts. Start from that code: the footprint count per height in step 1 must also treat a standable crate stack or wreck top as a level, so a 60mm base over half on one is accepted at its height, and `LargeBaseLevelTest` gets one such case. Re-take the scan counts after MOVE-7's.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
