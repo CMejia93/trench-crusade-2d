@@ -1,29 +1,23 @@
-# Spanish names, draft for Christian (APP-64, phase LN)
+# Spanish names (APP-64, phase LN)
 
-Status: **waiting for approval.** Nothing shows these yet: the app still shows the English name everywhere. ⚠ marks a name we are unsure of. Approve all, or kind by kind, or give the corrections. The master table is `engine/src/main/resources/i18n/names.es.json`.
+Status: **approved by Christian 2026-12-16** (all kinds). The master table is `engine/src/main/resources/i18n/names.es.json`; this file is its readable copy.
 
-Decided by Christian (2026-12-16): Punt Gun is "Escopeta de barco", Chattel stays "Chattel", Maw of Comparison is "Fauces de la comparación", and model names are translated too.
+His corrections: Punt Gun is "Escopeta de barco", Chattel stays "Chattel", model names are translated too, Yeoman stays "Yeoman", Polearm is "Lanza", Fiendbound Gatling Gun is "Gatling Endemoniada", Sin Eater is "Devorador de Pecados", Procession of the Blessed Flock is "Procesión del Rebaño Bendito", The Leviathan Shoal is "El Bajo del Leviatán", The Iron Curule of Wrath is "La curul de hierro de la ira", 40-Bore Ring Gun is "Pistola de anillo de calibre 40". Spanish names never carry a Glory cost.
 
-Choices made: proper names stay (Moloch, Beelzebub, Alamut, Leviathan); foreign words stay (Jezzail, Kilij, Shotel, Khanjar, Azeb, Faris, Silahdar, Yüzbaşı); Latin names stay; CAPS keywords stay in English; New Antioch is "Nueva Antioquía"; ACTION names are "Verbo (ACTION)".
-
-## Still doubtful
-
-Bereaved → Doliente, Mendelist Ammo Monk (2 Glory) → Monje municionero mendelista (2 de gloria), Pit Locust → Langosta del abismo, Sipahi Automaton Cavalry (Great Sword) → Caballería autómata espahí (gran espada), Sipahi Automaton Cavalry (Pistol and Sword/Axe) → Caballería autómata espahí (pistola y espada/hacha), Sipahi Automaton Cavalry (Polearm and Shield) → Caballería autómata espahí (arma de asta y escudo), Yeoman → Miliciano, Yoke Fiend → Demonio del yugo, Yoke Fiend (Muzzled, Shotgun) → Demonio del yugo (con bozal, escopeta), Awaited → El esperado, Leviathal Chorus → Coro de Leviathal, Light Melee → Cuerpo a cuerpo ligero, 40-Bore Ring Gun → Arma de anillo calibre 40, Bow of Lethe (Fell Arrows: +2 INJURY DICE) → Arco del Leteo (flechas funestas: +2 INJURY DICE), Bow of Lethe (Fell Arrows: IGNORE ARMOUR) → Arco del Leteo (flechas funestas: IGNORE ARMOUR), Corruption Belcher → Eructador de corrupción, De-Coronate (Usurper's Saw-Wire) → Descoronar (alambre-sierra del usurpador), Desidian Matchlock → Arcabuz de mecha desidiano, Fiendbound Gatling Gun → Ametralladora Gatling con demonio ligado, Herodic Hammer → Martillo herodiano, Naamahrite Scourge → Látigo naamahrita.
+Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezzail, Kilij, Shotel, Khanjar, Azeb, Faris, Silahdar, Yüzbaşı); Latin names stay; CAPS keywords stay in English; New Antioch is "Nueva Antioquía"; ACTION names are "Verbo (ACTION)".
 
 | Kind | Names | Status |
 |---|---|---|
-| Models | 89 | pending approval |
-| Factions | 9 | pending approval |
-| Warband variants | 24 | pending approval |
-| Scenarios | 4 | pending approval |
-| Maps | 22 | pending approval |
-| Terrain pieces | 78 | pending approval |
-| Weapons | 135 | pending approval |
-| Rules, abilities, spells, equipment | 414 | pending approval |
+| Models | 89 | approved |
+| Factions | 9 | approved |
+| Warband variants | 24 | approved |
+| Scenarios | 4 | approved |
+| Maps | 22 | approved |
+| Terrain pieces | 78 | approved |
+| Weapons | 135 | approved |
+| Rules, abilities, spells, equipment | 414 | approved |
 
 ## Models
-
-New in this round (Christian asked for them on 2026-12-16).
 
 | English | Español | id |
 |---|---|---|
@@ -38,15 +32,15 @@ New in this round (Christian asked for them on 2026-12-16).
 | Azeb Kavass (Flamer) | Azeb kavass (lanzallamas) | azeb-kavass-flamer |
 | Azeb Kavass (Skirmisher) | Azeb kavass (escaramuzador) | azeb-kavass-skirmisher |
 | Barbed Wire Banshee | Banshee de alambre de púas | barbed-wire-banshee |
-| Bereaved | Doliente ⚠ | bereaved |
+| Bereaved | Doliente | bereaved |
 | Brazen Bull | Toro de bronce | brazen-bull |
 | Castigator | Castigador | castigator |
 | Chorister | Corista | chorister |
-| Combat Biologist (3 Glory) | Biólogo de combate (3 de gloria) | combat-biologist-antioch, combat-biologist-sultanate |
+| Combat Biologist (3 Glory) | Biólogo de combate | combat-biologist-antioch, combat-biologist-sultanate |
 | Combat Engineer | Ingeniero de combate | combat-engineer |
 | Combat Medic | Médico de combate | combat-medic |
 | Communicant | Comulgante | communicant |
-| Communicant Anti-Tank Hunter (5 Glory) | Comulgante cazatanques (5 de gloria) | communicant-anti-tank-hunter, communicant-anti-tank-hunter-pilgrims, communicant-anti-tank-hunter-procession |
+| Communicant Anti-Tank Hunter (5 Glory) | Comulgante cazatanques | communicant-anti-tank-hunter, communicant-anti-tank-hunter-pilgrims, communicant-anti-tank-hunter-procession |
 | Corpse Guard | Guardia cadavérico | corpse-guard |
 | Death Commando | Comando de la muerte | death-commando |
 | Dervish | Derviche | dervish |
@@ -56,7 +50,7 @@ New in this round (Christian asked for them on 2026-12-16).
 | Executor | Ejecutor | executor |
 | Faris (Noble Guardian) | Faris (guardián noble) | janissary-faris |
 | Feldkaplan | Feldkaplan | feldkaplan |
-| Goetic Warlock (4 Glory) | Brujo goético (4 de gloria) | goetic-warlock, goetic-warlock-legions, goetic-warlock-naval |
+| Goetic Warlock (4 Glory) | Brujo goético | goetic-warlock, goetic-warlock-legions, goetic-warlock-naval |
 | Grail Hound | Sabueso del Grial | grail-hound |
 | Grail Thrall | Siervo del Grial | grail-thrall |
 | Hell Knight | Caballero infernal | hell-knight |
@@ -78,25 +72,25 @@ New in this round (Christian asked for them on 2026-12-16).
 | Lieutenant | Teniente | lieutenant |
 | Lion of Jabir | León de Jabir | lion-of-jabir |
 | Lord of Tumours | Señor de los tumores | lord-of-tumours |
-| Mamluk Faris, Great Sword (4 Glory) | Faris mameluco, gran espada (4 de gloria) | mamluk-faris-antioch, mamluk-faris-sultanate |
-| Mamluk Faris, Pistol and Sword/Axe (4 Glory) | Faris mameluco, pistola y espada/hacha (4 de gloria) | mamluk-faris-antioch-pistol, mamluk-faris-sultanate-pistol |
-| Mamluk Faris, Polearm and Shield (4 Glory) | Faris mameluco, arma de asta y escudo (4 de gloria) | mamluk-faris-antioch-polearm, mamluk-faris-sultanate-polearm |
+| Mamluk Faris, Great Sword (4 Glory) | Faris mameluco, gran espada | mamluk-faris-antioch, mamluk-faris-sultanate |
+| Mamluk Faris, Pistol and Sword/Axe (4 Glory) | Faris mameluco, pistola y espada/hacha | mamluk-faris-antioch-pistol, mamluk-faris-sultanate-pistol |
+| Mamluk Faris, Polearm and Shield (4 Glory) | Faris mameluco, lanza y escudo | mamluk-faris-antioch-polearm, mamluk-faris-sultanate-polearm |
 | Master Assassin | Maestro asesino | master-assassin |
 | Mechanized Heavy Infantry | Infantería pesada mecanizada | mech-infantry |
-| Mendelist Ammo Monk (2 Glory) | Monje municionero mendelista (2 de gloria) ⚠ | ammo-monk-antioch, ammo-monk-pilgrims, ammo-monk-procession |
-| Observer (5 Glory) | Observador (5 de gloria) | observer, observer-pilgrims, observer-procession |
-| Pit Locust | Langosta del abismo ⚠ | pit-locust |
+| Mendelist Ammo Monk (2 Glory) | Monje municionero mendelista | ammo-monk-antioch, ammo-monk-pilgrims, ammo-monk-procession |
+| Observer (5 Glory) | Observador | observer, observer-pilgrims, observer-procession |
+| Pit Locust | Langosta del abismo | pit-locust |
 | Plague Knight | Caballero de la plaga | plague-knight |
 | Praetor | Pretor | praetor |
-| Scripture Guardian (7 Glory) | Guardián de las Escrituras (7 de gloria) | scripture-guardian, scripture-guardian-sultanate, scripture-guardian-antioch, scripture-guardian-pilgrims, scripture-guardian-procession |
+| Scripture Guardian (7 Glory) | Guardián de las Escrituras | scripture-guardian, scripture-guardian-sultanate, scripture-guardian-antioch, scripture-guardian-pilgrims, scripture-guardian-procession |
 | Sea Hag | Bruja del mar | sea-hag |
 | Shock Trooper | Soldado de choque | shock-trooper |
 | Silahdar | Silahdar | silahdar |
-| Sin Eater (6 Glory) | Devorapecados (6 de gloria) | sin-eater, sin-eater-legions, sin-eater-naval, sin-eater-grail |
-| Sipahi Automaton Cavalry (Great Sword) | Caballería autómata espahí (gran espada) ⚠ | sipahi-automaton |
-| Sipahi Automaton Cavalry (Pistol and Sword/Axe) | Caballería autómata espahí (pistola y espada/hacha) ⚠ | sipahi-automaton-pistol |
-| Sipahi Automaton Cavalry (Polearm and Shield) | Caballería autómata espahí (arma de asta y escudo) ⚠ | sipahi-automaton-polearm |
-| Sister of Saint Cosmas (2 Glory) | Hermana de san Cosme (2 de gloria) | sister-of-saint-cosmas-pilgrims, sister-of-saint-cosmas-procession |
+| Sin Eater (6 Glory) | Devorador de Pecados | sin-eater, sin-eater-legions, sin-eater-naval, sin-eater-grail |
+| Sipahi Automaton Cavalry (Great Sword) | Caballería autómata espahí (gran espada) | sipahi-automaton |
+| Sipahi Automaton Cavalry (Pistol and Sword/Axe) | Caballería autómata espahí (pistola y espada/hacha) | sipahi-automaton-pistol |
+| Sipahi Automaton Cavalry (Polearm and Shield) | Caballería autómata espahí (lanza y escudo) | sipahi-automaton-polearm |
+| Sister of Saint Cosmas (2 Glory) | Hermana de san Cosme | sister-of-saint-cosmas-pilgrims, sister-of-saint-cosmas-procession |
 | Sniper Priest | Sacerdote francotirador | sniper-priest |
 | Sorcerer | Hechicero | sorcerer |
 | Stigmatic Nun | Monja estigmatizada | stigmatic-nun, procession-stigmatic-nun |
@@ -107,14 +101,14 @@ New in this round (Christian asked for them on 2026-12-16).
 | Trench Pilgrim | Peregrino de las trincheras | trench-pilgrim |
 | War Prophet | Profeta de guerra | war-prophet |
 | War Wolf | Lobo de guerra | war-wolf |
-| Witchburner (6 Glory) | Quemabrujas (6 de gloria) | witchburner-antioch, witchburner-pilgrims, witchburner-procession |
+| Witchburner (6 Glory) | Quemabrujas | witchburner-antioch, witchburner-pilgrims, witchburner-procession |
 | Wretched | Miserable | naval-wretched |
 | Wretched of the Court | Miserable de la Corte | wretched |
 | Wretched of the Court (Arquebus) | Miserable de la Corte (arcabuz) | wretched-arquebus |
 | Wretched of the Legions | Miserable de las Legiones | legion-wretched |
-| Yeoman | Miliciano ⚠ | yeoman |
-| Yoke Fiend | Demonio del yugo ⚠ | yoke-fiend |
-| Yoke Fiend (Muzzled, Shotgun) | Demonio del yugo (con bozal, escopeta) ⚠ | yoke-fiend-muzzled |
+| Yeoman | Yeoman | yeoman |
+| Yoke Fiend | Demonio del yugo | yoke-fiend |
+| Yoke Fiend (Muzzled, Shotgun) | Demonio del yugo (con bozal, escopeta) | yoke-fiend-muzzled |
 | Yüzbaşı | Yüzbaşı | yuzbasi |
 
 ## Factions
@@ -146,18 +140,18 @@ New in this round (Christian asked for them on 2026-12-16).
 | Cavalcade of the Tenth Plague | Cabalgata de la décima plaga | cavalcade |
 | War Pilgrimage of Saint Methodius | Peregrinación de guerra de san Metodio | methodius |
 | The Knights of Saint Lazarus | Los Caballeros de San Lázaro | lazarus |
-| Procession of the Blessed Flock | Procesión de la grey bendita | flock |
+| Procession of the Blessed Flock | Procesión del Rebaño Bendito | flock |
 | Trench Ghosts | Fantasmas de las trincheras | ghosts |
 | Knights of Avarice | Caballeros de la Avaricia | avarice |
 | The Drowned Choir | El coro ahogado | choir |
-| The Leviathan Shoal | El banco del Leviathan | shoal |
+| The Leviathan Shoal | El Bajo del Leviatán | shoal |
 | Dirge of the Lost Hegemon | Canto fúnebre del Hegemón perdido | dirge |
 | The High Cathedra of Pride | La alta cátedra de la Soberbia | pride |
 | The Golden Seat of Greed | El trono dorado de la Codicia | greed |
 | The Flesh Divan of Lust | El diván de carne de la Lujuria | lust |
 | The Black Klismos of Envy | El klismos negro de la Envidia | envy |
 | The Hungering Throne of Gluttony | El trono hambriento de la Gula | gluttony |
-| The Iron Curule of Wrath | La silla curul de hierro de la Ira | wrath |
+| The Iron Curule of Wrath | La curul de hierro de la ira | wrath |
 | The Silk Bed of Sloth | El lecho de seda de la Pereza | sloth |
 
 ## Scenarios
@@ -285,7 +279,7 @@ The screens do not show piece names today; drafted in case they ever do.
 
 | English | Español | id |
 |---|---|---|
-| 40-Bore Ring Gun | Arma de anillo calibre 40 ⚠ | ring-gun-40 |
+| 40-Bore Ring Gun | Pistola de anillo de calibre 40 | ring-gun-40 |
 | Alaybozan | Alaybozan | alaybozan |
 | Anti-Materiel Rifle | Fusil antimaterial | anti-materiel-rifle, anchorite-anti-materiel-rifle, anti-materiel-rifle-hl |
 | Anti-Tank Hammer | Martillo antitanque | anti-tank-hammer |
@@ -302,22 +296,22 @@ The screens do not show piece names today; drafted in case they ever do.
 | Blunderbuss | Trabuco | blunderbuss |
 | Boarding Axe | Hacha de abordaje | boarding-axe |
 | Bolt-Action Rifle | Fusil de cerrojo | bolt-action-rifle |
-| Bolt-Action Rifle (Yeoman) | Fusil de cerrojo (miliciano) | bolt-action-rifle-yeoman |
+| Bolt-Action Rifle (Yeoman) | Fusil de cerrojo (Yeoman) | bolt-action-rifle-yeoman |
 | Bonebreaker Mace | Maza rompehuesos | bonebreaker-mace |
 | Bow of Alamut | Arco de Alamut | bow-of-alamut |
-| Bow of Lethe (Fell Arrows: +2 INJURY DICE) | Arco del Leteo (flechas funestas: +2 INJURY DICE) ⚠ | bow-of-lethe-poison |
-| Bow of Lethe (Fell Arrows: IGNORE ARMOUR) | Arco del Leteo (flechas funestas: IGNORE ARMOUR) ⚠ | bow-of-lethe-bolt |
+| Bow of Lethe (Fell Arrows: +2 INJURY DICE) | Arco del Leteo (flechas funestas: +2 INJURY DICE) | bow-of-lethe-poison |
+| Bow of Lethe (Fell Arrows: IGNORE ARMOUR) | Arco del Leteo (flechas funestas: IGNORE ARMOUR) | bow-of-lethe-bolt |
 | Burning Inferno | Infierno ardiente | burning-inferno-attack |
 | Catherine Wheel | Rueda de santa Catalina | catherine-wheel |
 | Chainsaw Mouth | Boca de motosierra | chainsaw-mouth |
 | Coin Hammer | Martillo de monedas | coin-hammer |
-| Corruption Belcher | Eructador de corrupción ⚠ | corruption-belcher |
+| Corruption Belcher | Eructador de corrupción | corruption-belcher |
 | Crushing Blows | Golpes aplastantes | crushing-blows |
-| De-Coronate (Usurper's Saw-Wire) | Descoronar (alambre-sierra del usurpador) ⚠ | de-coronate |
-| Desidian Matchlock | Arcabuz de mecha desidiano ⚠ | desidian-matchlock |
+| De-Coronate (Usurper's Saw-Wire) | Descoronar (alambre-sierra del usurpador) | de-coronate |
+| Desidian Matchlock | Arcabuz de mecha desidiano | desidian-matchlock |
 | Desidian Matchlock (melee) | Arcabuz de mecha desidiano (cuerpo a cuerpo) | desidian-matchlock-melee |
 | Feeble Flailing | Manotazos débiles | feeble-flailing-attack |
-| Fiendbound Gatling Gun | Ametralladora Gatling con demonio ligado ⚠ | fiendbound-gatling-gun |
+| Fiendbound Gatling Gun | Gatling Endemoniada | fiendbound-gatling-gun |
 | Flail/Scourge | Mayal/látigo | flail-scourge |
 | Flame Cannon | Cañón de llamas | flame-cannon |
 | Flamethrower | Lanzallamas | flamethrower |
@@ -344,7 +338,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Heavy Flamethrower | Lanzallamas pesado | heavy-flamethrower, anchorite-heavy-flamethrower |
 | Heavy Shotgun | Escopeta pesada | heavy-shotgun |
 | Hellblade | Hoja infernal | hellblade |
-| Herodic Hammer | Martillo herodiano ⚠ | herodic-hammer |
+| Herodic Hammer | Martillo herodiano | herodic-hammer |
 | Hull Drill | Taladro de casco | hull-drill |
 | Incendiary Grenade | Granada incendiaria | incendiary-grenade |
 | Infected Proboscis | Probóscide infectada | infected-proboscis-attack |
@@ -353,7 +347,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Insectile Stingers | Aguijones de insecto | insectile-stingers-attack |
 | Insectile Stingers (FIRE) | Aguijones de insecto (FIRE) | insectile-stingers-fire-attack |
 | Iron Fists | Puños de hierro | iron-fists |
-| Iron Maiden Flail (4 Glory) | Mayal de la doncella de hierro (4 de gloria) | iron-maiden-flail |
+| Iron Maiden Flail (4 Glory) | Mayal de la doncella de hierro | iron-maiden-flail |
 | Iron Maiden Flail (Saint, 40 ducats) | Mayal de la doncella de hierro (Saint, 40 ducados) | iron-maiden-flail-saint |
 | Jaws of Iron | Fauces de hierro | jaws-of-iron |
 | Jezzail | Jezzail | jezzail |
@@ -374,13 +368,13 @@ The screens do not show piece names today; drafted in case they ever do.
 | Mobile Sultanate Grand Cannon | Gran Cañón móvil del Sultanato | mobile-grand-cannon |
 | Molotov Cocktail | Cóctel molotov | molotov-cocktail |
 | Musket | Mosquete | musket |
-| Naamahrite Scourge | Látigo naamahrita ⚠ | naamahrite-scourge |
+| Naamahrite Scourge | Látigo naamahrita | naamahrite-scourge |
 | Ophidian Rifle | Fusil ofidio | ophidian-rifle |
 | Overwhelming Horde (unarmed) | Horda abrumadora (sin armas) | thrall-attack |
 | Parasite Grenades | Granadas de parásitos | parasite-grenades |
 | Pistol | Pistola | pistol |
 | Plague Blade | Hoja de la plaga | plague-blade |
-| Polearm | Arma de asta | polearm |
+| Polearm | Lanza | polearm |
 | Pummelling Blows | Golpes demoledores | pummelling-blows |
 | Punt Gun | Escopeta de barco | punt-gun, anchorite-punt-gun |
 | Putrid Shotgun | Escopeta pútrida | putrid-shotgun |
@@ -397,7 +391,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Siege Jezzail | Jezzail de asedio | siege-jezzail |
 | Silenced Pistol | Pistola con silenciador | silenced-pistol |
 | Sniper Rifle | Fusil de francotirador | sniper-rifle |
-| Spear of Apollyon (6 Glory) | Lanza de Apollyon (6 de gloria) | spear-of-apollyon |
+| Spear of Apollyon (6 Glory) | Lanza de Apollyon | spear-of-apollyon |
 | Spear of the Synod | Lanza del Sínodo | spear-of-the-synod |
 | Submachine Gun | Subfusil | submachine-gun |
 | Sultanate Grand Cannon | Gran Cañón del Sultanato | grand-cannon |
@@ -409,7 +403,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Tenderiser Maul (Crushing Blow) | Mazo ablandador (golpe aplastante) | tenderiser-maul-crushing |
 | Tenderiser Maul (Swinging Blow) | Mazo ablandador (golpe giratorio) | tenderiser-maul |
 | Titan Zulfiqar | Zulfiqar de titán | titan-zulfiqar |
-| Tormentor Chain (3 Glory) | Cadena del atormentador (3 de gloria) | tormentor-chain |
+| Tormentor Chain (3 Glory) | Cadena del atormentador | tormentor-chain |
 | Torture Instrument | Instrumento de tortura | torture-instrument |
 | Trample (action) | Pisoteo (acción) | trample |
 | Trench Club | Porra de trinchera | trench-club |
@@ -452,11 +446,11 @@ The screens do not show piece names today; drafted in case they ever do.
 | Artillery Witch Battery | Batería de brujas artilleras | artillery-witch-battery |
 | Assassin Acolyte (INFILTRATOR) | Acólito asesino (INFILTRATOR) | assassin-acolyte |
 | Assault Drill | Instrucción de asalto | assault-drill |
-| Astragaloi (2 Glory) | Astrágaloi (2 de gloria) | astragaloi |
+| Astragaloi (2 Glory) | Astrágaloi | astragaloi |
 | Aura of Sin | Aura de pecado | aura-of-sin |
 | Auxilia Sorcerer (LEADER) | Hechicero auxiliar (LEADER) | auxilia-sorcerer |
 | Avaritian Audit | Auditoría avariciana | avaritian-audit |
-| Awaited | El esperado ⚠ | awaited |
+| Awaited | El esperado | awaited |
 | Away Serpents! ACTION | ¡Fuera, serpientes! (ACTION) | away-serpents |
 | Bagpipes | Gaitas | bagpipes, bagpipes-aura |
 | Banner of Desert Wind | Estandarte del viento del desierto | banner-of-desert-wind |
@@ -503,9 +497,9 @@ The screens do not show piece names today; drafted in case they ever do.
 | Chemistry & Alchemy | Química y alquimia | secret-chemistry |
 | Chewa | Chewa | chewa |
 | Chosen Sons | Hijos elegidos | chosen-sons |
-| Chthonic Vessel (1 Glory) | Vasija ctónica (1 de gloria) | chthonic-vessel |
+| Chthonic Vessel (1 Glory) | Vasija ctónica | chthonic-vessel |
 | Cloak of Alamut | Capa de Alamut | cloak-of-alamut |
-| Cloak of the Morningstar (3 Glory) | Capa del lucero del alba (3 de gloria) | cloak-of-the-morningstar |
+| Cloak of the Morningstar (3 Glory) | Capa del lucero del alba | cloak-of-the-morningstar |
 | Combat Helmet | Casco de combate | combat-helmet |
 | Communicant Cross | Cruz del comulgante | communicant-cross |
 | Compound Eyes Helmet | Casco de ojos compuestos | compound-eyes-helmet |
@@ -547,7 +541,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Entropy's Arrow | Flecha de la entropía | entropys-arrow |
 | Envious | Envidioso | envious |
 | Envious Eyes | Ojos envidiosos | envious-eyes |
-| Esau's Bargain (5 Glory) | Trato de Esaú (5 de gloria) | esaus-bargain |
+| Esau's Bargain (5 Glory) | Trato de Esaú | esaus-bargain |
 | Expert Medic | Médico experto | expert-medic |
 | Explosive Charges | Cargas explosivas | explosive-charges |
 | Exquisite Pain | Dolor exquisito | exquisite-pain |
@@ -591,7 +585,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Golden Calf Altar | Altar del becerro de oro | golden-calf-altar |
 | Golden Seat Warlock | Brujo del Trono Dorado | warlock-of-greed |
 | Grail Devotee | Devoto del Grial | grail-devotee |
-| Grail Devotee (Glory) | Devoto del Grial (gloria) | grail-devotee-glory |
+| Grail Devotee (Glory) | Devoto del Grial | grail-devotee-glory |
 | Grail Strain: Bolgias Gut | Cepa del Grial: tripa de las Bolgias | bolgias-gut |
 | Grail Strain: Hellfly Host | Cepa del Grial: hueste de moscas infernales | hellfly-host |
 | Grail Strain: Leech Grip | Cepa del Grial: agarre de sanguijuela | leech-grip |
@@ -620,13 +614,13 @@ The screens do not show piece names today; drafted in case they ever do.
 | Holy Diesel Engine | Motor diésel sagrado | holy-diesel-engine |
 | Holy Icon Armour | Armadura de icono sagrado | holy-icon-armour |
 | Holy Icon Shield | Escudo de icono sagrado | holy-icon-shield |
-| Holy Relic (2 Glory) | Reliquia sagrada (2 de gloria) | holy-relic |
+| Holy Relic (2 Glory) | Reliquia sagrada | holy-relic |
 | Holy Smoke | Humo sagrado | holy-smoke |
 | Holy Water of Lalibela | Agua bendita de Lalibela | holy-water-of-lalibela |
 | Horn of Luxuria | Cuerno de la lujuria | horn-of-luxuria |
 | Human Hands | Manos humanas | formula-human-hands |
 | Hunger for Sin | Hambre de pecado | hunger-for-sin |
-| Hungering Throne Sin Eater | Devorapecados del Trono Hambriento | sin-eater-glutton |
+| Hungering Throne Sin Eater | Devorador de Pecados del Trono Hambriento | sin-eater-glutton |
 | Hypnotic Eyes | Ojos hipnóticos | formula-hypnotic-eyes |
 | Hyssop Weave | Tejido de hisopo | hyssop-weave |
 | Incendiary Ammunition | Munición incendiaria | incendiary-ammunition |
@@ -643,7 +637,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Insectile Stingers (FIRE) | Aguijones de insecto (FIRE) | insectile-stingers-fire |
 | Iron Capirote | Capirote de hierro | iron-capirote |
 | Iron Wall Kalkan | Kalkan del Muro de Hierro | iron-wall-kalkan |
-| Iscariot's Rope (2 Glory) | Soga de Iscariote (2 de gloria) | iscariots-rope |
+| Iscariot's Rope (2 Glory) | Soga de Iscariote | iscariots-rope |
 | Janissary Veteran (Mehteran) | Jenízaro veterano (Mehteran) | janissary-veteran |
 | Jawed Bascinet | Bacinete de fauces | jawed-bascinet |
 | Knight Companion of the Fly (Melee +1) | Caballero compañero de la Mosca (cuerpo a cuerpo +1) | knight-companion-melee |
@@ -652,18 +646,18 @@ The screens do not show piece names today; drafted in case they ever do.
 | Knighthood | Orden de caballería | knighthood |
 | Knightly Code | Código caballeresco | knightly-code |
 | Koraktor, the Great Tome of Hell | Koraktor, el gran tomo del Infierno | koraktor |
-| Lanx Ciborum Exquisitorum (8 Glory) | Lanx Ciborum Exquisitorum (8 de gloria) | lanx-ciborum-exquisitorum |
-| Laurels of the Supreme (3 Glory) | Laureles del Supremo (3 de gloria) | laurels-of-the-supreme |
+| Lanx Ciborum Exquisitorum (8 Glory) | Lanx Ciborum Exquisitorum | lanx-ciborum-exquisitorum |
+| Laurels of the Supreme (3 Glory) | Laureles del Supremo | laurels-of-the-supreme |
 | Law of Hell | Ley del Infierno | law-of-hell |
 | Laying on of Hands ACTION | Imposición de manos (ACTION) | laying-on-of-hands |
 | Lector (LEADER) | Lector (LEADER) | lector |
 | Leeching Presence | Presencia parasitaria | leeching-presence |
 | Left-Hand Path (Spell, cost 2) | Senda de la mano izquierda (hechizo, costo 2) | left-hand-path |
 | Lesser Mark of Cain | Marca menor de Caín | lesser-mark-of-cain |
-| Leviathal Chorus | Coro de Leviathal ⚠ | leviathal-chorus |
+| Leviathal Chorus | Coro de Leviathal | leviathal-chorus |
 | Leviathan Bell | Campana de Leviathan | leviathan-bell |
 | Levitate | Levitar | levitate |
-| Light Melee | Cuerpo a cuerpo ligero ⚠ | light-melee |
+| Light Melee | Cuerpo a cuerpo ligero | light-melee |
 | Light Skirmishers | Escaramuzadores ligeros | light-skirmishers |
 | Light of Samael | Luz de Samael | light-of-samael |
 | Living Battering Ram | Ariete viviente | living-battering-ram |
@@ -749,7 +743,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Reiver Legacy | Legado reiver | reiver-legacy |
 | Relentless | Implacable | relentless |
 | Restraining Muzzle | Bozal de sujeción | restraining-muzzle |
-| Restraining Muzzle (1 Glory) | Bozal de sujeción (1 de gloria) | restraining-muzzle-glory |
+| Restraining Muzzle (1 Glory) | Bozal de sujeción | restraining-muzzle-glory |
 | Resurrection | Resurrección | resurrection |
 | Resurrection Engine | Máquina de resurrección | resurrection-engine |
 | Royal Lion (CLEAVE 2) | León real (CLEAVE 2) | cleave-upgrade |
@@ -795,7 +789,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | TOUGH | TOUGH | tough, tough-keyword |
 | Tabot | Tabot | tabot |
 | Taedium Operandi | Taedium Operandi | taedium-operandi |
-| Takwin Anqa Bird (2 Glory) | Ave Anqa del Takwin (2 de gloria) | takwin-anqa-bird |
+| Takwin Anqa Bird (2 Glory) | Ave Anqa del Takwin | takwin-anqa-bird |
 | Tank Palanquin | Palanquín tanque | tank-palanquin |
 | Tarnished Armour | Armadura deslustrada | tarnished-armour |
 | Tawdry Finery | Galas baratas | tawdry-finery |
@@ -842,4 +836,4 @@ The screens do not show piece names today; drafted in case they ever do.
 
 ## Rules and weapons that hold a model name
 
-These follow the model table, so they change with it: A Wretched Chorus → Un coro miserable, Artillery Witch Battery → Batería de brujas artilleras, Auxilia Sorcerer (LEADER) → Hechicero auxiliar (LEADER), Barbed Wire Banshee → Banshee de alambre de púas, Bolt-Action Rifle (Yeoman) → Fusil de cerrojo (miliciano), Communicant Cross → Cruz del comulgante, Heretic Raider Legionnaire (Melee +1) → Legionario saqueador hereje (cuerpo a cuerpo +1), Heretic Raider Legionnaire (Ranged +1) → Legionario saqueador hereje (a distancia +1), Janissary Veteran (Mehteran) → Jenízaro veterano (Mehteran), Whirling Dervish → Derviche giratorio.
+These follow the model table, so they change with it: A Wretched Chorus → Un coro miserable, Artillery Witch Battery → Batería de brujas artilleras, Auxilia Sorcerer (LEADER) → Hechicero auxiliar (LEADER), Barbed Wire Banshee → Banshee de alambre de púas, Bolt-Action Rifle (Yeoman) → Fusil de cerrojo (Yeoman), Communicant Cross → Cruz del comulgante, Heretic Raider Legionnaire (Melee +1) → Legionario saqueador hereje (cuerpo a cuerpo +1), Heretic Raider Legionnaire (Ranged +1) → Legionario saqueador hereje (a distancia +1), Janissary Veteran (Mehteran) → Jenízaro veterano (Mehteran), Whirling Dervish → Derviche giratorio.

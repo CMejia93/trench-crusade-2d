@@ -33,6 +33,13 @@ class NamesEsTest {
         )
     }
 
+    /** Christian (2026-12-16): a Spanish name never carries the Glory cost, so two entries that differ only by it share their Spanish name. */
+    private val GLORY = Regex(" \\((\\d+ )?Glory\\)")
+
+    @Test fun `no Spanish name carries a Glory cost`() {
+        assertEquals(emptyList(), table.values.flatMap { it.values }.filter { "de gloria)" in it || "Glory)" in it })
+    }
+
     @Test fun `every name of every kind has a Spanish one`() {
         assertTrue(namesEsPending.none { it in table }, "listed as pending but in the table")
         for ((kind, names) in english) assertEquals(emptyList(), (names.keys - table.getValue(kind).keys).sorted(), "no Spanish $kind")
@@ -41,7 +48,7 @@ class NamesEsTest {
     @Test fun `two different English names never share a Spanish one and the same English name has one Spanish name`() {
         for ((kind, names) in english) {
             val es = table.getValue(kind)
-            assertEquals(emptyList(), names.entries.groupBy { es.getValue(it.key).lowercase() }.values.filter { g -> g.map { it.value }.distinct().size > 1 }.map { g -> g.map { it.value } }, "$kind: shared Spanish")
+            assertEquals(emptyList(), names.entries.groupBy { es.getValue(it.key).lowercase() }.values.filter { g -> g.map { it.value.replace(GLORY, "") }.distinct().size > 1 }.map { g -> g.map { it.value } }, "$kind: shared Spanish")
             assertEquals(emptyList(), names.entries.groupBy { it.value }.values.filter { g -> g.map { es.getValue(it.key) }.distinct().size > 1 }.map { g -> g.first().value }, "$kind: two Spanish")
         }
     }
