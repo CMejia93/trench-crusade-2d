@@ -492,18 +492,21 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         // APP-53: a long press on a model (the cell its base covers) opens its sheet; a tap on the opponent's caption opens the acting model's
         val longPress: (Pos, Int?) -> Unit = { p, id -> if (hudLayout) tapped(view.models.filter { it.alive }, p, id)?.let { sheetId = it.id } }
         val captionTap: (() -> Unit)? = if (hudLayout && prompt is Prompt.Watching) view.activeId?.let { id -> { sheetId = id } } else null
+        // the opponent's (or a reaction's) caption at the bottom of the map (APP-74: the HUD keeps the roll strip off it)
+        val captionText = if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text
+        val captionRect = Modifier.hudRect("hud-caption", hudRects, density)
         val board: @Composable (Modifier) -> Unit = { mod ->
             if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id -> tap(p, id) }, routeDraw, dragCtl, cover = coverMap, insets = hudInsets, focus = focusCtl,
                 onLong = longPress, onCaption = captionTap,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
-                caption = if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text,
+                caption = captionText, captionModifier = captionRect,
                 eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = pointAim?.range,
                 flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id -> tap(p, id) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
-                play?.fx, if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
-                fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, focus = focusCtl, onLong = longPress, onCaption = captionTap,
+                play?.fx, captionText, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
+                fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, focus = focusCtl, onLong = longPress, onCaption = captionTap, captionModifier = captionRect,
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops,
             )
         }
@@ -735,13 +738,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             )
             // APP-49: the newest roll as a compact strip, placed where neither the models taking part nor the other HUD pieces are
             val barShown = bar && armedOpt == null
-            HudRolls(view, screenW, screenH, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, place = { e, h ->
+            HudRolls(view, screenW, screenH, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, moved = hudRects.messages,
+                messages = { listOfNotNull(hudRects.rects["hud-calc"], hudRects.rects["hud-caption"]?.takeIf { captionText != null }).filterNot { it.isEmpty } }, place = { e, h ->
                 val w = screenW.value.toDouble(); val hh = screenH.value.toDouble()
                 val pts = focusCtl.project?.invoke(listOfNotNull(e.actorId, e.targetId).distinct()).orEmpty()
                     .map { (x, y) -> with(density) { x.toDp().value.toDouble() to y.toDp().value.toDouble() } }
                 val r = hudRects.rects
                 val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-rail"]?.takeIf { railShown }, r["hud-card"]?.takeIf { cardShown }, r["hud-sheet"]?.takeIf { sheetId != null },
-                    r["hud-actionbar"]?.takeIf { barShown }, r["hud-activate"]?.takeIf { activateShown }, r["hud-prompt"]?.takeIf { promptShown })
+                    r["hud-caption"]?.takeIf { captionText != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-activate"]?.takeIf { activateShown }, r["hud-prompt"]?.takeIf { promptShown })
                 val calcBottom = r["hud-calc"]?.takeIf { !it.isEmpty }?.bottom ?: 0.0
                 tc.engine.play.HudPlacement.rollAnchor(w, hh, HudLayout.STRIP_WIDTH.value.toDouble(), h, tc.engine.play.ScreenRect.around(pts, HudLayout.FOCUS_PAD), reserved,
                     topY = maxOf(HudLayout.TOP_CLEAR.value.toDouble(), calcBottom + 6), bottomY = hh - (if (promptShown) promptH.value + 12.0 else if (barShown) barRoom else 6.0))
@@ -769,10 +773,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
  */
 @Composable
 private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit.Dp, screenH: androidx.compose.ui.unit.Dp, clockOf: (tc.engine.sim.RollEvent) -> DiceClock,
-                              place: (tc.engine.sim.RollEvent, Double) -> tc.engine.play.RollAnchor) {
+                              moved: Int, messages: () -> List<tc.engine.play.ScreenRect>, place: (tc.engine.sim.RollEvent, Double) -> tc.engine.play.RollAnchor) {
     val last = view.rolls.lastOrNull()
     val latestPlace by rememberUpdatedState(place)
     val latestClock by rememberUpdatedState(clockOf)
+    val latestMessages by rememberUpdatedState(messages)
     var shown by remember { mutableStateOf<tc.engine.sim.RollEvent?>(null) }
     var anchor by remember { mutableStateOf<tc.engine.play.RollAnchor?>(null) }
     var pinned by remember { mutableStateOf(false) }
@@ -787,6 +792,12 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
         kotlinx.coroutines.delay(clock.left(android.os.SystemClock.uptimeMillis()))
         kotlinx.coroutines.delay(2500)
         if (shown === last && !pinned) shown = null
+    }
+    // APP-74: a message that arrives where the strip already is moves the strip, not the message
+    LaunchedEffect(moved) {
+        val now = shown ?: return@LaunchedEffect
+        val at = anchor ?: return@LaunchedEffect
+        if (!pinned && latestMessages().any { it.overlaps(at.rect) }) anchor = latestPlace(now, rollStripHeight(now))
     }
     val e = shown ?: return
     val a = anchor ?: return
@@ -812,13 +823,17 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
 private class HudRects {
     var origin = androidx.compose.ui.geometry.Offset.Zero
     val rects = HashMap<String, tc.engine.play.ScreenRect>()
+    /** Counts the changes of the message rectangles (calculation bars and toast, caption), so a shown roll strip can move off them (APP-74). */
+    var messages by mutableStateOf(0)
 }
 
 private fun Modifier.hudRect(tag: String, r: HudRects, density: androidx.compose.ui.unit.Density): Modifier = testTag(tag).onGloballyPositioned { c ->
     val b = c.boundsInRoot()
     with(density) {
-        r.rects[tag] = tc.engine.play.ScreenRect((b.left - r.origin.x).toDp().value.toDouble(), (b.top - r.origin.y).toDp().value.toDouble(),
+        val rect = tc.engine.play.ScreenRect((b.left - r.origin.x).toDp().value.toDouble(), (b.top - r.origin.y).toDp().value.toDouble(),
             (b.right - r.origin.x).toDp().value.toDouble(), (b.bottom - r.origin.y).toDp().value.toDouble())
+        val old = r.rects.put(tag, rect)
+        if (old != rect && (tag == "hud-calc" || tag == "hud-caption")) r.messages++
     }
 }
 

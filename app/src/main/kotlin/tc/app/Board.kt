@@ -764,6 +764,8 @@ internal fun BoardPane(
     focus: FocusCtl? = null,
     /** APP-53: a long press on the map (the cell, or the model's own cell where its base was pressed) opens a model sheet; [onCaption]: a tap on the opponent's caption. */
     onLong: (Pos, Int?) -> Unit = { _, _ -> }, onCaption: (() -> Unit)? = null,
+    /** APP-74: lets the HUD learn where the caption is, so the roll strip keeps off it. */
+    captionModifier: Modifier = Modifier,
     /** APP-50: the cell a point ACTION aims at (null: none). */
     aimedCell: Pos? = null,
     /** APP-43: the status effect pops to play over the models. */
@@ -1022,7 +1024,7 @@ internal fun BoardPane(
             val shape = RoundedCornerShape(4.dp)
             Text(
                 caption, color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp, start = 12.dp, end = 12.dp)
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp, start = 12.dp, end = 12.dp).then(captionModifier)
                     .clip(shape).background(P.iron.copy(alpha = 0.92f), shape).let { m -> if (onCaption != null) m.clickable(onClick = onCaption) else m }.border(1.dp, P.crimson, shape).padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }

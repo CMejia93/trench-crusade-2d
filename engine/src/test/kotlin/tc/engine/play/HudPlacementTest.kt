@@ -51,6 +51,22 @@ class HudPlacementTest {
         assertEquals(ScreenRect(6.0, 46.0, 226.0, 136.0), a.rect)
     }
 
+    @Test fun aMessageAtTheTopCentreKeepsTheStripOffIt() {
+        // APP-74: models low on the screen would send the strip to the top centre, where a message is
+        val focus = ScreenRect(330.0, 220.0, 470.0, 290.0)
+        val message = ScreenRect(280.0, 6.0, 520.0, 90.0)
+        val a = place(focus, extra = listOf(message))
+        assertFalse(a.spot == RollSpot.TOP_CENTRE)
+        assertFalse(a.rect.overlaps(message))
+    }
+
+    @Test fun theOpponentsCaptionKeepsTheStripOffTheBottomCentre() {
+        val caption = ScreenRect(250.0, 260.0, 550.0, 290.0)
+        val a = place(null, extra = listOf(caption))
+        assertFalse(a.spot == RollSpot.BOTTOM_CENTRE)
+        assertFalse(a.rect.overlaps(caption))
+    }
+
     @Test fun whenNothingIsFreeTheLeastOverlapWins() {
         // the models cover the whole middle band: every spot overlaps; the top centre overlaps them least (they start lower down)
         val focus = ScreenRect(0.0, 150.0, 800.0, 360.0)
