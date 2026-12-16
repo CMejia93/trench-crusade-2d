@@ -26,13 +26,17 @@ $sha = $Commit -replace '-dirty$', ''
 $short = $sha.Substring(0, [Math]::Min(7, $sha.Length)) + $(if ($dirty) { '-dirty' } else { '' })
 
 if (-not $Version) {
+    # Same formula as ci.yml "Name the APK": 0.<appVersionMinor at the commit, default 2>.<commit count>.
     $Version = 'unknown'
     try {
-        $gradle = & git -C $repo show "${sha}:app/build.gradle.kts" 2>$null
+        $props = & git -C $repo show "${sha}:gradle.properties" 2>$null
+        $minor = 2
         if ($LASTEXITCODE -eq 0) {
-            $m = [regex]::Match(($gradle -join "`n"), 'versionName\s*=\s*"([^"]+)"')
-            if ($m.Success) { $Version = $m.Groups[1].Value }
+            $m = [regex]::Match(($props -join "`n"), '(?m)^appVersionMinor=(\d+)')
+            if ($m.Success) { $minor = $m.Groups[1].Value }
         }
+        $count = & git -C $repo rev-list --count $sha 2>$null
+        if ($LASTEXITCODE -eq 0 -and $count) { $Version = "0.$minor.$count" }
     } catch { }
 }
 if (-not $Built) { $Built = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }

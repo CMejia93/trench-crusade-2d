@@ -27,6 +27,9 @@ if ($LASTEXITCODE -ne 0) { throw "No APK artifact in run $RunId (tests failed, o
 $apk = Get-ChildItem -Path $tmp -Recurse -Filter *.apk | Select-Object -First 1
 if (-not $apk) { throw "No APK artifact in run $RunId." }
 
-& (Join-Path $PSScriptRoot 'publish-apk.ps1') -Apk $apk.FullName -Commit $info.headSha -Source "ci $($info.url)" -Built $info.createdAt
+# BUILD-13: the CI artifact is named trench-crusade-sim-debug-<version>-<sha7>.apk; pass that version on (older runs: publish-apk.ps1 computes it).
+$ver = @{}
+if ($apk.Name -match '^trench-crusade-sim-debug-(.+)-[0-9a-f]{7}\.apk$') { $ver.Version = $Matches[1] }
+& (Join-Path $PSScriptRoot 'publish-apk.ps1') -Apk $apk.FullName -Commit $info.headSha -Source "ci $($info.url)" -Built $info.createdAt @ver
 Remove-Item -Recurse -Force $tmp
 Write-Output "Commit: $($info.headSha.Substring(0,7))  Run: $($info.url)"
