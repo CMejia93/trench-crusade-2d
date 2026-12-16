@@ -13,7 +13,11 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-78, BUILDER-24, SIM-32, RULES-10, MOVE-11, SCENARIOS-3, BUILD-19, TEST-12, DOCS-11.
+Next free: APP-79, BUILDER-24, SIM-34, RULES-11, MOVE-11, SCENARIOS-3, BUILD-19, TEST-12, DOCS-11.
 
 ## Findings
 - **MOVE-10** [CODE] (MOVE-9, `GameMovement.kt` `dashCells`): a bound Dash (PILGRIM without ELITE, Rulebook p.26; Envious, Court p.28) offers only the cells nearest the closest visible enemy, but the rule says it ends "as close as possible to an enemy model that was visible", which reads as any visible enemy, the player's choice. It also compares whole-cell steps (`cheb`), not inches, so cells that are not quite the closest are offered too. Needs a rules reading before a fix; the AI's Dash uses the same cells.
+- **RULES-10** [CODE] (SIM-29, `GameAttacks.kt`, Choking Gas): a model caught in the BLAST of the Gas Bombs staggers away from the Artillery Witch; the rule says away from the target point, and from the Witch only for the target or a model the point scatters onto (Heretic Legions p.16). The Infernal Bomb next to it already does this (RULES-6): share its code.
+- **SIM-32** [CODE] (SIM-29, `GameMovement.kt`, `checkMines`): only a model's own walk sets off a mine. A forced move into contact with one should too ("when a model moves into contact", Rulebook p.26): `forcedPath` and the other forced moves never ask.
+- **SIM-33** [CODE] (SIM-29): forced moves that do not use `forcedPath` keep the gaps SIM-29 closed for the blow-backs: Light of Samael (`GameSpecials.kt`, its own loop: no Fall, no Dangerous terrain, no free strikes, not drawn), Tormentor Chain and Lance of Asmoday (`GameAttacks.kt`: the same but for free strikes). None of them, nor Puppet Master, checks that a Down model cannot be moved (Rulebook p.11). Check each rule's own limits first.
+- **APP-78** [CODE] (SIM-29, `SpriteRows.during`): a model blown back, dragged or pushed is drawn with its walking row, also when it is Down, and bobs as if walking (`FxPose.pose`). A kind of `Motion.Travel` for forced moves, with a hit or down row and no bob, would show it being thrown.

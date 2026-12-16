@@ -40,3 +40,27 @@ Commit: `SIM: SIM-29 blow-backs fall, roll for Dangerous terrain and are drawn (
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T13:18:42-05:00 | 2026-12-16T13:35:39-05:00 | 17m | 07b693e | stale check: small drift; done |
+
+Started 2026-12-16T13:18:42-05:00 · Resolved 2026-12-16T13:35:39-05:00 · Elapsed 17m · Active 17m (incl. about 13m of test runs)
+
+## Outcome (2026-12-16)
+**Intent.** A model blown back by a weapon follows the same rules as any other forced move: it Falls over a ledge, rolls for Dangerous terrain, stays put when Down unless its rule says otherwise, and is seen moving.
+
+**Applied solution** (07b693e).
+- `GameMovement.kt`: `forcedPath`, the step loop taken out of `forcedLine`, does the free strikes, one Dangerous terrain roll, the Fall with its Injury Roll (which ends the move), the end of Fortify and the `Motion.Travel`. `forcedLine` and `blowBack` both use it.
+- `staysDown` (Rulebook p.11) is asked by the Grand Cannons, the Rocket-Propelled Grenade and Inflict Pain, with a log line in English and Spanish; the Infernal Bomb and the Gas Bombs still move a Down model. The Rocket now also respects `cannotBeMoved`.
+- Inflict Pain (Mercenaries p.9) stops before a Jump Down and before coming within 1" of an enemy the model was clear of.
+- Tests: `BlowBackTest` (8). Quick suite and slow classes green.
+
+**Differs from the plan.**
+- No `ForcedRules` class: the callers decide about Down models (so no distance is rolled for one that stays), and Inflict Pain's two limits are one flag of `blowBack`.
+- The five blow-backs now run after the attack's own animation is sent, in `GameAttacks.kt`; before, the model would have been drawn flying before it was hit. The order of the dice is the same.
+- Inflict Pain stops before any step down of more than 1", not only a 3" Fall: p.20 calls a lower drop a Jump Down too.
+- A base too wide for the cell right under a ledge (a 50mm base) lands a step or two further out, the first surface it can occupy (p.20); otherwise it would have stayed on the ledge.
+- A FLYING model does not Fall, and rolls for Dangerous terrain only where the move ends (p.25). This also applies to Puppet Master and Terrifying Hallucinations, which share the loop.
+- `MercenaryV11Test`'s Inflict Pain test moved a model the hit had put Down; its dice now leave the target standing.
+
+**Left out.** RULES-10 (finding): Gas Bombs always blow away from the Witch. SIM-32 (finding): forced moves do not set off mines. SIM-33 (finding): other forced moves with the same gaps. APP-78 (finding): a blown-back model plays its walking animation.
+
+**Phone test:** none.
