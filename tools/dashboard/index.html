@@ -1,0 +1,410 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  .tc { display: grid; gap: var(--cds-gap-xl); }
+  .tc-head { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: flex-end; justify-content: space-between; }
+  .tc-head h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+  .tc-take { margin: var(--cds-gap-xs) 0 0; color: var(--color-fg); max-width: 60rem; }
+  .tc-asof { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0 0; }
+  .tc-reload { display: inline-flex; gap: var(--cds-gap-xs); align-items: center; font: inherit; cursor: pointer; padding: var(--cds-pad-sm) var(--cds-pad-md); border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); }
+  .tc-reload:hover { border-color: var(--color-fg-muted); }
+  .tc-reload[disabled] { opacity: .6; cursor: progress; }
+  .tc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+  .tc-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+  .tc-tile { cursor: pointer; text-align: left; font: inherit; color: inherit; }
+  .tc-tile[aria-pressed="true"] { outline: 2px solid var(--color-fg); outline-offset: -1px; }
+  .tc-tile .lbl { display: flex; align-items: center; gap: var(--cds-gap-xs); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .tc-tile .num { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 2.4rem; line-height: 1.1; margin-top: var(--cds-gap-xs); font-variant-numeric: tabular-nums; }
+  .tc-tile .sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-xs); }
+  .tc-sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+  .tc h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm); }
+  .tc-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-md); }
+  .tc-chart { position: relative; min-height: 220px; }
+  .tc-chart svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+  .tc-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-sm); }
+  .tc-legend span { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); }
+  .tc-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+  .tc-tip .t-mut { color: var(--cds-text-secondary); }
+  .tc-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin-bottom: var(--cds-gap-md); }
+  .tc-search { font: inherit; padding: var(--cds-pad-xs) var(--cds-pad-sm); border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); min-width: 12rem; flex: 1 1 12rem; max-width: 22rem; }
+  .tc-wrap { overflow-x: auto; }
+  .tc-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-body); }
+  .tc-table th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .tc-table td { padding: var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .tc-id { font-weight: var(--cds-font-weight-medium); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tc-pill { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); white-space: nowrap; font-size: var(--cds-font-size-caption); }
+  .tc-lane { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; }
+  .tc-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: 2px; }
+  .tc-plan { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); word-break: break-word; min-width: 10rem; }
+  .tc-empty { color: var(--color-fg-muted); padding: var(--cds-pad-md) 0; }
+  .tc-ok { color: var(--color-ok); }
+  .tc-warn { color: var(--color-warn); }
+  details.tc-help summary { cursor: pointer; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  details.tc-help p, details.tc-help li { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+</style>
+
+<div class="tc">
+  <header class="tc-head" id="overview">
+    <div>
+      <h1>Trench Crusade 2D progress</h1>
+      <p class="tc-take" data-read lang="en">
+        <b data-draw="count" data-source="counts" data-field="n" data-where="state=In%20progress">—</b> items in progress,
+        <b data-draw="count" data-source="counts" data-field="n" data-where="state=Planned">—</b> planned and waiting,
+        <b data-draw="count" data-source="counts" data-field="n" data-where="state=Finding">—</b> findings awaiting a plan, and
+        <b data-draw="count" data-source="counts" data-field="n" data-where="state=Phone%20test">—</b> phone tests to run.
+      </p>
+      <p class="tc-asof">Status as of <span data-draw="asof" data-source="items">—</span>, built from the project docs (03, 06, 07, 08 and 02).</p>
+    </div>
+    <button type="button" class="tc-reload" id="reload" aria-label="Reload the current status">↻ Reload status</button>
+  </header>
+
+  <section class="tc-tiles" id="tiles" aria-label="Items by state">
+    <button type="button" class="tc-card tc-tile" data-state="In progress" aria-pressed="false" id="tile-progress" data-embeddable>
+      <span class="lbl"><i class="tc-sw" data-swatch="In progress"></i>In progress</span>
+      <div class="num" data-draw="count" data-source="counts" data-field="n" data-where="state=In%20progress">—</div>
+      <div class="sub">Planned items with a phase done</div>
+    </button>
+    <button type="button" class="tc-card tc-tile" data-state="Planned" aria-pressed="false" id="tile-planned" data-embeddable>
+      <span class="lbl"><i class="tc-sw" data-swatch="Planned"></i>Planned</span>
+      <div class="num" data-draw="count" data-source="counts" data-field="n" data-where="state=Planned">—</div>
+      <div class="sub">Have a plan, not started</div>
+    </button>
+    <button type="button" class="tc-card tc-tile" data-state="Finding" aria-pressed="false" id="tile-findings" data-embeddable>
+      <span class="lbl"><i class="tc-sw" data-swatch="Finding"></i>Findings</span>
+      <div class="num" data-draw="count" data-source="counts" data-field="n" data-where="state=Finding">—</div>
+      <div class="sub">Waiting for a plan (06)</div>
+    </button>
+    <button type="button" class="tc-card tc-tile" data-state="Phone test" aria-pressed="false" id="tile-phone" data-embeddable>
+      <span class="lbl"><i class="tc-sw" data-swatch="Phone test"></i>Phone tests</span>
+      <div class="num" data-draw="count" data-source="counts" data-field="n" data-where="state=Phone%20test">—</div>
+      <div class="sub">For you to run (07)</div>
+    </button>
+    <button type="button" class="tc-card tc-tile" data-state="Solved" aria-pressed="false" id="tile-solved" data-embeddable>
+      <span class="lbl"><i class="tc-sw" data-swatch="Solved"></i>Solved</span>
+      <div class="num" data-draw="count" data-source="counts" data-field="n" data-where="state=Solved">—</div>
+      <div class="sub">Plans fully done (08)</div>
+    </button>
+  </section>
+
+  <section class="tc-card" id="by-section" data-embeddable>
+    <h2>Work by section</h2>
+    <p class="tc-note">Every open item, finding, phone test and solved item, counted by its ID prefix.</p>
+    <div class="tc-legend">
+      <span><i class="tc-sw" data-swatch="In progress"></i>In progress</span>
+      <span><i class="tc-sw" data-swatch="Planned"></i>Planned</span>
+      <span><i class="tc-sw" data-swatch="Finding"></i>Finding</span>
+      <span><i class="tc-sw" data-swatch="Phone test"></i>Phone test</span>
+      <span><i class="tc-sw" data-swatch="Solved"></i>Solved</span>
+    </div>
+    <div class="tc-chart" data-draw="sections" data-source="bySection"></div>
+  </section>
+
+  <section class="tc-card" id="items">
+    <h2>Items</h2>
+    <div class="tc-controls">
+      <select class="dash-select" id="f-state" aria-label="State">
+        <option value="">All states</option>
+        <option value="In progress">In progress</option>
+        <option value="Planned">Planned</option>
+        <option value="Finding">Findings</option>
+        <option value="Phone test">Phone tests</option>
+        <option value="Solved">Solved</option>
+      </select>
+      <select class="dash-select" id="f-section" aria-label="Section" data-draw="sectionOptions" data-source="items"></select>
+      <input class="tc-search" id="f-search" type="search" placeholder="Search ID or text" aria-label="Search items">
+      <span class="tc-note" style="margin:0" data-draw="shown">—</span>
+    </div>
+    <div class="tc-wrap">
+      <table class="tc-table" data-source="items" data-row-key="key">
+        <thead>
+          <tr>
+            <th data-field="id">ID</th>
+<th data-field="start">Start</th>
+<th data-field="end">End</th>
+<th data-field="duration">Duration</th>
+            <th data-field="state">State</th>
+            <th data-field="lane">Lane</th>
+            <th data-field="title">What</th>
+            <th data-field="left">Left to do</th>
+            <th data-field="plan">Plan (docs/plans/)</th>
+          </tr>
+        </thead>
+        <tbody data-draw="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tc-card" id="audits">
+    <h2>Rules audits</h2>
+    <p class="tc-note"><span data-draw="auditDone" data-source="auditSummary" data-field="done">—</span> of <span data-draw="auditAll" data-source="auditSummary" data-field="areas">—</span> areas audited, checked or done against the V1.1 books (02-audit-status).</p>
+    <div class="tc-wrap">
+      <table class="tc-table" data-source="audits" data-row-key="area">
+        <thead>
+          <tr>
+            <th data-field="area">Area</th>
+            <th data-field="status">Status</th>
+            <th data-field="doc">Doc</th>
+          </tr>
+        </thead>
+        <tbody data-draw="auditRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="tc-help" id="how">
+    <summary>How the status gets here</summary>
+    <ul>
+      <li>Reload pulls the latest snapshot of the project docs that has been uploaded to this dashboard.</li>
+      <li>A new snapshot is uploaded at the end of every task, after the project docs are written. To get one right now, say "refresh the dashboard" in the project chat.</li>
+      <li>States: In progress and Planned come from 03-backlog, Findings from 06-findings, Phone tests from 07-phone-tests, Solved from 08-solved. An item can show twice, for example as In progress and as a Phone test for its finished part.</li>
+      <li>Start and End are the first and last commit that names the item's ID in the repo's commit log (local time). Duration is the time between them. A blank Start means no commit names the item yet. Phone tests show the commits that built them, not the test itself.</li>
+<li>The snapshot is made by dashboard/build_data.py in the project files; its code is in Sources.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+  window.TC_STATES = ['In progress', 'Planned', 'Finding', 'Phone test', 'Solved'];
+  window.TC_COLOR = (s) => dash.colors[window.TC_STATES.indexOf(s) % dash.colors.length];
+  window.TC_FILTER = { state: '', section: '', q: '' };
+
+  dash.calc('counts', {
+    title: 'Items by state',
+    description: 'Number of rows in the snapshot for each state.',
+    inputs: ['items'],
+    fn: (items) => ['In progress', 'Planned', 'Finding', 'Phone test', 'Solved'].map((state) => ({
+      state, n: items.filter((r) => r.state === state).length,
+    })),
+  });
+
+  dash.calc('bySection', {
+    title: 'Items by section and state',
+    description: 'Rows counted by ID prefix (APP, SIM, BUILDER...) and state.',
+    inputs: ['items'],
+    fn: (items) => {
+      const out = [];
+      const keys = new Map();
+      for (const r of items) {
+        const k = r.section + '|' + r.state;
+        keys.set(k, (keys.get(k) || 0) + 1);
+      }
+      for (const [k, n] of keys) {
+        const [section, state] = k.split('|');
+        out.push({ section, state, n });
+      }
+      return out;
+    },
+  });
+
+  dash.calc('auditSummary', {
+    title: 'Audit areas finished',
+    description: 'Areas in 02-audit-status whose status starts with Audited, Checked, Cleaned or Done.',
+    inputs: ['audits'],
+    fn: (audits) => [{
+      areas: audits.length,
+      done: audits.filter((r) => /^(Audited|Checked|Cleaned|Done)/.test(r.status)).length,
+    }],
+  });
+
+  // Swatches and tile filter: only listeners and style/aria writes.
+  document.querySelectorAll('[data-swatch]').forEach((el) => {
+    el.style.background = window.TC_COLOR(el.getAttribute('data-swatch'));
+  });
+
+  function tcSetState(s) {
+    window.TC_FILTER.state = s;
+    document.querySelectorAll('.tc-tile').forEach((t) => t.setAttribute('aria-pressed', String(!!s && t.getAttribute('data-state') === s)));
+    document.querySelectorAll('#f-state').forEach((sel) => { sel.value = s; });
+    dash.draw('rows');
+    dash.draw('shown');
+  }
+  document.querySelectorAll('.tc-tile').forEach((t) => t.addEventListener('click', () => {
+    const s = t.getAttribute('data-state');
+    tcSetState(window.TC_FILTER.state === s ? '' : s);
+    document.querySelectorAll('#items').forEach((el) => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }));
+  document.querySelectorAll('#f-state').forEach((sel) => sel.addEventListener('change', () => tcSetState(sel.value)));
+  document.querySelectorAll('#f-search').forEach((inp) => inp.addEventListener('input', () => {
+    window.TC_FILTER.q = inp.value.trim().toLowerCase();
+    dash.draw('rows');
+    dash.draw('shown');
+  }));
+
+  document.querySelectorAll('#reload').forEach((btn) => btn.addEventListener('click', () => {
+    btn.disabled = true;
+    dash.refresh('items');
+    dash.refresh('audits');
+    setTimeout(() => { btn.disabled = false; }, 1500);
+  }));
+</script>
+
+<script>
+  dash.draw('count', (el) => {
+    const c = dash.data('counts');
+    const state = decodeURIComponent((el.getAttribute('data-where') || '').replace(/^state=/, ''));
+    if (c.status !== 'ok' || !c.data) { el.textContent = '—'; return; }
+    const row = c.data.find((r) => r.state === state);
+    el.textContent = row ? String(row.n) : '0';
+  });
+
+  dash.draw('asof', (el) => {
+    const d = dash.data('items');
+    if (d.status !== 'ok') { el.textContent = '—'; return; }
+    const built = (d.meta || []).find((m) => m.label === 'Built');
+    const t = built ? new Date(built.value) : null;
+    el.textContent = t && !isNaN(t) ? t.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'unknown';
+  });
+
+  dash.draw('sectionOptions', (sel) => {
+    const d = dash.data('items');
+    const secs = d.status === 'ok' ? [...new Set(d.data.map((r) => r.section).filter(Boolean))].sort() : [];
+    sel.replaceChildren(new Option('All sections', ''), ...secs.map((s) => new Option(s, s)));
+    sel.value = window.TC_FILTER.section;
+    sel.onchange = () => { window.TC_FILTER.section = sel.value; dash.draw('rows'); dash.draw('shown'); };
+  });
+
+  window.tcFiltered = () => {
+    const d = dash.data('items');
+    if (d.status !== 'ok') return null;
+    const f = window.TC_FILTER;
+    const order = window.TC_STATES;
+    return d.data
+      .filter((r) => (!f.state || r.state === f.state) && (!f.section || r.section === f.section))
+      .filter((r) => !f.q || [r.id, r.title, r.left, r.note, r.plan, r.done].join(' ').toLowerCase().includes(f.q))
+      .sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state));
+  };
+
+  dash.draw('shown', (el) => {
+    const rows = window.tcFiltered();
+    const all = dash.data('items');
+    el.textContent = rows ? `${rows.length} of ${all.data.length} shown` : '—';
+  });
+
+  dash.draw('rows', (tbody) => {
+    const d = dash.data('items');
+    tbody.replaceChildren();
+    const msg = (text) => {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 9; td.className = 'tc-empty'; td.textContent = text;
+      tr.append(td); tbody.append(tr);
+    };
+    if (d.status === 'loading') return msg('Loading…');
+    if (d.status === 'error') return msg('The status snapshot failed to load. Try Reload.');
+    if (d.status !== 'ok') return msg('—');
+    const rows = window.tcFiltered();
+    if (!rows.length) return msg('Nothing matches these filters.');
+    for (const r of rows) {
+      const tr = document.createElement('tr');
+      tr.setAttribute('data-key', encodeURIComponent(r.key));
+      const id = document.createElement('td'); id.className = 'tc-id'; id.textContent = r.id;
+      const st = document.createElement('td');
+      const pill = document.createElement('span'); pill.className = 'tc-pill';
+      const sw = document.createElement('i'); sw.className = 'tc-sw'; sw.style.background = window.TC_COLOR(r.state);
+      pill.append(sw, document.createTextNode(r.state)); st.append(pill);
+      const lane = document.createElement('td'); lane.className = 'tc-lane'; lane.textContent = r.lane ? '[' + r.lane + ']' : '';
+      const what = document.createElement('td');
+      what.append(document.createTextNode(r.title));
+      const subText = r.done ? 'Done: ' + r.done : (r.state === 'Phone test' ? r.note : '');
+      if (subText) { const s = document.createElement('div'); s.className = 'tc-sub'; s.textContent = subText; what.append(s); }
+      const left = document.createElement('td'); left.className = 'tc-sub'; left.textContent = r.left;
+      const plan = document.createElement('td'); plan.className = 'tc-plan'; plan.textContent = r.plan || (r.state === 'Finding' ? 'needs a plan' : '');
+      const mk = (date, time) => { const c = document.createElement('td'); c.className = 'tc-lane'; if (date) { c.append(document.createTextNode(date)); const t = document.createElement('div'); t.className = 'tc-sub'; t.textContent = time; c.append(t); } return c; };
+const dur = document.createElement('td'); dur.className = 'tc-lane'; dur.textContent = r.duration || '';
+tr.append(id, mk(r.startDate, r.startTime), mk(r.endDate, r.endTime), dur, st, lane, what, left, plan);
+      tbody.append(tr);
+    }
+  });
+
+  dash.draw('auditRows', (tbody) => {
+    const d = dash.data('audits');
+    tbody.replaceChildren();
+    if (d.status !== 'ok') {
+      const tr = document.createElement('tr'); const td = document.createElement('td');
+      td.colSpan = 3; td.className = 'tc-empty';
+      td.textContent = d.status === 'error' ? 'The audit snapshot failed to load.' : (d.status === 'loading' ? 'Loading…' : '—');
+      tr.append(td); tbody.append(tr); return;
+    }
+    for (const r of d.data) {
+      const tr = document.createElement('tr');
+      tr.setAttribute('data-key', encodeURIComponent(r.area));
+      const a = document.createElement('td'); a.textContent = r.area;
+      const s = document.createElement('td');
+      s.className = /^(Audited|Checked|Cleaned|Done)/.test(r.status) ? 'tc-ok' : 'tc-warn';
+      s.textContent = r.status;
+      const doc = document.createElement('td'); doc.className = 'tc-plan'; doc.textContent = r.doc;
+      tr.append(a, s, doc); tbody.append(tr);
+    }
+  });
+
+  dash.draw('auditDone', (el) => {
+    const c = dash.data('auditSummary');
+    el.textContent = c.status === 'ok' && c.data && c.data[0] ? String(c.data[0].done) : '—';
+  });
+  dash.draw('auditAll', (el) => {
+    const c = dash.data('auditSummary');
+    el.textContent = c.status === 'ok' && c.data && c.data[0] ? String(c.data[0].areas) : '—';
+  });
+
+  dash.draw('sections', {
+    mount: (el) => {
+      const tip = document.createElement('div');
+      tip.className = 'tc-tip'; tip.hidden = true;
+      const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', 'Stacked bars: items per section, split by state');
+      el.append(tip);
+      return { svg, tip };
+    },
+    update: (el, { svg, tip }) => {
+      const c = dash.data('bySection');
+      svg.selectAll('*').remove();
+      if (c.status !== 'ok' || !c.data) {
+        svg.attr('width', 0).attr('height', 0);
+        return;
+      }
+      const states = window.TC_STATES;
+      const secs = d3.rollups(c.data, (v) => d3.sum(v, (d) => d.n), (d) => d.section)
+        .sort((a, b) => b[1] - a[1]).map((d) => d[0]);
+      const byKey = new Map(c.data.map((d) => [d.section + '|' + d.state, d.n]));
+      const width = el.clientWidth || 600;
+      const rowH = 26;
+      const margin = { top: 4, right: 36, bottom: 4, left: 80 };
+      const height = margin.top + margin.bottom + secs.length * rowH;
+      svg.attr('width', width).attr('height', height).attr('viewBox', `0 0 ${width} ${height}`);
+      const max = d3.max(secs, (s) => d3.sum(states, (st) => byKey.get(s + '|' + st) || 0)) || 1;
+      const x = d3.scaleLinear().domain([0, max]).range([margin.left, width - margin.right]);
+      const y = d3.scaleBand().domain(secs).range([margin.top, height - margin.bottom]).padding(0.25);
+      svg.append('g').selectAll('text').data(secs).join('text')
+        .attr('x', margin.left - 8).attr('y', (s) => y(s) + y.bandwidth() / 2).attr('dy', '0.35em')
+        .attr('text-anchor', 'end').text((s) => s);
+      const segs = [];
+      for (const s of secs) {
+        let x0 = 0;
+        for (const st of states) {
+          const n = byKey.get(s + '|' + st) || 0;
+          if (n) segs.push({ s, st, n, x0 });
+          x0 += n;
+        }
+      }
+      svg.append('g').selectAll('rect').data(segs).join('rect')
+        .attr('x', (d) => x(d.x0)).attr('y', (d) => y(d.s))
+        .attr('width', (d) => Math.max(1, x(d.x0 + d.n) - x(d.x0) - 1)).attr('height', y.bandwidth())
+        .attr('rx', 2)
+        .style('fill', (d) => window.TC_COLOR(d.st))
+        .on('pointermove', (ev, d) => {
+          const [px, py] = d3.pointer(ev, el);
+          tip.replaceChildren();
+          const b = document.createElement('b'); b.textContent = `${d.s}: ${d.n}`;
+          const m = document.createElement('div'); m.className = 't-mut'; m.textContent = d.st;
+          tip.append(b, m);
+          tip.hidden = false;
+          tip.style.left = Math.min(px + 12, width - 140) + 'px';
+          tip.style.top = (py + 12) + 'px';
+        })
+        .on('pointerleave', () => { tip.hidden = true; });
+      svg.append('g').selectAll('text').data(secs).join('text')
+        .attr('x', (s) => x(d3.sum(states, (st) => byKey.get(s + '|' + st) || 0)) + 6)
+        .attr('y', (s) => y(s) + y.bandwidth() / 2).attr('dy', '0.35em')
+        .text((s) => d3.sum(states, (st) => byKey.get(s + '|' + st) || 0));
+    },
+  });
+</script>
