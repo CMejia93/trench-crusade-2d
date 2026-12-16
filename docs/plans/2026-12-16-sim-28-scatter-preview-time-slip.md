@@ -23,3 +23,11 @@ Commit: `SIM: SIM-28 scatter preview leaves out an Assassin that slips clear (Su
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T15:29:25-05:00 | 2026-12-16T15:45:09-05:00 | 15m | c71e793 | done; stale check: small drift |
+
+Started 2026-12-16T15:29:25-05:00 · Resolved 2026-12-16T15:45:09-05:00 · Elapsed 15m · Active 15m
+
+## Outcome (2026-12-16)
+**Intent.** The area preview should not count damage to a Sultanate Assassin that will slip out of a scattered blast.
+
+**Applied solution** (c71e793). `slipCells` and `slipCaught`, taken from `timeSlip`, are used by both it and `scatterLandings`. Two tests in `TimeSlipScatterTest`; quick suite and slow classes green (1795 tests, 0 failed). As planned. No phone test.
