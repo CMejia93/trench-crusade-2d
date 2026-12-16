@@ -2,7 +2,7 @@
 rem check.bat - compile / test check that Claude agents read through build-check.log
 rem Double-click it (or run it from a terminal) after a commit that touches app/ files.
 rem   check.bat          -> gradlew :app:compileDebugKotlin
-rem   check.bat engine   -> gradlew :engine:test   (quick suite, about 3 minutes)
+rem   check.bat engine   -> gradlew :engine:test   (quick suite, times in docs/testing.md)
 rem It runs only these two fixed Gradle commands and writes build-check.log next to itself.
 setlocal
 cd /d "%~dp0"

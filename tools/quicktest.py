@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The engine tests for what changed (BUILD-12): use it while working; the full quick suite and
-the slow classes stay the check before delivering (01-conventions.md, Tests).
+the slow classes stay the check before delivering (05-code-conventions.md, Essentials).
 
   python tools/quicktest.py                 # changes against HEAD (working tree + untracked): print the Gradle command
   python tools/quicktest.py --run           # ... and run it (output in engine/build/quicktest.log, then testsum.py)
