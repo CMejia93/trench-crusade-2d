@@ -26,3 +26,17 @@ Commit: `UI: APP-60 five more effects in the list; icon rows wait for the blow`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T01:56:00-05:00 | 2026-12-16T02:15:22-05:00 | 19m | abd10f4 | done. Stale check: small drift (APP-64 L2 moved the effect texts to `Tr`/`Names`; the inline checks the plan names were where it said). |
+
+Started 2026-12-16T01:56:00-05:00 · Resolved 2026-12-16T02:15:22-05:00 · Elapsed 19m · Active 19m
+
+## Outcome (2026-12-16)
+**Intent.** Show five more things in a model's effect list (Barbed Wire Banshee, Sinister Whispers, Maw of Comparison, Infanticide's free spell, the Shroud of Balak doubling) from the same checks the dice use, and stop a hit model's icons from showing before the blow lands.
+
+**Applied solution** (abd10f4, `UI: APP-60 five more effects in the list; icon rows wait for the blow`):
+- Helpers shared with the resolver: `bansheeAura(t, at)` and `urnWhispers(t, at)` (GameFactions.kt, used by the dice code in GameAttacks.kt), `mawAura(m)` (used by `envyBlocks`), `shroudDoubling(m)` (used by `spellAvailable`). The Infanticide effect reads `act.freeSpell`.
+- `StatusEffects.of` lists `aura-banshee` and `aura-maw` (DEBUFF), `aura-whispers` (BUFF), `free-spell` (BUFF, new `Until.NEXT_SPELL`) and `double-spell` (BUFF, this Activation); each is in `SOURCES` with its printed rule text. New catalog keys in en.json and es.json (`effect.until_its_next_spell`, `effect.free_spell`, `effect.double_spell`); names go through `Names.rule`.
+- Icon timing: `StatusEffects.rowFor(m, held, anim, t)` returns the old row for the target of the playing Strike until `FxPose.impactAt`; `EffectPops` keeps the target's effects from before the view that carries the hit and exposes `row(m, fx, t)`, which `Board.kt` (2D) and `HdBoard.kt` (3D) draw. Difference from the plan: the previous effects are held inside `EffectPops` (which already sees every view) instead of the screen keeping the previous `ViewState`.
+- Tests: six new in `StatusEffectsTest` (each effect against the resolver's dice or `envyBlocks`, `rowFor`, `EffectPops.row`). Quick suite 1583 tests green, slow classes green (1740 tests in all), app compile green.
+
+**Left out.** Nothing. **Phone test:** none (the timing is a visual check; no new touch, frame-rate or layout case).
