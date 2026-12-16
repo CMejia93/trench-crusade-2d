@@ -226,7 +226,7 @@ object TableMeshes {
             }
             Look.CRATE_STACK -> {
                 b.box(cx - 0.42, cx + 0.42, g, g + oh * 0.5, cz - 0.42, cz + 0.42, 0x7A5A34)
-                b.box(cx - 0.3, cx + 0.32, g + oh * 0.5, g + oh, cz - 0.28, cz + 0.3, 0x8A6A3E)
+                b.box(cx - 0.42, cx + 0.42, g + oh * 0.5, g + oh, cz - 0.42, cz + 0.42, 0x8A6A3E) // flat top over the whole cell: models stand on it (MOVE-7)
             }
             Look.ROCKS -> {
                 b.box(cx - 0.42, cx + 0.05, g, g + oh * (0.7 + 0.3 * j), cz - 0.35, cz + 0.1, 0x6A655C)
@@ -242,8 +242,8 @@ object TableMeshes {
             Look.STONE_WALL -> run(0.45, oh, 0x7A7268)
             Look.PILLAR -> b.box(cx - 0.28, cx + 0.28, g, g + oh, cz - 0.28, cz + 0.28, 0x8A8276)
             Look.WRECK -> {
-                b.box(cx - 0.45, cx + 0.45, g, g + oh * 0.55, cz - 0.3, cz + 0.3, 0x4A3A30)
-                b.box(cx - 0.2, cx + 0.3, g + oh * 0.55, g + oh, cz - 0.22, cz + 0.2, 0x3A2E26)
+                b.box(cx - 0.48, cx + 0.48, g, g + oh * 0.55, cz - 0.48, cz + 0.48, 0x4A3A30)
+                b.box(cx - 0.44, cx + 0.44, g + oh * 0.55, g + oh, cz - 0.44, cz + 0.44, 0x3A2E26) // flat top over the whole cell (MOVE-7)
             }
             Look.NONE -> b.box(cx - 0.4, cx + 0.4, g, g + oh, cz - 0.4, cz + 0.4, 0x6A5E50)
         }

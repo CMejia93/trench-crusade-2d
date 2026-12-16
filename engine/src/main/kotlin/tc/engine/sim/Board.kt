@@ -18,12 +18,12 @@ enum class Terrain { OPEN, COVER, WALL, DIFFICULT, DANGEROUS, TRENCH, BLOCKER }
 
 /**
  * What an obstacle is, for drawing, and whether a model may stand on top of it (Rulebook p.19: the players decide which surfaces can be stood on).
- * Line pieces (sandbags, hedges, low walls) and solid objects (barrels, crates, pillars, wrecks) are crossed, not stood on; rubble and rocks are
- * ground a model stands in (decided 2026-12-12, MOVE-3). NONE is a bare obstacle with no look (test tables): standable, as before.
+ * Line pieces (sandbags, hedges, low walls) and solid objects (barrels, crates, pillars) are crossed, not stood on; rubble and rocks are
+ * ground a model stands in (decided 2026-12-12, MOVE-3); flat-topped crate stacks and wrecks are stood on too (decided 2026-12-15, MOVE-7). NONE is a bare obstacle with no look (test tables): standable, as before.
  */
 enum class Look(val standable: Boolean) {
     NONE(true), BARREL(false), CRATES(false), ROCKS(true), DEBRIS(true), HEDGE(false), SANDBAGS(false), STONE_WALL(false), PILLAR(false),
-    CRATE_STACK(false), WRECK(false)
+    CRATE_STACK(true), WRECK(true)
 }
 
 /** The tallest a cover obstacle and a Line-of-Sight blocker may be, in inches. */

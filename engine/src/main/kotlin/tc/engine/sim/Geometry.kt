@@ -164,7 +164,7 @@ object Geometry {
      *   step is a trench wall of up to 3" (one of the two cells is a `TRENCH`);
      * - has more than half of its area on ground at its own height or up to 1" below it (the rest may hang "in the air" over a drop);
      * - when `standing` (finishing a move, not passing over): is not centred on an obstacle that is not stood on (sandbags, hedges, low walls, barrels,
-     *   crates, pillars, wrecks: [Look.standable]) and does not reach into one that rises above its standing height. Touching it is fine (contact gives
+     *   crates, pillars: [Look.standable]) and does not reach into one that rises above its standing height. Touching it is fine (contact gives
      *   Cover, p.19); crossing it is unchanged (up to 1" is Open terrain), so a model moves over a sandbag line but cannot stop on it (MOVE-3).
      * Other bases are not checked here (the game state knows where they are).
      */
