@@ -8,7 +8,7 @@ The Team account owns planning and project management (Christian, 2026-12-14; co
 - turns 06 findings into plans and clears `[BLOCKER]` and `Affects:` findings;
 - reviews and removes ⛓ locks and 🔒 waits (the code account may add tagged ones, 01);
 - changes `docs/00-team-conventions.md`, `docs/01-conventions.md` and `docs/04-starter-prompts.md`, when Christian asks or agrees.
-The code account runs the plans, may amend them, adds tagged locks and waits, and closes them out (01).
+The code account runs the plans, may amend them (including their lane and model tags), adds tagged locks and waits, and closes them out (01). At each planning pass, also skim new code amendments for tag changes.
 
 **Commits:** never code. Only `docs/plans/`, `docs/03-backlog.md`, `docs/06-findings.md`, and the files above when the task is about them; anything else only when Christian asks in that task. When Christian has to run git on the PC, give him the exact commands in a code block, run from the repo folder.
 
@@ -37,7 +37,7 @@ Do not run the plans. When estimating, compare with the Active times in finished
 
 ## Clearing blockers (Christian, 2026-12-14)
 Executing threads mark disruptive findings as 01 describes ("A finding that disrupts the plan or later work"). The Team account clears them in the same one-commit planning step:
-- **A blocker:** write its plan and put the entry directly above the first item it blocks (the one exception to appending at the end). Update the paused item's line to "waits for <blocker ID>"; the "Paused at step N" note stays until the blocker is done.
+- **A blocker:** write its plan and put the entry directly above the first item it blocks (the one exception to appending at the end). Update the paused item's line to "waits for <blocker ID>"; the "Paused at step N" note stays until the blocker is done; the code account removes it when it resumes the item.
 - **Affects only:** add a dated `## Amendment (date, <ID>)` section to each affected item's plan, saying what changes, then remove the ⚠ line from those 03 entries and the finding from 06. If the change is too big for an amendment, plan it as a blocker. If the amendment makes the item harder, raise its model tag.
 Ask Christian first when the fix needs a design choice.
 
@@ -56,5 +56,5 @@ A bug, gap, inconsistency or follow-up that the Team account finds and does not 
 Commit in the clone, then: request a fresh `bundle`, `git fetch` it into `pc/main` and rebase onto it, write `agent.bundle` to the repo root with `device_commit_files`, and make a `pull` request. Read `git-check.log` for `RESULT: PASS - pull` and `PUSH: OK`.
 - Build it with the branch name: `git bundle create <out>/agent.bundle pc/main..main` (a bundle of `HEAD` fails with "couldn't find remote ref main").
 - An old `agent.bundle` is usually already on the PC: stage it first and commit with its `mtimeMs` as `expectedMtimeMs`, or the write is refused. Check the write succeeded before sending `pull`.
-- The code account pushes from its own worktrees, so the PC's main folder (and the bundle built from it) can be behind GitHub. When a code thread has pushed since Christian last pulled, ask him to pull in the repo folder before delivering, then request the fresh bundle.
+- The code account pushes from its own worktrees, so the PC's main folder (and the bundle built from it) can be behind GitHub. When a code thread has pushed since Christian last pulled, ask him to run `git pull --rebase --autostash` in the repo folder before delivering, then request the fresh bundle.
 - `PUSH: FAIL` (non-fast-forward) means GitHub has commits the PC lacks: have Christian pull, and on a conflict in your commit `git rebase --skip`; then fetch a fresh bundle, redo the edit on it and deliver again. Never have him resolve a conflict in 03 by hand.
