@@ -235,7 +235,8 @@ class MercenaryV11Test {
     // ---- Combat Biologist: Vivisector, Inflict Pain ----------------------------------------------------------------------------------------------------------------
     @Test fun `a Vivisector Critical drives a small survivor back`() {
         val g = game(Triple(0, "combat-biologist-antioch", p(2, 2)), Triple(1, "lieutenant", p(3, 2)))
-        g.apply(Action.Fight(1, "vivisector"), ScriptedRng(List(5) { 6 } + List(40) { 1 }))
+        // the three hit dice only: a target left Down cannot be moved (Rulebook p.11, SIM-29)
+        g.apply(Action.Fight(1, "vivisector"), ScriptedRng(List(3) { 6 } + List(40) { 1 }))
         assertTrue(log.any { it.contains("Inflict Pain") }, log.joinToString(" | "))
         assertEquals(p(4, 2), g.models[1].pos, "D3 of 1 inch straight away from the attacker")
     }

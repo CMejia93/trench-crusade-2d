@@ -571,6 +571,7 @@
  "log.movement.free_strike_by_as_is": "free strike by {e} as {t} is moved away",
  "log.movement.gains_a_blessing_marker": "{rule}: {it} gains a Blessing Marker",
  "log.movement.is_blown_back_by_the": "{t} is blown {v}\" back by the blast",
+ "log.movement.is_down_and_cannot_be_moved": "{t} is Down and cannot be moved",
  "log.movement.is_in_the_way_must": "{next} is in the way: {m} must charge it instead",
  "log.movement.is_left_where_it_is": "{t} is left where it is",
  "log.movement.is_moved_to": "{t} is moved to {v},{v2}",

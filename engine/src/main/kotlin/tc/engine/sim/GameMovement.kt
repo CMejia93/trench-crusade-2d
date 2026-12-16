@@ -872,13 +872,24 @@ internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: St
     if (lines.isEmpty()) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.there_is_nowhere_to_move")); return }
     val to = choosers[m.side]?.puppetMove(this, m, t, d, lines.keys.toList(), what) ?: autoPuppet(m, t, lines.keys.toList())
     val line = lines[to] ?: run { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_left_where_it_is", "t" to name(t))); return }
+    forcedPath(t, line, rng)
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_moved_to", "t" to name(t), "v" to t.pos.x, "v2" to t.pos.y))
+}
+
+/**
+ * SIM-29: [t] makes a forced move along [cells], each next to the one before and free to stand on. Free strikes as it leaves an enemy (Rulebook p.18), one Risky
+ * roll for the first Dangerous terrain it enters (p.25; a FLYING model only where the move ends), and a Fall of 3" or more takes its Injury Roll and ends the
+ * move (p.20; a FLYING model does not Fall). Ends Fortify when it moved, and sends the move to the screen.
+ */
+internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, rng: Rng) {
     val start = t.pos; val trail = arrayListOf(start)
+    val flies = isFlying(t)
     var danger = dangerousTo(start, t)
-    for (c in line) {
+    for ((i, c) in cells.withIndex()) {
         val from = t.pos
         if (over || !forcedStep(t, c, rng)) break
         trail += c
-        if (dangerousTo(c, t) && !danger) {
+        if (dangerousTo(c, t) && !danger && (!flies || i == cells.lastIndex)) {
             danger = true
             val dice = testDice(t, 0, true, "DANGEROUS TERRAIN")
             val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
@@ -886,11 +897,10 @@ internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: St
             emit("DANGEROUS TERRAIN - ${t.def.name}", t, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "INJURED", if (ok) Tone.GOOD else Tone.BAD)
             if (!ok) { terrainInjury(t, c, rng); break }
         }
-        if (falls(from, c)) { fallInjury(t, drop(from, c), rng); break }
+        if (!flies && falls(from, c)) { fallInjury(t, drop(from, c), rng); break }
     }
     t.fortified = t.fortified && t.pos == start
     offTurn(OffTurn.FORCED_MOVE) { if (trail.size > 1) emitMotion(Motion.Travel(t.id, trail, "move")) }
-    note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_moved_to", "t" to name(t), "v" to t.pos.x, "v2" to t.pos.y))
 }
 
 /** The nearest free cell within 2" of [t] that is a drop of 3" or more (a ledge): [t] falls there and takes the Falling Injury Roll. */
@@ -912,21 +922,40 @@ fun GameState.cannotBeMoved(t: ModelState): Boolean =
     ("cloak-of-the-morningstar" in t.def.gear).also { if (it) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.defiant_rebellion_cannot_be_made", "t" to name(t))) } ||
         ("dignified-conduct" in t.def.abilities).also { if (it) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.never_makes_a_forced_move", "t" to name(t), "rule" to Names.rule("Dignified Conduct"))) }
 
-/** Disposable Rocket: a model that survives the hit is blown up to [dist]" in a straight line away from the attacker, stopping at a model, Impassable terrain or a climb. */
-internal fun GameState.blowBack(t: ModelState, from: ModelState, dist: Int, rng: Rng) =
-    blowBack(t, (t.pos.x - from.pos.x).toDouble(), (t.pos.y - from.pos.y).toDouble(), dist, rng)
+/** Rulebook p.11: a Down model cannot be moved for any reason unless it falls. Every blow-back but those that say "even if it is Down" asks this. */
+internal fun GameState.staysDown(t: ModelState): Boolean =
+    (t.status == Status.DOWN).also { if (it) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_down_and_cannot_be_moved", "t" to name(t))) }
+
+/**
+ * A model that survives a hit is blown up to [dist]" in a straight line away from the attacker ([forcedPath]), stopping at the table edge, a model, Impassable
+ * terrain or a climb. [inflictPain] adds the limits of the Vivisector's rule (Mercenaries p.9): no Jump Down, and not within 1" of an enemy it was clear of.
+ */
+internal fun GameState.blowBack(t: ModelState, from: ModelState, dist: Int, rng: Rng, inflictPain: Boolean = false) =
+    blowBack(t, (t.pos.x - from.pos.x).toDouble(), (t.pos.y - from.pos.y).toDouble(), dist, rng, inflictPain)
 /** RULES-6: the same, straight away from a point on the battlefield. */
 internal fun GameState.blowBack(t: ModelState, from: Pt, dist: Int, rng: Rng) =
-    blowBack(t, (t.at.x - from.x).toDouble(), (t.at.y - from.y).toDouble(), dist, rng)
-private fun GameState.blowBack(t: ModelState, dx: Double, dy: Double, dist: Int, rng: Rng) {
+    blowBack(t, (t.at.x - from.x).toDouble(), (t.at.y - from.y).toDouble(), dist, rng, false)
+private fun GameState.blowBack(t: ModelState, dx: Double, dy: Double, dist: Int, rng: Rng, inflictPain: Boolean) {
     val len = Math.hypot(dx, dy).coerceAtLeast(1.0)
     val origin = t.pos
+    val clearOf = if (inflictPain) enemiesOf(t).filter { !near(it, t) } else emptyList()
+    val cells = ArrayList<Pos>()
+    fun along(i: Int) = Pos(Math.round(origin.x + dx / len * i).toInt(), Math.round(origin.y + dy / len * i).toInt())
     for (i in 1..dist) {
-        val next = Pos(Math.round(origin.x + dx / len * i).toInt(), Math.round(origin.y + dy / len * i).toInt())
-        if (next == t.pos) continue
-        if (!board.inBounds(next) || !walkable(next, t) || !squeezes(t.pos, next, t) || climbs(t.pos, next)) break
-        if (!forcedStep(t, next, rng)) break
+        val here = cells.lastOrNull() ?: origin
+        val next = along(i)
+        if (next == here) continue
+        if (!inflictPain && board.inBounds(next) && falls(here, next) && board.passable(next) && !fits(next, t)) {
+            // too close under the ledge for its base: it lands on the first flat surface it can occupy beneath (p.20), a step or two further out
+            (1..2).map { along(i + it) }.takeWhile { board.inBounds(it) && board.passable(it) }.firstOrNull { board.heightAt(it) <= board.heightAt(next) && walkable(it, t) }?.let { cells += it }
+            break
+        }
+        if (!board.inBounds(next) || !walkable(next, t) || !squeezes(here, next, t) || climbs(here, next)) break
+        // a step down that would be a Climb the other way is a Jump Down
+        if (inflictPain && (climbs(next, here) || clearOf.any { touch(next, t, it) })) break
+        cells += next
     }
+    forcedPath(t, cells, rng)
     if (t.pos != origin) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_blown_back_by_the", "t" to name(t), "v" to (cheb(t.pos, origin))))
 }
 private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {

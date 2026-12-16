@@ -854,24 +854,10 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     }
     // Rune of Mammon (Coin Hammer, Avarice): an Injury Roll that placed Blood Markers gives the wielder a Blessing Marker
     if (w.id == "coin-hammer" && t.blood > bloodBefore && a.alive) { addBlessing(a); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.rune_of_mammon_gains_a", "a" to name(a), "blessing" to a.blessing)) }
-    // Choking Gas (Gas Bombs, Artillery Witch): a model hit and not taken Out of Action staggers D3" straight away from the Witch, even if Down (no Climb)
-    if (w.id == "gas-bombs" && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t)) { val d = (rng.d6() + 1) / 2; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.choking_gas_staggers", "t" to name(t), "d" to d)); blowBack(t, a, d, rng) }
-    // Mighty Explosion (Infernal Bomb, Heretic Legions p.12, Naval Raiders p.34): the same D3", even if Down: the model hit directly goes away from the
-    // attacker, one caught in the BLAST away from the point (from the attacker when it stands right on that point). No Climb.
-    if (w.id == INFERNAL_BOMB && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t)) {
-        val d = (rng.d6() + 1) / 2; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.mighty_explosion_is_blown_away", "t" to name(t), "d" to d))
-        val p = blastPoint?.takeIf { t.id != infernoDirect && it != t.at }
-        if (p == null) blowBack(t, a, d, rng) else blowBack(t, p, d, rng)
-    }
     val newlyDown = outcome == InjuryOutcome.DOWN && !stayUp && !wasDown
     if (newlyDown && "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) { a.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.took_down_and_gains_a", "a" to name(a), "t" to name(t), "sin" to a.sin, "rule" to Names.rule("Omnia Devoranda"))) }
     if (!friendly && (newlyDown || outcome == InjuryOutcome.OUT_OF_ACTION) && sideHas(a.side, "potestas-negata"))
         models.filter { it.side == a.side && it.id != a.id && it.alive && "DEMONIC" in it.def.keywords && within(it, a, 6) }.forEach { it.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.gains_a_sin_marker", "it" to name(it), "sin" to it.sin, "rule" to Names.rule("Potestas Negata"))) }
-    // Unstoppable Object (Sultanate Grand Cannon, Sultanate p.21 and the Glory Item): a model hit and not taken Out of Action makes a forced move D6" straight away
-    if ((w.id == "grand-cannon" || w.id == "mobile-grand-cannon") && roll != RollResult.FAILURE && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t)) {
-        val d = rng.d6(); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.unstoppable_object_is_thrown_back", "t" to name(t), "d" to d)); blowBack(t, a, d, rng)
-    }
-    if (w.id == "rocket-propelled-grenade" && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION) blowBack(t, a, rng.d6(), rng)
     // Concentrated Attack (New Antioch p.6): only "earlier in the same joint Activation"
     fireteamOf(a)?.let { if (it == jointTeam) t.teamHits[it] = a.id }
     if (t.alive) for (kw in listOf("FIRE", "SHRAPNEL", "GAS")) {
@@ -902,12 +888,6 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     }
     // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): a Success or Critical Success makes a target within 2" of a ledge fall over the nearest one.
     if (w.id == "lightbringer-rifle" && roll != RollResult.FAILURE && t.alive && "FLYING" !in t.def.keywords) pushOverLedge(t, rng)
-    // Vivisector, Inflict Pain: a Critical Success that leaves a small (40mm or less), non-ARTIFICIAL target standing moves it D3" straight away as a retreat.
-    if (w.id == "vivisector" && roll == RollResult.CRITICAL && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && t.def.baseMm <= 40 && "ARTIFICIAL" !in t.def.keywords && !cannotBeMoved(t)) {
-        val d = (rng.d6() + 1) / 2
-        note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.inflict_pain_is_driven_back", "t" to name(t), "d" to d))
-        blowBack(t, a, d, rng)
-    }
     // Herodic Hammer, Press Down (Greed, p.23): a hit that leaves a small non-ELITE enemy (32mm or less) in the fight earns one more Melee Attack against it.
     if (w.id == "herodic-hammer" && !pressingDown && !friendly && roll != RollResult.FAILURE && a.alive && t.alive && "ELITE" !in t.def.keywords && t.def.baseMm <= 32 && !over) {
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.press_down_swings_the_again", "a" to name(a), "t" to name(t), "weapon" to Names.weaponNamed("Herodic Hammer")))
@@ -948,6 +928,28 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, when (outcome) {
         InjuryOutcome.NO_EFFECT -> "NO EFFECT"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; InjuryOutcome.DOWN -> "DOWN"; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"
     }, before, FxStyle.of(w).copy(reactOnly = reactOnly), w.id, landedAt = if (w.kind == WeaponKind.RANGED) blastLanding else null))
+    // SIM-29: the blow-backs come after the blow has been shown, so the model is seen hit where it stood and then flying
+    // Choking Gas (Gas Bombs, Artillery Witch): a model hit and not taken Out of Action staggers D3" straight away from the Witch, even if Down (no Climb)
+    if (w.id == "gas-bombs" && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t)) { val d = (rng.d6() + 1) / 2; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.choking_gas_staggers", "t" to name(t), "d" to d)); blowBack(t, a, d, rng) }
+    // Mighty Explosion (Infernal Bomb, Heretic Legions p.12, Naval Raiders p.34): the same D3", even if Down: the model hit directly goes away from the
+    // attacker, one caught in the BLAST away from the point (from the attacker when it stands right on that point). No Climb.
+    if (w.id == INFERNAL_BOMB && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t)) {
+        val d = (rng.d6() + 1) / 2; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.mighty_explosion_is_blown_away", "t" to name(t), "d" to d))
+        val p = blastPoint?.takeIf { t.id != infernoDirect && it != t.at }
+        if (p == null) blowBack(t, a, d, rng) else blowBack(t, p, d, rng)
+    }
+    // Unstoppable Object (Sultanate Grand Cannon, Sultanate p.21 and the Glory Item): a model hit and not taken Out of Action makes a forced move D6" straight away
+    if ((w.id == "grand-cannon" || w.id == "mobile-grand-cannon") && roll != RollResult.FAILURE && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t) && !staysDown(t)) {
+        val d = rng.d6(); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.unstoppable_object_is_thrown_back", "t" to name(t), "d" to d)); blowBack(t, a, d, rng)
+    }
+    // Disposable Rocket (Rulebook p.73): the same, blown D6"
+    if (w.id == "rocket-propelled-grenade" && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t) && !staysDown(t)) blowBack(t, a, rng.d6(), rng)
+    // Vivisector, Inflict Pain: a Critical Success that leaves a small (40mm or less), non-ARTIFICIAL target standing moves it D3" straight away as a retreat.
+    if (w.id == "vivisector" && roll == RollResult.CRITICAL && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && t.def.baseMm <= 40 && "ARTIFICIAL" !in t.def.keywords && !cannotBeMoved(t) && !staysDown(t)) {
+        val d = (rng.d6() + 1) / 2
+        note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.inflict_pain_is_driven_back", "t" to name(t), "d" to d))
+        blowBack(t, a, d, rng, inflictPain = true)
+    }
     // Terrifying Hallucinations (Parasite Grenades, Black Grail p.8): after the Injury Roll the target can be moved up to 3" in a straight line
     if (w.id == "parasite-grenades" && t.alive && t.onTable && !over) forcedLine(a, t, 3, Tr.t("card.attacks.hallucinations", "rule" to Names.rule("Terrifying")), rng)
     return true
