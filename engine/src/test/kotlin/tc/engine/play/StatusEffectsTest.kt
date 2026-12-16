@@ -13,6 +13,8 @@ import tc.engine.sim.StrikeFx
 import tc.engine.sim.Terrain
 import tc.engine.sim.TestShared
 import tc.engine.sim.beginActivation
+import tc.engine.sim.envyBlocks
+import tc.engine.sim.attackContext
 import tc.engine.sim.startTurn
 import tc.engine.dice.SeededRng
 import kotlin.test.Test
@@ -170,5 +172,84 @@ class StatusEffectsTest {
         assertEquals(emptyList(), p.live(1500), "not before the blow lands")
         val l = p.live(2100)
         assertEquals(1, l.size); assertEquals(2000L, l[0].first.startMs)
+    }
+
+    // ---- APP-60: five more effects, through the helpers the resolver uses -----------------------------------------------------------------
+
+    private fun gameOf(vararg ms: Triple<Int, ModelDef, Pos>): GameState {
+        val b = Board(30, 8, List(240) { Terrain.OPEN }, null)
+        val g = GameState(data, b, ms.mapIndexed { i, (side, d, pos) -> ModelState(i, side, i, d, pos) }, 5, TestShared.cache, ArrayList())
+        g.choosers[0] = NoChoice; g.choosers[1] = NoChoice
+        return g
+    }
+    private fun GameState.dice(a: Int, t: Int, w: String, label: String) =
+        attackContext(models[a], data.weapon(w), models[t]).let { c -> (c.hitParts + c.injParts).filter { label in it.first }.sumOf { it.second } }
+
+    @Test fun `Barbed Wire Banshee is listed on enemies within 8 inches, the same models the resolver adds its injury dice to (Trench Ghosts p14)`() {
+        val g = gameOf(Triple(1, m("barbed-wire-banshee"), Pos(9, 3)), Triple(1, m("heretic-trooper+pistol"), Pos(6, 3)), Triple(0, m("trench-pilgrim+pistol"), Pos(5, 3)), Triple(0, m("trench-pilgrim+pistol"), Pos(25, 3)))
+        assertTrue("aura-banshee" in ids(g, 2)); assertFalse("aura-banshee" in ids(g, 3), "out of range"); assertFalse("aura-banshee" in ids(g, 1), "its own side")
+        assertEquals(1, g.dice(1, 2, "pistol", "Barbed Wire Banshee")); assertEquals(0, g.dice(1, 3, "pistol", "Barbed Wire Banshee"))
+        val e = StatusEffects.of(g, g.models[2]).single { it.id == "aura-banshee" }
+        assertEquals(StatusEffect.Kind.DEBUFF, e.kind); assertEquals(StatusEffect.Until.AURA, e.until); assertTrue(e.text.isNotEmpty())
+    }
+
+    @Test fun `Sinister Whispers is listed on the bearer's side within 3 inches, where the resolver takes a dice off Ranged Attacks (Dirge p18)`() {
+        val g = gameOf(Triple(0, m("trench-pilgrim+pistol"), Pos(2, 3)), Triple(1, m("plague-knight+standard-armour+urn-of-bitter-ashes"), Pos(10, 3)), Triple(1, m("bereaved"), Pos(12, 3)), Triple(1, m("bereaved"), Pos(20, 3)))
+        assertTrue("aura-whispers" in ids(g, 1), "the bearer"); assertTrue("aura-whispers" in ids(g, 2)); assertFalse("aura-whispers" in ids(g, 3)); assertFalse("aura-whispers" in ids(g, 0))
+        assertEquals(-1, g.dice(0, 2, "pistol", "Sinister Whispers")); assertEquals(0, g.dice(0, 3, "pistol", "Sinister Whispers"))
+        assertEquals(StatusEffect.Kind.BUFF, StatusEffects.of(g, g.models[2]).single { it.id == "aura-whispers" }.kind)
+    }
+
+    @Test fun `Maw of Comparison is listed on enemies of the Saint within 6 inches (Envy p29), the models envyBlocks acts on`() {
+        val saint = m("desecrated-saint").let { it.copy(abilities = it.abilities + "maw-of-comparison") }
+        val g = gameOf(Triple(0, saint, Pos(15, 3)), Triple(1, m("yeoman"), Pos(10, 3)), Triple(1, m("yeoman"), Pos(11, 3)), Triple(1, m("yeoman"), Pos(26, 3)), Triple(0, m("yeoman"), Pos(14, 4)))
+        assertTrue("aura-maw" in ids(g, 1)); assertFalse("aura-maw" in ids(g, 3), "out of range"); assertFalse("aura-maw" in ids(g, 4), "the Saint's own side")
+        assertTrue(g.envyBlocks(g.models[1], g.models[2]), "within 6 inches of the Saint, and the target has a friend within 1 inch")
+        assertFalse(g.envyBlocks(g.models[3], g.models[2]))
+        assertEquals(StatusEffect.Kind.DEBUFF, StatusEffects.of(g, g.models[1]).single { it.id == "aura-maw" }.kind)
+    }
+
+    @Test fun `Brand of Moloch shows a free next spell on the active caster until it is cast`() {
+        val g = gameOf(Triple(0, m("hell-knight").let { it.copy(gear = it.gear + "brand-of-moloch") }, Pos(5, 3)), Triple(1, m("yeoman"), Pos(25, 3)))
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
+        assertFalse("free-spell" in ids(g, 0))
+        g.act.freeSpell = true   // what the Infanticide ACTION sets
+        val e = StatusEffects.of(g, g.models[0]).single { it.id == "free-spell" }
+        assertEquals(StatusEffect.Until.NEXT_SPELL, e.until); assertEquals(StatusEffect.Kind.BUFF, e.kind); assertTrue(e.text.isNotEmpty())
+        assertTrue(e.until.words.isNotEmpty())
+        g.act.freeSpell = false
+        assertFalse("free-spell" in ids(g, 0), "gone once the spell is cast")
+    }
+
+    @Test fun `Shroud of Balak shows the second cast only after one spell, and not once it has been doubled (Weltschmerz Weave)`() {
+        val g = gameOf(Triple(0, m("sorcerer+shroud-of-balak"), Pos(5, 3)), Triple(1, m("yeoman"), Pos(25, 3)))
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
+        assertFalse("double-spell" in ids(g, 0), "no spell cast yet")
+        g.act.castSpells += "curse"
+        assertTrue("double-spell" in ids(g, 0))
+        assertEquals(StatusEffect.Until.ACTIVATION, StatusEffects.of(g, g.models[0]).single { it.id == "double-spell" }.until)
+        g.act.doubled = true
+        assertFalse("double-spell" in ids(g, 0), "doubled already")
+        val plain = gameOf(Triple(0, m("sorcerer"), Pos(5, 3)), Triple(1, m("yeoman"), Pos(25, 3)))
+        plain.startTurn(SeededRng(1)); plain.beginActivation(plain.models[0]); plain.act.castSpells += "curse"
+        assertFalse("double-spell" in ids(plain, 0), "no Shroud")
+    }
+
+    @Test fun `rowFor - a model hit by the playing Strike keeps its old icons until the blow lands, every other row is current`() {
+        val sfx = StrikeFx(AttackFx.RIFLE, hitAt = 0.5f)
+        val strike = Motion.Strike(0, 1, "rifle", true, "hit", Status.ACTIVE, sfx)
+        val old = listOf(eff("aim")); val target = mv(1, eff("blood", 1))
+        assertEquals(old, StatusEffects.rowFor(target, old, strike, 0.4f))
+        assertEquals(target.effects, StatusEffects.rowFor(target, old, strike, 0.5f), "from the blow on")
+        assertEquals(target.effects, StatusEffects.rowFor(target, old, strike, 1f))
+        assertEquals(mv(0, eff("aim")).effects, StatusEffects.rowFor(mv(0, eff("aim")), old, strike, 0.1f), "the striker's row is never held")
+        assertEquals(target.effects, StatusEffects.rowFor(target, null, strike, 0.1f))
+        // EffectPops holds the row the target had before the view that carries the hit
+        val p = EffectPops()
+        p.see(view(listOf(mv(0), mv(1))), nowMs = 0)
+        val shot = Fx(3, strike, 2000, byAi = true, text = "")
+        p.see(view(listOf(mv(0), target)), shot, fxStartMs = 1000, nowMs = 1000)
+        assertEquals(emptyList(), p.row(target, shot, 0.2f)); assertEquals(target.effects, p.row(target, shot, 0.6f))
+        assertEquals(target.effects, p.row(target, null, 0f), "no animation: the current row")
     }
 }

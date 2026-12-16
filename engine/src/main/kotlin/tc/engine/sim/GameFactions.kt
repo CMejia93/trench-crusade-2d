@@ -22,11 +22,19 @@ fun GameState.wrathAura(m: ModelState) = if (saintsWith("seething-heat").any { i
 fun GameState.lustNegates(t: ModelState) = saintsWith("penetrating-gaze").any { it.side != t.side && within(it, t, 4) }
 /** Soporific Smog (Sloth): enemies within 8" of the Saint treat Minor Hit as Down. */
 fun GameState.slothAura(t: ModelState) = saintsWith("soporific-smog").any { it.side != t.side && within(it, t, 8) }
+/** Barbed Wire Banshee (Trench Ghosts p.14): [t], standing at [at], has an enemy Banshee within 8" (+1 INJURY DICE to its Injury Rolls). */
+fun GameState.bansheeAura(t: ModelState, at: Pos = t.pos) =
+    models.any { it.side != t.side && it.onTable && it.alive && "barbed-wire-banshee-aura" in it.def.abilities && withinAt(it, it.pos, t, at, 8) }
+/** Sinister Whispers (Urn of the Bitter Ashes, Dirge of the Lost Hegemon p.18): [t], standing at [at], is the bearer or within 3" of one (-1 DICE to Ranged Attacks against it). */
+fun GameState.urnWhispers(t: ModelState, at: Pos = t.pos) =
+    models.any { it.side == t.side && it.onTable && it.alive && "urn-of-bitter-ashes" in it.def.gear && withinAt(it, it.pos, t, at, 3) }
+/** Maw of Comparison (Envy p.29), the part that rests on [m] alone: an enemy of a Desecrated Saint within 6" of it (see [envyBlocks]). */
+fun GameState.mawAura(m: ModelState) = saintsWith("maw-of-comparison").any { it.side != m.side && within(it, m, 6) }
 /**
  * Maw of Comparison (Envy, p.29): an enemy within 6" of the Saint cannot charge a model that has another friendly model within 1", does not treat such a model as an
  * interposing enemy, and draws no free strike from it on a charge move (a charge never provokes one in this engine, so that part has nothing to remove).
  */
-internal fun GameState.envyBlocks(m: ModelState, t: ModelState) = saintsWith("maw-of-comparison").any { it.side != m.side && within(it, m, 6) } &&
+internal fun GameState.envyBlocks(m: ModelState, t: ModelState) = mawAura(m) &&
     models.any { it.side == t.side && it.id != t.id && it.onTable && near(it, t) }
 /** Places Blessing Markers (a model never holds more than 6) and returns how many were placed. */
 /** Tabot, Virtuous Rewards (Abyssinia, New Antioch p.15): each time a friendly ACTION removes Blood and/or Infection Markers from friends, every friendly model with a Tabot gets a Blessing Marker. */

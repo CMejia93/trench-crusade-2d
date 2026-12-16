@@ -396,7 +396,7 @@ private fun DrawScope.drawHdOverlay(
         if (!tc.sees(head, board)) continue
         val p = pt(head.x, head.y, head.z) ?: continue
         heads[m.id] = p
-        if (effectIconsFor(m)) drawEffectRow(m.effects, p, 11.dp.toPx())
+        if (effectIconsFor(m)) drawEffectRow(pops?.row(m, fx, fxT) ?: m.effects, p, 11.dp.toPx())
     }
     if (pops != null) for ((pop, k) in pops.live(popNow)) {
         val at = heads[pop.modelId] ?: continue

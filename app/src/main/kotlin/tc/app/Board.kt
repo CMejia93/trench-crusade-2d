@@ -601,7 +601,7 @@ private fun DrawScope.drawTokens(
         }
         heads[m.id] = Offset(cx, cy - r - 3.dp.toPx())
         // APP-43 E1: what is on the model now, as a row of small icons just above the token
-        if (effectIconsFor(m)) drawEffectRow(m.effects, heads.getValue(m.id), maxOf(c * 0.26f, 11.dp.toPx()))
+        if (effectIconsFor(m)) drawEffectRow(pops?.row(m, fx, t) ?: m.effects, heads.getValue(m.id), maxOf(c * 0.26f, 11.dp.toPx()))
         if (m.down) {   // prone badge: downward arrow
             val bx = cx + r * 0.75f; val by = cy - r * 0.7f; val k = c * 0.15f
             drawCircle(Color(0xFF1A1109), k * 1.25f, Offset(bx, by))

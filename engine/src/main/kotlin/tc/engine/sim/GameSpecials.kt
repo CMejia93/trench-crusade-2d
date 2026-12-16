@@ -874,8 +874,10 @@ fun GameState.greedyTakes(m: ModelState): List<Pair<ModelState, String>> {
 private fun GameState.spellAvailable(m: ModelState, spell: String): Boolean {
     if (act.doubled) return false
     if (spell !in m.spellsCast) return true
-    return data.gearOf(m.def).any { it.id == "shroud-of-balak" } && act.castSpells.size == 1 && act.castSpells[0] == spell
+    return shroudDoubling(m) && act.castSpells[0] == spell
 }
+/** Weltschmerz Weave (Shroud of Balak): [m] has cast one spell this Activation and may still cast it a second time. */
+fun GameState.shroudDoubling(m: ModelState) = !act.doubled && act.castSpells.size == 1 && data.gearOf(m.def).any { it.id == "shroud-of-balak" }
 
 internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
     if (a.spell in SPECIALS) { doSpecial(m, a, rng); return }

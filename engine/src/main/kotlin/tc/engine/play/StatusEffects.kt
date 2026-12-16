@@ -9,6 +9,10 @@ import tc.engine.data.RuleInfo
 import tc.engine.sim.GameState
 import tc.engine.sim.ModelState
 import tc.engine.sim.bagpipesAura
+import tc.engine.sim.bansheeAura
+import tc.engine.sim.mawAura
+import tc.engine.sim.shroudDoubling
+import tc.engine.sim.urnWhispers
 import tc.engine.sim.lustNegates
 import tc.engine.sim.onwardAura
 import tc.engine.sim.slothAura
@@ -40,7 +44,7 @@ data class StatusEffect(
     enum class Until(val key: String) {
         GAME("effect.for_the_game"), TURN("effect.this_turn"), ACTIVATION("effect.this_activation"), NEXT_ACTIVATION("effect.until_the_end_of_its"),
         NEXT_ROLL("effect.until_its_next_success_roll"), NEXT_SHOT("effect.until_its_next_shot"), NEXT_MELEE("effect.until_its_next_melee_attack"),
-        MOVE("effect.until_it_moves"), AURA("effect.while_in_range"), SPENT("effect.until_spent");
+        MOVE("effect.until_it_moves"), AURA("effect.while_in_range"), SPENT("effect.until_spent"), NEXT_SPELL("effect.until_its_next_spell");
         val words: String get() = Tr.t(key)
     }
     /** "🩸 Blood 3" for a list line. */
@@ -63,6 +67,8 @@ object StatusEffects {
         "aura-wrath" to Rule("seething-heat"), "aura-onward" to Printed("Onward Christian Soldiers!"), "aura-bagpipes" to Rule("bagpipes-aura"),
         "tough-spent" to Rule("tough-keyword"), "sandstorm" to Item("banner-of-desert-wind", "Sandstorm"), "lured" to Rule("call-of-the-flesh"),
         "aura-lust" to Rule("penetrating-gaze"), "aura-sloth" to Rule("soporific-smog"), "aura-sin" to Rule("aura-of-sin"),
+        "aura-banshee" to Rule("barbed-wire-banshee-aura"), "aura-whispers" to Item("urn-of-bitter-ashes", "Sinister Whispers"), "aura-maw" to Rule("maw-of-comparison"),
+        "free-spell" to Item("brand-of-moloch", "Infanticide ACTION"), "double-spell" to Item("shroud-of-balak", "Weltschmerz Weave"),
     )
 
     private fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
@@ -115,6 +121,10 @@ object StatusEffects {
         // auras the model stands in (the same helpers the resolver uses)
         if (g.wrathAura(m) != 0) out += eff("aura-wrath", Tr.t("effect.text", "rule" to Names.rule("Seething Heat")), B, "▲", until = StatusEffect.Until.AURA, source = Tr.t("effect.text_2", "model" to Names.modelNamed("Desecrated Saint")))
         if (g.onwardAura(m)) out += eff("aura-onward", Tr.t("effect.text", "rule" to Names.rule("Onward Christian Soldiers!")), B, "✠", until = StatusEffect.Until.AURA, source = Tr.t("effect.text_2", "model" to Names.modelNamed("Trench Cleric")))
+        if (g.urnWhispers(m)) out += eff("aura-whispers", Tr.t("effect.text", "rule" to Names.rule("Sinister Whispers")), B, "☽", until = StatusEffect.Until.AURA, source = Tr.t("effect.text", "rule" to Names.rule("Urn of the Bitter Ashes")))
+        // the active model's spells: Brand of Moloch (the next Goetic Spell costs no Sin) and the Shroud of Balak (one spell may be cast twice)
+        if (active && g.act.freeSpell) out += eff("free-spell", Tr.t("effect.free_spell", "rule" to Names.rule("Brand of Moloch")), B, "✧", until = StatusEffect.Until.NEXT_SPELL, source = Tr.t("effect.text", "rule" to Names.rule("Brand of Moloch")))
+        if (active && g.shroudDoubling(m)) out += eff("double-spell", Tr.t("effect.double_spell", "rule" to Names.rule("Shroud of Balak")), B, "⟳", until = StatusEffect.Until.ACTIVATION, source = Tr.t("effect.text", "rule" to Names.rule("Shroud of Balak")))
         if (g.bagpipesAura(m)) out += eff("aura-bagpipes", Tr.t("effect.text", "rule" to Names.rule("Bagpipes")), B, "♪", until = StatusEffect.Until.AURA, source = Tr.t("effect.text", "rule" to Names.rule("Bagpipes")))
         // spent or harmful
         if (m.toughUsed) out += eff("tough-spent", Tr.t("effect.tough_spent"), M, "✚", until = StatusEffect.Until.GAME)
@@ -122,6 +132,8 @@ object StatusEffects {
         m.lured?.let { c -> out += eff("lured", Tr.t("effect.lured"), D, "⇢", until = StatusEffect.Until.TURN, source = c.def.name) }
         if (g.lustNegates(m)) out += eff("aura-lust", Tr.t("effect.text", "rule" to Names.rule("Penetrating Gaze")), D, "◉", until = StatusEffect.Until.AURA, source = Tr.t("effect.text_2", "model" to Names.modelNamed("Desecrated Saint")))
         if (g.slothAura(m)) out += eff("aura-sloth", Tr.t("effect.text", "rule" to Names.rule("Soporific Smog")), D, "☁", until = StatusEffect.Until.AURA, source = Tr.t("effect.text_2", "model" to Names.modelNamed("Desecrated Saint")))
+        if (g.bansheeAura(m)) out += eff("aura-banshee", Tr.t("effect.text", "rule" to Names.rule("Barbed Wire Banshee")), D, "⚡", until = StatusEffect.Until.AURA, source = Tr.t("effect.text", "rule" to Names.rule("Barbed Wire Banshee")))
+        if (g.mawAura(m)) out += eff("aura-maw", Tr.t("effect.text", "rule" to Names.rule("Maw of Comparison")), D, "◔", until = StatusEffect.Until.AURA, source = Tr.t("effect.text_2", "model" to Names.modelNamed("Desecrated Saint")))
         if (g.underAuraOfSin(m)) out += eff("aura-sin", Tr.t("effect.text", "rule" to Names.rule("Aura of Sin")), D, "⛧", until = StatusEffect.Until.AURA, source = Tr.t("effect.text_2", "model" to Names.modelNamed("Desecrated Saint")))
         return out.sortedBy { it.kind.ordinal }
     }
@@ -137,6 +149,14 @@ object StatusEffects {
         val e = if (armed) (a.effects + blackHeart()).sortedBy { it.kind.ordinal } else a.effects.filter { it.id != "black-heart" }
         return v.copy(models = v.models.map { if (it.id == a.id) it.copy(effects = e) else it })
     }
+
+    /**
+     * APP-60: the icons to draw over [m] while [anim] plays at progress [t]. A model hit by the playing Strike keeps the row it had ([held], the
+     * effects of the view before the blow) until the blow lands ([FxPose.impactAt]), so an icon never shows before the hit that gives it; every
+     * other model, and the target once the blow has landed, shows its current effects.
+     */
+    fun rowFor(m: ModelView, held: List<StatusEffect>?, anim: tc.engine.sim.Motion?, t: Float): List<StatusEffect> =
+        if (held != null && anim is tc.engine.sim.Motion.Strike && anim.target == m.id && t < FxPose.impactAt(anim.fx)) held else m.effects
 
     /** At most [max] icons for the row over a model, buffs first; the rest is counted for a "+n". */
     fun shown(effects: List<StatusEffect>, max: Int = 4): Pair<List<StatusEffect>, Int> =
@@ -179,6 +199,10 @@ class EffectPops(val popMs: Long = POP_MS) {
     private val pops = ArrayList<Pop>()
     private var nextId = 1
     private var lastFx = -1
+    /** APP-60: the effects a model hit by the Strike [heldFx] had before the blow, drawn until it lands ([row]). */
+    private var heldFx = -1
+    private var heldModel = -1
+    private var heldEffects: List<StatusEffect>? = null
     /** Bumped whenever a pop is added: a screen restarts its frame clock on it. */
     var version = 0; private set
 
@@ -200,12 +224,17 @@ class EffectPops(val popMs: Long = POP_MS) {
             val mo = fx?.motion
             val at = if (mo is tc.engine.sim.Motion.Strike && mo.target == id && fxStartMs != null)
                 fxStartMs + (FxPose.impactAt(mo.fx) * fx.ms).toLong() else nowMs
+            if (mo is tc.engine.sim.Motion.Strike && mo.target == id && fx.id != heldFx) { heldFx = fx.id; heldModel = id; heldEffects = before[id].orEmpty() }
             // an armed Black Heart that was just cast is shown by the cast's own pop, not a second "-♥"
             cs.filterNot { !it.gained && it.effect.id == "black-heart" }.forEach { add(id, it, at) }
         }
         pops.removeAll { nowMs - it.startMs > popMs }
         if (nextId != firstId) version++
     }
+
+    /** The icon row to draw over [m] while [fx] plays at progress [t]: the old row until the blow lands ([StatusEffects.rowFor]). */
+    fun row(m: ModelView, fx: Fx?, t: Float): List<StatusEffect> =
+        if (fx != null && fx.id == heldFx && m.id == heldModel) StatusEffects.rowFor(m, heldEffects, fx.motion, t) else m.effects
 
     /** The pops showing at [nowMs], each with how far it has played (0..1). */
     fun live(nowMs: Long): List<Pair<Pop, Float>> =

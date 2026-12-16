@@ -129,7 +129,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         // Stealth Generator (Death Commando, Heretic Legions p.9): -1 DICE to Ranged Attacks that target it
         if (ranged && "stealth-generator" in t.def.abilities) add("Stealth Generator (Death Commando)" to -1)
         // Sinister Whispers (Urn of the Bitter Ashes, Dirge of the Lost Hegemon p.18): -1 DICE to Ranged Attacks against the bearer or a model within 3" of it
-        if (ranged && models.any { it.side == t.side && it.onTable && it.alive && "urn-of-bitter-ashes" in it.def.gear && withinAt(it, it.pos, t, tPos, 3) }) add("Sinister Whispers (Urn of the Bitter Ashes)" to -1)
+        if (ranged && urnWhispers(t, tPos)) add("Sinister Whispers (Urn of the Bitter Ashes)" to -1)
         // Tapeworm Throng (Grail Strain, Black Grail p.13): -1 DICE to Ranged Attacks from within Short Range, unless the shooter has NEGATE FEAR
         if (ranged && !long && "tapeworm-throng" in t.def.abilities && !negates(a, "FEAR")) add("Tapeworm Throng (Short Range)" to -1)
         // Mist-Shrouded (Abyssal Commando, Naval Raiders p.23): the same -1 DICE
@@ -182,7 +182,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
             // Punishing Millstones (Procession p.11): +1 INJURY DICE in melee against a Down target, +2 with a Blessed Millstone (p.16)
             (if (!ranged && t.status == Status.DOWN && "punishing-millstones" in a.def.abilities) listOf((if (crushing(a)) Tr.t("card.attacks.the_target_is_down", "rule" to Names.rule("Punishing Millstones"), "rule2" to Names.rule("Blessed Millstone")) else Tr.t("card.attacks.the_target_is_down_2", "rule" to Names.rule("Punishing Millstones"))) to (if (crushing(a)) 2 else 1)) else emptyList()) +
             // Barbed Wire Banshee (Trench Ghosts, p.14): +1 INJURY DICE for enemy models within 8" of it; Semi-corporeal: -1 INJURY DICE from Ranged Attacks
-            (if (models.any { it.side != t.side && it.onTable && it.alive && "barbed-wire-banshee-aura" in it.def.abilities && withinAt(it, it.pos, t, tPos, 8) }) listOf("Barbed Wire Banshee (an enemy Banshee within 8\" of the target)" to 1) else emptyList()) +
+            (if (bansheeAura(t, tPos)) listOf("Barbed Wire Banshee (an enemy Banshee within 8\" of the target)" to 1) else emptyList()) +
             // Undead Fortitude (Black Grail pp.10-15): -1 INJURY DICE unless FIRE; Corpulent (Amalgam, p.16): -2 INJURY DICE
             (if ("undead-fortitude" in t.def.abilities && "FIRE" !in w.tags) listOf("Undead Fortitude (no FIRE)" to -1) else emptyList()) +
             (if ("corpulent" in t.def.abilities) listOf("Corpulent (Amalgam)" to -2) else emptyList()) +
