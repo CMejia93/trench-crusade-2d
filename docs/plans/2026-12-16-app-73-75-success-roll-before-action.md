@@ -27,8 +27,26 @@ Commits: `APP: APP-73 actions with a Success Roll start when the dice land`, `AP
 ## Execution log (APP-73)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-12-16T17:03:35-05:00 | | | | |
+| 1 | 2026-12-16T17:03:35-05:00 | 2026-12-16T17:25:00-05:00 | 21m | d8561b9 | done (APP-73 and APP-75 together); 1670 quick and app tests, then the slow classes, 0 failed |
 
 ## Execution log (APP-75)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T17:03:35-05:00 | 2026-12-16T17:25:00-05:00 | 21m | d8561b9 | done (APP-73 and APP-75 together); 1670 quick and app tests, then the slow classes, 0 failed |
+
+Started 2026-12-16T17:03:35-05:00 · Resolved 2026-12-16T17:25:00-05:00 · Elapsed 21m · Active 21m (mostly test runs).
+
+## Outcome (2026-12-16)
+**Intent.** An ACTION with a Success Roll should play after its dice land, not while they roll, and those dice should roll 1 second longer.
+
+**Applied solution** (d8561b9). `RollEvent.success` marks the Success Rolls of ACTIONs. `InteractiveSession` gives such a Move, Dash or spell its dice (`SUCCESS_DICE_MS`, 3 s) followed by its own length, and `Fx.startAt` says where the action begins; both views hold the model still until then (`FxTiming.actionT`). Your next choice waits for the dice plus the usual 250 ms. A tap on the dice or on the map lands them at once. Attack dice keep 2 s.
+
+**Differences from the plan.**
+- The engine sent a spell's animation before its roll, not after, so `showCast` and `playTested` now hold it back until the Success Roll is made.
+- A failed Dash has no motion, so its dice are held as loose dice (3 s) and the end-of-Activation note and the next prompt wait for them (`awaitLooseDice`).
+- Captions and effects on the map stay hidden until the dice land.
+- `FxPoseTest` and `FxSkipTest` needed no change. A new test in `AntiochTest` covers the order of a spell's roll and its animation.
+
+**Left out.** Rolls that are not an ACTION's own Success Roll keep their timing: Morale, Rapt in Pleasure, Kneel Before Me, Dangerous Terrain on a forced move, and RISKY TERRAIN at the start of an Activation.
+
+**Phone test.** No new one. Smoke check step 6 and the APP-39 lag test in 07 have the new text. Not seen running on a phone yet.

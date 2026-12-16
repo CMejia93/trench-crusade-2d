@@ -32,7 +32,7 @@ Landscape unless a step says otherwise. Tactical HUD on (the default).
 3. **Deploy.** Tap a model, then a green cell: it is placed; start a drag on a green cell: a ghost base follows the finger, stays inside the zone, and the model lands there when you lift. ⚡ Deploy rest places the others. Undo takes back the last placement.
 4. **Pick and activate.** The models you can activate show as tokens at the bottom right; a tap on an enemy on the map opens its sheet. Tap a token: it previews; "▶ Activate" activates it. The action bar shows 👣 Move, ⚡ Dash, an attack button per kind, ⓘ, ☰ and ✔ End.
 5. **Move.** Drag the active model: a ghost base and a ruler "x of y" follow, it stops flush with walls and never within 1" of an enemy, and waits for ✔. Confirm: it walks there (in 3D the standee walks the path, never through a wall). A model can be moved onto a crate stack and a wreck top, and its figure stands on it in 3D (MOVE-7).
-6. **Dash.** ⚡ then a cell: the Dash roll shows on the roll strip, the token starts moving at once, and the next choices appear while it walks. When a rule shortens or binds the Dash, the map names it (a Trench Ghost: "Dash counts as Movement 3"").
+6. **Dash.** ⚡ then a cell: the Dash dice roll for about 3 seconds on the roll strip, the token moves when they land, and the next choices appear while it walks; a tap on the dice starts it at once. When a rule shortens or binds the Dash, the map names it (a Trench Ghost: "Dash counts as Movement 3"").
 7. **Shoot.** Tap an enemy: the target card at the bottom right shows 🛡 if in cover and the hit / down / out chances. Fire. The roll strip's dice tumble; a projectile flies and lands as the hit dice stop, in 2D and 3D (a miss flies past; a scattered BLAST goes off where it came down); the target falls only when the injury dice land. Tap the strip: the full roll card opens.
 8. **Fight or Charge.** Charge an enemy, then Fight: the swing plays, the dice land in step with it, and a Down or Out result shows on the model.
 9. **A prompt mid-roll.** When the AI attacks with Blood Markers to spend, or an Injury or evade choice comes up, the panel opens with the choice and its chances; picking one carries on.
@@ -55,7 +55,7 @@ Landscape unless a step says otherwise. Tactical HUD on (the default).
 
 ### APP-39 (L1): measure the lag. **Gate: decides whether APP-39 L3-L5 are needed.**
 From: the APP-39 L1 commit.
-1. Options > Show timings on. Play a game in 2D and Dash 6" with one of your models. Expect: a line at the bottom left of the map such as "Dash: moves after N ms · animation waits N ms · N snapshots N ms · next choice after N ms (built in N ms)". Send the numbers for a Dash, a Move and a Shoot.
+1. Options > Show timings on. Play a game in 2D and Dash 6" with one of your models. Expect: a line at the bottom left of the map such as "Dash: moves after N ms · animation waits N ms · N snapshots N ms · next choice after N ms (built in N ms)". Send the numbers for a Dash, a Move and a Shoot. A Dash waits about 3 seconds for its dice on purpose (APP-73): count its numbers from the moment the dice land.
 2. Repeat in 3D and send those numbers too.
 
 ### APP-54: the tactical HUD on the phone (also APP-28 H3-H5). **Gate: APP-28 H7 deletes the Classic layout only after this passes.**
