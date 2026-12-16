@@ -624,6 +624,7 @@
  "log.specials.breaks_the_sin_markers": "{m} breaks the {rule}: +2 Sin Markers ({sin})",
  "log.specials.bursts_bolgias_gut": "{b} bursts (Bolgias Gut)",
  "log.specials.cannot_be_moved": "{t} cannot be moved",
+ "log.specials.cannot_change_places": "{m} cannot change places with {t}: both stay where they are ({rule})",
  "log.specials.cannot_get_any_closer": "{t} cannot get any closer",
  "log.specials.casts_sin_markers": "{m} casts {v} ({cost} Sin Markers){v2}",
  "log.specials.changes_its_element_to": "{m} changes its element to {cmd}",

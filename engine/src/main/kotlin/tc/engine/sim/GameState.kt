@@ -389,6 +389,8 @@ class GameState(
         val tortured get() = victim != null
     }
     val altars = ArrayList<Altar>()
+    /** Where each Anqa Guard was set up, by the id of the model that carried it. */
+    val anqaGuards = HashMap<Int, Set<Pos>>()
     /** Hold Your Fire!: the model the opponent must activate next (-1 for none). */
     var forcedNext = -1
     internal var lastHitSum = 0

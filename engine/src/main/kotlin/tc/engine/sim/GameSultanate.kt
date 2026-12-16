@@ -139,7 +139,7 @@ internal fun GameState.deployGuard(m: ModelState, cells: List<Pos>, ask: ((CellC
     val card = CellCard(m, Names.rule("Anqa Guard"), Tr.t("card.sultanate.set_up_the_a_mm", "rule" to Names.rule("Anqa Guard")), cells, best, m.pos, Tr.t("card.sultanate.keep_carrying_it"))
     val at = (if (ask != null) ask(card) else choosers[m.side]?.chooseCell(this, card)) ?: best
     if (at !in cells) return
-    board = board.withPieces(altarCells(at)); m.usedUp += "anqa-guard"
+    board = board.withPieces(altarCells(at)); m.usedUp += "anqa-guard"; anqaGuards[m.id] = altarCells(at)
     note(Tr.t("log.sultanate.sets_up_its_at", "m" to name(m), "atX" to at.x, "atY" to at.y, "rule" to Names.rule("Anqa Guard")))
 }
 

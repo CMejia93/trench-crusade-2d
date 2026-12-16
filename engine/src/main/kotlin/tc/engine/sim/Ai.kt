@@ -210,7 +210,7 @@ class HeuristicAi(val p: Personality) : Player {
     /** Uncaring Gluttony: the price of the Equipment (a Glory Point counts as 10 ducats) and any protection the enemy loses with it. */
     private fun gearWorth(g: GameState, t: ModelState, id: String): Double {
         val rule = g.data.rule(id)
-        if (id in t.usedUp || "DEPLOYABLE" in rule.tags) return 0.0      // a used CONSUMABLE cannot be picked (Court p.33); a deployed piece is rarely in reach
+        if ("DEPLOYABLE" in rule.tags) return 0.0      // a deployed piece stays on the table when its Equipment is chewed, so it is worth nothing to chew
         fun hurt(key: String) = injuryValue(g, t, 0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, key)), false, tc.engine.rules.Resolver.hasTough(g.data, key))
         return (rule.cost + rule.glory * 10) * 0.1 + (hurt(t.def.key + "+~" + id) - hurt(t.def.key)).coerceAtLeast(0.0) * 0.5
     }

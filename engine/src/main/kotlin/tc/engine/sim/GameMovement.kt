@@ -732,7 +732,7 @@ internal fun GameState.walk(m: ModelState, cells: List<Pos>, rng: Rng, kind: Str
 internal fun GameState.standsClear(m: ModelState): Boolean = board.clearanceFor(baseMm(m)).canStop(m.at)
 
 /** Whether `m`'s base, where it stands, overlaps another model's. */
-private fun GameState.overlapsModel(m: ModelState): Boolean = models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && Geometry.gap(m.at, rad(m), o.at, rad(o)) < -Geometry.EPS }
+internal fun GameState.overlapsModel(m: ModelState): Boolean = models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && Geometry.gap(m.at, rad(m), o.at, rad(o)) < -Geometry.EPS }
 
 private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail: MutableList<Pos>) {
     if (isFlying(m)) {

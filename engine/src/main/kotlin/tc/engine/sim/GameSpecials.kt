@@ -822,7 +822,7 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
                     for (w in rangedWeapons(f)) for (e in enemiesOf(f)) if (w.range != null && within(f, e, w.range) && sees(f, e)) out += Action.Cast(spell, f.id, c, "shoot:${e.id}:${w.id}")
                 }
             }
-            "uncaring-gluttony" -> for (e in enemies.filter { !it.activated }) for (g in e.def.gear.filter { "EQUIPMENT" in data.rule(it).tags }) out += Action.Cast(spell, e.id, c, g)
+            "uncaring-gluttony" -> for (e in enemies.filter { !it.activated }) for (g in e.def.gear.filter { "EQUIPMENT" in data.rule(it).tags && gluttonyCanPick(e, it) }) out += Action.Cast(spell, e.id, c, g)
             "call-of-the-flesh" -> out += Action.Cast(spell, -1, c)
             "left-hand-path" -> if ((act.movedOrCharged || act.dashed) && !act.charged) {
                 val picks = ArrayList<Pos>()
@@ -849,7 +849,7 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
             "entropys-arrow" -> if (act.taken == 0) out += Action.Cast(spell, -1, c)
             "fools-reward" -> if (m.def.ranged != null) enemies.filter { within(m, it, 8) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
             "coveted-position" -> models.filter { it.onTable && it.id != m.id && within(m, it, 12) && see(it) &&
-                models.none { o -> o.onTable && o.id != m.id && o.id != it.id && near(o, it) } }.forEach { out += Action.Cast(spell, it.id, c) }
+                models.none { o -> o.onTable && o.id != m.id && o.id != it.id && near(o, it) } && swapFits(m, it) }.forEach { out += Action.Cast(spell, it.id, c) }
         }
     }
     return out
@@ -972,7 +972,10 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
         }
         "exquisite-pain" -> addBlood(t!!, a.cost, m)
         "what-is-yours-is-mine" -> { val n = minOf(a.cost, t!!.blood); t.blood -= n; m.blood = minOf(6, m.blood + n) }
-        "coveted-position" -> { val p = m.at; m.at = t!!.at; t.at = p }
+        "coveted-position" -> {
+            if (swapFits(m, t!!)) { val p = m.at; m.at = t.at; t.at = p }
+            else note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.cannot_change_places", "m" to name(m), "t" to name(t), "rule" to Names.rule("Coveted Position")))
+        }
         "light-of-samael" -> {
             t!!
             val from = t.pos
@@ -1032,4 +1035,42 @@ private fun GameState.mockable(e: ModelState): Set<String> = e.def.abilities.fil
 private fun GameState.healed(m: ModelState, t: ModelState, r: MarkersRemoved, verb: String) {
     if (r.locked) note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.the_blood_markers_cannot_be", "v" to markerLock(t), "t" to name(t)))
     if (r.total > 0) { note("${name(m)} $verb ${name(t)}: ${r.describe()}"); virtuousRewards(m) }
+}
+
+/**
+ * Coveted Position (Court p.29): whether [m] and [t] can each stand with the centre of its base where the other's is. A wall, Impassable terrain or another model
+ * in the way leaves both where they are. It redeploys them, which is not a move (Rulebook p.15), so a Down model and one that cannot be forced to move are swapped too.
+ */
+internal fun GameState.swapFits(m: ModelState, t: ModelState): Boolean {
+    val mine = m.at
+    val other = t.at
+    try {
+        m.at = other; t.at = mine
+        return listOf(m, t).all { standsClear(it) && !overlapsModel(it) }
+    } finally { m.at = mine; t.at = other }
+}
+
+/** CONSUMABLE Equipment whose own text has it used as the model is deployed; the simulator applies it from then on. AMMUNITION is the same (Rulebook p.24). */
+private val USED_AT_DEPLOYMENT = setOf("hashashin-leaf", "elixir-of-al-khidr", "holy-smoke", "holy-water-of-lalibela", "sacrificial-lamb")
+
+/**
+ * Uncaring Gluttony (Court p.33): a CONSUMABLE already used in this game cannot be picked, nor a DEPLOYABLE more than 1" away from the model
+ * (one not set up yet is still with it).
+ */
+internal fun GameState.gluttonyCanPick(t: ModelState, id: String): Boolean {
+    val tags = data.rule(id).tags
+    if ("CONSUMABLE" in tags) {
+        if ("AMMUNITION" in tags || id in USED_AT_DEPLOYMENT) return false
+        // the Shark Tooth Talisman's use is recorded under the name of what it does
+        if (id in t.usedUp || (id == "shark-tooth-talisman" && "blood-frenzy" in t.usedUp)) return false
+    }
+    if ("DEPLOYABLE" in tags) {
+        val cells = when {
+            id.startsWith("altar-of-torment") -> altars.firstOrNull { it.carrier === t && it.placed }?.cells
+            id == "anqa-guard" -> anqaGuards[t.id]
+            else -> null
+        }
+        if (cells != null && cells.none { toCell(t, it) <= 1 + Geometry.EPS }) return false
+    }
+    return true
 }

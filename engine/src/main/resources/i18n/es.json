@@ -624,6 +624,7 @@
  "log.specials.breaks_the_sin_markers": "{m} rompe el {rule}: +2 marcadores de pecado ({sin})",
  "log.specials.bursts_bolgias_gut": "{b} revienta (Bolgias Gut)",
  "log.specials.cannot_be_moved": "{t} no se puede mover",
+ "log.specials.cannot_change_places": "{m} no puede cambiar de lugar con {t}: ambos se quedan donde están ({rule})",
  "log.specials.cannot_get_any_closer": "{t} no puede acercarse más",
  "log.specials.casts_sin_markers": "{m} lanza {v} ({cost} marcador(es) de pecado){v2}",
  "log.specials.changes_its_element_to": "{m} cambia su elemento a {cmd}",
