@@ -172,6 +172,7 @@ object Resolver {
         // --- injury ---
         var injDice = sum(Stat.INJ_DICE); note(Stat.INJ_DICE)
         if (ranged && ctx.range == RangeBand.LONG && shotgun) { injDice -= 1; add(Phase.INJURY, "SHOTGUN at long range", src(Stat.SHOTGUN), -1, Kind.DICE, "-1 INJ_DICE (SHOTGUN at long range)") }
+        if (ctx.extraEffects.any { it.stat == Stat.DEADLY }) add(Phase.INJURY, "${ctx.extraEffectsLabel}: DEADLY", "", null, Kind.INFO, "DEADLY (${ctx.extraEffectsLabel})")
         for ((l, n) in ctx.injParts) { injDice += n; add(Phase.INJURY, l, "", n, Kind.DICE, "${signed(n)} INJ_DICE ($l)") }
         if (!ranged && ctx.targetDown) { injDice += 1; add(Phase.INJURY, "Melee attack against a Down target", "", 1, Kind.DICE, "+1 INJ_DICE (melee vs Down target)") }
 

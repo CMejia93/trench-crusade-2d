@@ -24,11 +24,11 @@ Dark Blessing, Law of Hell, Abiotic Life, Levitate, Loping Dash) are on the entr
 
 ## Simulated
 Stealth Generator (-1 DICE to Ranged Attacks at a Death Commando); Unholy Hymns for enemy attacks within 8"; Loping Dash; Law of Hell (the Court's code);
-the Infernal Bomb's BLAST, SCATTER, IGNORE COVER, IGNORE LONG RANGE; the War Wolf's attacks; Legionnaire profiles; every Builder rule.
+the Infernal Bomb's BLAST, SCATTER, IGNORE COVER, IGNORE LONG RANGE, and (RULES-6) Infernal Strike, Mighty Explosion and Duck; the War Wolf's attacks; Legionnaire profiles; every Builder rule.
 
 ## Not simulated (flagged)
-Puppet Master, Hide, Unholy Hymns on non-attack Success Rolls, Chattel (campaign) (Dark Blessing, Abiotic Life, Levitate: simulated by SIM-15), Infernal Bomb Infernal Strike / Mighty
-Explosion / Duck / IGNORE ELEVATED POSITION, Silenced Pistol Silent, Blasphemous Staff Evil Power, Tartarus Claws Harrowing Assault, Hellbound Soul Contract
+Puppet Master, Hide, Unholy Hymns on non-attack Success Rolls, Chattel (campaign) (Dark Blessing, Abiotic Life, Levitate: simulated by SIM-15), Infernal Bomb
+IGNORE ELEVATED POSITION, Silenced Pistol Silent, Blasphemous Staff Evil Power, Tartarus Claws Harrowing Assault, Hellbound Soul Contract
 Fiery Exodus, Goetic Warlock paying spells with BLOOD MARKERS in this faction.
 
 ## Book inconsistencies

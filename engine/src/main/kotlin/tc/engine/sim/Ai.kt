@@ -40,8 +40,8 @@ class HeuristicAi(val p: Personality) : Player {
     /** The chance of a special ACTION's Success Roll, from the same dice the resolver rolls (GameState.actionRoll). */
     private fun chance(g: GameState, m: ModelState, a: Action.Cast): Double = g.specialTest(m, a)?.second ?: 1.0
 
-    private fun attackValue(g: GameState, a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == tc.engine.data.WeaponKind.MELEE): Double {
-        val (resolved, odds) = g.cache.get(g.attackContext(a, w, t, aPos, tPos, charged, dive))
+    private fun attackValue(g: GameState, a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == tc.engine.data.WeaponKind.MELEE, blastAt: Pt? = null): Double {
+        val (resolved, odds) = g.cache.get(g.attackContext(a, w, t, aPos, tPos, charged, dive, blastAt = blastAt))
         // Power of the Black Grail: the shield's Success Roll takes 2 DICE off the attack (or fails it) before it is rolled
         val k = resolved.spec.hitNet; val s = SuccessRoll.passChance(0).toDouble()
         val grail = if (w.kind == tc.engine.data.WeaponKind.RANGED && "black-grail-shield" in t.def.gear && !resolved.spec.autoHit) 1 - s + s * SuccessRoll.passChance(k - 2).toDouble() / SuccessRoll.passChance(k).toDouble() else 1.0
@@ -385,7 +385,7 @@ class HeuristicAi(val p: Personality) : Player {
                         }
                         "detonate-infernal" -> {
                             val w = g.data.weapon("infernal-bomb"); val at = g.infernalMarks.firstOrNull { it.owner == m.id }?.pos ?: continue
-                            val gain = g.blastHits(at, 3, m).sumOf { (v, _) -> if (v.side == m.side) -attackValue(g, m, w, v) * 1.2 else attackValue(g, m, w, v) }
+                            val gain = g.blastHits(at, 3, m).sumOf { (v, _) -> attackValue(g, m, w, v, blastAt = Pt.centreOf(at)) * (if (v.side == m.side) -1.2 else 1.0) }
                             if (gain <= 0.0) continue
                             gain * p.aggression
                         }

@@ -303,7 +303,7 @@ fun GameState.areaOdds(a: ModelState, w: WeaponDef?, area: Area, cost: Int = 0, 
                 else { val p = cast?.let { c -> actionRoll(a, c, v) }?.let { actionChance(a, it) } ?: 0.0; AffectedOdds(v, role, p, p, 0.0, "taken Down on a success") }
             AreaRole.BLAST, AreaRole.NEAR_FRIEND, AreaRole.LINE ->
                 if (w != null) {
-                    val o = cache.odds(cache.get(attackContext(a, w, v, infernoPaid = cost)).first.spec.copy(autoHit = true))
+                    val o = cache.odds(cache.get(attackContext(a, w, v, infernoPaid = cost, blastAt = target?.at ?: area.center?.let { Pt.centreOf(it) })).first.spec.copy(autoHit = true))
                     AffectedOdds(v, role, pMain, pMain * o.pDownOrWorse.toDouble(), pMain * o.pOutOfAction.toDouble(), "", tough, pMain * o.pWound.toDouble())
                 } else AffectedOdds(v, role, 1.0, 0.0, 0.0, if (cast?.spell == "rend-the-world") "Blood Markers equal to the D6 paired with it" else "")
             AreaRole.PASS_THROUGH -> {

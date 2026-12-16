@@ -384,8 +384,9 @@ internal fun GameState.detonateInfernal(mk: GameState.InfernalMark, rng: Rng) {
     infernalMarks.remove(mk)
     val hag = model(mk.owner); val w = data.weapon("infernal-bomb")
     note("The Infernal Mine of ${name(hag)} explodes at ${mk.pos.x},${mk.pos.y}")
-    blastLanding = mk.pos
-    try { offTurn(OffTurn.MINE) { for ((v, _) in blastHits(mk.pos, blastRadius(w), hag)) if (!over && v.alive) resolveAttack(hag, w, v, rng, skipHit = true) } } finally { blastLanding = null }
+    // "resolve it as an Infernal Bomb": no target and no scatter now, so no Infernal Strike; Duck and Mighty Explosion are measured from the marker
+    blastLanding = mk.pos; blastPoint = Pt.centreOf(mk.pos)
+    try { offTurn(OffTurn.MINE) { for ((v, _) in blastHits(mk.pos, blastRadius(w), hag)) if (!over && v.alive) resolveAttack(hag, w, v, rng, skipHit = true) } } finally { blastLanding = null; blastPoint = null }
 }
 
 /** Infernal Mine: after scatter, [a]'s Infernal Bomb at [at] may be left as a marker (one per Sea Hag). True when it was left there. */

@@ -2348,15 +2348,15 @@
    "lore": "",
    "rules": [
     {
-     "name": "Infernal Strike (not simulated)",
+     "name": "Infernal Strike",
      "text": "A Success or Critical Success against an enemy model, or a Failure whose point scatters onto a model's base, applies DEADLY to that model's Injury Roll; the others in the BLAST roll normally."
     },
     {
-     "name": "Mighty Explosion (not simulated)",
+     "name": "Mighty Explosion",
      "text": "A model hit and not taken Out of Action is blown D3\" in a straight line, away from the Witch (the target) or from the target point (models caught in the BLAST)."
     },
     {
-     "name": "Duck (not simulated)",
+     "name": "Duck",
      "text": "-1 INJURY DICE for a model hit that is in contact with a terrain piece at least 1/2\" tall between it and the target point."
     }
    ]

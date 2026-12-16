@@ -57,9 +57,6 @@ class NotSimulatedLabelsTest {
 
     /** Labels that stay although nothing flags the rule: the engine really lacks it, and the item is not tagged UNMODELED (tagging it would add a Builder warning). */
     private val labelAllow = mapOf(
-        "infernal-bomb|Infernal Strike" to "no engine code (06 finding)",
-        "infernal-bomb|Mighty Explosion" to "no engine code (06 finding)",
-        "infernal-bomb|Duck" to "no engine code (06 finding)",
         "goetic-warlock-legions|Goetic Magick in a Heretic Legions warband" to "flagged in the Heretic Legions core rule 'Goetic Warlock' under another name",
         "goetic-warlock-naval|Goetic Magick in a Heretic Legions warband" to "flagged in the Heretic Legions core rule 'Goetic Warlock' under another name",
     )

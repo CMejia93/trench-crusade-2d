@@ -34,7 +34,7 @@ New Battlekit (pp.15-18): Boarding Axe (10, 1H, ARMOUR PIERCING, CRITICAL, RISKY
 | Heretic Raider `heretic-raider` | 30 | Legionnaire +10 (Ranged or Melee +1, never more Legionnaires than Raiders) | HERETIC |
 | Wretched `naval-wretched` | 25 | Battlekit up to 10 ducats, at least 1 Weapon; Chattel, Dark Blessing, Law of Hell | HERETIC |
 | Anointed Heretic Raider `anointed-heretic-raider` | 95, 0-2 | fixed INNATE Reinforced Armour and Infernal Brand (base 50), no other Armour | HERETIC STRONG |
-| Sea Hag `sea-hag` | 100, 0-1 | fixed Infernal Bomb, Infernal Mine upgrade +10 (not simulated), no Ranged Weapons or Grenades; Abiotic Life, Levitate | HERETIC ARTIFICIAL NEGATE FEAR NEGATE GAS |
+| Sea Hag `sea-hag` | 100, 0-1 | fixed Infernal Bomb, Infernal Mine upgrade +10 (simulated, SIM-15), no Ranged Weapons or Grenades; Abiotic Life, Levitate | HERETIC ARTIFICIAL NEGATE FEAR NEGATE GAS |
 | Goetic Warlock, Sin Eater | Mercenaries | copies `-naval` | |
 
 ## Sample lists (pp.41-46), the price check
@@ -46,8 +46,8 @@ Beachhead Assault Doctrine 700 and Assassination Force Doctrine 700: entered mod
 
 ## Result
 - Built as its own faction "Heretic Naval Raiders" (tag NAVAL). Both sample lists validate and cost 700 ducats with the printed per-model prices.
-- Not simulated (flagged `sim:false` in the faction rules): Puppet Master, Fade ACTION, Abyssal Armour, Infernal Mine. Leviathan Bell, Boarding, Blood Frenzy, Levitate, Dark Blessing, Abiotic Life and Chosen Sons are simulated (SIM-15 batch 1).
-- Simulated: Fast as Lightning (Dash +1 DICE), Mist-Shrouded, Unholy Hymns, the Infernal Bomb as for the Artillery Witch.
+- Not simulated (flagged `sim:false` in the faction rules): Puppet Master, Fade ACTION, Abyssal Armour. Infernal Mine (SIM-15), Leviathan Bell, Boarding, Blood Frenzy, Levitate, Dark Blessing, Abiotic Life and Chosen Sons are simulated (SIM-15 batch 1).
+- Simulated: Fast as Lightning (Dash +1 DICE), Mist-Shrouded, Unholy Hymns, the Infernal Bomb as for the Artillery Witch, with Infernal Strike, Mighty Explosion and Duck (RULES-6; the Sea Hag's p.34 text gives DEADLY to any model that was the target, the Witch's p.12 only to an enemy).
 - Not added: the campaign Tormentor Chains (Glory item, 3, Limit 2), since the Builder has no campaign Glory items list.
 
 ## Warband variants (prompts 12-13, pp.35-38)

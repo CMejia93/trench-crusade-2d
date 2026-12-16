@@ -896,8 +896,12 @@ fun GameState.cannotBeMoved(t: ModelState): Boolean =
         ("dignified-conduct" in t.def.abilities).also { if (it) note("  Dignified Conduct: ${name(t)} never makes a forced move") }
 
 /** Disposable Rocket: a model that survives the hit is blown up to [dist]" in a straight line away from the attacker, stopping at a model, Impassable terrain or a climb. */
-internal fun GameState.blowBack(t: ModelState, from: ModelState, dist: Int, rng: Rng) {
-    val dx = (t.pos.x - from.pos.x).toDouble(); val dy = (t.pos.y - from.pos.y).toDouble()
+internal fun GameState.blowBack(t: ModelState, from: ModelState, dist: Int, rng: Rng) =
+    blowBack(t, (t.pos.x - from.pos.x).toDouble(), (t.pos.y - from.pos.y).toDouble(), dist, rng)
+/** RULES-6: the same, straight away from a point on the battlefield. */
+internal fun GameState.blowBack(t: ModelState, from: Pt, dist: Int, rng: Rng) =
+    blowBack(t, (t.at.x - from.x).toDouble(), (t.at.y - from.y).toDouble(), dist, rng)
+private fun GameState.blowBack(t: ModelState, dx: Double, dy: Double, dist: Int, rng: Rng) {
     val len = Math.hypot(dx, dy).coerceAtLeast(1.0)
     val origin = t.pos
     for (i in 1..dist) {

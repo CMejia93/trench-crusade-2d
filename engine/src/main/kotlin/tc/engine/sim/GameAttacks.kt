@@ -60,8 +60,41 @@ private fun GameState.critParts(a: ModelState, w: WeaponDef, t: ModelState): Lis
     if (w.id == "vivisector" && t.blood > 0) add("Pain Amplifier: ${t.blood} Blood Marker(s) on the target" to t.blood)
 }
 
-/** `infernoPaid`: the Sin Markers paid for a Burning Inferno (its AP and IGNORE ARMOUR depend on them); the cast being resolved by default, any number for a preview. `infernoDirectHit`: `t` is the model the Burning Inferno hits directly (Court p.11: only that model gets IGNORE ARMOUR at 3 markers). */
-fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, infernoPaid: Int = infernoCost, infernoDirectHit: Boolean = t.id == infernoDirect): AttackContext {
+const val INFERNAL_BOMB = "infernal-bomb"
+/**
+ * Infernal Strike (Heretic Legions p.12, Naval Raiders p.34): DEADLY on the Injury Roll of the model an Infernal Bomb hits directly: its target, or the
+ * model whose base a failed shot scatters onto. The Artillery Witch's text asks for an enemy target (a shot that strays onto a friend gets nothing); the
+ * Sea Hag's does not. [directHit]: [t] is that model.
+ */
+private fun GameState.infernalStrike(a: ModelState, w: WeaponDef, t: ModelState, directHit: Boolean) =
+    w.id == INFERNAL_BOMB && directHit && (t.side != a.side || blastLanding != null || a.def.id == "sea-hag")
+
+/**
+ * Duck (Heretic Legions p.12, Naval Raiders p.34): the base of [t] touches a terrain piece that rises at least 1/2" above its feet and lies on the straight
+ * line from its centre to the point [p] the bomb went off at. Terrain under that point or under the model itself does not lie between the two.
+ */
+internal fun GameState.ducks(t: ModelState, p: Pt): Boolean {
+    val r = rad(t); val feet = standing(t.at.cell); val own = t.at.cell; val reach = r + Geometry.CONTACT + Geometry.EPS
+    val cx = Geometry.toInches(t.at.x); val cy = Geometry.toInches(t.at.y)
+    val dx = Geometry.toInches(p.x) - cx; val dy = Geometry.toInches(p.y) - cy
+    // the part of the line inside a cell, on one axis, as fractions of the line
+    fun span(from: Double, d: Double, lo: Int): ClosedFloatingPointRange<Double>? = when {
+        Math.abs(d) < 1e-9 -> if (from > lo + 1e-6 && from < lo + 1 - 1e-6) 0.0..1.0 else null
+        else -> ((lo - from) / d).let { u -> ((lo + 1 - from) / d).let { v -> minOf(u, v)..maxOf(u, v) } }
+    }
+    for (gx in Math.floor(cx - reach).toInt()..Math.floor(cx + reach).toInt()) for (gy in Math.floor(cy - reach).toInt()..Math.floor(cy + reach).toInt()) {
+        val c = Pos(gx, gy)
+        if (c == own || c == p.cell || !board.inBounds(c)) continue
+        if (board.at(c) != Terrain.WALL && Sight.top(board, c) < feet + 0.5 - 1e-9) continue
+        if (Geometry.baseToCell(t.at, r, c) > Geometry.CONTACT + Geometry.EPS) continue
+        val x = span(cx, dx, gx) ?: continue; val y = span(cy, dy, gy) ?: continue
+        if (minOf(1.0, x.endInclusive, y.endInclusive) - maxOf(0.0, x.start, y.start) > 1e-6) return true
+    }
+    return false
+}
+
+/** `infernoPaid`: the Sin Markers paid for a Burning Inferno (its AP and IGNORE ARMOUR depend on them); the cast being resolved by default, any number for a preview. `infernoDirectHit`: `t` is the model the Burning Inferno hits directly (Court p.11: only that model gets IGNORE ARMOUR at 3 markers); the Infernal Bomb's direct hit is told the same way. `blastAt`: the point the blast goes off at, when `t` may be a model caught in it; null (no blast being resolved) means `t` is the target. */
+fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, infernoPaid: Int = infernoCost, infernoDirectHit: Boolean = t.id == infernoDirect, blastAt: Pt? = blastPoint): AttackContext {
     val ranged = w.kind == WeaponKind.RANGED
     val long = ranged && w.range != null && gapIn(a, aPos, t, tPos) * 2 > w.range
     val parts = buildList<Pair<String, Int>> {
@@ -125,6 +158,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         // Siege Jezzail Teams (Defenders of the Iron Wall): +1 DICE with a Siege Jezzail while a friendly model stands within 1" of the shooter.
         if (ranged && w.id == "siege-jezzail" && "siege-jezzail-teams" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && near(it, a) }) add("Siege Jezzail Teams (a friendly model within 1\")" to 1)
     }
+    val strike = infernalStrike(a, w, t, infernoDirectHit || blastAt == null)
     return AttackContext(
         attackerId = a.def.key, weaponId = w.id, defenderId = t.def.key,
         range = if (long && !(ranged && a.sacrament == "guided")) RangeBand.LONG else RangeBand.SHORT,
@@ -149,11 +183,13 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
             (if ("undead-fortitude" in t.def.abilities && "FIRE" !in w.tags) listOf("Undead Fortitude (no FIRE)" to -1) else emptyList()) +
             (if ("corpulent" in t.def.abilities) listOf("Corpulent (Amalgam)" to -2) else emptyList()) +
             (if (ranged && "semi-corporeal" in t.def.abilities) listOf("Semi-corporeal: a Ranged Attack" to -1) else emptyList()) +
+            (if (w.id == INFERNAL_BOMB && blastAt != null && ducks(t, blastAt)) listOf("Duck: terrain in contact with the target, between it and the blast" to -1) else emptyList()) +
             (if (w.id == "herodic-hammer" && (ducatValue(t) ?: Int.MAX_VALUE) < (ducatValue(a) ?: 0)) listOf("Herodic Hammer: Beneath Me (target worth less than the attacker)" to 1) else emptyList()) +
             (if (w.id == "de-coronate" && ("ELITE" in t.def.keywords || t.def.baseMm >= a.def.baseMm)) listOf("De-Coronate: the target is ELITE or on an equal or larger base" to 2) else emptyList()),
-        extraEffects = (if (w.id == "lying-knife") mercurial?.effects ?: emptyList() else emptyList()) +
+        extraEffects = (if (strike) listOf(tc.engine.data.Effect(tc.engine.data.Stat.DEADLY)) else emptyList()) +
+            (if (w.id == "lying-knife") mercurial?.effects ?: emptyList() else emptyList()) +
             (if (t.activated && (w.id == "desidian-matchlock" || w.id == "desidian-matchlock-melee")) listOf(tc.engine.data.Effect(tc.engine.data.Stat.INJ_MOD, 1)) else emptyList()),
-        extraEffectsLabel = if (w.id.startsWith("desidian-matchlock")) "Half-Cocked (Desidian Matchlock): the target has Activated this Turn" else "Mercurial Blade",
+        extraEffectsLabel = if (strike) "Infernal Strike" else if (w.id.startsWith("desidian-matchlock")) "Half-Cocked (Desidian Matchlock): the target has Activated this Turn" else "Mercurial Blade",
         forceIgnoreArmour = (w.id == INFERNO_ATTACK && infernoPaid >= 3 && infernoDirectHit) || (w.id == "iron-maiden-flail" && a.crushed),
     )
 }
@@ -363,40 +399,46 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
     if (landing != null && leftAsMine(m, w, landing, victims)) victims = emptyList()
     flight(m, at, landing, !ok && direct != null, victims, radius > 0)
     blastLanding = landing
+    blastPoint = landing?.let { Pt.centreOf(it) }
     val directHit = direct?.let { d -> baseAt(Pt.centreOf(d)) { it in victims } }
+    infernoDirect = directHit?.id ?: -1
     try {
         for (v in victims) if (!over && v.alive) {
             if (w.id == "murad-bombard" && v === directHit) resolveAttack(m, w, v, rng, skipHit = true)
             else if (w.id == "murad-bombard") { placeDown(v); note("  Echoing Blast: ${name(v)} is thrown Down") }
             else resolveAttack(m, w, v, rng, skipHit = true)
         }
-    } finally { blastLanding = null }
+    } finally { blastLanding = null; blastPoint = null; infernoDirect = -1 }
     if ("RELOAD" in w.tags && !act.ended) { endAct(EndReason.RELOAD, w.name); note("  ${name(m)} must reload: activation ends") }
 }
 
 /** A BLAST attack: the Success Roll is made once; on a hit every model in the blast radius takes an Injury Roll. SCATTER turns a miss into a nearby blast. */
 internal fun GameState.blast(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
     infernoDirect = t.id
-    try { blastResolve(a, w, t, radius, rng) } finally { infernoDirect = -1 }
+    blastPoint = t.at
+    try { blastResolve(a, w, t, radius, rng) } finally { infernoDirect = -1; blastPoint = null }
 }
 
 private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
     if ("SCATTER" in w.tags) scatterRadius = radius
     val aimed = t.pos   // the scatter is measured from here, also when the target then slips away
     pendingSlip = -1
+    // who else a hit catches, worked out before the target's own roll: the hit may blow the target away (Mighty Explosion) or take it off the table
+    val caught = blastHits(aimed, radius, a, target = t).map { it.first }.filter { it.id != t.id }
     val hit = try { resolveAttack(a, w, t, rng) } finally { scatterRadius = 0 }
     val slips = pendingSlip == t.id
     pendingSlip = -1
     infernoDirect = -1
     var direct: Pos? = null
     var victims: List<ModelState>
-    if (hit) victims = blastArea(a, w, t, radius).affected.filter { it.role != AreaRole.TARGET }.map { it.model }
+    if (hit) victims = caught
     else if ("SCATTER" in w.tags) {
         val best = scatterPoint(a, w, aimed, radius)
         if (slips) timeSlip(t, best, radius)
         if (best == null) return
         victims = blastVictims(best, radius, a)
         direct = best
+        blastPoint = Pt.centreOf(best)
         if (leftAsMine(a, w, best, victims)) { flight(a, aimed, best, true, emptyList(), true); return }
         flight(a, aimed, best, true, victims, true)
         // Court p.11: a scattered Burning Inferno counts as a direct hit on the model whose base the point lands on
@@ -808,6 +850,13 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     if (w.id == "coin-hammer" && t.blood > bloodBefore && a.alive) { addBlessing(a); note("  Rune of Mammon: ${name(a)} gains a Blessing Marker (${a.blessing})") }
     // Choking Gas (Gas Bombs, Artillery Witch): a model hit and not taken Out of Action staggers D3" straight away from the Witch, even if Down (no Climb)
     if (w.id == "gas-bombs" && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t)) { val d = (rng.d6() + 1) / 2; note("  Choking Gas: ${name(t)} staggers $d\""); blowBack(t, a, d, rng) }
+    // Mighty Explosion (Infernal Bomb, Heretic Legions p.12, Naval Raiders p.34): the same D3", even if Down: the model hit directly goes away from the
+    // attacker, one caught in the BLAST away from the point (from the attacker when it stands right on that point). No Climb.
+    if (w.id == INFERNAL_BOMB && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t)) {
+        val d = (rng.d6() + 1) / 2; note("  Mighty Explosion: ${name(t)} is blown away $d\"")
+        val p = blastPoint?.takeIf { t.id != infernoDirect && it != t.at }
+        if (p == null) blowBack(t, a, d, rng) else blowBack(t, p, d, rng)
+    }
     val newlyDown = outcome == InjuryOutcome.DOWN && !stayUp && !wasDown
     if (newlyDown && "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) { a.sin++; note("  Omnia Devoranda: ${name(a)} took ${name(t)} Down and gains a Sin Marker (${a.sin})") }
     if (!friendly && (newlyDown || outcome == InjuryOutcome.OUT_OF_ACTION) && sideHas(a.side, "potestas-negata"))

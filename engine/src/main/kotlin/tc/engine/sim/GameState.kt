@@ -761,6 +761,8 @@ class GameState(
     internal var infernoCost = 0
     /** The model a 3-marker Burning Inferno hits directly (the target on a hit, the model the point scatters onto on a miss): the only one it injures with IGNORE ARMOUR (Court p.11); -1 when none. */
     internal var infernoDirect = -1
+    /** RULES-6: the point a BLAST being resolved went off at (the centre of its target's base, or where it landed), so each model knows what lies between; null outside a blast. */
+    internal var blastPoint: Pt? = null
     // ---------- invariants (used by tests) ----------
     fun invariantViolations(): List<String> {
         val v = ArrayList<String>()
