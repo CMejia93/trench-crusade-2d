@@ -37,3 +37,15 @@ Commit: `APP: APP-72 match formats 700, 800/6, 900/8 flex replace ducat sizes`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T14:50:30-05:00 | 2026-12-16T15:09:13-05:00 | 18m | 333fd36 | done; stale check: small drift |
+
+Started 2026-12-16T14:50:30-05:00 · Resolved 2026-12-16T15:09:13-05:00 · Elapsed 18m · Active 18m
+
+## Outcome (2026-12-16)
+**Intent.** A match picks a format (700, 800 with 6 Glory, 900 with 8 Glory flex), so that 900 flex warbands built at 750 to 1050 ducats can be played.
+
+**Applied solution** (333fd36). `roster/Formats.kt` (`Format`); Quick Match, the lobby, the simulation screen and Options offer the three formats; a warband is checked at its own ducats and Glory; the Builder says which format a warband fits. `FormatsTest`, `QuickMatchTest`; quick suite and slow classes green (1791 tests, 0 failed); the app compiles.
+
+**Differences from the plan.** `Rosters.BUDGETS` stays (two tests use it). The lobby's template size chips are gone, since the list already holds only the picked format. A line says so when no warband of the faction fits the format.
+
+**Phone test.** The smoke check's Quick match line now names the formats (07, step 2).
