@@ -26,3 +26,21 @@ Commit: `SIM: APP-62 one motion per point shot; victims only react`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-15T21:42:02-05:00 | 2026-12-15T23:00:51-05:00 | 1h 19m | 7073a00 | done (stale check: small drift, SIM-23 and SIM-27 changed how a direct hit is found) |
+
+Started 2026-12-15T21:42:02-05:00 · Resolved 2026-12-15T23:00:51-05:00 · Elapsed 1h 19m · Active 1h 19m (incl. waiting on tests and on RULES-6, which was changing the same two functions)
+
+## Outcome (2026-12-15)
+**Intent.** A shot at a point is drawn once, also when it catches no one, and the models a BLAST catches no longer replay the shell each.
+**Applied solution** (7073a00).
+- `doShootPoint` sends one `Motion.Strike` with `target = Motion.Strike.POINT` (-1) after the landing is known and before the models it catches: `result` HIT, SCATTER or MISS, `landedAt` always set (the aimed point on a miss without SCATTER). It comes after `flight(...)`, so the follow camera flies with that shell.
+- `StrikeFx.reactOnly` (a parameter of `resolveAttack`, passed on by Meat Shield and Bodyguard) marks the models caught: no projectile, muzzle flash, light, kick or turn of the shooter; their recoil, fall, result and roll stay.
+- `Strike.goesOff` says whether the shot explodes where it ends; `Projectiles`, `FxPose`, `SpriteRows`, `CameraDirector`, `FocusSet`, `FxDraw.kt` and `TableRenderer` handle both cases.
+- History: "shoots <weapon> at a point: HIT/SCATTER/MISS" (`prompt.shoots_at_a_point`, English and Spanish).
+**Differences from the plan.**
+- `reactOnly` also covers the other models caught when a BLAST hits its target, not only a scatter: they replayed the shell too.
+- The follow camera of a BLAST at a model that scatters arrives with the first caught model's reaction, as it did before with the replayed shell (its `ShotFlight` is still sent after the shot's own motion).
+**Note for APP-61.** A point miss has a `landedAt` too: use `goesOff`, not `landedAt != null`, to choose between the blast ring and the miss dust; a `reactOnly` strike gets neither.
+**Tests.** `PointShotMotionTest` (8) and a history check in `PointTargetSessionTest`. On the PC: quick suite and the slow classes before merging APP-64 L2, then the quick suite, the app compile, the app tests and `EngineEsSmokeTest` on the merged code, 0 failed. The two views were not looked at on a screen: only their shared maths is tested.
+**Left out.** APP-70 (finding): Infernal Mines.
+**Phone test:** none (smoke check steps 7 and 17 cover it).
