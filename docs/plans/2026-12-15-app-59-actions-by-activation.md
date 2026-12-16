@@ -20,3 +20,18 @@ Commit: `UI: APP-59 model sheet actions by Activation`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T06:01:43-05:00 | 2026-12-16T06:25:40-05:00 | 24m | 535918c | done (stale check: small drift) |
+
+Started 2026-12-16T06:01:43-05:00 · Resolved 2026-12-16T06:25:40-05:00 · Elapsed 24m · Active 24m
+
+## Outcome (2026-12-16)
+
+**Intent:** the model sheet's ACTIONS show one block per Activation, with reactions apart.
+
+**Applied solution** (535918c, `UI: APP-59 model sheet actions by Activation`):
+- `HistoryEntry` has `activation` (counted by the session on every `Motion.Activate`) and `reaction`; `ViewState.activationNo` is the current one.
+- `actionsByActivation` replaces `actionsByTurn`; headers "Turn N · Activation" or "Turn N · reaction" (new catalog keys in en.json and es.json), "now" only on the current Activation.
+- Difference from the plan: the history keeps the deed without the "Reaction:" text, so a `reaction` flag was added. It is set when the model is neither the active one nor the other half of a paired Activation, so your own models' reactions during an AI Activation count too.
+- Tests: three in `ModelSheetTest`, one in `ActivationEndSessionTest`. Quick suite, app tests and slow classes green.
+
+**Left out:** nothing. **Phone test:** none.
