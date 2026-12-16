@@ -71,37 +71,11 @@ class NotSimulatedLabelsTest {
         assertTrue(stale.isEmpty(), "labels with nothing behind them (the engine applies it, or the flag is missing): $stale")
     }
 
-    /**
-     * UNMODELED items whose info panel does not say so yet (found by this test on 2026-12-14; 06 finding: each needs its book text checked
-     * before a label goes in). Remove an id here when its label is added; the list only shrinks.
-     */
-    private val unlabelledAllow = setOf(
-        "masterwork-jezzail",
-        "knighthood",
-        "battlefield-title",
-        "sniper-scope",
-        "field-hospital",
-        "ducal-winged-armour",
-        "great-banner-of-new-antioch",
-        "resurrection-engine",
-        "salvage-golem",
-        "smokescreen",
-        "bestial-skin-cloak",
-        "cruel-helmet",
-        "lordship-of-this-world",
-        "piece-of-silver",
-        "regimental-kasik",
-        "trench-companion",
-        "petals-of-blood-roses",
-        "esaus-bargain",
-        "hallowed-anchorite",
-    )
-
     @Test fun `every unmodeled item that has an info entry says so`() {
         val items = res("item-info.json")["items"] as JsonObject
         val missing = ArrayList<String>()
         for ((id, v) in items) {
-            if (!unmodeled(id) || id in unlabelledAllow) continue
+            if (!unmodeled(id)) continue
             val rules = ((v as? JsonObject)?.get("rules") as? JsonArray) ?: continue
             if (rules.isEmpty()) continue
             val said = rules.any { r -> val o = r as? JsonObject; listOf("name", "text").any { k -> (o?.get(k) as? JsonPrimitive)?.contentOrNull?.contains("not simulated", ignoreCase = true) == true } }

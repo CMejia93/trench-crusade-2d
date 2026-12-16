@@ -1611,8 +1611,7 @@
     "GLORY",
     "ARMOURY:SULTANATE",
     "CRITICAL",
-    "REQ:ELITE",
-    "UNMODELED"
+    "REQ:ELITE"
    ],
    "hands": 2,
    "range": 36,

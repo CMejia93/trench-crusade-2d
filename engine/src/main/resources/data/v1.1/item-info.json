@@ -962,8 +962,8 @@
    "lore": "War is the crucible that bestows honorifics more rapidly than any other endeavour. Those who achieve great fame may be granted ranks such as baron, marquis, bishop or other prestigious titles. Within the taifas of the Iron Sultanate, there are many titles to be had, from chelebi knight to the mighty sheik. Hell too has its own twisted ranks of nobility, where those who commit the vilest deeds are bestowed a rank amongst the Infernal principalities.",
    "rules": [
     {
-     "name": "Famous Deeds",
-     "text": "At the end of each game, your Warband receives 1 ☼ for each model with a Knighthood that is on the battlefield."
+     "name": "Famous Deeds (not simulated)",
+     "text": "At the end of each game, your Warband receives 1 ☼ for each model with a Knighthood that is on the battlefield. Campaign only."
     }
    ]
   },
@@ -972,7 +972,7 @@
    "lore": "Glorious deeds on the battlefield may earn the most determined, ruthless and deadly officers a rank within the Holy Orders of the Church, knighthood of the Teutonic Order, or the title of accuser knight to one of the dukes or princes of Hell. Such a warrior is granted the right to carry the heraldic device of their house upon their wargear, and they enjoy many privileges when it comes to accessing an enhanced allocation of the most precious weapons and armour.",
    "rules": [
     {
-     "name": "Privileged Access",
+     "name": "Privileged Access (not simulated)",
      "text": "Pick 1 Weapon or suit of Armour from your Armoury Tables that has the Limit special rule. Note on your Warband Roster that the Limit is increased by 1. The increase will remain in place even if the model that has the Battlefield Title is removed from your Roster later during the campaign. You are encouraged to come up with a special title for the Weapon or Armour that you have gained access to."
     }
    ]
@@ -982,7 +982,7 @@
    "lore": "A Sniper Scope is a type of telescope mounted on a rifle or similar weapon. Some feature night-vision enhancements and superb, adjustable crystal lenses, while those crafted by the foundry-monastery of Saint Sebastian for Sniper Priests have an in\u0002built reliquary instead.",
    "rules": [
     {
-     "name": "Enhanced Accuracy",
+     "name": "Enhanced Accuracy (not simulated)",
      "text": "When this Glory Item is given to a model, you must choose 1 Ranged Weapon that the model already has and which has the word \"Rifle\" as part of its name. That Weapon gains the IGNORE LONG RANGE Keyword. A Sniper Scope cannot be reallocated during the Quartermaster Step."
     }
    ]
@@ -992,7 +992,7 @@
    "lore": "Field Hospitals have saved many warriors in the immediate aftermath of a bloody battle. Though simpler than the mighty hospices of New Antioch, Athens or New Damascus, they are still highly sought-after by successful warband leaders.",
    "rules": [
     {
-     "name": "Battlefield Surgery",
+     "name": "Battlefield Surgery (not simulated)",
      "text": "A Field Hospital cannot be allocated to a model, but is added to your Arsenal. If your Warband also includes a Combat Medic, a Jabirean Alchemist, or a Sister of Saint Cosmas, at the end of the Trauma Step in the Campaign Phase you can use a Field Hospital to treat 1 model from your Warband that has 1 or more Battle Scars. If you do so, roll 2D6. On a roll of 7+ you can remove 1 of the model's Battle Scars; on a roll of 3-6 nothing happens; on a roll of 2 the model receives 1 extra Battle Scar."
     }
    ]
@@ -1025,7 +1025,7 @@
      "text": "Change the Movement Characteristic of a model that has the Ducal Winged Armour to 10\"/Flying."
     },
     {
-     "name": "Steadfast",
+     "name": "Steadfast (not simulated)",
      "text": "When a model that has Ducal Winged Armour suffers a Down result on the Injury table, it is treated as a Minor Hit result instead."
     }
    ]
@@ -1037,7 +1037,7 @@
    "lore": "A famed standard, army's battle banner, or regimental colour. It may also be the flag of one of the many free companies or forces in the service of the Church. Warband leaders often possess their own battle banner adorned with the awards and ribbons their units have won, carried proudly by a trusted warrior.",
    "rules": [
     {
-     "name": "Rally to the Flag",
+     "name": "Rally to the Flag (not simulated)",
      "text": "If a model with a Great Banner of New Antioch is on the battlefield when you take a Morale Check (even if they are Down), you can choose for the Morale Check to be a Success or for your Warband to flee."
     }
    ]
@@ -1049,7 +1049,7 @@
    "lore": "This miraculous holy clockwork machine grants the ability to bring the dead back to life thanks to the grace of God and the research of the Holy Science Academies of New Antioch.",
    "rules": [
     {
-     "name": "Holy Machine",
+     "name": "Holy Machine (not simulated)",
      "text": "A Resurrection Engine is not allocated to a model (just add it to your Arsenal instead). Once during the campaign, you can use the Resurrection Engine to change the result rolled on the Trauma Table to a Full Recovery result. The Resurrection Engine is Consumed when it is used."
     }
    ]
@@ -1059,8 +1059,8 @@
    "lore": "Golem servitors, created by the rabbis of the Kabbalistic School of Prague to alleviate the constant strain on supplies, are equipped with sophisticated sensors and metal detectors. Slow, difficult to maintain and methodical, they are not well-suited for combat, but prove invaluable during lulls in battle as they uncover hidden caches of loot.",
    "rules": [
     {
-     "name": "Helpful Servitor",
-     "text": "A Salvage Golem is not allocated to a model (just add it to your Arsenal instead). At the end of each game, your Warband receives an extra D6x5 👑 for each Salvage Golem it has in its Arsenal."
+     "name": "Helpful Servitor (not simulated)",
+     "text": "A Salvage Golem is not allocated to a model (just add it to your Arsenal instead). At the end of each game, your Warband receives an extra D6x5 👑 for each Salvage Golem it has in its Arsenal. Campaign only."
     }
    ]
   },
@@ -1071,7 +1071,7 @@
    "lore": "The Engineering Corps of New Antioch are experts in the use of smokescreens to shield their Shock Troops from enemy fire.",
    "rules": [
     {
-     "name": "Swathed in Smoke",
+     "name": "Swathed in Smoke (not simulated)",
      "text": "At the start of a game, after deployment, if you have a model with a Smokescreen, you can say they will use it. If you do so, divide the battlefield into 4 equal quarters and say which one is swathed in smoke. Add -1 DICE to Ranged Attacks if the Line of Sight for the attack crosses any part of the quarter that is swathed in smoke."
     }
    ]
@@ -1094,7 +1094,7 @@
    "lore": "The proud nobles of the Court hunt the mighty creatures of the Path of the Beast for sport, much as a trophy hunter might slay a lion or a tiger for the sake of glory or vanity. The ferocious and malignant spirit of the fallen beast still lingers in its skin influencing its wearer to become ever more bestial in combat. The cloak bristles and moves on its own, seeping blood that covers its bearer.",
    "rules": [
     {
-     "name": "Spirit of the Beast",
+     "name": "Spirit of the Beast (not simulated)",
      "text": "Once per Turn, you can do one of the following things for a model that as a Bestial Skin Cloak. * Add +1 DICE to the roll for a Melee Attack made by the model. * Add +1 INJURY DICE to the roll for a Melee Attack made by the model. * Add +1 DICE to the Risky Success Roll when the model takes a Dash ACTION. A Hunter of the Left-Hand Path cannot cast the Oracle Beast Cloak Goetic Spell if it has a Bestial Skin Cloak."
     }
    ]
@@ -1107,7 +1107,7 @@
    "lore": "This heavy, cumbersome helmet always includes a gruesome mask. Crafted from the iron of Dis, it retains some of the searing heat of the Inferno, its touch causing skin to blister and peel. Due to its weight, it is almost impossible for its wearer to stand for long periods of time. Praetors and Sorcerers often force these dreadful devices onto their Wretched slaves.",
    "rules": [
     {
-     "name": "Gruesome Weight",
+     "name": "Gruesome Weight (not simulated)",
      "text": "When a model with a Cruel Helmet is deployed for the first time in a game, they are placed Down. In addition, if they are the target of an attack on the first Turn before they have been Activated, place 1 extra BLOOD MARKER next to them (even if the attack misses or the Injury Roll for it has No Effect)."
     }
    ]
@@ -1127,7 +1127,7 @@
    "lore": "It is written that the powers of evil wield the greatest influence over the material world. The most formidable servants of the Pit, can torment the very earth itself and bend it to do their bidding.",
    "rules": [
     {
-     "name": "Mark of the Pit",
+     "name": "Mark of the Pit (not simulated)",
      "text": "The model carries a mark such as a living tattoo or a rune painted or carved by the hand of its infernal patron. At the start of each game, after both sides have deployed, if a friendly model with the Lordship of This World is on the battlefield you can pick 1 terrain piece that measures up to 8\" by 8\" and does not have any models from your Warband on it. You can move the terrain piece 6\" in any direction, but it must finish wholly upon the battlefield, more than 1\" from any other terrain pieces, and not on top of any of the models from your Warband. Any enemy models that are on the terrain piece are moved with it. Enemy models that the terrain piece is moved on top of are removed from the battlefield and then immediately redeployed by your opponent anywhere they desire within their deployment zone."
     }
    ]
@@ -1137,7 +1137,7 @@
    "lore": "Said to be a sliver of one of the thirty pieces of silver that Judas Iscariot accepted in return for betraying the Redeemer, there can be no talisman more potent to the servants of Hell.",
    "rules": [
     {
-     "name": "Luck of the Devil",
+     "name": "Luck of the Devil (not simulated)",
      "text": "At the start of each game, before deployment, if you have a model with a Piece of Silver in your Warband, take 3 D6, set them to 6, and put them aside. During the game, unless you are making an Injury Roll or a Bloodbath Roll, you can replace a D6 that you are about to roll with one of the dice you put aside. It is not rolled and is always treated as having rolled a 6 (roll any other dice normally). You can only use one of the dice you set aside per roll. If the model with the Piece of Silver is taken Out of Action, any of the dice you set aside that remain are discarded and cannot be used."
     }
    ]
@@ -1149,7 +1149,7 @@
    "lore": "",
    "rules": [
     {
-     "name": "Regimental Kaşik",
+     "name": "Regimental Kaşik (not simulated)",
      "text": "Do not count friendly Janissaries that are Out of Action in the Morale Phase. Counts as a Musical Instrument for the Mehterân ability."
     }
    ]
@@ -1174,7 +1174,7 @@
    "lore": "A great many animals serve in the trenches alongside the soldiers. Wardogs are by far the most common, but tame ocelots, barbary apes, small bears, and other unusual pets abound, while the forces of Hell keep hellhounds and other Infernal beasts as pets.",
    "rules": [
     {
-     "name": "Trench Companion (1.1)",
+     "name": "Trench Companion (1.1) (not simulated)",
      "text": "Renamed from Trench Dog. If a Trench Companion forms a Fireteam with a model, the Fireteam cannot be disbanded."
     }
    ]
@@ -1227,7 +1227,7 @@
    "lore": "",
    "rules": [
     {
-     "name": "Glorious Advance",
+     "name": "Glorious Advance (not simulated)",
      "text": "If a friendly DEMONIC model within 3\" of a model with these is hit by a Ranged Attack with BLAST (direct hit or otherwise), roll 1D6 and move the target that many inches in a direction of your choice to a point it has Line of Sight to; if that is impossible treat the attack as a miss and determine again who is hit."
     }
    ]
@@ -1315,12 +1315,12 @@
    "lore": "",
    "rules": [
     {
-     "name": "Of the Field",
-     "text": "Double the Experience Points the model gains."
+     "name": "Of the Field (not simulated)",
+     "text": "Double the Experience Points the model gains. Campaign only."
     },
     {
-     "name": "Mnemoharvest",
-     "text": "After a Trauma roll for a model with at least 1 Skill you may treat it as Full Recovery; if you do, remove 1 Skill of the model."
+     "name": "Mnemoharvest (not simulated)",
+     "text": "After a Trauma roll for a model with at least 1 Skill you may treat it as Full Recovery; if you do, remove 1 Skill of the model. Campaign only."
     }
    ]
   },
@@ -2163,7 +2163,7 @@
    "lore": "The Anchorite has been anointed with holy chrism, the oil made of pure myrrh, the ash from burnt icons and fifty-six other sacred ingredients.",
    "rules": [
     {
-     "name": "Manifold Blessings (campaign)",
+     "name": "Manifold Blessings (campaign) (not simulated)",
      "text": "A Hallowed Anchorite Shrine does not have the UNPROMOTABLE Keyword and can be promoted to ELITE status in the Promotions & Experience Step of the Campaign Phase."
     }
    ]
