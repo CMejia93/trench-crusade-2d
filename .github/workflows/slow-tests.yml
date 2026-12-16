@@ -53,7 +53,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
       - name: Slow engine tests
-        run: ./gradlew :engine:testSlow --continue -PtestForks=2 -PslowShard=${{ matrix.shard }}/4
+        run: ./gradlew :engine:testSlow --continue -PtestForks=4 -PslowShard=${{ matrix.shard }}/4
       - name: Summary
         if: ${{ !cancelled() }}
         run: |

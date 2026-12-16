@@ -1,29 +1,30 @@
 # BUILD-16: which of the 4 "Slow tests" shards runs each slow class. One line per class: SimpleClassName shardIndex (0-based).
 # A class not listed here goes to abs(simpleName.hashCode()) % 4, so a new slow test is never dropped; it runs unbalanced until this list is refreshed
-# (SlowShardsTest in the quick suite fails when a slow class is missing). Timings: local `testSlow` run on 2026-12-15, 4 forks, class seconds summed.
-# Expected local seconds per shard were about 740 each; the first CI run (2026-12-15) took 37, 36, 15 and 25 minutes for shards 0 to 3, so TerrainTest moved 0 to 2 and HumanMoveStressTest 1 to 3.
-AntiochTest 0
+# (SlowShardsTest in the quick suite fails when a slow class is missing). Timings: local `testSlow` run on 2026-12-16 (after TEST-11), 4 forks, class seconds summed.
+# BUILD-17: "Slow tests" runs 4 forks, so a shard takes about its longest class or a quarter of its sum. BuilderOptionsTest (about 630 s) is the longest, so
+# shard 0 holds it and little else; shards 1 to 3 share the rest evenly. The four Court synergy parts are on different shards.
+BuilderOptionsTest 0
+TemplateSynergyCTest 0
 CourtSinTest 0
-SkirmisherPromptTest 0
-TemplateSynergyTest 0
-TerrainTest 2
-HumanMoveStressTest 3
-MapPickerTest 1
-MovementCostOracleTest 1
-SessionTimingTest 1
-TemplateSynergyBTest 1
-BloodTest 2
-BuilderOptionsTest 2
-FullGameStressTest 2
-MarkerRemovalTest 2
-PlacementScanTest 2
-QuickMatchTest 2
-BareTest 3
-CourtTest 3
-OffTurnActionTest 3
-ScenarioTest 3
-SimTest 3
-SkirmisherTest 3
-TemplateSynergyCTest 2
-TemplateSynergyDTest 1
+MarkerRemovalTest 0
+SessionTimingTest 0
+ScenarioTest 1
 EngineEsSmokeTest 1
+TemplateSynergyBTest 1
+HumanMoveStressTest 1
+SkirmisherPromptTest 1
+MapPickerTest 1
+TerrainTest 2
+MovementCostOracleTest 2
+BareTest 2
+TemplateSynergyTest 2
+BloodTest 2
+QuickMatchTest 2
+PlacementScanTest 2
+OffTurnActionTest 3
+FullGameStressTest 3
+SimTest 3
+TemplateSynergyDTest 3
+CourtTest 3
+AntiochTest 3
+SkirmisherTest 3
