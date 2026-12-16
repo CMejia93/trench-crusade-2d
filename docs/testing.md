@@ -6,7 +6,7 @@
 | `./gradlew :engine:testAll` | all 1,157 tests, the slow ones included | longest; before a commit the slow classes below are enough |
 | `./gradlew :engine:test --tests '*EnvyTest'` | one class | seconds |
 
-Use one class while building a feature, and before a commit `test` plus the slow classes: `./gradlew :engine:testAll --tests '*CourtSinTest' --tests '*.SimTest' --tests '*CourtTest' --tests '*AntiochTest' --tests '*FullGameStressTest' --tests '*ScenarioTest'` (107 tests, 15 of them tagged `slow`; about 7-8 minutes).
+Use one class while building a feature (or `python tools/quicktest.py --run`), and before a commit `test` plus the slow classes listed in `CLAUDE.md` ("Commands"; about 7-8 minutes). That list is the one to follow; the rule is in `docs/05-code-conventions.md` ("Essentials", Tests).
 
 ## What is slow, and why
 The 17 tests tagged `@Tag("slow")` play whole simulated games (hundreds of them, over every model, scenario and table) and check invariants. They find crashes and broken invariants in random play rather than a rule going wrong, so they are not needed after every edit. Tag a new test `slow` when it plays more than a handful of whole games.
