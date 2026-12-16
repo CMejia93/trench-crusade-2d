@@ -34,7 +34,7 @@ python tools/quicktest.py --run               # the tests for what changed, whil
 node tools/test_engine_js.cjs                 # check web/engine.js against the shared Kotlin fixtures
 ```
 
-- Gradle 8.14.3 / Kotlin 2.2.20 need JDK 17-24 (JDK 25 fails immediately). Never run two Gradle builds at once; send output to a file and read results with `testsum.py`, not the console.
+- Gradle 8.14.3 / Kotlin 2.2.20 need JDK 17-24 (JDK 25 fails immediately). Never run two Gradle builds at once; on the PC run tests in a visible PowerShell window with the output in `build\test-run.log` (rule in `docs/05-code-conventions.md`) and read results with `testsum.py`, not the console.
 - Run the app compile only when `app/` changed or an engine API it calls changed; for data/engine-only work the engine tests are the check.
 - `check.bat` / `check-watch.bat` are a fixed-command watcher used by remote agents (request file `check-request.txt`). Never edit them to run other commands.
 - Before a commit: quick suite plus the slow classes (`:engine:testAll --tests '*CourtSinTest' --tests '*.SimTest' --tests '*CourtTest' --tests '*AntiochTest' --tests '*FullGameStressTest' --tests '*ScenarioTest' --tests '*HumanMoveStressTest' --tests '*BareTest' --tests '*SkirmisherTest' --tests '*MapPickerTest' --tests '*BloodTest' --tests '*SkirmisherPromptTest' --tests '*QuickMatchTest' --tests '*EngineEsSmokeTest'`; the last eight classes mix a quick sample and a slow full set, TEST-4).

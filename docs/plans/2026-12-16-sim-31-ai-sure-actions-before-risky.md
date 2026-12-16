@@ -21,7 +21,7 @@ Every Risky option pays an **opportunity cost**: `(1 - pOk) * forfeit`, where `f
 ## Tests
 The unit test above (`AiSureFirstTest` or a new case in `CourtSpellAiTest`); `QuickMatchTest`, `SimTest`, `FullGameStressTest` and the slow classes before delivering.
 
-Commits: `SIM: SIM-31 the AI weighs what a failed Risky roll throws away` (and `Docs: SIM-31 measurements` if the gate stops it).
+Commits: `SIM: SIM-31 the AI weighs what a failed Risky roll throws away` (and `DOCS: SIM-31 measurements` if the gate stops it).
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |

@@ -16,7 +16,7 @@ An answer worth keeping goes in `docs/plans/<yyyy-mm-dd>-<topic>.md`, starting w
 
 ## Planning findings (Christian, 2026-12-14; placement 2026-12-16)
 Planning always happens in the Team account's claude.ai project, started from a T block (T1, T3) of `docs/04-starter-prompts.md`, read from the local repo. Turning findings from 06 into plans is one step, in one commit:
-1. Write each plan in `docs/plans/<yyyy-mm-dd>-<id>-<topic>.md`, under the item's ID, starting with the commit it was written against, its size estimate and its model tag (the "Model" rule in 03's header), and ending with an empty Execution log (format in 01):
+1. Write each plan in `docs/plans/<yyyy-mm-dd>-<id>-<topic>.md`, under the item's ID, starting with the commit it was written against, its size estimate and its model tag (01, "IDs and tags"), and ending with an empty Execution log (format in 01):
    ```
    ## Execution log
    | Session | Start | End | Duration | Commits | Result |

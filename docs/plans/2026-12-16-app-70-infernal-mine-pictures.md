@@ -22,7 +22,7 @@ Infernal Mine (Naval Raiders p.34): after rolling for scatter, the Sea Hag's Inf
 ## Tests
 Engine: new `InfernalMineMotionTest` (Naval Raiders p.34): a detonation that catches two models emits exactly one `burstOnly` strike at the marker and two `reactOnly` strikes; one that catches no one still emits the burst; a point shot and a scattered blast left as a mine emit a strike with result `"MINE"` whose `goesOff` is false, and no victim strikes. `ProjectilesTest`: `burstOnly` has no flight; `"MINE"` has a flight and no burst. App compile and app tests. Quick suite before delivering; the slow classes only if `GameAttacks.kt` changed beyond the motion lines.
 
-Commit: `UI: APP-70 Infernal Mine: one burst at the marker, no blast when left as a mine`.
+Commit: `APP: APP-70 Infernal Mine: one burst at the marker, no blast when left as a mine`.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |

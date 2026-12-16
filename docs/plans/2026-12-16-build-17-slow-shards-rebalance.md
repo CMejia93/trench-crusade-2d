@@ -23,7 +23,7 @@ The repo is public, so the runners are 4 vCPU / 16 GB and free, but `.github/wor
 ## Tests
 `SlowShardsTest` (quick suite) and the run itself.
 
-Commit: `Build: BUILD-17 slow shards re-balanced, 4 test forks in Slow tests`.
+Commit: `BUILD: BUILD-17 slow shards re-balanced, 4 test forks in Slow tests`.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
