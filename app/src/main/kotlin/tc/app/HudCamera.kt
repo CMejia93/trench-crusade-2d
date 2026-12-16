@@ -11,16 +11,21 @@ import androidx.compose.ui.unit.dp
 
 /**
  * APP-48 (docs/plans/2026-12-13-app-48-hud-camera-controls.md): where the tactical HUD puts its pieces, so the camera controls, the roster rail
- * and the target card never meet. The ☰ / turn row sits at the top left (6 dp in, 28 dp high); the camera bar right under it; the right edge
- * holds only the roster rail (from [RAIL_TOP] down) and, when an attack is armed, the target card ([CARD_BOTTOM] up from the bottom).
+ * and the target card never meet. The ☰ / turn row sits at the top left (6 dp in, 28 dp high); the camera bar at the top right, under
+ * that row's height (APP-77); the bottom right holds the roster rail while you pick a model (APP-76) or, when an attack is armed, the target
+ * card ([CARD_BOTTOM] up from the bottom).
  */
 internal object HudLayout {
     /** Top of the camera bar: under the ☰ row (6 dp padding + 28 dp buttons + 6 dp gap). */
     val CAMERA_TOP: Dp = 40.dp
-    /** Room the camera bar takes from the left edge (two rows of four 30 dp buttons, 6 dp apart, plus its 6 dp margin); in portrait the ☰ row (☰ and the 🎲 turn chip) must also end before it (APP-52). */
+    /** Room the camera bar takes from the right edge (two rows of four 30 dp buttons, 6 dp apart, plus its 6 dp margin); in portrait the ☰ row (☰ and the 🎲 turn chip) must also end before it (APP-52). */
     val CAMERA_WIDTH: Dp = 176.dp
-    /** Top of the roster rail on the right edge. */
-    val RAIL_TOP: Dp = 46.dp
+    /** The camera bar's height: two rows of 28 dp buttons, 6 dp apart. */
+    val CAMERA_HEIGHT: Dp = 62.dp
+    /** Under the ☰ row: where the roll strip's top spots start. */
+    val TOP_CLEAR: Dp = 46.dp
+    /** APP-76: the room the rail leaves at the bottom in portrait while the Activate button shows. */
+    val ACTIVATE_CLEAR: Dp = 58.dp
     /** Room the roster rail takes from the right edge (30 dp tokens with their ring and padding, plus its 6 dp margin), with a little air. */
     val RAIL_WIDTH: Dp = 56.dp
     /** APP-53: the model sheet's width in landscape, and the share of the screen height its bottom sheet may take in portrait. */
@@ -35,8 +40,8 @@ internal object HudLayout {
     /** Share of the height under the top row that the drawer takes in portrait (`GameScreen`'s drawer `fillMaxHeight`). */
     const val DRAWER_PORTRAIT = 0.55f
     /**
-     * APP-49: the bands the HUD covers, kept out of the camera's framing: the top (☰ row, camera bar, calculation bars), the bottom (action bar)
-     * and the right edge (roster rail), in dp.
+     * APP-49: the bands the HUD covers, kept out of the camera's framing: the top (☰ row, camera bar, calculation bars) and the bottom
+     * (action bar), in dp. The roster rail only takes a corner (APP-76), so no side band.
      */
     const val INSET_TOP = 110.0
     const val INSET_BOTTOM = 70.0
@@ -47,28 +52,19 @@ internal object HudLayout {
     const val PROMPT_PORTRAIT = 0.4f
     val PROMPT_FOOTER: Dp = 210.dp
     fun promptHeight(wide: Boolean, screenHeight: Dp): Dp = screenHeight * (if (wide) PROMPT_WIDE else PROMPT_PORTRAIT)
-    const val INSET_RIGHT = 50.0
     /** The roll strip's width, and the full roll card's when the strip is tapped (APP-49). */
     val STRIP_WIDTH: Dp = 220.dp
     val CARD_WIDTH: Dp = 260.dp
     /** Room kept round the acting models' points on screen (a standee or token is about this wide), dp. */
     const val FOCUS_PAD = 24.0
 
-    /**
-     * The roster rail's tallest size: from [RAIL_TOP] to 6 dp above the target card when it shows ([cardHeight] non-null), else to [clear]
-     * above the bottom edge (6 dp, or the prompt sheet or a wrapped action bar, APP-28). Never less than one token.
-     */
-    fun railMaxHeight(screenHeight: Dp, cardHeight: Dp?, clear: Dp = 6.dp): Dp {
-        val bottom = if (cardHeight != null) cardHeight + CARD_BOTTOM + 6.dp else clear
-        return (screenHeight - RAIL_TOP - bottom).coerceAtLeast(40.dp)
-    }
+    /** The roster rail's tallest size (APP-76): it grows up from [clear] above the bottom edge to 6 dp under the camera bar. Never less than one token. */
+    fun railMaxHeight(screenHeight: Dp, clear: Dp = 6.dp): Dp = (screenHeight - CAMERA_TOP - CAMERA_HEIGHT - 6.dp - clear).coerceAtLeast(40.dp)
 
-    /** The camera bar's top-left corner: under the ☰ row, or beside (landscape) or under (portrait) the open drawer. */
-    fun cameraOffset(drawer: Boolean, wide: Boolean, screenHeight: Dp, drawerWidth: Dp): Pair<Dp, Dp> = when {
-        !drawer -> 6.dp to CAMERA_TOP
-        wide -> drawerWidth + 6.dp to CAMERA_TOP
-        else -> 6.dp to (CAMERA_TOP + (screenHeight - CAMERA_TOP) * DRAWER_PORTRAIT + 6.dp)
-    }
+    /** The camera bar's offset from the top right corner (APP-77): under the ☰ row's height, or under the open drawer in portrait. */
+    fun cameraOffset(drawer: Boolean, wide: Boolean, screenHeight: Dp): Pair<Dp, Dp> =
+        if (!drawer || wide) 6.dp to CAMERA_TOP
+        else 6.dp to (CAMERA_TOP + (screenHeight - CAMERA_TOP) * DRAWER_PORTRAIT + 6.dp)
 }
 
 /**
@@ -80,7 +76,7 @@ internal class FocusCtl {
 }
 
 /**
- * APP-48: the tactical HUD's camera controls in one block at the upper left: row 1 the 2D/3D switch and, in 3D, ⟲ · compass · ⟳; row 2
+ * APP-48: the tactical HUD's camera controls in one block at the upper right: row 1 the 2D/3D switch and, in 3D, ⟲ · compass · ⟳; row 2
  * − · + · ⤢ · ? (the ground legend). In the Eye view (APP-13) only ⤢ shows, which goes back to the table camera.
  * [switch] and [compass] are the buttons `GameScreen` already draws (lock ring, turning arrow).
  */

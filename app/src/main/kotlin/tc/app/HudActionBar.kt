@@ -86,31 +86,19 @@ internal fun HudActionBar(
     else Row(frame.horizontalScroll(rememberScrollState()).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { buttons() }
 }
 
-/**
- * APP-28 H5: the roster rail, your models as small tokens down the right edge of the map (acted ones dimmed, Down ones greyed, no marker
- * counts: status lives in the unit panel). While you pick a unit to activate, the ones you can pick are ringed green; a tap previews one
- * (ringed gold), as a tap on the map does, and the Activate button activates it, so a stray tap never activates.
- */
+/** APP-76: the models you can activate, as tokens in a column; a tap previews one, a long press opens its sheet. */
 @Composable
-internal fun HudRosterRail(
-    view: ViewState, pickable: Set<Int>, previewId: Int?, onTap: (Int) -> Unit, modifier: Modifier = Modifier,
-    /** APP-53: the toggle at the top (yours / the opponent's models) and a long press on a token, which open a model sheet. */
-    enemy: Boolean = false, onToggle: (() -> Unit)? = null, onLong: ((Int) -> Unit)? = null,
-) {
-    val mine = view.models.filter { it.mine != enemy && it.alive && it.pos.x >= 0 }
-    if (mine.isEmpty() && !enemy) return
+internal fun HudRosterRail(view: ViewState, pickable: Set<Int>, previewId: Int?, onTap: (Int) -> Unit, modifier: Modifier = Modifier, onLong: ((Int) -> Unit)? = null) {
+    val mine = view.models.filter { it.id in pickable && it.alive && it.pos.x >= 0 }
+    if (mine.isEmpty()) return
     val shape = RoundedCornerShape(6.dp)
     androidx.compose.foundation.layout.Column(
         modifier.clip(shape).background(P.iron.copy(alpha = 0.85f), shape).border(1.dp, P.hair, shape)
             .verticalScroll(rememberScrollState()).padding(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (onToggle != null) Box(
-            Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, if (enemy) P.crimson else P.blue, androidx.compose.foundation.shape.CircleShape).clickable(onClick = onToggle),
-            contentAlignment = Alignment.Center,
-        ) { Text(if (enemy) "☠" else "⚑", color = if (enemy) P.crimson else P.blue, fontSize = 15.sp) }
         for (m in mine) {
-            val ring = when { m.id == previewId -> P.gold; m.id in pickable -> P.moss; else -> Color.Transparent }
+            val ring = if (m.id == previewId) P.gold else Color.Transparent
             Box(
                 Modifier.clip(androidx.compose.foundation.shape.CircleShape).border(2.dp, ring, androidx.compose.foundation.shape.CircleShape)
                     .pointerInput(m.id, onLong != null) { detectTapGestures(onTap = { onTap(m.id) }, onLongPress = { onLong?.invoke(m.id) }) }.padding(2.dp),

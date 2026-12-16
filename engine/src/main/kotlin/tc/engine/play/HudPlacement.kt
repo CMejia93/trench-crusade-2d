@@ -21,7 +21,7 @@ data class ScreenRect(val left: Double, val top: Double, val right: Double, val 
 }
 
 /** Where the roll strip can go, in the order they are tried (APP-49). */
-enum class RollSpot { BOTTOM_CENTRE, TOP_CENTRE, BOTTOM_LEFT, TOP_RIGHT }
+enum class RollSpot { BOTTOM_CENTRE, TOP_CENTRE, BOTTOM_LEFT, TOP_LEFT }
 
 /** The spot picked and the strip's rectangle there. */
 data class RollAnchor(val spot: RollSpot, val rect: ScreenRect)
@@ -37,13 +37,13 @@ object HudPlacement {
     /**
      * The strip's spot on a [screenW] x [screenH] screen, for a strip of [cardW] x [cardH]:
      * the bottom centre (its bottom at [bottomY], above the action bar), the top centre (its top at [topY], under the calculation bars),
-     * the bottom left, then the top right (its right edge at [rightX], left of the roster rail). The first whose rectangle misses [focus]
+     * the bottom left, then the top left (under the ☰ row; APP-77 put the camera bar at the top right). The first whose rectangle misses [focus]
      * (the acting models on screen, null when not known) and every one of [reserved] (☰ row and camera bar, rail, target card, action bar...)
      * wins; when none does, the one with the least overlap, the focus counted double (covering the models is worse than covering a button).
      */
     fun rollAnchor(
         screenW: Double, screenH: Double, cardW: Double, cardH: Double, focus: ScreenRect?, reserved: List<ScreenRect>,
-        topY: Double, bottomY: Double = screenH - GAP, rightX: Double = screenW - GAP,
+        topY: Double, bottomY: Double = screenH - GAP,
     ): RollAnchor {
         val w = minOf(cardW, screenW - 2 * GAP)
         val cx = (screenW - w) / 2
@@ -52,7 +52,7 @@ object HudPlacement {
             RollAnchor(RollSpot.BOTTOM_CENTRE, ScreenRect(cx, bottomTop, cx + w, bottomTop + cardH)),
             RollAnchor(RollSpot.TOP_CENTRE, ScreenRect(cx, topY, cx + w, topY + cardH)),
             RollAnchor(RollSpot.BOTTOM_LEFT, ScreenRect(GAP, bottomTop, GAP + w, bottomTop + cardH)),
-            RollAnchor(RollSpot.TOP_RIGHT, ScreenRect(rightX - w, topY, rightX, topY + cardH)),
+            RollAnchor(RollSpot.TOP_LEFT, ScreenRect(GAP, topY, GAP + w, topY + cardH)),
         )
         val others = reserved.filterNot { it.isEmpty }
         fun cost(r: ScreenRect): Double = (focus?.let { 2 * r.overlap(it) } ?: 0.0) + others.sumOf { r.overlap(it) } +

@@ -129,7 +129,6 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val hudRects = remember { HudRects() }        // APP-49: where the HUD pieces are
     var drawer by remember { mutableStateOf(false) }
     var sheetId by remember { mutableStateOf<Int?>(null) }       // APP-53: the model whose sheet is open (long-press, rail, ⓘ)
-    var railEnemy by remember { mutableStateOf(false) }          // APP-53: the rail shows the opponent's models
     var historyOpen by remember { mutableStateOf(false) }        // APP-52: the roll history sheet (🎲), all rolls of the match
     var historyModel by remember { mutableStateOf<Int?>(null) }  // APP-52: the model it is filtered on when opened from a model's sheet
     // APP-28 H3: on your Activation's choices the action bar takes the panel's place, so the drawer stays shut until a list is asked for
@@ -335,7 +334,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 // A tap previews a unit (its reach and targets); the Activate button on its card activates it.
                 val m = tapped(v.models.filter { mv -> cur.candidates.any { it.id == mv.id } }, p, id)?.let { mv -> cur.candidates.first { it.id == mv.id } }
                 val pv = preview
+                // APP-76: a tap on an enemy, or on a model of yours that cannot activate, opens its sheet
+                val other = if (m == null && hudLayout) tapped(v.models.filter { it.alive }, p, id) else null
                 when {
+                    other != null -> sheetId = other.id
                     m == null && pv != null && (p in pv.moveCells || p in pv.dashCells) -> {
                         // a highlighted cell of the previewed unit: activate it and open that move for confirmation
                         val mover = cur.candidates.firstOrNull { it.id == pv.modelId }
@@ -454,7 +456,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val promptShown = hudLayout && promptOpen && !drawer && prompt.inSheet()
         val promptH = HudLayout.promptHeight(wide, screenH)
         val barRoom = if (wide) HudLayout.INSET_BOTTOM else HudLayout.INSET_BOTTOM_PORTRAIT
-        val hudInsets = if (hudLayout) tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), 0.0, HudLayout.INSET_TOP, HudLayout.INSET_RIGHT, if (promptShown) promptH.value + 6.0 else barRoom)
+        val hudInsets = if (hudLayout) tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), 0.0, HudLayout.INSET_TOP, 0.0, if (promptShown) promptH.value + 6.0 else barRoom)
             else tc.engine.play.ViewInsets.NONE
         // The map is limited by the screen height, so the side panels can take the spare width: menu (with the log as a tab) left, dice results right.
         val leftWidth = (maxWidth * 0.21f).coerceIn(224.dp, 272.dp)
@@ -546,10 +548,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     }
                 }
                 // APP-48: on a narrow (portrait) screen the HUD's calculation bars start right of the camera bar, so they never run under it
-                // (and, APP-49, end left of the roster rail)
+                // (APP-77: end left of it, now at the upper right)
                 val narrowHud = hudLayout && screenW < HudLayout.NARROW
-                val calcStart = if (narrowHud) HudLayout.CAMERA_WIDTH else 0.dp
-                val calcEnd = if (narrowHud) HudLayout.RAIL_WIDTH else 0.dp
+                val calcStart = if (narrowHud) HudLayout.RAIL_WIDTH else 0.dp
+                val calcEnd = if (narrowHud) HudLayout.CAMERA_WIDTH else 0.dp
                 Column(Modifier.align(Alignment.TopCenter).padding(top = 4.dp, start = calcStart, end = calcEnd).hudRect("hud-calc", hudRects, density), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     endNote?.let { n -> EndToast(n, { skipPause() }) }
                     armedOption?.let { o ->
@@ -682,15 +684,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     modifier = Modifier.align(Alignment.BottomEnd).padding(start = 6.dp, end = 6.dp, bottom = HudLayout.CARD_BOTTOM).let { if (wide) it.width(260.dp) else it.fillMaxWidth() }.hudRect("hud-card", hudRects, density)
                         .onGloballyPositioned { c -> cardH = with(density) { c.size.height.toDp() } })
             }
-            // APP-28 H5: your models down the right edge; a tap previews one (as a tap on the map does); activating is the Activate button
-            if (!drawer && prompt !is Prompt.Watching) {
-                val pickable = (prompt as? Prompt.PickModel)?.candidates?.map { it.id }?.toSet() ?: emptySet()
-                // APP-48: the rail runs from under the top row down to the target card (measured) or the bottom edge, so it never meets either
-                val railMax = HudLayout.railMaxHeight(screenH, if (cardShown) cardH ?: HudLayout.CARD_GUESS else null,
-                    clear = if (promptShown) promptH + 12.dp else if (wide) 6.dp else barRoom.dp)
-                HudRosterRail(view, pickable, previewId, onTap = { id -> if (railEnemy) sheetId = id else previewId = id },
-                    enemy = railEnemy, onToggle = { railEnemy = !railEnemy }, onLong = { id -> sheetId = id },
-                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = HudLayout.RAIL_TOP).heightIn(max = railMax).hudRect("hud-rail", hudRects, density))
+            // APP-76: while you pick a model, the ones you can activate, at the bottom right, growing upward; a tap previews one (as a tap on the map
+            // does), activating is the Activate button. In portrait a model sheet takes the bottom of the screen, so the rail waits.
+            val railShown = prompt is Prompt.PickModel && !drawer && (wide || sheetId == null)
+            val activateShown = prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }
+            if (railShown) {
+                val clear = if (!wide && activateShown) HudLayout.ACTIVATE_CLEAR else 6.dp
+                HudRosterRail(view, (prompt as Prompt.PickModel).candidates.map { it.id }.toSet(), previewId, onTap = { id -> previewId = id }, onLong = { id -> sheetId = id },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = clear).heightIn(max = HudLayout.railMaxHeight(screenH, clear)).hudRect("hud-rail", hudRects, density))
             }
             if (prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }) {
                 val cand = prompt.candidates.first { it.id == previewId }
@@ -714,27 +715,26 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     body = { ActionBody(s, prompt, view, selected, { selected = it }, dashOn(prompt), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it }, preview, sinPick, { sinPick = it }) },
                     footer = { Footer(s, prompt, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId) })
             }
-            // APP-53: a model's sheet, a panel on the right (left of the rail) in landscape and a bottom sheet in portrait; ✕ closes it
+            // APP-53: a model's sheet, at the right edge under the camera bar (left of the rail when it shows) in landscape, a bottom sheet in portrait
             sheetId?.let { id ->
-                val sheetMod = if (wide) Modifier.align(Alignment.TopEnd).padding(end = HudLayout.RAIL_WIDTH + 4.dp, top = HudLayout.RAIL_TOP, bottom = 6.dp).width(HudLayout.SHEET_WIDTH).heightIn(max = screenH - HudLayout.RAIL_TOP - 6.dp)
+                val sheetTop = HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT + 6.dp
+                val sheetMod = if (wide) Modifier.align(Alignment.TopEnd).padding(end = if (railShown) HudLayout.RAIL_WIDTH + 4.dp else 6.dp, top = sheetTop, bottom = 6.dp).width(HudLayout.SHEET_WIDTH).heightIn(max = screenH - sheetTop - 6.dp)
                     else Modifier.align(Alignment.BottomCenter).padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = screenH * HudLayout.SHEET_PORTRAIT)
                 ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density), onAllRolls = { historyModel = id; historyOpen = true })
             }
             if (drawer) side(Modifier.align(Alignment.TopStart).padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else HudLayout.DRAWER_PORTRAIT).background(P.bg.copy(alpha = 0.97f)))
-            // APP-48: every camera control in one block at the upper left, under the ☰ row; beside (or under) the drawer when it is open,
+            // APP-48, APP-77: every camera control in one block at the upper right; under the drawer when it is open in portrait,
             // so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
-            val (camX, camY) = HudLayout.cameraOffset(drawer, wide, screenH, leftWidth)
+            val (camX, camY) = HudLayout.cameraOffset(drawer, wide, screenH)
             HudCameraBar(
                 hd = hd, eye = hd && eyeCam != null && pointAim != null && prompt is Prompt.PickAction, legend = legend,
                 switch = { ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play) { if (acting) pendingSwitch = !pendingSwitch else hd = !hd } },
                 compass = { Compass(cam.yawDeg) { cam.send("home") } },
                 onCam = { cam.send(it) }, onLegend = { legend = !legend }, onEyeBack = { eyeCam = null },
-                modifier = Modifier.align(Alignment.TopStart).padding(start = camX, top = camY).hudRect("hud-camera", hudRects, density),
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = camX, top = camY).hudRect("hud-camera", hudRects, density),
             )
             // APP-49: the newest roll as a compact strip, placed where neither the models taking part nor the other HUD pieces are
-            val railShown = !drawer && prompt !is Prompt.Watching
             val barShown = bar && armedOpt == null
-            val activateShown = prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }
             HudRolls(view, screenW, screenH, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, place = { e, h ->
                 val w = screenW.value.toDouble(); val hh = screenH.value.toDouble()
                 val pts = focusCtl.project?.invoke(listOfNotNull(e.actorId, e.targetId).distinct()).orEmpty()
@@ -744,8 +744,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     r["hud-actionbar"]?.takeIf { barShown }, r["hud-activate"]?.takeIf { activateShown }, r["hud-prompt"]?.takeIf { promptShown })
                 val calcBottom = r["hud-calc"]?.takeIf { !it.isEmpty }?.bottom ?: 0.0
                 tc.engine.play.HudPlacement.rollAnchor(w, hh, HudLayout.STRIP_WIDTH.value.toDouble(), h, tc.engine.play.ScreenRect.around(pts, HudLayout.FOCUS_PAD), reserved,
-                    topY = maxOf(HudLayout.RAIL_TOP.value.toDouble(), calcBottom + 6), bottomY = hh - (if (promptShown) promptH.value + 12.0 else if (barShown) barRoom else 6.0),
-                    rightX = minOf(r["hud-rail"]?.takeIf { railShown }?.left ?: w, r["hud-sheet"]?.takeIf { sheetId != null && wide }?.left ?: w) - 6)
+                    topY = maxOf(HudLayout.TOP_CLEAR.value.toDouble(), calcBottom + 6), bottomY = hh - (if (promptShown) promptH.value + 12.0 else if (barShown) barRoom else 6.0))
             })
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())
