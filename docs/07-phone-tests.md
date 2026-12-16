@@ -18,7 +18,7 @@ The 72 per-feature tests this file held until 2026-12-14 are in git history (`gi
 **For agents (rule since 2026-12-14).** Agents never run these. When your work changes something a player sees:
 - If it is part of the core flow (lobby, deployment, moving, attacking, the dice, the AI turn, the Builder basics), add or adjust **one line** in the smoke check, in the place it belongs. Keep A at about 25 steps: replace a line rather than add one where you can.
 - Add a **B test** only for touch gestures, frame rate, layout on a small or portrait screen, or numbers your plan needs from the phone: ID, `[PHONE]`, the commit, numbered steps with **Expect**.
-- Make a 03 item wait on a B test (**Gate**) only when the plan needs information that only the phone can give, or the next step removes a fallback (such as deleting the Classic layout).
+- Make a 03 item wait on a B test (**Gate**, written "🔒 waits for phone check X") only when the plan needs information that only the phone can give, or the next step removes a fallback (such as deleting the Classic layout). The code account tags such a wait `(code, date)` for the Team account to review (01, "⛓ Locks and 🔒 waits").
 - Otherwise no phone test: unit tests cover the logic. Never put phone checks in 03 or 06.
 
 ---

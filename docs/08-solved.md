@@ -7,7 +7,7 @@
 
 The four times come from the `## Execution log` at the end of the plan (01-conventions.md, "Execution log in every plan"); entries before 2026-12-14 have none. An item done only in part stays in 03 with "Done: ... Left: ..." on its line; it comes here only when nothing in its plan is left. If a plan covers several items, each gets its own entry and the plan gets one Outcome section naming them all. Bug fixes done outside a plan still go to `docs/fixed-bugs.md` only.
 
-**Format.** `- **ID** [TAG] (done YYYY-MM-DD; commits; started <timestamp>, resolved <timestamp>, elapsed <time>, active <time>): intent in one sentence. Applied: the solution in one or two sentences. Plan: docs/plans/<file> (Outcome). Phone test: ID or none.`
+**Format.** `- **ID** [lane] [model] (done YYYY-MM-DD; commits; started <timestamp>, resolved <timestamp>, elapsed <time>, active <time>): intent in one sentence. Applied: the solution in one or two sentences. Plan: docs/plans/<file> (Outcome). Phone test: ID or none.`
 
 ## Solved
 - **BUILDER-21** [THREAD] [Opus] (done 2026-12-16; 2d391ef; started 2026-12-16T06:26:38-05:00, resolved 2026-12-16T08:44:22-05:00, elapsed 2h 17m, active 2h 17m, mostly games and tests): the AI casts the nine Court spells it ignored. Applied: one valuation per spell in `HeuristicAi.pickAction`; Raining Blood keeps its Blood Markers on the enemies and leaves Sin for dearer spells; Charm of Acedia is no longer lost on a Move (Court p.40); no exemption left in `TemplateSynergyTest`. 48 templates at 40 games: 1061 wins before, 1103 after. Plan: docs/plans/2026-12-15-builder-21-ai-court-spells.md (Outcome). Phone test: none.
