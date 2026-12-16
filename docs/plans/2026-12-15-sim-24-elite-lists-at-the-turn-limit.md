@@ -23,7 +23,7 @@ Commits: `Docs: SIM-24 measurements and cause` (step 2), then `SIM: SIM-24 AI we
 ## Amendment (2026-12-16, SIM-30)
 Written against commit 3de5fee by the Team account, when SIM-30 (backlog) was planned and placed above this item.
 
-**What changes.** SIM-30 gives the AI one worth per model, `GameState.aiWorth(m)` = ducats + 10 per Glory Point (the rate `gearWorth` already used). Step 3's risk term weighs "the model's cost" with `aiWorth`, not `cost`, so a model paid in Glory (the Goetic Warlock) or carrying Glory items is held back by its real worth. Step 1's measurements are taken after SIM-30 and SIM-31 (both placed above this item), so the baseline already has both AI fixes. Nothing else changes; the gate after step 2 stays.
+**What changes.** SIM-30 gives the AI one worth per model, `GameState.aiWorth(m)` = ducats + 30 per Glory Point (Christian, 2026-12-16). Step 3's risk term weighs "the model's cost" with `aiWorth`, not `cost`, so a model paid in Glory (the Goetic Warlock) or carrying Glory items is held back by its real worth. Step 1's measurements are taken after SIM-30 and SIM-31 (both placed above this item), so the baseline already has both AI fixes. Nothing else changes; the gate after step 2 stays.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
