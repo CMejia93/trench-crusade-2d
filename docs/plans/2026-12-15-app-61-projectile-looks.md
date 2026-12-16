@@ -21,6 +21,11 @@ Written against commit 3ba7847 (2026-12-15, Team account). No code changed.
 
 Commit: `UI: APP-61 streaks turned along their flight, blast ring, miss dust`.
 
+## Amendment (2026-12-16, APP-70)
+Written against commit 3de5fee by the Team account, when APP-70 (backlog) was planned and placed above this item with a ⛓ on it.
+
+**What changes.** APP-70 adds two kinds of point-shot motion for the Infernal Mine: a `StrikeFx.burstOnly` strike (an explosion at `landedAt` with nothing flying, when a mine goes off) and a strike with the result `"MINE"` (a bomb that flies, lands and stays as a marker: `goesOff` false). Step 2's blast ring plays on a `burstOnly` strike too (it has a BLAST radius and a `landedAt` but no projectile), and plays on no `"MINE"` strike. Step 3's miss dust is not spawned for a `"MINE"` landing. Add one case for each to `ProjectilesTest` (or the ring timing helper's test). Re-read APP-70's Outcome first: use the names it actually shipped.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
