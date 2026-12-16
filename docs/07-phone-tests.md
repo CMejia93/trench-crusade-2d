@@ -30,7 +30,7 @@ Landscape unless a step says otherwise. Tactical HUD on (the default).
 1. **Install.** The APK installs over the old one as an update. Options > About shows "Version 0.2.N (N)", N higher than last time. The icon and title read "Trench Crusade 2D Alpha".
 2. **Quick match.** Play > Quick match > pick a format (700, 800 · 6 ☼ or 900 · 8 ☼ flex) > Roll the match. A briefing card shows scenario, table, both warbands and your edge; ↻ Reroll changes it. ▶ Start.
 3. **Deploy.** Tap a model, then a green cell: it is placed; start a drag on a green cell: a ghost base follows the finger, stays inside the zone, and the model lands there when you lift. ⚡ Deploy rest places the others. Undo takes back the last placement.
-4. **Pick and activate.** Your models show as tokens down the right edge, the ones you can activate ringed green. Tap one: it previews; "▶ Activate" activates it. The action bar shows 👣 Move, ⚡ Dash, an attack button per kind, ⓘ, ☰ and ✔ End.
+4. **Pick and activate.** The models you can activate show as tokens at the bottom right; a tap on an enemy on the map opens its sheet. Tap a token: it previews; "▶ Activate" activates it. The action bar shows 👣 Move, ⚡ Dash, an attack button per kind, ⓘ, ☰ and ✔ End.
 5. **Move.** Drag the active model: a ghost base and a ruler "x of y" follow, it stops flush with walls and never within 1" of an enemy, and waits for ✔. Confirm: it walks there (in 3D the standee walks the path, never through a wall). A model can be moved onto a crate stack and a wreck top, and its figure stands on it in 3D (MOVE-7).
 6. **Dash.** ⚡ then a cell: the Dash roll shows on the roll strip, the token starts moving at once, and the next choices appear while it walks. When a rule shortens or binds the Dash, the map names it (a Trench Ghost: "Dash counts as Movement 3"").
 7. **Shoot.** Tap an enemy: the target card at the bottom right shows 🛡 if in cover and the hit / down / out chances. Fire. The roll strip's dice tumble; a projectile flies and lands as the hit dice stop, in 2D and 3D (a miss flies past; a scattered BLAST goes off where it came down); the target falls only when the injury dice land. Tap the strip: the full roll card opens.
@@ -42,7 +42,7 @@ Landscape unless a step says otherwise. Tactical HUD on (the default).
 13. **Undo.** Make a move, tap Undo: the model goes back and can act again.
 14. **End an Activation.** ✔ End: the toast "You end X's Activation." shows with a bar for about a second, then the AI starts.
 15. **The AI turn.** The AI moves, shoots and fights; its caption at the bottom names what it does; tapping the caption opens the acting model's sheet. In 3D, a wall between the camera and the action turns see-through.
-16. **Camera.** All camera controls sit at the upper left (2D/3D, ⟲ ⟳, compass, − + ⤢ ?). Switch 2D ↔ 3D, turn, zoom and frame the table; a two-finger twist turns the 3D table and settles on a 45° view.
+16. **Camera.** All camera controls sit at the upper right (2D/3D, ⟲ ⟳, compass, − + ⤢ ?). Switch 2D ↔ 3D, turn, zoom and frame the table; a two-finger twist turns the 3D table and settles on a 45° view.
 17. **Eye view.** With a point weapon (Grenade Launcher, Bombard, Rend the World), "◎ ... at a point", tap 👁: the view is from the model's eyes; tap the ground to aim; ✔ fires and the camera follows the shell; ⤢ goes back.
 18. **End of game.** Play on or concede: Game Over shows the result and offers Play again.
 19. **Builder.** Main menu > Warband Builder: open a saved warband, open a model's kit and tick an item (it feels instant, its price updates); "Start from a template" lists templates for the chosen size.
@@ -60,10 +60,10 @@ From: the APP-39 L1 commit.
 
 ### APP-54: the tactical HUD on the phone (also APP-28 H3-H5). **Gate: APP-28 H7 deletes the Classic layout only after this passes.**
 From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3). Landscape first, then portrait.
-1. With many models, pick a unit. Expect: the roster rail starts just below the top on the right, never touches the camera buttons, and scrolls instead of running off the bottom.
-2. Activate a model and arm an attack so the target card shows. Expect: the rail ends above the card with a small gap; neither covers the other; the action bar at the bottom left does not meet either.
-3. Open the drawer (☰). Expect: in landscape the camera buttons move to the drawer's right edge; in portrait they sit just under it; the view still turns and zooms.
-4. In portrait, arm an attack so the odds bars show at the top. Expect: they start right of the camera buttons and do not run under them or the ☰ row.
+1. With many models, pick a unit. Expect: the roster rail grows up from the bottom right while you pick a model, never touches the camera buttons at the top right, and scrolls when it is full.
+2. Activate a model and arm an attack so the target card shows. Expect: the rail is gone while the card shows; the action bar at the bottom left does not meet either.
+3. Open the drawer (☰). Expect: in landscape the camera buttons stay at the upper right; in portrait they sit just under the drawer; the view still turns and zooms.
+4. In portrait, arm an attack so the odds bars show at the top. Expect: they end left of the camera buttons and do not run under them or the ☰ row.
 5. Shoot when both models are in the lower part of the screen, then in the upper part. Expect: the roll strip moves to the top in the first case and stays at the bottom in the second; it never covers the shooter or the target.
 6. Watch the camera follow a shot in 3D and in 2D. Expect: shooter and target end up in the clear middle of the map, not under the camera buttons, the odds bars, the action bar or the rail.
 7. Long-press a model in landscape and in portrait. Expect: the sheet opens left of the rail in landscape and as a bottom sheet in portrait; the dice history (🎲) covers the right half in landscape and the whole screen in portrait.

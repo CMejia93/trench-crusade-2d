@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-79, BUILDER-24, SIM-35, RULES-14, MOVE-11, SCENARIOS-3, BUILD-19, TEST-12, DOCS-11.
+Next free: APP-80, BUILDER-24, SIM-35, RULES-14, MOVE-11, SCENARIOS-3, BUILD-19, TEST-12, DOCS-11.
 
 ## Findings
 - **MOVE-10** [CODE] (MOVE-9, `GameMovement.kt` `dashCells`): a bound Dash (PILGRIM without ELITE, Rulebook p.26; Envious, Court p.28) offers only the cells nearest the closest visible enemy, but the rule says it ends "as close as possible to an enemy model that was visible", which reads as any visible enemy, the player's choice. It also compares whole-cell steps (`cheb`), not inches, so cells that are not quite the closest are offered too. Needs a rules reading before a fix; the AI's Dash uses the same cells.
@@ -25,3 +25,4 @@ Next free: APP-79, BUILDER-24, SIM-35, RULES-14, MOVE-11, SCENARIOS-3, BUILD-19,
 - **RULES-12** [CODE] (RULES-9): chewing a deployed Altar of Torment or Anqa Guard within 1" (Court p.33) changes nothing: the piece stays and the Altar works from its carrier, not its gear.
 - **RULES-13** [CODE] (RULES-9, `GameAttacks.kt`, `incendiary-ammunition` in `usedUp`): Incendiary Ammunition stops after the first Shoot ACTION with its weapon, but AMMUNITION lasts until the end of the game (Rulebook p.24).
 - **SIM-34** [CODE] (RULES-9, `Ai.kt`, `coveted-position`): the AI never picks a target that cannot be forced to move, but the spell redeploys, which is not a move (Rulebook p.15).
+- **APP-79** [CODE] (APP-76, `HdBoard.kt`, the fps label): the 3D fps counter sits at the bottom right, under the roster rail while you pick a model; move it or show it only with Options > Show timings.
