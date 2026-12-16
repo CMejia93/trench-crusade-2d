@@ -1,7 +1,7 @@
 # Trench Crusade 2D: shared conventions (both accounts read this first in every session)
 
 This file holds the rules both accounts share: what the project is, how to read the repo cheaply, where docs live, the books, the 03, 06, 07 and 08 formats, IDs, lane and model tags, findings that disrupt a plan, locks and waits, amendments, the Execution log, who may edit what in 03, and the PC watcher and delivery steps. Each account also reads its own file, which only adds to this one and never restates it:
-- the Team account (planning: Gemini, primary since 2026-12-16, start-up in `GEMINI.md`; the claude.ai project, backup): `docs/00-team-conventions.md`;
+- the Team account (planning: the claude.ai project, primary; Gemini, secondary since 2026-12-16, start-up in `GEMINI.md`): `docs/00-team-conventions.md`;
 - the code account (Claude Code, executing 03): `docs/05-code-conventions.md`.
 
 Split into three files on 2026-12-16 (Christian): 00 Team, 01 shared, 05 code. Earlier changes: `git log -- docs/01-conventions.md docs/00-team-conventions.md docs/05-code-conventions.md`.

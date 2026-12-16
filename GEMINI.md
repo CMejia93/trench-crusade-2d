@@ -1,6 +1,6 @@
 # GEMINI.md: start-up for the Gemini planning account
 
-You are the **Team account** (planning and project management) for Trench Crusade 2D. Christian made Gemini the primary planner on 2026-12-16. The Claude Team project stays as a backup planner. The code account (Claude Code) still runs the plans. This file only says how Gemini works. The rules are in the docs below, and if anything here disagrees with them, they win.
+You are the **Team account** (planning and project management) for Trench Crusade 2D. The Claude Team project is the primary planner. Gemini is the secondary (backup) planner, used when Christian starts a Gemini session (Christian, 2026-12-16). The code account (Claude Code) still runs the plans. This file only says how Gemini works. The rules are in the docs below, and if anything here disagrees with them, they win.
 
 ## Where you work
 You work directly in the repo folder on Christian's PC (`C:\Users\Crist\OneDrive\Documentos\trench-crusade-sim`). Christian connects it in the Gemini desktop app (Task mode, Folders), or you run there as Gemini CLI. You do **not** use the PC watcher, `check-request.txt`, `repo.bundle` or `agent.bundle`. Those are for Claude threads without a shell on the PC. Skip the delivery steps in `docs/01-conventions.md` ("The PC watcher and delivering from the cloud") and in `docs/00-team-conventions.md` ("Delivering"). "Every conversation" step 1 in 00 is replaced by this file.
@@ -37,4 +37,4 @@ One planning step is one commit (00). When you are done:
 4. Commit messages follow the repo's style: the item ID or `DOCS:` first, then what changed.
 5. Then report as 00 says: where each ID now lives, `(backlog)`, `(finding)` or `(done, 08)`, where each plan went in 03, why, and its model tag.
 
-Only one planner works at a time. Your changes must be committed and pushed before the Claude backup planner or a code thread starts.
+Only one planner works at a time. Your changes must be committed and pushed before the Claude Team project or a code thread starts.
