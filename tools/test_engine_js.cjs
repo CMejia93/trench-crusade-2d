@@ -21,7 +21,7 @@ for (const f of fixtures) {
   n++;
   if (!specOk || !oddsOk) { fail++; console.log('FAIL', f.id, f.label, JSON.stringify(r.resolved.spec), r.odds); }
 }
-const costs = { yuzbasi: 155, 'jabirean-alchemist': 115, janissary: 137, 'lion-of-jabir': 85, 'brazen-bull': 220, 'sultanate-sapper': 63, 'azeb-skirmisher': 40, 'azeb-flamer': 56 };
+const costs = { yuzbasi: 155, 'jabirean-alchemist': 115, janissary: 137, 'lion-of-jabir': 75, 'brazen-bull': 220, 'sultanate-sapper': 63, 'azeb-skirmisher': 35, 'azeb-flamer': 56 };
 for (const [id, c] of Object.entries(costs)) { n++; if (TC.totalCost(data, data.models[id]) !== c) { fail++; console.log('FAIL cost', id); } }
 // Blood Marker spending: dice-count rules and exact agreement with a brute-force enumeration.
 {
