@@ -62,6 +62,9 @@ Written by the Team account when the conventions were split into 00 (Team), 01 (
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-15T10:33:17-05:00 | 2026-12-15T13:05:08-05:00 | 2h 32m | df333d3, defea41 | TEST-7 done; BUILD-15 part: task and workflow pushed, first Slow tests run red (SIM-26, MOVE-8 findings), needs two green runs |
+| 2 | 2026-12-16T14:50:05-05:00 | 2026-12-16T14:50:24-05:00 | 1m | docs only | done: two green Slow tests runs (BUILD-15) |
+
+BUILD-15: Started 2026-12-15T10:33:17-05:00 · Resolved 2026-12-16T14:50:24-05:00 · Elapsed 1d 4h · Active 2h 33m (session 1 shared with TEST-7)
 
 stale check: no drift (plan 563db33 against HEAD, no engine, tools or workflow file changed). Optional step 5 skipped.
 
@@ -74,3 +77,6 @@ stale check: no drift (plan 563db33 against HEAD, no engine, tools or workflow f
 Christian chose shards + nightly for the Slow tests run (BUILD-16, `docs/plans/2026-12-15-build-16-slow-tests-shards-nightly.md`). It no longer runs on every code push.
 - **BUILD-15:** step 2's `push` trigger is replaced by BUILD-16 (nightly at 02:23 local, skipped when main has not changed, and `workflow_dispatch`). Step 5 now reads: done when two "Slow tests" runs in a row are green, manual or nightly, on a main that includes the SIM-26 and MOVE-8 fixes. Two manual runs back to back count.
 - **DOCS-8:** the trimmed local rule stands (slow classes before delivering only when the diff touches `engine/src/main/`), but nothing runs the slow tests on GitHub for each push any more. So "watch both GitHub runs for the code commit" becomes: after pushing, watch the code commit's "CI" run. At the start of each session, check the last "Slow tests" run (`gh run list -w "Slow tests" -L 1`); a red run comes first, before any new item. If a commit skipped the local slow classes and touched `engine/src/test/` slow-tagged classes, start a Slow tests run by hand (`gh workflow run "Slow tests" --ref main`) and look at it before the next push. In the "Where it is written" list, E1's "watch the code commit's CI and Slow tests runs" becomes "watch the code commit's CI run; check the last Slow tests run at the start of the session", and the repo 01 "CI check" gets those two `gh` commands instead of `gh run list -c <commit> -w "Slow tests"`. The count "the slow tests still run on GitHub for every code push" in DOCS-8's first paragraph no longer holds: they run every night that main changed.
+
+## Outcome (2026-12-16, BUILD-15)
+**Done.** Two "Slow tests" runs in a row were green on a main with the SIM-26 and MOVE-8 fixes: 49694815058 (manual, 18 minutes) and 49867563404 (nightly, 22 minutes), four shards each. The run is nightly and by hand, as BUILD-16 amended it. DOCS-8 can start. No phone test.
