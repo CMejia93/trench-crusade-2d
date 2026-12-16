@@ -657,6 +657,17 @@ internal fun GameState.temporalStrike(m: ModelState, first: ModelState, second: 
 internal fun GameState.timeSlip(t: ModelState, blast: Pos? = null, radius: Int = 0) {
     if (!t.alive) return
     val foes = enemiesOf(t)
+    val cells = slipCells(t)
+    // stay in the fight: the cell closest to an enemy, keeping out of reach of the one that just missed
+    val to = cells.filterNot { blast != null && slipCaught(t, it, blast, radius) }.ifEmpty { cells }.minByOrNull { p -> (foes.minOfOrNull { cheb(p, it.pos) } ?: 99) * 1.0 + cheb(p, t.pos) * 0.01 } ?: return
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.slips_into_the_future_now", "t" to name(t), "toX" to to.x, "toY" to to.y, "rule" to Names.rule("Time Slip")))
+    t.pos = to; t.slipped = true
+    offTurn(OffTurn.TIME_SLIP) { emitMotion(Motion.Special(t.id, "Time Slip", -1, SpecialFx.PORTAL)) }
+}
+
+/** Where Time Slip (Sultanate p.13) can put [t]: within 6", on safe ground it can stand on, not within 1" of an enemy. */
+internal fun GameState.slipCells(t: ModelState): List<Pos> {
+    val foes = enemiesOf(t)
     val cells = ArrayList<Pos>()
     for (dx in -6..6) for (dy in -6..6) {
         val p = Pos(t.pos.x + dx, t.pos.y + dy)
@@ -664,13 +675,11 @@ internal fun GameState.timeSlip(t: ModelState, blast: Pos? = null, radius: Int =
         if (foes.any { touch(p, t, it) }) continue
         cells += p
     }
-    // stay in the fight: the cell closest to an enemy, keeping out of reach of the one that just missed
-    fun caught(p: Pos) = blast != null && toPoint(t, blast, p) <= radius + Geometry.EPS && seesPoint(t, blast, p)
-    val to = cells.filterNot { caught(it) }.ifEmpty { cells }.minByOrNull { p -> (foes.minOfOrNull { cheb(p, it.pos) } ?: 99) * 1.0 + cheb(p, t.pos) * 0.01 } ?: return
-    note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.slips_into_the_future_now", "t" to name(t), "toX" to to.x, "toY" to to.y, "rule" to Names.rule("Time Slip")))
-    t.pos = to; t.slipped = true
-    offTurn(OffTurn.TIME_SLIP) { emitMotion(Motion.Special(t.id, "Time Slip", -1, SpecialFx.PORTAL)) }
+    return cells
 }
+
+/** Whether a blast of [radius] at [blast] catches [t] standing on [p]. */
+internal fun GameState.slipCaught(t: ModelState, p: Pos, blast: Pos, radius: Int): Boolean = toPoint(t, blast, p) <= radius + Geometry.EPS && seesPoint(t, blast, p)
 
 internal fun GameState.checkElimination() {
     for (e in models.filter { !it.alive && it.devoured != null }) release(e, Tr.t("card.turns.the_was_taken_out_of", "model" to Names.modelNamed("Sin Eater")))

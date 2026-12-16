@@ -606,11 +606,16 @@ fun GameState.scatterLandings(a: ModelState, w: WeaponDef?, area: Area, cost: In
     val net = if (target != null) cache.get(attackContext(a, w, target, infernoPaid = cost, infernoDirectHit = true)).first.spec.hitNet
         else cache.get(pointContext(a, w, from)).first.spec.hitNet
     val sums = SuccessRoll.sumDistribution(net).probs
+    // Time Slip (Sultanate p.13): a missed Assassin moves after the blast scatters and before who is hit is worked out, to a free cell outside it
+    val slipper = target?.takeIf { "time-slip" in it.def.abilities && it.side != a.side }
+    val free = slipper?.let { slipCells(it) }.orEmpty()
     return (2..6).mapNotNull { s ->
         val p = sums[s]?.toDouble() ?: 0.0
         if (p <= 0.0) null else {
             val at = scatterLanding(a, from, area.radius, 7 - s)
-            ScatterLanding(7 - s, p, at, at?.let { blastHits(it, area.radius, a).map { h -> h.first } }.orEmpty())
+            val hit = at?.let { blastHits(it, area.radius, a).map { h -> h.first } }.orEmpty()
+            val slips = slipper != null && at != null && free.any { !slipCaught(slipper, it, at, area.radius) }
+            ScatterLanding(7 - s, p, at, if (slips) hit.filter { it !== slipper } else hit)
         }
     }
 }

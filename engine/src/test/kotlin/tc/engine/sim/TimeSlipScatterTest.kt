@@ -73,6 +73,29 @@ class TimeSlipScatterTest {
         assertTrue(m.status != Status.ACTIVE, text)
     }
 
+    private fun landingsOn(cells: List<Terrain>): List<ScatterLanding> {
+        val models = listOf(ModelState(0, 0, 0, bombard, Pos(2, 8)), ModelState(1, 1, 0, data.model("sultanate-assassin"), start))
+        val g = GameState(data, Board(40, 17, cells, null), models, 5, TestShared.cache, ArrayList())
+        g.startTurn(SeededRng(1)); g.beginActivation(models[0])
+        val w = data.weapon("murad-bombard")
+        return g.scatterLandings(models[0], w, assertNotNull(g.weaponArea(models[0], w, models[1])))
+    }
+
+    @Test
+    fun `the preview leaves out an Assassin that will slip clear of the blast - Sultanate p13`() {
+        val landings = landingsOn(List(40 * 17) { Terrain.OPEN })
+        assertTrue(landings.isNotEmpty())
+        assertTrue(landings.none { l -> l.hit.any { it.id == 1 } }, "$landings")
+    }
+
+    @Test
+    fun `the preview keeps an Assassin with no free cell outside the blast - Sultanate p13`() {
+        // safe ground 3" x 3": every cell it can slip to is within 3" of a shot that moves 1" to 2"
+        val cells = List(40 * 17) { i -> if (cheb(Pos(i % 40, i / 40), start) <= 1) Terrain.OPEN else Terrain.DANGEROUS }
+        val near = landingsOn(cells).filter { it.dist == 1 && it.at != null }
+        assertTrue(near.isNotEmpty() && near.all { l -> l.hit.any { it.id == 1 } }, "$near")
+    }
+
     @Test
     fun `a miss without SCATTER still slips at once - Sultanate p13`() {
         val p = shoot(data.model("feldkaplan+grenade-launcher"), "grenade-launcher")
