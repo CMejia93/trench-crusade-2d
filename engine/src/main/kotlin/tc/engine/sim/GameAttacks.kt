@@ -402,15 +402,17 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
     val landing = if (ok) at else direct
     if (landing != null && leftAsMine(m, w, landing, victims)) victims = emptyList()
     flight(m, at, landing, !ok && direct != null, victims, radius > 0)
+    // APP-62: the shot is drawn once, here; the models it catches only react
+    emitMotion(Motion.Strike(m.id, Motion.Strike.POINT, w.name, true, if (ok) "HIT" else if (landing != null) "SCATTER" else "MISS", Status.ACTIVE, FxStyle.of(w), w.id, landedAt = landing ?: at))
     blastLanding = landing
     blastPoint = landing?.let { Pt.centreOf(it) }
     val directHit = direct?.let { d -> baseAt(Pt.centreOf(d)) { it in victims } }
     infernoDirect = directHit?.id ?: -1
     try {
         for (v in victims) if (!over && v.alive) {
-            if (w.id == "murad-bombard" && v === directHit) resolveAttack(m, w, v, rng, skipHit = true)
+            if (w.id == "murad-bombard" && v === directHit) resolveAttack(m, w, v, rng, skipHit = true, reactOnly = true)
             else if (w.id == "murad-bombard") { placeDown(v); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.echoing_blast_is_thrown_down", "v" to name(v))) }
-            else resolveAttack(m, w, v, rng, skipHit = true)
+            else resolveAttack(m, w, v, rng, skipHit = true, reactOnly = true)
         }
     } finally { blastLanding = null; blastPoint = null; infernoDirect = -1 }
     if ("RELOAD" in w.tags && !act.ended) { endAct(EndReason.RELOAD, w.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.must_reload_activation_ends", "m" to name(m))) }
@@ -452,9 +454,9 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
     val directHit = direct?.let { d -> baseAt(Pt.centreOf(d)) { it in victims } }
     try {
         for (v in victims) if (!over && v.alive) {
-            if (w.id == "murad-bombard" && v === directHit) resolveAttack(a, w, v, rng, skipHit = true)
+            if (w.id == "murad-bombard" && v === directHit) resolveAttack(a, w, v, rng, skipHit = true, reactOnly = true)
             else if (w.id == "murad-bombard") { placeDown(v); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.echoing_blast_is_thrown_down", "v" to name(v))) }
-            else resolveAttack(a, w, v, rng, skipHit = true)
+            else resolveAttack(a, w, v, rng, skipHit = true, reactOnly = true)
         }
     } finally { blastLanding = null }
 }
@@ -567,18 +569,18 @@ fun GameState.bloodSpendCap(a: ModelState, w: WeaponDef, t: ModelState, spec: tc
 /** Overindulgence (Gluttony, p.33): a side that spends Blood Markers next to enemy models must spend as many as it can. Null when the side chooses. */
 internal fun GameState.forcedBloodSpend(a: ModelState, t: ModelState, cap: Int): Int? = if (sideHas(t.side, "overindulgence")) cap else null
 
-internal fun GameState.resolveAttack(a: ModelState, w: WeaponDef, t: ModelState, rng: Rng, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, skipHit: Boolean = false, forceCrit: Boolean = false): Boolean {
-    if (w.id != "lying-knife" || shielding || mercurial != null || t.side == a.side) return resolveAttackCore(a, w, t, rng, dive, skipHit, forceCrit)
+internal fun GameState.resolveAttack(a: ModelState, w: WeaponDef, t: ModelState, rng: Rng, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, skipHit: Boolean = false, forceCrit: Boolean = false, reactOnly: Boolean = false): Boolean {
+    if (w.id != "lying-knife" || shielding || mercurial != null || t.side == a.side) return resolveAttackCore(a, w, t, rng, dive, skipHit, forceCrit, reactOnly)
     val opts = mercurialOptions(t)
     val i = if (opts.isEmpty()) -1 else (choosers[a.side]?.mercurialBlade(this, a, t, opts.map { it.label }) ?: autoMercurial(opts)).coerceIn(-1, opts.size - 1)
-    if (i < 0) return resolveAttackCore(a, w, t, rng, dive, skipHit, forceCrit)
+    if (i < 0) return resolveAttackCore(a, w, t, rng, dive, skipHit, forceCrit, reactOnly)
     val pick = opts[i]
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.mercurial_blade_s_borrows_from", "a" to name(a), "label" to pick.label, "t" to name(t), "weapon" to Names.weaponNamed("Lying Knife")))
     mercurial = pick
-    try { return resolveAttackCore(a, w.copy(tags = w.tags + pick.tags), t, rng, dive, skipHit, forceCrit) } finally { mercurial = null }
+    try { return resolveAttackCore(a, w.copy(tags = w.tags + pick.tags), t, rng, dive, skipHit, forceCrit, reactOnly) } finally { mercurial = null }
 }
 
-private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelState, rng: Rng, dive: Boolean, skipHit: Boolean, forceCrit: Boolean): Boolean {
+private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelState, rng: Rng, dive: Boolean, skipHit: Boolean, forceCrit: Boolean, reactOnly: Boolean): Boolean {
     // Undying Fire (Apollyon's Ember, Wrath p.38): all the wearer's Melee Attacks have FIRE.
     val w = if (w0.kind == WeaponKind.MELEE && "FIRE" !in w0.tags && data.gearOf(a.def).any { it.id == "apollyons-ember" }) w0.copy(tags = w0.tags + "FIRE") else w0
     val attackCtx = attackContext(a, w, t, dive = dive)
@@ -661,7 +663,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.takes_the_hit_meant_for", "wr" to name(wr), "t" to name(t), "rule" to Names.rule("Meat Shield")))
             shielding = true
             val sum = lastHitSum   // the Wretched's Injury Roll takes no Success Roll; keep this one for Enhanced Bullets
-            try { return resolveAttackCore(a, w, wr, rng, dive, true, critical) } finally { shielding = false; lastHitSum = sum }
+            try { return resolveAttackCore(a, w, wr, rng, dive, true, critical, reactOnly) } finally { shielding = false; lastHitSum = sum }
         }
     }
     // Bodyguard (Communicant, Trench Pilgrims): a friendly PILGRIM within 1" of the Communicant that is hit (not by an attack that hits several models) may have the
@@ -675,7 +677,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.takes_the_hit_meant_for_2", "v" to (if (guard == "takwin") Tr.t("log.attacks.text", "rule" to Names.rule("Secrets of Takwin")) else Tr.t("log.attacks.text", "rule" to Names.rule("Bodyguard"))), "bg" to name(bg), "t" to name(t)))
             shielding = true
             val sum = lastHitSum
-            try { return resolveAttackCore(a, w, bg, rng, dive, true, critical) } finally { shielding = false; lastHitSum = sum }
+            try { return resolveAttackCore(a, w, bg, rng, dive, true, critical, reactOnly) } finally { shielding = false; lastHitSum = sum }
         }
     }
     if (a.id == active?.id && w.id == "jaws-of-iron") { act.snapTarget = t.id; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.snap_shut_dice_on_s", "a" to name(a), "t" to name(t))) }
@@ -945,7 +947,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     if (outcome == InjuryOutcome.OUT_OF_ACTION) checkElimination()
     emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, when (outcome) {
         InjuryOutcome.NO_EFFECT -> "NO EFFECT"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; InjuryOutcome.DOWN -> "DOWN"; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"
-    }, before, FxStyle.of(w), w.id, landedAt = if (w.kind == WeaponKind.RANGED) blastLanding else null))
+    }, before, FxStyle.of(w).copy(reactOnly = reactOnly), w.id, landedAt = if (w.kind == WeaponKind.RANGED) blastLanding else null))
     // Terrifying Hallucinations (Parasite Grenades, Black Grail p.8): after the Injury Roll the target can be moved up to 3" in a straight line
     if (w.id == "parasite-grenades" && t.alive && t.onTable && !over) forcedLine(a, t, 3, Tr.t("card.attacks.hallucinations", "rule" to Names.rule("Terrifying")), rng)
     return true

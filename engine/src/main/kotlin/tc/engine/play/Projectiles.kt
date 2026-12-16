@@ -18,7 +18,8 @@ import kotlin.math.sin
  * APP-42 P0 (docs/plans/2026-12-13-3d-projectiles-and-status-effects.md): what flies across the table for an attack or a spell, as pure maths
  * the 3D table draws. One [Shot] per thing that flies, from the attacker's muzzle (chest height, a little towards the target) to the target's
  * chest, landing exactly when the blow lands ([FxPose.impactAt]); a miss flies past and stops at the first wall or the table edge, and a BLAST that
- * scattered or was aimed at a point comes down on the cell the game gave ([Motion.Strike.landedAt]).
+ * scattered or was aimed at a point comes down on the cell the game gave ([Motion.Strike.landedAt]). A model caught by a shot already drawn
+ * ([tc.engine.sim.StrikeFx.reactOnly], APP-62) has nothing flying at it.
  */
 object Projectiles {
     enum class Kind { BULLET, TRACER, PELLET, FLAME, GRENADE, SHELL, ARROW, ORB, LASH }
@@ -40,12 +41,13 @@ object Projectiles {
     }
 
     private fun strike(s: Motion.Strike, view: ViewState, board: Board, fxMs: Int, fxId: Int): List<Shot> {
-        if (!s.fx.kind.ranged) return emptyList()
+        if (!s.fx.kind.ranged || s.fx.reactOnly) return emptyList()
         val a = view.models.firstOrNull { it.id == s.actor } ?: return emptyList()
-        val t = view.models.firstOrNull { it.id == s.target } ?: return emptyList()
+        val t = view.models.firstOrNull { it.id == s.target }
         val landed = s.landedAt
-        val hit = s.result != "MISS" || landed != null
-        val ac = chest(board, a); val tc = if (landed != null) cellTop(board, landed) else chest(board, t)
+        val hit = s.goesOff
+        val onSpot = hit || landed != null   // a miss at a point still comes down there (APP-62)
+        val ac = chest(board, a); val tc = if (landed != null) cellTop(board, landed) else chest(board, t ?: return emptyList())
         val dir = (tc - ac).let { d -> val l = hypot(d.x, d.z); if (l < 1e-9) V3(1.0, 0.0, 0.0) else V3(d.x / l, 0.0, d.z / l) }
         val muzzle = ac + dir * (Geometry.radius(a.baseMm) + 0.1)
         val land = (FxPose.impactAt(s.fx) * fxMs).toInt()
@@ -60,11 +62,11 @@ object Projectiles {
         }
         val fire = s.fx.fire; val gas = s.fx.gas
         val warm = if (gas) 0x9CFF6A else if (fire) 0xFF8C2A else 0xFFE2A0
-        val dest = if (hit) tc else missTo(Kind.BULLET)
+        val dest = if (onSpot) tc else missTo(Kind.BULLET)
         return when (s.fx.kind) {
             AttackFx.PISTOL, AttackFx.RIFLE -> listOf(one(Kind.BULLET, dest, 0.0, 0.18, warm))
             AttackFx.SNIPER -> listOf(one(Kind.TRACER, dest, 0.0, 0.22, 0xFFF3C8))
-            AttackFx.BURST -> (0 until s.fx.shots.coerceIn(1, 8)).map { i -> one(Kind.BULLET, if (hit && i == 0) tc else missTo(Kind.BULLET).let { it + side * (0.15 * i) }, 0.0, 0.16, warm, delay = i * 60, hitIt = hit && i == 0) }
+            AttackFx.BURST -> (0 until s.fx.shots.coerceIn(1, 8)).map { i -> one(Kind.BULLET, if (onSpot && i == 0) tc else missTo(Kind.BULLET).let { it + side * (0.15 * i) }, 0.0, 0.16, warm, delay = i * 60, hitIt = hit && i == 0) }
             AttackFx.SHOTGUN -> (0 until 5).map { i ->
                 val ang = Math.toRadians(-6.0 + 3.0 * i)
                 val d = V3(dir.x * cos(ang) - dir.z * sin(ang), 0.0, dir.x * sin(ang) + dir.z * cos(ang))
@@ -72,8 +74,8 @@ object Projectiles {
                 one(Kind.PELLET, if (i == 2) dest else muzzle + d * reach + V3(0.0, dest.y - muzzle.y, 0.0), 0.0, 0.1, warm, hitIt = hit && i == 2)
             }
             AttackFx.FLAME -> (0 until 12).map { i -> one(Kind.FLAME, dest, 0.15, 0.35 + 0.05 * i, if (gas) 0x9CFF6A else 0xFF7A1E, delay = -(11 - i) * 30) }
-            AttackFx.GRENADE -> listOf(one(Kind.GRENADE, if (hit) groundAt(board, tc) else missTo(Kind.GRENADE), 1.5, 0.22, 0x6B6B6B))
-            AttackFx.SHELL -> listOf(one(Kind.SHELL, if (hit) groundAt(board, tc) else missTo(Kind.SHELL), 4.0, 0.3, 0x4A4A4A))
+            AttackFx.GRENADE -> listOf(one(Kind.GRENADE, if (onSpot) groundAt(board, tc) else missTo(Kind.GRENADE), 1.5, 0.22, 0x6B6B6B))
+            AttackFx.SHELL -> listOf(one(Kind.SHELL, if (onSpot) groundAt(board, tc) else missTo(Kind.SHELL), 4.0, 0.3, 0x4A4A4A))
             AttackFx.ARROW -> listOf(one(Kind.ARROW, dest, 0.25 + 0.03 * (dest - muzzle).length, 0.4, 0xC9A36B))
             AttackFx.SPELL -> listOf(one(Kind.ORB, dest, 0.0, 0.35, 0xB46CFF))
             AttackFx.LASH -> listOf(one(Kind.LASH, dest, 0.0, 0.2, 0xFF5050))
@@ -95,11 +97,12 @@ object Projectiles {
     /**
      * APP-13 (Amendment 2026-12-14): how long the camera that follows [flight] takes to reach the landing: the time left, [elapsedMs] into the
      * animation, until the shell of the attack now playing lands, so the camera, the shell and the hit dice arrive together. At least
-     * [FOLLOW_MIN_MS], so a very short animation still reads. With no attack of that shot playing (it caught nobody), a fixed time.
+     * [FOLLOW_MIN_MS], so a very short animation still reads. While a model it caught reacts (APP-62: its shell has landed), until that reaction;
+     * with no attack of that shot playing, a fixed time.
      */
     fun followMs(flight: ShotFlight, motion: Motion?, view: ViewState, board: Board, fxMs: Int, fxId: Int, elapsedMs: Int): Int {
-        val s = (motion as? Motion.Strike)?.takeIf { it.actor == flight.shooter && it.landedAt == flight.landing && flight.landing != null }
-        val land = s?.let { strike(it, view, board, fxMs, fxId).maxOfOrNull { f -> f.landMs } }
+        val s = (motion as? Motion.Strike)?.takeIf { it.actor == flight.shooter && it.landedAt != null && it.landedAt == (flight.landing ?: flight.aimed.takeIf { _ -> it.atPoint }) }
+        val land = s?.let { if (it.fx.reactOnly) (FxPose.impactAt(it.fx) * fxMs).toInt() else strike(it, view, board, fxMs, fxId).maxOfOrNull { f -> f.landMs } }
         if (land == null || land <= elapsedMs) return if (flight.arcing) 2200 else 1400
         return max(FOLLOW_MIN_MS, land - elapsedMs)
     }

@@ -1062,6 +1062,7 @@
  "prompt.shoot_with": "Disparar contra {v} {v2} con {weapon}{v3} ({v4}\")",
  "prompt.shoot_with_full_auto_automatic": "Disparar contra {v} {v2} con {weapon} - Full Auto: AUTOMATIC 5, RISKY y luego recargar ({v3}\")",
  "prompt.shoot_with_overcharge_blast_reload": "Disparar contra {v} {v2} con {weapon} - Overcharge: BLAST 3\", recargar, +1 marcador de sangre ({v3}\")",
+ "prompt.shoots_at_a_point": "dispara {weapon} a un punto: {result}",
  "prompt.short_range": "alcance corto",
  "prompt.shot": "Disparo {shot}: {v}",
  "prompt.sin_marker_paid.many": "({n} marcadores de pecado pagados)",

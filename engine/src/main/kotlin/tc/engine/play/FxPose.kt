@@ -171,8 +171,11 @@ object FxPose {
         return when (anim) {
             is Motion.Travel -> if (m.id == anim.actor) alongPath(anim.path, travelEase(anim.kind, t)).let { (x, y) -> (x + 0.5f) to (y + 0.5f) } else home
             is Motion.Strike -> {
-                val other = view.models.firstOrNull { it.id == (if (m.id == anim.actor) anim.target else anim.actor) } ?: return home
-                val (ux, uy) = unit(m.atX, m.atY, other.atX, other.atY)
+                if (m.id == anim.actor && anim.fx.reactOnly) return home   // APP-62: its shot has already been fired
+                val to = if (m.id == anim.actor && anim.atPoint) anim.landedAt?.let { (it.x + 0.5f) to (it.y + 0.5f) }
+                    else view.models.firstOrNull { it.id == (if (m.id == anim.actor) anim.target else anim.actor) }?.let { it.atX to it.atY }
+                val (ox, oy) = to ?: return home
+                val (ux, uy) = unit(m.atX, m.atY, ox, oy)
                 val px = -uy; val py = ux   // perpendicular
                 if (m.id == anim.actor) {
                     val (fwd, side) = swing(anim.fx, t)

@@ -52,7 +52,7 @@ object CameraDirector {
                 val d = cell(m.path.last()); val s = cell(m.path.first())
                 Shot(d.first, d.second, Math.abs(s.first - d.first) + MARGIN, Math.abs(s.second - d.second) + MARGIN, ms)
             }
-            is Motion.Strike -> { val a = at(m.actor); val t = at(m.target); if (a != null && t != null) mid(a, t) else (a ?: t)?.let { single(it) } }
+            is Motion.Strike -> { val a = at(m.actor); val t = if (m.atPoint) m.landedAt?.let { cell(it) } else at(m.target); if (a != null && t != null) mid(a, t) else (a ?: t)?.let { single(it) } }
             is Motion.Special -> { val a = at(m.actor); val t = if (m.target >= 0 && m.target != m.actor) at(m.target) else null; if (a != null && t != null) mid(a, t) else a?.let { single(it) } }
             is Motion.Activate -> at(m.actor)?.let { single(it) }
         }

@@ -224,23 +224,26 @@ private fun DrawScope.crack(at: Offset, c: Float, k: Float, n: Int, seed: Int, c
     }
 }
 
-/** [end]: where the shot ends when not on its target, in cells ([tc.engine.play.Projectiles.offTarget], APP-42): the same point as on the 3D table. */
+/** A model caught by a shot already drawn (APP-62, `reactOnly`) shows only its result; a shot at a point has no target, so only its flight and a MISS show.
+ *  [end]: where the shot ends when not on its target, in cells ([tc.engine.play.Projectiles.offTarget], APP-42): the same point as on the 3D table. */
 internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Float, t0: Float, paint: Paint, end: Offset? = null) {
     val am = view.models.firstOrNull { it.id == anim.actor } ?: return
-    val bm = view.models.firstOrNull { it.id == anim.target } ?: return
+    val bm = view.models.firstOrNull { it.id == anim.target }
+    if (bm == null && !anim.atPoint) return
     val fx = anim.fx
     // APP-51: the effects run on the weapon's own timeline, stretched so its impact lands when the hit dice settle; the tokens use the real time
     val t = FxPose.warp(fx, t0)
     val landed = anim.landedAt != null   // a BLAST that scattered or was aimed at a point: it goes off there
-    val miss = anim.result == "MISS" && !landed
+    val miss = !anim.goesOff
     val seed = anim.actor * 31 + anim.target
     // the two ends, as the tokens are drawn right now (the striker may be mid-swing)
     val a = fxCentre(am, view, anim, t0).let { Offset(it.x * c, it.y * c) }
     val a0 = Offset((am.atX) * c, (am.atY) * c)
-    val b0 = if (landed && end != null) Offset(end.x * c, end.y * c) else Offset((bm.atX) * c, (bm.atY) * c)
-    val b = fxCentre(bm, view, anim, t0).let { Offset(it.x * c, it.y * c) }
+    val spot0 = anim.landedAt?.let { Offset((it.x + 0.5f) * c, (it.y + 0.5f) * c) } ?: a0
+    val b0 = if (landed && end != null) Offset(end.x * c, end.y * c) else if (bm == null) spot0 else Offset((bm.atX) * c, (bm.atY) * c)
+    val b = if (bm == null) b0 else fxCentre(bm, view, anim, t0).let { Offset(it.x * c, it.y * c) }
     val u = unit(a0, b0); val pv = perp(u)
-    val ra = c * 0.38f * (am.baseMm.coerceAtLeast(25) / 25f); val rb = c * 0.38f * (bm.baseMm.coerceAtLeast(25) / 25f)
+    val ra = c * 0.38f * (am.baseMm.coerceAtLeast(25) / 25f); val rb = c * 0.38f * ((bm?.baseMm ?: 25).coerceAtLeast(25) / 25f)
     val muzzle = a0.plus2(u, ra * 0.9f)
     val ti = FxPose.nativeImpact(fx)
     val hit = t - ti          // time since the blow landed (negative before)
@@ -251,7 +254,7 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
     val col = if (fx.gas) GAS else if (fx.fire) FIRE else FLASH
     val heavyW = if (fx.heavy) 1.5f else 1f
 
-    when (fx.kind) {
+    if (!fx.reactOnly) when (fx.kind) {
         AttackFx.PISTOL, AttackFx.RIFLE, AttackFx.SNIPER -> {
             val sniper = fx.kind == AttackFx.SNIPER
             val t0 = if (sniper) 0.38f else 0.05f
@@ -464,6 +467,7 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
 
     // the result: a ring where the blow landed, then its name rising from the target (APP-51: a hit's result shows when the injury dice land)
     val missed = anim.result == "MISS"
+    if (anim.atPoint && !missed) return
     val shownAt = if (missed) impactAt(fx) else FxPose.resultAt(fx).let { if (fx.fallAt != null) it else impactAt(fx) }
     if (t0 > shownAt) {
         val e = seg(t0, shownAt, 1f)

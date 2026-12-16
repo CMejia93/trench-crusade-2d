@@ -1062,6 +1062,7 @@
  "prompt.shoot_with": "Shoot {v} {v2} with {weapon}{v3} ({v4}\")",
  "prompt.shoot_with_full_auto_automatic": "Shoot {v} {v2} with {weapon} - Full Auto: AUTOMATIC 5, RISKY, then reload ({v3}\")",
  "prompt.shoot_with_overcharge_blast_reload": "Shoot {v} {v2} with {weapon} - Overcharge: BLAST 3\", reload, +1 Blood Marker ({v3}\")",
+ "prompt.shoots_at_a_point": "shoots {weapon} at a point: {result}",
  "prompt.short_range": "short range",
  "prompt.shot": "Shot {shot}: {v}",
  "prompt.sin_marker_paid.many": "({n} Sin Markers paid)",

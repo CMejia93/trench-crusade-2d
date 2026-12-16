@@ -68,7 +68,8 @@ object FocusSet {
                 is Motion.Travel -> listOf(model(m.actor) ?: m.path.lastOrNull()?.let { cell(it) })
                 is Motion.Strike -> {
                     val blast = m.fx.blast
-                    if (blast > 0) {
+                    if (m.atPoint) listOf(model(m.actor), m.landedAt?.let { cell(it, blast.toDouble().coerceIn(MIN_R, MAX_R)) })
+                    else if (blast > 0) {
                         // the area's centre is the target's spot, as wide as the blast
                         val r = blast.toDouble().coerceIn(MIN_R, MAX_R)
                         val t = model(m.target, r)

@@ -913,7 +913,7 @@ class TableRenderer(private val context: Context) {
                 else if (mv.target in flashed) { val d = restDim[mv.target] ?: 1f; tgt.mi.setParameter("tint", d, d, d, 1f); flashed -= mv.target }
             }
             // the muzzle or blast light
-            if (mv.fx.kind.ranged || mv.fx.fire || mv.fx.blast > 0) {
+            if (!mv.fx.reactOnly && (mv.fx.kind.ranged || mv.fx.fire || mv.fx.blast > 0)) {   // APP-62: a shot already drawn lights nothing again
                 val at = if (mv.fx.blast > 0) ti else mv.fx.launchAt ?: (ti - 0.1f)
                 val k = 1f - kotlin.math.abs(t - at) / (2f * frac)
                 if (k > 0f) {

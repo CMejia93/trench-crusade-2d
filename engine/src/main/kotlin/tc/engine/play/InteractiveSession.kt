@@ -852,7 +852,7 @@ class InteractiveSession(
         val deed = when (m) {
             is tc.engine.sim.Motion.Activate -> "activates"
             is tc.engine.sim.Motion.Travel -> "${when (m.kind) { "charge" -> "charges"; "dash" -> "dashes"; "retreat" -> "retreats"; "evade" -> "evades"; else -> "moves" }} ${m.path.size - 1}\""
-            is tc.engine.sim.Motion.Strike -> Tr.t("prompt.with", "v" to (if (m.ranged) "shoots" else "strikes"), "v2" to nm(m.target), "weapon" to m.weapon, "result" to m.result)
+            is tc.engine.sim.Motion.Strike -> if (m.atPoint) Tr.t("prompt.shoots_at_a_point", "weapon" to m.weapon, "result" to m.result) else Tr.t("prompt.with", "v" to (if (m.ranged) "shoots" else "strikes"), "v2" to nm(m.target), "weapon" to m.weapon, "result" to m.result)
             is tc.engine.sim.Motion.Special -> m.label
         }
         val plain = nm(m.actor) + (if (m is tc.engine.sim.Motion.Special) ": " else " ") + deed
@@ -876,7 +876,7 @@ class InteractiveSession(
         // target falls with its injury dice (the attack's own roll is the last one made by its striker against its target)
         // (moves keep their walking pace: a roll on the way, such as a Dangerous Terrain test, rolls on its own as a roll with no animation)
         val shown = if (m is tc.engine.sim.Motion.Strike || m is tc.engine.sim.Motion.Special) rolls else emptyList()
-        val main = (m as? tc.engine.sim.Motion.Strike)?.let { s -> shown.lastOrNull { it.actorId == s.actor && it.targetId == s.target } } ?: shown.lastOrNull()
+        val main = (m as? tc.engine.sim.Motion.Strike)?.let { s -> shown.lastOrNull { it.actorId == s.actor && (it.targetId ?: tc.engine.sim.Motion.Strike.POINT) == s.target } } ?: shown.lastOrNull()
         val steps = main?.steps?.size ?: 0
         val diceMs = FxTiming.diceMs(pace, steps > 0, diceAnimation)
         val ms = FxTiming.withDice(own, diceMs, pace)

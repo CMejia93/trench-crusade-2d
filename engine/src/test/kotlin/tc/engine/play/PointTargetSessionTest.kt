@@ -98,7 +98,7 @@ class PointTargetSessionTest {
                             val at = (0 until g.board.width).flatMap { x -> (0 until g.board.height).map { y -> Pos(x, y) } }.firstOrNull { s.previewPoint("grenade-launcher", it).legal }
                             if (at == null) s.endActivation() else { shooter = p.active.id; phase = 1; assertTrue(s.shootPoint("grenade-launcher", at)) }
                         }
-                        phase == 1 -> { assertEquals(shooter, p.active.id); assertEquals(true, s.view.active?.shot, "the shot was taken"); phase = 2; s.endActivation() }
+                        phase == 1 -> { assertEquals(shooter, p.active.id); assertEquals(true, s.view.active?.shot, "the shot was taken"); assertTrue(s.view.history.count { it.actor == shooter && Regex("shoots .* at a point: (HIT|SCATTER|MISS)").matches(it.text) } == 1, "APP-62: one history line for the shot"); phase = 2; s.endActivation() }
                         phase == 2 -> { undone = s.undone(); done.countDown() }
                         p.moveCells.isNotEmpty() && s.view.active?.moved != true -> s.act(Action.Move(p.moveCells.maxBy { it.x }))
                         else -> s.endActivation()
