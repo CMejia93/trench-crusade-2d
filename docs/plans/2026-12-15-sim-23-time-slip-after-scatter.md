@@ -26,3 +26,18 @@ Commit: `SIM: SIM-23 Time Slip after the scatter (Sultanate p.13)`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-15T21:15:19-05:00 | 2026-12-15T21:34:04-05:00 | 19m | 2772065 | done (stale check: small drift, SIM-27 changed the direct-hit lines) |
+
+Started 2026-12-15T21:15:19-05:00 · Resolved 2026-12-15T21:34:04-05:00 · Elapsed 19m · Active 19m (incl. waiting on tests)
+
+## Outcome (2026-12-15)
+**Intent.** When a SCATTER attack fails against a Sultanate Assassin, the blast scatters from where the Assassin stood, then the Assassin slips, then who is hit is worked out (Sultanate p.13).
+**Applied solution** (2772065).
+- `blastResolve` keeps the aimed cell from before the attack, scatters from it and reports it as the flight's aim. The slip waits in `GameState.pendingSlip` until the landing point is known. A scatter that finds no point still lets the Assassin slip.
+- `timeSlip(t, blast, radius)` prefers cells outside the blast (measured from the base, or with no Line of Sight to the point). With none free it slips inside the blast and is hit there.
+- The miss's `Motion.Strike` carries the real `landedAt` for a slipping target too; the portal motion plays after it.
+- `model-info.json`: the SCATTER sentence added to Time Slip for both Assassins. The calculator pages were regenerated and did not change.
+**Differences from the plan.** None that APP-62 relies on: a scattered BLAST still sends one Strike for the attack and one per victim, as its plan says.
+**Tests.** `TimeSlipScatterTest` (5: order and landing point, out of the blast, hit when only blast cells are free, a miss without SCATTER, a retreat ended by a missed free strike). Quick suite and the slow classes green on the PC.
+**Left out.** SIM-28 (finding): the shot preview does not know about Time Slip.
+**Phone test:** none.
