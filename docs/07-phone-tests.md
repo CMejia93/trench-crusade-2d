@@ -84,9 +84,9 @@ From: the APP-36 commit.
 - Also with a New Antioch warband (APP-37): each of its models shows its own figure, and a shot or swing shows the weapon used. Say which figures are hard to tell apart.
 
 ### APP-56: the Library (APP-55)
-1. Main menu > Library > Import PDFs: pick all your rulebook PDFs at once. Expect: each lands on its own book with its cover; other files go under Extra.
+1. Main menu > Library > Import folder (or Import PDFs): pick the folder with your rulebook PDFs (or all of them at once). Expect: each lands on its own book with its cover, a message "12 books, 0 extra, 0 unreadable."; other PDFs go under Extra. Import the same folder again: the page you last read stays.
 2. Open the Rulebook and scroll fast for a minute. Expect: pages fill in quickly and the app does not close. Pinch to zoom and drag around: the text gets sharper.
-3. Tap the page number and jump to 200. Go back, open the book again. Expect: it opens on that page.
+3. Tap the page number and jump to 50. Go back, open the book again. Expect: it opens on that page.
 4. Long-press a book: Save a copy, Share, Open in another app, then Remove. Expect: each works; Remove leaves your original file.
 
 ### APP-13 (phase 6): Eye view and the followed shot on the lowest-end phone

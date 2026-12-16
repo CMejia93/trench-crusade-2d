@@ -76,3 +76,12 @@ What changes:
 ## Execution log (APP-66)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-15, APP-65)
+**Intent.** Make filling the Library one tap, and quick on test phones, without bundling the PDFs.
+
+**Applied solution.** `LibraryStore`: `ImportResult`, `put` (with `add` as wrapper) skips a copy identical to the kept file (length, then SHA-256) so `page:<id>` and the cover stay; `importTree` lists a picked folder's direct children (`DocumentsContract`) and `pdfsIn` keeps `application/pdf` or `.pdf` names, skipping sub-folders; `inbox`/`drainInbox` take in and delete files left in `getExternalFilesDir("library-inbox")`. `Library.kt`: "Import folder" button, one snackbar with the result line after any import, inbox drained on opening. i18n `ui.library.importFolder` and `ui.library.result` (en, es); `ui.library.added` removed. `tools/push_library.py --dir --serial --dry-run` (applicationId read from `app/build.gradle.kts`, not tested against a real device). Tests: `LibraryStoreTest` 8 pass (identical vs changed re-import, inbox drain, folder filter, the 12 file names); app compiled with it. The 12-name fixture already existed in the test.
+
+**Left out.** `I18nCatalogTest`/`TrTest` were not run locally (another thread had the engine test results folder locked); CI covers them. The tree query itself (`importTree` against a real provider) is checked only on the phone.
+
+**Phone test.** 07 APP-56 steps 1 and 3 updated.
