@@ -25,4 +25,4 @@ ScenarioTest 3
 SimTest 3
 SkirmisherTest 3
 TemplateSynergyCTest 2
-TemplateSynergyDTest 2
+TemplateSynergyDTest 1
