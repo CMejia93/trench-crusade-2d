@@ -1,0 +1,26 @@
+# Starter prompts, one per conversation
+
+Paste the matching block as the first message of a new conversation, filling every `<placeholder>`. T blocks start in the Team account's claude.ai project; E blocks start in the Claude Code project. One conversation per task; start a fresh one after the first context compaction. This file lives only in the repo: both accounts read it from the local repo, never from a copy in a Claude project.
+
+Since 2026-12-14 the work is split: **the Team account plans** (`docs/00-team-conventions.md`), and **the code account executes** `docs/03-backlog.md` top to bottom, only items that name a plan (`docs/01-conventions.md`; PC thread by default, the watcher and bundles only as the cloud fallback). Findings go to `docs/06-findings.md`, phone checks to `07-phone-tests.md`, finished items to `08-solved.md`, bug fixes outside a plan to `docs/fixed-bugs.md`. Only the Team account adds items to 03. Every 03 item carries a model tag (`[Opus]`, `[Sonnet]` or `[Haiku]`): pick that model before pasting E1 or E2.
+
+## T1. Plan findings (Team account)
+Follow `docs/00-team-conventions.md` from the repo. Plan these findings from `docs/06-findings.md`: <IDs, or "all open">. Clear any `[BLOCKER]` or `Affects:` findings and review any `(code, …)` locks and waits first. For the rest, read the code and the books each one touches and write the plan under its ID, with a size estimate, a model tag (the "Model" rule in 03's header) and an empty Execution log. Then rank the new plans, append them in that order to the end of 03 ("Appended plans", no chains, lane and model tags on each entry) and remove them from 06, all in one commit. Ask me before a plan whose design choice is mine, and put waits and gates on the 03 entries. Deliver, then tell me the rank, why, and each item's model.
+
+## T2. Question or estimate (Team account)
+Follow `docs/00-team-conventions.md` from the repo. Question: <the question>. Answer from the code, the data and the books (page numbers). If the answer is worth keeping, write it to `docs/plans/<date>-<topic>.md`; anything wrong you notice goes to 06.
+
+## T3. Report a bug (Team account)
+Follow `docs/00-team-conventions.md` from the repo. This is a bug report, to be planned, not fixed here.
+Bug title: <one line>
+Steps to reproduce: <numbered steps: warbands, scenario, unit, what you did>
+Expected: <what should happen>
+Actual: <what happens>
+Where: <app vs AI, 2D or 3D, scenario, always or sometimes>
+Find the likely cause in the code, then plan it as T1 does (plan, appended 03 entry with a failing-test-first step and a model tag, no 06 line), or add it to 06 if it needs more from me.
+
+## E1. Execute a backlog item (Claude Code project)
+Read `CLAUDE.md` and `docs/01-conventions.md`, `02`, `03` from the repo. Run backlog item <ID> from `docs/03-backlog.md`, following its plan in `docs/plans/` (or, with no ID, the first item from the top of 03 that is not done, not `[TEAM]`, and whose waits and gate are cleared), as 01 describes: model tag check, blockers and locks check, stale-plan check, Execution log, amendments, gates, findings, tests, commits, docs close-out and CI check. An item or part marked "🔒 waits for phone check X" does not start until I report X passed: skip it and tell me. If I tell you a phone check passed, first remove that test from 07 and its 🔒 marks from 03 in one docs commit. If I asked for more than one item, start the next one while CI runs, but look at the result before your next push and before you stop: a red run comes first.
+
+## E2. Build and release (Claude Code project)
+As E1, for a BUILD item: <ID>. Never create, store or commit a signing keystore or its passwords (Christian holds the keystore; Gradle properties or environment variables he sets). JDK 17 to 24 (Java 25 breaks this project's Gradle). Say which APK was built, its version and where it went, and what you could not check on a phone.

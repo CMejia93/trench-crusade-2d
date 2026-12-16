@@ -10,7 +10,7 @@ Before starting any work, read these three files in full:
 2. `docs/02-audit-status.md`: which factions are audited against the V1.1 books and what is still open
 3. `docs/03-backlog.md`: the work queue
 
-If one is missing, say so to the user before going on. Do not read `docs/agent-reference.md` whole: list its sections with `tools/grep.sh -n "^## " -- docs/agent-reference.md` and read only the one you need.
+If one is missing, say so to the user before going on. Read them from this repo, never from a copy uploaded to a Claude project; never upload or paste docs into one. `docs/00-team-conventions.md` is for the Team (planning) account only; starter prompts are in `docs/04-starter-prompts.md`. Do not read `docs/agent-reference.md` whole: list its sections with `tools/grep.sh -n "^## " -- docs/agent-reference.md` and read only the one you need.
 
 ## What this is
 
