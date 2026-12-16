@@ -599,6 +599,8 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
         is Action.Fight -> doFight(m, model(a.targetId), data.weapon(a.weaponId), rng)
         is Action.Cast -> doCast(m, a, rng)
     }
+    // Charm of Acedia lasts until the caster's next Success Roll this Activation (Court p.40): an ACTION without one (a Move) leaves it in place.
+    if (acediaActive && !act.ended) m.acedia = true
     acediaActive = false
     if (act.slipTo >= 0) { val t = model(act.slipTo); act.slipTo = -1; if (!over && m.status == Status.ACTIVE && t.alive && t.onTable) slipstream(m, t) }
     if (m.lured != null && (a is Action.Move || a is Action.Retreat || a is Action.Charge)) { m.avoidId = m.lured!!.id; m.lured = null }

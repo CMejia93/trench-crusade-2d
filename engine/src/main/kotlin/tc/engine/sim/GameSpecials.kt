@@ -20,7 +20,7 @@ const val INFERNAL_MINE = "Infernal Mine"
 
 // ---------- Cast Spell ACTION ----------
 /** Spells that need a Cast Spell ACTION, with the Blood Marker costs the caster may choose from. */
-private val castCosts = mapOf(
+internal val castCosts = mapOf(
     "light-of-samael" to listOf(2), "exquisite-pain" to listOf(1, 2, 3), "what-is-yours-is-mine" to listOf(1, 2, 3),
     "burning-inferno" to listOf(1, 2, 3), "charm-of-acedia" to listOf(1), "coveted-position" to listOf(2),
     "slavemaster" to listOf(1), "uncaring-gluttony" to listOf(2), "call-of-the-flesh" to listOf(2), "left-hand-path" to listOf(2),
@@ -879,6 +879,10 @@ private fun GameState.spellAvailable(m: ModelState, spell: String): Boolean {
 /** Weltschmerz Weave (Shroud of Balak): [m] has cast one spell this Activation and may still cast it a second time. */
 fun GameState.shroudDoubling(m: ModelState) = !act.doubled && act.castSpells.size == 1 && data.gearOf(m.def).any { it.id == "shroud-of-balak" }
 
+/** Goetic Portal: where a model taken along lands, next to the Warlock that now stands at its new place and as near its old one as it goes; null when there is no room. */
+internal fun GameState.portalSpot(m: ModelState, t: ModelState, oldPos: Pos): Pos? =
+    board.neighbors(m.pos).filter { walkable(it, t) && !board.dangerous(it) }.minByOrNull { cheb(it, oldPos) }
+
 internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
     if (a.spell in SPECIALS) { doSpecial(m, a, rng); return }
     if (act.freeSpell) { act.freeSpell = false; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.the_spell_costs_no_sin", "rule" to Names.rule("Brand of Moloch"))) }
@@ -918,7 +922,9 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             val candidates = enemiesOf(m).filter { it.onTable && it.alive && within(m, it, 18) }
             val ids = choosers[m.side]?.rainingBlood(this, m, auto.size, candidates, auto)
                 ?.takeIf { p -> p.size == auto.size && p.distinct().size == p.size && p.all { id -> candidates.any { it.id == id } } } ?: auto
+            bloodSpell = a.spell
             for (id in ids) { val e = model(id); if (e.alive) { addBlood(e, 1, m); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.blood_rains_on", "e" to name(e))) } }
+            bloodSpell = null
         }
         "call-of-the-flesh" -> { lureCaller = m; endAct(EndReason.RULE, Names.rule("Call of the Flesh")) }
         "uncaring-gluttony" -> { t!!.def = data.model(t.def.key + "+~" + a.cmd).copy(name = t.def.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.chews_up_its", "t" to name(t), "v" to data.rule(a.cmd).name)) }
@@ -943,7 +949,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             m.pos = Pos(x, y)
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.steps_through_a_to", "m" to name(m), "x" to x, "y" to y, "rule" to Names.rule("Goetic Portal")))
             if (t != null && t.alive && !cannotBeMoved(t)) {
-                val spot = board.neighbors(m.pos).filter { walkable(it, t) && !board.dangerous(it) }.minByOrNull { cheb(it, oldPos) }
+                val spot = portalSpot(m, t, oldPos)
                 if (spot != null) { t.pos = spot; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_dragged_through_the_portal", "t" to name(t), "spotX" to spot.x, "spotY" to spot.y)) }
             }
         }

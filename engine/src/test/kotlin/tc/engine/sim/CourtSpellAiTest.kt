@@ -1,0 +1,132 @@
+package tc.engine.sim
+
+import tc.engine.dice.SeededRng
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** BUILDER-21: the AI casts the Court's Goetic Spells where they help and keeps its Sin Markers where they do not (Court of the Seven-Headed Serpent Compendium). */
+class CourtSpellAiTest {
+    private val data = TestShared.data
+    private val cache = TestShared.cache
+    private fun p(x: Int, y: Int) = Pos(x, y)
+    private fun open(w: Int = 40, h: Int = 12, vararg cover: Pos) = Board(w, h, List(w * h) { i -> if (Pos(i % w, i / w) in cover) Terrain.COVER else Terrain.OPEN })
+
+    /** The first model is the active caster of side 0, with 4 Sin Markers; both sides are played by the balanced AI. */
+    private fun game(vararg ms: Triple<Int, String, Pos>, board: Board = open(), sin: Int = 4, setUp: (GameState) -> Unit = {}): GameState {
+        val slots = IntArray(2)
+        val g = GameState(data, board, ms.mapIndexed { i, (s, key, pos) -> ModelState(i, s, slots[s]++, data.model(key), pos) }, 5, cache, ArrayList())
+        for (s in 0..1) g.choosers[s] = HeuristicAi(Personality.BALANCED)
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
+        g.models.forEach { it.sin = 0 }
+        g.models[0].sin = sin
+        setUp(g)
+        return g
+    }
+
+    /** Plays the caster's Activation as the AI would and returns the ACTIONS it took. */
+    private fun activate(g: GameState): List<Action> {
+        val ai = HeuristicAi(Personality.BALANCED); val rng = SeededRng(3); val out = ArrayList<Action>()
+        while (!g.act.ended && !g.over && out.size < 30) { val a = ai.pickAction(g, g.legalActions(), rng); out += a; g.apply(a, rng) }
+        return out
+    }
+    private fun List<Action>.cast(spell: String) = filterIsInstance<Action.Cast>().filter { it.spell == spell }
+
+    @Test fun `Raining Blood marks enemies within 18 and the markers stay on them (p 9)`() {
+        val g = game(Triple(0, "praetor+raining-blood", p(2, 5)), Triple(1, "yeoman", p(18, 3)), Triple(1, "yeoman", p(18, 5)), Triple(1, "yeoman", p(18, 7)))
+        val did = activate(g).cast("raining-blood")
+        assertEquals(listOf(3), did.map { it.cost })
+        assertEquals(3, g.models.filter { it.side == 1 }.sumOf { it.blood }, "Blood Markers, not Sin Markers taken back (Mortal Suffering, p.6)")
+    }
+    @Test fun `Raining Blood is kept when no enemy can take another marker`() {
+        val g = game(Triple(0, "praetor+raining-blood", p(2, 5)), Triple(1, "yeoman", p(18, 5))) { it.models[1].blood = 6 }
+        assertTrue(activate(g).cast("raining-blood").isEmpty())
+    }
+
+    @Test fun `Greedy Hearts takes an enemy's Blessing Markers (p 21)`() {
+        val g = game(Triple(0, "praetor+greedy-hearts", p(5, 5)), Triple(1, "lieutenant", p(8, 5))) { it.turn = 4; it.models[1].blessing = 3 }
+        assertEquals(1, activate(g).cast("greedy-hearts").size)
+        assertEquals(0, g.models[1].blessing)
+    }
+    @Test fun `Greedy Hearts is not cast to move Sin Markers between friends`() {
+        val g = game(Triple(0, "praetor+greedy-hearts", p(5, 5)), Triple(0, "hell-knight", p(7, 5)), Triple(1, "yeoman", p(35, 5))) { it.turn = 4; it.models[1].sin = 3 }
+        assertTrue(g.castOptions(g.models[0]).cast("greedy-hearts").isNotEmpty(), "it is offered")
+        assertTrue(activate(g).cast("greedy-hearts").isEmpty())
+    }
+
+    @Test fun `What is Yours is Mine takes Blood Markers off a dearer friend, not off an enemy (p 29)`() {
+        val caster = "hell-knight+what-is-yours-is-mine"
+        val g = game(Triple(0, caster, p(5, 5)), Triple(0, "praetor+reinforced-armour", p(5, 8)), Triple(1, "yeoman", p(35, 5))) { it.models[1].blood = 3 }
+        assertTrue(activate(g).cast("what-is-yours-is-mine").isNotEmpty())
+        assertTrue(g.models[1].blood < 3)
+        val foe = game(Triple(0, caster, p(5, 5)), Triple(1, "lieutenant", p(20, 5))) { it.models[1].blood = 3 }
+        assertTrue(foe.castOptions(foe.models[0]).cast("what-is-yours-is-mine").isNotEmpty(), "it is offered")
+        assertTrue(activate(foe).cast("what-is-yours-is-mine").isEmpty())
+    }
+
+    @Test fun `Charm of Acedia is cast right before an attack it makes certain (p 40)`() {
+        val g = game(Triple(0, "praetor+charm-of-acedia", p(5, 5)), Triple(1, "lieutenant", p(6, 5)))
+        val did = activate(g); val i = did.indexOfFirst { it is Action.Cast && it.spell == "charm-of-acedia" }
+        assertTrue(i >= 0, "cast: $did")
+        assertTrue(did[i + 1] is Action.Fight || did[i + 1] is Action.Shoot, "then attacks: $did")
+        val far = game(Triple(0, "praetor+charm-of-acedia", p(1, 5)), Triple(1, "lieutenant", p(38, 5)))
+        assertTrue(activate(far).cast("charm-of-acedia").isEmpty())
+    }
+    @Test fun `Charm of Acedia waits for the next Success Roll of the Activation (p 40)`() {
+        val g = game(Triple(0, "praetor+charm-of-acedia", p(5, 5)), Triple(1, "lieutenant", p(30, 5)))
+        g.apply(g.castOptions(g.models[0]).cast("charm-of-acedia").first(), SeededRng(1))
+        g.apply(g.legalActions().filterIsInstance<Action.Move>().first(), SeededRng(1))
+        assertTrue(g.models[0].acedia, "a Move rolls no dice, so the charm is still there")
+        g.apply(Action.End, SeededRng(1))
+        assertFalse(g.models[0].acedia, "it lasts only for this Activation")
+    }
+
+    @Test fun `Coveted Position swaps a fighter with a friend nearer the enemy (p 29)`() {
+        val g = game(Triple(0, "hell-knight+coveted-position", p(2, 5)), Triple(0, "wretched", p(13, 5)), Triple(1, "yeoman", p(24, 5)), Triple(1, "yeoman", p(24, 7)))
+        assertEquals(1, activate(g).cast("coveted-position").size)
+    }
+    @Test fun `Coveted Position is kept when the other place is no better`() {
+        val g = game(Triple(0, "hell-knight+coveted-position", p(14, 5)), Triple(0, "hell-knight", p(4, 5)), Triple(1, "yeoman", p(26, 5)))
+        val ai = HeuristicAi(Personality.BALANCED)
+        assertTrue(g.castOptions(g.models[0]).cast("coveted-position").isNotEmpty(), "it is offered")
+        val before = g.models.map { it.at }
+        assertFalse(ai.pickAction(g, g.legalActions(), SeededRng(3)).let { it is Action.Cast && it.spell == "coveted-position" })
+        assertEquals(before, g.models.map { it.at }, "weighing the swap moves nobody")
+    }
+
+    @Test fun `Uncaring Gluttony eats dear Equipment, not a trifle (p 33)`() {
+        val dear = game(Triple(0, "praetor+uncaring-gluttony", p(2, 5)), Triple(1, "lieutenant+medi-kit+musical-instrument", p(30, 5))) { it.act.movedOrCharged = true; it.act.dashed = true }
+        assertEquals(listOf("musical-instrument"), activate(dear).cast("uncaring-gluttony").map { it.cmd })
+        val trifle = game(Triple(0, "praetor+uncaring-gluttony", p(2, 5)), Triple(1, "yeoman+medi-kit", p(30, 5))) { it.act.movedOrCharged = true; it.act.dashed = true }
+        assertTrue(trifle.castOptions(trifle.models[0]).cast("uncaring-gluttony").isNotEmpty(), "it is offered")
+        assertTrue(activate(trifle).cast("uncaring-gluttony").isEmpty())
+    }
+
+    @Test fun `Call of the Flesh is the last ACTION, against enemies that threaten the caster (p 25)`() {
+        val g = game(Triple(0, "sorcerer+call-of-the-flesh", p(4, 5)), Triple(1, "mech-infantry+machine-gun", p(24, 5)))
+        val did = activate(g)
+        assertEquals("call-of-the-flesh", (did.last() as? Action.Cast)?.spell, "$did")
+        val done = game(Triple(0, "sorcerer+call-of-the-flesh", p(4, 5)), Triple(1, "mech-infantry+machine-gun", p(24, 5))) { it.models[1].activated = true }
+        assertTrue(activate(done).cast("call-of-the-flesh").isEmpty(), "nobody is left to lure this Turn")
+    }
+
+    @Test fun `Left-Hand Path takes the Hunter to the enemy (p 13)`() {
+        val g = game(Triple(0, "hunter-left-hand-path", p(2, 5)), Triple(1, "yeoman", p(28, 5)), board = open(40, 12, p(22, 4), p(22, 5)))
+        assertEquals(1, activate(g).cast("left-hand-path").size)
+        assertTrue(cheb(g.models[0].pos, p(28, 5)) <= 12, "${g.models[0].pos}")
+    }
+    @Test fun `Left-Hand Path is not cast to go backwards`() {
+        val g = game(Triple(0, "hunter-left-hand-path", p(18, 5)), Triple(1, "yeoman", p(30, 5)), board = open(40, 12, p(1, 4), p(1, 5)))
+        assertTrue(activate(g).cast("left-hand-path").isEmpty())
+    }
+
+    @Test fun `Goetic Portal brings the Warlock to the enemy, and is kept when every place is alike (Mercenaries p 9)`() {
+        val g = game(Triple(0, "goetic-warlock", p(4, 5)), Triple(1, "lieutenant", p(22, 5))) { it.act.dashed = true }   // no Risky Dash that could end the Activation first
+        val did = activate(g)
+        assertEquals(1, did.cast("goetic-portal").size, "$did")
+        assertTrue(cheb(g.models[0].pos, p(22, 5)) < 13, "nearer than a Move alone: ${g.models[0].pos}")
+        val idle = game(Triple(0, "goetic-warlock", p(3, 5)), Triple(1, "yeoman", p(38, 5))) { it.act.dashed = true; it.act.movedOrCharged = true }
+        assertTrue(activate(idle).cast("goetic-portal").isEmpty())
+    }
+}

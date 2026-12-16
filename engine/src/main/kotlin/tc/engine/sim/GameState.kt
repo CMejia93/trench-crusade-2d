@@ -345,6 +345,8 @@ class GameState(
         internal set
     var turn = 0
     internal var acediaActive = false
+    /** The Goetic Spell whose Blood Markers are being placed right now (Raining Blood), so a chooser can tell them from an attack's; null otherwise. */
+    internal var bloodSpell: String? = null
     internal var lureCaller: ModelState? = null
     internal var pathMover: ModelState? = null
     internal var startEffectsDone = false

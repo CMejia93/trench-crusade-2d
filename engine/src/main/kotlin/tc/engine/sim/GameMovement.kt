@@ -893,6 +893,9 @@ internal fun GameState.pushOverLedge(t: ModelState, rng: Rng) {
     fallInjury(t, d, rng)
 }
 
+/** [cannotBeMoved] without its log line, for the AI's estimates. */
+internal fun GameState.immovable(t: ModelState): Boolean = "cloak-of-the-morningstar" in t.def.gear || "dignified-conduct" in t.def.abilities
+
 /** Cloak of the Morningstar, Defiant Rebellion: the model cannot be made to make a forced move (the rest of whatever would have moved it still applies). */
 fun GameState.cannotBeMoved(t: ModelState): Boolean =
     ("cloak-of-the-morningstar" in t.def.gear).also { if (it) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.defiant_rebellion_cannot_be_made", "t" to name(t))) } ||

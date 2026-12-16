@@ -88,23 +88,26 @@ class HeuristicAi(val p: Personality) : Player {
     /** Rough expected ducats of damage enemies could do to `m` if it stood at `pos`. */
     private fun exposureAt(g: GameState, m: ModelState, pos: Pos): Double {
         var total = 0.0
-        for (e in g.enemiesOf(m)) {
-            val d = cheb(pos, e.pos)
-            val dc = d - (g.clearance(m, e) - 1)    // grid distance as if both bases were one cell: contact is 1
-            val standing = e.status == Status.DOWN
-            var worst = 0.0
-            for (w in g.rangedWeapons(e)) {
-                if (w.range != null && g.withinAt(e, e.pos, m, pos, w.range) && dc > 1 && g.seesAt(e, e.pos, m, pos))
-                    worst = maxOf(worst, valueVs(g, e, w, m, e.pos, pos))
-            }
-            for (w in g.meleeWeapons(e)) {
-                if (w.id == "trample" && m.status != Status.DOWN) continue
-                val reach = if (dc <= 1) 1.0 else reachProb(g, e, dc - 1, standing)
-                worst = maxOf(worst, valueVs(g, e, w, m, e.pos, pos, charged = dc > 1) * reach)
-            }
-            total += worst * (if (standing) 0.5 else 1.0)
-        }
+        for (e in g.enemiesOf(m)) total += threat(g, m, pos, e)
         return total * 0.6
+    }
+
+    /** The best single attack [e] could make on [m] standing at [pos], in expected ducats. */
+    private fun threat(g: GameState, m: ModelState, pos: Pos, e: ModelState): Double {
+        val d = cheb(pos, e.pos)
+        val dc = d - (g.clearance(m, e) - 1)    // grid distance as if both bases were one cell: contact is 1
+        val standing = e.status == Status.DOWN
+        var worst = 0.0
+        for (w in g.rangedWeapons(e)) {
+            if (w.range != null && g.withinAt(e, e.pos, m, pos, w.range) && dc > 1 && g.seesAt(e, e.pos, m, pos))
+                worst = maxOf(worst, valueVs(g, e, w, m, e.pos, pos))
+        }
+        for (w in g.meleeWeapons(e)) {
+            if (w.id == "trample" && m.status != Status.DOWN) continue
+            val reach = if (dc <= 1) 1.0 else reachProb(g, e, dc - 1, standing)
+            worst = maxOf(worst, valueVs(g, e, w, m, e.pos, pos, charged = dc > 1) * reach)
+        }
+        return worst * (if (standing) 0.5 else 1.0)
     }
 
     private fun valueVs(g: GameState, a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos, tPos: Pos, charged: Boolean = false): Double =
@@ -155,6 +158,62 @@ class HeuristicAi(val p: Personality) : Player {
      * able to put one of our objective-holding models Down or Out of Action; otherwise the Blood Marker (a weakness to exploit) is placed.
      */
     override fun perversion(g: GameState, target: ModelState, by: ModelState?): Boolean = g.sinThreatensObjectiveHolders(target.side)
+
+    /** Blood Markers of Raining Blood stay on the enemies: taking Sin Markers instead (Mortal Suffering, Court p.6) would only give back what the spell cost. */
+    override fun mortalSuffering(g: GameState, by: ModelState, target: ModelState, rule: String): Boolean = g.bloodSpell != "raining-blood"
+
+    /** Sin Markers to leave for the dearest other Goetic Spell the active model or a friend still to Activate could cast, or for an Oracle Beast Cloak (Cost 3, at any time) or a Black Heart (Cost 1): a Blood Marker is the least of their uses. */
+    private fun sinReserve(g: GameState, m: ModelState): Int =
+        g.models.filter { it.side == m.side && it.onTable && it.alive }.maxOfOrNull { o ->
+            o.def.abilities.filter { it != "raining-blood" && it !in o.spellsCast }.maxOfOrNull {
+                when {
+                    it == "oracle-beast-cloak" -> 3
+                    o !== m && o.activated -> 0
+                    it == "black-heart" -> 1
+                    else -> castCosts[it]?.max() ?: 0
+                }
+            } ?: 0
+        } ?: 0
+
+    /** How good the model's place is for it, in the same terms as a Move's score: what it could do from there, what could be done to it, and the objectives. */
+    private fun placeValue(g: GameState, m: ModelState): Double =
+        potentialAt(g, m, m.pos, canShoot = !g.act.shot, moved = g.act.movedOrCharged || g.act.dashed) * p.aggression * 0.8 -
+            p.caution * exposureAt(g, m, m.pos) + objectiveValue(g, m, m.pos)
+
+    /**
+     * What [m] gains by a spell that puts models elsewhere: [place] moves them (false when they cannot stand there), the board is valued, and every
+     * model in [moved] goes back to its exact point. Null when the places do not work.
+     */
+    private fun placeGain(g: GameState, m: ModelState, moved: List<ModelState>, worth: () -> Double, place: () -> Boolean): Double? {
+        val was = moved.map { it.at }
+        val before = worth()
+        try { return if (place()) worth() - before else null } finally { moved.forEachIndexed { i, o -> o.at = was[i] } }
+    }
+
+    /** Charm of Acedia: what an attack gains when its Success Roll is certain (the attack's value grows by 1 / its chance to hit). */
+    private fun sureGain(g: GameState, m: ModelState, w: WeaponDef, t: ModelState): Double {
+        val spec = g.cache.get(g.attackContext(m, w, t)).first.spec
+        if (spec.autoHit) return 0.0
+        return attackValue(g, m, w, t) * (1.0 / SuccessRoll.passChance(spec.hitNet.coerceIn(-6, 6)).toDouble() - 1.0) / g.cleaveCount(w)
+    }
+
+    /**
+     * Call of the Flesh (Court p.25): what is gained when [e] is the next enemy to Activate. It must come toward the caster, so a HEAVY weapon does not fire,
+     * and it cannot attack the caster for the rest of the Turn.
+     */
+    private fun lureWorth(g: GameState, m: ModelState, e: ModelState): Double {
+        val heavy = if (e.status != Status.ACTIVE) 0.0 else g.rangedWeapons(e).filter { g.isHeavy(e, it) }.maxOfOrNull { w ->
+            g.enemiesOf(e).filter { w.range != null && g.within(e, it, w.range) && g.sees(e, it) }.maxOfOrNull { attackValue(g, e, w, it) } ?: 0.0 } ?: 0.0
+        return maxOf(threat(g, m, m.pos, e), heavy) * 0.6
+    }
+
+    /** Uncaring Gluttony: the price of the Equipment (a Glory Point counts as 10 ducats) and any protection the enemy loses with it. */
+    private fun gearWorth(g: GameState, t: ModelState, id: String): Double {
+        val rule = g.data.rule(id)
+        if (id in t.usedUp || "DEPLOYABLE" in rule.tags) return 0.0      // a used CONSUMABLE cannot be picked (Court p.33); a deployed piece is rarely in reach
+        fun hurt(key: String) = injuryValue(g, t, 0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, key)), false, tc.engine.rules.Resolver.hasTough(g.data, key))
+        return (rule.cost + rule.glory * 10) * 0.1 + (hurt(t.def.key + "+~" + id) - hurt(t.def.key)).coerceAtLeast(0.0) * 0.5
+    }
 
     /** After a charge reaches its target with movement left: circle round to a cell in reach of more enemies when its melee prospects beat the exposure it adds. */
     override fun chargeWrap(g: GameState, m: ModelState, target: ModelState, from: Pos, options: List<WrapOption>, spare: Int): WrapOption? {
@@ -258,6 +317,17 @@ class HeuristicAi(val p: Personality) : Player {
         val chargeSetups by lazy { dashChargeSetups(g, m, legal.filterIsInstance<Action.Dash>().map { it.to }) }
         var best: Action = Action.End
         var bestScore = 0.0
+        // A spell that ends the Activation is weighed only once nothing else is worth doing.
+        var last: Action? = null
+        var lastScore = 1.0
+        // Charm of Acedia: the attack that gains most from a certain Success Roll.
+        val sureBest by lazy {
+            legal.maxOf { a -> when (a) {
+                is Action.Shoot -> if (a.at == null) sureGain(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) else 0.0
+                is Action.Fight -> if (g.model(a.targetId).side != m.side) sureGain(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) else 0.0
+                else -> 0.0
+            } } * p.aggression
+        }
         // Shots at a point (a BLAST weapon that is not a Grenade, Rulebook p.24) are not in `legal`: weigh the few worth taking.
         val pointShots = if (g.rangedWeapons(m).any { g.pointBlast(it) }) g.pointShots() else emptyList()
         for (a in legal + pointShots) {
@@ -268,6 +338,68 @@ class HeuristicAi(val p: Personality) : Player {
                     when (a.spell) {
                         "light-of-samael" -> injuryValue(g, t!!, 0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, t.def.key)), false, tc.engine.rules.Resolver.hasTough(g.data, t.def.key)) * p.aggression
                         "exquisite-pain" -> if (t!!.side == m.side) continue else markerWorth(g, t) * a.cost * 1.2
+                        "raining-blood" -> if (g.spellBlood(m.side) - a.cost < sinReserve(g, m)) continue else a.cmd.split(',').map { g.model(it.toInt()) }
+                            .filter { it.blood < 6 && "berserker" !in it.def.abilities && "wrath-of-god" !in it.def.abilities }.sumOf { markerWorth(g, it) } * p.aggression
+                        "greedy-hearts" -> {
+                            // Blessing Markers change hands; Sin Markers count only when an enemy loses them (a friend's are in the same pool already).
+                            var left = 6; var v = 0.0
+                            for ((o, kind) in g.greedyTakes(m)) {
+                                val n = if (kind == "blessing") minOf(left, o.blessing, 6 - m.blessing) else minOf(left, o.sin, 6 - m.sin)
+                                left -= n
+                                val foe = o.side != m.side
+                                v += n * if (kind == "blessing") markerWorth(g, m) + (if (foe) 1 else -1) * markerWorth(g, o) else if (foe) markerWorth(g, o) else 0.0
+                            }
+                            if (v < 1.0) continue else v
+                        }
+                        "what-is-yours-is-mine" -> {
+                            // Blood Markers are a weakness of whoever has them: worth taking off a dearer friend, never off an enemy.
+                            if (t!!.side != m.side) continue
+                            val n = minOf(a.cost, t.blood, 6 - m.blood)
+                            val v = n * (markerWorth(g, t) - markerWorth(g, m))
+                            if (n < a.cost || v < 1.0) continue else v
+                        }
+                        "charm-of-acedia" -> if (sureBest < 1.0) continue else {
+                            // Before the attack it is for: it has to beat that attack's own score to be cast first.
+                            val next = legal.maxOf { x -> when (x) {
+                                is Action.Shoot -> if (x.at == null) attackValue(g, m, g.data.weapon(x.weaponId), g.model(x.targetId)) * g.autoCount(g.data.weapon(x.weaponId)) else 0.0
+                                is Action.Fight -> if (g.model(x.targetId).side != m.side) attackValue(g, m, g.data.weapon(x.weaponId), g.model(x.targetId)) else 0.0
+                                else -> 0.0
+                            } } * p.aggression
+                            next + sureBest
+                        }
+                        "uncaring-gluttony" -> gearWorth(g, t!!, a.cmd).let { if (it < 1.0) continue else it * p.aggression }
+                        "call-of-the-flesh" -> {
+                            // The opponent picks who Activates next, so the spell is worth the average of those still to go.
+                            val foes = g.candidates(1 - m.side).filter { it.onTable }
+                            if (foes.isEmpty()) continue
+                            val v = foes.sumOf { lureWorth(g, m, it) } / foes.size
+                            if (v > lastScore) { lastScore = v; last = a }
+                            continue
+                        }
+                        "coveted-position" -> {
+                            if (g.immovable(t!!)) continue
+                            val mine = m.at; val other = t.at
+                            // A friend's place counts as the caster's does; an enemy only loses the objective it stands by.
+                            val worth = { placeValue(g, m) + (if (t.side != m.side) -objectiveValue(g, t, t.pos) else
+                                objectiveValue(g, t, t.pos) - p.caution * exposureAt(g, t, t.pos) + (if (t.activated) 0.0 else potentialAt(g, t, t.pos, canShoot = true, moved = false) * p.aggression * 0.8)) }
+                            val v = placeGain(g, m, listOf(m, t), worth) { m.at = other; t.at = mine; g.walkable(m.pos, m) && g.walkable(t.pos, t) } ?: continue
+                            if (v < 1.0) continue else v
+                        }
+                        "left-hand-path" -> {
+                            val to = a.cmd.split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
+                            val v = placeGain(g, m, listOf(m), { placeValue(g, m) }) { m.pos = to; true } ?: continue
+                            if (v < 1.0) continue else v
+                        }
+                        "goetic-portal" -> {
+                            val to = a.cmd.split(',').let { Pos(it[0].toInt(), it[1].toInt()) }; val from = m.pos
+                            val worth = { placeValue(g, m) - (if (t != null) objectiveValue(g, t, t.pos) else 0.0) }
+                            val v = placeGain(g, m, listOfNotNull(m, t), worth) {
+                                m.pos = to
+                                // taking an enemy along that stays behind is the plain cast
+                                if (t == null) true else if (g.immovable(t)) false else g.portalSpot(m, t, from)?.let { t.pos = it; true } ?: false
+                            } ?: continue
+                            if (v < 1.0) continue else v
+                        }
                         "tempt-fate" -> g.cost(t!!) * 0.17 * p.aggression
                         "wrack" -> { val d = g.autoWrack(g.altars[a.cmd.toInt()]); if (d == 0) continue else 2.2 * d * p.aggression }
                         "infanticide" -> { val gain = g.freeSpellGain(m); if (gain == 0) continue else gain * 1.6 - g.cost(t!!) * 0.05 }
@@ -435,10 +567,12 @@ class HeuristicAi(val p: Personality) : Player {
                     // (it could not retreat after reloading) and a single attack has little chance to put the target Down.
                     val ex = a.mode == "excruciate"
                     if (ex && g.enemiesOf(m).any { g.near(it, m) } && g.cache.get(g.attackContext(m, w, t)).second.pDownOrWorse.toDouble() < 0.25) continue
-                    attackValue(g, m, w, t) * (1 + extra) * (if (ex) 2 else g.autoCount(w)) * p.aggression * (if (friendly) 0.4 else 1.0) - (if (a.mode == "overcharge") markerWorth(g, m) + 2.0 else if (oc) 2.0 else 0.0)
+                    attackValue(g, m, w, t) * (1 + extra) * (if (ex) 2 else g.autoCount(w)) * p.aggression * (if (friendly) 0.4 else 1.0) - (if (a.mode == "overcharge") markerWorth(g, m) + 2.0 else if (oc) 2.0 else 0.0) +
+                        (if (m.acedia) sureGain(g, m, w, t) * p.aggression else 0.0)
                     }
                 }
-                is Action.Fight -> if (g.model(a.targetId).side == m.side) continue else attackValue(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) * p.aggression
+                is Action.Fight -> if (g.model(a.targetId).side == m.side) continue else attackValue(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) * p.aggression +
+                    (if (m.acedia) sureGain(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) * p.aggression else 0.0)
                 is Action.Charge -> {
                     val t = g.model(a.targetId)
                     val plan = g.chargePlan(m, t, a.dive)!!
@@ -474,7 +608,7 @@ class HeuristicAi(val p: Personality) : Player {
                     }
                     if (a is Action.Dash) {
                         // A Risky roll: success is worth the follow-up, failure forfeits the rest of the activation.
-                        val pOk = SuccessRoll.passChance(dashNet).toDouble()
+                        val pOk = if (m.acedia) 1.0 else SuccessRoll.passChance(dashNet).toDouble()
                         // A Dash can also set up a Charge from an enemy that is out of charge range right now. Success lands
                         // that Charge this turn (worth much more than a charge that is merely possible next turn) on top of
                         // the ground gained; a failure scores nothing because it ends the activation.
@@ -486,7 +620,7 @@ class HeuristicAi(val p: Personality) : Player {
             val noisy = s + rng.nextInt(1000) / 1_000_000.0
             if (noisy > bestScore) { bestScore = noisy; best = a }
         }
-        return best
+        return if (best is Action.End) last ?: best else best
     }
 }
 
