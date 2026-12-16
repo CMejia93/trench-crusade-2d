@@ -33,3 +33,23 @@ Commit: `Rules: RULES-6 Infernal Bomb: Infernal Strike, Mighty Explosion, Duck (
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-15T21:39:42-05:00 | 2026-12-15T22:10:20-05:00 | 31m | 9877a17 | done (stale check: small drift, SIM-23 and SIM-27 moved the scatter lines) |
+
+Started 2026-12-15T21:39:42-05:00 · Resolved 2026-12-15T22:10:20-05:00 · Elapsed 31m · Active 31m (incl. waiting on tests)
+
+## Outcome (2026-12-15)
+**Intent.** The Infernal Bomb's Infernal Strike, Mighty Explosion and Duck work in the simulator (Heretic Legions p.12, Naval Raiders p.34).
+**Applied solution** (9877a17).
+- Infernal Strike: DEADLY in `attackContext` for the model hit directly (the target on a hit, the model a failed shot scatters onto). The target card and the AI read the same odds, and the roll's explanation names the rule.
+- Mighty Explosion: D3" after the Injury Roll, even if Down, through `blowBack`, which now also takes a point. The direct model goes away from the attacker, the others away from the point. "Even if Down" follows the model's own rule over Rulebook p.11 (a Down model cannot be moved).
+- Duck: `ducks` finds terrain at least 1/2" above the model's feet, in contact with its base and on the line to the point; -1 INJURY DICE.
+- `GameState.blastPoint` holds the point while a BLAST resolves.
+- Labels, `labelAllow` and both audit docs updated. The calculator pages were regenerated and did not change.
+**Differences from the plan.**
+- A successful shot at a point gives nobody DEADLY, even where the plan said "the model on the aimed point": the book asks for an enemy target or a scatter onto a base.
+- The Sea Hag's own text (Naval Raiders p.34) does not ask for an enemy target, the Witch's does: a shot that strays onto a friend is DEADLY for the Sea Hag only.
+- Infernal Mine: "resolve it as an Infernal Bomb", with no target or scatter at that moment, so Duck and Mighty Explosion apply from the marker and Infernal Strike does not (a reading).
+- Every BLAST that hits now works out who else it catches before the target's own roll (Rulebook p.24), because the target may be blown away first. This also corrects Gas Bombs and a target taken Out of Action whose neighbours were missed.
+**Tests.** `InfernalBombTest` (9, every die scripted and counted), `NotSimulatedLabelsTest`. On the PC: quick suite 1641 tests and the slow classes, 0 failed (the shared folder also held other threads' uncommitted work).
+**Left out.** RULES-7 (finding): IGNORE ELEVATED POSITION. SIM-29 (finding): falls and Dangerous terrain on a blow back.
+**Phone test:** none.
