@@ -128,7 +128,7 @@ internal fun HdBoardPane(
     DisposableEffect(renderer) { onDispose { runCatching { renderer.destroy() } } }
     // APP-30 A2: how far the action playing has got (0..1), driving the 2D effects drawn onto the table in 3D
     val fxProgress = remember { Animatable(1f) }
-    LaunchedEffect(fx?.id) {
+    LaunchedEffect(fx?.id, fxStart) {   // APP-73: a tap that lands the dice moves the start
         val f = fx ?: return@LaunchedEffect
         val el = fxStart?.let { android.os.SystemClock.uptimeMillis() - it } ?: 0L
         val at = tc.engine.play.FxTiming.resume(f.ms, el) ?: run { fxProgress.snapTo(1f); return@LaunchedEffect }
@@ -320,7 +320,8 @@ internal fun HdBoardPane(
             val cam3 = tc
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
             if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, fxProgress.value, pops, popNow)
-            if (eye == null && fx != null && fxProgress.value < 1f) drawTableFx(cam3, board, view, fx, fxProgress.value)
+            // APP-73: nothing is drawn for an action until its Success Roll has landed
+            if (eye == null && fx != null && fxProgress.value < 1f && fxProgress.value >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(fxProgress.value, fx.startAt))
         }
         if (eye != null) {
             EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim)

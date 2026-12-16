@@ -109,6 +109,22 @@ class AntiochTest {
     }
 
     @Test
+    fun `APP-73 an ACTION with a Success Roll is sent to the screen after its dice and before what they cause`() {
+        for (dice in listOf(listOf(6, 6, 6, 6), ones())) {
+            val g = game(Triple(0, "sniper-priest", p(5, 2)), Triple(1, "yeoman", p(8, 2)))
+            val seen = ArrayList<String>()
+            g.rollListener = { assertTrue(it.success); seen += "roll" }
+            g.motion = { seen += "${(it as Motion.Special).label} aimed=${g.act.aimed}" }
+            g.apply(Action.Cast("aim"), ScriptedRng(dice))
+            assertEquals(2, seen.size, "$seen"); assertEquals("roll", seen[0]); assertTrue(seen[1].endsWith("aimed=false"), "$seen")
+        }
+        val g = game(Triple(0, "sniper-priest", p(5, 2)), Triple(1, "yeoman", p(8, 2)))
+        val rolls = ArrayList<RollEvent>(); g.rollListener = { rolls += it }
+        g.apply(Action.Shoot(1, "sniper-rifle"), ScriptedRng(ones()))
+        assertTrue(rolls.none { it.success }, "an attack's dice are not a Success Roll of an ACTION")
+    }
+
+    @Test
     fun `absolute faith stops the enemy spending blood markers against a sniper priest`() {
         var asked = 0
         val chooser = object : BloodChooser {

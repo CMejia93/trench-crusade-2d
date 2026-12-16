@@ -115,7 +115,7 @@ class TableRenderer(private val context: Context) {
 
     // APP-30 A1: the action playing. The standees it touches (the mover, the striker, the target) take their pose from the same maths as the 2D
     // map (tc.engine.play.FxPose): they walk the path, lunge or kick back, are shoved, and fall when knocked Down. Everyone else stays put.
-    private class Play(val id: Int, val motion: tc.engine.sim.Motion, val startMs: Long, val ms: Int, val board: tc.engine.sim.Board)
+    private class Play(val id: Int, val motion: tc.engine.sim.Motion, var startMs: Long, val ms: Int, val board: tc.engine.sim.Board)
     private var play: Play? = null
     private var playView: tc.engine.play.ViewState = tc.engine.play.ViewState.EMPTY
     private val restTilt = HashMap<Int, Float>()
@@ -149,9 +149,11 @@ class TableRenderer(private val context: Context) {
             if (p != null && !walking) endPlay(p)
             return
         }
-        if (p?.id == fx.id) return
+        // APP-73: the standees play the action itself, which starts once its Success Roll has landed; until then they hold their first pose
+        val from = startMs + fx.waitMs
+        if (p?.id == fx.id) { p.startMs = from; return }   // a tap that lands the dice moves the start
         if (p != null) endPlay(p)
-        play = Play(fx.id, fx.motion, startMs, fx.ms, b)
+        play = Play(fx.id, fx.motion, from, fx.ms - fx.waitMs, b)
         playFx = fx
     }
 

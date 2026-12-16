@@ -35,4 +35,6 @@ data class RollEvent(
     val tone: Tone,
     /** How this roll came about: the dice that were rolled, what changed them at the table and, for attacks and tests, the calculation behind the odds. Built only when a UI listens. */
     val explain: tc.engine.rules.Explanation? = null,
+    /** APP-73: the Success Roll of an ACTION (a Dash, a RISKY or tested ACTION, a spell), not an attack's or an Injury Roll: the action plays once it has landed. */
+    val success: Boolean = false,
 )

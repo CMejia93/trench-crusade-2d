@@ -144,21 +144,79 @@ class DiceTimelineTest {
         // every roll goes with one animation at most
         val ids = seen.fx.flatMap { it.rollIds }
         assertEquals(ids.size, ids.toSet().size, "no roll is shown twice")
-        // moves keep their walking pace
+        // a move keeps its walking pace; one with a Success Roll (a Dash, a climb) walks after its dice have landed (APP-73)
         for (f in seen.fx.filter { it.motion is Motion.Travel }) {
-            assertEquals(0, f.diceMs); assertTrue(f.rollIds.isEmpty())
-            assertEquals((travelBase(f.motion as Motion.Travel, f.byAi) * 1.1 * 1.25).toInt(), f.ms, "a move is not slowed: ${f.text}")
+            val own = (travelBase(f.motion as Motion.Travel, f.byAi) * 1.1 * 1.25).toInt()
+            val tested = f.rollIds.any { seen.rolls[it]?.success == true }
+            assertEquals(if (tested) FxTiming.SUCCESS_DICE_MS else 0, f.diceMs); assertEquals(tested, f.rollIds.isNotEmpty())
+            assertEquals(own + f.diceMs, f.ms, "a move is not slowed: ${f.text}")
+            near(if (tested) f.diceMs.toFloat() / f.ms else 0f, f.startAt, "it starts when its dice land")
         }
+        assertTrue(strikes.all { it.startAt == 0f }, "an attack plays with its dice")
     }
 
     @Test fun `with the dice animation off nothing changes but the dice timing`() {
         val on = play(1.0, dice = true); val off = play(1.0, dice = false)
         assertEquals(on.fx.map { it.text }, off.fx.map { it.text }, "the same game")
         for (f in off.fx) {
-            assertEquals(0, f.diceMs)
+            assertEquals(0, f.diceMs); assertEquals(0f, f.startAt)
             val m = f.motion
             if (m is Motion.Strike) { assertNull(m.fx.hitAt); assertNull(m.fx.fallAt) }
         }
         assertTrue(off.fx.filter { it.motion is Motion.Strike && !it.byAi }.all { it.ms < FxTiming.DICE_MS }, "own attacks keep their old length")
+    }
+
+    // ---- APP-73 and APP-75: a Success Roll first, then its action
+
+    @Test fun `the mover stands still until its Success Roll lands`() {
+        assertEquals(FxTiming.DICE_MS + 1000, FxTiming.successDiceMs(1.0)); assertEquals(0, FxTiming.successDiceMs(1.0, on = false))
+        near(0f, FxTiming.actionT(0.5f, 0.75f), "waiting"); near(0f, FxTiming.actionT(0.75f, 0.75f), "landed")
+        near(0.5f, FxTiming.actionT(0.875f, 0.75f), "half way"); near(1f, FxTiming.actionT(1f, 0.75f), "done"); near(0.3f, FxTiming.actionT(0.3f, 0f), "no roll")
+        val m = mv(1, 6, 0); val view = ViewState.EMPTY.copy(models = listOf(m))
+        val dash = Motion.Travel(1, listOf(Pos(0, 0), Pos(6, 0)), "dash")
+        assertEquals(0.5f to 0.5f, FxPose.centre(m, view, dash, FxTiming.actionT(0.74f, 0.75f)), "at its start while the dice roll")
+        assertTrue(FxPose.centre(m, view, dash, FxTiming.actionT(0.9f, 0.75f)).first > 1f, "on its way once they land")
+    }
+
+    /** One game in which the human only Dashes; every wait is skipped. Returns what the screen was told, in order: Fx, loose dice (ViewState), EndNote. */
+    private fun dashes(seed: Long): List<Any> {
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false).noPause()
+        s.pace = 1.0; s.endPauseMs = 0; s.askBlessing = false
+        val seen = CopyOnWriteArrayList<Any>(); val done = CountDownLatch(1)
+        s.fxListener = { f, _, v -> seen += f to v; s.skipFx(f.id) }
+        s.diceListener = { v -> seen += v; s.skipDice() }
+        s.endListener = { n, _, _ -> seen += n }
+        s.listener = { p ->
+            when (p) {
+                is Prompt.PickModel -> s.chooseModel(p.candidates.first())
+                is Prompt.PickAction -> if (p.dashCells.isNotEmpty() && s.view.active?.dashed != true) s.act(Action.Dash(p.dashCells.maxBy { it.x })) else s.endActivation()
+                is Prompt.SpendOnTest -> s.spendOnTest(0)
+                is Prompt.SpendOnAttack -> s.spendOnAttack(0)
+                is Prompt.SpendOnInjury -> s.spendOnInjury(InjurySpend.NONE)
+                is Prompt.SoundRetreat -> s.soundRetreat(false)
+                is Prompt.GameOver -> done.countDown()
+                else -> {}
+            }
+        }
+        s.start()
+        assertTrue(done.await(120, TimeUnit.SECONDS), "stuck at ${s.prompt::class.simpleName}")
+        s.stop()
+        return seen.toList()
+    }
+
+    @Test fun `a Dash carries its roll and a failed one lands its dice before the end note`() {
+        val seen = (1L..4L).flatMap { dashes(it) }
+        val own = seen.mapNotNull { (it as? Pair<*, *>)?.let { p -> (p.first as Fx) to (p.second as ViewState) } }.filter { (f, _) -> !f.byAi && (f.motion as? Motion.Travel)?.kind == "dash" }
+        assertTrue(own.isNotEmpty(), "the human dashed")
+        for ((f, v) in own) {
+            assertTrue(v.rolls.any { it.id in f.rollIds && it.success && it.title.startsWith("RISKY DASH") }, "its roll goes with it: ${f.text}")
+            assertEquals(FxTiming.SUCCESS_DICE_MS, f.diceMs); assertEquals(f.diceMs, f.waitMs); assertTrue(f.startAt > 0f)
+        }
+        val failed = seen.withIndex().filter { (_, e) -> e is EndNote && e.mine && e.end.reason == tc.engine.sim.EndReason.RISKY_FAILED && e.end.detail == "RISKY DASH" }
+        assertTrue(failed.isNotEmpty(), "a Dash failed")
+        for ((i, _) in failed) {
+            val v = seen[i - 1] as? ViewState
+            assertTrue(v != null && v.rolls.last { it.success }.title.startsWith("RISKY DASH"), "its dice land first: ${seen[i - 1]}")
+        }
     }
 }

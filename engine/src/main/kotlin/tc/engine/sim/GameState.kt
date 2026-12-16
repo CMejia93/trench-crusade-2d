@@ -825,9 +825,9 @@ class GameState(
         return tc.engine.rules.Explanation(title, outcome, sections)
     }
 
-    internal fun emit(title: String, actor: ModelState?, target: ModelState?, steps: List<DiceStep>, outcome: String, tone: Tone, base: (() -> tc.engine.rules.Explanation)? = null) {
+    internal fun emit(title: String, actor: ModelState?, target: ModelState?, steps: List<DiceStep>, outcome: String, tone: Tone, base: (() -> tc.engine.rules.Explanation)? = null, success: Boolean = false) {
         val notes = rollNotes.toList(); rollNotes.clear()
-        rollListener?.let { it(RollEvent(++rollSeq, turn, title, actor?.id, target?.id, steps, outcome, tone, rollExplanation(title, steps, outcome, notes, base))) }
+        rollListener?.let { it(RollEvent(++rollSeq, turn, title, actor?.id, target?.id, steps, outcome, tone, rollExplanation(title, steps, outcome, notes, base), success)) }
         if (log != null) {
             // The log keeps every die: counted dice plain, dropped dice in brackets.
             val detail = steps.joinToString(" | ") { s ->
@@ -837,7 +837,11 @@ class GameState(
             }
             note("  \uD83C\uDFB2 $title: $detail -> $outcome")
         }
+        if (success) playTested()
     }
+    /** APP-73: the picture of an ACTION or spell whose Success Roll is still to come: sent once the dice are rolled, before what they cause. */
+    internal var testedMotion: Motion? = null
+    internal fun playTested() { testedMotion?.let { testedMotion = null; emitMotion(it) } }
     internal fun successStep(label: String, net: Int, rolled: tc.engine.dice.Pool.Rolled): DiceStep {
         val r = SuccessRoll.classify(rolled.sum)
         val (v, t) = when (r) { RollResult.CRITICAL -> "CRITICAL" to Tone.GOOD; RollResult.SUCCESS -> "SUCCESS" to Tone.GOOD; else -> "FAIL" to Tone.BAD }

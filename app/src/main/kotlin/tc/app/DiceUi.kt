@@ -207,8 +207,10 @@ internal const val POP_MS = 220f
  * of `n` landing at [tc.engine.play.FxTiming.settleAt]. A tap ([revealed]) lands them all at once. [diceMs] 0: shown settled.
  */
 @Stable
-internal class DiceClock(val start: Long, val diceMs: Int) {
+internal class DiceClock(val start: Long, val diceMs: Int, private val onLand: () -> Unit = {}) {
     var revealed by mutableStateOf(false)
+    /** A tap on the rolling dice: they land at once, and what waits for them starts (APP-73). */
+    fun land() { revealed = true; onLand() }
     fun end(): Long = start + diceMs
     fun settled(step: Int, steps: Int, now: Long): Boolean =
         revealed || diceMs <= 0 || steps <= 0 || now >= start + (tc.engine.play.FxTiming.settleAt(step, steps) * diceMs).toLong()
@@ -220,18 +222,21 @@ internal class DiceClock(val start: Long, val diceMs: Int) {
 /**
  * APP-51: the clocks of one match's rolls, by roll id, fixed the first time a roll is seen: a roll that goes with the animation playing
  * ([tc.engine.play.Fx.rollIds]) rolls with it from its start; any other new roll (a test at a prompt, a Blood Marker roll) rolls for
- * [tc.engine.play.FxTiming.LOOSE_ROLL_MS]; rolls made during an undo's replay ([tc.engine.play.ViewState.rollsSettled]) and with the dice
+ * [tc.engine.play.FxTiming.LOOSE_ROLL_MS], or [tc.engine.play.FxTiming.SUCCESS_DICE_MS] for the Success Roll of an ACTION (APP-75); rolls made during an undo's replay ([tc.engine.play.ViewState.rollsSettled]) and with the dice
  * animation off show settled.
  */
 internal class DiceClocks {
     private val clocks = HashMap<Int, DiceClock>()
+    /** APP-73: told the roll whose dice a tap landed. */
+    var onLand: (tc.engine.sim.RollEvent) -> Unit = {}
     fun see(view: tc.engine.play.ViewState, fx: tc.engine.play.Fx?, fxStart: Long?) { view.rolls.forEach { of(it, view, fx, fxStart) } }
     fun of(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, fx: tc.engine.play.Fx?, fxStart: Long?): DiceClock = clocks.getOrPut(e.id) {
         val now = android.os.SystemClock.uptimeMillis()
         when {
-            fx != null && fxStart != null && e.id in fx.rollIds -> DiceClock(fxStart, fx.diceMs)
+            fx != null && fxStart != null && e.id in fx.rollIds -> DiceClock(fxStart, fx.diceMs) { onLand(e) }
             !Settings.diceAnimation || e.id <= view.rollsSettled || e.steps.isEmpty() -> DiceClock(now, 0)
-            else -> DiceClock(now, (tc.engine.play.FxTiming.LOOSE_ROLL_MS * Settings.pace).toInt())
+            e.success -> DiceClock(now, tc.engine.play.FxTiming.successDiceMs(Settings.pace)) { onLand(e) }
+            else -> DiceClock(now, (tc.engine.play.FxTiming.LOOSE_ROLL_MS * Settings.pace).toInt()) { onLand(e) }
         }
     }
     /** The clock already fixed for [e], if any. */

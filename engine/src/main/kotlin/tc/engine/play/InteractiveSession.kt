@@ -279,9 +279,13 @@ class ActionTiming(val action: String) {
  * [reaction]: the opponent's model acts during your Activation because a rule lets it (SIM-16): shown as a reaction, not as the opponent's turn.
  * APP-51: [rollIds] are the ids of the rolls ([RollEvent.id]) made since the previous animation, the dice this one shows; they roll on screen
  * for [diceMs] from the animation's start (0: no rolling dice), step `i` of `n` settling at [FxTiming.settleAt] of it.
+ * APP-73: [startAt] is the part of [ms] its Success Roll takes before the action itself starts ([FxTiming.actionT]); 0 for an attack or an action with no such roll.
  */
 data class Fx(val id: Int, val motion: tc.engine.sim.Motion, val ms: Int, val byAi: Boolean, val text: String, val reaction: Boolean = false,
-              val rollIds: List<Int> = emptyList(), val diceMs: Int = 0)
+              val rollIds: List<Int> = emptyList(), val diceMs: Int = 0, val startAt: Float = 0f) {
+    /** How long the Success Roll holds the action back (ms from the start of the animation). */
+    val waitMs: Int get() = if (startAt > 0f) diceMs else 0
+}
 
 /**
  * The end of an Activation as the player sees it: the engine's reason ([tc.engine.sim.ActivationEnd]), the model, whether it is the player's,
@@ -523,6 +527,13 @@ class InteractiveSession(
     /** Called on the game thread when an Activation ends; the game thread then waits [endPauseMs] (or until [skipPause]) before the next Activation. */
     @Volatile var endListener: ((EndNote, Prompt, ViewState) -> Unit)? = null
     /**
+     * APP-73: receives the Success Roll of an ACTION that no animation shows (a Dash that fails, a Diving Charge's roll), with the table as it stood
+     * when the dice were rolled; the game then waits until they land ([skipDice] lands them at once). Null: no wait.
+     */
+    @Volatile var diceListener: ((ViewState) -> Unit)? = null
+    private var rolledView: ViewState? = null
+    @Volatile private var diceLatch: java.util.concurrent.CountDownLatch? = null
+    /**
      * How long the game waits after an Activation ends so its reason can be read (ms; 0 for no wait). Only this session waits: the game state,
      * the dice and the AI's choices are the same with any value, and headless simulations have no session and no wait.
      */
@@ -573,7 +584,7 @@ class InteractiveSession(
         val a = if (humanSide == 0) mine else theirs
         val b = if (humanSide == 0) theirs else mine
         state = Simulator.newGameUndeployed(data, OddsCache(data), a, b, aOnLeft = true, scenario = scenario, log = log)
-        state.rollListener = { rollLog.add(it) }
+        state.rollListener = { rollLog.add(it); if (it.success && !replaying && diceListener != null) rolledView = snapshot() }
         state.flightListener = { synchronized(flightLog) { flightLog.add(it) } }
         state.motion = { onMotion(it) }
         state.activationEnded = { onActivationEnd(it) }
@@ -719,6 +730,8 @@ class InteractiveSession(
     fun stayPut() = answer(NoWrap)
     /** Cuts short the wait after an Activation ended (a tap). Does nothing when the game is not waiting. */
     fun skipPause() { pauseLatch?.countDown() }
+    /** APP-73: lands the Success Roll the game is waiting for (a tap). Does nothing when it waits for none. */
+    fun skipDice() { diceLatch?.countDown() }
     @Volatile private var fxWait: Pair<Int, java.util.concurrent.CountDownLatch>? = null
     /**
      * Cuts short the wait for the animation now playing (APP-25: the 3D view, which does not animate moves, skips the human's own so the
@@ -850,11 +863,29 @@ class InteractiveSession(
     }
 
     // ---------- animation ----------
+    /**
+     * APP-73: waits for the dice of every Success Roll of an ACTION that no animation has taken, so neither the next action, the next choice nor the
+     * end of the Activation shows its result before it lands. Rolls made after the last of them are left for the next animation.
+     */
+    private fun awaitLooseDice(rolls: List<RollEvent> = synchronized(rollLog) { rollLog.filter { it.id > rollMark }.toList() }) {
+        val last = rolls.lastOrNull { it.success } ?: return
+        rollMark = maxOf(rollMark, last.id)
+        val l = diceListener ?: return
+        val ms = if (last.steps.isEmpty()) 0 else FxTiming.successDiceMs(pace, diceAnimation)
+        if (replaying || ms <= 0) return
+        val v = rolledView ?: snapshot(); view = v
+        val latch = java.util.concurrent.CountDownLatch(1)
+        diceLatch = latch
+        l(v)
+        val w0 = System.nanoTime()
+        try { latch.await(ms.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { throw Stop() } finally { diceLatch = null; timing?.let { it.waits += msSince(w0) } }
+        if (stopped.get()) throw Stop()
+    }
+
     private fun onMotion(m: tc.engine.sim.Motion) {
         if (stopped.get()) throw Stop()
         // APP-51: the rolls made since the last animation are this one's dice (taken here even when nothing plays, so they never go with a later one)
-        val rolls = synchronized(rollLog) { rollLog.filter { it.id > rollMark }.toList() }
-        rolls.lastOrNull()?.let { rollMark = it.id }
+        val taken = synchronized(rollLog) { rollLog.filter { it.id > rollMark }.toList() }
         val g = state
         val byAi = g.model(m.actor).side != humanSide
         // SIM-16: the opponent's model acting while one of yours is active is a reaction a rule allows (a SKIRMISHER evade, a free strike...),
@@ -872,6 +903,12 @@ class InteractiveSession(
         val text = if (!reaction) plain else Tr.t("prompt.reaction", "v" to (g.motionCause?.text ?: Tr.t("prompt.a_rule")), "plain" to plain)
         if (m is tc.engine.sim.Motion.Activate) activationNo++
         else historyLog.add(HistoryEntry(g.turn, m.actor, deed.ifEmpty { text }, activationNo, reaction = g.active?.id != m.actor && g.pairWaiting?.id != m.actor))
+        // APP-73: a move or ACTION takes its own Success Roll and plays once it has landed; before anything else such a roll lands on its own
+        val test = taken.lastOrNull { it.success }
+        val tested = test != null && test.actorId == m.actor && (m is tc.engine.sim.Motion.Travel || m is tc.engine.sim.Motion.Special)
+        if (test != null && !tested) awaitLooseDice(taken)
+        val rolls = if (test == null || tested) taken else taken.filter { it.id > test.id }
+        taken.lastOrNull()?.let { rollMark = it.id }
         if (replaying) return
         timing?.let { if (it.toFirstMotion < 0) it.toFirstMotion = msSince(answeredAt) }
         val l = fxListener ?: return
@@ -889,11 +926,12 @@ class InteractiveSession(
         // APP-51: an action that rolls dice lasts until they have settled and been read; an attack's blow lands with its hit dice, and the
         // target falls with its injury dice (the attack's own roll is the last one made by its striker against its target)
         // (moves keep their walking pace: a roll on the way, such as a Dangerous Terrain test, rolls on its own as a roll with no animation)
-        val shown = if (m is tc.engine.sim.Motion.Strike || m is tc.engine.sim.Motion.Special) rolls else emptyList()
+        val shown = if (tested || m is tc.engine.sim.Motion.Strike || m is tc.engine.sim.Motion.Special) rolls else emptyList()
         val main = (m as? tc.engine.sim.Motion.Strike)?.let { s -> shown.lastOrNull { it.actorId == s.actor && (it.targetId ?: tc.engine.sim.Motion.Strike.POINT) == s.target } } ?: shown.lastOrNull()
         val steps = main?.steps?.size ?: 0
-        val diceMs = FxTiming.diceMs(pace, steps > 0, diceAnimation)
-        val ms = FxTiming.withDice(own, diceMs, pace)
+        // APP-73: the action follows its Success Roll instead of playing over it (APP-75: which rolls a second longer than an attack's dice)
+        val diceMs = if (tested) (if (test!!.steps.isEmpty()) 0 else FxTiming.successDiceMs(pace, diceAnimation)) else FxTiming.diceMs(pace, steps > 0, diceAnimation)
+        val ms = if (tested) diceMs + own else FxTiming.withDice(own, diceMs, pace)
         val motion = if (m is tc.engine.sim.Motion.Strike) FxTiming.strikeBeats(ms, diceMs, steps)?.let { (hit, fall) -> m.copy(fx = m.fx.copy(hitAt = hit, fallAt = fall)) } ?: m else m
         if (byAi && !reaction && prompt !== Prompt.Watching) prompt = Prompt.Watching
         val v = snapshot(); view = v
@@ -901,7 +939,7 @@ class InteractiveSession(
         // APP-42: the shooter's kick and muzzle flash wait for the moment its first shot is launched
         val timed = if (motion is tc.engine.sim.Motion.Strike && motion.fx.kind.ranged)
             motion.copy(fx = motion.fx.copy(launchAt = Projectiles.launchAt(motion, v, state.board, ms, id))) else motion
-        val fx = Fx(id, timed, ms, byAi, text, reaction, shown.map { it.id }, diceMs)
+        val fx = Fx(id, timed, ms, byAi, text, reaction, shown.map { it.id }, diceMs, startAt = if (tested) diceMs.toFloat() / ms else 0f)
         // a latch rather than a sleep so the UI can cut the wait short (skipFx); set before the listener so a skip from it is not lost
         val latch = java.util.concurrent.CountDownLatch(1)
         fxWait = fx.id to latch
@@ -921,6 +959,7 @@ class InteractiveSession(
         log.add(Tr.t("prompt.activation_ends", "text" to text))
         historyLog.add(HistoryEntry(e.turn, m.id, Tr.t("prompt.activation_ends", "text" to text), activationNo))
         if (replaying) return
+        awaitLooseDice()   // APP-73: a Dash that fails says so once its dice have landed
         val l = endListener ?: return
         val ms = endPauseMs.coerceAtLeast(0)
         val latch = java.util.concurrent.CountDownLatch(1)
@@ -1090,6 +1129,7 @@ class InteractiveSession(
         }
         if (replaying) synchronized(rollLog) { rollLog.lastOrNull()?.id?.let { rollMark = it; rollsSettled = it } }
         replaying = false
+        awaitLooseDice()   // APP-73: the next choice waits for a Success Roll no animation showed
         answers.clear()
         publish(p)
         try {

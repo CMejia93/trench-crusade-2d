@@ -632,7 +632,8 @@ private fun DrawScope.drawTokens(
         drawPop(pop, k, at - Offset(0f, maxOf(c * 0.26f, 11.dp.toPx())), maxOf(c * 0.3f, 13.dp.toPx()))
     }
     // effects drawn over the tokens: every kind of motion has its own picture (FxDraw.kt)
-    when (anim) {
+    // (none while a Success Roll still rolls, APP-73: t is 0 until it lands)
+    if (t > 0f || fx == null || fx.startAt <= 0f) when (anim) {
         is Motion.Activate -> view.models.firstOrNull { it.id == anim.actor }?.let { a ->
             val o = Offset((a.atX) * c, (a.atY) * c)
             drawCircle(P.gold.copy(alpha = (1f - t) * 0.9f), r + c * 0.9f * t, o, style = Stroke(3.dp.toPx()))
@@ -782,7 +783,7 @@ internal fun BoardPane(
         val el = fxStart?.let { android.os.SystemClock.uptimeMillis() - it } ?: 0L
         return tc.engine.play.FxTiming.resume(f.ms, el)?.let { it to el }
     }
-    LaunchedEffect(fx?.id) {
+    LaunchedEffect(fx?.id, fxStart) {   // APP-73: a tap that lands the dice moves the start
         val f = fx ?: return@LaunchedEffect
         val at = fxAt(f)
         if (at == null) { progress.snapTo(1f); return@LaunchedEffect }
@@ -1008,7 +1009,7 @@ internal fun BoardPane(
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 val still = fx == null || progress.value >= 1f
                 if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }
-                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, progress.value, previewId, coverShown, pops, popNow, shotEnd)
+                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd)
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
                 drag?.ghost?.let { g -> drawGhost(g, if (drag.startOk != null) null else view.models.firstOrNull { it.id == drag.from }, base) }

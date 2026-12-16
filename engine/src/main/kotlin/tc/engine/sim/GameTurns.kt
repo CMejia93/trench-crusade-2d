@@ -597,7 +597,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
             else doShoot(m, model(a.targetId), w, rng, excruciate = a.mode == "excruciate" && canExcruciate(m, w))
         }
         is Action.Fight -> doFight(m, model(a.targetId), data.weapon(a.weaponId), rng)
-        is Action.Cast -> doCast(m, a, rng)
+        is Action.Cast -> { doCast(m, a, rng); playTested() }   // APP-73: one whose roll never came still shows
     }
     // Charm of Acedia lasts until the caster's next Success Roll this Activation (Court p.40): an ACTION without one (a Move) leaves it in place.
     if (acediaActive && !act.ended) m.acedia = true

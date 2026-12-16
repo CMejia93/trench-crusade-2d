@@ -23,6 +23,8 @@ object FxTiming {
      */
     const val DICE_MS = 2000
     const val REVEAL_MS = 600
+    /** APP-75: the Success Roll of an ACTION rolls a second longer than an attack's dice, and the action plays only once it has landed (APP-73). */
+    const val SUCCESS_DICE_MS = DICE_MS + 1000
     /** A roll that belongs to no animation (a test at a prompt, a Blood Marker roll) rolls this long (ms at pace 1). */
     const val LOOSE_ROLL_MS = 800
 
@@ -31,6 +33,16 @@ object FxTiming {
 
     /** The dice time of an action at [pace] (0 when nothing rolls or the dice animation is off). */
     fun diceMs(pace: Double, rolls: Boolean, on: Boolean = true): Int = if (rolls && on) (DICE_MS * pace).toInt().coerceAtLeast(0) else 0
+
+    /** APP-75: the dice time of a Success Roll of an ACTION at [pace]. */
+    fun successDiceMs(pace: Double, on: Boolean = true): Int = if (on) (SUCCESS_DICE_MS * pace).toInt().coerceAtLeast(0) else 0
+
+    /**
+     * APP-73: the progress of the action itself, 0 until its Success Roll has landed at [startAt] (a part of the whole animation), then up to 1 at
+     * the end. Both views draw the action at this time, so the model stands still while the dice roll.
+     */
+    fun actionT(t: Float, startAt: Float): Float =
+        if (startAt <= 0f) t else if (startAt >= 1f) (if (t >= 1f) 1f else 0f) else ((t - startAt) / (1f - startAt)).coerceIn(0f, 1f)
 
     /** The length of an action that would last [ms] on its own, when its dice roll for [diceMs]: at least [diceMs] plus the reveal. */
     fun withDice(ms: Int, diceMs: Int, pace: Double): Int = if (diceMs <= 0) ms else maxOf(ms, diceMs + (REVEAL_MS * pace).toInt())

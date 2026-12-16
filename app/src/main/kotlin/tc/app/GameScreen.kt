@@ -88,10 +88,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         s.listener = { p -> handler.post { snap = Snap(p, s.view, snap.n + 1) } }
         // Each move or attack: show the new state and play its animation; the game thread waits for it.
         s.fxListener = { f, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, android.os.SystemClock.uptimeMillis()) } }
+        // APP-73: a Success Roll with no animation (a failed Dash): its dice roll while the game thread waits for them
+        s.diceListener = { v -> handler.post { snap = Snap(s.prompt, v, snap.n + 1) } }
         // An Activation ended: the game thread waits endPauseMs (a tap skips it) before the next one starts.
         s.endListener = { n, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); endNote = n } }
         if (s.prompt == Prompt.Starting && !s.running) s.start()
-        onDispose { s.listener = null; s.fxListener = null; s.endListener = null }
+        onDispose { s.listener = null; s.fxListener = null; s.endListener = null; s.diceListener = null }
     }
     LaunchedEffect(endNote?.id) {
         val n = endNote ?: return@LaunchedEffect
@@ -102,6 +104,28 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // APP-51: each roll's dice clock, fixed when the roll first shows: rolls that go with the animation playing roll in step with it
     val diceClocks = remember(s) { DiceClocks() }
     LaunchedEffect(snap.n) { diceClocks.see(snap.view, play?.fx, play?.startedAt) }
+    // APP-73: a tap lands a Success Roll and starts its action at once: the animation jumps to where the action begins; with no animation the
+    // game stops waiting for the dice
+    diceClocks.onLand = { e ->
+        val p = play
+        if (p != null && e.id in p.fx.rollIds) {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - p.startedAt < p.fx.waitMs) {
+                snap.view.rolls.filter { it.id in p.fx.rollIds }.forEach { diceClocks[it]?.revealed = true }
+                play = FxPlay(p.fx, now - p.fx.waitMs)
+            }
+        } else s.skipDice()
+    }
+    /** Lands the Success Roll still rolling, if any. */
+    fun landDice(): Boolean {
+        val now = android.os.SystemClock.uptimeMillis()
+        val c = snap.view.rolls.lastOrNull { it.success }?.let { diceClocks[it] }?.takeIf { it.rolling(now) } ?: return false
+        c.land(); return true
+    }
+    // whether the action playing has begun (its Success Roll has landed): until then nothing on the map tells how the roll went
+    fun diceLeft(p: FxPlay?) = p?.let { it.fx.waitMs - (android.os.SystemClock.uptimeMillis() - it.startedAt) } ?: 0L
+    var begun by remember(play) { mutableStateOf(diceLeft(play) <= 0) }
+    LaunchedEffect(play) { if (!begun) { kotlinx.coroutines.delay(diceLeft(play).coerceAtLeast(0)); begun = true } }
     val acting = play != null
     fun skipPause() { s.skipPause(); endNote = null }
     val prompt = snap.prompt
@@ -155,9 +179,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val left = (p.fx.ms - (android.os.SystemClock.uptimeMillis() - p.startedAt)).coerceAtLeast(0)
         val own = !p.fx.byAi && !p.fx.reaction && p.fx.motion !is tc.engine.sim.Motion.Activate
         val skip = own && (!hd || p.fx.motion is tc.engine.sim.Motion.Travel)
-        val beat = minOf(250L, left.toLong())
-        kotlinx.coroutines.delay(if (skip) beat else left.toLong())
-        if (skip) s.skipFx(p.fx.id)
+        // APP-73: an action with a Success Roll holds your next choice until its dice have landed and the action has begun
+        val beat = minOf(diceLeft(p).coerceAtLeast(0) + 250L, left)
+        kotlinx.coroutines.delay(if (skip) beat else left)
+        s.skipFx(p.fx.id)   // at the end of a full wait this does nothing, unless a tap landed the dice and the game still counts their whole time
         if (skip && !hd) kotlinx.coroutines.delay(left - beat)   // 2D: the token finishes its path while you already have the next choice
         if (play === p) play = null
     }
@@ -317,6 +342,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // Reads the session's live prompt rather than anything captured earlier, so it can never be out of date.
     fun tap(p: Pos, id: Int? = null) {
         if (s.pausing) { skipPause(); return }     // a tap during the wait after an Activation only skips the wait
+        if (landDice()) return                     // APP-73: nothing can be chosen while a Success Roll rolls; a tap lands it
         val cur = s.prompt
         val v = s.view
         tapNote = ""
@@ -493,7 +519,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val longPress: (Pos, Int?) -> Unit = { p, id -> if (hudLayout) tapped(view.models.filter { it.alive }, p, id)?.let { sheetId = it.id } }
         val captionTap: (() -> Unit)? = if (hudLayout && prompt is Prompt.Watching) view.activeId?.let { id -> { sheetId = id } } else null
         // the opponent's (or a reaction's) caption at the bottom of the map (APP-74: the HUD keeps the roll strip off it)
-        val captionText = if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text
+        val captionText = if (!begun) null else if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text
         val captionRect = Modifier.hudRect("hud-caption", hudRects, density)
         val board: @Composable (Modifier) -> Unit = { mod ->
             if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id -> tap(p, id) }, routeDraw, dragCtl, cover = coverMap, insets = hudInsets, focus = focusCtl,
@@ -809,7 +835,7 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
         else Modifier.align(Alignment.TopStart).padding(start = left, top = a.rect.top.dp)
     val clock = clockOf(e)
     Box(at.width(width).testTag("hud-roll").clickable {
-        if (clock.rolling(android.os.SystemClock.uptimeMillis())) clock.revealed = true
+        if (clock.rolling(android.os.SystemClock.uptimeMillis())) clock.land()
         else if (pinned) { pinned = false; shown = null } else pinned = true
     }) {
         if (pinned) Box {
