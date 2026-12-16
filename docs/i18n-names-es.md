@@ -1,0 +1,744 @@
+# Spanish names, draft for Christian (APP-64, phase LN)
+
+Status: **draft, waiting for approval.** Nothing shows these yet: the app still shows the English name everywhere. ⚠ marks a name we are unsure of. Approve all, or kind by kind, or give the corrections. The master table is `engine/src/main/resources/i18n/names.es.json`.
+
+Choices made: proper names stay (Moloch, Beelzebub, Alamut, Leviathan); foreign weapon words stay (Jezzail, Alaybozan, Kilij, Shotel, Khanjar); Latin names stay; CAPS keywords stay in English; New Antioch is "Nueva Antioquía"; ACTION names are "Verbo (ACTION)".
+
+**Model names are not in this draft** (kept in English, as the thread was told). The plan and glossary 2c say models get Spanish names too: tell us which you want.
+
+| Kind | Names |
+|---|---|
+| Factions | 9 |
+| Warband variants | 24 |
+| Scenarios | 4 |
+| Maps | 22 |
+| Terrain pieces | 78 |
+| Weapons | 135 |
+| Rules, abilities, spells, equipment | 414 |
+
+## Factions
+
+| English | Español | id |
+|---|---|---|
+| Black Grail | Grial Negro | black-grail |
+| Court | Corte | court |
+| Heretic Legions | Legiones Herejes | heretic-legions |
+| Heretic Naval Raiders | Saqueadores Navales Herejes | heretic-naval-raiders |
+| Iron Sultanate | Sultanato de Hierro | iron-sultanate |
+| New Antioch | Nueva Antioquía | new-antioch |
+| Procession | Procesión | procession |
+| Sultanate | Sultanato | sultanate |
+| Trench Pilgrims | Peregrinos de las Trincheras | trench-pilgrims |
+
+## Warband variants
+
+| English | Español | id |
+|---|---|---|
+| Fida'i of Alamut - The Cabal of Assassins | Fida'i de Alamut - La cábala de asesinos | fidai |
+| The House of Wisdom | La Casa de la Sabiduría | wisdom |
+| Defenders of the Iron Wall | Defensores del Muro de Hierro | ironwall |
+| Papal States Intervention Force | Fuerza de intervención de los Estados Pontificios | papal |
+| Éire Rangers | Rangers de Éire | eire |
+| Kingdom of Alba Assault Detachment | Destacamento de asalto del Reino de Alba | alba |
+| Free State of Prussia | Estado Libre de Prusia | prussia |
+| Expeditionary Forces of Abyssinia | Fuerzas expedicionarias de Abisinia | abyssinia |
+| Cavalcade of the Tenth Plague | Cabalgata de la décima plaga | cavalcade |
+| War Pilgrimage of Saint Methodius | Peregrinación de guerra de san Metodio | methodius |
+| The Knights of Saint Lazarus | Los Caballeros de San Lázaro | lazarus |
+| Procession of the Blessed Flock | Procesión de la grey bendita | flock |
+| Trench Ghosts | Fantasmas de las trincheras | ghosts |
+| Knights of Avarice | Caballeros de la Avaricia | avarice |
+| The Drowned Choir | El coro ahogado | choir |
+| The Leviathan Shoal | El banco del Leviathan | shoal |
+| Dirge of the Lost Hegemon | Canto fúnebre del Hegemón perdido | dirge |
+| The High Cathedra of Pride | La alta cátedra de la Soberbia | pride |
+| The Golden Seat of Greed | El trono dorado de la Codicia | greed |
+| The Flesh Divan of Lust | El diván de carne de la Lujuria | lust |
+| The Black Klismos of Envy | El klismos negro de la Envidia | envy |
+| The Hungering Throne of Gluttony | El trono hambriento de la Gula | gluttony |
+| The Iron Curule of Wrath | La silla curul de hierro de la Ira | wrath |
+| The Silk Bed of Sloth | El lecho de seda de la Pereza | sloth |
+
+## Scenarios
+
+| English | Español | id |
+|---|---|---|
+| Skirmish (ducats taken) | Escaramuza (ducados tomados) | skirmish |
+| I - Claim No Man's Land | I - Reclamar la tierra de nadie | I |
+| IX - Fields of Glory | IX - Campos de gloria | IX |
+| XII - Great War | XII - Gran Guerra | XII |
+
+## Maps
+
+| English | Español | id |
+|---|---|---|
+| No Man's Land: Broken Halls | Tierra de nadie: salones rotos | nml-broken-halls |
+| No Man's Land: Cinder Rise | Tierra de nadie: loma de ceniza | nml-cinder-rise |
+| No Man's Land: Wire and Rubble | Tierra de nadie: alambre y escombros | nml-wire-and-rubble |
+| No Man's Land: Sunken Lane | Tierra de nadie: camino hundido | nml-sunken-lane |
+| No Man's Land: Smokescreen | Tierra de nadie: cortina de humo | nml-smokescreen |
+| No Man's Land (legacy) | Tierra de nadie (antiguo) | no-mans-land |
+| Artillery Park | Parque de artillería | artillery-park |
+| Chapel Crossroads | Encrucijada de la capilla | chapel-crossroads |
+| Drowned Meadows | Prados anegados | drowned-meadows |
+| Trench Line | Línea de trincheras | trench-line |
+| The Redoubt | El reducto | redoubt |
+| Wire Gardens | Jardines de alambre | wire-gardens |
+| Ziggurat Highlands | Tierras altas del zigurat | highlands |
+| Cathedral Ruins | Ruinas de la catedral | cathedral |
+| Hellmouth Rim | Borde de la boca del Infierno | hellmouth |
+| Ruined Village | Pueblo en ruinas | village |
+| Black Marsh | Marisma negra | marsh |
+| Quarry Works | Cantera | quarry |
+| Farmstead | Granja | farmstead |
+| No Man's Land 43x37 | Tierra de nadie 43x37 | legacy-43x37 |
+| No Man's Land 36x36 | Tierra de nadie 36x36 | square-36 |
+| No Man's Land 48x48 | Tierra de nadie 48x48 | square-48 |
+
+## Terrain pieces
+
+The screens do not show piece names today; drafted in case they ever do.
+
+| English | Español | id |
+|---|---|---|
+| Aisle wall | Muro de la nave lateral | aisle-wall |
+| Altar | Altar | altar |
+| Ammunition dump | Depósito de municiones | ammunition-dump |
+| Barbed wire | Alambrada | barbed-wire |
+| Barn | Granero | barn |
+| Barrels | Barriles | barrels |
+| Boulders | Peñascos | boulders |
+| Brimstone rim | Borde de azufre | brimstone-rim |
+| Chapel | Capilla | chapel |
+| Chapter house | Sala capitular | chapter-house |
+| Choir loft | Coro alto | choir-loft |
+| Churchyard wall | Muro del camposanto | churchyard-wall |
+| Cloister | Claustro | cloister |
+| Command post | Puesto de mando | command-post |
+| Communication trench | Trinchera de comunicación | communication-trench |
+| Corner ruin | Ruina de esquina | corner-ruin |
+| Crate stack | Pila de cajas | crate-stack |
+| Crater field | Campo de cráteres | crater-field |
+| Crates | Cajas | crates |
+| Debris | Escombros | debris |
+| Dry knoll | Loma seca | dry-knoll |
+| Dyke | Dique | dyke |
+| Fallen bell | Campana caída | fallen-bell |
+| Farmhouse | Casa de labranza | farmhouse |
+| Farmhouse corner | Esquina de la casa de labranza | farmhouse-corner |
+| Feed sacks | Sacos de pienso | feed-sacks |
+| Field boundary | Linde del campo | field-boundary |
+| Field hedge | Seto de campo | field-hedge |
+| Garden hedge | Seto del jardín | garden-hedge |
+| Gatepost | Poste de portón | gatepost |
+| Grave cross | Cruz de tumba | grave-cross |
+| Graveyard terrace | Terraza del cementerio | graveyard-terrace |
+| Gun pit | Foso de cañón | gun-pit |
+| Gun platform | Plataforma de cañón | gun-platform |
+| Hay cart | Carro de heno | hay-cart |
+| Hay field rise | Elevación del campo de heno | hay-field-rise |
+| Hedge row | Hilera de setos | hedge-row |
+| Hill | Colina | hill |
+| Knoll | Loma | knoll |
+| Lane hedge | Seto del camino | lane-hedge |
+| Lava pool | Charco de lava | lava-pool |
+| Limber | Armón | limber |
+| Low rise | Loma baja | low-rise |
+| Mine cart | Vagoneta | mine-cart |
+| Nave colonnade | Columnata de la nave | nave-colonnade |
+| Observation post | Puesto de observación | observation-post |
+| Observation tower | Torre de observación | observation-tower |
+| Orchard knoll | Loma del huerto | orchard-knoll |
+| Pillar | Pilar | pillar |
+| Quarry shelf | Repisa de cantera | quarry-shelf |
+| Raised ground | Terreno elevado | raised-ground |
+| Ridge | Cresta | ridge |
+| River | Río | river |
+| Rock shelf | Repisa de roca | rock-shelf |
+| Rocks | Rocas | rocks |
+| Ruined building | Edificio en ruinas | ruined-building |
+| Ruined hall | Sala en ruinas | ruined-hall |
+| Ruined tower | Torre en ruinas | ruined-tower |
+| Sandbags | Sacos terreros | sandbags |
+| Silo base | Base de silo | silo-base |
+| Slag heap | Montón de escoria | slag-heap |
+| Slag mound | Montículo de escoria | slag-mound |
+| Smoke | Humo | smoke |
+| Spoil bank | Talud de escombros | spoil-bank |
+| Spoil heap | Montón de escombros | spoil-heap |
+| Spoil terrace | Terraza de escombros | spoil-terrace |
+| Stream | Arroyo | stream |
+| Sulphur shelf | Repisa de azufre | sulphur-shelf |
+| Sunken barge | Barcaza hundida | sunken-barge |
+| Swamp | Pantano | swamp |
+| Transept | Crucero | transept |
+| Trench | Trinchera | trench |
+| Trench section | Sección de trinchera | trench-section |
+| Wall fragment | Trozo de muro | wall-fragment |
+| Wayside shrine | Santuario del camino | wayside-shrine |
+| Weigh house | Casa de pesaje | weigh-house |
+| Wreck | Restos destrozados | wreck |
+| Ziggurat | Zigurat | ziggurat |
+
+## Weapons
+
+| English | Español | id |
+|---|---|---|
+| 40-Bore Ring Gun | Arma de anillo calibre 40 ⚠ | ring-gun-40 |
+| Alaybozan | Alaybozan | alaybozan |
+| Anti-Materiel Rifle | Fusil antimaterial | anti-materiel-rifle, anchorite-anti-materiel-rifle, anti-materiel-rifle-hl |
+| Anti-Tank Hammer | Martillo antitanque | anti-tank-hammer |
+| Arquebus | Arcabuz | arquebus |
+| Arquebus (melee) | Arcabuz (cuerpo a cuerpo) | arquebus-melee |
+| Assassin's Dagger | Daga de asesino | assassins-dagger |
+| Autocannon | Cañón automático | autocannon |
+| Automatic Pistol | Pistola automática | automatic-pistol |
+| Automatic Rifle | Fusil automático | automatic-rifle |
+| Automatic Shotgun | Escopeta automática | automatic-shotgun |
+| Bayonet | Bayoneta | bayonet |
+| Beelzebub's Axe | Hacha de Beelzebub | beelzebubs-axe |
+| Blasphemous Staff | Bastón blasfemo | blasphemous-staff |
+| Blunderbuss | Trabuco | blunderbuss |
+| Boarding Axe | Hacha de abordaje | boarding-axe |
+| Bolt-Action Rifle | Fusil de cerrojo | bolt-action-rifle |
+| Bolt-Action Rifle (Yeoman) | Fusil de cerrojo (Yeoman) | bolt-action-rifle-yeoman |
+| Bonebreaker Mace | Maza rompehuesos | bonebreaker-mace |
+| Bow of Alamut | Arco de Alamut | bow-of-alamut |
+| Bow of Lethe (Fell Arrows: +2 INJURY DICE) | Arco del Leteo (flechas funestas: +2 INJURY DICE) ⚠ | bow-of-lethe-poison |
+| Bow of Lethe (Fell Arrows: IGNORE ARMOUR) | Arco del Leteo (flechas funestas: IGNORE ARMOUR) ⚠ | bow-of-lethe-bolt |
+| Burning Inferno | Infierno ardiente | burning-inferno-attack |
+| Catherine Wheel | Rueda de santa Catalina | catherine-wheel |
+| Chainsaw Mouth | Boca de motosierra | chainsaw-mouth |
+| Coin Hammer | Martillo de monedas | coin-hammer |
+| Corruption Belcher | Eructador de corrupción ⚠ | corruption-belcher |
+| Crushing Blows | Golpes aplastantes | crushing-blows |
+| De-Coronate (Usurper's Saw-Wire) | Descoronar (alambre-sierra del usurpador) ⚠ | de-coronate |
+| Desidian Matchlock | Arcabuz de mecha desidiano ⚠ | desidian-matchlock |
+| Desidian Matchlock (melee) | Arcabuz de mecha desidiano (cuerpo a cuerpo) | desidian-matchlock-melee |
+| Feeble Flailing | Manotazos débiles | feeble-flailing-attack |
+| Fiendbound Gatling Gun | Ametralladora Gatling con demonio ligado ⚠ | fiendbound-gatling-gun |
+| Flail/Scourge | Mayal/látigo | flail-scourge |
+| Flame Cannon | Cañón de llamas | flame-cannon |
+| Flamethrower | Lanzallamas | flamethrower |
+| Flaying Iron Claws | Garras de hierro desolladoras | flaying-iron-claws |
+| Fool's Reward | Recompensa del necio | fools-reward-attack |
+| Frag Grenade | Granada de fragmentación | frag-grenade |
+| Gas Bombs | Bombas de gas | gas-bombs |
+| Gas Censer | Incensario de gas | gas-censer |
+| Gas Grenade | Granada de gas | gas-grenade |
+| Gavel of Justice | Mazo de la justicia | gavel-of-justice |
+| Gluttonous Arsenal (16") | Arsenal glotón (16") | gluttonous-arsenal-ranged |
+| Gluttonous Arsenal (Bombardment) | Arsenal glotón (bombardeo) | gluttonous-arsenal-blast |
+| Gluttonous Arsenal (melee) | Arsenal glotón (cuerpo a cuerpo) | gluttonous-arsenal |
+| Golden Khanjar | Khanjar dorado | golden-khanjar |
+| Great Flail/Scourge | Gran mayal/látigo | great-flail-scourge |
+| Great Hammer/Maul | Gran martillo/mazo | great-hammer-maul |
+| Great Sword (Martial Prowess) | Gran espada (destreza marcial) | mamluk-great-sword |
+| Great Sword/Axe | Gran espada/hacha | great-sword-axe |
+| Grenade Launcher | Lanzagranadas | grenade-launcher |
+| Grenade Launcher (gas) | Lanzagranadas (gas) | grenade-launcher-avarice |
+| Halberd-Gun (melee) | Alabarda-fusil (cuerpo a cuerpo) | halberd-gun-melee |
+| Halberd-Gun (shooting) | Alabarda-fusil (disparo) | halberd-gun-ranged |
+| Headtaker | Cortacabezas | headtaker |
+| Heavy Flamethrower | Lanzallamas pesado | heavy-flamethrower, anchorite-heavy-flamethrower |
+| Heavy Shotgun | Escopeta pesada | heavy-shotgun |
+| Hellblade | Hoja infernal | hellblade |
+| Herodic Hammer | Martillo herodiano ⚠ | herodic-hammer |
+| Hull Drill | Taladro de casco | hull-drill |
+| Incendiary Grenade | Granada incendiaria | incendiary-grenade |
+| Infected Proboscis | Probóscide infectada | infected-proboscis-attack |
+| Infernal Bomb | Bomba infernal | infernal-bomb |
+| Infested Rifle | Fusil infestado | infested-rifle |
+| Insectile Stingers | Aguijones de insecto | insectile-stingers-attack |
+| Insectile Stingers (FIRE) | Aguijones de insecto (FIRE) | insectile-stingers-fire-attack |
+| Iron Fists | Puños de hierro | iron-fists |
+| Iron Maiden Flail (4 Glory) | Mayal de la doncella de hierro (4 de gloria) | iron-maiden-flail |
+| Iron Maiden Flail (Saint, 40 ducats) | Mayal de la doncella de hierro (Saint, 40 ducados) | iron-maiden-flail-saint |
+| Jaws of Iron | Fauces de hierro | jaws-of-iron |
+| Jezzail | Jezzail | jezzail |
+| Jezzail (Martial Prowess) | Jezzail (destreza marcial) | mamluk-jezzail |
+| Kilij | Kilij | kilij |
+| Lance of Asmoday | Lanza de Asmoday | lance-of-asmoday |
+| Lance of Asmoday (melee) | Lanza de Asmoday (cuerpo a cuerpo) | lance-of-asmoday-melee |
+| Lightbringer Rifle | Fusil Portador de Luz | lightbringer-rifle |
+| Lochaber Axe | Hacha de Lochaber | lochaber-axe |
+| Lying Knife | Cuchillo mentiroso | lying-knife |
+| M.U.R.A.D. Bombard | Bombarda M.U.R.A.D. | murad-bombard |
+| Machine Gun | Ametralladora | machine-gun |
+| Malebranche Sword | Espada Malebranche | malebranche-sword |
+| Marid Shovel | Pala márid | marid-shovel |
+| Masterwork Jezzail | Jezzail magistral | masterwork-jezzail |
+| Meaty Cleaver | Cuchilla carnosa | meaty-cleaver |
+| Misericordia | Misericordia | misericordia |
+| Mobile Sultanate Grand Cannon | Gran Cañón móvil del Sultanato | mobile-grand-cannon |
+| Molotov Cocktail | Cóctel molotov | molotov-cocktail |
+| Musket | Mosquete | musket |
+| Naamahrite Scourge | Látigo naamahrita ⚠ | naamahrite-scourge |
+| Ophidian Rifle | Fusil ofidio | ophidian-rifle |
+| Overwhelming Horde (unarmed) | Horda abrumadora (sin armas) | thrall-attack |
+| Parasite Grenades | Granadas de parásitos | parasite-grenades |
+| Pistol | Pistola | pistol |
+| Plague Blade | Hoja de la plaga | plague-blade |
+| Polearm | Arma de asta | polearm |
+| Pummelling Blows | Golpes demoledores | pummelling-blows |
+| Punt Gun | Cañón de batea ⚠ | punt-gun, anchorite-punt-gun |
+| Putrid Shotgun | Escopeta pútrida | putrid-shotgun |
+| Rocket-Propelled Grenade | Granada propulsada por cohete | rocket-propelled-grenade |
+| Ruinous Pernach | Pernach ruinoso | ruinous-pernach |
+| Sacrificial Blade | Hoja sacrificial | sacrificial-blade |
+| Satchel Charge | Carga de mochila | satchel-charge |
+| Semi-Automatic Rifle | Fusil semiautomático | semi-automatic-rifle |
+| Serpent Assault Gun | Fusil de asalto serpiente | serpent-assault-gun |
+| Shotel | Shotel | shotel |
+| Shotgun | Escopeta | shotgun |
+| Shovel | Pala | shovel, shovel-kit |
+| Shredding Claws | Garras trituradoras | shredding-claws |
+| Siege Jezzail | Jezzail de asedio | siege-jezzail |
+| Silenced Pistol | Pistola con silenciador | silenced-pistol |
+| Sniper Rifle | Fusil de francotirador | sniper-rifle |
+| Spear of Apollyon (6 Glory) | Lanza de Apollyon (6 de gloria) | spear-of-apollyon |
+| Spear of the Synod | Lanza del Sínodo | spear-of-the-synod |
+| Submachine Gun | Subfusil | submachine-gun |
+| Sultanate Grand Cannon | Gran Cañón del Sultanato | grand-cannon |
+| Sword/Axe | Espada/hacha | sword-axe |
+| Tank-Splitter Sword | Espada parte-tanques | tank-splitter-sword |
+| Tartarus Claws | Garras del Tártaro | tartarus-claws |
+| Teeth & Claws | Dientes & garras | grail-hound-teeth |
+| Teeth and Claws | Dientes y garras | teeth-and-claws |
+| Tenderiser Maul (Crushing Blow) | Mazo ablandador (golpe aplastante) | tenderiser-maul-crushing |
+| Tenderiser Maul (Swinging Blow) | Mazo ablandador (golpe giratorio) | tenderiser-maul |
+| Titan Zulfiqar | Zulfiqar de titán | titan-zulfiqar |
+| Tormentor Chain (3 Glory) | Cadena del atormentador (3 de gloria) | tormentor-chain |
+| Torture Instrument | Instrumento de tortura | torture-instrument |
+| Trample (action) | Pisoteo (acción) | trample |
+| Trench Club | Porra de trinchera | trench-club |
+| Trench Knife | Cuchillo de trinchera | trench-knife |
+| Trench Mortar | Mortero de trinchera | trench-mortar |
+| Vengeful Scripture | Escritura vengadora | vengeful-scripture |
+| Viscera Cannon | Cañón de vísceras | viscera-cannon |
+| Vivisector | Vivisector | vivisector |
+| Warcross | Cruz de guerra | warcross |
+| Wrecker's Torch | Antorcha del demoledor | wreckers-torch |
+
+## Rules, abilities, spells, equipment
+
+| English | Español | id |
+|---|---|---|
+| A Wretched Chorus | Un coro miserable | wretched-chorus |
+| Abiotic Life | Vida abiótica | abiotic-life |
+| Absolute Faith | Fe absoluta | absolute-faith |
+| Absorb, Trample, Unstoppable, Curse on Creation | Absorber, pisotear, imparable, maldición de la Creación | amalgam-rules |
+| Abyssal Armour | Armadura abisal | abyssal-armour |
+| Additional Arm | Brazo adicional | formula-additional-arm |
+| Agile | Ágil | agile |
+| Aim ACTION | Apuntar (ACTION) | aim |
+| Al-inbiq Kit | Equipo al-inbiq | al-inbiq-kit |
+| Alchemical Ammunition | Munición alquímica | alchemical-ammunition |
+| Alchemical Fire | Fuego alquímico | alchemical-fire |
+| Alchemist Armour | Armadura de alquimista | alchemist-armour |
+| Altar of Torment | Altar del tormento | altar-of-torment |
+| Altar of Torment (60 ducats) | Altar del tormento (60 ducados) | altar-of-torment-lust |
+| Amass Wealth | Amasar riquezas | amass-wealth |
+| Ammunition Sacrament ACTION | Sacramento de munición (ACTION) | ammunition-sacrament |
+| Anchorite Armoury | Armería anacoreta | anchorite-armoury |
+| Anfarro (Warrior's Crown) | Anfarro (corona del guerrero) | anfarro |
+| Annihilator | Aniquilador | annihilator |
+| Anqa Guard | Guardia Anqa | anqa-guard |
+| Apollyon's Ember | Ascua de Apollyon | apollyons-ember |
+| Arise and be Healed! ACTION | ¡Levántate y sana! (ACTION) | arise-and-be-healed |
+| Armour-Piercing Bullets | Balas perforantes | armour-piercing-bullets |
+| Artificial Life | Vida artificial | artificial-life |
+| Artillery Witch Battery | Batería de Artillery Witch | artillery-witch-battery |
+| Assassin Acolyte (INFILTRATOR) | Acólito asesino (INFILTRATOR) | assassin-acolyte |
+| Assault Drill | Instrucción de asalto | assault-drill |
+| Astragaloi (2 Glory) | Astrágaloi (2 de gloria) | astragaloi |
+| Aura of Sin | Aura de pecado | aura-of-sin |
+| Auxilia Sorcerer (LEADER) | Hechicero auxiliar (LEADER) | auxilia-sorcerer |
+| Avaritian Audit | Auditoría avariciana | avaritian-audit |
+| Awaited | El esperado ⚠ | awaited |
+| Away Serpents! ACTION | ¡Fuera, serpientes! (ACTION) | away-serpents |
+| Bagpipes | Gaitas | bagpipes, bagpipes-aura |
+| Banner of Desert Wind | Estandarte del viento del desierto | banner-of-desert-wind |
+| Barbed Embrace | Abrazo de púas | barbed-embrace |
+| Barbed Wire Banshee | Banshee de alambre de púas | barbed-wire-banshee-aura |
+| Battlefield Demolition | Demolición en combate | battlefield-demolition |
+| Battlefield Title | Título de batalla | battlefield-title |
+| Battlefield Vivisection | Vivisección en combate | battlefield-vivisection |
+| Beacon of Corruption | Faro de corrupción | beacon-of-corruption |
+| Beelzebub's Touch | Toque de Beelzebub | beelzebubs-touch |
+| Bells of Warding | Campanas protectoras | bells-of-warding |
+| Belly of the Beast | Vientre de la bestia | belly-of-the-beast |
+| Berserker | Berserker | berserker |
+| Bestial Skin Cloak | Capa de piel bestial | bestial-skin-cloak |
+| Binoculars | Prismáticos | binoculars |
+| Black Grail Shield | Escudo del Grial Negro | black-grail-shield |
+| Black Heart | Corazón negro | black-heart |
+| Blessed Icon | Icono bendito | blessed-icon |
+| Blessed Millstone | Piedra de molino bendita | blessed-millstone |
+| Blessed Psalm ACTION | Salmo bendito (ACTION) | blessed-psalm |
+| Blessed Stigmata | Estigmas benditos | blessed-stigmata |
+| Blessing Markers | Marcadores de bendición | blessing-markers |
+| Blessing of the Serpent Moon (Spell, cost 2/4/6) | Bendición de la luna serpiente (hechizo, costo 2/4/6) | blessing-serpent-moon |
+| Blind Rage | Furia ciega | blind-rage |
+| Blood Magic (Spell, cost 1) | Magia de sangre (hechizo, costo 1) | blood-magic |
+| Blood Markers | Marcadores de sangre | blood-markers |
+| Blood of the Lamb (STRONG) | Sangre del Cordero (STRONG) | blood-of-the-lamb-nun |
+| Body of Gold | Cuerpo de oro | body-of-gold |
+| Bodyguard | Guardaespaldas | bodyguard, bodyguard-grail |
+| Book of Battle Prayers | Libro de plegarias de batalla | book-of-battle-prayers |
+| Brand of Moloch | Marca de Moloch | brand-of-moloch |
+| Brave | Valiente | brave |
+| Broken Crown | Corona rota | broken-crown |
+| Broken on the Wheel | Roto en la rueda | broken-on-the-wheel |
+| Burning Inferno (Spell, cost 1-3 Sin Markers) | Infierno ardiente (hechizo, costo 1-3 marcadores de pecado) | burning-inferno |
+| Burning Shame | Vergüenza ardiente | burning-shame |
+| Call of the Flesh | Llamada de la carne | call-of-the-flesh |
+| Carnyx (FEAR) | Carnyx (FEAR) | carnyx |
+| Cartography & Geometry | Cartografía y geometría | secret-cartography |
+| Celtic Machine Armour | Armadura mecánica celta | celtic-machine-armour |
+| Charge of Hatred | Carga de odio | charge-of-hatred |
+| Charm of Acedia | Amuleto de la acedia | charm-of-acedia |
+| Chattel | Bienes muebles ⚠ | chattel |
+| Chemistry & Alchemy | Química y alquimia | secret-chemistry |
+| Chewa | Chewa | chewa |
+| Chosen Sons | Hijos elegidos | chosen-sons |
+| Chthonic Vessel (1 Glory) | Vasija ctónica (1 de gloria) | chthonic-vessel |
+| Cloak of Alamut | Capa de Alamut | cloak-of-alamut |
+| Cloak of the Morningstar (3 Glory) | Capa del lucero del alba (3 de gloria) | cloak-of-the-morningstar |
+| Combat Helmet | Casco de combate | combat-helmet |
+| Communicant Cross | Cruz del comulgante | communicant-cross |
+| Compound Eyes Helmet | Casco de ojos compuestos | compound-eyes-helmet |
+| Concentrated Attack | Ataque concentrado | concentrated-attack |
+| Conspicuous Consumption | Consumo ostentoso | conspicuous-consumption |
+| Corpse Candles (FEAR) | Fuegos fatuos (FEAR) | fear-upgrade |
+| Corpulent | Corpulento | corpulent |
+| Corrosive Ammunition | Munición corrosiva | corrosive-ammunition |
+| Counter-Charge | Contracarga | counter-charge |
+| Coveted Position | Puesto codiciado | coveted-position |
+| Craven Vassalage (Leviathan) | Vasallaje cobarde (Leviathan) | craven-vassalage-leviathan |
+| Craven Vassalage (Moloch) | Vasallaje cobarde (Moloch) | craven-vassalage-moloch |
+| Crown of Hellfire | Corona de fuego infernal | crown-of-hellfire |
+| Cruel Helmet | Yelmo cruel | cruel-helmet |
+| Daemonium Meridianum | Daemonium Meridianum | daemonium-meridianum |
+| Damascus Armour | Armadura de Damasco | damascus-armour |
+| Dark Blessing | Bendición oscura | dark-blessing |
+| Day of His Wrath ACTION | Día de su ira (ACTION) | day-of-his-wrath |
+| Defuse Mine | Desactivar mina | defuse-mine |
+| Devour the Guilty ACTION | Devorar al culpable (ACTION) | devour-the-guilty |
+| Dignified Conduct | Conducta digna | dignified-conduct |
+| Disease Carrier | Portador de enfermedad | disease-carrier |
+| Dispassionate Gaze | Mirada impasible | dispassionate-gaze |
+| Disturbing Presence | Presencia perturbadora | disturbing-presence |
+| Divine Judgement ACTION | Juicio divino (ACTION) | divine-judgement |
+| Diving Charge | Carga en caída | diving-charge |
+| Ducal Winged Armour | Armadura alada ducal | ducal-winged-armour |
+| Dug In | Atrincherado | dug-in |
+| Dum-Dum Bullets | Balas dum-dum | dum-dum-bullets |
+| Eater of the Flesh | Devorador de carne | eater-of-the-flesh |
+| Elemental Change ACTION | Cambio elemental (ACTION) | elemental-change |
+| Elemental Resistance | Resistencia elemental | formula-elemental-resistance |
+| Elitist | Elitista | elitist |
+| Elixir of Al-Khidr | Elixir de Al-Khidr | elixir-of-al-khidr |
+| Enforced Orthodoxy ACTION | Ortodoxia forzada (ACTION) | enforced-orthodoxy |
+| Engineer Body Armour | Coraza de ingeniero | engineer-body-armour |
+| Enslaved Mind | Mente esclavizada | formula-enslaved-mind |
+| Enslaved Mind (Fireteam) | Mente esclavizada (Fireteam) | enslaved-partner |
+| Entropy's Arrow | Flecha de la entropía | entropys-arrow |
+| Envious | Envidioso | envious |
+| Envious Eyes | Ojos envidiosos | envious-eyes |
+| Esau's Bargain (5 Glory) | Trato de Esaú (5 de gloria) | esaus-bargain |
+| Expert Medic | Médico experto | expert-medic |
+| Explosive Charges | Cargas explosivas | explosive-charges |
+| Exquisite Pain | Dolor exquisito | exquisite-pain |
+| Exterminans Omnium | Exterminans Omnium | exterminans-omnium |
+| Eye of God | Ojo de Dios | eye-of-god |
+| FEAR | FEAR | fear-innate |
+| Fade ACTION | Desvanecerse (ACTION) | fade |
+| Faithful Followers | Seguidores fieles | faithful-followers |
+| Fast as Lightning | Rápido como el rayo | fast-as-lightning |
+| Feeble Flailing | Manotazos débiles | feeble-flailing |
+| Feeding Frenzy | Frenesí voraz | feeding-frenzy |
+| Fianna (INFILTRATOR, SKIRMISHER) | Fianna (INFILTRATOR, SKIRMISHER) | fianna |
+| Field Hospital | Hospital de campaña | field-hospital |
+| Field Shrine | Santuario de campaña | field-shrine |
+| Finish the Fallen | Rematar al caído | finish-the-fallen |
+| Fire Shield | Escudo de fuego | fire-shield |
+| Fireteam A | Fireteam A | fireteam-a |
+| Fireteam B | Fireteam B | fireteam-b |
+| Fireteam C | Fireteam C | fireteam-c |
+| Flagellant Flock | Grey flagelante | flagellant-flock |
+| Flanking | Flanqueo | flanking |
+| Flower of Lytos | Flor de Lytos | flower-of-lytos |
+| Fool's Reward | Recompensa del necio | fools-reward |
+| Forbidden Pleasures | Placeres prohibidos | forbidden-pleasures |
+| Fortify ACTION | Fortificarse (ACTION) | fortify |
+| Forward Positions | Posiciones avanzadas | forward-positions |
+| Forward Positions (INFILTRATOR) | Posiciones avanzadas (INFILTRATOR) | stosstruppen-infiltrator |
+| Found Guilty | Declarado culpable | found-guilty |
+| Frightening Speed | Velocidad espantosa | frightening-speed |
+| Gargantuan Size | Tamaño gargantuesco | formula-gargantuan-size |
+| Gas Bombs | Bombas de gas | gas-bombs-witch |
+| Gas Filters | Filtros de gas | gas-filters |
+| Gas Mask | Máscara antigás | gas-mask |
+| Gift of the Sacrament ACTION | Don del sacramento (ACTION) | gift-of-the-sacrament |
+| Glorious Light | Luz gloriosa | glorious-light |
+| Glory Lost | Gloria perdida | glory-lost |
+| Gluttonous | Glotón | gluttonous |
+| Goaded Forth | Azuzado | goaded-forth |
+| God is With Us! ACTION | ¡Dios está con nosotros! (ACTION) | god-is-with-us |
+| Goetic Portal (Spell, cost 2) | Portal goético (hechizo, costo 2) | goetic-portal |
+| Golden Calf Altar | Altar del becerro de oro | golden-calf-altar |
+| Golden Seat Warlock | Brujo del Trono Dorado | warlock-of-greed |
+| Grail Devotee | Devoto del Grial | grail-devotee |
+| Grail Devotee (Glory) | Devoto del Grial (gloria) | grail-devotee-glory |
+| Grail Strain: Bolgias Gut | Cepa del Grial: tripa de las Bolgias | bolgias-gut |
+| Grail Strain: Hellfly Host | Cepa del Grial: hueste de moscas infernales | hellfly-host |
+| Grail Strain: Leech Grip | Cepa del Grial: agarre de sanguijuela | leech-grip |
+| Grail Strain: Tapeworm Throng | Cepa del Grial: turba de tenias | tapeworm-throng |
+| Grand Anchorite | Gran anacoreta | grand-anchorite |
+| Great Banner of New Antioch | Gran estandarte de Nueva Antioquía | great-banner-of-new-antioch |
+| Greedy | Codicioso | greedy |
+| Greedy Hearts | Corazones codiciosos | greedy-hearts |
+| Hallowed Anchorite | Anacoreta santificado | hallowed-anchorite |
+| Hallucinogen Disguise | Disfraz alucinógeno | hallucinogen-disguise |
+| Hashashin Leaf | Hoja hashashin | hashashin-leaf |
+| Hawk Eyes | Ojos de halcón | formula-hawk-eyes |
+| Heaven Awaits | El Cielo aguarda | heaven-awaits |
+| Heavy Ballistic Shield | Escudo balístico pesado | heavy-ballistic-shield |
+| Hegemon's Will | Voluntad del Hegemón | hegemons-will |
+| Hellbound Soul Contract | Contrato de alma condenada | hellbound-soul-contract |
+| Hellfire Spit | Escupitajo de fuego infernal | hellfire-spit |
+| Heretic Legionnaire (Melee +1) | Legionario hereje (cuerpo a cuerpo +1) | legionnaire-melee |
+| Heretic Legionnaire (Ranged +1) | Legionario hereje (a distancia +1) | legionnaire-ranged |
+| Heretic Raider Legionnaire (Melee +1) | Legionario saqueador hereje (cuerpo a cuerpo +1) | naval-legionnaire-melee |
+| Heretic Raider Legionnaire (Ranged +1) | Legionario saqueador hereje (a distancia +1) | naval-legionnaire-ranged |
+| Hide ACTION | Esconderse (ACTION) | hide |
+| Highland Strength (STRONG) | Fuerza de las Tierras Altas (STRONG) | highland-strength |
+| Hit & Run Tactics | Tácticas de golpear y huir | hit-and-run |
+| Hold Your Fire! | ¡Alto el fuego! | hold-your-fire |
+| Holy Diesel Engine | Motor diésel sagrado | holy-diesel-engine |
+| Holy Icon Armour | Armadura de icono sagrado | holy-icon-armour |
+| Holy Icon Shield | Escudo de icono sagrado | holy-icon-shield |
+| Holy Relic (2 Glory) | Reliquia sagrada (2 de gloria) | holy-relic |
+| Holy Smoke | Humo sagrado | holy-smoke |
+| Holy Water of Lalibela | Agua bendita de Lalibela | holy-water-of-lalibela |
+| Horn of Luxuria | Cuerno de la lujuria | horn-of-luxuria |
+| Human Hands | Manos humanas | formula-human-hands |
+| Hunger for Sin | Hambre de pecado | hunger-for-sin |
+| Hungering Throne Sin Eater | Devorapecados del Trono Hambriento | sin-eater-glutton |
+| Hypnotic Eyes | Ojos hipnóticos | formula-hypnotic-eyes |
+| Hyssop Weave | Tejido de hisopo | hyssop-weave |
+| Incendiary Ammunition | Munición incendiaria | incendiary-ammunition |
+| Indolent Elite | Élite indolente | starving-elite |
+| Infected Proboscis | Probóscide infectada | infected-proboscis |
+| Infection Markers | Marcadores de infección | infection-markers |
+| Infernal Brand | Marca infernal | infernal-brand |
+| Infernal Challenge | Desafío infernal | infernal-challenge |
+| Infernal Iron Armour | Armadura de hierro infernal | infernal-iron-armour |
+| Infernal Mine | Mina infernal | infernal-mine |
+| Infested Carcasses | Cadáveres infestados | infested-carcasses |
+| Inhuman Strength | Fuerza inhumana | formula-inhuman-strength |
+| Insectile Stingers | Aguijones de insecto | insectile-stingers |
+| Insectile Stingers (FIRE) | Aguijones de insecto (FIRE) | insectile-stingers-fire |
+| Iron Capirote | Capirote de hierro | iron-capirote |
+| Iron Wall Kalkan | Kalkan del Muro de Hierro | iron-wall-kalkan |
+| Iscariot's Rope (2 Glory) | Soga de Iscariote (2 de gloria) | iscariots-rope |
+| Janissary Veteran (Mehteran) | Jenízaro veterano (Mehteran) | janissary-veteran |
+| Jawed Bascinet | Bacinete de fauces | jawed-bascinet |
+| Knight Companion of the Fly (Melee +1) | Caballero compañero de la Mosca (cuerpo a cuerpo +1) | knight-companion-melee |
+| Knight Companion of the Fly (Ranged +1) | Caballero compañero de la Mosca (a distancia +1) | knight-companion-ranged, executor-companion-ranged |
+| Knight of the Rotten Cross | Caballero de la Cruz Podrida | knight-rotten-cross |
+| Knighthood | Orden de caballería | knighthood |
+| Knightly Code | Código caballeresco | knightly-code |
+| Koraktor, the Great Tome of Hell | Koraktor, el gran tomo del Infierno | koraktor |
+| Lanx Ciborum Exquisitorum (8 Glory) | Lanx Ciborum Exquisitorum (8 de gloria) | lanx-ciborum-exquisitorum |
+| Laurels of the Supreme (3 Glory) | Laureles del Supremo (3 de gloria) | laurels-of-the-supreme |
+| Law of Hell | Ley del Infierno | law-of-hell |
+| Laying on of Hands ACTION | Imposición de manos (ACTION) | laying-on-of-hands |
+| Lector (LEADER) | Lector (LEADER) | lector |
+| Leeching Presence | Presencia parasitaria | leeching-presence |
+| Left-Hand Path (Spell, cost 2) | Senda de la mano izquierda (hechizo, costo 2) | left-hand-path |
+| Lesser Mark of Cain | Marca menor de Caín | lesser-mark-of-cain |
+| Leviathal Chorus | Coro de Leviathal ⚠ | leviathal-chorus |
+| Leviathan Bell | Campana de Leviathan | leviathan-bell |
+| Levitate | Levitar | levitate |
+| Light Melee | Cuerpo a cuerpo ligero ⚠ | light-melee |
+| Light Skirmishers | Escaramuzadores ligeros | light-skirmishers |
+| Light of Samael | Luz de Samael | light-of-samael |
+| Living Battering Ram | Ariete viviente | living-battering-ram |
+| Locust Gait | Andar de langosta | locust-gait |
+| Loose Formation (SKIRMISHER) | Formación abierta (SKIRMISHER) | loose-formation |
+| Loping Dash | Carrera a zancadas | loping-dash |
+| Lordship of This World | Señorío de este mundo | lordship-of-this-world |
+| Lost Souls | Almas perdidas | lost-souls-anointed |
+| Loudspeakers ACTION | Altavoces (ACTION) | loudspeakers |
+| Lustful | Lujurioso | lustful |
+| Machine Armour | Armadura mecánica | machine-armour |
+| Mad Dash | Carrera enloquecida | mad-dash |
+| Maddening Buzzing | Zumbido enloquecedor | maddening-buzzing |
+| Mammonite Trade Network | Red comercial mammonita | mammonite-trade-network |
+| Marksmanship of the Iron Wall | Puntería del Muro de Hierro | marksmanship-iron-wall |
+| Martyr Penitent | Mártir penitente | martyr-penitent |
+| Martyrdom Device | Artefacto de martirio | martyrdom-device |
+| Martyrdom Pills | Píldoras de martirio | martyrdom-pills |
+| Massive Size | Tamaño enorme | formula-massive-size |
+| Masters of the Grenade | Maestros de la granada | masters-of-the-grenade |
+| Mastery of the Elements | Dominio de los elementos | mastery-of-elements |
+| Maw of Comparison | Fauces de la comparación ⚠ | maw-of-comparison |
+| Meat Shield | Escudo de carne | meat-shield |
+| Medi-kit | Botiquín | medi-kit |
+| Medicine | Medicina | secret-medicine |
+| Mehterân | Mehterân | mehteran |
+| Melee-focused | Centrado en el cuerpo a cuerpo | melee-focused |
+| Memento Mori | Memento Mori | memento-mori |
+| Minenhelm | Minenhelm | minenhelm |
+| Mirage of Time | Espejismo del tiempo | mirage-of-time |
+| Mist-Shrouded | Envuelto en niebla | mist-shrouded |
+| Morphean Mind | Mente morfeica | morphean-mind |
+| Mortal Sin | Pecado mortal | mortal-sin |
+| Mountaineer Kit | Equipo de montañero | mountaineer-kit |
+| Mounting Madness | Locura creciente | mounting-madness |
+| Mubarizun | Mubarizun | mubarizun |
+| Musical Instrument | Instrumento musical | musical-instrument |
+| Mutual Satisfaction | Satisfacción mutua | mutual-satisfaction |
+| NEGATE FEAR | NEGATE FEAR | negate-fear |
+| Necrotic Gaze (Spell, cost 0) | Mirada necrótica (hechizo, costo 0) | necrotic-gaze |
+| Non Pavebo | Non pavebo | non-pavebo |
+| Omnia Devoranda | Omnia Devoranda | omnia-devoranda |
+| On the Wheel | En la rueda | on-the-wheel |
+| Only the Strong Survive (ELITE) | Solo los fuertes sobreviven (ELITE) | shoal-chosen |
+| Only the Strong Survive (STRONG) | Solo los fuertes sobreviven (STRONG) | shoal-strong-captain |
+| Onward Christian Soldiers! | ¡Adelante, soldados cristianos! | onward-christian-soldiers |
+| Oppressive Brilliance | Brillo opresivo | oppressive-brilliance |
+| Oracle Beast Cloak (Spell, cost 3) | Capa de la bestia oráculo (hechizo, costo 3) | oracle-beast-cloak |
+| Ostentatious Ornamentation | Ornamentación ostentosa | ostentatious-ornamentation |
+| Overindulgence | Exceso | overindulgence |
+| Overwhelming Horde | Horda abrumadora | overwhelming-horde |
+| Parasite Host | Huésped de parásitos | parasite-host |
+| Path of Righteousness | Senda de la rectitud | path-of-righteousness |
+| Penetrating Gaze | Mirada penetrante | penetrating-gaze |
+| Penitent's Phylactery | Filacteria del penitente | penitents-phylactery |
+| Petals of Blood Roses | Pétalos de rosas de sangre | petals-of-blood-roses |
+| Petty Noble | Noble menor | petty-noble |
+| Philosophy, Poetry and Theology | Filosofía, poesía y teología | secret-philosophy |
+| Piece of Silver | Moneda de plata | piece-of-silver |
+| Pin | Inmovilizar | pin |
+| Piston Legs | Piernas de pistón | piston-legs |
+| Plague Almoner | Limosnero de la plaga | plague-almoner |
+| Potestas Negata | Potestas Negata | potestas-negata |
+| Price of Greed ACTION | Precio de la codicia (ACTION) | price-of-greed |
+| Prideful | Soberbio | prideful |
+| Prize Specimens | Especímenes preciados | prize-specimens |
+| Proud Defiance | Desafío orgulloso | proud-defiance |
+| Proud Standard | Estandarte orgulloso | proud-standard |
+| Prussian Engineers | Ingenieros prusianos | prussian-engineer |
+| Punishing Millstones | Piedras de molino castigadoras | punishing-millstones |
+| Puppet Master ACTION | Titiritero (ACTION) | puppet-master |
+| Purge ACTION | Purga (ACTION) | purge |
+| Pyrite Mirror Pavise | Pavés espejo de pirita | pyrite-mirror-pavise |
+| Queen's Bones | Huesos de la reina | queens-bones |
+| Ragged Vestments | Vestiduras harapientas | ragged-vestments |
+| Raining Blood (Spell, cost 1-3) | Lluvia de sangre (hechizo, costo 1-3) | raining-blood |
+| Rampant Charge (IGNORE DEFENDED OBSTACLE) | Carga desbocada (IGNORE DEFENDED OBSTACLE) | rampant-charge |
+| Rapid Assault | Asalto rápido | rapid-assault |
+| Rapid Redeployment | Redespliegue rápido | rapid-redeployment |
+| Regenerative Tissue | Tejido regenerativo | formula-regenerative-tissue |
+| Regimental Kaşik | Kaşik del regimiento | regimental-kasik |
+| Reinforced Armour | Armadura reforzada | reinforced-armour |
+| Reiver Legacy | Legado reiver | reiver-legacy |
+| Relentless | Implacable | relentless |
+| Restraining Muzzle | Bozal de sujeción | restraining-muzzle |
+| Restraining Muzzle (1 Glory) | Bozal de sujeción (1 de gloria) | restraining-muzzle-glory |
+| Resurrection | Resurrección | resurrection |
+| Resurrection Engine | Máquina de resurrección | resurrection-engine |
+| Royal Lion (CLEAVE 2) | León real (CLEAVE 2) | cleave-upgrade |
+| Royal Lion (FEAR) | León real (FEAR) | royal-lion-fear |
+| Sacred Geometry | Geometría sagrada | sacred-geometry |
+| Sacrificial Lamb | Cordero sacrificial | sacrificial-lamb |
+| Salvage Golem | Gólem de salvamento | salvage-golem |
+| Sappers Corps | Cuerpo de zapadores | sappers-corps |
+| Sarcophagus Mine | Mina sarcófago | sarcophagus-mine |
+| Seal of Solomon | Sello de Salomón | formula-seal-of-solomon |
+| Secret Paths | Senderos secretos | secret-paths |
+| Secrets of Takwin | Secretos del Takwin | secret-takwin |
+| Seething Heat | Calor abrasador | seething-heat |
+| Semi-corporeal | Semicorpóreo | semi-corporeal |
+| Set Mine ACTION | Colocar mina (ACTION) | set-mine |
+| Shadow-walker (Spell, cost 2) | Caminante de sombras (hechizo, costo 2) | shadow-walker |
+| Shark Tooth Talisman | Talismán de diente de tiburón | shark-tooth-talisman |
+| Shepherds and Lambs | Pastores y corderos | shepherds-and-lambs |
+| Shock Charge | Carga de choque | shock-charge |
+| Short-Range Marksmanship | Puntería a corta distancia | short-range-marksmanship |
+| Shroud of Balak | Sudario de Balak | shroud-of-balak |
+| Siege Jezzail Teams | Equipos de jezzail de asedio | siege-jezzail-teams |
+| Sin Markers | Marcadores de pecado | sin-markers |
+| Slavemaster | Amo de esclavos | slavemaster |
+| Slothful | Perezoso | slothful |
+| Slow (Dash 3") | Lento (correr 3") | slow |
+| Slow and Creeping | Lento y rastrero | slow-and-creeping |
+| Smokescreen | Cortina de humo | smokescreen |
+| Sniper Scope | Mira de francotirador | sniper-scope |
+| Soporific Smog | Bruma soporífera | soporific-smog |
+| Spoils of Lust | Botín de la lujuria | spoils-of-lust |
+| Standard Armour | Armadura estándar | standard-armour |
+| Standard of Mammon | Estandarte de Mammon | standard-of-mammon |
+| Startling Speed | Velocidad sorprendente | formula-startling-speed |
+| Starving Masses, Indolent Elites | Masas hambrientas, élites indolentes | starving-masses |
+| Stealth Generator | Generador de sigilo | stealth-generator |
+| Stolen Sentimentality | Sentimentalismo robado | stolen-sentimentality |
+| Strong in Faith | Fuerte en la fe | eire-cleric-drop |
+| Superior | Superior | superior |
+| Supreme Pontiff's Crucifix | Crucifijo del Sumo Pontífice | supreme-pontiffs-crucifix |
+| Swiss Guard (NEGATE FEAR) | Guardia Suiza (NEGATE FEAR) | swiss-guard |
+| Sworn Brethren (Fireteam) | Hermanos juramentados (Fireteam) | sworn-brethren |
+| TOUGH | TOUGH | tough, tough-keyword |
+| Tabot | Tabot | tabot |
+| Taedium Operandi | Taedium Operandi | taedium-operandi |
+| Takwin Anqa Bird (2 Glory) | Ave Anqa del Takwin (2 de gloria) | takwin-anqa-bird |
+| Tank Palanquin | Palanquín tanque | tank-palanquin |
+| Tarnished Armour | Armadura deslustrada | tarnished-armour |
+| Tawdry Finery | Galas baratas | tawdry-finery |
+| Temporal Assassin | Asesino temporal | temporal-assassin |
+| Temporal Fugue | Fuga temporal | temporal-fugue |
+| Terrifying | Aterrador | terrifying |
+| Terrifying Appearance | Apariencia aterradora | formula-terrifying-appearance |
+| The Prince of Greed | El príncipe de la codicia | prince-of-greed |
+| Thunderbolt of Alamut | Rayo de Alamut | thunderbolt-of-alamut |
+| Time Slip | Desliz temporal | time-slip |
+| Too Proud to Fall | Demasiado orgulloso para caer | too-proud-to-fall |
+| Totemic | Totémico | totemic |
+| Treasure in Heaven | Tesoro en el Cielo | treasure-in-heaven |
+| Trench Companion | Trench Companion | trench-companion |
+| Trench Mole (INFILTRATOR) | Topo de trinchera (INFILTRATOR) | trench-mole |
+| Trench Shield | Escudo de trinchera | trench-shield |
+| Troop Flag | Bandera de tropa | troop-flag |
+| Troop Flag (Pride, 10 ducats) | Bandera de tropa (Pride, 10 ducados) | troop-flag-pride |
+| Two Heads | Dos cabezas | formula-two-heads |
+| Uncaring Gluttony | Gula indiferente | uncaring-gluttony |
+| Undead Fortitude | Entereza de no muerto | undead-fortitude |
+| Undead Horror | Horror no muerto | undead-horror |
+| Undo Creation | Deshacer la Creación | undo-creation |
+| Unholy Hymns | Himnos impíos | unholy-hymns |
+| Unholy Relic | Reliquia impía | unholy-relic |
+| Unholy Trinket | Baratija impía | unholy-trinket |
+| Unseen Advance (INFILTRATOR) | Avance inadvertido (INFILTRATOR) | unseen-advance |
+| Urn of the Bitter Ashes | Urna de las cenizas amargas | urn-of-bitter-ashes |
+| Usurper's Saw-Wire | Alambre-sierra del usurpador | usurpers-saw-wire |
+| Vetiti Voluptas | Vetiti Voluptas | vetiti-voluptas |
+| Vile Corpus: Bombardment Horde | Cuerpo vil: horda de bombardeo | bombardment-horde |
+| Voice of God | Voz de Dios | voice-of-god |
+| What is Yours is Mine | Lo tuyo es mío | what-is-yours-is-mine |
+| Whip of God | Azote de Dios | whip-of-god |
+| Whirling Dervish | Derviche giratorio | whirling-dervish |
+| Wind Amulet | Amuleto del viento | wind-amulet |
+| Wings | Alas | formula-wings |
+| Witch Knight | Caballero brujo | witch-knight |
+| Wounded Pride | Orgullo herido | wounded-pride |
+| Wrath of God | Ira de Dios | wrath-of-god |
+| Wrathful | Iracundo | wrathful |
+| Wrathful Cherub Face | Rostro de querubín iracundo | wrathful-cherub-face |
+| Zealot Strength (STRONG) | Fuerza de fanático (STRONG) | zealot-strength-castigator, zealot-strength |
+
+## Rules that hold a model name
+
+These translate words that are also model names, so they depend on your answer about models: A Wretched Chorus → Un coro miserable, Artillery Witch Battery → Batería de Artillery Witch, Auxilia Sorcerer (LEADER) → Hechicero auxiliar (LEADER), Barbed Wire Banshee → Banshee de alambre de púas, Bolt-Action Rifle (Yeoman) → Fusil de cerrojo (Yeoman), Communicant Cross → Cruz del comulgante, Heretic Raider Legionnaire (Melee +1) → Legionario saqueador hereje (cuerpo a cuerpo +1), Heretic Raider Legionnaire (Ranged +1) → Legionario saqueador hereje (a distancia +1), Janissary Veteran (Mehteran) → Jenízaro veterano (Mehteran), Whirling Dervish → Derviche giratorio.
