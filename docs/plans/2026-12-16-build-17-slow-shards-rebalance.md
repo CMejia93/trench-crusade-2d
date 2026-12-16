@@ -25,6 +25,47 @@ The repo is public, so the runners are 4 vCPU / 16 GB and free, but `.github/wor
 
 Commit: `BUILD: BUILD-17 slow shards re-balanced, 4 test forks in Slow tests`.
 
+## Amendment (2026-12-16, code)
+Step 1: "Slow tests" uploads its artifacts only when a shard fails, so the per-class times come from a local `testSlow` run, as the header of `slow-shards.txt` describes.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T16:29:12-05:00 | 2026-12-16T17:19:00-05:00 | 49m | 5ca2172 | done; amended |
+
+Started 2026-12-16T16:29:12-05:00 · Resolved 2026-12-16T17:19:00-05:00 · Elapsed 49m · Active 49m
+
+| Class | Local seconds (4 forks) |
+|---|---|
+| BuilderOptionsTest | 632 |
+| ScenarioTest | 271 |
+| TerrainTest | 246 |
+| OffTurnActionTest | 225 |
+| FullGameStressTest | 212 |
+| MovementCostOracleTest | 208 |
+| EngineEsSmokeTest | 180 |
+| SimTest | 172 |
+| TemplateSynergyBTest | 160 |
+| BareTest | 155 |
+| TemplateSynergyDTest | 138 |
+| TemplateSynergyTest | 132 |
+| HumanMoveStressTest | 120 |
+| TemplateSynergyCTest | 107 |
+| SkirmisherPromptTest | 76 |
+| BloodTest | 76 |
+| CourtTest | 76 |
+| MapPickerTest | 57 |
+| QuickMatchTest | 46 |
+| AntiochTest | 34 |
+| SkirmisherTest | 33 |
+| CourtSinTest | 32 |
+| PlacementScanTest | 17 |
+| MarkerRemovalTest | 7 |
+| SessionTimingTest | 2 |
+
+"Slow tests" run 49916009641 (green): shard 0 11m 51s, shard 1 8m 54s, shard 2 6m 4s, shard 3 15m 17s (run 4 before: 11.5, 15.5, 18, 10 minutes).
+
+## Outcome (2026-12-16)
+**Intent.** A shorter nightly slow test run.
+
+**Applied solution** (5ca2172). New balance in `engine/slow-shards.txt` (`BuilderOptionsTest` with little else on shard 0) and `-PtestForks=4` in `slow-tests.yml`. The longest shard went from 18 to 15 minutes, nothing timed out, so 4 forks stay. Differences: local times instead of CI artifacts (amendment). The shards are still uneven on CI (6 to 15 minutes). No phone test.
