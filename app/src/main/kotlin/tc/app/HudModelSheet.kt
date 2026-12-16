@@ -34,7 +34,7 @@ import tc.engine.sim.RollEvent
  * APP-53 (docs/plans/2026-12-13-app-53-model-sheet.md): a model's state now, opened from the map, the roster rail, the target card or the
  * action bar. A panel on the right in landscape (the map stays visible), a bottom sheet in portrait; the placement is the caller's (its
  * [modifier]), the content is the same: the unit's sheet ([UnitSheet]: stats, state, equipment, abilities), "Actions" (what it has done, by
- * Turn, the current Activation first and highlighted) and "Rolls" (the last [ROLLS_SHOWN] rolls it took part in).
+ * Activation (APP-59), the current one first and highlighted) and "Rolls" (the last [ROLLS_SHOWN] rolls it took part in).
  */
 @Composable
 internal fun ModelSheet(id: Int, view: ViewState, onClose: () -> Unit, modifier: Modifier = Modifier, onAllRolls: (() -> Unit)? = null) {
@@ -57,9 +57,16 @@ internal fun ModelSheet(id: Int, view: ViewState, onClose: () -> Unit, modifier:
 /** How many rolls the sheet lists (the roll history sheet, APP-52, holds the rest). */
 internal const val ROLLS_SHOWN = 5
 
-/** The turns a model has acted in, newest first: each Turn's entries in the order they happened. */
-internal fun actionsByTurn(history: List<HistoryEntry>, id: Int): List<Pair<Int, List<HistoryEntry>>> =
-    history.filter { it.actor == id }.groupBy { it.turn }.toList().sortedByDescending { it.first }
+/** APP-59: what a model did in one Activation: its own, or a reaction during another model's. */
+internal data class ActionGroup(val turn: Int, val activation: Int, val entries: List<HistoryEntry>) {
+    val reaction get() = entries.all { it.reaction }
+}
+
+/** The Activations a model has acted in, newest first: each one's entries in the order they happened. */
+internal fun actionsByActivation(history: List<HistoryEntry>, id: Int): List<ActionGroup> =
+    history.filter { it.actor == id }.groupBy { it.turn to it.activation }
+        .map { (k, es) -> ActionGroup(k.first, k.second, es) }
+        .sortedWith(compareByDescending<ActionGroup> { it.turn }.thenByDescending { it.activation })
 
 /** The last [n] rolls the model took part in (as the one rolling or the one rolled at), newest first. */
 internal fun rollsOf(rolls: List<RollEvent>, id: Int, n: Int = ROLLS_SHOWN): List<RollEvent> =
@@ -67,20 +74,21 @@ internal fun rollsOf(rolls: List<RollEvent>, id: Int, n: Int = ROLLS_SHOWN): Lis
 
 @Composable
 private fun ModelActions(id: Int, view: ViewState) {
-    val groups = remember(view.history, id) { actionsByTurn(view.history, id) }
-    // the current Activation: this Turn's entries, while the model is the active one
+    val groups = remember(view.history, id) { actionsByActivation(view.history, id) }
+    // the current Activation is highlighted while the model is the active one
     val current = view.activeId == id
     Column(Modifier.fillMaxWidth().panel(false).padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(Tr.t("ui.game.actions"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
         if (groups.isEmpty()) Text("—", color = P.muted, fontSize = 11.sp)
-        groups.forEach { (turn, es) ->
-            val now = current && turn == view.turn
+        groups.forEach { g ->
+            val now = current && g.turn == view.turn && g.activation == view.activationNo
             Column(
                 Modifier.fillMaxWidth().then(if (now) Modifier.background(P.gold.copy(alpha = 0.12f)).padding(2.dp) else Modifier),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text("Turn $turn" + (if (now) " · " + Tr.t("ui.hud.now") else ""), color = if (now) P.gold else P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                es.forEach { h -> Text(h.text, color = P.bone, fontSize = 11.sp) }
+                val head = Tr.t(if (g.reaction) "ui.hud.turnReaction" else "ui.hud.turnActivation", "turn" to g.turn)
+                Text(head + (if (now) " · " + Tr.t("ui.hud.now") else ""), color = if (now) P.gold else P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                g.entries.forEach { h -> Text(h.text, color = P.bone, fontSize = 11.sp) }
             }
         }
     }

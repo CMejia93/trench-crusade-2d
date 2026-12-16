@@ -1588,6 +1588,8 @@
  "ui.hud.reach": "llega {reach}",
  "ui.hud.rolls": "TIRADAS",
  "ui.hud.switch": "Cambiar",
+ "ui.hud.turnActivation": "Turn {turn} · activación",
+ "ui.hud.turnReaction": "Turn {turn} · reacción",
  "ui.info.actEnds": "FIN DE LA ACTIVACIÓN · TURN {turn}",
  "ui.info.how": "¿Cómo se calcula esto?",
  "ui.info.how.title": "Cómo se calcula",

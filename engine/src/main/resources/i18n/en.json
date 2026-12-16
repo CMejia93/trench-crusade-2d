@@ -1588,6 +1588,8 @@
  "ui.hud.reach": "reach {reach}",
  "ui.hud.rolls": "ROLLS",
  "ui.hud.switch": "Switch",
+ "ui.hud.turnActivation": "Turn {turn} · Activation",
+ "ui.hud.turnReaction": "Turn {turn} · reaction",
  "ui.info.actEnds": "ACTIVATION ENDS · TURN {turn}",
  "ui.info.how": "How is this calculated?",
  "ui.info.how.title": "How it is calculated",

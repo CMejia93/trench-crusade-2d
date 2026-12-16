@@ -208,7 +208,13 @@ data class DragSnap(val to: Pos, val x: Float, val y: Float, val inches: Float, 
     val ruler: String get() = Tr.t("prompt.of", "v" to fmt(inches), "v2" to fmt(of))
     private fun fmt(v: Float): String = (Math.round(v * 10) / 10.0).let { if (it == Math.floor(it)) it.toLong().toString() else Tr.num(it) }
 }
-data class HistoryEntry(val turn: Int, val actor: Int, val text: String)
+data class HistoryEntry(
+    val turn: Int, val actor: Int, val text: String,
+    /** APP-59: the Activation it happened in, counted over the game from 1 (0: not known). */
+    val activation: Int = 0,
+    /** APP-59: done while the model was not the active one (nor the other half of a paired Activation). */
+    val reaction: Boolean = false,
+)
 
 /** An Altar of Torment on the table: `mine` is whether it is yours, `blood` and `sin` the markers next to it, `tortured` whether it holds a Tortured model. */
 data class AltarView(val mine: Boolean, val cells: Set<Pos>, val tortured: Boolean, val blood: Int, val sin: Int)
@@ -227,6 +233,8 @@ data class ViewState(
     val rollsSettled: Int = 0,
     /** Every move and attack so far, oldest first. */
     val history: List<HistoryEntry> = emptyList(),
+    /** APP-59: the Activation under way, or the last one, as [HistoryEntry.activation] counts them. */
+    val activationNo: Int = 0,
     /** APP-13 phase 5: the latest shots at a point and scattered BLAST shots, oldest first; ids only ever grow. */
     val flights: List<tc.engine.sim.ShotFlight> = emptyList(),
     /** While a model is active: each enemy of it that it sees, keyed by id, and whether that enemy is in cover from it (SIM-11, for APP-23 view C). */
@@ -542,6 +550,8 @@ class InteractiveSession(
     @Volatile var perversionMode = SufferingMode.ASK
     private var fxId = 0
     private val historyLog = java.util.Collections.synchronizedList(ArrayList<HistoryEntry>())
+    /** APP-59: one more for every Activation (a replay counts the same ones again). */
+    private var activationNo = 0
 
     private val rng: Rng = SeededRng(seed)
     private val answers = LinkedBlockingQueue<Any>()
@@ -857,7 +867,8 @@ class InteractiveSession(
         }
         val plain = nm(m.actor) + (if (m is tc.engine.sim.Motion.Special) ": " else " ") + deed
         val text = if (!reaction) plain else Tr.t("prompt.reaction", "v" to (g.motionCause?.text ?: Tr.t("prompt.a_rule")), "plain" to plain)
-        if (m !is tc.engine.sim.Motion.Activate) historyLog.add(HistoryEntry(g.turn, m.actor, deed.ifEmpty { text }))
+        if (m is tc.engine.sim.Motion.Activate) activationNo++
+        else historyLog.add(HistoryEntry(g.turn, m.actor, deed.ifEmpty { text }, activationNo, reaction = g.active?.id != m.actor && g.pairWaiting?.id != m.actor))
         if (replaying) return
         timing?.let { if (it.toFirstMotion < 0) it.toFirstMotion = msSince(answeredAt) }
         val l = fxListener ?: return
@@ -905,7 +916,7 @@ class InteractiveSession(
         // CHOSEN: the engine knows a side's player ended it; this session knows which side is the human's and which the AI's
         val text = e.message(m.def.name, byHuman = mine)
         log.add(Tr.t("prompt.activation_ends", "text" to text))
-        historyLog.add(HistoryEntry(e.turn, m.id, Tr.t("prompt.activation_ends", "text" to text)))
+        historyLog.add(HistoryEntry(e.turn, m.id, Tr.t("prompt.activation_ends", "text" to text), activationNo))
         if (replaying) return
         val l = endListener ?: return
         val ms = endPauseMs.coerceAtLeast(0)
@@ -1054,6 +1065,7 @@ class InteractiveSession(
                 g.hiddenCharges.filter { it.side == humanSide }.map { h -> h.cells.minWith(compareBy({ it.y }, { it.x })) to true },      // SIM-12: only the side that planted them knows
             coverMarks = g.active?.let { a -> if (a.alive && a.pos.x >= 0) coverAgainst(g, a) else null } ?: emptyMap(),
             history = synchronized(historyLog) { historyLog.toList() },
+            activationNo = activationNo,
         )
     }
 

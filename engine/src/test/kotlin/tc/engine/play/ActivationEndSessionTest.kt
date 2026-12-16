@@ -62,6 +62,18 @@ class ActivationEndSessionTest {
         assertTrue(notes.all { it.pauseMs == 0 })
     }
 
+    @Test fun `every history entry carries its Activation number`() {
+        val s = session(7); s.endPauseMs = 0
+        val over = CountDownLatch(1); ender(s, over); s.start()
+        assertTrue(over.await(60, TimeUnit.SECONDS), "the game finishes")
+        val h = s.view.history
+        assertTrue(h.isNotEmpty())
+        assertTrue(h.all { it.activation > 0 })
+        assertEquals(h.map { it.activation }.sorted(), h.map { it.activation }, "numbered in order")
+        assertTrue(h.filter { !it.reaction }.groupBy { it.activation }.values.all { es -> es.map { it.turn }.distinct().size == 1 })
+        assertTrue(s.view.activationNo >= h.last().activation, "the view counts the same Activations")
+    }
+
     @Test fun `the wait holds the next Activation and changes nothing in the game`() {
         fun run(pause: Int): Pair<List<String>, List<Long>> {
             val s = session(21); s.endPauseMs = pause
