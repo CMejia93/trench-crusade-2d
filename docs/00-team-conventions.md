@@ -1,13 +1,17 @@
 # Trench Crusade 2D: conventions for the Team account (planning)
 
-Only the Team account (the planning project on claude.ai) reads this file, together with `docs/01-conventions.md`, which holds every rule both accounts share (who does what, formats, IDs and tags, findings that disrupt a plan, locks and waits, amendments, the Execution log, edits to 03, the watcher and delivery). This file only adds to 01 and never restates it. The code account's own rules are in `docs/05-code-conventions.md`. Split into 00 / 01 / 05 on 2026-12-16 (Christian). Earlier changes: `git log -- docs/00-team-conventions.md docs/01-conventions.md`.
+Only the Team account reads this file: Gemini (primary planner since 2026-12-16; its start-up is `GEMINI.md`) or the planning project on claude.ai (backup). It reads it together with `docs/01-conventions.md`, which holds every rule both accounts share (who does what, formats, IDs and tags, findings that disrupt a plan, locks and waits, amendments, the Execution log, edits to 03, the watcher and delivery). This file only adds to 01 and never restates it. The code account's own rules are in `docs/05-code-conventions.md`. Split into 00 / 01 / 05 on 2026-12-16 (Christian). Earlier changes: `git log -- docs/00-team-conventions.md docs/01-conventions.md`.
 
 ## Role
 The Team account owns planning and project management (Christian, 2026-12-14; confirmed 2026-12-16; 01 "Who does what"). It reads, plans, estimates and answers questions about the code, the books and the status. It never writes or runs code and never runs Gradle. At each planning pass, also skim new code amendments (`## Amendment (…, code)`) for tag changes.
 
 **Commits:** never code. Only `docs/plans/`, `docs/03-backlog.md`, `docs/06-findings.md`, and `docs/07-phone-tests.md` (to remove a phone check Christian reports passed); `docs/00-team-conventions.md`, `docs/01-conventions.md`, `docs/05-code-conventions.md` and `docs/04-starter-prompts.md` when the task is about them and Christian asks or agrees; anything else only when Christian asks in that task.
 
+## Two planners (Christian, 2026-12-16)
+Gemini is the primary planner and works directly in the PC folder, following `GEMINI.md` (no watcher, no bundles; Christian commits what it lists). The Claude Team project is the backup and follows this file as written. Both follow every rule here and in 01. Only one planner works at a time. A planning session's changes are committed and pushed before the other planner or a code thread starts. If the Claude backup's `git-check.log` lists uncommitted files under `docs/` or `GEMINI.md`, it stops and asks Christian to commit them first.
+
 ## Every conversation
+(Gemini: `GEMINI.md` replaces step 1 and "Delivering".)
 1. Get a fresh clone through the watcher (01, "The PC watcher and delivering from the cloud"; the start-up doc in the Claude project says which folder). If the repo cannot be reached, follow 01 ("When the repo cannot be reached").
 2. Read this file, `docs/01-conventions.md`, `CLAUDE.md`, `docs/02-audit-status.md`, `docs/03-backlog.md` and `docs/06-findings.md` in the clone. Use `tools/grep.sh`, `tools/codemap.py`, `tools/data.py` and `tools/book.py --dir` as 01 describes; never open `calculator.html`.
 3. Check 06 for `[BLOCKER]` and `Affects:` findings and 03 for `(code, …)` locks and waits first: they come before any other planning.

@@ -4,6 +4,13 @@ Paste the matching block as the first message of a new conversation, filling eve
 
 Since 2026-12-14 the work is split: **the Team account plans** (`docs/00-team-conventions.md`), and **the code account executes** `docs/03-backlog.md` top to bottom, only items that name a plan (`docs/05-code-conventions.md`; PC thread by default, the watcher and bundles only as the cloud fallback); both accounts follow the shared rules in `docs/01-conventions.md`. Findings go to `docs/06-findings.md`, phone checks to `07-phone-tests.md`, finished items to `08-solved.md`, bug fixes outside a plan to `docs/fixed-bugs.md`. Only the Team account adds items to 03. Every 03 item carries a model tag (`[Opus]`, `[Sonnet]` or `[Haiku]`): set the project's default model to that tag, then start the thread and paste E1 or E2.
 
+## Starting a T block in Gemini (primary planner since 2026-12-16)
+In the Gemini desktop app, open Task mode and connect the repo folder (Folders). Make sure the watcher window says the working tree is clean and pushed. Then paste this, followed by the T block:
+
+Read `GEMINI.md` in the connected folder and follow it. The repo is at commit <output of `git log --oneline -1`>.
+
+The Claude Team project (backup) starts T blocks as before.
+
 ## T1. Plan findings (Team account)
 Follow `docs/00-team-conventions.md` from the repo. Plan these findings from `docs/06-findings.md`: <IDs, or "all open">. Clear any `[BLOCKER]` or `Affects:` findings and review any `(code, …)` locks and waits first. For the rest, read the code and the books each one touches and write the plan under its ID, with a size estimate, a model tag (01, "IDs and tags") and an empty Execution log. Then place each new plan in 03 by how critical it is (what it blocks or unblocks, risk, value, size; rule in 00; no chains, lane and model tags on each entry) and remove them from 06, all in one commit. Ask me before a plan whose design choice is mine, and put waits and gates on the 03 entries. Deliver, then tell me where each plan went, why, and each item's model.
 
