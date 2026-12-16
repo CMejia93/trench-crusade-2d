@@ -37,6 +37,7 @@ import tc.engine.data.ModelInfo
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import tc.engine.roster.Format
 import tc.engine.roster.Loadout
 import tc.engine.roster.PowerClass
 import tc.engine.roster.Problem
@@ -89,12 +90,14 @@ internal fun lineupOf(data: GameData, r: Roster): String =
         "${n}× ${d?.name?.let(::shownName) ?: k}" + if (extras.isNotEmpty()) " ($extras)" else ""
     }
 
-/** Is this warband legal at `ducats`? Returns the blocking problems (empty = legal) and the warnings. */
-internal fun legality(data: GameData, r: Roster, ducats: Int): Pair<List<String>, List<String>> {
-    // a template of this game size is checked at its own ducats and Glory: a 900 flex list trades Glory for ducats (BUILDER-16)
-    val t = tc.engine.roster.Templates.named(data, r.name)
-    val probs: List<Problem> = Rosters.validate(data, if (t != null && t.category == ducats) r else r.copy(budget = ducats))
-    return probs.filter { it.severity == Severity.ERROR }.map { it.text } to probs.filter { it.severity == Severity.WARNING }.map { it.text }
+/**
+ * Is this warband legal in `format` (null: by its own ducats and Glory)? It is checked as saved (APP-72). Returns the blocking problems
+ * (empty = legal) and the warnings.
+ */
+internal fun legality(data: GameData, r: Roster, format: Format?): Pair<List<String>, List<String>> {
+    val probs: List<Problem> = Rosters.validate(data, r)
+    val other = if (format == null || format.fits(r)) emptyList() else listOf(Tr.t("roster.built_for_not_this_format", "built" to (Format.of(r)?.label ?: "${r.budget} ◈")))
+    return other + probs.filter { it.severity == Severity.ERROR }.map { it.text } to probs.filter { it.severity == Severity.WARNING }.map { it.text }
 }
 
 
@@ -362,13 +365,13 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
 
 @Composable
 internal fun WarbandCard(
-    data: GameData, r: Roster, ducats: Int, selected: Boolean = false, onClick: (() -> Unit)? = null,
+    data: GameData, r: Roster, format: Format?, selected: Boolean = false, onClick: (() -> Unit)? = null,
     badge: String? = null, actions: (@Composable RowScope.() -> Unit)? = null,
     /** The lobby's narrow pane (APP-16): name, legal pill and cost on one line, the lineup on two; the selected card shows in full. */
     compact: Boolean = false,
 ) {
-    if (compact && !selected) { CompactWarbandCard(data, r, ducats, onClick, badge); return }
-    val (errors, warnings) = remember(r, ducats) { legality(data, r, ducats) }
+    if (compact && !selected) { CompactWarbandCard(data, r, format, onClick, badge); return }
+    val (errors, warnings) = remember(r, format) { legality(data, r, format) }
     val legal = errors.isEmpty()
     val faction = factionOf(data, r)
     val cost = remember(r) { runCatching { Rosters.cost(data, r) }.getOrDefault(0) }
@@ -384,7 +387,7 @@ internal fun WarbandCard(
         }
         Text(listOfNotNull(faction?.let { factionName(it) }, Variants.byId(r.variant)?.let { variantShort(it) }, Tr.n("ui.n.model", r.size)).joinToString(" · "), color = P.ash, fontSize = 12.sp)
         val gl = remember(r) { Rosters.gloryCost(data, r) }
-        val budgetNow = ducats + (vAdj?.budgetAdjust ?: 0); val gloryNow = r.glory + (vAdj?.gloryBonus ?: 0)
+        val budgetNow = r.budget + (vAdj?.budgetAdjust ?: 0); val gloryNow = r.glory + (vAdj?.gloryBonus ?: 0)
         Text("$cost / $budgetNow ◈" + if (gl > 0 || gloryNow > 0) "  ·  $gl / $gloryNow ☼" else "", color = if (cost > budgetNow || gl > gloryNow) P.crimson else P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text(lineupOf(data, r), color = P.bone, fontSize = 12.sp)
         // a template says how it plays (BUILDER-16)
@@ -402,8 +405,8 @@ internal fun WarbandCard(
 }
 
 @Composable
-private fun CompactWarbandCard(data: GameData, r: Roster, ducats: Int, onClick: (() -> Unit)?, badge: String?) {
-    val legal = remember(r, ducats) { legality(data, r, ducats).first.isEmpty() }
+private fun CompactWarbandCard(data: GameData, r: Roster, format: Format?, onClick: (() -> Unit)?, badge: String?) {
+    val legal = remember(r, format) { legality(data, r, format).first.isEmpty() }
     val faction = factionOf(data, r)
     val cost = remember(r) { runCatching { Rosters.cost(data, r) }.getOrDefault(0) }
     Column(
@@ -464,7 +467,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
             if (saved.isEmpty()) Text(Tr.t("ui.builder.empty"), color = P.ash, fontSize = 13.sp)
             saved.forEach { r ->
                 val unknown = Rosters.unknown(data, r.models)
-                WarbandCard(data, r.takeIf { unknown.isEmpty() } ?: r.copy(models = emptyMap()), r.budget, actions = {
+                WarbandCard(data, r.takeIf { unknown.isEmpty() } ?: r.copy(models = emptyMap()), null, actions = {
                     IconBtn("✎", { editing = r to (factionOf(data, r) ?: "Sultanate") }, enabled = unknown.isEmpty())
                     IconBtn("⧉", { RosterStore.save(ctx, r.copy(name = Tr.t("ui.builder.copyName", "name" to r.name))); refresh++ })
                     IconBtn("⇧", {
@@ -518,7 +521,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
                 all.filter { it.faction == pick && filter.matches(it) }.groupBy { it.faction }.forEach { (f, ts) ->
                     Text("${factionIcon(f)} ${factionName(f)}", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     ts.forEach { t ->
-                        WarbandCard(data, t.roster(), t.ducats, onClick = {
+                        WarbandCard(data, t.roster(), null, onClick = {
                             chooseTemplate = false
                             editing = t.roster().copy(name = Tr.t("ui.builder.mineName", "name" to t.name)) to t.faction
                         }, badge = "${t.category}${if (t.category == 900) " flex" else ""} · ${Tr.t("ui.template.${t.style}").lowercase()}", compact = true)
@@ -667,6 +670,9 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                 IconBtn("−", { glory = maxOf(0, glory - 1) }, size = 32)
                 IconBtn("+", { glory += 1 }, size = 32)
             }
+            // APP-72: which match format the lobby will list this warband under
+            val format = tc.engine.roster.Format.of(live)
+            Text(if (format != null) Tr.t("ui.builder.fits", "format" to format.label) else Tr.t("ui.builder.fitsNone"), color = if (format != null) P.ash else P.amber, fontSize = 12.sp)
             Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(P.slate)) {
                 Box(Modifier.fillMaxWidth((total.toFloat() / maxOf(1, budgetNow)).coerceIn(0f, 1f)).fillMaxHeight().background(if (total > budgetNow) P.crimson else P.moss))
             }

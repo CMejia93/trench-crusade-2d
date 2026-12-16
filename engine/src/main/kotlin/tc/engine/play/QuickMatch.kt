@@ -1,9 +1,8 @@
 package tc.engine.play
 
 import tc.engine.data.GameData
+import tc.engine.roster.Format
 import tc.engine.roster.Roster
-import tc.engine.roster.Rosters
-import tc.engine.roster.Severity
 import tc.engine.sim.MapLayout
 import tc.engine.sim.Maps
 import tc.engine.sim.Scenario
@@ -16,22 +15,18 @@ data class QuickMatchSetup(val scenario: Scenario, val map: MapLayout, val mine:
 }
 
 /**
- * Quick match (APP-14, `docs/plans/2026-12-12-quick-match.md`): the player picks only the game size; the scenario, a table built for it, both
- * warbands and the edges are rolled. Only warbands built for that size and legal at it count, one per distinct contents, and a size needs two.
+ * Quick match (APP-14, `docs/plans/2026-12-12-quick-match.md`): the player picks only the match format; the scenario, a table built for it, both
+ * warbands and the edges are rolled. Only warbands that fit the format and are legal in it count, one per distinct contents, and a format needs two.
  */
 object QuickMatch {
-    /** The warbands of [pool] built for [ducats] (`budget == ducats`) and legal at it (no ERROR from `Rosters.validate`), one per distinct models + variant (the first by pool order). */
-    fun eligible(data: GameData, pool: List<Roster>, ducats: Int): List<Roster> {
+    /** The warbands of [pool] that fit [format] and are legal in it ([Format.legal]), one per distinct models + variant (the first by pool order). */
+    fun eligible(data: GameData, pool: List<Roster>, format: Format): List<Roster> {
         val seen = HashSet<Pair<Map<String, Int>, String?>>()
-        return pool.filter { r ->
-            r.budget == ducats && (r.models to r.variant) !in seen &&
-                runCatching { Rosters.validate(data, r).none { it.severity == Severity.ERROR } }.getOrDefault(false) &&
-                seen.add(r.models to r.variant)
-        }
+        return pool.filter { r -> (r.models to r.variant) !in seen && format.legal(data, r) && seen.add(r.models to r.variant) }
     }
 
-    /** The sizes of `Rosters.BUDGETS` with at least two eligible warbands. */
-    fun sizes(data: GameData, pool: List<Roster>): List<Int> = Rosters.BUDGETS.filter { eligible(data, pool, it).size >= 2 }
+    /** The formats with at least two eligible warbands. */
+    fun formats(data: GameData, pool: List<Roster>): List<Format> = Format.entries.filter { eligible(data, pool, it).size >= 2 }
 
     /** The tables a quick match of [s] may use: its own, and the tables built for it whose terrain keeps clear of its objectives. */
     fun tables(s: Scenario): List<MapLayout> {
@@ -42,11 +37,11 @@ object QuickMatch {
     private fun factionOf(data: GameData, r: Roster): String? = r.models.keys.firstOrNull()?.let { runCatching { data.model(it).faction }.getOrNull() }
 
     /**
-     * Rolls a match at [ducats], or null when fewer than two warbands are eligible. Two different warbands, from two factions when the pool has
+     * Rolls a match in [format], or null when fewer than two warbands are eligible. Two different warbands, from two factions when the pool has
      * more than one (a mirror of one faction only when nothing else is eligible); which side gets which is a coin flip, so neither is favoured.
      */
-    fun roll(data: GameData, pool: List<Roster>, ducats: Int, rng: Random): QuickMatchSetup? {
-        val el = eligible(data, pool, ducats)
+    fun roll(data: GameData, pool: List<Roster>, format: Format, rng: Random): QuickMatchSetup? {
+        val el = eligible(data, pool, format)
         if (el.size < 2) return null
         val sc = Scenario.all[rng.nextInt(Scenario.all.size)]
         val tabs = tables(sc)

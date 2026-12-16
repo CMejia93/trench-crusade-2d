@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tc.engine.roster.Format
 import tc.engine.i18n.Tr
 import tc.engine.play.InteractiveSession
 import tc.engine.play.QuickMatch
@@ -20,18 +21,19 @@ import tc.engine.sim.Maps
 import tc.engine.sim.Warband
 
 /**
- * Quick match (APP-14): the player picks the game size; the scenario, a table built for it, both warbands and the edge are rolled by
+ * Quick match (APP-14): the player picks the match format; the scenario, a table built for it, both warbands and the edge are rolled by
  * [QuickMatch]. A briefing shows the roll with ▶ Start and ↻ Reroll. The player deploys by hand, with ⚡ Deploy rest as in any match.
- * [again]: the player came from "Quick match again" at Game Over, so a new match at the same size is rolled at once.
+ * [again]: the player came from "Quick match again" at Game Over, so a new match in the same format is rolled at once.
  */
 @Composable
 fun QuickMatchScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, again: Boolean, onStart: (InteractiveSession) -> Unit) {
     val data = Holder.data
     val ctx = LocalContext.current
     val pool = remember { RosterStore.pool(ctx) }
-    val sizes = remember(pool) { DUCATS.associateWith { QuickMatch.eligible(data, pool, it).size } }
+    val sizes = remember(pool) { Format.entries.associate { it.key to QuickMatch.eligible(data, pool, it).size } }
     var ducats by remember { mutableStateOf(Settings.quickDucats.takeIf { (sizes[it] ?: 0) >= 2 } ?: sizes.entries.firstOrNull { it.value >= 2 }?.key ?: Settings.quickDucats) }
-    fun roll(): QuickMatchSetup? = QuickMatch.roll(data, pool, ducats, kotlin.random.Random(System.nanoTime()))
+    val format = Format.byKey(ducats) ?: Format.F700
+    fun roll(): QuickMatchSetup? = QuickMatch.roll(data, pool, format, kotlin.random.Random(System.nanoTime()))
     var match by remember { mutableStateOf(if (again && (sizes[ducats] ?: 0) >= 2) roll() else null) }
 
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
@@ -44,13 +46,13 @@ fun QuickMatchScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, again: Boole
             Text(Tr.t("ui.quick.about"), color = P.ash, fontSize = 13.sp)
             Label(Tr.t("ui.ducatsPer"))
             ChipRow(true) {
-                DUCATS.forEach { d ->
-                    val ok = (sizes[d] ?: 0) >= 2
-                    LobbyChip("$d ◈", ducats == d, { ducats = d; Settings.setQuickDucats(d); match = null }, enabled = ok)
+                Format.entries.forEach { f ->
+                    val ok = (sizes[f.key] ?: 0) >= 2
+                    LobbyChip(f.label, ducats == f.key, { ducats = f.key; Settings.setQuickDucats(f.key); match = null }, enabled = ok)
                 }
             }
-            DUCATS.filter { (sizes[it] ?: 0) < 2 }.takeIf { it.isNotEmpty() }?.let { off ->
-                Text(off.joinToString(" ") { d -> Tr.t("ui.quick.needs", "ducats" to d, "have" to (sizes[d] ?: 0)) } + " " + Tr.t("ui.quick.build"), color = P.ash, fontSize = 12.sp)
+            Format.entries.filter { (sizes[it.key] ?: 0) < 2 }.takeIf { it.isNotEmpty() }?.let { off ->
+                Text(off.joinToString(" ") { f -> Tr.t("ui.quick.needs", "format" to f.label, "have" to (sizes[f.key] ?: 0)) } + " " + Tr.t("ui.quick.build"), color = P.ash, fontSize = 12.sp)
                 TacticalButton(Tr.t("ui.setup.builder"), onOpenBuilder, filled = false)
             }
             val m = match

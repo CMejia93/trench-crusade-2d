@@ -42,7 +42,7 @@ object Rosters {
      */
     const val MIN_BUDGET = 700
 
-    /** The warband values (game sizes) the app offers, smallest first. Threshold Values from the Warband Threshold Table (Rulebook p.52). */
+    /** The Threshold Values of the Warband Threshold Table (Rulebook p.52), smallest first. A match picks a [Format] instead (APP-72). */
     val BUDGETS = listOf(700, 800, 900, 1000)
 
     fun toJson(r: List<Roster>): String = json.encodeToString(ListSerializer(Roster.serializer()), r)

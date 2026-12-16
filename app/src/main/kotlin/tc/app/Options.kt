@@ -146,7 +146,7 @@ fun OptionsScreen(onBack: () -> Unit) {
                 STYLES.forEach { st -> Chip(styleName(st), style === st, { style = st; Settings.setStyle(st) }) }
             }
             ChoiceRow(Tr.t("ui.ducatsPer"), "") {
-                DUCATS.forEach { d -> Chip("$d", ducats == d, { ducats = d; Settings.setDucats(d) }) }
+                tc.engine.roster.Format.entries.forEach { f -> Chip(f.label, ducats == f.key, { ducats = f.key; Settings.setDucats(f.key) }) }
             }
             ChoiceRow(Tr.t("ui.options.simGames"), "") {
                 listOf(100, 300, 1000).forEach { n -> Chip("$n", games == n, { games = n; Settings.setSimGames(n) }) }

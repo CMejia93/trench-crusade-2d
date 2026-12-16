@@ -220,7 +220,8 @@ fun SimScreen(onBack: () -> Unit) {
     val sampleNames = remember { SAMPLE_WARBANDS.map { it.name }.toSet() }
     val a = all.firstOrNull { it.name == nameA }
     val b = all.firstOrNull { it.name == nameB }
-    val ready = a != null && b != null && Rosters_ok(data, a, ducats) && Rosters_ok(data, b, ducats)
+    val format = tc.engine.roster.Format.byKey(ducats) ?: tc.engine.roster.Format.F700
+    val ready = a != null && b != null && Rosters_ok(data, a, format) && Rosters_ok(data, b, format)
     var running by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf("") }
     var side by remember { mutableStateOf(0) }     // landscape: which warband the picker shows, A or B (APP-16)
@@ -241,7 +242,7 @@ fun SimScreen(onBack: () -> Unit) {
         Label(Tr.t("ui.setup.scenario"))
         ChipRow(wrap) { SCENARIOS.forEach { sc -> LobbyChip(shownName(sc.name), scenario === sc, { scenario = sc }) } }
         Label(Tr.t("ui.ducatsPer"))
-        ChipRow(wrap) { DUCATS.forEach { d -> LobbyChip("$d", ducats == d, { ducats = d }) } }
+        ChipRow(wrap) { tc.engine.roster.Format.entries.forEach { f -> LobbyChip(f.label, format == f, { ducats = f.key }) } }
         Label(Tr.t("ui.sim.games"))
         ChipRow(wrap) { listOf(100, 300, 1000).forEach { n -> LobbyChip("$n", games == n, { games = n }) } }
     }
@@ -274,14 +275,14 @@ fun SimScreen(onBack: () -> Unit) {
                     }
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         key(side) {
-                            if (side == 0) WarbandPicker(data, all, ducats, nameA, sampleNames, compact = true) { nameA = it }
-                            else WarbandPicker(data, all, ducats, nameB, sampleNames, compact = true) { nameB = it }
+                            if (side == 0) WarbandPicker(data, all, format, nameA, sampleNames, compact = true) { nameA = it }
+                            else WarbandPicker(data, all, format, nameB, sampleNames, compact = true) { nameB = it }
                         }
                     }
                 }
             }
             Row(Modifier.fillMaxWidth().panel(false).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(if (ready) "${shownName(scenario.name)} · $ducats ◈ · ${Tr.t("ui.sim.nGames", "n" to games)} · A: ${nameA?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  B: ${nameB?.removePrefix(tc.engine.roster.Templates.PREFIX)}" else if (a == null) Tr.t("ui.sim.pickA") else Tr.t("ui.sim.pickB"),
+                Text(if (ready) "${shownName(scenario.name)} · ${format.label} · ${Tr.t("ui.sim.nGames", "n" to games)} · A: ${nameA?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  B: ${nameB?.removePrefix(tc.engine.roster.Templates.PREFIX)}" else if (a == null) Tr.t("ui.sim.pickA") else Tr.t("ui.sim.pickB"),
                     color = if (ready) P.bone else P.amber, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).clickable { if (!ready) side = if (a == null) 0 else 1 })
                 TacticalButton(if (running) Tr.t("ui.sim.running") else Tr.t("ui.sim.run"), { run() }, enabled = ready && !running)
@@ -293,10 +294,10 @@ fun SimScreen(onBack: () -> Unit) {
             settings(false)
             Label(Tr.t("ui.sim.a"))
             ChipRow(false) { STYLES.forEach { st -> LobbyChip(styleName(st), styleA === st, { styleA = st }) } }
-            WarbandPicker(data, all, ducats, nameA, sampleNames) { nameA = it }
+            WarbandPicker(data, all, format, nameA, sampleNames) { nameA = it }
             Label(Tr.t("ui.sim.b"))
             ChipRow(false) { STYLES.forEach { st -> LobbyChip(styleName(st), styleB === st, { styleB = st }) } }
-            WarbandPicker(data, all, ducats, nameB, sampleNames) { nameB = it }
+            WarbandPicker(data, all, format, nameB, sampleNames) { nameB = it }
             TacticalButton(runLabel, { run() }, Modifier.fillMaxWidth(), enabled = ready && !running)
             resultText()
         }

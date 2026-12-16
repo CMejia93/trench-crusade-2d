@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import tc.engine.data.GameData
 import tc.engine.i18n.Tr
 import tc.engine.play.InteractiveSession
+import tc.engine.roster.Format
 import tc.engine.roster.Roster
 import tc.engine.sim.MapLayout
 import tc.engine.sim.Maps
@@ -38,9 +39,6 @@ import tc.engine.sim.Warband
 
 /** Ready-made warbands so there is always something to pick, including as the AI's opponent (now in the engine, `Samples`, APP-14). */
 internal val SAMPLE_WARBANDS: List<tc.engine.roster.Roster> get() = tc.engine.roster.Templates.rosters(Holder.data)
-
-/** Game sizes offered in the setup, the simulator and the options: the engine's list, 700 ducats and up (Rulebook p.42, p.52). */
-internal val DUCATS = tc.engine.roster.Rosters.BUDGETS
 
 /** The lobby gets its three-pane landscape layout on a wide screen (APP-16): landscape and at least 600 dp wide, or 840 dp wide in any shape. */
 internal fun lobbyIsWide(w: Dp, h: Dp) = (w > h && w >= 600.dp) || w >= 840.dp
@@ -55,6 +53,8 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     var mapId by mutableStateOf(Holder.setupMapId)
     var ducats by mutableStateOf(Holder.setupDucats)
     var style by mutableStateOf(Holder.setupStyle)
+    /** The match format picked (APP-72); [ducats] is its stored key. */
+    val format: Format get() = Format.byKey(ducats) ?: Format.F700
     var manual by mutableStateOf(Holder.setupManual)
     var second by mutableStateOf(Holder.setupSecond)
     var mineName by mutableStateOf(Holder.setupMine)
@@ -65,7 +65,7 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     var analysis by mutableStateOf(false)
     val sampleNames = SAMPLE_WARBANDS.map { it.name }.toSet()
 
-    fun legal(r: Roster) = Rosters_ok(data, r, ducats)
+    fun legal(r: Roster) = Rosters_ok(data, r, format)
     val mine: Roster? get() = all.firstOrNull { it.name == mineName }
     val theirs: Roster? get() = all.firstOrNull { it.name == theirName }
     val ownMap: MapLayout get() = Maps.byId(scenario.mapId ?: "") ?: Maps.village
@@ -82,9 +82,9 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
         val m = mine; val t = theirs
         return when {
             m == null -> Tr.t("ui.setup.pickMine") to 0
-            !legal(m) -> Tr.t("ui.setup.mineIllegal", "ducats" to ducats) to 0
+            !legal(m) -> Tr.t("ui.setup.mineIllegal", "format" to format.label) to 0
             t == null -> Tr.t("ui.setup.pickTheirs") to 1
-            !legal(t) -> Tr.t("ui.setup.theirsIllegal", "ducats" to ducats) to 1
+            !legal(t) -> Tr.t("ui.setup.theirsIllegal", "format" to format.label) to 1
             else -> null
         }
     }
@@ -136,9 +136,9 @@ private fun SetupPortrait(st: SetupState, onBuilder: () -> Unit, onStart: () -> 
                 Label(Tr.t("ui.setup.mine"), Modifier.weight(1f))
                 TacticalButton(Tr.t("ui.setup.builder"), onBuilder, filled = false)
             }
-            WarbandPicker(st.data, st.all, st.ducats, st.mineName, st.sampleNames) { st.mineName = it }
+            WarbandPicker(st.data, st.all, st.format, st.mineName, st.sampleNames) { st.mineName = it }
             Label(Tr.t("ui.setup.theirs"))
-            WarbandPicker(st.data, st.all, st.ducats, st.theirName, st.sampleNames) { st.theirName = it }
+            WarbandPicker(st.data, st.all, st.format, st.theirName, st.sampleNames) { st.theirName = it }
             Spacer(Modifier.height(4.dp))
         }
         ReadyBar(st, onStart)
@@ -186,8 +186,8 @@ private fun SetupLandscape(st: SetupState, onBuilder: () -> Unit, onStart: () ->
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     key(st.side) {
-                        if (st.side == 0) WarbandPicker(st.data, st.all, st.ducats, st.mineName, st.sampleNames, compact = true) { st.mineName = it }
-                        else WarbandPicker(st.data, st.all, st.ducats, st.theirName, st.sampleNames, compact = true) { st.theirName = it }
+                        if (st.side == 0) WarbandPicker(st.data, st.all, st.format, st.mineName, st.sampleNames, compact = true) { st.mineName = it }
+                        else WarbandPicker(st.data, st.all, st.format, st.theirName, st.sampleNames, compact = true) { st.theirName = it }
                     }
                 }
             }
@@ -218,7 +218,7 @@ private fun ScenarioChips(st: SetupState, wrap: Boolean) {
 @Composable
 private fun DucatChips(st: SetupState, wrap: Boolean) {
     Label(Tr.t("ui.setup.ducats"))
-    ChipRow(wrap) { DUCATS.forEach { d -> LobbyChip("$d ◈", st.ducats == d, { st.ducats = d }) } }
+    ChipRow(wrap) { Format.entries.forEach { f -> LobbyChip(f.label, st.format == f, { st.ducats = f.key }) } }
 }
 
 @Composable
@@ -340,15 +340,15 @@ private fun ReadyBar(st: SetupState, onStart: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val sum = if (miss != null) miss.first
-        else "${shownName(st.scenario.name)} · ${shownName(st.shownMap.name)} · ${st.ducats} ◈ · ${Tr.t("ui.setup.you")}: ${st.mineName?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  ${Tr.t("ui.setup.ai")}: ${st.theirName?.removePrefix(tc.engine.roster.Templates.PREFIX)}"
+        else "${shownName(st.scenario.name)} · ${shownName(st.shownMap.name)} · ${st.format.label} · ${Tr.t("ui.setup.you")}: ${st.mineName?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  ${Tr.t("ui.setup.ai")}: ${st.theirName?.removePrefix(tc.engine.roster.Templates.PREFIX)}"
         Text(sum, color = if (miss != null) P.amber else P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         TacticalButton(Tr.t("ui.setup.start"), onStart, enabled = miss == null)
     }
 }
 
-/** Pick a faction first, then one of its warbands (illegal ones for [ducats] are listed but cannot be chosen). [compact]: the narrow pane's cards and faction dropdown. */
+/** Pick a faction first, then one of its warbands (only those that fit [format]; illegal ones are listed but cannot be chosen). [compact]: the narrow pane's cards and faction dropdown. */
 @Composable
-internal fun WarbandPicker(data: tc.engine.data.GameData, all: List<Roster>, ducats: Int, selected: String?, sampleNames: Set<String>, compact: Boolean = false, onPick: (String?) -> Unit) {
+internal fun WarbandPicker(data: tc.engine.data.GameData, all: List<Roster>, format: Format, selected: String?, sampleNames: Set<String>, compact: Boolean = false, onPick: (String?) -> Unit) {
     val factions = remember(all) { all.map { (factionOf(data, it) ?: "?") }.distinct().sorted() }
     var faction by remember { mutableStateOf(all.firstOrNull { it.name == selected }?.let { (factionOf(data, it) ?: "?") }) }
     val choose: (String) -> Unit = { f ->
@@ -357,14 +357,15 @@ internal fun WarbandPicker(data: tc.engine.data.GameData, all: List<Roster>, duc
     }
     if (compact) FactionDropdown(factions, faction, choose) else FactionFilter(factions, faction, choose)
     if (faction == null) Text(Tr.t("ui.setup.factionFirst"), color = P.ash, fontSize = 12.sp)
-    // BUILDER-16: the templates of a faction (up to 48) are narrowed by game size, style and subfaction; your own warbands are always listed
-    val filter = remember(ducats) { TemplateFilter(ducats.takeIf { it in tc.engine.roster.Templates.CATEGORIES }) }
-    val ofFaction = all.filter { (factionOf(data, it) ?: "?") == faction }
+    // BUILDER-16: the templates of a faction (up to 48) are narrowed by style and subfaction; APP-72: only warbands that fit the format are listed
+    val filter = remember(format) { TemplateFilter() }
+    val ofFaction = all.filter { (factionOf(data, it) ?: "?") == faction && format.fits(it) }
+    if (faction != null && ofFaction.isEmpty()) Text(Tr.t("ui.setup.noneFit", "format" to format.label), color = P.ash, fontSize = 12.sp)
     val templates = ofFaction.mapNotNull { r -> tc.engine.roster.Templates.named(data, r.name)?.let { r to it } }
-    if (templates.isNotEmpty()) TemplateFilterChips(filter, templates.map { it.second }, wrap = compact)
+    if (templates.isNotEmpty()) TemplateFilterChips(filter, templates.map { it.second }, wrap = compact, sizes = false)
     ofFaction.filter { r -> templates.firstOrNull { it.first === r }?.second?.let { filter.matches(it) } ?: true }.forEach { r ->
-        val ok = Rosters_ok(data, r, ducats)
-        WarbandCard(data, r, ducats, selected = r.name == selected, onClick = if (ok) ({ onPick(r.name) }) else null, badge = if (r.name in sampleNames) Tr.t("ui.setup.template") else null, compact = compact)
+        val ok = Rosters_ok(data, r, format)
+        WarbandCard(data, r, format, selected = r.name == selected, onClick = if (ok) ({ onPick(r.name) }) else null, badge = if (r.name in sampleNames) Tr.t("ui.setup.template") else null, compact = compact)
     }
 }
 
@@ -378,8 +379,8 @@ internal class TemplateFilter(category: Int? = null) {
 
 /** The template filters: size, style and, when the faction has templates of more than one subfaction, the subfaction. */
 @Composable
-internal fun TemplateFilterChips(f: TemplateFilter, templates: List<tc.engine.roster.Template>, wrap: Boolean) {
-    ChipRow(wrap) {
+internal fun TemplateFilterChips(f: TemplateFilter, templates: List<tc.engine.roster.Template>, wrap: Boolean, sizes: Boolean = true) {
+    if (sizes) ChipRow(wrap) {
         LobbyChip(Tr.t("ui.setup.allSizes"), f.category == null, { f.category = null })
         tc.engine.roster.Templates.CATEGORIES.forEach { c -> LobbyChip(if (c == 900) "900 flex" else "$c", f.category == c, { f.category = c }) }
     }
@@ -414,7 +415,7 @@ private fun FactionDropdown(factions: List<String>, current: String?, onPick: (S
 @Composable
 internal fun Label(text: String, modifier: Modifier = Modifier) = Text(text.uppercase(), color = P.ash, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = modifier)
 
-internal fun Rosters_ok(data: tc.engine.data.GameData, r: Roster, ducats: Int) = legality(data, r, ducats).first.isEmpty()
+internal fun Rosters_ok(data: tc.engine.data.GameData, r: Roster, format: Format) = legality(data, r, format).first.isEmpty()
 
 /**
  * A small picture of the table: terrain, raised ground, obstacles, smoke, the deployment zones and the objective pieces. With [analysis] it adds the

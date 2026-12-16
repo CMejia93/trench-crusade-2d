@@ -111,9 +111,9 @@ object Settings {
         immersive = sp.getBoolean("immersive", true)
         landscape = sp.getBoolean("landscape", true)
         style = STYLES.firstOrNull { it.name == sp.getString("style", "") } ?: Personality.BALANCED
-        ducats = sp.getInt("ducats", tc.engine.roster.Rosters.MIN_BUDGET).takeIf { it in DUCATS } ?: tc.engine.roster.Rosters.MIN_BUDGET
+        ducats = sp.getInt("ducats", tc.engine.roster.Rosters.MIN_BUDGET).takeIf { tc.engine.roster.Format.byKey(it) != null } ?: tc.engine.roster.Rosters.MIN_BUDGET
         simGames = sp.getInt("simGames", 300)
-        quickDucats = sp.getInt("quickDucats", tc.engine.roster.Rosters.MIN_BUDGET).takeIf { it in DUCATS } ?: tc.engine.roster.Rosters.MIN_BUDGET
+        quickDucats = sp.getInt("quickDucats", tc.engine.roster.Rosters.MIN_BUDGET).takeIf { tc.engine.roster.Format.byKey(it) != null } ?: tc.engine.roster.Rosters.MIN_BUDGET
     }
 
     fun setLanguage(v: String) { language = v; p()?.edit()?.putString("language", v)?.apply(); applyLanguage() }
