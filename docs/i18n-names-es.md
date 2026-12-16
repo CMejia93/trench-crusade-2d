@@ -1,20 +1,121 @@
 # Spanish names, draft for Christian (APP-64, phase LN)
 
-Status: **draft, waiting for approval.** Nothing shows these yet: the app still shows the English name everywhere. ⚠ marks a name we are unsure of. Approve all, or kind by kind, or give the corrections. The master table is `engine/src/main/resources/i18n/names.es.json`.
+Status: **waiting for approval.** Nothing shows these yet: the app still shows the English name everywhere. ⚠ marks a name we are unsure of. Approve all, or kind by kind, or give the corrections. The master table is `engine/src/main/resources/i18n/names.es.json`.
 
-Choices made: proper names stay (Moloch, Beelzebub, Alamut, Leviathan); foreign weapon words stay (Jezzail, Alaybozan, Kilij, Shotel, Khanjar); Latin names stay; CAPS keywords stay in English; New Antioch is "Nueva Antioquía"; ACTION names are "Verbo (ACTION)".
+Decided by Christian (2026-12-16): Punt Gun is "Escopeta de barco", Chattel stays "Chattel", Maw of Comparison is "Fauces de la comparación", and model names are translated too.
 
-**Model names are not in this draft** (kept in English, as the thread was told). The plan and glossary 2c say models get Spanish names too: tell us which you want.
+Choices made: proper names stay (Moloch, Beelzebub, Alamut, Leviathan); foreign words stay (Jezzail, Kilij, Shotel, Khanjar, Azeb, Faris, Silahdar, Yüzbaşı); Latin names stay; CAPS keywords stay in English; New Antioch is "Nueva Antioquía"; ACTION names are "Verbo (ACTION)".
 
-| Kind | Names |
-|---|---|
-| Factions | 9 |
-| Warband variants | 24 |
-| Scenarios | 4 |
-| Maps | 22 |
-| Terrain pieces | 78 |
-| Weapons | 135 |
-| Rules, abilities, spells, equipment | 414 |
+## Still doubtful
+
+Bereaved → Doliente, Mendelist Ammo Monk (2 Glory) → Monje municionero mendelista (2 de gloria), Pit Locust → Langosta del abismo, Sipahi Automaton Cavalry (Great Sword) → Caballería autómata espahí (gran espada), Sipahi Automaton Cavalry (Pistol and Sword/Axe) → Caballería autómata espahí (pistola y espada/hacha), Sipahi Automaton Cavalry (Polearm and Shield) → Caballería autómata espahí (arma de asta y escudo), Yeoman → Miliciano, Yoke Fiend → Demonio del yugo, Yoke Fiend (Muzzled, Shotgun) → Demonio del yugo (con bozal, escopeta), Awaited → El esperado, Leviathal Chorus → Coro de Leviathal, Light Melee → Cuerpo a cuerpo ligero, 40-Bore Ring Gun → Arma de anillo calibre 40, Bow of Lethe (Fell Arrows: +2 INJURY DICE) → Arco del Leteo (flechas funestas: +2 INJURY DICE), Bow of Lethe (Fell Arrows: IGNORE ARMOUR) → Arco del Leteo (flechas funestas: IGNORE ARMOUR), Corruption Belcher → Eructador de corrupción, De-Coronate (Usurper's Saw-Wire) → Descoronar (alambre-sierra del usurpador), Desidian Matchlock → Arcabuz de mecha desidiano, Fiendbound Gatling Gun → Ametralladora Gatling con demonio ligado, Herodic Hammer → Martillo herodiano, Naamahrite Scourge → Látigo naamahrita.
+
+| Kind | Names | Status |
+|---|---|---|
+| Models | 89 | pending approval |
+| Factions | 9 | pending approval |
+| Warband variants | 24 | pending approval |
+| Scenarios | 4 | pending approval |
+| Maps | 22 | pending approval |
+| Terrain pieces | 78 | pending approval |
+| Weapons | 135 | pending approval |
+| Rules, abilities, spells, equipment | 414 | pending approval |
+
+## Models
+
+New in this round (Christian asked for them on 2026-12-16).
+
+| English | Español | id |
+|---|---|---|
+| Abyssal Commando | Comando abisal | abyssal-commando |
+| Amalgam | Amalgama | amalgam |
+| Anchorite Shrine | Santuario anacoreta | anchorite-shrine, procession-anchorite-shrine |
+| Anointed Heavy Infantry | Infantería pesada ungida | anointed-heavy-infantry |
+| Anointed Heretic Raider | Saqueador hereje ungido | anointed-heretic-raider |
+| Artillery Witch | Bruja artillera | artillery-witch |
+| Azeb (Flamer) | Azeb (lanzallamas) | azeb-flamer |
+| Azeb (Skirmisher) | Azeb (escaramuzador) | azeb-skirmisher |
+| Azeb Kavass (Flamer) | Azeb kavass (lanzallamas) | azeb-kavass-flamer |
+| Azeb Kavass (Skirmisher) | Azeb kavass (escaramuzador) | azeb-kavass-skirmisher |
+| Barbed Wire Banshee | Banshee de alambre de púas | barbed-wire-banshee |
+| Bereaved | Doliente ⚠ | bereaved |
+| Brazen Bull | Toro de bronce | brazen-bull |
+| Castigator | Castigador | castigator |
+| Chorister | Corista | chorister |
+| Combat Biologist (3 Glory) | Biólogo de combate (3 de gloria) | combat-biologist-antioch, combat-biologist-sultanate |
+| Combat Engineer | Ingeniero de combate | combat-engineer |
+| Combat Medic | Médico de combate | combat-medic |
+| Communicant | Comulgante | communicant |
+| Communicant Anti-Tank Hunter (5 Glory) | Comulgante cazatanques (5 de gloria) | communicant-anti-tank-hunter, communicant-anti-tank-hunter-pilgrims, communicant-anti-tank-hunter-procession |
+| Corpse Guard | Guardia cadavérico | corpse-guard |
+| Death Commando | Comando de la muerte | death-commando |
+| Dervish | Derviche | dervish |
+| Desecrated Saint | Santo profanado | desecrated-saint |
+| Drowned Chorister | Corista ahogado | drowned-chorister |
+| Ecclesiastic Prisoner | Prisionero eclesiástico | ecclesiastic-prisoner, procession-ecclesiastic-prisoner |
+| Executor | Ejecutor | executor |
+| Faris (Noble Guardian) | Faris (guardián noble) | janissary-faris |
+| Feldkaplan | Feldkaplan | feldkaplan |
+| Goetic Warlock (4 Glory) | Brujo goético (4 de gloria) | goetic-warlock, goetic-warlock-legions, goetic-warlock-naval |
+| Grail Hound | Sabueso del Grial | grail-hound |
+| Grail Thrall | Siervo del Grial | grail-thrall |
+| Hell Knight | Caballero infernal | hell-knight |
+| Herald of Beelzebub | Heraldo de Beelzebub | herald-of-beelzebub |
+| Heretic Captain | Capitán hereje | heretic-captain |
+| Heretic Priest | Sacerdote hereje | heretic-priest |
+| Heretic Raider | Saqueador hereje | heretic-raider |
+| Heretic Trooper | Soldado hereje | heretic-trooper |
+| Holy Warrior | Guerrero santo | holy-warrior |
+| Hunter of the Left-Hand Path | Cazador de la senda de la mano izquierda | hunter-left-hand-path |
+| Jabirean Alchemist | Alquimista jabiriano | jabirean-alchemist |
+| Janissary | Jenízaro | janissary |
+| Janissary Officer | Oficial jenízaro | janissary-officer |
+| Lazarist Castigator | Castigador lazarista | lazarist-castigator |
+| Lazarist Communicant | Comulgante lazarista | lazarist-communicant |
+| Lazarist Prophet | Profeta lazarista | lazarist-prophet |
+| Leper-Knight | Caballero leproso | leper-knight |
+| Leper-Pilgrim | Peregrino leproso | leper-pilgrim |
+| Lieutenant | Teniente | lieutenant |
+| Lion of Jabir | León de Jabir | lion-of-jabir |
+| Lord of Tumours | Señor de los tumores | lord-of-tumours |
+| Mamluk Faris, Great Sword (4 Glory) | Faris mameluco, gran espada (4 de gloria) | mamluk-faris-antioch, mamluk-faris-sultanate |
+| Mamluk Faris, Pistol and Sword/Axe (4 Glory) | Faris mameluco, pistola y espada/hacha (4 de gloria) | mamluk-faris-antioch-pistol, mamluk-faris-sultanate-pistol |
+| Mamluk Faris, Polearm and Shield (4 Glory) | Faris mameluco, arma de asta y escudo (4 de gloria) | mamluk-faris-antioch-polearm, mamluk-faris-sultanate-polearm |
+| Master Assassin | Maestro asesino | master-assassin |
+| Mechanized Heavy Infantry | Infantería pesada mecanizada | mech-infantry |
+| Mendelist Ammo Monk (2 Glory) | Monje municionero mendelista (2 de gloria) ⚠ | ammo-monk-antioch, ammo-monk-pilgrims, ammo-monk-procession |
+| Observer (5 Glory) | Observador (5 de gloria) | observer, observer-pilgrims, observer-procession |
+| Pit Locust | Langosta del abismo ⚠ | pit-locust |
+| Plague Knight | Caballero de la plaga | plague-knight |
+| Praetor | Pretor | praetor |
+| Scripture Guardian (7 Glory) | Guardián de las Escrituras (7 de gloria) | scripture-guardian, scripture-guardian-sultanate, scripture-guardian-antioch, scripture-guardian-pilgrims, scripture-guardian-procession |
+| Sea Hag | Bruja del mar | sea-hag |
+| Shock Trooper | Soldado de choque | shock-trooper |
+| Silahdar | Silahdar | silahdar |
+| Sin Eater (6 Glory) | Devorapecados (6 de gloria) | sin-eater, sin-eater-legions, sin-eater-naval, sin-eater-grail |
+| Sipahi Automaton Cavalry (Great Sword) | Caballería autómata espahí (gran espada) ⚠ | sipahi-automaton |
+| Sipahi Automaton Cavalry (Pistol and Sword/Axe) | Caballería autómata espahí (pistola y espada/hacha) ⚠ | sipahi-automaton-pistol |
+| Sipahi Automaton Cavalry (Polearm and Shield) | Caballería autómata espahí (arma de asta y escudo) ⚠ | sipahi-automaton-polearm |
+| Sister of Saint Cosmas (2 Glory) | Hermana de san Cosme (2 de gloria) | sister-of-saint-cosmas-pilgrims, sister-of-saint-cosmas-procession |
+| Sniper Priest | Sacerdote francotirador | sniper-priest |
+| Sorcerer | Hechicero | sorcerer |
+| Stigmatic Nun | Monja estigmatizada | stigmatic-nun, procession-stigmatic-nun |
+| Sultanate Assassin | Asesino del Sultanato | sultanate-assassin |
+| Sultanate Sapper | Zapador del Sultanato | sultanate-sapper |
+| Takwin Homunculus | Homúnculo Takwin | takwin-homunculus |
+| Trench Cleric | Clérigo de trinchera | trench-cleric |
+| Trench Pilgrim | Peregrino de las trincheras | trench-pilgrim |
+| War Prophet | Profeta de guerra | war-prophet |
+| War Wolf | Lobo de guerra | war-wolf |
+| Witchburner (6 Glory) | Quemabrujas (6 de gloria) | witchburner-antioch, witchburner-pilgrims, witchburner-procession |
+| Wretched | Miserable | naval-wretched |
+| Wretched of the Court | Miserable de la Corte | wretched |
+| Wretched of the Court (Arquebus) | Miserable de la Corte (arcabuz) | wretched-arquebus |
+| Wretched of the Legions | Miserable de las Legiones | legion-wretched |
+| Yeoman | Miliciano ⚠ | yeoman |
+| Yoke Fiend | Demonio del yugo ⚠ | yoke-fiend |
+| Yoke Fiend (Muzzled, Shotgun) | Demonio del yugo (con bozal, escopeta) ⚠ | yoke-fiend-muzzled |
+| Yüzbaşı | Yüzbaşı | yuzbasi |
 
 ## Factions
 
@@ -201,7 +302,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Blunderbuss | Trabuco | blunderbuss |
 | Boarding Axe | Hacha de abordaje | boarding-axe |
 | Bolt-Action Rifle | Fusil de cerrojo | bolt-action-rifle |
-| Bolt-Action Rifle (Yeoman) | Fusil de cerrojo (Yeoman) | bolt-action-rifle-yeoman |
+| Bolt-Action Rifle (Yeoman) | Fusil de cerrojo (miliciano) | bolt-action-rifle-yeoman |
 | Bonebreaker Mace | Maza rompehuesos | bonebreaker-mace |
 | Bow of Alamut | Arco de Alamut | bow-of-alamut |
 | Bow of Lethe (Fell Arrows: +2 INJURY DICE) | Arco del Leteo (flechas funestas: +2 INJURY DICE) ⚠ | bow-of-lethe-poison |
@@ -281,7 +382,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Plague Blade | Hoja de la plaga | plague-blade |
 | Polearm | Arma de asta | polearm |
 | Pummelling Blows | Golpes demoledores | pummelling-blows |
-| Punt Gun | Cañón de batea ⚠ | punt-gun, anchorite-punt-gun |
+| Punt Gun | Escopeta de barco | punt-gun, anchorite-punt-gun |
 | Putrid Shotgun | Escopeta pútrida | putrid-shotgun |
 | Rocket-Propelled Grenade | Granada propulsada por cohete | rocket-propelled-grenade |
 | Ruinous Pernach | Pernach ruinoso | ruinous-pernach |
@@ -348,7 +449,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Arise and be Healed! ACTION | ¡Levántate y sana! (ACTION) | arise-and-be-healed |
 | Armour-Piercing Bullets | Balas perforantes | armour-piercing-bullets |
 | Artificial Life | Vida artificial | artificial-life |
-| Artillery Witch Battery | Batería de Artillery Witch | artillery-witch-battery |
+| Artillery Witch Battery | Batería de brujas artilleras | artillery-witch-battery |
 | Assassin Acolyte (INFILTRATOR) | Acólito asesino (INFILTRATOR) | assassin-acolyte |
 | Assault Drill | Instrucción de asalto | assault-drill |
 | Astragaloi (2 Glory) | Astrágaloi (2 de gloria) | astragaloi |
@@ -398,7 +499,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Celtic Machine Armour | Armadura mecánica celta | celtic-machine-armour |
 | Charge of Hatred | Carga de odio | charge-of-hatred |
 | Charm of Acedia | Amuleto de la acedia | charm-of-acedia |
-| Chattel | Bienes muebles ⚠ | chattel |
+| Chattel | Chattel | chattel |
 | Chemistry & Alchemy | Química y alquimia | secret-chemistry |
 | Chewa | Chewa | chewa |
 | Chosen Sons | Hijos elegidos | chosen-sons |
@@ -584,7 +685,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Massive Size | Tamaño enorme | formula-massive-size |
 | Masters of the Grenade | Maestros de la granada | masters-of-the-grenade |
 | Mastery of the Elements | Dominio de los elementos | mastery-of-elements |
-| Maw of Comparison | Fauces de la comparación ⚠ | maw-of-comparison |
+| Maw of Comparison | Fauces de la comparación | maw-of-comparison |
 | Meat Shield | Escudo de carne | meat-shield |
 | Medi-kit | Botiquín | medi-kit |
 | Medicine | Medicina | secret-medicine |
@@ -739,6 +840,6 @@ The screens do not show piece names today; drafted in case they ever do.
 | Wrathful Cherub Face | Rostro de querubín iracundo | wrathful-cherub-face |
 | Zealot Strength (STRONG) | Fuerza de fanático (STRONG) | zealot-strength-castigator, zealot-strength |
 
-## Rules that hold a model name
+## Rules and weapons that hold a model name
 
-These translate words that are also model names, so they depend on your answer about models: A Wretched Chorus → Un coro miserable, Artillery Witch Battery → Batería de Artillery Witch, Auxilia Sorcerer (LEADER) → Hechicero auxiliar (LEADER), Barbed Wire Banshee → Banshee de alambre de púas, Bolt-Action Rifle (Yeoman) → Fusil de cerrojo (Yeoman), Communicant Cross → Cruz del comulgante, Heretic Raider Legionnaire (Melee +1) → Legionario saqueador hereje (cuerpo a cuerpo +1), Heretic Raider Legionnaire (Ranged +1) → Legionario saqueador hereje (a distancia +1), Janissary Veteran (Mehteran) → Jenízaro veterano (Mehteran), Whirling Dervish → Derviche giratorio.
+These follow the model table, so they change with it: A Wretched Chorus → Un coro miserable, Artillery Witch Battery → Batería de brujas artilleras, Auxilia Sorcerer (LEADER) → Hechicero auxiliar (LEADER), Barbed Wire Banshee → Banshee de alambre de púas, Bolt-Action Rifle (Yeoman) → Fusil de cerrojo (miliciano), Communicant Cross → Cruz del comulgante, Heretic Raider Legionnaire (Melee +1) → Legionario saqueador hereje (cuerpo a cuerpo +1), Heretic Raider Legionnaire (Ranged +1) → Legionario saqueador hereje (a distancia +1), Janissary Veteran (Mehteran) → Jenízaro veterano (Mehteran), Whirling Dervish → Derviche giratorio.

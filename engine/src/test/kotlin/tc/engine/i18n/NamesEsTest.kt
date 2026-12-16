@@ -17,11 +17,12 @@ class NamesEsTest {
         InfoJson.decodeFromString(MapSerializer(String.serializer(), MapSerializer(String.serializer(), String.serializer())), raw)
     }
 
-    /** Kinds still to be named. Models wait for Christian's answer (the plan says translate them, the thread was told to keep them English). */
-    private val namesEsPending = setOf("model")
+    /** Kinds still to be named. */
+    private val namesEsPending = emptySet<String>()
 
     private val english: Map<String, Map<String, String>> by lazy {
         mapOf(
+            "model" to data.models.values.associate { it.id to it.name },
             "weapon" to data.weapons.values.associate { it.id to it.name },
             "rule" to data.rules.values.associate { it.id to it.name },
             "faction" to data.models.values.map { it.faction }.distinct().associate { Names.idOf(it) to it },
