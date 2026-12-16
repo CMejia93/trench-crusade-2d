@@ -2,7 +2,7 @@
 
 | Area | Status | Doc | Notes |
 |---|---|---|---|
-| Digital Rulebook (core rules) | Audited | `docs/rules-audit-v1.1.md`, `rules-verification-v1.1.md` | Quickstart rules too. |
+| Digital Rulebook (core rules) | Audited | `docs/rules-audit-v1.1.md` | Quickstart rules too. |
 | Maps / terrain | Audited | `docs/map-audit-v1.1.md` | |
 | Court of the Seven-Headed Serpent + 7 Vices | Audited | `docs/court-audit-v1.1.md`, `docs/court-abilities-v1.1.md` | Builder rules B1-B9 in `Rosters.kitBan`/Court block of `validate`; Iron Maiden Flail 30 vs 40 is a book disagreement (40 kept). Commit114: Corpse Candles, Auxilia Sorcerer and Insectile Stingers are abilities, not Battlekit (no Court Armoury list prints an ability); Unholy Relic has FEAR; Shroud of Balak's TOUGH now triggers; Greed Yoke Fiend Battlekit minimum 35. 054dd2c: Burning Inferno is the Sorcerer's innate spell (Court p.11), cast never shot, no power slot; IGNORE ARMOUR only on the direct hit (F6). 2026-12-12: entry restrictions hold for Sin and cross-armoury kit (a689e1f); purchasable INNATE kit unlocked (Cloak, 6a7b5a5); Goetic Powers are `CLASS:GOETIC`, one Builder section (d2de5b6). |
 | Mercenaries | Audited (46f33a0) | `docs/mercenaries-audit-v1.1.md` | All 11 entries in the data, one copy per hiring faction (all-INNATE, Glory only). 46f33a0 added the Witchburner (NA, TP), Mendelist Ammo Monk (NA, TP), Mamluk Faris (NA, Sultanate; one entry per loadout, 0-1 across them, the Sipahi's weapons) and Sister of Saint Cosmas (TP; add a Procession copy later). Variant Battlekit restrictions no longer apply to Mercenary kit (Guardian in Éire fixed); a Mercenary never uses Concentrated Attack. Commit118: Iron Fists tagged `ABILITY-ATTACK`. |
