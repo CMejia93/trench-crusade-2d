@@ -1,5 +1,9 @@
 package tc.engine.sim
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
+
 /**
  * Scenario rules from the Trench Crusade rulebook (v1.1 overrides). A scenario decides game length, whether
  * Morale Checks exist, how Victory Points are earned and which objectives sit on the board.
@@ -39,11 +43,11 @@ class Scenario(
         if (objectives.isEmpty()) return null
         val b = Maps.board(l)
         // a table with objective pieces carries its own objectives: it fits when it has as many as the scenario needs
-        if (b.objectiveFeatures.isNotEmpty()) return if (b.objectiveFeatures.size >= objectives.size) null else "the table has fewer objective pieces than the scenario needs"
+        if (b.objectiveFeatures.isNotEmpty()) return if (b.objectiveFeatures.size >= objectives.size) null else Tr.t("scenario.the_table_has_fewer_objective")
         for (o in Maps.objectivesOf(l).ifEmpty { pointObjectives }) for (dx in -1..1) for (dy in -1..1) {
             val c = Pos(o.x + dx, o.y + dy)
-            if (!b.inBounds(c)) return "the objectives do not fit on this table"
-            if (b.at(c) != Terrain.OPEN || b.heightAt(c) != 0) return "terrain lies on an objective"
+            if (!b.inBounds(c)) return Tr.t("scenario.the_objectives_do_not_fit")
+            if (b.at(c) != Terrain.OPEN || b.heightAt(c) != 0) return Tr.t("scenario.terrain_lies_on_an_objective")
         }
         return null
     }
@@ -57,7 +61,7 @@ class Scenario(
         val b = Maps.board(l)
         val left = b.trenchSections.count { sec -> sec.size >= 6 && sec.all { it.x - 2 <= 8 } }
         val right = b.trenchSections.count { sec -> sec.size >= 6 && sec.all { (b.width - 3) - it.x <= 8 } }
-        return if (left == 0 || right == 0) "no trench section of 6\" or more lies within 8\" of a deployment zone, so the Trench Raider deed cannot be scored here" else null
+        return if (left == 0 || right == 0) Tr.t("scenario.no_trench_section") else null
     }
 
     companion object {

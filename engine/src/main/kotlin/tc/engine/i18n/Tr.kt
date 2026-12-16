@@ -33,16 +33,52 @@ object Tr {
 
     /** The text of [key] in [lang] with its placeholders filled: English when the language lacks it, the key itself when English does too. */
     fun t(key: String, vararg args: Pair<String, Any?>): String {
-        val template = catalogs.getValue(lang)[key] ?: catalogs.getValue(Lang.EN)[key] ?: return key
-        return fill(template, args.toMap())
+        val template = catalogs.getValue(lang)[key] ?: run {
+            val en = catalogs.getValue(Lang.EN)[key]
+            misses.add((if (en == null) "no text: " else "no ${lang.name} text: ") + key)
+            en
+        } ?: return key
+        return if ('{' !in template) template else scan(template) { name -> args.firstOrNull { it.first == name } }
     }
+
+    /** The keys asked for that the current language lacked (an English fallback) or that no language has, since the last [resetMisses]. A test reads it. */
+    val misses: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    fun resetMisses() = misses.clear()
 
     /** A text that counts something: `key.one` for exactly 1, `key.many` for any other number, with the number as `{n}`. */
     fun n(key: String, count: Int, vararg args: Pair<String, Any?>): String = t(if (count == 1) "$key.one" else "$key.many", "n" to count, *args)
 
     /** One pass, so a value that holds braces is never filled again; a placeholder with no value stays visible. */
     internal fun fill(template: String, args: Map<String, Any?>): String =
-        if ('{' !in template) template else PLACEHOLDER.replace(template) { m -> if (m.groupValues[1] in args) args[m.groupValues[1]].toString() else m.value }
+        if ('{' !in template) template else scan(template) { name -> if (name in args) name to args[name] else null }
+
+    /** The same fill, without a regex or a map: the engine builds a text for nearly every roster check and log line. [find] gives the (name, value) of a placeholder, null when it has none. */
+    private inline fun scan(template: String, find: (String) -> Pair<String, Any?>?): String {
+        val sb = StringBuilder(template.length + 24)
+        var i = 0
+        val n = template.length
+        while (i < n) {
+            val c = template[i]
+            if (c == '{') {
+                val end = template.indexOf('}', i + 1)
+                if (end > i + 1 && isName(template, i + 1, end)) {
+                    val found = find(template.substring(i + 1, end))
+                    if (found != null) sb.append(found.second.toString()) else sb.append(template, i, end + 1)
+                    i = end + 1
+                    continue
+                }
+            }
+            sb.append(c)
+            i++
+        }
+        return sb.toString()
+    }
+    private fun isName(s: String, from: Int, to: Int): Boolean {
+        if (!s[from].isAsciiLetter()) return false
+        for (k in from + 1 until to) if (!s[k].isAsciiLetter() && s[k] !in '0'..'9') return false
+        return true
+    }
+    private fun Char.isAsciiLetter() = this in 'a'..'z' || this in 'A'..'Z'
 
     /** Runs [block] in language [l] and puts the language back, also when it throws. The language is one for the whole process, not per thread. */
     fun <T> with(l: Lang, block: () -> T): T {

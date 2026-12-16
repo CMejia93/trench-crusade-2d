@@ -1,5 +1,8 @@
 package tc.engine.sim
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
 import tc.engine.data.WeaponDef
 import tc.engine.dice.Injury
 import tc.engine.dice.InjuryOutcome
@@ -38,73 +41,73 @@ fun GameState.castLabel(c: Action.Cast): String {
         "slavemaster" -> {
             val parts = c.cmd.split(':')
             when (parts[0]) {
-                "sacrifice" -> "$spell: sacrifice ${t!!.def.name}"
-                "move" -> "$spell: ${t!!.def.name} moves"
+                "sacrifice" -> Tr.t("card.specials.sacrifice", "spell" to spell, "v" to t!!.def.name)
+                "move" -> Tr.t("card.specials.moves", "spell" to spell, "v" to t!!.def.name)
                 else -> "$spell: ${t!!.def.name} ${if (parts[0] == "fight") "fights" else "shoots"} ${model(parts[1].toInt()).def.name}"
             }
         }
-        "uncaring-gluttony" -> "$spell: ${t!!.def.name} loses ${data.rule(c.cmd).name}"
-        "left-hand-path" -> "$spell to ${c.cmd}"
-        "raining-blood" -> "$spell: 1 Blood Marker on each of ${c.cost} enemies"
-        "necrotic-gaze" -> "Necrotic Gaze - ${t!!.def.name}"
-        "goetic-portal" -> "Goetic Portal to ${c.cmd.substringBefore(':')}${if (t != null) ", taking ${t.def.name}" else ""}"
-        "torture" -> "Torture ACTION - ${t!!.def.name}"
-        "tempt-fate" -> "Tempt Fate ACTION (Astrágaloi) - ${t!!.def.name}"
-        "wrack" -> "Wrack with Pain ACTION (Altar of Torment)"
-        "submit" -> "Submit ACTION - placed on the Altar of Torment"
-        "hold-your-fire" -> "Hold Your Fire! - ${t!!.def.name} must activate next"
-        "god-is-with-us" -> "God is With Us! - blessing for ${if (t!!.id == active?.id) "self" else t.def.name}"
-        "treat" -> "Treat ACTION - ${if (c.cmd == "stand") "stand up" else "remove a Blood Marker from"} ${if (t!!.id == active?.id) "self" else t.def.name}"
-        "arise-and-be-healed" -> "Arise and be Healed! - ${if (t!!.id == active?.id) "self" else t.def.name}"
-        "away-serpents" -> "Away Serpents! - ${t!!.def.name} must crawl"
-        "blessed-psalm" -> "Blessed Psalm - a Blessing Marker for ${t!!.def.name}"
-        "speak-a-blessing" -> "Speak a Blessing - ${t!!.def.name}"
-        "infanticide" -> "Infanticide ACTION (Brand of Moloch) - ${t!!.def.name} is taken Out of Action, the next Goetic Spell is free"
-        "mocking-reflection" -> "Mocking Reflection ACTION - borrow ${t!!.def.name}'s ACTIONS"
-        "greedy-hearts" -> "$spell: take the markers of models within 3\" above the Weregild Threshold"
-        "fools-reward" -> "$spell: a flamethrower blast at ${t!!.def.name}"
-        "lotus-eater" -> "Lotus Eater (Flower of Lytos): ${t!!.def.name} must charge toward this model"
-        "unsummon" -> "Unsummon (Iscariot's Rope): take this model Out of Action"
-        "ammunition-sacrament" -> "Ammunition Sacrament ACTION - ${t!!.def.name}: ${SACRAMENTS[c.cmd]}"
-        "divine-judgement" -> "Divine Judgement ACTION: an 18\" FIRE attack at ${t!!.def.name} (no Line of Sight needed)"
-        "hellfire-spit" -> "Hellfire Spit ACTION: a flamethrower blast at ${t!!.def.name}"
-        "undo-creation" -> "$spell: set the terrain piece at ${c.cmd} ablaze"
-        "dispassionate-gaze" -> "$spell: ${if (t!!.activated) 2 else 1} Blood Marker(s) next to ${t.def.name}"
-        "entropys-arrow" -> "$spell: end this Activation, Activate again after the others"
+        "uncaring-gluttony" -> Tr.t("card.specials.loses", "spell" to spell, "v" to t!!.def.name, "v2" to data.rule(c.cmd).name)
+        "left-hand-path" -> Tr.t("card.specials.to", "spell" to spell, "cmd" to c.cmd)
+        "raining-blood" -> Tr.t("card.specials.blood_marker_on_each_of", "spell" to spell, "cost" to c.cost)
+        "necrotic-gaze" -> Tr.t("card.specials.text", "v" to t!!.def.name, "rule" to Names.rule("Necrotic Gaze"))
+        "goetic-portal" -> Tr.t("card.specials.to_2", "v" to (c.cmd.substringBefore(':')), "v2" to (if (t != null) Tr.t("card.specials.taking", "v" to t.def.name) else ""), "rule" to Names.rule("Goetic Portal"))
+        "torture" -> Tr.t("card.specials.torture_action", "v" to t!!.def.name)
+        "tempt-fate" -> Tr.t("card.specials.tempt_fate_action_astr_galoi", "v" to t!!.def.name)
+        "wrack" -> Tr.t("card.specials.wrack_with_pain_action", "rule" to Names.rule("Altar of Torment"))
+        "submit" -> Tr.t("card.specials.submit_action_placed_on_the", "rule" to Names.rule("Altar of Torment"))
+        "hold-your-fire" -> Tr.t("card.specials.must_activate_next", "v" to t!!.def.name, "rule" to Names.rule("Hold Your Fire!"))
+        "god-is-with-us" -> Tr.t("card.specials.god_is_with_us_blessing", "v" to (if (t!!.id == active?.id) Tr.t("card.specials.self") else t.def.name))
+        "treat" -> Tr.t("card.specials.treat_action", "v" to (if (c.cmd == "stand") Tr.t("card.specials.stand_up") else Tr.t("card.specials.remove_a_blood_marker_from")), "v2" to (if (t!!.id == active?.id) Tr.t("card.specials.self") else t.def.name))
+        "arise-and-be-healed" -> Tr.t("card.specials.arise_and_be_healed", "v" to (if (t!!.id == active?.id) Tr.t("card.specials.self") else t.def.name))
+        "away-serpents" -> Tr.t("card.specials.away_serpents_must_crawl", "v" to t!!.def.name)
+        "blessed-psalm" -> Tr.t("card.specials.blessed_psalm_a_blessing_marker", "v" to t!!.def.name)
+        "speak-a-blessing" -> Tr.t("card.specials.speak_a_blessing", "v" to t!!.def.name)
+        "infanticide" -> Tr.t("card.specials.infanticide_action_is_taken_out", "v" to t!!.def.name, "rule" to Names.rule("Brand of Moloch"))
+        "mocking-reflection" -> Tr.t("card.specials.mocking_reflection_action_borrow_s", "v" to t!!.def.name)
+        "greedy-hearts" -> Tr.t("card.specials.take_the_markers_of_models", "spell" to spell)
+        "fools-reward" -> Tr.t("card.specials.a_flamethrower_blast_at", "spell" to spell, "v" to t!!.def.name)
+        "lotus-eater" -> Tr.t("card.specials.lotus_eater_must_charge_toward", "v" to t!!.def.name, "rule" to Names.rule("Flower of Lytos"))
+        "unsummon" -> Tr.t("card.specials.unsummon_take_this_model_out", "rule" to Names.rule("Iscariot's Rope"))
+        "ammunition-sacrament" -> Tr.t("card.specials.text_2", "v" to t!!.def.name, "v2" to SACRAMENTS[c.cmd], "rule" to Names.rule("Ammunition Sacrament ACTION"))
+        "divine-judgement" -> Tr.t("card.specials.an_fire_attack_at_no", "v" to t!!.def.name, "rule" to Names.rule("Divine Judgement ACTION"))
+        "hellfire-spit" -> Tr.t("card.specials.action_a_flamethrower_blast_at", "v" to t!!.def.name, "rule" to Names.rule("Hellfire Spit"))
+        "undo-creation" -> Tr.t("card.specials.set_the_terrain_piece_at", "spell" to spell, "cmd" to c.cmd)
+        "dispassionate-gaze" -> Tr.t("card.specials.blood_marker_s_next_to", "spell" to spell, "v" to (if (t!!.activated) 2 else 1), "v2" to t.def.name)
+        "entropys-arrow" -> Tr.t("card.specials.end_this_activation_activate_again", "spell" to spell)
         "set-mine" -> "Set Mine ACTION"
-        "devour-the-guilty" -> "Devour the Guilty - ${t!!.def.name}${if (t.side == active?.side) " (friend)" else " (risky)"}"
-        "purge" -> "Purge ACTION - release ${(active?.devoured)?.def?.name ?: "the devoured model"}"
-        "elemental-change" -> "Elemental Change: ${c.cmd}"
-        "ilm-al-mizan" -> "Ilm-al-Mizan: heal ${t!!.def.name}"
-        "day-of-his-wrath" -> "Day of His Wrath ACTION - ${t!!.def.name}"
-        "purifying-rite" -> "Purifying Rite ACTION - a Blessing Marker to ${t!!.def.name}"
-        "loudspeakers" -> "Loudspeakers ACTION: friends within 8\" surge 3\" toward the enemy"
-        "gift-of-the-sacrament" -> "Gift of the Sacrament ACTION - ${if (t!!.id == active?.id) "self" else t.def.name}"
-        "laying-on-of-hands" -> "Laying on of Hands ACTION - ${if (t!!.id == active?.id) "self" else t.def.name}"
-        "enforced-orthodoxy" -> "Enforced Orthodoxy ACTION: Down friends within 8\" stand up"
-        "detonate" -> "Detonate ACTION (Martyrdom Device)"
-        "hide", "fade" -> "${if (c.spell == "hide") "Hide" else "Fade"} ACTION: enemies cannot target this model"
-        "price-of-greed" -> "Price of Greed ACTION - ${t!!.def.name}"
-        "puppet-master" -> "Puppet Master ACTION - move ${t!!.def.name}"
-        "burst" -> "Burst ACTION (Bolgias Gut)"
-        "detonate-infernal" -> "Detonate ACTION (Infernal Mine)"
-        "hegemons-will" -> c.cmd.split(':').let { p -> "Command Bereaved ACTION - ${t!!.def.name} " + when (p[0]) {
-            "move" -> "moves"; "charge" -> "charges ${model(p[1].toInt()).def.name}"
-            "fight" -> "fights ${model(p[1].toInt()).def.name}"; else -> "shoots ${model(p[1].toInt()).def.name} (${data.weapon(p[2]).name})" } }
-        "trigger-mine" -> "Trigger ACTION (Sarcophagus Mine): detonate"
-        "voice-of-god" -> "Voice of God ACTION - ${t!!.def.name} is Activated next"
-        "othismos" -> "Othismos ACTION - push ${t!!.def.name}"
-        "combat-deployment" -> "Combat Deployment ACTION (Anqa Guard)"
-        "detonate-charges" -> "Detonate the hidden Explosive Charges" + (hiddenCharges.getOrNull(c.cmd.toInt())?.cells?.minWithOrNull(compareBy({ it.y }, { it.x }))?.let { " at ${it.x},${it.y}" } ?: "")
-        FAITHFUL_SWITCH -> "${if (jointTeam != null) "Fireteam" else "Faithful Followers"}: switch to ${t!!.def.name}"
-        "cloud-of-gas" -> "Shoot: Cloud of Gas (Gas Censer): every other model within 6\" is hit"
-        "grind-to-dust" -> "Grind to Dust ACTION - ${t!!.def.name}"
-        "school-of-medicine" -> "School of Medicine ACTION - ${if (c.cmd == "stand") "stand up" else if (t!!.infection > 0) "remove 1 Infection Marker from" else "remove 2 Blood Markers from"} ${if (t!!.id == active?.id) "self" else t.def.name}"
-        else -> spell + (if (t != null) " on ${t.def.name}" else "")
+        "devour-the-guilty" -> Tr.t("card.specials.devour_the_guilty", "v" to t!!.def.name, "v2" to (if (t.side == active?.side) " " + Tr.t("card.specials.friend") else " " + Tr.t("card.specials.risky")))
+        "purge" -> Tr.t("card.specials.release", "v" to ((active?.devoured)?.def?.name ?: Tr.t("card.specials.the_devoured_model")), "rule" to Names.rule("Purge ACTION"))
+        "elemental-change" -> Tr.t("card.specials.elemental_change", "cmd" to c.cmd)
+        "ilm-al-mizan" -> Tr.t("card.specials.ilm_al_mizan_heal", "v" to t!!.def.name)
+        "day-of-his-wrath" -> Tr.t("card.specials.text", "v" to t!!.def.name, "rule" to Names.rule("Day of His Wrath ACTION"))
+        "purifying-rite" -> Tr.t("card.specials.purifying_rite_action_a_blessing", "v" to t!!.def.name)
+        "loudspeakers" -> Tr.t("card.specials.friends_within_surge_toward_the", "rule" to Names.rule("Loudspeakers ACTION"))
+        "gift-of-the-sacrament" -> Tr.t("card.specials.text", "v" to (if (t!!.id == active?.id) Tr.t("card.specials.self") else t.def.name), "rule" to Names.rule("Gift of the Sacrament ACTION"))
+        "laying-on-of-hands" -> Tr.t("card.specials.text", "v" to (if (t!!.id == active?.id) Tr.t("card.specials.self") else t.def.name), "rule" to Names.rule("Laying on of Hands ACTION"))
+        "enforced-orthodoxy" -> Tr.t("card.specials.down_friends_within_stand_up", "rule" to Names.rule("Enforced Orthodoxy ACTION"))
+        "detonate" -> Tr.t("card.specials.detonate_action", "rule" to Names.rule("Martyrdom Device"))
+        "hide", "fade" -> Tr.t("card.specials.action_enemies_cannot_target_this", "v" to (if (c.spell == "hide") Tr.t("card.specials.hide") else Tr.t("card.specials.fade")))
+        "price-of-greed" -> Tr.t("card.specials.text", "v" to t!!.def.name, "rule" to Names.rule("Price of Greed ACTION"))
+        "puppet-master" -> Tr.t("card.specials.move", "v" to t!!.def.name, "rule" to Names.rule("Puppet Master ACTION"))
+        "burst" -> Tr.t("card.specials.burst_action_bolgias_gut")
+        "detonate-infernal" -> Tr.t("card.specials.detonate_action", "rule" to Names.rule("Infernal Mine"))
+        "hegemons-will" -> c.cmd.split(':').let { p -> Tr.t("card.specials.command_action", "v" to t!!.def.name, "model" to Names.modelNamed("Bereaved")) + " " + when (p[0]) {
+            "move" -> Tr.t("card.specials.moves_word"); "charge" -> Tr.t("card.specials.charges", "v" to model(p[1].toInt()).def.name)
+            "fight" -> Tr.t("card.specials.fights", "v" to model(p[1].toInt()).def.name); else -> Tr.t("card.specials.shoots", "v" to model(p[1].toInt()).def.name, "v2" to data.weapon(p[2]).name) } }
+        "trigger-mine" -> Tr.t("card.specials.trigger_action_detonate", "rule" to Names.rule("Sarcophagus Mine"))
+        "voice-of-god" -> Tr.t("card.specials.action_is_activated_next", "v" to t!!.def.name, "rule" to Names.rule("Voice of God"))
+        "othismos" -> Tr.t("card.specials.othismos_action_push", "v" to t!!.def.name)
+        "combat-deployment" -> Tr.t("card.specials.combat_deployment_action", "rule" to Names.rule("Anqa Guard"))
+        "detonate-charges" -> Tr.t("card.specials.detonate_the_hidden", "rule" to Names.rule("Explosive Charges")) + (hiddenCharges.getOrNull(c.cmd.toInt())?.cells?.minWithOrNull(compareBy({ it.y }, { it.x }))?.let { " " + Tr.t("card.specials.at", "itX" to it.x, "itY" to it.y) } ?: "")
+        FAITHFUL_SWITCH -> Tr.t("card.specials.switch_to", "v" to (if (jointTeam != null) Tr.t("card.specials.fireteam") else Names.rule("Faithful Followers")), "v2" to t!!.def.name)
+        "cloud-of-gas" -> Tr.t("card.specials.shoot_cloud_of_gas_every", "weapon" to Names.weaponNamed("Gas Censer"))
+        "grind-to-dust" -> Tr.t("card.specials.grind_to_dust_action", "v" to t!!.def.name)
+        "school-of-medicine" -> Tr.t("card.specials.school_of_action", "v" to (if (c.cmd == "stand") Tr.t("card.specials.stand_up") else if (t!!.infection > 0) Tr.t("card.specials.remove_infection_marker_from") else Tr.t("card.specials.remove_blood_markers_from")), "v2" to (if (t!!.id == active?.id) Tr.t("card.specials.self") else t.def.name), "rule" to Names.rule("Medicine"))
+        else -> spell + (if (t != null) " " + Tr.t("card.specials.on", "v" to t.def.name) else "")
     }
 }
 
-internal val SACRAMENTS = mapOf("guided" to "Bullet of the Guided Path (IGNORE COVER, IGNORE LONG RANGE)", "wrath" to "Cartridge of his Wrath (BLAST 2\", SHRAPNEL)", "echo" to "Echo of his Word (+1 INJURY DICE)")
+internal val SACRAMENTS = mapOf("guided" to Tr.t("card.specials.bullet_of_the_guided_path"), "wrath" to Tr.t("card.specials.cartridge_of_his_wrath_blast"), "echo" to Tr.t("card.specials.echo_of_his_word_injury"))
 private val SPECIALS = setOf("voice-of-god", "othismos", "combat-deployment", "detonate-charges", "hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
@@ -157,17 +160,17 @@ fun GameState.canRend(m: ModelState): Boolean =
  * a model standing there is seen as a model. SIM-10.
  */
 fun GameState.rendReason(m: ModelState, at: Pos): String? {
-    if (m.id != active?.id || !canRend(m)) return "Rend the World cannot be taken now"
-    if (!board.inBounds(at)) return "off the table"
-    if (at == m.pos) return "the model's own position"
+    if (m.id != active?.id || !canRend(m)) return Tr.t("card.specials.rend_the_world_cannot_be")
+    if (!board.inBounds(at)) return Tr.t("card.specials.off_the_table")
+    if (at == m.pos) return Tr.t("card.specials.the_model_s_own_position")
     val there = baseAt(Pt.centreOf(at)) { it.alive && it.id != m.id }
     if (there != null) {
-        if (!within(m, there, 12)) return "out of range (more than 12\")"
-        if (!sees(m, there)) return "no Line of Sight"
+        if (!within(m, there, 12)) return Tr.t("card.specials.out_of_range_more_than")
+        if (!sees(m, there)) return Tr.t("card.specials.no_line_of_sight")
         return null
     }
-    if (toPoint(m, at) > 12 + Geometry.EPS) return "out of range (more than 12\")"
-    if (!seesPoint(m, at)) return "no Line of Sight"
+    if (toPoint(m, at) > 12 + Geometry.EPS) return Tr.t("card.specials.out_of_range_more_than")
+    if (!seesPoint(m, at)) return Tr.t("card.specials.no_line_of_sight")
     return null
 }
 
@@ -317,8 +320,8 @@ private fun GameState.loudspeakers(m: ModelState, rng: Rng) {
             if (!forcedStep(f, next, rng)) break
             moved++
         }
-        if (moved > 0) note("  Loudspeakers: ${name(f)} surges $moved\" toward ${name(e)}")
-        if (f.alive && near(f, e)) { f.chargedThisTurn = true; note("  ${name(f)} is within 1\" of ${name(e)}: it counts as charging") }
+        if (moved > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.loudspeakers_surges_toward", "f" to name(f), "moved" to moved, "e" to name(e)))
+        if (f.alive && near(f, e)) { f.chargedThisTurn = true; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_within_of_it_counts", "f" to name(f), "e" to name(e))) }
     }
 }
 
@@ -331,12 +334,12 @@ internal fun GameState.orthodoxyTargets(m: ModelState) = alliesOf(m).filter { it
  */
 internal fun GameState.detonateMine(b: ModelState, rng: Rng) {
     b.usedUp += "sarcophagus-mine"
-    note("${name(b)} triggers its Sarcophagus Mine")
+    note(Tr.t("log.specials.triggers_its", "b" to name(b), "rule" to Names.rule("Sarcophagus Mine")))
     offTurn(OffTurn.MINE) { for ((v, extra) in detonateVictims(b)) if (!over && v.alive) resolveAttack(b, MARTYRDOM_BLAST[extra], v, rng, skipHit = true) }
     if (!over && b.alive) {
         b.status = Status.OUT
         if (scenario.vpPerTenDucatsTaken) vp[1 - b.side] += (cost(b) + 9) / 10
-        note("  ${name(b)} is taken Out of Action by its own mine")
+        note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_taken_out_of_action", "b" to name(b)))
         if (b.id == active?.id) endAct(EndReason.OUT_OF_ACTION)
         checkElimination()
     }
@@ -344,12 +347,12 @@ internal fun GameState.detonateMine(b: ModelState, rng: Rng) {
 
 /** Bolgias Gut (Grail Thrall, Black Grail p.13): every other model within 3" in Line of Sight is hit by [GUT_BURST]; the Thrall is then Out of Action. */
 internal fun GameState.burstGut(b: ModelState, rng: Rng) {
-    note("${name(b)} bursts (Bolgias Gut)")
+    note(Tr.t("log.specials.bursts_bolgias_gut", "b" to name(b)))
     offTurn(OffTurn.MINE) { for ((v, _) in detonateVictims(b)) if (!over && v.alive) resolveAttack(b, GUT_BURST, v, rng, skipHit = true) }
     if (!over && b.alive) {
         b.status = Status.OUT
         if (scenario.vpPerTenDucatsTaken) vp[1 - b.side] += (cost(b) + 9) / 10
-        note("  ${name(b)} is taken Out of Action by its own burst")
+        note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_taken_out_of_action_2", "b" to name(b)))
         if (b.id == active?.id) endAct(EndReason.OUT_OF_ACTION)
         checkElimination()
     }
@@ -383,7 +386,7 @@ internal fun GameState.blastWatch(stood: List<Pos>, rng: Rng) {
 internal fun GameState.detonateInfernal(mk: GameState.InfernalMark, rng: Rng) {
     infernalMarks.remove(mk)
     val hag = model(mk.owner); val w = data.weapon("infernal-bomb")
-    note("The Infernal Mine of ${name(hag)} explodes at ${mk.pos.x},${mk.pos.y}")
+    note(Tr.t("log.specials.the_of_explodes_at", "hag" to name(hag), "v" to mk.pos.x, "v2" to mk.pos.y, "rule" to Names.rule("Infernal Mine")))
     // "resolve it as an Infernal Bomb": no target and no scatter now, so no Infernal Strike; Duck and Mighty Explosion are measured from the marker
     blastLanding = mk.pos; blastPoint = Pt.centreOf(mk.pos)
     try { offTurn(OffTurn.MINE) { for ((v, _) in blastHits(mk.pos, blastRadius(w), hag)) if (!over && v.alive) resolveAttack(hag, w, v, rng, skipHit = true) } } finally { blastLanding = null; blastPoint = null }
@@ -395,7 +398,7 @@ internal fun GameState.leftAsMine(a: ModelState, w: WeaponDef, at: Pos, victims:
     val foes = victims.count { it.side != a.side }; val friends = victims.size - foes
     if (!(choosers[a.side]?.leaveMine(this, a, at, foes, friends) ?: (foes <= friends))) return false
     infernalMarks += GameState.InfernalMark(a.id, at)
-    note("  ${name(a)} leaves an Infernal Mine at ${at.x},${at.y}")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.leaves_an_at", "a" to name(a), "atX" to at.x, "atY" to at.y, "rule" to Names.rule("Infernal Mine")))
     return true
 }
 
@@ -408,8 +411,8 @@ internal fun GameState.absorb(stood: List<Pos>, wasUp: List<Boolean>) {
         if (!wasUp[i] || d.alive) continue
         val at = if (d.pos.x >= 0) d.pos else stood[i]
         for (g in absorbers) if (g !== d && g.alive && g.onTable && at.x >= 0 && withinAt(d, at, g, g.pos, 1)) {
-            if (removeMarkers(g, 1, MarkerKinds.BLOOD).total > 0) note("  Absorb: ${name(g)} removes a Blood Marker")
-            if (d.def.baseMm >= 40 && g.toughUsed) { g.toughUsed = false; note("  Absorb: ${name(g)} devours ${name(d)} and may use TOUGH again") }
+            if (removeMarkers(g, 1, MarkerKinds.BLOOD).total > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.absorb_removes_a_blood_marker", "g" to name(g)))
+            if (d.def.baseMm >= 40 && g.toughUsed) { g.toughUsed = false; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.absorb_devours_and_may_use", "g" to name(g), "d" to name(d))) }
         }
     }
 }
@@ -451,7 +454,7 @@ private fun GameState.command(m: ModelState, f: ModelState, cmd: String, rng: Rn
     val from = enemiesOf(m).filter { it.onTable && it.infection > 0 }.minWithOrNull(compareBy({ it.id == aim }, { cost(it) }, { it.id })) ?: return
     from.infection--
     act.commanding = true; f.commandedTurn = turn
-    note("${name(m)} commands ${name(f)} (Hegemon's Will): 1 Infection Marker leaves ${name(from)} (${from.infection})")
+    note(Tr.t("log.specials.commands_infection_marker_leaves", "m" to name(m), "f" to name(f), "from" to name(from), "infection" to from.infection, "rule" to Names.rule("Hegemon's Will")))
     asActive(f) {
         val a = when (parts[0]) {
             "move" -> {
@@ -483,17 +486,17 @@ fun GameState.detonateVictims(m: ModelState): List<Pair<ModelState, Int>> {
  */
 private fun GameState.detonate(m: ModelState, rng: Rng) {
     m.usedUp += "martyrdom-device"
-    note("${name(m)} detonates its Martyrdom Device")
+    note(Tr.t("log.specials.detonates_its", "m" to name(m), "rule" to Names.rule("Martyrdom Device")))
     for ((v, extra) in detonateVictims(m)) if (!over && v.alive) resolveAttack(m, MARTYRDOM_BLAST[extra], v, rng, skipHit = true)
     if (!m.alive) { m.usedUp += "awaited-out"; return }
     if ("minenhelm" in m.def.gear) {
         m.status = Status.OUT; m.usedUp += "awaited-out"
         if (scenario.vpPerTenDucatsTaken) vp[1 - m.side] += (cost(m) + 9) / 10
-        note("  Last Act: ${name(m)} is killed by its Minenhelm")
+        note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.last_act_is_killed_by", "m" to name(m), "rule" to Names.rule("Minenhelm")))
         if (m.id == active?.id) endAct(EndReason.OUT_OF_ACTION)
         checkElimination()
     } else {
-        applyHazardInjury(m, 0, rng, "Seek Martyrdom", sumAll = 4)
+        applyHazardInjury(m, 0, rng, Tr.t("card.specials.seek_martyrdom"), sumAll = 4)
         if (m.status == Status.OUT) m.usedUp += "awaited-out"
     }
 }
@@ -514,7 +517,7 @@ private fun GameState.rendTheWorld(m: ModelState, a: Action.Cast, rng: Rng) {
         if (left == 0) break
     }
     val dice = List(n) { rng.d6() }.sorted()
-    note("${name(m)} rends the world: $n Sin Marker(s) removed, ${dice.joinToString(", ", "D6: ")}; the line touches ${touched.joinToString { name(it) }}")
+    note(Tr.t("log.specials.rends_the_world_sin_marker", "m" to name(m), "n" to n, "v" to (dice.joinToString(", ", "D6: ")), "v2" to (touched.joinToString { name(it) })))
     val order = listOf(m) + touched.filter { it.side != m.side }.sortedWith(compareByDescending<ModelState> { cost(it) }.thenBy { it.id }) + touched.filter { it.side == m.side && it.id != m.id }
     val enemiesFirst = dice.drop(1).sortedDescending()
     val auto = listOf(m to dice[0]) + order.drop(1).zip(enemiesFirst)
@@ -524,7 +527,7 @@ private fun GameState.rendTheWorld(m: ModelState, a: Action.Cast, rng: Rng) {
     val picked = choosers[m.side]?.rendTheWorld(this, m, dice, touched, suggested)
         ?.takeIf { p -> p.size == dice.size && p.distinct().size == p.size && m.id in p && p.all { id -> touched.any { it.id == id } } } ?: suggested
     val pairs = picked.mapIndexed { i, id -> model(id) to dice[i] }
-    for ((o, d) in pairs) { note("  $d Blood Marker(s) next to ${name(o)}"); addBlood(o, d, m) }
+    for ((o, d) in pairs) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.blood_marker_s_next_to", "d" to d, "o" to name(o))); addBlood(o, d, m) }
     checkElimination()
 }
 
@@ -539,19 +542,19 @@ private fun GameState.lotusEater(m: ModelState, a: Action.Cast, rng: Rng) {
     m.usedUp += "flower-of-lytos"
     val bonus = rollChargeBonus(m, rng)
     val allowance = t.def.move + bonus
-    note("${name(m)} eats the Flower of Lytos: ${name(t)} must charge toward it (Movement ${t.def.move}+$bonus)")
-    if (cannotBeMoved(t) || t.status == Status.OUT) { note("  ${name(t)} cannot be moved"); return }
+    note(Tr.t("log.specials.eats_the_must_charge_toward", "m" to name(m), "t" to name(t), "v" to t.def.move, "bonus" to bonus, "rule" to Names.rule("Flower of Lytos")))
+    if (cannotBeMoved(t) || t.status == Status.OUT) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.cannot_be_moved", "t" to name(t))); return }
     pathMover = t
     val sr = dijkstra(t.pos, hundredths(allowance), { f, to -> squeezes(f, to, t) && !crowded(to, t) && !board.dangerous(to) && !climbs(f, to) && !falls(f, to) })
     val goal = sr.cost.keys.filter { it == t.pos || fits(it, t) }.minWithOrNull(compareBy<Pos>({ if (reaches(it, t, m)) 0 else 1 }, { cheb(it, m.pos) }, { sr.cost.getValue(it) }, { it.y }, { it.x })) ?: return
-    if (goal == t.pos) { note("  ${name(t)} cannot get any closer"); return }
+    if (goal == t.pos) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.cannot_get_any_closer", "t" to name(t))); return }
     val start = t.pos
     var moved = 0
     val cells = planTo(t.pos, goal, sr).cells
     for (c in cells) { if (over || !forcedStep(t, c, rng)) break; moved++ }
     // APP-45: the animation follows the cells walked, not a straight line from start to end (which could cross a wall)
     if (moved > 0) offTurn(OffTurn.LOTUS_EATER) { emitMotion(Motion.Travel(t.id, (listOf(start) + cells.take(moved)).let { if (it.last() == t.pos) it else it + t.pos }, "charge")) }
-    note("  ${name(t)} is drawn to ${t.pos.x},${t.pos.y}${if (near(t, m)) ", in contact with ${name(m)}" else ""}")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_drawn_to", "t" to name(t), "v" to t.pos.x, "v2" to t.pos.y, "v3" to (if (near(t, m)) Tr.t("log.specials.in_contact_with", "m" to name(m)) else "")))
 }
 
 private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
@@ -559,9 +562,9 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
     val t = if (a.targetId >= 0) model(a.targetId) else null
     emitMotion(Motion.Special(m.id, castLabel(a), a.targetId, FxStyle.spell(a.spell, "SPELL" in (data.rules[a.spell]?.tags ?: emptyList()))))
     when (a.spell) {
-        "aim" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "AIM")) { act.aimed = true; note("${name(m)} takes aim: +2 DICE on Ranged Attacks this activation") } else endAct(EndReason.RISKY_FAILED, "AIM")
+        "aim" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "AIM")) { act.aimed = true; note(Tr.t("log.specials.takes_aim_dice_on_ranged", "m" to name(m))) } else endAct(EndReason.RISKY_FAILED, "AIM")
         "god-is-with-us" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "GOD IS WITH US!")) {
-            addBlessing(t!!); note("${name(m)} blesses ${name(t)}: a Blessing Marker (${t.blessing})")
+            addBlessing(t!!); note(Tr.t("log.specials.blesses_a_blessing_marker", "m" to name(m), "t" to name(t), "blessing" to t.blessing))
         } else endAct(EndReason.RISKY_FAILED, "GOD IS WITH US!")
         "speak-a-blessing" -> {
             val dice = testDice(m, blessRoll(m, actionRoll(m, a)!!.net, false, "SPEAK A BLESSING"), false, "SPEAK A BLESSING")
@@ -570,7 +573,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
             taediumOutcome(m, tdm, ok)
             emit("SPEAK A BLESSING - ${t!!.def.name}", m, t, listOf(successStep("BLESSING", dice, rolled)), if (ok) "BLESSED" else "NOTHING HAPPENS", if (ok) Tone.GOOD else Tone.BAD)
-            if (ok) { addBlessing(t); note("${name(m)} speaks a blessing over ${name(t)}: a Blessing Marker (${t.blessing})") } else { note("  the blessing fails"); lanxFail(m) }
+            if (ok) { addBlessing(t); note(Tr.t("log.specials.speaks_a_blessing_over_a", "m" to name(m), "t" to name(t), "blessing" to t.blessing)) } else { note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.the_blessing_fails")); lanxFail(m) }
         }
         "rend-the-world" -> rendTheWorld(m, a, rng)
         "lotus-eater" -> lotusEater(m, a, rng)
@@ -583,35 +586,35 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
             emit("AMMUNITION SACRAMENT - ${t!!.def.name}", m, t, listOf(successStep("RISKY", dice, rolled)), if (ok) "BLESSED AMMUNITION" else "FAILED - ACTIVATION ENDS", if (ok) Tone.GOOD else Tone.BAD)
             if (!ok) { riskyFailed = true; endAct(EndReason.RISKY_FAILED, "AMMUNITION SACRAMENT") }
-            else { t.sacrament = a.cmd; t.sacramentLive = t.id == active?.id || t === pairWaiting; note("  ${name(t)} receives the ${SACRAMENTS[a.cmd]} Sacrament until the end of its next Activation") }
+            else { t.sacrament = a.cmd; t.sacramentLive = t.id == active?.id || t === pairWaiting; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.receives_the_sacrament_until_the", "t" to name(t), "v" to SACRAMENTS[a.cmd])) }
         }
         "unsummon" -> unsummon(m)
-        "hold-your-fire" -> { forcedNext = a.targetId; endAct(EndReason.RULE, "Hold Your Fire!"); note("${name(m)}: Hold Your Fire! The opponent must activate ${name(t!!)} next") }
+        "hold-your-fire" -> { forcedNext = a.targetId; endAct(EndReason.RULE, Names.rule("Hold Your Fire!")); note(Tr.t("log.specials.the_opponent_must_activate_next", "m" to name(m), "v" to name(t!!), "rule" to Names.rule("Hold Your Fire!"))) }
         "treat" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "TREAT")) {
-            if (a.cmd == "stand") { t!!.status = Status.ACTIVE; note("${name(m)} stands ${name(t)} up") }
+            if (a.cmd == "stand") { t!!.status = Status.ACTIVE; note(Tr.t("log.specials.stands_up", "m" to name(m), "t" to name(t))) }
             else healed(m, t!!, removeMarkers(t, 1, MarkerKinds.BLOOD), "treats")
         } else endAct(EndReason.RISKY_FAILED, "TREAT")
         "arise-and-be-healed" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ARISE AND BE HEALED!")) {
-            if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note("${name(m)} raises ${name(t)}: it stands up") }
+            if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note(Tr.t("log.specials.raises_it_stands_up", "m" to name(m), "t" to name(t))) }
             // the D3 is rolled as before SIM-19 (always, unless a lock keeps every marker on), so seeded games keep their dice
-            if (presenceBlocks(t) && t.infection == 0) { if (t.blood > 0) note("  ${markerLock(t)}: the Blood Markers cannot be removed from ${name(t)}") }
+            if (presenceBlocks(t) && t.infection == 0) { if (t.blood > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.the_blood_markers_cannot_be", "v" to markerLock(t), "t" to name(t))) }
             else healed(m, t, removeMarkers(t, (rng.d6() + 1) / 2, MarkerKinds.MIX), "heals")
         } else endAct(EndReason.RISKY_FAILED, "ARISE AND BE HEALED!")
         "away-serpents" -> {
             t!!
-            if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "AWAY SERPENTS!")) { placeDown(t); note("${name(m)} orders ${name(t)} to crawl like a snake: it is taken Down") } else endAct(EndReason.RISKY_FAILED, "AWAY SERPENTS!")
+            if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "AWAY SERPENTS!")) { placeDown(t); note(Tr.t("log.specials.orders_to_crawl_like_a", "m" to name(m), "t" to name(t))) } else endAct(EndReason.RISKY_FAILED, "AWAY SERPENTS!")
         }
         "infanticide" -> {
             t!!.status = Status.OUT
-            note("${name(m)} brands ${name(t)} with the mark of Moloch: it is taken Out of Action, and the next Goetic Spell costs no Sin Markers")
+            note(Tr.t("log.specials.brands_with_the_mark_of", "m" to name(m), "t" to name(t)))
             act.freeSpell = true
             checkElimination()
         }
         "mocking-reflection" -> {
             act.borrowed = mockable(t!!)
-            note("${name(m)} mimics ${name(t)}: its ACTIONS (${act.borrowed.joinToString { data.rules[it]?.name ?: it }}) can be taken as its own")
+            note(Tr.t("log.specials.mimics_its_actions_can_be", "m" to name(m), "t" to name(t), "v" to (act.borrowed.joinToString { data.rules[it]?.name ?: it })))
         }
-        "blessed-psalm" -> { m.blessing--; addBlessing(t!!); note("${name(m)} sings a Blessed Psalm: a Blessing Marker passes to ${name(t)} (${t.blessing})") }
+        "blessed-psalm" -> { m.blessing--; addBlessing(t!!); note(Tr.t("log.specials.sings_a_blessed_psalm_a", "m" to name(m), "t" to name(t), "blessing" to t.blessing)) }
         "devour-the-guilty" -> {
             t!!
             val ok = if (t.side != m.side) riskySuccess(m, rng, actionRoll(m, a)!!.net, "DEVOUR THE GUILTY")
@@ -621,15 +624,15 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
                 emit("DEVOUR -> ${t.def.name}", m, t, listOf(successStep("DEVOUR", dd, rr)), if (okd) "DEVOURED" else "NOTHING", Tone.WARN)
                 taediumOutcome(m, tdm, okd); okd
             }
-            if (ok) { m.devoured = t; t.inside = true; t.status = Status.DOWN; note("${name(m)} devours ${name(t)}!") }
+            if (ok) { m.devoured = t; t.inside = true; t.status = Status.DOWN; note(Tr.t("log.specials.devours", "m" to name(m), "t" to name(t))) }
             else if (t.side != m.side) endAct(EndReason.RISKY_FAILED, "DEVOUR THE GUILTY")
-            else note("  ${name(m)} fails to devour ${name(t)}")
+            else note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.fails_to_devour", "m" to name(m), "t" to name(t)))
         }
         "purge" -> {
             // Mercenaries Compendium p.14: the Purge ACTION has no roll. The model lands Down within 1", or stays inside if there is no room;
             // either way the Sin Eater may not Devour that model again in this Activation.
             val d = m.devoured
-            release(m, "Purge", stayIfNoRoom = true)
+            release(m, Tr.t("card.specials.purge"), stayIfNoRoom = true)
             if (d != null) act.purged = d.id
         }
         "set-mine" -> {
@@ -640,7 +643,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             taediumOutcome(m, tdm, ok)
             emit("SET MINE - ${m.def.name}", m, null, listOf(successStep("SET MINE", md, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD)
             if (!ok) lanxFail(m)
-            if (ok) terrainPiece(m.pos)?.let { mines += Mine(it, m.id); note("${name(m)} mines the terrain piece") }
+            if (ok) terrainPiece(m.pos)?.let { mines += Mine(it, m.id); note(Tr.t("log.specials.mines_the_terrain_piece", "m" to name(m))) }
         }
         "battering-ram" -> for (v in ramTargets(m)) {
             val dice = testDice(m, actionRoll(m, a, v)!!.net, false, "BATTERING RAM")
@@ -649,11 +652,11 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
             taediumOutcome(m, tdm, ok)
             emit("BATTERING RAM - ${v.def.name}", m, v, listOf(successStep("HIT", dice, rolled)), if (ok) "DOWN" else "RESISTED", if (ok) Tone.GOOD else Tone.BAD)
-            if (ok) { v.status = Status.DOWN; note("  ${name(v)} is bowled over by the Living Battering Ram") }
+            if (ok) { v.status = Status.DOWN; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_bowled_over_by_the", "v" to name(v), "rule" to Names.rule("Living Battering Ram"))) }
         }
-        "wind-amulet" -> { m.usedUp += "wind-amulet"; m.windActive = true; note("${name(m)} uses the Wind Amulet: +3\" Movement this activation") }
+        "wind-amulet" -> { m.usedUp += "wind-amulet"; m.windActive = true; note(Tr.t("log.specials.uses_the_movement_this_activation", "m" to name(m), "rule" to Names.rule("Wind Amulet"))) }
         "ilm-al-mizan" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ILM-AL-MIZAN")) {
-            if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note("${name(m)}'s 'Ilm al-Mizan: ${name(t)} stands back up at no cost to its movement") }
+            if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note(Tr.t("log.specials.s_ilm_al_mizan_stands", "m" to name(m), "t" to name(t))) }
             val n = (rng.d6() + 1) / 2
             if (t.markers > 0) healed(m, t, removeMarkers(t, n, MarkerKinds.MIX), "restores")
         } else endAct(EndReason.RISKY_FAILED, "ILM-AL-MIZAN")
@@ -665,16 +668,16 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             if (res != RollResult.FAILURE) {
                 val n = if (res == RollResult.CRITICAL) 3 else 1
                 // Laying on of Hands (Trench Pilgrims) says BLOOD MARKER only; Gift of the Sacrament (Procession p.20) "BLOOD or INFECTION"
-                healed(m, t, removeMarkers(t, n, if (a.spell == "gift-of-the-sacrament") MarkerKinds.ONE_KIND else MarkerKinds.BLOOD), "lays hands on")
+                healed(m, t, removeMarkers(t, n, if (a.spell == "gift-of-the-sacrament") MarkerKinds.ONE_KIND else MarkerKinds.BLOOD), Tr.t("card.specials.lays_hands_on"))
             }
         }
         "enforced-orthodoxy" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ENFORCED ORTHODOXY")) {
-            for (f in orthodoxyTargets(m)) { f.status = Status.ACTIVE; note("  Enforced Orthodoxy: ${name(f)} stands back up") }
+            for (f in orthodoxyTargets(m)) { f.status = Status.ACTIVE; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.enforced_orthodoxy_stands_back_up", "f" to name(f))) }
         } else endAct(EndReason.RISKY_FAILED, "ENFORCED ORTHODOXY")
         "detonate" -> detonate(m, rng)
         "trigger-mine" -> detonateMine(m, rng)
         "voice-of-god" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "VOICE OF GOD")) {
-            voiceNext = a.targetId; note("${name(m)} speaks with the Voice of God: ${name(t!!)} is Activated next"); endAct(EndReason.RULE, "Voice of God")
+            voiceNext = a.targetId; note(Tr.t("log.specials.speaks_with_the_is_activated", "m" to name(m), "v" to name(t!!), "rule" to Names.rule("Voice of God"))); endAct(EndReason.RULE, Names.rule("Voice of God"))
         } else endAct(EndReason.RISKY_FAILED, "VOICE OF GOD")
         "othismos" -> othismos(m, t!!, rng)
         "combat-deployment" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "COMBAT DEPLOYMENT")) deployGuard(m, guardSpots(m)) else endAct(EndReason.RISKY_FAILED, "COMBAT DEPLOYMENT")
@@ -683,7 +686,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "detonate-infernal" -> infernalMarks.firstOrNull { it.owner == m.id }?.let { detonateInfernal(it, rng) }
         "hegemons-will" -> command(m, t!!, a.cmd, rng)
         "puppet-master" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "PUPPET MASTER")) forcedLine(m, t!!, rng.d6(), "Puppet Master", rng) else endAct(EndReason.RISKY_FAILED, "PUPPET MASTER")
-        "hide", "fade" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, a.spell.uppercase())) { m.hidden = true; note("${name(m)} is hidden: enemies cannot choose it as the target of a Ranged Attack or Charge") } else endAct(EndReason.RISKY_FAILED, a.spell.uppercase())
+        "hide", "fade" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, a.spell.uppercase())) { m.hidden = true; note(Tr.t("log.specials.is_hidden_enemies_cannot_choose", "m" to name(m))) } else endAct(EndReason.RISKY_FAILED, a.spell.uppercase())
         "price-of-greed" -> {
             var dice = testDice(m, actionRoll(m, a)!!.net, true, "PRICE OF GREED")
             dice = blessRoll(m, dice, true, "PRICE OF GREED")
@@ -694,16 +697,16 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             else {
                 // +1 INJURY DICE on a Critical Success and +1 for each -1 INJURY MODIFIER that applies to the target (the modifier still applies)
                 val mods = minOf(3, Resolver.armourOf(data, t.def.key)).coerceAtLeast(0)
-                note("  Price of Greed: ${name(t)} has $mods -1 INJURY MODIFIER(s): +$mods INJURY DICE")
-                applyHazardInjury(t, (if (res == RollResult.CRITICAL) 1 else 0) + mods, rng, "pays the Price of Greed", armour = true)
+                note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.price_of_greed_has_injury", "t" to name(t), "mods" to mods, "mods" to mods))
+                applyHazardInjury(t, (if (res == RollResult.CRITICAL) 1 else 0) + mods, rng, Tr.t("card.specials.pays_the_price_of_greed"), armour = true)
             }
         }
         "cloud-of-gas" -> {
             val w = censerCloud(data.weaponsOf(m.def).first { it.id == "gas-censer" })
             act.shot = true; act.shotNonAssault = true; act.lastShot = w.id
-            note("${name(m)} unleashes a Cloud of Gas from its Gas Censer")
+            note(Tr.t("log.specials.unleashes_a_cloud_of_gas", "m" to name(m), "weapon" to Names.weaponNamed("Gas Censer")))
             for (v in cloudVictims(m)) if (!over && v.alive) resolveAttack(m, w, v, rng, skipHit = true)
-            if (!act.ended && m.alive) { endAct(EndReason.RELOAD, w.name); note("  ${name(m)} must reload: activation ends") }
+            if (!act.ended && m.alive) { endAct(EndReason.RELOAD, w.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.must_reload_activation_ends", "m" to name(m))) }
         }
         "grind-to-dust" -> { act.fought = true; resolveAttack(m, GRIND_TO_DUST, t!!, rng) }
         "day-of-his-wrath" -> {
@@ -714,9 +717,9 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             val res = SuccessRoll.classify(rolled.sum)
             emit("DAY OF HIS WRATH - ${t!!.def.name}", m, t, listOf(successStep("RISKY", dice, rolled)), if (res == RollResult.FAILURE) "FAILED - ACTIVATION ENDS" else "SMITTEN", if (res == RollResult.FAILURE) Tone.BAD else Tone.GOOD)
             if (res == RollResult.FAILURE) { riskyFailed = true; endAct(EndReason.RISKY_FAILED, "DAY OF HIS WRATH") }
-            else applyHazardInjury(t, if (res == RollResult.CRITICAL) 1 else 0, rng, "is smitten by the Day of His Wrath", armour = false)
+            else applyHazardInjury(t, if (res == RollResult.CRITICAL) 1 else 0, rng, Tr.t("card.specials.is_smitten_by_the_day"), armour = false)
         }
-        "purifying-rite" -> { m.blessing--; addBlessing(t!!); note("${name(m)}'s Purifying Rite: a Blessing Marker passes to ${name(t)} (${t.blessing})") }
+        "purifying-rite" -> { m.blessing--; addBlessing(t!!); note(Tr.t("log.specials.s_purifying_rite_a_blessing", "m" to name(m), "t" to name(t), "blessing" to t.blessing)) }
         "loudspeakers" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "LOUDSPEAKERS")) loudspeakers(m, rng) else endAct(EndReason.RISKY_FAILED, "LOUDSPEAKERS")
         "school-of-medicine" -> {
             val md = testDice(m, actionRoll(m, a)!!.net, false, "SCHOOL OF MEDICINE")
@@ -724,11 +727,11 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
             emit("SCHOOL OF MEDICINE - ${t!!.def.name}", m, t, listOf(successStep("MEDICINE", md, rolled)), if (ok) "HEALED" else "FAILED", if (ok) Tone.GOOD else Tone.BAD)
             if (ok) {
-                if (a.cmd == "stand") { t.status = Status.ACTIVE; note("${name(m)}'s School of Medicine stands ${name(t)} up") }
-                else healed(m, t, removeMarkers(t, 2, MarkerKinds.ONE_KIND, infectionN = 1), "treats (School of Medicine)")
+                if (a.cmd == "stand") { t.status = Status.ACTIVE; note(Tr.t("log.specials.s_school_of_stands_up", "m" to name(m), "t" to name(t), "rule" to Names.rule("Medicine"))) }
+                else healed(m, t, removeMarkers(t, 2, MarkerKinds.ONE_KIND, infectionN = 1), Tr.t("card.specials.treats_school_of", "rule" to Names.rule("Medicine")))
             }
         }
-        "elemental-change" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ELEMENTAL CHANGE")) { m.element = a.cmd; note("${name(m)} changes its element to ${a.cmd}") } else endAct(EndReason.RISKY_FAILED, "ELEMENTAL CHANGE")
+        "elemental-change" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ELEMENTAL CHANGE")) { m.element = a.cmd; note(Tr.t("log.specials.changes_its_element_to", "m" to name(m), "cmd" to a.cmd)) } else endAct(EndReason.RISKY_FAILED, "ELEMENTAL CHANGE")
         "torture" -> {
             act.fought = true
             val td = testDice(m, actionRoll(m, a)!!.net, false, "TORTURE")
@@ -738,7 +741,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             taediumOutcome(m, tdm, ok)
             emit("TORTURE - ${t!!.def.name}", m, t, listOf(successStep("HIT", td, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD)
             if (!ok) lanxFail(m)
-            if (ok) { t.status = Status.DOWN; m.sin++; note("  ${name(t)} is put Down by torture; ${name(m)} gains a Sin Marker (${m.sin})") }
+            if (ok) { t.status = Status.DOWN; m.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_put_down_by_torture", "t" to name(t), "m" to name(m), "sin" to m.sin)) }
         }
         "wrack" -> {
             // Wrack with Pain (Altar of Torment): an Injury Roll for the Tortured model with up to +3 INJURY DICE, 2 Sin Markers next to the Altar for each of those dice.
@@ -756,10 +759,10 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             al.sin += 2 * added
             val step = injuryStep(dice, mod, false, rolled)
             emit("WRACK WITH PAIN - ${v.def.name}", m, null, listOf(step), when (outcome) { InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; else -> "NO EFFECT" }, if (outcome == InjuryOutcome.OUT_OF_ACTION) Tone.BAD else Tone.GOOD)
-            note("  ${name(m)} wracks ${name(v)} with $added INJURY DICE${if (spent > 0) " and $spent spent Blood Marker(s)" else ""}: ${2 * added} Sin Markers next to the Altar (${al.sin})")
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.wracks_with_injury_dice_sin", "m" to name(m), "v" to name(v), "added" to added, "v2" to (if (spent > 0) " " + Tr.t("log.specials.and_spent_blood_marker_s", "spent" to spent) else ""), "v3" to (2 * added), "sin" to al.sin))
             when (outcome) {
-                InjuryOutcome.MINOR_HIT -> { al.blood = minOf(6, al.blood + 1); note("  a Blood Marker is placed next to the Altar (${al.blood})") }
-                InjuryOutcome.OUT_OF_ACTION -> { al.victim = null; al.blood = 0; note("  ${name(v)} dies on the Altar: the torture ends and its Blood Markers are removed") }
+                InjuryOutcome.MINOR_HIT -> { al.blood = minOf(6, al.blood + 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.a_blood_marker_is_placed", "blood" to al.blood)) }
+                InjuryOutcome.OUT_OF_ACTION -> { al.victim = null; al.blood = 0; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.dies_on_the_altar_the", "v" to name(v))) }
                 else -> {}
             }
         }
@@ -767,8 +770,8 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             // Submit (Altar of Torment): the Wretched leaves the battlefield and the warband, and the Altar holds a Tortured model.
             val al = altars[a.cmd.toInt()]
             m.status = Status.OUT; m.freed = true; al.victim = m
-            endAct(EndReason.RULE, "Submit")
-            note("${name(m)} submits to the Altar of Torment and leaves the warband")
+            endAct(EndReason.RULE, Tr.t("card.specials.submit"))
+            note(Tr.t("log.specials.submits_to_the_and_leaves", "m" to name(m), "rule" to Names.rule("Altar of Torment")))
             checkElimination()
         }
         "tempt-fate" -> {
@@ -778,16 +781,16 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             val bet = (choosers[t.side]?.temptFate(this, t, m) ?: 1).coerceIn(-1, 1)
             val roll = rng.d6() + rng.d6()
             val right = Integer.signum(roll - 7) == bet
-            val betText = when (bet) { -1 -> "less than 7"; 0 -> "exactly 7"; else -> "more than 7" }
-            note("${name(m)} tempts fate: ${name(t)}'s player bets $betText and the dice show $roll: ${if (right) "right" else "wrong"}")
+            val betText = when (bet) { -1 -> Tr.t("card.specials.less_than"); 0 -> Tr.t("card.specials.exactly"); else -> Tr.t("card.specials.more_than") }
+            note(Tr.t("log.specials.tempts_fate_s_player_bets", "m" to name(m), "t" to name(t), "betText" to betText, "roll" to roll, "v" to (if (right) Tr.t("log.specials.bet_right") else Tr.t("log.specials.bet_wrong"))))
             if (bet != 0) {
                 m.sin = minOf(6, m.sin + 1)
-                if (!right) { t.status = Status.DOWN; note("  ${name(t)} is taken Down; ${name(m)} gains a Sin Marker (${m.sin})") } else note("  ${name(m)} gains a Sin Marker (${m.sin})")
-            } else if (right) { addBlessing(t); note("  ${name(t)} gains a Blessing Marker (${t.blessing})") }
-            else { m.sin = minOf(6, m.sin + 3); t.status = Status.DOWN; note("  ${name(t)} is taken Down; ${name(m)} gains 3 Sin Markers (${m.sin})") }
+                if (!right) { t.status = Status.DOWN; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_taken_down_gains_a", "t" to name(t), "m" to name(m), "sin" to m.sin)) } else note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.gains_a_sin_marker", "m" to name(m), "sin" to m.sin))
+            } else if (right) { addBlessing(t); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.gains_a_blessing_marker", "t" to name(t), "blessing" to t.blessing)) }
+            else { m.sin = minOf(6, m.sin + 3); t.status = Status.DOWN; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_taken_down_gains_sin", "t" to name(t), "m" to name(m), "sin" to m.sin)) }
         }
-        "break-vessel" -> { m.usedUp += "chthonic-vessel"; m.sin += 2; note("${name(m)} breaks the Chthonic Vessel: +2 Sin Markers (${m.sin})") }
-        "fortify" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "FORTIFY")) { m.fortified = true; note("${name(m)} fortifies: COVER until it moves") } else endAct(EndReason.RISKY_FAILED, "FORTIFY")
+        "break-vessel" -> { m.usedUp += "chthonic-vessel"; m.sin += 2; note(Tr.t("log.specials.breaks_the_sin_markers", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Chthonic Vessel"))) }
+        "fortify" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "FORTIFY")) { m.fortified = true; note(Tr.t("log.specials.fortifies_cover_until_it_moves", "m" to name(m))) } else endAct(EndReason.RISKY_FAILED, "FORTIFY")
     }
 }
 
@@ -876,25 +879,25 @@ private fun GameState.spellAvailable(m: ModelState, spell: String): Boolean {
 
 internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
     if (a.spell in SPECIALS) { doSpecial(m, a, rng); return }
-    if (act.freeSpell) { act.freeSpell = false; note("  Brand of Moloch: the spell costs no Sin Markers") }
+    if (act.freeSpell) { act.freeSpell = false; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.the_spell_costs_no_sin", "rule" to Names.rule("Brand of Moloch"))) }
     else if (!payBlood(a.cost, m.side, m, a.spell.replace('-', ' ').replaceFirstChar { it.uppercase() })) return
     m.spellsCast += a.spell
     if (a.spell in castCosts) { if (a.spell in act.castSpells) act.doubled = true; act.castSpells += a.spell }
     emitMotion(Motion.Special(m.id, castLabel(a), a.targetId, FxStyle.spell(a.spell, "SPELL" in (data.rules[a.spell]?.tags ?: emptyList()))))
     val t = if (a.targetId >= 0) model(a.targetId) else null
-    note("${name(m)} casts ${a.spell.replace('-', ' ')} (${a.cost} Sin Markers)${if (t != null) " on ${name(t)}" else ""}")
+    note(Tr.t("log.specials.casts_sin_markers", "m" to name(m), "v" to (a.spell.replace('-', ' ')), "cost" to a.cost, "v2" to (if (t != null) " " + Tr.t("log.specials.on", "t" to name(t)) else "")))
     when (a.spell) {
         "charm-of-acedia" -> m.acedia = true
         "dispassionate-gaze" -> {
             // Spell (Cost 1, Sloth p.40): 1 Blood Marker next to the target, 2 if it has already Activated this Turn.
             val n = if (t!!.activated) 2 else 1
-            note("  Dispassionate Gaze: $n Blood Marker(s) next to ${name(t)}${if (t.activated) " (it has already Activated)" else ""}")
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.blood_marker_s_next_to_2", "n" to n, "t" to name(t), "v" to (if (t.activated) " " + Tr.t("log.specials.it_has_already_activated") else ""), "rule" to Names.rule("Dispassionate Gaze")))
             addBlood(t, n, m)
         }
         "entropys-arrow" -> {
             // Spell (Cost 2, Sloth p.40): the Activation ends at once; once every other friendly model has Activated, this one Activates again.
             m.deferred = true; endAct(EndReason.RULE, ActivationEnd.ENTROPYS_ARROW)
-            note("  Entropy's Arrow: ${name(m)}'s Activation ends; it will Activate again after the other friendly models")
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.s_activation_ends_it_will", "m" to name(m), "rule" to Names.rule("Entropy's Arrow")))
         }
         "greedy-hearts" -> {
             var left = 6; var got = 0
@@ -903,9 +906,9 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
                 val n = if (kind == "blessing") minOf(left, o.blessing, 6 - m.blessing) else minOf(left, o.sin, 6 - m.sin)
                 if (n <= 0) continue
                 if (kind == "blessing") { o.blessing -= n; m.blessing += n } else { o.sin -= n; m.sin += n }
-                left -= n; got += n; note("  ${name(m)} takes $n ${kind.uppercase()} Marker(s) from ${name(o)}")
+                left -= n; got += n; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.takes_marker_s_from", "m" to name(m), "n" to n, "v" to kind.uppercase(), "o" to name(o)))
             }
-            if (got == 0) note("  Greedy Hearts finds nothing to take")
+            if (got == 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.finds_nothing_to_take", "rule" to Names.rule("Greedy Hearts")))
         }
         "raining-blood" -> {
             // APP-7 G5: the caster's side may pick other enemies within 18" than the nearest (the cmd's pick is the default)
@@ -913,10 +916,10 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             val candidates = enemiesOf(m).filter { it.onTable && it.alive && within(m, it, 18) }
             val ids = choosers[m.side]?.rainingBlood(this, m, auto.size, candidates, auto)
                 ?.takeIf { p -> p.size == auto.size && p.distinct().size == p.size && p.all { id -> candidates.any { it.id == id } } } ?: auto
-            for (id in ids) { val e = model(id); if (e.alive) { addBlood(e, 1, m); note("  Blood rains on ${name(e)}") } }
+            for (id in ids) { val e = model(id); if (e.alive) { addBlood(e, 1, m); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.blood_rains_on", "e" to name(e))) } }
         }
-        "call-of-the-flesh" -> { lureCaller = m; endAct(EndReason.RULE, "Call of the Flesh") }
-        "uncaring-gluttony" -> { t!!.def = data.model(t.def.key + "+~" + a.cmd).copy(name = t.def.name); note("  ${name(t)} chews up its ${data.rule(a.cmd).name}") }
+        "call-of-the-flesh" -> { lureCaller = m; endAct(EndReason.RULE, Names.rule("Call of the Flesh")) }
+        "uncaring-gluttony" -> { t!!.def = data.model(t.def.key + "+~" + a.cmd).copy(name = t.def.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.chews_up_its", "t" to name(t), "v" to data.rule(a.cmd).name)) }
         "necrotic-gaze" -> {
             t!!
             gazeMod(m, t, note = true)
@@ -929,31 +932,31 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             if (res != RollResult.FAILURE) {
                 val before = t.blood
                 addBlood(t, if (before == 0) 1 else minOf(6, before * 2) - before, m)
-                note("  Necrotic Gaze: Blood Markers on ${name(t)} $before -> ${t.blood}")
-            } else note("  Necrotic Gaze fails")
+                note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.blood_markers_on", "t" to name(t), "before" to before, "blood" to t.blood, "rule" to Names.rule("Necrotic Gaze")))
+            } else note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.fails", "rule" to Names.rule("Necrotic Gaze")))
         }
         "goetic-portal" -> {
             val (x, y) = a.cmd.split(':')[0].split(',').map { it.toInt() }
             val oldPos = m.pos
             m.pos = Pos(x, y)
-            note("  ${name(m)} steps through a Goetic Portal to $x,$y")
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.steps_through_a_to", "m" to name(m), "x" to x, "y" to y, "rule" to Names.rule("Goetic Portal")))
             if (t != null && t.alive && !cannotBeMoved(t)) {
                 val spot = board.neighbors(m.pos).filter { walkable(it, t) && !board.dangerous(it) }.minByOrNull { cheb(it, oldPos) }
-                if (spot != null) { t.pos = spot; note("  ${name(t)} is dragged through the portal to ${spot.x},${spot.y}") }
+                if (spot != null) { t.pos = spot; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_dragged_through_the_portal", "t" to name(t), "spotX" to spot.x, "spotY" to spot.y)) }
             }
         }
-        "left-hand-path" -> { val (x, y) = a.cmd.split(',').map { it.toInt() }; m.pos = Pos(x, y); note("  ${name(m)} steps through the Left-Hand Path to $x,$y") }
+        "left-hand-path" -> { val (x, y) = a.cmd.split(',').map { it.toInt() }; m.pos = Pos(x, y); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.steps_through_the_to", "m" to name(m), "x" to x, "y" to y, "rule" to Names.rule("Left-Hand Path"))) }
         "slavemaster" -> {
             t!!
             val parts = a.cmd.split(':')
             when (parts[0]) {
-                "sacrifice" -> { t.status = Status.OUT; note("  ${name(t)} is sacrificed") ; checkElimination() }
+                "sacrifice" -> { t.status = Status.OUT; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_sacrificed", "t" to name(t))) ; checkElimination() }
                 "move" -> {
                     val foes = enemiesOf(t)
                     val plans = allMovePlansFor(t)
                     val best = plans.filter { (_, pl) -> planHazards(t, pl).isEmpty() }.keys
                         .minWithOrNull(compareBy({ c -> foes.minOfOrNull { e -> cheb(c, e.pos) } ?: 0 }, { it.y }, { it.x }))
-                    if (best != null) { t.pos = best; note("  ${name(t)} moves toward the enemy") }
+                    if (best != null) { t.pos = best; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.moves_toward_the_enemy", "t" to name(t))) }
                 }
                 "fight" -> { val v = model(parts[1].toInt()); val w = data.weapon(parts[2]); offTurn(OffTurn.COMMANDED) { repeat(cleaveCount(w)) { if (!over && v.alive && t.alive && near(t, v)) resolveAttack(t, w, v, rng) } } }
                 "shoot" -> { val v = model(parts[1].toInt()); offTurn(OffTurn.COMMANDED) { if (!over) resolveAttack(t, data.weapon(parts[2]), v, rng) } }
@@ -965,7 +968,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
         "light-of-samael" -> {
             t!!
             val from = t.pos
-            applyHazardInjury(t, 0, rng, "is struck by the Light of Samael")
+            applyHazardInjury(t, 0, rng, Tr.t("card.specials.is_struck_by_the", "rule" to Names.rule("Light of Samael")))
             if (t.alive && t.def.baseMm <= 40 && !cannotBeMoved(t)) {
                 val dx = (from.x - m.pos.x).toDouble(); val dy = (from.y - m.pos.y).toDouble()
                 val len = Math.hypot(dx, dy).coerceAtLeast(1.0)
@@ -975,7 +978,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
                     if (next == pos || !walkable(next, t) || climbs(pos, next)) break
                     pos = next
                 }
-                if (pos != from) { t.pos = pos; note("  ${name(t)} is driven back") }
+                if (pos != from) { t.pos = pos; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_driven_back", "t" to name(t))) }
             }
             checkElimination()
         }
@@ -983,7 +986,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             // Spell (Cost 3, Wrath p.37): the terrain piece gains DANGEROUS TERRAIN (FIRE) for the rest of the game.
             val spot = a.cmd.split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
             val piece = undoPieces().firstOrNull { spot in it }
-            if (piece != null) { board = board.withFire(piece); note("  Undo Creation: the terrain at ${spot.x},${spot.y} (${piece.size} cells) is DANGEROUS TERRAIN (FIRE) for the rest of the game") }
+            if (piece != null) { board = board.withFire(piece); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.the_terrain_at_cells_is", "spotX" to spot.x, "spotY" to spot.y, "size" to piece.size, "rule" to Names.rule("Undo Creation"))) }
         }
         "fools-reward" -> {
             t!!
@@ -995,7 +998,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
                 val gain = 10 + 5 * n
                 if (choosers[t.side]?.fillPockets(this, t, gain) != true) break
                 pocketed[t.side] += gain; n++
-                note("  ${name(t)} fills its pockets: +$gain ducats for side ${if (t.side == 0) "A" else "B"} (${pocketed[t.side]} in all)")
+                note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.fills_its_pockets_ducats_for", "t" to name(t), "gain" to gain, "v" to (if (t.side == 0) "A" else "B"), "v2" to pocketed[t.side]))
             }
             checkElimination()
         }
@@ -1019,6 +1022,6 @@ private fun GameState.mockable(e: ModelState): Set<String> = e.def.abilities.fil
 
 /** SIM-19: the log line of a marker-removal ACTION, the marker lock when it kept Blood Markers on, and Virtuous Rewards (Tabot) when anything came off. */
 private fun GameState.healed(m: ModelState, t: ModelState, r: MarkersRemoved, verb: String) {
-    if (r.locked) note("  ${markerLock(t)}: the Blood Markers cannot be removed from ${name(t)}")
+    if (r.locked) note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.the_blood_markers_cannot_be", "v" to markerLock(t), "t" to name(t)))
     if (r.total > 0) { note("${name(m)} $verb ${name(t)}: ${r.describe()}"); virtuousRewards(m) }
 }

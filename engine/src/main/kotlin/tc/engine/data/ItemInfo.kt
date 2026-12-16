@@ -1,5 +1,8 @@
 package tc.engine.data
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -32,40 +35,40 @@ object ItemInfo {
         val info = texts[id]
         val out = ArrayList<Pair<String, String>>()
         val gl = w?.glory ?: r!!.glory
-        out += "Cost" to (if (gl > 0) "$gl \u263c" else "${w?.cost ?: r!!.cost}") + (w?.costBy?.keys.orEmpty() + w?.gloryBy?.keys.orEmpty() + r?.costBy?.keys.orEmpty() + r?.gloryBy?.keys.orEmpty())
+        out += Tr.t("info.cost") to (if (gl > 0) "$gl \u263c" else "${w?.cost ?: r!!.cost}") + (w?.costBy?.keys.orEmpty() + w?.gloryBy?.keys.orEmpty() + r?.costBy?.keys.orEmpty() + r?.gloryBy?.keys.orEmpty())
             .distinct().joinToString("") { f -> val g = data.itemGlory(f, id); ", $f: " + if (g > 0) "$g \u263c" else "${data.itemCost(f, id)}" }
         if (w != null) {
             val grenade = "GRENADE" in w.tags
-            out += "Range" to (w.range?.let { "$it\"" } ?: "Melee")
-            out += "Hands" to when {
-                w.hands == 0 -> if (grenade) "Thrown (no hand)" else "Natural or attached"
-                else -> "${w.hands} ${if (w.hands == 1) "Hand" else "Hands"} (${if (w.kind == WeaponKind.RANGED) "Ranged" else "Melee"})"
+            out += Tr.t("info.range") to (w.range?.let { "$it\"" } ?: Tr.t("info.melee"))
+            out += Tr.t("info.hands") to when {
+                w.hands == 0 -> if (grenade) Tr.t("info.thrown_no_hand") else Tr.t("info.natural_or_attached")
+                else -> Tr.n("info.hands_of", w.hands, "kind" to (if (w.kind == WeaponKind.RANGED) Tr.t("info.ranged") else Tr.t("info.melee")))
             }
-            out += "Category" to if (grenade) "Grenade" else if (w.kind == WeaponKind.RANGED) "Ranged" else "Melee"
-        } else out += "Category" to when {
+            out += Tr.t("info.category") to if (grenade) Tr.t("info.grenade") else if (w.kind == WeaponKind.RANGED) Tr.t("info.ranged") else Tr.t("info.melee")
+        } else out += Tr.t("info.category") to when {
             tc.engine.roster.PowerClass.of(tags) != null -> tc.engine.roster.PowerClass.of(tags)!!.heading
-            "ARMOUR" in tags -> "Armour"; "SHIELD" in tags -> "Shield"; "AMMUNITION" in tags -> "Ammunition"; else -> "Equipment"
+            "ARMOUR" in tags -> Tr.t("info.armour"); "SHIELD" in tags -> Tr.t("info.shield"); "AMMUNITION" in tags -> Tr.t("info.ammunition"); else -> Tr.t("info.equipment")
         }
         val kw = LinkedHashSet<String>(info?.keywords.orEmpty())
         STIPULATIONS.forEach { (t, label) -> if (t in tags && kw.none { it.equals(label, true) }) kw += label }
         if (info == null) tags.filter { it == it.uppercase() && ':' !in it && it !in STIPULATIONS && it !in setOf("EQUIPMENT", "ARMOUR", "SHIELD", "AMMUNITION", "POWER", "UNMODELED") }.forEach { kw += pretty(it) }
-        if (kw.isNotEmpty()) out += "Keywords" to kw.joinToString(", ")
+        if (kw.isNotEmpty()) out += Tr.t("info.keywords") to kw.joinToString(", ")
         val faction = null as String?
-        val limit = w?.limit?.let { "$it (Court)" }
+        val limit = w?.limit?.let { Tr.t("info.court", "it" to it) }
         val lim = listOfNotNull(limit, w?.limitBy?.entries?.joinToString(", ") { "${it.value} (${it.key})" }?.takeIf { it.isNotEmpty() },
             tags.firstOrNull { it.startsWith("LIMIT:") }?.removePrefix("LIMIT:"),
-            tags.firstOrNull { it.startsWith("LIMIT-COURT:") }?.removePrefix("LIMIT-COURT:")?.let { "$it (Court)" },
-            tags.firstOrNull { it.startsWith("LIMIT-SULTANATE:") }?.removePrefix("LIMIT-SULTANATE:")?.let { "$it (Sultanate)" },
-            tags.firstOrNull { it.startsWith("LIMIT-TP:") }?.removePrefix("LIMIT-TP:")?.let { "$it (Trench Pilgrims)" }).joinToString(", ")
-        if (lim.isNotEmpty()) out += "Limit" to lim
+            tags.firstOrNull { it.startsWith("LIMIT-COURT:") }?.removePrefix("LIMIT-COURT:")?.let { Tr.t("info.court", "it" to it) },
+            tags.firstOrNull { it.startsWith("LIMIT-SULTANATE:") }?.removePrefix("LIMIT-SULTANATE:")?.let { Tr.t("info.sultanate", "it" to it) },
+            tags.firstOrNull { it.startsWith("LIMIT-TP:") }?.removePrefix("LIMIT-TP:")?.let { Tr.t("info.trench_pilgrims", "it" to it) }).joinToString(", ")
+        if (lim.isNotEmpty()) out += Tr.t("info.limit") to lim
         val req = tags.filter { it.startsWith("REQ:") || it.startsWith("REQ-SULTANATE:") || it.startsWith("REQ-COURT:") || it.startsWith("REQ-TP:") }.joinToString("; ") { t ->
-            t.substringAfter(':').split('+').joinToString(" or ") { x -> data.models[x]?.name ?: pretty(x.replace('-', ' ')) }
+            t.substringAfter(':').split('+').joinToString(" " + Tr.t("info.or") + " ") { x -> data.models[x]?.name ?: pretty(x.replace('-', ' ')) }
         }
-        if (req.isNotEmpty()) out += "Only for" to req
-        if (info != null && info.rules.isNotEmpty()) out += "Rules" to info.rules.joinToString("\n") { "${it.name}: ${it.text}" }
-        if ("UNMODELED" in tags) out += "Simulator" to "This item's effect is not simulated"
+        if (req.isNotEmpty()) out += Tr.t("info.only_for") to req
+        if (info != null && info.rules.isNotEmpty()) out += Tr.t("info.rules") to info.rules.joinToString("\n") { "${it.name}: ${it.text}" }
+        if ("UNMODELED" in tags) out += Tr.t("info.simulator") to Tr.t("info.this_item_s_effect_is")
         val lines = out.map { (label, value) -> InfoLine(label, value) }
-        return if (info != null && info.lore.isNotBlank()) lines + InfoLine("Lore", info.lore, lore = true) else lines
+        return if (info != null && info.lore.isNotBlank()) lines + InfoLine(Tr.t("info.lore"), info.lore, lore = true) else lines
     }
 }
 

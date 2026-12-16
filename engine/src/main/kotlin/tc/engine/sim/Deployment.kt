@@ -1,5 +1,8 @@
 package tc.engine.sim
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
 import tc.engine.dice.Rng
 
 /** Choice made at a deployment prompt. */
@@ -88,11 +91,11 @@ object Deployment {
             val before = m.pos
             deployed -= m
             val at = aiChoose(g, m, rng, noise = false)
-            require(at in allowedCells(g, m)) { "$at is not a legal cell for ${m.def.name}" }
+            require(at in allowedCells(g, m)) { Tr.t("deploy.is_not_a_legal_cell", "at" to at, "v" to m.def.name) }
             m.pos = at; deployed += m
-            if (at != before) order += "${g.name(m)} redeployed from ${before.x},${before.y} to ${at.x},${at.y}"
+            if (at != before) order += Tr.t("deploy.redeployed_from_to", "v" to g.name(m), "beforeX" to before.x, "beforeY" to before.y, "atX" to at.x, "atY" to at.y)
         }
-        order += "Rapid Redeployment (${g.name(lead)}): side ${'A' + side} redeploys its models"
+        order += Tr.t("deploy.side_redeploys_its_models", "v" to g.name(lead), "v2" to ('A' + side), "rule" to Names.rule("Rapid Redeployment"))
     }
 
     /** SIM-8: a human side with Rapid Redeployment re-places its models one by one, as at deployment; Auto keeps the rest where they are. */
@@ -104,14 +107,14 @@ object Deployment {
         while (remaining.isNotEmpty()) {
             val c = hooks.redeploy(remaining.toList())
             if (c !is DeployChoice.Place) break
-            require(c.model in remaining) { "model already redeployed" }
+            require(c.model in remaining) { Tr.t("deploy.model_already_redeployed") }
             val before = c.model.pos
-            require(c.at in redeployCells(g, c.model)) { "${c.at} is not a legal cell for ${c.model.def.name}" }
+            require(c.at in redeployCells(g, c.model)) { Tr.t("deploy.is_not_a_legal_cell_2", "cAt" to c.at, "v" to c.model.def.name) }
             deployed -= c.model; c.model.pos = c.at; deployed += c.model; remaining.remove(c.model)
             if (c.pt != null && c.pt.cell == c.at && pointOk(g, c.model, c.pt)) c.model.at = c.pt
-            if (c.at != before) order += "${g.name(c.model)} redeployed from ${before.x},${before.y} to ${c.at.x},${c.at.y}"
+            if (c.at != before) order += Tr.t("deploy.redeployed_from_to_2", "v" to g.name(c.model), "beforeX" to before.x, "beforeY" to before.y, "v2" to c.at.x, "v3" to c.at.y)
         }
-        order += "Rapid Redeployment (${g.name(lead)}): side ${'A' + side} redeploys its models"
+        order += Tr.t("deploy.side_redeploys_its_models", "v" to g.name(lead), "v2" to ('A' + side), "rule" to Names.rule("Rapid Redeployment"))
     }
     /**
      * The cells a deployed model may be moved to by Rapid Redeployment: its deployment cells with itself taken off the table, and always its own cell
@@ -260,20 +263,20 @@ object Deployment {
             val options = g.wheelVictims(s)
             val pick = (if (s.side == choiceSide && altarHooks != null) altarHooks.breakOnWheel(g, s, options) else g.aiWheelVictim(options))?.takeIf { it in options } ?: continue
             g.breakOnWheel(s, pick)
-            order += "${g.name(pick)} is broken on ${g.name(s)}'s wheel"
+            order += Tr.t("deploy.is_broken_on_s_wheel", "v" to g.name(pick), "v2" to g.name(s))
         }
         // Pain Engine: before deployment each Altar of Torment may have a friendly Wretched tortured on it.
         val altarOf = HashMap<Int, GameState.Altar>()
         for (c in g.models.filter { g.carriesAltar(it) }) {
             val yes = if (c.side == choiceSide && altarHooks != null) altarHooks.torture(c) else true
             altarOf[c.id] = g.setUpPainEngine(c, yes)
-            order += "${g.name(c)}'s Altar of Torment${if (altarOf[c.id]!!.tortured) " holds a tortured Wretched" else " is empty"}"
+            order += Tr.t("deploy.s", "v" to g.name(c), "v2" to (if (altarOf[c.id]!!.tortured) " " + Tr.t("deploy.holds_a_tortured", "model" to Names.modelNamed("Wretched")) else " " + Tr.t("deploy.is_empty")), "rule" to Names.rule("Altar of Torment"))
         }
         fun asks(m: ModelState) = m.side == choiceSide && altarHooks != null
         // Secret Paths (Fida'i of Alamut p.17): the Assassin may stay off the table until it is Activated, from the second Turn on
         for (m in g.models.filter { it.alive && g.hasKit(it, "secret-paths") }) {
-            val card = ChoiceCard("Secret Paths", "Keep ${m.def.name} off the table? It cannot be Activated in the first Turn; from the second Turn on it enters from any edge, more than 8\" from every enemy.", listOf("Use the Secret Paths", "Deploy normally"), 0)
-            if ((if (asks(m)) altarHooks!!.choose(card) else card.suggested) == 0) { m.reserve = true; order += "${g.name(m)} uses the Secret Paths" }
+            val card = ChoiceCard(Tr.t("deploy.text", "rule" to Names.rule("Secret Paths")), Tr.t("deploy.keep_off_the_table_it", "v" to m.def.name), listOf(Tr.t("deploy.use_the", "rule" to Names.rule("Secret Paths")), Tr.t("deploy.deploy_normally")), 0)
+            if ((if (asks(m)) altarHooks!!.choose(card) else card.suggested) == 0) { m.reserve = true; order += Tr.t("deploy.uses_the", "v" to g.name(m), "rule" to Names.rule("Secret Paths")) }
         }
         // Cartography & Geometry (House of Wisdom p.22): up to 2 models on bases of 32mm or less are INFILTRATORS for this game
         for (c in g.models.filter { it.alive && g.hasKit(it, "secret-cartography") }) for (k in 1..2) {
@@ -281,15 +284,15 @@ object Deployment {
             if (can.isEmpty()) break
             // the AI sends its best fighters ahead, not the LEADER
             val auto = can.indices.filter { !backRanks(can[it]) && !g.isLeader(can[it]) }.maxByOrNull { g.cost(can[it]) * 100 - it } ?: can.size
-            val card = ChoiceCard("Cartography & Geometry", "Give a model the INFILTRATOR Keyword for this game ($k of 2).", can.map { g.name(it) } + "Nobody", auto)
+            val card = ChoiceCard(Tr.t("deploy.text", "rule" to Names.rule("Cartography & Geometry")), Tr.t("deploy.give_a_model_the_infiltrator", "k" to k), can.map { g.name(it) } + Tr.t("deploy.nobody"), auto)
             val i = if (asks(c)) altarHooks!!.choose(card) else auto
             val m = can.getOrNull(i) ?: break
             m.def = m.def.copy(keywords = m.def.keywords + "INFILTRATOR")
-            order += "Cartography & Geometry: ${g.name(m)} becomes an Infiltrator"
+            order += Tr.t("deploy.becomes_an_infiltrator", "v" to g.name(m), "rule" to Names.rule("Cartography & Geometry"))
         }
         var turn = firstSide(g, rng)
         var autoHuman = false
-        order += "Side ${'A' + turn} deploys first (${if (g.models.count { it.side == 0 } == g.models.count { it.side == 1 }) "die roll" else "more models"})"
+        order += Tr.t("deploy.side_deploys_first", "v" to ('A' + turn), "v2" to (if (g.models.count { it.side == 0 } == g.models.count { it.side == 1 }) Tr.t("deploy.die_roll") else Tr.t("deploy.more_models")))
         for (phase in 0..3) {
             val remaining = Array(2) { s -> g.models.filter { it.side == s && it.alive && !it.reserve && phaseOf(it) == phase }.toMutableList() }
             while (remaining[0].isNotEmpty() || remaining[1].isNotEmpty()) {
@@ -303,21 +306,21 @@ object Deployment {
                 } else {
                     m = remaining[turn].first(); at = if (phase >= 1) aiInfiltrate(g, m, rng) else aiChoose(g, m, rng)
                 }
-                require(m in remaining[turn]) { "model already deployed" }
-                require(at in allowedCells(g, m)) { "$at is not a legal cell for ${m.def.name}" }
+                require(m in remaining[turn]) { Tr.t("deploy.model_already_deployed") }
+                require(at in allowedCells(g, m)) { Tr.t("deploy.is_not_a_legal_cell", "at" to at, "v" to m.def.name) }
                 m.pos = at
                 if (pt != null && pt.cell == at && pointOk(g, m, pt)) m.at = pt
                 remaining[turn].remove(m)
                 deployed += m
-                order += "${g.name(m)} deployed at ${at.x},${at.y}${if (phase == 2) " (infiltrating)" else if (phase == 3 && !inZone(g, m.side, at)) " (Automaton Destrier)" else if (phase == 1 && !inZone(g, m.side, at)) " (flanking)" else ""}"
+                order += Tr.t("deploy.deployed_at", "v" to g.name(m), "atX" to at.x, "atY" to at.y, "v2" to (if (phase == 2) " " + Tr.t("deploy.infiltrating") else if (phase == 3 && !inZone(g, m.side, at)) " " + Tr.t("deploy.automaton_destrier") else if (phase == 1 && !inZone(g, m.side, at)) " " + Tr.t("deploy.flanking") else ""))
                 // After the carrier is deployed its Altar of Torment may be set up anywhere wholly inside its Deployment Zone (the carrier no longer carries it).
                 altarOf[m.id]?.let { al ->
                     val anchors = g.altarAnchors(m.side)
                     if (anchors.isNotEmpty()) {
                         val pick = (if (m.side == humanSide && !autoHuman) altarHooks?.place(m, anchors) else null)?.takeIf { it in anchors } ?: g.aiAltarAnchor(al)!!
                         g.placeAltar(al, pick)
-                        order += "${g.name(m)}'s Altar of Torment set up at ${pick.x},${pick.y}"
-                    } else order += "${g.name(m)}'s Altar of Torment finds no room in the Deployment Zone"
+                        order += Tr.t("deploy.s_set_up_at", "v" to g.name(m), "pickX" to pick.x, "pickY" to pick.y, "rule" to Names.rule("Altar of Torment"))
+                    } else order += Tr.t("deploy.s_finds_no_room_in", "v" to g.name(m), "rule" to Names.rule("Altar of Torment"))
                 }
                 // Anqa Guard, Pre-battle Deployment (Sultanate p.20): anywhere wholly within the Deployment Zone
                 if (g.hasKit(m, "anqa-guard")) g.deployGuard(m, g.altarAnchors(m.side).toList()) { card -> if (m.side == humanSide && !autoHuman && altarHooks != null) altarHooks.chooseCell(card) else card.suggested }

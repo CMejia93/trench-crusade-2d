@@ -1,5 +1,8 @@
 package tc.engine.roster
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
 import tc.engine.data.*
 
 /** A capacity rule the kit of [model] breaks; [slot] when it is about wearing two of one thing. */
@@ -58,18 +61,18 @@ object Loadout {
         val chains = all.filter { it.id == "tormentor-chain" }
         val ws = all.filter { it.id != "tormentor-chain" }
         val out = ArrayList<KitProblem>()
-        if (chains.size > 1) out += KitProblem(d.name, "only one hand can hold a Tormentor Chain")
+        if (chains.size > 1) out += KitProblem(d.name, Tr.t("kit.only_one_hand_can_hold", "weapon" to Names.weaponNamed("Tormentor Chain")))
         // "It cannot have any other Battlekit" (p.15), whatever armoury it comes from: only kit a Sin warband names for the Desecrated Saint is allowed,
         // that is kit whose "X only" list names it (Pride's Troop Flag, Glorious Light and Cloak of the Morningstar, p.17; Lust's Lance of Asmoday, p.27;
         // Envy's Usurper's Saw-Wire, p.29) or that its variant entry gives a hand to (`SAINT-ARM`: Sloth's Desidian Matchlock, p.39).
         // Grenades and Special Battlekit (no hands) are not Melee Weapons either.
         fun forSaint(tags: List<String>) = "SAINT-ARM" in tags || tags.any { it.startsWith("REQ:") && "desecrated-saint" in it.removePrefix("REQ:").split('+') }
         if (ws.size + chains.size > 3 || ws.count { it.hands == 2 } > 1 || ws.count { it.kind == WeaponKind.MELEE } > 3)
-            out += KitProblem(d.name, "up to three 1-Handed Melee Weapons, or two 1-Handed and one 2-Handed")
+            out += KitProblem(d.name, Tr.t("kit.up_to_three_handed_melee"))
         val profiles = data.weapons.values.flatMap { w -> w.tags.filter { it.startsWith("DUAL:") }.map { it.removePrefix("DUAL:") } }.toSet()
         val carried = d.weapons.mapNotNull { data.weapons[it] }.filter { "INNATE" !in it.tags && "ABILITY-ATTACK" !in it.tags && it.id !in profiles }
-        if (carried.any { it.kind != WeaponKind.MELEE && !forSaint(it.tags) }) out += KitProblem(d.name, "can only carry Melee Weapons")
-        if (d.gear.any { !forSaint(data.rules[it]?.tags.orEmpty()) }) out += KitProblem(d.name, "cannot have any other Battlekit")
+        if (carried.any { it.kind != WeaponKind.MELEE && !forSaint(it.tags) }) out += KitProblem(d.name, Tr.t("kit.can_only_carry_melee_weapons"))
+        if (d.gear.any { !forSaint(data.rules[it]?.tags.orEmpty()) }) out += KitProblem(d.name, Tr.t("kit.cannot_have_any_other_battlekit"))
         return out
     }
 
@@ -90,28 +93,28 @@ object Loadout {
         for (kind in WeaponKind.values()) {
             val ofKind = counted.filter { it.kind == kind }
             val n = units(ofKind)
-            if (n - extra(ofKind) > 2) out += KitProblem(d.name, "too many ${if (kind == WeaponKind.RANGED) "ranged" else "melee"} weapons (one 2-Handed or two 1-Handed), $n hands")
+            if (n - extra(ofKind) > 2) out += KitProblem(d.name, Tr.t("kit.too_many_weapons_one_handed", "v" to (if (kind == WeaponKind.RANGED) Tr.t("kit.ranged") else Tr.t("kit.melee")), "n" to n))
         }
-        if (ws.count { "GRENADE" in it.tags && "INNATE" !in it.tags } > 1) out += KitProblem(d.name, "only one type of Grenade")
-        if (gear.count { "ARMOUR" in it.tags } > 1) out += KitProblem(d.name, "only one suit of armour", KitProblem.Slot.ARMOUR)
-        if (shields.size > 1) out += KitProblem(d.name, "only one Shield")
-        if (gear.count { "HEADGEAR" in it.tags } > 1) out += KitProblem(d.name, "only one piece of Headgear", KitProblem.Slot.HEADGEAR)
+        if (ws.count { "GRENADE" in it.tags && "INNATE" !in it.tags } > 1) out += KitProblem(d.name, Tr.t("kit.only_one_type_of_grenade"))
+        if (gear.count { "ARMOUR" in it.tags } > 1) out += KitProblem(d.name, Tr.t("kit.only_one_suit_of_armour"), KitProblem.Slot.ARMOUR)
+        if (shields.size > 1) out += KitProblem(d.name, Tr.t("kit.only_one_shield"))
+        if (gear.count { "HEADGEAR" in it.tags } > 1) out += KitProblem(d.name, Tr.t("kit.only_one_piece_of_headgear"), KitProblem.Slot.HEADGEAR)
         if (shields.isNotEmpty()) {
             val sh = shields.first()
             for (kind in WeaponKind.values()) {
                 val ofKind = counted.filter { it.kind == kind }
                 val ok = units(ofKind) - extra(ofKind) <= 1 ||
                     (ofKind.size == 1 && ofKind[0].hands == 2 && "SHIELD COMBO" in ofKind[0].tags && "SHIELD COMBO" in sh.tags)
-                if (!ok) out += KitProblem(d.name, "with a Shield, ${if (kind == WeaponKind.RANGED) "ranged" else "melee"} weapons are limited to one 1-Handed weapon (or a 2-Handed one if both have Shield Combo), ${units(ofKind)} hands")
+                if (!ok) out += KitProblem(d.name, Tr.t("kit.with_a_shield_weapons_are", "v" to (if (kind == WeaponKind.RANGED) Tr.t("kit.ranged") else Tr.t("kit.melee")), "v2" to units(ofKind)))
             }
         }
         if (held.isNotEmpty()) {
             val others = counted.filter { it !in held }
-            if (held.size > 2) out += KitProblem(d.name, "only two hands to hold things")
-            else if (held.size == 2 && (others.isNotEmpty() || shields.isNotEmpty())) out += KitProblem(d.name, "both hands are full with ${held.joinToString { name(data, if (it is RuleDef) it.id else (it as WeaponDef).id) }}")
+            if (held.size > 2) out += KitProblem(d.name, Tr.t("kit.only_two_hands_to_hold"))
+            else if (held.size == 2 && (others.isNotEmpty() || shields.isNotEmpty())) out += KitProblem(d.name, Tr.t("kit.both_hands_are_full_with", "v" to (held.joinToString { name(data, if (it is RuleDef) it.id else (it as WeaponDef).id) })))
             else if (held.size == 1) {
-                if (shields.isNotEmpty() && others.isNotEmpty()) out += KitProblem(d.name, "a HELD item leaves a hand for a 1-Handed Weapon or a Shield, not both")
-                if (others.size > 1 || others.any { hands.getValue(it) > 1 }) out += KitProblem(d.name, "a HELD item leaves a hand for one 1-Handed Weapon only")
+                if (shields.isNotEmpty() && others.isNotEmpty()) out += KitProblem(d.name, Tr.t("kit.a_held_item_leaves_a"))
+                if (others.size > 1 || others.any { hands.getValue(it) > 1 }) out += KitProblem(d.name, Tr.t("kit.a_held_item_leaves_a_2"))
             }
         }
         return out

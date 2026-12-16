@@ -1,5 +1,9 @@
 package tc.engine.sim
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
+
 /**
  * Why a model's Activation ended. The engine records it where the Activation ends ([endAct]) and settles the final reason in
  * [endActivation]; a UI only shows it. Wording follows Rulebook V1.1 p.11 ("Once you have taken any and all ACTIONS you wish, or have
@@ -33,16 +37,16 @@ enum class EndReason {
 data class ActivationEnd(val modelId: Int, val side: Int, val turn: Int, val reason: EndReason, val detail: String? = null) {
     /** The sentence to show, from the side of `mine` (the human player's side) for [EndReason.CHOSEN]. */
     fun message(name: String, byHuman: Boolean): String = when (reason) {
-        EndReason.NO_ACTIONS_LEFT -> if (detail != null) "$name is $detail." else "$name has taken all its ACTIONS."
-        EndReason.CHOSEN -> if (byHuman) "You end $name's Activation." else "The opponent ends $name's Activation."
-        EndReason.RISKY_FAILED -> "$name failed a Risky Success Roll${detail?.let { " ($it)" } ?: ""}."
-        EndReason.TAKEN_DOWN -> "$name is taken Down: its Activation ends immediately."
-        EndReason.OUT_OF_ACTION -> "$name is taken Out of Action."
-        EndReason.STAYS_DOWN -> "$name stays Down${detail?.let { " ($it)" } ?: ""}."
-        EndReason.RELOAD -> "$name must reload${detail?.let { " ($it)" } ?: ""}."
-        EndReason.RULE -> "$name: ${detail ?: "a rule"} ends its Activation." + (if (detail == ENTROPYS_ARROW) " It will Activate again later." else "")
-        EndReason.GAME_OVER -> "The game ends."
-        EndReason.ACTION_LIMIT -> "$name reached the simulator's limit of $ACTION_LIMIT ACTIONS."
+        EndReason.NO_ACTIONS_LEFT -> if (detail != null) Tr.t("end.is", "name" to name, "detail" to (if (detail == SLOTHFUL) Tr.t("end.slothful", "rule" to Names.rule("Slothful")) else detail)) else Tr.t("end.has_taken_all_its_actions", "name" to name)
+        EndReason.CHOSEN -> if (byHuman) Tr.t("end.you_end_s_activation", "name" to name) else Tr.t("end.the_opponent_ends_s_activation", "name" to name)
+        EndReason.RISKY_FAILED -> Tr.t("end.failed_a_risky_success_roll", "name" to name, "v" to (detail?.let { " ($it)" } ?: ""))
+        EndReason.TAKEN_DOWN -> Tr.t("end.is_taken_down_its_activation", "name" to name)
+        EndReason.OUT_OF_ACTION -> Tr.t("end.is_taken_out_of_action", "name" to name)
+        EndReason.STAYS_DOWN -> Tr.t("end.stays_down", "name" to name, "v" to (detail?.let { " ($it)" } ?: ""))
+        EndReason.RELOAD -> Tr.t("end.must_reload", "name" to name, "v" to (detail?.let { " ($it)" } ?: ""))
+        EndReason.RULE -> Tr.t("end.ends_its_activation", "name" to name, "v" to (detail ?: Tr.t("end.a_rule"))) + (if (detail == ENTROPYS_ARROW) " " + Tr.t("end.it_will_activate_again_later") else "")
+        EndReason.GAME_OVER -> Tr.t("end.the_game_ends")
+        EndReason.ACTION_LIMIT -> Tr.t("end.reached_the_simulator_s_limit", "name" to name, "ACTIONLIMIT" to ACTION_LIMIT)
     }
 
     companion object {

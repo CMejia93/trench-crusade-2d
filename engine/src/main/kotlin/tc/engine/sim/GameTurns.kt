@@ -1,5 +1,8 @@
 package tc.engine.sim
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
 import tc.engine.dice.Rng
 import tc.engine.dice.RollResult
 import tc.engine.dice.SuccessRoll
@@ -15,26 +18,26 @@ fun GameState.startTurn(rng: Rng) {
     if (!startEffectsDone) {
         startEffectsDone = true
         // Iron Maiden Flail - Crushed Inside: a Wretched of the same warband is removed from the game (not a casualty).
-        for (r in models) { if (data.gearOf(r.def).any { "FIELD SHRINE" in it.tags }) { shrines[r.side]++; note("Site of Worship: side ${'A' + r.side} sets up a Field Shrine") }
+        for (r in models) { if (data.gearOf(r.def).any { "FIELD SHRINE" in it.tags }) { shrines[r.side]++; note(Tr.t("log.turns.site_of_worship_side_sets", "v" to ('A' + r.side), "rule" to Names.rule("Field Shrine"))) }
             // BLESSED (X): X Blessing Markers when the model is first deployed (Holy Relic is BLESSED 1).
             val blessed = (data.gearOf(r.def).flatMap { it.tags } + r.def.keywords).sumOf { tg -> if (tg.startsWith("BLESSED ") && tg != "BLESSED PSALM") tg.substringAfter(' ').toIntOrNull() ?: 0 else 0 }
-            if (blessed > 0) { val n = addBlessing(r, blessed); if (n > 0) note("BLESSED ($blessed): ${name(r)} starts with $n Blessing Marker(s)") }
-            if ("mastery-of-elements" in r.def.abilities) { r.element = "FIRE"; note("Mastery of the Elements: ${name(r)}'s weapons are FIRE") } }
+            if (blessed > 0) { val n = addBlessing(r, blessed); if (n > 0) note(Tr.t("log.turns.blessed_starts_with_blessing_marker", "blessed" to blessed, "r" to name(r), "n" to n)) }
+            if ("mastery-of-elements" in r.def.abilities) { r.element = "FIRE"; note(Tr.t("log.turns.s_weapons_are_fire", "r" to name(r), "rule" to Names.rule("Mastery of the Elements"))) } }
         for (k in models.filter { m -> data.weaponsOf(m.def).any { it.id == "iron-maiden-flail" } }) {
             val victim = models.firstOrNull { it.alive && it.side == k.side && "law-of-hell" in it.def.abilities } ?: continue
             victim.status = Status.OUT; victim.freed = true; k.crushed = true
-            note("Crushed Inside: a Wretched is fed to ${name(k)}'s Iron Maiden Flail")
+            note(Tr.t("log.turns.crushed_inside_a_is_fed", "k" to name(k), "weapon" to Names.weaponNamed("Iron Maiden Flail"), "model2" to Names.modelNamed("Wretched")))
         }
         // Conspicuous Consumption (Gluttony, p.33): 2 Sin Markers go to the model worth most (Tawdry Finery counts as the highest; ties to the first model listed).
         for (side in 0..1) if (sideHas(side, "conspicuous-consumption")) {
             val pool = models.filter { it.side == side && it.onTable && it.alive }
             val top = pool.firstOrNull { data.gearOf(it.def).any { g -> g.id == "tawdry-finery" } } ?: pool.maxWithOrNull(compareBy({ cost(it) }, { -it.id }))
-            if (top != null) { top.sin = minOf(6, top.sin + 2); note("Conspicuous Consumption: ${name(top)} gains 2 Sin Markers (${top.sin})") }
+            if (top != null) { top.sin = minOf(6, top.sin + 2); note(Tr.t("log.turns.gains_sin_markers", "top" to name(top), "sin" to top.sin, "rule" to Names.rule("Conspicuous Consumption"))) }
         }
         for (m in models.filter { it.alive && "forbidden-pleasures" in it.def.abilities }) {
             val slave = models.filter { it.side == m.side && it.alive && "DEMONIC" !in it.def.keywords }.maxByOrNull { cost(it) } ?: continue
             slave.blood = minOf(6, slave.blood + 3)
-            note("Forbidden Pleasures: 3 Blood Markers on ${name(slave)}")
+            note(Tr.t("log.turns.blood_markers_on", "slave" to name(slave), "rule" to Names.rule("Forbidden Pleasures")))
         }
     }
     morpheanBar = -1; morpheanBarSide = -1
@@ -56,13 +59,13 @@ fun GameState.startTurn(rng: Rng) {
         val foes = models.filter { it.side == 1 - initiative && it.onTable && it.alive }
         val pick = if (foes.isEmpty()) -1 else choosers[initiative]?.morpheanMind(this, initiative, foes) ?: -1
         if (foes.any { it.id == pick }) {
-            note("Morphean Mind: side ${'A' + initiative} gives the Initiative to side ${'A' + (1 - initiative)}; ${name(model(pick))} cannot Activate first")
+            note(Tr.t("log.turns.side_gives_the_initiative_to", "v" to ('A' + initiative), "v2" to ('A' + (1 - initiative)), "v3" to name(model(pick)), "rule" to Names.rule("Morphean Mind")))
             morpheanBar = pick; morpheanBarSide = 1 - initiative; initiative = 1 - initiative
         }
     }
-    note("${tc.engine.play.LogText.TURN} Turn $turn: side ${'A' + initiative} holds initiative")
+    note(Tr.t("log.turns.turn_side_holds_initiative", "v" to tc.engine.play.LogText.TURN, "turn" to turn, "v2" to ('A' + initiative)))
     goSecond = choosers[initiative]?.goFirst(this, initiative) == false
-    if (goSecond) note("  Side ${'A' + initiative} lets side ${'A' + firstSide} make the first Activation")
+    if (goSecond) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.side_lets_side_make_the", "v" to ('A' + initiative), "v2" to ('A' + firstSide)))
 }
 fun GameState.candidates(side: Int): List<ModelState> {
     // Voice of God: the model it picked is Activated now
@@ -97,10 +100,10 @@ internal fun GameState.placeDown(v: ModelState) { addBlood(v, if (v.status == St
 internal fun GameState.release(eater: ModelState, why: String, stayIfNoRoom: Boolean = false) {
     val d = eater.devoured ?: return
     val spot = releaseSpot(eater, d)
-    if (spot == null && stayIfNoRoom && d.alive) { note("  ${name(d)} cannot be placed within 1\" of ${name(eater)} ($why): it stays inside"); return }
+    if (spot == null && stayIfNoRoom && d.alive) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.cannot_be_placed_within_of", "d" to name(d), "eater" to name(eater), "why" to why)); return }
     eater.devoured = null; d.inside = false
-    if (spot != null && d.alive) { d.pos = spot; d.status = Status.ACTIVE; placeDown(d); note("  ${name(d)} is released from ${name(eater)} ($why) and lands Down at ${spot.x},${spot.y}") }
-    else if (d.alive) { d.status = Status.OUT; note("  ${name(d)} is released from ${name(eater)} ($why) with no room to land: taken Out of Action") }
+    if (spot != null && d.alive) { d.pos = spot; d.status = Status.ACTIVE; placeDown(d); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_released_from_and_lands", "d" to name(d), "eater" to name(eater), "why" to why, "spotX" to spot.x, "spotY" to spot.y)) }
+    else if (d.alive) { d.status = Status.OUT; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_released_from_with_no", "d" to name(d), "eater" to name(eater), "why" to why)) }
 }
 
 /** Where a model released by a Sin Eater lands: a free cell within 1" of it (next to enemy models is fine), or null. */
@@ -130,59 +133,59 @@ fun GameState.presenceBlocks(t: ModelState) = markerLock(t) != null
  */
 fun GameState.markerLock(t: ModelState): String? = when {
     "GOLEM" in t.def.keywords -> "GOLEM"
-    enemiesOf(t).any { "disturbing-presence" in it.def.abilities && near(it, t) } -> "Disturbing Presence"
+    enemiesOf(t).any { "disturbing-presence" in it.def.abilities && near(it, t) } -> Names.rule("Disturbing Presence")
     else -> null
 }
 
 fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
-    require(m.alive && (!m.activated || m.deferred)) { "model cannot activate" }
+    require(m.alive && (!m.activated || m.deferred)) { Tr.t("card.turns.model_cannot_activate") }
     m.deferred = false
     voiceNext = -1
     if (m.reserve) enterByPath(m)
     if (m.sacrament != null) m.sacramentLive = true
     // The Infection Spreads (Black Grail compendium p.6): a model Activating with Infection Markers gains 1 more before anything else
-    if (m.infection > 0 && m.infection < 6) { m.infection++; note("The infection spreads: ${name(m)} gains an Infection Marker (${m.infection})") }
+    if (m.infection > 0 && m.infection < 6) { m.infection++; note(Tr.t("log.turns.the_infection_spreads_gains_an", "m" to name(m), "infection" to m.infection)) }
     // Disease Carrier (Grail Hound, Black Grail p.15): an enemy Activated within 1" of a Grail Hound gains 1 Infection Marker before its Actions
-    if (models.any { it.side != m.side && it.alive && it.onTable && "disease-carrier" in it.def.abilities && near(it, m) }) { note("Disease Carrier: ${name(m)} Activates next to a Grail Hound"); addInfection(m, 1) }
+    if (models.any { it.side != m.side && it.alive && it.onTable && "disease-carrier" in it.def.abilities && near(it, m) }) { note(Tr.t("log.turns.activates_next_to_a", "m" to name(m), "rule" to Names.rule("Disease Carrier"), "model2" to Names.modelNamed("Grail Hound"))); addInfection(m, 1) }
     // Locus of Despair (Broken Crown, Dirge of the Lost Hegemon p.18): 1 Infection Marker on each enemy within 1" when the wearer is Activated
-    if (hasKit(m, "broken-crown")) for (e in enemiesOf(m).filter { it.alive && it.onTable && near(it, m) }) { note("Locus of Despair: the Broken Crown of ${name(m)}"); addInfection(e, 1) }
+    if (hasKit(m, "broken-crown")) for (e in enemiesOf(m).filter { it.alive && it.onTable && near(it, m) }) { note(Tr.t("log.turns.locus_of_despair_the_of", "m" to name(m), "rule" to Names.rule("Broken Crown"))); addInfection(e, 1) }
     guidanceId = if ("shepherds-and-lambs" in m.def.abilities && models.none { it.side == m.side && it.alive && it.onTable && it.def.id == "lazarist-castigator" && within(it, m, 6) }) m.id else -1
-    if (guidanceId == m.id) note("Guidance: ${name(m)} is far from its Castigators; its Success Rolls are Risky this Activation")
+    if (guidanceId == m.id) note(Tr.t("log.turns.guidance_is_far_from_its", "m" to name(m)))
     lastSide = m.side
     forcedNext = -1
     m.activated = true
     active = m
     totemicSin(m)
-    if ("superior" in m.def.abilities && models.any { it.onTable && it.alive && it.def.id.startsWith("wretched") && within(it, m, 18) && sees(m, it) }) { m.sin++; note("Superior: ${name(m)} gains a Sin Marker (${m.sin})") }
-    if (sideHas(m.side, "non-pavebo") && "ELITE" in m.def.keywords && exposed(m)) { m.sin += 2; note("Non Pavebo: ${name(m)} stands exposed and gains 2 Sin Markers (${m.sin})") }
-    if (m.blood + m.blessing + m.sin >= 3 && saintsWith("amass-wealth").any { it.side == m.side && within(it, m, 8) }) { addBlessing(m); note("Amass Wealth: ${name(m)} activates near the Saint with 3+ markers and gains a Blessing Marker (${m.blessing})") }
-    if ("beacon-of-corruption" in m.def.abilities || "craven-vassalage-leviathan" in m.def.abilities) { m.sin++; note("Beacon of Corruption: ${name(m)} gains a Sin Marker (${m.sin})") }
-    lureCaller?.let { c -> if (c.alive && c.side != m.side) { m.lured = c; lureCaller = null; note("  ${name(m)} is lured toward ${name(c)}") } }
+    if ("superior" in m.def.abilities && models.any { it.onTable && it.alive && it.def.id.startsWith("wretched") && within(it, m, 18) && sees(m, it) }) { m.sin++; note(Tr.t("log.turns.gains_a_sin_marker", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Superior"))) }
+    if (sideHas(m.side, "non-pavebo") && "ELITE" in m.def.keywords && exposed(m)) { m.sin += 2; note(Tr.t("log.turns.stands_exposed_and_gains_sin", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Non Pavebo"))) }
+    if (m.blood + m.blessing + m.sin >= 3 && saintsWith("amass-wealth").any { it.side == m.side && within(it, m, 8) }) { addBlessing(m); note(Tr.t("log.turns.activates_near_the_saint_with", "m" to name(m), "blessing" to m.blessing, "rule" to Names.rule("Amass Wealth"))) }
+    if ("beacon-of-corruption" in m.def.abilities || "craven-vassalage-leviathan" in m.def.abilities) { m.sin++; note(Tr.t("log.turns.gains_a_sin_marker", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Beacon of Corruption"))) }
+    lureCaller?.let { c -> if (c.alive && c.side != m.side) { m.lured = c; lureCaller = null; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_lured_toward", "m" to name(m), "c" to name(c))) } }
     act = ActivationFlags()
     act.cherub = m.status == Status.ACTIVE && "FEAR" !in m.def.keywords && cherubNear(m)
-    if (act.cherub) note("  Cower Before The Lord: ${name(m)} starts next to a Wrathful Cherub Face and must Retreat")
+    if (act.cherub) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.cower_before_the_lord_starts", "m" to name(m), "rule" to Names.rule("Wrathful Cherub Face")))
     if (rng != null && data.gearOf(m.def).any { it.id == "lanx-ciborum-exquisitorum" }) lanxPull(m, rng)
     allAreBeneathMe(m)
     m.killsThisActivation = 0
     m.windActive = false
     // Sandstorm (Iron Wall, Banner of Desert Wind): models that start an Activation within 12" of an enemy that has the Banner (and is not Down) have 1 off their Movement.
     m.sandstorm = enemiesOf(m).any { e -> e.onTable && e.alive && e.status != Status.DOWN && "banner-of-desert-wind" in e.def.gear && within(e, m, 12) }
-    if (m.sandstorm) note("  Sandstorm: ${name(m)} starts within 12\" of the Banner of Desert Wind: -1\" Movement")
-    for (e in enemiesOf(m).filter { "barbed-embrace" in it.def.abilities && it.onTable && near(it, m) }) { addBlood(m, 1, e); note("  Barbed Embrace: ${name(e)} places a Blood Marker on ${name(m)}") }
+    if (m.sandstorm) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.sandstorm_starts_within_of_the", "m" to name(m), "rule" to Names.rule("Banner of Desert Wind")))
+    for (e in enemiesOf(m).filter { "barbed-embrace" in it.def.abilities && it.onTable && near(it, m) }) { addBlood(m, 1, e); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.places_a_blood_marker_on", "e" to name(e), "m" to name(m), "rule" to Names.rule("Barbed Embrace"))) }
     // Spoils of Lust, Distressing Presence (Lust, p.27): one Blood Marker when an enemy activates within 1" of any carrier.
     enemiesOf(m).firstOrNull { "spoils-of-lust" in it.def.gear && it.onTable && it.alive && near(it, m) }?.let { c ->
-        addBlood(m, 1, c); note("  Distressing Presence: ${name(c)}'s Spoils of Lust place a Blood Marker on ${name(m)}")
+        addBlood(m, 1, c); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.distressing_presence_s_place_a", "c" to name(c), "m" to name(m), "rule" to Names.rule("Spoils of Lust")))
     }
     m.spellsCast.clear()
     m.riskySuccesses = 0
     m.startedActivationDown = m.status == Status.DOWN
-    if (m.inside) { m.status = Status.DOWN; note("> ${name(m)} struggles inside its captor"); emitMotion(Motion.Activate(m.id)); return }
+    if (m.inside) { m.status = Status.DOWN; note(Tr.t("log.turns.struggles_inside_its_captor", "m" to name(m))); emitMotion(Motion.Activate(m.id)); return }
     m.devoured?.let { d ->
         if (!d.alive) m.devoured = null
         else {
-            d.blood = minOf(6, d.blood + 1); note("  ${name(d)} inside ${name(m)} gains a Blood Marker (${d.blood})")
-            if (d.blood >= 6) { d.inside = false; d.status = Status.OUT; m.devoured = null; note("  ${name(d)} is digested: Out of Action"); checkElimination() }
-            else if (m.def.faction == "Court" && "hunger-for-sin" in m.def.abilities) { val had = m.sin; m.sin = minOf(6, m.sin + 2); note("  Hunger for Sin: ${name(m)} gains ${m.sin - had} Sin Marker(s) (${m.sin})") }
+            d.blood = minOf(6, d.blood + 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.inside_gains_a_blood_marker", "d" to name(d), "m" to name(m), "blood" to d.blood))
+            if (d.blood >= 6) { d.inside = false; d.status = Status.OUT; m.devoured = null; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_digested_out_of_action", "d" to name(d))); checkElimination() }
+            else if (m.def.faction == "Court" && "hunger-for-sin" in m.def.abilities) { val had = m.sin; m.sin = minOf(6, m.sin + 2); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.gains_sin_marker_s", "m" to name(m), "v" to (m.sin - had), "sin" to m.sin, "rule" to Names.rule("Hunger for Sin"))) }
         }
     }
     // REGENERATE X (keyword) and a Sin Eater's regeneration while it has a devoured model.
@@ -192,25 +195,25 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
         // Jawed Bascinet, Ravening Jaws (Gluttony, p.35): REGENERATE 3 while within 1" of an enemy.
         val x = maxOf(kw, if (data.gearOf(m.def).any { it.id == "jawed-bascinet" } && enemiesOf(m).any { near(it, m) }) 3 else 0)
         if (x > 0 && m.blood > 0 && !presenceBlocks(m)) {
-            val n = minOf(x, m.blood); m.blood -= n; note("  REGENERATE: ${name(m)} removes $n Blood Marker(s)")
+            val n = minOf(x, m.blood); m.blood -= n; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.regenerate_removes_blood_marker_s", "m" to name(m), "n" to n))
             // Blessed Stigmata (Stigmatic Nun, Trench Pilgrims): each Blood Marker REGENERATE removes places a Blessing Marker
-            if ("blessed-stigmata" in m.def.abilities) { val got = addBlessing(m, n); note("  Blessed Stigmata: ${name(m)} gains $got Blessing Marker(s) (${m.blessing})") }
+            if ("blessed-stigmata" in m.def.abilities) { val got = addBlessing(m, n); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.gains_blessing_marker_s", "m" to name(m), "got" to got, "blessing" to m.blessing, "rule" to Names.rule("Blessed Stigmata"))) }
         }
     }
-    if (m.status == Status.DOWN && m.def.baseMm <= 40 && enemiesOf(m).any { "pin" in it.def.abilities && near(it, m) }) { endAct(EndReason.STAYS_DOWN, "Pin, Lion of Jabir"); note("${name(m)} is pinned by a Lion of Jabir and cannot stand up") }
-    else if (m.status == Status.DOWN && kneelBefore(m)) { endAct(EndReason.STAYS_DOWN, "Kneel Before Me, Standard of Mammon"); note("${name(m)} cannot stand up next to the Standard of Mammon") }
+    if (m.status == Status.DOWN && m.def.baseMm <= 40 && enemiesOf(m).any { "pin" in it.def.abilities && near(it, m) }) { endAct(EndReason.STAYS_DOWN, Tr.t("card.turns.pin", "model" to Names.modelNamed("Lion of Jabir"))); note(Tr.t("log.turns.is_pinned_by_a_and", "m" to name(m), "model" to Names.modelNamed("Lion of Jabir"))) }
+    else if (m.status == Status.DOWN && kneelBefore(m)) { endAct(EndReason.STAYS_DOWN, Tr.t("card.turns.kneel_before_me", "rule" to Names.rule("Standard of Mammon"))); note(Tr.t("log.turns.cannot_stand_up_next_to", "m" to name(m), "rule" to Names.rule("Standard of Mammon"))) }
     else if (m.status == Status.DOWN && rng != null && "ARTIFICIAL" !in m.def.keywords && enemiesOf(m).any { "horn-of-luxuria" in it.def.gear && it.onTable && it.alive && within(it, m, 4) } && !raptInPleasure(m, rng)) {
-        endAct(EndReason.STAYS_DOWN, "Rapt in Pleasure, Horn of Luxuria"); note("  ${name(m)} cannot tear itself away from the Horn of Luxuria and stays Down")
+        endAct(EndReason.STAYS_DOWN, Tr.t("card.turns.rapt_in_pleasure", "rule" to Names.rule("Horn of Luxuria"))); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.cannot_tear_itself_away_from", "m" to name(m), "rule" to Names.rule("Horn of Luxuria")))
     }
     // Dignified Conduct (Witchburner): its Movement is not halved when it stands up
-    else if (m.status == Status.DOWN) { m.status = Status.ACTIVE; act.standingUp = "dignified-conduct" !in m.def.abilities; note("${name(m)} stands up") }
+    else if (m.status == Status.DOWN) { m.status = Status.ACTIVE; act.standingUp = "dignified-conduct" !in m.def.abilities; note(Tr.t("log.turns.stands_up", "m" to name(m))) }
     // Activating a model that is standing in Dangerous terrain needs a Risky Success Roll.
     if (rng != null && dangerousTo(m.pos, m) && !riskySuccess(m, rng, 0, "RISKY TERRAIN")) {
-        note("  ${name(m)} fails a Risky roll in Dangerous terrain")
+        note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.fails_a_risky_roll_in", "m" to name(m)))
         terrainInjury(m, m.pos, rng)
         endAct(EndReason.RISKY_FAILED, "RISKY TERRAIN")
     }
-    note("> ${name(m)} activates at ${m.pos.x},${m.pos.y} (Move ${m.def.move}\"${if (act.standingUp) ", standing up${if ("relentless" in m.def.abilities) "" else ": half movement"}" else ""})")
+    note(Tr.t("log.turns.activates_at_move", "m" to name(m), "v" to m.pos.x, "v2" to m.pos.y, "v3" to m.def.move, "v4" to (if (act.standingUp) Tr.t("log.turns.standing_up", "v" to (if ("relentless" in m.def.abilities) "" else Tr.t("log.turns.half_movement"))) else "")))
     emitMotion(Motion.Activate(m.id))
 }
 
@@ -257,13 +260,13 @@ fun GameState.endActivation() {
         // Searing Flames (compendium p.8): 1 Blood Marker next to each enemy within 1", except models with NEGATE FIRE. The marker is a placement like any other:
         // Mortal Suffering may turn it into a Sin Marker for the bearer, Perversion of God's Laws may turn it into a Sin Marker lost.
         for (e in enemiesOf(m).filter { near(it, m) && !negatesFire(it) }) {
-            note("  Searing Flames: ${name(e)} is scorched")
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.searing_flames_is_scorched", "e" to name(e)))
             addBlood(e, 1, m)
         }
     }
     if (m != null && m.alive && "oppressive-brilliance" in m.def.abilities)
-        for (e in enemiesOf(m).filter { within(it, m, 8) }) { addBlood(e, 1, m); note("  Oppressive Brilliance: +1 Blood Marker on ${name(e)}") }
-    if (m != null && m.sacrament != null && m.sacramentLive) { m.sacrament = null; m.sacramentLive = false; note("  ${name(m)}'s Ammunition Sacrament ends") }
+        for (e in enemiesOf(m).filter { within(it, m, 8) }) { addBlood(e, 1, m); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.blood_marker_on", "e" to name(e), "rule" to Names.rule("Oppressive Brilliance"))) }
+    if (m != null && m.sacrament != null && m.sacramentLive) { m.sacrament = null; m.sacramentLive = false; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.s_ammunition_sacrament_ends", "m" to name(m))) }
     active = null; checkTrenchRaid()
     if (m != null) { val e = settleEnd(m); lastEnd = e; activationEnded?.invoke(e) }
 }
@@ -302,8 +305,8 @@ internal fun GameState.hideCheck(a: Action, stood: List<Pos>) {
         if (!h.onTable) { h.hidden = false; continue }
         val own = h in moved || (h.id == active?.id && (a is Action.Move || a is Action.Dash || a is Action.Charge || a is Action.Retreat || a is Action.Shoot))
         val found = moved.firstOrNull { it.side != h.side && apart(it, h) <= 1.5 + Geometry.EPS }
-        if (own) { h.hidden = false; note("  ${name(h)} is no longer hidden") }
-        else if (found != null) { h.hidden = false; note("  ${name(h)} is found: ${name(found)} moved within 1.5\"") }
+        if (own) { h.hidden = false; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_no_longer_hidden", "h" to name(h))) }
+        else if (found != null) { h.hidden = false; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_found_moved_within", "h" to name(h), "found" to name(found))) }
     }
 }
 
@@ -336,7 +339,7 @@ fun GameState.beginPair(m: ModelState, monk: ModelState, rng: Rng?) {
     val team = if ("faithful-followers" in monk.def.abilities) null else fireteamOf(m)
     jointTeam = team
     if (team != null) models.forEach { it.teamHits.clear() }
-    note("${pairRule()}: ${name(monk)} is Activated together with ${name(m)}")
+    note(Tr.t("log.turns.is_activated_together_with", "v" to pairRule(), "monk" to name(monk), "m" to name(m)))
     pairWaiting = m; pairFlags = act
     beginActivation(monk, rng)
     if (team != null && !act.ended) switchPair()      // the model the player Activated acts first
@@ -345,7 +348,7 @@ fun GameState.beginPair(m: ModelState, monk: ModelState, rng: Rng?) {
 fun GameState.switchPair() {
     val w = pairWaiting ?: return; val f = pairFlags ?: return
     pairWaiting = active; pairFlags = act; active = w; act = f
-    note("  ${pairRule()}: switch to ${name(w)}")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.switch_to", "v" to pairRule(), "w" to name(w)))
 }
 /** After one half of a paired Activation ended ([endActivation] ran for it): the other carries on, unless it is gone or its Activation has ended too. */
 fun GameState.resumePair(): Boolean {
@@ -357,8 +360,8 @@ fun GameState.resumePair(): Boolean {
     // FIRETEAM: "if the Activation of either member of the Fireteam ends during a simultaneous Activation, it immediately ends for the other model too". A
     // player who ends one half, or has no ACTIONS left with it, could as well have switched first, so then the other one carries on.
     if (jointTeam != null && lastEnd?.reason !in setOf(EndReason.CHOSEN, EndReason.NO_ACTIONS_LEFT, EndReason.ACTION_LIMIT)) {
-        endAct(EndReason.RULE, "Fireteam"); note("  Fireteam: the Activation of ${name(w)} ends too")
-    } else note("  ${pairRule()}: ${name(w)} carries on with its Activation")
+        endAct(EndReason.RULE, "Fireteam"); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.fireteam_the_activation_of_ends", "w" to name(w)))
+    } else note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.carries_on_with_its_activation", "v" to pairRule(), "w" to name(w)))
     return true
 }
 
@@ -530,13 +533,13 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
     if (a is Action.Dash) act.moveOpen = false
     if (a is Action.Move) act.dashOpen = false
     when (a) {
-        is Action.End -> { if (legalActions().size > 1) act.endChosen = true; act.ended = true; note("  ${name(m)} ends its activation") }
+        is Action.End -> { if (legalActions().size > 1) act.endChosen = true; act.ended = true; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.ends_its_activation", "m" to name(m))) }
         is Action.Move -> {
             val budget = moveBudgetH()
             val plan = movePlanH(m, a.to, budget = budget) ?: GameState.Plan(emptyList(), emptyList())
             val len = a.at?.let { reachAt(m, it, budget) } ?: plan.len
             act.movedOrCharged = true
-            note("${name(m)} moves ${m.pos.x},${m.pos.y} -> ${a.to.x},${a.to.y} (${inch(len / 100.0)}\" of ${inch(budget / 100.0)}\")")
+            note(Tr.t("log.turns.moves_of", "m" to name(m), "v" to m.pos.x, "v2" to m.pos.y, "v3" to a.to.x, "v4" to a.to.y, "v5" to (inch(len / 100.0)), "v6" to (inch(budget / 100.0))))
             if (plan.cells.isNotEmpty()) walk(m, plan.cells, rng)
             if (a.at != null && m.pos == a.to && m.status == Status.ACTIVE) m.at = a.at
             if (multiStep) { act.moveLeft = budget - len; act.moveOpen = act.moveLeft > 0 && !act.ended }
@@ -551,20 +554,20 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
             // Black Serenade (Horn of Luxuria, Lust p.27): a Lust model dashing may spend 1 Sin Marker as if casting a Goetic Spell for +1 DICE.
             if (first && sideHas(m.side, "vetiti-voluptas") && spellBlood(m.side) >= 1 && models.any { it.side == m.side && it.onTable && it.alive && "horn-of-luxuria" in it.def.gear } &&
                 (choosers[m.side]?.castBlackHeart(this, m, bonus + agile(m), true, BLACK_SERENADE_DASH) ?: true) && payBlood(1, m.side, m, "Black Serenade")) {
-                bonus += 1; note("  Black Serenade: ${name(m)} spends a Sin Marker for +1 DICE on the Dash")
+                bonus += 1; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.black_serenade_spends_a_sin", "m" to name(m)))
             }
             // Holy Diesel Engine, Advanced Design (Saint Methodius, p.17): +2 DICE on the Dash for 1 Blood Marker on the Shrine
             if (first && hasKit(m, "holy-diesel-engine") && (choosers[m.side]?.advancedDesign(this, m, bonus + agile(m) + lopingDash(m)) ?: false)) {
-                bonus += 2; addBlood(m, 1); note("  Advanced Design: ${name(m)} takes a Blood Marker for +2 DICE on the Dash (${m.blood})")
+                bonus += 2; addBlood(m, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.advanced_design_takes_a_blood", "m" to name(m), "blood" to m.blood))
             }
             if (!first || riskySuccess(m, rng, bonus + agile(m) + lopingDash(m), "RISKY DASH")) {
                 if (multiStep) { act.dashLeft = budget - len; act.dashOpen = act.dashLeft > 0 }
-                note("${name(m)} dashes ${m.pos.x},${m.pos.y} -> ${a.to.x},${a.to.y} (${inch(len / 100.0)}\" of ${inch(budget / 100.0)}\")")
+                note(Tr.t("log.turns.dashes_of", "m" to name(m), "v" to m.pos.x, "v2" to m.pos.y, "v3" to a.to.x, "v4" to a.to.y, "v5" to (inch(len / 100.0)), "v6" to (inch(budget / 100.0))))
                 if (plan.cells.isNotEmpty()) walk(m, plan.cells, rng, "dash")
                 if (a.at != null && m.pos == a.to && m.status == Status.ACTIVE) m.at = a.at
                 if (act.ended) act.dashOpen = false
             } else {
-                note("${name(m)} fails the Risky roll to Dash: activation over")
+                note(Tr.t("log.turns.fails_the_risky_roll_to", "m" to name(m)))
                 endAct(EndReason.RISKY_FAILED, "RISKY DASH")
             }
         }
@@ -572,9 +575,9 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
         is Action.Retreat -> if (slashDash(m)) {
             act.dashed = true
             if (riskySuccess(m, rng, dashDice(m) + agile(m) + lopingDash(m), "RISKY DASH")) {
-                note("  Slashing Attack: ${name(m)} dashes out of the fight")
+                note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.slashing_attack_dashes_out_of", "m" to name(m)))
                 doRetreat(m, a.to, rng)
-            } else { note("${name(m)} fails the Risky roll to Dash: activation over"); endAct(EndReason.RISKY_FAILED, "RISKY DASH") }
+            } else { note(Tr.t("log.turns.fails_the_risky_roll_to", "m" to name(m))); endAct(EndReason.RISKY_FAILED, "RISKY DASH") }
         } else {
             doRetreat(m, a.to, rng)
             // MOVE-2: a Retreat put down on an exact ¼" point of its cell
@@ -585,12 +588,12 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
             if (a.at != null) doShootPoint(m, a.at, w, rng)
             else if (a.mode == "overcharge" && canOvercharge(m, w)) {
                 // Overcharge: then 1 Blood Marker on the shooter, and its Activation ends
-                note("  ${name(m)} Overcharges the Punt Gun: BLAST 3\" and RELOAD")
+                note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.overcharges_the_blast_and_reload", "m" to name(m), "weapon" to Names.weaponNamed("Punt Gun")))
                 doShoot(m, model(a.targetId), overcharged(w), rng)
-                if (m.alive) { addBlood(m, 1); note("  Overcharge: a Blood Marker on ${name(m)} (${m.blood})") }
-                endAct(EndReason.RULE, "Punt Gun, Overcharge")
+                if (m.alive) { addBlood(m, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.overcharge_a_blood_marker_on", "m" to name(m), "blood" to m.blood)) }
+                endAct(EndReason.RULE, Tr.t("card.turns.overcharge", "weapon" to Names.weaponNamed("Punt Gun")))
             }
-            else if (a.mode == "fullauto" && w.id == "autocannon") { note("  ${name(m)} turns the Autocannon to Full Auto: AUTOMATIC 5, RISKY and RELOAD"); doShoot(m, model(a.targetId), fullAuto(w), rng) }
+            else if (a.mode == "fullauto" && w.id == "autocannon") { note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.turns_the_to_full_auto", "m" to name(m), "weapon" to Names.weaponNamed("Autocannon"))); doShoot(m, model(a.targetId), fullAuto(w), rng) }
             else doShoot(m, model(a.targetId), w, rng, excruciate = a.mode == "excruciate" && canExcruciate(m, w))
         }
         is Action.Fight -> doFight(m, model(a.targetId), data.weapon(a.weaponId), rng)
@@ -600,12 +603,12 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
     if (act.slipTo >= 0) { val t = model(act.slipTo); act.slipTo = -1; if (!over && m.status == Status.ACTIVE && t.alive && t.onTable) slipstream(m, t) }
     if (m.lured != null && (a is Action.Move || a is Action.Retreat || a is Action.Charge)) { m.avoidId = m.lured!!.id; m.lured = null }
     // Inspiring Relic: the bearer does not end its activation after a failed Risky Success Roll
-    if (riskyFailed && !wasEnded && act.ended && m.status == Status.ACTIVE && data.gearOf(m.def).any { "INSPIRING RELIC" in it.tags }) { act.ended = false; act.endReason = null; act.endDetail = null; note("  ${name(m)}'s Inspiring Relic: the activation does not end") }
+    if (riskyFailed && !wasEnded && act.ended && m.status == Status.ACTIVE && data.gearOf(m.def).any { "INSPIRING RELIC" in it.tags }) { act.ended = false; act.endReason = null; act.endDetail = null; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.s_inspiring_relic_the_activation", "m" to name(m))) }
     // Blessed Icon, Talisman (Rulebook Equipment): once a game, after a failed Risky Success Roll, the model's Activation does not end
     if (riskyFailed && !wasEnded && act.ended && act.endReason == EndReason.RISKY_FAILED && m.status == Status.ACTIVE && hasKit(m, "blessed-icon") && "blessed-icon" !in m.usedUp &&
-        choosers[m.side]?.blessedIcon(this, m, act.endDetail ?: "a Risky Success Roll") != false) {
+        choosers[m.side]?.blessedIcon(this, m, act.endDetail ?: Tr.t("card.turns.a_risky_success_roll")) != false) {
         m.usedUp += "blessed-icon"; act.ended = false; act.endReason = null; act.endDetail = null
-        note("  ${name(m)} uses its Blessed Icon (Talisman): the activation does not end")
+        note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.uses_its_talisman_the_activation", "m" to name(m), "rule" to Names.rule("Blessed Icon")))
     }
     if (m.status != Status.ACTIVE) endAct(if (m.status == Status.OUT) EndReason.OUT_OF_ACTION else EndReason.TAKEN_DOWN)       // a model that is Down (or gone) cannot act any more this turn
     allAreBeneathMe(m)
@@ -615,7 +618,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
 private fun GameState.allAreBeneathMe(m: ModelState) {
     if (act.beneath || !m.alive || m.id != active?.id || m.status == Status.OUT || "laurels-of-the-supreme" !in m.def.gear) return
     if (enemiesOf(m).any { it.onTable && board.heightAt(m.pos) - board.heightAt(it.pos) >= 2 && sees(m, it) }) {
-        act.beneath = true; addBlessing(m); note("All are Beneath Me: ${name(m)} looks down on an enemy and gains a Blessing Marker (${m.blessing})")
+        act.beneath = true; addBlessing(m); note(Tr.t("log.turns.all_are_beneath_me_looks", "m" to name(m), "blessing" to m.blessing))
     }
 }
 
@@ -632,16 +635,16 @@ private fun GameState.landingCell(m: ModelState, target: ModelState, avoid: Mode
 internal fun GameState.temporalStrike(m: ModelState, first: ModelState, second: ModelState, rng: Rng) {
     val w = meleeWeapons(m).maxByOrNull { cache.get(attackContext(m, it, first, charged = true)).second.pDownOrWorse } ?: return
     act.fought = true
-    note("  Temporal Assassin: ${name(m)} splits itself through time")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.splits_itself_through_time", "m" to name(m), "rule" to Names.rule("Temporal Assassin")))
     fun strike(t: ModelState) { repeat(cleaveCount(w, m)) { if (!over && t.alive && m.status == Status.ACTIVE && near(m, t)) resolveAttack(m, w, t, rng) } }
-    note("${name(m)} fights ${name(first)} with ${w.name}")
+    note(Tr.t("log.turns.fights_with", "m" to name(m), "first" to name(first), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
     strike(first)
     if (over || !m.alive || !second.alive) return
     val at = landingCell(m, second, null) ?: return
-    note("  ${name(m)} reappears beside ${name(second)} at ${at.x},${at.y}")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.reappears_beside_at", "m" to name(m), "second" to name(second), "atX" to at.x, "atY" to at.y))
     m.pos = at
     emitMotion(Motion.Special(m.id, "Temporal Assassin", second.id, SpecialFx.PORTAL))
-    note("${name(m)} fights ${name(second)} with ${w.name}")
+    note(Tr.t("log.turns.fights_with_2", "m" to name(m), "second" to name(second), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
     strike(second)
 }
 
@@ -662,20 +665,20 @@ internal fun GameState.timeSlip(t: ModelState, blast: Pos? = null, radius: Int =
     // stay in the fight: the cell closest to an enemy, keeping out of reach of the one that just missed
     fun caught(p: Pos) = blast != null && toPoint(t, blast, p) <= radius + Geometry.EPS && seesPoint(t, blast, p)
     val to = cells.filterNot { caught(it) }.ifEmpty { cells }.minByOrNull { p -> (foes.minOfOrNull { cheb(p, it.pos) } ?: 99) * 1.0 + cheb(p, t.pos) * 0.01 } ?: return
-    note("  Time Slip: ${name(t)} slips into the future, now at ${to.x},${to.y}")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.slips_into_the_future_now", "t" to name(t), "toX" to to.x, "toY" to to.y, "rule" to Names.rule("Time Slip")))
     t.pos = to; t.slipped = true
     offTurn(OffTurn.TIME_SLIP) { emitMotion(Motion.Special(t.id, "Time Slip", -1, SpecialFx.PORTAL)) }
 }
 
 internal fun GameState.checkElimination() {
-    for (e in models.filter { !it.alive && it.devoured != null }) release(e, "the Sin Eater was taken Out of Action")
-    for (s in 0..1) if (livingCount(s) == 0) finish(1 - s, "side ${'A' + s} eliminated")
+    for (e in models.filter { !it.alive && it.devoured != null }) release(e, Tr.t("card.turns.the_was_taken_out_of", "model" to Names.modelNamed("Sin Eater")))
+    for (s in 0..1) if (livingCount(s) == 0) finish(1 - s, Tr.t("card.turns.side_eliminated", "v" to ('A' + s)))
 }
 
 private fun GameState.finish(w: Int, reason: String) {
     if (over) return
     over = true; winner = w; endReason = reason
-    note("${tc.engine.play.LogText.GAME} Game over: ${if (w < 0) "draw" else "side ${'A' + w} wins"} ($reason)")
+    note(Tr.t("log.turns.game_over", "v" to tc.engine.play.LogText.GAME, "v2" to (if (w < 0) Tr.t("log.turns.draw") else Tr.t("log.turns.side_wins", "v" to ('A' + w))), "reason" to reason))
 }
 
 // ---------- end of turn ----------
@@ -684,7 +687,7 @@ private val EXTRA_DEEDS = mapOf("Petty Noble" to 1)
 internal fun GameState.deed(side: Int, name: String) {
     if ((name !in scenario.deedVp && !(name in EXTRA_DEEDS && scenario.deedVp.isNotEmpty())) || name in deeds[side]) return
     deeds[side][name] = turn
-    note("  Glorious Deed for side ${'A' + side}: $name")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.glorious_deed_for_side", "v" to ('A' + side), "name" to name))
 }
 
 /**
@@ -704,21 +707,21 @@ fun GameState.endTurn(rng: Rng) {
     if (scenario.morale) { morale(rng); if (over) return }
     if (scenario.vpPerObjectiveEachTurn > 0) for (o in scenario.objectives) {
         val c = objectiveController(o)
-        if (c >= 0) { vp[c] += scenario.vpPerObjectiveEachTurn; note("Side ${'A' + c} holds objective ${o.x},${o.y}: +${scenario.vpPerObjectiveEachTurn} VP") }
+        if (c >= 0) { vp[c] += scenario.vpPerObjectiveEachTurn; note(Tr.t("log.turns.side_holds_objective_vp", "v" to ('A' + c), "oX" to o.x, "oY" to o.y, "vpPerObjectiveEachTurn" to scenario.vpPerObjectiveEachTurn)) }
     }
     if (turn >= maxTurns) endOfGame()
 }
 
 private fun GameState.endOfGame() {
-    for (e in models.filter { it.inside }) { e.inside = false; e.status = Status.OUT; note("${name(e)} is still inside a Sin Eater: taken Out of Action") }
+    for (e in models.filter { it.inside }) { e.inside = false; e.status = Status.OUT; note(Tr.t("log.turns.is_still_inside_a_taken", "e" to name(e), "model" to Names.modelNamed("Sin Eater"))) }
     checkTrenchRaid()
     if (!scenario.usesVp) {
         val a = score(0); val b = score(1)
-        finish(if (a > b) 0 else if (b > a) 1 else -1, "turn limit, ducats taken A=$a B=$b")
+        finish(if (a > b) 0 else if (b > a) 1 else -1, Tr.t("card.turns.turn_limit_ducats_taken_a", "a" to a, "b" to b))
         return
     }
     for (s in 0..1) for (d in deeds[s].keys) vp[s] += scenario.deedVp[d] ?: EXTRA_DEEDS.getValue(d)
-    finish(if (vp[0] > vp[1]) 0 else if (vp[1] > vp[0]) 1 else -1, "turn limit, VP A=${vp[0]} B=${vp[1]}")
+    finish(if (vp[0] > vp[1]) 0 else if (vp[1] > vp[0]) 1 else -1, Tr.t("card.turns.turn_limit_vp_a_b", "v" to vp[0], "v2" to vp[1]))
 }
 
 /** The DICE on a side's Morale Check: a standing LEADER, Brave (Alba), and Philosophy, Poetry and Theology (House of Wisdom) while the Alchemist that has it is neither Down nor Out of Action. */
@@ -744,13 +747,13 @@ private fun GameState.morale(rng: Rng) {
         val mr = SuccessRoll.rollDetailed(dice, rng)
         val pass = SuccessRoll.classify(mr.sum) != RollResult.FAILURE
         emit("MORALE - side ${'A' + s}", null, null, listOf(successStep("MORALE", dice, mr)), if (pass) "PASSED" else "FAILED", if (pass) Tone.GOOD else Tone.BAD)
-        note("Morale check for side ${'A' + s}: ${if (pass) "pass" else "fail"}")
+        note(Tr.t("log.turns.morale_check_for_side", "v" to ('A' + s), "v2" to (if (pass) Tr.t("log.turns.morale_pass") else Tr.t("log.turns.morale_fail"))))
         if (pass) {
             shaken[s] = false
             if (!firstMoralePass) { firstMoralePass = true; deed(s, "Hold Your Ground") }
         }
-        else if (shaken[s]) { fledSide = s; finish(1 - s, "side ${'A' + s} flees"); return }
-        else if (choosers[s]?.soundRetreat(this, s) == true) { finish(1 - s, "side ${'A' + s} sounds the retreat"); return }
+        else if (shaken[s]) { fledSide = s; finish(1 - s, Tr.t("card.turns.side_flees", "v" to ('A' + s))); return }
+        else if (choosers[s]?.soundRetreat(this, s) == true) { finish(1 - s, Tr.t("card.turns.side_sounds_the_retreat", "v" to ('A' + s))); return }
         else shaken[s] = true
     }
 }

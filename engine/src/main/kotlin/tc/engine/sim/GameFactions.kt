@@ -1,5 +1,8 @@
 package tc.engine.sim
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
 import tc.engine.data.Effect
 import tc.engine.dice.InjuryOutcome
 import tc.engine.data.Stat
@@ -29,7 +32,7 @@ internal fun GameState.envyBlocks(m: ModelState, t: ModelState) = saintsWith("ma
 /** Tabot, Virtuous Rewards (Abyssinia, New Antioch p.15): each time a friendly ACTION removes Blood and/or Infection Markers from friends, every friendly model with a Tabot gets a Blessing Marker. */
 internal fun GameState.virtuousRewards(by: ModelState) {
     for (c in models.filter { it.side == by.side && it.onTable && it.alive && data.gearOf(it.def).any { g -> "TABOT" in g.tags } }) {
-        addBlessing(c, 1); note("  Tabot (Virtuous Rewards): ${name(c)} gains a Blessing Marker")
+        addBlessing(c, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.virtuous_rewards_gains_a_blessing", "c" to name(c), "rule" to Names.rule("Tabot")))
     }
 }
 fun GameState.addBlessing(m: ModelState, n: Int = 1): Int { val before = m.blessing; m.blessing += n; return m.blessing - before }
@@ -46,7 +49,7 @@ fun GameState.autoBlessingInjury(t: ModelState, injuryDice: Int): Int = minOf(t.
 internal fun GameState.blessRoll(m: ModelState, dice: Int, risky: Boolean, what: String): Int {
     if (m.blessing <= 0) return dice
     val j = (choosers[m.side]?.spendBlessingOnRoll(this, m, dice, risky, what) ?: autoBlessingRoll(m, dice, risky)).coerceIn(0, m.blessing)
-    if (j > 0) { m.blessing -= j; note("  ${name(m)} spends $j Blessing Marker(s): +$j DICE"); rollNote("Blessing Markers spent", m.def.name, j) }
+    if (j > 0) { m.blessing -= j; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.spends_blessing_marker_s_dice", "m" to name(m), "j" to j, "j" to j)); rollNote(Tr.t("log.factions.blessing_markers_spent"), m.def.name, j) }
     return dice + j
 }
 /** The Weregild Threshold (Golden Seat of Greed) of the current Turn, in ducats. */
@@ -97,7 +100,7 @@ fun GameState.buzzingRisky(m: ModelState) = models.any { it.side != m.side && it
 /** Guidance (Procession of the Blessed Flock, p.44): a Lazarist Communicant that Activated more than 6" from every friendly Lazarist Castigator makes its Success Rolls Risky in that Activation. */
 fun GameState.guidanceRisky(m: ModelState) = guidanceId == m.id && m.id == active?.id
 /** A Success Roll the Lanx made Risky has failed: the activation ends. */
-internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { val why = if (guidanceRisky(m)) "Guidance" else if (dreadHarmony(m) && !(lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) })) "Dread Harmony" else if (buzzingRisky(m) && !(lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) })) "Maddening Buzzing" else "Irresistible Delights"; endAct(EndReason.RISKY_FAILED, why); note("  $why: the failed Success Roll was Risky; ${name(m)}'s activation ends") } }
+internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { val why = if (guidanceRisky(m)) "Guidance" else if (dreadHarmony(m) && !(lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) })) "Dread Harmony" else if (buzzingRisky(m) && !(lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) })) "Maddening Buzzing" else "Irresistible Delights"; endAct(EndReason.RISKY_FAILED, why); note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.the_failed_success_roll_was", "why" to why, "m" to name(m))) } }
 /**
  * Irresistible Delights: when a bearer activates, every other model within 8" without BLACK GRAIL or DEMONIC makes a forced move of 3" straight toward it, nearest first
  * (free strikes as for any forced move). Climbs of more than 1" and drops stop the move; Dangerous ground and Diving Charges are not simulated.
@@ -112,7 +115,7 @@ internal fun GameState.lanxPull(m: ModelState, rng: Rng) {
             if (!forcedStep(t, next, rng)) break
             moved++
         }
-        if (moved > 0) note("  Irresistible Delights: ${name(t)} is drawn $moved\" toward ${name(m)}")
+        if (moved > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.irresistible_delights_is_drawn_toward", "t" to name(t), "moved" to moved, "m" to name(m)))
     }
 }
 internal fun GameState.partedPaths(): List<Pair<ModelState, Set<Pos>>> {
@@ -133,7 +136,7 @@ fun GameState.underAuraOfSin(x: ModelState) = saintsWith("aura-of-sin").any { it
 /** Totemic: a friendly DEMONIC model activating within 1" of another friendly Desecrated Saint gains a Sin Marker. */
 internal fun GameState.totemicSin(m: ModelState) {
     if ("DEMONIC" !in m.def.keywords) return
-    if (saintsWith("totemic").any { it.side == m.side && it.id != m.id && near(it, m) }) { m.sin++; note("Totemic: ${name(m)} gains a Sin Marker (${m.sin})") }
+    if (saintsWith("totemic").any { it.side == m.side && it.id != m.id && near(it, m) }) { m.sin++; note(Tr.t("log.factions.gains_a_sin_marker", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Totemic"))) }
 }
 /** Taedium Operandi: this attacker may still make its once-per-Activation swap (a Sloth warband's active DEMONIC model with room for the Sin Markers). */
 internal fun GameState.taediumOffered(a: ModelState) = a.id == active?.id && !act.taediumDone && "DEMONIC" in a.def.keywords && a.sin < 6 && sideHas(a.side, "taedium-operandi")
@@ -149,14 +152,14 @@ internal fun GameState.taediumSwap(m: ModelState, what: String, dice: Int, alrea
     val gain = minOf(if ("ELITE" in m.def.keywords) 2 else 1, 6 - m.sin)
     if (gain <= 0 || choosers[m.side]?.taediumOperandi(this, m, what, gain, SuccessRoll.passChance(dice).toDouble()) != true) return false
     act.taediumDone = true; m.sin += gain
-    note("  Taedium Operandi: ${name(m)}'s Success Roll for $what is Risky; $gain Sin Marker(s) placed next to it (${m.sin})")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.s_success_roll_for_is", "m" to name(m), "what" to what, "gain" to gain, "sin" to m.sin, "rule" to Names.rule("Taedium Operandi")))
     return true
 }
 /** The outcome of a roll that Taedium Operandi made Risky: a failure ends the Activation, a success counts toward Risk It All. */
 internal fun GameState.taediumOutcome(m: ModelState, swapped: Boolean, ok: Boolean) {
     if (!swapped || m.id != active?.id) return
     if (ok) { if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All") }
-    else { riskyFailed = true; endAct(EndReason.RISKY_FAILED, "Taedium Operandi"); note("  Taedium Operandi: the failed Risky roll ends ${name(m)}'s activation") }
+    else { riskyFailed = true; endAct(EndReason.RISKY_FAILED, Names.rule("Taedium Operandi")); note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.the_failed_risky_roll_ends", "m" to name(m), "rule" to Names.rule("Taedium Operandi"))) }
 }
 /**
  * SIM-2 batch 6: Broken on the Wheel (Anchorite Shrine, Trench Pilgrims p.12; Procession p.26): "At the start of each game, before deployment, you can say
@@ -173,10 +176,10 @@ private val WHEEL_VICTIMS = setOf("trench-pilgrim", "ecclesiastic-prisoner", "le
 fun GameState.aiWheelVictim(options: List<ModelState>): ModelState? = options.filter { it.def.id.endsWith("ecclesiastic-prisoner") }.minByOrNull { cost(it) }
 /** Breaks [victim] on [shrine]'s wheel: the victim leaves the warband (not a casualty) and the Shrine takes the rule's profile ("on-the-wheel"). */
 fun GameState.breakOnWheel(shrine: ModelState, victim: ModelState) {
-    require(victim in wheelVictims(shrine)) { "${victim.def.name} cannot be broken on the wheel" }
+    require(victim in wheelVictims(shrine)) { Tr.t("card.factions.cannot_be_broken_on_the", "v" to victim.def.name) }
     victim.status = Status.OUT; victim.freed = true
     shrine.def = data.model(shrine.def.key + "+on-the-wheel"); shrine.usedUp += "on-the-wheel"
-    note("Broken on the Wheel: ${name(victim)} is broken on ${name(shrine)}'s wheel (it leaves the warband)")
+    note(Tr.t("log.factions.is_broken_on_s_wheel", "victim" to name(victim), "shrine" to name(shrine), "rule" to Names.rule("Broken on the Wheel")))
 }
 /** While the victim lives the Shrine treats Down as a Minor Hit; its first Out of Action is No Effect and ends the rule (Armour -3, NEGATE SHRAPNEL, TOUGH again). */
 internal fun GameState.onTheWheel(t: ModelState, outcome: InjuryOutcome): InjuryOutcome {
@@ -185,10 +188,10 @@ internal fun GameState.onTheWheel(t: ModelState, outcome: InjuryOutcome): Injury
         InjuryOutcome.OUT_OF_ACTION -> {
             t.usedUp -= "on-the-wheel"; t.blood = 0
             t.def = data.model(t.def.key.split('+').filter { it != "on-the-wheel" }.joinToString("+"))
-            note("  Broken on the Wheel: the victim dies instead of ${name(t)} (No Effect); its Blood Markers are removed and it has Armour -3, NEGATE SHRAPNEL and TOUGH again")
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.the_victim_dies_instead_of", "t" to name(t), "rule" to Names.rule("Broken on the Wheel")))
             InjuryOutcome.NO_EFFECT
         }
-        InjuryOutcome.DOWN -> { note("  Broken on the Wheel: ${name(t)} treats Down as a Minor Hit"); InjuryOutcome.MINOR_HIT }
+        InjuryOutcome.DOWN -> { note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.treats_down_as_a_minor", "t" to name(t), "rule" to Names.rule("Broken on the Wheel"))); InjuryOutcome.MINOR_HIT }
         else -> outcome
     }
 }
@@ -199,14 +202,14 @@ internal fun GameState.onTheWheel(t: ModelState, outcome: InjuryOutcome): Injury
  */
 internal fun GameState.mementoMori(t: ModelState): Boolean {
     if ("memento-mori" !in t.def.abilities || "memento-mori" in t.usedUp) return false
-    t.usedUp += "memento-mori"; note("  Memento Mori: ${name(t)}'s first Out of Action counts as No Effect")
+    t.usedUp += "memento-mori"; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.s_first_out_of_action", "t" to name(t), "rule" to Names.rule("Memento Mori")))
     return true
 }
 /** Iscariot's Rope, Unsummon: the model takes itself Out of Action (as with any non-attack Out of Action, a scenario that scores them gives the opponent the points). The Trauma Step is a campaign matter. */
 internal fun GameState.unsummon(m: ModelState) {
     m.usedUp += "iscariots-rope"
     m.status = Status.OUT
-    note("${name(m)} unsummons itself with Iscariot's Rope: Out of Action")
+    note(Tr.t("log.factions.unsummons_itself_with_out_of", "m" to name(m), "rule" to Names.rule("Iscariot's Rope")))
     if (scenario.vpPerTenDucatsTaken) vp[1 - m.side] += (cost(m) + 9) / 10
     if (m.id == active?.id) endAct(EndReason.OUT_OF_ACTION)
     checkElimination()
@@ -246,16 +249,16 @@ fun GameState.crushing(m: ModelState) = "blessed-millstone" in m.def.gear && "mi
 internal fun GameState.darkBlessing(t: ModelState) {
     if ("dark-blessing" !in t.def.abilities) return
     val to = models.filter { it.side == t.side && it.alive && it.onTable && "ELITE" in it.def.keywords && "HERETIC" in it.def.keywords }.minByOrNull { apart(it, t) } ?: return
-    addBlessing(to); note("  Dark Blessing: ${name(to)} gains a Blessing Marker (${to.blessing})")
+    addBlessing(to); note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.gains_a_blessing_marker", "to" to name(to), "blessing" to to.blessing, "rule" to Names.rule("Dark Blessing")))
 }
 
 internal fun GameState.procesionKill(a: ModelState, t: ModelState) {
-    if (crushing(a)) { a.usedUp += "millstone-freed"; note("  Weighted with Sin: ${name(a)} casts off the Blessed Millstone (+1\" Movement from now on)") }
+    if (crushing(a)) { a.usedUp += "millstone-freed"; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.weighted_with_sin_casts_off", "a" to name(a), "rule" to Names.rule("Blessed Millstone"))) }
     if ("knightly-code" !in a.def.abilities || !a.alive) return
-    if ("ELITE" in t.def.keywords) { addBlessing(a); note("  Knightly Code: an ELITE foe falls; ${name(a)} gains a Blessing Marker (${a.blessing})"); return }
+    if ("ELITE" in t.def.keywords) { addBlessing(a); note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.an_elite_foe_falls_gains", "a" to name(a), "blessing" to a.blessing, "rule" to Names.rule("Knightly Code"))); return }
     val f = (models.filter { it.side == a.side && it.alive && it.onTable && it.blood > 0 && (it.id == a.id || within(it, a, 3)) && !presenceBlocks(it) }).maxByOrNull { it.blood } ?: return
     // Procession p.41 says "1 BLOOD MARKER": never an Infection Marker (Black Grail p.6, SIM-19)
-    f.blood--; note("  Knightly Code: 1 Blood Marker comes off ${name(f)} (${f.blood})")
+    f.blood--; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.blood_marker_comes_off", "f" to name(f), "blood" to f.blood, "rule" to Names.rule("Knightly Code")))
 }
 
 /**
@@ -269,7 +272,7 @@ internal fun GameState.favourOfTheLord() {
         if (options.isEmpty()) continue
         val pick = choosers[side]?.favourOfTheLord(this, side, options) ?: autoFavour(options)
         if (pick == null || pick !in options) continue
-        addBlessing(pick); note("Favour of the Lord: a Blessing Marker for ${name(pick)} (${pick.blessing})")
+        addBlessing(pick); note(Tr.t("log.factions.favour_of_the_lord_a", "pick" to name(pick), "blessing" to pick.blessing))
     }
 }
 fun GameState.autoFavour(options: List<ModelState>): ModelState? =
@@ -281,7 +284,7 @@ internal fun GameState.pettyNobleSin() {
         val fewest = ks.minOf { it.sin }
         val tied = ks.filter { it.sin == fewest }
         val pick = (if (tied.size == 1) tied[0] else choosers[side]?.pettyNoble(this, side, tied))?.takeIf { it in tied } ?: tied.first()
-        if (pick.sin < 6) { pick.sin++; note("Petty Noble: ${name(pick)} gains a Sin Marker (${pick.sin})") }
+        if (pick.sin < 6) { pick.sin++; note(Tr.t("log.factions.gains_a_sin_marker_2", "pick" to name(pick), "sin" to pick.sin, "rule" to Names.rule("Petty Noble"))) }
     }
     pettyNobleCheck()
 }
@@ -293,16 +296,16 @@ fun GameState.mercurialOptions(t: ModelState): List<Mercurial> {
             if (out.none { it.label == "${tw.name}: $kw" }) out += Mercurial("${tw.name}: $kw", tags, effects)
         }
         for (tag in tw.tags) when (tag) {
-            "CRITICAL" -> add("Critical", listOf("CRITICAL"), tw.effects.filter { it.stat == tc.engine.data.Stat.CRIT_BONUS })
+            "CRITICAL" -> add(Tr.t("card.factions.critical"), listOf("CRITICAL"), tw.effects.filter { it.stat == tc.engine.data.Stat.CRIT_BONUS })
             "FIRE", "SHRAPNEL" -> add(tag.lowercase().replaceFirstChar { it.uppercase() }, listOf(tag), emptyList())
         }
         for (e in tw.effects.filter { it.conditions.isEmpty() && it.scope != tc.engine.data.Scope.DEFENDING }) when (e.stat) {
-            tc.engine.data.Stat.INJ_MOD -> add("+${e.amount} Injury Modifier", emptyList(), listOf(e))
-            tc.engine.data.Stat.INJ_DICE -> add("+${e.amount} Injury Dice", emptyList(), listOf(e))
-            tc.engine.data.Stat.IGNORE_ARMOUR -> add("Ignore Armour", emptyList(), listOf(e))
-            tc.engine.data.Stat.DEADLY -> add("Deadly", emptyList(), listOf(e))
-            tc.engine.data.Stat.AGONISING -> add("Agonising Injuries", emptyList(), listOf(e))
-            tc.engine.data.Stat.HIT_DICE -> if (e.amount > 0) add("+${e.amount} Dice", emptyList(), listOf(e))
+            tc.engine.data.Stat.INJ_MOD -> add(Tr.t("card.factions.injury_modifier", "amount" to e.amount), emptyList(), listOf(e))
+            tc.engine.data.Stat.INJ_DICE -> add(Tr.t("card.factions.injury_dice", "amount" to e.amount), emptyList(), listOf(e))
+            tc.engine.data.Stat.IGNORE_ARMOUR -> add(Tr.t("card.factions.ignore_armour"), emptyList(), listOf(e))
+            tc.engine.data.Stat.DEADLY -> add(Tr.t("card.factions.deadly"), emptyList(), listOf(e))
+            tc.engine.data.Stat.AGONISING -> add(Tr.t("card.factions.agonising_injuries"), emptyList(), listOf(e))
+            tc.engine.data.Stat.HIT_DICE -> if (e.amount > 0) add(Tr.t("card.factions.dice", "amount" to e.amount), emptyList(), listOf(e))
             else -> {}
         }
     }
@@ -342,7 +345,7 @@ fun GameState.setUpPainEngine(carrier: ModelState, torture: Boolean): Altar {
     val victim = if (torture) models.filter { it.side == carrier.side && it.alive && it.def.id.startsWith("wretched") && !it.inside }.minByOrNull { cost(it) } else null
     if (victim != null) {
         victim.status = Status.OUT; victim.freed = true; al.victim = victim
-        note("Pain Engine: ${name(carrier)}'s player tortures ${name(victim)} on the Altar of Torment (it leaves the warband)")
+        note(Tr.t("log.factions.pain_engine_s_player_tortures", "carrier" to name(carrier), "victim" to name(victim), "rule" to Names.rule("Altar of Torment")))
     }
     return al
 }
@@ -355,9 +358,9 @@ fun GameState.altarAnchors(side: Int): Set<Pos> {
 fun GameState.aiAltarAnchor(al: Altar): Pos? = altarAnchors(al.owner).minByOrNull { cheb(it, al.carrier.pos) * 100 + it.x + it.y }
 /** Sets the Altar on the table: its cells become impassable. */
 fun GameState.placeAltar(al: Altar, anchor: Pos) {
-    require(anchor in altarAnchors(al.owner)) { "$anchor is not a legal place for the Altar of Torment" }
+    require(anchor in altarAnchors(al.owner)) { Tr.t("card.factions.is_not_a_legal_place", "anchor" to anchor, "rule" to Names.rule("Altar of Torment")) }
     al.cells = altarCells(anchor); board = board.withPieces(al.cells)
-    note("Side ${'A' + al.owner} sets up its Altar of Torment at ${anchor.x},${anchor.y}")
+    note(Tr.t("log.factions.side_sets_up_its_at", "v" to ('A' + al.owner), "anchorX" to anchor.x, "anchorY" to anchor.y, "rule" to Names.rule("Altar of Torment")))
 }
 /** The AI's use of a set-up that no player is asked about (a game that is not deployed by hand): Pain Engine on every Altar, each set near its carrier. */
 fun GameState.autoAltars() {
@@ -401,7 +404,7 @@ internal fun GameState.payBlood(cost0: Int, side: Int, caster: ModelState? = nul
     var cost = cost0
     for (al in altars.filter { it.owner == side && it.sin > 0 }) {
         val take = minOf(al.sin, cost); al.sin -= take; al.spent += take; cost -= take
-        note("  $what: $take Sin Marker${if (take == 1) "" else "s"} from the Altar of Torment")
+        note(tc.engine.play.LogText.DETAIL + Tr.n("log.factions.sin_marker_from_the", take, "what" to what, "rule" to Names.rule("Altar of Torment")))
         if (cost == 0) return true
     }
     val total = pool.sumOf { spellUnits(it, side) }
@@ -430,7 +433,7 @@ fun GameState.placeMarkers(t: ModelState, n: Int, by: ModelState?, infection: Bo
 /** INFECTION MARKERS (Black Grail compendium p.6): placed like Blood Markers, up to 6. Rules that stop Blood Markers do not stop them. */
 fun GameState.addInfection(t: ModelState, n: Int) {
     if (n <= 0) return
-    t.infection = minOf(6, t.infection + n); note("  ${name(t)} gains $n Infection Marker(s) (${t.infection})")
+    t.infection = minOf(6, t.infection + n); note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.gains_infection_marker_s", "t" to name(t), "n" to n, "infection" to t.infection))
 }
 
 /** Which markers a removal rule may take (SIM-19). */
@@ -448,9 +451,9 @@ data class MarkersRemoved(val blood: Int, val infection: Int, val locked: Boolea
     val total get() = blood + infection
     /** "-2 Blood Markers, -1 Infection Marker", or "no markers". */
     fun describe(): String = listOfNotNull(
-        blood.takeIf { it > 0 }?.let { "-$it Blood Marker${if (it > 1) "s" else ""}" },
-        infection.takeIf { it > 0 }?.let { "-$it Infection Marker${if (it > 1) "s" else ""}" },
-    ).joinToString(", ").ifEmpty { "no markers" }
+        blood.takeIf { it > 0 }?.let { Tr.n("card.factions.blood_marker", it) },
+        infection.takeIf { it > 0 }?.let { Tr.n("card.factions.infection_marker", it) },
+    ).joinToString(", ").ifEmpty { Tr.t("card.factions.no_markers") }
 }
 
 /** True when a removal of `kinds` could take at least one marker off `t` (offers; a lock is reported when the ACTION resolves). */
@@ -482,25 +485,25 @@ fun GameState.removeMarkers(t: ModelState, n: Int, kinds: MarkerKinds, infection
 
 fun GameState.addBlood(t: ModelState, n0: Int, by: ModelState? = null) {
     // Berserker (Éire Rangers): Blood Markers are never placed on the model under any circumstances.
-    if ("berserker" in t.def.abilities) { if (n0 > 0) note("  Berserker: no Blood Markers are placed on ${name(t)}"); return }
+    if ("berserker" in t.def.abilities) { if (n0 > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.no_blood_markers_are_placed", "t" to name(t), "rule" to Names.rule("Berserker"))); return }
     // Wrath of God (Procession p.11): BLOOD MARKERS are never placed next to the model
-    if ("wrath-of-god" in t.def.abilities) { if (n0 > 0) note("  Wrath of God: no Blood Markers are placed on ${name(t)}"); return }
+    if ("wrath-of-god" in t.def.abilities) { if (n0 > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.no_blood_markers_are_placed", "t" to name(t), "rule" to Names.rule("Wrath of God"))); return }
     var n = n0
     // Sacrificial Lamb, Warded by Blood (Cavalcade; always used, decided 2026-12-13): the first Blood Marker placed on the model is ignored
-    if (n > 0 && hasKit(t, "sacrificial-lamb") && "warded-by-blood" !in t.usedUp) { t.usedUp += "warded-by-blood"; n--; note("  Warded by Blood: the first Blood Marker on ${name(t)} is ignored") }
+    if (n > 0 && hasKit(t, "sacrificial-lamb") && "warded-by-blood" !in t.usedUp) { t.usedUp += "warded-by-blood"; n--; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.warded_by_blood_the_first", "t" to name(t))) }
     // Vetiti Voluptas (Lust, p.25): an ACTION that would put 2 or more Blood Markers on another friendly model puts 1 there and a Sin Marker on the model taking it.
     if (n >= 2 && by != null && by.side == t.side && by.id != t.id && by.id == active?.id && sideHas(by.side, "vetiti-voluptas")) {
-        n = 1; by.sin++; note("  Vetiti Voluptas: only 1 Blood Marker on ${name(t)}; ${name(by)} gains a Sin Marker (${by.sin})")
+        n = 1; by.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.only_blood_marker_on_gains", "t" to name(t), "by" to name(by), "sin" to by.sin, "rule" to Names.rule("Vetiti Voluptas")))
     }
     repeat(n) {
         val demonicHit = by != null && by.side != t.side && "DEMONIC" in by.def.keywords && courtSide(by.side)
         if (demonicHit && !mortalSufferingOff[by!!.side] && choosers[by.side]?.mortalSuffering(this, by, t, "Mortal Suffering") != false) {
-            by.sin++; note("  Mortal Suffering: ${name(by)} gains a Sin Marker (${by.sin}) instead of placing a Blood Marker on ${name(t)}")
+            by.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.mortal_suffering_gains_a_sin", "by" to name(by), "sin" to by.sin, "t" to name(t)))
         } else if (demonicHit && sideHas(by!!.side, "avaritian-audit") && by.id == active?.id && (ducatValue(t) ?: 0) >= thresholdFor(t) && ducatValue(t) != null &&
             choosers[by.side]?.mortalSuffering(this, by, t, "Avaritian Audit") != false) {
-            by.sin++; note("  Avaritian Audit: ${name(t)} is worth ${ducatValue(t)} (Threshold ${thresholdFor(t)}): ${name(by)} gains a Sin Marker (${by.sin})")
+            by.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.is_worth_threshold_gains_a", "t" to name(t), "v" to ducatValue(t), "v2" to thresholdFor(t), "by" to name(by), "sin" to by.sin, "rule" to Names.rule("Avaritian Audit")))
         } else if ("DEMONIC" in t.def.keywords && t.sin > 0 && courtSide(t.side) && choosers[1 - t.side]?.perversion(this, t, by) != false) {
-            t.sin--; note("  Perversion of God's Laws: ${name(t)} loses a Sin Marker instead of a Blood Marker (${t.sin})")
+            t.sin--; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.perversion_of_god_s_laws", "t" to name(t), "sin" to t.sin))
         } else t.blood = minOf(6, t.blood + 1)
     }
 }

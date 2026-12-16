@@ -1,5 +1,8 @@
 package tc.engine.sim
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
 import tc.engine.data.Effect
 import tc.engine.data.GameData
 import tc.engine.data.ModelDef
@@ -311,7 +314,7 @@ interface BloodChooser {
 /** SIM-12: a question a rule asks a player, with a few answers to pick from; [suggested] is what the AI does. */
 data class ChoiceCard(val title: String, val text: String, val options: List<String>, val suggested: Int)
 /** SIM-12: a rule asks where something goes: one of [options], or [stay] (null: there is no declining). [m] is the model it is about. */
-data class CellCard(val m: ModelState, val title: String, val text: String, val options: List<Pos>, val suggested: Pos, val stay: Pos? = null, val stayText: String = "Leave it")
+data class CellCard(val m: ModelState, val title: String, val text: String, val options: List<Pos>, val suggested: Pos, val stay: Pos? = null, val stayText: String = Tr.t("game.leave_it"))
 
 /** Caches resolved dice for each attack situation; shared across games (thread-safe). */
 class OddsCache(val data: GameData) {
@@ -577,7 +580,7 @@ class GameState(
     }
 
     /** A distance for logs and the screen: inches with one decimal ("4.5", "12"). */
-    fun inch(d: Double): String = (Math.round(d * 10) / 10.0).let { if (it == Math.floor(it)) it.toLong().toString() else it.toString() }
+    fun inch(d: Double): String = (Math.round(d * 10) / 10.0).let { if (it == Math.floor(it)) it.toLong().toString() else Tr.num(it) }
     /**
      * Base contact (Rulebook p.15): `m` can stand on cell `c` with its base touching `e`, to the quarter inch the stand spots allow ([CONTACT]).
      * A charge moves into base contact (Rulebook p.18) and succeeds if it ends within 1" ([touch]).
@@ -807,13 +810,13 @@ class GameState(
         steps.forEachIndexed { i, s ->
             val lines = ArrayList<tc.engine.rules.ExplainLine>()
             val faces = s.dice.indices.joinToString(", ") { k -> if (s.kept.getOrElse(k) { true }) "${s.dice[k]}" else "(${s.dice[k]})" }
-            lines += tc.engine.rules.ExplainLine("Rolled $faces" + (if (s.dice.size > 2) " (dice in brackets are dropped)" else "") + (if (s.flatMod != 0) ", ${if (s.flatMod > 0) "+" else ""}${s.flatMod} modifier" else "") + ": total ${s.total}")
+            lines += tc.engine.rules.ExplainLine(Tr.t("game.rolled", "faces" to faces) + (if (s.dice.size > 2) " " + Tr.t("game.dice_in_brackets_are_dropped") else "") + (if (s.flatMod != 0) Tr.t("game.modifier", "v" to (if (s.flatMod > 0) "+" else ""), "flatMod" to s.flatMod) else "") + Tr.t("game.total", "total" to s.total))
             if (i == 0) lines += notes
             val injury = s.label == "INJURY" || s.label == "BLOODBATH"
-            val chance = if (injury) "" else " (${tc.engine.rules.Explain.pct(SuccessRoll.passChance(s.netDice).toDouble())} to pass before rolling)"
-            sections += tc.engine.rules.ExplainSection("${s.label.lowercase().replaceFirstChar { it.uppercase() }} roll", lines, "${s.verdict}$chance", pool = tc.engine.rules.DicePool(2, s.netDice))
+            val chance = if (injury) "" else " " + Tr.t("game.to_pass_before_rolling", "v" to tc.engine.rules.Explain.pct(SuccessRoll.passChance(s.netDice).toDouble()))
+            sections += tc.engine.rules.ExplainSection(Tr.t("game.roll", "v" to (s.label.lowercase().replaceFirstChar { it.uppercase() })), lines, "${s.verdict}$chance", pool = tc.engine.rules.DicePool(2, s.netDice))
         }
-        if (steps.isEmpty()) sections += tc.engine.rules.ExplainSection("Result", notes.ifEmpty { listOf(tc.engine.rules.ExplainLine(outcome)) }, outcome)
+        if (steps.isEmpty()) sections += tc.engine.rules.ExplainSection(Tr.t("game.result"), notes.ifEmpty { listOf(tc.engine.rules.ExplainLine(outcome)) }, outcome)
         base?.invoke()?.let { b -> sections += b.sections.map { it.copy(title = "${b.title}: ${it.title}") } }
         return tc.engine.rules.Explanation(title, outcome, sections)
     }

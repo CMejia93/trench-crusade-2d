@@ -26,3 +26,4 @@ SimTest 3
 SkirmisherTest 3
 TemplateSynergyCTest 2
 TemplateSynergyDTest 1
+EngineEsSmokeTest 1

@@ -1,5 +1,9 @@
 package tc.engine.sim
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
+import tc.engine.i18n.label
 import tc.engine.dice.Injury
 import tc.engine.dice.InjuryOutcome
 import tc.engine.dice.Rng
@@ -39,17 +43,17 @@ private fun GameState.bloodOnTest(m: ModelState, dice: Int, what: String): Int {
     val j = (if (sideHas(1 - m.side, "overindulgence")) minOf(cap, m.markers) else choosers[1 - m.side]?.spendOnTest(this, m, dice, what) ?: 0).coerceIn(0, minOf(cap, m.markers))
     if (j <= 0) return dice
     m.spendMarkers(j)
-    note("  The opponent spends $j of ${name(m)}'s Blood Markers: -$j DICE on $what")
-    rollNote("Blood Markers spent by the opponent", m.def.name, -j)
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.the_opponent_spends_of_s", "j" to j, "m" to name(m), "j" to j, "what" to what))
+    rollNote(Tr.t("log.rolls.blood_markers_spent_by_the"), m.def.name, -j)
     return dice - j
 }
 
 /** Dice for a Success Roll of `m` that is not an attack: the opponent's Blood Marker window, then `m`'s own Black Heart. */
 internal fun GameState.testDice(m: ModelState, dice0: Int, risky: Boolean, what: String): Int {
     val pen = lustfulPenalty(m)
-    if (pen != 0) { note("  Lustful: ${name(m)} takes -1 DICE on $what"); rollNote("Lustful (Yoke Fiend outnumbering its foes)", m.def.name, pen) }
+    if (pen != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to what, "rule" to Names.rule("Lustful"))); rollNote(Tr.t("log.rolls.outnumbering_its_foes", "model" to Names.modelNamed("Yoke Fiend"), "rule2" to Names.rule("Lustful")), m.def.name, pen) }
     val leech = leechPenalty(m)
-    if (leech != 0) { note("  Leeching Presence: ${name(m)} takes -1 DICE on $what"); rollNote("Leeching Presence (the Saint touches the same terrain piece)", m.def.name, leech) }
+    if (leech != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to what, "rule" to Names.rule("Leeching Presence"))); rollNote(Tr.t("log.rolls.the_saint_touches_the_same", "rule" to Names.rule("Leeching Presence")), m.def.name, leech) }
     val dice = dice0 + pen + leech
     val d = bloodOnTest(m, dice, what)
     return if (m.id == active?.id) blackHeart(m, d, risky, what) else d
@@ -58,7 +62,7 @@ internal fun GameState.testDice(m: ModelState, dice0: Int, risky: Boolean, what:
 /** Casts Black Heart for `m` before a Success Roll if its side wants to and can pay: +1 DICE. Returns the dice to roll. */
 internal fun GameState.blackHeart(m: ModelState, dice: Int, risky: Boolean, what: String): Int {
     if (!wantsBlackHeart(m, dice, risky, what) || !payBlood(1, m.side, m, "Black Heart")) return dice
-    m.spellsCast += "black-heart"; note("  ${name(m)} casts Black Heart: +1 DICE"); rollNote("Black Heart (1 Sin Marker paid)", m.def.name, 1)
+    m.spellsCast += "black-heart"; note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.casts_dice", "m" to name(m), "rule" to Names.rule("Black Heart"))); rollNote(Tr.t("log.rolls.sin_marker_paid", "rule" to Names.rule("Black Heart")), m.def.name, 1)
     emitMotion(Motion.Special(m.id, "Black Heart", -1, FxStyle.spell("black-heart", true), spell = "black-heart"))
     return dice + 1
 }
@@ -91,14 +95,14 @@ internal fun GameState.eyeOfGod(m: ModelState, what: String, dice: Int, first: t
     if ("eye-of-god" !in m.def.abilities || !m.alive || SuccessRoll.classify(first.sum) != RollResult.FAILURE) return first
     val n = SuccessRoll.BASE + Math.abs(dice)
     val one = ((1 - Math.pow(5.0 / 6, n.toDouble())) * 100).toInt()
-    val card = ChoiceCard("Eye of God", "$what failed (${first.dice.joinToString(" ")}). Re-roll all $n dice? If any of them shows a 1 ($one%), the roll fails, the Observer is taken Down and its Activation ends.",
-        listOf("Re-roll", "Keep the failure"), if (risky || n == 2 || (n == 3 && dice > 0)) 0 else 1)
+    val card = ChoiceCard(Names.rule("Eye of God"), Tr.t("card.rolls.failed_re_roll_all_dice", "what" to what, "v" to (first.dice.joinToString(" ")), "n" to n, "one" to one, "model" to Names.modelNamed("Observer")),
+        listOf(Tr.t("card.rolls.re_roll"), Tr.t("card.rolls.keep_the_failure")), if (risky || n == 2 || (n == 3 && dice > 0)) 0 else 1)
     if ((choosers[m.side]?.choose(this, card) ?: card.suggested) != 0) return first
     val again = SuccessRoll.rollDetailed(dice, rng)
-    note("  Eye of God: ${name(m)} re-rolls ${first.dice.joinToString(" ")} and gets ${again.dice.joinToString(" ")}")
-    rollNote("Eye of God: re-rolled a ${first.sum}", m.def.name, null)
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.re_rolls_and_gets", "m" to name(m), "v" to (first.dice.joinToString(" ")), "v2" to (again.dice.joinToString(" ")), "rule" to Names.rule("Eye of God")))
+    rollNote(Tr.t("log.rolls.re_rolled_a", "sum" to first.sum, "rule" to Names.rule("Eye of God")), m.def.name, null)
     if (again.dice.none { it == 1 }) return again
-    note("  a 1: the roll fails and ${name(m)} is taken Down")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.a_the_roll_fails_and", "m" to name(m)))
     if (m.status == Status.ACTIVE) placeDown(m)
     if (m.id == active?.id) endAct(EndReason.TAKEN_DOWN)
     return tc.engine.dice.Pool.Rolled(again.dice, again.kept, again.sum.coerceIn(3, 6))
@@ -119,14 +123,14 @@ fun GameState.elementalGuard(t: ModelState, fire: Boolean, gas: Boolean): List<P
 /** The Injury Roll of DANGEROUS TERRAIN at [c]; on an Elemental Obstacle of GAS or SHRAPNEL (Chemistry & Alchemy) the Keyword adds its Blood Marker, as FIRE does. */
 internal fun GameState.terrainInjury(t: ModelState, c: Pos, rng: Rng) {
     val kw = board.elements[c]
-    applyHazardInjury(t, 0, rng, "is injured", fire = board.ablaze(c))
-    if (kw != null && kw != "FIRE" && t.alive && !negates(t, kw)) { addBlood(t, 1); note("  $kw: +1 Blood Marker on ${name(t)}") }
+    applyHazardInjury(t, 0, rng, Tr.t("card.rolls.is_injured"), fire = board.ablaze(c))
+    if (kw != null && kw != "FIRE" && t.alive && !negates(t, kw)) { addBlood(t, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.blood_marker_on", "kw" to kw, "t" to name(t))) }
 }
 
 /** Applies an Injury Table result that did not come from an attack (falls, Dangerous terrain). */
 internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, why: String, armour: Boolean = true, fire: Boolean = false, sumAll: Int = 0) {
     // DANGEROUS TERRAIN (FIRE) (Undo Creation, Wrath): the Injury Roll carries the FIRE Keyword, so an Alchemist's Protection From Harm takes away a die.
-    val dice = dice0 + elementalGuard(t, fire, false).sumOf { (label, d) -> note("  ${name(t)}'s $label: $d INJURY DICE"); d }
+    val dice = dice0 + elementalGuard(t, fire, false).sumOf { (label, d) -> note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_injury_dice", "t" to name(t), "label" to label, "d" to d)); d }
     val hmod = if (armour) -minOf(3, Resolver.armourOf(data, t.def.key)) else 0
     // Seek Martyrdom (Trench Pilgrims): "rolling 4D6 and adding all 4 dice together"
     val hr = if (sumAll > 0) tc.engine.dice.Pool.rollDetailed(sumAll, sumAll, tc.engine.dice.Keep.ALL, rng) else Injury.rollDetailed(dice, false, rng)
@@ -138,7 +142,7 @@ internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, wh
     if (outcome == InjuryOutcome.OUT_OF_ACTION && mementoMori(t)) outcome = InjuryOutcome.NO_EFFECT
     if (outcome == InjuryOutcome.OUT_OF_ACTION && Resolver.hasTough(data, t.def.key) && !t.toughUsed) {
         t.toughUsed = true; outcome = InjuryOutcome.DOWN
-        note("  ${name(t)}'s TOUGH turns Out of Action into Down")
+        note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_tough_turns_out_of", "t" to name(t)))
     }
     when (outcome) {
         InjuryOutcome.NO_EFFECT -> {}
@@ -149,11 +153,11 @@ internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, wh
             if (scenario.vpPerTenDucatsTaken) vp[1 - t.side] += (cost(t) + 9) / 10
         }
     }
-    note("  ${name(t)} $why: ${outcome.name.lowercase().replace('_', ' ')}")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.outcome_line", "t" to name(t), "why" to why, "outcome" to outcome.label()))
     // FIRE: one more Blood Marker even on No Effect, but not for DEMONIC models or models with NEGATE FIRE.
     if (fire && outcome != InjuryOutcome.OUT_OF_ACTION && "DEMONIC" !in t.def.keywords && !negatesFire(t)) {
         val before = t.blood; addBlood(t, 1)
-        if (t.blood > before) note("  FIRE: +1 Blood Marker on ${name(t)}")
+        if (t.blood > before) note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.fire_blood_marker_on", "t" to name(t)))
     }
     if (t.id == active?.id && t.status != Status.ACTIVE) endAct(if (t.status == Status.OUT) EndReason.OUT_OF_ACTION else EndReason.TAKEN_DOWN)
     if (outcome == InjuryOutcome.OUT_OF_ACTION) checkElimination()

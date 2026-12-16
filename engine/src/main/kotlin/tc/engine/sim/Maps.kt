@@ -1,5 +1,7 @@
 package tc.engine.sim
 
+import tc.engine.i18n.Tr
+
 /** A piece placed on the left half of the table; its half-turn twin lands on the right half, so neither side has the better ground. */
 class Placement(
     val piece: Piece, val x: Int, val y: Int, val central: Boolean = false,
@@ -18,13 +20,13 @@ class Placement(
  * (the three outer columns), which the pieces never touch.
  */
 class MapLayout(
-    val id: String, val name: String, val w: Int, val h: Int, val placements: List<Placement>, val blurb: String = "",
+    val id: String, val name: String, val w: Int, val h: Int, val placements: List<Placement>, blurb: String = "",
     /** The raised levels the table has (2 or 3 of them, the first at 3" or more): flat ground at these heights, besides the ground level at 0". */
     val levels: List<Int> = emptyList(),
     /** The scene the table shows, in a line. */
-    val scene: String = "",
+    scene: String = "",
     /** Why the pieces sit where they do: what each part of the table is for in play. */
-    val logic: String = "",
+    logic: String = "",
     /** The ids of the scenarios (game modes) the table is built to serve best. */
     val madeFor: Set<String> = emptySet(),
     /** True for a prebuilt tournament layout; false when the terrain is set up live, alternating, in the order of [Maps.setupPlan]. */
@@ -34,7 +36,14 @@ class MapLayout(
     val seed: Long? = null,
     /** Objective markers of a table whose objectives are bare points (the legacy tables); tables with objective pieces carry them in their features. */
     val objectives: List<Pos> = emptyList(),
-)
+) {
+    /** The texts of a table of the collection are catalog keys (APP-64): the player reads them in the language in use; a generated or loaded table holds its own text. */
+    internal val blurbRaw = blurb; internal val sceneRaw = scene; internal val logicRaw = logic
+    private fun read(raw: String) = if (raw.startsWith("map.")) Tr.t(raw) else raw
+    val blurb: String get() = read(blurbRaw)
+    val scene: String get() = read(sceneRaw)
+    val logic: String get() = read(logicRaw)
+}
 
 object Maps {
     /** 37" of table between the deployment zones, plus 3" of zone on each side. */
@@ -70,9 +79,9 @@ object Maps {
             P(TerrainPieces.rocks(), 19, 10),
             P(TerrainPieces.barrels(), 19, 28),
         ),
-        "Shell craters, wire, cover and sight-blocking obstacles, a 3\" rise and a 6\" rock shelf around five objectives.", levels = listOf(3, 6),
-        scene = "The churned strip between two trench lines after a night barrage: craters, wire, wrecked carts and wall stubs.",
-        logic = "The five objectives sit on cleared ground. Craters and wire fill the broad middle, so crossing it costs time; barrels, crates and wall stubs make a cover cache a short dash from each quarter objective; the rise and the rock shelf are the only high ground, one for each side.",
+        "map.shell_craters_wire_cover_and", levels = listOf(3, 6),
+        scene = "map.the_churned_strip_between_two",
+        logic = "map.the_five_objectives_sit_on",
         madeFor = setOf("I"),
         objectives = listOf(Pos(21, 18), Pos(14, 10), Pos(28, 10), Pos(14, 26), Pos(28, 26)),
     )
@@ -98,9 +107,9 @@ object Maps {
             P(TerrainPieces.lowWallV(4), 12, 29),
             P(TerrainPieces.crates(2), 13, 8),
         ),
-        "Four trench sections, a 12\" ruined tower and a ruin with a 3\" floor: three levels of ground.", levels = listOf(3, 12),
-        scene = "A shattered front line: two trench sections at each edge, a collapsed tower and a ruined strongpoint in the middle.",
-        logic = "The 8\" trench sections lie wholly inside each side's raiding reach, so the Trench Raider deed is always on the table. The tower and the ruin give the high ground for Death From Above; wire and craters make the way over the middle a risk worth Risk It All; wreck and wall cover sit between, for Reaper and Personal Revenge.",
+        "map.four_trench_sections_a_ruined", levels = listOf(3, 12),
+        scene = "map.a_shattered_front_line_two",
+        logic = "map.the_trench_sections_lie_wholly",
         madeFor = setOf("IX"),
     )
 
@@ -124,9 +133,9 @@ object Maps {
             P(TerrainPieces.crates(2), 3, 13),
             P(TerrainPieces.sandbagsV(4), 3, 17),
         ),
-        "A 9\" ziggurat with ruins, lava and shell holes round it: levels at 3\", 6\" and 9\".", levels = listOf(3, 6, 9),
-        scene = "A ruined temple platform raised above a scorched plain, with lava and shrines at its feet.",
-        logic = "With no objectives and no Morale, the fight is for kills. The ziggurat in the middle is the one place to shoot down from, so both sides are pulled to it; ruins and pillars on each flank give covered lanes of advance, wire and lava keep the open corners costly.",
+        "map.a_ziggurat_with_ruins_lava", levels = listOf(3, 6, 9),
+        scene = "map.a_ruined_temple_platform_raised",
+        logic = "map.with_no_objectives_and_no",
         madeFor = setOf("XII"),
     )
 
@@ -151,9 +160,9 @@ object Maps {
             P(TerrainPieces.lowWallV(4), 5, 33),
             P(TerrainPieces.craterField(6, 4), 3, 26),
         ),
-        "Ruined buildings with 3\" floors, a 6\" rock shelf, corner ruins, hedges and a stream with a bridge and a ford.", levels = listOf(3, 6),
-        scene = "A shelled village: roofless houses, hedged gardens and a stream cutting the street.",
-        logic = "Buildings stand a long dash apart so fighters, shooters and snipers each have a place to work; the stream forces a choice between the bridge and the ford; hedges and low walls link the houses into covered routes.",
+        "map.ruined_buildings_with_floors_a", levels = listOf(3, 6),
+        scene = "map.a_shelled_village_roofless_houses",
+        logic = "map.buildings_stand_a_long_dash",
         madeFor = setOf("skirmish"),
     )
 
@@ -176,9 +185,9 @@ object Maps {
             P(TerrainPieces.pillar(), 9, 12),
             P(TerrainPieces.sandbagsV(4), 24, 8),
         ),
-        "A river with a bridge and a ford, swamps, a 4\" ridge and a 3\" knoll.", levels = listOf(3, 4),
-        scene = "Marshland cut by a slow black river, with reed swamps and a low ridge.",
-        logic = "The river splits the table in two and only the bridge and the ford cross it, so every game is decided at two choke points; the swamps shut the far corners, the ridge and the knoll are the dry ground to shoot from.",
+        "map.a_river_with_a_bridge", levels = listOf(3, 4),
+        scene = "map.marshland_cut_by_a_slow",
+        logic = "map.the_river_splits_the_table",
         madeFor = setOf("skirmish"),
     )
 
@@ -204,9 +213,9 @@ object Maps {
             P(TerrainPieces.debris(), 4, 2),
             P(TerrainPieces.ruinWallV(5), 18, 32),
         ),
-        "Gun pits, limbers and an ammunition dump round five objectives, a 6\" gun platform and a 3\" spoil heap.", levels = listOf(3, 6),
-        scene = "An abandoned artillery park behind the old front: gun pits, limbers, shell dumps and the crater-pocked ground the battery answered on.",
-        logic = "Each quarter objective has a gun pit just beyond it on the outer flank, so whoever holds it fights from sandbag cover. The centre objective is the junction of the supply track: only craters lie across its approach, and the ammunition dump and limber on either side of it are the one place to take cover. The gun platform and spoil heap are the high ground, one on each flank.",
+        "map.gun_pits_limbers_and_an", levels = listOf(3, 6),
+        scene = "map.an_abandoned_artillery_park_behind",
+        logic = "map.each_quarter_objective_has_a",
         madeFor = setOf("I"),
     )
 
@@ -230,9 +239,9 @@ object Maps {
             P(TerrainPieces.crates(2), 16, 33),
             P(TerrainPieces.rocks(), 14, 35),
         ),
-        "A ruined chapel with a 3\" floor, a graveyard terrace, an orchard knoll, hedged lanes and a wayside shrine.", levels = listOf(3, 6),
-        scene = "A hamlet at a crossroads: a roofless chapel with its graveyard, an orchard on a knoll and hedged lanes between farm walls.",
-        logic = "The chapel stands one lane from the centre objective, so holding the middle means fighting through its doors and breaches. The quarter objectives lie on the lanes: a churchyard wall and a lane hedge cover one approach to each, the graveyard crosses break sight on the other. Knoll and terrace give the shooters a hill on either flank.",
+        "map.a_ruined_chapel_with_a", levels = listOf(3, 6),
+        scene = "map.a_hamlet_at_a_crossroads",
+        logic = "map.the_chapel_stands_one_lane",
         madeFor = setOf("I"),
     )
 
@@ -256,9 +265,9 @@ object Maps {
             P(TerrainPieces.rocks(), 14, 32),
             P(TerrainPieces.wreck("Sunken barge"), 9, 35),
         ),
-        "Flooded meadows with dry causeways: four swamps, a 3\" knoll and a 4\" dyke round five objectives.", levels = listOf(3, 4),
-        scene = "Flooded water-meadows after the dykes were blown: reed swamps, hedged fields on dry banks and a drowned barge.",
-        logic = "The swamps (Dangerous in the middle, Difficult at the shore) fill the gaps between the objectives, so every objective is reached along a dry causeway rather than across the open. The centre objective is the crown of the meadow with a hedge on each side of it; the dyke and the knoll are the dry ground to shoot from, and the hedges give cover along the causeways.",
+        "map.flooded_meadows_with_dry_causeways", levels = listOf(3, 4),
+        scene = "map.flooded_water_meadows_after_the",
+        logic = "map.the_swamps_dangerous_in_the",
         madeFor = setOf("I"),
     )
 
@@ -284,9 +293,9 @@ object Maps {
             P(TerrainPieces.crates(2), 16, 31),
             P(TerrainPieces.wreck(), 9, 35),
         ),
-        "Two raidable trench sections at each edge, a communication trench, a command post with a 3\" floor and a 12\" tower.", levels = listOf(3, 12),
-        scene = "A fortified strongpoint: front trenches at both edges, a communication trench running toward the middle, a command post and an observation tower.",
-        logic = "Each deployment edge has two straight 8\" trench sections inside the enemy's raiding reach (Trench Raider), screened by a wire belt in front of them (Risk It All). The communication trench is a covered way to the centre but cannot be raided. The tower and the command post floor are the high ground to dive from (Death From Above), and the cover between the lines gives Reaper and Personal Revenge their kills.",
+        "map.two_raidable_trench_sections_at", levels = listOf(3, 12),
+        scene = "map.a_fortified_strongpoint_front_trenches",
+        logic = "map.each_deployment_edge_has_two",
         madeFor = setOf("IX"),
     )
 
@@ -309,9 +318,9 @@ object Maps {
             P(TerrainPieces.wreck(), 16, 24),
             P(TerrainPieces.craterField(6, 4), 15, 32),
         ),
-        "Wire belts guard four raidable trench sections; two ruins, a spoil bank and a 6\" post to fight from.", levels = listOf(3, 6),
-        scene = "Trenches sunk behind thick belts of barbed wire, with a spoil bank and two shelled farm ruins on the ground between.",
-        logic = "A wire belt (Dangerous ground) runs in front of every trench section, so a raid always means a Risky Success Roll or a long way round through the gaps: the Trench Raider and Risk It All deeds pull against each other. The ruins and the observation post overlook the belts for Death From Above; the spoil bank in the middle is the one safe rest on the way across.",
+        "map.wire_belts_guard_four_raidable", levels = listOf(3, 6),
+        scene = "map.trenches_sunk_behind_thick_belts",
+        logic = "map.a_wire_belt_dangerous_ground",
         madeFor = setOf("IX"),
     )
 
@@ -337,9 +346,9 @@ object Maps {
             P(TerrainPieces.wreck("Fallen bell"), 17, 27),
             P(TerrainPieces.craterField(5, 4), 16, 30),
         ),
-        "A pillared nave across the middle, two roofless halls, a transept and a 6\" choir loft.", levels = listOf(3, 6),
-        scene = "A cathedral flattened by the guns: the nave's pillars still stand across the middle, with the roofless chapter house and cloister either side.",
-        logic = "The colonnade fills the centre, so the straight way across is the most dangerous: pillars break every long shot and force the two lines into close fights among them. The halls and the transept on each flank are covered lanes round it, the choir loft is the single raised firing position, and the altar and wall pieces between the halls are choke points that bring flanking forces into contact.",
+        "map.a_pillared_nave_across_the", levels = listOf(3, 6),
+        scene = "map.a_cathedral_flattened_by_the",
+        logic = "map.the_colonnade_fills_the_centre",
         madeFor = setOf("XII"),
     )
 
@@ -363,9 +372,9 @@ object Maps {
             P(TerrainPieces.rocks(), 13, 18),
             P(TerrainPieces.debris(), 18, 9),
         ),
-        "A lava chasm in the middle ringed by ridges, a slag heap, a sulphur shelf and wire: levels at 3\", 4\" and 5\".", levels = listOf(3, 4, 5),
-        scene = "A chasm of hellfire opened in the middle of the field, its rim broken into ridges, slag heaps and sulphur shelves.",
-        logic = "The Impassable chasm in the centre cannot be crossed, so both warbands must go round it and meet on the rim, where the ridges give the best firing positions and the slag heap and the shelf are the only ground to climb. Flyers can still cut across it. The crater fields and wreck cover on the outer flanks give a slower, covered way past the rim for a force that wants to flank.",
+        "map.a_lava_chasm_in_the", levels = listOf(3, 4, 5),
+        scene = "map.a_chasm_of_hellfire_opened",
+        logic = "map.the_impassable_chasm_in_the",
         madeFor = setOf("XII"),
     )
 
@@ -390,9 +399,9 @@ object Maps {
             P(TerrainPieces.pillar(), 19, 25),
             P(TerrainPieces.craterField(5, 4), 5, 18),
         ),
-        "Two shelves (6\" and 3\"), a slag mound, a weigh house with a 3\" floor, a line of mine carts and boulders.", levels = listOf(3, 6),
-        scene = "An abandoned quarry works: cut rock shelves, spoil heaps, a roofless weigh house and a row of derailed mine carts.",
-        logic = "Short fights on the rock: the two shelves give shooters a height to hold at each end, the slag mound blocks the long lane through the middle, the weigh house is the one building to fight over. Mine carts and boulders make a staggered line of cover across the open ground, so a charge always has something to run to.",
+        "map.two_shelves_and_a_slag", levels = listOf(3, 6),
+        scene = "map.an_abandoned_quarry_works_cut",
+        logic = "map.short_fights_on_the_rock",
         madeFor = setOf("skirmish"),
     )
 
@@ -417,9 +426,9 @@ object Maps {
             P(TerrainPieces.pillar("Gatepost"), 19, 12),
             P(TerrainPieces.debris(), 4, 12),
         ),
-        "A barn and a farmhouse with 3\" floors, a hay field rise, a silo base, hedged fields and a ditch.", levels = listOf(3, 6),
-        scene = "A farmstead at the edge of the line: barn, farmhouse and silo, with hedged fields and an irrigation ditch between them.",
-        logic = "The buildings sit at the corners so each side can hold one; the hedges join barn, farmhouse and gardens into covered routes that never block sight, so cover is plentiful but shooting lanes stay open. The ditch (with a bridge and a ford) and the hay rise cut the middle into short lanes.",
+        "map.a_barn_and_a_farmhouse", levels = listOf(3, 6),
+        scene = "map.a_farmstead_at_the_edge",
+        logic = "map.the_buildings_sit_at_the",
         madeFor = setOf("skirmish"),
     )
 
@@ -450,7 +459,7 @@ object Maps {
             is MapGenFailure -> error("preset ${pr.id} could not be generated: $r")
         }
     }
-    private fun relabel(l: MapLayout, pr: Preset) = MapLayout(pr.id, pr.name, l.w, l.h, l.placements, l.blurb, l.levels, l.scene, l.logic, l.madeFor, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives)
+    private fun relabel(l: MapLayout, pr: Preset) = MapLayout(pr.id, pr.name, l.w, l.h, l.placements, l.blurbRaw, l.levels, l.sceneRaw, l.logicRaw, l.madeFor, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives)
 
     /** The table Claim No Man's Land is played on unless another is picked. */
     val defaultNoMansLand: MapLayout by lazy { generate(generatedPresets.first()).layout }

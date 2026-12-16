@@ -1,5 +1,8 @@
 package tc.engine.sim
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
 import tc.engine.data.WeaponKind
 import tc.engine.dice.Rng
 
@@ -22,10 +25,10 @@ internal fun GameState.enterByPath(m: ModelState) {
     val cells = pathCells(m)
     val foes = enemiesOf(m)
     val best = cells.minWith(compareBy({ c -> foes.minOfOrNull { cheb(c, it.pos) } ?: 0 }, { it.y }, { it.x }))
-    val card = CellCard(m, "Secret Paths", "${m.def.name} enters from any edge of the table, more than 8\" from every enemy, and then carries on with its Activation.", cells, best)
+    val card = CellCard(m, Names.rule("Secret Paths"), Tr.t("card.sultanate.enters_from_any_edge_of", "v" to m.def.name), cells, best)
     val at = choosers[m.side]?.chooseCell(this, card)?.takeIf { it in cells } ?: best
     m.reserve = false; m.pos = at; deployedModels += m
-    note("Secret Paths: ${name(m)} enters the battlefield at ${at.x},${at.y}")
+    note(Tr.t("log.sultanate.enters_the_battlefield_at", "m" to name(m), "atX" to at.x, "atY" to at.y, "rule" to Names.rule("Secret Paths")))
 }
 
 // ---------- Temporal Slipstream (Bow of Alamut, Sultanate p.18) ----------
@@ -37,12 +40,12 @@ internal fun GameState.slipstream(m: ModelState, t: ModelState) {
     val others = { c: Pos -> enemiesOf(m).count { it.id != t.id && touch(c, m, it) } }
     val best = cells.minWith(compareBy({ others(it) }, { cheb(it, m.pos) }, { it.y }, { it.x }))
     val go = !act.fought && others(best) == 0 && data.weaponsOf(m.def).any { it.kind == WeaponKind.MELEE } && (m.def.melee ?: 0) >= 1
-    val card = CellCard(m, "Temporal Slipstream", "The arrow drew blood: ${m.def.name} may appear within 1\" of ${t.def.name}.", cells, if (go) best else m.pos, m.pos, "Stay here")
+    val card = CellCard(m, Tr.t("card.sultanate.temporal_slipstream"), Tr.t("card.sultanate.the_arrow_drew_blood_may", "v" to m.def.name, "v2" to t.def.name), cells, if (go) best else m.pos, m.pos, Tr.t("card.sultanate.stay_here"))
     val at = choosers[m.side]?.chooseCell(this, card)?.takeIf { it in cells } ?: (if (choosers[m.side] == null) card.suggested else m.pos)
     if (at == m.pos) return
     val from = m.pos
     m.pos = at; m.fortified = false; act.moveOpen = false; act.dashOpen = false
-    note("  Temporal Slipstream: ${name(m)} steps from ${from.x},${from.y} to ${at.x},${at.y}, beside ${name(t)}")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.sultanate.temporal_slipstream_steps_from_to", "m" to name(m), "fromX" to from.x, "fromY" to from.y, "atX" to at.x, "atY" to at.y, "t" to name(t)))
 }
 
 // ---------- Chemistry & Alchemy (House of Wisdom, Sultanate p.22) ----------
@@ -64,19 +67,19 @@ fun GameState.obstacleAnchors(): List<Pos> {
 internal fun GameState.elementalObstacles() {
     for (m in models.filter { it.onTable && hasKit(it, "secret-chemistry") }) {
         val cells = obstacleAnchors()
-        if (cells.isEmpty()) { note("Chemistry & Alchemy: there is no room for ${name(m)}'s Elemental Obstacle"); continue }
+        if (cells.isEmpty()) { note(Tr.t("log.sultanate.there_is_no_room_for", "m" to name(m), "rule" to Names.rule("Chemistry & Alchemy"))); continue }
         val mid = Pos(board.width / 2 - 1, board.height / 2 - 3)
         val best = cells.minWith(compareBy({ cheb(it, mid) }, { it.y }, { it.x }))
         val none = Pos(-1, -1)
-        val at = choosers[m.side]?.chooseCell(this, CellCard(m, "Chemistry & Alchemy", "Set up an Elemental Obstacle 2\" wide and 6\" long: Difficult and Dangerous terrain. Tap its top left cell.", cells, best, none, "No obstacle")) ?: best
+        val at = choosers[m.side]?.chooseCell(this, CellCard(m, Names.rule("Chemistry & Alchemy"), Tr.t("card.sultanate.set_up_an_elemental_obstacle"), cells, best, none, Tr.t("card.sultanate.no_obstacle"))) ?: best
         if (at !in cells) continue
         val kinds = listOf("FIRE", "GAS", "SHRAPNEL")
         val foes = enemiesOf(m)
         // the Keyword the fewest enemies shrug off (FIRE also does nothing more to DEMONIC models)
         val auto = kinds.indices.minBy { k -> foes.count { negates(it, kinds[k]) || (kinds[k] == "FIRE" && "DEMONIC" in it.def.keywords) } }
-        val k = (choosers[m.side]?.choose(this, ChoiceCard("Chemistry & Alchemy", "Which Keyword does the Elemental Obstacle have?", kinds, auto)) ?: auto).coerceIn(0, 2)
+        val k = (choosers[m.side]?.choose(this, ChoiceCard(Names.rule("Chemistry & Alchemy"), Tr.t("card.sultanate.which_keyword_does_the_elemental"), kinds, auto)) ?: auto).coerceIn(0, 2)
         board = board.withElement(obstacle(at), kinds[k])
-        note("Chemistry & Alchemy: ${name(m)} sets up an Elemental Obstacle of ${kinds[k]} at ${at.x},${at.y}")
+        note(Tr.t("log.sultanate.sets_up_an_elemental_obstacle", "m" to name(m), "v" to kinds[k], "atX" to at.x, "atY" to at.y, "rule" to Names.rule("Chemistry & Alchemy")))
     }
 }
 
@@ -101,20 +104,20 @@ internal fun GameState.othismos(m: ModelState, t: ModelState, rng: Rng) {
         val n = Pos(t.pos.x + sx, t.pos.y + sy); val b = Pos(m.pos.x + sx, m.pos.y + sy)
         if (!board.inBounds(n)) break
         if (!board.passable(n) || board.heightAt(n) - board.heightAt(t.pos) > 0 || !fits(n, t)) {
-            note("  ${name(t)} is crushed against the terrain")
-            applyHazardInjury(t, 0, rng, "is crushed"); break
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.sultanate.is_crushed_against_the_terrain", "t" to name(t)))
+            applyHazardInjury(t, 0, rng, Tr.t("card.sultanate.is_crushed")); break
         }
         // the Bull is moving up behind it, so only other models are in the way
         if (crowded(n, t) { it !== m } || crowded(b, m) { it !== t } || !board.passable(b) || !fits(b, m) || Math.abs(board.heightAt(b) - board.heightAt(m.pos)) > 1 || board.dangerous(b)) break
         val down = drop(t.pos, n); val fell = falls(t.pos, n)
         t.pos = n; trail += n; left -= step
-        if (fell) { note("  ${name(t)} is pushed over the edge"); fallInjury(t, down, rng); break }
+        if (fell) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.sultanate.is_pushed_over_the_edge", "t" to name(t))); fallInjury(t, down, rng); break }
         m.pos = b; mine += b
         if (dangerousTo(n, t)) { terrainInjury(t, n, rng); if (!t.alive) break }
     }
     if (mine.size > 1) emitMotion(Motion.Travel(m.id, mine, "move"))
     offTurn(OffTurn.FORCED_MOVE) { if (trail.size > 1) emitMotion(Motion.Travel(t.id, trail, "move")) }
-    note("${name(m)} pushes ${name(t)} from ${from.x},${from.y} to ${t.pos.x},${t.pos.y} (Othismos)")
+    note(Tr.t("log.sultanate.pushes_from_to_othismos", "m" to name(m), "t" to name(t), "fromX" to from.x, "fromY" to from.y, "v" to t.pos.x, "v2" to t.pos.y))
     checkElimination()
 }
 
@@ -133,11 +136,11 @@ internal fun GameState.deployGuard(m: ModelState, cells: List<Pos>, ask: ((CellC
     if (cells.isEmpty()) return
     val foeX = if (Deployment.isLeft(this, m.side)) board.width else -1
     val best = cells.minWith(compareBy({ cheb(it, m.pos) }, { Math.abs(it.x - foeX) }, { Math.abs(it.y - m.pos.y) }, { it.y }))
-    val card = CellCard(m, "Anqa Guard", "Set up the Anqa Guard (a 40mm piece, Impassable). Tap its top left cell.", cells, best, m.pos, "Keep carrying it")
+    val card = CellCard(m, Names.rule("Anqa Guard"), Tr.t("card.sultanate.set_up_the_a_mm", "rule" to Names.rule("Anqa Guard")), cells, best, m.pos, Tr.t("card.sultanate.keep_carrying_it"))
     val at = (if (ask != null) ask(card) else choosers[m.side]?.chooseCell(this, card)) ?: best
     if (at !in cells) return
     board = board.withPieces(altarCells(at)); m.usedUp += "anqa-guard"
-    note("${name(m)} sets up its Anqa Guard at ${at.x},${at.y}")
+    note(Tr.t("log.sultanate.sets_up_its_at", "m" to name(m), "atX" to at.x, "atY" to at.y, "rule" to Names.rule("Anqa Guard")))
 }
 
 // ---------- Explosive Charges (Sultanate p.20) ----------
@@ -157,7 +160,7 @@ internal fun GameState.plantCharges(m: ModelState, ask: ((CellCard) -> Pos)? = n
     val goal = Pos(board.width / 2 + (if (Deployment.isLeft(this, m.side)) 2 else -2), board.height / 2)
     val best = spot.keys.minWith(compareBy({ cheb(it, goal) }, { it.y }, { it.x }))
     val none = Pos(-1, -1)
-    val at = ask?.invoke(CellCard(m, "Explosive Charges", "Hide the charges on a terrain piece. At the start of any friendly Activation you can blow it up: everyone on it or touching it takes an Injury Roll.", spot.keys.toList(), best, none, "Do not plant them")) ?: best
+    val at = ask?.invoke(CellCard(m, Names.rule("Explosive Charges"), Tr.t("card.sultanate.hide_the_charges_on_a"), spot.keys.toList(), best, none, Tr.t("card.sultanate.do_not_plant_them"))) ?: best
     val pc = spot[at] ?: return
     m.usedUp += "explosive-charges"; hiddenCharges += GameState.HiddenCharges(m.side, pc)
 }
@@ -168,11 +171,11 @@ internal fun GameState.blowCharges(i: Int, rng: Rng) {
     hiddenCharges.removeAt(i)
     val victims = chargeVictims(c.cells)
     val at = c.cells.minWith(compareBy({ it.y }, { it.x }))
-    note("Side ${'A' + c.side} detonates its hidden Explosive Charges at ${at.x},${at.y}: ${victims.size} model(s) caught")
+    note(Tr.t("log.sultanate.side_detonates_its_hidden_at", "v" to ('A' + c.side), "atX" to at.x, "atY" to at.y, "size" to victims.size, "rule" to Names.rule("Explosive Charges")))
     val high = victims.associateWith { board.heightAt(it.pos) }
     for (v in victims) if (!over && v.alive) {
-        applyHazardInjury(v, 0, rng, "is caught by the Explosive Charges")
-        if (v.alive && !negates(v, "SHRAPNEL")) { addBlood(v, 1); note("  SHRAPNEL: +1 Blood Marker on ${name(v)}") }
+        applyHazardInjury(v, 0, rng, Tr.t("card.sultanate.is_caught_by_the", "rule" to Names.rule("Explosive Charges")))
+        if (v.alive && !negates(v, "SHRAPNEL")) { addBlood(v, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.sultanate.shrapnel_blood_marker_on", "v" to name(v))) }
     }
     board = board.without(c.cells)
     for ((v, h) in high) if (!over && v.alive) { val d = h - board.heightAt(v.pos); if (d >= 3) fallInjury(v, d, rng) }

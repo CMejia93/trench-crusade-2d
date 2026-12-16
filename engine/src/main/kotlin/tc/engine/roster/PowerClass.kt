@@ -1,5 +1,8 @@
 package tc.engine.roster
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
 import tc.engine.data.GameData
 
 /**
@@ -7,19 +10,22 @@ import tc.engine.data.GameData
  * (`ABILITY` / `SPELL` stay the kind). The Builder groups them under [heading]; [quartermasterGlory] is what the campaign must add per model when one is
  * bought in the Quartermaster Step (not charged: there is no campaign mode yet, BUILD-1; pinned by `PowerClassTest`).
  */
-enum class PowerClass(val tag: String, val heading: String, val quartermasterGlory: Int) {
+enum class PowerClass(val tag: String, private val headingKey: String, val quartermasterGlory: Int) {
     /** Court p.6: "Goetic Powers are divided into Goetic Abilities and Goetic Spells"; 1 Glory per model in the Quartermaster Step. Slots: [Rosters.powerSlots]. */
-    GOETIC("GOETIC", "Goetic Powers", 1),
+    GOETIC("GOETIC", "power.goetic_powers", 1),
     /** Sultanate p.22, House of Wisdom: one per Jabirean Alchemist, no two Alchemists with the same. */
-    SECRET("SECRET", "Secrets of the House of Wisdom", 0),
+    SECRET("SECRET", "power.secrets_of_the_house_of", 0),
     /** Sultanate p.17, Assassins of Alamut: one per Assassin, no two Assassins with the same. */
-    ART("ART", "Art of Assassination", 0),
+    ART("ART", "power.art_of_assassination", 0),
     /** Sultanate p.25: a Takwin Homunculus "cannot have any Battlekit but can have Alchemical Formulas", any number, each once. */
-    FORMULA("FORMULA", "Alchemical Formulas", 0),
+    FORMULA("FORMULA", "power.alchemical_formulas", 0),
     /** Black Grail p.13: up to 1 per Grail Thrall (2 at a Threshold of 1,000 ducats or more). */
-    GRAIL_STRAIN("GRAIL-STRAIN", "Grail Strains", 0),
+    GRAIL_STRAIN("GRAIL-STRAIN", "power.grail_strains", 0),
     /** Black Grail p.11: one Rank per Plague Knight. */
-    PLAGUE_RANK("PLAGUE-RANK", "Plague Knight Ranks", 0);
+    PLAGUE_RANK("PLAGUE-RANK", "power.ranks", 0);
+
+    /** The heading shown for the class, in the language in use. */
+    val heading: String get() = Tr.t(headingKey, "model" to Names.modelNamed("Plague Knight"))
 
     companion object {
         fun of(tags: List<String>?): PowerClass? = tags?.firstOrNull { it.startsWith("CLASS:") }?.removePrefix("CLASS:")?.let { t -> entries.firstOrNull { it.tag == t } }

@@ -1,5 +1,8 @@
 package tc.engine.sim
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
 import tc.engine.data.WeaponDef
 import tc.engine.dice.AttackOdds
 import tc.engine.dice.SuccessRoll
@@ -48,48 +51,48 @@ fun GameState.chargeTests(m: ModelState, t: ModelState, dive: Boolean): List<Pai
  */
 fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null): ActionRoll? {
     val t = vs ?: a.targetId.takeIf { it >= 0 }?.let { model(it) }
-    val tn = t?.def?.name ?: "the model"
+    val tn = t?.def?.name ?: Tr.t("preview.the_model")
     val self = t?.id == m.id
     fun r(title: String, risky: Boolean, pass: String, fail: String, src: String, vararg parts: Pair<String, Int>) =
         ActionRoll(title, parts.filter { it.second != 0 }, risky, pass, fail, src)
-    val ends = "nothing happens and the Activation ends"
+    val ends = Tr.t("preview.nothing_happens_and_the_activation")
     return when (a.spell) {
-        "aim" -> r("Aim ACTION", true, "+2 DICE to this model's Ranged Attacks for the rest of the Activation", ends, "New Antioch p.10", "Aim ACTION" to 2)
-        "god-is-with-us" -> r("God is With Us! ACTION", true, "1 Blessing Marker next to ${if (self) "this model" else tn}", ends, "New Antioch (Trench Cleric), Prussia (Feldkaplan)")
-        "treat" -> r("Treat ACTION", true, if (a.cmd == "stand") "$tn stands up" else "1 Blood Marker removed from ${if (self) "this model" else tn}", ends, "Rulebook p.41 (Medi-kit)",
-            "Expert Medic" to (if ("expert-medic" in m.def.abilities) 2 else 0), "Holy Water of Lalibela" to (if (holyWater(m)) 1 else 0))
-        "arise-and-be-healed" -> r("Arise and be Healed! ACTION", true, "${if (self) "this model" else tn} stands up and loses up to D3 Blood and/or Infection Markers", ends, "New Antioch (Papal States, Éire, Abyssinia)",
-            "Holy Water of Lalibela" to (if (holyWater(m)) 1 else 0))
-        "away-serpents" -> r("Away Serpents! ACTION", true, "$tn is taken Down", ends, "New Antioch (Éire Rangers)",
-            "Target on a 40mm base or larger" to (if ((t?.def?.baseMm ?: 0) >= 40) -1 else 0))
-        "hide", "fade" -> r(if (a.spell == "hide") "Hide ACTION" else "Fade ACTION", true, "enemies cannot choose this model as the target of a Ranged Attack or Charge until it moves, charges, retreats or shoots, or an enemy moves within 1.5\"", ends,
-            if (a.spell == "hide") "Heretic Legions p.9 (Death Commando)" else "Heretic Naval Raiders p.23 (Abyssal Commando)", (if (a.spell == "hide") "Hide ACTION" else "Fade ACTION") to 1)
-        "voice-of-god" -> r("Voice of God ACTION", true, "this Activation ends and $tn is Activated next", ends, "Mercenaries p.10")
-        "combat-deployment" -> r("Combat Deployment ACTION", true, "the Anqa Guard is set up within 1\"", ends, "Sultanate p.20 (Anqa Guard)", "Combat Deployment ACTION" to 2)
-        "puppet-master" -> r("Puppet Master ACTION", true, "you may move $tn up to D6\" in a straight line (enemies it leaves make free strikes)", ends, "Heretic Legions p.8, Heretic Naval Raiders p.22")
-        "price-of-greed" -> r("Price of Greed ACTION", true, "an Injury Roll for $tn (+1 INJURY DICE on a Critical Success, and +1 per -1 INJURY MODIFIER it has)", ends, "Heretic Legions (Knights of Avarice)")
-        "fortify" -> r("Fortify ACTION", true, "this model has COVER until it moves", ends, "Sultanate p.14, Prussia p.29")
-        "set-mine" -> r("Set Mine ACTION", false, "the terrain piece gains MINED", "nothing happens", "Sultanate p.14, Prussia p.30", "Set Mine ACTION" to 2)
-        "speak-a-blessing" -> r("Speak a Blessing ACTION", false, "1 Blessing Marker next to $tn", "nothing happens", "Rulebook p.65 (Book of Battle Prayers)")
+        "aim" -> r(Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")), true, Tr.t("preview.dice_to_this_model_s"), ends, Tr.t("preview.new_antioch_p"), Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")) to 2)
+        "god-is-with-us" -> r(Tr.t("preview.text", "rule" to Names.rule("God is With Us! ACTION")), true, Tr.t("preview.blessing_marker_next_to", "v" to (if (self) Tr.t("preview.this_model") else tn)), ends, Tr.t("preview.new_antioch_prussia", "model" to Names.modelNamed("Trench Cleric"), "model2" to Names.modelNamed("Feldkaplan")))
+        "treat" -> r(Tr.t("preview.treat_action"), true, if (a.cmd == "stand") Tr.t("preview.stands_up", "tn" to tn) else Tr.t("preview.blood_marker_removed_from", "v" to (if (self) Tr.t("preview.this_model") else tn)), ends, Tr.t("preview.rulebook_p", "rule" to Names.rule("Medi-kit")),
+            Tr.t("preview.text", "rule" to Names.rule("Expert Medic")) to (if ("expert-medic" in m.def.abilities) 2 else 0), Tr.t("preview.text", "rule" to Names.rule("Holy Water of Lalibela")) to (if (holyWater(m)) 1 else 0))
+        "arise-and-be-healed" -> r(Tr.t("preview.text", "rule" to Names.rule("Arise and be Healed! ACTION")), true, Tr.t("preview.stands_up_and_loses_up", "v" to (if (self) Tr.t("preview.this_model") else tn)), ends, Tr.t("preview.new_antioch_papal_states_ire"),
+            Tr.t("preview.text", "rule" to Names.rule("Holy Water of Lalibela")) to (if (holyWater(m)) 1 else 0))
+        "away-serpents" -> r(Tr.t("preview.text", "rule" to Names.rule("Away Serpents! ACTION")), true, Tr.t("preview.is_taken_down", "tn" to tn), ends, Tr.t("preview.new_antioch_variant", "variant" to Names.variantNamed("Éire Rangers")),
+            Tr.t("preview.target_on_a_mm_base") to (if ((t?.def?.baseMm ?: 0) >= 40) -1 else 0))
+        "hide", "fade" -> r(if (a.spell == "hide") Tr.t("preview.text", "rule" to Names.rule("Hide ACTION")) else Tr.t("preview.text", "rule" to Names.rule("Fade ACTION")), true, Tr.t("preview.enemies_cannot_choose_this_model"), ends,
+            if (a.spell == "hide") Tr.t("preview.heretic_legions_p", "model" to Names.modelNamed("Death Commando")) else Tr.t("preview.heretic_naval_raiders_p", "model" to Names.modelNamed("Abyssal Commando")), (if (a.spell == "hide") Tr.t("preview.text", "rule" to Names.rule("Hide ACTION")) else Tr.t("preview.text", "rule" to Names.rule("Fade ACTION"))) to 1)
+        "voice-of-god" -> r(Tr.t("preview.action", "rule" to Names.rule("Voice of God")), true, Tr.t("preview.this_activation_ends_and_is", "tn" to tn), ends, Tr.t("preview.mercenaries_p"))
+        "combat-deployment" -> r(Tr.t("preview.combat_deployment_action"), true, Tr.t("preview.the_is_set_up_within", "rule" to Names.rule("Anqa Guard")), ends, Tr.t("preview.sultanate_p", "rule" to Names.rule("Anqa Guard")), Tr.t("preview.combat_deployment_action") to 2)
+        "puppet-master" -> r(Tr.t("preview.text", "rule" to Names.rule("Puppet Master ACTION")), true, Tr.t("preview.you_may_move_up_to", "tn" to tn), ends, Tr.t("preview.heretic_legions_p_heretic_naval"))
+        "price-of-greed" -> r(Tr.t("preview.text", "rule" to Names.rule("Price of Greed ACTION")), true, Tr.t("preview.an_injury_roll_for_injury", "tn" to tn), ends, Tr.t("preview.heretic_legions_variant", "variant" to Names.variantNamed("Knights of Avarice")))
+        "fortify" -> r(Tr.t("preview.text", "rule" to Names.rule("Fortify ACTION")), true, Tr.t("preview.this_model_has_cover_until"), ends, Tr.t("preview.sultanate_p_prussia_p"))
+        "set-mine" -> r(Tr.t("preview.text", "rule" to Names.rule("Set Mine ACTION")), false, Tr.t("preview.the_terrain_piece_gains_mined"), Tr.t("preview.nothing_happens"), Tr.t("preview.sultanate_p_prussia_p_2"), Tr.t("preview.text", "rule" to Names.rule("Set Mine ACTION")) to 2)
+        "speak-a-blessing" -> r(Tr.t("preview.speak_a_blessing_action"), false, Tr.t("preview.blessing_marker_next_to_2", "tn" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.rulebook_p_2", "rule" to Names.rule("Book of Battle Prayers")))
         "devour-the-guilty" ->
-            if (t != null && t.side != m.side) r("Devour the Guilty ACTION", true, "$tn is devoured", ends, "Mercenaries p.14")
-            else r("Devour the Guilty ACTION", false, "$tn is devoured", "nothing happens", "Mercenaries p.14", "Devouring a friendly model" to 1)
-        "day-of-his-wrath" -> r("Day of His Wrath ACTION", true, "an IGNORE ARMOUR Injury Roll for $tn (+1 INJURY DICE on a Critical Success)", ends, "Trench Pilgrims (Cavalcade)")
-        "loudspeakers" -> r("Loudspeakers ACTION", true, "friends within 8\" make a forced move of up to 3\" toward the nearest enemy they see", ends, "Trench Pilgrims (War Prophet)", "Loudspeakers" to 2)
-        "ammunition-sacrament" -> r("Ammunition Sacrament ACTION", true, "${SACRAMENTS[a.cmd]} for $tn until the end of its next Activation", ends, "Mercenaries")
-        "gift-of-the-sacrament" -> r("Gift of the Sacrament ACTION", false, "1 ${if ((t?.infection ?: 0) > 0) "Infection" else "Blood"} Marker removed from ${if (self) "this model" else tn} (3 on a Critical Success)", "nothing happens", "Procession")
-        "laying-on-of-hands" -> r("Laying on of Hands ACTION", false, "1 Blood Marker removed from ${if (self) "this model" else tn} (3 on a Critical Success)", "nothing happens", "Trench Pilgrims (War Prophet)")
-        "enforced-orthodoxy" -> r("Enforced Orthodoxy ACTION", true, "every friendly Down model within 8\" stands up", ends, "Trench Pilgrims (Castigator)", "Enforced Orthodoxy" to 1)
-        "school-of-medicine" -> r("School of Medicine ACTION", false, if (a.cmd == "stand") "$tn stands up" else "${if ((t?.infection ?: 0) > 0) "1 Infection Marker" else "2 Blood Markers"} removed from ${if (self) "this model" else tn}", "nothing happens", "Sultanate p.22",
-            "School of Medicine" to 1)
-        "elemental-change" -> r("Elemental Change ACTION", true, "the weapons' element becomes ${a.cmd}", ends, "Sultanate p.12")
-        "ilm-al-mizan" -> r("'Ilm al-Mizan ACTION", true, "$tn stands up and loses up to D3 Blood and/or Infection Markers", ends, "Sultanate p.8")
-        "torture" -> r("Torture ACTION (Melee Attack)", false, "$tn is taken Down (no Injury Roll) and this model gains 1 Sin Marker", "nothing happens", "Court p.9",
-            "Melee stat" to (m.def.melee ?: 0), "Mutual Satisfaction" to (if ("mutual-satisfaction" in m.def.abilities) 2 else 0))
-        "battering-ram" -> if (t == null) null else r("Living Battering Ram against $tn", false, "$tn is taken Down", "$tn stays standing", "Sultanate p.16",
-            "Target on a 40mm base or larger" to (if (t.def.baseMm >= 40) -1 else 0))
-        "necrotic-gaze" -> if (t == null) null else r("Necrotic Gaze (Ranged Attack, 24\")", false, "no Injury Roll: $tn's Blood Markers are doubled (1 if it has none)", "nothing happens", "Mercenaries p.13",
-            "Ranged stat" to (m.def.ranged ?: 0), *gazeParts(m, t).toTypedArray())
+            if (t != null && t.side != m.side) r(Tr.t("preview.text", "rule" to Names.rule("Devour the Guilty ACTION")), true, Tr.t("preview.is_devoured", "tn" to tn), ends, Tr.t("preview.mercenaries_p_2"))
+            else r(Tr.t("preview.text", "rule" to Names.rule("Devour the Guilty ACTION")), false, Tr.t("preview.is_devoured", "tn" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.mercenaries_p_2"), Tr.t("preview.devouring_a_friendly_model") to 1)
+        "day-of-his-wrath" -> r(Tr.t("preview.text", "rule" to Names.rule("Day of His Wrath ACTION")), true, Tr.t("preview.an_ignore_armour_injury_roll", "tn" to tn), ends, Tr.t("preview.trench_pilgrims_cavalcade"))
+        "loudspeakers" -> r(Tr.t("preview.text", "rule" to Names.rule("Loudspeakers ACTION")), true, Tr.t("preview.friends_within_make_a_forced"), ends, Tr.t("preview.trench_pilgrims", "model" to Names.modelNamed("War Prophet")), Tr.t("preview.loudspeakers") to 2)
+        "ammunition-sacrament" -> r(Tr.t("preview.text", "rule" to Names.rule("Ammunition Sacrament ACTION")), true, Tr.t("preview.for_until_the_end_of", "v" to SACRAMENTS[a.cmd], "tn" to tn), ends, Tr.t("preview.mercenaries"))
+        "gift-of-the-sacrament" -> r(Tr.t("preview.text", "rule" to Names.rule("Gift of the Sacrament ACTION")), false, Tr.t("preview.marker_removed_from_on_a", "v" to (if ((t?.infection ?: 0) > 0) Tr.t("preview.infection") else Tr.t("preview.blood")), "v2" to (if (self) Tr.t("preview.this_model") else tn)), Tr.t("preview.nothing_happens"), Tr.t("preview.procession"))
+        "laying-on-of-hands" -> r(Tr.t("preview.text", "rule" to Names.rule("Laying on of Hands ACTION")), false, Tr.t("preview.blood_marker_removed_from_on", "v" to (if (self) Tr.t("preview.this_model") else tn)), Tr.t("preview.nothing_happens"), Tr.t("preview.trench_pilgrims", "model" to Names.modelNamed("War Prophet")))
+        "enforced-orthodoxy" -> r(Tr.t("preview.text", "rule" to Names.rule("Enforced Orthodoxy ACTION")), true, Tr.t("preview.every_friendly_down_model_within"), ends, Tr.t("preview.trench_pilgrims", "model" to Names.modelNamed("Castigator")), Tr.t("preview.enforced_orthodoxy") to 1)
+        "school-of-medicine" -> r(Tr.t("preview.school_of_action", "rule" to Names.rule("Medicine")), false, if (a.cmd == "stand") Tr.t("preview.stands_up", "tn" to tn) else Tr.t("preview.removed_from", "v" to (if ((t?.infection ?: 0) > 0) Tr.t("preview.infection_marker") else Tr.t("preview.blood_markers")), "v2" to (if (self) Tr.t("preview.this_model") else tn)), Tr.t("preview.nothing_happens"), Tr.t("preview.sultanate_p_2"),
+            Tr.t("preview.school_of", "rule" to Names.rule("Medicine")) to 1)
+        "elemental-change" -> r(Tr.t("preview.text", "rule" to Names.rule("Elemental Change ACTION")), true, Tr.t("preview.the_weapons_element_becomes", "cmd" to a.cmd), ends, Tr.t("preview.sultanate_p_3"))
+        "ilm-al-mizan" -> r(Tr.t("preview.ilm_al_mizan_action"), true, Tr.t("preview.stands_up_and_loses_up_2", "tn" to tn), ends, Tr.t("preview.sultanate_p_4"))
+        "torture" -> r(Tr.t("preview.torture_action_melee_attack"), false, Tr.t("preview.is_taken_down_no_injury", "tn" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.court_p"),
+            Tr.t("preview.melee_stat") to (m.def.melee ?: 0), Tr.t("preview.text", "rule" to Names.rule("Mutual Satisfaction")) to (if ("mutual-satisfaction" in m.def.abilities) 2 else 0))
+        "battering-ram" -> if (t == null) null else r(Tr.t("preview.against", "tn" to tn, "rule" to Names.rule("Living Battering Ram")), false, Tr.t("preview.is_taken_down", "tn" to tn), Tr.t("preview.stays_standing", "tn" to tn), Tr.t("preview.sultanate_p_5"),
+            Tr.t("preview.target_on_a_mm_base") to (if (t.def.baseMm >= 40) -1 else 0))
+        "necrotic-gaze" -> if (t == null) null else r(Tr.t("preview.ranged_attack", "rule" to Names.rule("Necrotic Gaze")), false, Tr.t("preview.no_injury_roll_s_blood", "tn" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.mercenaries_p_3"),
+            Tr.t("preview.ranged_stat") to (m.def.ranged ?: 0), *gazeParts(m, t).toTypedArray())
         else -> null
     }
 }
@@ -107,7 +110,7 @@ fun GameState.actionChance(m: ModelState, r: ActionRoll): Double {
 fun GameState.notSimulatedRolls(m: ModelState): List<Pair<String, String>> = m.def.abilities.mapNotNull { id ->
     val text = tc.engine.data.RuleInfo.text(id) ?: return@mapNotNull null
     val book = tc.engine.data.RuleInfo.bookText(id).orEmpty()
-    if ("Not simulated" in book && "Success Roll" in book) (tc.engine.data.RuleInfo.name(id) ?: data.rules[id]?.name ?: id) to text else null
+    if (Tr.t("preview.not_simulated") in book && Tr.t("preview.success_roll") in book) (tc.engine.data.RuleInfo.name(id) ?: data.rules[id]?.name ?: id) to text else null
 }
 
 /** The success test a special ACTION asks for, as (name, chance), or null if it needs none. */
@@ -120,14 +123,14 @@ fun GameState.explainAction(m: ModelState, a: Action.Cast, r: ActionRoll): tc.en
     fixedTestParts(m).forEach { (l, n) -> lines += diceLine(l, n, m.def.name) }
     val net = (r.parts + fixedTestParts(m)).sumOf { it.second }
     fun info(s: String) = tc.engine.rules.ExplainLine(s, m.def.name, null, tc.engine.rules.Kind.INFO)
-    if (m.markers > 0) lines += info("Your opponent may spend this model's ${m.markers} Blood/Infection Marker(s) for -1 DICE each (not counted in the chance)")
-    if (m.blessing > 0) lines += info("You may spend Blessing Markers for +1 DICE each (not counted in the chance)")
-    if (m.id == active?.id && blackHeartSin(m) > 0) lines += info("Black Heart: you may pay 1 Sin Marker for +1 DICE (not counted in the chance)")
+    if (m.markers > 0) lines += info(Tr.t("preview.your_opponent_may_spend_this", "markers" to m.markers))
+    if (m.blessing > 0) lines += info(Tr.t("preview.you_may_spend_blessing_markers"))
+    if (m.id == active?.id && blackHeartSin(m) > 0) lines += info(Tr.t("preview.you_may_pay_sin_marker", "rule" to Names.rule("Black Heart")))
     val lanx = !r.risky && lanxRisky(m)
-    val kind = when { r.risky -> "a Risky Success Roll"; lanx -> "a Success Roll made Risky by Irresistible Delights (Lanx Ciborum Exquisitorum, Court p.35)"; else -> "a Success Roll" }
-    val fail = if (lanx) "nothing happens and the Activation ends" else r.onFail
-    val what = "${r.title} (${r.source}) takes $kind. Success: ${r.onPass}. Failure: $fail."
-    val auto = if (r.risky && m.acedia) "Charm of Acedia: the next Risky Success Roll is an automatic success" else null
+    val kind = when { r.risky -> Tr.t("preview.a_risky_success_roll"); lanx -> Tr.t("preview.a_success_roll_made_risky", "rule" to Names.rule("Lanx Ciborum Exquisitorum")); else -> Tr.t("preview.a_success_roll") }
+    val fail = if (lanx) Tr.t("preview.nothing_happens_and_the_activation") else r.onFail
+    val what = Tr.t("preview.takes_success_failure", "title" to r.title, "source" to r.source, "kind" to kind, "onPass" to r.onPass, "fail" to fail)
+    val auto = if (r.risky && m.acedia) Tr.t("preview.the_next_risky_success_roll", "rule" to Names.rule("Charm of Acedia")) else null
     return tc.engine.rules.Explain.test(r.title, what, lines, net, actionChance(m, r), auto)
 }
 
@@ -186,20 +189,20 @@ fun GameState.pointShots(): List<Action.Shoot> {
 fun GameState.pointContext(a: ModelState, w: WeaponDef, at: Pos): tc.engine.rules.AttackContext {
     val long = w.range != null && toPoint(a, at) * 2 > w.range
     val parts = buildList<Pair<String, Int>> {
-        if (lustfulPenalty(a) != 0) add("Lustful (a Yoke Fiend and its friends outnumber the attacker's side nearby)" to -1)
-        if (leechPenalty(a) != 0) add("Leeching Presence (a Desecrated Saint touches the same terrain piece)" to -1)
-        if ("petty-noble" in a.def.abilities && a.sin >= 3) add("Petty Noble: 3 or more Sin Markers" to 1)
-        if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && within(it, a, 3) }) add("Greedy (a friendly model within 3\")" to -1)
-        if (a.id == active?.id && act.aimed) add("Aim ACTION" to 2)
+        if (lustfulPenalty(a) != 0) add(Tr.t("preview.a_and_its_friends_outnumber", "model" to Names.modelNamed("Yoke Fiend"), "rule2" to Names.rule("Lustful")) to -1)
+        if (leechPenalty(a) != 0) add(Tr.t("preview.a_touches_the_same_terrain", "rule" to Names.rule("Leeching Presence"), "model2" to Names.modelNamed("Desecrated Saint")) to -1)
+        if ("petty-noble" in a.def.abilities && a.sin >= 3) add(Tr.t("preview.or_more_sin_markers", "rule" to Names.rule("Petty Noble")) to 1)
+        if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && within(it, a, 3) }) add(Tr.t("preview.a_friendly_model_within", "rule" to Names.rule("Greedy")) to -1)
+        if (a.id == active?.id && act.aimed) add(Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")) to 2)
         if (standing(a.pos) + elevBonus(a) - standing(at) >= 3)
-            if ("marksmanship-iron-wall" in a.def.abilities) add("Elevated position (3\" or more above the point), Marksmanship of the Iron Wall (+2 instead of +1)" to 2)
-            else add("Elevated position (3\" or more above the point)" to 1)
+            if ("marksmanship-iron-wall" in a.def.abilities) add(Tr.t("preview.elevated_position_or_more_above", "rule" to Names.rule("Marksmanship of the Iron Wall")) to 2)
+            else add(Tr.t("preview.elevated_position_or_more_above_2") to 1)
     }
     return tc.engine.rules.AttackContext(
         attackerId = a.def.key, weaponId = w.id, defenderId = a.def.key, pointTarget = true,
         range = if (long) tc.engine.rules.RangeBand.LONG else tc.engine.rules.RangeBand.SHORT,
         targetActivated = true, targetLiving = false, hitAdjust = parts.sumOf { it.second }, hitParts = parts,
-        critParts = if (proudStandard(a.side)) listOf("Proud Standard" to 1) else emptyList(),
+        critParts = if (proudStandard(a.side)) listOf(Tr.t("preview.text", "rule" to Names.rule("Proud Standard")) to 1) else emptyList(),
         profile = w.takeIf { it.id !in data.weapons },
     )
 }
@@ -211,7 +214,7 @@ fun GameState.pointArea(a: ModelState, w: WeaponDef, at: Pos): Area {
     val hits = blastHits(at, r, a)
     val cells = (-r..r).flatMap { dx -> (-r..r).map { dy -> Pos(at.x + dx, at.y + dy) } }
         .filter { it.x in 0 until board.width && it.y in 0 until board.height && pointSeesPoint(at, it) }.toSet()
-    return Area("${w.name}: BLAST ${r}\" at a point", cells, hits.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }, center = at, radius = r, scatter = "SCATTER" in w.tags)
+    return Area(Tr.t("preview.blast_at_a_point", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "r" to r), cells, hits.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }, center = at, radius = r, scatter = "SCATTER" in w.tags)
 }
 
 /** A BLAST attack aimed at `t` (Rulebook p.24): the target, then every model the blast reaches if it hits. On a Bombard the others are only taken Down (Sultanate p.9). */
@@ -223,26 +226,26 @@ fun GameState.blastArea(a: ModelState, w: WeaponDef, t: ModelState, radius: Int)
         val c = Pos(t.pos.x + dx, t.pos.y + dy)
         if (board.inBounds(c) && pointSeesPoint(t.pos, c)) cells += c
     }
-    return Area("BLAST $radius\"", cells, listOf(Affected(t, AreaRole.TARGET)) + others, t.pos, radius, "SCATTER" in w.tags)
+    return Area(Tr.t("preview.blast", "radius" to radius), cells, listOf(Affected(t, AreaRole.TARGET)) + others, t.pos, radius, "SCATTER" in w.tags)
 }
 
 /** The models a Shoot or Fight with `w` at `t` would affect when it reaches more than one model; null for a single-target attack. `cost`: Sin paid for a Burning Inferno. */
 fun GameState.weaponArea(a: ModelState, w: WeaponDef, t: ModelState, cost: Int = 0): Area? = when {
     w.id == "flame-cannon" -> {
         val line = flameLine(a, t).toSet()
-        Area("Greek Fire: a 12\" line", line, greekFireVictims(a, t).map { Affected(it, if (it.pos in line) AreaRole.LINE else AreaRole.NEAR_FRIEND) })
+        Area(Tr.t("preview.greek_fire_a_line"), line, greekFireVictims(a, t).map { Affected(it, if (it.pos in line) AreaRole.LINE else AreaRole.NEAR_FRIEND) })
     }
     w.id == INFERNO_ATTACK -> if (cost > 0) blastArea(a, w, t, cost) else null
     blastRadius(w) > 0 -> blastArea(a, w, t, blastRadius(w))
     w.id == MASTERWORK_JEZZAIL -> (8..12).mapNotNull { enhancedBulletsVictim(a, t, it) }.distinctBy { it.id }.takeIf { it.isNotEmpty() }?.let { v ->
-        Area("Enhanced Bullets: the closest enemy within (roll - 7)\" of the target", (v + t).map { it.pos }.toSet(), listOf(Affected(t, AreaRole.TARGET)) + v.map { Affected(it, AreaRole.PASS_THROUGH) })
+        Area(Tr.t("preview.enhanced_bullets_the_closest_enemy"), (v + t).map { it.pos }.toSet(), listOf(Affected(t, AreaRole.TARGET)) + v.map { Affected(it, AreaRole.PASS_THROUGH) })
     }
     // Lance of Asmoday, New Sensations (Lust p.27): on a Critical every enemy within 2" of the target is taken Down (as the resolver picks them)
     w.id == "lance-of-asmoday" -> models.filter { it.onTable && it.alive && it.side != a.side && it.id != t.id && within(it, t, 2) }.takeIf { it.isNotEmpty() }?.let { v ->
-        Area("New Sensations: enemies within 2\" of the target, Down on a Critical", (v + t).map { it.pos }.toSet(), listOf(Affected(t, AreaRole.TARGET)) + v.map { Affected(it, AreaRole.ON_CRITICAL) })
+        Area(Tr.t("preview.new_sensations_enemies_within_of"), (v + t).map { it.pos }.toSet(), listOf(Affected(t, AreaRole.TARGET)) + v.map { Affected(it, AreaRole.ON_CRITICAL) })
     }
     w.id == "tenderiser-maul" -> swingTargets(a, t).let { v ->
-        Area("Swinging Blow: each enemy within 1\"", v.map { it.pos }.toSet(), v.map { Affected(it, if (it.id == t.id) AreaRole.TARGET else AreaRole.EACH) })
+        Area(Tr.t("preview.swinging_blow_each_enemy_within"), v.map { it.pos }.toSet(), v.map { Affected(it, if (it.id == t.id) AreaRole.TARGET else AreaRole.EACH) })
     }
     else -> null
 }
@@ -252,18 +255,18 @@ fun GameState.castArea(m: ModelState, a: Action.Cast): Area? {
     val t = a.targetId.takeIf { it >= 0 }?.let { model(it) }
     return when (a.spell) {
         "burning-inferno" -> if (t == null) null else blastArea(m, data.weapon(INFERNO_ATTACK), t, a.cost)
-        "battering-ram" -> ramTargets(m).let { v -> Area("Living Battering Ram: each enemy model within 1\"", v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.EACH) }) }
+        "battering-ram" -> ramTargets(m).let { v -> Area(Tr.t("preview.each_enemy_model_within", "rule" to Names.rule("Living Battering Ram")), v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.EACH) }) }
         "raining-blood" -> a.cmd.split(',').filter { it.isNotBlank() }.map { model(it.toInt()) }.let { v ->
-            Area("Raining Blood: ${v.size} enemies within 18\"", v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.MARKERS) })
+            Area(Tr.t("preview.enemies_within", "size" to v.size, "rule" to Names.rule("Raining Blood")), v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.MARKERS) })
         }
         "rend-the-world" -> {
             val end = a.cmd.substringBefore(':').split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
-            Area("Rend the World: a line to ${end.x},${end.y}", board.line(m.pos, end).toSet(), lineTouches(m, end).map { Affected(it, AreaRole.LINE) })
+            Area(Tr.t("preview.rend_the_world_a_line", "endX" to end.x, "endY" to end.y), board.line(m.pos, end).toSet(), lineTouches(m, end).map { Affected(it, AreaRole.LINE) })
         }
         // A Slavemaster command to shoot or fight: the Yoke Fiend's own weapon area from where the Fiend stands
         "slavemaster" -> castAttack(m, a)?.let { ca -> weaponArea(ca.attacker, ca.weapon, ca.target) }
         "greedy-hearts" -> greedyTakes(m).map { it.first }.distinctBy { it.id }.let { v ->
-            Area("Greedy Hearts: models within 3\" above the Weregild Threshold", v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.MARKERS) })
+            Area(Tr.t("preview.models_within_above_the_weregild", "rule" to Names.rule("Greedy Hearts")), v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.MARKERS) })
         }
         else -> null
     }
@@ -300,12 +303,12 @@ fun GameState.areaOdds(a: ModelState, w: WeaponDef?, area: Area, cost: Int = 0, 
         when (role) {
             AreaRole.TARGET, AreaRole.EACH ->
                 if (w != null) cache.get(attackContext(a, w, v, infernoPaid = cost, infernoDirectHit = role == AreaRole.TARGET)).second.let { o -> AffectedOdds(v, role, o.pHit.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble(), "", tough, o.pWound.toDouble()) }
-                else { val p = cast?.let { c -> actionRoll(a, c, v) }?.let { actionChance(a, it) } ?: 0.0; AffectedOdds(v, role, p, p, 0.0, "taken Down on a success") }
+                else { val p = cast?.let { c -> actionRoll(a, c, v) }?.let { actionChance(a, it) } ?: 0.0; AffectedOdds(v, role, p, p, 0.0, Tr.t("preview.taken_down_on_a_success")) }
             AreaRole.BLAST, AreaRole.NEAR_FRIEND, AreaRole.LINE ->
                 if (w != null) {
                     val o = cache.odds(cache.get(attackContext(a, w, v, infernoPaid = cost, blastAt = target?.at ?: area.center?.let { Pt.centreOf(it) })).first.spec.copy(autoHit = true))
                     AffectedOdds(v, role, pMain, pMain * o.pDownOrWorse.toDouble(), pMain * o.pOutOfAction.toDouble(), "", tough, pMain * o.pWound.toDouble())
-                } else AffectedOdds(v, role, 1.0, 0.0, 0.0, if (cast?.spell == "rend-the-world") "Blood Markers equal to the D6 paired with it" else "")
+                } else AffectedOdds(v, role, 1.0, 0.0, 0.0, if (cast?.spell == "rend-the-world") Tr.t("preview.blood_markers_equal_to_the") else "")
             AreaRole.PASS_THROUGH -> {
                 // the chance the Success Roll is a total that carries the shot to this model, times its Injury Roll
                 val net = cache.get(attackContext(a, w!!, target!!)).first.spec.hitNet
@@ -313,13 +316,13 @@ fun GameState.areaOdds(a: ModelState, w: WeaponDef?, area: Area, cost: Int = 0, 
                 val o = cache.odds(cache.get(attackContext(a, w, v)).first.spec.copy(autoHit = true))
                 AffectedOdds(v, role, p, p * o.pDownOrWorse.toDouble(), p * o.pOutOfAction.toDouble(), "", tough, p * o.pWound.toDouble())
             }
-            AreaRole.DOWN_ONLY -> AffectedOdds(v, role, pMain, pMain, 0.0, "taken Down, no Injury Roll")
+            AreaRole.DOWN_ONLY -> AffectedOdds(v, role, pMain, pMain, 0.0, Tr.t("preview.taken_down_no_injury_roll"))
             AreaRole.ON_CRITICAL -> {
                 val spec = cache.get(attackContext(a, w!!, target!!)).first.spec
                 val p = if (spec.autoHit) 0.0 else SuccessRoll.probabilities(spec.hitNet, spec.critAt).getValue(tc.engine.dice.RollResult.CRITICAL).toDouble()
-                AffectedOdds(v, role, p, if (v.status == Status.DOWN) 0.0 else p, 0.0, "taken Down on a Critical")
+                AffectedOdds(v, role, p, if (v.status == Status.DOWN) 0.0 else p, 0.0, Tr.t("preview.taken_down_on_a_critical"))
             }
-            AreaRole.MARKERS -> AffectedOdds(v, role, 1.0, 0.0, 0.0, when (cast?.spell) { "raining-blood" -> "+1 Blood Marker"; "greedy-hearts" -> "its markers can be taken"; else -> "" })
+            AreaRole.MARKERS -> AffectedOdds(v, role, 1.0, 0.0, 0.0, when (cast?.spell) { "raining-blood" -> Tr.t("preview.blood_marker"); "greedy-hearts" -> Tr.t("preview.its_markers_can_be_taken"); else -> "" })
         }
     }
 }
@@ -331,21 +334,21 @@ fun GameState.explainArea(a: ModelState, area: Area, rows: List<AffectedOdds>, w
     fun info(s: String) = tc.engine.rules.ExplainLine(s, "", null, tc.engine.rules.Kind.INFO)
     rules += info(area.label)
     if (area.radius > 0) {
-        rules += info("Rulebook p.24: one Success Roll for the attack. If it hits, every model within ${area.radius}\" of the target with Line of Sight to it is hit, and so is every friend of the attacker within 1\" of an enemy that was hit. Only the target gets the Critical dice.")
-        rules += info("Each other model's chance below is the chance the attack hits times its own Injury Roll.")
+        rules += info(Tr.t("preview.rulebook_p_one_success_roll", "radius" to area.radius))
+        rules += info(Tr.t("preview.each_other_model_s_chance"))
     }
-    if (weapon?.id == INFERNO_ATTACK) rules += info("Burning Inferno (Court p.11): the Sin Markers paid set the radius; 2 or more give ARMOUR PIERCING; with 3, the model hit directly (the target, or the model a scattered attack lands on) is injured with IGNORE ARMOUR, the others in the blast are not. FIRE places 1 extra Blood Marker on each model hit.")
-    if (weapon?.id == MASTERWORK_JEZZAIL) rules += info("Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): no roll to see if a friendly model is hit. A Success Roll over 7 makes an Injury Roll for the closest enemy within (roll - 7)\" of the target with Line of Sight to it, without the Critical dice; each chance below is the chance of a roll that reaches that model, times its Injury Roll.")
-    if (area.scatter) rules += info("SCATTER (Rulebook p.27): on a miss the attack moves 7 minus the roll in inches, in a direction your opponent picks. Who a scattered attack hits is not in these numbers.")
+    if (weapon?.id == INFERNO_ATTACK) rules += info(Tr.t("preview.court_p_the_sin_markers", "rule" to Names.rule("Burning Inferno")))
+    if (weapon?.id == MASTERWORK_JEZZAIL) rules += info(Tr.t("preview.enhanced_bullets_sultanate_p_no", "weapon" to Names.weaponNamed("Masterwork Jezzail")))
+    if (area.scatter) rules += info(Tr.t("preview.scatter_rulebook_p_on_a"))
     val people = rows.map { r ->
         val who = "${r.model.def.name}${if (r.model.side == a.side) " (yours)" else ""}: ${r.role.text}"
         val odds = if (r.role == AreaRole.MARKERS || (r.role == AreaRole.LINE && weapon == null)) "" else
-            if (r.role == AreaRole.DOWN_ONLY || (weapon == null && r.role == AreaRole.EACH)) " · Down ${pct(r.pDown)}" else " · hit ${pct(r.pHit)} · Down or worse ${pct(r.pDown)} · Out of Action ${pct(r.pOut)}"
-        info(who + odds + (if (r.note.isNotEmpty()) " · ${r.note}" else "") + (if (r.tough) " · TOUGH (first Out of Action becomes Down, not counted)" else ""))
+            if (r.role == AreaRole.DOWN_ONLY || (weapon == null && r.role == AreaRole.EACH)) " " + Tr.t("preview.down", "v" to pct(r.pDown)) else " " + Tr.t("preview.hit_down_or_worse_out", "v" to pct(r.pHit), "v2" to pct(r.pDown), "v3" to pct(r.pOut))
+        info(who + odds + (if (r.note.isNotEmpty()) " · ${r.note}" else "") + (if (r.tough) " " + Tr.t("preview.tough_first_out_of_action") else ""))
     }
     val friends = rows.count { it.model.side == a.side }
-    return tc.engine.rules.Explanation("Who is affected", "${rows.size} model${if (rows.size == 1) "" else "s"}${if (friends > 0) ", $friends of yours" else ""}",
-        listOf(tc.engine.rules.ExplainSection("Area", rules), tc.engine.rules.ExplainSection("Models (${rows.size})", people)))
+    return tc.engine.rules.Explanation(Tr.t("preview.who_is_affected"), Tr.n("preview.model", rows.size, "v2" to (if (friends > 0) Tr.t("preview.of_yours", "friends" to friends) else "")),
+        listOf(tc.engine.rules.ExplainSection(Tr.t("preview.area"), rules), tc.engine.rules.ExplainSection(Tr.t("preview.models", "size" to rows.size), people)))
 }
 
 
@@ -356,27 +359,27 @@ private fun GameState.diceLine(label: String, n: Int, source: String = "") = tc.
 fun GameState.explainTest(m: ModelState, label: String): tc.engine.rules.Explanation {
     val dice = ArrayList<tc.engine.rules.ExplainLine>()
     val what = when (label) {
-        "RISKY DASH" -> { dashDiceParts(m).forEach { (l, n) -> dice += diceLine(l, n, m.def.name) }; "Dash: before the extra Movement the model must pass a Risky Success Roll. If it fails, the activation ends." }
-        "RISKY AIM" -> { dice += diceLine("Aim ACTION", 2, m.def.name); "Aim: a Risky Success Roll. On success the next Ranged Attack this activation gets +2 DICE to hit." }
-        "RISKY TREAT" -> { if ("expert-medic" in m.def.abilities) dice += diceLine("Expert Medic", 2, m.def.name); if (holyWater(m)) dice += diceLine("Holy Water of Lalibela", 1, m.def.name); "Treat: a Risky Success Roll to remove Blood Markers from a friendly model." }
-        "RISKY ARISE" -> { if (holyWater(m)) dice += diceLine("Holy Water of Lalibela", 1, m.def.name); "Arise and be Healed!: a Risky Success Roll. On success a friendly model within 3\" (or the caster) stands up and loses up to D3 Blood Markers." }
-        "RISKY SERPENTS" -> "Away Serpents!: a Risky Success Roll, -1 DICE against a model on a base of 40mm or more. On success the enemy model within 12\" is taken Down."
-        "SET MINE" -> { dice += diceLine("Set Mine", 2, m.def.name); "Set Mine: a Success Roll to place the mine." }
-        "RISKY CLIMB" -> "Climbing a sheer surface (a step of more than 1\"): a Risky Success Roll. A failure ends the activation and the model may fall."
-        "RISKY WIRE" -> "Entering Dangerous ground (barbed wire): a Risky Success Roll. A failure ends the activation."
-        "CHARGE OF HATRED" -> "Charge of Hatred: charging a target that is not the closest enemy in sight needs a Risky Success Roll."
-        "DIVING CHARGE" -> "Diving Charge: a Risky Success Roll for the landing. A failure ends the activation. A success gives +1 DICE to hit."
-        "RISKY PRAYER" -> "God Is With Us: a Risky Success Roll."
-        "RISKY FORTIFY" -> "Fortify: a Risky Success Roll."
-        "DEFUSE MINE" -> "Defuse Mine (Prussia p.29): the Combat Engineer halts at the mine and takes a Risky Success Roll. A success removes the mine; a failure ends the move and the Activation."
-        else -> "A Risky Success Roll: a failure ends the activation."
+        "RISKY DASH" -> { dashDiceParts(m).forEach { (l, n) -> dice += diceLine(l, n, m.def.name) }; Tr.t("preview.dash_before_the_extra_movement") }
+        "RISKY AIM" -> { dice += diceLine(Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")), 2, m.def.name); Tr.t("preview.aim_a_risky_success_roll") }
+        "RISKY TREAT" -> { if ("expert-medic" in m.def.abilities) dice += diceLine(Tr.t("preview.text", "rule" to Names.rule("Expert Medic")), 2, m.def.name); if (holyWater(m)) dice += diceLine(Tr.t("preview.text", "rule" to Names.rule("Holy Water of Lalibela")), 1, m.def.name); Tr.t("preview.treat_a_risky_success_roll") }
+        "RISKY ARISE" -> { if (holyWater(m)) dice += diceLine(Tr.t("preview.text", "rule" to Names.rule("Holy Water of Lalibela")), 1, m.def.name); Tr.t("preview.arise_and_be_healed_a") }
+        "RISKY SERPENTS" -> Tr.t("preview.away_serpents_a_risky_success")
+        "SET MINE" -> { dice += diceLine(Tr.t("preview.set_mine"), 2, m.def.name); Tr.t("preview.set_mine_a_success_roll") }
+        "RISKY CLIMB" -> Tr.t("preview.climbing_a_sheer_surface_a")
+        "RISKY WIRE" -> Tr.t("preview.entering_dangerous_ground_barbed_wire")
+        "CHARGE OF HATRED" -> Tr.t("preview.charging_a_target_that_is", "rule" to Names.rule("Charge of Hatred"))
+        "DIVING CHARGE" -> Tr.t("preview.diving_charge_a_risky_success")
+        "RISKY PRAYER" -> Tr.t("preview.god_is_with_us_a")
+        "RISKY FORTIFY" -> Tr.t("preview.fortify_a_risky_success_roll")
+        "DEFUSE MINE" -> Tr.t("preview.prussia_p_the_halts_at", "model" to Names.modelNamed("Combat Engineer"), "rule2" to Names.rule("Defuse Mine"))
+        else -> Tr.t("preview.a_risky_success_roll_a")
     }
     if (m.id == active?.id && "black-heart" in m.def.abilities && "black-heart" !in m.spellsCast && spellBlood(m.side) > 0)
-        dice += tc.engine.rules.ExplainLine("Black Heart: may pay 1 Sin Marker for +1 DICE (not counted in the chance shown)", m.def.name, null, tc.engine.rules.Kind.INFO)
+        dice += tc.engine.rules.ExplainLine(Tr.t("preview.may_pay_sin_marker_for", "rule" to Names.rule("Black Heart")), m.def.name, null, tc.engine.rules.Kind.INFO)
     val net = dice.filter { it.kind == tc.engine.rules.Kind.DICE }.sumOf { it.amount ?: 0 }
     val title = label.lowercase().replaceFirstChar { it.uppercase() }
     return tc.engine.rules.Explain.test(title, what, dice, net, if (m.acedia) 1.0 else SuccessRoll.passChance(net).toDouble(),
-        if (m.acedia) "Charm of Acedia: the next Risky Success Roll is an automatic success" else null)
+        if (m.acedia) Tr.t("preview.the_next_risky_success_roll", "rule" to Names.rule("Charm of Acedia")) else null)
 }
 
 /** How the chance of reaching a target with a charge is worked out. */
@@ -387,21 +390,21 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
     val none = noChargeBonus(m)
     val standing = active?.id == m.id && act.standingUp
     val rule = when {
-        hatred -> "Charge of Hatred: the model always charges 12\" (no Charge Bonus roll)"
-        none -> "HEAVY weapon: no Charge Bonus"
-        bulky -> "Charge Bonus: roll 1D6 and halve it, rounded up (BULKY)"
-        shock && indolent(m) -> "Charge Bonus: roll 2D3 and keep the highest (Shock Charge; Indolent Elites of the Hungering Throne roll D3)"
-        shock -> "Charge Bonus: roll 2D6 and keep the highest (Shock Charge)"
-        indolent(m) -> "Charge Bonus: roll 1D3 and add it, in inches, to the Movement (Indolent Elites of the Hungering Throne)"
-        else -> "Charge Bonus: roll 1D6 and add it, in inches, to the Movement"
+        hatred -> Tr.t("preview.the_model_always_charges_no", "rule" to Names.rule("Charge of Hatred"))
+        none -> Tr.t("preview.heavy_weapon_no_charge_bonus")
+        bulky -> Tr.t("preview.charge_bonus_roll_d_and")
+        shock && indolent(m) -> Tr.t("preview.charge_bonus_roll_d_and_2", "rule" to Names.rule("Shock Charge"))
+        shock -> Tr.t("preview.charge_bonus_roll_d_and_3", "rule" to Names.rule("Shock Charge"))
+        indolent(m) -> Tr.t("preview.charge_bonus_roll_d_and_4")
+        else -> Tr.t("preview.charge_bonus_roll_d_and_5")
     }
     val bonuses = chargeBonuses(m)
     val ok = bonuses.count { b -> var total = minOf(12, if (hatred) 12 else moveStat(m) + b); if (standing) total /= 2; hundredths(total) >= plan.needH }
     val notes = ArrayList<String>()
-    if (plan.dive) notes += "Diving Charge: the landing is a separate Risky roll (shown below)"
+    if (plan.dive) notes += Tr.t("preview.diving_charge_the_landing_is")
     val evading = target?.let { evadeOdds(m, it) }
-    if (target != null && evading != null) notes += "SKIRMISHER: ${target.def.name} is expected to evade D3\" first, leaving about ${Math.round(evading * 100)}% to reach it. The figures below are without the evade"
-    return tc.engine.rules.Explain.charge("Charge reach", plan.need, moveStat(m), rule, 12, standing, bonuses.size, ok, notes)
+    if (target != null && evading != null) notes += Tr.t("preview.skirmisher_is_expected_to_evade", "v" to target.def.name, "v2" to (Math.round(evading * 100)))
+    return tc.engine.rules.Explain.charge(Tr.t("preview.charge_reach"), plan.need, moveStat(m), rule, 12, standing, bonuses.size, ok, notes)
 }
 
 // ---------- Blood Markers on an incoming attack: what the defending side sees before it spends the attacker's markers ----------
@@ -432,14 +435,14 @@ private val QUIET_TAGS = setOf("INNATE", "ABILITY-ATTACK", "CONSUMABLE", "UNMODE
 fun GameState.attackKind(a: ModelState, w: WeaponDef): String {
     val carried = data.weaponsOf(a.def).any { it.id == w.id }
     return when {
-        w.id == INFERNO_ATTACK -> "Goetic Spell"
-        w.id == "fools-reward-attack" -> "Spell"
-        w.id == HELLFIRE_SPIT.id || w.id == DIVINE_JUDGEMENT.id -> "ACTION (ability)"
-        !carried -> "Spell or ability"
-        a.id != active?.id -> if (w.kind == tc.engine.data.WeaponKind.RANGED) "Ranged Attack (outside its Activation)" else "Melee Attack (outside its Activation)"
-        w.kind == tc.engine.data.WeaponKind.RANGED -> "Shoot"
-        a.chargedThisTurn -> "Fight (after a Charge)"
-        else -> "Fight"
+        w.id == INFERNO_ATTACK -> Tr.t("preview.goetic_spell")
+        w.id == "fools-reward-attack" -> Tr.t("preview.spell")
+        w.id == HELLFIRE_SPIT.id || w.id == DIVINE_JUDGEMENT.id -> Tr.t("preview.action_ability")
+        !carried -> Tr.t("preview.spell_or_ability")
+        a.id != active?.id -> if (w.kind == tc.engine.data.WeaponKind.RANGED) Tr.t("preview.ranged_attack_outside_its_activation") else Tr.t("preview.melee_attack_outside_its_activation")
+        w.kind == tc.engine.data.WeaponKind.RANGED -> Tr.t("preview.shoot")
+        a.chargedThisTurn -> Tr.t("preview.fight_after_a_charge")
+        else -> Tr.t("preview.fight")
     }
 }
 
@@ -472,21 +475,21 @@ fun GameState.bloodSpendRows(a: ModelState, r: tc.engine.rules.ResolvedAttack, m
 fun bloodSection(rows: List<BloodSpendRow>, holder: String, who: String, note: String? = null): tc.engine.rules.ExplainSection {
     fun pct(d: Double) = tc.engine.rules.Explain.pct(d)
     val lines = ArrayList<tc.engine.rules.ExplainLine>()
-    lines += tc.engine.rules.ExplainLine("$holder holds ${rows.size - 1} Blood Marker${if (rows.size == 2) "" else "s"} $who can spend: -1 DICE each on the Success Roll to hit (rulebook, Spending Blood Markers)", holder, null, tc.engine.rules.Kind.INFO)
+    lines += tc.engine.rules.ExplainLine(Tr.n("preview.holds_blood_marker_can_spend", rows.size - 1, "holder" to holder, "who" to who), holder, null, tc.engine.rules.Kind.INFO)
     for (r in rows) lines += tc.engine.rules.ExplainLine(
-        "${if (r.spent == 0) "None spent" else "${r.spent} spent"}: ${tc.engine.rules.Explain.rollText(r.hitNet)} → hit ${pct(r.pHit)} (critical ${pct(r.pCrit)}), wound ${pct(r.pWound)}, down or worse ${pct(r.pDown)}, out of action ${pct(r.pOut)}",
+        Tr.t("preview.hit_critical_wound_down_or", "v" to (if (r.spent == 0) Tr.t("preview.none_spent") else Tr.t("preview.spent", "spent" to r.spent)), "v2" to tc.engine.rules.Explain.rollText(r.hitNet), "v3" to pct(r.pHit), "v4" to pct(r.pCrit), "v5" to pct(r.pWound), "v6" to pct(r.pDown), "v7" to pct(r.pOut)),
         "", null, tc.engine.rules.Kind.INFO)
     if (note != null) lines += tc.engine.rules.ExplainLine(note, "", null, tc.engine.rules.Kind.INFO)
-    return tc.engine.rules.ExplainSection("Blood Markers", lines,
-        "Hit ${pct(rows.first().pHit)} with none spent, ${pct(rows.last().pHit)} with all ${rows.size - 1}")
+    return tc.engine.rules.ExplainSection(Tr.t("preview.blood_markers_2"), lines,
+        Tr.t("preview.hit_with_none_spent_with", "v" to pct(rows.first().pHit), "v2" to pct(rows.last().pHit), "v3" to (rows.size - 1)))
 }
 
 /** What the attacker may still add to the roll after the markers are spent: its own choices, which the chances above do not count. */
 fun GameState.attackerLaterChoices(a: ModelState): List<String> = buildList {
-    if (a.id == active?.id && blackHeartSin(a) > 0) add("${a.def.name} may still cast Black Heart (1 Sin Marker for +1 DICE)")
-    if (a.blessing > 0) add("${a.def.name} may still spend its ${a.blessing} Blessing Marker${if (a.blessing == 1) "" else "s"} for +1 DICE each")
-    if (a.id == active?.id && acediaActive) add("Charm of Acedia: ${a.def.name}'s roll is an automatic success, so Blood Markers change nothing")
-    if (taediumOffered(a)) add("Taedium Operandi: ${a.def.name}'s side may make the roll Risky (a miss would then end its Activation)")
+    if (a.id == active?.id && blackHeartSin(a) > 0) add(Tr.t("preview.may_still_cast_sin_marker", "v" to a.def.name, "rule" to Names.rule("Black Heart")))
+    if (a.blessing > 0) add(Tr.n("preview.may_still_spend_its_blessing", a.blessing, "v" to a.def.name))
+    if (a.id == active?.id && acediaActive) add(Tr.t("preview.s_roll_is_an_automatic", "v" to a.def.name, "rule" to Names.rule("Charm of Acedia")))
+    if (taediumOffered(a)) add(Tr.t("preview.s_side_may_make_the", "v" to a.def.name, "rule" to Names.rule("Taedium Operandi")))
 }
 
 /** The incoming attack for the Blood Marker prompt: [r] is the resolved attack the resolver hands to [BloodChooser.spendOnAttackRoll]. */
@@ -494,19 +497,19 @@ fun GameState.incomingAttack(a: ModelState, w: WeaponDef, t: ModelState, r: tc.e
     val max = bloodSpendCap(a, w, t, r.spec)
     val rows = bloodSpendRows(a, r, max)
     val notes = attackerLaterChoices(a) + listOfNotNull(
-        "TOUGH: ${t.def.name}'s first Out of Action becomes Down (not counted)".takeIf { r.targetHasTough && !t.toughUsed },
-        "BLAST: the hit roll decides where the blast lands; models around the target are hit only if it does".takeIf { w.tags.any { it.startsWith("BLAST") } },
+        Tr.t("preview.tough_s_first_out_of", "v" to t.def.name).takeIf { r.targetHasTough && !t.toughUsed },
+        Tr.t("preview.blast_the_hit_roll_decides").takeIf { w.tags.any { it.startsWith("BLAST") } },
     )
-    val hitParts = if (a.inside) r.lines + tc.engine.rules.CalcLine(tc.engine.rules.Phase.HIT, tc.engine.rules.ExplainLine("Devoured: attacking its captor", a.def.name, DEVOURED_DICE, tc.engine.rules.Kind.DICE)) else r.lines
+    val hitParts = if (a.inside) r.lines + tc.engine.rules.CalcLine(tc.engine.rules.Phase.HIT, tc.engine.rules.ExplainLine(Tr.t("preview.devoured_attacking_its_captor"), a.def.name, DEVOURED_DICE, tc.engine.rules.Kind.DICE)) else r.lines
     val shown = r.copy(spec = r.spec.copy(hitNet = rows.first().hitNet), lines = hitParts)
     val dist = apart(a, t)
     val situation = buildList {
-        add("${a.def.name} attacks ${t.def.name} with ${w.name} (${attackKind(a, w)})")
-        if (w.kind == tc.engine.data.WeaponKind.RANGED) add("Distance $dist\"${w.range?.let { " of the weapon's $it\"" } ?: ""}")
-        if (t.status == Status.DOWN) add("The target is Down")
+        add(Tr.t("preview.attacks_with", "v" to a.def.name, "v2" to t.def.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v3" to (attackKind(a, w))))
+        if (w.kind == tc.engine.data.WeaponKind.RANGED) add(Tr.t("preview.distance", "dist" to dist, "v" to (w.range?.let { " " + Tr.t("preview.of_the_weapon_s", "it" to it) } ?: "")))
+        if (t.status == Status.DOWN) add(Tr.t("preview.the_target_is_down"))
     }
     val ex = tc.engine.rules.Explain.attack("${w.name}: ${a.def.name} → ${t.def.name}", situation, shown, cache.odds(shown.spec))
-    val explain = ex.copy(sections = ex.sections + bloodSection(rows, a.def.name, "your side", notes.takeIf { it.isNotEmpty() }?.joinToString("; ", postfix = " (not counted).")))
+    val explain = ex.copy(sections = ex.sections + bloodSection(rows, a.def.name, Tr.t("preview.your_side"), notes.takeIf { it.isNotEmpty() }?.joinToString("; ", postfix = " " + Tr.t("preview.not_counted"))))
     return IncomingAttack(attackKind(a, w), w.name, attackKeywords(w, r), rows.first().hitNet, r.spec.critAt, r.spec.autoHit, rows, notes, r.targetHasTough && !t.toughUsed, explain)
 }
 
@@ -522,11 +525,11 @@ fun tc.engine.rules.Explanation.withBlood(g: GameState, a: ModelState, w: Weapon
     val ai = if (forced == null) (g.choosers[t.side] as? HeuristicAi)?.spendOnAttackRoll(g, a, w, t, r)?.coerceIn(0, cap) else null
     val pct = { d: Double -> tc.engine.rules.Explain.pct(d) }
     val note = when {
-        forced != null -> "Overindulgence: your opponent must spend all $forced, so the attack hits ${pct(rows[forced].pHit)} (down or worse ${pct(rows[forced].pDown)})"
-        ai != null -> "Your AI opponent would spend $ai now, so the attack hits ${pct(rows[ai].pHit)} (down or worse ${pct(rows[ai].pDown)})"
-        else -> "Your opponent decides how many to spend when the attack is made"
+        forced != null -> Tr.t("preview.your_opponent_must_spend_all", "forced" to forced, "v" to pct(rows[forced].pHit), "v2" to pct(rows[forced].pDown), "rule" to Names.rule("Overindulgence"))
+        ai != null -> Tr.t("preview.your_ai_opponent_would_spend", "ai" to ai, "v" to pct(rows[ai].pHit), "v2" to pct(rows[ai].pDown))
+        else -> Tr.t("preview.your_opponent_decides_how_many")
     }
-    return copy(sections = sections + bloodSection(rows, a.def.name, "your opponent", note))
+    return copy(sections = sections + bloodSection(rows, a.def.name, Tr.t("preview.your_opponent"), note))
 }
 
 /** APP-7 G6: one choice made at the table and the attack chances if it is taken: [dice] is its net DICE on the hit roll. */
@@ -545,13 +548,13 @@ fun GameState.tableChoices(m: ModelState, w: tc.engine.data.WeaponDef, t: ModelS
         val o = cache.get(ctx.copy(hitAdjust = ctx.hitAdjust + n, hitParts = ctx.hitParts + (part to n))).second
         return TableChoice(label, n, o.pHit.toDouble(), o.pDownOrWorse.toDouble())
     }
-    val bless = (1..minOf(m.blessing, 3)).map { n -> choice("With $n Blessing Marker${if (n > 1) "s" else ""}", n, "Blessing Markers") }
-    val blood = (1..minOf(bloodSpendCap(m, w, t, r.spec), 3)).map { n -> choice("If the opponent spends $n Blood Marker${if (n > 1) "s" else ""}", -n, "Blood Markers spent by the opponent") }
+    val bless = (1..minOf(m.blessing, 3)).map { n -> choice(Tr.n("preview.with_blessing_marker", n), n, Tr.t("preview.blessing_markers")) }
+    val blood = (1..minOf(bloodSpendCap(m, w, t, r.spec), 3)).map { n -> choice(Tr.n("preview.if_the_opponent_spends_blood", n), -n, Tr.t("preview.blood_markers_spent_by_the")) }
     // Black Heart (Court) and Taedium Operandi (Sloth p.39) are only for the active model's own rolls, as resolveAttack offers them
-    val heart = if (m.id == active?.id && blackHeartSin(m) > 0) listOf(choice("With Black Heart (1 Sin Marker)", 1, "Black Heart")) else emptyList()
+    val heart = if (m.id == active?.id && blackHeartSin(m) > 0) listOf(choice(Tr.t("preview.with_sin_marker", "rule" to Names.rule("Black Heart")), 1, Tr.t("preview.text", "rule" to Names.rule("Black Heart")))) else emptyList()
     val sin = minOf(if ("ELITE" in m.def.keywords) 2 else 1, 6 - m.sin)
     val risky = "RISKY" in w.tags || lanxRisky(m)
-    val taedium = if (!risky && taediumOffered(m)) listOf(choice("With Taedium Operandi (+$sin Sin Marker${if (sin > 1) "s" else ""})", 0, "Taedium Operandi").copy(note = "a miss ends the Activation")) else emptyList()
+    val taedium = if (!risky && taediumOffered(m)) listOf(choice(Tr.n("preview.with_sin_marker_2", sin, "rule" to Names.rule("Taedium Operandi")), 0, Tr.t("preview.text", "rule" to Names.rule("Taedium Operandi"))).copy(note = Tr.t("preview.a_miss_ends_the_activation"))) else emptyList()
     return heart + taedium + bless + blood
 }
 

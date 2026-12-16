@@ -1,0 +1,28 @@
+package tc.engine.i18n
+
+import java.io.File
+import kotlin.test.*
+
+/** APP-64: every key the code asks for is in the catalog (a key typed wrong shows as itself on the screen), and every count text has both forms. */
+class I18nKeysUsedTest {
+    private val roots = listOf(File("src/main/kotlin"), File("../app/src/main/kotlin"), File("engine/src/main/kotlin"), File("app/src/main/kotlin")).filter { it.isDirectory }.distinctBy { it.canonicalPath }
+    private val sources: List<Pair<String, String>> by lazy { roots.flatMap { r -> r.walkTopDown().filter { it.isFile && it.extension == "kt" }.map { it.path to it.readText() }.toList() } }
+    private val en = Tr.catalog(Lang.EN)
+
+    private fun keysOf(call: Regex) = sources.flatMap { (f, text) -> call.findAll(text).map { f to it.groupValues[1] }.toList() }
+
+    @Test fun `every text asked for with Tr t exists`() {
+        val missing = keysOf(Regex("Tr\\.t\\(\"([a-z][A-Za-z0-9_.]*[A-Za-z0-9_])\"")).filter { it.second !in en }
+        assertEquals(emptyList(), missing.take(10), "keys not in en.json")
+    }
+
+    @Test fun `every counted text asked for with Tr n has its one and many`() {
+        val missing = keysOf(Regex("Tr\\.n\\(\"([a-z][A-Za-z0-9_.]*[A-Za-z0-9_])\"")).flatMap { (f, k) -> listOf("$k.one", "$k.many").filter { it !in en }.map { f to it } }
+        assertEquals(emptyList(), missing.take(10), "keys not in en.json")
+    }
+
+    @Test fun `keys held as plain strings exist too`() {
+        val missing = keysOf(Regex("\"((?:map|effect)\\.[a-z0-9_]+)\"")).filter { it.second !in en }
+        assertEquals(emptyList(), missing.take(10))
+    }
+}

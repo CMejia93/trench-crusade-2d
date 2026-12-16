@@ -1,5 +1,8 @@
 package tc.engine.sim
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
 import tc.engine.data.WeaponKind
 import tc.engine.dice.Rng
 import tc.engine.sim.GameState.Plan
@@ -601,7 +604,7 @@ private fun GameState.tryEvade(m: ModelState, t: ModelState, rng: Rng): Boolean 
     val inches = (rng.d6() + 1) / 2
     val options = evadeCells(t, inches)
     val to = (choosers[t.side]?.evadeTo(this, t, m, options) ?: autoEvadeCell(m, t, options)).takeIf { it in options } ?: t.pos
-    note("  SKIRMISHER: ${name(t)} evades (D3: $inches\"), ${t.pos.x},${t.pos.y} -> ${to.x},${to.y}")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.skirmisher_evades_d", "t" to name(t), "inches" to inches, "v" to t.pos.x, "v2" to t.pos.y, "toX" to to.x, "toY" to to.y))
     if (to != t.pos) {
         val from = t.pos
         t.pos = to; t.fortified = false
@@ -641,7 +644,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         dive = false
         val (next, route) = chargeAfterEvade(m, t)
         plan = route
-        if (next !== t) { note("  ${name(next)} is in the way: ${name(m)} must charge it instead"); t = next }
+        if (next !== t) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_in_the_way_must", "next" to name(next), "m" to name(m))); t = next }
     }
     val hadLos = sees(m, t)
     val bonus = rollChargeBonus(m, rng)
@@ -664,12 +667,12 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
             val pick = choosers[m.side]?.chargeWrap(this, m, t, at, options, (spare + Geometry.UNIT - 1) / Geometry.UNIT)?.takeIf { p -> options.any { it === p } }
             if (pick != null) {
                 route = route + pick.path
-                wrapNote = ", then circles to ${pick.to.x},${pick.to.y} (within reach of ${pick.touching.joinToString { name(model(it)) }})"
+                wrapNote = Tr.t("card.movement.then_circles_to_within_reach", "v" to pick.to.x, "v2" to pick.to.y, "v3" to (pick.touching.joinToString { name(model(it)) }))
             }
         }
     }
     if (route.isNotEmpty()) { m.pos = route.last(); if (reached) standAt(m.pos, m, t.at)?.let { m.at = it }; emitMotion(Motion.Travel(m.id, listOf(start) + route, "charge")) }
-    note("${name(m)} ${if (dive) "dives at" else "charges"} ${name(t)} (move ${moveStat(m)}+$bonus): ${if (reached) "reaches" else "falls short"}$wrapNote")
+    note(Tr.t("log.movement.move", "m" to name(m), "v" to (if (dive) Tr.t("log.movement.dives_at") else Tr.t("log.movement.charges")), "t" to name(t), "v2" to moveStat(m), "bonus" to bonus, "v3" to (if (reached) Tr.t("log.movement.reaches") else Tr.t("log.movement.falls_short")), "wrapNote" to wrapNote))
     if (reached && !hadLos) deed(m.side, "No Escape")
     if (reached && second >= 0 && second != t.id && !over) temporalStrike(m, t, model(second), rng)
     if (reached && dive) {
@@ -677,9 +680,9 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         val fell = drop(before, cells.last())
         if (riskySuccess(m, rng, agile(m), "DIVING CHARGE")) {
             m.divingBonus = true
-            note("  Diving Charge succeeds: +1 die on its next melee attack")
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.diving_charge_succeeds_die_on"))
         } else {
-            note("  Diving Charge fails: ${name(m)} is taken Down and must take a Falling Injury Roll")
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.diving_charge_fails_is_taken", "m" to name(m)))
             m.status = Status.DOWN; addBlood(m, 1)
             fallInjury(m, fell, rng)
             endAct(EndReason.RISKY_FAILED, "DIVING CHARGE")
@@ -691,7 +694,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
         val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
         emit("KNEEL BEFORE ME - ${m.def.name}", m, null, listOf(successStep("KNEEL", dice, rolled)), if (ok) "STAYS ON ITS FEET" else "DOWN", if (ok) Tone.GOOD else Tone.BAD)
-        note("  Kneel Before Me (Standard of Mammon): ${name(m)} ${if (ok) "stays on its feet" else "falls Down"}")
+        note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.kneel_before_me", "m" to name(m), "v" to (if (ok) Tr.t("log.movement.stays_on_its_feet") else Tr.t("log.movement.falls_down")), "rule" to Names.rule("Standard of Mammon")))
         if (!ok) { m.status = Status.DOWN; endAct(EndReason.TAKEN_DOWN) }
     }
 }
@@ -699,8 +702,8 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
 /** Falling 3" or more: an Injury Roll with +1 INJURY DICE for every 3" (none for FLYING models, which never fall). */
 internal fun GameState.fallInjury(m: ModelState, inches: Int, rng: Rng) {
     if (inches < 3) return
-    if (levitates(m)) { note("  ${levitateName(m)}: ${name(m)} takes no Injury Roll for the fall"); return }
-    applyHazardInjury(m, inches / 3, rng, "falls $inches\"")
+    if (levitates(m)) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.takes_no_injury_roll_for", "v" to levitateName(m), "m" to name(m))); return }
+    applyHazardInjury(m, inches / 3, rng, Tr.t("card.movement.falls", "inches" to inches))
 }
 
 /** Walks a model along a route, taking the Risky rolls and Falling Injury Rolls the terrain demands. */
@@ -726,7 +729,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
         val wasDanger = dangerousTo(m.pos, m)
         m.pos = cells.last(); trail += cells
         if (dangerousTo(m.pos, m) && !wasDanger && !riskySuccess(m, rng, 0, "RISKY WIRE")) {
-            note("  ${name(m)} fails a Risky roll in Dangerous terrain")
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_in", "m" to name(m)))
             terrainInjury(m, m.pos, rng)
             endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
         }
@@ -744,7 +747,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
         }
         // Levitate / Leviathan Bell: no Risky roll to Climb. Boarding (Boarding Axe, Naval Raiders): +1 DICE to it.
         if (climbs(m.pos, c) && !levitates(m) && !riskySuccess(m, rng, agile(m) + (if (data.gearOf(m.def).any { "MOUNTAINEER" in it.tags }) 1 else 0) + (if ("sappers-corps" in m.def.abilities) 1 else 0) + (if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0), "RISKY CLIMB")) {
-            endAct(EndReason.RISKY_FAILED, "RISKY CLIMB"); note("  ${name(m)} fails a Risky roll climbing at ${c.x},${c.y}: activation ends"); return
+            endAct(EndReason.RISKY_FAILED, "RISKY CLIMB"); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_climbing", "m" to name(m), "cX" to c.x, "cY" to c.y)); return
         }
         val from = m.pos
         m.pos = c
@@ -752,7 +755,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
         if (dangerousTo(c, m) && !rolledDanger) {
             rolledDanger = true
             if (!riskySuccess(m, rng, 0, "RISKY WIRE")) {
-                note("  ${name(m)} fails a Risky roll in Dangerous terrain")
+                note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_in", "m" to name(m)))
                 terrainInjury(m, m.pos, rng)
                 endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
             }
@@ -776,14 +779,14 @@ private fun GameState.jumpGap(m: ModelState, to: Pos, rng: Rng, trail: MutableLi
     val wide = gapCells.size * step >= Math.round(baseMm(m) / 25.4 * Geometry.UNIT)
     if (wide && !levitates(m) && !riskySuccess(m, rng, agile(m), "RISKY JUMP")) {
         val into = gapCells.first()
-        note("  ${name(m)} fails the Risky roll to jump the gap at ${into.x},${into.y} and falls: activation ends")
+        note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_the_risky_roll_to", "m" to name(m), "intoX" to into.x, "intoY" to into.y))
         val depth = board.heightAt(from) - board.heightAt(into)
         m.pos = into; trail += into
         endAct(EndReason.RISKY_FAILED, "RISKY JUMP")
         fallInjury(m, depth, rng)
         return false
     }
-    note("  ${name(m)} ${if (wide) "jumps" else "steps across"} the gap to ${to.x},${to.y}")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.the_gap_to", "m" to name(m), "v" to (if (wide) Tr.t("log.movement.jumps") else Tr.t("log.movement.steps_across")), "toX" to to.x, "toY" to to.y))
     m.pos = to
     if (falls(from, to)) { fallInjury(m, drop(from, to), rng); if (m.status != Status.ACTIVE) return false }
     return true
@@ -806,7 +809,7 @@ internal fun GameState.forcedStep(t: ModelState, next: Pos, rng: Rng): Boolean {
     for (e in enemiesOf(t).filter { it.onTable && it.status == Status.ACTIVE && near(it, t) && !touch(next, t, it) && !unstoppable(t, it) }) {
         val weapons = fightWeapons(e).filter { (it.id != "trample" || t.status == Status.DOWN) && it.id != "de-coronate" }
         val w = weapons.maxByOrNull { cache.get(attackContext(e, it, t)).second.pDownOrWorse } ?: continue
-        note("  free strike by ${name(e)} as ${name(t)} is moved away")
+        note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.free_strike_by_as_is", "e" to name(e), "t" to name(t)))
         offTurn(OffTurn.FREE_STRIKE_FORCED) { repeat(if (w.kind == WeaponKind.MELEE) cleaveCount(w, e) else 1) { if (!over && t.alive && t.status == Status.ACTIVE) resolveAttack(e, w, t, rng) } }
         if (over || !t.alive || t.status != standing) return false
     }
@@ -853,11 +856,11 @@ fun GameState.autoPuppet(by: ModelState, t: ModelState, options: List<Pos>): Pos
  */
 internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: String, rng: Rng) {
     if (cannotBeMoved(t)) return
-    note("  $what: ${name(t)} can be moved up to $d\"")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.can_be_moved_up_to", "what" to what, "t" to name(t), "d" to d))
     val lines = puppetLines(t, d)
-    if (lines.isEmpty()) { note("  there is nowhere to move it"); return }
+    if (lines.isEmpty()) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.there_is_nowhere_to_move")); return }
     val to = choosers[m.side]?.puppetMove(this, m, t, d, lines.keys.toList(), what) ?: autoPuppet(m, t, lines.keys.toList())
-    val line = lines[to] ?: run { note("  ${name(t)} is left where it is"); return }
+    val line = lines[to] ?: run { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_left_where_it_is", "t" to name(t))); return }
     val start = t.pos; val trail = arrayListOf(start)
     var danger = dangerousTo(start, t)
     for (c in line) {
@@ -876,7 +879,7 @@ internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: St
     }
     t.fortified = t.fortified && t.pos == start
     offTurn(OffTurn.FORCED_MOVE) { if (trail.size > 1) emitMotion(Motion.Travel(t.id, trail, "move")) }
-    note("  ${name(t)} is moved to ${t.pos.x},${t.pos.y}")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_moved_to", "t" to name(t), "v" to t.pos.x, "v2" to t.pos.y))
 }
 
 /** The nearest free cell within 2" of [t] that is a drop of 3" or more (a ledge): [t] falls there and takes the Falling Injury Roll. */
@@ -885,15 +888,15 @@ internal fun GameState.pushOverLedge(t: ModelState, rng: Rng) {
         .minByOrNull { cheb(it, t.pos) } ?: return
     if (cannotBeMoved(t)) return
     val d = drop(t.pos, spot)
-    note("  Pride Comes Before the Fall: ${name(t)} is sent over the ledge ($d\" drop)")
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.pride_comes_before_the_fall", "t" to name(t), "d" to d))
     t.pos = spot
     fallInjury(t, d, rng)
 }
 
 /** Cloak of the Morningstar, Defiant Rebellion: the model cannot be made to make a forced move (the rest of whatever would have moved it still applies). */
 fun GameState.cannotBeMoved(t: ModelState): Boolean =
-    ("cloak-of-the-morningstar" in t.def.gear).also { if (it) note("  Defiant Rebellion: ${name(t)} cannot be made to make a forced move") } ||
-        ("dignified-conduct" in t.def.abilities).also { if (it) note("  Dignified Conduct: ${name(t)} never makes a forced move") }
+    ("cloak-of-the-morningstar" in t.def.gear).also { if (it) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.defiant_rebellion_cannot_be_made", "t" to name(t))) } ||
+        ("dignified-conduct" in t.def.abilities).also { if (it) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.never_makes_a_forced_move", "t" to name(t), "rule" to Names.rule("Dignified Conduct"))) }
 
 /** Disposable Rocket: a model that survives the hit is blown up to [dist]" in a straight line away from the attacker, stopping at a model, Impassable terrain or a climb. */
 internal fun GameState.blowBack(t: ModelState, from: ModelState, dist: Int, rng: Rng) =
@@ -910,33 +913,33 @@ private fun GameState.blowBack(t: ModelState, dx: Double, dy: Double, dist: Int,
         if (!board.inBounds(next) || !walkable(next, t) || !squeezes(t.pos, next, t) || climbs(t.pos, next)) break
         if (!forcedStep(t, next, rng)) break
     }
-    if (t.pos != origin) note("  ${name(t)} is blown ${cheb(t.pos, origin)}\" back by the blast")
+    if (t.pos != origin) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_blown_back_by_the", "t" to name(t), "v" to (cheb(t.pos, origin))))
 }
 private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
     act.movedOrCharged = true
-    if (sideHas(m.side, "burning-shame")) models.filter { it.side != m.side && it.alive && it.blessing < 6 }.maxByOrNull { data.totalCost(it.def) }?.let { addBlessing(it); note("  Burning Shame: ${name(it)} gains a Blessing Marker") }
+    if (sideHas(m.side, "burning-shame")) models.filter { it.side != m.side && it.alive && it.blessing < 6 }.maxByOrNull { data.totalCost(it.def) }?.let { addBlessing(it); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.gains_a_blessing_marker", "it" to name(it), "rule" to Names.rule("Burning Shame"))) }
     if (enemiesOf(m).any { near(it, m) && data.gearOf(it.def).any { g -> "TAKWIN BIRD" in g.tags } } && !riskySuccess(m, rng, 0, "CAUSE CONFUSION")) {
-        endAct(EndReason.RISKY_FAILED, "CAUSE CONFUSION"); note("  Takwin Anqa Bird: ${name(m)} cannot retreat and its activation ends"); return
+        endAct(EndReason.RISKY_FAILED, "CAUSE CONFUSION"); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.cannot_retreat_and_its_activation", "m" to name(m), "rule" to Names.rule("Takwin Anqa Bird"))); return
     }
-    note("${name(m)} retreats ${m.pos.x},${m.pos.y} -> ${to.x},${to.y}")
+    note(Tr.t("log.movement.retreats", "m" to name(m), "v" to m.pos.x, "v2" to m.pos.y, "toX" to to.x, "toY" to to.y))
     val slashing = act.slashed && m.id == active?.id
     val shadow = slashing || ("shadow-walker" in m.def.abilities && payBlood(2, m.side))
-    if (slashing) note("  Slashing Attack: ${name(m)} drew blood this Activation, so enemies within 1\" cannot make free strikes")
-    else if (shadow) note("  ${name(m)} casts Shadow-walker: no free strikes")
+    if (slashing) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.slashing_attack_drew_blood_this", "m" to name(m)))
+    else if (shadow) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.casts_no_free_strikes", "m" to name(m), "rule" to Names.rule("Shadow-walker")))
     // Leech Grip (Grail Strain, Black Grail p.13): a Retreat ACTION within 1" of the Thrall places 1 Blood Marker on the model retreating
-    for (e in enemiesOf(m).filter { it.onTable && it.alive && "leech-grip" in it.def.abilities && near(it, m) }) { note("  Leech Grip: a Blood Marker on ${name(m)}"); addBlood(m, 1, e) }
+    for (e in enemiesOf(m).filter { it.onTable && it.alive && "leech-grip" in it.def.abilities && near(it, m) }) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.leech_grip_a_blood_marker", "m" to name(m))); addBlood(m, 1, e) }
     // Elitist (Witchburner): enemies without ELITE make no free strikes when it retreats
     for (e in enemiesOf(m).filter { !shadow && !unstoppable(m, it) && near(it, m) && it.status == Status.ACTIVE && ("elitist" !in m.def.abilities || "ELITE" in it.def.keywords) }) {
         // A free strike is a single Melee Attack with one weapon (CLEAVE X gives X attacks); a PISTOL may make a single Ranged Attack instead.
         // Grand Anchorite, Impossible to Stop (Saint Methodius, p.17): no Melee Attack at it as it retreats (a PISTOL shot is still allowed)
         val weapons = fightWeapons(e).filter { (it.id != "trample" || m.status == Status.DOWN) && it.id != "de-coronate" && !(hasKit(m, "grand-anchorite") && it.kind == WeaponKind.MELEE) }
         val w = weapons.maxByOrNull { cache.get(attackContext(e, it, m)).second.pDownOrWorse } ?: continue
-        note("  free strike by ${name(e)}")
+        note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.free_strike_by", "e" to name(e)))
         m.slipped = false
         offTurn(OffTurn.FREE_STRIKE_RETREAT) { repeat(if (w.kind == WeaponKind.MELEE) cleaveCount(w, e) else 1) { if (!over && m.alive && m.status == Status.ACTIVE && !m.slipped) resolveAttack(e, w, m, rng) } }
         if (over) return
-        if (m.slipped) { m.slipped = false; note("  the retreat ends after the Time Slip"); return }
-        if (m.status != Status.ACTIVE) { endAct(EndReason.TAKEN_DOWN); note("  retreat fails"); return }
+        if (m.slipped) { m.slipped = false; note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.the_retreat_ends_after_the", "rule" to Names.rule("Time Slip"))); return }
+        if (m.status != Status.ACTIVE) { endAct(EndReason.TAKEN_DOWN); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.retreat_fails")); return }
     }
     walk(m, movePlan(m, to, retreat = true)?.cells ?: listOf(to), rng, "retreat")
 }
@@ -947,14 +950,14 @@ private fun GameState.checkMines(m: ModelState, rng: Rng): Boolean {
         if (mine.cells.none { cheb(it, m.pos) <= 1 }) continue
         if ("defuse-mine" in m.def.abilities) {
             val own = mine.setter == m.id
-            if (own || riskySuccess(m, rng, 0, "DEFUSE MINE")) { mines.remove(mine); note("${name(m)} defuses the mine"); continue }
-            note("${name(m)} fails to defuse the mine (1.1: it does not detonate); the move ends"); endAct(EndReason.RISKY_FAILED, "DEFUSE MINE"); return false
+            if (own || riskySuccess(m, rng, 0, "DEFUSE MINE")) { mines.remove(mine); note(Tr.t("log.movement.defuses_the_mine", "m" to name(m))); continue }
+            note(Tr.t("log.movement.fails_to_defuse_the_mine", "m" to name(m))); endAct(EndReason.RISKY_FAILED, "DEFUSE MINE"); return false
         }
         if ("NEGATE MINED" in m.def.keywords) continue
         mines.remove(mine)
-        note("${name(m)} sets off a mine!")
-        applyHazardInjury(m, 0, rng, "is hit by a mine")
-        if (m.alive && !negates(m, "SHRAPNEL")) { addBlood(m, 1); note("  SHRAPNEL: +1 Blood Marker on ${name(m)}") }
+        note(Tr.t("log.movement.sets_off_a_mine", "m" to name(m)))
+        applyHazardInjury(m, 0, rng, Tr.t("card.movement.is_hit_by_a_mine"))
+        if (m.alive && !negates(m, "SHRAPNEL")) { addBlood(m, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.shrapnel_blood_marker_on", "m" to name(m))) }
         if (m.status != Status.ACTIVE) return false
     }
     return true

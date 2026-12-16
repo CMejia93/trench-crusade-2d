@@ -1,5 +1,8 @@
 package tc.engine.play
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.i18n.NameKind
 import tc.engine.data.ItemInfo
 import tc.engine.data.ModelInfo
 import tc.engine.data.RuleInfo
@@ -34,10 +37,11 @@ data class StatusEffect(
     val text: String = "",
 ) {
     enum class Kind { BUFF, DEBUFF, MARKER }
-    enum class Until(val words: String) {
-        GAME("for the game"), TURN("this Turn"), ACTIVATION("this Activation"), NEXT_ACTIVATION("until the end of its next Activation"),
-        NEXT_ROLL("until its next Success Roll"), NEXT_SHOT("until its next shot"), NEXT_MELEE("until its next Melee Attack"),
-        MOVE("until it moves"), AURA("while in range"), SPENT("until spent"),
+    enum class Until(val key: String) {
+        GAME("effect.for_the_game"), TURN("effect.this_turn"), ACTIVATION("effect.this_activation"), NEXT_ACTIVATION("effect.until_the_end_of_its"),
+        NEXT_ROLL("effect.until_its_next_success_roll"), NEXT_SHOT("effect.until_its_next_shot"), NEXT_MELEE("effect.until_its_next_melee_attack"),
+        MOVE("effect.until_it_moves"), AURA("effect.while_in_range"), SPENT("effect.until_spent");
+        val words: String get() = Tr.t(key)
     }
     /** "🩸 Blood 3" for a list line. */
     val line: String get() = "$icon $label" + if (count > 0) " $count" else ""
@@ -73,12 +77,12 @@ object StatusEffects {
     private val texts = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
 
     private fun eff(id: String, label: String, kind: StatusEffect.Kind, icon: String, count: Int = 0, until: StatusEffect.Until = StatusEffect.Until.GAME, source: String = ""): StatusEffect {
-        val t = texts.getOrPut(id) { ruleText(id) ?: (label to "") }
+        val t = texts.getOrPut("${Tr.lang}:$id") { ruleText(id) ?: (label to "") }
         return StatusEffect(id, label, kind, count, until, source, icon, t.first, t.second)
     }
 
     /** The Black Heart armed for the active model's next Success Roll (your side only: the AI decides at the roll, and its cast is a pop). */
-    fun blackHeart(): StatusEffect = eff("black-heart", "Black Heart armed", StatusEffect.Kind.BUFF, "♥", until = StatusEffect.Until.NEXT_ROLL)
+    fun blackHeart(): StatusEffect = eff("black-heart", Tr.t("effect.armed", "rule" to Names.rule("Black Heart")), StatusEffect.Kind.BUFF, "♥", until = StatusEffect.Until.NEXT_ROLL)
 
     /**
      * Everything on [m] now, buffs first, then markers, then debuffs. [blackHeartArmed]: your Black Heart is armed for this (active) model.
@@ -90,35 +94,35 @@ object StatusEffects {
         val active = g.active?.id == m.id
         val out = ArrayList<StatusEffect>()
         // markers (Rulebook p.14; Black Grail p.6; Court p.6)
-        if (m.blessing > 0) out += eff("blessing", "Blessing", B, "✦", m.blessing, StatusEffect.Until.SPENT)
-        if (m.blood > 0) out += eff("blood", "Blood", D, "🩸", m.blood, StatusEffect.Until.SPENT)
-        if (m.infection > 0) out += eff("infection", "Infection", D, "☣", m.infection, StatusEffect.Until.SPENT)
-        if (m.sin > 0) out += eff("sin", "Sin", M, "☠", m.sin, StatusEffect.Until.SPENT)
+        if (m.blessing > 0) out += eff("blessing", Tr.t("effect.blessing"), B, "✦", m.blessing, StatusEffect.Until.SPENT)
+        if (m.blood > 0) out += eff("blood", Tr.t("effect.blood"), D, "🩸", m.blood, StatusEffect.Until.SPENT)
+        if (m.infection > 0) out += eff("infection", Tr.t("effect.infection"), D, "☣", m.infection, StatusEffect.Until.SPENT)
+        if (m.sin > 0) out += eff("sin", Tr.t("effect.sin"), M, "☠", m.sin, StatusEffect.Until.SPENT)
         // the active model's own Activation (Aim: +2 DICE on its Ranged Attacks for the rest of the Activation, New Antioch p.21 Sniper Priest)
-        if (active && g.act.aimed) out += eff("aim", "Aim", B, "⌖", until = StatusEffect.Until.ACTIVATION)
-        if (active && g.act.bloodFrenzy) out += eff("blood-frenzy", "Blood Frenzy", B, "🦈", until = StatusEffect.Until.ACTIVATION, source = "Shark Tooth Talisman")
+        if (active && g.act.aimed) out += eff("aim", Tr.t("effect.aim"), B, "⌖", until = StatusEffect.Until.ACTIVATION)
+        if (active && g.act.bloodFrenzy) out += eff("blood-frenzy", Tr.t("effect.blood_frenzy"), B, "🦈", until = StatusEffect.Until.ACTIVATION, source = Tr.t("effect.text", "rule" to Names.rule("Shark Tooth Talisman")))
         if (active && blackHeartArmed) out += blackHeart()
         // blessings that last
-        m.sacrament?.let { s -> out += eff("sacrament", "Sacrament: $s", B, "✝", until = StatusEffect.Until.NEXT_ACTIVATION, source = "Ammo Monk") }
-        if (m.acedia) out += eff("acedia", "Charm of Acedia", B, "☾", until = StatusEffect.Until.NEXT_ROLL)
+        m.sacrament?.let { s -> out += eff("sacrament", Tr.t("effect.sacrament", "s" to s), B, "✝", until = StatusEffect.Until.NEXT_ACTIVATION, source = Names.modelNamed("Ammo Monk")) }
+        if (m.acedia) out += eff("acedia", Tr.t("effect.text", "rule" to Names.rule("Charm of Acedia")), B, "☾", until = StatusEffect.Until.NEXT_ROLL)
         if (m.fortified) {
             val dug = g.data.weaponsOf(m.def).any { it.id.startsWith("shovel") || it.id == "marid-shovel" }
-            out += eff(if (dug) "dug-in" else "fortified", "Fortified (COVER)", B, "⛨", until = StatusEffect.Until.MOVE)
+            out += eff(if (dug) "dug-in" else "fortified", Tr.t("effect.fortified_cover"), B, "⛨", until = StatusEffect.Until.MOVE)
         }
-        if (m.divingBonus) out += eff("diving", "Diving Charge", B, "⤓", until = StatusEffect.Until.NEXT_MELEE)
-        m.element?.let { e -> out += eff("element", "Element: ${e.lowercase().replaceFirstChar { it.uppercase() }}", B, "🜂") }
-        if (m.windActive) out += eff("wind", "Wind Amulet", B, "≋", until = StatusEffect.Until.ACTIVATION, source = "Wind Amulet")
+        if (m.divingBonus) out += eff("diving", Tr.t("effect.diving_charge"), B, "⤓", until = StatusEffect.Until.NEXT_MELEE)
+        m.element?.let { e -> out += eff("element", Tr.t("effect.element", "v" to (e.lowercase().replaceFirstChar { it.uppercase() })), B, "🜂") }
+        if (m.windActive) out += eff("wind", Tr.t("effect.text", "rule" to Names.rule("Wind Amulet")), B, "≋", until = StatusEffect.Until.ACTIVATION, source = Tr.t("effect.text", "rule" to Names.rule("Wind Amulet")))
         // auras the model stands in (the same helpers the resolver uses)
-        if (g.wrathAura(m) != 0) out += eff("aura-wrath", "Seething Heat", B, "▲", until = StatusEffect.Until.AURA, source = "Desecrated Saint")
-        if (g.onwardAura(m)) out += eff("aura-onward", "Onward Christian Soldiers!", B, "✠", until = StatusEffect.Until.AURA, source = "Trench Cleric")
-        if (g.bagpipesAura(m)) out += eff("aura-bagpipes", "Bagpipes", B, "♪", until = StatusEffect.Until.AURA, source = "Bagpipes")
+        if (g.wrathAura(m) != 0) out += eff("aura-wrath", Tr.t("effect.text", "rule" to Names.rule("Seething Heat")), B, "▲", until = StatusEffect.Until.AURA, source = Tr.t("effect.text_2", "model" to Names.modelNamed("Desecrated Saint")))
+        if (g.onwardAura(m)) out += eff("aura-onward", Tr.t("effect.text", "rule" to Names.rule("Onward Christian Soldiers!")), B, "✠", until = StatusEffect.Until.AURA, source = Tr.t("effect.text_2", "model" to Names.modelNamed("Trench Cleric")))
+        if (g.bagpipesAura(m)) out += eff("aura-bagpipes", Tr.t("effect.text", "rule" to Names.rule("Bagpipes")), B, "♪", until = StatusEffect.Until.AURA, source = Tr.t("effect.text", "rule" to Names.rule("Bagpipes")))
         // spent or harmful
-        if (m.toughUsed) out += eff("tough-spent", "TOUGH spent", M, "✚", until = StatusEffect.Until.GAME)
-        if (m.sandstorm) out += eff("sandstorm", "Sandstorm", D, "≈", until = StatusEffect.Until.ACTIVATION, source = "Banner of Desert Wind")
-        m.lured?.let { c -> out += eff("lured", "Lured", D, "⇢", until = StatusEffect.Until.TURN, source = c.def.name) }
-        if (g.lustNegates(m)) out += eff("aura-lust", "Penetrating Gaze", D, "◉", until = StatusEffect.Until.AURA, source = "Desecrated Saint")
-        if (g.slothAura(m)) out += eff("aura-sloth", "Soporific Smog", D, "☁", until = StatusEffect.Until.AURA, source = "Desecrated Saint")
-        if (g.underAuraOfSin(m)) out += eff("aura-sin", "Aura of Sin", D, "⛧", until = StatusEffect.Until.AURA, source = "Desecrated Saint")
+        if (m.toughUsed) out += eff("tough-spent", Tr.t("effect.tough_spent"), M, "✚", until = StatusEffect.Until.GAME)
+        if (m.sandstorm) out += eff("sandstorm", Tr.t("effect.sandstorm"), D, "≈", until = StatusEffect.Until.ACTIVATION, source = Tr.t("effect.text", "rule" to Names.rule("Banner of Desert Wind")))
+        m.lured?.let { c -> out += eff("lured", Tr.t("effect.lured"), D, "⇢", until = StatusEffect.Until.TURN, source = c.def.name) }
+        if (g.lustNegates(m)) out += eff("aura-lust", Tr.t("effect.text", "rule" to Names.rule("Penetrating Gaze")), D, "◉", until = StatusEffect.Until.AURA, source = Tr.t("effect.text_2", "model" to Names.modelNamed("Desecrated Saint")))
+        if (g.slothAura(m)) out += eff("aura-sloth", Tr.t("effect.text", "rule" to Names.rule("Soporific Smog")), D, "☁", until = StatusEffect.Until.AURA, source = Tr.t("effect.text_2", "model" to Names.modelNamed("Desecrated Saint")))
+        if (g.underAuraOfSin(m)) out += eff("aura-sin", Tr.t("effect.text", "rule" to Names.rule("Aura of Sin")), D, "⛧", until = StatusEffect.Until.AURA, source = Tr.t("effect.text_2", "model" to Names.modelNamed("Desecrated Saint")))
         return out.sortedBy { it.kind.ordinal }
     }
 
@@ -188,7 +192,7 @@ class EffectPops(val popMs: Long = POP_MS) {
             lastFx = fx.id
             val mo = fx.motion
             if (mo is tc.engine.sim.Motion.Special && mo.spell == "black-heart")
-                pops += Pop(nextId++, mo.actor, "♥ Black Heart", StatusEffect.Kind.BUFF, true, fxStartMs ?: nowMs)
+                pops += Pop(nextId++, mo.actor, Tr.t("effect.text_3", "rule" to Names.rule("Black Heart")), StatusEffect.Kind.BUFF, true, fxStartMs ?: nowMs)
         }
         if (before != null) for ((id, effs) in now) {
             val cs = StatusEffects.changes(before[id].orEmpty(), effs)

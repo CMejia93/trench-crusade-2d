@@ -13,6 +13,12 @@ object Names {
     @Suppress("UNUSED_PARAMETER")
     fun show(kind: NameKind, id: String, english: String): String = english
 
+    /** A rule, ability, spell or item named in a text by its English name. */
+    fun rule(english: String): String = show(NameKind.RULE, idOf(english), english)
+    fun variantNamed(english: String): String = show(NameKind.VARIANT, idOf(english), english)
+    fun weaponNamed(english: String): String = show(NameKind.WEAPON, idOf(english), english)
+    fun modelNamed(english: String): String = show(NameKind.MODEL, idOf(english), english)
+
     private val NOT_ID = Regex("[^a-z0-9]+")
     /** The id the data gives an entry with this name: "Iscariot's Rope" is `iscariots-rope`. */
     fun idOf(english: String): String = english.lowercase(java.util.Locale.ROOT).replace("'", "").replace(NOT_ID, "-").trim('-')
