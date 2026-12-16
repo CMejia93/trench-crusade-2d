@@ -52,16 +52,27 @@ fun LibraryScreen(onBack: () -> Unit, onOpen: (Book) -> Unit) {
     var removing by remember { mutableStateOf<Book?>(null) }
     var saving by remember { mutableStateOf<Book?>(null) }
 
+    val snack = remember { SnackbarHostState() }
+    fun report(r: LibraryStore.ImportResult) {
+        books = LibraryStore.books(ctx); busy = false; note = ""
+        val line = Tr.t("ui.library.result", "books" to r.books.toString(), "extra" to r.extra.toString(), "bad" to r.bad.size.toString())
+        scope.launch { snack.showSnackbar(if (r.bad.isEmpty()) line else line + " " + Tr.t("ui.library.unreadable", "list" to r.bad.joinToString()), duration = SnackbarDuration.Long) }
+    }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) scope.launch {
             busy = true; note = Tr.t("ui.library.importing")
-            val (ok, bad) = withContext(Dispatchers.IO) { LibraryStore.import(ctx, uris) }
-            books = LibraryStore.books(ctx); busy = false
-            note = listOfNotNull(
-                ok.takeIf { it.isNotEmpty() }?.let { Tr.t("ui.library.added", "list" to it.joinToString()) },
-                bad.takeIf { it.isNotEmpty() }?.let { Tr.t("ui.library.unreadable", "list" to it.joinToString()) },
-            ).joinToString(" ")
+            report(withContext(Dispatchers.IO) { LibraryStore.import(ctx, uris) })
         }
+    }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) scope.launch {
+            busy = true; note = Tr.t("ui.library.importing")
+            report(withContext(Dispatchers.IO) { LibraryStore.importTree(ctx, tree) })
+        }
+    }
+    LaunchedEffect(Unit) {
+        val r = withContext(Dispatchers.IO) { LibraryStore.drainInbox(ctx) }
+        if (r.total + r.bad.size > 0) report(r)
     }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         val b = saving; saving = null
@@ -72,10 +83,13 @@ fun LibraryScreen(onBack: () -> Unit, onOpen: (Book) -> Unit) {
     }
     fun import() { if (!busy) pick.launch(arrayOf("application/pdf")) }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text(Tr.t("ui.menu.back")) }
             Text(Tr.t("ui.menu.library"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
+            TacticalButton(Tr.t("ui.library.importFolder"), { if (!busy) pickFolder.launch(null) }, enabled = !busy)
+            Spacer(Modifier.width(6.dp))
             TacticalButton(Tr.t("ui.library.import"), { import() }, enabled = !busy)
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -98,6 +112,8 @@ fun LibraryScreen(onBack: () -> Unit, onOpen: (Book) -> Unit) {
                 }
             }
         }
+    }
+    SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).systemBarsPadding())
     }
     removing?.let { b ->
         AlertDialog(

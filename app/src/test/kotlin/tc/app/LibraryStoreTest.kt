@@ -24,7 +24,7 @@ import java.io.File
 class LibraryStoreTest {
     @get:Rule val rule = createComposeRule()
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    @Before fun empty() { File(ctx.filesDir, "library").deleteRecursively() }
+    @Before fun empty() { File(ctx.filesDir, "library").deleteRecursively(); LibraryStore.inbox(ctx)?.deleteRecursively(); ctx.getSharedPreferences("library", Context.MODE_PRIVATE).edit().clear().commit() }
     private fun add(name: String, text: String = name, ok: Boolean = true) = LibraryStore.add(ctx, name, text.byteInputStream()) { ok }
 
     @Test fun everyBookIsFoundByItsOwnFileName() {
@@ -66,6 +66,38 @@ class LibraryStoreTest {
         assertEquals("pages", ByteArrayOutputStream().also { LibraryStore.copyTo(b, it) }.toString())
         LibraryStore.delete(ctx, b)
         assertNull(LibraryStore.books(ctx).single { it.id == b.id }.file); assertEquals(0, LibraryStore.lastPage(ctx, b.id))
+    }
+
+    @Test fun anIdenticalReImportKeepsThePageAndAChangedFileResetsIt() {
+        // APP-65 F2: same length and same SHA-256 means nothing changes.
+        assertEquals("Mercenaries", add("Mercenaries-Compendium.pdf", "same bytes"))
+        LibraryStore.setLastPage(ctx, "mercenaries", 7)
+        val again = LibraryStore.put(ctx, "Mercenaries-Compendium.pdf", "same bytes".byteInputStream()) { true }!!
+        assertTrue(again.same); assertEquals(7, LibraryStore.lastPage(ctx, "mercenaries"))
+        // Same length, other bytes: a new file, the page goes back to the start.
+        val changed = LibraryStore.put(ctx, "Mercenaries-Compendium.pdf", "same BYTES".byteInputStream()) { true }!!
+        assertTrue(!changed.same); assertEquals(0, LibraryStore.lastPage(ctx, "mercenaries"))
+        assertEquals("same BYTES", LibraryStore.books(ctx).single { it.id == "mercenaries" }.file!!.readText())
+    }
+
+    @Test fun theInboxIsTakenInAndEmptied() {
+        val inbox = LibraryStore.inbox(ctx)!!.apply { mkdirs() }
+        File(inbox, "Mercenaries-Compendium.pdf").writeText("m"); File(inbox, "Club-FAQ.PDF").writeText("f"); File(inbox, "notes.txt").writeText("x"); File(inbox, "Broken.pdf").writeText("b")
+        val r = LibraryStore.drainInbox(ctx) { it.readText() != "b" }
+        assertEquals(1, r.books); assertEquals(1, r.extra); assertEquals(listOf("Broken.pdf"), r.bad)
+        assertEquals(listOf("Broken.pdf", "notes.txt"), inbox.list()!!.sorted())  // taken-in files are deleted; the rest stays
+        assertEquals("m", LibraryStore.books(ctx).single { it.id == "mercenaries" }.file!!.readText())
+        assertEquals(0, LibraryStore.drainInbox(ctx) { it.readText() != "b" }.total)
+    }
+
+    @Test fun aFolderListingKeepsOnlyItsPdfs() {
+        val u = android.net.Uri.parse("content://x/doc")
+        fun e(n: String, m: String?) = LibraryStore.TreeEntry(n, m, u)
+        val kept = LibraryStore.pdfsIn(listOf(
+            e("a.pdf", "application/pdf"), e("B.PDF", null), e("c", "application/pdf"), e("text", android.provider.DocumentsContract.Document.MIME_TYPE_DIR),
+            e("readme.md", "text/markdown"), e("scan.pdf.txt", "text/plain"), e("folder.pdf", android.provider.DocumentsContract.Document.MIME_TYPE_DIR),
+        )).map { it.name }
+        assertEquals(listOf("a.pdf", "B.PDF", "c"), kept)
     }
 
     @Test fun theGalleryComposes() {
