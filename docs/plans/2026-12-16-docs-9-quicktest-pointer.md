@@ -13,7 +13,16 @@ Commit: `DOCS: DOCS-9 DOCS-10 script comments point to 05 Essentials and docs/te
 ## Execution log (DOCS-9)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T15:29:03-05:00 | 2026-12-16T15:29:11-05:00 | 1m | 07fbabe | done (Sonnet, tagged Haiku) |
+
+Started 2026-12-16T15:29:03-05:00 · Resolved 2026-12-16T15:29:11-05:00 · Elapsed 1m · Active 1m
 
 ## Execution log (DOCS-10)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T15:29:03-05:00 | 2026-12-16T15:29:11-05:00 | 1m | 07fbabe | done (Sonnet, tagged Haiku) |
+
+Started 2026-12-16T15:29:03-05:00 · Resolved 2026-12-16T15:29:11-05:00 · Elapsed 1m · Active 1m
+
+## Outcome (2026-12-16)
+**Done** as planned (07fbabe): both comments now point to where the rules and times live; `quicktest.py --help` still prints. No tests, no phone test.
