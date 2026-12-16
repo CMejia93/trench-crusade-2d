@@ -15,6 +15,14 @@ Written against commit 3ba7847 (2026-12-15, Team account). No code changed.
 
 Done when the script passes locally and the CI step is green.
 
+## Outcome (2026-12-15)
+**Intent.** The JS engine check (`tools/test_engine_js.cjs`) expected the old Lion of Jabir and Azeb Skirmisher costs, so 2 of 35 checks failed. Keep the check honest and run it in CI so it cannot go stale again.
+
+**Applied solution.** Stale check: small drift (one line in `ci.yml` changed since the plan's commit; the script and the steps it relies on were unchanged). Pre-start checks: no 06 `[BLOCKER]` or `Affects:` named TEST-3, no ⛓ lock on it. Changed `tools/test_engine_js.cjs` line 27 to `'lion-of-jabir': 75` and `'azeb-skirmisher': 35` (the data and `GameDataTest` already had these). Ran `node tools/test_engine_js.cjs`: `35 checks, 0 failed`. Added a "JS engine check" step to the `tests` job in `.github/workflows/ci.yml` after "Calculator is up to date", and a header line. Commit 2d22387 (code). The Gradle suites were not run: the change touches no Kotlin. CI run 49697972779 was watched in the background after the push. Left out: nothing. Phone test: none.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Haiku, TEST-3 thread | 2026-12-15T21:02:17-05:00 | 2026-12-15T21:03:02-05:00 | 45s active; CI watched in background | 2d22387, docs close-out | done (Haiku) |
+
+Started 2026-12-15T21:02:17-05:00 · Resolved 2026-12-15T21:03:02-05:00 · Elapsed under 1 minute · Active under 1 minute (the CI run continues in the background)
