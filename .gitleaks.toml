@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Game data: loadout keys such as wretched+shotgun"
+regexes = ['''^[a-z][a-z_-]*\+[a-z][a-z_-]*$''']
