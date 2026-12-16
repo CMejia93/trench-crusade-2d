@@ -68,6 +68,10 @@ import tc.engine.sim.TileMark
 /** What a highlighted cell means. */
 enum class Overlay { MOVE, DASH, RETREAT, DEPLOY, CANDIDATE, PICKED }
 
+/** The reach of the active model: its Dash or Move area whole, and Retreat only where that does not reach, as a tap on the cell reads it (MOVE-9). */
+internal fun reachOverlays(p: tc.engine.play.Prompt.PickAction, dashOn: Boolean): Map<Pos, Overlay> =
+    p.retreatCells.associateWith { Overlay.RETREAT } + (if (dashOn) p.dashCells.associateWith { Overlay.DASH } else p.moveCells.associateWith { Overlay.MOVE })
+
 // ---------------------------------------------------------------- drawing helpers
 
 private fun DrawScope.poly(color: Color, x: Float, y: Float, s: Float, vararg pts: Float, style: androidx.compose.ui.graphics.drawscope.DrawStyle = Fill) {

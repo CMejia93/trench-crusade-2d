@@ -27,22 +27,33 @@ fun GameState.dashDiceParts(m: ModelState): List<Pair<String, Int>> = buildList 
 
 /** PILGRIM models without ELITE (and Envious Yoke Fiends) must end a Dash as close as possible to an enemy that was visible when it began. */
 fun GameState.pilgrimBound(m: ModelState) = "PILGRIM" in m.def.keywords && "ELITE" !in m.def.keywords
-fun GameState.dashCells(m: ModelState, allowance: Int, cells: Set<Pos> = moveCells(m, allowance)): Set<Pos> {
+/** The visible enemies a bound Dash must head for ([dashCells]); empty when the model may Dash freely. */
+private fun GameState.dashPrey(m: ModelState): List<ModelState> {
     // Envious (Envy, p.28): a Yoke Fiend without a Restraining Muzzle is bound in the same way.
-    if (!pilgrimBound(m) && "envious" !in m.def.abilities) return cells
+    if (!pilgrimBound(m) && "envious" !in m.def.abilities) return emptyList()
     // Path of Righteousness (Castigator, Trench Pilgrims): a PILGRIM that starts its Dash within 6" of a friendly Castigator is not bound
-    if ("PILGRIM" in m.def.keywords && models.any { c -> c !== m && c.side == m.side && c.onTable && c.alive && "path-of-righteousness" in c.def.abilities && within(c, m, 6) }) return cells
-    val seen = enemiesOf(m).filter { sees(m, it) }
+    if ("PILGRIM" in m.def.keywords && models.any { c -> c !== m && c.side == m.side && c.onTable && c.alive && "path-of-righteousness" in c.def.abilities && within(c, m, 6) }) return emptyList()
+    return enemiesOf(m).filter { sees(m, it) }
+}
+fun GameState.dashCells(m: ModelState, allowance: Int, cells: Set<Pos> = moveCells(m, allowance)): Set<Pos> {
+    val seen = dashPrey(m)
     if (seen.isEmpty() || cells.isEmpty()) return cells
     fun d(c: Pos) = seen.minOf { cheb(c, it.pos) }
     val best = cells.minOf { d(it) }
     return cells.filterTo(HashSet()) { d(it) == best }
 }
+/** Slow (Scripture Guardian, Mercenaries p.11) and Slow and Creeping (Trench Ghosts, Heretic Legions p.14): the model counts as Movement 3" when it takes a Dash ACTION. */
+private fun slowDash(m: ModelState) = "slow" in m.def.abilities || "slow-and-creeping" in m.def.abilities
+/** Why the Dash area of [m] is smaller than its Move area, in words for the map (MOVE-9); null when no rule narrows it. */
+fun GameState.dashLimit(m: ModelState, standing: Boolean = false): String? = listOfNotNull(
+    if (slowDash(m) && moveAllowance(m, standing) > 3) Tr.t("prompt.dash_slow", "rule" to Names.rule(if ("slow" in m.def.abilities) "Slow" else "Slow and Creeping")) else null,
+    if (dashPrey(m).isNotEmpty()) Tr.t("prompt.dash_bound", "rule" to if (pilgrimBound(m)) "PILGRIM" else Names.rule("Envious")) else null,
+).joinToString(" · ").ifEmpty { null }
 /** Machine Armour halves the Charge Bonus (D3); Celtic Machine Armour (Kingdom of Alba) keeps the full D6. */
 internal fun GameState.bulkyCharge(m: ModelState) = data.gearOf(m.def).any { "BULKY" in it.tags } && "celtic-machine-armour" !in m.def.abilities
 /** Hundredths of an inch a Move (or a Dash) could still cover right now. */
 fun GameState.moveBudgetH(): Int { val m = active ?: return 0; return if (multiStep && act.moveOpen) act.moveLeft else if (!act.movedOrCharged) hundredths(moveAllowance(m, act.standingUp)) else 0 }
-fun GameState.dashBudgetH(): Int { val m = active ?: return 0; if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) return 0; return if (multiStep && act.dashOpen) act.dashLeft else if (!act.dashed) hundredths(moveAllowance(m, act.standingUp).let { a -> if ("slow" in m.def.abilities || "slow-and-creeping" in m.def.abilities) minOf(3, a) else a }) else 0 }
+fun GameState.dashBudgetH(): Int { val m = active ?: return 0; if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) return 0; return if (multiStep && act.dashOpen) act.dashLeft else if (!act.dashed) hundredths(moveAllowance(m, act.standingUp).let { a -> if (slowDash(m)) minOf(3, a) else a }) else 0 }
 /** Whole inches a Move (or a Dash) could still cover right now (for the screen; [moveBudgetH] has the fractions). */
 fun GameState.moveBudget(): Int = moveBudgetH() / Geometry.UNIT
 fun GameState.dashBudget(): Int = dashBudgetH() / Geometry.UNIT

@@ -64,6 +64,7 @@ import tc.engine.sim.climbs
 import tc.engine.sim.dashBudget
 import tc.engine.sim.dashBudgetH
 import tc.engine.sim.dashCells
+import tc.engine.sim.dashLimit
 import tc.engine.sim.drop
 import tc.engine.sim.explainAction
 import tc.engine.sim.explainArea
@@ -349,6 +350,8 @@ sealed interface Prompt {
         val blackHeartSin: Int = 0,
         /** SIM-3, Faithful Followers: the other model of a paired Activation is waiting; [InteractiveSession.act] with this switches to it (no ACTION). */
         val switchTo: Action.Cast? = null,
+        /** MOVE-9: the rule that makes the Dash area smaller than the Move area, in words; null when none does. */
+        val dashLimit: String? = null,
     ) : Prompt
     /**
      * SIM-15, Puppet Master: [by] of yours may move [target] up to [rolled]" in a straight line to one of [options]; [suggested] is the automatic pick
@@ -1488,7 +1491,7 @@ class InteractiveSession(
             val (switches, acts) = legal.filterIsInstance<Action.Cast>().partition { it.spell == tc.engine.sim.FAITHFUL_SWITCH }
             val casts = acts.map { castView(g, m, it) } +
                 g.notSimulatedRolls(m).map { (name, text) -> CastView(Action.Cast("not-simulated:$name", -1, 0), name, 0, notSimulated = text) }
-            val pick = Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m), switches.firstOrNull())
+            val pick = Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m), switches.firstOrNull(), if (dashes.isEmpty()) null else g.dashLimit(m, g.act.standingUp))
             timing?.let { t -> t.promptBuild = msSince(entry); t.toNextPrompt = msSince(answeredAt); timings.addLast(t); while (timings.size > 20) timings.pollFirst() }
             timing = null
             val a = ask(pick) { it is Action && (it in legal || pointLegal(g, m, it)) } as Action

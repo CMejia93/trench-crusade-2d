@@ -441,8 +441,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             // aiming at a point: the cells it would catch, the aimed cell picked out (APP-6)
             pointPv?.area?.cells.orEmpty().associateWith { Overlay.CANDIDATE } + listOfNotNull(pointAt).associateWith { Overlay.PICKED }
         else
-            (if (dashOn(prompt)) prompt.dashCells.associateWith { Overlay.DASH } else prompt.moveCells.associateWith { Overlay.MOVE }) +
-                prompt.retreatCells.associateWith { Overlay.RETREAT }
+            reachOverlays(prompt, dashOn(prompt))
         else -> emptyMap()
     }
     // While an action plays the prompt is still the one from before it: its move, dash and retreat areas are stale, so none is drawn (APP-25).
@@ -571,6 +570,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     }
                     armedArea?.let { a -> AreaBar(a, view, Modifier.clickable { explainItems = if (pointAim != null) listOf(a.explain) else armedOption?.explain ?: armedCast?.explain ?: listOf(a.explain) }) }
                     if (coverNote != null && !acting) Pill(coverNote, P.gold)
+                    // MOVE-9: a rule makes this model's Dash area smaller than its Move area: say which
+                    (prompt as? Prompt.PickAction)?.dashLimit?.takeIf { dashOn(prompt) && !acting && pointAim == null && armed == null }?.let {
+                        Text("⚡ $it", color = P.amber, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.background(P.iron.copy(alpha = 0.9f)).padding(horizontal = 6.dp, vertical = 3.dp))
+                    }
                     TestsBar(calcTests, Modifier.clickable { calcTests.mapNotNull { it.explain }.takeIf { it.isNotEmpty() }?.let { explainItems = it } })
                 }
                 // Aim at a point (APP-6): the point ACTIONs the active model can take now, then the aimed cell with its odds or the reason it is refused
