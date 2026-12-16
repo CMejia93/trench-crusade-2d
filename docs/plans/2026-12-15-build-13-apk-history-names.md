@@ -19,3 +19,16 @@ Written against commit 3ba7847 (2026-12-15, Team account). No code changed.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-15T21:03:49-05:00 | 2026-12-15T21:04:24-05:00 | 35s | a4d60ae | done |
+
+Started 2026-12-15T21:03:49-05:00 · Resolved 2026-12-15T21:04:24-05:00 · Elapsed 35s · Active 35s
+
+Stale check: no drift (`tools/get-apk.ps1` and `tools/publish-apk.ps1` unchanged since the plan's commit).
+
+## Outcome (2026-12-15)
+
+**Intent.** History APKs from CI builds were named with a cut-off version (`0.${providers.gradleProperty(-debug-<sha>.apk`); they should carry the real version.
+
+**Applied solution** (a4d60ae, scripts only, no CI run needed). `get-apk.ps1` reads the version from the CI artifact name (`trench-crusade-sim-debug-<version>-<sha7>.apk`) and passes `-Version` to `publish-apk.ps1` (nothing passed when the name does not match). `publish-apk.ps1` without `-Version` now computes `0.<appVersionMinor from gradle.properties at the commit, default 2>.<git rev-list --count>` like `ci.yml`, and keeps `unknown` if git fails. Checked on the PC with run 49674873901: history file `trench-crusade-sim-0.2.332-debug-a1a56f0.apk`, and `trench-crusade-sim-debug.txt` says `version 0.2.332`; the fallback path (no `-Version`) gives the same name. No differences from the plan.
+
+**Left out.** The four badly named files already in `build\apk\history\` were not renamed (step 3): they age out after 5 builds (one went already). Phone test: none.
