@@ -44,6 +44,8 @@ data class AttackContext(
     val profile: WeaponDef? = null,
     /** What `hitAdjust` is made of (label, net DICE), for the calculation breakdown. Empty = unknown. */
     val hitParts: List<Pair<String, Int>> = emptyList(),
+    /** The attacker stands high enough for the Elevated Position modifier (Rulebook p.21), and its weapon ignores it (RULES-7). */
+    val elevatedIgnored: Boolean = false,
     /** Extra INJURY DICE from rules of the attacker (label, net dice), e.g. the Herodic Hammer's Beneath Me. */
     val injParts: List<Pair<String, Int>> = emptyList(),
     /** Rolls by which the Critical Success roll is lowered (Proud Standard 1; the Vivisector's Pain Amplifier 1 per Blood Marker on the target), with their reasons. */
@@ -152,6 +154,7 @@ object Resolver {
         val coverName = if (ranged) "Target in cover" else "Defended Obstacle (target in cover)"
         if (ctx.targetInCover && !(ranged && has(Stat.IGNORE_COVER))) { hit += rangeCover; add(Phase.HIT, "$coverName$inv", "", rangeCover, Kind.DICE, Tr.t("resolver.hit_dice", "v" to signed(rangeCover), "v2" to (coverName.replaceFirstChar { it.lowercase() }), "v3" to (if (inverted) Tr.t("resolver.unnatural_inversion") else ""))) }
         else if (ranged && ctx.targetInCover) add(Phase.HIT, Tr.t("resolver.cover_ignored"), src(Stat.IGNORE_COVER), null, Kind.INFO, mark = LineMark.COVER_IGNORED)
+        if (ctx.elevatedIgnored) add(Phase.HIT, Tr.t("resolver.elevated_position_ignored"), src(Stat.IGNORE_ELEVATED), null, Kind.INFO)
         if (ctx.hitAdjust != 0) {
             hit += ctx.hitAdjust
             if (ctx.hitParts.isNotEmpty() && ctx.hitParts.sumOf { it.second } == ctx.hitAdjust)

@@ -12,6 +12,8 @@ enum class Stat {
     CRIT_BONUS,      // extra INJURY DICE on a critical hit (CRITICAL keyword = +1)
     ARMOUR,          // points of armour protection (becomes a negative injury modifier)
     AUTO_HIT, IGNORE_ARMOUR, ARMOUR_PIERCING, IGNORE_COVER, IGNORE_LONG_RANGE,
+    /** IGNORE ELEVATED POSITION: no +1 DICE for standing 3" or more above the target (Infernal Bomb, Gas Bombs). */
+    IGNORE_ELEVATED,
     SHOTGUN, FEAR, NEGATE_FEAR, TOUGH,
     /** Armour (counted like ARMOUR) that IGNORE ARMOUR and ARMOUR PIERCING do not reduce (IMPERVIOUS Battlekit). */
     IMPERVIOUS_ARMOUR,

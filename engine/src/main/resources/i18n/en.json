@@ -1108,6 +1108,7 @@
  "resolver.deadly": "{extraEffectsLabel}: DEADLY",
  "resolver.deadly_2": "DEADLY ({extraEffectsLabel})",
  "resolver.diving_charge": "Diving Charge",
+ "resolver.elevated_position_ignored": "Elevated position ignored",
  "resolver.extra_injury_dice_on_a": "extra injury dice on a critical",
  "resolver.hit_dice": "{v} HIT_DICE ({v2}{v3})",
  "resolver.hit_dice_2": "{v} HIT_DICE ({l})",

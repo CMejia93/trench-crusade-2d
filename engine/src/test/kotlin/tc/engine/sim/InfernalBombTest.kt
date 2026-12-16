@@ -107,6 +107,26 @@ class InfernalBombTest {
         rng.spent(); assertEquals(Status.ACTIVE, before.models[2].status)
     }
 
+    @Test fun `IGNORE ELEVATED POSITION - no DICE for height with the Infernal Bomb and the Gas Bombs, a rifle keeps its own (p12, p16, Rulebook p21)`() {
+        fun shot(key: String, weapon: String, high: Int, point: Boolean): tc.engine.rules.ResolvedAttack {
+            val b = Board(40, 14, List(40 * 14) { Terrain.OPEN }, heights = List(40 * 14) { if (it % 40 < 6) high else 0 })
+            val g = GameState(data, b, listOf(ModelState(0, 0, 0, data.model(key), Pos(3, 5)), ModelState(1, 1, 1, data.model("yeoman"), Pos(15, 5))), 5, TestShared.cache, ArrayList())
+            g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
+            val w = data.weapon(weapon)
+            return tc.engine.rules.Resolver.resolve(data, if (point) g.pointContext(g.models[0], w, Pos(15, 5)) else g.attackContext(g.models[0], w, g.models[1]))
+        }
+        for (point in listOf(false, true)) {
+            for ((key, weapon) in listOf("artillery-witch" to "infernal-bomb", "sea-hag" to "infernal-bomb", "artillery-witch+~infernal-bomb+gas-bombs" to "gas-bombs")) {
+                val level = shot(key, weapon, 0, point); val above = shot(key, weapon, 3, point)
+                assertEquals(level.spec.hitNet, above.spec.hitNet, "$key, point: $point")
+                assertTrue(above.lines.any { it.line.label == "Elevated position ignored" }, "the breakdown says so")
+                assertTrue(level.lines.none { it.line.label == "Elevated position ignored" })
+            }
+            // the same 3 inches help a weapon without the Keyword
+            assertEquals(shot("heretic-trooper+bolt-action-rifle", "bolt-action-rifle", 0, point).spec.hitNet + 1, shot("heretic-trooper+bolt-action-rifle", "bolt-action-rifle", 3, point).spec.hitNet)
+        }
+    }
+
     @Test fun `an Infernal Mine goes off as an Infernal Bomb at its marker, with no direct hit (Naval Raiders p34)`() {
         val g = game(t(0, "sea-hag+infernal-mine", 3), t(1, "yeoman", 25))
         val mk = GameState.InfernalMark(0, Pos(25, 7)); g.infernalMarks += mk

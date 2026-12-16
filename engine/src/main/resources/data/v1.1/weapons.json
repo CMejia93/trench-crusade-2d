@@ -2667,6 +2667,9 @@
     },
     {
      "stat": "IGNORE_LONG_RANGE"
+    },
+    {
+     "stat": "IGNORE_ELEVATED"
     }
    ],
    "hands": 1
@@ -2741,6 +2744,9 @@
     },
     {
      "stat": "IGNORE_LONG_RANGE"
+    },
+    {
+     "stat": "IGNORE_ELEVATED"
     }
    ],
    "hands": 1

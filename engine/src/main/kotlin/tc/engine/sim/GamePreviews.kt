@@ -188,20 +188,21 @@ fun GameState.pointShots(): List<Action.Shoot> {
 /** The attack context of a shot at a point (Rulebook p.24): the shooter's own rules, range and height to the point; no Cover and no target's rules. */
 fun GameState.pointContext(a: ModelState, w: WeaponDef, at: Pos): tc.engine.rules.AttackContext {
     val long = w.range != null && toPoint(a, at) * 2 > w.range
+    val elevated = standing(a.pos) + elevBonus(a) - standing(at) >= 3
     val parts = buildList<Pair<String, Int>> {
         if (lustfulPenalty(a) != 0) add(Tr.t("preview.a_and_its_friends_outnumber", "model" to Names.modelNamed("Yoke Fiend"), "rule2" to Names.rule("Lustful")) to -1)
         if (leechPenalty(a) != 0) add(Tr.t("preview.a_touches_the_same_terrain", "rule" to Names.rule("Leeching Presence"), "model2" to Names.modelNamed("Desecrated Saint")) to -1)
         if ("petty-noble" in a.def.abilities && a.sin >= 3) add(Tr.t("preview.or_more_sin_markers", "rule" to Names.rule("Petty Noble")) to 1)
         if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && within(it, a, 3) }) add(Tr.t("preview.a_friendly_model_within", "rule" to Names.rule("Greedy")) to -1)
         if (a.id == active?.id && act.aimed) add(Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")) to 2)
-        if (standing(a.pos) + elevBonus(a) - standing(at) >= 3)
+        if (elevated && !ignoresElevated(w))
             if ("marksmanship-iron-wall" in a.def.abilities) add(Tr.t("preview.elevated_position_or_more_above", "rule" to Names.rule("Marksmanship of the Iron Wall")) to 2)
             else add(Tr.t("preview.elevated_position_or_more_above_2") to 1)
     }
     return tc.engine.rules.AttackContext(
         attackerId = a.def.key, weaponId = w.id, defenderId = a.def.key, pointTarget = true,
         range = if (long) tc.engine.rules.RangeBand.LONG else tc.engine.rules.RangeBand.SHORT,
-        targetActivated = true, targetLiving = false, hitAdjust = parts.sumOf { it.second }, hitParts = parts,
+        targetActivated = true, targetLiving = false, hitAdjust = parts.sumOf { it.second }, hitParts = parts, elevatedIgnored = elevated && ignoresElevated(w),
         critParts = if (proudStandard(a.side)) listOf(Tr.t("preview.text", "rule" to Names.rule("Proud Standard")) to 1) else emptyList(),
         profile = w.takeIf { it.id !in data.weapons },
     )

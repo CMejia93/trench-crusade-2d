@@ -97,10 +97,14 @@ internal fun GameState.ducks(t: ModelState, p: Pt): Boolean {
     return false
 }
 
+/** IGNORE ELEVATED POSITION (Infernal Bomb, Gas Bombs; Heretic Legions p.12, p.16, Naval Raiders p.34): the attack does not get the Elevated Position modifier. */
+internal fun ignoresElevated(w: WeaponDef) = w.effects.any { it.stat == Stat.IGNORE_ELEVATED }
+
 /** `infernoPaid`: the Sin Markers paid for a Burning Inferno (its AP and IGNORE ARMOUR depend on them); the cast being resolved by default, any number for a preview. `infernoDirectHit`: `t` is the model the Burning Inferno hits directly (Court p.11: only that model gets IGNORE ARMOUR at 3 markers); the Infernal Bomb's direct hit is told the same way. `blastAt`: the point the blast goes off at, when `t` may be a model caught in it; null (no blast being resolved) means `t` is the target. */
 fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, infernoPaid: Int = infernoCost, infernoDirectHit: Boolean = t.id == infernoDirect, blastAt: Pt? = blastPoint): AttackContext {
     val ranged = w.kind == WeaponKind.RANGED
     val long = ranged && w.range != null && gapIn(a, aPos, t, tPos) * 2 > w.range
+    val elevated = ranged && standing(aPos) + elevBonus(a) - standing(tPos) >= 3
     val parts = buildList<Pair<String, Int>> {
         if (!ranged && a.id == active?.id && act.bloodFrenzy) add("Blood Frenzy (Shark Tooth Talisman)" to 1)
         if (lustfulPenalty(a) != 0) add("Lustful (a Yoke Fiend and its friends outnumber the attacker's side nearby)" to -1)
@@ -156,7 +160,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): +3 DICE against a target standing at least 2" higher than the shooter.
         if (w.id == "lightbringer-rifle" && standing(tPos) - standing(aPos) >= 2) add("Pride Comes Before the Fall (target at least 2\" higher)" to 3)
         // Elevated position (rulebook p.21): +1 DICE when the shooter's base is at least 3" higher than the target's.
-        if (ranged && standing(aPos) + elevBonus(a) - standing(tPos) >= 3)
+        if (elevated && !ignoresElevated(w))
             if ("marksmanship-iron-wall" in a.def.abilities) add("Elevated position (3\" or more above the target), Marksmanship of the Iron Wall (+2 instead of +1)" to 2)
             else add("Elevated position (3\" or more above the target)" to 1)
         // Siege Jezzail Teams (Defenders of the Iron Wall): +1 DICE with a Siege Jezzail while a friendly model stands within 1" of the shooter.
@@ -169,7 +173,7 @@ fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Po
         // Cover (ranged) / Defended Obstacle (melee); Rampant Charge (Alba): IGNORE DEFENDED OBSTACLE
         targetInCover = (inCover(a, t, aPos, tPos) || coverKeyword(t)) && !(ranged && a.sacrament == "guided") && !(!ranged && ("rampant-charge" in a.def.abilities || "IGNORE DEFENDED OBSTACLE" in a.def.keywords)),
         targetDown = t.status == Status.DOWN, targetActivated = t.activated, attackerCharged = charged, divingCharge = dive,
-        hitAdjust = parts.sumOf { it.second }, hitParts = parts, critParts = critParts(a, w, t), armourNegated = lustNegates(t),
+        hitAdjust = parts.sumOf { it.second }, hitParts = parts, elevatedIgnored = elevated && ignoresElevated(w), critParts = critParts(a, w, t), armourNegated = lustNegates(t),
         targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),
         profile = w.takeIf { it.id !in data.weapons },
         enforceLoadout = w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && w.id != GUT_BURST.id && !w.id.startsWith("martyrdom-blast"),
