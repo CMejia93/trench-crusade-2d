@@ -79,7 +79,55 @@ The three hordes play their own mirror here: 61 wins of 120, so neither side nor
 
 - **Wrath horde 700:** 1 to 6 Sin Markers a game and spells in 11 of 20 games: too few casters for the Sin made, and they often died before casting. The recipe now asks hordes for three models with a bought spell: spells in 20 of 20 games.
 - **Lust hordes** lost their Sin source when regenerated (no Praetor), so the recipe asks for one.
-- **Greed:** Greedy Hearts moves markers by design, but the AI never casts it (it has no value for it). The exemption the test made for all of Greed hid something else: Sin spent from an Altar of Torment was not counted. It is now, and only `court-greed-800-horde-audited-host` stays exempt (its bought spell is Raining Blood, which the AI does not cast either).
+- **Greed:** Greedy Hearts moves markers by design, but the AI did not cast it then (it does since BUILDER-21, when an enemy has Blessing or Sin Markers to lose). The exemption the test made for all of Greed hid something else: Sin spent from an Altar of Torment was not counted. It is now, and since BUILDER-21 no list is exempt.
+
+## After the AI learned nine Court spells (BUILDER-21, 2026-12-16)
+
+The same 40 games per list (seed 11) before and after, for every Court list with one of the nine spells or a Goetic Warlock. One standard deviation of a list's change is about 4 wins, so single rows mean little. 892 wins before, 935 after. The 7 Heretic Legions and Naval Raiders lists with a Goetic Warlock: 169 before, 168 after.
+
+| Template | Before | After | Change |
+|---|---|---|---|
+| court-800-elite-sinful | 27-0-13 | 28-1-11 | +1 |
+| court-800-horde-sin-fed-host | 24-0-16 | 26-0-14 | +2 |
+| court-900-elite-sinful | 21-0-19 | 21-0-19 | +0 |
+| court-900-horde-sin-fed-host | 22-0-18 | 21-0-19 | -1 |
+| court-envy-700-elite-knightly | 8-0-32 | 8-0-32 | +0 |
+| court-envy-800-elite-knightly | 23-0-17 | 22-0-18 | -1 |
+| court-envy-800-horde-covetous-host | 29-0-11 | 35-0-5 | +6 |
+| court-envy-900-elite-knightly | 17-0-23 | 17-0-23 | +0 |
+| court-envy-900-horde-covetous-host | 20-0-20 | 26-0-14 | +6 |
+| court-gluttony-700-elite-indolent | 10-1-29 | 16-0-24 | +6 |
+| court-gluttony-800-elite-indolent | 24-0-16 | 17-0-23 | -7 |
+| court-gluttony-800-horde-starving-host | 24-0-16 | 28-0-12 | +4 |
+| court-gluttony-900-elite-indolent | 25-0-15 | 25-0-15 | +0 |
+| court-greed-700-elite-gilded | 21-0-19 | 19-0-21 | -2 |
+| court-greed-700-horde-audited-host | 17-0-23 | 20-0-20 | +3 |
+| court-greed-800-elite-gilded | 17-0-23 | 17-0-23 | +0 |
+| court-greed-800-horde-audited-host | 20-0-20 | 30-0-10 | +10 |
+| court-greed-900-elite-gilded | 24-0-16 | 25-0-15 | +1 |
+| court-greed-900-horde-audited-host | 27-0-13 | 27-0-13 | +0 |
+| court-lust-700-elite-divan | 20-0-20 | 20-0-20 | +0 |
+| court-lust-700-horde-pleasure-host | 19-0-21 | 19-0-21 | +0 |
+| court-lust-800-elite-divan | 25-1-14 | 23-1-16 | -2 |
+| court-lust-800-horde-pleasure-host | 30-1-9 | 32-0-8 | +2 |
+| court-lust-900-elite-divan | 20-0-20 | 20-0-20 | +0 |
+| court-lust-900-horde-pleasure-host | 18-0-22 | 18-0-22 | +0 |
+| court-pride-700-elite-exalted | 31-0-9 | 30-0-10 | -1 |
+| court-pride-700-horde-ranked-host | 16-0-24 | 22-0-18 | +6 |
+| court-pride-800-elite-exalted | 35-0-5 | 37-0-3 | +2 |
+| court-pride-900-elite-exalted | 28-0-12 | 29-1-10 | +1 |
+| court-pride-900-horde-ranked-host | 31-0-9 | 33-0-7 | +2 |
+| court-sloth-700-elite-dreaming | 18-0-22 | 16-1-23 | -2 |
+| court-sloth-700-horde-languid-host | 14-0-26 | 15-0-25 | +1 |
+| court-sloth-800-elite-dreaming | 27-0-13 | 29-0-11 | +2 |
+| court-sloth-800-horde-languid-host | 27-0-13 | 27-0-13 | +0 |
+| court-sloth-900-elite-dreaming | 20-0-20 | 23-0-17 | +3 |
+| court-sloth-900-horde-languid-host | 24-0-16 | 24-0-16 | +0 |
+| court-wrath-700-elite-burning | 14-0-26 | 13-1-26 | -1 |
+| court-wrath-800-elite-burning | 18-1-21 | 20-1-19 | +2 |
+| court-wrath-800-horde-fire-swarm | 23-0-17 | 21-0-19 | -2 |
+| court-wrath-900-elite-burning | 18-0-22 | 17-0-23 | -1 |
+| court-wrath-900-horde-fire-swarm | 16-0-24 | 19-0-21 | +3 |
 
 ## Changes per template
 

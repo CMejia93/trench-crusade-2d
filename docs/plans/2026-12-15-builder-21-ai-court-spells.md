@@ -37,3 +37,20 @@ Commits: `SIM: BUILDER-21 AI casts Raining Blood, Greedy Hearts, What is Yours i
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T06:26:38-05:00 | 2026-12-16T08:44:22-05:00 | 2h 17m | 2d391ef | done; stale check: small drift (texts moved to the catalog) |
+
+Started 2026-12-16T06:26:38-05:00 · Resolved 2026-12-16T08:44:22-05:00 · Elapsed 2h 17m · Active 2h 17m (mostly games and tests)
+
+## Outcome (2026-12-16): BUILDER-21
+- **Intent:** the Court's AI casts the nine Goetic Spells it ignored, where they help, so the templates that buy them use them.
+- **Applied solution (2d391ef):** one branch per spell in `HeuristicAi.pickAction`.
+  - Raining Blood counts the markers it places. Its Blood Markers now stay on the enemies: by default the AI took Sin Markers instead (Mortal Suffering, or Avaritian Audit in Greed), which only gave the cost back. It also leaves enough Sin for the side's dearest other spell, an Oracle Beast Cloak or a Black Heart.
+  - Charm of Acedia is cast before the attack that gains most from a certain Success Roll.
+  - Coveted Position, Left-Hand Path and Goetic Portal try the new place, value it as a Move is valued, and put everyone back.
+  - Call of the Flesh ends the Activation, so it is weighed only when nothing else is worth doing.
+  - Uncaring Gluttony counts the Equipment's price (1 Glory as 10 ducats) and the protection lost. Greedy Hearts counts Blessing Markers, and Sin Markers only when an enemy loses them.
+- **Rule fix on the way:** Charm of Acedia was lost on any ACTION, even a Move that rolls nothing; it now waits for the next Success Roll of the Activation (Court p.40).
+- **Different from the plan:** What is Yours is Mine is never cast on an enemy. The plan counted its Blood Markers as a gain for the caster, but they are a weakness of whoever has them, so the AI only takes them off a dearer friend. One code commit instead of two, as both halves were tuned together.
+- **Measured:** 40 games per list, the R5 setup, the 48 templates that have one of the spells or a Goetic Warlock: 1061 wins before, 1103 after, of 1920. Raining Blood first cost some lists wins (six lists fell by more than 3), which is why it now leaves Sin for other spells. After that only `court-gluttony-800-elite-indolent` fell by more than 3 (24 to 17); over 160 games it is level (89 to 87), so no value was lowered for it. Also over 160 games: `court-greed-900-horde-audited-host` 99 to 108, `court-sloth-700-elite-dreaming` 82 to 72 (within chance). Table in `docs/template-review-v1.1.md`.
+- **Tests:** `CourtSpellAiTest` (each spell cast where it helps and kept where it does not, and the Charm of Acedia fix); `TemplateSynergyTest` has no exemption left (the Greed 800 horde spends 193 of 293 Sin Markers). Quick suite (again after the rebase) and the slow classes: 0 failed.
+- **Left out:** RULES-8, RULES-9, SIM-30, SIM-31 (06). **Phone test:** none.
