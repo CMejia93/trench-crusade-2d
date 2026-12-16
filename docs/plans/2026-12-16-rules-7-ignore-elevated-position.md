@@ -28,3 +28,21 @@ Commit: `RULES: RULES-7 IGNORE ELEVATED POSITION on the Infernal Bomb and Gas Bo
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T13:43:13-05:00 | 2026-12-16T13:57:15-05:00 | 14m | 425eeef | stale check: small drift; done (Opus, tagged Sonnet) |
+
+Started 2026-12-16T13:43:13-05:00 · Resolved 2026-12-16T13:57:15-05:00 · Elapsed 14m · Active 14m (mostly test runs)
+
+## Outcome (2026-12-16)
+**Intent.** The Infernal Bomb and the Gas Bombs have IGNORE ELEVATED POSITION, so a shooter 3" or more above its target gets no DICE for it.
+
+**Applied solution** (425eeef).
+- `Stat.IGNORE_ELEVATED` on both weapons in `weapons.json`; `attackContext` and `pointContext` leave out the Elevated Position DICE (`ignoresElevated` in `GameAttacks.kt`).
+- The roll's breakdown says "Elevated position ignored" in English and Spanish, as it does for Cover and Long Range (`AttackContext.elevatedIgnored`).
+- Calculator pages regenerated; `web/engine.js` needed no change.
+- Test: `InfernalBombTest`, the Artillery Witch with each weapon and the Sea Hag, at a model and at a point, with a Bolt-Action Rifle as the control. Quick suite, slow classes and the JS check green.
+
+**Differs from the plan.** Run on Opus (tagged Sonnet), because it followed SIM-29 in the same thread.
+
+**Left out.** Nothing.
+
+**Phone test:** none.
