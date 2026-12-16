@@ -382,17 +382,23 @@ internal fun GameState.blast(a: ModelState, w: WeaponDef, t: ModelState, radius:
 
 private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
     if ("SCATTER" in w.tags) scatterRadius = radius
+    val aimed = t.pos   // the scatter is measured from here, also when the target then slips away
+    pendingSlip = -1
     val hit = try { resolveAttack(a, w, t, rng) } finally { scatterRadius = 0 }
+    val slips = pendingSlip == t.id
+    pendingSlip = -1
     infernoDirect = -1
     var direct: Pos? = null
     var victims: List<ModelState>
     if (hit) victims = blastArea(a, w, t, radius).affected.filter { it.role != AreaRole.TARGET }.map { it.model }
     else if ("SCATTER" in w.tags) {
-        val best = scatterPoint(a, w, t.pos, radius) ?: return
+        val best = scatterPoint(a, w, aimed, radius)
+        if (slips) timeSlip(t, best, radius)
+        if (best == null) return
         victims = blastVictims(best, radius, a)
         direct = best
-        if (leftAsMine(a, w, best, victims)) { flight(a, t.pos, best, true, emptyList(), true); return }
-        flight(a, t.pos, best, true, victims, true)
+        if (leftAsMine(a, w, best, victims)) { flight(a, aimed, best, true, emptyList(), true); return }
+        flight(a, aimed, best, true, victims, true)
         // Court p.11: a scattered Burning Inferno counts as a direct hit on the model whose base the point lands on
         infernoDirect = baseAt(Pt.centreOf(best)) { it in victims }?.id ?: -1
     } else return
@@ -593,11 +599,12 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         else if (a.id == active?.id && lanxRisky(a)) lanxFail(a)
         emit(title, a, t, listOfNotNull(hitStep), "MISS", Tone.BAD, attackBase)
         val slips = "time-slip" in t.def.abilities && !friendly
-        // APP-42: the picture plays before [blastResolve] scatters the shot, so it asks for the same point here (not for a target that slips away
-        // first: its scatter is measured from where it went)
+        val scatters = scatterRadius > 0 && "SCATTER" in w.tags
+        // APP-42: the picture plays before [blastResolve] scatters the shot, so it asks for the same point here
         emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, "MISS", before, FxStyle.of(w), w.id,
-            landedAt = if (scatterRadius > 0 && "SCATTER" in w.tags && !slips) scatterLanding(a, t.pos, scatterRadius, scatterInches()) else null))
-        if (slips) timeSlip(t)
+            landedAt = if (scatters) scatterLanding(a, t.pos, scatterRadius, scatterInches()) else null))
+        // Sultanate p.13: against SCATTER the Assassin slips after the attack scatters and before who is hit is worked out ([blastResolve])
+        if (slips) { if (scatters) pendingSlip = t.id else timeSlip(t) }
         return false
     }
     val critical = roll == RollResult.CRITICAL

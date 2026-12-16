@@ -645,8 +645,11 @@ internal fun GameState.temporalStrike(m: ModelState, first: ModelState, second: 
     strike(second)
 }
 
-/** Time Slip: after a failed attack on a Sultanate Assassin it may redeploy within 6" and more than 1" from every enemy. */
-internal fun GameState.timeSlip(t: ModelState) {
+/**
+ * Time Slip (Sultanate p.13): after a failed attack on a Sultanate Assassin it may redeploy within 6" and more than 1" from every enemy. When the attack
+ * was a BLAST that scattered to [blast], it goes outside the [radius] (or out of sight of the point) if it can.
+ */
+internal fun GameState.timeSlip(t: ModelState, blast: Pos? = null, radius: Int = 0) {
     if (!t.alive) return
     val foes = enemiesOf(t)
     val cells = ArrayList<Pos>()
@@ -657,7 +660,8 @@ internal fun GameState.timeSlip(t: ModelState) {
         cells += p
     }
     // stay in the fight: the cell closest to an enemy, keeping out of reach of the one that just missed
-    val to = cells.minByOrNull { p -> (foes.minOfOrNull { cheb(p, it.pos) } ?: 99) * 1.0 + cheb(p, t.pos) * 0.01 } ?: return
+    fun caught(p: Pos) = blast != null && toPoint(t, blast, p) <= radius + Geometry.EPS && seesPoint(t, blast, p)
+    val to = cells.filterNot { caught(it) }.ifEmpty { cells }.minByOrNull { p -> (foes.minOfOrNull { cheb(p, it.pos) } ?: 99) * 1.0 + cheb(p, t.pos) * 0.01 } ?: return
     note("  Time Slip: ${name(t)} slips into the future, now at ${to.x},${to.y}")
     t.pos = to; t.slipped = true
     offTurn(OffTurn.TIME_SLIP) { emitMotion(Motion.Special(t.id, "Time Slip", -1, SpecialFx.PORTAL)) }
