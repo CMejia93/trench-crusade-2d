@@ -79,7 +79,7 @@ object ItemInfo {
 
 @Serializable private data class ModelInfoEsFile(val rulesVersion: String, val items: Map<String, List<EsRule>>)
 
-/** The special rules ("Abilities") printed on a model's profile, extracted from the Warbands book (tools/modelinfo-extract.py). */
+/** The special rules ("Abilities") printed on a model's profile, extracted from the Warbands book. */
 object ModelInfo {
     private val english: Map<String, List<InfoRule>> by lazy {
         val raw = ModelInfo::class.java.getResourceAsStream("/data/v1.1/model-info.json")?.readBytes()?.toString(Charsets.UTF_8)
@@ -132,7 +132,7 @@ object ModelInfo {
     )
 }
 
-/** Rules text of abilities, spells and powers, extracted from the books (tools/ruleinfo-extract.py). */
+/** Rules text of abilities, spells and powers, extracted from the books. */
 object RuleInfo {
     private val texts: Map<String, InfoRule> by lazy {
         val raw = RuleInfo::class.java.getResourceAsStream("/data/v1.1/rule-info.json")?.readBytes()?.toString(Charsets.UTF_8)
