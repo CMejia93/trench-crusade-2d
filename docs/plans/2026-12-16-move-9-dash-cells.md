@@ -30,3 +30,24 @@ Commit: `MOVE: MOVE-9 Dash grid shows every reachable cell (Rulebook)`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T12:38:22-05:00 | 2026-12-16T12:55:09-05:00 | 17m | eda06e2 | done |
+
+Started 2026-12-16T12:38:22-05:00 · Resolved 2026-12-16T12:55:09-05:00 · Elapsed 17m · Active 17m
+
+## Outcome (2026-12-16)
+**Intent.** Find out why the Dash grid showed only some of the cells a model can move to, fix it, and say on the map when a rule narrows the Dash.
+
+**What was found.**
+- **Engine:** for every model of every template, on an open table and the Village, before and after a Move, the Dash area is the whole Move area unless a rule of the model narrows it. The rules that do: PILGRIM without ELITE and Envious (Rulebook p.26, Court p.28), and Slow (Scripture Guardian, Mercenaries p.11) and Slow and Creeping (every Trench Ghost, Heretic Legions p.14), which Dash as Movement 3": 28 cells against 112 in the open. The plan did not list the two Slow rules as suspects; they give the reported symptom on a model that is neither a PILGRIM nor Envious. The grid was right and nothing on the map said why it was small. Which model Christian saw is not known, so this is the likely explanation, not a confirmed one.
+- **Drawing:** the first suspect (Retreat cells over Dash cells) cannot happen: a Dash is offered only out of combat and a Retreat only in it, and a test now holds that.
+
+**Applied solution** (eda06e2).
+- `GameState.dashLimit` names the rule; `Prompt.PickAction.dashLimit` carries it; the map shows it under the top bars while Dash is on ("Dash counts as Movement 3\" (Slow and Creeping)"), in English and Spanish.
+- `reachOverlays` (`Board.kt`) draws the whole Dash or Move area, with Retreat only where it does not reach, as a tap reads the cell.
+- Tests: `DashCellsTest` (all templates' subfactions, two tables), `ReachOverlaysTest` (app). Quick suite, app compile and slow classes green.
+
+**Differs from the plan.** The caption is on the map, not on the Dash button. No phone check was added: the symptom has an explanation, and Christian is asked for the model in the report.
+
+**Left out.** MOVE-10 (finding): a bound Dash offers only the cells nearest the closest visible enemy, though the rule says "an enemy model".
+
+**Phone test:** none (07 smoke check, step 6).
