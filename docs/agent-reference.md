@@ -1,6 +1,6 @@
-# Agent reference: details behind 01-conventions.md
+# Agent reference: details behind 01-conventions.md and 05-code-conventions.md
 
-Moved out of the project doc 01-conventions.md on 2026-12-10, word for word, so that conversations do not read it at every start (01 keeps a short summary of each section). Do not read this file whole: find the section with `tools/grep.sh -n "^## " -- docs/agent-reference.md` and read only that one with `sed -n 'A,Bp'`. Update it in the repo, committed like code; it is not a project doc.
+Moved out of the project doc 01-conventions.md on 2026-12-10, word for word, so that conversations do not read it at every start (01 and, since the split of 2026-12-16, 05 keep a short summary of each section). Do not read this file whole: find the section with `tools/grep.sh -n "^## " -- docs/agent-reference.md` and read only that one with `sed -n 'A,Bp'`. Update it in the repo, committed like code; it is not a project doc.
 
 ## Android SDK: agents do not install it
 - The Android SDK is not kept between conversations, and **agents no longer need it**: the app compile runs on the user's PC (next section), and the engine is plain Kotlin/JVM. The root `build.gradle.kts` only includes the `:app` module when an SDK is found ("No Android SDK found" is its message), so `:engine:test` runs in a workspace without one. **Confirmed on 2026-12-10 (commit114 conversation):** in a fresh workspace with no SDK and no Gradle cache, the installed `gradle :engine:test` (not `--offline`, since the cache is empty) downloaded its dependencies and ran the whole quick suite (841, later 851 tests, 0 failed; first run about 7 minutes, later runs about 4); `:engine:testAll` for the slow classes worked the same way.

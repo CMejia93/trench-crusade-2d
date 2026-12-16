@@ -4,11 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Read first, every session
 
-Before starting any work, read these three files in full:
+Before starting any work, read these four files in full:
 
-1. `docs/01-conventions.md`: project conventions (summaries; the details are in `docs/agent-reference.md`)
-2. `docs/02-audit-status.md`: which factions are audited against the V1.1 books and what is still open
-3. `docs/03-backlog.md`: the work queue
+1. `docs/01-conventions.md`: the conventions both accounts share (summaries; the details are in `docs/agent-reference.md`)
+2. `docs/05-code-conventions.md`: the code account's own conventions (session setup, running a 03 item, tests, commits, CI)
+3. `docs/02-audit-status.md`: which factions are audited against the V1.1 books and what is still open
+4. `docs/03-backlog.md`: the work queue
 
 If one is missing, say so to the user before going on. Read them from this repo, never from a copy uploaded to a Claude project; never upload or paste docs into one. `docs/00-team-conventions.md` is for the Team (planning) account only; starter prompts are in `docs/04-starter-prompts.md`. Do not read `docs/agent-reference.md` whole: list its sections with `tools/grep.sh -n "^## " -- docs/agent-reference.md` and read only the one you need.
 

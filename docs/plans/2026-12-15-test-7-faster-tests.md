@@ -52,6 +52,9 @@ Christian asked for this change on 2026-12-15; the Team account writes it once B
   - `CLAUDE.md` "Before a commit" line and `docs/testing.md` line 9: the same condition.
 - One docs commit; tell the executing account the rule changed.
 
+## Amendment (2026-12-16, conventions split)
+Written by the Team account when the conventions were split into 00 (Team), 01 (shared) and 05 (code) at Christian's request. For DOCS-8: the rules it edits, "Tests" (before delivering, the quick suite and the slow classes) and "CI check", are now in `docs/05-code-conventions.md` ("Essentials" and "Committing and pushing"), not in `docs/01-conventions.md`. Edit them there; the rest of DOCS-8 is unchanged.
+
 ## Execution log
 
 ### TEST-7 and BUILD-15 (one thread)
