@@ -28,7 +28,7 @@ Repo on the user's PC: `C:\Users\Crist\OneDrive\Documentos\trench-crusade-sim`. 
 - No subagents unless the user asks: each one starts cold and re-reads everything.
 
 ## Docs live in the repo only (Christian, 2026-12-16)
-Every doc (00 to 08, `docs/plans/`, the audit docs, `CLAUDE.md`) exists only in the repo. Read it from the local repo: the PC working tree after pulling, or the fresh clone in a cloud thread. Never upload, paste or copy a doc into a Claude project, project knowledge or a chat, and never work from such a copy: a Claude project holds only pointers to the repo.
+Every doc (00 to 08, `docs/plans/`, the audit docs, `CLAUDE.md`) exists only in the repo. Read it from the local repo: the PC working tree after pulling, or the fresh clone in a cloud thread. Never upload, paste or copy a doc into a Claude project, project knowledge or a chat, and never work from such a copy: a Claude project holds only pointers to the repo. Each account's Claude project (the Team planning project, the Claude Code project) has only short start-up steps in its project instructions: how to reach the repo and get a fresh clone, which file to read first, and "if anything here disagrees with the repo, the repo wins" (Christian, 2026-12-16). Rules are never copied there; when a rule changes here, check that those steps still match (the Team account gives Christian the new text, since agents cannot edit project instructions).
 
 **When the repo cannot be reached** (one rule per account, Christian, 2026-12-16):
 - **Code account:** say so and stop; ask the user to connect the repo folder. Never guess the conventions.
