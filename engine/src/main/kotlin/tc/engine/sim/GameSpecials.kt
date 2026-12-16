@@ -35,7 +35,7 @@ private fun GameState.hidingSpot(m: ModelState) = (board.neighbors(m.pos) + m.po
 
 /** Short description of a Cast option for menus and logs. */
 fun GameState.castLabel(c: Action.Cast): String {
-    val spell = (data.rules[c.spell]?.name ?: c.spell.replace('-', ' ')).substringBefore(" (")   // "treat" has no rule of its own
+    val spell = Names.shown((data.rules[c.spell]?.name ?: c.spell.replace('-', ' ')).substringBefore(" ("))   // "treat" has no rule of its own
     val t = if (c.targetId >= 0) model(c.targetId) else null
     return when (c.spell) {
         "slavemaster" -> {
@@ -43,7 +43,7 @@ fun GameState.castLabel(c: Action.Cast): String {
             when (parts[0]) {
                 "sacrifice" -> Tr.t("card.specials.sacrifice", "spell" to spell, "v" to t!!.def.name)
                 "move" -> Tr.t("card.specials.moves", "spell" to spell, "v" to t!!.def.name)
-                else -> "$spell: ${t!!.def.name} ${if (parts[0] == "fight") "fights" else "shoots"} ${model(parts[1].toInt()).def.name}"
+                else -> Tr.t(if (parts[0] == "fight") "card.specials.command_fights" else "card.specials.command_shoots", "spell" to spell, "model" to t!!.def.name, "target" to model(parts[1].toInt()).def.name)
             }
         }
         "uncaring-gluttony" -> Tr.t("card.specials.loses", "spell" to spell, "v" to t!!.def.name, "v2" to data.rule(c.cmd).name)

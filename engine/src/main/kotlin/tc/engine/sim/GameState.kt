@@ -849,7 +849,7 @@ class GameState(
         return DiceStep(if (bloodbath) "BLOODBATH" else "INJURY", rolled.dice, rolled.kept, net, mod, total, v, t)
     }
 
-    fun name(m: ModelState) = "${m.def.name}#${m.id}(${'A' + m.side})"
+    fun name(m: ModelState) = "${Names.model(m.def)}#${m.id}(${'A' + m.side})"
     internal fun note(s: String) { log?.add(s) }
 }
 

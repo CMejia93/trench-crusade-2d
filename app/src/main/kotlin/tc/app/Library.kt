@@ -33,6 +33,7 @@ import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tc.engine.i18n.Names
 import tc.engine.i18n.Tr
 
 private val GROUPS = listOf("All", "Core", "Factions", "Mercenaries", LibraryStore.EXTRA)
@@ -97,7 +98,7 @@ fun LibraryScreen(onBack: () -> Unit, onOpen: (Book) -> Unit) {
             OutlinedTextField(find, { find = it }, Modifier.width(190.dp), singleLine = true, placeholder = { Text(Tr.t("ui.library.find")) })
         }
         if (note.isNotEmpty()) Text(note, color = P.ash, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
-        val shown = books.filter { (group == "All" || it.group == group) && it.title.contains(find.trim(), ignoreCase = true) }
+        val shown = books.filter { (group == "All" || it.group == group) && Names.matches(find.trim(), it.title, shownName(it.title)) }
         if (shown.isEmpty()) Text(if (group == LibraryStore.EXTRA && find.isBlank()) Tr.t("ui.library.extraEmpty") else Tr.t("ui.library.noMatch"), color = P.ash)
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
             items(shown, key = { it.id }) { b ->
@@ -134,9 +135,9 @@ private fun BookCard(b: Book, modifier: Modifier) {
         Box(Modifier.fillMaxWidth().aspectRatio(0.72f).background(Color(b.color).copy(alpha = if (b.file == null) 0.35f else 0.8f)), contentAlignment = Alignment.Center) {
             val c = cover
             if (c != null) Image(c.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Text(if (b.file == null) Tr.t("ui.library.missing") else b.title, color = P.bone, textAlign = TextAlign.Center, fontFamily = FontFamily.Serif, modifier = Modifier.padding(8.dp))
+            else Text(if (b.file == null) Tr.t("ui.library.missing") else shownName(b.title), color = P.bone, textAlign = TextAlign.Center, fontFamily = FontFamily.Serif, modifier = Modifier.padding(8.dp))
         }
-        Text(b.title, Modifier.padding(top = 6.dp).height(36.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(shownName(b.title), Modifier.padding(top = 6.dp).height(36.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Pill(if (b.version.isEmpty()) Tr.t("ui.library.yourFile") else "v${b.version}", if (b.file == null) P.muted else P.gold)
     }
 }

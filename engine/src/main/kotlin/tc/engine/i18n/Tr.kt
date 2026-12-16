@@ -38,12 +38,17 @@ object Tr {
             misses.add((if (en == null) "no text: " else "no ${lang.name} text: ") + key)
             en
         } ?: return key
-        return if ('{' !in template) template else scan(template) { name -> args.firstOrNull { it.first == name } }
+        if ('{' !in template) return template
+        return scan(template) { name -> args.firstOrNull { it.first == name }?.let { spanishName(it) } }
     }
 
     /** The keys asked for that the current language lacked (an English fallback) or that no language has, since the last [resetMisses]. A test reads it. */
     val misses: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     fun resetMisses() = misses.clear()
+
+    /** Under Spanish a value that is a name of the data goes in as its Spanish name ([Names.known]); any other value goes in as it is. */
+    private fun spanishName(arg: Pair<String, Any?>): Pair<String, Any?> =
+        if (lang != Lang.ES) arg else (arg.second as? String)?.let { Names.known(it) }?.let { arg.first to it } ?: arg
 
     /** A text that counts something: `key.one` for exactly 1, `key.many` for any other number, with the number as `{n}`. */
     fun n(key: String, count: Int, vararg args: Pair<String, Any?>): String = t(if (count == 1) "$key.one" else "$key.many", "n" to count, *args)

@@ -1,17 +1,61 @@
 package tc.engine.i18n
 
+import java.util.Locale
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import tc.engine.data.GameData
+import tc.engine.data.InfoJson
+import tc.engine.data.ModelDef
+import tc.engine.roster.Variants
+import tc.engine.sim.Maps
+import tc.engine.sim.Scenario
+
 /** What a name belongs to. Two kinds may use the same id. */
-enum class NameKind { MODEL, WEAPON, RULE, FACTION, VARIANT, SCENARIO, MAP }
+enum class NameKind { MODEL, WEAPON, RULE, FACTION, VARIANT, SCENARIO, MAP, PIECE }
 
 /**
- * The names the player sees (APP-64). A name never stands inside a template of [Tr]: it goes in through a placeholder, filled from here, so that
- * phase LN can show it in Spanish by changing [show] alone. For display only: the data, the ids, the saved files and every comparison keep the
- * English name.
+ * The names the player sees (APP-64). The Spanish table is `resources/i18n/names.es.json` (`{kind: {id: name}}`, approved by Christian:
+ * `docs/i18n-names-es.md`). For display only: the data, the ids, the saved files and every comparison keep the English name.
+ * A name the table lacks shows in English.
  */
 object Names {
-    /** The name to show for [id], whose name in the data is [english]. Still English in both languages until the Spanish table (phase LN). */
-    @Suppress("UNUSED_PARAMETER")
-    fun show(kind: NameKind, id: String, english: String): String = english
+    private val table: Map<NameKind, Map<String, String>> by lazy {
+        val raw = Names::class.java.getResourceAsStream("/i18n/names.es.json")?.use { it.readBytes().toString(Charsets.UTF_8) } ?: error("missing names.es.json")
+        InfoJson.decodeFromString(MapSerializer(String.serializer(), MapSerializer(String.serializer(), String.serializer())), raw)
+            .mapKeys { NameKind.valueOf(it.key.uppercase(Locale.ROOT)) }
+    }
+
+    /** The ids and English names of every kind, so that a name can be found by what the data calls it as well as by its id. */
+    private val english: Map<NameKind, List<Pair<String, String>>> by lazy {
+        val data = GameData.loadBundled()
+        mapOf(
+            NameKind.MODEL to data.models.values.map { it.id to it.name },
+            NameKind.WEAPON to data.weapons.values.map { it.id to it.name },
+            NameKind.RULE to data.rules.values.map { it.id to it.name },
+            NameKind.FACTION to (data.models.values.map { it.faction }.distinct() + "Iron Sultanate").map { idOf(it) to it },
+            NameKind.VARIANT to Variants.all.map { it.id to it.name },
+            NameKind.SCENARIO to Scenario.all.map { it.id to it.name },
+            NameKind.MAP to Maps.all.map { it.id to it.name },
+        )
+    }
+    private val byEnglish: Map<NameKind, Map<String, String>> by lazy {
+        NameKind.entries.associateWith { kind ->
+            val full = english[kind].orEmpty().mapNotNull { (id, en) -> table[kind]?.get(id)?.let { en to it } }.toMap()
+            // "Blood Magic (Spell, cost 1)" is shown as "Blood Magic" in places: the name without its bracket reads in Spanish too
+            val short = full.entries.filter { " (" in it.key }.associate { it.key.substringBefore(" (") to it.value.substringBefore(" (") }
+            short + full
+        }
+    }
+
+    /** [english], when it is exactly a name of the data, as the player reads it now; any other text unchanged. The screens' one call for a name. */
+    fun shown(english: String): String = if (Tr.lang != Lang.ES) english else known(english) ?: english
+
+    /** The name to show for [id], whose name in the data is [english]: the Spanish one under Spanish, found by id or else by the English name. */
+    fun show(kind: NameKind, id: String, english: String): String =
+        if (Tr.lang != Lang.ES) english else byEnglish[kind]?.get(english) ?: table[kind]?.get(id) ?: english
+
+    fun model(def: ModelDef): String = show(NameKind.MODEL, def.id, def.name)
+    fun faction(english: String): String = show(NameKind.FACTION, idOf(english), english)
 
     /** A rule, ability, spell or item named in a text by its English name. */
     fun rule(english: String): String = show(NameKind.RULE, idOf(english), english)
@@ -19,7 +63,25 @@ object Names {
     fun weaponNamed(english: String): String = show(NameKind.WEAPON, idOf(english), english)
     fun modelNamed(english: String): String = show(NameKind.MODEL, idOf(english), english)
 
+    /**
+     * The Spanish for [value] when it is exactly a name of the data (or a ", " list of names), else null. [Tr] applies it to every value it puts
+     * into a Spanish text, so a name handed over as the data has it still reads in Spanish.
+     */
+    fun known(value: String): String? {
+        if (value.isEmpty()) return null
+        one(value)?.let { return it }
+        if (", " !in value) return null
+        val parts = value.split(", ").map { one(it) ?: return null }
+        return parts.joinToString(", ")
+    }
+    private fun one(value: String): String? = NameKind.entries.firstNotNullOfOrNull { byEnglish[it]?.get(value) }
+
+    /** Whether [query] is found in the English name or in the shown one, accents and case ignored (the search boxes, APP-64). */
+    fun matches(query: String, english: String, shown: String): Boolean = fold(query).let { q -> q in fold(english) || q in fold(shown) }
+    private val MARKS = Regex("\\p{Mn}+")
+    fun fold(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(MARKS, "").lowercase(Locale.ROOT)
+
     private val NOT_ID = Regex("[^a-z0-9]+")
     /** The id the data gives an entry with this name: "Iscariot's Rope" is `iscariots-rope`. */
-    fun idOf(english: String): String = english.lowercase(java.util.Locale.ROOT).replace("'", "").replace(NOT_ID, "-").trim('-')
+    fun idOf(english: String): String = english.lowercase(Locale.ROOT).replace("'", "").replace(NOT_ID, "-").trim('-')
 }

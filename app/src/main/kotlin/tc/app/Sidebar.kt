@@ -1160,7 +1160,7 @@ private fun AbilityRow(modelId: Int, name: String, text: String) {
     var open by remember(modelId, name) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().clickable(enabled = text.isNotEmpty()) { open = !open }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("✦ $name", color = P.bone, fontSize = 11.sp, modifier = Modifier.weight(1f))
+            Text("✦ ${shownName(name)}", color = P.bone, fontSize = 11.sp, modifier = Modifier.weight(1f))
             if (text.isNotEmpty()) Text(if (open) "▴" else "▾", color = P.ash, fontSize = 11.sp)
         }
         if (open) Text(text, color = P.ash, fontSize = 11.sp)
@@ -1349,14 +1349,14 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
         }
     else if (p is Prompt.BreakOnWheel) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // SIM-22 (Trench Pilgrims p.12, Procession of the Sacred Affliction p.26)
-            val sn = view.model(p.shrine.id)?.name ?: p.shrine.def.name
+            val sn = view.model(p.shrine.id)?.name ?: shownName(p.shrine.def.name)
             Text(ruleName("Broken on the Wheel").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t("ui.prompt.wheel.text", "model" to sn), color = P.bone)
             for (o in p.options) {
                 val suggested = o.id == p.suggested?.id
                 Box(Modifier.fillMaxWidth().panel(suggested).clickable { if (!stale()) s.breakOnWheel(o.id) }.padding(14.dp)) {
                     Column {
-                        Text(suggested(view.model(o.id)?.name ?: o.def.name, suggested), color = P.bone, fontWeight = FontWeight.Bold)
+                        Text(suggested(view.model(o.id)?.name ?: shownName(o.def.name), suggested), color = P.bone, fontWeight = FontWeight.Bold)
                         Text(Tr.t("ui.prompt.ducats", "cost" to s.state.cost(o)), color = P.ash, fontSize = 12.sp)
                     }
                 }
@@ -1370,14 +1370,14 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
             var picked by remember(p) { mutableStateOf(p.suggested.toSet()) }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(ruleName("Raining Blood").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-                Text(Tr.n("ui.prompt.rain.text", p.n, "model" to (view.model(p.caster.id)?.name ?: p.caster.def.name)), color = P.bone)
+                Text(Tr.n("ui.prompt.rain.text", p.n, "model" to (view.model(p.caster.id)?.name ?: shownName(p.caster.def.name))), color = P.bone)
                 for (c in p.candidates) {
                     val on = c.id in picked
                     val v = view.model(c.id)
                     Row(Modifier.fillMaxWidth().panel(on).clickable { picked = if (on) picked - c.id else if (picked.size < p.n) picked + c.id else picked }.padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         v?.let { TokenBadge(it.glyph.toString(), it.mine, 18.dp) }
-                        Text((if (on) "✓ " else "") + (v?.name ?: c.def.name) + (if (c.blood > 0) "  (" + Tr.t("ui.game.bloodPill", "n" to c.blood) + ")" else ""), color = P.bone)
+                        Text((if (on) "✓ " else "") + (v?.name ?: shownName(c.def.name)) + (if (c.blood > 0) "  (" + Tr.t("ui.game.bloodPill", "n" to c.blood) + ")" else ""), color = P.bone)
                     }
                 }
                 val ok = picked.size == p.n
@@ -1391,7 +1391,7 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
             var pick by remember(p) { mutableStateOf(p.suggested) }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(ruleName("Rend the World").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-                Text(Tr.t("ui.prompt.rend.text", "model" to (view.model(p.caster.id)?.name ?: p.caster.def.name)), color = P.bone)
+                Text(Tr.t("ui.prompt.rend.text", "model" to (view.model(p.caster.id)?.name ?: shownName(p.caster.def.name))), color = P.bone)
                 p.dice.forEachIndexed { i, d ->
                     Text("D6 = $d", color = P.ash, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

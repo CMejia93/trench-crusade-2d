@@ -171,7 +171,7 @@ private fun SetupLandscape(st: SetupState, onBuilder: () -> Unit, onStart: () ->
                     MapPreview(st.shownMap, st.scenario, st.analysis, Modifier.heightIn(max = maxHeight).aspectRatio(b.width.toFloat() / b.height, matchHeightConstraintsFirst = true))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text((if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + st.shownMap.name, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text((if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + shownName(st.shownMap.name), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     Text(Tr.t("ui.setup.about"), color = P.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { about = true }.minimumInteractiveComponentSize().padding(horizontal = 4.dp))
                 }
                 st.scenario.advice(st.shownMap)?.let { Text("⚠ $it", color = P.amber, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
@@ -212,7 +212,7 @@ internal fun LobbyChip(text: String, selected: Boolean, onClick: () -> Unit, ena
 @Composable
 private fun ScenarioChips(st: SetupState, wrap: Boolean) {
     Label(Tr.t("ui.setup.scenario"))
-    ChipRow(wrap) { SCENARIOS.forEach { sc -> LobbyChip(sc.name, st.scenario === sc, { st.scenario = sc }) } }
+    ChipRow(wrap) { SCENARIOS.forEach { sc -> LobbyChip(shownName(sc.name), st.scenario === sc, { st.scenario = sc }) } }
 }
 
 @Composable
@@ -240,13 +240,13 @@ private fun SetupSwitches(st: SetupState) {
 /** Portrait: the tables as chips, the ones built for the scenario first (as before APP-16). */
 @Composable
 private fun TableChips(st: SetupState) {
-    Label(Tr.t("ui.setup.builtFor", "scenario" to st.scenario.name))
+    Label(Tr.t("ui.setup.builtFor", "scenario" to shownName(st.scenario.name)))
     ChipRow(false) {
-        LobbyChip("★ ${st.ownMap.name}", st.picked == null, { st.mapId = null })
-        st.suited.forEach { l -> LobbyChip("★ ${l.name}", st.picked?.id == l.id, { st.mapId = l.id }) }
+        LobbyChip("★ ${shownName(st.ownMap.name)}", st.picked == null, { st.mapId = null })
+        st.suited.forEach { l -> LobbyChip("★ ${shownName(l.name)}", st.picked?.id == l.id, { st.mapId = l.id }) }
     }
     Label(Tr.t("ui.setup.otherTables"))
-    ChipRow(false) { st.rest.forEach { l -> LobbyChip(l.name, st.picked?.id == l.id, { st.mapId = l.id }, enabled = st.scenario.misfit(l) == null) } }
+    ChipRow(false) { st.rest.forEach { l -> LobbyChip(shownName(l.name), st.picked?.id == l.id, { st.mapId = l.id }, enabled = st.scenario.misfit(l) == null) } }
 }
 
 /** Landscape: one dropdown; ★ tables built for the scenario first, then the others, greyed with the reason when terrain lies on an objective. */
@@ -254,18 +254,18 @@ private fun TableChips(st: SetupState) {
 private fun TableDropdown(st: SetupState) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Chip((if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + st.shownMap.name + "  ▾", true, { open = true }, modifier0 = Modifier.minimumInteractiveComponentSize())
+        Chip((if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + shownName(st.shownMap.name) + "  ▾", true, { open = true }, modifier0 = Modifier.minimumInteractiveComponentSize())
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             fun pick(id: String?) { st.mapId = id; open = false }
-            DropdownMenuItem(text = { Text("★ ${st.ownMap.name}", fontWeight = FontWeight.Bold) }, onClick = { pick(null) })
-            st.suited.forEach { l -> DropdownMenuItem(text = { Text("★ ${l.name}") }, onClick = { pick(l.id) }) }
+            DropdownMenuItem(text = { Text("★ ${shownName(st.ownMap.name)}", fontWeight = FontWeight.Bold) }, onClick = { pick(null) })
+            st.suited.forEach { l -> DropdownMenuItem(text = { Text("★ ${shownName(l.name)}") }, onClick = { pick(l.id) }) }
             st.rest.forEach { l ->
                 val why = st.scenario.misfit(l)
                 DropdownMenuItem(
                     text = {
                         Column {
-                            Text(l.name, color = if (why == null) P.bone else P.ash)
-                            if (why != null) Text(Tr.t("ui.setup.misfit", "scenario" to st.scenario.name), color = P.ash, fontSize = 12.sp)
+                            Text(shownName(l.name), color = if (why == null) P.bone else P.ash)
+                            if (why != null) Text(Tr.t("ui.setup.misfit", "scenario" to shownName(st.scenario.name)), color = P.ash, fontSize = 12.sp)
                         }
                     },
                     onClick = { pick(l.id) }, enabled = why == null,
@@ -279,14 +279,14 @@ private fun TableDropdown(st: SetupState) {
 @Composable
 private fun TableNotes(st: SetupState) {
     val m = st.shownMap
-    Text((if (st.scenario.id in m.madeFor) "★ " else "") + m.name, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    Text((if (st.scenario.id in m.madeFor) "★ " else "") + shownName(m.name), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
     if (m.scene.isNotEmpty()) Text(m.scene, color = P.bone, fontSize = 13.sp)
     if (m.logic.isNotEmpty()) Text(Tr.t("ui.setup.layout", "text" to m.logic), color = P.ash, fontSize = 12.sp)
     else Text(m.blurb, color = P.ash, fontSize = 12.sp)
     Text(Tr.t("ui.setup.size", "w" to Maps.PLAY, "h" to Maps.H, "levels" to (m.levels.joinToString(", ") { "$it\"" })), color = P.ash, fontSize = 12.sp)
     st.scenario.advice(m)?.let { Text("⚠ $it", color = P.amber, fontSize = 12.sp) }
     st.rest.filter { st.scenario.misfit(it) != null }.takeIf { it.isNotEmpty() }?.let { off ->
-        Text(Tr.t("ui.setup.greyed", "scenario" to st.scenario.name, "tables" to (off.joinToString { it.name })), color = P.ash, fontSize = 12.sp)
+        Text(Tr.t("ui.setup.greyed", "scenario" to shownName(st.scenario.name), "tables" to (off.joinToString { shownName(it.name) })), color = P.ash, fontSize = 12.sp)
     }
 }
 
@@ -340,7 +340,7 @@ private fun ReadyBar(st: SetupState, onStart: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val sum = if (miss != null) miss.first
-        else "${st.scenario.name} · ${st.shownMap.name} · ${st.ducats} ◈ · ${Tr.t("ui.setup.you")}: ${st.mineName?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  ${Tr.t("ui.setup.ai")}: ${st.theirName?.removePrefix(tc.engine.roster.Templates.PREFIX)}"
+        else "${shownName(st.scenario.name)} · ${shownName(st.shownMap.name)} · ${st.ducats} ◈ · ${Tr.t("ui.setup.you")}: ${st.mineName?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  ${Tr.t("ui.setup.ai")}: ${st.theirName?.removePrefix(tc.engine.roster.Templates.PREFIX)}"
         Text(sum, color = if (miss != null) P.amber else P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         TacticalButton(Tr.t("ui.setup.start"), onStart, enabled = miss == null)
     }

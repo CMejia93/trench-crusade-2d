@@ -63,19 +63,19 @@ internal fun statLine(data: GameData, d: ModelDef): String =
     "👣 ${d.move}\"  🏹 ${dice(d.ranged)}  ⚔ ${dice(d.melee)}  🛡 ${tc.engine.rules.Resolver.armourOf(data, d.key)}"
 
 internal fun kitLine(data: GameData, d: ModelDef): String {
-    val w = d.weapons.mapNotNull { data.weapons[it] }.joinToString(" · ") { (if (it.kind == WeaponKind.RANGED) "🏹 " else "⚔ ") + it.name.substringBefore(" (") }
-    val g = d.gear.mapNotNull { data.rules[it]?.name }.joinToString(", ")
+    val w = d.weapons.mapNotNull { data.weapons[it] }.joinToString(" · ") { (if (it.kind == WeaponKind.RANGED) "🏹 " else "⚔ ") + shownName(it.name).substringBefore(" (") }
+    val g = d.gear.mapNotNull { data.rules[it]?.name?.let(::shownName) }.joinToString(", ")
     return listOf(w, if (g.isEmpty()) "" else "🎒 $g").filter { it.isNotEmpty() }.joinToString("\n")
 }
 
 /** What a customised model changes against its standard kit: "+ Gas Mask, − Pistol". Empty for a standard model. */
 internal fun kitDiff(data: GameData, key: String): String = wbTokens(key).filter { !it.startsWith("aura-") }.joinToString(", ") { t ->
-    val id = t.removePrefix("~").removePrefix("dup:"); (if (t.startsWith("~")) "− " else if (t.startsWith("dup:")) "+ " + Tr.t("ui.builder.second") + " " else "+ ") + (data.rules[id]?.name ?: data.weapons[id]?.name ?: id).substringBefore(" (")
+    val id = t.removePrefix("~").removePrefix("dup:"); (if (t.startsWith("~")) "− " else if (t.startsWith("dup:")) "+ " + Tr.t("ui.builder.second") + " " else "+ ") + shownName(data.rules[id]?.name ?: data.weapons[id]?.name ?: id).substringBefore(" (")
 }
 
 /** The warband's faction, or null if it is empty. */
 /** A faction key's full name for the screen ("Court" → "The Court of the Seven-Headed Serpent", APP-12). */
-internal fun factionName(f: String?): String = if (f == null) "?" else tc.engine.roster.WarbandRules.displayName(f)
+internal fun factionName(f: String?): String = if (f == null) "?" else shownName(tc.engine.roster.WarbandRules.displayName(f))
 
 internal fun factionOf(data: GameData, r: Roster): String? = r.models.keys.firstOrNull()?.let { runCatching { data.model(it).faction }.getOrNull() }
 
@@ -84,9 +84,9 @@ internal fun lineupOf(data: GameData, r: Roster): String =
     r.models.filterValues { it > 0 }.entries.sortedBy { data.models.keys.indexOf(it.key.substringBefore('+')) }.joinToString(", ") { (k, n) ->
         val d = runCatching { data.model(k) }.getOrNull()
         val extras = wbTokens(k).filter { !it.startsWith("aura-") }.joinToString(", ") { t ->
-            val id = t.removePrefix("~"); (if (t.startsWith("~")) Tr.t("ui.builder.without") + " " else "") + (data.rules[id]?.name ?: data.weapons[id]?.name ?: id).substringBefore(" (")
+            val id = t.removePrefix("~"); (if (t.startsWith("~")) Tr.t("ui.builder.without") + " " else "") + shownName(data.rules[id]?.name ?: data.weapons[id]?.name ?: id).substringBefore(" (")
         }
-        "${n}× ${d?.name ?: k}" + if (extras.isNotEmpty()) " ($extras)" else ""
+        "${n}× ${d?.name?.let(::shownName) ?: k}" + if (extras.isNotEmpty()) " ($extras)" else ""
     }
 
 /** Is this warband legal at `ducats`? Returns the blocking problems (empty = legal) and the warnings. */
@@ -99,7 +99,7 @@ internal fun legality(data: GameData, r: Roster, ducats: Int): Pair<List<String>
 
 
 /** Short name for chips and cards: "Fida'i of Alamut". */
-internal fun variantShort(v: Variant) = v.name.substringBefore(" - ").removePrefix("The ")
+internal fun variantShort(v: Variant) = shownName(v.name).substringBefore(" - ").removePrefix("The ")
 
 /** A small tappable chip. */
 @Composable
@@ -143,7 +143,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
     fun bare(id: String) = id.substringBefore('@')
     fun srcOf(id: String): String? = id.substringAfter('@', "").ifEmpty { null } ?: eff.kitSource[id]
     fun tagsOf(id: String): List<String> = data.weapons[bare(id)]?.tags ?: data.rules[bare(id)]?.tags ?: emptyList()
-    fun nameOf(id: String) = (data.weapons[bare(id)]?.name ?: data.rules[bare(id)]?.name ?: bare(id))
+    fun nameOf(id: String) = shownName(data.weapons[bare(id)]?.name ?: data.rules[bare(id)]?.name ?: bare(id))
     fun costOf(id: String) = vd?.kitCost?.get(bare(id)) ?: data.itemCost(base.faction, bare(id), srcOf(id))
     fun gloryOf(id: String) = if (vd?.kitCost?.containsKey(bare(id)) == true) 0 else data.itemGlory(base.faction, bare(id), srcOf(id))
 
@@ -206,7 +206,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
             // header: name, live cost and stats
             Column(Modifier.fillMaxWidth().background(P.slate).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(Rosters.displayName(data, variant, base.id).let { n -> if (n != base.name) "$n (${base.name})" else n }, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                    Text(Rosters.displayName(data, variant, base.id).let { n -> if (n != base.name) "${shownName(n)} (${shownName(base.name)})" else shownName(n) }, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 18.sp, modifier = Modifier.weight(1f))
                     Text(priceText(unitDucats, data.gloryCost(eff)), color = P.gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 }
                 Text(statLine(data, eff), color = P.bone, fontSize = 13.sp)
@@ -220,7 +220,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // Court elites: Goetic Powers (spells; the powers that are abilities join the ability upgrades)
                 val slots = if (base.faction == "Court") Rosters.powerSlots(data, vd, base) else 0
-                val powers = shownIds.filter { powerRule(it) }.map { data.rule(it) }.sortedBy { it.name }
+                val powers = shownIds.filter { powerRule(it) }.map { data.rule(it) }.sortedWith(compareBy(nameOrder()) { shownName(it.name) })
                 val powerIds = powers.map { it.id }.toSet()
                 val n = picked.count { it in powerIds }
 
@@ -268,7 +268,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                     Row(Modifier.fillMaxWidth().clickable(enabled = ok) { setPower(!on) }, verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = on, enabled = ok, onCheckedChange = { setPower(it) })
                         Column(Modifier.weight(1f)) {
-                            Text(r.name, color = if (ok) P.bone else P.muted, fontSize = 14.sp)
+                            Text(shownName(r.name), color = if (ok) P.bone else P.muted, fontSize = 14.sp)
                             val sub = listOfNotNull(if (spell) Tr.t("ui.builder.spell") + (r.tags.firstOrNull { it.startsWith("COST:") }?.let { " · " + Tr.t("ui.builder.cost", "n" to it.removePrefix("COST:")) } ?: "") else Tr.t("ui.builder.goetic"),
                                 if (r.tags.any { it.startsWith("VARIANT-ITEM:") }) Tr.t("ui.builder.sinPower") else null,
                                 if ("UNMODELED" in r.tags) Tr.t("ui.builder.notSim") else null, if (lim != Int.MAX_VALUE) Tr.t("ui.builder.limit", "n" to lim) else null).joinToString(" · ")
@@ -295,7 +295,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                         }
                         if (base.keywords.isNotEmpty()) Text(Tr.t("ui.builder.keywords", "list" to base.keywords.joinToString(", ")), color = P.ash, fontSize = 11.sp)
                         rest.forEach { a ->
-                            Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = P.bone)) { append(a.name) }; if (a.text.isNotEmpty()) append(": " + a.text) }, color = P.ash, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                            Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = P.bone)) { append(shownName(a.name)) }; if (a.text.isNotEmpty()) append(": " + a.text) }, color = P.ash, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                         }
                     }
                 }
@@ -693,7 +693,7 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                 flavours.forEach { v -> Chip(variantShort(v), variant == v.id, { pickVariant(v.id) }) }
             }
             vDef?.let { v ->
-                Text(v.name + (if (v.required.isNotEmpty()) " · " + Tr.t("ui.builder.needs") + " " + v.required.entries.joinToString(", ") { (id, r) -> (if (r.first == r.last) "${r.first}" else "${r.first}-${r.last}") + " " + (data.models[id]?.name ?: id) } else ""), color = P.ash, fontSize = 11.sp)
+                Text(shownName(v.name) + (if (v.required.isNotEmpty()) " · " + Tr.t("ui.builder.needs") + " " + v.required.entries.joinToString(", ") { (id, r) -> (if (r.first == r.last) "${r.first}" else "${r.first}-${r.last}") + " " + shownName(data.models[id]?.name ?: id) } else ""), color = P.ash, fontSize = 11.sp)
                 if (v.notSimulated.isNotEmpty()) Text("⚠ " + Tr.n("ui.builder.variantNotSim", v.notSimulated.size), color = P.amber, fontSize = 11.sp)
             }
         }
@@ -710,18 +710,18 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                     Column(Modifier.fillMaxWidth().panel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         val merc = Rosters.fullyFixed(d)
                         val added = wbTokens(key).filter { !it.startsWith("~") && !it.startsWith("aura-") }
-                        val diff = added.joinToString(", ") { t -> val id = t.removePrefix("dup:"); (if (t.startsWith("dup:")) Tr.t("ui.builder.second") + " " else "") + (data.rules[id]?.name ?: data.weapons[id]?.name ?: id).substringBefore(" (") }
+                        val diff = added.joinToString(", ") { t -> val id = t.removePrefix("dup:"); (if (t.startsWith("dup:")) Tr.t("ui.builder.second") + " " else "") + shownName(data.rules[id]?.name ?: data.weapons[id]?.name ?: id).substringBefore(" (") }
                         val preset = presets.firstOrNull { it.key == key }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             UnitFigure(d.id, 44.dp)
-                            Text(Rosters.displayName(data, variant, key), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                            Text(shownName(Rosters.displayName(data, variant, key)), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.weight(1f))
                             if (preset != null) Pill("★ ${preset.name}", P.blue) else if (diff.isNotEmpty()) Pill(Tr.t("ui.builder.custom"), P.amber)
                             Text(priceText(lines[key] ?: 0, n * data.gloryCost(d)) + if (n > 1) " " + Tr.t("ui.builder.forN", "n" to n) else "", color = P.gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                         if (merc) Text(Tr.t("ui.builder.merc"), color = P.ash, fontSize = 10.sp)
                         Text(statLine(data, d), color = P.bone, fontSize = 12.sp)
                         Text(kitLine(data, d).ifEmpty { Tr.t("ui.builder.noEquipment") }, color = P.ash, fontSize = 11.sp)
-                        ModelInfo.profile(data, d).map { it.name.substringBefore(" (") }.filter { !it.startsWith("Aura of") }.takeIf { it.isNotEmpty() }?.let { Text("✦ " + it.joinToString(", "), color = P.ash, fontSize = 11.sp) }
+                        ModelInfo.profile(data, d).map { it.name.substringBefore(" (") }.filter { !it.startsWith("Aura of") }.takeIf { it.isNotEmpty() }?.let { Text("✦ " + it.joinToString(", ", transform = ::shownName), color = P.ash, fontSize = 11.sp) }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             IconBtn("−", { remove(key) }, size = 36)
                             Text("$n", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.width(28.dp), textAlign = TextAlign.Center)
@@ -744,7 +744,7 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                     Column(Modifier.fillMaxWidth().panel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             UnitFigure(d.id, 44.dp)
-                            Text(Rosters.displayName(data, variant, d.id), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                            Text(shownName(Rosters.displayName(data, variant, d.id)), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.weight(1f))
                             if (have > 0) Pill("$have", P.blue, filled = true)
                             (vDef?.max?.get(d.id) ?: d.max)?.let { Pill(Tr.t("ui.builder.max", "n" to it), P.ash) }
                             vDef?.required?.get(d.id)?.let { Pill(if (it.first == it.last) Tr.t("ui.builder.exactly", "n" to it.first) else Tr.t("ui.builder.needed", "from" to it.first, "to" to it.last), P.amber) }
@@ -812,10 +812,10 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
     }
     pendingVariant?.let { rep ->
         val vName = Variants.byId(rep.roster.variant)?.name ?: Tr.t("ui.builder.standardList", "faction" to factionName(faction))
-        val lines = rep.dropped.groupingBy { it }.eachCount().map { (k, n) -> (if (n > 1) "$n × " else "") + Rosters.displayName(data, variant, k) } +
+        val lines = rep.dropped.groupingBy { it }.eachCount().map { (k, n) -> (if (n > 1) "$n × " else "") + shownName(Rosters.displayName(data, variant, k)) } +
             rep.removed.groupBy({ it.second }, { it.first }).map { (item, keys) ->
                 val who = keys.sumOf { counts[it] ?: 0 }
-                Tr.t("ui.builder.itemFrom", "item" to (data.weapons[item]?.name ?: data.rules[item]?.name ?: item).substringBefore(" ("), "who" to (if (who == 1) Rosters.displayName(data, variant, keys.first()) else Tr.n("ui.n.model", who)))
+                Tr.t("ui.builder.itemFrom", "item" to shownName(data.weapons[item]?.name ?: data.rules[item]?.name ?: item).substringBefore(" ("), "who" to (if (who == 1) shownName(Rosters.displayName(data, variant, keys.first())) else Tr.n("ui.n.model", who)))
             }
         AlertDialog(
             onDismissRequest = { pendingVariant = null },
@@ -835,7 +835,7 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedTextField(value = nm, onValueChange = { nm = it }, singleLine = true, label = { Text(Tr.t("ui.builder.preset.name")) })
-                    if (d != null) Text("${d.name} · ${kitLine(data, d).replace("\n", " ").ifEmpty { Tr.t("ui.builder.noEquipmentLow") }} · ${priceText(data.totalCost(d), data.gloryCost(d))}", color = P.ash, fontSize = 11.sp)
+                    if (d != null) Text("${shownName(d.name)} · ${kitLine(data, d).replace("\n", " ").ifEmpty { Tr.t("ui.builder.noEquipmentLow") }} · ${priceText(data.totalCost(d), data.gloryCost(d))}", color = P.ash, fontSize = 11.sp)
                     if (existing) TextButton(onClick = { PresetStore.delete(ctx, key); presets = PresetStore.all(ctx); naming = null }) { Text(Tr.t("ui.builder.preset.delete"), color = P.crimson) }
                 }
             },
@@ -873,7 +873,7 @@ internal fun CoreRulesDialog(data: GameData, faction: String, variant: String?, 
                     set.rules.forEach { r ->
                         Column(Modifier.fillMaxWidth().padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("✦ ${r.name}", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("✦ ${shownName(r.name)}", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 if (!r.sim) Pill(Tr.t("ui.builder.notSim"), P.amber)
                             }
                             Text(r.text, color = P.ash, fontSize = 12.sp)

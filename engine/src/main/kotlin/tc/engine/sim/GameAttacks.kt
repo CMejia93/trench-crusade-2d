@@ -598,7 +598,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
             if (attackCtx.targetDown) add(Tr.t("card.attacks.the_target_was_down"))
             if (attackCtx.attackerCharged && w.kind == WeaponKind.MELEE) add(Tr.t("card.attacks.the_attacker_charged_this_activation"))
         }
-        tc.engine.rules.Explain.attack("${w.name}: ${a.def.name} → ${t.def.name}", situation, resolved, odds0)
+        tc.engine.rules.Explain.attack("${Names.shown(w.name)}: ${Names.model(a.def)} → ${Names.model(t.def)}", situation, resolved, odds0)
     }
     val friendly = t.side == a.side
     val wasDown = t.status == Status.DOWN

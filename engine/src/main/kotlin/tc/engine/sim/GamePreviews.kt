@@ -119,10 +119,10 @@ fun GameState.specialTest(m: ModelState, a: Action.Cast): Pair<String, Double>? 
 /** How the chance of an ACTION's Success Roll comes about, for the calculations panel. */
 fun GameState.explainAction(m: ModelState, a: Action.Cast, r: ActionRoll): tc.engine.rules.Explanation {
     val lines = ArrayList<tc.engine.rules.ExplainLine>()
-    r.parts.forEach { (l, n) -> lines += diceLine(l, n, m.def.name) }
-    fixedTestParts(m).forEach { (l, n) -> lines += diceLine(l, n, m.def.name) }
+    r.parts.forEach { (l, n) -> lines += diceLine(l, n, Names.model(m.def)) }
+    fixedTestParts(m).forEach { (l, n) -> lines += diceLine(l, n, Names.model(m.def)) }
     val net = (r.parts + fixedTestParts(m)).sumOf { it.second }
-    fun info(s: String) = tc.engine.rules.ExplainLine(s, m.def.name, null, tc.engine.rules.Kind.INFO)
+    fun info(s: String) = tc.engine.rules.ExplainLine(s, Names.model(m.def), null, tc.engine.rules.Kind.INFO)
     if (m.markers > 0) lines += info(Tr.t("preview.your_opponent_may_spend_this", "markers" to m.markers))
     if (m.blessing > 0) lines += info(Tr.t("preview.you_may_spend_blessing_markers"))
     if (m.id == active?.id && blackHeartSin(m) > 0) lines += info(Tr.t("preview.you_may_pay_sin_marker", "rule" to Names.rule("Black Heart")))
@@ -341,7 +341,7 @@ fun GameState.explainArea(a: ModelState, area: Area, rows: List<AffectedOdds>, w
     if (weapon?.id == MASTERWORK_JEZZAIL) rules += info(Tr.t("preview.enhanced_bullets_sultanate_p_no", "weapon" to Names.weaponNamed("Masterwork Jezzail")))
     if (area.scatter) rules += info(Tr.t("preview.scatter_rulebook_p_on_a"))
     val people = rows.map { r ->
-        val who = "${r.model.def.name}${if (r.model.side == a.side) " (yours)" else ""}: ${r.role.text}"
+        val who = "${Names.model(r.model.def)}${if (r.model.side == a.side) " " + Tr.t("preview.yours") else ""}: ${r.role.text}"
         val odds = if (r.role == AreaRole.MARKERS || (r.role == AreaRole.LINE && weapon == null)) "" else
             if (r.role == AreaRole.DOWN_ONLY || (weapon == null && r.role == AreaRole.EACH)) " " + Tr.t("preview.down", "v" to pct(r.pDown)) else " " + Tr.t("preview.hit_down_or_worse_out", "v" to pct(r.pHit), "v2" to pct(r.pDown), "v3" to pct(r.pOut))
         info(who + odds + (if (r.note.isNotEmpty()) " · ${r.note}" else "") + (if (r.tough) " " + Tr.t("preview.tough_first_out_of_action") else ""))
@@ -359,7 +359,7 @@ private fun GameState.diceLine(label: String, n: Int, source: String = "") = tc.
 fun GameState.explainTest(m: ModelState, label: String): tc.engine.rules.Explanation {
     val dice = ArrayList<tc.engine.rules.ExplainLine>()
     val what = when (label) {
-        "RISKY DASH" -> { dashDiceParts(m).forEach { (l, n) -> dice += diceLine(l, n, m.def.name) }; Tr.t("preview.dash_before_the_extra_movement") }
+        "RISKY DASH" -> { dashDiceParts(m).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }; Tr.t("preview.dash_before_the_extra_movement") }
         "RISKY AIM" -> { dice += diceLine(Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")), 2, m.def.name); Tr.t("preview.aim_a_risky_success_roll") }
         "RISKY TREAT" -> { if ("expert-medic" in m.def.abilities) dice += diceLine(Tr.t("preview.text", "rule" to Names.rule("Expert Medic")), 2, m.def.name); if (holyWater(m)) dice += diceLine(Tr.t("preview.text", "rule" to Names.rule("Holy Water of Lalibela")), 1, m.def.name); Tr.t("preview.treat_a_risky_success_roll") }
         "RISKY ARISE" -> { if (holyWater(m)) dice += diceLine(Tr.t("preview.text", "rule" to Names.rule("Holy Water of Lalibela")), 1, m.def.name); Tr.t("preview.arise_and_be_healed_a") }
@@ -508,7 +508,7 @@ fun GameState.incomingAttack(a: ModelState, w: WeaponDef, t: ModelState, r: tc.e
         if (w.kind == tc.engine.data.WeaponKind.RANGED) add(Tr.t("preview.distance", "dist" to dist, "v" to (w.range?.let { " " + Tr.t("preview.of_the_weapon_s", "it" to it) } ?: "")))
         if (t.status == Status.DOWN) add(Tr.t("preview.the_target_is_down"))
     }
-    val ex = tc.engine.rules.Explain.attack("${w.name}: ${a.def.name} → ${t.def.name}", situation, shown, cache.odds(shown.spec))
+    val ex = tc.engine.rules.Explain.attack("${Names.shown(w.name)}: ${Names.model(a.def)} → ${Names.model(t.def)}", situation, shown, cache.odds(shown.spec))
     val explain = ex.copy(sections = ex.sections + bloodSection(rows, a.def.name, Tr.t("preview.your_side"), notes.takeIf { it.isNotEmpty() }?.joinToString("; ", postfix = " " + Tr.t("preview.not_counted"))))
     return IncomingAttack(attackKind(a, w), w.name, attackKeywords(w, r), rows.first().hitNet, r.spec.critAt, r.spec.autoHit, rows, notes, r.targetHasTough && !t.toughUsed, explain)
 }

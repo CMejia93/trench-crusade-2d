@@ -857,7 +857,7 @@ class InteractiveSession(
         // SIM-16: the opponent's model acting while one of yours is active is a reaction a rule allows (a SKIRMISHER evade, a free strike...),
         // not the opponent's turn: the prompt stays yours and the text names the rule
         val reaction = byAi && g.active?.side == humanSide && m !is tc.engine.sim.Motion.Activate
-        fun nm(id: Int) = g.model(id).def.name
+        fun nm(id: Int) = Names.model(g.model(id).def)
         // what it did, without its name: the unit's own history shows only this
         val deed = when (m) {
             is tc.engine.sim.Motion.Activate -> "activates"
@@ -914,7 +914,7 @@ class InteractiveSession(
         val m = state.model(e.modelId)
         val mine = m.side == humanSide
         // CHOSEN: the engine knows a side's player ended it; this session knows which side is the human's and which the AI's
-        val text = e.message(m.def.name, byHuman = mine)
+        val text = e.message(Names.model(m.def), byHuman = mine)
         log.add(Tr.t("prompt.activation_ends", "text" to text))
         historyLog.add(HistoryEntry(e.turn, m.id, Tr.t("prompt.activation_ends", "text" to text), activationNo))
         if (replaying) return
@@ -924,7 +924,7 @@ class InteractiveSession(
         // while the game waits nothing can be answered: the old ACTION buttons give way to the watching panel
         if (ms > 0) { pauseLatch = latch; prompt = Prompt.Watching }
         val v = snapshot(); view = v
-        l(EndNote(++fxId, e, m.def.name, mine, text, ms), prompt, v)
+        l(EndNote(++fxId, e, Names.model(m.def), mine, text, ms), prompt, v)
         if (ms <= 0) return
         try { latch.await(ms.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { throw Stop() } finally { pauseLatch = null }
         if (stopped.get()) throw Stop()
@@ -964,7 +964,7 @@ class InteractiveSession(
         val legal = g.legalActions()
         val shots = legal.filterIsInstance<Action.Shoot>().filter { it.mode == "" }.map { it.weaponId }.distinct().mapNotNull { wid ->
             val w = g.data.weaponsOf(m.def).firstOrNull { it.id == wid } ?: g.data.weapon(wid)
-            if (g.pointBlast(w)) PointAction(w.id, w.name, false, w.range) else null
+            if (g.pointBlast(w)) PointAction(w.id, Names.shown(w.name), false, w.range) else null
         }
         // a Ranged BLAST weapon with no enemy in range or sight still has no Shoot in the list, so it is not offered (canShootPoint needs one too)
         val rend = if (g.canRend(m)) listOf(PointAction("rend-the-world", Tr.t("prompt.rend_the_world"), true, 12, minOf(g.friendlySin(m), 6))) else emptyList()
@@ -1016,7 +1016,7 @@ class InteractiveSession(
         val shoot = LinkedHashMap<Int, MutableList<String>>()
         if (!engaged) for (w in g.rangedWeapons(m)) for (e in enemies) {
             val d = g.apart(m, e)
-            if (w.range != null && d <= w.range + Geometry.EPS && g.sees(m, e)) shoot.getOrPut(e.id) { mutableListOf() } += "${w.name} ${g.inch(d)}\""
+            if (w.range != null && d <= w.range + Geometry.EPS && g.sees(m, e)) shoot.getOrPut(e.id) { mutableListOf() } += "${Names.shown(w.name)} ${g.inch(d)}\""
         }
         val charge = if (engaged) emptySet() else enemies.filter { g.sees(m, it) && g.within(m, it, 12) && g.chargePlan(m, it) != null }.map { it.id }.toSet()
         val melee = if (engaged) enemies.filter { g.near(it, m) }.map { it.id }.toSet() else emptySet()
@@ -1040,16 +1040,16 @@ class InteractiveSession(
     private fun snapshotNow(): ViewState {
         val g = state
         return ViewState(
-            g.turn, g.maxTurns, scenario.name,
+            g.turn, g.maxTurns, Names.shown(scenario.name),
             g.models.filter { !it.inside }.map {
-                ModelView(it.id, glyph(it), it.def.name, it.side == humanSide, it.pos, it.status, it.blood, it.def.move, it.activated, g.cost(it),
+                ModelView(it.id, glyph(it), Names.model(it.def), it.side == humanSide, it.pos, it.status, it.blood, it.def.move, it.activated, g.cost(it),
                     modelId = it.def.id, look = g.models.count { o -> o.side == it.side && o.id < it.id && SpriteRows.baseModel(o.def.id) == SpriteRows.baseModel(it.def.id) },
-                    baseMm = it.def.baseMm, entryName = g.data.models[it.def.id]?.name?.takeIf { n -> n != it.def.name }, sin = it.sin, blessing = it.blessing, infection = it.infection, tough = tc.engine.rules.Resolver.hasTough(g.data, it.def.key), weapons = g.data.weaponsOf(it.def).map { w -> w.name },
+                    baseMm = it.def.baseMm, entryName = g.data.models[it.def.id]?.name?.takeIf { n -> n != it.def.name }?.let { n -> Names.shown(n) }, sin = it.sin, blessing = it.blessing, infection = it.infection, tough = tc.engine.rules.Resolver.hasTough(g.data, it.def.key), weapons = g.data.weaponsOf(it.def).map { w -> w.name },
                     ranged = it.def.ranged, meleeDice = it.def.melee, armour = tc.engine.rules.Resolver.armourOf(g.data, it.def.key),
-                    gear = g.data.gearOf(it.def).map { r -> r.name }, abilities = g.data.abilitiesOf(it.def).map { r -> r.name },
-                    toughUsed = it.toughUsed, flying = g.isFlying(it), weaponInfo = g.data.weaponsOf(it.def).map { w -> w.name to w.range },
-                    weaponRefs = g.data.weaponsOf(it.def).map { w -> ItemRef(w.id, w.name) }.distinctBy { r -> r.id },
-                    gearRefs = g.data.gearOf(it.def).map { r -> ItemRef(r.id, r.name) },
+                    gear = g.data.gearOf(it.def).map { r -> Names.shown(r.name) }, abilities = g.data.abilitiesOf(it.def).map { r -> Names.shown(r.name) },
+                    toughUsed = it.toughUsed, flying = g.isFlying(it), weaponInfo = g.data.weaponsOf(it.def).map { w -> Names.shown(w.name) to w.range },
+                    weaponRefs = g.data.weaponsOf(it.def).map { w -> ItemRef(w.id, Names.shown(w.name)) }.distinctBy { r -> r.id },
+                    gearRefs = g.data.gearOf(it.def).map { r -> ItemRef(r.id, Names.shown(r.name)) },
                     abilityInfo = tc.engine.data.ModelInfo.profile(g.data, it.def), keywords = it.def.keywords,
                     atX = it.at.x / 100f, atY = it.at.y / 100f,
                     effects = StatusEffects.of(g, it, blackHeartArmed = blackHeartNext && it.side == humanSide))
@@ -1157,7 +1157,7 @@ class InteractiveSession(
                 val v = g.model(id); (if (v.side == humanSide) Tr.t("prompt.your_2") + " " else "") + "${v.def.name} ${pc(p)}" })
         }
         return AreaView(area.label, area.cells, area.center, area.radius, area.scatter,
-            rows.map { r -> AreaRow(r.model.id, r.model.def.name, r.model.side == humanSide, r.role.text, r.pHit, r.pDown, r.pOut, r.note, r.tough, r.role == tc.engine.sim.AreaRole.TARGET) },
+            rows.map { r -> AreaRow(r.model.id, Names.model(r.model.def), r.model.side == humanSide, r.role.text, r.pHit, r.pDown, r.pOut, r.note, r.tough, r.role == tc.engine.sim.AreaRole.TARGET) },
             g.explainArea(m, area, rows, w), scatterNote, landings.mapNotNull { it.at })
     }
 
@@ -1178,7 +1178,7 @@ class InteractiveSession(
                 if (atk.weapon.kind == tc.engine.data.WeaponKind.RANGED) add(Tr.t("prompt.distance_of", "v" to (g.inch(g.apart(atk.attacker, atk.target))), "v2" to atk.weapon.range, "v3" to (if (ctx.range == tc.engine.rules.RangeBand.LONG) Tr.t("prompt.long_range_beyond_half") else Tr.t("prompt.short_range"))))
                 if (ctx.targetDown) add(Tr.t("prompt.the_target_is_down"))
             }
-            explain += tc.engine.rules.Explain.attack("${g.castLabel(c)}: ${atk.attacker.def.name} → ${atk.target.def.name}", situation, r, o).withBlood(g, atk.attacker, atk.weapon, atk.target, r)
+            explain += tc.engine.rules.Explain.attack("${g.castLabel(c)}: ${Names.model(atk.attacker.def)} → ${Names.model(atk.target.def)}", situation, r, o).withBlood(g, atk.attacker, atk.weapon, atk.target, r)
         } else if (c.spell == "light-of-samael" && c.targetId >= 0) {
             val t = g.model(c.targetId); val o = g.samaelOdds(t)
             stats = OddsView(1.0, o.pWound.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble())
@@ -1446,7 +1446,7 @@ class InteractiveSession(
                     a, label, Render.odds(g, m, w, t, charged, d), t.id, w.name, Math.round(distIn).toInt(),   // whole inches for the screen until P5
                     OddsView(o.pHit.toDouble(), o.pWound.toDouble(), o.pDownOrWorse.toDouble(), o.pOutOfAction.toDouble()),
                     r.targetHasTough && !t.toughUsed, d,
-                    explain = listOf(tc.engine.rules.Explain.attack("${w.name}: ${m.def.name} → ${t.def.name}", situation, r, o).withBlood(g, m, w, t, r)) + listOfNotNull(area?.explain),
+                    explain = listOf(tc.engine.rules.Explain.attack("${Names.shown(w.name)}: ${Names.model(m.def)} → ${Names.model(t.def)}", situation, r, o).withBlood(g, m, w, t, r)) + listOfNotNull(area?.explain),
                     area = area,
                     cover = ctx.targetInCover, coverIgnored = ctx.targetInCover && r.lines.any { it.line.mark == tc.engine.rules.LineMark.COVER_IGNORED },
                     choices = tableChoices(g, m, w, t, ctx, r),

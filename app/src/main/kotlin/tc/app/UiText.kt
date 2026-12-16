@@ -23,3 +23,12 @@ internal fun resultText(id: String) = Tr.t("ui.result." + id.replace(' ', '_')).
 internal fun ruleName(english: String) = Names.show(NameKind.RULE, Names.idOf(english), english)
 internal fun weaponName(english: String) = Names.show(NameKind.WEAPON, Names.idOf(english), english)
 internal fun modelName(english: String) = Names.show(NameKind.MODEL, Names.idOf(english), english)
+
+/** A name of the data as the player reads it (APP-64, phase LN): Spanish under Spanish, any other text unchanged. */
+internal fun shownName(english: String): String = Names.shown(english)
+
+/** The order of a list of shown names: the Spanish one in Spanish (accents and ñ in their place). */
+internal fun nameOrder(): java.util.Comparator<String> {
+    val collator = java.text.Collator.getInstance(java.util.Locale.forLanguageTag(if (Tr.lang == tc.engine.i18n.Lang.ES) "es" else "en"))
+    return java.util.Comparator { a, b -> collator.compare(a, b) }
+}

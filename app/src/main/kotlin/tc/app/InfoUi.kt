@@ -36,7 +36,7 @@ internal fun ItemInfoDialog(data: GameData, id: String, onClose: () -> Unit) {
     val name = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(name.substringBefore(" ("), fontFamily = FontFamily.Serif) },
+        title = { NameTitle(name.substringBefore(" (")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ItemInfo.rows(data, id).forEach { (label, value, lore) ->
@@ -50,6 +50,15 @@ internal fun ItemInfoDialog(data: GameData, id: String, onClose: () -> Unit) {
         confirmButton = { TextButton(onClick = onClose) { Text(Tr.t("ui.close")) } },
         containerColor = P.slate,
     )
+}
+
+/** A card's title (APP-64): the name as the player reads it, with the English name in small type under it when the two differ, to find it in the books. */
+@Composable
+internal fun NameTitle(english: String, shown: String = shownName(english)) {
+    Column {
+        Text(shown, fontFamily = FontFamily.Serif)
+        if (shown != english) Text(english, color = P.ash, fontSize = 12.sp)
+    }
 }
 
 private fun stripeColor(kind: SectionKind): Color = when (kind) {

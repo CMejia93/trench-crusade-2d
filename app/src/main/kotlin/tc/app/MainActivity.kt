@@ -239,7 +239,7 @@ fun SimScreen(onBack: () -> Unit) {
     val runLabel = if (running) Tr.t("ui.sim.runningLong") else if (ready) Tr.t("ui.sim.runLong") else Tr.t("ui.sim.pick")
     @Composable fun settings(wrap: Boolean) {
         Label(Tr.t("ui.setup.scenario"))
-        ChipRow(wrap) { SCENARIOS.forEach { sc -> LobbyChip(sc.name, scenario === sc, { scenario = sc }) } }
+        ChipRow(wrap) { SCENARIOS.forEach { sc -> LobbyChip(shownName(sc.name), scenario === sc, { scenario = sc }) } }
         Label(Tr.t("ui.ducatsPer"))
         ChipRow(wrap) { DUCATS.forEach { d -> LobbyChip("$d", ducats == d, { ducats = d }) } }
         Label(Tr.t("ui.sim.games"))
@@ -281,7 +281,7 @@ fun SimScreen(onBack: () -> Unit) {
                 }
             }
             Row(Modifier.fillMaxWidth().panel(false).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(if (ready) "${scenario.name} · $ducats ◈ · ${Tr.t("ui.sim.nGames", "n" to games)} · A: ${nameA?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  B: ${nameB?.removePrefix(tc.engine.roster.Templates.PREFIX)}" else if (a == null) Tr.t("ui.sim.pickA") else Tr.t("ui.sim.pickB"),
+                Text(if (ready) "${shownName(scenario.name)} · $ducats ◈ · ${Tr.t("ui.sim.nGames", "n" to games)} · A: ${nameA?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  B: ${nameB?.removePrefix(tc.engine.roster.Templates.PREFIX)}" else if (a == null) Tr.t("ui.sim.pickA") else Tr.t("ui.sim.pickB"),
                     color = if (ready) P.bone else P.amber, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).clickable { if (!ready) side = if (a == null) 0 else 1 })
                 TacticalButton(if (running) Tr.t("ui.sim.running") else Tr.t("ui.sim.run"), { run() }, enabled = ready && !running)

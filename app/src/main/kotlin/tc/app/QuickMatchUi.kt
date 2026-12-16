@@ -69,8 +69,8 @@ private fun Briefing(m: QuickMatchSetup, wide: Boolean, onReroll: () -> Unit, on
     val data = Holder.data
     val board = remember(m.map) { Maps.board(m.map) }
     val text: @Composable ColumnScope.() -> Unit = {
-        Text(m.scenario.name, color = P.gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text((if (m.scenario.id in m.map.madeFor) "★ " else "") + m.map.name, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(shownName(m.scenario.name), color = P.gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text((if (m.scenario.id in m.map.madeFor) "★ " else "") + shownName(m.map.name), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         if (m.map.scene.isNotEmpty()) Text(m.map.scene, color = P.ash, fontSize = 12.sp)
         Text("${Tr.t("ui.setup.you")}: ${m.mine.name.removePrefix(tc.engine.roster.Templates.PREFIX)} (${factionName(factionOf(data, m.mine))})", color = P.blue, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Text("${Tr.t("ui.setup.ai")}: ${m.theirs.name.removePrefix(tc.engine.roster.Templates.PREFIX)} (${factionName(factionOf(data, m.theirs))})", color = P.crimson, fontSize = 14.sp, fontWeight = FontWeight.Bold)
