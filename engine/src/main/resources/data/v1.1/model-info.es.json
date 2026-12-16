@@ -1,0 +1,1070 @@
+{
+ "rulesVersion": "1.1",
+ "items": {
+  "yuzbasi": [
+   {
+    "name": "Mubarizun",
+    "text": "Se espera que un Yüzbaşı se bata en duelo con el enemigo más poderoso. Suma +1 INJURY DICE a sus ataques contra un modelo con la palabra clave TOUGH.",
+    "enHash": "e71132d218d0939d"
+   },
+   {
+    "name": "Janissary Veteran",
+    "text": "Mejora opcional (+5 ducados): el Yüzbaşı gana la habilidad Mehterân (+1 DICE a las tiradas de éxito arriesgadas de correr a 4\" o menos de un Instrumento musical). En v1.1 el Yüzbaşı siempre tiene la palabra clave STRONG.",
+    "enHash": "057be7e8222b0f0c"
+   }
+  ],
+  "jabirean-alchemist": [],
+  "janissary": [],
+  "lion-of-jabir": [
+   {
+    "name": "Agile",
+    "text": "Suma +1 DICE a la tirada de éxito arriesgada cuando un León de Jabir trepa, salta, hace una carga en caída o una ACTION de Correr.",
+    "enHash": "dabc953c4159f3fb"
+   },
+   {
+    "name": "Artificial Life",
+    "text": "Suma -1 INJURY DICE a las tiradas de herida de un León de Jabir.",
+    "enHash": "e246a931c8c38fb5"
+   },
+   {
+    "name": "Teeth and Claws",
+    "text": "Un León de Jabir puede hacer un ataque cuerpo a cuerpo aunque no tenga armas cuerpo a cuerpo.",
+    "enHash": "86ae65c4e09a842d"
+   },
+   {
+    "name": "Pin",
+    "text": "Los modelos enemigos derribados montados en una base de 40 mm o menos no pueden levantarse si un León de Jabir está a 1” o menos de ellos (aunque el León de Jabir también esté derribado).",
+    "enHash": "ceb43324959e7cb6"
+   }
+  ],
+  "brazen-bull": [
+   {
+    "name": "Artificial Life",
+    "text": "Suma -1 INJURY DICE a las tiradas de herida de un Toro de bronce.",
+    "enHash": "9d801dd9f6e4bee0"
+   },
+   {
+    "name": "Trample ACTION",
+    "text": "Un Toro de bronce puede hacer una ACTION de Pisoteo. Si lo hace, puede hacer un ataque cuerpo a cuerpo que debe apuntar a un modelo enemigo derribado. El ataque cuerpo a cuerpo de Pisoteo no usa un arma cuerpo a cuerpo y tiene la palabra clave IGNORE ARMOUR.",
+    "enHash": "2704c4e14637e5fa"
+   }
+  ],
+  "sultanate-sapper": [
+   {
+    "name": "Set Mine ACTION",
+    "text": "Un Zapador del Sultanato puede hacer una ACTION de Colocar mina si está en contacto con una pieza de terreno de hasta 8” por 8” que no tenga la palabra clave MINED. Si lo hace, haz una tirada de éxito para el modelo y suma +2 DICE a la tirada. Si la tirada es un fracaso, no pasa nada. Si es un éxito o un éxito crítico, la pieza de terreno gana la palabra clave MINED.",
+    "enHash": "fef9056646b43efb"
+   },
+   {
+    "name": "Fortify ACTION",
+    "text": "Un Zapador del Sultanato puede hacer una ACTION de Fortificarse. Si lo hace, haz una tirada de éxito arriesgada para el Zapador del Sultanato. Si la tirada es un fracaso, la activación del Zapador del Sultanato termina. Si es un éxito o un éxito crítico, el Zapador del Sultanato tiene la palabra clave COVER hasta que se aleje de su posición actual.",
+    "enHash": "f837d4a601b5a7ed"
+   },
+   {
+    "name": "Forward Positions",
+    "text": "Cuando despliegas un Zapador del Sultanato por primera vez en una partida, puedes desplegarlo hasta a 6” de tu zona de despliegue y en contacto con una pieza de terreno de al menos ½” de alto.",
+    "enHash": "20a694f64d99f1f1"
+   },
+   {
+    "name": "Defuse Mine",
+    "text": "Cuando este modelo llega a estar en contacto con un marcador o una pieza de terreno con la palabra clave MINED, puede intentar desactivarlo antes de que detone: haz una tirada de éxito arriesgada. Si la supera, la mina pierde MINED. Si no, la mina no detona (v1.1) pero el movimiento termina. El modelo que colocó la mina la desactiva automáticamente.",
+    "enHash": "08381ff316e2898b"
+   }
+  ],
+  "azeb-skirmisher": [
+   {
+    "name": "Light Skirmishers",
+    "text": "Cualquier número de Azebs puede tener la palabra clave SKIRMISHER por un costo de +5 👑 cada uno.",
+    "enHash": "7d69d1726c8872a2"
+   }
+  ],
+  "azeb-flamer": [
+   {
+    "name": "Light Skirmishers",
+    "text": "Cualquier número de Azebs puede tener la palabra clave SKIRMISHER por un costo de +5 👑 cada uno.",
+    "enHash": "7d69d1726c8872a2"
+   }
+  ],
+  "praetor": [],
+  "sorcerer": [],
+  "hunter-left-hand-path": [
+   {
+    "name": "Fell Arrows",
+    "text": "Antes de cada tirada de herida de un ataque con el Arco del Leteo, elige entre +2 INJURY DICE e IGNORE ARMOUR. (En 1.0.2 se llamaba Special Ammunition.)",
+    "enHash": "167fef715e23f250"
+   }
+  ],
+  "hell-knight": [],
+  "wretched": [
+   {
+    "name": "Chattel",
+    "text": "En una campaña, los Miserables pueden venderse en el paso de Quartermaster por 25 👑 más la mitad del costo en 👑 de todo equipo de combate que tengan.",
+    "enHash": "70d1d33532c4a78d"
+   },
+   {
+    "name": "Dark Blessing",
+    "text": "Cuando un Miserable queda fuera de combate, coloca 1 BLESSING MARKER junto al modelo aliado más cercano con las palabras clave ELITE y HERETIC. Si dos o más modelos elegibles están igual de cerca del Miserable, puedes elegir cuál recibe el BLESSING MARKER.",
+    "enHash": "99dc5053f0f7ad00"
+   },
+   {
+    "name": "Law of Hell",
+    "text": "Si un ataque de un Miserable deja fuera de combate a un modelo enemigo con la palabra clave ELITE, el Miserable gana su libertad y se retira de inmediato de la partida. Ya no cuenta como parte de la Warband para los chequeos de moral y se quita de la lista de la Warband.",
+    "enHash": "6d91c0ccd53627a8"
+   }
+  ],
+  "wretched-arquebus": [
+   {
+    "name": "Chattel",
+    "text": "En una campaña, los Miserables pueden venderse en el paso de Quartermaster por 25 👑 más la mitad del costo en 👑 de todo equipo de combate que tengan.",
+    "enHash": "70d1d33532c4a78d"
+   },
+   {
+    "name": "Dark Blessing",
+    "text": "Cuando un Miserable queda fuera de combate, coloca 1 BLESSING MARKER junto al modelo aliado más cercano con las palabras clave ELITE y HERETIC. Si dos o más modelos elegibles están igual de cerca del Miserable, puedes elegir cuál recibe el BLESSING MARKER.",
+    "enHash": "99dc5053f0f7ad00"
+   },
+   {
+    "name": "Law of Hell",
+    "text": "Si un ataque de un Miserable deja fuera de combate a un modelo enemigo con la palabra clave ELITE, el Miserable gana su libertad y se retira de inmediato de la partida. Ya no cuenta como parte de la Warband para los chequeos de moral y se quita de la lista de la Warband.",
+    "enHash": "6d91c0ccd53627a8"
+   }
+  ],
+  "pit-locust": [
+   {
+    "name": "Insectile Stingers",
+    "text": "Una Langosta del abismo puede hacer un ataque cuerpo a cuerpo con las palabras clave CLEAVE 2 y SHRAPNEL aunque no tenga arma cuerpo a cuerpo.",
+    "enHash": "1c7bc7789f0de383"
+   }
+  ],
+  "yoke-fiend": [],
+  "yoke-fiend-muzzled": [],
+  "desecrated-saint": [
+   {
+    "name": "Annihilator",
+    "text": "Un Santo profanado puede hacer 1 ACTION de Luchar por activación con cada arma cuerpo a cuerpo que lleve.",
+    "enHash": "441ff07524cab0c0"
+   }
+  ],
+  "lieutenant": [
+   {
+    "name": "Hold Your Fire! ACTION",
+    "text": "El Teniente ordena a su Warband que deje de disparar, obligando al enemigo a moverse primero. Para representarlo, un Teniente puede hacer una ACTION de ¡Alto el fuego!. Si lo hace, elige 1 modelo enemigo que esté en la línea de visión del Teniente y que el rival pueda activar. La activación del Teniente termina y el rival debe activar el modelo que elegiste.",
+    "enHash": "cd35147bf9d1a4c9"
+   }
+  ],
+  "sniper-priest": [
+   {
+    "name": "Absolute Faith",
+    "text": "Los Sacerdotes francotiradores no usan la vista para apuntar a sus enemigos. El jugador rival no puede gastar BLOOD MARKERS para añadir -DICE a un ataque a distancia de un Sacerdote francotirador.",
+    "enHash": "58b2d6f39482f687"
+   },
+   {
+    "name": "Aim ACTION",
+    "text": "Un Sacerdote francotirador puede hacer una ACTION de Apuntar. Si lo hace, haz una tirada de éxito arriesgada para el modelo y suma +2 DICE a la tirada. Si la tirada es un fracaso, no pasa nada y la activación del Sacerdote francotirador termina. Si es un éxito o éxito crítico, durante el resto de la activación suma +2 DICE a las tiradas de éxito de los ataques a distancia del Sacerdote francotirador.",
+    "enHash": "b11a7ecadaa73e63"
+   }
+  ],
+  "trench-cleric": [
+   {
+    "name": "God is With Us! ACTION",
+    "text": "Un Clérigo de trinchera puede hacer una ACTION de ¡Dios está con nosotros!. Si lo hace, haz una tirada de éxito arriesgada para el Clérigo de trinchera. Si la tirada es un fracaso, no pasa nada y la activación del Clérigo de trinchera termina. Si es un éxito o un éxito crítico, puedes colocar 1 BLESSING MARKER junto al Clérigo de trinchera o a un modelo aliado a 6” o menos de él.",
+    "enHash": "6b3d76482da24a85"
+   },
+   {
+    "name": "Onward Christian Soldiers!",
+    "text": "Los modelos aliados NEW ANTIOCH a 8” o menos de un Clérigo de trinchera tienen la palabra clave NEGATE FEAR.",
+    "enHash": "0affd9449f5d7087"
+   }
+  ],
+  "feldkaplan": [
+   {
+    "name": "God is With Us! ACTION",
+    "text": "Un Feldkaplan puede hacer una ACTION de ¡Dios está con nosotros!. Si lo hace, haz una tirada de éxito arriesgada para el Feldkaplan. Si es un éxito o un éxito crítico, puedes colocar 1 BLESSING MARKER junto al Feldkaplan o a un modelo aliado a 6” o menos de él.",
+    "enHash": "45f12e102e70bd00"
+   },
+   {
+    "name": "Onward Christian Soldiers!",
+    "text": "Los modelos aliados NEW ANTIOCH a 8” o menos de un Feldkaplan tienen la palabra clave NEGATE FEAR.",
+    "enHash": "34bd9f5f39ce9079"
+   }
+  ],
+  "yeoman": [
+   {
+    "name": "Trench Moles",
+    "text": "Los Topos de trinchera son exploradores que usan túneles que cruzan la tierra de nadie para llegar a posiciones por delante de las trincheras principales. Hasta 2 Yeomen pueden mejorarse a Topos de trinchera con la palabra clave INFILTRATOR por un costo de +10 👑 cada uno. Puedes incluir un 3.er Topo de trinchera en una Warband si el costo total de todos los demás modelos de la Warband (con su equipo de combate, etc.) suma 1.000 👑 o más.",
+    "enHash": "ad39f40666d9c2e2"
+   }
+  ],
+  "shock-trooper": [
+   {
+    "name": "Assault Drill",
+    "text": "Puedes ignorar el efecto de la palabra clave HEAVY para 1 arma cuerpo a cuerpo que tenga un Soldado de choque. Un Soldado de choque sigue sin poder tener más de 1 arma (de cualquier tipo) con la palabra clave HEAVY.",
+    "enHash": "786710d392139000"
+   },
+   {
+    "name": "Shock Charge",
+    "text": "Cuando tires el bono de carga de un Soldado de choque, tira 1 D6 extra y usa solo el dado más alto para determinar el bono.",
+    "enHash": "a3f161b4b5dc045c"
+   }
+  ],
+  "combat-engineer": [
+   {
+    "name": "Battlefield Demolition",
+    "text": "Puedes ignorar el efecto de la palabra clave HEAVY para 1 Carga de mochila que tenga un Ingeniero de combate. Un Ingeniero de combate sigue sin poder tener más de 1 arma (de cualquier tipo) con la palabra clave HEAVY.",
+    "enHash": "c7e8b7206751f10d"
+   },
+   {
+    "name": "Set Mine ACTION",
+    "text": "Un Ingeniero de combate puede hacer una ACTION de Colocar mina si está en contacto con una pieza de terreno de hasta 8” por 8” que no tenga la palabra clave MINED. Si lo hace, haz una tirada de éxito para el modelo y suma +2 DICE a la tirada. Si la tirada es un fracaso, no pasa nada. Si es un éxito o un éxito crítico, la pieza de terreno gana la palabra clave MINED.",
+    "enHash": "85097649e34f427b"
+   },
+   {
+    "name": "Fortify ACTION",
+    "text": "Un Ingeniero de combate puede hacer una ACTION de Fortificarse. Si lo hace, haz una tirada de éxito arriesgada para el Ingeniero de combate. Si la tirada es un fracaso, la activación del Ingeniero de combate termina. Si es un éxito o un éxito crítico, el Ingeniero de combate tiene la palabra clave COVER hasta que se aleje de su posición actual.",
+    "enHash": "320c156736e4cdcd"
+   },
+   {
+    "name": "Defuse Mine",
+    "text": "Cuando este modelo llega a estar en contacto con un marcador o una pieza de terreno con la palabra clave MINED, puede intentar desactivarlo antes de que detone: haz una tirada de éxito arriesgada. Si la supera, la mina pierde MINED. Si no, la mina no detona (v1.1) pero el movimiento termina. El modelo que colocó la mina la desactiva automáticamente.",
+    "enHash": "08381ff316e2898b"
+   }
+  ],
+  "mech-infantry": [],
+  "combat-medic": [
+   {
+    "name": "Expert Medic",
+    "text": "Suma +2 DICE a la tirada de éxito arriesgada cuando un Médico de combate hace una ACTION de Treat con su Botiquín.",
+    "enHash": "1ea3fd9ab427c558"
+   },
+   {
+    "name": "Finish the Fallen",
+    "text": "Por su conocimiento de anatomía y fisiología, los médicos son expertos en causar heridas debilitantes y un dolor atroz. Suma +1 INJURY DICE a las tiradas de herida de los ataques cuerpo a cuerpo de un Médico de combate si el objetivo está derribado y no tiene las palabras clave BLACK GRAIL ni DEMONIC.",
+    "enHash": "97c02933d7acf539"
+   }
+  ],
+  "sultanate-assassin": [
+   {
+    "name": "Time Slip",
+    "text": "Si tu rival no supera su tirada de éxito de un ataque contra un Asesino del Sultanato, puedes decir que el Asesino del Sultanato se deslizará a un momento del futuro. Si lo haces, puedes redesplegarlo en cualquier lugar a 6” o menos de su ubicación original (medido del centro de su base al centro de su base) y a más de 1” de cualquier modelo enemigo. Si el ataque fallido ocurrió porque el Asesino del Sultanato se está retirando, el movimiento de retirada termina después de redesplegar el modelo. Si el ataque fallido tiene la palabra clave SCATTER, redespliega al Asesino del Sultanato después de que el ataque se disperse, pero antes de determinar a quién alcanza la explosión.",
+    "enHash": "55ba615321e40ab3"
+   }
+  ],
+  "goetic-warlock": [],
+  "scripture-guardian": [
+   {
+    "name": "Slow",
+    "text": "Trata a un Guardián de las Escrituras como si tuviera una característica de Movimiento de 3”/Infantry cuando hace una ACTION de Correr.",
+    "enHash": "f97c06df567ab43a"
+   },
+   {
+    "name": "Vengeful Scripture",
+    "text": "Un arma a distancia del Guardián de las Escrituras (18\", ASSAULT, IGNORE COVER, INNATE) que reemplaza la antigua ACTION. Spoken: puede apuntar a un enemigo a 1\" o menos sin sortear el objetivo. Unmaking: +1 INJURY MODIFIER por cada BLOOD MARKER junto al objetivo (antes de gastarlos). En un éxito crítico también tiene IGNORE ARMOUR, +1 INJURY DICE y otro +1 INJURY MODIFIER por cada BLOOD MARKER junto al objetivo.",
+    "enHash": "24185b4eb860f52d"
+   }
+  ],
+  "scripture-guardian-sultanate": [
+   {
+    "name": "Slow",
+    "text": "Trata a un Guardián de las Escrituras como si tuviera una característica de Movimiento de 3”/Infantry cuando hace una ACTION de Correr.",
+    "enHash": "f97c06df567ab43a"
+   },
+   {
+    "name": "Vengeful Scripture",
+    "text": "Un arma a distancia del Guardián de las Escrituras (18\", ASSAULT, IGNORE COVER, INNATE) que reemplaza la antigua ACTION. Spoken: puede apuntar a un enemigo a 1\" o menos sin sortear el objetivo. Unmaking: +1 INJURY MODIFIER por cada BLOOD MARKER junto al objetivo (antes de gastarlos). En un éxito crítico también tiene IGNORE ARMOUR, +1 INJURY DICE y otro +1 INJURY MODIFIER por cada BLOOD MARKER junto al objetivo.",
+    "enHash": "24185b4eb860f52d"
+   }
+  ],
+  "scripture-guardian-antioch": [
+   {
+    "name": "Slow",
+    "text": "Trata a un Guardián de las Escrituras como si tuviera una característica de Movimiento de 3”/Infantry cuando hace una ACTION de Correr.",
+    "enHash": "f97c06df567ab43a"
+   },
+   {
+    "name": "Vengeful Scripture",
+    "text": "Un arma a distancia del Guardián de las Escrituras (18\", ASSAULT, IGNORE COVER, INNATE) que reemplaza la antigua ACTION. Spoken: puede apuntar a un enemigo a 1\" o menos sin sortear el objetivo. Unmaking: +1 INJURY MODIFIER por cada BLOOD MARKER junto al objetivo (antes de gastarlos). En un éxito crítico también tiene IGNORE ARMOUR, +1 INJURY DICE y otro +1 INJURY MODIFIER por cada BLOOD MARKER junto al objetivo.",
+    "enHash": "24185b4eb860f52d"
+   }
+  ],
+  "sin-eater": [],
+  "master-assassin": [
+   {
+    "name": "Time Slip",
+    "text": "Si tu rival no supera su tirada de éxito de un ataque contra un Asesino del Sultanato, puedes decir que el Asesino del Sultanato se deslizará a un momento del futuro. Si lo haces, puedes redesplegarlo en cualquier lugar a 6” o menos de su ubicación original (medido del centro de su base al centro de su base) y a más de 1” de cualquier modelo enemigo. Si el ataque fallido ocurrió porque el Asesino del Sultanato se está retirando, el movimiento de retirada termina después de redesplegar el modelo. Si el ataque fallido tiene la palabra clave SCATTER, redespliega al Asesino del Sultanato después de que el ataque se disperse, pero antes de determinar a quién alcanza la explosión.",
+    "enHash": "55ba615321e40ab3"
+   }
+  ],
+  "dervish": [],
+  "azeb-kavass-skirmisher": [
+   {
+    "name": "Kavass",
+    "text": "Guardián juramentado de la Casa de la Sabiduría: característica de Cuerpo a cuerpo +0 DICE en lugar de -1, y pierde la habilidad Escaramuzadores ligeros.",
+    "enHash": "5641cb95c8f4c2a1"
+   }
+  ],
+  "azeb-kavass-flamer": [
+   {
+    "name": "Kavass",
+    "text": "Guardián juramentado de la Casa de la Sabiduría: característica de Cuerpo a cuerpo +0 DICE en lugar de -1, y pierde la habilidad Escaramuzadores ligeros.",
+    "enHash": "5641cb95c8f4c2a1"
+   }
+  ],
+  "janissary-faris": [],
+  "takwin-homunculus": [
+   {
+    "name": "Artificial Life",
+    "text": "Suma -1 DICE a las tiradas de herida de un Homúnculo Takwin.",
+    "enHash": "b532570b0ec3157f"
+   },
+   {
+    "name": "Pummelling Blows",
+    "text": "Un Homúnculo Takwin puede hacer un ataque cuerpo a cuerpo aunque no tenga armas cuerpo a cuerpo.",
+    "enHash": "9e44e9689b05ecec"
+   },
+   {
+    "name": "Re-creation",
+    "text": "Si un Homúnculo Takwin muere en la secuencia posterior a la batalla, no tienes que quitarlo de tu lista. En su lugar, puedes gastar 40 👑 en el siguiente paso de Quartermaster para dejarlo en la lista.",
+    "enHash": "031f51b9dbbb82c0"
+   }
+  ],
+  "silahdar": [
+   {
+    "name": "Silahdar",
+    "text": "Usa la entrada del Yüzbaşı, pero cambia la habilidad Mubarizun por la palabra clave STRONG, y puede tomar un Alaybozan, una Guardia Anqa y Cargas explosivas.",
+    "enHash": "b7c3d9e5e7f2eb2f"
+   }
+  ],
+  "janissary-officer": [],
+  "holy-warrior": [
+   {
+    "name": "God is With Us! ACTION",
+    "text": "Un Clérigo de trinchera puede hacer una ACTION de ¡Dios está con nosotros!. Si lo hace, haz una tirada de éxito arriesgada para el Clérigo de trinchera. Si la tirada es un fracaso, no pasa nada y la activación del Clérigo de trinchera termina. Si es un éxito o un éxito crítico, puedes colocar 1 BLESSING MARKER junto al Clérigo de trinchera o a un modelo aliado a 6” o menos de él.",
+    "enHash": "6b3d76482da24a85"
+   },
+   {
+    "name": "Onward Christian Soldiers!",
+    "text": "Los modelos aliados NEW ANTIOCH a 8” o menos de un Clérigo de trinchera tienen la palabra clave NEGATE FEAR.",
+    "enHash": "0affd9449f5d7087"
+   }
+  ],
+  "communicant-anti-tank-hunter": [],
+  "combat-biologist-antioch": [],
+  "combat-biologist-sultanate": [],
+  "observer": [],
+  "war-prophet": [
+   {
+    "name": "Laying on of Hands ACTION",
+    "text": "Un Profeta de guerra puede hacer una ACTION de Imposición de manos. Si lo hace, haz una tirada de éxito para el modelo. Si la tirada es un éxito, quita 1 BLOOD MARKER a un modelo aliado a 6\" o menos del Profeta de guerra. Si es un éxito crítico, quita 3 BLOOD MARKERS a un modelo aliado a 6\" o menos del Profeta de guerra en lugar de solo 1.",
+    "enHash": "69e63ad15e9d0373"
+   },
+   {
+    "name": "Loudspeakers ACTION",
+    "text": "Un Profeta de guerra puede hacer una ACTION de Altavoces. Si lo hace, haz una tirada de éxito arriesgada para el modelo y suma +2 DICE a la tirada. Si es un éxito o éxito crítico, todos los modelos aliados a 8\" o menos del Profeta de guerra pueden hacer cada uno un movimiento forzado de hasta 3\". Deben terminar el movimiento lo más cerca posible del modelo enemigo más cercano que veían al empezar el movimiento, y trepan, saltan y cruzan terreno peligroso para lograrlo. Este movimiento puede usarse para llevar un modelo a 1\" o menos de un enemigo, en cuyo caso el modelo cuenta como si cargara. Si no se ve ningún modelo enemigo, pueden moverse con normalidad.",
+    "enHash": "768c2325693d568a"
+   },
+   {
+    "name": "Memento Mori",
+    "text": "La primera vez que el Profeta de guerra sufre un resultado de fuera de combate en la tabla de heridas, se trata como sin efecto. Un Profeta de guerra no puede tener la palabra clave TOUGH.",
+    "enHash": "e361139d2dd73726"
+   }
+  ],
+  "communicant": [
+   {
+    "name": "Bodyguard",
+    "text": "Si un modelo PILGRIM aliado a 1\" o menos de un Comulgante es impactado por un ataque a distancia o cuerpo a cuerpo, puedes decir que el Comulgante recibirá el impacto. Si lo haces, haz una tirada de herida para el Comulgante en lugar del objetivo original. Esta habilidad no se puede usar contra ataques que impactarían a varios modelos a la vez, como los ataques con la palabra clave BLAST o un ataque de un Cañón de llamas.",
+    "enHash": "ac6b00320a1ba0b3"
+   }
+  ],
+  "castigator": [
+   {
+    "name": "Enforced Orthodoxy ACTION",
+    "text": "Un Castigador puede hacer una ACTION de Ortodoxia forzada. Si lo hace, haz una tirada de éxito arriesgada para el modelo y suma +1 DICE a la tirada. Si es un éxito o éxito crítico, todos los modelos aliados derribados a 8\" o menos del Castigador se levantan de inmediato sin gastar movimiento.",
+    "enHash": "89954a59b7880d21"
+   },
+   {
+    "name": "Path of Righteousness",
+    "text": "Los modelos aliados con la palabra clave PILGRIM no están obligados a terminar sus movimientos de Correr lo más cerca posible de un modelo enemigo visible al empezar su movimiento si empezaron a correr a 6\" o menos de un Castigador aliado.",
+    "enHash": "87b5012eb035bd89"
+   },
+   {
+    "name": "Whip of God",
+    "text": "Cuando un Castigador hace un ataque cuerpo a cuerpo, puede apuntar a un modelo aliado que esté a 1\" o menos en lugar de a un enemigo y puede añadir -1 INJURY DICE a la tirada de herida si lo hace. Aparta un D6 cada vez que un Castigador ataque a un modelo aliado y lo deje fuera de combate con un ataque cuerpo a cuerpo. La próxima vez que la Warband del Castigador deba hacer un chequeo de moral, cada D6 apartado suma +1 DICE a la tirada y luego se descarta.",
+    "enHash": "7d81b939d53292d2"
+   },
+   {
+    "name": "Zealot Strength",
+    "text": "Habilidad de Castigador, +5 ducados (Trench Pilgrims p.10): el Castigador tiene la palabra clave STRONG.",
+    "enHash": "ee9ef65bf10e2e10"
+   }
+  ],
+  "trench-pilgrim": [
+   {
+    "name": "Resurrection",
+    "text": "Si un Peregrino de las trincheras muere después de una partida (ver las reglas de campaña en el Rulebook), puede ser resucitado en el siguiente paso de Quartermaster como Mártir penitente con el perfil de Mártir penitente por un costo de 45 ducados. Suma -1 INJURY DICE a las tiradas de herida de un Mártir penitente. Un Mártir penitente conserva su equipo de combate y Fuerza de fanático si se compró la habilidad, pero pierde toda cicatriz, experiencia y avance. Las Píldoras de martirio no tienen efecto sobre un modelo Mártir penitente. (Regla de campaña: en el editor, añade un Peregrino de las trincheras y toma el perfil de Mártir penitente.)",
+    "enHash": "6bb6d29afec73284"
+   },
+   {
+    "name": "Zealot Strength",
+    "text": "Hasta 1 Peregrino de las trincheras o Mártir penitente puede tener la palabra clave STRONG por un costo de +5 ducados; su base pasa a ser de 32 mm (Trench Pilgrims p.11).",
+    "enHash": "8e67f37bb00681e4"
+   },
+   {
+    "name": "Martyr Penitent",
+    "text": "El perfil de Mártir penitente de un Peregrino de las trincheras (p.11): Cuerpo a cuerpo +1 DICE, y suma -1 INJURY DICE a las tiradas de herida contra él. Un Peregrino de las trincheras caído resucita como uno por 45 ducados; aquí la mejora suma 15 a los 30 del Peregrino para que el modelo cueste 45. Las Píldoras de martirio no tienen efecto sobre él.",
+    "enHash": "425cebdf0766517e"
+   }
+  ],
+  "stigmatic-nun": [
+   {
+    "name": "Agile",
+    "text": "Suma +1 DICE a la tirada de éxito arriesgada cuando este modelo trepa, salta, hace una carga en caída o una ACTION de Correr (León de Jabir, Sultanate p.15; Monja estigmatizada, Trench Pilgrims p.11).",
+    "enHash": "7427c66f6d0feca6"
+   },
+   {
+    "name": "Blessed Stigmata",
+    "text": "Cada vez que quites un BLOOD MARKER a una Monja estigmatizada por la palabra clave REGENERATE 1, coloca 1 BLESSING MARKER junto a la Monja estigmatizada.",
+    "enHash": "ab8e9744538ead82"
+   }
+  ],
+  "ecclesiastic-prisoner": [
+   {
+    "name": "Awaited",
+    "text": "Un Prisionero eclesiástico que queda fuera de combate cuando se activa su Artefacto de martirio no cuenta para el número de modelos de la Warband fuera de combate en los chequeos de moral.",
+    "enHash": "f3a0dbae17a3476f"
+   },
+   {
+    "name": "Feeble Flailing",
+    "text": "Un Prisionero eclesiástico puede hacer un ataque cuerpo a cuerpo aunque no tenga un arma cuerpo a cuerpo. Si lo hace, suma -1 DICE a la tirada de éxito del ataque.",
+    "enHash": "ae4a4412c88f1392"
+   },
+   {
+    "name": "Mad Dash",
+    "text": "Suma +1 DICE a la tirada de éxito arriesgada de un Prisionero eclesiástico que hace una ACTION de Correr.",
+    "enHash": "5068d95c9e889904"
+   }
+  ],
+  "anchorite-shrine": [
+   {
+    "name": "Broken on the Wheel",
+    "text": "Al inicio de cada partida, antes del despliegue, puedes decir que un Peregrino de las trincheras o un Prisionero eclesiástico será roto en la rueda. El modelo que elijas se quita para siempre de tu Warband (en una campaña puedes añadir su equipo de combate al arsenal de tu Warband). Hasta que el Santuario anacoreta sufra un resultado de fuera de combate en la tabla de heridas, tiene característica de Armadura 0, no tiene las palabras clave NEGATE SHRAPNEL y TOUGH, y trata los resultados de derribado como impacto menor. La primera vez que sufre un resultado de fuera de combate se trata como sin efecto, se quitan sus BLOOD MARKERS y desde entonces tiene Armadura -3, NEGATE SHRAPNEL y TOUGH. (No simulado: el Santuario juega con su perfil impreso.)",
+    "enHash": "0ba0a07f0e830504"
+   }
+  ],
+  "communicant-anti-tank-hunter-pilgrims": [],
+  "observer-pilgrims": [],
+  "scripture-guardian-pilgrims": [
+   {
+    "name": "Slow",
+    "text": "Trata a un Guardián de las Escrituras como si tuviera una característica de Movimiento de 3”/Infantry cuando hace una ACTION de Correr.",
+    "enHash": "f97c06df567ab43a"
+   },
+   {
+    "name": "Vengeful Scripture",
+    "text": "Un arma a distancia del Guardián de las Escrituras (18\", ASSAULT, IGNORE COVER, INNATE) que reemplaza la antigua ACTION. Spoken: puede apuntar a un enemigo a 1\" o menos sin sortear el objetivo. Unmaking: +1 INJURY MODIFIER por cada BLOOD MARKER junto al objetivo (antes de gastarlos). En un éxito crítico también tiene IGNORE ARMOUR, +1 INJURY DICE y otro +1 INJURY MODIFIER por cada BLOOD MARKER junto al objetivo.",
+    "enHash": "24185b4eb860f52d"
+   }
+  ],
+  "witchburner-antioch": [],
+  "ammo-monk-antioch": [
+   {
+    "name": "No weapons",
+    "text": "Un Monje municionero mendelista solo tiene una Máscara antigás: no tiene armas y por lo tanto no puede atacar (Mercenaries p.7).",
+    "enHash": "bd62b41db63be221"
+   }
+  ],
+  "witchburner-pilgrims": [],
+  "ammo-monk-pilgrims": [
+   {
+    "name": "No weapons",
+    "text": "Un Monje municionero mendelista solo tiene una Máscara antigás: no tiene armas y por lo tanto no puede atacar (Mercenaries p.7).",
+    "enHash": "bd62b41db63be221"
+   }
+  ],
+  "sister-of-saint-cosmas-pilgrims": [
+   {
+    "name": "Expert Medic",
+    "text": "Suma +2 DICE a la tirada de éxito arriesgada cuando una Hermana de san Cosme hace una ACTION de Treat con su Botiquín.",
+    "enHash": "aaaac078007e7e12"
+   },
+   {
+    "name": "Finish the Fallen",
+    "text": "Suma +1 INJURY DICE a las tiradas de herida de los ataques cuerpo a cuerpo de una Hermana de san Cosme si el objetivo está derribado y no tiene las palabras clave BLACK GRAIL ni DEMONIC.",
+    "enHash": "b86711442ca6390d"
+   }
+  ],
+  "mamluk-faris-antioch": [
+   {
+    "name": "Automaton Destrier",
+    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos. No simulado.",
+    "enHash": "a773056171fc48b2"
+   },
+   {
+    "name": "Martial Prowess",
+    "text": "La Gran espada del mameluco no tiene HEAVY; su Jezzail tiene ASSAULT y la cláusula Shield Combo.",
+    "enHash": "4676be3a3bfcf561"
+   },
+   {
+    "name": "Sworn Brethren",
+    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado. No simulado.",
+    "enHash": "0e41545e45bc34d1"
+   }
+  ],
+  "mamluk-faris-antioch-polearm": [
+   {
+    "name": "Automaton Destrier",
+    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos. No simulado.",
+    "enHash": "a773056171fc48b2"
+   },
+   {
+    "name": "Martial Prowess",
+    "text": "La Gran espada del mameluco no tiene HEAVY; su Jezzail tiene ASSAULT y la cláusula Shield Combo.",
+    "enHash": "4676be3a3bfcf561"
+   },
+   {
+    "name": "Sworn Brethren",
+    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado. No simulado.",
+    "enHash": "0e41545e45bc34d1"
+   }
+  ],
+  "mamluk-faris-antioch-pistol": [
+   {
+    "name": "Automaton Destrier",
+    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos. No simulado.",
+    "enHash": "a773056171fc48b2"
+   },
+   {
+    "name": "Martial Prowess",
+    "text": "La Gran espada del mameluco no tiene HEAVY; su Jezzail tiene ASSAULT y la cláusula Shield Combo.",
+    "enHash": "4676be3a3bfcf561"
+   },
+   {
+    "name": "Sworn Brethren",
+    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado. No simulado.",
+    "enHash": "0e41545e45bc34d1"
+   }
+  ],
+  "mamluk-faris-sultanate": [
+   {
+    "name": "Automaton Destrier",
+    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos. No simulado.",
+    "enHash": "a773056171fc48b2"
+   },
+   {
+    "name": "Martial Prowess",
+    "text": "La Gran espada del mameluco no tiene HEAVY; su Jezzail tiene ASSAULT y la cláusula Shield Combo.",
+    "enHash": "4676be3a3bfcf561"
+   },
+   {
+    "name": "Sworn Brethren",
+    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado. No simulado.",
+    "enHash": "0e41545e45bc34d1"
+   }
+  ],
+  "mamluk-faris-sultanate-polearm": [
+   {
+    "name": "Automaton Destrier",
+    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos. No simulado.",
+    "enHash": "a773056171fc48b2"
+   },
+   {
+    "name": "Martial Prowess",
+    "text": "La Gran espada del mameluco no tiene HEAVY; su Jezzail tiene ASSAULT y la cláusula Shield Combo.",
+    "enHash": "4676be3a3bfcf561"
+   },
+   {
+    "name": "Sworn Brethren",
+    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado. No simulado.",
+    "enHash": "0e41545e45bc34d1"
+   }
+  ],
+  "mamluk-faris-sultanate-pistol": [
+   {
+    "name": "Automaton Destrier",
+    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos. No simulado.",
+    "enHash": "a773056171fc48b2"
+   },
+   {
+    "name": "Martial Prowess",
+    "text": "La Gran espada del mameluco no tiene HEAVY; su Jezzail tiene ASSAULT y la cláusula Shield Combo.",
+    "enHash": "4676be3a3bfcf561"
+   },
+   {
+    "name": "Sworn Brethren",
+    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado. No simulado.",
+    "enHash": "0e41545e45bc34d1"
+   }
+  ],
+  "lazarist-prophet": [
+   {
+    "name": "Gift of the Sacrament ACTION",
+    "text": "Cuando activas un Profeta lazarista, puede hacer una ACTION de Don del sacramento. Haz una tirada de éxito: con un éxito quita 1 BLOOD o 1 INFECTION MARKER a un modelo aliado a 6\" o menos (incluido el Profeta); con un éxito crítico quita 3 BLOOD o 3 INFECTION MARKERS.",
+    "enHash": "c49e4bb547977d86"
+   },
+   {
+    "name": "Loudspeakers ACTION",
+    "text": "Un Profeta de guerra puede hacer una ACTION de Altavoces. Si lo hace, haz una tirada de éxito arriesgada para el modelo y suma +2 DICE a la tirada. Si es un éxito o éxito crítico, todos los modelos aliados a 8\" o menos del Profeta de guerra pueden hacer cada uno un movimiento forzado de hasta 3\". Deben terminar el movimiento lo más cerca posible del modelo enemigo más cercano que veían al empezar el movimiento, y trepan, saltan y cruzan terreno peligroso para lograrlo. Este movimiento puede usarse para llevar un modelo a 1\" o menos de un enemigo, en cuyo caso el modelo cuenta como si cargara. Si no se ve ningún modelo enemigo, pueden moverse con normalidad.",
+    "enHash": "768c2325693d568a"
+   },
+   {
+    "name": "Memento Mori",
+    "text": "La primera vez que el Profeta de guerra sufre un resultado de fuera de combate en la tabla de heridas, se trata como sin efecto. Un Profeta de guerra no puede tener la palabra clave TOUGH.",
+    "enHash": "e361139d2dd73726"
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): suma +1 INJURY DICE a los ataques cuerpo a cuerpo de este modelo si el objetivo está derribado, además del +1 habitual (+2 en total). Con una Piedra de molino bendita suma +2.",
+    "enHash": "b25b81bc715ebd7f"
+   }
+  ],
+  "lazarist-communicant": [
+   {
+    "name": "Bodyguard",
+    "text": "Si un modelo PILGRIM aliado a 1\" o menos de un Comulgante es impactado por un ataque a distancia o cuerpo a cuerpo, puedes decir que el Comulgante recibirá el impacto. Si lo haces, haz una tirada de herida para el Comulgante en lugar del objetivo original. Esta habilidad no se puede usar contra ataques que impactarían a varios modelos a la vez, como los ataques con la palabra clave BLAST o un ataque de un Cañón de llamas.",
+    "enHash": "ac6b00320a1ba0b3"
+   },
+   {
+    "name": "The Communicant Cross or Helm",
+    "text": "Un Comulgante lazarista cuenta como si tuviera un Capirote de hierro y una Máscara antigás sin costo (incluidos en sus 100). Puede tener cualquier otro equipo de combate de la Procesión excepto Píldoras de martirio.",
+    "enHash": "7e7a8790dc26f2f1"
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): suma +1 INJURY DICE a los ataques cuerpo a cuerpo de este modelo si el objetivo está derribado, además del +1 habitual (+2 en total). Con una Piedra de molino bendita suma +2.",
+    "enHash": "b25b81bc715ebd7f"
+   }
+  ],
+  "lazarist-castigator": [
+   {
+    "name": "Enforced Orthodoxy ACTION",
+    "text": "Un Castigador puede hacer una ACTION de Ortodoxia forzada. Si lo hace, haz una tirada de éxito arriesgada para el modelo y suma +1 DICE a la tirada. Si es un éxito o éxito crítico, todos los modelos aliados derribados a 8\" o menos del Castigador se levantan de inmediato sin gastar movimiento.",
+    "enHash": "89954a59b7880d21"
+   },
+   {
+    "name": "Whip of God",
+    "text": "Cuando un Castigador hace un ataque cuerpo a cuerpo, puede apuntar a un modelo aliado que esté a 1\" o menos en lugar de a un enemigo y puede añadir -1 INJURY DICE a la tirada de herida si lo hace. Aparta un D6 cada vez que un Castigador ataque a un modelo aliado y lo deje fuera de combate con un ataque cuerpo a cuerpo. La próxima vez que la Warband del Castigador deba hacer un chequeo de moral, cada D6 apartado suma +1 DICE a la tirada y luego se descarta.",
+    "enHash": "7d81b939d53292d2"
+   },
+   {
+    "name": "Zealot Strength",
+    "text": "Habilidad de Castigador, +5 ducados (Trench Pilgrims p.10): el Castigador tiene la palabra clave STRONG.",
+    "enHash": "ee9ef65bf10e2e10"
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): suma +1 INJURY DICE a los ataques cuerpo a cuerpo de este modelo si el objetivo está derribado, además del +1 habitual (+2 en total). Con una Piedra de molino bendita suma +2.",
+    "enHash": "b25b81bc715ebd7f"
+   }
+  ],
+  "leper-pilgrim": [
+   {
+    "name": "Resurrection",
+    "text": "Si un Peregrino leproso muere después de una partida (ver las reglas de campaña en el Rulebook), puede ser resucitado en el siguiente paso de Quartermaster como Mártir penitente con el perfil de Mártir penitente por un costo de 45 ducados. Suma -1 INJURY DICE a las tiradas de herida de un Mártir penitente. Un Mártir penitente conserva su equipo de combate y Fuerza de fanático si se compró la habilidad, pero pierde toda cicatriz, experiencia y avance. Las Píldoras de martirio no tienen efecto sobre un modelo Mártir penitente. (Regla de campaña: en el editor, añade un Peregrino leproso y toma el perfil de Mártir penitente.)",
+    "enHash": "cab778468193164a"
+   },
+   {
+    "name": "Zealot Strength",
+    "text": "Cuando añades un Peregrino leproso o un Mártir penitente a tu Warband puedes comprarle la palabra clave STRONG por 5 ducados. No más de 3 modelos con Fuerza de fanático en la Warband. Los modelos con Fuerza de fanático tienen una base de 32 mm.",
+    "enHash": "d049276af69c78bd"
+   },
+   {
+    "name": "Martyr Penitent",
+    "text": "El perfil de Mártir penitente de un Peregrino leproso (p.11): Cuerpo a cuerpo +1 DICE, y suma -1 INJURY DICE a las tiradas de herida contra él. Un Peregrino leproso caído resucita como uno por 45 ducados; aquí la mejora suma 15 a los 30 del Peregrino para que el modelo cueste 45. Las Píldoras de martirio no tienen efecto sobre él.",
+    "enHash": "e65031436c212d1b"
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): suma +1 INJURY DICE a los ataques cuerpo a cuerpo de este modelo si el objetivo está derribado, además del +1 habitual (+2 en total). Con una Piedra de molino bendita suma +2.",
+    "enHash": "b25b81bc715ebd7f"
+   }
+  ],
+  "procession-stigmatic-nun": [
+   {
+    "name": "Agile",
+    "text": "Suma +1 DICE a la tirada de éxito arriesgada cuando este modelo trepa, salta, hace una carga en caída o una ACTION de Correr (León de Jabir, Sultanate p.15; Monja estigmatizada, Trench Pilgrims p.11).",
+    "enHash": "7427c66f6d0feca6"
+   },
+   {
+    "name": "Blessed Stigmata",
+    "text": "Cada vez que quites un BLOOD MARKER a una Monja estigmatizada por la palabra clave REGENERATE 1, coloca 1 BLESSING MARKER junto a la Monja estigmatizada.",
+    "enHash": "ab8e9744538ead82"
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): suma +1 INJURY DICE a los ataques cuerpo a cuerpo de este modelo si el objetivo está derribado, además del +1 habitual (+2 en total). Con una Piedra de molino bendita suma +2.",
+    "enHash": "b25b81bc715ebd7f"
+   }
+  ],
+  "procession-ecclesiastic-prisoner": [
+   {
+    "name": "Awaited",
+    "text": "Un Prisionero eclesiástico que queda fuera de combate cuando se activa su Artefacto de martirio no cuenta para el número de modelos de la Warband fuera de combate en los chequeos de moral.",
+    "enHash": "f3a0dbae17a3476f"
+   },
+   {
+    "name": "Feeble Flailing",
+    "text": "Un Prisionero eclesiástico puede hacer un ataque cuerpo a cuerpo aunque no tenga un arma cuerpo a cuerpo. Si lo hace, suma -1 DICE a la tirada de éxito del ataque.",
+    "enHash": "ae4a4412c88f1392"
+   },
+   {
+    "name": "Mad Dash",
+    "text": "Suma +1 DICE a la tirada de éxito arriesgada de un Prisionero eclesiástico que hace una ACTION de Correr.",
+    "enHash": "5068d95c9e889904"
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): suma +1 INJURY DICE a los ataques cuerpo a cuerpo de este modelo si el objetivo está derribado, además del +1 habitual (+2 en total). Con una Piedra de molino bendita suma +2.",
+    "enHash": "b25b81bc715ebd7f"
+   }
+  ],
+  "procession-anchorite-shrine": [
+   {
+    "name": "Broken on the Wheel",
+    "text": "Al inicio de cada partida, antes del despliegue, puedes decir que un Peregrino leproso o un Prisionero eclesiástico será roto en la rueda. El modelo que elijas se quita para siempre de tu Warband (en una campaña puedes añadir su equipo de combate al arsenal de tu Warband). Hasta que el Santuario anacoreta sufra un resultado de fuera de combate en la tabla de heridas, tiene característica de Armadura 0, no tiene las palabras clave NEGATE SHRAPNEL y TOUGH, y trata los resultados de derribado como impacto menor. La primera vez que sufre un resultado de fuera de combate se trata como sin efecto, se quitan sus BLOOD MARKERS y desde entonces tiene Armadura -3, NEGATE SHRAPNEL y TOUGH. (No simulado: el Santuario juega con su perfil impreso.)",
+    "enHash": "97e314ecd6f6a724"
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): suma +1 INJURY DICE a los ataques cuerpo a cuerpo de este modelo si el objetivo está derribado, además del +1 habitual (+2 en total). Con una Piedra de molino bendita suma +2.",
+    "enHash": "b25b81bc715ebd7f"
+   }
+  ],
+  "communicant-anti-tank-hunter-procession": [],
+  "observer-procession": [],
+  "scripture-guardian-procession": [
+   {
+    "name": "Slow",
+    "text": "Trata a un Guardián de las Escrituras como si tuviera una característica de Movimiento de 3”/Infantry cuando hace una ACTION de Correr.",
+    "enHash": "f97c06df567ab43a"
+   },
+   {
+    "name": "Vengeful Scripture",
+    "text": "Un arma a distancia del Guardián de las Escrituras (18\", ASSAULT, IGNORE COVER, INNATE) que reemplaza la antigua ACTION. Spoken: puede apuntar a un enemigo a 1\" o menos sin sortear el objetivo. Unmaking: +1 INJURY MODIFIER por cada BLOOD MARKER junto al objetivo (antes de gastarlos). En un éxito crítico también tiene IGNORE ARMOUR, +1 INJURY DICE y otro +1 INJURY MODIFIER por cada BLOOD MARKER junto al objetivo.",
+    "enHash": "24185b4eb860f52d"
+   }
+  ],
+  "witchburner-procession": [],
+  "ammo-monk-procession": [
+   {
+    "name": "No weapons",
+    "text": "Un Monje municionero mendelista solo tiene una Máscara antigás: no tiene armas y por lo tanto no puede atacar (Mercenaries p.7).",
+    "enHash": "bd62b41db63be221"
+   }
+  ],
+  "sister-of-saint-cosmas-procession": [
+   {
+    "name": "Expert Medic",
+    "text": "Suma +2 DICE a la tirada de éxito arriesgada cuando una Hermana de san Cosme hace una ACTION de Treat con su Botiquín.",
+    "enHash": "aaaac078007e7e12"
+   },
+   {
+    "name": "Finish the Fallen",
+    "text": "Suma +1 INJURY DICE a las tiradas de herida de los ataques cuerpo a cuerpo de una Hermana de san Cosme si el objetivo está derribado y no tiene las palabras clave BLACK GRAIL ni DEMONIC.",
+    "enHash": "b86711442ca6390d"
+   }
+  ],
+  "leper-knight": [
+   {
+    "name": "Enforced Orthodoxy ACTION",
+    "text": "Un Castigador puede hacer una ACTION de Ortodoxia forzada. Si lo hace, haz una tirada de éxito arriesgada para el modelo y suma +1 DICE a la tirada. Si es un éxito o éxito crítico, todos los modelos aliados derribados a 8\" o menos del Castigador se levantan de inmediato sin gastar movimiento.",
+    "enHash": "89954a59b7880d21"
+   },
+   {
+    "name": "Zealot Strength",
+    "text": "Habilidad de Castigador, +5 ducados (Trench Pilgrims p.10): el Castigador tiene la palabra clave STRONG.",
+    "enHash": "ee9ef65bf10e2e10"
+   },
+   {
+    "name": "Punishing Millstones",
+    "text": "Procession of the Sacred Affliction (p.11): suma +1 INJURY DICE a los ataques cuerpo a cuerpo de este modelo si el objetivo está derribado, además del +1 habitual (+2 en total). Con una Piedra de molino bendita suma +2.",
+    "enHash": "b25b81bc715ebd7f"
+   },
+   {
+    "name": "Knightly Code",
+    "text": "Cuando un Caballero leproso hace un ataque cuerpo a cuerpo que deja fuera de combate a un modelo enemigo, puedes quitar 1 BLOOD MARKER al Caballero leproso o a un modelo aliado a 3\" o menos de él. Si el modelo enemigo tenía la palabra clave ELITE, puedes colocar 1 BLESSING MARKER junto al Caballero leproso en lugar de quitar un BLOOD MARKER. (Los Caballeros de San Lázaro, Procession p.41; no simulado.)",
+    "enHash": "4631a7e39ae15a2d"
+   },
+   {
+    "name": "Knightly Order",
+    "text": "Un Caballero leproso usa la entrada del Castigador lazarista (50 ducados) pero debe llevar una armadura y tiene una característica de Cuerpo a cuerpo de +2 DICE. Una Warband de Los Caballeros de San Lázaro debe incluir de 1 a 3 Caballeros leprosos.",
+    "enHash": "21f519d872ee9b84"
+   }
+  ],
+  "heretic-priest": [
+   {
+    "name": "Puppet Master ACTION",
+    "text": "Sacerdote hereje (Heretic Legions p.8): una tirada de éxito arriesgada; con un éxito elige 1 modelo (aliado o enemigo) a 12\" o menos y en línea de visión, que no sea el Sacerdote, y haz con él un movimiento forzado en línea recta de hasta D6\" (puede moverse a 1\" o menos de un enemigo, retirarse, trepar, saltar o saltar hacia abajo, pero no hacer una carga en caída y no cuenta como si cargara).",
+    "enHash": "7398f7f44e5f85f7"
+   }
+  ],
+  "death-commando": [
+   {
+    "name": "Hide ACTION",
+    "text": "Comando de la muerte (p.9): en contacto con una pieza de terreno de al menos 1/2\" de alto, una tirada de éxito arriesgada con +1 DICE; con un éxito los enemigos no pueden elegirlo como objetivo de un ataque a distancia ni de una carga hasta que se mueva, cargue, se retire, dispare, o un enemigo llegue a 1,5\" o menos. Los ataques BLAST y de Cañón de llamas aún lo impactan.",
+    "enHash": "acb2be74e4c93c16"
+   },
+   {
+    "name": "Stealth Generator",
+    "text": "Comando de la muerte (p.9): suma -1 DICE a los ataques a distancia que apunten a un Comando de la muerte.",
+    "enHash": "e4e0b352c0525936"
+   },
+   {
+    "name": "Battlekit",
+    "text": "Las únicas armas a distancia son Pistolas con silenciador y Cadenas del atormentador, y las únicas granadas son Granadas de gas (p.9).",
+    "enHash": "51ef985b05fc228f"
+   }
+  ],
+  "chorister": [
+   {
+    "name": "Unholy Hymns",
+    "text": "Corista (p.9): suma -1 DICE a las tiradas de éxito de los modelos enemigos a 8\" o menos de Coristas aliados. Simulado para los ataques enemigos; otras tiradas de éxito (correr, ACTIONs) no se simulan.",
+    "enHash": "8239af573623ab1c"
+   }
+  ],
+  "heretic-trooper": [
+   {
+    "name": "Heretic Legionnaires",
+    "text": "Soldado hereje (p.10): mejorado a Legionario hereje por +10 ducados: característica a distancia o cuerpo a cuerpo de 0 a +1. No más Legionarios que Soldados en la Warband.",
+    "enHash": "7d815f9d5b076465"
+   }
+  ],
+  "legion-wretched": [
+   {
+    "name": "Chattel",
+    "text": "Miserable de las Legiones (p.11): en una campaña, se vende en el paso de Quartermaster por 25 ducados más la mitad del costo en ducados de su equipo de combate.",
+    "enHash": "b4b3d5aba440022d"
+   },
+   {
+    "name": "Dark Blessing",
+    "text": "Miserable de las Legiones (p.11): cuando un Miserable queda fuera de combate, coloca 1 BLESSING MARKER junto al modelo ELITE HERETIC aliado más cercano.",
+    "enHash": "7cfe2a472daff1d5"
+   },
+   {
+    "name": "Law of Hell",
+    "text": "Si un ataque de un Miserable deja fuera de combate a un enemigo ELITE, el Miserable gana su libertad: se retira de la partida, ya no cuenta para los chequeos de moral y se tacha de la lista.",
+    "enHash": "cd4a60167d417c06"
+   },
+   {
+    "name": "Battlekit",
+    "text": "Solo equipo de combate que cueste hasta 10 ducados, y al menos 1 arma (p.11).",
+    "enHash": "ccfe9a5160b2ed81"
+   }
+  ],
+  "anointed-heavy-infantry": [
+   {
+    "name": "Battlekit",
+    "text": "Siempre tiene Armadura reforzada y una Marca infernal (INNATE, incluidas en sus 95); ninguna otra armadura (p.11).",
+    "enHash": "809197a4b042924b"
+   }
+  ],
+  "artillery-witch": [
+   {
+    "name": "Abiotic Life",
+    "text": "Bruja artillera (p.12): suma -1 INJURY DICE a las tiradas de herida con la palabra clave GAS de una Bruja artillera.",
+    "enHash": "91c4497186a65e6d"
+   },
+   {
+    "name": "Levitate",
+    "text": "Bruja artillera (p.12): sin tirada de éxito arriesgada cuando trepa o salta, y sin tirada de herida si cae.",
+    "enHash": "0610cb9f8ab6f071"
+   },
+   {
+    "name": "Artillery Witch Battery",
+    "text": "Bruja artillera (p.12): se puede incluir una 2.ª Bruja artillera si el valor umbral de la partida es de 1.000 ducados o más.",
+    "enHash": "e8b3ad98f64a9db0"
+   }
+  ],
+  "war-wolf": [
+   {
+    "name": "Loping Dash",
+    "text": "Lobo de guerra (p.13): suma +1 DICE a la tirada de éxito arriesgada de un Lobo de guerra que hace una ACTION de Correr.",
+    "enHash": "88d67ff76634badc"
+   },
+   {
+    "name": "Battlekit",
+    "text": "Siempre tiene una Boca de motosierra y Garras trituradoras (tipo Special, INNATE); no puede tener ningún otro equipo de combate (p.13).",
+    "enHash": "5665eea553f1e395"
+   }
+  ],
+  "goetic-warlock-legions": [
+   {
+    "name": "Goetic Magick in a Heretic Legions warband (not simulated)",
+    "text": "El Brujo paga sus hechizos con BLOOD MARKERS junto a modelos enemigos o Miserables aliados en lugar de SIN MARKERS (Mercenaries p.13).",
+    "enHash": "b1ee750aae138a2d"
+   }
+  ],
+  "sin-eater-legions": [],
+  "barbed-wire-banshee": [
+   {
+    "name": "Barbed Wire Banshee",
+    "text": "Fantasmas de las trincheras (Heretic Legions p.14): suma +1 INJURY DICE a las tiradas de herida de los modelos enemigos a 8\" o menos de una Banshee de alambre de púas (reemplaza Himnos impíos).",
+    "enHash": "d4f611601fc2e4a3"
+   },
+   {
+    "name": "Instead of a Chorister",
+    "text": "Una Warband de Fantasmas de las trincheras puede incluir una Banshee de alambre de púas en lugar de un Corista, con el mismo perfil y costo (65).",
+    "enHash": "a34cdc9256478672"
+   }
+  ],
+  "heretic-captain": [
+   {
+    "name": "Heretic Captain (p.20)",
+    "text": "Una Warband de Saqueadores Navales Herejes debe incluir 1 Capitán hereje. Cualquier equipo de combate de la armería de Saqueadores Navales Herejes.",
+    "enHash": "a58684370523ab66"
+   },
+   {
+    "name": "Puppet Master ACTION",
+    "text": "Una tirada de éxito arriesgada; con un éxito haz un movimiento forzado de hasta D6\" con un modelo a 12\" o menos y en línea de visión. No simulado.",
+    "enHash": "81435d0b1600d0c3"
+   }
+  ],
+  "abyssal-commando": [
+   {
+    "name": "Battlekit (p.22)",
+    "text": "Las únicas armas a distancia que puede tener son Pistolas con silenciador y Cadenas del atormentador, y las únicas granadas son Granadas de gas.",
+    "enHash": "10fdbc9cd69c2598"
+   },
+   {
+    "name": "Mist-Shrouded",
+    "text": "-1 DICE a los ataques a distancia que le apunten (simulado).",
+    "enHash": "639379ed11695bc4"
+   },
+   {
+    "name": "Fade ACTION",
+    "text": "No simulado.",
+    "enHash": "3766ea50bae2783a"
+   },
+   {
+    "name": "Abyssal Armour",
+    "text": "La Armadura reforzada se puede mejorar por +5 (no simulado).",
+    "enHash": "10bf95cccd84759d"
+   }
+  ],
+  "drowned-chorister": [
+   {
+    "name": "Unholy Hymns (p.25)",
+    "text": "-1 DICE a las tiradas de éxito de los modelos enemigos a 8\" o menos de uno o más Coristas ahogados (simulado para los ataques).",
+    "enHash": "c5284ff8d67bc5b3"
+   },
+   {
+    "name": "Leviathan Bell",
+    "text": "+10: sin tirada arriesgada para trepar o saltar, sin tirada de herida por una caída.",
+    "enHash": "6889e076a0dfa957"
+   }
+  ],
+  "heretic-raider": [
+   {
+    "name": "Heretic Raider Legionnaires (p.27)",
+    "text": "+10 cada uno: característica a distancia o cuerpo a cuerpo +1. Nunca más Legionarios que Saqueadores herejes.",
+    "enHash": "257e2679b1033266"
+   }
+  ],
+  "naval-wretched": [
+   {
+    "name": "Battlekit (p.29)",
+    "text": "Solo equipo de combate que cueste hasta 10 ducados; al menos 1 arma.",
+    "enHash": "2faa6190cd2b9156"
+   },
+   {
+    "name": "Law of Hell",
+    "text": "Un ataque de un Miserable que deja fuera de combate a un enemigo ELITE lo libera: abandona la partida y la Warband.",
+    "enHash": "be67e461ad60297e"
+   }
+  ],
+  "anointed-heretic-raider": [
+   {
+    "name": "Battlekit (p.31)",
+    "text": "Siempre tiene Armadura reforzada y una Marca infernal (INNATE, incluidas en los 95); cualquier otro equipo de combate aparte de armadura.",
+    "enHash": "f57b24405defb266"
+   }
+  ],
+  "sea-hag": [
+   {
+    "name": "Battlekit (p.33)",
+    "text": "Siempre tiene Bombas infernales; cualquier equipo de combate excepto armas a distancia o granadas; mejora de Mina infernal +10.",
+    "enHash": "2e12671b4d327d26"
+   },
+   {
+    "name": "Abiotic Life",
+    "text": "-1 INJURY DICE cuando es impactado por un ataque GAS.",
+    "enHash": "12c5e41a1ee21498"
+   },
+   {
+    "name": "Levitate",
+    "text": "Sin tirada arriesgada para trepar o saltar, sin tirada de herida por una caída.",
+    "enHash": "f718a6bccc9ea1f7"
+   }
+  ],
+  "goetic-warlock-naval": [
+   {
+    "name": "Goetic Magick in a Heretic Legions warband (not simulated)",
+    "text": "El Brujo paga sus hechizos con BLOOD MARKERS junto a modelos enemigos o Miserables aliados en lugar de SIN MARKERS (Mercenaries p.13).",
+    "enHash": "b1ee750aae138a2d"
+   }
+  ],
+  "sin-eater-naval": [],
+  "lord-of-tumours": [
+   {
+    "name": "Lord of Tumours (p.10)",
+    "text": "Una Warband debe incluir al menos 1 Señor de los tumores o 1 Caballero de la plaga. Cualquier equipo de combate de la armería del Grial Negro.",
+    "enHash": "5c2f1a9a7c0ba1d5"
+   }
+  ],
+  "plague-knight": [
+   {
+    "name": "Plague Knight (p.11)",
+    "text": "Con un Señor de los tumores, hasta 2 Caballeros de la plaga; sin él, de 1 a 3. Deben tener una armadura al ser reclutados. Un rango de Caballero de la plaga cada uno.",
+    "enHash": "9d23571a8a568e19"
+   }
+  ],
+  "corpse-guard": [
+   {
+    "name": "Corpse Guard (p.12)",
+    "text": "Cualquier equipo de combate de la armería del Grial Negro.",
+    "enHash": "93edf8a9b9ee4ca8"
+   }
+  ],
+  "grail-thrall": [
+   {
+    "name": "Grail Thrall (p.13)",
+    "text": "Sin equipo de combate; hasta 1 Grail Strain (2 con un valor umbral de 1.000 o más).",
+    "enHash": "c3121e112a9c8570"
+   }
+  ],
+  "herald-of-beelzebub": [
+   {
+    "name": "Herald of Beelzebub (p.14)",
+    "text": "Cualquier arma a distancia de la armería del Grial Negro y un Casco de ojos compuestos, ningún otro equipo de combate.",
+    "enHash": "88e522f31b845045"
+   }
+  ],
+  "grail-hound": [
+   {
+    "name": "Grail Hound (p.15)",
+    "text": "Sin equipo de combate. Base de 30 por 60 mm (guardada como 60 mm).",
+    "enHash": "e7719c6cbaebe26a"
+   }
+  ],
+  "amalgam": [
+   {
+    "name": "Amalgam (p.16)",
+    "text": "Siempre tiene Arsenal glotón; ningún otro equipo de combate; hasta 1 Cuerpo vil.",
+    "enHash": "b324aa8196362afd"
+   }
+  ],
+  "sin-eater-grail": [],
+  "bereaved": [
+   {
+    "name": "The Bereaved (p.17)",
+    "text": "La entrada de Siervo del Grial con A distancia +0 DICE y un costo de 35: puede tener armas a distancia, granadas, un Escudo de trinchera, Armadura estándar, un Instrumento musical o una Bandera de tropa de la armería del Grial Negro. El único Grail Strain que puede tener es Hellfly Host.",
+    "enHash": "407257e6ad5589f2"
+   }
+  ],
+  "executor": [
+   {
+    "name": "The Executor (p.17)",
+    "text": "Una Warband del Canto fúnebre del Hegemón perdido debe incluir 1 Ejecutor: la entrada de Caballero de la plaga con A distancia +1 DICE, LEADER y TOUGH, por 80.",
+    "enHash": "ac4e20a6cac72005"
+   }
+  ]
+ }
+}

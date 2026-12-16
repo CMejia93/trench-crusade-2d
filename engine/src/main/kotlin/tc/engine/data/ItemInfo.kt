@@ -74,12 +74,24 @@ object ItemInfo {
 
 @Serializable private data class ModelInfoFile(val rulesVersion: String, val items: Map<String, List<InfoRule>>)
 
+/** One translated entry of an overlay file: [enHash] is the hash of the English it was made from (a test fails when the English changes). */
+@Serializable private data class EsRule(val name: String, val text: String, val enHash: String)
+
+@Serializable private data class ModelInfoEsFile(val rulesVersion: String, val items: Map<String, List<EsRule>>)
+
 /** The special rules ("Abilities") printed on a model's profile, extracted from the Warbands book (tools/modelinfo-extract.py). */
 object ModelInfo {
-    private val texts: Map<String, List<InfoRule>> by lazy {
+    private val english: Map<String, List<InfoRule>> by lazy {
         val raw = ModelInfo::class.java.getResourceAsStream("/data/v1.1/model-info.json")?.readBytes()?.toString(Charsets.UTF_8)
         if (raw == null) emptyMap() else InfoJson.decodeFromString(ModelInfoFile.serializer(), raw).items
     }
+    /** APP-64 L3: the same entries with their Spanish text (`model-info.es.json`, same ids and names); an entry it lacks keeps the English. */
+    private val spanish: Map<String, List<InfoRule>> by lazy {
+        val raw = ModelInfo::class.java.getResourceAsStream("/data/v1.1/model-info.es.json")?.readBytes()?.toString(Charsets.UTF_8) ?: return@lazy english
+        val es = InfoJson.decodeFromString(ModelInfoEsFile.serializer(), raw).items
+        english.mapValues { (id, rules) -> rules.map { r -> es[id]?.firstOrNull { it.name == r.name }?.let { r.copy(text = it.text) } ?: r } }
+    }
+    private val texts: Map<String, List<InfoRule>> get() = if (tc.engine.i18n.Tr.lang == tc.engine.i18n.Lang.ES) spanish else english
     fun abilities(id: String): List<InfoRule> = texts[id.substringBefore('+')].orEmpty()
     /** APP-43: the first printed ability of any model with this name (case and punctuation ignored), for rules a status effect names. */
     fun find(name: String): InfoRule? = norm(name).let { n -> texts.values.firstNotNullOfOrNull { l -> l.firstOrNull { norm(it.name) == n } } }
