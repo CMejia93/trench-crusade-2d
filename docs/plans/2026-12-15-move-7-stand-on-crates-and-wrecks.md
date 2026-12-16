@@ -28,3 +28,11 @@ Commit: `MOVE: MOVE-7 crate stacks and wrecks can be stood on (Rulebook p.19, Ch
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-15T21:39:54-05:00 | 2026-12-15T22:12:00-05:00 | 32m | c8ac78f | done |
+
+Started 2026-12-15T21:39:54-05:00 · Resolved 2026-12-15T22:12:00-05:00 · Elapsed 32m · Active 32m (incl. waiting on tests). Stale check: small drift (MOVE-8 and SIM-27 changed placement; `Geometry.place` still gates on `standableAt`, so no change was needed there).
+
+## Outcome (2026-12-15)
+**Intent:** let models stand on crate stacks and wrecks (Rulebook p.19), as Christian decided.
+**Applied:** c8ac78f: the two `Look` flags set to standable (Board.kt, comments updated); the 3D meshes of both looks now have a flat top over the whole cell, so a standee on any cell stands on the drawn surface (TableMesh.kt); `StandOnPiecesTest` (a 32mm model climbs onto and stands at 3" on each, barrels, crates and pillars still refused, sight over a 2" wall from the top). Movement needed no change: the existing Climb handles the 3" step. `PlacementScanTest` has no fixed counts and stayed green. Quick suite 1541 and the slow list green, run in a clean worktree because other threads had uncommitted edits in the shared tree. No AI change.
+**Left out:** the 2D token drawing was not touched (tokens already draw over terrain); the 3D look is for Christian's phone check (07 smoke step 5).
