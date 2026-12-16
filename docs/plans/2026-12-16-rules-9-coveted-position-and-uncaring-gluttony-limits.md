@@ -30,3 +30,20 @@ Commit: `RULES: RULES-9 limits of Coveted Position and Uncaring Gluttony (Court 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T14:08:32-05:00 | 2026-12-16T14:38:42-05:00 | 30m | 5179179 | done; stale check: small drift |
+
+Started 2026-12-16T14:08:32-05:00 · Resolved 2026-12-16T14:38:42-05:00 · Elapsed 30m · Active 30m
+
+## Outcome (2026-12-16)
+**Intent.** Stop a player from doing two things the Court book forbids: swapping into a place where a base does not fit (p.29), and chewing Equipment that is used up or deployed out of reach (p.33).
+
+**Applied solution** (5179179; `CovetedGluttonyLimitsTest`, quick suite and slow classes green: 1788 tests, 0 failed). `swapFits` checks terrain and other bases at the two centres; the spell is not offered when it fails, and a forced cast moves nobody and logs why (EN and ES). `gluttonyCanPick` filters the Equipment list; the Anqa Guard's place is now remembered (`GameState.anqaGuards`).
+
+**Audit of CONSUMABLE Equipment.**
+- Used as the model is deployed, so never pickable: all AMMUNITION (Rulebook p.24), Hashashin Leaf, Elixir of Al-Khidr, Holy Smoke, Holy Water of Lalibela, Sacrificial Lamb (the simulator applies each from deployment).
+- Already marked used when used: Blessed Icon, Martyrdom Device, Explosive Charges, Chthonic Vessel, Flower of Lytos, Iscariot's Rope; the Shark Tooth Talisman under `blood-frenzy`.
+- Never used by the simulator, so pickable: Smokescreen (not simulated), Stolen Sentimentality (RULES-11). The Resurrection Engine has no Equipment tag, so it is never offered.
+
+**Differences from the plan.** The deployment items are a list in `gluttonyCanPick` instead of being added to `usedUp`, which other code reads (the Incendiary effect stops when marked). A Down model or one that cannot be forced to move is still swapped: the spell redeploys, which is not a move (Rulebook pp.15, 23).
+
+**Left out.** RULES-11, RULES-12, RULES-13, SIM-34. **Phone test.** None.
