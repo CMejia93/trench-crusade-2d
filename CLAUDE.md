@@ -24,7 +24,7 @@ A Trench Crusade (tabletop wargame, rules V1.1) simulator: warband builder and v
 ## Commands
 
 ```
-gradlew :engine:test                          # quick suite (everything not tagged slow), ~3-4 min
+gradlew :engine:test                          # quick suite (everything not tagged slow); counts and times: docs/testing.md
 gradlew :engine:test --tests '*EnvyTest'      # one class, seconds; use this while working
 gradlew :engine:testAll                       # everything incl. @Tag("slow") whole-game tests
 gradlew :app:compileDebugKotlin               # app compile (needs SDK)

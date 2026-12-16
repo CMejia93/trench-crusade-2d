@@ -1,15 +1,17 @@
 # Running the tests
 
+This table is the place for the suites' test counts and times: update them here, and have other docs point to it (the pre-commit slow classes' time is in `docs/05-code-conventions.md`, "Essentials"). Last measured 2026-12-16 at 8ef06f3 on Christian's PC (20 logical cores, 4 test JVMs, warm Gradle daemon, everything re-run with `--rerun`). After a new measured run, update the figures and this line together.
+
 | Command | What it runs | About |
 |---|---|---|
-| `./gradlew :engine:test` | everything except the tests tagged `slow` (1,204 tests on 2026-12-13: every rule, the builder, the play session) | about 4-7 minutes |
-| `./gradlew :engine:testAll` | all 1,157 tests, the slow ones included | longest; before a commit the slow classes below are enough |
+| `./gradlew :engine:test` | everything except the tests tagged `slow` (1,599 tests: every rule, the builder, the play session) | about 4 minutes (3 min 50 s) |
+| `./gradlew :engine:testAll` | all 1,636 tests, the 37 slow ones included | about 31 minutes (30 min 43 s); before a commit the slow classes below are enough |
 | `./gradlew :engine:test --tests '*EnvyTest'` | one class | seconds |
 
 Use one class while building a feature (or `python tools/quicktest.py --run`), and before a commit `test` plus the slow classes listed in `CLAUDE.md` ("Commands"; time in 05). That list is the one to follow; the rule is in `docs/05-code-conventions.md` ("Essentials", Tests).
 
 ## What is slow, and why
-The 17 tests tagged `@Tag("slow")` play whole simulated games (hundreds of them, over every model, scenario and table) and check invariants. They find crashes and broken invariants in random play rather than a rule going wrong, so they are not needed after every edit. Tag a new test `slow` when it plays more than a handful of whole games.
+The tests tagged `@Tag("slow")` (count in the table above) play whole simulated games (hundreds of them, over every model, scenario and table) and check invariants. They find crashes and broken invariants in random play rather than a rule going wrong, so they are not needed after every edit. Tag a new test `slow` when it plays more than a handful of whole games.
 
 ## Settings worth knowing
 - `-PtestForks=N` sets how many test JVMs run side by side (default: half the cores, at most 4; `-PtestForks=1` runs one at a time).
