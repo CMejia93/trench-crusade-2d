@@ -22,8 +22,8 @@ Every project doc is read from the local repo (the fresh clone), never from a co
 
 An answer worth keeping goes in `docs/plans/<yyyy-mm-dd>-<topic>.md`, starting with the commit it was written against.
 
-## Planning findings (Christian, 2026-12-14)
-Turning findings from 06 into plans is one step, in one commit:
+## Planning findings (Christian, 2026-12-14; placement 2026-12-16)
+Planning always happens in the Team account's claude.ai project, started from a T block (T1, T3) of `docs/04-starter-prompts.md`, read from the local repo. Turning findings from 06 into plans is one step, in one commit:
 1. Write each plan in `docs/plans/<yyyy-mm-dd>-<id>-<topic>.md`, under the item's ID, starting with the commit it was written against, its size estimate and its model tag (the "Model" rule in 03's header), and ending with an empty Execution log:
    ```
    ## Execution log
@@ -31,18 +31,18 @@ Turning findings from 06 into plans is one step, in one commit:
    |---|---|---|---|---|---|
    ```
    No chains: do not write chain files.
-2. Rank the new plans (what they block or unblock, risk, value, size), then append them in that rank to the end of 03, under "Appended plans": same ID and lane tag, then the model tag, `Plan: <path>`, and any wait or gate on the entry itself. Put an item higher only when Christian asks or it blocks an item above it. Say the rank, the reason and each item's model in the reply.
+2. Rank the new plans and place each one in the whole of 03 by how critical it is (Christian, 2026-12-16): what it blocks or unblocks (locks, waits, `Affects:`), risk (crashes, wrong rules, data loss), value to Christian, and size. It may go above older items, but never above an item it waits for, and never above an item already started (its Execution log has rows) unless Christian asks. Each entry: same ID and lane tag, then the model tag, `Plan: <path>`, and any wait or gate on the entry itself. Say in the reply where each one went, why, and its model.
 3. Delete the items from 06. A finding is never in both 06 and 03.
 Do not run the plans. When estimating, compare with the Active times in finished plans' logs and 08 entries, not Elapsed. Re-read any `## Amendment (…, code)` sections before estimating, locking or amending a plan.
 
 ## Clearing blockers (Christian, 2026-12-14)
 Executing threads mark disruptive findings as 01 describes ("A finding that disrupts the plan or later work"). The Team account clears them in the same one-commit planning step:
-- **A blocker:** write its plan and put the entry directly above the first item it blocks (the one exception to appending at the end). Update the paused item's line to "waits for <blocker ID>"; the "Paused at step N" note stays until the blocker is done; the code account removes it when it resumes the item.
+- **A blocker:** write its plan and put the entry directly above the first item it blocks. Update the paused item's line to "waits for <blocker ID>"; the "Paused at step N" note stays until the blocker is done; the code account removes it when it resumes the item.
 - **Affects only:** add a dated `## Amendment (date, <ID>)` section to each affected item's plan, saying what changes, then remove the ⚠ line from those 03 entries and the finding from 06. If the change is too big for an amendment, plan it as a blocker. If the amendment makes the item harder, raise its model tag.
 Ask Christian first when the fix needs a design choice.
 
 ## ⛓ Locks (Christian, 2026-12-15)
-Put "⛓ waits for <ID>" (or "<ID> step N") on a 03 entry only when that item changes the same code, data or tests this plan is built on, or its outcome decides part of this plan's design; give the reason after a colon ("⛓ waits for SIM-23: same lines"). Items that only touch the same area are ordered, not locked, and no lock is needed where a test already catches the clash. Lock sparingly: every lock can stall the queue behind one of Christian's gates. Before appending new plans, check which existing 03 items change the same files and lock or amend accordingly. When an item gets an amendment, a pause, or an Outcome that differs from its plan, grep 03 for "⛓ waits for <that ID>", re-read those plans and amend them in the same commit.
+Put "⛓ waits for <ID>" (or "<ID> step N") on a 03 entry only when that item changes the same code, data or tests this plan is built on, or its outcome decides part of this plan's design; give the reason after a colon ("⛓ waits for SIM-23: same lines"). Items that only touch the same area are ordered, not locked, and no lock is needed where a test already catches the clash. Lock sparingly: every lock can stall the queue behind one of Christian's gates. Before placing new plans, check which existing 03 items change the same files and lock or amend accordingly. When an item gets an amendment, a pause, or an Outcome that differs from its plan, grep 03 for "⛓ waits for <that ID>", re-read those plans and amend them in the same commit.
 
 **Code-added locks and waits (Christian, 2026-12-16).** At every planning pass, grep 03 for `(code, ` and review each mark: keep it (drop the tag), amend the plans behind it, or remove it. Tell Christian which.
 
