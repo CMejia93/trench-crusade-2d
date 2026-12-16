@@ -26,3 +26,11 @@ Commit: `Rules: DOCS-7 not-simulated labels for 19 UNMODELED items`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16T15:45:20-05:00 | 2026-12-16T16:03:00-05:00 | 17m | 7ba861f | done; stale check: small drift |
+
+Started 2026-12-16T15:45:20-05:00 · Resolved 2026-12-16T16:03:00-05:00 · Elapsed 17m · Active 17m
+
+## Outcome (2026-12-16)
+**Intent.** Every item the simulator does not apply says so in its info panel.
+
+**Applied solution** (7ba861f). Masterwork Jezzail is applied by the engine and lost its UNMODELED tag; seven campaign items and ten battle items are labelled "(not simulated)", and Ducal Winged Armour only its Steadfast rule. `unlabelledAllow` is gone. Table in `docs/not-simulated-flags-v1.1.md`; calculator pages regenerated. Quick suite, app tests, slow classes (1795 engine tests, 0 failed) and the JS check green. As planned. No phone test.

@@ -25,3 +25,26 @@ A core rule carries `"sim": false` when the builder prices or validates it but t
 Greed: Mammonite Trade Network, The Prince of Greed (campaign). Éire: Followers of Saint Patrick. Alba: Rampant Charge. Fida'i: Art of Assassination (Secret Paths only), Killing Squad. House of Wisdom: Secrets (Cartography & Geometry, Secrets of Takwin, Chemistry & Alchemy), Weapon Collections. Iron Wall: Grand Cannons (gun battery only). The texts of the three partial ones now say what is and is not simulated.
 
 `WarbandRulesTest` now also fails if a variant lists nothing under `notSimulated` but still has a flagged rule.
+
+## Item labels (DOCS-7, 2026-12-16)
+| Item | State | Note |
+|---|---|---|
+| `masterwork-jezzail` | applied | Enhanced Bullets, +1 DICE and +1 on a Critical (`GameAttacks.kt`) |
+| `knighthood` | campaign | labelled in its info panel |
+| `battlefield-title` | campaign | labelled in its info panel |
+| `field-hospital` | campaign | labelled in its info panel |
+| `resurrection-engine` | campaign | labelled in its info panel |
+| `salvage-golem` | campaign | labelled in its info panel |
+| `esaus-bargain` | campaign | labelled in its info panel |
+| `hallowed-anchorite` | campaign | labelled in its info panel |
+| `sniper-scope` | not simulated | labelled in its info panel |
+| `great-banner-of-new-antioch` | not simulated | labelled in its info panel |
+| `smokescreen` | not simulated | labelled in its info panel |
+| `bestial-skin-cloak` | not simulated | labelled in its info panel |
+| `cruel-helmet` | not simulated | labelled in its info panel |
+| `lordship-of-this-world` | not simulated | labelled in its info panel |
+| `piece-of-silver` | not simulated | labelled in its info panel |
+| `regimental-kasik` | not simulated | labelled in its info panel |
+| `trench-companion` | not simulated | labelled in its info panel |
+| `petals-of-blood-roses` | not simulated | labelled in its info panel |
+| `ducal-winged-armour` | partly | armour, movement and FLYING applied; Steadfast labelled not simulated |

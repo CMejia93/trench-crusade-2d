@@ -34,3 +34,6 @@ Step 1: 30 min, `[CODE]`. Step 2: a separate planning conversation (`[TEAM]`). S
 - **BUILD-1** [TEAM] (keeps its ID; campaign items marked "(campaign)" in 06): no campaign mode exists, so the Quartermaster +1 Glory cannot be charged yet; pin
   `quartermasterGlory` with a test now and gather all campaign-only rules under one CAMPAIGN group; decide whether to plan a campaign mode:
   `docs/plans/2026-12-13-build-1-campaign-costs.md`.
+
+## Amendment (2026-12-16, DOCS-7)
+DOCS-7 labelled these campaign-only items "(not simulated)"; they belong to the CAMPAIGN group: knighthood, battlefield-title, field-hospital, resurrection-engine, salvage-golem, esaus-bargain, hallowed-anchorite. No code.
