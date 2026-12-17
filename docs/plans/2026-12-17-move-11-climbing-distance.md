@@ -26,3 +26,15 @@ Commit: `MOVE: MOVE-11 climbing counts against the move (Rulebook p.19)`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-17T03:49:27-05:00 | 2026-12-17T04:09:32-05:00 | 20m | b29cdc8 | done |
+
+Started 2026-12-17T03:49:27-05:00 · Resolved 2026-12-17T04:09:32-05:00 · Elapsed 20m · Active 20m (mostly test runs).
+
+## Outcome (2026-12-17)
+- **Intent:** the distance a move climbs counts against the move for every model that does not fly.
+- **Found:** the route search, the cells offered and a tap on a cell already charged the height. The drag did not: `reachAt` scaled the whole last step, its height included, by how near the chosen ¼" spot was, so a base put down by the edge of the top paid too little (a 2" climb cost 1.5", a 3" ladder 2.25", a 6" wall 4.74"). The ruler showed the lower figure and the model kept the rest of its Move to spend.
+- **Applied solution:** `GameMovement.kt`: `stepCost` is now the larger of its ground part and its height part; a nearer spot shortens only the ground part, so a climb or a ladder never costs less than its height (Rulebook p.19). The ruler, the Move and the Dash all use it.
+- **Tests:** `ClimbCostTest` (7 tests: 2"-6" climbs, ladder, 1" step, 3" trench wall, flying model, Move and Dash budgets, what is left after a dragged climb) and a ruler test in `DragSessionTest`; three of the first and the ruler test fail without the fix. Quick suite and slow classes green.
+- **Differences from the plan:** none; the gate did not apply, as engine cases failed.
+- **Unchanged by design:** a step of up to 1" and a trench wall of up to 3" still cost only their length (Open terrain, Rulebook p.19).
+- **Left out:** nothing. **Phone test:** smoke check step 5.
