@@ -4,6 +4,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
@@ -36,13 +38,50 @@ class HudLayoutTest {
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
-    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-count", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet")
+    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-count", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-menu")
 
     /** The HUD pieces on screen now, by tag, with their bounds in the root; empty boxes (a calculation column with no bars) are left out. */
     private fun boxes(): Map<String, Rect> = tags.mapNotNull { t ->
         rule.onAllNodesWithTag(t, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
             ?.takeIf { it.width > 0f && it.height > 0f }?.let { t to it }
     }.toMap()
+
+    /** APP-91: Menu opens the game menu at the left: Options, End / Restart, the game panel and the log, clear of the other pieces. */
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun menuOpensTheGameMenu() {
+        start(false)
+        rule.onNodeWithText("☰").performClick()
+        rule.waitForIdle()
+        val b = boxes()
+        val menu = b["hud-menu"]
+        assertTrue("the game menu is open: $b", menu != null)
+        assertTrue("at the left: $menu", menu!!.left < 10f)
+        rule.onNodeWithText(tc.engine.i18n.Tr.t("ui.menu.options").uppercase()).assertExists()
+        rule.onNodeWithText(tc.engine.i18n.Tr.t("ui.hud.menu.end").uppercase()).assertExists()
+        noOverlaps(b)
+    }
+
+    private fun start(deploying: Boolean) {
+        Settings.setHudLayout(true)
+        val s = InteractiveSession(Holder.data, Warband("You", listOf("lieutenant", "yeoman", "yeoman", "yeoman")), Warband("AI", listOf("yuzbasi", "janissary")),
+            Scenario.I, 7L, 0, manualDeploy = deploying)
+        s.pace = 0.0; s.endPauseMs = 0
+        session = s
+        s.start()
+        val end = System.currentTimeMillis() + 10_000
+        fun ready() = if (deploying) s.prompt is tc.engine.play.Prompt.Deploy else s.prompt is tc.engine.play.Prompt.PickModel
+        while (!ready() && System.currentTimeMillis() < end) Thread.sleep(20)
+        assertTrue("the game reached the choice under test: ${s.prompt}", ready())
+        rule.setContent { TcTheme { GameScreen(s, onExit = {}) } }
+        rule.waitForIdle()
+    }
+
+    private fun noOverlaps(b: Map<String, Rect>) {
+        val keys = b.keys.toList()
+        for (i in keys.indices) for (j in i + 1 until keys.size) {
+            val r1 = b.getValue(keys[i]); val r2 = b.getValue(keys[j])
+            assertTrue("${keys[i]} $r1 overlaps ${keys[j]} $r2", !r1.overlaps(r2))
+        }
+    }
 
     private fun checkNoOverlap(deploying: Boolean = false) {
         Settings.setHudLayout(true)

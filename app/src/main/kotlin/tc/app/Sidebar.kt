@@ -993,7 +993,7 @@ private fun styledLine(line: String, view: ViewState): AnnotatedString = buildAn
 }
 
 @Composable
-private fun LogBody(view: ViewState) {
+internal fun LogBody(view: ViewState) {
     EventLog(view, Modifier.fillMaxSize(), newestLast = true)
 }
 
