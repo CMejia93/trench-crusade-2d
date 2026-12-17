@@ -7,13 +7,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -25,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,27 +83,63 @@ internal fun HudActionBar(
     else Row(frame.horizontalScroll(rememberScrollState()).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { buttons() }
 }
 
-/** APP-76: the models you can activate, as tokens in a column; a tap previews one, a long press opens its sheet. */
+/**
+ * APP-80 (docs/plans/2026-12-17-app-80-hud-corners-and-panels.md): the two forces at the bottom right, in place of the roster rail:
+ * your faction's badge, how many of your models are not Out of Action, "vs", the opponent's count and badge. The app has no faction art yet,
+ * so a badge is a disc in the faction's colour with its initials, ringed in the side's colour.
+ */
 @Composable
-internal fun HudRosterRail(view: ViewState, pickable: Set<Int>, previewId: Int?, onTap: (Int) -> Unit, modifier: Modifier = Modifier, onLong: ((Int) -> Unit)? = null) {
-    val mine = view.models.filter { it.id in pickable && it.alive && it.pos.x >= 0 }
-    if (mine.isEmpty()) return
+internal fun HudForceCounter(view: ViewState, mineFaction: String?, theirFaction: String?, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(6.dp)
-    androidx.compose.foundation.layout.Column(
-        modifier.clip(shape).background(P.iron.copy(alpha = 0.85f), shape).border(1.dp, P.hair, shape)
-            .verticalScroll(rememberScrollState()).padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    Row(
+        modifier.widthIn(max = HudLayout.COUNTER_WIDTH).clip(shape).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape).padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        for (m in mine) {
-            val ring = if (m.id == previewId) P.gold else Color.Transparent
-            Box(
-                Modifier.clip(androidx.compose.foundation.shape.CircleShape).border(2.dp, ring, androidx.compose.foundation.shape.CircleShape)
-                    .pointerInput(m.id, onLong != null) { detectTapGestures(onTap = { onTap(m.id) }, onLongPress = { onLong?.invoke(m.id) }) }.padding(2.dp),
-            ) {
-                TokenBadge(m.glyph.toString(), m.mine, 30.dp, dim = m.activated || m.down)
-            }
-        }
+        val (mine, theirs) = forceCounts(view)
+        FactionBadge(mineFaction, true)
+        Text("$mine", color = P.bone, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(Tr.t("ui.hud.vs"), color = P.ash, fontSize = 11.sp, maxLines = 1)
+        Text("$theirs", color = P.bone, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        FactionBadge(theirFaction, false)
     }
+}
+
+/** APP-80: your models and the opponent's that are not Out of Action (undeployed ones count: they are still in the game). */
+internal fun forceCounts(view: ViewState): Pair<Int, Int> = view.models.count { it.mine && it.alive } to view.models.count { !it.mine && it.alive }
+
+/** APP-80: the faction a side plays, as most of its models are entered (a hired Mercenary is entered under its hiring faction too). */
+internal fun sideFaction(factions: List<String>): String? = factions.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+
+/** APP-80: the badge's letters until there is art: the first letters of the first two words ("New Antioch" NA), or a one-word name's first two. */
+internal fun factionInitials(faction: String?): String {
+    val words = faction.orEmpty().split(' ').filter { it.isNotBlank() && it.lowercase() !in setOf("of", "the") }
+    return when {
+        words.isEmpty() -> "?"
+        words.size == 1 -> words[0].take(2).uppercase()
+        else -> words.take(2).joinToString("") { it.take(1) }.uppercase()
+    }
+}
+
+/** APP-80: a colour per faction for its badge; any other (or none) takes the side's colour. */
+internal fun factionColor(faction: String?, mine: Boolean): Color = when (faction) {
+    "New Antioch" -> Color(0xFF3F6FA8)
+    "Trench Pilgrims" -> Color(0xFFB59A62)
+    "Sultanate" -> Color(0xFF2E8C7E)
+    "Court" -> Color(0xFF7A3E8E)
+    "Heretic Legions" -> Color(0xFF9E2B25)
+    "Heretic Naval Raiders" -> Color(0xFF1F6F86)
+    "Black Grail" -> Color(0xFF6B7F2A)
+    "Procession" -> Color(0xFFB0702C)
+    else -> if (mine) P.blue else P.crimson
+}
+
+@Composable
+private fun FactionBadge(faction: String?, mine: Boolean) {
+    val c = androidx.compose.foundation.shape.CircleShape
+    Box(
+        Modifier.size(26.dp).clip(c).background(factionColor(faction, mine), c).border(2.dp, if (mine) P.blue else P.crimson, c),
+        contentAlignment = Alignment.Center,
+    ) { Text(factionInitials(faction), color = P.bone, fontSize = 10.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = CenteredText) }
 }
 
 

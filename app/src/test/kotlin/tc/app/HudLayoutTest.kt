@@ -36,7 +36,7 @@ class HudLayoutTest {
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
-    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-rail", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet")
+    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-count", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet")
 
     /** The HUD pieces on screen now, by tag, with their bounds in the root; empty boxes (a calculation column with no bars) are left out. */
     private fun boxes(): Map<String, Rect> = tags.mapNotNull { t ->
@@ -64,9 +64,11 @@ class HudLayoutTest {
         // the camera bar is at the upper right, under the height of the ☰ row
         val width = rule.onRoot().fetchSemanticsNode().boundsInRoot.width; val height = rule.onRoot().fetchSemanticsNode().boundsInRoot.height
         assertTrue("camera bar at the upper right: $camera vs $top", camera.top >= top.bottom && width - camera.right < camera.left)
-        // the rail, when it shows, is in the bottom right corner
-        b["hud-rail"]?.let { assertTrue("rail at the bottom right: $it in $width x $height", width - it.right < it.left && height - it.bottom < it.top) }
-        assertEquals("the rail shows while a model is being picked, and not while deploying", !deploying, "hud-rail" in b)
+        // APP-80: no roster rail; the force counter is at the right in the lower half (above the prompt sheet when it shows), while a model is picked and while deploying
+        val count = b["hud-count"]
+        assertTrue("the force counter shows: $b", count != null)
+        assertTrue("counter at the bottom right: $count in $width x $height", width - count!!.right < count.left && count.bottom > height / 2)
+        assertEquals("no roster rail", 0, rule.onAllNodesWithTag("hud-rail", useUnmergedTree = true).fetchSemanticsNodes().size)
         val keys = b.keys.toList()
         for (i in keys.indices) for (j in i + 1 until keys.size) {
             val r1 = b.getValue(keys[i]); val r2 = b.getValue(keys[j])
@@ -88,15 +90,28 @@ class HudLayoutTest {
         assertTrue(listOf(tc.engine.play.Prompt.GoFirst(0, 1, 2, 3), tc.engine.play.Prompt.SoundRetreat(0), tc.engine.play.Prompt.RapidRedeploy(0), tc.engine.play.Prompt.Deploy(emptyList(), emptyMap())).all { it.inSheet() })
     }
 
-    @Test fun railGrowsFromTheBottomAndStopsUnderTheCameraBar() {
-        // 360 dp high: the camera bar ends at 40 + 62 = 102, the rail keeps 6 dp of air under it and 6 dp at the bottom
-        val rail = HudLayout.railMaxHeight(360.dp)
-        assertEquals(246f, rail.value, 0.01f)
-        assertTrue(360.dp - 6.dp - rail >= HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT + 6.dp)
-        // portrait with the Activate button up
-        assertEquals(194f, HudLayout.railMaxHeight(360.dp, HudLayout.ACTIVATE_CLEAR).value, 0.01f)
-        // a tiny screen leaves the rail one token high, never negative
-        assertEquals(40f, HudLayout.railMaxHeight(100.dp).value, 0.01f)
+    /** APP-80: the counter sits in the corner, above the prompt sheet, and in portrait above whatever spans the bottom. */
+    @Test fun forceCounterClearsWhatSpansTheBottom() {
+        assertEquals(6f, HudLayout.counterBottom(wide = true, prompt = null, bar = 70.dp, activate = true, confirm = true).value, 0.01f)
+        assertEquals(163f, HudLayout.counterBottom(wide = true, prompt = 151.dp, bar = null, activate = false, confirm = false).value, 0.01f)
+        assertEquals(128f, HudLayout.counterBottom(wide = false, prompt = null, bar = 122.dp, activate = false, confirm = false).value, 0.01f)
+        assertEquals(HudLayout.ACTIVATE_CLEAR, HudLayout.counterBottom(wide = false, prompt = null, bar = null, activate = true, confirm = false))
+        assertEquals(HudLayout.CONFIRM_CLEAR, HudLayout.counterBottom(wide = false, prompt = null, bar = null, activate = false, confirm = true))
+        assertEquals(6f, HudLayout.counterBottom(wide = false, prompt = null, bar = null, activate = false, confirm = false).value, 0.01f)
+    }
+
+    /** APP-80: the counts leave out models Out of Action; the badge letters and the side's faction. */
+    @Test fun forceCounterCountsAndBadges() {
+        fun m(id: Int, mine: Boolean, st: tc.engine.sim.Status) = tc.engine.play.ModelView(id, 'x', "m", mine, tc.engine.sim.Pos(0, 0), st, 0, 6, false, 0)
+        val v = tc.engine.play.ViewState.EMPTY.copy(models = listOf(m(1, true, tc.engine.sim.Status.ACTIVE), m(2, true, tc.engine.sim.Status.DOWN), m(3, true, tc.engine.sim.Status.OUT),
+            m(4, false, tc.engine.sim.Status.ACTIVE), m(5, false, tc.engine.sim.Status.OUT)))
+        assertEquals(2 to 1, forceCounts(v))
+        assertEquals("NA", factionInitials("New Antioch"))
+        assertEquals("HN", factionInitials("Heretic Naval Raiders"))
+        assertEquals("CO", factionInitials("Court"))
+        assertEquals("?", factionInitials(null))
+        assertEquals("Sultanate", sideFaction(listOf("Sultanate", "New Antioch", "Sultanate")))
+        assertEquals(null, sideFaction(emptyList()))
     }
 
     @Test fun cameraBarStaysPutBesideTheDrawerAndGoesUnderItInPortrait() {

@@ -226,6 +226,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
 
     val cam = remember { CameraCtl() }
+    // APP-80: the faction each side plays, for the force counter's badges (your side first)
+    val factions = remember(s) {
+        runCatching {
+            val mine = view.models.filter { it.mine }.map { it.id }.toSet()
+            val all = s.state.models.toList()
+            sideFaction(all.filter { it.id in mine }.map { it.def.faction }) to sideFaction(all.filter { it.id !in mine }.map { it.def.faction })
+        }.getOrDefault(null to null)
+    }
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
         pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; sinPick = emptyMap(); ghost = null; lifted = false
@@ -721,14 +729,15 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     modifier = Modifier.align(Alignment.BottomEnd).padding(start = 6.dp, end = 6.dp, bottom = HudLayout.CARD_BOTTOM).let { if (wide) it.width(260.dp) else it.fillMaxWidth() }.hudRect("hud-card", hudRects, density)
                         .onGloballyPositioned { c -> cardH = with(density) { c.size.height.toDp() } })
             }
-            // APP-76: while you pick a model, the ones you can activate, at the bottom right, growing upward; a tap previews one (as a tap on the map
-            // does), activating is the Activate button. In portrait a model sheet takes the bottom of the screen, so the rail waits.
-            val railShown = prompt is Prompt.PickModel && !drawer && (wide || sheetId == null)
+            // APP-80: no list of models to activate (a tap on the map previews one); the bottom right holds the two forces instead: each side's
+            // badge and how many of its models are not Out of Action. In portrait a model sheet takes the bottom of the screen, so the counter waits.
             val activateShown = prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }
-            if (railShown) {
-                val clear = if (!wide && activateShown) HudLayout.ACTIVATE_CLEAR else 6.dp
-                HudRosterRail(view, (prompt as Prompt.PickModel).candidates.map { it.id }.toSet(), previewId, onTap = { id -> previewId = id }, onLong = { id -> sheetId = id },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = clear).heightIn(max = HudLayout.railMaxHeight(screenH, clear)).hudRect("hud-rail", hudRects, density))
+            val barShown = prompt is Prompt.PickAction && !drawer && pendingMove == null && pointAim == null && armedOpt == null
+            val counterShown = !drawer && (wide || sheetId == null)
+            if (counterShown) {
+                val bottom = HudLayout.counterBottom(wide, promptH.takeIf { promptShown }, barRoom.dp.takeIf { barShown }, activateShown,
+                    confirm = prompt is Prompt.PickAction && !acting && (pendingMove != null || pointAim != null || pointActs.isNotEmpty()))
+                HudForceCounter(view, factions.first, factions.second, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = bottom).hudRect("hud-count", hudRects, density))
             }
             if (prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }) {
                 val cand = prompt.candidates.first { it.id == previewId }
@@ -743,7 +752,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onMore = { tab = 0; drawer = true }, onEnd = { if (s.prompt === prompt) s.endActivation() },
                 onInfo = { sheetId = prompt.active.id },
                 wrap = !wide, onSwitch = { a -> if (s.prompt === prompt) s.act(a) },
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp, end = if (wide) 120.dp else 6.dp).hudRect("hud-actionbar", hudRects, density))
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp, end = if (wide) HudLayout.COUNTER_WIDTH + 12.dp else 6.dp).hudRect("hud-actionbar", hudRects, density))
             // APP-28 H4: the prompt sheet: the game panel's own list and button for this choice, with the map live above it
             if (promptShown) {
                 val stale = { s.prompt !== prompt }
@@ -755,7 +764,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             // APP-53: a model's sheet, at the right edge under the camera bar (left of the rail when it shows) in landscape, a bottom sheet in portrait
             sheetId?.let { id ->
                 val sheetTop = HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT + 6.dp
-                val sheetMod = if (wide) Modifier.align(Alignment.TopEnd).padding(end = if (railShown) HudLayout.RAIL_WIDTH + 4.dp else 6.dp, top = sheetTop, bottom = 6.dp).width(HudLayout.SHEET_WIDTH).heightIn(max = screenH - sheetTop - 6.dp)
+                val sheetMod = if (wide) Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = sheetTop, bottom = 6.dp).width(HudLayout.SHEET_WIDTH).heightIn(max = screenH - sheetTop - 6.dp)
                     else Modifier.align(Alignment.BottomCenter).padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = screenH * HudLayout.SHEET_PORTRAIT)
                 ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density), onAllRolls = { historyModel = id; historyOpen = true })
             }
@@ -771,14 +780,13 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = camX, top = camY).hudRect("hud-camera", hudRects, density),
             )
             // APP-49: the newest roll as a compact strip, placed where neither the models taking part nor the other HUD pieces are
-            val barShown = bar && armedOpt == null
             HudRolls(view, screenW, screenH, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, moved = hudRects.messages,
                 messages = { listOfNotNull(hudRects.rects["hud-calc"], hudRects.rects["hud-caption"]?.takeIf { captionText != null }).filterNot { it.isEmpty } }, place = { e, h ->
                 val w = screenW.value.toDouble(); val hh = screenH.value.toDouble()
                 val pts = focusCtl.project?.invoke(listOfNotNull(e.actorId, e.targetId).distinct()).orEmpty()
                     .map { (x, y) -> with(density) { x.toDp().value.toDouble() to y.toDp().value.toDouble() } }
                 val r = hudRects.rects
-                val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-rail"]?.takeIf { railShown }, r["hud-card"]?.takeIf { cardShown }, r["hud-sheet"]?.takeIf { sheetId != null },
+                val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-count"]?.takeIf { counterShown }, r["hud-card"]?.takeIf { cardShown }, r["hud-sheet"]?.takeIf { sheetId != null },
                     r["hud-caption"]?.takeIf { captionText != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-activate"]?.takeIf { activateShown }, r["hud-prompt"]?.takeIf { promptShown })
                 val calcBottom = r["hud-calc"]?.takeIf { !it.isEmpty }?.bottom ?: 0.0
                 tc.engine.play.HudPlacement.rollAnchor(w, hh, HudLayout.STRIP_WIDTH.value.toDouble(), h, tc.engine.play.ScreenRect.around(pts, HudLayout.FOCUS_PAD), reserved,

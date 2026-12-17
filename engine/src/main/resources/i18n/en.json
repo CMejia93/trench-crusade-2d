@@ -1661,6 +1661,7 @@
  "ui.hud.switch": "Switch",
  "ui.hud.turnActivation": "Turn {turn} · Activation",
  "ui.hud.turnReaction": "Turn {turn} · reaction",
+ "ui.hud.vs": "vs",
  "ui.info.actEnds": "ACTIVATION ENDS · TURN {turn}",
  "ui.info.how": "How is this calculated?",
  "ui.info.how.title": "How it is calculated",

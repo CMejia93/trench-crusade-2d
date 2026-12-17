@@ -10,10 +10,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * APP-48 (docs/plans/2026-12-13-app-48-hud-camera-controls.md): where the tactical HUD puts its pieces, so the camera controls, the roster rail
- * and the target card never meet. The ☰ / turn row sits at the top left (6 dp in, 28 dp high); the camera bar at the top right, under
- * that row's height (APP-77); the bottom right holds the roster rail while you pick a model (APP-76) or, when an attack is armed, the target
- * card ([CARD_BOTTOM] up from the bottom).
+ * APP-48 (docs/plans/2026-12-13-app-48-hud-camera-controls.md): where the tactical HUD puts its pieces, so the camera controls, the force
+ * counter and the target card never meet. The ☰ / turn row sits at the top left (6 dp in, 28 dp high); the camera bar at the top right, under
+ * that row's height (APP-77); the bottom right holds the force counter (APP-80) and, when an attack is armed, the target card above it
+ * ([CARD_BOTTOM] up from the bottom).
  */
 internal object HudLayout {
     /** Top of the camera bar: under the ☰ row (6 dp padding + 28 dp buttons + 6 dp gap). */
@@ -24,10 +24,14 @@ internal object HudLayout {
     val CAMERA_HEIGHT: Dp = 62.dp
     /** Under the ☰ row: where the roll strip's top spots start. */
     val TOP_CLEAR: Dp = 46.dp
-    /** APP-76: the room the rail leaves at the bottom in portrait while the Activate button shows. */
+    /** APP-76: the room the Activate button takes at the bottom in portrait: the force counter (APP-80) sits above it. */
     val ACTIVATE_CLEAR: Dp = 58.dp
-    /** Room the roster rail takes from the right edge (30 dp tokens with their ring and padding, plus its 6 dp margin), with a little air. */
+    /** In portrait the calculation bars start this far from the left edge (the room the old roster rail kept, APP-48). */
     val RAIL_WIDTH: Dp = 56.dp
+    /** APP-80: the force counter's widest size at the bottom right (two 26 dp badges, two counts and "vs"); the action bar ends left of it in landscape. */
+    val COUNTER_WIDTH: Dp = 150.dp
+    /** APP-80: the room a move or aim waiting for ✔ (its row at the bottom) takes in portrait. */
+    val CONFIRM_CLEAR: Dp = 64.dp
     /** APP-53: the model sheet's width in landscape, and the share of the screen height its bottom sheet may take in portrait. */
     val SHEET_WIDTH: Dp = 300.dp
     const val SHEET_PORTRAIT = 0.55f
@@ -41,7 +45,7 @@ internal object HudLayout {
     const val DRAWER_PORTRAIT = 0.55f
     /**
      * APP-49: the bands the HUD covers, kept out of the camera's framing: the top (☰ row, camera bar, calculation bars) and the bottom
-     * (action bar), in dp. The roster rail only takes a corner (APP-76), so no side band.
+     * (action bar), in dp. The force counter only takes a corner (APP-80), so no side band.
      */
     const val INSET_TOP = 110.0
     const val INSET_BOTTOM = 70.0
@@ -58,8 +62,18 @@ internal object HudLayout {
     /** Room kept round the acting models' points on screen (a standee or token is about this wide), dp. */
     const val FOCUS_PAD = 24.0
 
-    /** The roster rail's tallest size (APP-76): it grows up from [clear] above the bottom edge to 6 dp under the camera bar. Never less than one token. */
-    fun railMaxHeight(screenHeight: Dp, clear: Dp = 6.dp): Dp = (screenHeight - CAMERA_TOP - CAMERA_HEIGHT - 6.dp - clear).coerceAtLeast(40.dp)
+    /**
+     * APP-80: the force counter's distance from the bottom edge: above the prompt sheet ([prompt], its height) when it shows, and in portrait
+     * above whatever spans the bottom (the wrapped action bar, [bar] its room; the Activate button; a move or aim waiting for ✔); 6 dp otherwise.
+     */
+    fun counterBottom(wide: Boolean, prompt: Dp?, bar: Dp?, activate: Boolean, confirm: Boolean): Dp = when {
+        prompt != null -> prompt + 12.dp
+        wide -> 6.dp
+        bar != null -> bar + 6.dp
+        activate -> ACTIVATE_CLEAR
+        confirm -> CONFIRM_CLEAR
+        else -> 6.dp
+    }
 
     /** The camera bar's offset from the top right corner (APP-77): under the ☰ row's height, or under the open drawer in portrait. */
     fun cameraOffset(drawer: Boolean, wide: Boolean, screenHeight: Dp): Pair<Dp, Dp> =
