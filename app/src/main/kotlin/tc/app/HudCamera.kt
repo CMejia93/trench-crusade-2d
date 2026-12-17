@@ -52,9 +52,9 @@ internal object HudLayout {
     const val PROMPT_PORTRAIT = 0.4f
     val PROMPT_FOOTER: Dp = 210.dp
     fun promptHeight(wide: Boolean, screenHeight: Dp): Dp = screenHeight * (if (wide) PROMPT_WIDE else PROMPT_PORTRAIT)
-    /** The roll strip's width, and the full roll card's when the strip is tapped (APP-49). */
-    val STRIP_WIDTH: Dp = 220.dp
-    val CARD_WIDTH: Dp = 260.dp
+    /** The roll strip's width as drawn (APP-94), and the full roll card's when the strip is tapped (APP-49): never narrower than the strip. */
+    val STRIP_WIDTH: Dp = 220.dp * ROLL_SCALE
+    val CARD_WIDTH: Dp = maxOf(260.dp, STRIP_WIDTH)
     /** Room kept round the acting models' points on screen (a standee or token is about this wide), dp. */
     const val FOCUS_PAD = 24.0
 

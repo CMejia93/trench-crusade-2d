@@ -147,6 +147,15 @@ internal fun InjuryScale(modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun RollStrip(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, modifier: Modifier = Modifier, clock: DiceClock? = null) {
+    // APP-94: the whole strip (dice, badges, text, spacing) is drawn [ROLL_SCALE] times as large, so the sizes below stay the plain ones
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * ROLL_SCALE, d.fontScale)) {
+        RollStripBody(e, view, modifier, clock)
+    }
+}
+
+@Composable
+private fun RollStripBody(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, modifier: Modifier, clock: DiceClock?) {
     val color = toneColor(e.tone)
     val shape = RoundedCornerShape(4.dp)
     // APP-51: while the dice roll the strip redraws each frame from the clock; the state lives here, nowhere else
@@ -284,7 +293,9 @@ internal suspend fun waitUntil(at: () -> Long) {
 internal const val STRIP_STEPS = 3
 internal const val STRIP_DICE = 6
 internal val STRIP_LINE = 22.dp
+/** APP-94: how much larger than its own sizes the roll strip is drawn; its width and height for the HUD's placement follow it. */
+internal const val ROLL_SCALE = 1.2f
 
-/** The strip's height in dp for [e], before it is measured (header, step lines, "+N more", padding). */
-internal fun rollStripHeight(e: tc.engine.sim.RollEvent): Double =
-    8.0 + 20.0 + minOf(e.steps.size, STRIP_STEPS) * (STRIP_LINE.value + 2.0) + (if (e.steps.size > STRIP_STEPS) 14.0 else 0.0) + 2.0
+/** The strip's height in dp for [e] as drawn, before it is measured (header, step lines, "+N more", padding). */
+internal fun rollStripHeight(e: tc.engine.sim.RollEvent): Double = ROLL_SCALE *
+    (8.0 + 20.0 + minOf(e.steps.size, STRIP_STEPS) * (STRIP_LINE.value + 2.0) + (if (e.steps.size > STRIP_STEPS) 14.0 else 0.0) + 2.0)
