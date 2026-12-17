@@ -1056,13 +1056,13 @@ internal fun BoardPane(
 }
 
 @Composable
-internal fun MapButton(label: String, active: Boolean = false, onClick: () -> Unit) {
+internal fun MapButton(label: String, active: Boolean = false, enabled: Boolean = true, scale: Float = 1f, onClick: () -> Unit) {
     val shape = RoundedCornerShape(4.dp)
     Box(
-        Modifier.height(28.dp).widthIn(min = 30.dp).clip(shape).background(P.iron.copy(alpha = 0.9f), shape)
-            .border(1.dp, if (active) P.brass else P.hair, shape).clickable(onClick = onClick),
+        Modifier.height(28.dp * scale).widthIn(min = 30.dp * scale).clip(shape).background(P.iron.copy(alpha = 0.9f), shape)
+            .border(1.dp, if (active) P.brass else P.hair, shape).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (active) P.brass else P.bone, fontWeight = FontWeight.Bold, fontSize = if (label.length > 1) 10.sp else 14.sp) }
+    ) { Text(label, color = if (!enabled) P.muted else if (active) P.brass else P.bone, fontWeight = FontWeight.Bold, fontSize = (if (label.length > 1) 10f else 14f).times(scale).sp) }
 }
 
 @Composable

@@ -715,6 +715,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             mapWithOverlays(Modifier.fillMaxSize())
             Row(Modifier.align(Alignment.TopStart).padding(6.dp).hudRect("hud-top", hudRects, density), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 MapButton(if (drawer) "✕" else "☰", active = drawer) { drawer = !drawer }
+                // APP-86: Undo beside the Menu, as the game panel's ↶ does it (the game rolls back one model action)
+                val canUndo = s.canUndo
+                MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) }
                 // APP-52: the 🎲 turn chip opens the roll history (a second tap closes it)
                 Text("\uD83C\uDFB2 T${view.turn}/${view.maxTurns}" + (if (view.usesVp) "  ·  ${Tr.t("ui.map.vp")} ${view.vpMine}–${view.vpTheirs}" else ""), color = if (historyOpen) P.brass else P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f))
@@ -749,7 +752,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             if (bar && armedOpt == null) HudActionBar(prompt as Prompt.PickAction, view, dashOn(prompt), { on ->
                     moveIntent = true; setDashMode(on)
                     cam.send("focus", (if (on) prompt.dashBudget else prompt.moveBudget).toFloat())
-                }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onMore = { tab = 0; drawer = true }, onEnd = { if (s.prompt === prompt) s.endActivation() },
+                }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onEnd = { if (s.prompt === prompt) s.endActivation() },
                 onInfo = { sheetId = prompt.active.id },
                 wrap = !wide, onSwitch = { a -> if (s.prompt === prompt) s.act(a) },
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp, end = if (wide) HudLayout.COUNTER_WIDTH + 12.dp else 6.dp).hudRect("hud-actionbar", hudRects, density))

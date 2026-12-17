@@ -33,7 +33,8 @@ import tc.engine.play.ViewState
 /**
  * APP-28 H3 (docs/plans/2026-12-12-contextual-unit-hud.md): in the tactical HUD, your Activation's choices as one bar at the bottom of the map
  * instead of the side panel: Move and Dash (today's mode pills), one button per kind of attack with how many there are (a tap opens the
- * game panel on that list, the same list as before), ☰ for everything else (Black Heart, Blessing set-aside, the log) and End.
+ * game panel on that list, the same list as before) and End; everything else (Black Heart, Blessing set-aside, the log) is behind the
+ * Menu at the top left (APP-86).
  * The map stays clear while you move.
  */
 internal object HudBridge {
@@ -45,7 +46,7 @@ internal object HudBridge {
 @Composable
 internal fun HudActionBar(
     p: Prompt.PickAction, view: ViewState, dashOn: Boolean, setDash: (Boolean) -> Unit,
-    onCat: (ActCat) -> Unit, onMore: () -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
+    onCat: (ActCat) -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
     /** APP-53: ⓘ opens the active model's sheet. */
     onInfo: (() -> Unit)? = null,
     /** APP-28 H6: portrait: the buttons wrap to a second row instead of scrolling off the side. */
@@ -76,7 +77,6 @@ internal fun HudActionBar(
         }
         p.switchTo?.let { sw -> if (onSwitch != null) btn("⇄ " + (view.pairId?.let { view.model(it) }?.name ?: Tr.t("ui.hud.switch")).take(14), P.gold, false, true) { onSwitch(sw) } }
         if (onInfo != null) btn("ⓘ", P.brass, false, true, onInfo)
-        btn("☰", P.brass, false, true, onMore)
         btn(Tr.t("ui.hud.end"), P.crimson, false, true, onEnd)
     }
     if (wrap) androidx.compose.foundation.layout.FlowRow(frame.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { buttons() }
