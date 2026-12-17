@@ -69,6 +69,8 @@ class HudLayoutTest {
         assertTrue("the force counter shows: $b", count != null)
         assertTrue("counter at the bottom right: $count in $width x $height", width - count!!.right < count.left && count.bottom > height / 2)
         assertEquals("no roster rail", 0, rule.onAllNodesWithTag("hud-rail", useUnmergedTree = true).fetchSemanticsNodes().size)
+        // APP-82: no Activate button; a model is activated from its marker on the map
+        assertTrue("no Activate button: $b", "hud-activate" !in b)
         val keys = b.keys.toList()
         for (i in keys.indices) for (j in i + 1 until keys.size) {
             val r1 = b.getValue(keys[i]); val r2 = b.getValue(keys[j])
@@ -92,12 +94,20 @@ class HudLayoutTest {
 
     /** APP-80: the counter sits in the corner, above the prompt sheet, and in portrait above whatever spans the bottom. */
     @Test fun forceCounterClearsWhatSpansTheBottom() {
-        assertEquals(6f, HudLayout.counterBottom(wide = true, prompt = null, bar = 70.dp, activate = true, confirm = true).value, 0.01f)
-        assertEquals(163f, HudLayout.counterBottom(wide = true, prompt = 151.dp, bar = null, activate = false, confirm = false).value, 0.01f)
-        assertEquals(128f, HudLayout.counterBottom(wide = false, prompt = null, bar = 122.dp, activate = false, confirm = false).value, 0.01f)
-        assertEquals(HudLayout.ACTIVATE_CLEAR, HudLayout.counterBottom(wide = false, prompt = null, bar = null, activate = true, confirm = false))
-        assertEquals(HudLayout.CONFIRM_CLEAR, HudLayout.counterBottom(wide = false, prompt = null, bar = null, activate = false, confirm = true))
-        assertEquals(6f, HudLayout.counterBottom(wide = false, prompt = null, bar = null, activate = false, confirm = false).value, 0.01f)
+        assertEquals(6f, HudLayout.counterBottom(wide = true, prompt = null, bar = 70.dp, confirm = true).value, 0.01f)
+        assertEquals(163f, HudLayout.counterBottom(wide = true, prompt = 151.dp, bar = null, confirm = false).value, 0.01f)
+        assertEquals(128f, HudLayout.counterBottom(wide = false, prompt = null, bar = 122.dp, confirm = false).value, 0.01f)
+        assertEquals(HudLayout.CONFIRM_CLEAR, HudLayout.counterBottom(wide = false, prompt = null, bar = null, confirm = true))
+        assertEquals(6f, HudLayout.counterBottom(wide = false, prompt = null, bar = null, confirm = false).value, 0.01f)
+    }
+
+    /** APP-82: the 2D marker hangs over the token, clear of its rim and of the effect icons just above it. */
+    @Test fun activationMarkerSitsAboveTheToken() {
+        val c = 40f; val r = c * 0.38f
+        val at = mark2d(100f, 200f, r, c)
+        assertEquals(100f, at.x, 0.01f)
+        assertTrue("above the rim: $at", at.y < 200f - r - c * 0.3f)
+        assertTrue("the ▶ marker is a finger-sized target", CONFIRM_DP >= 28f && CONFIRM_DP > MARK_DP)
     }
 
     /** APP-80: the counts leave out models Out of Action; the badge letters and the side's faction. */

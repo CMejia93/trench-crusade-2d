@@ -1719,7 +1719,6 @@
  "ui.library.share": "Share",
  "ui.library.unreadable": "Could not read: {list} (damaged, locked, or not a PDF).",
  "ui.library.yourFile": "Your file",
- "ui.map.activate": "Activate {model}",
  "ui.map.aim.at": "◎ {name} at a point",
  "ui.map.aim.caught.many": "{n} caught",
  "ui.map.aim.caught.one": "{n} caught",

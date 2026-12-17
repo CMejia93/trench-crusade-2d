@@ -1719,7 +1719,6 @@
  "ui.library.share": "Compartir",
  "ui.library.unreadable": "No se pudo leer: {list} (dañado, bloqueado o no es un PDF).",
  "ui.library.yourFile": "Tu archivo",
- "ui.map.activate": "Activar {model}",
  "ui.map.aim.at": "◎ {name} a un punto",
  "ui.map.aim.caught.many": "{n} alcanzados",
  "ui.map.aim.caught.one": "{n} alcanzado",

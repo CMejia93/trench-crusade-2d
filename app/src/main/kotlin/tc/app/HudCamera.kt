@@ -24,8 +24,6 @@ internal object HudLayout {
     val CAMERA_HEIGHT: Dp = 62.dp
     /** Under the ☰ row: where the roll strip's top spots start. */
     val TOP_CLEAR: Dp = 46.dp
-    /** APP-76: the room the Activate button takes at the bottom in portrait: the force counter (APP-80) sits above it. */
-    val ACTIVATE_CLEAR: Dp = 58.dp
     /** In portrait the calculation bars start this far from the left edge (the room the old roster rail kept, APP-48). */
     val RAIL_WIDTH: Dp = 56.dp
     /** APP-80: the force counter's widest size at the bottom right (two 26 dp badges, two counts and "vs"); the action bar ends left of it in landscape. */
@@ -64,13 +62,12 @@ internal object HudLayout {
 
     /**
      * APP-80: the force counter's distance from the bottom edge: above the prompt sheet ([prompt], its height) when it shows, and in portrait
-     * above whatever spans the bottom (the wrapped action bar, [bar] its room; the Activate button; a move or aim waiting for ✔); 6 dp otherwise.
+     * above whatever spans the bottom (the wrapped action bar, [bar] its room; a move or aim waiting for ✔); 6 dp otherwise.
      */
-    fun counterBottom(wide: Boolean, prompt: Dp?, bar: Dp?, activate: Boolean, confirm: Boolean): Dp = when {
+    fun counterBottom(wide: Boolean, prompt: Dp?, bar: Dp?, confirm: Boolean): Dp = when {
         prompt != null -> prompt + 12.dp
         wide -> 6.dp
         bar != null -> bar + 6.dp
-        activate -> ACTIVATE_CLEAR
         confirm -> CONFIRM_CLEAR
         else -> 6.dp
     }

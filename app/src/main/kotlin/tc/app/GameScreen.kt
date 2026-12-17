@@ -373,7 +373,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 }
             }
             is Prompt.PickModel -> {
-                // A tap previews a unit (its reach and targets); the Activate button on its card activates it.
+                // A tap previews a unit (its reach and targets) and puts the ▶ marker over it; a tap on that marker or on the unit again activates it (APP-82).
                 val m = tapped(v.models.filter { mv -> cur.candidates.any { it.id == mv.id } }, p, id)?.let { mv -> cur.candidates.first { it.id == mv.id } }
                 val pv = preview
                 // APP-76: a tap on an enemy, or on a model of yours that cannot activate, opens its sheet
@@ -386,7 +386,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         if (mover != null) { queued = if (p in pv.moveCells) Action.Move(p) else Action.Dash(p); s.chooseModel(mover) }
                     }
                     m == null -> if (previewId != null) previewId = null else tapNote = Tr.t("ui.map.note.noUnit")
-                    previewId == m.id -> {}   // activation is the card's Activate button, never a second tap
+                    previewId == m.id -> s.chooseModel(m)   // APP-82: a second tap on the previewed unit activates it, as its ▶ marker does
                     else -> previewId = m.id
                 }
             }
@@ -463,6 +463,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             }
             else -> {}
         }
+    }
+
+    // APP-82: while you pick a model, a marker over each one that can activate and the ▶ marker over the one previewed (a tap on it activates)
+    val marks: ActivateMarks? = (prompt as? Prompt.PickModel)?.takeIf { !acting }?.let { pm ->
+        ActivateMarks(pm.candidates.map { it.id }.toSet(), previewId?.takeIf { id -> pm.candidates.any { it.id == id } }, onConfirm = {
+            if (s.pausing) skipPause()
+            else if (!landDice()) (s.prompt as? Prompt.PickModel)?.let { cur -> cur.candidates.firstOrNull { it.id == previewId }?.let { s.chooseModel(it) } }
+        })
     }
 
     val overlays0: Map<Pos, Overlay> = when (prompt) {
@@ -544,12 +552,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 caption = captionText, captionModifier = captionRect,
                 eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = pointAim?.range,
                 flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops)
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, marks = marks)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id -> tap(p, id) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, captionText, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, focus = focusCtl, onLong = longPress, onCaption = captionTap, captionModifier = captionRect,
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops,
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, marks = marks,
             )
         }
         val tools: @Composable () -> Unit = {
@@ -731,20 +739,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             }
             // APP-80: no list of models to activate (a tap on the map previews one); the bottom right holds the two forces instead: each side's
             // badge and how many of its models are not Out of Action. In portrait a model sheet takes the bottom of the screen, so the counter waits.
-            val activateShown = prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }
             val barShown = prompt is Prompt.PickAction && !drawer && pendingMove == null && pointAim == null && armedOpt == null
             val counterShown = !drawer && (wide || sheetId == null)
             if (counterShown) {
-                val bottom = HudLayout.counterBottom(wide, promptH.takeIf { promptShown }, barRoom.dp.takeIf { barShown }, activateShown,
+                val bottom = HudLayout.counterBottom(wide, promptH.takeIf { promptShown }, barRoom.dp.takeIf { barShown },
                     confirm = prompt is Prompt.PickAction && !acting && (pendingMove != null || pointAim != null || pointActs.isNotEmpty()))
                 HudForceCounter(view, factions.first, factions.second, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = bottom).hudRect("hud-count", hudRects, density))
-            }
-            if (prompt is Prompt.PickModel && !drawer && previewId != null && prompt.candidates.any { it.id == previewId }) {
-                val cand = prompt.candidates.first { it.id == previewId }
-                Row(Modifier.align(Alignment.BottomStart).padding(6.dp).hudRect("hud-activate", hudRects, density), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TacticalButton("▶ " + Tr.t("ui.map.activate", "model" to (view.models.firstOrNull { it.id == cand.id }?.name ?: "")), { if (s.prompt === prompt) s.chooseModel(cand) }, Modifier.width(220.dp))
-                    TacticalButton("☰", { tab = 0; drawer = true }, Modifier.width(48.dp), filled = false)
-                }
             }
             if (bar && armedOpt == null) HudActionBar(prompt as Prompt.PickAction, view, dashOn(prompt), { on ->
                     moveIntent = true; setDashMode(on)
@@ -787,7 +787,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     .map { (x, y) -> with(density) { x.toDp().value.toDouble() to y.toDp().value.toDouble() } }
                 val r = hudRects.rects
                 val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-count"]?.takeIf { counterShown }, r["hud-card"]?.takeIf { cardShown }, r["hud-sheet"]?.takeIf { sheetId != null },
-                    r["hud-caption"]?.takeIf { captionText != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-activate"]?.takeIf { activateShown }, r["hud-prompt"]?.takeIf { promptShown })
+                    r["hud-caption"]?.takeIf { captionText != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-prompt"]?.takeIf { promptShown })
                 val calcBottom = r["hud-calc"]?.takeIf { !it.isEmpty }?.bottom ?: 0.0
                 tc.engine.play.HudPlacement.rollAnchor(w, hh, HudLayout.STRIP_WIDTH.value.toDouble(), h, tc.engine.play.ScreenRect.around(pts, HudLayout.FOCUS_PAD), reserved,
                     topY = maxOf(HudLayout.TOP_CLEAR.value.toDouble(), calcBottom + 6), bottomY = hh - (if (promptShown) promptH.value + 12.0 else if (barShown) barRoom else 6.0))
