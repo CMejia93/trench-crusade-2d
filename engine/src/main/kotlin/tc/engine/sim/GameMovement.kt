@@ -121,7 +121,14 @@ private fun GameState.illusions(pm: ModelState, to: Pos) = calfBearers.isNotEmpt
  * Movement spent entering `to`, in hundredths of an inch (Rulebook p.17: moves are measured in inches, in any direction): 1" across a cell side, 1.41" across
  * a corner; difficult ground costs double (also swamp water, which is Dangerous too), a climb costs its height.
  */
-fun GameState.stepCost(from: Pos, to: Pos): Int {
+fun GameState.stepCost(from: Pos, to: Pos): Int = maxOf(levelCost(from, to), heightCost(from, to))
+
+/** The part of [stepCost] that is height: what a climb, or a ladder either way (MOVE-5), has to clear whatever its length (Rulebook p.19); 0 for any other step. */
+private fun GameState.heightCost(from: Pos, to: Pos): Int =
+    if (climbs(from, to) || board.ladderBetween(from, to)) Math.abs(board.heightAt(to) - board.heightAt(from)) * Geometry.UNIT else 0
+
+/** The part of [stepCost] that is length over the ground. */
+private fun GameState.levelCost(from: Pos, to: Pos): Int {
     val len = if (from.x != to.x && from.y != to.y) DIAGONAL else Geometry.UNIT
     val t = board.at(to)
     val pm = pathMover
@@ -130,9 +137,7 @@ fun GameState.stepCost(from: Pos, to: Pos): Int {
     if (pm != null && (t == Terrain.OPEN || t == Terrain.DANGEROUS) && base == 1 && saintsWith("daemonium-meridianum").any { it.side != pm.side && withinAt(it, it.pos, pm, to, 6) }) base = 2
     // Part a Path (Gluttony, p.35): a piece the Ostentatious Ornamentation touches is Difficult for enemies and Open for friends of the bearer.
     if (pm != null) for ((bearer, cells) in partedPaths()) if (to in cells) base = if (bearer.side != pm.side) 2 else 1
-    val up = board.heightAt(to) - board.heightAt(from)
-    // MOVE-5: a ladder is Open terrain but still as tall as the face: going up or down it costs its height, as a climb does
-    return if (climbs(from, to) || board.ladderBetween(from, to)) maxOf(base * len, Math.abs(up) * Geometry.UNIT) else base * len
+    return base * len
 }
 /** Length of a diagonal step between cell centres, in hundredths of an inch (the square root of 2). */
 const val DIAGONAL = 141
@@ -371,8 +376,12 @@ fun GameState.reachAt(m: ModelState, p: Pt, allowance: Int, plan: Plan?): Int? {
         if (cheb(prev, c) > 1 || isFlying(m)) plan.len     // a jump or a flight lands in the cell; the spot inside it does not change the distance
         else {
             if (!map.lineClear(Pt.centreOf(prev), p)) return null
-            val step = plan.len - before; val geo = Pt.centreOf(prev).distTo(Pt.centreOf(c))
-            before + Math.round(step * Pt.centreOf(prev).distTo(p) / geo).toInt()
+            // MOVE-11: a nearer spot shortens the ground covered, never the surface climbed (Rulebook p.19)
+            val height = heightCost(prev, c)
+            pathMover = m
+            val step = if (height > 0) levelCost(prev, c) else plan.len - before
+            val geo = Pt.centreOf(prev).distTo(Pt.centreOf(c))
+            before + maxOf(height, Math.round(step * Pt.centreOf(prev).distTo(p) / geo).toInt())
         }
     }
     return len.takeIf { it <= allowance }

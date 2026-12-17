@@ -1,8 +1,11 @@
 package tc.engine.play
 
 import tc.engine.data.GameData
+import tc.engine.sim.Pos
 import tc.engine.sim.Scenario
 import tc.engine.sim.Warband
+import tc.engine.sim.climbs
+import tc.engine.sim.movePlanH
 import tc.engine.sim.reachAt
 import tc.engine.sim.moveBudgetH
 import java.util.concurrent.CountDownLatch
@@ -60,6 +63,48 @@ class DragSessionTest {
         s.start()
         assertTrue(done.await(30, TimeUnit.SECONDS))
         s.stop()
+    }
+
+    /** MOVE-11, Rulebook p.19: "enough movement to clear the entire surface"; the drag's ruler never reads less than the height of the wall the route climbs. */
+    @Test fun `p19 the ruler of a dragged climb reads at least its height`() {
+        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 7L, 0, manualDeploy = false).noPause()
+        val done = CountDownLatch(1)
+        var measured = 0; val short = ArrayList<String>()
+        s.listener = { p ->
+            when (p) {
+                is Prompt.PickModel -> s.chooseModel(p.candidates.first())
+                is Prompt.PickAction -> {
+                    val g = s.state; val m = p.active; val b = g.board
+                    if (done.count > 0) for (i in 0 until b.width * b.height) {
+                        val from = Pos(i % b.width, i / b.width)
+                        for (to in b.neighbors(from)) {
+                            val up = b.heightAt(to) - b.heightAt(from)
+                            if (up !in 2..6 || !g.climbs(from, to)) continue
+                            val home = m.pos
+                            m.pos = from
+                            val plan = g.movePlanH(m, to, budget = g.moveBudgetH())
+                            if (plan != null && plan.cells == listOf(to)) for (q in b.clearanceFor(g.baseMm(m)).spots(to)) {
+                                val sn = s.dragTo(q.x / 100f, q.y / 100f, setOf(to)) ?: continue
+                                if (sn.to != to) continue
+                                measured++
+                                if (sn.inches < up) short += "$from to $to, $up\" up: ${sn.inches}"
+                            }
+                            m.pos = home
+                        }
+                    }
+                    done.countDown()
+                    s.endActivation()
+                }
+                is Prompt.SpendOnTest -> s.spendOnTest(0)
+                is Prompt.SpendOnAttack -> s.spendOnAttack(0)
+                else -> {}
+            }
+        }
+        s.start()
+        assertTrue(done.await(30, TimeUnit.SECONDS))
+        s.stop()
+        assertTrue(measured > 0, "the map has something to climb")
+        assertEquals(emptyList(), short)
     }
 
     @Test fun `the ruler reads like a tape measure`() {
