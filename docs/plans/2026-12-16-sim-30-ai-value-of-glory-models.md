@@ -30,6 +30,9 @@ Written by the Team account at Christian's request, before any work on the item:
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-16T17:25:21-05:00 | 2026-12-16T18:58:00-05:00 | 1h 33m | none (code not committed) | gate reached: 10 of 32 lists lose more than 3 of 40; waits for Christian. Mostly games |
+| 2 | 2026-12-16T19:14:25-05:00 | 2026-12-16T21:12:30-05:00 | 1h 58m | c8c443d | done with 10 ducats per Glory Point (Christian); 1834 tests with the slow classes, 0 failed. Mostly games |
+
+Started 2026-12-16T17:25:21-05:00 · Resolved 2026-12-16T21:12:30-05:00 · Elapsed 3h 47m · Active 3h 31m (mostly games).
 
 ### Session 1: what was written and measured
 **Code (kept locally on the PC as a git stash named "SIM-30", not on main).** `GLORY_DUCATS` = 30 and `aiWorth` in `Ai.kt`, used for every AI weighing there and in `gearWorth`. Outside `Ai.kt`, the AI choices switched: `Deployment` (threat and INFILTRATOR pick), `GameAttacks` (stray shot, `scatterLanding`, `autoSacrifice`, `autoMeatShield`, the cheapest Wretched or guard), `GameFactions` (`aiWheelVictim`, `autoUnsummon`, the Altar's victim), `GameSpecials` (Infection taken from, Rend the World order). Not switched: scores and VP, `ducatValue`, `burning-shame`, the Conspicuous Consumption and Forbidden Pleasures picks in `GameTurns`. Added to the plan: `Rosters.modelGlory` and `GameState.warbandGlory`, because a variant may price a model in ducats instead of Glory (the Greed Warlock, 100 ducats) and it was counted twice. `GloryWorthTest` passes; the full suites were not run.
@@ -86,3 +89,55 @@ Written by the Team account at Christian's request, before any work on the item:
 | **total of 960** | 631 | 585 | 580 | 609 | 611 |
 
 **Reading.** Most of the loss comes from the list's own AI using the new value (new/old); the opponent's use costs less. Almost every game ends at the Turn limit on the ducat count, where a model paid in Glory counts 0, so a likely reason is that the AI protects and hunts models the score ignores; that reason was not tested on its own. At 10 per Glory the fall is 20 of 960, within the noise (about 21). The lists were picked because they moved, so they overstate the effect.
+
+### Session 2: 10 ducats per Glory Point
+**Christian, 2026-12-16:** "finish SIM-30 with 10 ducats per Glory Point". 120 games per list, seed 11, wins; the limit of 3 in 40 is 9 in 120.
+
+| List | Before | 10 per Glory | Wins |
+|---|---|---|---|
+| court-800-horde-sin-fed-host | 88 | 80 | -8 |
+| court-900-elite-sinful | 69 | 61 | -8 |
+| court-900-horde-sin-fed-host | 77 | 66 | -11 |
+| court-envy-800-horde-covetous-host | 96 | 95 | -1 |
+| court-envy-900-horde-covetous-host | 80 | 72 | -8 |
+| court-gluttony-800-horde-starving-host | 82 | 72 | -10 |
+| court-greed-700-horde-audited-host | 63 | 63 | +0 |
+| court-greed-800-horde-audited-host | 76 | 90 | +14 |
+| court-greed-900-elite-gilded | 78 | 70 | -8 |
+| court-greed-900-horde-audited-host | 79 | 72 | -7 |
+| court-lust-800-horde-pleasure-host | 92 | 86 | -6 |
+| court-pride-800-elite-exalted | 99 | 100 | +1 |
+| court-sloth-900-horde-languid-host | 71 | 64 | -7 |
+| court-wrath-900-horde-fire-swarm | 70 | 63 | -7 |
+| grail-900-elite-plague-knights | 78 | 81 | +3 |
+| grail-900-horde-thrall-swarm | 53 | 62 | +9 |
+| hl-900-elite-elite | 89 | 86 | -3 |
+| hl-900-horde-horde | 59 | 45 | -14 |
+| na-900-elite-antioch-veterans | 48 | 51 | +3 |
+| na-papal-900-horde-crusade | 82 | 75 | -7 |
+| naval-900-elite-boarding-party | 20 | 28 | +8 |
+| naval-900-horde-crew | 75 | 82 | +7 |
+| naval-choir-800-elite-of-the-deep | 9 | 13 | +4 |
+| naval-choir-800-horde-congregation | 55 | 45 | -10 |
+| procession-900-elite-penitents | 58 | 62 | +4 |
+| procession-900-horde-leper-host | 29 | 35 | +6 |
+| sultanate-900-elite-janissary-guard | 67 | 63 | -4 |
+| sultanate-900-horde-azeb-levy | 45 | 59 | +14 |
+| tp-900-elite-zealots | 55 | 61 | +6 |
+| tp-900-horde-throng | 56 | 44 | -12 |
+| tp-cavalcade-700-elite-anointed | 21 | 21 | +0 |
+| tp-cavalcade-700-horde-blood-procession | 35 | 35 | +0 |
+| **total of 3840** | 2054 | 2002 | -52 |
+
+Five lists lose more than 9 (court-900-horde-sin-fed-host, court-gluttony-800-horde-starving-host, hl-900-horde-horde, naval-choir-800-horde-congregation, tp-900-horde-throng). Luck alone would put about three of 32 over that line, and the total is within the noise (about 43). Christian saw these numbers for 27 of the lists before it was committed.
+
+## Outcome (2026-12-16)
+**Intent.** The AI counted a model or item paid in Glory as worth nothing, so it neither protected a Goetic Warlock nor saw a gain in attacking one.
+
+**Applied solution** (c8c443d). `GameState.aiWorth` = ducats + 10 per Glory Point, used wherever the AI weighs a model (the places are listed under Session 1) and in `gearWorth`. Scores and rules that name ducats are unchanged. A Goetic Warlock is worth 40 to the AI. `GloryWorthTest` covers it.
+
+**Differences from the plan.** 10 ducats, not 30: at 30, 10 of 32 lists broke the limit. Glory is counted at the warband's own prices (`Rosters.modelGlory`, `GameState.warbandGlory`), or the Greed Warlock, paid in ducats, would count twice. The AI picks outside `Ai.kt` were switched too.
+
+**Cost.** 2002 wins against 2054 of 3840, about 1.4% fewer.
+
+**Left out.** The ducat count at the Turn limit ignores Glory, so late in the game the AI still weighs models that do not score: SIM-35 (finding). No phone test.

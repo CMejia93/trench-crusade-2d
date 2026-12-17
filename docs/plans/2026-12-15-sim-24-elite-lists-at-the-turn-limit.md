@@ -25,6 +25,9 @@ Written against commit 3de5fee by the Team account, when SIM-30 (backlog) was pl
 
 **What changes.** SIM-30 gives the AI one worth per model, `GameState.aiWorth(m)` = ducats + 30 per Glory Point (Christian, 2026-12-16). Step 3's risk term weighs "the model's cost" with `aiWorth`, not `cost`, so a model paid in Glory (the Goetic Warlock) or carrying Glory items is held back by its real worth. Step 1's measurements are taken after SIM-30 and SIM-31 (both placed above this item), so the baseline already has both AI fixes. Nothing else changes; the gate after step 2 stays.
 
+## Amendment (2026-12-16, SIM-30 done)
+Written by the SIM-30 thread. `aiWorth` counts 10 ducats per Glory Point, not 30 (Christian, 2026-12-16, after measuring both). See also SIM-35 (finding).
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
