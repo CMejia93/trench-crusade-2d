@@ -15,6 +15,7 @@ Repo on the user's PC: `C:\Users\Crist\OneDrive\Documentos\trench-crusade-sim`. 
 ## Who does what (Christian, 2026-12-14; confirmed 2026-12-16)
 - **The Team account** owns planning and project management: it creates plans, adds, ranks and reorders 03 items, turns 06 findings into plans, clears `[BLOCKER]` and `Affects:` findings, and reviews and removes ⛓ locks and 🔒 waits. It never writes or runs code. Its rules: 00.
 - **The code account** runs the plans in 03, may amend a plan already in 03, adds tagged locks and waits, and closes items out (Execution log, Outcome, 08). It never creates plans or adds or reorders 03 items. Its rules: 05.
+- **Backup code project** (Christian, 2026-12-17): a second Claude project in the Team account, used only when Christian says the code account cannot run. In it the Team account acts as the code account: it follows 05 (cloud-only threads, since Remote Control is off in the Team organization), never 00, and never plans. Only one code thread works at a time, in either project. The planning project still never writes or runs code.
 - **00, 01, 04 and 05 are changed by the Team account**, when Christian asks or agrees. The code account puts proposed wording in its final report (or a DOCS finding in 06) instead of editing them.
 
 ## Keeping token use down (applies to every conversation)
