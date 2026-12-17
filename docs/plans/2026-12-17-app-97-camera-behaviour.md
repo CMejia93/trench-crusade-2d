@@ -30,6 +30,9 @@ Engine: `CameraFocusTest` (each prompt kind gives its model); `FocusSetTest` (th
 
 Commits: one per ID.
 
+## Amendment (2026-12-17, APP-99)
+Christian confirmed the reading (2026-12-17): "long range" for following the shot is a target more than 12" away.
+
 ## Execution log (APP-97)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

@@ -26,6 +26,9 @@ Written against commit 3fbf1b8 (2026-12-17, Team account). No code changed.
 
 Commits: one per ID.
 
+## Amendment (2026-12-17, APP-85)
+Christian confirmed the readings (2026-12-17): the Move button goes (move cells by default, Dash a toggle). The other readings of this plan stand as written.
+
 ## Execution log (APP-85)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

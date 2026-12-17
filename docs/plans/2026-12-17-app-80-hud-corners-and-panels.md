@@ -35,6 +35,9 @@ Written against commit 3fbf1b8 (2026-12-17, Team account). No code changed.
 
 Commits: one per ID (`APP: APP-80 force counter at the bottom right`, …), or shared where two change the same lines (say so in the Outcome).
 
+## Amendment (2026-12-17, APP-83)
+Christian confirmed (2026-12-17): the 30% side panel is for landscape; portrait keeps today's bottom model sheet.
+
 ## Execution log (APP-80)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

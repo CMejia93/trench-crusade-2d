@@ -27,6 +27,9 @@ Written against commit 3fbf1b8 (2026-12-17, Team account). No code changed.
 
 Commit: `MOVE: MOVE-13 climbs need room for the base, climbing over thin pieces (Rulebook p.15, p.19)`.
 
+## Amendment (2026-12-17, MOVE-13)
+Christian corrected the reading (2026-12-17): climbing over a thin piece costs the height up plus the thickness; **the height down is never counted**. Step 3's cost is height up + thickness; still one Risky Success Roll, no Fall on the way down, and the move must reach a legal surface beyond. The reading in the plan's header no longer holds where it adds the height down.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

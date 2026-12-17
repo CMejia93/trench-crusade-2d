@@ -26,6 +26,18 @@ Base sizes in `models.json` (from the books): Hell Knight 40mm, Praetor 50mm, De
 
 Commit: `RULES: RULES-14 model height from base size`.
 
+## Amendment (2026-12-17, RULES-14: gate cleared)
+Christian decided (2026-12-17): heights come from `docs/model-heights-v1.1.md` (his reference, committed by him): one `recommended_mm` per unit for all 86 unit profiles, a table of size-changing upgrades (Zealot Strength, Machine Armour, Tank Palanquin, Craven Vassalage, the Takwin Homunculus formulas, Wings adding to the current height) and the excluded non-units (Salvage Golem, deployable terrain markers). This is option B with every model given a height, so options A and C and the step-1 change of `bodyHeight`'s base rule no longer hold; the base rule stays only as the fallback for a model the file does not list. The file's ratios (Hell Knight 49mm, Praetor 72mm, Desecrated Saint 82mm, about 1 : 1.5 : 1.7) replace the 1 : 2 : 3 sanity check: the file wins. Size: 3-5 h.
+
+Steps, replacing the plan's steps:
+1. A script (outside the build, `tools/`) reads the file's tables and maps each `unit` to its `models.json` ids (variants and composite keys included; report every row it cannot map and every model without a row, and stop for Christian if any are left); it writes `heightMm` (the `recommended_mm`) into `models.json` with the round-trip format and regenerates the calculator pages.
+2. Upgrades: the size-changing rows become data on the upgrade or formula (`SET-HEIGHT-MM:` like `SET-MM:` in `GameData.kt` ~61; Wings `ADD-HEIGHT-MM:`), applied where `baseMm` is set today.
+3. `Geometry.bodyHeight` takes the model: `heightMm / 25.4` inches when set, the base rule otherwise; every caller (Line of Sight, eye height, Elevated Position, sprite size via `TableSprites.size`, `FocusSet`, `EyeCamera`) passes the model or its height. Tank Palanquin's +3" for Elevated Position stays the rule it is today (it is a rule, not the picture's height): check it is not counted twice.
+4. Picture width keeps following the base; the picture's height is the model's height, so tall miniatures on small bases look tall.
+5. Re-baseline the LoS and cover tests whose numbers move (`SightTest`, `FocusSetTest`, `EyeCameraTest`, the slow whole-game classes' fixed seeds if any change), each noted in the Outcome. Heights in the file are true miniature heights, so most humans get a little shorter than today's 2.30" Knight (49mm = 1.93"): note the overall change.
+
+Tests: `ModelHeightTest` (new): the three reference models, one upgrade (Machine Armour), one formula (Wings), the fallback; `BuilderOptionsTest`, `ModelProfileTest`, the LoS classes, the quick suite and the slow classes; app compile.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

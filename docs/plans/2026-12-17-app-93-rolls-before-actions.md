@@ -29,6 +29,9 @@ Engine: `FxTimingTest` (or a new `RollSequenceTest`): a shot with a hit and an I
 
 Commits: `APP: APP-93 rolls one at a time, actions after their dice`, `APP: APP-94 roll panel 20% larger`.
 
+## Amendment (2026-12-17, APP-93)
+Christian confirmed the reading (2026-12-17): hit dice, ~1 s hold, Injury dice, ~1 s hold, then the strike or shot with its outcome.
+
 ## Execution log (APP-93)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
