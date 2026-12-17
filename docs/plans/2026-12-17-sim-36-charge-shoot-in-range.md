@@ -21,3 +21,14 @@ Commit: `SIM: SIM-36 Charge and Shoot offered before moving (Rulebook p.17-18, p
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-17T03:17:34-05:00 | 2026-12-17T03:49:12-05:00 | 31m | 36131a3 | done |
+
+Started 2026-12-17T03:17:34-05:00 · Resolved 2026-12-17T03:49:12-05:00 · Elapsed 31m · Active 31m (mostly test runs).
+
+## Outcome (2026-12-17)
+- **Intent:** a model with an enemy already in range can Charge or Shoot it without moving first.
+- **Found:** Shoot was always offered: in 60 games with all the template warbands (1,834 fresh Activations) the attacks listed at the start of an Activation are the same as after a Dash from the same spot, and the action bar and the drawer show whatever the engine lists. Charge was the fault: `chargeSearch` only accepted a route ending in base contact, at one of the few stand spots of each cell. A target on a 1" crate could never be touched from the ground (the height counts in the distance), and one beside a wall or behind friends only from its far side, so the route went round it and past 12" the charge was not offered. From another spot it was, which is why moving first seemed to help.
+- **Applied solution:** `GameMovement.kt`: a charge ends within 1" of its target (a completed charge, Rulebook p.18) when no base contact is reachable, or when contact costs over 2" more than getting within 1"; the same for FLYING models. Wrapping round the target still starts only from base contact. The player, the previews and the AI use the same function. In the same 40 games, 388 charges were offered instead of 312; the close refusals that remain are interposing enemies, no free room by the target, or a real way round of over 12".
+- **Tests:** `ActionsBeforeMoveTest` (4 tests; the crate and the friends cases fail without the fix), quick suite and slow classes green.
+- **Differences from the plan:** the cause was neither `act.moved` nor the app, so no app change. The AI now has more charges to pick from too, so win rates measured before this commit may shift a little.
+- **Left out:** nothing. **Phone test:** smoke check step 4.
