@@ -764,10 +764,18 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     body = { ActionBody(s, prompt, view, selected, { selected = it }, dashOn(prompt), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it }, preview, sinPick, { sinPick = it }) },
                     footer = { Footer(s, prompt, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId) })
             }
+            // the tops of what runs along the bottom while the sheet shows (APP-83): the action bar, the prompt sheet, the caption, the counter
+            fun bottomTops(): List<androidx.compose.ui.unit.Dp> = buildList {
+                if (barShown) add(screenH - barRoom.dp)
+                if (promptShown) add(screenH - promptH - 6.dp)
+                if (captionText != null) hudRects.rects["hud-caption"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
+                add(screenH - HudLayout.COUNTER_BOTTOM_ROOM)
+            }
             // APP-53: a model's sheet, at the right edge under the camera bar (left of the rail when it shows) in landscape, a bottom sheet in portrait
             sheetId?.let { id ->
-                val sheetTop = HudLayout.cameraOffset(false, wide, screenH).second + HudLayout.CAMERA_HEIGHT + 6.dp
-                val sheetMod = if (wide) Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = sheetTop, bottom = 6.dp).width(HudLayout.SHEET_WIDTH).heightIn(max = screenH - sheetTop - 6.dp)
+                // APP-83: in landscape about 30% of the width at the right, clear of the camera row, the action bar, the messages, the counter and both edges
+                val sb = HudLayout.sheetBounds(screenW, screenH, bottomTops())
+                val sheetMod = if (wide) Modifier.align(Alignment.TopEnd).padding(end = HudLayout.SHEET_GAP, top = sb.top, bottom = sb.bottom).width(sb.width).heightIn(max = sb.maxHeight)
                     else Modifier.align(Alignment.BottomCenter).padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = screenH * HudLayout.SHEET_PORTRAIT)
                 ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density), onAllRolls = { historyModel = id; historyOpen = true })
             }

@@ -32,11 +32,16 @@ internal object HudLayout {
     val RAIL_WIDTH: Dp = 56.dp
     /** APP-80: the force counter's widest size at the bottom right (two 26 dp badges, two counts and "vs"); the action bar ends left of it in landscape. */
     val COUNTER_WIDTH: Dp = 150.dp
+    /** APP-83: the room the force counter takes at the bottom right in landscape (6 dp margin, its height, a little air). */
+    val COUNTER_BOTTOM_ROOM: Dp = 44.dp
     /** APP-80: the room a move or aim waiting for ✔ (its row at the bottom) takes in portrait. */
     val CONFIRM_CLEAR: Dp = 64.dp
-    /** APP-53: the model sheet's width in landscape, and the share of the screen height its bottom sheet may take in portrait. */
-    val SHEET_WIDTH: Dp = 300.dp
+    /** APP-53: the share of the screen height the model sheet's bottom sheet may take in portrait. */
     const val SHEET_PORTRAIT = 0.55f
+    /** APP-83: the model sheet's share of the screen width in landscape, its narrowest size, and the gap it keeps from the edges and the HUD pieces. */
+    const val SHEET_SHARE = 0.30f
+    val SHEET_MIN: Dp = 220.dp
+    val SHEET_GAP: Dp = 8.dp
     /** The target card's distance from the bottom of the screen (it clears the − + row the Classic layout kept there). */
     val CARD_BOTTOM: Dp = 52.dp
     /** The card's height before it has been measured (a target name, weapon line, chances and buttons). */
@@ -77,6 +82,19 @@ internal object HudLayout {
     }
 
     /**
+     * APP-83: where the model sheet goes in landscape: [SHEET_SHARE] of the width at the right edge ([SHEET_GAP] in), its top [SHEET_GAP]
+     * under the camera row, its bottom [SHEET_GAP] above the highest piece along the bottom ([bottomTops]: the tops of the action bar, the
+     * message area, the prompt sheet and the force counter, measured from the top), and never the full height.
+     */
+    fun sheetBounds(screenW: Dp, screenH: Dp, bottomTops: List<Dp>): SheetBounds {
+        val top = CAMERA_TOP + CAMERA_HEIGHT + SHEET_GAP
+        val lowest = (bottomTops + (screenH - INSET_BOTTOM.dp)).minOrNull()!!
+        val bottom = (screenH - lowest + SHEET_GAP).coerceAtLeast(SHEET_GAP)
+        val width = (screenW * SHEET_SHARE).coerceAtLeast(SHEET_MIN).coerceAtMost(screenW - SHEET_GAP * 2)
+        return SheetBounds(width, top, bottom, (screenH - top - bottom).coerceAtLeast(80.dp))
+    }
+
+    /**
      * The camera row's offset from the top right corner: in the corner in landscape (APP-87); in portrait under the Menu row's height (APP-77),
      * or under the open drawer.
      */
@@ -112,3 +130,6 @@ internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (
         switch()
     }
 }
+
+/** APP-83: the model sheet's place in landscape: its width, its distance from the top and from the bottom, and its tallest size. */
+internal data class SheetBounds(val width: Dp, val top: Dp, val bottom: Dp, val maxHeight: Dp)

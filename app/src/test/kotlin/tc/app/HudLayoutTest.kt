@@ -111,6 +111,22 @@ class HudLayoutTest {
         assertTrue("the ▶ marker is a finger-sized target", CONFIRM_DP >= 28f && CONFIRM_DP > MARK_DP)
     }
 
+    /** APP-83: the landscape model sheet takes about 30% of the width and keeps clear of the camera row, the pieces along the bottom and both edges, at 16:9 and 20:9. */
+    @Test fun modelSheetKeepsItsGapsInLandscape() {
+        for ((w, h) in listOf(640.dp to 360.dp, 800.dp to 360.dp)) {
+            val bar = h - 70.dp; val caption = h - 60.dp; val counter = h - HudLayout.COUNTER_BOTTOM_ROOM
+            val sb = HudLayout.sheetBounds(w, h, listOf(bar, caption, counter))
+            assertEquals("about 30% wide at $w", maxOf(w.value * 0.30f, HudLayout.SHEET_MIN.value), sb.width.value, 0.5f)
+            assertTrue("under the camera row with a gap: $sb", sb.top >= HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT + 6.dp)
+            assertTrue("never at the top or bottom edge: $sb", sb.top > 0.dp && sb.bottom > 0.dp && sb.top + sb.maxHeight + sb.bottom <= h + 0.5.dp)
+            assertTrue("clear of the action bar with a gap: $sb", h - sb.bottom <= bar - 6.dp)
+            // the prompt sheet is taller: the sheet's bottom goes above it
+            val prompt = h - h * HudLayout.PROMPT_WIDE - 6.dp
+            val sp = HudLayout.sheetBounds(w, h, listOf(prompt))
+            assertTrue("above the prompt sheet: $sp", h - sp.bottom <= prompt - 6.dp)
+        }
+    }
+
     /** APP-80: the counts leave out models Out of Action; the badge letters and the side's faction. */
     @Test fun forceCounterCountsAndBadges() {
         fun m(id: Int, mine: Boolean, st: tc.engine.sim.Status) = tc.engine.play.ModelView(id, 'x', "m", mine, tc.engine.sim.Pos(0, 0), st, 0, 6, false, 0)
