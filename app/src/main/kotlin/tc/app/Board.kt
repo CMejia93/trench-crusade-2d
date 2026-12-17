@@ -1044,14 +1044,16 @@ internal fun BoardPane(
         if (legend) Legend(Modifier.align(Alignment.BottomStart).padding(8.dp))
 
         // caption for the opponent's actions (bottom-centre)
-        if (caption != null) {
+        // APP-84: it slides up from the bottom and back down, with its last words while it goes
+        val shownCaption = rememberLast(caption)
+        HudSlide(caption != null, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) { shownCaption?.let { caption ->
             val shape = RoundedCornerShape(4.dp)
             Text(
                 caption, color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp, start = 12.dp, end = 12.dp).then(captionModifier)
+                modifier = Modifier.padding(bottom = 10.dp, start = 12.dp, end = 12.dp).then(captionModifier)
                     .clip(shape).background(P.iron.copy(alpha = 0.92f), shape).let { m -> if (onCaption != null) m.clickable(onClick = onCaption) else m }.border(1.dp, P.crimson, shape).padding(horizontal = 12.dp, vertical = 8.dp),
             )
-        }
+        } }
     }
 }
 

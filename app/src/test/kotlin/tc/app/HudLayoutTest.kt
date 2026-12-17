@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.size
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -45,6 +47,23 @@ class HudLayoutTest {
         rule.onAllNodesWithTag(t, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
             ?.takeIf { it.width > 0f && it.height > 0f }?.let { t to it }
     }.toMap()
+
+    /** APP-84: a panel shown through [HudSlide] slides in to its place in 200-250 ms, and is gone once it has slid out. */
+    @Test fun panelsSlideInAndOut() {
+        assertTrue(SLIDE_MS in 200..250)
+        val open = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(300.dp)) {
+            HudSlide(open.value, SlideEdge.LEFT) { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(100.dp).testTag("slid")) }
+        } }
+        rule.waitForIdle()
+        assertEquals(0, rule.onAllNodesWithTag("slid").fetchSemanticsNodes().size)
+        rule.runOnUiThread { open.value = true }
+        rule.waitForIdle()
+        assertEquals(0f, rule.onAllNodesWithTag("slid").fetchSemanticsNodes().single().boundsInRoot.left, 0.5f)
+        rule.runOnUiThread { open.value = false }
+        rule.waitForIdle()
+        assertEquals(0, rule.onAllNodesWithTag("slid").fetchSemanticsNodes().size)
+    }
 
     /** APP-91: Menu opens the game menu at the left: Options, End / Restart, the game panel and the log, clear of the other pieces. */
     @Test @Config(qualifiers = "w800dp-h360dp-land") fun menuOpensTheGameMenu() {

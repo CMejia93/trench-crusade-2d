@@ -347,14 +347,16 @@ internal fun HdBoardPane(
         }
         // a tap skips the followed shot at once
         if (following) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { renderer.stopFollow() } })
-        if (caption != null) {
+        // APP-84: it slides up from the bottom and back down, with its last words while it goes
+        val shownCaption = rememberLast(caption)
+        HudSlide(caption != null, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) { shownCaption?.let { caption ->
             val shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
             Text(
                 caption, color = P.bone, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 2,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp, start = 12.dp, end = 12.dp).then(captionModifier)
+                modifier = Modifier.padding(bottom = 10.dp, start = 12.dp, end = 12.dp).then(captionModifier)
                     .clip(shape).background(P.iron.copy(alpha = 0.92f), shape).let { m -> if (onCaption != null) m.clickable(onClick = onCaption) else m }.border(1.dp, P.crimson, shape).padding(horizontal = 12.dp, vertical = 8.dp),
             )
-        }
+        } }
         // APP-79: the frame rate only with Options > Show timings, at the top left under the Menu row (the bottom right holds the force counter)
         if (Settings.showTimings) Text(
             "${fps.toInt()} fps", color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,

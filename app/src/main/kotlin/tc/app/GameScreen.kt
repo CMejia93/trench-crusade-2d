@@ -674,12 +674,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                             enabled = pv?.legal == true, color = P.moss, size = 36)
                     }
                 }
-                pendingMove?.let { pm ->
+                // APP-84: it slides up from the bottom and back down, showing the last move while it goes
+                val shownMove = rememberLast(pendingMove)
+                HudSlide(pendingMove != null, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) { shownMove?.let { pm ->
                     // The movement prompt shows only the move, with Cancel and OK. Black Heart is armed where the activation's
                     // options are (the BLACK HEART card in the side panel), or asked at the roll itself. The text takes what room
                     // is left after the two icons, so OK and Cancel always show, on a narrow phone too.
                     Row(
-                        Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp, start = 8.dp, end = 8.dp).panel(true).padding(horizontal = 10.dp, vertical = 6.dp),
+                        Modifier.padding(bottom = 8.dp, start = 8.dp, end = 8.dp).panel(true).padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         val rough = pm.cells.count { s.state.board.isDifficult(it) }
@@ -688,9 +690,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                             if (pm.notes.isNotEmpty()) Text("⚠ " + pm.notes.joinToString(" · "), color = P.amber, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
                         }
                         IconBtn("✕", { pendingMove = null }, color = P.crimson, size = 36)
-                        IconBtn("✔", { val a = pm.action; pendingMove = null; lastDashFor = if (a is Action.Dash) (prompt as? Prompt.PickAction)?.active?.id else null; s.act(a) }, color = P.moss, size = 36)
+                        IconBtn("✔", { if (pendingMove === pm) { val a = pm.action; pendingMove = null; lastDashFor = if (a is Action.Dash) (prompt as? Prompt.PickAction)?.active?.id else null; s.act(a) } }, color = P.moss, size = 36)
                     }
-                }
+                } }
             }
         }
         val side: @Composable (Modifier) -> Unit = { mod ->
@@ -737,11 +739,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             val armedOpt = pa?.let { q -> armed?.let { a -> (q.shoots + q.fights + q.charges).firstOrNull { it.action == a } } }
             LaunchedEffect(castSpell, armed) { if (castSpell != null || (armed != null && armedOpt == null)) drawer = true }
             val cardShown = pa != null && armedOpt != null && !drawer
-            if (cardShown) {
-                val verb = when { pa.shoots.any { it.action == armed } -> ActCat.Shoot.verb; pa.fights.any { it.action == armed } -> ActCat.Fight.verb; else -> ActCat.Charge.verb }
-                HudTargetCard(armedOpt, verb, view, onGo = { if (s.prompt === prompt) s.act(armedOpt.action) }, onCancel = { armed = null }, onMore = { tab = 0; drawer = true }, onInfo = { id -> sheetId = id },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(start = 6.dp, end = 6.dp, bottom = HudLayout.CARD_BOTTOM).let { if (wide) it.width(260.dp) else it.fillMaxWidth() }.hudRect("hud-card", hudRects, density)
-                        .onGloballyPositioned { c -> cardH = with(density) { c.size.height.toDp() } })
+            // APP-84: every panel slides in and out (HudSlide); while one slides out it shows what it last showed
+            val card = rememberLast(if (cardShown) Triple(armedOpt!!, when { pa!!.shoots.any { it.action == armed } -> ActCat.Shoot.verb; pa.fights.any { it.action == armed } -> ActCat.Fight.verb; else -> ActCat.Charge.verb }, prompt) else null)
+            HudSlide(cardShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomEnd)) {
+                card?.let { (opt, verb, cardPrompt) ->
+                    HudTargetCard(opt, verb, view, onGo = { if (s.prompt === cardPrompt) s.act(opt.action) }, onCancel = { armed = null }, onMore = { tab = 0; drawer = true }, onInfo = { id -> sheetId = id },
+                        modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = HudLayout.CARD_BOTTOM).let { if (wide) it.width(260.dp) else it.fillMaxWidth() }.hudRect("hud-card", hudRects, density)
+                            .onGloballyPositioned { c -> cardH = with(density) { c.size.height.toDp() } })
+                }
             }
             // APP-80: no list of models to activate (a tap on the map previews one); the bottom right holds the two forces instead: each side's
             // badge and how many of its models are not Out of Action. In portrait a model sheet takes the bottom of the screen, so the counter waits.
@@ -752,20 +757,28 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     confirm = prompt is Prompt.PickAction && !acting && (pendingMove != null || pointAim != null || pointActs.isNotEmpty()))
                 HudForceCounter(view, factions.first, factions.second, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = bottom).hudRect("hud-count", hudRects, density))
             }
-            if (bar && armedOpt == null) HudActionBar(prompt as Prompt.PickAction, view, dashOn(prompt), { on ->
-                    moveIntent = true; setDashMode(on)
-                    cam.send("focus", (if (on) prompt.dashBudget else prompt.moveBudget).toFloat())
-                }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onEnd = { if (s.prompt === prompt) s.endActivation() },
-                onInfo = { sheetId = prompt.active.id },
-                wrap = !wide, onSwitch = { a -> if (s.prompt === prompt) s.act(a) },
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp, end = if (wide) HudLayout.COUNTER_WIDTH + 12.dp else 6.dp).hudRect("hud-actionbar", hudRects, density))
+            val barPrompt = rememberLast(pa?.takeIf { barShown })
+            HudSlide(barShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomStart)) {
+                barPrompt?.let { bp ->
+                    HudActionBar(bp, view, dashOn(bp), { on ->
+                        moveIntent = true; setDashMode(on)
+                        cam.send("focus", (if (on) bp.dashBudget else bp.moveBudget).toFloat())
+                    }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onEnd = { if (s.prompt === bp) s.endActivation() },
+                    onInfo = { sheetId = bp.active.id },
+                    wrap = !wide, onSwitch = { a -> if (s.prompt === bp) s.act(a) },
+                    modifier = Modifier.padding(start = 6.dp, bottom = 6.dp, end = if (wide) HudLayout.COUNTER_WIDTH + 12.dp else 6.dp).hudRect("hud-actionbar", hudRects, density))
+                }
+            }
             // APP-28 H4: the prompt sheet: the game panel's own list and button for this choice, with the map live above it
-            if (promptShown) {
-                val stale = { s.prompt !== prompt }
-                HudPromptSheet(wide, onFold = { promptOpen = false }, onMore = { tab = 0; drawer = true },
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().height(promptH).hudRect("hud-prompt", hudRects, density),
-                    body = { ActionBody(s, prompt, view, selected, { selected = it }, dashOn(prompt), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it }, preview, sinPick, { sinPick = it }) },
-                    footer = { Footer(s, prompt, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId) })
+            val sheetPrompt = rememberLast(prompt.takeIf { promptShown })
+            HudSlide(promptShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) {
+                sheetPrompt?.let { sp ->
+                    val stale = { s.prompt !== sp }
+                    HudPromptSheet(wide, onFold = { promptOpen = false }, onMore = { tab = 0; drawer = true },
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().height(promptH).hudRect("hud-prompt", hudRects, density),
+                        body = { ActionBody(s, sp, view, selected, { selected = it }, dashOn(sp), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it }, preview, sinPick, { sinPick = it }) },
+                        footer = { Footer(s, sp, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId) })
+                }
             }
             // the tops of what runs along the bottom while the sheet shows (APP-83): the action bar, the prompt sheet, the caption, the counter
             fun bottomTops(): List<androidx.compose.ui.unit.Dp> = buildList {
@@ -775,16 +788,23 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 add(screenH - HudLayout.COUNTER_BOTTOM_ROOM)
             }
             // APP-53: a model's sheet, at the right edge under the camera bar (left of the rail when it shows) in landscape, a bottom sheet in portrait
-            sheetId?.let { id ->
-                // APP-83: in landscape about 30% of the width at the right, clear of the camera row, the action bar, the messages, the counter and both edges
-                val sb = HudLayout.sheetBounds(screenW, screenH, bottomTops())
-                val sheetMod = if (wide) Modifier.align(Alignment.TopEnd).padding(end = HudLayout.SHEET_GAP, top = sb.top, bottom = sb.bottom).width(sb.width).heightIn(max = sb.maxHeight)
-                    else Modifier.align(Alignment.BottomCenter).padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = screenH * HudLayout.SHEET_PORTRAIT)
-                ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density), onAllRolls = { historyModel = id; historyOpen = true })
+            val sheetShown = rememberLast(sheetId)
+            HudSlide(sheetId != null, if (wide) SlideEdge.RIGHT else SlideEdge.BOTTOM, Modifier.align(if (wide) Alignment.TopEnd else Alignment.BottomCenter)) {
+                sheetShown?.let { id ->
+                    // APP-83: in landscape about 30% of the width at the right, clear of the camera row, the action bar, the messages, the counter and both edges
+                    val sb = HudLayout.sheetBounds(screenW, screenH, bottomTops())
+                    val sheetMod = if (wide) Modifier.padding(end = HudLayout.SHEET_GAP, top = sb.top, bottom = sb.bottom).width(sb.width).heightIn(max = sb.maxHeight)
+                        else Modifier.padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = screenH * HudLayout.SHEET_PORTRAIT)
+                    ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density), onAllRolls = { historyModel = id; historyOpen = true })
+                }
             }
-            if (drawer) side(Modifier.align(Alignment.TopStart).padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else HudLayout.DRAWER_PORTRAIT).background(P.bg.copy(alpha = 0.97f)))
-            else if (menuOpen) HudGameMenu(view, onOptions = { optionsOpen = true }, onPanel = { menuOpen = false; tab = 0; drawer = true }, onEnd = onExit, onRestart = { menuOpen = false; onSwap(s.restarted()) },
-                Modifier.align(Alignment.TopStart).padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else HudLayout.DRAWER_PORTRAIT).hudRect("hud-menu", hudRects, density))
+            HudSlide(drawer, SlideEdge.LEFT, Modifier.align(Alignment.TopStart)) {
+                side(Modifier.padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else HudLayout.DRAWER_PORTRAIT).background(P.bg.copy(alpha = 0.97f)))
+            }
+            HudSlide(menuOpen && !drawer, SlideEdge.LEFT, Modifier.align(Alignment.TopStart)) {
+                HudGameMenu(view, onOptions = { optionsOpen = true }, onPanel = { menuOpen = false; tab = 0; drawer = true }, onEnd = onExit, onRestart = { menuOpen = false; onSwap(s.restarted()) },
+                    Modifier.padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else HudLayout.DRAWER_PORTRAIT).hudRect("hud-menu", hudRects, density))
+            }
             // APP-48, APP-77: every camera control in one block at the upper right; under the drawer when it is open in portrait,
             // so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
             val (camX, camY) = HudLayout.cameraOffset(drawer || menuOpen, wide, screenH)
@@ -862,8 +882,9 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
         val at = anchor ?: return@LaunchedEffect
         if (!pinned && latestMessages().any { it.overlaps(at.rect) }) anchor = latestPlace(now, rollStripHeight(now))
     }
-    val e = shown ?: return
-    val a = anchor ?: return
+    // APP-84: the strip slides in from the nearer edge (top or bottom) and back out, showing its last roll while it goes
+    val e = rememberLast(shown) ?: return
+    val a = rememberLast(anchor) ?: return
     val bottom = a.spot == tc.engine.play.RollSpot.BOTTOM_CENTRE || a.spot == tc.engine.play.RollSpot.BOTTOM_LEFT
     val width = if (pinned) HudLayout.CARD_WIDTH else HudLayout.STRIP_WIDTH
     // the pinned card is wider: it keeps the strip's left edge unless that would push it off the right of the screen
@@ -871,14 +892,16 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
     val at = if (bottom) Modifier.align(Alignment.BottomStart).padding(start = left, bottom = (screenH - a.rect.bottom.dp).coerceAtLeast(0.dp))
         else Modifier.align(Alignment.TopStart).padding(start = left, top = a.rect.top.dp)
     val clock = clockOf(e)
-    Box(at.width(width).testTag("hud-roll").clickable {
-        if (clock.busy(android.os.SystemClock.uptimeMillis())) clock.tap()
-        else if (pinned) { pinned = false; shown = null } else pinned = true
-    }) {
-        if (pinned) Box {
-            RollCard(e, view)
-            Text("✕", color = P.ash, fontSize = 13.sp, modifier = Modifier.align(Alignment.TopEnd).clickable { pinned = false; shown = null }.padding(horizontal = 6.dp, vertical = 2.dp))
-        } else RollStrip(e, view, Modifier.alpha(0.95f), clock)
+    HudSlide(shown != null, if (bottom) SlideEdge.BOTTOM else SlideEdge.TOP, at) {
+        Box(Modifier.width(width).testTag("hud-roll").clickable {
+            if (clock.busy(android.os.SystemClock.uptimeMillis())) clock.tap()
+            else if (pinned) { pinned = false; shown = null } else pinned = true
+        }) {
+            if (pinned) Box {
+                RollCard(e, view)
+                Text("✕", color = P.ash, fontSize = 13.sp, modifier = Modifier.align(Alignment.TopEnd).clickable { pinned = false; shown = null }.padding(horizontal = 6.dp, vertical = 2.dp))
+            } else RollStrip(e, view, Modifier.alpha(0.95f), clock)
+        }
     }
 }
 
