@@ -104,25 +104,33 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // APP-51: each roll's dice clock, fixed when the roll first shows: rolls that go with the animation playing roll in step with it
     val diceClocks = remember(s) { DiceClocks() }
     LaunchedEffect(snap.n) { diceClocks.see(snap.view, play?.fx, play?.startedAt) }
-    // APP-73: a tap lands a Success Roll and starts its action at once: the animation jumps to where the action begins; with no animation the
-    // game stops waiting for the dice
-    diceClocks.onLand = { e ->
-        val p = play
-        if (p != null && e.id in p.fx.rollIds) {
-            val now = android.os.SystemClock.uptimeMillis()
-            if (now - p.startedAt < p.fx.waitMs) {
-                snap.view.rolls.filter { it.id in p.fx.rollIds }.forEach { diceClocks[it]?.revealed = true }
-                play = FxPlay(p.fx, now - p.fx.waitMs)
-            }
-        } else s.skipDice()
+    /** APP-73, APP-93: a tap lands the dice rolling now, or ends the pause on their result: the animation jumps there. False when its dice are done. */
+    fun tapDice(p: FxPlay): Boolean {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - p.startedAt >= p.fx.waitMs) return false
+        val to = tc.engine.play.FxTiming.tapTo(p.fx.beats, now - p.startedAt) ?: return false
+        diceClocks.move(p.fx.rollIds, now - to)
+        play = FxPlay(p.fx, now - to)
+        return true
     }
-    /** Lands the Success Roll still rolling, if any. */
+    diceClocks.onTap = { e ->
+        val p = play
+        if (p != null && e.id in p.fx.rollIds) tapDice(p)
+        else diceClocks[e]?.let { c ->
+            // a roll with no animation: the game stops waiting for it once its last dice are down
+            val now = android.os.SystemClock.uptimeMillis()
+            tc.engine.play.FxTiming.tapTo(listOf(c.beat), now - c.start)?.let { c.start = now - it }
+            if (!c.rolling(now)) s.skipDice()
+        }
+    }
+    /** Lands the dice the action waits for, if any. */
     fun landDice(): Boolean {
+        play?.let { if (tapDice(it)) return true }
         val now = android.os.SystemClock.uptimeMillis()
         val c = snap.view.rolls.lastOrNull { it.success }?.let { diceClocks[it] }?.takeIf { it.rolling(now) } ?: return false
-        c.land(); return true
+        c.tap(); return true
     }
-    // whether the action playing has begun (its Success Roll has landed): until then nothing on the map tells how the roll went
+    // whether the action playing has begun (its dice are done): until then nothing on the map tells how the roll went
     fun diceLeft(p: FxPlay?) = p?.let { it.fx.waitMs - (android.os.SystemClock.uptimeMillis() - it.startedAt) } ?: 0L
     var begun by remember(play) { mutableStateOf(diceLeft(play) <= 0) }
     LaunchedEffect(play) { if (!begun) { kotlinx.coroutines.delay(diceLeft(play).coerceAtLeast(0)); begun = true } }
@@ -179,7 +187,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val left = (p.fx.ms - (android.os.SystemClock.uptimeMillis() - p.startedAt)).coerceAtLeast(0)
         val own = !p.fx.byAi && !p.fx.reaction && p.fx.motion !is tc.engine.sim.Motion.Activate
         val skip = own && (!hd || p.fx.motion is tc.engine.sim.Motion.Travel)
-        // APP-73: an action with a Success Roll holds your next choice until its dice have landed and the action has begun
+        // APP-73, APP-93: an action with dice holds your next choice until they are done and the action has begun
         val beat = minOf(diceLeft(p).coerceAtLeast(0) + 250L, left)
         kotlinx.coroutines.delay(if (skip) beat else left)
         s.skipFx(p.fx.id)   // at the end of a full wait this does nothing, unless a tap landed the dice and the game still counts their whole time
@@ -342,7 +350,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // Reads the session's live prompt rather than anything captured earlier, so it can never be out of date.
     fun tap(p: Pos, id: Int? = null) {
         if (s.pausing) { skipPause(); return }     // a tap during the wait after an Activation only skips the wait
-        if (landDice()) return                     // APP-73: nothing can be chosen while a Success Roll rolls; a tap lands it
+        if (landDice()) return                     // APP-73: nothing can be chosen while an action's dice roll; a tap lands them
         val cur = s.prompt
         val v = s.view
         tapNote = ""
@@ -794,8 +802,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
 /**
  * APP-49: the newest roll as a compact [RollStrip] at the spot [place] picks for it (away from the models taking part and the HUD), read 100 ms
  * after the roll so the camera has started its glide. Its dice roll in step with the action (APP-51, [clockOf]); it hides 2.5 s after they
- * land. A tap while they roll lands them at once; after that a tap pins it and shows the full [RollCard], a second tap or ✕ closes it.
- * Shown once per roll.
+ * land. A tap while they roll lands them at once, one while the game shows their result goes on (APP-93); after that a tap pins it and shows the
+ * full [RollCard], a second tap or ✕ closes it. Shown once per roll; the rolls of one action take turns.
  */
 @Composable
 private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit.Dp, screenH: androidx.compose.ui.unit.Dp, clockOf: (tc.engine.sim.RollEvent) -> DiceClock,
@@ -807,15 +815,19 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
     var shown by remember { mutableStateOf<tc.engine.sim.RollEvent?>(null) }
     var anchor by remember { mutableStateOf<tc.engine.play.RollAnchor?>(null) }
     var pinned by remember { mutableStateOf(false) }
-    LaunchedEffect(view.rolls.size) {
+    LaunchedEffect(last?.id) {
         if (last == null) return@LaunchedEffect
         kotlinx.coroutines.delay(100)
-        anchor = latestPlace(last, rollStripHeight(last))
-        pinned = false
-        shown = last
-        // APP-51: the 2.5 s start when the dice have landed (a tap lands them at once)
-        val clock = latestClock(last)
-        kotlinx.coroutines.delay(clock.left(android.os.SystemClock.uptimeMillis()))
+        val now = android.os.SystemClock.uptimeMillis()
+        for (r in view.rolls.filter { it === last || latestClock(it).rolling(now) }) {
+            val clock = latestClock(r)
+            waitUntil { clock.begins() }
+            anchor = latestPlace(r, rollStripHeight(r))
+            pinned = false
+            shown = r
+            // APP-51: the 2.5 s start when the dice have landed (a tap lands them at once); APP-93: a later roll of the action waits its turn
+            if (r === last) waitUntil { clock.end() } else waitUntil { clock.over() }
+        }
         kotlinx.coroutines.delay(2500)
         if (shown === last && !pinned) shown = null
     }
@@ -835,7 +847,7 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
         else Modifier.align(Alignment.TopStart).padding(start = left, top = a.rect.top.dp)
     val clock = clockOf(e)
     Box(at.width(width).testTag("hud-roll").clickable {
-        if (clock.rolling(android.os.SystemClock.uptimeMillis())) clock.land()
+        if (clock.busy(android.os.SystemClock.uptimeMillis())) clock.tap()
         else if (pinned) { pinned = false; shown = null } else pinned = true
     }) {
         if (pinned) Box {

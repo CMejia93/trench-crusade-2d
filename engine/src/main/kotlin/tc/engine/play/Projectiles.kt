@@ -98,7 +98,7 @@ object Projectiles {
      * APP-13 (Amendment 2026-12-14): how long the camera that follows [flight] takes to reach the landing: the time left, [elapsedMs] into the
      * animation, until the shell of the attack now playing lands, so the camera, the shell and the hit dice arrive together. At least
      * [FOLLOW_MIN_MS], so a very short animation still reads. While a model it caught reacts (APP-62: its shell has landed), until that reaction;
-     * with no attack of that shot playing, a fixed time.
+     * with no attack of that shot playing, a fixed time. [fxMs] and [elapsedMs] count from the moment the shot itself starts, after its dice (APP-93).
      */
     fun followMs(flight: ShotFlight, motion: Motion?, view: ViewState, board: Board, fxMs: Int, fxId: Int, elapsedMs: Int): Int {
         val s = (motion as? Motion.Strike)?.takeIf { it.actor == flight.shooter && it.landedAt != null && it.landedAt == (flight.landing ?: flight.aimed.takeIf { _ -> it.atPoint }) }

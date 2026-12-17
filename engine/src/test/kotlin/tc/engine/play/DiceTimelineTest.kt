@@ -21,8 +21,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * APP-51 (docs/plans/2026-12-13-app-51-dice-animation.md): the dice of an attack roll on screen for [FxTiming.DICE_MS] while it plays; the
- * blow lands when the hit dice settle and the target falls when the injury dice do; moves keep their pace; skipping still ends at once.
+ * APP-51 (docs/plans/2026-12-13-app-51-dice-animation.md): the dice of an action roll on screen.
+ * APP-93 (docs/plans/2026-12-17-app-93-rolls-before-actions.md): they roll before it plays, one roll test at a time, each result held for
+ * [FxTiming.RESULT_HOLD_MS]; moves keep their pace; skipping still ends at once.
  */
 class DiceTimelineTest {
     private fun near(a: Float, b: Float, msg: String) = assertTrue(abs(a - b) < 1e-4f, "$msg: $a vs $b")
@@ -30,52 +31,50 @@ class DiceTimelineTest {
 
     // ---- the timeline itself
 
-    @Test fun `dice steps settle evenly and the last at the end`() {
-        near(1f, FxTiming.settleAt(0, 1), "one step lands at the end")
-        near(0.5f, FxTiming.settleAt(0, 2), "hit dice at 1 s of 2")
-        near(1f, FxTiming.settleAt(1, 2), "injury dice at 2 s")
-        near(1f / 3, FxTiming.settleAt(0, 3), "three steps")
+    /** Every moment of a sequence, as start-land pairs per roll, then when the action starts. */
+    private fun beats(vararg r: RollSpan, pace: Double = 1.0) = FxTiming.sequence(r.toList(), pace)
+
+    @Test fun `APP-93 the hit dice land and show for a second before the injury dice and the attack`() {
+        val b = beats(RollSpan(7, 2, FxTiming.DICE_MS)).single()
+        assertEquals(listOf(StepBeat(0, 1000), StepBeat(2000, 3000)), b.steps, "hit dice, 1 s on the result, injury dice")
+        assertEquals(4000, b.end, "and 1 s more before the blow")
+        assertEquals(RollBeat(7, listOf(StepBeat(0, 2000)), 2000), beats(RollSpan(7, 1, FxTiming.DICE_MS)).single(), "a miss: one roll, then the attack at once")
+        assertEquals(RollBeat(1, listOf(StepBeat(0, 3000)), 3000), beats(RollSpan(1, 1, FxTiming.SUCCESS_DICE_MS)).single(), "a Success Roll keeps its timing (APP-73, APP-75)")
     }
 
-    @Test fun `an action with dice lasts at least the dice and the reveal and scales with pace`() {
-        val d1 = FxTiming.diceMs(1.0, rolls = true)
-        assertEquals(FxTiming.DICE_MS, d1)
-        assertEquals(FxTiming.DICE_MS + FxTiming.REVEAL_MS, FxTiming.withDice(1512, d1, 1.0), "your own shot goes from about 1.5 s to 2.6 s")
-        val d5 = FxTiming.diceMs(0.5, rolls = true)
-        assertEquals((FxTiming.DICE_MS + FxTiming.REVEAL_MS) / 2, FxTiming.withDice(756, d5, 0.5), "pace 0.5 halves it")
-        assertEquals(3300, FxTiming.withDice(3300, d1, 1.0), "the AI's longer attack already fits")
-        assertEquals(1045, FxTiming.withDice(1045, FxTiming.diceMs(1.0, rolls = false), 1.0), "no rolls: unchanged")
-        assertEquals(1045, FxTiming.withDice(1045, FxTiming.diceMs(1.0, rolls = true, on = false), 1.0), "dice animation off: unchanged")
-        assertEquals(0, FxTiming.diceMs(0.0, rolls = true), "pace 0: nothing waits")
+    @Test fun `APP-93 never two rolls at once, whatever an action brings`() {
+        val all = beats(RollSpan(1, 1, FxTiming.SUCCESS_DICE_MS), RollSpan(2, 0, 800), RollSpan(3, 1, FxTiming.LOOSE_ROLL_MS), RollSpan(4, 3, FxTiming.DICE_MS))
+        assertEquals(listOf(1, 3, 4), all.map { it.rollId }, "a roll without dice takes no time")
+        val steps = all.flatMap { it.steps }
+        for ((a, b) in steps.zipWithNext()) assertEquals(a.land + FxTiming.RESULT_HOLD_MS, b.start, "each waits for the one before and its result")
+        assertEquals(steps.last().land + FxTiming.RESULT_HOLD_MS, all.last().end)
     }
 
-    @Test fun `the blow lands with the hit dice and the fall with the injury dice`() {
-        val (hit, fall) = FxTiming.strikeBeats(2600, 2000, 2)!!
-        near(1000f / 2600, hit, "hit at 1.0 s"); near(2000f / 2600, fall, "fall at 2.0 s")
-        val fx = StrikeFx(AttackFx.CLEAVE, hitAt = hit, fallAt = fall)
-        near(hit, FxPose.impactAt(fx), "impact on the hit dice")
-        near(fall, FxPose.resultAt(fx), "result on the injury dice")
-        near(FxPose.nativeImpact(fx), FxPose.warp(fx, hit), "the weapon's own impact frame falls on the hit")
-        near(0f, FxPose.warp(fx, 0f), "starts at the start"); near(1f, FxPose.warp(fx, 1f), "ends at the end")
-        assertNull(FxTiming.strikeBeats(1045, 0, 2), "no dice, no beats")
-        // without dice timing the weapon keeps its own timeline
-        val plain = StrikeFx(AttackFx.CLEAVE)
-        near(0.55f, FxPose.impactAt(plain), "cleave's own impact"); near(0.3f, FxPose.warp(plain, 0.3f), "no warp")
+    @Test fun `the pace scales the dice and the holds, and no pace means no wait`() {
+        assertEquals(2000, beats(RollSpan(7, 2, FxTiming.DICE_MS), pace = 0.5).single().end)
+        assertEquals(emptyList(), beats(RollSpan(7, 2, FxTiming.DICE_MS), pace = 0.0))
+        assertEquals(emptyList(), beats())
     }
 
-    @Test fun `the target shows its old state and stands until the injury dice settle`() {
-        val (hit, fall) = FxTiming.strikeBeats(2600, 2000, 2)!!
+    @Test fun `APP-93 a tap lands the dice and the next one ends the hold`() {
+        val b = beats(RollSpan(7, 2, FxTiming.DICE_MS))
+        assertEquals(1000, FxTiming.tapTo(b, 0)); assertEquals(1000, FxTiming.tapTo(b, 999), "the hit dice land")
+        assertEquals(2000, FxTiming.tapTo(b, 1000), "the injury dice start"); assertEquals(3000, FxTiming.tapTo(b, 2000)); assertEquals(4000, FxTiming.tapTo(b, 3500), "the blow")
+        assertNull(FxTiming.tapTo(b, 4000), "nothing left to skip")
+    }
+
+    @Test fun `the target shows its old state and stands until the dice are done and the blow lands`() {
         val a = mv(1, 0, 0); val b = mv(2, 1, 0, Status.DOWN)
         val view = ViewState.EMPTY.copy(models = listOf(a, b))
-        val s = Motion.Strike(1, 2, "Maul", false, "DOWN", Status.ACTIVE, StrikeFx(AttackFx.SMASH, hitAt = hit, fallAt = fall))
-        assertEquals(Status.ACTIVE, FxPose.shownStatus(b, s, (hit + fall) / 2), "between the dice: not yet Down")
-        assertEquals(0f, FxPose.pose(b, view, s, (hit + fall) / 2).tilt, "not falling before the injury dice")
-        assertEquals(Status.DOWN, FxPose.shownStatus(b, s, fall + 0.01f), "Down once they land")
-        assertTrue(FxPose.pose(b, view, s, 0.99f).tilt > 0.5f, "fallen by the end")
-        // the striker's swing reaches its own impact pose on the hit
-        val fwdAtHit = FxPose.swing(s.fx, hit).first
-        val fwdNative = FxPose.swing(StrikeFx(AttackFx.SMASH), FxPose.nativeImpact(s.fx)).first
-        near(fwdNative, fwdAtHit, "the smash lands on the hit dice")
+        val s = Motion.Strike(1, 2, "Maul", false, "DOWN", Status.ACTIVE, StrikeFx(AttackFx.SMASH))
+        val startAt = 4000f / 5300
+        for (t in listOf(0.1f, 0.5f, startAt)) {
+            assertEquals(Status.ACTIVE, FxPose.shownStatus(b, s, FxTiming.actionT(t, startAt)), "not yet Down")
+            assertEquals(0f, FxPose.pose(b, view, s, FxTiming.actionT(t, startAt)).tilt, "standing")
+            assertEquals(0f, FxPose.swing(s.fx, FxTiming.actionT(t, startAt)).first, "the striker has not swung")
+        }
+        assertEquals(Status.DOWN, FxPose.shownStatus(b, s, FxTiming.actionT(0.99f, startAt)))
+        assertTrue(FxPose.pose(b, view, s, FxTiming.actionT(0.99f, startAt)).tilt > 0.5f, "fallen by the end")
     }
 
     // ---- the session
@@ -130,17 +129,21 @@ class DiceTimelineTest {
             assertTrue(f.rollIds.isNotEmpty(), "an attack carries its roll: ${f.text}")
             val attack = f.rollIds.mapNotNull { seen.rolls[it] }.lastOrNull { it.actorId == m.actor && it.targetId == m.target }
             assertTrue(attack != null, "its own roll is among them: ${f.text}")
-            assertEquals(FxTiming.DICE_MS, f.diceMs)
-            assertTrue(f.ms >= FxTiming.DICE_MS + FxTiming.REVEAL_MS, "${f.text} lasts ${f.ms} ms")
-            val hit = m.fx.hitAt!!; val fall = m.fx.fallAt!!
-            assertTrue(hit <= fall, "the blow lands before the fall")
-            if (m.fx.kind.ranged) assertTrue(m.fx.launchAt!! < hit, "APP-42: the shot is launched before it lands: ${f.text}") else assertNull(m.fx.launchAt)
-            val n = attack!!.steps.size
-            near(FxTiming.settleAt(0, n) * f.diceMs / f.ms, hit, "impact not before the hit step settles")
-            near(FxTiming.settleAt(n - 1, n) * f.diceMs / f.ms, fall, "Down/Out on the last step")
+            assertNull(m.fx.hitAt); assertNull(m.fx.fallAt)
+            if (m.fx.kind.ranged) assertTrue(m.fx.launchAt!! < FxPose.impactAt(m.fx), "APP-42: the shot is launched before it lands: ${f.text}") else assertNull(m.fx.launchAt)
+            val own = ((if (f.byAi) 2400 else if (m.ranged) 1100 else 950) * 1.1 * 1.25).toInt()
+            assertEquals(own, f.actMs, "the attack itself keeps its length: ${f.text}")
+            val mine = f.beats.single { it.rollId == attack!!.id }
+            assertEquals(attack!!.steps.size, mine.steps.size, "every dice step of the attack rolls")
         }
-        // own Strikes: about 2.6 s at pace 1 (they were 1.3 to 1.5 s)
-        assertTrue(strikes.filter { !it.byAi }.all { it.ms == FxTiming.DICE_MS + FxTiming.REVEAL_MS }, strikes.filter { !it.byAi }.map { it.ms }.toString())
+        assertTrue(strikes.any { f -> f.beats.any { it.steps.size == 2 } }, "a hit and an injury roll")
+        // APP-93: whatever plays, its dice come first, one test at a time, each result held before the next
+        for (f in seen.fx.filter { it.beats.isNotEmpty() }) {
+            val steps = f.beats.flatMap { it.steps }
+            for ((a, b) in steps.zipWithNext()) assertEquals(a.land + FxTiming.RESULT_HOLD_MS, b.start, f.text)
+            assertEquals(steps.last().land + (if (steps.size > 1) FxTiming.RESULT_HOLD_MS else 0), f.waitMs, "the action starts after the last result: ${f.text}")
+            near(f.waitMs.toFloat() / f.ms, f.startAt, f.text)
+        }
         // every roll goes with one animation at most
         val ids = seen.fx.flatMap { it.rollIds }
         assertEquals(ids.size, ids.toSet().size, "no roll is shown twice")
@@ -148,18 +151,18 @@ class DiceTimelineTest {
         for (f in seen.fx.filter { it.motion is Motion.Travel }) {
             val own = (travelBase(f.motion as Motion.Travel, f.byAi) * 1.1 * 1.25).toInt()
             val tested = f.rollIds.any { seen.rolls[it]?.success == true }
-            assertEquals(if (tested) FxTiming.SUCCESS_DICE_MS else 0, f.diceMs); assertEquals(tested, f.rollIds.isNotEmpty())
+            if (f.rollIds.isEmpty()) assertEquals(0, f.diceMs)
+            if (tested) assertTrue(f.diceMs >= FxTiming.SUCCESS_DICE_MS, f.text)
             assertEquals(own + f.diceMs, f.ms, "a move is not slowed: ${f.text}")
-            near(if (tested) f.diceMs.toFloat() / f.ms else 0f, f.startAt, "it starts when its dice land")
         }
-        assertTrue(strikes.all { it.startAt == 0f }, "an attack plays with its dice")
+        assertTrue(strikes.all { it.startAt > 0f }, "an attack plays after its dice")
     }
 
     @Test fun `with the dice animation off nothing changes but the dice timing`() {
         val on = play(1.0, dice = true); val off = play(1.0, dice = false)
         assertEquals(on.fx.map { it.text }, off.fx.map { it.text }, "the same game")
         for (f in off.fx) {
-            assertEquals(0, f.diceMs); assertEquals(0f, f.startAt)
+            assertEquals(0, f.diceMs); assertEquals(0f, f.startAt); assertEquals(emptyList(), f.beats)
             val m = f.motion
             if (m is Motion.Strike) { assertNull(m.fx.hitAt); assertNull(m.fx.fallAt) }
         }
@@ -169,7 +172,6 @@ class DiceTimelineTest {
     // ---- APP-73 and APP-75: a Success Roll first, then its action
 
     @Test fun `the mover stands still until its Success Roll lands`() {
-        assertEquals(FxTiming.DICE_MS + 1000, FxTiming.successDiceMs(1.0)); assertEquals(0, FxTiming.successDiceMs(1.0, on = false))
         near(0f, FxTiming.actionT(0.5f, 0.75f), "waiting"); near(0f, FxTiming.actionT(0.75f, 0.75f), "landed")
         near(0.5f, FxTiming.actionT(0.875f, 0.75f), "half way"); near(1f, FxTiming.actionT(1f, 0.75f), "done"); near(0.3f, FxTiming.actionT(0.3f, 0f), "no roll")
         val m = mv(1, 6, 0); val view = ViewState.EMPTY.copy(models = listOf(m))

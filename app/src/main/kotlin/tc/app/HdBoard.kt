@@ -138,17 +138,21 @@ internal fun HdBoardPane(
     // APP-13 phase 5: follow the shot from the shooter's eyes to where it came down (or towards the aimed point on a plain miss)
     var following by remember { mutableStateOf(false) }
     val latestDone by androidx.compose.runtime.rememberUpdatedState(onFlightDone)
+    val latestStart by androidx.compose.runtime.rememberUpdatedState(fxStart)
     LaunchedEffect(flight?.id) {
         val f = flight ?: return@LaunchedEffect
+        // APP-93: the shot is fired once its dice are done (a tap can bring that forward)
+        val wait = fx?.waitMs ?: 0
+        if (wait > 0) waitUntil { (latestStart ?: 0L) + wait }
         val sh = view.models.firstOrNull { it.id == f.shooter } ?: run { latestDone(); return@LaunchedEffect }
         fun ground(p: Pos) = V3(p.x + 0.5, tc.engine.play.TableMeshes.drawnTop(board, p), p.y + 0.5)
         val from = V3(sh.atX.toDouble(), board.heightAt(sh.pos) + Geometry.eyeHeight(sh.baseMm), sh.atY.toDouble())
         val to = ground(f.landing ?: f.aimed)
         val path = tc.engine.play.ShotPath.path(board, from, to, f.arcing, if (f.scattered) ground(f.aimed) else null)
         renderer.onFollowEnd = { android.os.Handler(android.os.Looper.getMainLooper()).post { following = false; latestDone() } }
-        // timed to land with the shell and the hit dice of the attack now playing
-        val el = fxStart?.let { (android.os.SystemClock.uptimeMillis() - it).toInt() } ?: 0
-        renderer.followShot(path, tc.engine.play.Projectiles.followMs(f, fx?.motion, view, board, fx?.ms ?: 0, fx?.id ?: 0, el))
+        // timed to land with the shell of the attack now playing
+        val el = fxStart?.let { (android.os.SystemClock.uptimeMillis() - (latestStart ?: it)).toInt() - wait } ?: 0
+        renderer.followShot(path, tc.engine.play.Projectiles.followMs(f, fx?.motion, view, board, fx?.actMs ?: 0, fx?.id ?: 0, el))
         following = true
     }
     var tc by remember(board.width, board.height) { mutableStateOf(TableCamera(board.width, board.height)) }
@@ -319,8 +323,8 @@ internal fun HdBoardPane(
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
-            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, fxProgress.value, pops, popNow)
-            // APP-73: nothing is drawn for an action until its Success Roll has landed
+            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow)
+            // APP-73, APP-93: nothing is drawn for an action until its dice are done
             if (eye == null && fx != null && fxProgress.value < 1f && fxProgress.value >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(fxProgress.value, fx.startAt))
         }
         if (eye != null) {

@@ -632,7 +632,7 @@ private fun DrawScope.drawTokens(
         drawPop(pop, k, at - Offset(0f, maxOf(c * 0.26f, 11.dp.toPx())), maxOf(c * 0.3f, 13.dp.toPx()))
     }
     // effects drawn over the tokens: every kind of motion has its own picture (FxDraw.kt)
-    // (none while a Success Roll still rolls, APP-73: t is 0 until it lands)
+    // (none while the action's dice still roll, APP-73, APP-93: t is 0 until they are done)
     if (t > 0f || fx == null || fx.startAt <= 0f) when (anim) {
         is Motion.Activate -> view.models.firstOrNull { it.id == anim.actor }?.let { a ->
             val o = Offset((a.atX) * c, (a.atY) * c)
@@ -775,7 +775,7 @@ internal fun BoardPane(
     val progress = remember { Animatable(1f) }
     // APP-42: where the shot playing ends when not on its target (a miss at a wall, a scattered BLAST on its landing cell), as on the 3D table
     val shotEnd = remember(fx?.id) {
-        (fx?.motion as? Motion.Strike)?.let { tc.engine.play.Projectiles.offTarget(it, view, board, fx.ms, fx.id) }?.let { Offset(it.x.toFloat(), it.z.toFloat()) }
+        (fx?.motion as? Motion.Strike)?.let { tc.engine.play.Projectiles.offTarget(it, view, board, fx.actMs, fx.id) }?.let { Offset(it.x.toFloat(), it.z.toFloat()) }
     }
     val popNow = rememberPopClock(pops)
     // how far [fx] has got: null once it has ended (a pane created after it ends plays nothing)

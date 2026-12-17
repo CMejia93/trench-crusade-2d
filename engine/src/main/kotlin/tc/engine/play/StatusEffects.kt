@@ -222,8 +222,10 @@ class EffectPops(val popMs: Long = POP_MS) {
             val cs = StatusEffects.changes(before[id].orEmpty(), effs)
             if (cs.isEmpty()) continue
             val mo = fx?.motion
+            // APP-93: nothing an action changes shows before its dice are done; the target of a Strike also waits for the blow
+            val begins = if (fx != null && fxStartMs != null && fx.waitMs > 0) maxOf(nowMs, fxStartMs + fx.waitMs) else nowMs
             val at = if (mo is tc.engine.sim.Motion.Strike && mo.target == id && fxStartMs != null)
-                fxStartMs + (FxPose.impactAt(mo.fx) * fx.ms).toLong() else nowMs
+                fxStartMs + fx.waitMs + (FxPose.impactAt(mo.fx) * fx.actMs).toLong() else begins
             if (mo is tc.engine.sim.Motion.Strike && mo.target == id && fx.id != heldFx) { heldFx = fx.id; heldModel = id; heldEffects = before[id].orEmpty() }
             // an armed Black Heart that was just cast is shown by the cast's own pop, not a second "-♥"
             cs.filterNot { !it.gained && it.effect.id == "black-heart" }.forEach { add(id, it, at) }

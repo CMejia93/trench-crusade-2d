@@ -174,6 +174,16 @@ class StatusEffectsTest {
         assertEquals(1, l.size); assertEquals(2000L, l[0].first.startMs)
     }
 
+    @Test fun `APP-93 pops wait for the dice of the action, and a target's also for the blow`() {
+        val p = EffectPops()
+        p.see(view(listOf(mv(0), mv(1))), nowMs = 0)
+        // 4 s of dice, then a 2 s attack whose blow lands half way
+        val shot = Fx(3, Motion.Strike(0, 1, "rifle", true, "hit", Status.ACTIVE, StrikeFx(AttackFx.RIFLE, hitAt = 0.5f)), 6000, byAi = true, text = "", diceMs = 4000, startAt = 4000f / 6000)
+        p.see(view(listOf(mv(0, eff("blood", 1)), mv(1, eff("blood", 1)))), shot, fxStartMs = 1000, nowMs = 1000)
+        assertEquals(emptyList(), p.live(4900), "nothing while the dice roll")
+        assertEquals(mapOf(0 to 5000L, 1 to 6000L), p.live(6100).associate { it.first.modelId to it.first.startMs } + p.live(5100).associate { it.first.modelId to it.first.startMs })
+    }
+
     // ---- APP-60: five more effects, through the helpers the resolver uses -----------------------------------------------------------------
 
     private fun gameOf(vararg ms: Triple<Int, ModelDef, Pos>): GameState {

@@ -277,14 +277,17 @@ class ActionTiming(val action: String) {
 
 /**
  * [reaction]: the opponent's model acts during your Activation because a rule lets it (SIM-16): shown as a reaction, not as the opponent's turn.
- * APP-51: [rollIds] are the ids of the rolls ([RollEvent.id]) made since the previous animation, the dice this one shows; they roll on screen
- * for [diceMs] from the animation's start (0: no rolling dice), step `i` of `n` settling at [FxTiming.settleAt] of it.
- * APP-73: [startAt] is the part of [ms] its Success Roll takes before the action itself starts ([FxTiming.actionT]); 0 for an attack or an action with no such roll.
+ * APP-51: [rollIds] are the ids of the rolls ([RollEvent.id]) made since the previous animation, the dice this one shows.
+ * APP-93: they roll one at a time from the animation's start, as [beats] says, and take [diceMs] in all (0: no rolling dice).
+ * APP-73, APP-93: [startAt] is the part of [ms] the dice take before the action itself starts ([FxTiming.actionT]); 0 for an action with no dice.
  */
 data class Fx(val id: Int, val motion: tc.engine.sim.Motion, val ms: Int, val byAi: Boolean, val text: String, val reaction: Boolean = false,
-              val rollIds: List<Int> = emptyList(), val diceMs: Int = 0, val startAt: Float = 0f) {
-    /** How long the Success Roll holds the action back (ms from the start of the animation). */
+              val rollIds: List<Int> = emptyList(), val diceMs: Int = 0, val startAt: Float = 0f,
+              val beats: List<RollBeat> = emptyList()) {
+    /** How long the dice hold the action back (ms from the start of the animation). */
     val waitMs: Int get() = if (startAt > 0f) diceMs else 0
+    /** How long the action itself plays once its dice are done (ms). */
+    val actMs: Int get() = ms - waitMs
 }
 
 /**
@@ -871,7 +874,7 @@ class InteractiveSession(
         val last = rolls.lastOrNull { it.success } ?: return
         rollMark = maxOf(rollMark, last.id)
         val l = diceListener ?: return
-        val ms = if (last.steps.isEmpty()) 0 else FxTiming.successDiceMs(pace, diceAnimation)
+        val ms = if (!diceAnimation) 0 else FxTiming.sequence(listOf(RollSpan(last.id, last.steps.size, FxTiming.SUCCESS_DICE_MS)), pace).lastOrNull()?.steps?.last()?.land ?: 0
         if (replaying || ms <= 0) return
         val v = rolledView ?: snapshot(); view = v
         val latch = java.util.concurrent.CountDownLatch(1)
@@ -923,23 +926,23 @@ class InteractiveSession(
         }
         val own = (base * 1.1 * 1.25 * pace).toInt()
         if (own <= 0) return
-        // APP-51: an action that rolls dice lasts until they have settled and been read; an attack's blow lands with its hit dice, and the
-        // target falls with its injury dice (the attack's own roll is the last one made by its striker against its target)
-        // (moves keep their walking pace: a roll on the way, such as a Dangerous Terrain test, rolls on its own as a roll with no animation)
-        val shown = if (tested || m is tc.engine.sim.Motion.Strike || m is tc.engine.sim.Motion.Special) rolls else emptyList()
-        val main = (m as? tc.engine.sim.Motion.Strike)?.let { s -> shown.lastOrNull { it.actorId == s.actor && (it.targetId ?: tc.engine.sim.Motion.Strike.POINT) == s.target } } ?: shown.lastOrNull()
-        val steps = main?.steps?.size ?: 0
-        // APP-73: the action follows its Success Roll instead of playing over it (APP-75: which rolls a second longer than an attack's dice)
-        val diceMs = if (tested) (if (test!!.steps.isEmpty()) 0 else FxTiming.successDiceMs(pace, diceAnimation)) else FxTiming.diceMs(pace, steps > 0, diceAnimation)
-        val ms = if (tested) diceMs + own else FxTiming.withDice(own, diceMs, pace)
-        val motion = if (m is tc.engine.sim.Motion.Strike) FxTiming.strikeBeats(ms, diceMs, steps)?.let { (hit, fall) -> m.copy(fx = m.fx.copy(hitAt = hit, fallAt = fall)) } ?: m else m
+        // APP-93: every action follows its dice, which roll one test at a time: the action's own roll (an attack's is the last one made by its
+        // striker against its target) and its Success Rolls at their full length, any other roll it comes with as short as a loose one
+        val shown = if (m is tc.engine.sim.Motion.Activate) emptyList() else rolls
+        val main = (m as? tc.engine.sim.Motion.Strike)?.let { s -> shown.lastOrNull { it.actorId == s.actor && (it.targetId ?: tc.engine.sim.Motion.Strike.POINT) == s.target } }
+            ?: shown.lastOrNull().takeIf { m !is tc.engine.sim.Motion.Travel }
+        val beats = if (!diceAnimation) emptyList() else FxTiming.sequence(shown.map {
+            RollSpan(it.id, it.steps.size, if (it.success) FxTiming.SUCCESS_DICE_MS else if (it === main) FxTiming.DICE_MS else FxTiming.LOOSE_ROLL_MS)
+        }, pace)
+        val diceMs = beats.lastOrNull()?.end ?: 0
+        val ms = diceMs + own
         if (byAi && !reaction && prompt !== Prompt.Watching) prompt = Prompt.Watching
         val v = snapshot(); view = v
         val id = ++fxId
         // APP-42: the shooter's kick and muzzle flash wait for the moment its first shot is launched
-        val timed = if (motion is tc.engine.sim.Motion.Strike && motion.fx.kind.ranged)
-            motion.copy(fx = motion.fx.copy(launchAt = Projectiles.launchAt(motion, v, state.board, ms, id))) else motion
-        val fx = Fx(id, timed, ms, byAi, text, reaction, shown.map { it.id }, diceMs, startAt = if (tested) diceMs.toFloat() / ms else 0f)
+        val timed = if (m is tc.engine.sim.Motion.Strike && m.fx.kind.ranged)
+            m.copy(fx = m.fx.copy(launchAt = Projectiles.launchAt(m, v, state.board, own, id))) else m
+        val fx = Fx(id, timed, ms, byAi, text, reaction, shown.map { it.id }, diceMs, startAt = diceMs.toFloat() / ms, beats = beats)
         // a latch rather than a sleep so the UI can cut the wait short (skipFx); set before the listener so a skip from it is not lost
         val latch = java.util.concurrent.CountDownLatch(1)
         fxWait = fx.id to latch

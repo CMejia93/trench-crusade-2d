@@ -222,9 +222,11 @@ internal fun LogPanel(view: ViewState, previewId: Int?, preview: tc.engine.play.
             if (preview == null) {
                 if (sheet != null && rolls.isNotEmpty()) Text("🎲", color = P.ash, fontSize = 12.sp)
                 if (rolls.isEmpty() && sheet == null) Text("—", color = P.muted, fontSize = 14.sp)
-                rolls.take(if (sheet != null) 3 else 6).forEachIndexed { i, r ->
-                    val clock = if (i == 0) clockOf?.invoke(r) else null
-                    if (clock != null && clock.rolling(diceNow(clock))) RollStrip(r, view, Modifier.fillMaxWidth().clickable { clock.land() }, clock)
+                rolls.take(if (sheet != null) 3 else 6).forEach { r ->
+                    val clock = clockOf?.invoke(r)
+                    val now = diceNow(clock)
+                    // APP-93: a roll whose turn has not come yet is not shown
+                    if (clock != null && clock.rolling(now)) { if (clock.begun(0, now)) RollStrip(r, view, Modifier.fillMaxWidth().clickable { clock.tap() }, clock) }
                     else RollCard(r, view)
                 }
             }

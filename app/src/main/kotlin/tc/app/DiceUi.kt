@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.first
 import tc.engine.i18n.Tr
 import tc.engine.rules.DicePool
 import tc.engine.rules.ExplainBar
@@ -151,10 +152,10 @@ internal fun RollStrip(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewStat
     // APP-51: while the dice roll the strip redraws each frame from the clock; the state lives here, nowhere else
     val now = diceNow(clock)
     val n = e.steps.size
-    fun settled(i: Int) = clock == null || clock.settled(i, n, now)
-    val allSettled = clock == null || clock.settled(n - 1, n, now)
+    fun settled(i: Int) = clock == null || clock.settled(i, now)
+    val allSettled = settled(n - 1)
     // the outcome pill pops (1.2 to 1) as the last dice land
-    val pop = if (clock == null || clock.revealed || clock.diceMs <= 0) 1f
+    val pop = if (clock == null || clock.beat.steps.isEmpty()) 1f
         else 1f + 0.2f * (1f - ((now - clock.end()).toFloat() / POP_MS).coerceIn(0f, 1f))
     Column(
         modifier.clip(shape).background(P.slate, shape).border(1.dp, color, shape).padding(horizontal = 6.dp, vertical = 4.dp),
@@ -172,6 +173,8 @@ internal fun RollStrip(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewStat
             else Text("🎲", fontSize = 12.sp)
         }
         e.steps.take(STRIP_STEPS).forEachIndexed { si, st ->
+            // APP-93: one roll test at a time: the Injury line appears when its dice start, after the hit's result has shown
+            if (si > 0 && clock != null && !clock.begun(si, now)) return@forEachIndexed
             val landed = settled(si)
             Row(Modifier.height(STRIP_LINE), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(st.label, color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 64.dp))
@@ -203,62 +206,78 @@ internal const val TUMBLE_MS = 70L
 internal const val POP_MS = 220f
 
 /**
- * APP-51 (docs/plans/2026-12-13-app-51-dice-animation.md): when one roll's dice roll on screen: from [start] (uptime ms) for [diceMs], step `i`
- * of `n` landing at [tc.engine.play.FxTiming.settleAt]. A tap ([revealed]) lands them all at once. [diceMs] 0: shown settled.
+ * APP-51, APP-93: when one roll's dice roll on screen: from [start] (uptime ms, the start of its whole sequence) as its [beat] says, one step
+ * after another, each result showing for a moment before the next. A tap ([tap]) lands the dice rolling now, the next one ends the pause: both
+ * move [start] back. No steps: shown settled.
  */
 @Stable
-internal class DiceClock(val start: Long, val diceMs: Int, private val onLand: () -> Unit = {}) {
-    var revealed by mutableStateOf(false)
-    /** A tap on the rolling dice: they land at once, and what waits for them starts (APP-73). */
-    fun land() { revealed = true; onLand() }
-    fun end(): Long = start + diceMs
-    fun settled(step: Int, steps: Int, now: Long): Boolean =
-        revealed || diceMs <= 0 || steps <= 0 || now >= start + (tc.engine.play.FxTiming.settleAt(step, steps) * diceMs).toLong()
-    fun rolling(now: Long): Boolean = !revealed && diceMs > 0 && now < end()
-    /** How long until the last dice land (0 when they have). */
-    fun left(now: Long): Long = if (revealed) 0 else (end() - now).coerceAtLeast(0)
+internal class DiceClock(start: Long, val beat: tc.engine.play.RollBeat, private val onTap: () -> Unit = {}) {
+    var start by mutableStateOf(start)
+    fun tap() = onTap()
+    /** When its first dice start rolling, when its last ones land, and when what follows them starts. */
+    fun begins(): Long = start + (beat.steps.firstOrNull()?.start ?: 0)
+    fun end(): Long = start + (beat.steps.lastOrNull()?.land ?: 0)
+    fun over(): Long = start + beat.end
+    fun begun(step: Int, now: Long): Boolean = beat.steps.getOrNull(step)?.let { now >= start + it.start } ?: true
+    fun settled(step: Int, now: Long): Boolean = beat.steps.getOrNull(step)?.let { now >= start + it.land } ?: true
+    fun rolling(now: Long): Boolean = beat.steps.isNotEmpty() && now < end()
+    /** Its dice roll, or the game still shows their result before going on: a tap moves on instead of opening the card. */
+    fun busy(now: Long): Boolean = beat.steps.isNotEmpty() && now < over()
 }
 
 /**
  * APP-51: the clocks of one match's rolls, by roll id, fixed the first time a roll is seen: a roll that goes with the animation playing
- * ([tc.engine.play.Fx.rollIds]) rolls with it from its start; any other new roll (a test at a prompt, a Blood Marker roll) rolls for
- * [tc.engine.play.FxTiming.LOOSE_ROLL_MS], or [tc.engine.play.FxTiming.SUCCESS_DICE_MS] for the Success Roll of an ACTION (APP-75); rolls made during an undo's replay ([tc.engine.play.ViewState.rollsSettled]) and with the dice
- * animation off show settled.
+ * ([tc.engine.play.Fx.rollIds]) rolls in its turn of that animation's sequence ([tc.engine.play.Fx.beats], APP-93); any other new roll (a test at
+ * a prompt, a Blood Marker roll) rolls for [tc.engine.play.FxTiming.LOOSE_ROLL_MS], or [tc.engine.play.FxTiming.SUCCESS_DICE_MS] for the Success
+ * Roll of an ACTION (APP-75); rolls made during an undo's replay ([tc.engine.play.ViewState.rollsSettled]) and with the dice animation off show settled.
  */
 internal class DiceClocks {
     private val clocks = HashMap<Int, DiceClock>()
-    /** APP-73: told the roll whose dice a tap landed. */
-    var onLand: (tc.engine.sim.RollEvent) -> Unit = {}
+    /** APP-73: told the roll whose dice were tapped. */
+    var onTap: (tc.engine.sim.RollEvent) -> Unit = {}
     fun see(view: tc.engine.play.ViewState, fx: tc.engine.play.Fx?, fxStart: Long?) { view.rolls.forEach { of(it, view, fx, fxStart) } }
     fun of(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, fx: tc.engine.play.Fx?, fxStart: Long?): DiceClock = clocks.getOrPut(e.id) {
         val now = android.os.SystemClock.uptimeMillis()
+        val still = tc.engine.play.RollBeat(e.id, emptyList(), 0)
         when {
-            fx != null && fxStart != null && e.id in fx.rollIds -> DiceClock(fxStart, fx.diceMs) { onLand(e) }
-            !Settings.diceAnimation || e.id <= view.rollsSettled || e.steps.isEmpty() -> DiceClock(now, 0)
-            e.success -> DiceClock(now, tc.engine.play.FxTiming.successDiceMs(Settings.pace)) { onLand(e) }
-            else -> DiceClock(now, (tc.engine.play.FxTiming.LOOSE_ROLL_MS * Settings.pace).toInt()) { onLand(e) }
+            fx != null && fxStart != null && e.id in fx.rollIds -> DiceClock(fxStart, fx.beats.firstOrNull { it.rollId == e.id } ?: still) { onTap(e) }
+            !Settings.diceAnimation || e.id <= view.rollsSettled -> DiceClock(now, still)
+            else -> DiceClock(now, tc.engine.play.FxTiming.sequence(listOf(tc.engine.play.RollSpan(e.id, e.steps.size,
+                if (e.success) tc.engine.play.FxTiming.SUCCESS_DICE_MS else tc.engine.play.FxTiming.LOOSE_ROLL_MS)), Settings.pace).firstOrNull() ?: still) { onTap(e) }
         }
     }
     /** The clock already fixed for [e], if any. */
     operator fun get(e: tc.engine.sim.RollEvent): DiceClock? = clocks[e.id]
+    /** APP-93: a tap moved the sequence of these rolls to [start]. */
+    fun move(rollIds: List<Int>, start: Long) { rollIds.forEach { clocks[it]?.start = start } }
 }
 
-/** The time the strip draws at: the frame clock while [clock]'s dice roll or its pill pops, then fixed. */
+/** The time the strip draws at: the frame clock until [clock]'s dice have landed and its pill has popped, then fixed. */
 @Composable
 internal fun diceNow(clock: DiceClock?): Long {
-    if (clock == null || clock.diceMs <= 0) return Long.MAX_VALUE / 2
+    if (clock == null || clock.beat.steps.isEmpty()) return Long.MAX_VALUE / 2
     val t = remember(clock) { mutableStateOf(android.os.SystemClock.uptimeMillis()) }
-    LaunchedEffect(clock, clock.revealed) {
+    LaunchedEffect(clock, clock.start) {
         // advanced by the frame clock, not read from the system clock each frame, so it always ends (a test's paused clock included)
         val from = android.os.SystemClock.uptimeMillis()
+        t.value = from
         val frame0 = androidx.compose.runtime.withFrameMillis { it }
-        while (!clock.revealed && t.value < clock.end() + POP_MS.toLong()) {
+        while (t.value < clock.end() + POP_MS.toLong()) {
             val f = androidx.compose.runtime.withFrameMillis { it }
             t.value = from + (f - frame0)
         }
-        t.value = maxOf(t.value, clock.end() + POP_MS.toLong())
     }
     return t.value
+}
+
+/** APP-93: waits until the moment [at] gives (uptime ms), which a tap on the dice can bring forward. */
+internal suspend fun waitUntil(at: () -> Long) {
+    while (true) {
+        val t = at()
+        val left = t - android.os.SystemClock.uptimeMillis()
+        if (left <= 0) return
+        kotlinx.coroutines.withTimeoutOrNull(left) { androidx.compose.runtime.snapshotFlow { at() }.first { it != t } } ?: return
+    }
 }
 
 /** Step lines the strip shows before "+N more", and dice per line before "…". */
