@@ -372,6 +372,13 @@ private fun DrawScope.drawHdOverlay(
         drawPath(path, color, style = Stroke(width, pathEffect = dash))
     }
 
+    // APP-81: a thin ring the size of the base under every model, in its side's colour, drawn first so the selection rings stay on top
+    // (a model on the move has none until it stands: its ring would wait at the end of the path)
+    val moving = (fx?.motion as? Motion.Travel)?.takeIf { fxT < 1f }?.actor
+    for (m in view.models) {
+        if (!m.alive || m.pos.x < 0 || m.id == moving) continue
+        ring(m, 0.0, (if (m.mine) P.blue else P.crimson).copy(alpha = 0.8f), 1.2f.dp.toPx())
+    }
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0) continue
         if (!m.mine && m.id in attackable) ring(m, 0.03, Color(0xFFFF6B5E).copy(alpha = 0.8f), 1.5f.dp.toPx())

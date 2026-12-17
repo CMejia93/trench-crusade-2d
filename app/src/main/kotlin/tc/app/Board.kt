@@ -564,6 +564,8 @@ private fun DrawScope.drawTokens(
         val isActive = m.id == view.activeId
         val done = m.activated && !isActive && m.id != view.pairId
         val fill = if (m.down) lerp(base, Color(0xFF777777), 0.55f).copy(alpha = 0.8f) else base
+        // APP-81: a thin ring the size of the base under every model, in its side's colour, under the other rings
+        drawCircle(base.copy(alpha = 0.8f), tc.engine.sim.Geometry.radius(m.baseMm).toFloat() * c, Offset(cx, cy), style = Stroke(1.2f.dp.toPx()))
         if (!m.mine && m.id in attackable) drawCircle(Color(0xFFFF6B5E).copy(alpha = 0.7f), r + 3.dp.toPx(), Offset(cx, cy), style = Stroke(1.5f.dp.toPx()))
         if (m.id == preview) drawCircle(P.gold, r + 5.dp.toPx(), Offset(cx, cy), style = Stroke(3.dp.toPx()))
         drawCircle(Color.Black.copy(alpha = 0.35f), r + 1.dp.toPx(), Offset(cx + 1.5f, cy + 2f))
