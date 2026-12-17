@@ -423,7 +423,7 @@ fun GameState.planHazards(m: ModelState, plan: Plan): List<Pair<Pos, Pos>> {
 }
 
 /**
- * Shortest charge route (cells after the start, ending in contact with the target), or null. Charges cannot climb
+ * Shortest charge route (cells after the start, ending in contact with the target, or within 1" of it where its base cannot be touched), or null. Charges cannot climb
  * and avoid Dangerous ground. With `dive` the last step must be a drop of 3" or more (a Diving Charge).
  */
 fun GameState.chargePlan(m: ModelState, t: ModelState, dive: Boolean = false, maxSteps: Int = 12): Plan? = chargePlan0(m, t, dive, maxSteps)?.let { p ->
@@ -438,7 +438,9 @@ private fun GameState.chargePlan0(m: ModelState, t: ModelState, dive: Boolean, m
         // A flying charge goes straight through the air to the nearest free cell touching the target, and cannot pass within 1" of another enemy.
         if (dive) return null
         val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) }   // Maw of Comparison: enemies with a friend within 1" are not interposing
-        val goals = ring(t.pos, clearance(m, t) + 1).filter { it != m.pos && contact(it, m, t) && walkable(it, m) && !dangerousTo(it, m) && others.none { e -> touch(it, m, e) } && straight(m.pos, it) <= hundredths(maxSteps) }
+        val free = ring(t.pos, clearance(m, t) + 2).filter { it != m.pos && reaches(it, m, t) && walkable(it, m) && !dangerousTo(it, m) && others.none { e -> touch(it, m, e) } && straight(m.pos, it) <= hundredths(maxSteps) }
+        // SIM-36: with no free cell in base contact, one within 1" of the target completes the charge too (p.18)
+        val goals = free.filter { contact(it, m, t) }.ifEmpty { free }
         for (g in goals.sortedWith(compareBy({ straight(m.pos, it) }, { it.y }, { it.x }))) {
             val line = board.line(m.pos, g).drop(1)
             if (line.dropLast(1).any { c -> others.any { e -> touch(c, m, e) } }) continue
@@ -462,6 +464,9 @@ fun GameState.interposers(m: ModelState, t: ModelState, maxSteps: Int = 12): Lis
     return enemiesOf(m).filter { e -> e.id != t.id && !envyBlocks(m, e) && plan.cells.any { c -> touch(c, m, e) } }
 }
 
+/** SIM-36: how much further than its first spot within 1" of the target a charge goes on to touch its base (hundredths of an inch): the last 1" and one cell of rounding. */
+private const val CONTACT_STEP = 2 * Geometry.UNIT
+
 /** The charge route to `t` (see [chargePlan]); with `avoid` the route may not come within 1" of any other enemy. */
 private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int, avoid: Boolean): Plan? {
     pathMover = m
@@ -469,7 +474,12 @@ private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, 
     val ok = { to: Pos -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && (!avoid || others.none { e -> touch(to, m, e) }) && !dangerousTo(to, m) }
     val sr = dijkstra(m.pos, hundredths(maxSteps), { from, to -> ok(to) && squeezes(from, to, m) && !climbs(from, to) && !falls(from, to) }, stopAt = { contact(it, m, t) })
     if (!dive) {
-        val goal = sr.cost.filterKeys { it != m.pos && contact(it, m, t) && !crowded(it, m) && fits(it, m) && (!avoid || others.none { e -> touch(it, m, e) }) }.minWithOrNull(compareBy({ it.value }, { it.key.y }, { it.key.x }))?.key ?: return null
+        fun best(at: (Pos) -> Boolean) = sr.cost.filterKeys { it != m.pos && at(it) && !crowded(it, m) && fits(it, m) && (!avoid || others.none { e -> touch(it, m, e) }) }.minWithOrNull(compareBy({ it.value }, { it.key.y }, { it.key.x }))?.key
+        // SIM-36: a target whose base no reachable stand spot touches (it stands on a 1" crate, or beside a wall with the touching spots out of reach)
+        // can still be charged: ending within 1" of it completes the charge (Rulebook p.18)
+        // and when base contact means walking on round it, the charge stops at the near side: it goes by the shortest route directly towards the target (p.18)
+        val near = best { reaches(it, m, t) } ?: return null
+        val goal = best { contact(it, m, t) }?.takeIf { sr.cost.getValue(it) <= sr.cost.getValue(near) + CONTACT_STEP } ?: near
         return planTo(m.pos, goal, sr)
     }
     var best: Triple<Pos, Pos, Int>? = null
@@ -668,7 +678,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
     val reached = plan != null && steps > 0 && (steps == cells.size || reaches(cells[steps - 1], m, t))
     var route = cells.take(steps)
     var wrapNote = ""
-    if (reached && !dive && steps == cells.size) {
+    if (reached && !dive && steps == cells.size && contact(cells.last(), m, t)) {
         // Contact made with movement to spare: the model may carry on around the target to finish near other enemies too.
         val spare = hundredths(total) - plan!!.len
         val at = cells.last()
