@@ -47,3 +47,6 @@ About 1-2 hours. `[CODE]`.
   `docs/plans/2026-12-12-3d-camera-45-degree-steps.md`.
 - **APP-21** [PHONE]: check the eight 3D views on the phone: lighting, picking at edge-on views, quick repeated turns, compass.
 - **APP-22** [TEAM] (optional): two-finger twist to turn the 3D view, snapping to 45°.
+
+## Amendment (2026-12-17, APP-97)
+APP-22 is dropped (Christian, 2026-12-17, Match screen review): APP-97 (backlog) removes the two-finger twist and turns the 3D view by 22.5° per tap on the middle of the left or right edge, so there is no free twist left to snap to 45°. APP-22 is removed from 03 without an 08 entry (nothing was built).

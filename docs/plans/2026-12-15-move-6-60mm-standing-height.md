@@ -22,6 +22,9 @@ Commit: `MOVE: MOVE-6 standing height kept with the model (Rulebook p.15)`.
 ## Amendment (2026-12-15, MOVE-7)
 Locked behind MOVE-7 (backlog). MOVE-7 makes crate stacks and wrecks standable through `Geometry.place` and changes `PlacementScanTest`'s counts. Start from that code: the footprint count per height in step 1 must also treat a standable crate stack or wreck top as a level, so a 60mm base over half on one is accepted at its height, and `LargeBaseLevelTest` gets one such case. Re-take the scan counts after MOVE-7's.
 
+## Amendment (2026-12-17, MOVE-13)
+MOVE-13 (backlog, ranked above this) makes a climb legal only where `Geometry.place` accepts the mover's base on the surface (more than half of it, Rulebook p.15, which holds for every base size) and adds climbing over thin pieces. When this plan changes `Geometry.place` for 60mm bases, the climb edges follow it with no extra work: add to `LargeBaseLevelTest` a 60mm climb onto a level that is accepted only after this change, and re-run MOVE-13's `ClimbRoomTest`. Nothing else in this plan changes; the ⚠ line in 03 is removed.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

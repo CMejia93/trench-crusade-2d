@@ -1,0 +1,55 @@
+# APP-97, APP-101, APP-98, APP-99, APP-100, APP-102: camera behaviour, see-through, Eye view for every ranged attack (plan)
+
+Written against commit 3fbf1b8 (2026-12-17, Team account). No code changed.
+
+**Lane / model / size:** all [THREAD] [Opus] (3D camera and the terrain shader), 4-6 h, two or three sessions in the order of the steps. After the APP-80 plan (APP-87 sets the camera row): ordered, not locked. APP-13's code is done (only its phone check is left), so APP-99 and APP-102 build on it.
+
+**Decided (Christian, 2026-12-17, Match screen review):**
+- No two-thumb rotation. A tap on the middle of the left or right edge (not the corners) turns the map 22.5° that way. A model under the tap wins: the camera centres on it.
+- A tap on a model centres the camera on it, unless the player is targeting it.
+- When the active player changes, zoom in on a model that can activate (the turn passed) or on the model a pending decision affects.
+- A long-range shot: zoom in on the shooter, then follow the projectile until it hits or misses.
+- A followed unit behind terrain shows clearly (today tinted and blurry) and the see-through area is larger; terrain hiding the active model's target turns see-through too; the same while following a projectile.
+- The first-person (Eye view) option for every ranged attack, not only for actions that target terrain.
+
+**Readings taken (tell Christian):** "long range" = a target more than 12" away (the follow only plays for those; Options > Follow the shot still applies). The edge zones are the middle third of the screen's height, 12% of its width on each side.
+
+## Today (3fbf1b8)
+Gestures: `HdBoardPane` ~271-305 (pan, pinch, APP-46 two-finger twist and thumb turn). Camera moves: `glide(toX, toZ, toZoom, ms)` ~182, `frame(shot)` ~210. Model picking: `TableSprites.pick`. See-through: `TableRenderer.updateCut` ~660 with `FocusSet.of` (engine `play/FocusSet.kt`: action, armed target, aimed cell, preview; radius `FocusSet.radius(baseMm)`, `MIN_R`/`MAX_R`/`MARGIN`); hidden models also get a tinted silhouette (`TableRenderer.kt` ~525) and the miniature blur. Follow camera: `TableRenderer.followShot` ~749 for point shots (`ShotFlight`, `ShotPath`). Eye view: `play/EyeCamera.kt`, `EyeOverlay` (`HdBoard.kt` ~499), the 👁 button only while aiming a point ACTION.
+
+## Steps
+1. **APP-97** Remove the twist and the thumb turn. Edge taps: in the tap handler, before anything else, pick a model (`TableSprites.pick`); if none and the tap is in an edge zone, glide the yaw ±22.5° about the current centre (300 ms). The 45° snap (APP-22) is dropped with this.
+2. **APP-101** A tap that picks a model glides the centre to it (zoom kept), then does what the tap did before (preview, sheet, confirm marker of APP-82), except while an attack, charge or spell is armed and the model is a target.
+3. **APP-98** `play/CameraFocus.kt` (engine, pure): `focusOf(prompt, view): Int?`: for `PickModel` after the side changed, the candidate nearest the current centre; for a decision prompt (`EvadeChoice`, `SpendOnInjury`, `MeatShield`, `ChooseCell`, … every prompt carrying a model) the model it affects. The app glides to it with a medium zoom when the prompt arrives and the side or the prompt kind changed.
+4. **APP-99** Every ranged attack Fx with a target over 12" away: glide to the shooter (400 ms), then `followShot` along a `ShotPath` to the target (or its miss point), as for point shots; skip with a tap.
+5. **APP-100** For focus models the cut opens instead of the silhouette: no tint and no miniature blur on a model inside an open cut. Larger cut: `FocusSet.MARGIN` and `MIN_R` raised (start ×1.6, tune on the emulator), the target of the armed action and, during `PickAction`, the target card's model always in the focus set; the followed shell's position is a focus point while following.
+6. **APP-102** While choosing the target of a Shoot ACTION, 👁 switches to the shooter's eyes; a tap on an enemy picture in the eye view arms it (the same target card, ✔ / ✕); walls aim at nothing.
+
+## Tests
+Engine: `CameraFocusTest` (each prompt kind gives its model); `FocusSetTest` (the larger radius, the target included); `EyeCameraTest` gains picking a model. App compile and app tests; the quick suite and the slow classes (FocusSet is engine). 07: smoke check step 16 (camera) rewritten for edge taps and tap to centre; phone check APP-13 phase 6 still stands.
+
+Commits: one per ID.
+
+## Execution log (APP-97)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (APP-101)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (APP-98)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (APP-99)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (APP-100)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (APP-102)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
