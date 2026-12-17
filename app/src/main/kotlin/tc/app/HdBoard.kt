@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -341,9 +342,10 @@ internal fun HdBoardPane(
                     .clip(shape).background(P.iron.copy(alpha = 0.92f), shape).let { m -> if (onCaption != null) m.clickable(onClick = onCaption) else m }.border(1.dp, P.crimson, shape).padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
-        Text(
+        // APP-79: the frame rate only with Options > Show timings, at the top left under the Menu row (the bottom right holds the force counter)
+        if (Settings.showTimings) Text(
             "${fps.toInt()} fps", color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(Color(0x88000000)).padding(horizontal = 4.dp),
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR).testTag("hud-fps").background(Color(0x88000000)).padding(horizontal = 4.dp),
         )
     }
 }
