@@ -23,6 +23,11 @@ const val GLORY_DUCATS = 10
 /** SIM-30: what a model is worth to the AI: its ducats plus [GLORY_DUCATS] for each Glory Point it and its kit cost at the warband's own prices ([GameState.cost] alone leaves a Goetic Warlock at 0). */
 fun GameState.aiWorth(m: ModelState): Int = cost(m) + GLORY_DUCATS * (warbandGlory[m.side]?.getOrNull(m.slot) ?: data.gloryCost(m.def))
 
+/** SIM-31: how much of the [HeuristicAi.forfeit] a Risky option pays, times its chance to fail. */
+private const val FORFEIT_WEIGHT = 1.0
+/** ACTIONS that end the Activation (or the model) themselves: never counted as something to do first. */
+private val ENDS_ACTIVATION = setOf("submit", "entropys-arrow", "call-of-the-flesh", "hold-your-fire", "cloud-of-gas", "burst", "detonate", "trigger-mine", "voice-of-god", FAITHFUL_SWITCH)
+
 /**
  * Utility-based opponent: scores every legal action by expected ducats of enemy damage (using the exact odds
  * from the calculator), minus a penalty for ending in positions where enemies can hurt it. It only ever picks
@@ -319,6 +324,8 @@ class HeuristicAi(val p: Personality) : Player {
         val baseExposure by lazy { exposureAt(g, m, m.pos) }
         val plans by lazy { g.allMovePlans(m) }
         val moveScores = HashMap<Pos, Double>()
+        val moveHazards = HashMap<Pos, List<Pair<Pos, Pos>>>()
+        val scored = ArrayList<Pair<Action, Double>>()
         val dashNet = g.dashDice(m)
         val chargeSetups by lazy { dashChargeSetups(g, m, legal.filterIsInstance<Action.Dash>().map { it.to }) }
         var best: Action = Action.End
@@ -603,7 +610,7 @@ class HeuristicAi(val p: Personality) : Player {
                 is Action.Move, is Action.Dash -> {
                     val to = if (a is Action.Move) a.to else (a as Action.Dash).to
                     var s = moveScores.getOrPut(to) {
-                        val hazards = g.planHazards(m, plans.getValue(to))
+                        val hazards = g.planHazards(m, plans.getValue(to)).also { moveHazards[to] = it }
                         val moved = potentialAt(g, m, to, canShoot = !flags.shot, moved = true)
                         var v = (moved - baseline) * p.aggression * 0.8
                         v -= p.caution * (exposureAt(g, m, to) - baseExposure)
@@ -624,9 +631,67 @@ class HeuristicAi(val p: Personality) : Player {
                 }
             }
             val noisy = s + rng.nextInt(1000) / 1_000_000.0
-            if (noisy > bestScore) { bestScore = noisy; best = a }
+            scored += a to noisy
         }
+        // SIM-31: a Risky option pays for what its failure throws away, so a sure ACTION that loses nothing by going first does go first.
+        // A Dash that sets up a Charge needs the Move unspent, so it does not throw the Move away.
+        val forCharge = { x: Action -> x is Action.Dash && (chargeSetups[x.to] ?: 0.0) > 0.0 }
+        val sure = scored.filter { (a, s) -> s > 0.1 && isSure(g, m, a, moveHazards) }.sortedByDescending { it.second }
+        val paying = sure.isNotEmpty() && !failureCostsNothing(g, m)
+        for ((a, s) in scored) {
+            if (s <= bestScore) continue                      // the forfeit only lowers a score
+            val net = if (paying) s - FORFEIT_WEIGHT * failChance(g, m, a, moveHazards, dashNet).let { if (it <= 0.0) 0.0 else it * forfeit(g, m, a, sure, forCharge(a)) } else s
+            if (net > bestScore) { bestScore = net; best = a }
+        }
+        // A spell that cannot fail leaves the Risky option open, so it goes first however much better that one scores; after a Move, a Shot or a Charge it may not be the same option.
+        if (paying && failChance(g, m, best, moveHazards, dashNet) > 0.0) best = sure.firstOrNull { (s, _) -> s is Action.Cast && staysOpen(g, m, best, s, forCharge(best)) }?.first ?: best
         return if (best is Action.End) last ?: best else best
+    }
+
+    /** SIM-31: nothing is lost when a Risky roll fails: this is the last ACTION anyway (Slothful, Sloth p.39), or an Inspiring Relic or an unused Talisman keeps the Activation going. */
+    private fun failureCostsNothing(g: GameState, m: ModelState): Boolean = ("slothful" in m.def.abilities && g.act.taken >= 1) ||
+        g.data.gearOf(m.def).any { "INSPIRING RELIC" in it.tags } || (g.hasKit(m, "blessed-icon") && "blessed-icon" !in m.usedUp)
+
+    private fun weaponTags(g: GameState, m: ModelState, id: String) = (g.data.weaponsOf(m.def).firstOrNull { it.id == id } ?: g.data.weapon(id)).tags
+
+    /** SIM-31: the chance that [a]'s Risky roll fails and ends the Activation; 0 for an ACTION without one, and for one that ends the Activation when it works too. */
+    private fun failChance(g: GameState, m: ModelState, a: Action, moveHazards: Map<Pos, List<Pair<Pos, Pos>>>, dashNet: Int): Double = when (a) {
+        is Action.Dash -> if (g.act.dashed) 0.0 else 1 - g.riskyChance(m, dashNet)
+        is Action.Move -> {
+            val rolls = moveHazards[a.to].orEmpty().count { (from, to) -> cheb(from, to) > 1 || g.climbs(from, to) || (g.dangerousTo(to, m) && !g.dangerousTo(from, m)) }
+            1 - Math.pow(SuccessRoll.passChance(0).toDouble(), rolls.toDouble())
+        }
+        is Action.Charge -> if (a.dive) 1 - g.riskyChance(m) else 0.0
+        is Action.Cast -> g.actionRoll(m, a)?.let { if (it.risky) 1 - g.actionChance(m, it) else 0.0 } ?: 0.0
+        is Action.Shoot -> if (a.mode.isEmpty() && a.at == null && weaponTags(g, m, a.weaponId).let { "RISKY" in it && "RELOAD" !in it })
+            1 - g.cache.get(g.attackContext(m, g.data.weapon(a.weaponId), g.model(a.targetId))).second.pHit.toDouble() else 0.0
+        is Action.Fight -> if ("RISKY" in weaponTags(g, m, a.weaponId)) 1 - g.cache.get(g.attackContext(m, g.data.weapon(a.weaponId), g.model(a.targetId))).second.pHit.toDouble() else 0.0
+        else -> 0.0
+    }
+
+    /** SIM-31: an ACTION that neither rolls a Risky Success Roll nor ends the Activation. */
+    private fun isSure(g: GameState, m: ModelState, a: Action, moveHazards: Map<Pos, List<Pair<Pos, Pos>>>): Boolean = when (a) {
+        is Action.Move -> moveHazards[a.to].isNullOrEmpty()
+        is Action.Charge -> !a.dive
+        is Action.Cast -> a.spell !in ENDS_ACTIVATION && g.actionRoll(m, a)?.risky != true
+        is Action.Shoot -> a.mode.isEmpty() && weaponTags(g, m, a.weaponId).none { it == "RISKY" || it == "RELOAD" }
+        is Action.Fight -> "RISKY" !in weaponTags(g, m, a.weaponId)
+        else -> false
+    }
+
+    /** SIM-31: the best sure score a failed [risky] would throw away: of the ACTIONS in [sure] (best first) that could still be taken after it succeeds. */
+    private fun forfeit(g: GameState, m: ModelState, risky: Action, sure: List<Pair<Action, Double>>, forCharge: Boolean): Double = sure.firstOrNull { (s, _) -> staysOpen(g, m, risky, s, forCharge) }?.second ?: 0.0
+
+    /** SIM-31: [s] could still be taken after [risky] succeeds, so only a failure loses it. After a Dash [forCharge] the model Charges instead of Moving. */
+    private fun staysOpen(g: GameState, m: ModelState, risky: Action, s: Action, forCharge: Boolean): Boolean {
+        fun heavy(x: Action.Shoot) = g.isHeavy(m, g.data.weapon(x.weaponId))
+        return when (risky) {
+            is Action.Dash -> (s is Action.Move && !forCharge) || s is Action.Charge || s is Action.Cast || (s is Action.Shoot && !heavy(s))
+            is Action.Move -> s is Action.Cast || (s is Action.Shoot && !heavy(s))
+            is Action.Cast -> s !is Action.Cast || s.spell != risky.spell
+            is Action.Shoot -> s is Action.Cast || (s is Action.Move && !heavy(risky)) || (s is Action.Charge && g.isAssault(g.data.weapon(risky.weaponId)))
+            else -> s is Action.Cast
+        }
     }
 }
 
