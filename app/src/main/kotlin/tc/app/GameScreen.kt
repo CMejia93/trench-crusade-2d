@@ -604,7 +604,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 // (APP-77: end left of it, now at the upper right)
                 val narrowHud = hudLayout && screenW < HudLayout.NARROW
                 val calcStart = if (narrowHud) HudLayout.RAIL_WIDTH else 0.dp
-                val calcEnd = if (narrowHud) HudLayout.CAMERA_WIDTH else 0.dp
+                val calcEnd = if (hudLayout) HudLayout.CAMERA_WIDTH else 0.dp   // APP-87: the camera row is in the top right corner in landscape too
                 Column(Modifier.align(Alignment.TopCenter).padding(top = 4.dp, start = calcStart, end = calcEnd).hudRect("hud-calc", hudRects, density), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     endNote?.let { n -> EndToast(n, { skipPause() }) }
                     armedOption?.let { o ->
@@ -766,7 +766,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             }
             // APP-53: a model's sheet, at the right edge under the camera bar (left of the rail when it shows) in landscape, a bottom sheet in portrait
             sheetId?.let { id ->
-                val sheetTop = HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT + 6.dp
+                val sheetTop = HudLayout.cameraOffset(false, wide, screenH).second + HudLayout.CAMERA_HEIGHT + 6.dp
                 val sheetMod = if (wide) Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = sheetTop, bottom = 6.dp).width(HudLayout.SHEET_WIDTH).heightIn(max = screenH - sheetTop - 6.dp)
                     else Modifier.align(Alignment.BottomCenter).padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = screenH * HudLayout.SHEET_PORTRAIT)
                 ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density), onAllRolls = { historyModel = id; historyOpen = true })
@@ -776,10 +776,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             // so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
             val (camX, camY) = HudLayout.cameraOffset(drawer, wide, screenH)
             HudCameraBar(
-                hd = hd, eye = hd && eyeCam != null && pointAim != null && prompt is Prompt.PickAction, legend = legend,
-                switch = { ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play) { if (acting) pendingSwitch = !pendingSwitch else hd = !hd } },
-                compass = { Compass(cam.yawDeg) { cam.send("home") } },
-                onCam = { cam.send(it) }, onLegend = { legend = !legend }, onEyeBack = { eyeCam = null },
+                eye = hd && eyeCam != null && pointAim != null && prompt is Prompt.PickAction,
+                switch = { ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play, scale = HudLayout.CAMERA_SCALE) { if (acting) pendingSwitch = !pendingSwitch else hd = !hd } },
+                onCam = { cam.send(it) }, onEyeBack = { eyeCam = null },
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = camX, top = camY).hudRect("hud-camera", hudRects, density),
             )
             // APP-49: the newest roll as a compact strip, placed where neither the models taking part nor the other HUD pieces are
@@ -891,7 +890,7 @@ private class PendingMove(val action: Action, val from: Pos, val cells: List<Pos
 
 /** The 2D/3D button. While [play] runs it is dimmed and a thin ring fills up with the time the action has left (APP-18). */
 @Composable
-private fun ViewSwitchButton(label: String, active: Boolean, play: FxPlay?, onClick: () -> Unit) {
+private fun ViewSwitchButton(label: String, active: Boolean, play: FxPlay?, scale: Float = 1f, onClick: () -> Unit) {
     val ring = remember { androidx.compose.animation.core.Animatable(1f) }
     LaunchedEffect(play) {
         val p = play
@@ -908,7 +907,7 @@ private fun ViewSwitchButton(label: String, active: Boolean, play: FxPlay?, onCl
             drawContent()
             if (locked) drawArc(P.brass, -90f, 360f * ring.value, useCenter = false, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
         },
-    ) { MapButton(label, active = active, onClick = onClick) }
+    ) { MapButton(label, active = active, scale = scale, onClick = onClick) }
 }
 
 /** Which way the top of the 2D map (north) lies in the 3D view: the arrow turns with the view; a tap goes back to the first view (APP-20). */

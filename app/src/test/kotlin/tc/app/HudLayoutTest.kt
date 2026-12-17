@@ -61,9 +61,10 @@ class HudLayoutTest {
         assertTrue("the ☰ row and the camera bar are on screen: $b", "hud-top" in b && "hud-camera" in b)
         assertEquals("the prompt sheet shows for a choice (here: deployment) and only then", deploying, "hud-prompt" in b)
         val top = b.getValue("hud-top"); val camera = b.getValue("hud-camera")
-        // the camera bar is at the upper right, under the height of the ☰ row
+        // APP-87: the camera row is in the upper right corner, one row high (in portrait under the height of the Menu row)
         val width = rule.onRoot().fetchSemanticsNode().boundsInRoot.width; val height = rule.onRoot().fetchSemanticsNode().boundsInRoot.height
-        assertTrue("camera bar at the upper right: $camera vs $top", camera.top >= top.bottom && width - camera.right < camera.left)
+        assertTrue("camera row at the upper right: $camera vs $top", width - camera.right < camera.left && camera.bottom < height / 3)
+        assertTrue("camera row beside the Menu row in landscape, under it in portrait: $camera vs $top", if (width > height) camera.top < top.bottom else camera.top >= top.bottom)
         // APP-80: no roster rail; the force counter is at the right in the lower half (above the prompt sheet when it shows), while a model is picked and while deploying
         val count = b["hud-count"]
         assertTrue("the force counter shows: $b", count != null)
@@ -127,6 +128,7 @@ class HudLayoutTest {
     @Test fun cameraBarStaysPutBesideTheDrawerAndGoesUnderItInPortrait() {
         assertEquals(6.dp to HudLayout.CAMERA_TOP, HudLayout.cameraOffset(drawer = false, wide = true, screenHeight = 360.dp))
         assertEquals(6.dp to HudLayout.CAMERA_TOP, HudLayout.cameraOffset(drawer = true, wide = true, screenHeight = 360.dp))
+        assertEquals(6.dp to HudLayout.ROW_BELOW, HudLayout.cameraOffset(drawer = false, wide = false, screenHeight = 800.dp))
         // portrait: the drawer takes 55% of the height under the top row (40 + 0.55 × 760 = 458), the bar starts 6 dp below it
         val (x, y) = HudLayout.cameraOffset(drawer = true, wide = false, screenHeight = 800.dp)
         assertEquals(6f, x.value, 0.01f); assertEquals(464f, y.value, 0.01f)

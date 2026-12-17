@@ -16,12 +16,16 @@ import androidx.compose.ui.unit.dp
  * ([CARD_BOTTOM] up from the bottom).
  */
 internal object HudLayout {
-    /** Top of the camera bar: under the ☰ row (6 dp padding + 28 dp buttons + 6 dp gap). */
-    val CAMERA_TOP: Dp = 40.dp
-    /** Room the camera bar takes from the right edge (two rows of four 30 dp buttons, 6 dp apart, plus its 6 dp margin); in portrait the ☰ row (☰ and the 🎲 turn chip) must also end before it (APP-52). */
-    val CAMERA_WIDTH: Dp = 176.dp
-    /** The camera bar's height: two rows of 28 dp buttons, 6 dp apart. */
-    val CAMERA_HEIGHT: Dp = 62.dp
+    /** APP-87: the camera row's buttons are this much larger than the map buttons. */
+    const val CAMERA_SCALE = 1.15f
+    /** Top of the camera row (APP-87): in the top right corner, at the top inset, in landscape. */
+    val CAMERA_TOP: Dp = 6.dp
+    /** Under the Menu row (6 dp padding + 28 dp buttons + 6 dp gap): where the camera row goes in portrait, where the two rows would meet. */
+    val ROW_BELOW: Dp = 40.dp
+    /** Room the camera row takes from the right edge (three 30 dp buttons × [CAMERA_SCALE], 6 dp apart, plus its 6 dp margin, with a little air). */
+    val CAMERA_WIDTH: Dp = 126.dp
+    /** The camera row's height: one row of 28 dp buttons × [CAMERA_SCALE]. */
+    val CAMERA_HEIGHT: Dp = 33.dp
     /** Under the ☰ row: where the roll strip's top spots start. */
     val TOP_CLEAR: Dp = 46.dp
     /** In portrait the calculation bars start this far from the left edge (the room the old roster rail kept, APP-48). */
@@ -72,10 +76,14 @@ internal object HudLayout {
         else -> 6.dp
     }
 
-    /** The camera bar's offset from the top right corner (APP-77): under the ☰ row's height, or under the open drawer in portrait. */
+    /**
+     * The camera row's offset from the top right corner: in the corner in landscape (APP-87); in portrait under the Menu row's height (APP-77),
+     * or under the open drawer.
+     */
     fun cameraOffset(drawer: Boolean, wide: Boolean, screenHeight: Dp): Pair<Dp, Dp> =
-        if (!drawer || wide) 6.dp to CAMERA_TOP
-        else 6.dp to (CAMERA_TOP + (screenHeight - CAMERA_TOP) * DRAWER_PORTRAIT + 6.dp)
+        if (wide) 6.dp to CAMERA_TOP
+        else if (!drawer) 6.dp to ROW_BELOW
+        else 6.dp to (ROW_BELOW + (screenHeight - ROW_BELOW) * DRAWER_PORTRAIT + 6.dp)
 }
 
 /**
@@ -87,33 +95,20 @@ internal class FocusCtl {
 }
 
 /**
- * APP-48: the tactical HUD's camera controls in one block at the upper right: row 1 the 2D/3D switch and, in 3D, ⟲ · compass · ⟳; row 2
- * − · + · ⤢ · ? (the ground legend). In the Eye view (APP-13) only ⤢ shows, which goes back to the table camera.
- * [switch] and [compass] are the buttons `GameScreen` already draws (lock ring, turning arrow).
+ * APP-87: the tactical HUD's camera controls, one row in the top right corner, [HudLayout.CAMERA_SCALE] larger than the map buttons: ⟲ back
+ * to the match's starting angle and framing, ⤢ the whole field, and the 2D/3D switch. Turning, zoom and the ground legend went (pinch,
+ * twist and the map itself do them). In the Eye view (APP-13) only ⤢ shows, which goes back to the table camera.
+ * [switch] is the button `GameScreen` already draws (lock ring).
  */
 @Composable
-internal fun HudCameraBar(
-    hd: Boolean, eye: Boolean, legend: Boolean, switch: @Composable () -> Unit, compass: @Composable () -> Unit,
-    onCam: (String) -> Unit, onLegend: () -> Unit, onEyeBack: () -> Unit, modifier: Modifier = Modifier,
-) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (String) -> Unit, onEyeBack: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (eye) {
-            MapButton("⤢", onClick = onEyeBack)
-            return@Column
+            MapButton("⤢", scale = HudLayout.CAMERA_SCALE, onClick = onEyeBack)
+            return@Row
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            switch()
-            if (hd) {
-                MapButton("⟲") { onCam("left") }
-                compass()
-                MapButton("⟳") { onCam("right") }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            MapButton("−") { onCam("out") }
-            MapButton("+") { onCam("in") }
-            MapButton("⤢") { onCam("fit") }
-            MapButton("?", active = legend, onClick = onLegend)
-        }
+        MapButton("⟲", scale = HudLayout.CAMERA_SCALE) { onCam("reset") }
+        MapButton("⤢", scale = HudLayout.CAMERA_SCALE) { onCam("fit") }
+        switch()
     }
 }

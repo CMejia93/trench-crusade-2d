@@ -248,6 +248,8 @@ internal fun HdBoardPane(
             "fit" -> glide(board.width / 2.0, board.height / 2.0, 1.0, 300)
             "left", "right" -> tc = tc.turned(if (cam.cmd == "left") -1 else 1)
             "home" -> tc = tc.home()
+            // APP-87: back to the match's starting shot: the first angle and the first framing (APP-95's deployment view replaces it later)
+            "reset" -> { val start = TableCamera(board.width, board.height); tc = tc.home(); glide(start.targetX, start.targetZ, start.zoom, 300) }
             "focus" -> view.models.firstOrNull { it.id == view.activeId }?.let { a -> frame(CameraDirector.forFocus(a, cam.radius)) }
             else -> {}
         }
@@ -341,7 +343,7 @@ internal fun HdBoardPane(
         }
         if (eye != null) {
             EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim)
-            EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.CAMERA_TOP + 36.dp))
+            EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR + 30.dp))
         }
         // a tap skips the followed shot at once
         if (following) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { renderer.stopFollow() } })

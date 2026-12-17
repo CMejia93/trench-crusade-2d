@@ -866,7 +866,7 @@ internal fun BoardPane(
             when (cam.cmd) {
                 "in" -> moveCam(center.value, zoom.value * 1.35f, 200)
                 "out" -> moveCam(center.value, zoom.value / 1.35f, 200)
-                "fit" -> moveCam(Offset(board.width / 2f, board.height / 2f), 1f, 300)
+                "fit", "reset" -> moveCam(Offset(board.width / 2f, board.height / 2f), 1f, 300)   // APP-87: the 2D map starts on the whole field
                 "focus" -> {
                     val v = latestView
                     val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
