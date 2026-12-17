@@ -233,7 +233,7 @@ object Deployment {
         val foes = deployed.filter { it.side != m.side }
         if (foes.isEmpty() || cells.isEmpty()) return aiChoose(g, m, rng)
         val reach = g.moveStat(m) + 4.0
-        val top = foes.maxOf { g.cost(it) }.coerceAtLeast(1).toDouble()
+        val top = foes.maxOf { g.aiWorth(it) }.coerceAtLeast(1).toDouble()
         val shooters = foes.filter { f -> g.data.weaponsOf(f.def).any { it.kind == tc.engine.data.WeaponKind.RANGED } }
         val fighter = !backRanks(m)
         val (wThreat, wSafe) = if (fighter) 1.0 to 0.6 else 0.5 to 1.0
@@ -242,7 +242,7 @@ object Deployment {
         val wObj = if (objectiveTerm) 1.0 / 24 else 0.0
         return cells.maxByOrNull { p ->
             var threat = 0.0
-            for (f in foes) if (g.gapIn(m, p, f, f.pos) <= reach) threat += g.cost(f) / top * (if ("ELITE" in f.def.keywords || "LEADER" in f.def.keywords) 1.5 else 1.0)
+            for (f in foes) if (g.gapIn(m, p, f, f.pos) <= reach) threat += g.aiWorth(f) / top * (if ("ELITE" in f.def.keywords || "LEADER" in f.def.keywords) 1.5 else 1.0)
             val seen = shooters.count { f -> g.seesAt(f, f.pos, m, p) }
             val cover = g.board.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER } || g.board.neighbors(p).any { g.board.at(it) == Terrain.BLOCKER || g.board.at(it) == Terrain.WALL }
             val near = foes.minOf { g.gapIn(m, p, it, it.pos) }
@@ -283,7 +283,7 @@ object Deployment {
             val can = g.models.filter { it.side == c.side && it.onTable && it.def.baseMm <= 32 && !isInfiltrator(it) && !isFlanker(it) }
             if (can.isEmpty()) break
             // the AI sends its best fighters ahead, not the LEADER
-            val auto = can.indices.filter { !backRanks(can[it]) && !g.isLeader(can[it]) }.maxByOrNull { g.cost(can[it]) * 100 - it } ?: can.size
+            val auto = can.indices.filter { !backRanks(can[it]) && !g.isLeader(can[it]) }.maxByOrNull { g.aiWorth(can[it]) * 100 - it } ?: can.size
             val card = ChoiceCard(Tr.t("deploy.text", "rule" to Names.rule("Cartography & Geometry")), Tr.t("deploy.give_a_model_the_infiltrator", "k" to k), can.map { g.name(it) } + Tr.t("deploy.nobody"), auto)
             val i = if (asks(c)) altarHooks!!.choose(card) else auto
             val m = can.getOrNull(i) ?: break

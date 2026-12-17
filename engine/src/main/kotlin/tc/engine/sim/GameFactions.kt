@@ -181,7 +181,7 @@ fun GameState.wheelVictims(shrine: ModelState): List<ModelState> {
 }
 private val WHEEL_VICTIMS = setOf("trench-pilgrim", "ecclesiastic-prisoner", "leper-pilgrim", "procession-ecclesiastic-prisoner")
 /** The AI's value rule: break the cheapest Ecclesiastic Prisoner, never a Pilgrim (a Prisoner is what the rule expects; a Pilgrim is worth more on the table). */
-fun GameState.aiWheelVictim(options: List<ModelState>): ModelState? = options.filter { it.def.id.endsWith("ecclesiastic-prisoner") }.minByOrNull { cost(it) }
+fun GameState.aiWheelVictim(options: List<ModelState>): ModelState? = options.filter { it.def.id.endsWith("ecclesiastic-prisoner") }.minByOrNull { aiWorth(it) }
 /** Breaks [victim] on [shrine]'s wheel: the victim leaves the warband (not a casualty) and the Shrine takes the rule's profile ("on-the-wheel"). */
 fun GameState.breakOnWheel(shrine: ModelState, victim: ModelState) {
     require(victim in wheelVictims(shrine)) { Tr.t("card.factions.cannot_be_broken_on_the", "v" to victim.def.name) }
@@ -224,7 +224,7 @@ internal fun GameState.unsummon(m: ModelState) {
 }
 
 /** The default answer to Iscariot's Rope: a costly model on its last legs (Down, or heavy with Blood Markers) with an enemy close by. */
-fun GameState.autoUnsummon(m: ModelState): Boolean = cost(m) >= 50 && (m.status == Status.DOWN || m.blood >= 4) && enemiesOf(m).any { within(it, m, 8) }
+fun GameState.autoUnsummon(m: ModelState): Boolean = aiWorth(m) >= 50 && (m.status == Status.DOWN || m.blood >= 4) && enemiesOf(m).any { within(it, m, 8) }
 /** Iscariot's Rope is worth asking about: the bearer is Down or carries 3 or more Blood Markers. */
 fun GameState.inPeril(m: ModelState) = m.status == Status.DOWN || m.blood >= 3
 /** After each ACTION, the other side's rope bearers in peril may unsummon (between ACTIONS, including during another model's Activation). */
@@ -350,7 +350,7 @@ fun GameState.nearAltar(m: ModelState, al: Altar) = al.placed && al.cells.any { 
  */
 fun GameState.setUpPainEngine(carrier: ModelState, torture: Boolean): Altar {
     val al = Altar(carrier.side, carrier); altars += al
-    val victim = if (torture) models.filter { it.side == carrier.side && it.alive && it.def.id.startsWith("wretched") && !it.inside }.minByOrNull { cost(it) } else null
+    val victim = if (torture) models.filter { it.side == carrier.side && it.alive && it.def.id.startsWith("wretched") && !it.inside }.minByOrNull { aiWorth(it) } else null
     if (victim != null) {
         victim.status = Status.OUT; victim.freed = true; al.victim = victim
         note(Tr.t("log.factions.pain_engine_s_player_tortures", "carrier" to name(carrier), "victim" to name(victim), "rule" to Names.rule("Altar of Torment")))

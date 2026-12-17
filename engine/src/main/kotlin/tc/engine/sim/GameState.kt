@@ -645,6 +645,8 @@ class GameState(
     fun isStrong(m: ModelState) = "STRONG" in m.def.keywords
     /** BUILDER-9: what each model cost in its warband (by side, then slot), with the variant's prices; null: the plain price. */
     var warbandCosts: Array<List<Int>?> = arrayOf(null, null)
+    /** SIM-30: Glory Points per model at the variant's own prices, for the AI's [aiWorth] only. */
+    var warbandGlory: Array<List<Int>?> = arrayOf(null, null)
     /** Ducats the model cost: its share of its warband's price when the game knows it (a Prussian Incendiary at 15), else its plain price. */
     fun cost(m: ModelState) = warbandCosts[m.side]?.getOrNull(m.slot) ?: data.totalCost(m.def)
     fun rangedWeapons(m: ModelState): List<WeaponDef> = if (m.def.ranged == null) emptyList() else

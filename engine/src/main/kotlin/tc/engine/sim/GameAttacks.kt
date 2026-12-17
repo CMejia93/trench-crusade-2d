@@ -245,7 +245,7 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w0: WeaponDe
         if (options.isEmpty()) { strayFail = true; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.shot_into_melee_no_friendly")) }
         else {
             val pick = choosers[m.side]?.strayShot(this, m, w, original, options)?.takeIf { p -> options.any { it.id == p.id } }
-                ?: options.minByOrNull { cost(it) }!!
+                ?: options.minByOrNull { aiWorth(it) }!!
             target = pick
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.shot_into_melee_strays_must", "m" to name(m), "target" to name(target)))
         }
@@ -317,7 +317,7 @@ private fun GameState.greekFire(m: ModelState, t: ModelState, w: WeaponDef, rng:
 internal fun GameState.scatterLanding(a: ModelState, from: Pos, radius: Int, dist: Int): Pos? {
     val ring = (-dist..dist).flatMap { dx -> (-dist..dist).map { dy -> Pos(from.x + dx, from.y + dy) } }
         .filter { cheb(it, from) == dist && it.x in 0 until board.width && it.y in 0 until board.height && board.at(it) != Terrain.WALL && pointSeesPoint(from, it) }
-    return ring.maxByOrNull { p -> blastVictims(p, radius, a).sumOf { v -> if (v.side == a.side) cost(v) else -cost(v) } }
+    return ring.maxByOrNull { p -> blastVictims(p, radius, a).sumOf { v -> if (v.side == a.side) aiWorth(v) else -aiWorth(v) } }
 }
 
 /** Models hit by a blast centred on `c`: everything within `radius` that sees it, plus the attacker's friends within 1" of an enemy hit. */
@@ -535,12 +535,12 @@ private fun GameState.grailPower(t: ModelState, rng: Rng): RollResult {
 /** Self Sacrifice by default: up to the target's Bloodbath when that is in reach, and otherwise while the shooter keeps 3 markers or fewer and the target is worth as much as it is. */
 fun GameState.autoSacrifice(a: ModelState, t: ModelState, max: Int): Int {
     val brink = bloodbathCost(t, a) - t.markers
-    val safe = if (cost(t) >= cost(a)) (3 - a.markers).coerceIn(0, max) else 0
+    val safe = if (aiWorth(t) >= aiWorth(a)) (3 - a.markers).coerceIn(0, max) else 0
     return if (brink in 1..max && a.markers + brink <= 4) maxOf(brink, safe) else safe
 }
 
 /** Meat Shield: the AI lets a Wretched take the hit when the shielded model is worth more. */
-fun GameState.autoMeatShield(target: ModelState, wretched: ModelState) = cost(target) > cost(wretched)
+fun GameState.autoMeatShield(target: ModelState, wretched: ModelState) = aiWorth(target) > aiWorth(wretched)
 /** Attacks that hit several models at once cannot be passed to a Wretched (BLAST, Flame Cannon). */
 private fun GameState.hitsMany(w: WeaponDef) = blastRadius(w) > 0 || w.id == "flame-cannon" || w.id == GUT_BURST.id || w.id.startsWith("martyrdom-blast")
 
@@ -662,7 +662,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     val critical = roll == RollResult.CRITICAL
     // Meat Shield (Envy, p.29): a model within 1" of a friendly Wretched of the Court may say the Wretched takes the hit and make the Injury Roll for it instead (not against attacks that hit several models).
     if (!friendly && "meat-shield" in t.def.abilities && !shielding && !hitsMany(w)) {
-        val wr = models.filter { it.side == t.side && it.id != t.id && it.onTable && it.alive && it.def.id.startsWith("wretched") && near(it, t) }.minByOrNull { cost(it) }
+        val wr = models.filter { it.side == t.side && it.id != t.id && it.onTable && it.alive && it.def.id.startsWith("wretched") && near(it, t) }.minByOrNull { aiWorth(it) }
         if (wr != null && (choosers[t.side]?.meatShield(this, t, wr, a) ?: autoMeatShield(t, wr))) {
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.takes_the_hit_meant_for", "wr" to name(wr), "t" to name(t), "rule" to Names.rule("Meat Shield")))
             shielding = true
@@ -676,7 +676,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     // Secrets of Takwin (House of Wisdom p.22): the same for an Alchemist beside its Takwin Homunculus.
     val guard = if ("PILGRIM" in t.def.keywords) "bodyguard" else if ("BLACK GRAIL" in t.def.keywords) "bodyguard-grail" else if (hasKit(t, "secret-takwin")) "takwin" else null
     if (!friendly && guard != null && !shielding && !hitsMany(w)) {
-        val bg = models.filter { it.side == t.side && it.id != t.id && it.onTable && it.alive && (guard in it.def.abilities || (guard == "takwin" && it.def.id == "takwin-homunculus")) && near(it, t) }.minByOrNull { cost(it) }
+        val bg = models.filter { it.side == t.side && it.id != t.id && it.onTable && it.alive && (guard in it.def.abilities || (guard == "takwin" && it.def.id == "takwin-homunculus")) && near(it, t) }.minByOrNull { aiWorth(it) }
         if (bg != null && (choosers[t.side]?.bodyguard(this, t, bg, a) ?: autoMeatShield(t, bg))) {
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.takes_the_hit_meant_for_2", "v" to (if (guard == "takwin") Tr.t("log.attacks.text", "rule" to Names.rule("Secrets of Takwin")) else Tr.t("log.attacks.text", "rule" to Names.rule("Bodyguard"))), "bg" to name(bg), "t" to name(t)))
             shielding = true

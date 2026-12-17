@@ -195,6 +195,26 @@ object Rosters {
         return out
     }
 
+    /** SIM-30: the Glory Points of each model at the variant's own prices, in the order of [modelCosts]; they sum to [gloryCost]. */
+    fun modelGlory(data: GameData, r: Roster): List<Int> {
+        val keys = r.modelIds(data)
+        val out = keys.map { data.gloryCost(data.model(it)) }.toMutableList()
+        val v = Variants.byId(r.variant) ?: return out
+        if (v.id == "papal") keys.indexOfFirst { data.model(Variants.granted(v, it)).let { d -> "supreme-pontiffs-crucifix" in d.gear } }.let { if (it >= 0) out[it] -= data.rules["supreme-pontiffs-crucifix"]?.glory ?: 0 }
+        for ((id, price) in v.modelPrice) {
+            var first = true
+            for ((i, k) in keys.withIndex()) if (k.substringBefore('+') == id) {
+                if (!price.firstOnly || first) out[i] += price.glory - (data.models[id]?.glory ?: 0)
+                first = false
+            }
+        }
+        for (id in v.kitCost.keys) {
+            val glory = data.itemGlory(v.faction, id).takeIf { it > 0 } ?: continue
+            for ((i, k) in keys.withIndex()) data.model(k).let { d -> out[i] -= (d.weapons + d.gear).count { it == id } * glory }
+        }
+        return out
+    }
+
     /** BUILDER-9: each line of the warband list (a model key and all its copies) in ducats, with the variant's prices; the lines sum to [cost]. */
     fun lineCosts(data: GameData, r: Roster): Map<String, Int> {
         val keys = r.models.filterValues { it > 0 }.entries.sortedBy { e -> data.models.keys.indexOf(e.key.substringBefore('+')) }.flatMap { (k, n) -> List(n) { k } }
@@ -202,7 +222,7 @@ object Rosters {
     }
 
     /** BUILDER-9: the warband as a game takes it: its models ([Roster.modelIds]) and what each one cost in it ([modelCosts]). */
-    fun warband(data: GameData, r: Roster, name: String) = r.modelIds(data).let { ids -> tc.engine.sim.Warband(name, ids, modelCosts(data, r), ids.map { displayName(data, r.variant, it) }) }
+    fun warband(data: GameData, r: Roster, name: String) = r.modelIds(data).let { ids -> tc.engine.sim.Warband(name, ids, modelCosts(data, r), ids.map { displayName(data, r.variant, it) }, modelGlory(data, r)) }
 
     /** BUILDER-8: the name the warband's book prints for entry [key] in [variant] (Prussia's Lieutenant is the Hauptmann), else the entry's own name. */
     fun displayName(data: GameData, variant: String?, key: String): String =

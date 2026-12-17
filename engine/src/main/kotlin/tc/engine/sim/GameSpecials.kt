@@ -451,7 +451,7 @@ fun GameState.autoCommandMove(f: ModelState, options: List<Pos>): Pos {
 /** One Command: an Infection Marker comes off an enemy (the cheapest one, sparing the Command's own target), then the Bereaved carries it out. */
 private fun GameState.command(m: ModelState, f: ModelState, cmd: String, rng: Rng) {
     val parts = cmd.split(':'); val aim = parts.getOrNull(1)?.toInt() ?: -1
-    val from = enemiesOf(m).filter { it.onTable && it.infection > 0 }.minWithOrNull(compareBy({ it.id == aim }, { cost(it) }, { it.id })) ?: return
+    val from = enemiesOf(m).filter { it.onTable && it.infection > 0 }.minWithOrNull(compareBy({ it.id == aim }, { aiWorth(it) }, { it.id })) ?: return
     from.infection--
     act.commanding = true; f.commandedTurn = turn
     note(Tr.t("log.specials.commands_infection_marker_leaves", "m" to name(m), "f" to name(f), "from" to name(from), "infection" to from.infection, "rule" to Names.rule("Hegemon's Will")))
@@ -518,7 +518,7 @@ private fun GameState.rendTheWorld(m: ModelState, a: Action.Cast, rng: Rng) {
     }
     val dice = List(n) { rng.d6() }.sorted()
     note(Tr.t("log.specials.rends_the_world_sin_marker", "m" to name(m), "n" to n, "v" to (dice.joinToString(", ", "D6: ")), "v2" to (touched.joinToString { name(it) })))
-    val order = listOf(m) + touched.filter { it.side != m.side }.sortedWith(compareByDescending<ModelState> { cost(it) }.thenBy { it.id }) + touched.filter { it.side == m.side && it.id != m.id }
+    val order = listOf(m) + touched.filter { it.side != m.side }.sortedWith(compareByDescending<ModelState> { aiWorth(it) }.thenBy { it.id }) + touched.filter { it.side == m.side && it.id != m.id }
     val enemiesFirst = dice.drop(1).sortedDescending()
     val auto = listOf(m to dice[0]) + order.drop(1).zip(enemiesFirst)
     // APP-7 G5: the caster's side pairs the dice (each die with a different model the line touches, one with the attacking model)

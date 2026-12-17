@@ -17,6 +17,12 @@ data class Personality(val name: String, val aggression: Double, val caution: Do
     }
 }
 
+/** SIM-30: what the AI counts a Glory Point as, in ducats (Christian, 2026-12-16, after measuring 30). Only its own choices use it, never a score or a rule that names ducats. */
+const val GLORY_DUCATS = 10
+
+/** SIM-30: what a model is worth to the AI: its ducats plus [GLORY_DUCATS] for each Glory Point it and its kit cost at the warband's own prices ([GameState.cost] alone leaves a Goetic Warlock at 0). */
+fun GameState.aiWorth(m: ModelState): Int = cost(m) + GLORY_DUCATS * (warbandGlory[m.side]?.getOrNull(m.slot) ?: data.gloryCost(m.def))
+
 /**
  * Utility-based opponent: scores every legal action by expected ducats of enemy damage (using the exact odds
  * from the calculator), minus a penalty for ending in positions where enemies can hurt it. It only ever picks
@@ -28,7 +34,7 @@ class HeuristicAi(val p: Personality) : Player {
         value(g, target, odds.pWound.toDouble(), odds.pDownOrWorse.toDouble(), odds.pOutOfAction.toDouble(), tough)
 
     private fun value(g: GameState, target: ModelState, pWound: Double, pDown: Double, pOoa: Double, tough: Boolean): Double {
-        val c = g.cost(target).toDouble()
+        val c = g.aiWorth(target).toDouble()
         val fresh = tough && !target.toughUsed
         // TOUGH turns the first Out of Action into Down, so a fresh TOUGH target cannot be taken out outright.
         val ooa = if (fresh) 0.0 else pOoa
@@ -116,7 +122,7 @@ class HeuristicAi(val p: Personality) : Player {
     // ---------- Blood Marker spending ----------
 
     /** Value of keeping one Blood Marker on a model for later: roughly one extra injury die on a future hit. */
-    private fun markerWorth(g: GameState, m: ModelState) = 0.07 * g.cost(m)
+    private fun markerWorth(g: GameState, m: ModelState) = 0.07 * g.aiWorth(m)
 
     internal fun injuryValue(g: GameState, t: ModelState, dice: Int, mod: Int, bloodbath: Boolean, tough: Boolean, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false): Double {
         // The exact pool stops at 14 dice (base up to 4 + 10); more extra dice change the odds by almost nothing, so the estimate caps them.
@@ -140,8 +146,8 @@ class HeuristicAi(val p: Personality) : Player {
                 val gap = g.board.lineFrom(from, to).dropLast(1)
                 val wide = gap.size * (if (from.x != to.x && from.y != to.y) 1.41 else 1.0) >= g.baseMm(m) / 25.4
                 val depth = g.board.heightAt(from) - g.board.heightAt(gap.first())
-                if (wide) total += pFail * (g.cost(m) * 0.05 + (if (depth >= 3) selfInjuryValue(g, m, depth / 3) else 0.0))
-            } else if (g.climbs(from, to)) total += pFail * g.cost(m) * 0.05   // the rest of the activation is wasted
+                if (wide) total += pFail * (g.aiWorth(m) * 0.05 + (if (depth >= 3) selfInjuryValue(g, m, depth / 3) else 0.0))
+            } else if (g.climbs(from, to)) total += pFail * g.aiWorth(m) * 0.05   // the rest of the activation is wasted
             if (g.dangerousTo(to, m) && !g.dangerousTo(from, m)) total += pFail * selfInjuryValue(g, m, 0)
             val d = g.drop(from, to)
             if (g.falls(from, to)) total += selfInjuryValue(g, m, d / 3)
@@ -207,12 +213,12 @@ class HeuristicAi(val p: Personality) : Player {
         return maxOf(threat(g, m, m.pos, e), heavy) * 0.6
     }
 
-    /** Uncaring Gluttony: the price of the Equipment (a Glory Point counts as 10 ducats) and any protection the enemy loses with it. */
+    /** Uncaring Gluttony: the price of the Equipment (a Glory Point counts as [GLORY_DUCATS]) and any protection the enemy loses with it. */
     private fun gearWorth(g: GameState, t: ModelState, id: String): Double {
         val rule = g.data.rule(id)
         if ("DEPLOYABLE" in rule.tags) return 0.0      // a deployed piece stays on the table when its Equipment is chewed, so it is worth nothing to chew
         fun hurt(key: String) = injuryValue(g, t, 0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, key)), false, tc.engine.rules.Resolver.hasTough(g.data, key))
-        return (rule.cost + rule.glory * 10) * 0.1 + (hurt(t.def.key + "+~" + id) - hurt(t.def.key)).coerceAtLeast(0.0) * 0.5
+        return (rule.cost + rule.glory * GLORY_DUCATS) * 0.1 + (hurt(t.def.key + "+~" + id) - hurt(t.def.key)).coerceAtLeast(0.0) * 0.5
     }
 
     /** After a charge reaches its target with movement left: circle round to a cell in reach of more enemies when its melee prospects beat the exposure it adds. */
@@ -240,7 +246,7 @@ class HeuristicAi(val p: Personality) : Player {
     /** Spending a rival's Blood Markers on its Success Roll: worth it when the lost chance is big against what the markers would do later (extra injury dice). */
     override fun spendOnTest(g: GameState, m: ModelState, dice: Int, what: String): Int {
         var best = 0; var bestScore = 0.0
-        val stake = 0.3 * g.cost(m)           // a failed roll wastes the activation
+        val stake = 0.3 * g.aiWorth(m)           // a failed roll wastes the activation
         val base = SuccessRoll.passChance(dice).toDouble()
         for (j in 1..minOf(6, m.markers)) {
             val score = (base - SuccessRoll.passChance(dice - j).toDouble()) * stake - j * markerWorth(g, m)
@@ -400,9 +406,9 @@ class HeuristicAi(val p: Personality) : Player {
                             } ?: continue
                             if (v < 1.0) continue else v
                         }
-                        "tempt-fate" -> g.cost(t!!) * 0.17 * p.aggression
+                        "tempt-fate" -> g.aiWorth(t!!) * 0.17 * p.aggression
                         "wrack" -> { val d = g.autoWrack(g.altars[a.cmd.toInt()]); if (d == 0) continue else 2.2 * d * p.aggression }
-                        "infanticide" -> { val gain = g.freeSpellGain(m); if (gain == 0) continue else gain * 1.6 - g.cost(t!!) * 0.05 }
+                        "infanticide" -> { val gain = g.freeSpellGain(m); if (gain == 0) continue else gain * 1.6 - g.aiWorth(t!!) * 0.05 }
                         "mocking-reflection" -> 0.3
                         "dispassionate-gaze" -> markerWorth(g, t!!) * (if (t.activated) 2 else 1) * 1.2 * p.aggression
                         "entropys-arrow" ->
@@ -424,7 +430,7 @@ class HeuristicAi(val p: Personality) : Player {
                             // The dearest enemies on the line take the high dice; the attacker takes the lowest and the Sin Markers spent are lost.
                             val n = a.cmd.substringAfter(':').toInt()
                             val line = g.lineTouches(m, a.cmd.substringBefore(':').split(',').let { Pos(it[0].toInt(), it[1].toInt()) })
-                            val foes = line.filter { it.side != m.side }.sortedByDescending { g.cost(it) }.take(n - 1)
+                            val foes = line.filter { it.side != m.side }.sortedByDescending { g.aiWorth(it) }.take(n - 1)
                             val gain = foes.sumOf { markerWorth(g, it) * 4.0 }
                             val loss = markerWorth(g, m) * 1.2 + line.count { it.side == m.side && it.id != m.id }.coerceAtMost(maxOf(0, n - 1 - foes.size)) * 3.0 + n * 1.0
                             if (gain - loss <= 0.0) continue else (gain - loss) * p.aggression
@@ -453,19 +459,19 @@ class HeuristicAi(val p: Personality) : Player {
                             SuccessRoll.passChance(2).toDouble() * best * 1.4 * p.aggression
                         }
                         "necrotic-gaze" -> if (t!!.side == m.side) continue else chance(g, m, a) * markerWorth(g, t) * maxOf(1, t.blood) * 1.2
-                        "devour-the-guilty" -> if (t!!.side == m.side) continue else chance(g, m, a) * g.cost(t) * 0.45 * p.aggression
-                        "god-is-with-us" -> chance(g, m, a) * g.cost(t!!) * 0.06
-                        "arise-and-be-healed" -> chance(g, m, a) * ((if (t!!.status == Status.DOWN) g.cost(t) * 0.3 else 0.0) + markerWorth(g, t) * minOf(2, maxOf(1, t.markers)))
-                        "away-serpents" -> chance(g, m, a) * g.cost(t!!) * 0.45 * p.aggression
+                        "devour-the-guilty" -> if (t!!.side == m.side) continue else chance(g, m, a) * g.aiWorth(t) * 0.45 * p.aggression
+                        "god-is-with-us" -> chance(g, m, a) * g.aiWorth(t!!) * 0.06
+                        "arise-and-be-healed" -> chance(g, m, a) * ((if (t!!.status == Status.DOWN) g.aiWorth(t) * 0.3 else 0.0) + markerWorth(g, t) * minOf(2, maxOf(1, t.markers)))
+                        "away-serpents" -> chance(g, m, a) * g.aiWorth(t!!) * 0.45 * p.aggression
                         "treat" -> chance(g, m, a) *
-                            (if (a.cmd == "stand") g.cost(t!!) * 0.3 else markerWorth(g, t!!))
+                            (if (a.cmd == "stand") g.aiWorth(t!!) * 0.3 else markerWorth(g, t!!))
                         "laying-on-of-hands" -> chance(g, m, a) * markerWorth(g, t!!) * minOf(t.blood.toDouble(), 1.2)
                         // SIM-19: Gift of the Sacrament also takes Infection Markers (Procession p.20)
                         "gift-of-the-sacrament" -> chance(g, m, a) * markerWorth(g, t!!) * minOf(t.markers.toDouble(), 1.2)
                         "day-of-his-wrath" -> chance(g, m, a) * injuryValue(g, t!!, 0, 0, false, tc.engine.rules.Resolver.hasTough(g.data, t.def.key)) * p.aggression
                         "purifying-rite" -> if (t!!.blessing >= 2 || ("ELITE" in m.def.keywords && "ELITE" !in t.def.keywords)) continue else 0.5
-                        "loudspeakers" -> chance(g, m, a) * g.loudspeakerTargets(m).sumOf { (f, e) -> if (g.apart(f, e) <= 4.0) g.cost(f) * 0.15 else g.cost(f) * 0.03 } * p.aggression
-                        "enforced-orthodoxy" -> chance(g, m, a) * g.orthodoxyTargets(m).sumOf { g.cost(it) * 0.3 }
+                        "loudspeakers" -> chance(g, m, a) * g.loudspeakerTargets(m).sumOf { (f, e) -> if (g.apart(f, e) <= 4.0) g.aiWorth(f) * 0.15 else g.aiWorth(f) * 0.03 } * p.aggression
+                        "enforced-orthodoxy" -> chance(g, m, a) * g.orthodoxyTargets(m).sumOf { g.aiWorth(it) * 0.3 }
                         "cloud-of-gas" -> {
                             val w = censerCloud(g.data.weaponsOf(m.def).first { it.id == "gas-censer" })
                             val gain = g.cloudVictims(m).sumOf { v -> if (v.side == m.side) -attackValue(g, m, w, v) * 1.2 else attackValue(g, m, w, v) }
@@ -473,12 +479,12 @@ class HeuristicAi(val p: Personality) : Player {
                             gain * p.aggression
                         }
                         "grind-to-dust" -> attackValue(g, m, GRIND_TO_DUST, t!!) * p.aggression
-                        "hide", "fade" -> if (m.hidden) continue else chance(g, m, a) * g.cost(m) * 0.1 * p.aggression
+                        "hide", "fade" -> if (m.hidden) continue else chance(g, m, a) * g.aiWorth(m) * 0.1 * p.aggression
                         // the best cell within an average D6 (3"): worth it for a ledge, Dangerous ground or a free strike, a little to bring a fighter up
                         "puppet-master" -> {
                             val best = g.puppetLines(t!!, 3).keys.maxOfOrNull { g.puppetWorth(m, t, it) } ?: continue
                             if (best <= 0.0) continue
-                            chance(g, m, a) * g.cost(t) * 0.04 * best * p.aggression
+                            chance(g, m, a) * g.aiWorth(t) * 0.04 * best * p.aggression
                         }
                         "price-of-greed" -> {
                             val mods = minOf(3, tc.engine.rules.Resolver.armourOf(g.data, t!!.def.key)).coerceAtLeast(0)
@@ -501,17 +507,17 @@ class HeuristicAi(val p: Personality) : Player {
                             for (k in 1..g.moveStat(m)) {
                                 val p1 = Pos(p0.x + dx, p0.y + dy)
                                 if (!g.board.inBounds(p1) || g.crowded(p1, t, only = { it !== m })) break
-                                if (!g.board.passable(p1) || g.board.heightAt(p1) > g.board.heightAt(p0) || g.falls(p0, p1)) { v = g.cost(t) * 0.1; break }
+                                if (!g.board.passable(p1) || g.board.heightAt(p1) > g.board.heightAt(p0) || g.falls(p0, p1)) { v = g.aiWorth(t) * 0.1; break }
                                 p0 = p1
                             }
                             if (v == 0.0) continue else v * p.aggression
                         }
                         "detonate-charges" -> {
-                            val v = g.chargeVictims(g.hiddenCharges[a.cmd.toInt()].cells).sumOf { (if (it.side == m.side) -1.3 else 1.0) * (g.cost(it) * 0.15 + markerWorth(g, it)) }
+                            val v = g.chargeVictims(g.hiddenCharges[a.cmd.toInt()].cells).sumOf { (if (it.side == m.side) -1.3 else 1.0) * (g.aiWorth(it) * 0.15 + markerWorth(g, it)) }
                             if (v < 3.0) continue else v * p.aggression
                         }
                         "burst" -> {
-                            val gain = g.detonateVictims(m).sumOf { (v, _) -> if (v.side == m.side) -attackValue(g, m, GUT_BURST, v) * 1.2 else attackValue(g, m, GUT_BURST, v) + markerWorth(g, v) } - g.cost(m) * 0.9
+                            val gain = g.detonateVictims(m).sumOf { (v, _) -> if (v.side == m.side) -attackValue(g, m, GUT_BURST, v) * 1.2 else attackValue(g, m, GUT_BURST, v) + markerWorth(g, v) } - g.aiWorth(m) * 0.9
                             if (gain <= 0.0) continue
                             gain * p.aggression
                         }
@@ -523,19 +529,19 @@ class HeuristicAi(val p: Personality) : Player {
                         }
                         "trigger-mine" -> {
                             val gain = g.detonateVictims(m).sumOf { (v, n) -> val w = MARTYRDOM_BLAST[n]; if (v.side == m.side) -attackValue(g, m, w, v) * 1.2 else attackValue(g, m, w, v) }
-                            val own = g.cost(m) * 0.9
+                            val own = g.aiWorth(m) * 0.9
                             if (gain - own <= 0.0) continue
                             (gain - own) * p.aggression
                         }
                         "detonate" -> {
                             // worth it when the blast is expected to cost the enemy more than the friends caught and the Prisoner itself
                             val gain = g.detonateVictims(m).sumOf { (v, n) -> val w = MARTYRDOM_BLAST[n]; if (v.side == m.side) -attackValue(g, m, w, v) * 1.2 else attackValue(g, m, w, v) }
-                            val own = g.cost(m) * (if ("minenhelm" in m.def.gear) 1.0 else 0.9)
+                            val own = g.aiWorth(m) * (if ("minenhelm" in m.def.gear) 1.0 else 0.9)
                             if (gain - own <= 0.0) continue
                             (gain - own) * p.aggression
                         }
-                        "school-of-medicine" -> chance(g, m, a) * (if (a.cmd == "stand") g.cost(t!!) * 0.3 else markerWorth(g, t!!) * (if (t.infection > 0) 1.5 else minOf(2, t.blood).toDouble()))
-                        "ilm-al-mizan" -> chance(g, m, a) * ((if (t!!.status == Status.DOWN) g.cost(t) * 0.3 else 0.0) + markerWorth(g, t) * minOf(2, maxOf(1, t.markers)))
+                        "school-of-medicine" -> chance(g, m, a) * (if (a.cmd == "stand") g.aiWorth(t!!) * 0.3 else markerWorth(g, t!!) * (if (t.infection > 0) 1.5 else minOf(2, t.blood).toDouble()))
+                        "ilm-al-mizan" -> chance(g, m, a) * ((if (t!!.status == Status.DOWN) g.aiWorth(t) * 0.3 else 0.0) + markerWorth(g, t) * minOf(2, maxOf(1, t.markers)))
                         else -> continue
                     }
                 }
@@ -603,7 +609,7 @@ class HeuristicAi(val p: Personality) : Player {
                         v -= p.caution * (exposureAt(g, m, to) - baseExposure)
                         v += objectiveValue(g, m, to) - objectiveValue(g, m, m.pos)
                         if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards)
-                        if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.cost(m) * 0.03
+                        if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.aiWorth(m) * 0.03
                         v
                     }
                     if (a is Action.Dash) {
