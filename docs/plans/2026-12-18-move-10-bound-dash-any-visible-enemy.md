@@ -27,7 +27,7 @@ Written against commit 5bb2c2b (2026-12-18, Claude Code project, planning conver
 Commit: `MOVE: MOVE-10 bound Dash heads for any visible enemy, in inches (Rulebook p.26, Court p.28)`.
 
 ## Amendment (2026-12-18, MOVE-14)
-MOVE-14 (backlog, placed above this item) replaces the cell areas on the screens with a reach field on the ¼" lattice (`sim/ReachField.kt`) and lets a path run as a Move then a Dash. If MOVE-14 is done when this item starts, step 2 applies the bound filter to the Dash field's end points as well as to `dashCells`: for each visible enemy E keep the points whose base ends nearest E (the same inches measure, `Geometry.EPS` tolerance), and the union is what the Dash range shows (MOVE-14 M1 step 3 draws a bound Dash as end-point marks). Add one `BoundDashTest` case on the field. Size: add about 20 min. Model tag unchanged.
+MOVE-14 (backlog, placed above this item) replaces the cell areas on the screens with a reach field on the ¼" lattice (`sim/ReachField.kt`) (a Dash path is still its own ACTION, separate from the Move: Christian, 2026-12-18). If MOVE-14 is done when this item starts, step 2 applies the bound filter to the Dash field's end points as well as to `dashCells`: for each visible enemy E keep the points whose base ends nearest E (the same inches measure, `Geometry.EPS` tolerance), and the union is what the Dash range shows (MOVE-14 M1 step 3 draws a bound Dash as end-point marks). Add one `BoundDashTest` case on the field. Size: add about 20 min. Model tag unchanged.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
