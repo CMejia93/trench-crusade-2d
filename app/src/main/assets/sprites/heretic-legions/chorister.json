@@ -1,0 +1,391 @@
+{
+ "model": "chorister",
+ "image": "chorister.png",
+ "frameWidth": 96,
+ "frameHeight": 96,
+ "view": "three-quarter",
+ "facing": "right",
+ "anchor": {
+  "x": 45,
+  "y": 86
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 8,
+   "fps": 7,
+   "loop": true,
+   "events": {}
+  },
+  "move": {
+   "row": 1,
+   "frames": 8,
+   "fps": 9,
+   "loop": true,
+   "events": {}
+  },
+  "charge": {
+   "row": 2,
+   "frames": 6,
+   "fps": 12,
+   "loop": true,
+   "events": {}
+  },
+  "hit": {
+   "row": 3,
+   "frames": 5,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "down": {
+   "row": 4,
+   "frames": 9,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "death": {
+   "row": 5,
+   "frames": 13,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "gone": 12
+   }
+  },
+  "fight:trench-club": {
+   "row": 6,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:trench-knife": {
+   "row": 7,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:sword-axe": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:great-sword-axe": {
+   "row": 9,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:great-hammer-maul": {
+   "row": 10,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:polearm": {
+   "row": 11,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:shovel-kit": {
+   "row": 12,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:bayonet": {
+   "row": 13,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "shoot_pistol:pistol": {
+   "row": 14,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 3
+   }
+  },
+  "shoot_long:bolt-action-rifle": {
+   "row": 15,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_long:semi-automatic-rifle": {
+   "row": 16,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_long:automatic-rifle": {
+   "row": 17,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_long:shotgun": {
+   "row": 18,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_long:automatic-shotgun": {
+   "row": 19,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_long:grenade-launcher": {
+   "row": 20,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_heavy:submachine-gun": {
+   "row": 21,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "fire": 2
+   }
+  },
+  "shoot_heavy:machine-gun": {
+   "row": 22,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "fire": 2
+   }
+  },
+  "shoot_heavy:flamethrower": {
+   "row": 23,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "fire": 2
+   }
+  },
+  "shoot_heavy:heavy-flamethrower": {
+   "row": 24,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "fire": 2
+   }
+  },
+  "throw:frag-grenade": {
+   "row": 25,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "throw": 4
+   }
+  },
+  "throw:incendiary-grenade": {
+   "row": 26,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "throw": 4
+   }
+  },
+  "throw:gas-grenade": {
+   "row": 27,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "throw": 4
+   }
+  },
+  "fight2h:hellblade": {
+   "row": 28,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "shoot_pistol:silenced-pistol": {
+   "row": 29,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 3
+   }
+  },
+  "shoot_long:anti-materiel-rifle-hl": {
+   "row": 30,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "fight2h:blasphemous-staff": {
+   "row": 31,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:sacrificial-blade": {
+   "row": 32,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  }
+ },
+ "attacks": {
+  "trench-club": [
+   "fight:trench-club"
+  ],
+  "trench-knife": [
+   "fight:trench-knife"
+  ],
+  "sword-axe": [
+   "fight:sword-axe"
+  ],
+  "great-sword-axe": [
+   "fight2h:great-sword-axe"
+  ],
+  "great-hammer-maul": [
+   "fight2h:great-hammer-maul"
+  ],
+  "polearm": [
+   "fight2h:polearm"
+  ],
+  "shovel-kit": [
+   "fight2h:shovel-kit"
+  ],
+  "bayonet": [
+   "fight2h:bayonet"
+  ],
+  "pistol": [
+   "shoot_pistol:pistol"
+  ],
+  "bolt-action-rifle": [
+   "shoot_long:bolt-action-rifle"
+  ],
+  "semi-automatic-rifle": [
+   "shoot_long:semi-automatic-rifle"
+  ],
+  "automatic-rifle": [
+   "shoot_long:automatic-rifle"
+  ],
+  "shotgun": [
+   "shoot_long:shotgun"
+  ],
+  "automatic-shotgun": [
+   "shoot_long:automatic-shotgun"
+  ],
+  "grenade-launcher": [
+   "shoot_long:grenade-launcher"
+  ],
+  "submachine-gun": [
+   "shoot_heavy:submachine-gun"
+  ],
+  "machine-gun": [
+   "shoot_heavy:machine-gun"
+  ],
+  "flamethrower": [
+   "shoot_heavy:flamethrower"
+  ],
+  "heavy-flamethrower": [
+   "shoot_heavy:heavy-flamethrower"
+  ],
+  "frag-grenade": [
+   "throw:frag-grenade"
+  ],
+  "incendiary-grenade": [
+   "throw:incendiary-grenade"
+  ],
+  "gas-grenade": [
+   "throw:gas-grenade"
+  ],
+  "hellblade": [
+   "fight2h:hellblade"
+  ],
+  "silenced-pistol": [
+   "shoot_pistol:silenced-pistol"
+  ],
+  "anti-materiel-rifle-hl": [
+   "shoot_long:anti-materiel-rifle-hl"
+  ],
+  "blasphemous-staff": [
+   "fight2h:blasphemous-staff"
+  ],
+  "sacrificial-blade": [
+   "fight:sacrificial-blade"
+  ]
+ },
+ "baseMm": 32,
+ "default": {
+  "melee": "sacrificial-blade",
+  "ranged": null
+ },
+ "name": "Chorister",
+ "variantOf": null
+}
