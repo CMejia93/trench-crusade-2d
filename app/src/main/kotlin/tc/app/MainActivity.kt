@@ -96,7 +96,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Settings.load(this)
-        UpdateCheck.start(this)   // BUILD-3c
         if (!Holder.defaultsApplied) { Settings.applyDefaultsToSetup(); Holder.defaultsApplied = true }
         setContent {
             CompositionLocalProvider(LocalLang provides Settings.lang) { TcTheme {
@@ -154,6 +153,12 @@ class MainActivity : ComponentActivity() {
                 }
             } }
         }
+    }
+
+    /** BUILD-3c: the update check runs each time the app comes to the screen (every open and every return), not only when the activity is created. */
+    override fun onStart() {
+        super.onStart()
+        UpdateCheck.start(this)
     }
 
     override fun onDestroy() {
