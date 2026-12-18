@@ -305,3 +305,9 @@ Move, Dash, Retreat and Deploy highlights are now one filled area with a single 
 | `SplitDashSessionTest` | budgets add up in whole inches | steps shown rounded up, what is left rounded down: may differ by 1 after two steps; seed 2 for the Black Heart case (seed 3 now fails the first Risky Dash) | p.17 |
 | `GeometryTest` jump p.20 | a 2.5" gap with a 1" higher far side (3.5") is not allowed for a 6" mover | allowed (3.5" fits in the 6" it can move); not after a 3" move first | p.20 |
 | `RulebookV11Test` Defended Obstacle | the open target diagonally below the crate | straight below the attacker: diagonally, the crate touches the target and hides one leg, so it is in cover | p.19 partial Line of Sight |
+| `ClimbCostTest` flying model (MOVE-14 M0) | 1" to the next cell | from where its base stands (its cell's best spot) to the next cell's centre | p.17 measured from the base |
+| `SplitMoveSessionTest` (MOVE-14 M0) | a cell 2 away in a straight line costs 2" | the base put down exactly 2" along (a route starts at the base, which may be off its cell's centre) | p.17 |
+| `MovementCostOracleTest` (MOVE-14 M0) | tape and grid oracle from the start cell's centre | tape from the base's own point; the grid bound and "missing" cells allow for the base being off the centre (twice that distance on Difficult ground) | p.17, p.19 |
+| `SkirmisherPromptTest` quick sample (MOVE-14) | seeds 1-2 | seeds 1-3 (the games played changed; no Skirmisher was charged in 1-2) | sampling |
+| `PointTargetSessionTest` point shot and Undo (MOVE-14) | seed 5 | the first of seeds 5-16 whose game takes a point shot | sampling |
+| `ActionsBeforeMoveTest` first choice (MOVE-14) | seed 25 | seeds from 25 until both a shot and a charge were offered | sampling |
