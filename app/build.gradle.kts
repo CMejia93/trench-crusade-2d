@@ -31,6 +31,23 @@ android {
     // BUILD-7: Android resources too, so Compose screens can be composed in Robolectric smoke tests (app/src/test/.../SmokeTest.kt)
     testOptions { unitTests { isReturnDefaultValues = true; isIncludeAndroidResources = true } }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+
+    // One stable signing key for every APK CI builds, so a new APK installs over the last one instead of needing an uninstall.
+    // Without it each fresh CI runner makes its own throwaway debug key and Android refuses the update. The keystore never lives in the
+    // repo: CI decodes it from a GitHub secret and passes these environment variables; a build without them (a local one, a pull
+    // request from a fork) keeps the default debug key.
+    val tcKeystore = System.getenv("TC_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).exists() }
+    if (tcKeystore != null) {
+        signingConfigs {
+            create("stable") {
+                storeFile = file(tcKeystore)
+                storePassword = System.getenv("TC_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("TC_KEY_ALIAS")
+                keyPassword = System.getenv("TC_KEY_PASSWORD")
+            }
+        }
+        buildTypes { getByName("debug") { signingConfig = signingConfigs.getByName("stable") } }
+    }
 }
 
 kotlin {

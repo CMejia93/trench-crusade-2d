@@ -82,8 +82,23 @@ jobs:
       # BUILD-7: Robolectric tests of the app (screens compose without crashing, tile drawing); a failure means no APK
       - name: App smoke tests
         run: ./gradlew :app:testDebugUnitTest
+      # Signs every CI APK with the one stable key (app/build.gradle.kts, TC_* variables), so the phone updates instead of asking for a reinstall.
+      # Secrets: TC_KEYSTORE_BASE64, TC_KEYSTORE_PASSWORD, TC_KEY_ALIAS, TC_KEY_PASSWORD. Without them (forks) the APK gets the throwaway debug key.
       - name: Assemble debug APK
-        run: ./gradlew :app:assembleDebug
+        env:
+          KEYSTORE_B64: ${{ secrets.TC_KEYSTORE_BASE64 }}
+          TC_KEYSTORE_PASSWORD: ${{ secrets.TC_KEYSTORE_PASSWORD }}
+          TC_KEY_ALIAS: ${{ secrets.TC_KEY_ALIAS }}
+          TC_KEY_PASSWORD: ${{ secrets.TC_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tc-stable.jks"
+            export TC_KEYSTORE="$RUNNER_TEMP/tc-stable.jks"
+            echo "Signing with the stable key"
+          else
+            echo "::warning::TC_KEYSTORE_BASE64 secret missing: APK gets a throwaway key and cannot update over an older install"
+          fi
+          ./gradlew :app:assembleDebug
       - name: Name the APK
         id: name
         run: |
