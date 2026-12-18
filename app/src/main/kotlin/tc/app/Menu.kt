@@ -109,7 +109,7 @@ fun MenuScreen(onStart: (InteractiveSession) -> Unit = {}, go: (String) -> Unit)
             Column(body, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 MenuHeader(Modifier.fillMaxWidth(), wide = false)
                 model.rematch?.let { RematchCard(it, rematch, Modifier.height(64.dp)) }
-                TileGrid(model, MenuModel.columns(false), go, if (fits) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth().height(4 * 104.dp))
+                TileGrid(model, MenuModel.columns(false), go, if (fits) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth().height(104.dp * 4))
             }
         }
     }
