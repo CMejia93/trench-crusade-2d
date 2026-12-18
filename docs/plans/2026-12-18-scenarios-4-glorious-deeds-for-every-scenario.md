@@ -85,6 +85,9 @@ SCENARIOS-4 is [Opus]: it changes scored rules, reads the book pages below and t
 ## Amendment (2026-12-18, APP-122)
 APP-122 (7bded96) shipped the Elimination / Eliminación name before this plan ran, so the planner corrected the plan in place (no session yet): the rename left step 1 and the table, and the ⛓ wait on APP-122 is gone from the plan and the 03 entry.
 
+## Amendment (2026-12-18, APP-134)
+APP-134 (backlog, `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`) replaces the force counter and the VP in the 🎲 chip with a scoreboard at the bottom right. APP-126 step 4's in-match entry to the deeds table is a tap on the scoreboard (either side's VP) once APP-134 is done; until then, the scenario pill and the game menu as written. The game menu becomes the APP-140 pause screen: its "Glorious Deeds" entry goes there.
+
 ## Execution log
 
 ### SCENARIOS-4
