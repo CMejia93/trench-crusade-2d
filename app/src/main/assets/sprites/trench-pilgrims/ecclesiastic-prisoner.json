@@ -1,0 +1,343 @@
+{
+ "model": "ecclesiastic-prisoner",
+ "image": "ecclesiastic-prisoner.png",
+ "frameWidth": 96,
+ "frameHeight": 96,
+ "view": "three-quarter",
+ "facing": "right",
+ "anchor": {
+  "x": 45,
+  "y": 86
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 8,
+   "fps": 7,
+   "loop": true,
+   "events": {}
+  },
+  "move": {
+   "row": 1,
+   "frames": 8,
+   "fps": 9,
+   "loop": true,
+   "events": {}
+  },
+  "charge": {
+   "row": 2,
+   "frames": 6,
+   "fps": 12,
+   "loop": true,
+   "events": {}
+  },
+  "hit": {
+   "row": 3,
+   "frames": 5,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "down": {
+   "row": 4,
+   "frames": 9,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "death": {
+   "row": 5,
+   "frames": 13,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "gone": 12
+   }
+  },
+  "fight:trench-club": {
+   "row": 6,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:trench-knife": {
+   "row": 7,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight:sword-axe": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:great-sword-axe": {
+   "row": 9,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:great-hammer-maul": {
+   "row": 10,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:polearm": {
+   "row": 11,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:bayonet": {
+   "row": 12,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "shoot_pistol:pistol": {
+   "row": 13,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 3
+   }
+  },
+  "shoot_long:bolt-action-rifle": {
+   "row": 14,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_long:semi-automatic-rifle": {
+   "row": 15,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_long:sniper-rifle": {
+   "row": 16,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_long:shotgun": {
+   "row": 17,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_heavy:submachine-gun": {
+   "row": 18,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "fire": 2
+   }
+  },
+  "shoot_heavy:machine-gun": {
+   "row": 19,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "fire": 2
+   }
+  },
+  "shoot_heavy:flamethrower": {
+   "row": 20,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "fire": 2
+   }
+  },
+  "throw:incendiary-grenade": {
+   "row": 21,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "throw": 4
+   }
+  },
+  "shoot_long:musket": {
+   "row": 22,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "shoot_long:blunderbuss": {
+   "row": 23,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "fight:flail-scourge": {
+   "row": 24,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "throw:molotov-cocktail": {
+   "row": 25,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "throw": 4
+   }
+  },
+  "fight2h:great-flail-scourge": {
+   "row": 26,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "shoot_heavy:punt-gun": {
+   "row": 27,
+   "frames": 9,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "fire": 2
+   }
+  },
+  "throw:warcross": {
+   "row": 28,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "throw": 4
+   }
+  }
+ },
+ "attacks": {
+  "trench-club": [
+   "fight:trench-club"
+  ],
+  "trench-knife": [
+   "fight:trench-knife"
+  ],
+  "sword-axe": [
+   "fight:sword-axe"
+  ],
+  "great-sword-axe": [
+   "fight2h:great-sword-axe"
+  ],
+  "great-hammer-maul": [
+   "fight2h:great-hammer-maul"
+  ],
+  "polearm": [
+   "fight2h:polearm"
+  ],
+  "bayonet": [
+   "fight2h:bayonet"
+  ],
+  "pistol": [
+   "shoot_pistol:pistol"
+  ],
+  "bolt-action-rifle": [
+   "shoot_long:bolt-action-rifle"
+  ],
+  "semi-automatic-rifle": [
+   "shoot_long:semi-automatic-rifle"
+  ],
+  "sniper-rifle": [
+   "shoot_long:sniper-rifle"
+  ],
+  "shotgun": [
+   "shoot_long:shotgun"
+  ],
+  "submachine-gun": [
+   "shoot_heavy:submachine-gun"
+  ],
+  "machine-gun": [
+   "shoot_heavy:machine-gun"
+  ],
+  "flamethrower": [
+   "shoot_heavy:flamethrower"
+  ],
+  "incendiary-grenade": [
+   "throw:incendiary-grenade"
+  ],
+  "musket": [
+   "shoot_long:musket"
+  ],
+  "blunderbuss": [
+   "shoot_long:blunderbuss"
+  ],
+  "flail-scourge": [
+   "fight:flail-scourge"
+  ],
+  "molotov-cocktail": [
+   "throw:molotov-cocktail"
+  ],
+  "great-flail-scourge": [
+   "fight2h:great-flail-scourge"
+  ],
+  "punt-gun": [
+   "shoot_heavy:punt-gun"
+  ],
+  "warcross": [
+   "throw:warcross"
+  ]
+ },
+ "baseMm": 25,
+ "default": {
+  "melee": "trench-club",
+  "ranged": null
+ },
+ "name": "Ecclesiastic Prisoner",
+ "variantOf": null
+}

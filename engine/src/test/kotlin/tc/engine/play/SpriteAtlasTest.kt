@@ -22,8 +22,8 @@ class SpriteAtlasTest {
     /** Width and height from the PNG's IHDR chunk. */
     private fun pngSize(f: File): Pair<Int, Int> = RandomAccessFile(f, "r").use { r -> r.seek(16); r.readInt() to r.readInt() }
 
-    @Test fun `the 17 Court, 10 New Antioch, 6 Mercenary, 17 Sultanate, 9 Heretic Legions and 7 Naval Raiders sheets parse and fit their images`() {
-        assertEquals(mapOf("court" to 17, "new-antioch" to 10, "mercenaries" to 6, "sultanate" to 17, "heretic-legions" to 9, "naval-raiders" to 7), files.groupingBy { it.parentFile.name }.eachCount())
+    @Test fun `the 17 Court, 10 New Antioch, 6 Mercenary, 17 Sultanate, 9 Heretic Legions, 7 Naval Raiders and 8 Trench Pilgrims sheets parse and fit their images`() {
+        assertEquals(mapOf("court" to 17, "new-antioch" to 10, "mercenaries" to 6, "sultanate" to 17, "heretic-legions" to 9, "naval-raiders" to 7, "trench-pilgrims" to 8), files.groupingBy { it.parentFile.name }.eachCount())
         assertEquals(files.size, atlases.size, "no two sheets share a name")
         for ((name, a) in atlases) {
             val png = File(files.first { it.nameWithoutExtension == name }.parentFile, a.image)
@@ -134,6 +134,20 @@ class SpriteAtlasTest {
             for (w in m.weapons) assertTrue(w in atlases.getValue(sheet).attacks, "$id ($sheet) has no row for $w")
         }
         for (w in listOf("boarding-axe", "hull-drill", "wreckers-torch")) assertTrue(atlases.getValue("heretic-captain").attacks.containsKey(w) || atlases.getValue("abyssal-commando").attacks.containsKey(w) || atlases.getValue("heretic-raider").attacks.containsKey(w), w)
+    }
+
+    @Test fun `every Trench Pilgrims entry finds a sheet, the hired Mercenaries keep their own`() {
+        val tp = data.models.values.filter { it.faction == "Trench Pilgrims" }.map { it.id }
+        assertEquals(13, tp.size, "models: $tp")
+        for (id in tp) {
+            val sheet = SpriteRows.sheetFor(id, 0, atlases.keys) ?: fail("no sheet for $id")
+            val m = data.models.getValue(id)
+            if ("MERCENARY" in m.keywords && !id.startsWith("sister-of-saint-cosmas")) continue // P1's and the Court's sheets
+            assertEquals("trench-pilgrims", files.first { it.nameWithoutExtension == sheet }.parentFile.name, "$id draws $sheet")
+            for (w in m.weapons) assertTrue(w in atlases.getValue(sheet).attacks, "$id ($sheet) has no row for $w")
+        }
+        assertEquals("sister-of-saint-cosmas-pilgrims", SpriteRows.sheetFor("sister-of-saint-cosmas-procession", 0, atlases.keys))
+        for (w in listOf("flail-scourge", "great-flail-scourge", "anti-tank-hammer", "molotov-cocktail", "punt-gun", "warcross")) assertTrue(atlases.getValue("communicant").attacks.containsKey(w) || atlases.getValue("castigator").attacks.containsKey(w) || atlases.getValue("war-prophet").attacks.containsKey(w), w)
     }
 
     @Test fun `every Court model finds a sheet, variations by look`() {
