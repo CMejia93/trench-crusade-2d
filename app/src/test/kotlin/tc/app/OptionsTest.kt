@@ -1,0 +1,73 @@
+package tc.app
+
+import android.content.Context
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import tc.engine.play.SufferingMode
+import tc.engine.play.WrapMode
+import tc.engine.sim.Personality
+
+/** APP-112: Options in folding groups, the Developer group, and Reset putting every setting back. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class OptionsTest {
+    @get:Rule val rule = createComposeRule()
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+
+    @Before fun fresh() { Settings.resetAll(ctx); OptionGroups.reset() }
+    @After fun clean() { Settings.resetAll(ctx); OptionGroups.reset() }
+
+    /** Every setting [Settings] exposes, by getter name (the two constant lists left out). */
+    private fun snapshot(): Map<String, Any?> = Settings::class.java.declaredMethods
+        .filter { it.parameterCount == 0 && it.name.startsWith("get") && !java.lang.reflect.Modifier.isStatic(it.modifiers) && it.name !in setOf("getEND_PAUSES", "getLANGUAGES") }
+        .associate { it.name to it.invoke(Settings) }
+
+    @Test fun resetPutsEverySettingBack() {
+        val defaults = snapshot()
+        assertTrue("mapAnalysis is a setting", "getMapAnalysis" in defaults)
+        assertEquals(false, Settings.mapAnalysis)
+        Settings.setLanguage("es"); Settings.setPace(0.5); Settings.setEndPause(2000); Settings.setAskBlessing(false); Settings.setChargeWrap(WrapMode.NEVER)
+        Settings.setSuffering(SufferingMode.SIN); Settings.setShowTimings(true); Settings.setMapAnalysis(true); Settings.setDiceAnimation(false); Settings.setAskEvade(false)
+        Settings.setAskBloodFrenzy(false); Settings.setAskBloodOnTests(false); Settings.setConfirmLeave(false); Settings.setCameraFollow(false); Settings.setMarkerPips(true)
+        Settings.setEffectIcons(2); Settings.setShowUnavailableKit(false); Settings.setSeeThrough(0); Settings.setFollowShot(2); Settings.setHudLayout(false); Settings.setShowCover(false)
+        Settings.setKeepAwake(false); Settings.setImmersive(false); Settings.setLandscape(false); Settings.setStyle(Personality.AGGRESSIVE); Settings.setDucats(900)
+        Settings.setSimGames(1000); Settings.setQuickDucats(800)
+        val changed = snapshot()
+        // a new setting that this test does not change shows here: add its setter above
+        assertEquals("settings this test leaves at their default", emptyList<String>(), defaults.keys.filter { defaults[it] == changed[it] })
+        Settings.load(ctx)
+        assertEquals("saved, so a restart keeps them", changed, snapshot())
+        Settings.resetAll(ctx)
+        assertEquals(defaults, snapshot())
+    }
+
+    @Test fun languageAndPromptsOpenAtFirstTheOtherGroupsFold() {
+        rule.setContent { TcTheme { OptionsScreen {} } }
+        rule.onNodeWithText("Español").assertExists()
+        rule.onNodeWithText("Ask before spending Blessing Markers").assertExists()
+        rule.onAllNodesWithText("Show timings").assertCountEquals(0)
+        rule.onAllNodesWithText("Map analysis in the match setup").assertCountEquals(0)
+        rule.onNodeWithText("DEVELOPER").performClick()
+        rule.onNodeWithText("Show timings").assertExists()
+        rule.onNodeWithText("Map analysis in the match setup").assertExists()
+        rule.onNodeWithText("PROMPTS DURING A MATCH").performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithText("Ask before spending Blessing Markers").assertCountEquals(0)
+        assertTrue(OptionGroups.isOpen("developer") && !OptionGroups.isOpen("prompts") && OptionGroups.isOpen("language"))
+    }
+}

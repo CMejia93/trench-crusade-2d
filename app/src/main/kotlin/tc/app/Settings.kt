@@ -67,6 +67,8 @@ object Settings {
     var askBloodFrenzy = true; private set
     /** APP-39: show the last action's timings under the map's top bar. */
     var showTimings = false; private set
+    /** APP-112: the map validator's overlay and report in the match setup (a developer tool, off by default; APP-113 hides them while off). */
+    var mapAnalysis = false; private set
     /** APP-50: terrain turns see-through round the models an action, an aim or a preview is about: 1 around the action (default), 0 off. */
     var seeThrough = 1; private set
     /** APP-51: an action's dice roll on the roll strip while it plays (on by default); the pace still scales it. */
@@ -103,6 +105,7 @@ object Settings {
         askEvade = sp.getBoolean("askEvade", true)
         askBloodFrenzy = sp.getBoolean("askBloodFrenzy", true)
         showTimings = sp.getBoolean("showTimings", false)
+        mapAnalysis = sp.getBoolean("mapAnalysis", false)
         diceAnimation = sp.getBoolean("diceAnimation", true)
         seeThrough = sp.getInt("seeThrough", 1).takeIf { it in 0..1 } ?: 1
         endPauseMs = sp.getInt("endPauseMs", 1000).takeIf { it in END_PAUSES } ?: 1000
@@ -123,6 +126,7 @@ object Settings {
     fun setChargeWrap(v: WrapMode) { chargeWrap = v; p()?.edit()?.putString("chargeWrap", v.name)?.apply() }
     fun setSuffering(v: SufferingMode) { suffering = v; p()?.edit()?.putString("suffering", v.name)?.apply() }
     fun setShowTimings(v: Boolean) { showTimings = v; p()?.edit()?.putBoolean("showTimings", v)?.apply() }
+    fun setMapAnalysis(v: Boolean) { mapAnalysis = v; p()?.edit()?.putBoolean("mapAnalysis", v)?.apply() }
     fun setDiceAnimation(v: Boolean) { diceAnimation = v; p()?.edit()?.putBoolean("diceAnimation", v)?.apply() }
     fun setAskEvade(v: Boolean) { askEvade = v; p()?.edit()?.putBoolean("askEvade", v)?.apply() }
     fun setAskBloodFrenzy(v: Boolean) { askBloodFrenzy = v; p()?.edit()?.putBoolean("askBloodFrenzy", v)?.apply() }
