@@ -79,8 +79,12 @@ class HudLayoutTest {
         noOverlaps(b)
     }
 
-    /** APP-85: the action bar in Christian's order, centred left of the force counter, meeting nothing. */
-    @Test @Config(qualifiers = "w640dp-h360dp-land") fun actionBarIsCentredAndInOrder() {
+    /** APP-85: the action bar in Christian's order. APP-128: centred on the screen, its buttons all one size, meeting nothing (the counter included). */
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun actionBarIsCentredAndInOrder() = checkActionBar()
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun actionBarIsCentredOnAWideScreen() = checkActionBar()
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun actionBarIsCentredInPortrait() = checkActionBar()
+
+    private fun checkActionBar() {
         start(false)
         val s = session!!
         val pm = s.prompt as tc.engine.play.Prompt.PickModel
@@ -99,9 +103,50 @@ class HudLayoutTest {
         val b = boxes()
         val bar = b["hud-actionbar"]; val count = b["hud-count"]
         assertTrue("the bar and the counter show: $b", bar != null && count != null)
-        val gapLeft = bar!!.left; val gapRight = count!!.left - bar.right
-        assertTrue("centred left of the counter: $gapLeft vs $gapRight", kotlin.math.abs(gapLeft - gapRight) < count.width * 0.25f + 20f)
+        val width = rule.onRoot().fetchSemanticsNode().boundsInRoot.width
+        val dp = rule.density.density
+        // APP-128: the bar's centre is the screen's centre (within 1 dp)
+        assertEquals("centred on the screen: $bar in $width", width / 2, bar!!.center.x, dp)
+        val buttons = rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        assertTrue("a button per choice: $buttons", buttons.size >= 2)
+        assertTrue("every button the same size: $buttons", buttons.all { kotlin.math.abs(it.width - buttons[0].width) < 0.5f && kotlin.math.abs(it.height - buttons[0].height) < 0.5f })
+        assertTrue("the counter clears the bar: $count vs $bar", !count!!.overlaps(bar))
         noOverlaps(b)
+    }
+
+    /**
+     * APP-128: the bar's buttons are one width, between the narrowest and widest size, and only narrower as more show; in landscape the
+     * centred bar ends before the counter, or the counter goes above it; in portrait the buttons wrap to a second row.
+     */
+    @Test fun barLayoutSharesTheWidthOut() {
+        for ((w, wide) in listOf(640.dp to true, 800.dp to true, 360.dp to false)) {
+            var last = HudLayout.BAR_BTN_MAX
+            for (n in 1..8) {
+                val l = HudLayout.barLayout(w, n, wide)
+                assertTrue("$w $n: $l", l.buttonW <= last && l.buttonW <= HudLayout.BAR_BTN_MAX && l.buttonW >= HudLayout.BAR_BTN_MIN)
+                assertTrue("$w $n fits the screen: $l", l.width <= w - 11.5.dp)
+                assertEquals("$w $n: every button has a place", true, l.rows * l.perRow >= n)
+                if (wide && !l.counterAbove) assertTrue("$w $n: the centred bar ends before the counter: $l", (w + l.width) / 2 <= w - HudLayout.COUNTER_WIDTH - 6.dp)
+                if (!wide) assertTrue("$w $n: the counter is above the bar in portrait", l.counterAbove)
+                last = l.buttonW
+            }
+        }
+        assertEquals(HudLayout.BAR_BTN_MAX, HudLayout.barLayout(640.dp, 2, true).buttonW)
+        assertEquals(false, HudLayout.barLayout(640.dp, 4, true).counterAbove)
+        assertEquals(true, HudLayout.barLayout(640.dp, 7, true).counterAbove)
+        assertEquals(false, HudLayout.barLayout(800.dp, 7, true).counterAbove)
+        assertEquals(1, HudLayout.barLayout(360.dp, 5, false).rows)
+        val two = HudLayout.barLayout(360.dp, 7, false)
+        assertEquals(2, two.rows); assertEquals(4, two.perRow)
+        assertTrue("two rows fit the portrait room: ${two.height}", two.height + 6.dp <= HudLayout.INSET_BOTTOM_PORTRAIT.dp)
+        assertTrue("one row fits the landscape room: ${HudLayout.barLayout(640.dp, 4, true).height}", HudLayout.barLayout(640.dp, 4, true).height + 6.dp <= HudLayout.INSET_BOTTOM.dp)
+    }
+
+    /** APP-128: a catalog text with its icon in front splits into icon and label; one without stays all label. */
+    @Test fun barButtonTextSplitsIntoIconAndLabel() {
+        assertEquals("✔" to "End", iconAndLabel("✔ End"))
+        assertEquals("" to "End", iconAndLabel("End"))
+        assertEquals("" to "Go now", iconAndLabel("Go now"))
     }
 
     private fun start(deploying: Boolean) {
@@ -178,7 +223,9 @@ class HudLayoutTest {
 
     /** APP-80: the counter sits in the corner, above the prompt sheet, and in portrait above whatever spans the bottom. */
     @Test fun forceCounterClearsWhatSpansTheBottom() {
-        assertEquals(6f, HudLayout.counterBottom(wide = true, prompt = null, bar = 70.dp, confirm = true).value, 0.01f)
+        assertEquals(6f, HudLayout.counterBottom(wide = true, prompt = null, bar = null, confirm = true).value, 0.01f)
+        // APP-128: in landscape too the counter goes above a bar that would reach it
+        assertEquals(76f, HudLayout.counterBottom(wide = true, prompt = null, bar = 70.dp, confirm = false).value, 0.01f)
         assertEquals(163f, HudLayout.counterBottom(wide = true, prompt = 151.dp, bar = null, confirm = false).value, 0.01f)
         assertEquals(128f, HudLayout.counterBottom(wide = false, prompt = null, bar = 122.dp, confirm = false).value, 0.01f)
         assertEquals(HudLayout.CONFIRM_CLEAR, HudLayout.counterBottom(wide = false, prompt = null, bar = null, confirm = true))

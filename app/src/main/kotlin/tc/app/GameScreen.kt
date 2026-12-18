@@ -769,23 +769,25 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             // APP-80: no list of models to activate (a tap on the map previews one); the bottom right holds the two forces instead: each side's
             // badge and how many of its models are not Out of Action. In portrait a model sheet takes the bottom of the screen, so the counter waits.
             val barShown = bar && armedOpt == null
+            val barPrompt = rememberLast(pa?.takeIf { barShown })
+            // APP-128: the bar's equal buttons, sized by how many show; the counter goes above the bar when a centred bar would reach it
+            val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, dashOn(bp), info = true, switch = true).size, wide) }
             val counterShown = !drawer && (wide || (sheetId == null && !menuOpen))
             if (counterShown) {
-                val bottom = HudLayout.counterBottom(wide, promptH.takeIf { promptShown }, barRoom.dp.takeIf { barShown },
+                val bottom = HudLayout.counterBottom(wide, promptH.takeIf { promptShown }, barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false },
                     confirm = prompt is Prompt.PickAction && !acting && (pendingMove != null || pointAim != null || pointActs.isNotEmpty()))
                 HudForceCounter(view, factions.first, factions.second, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = bottom).hudRect("hud-count", hudRects, density))
             }
-            val barPrompt = rememberLast(pa?.takeIf { barShown })
-            // APP-85: centred in the room left of the force counter (landscape) or across the bottom (portrait)
+            // APP-128: centred on the screen (APP-85 centred it in the room left of the force counter)
             HudSlide(barShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .padding(start = 6.dp, bottom = 6.dp, end = if (wide) HudLayout.COUNTER_WIDTH + 12.dp else 6.dp)) {
+                .padding(start = 6.dp, bottom = 6.dp, end = 6.dp)) {
                 barPrompt?.let { bp -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                     HudActionBar(bp, view, dashOn(bp), { on ->
                         moveIntent = true; setDashMode(on)
                         cam.send("focus", (if (on) bp.dashBudget else bp.moveBudget).toFloat())
                     }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onEnd = { if (s.prompt === bp) s.endActivation() },
                     onInfo = { sheetId = bp.active.id },
-                    wrap = !wide, onSwitch = { a -> if (s.prompt === bp) s.act(a) },
+                    layout = barLayout ?: HudLayout.barLayout(screenW, 1, wide), onSwitch = { a -> if (s.prompt === bp) s.act(a) },
                     modifier = Modifier.hudRect("hud-actionbar", hudRects, density))
                 } }
             }
@@ -807,6 +809,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 if (captionText != null) hudRects.rects["hud-caption"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
                 if (endNote != null) hudRects.rects["hud-note"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
                 add(screenH - HudLayout.COUNTER_BOTTOM_ROOM)
+                // APP-128: the counter may sit above a wide action bar in landscape
+                if (counterShown) hudRects.rects["hud-count"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
             }
             // APP-53: a model's sheet, at the right edge under the camera bar (left of the rail when it shows) in landscape, a bottom sheet in portrait
             val sheetShown = rememberLast(sheetId)

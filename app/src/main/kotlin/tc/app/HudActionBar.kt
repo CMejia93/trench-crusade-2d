@@ -3,15 +3,13 @@ package tc.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -23,7 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tc.engine.i18n.Tr
@@ -43,8 +43,17 @@ internal object HudBridge {
     var cat by mutableStateOf<ActCat?>(null)
 }
 
-/** APP-85: one button of the action bar: what it shows and does, worked out without Compose so the order can be tested. */
-internal data class BarButton(val id: String, val text: String, val selected: Boolean = false, val enabled: Boolean = true)
+/**
+ * APP-85: one button of the action bar: what it shows and does, worked out without Compose so the order can be tested. APP-128: an [icon]
+ * over a short [label], and a [count] as a small badge in the top right corner, so the label fits the narrower equal-size buttons.
+ */
+internal data class BarButton(val id: String, val icon: String, val label: String = "", val count: Int? = null, val selected: Boolean = false, val enabled: Boolean = true)
+
+/** APP-128: a catalog text that starts with its icon ("✔ End") as icon and label; a text with no icon in front is all label. */
+internal fun iconAndLabel(text: String): Pair<String, String> {
+    val cut = text.indexOf(' ')
+    return if (cut > 0 && text.substring(0, cut).none { it.isLetterOrDigit() }) text.substring(0, cut) to text.substring(cut + 1).trim() else "" to text
+}
 
 /**
  * APP-85: the action bar's buttons in Christian's order: ⓘ, ⚡ Dash, Charge / Retreat, Spells, Attacks, the Faithful Followers switch (SIM-3),
@@ -52,18 +61,24 @@ internal data class BarButton(val id: String, val text: String, val selected: Bo
  */
 internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, info: Boolean, switchName: String?): List<BarButton> = buildList {
     if (info) add(BarButton("info", "ⓘ"))
-    if (p.dashCells.isNotEmpty() || dashed) add(BarButton("dash", (if (dashed) "⚡ " else "⚡ 🎲 ") + "${p.dashBudget}\"", selected = dashOn, enabled = p.dashCells.isNotEmpty()))
-    if (p.charges.isNotEmpty()) add(BarButton("charge", "${ActCat.Charge.icon} ${ActCat.Charge.title} ${p.charges.size}"))
-    if (p.retreatCells.isNotEmpty()) add(BarButton("retreat", "↩ " + Tr.t("ui.hud.retreat"), selected = !dashOn && p.moveCells.isEmpty()))
+    if (p.dashCells.isNotEmpty() || dashed) add(BarButton("dash", "⚡", (if (dashed) "" else "🎲 ") + "${p.dashBudget}\"", selected = dashOn, enabled = p.dashCells.isNotEmpty()))
+    if (p.charges.isNotEmpty()) add(BarButton("charge", ActCat.Charge.icon, ActCat.Charge.title, p.charges.size))
+    if (p.retreatCells.isNotEmpty()) add(BarButton("retreat", "↩", Tr.t("ui.hud.retreat"), selected = !dashOn && p.moveCells.isEmpty()))
     val spells = p.casts.map { it.action.spell }.distinct().size
-    if (spells > 0) add(BarButton("cast", "${ActCat.Cast.icon} ${Tr.t("ui.hud.act")} $spells"))
+    if (spells > 0) add(BarButton("cast", ActCat.Cast.icon, Tr.t("ui.hud.act"), spells))
     val attacks = p.shoots.size + p.fights.size
-    if (attacks > 0) add(BarButton("attacks", "${if (p.fights.isEmpty()) ActCat.Shoot.icon else ActCat.Fight.icon} ${Tr.t("ui.hud.attacks")} $attacks"))
-    if (p.switchTo != null && switchName != null) add(BarButton("switch", "⇄ " + switchName.take(14)))
-    add(BarButton("end", Tr.t("ui.hud.end")))
+    if (attacks > 0) add(BarButton("attacks", if (p.fights.isEmpty()) ActCat.Shoot.icon else ActCat.Fight.icon, Tr.t("ui.hud.attacks"), attacks))
+    if (p.switchTo != null && switchName != null) add(BarButton("switch", "⇄", switchName))
+    val (endIcon, endLabel) = iconAndLabel(Tr.t("ui.hud.end"))
+    add(BarButton("end", endIcon, endLabel))
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** APP-128: the bar's buttons as [HudActionBar] shows them, so the screen can lay the bar out (and move the counter) before drawing it. */
+internal fun barButtonsFor(p: Prompt.PickAction, view: ViewState, dashOn: Boolean, info: Boolean, switch: Boolean): List<BarButton> {
+    val switchName = if (!switch) null else view.pairId?.let { view.model(it) }?.name ?: Tr.t("ui.hud.switch")
+    return barButtons(p, dashOn, view.active?.dashed == true, info, switchName)
+}
+
 @Composable
 internal fun HudActionBar(
     p: Prompt.PickAction, view: ViewState, dashOn: Boolean, setDash: (Boolean) -> Unit,
@@ -71,39 +86,48 @@ internal fun HudActionBar(
     onCat: (ActCat?) -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
     /** APP-53: ⓘ opens the active model's sheet. */
     onInfo: (() -> Unit)? = null,
-    /** APP-28 H6: portrait: the buttons wrap to a second row instead of scrolling off the side. */
-    wrap: Boolean = false,
+    /** APP-128: how wide the buttons are and in how many rows (portrait wraps to two rows instead of scrolling off the side, APP-28 H6). */
+    layout: BarLayout,
     /** SIM-3, Faithful Followers: switches to the other model of a paired Activation. */
     onSwitch: ((tc.engine.sim.Action) -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(6.dp)
-    val frame = modifier.clip(shape).background(P.iron.copy(alpha = 0.94f), shape).border(1.dp, P.hair, shape)
-    val switchName = if (onSwitch == null) null else view.pairId?.let { view.model(it) }?.name ?: Tr.t("ui.hud.switch")
-    val list = barButtons(p, dashOn, view.active?.dashed == true, onInfo != null, switchName)
-    val buttons: @Composable () -> Unit = {
-        for (b in list) {
-            val color = when (b.id) { "dash" -> P.amber; "retreat" -> P.blue; "end" -> P.crimson; "info" -> P.brass; else -> P.gold }
-            val s = RoundedCornerShape(4.dp)
-            Box(
-                Modifier.heightIn(min = 40.dp).widthIn(min = 40.dp).clip(s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
-                    .border(1.dp, if (b.selected) color else P.hair, s).clickable(enabled = b.enabled) {
-                        when (b.id) {
-                            "info" -> onInfo?.invoke()
-                            "dash" -> setDash(!dashOn)
-                            "charge" -> onCat(ActCat.Charge)
-                            "retreat" -> setDash(false)
-                            "cast" -> onCat(ActCat.Cast)
-                            "attacks" -> onCat(if (p.fights.isEmpty()) ActCat.Shoot else if (p.shoots.isEmpty()) ActCat.Fight else null)
-                            "switch" -> p.switchTo?.let { onSwitch?.invoke(it) }
-                            "end" -> onEnd()
-                        }
-                    }.padding(horizontal = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(b.text, color = if (!b.enabled) P.muted else if (b.selected) color else P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+    val frame = modifier.clip(shape).background(P.iron.copy(alpha = 0.94f), shape).border(1.dp, P.hair, shape).padding(HudLayout.BAR_PAD)
+    val list = barButtonsFor(p, view, dashOn, onInfo != null, onSwitch != null)
+    @Composable fun button(b: BarButton) {
+        val color = when (b.id) { "dash" -> P.amber; "retreat" -> P.blue; "end" -> P.crimson; "info" -> P.brass; else -> P.gold }
+        val ink = if (!b.enabled) P.muted else if (b.selected) color else P.bone
+        val s = RoundedCornerShape(4.dp)
+        Box(
+            Modifier.testTag("hud-barbtn").size(layout.buttonW, HudLayout.BAR_BTN_H).clip(s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
+                .border(1.dp, if (b.selected) color else P.hair, s).clickable(enabled = b.enabled) {
+                    when (b.id) {
+                        "info" -> onInfo?.invoke()
+                        "dash" -> setDash(!dashOn)
+                        "charge" -> onCat(ActCat.Charge)
+                        "retreat" -> setDash(false)
+                        "cast" -> onCat(ActCat.Cast)
+                        "attacks" -> onCat(if (p.fights.isEmpty()) ActCat.Shoot else if (p.shoots.isEmpty()) ActCat.Fight else null)
+                        "switch" -> p.switchTo?.let { onSwitch?.invoke(it) }
+                        "end" -> onEnd()
+                    }
+                }.padding(horizontal = 3.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (b.icon.isNotEmpty()) Text(b.icon, color = ink, fontSize = 17.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                if (b.label.isNotEmpty()) Text(b.label, color = ink, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (b.count != null) Text("${b.count}", color = P.bone, fontSize = 9.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp).clip(RoundedCornerShape(3.dp)).background(color.copy(alpha = 0.55f)).padding(horizontal = 3.dp, vertical = 1.dp))
         }
     }
-    if (wrap) androidx.compose.foundation.layout.FlowRow(frame.padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(5.dp)) { buttons() }
-    else Row(frame.horizontalScroll(rememberScrollState()).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { buttons() }
+    // the bar is as wide as its buttons; the screen centres it (APP-128)
+    Column(frame, verticalArrangement = Arrangement.spacedBy(HudLayout.BAR_GAP), horizontalAlignment = Alignment.CenterHorizontally) {
+        for (row in list.chunked(layout.perRow)) Row(horizontalArrangement = Arrangement.spacedBy(HudLayout.BAR_GAP), verticalAlignment = Alignment.CenterVertically) {
+            for (b in row) button(b)
+        }
+    }
 }
 
 /**

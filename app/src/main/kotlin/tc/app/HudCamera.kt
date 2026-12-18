@@ -55,8 +55,9 @@ internal object HudLayout {
      * (action bar), in dp. The force counter only takes a corner (APP-80), so no side band.
      */
     const val INSET_TOP = 110.0
+    /** APP-128: one row of [BAR_BTN_H] buttons in their frame (58 dp) and its 6 dp margin, with a little air. */
     const val INSET_BOTTOM = 70.0
-    /** APP-28 H6: in portrait the action bar wraps, to two rows of 44 dp buttons as a rule: the room it takes at the bottom. */
+    /** APP-28 H6, APP-128: in portrait the action bar may take two rows of [BAR_BTN_H] buttons (111 dp) and its 6 dp margin: the room it takes. */
     const val INSET_BOTTOM_PORTRAIT = 122.0
     /** APP-28 H4: the share of the screen height the prompt sheet takes, and the width of its line and button beside the list in landscape. */
     const val PROMPT_WIDE = 0.42f
@@ -70,15 +71,46 @@ internal object HudLayout {
     const val FOCUS_PAD = 24.0
 
     /**
-     * APP-80: the force counter's distance from the bottom edge: above the prompt sheet ([prompt], its height) when it shows, and in portrait
-     * above whatever spans the bottom (the wrapped action bar, [bar] its room; a move or aim waiting for ✔); 6 dp otherwise.
+     * APP-80: the force counter's distance from the bottom edge: above the prompt sheet ([prompt], its height) when it shows; above the action
+     * bar ([bar], its room) when the bar would reach it (APP-128: always in portrait, in landscape when [BarLayout.counterAbove]); in portrait
+     * above a move or aim waiting for ✔; 6 dp otherwise.
      */
     fun counterBottom(wide: Boolean, prompt: Dp?, bar: Dp?, confirm: Boolean): Dp = when {
         prompt != null -> prompt + 12.dp
-        wide -> 6.dp
         bar != null -> bar + 6.dp
+        wide -> 6.dp
         confirm -> CONFIRM_CLEAR
         else -> 6.dp
+    }
+
+    /** APP-128: the action bar's buttons: all one size, from [BAR_BTN_MAX] wide down to [BAR_BTN_MIN] as more show, [BAR_BTN_H] high. */
+    val BAR_BTN_MAX: Dp = 88.dp
+    val BAR_BTN_MIN: Dp = 56.dp
+    val BAR_BTN_H: Dp = 48.dp
+    /** APP-128: the gap between two buttons, and the bar frame's padding round them. */
+    val BAR_GAP: Dp = 5.dp
+    val BAR_PAD: Dp = 5.dp
+
+    /**
+     * APP-128 (docs/plans/2026-12-18-app-127-base-fill-and-centred-bar.md): the action bar centred on a [screenW] wide screen with [n] buttons
+     * of one width. The width is the room shared out by the buttons, at most [BAR_BTN_MAX]; it only shrinks as [n] grows. Landscape ([wide]):
+     * one row in the room the force counter leaves on both sides, so the bar never meets it; when that room would make the buttons narrower than
+     * [BAR_BTN_MIN], the buttons stay at the narrowest size on the whole width and the counter goes above the bar. Portrait: one row while [n]
+     * buttons fit at the narrowest size, else two rows of `ceil(n / 2)` at the narrowest size; the counter is always above the bar.
+     */
+    fun barLayout(screenW: Dp, n: Int, wide: Boolean): BarLayout {
+        val count = n.coerceAtLeast(1)
+        fun fit(room: Dp, k: Int): Dp = (room - BAR_PAD * 2 - BAR_GAP * (k - 1)) / k
+        val full = screenW - 12.dp
+        if (wide) {
+            val clear = fit(screenW - (COUNTER_WIDTH + 12.dp) * 2, count)
+            return if (clear >= BAR_BTN_MIN) BarLayout(clear.coerceAtMost(BAR_BTN_MAX), 1, count, counterAbove = false)
+            else BarLayout(minOf(BAR_BTN_MIN, fit(full, count)), 1, count, counterAbove = true)
+        }
+        val one = fit(full, count)
+        if (one >= BAR_BTN_MIN) return BarLayout(one.coerceAtMost(BAR_BTN_MAX), 1, count, counterAbove = true)
+        val perRow = (count + 1) / 2
+        return BarLayout(minOf(BAR_BTN_MIN, fit(full, perRow)), 2, perRow, counterAbove = true)
     }
 
     /**
@@ -132,4 +164,10 @@ internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (
 }
 
 /** APP-83: the model sheet's place in landscape: its width, its distance from the top and from the bottom, and its tallest size. */
+/** APP-128: the action bar's shape: every button [buttonW] wide, in [rows] rows of at most [perRow]; [counterAbove]: the force counter sits above it. */
+internal data class BarLayout(val buttonW: Dp, val rows: Int, val perRow: Int, val counterAbove: Boolean) {
+    /** The bar's size with its frame: as wide as its widest row, as high as its rows. */
+    val width: Dp get() = buttonW * perRow + HudLayout.BAR_GAP * (perRow - 1) + HudLayout.BAR_PAD * 2
+    val height: Dp get() = HudLayout.BAR_BTN_H * rows + HudLayout.BAR_GAP * (rows - 1) + HudLayout.BAR_PAD * 2
+}
 internal data class SheetBounds(val width: Dp, val top: Dp, val bottom: Dp, val maxHeight: Dp)
