@@ -71,7 +71,9 @@ internal data class MenuModel(val tiles: List<Tile>, val rematch: String?, val s
 
         /** The match setup kept in [Holder] for this process. */
         fun holderPick(): Pick = Pick(
-            shownName(Holder.setupScenario.name), (Format.byKey(Holder.setupDucats) ?: Format.F700).label, Holder.setupMine, Holder.setupTheirs,
+            shownName(Holder.setupScenario.name), (Format.byKey(Holder.setupDucats) ?: Format.F700).label, Holder.setupMine,
+            // APP-113: a random opponent reads as such, not as its stored marker
+            Holder.setupTheirs?.let { t -> if (t != RANDOM) t else Holder.setupTheirFaction?.let { Tr.t("ui.setup.randomOf", "faction" to factionName(it)) } ?: Tr.t("ui.setup.randomAny") },
         )
     }
 }
