@@ -66,6 +66,12 @@ The renderer itself places the quad steadily: the foot does not move at rest (`f
 - **APP-127** (backlog) fills the base discs in the Filament scene (`setHighlights`); different functions of `TableRenderer`, no lock. **RULES-14** (backlog) scales each figure to its own height; it reads the anchor and frame size, which APP-143 keeps, so no lock.
 - **APP-36 S5** (started, waits for phone check APP-38): the tuning it does after APP-38 now starts from calm idles; nothing in its plan changes.
 
+## Amendment (2026-12-18, code)
+Three details of APP-143 changed while running it; no design choice, the intent is the same.
+- **The calm test (step 5a).** A one-pixel lift of the upper body changes 25-47% of a figure's opaque pixels (every pixel whose colour differs from the one below it), so "at most 10% of the opaque pixels change" cannot hold for the breath the plan asks for. The test checks instead that every idle frame is frame 0, or frame 0 with the rows above a waist line lifted one pixel (so nothing boils), and that at most 10% of the silhouette (opaque or not) changes.
+- **Centring (steps 3 and 5c).** The in-art shadow is drawn under the anchor and only the body stands beside it, so neither shifting the whole sheet nor moving the rig's anchor works. `bake.render` moves the reduced body (and its effects) sideways, never the shadow, by a per-sheet `bake.CENTRE_DX`, and every sheet is re-baked (all 88 re-bake byte for byte as committed, so only the idle rows and the moved sheets change). The measure is the mean x of the frame's solid pixels (alpha 255: the shadow is translucent); the largest part's mean includes the shadow. Every sheet more than 3 px off was moved (15 sheets: the plan's 9, plus Yoke Fiends 1 and 3, the Goetic Warlock, the Sin Eater and both Communicants, which measure 3.4-4.7 px), and the test's tolerance is 3 px, since a humanoid holding a weapon forward stands 1-3 px right of its feet.
+- **The sheet count.** There are 88 sheets in the assets, not 95.
+
 ## Execution log (APP-144)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
@@ -76,6 +82,9 @@ Started 2026-12-18T14:35:22+00:00 · Resolved 2026-12-18T14:46:26+00:00 · Elaps
 ## Execution log (APP-143)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-18T15:20:17+00:00 | 2026-12-18T16:05:00+00:00 | 45m | e51bee3, 95d07a3 | done (cloud thread, Opus); amended; stale check: small drift |
+
+Started 2026-12-18T15:20:17+00:00 · Resolved 2026-12-18T16:05:00+00:00 · Elapsed 45m · Active 45m
 
 ## Outcome (2026-12-18, APP-144)
 **Intent.** Christian asked that sprites no longer tilt when a unit is Down; a Down model shows upright and still with the 2D board's ⬇ badge.
@@ -85,3 +94,15 @@ Started 2026-12-18T14:35:22+00:00 · Resolved 2026-12-18T14:46:26+00:00 · Elaps
 **Differences / not done.** The app compile (`:app:compileDebugKotlin`) could not run in this cloud thread (no Android SDK; the Google Maven host is not reachable), so CI's app job is the check. The test runs used a local init script pointing at `repo1.maven.org` because Maven Central's main host returned 429. The sheet-without-`death` fallback now goes to `hit` as planned but has no test (no sheet lacks `death`). Not tried on a phone.
 
 **Phone test:** 07 APP-38 step 4 reworded.
+
+## Outcome (2026-12-18, APP-143)
+**Intent.** Christian: "idle animations for some models look random, they jitter and they always look like jumping, rotating or moving out of their position." Every figure should stand still on its base and only breathe.
+
+**Applied solution** (commits e51bee3, 95d07a3).
+- Art: `bake.calm_idle` rebuilds each idle row from frame 0: specks under 6 px dropped, the rows above the waist (55% down the figure, `bake.WAIST` for overrides, none needed) lifted one pixel on frames 3-5, 5 fps. `bake.build` calls it, so a re-bake keeps calm idles; `tools/sprites/calm_idle.py` (`--check`, `--help`) rewrites the idle rows of the sheets in the assets without a re-bake. `bake.CENTRE_DX` moves the body (never the shadow) of 15 figures onto their anchor: Grail Hound, War Wolf and Lion of Jabir 10 px, Brazen Bull 11, Desecrated Saint 7, Yoke Fiends 4, 8, 5, 7 and 7, Pit Locust 4, Goetic Warlock 5, Sin Eater 4, Communicant 4, Lazarist Communicant 3. All 88 sheets were re-baked; the 73 unmoved sheets differ only in their idle row and its fps.
+- Table: a sheet model facing left is mirrored by its transform about the quad's x = 0 (the anchor) in `TableRenderer.upright`, not by swapping UVs about the frame centre; `SpriteRows.facesRight` turns only 15° past the side line and otherwise keeps the facing the renderer remembers (`facing`).
+- Tests: `SpriteAtlasTest` ``every idle row is calm and stands on its anchor`` (fails on the old War Wolf sheet), `SpriteRowsTest` ``a model turns round only once its heading is 15 degrees past the side line``; quick suite 1,689 tests, 0 failed. Contact sheet of every figure's old and new idle frames 0 and 4: `tools/sprites/out96/calm-peek.png` (git-ignored; written by a throwaway script).
+
+**Differences / left out.** See the amendment above (the calm test, how figures are centred, 15 sheets moved instead of 9). Moving a body left cuts a few more weapon pixels at the frame's left edge on the backswing frames of the Desecrated Saint's melee rows (already touching the edge before), one frame of the Sin Eater's Tenderiser Maul and two of the Brazen Bull's `shoot_heavy` row. The app compile could not run in this cloud thread (no Android SDK, `dl.google.com` blocked), so CI's app job is the check. Not tried on a phone.
+
+**Phone test:** 07 APP-38 steps 1 and 2 reworded.

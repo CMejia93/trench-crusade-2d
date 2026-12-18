@@ -156,12 +156,24 @@ object SpriteRows {
 
     /**
      * Which way a model faces on screen: the sheets face right, and a model is mirrored when its heading ([hx], [hy], table inches) points to the
-     * camera's left ([rx], [ry] is the camera's right along the table). A zero heading keeps [current].
+     * camera's left ([rx], [ry] is the camera's right along the table). APP-143: a model turns round only once its heading is more than
+     * [TURN_DEAD_ZONE_DEG] past the line square to the camera's right, so orbiting the camera past a model's side does not flip it back and
+     * forth; inside that zone, and for a zero heading, it keeps [current].
      */
     fun facesRight(hx: Float, hy: Float, rx: Float, ry: Float, current: Boolean = true): Boolean {
-        val d = hx * rx + hy * ry
-        return if (kotlin.math.abs(d) < 1e-4f) current else d > 0f
+        val hl = kotlin.math.sqrt(hx * hx + hy * hy); val rl = kotlin.math.sqrt(rx * rx + ry * ry)
+        if (hl < 1e-4f || rl < 1e-4f) return current
+        val d = (hx * rx + hy * ry) / (hl * rl)
+        return when {
+            d > TURN_DEAD_ZONE -> true
+            d < -TURN_DEAD_ZONE -> false
+            else -> current
+        }
     }
+
+    /** APP-143: how far (degrees) a heading must pass the side line before a model turns round on screen. */
+    const val TURN_DEAD_ZONE_DEG = 15.0
+    private val TURN_DEAD_ZONE = kotlin.math.sin(Math.toRadians(TURN_DEAD_ZONE_DEG)).toFloat()
 
     /**
      * The heading a motion gives model [id] (table inches): along its move, towards its target, or towards its attacker when it is struck;

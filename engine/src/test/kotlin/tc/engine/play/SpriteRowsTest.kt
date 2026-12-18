@@ -83,4 +83,18 @@ class SpriteRowsTest {
         val back = SpriteRows.heading(strike("MISS"), 2) { at[it] }!!
         assertTrue(SpriteRows.facesRight(back.first, back.second, 1f, 0f), "the target faces its attacker")
     }
+
+    /** APP-143 (Christian, 2026-12-18: models "moving out of their position"): a model turns round only 15 degrees past the side line. */
+    @Test fun `a model turns round only once its heading is 15 degrees past the side line`() {
+        fun at(deg: Double) = Math.toRadians(deg).let { kotlin.math.sin(it).toFloat() to kotlin.math.cos(it).toFloat() }   // deg from the side line
+        for (current in listOf(true, false)) for (deg in listOf(-10.0, -5.0, 0.0, 5.0, 10.0)) {
+            val (hx, hy) = at(deg)
+            assertEquals(current, SpriteRows.facesRight(hx, hy, 1f, 0f, current), "$deg degrees keeps the facing ($current)")
+        }
+        for (current in listOf(true, false)) {
+            assertTrue(SpriteRows.facesRight(at(20.0).first, at(20.0).second, 1f, 0f, current), "20 degrees to the right turns right")
+            assertFalse(SpriteRows.facesRight(at(-20.0).first, at(-20.0).second, 1f, 0f, current), "20 degrees to the left turns left")
+        }
+        assertTrue(SpriteRows.facesRight(4f, 1f, 2f, 0f, false), "the camera's right need not be a unit vector")
+    }
 }

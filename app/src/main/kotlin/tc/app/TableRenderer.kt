@@ -104,6 +104,8 @@ class TableRenderer(private val context: Context) {
     private class SheetSprite(val cut: SheetSprites.Cut, val vb: VertexBuffer) { var uvKey = -1L }
     private val cutTex = HashMap<String, Pair<SheetSprites.Cut, Texture>>()
     private val heading = HashMap<Int, Pair<Float, Float>>()
+    // APP-143: the way each sheet model faces now, kept so it turns round only past the dead zone (SpriteRows.facesRight)
+    private val facing = HashMap<Int, Boolean>()
     private val shownModels = HashMap<Int, ModelView>()
     private val uvBuf = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder())
     private val sprites = HashMap<Int, Sprite>()
@@ -574,7 +576,7 @@ class TableRenderer(private val context: Context) {
             }
             shownFoot[st.id] = st.foot
         }
-        shownFoot.keys.retainAll(ids); drawnFoot.keys.retainAll(ids); glides.keys.retainAll(ids); heading.keys.retainAll(ids); shownModels.keys.retainAll(ids)
+        shownFoot.keys.retainAll(ids); drawnFoot.keys.retainAll(ids); glides.keys.retainAll(ids); heading.keys.retainAll(ids); facing.keys.retainAll(ids); shownModels.keys.retainAll(ids)
         standees = newStandees
         for ((m, st) in live.zip(standees)) {
             val key = "${m.glyph}|${m.mine}|${if (m.baseMm >= 50) 2 else if (m.baseMm >= 40) 1 else 0}"
@@ -647,27 +649,32 @@ class TableRenderer(private val context: Context) {
             .attribute(VertexBuffer.VertexAttribute.UV0, 1, VertexBuffer.AttributeType.FLOAT2, 0, 8)
             .build(engine)
         vb.setBufferAt(engine, 0, floats(floatArrayOf(x0, y0, 0f, x1, y0, 0f, x1, y1, 0f, x0, y1, 0f)))
-        return SheetSprite(cut, vb).also { showFrame(it, 0, 0, true) }
+        return SheetSprite(cut, vb).also { showFrame(it, 0, 0) }
     }
 
-    /** Points [s]'s quad at frame [frame] of packed row [row], mirrored when the model faces left; uploads only on a change. */
-    private fun showFrame(s: SheetSprite, row: Int, frame: Int, right: Boolean) {
-        val k = (row.toLong() shl 20) or (frame.toLong() shl 1) or (if (right) 1L else 0L)
+    /**
+     * Points [s]'s quad at frame [frame] of packed row [row]; uploads only on a change. A model facing left is mirrored by its transform
+     * ([upright]), about the anchor, not here (APP-143).
+     */
+    private fun showFrame(s: SheetSprite, row: Int, frame: Int) {
+        val k = (row.toLong() shl 20) or frame.toLong()
         if (k == s.uvKey) return
         s.uvKey = k; touch()
         val bmp = s.cut.bitmap; val a = s.cut.atlas
         val inset = 0.25f   // a quarter texel inside the frame, so a neighbour's edge never bleeds in
-        var u0 = (frame * a.frameWidth + inset) / bmp.width; var u1 = ((frame + 1) * a.frameWidth - inset) / bmp.width
-        if (!right) { val t = u0; u0 = u1; u1 = t }
+        val u0 = (frame * a.frameWidth + inset) / bmp.width; val u1 = ((frame + 1) * a.frameWidth - inset) / bmp.width
         // v = 1 is the top of the picture (as the placeholder quad), so bitmap row y sits at v = 1 - y / height
         val vTop = 1f - (row * a.frameHeight + inset) / bmp.height; val vBot = 1f - ((row + 1) * a.frameHeight - inset) / bmp.height
         uvBuf.clear(); uvBuf.asFloatBuffer().put(floatArrayOf(u0, vBot, u1, vBot, u1, vTop, u0, vTop)); uvBuf.rewind()
         s.vb.setBufferAt(engine, 1, uvBuf)
     }
 
-    /** APP-36: the row and frame each sheet model shows now: its part in the action playing, else its idle (or Down) row on the clock. */
-    private fun animateSheet(id: Int, s: SheetSprite, rx: Float, rz: Float) {
-        val m = shownModels[id] ?: return
+    /**
+     * APP-36: the row and frame each sheet model shows now: its part in the action playing, else its idle (or Down) row on the clock.
+     * Returns whether the model faces right on screen (APP-143: with a dead zone, SpriteRows.facesRight).
+     */
+    private fun animateSheet(id: Int, s: SheetSprite, rx: Float, rz: Float): Boolean {
+        val m = shownModels[id] ?: return facing[id] ?: true
         val now = android.os.SystemClock.uptimeMillis()
         val p = play
         val a = s.cut.atlas
@@ -681,9 +688,10 @@ class TableRenderer(private val context: Context) {
         if (playing != null && at < playing.startMs) playing = null
         if (playing == null) { playing = tc.engine.play.SpriteRows.atRest(a, id, (p?.motion as? tc.engine.sim.Motion.Strike)?.takeIf { it.target == id }?.before ?: m.status); at = now.toFloat() }
         val h = heading[id] ?: (0f to 0f)
-        val right = tc.engine.play.SpriteRows.facesRight(h.first, h.second, rx, rz)
-        if (playing == null) return
-        showFrame(s, playing.anim.row, playing.frameAt(at), right)
+        val right = tc.engine.play.SpriteRows.facesRight(h.first, h.second, rx, rz, facing[id] ?: true)
+        facing[id] = right
+        if (playing != null) showFrame(s, playing.anim.row, playing.frameAt(at))
+        return right
     }
 
     // ------------------------------------------------------------------ APP-50: see-through terrain
@@ -887,9 +895,10 @@ class TableRenderer(private val context: Context) {
             val f = footAt(st, now)
             val sh = s.sheet
             val t = if (sh != null) {
-                // APP-144: a Down model stands upright and still (the idle's first frame); the 96-pixel frame covers FRAME_INCHES
-                animateSheet(st.id, sh, rx, rz)
-                upright(rx, rz, nx, nz, SheetSprites.FRAME_INCHES, SheetSprites.FRAME_INCHES, f.x.toFloat(), f.y.toFloat(), f.z.toFloat())
+                // APP-144: a Down model stands upright and still (the idle's first frame); the 96-pixel frame covers FRAME_INCHES.
+                // APP-143: a model facing left is mirrored about its anchor (the quad's x = 0), so it stays on its base when it turns round
+                val right = animateSheet(st.id, sh, rx, rz)
+                upright(rx, rz, nx, nz, SheetSprites.FRAME_INCHES, SheetSprites.FRAME_INCHES, f.x.toFloat(), f.y.toFloat(), f.z.toFloat(), mirror = !right)
             } else {
                 upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), f.x.toFloat(), f.y.toFloat(), f.z.toFloat())
             }
@@ -1013,10 +1022,11 @@ class TableRenderer(private val context: Context) {
      * A column-major transform: picture x along the camera's right, y up, z towards the camera; scaled to `w` x `h` inches, then to metres.
      * It always stands up: a Down model is shown by its dimmed tint and a badge, never tilted (APP-144).
      */
-    private fun upright(rx: Float, rz: Float, nx: Float, nz: Float, w: Float, h: Float, x: Float, y: Float, z: Float): FloatArray {
+    private fun upright(rx: Float, rz: Float, nx: Float, nz: Float, w: Float, h: Float, x: Float, y: Float, z: Float, mirror: Boolean = false): FloatArray {
         val k = INCH.toFloat()
+        val m = if (mirror) -1f else 1f   // APP-143: the quad's x axis turned round about its x = 0 (a sheet's anchor); the materials are double-sided
         return floatArrayOf(
-            rx * w * k, 0f, rz * w * k, 0f,
+            m * rx * w * k, 0f, m * rz * w * k, 0f,
             0f, h * k, 0f, 0f,
             nx * k, 0f, nz * k, 0f,
             x * k, y * k, z * k, 1f,

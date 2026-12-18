@@ -119,6 +119,100 @@ def finish(img, rim=True, shade=True, ids=None):
     return Image.fromarray(a, "RGBA")
 
 
+# ---------- APP-143: calm idles ----------
+IDLE_FPS = 5           # a 1.6 s breath over 8 frames
+IDLE_FRAMES = 8
+SPECK = 6              # detached parts smaller than this are dropped
+WAIST = {}             # per-sheet waist row overrides, when the 55% rule cuts a plume or a weapon badly
+# figures drawn beside their base: the body (not the shadow) moved this many 96 px pixels so it stands on the anchor
+# (measured with body_x on each sheet's idle frame 0; every sheet over 3 px off was moved, APP-143)
+CENTRE_DX = {"grail-hound": -10, "war-wolf": -10, "lion-of-jabir": -10, "brazen-bull": -11, "pit-locust": -4, "desecrated-saint": -7,
+             "yoke-fiend-1": -4, "yoke-fiend-2": -8, "yoke-fiend-3": -5, "yoke-fiend-4": -7, "yoke-fiend-5": -7,
+             "goetic-warlock": -5, "sin-eater": -4, "communicant": -4, "lazarist-communicant": -3}
+_DX = [0]
+
+
+def body_x(a):
+    """the mean x of a frame's figure: the solid pixels of its largest part (the in-art shadow is translucent, so left out)"""
+    solid = body_mask(a) & (a[..., 3] == 255)
+    xs = np.nonzero(solid)[1]
+    return float(xs.mean()) if len(xs) else 0.0
+
+
+def shift_x(img, dx):
+    """an RGBA image moved dx pixels sideways, the edge filled with nothing"""
+    if not dx:
+        return img
+    a = np.asarray(img, np.uint8)
+    o = np.zeros_like(a)
+    if dx > 0:
+        o[:, dx:] = a[:, :-dx]
+    else:
+        o[:, :dx] = a[:, -dx:]
+    return Image.fromarray(o, "RGBA")
+
+
+def parts(op):
+    """8-connected parts of a boolean mask: (labels, sizes), label 0 is empty, sizes[i] the size of label i"""
+    h, w = op.shape
+    lab = np.zeros((h, w), np.int32)
+    sizes = [0]
+    for y0, x0 in zip(*np.nonzero(op)):
+        if lab[y0, x0]:
+            continue
+        n = len(sizes)
+        lab[y0, x0] = n
+        stack, cnt = [(y0, x0)], 0
+        while stack:
+            y, x = stack.pop()
+            cnt += 1
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    yy, xx = y + dy, x + dx
+                    if 0 <= yy < h and 0 <= xx < w and op[yy, xx] and not lab[yy, xx]:
+                        lab[yy, xx] = n
+                        stack.append((yy, xx))
+        sizes.append(cnt)
+    return lab, sizes
+
+
+def body_mask(a):
+    """the largest opaque part of an RGBA frame (numpy array)"""
+    lab, sizes = parts(a[..., 3] > 0)
+    if len(sizes) == 1:
+        return np.zeros(lab.shape, bool)
+    return lab == int(np.argmax(sizes))
+
+
+def waist_row(a, waist=None):
+    """the row 55% of the way from the top of the body (largest part) to its lowest opaque row, or `waist` given"""
+    if waist is not None:
+        return waist
+    ys = np.nonzero(body_mask(a).any(1))[0]
+    if not len(ys):
+        return a.shape[0] // 2
+    return int(round(ys[0] + 0.55 * (ys[-1] - ys[0])))
+
+
+def calm_idle(frames, breath=(3, 4, 5), waist=None, n=IDLE_FRAMES):
+    """APP-143: an idle row rebuilt from its first frame: specks dropped, then `n` copies of it where the `breath` frames
+    have every row above the waist line one pixel higher (the waist row drawn twice, so no gap). Rows at and below the
+    waist never change, so the feet and the shadow stay on the anchor. Takes and returns 96 px RGBA frames (PIL images)."""
+    a = np.asarray(frames[0].convert("RGBA"), np.uint8).copy()
+    lab, sizes = parts(a[..., 3] > 0)
+    if len(sizes) > 1:
+        big = int(np.argmax(sizes))
+        for i, s in enumerate(sizes):
+            if i and i != big and s < SPECK:
+                a[lab == i] = 0
+    w = waist_row(a, waist)
+    up = a.copy()
+    up[:w - 1] = a[1:w]
+    up[w - 1] = a[w]
+    still, lift = Image.fromarray(a, "RGBA"), Image.fromarray(up, "RGBA")
+    return [lift.copy() if i in breath else still.copy() for i in range(n)]
+
+
 def whiten(img):
     a = np.asarray(img, np.uint8).copy()
     m = (a[..., 3] > 0) & ~((a[..., 0] == OUTL[0]) & (a[..., 1] == OUTL[1]) & (a[..., 2] == OUTL[2]))
@@ -378,6 +472,7 @@ def render(p, effects, fi, flash, burn_t, place, k, body_parts):
         char, fx = burn(char, fx, burn_t, fi)
     if p.get("shade") is not None:                       # dissolving into shadow (teleports)
         char, fx = burn(char, fx, p["shade"], fi, ((70, 30, 96, 255), (150, 80, 200, 255)))
+    char, fx = shift_x(char, _DX[0]), shift_x(fx, _DX[0])      # APP-143: a figure drawn beside its base moved onto it
     frame = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     cx = (g.ox - M.X0) * M.SC / M.K
     gy = (R.GROUND - M.Y0) * M.SC / M.K
@@ -434,6 +529,7 @@ def plan_rows(base_rows, kit, default, library, events, fps, loops, extra_attack
 
 def build(uid, rows, k, body_parts=standard_body, meta=None):
     install_far_shading()
+    _DX[0] = CENTRE_DX.get(uid, 0)
     out_rows = []
     for name, fn, fps, loop, events, place, weapon in rows:
         items = fn()
@@ -443,6 +539,8 @@ def build(uid, rows, k, body_parts=standard_body, meta=None):
             p.setdefault("wing", 0.7)
             frames.append(render(p, it[1], fi, it[2] if len(it) > 2 else False, it[3] if len(it) > 3 else None,
                                  [x for x in place if x[0]], k, body_parts))
+        if name == "idle":                                # APP-143: one still frame and a one-pixel breath
+            frames, fps = calm_idle(frames, waist=WAIST.get(uid)), IDLE_FPS
         out_rows.append((name, frames, fps, loop, events, weapon))
     cols = max(len(r[1]) for r in out_rows)
     sheet = Image.new("RGBA", (cols * S, len(out_rows) * S), (0, 0, 0, 0))
