@@ -26,3 +26,21 @@ Commits: one per phase, `BUILD: BUILD-18 C1 text files run the text tests` and s
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-17T19:17:50-05:00 | 2026-12-17T19:51:00-05:00 | 33m | a54246b, f370daa, 64b7f37 | done (Opus); stale check: no drift (quicktest.py one-line change since) |
+
+Started 2026-12-17T19:17:50-05:00 · Resolved 2026-12-17T19:51:00-05:00 · Elapsed 33m · Active 33m, mostly the map build and test runs
+
+## Outcome (2026-12-17)
+**Intent.** `quicktest.py` ran the whole quick suite for most changes (any resource or core Kotlin file, or over 40 classes). The plan: a map of which tests run which lines, so a change runs only the tests that reach it.
+
+**Applied solution.**
+- C1 (a54246b, refined in 64b7f37): text catalog changes that reword no English text add the nine classes that load the catalogs (`I18N_TESTS`) and print the two app text tests; a reworded English value stays the full suite (any test may read it). Mixed with code, the catalogs add the text tests to what the code picks instead of forcing the full suite (found by the C4 replay: most catalog changes come with code).
+- C2 (f370daa): `gradlew :engine:testMap` (`engine/build.gradle.kts`) runs the quick suite with the JaCoCo 0.8.15 agent (supports up to Java 26) and **one JVM per test class** (`forkEvery = 1`), so each class also gets the lines run once per JVM (data loading, `TestShared` caches) that a shared JVM would credit to the first class only. **Differs from the plan:** the plan reset the agent per class in a shared JVM; that would miss exactly the data-loading lines. `tc.testmap.DumpPerClass` (a JUnit listener in a new `testmap` source set, registered in its `META-INF/services`, so only on this task's classpath) dumps one `.exec` per class; `tc.testmap.MapReport` (JaCoCo core API, Java) writes `engine/build/testmap/map.json` with line ranges per main file and the commit. First map at a54246b: 224 test classes, 73 of 74 main files (`Cli.kt` has no tests), 1 MB, **16 min 28 s** on the PC (the quick suite is about 4 min).
+- C3 (64b7f37): with the map, `quicktest.py` diffs each changed main Kotlin file against the map's commit (`git diff -U0`; a pure insertion takes the lines on each side; for `--commit`, the commit's own hunks moved to the map's commit through the diff between them) and picks the classes that ran those lines. A hunk of code on lines no test ran (a `const`, a new declaration) or a file the map lacks falls back to the names rule for that file; comment-only hunks pick nothing. Rule 2 keeps only the build files, `gradle/` and resources. The map's age is printed, `--remap` rebuilds it (asked for after 30 commits on main code), `--no-map` ignores it. **The 40-class cap applies only without the map** (measured below).
+- C4: `tools/test_quicktest.py` (11 tests, `python -m unittest`); `docs/testing.md` has a section on the map. The normal quick suite is unchanged by the new source set (run with `--rerun` before the commit).
+
+**Measured on the last 25 commits on main code** (test time summed over classes from the last quick run, the full quick suite = 10.9 min of class time): today's rules 190 min, with C1-C3 162 min (**about 15% less**). The map takes 4 commits off the full suite outright (APP-93: 9 classes, 0.5 min instead of 10.9; APP-59: 45 classes, 5.3 min). Most simulator changes still run 90 to 190 of the 224 classes, because almost every test that plays a game runs the movement, turn and AI code: the map is right that those classes reach the change. It is also more thorough than the names rule: for SIM-31 the names rule picked 29 classes, the map 58 that actually run the changed lines. With the 40 cap the map's large picks would have gone back to the full suite for no gain (a 150-class pick still takes less time), so the cap is dropped with the map. Three commits still go full because they change data JSON (`weapons.json`, `item-info.json`, `model-info.es.json`) and one because it rewords English text.
+
+**Left out.** Picking by data JSON entries (which tests read which models, weapons, rules) and making the map smaller for simulator code: BUILD-19 (finding). 05's Essentials line on tests is unchanged (Team account): wording proposed in the report.
+
+**Phone test.** None.

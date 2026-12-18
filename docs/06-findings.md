@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the Team account drops it (say why in the commit message).
 
-Next free: APP-105, BUILDER-24, SIM-37, RULES-15, MOVE-14, SCENARIOS-4, BUILD-19, TEST-12, DOCS-11.
+Next free: APP-105, BUILDER-24, SIM-37, RULES-15, MOVE-14, SCENARIOS-4, BUILD-20, TEST-12, DOCS-11.
 
 ## Findings
 - **MOVE-10** [CODE] (MOVE-9, `GameMovement.kt` `dashCells`): a bound Dash (PILGRIM without ELITE, Rulebook p.26; Envious, Court p.28) offers only the cells nearest the closest visible enemy, but the rule says it ends "as close as possible to an enemy model that was visible", which reads as any visible enemy, the player's choice. It also compares whole-cell steps (`cheb`), not inches, so cells that are not quite the closest are offered too. Needs a rules reading before a fix; the AI's Dash uses the same cells.
@@ -28,3 +28,4 @@ Next free: APP-105, BUILDER-24, SIM-37, RULES-15, MOVE-14, SCENARIOS-4, BUILD-19
 - **SIM-35** [CODE] (SIM-30, `Ai.kt` `aiWorth`): nearly every Skirmish game between AIs ends at the Turn limit on the ducat count, where a model paid in Glory counts 0, but the AI weighs it with Glory to the end. Try Glory early and only ducats in the last Turns, then measure. Affects: SIM-24.
 - **APP-103** [TEAM] (APP-80 plan, 2026-12-17): the app has no faction logos; APP-80's counter uses a badge in the faction's colour with its initials. Logo art per faction (source and licence) is Christian's call.
 - **APP-104** [TEAM] (APP-80, APP-82, APP-83 done 2026-12-17): the APP-54 phone test (07) still describes the roster rail (steps 1, 2 and 7: "the rail grows up from the bottom right", "left of the rail"); the rail is gone, the bottom right holds the force counter and models are activated from map markers. Reword APP-54 before Christian runs it. Affects: APP-28.
+- **BUILD-19** [CODE] (BUILD-18 C4, 2026-12-17): with the coverage map, simulator changes still run 90 to 190 of the 224 quick classes (most tests play a game, so they run movement, turns and the AI), and data JSON changes still run the whole suite. Options: map which tests read which data entries (models, weapons, rules) so a JSON change picks by entry; or split the game-playing quick tests so fewer of them run whole turns. Measured: 162 min of class time against 190 for today's rules over 25 commits. Affects: BUILD-12.
