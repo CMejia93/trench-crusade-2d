@@ -129,6 +129,7 @@ val testMap by tasks.registering(Test::class) {
         execDir.deleteRecursively(); execDir.mkdirs()
         jvmArgs("-javaagent:${jacocoAgent.singleFile.absolutePath}=output=none,includes=tc.engine.*,jmx=false")
         systemProperty("tc.testmap.dir", execDir.absolutePath)
+        systemProperty("tc.testmap.data", "true")   // BUILD-19: tc.engine.data.DataReads records which data entries each class reads
     }
     ignoreFailures = true   // a failing test still has its coverage; the report says how many ran
     finalizedBy("testMapReport")

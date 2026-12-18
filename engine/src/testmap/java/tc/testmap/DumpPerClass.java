@@ -13,7 +13,8 @@ import org.junit.platform.launcher.TestIdentifier;
  * BUILD-18 C2: on the :engine:testMap classpath only (the testmap source set, registered in META-INF/services), and active only
  * when the test JVM has -Dtc.testmap.dir. After each top-level test class it dumps the JaCoCo agent's coverage to
  * &lt;dir&gt;/&lt;simple class name&gt;.exec and resets it. testMap forks a new JVM for every class, so a class also gets the
- * lines run once per JVM (data loading, caches) that an earlier class would otherwise have taken.
+ * lines run once per JVM (data loading, caches) that an earlier class would otherwise have taken. BUILD-19: it also writes the
+ * data entries the class read (tc.engine.data.DataReads) to &lt;dir&gt;/&lt;simple class name&gt;.data.
  */
 public final class DumpPerClass implements TestExecutionListener {
     private final String dir = System.getProperty("tc.testmap.dir");
@@ -33,6 +34,11 @@ public final class DumpPerClass implements TestExecutionListener {
             Files.createDirectories(out.getParent());
             // two classes with the same simple name (SultanateTest) append: JaCoCo reads concatenated exec files
             Files.write(out, exec, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+            // BUILD-19: the data entries the class read (tc.engine.data.DataReads, on with -Dtc.testmap.data=true), one "file\tid" a line
+            @SuppressWarnings("unchecked")
+            java.util.List<String> reads = (java.util.List<String>) Class.forName("tc.engine.data.DataReads").getMethod("drain").invoke(null);
+            Files.write(Path.of(dir, simple + ".data"), reads, java.nio.charset.StandardCharsets.UTF_8,
+                java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
         } catch (ReflectiveOperationException | IOException e) {
             throw new IllegalStateException("testMap: cannot dump coverage for " + name, e);
         }

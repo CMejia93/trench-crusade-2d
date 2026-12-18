@@ -15,6 +15,7 @@ import tc.engine.data.GameData
 object WarbandRules {
     private val file: CoreRulesFile by lazy {
         val raw = WarbandRules::class.java.getResourceAsStream("/data/v1.1/faction-rules.json")!!.readBytes().toString(Charsets.UTF_8)
+        tc.engine.data.DataReads.readAll("faction-rules.json")   // BUILD-19: the test map records the file, not its entries
         tc.engine.data.InfoJson.decodeFromString(CoreRulesFile.serializer(), raw)
     }
     fun faction(faction: String): RuleSet? = file.factions[faction]

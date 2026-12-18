@@ -183,7 +183,8 @@ class GameData private constructor(
                 m.ammoOn.keys.filter { it !in m.gear }.forEach { problems += "model '${m.id}' ammoOn references gear '$it' it does not have" }
             }
             if (problems.isNotEmpty()) throw DataError(problems)
-            return GameData(models.rulesVersion, mMap, wMap, rMap)
+            // BUILD-19: recorded only after the checks above, which read every entry; off (the plain maps) outside the test map
+            return GameData(models.rulesVersion, DataReads.recording("models.json", mMap), DataReads.recording("weapons.json", wMap), DataReads.recording("rules.json", rMap))
         }
 
         /** Loads the bundled pilot data for a rules version, e.g. "v1.1". */

@@ -60,4 +60,28 @@ class GameDataTest {
         assertTrue(assertFailsWith<DataError> { load(""","ammoOn":{"ammo":"club"}""") }.problems.any { "non-ranged" in it })
         assertTrue(assertFailsWith<DataError> { load(""","ammoOn":{"ammo":"bad"}""") }.problems.any { "cannot be used" in it })
     }
+
+    /** BUILD-19: the data reads are recorded only for the test map (-Dtc.testmap.data=true); everywhere else the maps are the plain ones. */
+    @Test
+    fun `without the test map the data maps are the plain maps and nothing is recorded`() {
+        org.junit.jupiter.api.Assumptions.assumeFalse(DataReads.enabled, "the test map records on purpose")
+        DataReads.drain()
+        assertTrue(data.models is LinkedHashMap && data.weapons is LinkedHashMap && data.rules is LinkedHashMap)
+        data.model("hell-knight"); data.weapon(data.weapons.keys.first()); data.models.values.count()
+        DataReads.read("models.json", "x"); DataReads.readAll("rules.json")
+        assertEquals(emptyList(), DataReads.drain())
+    }
+
+    /** BUILD-19: what the test map's recording view keeps: a lookup (found or not) records its id, a walk records the whole file. */
+    @Test
+    fun `the recording view records lookups by id and walks as the whole file`() {
+        // in the test map its drain() would throw away this class's own reads (DumpPerClass drains after the class)
+        org.junit.jupiter.api.Assumptions.assumeFalse(DataReads.enabled, "the test map records this class's reads")
+        DataReads.drain()
+        val m = DataReads.RecordingMap("weapons.json", mapOf("a" to 1, "b" to 2))
+        assertEquals(1, m["a"]); assertTrue("zz" !in m)
+        assertEquals(listOf("weapons.json\ta", "weapons.json\tzz"), DataReads.drain())
+        assertEquals(2, m.values.size)
+        assertEquals(listOf("weapons.json\t*"), DataReads.drain())
+    }
 }

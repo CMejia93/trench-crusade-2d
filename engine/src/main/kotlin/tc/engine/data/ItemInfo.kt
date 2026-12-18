@@ -21,7 +21,7 @@ data class InfoLine(val label: String, val value: String, val lore: Boolean = fa
 object ItemInfo {
     private val texts: Map<String, ItemText> by lazy {
         val raw = ItemInfo::class.java.getResourceAsStream("/data/v1.1/item-info.json")?.readBytes()?.toString(Charsets.UTF_8)
-        if (raw == null) emptyMap() else InfoJson.decodeFromString(InfoFile.serializer(), raw).items
+        DataReads.recording("item-info.json", if (raw == null) emptyMap() else InfoJson.decodeFromString(InfoFile.serializer(), raw).items)
     }
     fun text(id: String): ItemText? = texts[id]
 
@@ -81,15 +81,18 @@ object ItemInfo {
 
 /** The special rules ("Abilities") printed on a model's profile, extracted from the Warbands book. */
 object ModelInfo {
-    private val english: Map<String, List<InfoRule>> by lazy {
+    private val englishFile: Map<String, List<InfoRule>> by lazy {
         val raw = ModelInfo::class.java.getResourceAsStream("/data/v1.1/model-info.json")?.readBytes()?.toString(Charsets.UTF_8)
         if (raw == null) emptyMap() else InfoJson.decodeFromString(ModelInfoFile.serializer(), raw).items
     }
+    private val english: Map<String, List<InfoRule>> by lazy { DataReads.recording("model-info.json", englishFile) }
     /** APP-64 L3: the same entries with their Spanish text (`model-info.es.json`, same ids and names); an entry it lacks keeps the English. */
     private val spanish: Map<String, List<InfoRule>> by lazy {
         val raw = ModelInfo::class.java.getResourceAsStream("/data/v1.1/model-info.es.json")?.readBytes()?.toString(Charsets.UTF_8) ?: return@lazy english
         val es = InfoJson.decodeFromString(ModelInfoEsFile.serializer(), raw).items
-        english.mapValues { (id, rules) -> rules.map { r -> es[id]?.firstOrNull { it.name == r.name }?.let { r.copy(text = it.text) } ?: r } }
+        DataReads.readAll("model-info.es.json")
+        // BUILD-19: built from the unrecorded map, so a lookup records its own model-info.json entry, not the whole file
+        DataReads.recording("model-info.json", englishFile.mapValues { (id, rules) -> rules.map { r -> es[id]?.firstOrNull { it.name == r.name }?.let { r.copy(text = it.text) } ?: r } })
     }
     private val texts: Map<String, List<InfoRule>> get() = if (tc.engine.i18n.Tr.lang == tc.engine.i18n.Lang.ES) spanish else english
     fun abilities(id: String): List<InfoRule> = texts[id.substringBefore('+')].orEmpty()
@@ -136,7 +139,7 @@ object ModelInfo {
 object RuleInfo {
     private val texts: Map<String, InfoRule> by lazy {
         val raw = RuleInfo::class.java.getResourceAsStream("/data/v1.1/rule-info.json")?.readBytes()?.toString(Charsets.UTF_8)
-        if (raw == null) emptyMap() else InfoJson.decodeFromString(RuleInfoFile.serializer(), raw).items
+        DataReads.recording("rule-info.json", if (raw == null) emptyMap() else InfoJson.decodeFromString(RuleInfoFile.serializer(), raw).items)
     }
     fun text(id: String): String? = texts[id]?.text?.takeIf { it.isNotBlank() }
     /** The English text whatever the language in use: the only one code may search (APP-64). */

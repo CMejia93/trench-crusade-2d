@@ -38,6 +38,7 @@ object Templates {
     fun all(data: GameData): List<Template> {
         cache?.let { (d, t) -> if (d === data) return t }
         val text = Templates::class.java.getResourceAsStream("/data/v1.1/templates.json")!!.bufferedReader().use { it.readText() }
+        tc.engine.data.DataReads.readAll("templates.json")   // BUILD-19: the test map records the file, not its entries
         val t = parse(data, text)
         cache = data to t
         return t

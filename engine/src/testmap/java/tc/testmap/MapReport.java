@@ -17,6 +17,8 @@ import org.jacoco.core.tools.ExecFileLoader;
  * BUILD-18 C2: turns the per-class .exec files of :engine:testMap into map.json for tools/quicktest.py:
  * {"commit", "built", "tests": [simple class names], "files": {repo path: [[first line, last line, [test indices]], ...]}}
  * where each range is a run of lines covered by the same tests. Args: exec dir, main classes dir, main source dir, out file, commit.
+ * BUILD-19: also "data": {data file: {entry id: [test indices]}}, from the .data files DumpPerClass writes next to each .exec;
+ * the id "*" lists the classes that read the whole file (walked its entries, or loaded a file recorded only as a whole).
  */
 public final class MapReport {
     public static void main(String[] args) throws IOException {
@@ -32,12 +34,18 @@ public final class MapReport {
         Map<String, String> sources = sourceIndex(srcDir);
         List<String> tests = new ArrayList<>();
         Map<String, TreeMap<Integer, BitSet>> lines = new TreeMap<>();   // repo path -> line -> tests
+        Map<String, TreeMap<String, BitSet>> data = new TreeMap<>();     // data file -> entry id -> tests (BUILD-19)
         List<Path> execs;
         try (Stream<Path> s = Files.list(execDir)) { execs = s.filter(p -> p.toString().endsWith(".exec")).sorted().toList(); }
         for (Path exec : execs) {
             int t = tests.size();
             String name = exec.getFileName().toString();
             tests.add(name.substring(0, name.length() - 5));
+            Path reads = exec.resolveSibling(name.substring(0, name.length() - 5) + ".data");
+            if (Files.exists(reads)) for (String r : Files.readAllLines(reads, StandardCharsets.UTF_8)) {
+                int tab = r.indexOf('\t');
+                if (tab > 0) data.computeIfAbsent(r.substring(0, tab), k -> new TreeMap<>()).computeIfAbsent(r.substring(tab + 1), k -> new BitSet()).set(t);
+            }
             ExecFileLoader loader = new ExecFileLoader();
             loader.load(exec.toFile());
             CoverageBuilder cb = new CoverageBuilder();
@@ -73,10 +81,34 @@ public final class MapReport {
             if (set != null) range(sb, start, prev, set, firstRange);
             sb.append("]");
         }
+        sb.append("\n },\n \"data\": {");
+        boolean firstData = true;
+        for (var e : data.entrySet()) {
+            sb.append(firstData ? "\n" : ",\n").append("  \"").append(e.getKey()).append("\": {");
+            firstData = false;
+            boolean firstId = true;
+            for (var id : e.getValue().entrySet()) {
+                sb.append(firstId ? "" : ", ").append(quote(id.getKey())).append(": [");
+                sb.append(String.join(", ", id.getValue().stream().mapToObj(Integer::toString).toList())).append("]");
+                firstId = false;
+            }
+            sb.append("}");
+        }
         sb.append("\n }\n}\n");
         Files.createDirectories(out.getParent());
         Files.writeString(out, sb, StandardCharsets.UTF_8);
-        System.out.printf("testMap: %d test classes, %d source files -> %s%n", tests.size(), lines.size(), out);
+        System.out.printf("testMap: %d test classes, %d source files, %d data files -> %s%n", tests.size(), lines.size(), data.size(), out);
+    }
+
+    /** A JSON string: data ids are plain, but a model key can carry anything a test asked for. */
+    private static String quote(String v) {
+        StringBuilder q = new StringBuilder("\"");
+        for (char c : v.toCharArray()) {
+            if (c == '"' || c == '\\') q.append('\\').append(c);
+            else if (c < 0x20) q.append(String.format("\\u%04x", (int) c));
+            else q.append(c);
+        }
+        return q.append('"').toString();
     }
 
     private static void range(StringBuilder sb, int a, int b, BitSet set, boolean first) {
