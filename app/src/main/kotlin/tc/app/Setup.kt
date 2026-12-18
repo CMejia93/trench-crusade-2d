@@ -1,11 +1,13 @@
 package tc.app
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -17,13 +19,18 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,11 +40,13 @@ import tc.engine.i18n.Tr
 import tc.engine.play.InteractiveSession
 import tc.engine.roster.Format
 import tc.engine.roster.Roster
+import tc.engine.roster.Rosters
+import tc.engine.roster.Template
+import tc.engine.roster.Templates
 import tc.engine.sim.MapLayout
 import tc.engine.sim.Maps
 import tc.engine.sim.Scenario
 import tc.engine.sim.Terrain
-import tc.engine.sim.Warband
 
 /** Ready-made warbands so there is always something to pick, including as the AI's opponent (now in the engine, `Samples`, APP-14). */
 internal val SAMPLE_WARBANDS: List<tc.engine.roster.Roster> get() = tc.engine.roster.Templates.rosters(Holder.data)
@@ -46,7 +55,7 @@ internal val SAMPLE_WARBANDS: List<tc.engine.roster.Roster> get() = tc.engine.ro
 internal fun lobbyIsWide(w: Dp, h: Dp) = (w > h && w >= 600.dp) || w >= 840.dp
 
 /**
- * The match setup's choices, shared by the portrait and the landscape layout (APP-16). Kept in [Holder] while the player visits the warband
+ * The Skirmish screen's choices, shared by the portrait and the landscape layout (APP-16). Kept in [Holder] while the player visits the warband
  * builder ([save]) and restored from there; APP-113: [save] also remembers them across restarts ([Settings.saveSetup]).
  */
 internal class SetupState(val data: GameData, val all: List<Roster>) {
@@ -65,17 +74,57 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     var theirName by mutableStateOf(Holder.setupTheirs)
     /** With a random opponent: the faction it is drawn from; null = any faction. */
     var theirFaction by mutableStateOf(Holder.setupTheirFaction)
-    /** The landscape warband pane shows one side at a time: 0 yours, 1 the AI's. */
-    var side by mutableStateOf(0)
     /** The validator's diagnostics drawn over the table preview (APP-113: offered only with Options > Developer > Map analysis). */
     var analysis by mutableStateOf(false)
     val sampleNames = SAMPLE_WARBANDS.map { it.name }.toSet()
 
-    fun legal(r: Roster) = Rosters_ok(data, r, format)
     val mine: Roster? get() = all.firstOrNull { it.name == mineName }
     /** The opponent picked by name; null while none is, or when it is [random]. */
     val theirs: Roster? get() = if (random) null else all.firstOrNull { it.name == theirName }
     val random: Boolean get() = theirName == RANDOM
+
+    /** APP-123: the faction each side's Faction drop-down shows (your list's faction, the opponent's, or the faction a random opponent is drawn from). */
+    var mineFaction by mutableStateOf(mine?.let { factionOf(data, it) })
+    var theirShownFaction by mutableStateOf(if (random) theirFaction else theirs?.let { factionOf(data, it) })
+
+    /** The factions that have at least one warband in the pool, by their shown name. */
+    val factions: List<String> = all.mapNotNull { factionOf(data, it) }.distinct().sortedBy { factionName(it) }
+    private val templates: Map<String, Template> = Templates.all(data).associateBy { Templates.PREFIX + it.name }
+    fun templateOf(r: Roster): Template? = templates[r.name]
+
+    /**
+     * APP-123 step 1: what stops a warband in the current format (the first blocking problem; null = legal), worked out once per warband and
+     * format. Before APP-123 every warband card ran a full `validate` on every recomposition (up to 48 a faction), which made the folds slow.
+     * The pool is fixed for the life of this state (a new state is built when the screen is opened again, after the Builder).
+     */
+    fun problemOf(r: Roster): String? {
+        val key = r.name to format
+        if (key !in problems) { validations++; problems[key] = legality(data, r, format).first.firstOrNull() }
+        return problems[key]
+    }
+    private val problems = HashMap<Pair<String, Format>, String?>()
+    /** How many warbands were validated, for the cache test. */
+    internal var validations = 0
+        private set
+    fun legal(r: Roster) = problemOf(r) == null
+    /** APP-123 step 1: whether the warband of that name is legal in the current format (cached; false when it is not in the pool). */
+    fun legalFor(name: String): Boolean = all.firstOrNull { it.name == name }?.let { legal(it) } ?: false
+
+    private val costs = HashMap<String, String>()
+    /** "355 ◈ · 9 models" (with Glory when it costs any), cached per warband. */
+    fun summaryOf(r: Roster): String = costs.getOrPut(r.name) {
+        val cost = runCatching { Rosters.cost(data, r) }.getOrDefault(0)
+        val glory = runCatching { Rosters.gloryCost(data, r) }.getOrDefault(0)
+        priceText(cost, glory) + " · " + Tr.n("ui.n.model", r.size)
+    }
+
+    /** The warbands of [faction] that fit the format: your own first (by name), then the templates, Elite before Horde (file order within each). */
+    fun listsOf(faction: String?): List<Roster> {
+        val of = all.filter { faction != null && factionOf(data, it) == faction && format.fits(it) }
+        val (templ, own) = of.partition { templateOf(it) != null }
+        return own.sortedBy { it.name.lowercase() } + templ.sortedBy { if (templateOf(it)!!.style == "elite") 0 else 1 }
+    }
+
     private var poolKey: Triple<Format, String?, String?>? = null
     private var poolCache: List<Roster> = emptyList()
     /** The warbands a random opponent is drawn from (Quick match's pool rule, `QuickMatch.opponents`); cached, as validating the pool is not free. */
@@ -109,12 +158,63 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     }
     val ready: Boolean get() = missing == null
 
-    /** The opponent as the ready bar names it: its name without the template prefix, or "🎲 random" and the faction. */
+    /** The opponent as the screen names it: its name without the template prefix, or "🎲 random" and the faction. */
     val theirLabel: String? get() = if (random) theirFaction?.let { Tr.t("ui.setup.randomOf", "faction" to factionName(it)) } ?: Tr.t("ui.setup.randomAny")
-        else theirName?.removePrefix(tc.engine.roster.Templates.PREFIX)
+        else theirName?.removePrefix(Templates.PREFIX)
+
+    /** APP-123: a Faction drop-down pick. Your warband is cleared when it is of another faction; a random opponent of one faction follows it. */
+    fun pickFaction(side: Int, f: String) {
+        if (side == 0) {
+            mineFaction = f
+            if (mine?.let { factionOf(data, it) } != f) mineName = null
+        } else {
+            theirShownFaction = f
+            if (random) { if (theirFaction != null) theirFaction = f }
+            else if (theirs?.let { factionOf(data, it) } != f) theirName = null
+        }
+    }
+
+    /**
+     * APP-123 step 3: a side's Warband drop-down. The opponent's starts with "🎲 Random, any faction" and "🎲 Random <faction>"; then the lists that
+     * fit the format, yours first, then the templates grouped Elite / Horde with their sublist in the name. A list that is not legal is greyed
+     * with the reason. Each choice's value is what picking it does.
+     */
+    fun warbandChoices(side: Int): List<Choice<() -> Unit>> {
+        val faction = if (side == 0) mineFaction else theirShownFaction
+        val current = if (side == 0) mineName else theirName
+        val randoms: List<Choice<() -> Unit>> = if (side == 0) emptyList() else listOfNotNull(
+            Choice<() -> Unit>({ theirName = RANDOM; theirFaction = null }, Tr.t("ui.setup.randomAny"), selected = random && theirFaction == null),
+            faction?.let { f -> Choice<() -> Unit>({ theirName = RANDOM; theirFaction = f }, Tr.t("ui.setup.randomOf", "faction" to factionName(f)), selected = random && theirFaction == f) },
+        )
+        return randoms + listsOf(faction).map { r ->
+            val t = templateOf(r)
+            val problem = problemOf(r)
+            Choice<() -> Unit>(
+                { if (side == 0) { mineName = r.name } else { theirName = r.name } },
+                displayName(r), note = summaryOf(r), enabled = problem == null, reason = problem?.let { "✖ $it" },
+                group = t?.let { Tr.t("ui.template.${it.style}") } ?: Tr.t("ui.setup.group.own"), selected = r.name == current,
+            )
+        }
+    }
+
+    /** A warband as the drop-downs name it: without the template prefix, a template's sublist after it. */
+    fun displayName(r: Roster): String {
+        val base = r.name.removePrefix(Templates.PREFIX)
+        val sub = templateOf(r)?.variant?.let { tc.engine.roster.Variants.byId(it) }?.let { variantShort(it) }
+        return if (sub != null && !base.contains(sub)) "$base · $sub" else base
+    }
+
+    /** What the side's Warband field shows: the list's name, the random draw, or what to do. */
+    fun warbandValue(side: Int): String = when {
+        side == 0 -> mine?.let { displayName(it) } ?: if (mineFaction == null) Tr.t("ui.builder.chooseFaction") else Tr.t("ui.setup.pickMine")
+        random -> theirLabel ?: ""
+        else -> theirs?.let { displayName(it) } ?: if (theirShownFaction == null) Tr.t("ui.builder.chooseFaction") else Tr.t("ui.setup.pickTheirs")
+    }
 
     /** APP-113 step 8: your warband and the opponent's change places (not while the opponent is random). */
-    fun swap() { if (!random) { val m = mineName; mineName = theirName; theirName = m } }
+    fun swap() {
+        if (!random) { val m = mineName; mineName = theirName; theirName = m; val f = mineFaction; mineFaction = theirShownFaction; theirShownFaction = f }
+    }
 
     fun save() {
         Holder.setupScenario = scenario; Holder.setupMapId = mapId; Holder.setupDucats = ducats; Holder.setupStyle = style
@@ -132,141 +232,312 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     fun session(): InteractiveSession {
         val (opp, humanSide) = drawn(kotlin.random.Random(System.nanoTime()))
         return Settings.applyTo(
-            InteractiveSession(data, tc.engine.roster.Rosters.warband(data, mine!!, "You"), tc.engine.roster.Rosters.warband(data, opp, "AI"), play, System.nanoTime(), humanSide, style, manual, blessingPrompts = true),
+            InteractiveSession(data, Rosters.warband(data, mine!!, "You"), Rosters.warband(data, opp, "AI"), play, System.nanoTime(), humanSide, style, manual, blessingPrompts = true),
         )
     }
 }
 
 /**
- * Match setup. Warbands are only listed here, never edited: each card shows the name, faction, subfaction, lineup, its cost
- * and whether it is legal at the ducats chosen for the match. "Warband builder" takes the player to the builder and brings them
- * back here once a warband is saved. A wide screen gets three panes (match, table, warbands); a narrow one the single column (APP-16).
- * Both keep the ready bar, with Start, on screen.
+ * APP-123 step 5: a lineup that fits one line: "2× Praetor, 3× Hell Knight +4". As many whole names as [fits] allows, then "+N" for the rest;
+ * a name is never cut. With room for none, the first name alone (the text shrinks to fit).
+ */
+internal fun lineupShort(names: List<String>, fits: (String) -> Boolean): String {
+    for (k in names.size downTo 1) {
+        val text = names.take(k).joinToString(", ") + if (k < names.size) " +${names.size - k}" else ""
+        if (fits(text)) return text
+    }
+    return names.firstOrNull()?.let { if (names.size > 1) "$it +${names.size - 1}" else it } ?: ""
+}
+
+/** The lineup as short names in the order of the data: "2× Praetor". */
+internal fun lineupNames(data: GameData, r: Roster): List<String> =
+    r.models.filterValues { it > 0 }.entries.sortedBy { data.models.keys.indexOf(it.key.substringBefore('+')) }.map { (k, n) ->
+        "${n}× " + (runCatching { data.model(k) }.getOrNull()?.name?.let(::shownName) ?: k)
+    }
+
+/** APP-123: which drop-downs are open, so the missing-item note can open the one it names. */
+internal class SetupOpen {
+    val mineFaction = mutableStateOf(false)
+    val mineList = mutableStateOf(false)
+    val theirFaction = mutableStateOf(false)
+    val theirList = mutableStateOf(false)
+    /** Opens [side]'s Warband drop-down, or its Faction drop-down while no faction is chosen. */
+    fun side(st: SetupState, side: Int) {
+        if (side == 0) (if (st.mineFaction == null) mineFaction else mineList).value = true
+        else (if (st.theirShownFaction == null && !st.random) theirFaction else theirList).value = true
+    }
+}
+
+/**
+ * Skirmish (APP-123, docs/plans/2026-12-18-app-122-menus-without-scrolling.md): the whole match setup on one screen with no scrolling, in
+ * landscape (three panes, ▶ Start in the top bar) and portrait (one column, the map taking the height left, ▶ Start in a bottom bar). Every
+ * choice is a drop-down ([ChoiceBox]); warbands are picked by Faction, then Warband. Warbands are only listed here, never edited: ✎ Builder
+ * takes the player to the builder and brings them back here once a warband is saved. Below [fitsWithoutScroll] the page scrolls as a fallback.
  */
 @Composable
 fun SetupScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onStart: (InteractiveSession) -> Unit) {
     val ctx = LocalContext.current
     val st = remember { SetupState(Holder.data, RosterStore.pool(ctx)) }
+    val open = remember { SetupOpen() }
     val builder = { st.save(); onOpenBuilder() }
     val start = { st.save(); onStart(st.session()) }
-    // APP-110: the frame's ← (and the system Back) saves the choices first, as the builder does
-    ScreenFrame(Tr.t("ui.setup.title"), onBack = { st.save(); onBack() }) {
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            if (lobbyIsWide(maxWidth, maxHeight)) SetupLandscape(st, builder, start, maxWidth) else SetupPortrait(st, builder, start)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = lobbyIsWide(maxWidth, maxHeight)
+        val scroll = !fitsWithoutScroll(maxWidth, maxHeight)
+        val width = maxWidth
+        // APP-110: the frame's ← (and the system Back) saves the choices first, as the builder does; APP-123: landscape has Start in the top bar
+        ScreenFrame(Tr.t("ui.setup.title"), onBack = { st.save(); onBack() }, actions = { if (wide) TopBarStart(st, start) { open.side(st, it) } }) {
+            val body = if (scroll) Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).height(if (wide) 312.dp else 592.dp) else Modifier.weight(1f).fillMaxWidth()
+            Box(body) {
+                if (wide) SetupLandscape(st, open, builder, width) else SetupPortrait(st, open, builder, start)
+            }
         }
     }
 }
 
-/** APP-113 step 7: the portrait setup's four folding sections, in order. */
-internal enum class SetupSection { MATCH, TABLE, MINE, THEIRS }
-
-/** The section open on arrival: the first one still incomplete (your warband, then the opponent's), else the match. */
-internal fun firstOpenSection(missingSide: Int?): SetupSection = when (missingSide) { 0 -> SetupSection.MINE; 1 -> SetupSection.THEIRS; else -> SetupSection.MATCH }
+/** Landscape: the missing-item note in amber (a tap opens that drop-down) and ▶ Start, at the right of the top bar. */
+@Composable
+private fun RowScope.TopBarStart(st: SetupState, onStart: () -> Unit, onShowSide: (Int) -> Unit) {
+    val miss = st.missing
+    if (miss != null) FitText(
+        miss.first, maxSp = 12.sp, minSp = 10.sp, maxLines = 2, color = P.amber, fontWeight = FontWeight.Bold, style = TIGHT,
+        modifier = Modifier.widthIn(max = 260.dp).let { m -> miss.second?.let { s -> m.clickable { onShowSide(s) } } ?: m },
+    )
+    TacticalButton(Tr.t("ui.setup.start"), onStart, enabled = miss == null)
+}
 
 @Composable
-private fun SetupPortrait(st: SetupState, onBuilder: () -> Unit, onStart: () -> Unit) {
-    // APP-113: four folding sections, one open at a time; each header shows its current pick
-    var open by remember { mutableStateOf<SetupSection?>(firstOpenSection(st.missing?.second)) }
-    fun toggle(s: SetupSection) { open = if (open == s) null else s }
+private fun SetupLandscape(st: SetupState, open: SetupOpen, onBuilder: () -> Unit, width: Dp) {
+    Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // match pane: what kind of game, on which table
+        Column(Modifier.width((width * 0.28f).coerceIn(200.dp, 280.dp)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                ScenarioBox(st, Modifier.weight(1f)); ScenarioInfo(st)
+            }
+            val brief = remember(st.scenario, Settings.lang) { tc.engine.sim.ScenarioBrief.lines(st.scenario) }
+            brief.firstOrNull()?.let { FitText(it, maxSp = 12.sp, minSp = 10.sp, maxLines = 2, color = P.ash, style = TIGHT) }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FormatBox(st, Modifier.weight(1f)); StyleBox(st, Modifier.weight(1f)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { DeployBox(st, Modifier.weight(1f)); EdgeBox(st, Modifier.weight(1f)) }
+            TableBox(st, Modifier.fillMaxWidth())
+        }
+        // the map, as large as the pane allows
+        MapPane(st, Modifier.weight(1f).fillMaxHeight())
+        // warbands: both sides at once
+        Column(Modifier.width((width * 0.34f).coerceIn(230.dp, 340.dp)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SideBlock(st, open, 0, onBuilder)
+            SideBlock(st, open, 1, onBuilder)
+        }
+    }
+}
+
+/** Landscape: one side's header (You with ✎ Builder, AI with ⇄ swap), its Faction and Warband drop-downs, and the two-line summary. */
+@Composable
+private fun SideBlock(st: SetupState, open: SetupOpen, side: Int, onBuilder: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Label(Tr.t(if (side == 0) "ui.setup.you" else "ui.setup.ai"), Modifier.weight(1f))
+            if (side == 0) LinkText(Tr.t("ui.setup.builderShort"), true, onBuilder)
+            else LinkText(Tr.t("ui.setup.swap"), !st.random && (st.mineName != null || st.theirName != null)) { st.swap() }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FactionBox(st, open, side, Tr.t("ui.setup.faction"), Modifier.weight(1f))
+            WarbandBox(st, open, side, Tr.t("ui.setup.warband"), Modifier.weight(1f))
+        }
+        WarbandSummary(st, side)
+    }
+}
+
+/** A gold text action in a header row, 40 dp tall. */
+@Composable
+private fun LinkText(text: String, enabled: Boolean, onClick: () -> Unit) =
+    Box(Modifier.height(40.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = if (enabled) P.gold else P.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+
+@Composable
+private fun SetupPortrait(st: SetupState, open: SetupOpen, onBuilder: () -> Unit, onStart: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FoldingSection(Tr.t("ui.setup.section.match"), "${shownName(st.scenario.name)} · ${st.format.label} · ${styleName(st.style)}", open == SetupSection.MATCH, { toggle(SetupSection.MATCH) }) {
-                ScenarioChips(st, wrap = false)
-                DucatChips(st, wrap = false)
-                StyleChips(st, wrap = false)
-                DeployChips(st, wrap = false)
+        Column(Modifier.weight(1f).fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                ScenarioBox(st, Modifier.weight(1f)); ScenarioInfo(st); TableBox(st, Modifier.weight(1f))
             }
-            FoldingSection(Tr.t("ui.setup.table"), shownName(st.shownMap.name), open == SetupSection.TABLE, { toggle(SetupSection.TABLE) }) {
-                TableChips(st)
-                val b = remember(st.shownMap) { Maps.board(st.shownMap) }
-                MapPreview(st.shownMap, st.scenario, st.analysis && Settings.mapAnalysis, Modifier.fillMaxWidth().aspectRatio(b.width.toFloat() / b.height))
-                TableNotes(st)
-                if (Settings.mapAnalysis) { AnalysisSwitch(st); AnalysisReport(st) }
-            }
-            FoldingSection(Tr.t("ui.setup.mine"), st.mineName?.removePrefix(tc.engine.roster.Templates.PREFIX) ?: Tr.t("ui.setup.pickMine"), open == SetupSection.MINE, { toggle(SetupSection.MINE) }) {
-                TacticalButton(Tr.t("ui.setup.builder"), onBuilder, filled = false)
-                WarbandPicker(st.data, st.all, st.format, st.mineName, st.sampleNames) { st.mineName = it }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                TacticalButton(Tr.t("ui.setup.swap"), { st.swap() }, filled = false, enabled = !st.random && (st.mineName != null || st.theirName != null))
-            }
-            FoldingSection(Tr.t("ui.setup.theirs"), st.theirLabel ?: Tr.t("ui.setup.pickTheirs"), open == SetupSection.THEIRS, { toggle(SetupSection.THEIRS) }) {
-                TheirPicker(st, compact = false)
-            }
-            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FormatBox(st, Modifier.weight(1f)); StyleBox(st, Modifier.weight(1f)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { DeployBox(st, Modifier.weight(1f)); EdgeBox(st, Modifier.weight(1f)) }
+            MapPane(st, Modifier.weight(1f).fillMaxWidth())
+            SideRow(st, open, 0, "✎", Tr.t("ui.setup.builderShort"), true, onBuilder)
+            SideRow(st, open, 1, "⇄", Tr.t("ui.setup.swap"), !st.random && (st.mineName != null || st.theirName != null)) { st.swap() }
         }
-        ReadyBar(st, onStart) { side -> open = if (side == 0) SetupSection.MINE else SetupSection.THEIRS }
+        BottomBar(st, onStart) { open.side(st, it) }
     }
 }
 
-/** A portrait setup section: a header row (at least 48 dp, ▸ / ▾, the title and the current pick) that folds the content. */
+/** Portrait: one side on one row: Faction (labelled You or AI), Warband (labelled with its cost and size), and a 48 dp action. */
 @Composable
-private fun FoldingSection(title: String, pick: String, open: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().panel(open)) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = Tr.t(if (open) "ui.options.group.close" else "ui.options.group.open"), onClick = onToggle).padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(if (open) "▾" else "▸", color = P.gold, fontSize = 14.sp)
-            Label(title)
-            Text(pick, color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        }
-        if (open) Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+private fun SideRow(st: SetupState, open: SetupOpen, side: Int, icon: String, iconDesc: String, iconEnabled: Boolean, onIcon: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        FactionBox(st, open, side, Tr.t(if (side == 0) "ui.setup.you" else "ui.setup.ai"), Modifier.weight(1f))
+        val r = if (side == 0) st.mine else st.theirs
+        val label = r?.let { st.summaryOf(it) } ?: if (side == 1 && st.random) Tr.n("ui.setup.random.pool", st.randomPool.size) else Tr.t("ui.setup.warband")
+        WarbandBox(st, open, side, label, Modifier.weight(1.3f))
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).clickable(enabled = iconEnabled, role = Role.Button, onClick = onIcon).semantics { contentDescription = iconDesc },
+            contentAlignment = Alignment.Center,
+        ) { Text(icon, color = if (iconEnabled) P.gold else P.muted, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+    }
+}
+
+/** Portrait: the missing-item note (a tap opens that drop-down) or the match in one line, and ▶ Start; part of the column, never over content. */
+@Composable
+private fun BottomBar(st: SetupState, onStart: () -> Unit, onShowSide: (Int) -> Unit) {
+    val miss = st.missing
+    Row(
+        Modifier.fillMaxWidth().panel(false).let { m -> miss?.second?.let { s -> m.clickable { onShowSide(s) } } ?: m }.padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val sum = miss?.first ?: Tr.t("ui.setup.versus", "a" to (st.mineName?.removePrefix(Templates.PREFIX) ?: ""), "b" to (st.theirLabel ?: ""))
+        FitText(sum, maxSp = 13.sp, minSp = 10.sp, maxLines = 2, color = if (miss != null) P.amber else P.bone, fontWeight = FontWeight.Bold, style = TIGHT, modifier = Modifier.weight(1f))
+        TacticalButton(Tr.t("ui.setup.start"), onStart, enabled = miss == null)
     }
 }
 
 @Composable
-private fun SetupLandscape(st: SetupState, onBuilder: () -> Unit, onStart: () -> Unit, width: Dp) {
+private fun ScenarioBox(st: SetupState, modifier: Modifier) = ChoiceBox(
+    Tr.t("ui.setup.scenario"), shownName(st.scenario.name),
+    SCENARIOS.map { sc -> Choice(sc, shownName(sc.name), selected = sc === st.scenario) }, { st.scenario = it }, modifier,
+)
+
+/** ⓘ next to the Scenario field: the scenario's brief in a dialog. */
+@Composable
+private fun ScenarioInfo(st: SetupState) {
+    var show by remember { mutableStateOf(false) }
+    val desc = Tr.t("ui.setup.brief")
+    Box(
+        Modifier.size(40.dp, 48.dp).clickable(role = Role.Button) { show = true }.semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
+    ) { Text("ⓘ", color = P.gold, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+    if (show) {
+        val lines = remember(st.scenario, Settings.lang) { tc.engine.sim.ScenarioBrief.lines(st.scenario) }
+        AlertDialog(
+            onDismissRequest = { show = false },
+            confirmButton = { TextButton(onClick = { show = false }) { Text(Tr.t("ui.close")) } },
+            title = { Text(shownName(st.scenario.name)) },
+            text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) { lines.forEach { Text("· $it", color = P.bone, fontSize = 13.sp) } } },
+        )
+    }
+}
+
+@Composable
+private fun FormatBox(st: SetupState, modifier: Modifier) = ChoiceBox(
+    Tr.t("ui.setup.format"), st.format.label,
+    Format.entries.map { f -> Choice(f.key, f.label, selected = st.format == f) }, { st.ducats = it }, modifier,
+)
+
+/** The AI styles, each with one line on what it does (APP-113 step 3). */
+@Composable
+private fun StyleBox(st: SetupState, modifier: Modifier) = ChoiceBox(
+    Tr.t("ui.setup.style"), styleName(st.style).replaceFirstChar { it.uppercase() },
+    STYLES.map { s -> Choice(s, styleName(s).replaceFirstChar { it.uppercase() }, note = styleNote(s), selected = st.style === s) }, { st.style = it }, modifier,
+)
+
+/** APP-113 step 6: deployment, by hand or automatic. */
+@Composable
+private fun DeployBox(st: SetupState, modifier: Modifier) = ChoiceBox(
+    Tr.t("ui.setup.deployment"), Tr.t(if (st.manual) "ui.setup.deploy.hand" else "ui.setup.deploy.auto"),
+    listOf(Choice(true, Tr.t("ui.setup.deploy.hand"), selected = st.manual), Choice(false, Tr.t("ui.setup.deploy.auto"), selected = !st.manual)), { st.manual = it }, modifier,
+)
+
+/** APP-113 step 6: your edge, left, right, or rolled at Start. */
+@Composable
+private fun EdgeBox(st: SetupState, modifier: Modifier) {
+    fun name(e: Edge) = Tr.t("ui.setup.edge." + e.name.lowercase())
+    ChoiceBox(Tr.t("ui.setup.edge"), name(st.edge), Edge.entries.map { e -> Choice(e, name(e), selected = st.edge == e) }, { st.edge = it }, modifier)
+}
+
+/** The table: ★ tables built for the scenario first, then the others, greyed with the reason when terrain lies on an objective. */
+@Composable
+private fun TableBox(st: SetupState, modifier: Modifier) {
+    val misfit = Tr.t("ui.setup.misfit", "scenario" to shownName(st.scenario.name))
+    val options = listOf(Choice<String?>(null, "★ ${shownName(st.ownMap.name)}", selected = st.picked == null)) +
+        st.suited.map { l -> Choice<String?>(l.id, "★ ${shownName(l.name)}", selected = st.picked?.id == l.id) } +
+        st.rest.map { l -> Choice<String?>(l.id, shownName(l.name), enabled = st.scenario.misfit(l) == null, reason = misfit, selected = st.picked?.id == l.id) }
+    ChoiceBox(Tr.t("ui.setup.table"), (if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + shownName(st.shownMap.name), options, { st.mapId = it }, modifier)
+}
+
+@Composable
+private fun FactionBox(st: SetupState, open: SetupOpen, side: Int, label: String, modifier: Modifier) {
+    val current = if (side == 0) st.mineFaction else st.theirShownFaction
+    ChoiceBox(
+        label, current?.let { "${factionIcon(it)} ${factionName(it)}" } ?: Tr.t("ui.builder.chooseFaction"),
+        st.factions.map { f -> Choice(f, "${factionIcon(f)} ${factionName(f)}", selected = f == current) }, { st.pickFaction(side, it) }, modifier,
+        open = if (side == 0) open.mineFaction else open.theirFaction,
+    )
+}
+
+@Composable
+private fun WarbandBox(st: SetupState, open: SetupOpen, side: Int, label: String, modifier: Modifier) {
+    val faction = if (side == 0) st.mineFaction else st.theirShownFaction
+    // only built when the list opens or a pick changes: legality and costs are cached in the state (APP-123 step 1)
+    val choices = st.warbandChoices(side)
+    val none = faction != null && st.listsOf(faction).isEmpty() && !(side == 1 && st.random)
+    ChoiceBox(
+        label, if (none) Tr.t("ui.setup.noneFit", "format" to st.format.label) else st.warbandValue(side), choices, { it() }, modifier,
+        valueColor = if ((if (side == 0) st.mine else st.theirs)?.let { st.legal(it) } == false) P.crimson else P.bone,
+        open = if (side == 0) open.mineList else open.theirList,
+    )
+}
+
+/** APP-123 step 5: "<cost> ◈ · <n> models" and as many whole names of the lineup as fit one line; a tap shows the whole warband. */
+@Composable
+private fun WarbandSummary(st: SetupState, side: Int) {
+    val r = if (side == 0) st.mine else st.theirs
+    var info by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().let { m -> if (r != null) m.clickable { info = true } else m }.padding(horizontal = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        when {
+            r != null -> {
+                Text(st.summaryOf(r), color = if (st.legal(r)) P.gold else P.crimson, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = TIGHT)
+                val names = remember(r, Settings.lang) { lineupNames(st.data, r) }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val measurer = rememberTextMeasurer()
+                    val style = TextStyle(fontSize = 12.sp)
+                    val maxPx = constraints.maxWidth
+                    val text = remember(names, maxPx) { lineupShort(names) { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width <= maxPx } }
+                    Text(text, color = P.ash, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, style = TIGHT)
+                }
+            }
+            side == 1 && st.random -> Text(Tr.n("ui.setup.random.pool", st.randomPool.size), color = P.ash, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, style = TIGHT)
+            else -> {}
+        }
+    }
+    if (info && r != null) AlertDialog(
+        onDismissRequest = { info = false },
+        confirmButton = { TextButton(onClick = { info = false }) { Text(Tr.t("ui.close")) } },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { WarbandCard(st.data, r, st.format, badge = if (r.name in st.sampleNames) Tr.t("ui.setup.template") else null) } },
+    )
+}
+
+/** The map preview as large as [modifier] allows, with ⓘ (⚠ when the scenario has advice for this table) for the table's notes. */
+@Composable
+private fun MapPane(st: SetupState, modifier: Modifier) {
     var about by remember { mutableStateOf(false) }
     if (about) AboutTableDialog(st) { about = false }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.weight(1f).fillMaxWidth()) {
-            // match pane: what kind of game
-            Column(
-                Modifier.width((width * 0.28f).coerceIn(220.dp, 300.dp)).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val b = remember(st.shownMap) { Maps.board(st.shownMap) }
+        Box(Modifier.heightIn(max = maxHeight).widthIn(max = maxWidth).aspectRatio(b.width.toFloat() / b.height, matchHeightConstraintsFirst = true).testTag("setup.map")) {
+            MapPreview(st.shownMap, st.scenario, st.analysis && Settings.mapAnalysis, Modifier.fillMaxSize())
+            val advice = st.scenario.advice(st.shownMap) != null
+            val desc = Tr.t("ui.setup.aboutTitle")
+            Box(
+                Modifier.align(Alignment.TopEnd).size(44.dp).clickable(role = Role.Button) { about = true }.semantics { contentDescription = desc },
+                contentAlignment = Alignment.Center,
             ) {
-                ScenarioChips(st, wrap = true)
-                DucatChips(st, wrap = true)
-                StyleChips(st, wrap = true)
-                DeployChips(st, wrap = true)
-            }
-            // table pane: one dropdown, the preview sized by the height left, the notes behind Tr.t("ui.setup.aboutTitle")
-            Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 12.dp, horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Label(Tr.t("ui.setup.table"))
-                TableDropdown(st)
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    val b = remember(st.shownMap) { Maps.board(st.shownMap) }
-                    MapPreview(st.shownMap, st.scenario, st.analysis && Settings.mapAnalysis, Modifier.heightIn(max = maxHeight).aspectRatio(b.width.toFloat() / b.height, matchHeightConstraintsFirst = true))
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text((if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + shownName(st.shownMap.name), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    Text(Tr.t("ui.setup.about"), color = P.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { about = true }.minimumInteractiveComponentSize().padding(horizontal = 4.dp))
-                }
-                st.scenario.advice(st.shownMap)?.let { Text("⚠ $it", color = P.amber, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-            }
-            // warbands pane: one picker at a time, You / AI, and ⇄ to swap them
-            Column(Modifier.width((width * 0.32f).coerceIn(280.dp, 380.dp)).fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Chip(Tr.t("ui.setup.you") + (if (st.mine != null) " ✔" else ""), st.side == 0, { st.side = 0 }, modifier0 = Modifier.minimumInteractiveComponentSize())
-                    Chip(Tr.t("ui.setup.ai") + (if (st.theirsChosen) " ✔" else ""), st.side == 1, { st.side = 1 }, color = P.crimson, modifier0 = Modifier.minimumInteractiveComponentSize())
-                    Text(
-                        "⇄", color = if (st.random) P.muted else P.gold, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable(enabled = !st.random, onClickLabel = Tr.t("ui.setup.swap")) { st.swap() }.minimumInteractiveComponentSize()
-                            .semantics { contentDescription = Tr.t("ui.setup.swap") },
-                    )
-                    Spacer(Modifier.weight(1f))
-                    TacticalButton(Tr.t("ui.setup.builderShort"), onBuilder, filled = false)
-                }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    key(st.side) {
-                        if (st.side == 0) WarbandPicker(st.data, st.all, st.format, st.mineName, st.sampleNames, compact = true) { st.mineName = it }
-                        else TheirPicker(st, compact = true)
-                    }
+                Box(Modifier.size(28.dp).clip(CircleShape).background(P.bg.copy(alpha = 0.75f)), contentAlignment = Alignment.Center) {
+                    Text(if (advice) "⚠" else "ⓘ", color = if (advice) P.amber else P.gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
-        ReadyBar(st, onStart) { st.side = it }
     }
 }
 
@@ -282,95 +553,6 @@ internal fun ChipRow(wrap: Boolean, content: @Composable () -> Unit) {
 @Composable
 internal fun LobbyChip(text: String, selected: Boolean, onClick: () -> Unit, enabled: Boolean = true, color: Color = P.brass) =
     Chip(text, selected, onClick, color = color, enabled = enabled, modifier0 = Modifier.minimumInteractiveComponentSize())
-
-@Composable
-private fun ScenarioChips(st: SetupState, wrap: Boolean) {
-    Label(Tr.t("ui.setup.scenario"))
-    ChipRow(wrap) { SCENARIOS.forEach { sc -> LobbyChip(shownName(sc.name), st.scenario === sc, { st.scenario = sc }) } }
-    ScenarioBriefText(st.scenario)
-}
-
-/** APP-113 step 2: what the scenario plays like, three lines at most and the rest behind More. */
-@Composable
-private fun ScenarioBriefText(s: Scenario) {
-    val lines = remember(s, Settings.lang) { tc.engine.sim.ScenarioBrief.lines(s) }
-    var more by remember(s) { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        (if (more) lines else lines.take(3)).forEach { Text("· $it", color = P.ash, fontSize = 12.sp) }
-        if (lines.size > 3) Text(
-            Tr.t(if (more) "ui.setup.less" else "ui.setup.more"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.clickable { more = !more }.minimumInteractiveComponentSize(),
-        )
-    }
-}
-
-@Composable
-private fun DucatChips(st: SetupState, wrap: Boolean) {
-    Label(Tr.t("ui.setup.ducats"))
-    ChipRow(wrap) { Format.entries.forEach { f -> LobbyChip(f.label, st.format == f, { st.ducats = f.key }) } }
-}
-
-/** The AI styles, with one line on what the chosen one does (APP-113 step 3). */
-@Composable
-private fun StyleChips(st: SetupState, wrap: Boolean) {
-    Label(Tr.t("ui.setup.style"))
-    ChipRow(wrap) { STYLES.forEach { s -> LobbyChip(styleName(s), st.style === s, { st.style = s }) } }
-    Text(styleNote(st.style), color = P.ash, fontSize = 12.sp)
-}
-
-/** APP-113 step 6: deployment (by hand or automatic) and your edge (left, right, or rolled at Start) as chips. */
-@Composable
-private fun DeployChips(st: SetupState, wrap: Boolean) {
-    Label(Tr.t("ui.setup.deployment"))
-    ChipRow(wrap) {
-        LobbyChip(Tr.t("ui.setup.deploy.hand"), st.manual, { st.manual = true })
-        LobbyChip(Tr.t("ui.setup.deploy.auto"), !st.manual, { st.manual = false })
-    }
-    Label(Tr.t("ui.setup.edge"))
-    ChipRow(wrap) {
-        LobbyChip(Tr.t("ui.setup.edge.left"), st.edge == Edge.LEFT, { st.edge = Edge.LEFT })
-        LobbyChip(Tr.t("ui.setup.edge.right"), st.edge == Edge.RIGHT, { st.edge = Edge.RIGHT })
-        LobbyChip(Tr.t("ui.setup.edge.random"), st.edge == Edge.RANDOM, { st.edge = Edge.RANDOM })
-    }
-}
-
-/** Portrait: the tables as chips, the ones built for the scenario first (as before APP-16). */
-@Composable
-private fun TableChips(st: SetupState) {
-    Label(Tr.t("ui.setup.builtFor", "scenario" to shownName(st.scenario.name)))
-    ChipRow(false) {
-        LobbyChip("★ ${shownName(st.ownMap.name)}", st.picked == null, { st.mapId = null })
-        st.suited.forEach { l -> LobbyChip("★ ${shownName(l.name)}", st.picked?.id == l.id, { st.mapId = l.id }) }
-    }
-    Label(Tr.t("ui.setup.otherTables"))
-    ChipRow(false) { st.rest.forEach { l -> LobbyChip(shownName(l.name), st.picked?.id == l.id, { st.mapId = l.id }, enabled = st.scenario.misfit(l) == null) } }
-}
-
-/** Landscape: one dropdown; ★ tables built for the scenario first, then the others, greyed with the reason when terrain lies on an objective. */
-@Composable
-private fun TableDropdown(st: SetupState) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        Chip((if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + shownName(st.shownMap.name) + "  ▾", true, { open = true }, modifier0 = Modifier.minimumInteractiveComponentSize())
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            fun pick(id: String?) { st.mapId = id; open = false }
-            DropdownMenuItem(text = { Text("★ ${shownName(st.ownMap.name)}", fontWeight = FontWeight.Bold) }, onClick = { pick(null) })
-            st.suited.forEach { l -> DropdownMenuItem(text = { Text("★ ${shownName(l.name)}") }, onClick = { pick(l.id) }) }
-            st.rest.forEach { l ->
-                val why = st.scenario.misfit(l)
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(shownName(l.name), color = if (why == null) P.bone else P.ash)
-                            if (why != null) Text(Tr.t("ui.setup.misfit", "scenario" to shownName(st.scenario.name)), color = P.ash, fontSize = 12.sp)
-                        }
-                    },
-                    onClick = { pick(l.id) }, enabled = why == null,
-                )
-            }
-        }
-    }
-}
 
 /** The chosen table's name, scene, layout and size, with the scenario's advice. */
 @Composable
@@ -425,58 +607,21 @@ private fun analysisOf(layout: MapLayout, on: Boolean) = remember(layout, on) {
 }
 
 /**
- * The match in one line and the Start button, always on screen in both layouts (APP-16). When the match cannot start yet the line says what is
- * missing, and a tap on it shows that side's warbands ([onShowSide]).
+ * Warband vs warband's picker (Skirmish has its own drop-downs since APP-123; APP-125 replaces this one): pick a faction first, then one of its
+ * warbands (only those that fit [format]; illegal ones are listed but cannot be chosen). [compact]: the narrow pane's cards and faction dropdown.
  */
-@Composable
-private fun ReadyBar(st: SetupState, onStart: () -> Unit, onShowSide: (Int) -> Unit) {
-    val miss = st.missing
-    Row(
-        Modifier.fillMaxWidth().panel(false).let { m -> if (miss?.second != null) m.clickable { onShowSide(miss.second!!) } else m }.padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        val sum = if (miss != null) miss.first
-        else "${shownName(st.scenario.name)} · ${shownName(st.shownMap.name)} · ${st.format.label} · ${Tr.t("ui.setup.you")}: ${st.mineName?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  ${Tr.t("ui.setup.ai")}: ${st.theirLabel}"
-        Text(sum, color = if (miss != null) P.amber else P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        TacticalButton(Tr.t("ui.setup.start"), onStart, enabled = miss == null)
-    }
-}
-
-/** The opponent's picker: the warbands as for yours, with the random cards first (APP-113 step 5). */
-@Composable
-private fun TheirPicker(st: SetupState, compact: Boolean) =
-    WarbandPicker(st.data, st.all, st.format, st.theirName, st.sampleNames, compact, randomFaction = st.theirFaction, onRandom = { f -> st.theirName = RANDOM; st.theirFaction = f }) { st.theirName = it }
-
-/** APP-113: a card that draws the opponent at Start, from [faction] or (null) any faction. */
-@Composable
-private fun RandomCard(faction: String?, selected: Boolean, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().panel(selected).clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text(faction?.let { Tr.t("ui.setup.randomOf", "faction" to factionName(it)) } ?: Tr.t("ui.setup.randomAny"), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Text(Tr.t("ui.setup.random.note"), color = P.ash, fontSize = 12.sp)
-    }
-}
-
-/** Pick a faction first, then one of its warbands (only those that fit [format]; illegal ones are listed but cannot be chosen). [compact]: the narrow pane's cards and faction dropdown. */
 @Composable
 internal fun WarbandPicker(
     data: tc.engine.data.GameData, all: List<Roster>, format: Format, selected: String?, sampleNames: Set<String>, compact: Boolean = false,
-    randomFaction: String? = null, onRandom: ((String?) -> Unit)? = null, onPick: (String?) -> Unit,
+    onPick: (String?) -> Unit,
 ) {
     val factions = remember(all) { all.map { (factionOf(data, it) ?: "?") }.distinct().sorted() }
-    val random = selected == RANDOM
-    var faction by remember { mutableStateOf(if (random) randomFaction else all.firstOrNull { it.name == selected }?.let { (factionOf(data, it) ?: "?") }) }
+    var faction by remember { mutableStateOf(all.firstOrNull { it.name == selected }?.let { (factionOf(data, it) ?: "?") }) }
     val choose: (String) -> Unit = { f ->
         faction = f
-        // a random opponent of one faction follows the faction picked; one of any faction stays as it is
-        if (random) { if (randomFaction != null) onRandom?.invoke(f) }
-        else if (all.firstOrNull { it.name == selected }?.let { (factionOf(data, it) ?: "?") } != f) onPick(null)
+        if (all.firstOrNull { it.name == selected }?.let { (factionOf(data, it) ?: "?") } != f) onPick(null)
     }
     if (compact) FactionDropdown(factions, faction, choose) else FactionFilter(factions, faction, choose)
-    // APP-113: the opponent can be drawn at Start, from the faction shown or from any
-    if (onRandom != null) {
-        faction?.let { f -> RandomCard(f, random && randomFaction == f) { onRandom(f) } }
-        RandomCard(null, random && randomFaction == null) { onRandom(null) }
-    }
     if (faction == null) Text(Tr.t("ui.setup.factionFirst"), color = P.ash, fontSize = 12.sp)
     // BUILDER-16: the templates of a faction (up to 48) are narrowed by style and subfaction; APP-72: only warbands that fit the format are listed
     val filter = remember(format) { TemplateFilter() }

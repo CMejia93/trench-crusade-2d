@@ -1,8 +1,21 @@
 package tc.app
 
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,3 +67,72 @@ fun FitText(
  * (a split screen, a very small phone) the screens keep a page scroll as a fallback, so nothing is ever out of reach.
  */
 fun fitsWithoutScroll(w: Dp, h: Dp): Boolean = w >= 360.dp && h >= 360.dp && (w >= 640.dp || h >= 640.dp)
+
+/**
+ * APP-123: one option of a [ChoiceBox]. [note] is a second, smaller line; a disabled option is greyed and shows [reason] instead (it cannot be
+ * picked). [group] starts a small heading above the option when it differs from the option before. [selected] marks the current pick.
+ */
+data class Choice<T>(
+    val value: T, val text: String, val note: String? = null, val enabled: Boolean = true, val reason: String? = null,
+    val group: String? = null, val selected: Boolean = false,
+)
+
+/**
+ * APP-123 (decision 2 of docs/plans/2026-12-18-app-122-menus-without-scrolling.md): a 48 dp field with a small [label] (none when blank) over the
+ * current [value] and ▾, opening a drop-down list of [options]. The value shrinks to fit ([FitText]) and never ends in "…"; the open list may
+ * scroll inside itself, the screen never does. [open] lets a caller open it (the Skirmish screen's missing-item note does).
+ */
+@Composable
+fun <T> ChoiceBox(
+    label: String,
+    value: String,
+    options: List<Choice<T>>,
+    onPick: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueColor: Color = P.bone,
+    open: MutableState<Boolean> = remember { mutableStateOf(false) },
+) {
+    Box(modifier) {
+        Row(
+            Modifier.fillMaxWidth().height(48.dp).panel(open.value)
+                .clickable(enabled = enabled, role = Role.DropdownList, onClickLabel = label.ifBlank { null }) { open.value = true }
+                .padding(start = 10.dp, end = 6.dp, top = 3.dp, bottom = 3.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Column(Modifier.weight(1f).height(42.dp), verticalArrangement = Arrangement.Center) {
+                if (label.isNotBlank()) FitText(label.uppercase(), maxSp = 10.sp, minSp = 8.sp, color = P.ash, fontWeight = FontWeight.Bold, style = TIGHT)
+                Box(Modifier.weight(1f, fill = false), contentAlignment = Alignment.CenterStart) {
+                    FitText(value, maxSp = 14.sp, minSp = 10.sp, maxLines = 2, color = if (enabled) valueColor else P.muted, fontWeight = FontWeight.Bold, style = TIGHT)
+                }
+            }
+            Text("▾", color = if (enabled) P.gold else P.muted, fontSize = 14.sp)
+        }
+        DropdownMenu(expanded = open.value, onDismissRequest = { open.value = false }, modifier = Modifier.widthIn(min = 200.dp, max = 420.dp)) {
+            var lastGroup: String? = null
+            options.forEach { c ->
+                if (c.group != null && c.group != lastGroup) {
+                    Text(c.group.uppercase(), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 2.dp))
+                }
+                lastGroup = c.group
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(c.text, color = if (!c.enabled) P.muted else if (c.selected) P.gold else P.bone, fontSize = 14.sp, fontWeight = if (c.selected) FontWeight.Bold else null)
+                            val second = if (c.enabled) c.note else c.reason ?: c.note
+                            if (second != null) Text(second, color = P.ash, fontSize = 12.sp, lineHeight = 15.sp)
+                        }
+                    },
+                    onClick = { open.value = false; onPick(c.value) },
+                    enabled = c.enabled,
+                )
+            }
+        }
+    }
+}
+
+/** Text with no font padding and a line as tall as the glyphs, so a label and a two-line value fit a 48 dp field. */
+internal val TIGHT = TextStyle(
+    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both),
+)
