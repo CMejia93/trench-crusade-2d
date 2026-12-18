@@ -33,6 +33,9 @@ About 3.5-4 days in total, `[THREAD]`, can be split by gap.
   for table choices, AUTOMATIC shot rows, scatter odds with the opponent's best direction, and choice screens for Raining Blood / Rend the
   World, both approved 2026-12-13): `docs/plans/2026-12-13-app-7-preview-gaps.md`.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag its 08 entry records; the plan is done, so this is for reference.
+
 ## Execution log (APP-7)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

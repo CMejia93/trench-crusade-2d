@@ -53,3 +53,6 @@ A: 1 day. B: 0.5-1 day. `[THREAD]`.
 - **Differences from the plan:** no objective term and no AI-style weights; the Rapid Redeployment answer is recorded as an ordinary prompt step (Undo works as for deployment).
 - **Left out (06 findings):** the model's own current cell is not offered during Rapid Redeployment (it still stands there); objective-aware Infiltrator scoring.
 - **Phone test:** SIM-8 in 07.
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

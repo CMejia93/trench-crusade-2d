@@ -85,3 +85,6 @@ Read 01-conventions.md and 03-backlog.md. Do the Session setup in 01-conventions
 - `NotSimulatedLabelsTest` and the calculator drift check are in CI and green.
 - Phone tests in 07 for SIM-17, SIM-18, SIM-19 (Gift of the Sacrament), APP-40 and APP-44; Christian runs them in one session grouped by screen.
 - Each step closes its plan items the way 01 says (an Outcome section in the plan, the item to 08).
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

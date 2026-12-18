@@ -98,3 +98,6 @@ A: half a day plus map re-checks. B: half a day. Tests and slow classes: half a 
   corners): `docs/plans/2026-12-12-obstacle-placement-and-squeezing.md`. Re-check every table with `MapValidator`.
 - **SCENARIOS-2** [PHONE] (after MOVE-3): check on the phone that no model can be put on sandbags (deploy, move, drag) and that moves no longer
   slip diagonally between touching walls.
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

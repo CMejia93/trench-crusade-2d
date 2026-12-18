@@ -47,3 +47,6 @@ Session 0.5 day; screen 0.5 day. `[THREAD]`.
 - **Differences from the plan:** the D3 shown is worked out from the farthest offered cell; the charger's path is not drawn on the map while the card is up.
 - **Left out (06 findings):** draw the charge path during the evade card.
 - **Phone test:** SIM-7 in 07.
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

@@ -32,6 +32,9 @@ Written against commit 5ea5428 (Team account, read in a clone of the PC bundle a
 ## Proposed backlog item
 - **BUILDER-19** [THREAD] (after BUILDER-17 and -18; R6: Christian reviews the 21 weak templates): template review: counts (R0), a side-alternating report with draws (R1), a workbench penalty for stripping a model's only melee weapon (R2), regenerate the affected subfactions (R3), Wrath and Greed Sin checks (R4), weak list rerun with causes as 06 findings (R5), Christian reviews the 21 weak templates (R6). Plan: this file.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
+
 ## Execution log (BUILDER-19)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

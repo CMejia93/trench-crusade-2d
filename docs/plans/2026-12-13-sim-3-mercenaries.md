@@ -58,6 +58,9 @@ About 5 days with Faithful Followers. `[THREAD]`.
 - **SIM-3** [THREAD]: four batches (Witchburner, Mamluk Faris, Sacrament, then Faithful Followers, decided 2026-12-13: two models active
   at once, any order, either ending independently, counts as two Activations): `docs/plans/2026-12-13-sim-3-mercenaries.md`.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag its 08 entry records; the plan is done, so this is for reference.
+
 ## Execution log (SIM-3)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

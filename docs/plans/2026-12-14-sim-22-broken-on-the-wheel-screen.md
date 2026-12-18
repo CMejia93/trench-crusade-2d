@@ -24,6 +24,9 @@ Written against commit 5ea5428 (Team account, read in a clone of the PC bundle).
 ## Proposed backlog item
 - **SIM-22** [CODE] (card approved, D1 yes, 2026-12-14): pre-deployment card for Broken on the Wheel; `Prompt.BreakOnWheel`, `breakOnWheel(id)`, `BrokenOnTheWheelPromptTest`. Plan: this file.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag its 08 entry records; the plan is done, so this is for reference.
+
 ## Execution log (SIM-22)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

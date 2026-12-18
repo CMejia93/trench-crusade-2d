@@ -77,6 +77,9 @@ The 14 books match the `rules/*.md` set, so the catalog can be generated once fr
 - **APP-56** [PHONE]: Library phone check (for 07, list above).
 - Follow-up for later: structured book/page refs in the info JSON, so rules link into the Library (phase 5).
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
+
 ## Execution log (APP-55)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

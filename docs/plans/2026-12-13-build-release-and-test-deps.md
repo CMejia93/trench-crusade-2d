@@ -68,3 +68,6 @@ excludes `*.jks`, `*.keystore`, `keystore.properties`).
 - **BUILD-3a.** Intent: every APK has a version you can read. Applied: the version code comes from the commit count and Options shows it. Commits: 9c7b40f. Left out: nothing. Phone test: BUILD-3a.
 - **BUILD-7.** Intent: the app UI gets tests in CI. Applied: Compose UI test dependencies and three Robolectric smoke tests run in CI. Commits: 946a821. Left out: nothing. Phone test: none.
 Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.

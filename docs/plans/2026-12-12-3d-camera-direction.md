@@ -76,3 +76,6 @@ About 1.5-2 days, `[CODE]` in two sessions (engine, then app).
 - **APP-33** [PHONE]: check APP-32 on the phone: the 3D camera follows your moves and the AI's attacks, frames the aim and a previewed unit,
   stops when you drag, and 2D behaves as before.
 - **APP-34** [TEAM] (optional): the 3D camera turns to the nearest 45° view that sees both models when the target is hidden.
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.

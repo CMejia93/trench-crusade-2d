@@ -42,6 +42,9 @@ Checks: PC app compile; engine tests for any engine piece; phone check APP-54 (r
 ## Proposed backlog item
 - **APP-48** [CODE]: HUD camera controls (2D/3D, ⟲ ⟳ compass, − + ⤢ ?) moved together to the upper left under the ☰ row; the roster rail sized so it never meets them or the target card. Plan: `docs/plans/2026-12-13-app-48-hud-camera-controls.md`.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.
+
 ## Execution log
 
 | Session | Start | End | Duration | Commits | Result |

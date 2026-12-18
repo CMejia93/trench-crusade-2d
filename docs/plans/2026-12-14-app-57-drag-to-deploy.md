@@ -19,6 +19,9 @@ The session accepts a deployment point when it is in an allowed cell and `canSta
 ## Proposed backlog item
 - **APP-57** [CODE] (after the HUD chain): E0 deployment points kept wholly inside the zone (`Deployment.pointOk`), E1 `deploySnap`, A1 drag-to-deploy ghost in 2D and 3D. Plan: this file.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag its 08 entry records; the plan is done, so this is for reference.
+
 ## Execution log (APP-57)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

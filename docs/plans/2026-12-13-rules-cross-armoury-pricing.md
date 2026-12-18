@@ -78,3 +78,6 @@ PDF checks 30 min. Engine 1 day with tests. Builder source picker half a day. `[
 - **RULES-1.** Intent: borrowed kit costs what its own armoury charges. Applied: borrowed kit priced and checked as its source armoury sells it (with RULES-3). Commits: 52ac21b. Left out: nothing. Phone test: RULES-1.
 - **RULES-3.** Intent: borrowed kit follows its source armoury's limits. Applied: checked with the source armoury's rules, in the same change as RULES-1. Commits: 52ac21b. Left out: nothing. Phone test: none.
 Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

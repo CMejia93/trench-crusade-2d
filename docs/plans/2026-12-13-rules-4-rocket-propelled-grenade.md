@@ -52,3 +52,6 @@ Option B: only add a comment at `:218` and `:803` saying why the two differ, and
 ## Outcome (2026-12-13)
 - **RULES-4.** Intent: the Rocket-Propelled Grenade counts as Equipment for every kit rule. Applied: tagged and validated as Equipment everywhere (hands, limits, Builder lists). Commits: f43e3be. Left out: nothing. Phone test: RULES-4.
 Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

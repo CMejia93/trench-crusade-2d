@@ -134,6 +134,9 @@ Change to "holding the dice until impact": instead of holding the dice, **time t
 
 Also seen while checking: "follow the shot with the landing point from the engine" looks done (`HdBoard.kt` aims at `ShotFlight.landing ?: aimed`, and `ShotPath` bends through the scatter). Confirm it on the phone and drop it from the list if so.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
+
 ## Execution log (APP-13)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

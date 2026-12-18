@@ -44,3 +44,6 @@ Who does what: **T** = Team account (it owns 03/06 moves and plans since 2026-12
 - **Team project docs (A2, A3, A4, C8, C6 in 04):** `claude/01-conventions.md` and `claude/04-starter-prompts.md` are rewritten by the same task in the Team project, not in the repo.
 - **Left out:** none. The order for "Planned" items outside the chains (A5, point 5) is the Team account's reading of the old Queue order; Christian corrects it if wrong.
 - **Phone test:** none.
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

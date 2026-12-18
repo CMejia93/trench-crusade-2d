@@ -69,6 +69,9 @@ Part 1: 3-4 days. Part 2: 2-3 days. Part 3: 2 days. About 8 days in all, `[THREA
   Markers rules first; core markers modelled on BLOOD MARKERS; then the rules that use them; Black Grail's other rules in parallel:
   `docs/plans/2026-12-13-sim-5a-black-grail-infection-markers.md`.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag its 08 entry records; the plan is done, so this is for reference.
+
 ## Execution log (SIM-13)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

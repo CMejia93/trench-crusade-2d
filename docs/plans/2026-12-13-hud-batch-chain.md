@@ -44,3 +44,6 @@ Paste as the first message of a new conversation inside this project, after the 
 - APP-48 to APP-53 are in 08, each plan with its Outcome section.
 - `HudPlacementTest`, `FocusSetTest`, `RollHistoryTest` and the extended `CameraDirectorTest`, `FxTimingTest`, `FxPoseTest` are green in CI.
 - APP-54 in 07 holds numbered steps for all six items, and Christian has run it.
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

@@ -21,3 +21,6 @@ Steps 2 and 3 touch different files and can run in either order; step 3 and 4 bo
 3. SIM-22: the card is approved, and it (with the Pain Engine card) is asked with automatic deployment too.
 4. BUILDER-19 R6: Christian reviews the 21 weak templates (the 0-1/10 rows of the BUILDER-20 report), after the R5 rerun.
 5. BUILD-11 and BUILD-12 run before the active chains (steps 0 and 1 above). 03 changes accordingly: BUILD-11 leaves the findings-batch chain's step 3 (BUILD-10 and APP-41 stay there; APP-41's generator run is then unblocked as soon as step 0 is done).
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

@@ -43,3 +43,6 @@ Engine 1.5 days; session + app 1 day. `[THREAD]`.
 
 ## Outcome (2026-12-13)
 Done. Move and Dash earlier (see fixed-bugs); Retreat and Deploy now: `Action.Retreat(to, at)`, checked by `retreatPointOk` (the base fits, more than 1" from every enemy), the drag snaps a Retreat to the nearest such ¼" point; `DeployChoice.Place(model, at, pt)` and `InteractiveSession.deploy(model, at, pt)` put a deployed base on its point (`canStandAt`), Rapid Redeployment too. Tests: `FineSpotRetreatDeployTest`, the snapping check in `DragSessionTest`. AI unchanged. Not done: a drag gesture for deployment in the app (APP-57, a finding).
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

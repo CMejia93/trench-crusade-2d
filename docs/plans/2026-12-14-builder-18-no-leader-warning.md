@@ -25,6 +25,9 @@ Written against commit 5ea5428 (Team account, read in a clone of the PC bundle a
 ## Proposed backlog item
 - **BUILDER-18** [CODE] (D1 decided: Troop Flag in the Wisdom and Envy recipes): one LEADER test for the Builder and the simulator (a Troop Flag counts), the warning names the Troop Flag when no LEADER entry exists, the template checks use the same helper; `LeaderWarningTest`. Plan: this file.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the tag its 08 entry records; the plan is done, so this is for reference.
+
 ## Execution log (BUILDER-18)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

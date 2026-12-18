@@ -37,3 +37,6 @@ Step 1: 30 min, `[CODE]`. Step 2: a separate planning conversation (`[TEAM]`). S
 
 ## Amendment (2026-12-16, DOCS-7)
 DOCS-7 labelled these campaign-only items "(not simulated)"; they belong to the CAMPAIGN group: knighthood, battlefield-title, field-hospital, resurrection-engine, salvage-golem, esaus-bargain, hallowed-anchorite. No code.
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.

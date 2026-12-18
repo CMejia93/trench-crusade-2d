@@ -59,3 +59,6 @@ Engine 0.5 day; Builder 0.5 day. `[CODE]` (two sessions) once the design is agre
 ## Outcome (2026-12-13)
 - **BUILDER-7.** Intent: you see why kit is blocked instead of it vanishing. Applied: blocked-for-now kit is listed greyed with its reason; the variant repair moved into the engine. Commits: 4622b20. Left out: nothing. Phone test: BUILDER-7.
 Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

@@ -29,3 +29,6 @@ About 1 day. `[THREAD]` (two small prompts).
 ## Outcome (2026-12-13)
 - **SIM-4.** Intent: the Cavalcade of the Tenth Plague plays its own rules. Applied: Day of His Wrath, Favour of the Lord (a turn-start card), Purifying Rite and Warded by Blood (always on); Blood of the Lamb stays campaign. Commits: a7bf7ae. Left out: nothing. Phone test: SIM-4.
 Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

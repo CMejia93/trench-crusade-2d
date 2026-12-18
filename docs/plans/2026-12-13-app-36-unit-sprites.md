@@ -113,6 +113,9 @@ About 3.5 days, `[THREAD]`. S6 adds about 1 day if wanted.
 - **Differences from the plan:** (1) S2 picks the frame by each sprite model's own quad UVs instead of a `frame` parameter in `sprite.mat`: no material rebuild (matc is not on the PC), and the silhouette shares the quad, so it matches the frame for free. (2) `look` is the raw ordinal (the nth model on its side drawn with the same sheet); `SpriteRows.sheetFor` takes it modulo the variations it finds, so a new look needs no code. (3) `wretched-arquebus` and `yoke-fiend-muzzled` use the Wretched and Yoke Fiend sheets (their idle row shows the sheet's default kit; the attack rows are their own weapon). (4) `pit-locust.json`: the death row's `gone` event named frame 12 of 11; set to the last frame (10) on import. (5) The death row is held on its last frame until the model is taken off; no separate hide at `gone`. (6) Frame size: one 96-pixel frame covers 2.9" (`SheetSprites.FRAME_INCHES`), measured so a 32 mm Yoke Fiend stands about as tall as the old placeholder.
 - **Left:** S5 (the phone check and tuning, 07 "APP-36 (S0-S4)", which is APP-38), S6 (optional, 2D and Builder art).
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
+
 ## Execution log (APP-37)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

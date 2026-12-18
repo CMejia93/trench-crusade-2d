@@ -211,6 +211,9 @@ Size: step 1, 0.25 day (`[CODE]`, Claude Code on the PC); steps 2-3 are APP-28's
 - **APP-45 done** (be3108f, 84a5e81): 3D moves walk their whole path at one pace (yours 100 + 110 ms per inch, the AI’s 700 + 260 ms per inch, capped at 10"), feet follow the ground, climbs and drops at the wall face, FLYING arcs over walls, evades routed round walls. Phone test: 07 "APP-45".
 - Still open in this plan: MOVE-4 (crate-stack and wreck tops need Christian’s OK; the scan test), MOVE-5 (the "every level has a safe way up" check, the drag-route ladder icon), APP-46 (two-thumb drag, thumb buttons), APP-47 step 2 continues as APP-28 H6-H7.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** APP-46 [Sonnet], MOVE-4 [Opus], MOVE-5 [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag its 08 entry records; the plan is done, so this is for reference.
+
 ## Execution log (MOVE-4)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

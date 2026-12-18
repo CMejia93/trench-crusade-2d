@@ -158,6 +158,9 @@ APP-73 (backlog, plan `docs/plans/2026-12-16-app-73-75-success-roll-before-actio
 - L5, second bullet ("show the RISKY DASH roll ... while the token starts to move"): dropped. The first bullet (no RISKY prompt when there is no real choice) stands.
 - The lag numbers Christian sends for L3-L5 (phone check APP-39) count from the moment the dice land for a Dash, not from the tap; the deliberate dice wait is not lag. When APP-73 is done before the phone check, the check's text in 07 says so.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
+
 ## Execution log (SIM-16)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

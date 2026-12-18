@@ -27,6 +27,9 @@ Written against commit 5ea5428 (Team account, read in a clone of the PC bundle).
 ## Proposed backlog item
 - **BUILD-12** [CODE] (after BUILD-11; both ahead of the active chains): measure the slowest classes, `tools/quicktest.py` (changed files to test classes, full-suite fallback for core and data), check it on recent history, one CLAUDE.md line and one 01 sentence (OK needed). Plan: this file.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.
+
 ## Execution log
 
 | Session | Start | End | Duration | Commits | Result |

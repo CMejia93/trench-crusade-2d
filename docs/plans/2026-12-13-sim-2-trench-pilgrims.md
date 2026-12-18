@@ -62,3 +62,6 @@ About 5 days. `[THREAD]`, can be split by batch across conversations.
 
 ## Outcome
 All six batches done 2026-12-13 (batches 1-5 earlier, see 08). Batch 6, Broken on the Wheel: `wheelVictims`, `aiWheelVictim`, `breakOnWheel` and `onTheWheel` in `GameFactions.kt`; the Shrine's state is a profile token `on-the-wheel` (rules.json: SET-ARMOUR:0, UNKEYWORD:NEGATE SHRAPNEL, UNKEYWORD:TOUGH, DROP:tough) removed again at its first Out of Action; `Deployment.run` asks before the Pain Engine; tests `BrokenOnTheWheelTest`. The AI breaks the cheapest Ecclesiastic Prisoner and never a Pilgrim. A human side gets the same rule until a screen is built (SIM-22, finding). Saint Methodius is detected by the `mortal-sin` grant on its Shrines.
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

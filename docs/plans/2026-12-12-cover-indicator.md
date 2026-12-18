@@ -77,3 +77,6 @@ If the contextual-info HUD plan (`2026-12-12-contextual-unit-hud.md`) is done fi
 - **APP-23** [CODE] (after SIM-11): cover markers while planning a move (ghost + enemy markers), on attack targets (🛡 + "Cover -1 DICE" chip),
   and relative to the active model (Options toggle); COVER Keyword source on the unit card.
 - **APP-24** [PHONE]: check the cover markers in 2D and 3D.
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

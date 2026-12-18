@@ -20,3 +20,6 @@ These four were the only findings in `06-findings.md` without a plan. Each was c
 
 ## Proposed backlog changes
 None. All four retire, and 06 ends with no open findings.
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Haiku]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

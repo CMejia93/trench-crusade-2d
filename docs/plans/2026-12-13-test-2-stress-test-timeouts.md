@@ -51,3 +51,6 @@ Steps 1-2 and 4: about 1 hour. Step 3 only if needed: 2-3 hours. `[CODE]`.
 ## Outcome (2026-12-13)
 - **TEST-2.** Intent: session and stress tests stop timing out on a slow PC. Applied: session tests skip the Activation-end pause; the stress test waits on progress instead of a fixed time. Commits: 34e66e9. Left out: nothing. Phone test: none.
 Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

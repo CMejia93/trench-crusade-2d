@@ -47,6 +47,9 @@ Checks: PC app compile; engine tests for any engine piece; phone check APP-54 (r
 ## Proposed backlog item
 - **APP-51** [THREAD]: rolling dice for 2 s on the roll strip in step with the attack animation: `Fx.rollIds`, `FxTiming.DICE_MS`, impact and Down/Out on the dice settle times, own Strikes about 2.6 s at pace 1. Plan: `docs/plans/2026-12-13-app-51-dice-animation.md`.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.
+
 ## Execution log
 
 | Session | Start | End | Duration | Commits | Result |

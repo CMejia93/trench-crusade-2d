@@ -136,6 +136,9 @@ Total about 6-7 days, `[THREAD]`. H2 alone delivers request 2 in the Classic lay
 - H5 (a4a2eef, 91de339): `HudRosterRail`, your models down the right edge, a tap previews, "▶ Activate" activates; the roll card (APP-47). AI turns keep the drawer shut.
 - Left: H4 prompt sheet, H6 portrait, H7 delete the Classic panels and the switch (after the phone check of H3-H5).
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
+
 ## Execution log (APP-28)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

@@ -86,3 +86,6 @@ About half a day: engine 1-2 h with tests, app 2-3 h. One `[CODE]` session.
   size chips greyed below 2 eligible warbands, briefing card with Reroll, random edge, deploy-myself by default with ⚡ Deploy rest as today,
   only lists built for the chosen size, "Play again" at the same size.
 - **APP-15** [PHONE]: check Quick match on the phone once APP-14 is in.
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

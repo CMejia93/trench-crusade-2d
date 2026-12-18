@@ -18,6 +18,9 @@ In `Rosters.validate` (Roster.kt:705-717) the per-entry kit check branches by fa
 ## Proposed backlog item
 - **BUILDER-17** [CODE]: drop the stale "kit changed" warning for Court and the `TemplatesTest` exception; test. Plan: this file.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the tag its 08 entry records; the plan is done, so this is for reference.
+
 ## Execution log (BUILDER-17)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

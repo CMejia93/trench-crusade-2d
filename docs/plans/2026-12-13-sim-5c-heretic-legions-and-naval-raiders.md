@@ -53,6 +53,9 @@ About 5-6 days, `[THREAD]` over several conversations.
   modifiers, mines, Avarice's Altar and Target of Wrath:
   `docs/plans/2026-12-13-sim-5c-heretic-legions-and-naval-raiders.md`.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag its 08 entry records; the plan is done, so this is for reference.
+
 ## Execution log (SIM-15)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

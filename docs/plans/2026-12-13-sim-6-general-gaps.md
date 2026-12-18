@@ -56,6 +56,9 @@ Sections 1-2: half a day, `[CODE]`. Section 4: 5-7 days across factions, `[THREA
 - **SIM-6.** Intent: a Troop Flag makes its bearer a LEADER for Morale. Applied: LEADER read from Keywords or carried Equipment (Troop Flag) for Morale and AI target value; Shaken-Risky dropped (not in the V1.1 Rulebook). Commits: b406301. Left out: nothing. Phone test: SIM-6.
 Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag its 08 entry records; the plan is done, so this is for reference.
+
 ## Execution log (SIM-12)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

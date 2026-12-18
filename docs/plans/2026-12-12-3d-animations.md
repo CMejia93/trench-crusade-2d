@@ -85,6 +85,9 @@ About 4.5-5 days, `[THREAD]`.
   caption in 3D: `docs/plans/2026-12-12-3d-animations.md`.
 - **APP-31** [PHONE]: check APP-30 on the phone, 2D unchanged, fps during AI attacks on the low-end phone.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
+
 ## Execution log (APP-30)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

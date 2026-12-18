@@ -37,3 +37,6 @@ About 45 minutes. `[CODE]`.
 ## Outcome (2026-12-13)
 - **RULES-5.** Intent: one Bayonet Lug rule for every faction. Applied: a single Bayonet Lug check in validation, the Sultanate included. Commits: 45eab02. Left out: nothing. Phone test: none.
 Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

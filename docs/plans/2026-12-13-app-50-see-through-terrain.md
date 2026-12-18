@@ -48,6 +48,9 @@ Checks: PC app compile; engine tests for any engine piece; phone check APP-54 (r
 ## Proposed backlog item
 - **APP-50** [THREAD]: see-through terrain around the focus models in 3D (masked dither cut-away in `terrain.mat`, `FocusSet` + `FocusSetTest`), 2D props faded during actions, Options switch. Plan: `docs/plans/2026-12-13-app-50-see-through-terrain.md`.
 
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

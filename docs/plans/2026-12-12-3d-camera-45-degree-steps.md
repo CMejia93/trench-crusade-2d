@@ -50,3 +50,6 @@ About 1-2 hours. `[CODE]`.
 
 ## Amendment (2026-12-17, APP-97)
 APP-22 is dropped (Christian, 2026-12-17, Match screen review): APP-97 (backlog) removes the two-finger twist and turns the 3D view by 22.5° per tap on the middle of the left or right edge, so there is no free twist left to snap to 45°. APP-22 is removed from 03 without an 08 entry (nothing was built).
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

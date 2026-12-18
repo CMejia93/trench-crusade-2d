@@ -45,3 +45,6 @@ Step 0: 30 min. Engine 0.5 day. App rows 1 hour. `[CODE]`.
 ## Outcome (2026-12-13)
 - **BUILDER-9.** Intent: each model shows the price its variant really charges. Applied: variant prices folded into each model's own price in the Builder and the game. Commits: 966abfe. Left out: nothing. Phone test: BUILDER-9.
 Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed before the 08 rule existed).
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

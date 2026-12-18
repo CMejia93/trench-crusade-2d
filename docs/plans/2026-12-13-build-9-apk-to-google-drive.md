@@ -53,3 +53,6 @@ Every APK is written to `build\apk-staging\` first (outside the synced folder) a
 
 ## Proposed backlog change
 - **BUILD-9** [CODE] (personal account): `tools/publish-apk.ps1` keeps `build\apk` at the newest APK (fixed name) plus `history\` with the last 5. It writes outside the synced folder first and then moves the files in, and warns when Drive for desktop is not running. `get-apk.ps1` and `buildApk` (Windows only) call it. Drive for desktop mirrors the folder to Christian's Drive (set up 2026-12-13): `docs/plans/2026-12-13-build-9-apk-to-google-drive.md`.
+
+## Amendment (2026-12-17, code)
+**Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.

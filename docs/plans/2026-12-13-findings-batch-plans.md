@@ -157,6 +157,9 @@ Nine rules wait for a campaign mode (Tormentor Chains, three Patrons, Battle Sca
 - **APP-42**, **APP-43** (+ APP-44 in 07), **APP-36** left S5/S6, **APP-37**, **MOVE-4** and **APP-46** leftovers: moved by DOCS-5 / DOCS-4.
 - New findings to add to 06 when DOCS-5 runs: the two MOVE-5 leftovers (safe-way-up check, ladder icon on drag routes).
 
+## Amendment (2026-12-17, code)
+**Recommended model:** APP-40 [Opus], SIM-17 [Opus], SIM-18 [Opus], SIM-19 [Opus], SIM-21 [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the tag its 08 entry records; the plan is done, so this is for reference.
+
 ## Execution log
 
 ### BUILD-11
