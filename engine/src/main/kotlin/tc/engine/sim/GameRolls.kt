@@ -35,6 +35,9 @@ private fun GameState.wantsBlackHeart(m: ModelState, dice: Int, risky: Boolean, 
     return choosers[m.side]?.castBlackHeart(this, m, dice, risky, what) ?: true
 }
 
+/** The roll's name for the log: the God is With Us! ACTION by its own (translated) name, other roll labels (RISKY DASH, TORTURE) as printed. */
+private fun rollWhat(what: String): String = if (what == "GOD IS WITH US!") Names.rule("God is With Us! ACTION") else what
+
 /** The opponent's window to spend `m`'s Blood Markers (-1 DICE each) on a Success Roll for `m` that is not an attack on a model (attacks have their own step). Returns the dice left. */
 private fun GameState.bloodOnTest(m: ModelState, dice: Int, what: String): Int {
     if (m.markers <= 0) return dice
@@ -43,7 +46,7 @@ private fun GameState.bloodOnTest(m: ModelState, dice: Int, what: String): Int {
     val j = (if (sideHas(1 - m.side, "overindulgence")) minOf(cap, m.markers) else choosers[1 - m.side]?.spendOnTest(this, m, dice, what) ?: 0).coerceIn(0, minOf(cap, m.markers))
     if (j <= 0) return dice
     m.spendMarkers(j)
-    note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.the_opponent_spends_of_s", "j" to j, "m" to name(m), "j" to j, "what" to what))
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.the_opponent_spends_of_s", "j" to j, "m" to name(m), "j" to j, "what" to rollWhat(what)))
     rollNote(Tr.t("log.rolls.blood_markers_spent_by_the"), m.def.name, -j)
     return dice - j
 }

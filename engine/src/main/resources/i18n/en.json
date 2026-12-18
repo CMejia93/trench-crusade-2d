@@ -805,6 +805,7 @@
  "log.turns.turn_side_holds_initiative": "{v} Turn {turn}: side {v2} holds initiative",
  "log.turns.turns_the_to_full_auto": "{m} turns the {weapon} to Full Auto: AUTOMATIC 5, RISKY and RELOAD",
  "log.turns.uses_its_talisman_the_activation": "{m} uses its {rule} (Talisman): the activation does not end",
+ "log.turns.via_ghosts": "by way of {n} waypoint(s)",
  "map.a_barn_and_a_farmhouse": "A barn and a farmhouse with 3\" floors, a hay field rise, a silo base, hedged fields and a ditch.",
  "map.a_cathedral_flattened_by_the": "A cathedral flattened by the guns: the nave's pillars still stand across the middle, with the roofless chapter house and cloister either side.",
  "map.a_chasm_of_hellfire_opened": "A chasm of hellfire opened in the middle of the field, its rim broken into ridges, slag heaps and sulphur shelves.",

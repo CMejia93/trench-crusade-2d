@@ -528,10 +528,9 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
     val wasEnded = act.ended
     // A shot at a point is checked by canShootPoint (any visible free point can be picked, so they are not listed).
     if (a is Action.Shoot && a.at != null) { val w = data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId } ?: data.weapon(a.weaponId); require(canShootPoint(m, w, a.at)) { "illegal action $a" } }
-    // MOVE-2: a Move or Dash to an exact point is the cell's Move or Dash, with the point checked by reachAt
-    else if (a is Action.Move && a.at != null) require(a.at.cell == a.to && Action.Move(a.to) in legalActions() && reachAt(m, a.at, moveBudgetH()) != null) { "illegal action $a" }
-    else if (a is Action.Dash && a.at != null) require(a.at.cell == a.to && Action.Dash(a.to) in legalActions() && reachAt(m, a.at, dashBudgetH()) != null) { "illegal action $a" }
-    else if (a is Action.Retreat && a.at != null) require(a.at.cell == a.to && Action.Retreat(a.to) in legalActions() && retreatPointOk(m, a.at)) { "illegal action $a" }
+    // MOVE-2, MOVE-14: a Move, Dash or Retreat to an exact point (a Move or Dash also through ghosts), checked by pointMoveLegal
+    else if ((a is Action.Move && a.at != null) || (a is Action.Dash && a.at != null) || (a is Action.Retreat && a.at != null)) require(pointMoveLegal(m, a)) { "illegal action $a" }
+    else if ((a is Action.Move && a.via.isNotEmpty()) || (a is Action.Dash && a.via.isNotEmpty())) error("illegal action $a: ghosts need an end point")
     else require(a in legalActions() || isCastAtPoint(m, a)) { "illegal action $a" }
     if (a !is Action.Fight && act.fightWeapons.isNotEmpty()) act.fought = true      // anything else ends the Fight ACTION: no Off-Hand attack later
     if (a !is Action.Shoot) act.shootOpen = false
@@ -546,18 +545,19 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
         is Action.End -> { if (legalActions().size > 1) act.endChosen = true; act.ended = true; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.ends_its_activation", "m" to name(m))) }
         is Action.Move -> {
             val budget = moveBudgetH()
-            val plan = movePlanH(m, a.to, budget = budget) ?: GameState.Plan(emptyList(), emptyList())
-            val len = a.at?.let { reachAt(m, it, budget) } ?: plan.len
+            val plan = if (a.at != null) null else movePlanH(m, a.to, budget = budget) ?: GameState.Plan(emptyList(), emptyList())
+            val len = if (a.at != null) pathLegs(m, a.via, a.at, budget)!!.last() else plan!!.len
             act.movedOrCharged = true
             note(Tr.t("log.turns.moves_of", "m" to name(m), "v" to m.pos.x, "v2" to m.pos.y, "v3" to a.to.x, "v4" to a.to.y, "v5" to (inch(len / 100.0)), "v6" to (inch(budget / 100.0))))
-            if (plan.cells.isNotEmpty()) walk(m, plan.cells, rng)
-            if (a.at != null && m.pos == a.to && m.status == Status.ACTIVE) m.at = a.at
+            if (a.via.isNotEmpty()) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.via_ghosts", "n" to a.via.size))
+            // MOVE-14: an exact point is walked leg by leg from the base's own point (one leg without ghosts)
+            if (a.at != null) walkPath(m, a.via, a.at, budget, rng, "move") else if (plan!!.cells.isNotEmpty()) walk(m, plan.cells, rng)
             if (multiStep) { act.moveLeft = budget - len; act.moveOpen = act.moveLeft > 0 && !act.ended }
         }
         is Action.Dash -> {
             val budget = dashBudgetH()
-            val plan = movePlanH(m, a.to, budget = budget) ?: GameState.Plan(emptyList(), emptyList())
-            val len = a.at?.let { reachAt(m, it, budget) } ?: plan.len
+            val plan = if (a.at != null) null else movePlanH(m, a.to, budget = budget) ?: GameState.Plan(emptyList(), emptyList())
+            val len = if (a.at != null) pathLegs(m, a.via, a.at, budget)!!.last() else plan!!.len
             val first = !act.dashed
             act.dashed = true
             var bonus = dashDice(m)
@@ -573,8 +573,8 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
             if (!first || riskySuccess(m, rng, bonus + agile(m) + lopingDash(m), "RISKY DASH")) {
                 if (multiStep) { act.dashLeft = budget - len; act.dashOpen = act.dashLeft > 0 }
                 note(Tr.t("log.turns.dashes_of", "m" to name(m), "v" to m.pos.x, "v2" to m.pos.y, "v3" to a.to.x, "v4" to a.to.y, "v5" to (inch(len / 100.0)), "v6" to (inch(budget / 100.0))))
-                if (plan.cells.isNotEmpty()) walk(m, plan.cells, rng, "dash")
-                if (a.at != null && m.pos == a.to && m.status == Status.ACTIVE) m.at = a.at
+                if (a.via.isNotEmpty()) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.via_ghosts", "n" to a.via.size))
+                if (a.at != null) walkPath(m, a.via, a.at, budget, rng, "dash") else if (plan!!.cells.isNotEmpty()) walk(m, plan.cells, rng, "dash")
                 if (act.ended) act.dashOpen = false
             } else {
                 note(Tr.t("log.turns.fails_the_risky_roll_to", "m" to name(m)))

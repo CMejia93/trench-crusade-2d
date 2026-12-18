@@ -86,7 +86,7 @@ class PointTargetSessionTest {
     }
 
     @Test fun `p24 a point shot goes through the session and Undo replays it`() {
-        val s = InteractiveSession(data, mine, theirs, Scenario.I, 5L, 0, manualDeploy = false).noPause()
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, 6L, 0, manualDeploy = false).noPause()
         s.endPauseMs = 0
         var phase = 0; var shooter = -1; var undone: InteractiveSession? = null
         val errors = CopyOnWriteArrayList<Throwable>(); val done = CountDownLatch(1)

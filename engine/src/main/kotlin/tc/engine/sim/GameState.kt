@@ -699,7 +699,11 @@ class GameState(
     internal var resolvingFight = false
     // ---------- pathing ----------
     /** A route: the cells entered after the start, the cumulative movement spent on each (hundredths of an inch), and whether it ends in a Diving Charge. */
-    class Plan(val cells: List<Pos>, val cum: List<Int>, val dive: Boolean = false, val reachAt: Int = -1) {
+    /**
+     * MOVE-14: [pts] are the route's corners as points, from where the base stands to the centre of the last cell (each straight run between two of
+     * them), with the movement spent at each in [ptsCum]; empty for routes not built by the movement search.
+     */
+    class Plan(val cells: List<Pos>, val cum: List<Int>, val dive: Boolean = false, val reachAt: Int = -1, val pts: List<Pt> = emptyList(), val ptsCum: List<Int> = emptyList()) {
         /** Movement the whole route spends, in hundredths of an inch. */
         val len get() = cum.lastOrNull() ?: 0
         /** [len] in whole inches, rounded up (for the screen and logs). */

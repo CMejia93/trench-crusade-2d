@@ -39,7 +39,10 @@ class SplitMoveSessionTest {
                         for (c in p.moveCells) { assertNotNull(s.routeFor(c), "move route $c"); s.routeNotes(c) }
                         for (c in p.dashCells) { assertNotNull(s.routeFor(c, dash = true), "dash route $c"); s.routeNotes(c, dash = true) }
                         for (c in p.retreatCells) { assertNotNull(s.routeFor(c, retreat = true), "retreat route $c"); s.routeNotes(c, retreat = true) }
-                        s.act(Action.Move(to))
+                        // MOVE-14 M0: a Move is measured from where the base stands, which may be off its cell's centre: put it down exactly 2" along
+                        val a0 = p.active.at
+                        val at = tc.engine.sim.Pt(a0.x + 200 * Integer.signum(to.x - p.active.pos.x), a0.y + 200 * Integer.signum(to.y - p.active.pos.y))
+                        s.act(Action.Move(at.cell, at))
                     } else { step = 2; s.endActivation(); done.countDown() }
                 } else s.endActivation()
                 is Prompt.SpendOnTest -> s.spendOnTest(0)

@@ -111,7 +111,7 @@ class SkirmisherPromptTest {
     }
 
     /** TEST-6: quick sample = seeds 1-2; all 8 seeds are the slow test. */
-    @Test fun `an evade is asked quick sample`() = evadeAsked(1L..2L)
+    @Test fun `an evade is asked quick sample`() = evadeAsked(1L..3L)
 
     @Test @Tag("slow") fun `an evade is asked with both chances and the charger's route, then where to, from legal cells only`() = evadeAsked(1L..8L)
 

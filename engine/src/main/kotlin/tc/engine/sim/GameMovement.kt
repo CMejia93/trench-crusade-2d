@@ -28,7 +28,7 @@ fun GameState.dashDiceParts(m: ModelState): List<Pair<String, Int>> = buildList 
 /** PILGRIM models without ELITE (and Envious Yoke Fiends) must end a Dash as close as possible to an enemy that was visible when it began. */
 fun GameState.pilgrimBound(m: ModelState) = "PILGRIM" in m.def.keywords && "ELITE" !in m.def.keywords
 /** The visible enemies a bound Dash must head for ([dashCells]); empty when the model may Dash freely. */
-private fun GameState.dashPrey(m: ModelState): List<ModelState> {
+internal fun GameState.dashPrey(m: ModelState): List<ModelState> {
     // Envious (Envy, p.28): a Yoke Fiend without a Restraining Muzzle is bound in the same way.
     if (!pilgrimBound(m) && "envious" !in m.def.abilities) return emptyList()
     // Path of Righteousness (Castigator, Trench Pilgrims): a PILGRIM that starts its Dash within 6" of a friendly Castigator is not bound
@@ -90,7 +90,7 @@ private class Node(val pos: Pos, val cost: Int, val risk: Int, val len: Int = 0)
  */
 internal class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val parent: Map<Pos, Pos>, val flyFrom: Pos? = null, val transit: Set<Pos> = emptySet(),
                       val jumps: Set<Pos> = emptySet(), val alt: Search? = null, val viaAlt: Set<Pos> = emptySet(), pathCost: Map<Pos, Int>? = null,
-                      val overs: Set<Pos> = emptySet(), val blocked: Map<Pos, ClimbBlock> = emptyMap()) {
+                      val overs: Set<Pos> = emptySet(), val blocked: Map<Pos, ClimbBlock> = emptyMap(), val origin: Pt? = null) {
     /** The costs along this search's own routes (`cost` may hold `alt`'s for the cells in `viaAlt`). */
     val pathCost: Map<Pos, Int> = pathCost ?: cost
     /** Cells a model can end its move on, with what it costs to get there. */
@@ -171,8 +171,20 @@ private fun GameState.stepRisk(from: Pos, to: Pos): Int =
  * Rulebook p.15) and with the movement to clear all of it (p.19); a thin piece it cannot stand on is Climbed Over in one step ([climbOversFrom]). The climbs
  * refused are kept in [Search.blocked].
  */
+/**
+ * MOVE-14 M0 (Rulebook p.17, a Move is measured from where the base stands): with an `origin` (a point in `start`), the first straight run of each route
+ * is measured from that point, not from the cell's centre, so a route starts where the base is; [Search.origin] keeps it for [planTo].
+ */
 internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> Boolean, stopAt: (Pos) -> Boolean = { false }, jumper: ModelState? = null,
-                                climber: ModelState? = null): Search {
+                                climber: ModelState? = null, origin: Pt? = null): Search {
+    val org = origin?.takeIf { it.cell == start && it != Pt.centreOf(start) }
+    val clear = pathMover?.let { board.clearanceFor(baseMm(it)) }
+    // the straight run from the origin to the centre of `q`, when it is level ground of one kind ([lineRate]) and half the base is clear along it
+    fun fromOrigin(q: Pos): Int? {
+        if (org == null || (clear != null && !clear.lineClear(org, Pt.centreOf(q)))) return null
+        val rate = lineRate(start, q, canStep, centres = false)
+        return if (rate == 0) null else Math.round(org.distTo(Pt.centreOf(q)) * Geometry.UNIT * rate).toInt()
+    }
     val cost = HashMap<Pos, Int>(); val risk = HashMap<Pos, Int>(); val parent = HashMap<Pos, Pos>(); val len = HashMap<Pos, Int>()
     val jumps = HashSet<Pos>(); val overs = HashSet<Pos>(); val blocked = HashMap<Pos, ClimbBlock>()
     val done = HashSet<Pos>()
@@ -193,11 +205,27 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
             var nr = n.risk + stepRisk(n.pos, q)
             var nl = n.len + (if (q.x != n.pos.x && q.y != n.pos.y) 1414 else 1000)   // straight-line length: among equally cheap routes the most direct wins
             var from = n.pos
+            // MOVE-14 M0: a first step on plain ground is measured from the base's own point
+            if (org != null && n.pos == start) {
+                val o = if (nr == n.risk) fromOrigin(q) else null
+                // any other first step (rough ground, a climb): its ground part scaled to the length from the base's point, never below its height
+                nc = o ?: maxOf(heightCost(start, q), Math.round(levelCost(start, q) * org.distTo(Pt.centreOf(q)) / Pt.centreOf(start).distTo(Pt.centreOf(q))).toInt())
+                nl = nc * 10
+            }
             // any angle (Rulebook p.17, moves are measured in a straight line): over plain level ground the route may run straight from the cell before,
             // as a tape measure would, instead of zig-zagging along the grid
             if (gp != null && nr == n.risk) {
-                val sc = cost.getValue(gp) + straight(gp, q)
-                if (sc < nc && plainLine(gp, q, canStep)) { nc = sc; nl = len.getValue(gp) + straight(gp, q) * 10; from = gp; nr = risk.getValue(gp) }
+                if (gp == start && org != null) {
+                    val sc = fromOrigin(q)
+                    if (sc != null && sc < nc) { nc = sc; nl = sc * 10; from = gp; nr = risk.getValue(gp) }
+                } else {
+                    // a straight run, over Open ground or (counted double) over Difficult ground all the way
+                    if (cost.getValue(gp) + straight(gp, q) < nc) {
+                        val rate = lineRate(gp, q, canStep)
+                        val sc = cost.getValue(gp) + straight(gp, q) * rate
+                        if (rate != 0 && sc < nc) { nc = sc; nl = len.getValue(gp) + straight(gp, q) * 10; from = gp; nr = risk.getValue(gp) }
+                    }
+                }
             }
             if (nc > budget) { if (climb) blocked[q] = ClimbBlock.MOVEMENT; continue }
             val oc = cost[q]
@@ -222,7 +250,7 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
             }
         }
     }
-    return Search(cost, risk, parent, jumps = jumps, overs = overs, blocked = blocked.filterKeys { it !in cost })
+    return Search(cost, risk, parent, jumps = jumps, overs = overs, blocked = blocked.filterKeys { it !in cost }, origin = org)
 }
 
 /**
@@ -307,16 +335,29 @@ internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: I
 /** The cells from `a` (excluded) to `b` along a straight line. */
 internal fun Board.lineFrom(a: Pos, b: Pos): List<Pos> = line(a, b).let { if (it.first() == a) it else it.reversed() }.drop(1)
 
-/** A straight run from `a` to `b` over plain level ground: every step allowed, none Difficult, climbing, falling or risky, and half the mover's base clear along it. */
-private fun GameState.plainLine(a: Pos, b: Pos, canStep: (Pos, Pos) -> Boolean): Boolean {
+/**
+ * A straight run from `a` to `b` over level ground of one kind: every step allowed, none climbing, falling or risky, and half the mover's base clear
+ * along it. Returns what each inch of it costs: 1 over Open ground, 2 over Difficult ground all the way (MOVE-14: Difficult ground counts double, Rulebook
+ * p.19, and is measured along a straight run like any other); 0 when it is no such run (mixed ground, a climb, a hazard).
+ */
+private fun GameState.lineRate(a: Pos, b: Pos, canStep: (Pos, Pos) -> Boolean, centres: Boolean = true): Int {
     val pm = pathMover
-    if (pm != null && !board.clearanceFor(baseMm(pm)).lineClear(Pt.centreOf(a), Pt.centreOf(b))) return false
-    var prev = a
+    if (centres && pm != null && !board.clearanceFor(baseMm(pm)).lineClear(Pt.centreOf(a), Pt.centreOf(b))) return 0
+    var prev = a; var rate = 0
     for (c in board.lineFrom(a, b)) {
-        if (!canStep(prev, c) || stepRisk(prev, c) != 0 || stepCost(prev, c) != (if (c.x != prev.x && c.y != prev.y) DIAGONAL else Geometry.UNIT)) return false
-        prev = c
+        if (!canStep(prev, c) || stepRisk(prev, c) != 0) return 0
+        val r = stepRate(prev, c)
+        if (r == 0 || (rate != 0 && r != rate)) return 0
+        rate = r; prev = c
     }
-    return true
+    return rate
+}
+
+/** MOVE-14: 1 for a level step over Open ground, 2 over Difficult ground (its length counted double, Rulebook p.19), 0 for anything else (a climb, a ladder). */
+private fun GameState.stepRate(from: Pos, to: Pos): Int {
+    if (heightCost(from, to) != 0) return 0
+    val plain = if (to.x != from.x && to.y != from.y) DIAGONAL else Geometry.UNIT
+    return when (levelCost(from, to)) { plain -> 1; 2 * plain -> 2; else -> 0 }
 }
 
 internal fun GameState.planTo(start: Pos, goal: Pos, sr: Search): Plan {
@@ -324,20 +365,27 @@ internal fun GameState.planTo(start: Pos, goal: Pos, sr: Search): Plan {
     if (sr.flyFrom != null) {
         // FLYING: the path is measured through the air, a straight line.
         val line = board.line(start, goal).drop(1)
-        return Plan(line, line.map { straight(start, it) })
+        val o = sr.origin ?: Pt.centreOf(start)
+        return Plan(line, line.map { Math.round(o.distTo(Pt.centreOf(it)) * Geometry.UNIT).toInt() }, pts = listOf(o, Pt.centreOf(goal)),
+            ptsCum = listOf(0, Math.round(o.distTo(Pt.centreOf(goal)) * Geometry.UNIT).toInt()))
     }
     // the search keeps, for each cell, the cell its straight run starts from: the route walks every cell of each run
     val corners = ArrayList<Pos>(); var c = goal
     while (c != start) { corners += c; c = sr.parent.getValue(c) }
     corners += start; corners.reverse()
     val cells = ArrayList<Pos>(); val cum = ArrayList<Int>()
+    // MOVE-14 M0: the corners as points (the first is where the base stands, [Search.origin]), for the line drawn and the walk
+    val o = sr.origin?.takeIf { it.cell == start }
+    val pts = corners.mapIndexed { i, c -> if (i == 0 && o != null) o else Pt.centreOf(c) }
     for (i in 1 until corners.size) {
         val a = corners[i - 1]; val b = corners[i]; val base = sr.pathCost.getValue(a)
         val run = board.lineFrom(a, b)
         if (run.size == 1 || b in sr.jumps || b in sr.overs) { cells += b; cum += sr.pathCost.getValue(b); continue }   // a jump or a climb over goes straight to the far side
-        for (x in run) { cells += x; cum += if (x == b) sr.pathCost.getValue(b) else base + straight(a, x) }
+        // along a straight run the movement grows with the distance covered (Open or Difficult ground all the way, [lineRate])
+        val pa = pts[i - 1]; val whole = pa.distTo(Pt.centreOf(b)); val runCost = sr.pathCost.getValue(b) - base
+        for (x in run) { cells += x; cum += if (x == b || whole < 1e-9) sr.pathCost.getValue(b) else base + Math.round(runCost * pa.distTo(Pt.centreOf(x)) / whole).toInt() }
     }
-    return Plan(cells, cum)
+    return Plan(cells, cum, pts = pts, ptsCum = corners.map { sr.pathCost.getValue(it) })
 }
 
 internal fun GameState.walkable(p: Pos, m: ModelState? = null) = board.passable(p) && (if (m == null) !occupied(p) else !crowded(p, m) && fits(p, m))
@@ -352,30 +400,30 @@ private fun GameState.flightSearch(m: ModelState, allowance: Int, keepOffEnemies
     val enemies = if (keepOffEnemies) enemiesOf(m) else emptyList()
     val cost = HashMap<Pos, Int>()
     cost[m.pos] = 0
-    val k = allowance / Geometry.UNIT
+    val k = allowance / Geometry.UNIT + 1
     for (dx in -k..k) for (dy in -k..k) {
         val c = Pos(m.pos.x + dx, m.pos.y + dy)
         if (c == m.pos || !board.inBounds(c) || !walkable(c, m)) continue
         // Illusions (Golden Calf Altar): the inches flown within 3" of an enemy's Altar count twice
-        val d = straight(m.pos, c) + (if (calfBearers.isEmpty()) 0 else board.lineFrom(m.pos, c).count { p -> illusions(m, p) } * Geometry.UNIT)
+        val d = Math.round(m.at.distTo(Pt.centreOf(c)) * Geometry.UNIT).toInt() + (if (calfBearers.isEmpty()) 0 else board.lineFrom(m.pos, c).count { p -> illusions(m, p) } * Geometry.UNIT)
         if (d > allowance || enemies.any { e -> touch(c, m, e) }) continue
         cost[c] = d
     }
-    return Search(cost, emptyMap(), emptyMap(), flyFrom = m.pos)
+    return Search(cost, emptyMap(), emptyMap(), flyFrom = m.pos, origin = m.at)
 }
 
-private fun GameState.moveSearch(m: ModelState, allowance: Int): Search {
+internal fun GameState.moveSearch(m: ModelState, allowance: Int): Search {
     if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = true)
     val enemies = enemiesOf(m)
     pathMover = m
     // models move through friendly models (they just cannot stop on one); enemies stay in the way
     val sr = walkOrJump(m, allowance) { from, to -> squeezes(from, to, m) && !crowded(to, m) { it.side != m.side } && enemies.none { e -> touch(to, m, e) } }
-    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked)
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin)
 }
 
-private fun GameState.retreatSearch(m: ModelState, allowance: Int): Search { if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = false); pathMover = m
+internal fun GameState.retreatSearch(m: ModelState, allowance: Int): Search { if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = false); pathMover = m
     val sr = walkOrJump(m, allowance) { from, to -> squeezes(from, to, m) && !crowded(to, m) { it.side != m.side } }
-    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked) }
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin) }
 
 /**
  * A Move, Dash or Retreat search that may Jump Over Gaps (Rulebook p.20). The cheapest route may jump where walking round is safe but longer, so a cell
@@ -383,16 +431,16 @@ private fun GameState.retreatSearch(m: ModelState, allowance: Int): Search { if 
  * jump on the way, one search.
  */
 private fun GameState.walkOrJump(m: ModelState, allowance: Int, canStep: (Pos, Pos) -> Boolean): Search {
-    val withJumps = dijkstra(m.pos, allowance, canStep, jumper = m, climber = m)
+    val withJumps = dijkstra(m.pos, allowance, canStep, jumper = m, climber = m, origin = m.at)
     if (withJumps.jumps.isEmpty()) return withJumps
-    val walking = dijkstra(m.pos, allowance, canStep, climber = m)
+    val walking = dijkstra(m.pos, allowance, canStep, climber = m, origin = m.at)
     val cost = HashMap(walking.cost); val risk = HashMap(walking.risk); val viaAlt = HashSet<Pos>()
     for ((c, v) in withJumps.cost) {
         val r = withJumps.risk.getValue(c)
         if (c !in cost || r < risk.getValue(c)) { cost[c] = v; risk[c] = r; viaAlt += c }
     }
     return Search(cost, risk, walking.parent, alt = withJumps, viaAlt = viaAlt, pathCost = walking.cost, overs = walking.overs,
-        blocked = (withJumps.blocked + walking.blocked).filterKeys { it !in cost })
+        blocked = (withJumps.blocked + walking.blocked).filterKeys { it !in cost }, origin = walking.origin)
 }
 
 /** Cells the model can Move to with `allowance` inches (cannot enter within 1" of an enemy). */
@@ -429,38 +477,166 @@ fun GameState.retreatPointOk(m: ModelState, p: Pt): Boolean =
 
 fun GameState.reachAt(m: ModelState, p: Pt, budget: Int? = null): Int? {
     val allowance = budget ?: hundredths(moveAllowance(m, act.standingUp))
-    return reachAt(m, p, allowance, if (p.cell == m.pos) null else movePlanH(m, p.cell, budget = allowance) ?: return null)
+    // MOVE-14 M0: a point up to 0.71" past its cell's centre may be in reach when the centre is not, so the cell's route is searched a little further
+    return reachAt(m, p, allowance, if (p.cell == m.pos) null else movePlanH(m, p.cell, budget = allowance + SPOT_MARGIN))
 }
 
-/** [reachAt] with the route to the cell of `p` already planned (null when `p` is in the model's own cell): the drag ghost tries 16 points per cell. */
+/** MOVE-14: how far (hundredths) a lattice point of a cell can lie from the cell's centre, rounded up: a route is searched this much further. */
+const val SPOT_MARGIN = 75
+
+/**
+ * MOVE-14 M0: the cells the straight segment from `a` to `b` crosses, in order, `a`'s own cell left out (sampled every quarter inch, so a segment that
+ * clips the corner of a cell counts it).
+ */
+internal fun cellsAlong(a: Pt, b: Pt): List<Pos> {
+    val dx = b.x - a.x; val dy = b.y - a.y
+    val n = maxOf(1, Math.ceil(Math.hypot(dx.toDouble(), dy.toDouble()) / Geometry.LATTICE).toInt() * 2)
+    val out = ArrayList<Pos>(); var last = a.cell
+    for (i in 1..n) { val c = Pt(a.x + dx * i / n, a.y + dy * i / n).cell; if (c != last) { out += c; last = c } }
+    return out
+}
+
+/**
+ * MOVE-14 M0: a straight run from point `a` to point `b` over level ground of one kind, as a tape measure lays it (Rulebook p.17): half the base clear
+ * along it (p.19, openings), every cell it crosses passable, with no climb, drop, fall or Dangerous ground, no enemy base in the way, and (for a Move or
+ * Dash, `keepOff`) never within 1" of an enemy. Returns what each inch costs: 1 over Open ground, 2 over Difficult ground all the way (p.19); 0 when
+ * it is no such run.
+ */
+internal fun GameState.ptLineRate(m: ModelState, a: Pt, b: Pt, keepOff: Boolean = true): Int {
+    if (!board.clearanceFor(baseMm(m)).lineClear(a, b)) return 0
+    pathMover = m
+    val enemies = if (keepOff) enemiesOf(m) else emptyList()
+    var prev = a.cell; var rate = 0
+    for (c in cellsAlong(a, b)) {
+        if (!board.inBounds(c) || !board.passable(c) || stepRisk(prev, c) != 0) return 0
+        val r = stepRate(prev, c)
+        if (r == 0 || (rate != 0 && r != rate)) return 0
+        if (enemies.any { e -> touch(c, m, e) } || crowded(c, m) { it.side != m.side }) return 0
+        rate = r; prev = c
+    }
+    // a point in the model's own cell: the ground it stands on
+    if (rate == 0) { pathMover = m; rate = if (board.isDifficult(a.cell) && !negatesDifficult(m)) 2 else 1 }
+    return rate
+}
+
+/**
+ * [reachAt] with the route to the cell of `p` already planned (null when `p` is in the model's own cell, or no route reaches its cell): the drag ghost
+ * tries 16 points per cell. MOVE-14 M0: the cheapest of a straight run from where the base stands, a straight run from the route's last corner
+ * ([GameState.Plan.pts]), and the route's last step re-aimed at `p`, so on open ground a point costs its straight distance.
+ */
 fun GameState.reachAt(m: ModelState, p: Pt, allowance: Int, plan: Plan?): Int? {
     if (p.x % Geometry.LATTICE != 0 || p.y % Geometry.LATTICE != 0) return null
     val map = board.clearanceFor(baseMm(m))
-    if (!map.canStop(p)) return null
+    if (!board.inBounds(p.cell) || !map.canStop(p)) return null
     if (models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && Geometry.gap(p, rad(m), o.at, rad(o)) < -Geometry.EPS }) return null
     val c = p.cell
     // as for whole cells (touch): a Move never ends within 1" of an enemy, only a Charge does
     if (enemiesOf(m).any { e -> Geometry.edgeDistance(p, rad(m), standing(c), e.at, rad(e), standing(e.pos)) <= 1 + Geometry.EPS }) return null
-    val len = if (c == m.pos) {
-        if (!map.lineClear(m.at, p)) return null
-        Math.round(m.at.distTo(p) * Geometry.UNIT).toInt()
-    } else {
-        if (plan == null) return null
+    fun dist(a: Pt) = Math.round(a.distTo(p) * Geometry.UNIT).toInt()
+    var best = Int.MAX_VALUE
+    if (isFlying(m)) {
+        // a flight is measured through the air from the base's point (the route's own length keeps any Illusions surcharge)
+        if (c == m.pos) best = dist(m.at)
+        else if (plan != null) best = plan.len - Math.round(m.at.distTo(Pt.centreOf(c)) * Geometry.UNIT).toInt() + dist(m.at)
+        return best.takeIf { it <= allowance }
+    }
+    ptLineRate(m, m.at, p).let { r -> if (r != 0) best = dist(m.at) * r }
+    if (c == m.pos) {
+        if (best == Int.MAX_VALUE && map.lineClear(m.at, p)) best = dist(m.at)
+    } else if (plan != null && plan.cells.isNotEmpty()) {
         val n = plan.cells.size
         val prev = if (n >= 2) plan.cells[n - 2] else m.pos
         val before = if (n >= 2) plan.cum[n - 2] else 0
-        if (cheb(prev, c) > 1 || isFlying(m)) plan.len     // a jump or a flight lands in the cell; the spot inside it does not change the distance
+        if (cheb(prev, c) > 1) best = minOf(best, plan.len)     // a jump or a climb over lands in the cell; the spot inside it does not change the distance
         else {
-            if (!map.lineClear(Pt.centreOf(prev), p)) return null
-            // MOVE-11: a nearer spot shortens the ground covered, never the surface climbed (Rulebook p.19)
-            val height = heightCost(prev, c)
-            pathMover = m
-            val step = if (height > 0) levelCost(prev, c) else plan.len - before
-            val geo = Pt.centreOf(prev).distTo(Pt.centreOf(c))
-            before + maxOf(height, Math.round(step * Pt.centreOf(prev).distTo(p) / geo).toInt())
+            val from = if (n >= 2) Pt.centreOf(prev) else m.at
+            if (map.lineClear(from, p)) {
+                // MOVE-11: a nearer spot shortens the ground covered, never the surface climbed (Rulebook p.19)
+                val height = heightCost(prev, c)
+                pathMover = m
+                // the last step's own cost over the ground (Difficult counts double), scaled to the new length: a straight run's share of it
+                // (plan.len - before) is shorter than the step itself when the run comes in at an angle
+                val step = levelCost(prev, c)
+                // the step's cost per inch, centre to centre (1" across a side, 1.41" across a corner, double on Difficult ground)
+                val geo = Pt.centreOf(prev).distTo(Pt.centreOf(c))
+                best = minOf(best, before + maxOf(height, Math.round(step * from.distTo(p) / geo).toInt()))
+            }
+            // the last straight run re-aimed from its own corner
+            val k = plan.pts.size - 2
+            if (k >= 0 && k < plan.ptsCum.size) {
+                val corner = plan.pts[k]; val cc = plan.ptsCum[k]
+                val r = ptLineRate(m, corner, p)
+                if (r != 0 && Math.abs(cc + Math.round(corner.distTo(Pt.centreOf(c)) * Geometry.UNIT * r).toInt() - plan.len) <= 2) best = minOf(best, cc + dist(corner) * r)
+            }
+            // else the route to the cell's centre, then on to the point inside it (a corner the base only squeezes past on the way in)
+            if (best == Int.MAX_VALUE && map.lineClear(Pt.centreOf(c), p)) {
+                pathMover = m
+                val rate = if (board.isDifficult(c) && !negatesDifficult(m)) 2 else 1
+                best = plan.len + Math.round(Pt.centreOf(c).distTo(p) * Geometry.UNIT * rate).toInt()
+            }
         }
     }
-    return len.takeIf { it <= allowance }
+    return best.takeIf { it <= allowance }
+}
+
+/**
+ * MOVE-14 M2: the movement spent by the end of each leg of a path through the ghosts `via` to `at` (hundredths, running totals), each leg measured from
+ * the exact point where the one before ended ([reachAt] from there, so it bends round walls and keeps 1" from enemies by itself), or null when a leg
+ * cannot be walked within what is left of `budget`. The model is set down at each ghost while its next leg is measured, then put back.
+ */
+fun GameState.pathLegs(m: ModelState, via: List<Pt>, at: Pt, budget: Int): List<Int>? {
+    val home = m.at
+    try {
+        var spent = 0; val out = ArrayList<Int>(via.size + 1)
+        for (p in via + at) {
+            val leg = reachAt(m, p, budget - spent) ?: return null
+            spent += leg; out += spent
+            m.at = p
+        }
+        return out
+    } finally { m.at = home }
+}
+
+/**
+ * MOVE-2, MOVE-14: whether a Move, Dash or Retreat put down on an exact point (a Move or Dash also through its ghosts) is legal. A Move or Dash must be
+ * open to the model and the whole path must fit its budget ([pathLegs]); the point's cell need not be reachable as a whole, since a point near the
+ * edge of the range may be in reach when its cell's centre is not. Call of the Flesh, a bound Dash (PILGRIM, Envious) and a Retreat keep their lists
+ * of cells, and take no ghosts.
+ */
+fun GameState.pointMoveLegal(m: ModelState, a: Action): Boolean {
+    val legal = legalActions()
+    return when (a) {
+        is Action.Move -> {
+            val at = a.at ?: return false
+            val lured = m.lured != null && !act.movedOrCharged
+            at.cell == a.to && (if (lured) a.via.isEmpty() && Action.Move(a.to) in legal else legal.any { it is Action.Move }) && pathLegs(m, a.via, at, moveBudgetH()) != null
+        }
+        is Action.Dash -> {
+            val at = a.at ?: return false
+            val bound = dashPrey(m).isNotEmpty()
+            at.cell == a.to && (if (bound) a.via.isEmpty() && Action.Dash(a.to) in legal else legal.any { it is Action.Dash }) && pathLegs(m, a.via, at, dashBudgetH()) != null
+        }
+        is Action.Retreat -> { val at = a.at ?: return false; at.cell == a.to && Action.Retreat(a.to) in legal && retreatPointOk(m, at) }
+        else -> false
+    }
+}
+
+/**
+ * MOVE-14 M2: walks the active model along a path through `via` to `at` (each leg the route from the end of the one before), so mines, Dangerous ground,
+ * climbs, jumps and falls happen in order; stops where a leg leaves the model short of its point (a fall, a mine) or no longer Active.
+ */
+internal fun GameState.walkPath(m: ModelState, via: List<Pt>, at: Pt, budget: Int, rng: Rng, kind: String) {
+    var left = budget
+    for (p in via + at) {
+        val leg = reachAt(m, p, left) ?: return
+        if (p.cell != m.pos) {
+            val plan = movePlanH(m, p.cell, budget = left + SPOT_MARGIN) ?: return
+            walk(m, plan.cells, rng, kind)
+        }
+        if (m.pos != p.cell || m.status != Status.ACTIVE) return
+        m.at = p
+        left -= leg
+    }
 }
 
 /** The route a Move or Retreat to `to` would take with `budget` inches (the model's move by default). */
