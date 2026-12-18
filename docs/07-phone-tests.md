@@ -29,7 +29,7 @@ Landscape unless a step says otherwise. Tactical HUD on (the default).
 
 1. **Install.** The APK installs over the old one as an update. Options > About shows "Version 0.2.N (N)", N higher than last time. The icon and title read "Trench Crusade 2D Alpha".
 2. **Quick match.** Main menu > Quick match tile > pick a format (700, 800 · 6 ☼ or 900 · 8 ☼ flex) > Roll the match. A briefing card shows scenario, table, both warbands and your edge; ↻ Reroll changes it. ▶ Start.
-3. **Deploy.** Tap a model, then a green cell: it is placed; start a drag on a green cell: a ghost base follows the finger, stays inside the zone, and the model lands there when you lift. ⚡ Deploy rest places the others. Undo takes back the last placement.
+3. **Deploy.** Tap a model, then a green cell: it is placed; start a drag on a green cell: a ghost base follows the finger, stays inside the zone, and the model lands there when you lift. ⚡ Deploy rest places the others (also as the very first tap of a match, with the 3D table on: every model is placed and the game goes on). Undo takes back the last placement.
 4. **Pick and activate.** A gold chevron hangs over each model you can activate, a thin ring in your colour or the enemy's lies under every model, and the bottom right shows both factions' badges and how many models each has left ("5 vs 4"). Tap a model: it previews and a larger ▶ marker shows over it; tap the marker (or the model again): it activates. A tap on an enemy opens its sheet. The action bar at the bottom centre shows ⓘ, ⚡ Dash, Charge or ↩ Retreat, ✦ Act, Attack and ✔ End; there is no Move button: the move cells show at once and ⚡ switches to the Dash cells and back. The bar hides while anything plays (a move, a shot, dice) and slides back in after. With an enemy in range, Charge and Shoot are there before you move (SIM-36). Panels slide in and out.
 5. **Move.** Drag the active model: a ghost base and a ruler "x of y" follow, it stops flush with walls and never within 1" of an enemy, and waits for ✔. Confirm: it walks there (in 3D the standee walks the path, never through a wall). A model can be moved onto a crate stack and a wreck top, and its figure stands on it in 3D (MOVE-7). Dragged up a wall of 2" or more, the ruler reads at least the wall's height, wherever on the top the base is put (MOVE-11).
 6. **Dash.** ⚡ then a cell: the Dash dice roll for about 3 seconds on the roll strip, the token moves when they land, and the next choices appear while it walks; a tap on the dice starts it at once. When a rule shortens or binds the Dash, the map names it (a Trench Ghost: "Dash counts as Movement 3"").
@@ -108,6 +108,12 @@ From: APP-111 (c7c643e). Layout on a small screen; check in landscape first, the
 2. Play a match from Match setup, leave it, and come back to the menu. Expect: a Rematch card above the tiles names the scenario, format and both warbands; tapping it starts the same match at once. Delete one of the two warbands in the builder and tap Rematch again: Match setup opens instead.
 3. Open Match setup and Quick match in landscape. Expect: both fit with nothing cut off (their wide layouts).
 4. Turn to portrait. Expect: the menu shows the header on top and the tiles in two columns, scrolling; the menu, Match setup and Quick match show every control with nothing cut off.
+
+### APP-121: the crash on the first ⚡ Deploy rest. **Gate: the fix of APP-121 step 4 follows what this sends.**
+From: the APP-121 commit (steps 1-3). The engine places every warband with Deploy rest without an error (1,560 test games), so the cause is most likely on the phone (the 3D table cutting every sprite sheet at once).
+1. Close the app (swipe it away), open it, Quick match > ▶ Start, then at once ⚡ Deploy rest, with the 3D table on. Note the scenario, both factions and 2D or 3D. Repeat once with the 2D table. Expect: either the game goes on, or the app closes.
+2. If the game stopped with "The game stopped on an error" instead: tap Copy details and send the text.
+3. If the app closed: open it again, Options > About > Last crash > Copy, and send the text (it names the cause). Then Clear.
 
 ### APP-13 (phase 6): Eye view and the followed shot on the lowest-end phone
 From: APP-13 phases 4-5 (2026-12-13).
