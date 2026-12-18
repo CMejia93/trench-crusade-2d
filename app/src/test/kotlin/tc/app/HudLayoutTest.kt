@@ -114,8 +114,6 @@ class HudLayoutTest {
         val bad = b.keys.flatMap { k1 -> b.keys.filter { it > k1 && b.getValue(k1).overlaps(b.getValue(it)) }.map { k1 to it } }.firstOrNull()
         if (bad != null) {
             val hit = setOf(bad.first, bad.second)
-            assertTrue("DEBUG", "hud-top" !in hit)
-            assertTrue("DEBUG", "hud-camera" !in hit)
             assertTrue("DEBUG", "hud-calc" !in hit)
             assertTrue("DEBUG", "hud-count" !in hit)
             assertTrue("DEBUG", "hud-card" !in hit)
@@ -124,6 +122,8 @@ class HudLayoutTest {
             assertTrue("DEBUG", "hud-prompt" !in hit)
             assertTrue("DEBUG", "hud-sheet" !in hit)
             assertTrue("DEBUG", "hud-note" !in hit)
+            assertTrue("DEBUG", "hud-menu" !in hit)
+            assertTrue("DEBUG", "hud-activate" !in hit)
             assertTrue("DEBUG", false)
         }
         noOverlaps(b)
