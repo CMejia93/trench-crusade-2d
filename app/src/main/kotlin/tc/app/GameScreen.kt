@@ -626,10 +626,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 }
                 // APP-48: on a narrow (portrait) screen the HUD's calculation bars start right of the camera bar, so they never run under it
                 // (APP-77: end left of it, now at the upper right)
-                val narrowHud = hudLayout && screenW < HudLayout.NARROW
-                val calcStart = if (narrowHud) HudLayout.RAIL_WIDTH else 0.dp
-                val calcEnd = if (hudLayout) HudLayout.CAMERA_WIDTH else 0.dp   // APP-87: the camera row is in the top right corner in landscape too
-                Column(Modifier.align(Alignment.TopCenter).padding(top = 4.dp, start = calcStart, end = calcEnd).hudRect("hud-calc", hudRects, density), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                // APP-133: centred on the screen (the same inset both sides: the wider of the ☰ row and the camera bar), at most CALC_MAX wide; on a
+                // narrow screen under the ☰ row and the camera bar instead
+                hudRects.layoutTick   // read: the ☰ row and the camera bar move this column when they change size
+                val calcAt = if (hudLayout) HudLayout.calcPlacement(screenW, hudRects.rects["hud-top"]?.right?.dp, hudRects.rects["hud-top"]?.bottom?.dp, hudRects.rects["hud-camera"]?.bottom?.dp)
+                    else HudLayout.CalcPlacement(0.dp, 0.dp, 4.dp)
+                Column(Modifier.align(Alignment.TopCenter).padding(top = calcAt.top, start = calcAt.start, end = calcAt.end).widthIn(max = HudLayout.CALC_MAX).hudRect("hud-calc", hudRects, density), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     armedOption?.let { o ->
                         val open = Modifier.clickable { if (o.explain.isNotEmpty()) explainItems = o.explain }
                         if (o.route != null) ChargeBar(o, moveOf, open)
@@ -964,6 +966,8 @@ private class HudRects {
     val rects = HashMap<String, tc.engine.play.ScreenRect>()
     /** Counts the changes of the message rectangles (calculation bars and toast, caption), so a shown roll strip can move off them (APP-74). */
     var messages by mutableStateOf(0)
+    /** APP-133: counts the changes of the ☰ row's and the camera bar's rectangles, which the top-centre column is placed from. */
+    var layoutTick by mutableStateOf(0)
 }
 
 private val MOVES_STRIP = setOf("hud-calc", "hud-caption", "hud-note", "hud-actionbar", "hud-card")
@@ -976,6 +980,7 @@ private fun Modifier.hudRect(tag: String, r: HudRects, density: androidx.compose
         val old = r.rects.put(tag, rect)
         // APP-88: the action bar and target card come back after the dice, where a strip may already be: they move it too
         if (old != rect && tag in MOVES_STRIP) r.messages++
+        if (old != rect && (tag == "hud-top" || tag == "hud-camera")) r.layoutTick++
     }
 }
 
