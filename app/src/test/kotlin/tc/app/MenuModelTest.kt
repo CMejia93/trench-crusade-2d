@@ -2,6 +2,7 @@ package tc.app
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import tc.engine.i18n.Lang
 import tc.engine.i18n.Tr
@@ -11,13 +12,23 @@ import tc.engine.roster.Templates
 class MenuModelTest {
     private val pick = MenuModel.Pick("Scenario I", "700", "My Pilgrims", Templates.PREFIX + "Iron Wall")
 
-    @Test fun tilesComeInOrderQuickMatchFirstAndTheSmallRowLast() = Tr.with(Lang.EN) {
+    @Test fun eightEqualTilesSkirmishThenQuickMatchFirst() = Tr.with(Lang.EN) {
         val m = MenuModel.of(0, null)
-        assertEquals(listOf("quick", "play", "builder", "sim", "calc", "guide", "library", "options"), m.tiles.map { it.screen })
-        assertEquals(listOf(MenuModel.Kind.PRIMARY), m.tiles.filter { it.kind == MenuModel.Kind.PRIMARY }.map { it.kind })
-        assertEquals(MenuModel.Kind.PRIMARY, m.tiles.first().kind)
-        assertEquals(listOf("guide", "library", "options"), m.tiles.filter { it.kind == MenuModel.Kind.SMALL }.map { it.screen })
+        assertEquals(listOf("play", "quick", "builder", "sim", "calc", "guide", "library", "options"), m.tiles.map { it.screen })
+        assertEquals("Skirmish", m.tile("play").title)
         assertEquals(Tr.t("ui.menu.quick"), m.tile("quick").title)
+        assertEquals(4, MenuModel.columns(true))
+        assertEquals(2, MenuModel.columns(false))
+    }
+
+    /** APP-122 decision 4: a tile's title fits two lines and its note two lines of the narrowest tile at 11 sp, so nothing is cut off. */
+    @Test fun tileTextsStayWithinTheBudgetInBothLanguages() {
+        for (lang in listOf(Lang.EN, Lang.ES)) Tr.with(lang) {
+            for (saved in listOf(0, 1, 12)) for (t in MenuModel.of(saved, null).tiles) {
+                assertTrue("$lang title '${t.title}'", t.title.length <= 22)
+                assertTrue("$lang note '${t.note}'", t.note.length <= 44)
+            }
+        }
     }
 
     @Test fun theBuilderTileCountsTheSavedWarbands() {

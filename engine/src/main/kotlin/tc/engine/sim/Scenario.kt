@@ -65,7 +65,7 @@ class Scenario(
     }
 
     companion object {
-        val SKIRMISH = Scenario("skirmish", "Skirmish (ducats taken)", 5, true, usesVp = false, boardFactory = { Maps.board(Maps.village) }, mapId = Maps.village.id)
+        val SKIRMISH = Scenario("skirmish", "Elimination", 5, true, usesVp = false, boardFactory = { Maps.board(Maps.village) }, mapId = Maps.village.id)
 
         val I = Scenario(
             "I", "I - Claim No Man's Land", 4, true,
