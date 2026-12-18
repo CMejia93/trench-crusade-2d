@@ -53,12 +53,12 @@ class UpdateCheckTest {
         assertNull(UpdateCheck.newer(null, 1))
     }
 
-    @Test fun theCheckRunsAtMostOnceAnHour() {
-        val hour = 60L * 60 * 1000
-        assertEquals(hour, UpdateCheck.INTERVAL_MS)
+    @Test fun theCheckRunsOnEveryReturnExceptWithinAFewSeconds() {
+        assertEquals(10_000L, UpdateCheck.INTERVAL_MS)
         assertTrue(UpdateCheck.due(0, 5_000))
-        assertTrue(!UpdateCheck.due(1_000, 1_000 + hour - 1))
-        assertTrue(UpdateCheck.due(1_000, 1_000 + hour))
+        assertTrue(!UpdateCheck.due(1_000, 1_000 + 9_999))           // a rotation right after a check
+        assertTrue(UpdateCheck.due(1_000, 1_000 + 10_000))
+        assertTrue(UpdateCheck.due(1_000, 1_000 + 60_000))           // back to the app a minute later: asks again
         assertTrue(UpdateCheck.due(10_000, 5_000))   // the clock was set back
     }
 
@@ -90,7 +90,7 @@ class UpdateCheckTest {
 
     /**
      * The 2026-12-18 report: 0.2.471 was installed and checked at night, 0.2.492 came out five hours later and no banner showed, because the
-     * check asked at most once a day. Now a check an hour or more after the last answer asks again and finds the newer release.
+     * check asked at most once a day. Now every open or return asks again and finds the newer release.
      */
     @Test fun aReleasePublishedHoursAfterTheLastCheckIsFound() {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -103,9 +103,13 @@ class UpdateCheckTest {
         Thread.sleep(300)
         assertEquals(1, asks)
         assertEquals("v0.2.99999", UpdateCheck.available?.tag)
-        // coming back to the app a minute later shows the kept answer and does not ask again
-        UpdateCheck.start(ctx, fetch = { error("not due, must not ask") }, now = { now + 60_000 })
+        // a rotation a moment later shows the kept answer and does not ask again
+        UpdateCheck.start(ctx, fetch = { error("not due, must not ask") }, now = { now + 2_000 })
         assertEquals("v0.2.99999", UpdateCheck.available?.tag)
+        // coming back to the app a minute later asks again
+        UpdateCheck.start(ctx, fetch = { asks++; reply("v0.2.99999") }, now = { now + 60_000 })
+        Thread.sleep(300)
+        assertEquals(2, asks)
     }
 
     @Test fun twoQuickStartsAskOnlyOnce() {

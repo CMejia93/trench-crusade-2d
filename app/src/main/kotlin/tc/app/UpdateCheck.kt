@@ -15,20 +15,22 @@ data class Release(val tag: String, val url: String, val code: Int) {
 }
 
 /**
- * BUILD-3c: the in-app update check. At most once an hour, when the app starts or comes back to the screen, it asks GitHub for the latest
+ * BUILD-3c: the in-app update check. Every time the app is opened or comes back to the screen, it asks GitHub for the latest
  * release of the repo; when that release is newer than the installed build, the menu shows a banner that opens its download. Nothing is
  * installed by the app, and any failure (offline, no release yet, rate limit, a changed reply) leaves no banner and no message.
  *
  * It used to ask at most once a day and only when the activity was created, so a release published a few hours after the last check (the
  * nightly release, or one run by hand) stayed hidden for up to a day, and longer while Android kept the app alive in the background
- * (fixed 2026-12-18, `docs/fixed-bugs.md`). GitHub allows 60 unauthenticated asks an hour per address, so one an hour is far inside it.
+ * (fixed 2026-12-18, `docs/fixed-bugs.md`). Christian (2026-12-18): check on every open and every return. Only a check answered in the last
+ * [INTERVAL_MS] (a few seconds: a screen rotation restarts the activity) is not repeated; GitHub allows 60 unauthenticated asks an hour per
+ * address, far more than a person opens the app.
  *
  * A release is tagged `v0.<minor>.<commit count>` and the commit count is the build's version code (BUILD-3a), so the last number of the tag is
  * compared with the installed version code. A tag that does not end in a number is ignored.
  */
 object UpdateCheck {
     const val API = "https://api.github.com/repos/CMejia93/trench-crusade-2d/releases/latest"
-    const val INTERVAL_MS = 60L * 60 * 1000
+    const val INTERVAL_MS = 10L * 1000
 
     /** The release to offer, or null; read by the menu. */
     var available by mutableStateOf<Release?>(null)
@@ -50,7 +52,7 @@ object UpdateCheck {
     /** The release when it is newer than the installed [versionCode]. */
     fun newer(release: Release?, versionCode: Int): Release? = release?.takeIf { it.code > versionCode }
 
-    /** True when an hour has passed since the last answer (a clock set back counts as due). */
+    /** True when more than a few seconds ([INTERVAL_MS]) have passed since the last answer (a clock set back counts as due). */
     fun due(lastMs: Long, nowMs: Long): Boolean = lastMs <= 0 || nowMs < lastMs || nowMs - lastMs >= INTERVAL_MS
 
     /** True while a check is on its way, so coming back to the app twice quickly never starts two. */
@@ -64,8 +66,8 @@ object UpdateCheck {
     }.getOrDefault(Int.MAX_VALUE)
 
     /**
-     * Called each time the app comes to the screen (`MainActivity.onStart`): shows what the last answer found (so the banner is there without
-     * waiting), and when an hour has passed asks GitHub on a background thread. The time of the last answer is kept only after a good answer,
+     * Called each time the app is opened or comes back to the screen (`MainActivity.onStart`): shows what the last answer found (so the banner
+     * is there without waiting), and asks GitHub on a background thread. The time of the last answer is kept only after a good answer,
      * so a failed try is repeated the next time the app comes to the screen, never more than once at a time.
      */
     fun start(ctx: Context, fetch: () -> String? = ::download, now: () -> Long = System::currentTimeMillis) {

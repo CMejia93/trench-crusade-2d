@@ -155,7 +155,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** BUILD-3c: the update check runs each time the app comes to the screen (at most once an hour), not only when the activity is created. */
+    /** BUILD-3c: the update check runs each time the app comes to the screen (every open and every return), not only when the activity is created. */
     override fun onStart() {
         super.onStart()
         UpdateCheck.start(this)
