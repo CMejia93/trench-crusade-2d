@@ -57,3 +57,22 @@ Commits: `RULES: RULES-15 Burning Inferno at a point (Court p.11, Rulebook p.24)
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-18T13:22:01+00:00 | 2026-12-18T14:06:00+00:00 | 44m | 9e1718e, 3e7b6ab | done; stale check: small drift |
+
+Started 2026-12-18T13:22:01+00:00 · Resolved 2026-12-18T14:06:00+00:00 · Elapsed 44m · Active 44m
+
+## Outcome (2026-12-18)
+**Intent.** Burning Inferno could only be cast at a visible enemy, so the app had no "◎ at a point" entry or Eye view for it and the AI never aimed it between enemies. Court p.11 makes it a Ranged Attack with BLAST, so Rulebook p.24's choice of target (an enemy model or a visible point) applies, as for every BLAST that is not a Grenade (p.38).
+
+**Applied solution.** Cloud thread (Claude Code, GitHub clone, engine built in the container; the books were not opened again: the plan's quotes were checked on 2026-12-18 by the planner).
+- Engine (9e1718e): `infernoCosts` (the cost list pulled out of `castOptions`, which uses it), `infernoPointCosts` (whether a Cast Spell ACTION is open now, asked through a probe cast that `castOptions` adds while `GameState.infernoProbe` is set, so every rule that limits `legalActions` applies), `infernoReason`, `canInfernoAt`, `infernoAction` (`Action.Cast("burning-inferno", -1, cost, "x,y")`), `infernoPoint`; `applyAction` and the session's `pointLegal` accept it through `isCastAtPoint` (Rend or Inferno). `doShootPoint` keeps the Shoot bookkeeping and calls the new `blastAtPoint` (Success Roll to Injury Rolls), which `doCast` uses for a point with the radius the Sin paid, inside the same `infernoCost` bracket; its log line is the new `log.attacks.aims_at_a_point_on` (English and Spanish). `pointContext` no longer enforces the loadout for the spell's attack. Previews: `pointArea(..., r)`, `castArea` for a point, `areaOdds` takes the point's hit chance for the Inferno; `castLabel` names the point. AI: `infernoPointCasts()` (per payable cost, free cells around enemies that catch no friend, the best 3), weighed in the existing Burning Inferno branch. Session: `pointWeapons` lists it with `maxSin` = the most payable, `previewPoint` takes the nearest payable cost to the picked Sin, `castView` gives a point cast's area the spell's weapon.
+- App (3e7b6ab): `GameScreen.kt` shows the ☠ − / + picker for any point ACTION with `maxSin > 1` and reads the Sin back from the preview's cost for the Inferno; the Rend cmd parse stays Rend-only. The Eye view and the follow-the-shot camera needed nothing new.
+- Docs: Court audit "Later findings", `docs/sim-prototype.md` (dropped the Burning Inferno clause from "Still not simulated": its scatter was already simulated too), `docs/odds-and-area-preview-v1.1.md` F3.
+- Tests: `InfernoPointTest` (new, 8 tests: legality with no enemy in sight, wall, Line of Sight, range, a base, cost, Hell Knight Pledged to Moloch, an ended Activation, Call of the Flesh, already cast; 3 Sin at a point on a Success and a Critical: AP, no IGNORE ARMOUR; a Failure scattering onto a base gives that model IGNORE ARMOUR; not a Shoot and Sin paid once; the preview; the AI's casts), a Burning Inferno case in `PointTargetSessionTest`. Quick suite (1,675) and the slow classes (179) green in the container.
+
+**Differences from the plan.** Casting allowed now is asked through the probe cast instead of a copy of `legalActions`' conditions. `CourtSpellAiTest`'s Call of the Flesh case now gives the Sorcerer 6 Sin Markers: the AI's extra candidates draw more noise from the shared seeded stream, so the Inferno it casts first rolls other dice and no longer refills the 2 Sin the lure needs through Mortal Suffering; the AI's choices are unchanged. The app compile and the emulator check of the Eye view and FX were left to CI and the phone check (no Android SDK or Google Maven in the container).
+
+**Left out.** Nothing.
+
+**Phone test.** None new: APP-54 step 8 in 07 can now use a Court Sorcerer.
+
