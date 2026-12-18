@@ -118,13 +118,11 @@ class TableRenderer(private val context: Context) {
     private class Play(val id: Int, val motion: tc.engine.sim.Motion, var startMs: Long, val ms: Int, val board: tc.engine.sim.Board)
     private var play: Play? = null
     private var playView: tc.engine.play.ViewState = tc.engine.play.ViewState.EMPTY
-    private val restTilt = HashMap<Int, Float>()
     // APP-30 A3: the tint a standee rests at (dimmed when Down or acted), so a hit flash can return to it; one pooled flash light
     private val restDim = HashMap<Int, Float>()
     private val flashed = HashSet<Int>()
     private var flashLight = 0
     private var lightOn = false
-    private val tilted = HashMap<Int, Float>()
     // APP-30: how far each standee taken Out of Action has faded, as last sent to its material
     private val faded = HashMap<Int, Float>()
 
@@ -192,8 +190,8 @@ class TableRenderer(private val context: Context) {
 
     /** Where standee [st] is drawn at [now]: on its way while it glides, else at its foot. */
     private fun footAt(st: Standee, now: Long): tc.engine.play.V3 {
-        play?.let { p -> posed(st, p)?.let { (at, pose) -> tilted[st.id] = pose.tilt; fade(st.id, pose.gone); return at } }
-        tilted.remove(st.id); fade(st.id, 0f)
+        play?.let { p -> posed(st, p)?.let { (at, pose) -> fade(st.id, pose.gone); return at } }
+        fade(st.id, 0f)
         val g = glides[st.id] ?: return st.foot
         val t = (now - g.startNs).toDouble() / GLIDE_NS
         if (t >= 1.0 || g.to != st.foot) { glides.remove(st.id); return st.foot }
@@ -317,8 +315,8 @@ class TableRenderer(private val context: Context) {
             play?.let { if (it.t() >= 1f) play = null }
             if (follow != null) tableCam?.let { applyCamera(it) }
             if (play == null) playFx = null
-            if (glides.isNotEmpty() || play != null || tilted.isNotEmpty() || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty() || sprites.values.any { it.sheet != null }) tableCam?.let { faceCamera(it) }
-            val moving = follow != null || play != null || glides.isNotEmpty() || tilted.isNotEmpty() || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty()
+            if (glides.isNotEmpty() || play != null || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty() || sprites.values.any { it.sheet != null }) tableCam?.let { faceCamera(it) }
+            val moving = follow != null || play != null || glides.isNotEmpty() || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty()
             val cutWas = cut
             updateCut(now / 1_000_000L)
             // APP-13 phase 4: in the Eye view the picture stands still while you think, so a frame is drawn only when something changed (and a few
@@ -577,7 +575,6 @@ class TableRenderer(private val context: Context) {
             shownFoot[st.id] = st.foot
         }
         shownFoot.keys.retainAll(ids); drawnFoot.keys.retainAll(ids); glides.keys.retainAll(ids); heading.keys.retainAll(ids); shownModels.keys.retainAll(ids)
-        restTilt.clear(); for (m in live) if (m.down) restTilt[m.id] = 1f
         standees = newStandees
         for ((m, st) in live.zip(standees)) {
             val key = "${m.glyph}|${m.mine}|${if (m.baseMm >= 50) 2 else if (m.baseMm >= 40) 1 else 0}"
@@ -890,12 +887,11 @@ class TableRenderer(private val context: Context) {
             val f = footAt(st, now)
             val sh = s.sheet
             val t = if (sh != null) {
-                // the art lies a Down model down itself (its down row), so no tilt; the 96-pixel frame covers FRAME_INCHES
+                // APP-144: a Down model stands upright and still (the idle's first frame); the 96-pixel frame covers FRAME_INCHES
                 animateSheet(st.id, sh, rx, rz)
                 upright(rx, rz, nx, nz, SheetSprites.FRAME_INCHES, SheetSprites.FRAME_INCHES, f.x.toFloat(), f.y.toFloat(), f.z.toFloat())
             } else {
-                val tilt = tilted[st.id] ?: restTilt[st.id] ?: 0f
-                upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), f.x.toFloat(), f.y.toFloat(), f.z.toFloat(), tilt)
+                upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), f.x.toFloat(), f.y.toFloat(), f.z.toFloat())
             }
             setTransform(s.entity, t); setTransform(s.ghost, t)
             drawnFoot[st.id] = f
@@ -1015,18 +1011,15 @@ class TableRenderer(private val context: Context) {
 
     /**
      * A column-major transform: picture x along the camera's right, y up, z towards the camera; scaled to `w` x `h` inches, then to metres.
-     * [tilt] 0 stands it up, 1 lays it back away from the camera (a Down model, APP-30), not quite flat so the picture still reads.
+     * It always stands up: a Down model is shown by its dimmed tint and a badge, never tilted (APP-144).
      */
-    private fun upright(rx: Float, rz: Float, nx: Float, nz: Float, w: Float, h: Float, x: Float, y: Float, z: Float, tilt: Float = 0f): FloatArray {
+    private fun upright(rx: Float, rz: Float, nx: Float, nz: Float, w: Float, h: Float, x: Float, y: Float, z: Float): FloatArray {
         val k = INCH.toFloat()
-        val a = tilt * DOWN_TILT
-        val c = kotlin.math.cos(a); val s = kotlin.math.sin(a)
-        val lift = if (tilt > 0f) 0.03f else 0f
         return floatArrayOf(
             rx * w * k, 0f, rz * w * k, 0f,
-            -nx * s * h * k, c * h * k, -nz * s * h * k, 0f,
-            nx * c * k, s * k, nz * c * k, 0f,
-            x * k, (y + lift) * k, z * k, 1f,
+            0f, h * k, 0f, 0f,
+            nx * k, 0f, nz * k, 0f,
+            x * k, y * k, z * k, 1f,
         )
     }
 
@@ -1175,8 +1168,6 @@ class TableRenderer(private val context: Context) {
         const val MAX_SHOTS = 24
         /** How long a standee glides to its new spot (ns). */
         const val GLIDE_NS = 300_000_000L
-        /** How far a Down model leans back (radians): 75°, so it lies on the ground but its picture still shows from a low camera. */
-        const val DOWN_TILT = (75.0 * Math.PI / 180.0).toFloat()
         const val MAX_GLOW_LIGHTS = 8
         /** APP-50: how long the see-through cut takes to open and to close (ms). */
         const val CUT_IN_MS = 200f

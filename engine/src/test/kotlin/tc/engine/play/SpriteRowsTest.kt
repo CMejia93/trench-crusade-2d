@@ -45,13 +45,12 @@ class SpriteRowsTest {
         assertTrue(SpriteRows.during(praetor, strike("MISS", "no-such-blade"), 1, ms)!!.name.startsWith("fight"))
     }
 
-    @Test fun `the target rests on a miss, recoils on a hit, falls when Down and burns when Out`() {
+    @Test fun `the target rests on a miss, recoils on a hit, recoils then stands when Down and burns when Out`() {
         assertNull(SpriteRows.during(praetor, strike("MISS"), 2, 1000))
         assertEquals("hit", SpriteRows.during(praetor, strike("NO EFFECT"), 2, 1000)?.name)
         assertEquals("hit", SpriteRows.during(praetor, strike("MINOR HIT"), 2, 1000)?.name)
         val down = SpriteRows.during(praetor, strike("DOWN"), 2, 1000)!!
-        assertEquals("down", down.name)
-        assertEquals(down.anim.frames - 1, down.frameAt(100_000f), "Down holds its last frame")
+        assertEquals("hit", down.name, "APP-144 (Christian, 2026-12-18): a Down model recoils, it never plays the down row")
         val out = SpriteRows.during(praetor, strike("OUT OF ACTION"), 2, 1000)!!
         assertEquals("death", out.name)
         assertFalse(out.reached("gone", out.startMs)); assertTrue(out.reached("gone", 100_000f))
@@ -63,12 +62,13 @@ class SpriteRowsTest {
         assertEquals("idle", SpriteRows.during(atlas("pit-locust"), Motion.Special(1, "A spell", fx = SpecialFx.CURSE), 1, 1000)?.name)
     }
 
-    @Test fun `at rest models breathe out of step, Down lies, Out is hidden`() {
+    @Test fun `at rest models breathe out of step, Down stands still on idle frame 0, Out is hidden`() {
         val a = SpriteRows.atRest(praetor, 1, Status.ACTIVE)!!; val b = SpriteRows.atRest(praetor, 2, Status.ACTIVE)!!
         assertEquals("idle", a.name)
         assertTrue((0..2000 step 50).any { a.frameAt(it.toFloat()) != b.frameAt(it.toFloat()) })
         val d = SpriteRows.atRest(praetor, 1, Status.DOWN)!!
-        assertEquals("down" to d.anim.frames - 1, d.name to d.frameAt(0f))
+        assertEquals("idle", d.name)
+        assertTrue((0..5000 step 50).all { d.frameAt(it.toFloat()) == 0 }, "APP-144: Down holds the idle's first frame at any time")
         assertNull(SpriteRows.atRest(praetor, 1, Status.OUT))
     }
 
