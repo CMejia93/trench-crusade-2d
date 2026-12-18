@@ -85,15 +85,24 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         // a new session (undo, restart) replaces the old one: show its state, not the old prompt
         snap = Snap(s.prompt, s.view, snap.n + 1); play = null; endNote = null
         s.endPauseMs = Settings.endPauseMs
-        s.listener = { p -> handler.post { snap = Snap(p, s.view, snap.n + 1) } }
+        val listener: (Prompt) -> Unit = { p -> handler.post { snap = Snap(p, s.view, snap.n + 1) } }
         // Each move or attack: show the new state and play its animation; the game thread waits for it.
-        s.fxListener = { f, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, android.os.SystemClock.uptimeMillis()); endNote = null } }
+        val fxListener: (tc.engine.play.Fx, Prompt, ViewState) -> Unit = { f, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, android.os.SystemClock.uptimeMillis()); endNote = null } }
         // APP-73: a Success Roll with no animation (a failed Dash): its dice roll while the game thread waits for them
-        s.diceListener = { v -> handler.post { snap = Snap(s.prompt, v, snap.n + 1) } }
+        val diceListener: (ViewState) -> Unit = { v -> handler.post { snap = Snap(s.prompt, v, snap.n + 1) } }
         // An Activation ended: the game thread waits endPauseMs (a tap skips it) before the next one starts.
-        s.endListener = { n, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); endNote = n } }
+        val endListener: (tc.engine.play.EndNote, Prompt, ViewState) -> Unit = { n, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); endNote = n } }
+        s.listener = listener; s.fxListener = fxListener; s.diceListener = diceListener; s.endListener = endListener
         if (s.prompt == Prompt.Starting && !s.running) s.start()
-        onDispose { s.listener = null; s.fxListener = null; s.endListener = null; s.diceListener = null }
+        // APP-121: take off only this screen's own listeners. For a moment two screens can show one session (the Quick match screen turns into
+        // the match while the next screen comes in); when the old one went, it took the new one's listeners with it, the screen never saw
+        // another prompt and every tap after the first was ignored ("Deploy rest does nothing").
+        onDispose {
+            if (s.listener === listener) s.listener = null
+            if (s.fxListener === fxListener) s.fxListener = null
+            if (s.endListener === endListener) s.endListener = null
+            if (s.diceListener === diceListener) s.diceListener = null
+        }
     }
     // APP-89: the end of an Activation stays at the bottom until the next action plays, your next Activation starts, or a tap
     LaunchedEffect(snap.prompt is Prompt.PickAction) { if (snap.prompt is Prompt.PickAction) endNote = null }
