@@ -59,15 +59,15 @@ From: the APP-39 L1 commit.
 2. Repeat in 3D and send those numbers too.
 
 ### APP-54: the tactical HUD on the phone (also APP-28 H3-H5). **Gate: APP-28 H7 deletes the Classic layout only after this passes.**
-From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3). Landscape first, then portrait.
-1. With many models, pick a unit. Expect: the roster rail grows up from the bottom right while you pick a model, never touches the camera buttons at the top right, and scrolls when it is full.
-2. Activate a model and arm an attack so the target card shows. Expect: the rail is gone while the card shows; the action bar at the bottom left does not meet either.
-3. Open the drawer (☰). Expect: in landscape the camera buttons stay at the upper right; in portrait they sit just under the drawer; the view still turns and zooms.
-4. In portrait, arm an attack so the odds bars show at the top. Expect: they end left of the camera buttons and do not run under them or the ☰ row.
+From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3), APP-80 to APP-91 (a44d98f ... 45e41ea). Landscape first, then portrait.
+1. With many models, pick a unit. Expect: a gold chevron over each model you can activate; a tap on one shows a larger ▶ marker over it, and a tap on the ▶ activates it. The force counter at the bottom right ("5 vs 4") never touches the camera buttons at the top right.
+2. Activate a model and arm an attack so the target card shows. Expect: in landscape the action bar at the bottom ends left of the force counter; in portrait the counter sits above the bar. The target card meets neither.
+3. Open the Menu (☰, top left), then Game panel. Expect: both slide in from the left; in landscape the camera buttons stay in the top right corner, in portrait they sit under the Menu row; the view still turns and zooms.
+4. In portrait, arm an attack so the odds bars show at the top. Expect: they end left of the camera buttons and do not run under them or the Menu row.
 5. Shoot when both models are in the lower part of the screen, then in the upper part. Expect: the roll strip moves to the top in the first case and stays at the bottom in the second; it never covers the shooter or the target.
-6. Watch the camera follow a shot in 3D and in 2D. Expect: shooter and target end up in the clear middle of the map, not under the camera buttons, the odds bars, the action bar or the rail.
-7. Long-press a model in landscape and in portrait. Expect: the sheet opens left of the rail in landscape and as a bottom sheet in portrait; the dice history (🎲) covers the right half in landscape and the whole screen in portrait.
-8. In 3D, aim a point ACTION and tap 👁. Expect: the upper left shows only ⤢ and, under it, a small map with your model and the way it looks.
+6. Watch the camera follow a shot in 3D and in 2D. Expect: shooter and target end up in the clear middle of the map, not under the camera buttons, the odds bars, the action bar or the force counter.
+7. Long-press a model in landscape and in portrait. Expect: in landscape the sheet slides in from the right, about a third of the screen wide, under the camera buttons and above the action bar and the force counter, never reaching the top or bottom edge; in portrait it is a bottom sheet. The dice history (🎲) covers the right half in landscape and the whole screen in portrait.
+8. In 3D, aim a point ACTION and tap 👁. Expect: the camera buttons at the top right shrink to ⤢ alone, and at the upper left, under the Menu row (which stays), a small map shows your model and the way it looks.
 9. Options > "Full-screen map (tactical HUD)" off. Expect: the Classic layout still works with its own buttons (this is the fallback H7 removes).
 10. Deploy by hand, then get asked a choice in the middle of a roll. Expect: a sheet along the bottom with the choices, not the drawer; ▾ folds it to "Your choice ▴", and the map above it can still be tapped.
 11. Do step 10 in portrait, then activate a model and arm an attack. Expect: every button can be reached and read; the action bar wraps onto a second line instead of running off the screen.
