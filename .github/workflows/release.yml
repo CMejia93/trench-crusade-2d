@@ -1,13 +1,15 @@
-# BUILD-20: publishes the APK as a GitHub Release every night (08:17 UTC) when code has changed since the last release and its "CI" run passed, and on
+# BUILD-20: publishes the APK as a GitHub Release every night at 05:00 Lima time (10:00 UTC; Lima is UTC-5 all year) when code has changed since the last release and its "CI" run passed, and on
 # demand (Actions > Release > Run workflow). The app's update check (BUILD-3c) reads the
 # latest release and shows a banner when its tag, v0.<minor>.<commit count>, is newer than the installed build. The APK is signed with the same
 # stable key as the CI APKs (secrets TC_KEYSTORE_*), so it installs over them. Every release is public.
 # This workflow builds the APK but does not run the tests again: it publishes only a commit whose "CI" run succeeded.
+# The nightly "Slow tests" (slow-tests.yml) start an hour earlier, at 04:00 Lima. GitHub can start scheduled runs late, so before deciding the release waits
+# (up to 50 minutes) for a "Slow tests" run on main that is still queued or running, and holds the release when the newest finished one failed on the same code.
 name: Release
 
 on:
   schedule:
-    - cron: '17 8 * * *'
+    - cron: '0 10 * * *'   # 05:00 Lima (Christian, 2026-12-18)
   workflow_dispatch:
     inputs:
       notes:
@@ -17,11 +19,12 @@ on:
 
 permissions:
   contents: write
+  actions: read   # the gate reads the CI and Slow tests runs
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90   # up to 50 minutes of waiting for Slow tests, then the build
     steps:
       - uses: actions/checkout@v5
         with:
@@ -44,6 +47,19 @@ jobs:
           code_sha=$(git log -1 --format=%H -- . ':!docs' ':!*.md')
           ok=$(gh run list -w CI -c "$code_sha" -s success -L 1 --json databaseId --jq length)
           if [ "$ok" != "1" ]; then echo "::warning::CI has not passed on ${code_sha::7}: no release tonight"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # wait for tonight's "Slow tests" if it is still queued or running (scheduled runs can start late), then hold the release if the newest
+          # finished one failed on the code being released (a run on a later docs-only commit counts: same code)
+          for i in $(seq 1 50); do
+            busy=$(gh api "repos/${{ github.repository }}/actions/workflows/slow-tests.yml/runs?branch=main&per_page=5" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+            [ "$busy" = "0" ] && break
+            echo "Slow tests still running, waiting (${i}/50 min)"; sleep 60
+          done
+          read -r slow_sha slow_result < <(gh api "repos/${{ github.repository }}/actions/workflows/slow-tests.yml/runs?branch=main&status=completed&per_page=20" \
+            --jq '[.workflow_runs[] | select(.conclusion != "cancelled")][0] | "\(.head_sha // "") \(.conclusion // "")"')
+          echo "newest finished Slow tests: ${slow_sha::7} ${slow_result}"
+          if [ "$slow_result" = "failure" ] && git cat-file -e "${slow_sha}^{commit}" 2>/dev/null && [ -z "$(git diff --name-only "$slow_sha" HEAD -- . ':!docs' ':!*.md')" ]; then
+            echo "::warning::Slow tests failed on this code (${slow_sha::7}): no release tonight"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           echo "go=true" >> "$GITHUB_OUTPUT"
       - if: steps.gate.outputs.go == 'true'
         uses: actions/setup-java@v5
