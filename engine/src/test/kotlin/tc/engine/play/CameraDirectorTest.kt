@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 /** APP-32: one set of framing rules for both views; the numbers are the 2D map's (Board.kt before APP-32), and the 3D camera fits the box. */
 class CameraDirectorTest {
     private fun mv(id: Int, x: Int, y: Int) = ModelView(id, 'A', "m$id", id < 10, Pos(x, y), Status.ACTIVE, 0, 6, false, 10, atX = x + 0.5f, atY = y + 0.5f)
-    private val view = ViewState(1, 4, "I", listOf(mv(1, 4, 5), mv(11, 12, 9)), 0, 0, false, emptyList(), emptyList(), 1)
+    private val view = ViewState(1, 4, "I", listOf(mv(1, 4, 5), mv(11, 12, 9)), 0, 0, emptyList(), emptyList(), 1)
     private fun fx(m: Motion) = Fx(1, m, 1000, false, "")
 
     @Test fun aMoveFramesStartAndEndCentredOnTheEnd() {

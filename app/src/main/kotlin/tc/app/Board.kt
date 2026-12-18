@@ -1075,12 +1075,10 @@ internal fun ScenarioPill(v: ViewState, modifier: Modifier) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Pill(if (v.turn == 0) "⛺" else "⏳ ${v.turn}/${v.maxTurns}", P.brass)
-        if (v.usesVp) {
-            Text(Tr.t("ui.map.vp"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Pill("${v.vpMine}", P.blue, filled = true)
-            Text(":", color = P.ash)
-            Pill("${v.vpTheirs}", P.crimson, filled = true)
-        }
+        Text(Tr.t("ui.map.vp"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Pill("${v.vpMine}", P.blue, filled = true)
+        Text(":", color = P.ash)
+        Pill("${v.vpTheirs}", P.crimson, filled = true)
     }
 }
 

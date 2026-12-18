@@ -39,6 +39,11 @@ object PlayCli {
         val human = TerminalPlayer(humanSide, input, out)
         val players = Array<Player>(2) { if (it == humanSide) human else HeuristicAi(aiStyle) }
         out.println("${scenario.name}. Seed $seed. You are on the ${if (humanSide == 0) "left" else "right"} edge (digits); the AI plays letters.")
+        // SCENARIOS-4: the Glorious Deeds of the scenario, how to complete each and its VP
+        val deedRows = ScenarioBrief.deeds(scenario, ScenarioBrief.warbandDeeds(state, humanSide))
+        ScenarioBrief.noDeedsLine(scenario)?.let { out.println(it) }
+        if (deedRows.isNotEmpty()) out.println("Glorious Deeds:")
+        for (r in deedRows) out.println("  ${r.name} (${if (r.scored) "${r.vp} VP" else "not in this app"}, ${r.source}): ${r.how}")
         out.println("Type help at any prompt.")
         try {
             val placed = Deployment.run(state, rng, if (manualDeploy) humanSide else null) { human.pickDeployment(state, it) }
@@ -53,8 +58,9 @@ object PlayCli {
         out.print(Render.roster(state, humanSide))
         val me = humanSide; val them = 1 - humanSide
         out.println(when (state.winner) { me -> "You win!"; them -> "The AI wins."; else -> "Draw." } + " (${state.endReason})")
-        if (scenario.usesVp) out.println("Victory points: you ${state.vp[me]}, AI ${state.vp[them]}")
-        for (s in listOf(me, them)) if (state.deeds[s].isNotEmpty()) out.println("${if (s == me) "Your" else "AI"} deeds: ${state.deeds[s].keys.joinToString()}")
+        out.println("Victory points: you ${state.vp[me]}, AI ${state.vp[them]}")
+        fun vpOf(d: String) = scenario.deedVp[d] ?: ScenarioBrief.warbandDeedVp[d] ?: 0
+        for (s in listOf(me, them)) if (state.deeds[s].isNotEmpty()) out.println("${if (s == me) "Your" else "AI"} deeds: ${state.deeds[s].keys.joinToString { "$it +${vpOf(it)} VP" }}")
         return state
     }
 }

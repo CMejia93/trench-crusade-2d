@@ -737,7 +737,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val canUndo = s.canUndo
                 MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) }
                 // APP-52: the 🎲 turn chip opens the roll history (a second tap closes it)
-                Text("\uD83C\uDFB2 T${view.turn}/${view.maxTurns}" + (if (view.usesVp) "  ·  ${Tr.t("ui.map.vp")} ${view.vpMine}–${view.vpTheirs}" else ""), color = if (historyOpen) P.brass else P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                Text("\uD83C\uDFB2 T${view.turn}/${view.maxTurns}" + "  ·  ${Tr.t("ui.map.vp")} ${view.vpMine}–${view.vpTheirs}", color = if (historyOpen) P.brass else P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f))
                         .clickable { historyModel = null; historyOpen = !historyOpen }.padding(horizontal = 8.dp, vertical = 5.dp))
                 if (!drawer && !promptOpen && prompt.inSheet() && !acting) Text(Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,

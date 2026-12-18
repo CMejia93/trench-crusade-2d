@@ -21,7 +21,7 @@ class FocusSetTest {
     private val open = Board(20, 20, List(400) { Terrain.OPEN })
     private fun mv(id: Int, x: Int, y: Int, baseMm: Int = 25) =
         ModelView(id, 'A', "m$id", id < 10, Pos(x, y), Status.ACTIVE, 0, 6, false, 10, baseMm = baseMm, atX = x + 0.5f, atY = y + 0.5f)
-    private val view = ViewState(1, 4, "I", listOf(mv(1, 10, 10), mv(2, 4, 12, baseMm = 50), mv(11, 10, 2)), 0, 0, false, emptyList(), emptyList(), 1)
+    private val view = ViewState(1, 4, "I", listOf(mv(1, 10, 10), mv(2, 4, 12, baseMm = 50), mv(11, 10, 2)), 0, 0, emptyList(), emptyList(), 1)
     private fun fx(m: Motion) = Fx(1, m, 1000, false, "")
 
     @Test fun `an attack keeps its attacker and its target`() {
