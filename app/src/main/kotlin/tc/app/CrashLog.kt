@@ -28,7 +28,7 @@ object CrashLog {
 
     /** The text kept for one crash: when, which version, which thread, then the stack trace. */
     fun report(time: java.util.Date, version: String, thread: String, stack: String): String =
-        "Time: " + java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", java.util.Locale.US).format(time) + "\n" +
+        "Time: " + java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", java.util.Locale.US).format(time) + "\n" +
             "Version: $version\nThread: $thread\n\n" + stack.trimEnd() + "\n"
 
     fun save(ctx: Context, thread: String, stack: String) {
