@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-121, BUILDER-24, SIM-37, RULES-15, MOVE-14, SCENARIOS-4, BUILD-26, TEST-12, DOCS-11.
+Next free: APP-122, BUILDER-24, SIM-37, RULES-15, MOVE-14, SCENARIOS-4, BUILD-26, TEST-12, DOCS-11.
 
 ## Findings
 - **BUILD-25** [CODE] (BUILD-19 Outcome, 2026-12-18): the floor of a data pick in `quicktest.py` is the classes that walk a whole data file in the test map: 63 for `models.json`, 40 for `weapons.json`, 35 for `rules.json` (the Builder, roster, template and text tests, through `data.models.values` and the like), about 4.5 min of class time for any weapon or rule change. Walks that only need one faction's entries (a per-faction index in `GameData`, recorded per entry) would cut that; worth it only if data edits stay common.
