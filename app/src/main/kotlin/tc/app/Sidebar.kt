@@ -25,6 +25,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -83,65 +84,80 @@ private fun DiceRow(st: DiceStep) {
     }
 }
 
+/**
+ * APP-133: the frame of the top-centre bars: a rounded box at most [HudLayout.CALC_MAX] wide that is only as wide as its widest line, so the
+ * lines inside can fill it and spread their cells evenly.
+ */
+@Composable
+private fun CalcBarFrame(border: androidx.compose.ui.graphics.Color, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(4.dp)
+    Column(
+        modifier.widthIn(max = HudLayout.CALC_MAX).width(IntrinsicSize.Max).clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, border, shape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp), content = content,
+    )
+}
+
+/** APP-133: one chance or figure of a bar: a small label over a larger value (9 sp over 14 sp). */
+@Composable
+private fun CalcCell(label: String, value: String, color: androidx.compose.ui.graphics.Color) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, color = P.muted, fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(value, color = color, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
 /** The charge being aimed: distance needed against the Movement, the extra the dice must supply, and the chance of getting it. */
 @Composable
 internal fun ChargeBar(o: Option, move: Int, modifier: Modifier = Modifier) {
     val need = o.need ?: return
     val extra = maxOf(0, need - move)
-    val shape = RoundedCornerShape(4.dp)
-    Row(
-        modifier.clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, P.amber, shape).padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("ƒ", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Text("🏃 $need\"", color = P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Text("👣 $move\"", color = P.gold, fontSize = 10.sp)
-        if (extra > 0) Text("+🎲 ≥$extra", color = P.crimson, fontSize = 10.sp, fontWeight = FontWeight.Bold) else Text(Tr.t("ui.game.noRoll"), color = P.moss, fontSize = 10.sp)
-        o.chance?.let { Text(pct(it), color = if (it >= 0.5) P.moss else P.amber, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
-        if (o.diving) Text(Tr.t("ui.game.risky"), color = P.amber, fontSize = 10.sp)
+    CalcBarFrame(P.amber, modifier) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ƒ", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            if (extra > 0) Text("+🎲 ≥$extra", color = P.crimson, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            else Text(Tr.t("ui.game.noRoll"), color = P.moss, fontSize = 10.sp, maxLines = 1)
+            if (o.diving) Text(Tr.t("ui.game.risky"), color = P.amber, fontSize = 10.sp, maxLines = 1)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            CalcCell("🏃", "$need\"", P.bone)
+            CalcCell("👣", "$move\"", P.gold)
+            o.chance?.let { CalcCell("🎲", pct(it), if (it >= 0.5) P.moss else P.amber) }
+        }
     }
 }
 
-/** The success tests an ACTION asks for (risky dash, climb, wire, aim...) with their chances, shown along the top of the map. */
+/** The success tests an ACTION asks for (risky dash, climb, wire, aim...) with their chances, shown along the top of the map (two lines, APP-133). */
 @Composable
 internal fun TestsBar(tests: List<tc.engine.play.TestView>, modifier: Modifier = Modifier) {
     if (tests.isEmpty()) return
-    val shape = RoundedCornerShape(4.dp)
-    Row(
-        modifier.clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, P.amber, shape).padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text("ƒ", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        tests.forEach { tv ->
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("🎲 " + tv.label.lowercase().replaceFirstChar { it.uppercase() }, color = P.ash, fontSize = 10.sp, maxLines = 1)
-                Text(pct(tv.chance), color = if (tv.chance >= 0.7) P.moss else if (tv.chance >= 0.4) P.amber else P.crimson, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    CalcBarFrame(P.amber, modifier) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            tests.forEach { tv ->
+                CalcCell("🎲 " + tv.label.lowercase().replaceFirstChar { it.uppercase() }, pct(tv.chance), if (tv.chance >= 0.7) P.moss else if (tv.chance >= 0.4) P.amber else P.crimson)
             }
         }
     }
 }
 
-/** Compact odds of the attack being aimed, shown along the top of the map. */
+/** Compact odds of the attack being aimed, shown at the top centre of the map: line 1 the target, weapon and range, line 2 the chances (APP-133). */
 @Composable
 internal fun OddsBar(o: Option, view: ViewState, modifier: Modifier = Modifier) {
     val t = o.targetId?.let { view.model(it) }
-    val shape = RoundedCornerShape(4.dp)
-    Row(
-        modifier.clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, P.gold, shape).padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("ƒ", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        if (t != null) TokenBadge(t.glyph.toString(), t.mine, 16.dp)
-        Text(listOfNotNull(o.weapon, o.range?.let { "$it\"" }).joinToString(" "), color = P.ash, fontSize = 10.sp, maxLines = 1)
+    CalcBarFrame(P.gold, modifier) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("ƒ", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            if (t != null) TokenBadge(t.glyph.toString(), t.mine, 16.dp)
+            Text(listOfNotNull(o.weapon, o.range?.let { "$it\"" }).joinToString(" "), color = P.ash, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (o.targetTough) Text("✚", color = P.amber, fontSize = 11.sp)
+        }
         o.stats?.let { st ->
-            listOf(Tr.t("ui.odds.hit") to st.hit, Tr.t("ui.odds.wound") to st.wound, Tr.t("ui.odds.down") to st.down, Tr.t("ui.odds.out") to st.out).forEach { (l, v) ->
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
-                    Text(l, color = P.muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                    Text(pct(v), color = P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                listOf(Tr.t("ui.odds.hit") to st.hit, Tr.t("ui.odds.wound") to st.wound, Tr.t("ui.odds.down") to st.down, Tr.t("ui.odds.out") to st.out).forEach { (l, v) ->
+                    CalcCell(l, pct(v), P.bone)
                 }
             }
         }
-        if (o.targetTough) Text("✚", color = P.amber, fontSize = 11.sp)
     }
 }
 
@@ -151,7 +167,7 @@ internal fun AreaBar(a: tc.engine.play.AreaView, view: ViewState, modifier: Modi
     val shape = RoundedCornerShape(4.dp)
     val friends = a.rows.count { it.mine }
     Column(
-        modifier.widthIn(max = 340.dp).clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, if (friends > 0) P.crimson else P.amber, shape).padding(horizontal = 8.dp, vertical = 3.dp),
+        modifier.widthIn(max = HudLayout.CALC_MAX).clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, if (friends > 0) P.crimson else P.amber, shape).padding(horizontal = 8.dp, vertical = 3.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text("◎ ${a.label} · " + Tr.n("ui.game.affected", a.rows.size) + (if (friends > 0) " · " + Tr.n("ui.game.yours", friends) else "") + (if (a.scatter) " · " + Tr.t("ui.game.missScatters") else ""),
