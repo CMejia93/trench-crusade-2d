@@ -94,7 +94,7 @@ The prototype scenario "Skirmish (ducats taken)" is shown as **Elimination** / *
 ### APP-122
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 (cloud, Sonnet) | 2026-12-18T12:00:22+00:00 | 2026-12-18T12:30:00+00:00 | 30m | see PR | part: code written; no Android SDK or Gradle plugin access in the cloud, so app compile and app tests are left to CI; stale check: small drift |
+| 1 (cloud, Sonnet) | 2026-12-18T12:00:22+00:00 | 2026-12-18T12:40:00+00:00 | 40m | PR 13 | done (Sonnet); stale check: small drift; the cloud has no Android SDK and cannot fetch the Android plugin, so the app compile and app tests ran only in CI (one compile fix pushed after the first CI run: `4 * 104.dp` to `104.dp * 4`; run 50291228825) |
 
 ### APP-123
 | Session | Start | End | Duration | Commits | Result |
@@ -107,3 +107,16 @@ The prototype scenario "Skirmish (ducats taken)" is shown as **Elimination** / *
 ### APP-125
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+Started 2026-12-18T12:00:22+00:00 · Resolved 2026-12-18T12:40:00+00:00 (APP-122) · Elapsed 40m · Active 40m
+
+## Outcome (2026-12-18) APP-122
+**Intent.** Christian's phone check APP-111 failed: the menu tiles were uneven and their text cut off. The main menu becomes one even grid of equal tiles that fills the screen with no scrolling, Skirmish and Quick match first.
+
+**Applied solution.** `Fit.kt` (new): `FitText` (14 sp down to 11 sp, up to two lines, never "…") and `fitsWithoutScroll(w, h)`. `Menu.kt`: one `Tile` type (the `Kind` enum is gone), order Skirmish, Quick match, Warband builder, Warband vs warband, Odds calculator, Quickstart rules, Library, Options, each with a note; `MenuModel.columns(wide)`; wide = header 26% plus Rematch card and a 4 x 2 grid, narrow = compact header, Rematch card (64 dp) and a 2 x 4 grid; both fill the height by weight and fall back to a page scroll below `fitsWithoutScroll`. Catalog: `ui.setup.title` Skirmish / Escaramuza, three new tile notes, shorter notes and a shorter Spanish Odds calculator title ("Calculadora de azar") to meet the 22 / 44 character budget. Tests: `MenuModelTest` (order, text budget in both languages), `MenuFitTest` (four sizes: no scroll, every tile inside the screen, grid within 16 dp of the bottom) and the shared helpers `assertNoScroll` / `assertAllInside` in `FitAssert.kt`. 07: APP-111 replaced by APP-122.
+
+**Differences from the plan.** Decision 5: the old "Skirmish (ducats taken)" scenario is shown as **Elimination / Eliminación** (Christian's request of 2026-12-18), not "Prototype"; `Scenario.SKIRMISH` name and `names.es.json` `skirmish`, id unchanged (the planner's SCENARIOS-4 may touch it further). `ui.menu.backToSetup` is "Skirmish" / "Escaramuza". Nothing could be measured on a device or emulator; CI ran the app tests (green).
+
+**Left out.** A title made of one very long word could break mid-word in a narrow tile without `FitText` noticing (it only shrinks on visual overflow); no tile title is that long today.
+
+**Phone test.** 07 APP-122.
