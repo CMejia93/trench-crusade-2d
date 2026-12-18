@@ -22,8 +22,8 @@ class SpriteAtlasTest {
     /** Width and height from the PNG's IHDR chunk. */
     private fun pngSize(f: File): Pair<Int, Int> = RandomAccessFile(f, "r").use { r -> r.seek(16); r.readInt() to r.readInt() }
 
-    @Test fun `the 17 Court, 10 New Antioch, 6 Mercenary, 17 Sultanate, 9 Heretic Legions, 7 Naval Raiders, 8 Trench Pilgrims and 5 Procession sheets parse and fit their images`() {
-        assertEquals(mapOf("court" to 17, "new-antioch" to 10, "mercenaries" to 6, "sultanate" to 17, "heretic-legions" to 9, "naval-raiders" to 7, "trench-pilgrims" to 8, "procession" to 5), files.groupingBy { it.parentFile.name }.eachCount())
+    @Test fun `the 17 Court, 10 New Antioch, 6 Mercenary, 17 Sultanate, 9 Heretic Legions, 7 Naval Raiders, 8 Trench Pilgrims, 5 Procession and 9 Black Grail sheets parse and fit their images`() {
+        assertEquals(mapOf("court" to 17, "new-antioch" to 10, "mercenaries" to 6, "sultanate" to 17, "heretic-legions" to 9, "naval-raiders" to 7, "trench-pilgrims" to 8, "procession" to 5, "black-grail" to 9), files.groupingBy { it.parentFile.name }.eachCount())
         assertEquals(files.size, atlases.size, "no two sheets share a name")
         for ((name, a) in atlases) {
             val png = File(files.first { it.nameWithoutExtension == name }.parentFile, a.image)
@@ -166,6 +166,26 @@ class SpriteAtlasTest {
             }
             for (w in m.weapons) assertTrue(w in atlases.getValue(sheet).attacks, "$id ($sheet) has no row for $w")
         }
+    }
+
+    @Test fun `every Black Grail entry finds a sheet, the natural attacks fall back to a bare row`() {
+        val grail = data.models.values.filter { it.faction == "Black Grail" }.map { it.id }
+        assertEquals(10, grail.size, "models: $grail")
+        for (id in grail) {
+            val sheet = SpriteRows.sheetFor(id, 0, atlases.keys) ?: fail("no sheet for $id")
+            val m = data.models.getValue(id)
+            if ("MERCENARY" in m.keywords) continue // the Sin Eater draws the Court's sheet
+            assertEquals("black-grail", files.first { it.nameWithoutExtension == sheet }.parentFile.name, "$id draws $sheet")
+            assertTrue(atlases.getValue(sheet).animations.keys.any { it.startsWith("fight") } || m.weapons.any { it in atlases.getValue(sheet).attacks }, "$id has no attack row")
+            for (w in m.weapons) {
+                val e = data.weapons[w]
+                if (e != null && ("ABILITY-ATTACK" in e.tags || "INNATE" in e.tags)) continue // teeth, claws, Trample, the Amalgam's arsenal: no item to draw
+                assertTrue(w in atlases.getValue(sheet).attacks, "$id ($sheet) has no row for $w")
+            }
+        }
+        val amalgam = atlases.getValue("amalgam").animations.keys
+        assertTrue(amalgam.any { it.startsWith("fight") } && amalgam.any { it.startsWith("shoot") }, "the Amalgam has a melee and a ranged row")
+        for (w in listOf("beelzebubs-axe", "plague-blade", "viscera-cannon", "infested-rifle", "putrid-shotgun", "corruption-belcher", "parasite-grenades")) assertTrue(atlases.getValue("executor").attacks.containsKey(w) || atlases.getValue("plague-knight").attacks.containsKey(w) || atlases.getValue("corpse-guard").attacks.containsKey(w), w)
     }
 
     @Test fun `every Court model finds a sheet, variations by look`() {
