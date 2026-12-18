@@ -446,6 +446,7 @@
  "kit.with_a_shield_weapons_are": "with a Shield, {v} weapons are limited to one 1-Handed weapon (or a 2-Handed one if both have Shield Combo), {v2} hands",
  "log.attacks.a_d_is_set_aside": "{rule}: a D6 is set aside (+{v} DICE on the next Morale Check)",
  "log.attacks.a_fire_attack_makes_gain": "{rule}: a FIRE attack makes {a} gain a Sin Marker ({sin})",
+ "log.attacks.aims_at_a_point_on": "{m} aims {weapon} at a point on the battlefield, {atX},{atY} ({v}\"{v2})",
  "log.attacks.as_the_tyrant_made_us": "As the Tyrant Made Us: {t}'s player adds IGNORE ARMOUR; a Minor Hit will count as No Effect",
  "log.attacks.as_the_tyrant_made_us_2": "As the Tyrant Made Us: {a} gains a Sin Marker ({sin})",
  "log.attacks.attacks_a_down_model_and": "{rule}: {a} attacks a Down model and gains a Sin Marker ({sin})",

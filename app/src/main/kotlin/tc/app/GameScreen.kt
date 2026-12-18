@@ -240,8 +240,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val pa = pointAim ?: return
         pointAt = at; pointSin = sin
         pointPv = at?.let { runCatching { s.previewPoint(pa.id, it, sin) }.getOrNull() }
-        // Rend the World: the dice can be no more than the models the line touches (the preview settles the number)
-        (pointPv?.action as? Action.Cast)?.cmd?.substringAfter(':')?.toIntOrNull()?.let { pointSin = it }
+        // Rend the World: the dice can be no more than the models the line touches (the preview settles the number);
+        // Burning Inferno (RULES-15): the Sin Markers paid, 1 to 3, the nearest the warband can pay (the preview settles that too)
+        val cast = pointPv?.action as? Action.Cast
+        if (pa.rend) cast?.cmd?.substringAfter(':')?.toIntOrNull()?.let { pointSin = it }
+        else if (cast != null && cast.cost > 0) pointSin = cast.cost
     }
 
     val cam = remember { CameraCtl() }
@@ -684,7 +687,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                             }
                             Text(line, color = if (pv != null && !pv.legal) P.crimson else P.ash, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
                         }
-                        if (aim.rend && aim.maxSin > 1) {
+                        // the Sin Markers to remove (Rend the World) or to pay (Burning Inferno, RULES-15: 1 to 3, the blast's inches)
+                        if (aim.maxSin > 1) {
                             IconBtn("−", { aimPoint(at, (pointSin - 1).coerceAtLeast(1)) }, enabled = at != null && pointSin > 1, size = 32)
                             Text("☠$pointSin", color = P.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             IconBtn("+", { aimPoint(at, (pointSin + 1).coerceAtMost(aim.maxSin)) }, enabled = at != null && pointSin < aim.maxSin, size = 32)

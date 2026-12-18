@@ -343,7 +343,9 @@ class HeuristicAi(val p: Personality) : Player {
         }
         // Shots at a point (a BLAST weapon that is not a Grenade, Rulebook p.24) are not in `legal`: weigh the few worth taking.
         val pointShots = if (g.rangedWeapons(m).any { g.pointBlast(it) }) g.pointShots() else emptyList()
-        for (a in legal + pointShots) {
+        // RULES-15: Burning Inferno may be cast at a point too (Court p.11, Rulebook p.24), valued below like a cast at a model
+        val infernoPoints = if (g.infernoCosts(m).isNotEmpty()) g.infernoPointCasts() else emptyList()
+        for (a in legal + pointShots + infernoPoints) {
             val s = when (a) {
                 is Action.End, is Action.Retreat -> continue
                 is Action.Cast -> {

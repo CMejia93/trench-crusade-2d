@@ -47,6 +47,7 @@ fun GameState.castLabel(c: Action.Cast): String {
             }
         }
         "uncaring-gluttony" -> Tr.t("card.specials.loses", "spell" to spell, "v" to t!!.def.name, "v2" to data.rule(c.cmd).name)
+        "burning-inferno" -> spell + (infernoPoint(c)?.let { " " + Tr.t("card.specials.at", "itX" to it.x, "itY" to it.y) } ?: if (t != null) " " + Tr.t("card.specials.on", "v" to t.def.name) else "")
         "left-hand-path" -> Tr.t("card.specials.to", "spell" to spell, "cmd" to c.cmd)
         "raining-blood" -> Tr.t("card.specials.blood_marker_on_each_of", "spell" to spell, "cost" to c.cost)
         "necrotic-gaze" -> Tr.t("card.specials.text", "v" to t!!.def.name, "rule" to Names.rule("Necrotic Gaze"))
@@ -183,6 +184,61 @@ fun GameState.rendAction(m: ModelState, at: Pos, n: Int): Action.Cast {
     val e = baseAt(Pt.centreOf(at)) { it.alive && it.side != m.side }
     return Action.Cast("rend-the-world", e?.id ?: -1, 0, "${at.x},${at.y}:$n")
 }
+
+/** The cmd of the probe casts [infernoPointCosts] reads from [legalActions]; never applied. */
+internal const val INFERNO_PROBE = "probe"
+
+/**
+ * RULES-15: the Sin Markers `m` may pay for Burning Inferno now (Court p.11: 1 to 3; p.31 for a Hell Knight Pledged to Moloch): the spell known and not
+ * cast yet this Activation, a Ranged Attack it can make, and the cost payable (after Infanticide it is free, paid at its maximum). Empty when it cannot.
+ */
+fun GameState.infernoCosts(m: ModelState): List<Int> {
+    val knows = "burning-inferno" in m.def.abilities || "burning-inferno" in act.borrowed || "craven-vassalage-moloch" in m.def.abilities
+    if (!knows || m.def.ranged == null || !spellAvailable(m, "burning-inferno")) return emptyList()
+    val costs = castCosts.getValue("burning-inferno")
+    return if (act.freeSpell) listOf(costs.max()) else costs.filter { it <= spellBlood(m.side) }
+}
+
+/**
+ * RULES-15: the costs the active model `m` may pay to cast Burning Inferno at a point now: [infernoCosts], when [legalActions] would let it take a Cast
+ * Spell ACTION at all (an ended Activation, a forced move or Charge, Slothful's cap and every other rule that limits the ACTIONS apply). No enemy needs
+ * to be in sight. Asked through a probe cast that castOptions adds while [GameState.infernoProbe] is set.
+ */
+fun GameState.infernoPointCosts(m: ModelState): List<Int> {
+    if (m.id != active?.id || infernoCosts(m).isEmpty()) return emptyList()
+    infernoProbe = true
+    try {
+        return legalActions().filterIsInstance<Action.Cast>().filter { it.spell == "burning-inferno" && it.cmd == INFERNO_PROBE }.map { it.cost }.distinct().sorted()
+    } finally { infernoProbe = false }
+}
+
+/**
+ * RULES-15: why Burning Inferno cannot be aimed at the point `at` (null when it can). Court p.11: "a Ranged Attack with a Range of 36""; BLAST X"
+ * (Rulebook p.24): "The target can either be an enemy model or a visible point on the battlefield or on a terrain piece", within Line of Sight and
+ * range. A point is a cell centre; a model standing there is targeted as that model, as for a point shot.
+ */
+fun GameState.infernoReason(m: ModelState, at: Pos): String? {
+    val range = data.weapon(INFERNO_ATTACK).range ?: 36
+    return when {
+        !board.inBounds(at) -> Tr.t("prompt.off_the_table")
+        board.at(at) == Terrain.WALL -> Tr.t("prompt.a_wall")
+        baseAt(Pt.centreOf(at)) != null -> Tr.t("prompt.a_model_stands_there_target")
+        toPoint(m, at) > range + Geometry.EPS -> Tr.t("prompt.out_of_range", "range" to range)
+        !seesPoint(m, at) -> Tr.t("prompt.no_line_of_sight")
+        else -> null
+    }
+}
+
+/** RULES-15: whether the active model `m` may cast Burning Inferno at the point `at` for `cost` Sin Markers now ([infernoReason], [infernoPointCosts]). */
+fun GameState.canInfernoAt(m: ModelState, at: Pos, cost: Int): Boolean =
+    infernoReason(m, at) == null && cost in infernoPointCosts(m)
+
+/** RULES-15: Burning Inferno cast at the point `at` for `cost` Sin Markers (no model target; the cmd holds the point). */
+fun infernoAction(at: Pos, cost: Int) = Action.Cast("burning-inferno", -1, cost, "${at.x},${at.y}")
+
+/** The point a Burning Inferno cast at a point aims at, or null for a cast at a model. */
+fun infernoPoint(a: Action.Cast): Pos? = if (a.spell != "burning-inferno" || a.targetId >= 0) null
+    else a.cmd.split(',').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 }?.let { Pos(it[0], it[1]) }
 
 /** Sin Markers on the friendly models (Rend the World takes them from any of them). */
 fun GameState.friendlySin(m: ModelState) = models.filter { it.side == m.side && it.onTable && it.alive }.sumOf { it.sin }
@@ -811,11 +867,14 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
         val costs = castCosts[spell] ?: continue
         if (!spellAvailable(m, spell)) continue
         // After Infanticide the spell costs no Sin Markers: a variable cost is paid at its maximum, whatever the pool holds.
-        for (c in (if (act.freeSpell) listOf(costs.max()) else costs.filter { it <= pool })) when (spell) {
+        for (c in (if (spell == "burning-inferno") infernoCosts(m) else if (act.freeSpell) listOf(costs.max()) else costs.filter { it <= pool })) when (spell) {
             "light-of-samael" -> enemies.filter { within(m, it, 24) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
             "exquisite-pain" -> models.filter { it.onTable && it.alive && it.id != m.id && see(it) && it.blood < 6 }.forEach { out += Action.Cast(spell, it.id, c) }
             "what-is-yours-is-mine" -> models.filter { it.onTable && it.id != m.id && it.blood > 0 && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
-            "burning-inferno" -> if (m.def.ranged != null) enemies.filter { within(m, it, 36) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
+            "burning-inferno" -> {
+                enemies.filter { within(m, it, 36) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
+                if (infernoProbe) out += Action.Cast(spell, -1, c, INFERNO_PROBE)
+            }
             "raining-blood" -> { val near = enemies.filter { within(m, it, 18) }.sortedBy { apart(m, it) }; if (near.size >= c) out += Action.Cast(spell, near.first().id, c, near.take(c).joinToString(",") { it.id.toString() }) }
             "charm-of-acedia" -> if (!m.acedia) out += Action.Cast(spell, -1, c)
             "slavemaster" -> for (f in alliesOf(m).filter { it.def.id.startsWith("yoke-fiend") && within(m, it, 18) }) {
@@ -1020,11 +1079,18 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             checkElimination()
         }
         "burning-inferno" -> {
-            t!!
+            val w = data.weapon(INFERNO_ATTACK)
+            val at = infernoPoint(a)
             infernoCost = a.cost
             // A BLAST, FIRE, SCATTER Ranged Attack whose radius is the Sin Markers paid: the target and everything the blast reaches
             // (friends included) take a full Injury Roll with the weapon's keywords, so FIRE adds its extra Blood Marker to each of them.
-            try { blast(m, data.weapon(INFERNO_ATTACK), t, a.cost, rng) } finally { infernoCost = 0 }
+            // RULES-15: like any BLAST that is not a Grenade it may target a visible point instead (Rulebook p.24); then no model is the target.
+            try {
+                if (at != null) {
+                    note(Tr.t("log.attacks.aims_at_a_point_on", "m" to name(m), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "atX" to at.x, "atY" to at.y, "v" to inch(toPoint(m, at)), "v2" to (if (w.range != null) " " + Tr.t("log.attacks.of", "range" to w.range) else "")))
+                    blastAtPoint(m, at, w, a.cost, rng)
+                } else blast(m, w, t!!, a.cost, rng)
+            } finally { infernoCost = 0 }
             checkElimination()
         }
     }
