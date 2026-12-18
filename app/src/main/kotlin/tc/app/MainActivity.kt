@@ -99,6 +99,7 @@ object Holder {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.install(this)   // APP-121: an uncaught error is written to files/last-crash.txt before the app closes
         Settings.load(this)
         if (!Holder.defaultsApplied) { Settings.applyDefaultsToSetup(); Holder.defaultsApplied = true }
         setContent {
@@ -112,7 +113,7 @@ class MainActivity : ComponentActivity() {
                     var readerBook by remember { mutableStateOf<Book?>(null) }     // the Library book being read (APP-55)
                     fun leaveGame() { Holder.session?.stop(); Holder.session = null; session = null; screen = "menu" }
                     BackHandler(enabled = screen == "play" || screen == "reader") {   // menu screens take their own Back from ScreenFrame (APP-110)
-                        val live = session?.let { it.prompt !is Prompt.GameOver } == true
+                        val live = session?.let { it.prompt !is Prompt.GameOver && it.prompt !is Prompt.Failed } == true
                         if (screen == "play" && live && Settings.confirmLeave) confirmLeave = true
                         else if (screen == "play") leaveGame() else screen = if (screen == "reader") "library" else "menu"
                     }
