@@ -44,7 +44,8 @@ internal fun HudPauseScreen(
     var showLog by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler { if (showLog) showLog = false else onResume() }
     Box(modifier.fillMaxSize().background(P.bg.copy(alpha = PAUSE_SCRIM))
-        .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume()   // Main pass: after the buttons have had it, so they still work } }) {
+        // the default (Main) pass: the buttons have had the touch before the layer takes it from the map beneath
+        .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }) {
         if (showLog) Column(Modifier.fillMaxSize().padding(top = 44.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TacticalButton("←", { showLog = false }, Modifier.widthIn(min = 56.dp), filled = false)
