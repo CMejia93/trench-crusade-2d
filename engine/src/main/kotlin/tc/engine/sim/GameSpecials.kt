@@ -870,7 +870,8 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
         for (c in (if (spell == "burning-inferno") infernoCosts(m) else if (act.freeSpell) listOf(costs.max()) else costs.filter { it <= pool })) when (spell) {
             "light-of-samael" -> enemies.filter { within(m, it, 24) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
             "exquisite-pain" -> models.filter { it.onTable && it.alive && it.id != m.id && see(it) && it.blood < 6 }.forEach { out += Action.Cast(spell, it.id, c) }
-            "what-is-yours-is-mine" -> models.filter { it.onTable && it.id != m.id && it.blood > 0 && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
+            // RULES-8 (Court p.29): any model in Line of Sight, friend or foe, with a Blood, Blessing or Sin Marker to take
+            "what-is-yours-is-mine" -> models.filter { it.onTable && it.id != m.id && see(it) && theftKinds(spell).any { k -> takeable(m, it, k) > 0 } }.forEach { out += Action.Cast(spell, it.id, c) }
             "burning-inferno" -> {
                 enemies.filter { within(m, it, 36) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
                 if (infernoProbe) out += Action.Cast(spell, -1, c, INFERNO_PROBE)
@@ -908,7 +909,7 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
                 // Taking an adjacent enemy on a base of 32mm or smaller along: it reappears within 1" of the Warlock.
                 for (e in enemies.filter { near(m, it) && it.def.baseMm <= 32 }) for (p in picks) out += Action.Cast(spell, e.id, c, "${p.x},${p.y}")
             }
-            "greedy-hearts" -> if (greedyTakes(m).isNotEmpty()) out += Action.Cast(spell, -1, c)
+            "greedy-hearts" -> if (theftCandidates(m, spell, -1).isNotEmpty()) out += Action.Cast(spell, -1, c)
             "undo-creation" -> undoTargets(m).forEach { out += Action.Cast(spell, -1, c, "${it.x},${it.y}") }
             "dispassionate-gaze" -> enemies.filter { within(m, it, 12) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
             "entropys-arrow" -> if (act.taken == 0) out += Action.Cast(spell, -1, c)
@@ -916,21 +917,6 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
             "coveted-position" -> models.filter { it.onTable && it.id != m.id && within(m, it, 12) && see(it) &&
                 models.none { o -> o.onTable && o.id != m.id && o.id != it.id && near(o, it) } && swapFits(m, it) }.forEach { out += Action.Cast(spell, it.id, c) }
         }
-    }
-    return out
-}
-
-/**
- * Greedy Hearts (Greed): what the caster can take from models within 3" that are at or above the Weregild Threshold, as (model, kind) pairs.
- * It takes Blessing Markers from anyone (denying the enemy) and Sin Markers from anyone while it is DEMONIC; Blood Markers are left where they are.
- */
-fun GameState.greedyTakes(m: ModelState): List<Pair<ModelState, String>> {
-    val out = ArrayList<Pair<ModelState, String>>()
-    for (o in models.filter { it.onTable && it.id != m.id && within(it, m, 3) }.sortedBy { if (it.side != m.side) 0 else 1 }) {
-        val v = ducatValue(o) ?: continue
-        if (v < (if (o.side != m.side) thresholdFor(o) else weregildThreshold())) continue
-        if (o.blessing > 0 && m.blessing < 6) out += o to "blessing"
-        if (o.sin > 0 && "DEMONIC" in m.def.keywords && m.sin < 6) out += o to "sin"
     }
     return out
 }
@@ -970,17 +956,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             m.deferred = true; endAct(EndReason.RULE, ActivationEnd.ENTROPYS_ARROW)
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.s_activation_ends_it_will", "m" to name(m), "rule" to Names.rule("Entropy's Arrow")))
         }
-        "greedy-hearts" -> {
-            var left = 6; var got = 0
-            for ((o, kind) in greedyTakes(m)) {
-                if (left <= 0) break
-                val n = if (kind == "blessing") minOf(left, o.blessing, 6 - m.blessing) else minOf(left, o.sin, 6 - m.sin)
-                if (n <= 0) continue
-                if (kind == "blessing") { o.blessing -= n; m.blessing += n } else { o.sin -= n; m.sin += n }
-                left -= n; got += n; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.takes_marker_s_from", "m" to name(m), "n" to n, "v" to kind.uppercase(), "o" to name(o)))
-            }
-            if (got == 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.finds_nothing_to_take", "rule" to Names.rule("Greedy Hearts")))
-        }
+        "greedy-hearts" -> stealMarkers(m, a.spell, a.cost, -1)   // RULES-8 (Court p.21)
         "raining-blood" -> {
             // APP-7 G5: the caster's side may pick other enemies within 18" than the nearest (the cmd's pick is the default)
             val auto = a.cmd.split(',').map { it.toInt() }
@@ -1036,7 +1012,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             }
         }
         "exquisite-pain" -> addBlood(t!!, a.cost, m)
-        "what-is-yours-is-mine" -> { val n = minOf(a.cost, t!!.blood); t.blood -= n; m.blood = minOf(6, m.blood + n) }
+        "what-is-yours-is-mine" -> stealMarkers(m, a.spell, a.cost, t!!.id)   // RULES-8 (Court p.29)
         "coveted-position" -> {
             if (swapFits(m, t!!)) { val p = m.at; m.at = t.at; t.at = p }
             else note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.cannot_change_places", "m" to name(m), "t" to name(t), "rule" to Names.rule("Coveted Position")))

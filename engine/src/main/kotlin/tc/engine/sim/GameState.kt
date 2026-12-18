@@ -296,6 +296,11 @@ interface BloodChooser {
     /** APP-7 G5, Raining Blood (Court p.38): the `n` enemies (ids, from `candidates`, those within 18") that each take a Blood Marker. The default is `suggested`, the nearest. */
     fun rainingBlood(g: GameState, m: ModelState, n: Int, candidates: List<ModelState>, suggested: List<Int>): List<Int> = suggested
     /**
+     * RULES-8, What is Yours is Mine (Court p.29) and Greedy Hearts (p.21): which markers `m` takes for `spell`, at most `limit` in all, from
+     * `candidates`. An answer that is not legal (see [legalTakes]) is replaced by `suggested`, the AI's pick, which is also the default.
+     */
+    fun markerTakes(g: GameState, m: ModelState, spell: String, limit: Int, candidates: List<ModelState>, suggested: List<MarkerTake>): List<MarkerTake> = suggested
+    /**
      * APP-7 G5, Rend the World (Court p.38): `dice` (ascending) were rolled; return the model id each die is paired with, in the same order: distinct ids
      * from `candidates` (the models the line touches), one of them the attacking model `m`. The default is `suggested` (the lowest die on `m`, the
      * highest on the most valuable enemies).

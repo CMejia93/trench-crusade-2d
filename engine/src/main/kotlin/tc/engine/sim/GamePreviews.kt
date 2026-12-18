@@ -286,7 +286,7 @@ fun GameState.castArea(m: ModelState, a: Action.Cast): Area? {
         }
         // A Slavemaster command to shoot or fight: the Yoke Fiend's own weapon area from where the Fiend stands
         "slavemaster" -> castAttack(m, a)?.let { ca -> weaponArea(ca.attacker, ca.weapon, ca.target) }
-        "greedy-hearts" -> greedyTakes(m).map { it.first }.distinctBy { it.id }.let { v ->
+        "greedy-hearts" -> theftCandidates(m, "greedy-hearts", -1).let { v ->
             Area(Tr.t("preview.models_within_above_the_weregild", "rule" to Names.rule("Greedy Hearts")), v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.MARKERS) })
         }
         else -> null
