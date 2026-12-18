@@ -89,6 +89,11 @@ Tests: app compile and app tests; an app unit test on the grouping and sorting h
 - The Library and the PDF reader beyond the frame (APP-55b, APP-66 own them).
 - In-match screens (the Match screen review).
 
+## Amendment (2026-12-18, APP-122)
+Christian's phone check APP-111 failed on 2026-12-18 (menu text cut off and tiles misaligned, the match setup and Quick match need scrolling with Start below the fold, a small map preview, slow folds, a long sideways faction row) and he asked for no scrolling in any menu, drop-downs instead of chip rows, and the match setup renamed Skirmish. The new plan `docs/plans/2026-12-18-app-122-menus-without-scrolling.md` (APP-122 to APP-125) covers it; this changes the two items of this plan not yet run:
+- **APP-114:** step 2 (the wide two-pane layout without scrolling) moves to APP-124 and is dropped here; build steps 1, 3, 4 and 5 into APP-124's layout. Step 3: each warband's lineup opens by a tap on its line in the briefing (a small dialog), not as extra lines, so the briefing still fits. Step 4: "Keep my warband" sits under the Format drop-down in both layouts. Step 5: Customise is a third top-bar action in landscape and a third button in the portrait bottom bar, and opens Skirmish (the match setup's new name). The lock on APP-113 (done) is removed; ⛓ waits for APP-124 (same file and layout). Its fit test (`QuickMatchFitTest`, APP-124) must still pass with the switch and the third button. Size unchanged at 1-1.5 h (step 2 left, the fit test added).
+- **APP-115:** the template picker (step 6) uses `ChoiceBox`es (APP-123) for faction, size, style and sublist instead of chip rows; the sort chips (step 3) become one `ChoiceBox` "Sort: Faction / Name / Cost". The list of saved warbands and the grid of templates scroll as content (APP-122 plan, decision 1). The lock on APP-110 (done) is removed; ⛓ waits for APP-123 (`ChoiceBox`, and the picker and `WarbandCard` uses it changes).
+
 ## Execution log
 
 ### APP-110
