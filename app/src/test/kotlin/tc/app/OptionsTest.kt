@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -62,10 +63,10 @@ class OptionsTest {
         rule.onNodeWithText("Ask before spending Blessing Markers").assertExists()
         rule.onAllNodesWithText("Show timings").assertCountEquals(0)
         rule.onAllNodesWithText("Map analysis in the match setup").assertCountEquals(0)
-        rule.onNodeWithText("DEVELOPER").performClick()
+        rule.onNodeWithText("DEVELOPER").performScrollTo().performClick()  // below the open groups, off the test screen
         rule.onNodeWithText("Show timings").assertExists()
         rule.onNodeWithText("Map analysis in the match setup").assertExists()
-        rule.onNodeWithText("PROMPTS DURING A MATCH").performClick()
+        rule.onNodeWithText("PROMPTS DURING A MATCH").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onAllNodesWithText("Ask before spending Blessing Markers").assertCountEquals(0)
         assertTrue(OptionGroups.isOpen("developer") && !OptionGroups.isOpen("prompts") && OptionGroups.isOpen("language"))
