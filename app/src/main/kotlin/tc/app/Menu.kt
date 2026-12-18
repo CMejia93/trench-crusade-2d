@@ -192,7 +192,7 @@ private fun RematchCard(summary: String, onPlay: () -> Unit) {
     }
 }
 
-/** BUILD-3c: "Version 0.2.150 is out: Download" when the daily check found a newer release; the button opens its page in the browser (nothing is installed by the app). */
+/** BUILD-3c: "Version 0.2.150 is out: Download" when the update check found a newer release; the button opens its page in the browser (nothing is installed by the app). */
 @Composable
 private fun UpdateBanner() {
     val rel = UpdateCheck.available ?: return

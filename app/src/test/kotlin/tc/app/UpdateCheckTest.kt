@@ -53,11 +53,12 @@ class UpdateCheckTest {
         assertNull(UpdateCheck.newer(null, 1))
     }
 
-    @Test fun theCheckRunsAtMostOnceADay() {
-        val day = 24L * 60 * 60 * 1000
+    @Test fun theCheckRunsAtMostOnceAnHour() {
+        val hour = 60L * 60 * 1000
+        assertEquals(hour, UpdateCheck.INTERVAL_MS)
         assertTrue(UpdateCheck.due(0, 5_000))
-        assertTrue(!UpdateCheck.due(1_000, 1_000 + day - 1))
-        assertTrue(UpdateCheck.due(1_000, 1_000 + day))
+        assertTrue(!UpdateCheck.due(1_000, 1_000 + hour - 1))
+        assertTrue(UpdateCheck.due(1_000, 1_000 + hour))
         assertTrue(UpdateCheck.due(10_000, 5_000))   // the clock was set back
     }
 
@@ -85,5 +86,37 @@ class UpdateCheckTest {
         prefs.edit().clear().putLong("last", System.currentTimeMillis()).commit()
         UpdateCheck.start(ctx, fetch = { error("not due, must not ask") })
         assertNull(UpdateCheck.available)
+    }
+
+    /**
+     * The 2026-12-18 report: 0.2.471 was installed and checked at night, 0.2.492 came out five hours later and no banner showed, because the
+     * check asked at most once a day. Now a check an hour or more after the last answer asks again and finds the newer release.
+     */
+    @Test fun aReleasePublishedHoursAfterTheLastCheckIsFound() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val prefs = ctx.getSharedPreferences("update", android.content.Context.MODE_PRIVATE)
+        val now = 1_800_000_000_000L
+        // the last answer, five hours ago, was a release no newer than this build
+        prefs.edit().clear().putLong("last", now - 5 * 60 * 60 * 1000).putString("reply", reply("v0.2.1")).commit()
+        var asks = 0
+        UpdateCheck.start(ctx, fetch = { asks++; reply("v0.2.99999") }, now = { now })
+        Thread.sleep(300)
+        assertEquals(1, asks)
+        assertEquals("v0.2.99999", UpdateCheck.available?.tag)
+        // coming back to the app a minute later shows the kept answer and does not ask again
+        UpdateCheck.start(ctx, fetch = { error("not due, must not ask") }, now = { now + 60_000 })
+        assertEquals("v0.2.99999", UpdateCheck.available?.tag)
+    }
+
+    @Test fun twoQuickStartsAskOnlyOnce() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        ctx.getSharedPreferences("update", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        val asks = java.util.concurrent.atomic.AtomicInteger()
+        val gate = java.util.concurrent.CountDownLatch(1)
+        UpdateCheck.start(ctx, fetch = { asks.incrementAndGet(); gate.await(); null })
+        UpdateCheck.start(ctx, fetch = { asks.incrementAndGet(); null })   // the first is still on its way
+        gate.countDown()
+        Thread.sleep(300)
+        assertEquals(1, asks.get())
     }
 }

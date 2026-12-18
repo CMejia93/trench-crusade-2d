@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- BUILD-3c: the daily update check asks GitHub for the latest release; nothing else uses the network -->
+    <!-- BUILD-3c: the hourly update check asks GitHub for the latest release; nothing else uses the network -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="false"
