@@ -226,6 +226,15 @@ Started 2026-12-18T15:04:00+00:00 · Resolved 2026-12-18T15:15:00+00:00 · Elaps
 ## Execution log (APP-140)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Claude Code project) | 2026-12-18T15:16:00+00:00 | 2026-12-18T15:50:00+00:00 | 34m | see PR | done (Sonnet) |
+
+Started 2026-12-18T15:16:00+00:00 · Resolved 2026-12-18T15:50:00+00:00 · Elapsed 34m · Active 34m
+
+### Outcome (APP-140, 2026-12-18)
+**Intent:** ☰ opens a pause screen over the whole match instead of the APP-91 left menu, and the game waits while it is open.
+**Applied:** `HudPauseScreen` (in `HudGameMenu.kt`) is a full-screen layer, `P.bg` at 70% (`PAUSE_SCRIM`), that takes every touch and slides in from the left, with Resume, Options, Rules (the guide, `GuideDialog`), Log (full height, ← back), Restart, End match (one confirm dialog, as before) and, until APP-139, Game panel; system back is Resume (or back from the log); its own ✕ sits where ☰ was. `GameScreen` shows it last in the match box, tagged `hud-pause`, and sets `InteractiveSession.paused` while it is open (HUD layout only); the `hud-menu` rect and its entry in the roll strip's reserved list are gone. Engine: `InteractiveSession.paused` holds the game thread before the opponent's next action is shown and in the wait after an Activation (the wait is counted in 50 ms slices that do not run while paused); an animation already playing finishes. Tests: `ActivationEndSessionTest` (the opponent takes nothing while paused and the game finishes after), `HudLayoutTest` (the pause screen covers the screen, Resume clears it, ✕ in the corner; landscape and portrait). Keys `ui.hud.paused`, `ui.hud.pause.*` (en, es); `ui.hud.menu.end` removed.
+**Decisions:** the pause hold is in `onMotion` and after the end wait, not in the AI itself, so headless simulations are untouched. Restart and End match are two buttons that open the same confirm dialog (Restart / Quit / Keep playing). The app compile and app tests could not run in this cloud thread (no Android SDK); CI runs them.
+**Phone test:** smoke check step 13 reworded.
 
 ## Execution log (APP-139)
 | Session | Start | End | Duration | Commits | Result |
