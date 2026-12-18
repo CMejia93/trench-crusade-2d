@@ -103,10 +103,13 @@ Needs a GitHub Release newer than the installed build: on GitHub, Actions > Rele
 2. Install that release over the app, open it. Expect: no banner. Then switch on airplane mode, clear the app data and open: no banner, no error.
 
 ### APP-122: the menus fit the phone's screen
-From: APP-122 (replaces APP-111, which failed 2026-12-18). Check in landscape first, then turn the phone to portrait. Steps for Skirmish and Quick match are added by APP-123 and APP-124.
+From: APP-122 (replaces APP-111, which failed 2026-12-18). Check in landscape first, then turn the phone to portrait. Steps 4 to 6 are Skirmish (APP-123); steps for Quick match are added by APP-124.
 1. Open the app in landscape. Expect: the main menu fills the screen with no scrolling and nothing cut off: the header on the left (title, Rules v1.1 · version, four moving figures) and eight equal tiles in two rows of four, Skirmish then Quick match first, then Warband builder ("N saved warbands" with your real count), Warband vs warband, Odds calculator, Quickstart rules, Library, Options. Every title and note reads in full, none ends in "…", and the tiles line up with equal gaps down to the bottom edge.
 2. Play a match from Skirmish, leave it, and come back to the menu. Expect: a Rematch card above the tiles names the scenario, format and both warbands (wrapping to a second line if long); tapping it starts the same match at once. Delete one of the two warbands in the builder and tap Rematch again: Skirmish opens instead.
 3. Turn to portrait. Expect: the compact header on top, then the same eight tiles in four rows of two filling the rest of the screen, Skirmish and Quick match side by side in the first row, no scrolling, nothing cut off.
+4. Open Skirmish in landscape (APP-123). Expect: everything on one screen with no scrolling: the match choices on the left, the map filling the middle, You and AI on the right, ▶ Start at the top right (with an amber note naming what is missing until both warbands are set; tapping the note opens that drop-down). Each field opens a drop-down; the Faction drop-down lists every faction with no sideways swiping; the Warband drop-down lists your own warbands first, then templates under Elite and Horde.
+5. Turn to portrait. Expect: one column with no folds and no scrolling: the choices on top, the map large in the middle, You and AI rows under it, ▶ Start always visible at the bottom.
+6. Open and close the Warband drop-downs of both sides several times, switching faction in between. Expect: they open at once, with no pause.
 
 ### APP-13 (phase 6): Eye view and the followed shot on the lowest-end phone
 From: APP-13 phases 4-5 (2026-12-13).
