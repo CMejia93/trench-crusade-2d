@@ -222,7 +222,7 @@ data class AltarView(val mine: Boolean, val cells: Set<Pos>, val tortured: Boole
 
 data class ViewState(
     val turn: Int, val maxTurns: Int, val scenarioName: String, val models: List<ModelView>,
-    val vpMine: Int, val vpTheirs: Int, val usesVp: Boolean, val log: List<String>, val objectives: List<Pos>,
+    val vpMine: Int, val vpTheirs: Int, val log: List<String>, val objectives: List<Pos>,
     val activeId: Int?,
     /** 0 = you, 1 = the AI, -1 = nobody, one entry per objective. */
     val objectiveOwners: List<Int> = emptyList(),
@@ -245,7 +245,7 @@ data class ViewState(
     /** SIM-15: Infernal Mine markers on the table (cell, yours). */
     val mineMarks: List<Pair<Pos, Boolean>> = emptyList(),
 ) {
-    companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, false, emptyList(), emptyList(), null) }
+    companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, emptyList(), emptyList(), null) }
 }
 
 /** A Cast Spell ACTION the player may take: its button label and the Blood Markers it costs. */
@@ -881,7 +881,7 @@ class InteractiveSession(
     fun summary(): String {
         val me = humanSide; val them = 1 - humanSide
         val head = when (state.winner) { me -> Tr.t("prompt.you_win"); them -> Tr.t("prompt.the_ai_wins"); else -> Tr.t("prompt.draw") }
-        val vp = if (scenario.usesVp) "\n" + Tr.t("prompt.victory_points_you_ai", "v" to state.vp[me], "v2" to state.vp[them]) else ""
+        val vp = "\n" + Tr.t("prompt.victory_points_you_ai", "v" to state.vp[me], "v2" to state.vp[them])
         val deeds = listOf(me to Tr.t("prompt.your"), them to Tr.t("prompt.ai_name")).filter { state.deeds[it.first].isNotEmpty() }
             .joinToString("") { "\n" + Tr.t("prompt.deeds", "second" to it.second, "v" to state.deeds[it.first].keys.joinToString()) }
         return "$head (${state.endReason})$vp$deeds"
@@ -1121,7 +1121,7 @@ class InteractiveSession(
                     atX = it.at.x / 100f, atY = it.at.y / 100f,
                     effects = StatusEffects.of(g, it, blackHeartArmed = blackHeartNext && it.side == humanSide))
             },
-            g.vp[humanSide], g.vp[1 - humanSide], scenario.usesVp, log.toList().takeLast(200), scenario.objectives, g.active?.id,
+            g.vp[humanSide], g.vp[1 - humanSide], log.toList().takeLast(200), scenario.objectives, g.active?.id,
             objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveController(o); if (c < 0) -1 else if (c == humanSide) 0 else 1 },
             altars = g.altars.filter { it.placed }.map { AltarView(it.owner == humanSide, it.cells, it.tortured, it.blood, it.sin) },
             active = if (g.active == null) null else g.act.let { ActiveInfo(it.movedOrCharged, it.dashed, it.shot, it.fought, it.standingUp) },

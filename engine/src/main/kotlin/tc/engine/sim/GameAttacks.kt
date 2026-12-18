@@ -843,7 +843,12 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
             if (a.enemyKills >= 3) deed(a.side, "Reaper")
             val ctx = attackContext(a, w, t, dive = dive)
             if (dive && w.kind == WeaponKind.MELEE) deed(a.side, "Death From Above")
-            if (w.kind == WeaponKind.RANGED && "ELITE" in t.def.keywords && ctx.range == RangeBand.LONG && ctx.targetInCover) deed(a.side, "Sniper")
+            // Sharpshooter (II, Rulebook p.80): the shooter, not the target, is in cover; Long Range on an ELITE target (scored where listed: Elimination)
+            if (w.kind == WeaponKind.RANGED && "ELITE" in t.def.keywords && ctx.range == RangeBand.LONG && (inCover(t, a) || coverKeyword(a))) deed(a.side, "Sharpshooter")
+            // The Other Dragon (VI, Rulebook p.88): an enemy with both ELITE and LEADER
+            if ("ELITE" in t.def.keywords && isLeader(t)) deed(a.side, "The Other Dragon")
+            // The Real Killer (IX, Rulebook p.93): the enemy stood on Dangerous or Difficult terrain (wire, rubble, water, fire)
+            if (board.dangerous(t.pos) || board.isDifficult(t.pos)) deed(a.side, "The Real Killer")
             }
         }
     }

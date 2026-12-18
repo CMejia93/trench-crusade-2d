@@ -160,7 +160,7 @@ class BatchResult(
         appendLine("Win rate  A %.1f%%   B %.1f%%   draws %.1f%%".format(100.0 * wins[0] / games, 100.0 * wins[1] / games, 100.0 * draws / games))
         appendLine("Average turns %.2f   fled: A ${fled[0]}  B ${fled[1]}".format(avgTurns))
         appendLine("Ducats of enemy taken out: A %.0f   B %.0f".format(avgDucatsTaken[0], avgDucatsTaken[1]))
-        if (scenario.usesVp) appendLine("Average VP: A %.2f   B %.2f".format(avgVp[0], avgVp[1]))
+        appendLine("Average VP: A %.2f   B %.2f".format(avgVp[0], avgVp[1]))
         appendLine("Survivors at end: A %.2f   B %.2f".format(avgSurvivors[0], avgSurvivors[1]))
         for (s in 0..1) {
             appendLine("Warband ${'A' + s}:")

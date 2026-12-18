@@ -18,22 +18,22 @@ class Scenario(
     val objectives: List<Pos> = emptyList(),
     /** VP per controlled objective, scored at the end of every Turn. */
     val vpPerObjectiveEachTurn: Int = 0,
-    /** Glorious Deeds that can score, with the VP each is worth at the end of the game. */
+    /** Glorious Deeds that can score, with the VP each is worth at the end of the game, in the order the book (or [ScenarioBrief]) lists them. */
     val deedVp: Map<String, Int> = emptyMap(),
-    /** Scenario XII: ceil(cost / 10) VP for every enemy model taken Out of Action. */
+    /** Scenario XII and Elimination: ceil(cost / 10) VP for every enemy model taken Out of Action. */
     val vpPerTenDucatsTaken: Boolean = false,
-    /** False for the plain prototype skirmish, which uses the old "ducats taken" tiebreak. */
-    val usesVp: Boolean = true,
     val boardFactory: () -> Board = { Board.skirmish() },
     /** The id of the [MapLayout] the table is built from, if it comes from one. */
     val mapId: String? = null,
     /** Where the objectives go on a table that has no objective pieces of its own (the tables of the first generation): bare points. */
     val pointObjectives: List<Pos> = objectives,
+    /** The book's deeds of this scenario that the app cannot score (Suicidal Bravery, SIM-37): listed in the deeds table, greyed, never scored. */
+    val unscoredDeeds: List<String> = emptyList(),
 ) {
     fun board(): Board = boardFactory()
 
     /** The same scenario played on another table of the collection. */
-    fun withMap(l: MapLayout) = Scenario(id, name, turns, morale, if (objectives.isEmpty()) objectives else Maps.objectivesOf(l).ifEmpty { pointObjectives }, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, usesVp, { Maps.board(l) }, l.id, pointObjectives)
+    fun withMap(l: MapLayout) = Scenario(id, name, turns, morale, if (objectives.isEmpty()) objectives else Maps.objectivesOf(l).ifEmpty { pointObjectives }, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, { Maps.board(l) }, l.id, pointObjectives, unscoredDeeds)
 
     /**
      * Why this scenario cannot be played on `l`, or null when it can: every objective (the 3x3 cells round its centre) needs plain flat ground,
@@ -65,25 +65,37 @@ class Scenario(
     }
 
     companion object {
-        val SKIRMISH = Scenario("skirmish", "Elimination", 5, true, usesVp = false, boardFactory = { Maps.board(Maps.village) }, mapId = Maps.village.id)
+        /**
+         * Elimination (SCENARIOS-4): not a book scenario, the app's own game. Kill points as in XII (ceil(cost / 10) VP per enemy taken Out of Action)
+         * and eight book deeds that need no markers, each worth a house value of 5 VP (the book's 1 VP would vanish against 30 to 80 kill points).
+         */
+        val SKIRMISH = Scenario(
+            "skirmish", "Elimination", 5, true,
+            deedVp = mapOf("Bloodletting" to 5, "Hold Your Ground" to 5, "Lord of War" to 5, "Resist and Bite" to 5, "Reaper" to 5, "Elite Hunter" to 5, "Sharpshooter" to 5, "The Other Dragon" to 5),
+            vpPerTenDucatsTaken = true,
+            boardFactory = { Maps.board(Maps.village) }, mapId = Maps.village.id,
+        )
 
         val I = Scenario(
             "I", "I - Claim No Man's Land", 4, true,
             objectives = Maps.objectivesOf(Maps.defaultNoMansLand),
             vpPerObjectiveEachTurn = 2,
-            deedVp = mapOf("Bloodletting" to 1, "Hold Your Ground" to 1, "Lord of War" to 1, "Resist and Bite" to 1, "Sniper" to 1),
+            // Rulebook p.79, 1 VP each; Victory or Death is campaign only, Suicidal Bravery cannot happen here (a charge engages one model)
+            deedVp = mapOf("Bloodletting" to 1, "Hold Your Ground" to 1, "Lord of War" to 1, "Resist and Bite" to 1),
             boardFactory = { Maps.board(Maps.defaultNoMansLand) }, mapId = Maps.defaultNoMansLand.id, pointObjectives = Maps.noMansLandObjectives,
+            unscoredDeeds = listOf("Suicidal Bravery"),
         )
 
         val IX = Scenario(
             "IX", "IX - Fields of Glory", 4, true,
-            deedVp = mapOf("Elite Hunter" to 2, "Reaper" to 1, "No Escape" to 1, "Personal Revenge" to 2, "Risk It All" to 2, "Death From Above" to 1, "Trench Raider" to 3),
+            // Rulebook p.93: 1 VP each, +1 for Elite Hunter, Personal Revenge and Risk It All, +2 for Trench Raider; Victory or Death is campaign only
+            deedVp = mapOf("Death From Above" to 1, "Elite Hunter" to 2, "No Escape" to 1, "Personal Revenge" to 2, "Reaper" to 1, "Risk It All" to 2, "The Real Killer" to 1, "Trench Raider" to 3),
             boardFactory = { Maps.board(Maps.trenchLine) }, mapId = Maps.trenchLine.id,
         )
 
         val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Maps.highlands) }, mapId = Maps.highlands.id)
 
         val all = listOf(SKIRMISH, I, IX, XII)
-        fun byId(s: String) = all.firstOrNull { it.id.equals(s, true) } ?: error("unknown scenario '$s' (use ${all.joinToString { it.id }})")
+        fun byId(s: String) = all.firstOrNull { it.id.equals(s, true) || it.name.equals(s, true) } ?: error("unknown scenario '$s' (use ${all.joinToString { it.id }})")
     }
 }

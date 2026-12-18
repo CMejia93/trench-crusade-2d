@@ -694,7 +694,7 @@ private fun GameState.finish(w: Int, reason: String) {
 
 // ---------- end of turn ----------
 /** Glorious Deeds that a warband's own rules add to the scenario's list (Petty Noble, Envy), worth 1 VP: the compendium gives no value of its own. */
-private val EXTRA_DEEDS = mapOf("Petty Noble" to 1)
+private val EXTRA_DEEDS = ScenarioBrief.warbandDeedVp
 internal fun GameState.deed(side: Int, name: String) {
     if ((name !in scenario.deedVp && !(name in EXTRA_DEEDS && scenario.deedVp.isNotEmpty())) || name in deeds[side]) return
     deeds[side][name] = turn
@@ -726,11 +726,6 @@ fun GameState.endTurn(rng: Rng) {
 private fun GameState.endOfGame() {
     for (e in models.filter { it.inside }) { e.inside = false; e.status = Status.OUT; note(Tr.t("log.turns.is_still_inside_a_taken", "e" to name(e), "model" to Names.modelNamed("Sin Eater"))) }
     checkTrenchRaid()
-    if (!scenario.usesVp) {
-        val a = score(0); val b = score(1)
-        finish(if (a > b) 0 else if (b > a) 1 else -1, Tr.t("card.turns.turn_limit_ducats_taken_a", "a" to a, "b" to b))
-        return
-    }
     for (s in 0..1) for (d in deeds[s].keys) vp[s] += scenario.deedVp[d] ?: EXTRA_DEEDS.getValue(d)
     finish(if (vp[0] > vp[1]) 0 else if (vp[1] > vp[0]) 1 else -1, Tr.t("card.turns.turn_limit_vp_a_b", "v" to vp[0], "v2" to vp[1]))
 }
