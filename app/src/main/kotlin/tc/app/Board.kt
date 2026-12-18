@@ -528,6 +528,8 @@ private fun DrawScope.drawTokens(
     shotEnd: Offset? = null,
     /** APP-82: the activation markers. */
     marks: ActivateMarks? = null,
+    /** APP-127: the models whose base disc is filled in their side's colour (they can still activate). */
+    filled: Set<Int> = emptySet(),
 ) {
     val anim = if (fx != null && t < 1f) fx.motion else null
     val heads = HashMap<Int, Offset>()   // APP-43: the point above each drawn token, where its icons and pops go
@@ -566,6 +568,8 @@ private fun DrawScope.drawTokens(
         val isActive = m.id == view.activeId
         val done = m.activated && !isActive && m.id != view.pairId
         val fill = if (m.down) lerp(base, Color(0xFF777777), 0.55f).copy(alpha = 0.8f) else base
+        // APP-127: a model that can still activate has its base disc filled in its side's colour, translucent so the ground shows through
+        if (m.id in filled) drawCircle(base.copy(alpha = BASE_FILL_ALPHA), tc.engine.sim.Geometry.radius(m.baseMm).toFloat() * c, Offset(cx, cy))
         // APP-81: a thin ring the size of the base under every model, in its side's colour, under the other rings
         drawCircle(base.copy(alpha = 0.8f), tc.engine.sim.Geometry.radius(m.baseMm).toFloat() * c, Offset(cx, cy), style = Stroke(1.2f.dp.toPx()))
         if (!m.mine && m.id in attackable) drawCircle(Color(0xFFFF6B5E).copy(alpha = 0.7f), r + 3.dp.toPx(), Offset(cx, cy), style = Stroke(1.5f.dp.toPx()))
@@ -608,11 +612,8 @@ private fun DrawScope.drawTokens(
             drawCircle(Color(0xFF9BD23C), c * 0.06f, pc)
         }
         heads[m.id] = Offset(cx, cy - r - 3.dp.toPx())
-        // APP-82: over the effect icons, the model's activation marker
-        if (marks != null && m.id in marks.ids && anim == null) {
-            val big = m.id == marks.confirm
-            activateMark(mark2d(cx, cy, r, c), (if (big) CONFIRM_DP else MARK_DP).dp.toPx(), big)
-        }
+        // APP-82: over the effect icons, the ▶ marker of the model previewed (APP-127: the chevrons over the others went)
+        if (marks != null && m.id == marks.confirm && anim == null) activateMark(mark2d(cx, cy, r, c), CONFIRM_DP.dp.toPx())
         // APP-43 E1: what is on the model now, as a row of small icons just above the token
         if (effectIconsFor(m)) drawEffectRow(pops?.row(m, fx, t) ?: m.effects, heads.getValue(m.id), maxOf(c * 0.26f, 11.dp.toPx()))
         if (m.down) {   // prone badge: downward arrow
@@ -782,6 +783,8 @@ internal fun BoardPane(
     pops: tc.engine.play.EffectPops? = null,
     /** APP-82: the activation markers while you pick a model. */
     marks: ActivateMarks? = null,
+    /** APP-127: the models whose base disc is filled. */
+    filled: Set<Int> = emptySet(),
 ) {
     val progress = remember { Animatable(1f) }
     val latestMarks by rememberUpdatedState(marks)
@@ -1032,7 +1035,7 @@ internal fun BoardPane(
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 val still = fx == null || progress.value >= 1f
                 if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }
-                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, marks)
+                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, marks, filled)
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
                 drag?.ghost?.let { g -> drawGhost(g, if (drag.startOk != null) null else view.models.firstOrNull { it.id == drag.from }, base) }
@@ -1137,31 +1140,23 @@ private fun Legend(modifier: Modifier) {
 }
 
 /**
- * APP-82: while you pick a model, a small gold chevron over each one that can still activate ([ids]); the one being previewed ([confirm])
- * gets a larger ▶ marker instead, and a tap on it ([onConfirm]) activates it.
+ * APP-82: while you pick a model ([ids]: the ones you may pick), the one being previewed ([confirm]) gets a ▶ marker, and a tap on it
+ * ([onConfirm]) activates it. APP-127 took away the gold chevrons over the others: their filled bases show what can still activate.
  */
 internal class ActivateMarks(val ids: Set<Int>, val confirm: Int?, val onConfirm: () -> Unit)
 
-/** APP-82: the marker at `at` (screen pixels, its centre): a downward chevron, or with [confirm] a gold disc with ▶, `size` across. */
-internal fun DrawScope.activateMark(at: Offset, size: Float, confirm: Boolean) {
-    if (confirm) {
-        val r = size / 2
-        drawCircle(Color.Black.copy(alpha = 0.45f), r + 2.dp.toPx(), at + Offset(1.5f, 2f))
-        drawCircle(P.gold, r, at)
-        drawCircle(P.bone, r, at, style = Stroke(1.5f.dp.toPx()))
-        val k = r * 0.45f
-        val play = Path().apply { moveTo(at.x - k * 0.7f, at.y - k); lineTo(at.x + k, at.y); lineTo(at.x - k * 0.7f, at.y + k); close() }
-        drawPath(play, Color(0xFF1A1109), style = Fill)
-    } else {
-        val k = size / 2
-        val chev = Path().apply { moveTo(at.x - k, at.y - k * 0.5f); lineTo(at.x, at.y + k * 0.5f); lineTo(at.x + k, at.y - k * 0.5f) }
-        drawPath(chev, Color.Black.copy(alpha = 0.55f), style = Stroke(4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-        drawPath(chev, P.gold, style = Stroke(2.5f.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-    }
+/** APP-82: the ▶ marker at `at` (screen pixels, its centre): a gold disc with ▶, `size` across. */
+internal fun DrawScope.activateMark(at: Offset, size: Float) {
+    val r = size / 2
+    drawCircle(Color.Black.copy(alpha = 0.45f), r + 2.dp.toPx(), at + Offset(1.5f, 2f))
+    drawCircle(P.gold, r, at)
+    drawCircle(P.bone, r, at, style = Stroke(1.5f.dp.toPx()))
+    val k = r * 0.45f
+    val play = Path().apply { moveTo(at.x - k * 0.7f, at.y - k); lineTo(at.x + k, at.y); lineTo(at.x - k * 0.7f, at.y + k); close() }
+    drawPath(play, Color(0xFF1A1109), style = Fill)
 }
 
-/** APP-82: how big the markers are drawn, dp: the chevron, and the ▶ marker (a finger-sized target). */
-internal const val MARK_DP = 14f
+/** APP-82: how big the ▶ marker is drawn, dp (a finger-sized target). */
 internal const val CONFIRM_DP = 30f
 
 /** Whether the table point (x, y), inches, lies on the base of `m` (with a little room for a finger). */

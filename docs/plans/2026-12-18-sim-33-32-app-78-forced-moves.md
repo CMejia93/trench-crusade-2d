@@ -68,6 +68,9 @@ Also check the Sultanate's Othismos push (`GameSultanate.kt` ~100, its own loop)
 
 **Tests.** `SpriteRowsTest`, `FxPoseTest`, `SpriteAtlasTest`, the SIM-29 blow-back tests (they may assert the `"move"` kind: update them). Quick suite and the app compile; slow classes since `GameMovement.kt` changes. Commit: `APP: APP-78 forced moves drawn as thrown, not walked`. Phone test: none (07 smoke check covers the table; a look on the phone is optional).
 
+## Amendment (2026-12-18, APP-144)
+APP-144 (backlog, `docs/plans/2026-12-18-app-143-calm-idles-and-upright-down.md`) stops using the `down` row: a Down model stands upright and still on its idle row's frame 0, with a prone badge. So in steps 1 and 3, `"forced-down"` holds the idle row still (`SpritePlay("idle", ..., speed = 0f)`, the same play `SpriteRows.atRest` gives a Down model after APP-144), not the `down` row's last frame; its fallback stays `hit`. Nothing else changes; APP-78 runs after APP-144 in 03 order.
+
 ### Execution log (APP-78)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
