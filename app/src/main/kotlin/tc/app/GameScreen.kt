@@ -773,10 +773,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             // APP-128: the bar's equal buttons, sized by how many show; the counter goes above the bar when a centred bar would reach it
             val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, dashOn(bp), info = true, switch = true).size, wide) }
             val counterShown = !drawer && (wide || (sheetId == null && !menuOpen))
+            val counterLift = HudLayout.counterBottom(wide, promptH.takeIf { promptShown }, barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false },
+                confirm = prompt is Prompt.PickAction && !acting && (pendingMove != null || pointAim != null || pointActs.isNotEmpty()))
+            // APP-128: the counter above the bar (portrait, or a wide bar in landscape): the roll strip's bottom spots go above the counter too
+            val counterLifted = counterShown && !promptShown && counterLift > 6.dp
             if (counterShown) {
-                val bottom = HudLayout.counterBottom(wide, promptH.takeIf { promptShown }, barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false },
-                    confirm = prompt is Prompt.PickAction && !acting && (pendingMove != null || pointAim != null || pointActs.isNotEmpty()))
-                HudForceCounter(view, factions.first, factions.second, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = bottom).hudRect("hud-count", hudRects, density))
+                HudForceCounter(view, factions.first, factions.second, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift).hudRect("hud-count", hudRects, density))
             }
             // APP-128: centred on the screen (APP-85 centred it in the room left of the force counter)
             HudSlide(barShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -851,7 +853,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     r["hud-caption"]?.takeIf { captionText != null }, r["hud-note"]?.takeIf { endNote != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-prompt"]?.takeIf { promptShown })
                 val calcBottom = r["hud-calc"]?.takeIf { !it.isEmpty }?.bottom ?: 0.0
                 tc.engine.play.HudPlacement.rollAnchor(w, hh, HudLayout.STRIP_WIDTH.value.toDouble(), h, tc.engine.play.ScreenRect.around(pts, HudLayout.FOCUS_PAD), reserved,
-                    topY = maxOf(HudLayout.TOP_CLEAR.value.toDouble(), calcBottom + 6), bottomY = hh - (if (promptShown) promptH.value + 12.0 else if (barShown) barRoom else 6.0))
+                    topY = maxOf(HudLayout.TOP_CLEAR.value.toDouble(), calcBottom + 6), bottomY = (hh - (if (promptShown) promptH.value + 12.0 else if (barShown) barRoom else 6.0))
+                        .let { b -> r["hud-count"]?.takeIf { counterLifted && !it.isEmpty }?.let { minOf(b, it.top - 6) } ?: b })
             })
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())

@@ -111,21 +111,6 @@ class HudLayoutTest {
         assertTrue("a button per choice: $buttons", buttons.size >= 2)
         assertTrue("every button the same size: $buttons", buttons.all { kotlin.math.abs(it.width - buttons[0].width) < 0.5f && kotlin.math.abs(it.height - buttons[0].height) < 0.5f })
         assertTrue("the counter clears the bar: $count vs $bar", !count!!.overlaps(bar))
-        val bad = b.keys.flatMap { k1 -> b.keys.filter { it > k1 && b.getValue(k1).overlaps(b.getValue(it)) }.map { k1 to it } }.firstOrNull()
-        if (bad != null) {
-            val hit = setOf(bad.first, bad.second)
-            assertTrue("DEBUG", "hud-calc" !in hit)
-            assertTrue("DEBUG", "hud-count" !in hit)
-            assertTrue("DEBUG", "hud-card" !in hit)
-            assertTrue("DEBUG", "hud-actionbar" !in hit)
-            assertTrue("DEBUG", "hud-roll" !in hit)
-            assertTrue("DEBUG", "hud-prompt" !in hit)
-            assertTrue("DEBUG", "hud-sheet" !in hit)
-            assertTrue("DEBUG", "hud-note" !in hit)
-            assertTrue("DEBUG", "hud-menu" !in hit)
-            assertTrue("DEBUG", "hud-activate" !in hit)
-            assertTrue("DEBUG", false)
-        }
         noOverlaps(b)
     }
 
