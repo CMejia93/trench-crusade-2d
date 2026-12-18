@@ -87,7 +87,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         s.endPauseMs = Settings.endPauseMs
         s.listener = { p -> handler.post { snap = Snap(p, s.view, snap.n + 1) } }
         // Each move or attack: show the new state and play its animation; the game thread waits for it.
-        s.fxListener = { f, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, android.os.SystemClock.uptimeMillis()) } }
+        s.fxListener = { f, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, android.os.SystemClock.uptimeMillis()); endNote = null } }
         // APP-73: a Success Roll with no animation (a failed Dash): its dice roll while the game thread waits for them
         s.diceListener = { v -> handler.post { snap = Snap(s.prompt, v, snap.n + 1) } }
         // An Activation ended: the game thread waits endPauseMs (a tap skips it) before the next one starts.
@@ -95,12 +95,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         if (s.prompt == Prompt.Starting && !s.running) s.start()
         onDispose { s.listener = null; s.fxListener = null; s.endListener = null; s.diceListener = null }
     }
-    LaunchedEffect(endNote?.id) {
-        val n = endNote ?: return@LaunchedEffect
-        // readable for the whole wait; with the wait off it still shows briefly (nothing waits for it)
-        kotlinx.coroutines.delay(maxOf(n.pauseMs + 400, 1500).toLong())
-        if (endNote?.id == n.id) endNote = null
-    }
+    // APP-89: the end of an Activation stays at the bottom until the next action plays, your next Activation starts, or a tap
+    LaunchedEffect(snap.prompt is Prompt.PickAction) { if (snap.prompt is Prompt.PickAction) endNote = null }
     // APP-51: each roll's dice clock, fixed when the roll first shows: rolls that go with the animation playing roll in step with it
     val diceClocks = remember(s) { DiceClocks() }
     LaunchedEffect(snap.n) { diceClocks.see(snap.view, play?.fx, play?.startedAt) }
@@ -555,7 +551,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val longPress: (Pos, Int?) -> Unit = { p, id -> if (hudLayout) tapped(view.models.filter { it.alive }, p, id)?.let { sheetId = it.id } }
         val captionTap: (() -> Unit)? = if (hudLayout && prompt is Prompt.Watching) view.activeId?.let { id -> { sheetId = id } } else null
         // the opponent's (or a reaction's) caption at the bottom of the map (APP-74: the HUD keeps the roll strip off it)
-        val captionText = if (!begun) null else if (prompt is Prompt.Watching) play?.fx?.takeIf { it.byAi }?.text else play?.fx?.takeIf { it.reaction }?.text
+        // APP-89, APP-90: the opponent's actions (and reactions in your turn) at the bottom, with their icon
+        val captionText = Notes.caption(play?.fx, prompt is Prompt.Watching, begun)
         val captionRect = Modifier.hudRect("hud-caption", hudRects, density)
         val board: @Composable (Modifier) -> Unit = { mod ->
             if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id -> tap(p, id) }, routeDraw, dragCtl, cover = coverMap, insets = hudInsets, focus = focusCtl,
@@ -618,7 +615,6 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val calcStart = if (narrowHud) HudLayout.RAIL_WIDTH else 0.dp
                 val calcEnd = if (hudLayout) HudLayout.CAMERA_WIDTH else 0.dp   // APP-87: the camera row is in the top right corner in landscape too
                 Column(Modifier.align(Alignment.TopCenter).padding(top = 4.dp, start = calcStart, end = calcEnd).hudRect("hud-calc", hudRects, density), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    endNote?.let { n -> EndToast(n, { skipPause() }) }
                     armedOption?.let { o ->
                         val open = Modifier.clickable { if (o.explain.isNotEmpty()) explainItems = o.explain }
                         if (o.route != null) ChargeBar(o, moveOf, open)
@@ -644,6 +640,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     }
                     TestsBar(calcTests, Modifier.clickable { calcTests.mapNotNull { it.explain }.takeIf { it.isNotEmpty() }?.let { explainItems = it } })
                 }
+                // APP-89: the end of an Activation (either side's) at the bottom centre, above where the action bar sits, until the next action or a tap
+                val shownNote = rememberLast(endNote)
+                HudSlide(endNote != null, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) { shownNote?.let { n ->
+                    EndToast(n, { skipPause() }, Modifier.padding(start = 8.dp, end = 8.dp, bottom = if (hudLayout && !drawer) barRoom.dp + 4.dp else 8.dp).hudRect("hud-note", hudRects, density))
+                } }
                 // Aim at a point (APP-6): the point ACTIONs the active model can take now, then the aimed cell with its odds or the reason it is refused
                 if (pendingMove == null && !acting && prompt is Prompt.PickAction && pointActs.isNotEmpty()) {
                     val aim = pointAim
@@ -799,6 +800,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 if (barShown) add(screenH - barRoom.dp)
                 if (promptShown) add(screenH - promptH - 6.dp)
                 if (captionText != null) hudRects.rects["hud-caption"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
+                if (endNote != null) hudRects.rects["hud-note"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
                 add(screenH - HudLayout.COUNTER_BOTTOM_ROOM)
             }
             // APP-53: a model's sheet, at the right edge under the camera bar (left of the rail when it shows) in landscape, a bottom sheet in portrait
@@ -830,14 +832,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             )
             // APP-49: the newest roll as a compact strip, placed where neither the models taking part nor the other HUD pieces are
             HudRolls(view, screenW, screenH, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, moved = hudRects.messages,
-                messages = { listOfNotNull(hudRects.rects["hud-calc"], hudRects.rects["hud-caption"]?.takeIf { captionText != null },
+                messages = { listOfNotNull(hudRects.rects["hud-calc"], hudRects.rects["hud-caption"]?.takeIf { captionText != null }, hudRects.rects["hud-note"]?.takeIf { endNote != null },
                     hudRects.rects["hud-actionbar"]?.takeIf { barShown }, hudRects.rects["hud-card"]?.takeIf { cardShown }).filterNot { it.isEmpty } }, place = { e, h ->
                 val w = screenW.value.toDouble(); val hh = screenH.value.toDouble()
                 val pts = focusCtl.project?.invoke(listOfNotNull(e.actorId, e.targetId).distinct()).orEmpty()
                     .map { (x, y) -> with(density) { x.toDp().value.toDouble() to y.toDp().value.toDouble() } }
                 val r = hudRects.rects
                 val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-count"]?.takeIf { counterShown }, r["hud-menu"]?.takeIf { menuOpen && !drawer }, r["hud-card"]?.takeIf { cardShown }, r["hud-sheet"]?.takeIf { sheetId != null },
-                    r["hud-caption"]?.takeIf { captionText != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-prompt"]?.takeIf { promptShown })
+                    r["hud-caption"]?.takeIf { captionText != null }, r["hud-note"]?.takeIf { endNote != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-prompt"]?.takeIf { promptShown })
                 val calcBottom = r["hud-calc"]?.takeIf { !it.isEmpty }?.bottom ?: 0.0
                 tc.engine.play.HudPlacement.rollAnchor(w, hh, HudLayout.STRIP_WIDTH.value.toDouble(), h, tc.engine.play.ScreenRect.around(pts, HudLayout.FOCUS_PAD), reserved,
                     topY = maxOf(HudLayout.TOP_CLEAR.value.toDouble(), calcBottom + 6), bottomY = hh - (if (promptShown) promptH.value + 12.0 else if (barShown) barRoom else 6.0))
@@ -928,7 +930,7 @@ private class HudRects {
     var messages by mutableStateOf(0)
 }
 
-private val MOVES_STRIP = setOf("hud-calc", "hud-caption", "hud-actionbar", "hud-card")
+private val MOVES_STRIP = setOf("hud-calc", "hud-caption", "hud-note", "hud-actionbar", "hud-card")
 
 private fun Modifier.hudRect(tag: String, r: HudRects, density: androidx.compose.ui.unit.Density): Modifier = testTag(tag).onGloballyPositioned { c ->
     val b = c.boundsInRoot()

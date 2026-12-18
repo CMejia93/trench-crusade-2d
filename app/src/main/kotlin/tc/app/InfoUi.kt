@@ -150,12 +150,8 @@ internal fun ExplainDialog(items: List<Explanation>, onClose: () -> Unit) {
  */
 @Composable
 internal fun EndToast(note: tc.engine.play.EndNote, onTap: () -> Unit, modifier: Modifier = Modifier) {
+    // APP-89: no timer bar any more: it stays until the next action, your next Activation or a tap; APP-90: an icon for why it ended
     val stripe = if (note.mine) P.brass else P.crimson
-    val left = remember(note.id) { androidx.compose.animation.core.Animatable(1f) }
-    LaunchedEffect(note.id) {
-        if (note.pauseMs > 0) left.animateTo(0f, androidx.compose.animation.core.tween(note.pauseMs, easing = androidx.compose.animation.core.LinearEasing))
-        else left.snapTo(0f)
-    }
     Row(
         modifier.widthIn(max = 340.dp).clip(RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.94f)).border(1.dp, stripe.copy(alpha = 0.7f), RoundedCornerShape(4.dp))
             .clickable { onTap() }.height(IntrinsicSize.Min),
@@ -163,13 +159,7 @@ internal fun EndToast(note: tc.engine.play.EndNote, onTap: () -> Unit, modifier:
         Box(Modifier.width(4.dp).fillMaxHeight().background(stripe))
         Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(Tr.t("ui.info.actEnds", "turn" to note.end.turn), color = stripe, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Text(note.text, color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 3)
-            if (note.pauseMs > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(P.hair)) {
-                    Box(Modifier.fillMaxWidth(left.value).fillMaxHeight().background(stripe))
-                }
-                Text(Tr.t("ui.info.tap"), color = P.ash, fontSize = 10.sp)
-            }
+            Text("${Notes.icon(note.end.reason)} ${note.text}", color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 3)
         }
     }
 }
