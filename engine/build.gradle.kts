@@ -102,6 +102,48 @@ tasks.withType<Test>().configureEach {
     (findProperty("testHeap") as String?)?.let { maxHeapSize = it }
 }
 
+// BUILD-18 C2: the coverage map for tools/quicktest.py. `gradlew :engine:testMap` runs the quick suite with the JaCoCo agent, one JVM per test
+// class (so each class also gets the lines run once per JVM, such as data loading), dumps one .exec per class (tc.testmap.DumpPerClass, on this
+// task's classpath only) and writes engine/build/testmap/map.json (tc.testmap.MapReport): which tests reach which lines. Not run by CI.
+val jacocoVersion = "0.8.15"   // supports class files up to Java 26 (the PC runs JDK 17-24)
+val testmap: SourceSet = sourceSets.create("testmap")
+val jacocoAgent: Configuration by configurations.creating
+dependencies {
+    "testmapImplementation"(platform("org.junit:junit-bom:5.10.3"))
+    "testmapImplementation"("org.junit.platform:junit-platform-launcher")
+    "testmapImplementation"("org.jacoco:org.jacoco.core:$jacocoVersion")
+    jacocoAgent("org.jacoco:org.jacoco.agent:$jacocoVersion:runtime")
+}
+val testMapDir = layout.buildDirectory.dir("testmap")
+val testMap by tasks.registering(Test::class) {
+    description = "Runs the quick suite with coverage per test class and writes build/testmap/map.json (BUILD-18)."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath + testmap.output
+    useJUnitPlatform { excludeTags("slow") }
+    maxParallelForks = testForks
+    forkEvery = 1
+    outputs.upToDateWhen { false }
+    val execDir = testMapDir.get().dir("exec").asFile
+    doFirst {
+        execDir.deleteRecursively(); execDir.mkdirs()
+        jvmArgs("-javaagent:${jacocoAgent.singleFile.absolutePath}=output=none,includes=tc.engine.*,jmx=false")
+        systemProperty("tc.testmap.dir", execDir.absolutePath)
+    }
+    ignoreFailures = true   // a failing test still has its coverage; the report says how many ran
+    finalizedBy("testMapReport")
+}
+val testMapReport by tasks.registering(JavaExec::class) {
+    description = "Writes build/testmap/map.json from the .exec files of testMap."
+    classpath = testmap.runtimeClasspath
+    mainClass.set("tc.testmap.MapReport")
+    val commit = providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }.standardOutput.asText.map { it.trim() }
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf(testMapDir.get().dir("exec").asFile.path, sourceSets.main.get().output.classesDirs.files.first { it.path.contains("kotlin") }.path,
+            file("src/main/kotlin").path, testMapDir.get().file("map.json").asFile.path, commit.get())
+    })
+}
+
 // Lets `gradlew :engine:run` read the keyboard for the play mode, and keeps accented model names readable.
 tasks.named<JavaExec>("run") {
     standardInput = System.`in`

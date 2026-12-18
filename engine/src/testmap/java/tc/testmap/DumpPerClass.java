@@ -1,0 +1,40 @@
+package tc.testmap;
+
+import java.io.IOException;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.platform.engine.TestExecutionResult;
+import org.junit.platform.engine.support.descriptor.ClassSource;
+import org.junit.platform.launcher.TestExecutionListener;
+import org.junit.platform.launcher.TestIdentifier;
+
+/**
+ * BUILD-18 C2: on the :engine:testMap classpath only (the testmap source set, registered in META-INF/services), and active only
+ * when the test JVM has -Dtc.testmap.dir. After each top-level test class it dumps the JaCoCo agent's coverage to
+ * &lt;dir&gt;/&lt;simple class name&gt;.exec and resets it. testMap forks a new JVM for every class, so a class also gets the
+ * lines run once per JVM (data loading, caches) that an earlier class would otherwise have taken.
+ */
+public final class DumpPerClass implements TestExecutionListener {
+    private final String dir = System.getProperty("tc.testmap.dir");
+
+    @Override public void executionFinished(TestIdentifier id, TestExecutionResult result) {
+        if (dir == null) return;
+        if (!(id.getSource().orElse(null) instanceof ClassSource source)) return;
+        String name = source.getClassName();
+        if (name.contains("$")) return;                      // a nested class: its top-level class dumps
+        try {
+            Class<?> rt = Class.forName("org.jacoco.agent.rt.RT");   // on the system class path through -javaagent
+            Object agent = rt.getMethod("getAgent").invoke(null);
+            Method data = agent.getClass().getMethod("getExecutionData", boolean.class);
+            byte[] exec = (byte[]) data.invoke(agent, true);
+            String simple = name.substring(name.lastIndexOf('.') + 1);
+            Path out = Path.of(dir, simple + ".exec");
+            Files.createDirectories(out.getParent());
+            // two classes with the same simple name (SultanateTest) append: JaCoCo reads concatenated exec files
+            Files.write(out, exec, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        } catch (ReflectiveOperationException | IOException e) {
+            throw new IllegalStateException("testMap: cannot dump coverage for " + name, e);
+        }
+    }
+}
