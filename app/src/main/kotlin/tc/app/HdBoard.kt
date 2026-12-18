@@ -55,7 +55,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import tc.engine.i18n.Tr
 import tc.engine.play.TableCamera
 import tc.engine.play.CameraDirector
+import tc.engine.play.FxPose
 import tc.engine.play.FxTiming
+import tc.engine.sim.Status
 import tc.engine.play.Shot
 import tc.engine.play.Fx
 import tc.engine.sim.Motion
@@ -424,13 +426,13 @@ private fun DrawScope.drawHdOverlay(
         val c = cover[m.id] ?: continue
         if (!m.alive || m.pos.x < 0) continue
         // APP-144: a Down model's badge takes the spot over the head, so the cover badge moves left of it
-        val down = tc.engine.play.FxPose.shownStatus(m, fx?.motion, fxT) == tc.engine.sim.Status.DOWN
+        val down = FxPose.shownStatus(m, fx?.motion, fxT) == Status.DOWN
         pt(m.atX.toDouble(), stand(m.pos) + Geometry.eyeHeight(m.baseMm) + 0.7, m.atY.toDouble())?.let { coverBadge(c, if (down) it.copy(x = it.x - 24.dp.toPx()) else it, 10.dp.toPx()) }
     }
     // APP-144: a Down model stands upright, so the amber ⬇ badge of the 2D board hangs over its head (the 3D art no longer lies down)
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0) continue
-        if (tc.engine.play.FxPose.shownStatus(m, fx?.motion, fxT) != tc.engine.sim.Status.DOWN) continue
+        if (FxPose.shownStatus(m, fx?.motion, fxT) != Status.DOWN) continue
         pt(m.atX.toDouble(), stand(m.pos) + Geometry.eyeHeight(m.baseMm) + 0.7, m.atY.toDouble())?.let { proneBadge(it, 8.dp.toPx()) }
     }
 
