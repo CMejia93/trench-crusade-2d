@@ -23,3 +23,4 @@ designs; no official art is copied. Needs Python 3 with Pillow (`pip install pil
 
 The atlas format and which row the 3D table plays for each action are described in `engine/.../play/SpriteRows.kt`.
 The death row's `gone` event is set to the row's last frame by `bake.build` (APP-41), and every event is checked against the row's frame count.
+- Calm idles (APP-143): `bake.build` rebuilds every `idle` row with `bake.calm_idle`: frame 0 held still, detached specks dropped, the rows above the waist (55% down the figure; per-sheet overrides in `bake.WAIST`) lifted one pixel on frames 3-5, at 5 fps. Figures drawn beside their base are moved onto the anchor by `bake.CENTRE_DX` (the body only, never the in-art shadow; needs a re-bake). `python3 calm_idle.py` rewrites the idle rows of the sheets in the assets without a re-bake (`--check` lists the ones not calm, `--help`). `SpriteAtlasTest` checks every idle row is calm and stands on its anchor.

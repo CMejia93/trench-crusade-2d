@@ -3,6 +3,8 @@ package tc.engine.play
 import tc.engine.sim.TestShared
 import java.io.File
 import java.io.RandomAccessFile
+import javax.imageio.ImageIO
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -198,5 +200,56 @@ class SpriteAtlasTest {
         }
         assertEquals(listOf("hell-knight-a", "hell-knight-b", "hell-knight-c", "hell-knight-a"), (0..3).map { SpriteRows.sheetFor("hell-knight", it, atlases.keys) })
         assertEquals(5, (0..4).mapNotNull { SpriteRows.sheetFor("yoke-fiend-muzzled", it, atlases.keys) }.toSet().size)
+    }
+
+    /**
+     * APP-143 (Christian, 2026-12-18: "idle animations ... jitter and they always look like jumping, rotating or moving out of their
+     * position"): every idle row is one still frame with a one-pixel breath (`tools/sprites/bake.calm_idle`). For every sheet:
+     * (a) each frame is frame 0, or frame 0 with the rows above a waist line lifted one pixel, and at most 10% of the silhouette changes;
+     * (b) the rows from 12 above the anchor to the bottom never change (the feet stay put);
+     * (c) frame 0's solid figure (the in-art shadow is translucent, so left out) is centred within 3 px of the anchor (`bake.CENTRE_DX`);
+     * (d) no detached speck: every 8-connected opaque part but the largest has at least 6 pixels.
+     */
+    @Test fun `every idle row is calm and stands on its anchor`() {
+        for ((name, a) in atlases) {
+            val idle = a.animations.getValue("idle")
+            val png = ImageIO.read(File(files.first { it.nameWithoutExtension == name }.parentFile, a.image))
+            val w = a.frameWidth; val h = a.frameHeight
+            val frames = (0 until idle.frames).map { f -> Array(h) { y -> IntArray(w) { x -> png.getRGB(f * w + x, idle.row * h + y) } } }
+            val f0 = frames[0]
+            fun op(px: Int) = (px ushr 24) != 0
+            for ((i, f) in frames.withIndex()) {
+                var waist = h
+                while (waist > 0 && f[waist - 1].contentEquals(f0[waist - 1])) waist--
+                assertTrue(waist <= a.anchor.y - 12, "$name idle $i: row ${waist - 1} changes, at or below 12 rows above the anchor (${a.anchor.y})")
+                for (y in 0 until waist) assertTrue(f[y].contentEquals(f0[y + 1]), "$name idle $i: row $y is not frame 0's row ${y + 1} lifted by one")
+                var changed = 0; var union = 0
+                for (y in 0 until h) for (x in 0 until w) {
+                    val p = op(f[y][x]); val q = op(f0[y][x])
+                    if (p || q) union++
+                    if (p != q) changed++
+                }
+                assertTrue(changed * 10 <= union, "$name idle $i: $changed of $union silhouette pixels change")
+            }
+            var sx = 0L; var n = 0
+            for (y in 0 until h) for (x in 0 until w) if ((f0[y][x] ushr 24) == 255) { sx += x; n++ }
+            val off = sx.toDouble() / n - a.anchor.x
+            assertTrue(abs(off) <= 3.0, "$name: idle frame 0 stands ${"%.1f".format(off)} px off its anchor")
+            val label = Array(h) { IntArray(w) }; val sizes = mutableListOf<Int>()
+            for (y0 in 0 until h) for (x0 in 0 until w) {
+                if (!op(f0[y0][x0]) || label[y0][x0] != 0) continue
+                sizes += 0; val id = sizes.size; label[y0][x0] = id
+                val stack = ArrayDeque(listOf(y0 to x0))
+                while (stack.isNotEmpty()) {
+                    val (y, x) = stack.removeLast(); sizes[id - 1]++
+                    for (dy in -1..1) for (dx in -1..1) {
+                        val yy = y + dy; val xx = x + dx
+                        if (yy in 0 until h && xx in 0 until w && op(f0[yy][xx]) && label[yy][xx] == 0) { label[yy][xx] = id; stack += yy to xx }
+                    }
+                }
+            }
+            val small = sizes.sortedDescending().drop(1).filter { it < 6 }
+            assertTrue(small.isEmpty(), "$name: ${small.size} detached specks on idle frame 0")
+        }
     }
 }
