@@ -191,7 +191,7 @@ class HudLayoutTest {
         val at = mark2d(100f, 200f, r, c)
         assertEquals(100f, at.x, 0.01f)
         assertTrue("above the rim: $at", at.y < 200f - r - c * 0.3f)
-        assertTrue("the ▶ marker is a finger-sized target", CONFIRM_DP >= 28f && CONFIRM_DP > MARK_DP)
+        assertTrue("the ▶ marker is a finger-sized target", CONFIRM_DP >= 28f)
     }
 
     /** APP-83: the landscape model sheet takes about 30% of the width and keeps clear of the camera row, the pieces along the bottom and both edges, at 16:9 and 20:9. */

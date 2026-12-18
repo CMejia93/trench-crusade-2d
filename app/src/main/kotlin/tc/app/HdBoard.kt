@@ -110,6 +110,8 @@ internal fun HdBoardPane(
     pops: EffectPops? = null,
     /** APP-82: the activation markers while you pick a model. */
     marks: ActivateMarks? = null,
+    /** APP-127: the models whose base disc is filled in their side's colour (they can still activate), drawn in the 3D scene. */
+    filled: Set<Int> = emptySet(),
 ) {
     val popNow = rememberPopClock(pops)
     val latestMarks by androidx.compose.runtime.rememberUpdatedState(marks)
@@ -170,6 +172,7 @@ internal fun HdBoardPane(
         try {
             renderer.setBoard(board)
             renderer.setHighlights(overlays to view.objectives, hdMarks(overlays, view.objectives), board)
+            renderer.setBaseDiscs(baseDiscs(view, filled), board)
             renderer.setMotion(fx, fxStart, view, board)
             renderer.setModels(view.models, view.activeId, board)
             renderer.setFocus(armedTarget, aimedCell, previewId, Settings.seeThrough != 0)
@@ -412,11 +415,9 @@ private fun DrawScope.drawHdOverlay(
         pt(p.x + 0.5, y, p.y + 0.5)?.let { drawCircle(c, 3.dp.toPx(), it) }
     }
 
-    // APP-82: a chevron over the head of each model that can activate, the ▶ marker over the one previewed
-    if (marks != null && fx?.takeIf { fxT < 1f } == null) for (m in view.models) {
-        if (m.id !in marks.ids || !m.alive || m.pos.x < 0) continue
-        val big = m.id == marks.confirm
-        tc.project(mark3d(board, m), w, h)?.let { activateMark(Offset(it.x.toFloat(), it.y.toFloat()), (if (big) CONFIRM_DP else MARK_DP).dp.toPx(), big) }
+    // APP-82: the ▶ marker over the model previewed (APP-127: the chevrons over the others went; their filled bases show it)
+    if (marks != null && fx?.takeIf { fxT < 1f } == null) view.models.firstOrNull { it.id == marks.confirm && it.alive && it.pos.x >= 0 }?.let { m ->
+        tc.project(mark3d(board, m), w, h)?.let { activateMark(Offset(it.x.toFloat(), it.y.toFloat()), CONFIRM_DP.dp.toPx()) }
     }
     // cover markers above the heads (APP-23)
     for (m in view.models) {
@@ -511,6 +512,16 @@ private fun DrawScope.drawHdOverlay(
         if (drag.startOk == null) pt(g.x.toDouble(), gy + 1.9, g.y.toDouble())?.let { rulerLabel(g.ruler, it, android.graphics.Paint().apply { isAntiAlias = true }) }
     }
 }
+
+/**
+ * APP-127: the filled base discs for the 3D scene, one per model in [filled] standing on the table, in its side's colour, where it stands
+ * (the model walking is the active one, which is never filled).
+ */
+private fun baseDiscs(view: ViewState, filled: Set<Int>): List<TableRenderer.BaseDisc> =
+    view.models.filter { it.id in filled && it.alive && it.pos.x >= 0 }.map { m ->
+        val c = if (m.mine) P.blue else P.crimson
+        TableRenderer.BaseDisc(m.pos, m.atX.toDouble(), m.atY.toDouble(), Geometry.radius(m.baseMm), c.red, c.green, c.blue, BASE_FILL_ALPHA)
+    }
 
 /** The highlighted cells and objectives as marks the 3D scene lays on the table. */
 private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<TableRenderer.Mark> {

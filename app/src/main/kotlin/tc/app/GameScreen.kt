@@ -473,13 +473,16 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         }
     }
 
-    // APP-82: while you pick a model, a marker over each one that can activate and the ▶ marker over the one previewed (a tap on it activates)
+    // APP-82: while you pick a model, the ▶ marker over the one previewed (a tap on it activates); APP-127: the chevrons went, the filled bases show what can activate
     val marks: ActivateMarks? = (prompt as? Prompt.PickModel)?.takeIf { !acting }?.let { pm ->
         ActivateMarks(pm.candidates.map { it.id }.toSet(), previewId?.takeIf { id -> pm.candidates.any { it.id == id } }, onConfirm = {
             if (s.pausing) skipPause()
             else if (!landDice()) (s.prompt as? Prompt.PickModel)?.let { cur -> cur.candidates.firstOrNull { it.id == previewId }?.let { s.chooseModel(it) } }
         })
     }
+
+    // APP-127: the bases filled in their side's colour, the models that can still activate (while you pick, your side is the candidates)
+    val filled = remember(view, prompt) { filledBases(view, (prompt as? Prompt.PickModel)?.candidates?.mapTo(HashSet()) { it.id }) }
 
     val overlays0: Map<Pos, Overlay> = when (prompt) {
         // The green cells of the unit being placed (its own base and deployment rules), not of the first one in the list.
@@ -561,12 +564,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 caption = captionText, captionModifier = captionRect,
                 eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = pointAim?.range,
                 flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, marks = marks)
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, marks = marks, filled = filled)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id -> tap(p, id) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, captionText, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, focus = focusCtl, onLong = longPress, onCaption = captionTap, captionModifier = captionRect,
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, marks = marks,
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, marks = marks, filled = filled,
             )
         }
         val tools: @Composable () -> Unit = {
