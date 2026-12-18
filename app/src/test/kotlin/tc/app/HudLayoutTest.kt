@@ -79,6 +79,29 @@ class HudLayoutTest {
         noOverlaps(b)
     }
 
+    /** APP-85: the action bar in Christian's order, centred left of the force counter, meeting nothing. */
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun actionBarIsCentredAndInOrder() {
+        start(false)
+        val s = session!!
+        val pm = s.prompt as tc.engine.play.Prompt.PickModel
+        s.chooseModel(pm.candidates.first())
+        val end = System.currentTimeMillis() + 10_000
+        while (s.prompt !is tc.engine.play.Prompt.PickAction && System.currentTimeMillis() < end) Thread.sleep(20)
+        val pa = s.prompt as tc.engine.play.Prompt.PickAction
+        val order = listOf("info", "dash", "charge", "retreat", "cast", "attacks", "switch", "end")
+        val ids = barButtons(pa, false, false, true, null).map { it.id }
+        assertEquals("in order: $ids", ids.sortedBy { order.indexOf(it) }, ids)
+        assertEquals("info", ids.first()); assertEquals("end", ids.last())
+        assertTrue("no Move button: $ids", "move" !in ids)
+        rule.waitForIdle()
+        val b = boxes()
+        val bar = b["hud-actionbar"]; val count = b["hud-count"]
+        assertTrue("the bar and the counter show: $b", bar != null && count != null)
+        val gapLeft = bar!!.left; val gapRight = count!!.left - bar.right
+        assertTrue("centred left of the counter: $gapLeft vs $gapRight", kotlin.math.abs(gapLeft - gapRight) < count.width * 0.25f + 20f)
+        noOverlaps(b)
+    }
+
     private fun start(deploying: Boolean) {
         Settings.setHudLayout(true)
         val s = InteractiveSession(Holder.data, Warband("You", listOf("lieutenant", "yeoman", "yeoman", "yeoman")), Warband("AI", listOf("yuzbasi", "janissary")),

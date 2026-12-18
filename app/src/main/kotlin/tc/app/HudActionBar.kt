@@ -32,21 +32,43 @@ import tc.engine.play.ViewState
 
 /**
  * APP-28 H3 (docs/plans/2026-12-12-contextual-unit-hud.md): in the tactical HUD, your Activation's choices as one bar at the bottom of the map
- * instead of the side panel: Move and Dash (today's mode pills), one button per kind of attack with how many there are (a tap opens the
- * game panel on that list, the same list as before) and End; everything else (Black Heart, Blessing set-aside, the log) is behind the
- * Menu at the top left (APP-86).
- * The map stays clear while you move.
+ * instead of the side panel. APP-85 (docs/plans/2026-12-17-app-85-action-bar-and-notifications.md): centred and compact, in the order
+ * Status panel (ⓘ), Dash, Charge / Retreat, Spells / Abilities, Attacks, End. There is no Move button: the move cells show by default and
+ * Dash is a toggle (on: the Dash cells; off: the Move cells). Charge and Retreat share a slot (Charge when there is a target, Retreat when the
+ * model is engaged; both when a rule gives both). Attacks is one button for Shoot and Fight: it opens that list, or the panel's list of both.
+ * Everything else (Black Heart, Blessing set-aside, the log) is behind the Menu at the top left (APP-86).
  */
 internal object HudBridge {
     /** The attack list the action bar asked the game panel to open (consumed by the panel). */
     var cat by mutableStateOf<ActCat?>(null)
 }
 
+/** APP-85: one button of the action bar: what it shows and does, worked out without Compose so the order can be tested. */
+internal data class BarButton(val id: String, val text: String, val selected: Boolean = false, val enabled: Boolean = true)
+
+/**
+ * APP-85: the action bar's buttons in Christian's order: ⓘ, ⚡ Dash, Charge / Retreat, Spells, Attacks, the Faithful Followers switch (SIM-3),
+ * End. [retreating]: the Retreat cells are the ones shown (Dash off and no Move cells).
+ */
+internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, info: Boolean, switchName: String?): List<BarButton> = buildList {
+    if (info) add(BarButton("info", "ⓘ"))
+    if (p.dashCells.isNotEmpty() || dashed) add(BarButton("dash", (if (dashed) "⚡ " else "⚡ 🎲 ") + "${p.dashBudget}\"", selected = dashOn, enabled = p.dashCells.isNotEmpty()))
+    if (p.charges.isNotEmpty()) add(BarButton("charge", "${ActCat.Charge.icon} ${ActCat.Charge.title} ${p.charges.size}"))
+    if (p.retreatCells.isNotEmpty()) add(BarButton("retreat", "↩ " + Tr.t("ui.hud.retreat"), selected = !dashOn && p.moveCells.isEmpty()))
+    val spells = p.casts.map { it.action.spell }.distinct().size
+    if (spells > 0) add(BarButton("cast", "${ActCat.Cast.icon} ${Tr.t("ui.hud.act")} $spells"))
+    val attacks = p.shoots.size + p.fights.size
+    if (attacks > 0) add(BarButton("attacks", "${if (p.fights.isEmpty()) ActCat.Shoot.icon else ActCat.Fight.icon} ${Tr.t("ui.hud.attacks")} $attacks"))
+    if (p.switchTo != null && switchName != null) add(BarButton("switch", "⇄ " + switchName.take(14)))
+    add(BarButton("end", Tr.t("ui.hud.end")))
+}
+
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun HudActionBar(
     p: Prompt.PickAction, view: ViewState, dashOn: Boolean, setDash: (Boolean) -> Unit,
-    onCat: (ActCat) -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
+    /** A list of the game panel to open: Charge, Cast, Shoot or Fight; null: the panel's own list (Shoot and Fight both there). */
+    onCat: (ActCat?) -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
     /** APP-53: ⓘ opens the active model's sheet. */
     onInfo: (() -> Unit)? = null,
     /** APP-28 H6: portrait: the buttons wrap to a second row instead of scrolling off the side. */
@@ -56,31 +78,32 @@ internal fun HudActionBar(
 ) {
     val shape = RoundedCornerShape(6.dp)
     val frame = modifier.clip(shape).background(P.iron.copy(alpha = 0.94f), shape).border(1.dp, P.hair, shape)
+    val switchName = if (onSwitch == null) null else view.pairId?.let { view.model(it) }?.name ?: Tr.t("ui.hud.switch")
+    val list = barButtons(p, dashOn, view.active?.dashed == true, onInfo != null, switchName)
     val buttons: @Composable () -> Unit = {
-        @Composable
-        fun btn(text: String, color: Color, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+        for (b in list) {
+            val color = when (b.id) { "dash" -> P.amber; "retreat" -> P.blue; "end" -> P.crimson; "info" -> P.brass; else -> P.gold }
             val s = RoundedCornerShape(4.dp)
             Box(
-                Modifier.heightIn(min = 44.dp).widthIn(min = 52.dp).clip(s).background(if (selected) color.copy(alpha = 0.22f) else P.slate, s)
-                    .border(1.dp, if (selected) color else P.hair, s).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 10.dp),
+                Modifier.heightIn(min = 40.dp).widthIn(min = 40.dp).clip(s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
+                    .border(1.dp, if (b.selected) color else P.hair, s).clickable(enabled = b.enabled) {
+                        when (b.id) {
+                            "info" -> onInfo?.invoke()
+                            "dash" -> setDash(!dashOn)
+                            "charge" -> onCat(ActCat.Charge)
+                            "retreat" -> setDash(false)
+                            "cast" -> onCat(ActCat.Cast)
+                            "attacks" -> onCat(if (p.fights.isEmpty()) ActCat.Shoot else if (p.shoots.isEmpty()) ActCat.Fight else null)
+                            "switch" -> p.switchTo?.let { onSwitch?.invoke(it) }
+                            "end" -> onEnd()
+                        }
+                    }.padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(text, color = if (!enabled) P.muted else if (selected) color else P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+            ) { Text(b.text, color = if (!b.enabled) P.muted else if (b.selected) color else P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
         }
-        val canMove = p.moveCells.isNotEmpty(); val canDash = p.dashCells.isNotEmpty()
-        val dashed = view.active?.dashed == true
-        btn("👣 ${p.moveBudget}\"", P.blue, canMove && !dashOn, canMove) { setDash(false) }
-        btn(if (dashed) "⚡ ${p.dashBudget}\"" else "⚡ 🎲 ${p.dashBudget}\"", P.amber, dashOn, canDash) { setDash(true) }
-        val counts = mapOf(ActCat.Shoot to p.shoots.size, ActCat.Fight to p.fights.size, ActCat.Charge to p.charges.size, ActCat.Cast to p.casts.map { it.action.spell }.distinct().size)
-        for (c in ActCat.values()) {
-            val n = counts.getValue(c)
-            if (n > 0) btn("${c.icon} ${if (c == ActCat.Cast) Tr.t("ui.hud.act") else c.title} $n", P.gold, false, true) { onCat(c) }
-        }
-        p.switchTo?.let { sw -> if (onSwitch != null) btn("⇄ " + (view.pairId?.let { view.model(it) }?.name ?: Tr.t("ui.hud.switch")).take(14), P.gold, false, true) { onSwitch(sw) } }
-        if (onInfo != null) btn("ⓘ", P.brass, false, true, onInfo)
-        btn(Tr.t("ui.hud.end"), P.crimson, false, true, onEnd)
     }
-    if (wrap) androidx.compose.foundation.layout.FlowRow(frame.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { buttons() }
-    else Row(frame.horizontalScroll(rememberScrollState()).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { buttons() }
+    if (wrap) androidx.compose.foundation.layout.FlowRow(frame.padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(5.dp)) { buttons() }
+    else Row(frame.horizontalScroll(rememberScrollState()).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { buttons() }
 }
 
 /**

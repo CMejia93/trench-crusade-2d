@@ -758,16 +758,18 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 HudForceCounter(view, factions.first, factions.second, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = bottom).hudRect("hud-count", hudRects, density))
             }
             val barPrompt = rememberLast(pa?.takeIf { barShown })
-            HudSlide(barShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomStart)) {
-                barPrompt?.let { bp ->
+            // APP-85: centred in the room left of the force counter (landscape) or across the bottom (portrait)
+            HudSlide(barShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(start = 6.dp, bottom = 6.dp, end = if (wide) HudLayout.COUNTER_WIDTH + 12.dp else 6.dp)) {
+                barPrompt?.let { bp -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                     HudActionBar(bp, view, dashOn(bp), { on ->
                         moveIntent = true; setDashMode(on)
                         cam.send("focus", (if (on) bp.dashBudget else bp.moveBudget).toFloat())
                     }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onEnd = { if (s.prompt === bp) s.endActivation() },
                     onInfo = { sheetId = bp.active.id },
                     wrap = !wide, onSwitch = { a -> if (s.prompt === bp) s.act(a) },
-                    modifier = Modifier.padding(start = 6.dp, bottom = 6.dp, end = if (wide) HudLayout.COUNTER_WIDTH + 12.dp else 6.dp).hudRect("hud-actionbar", hudRects, density))
-                }
+                    modifier = Modifier.hudRect("hud-actionbar", hudRects, density))
+                } }
             }
             // APP-28 H4: the prompt sheet: the game panel's own list and button for this choice, with the map live above it
             val sheetPrompt = rememberLast(prompt.takeIf { promptShown })
