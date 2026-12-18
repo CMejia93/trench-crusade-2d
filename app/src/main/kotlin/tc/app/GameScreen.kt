@@ -135,6 +135,16 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var begun by remember(play) { mutableStateOf(diceLeft(play) <= 0) }
     LaunchedEffect(play) { if (!begun) { kotlinx.coroutines.delay(diceLeft(play).coerceAtLeast(0)); begun = true } }
     val acting = play != null
+    // APP-88: a Success Roll with no animation (a failed Dash) still rolling: the bar waits for it
+    var diceRolling by remember { mutableStateOf(false) }
+    LaunchedEffect(snap.n) {
+        val now = android.os.SystemClock.uptimeMillis()
+        val c = snap.view.rolls.lastOrNull { it.success }?.let { diceClocks[it] }?.takeIf { it.rolling(now) }
+        diceRolling = c != null
+        // one wait to when its last dice land (a tap that lands them early sends a new snapshot, which restarts this)
+        if (c != null) kotlinx.coroutines.delay((c.end() - now).coerceIn(0L, 10_000L))
+        diceRolling = false
+    }
     fun skipPause() { s.skipPause(); endNote = null }
     val prompt = snap.prompt
     // APP-43: arming Black Heart is a tap that takes no snapshot, so its icon is put on the view here; a tick redraws it
@@ -732,13 +742,15 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             }
             // APP-47: the right-hand roll column is gone in the HUD; the newest roll shows for a few seconds (APP-49: as a compact strip placed
             // away from the action, `HudRolls` below), the whole history stays in the drawer's log tab
-            val bar = prompt is Prompt.PickAction && !drawer && !menuOpen && pendingMove == null && pointAim == null
+            // APP-88: no bar (nor target card) while an animation or action plays, its dice roll, or a notification shows; it slides back in after
+            val quiet = !acting && endNote == null && !diceRolling
+            val bar = prompt is Prompt.PickAction && !drawer && !menuOpen && pendingMove == null && pointAim == null && quiet
             // APP-28 H4: an armed attack shows as the target card (bottom right) instead of opening the panel; a spell being cast still opens the
             // panel (its steps live there)
             val pa = prompt as? Prompt.PickAction
             val armedOpt = pa?.let { q -> armed?.let { a -> (q.shoots + q.fights + q.charges).firstOrNull { it.action == a } } }
             LaunchedEffect(castSpell, armed) { if (castSpell != null || (armed != null && armedOpt == null)) drawer = true }
-            val cardShown = pa != null && armedOpt != null && !drawer
+            val cardShown = pa != null && armedOpt != null && !drawer && quiet
             // APP-84: every panel slides in and out (HudSlide); while one slides out it shows what it last showed
             val card = rememberLast(if (cardShown) Triple(armedOpt!!, when { pa!!.shoots.any { it.action == armed } -> ActCat.Shoot.verb; pa.fights.any { it.action == armed } -> ActCat.Fight.verb; else -> ActCat.Charge.verb }, prompt) else null)
             HudSlide(cardShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomEnd)) {
@@ -818,7 +830,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             )
             // APP-49: the newest roll as a compact strip, placed where neither the models taking part nor the other HUD pieces are
             HudRolls(view, screenW, screenH, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, moved = hudRects.messages,
-                messages = { listOfNotNull(hudRects.rects["hud-calc"], hudRects.rects["hud-caption"]?.takeIf { captionText != null }).filterNot { it.isEmpty } }, place = { e, h ->
+                messages = { listOfNotNull(hudRects.rects["hud-calc"], hudRects.rects["hud-caption"]?.takeIf { captionText != null },
+                    hudRects.rects["hud-actionbar"]?.takeIf { barShown }, hudRects.rects["hud-card"]?.takeIf { cardShown }).filterNot { it.isEmpty } }, place = { e, h ->
                 val w = screenW.value.toDouble(); val hh = screenH.value.toDouble()
                 val pts = focusCtl.project?.invoke(listOfNotNull(e.actorId, e.targetId).distinct()).orEmpty()
                     .map { (x, y) -> with(density) { x.toDp().value.toDouble() to y.toDp().value.toDouble() } }
@@ -915,13 +928,16 @@ private class HudRects {
     var messages by mutableStateOf(0)
 }
 
+private val MOVES_STRIP = setOf("hud-calc", "hud-caption", "hud-actionbar", "hud-card")
+
 private fun Modifier.hudRect(tag: String, r: HudRects, density: androidx.compose.ui.unit.Density): Modifier = testTag(tag).onGloballyPositioned { c ->
     val b = c.boundsInRoot()
     with(density) {
         val rect = tc.engine.play.ScreenRect((b.left - r.origin.x).toDp().value.toDouble(), (b.top - r.origin.y).toDp().value.toDouble(),
             (b.right - r.origin.x).toDp().value.toDouble(), (b.bottom - r.origin.y).toDp().value.toDouble())
         val old = r.rects.put(tag, rect)
-        if (old != rect && (tag == "hud-calc" || tag == "hud-caption")) r.messages++
+        // APP-88: the action bar and target card come back after the dice, where a strip may already be: they move it too
+        if (old != rect && tag in MOVES_STRIP) r.messages++
     }
 }
 

@@ -93,6 +93,8 @@ class HudLayoutTest {
         assertEquals("in order: $ids", ids.sortedBy { order.indexOf(it) }, ids)
         assertEquals("info", ids.first()); assertEquals("end", ids.last())
         assertTrue("no Move button: $ids", "move" !in ids)
+        // APP-88: the bar waits until the Activation's own animation and dice are done
+        rule.waitUntil(30_000) { rule.onAllNodesWithTag("hud-actionbar", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
         val b = boxes()
         val bar = b["hud-actionbar"]; val count = b["hud-count"]
