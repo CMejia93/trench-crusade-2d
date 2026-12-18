@@ -56,12 +56,29 @@ None. It goes before APP-95 and APP-96 (deployment camera and the deployment row
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 (cloud thread, Claude Code project; Opus) | 2026-12-18T10:45:57+00:00 | 2026-12-18T11:29:00+00:00 | 43m | 8e3433a | part: steps 1-3, 5; wait: phone check APP-121 (crash log) |
-| 2 (same thread) | 2026-12-18T13:50:24+00:00 | 2026-12-18T14:15:00+00:00 | 25m | (this PR) | part: step 4, the cause found from Christian's phone report on 0.2.509; wait: phone check APP-121 |
-| 3 (same thread) | 2026-12-18T14:12:58+00:00 | 2026-12-18T14:45:00+00:00 | 32m | (this PR) | part: step 4, the crash; wait: phone check APP-121 |
+| 1 (cloud thread, Claude Code project; Opus) | 2026-12-18T10:45:57+00:00 | 2026-12-18T11:29:00+00:00 | 43m | 4be5286 (PR 11) | part: steps 1-3, 5; wait: phone check APP-121 (crash log) |
+| 2 (same thread) | 2026-12-18T13:50:24+00:00 | 2026-12-18T14:02:00+00:00 | 12m | 031690d (PR 25) | part: step 4, the cause found from Christian's phone report on 0.2.509; wait: phone check APP-121 |
+| 3 (same thread) | 2026-12-18T14:12:58+00:00 | 2026-12-18T14:45:00+00:00 | 32m | d2506e7 (PR 29) | part: step 4, the crash; wait: phone check APP-121 |
+| 4 (same thread) | 2026-12-18T19:50:31+00:00 | 2026-12-18T20:00:00+00:00 | 10m | (close-out) | done |
+
+Started 2026-12-18T10:45:57+00:00 · Resolved 2026-12-18T20:00:00+00:00 · Elapsed 9h 14m · Active 1h 37m
 
 Notes for session 1: no trace came in time, so step 0 carries on through 07 "APP-121". Step 1: `DeployRestEveryWarbandTest` (17-game quick sample, 195-game slow set: every eligible template once, each table of each scenario and both edges in turn, 0/1/3 placed by hand, every fifth with automatic deployment) passed before any change, and a throwaway probe of 1,560 games (every template on 8 tables, both edges, 0/1/3/6 placed by hand) found no error either: H1 does not hold on the engine path. Steps 2-3 as planned (`Prompt.Failed`, `SessionFailureTest`, `CrashLog`, Options > About > Last crash, `CrashLogTest`); a stopped game is also written to the crash log, so it can be copied after leaving the match. Six session tests with an exhaustive `when` over prompts gained an `is Prompt.Failed -> {}` branch; the prompt answers of `SessionTimingTest` moved to `TestSessions.answerSuggested`. The app compile ran only in CI (no Android SDK in a cloud thread). `DeployRestEveryWarbandTest` mixes a quick sample and a slow set: the planner adds it to the slow-classes list of `CLAUDE.md` (put on shard 1 of `engine/slow-shards.txt`).
 
 Notes for session 2: on 0.2.509 Christian reported that ⚡ Deploy rest did nothing, and afterwards no tap placed a model either; no crash was logged. The engine was not stuck (Deploy rest to the next prompt took under 0.2 s in 294 games against 12-model Court hosts). The cause was in the app: when a Quick match starts, the outgoing Quick match screen in `MainActivity`'s `AnimatedContent` fell through to the `else` branch and became a second `GameScreen` for the same session for a moment; when it went, its `onDispose` set the session's listeners to null, so the screen that stayed never saw another prompt (every later tap counted as stale). Fix: each `GameScreen` removes only its own listeners, and the Quick match branch stays empty once a session exists. Regression test `GameScreenListenerTest` (app, Robolectric). Not covered by the plan's hypotheses; the first-time crash may have had the same root (a second match screen and its renderer), which phone check APP-121 confirms.
 
 Notes for session 3: with the screen fixed, 0.2.511 crashed on Deploy rest and Options > About > Last crash gave the trace: `IndexOutOfBoundsException` in the deployment list's `LazyColumn` (`Sidebar.ActionBody`, `items(p.remaining)`). `Deployment.run` handed the prompt its own live `remaining` list, and Deploy rest removed every model from it while the screen still listed it: the crash the plan was written for, on the UI thread, so step 2's catch could not stop it and step 3's log caught it. Fix: the prompt gets a copy (`Deployment.kt`). Test `SessionFailureTest.aDeployPromptsListDoesNotChangeAfterDeployRest` fails before the fix (3 models, 0 after) and passes after.
+
+## Outcome (2026-12-18)
+**Intent.** The app closed the first time ⚡ Deploy rest (auto deploy) was used; find and fix the cause, and make any later game error readable instead of a silent close.
+
+**Applied solution.**
+- Steps 1-3 (4be5286, PR 11): `DeployRestEveryWarbandTest` (quick sample + slow set: every Quick-match template, table and edge) showed the engine's placement never fails; a game-thread error now ends on `Prompt.Failed` (the "The game stopped" card, `SessionFailureTest`); `CrashLog` keeps the last crash in Options > About > Last crash (`CrashLogTest`). Smoke check step 3 covers Deploy rest as the first tap.
+- Step 4, two causes, neither among the plan's hypotheses, both found from Christian's phone reports:
+  - 031690d (PR 25): when a Quick match started, the outgoing Quick match screen became a second match screen for a moment and, going, took the session's listeners with it, so the screen froze and every tap was ignored (0.2.509). Each `GameScreen` now removes only its own listeners; the Quick match branch stays empty once a session exists. `GameScreenListenerTest`.
+  - d2506e7 (PR 29): the crash itself (crash log from 0.2.511): `Deployment.run` gave `Prompt.Deploy` the engine's live list of models left to place, and Deploy rest emptied it while the deployment `LazyColumn` still listed it (`IndexOutOfBoundsException` on the UI thread). The prompt now gets a copy. `SessionFailureTest.aDeployPromptsListDoesNotChangeAfterDeployRest`.
+- Christian confirmed on the phone (2026-12-18) that Deploy rest works.
+
+**Left out.** None. The H2 sprite-sheet guard was not needed. `DeployRestEveryWarbandTest` belongs in the slow-classes list of `CLAUDE.md` (planner's file; it is on shard 1 of `engine/slow-shards.txt`).
+
+**Phone test.** APP-121 passed 2026-12-18 and is removed from 07; smoke check step 3 keeps the first-tap Deploy rest line.

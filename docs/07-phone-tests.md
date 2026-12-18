@@ -122,12 +122,6 @@ From: APP-122 (replaces APP-111, which failed 2026-12-18). Check in landscape fi
 7. Open Quick match in landscape (APP-124). Expect: no scrolling; ↻ Reroll and ▶ Start in the top bar, the Format drop-down on the left, the table large with the match text beside it. Reroll gives a new match each tap.
 8. Turn to portrait. Expect: Format on top, the table large, the text under it, and Reroll and Start side by side in a bottom bar, with nothing to move or scroll.
 
-### APP-121: the crash on the first ⚡ Deploy rest. **Gate: the fix of APP-121 step 4 follows what this sends.**
-From: the APP-121 commit (steps 1-3). The engine places every warband with Deploy rest without an error (1,560 test games), so the cause is most likely on the phone (the 3D table cutting every sprite sheet at once).
-1. Close the app (swipe it away), open it, Quick match > ▶ Start, then at once ⚡ Deploy rest, with the 3D table on. Note the scenario, both factions and 2D or 3D. Repeat once with the 2D table. Expect: either the game goes on, or the app closes.
-2. If the game stopped with "The game stopped on an error" instead: tap Copy details and send the text.
-3. If the app closed: open it again, Options > About > Last crash > Copy, and send the text (it names the cause). Then Clear.
-
 ### APP-13 (phase 6): Eye view and the followed shot on the lowest-end phone
 From: APP-13 phases 4-5 (2026-12-13).
 1. On the oldest phone you have (about 5 years old, 2 GB), open the Eye view and drag to look around. Expect: it stays smooth (about 60 fps while dragging, never below 45).
