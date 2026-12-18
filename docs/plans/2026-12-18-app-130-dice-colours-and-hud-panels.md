@@ -1,4 +1,4 @@
-# APP-130 to APP-136: shorter dice, side colours, the roll strip at the top, a scoreboard, avatars and a pull-down roll history (plan)
+# APP-130 to APP-137: shorter dice, side colours, the roll strip at the top, a scoreboard, avatars, a pull-down roll history and targets picked on the board (plan)
 
 Written against commit 7bded96 (2026-12-18, the planner in the Claude Code project, planning conversation). No code changed. Open docs PRs at the time: PR 14 (SCENARIOS-4, APP-126) and PR 15 (APP-127 to APP-129); this plan builds on both (see "Coordination").
 
@@ -13,10 +13,14 @@ Written against commit 7bded96 (2026-12-18, the planner in the Claude Code proje
 > - put the turn X on the panel at the bottm left corner
 > - make the rolling history panel slideable and show a Handle that allows the player to see all rolls made so far (with the proper links to their explanation (whould be at the top center of the screen and also not visible when other panels appear)
 
+**Asked later the same day (Christian, 2026-12-18, phone test in portrait, two screenshots: the action bar's "Attack 24" opens the game panel's list "Shoot A Corpse Guard with Bow of Lethe ..." over the top half of the map):**
+> When in portrait mode, force counter stays above action bar but targeting is complicated as it blocks the screen also it should not show this options only the possible targets in game (in the board) remove this targeting menu
+
 **Items, lanes, models, sizes** (Active-time estimates, compared with APP-81's 35 m and APP-91's 28 m, both small HUD items run by Opus):
 
 | ID | Lane, model | Size | What |
 |---|---|---|---|
+| APP-137 | [CODE] [Sonnet] | 45-75 min | Attacks and Charge in the action bar no longer open the game panel's list of targets: the possible targets are marked on the board, a tap on one shows the target card (with its weapons when there are several), the card's ☰ goes |
 | APP-133 | [CODE] [Sonnet] | 15-25 min | The top-centre message column (the "🛡 In cover from 2 of 3 enemies" pill, the odds bars, the tests bar) centred on the screen, not between the ☰ row and the camera bar |
 | APP-130 | [CODE] [Sonnet] | 45-75 min | Dice roll for a time that grows with the number of dice (about 0.4 to 0.9 s a step instead of 1 to 3 s); a "Tap to show the result" hint; one tap lands every die of the roll |
 | APP-132 | [CODE] [Sonnet] | 1-1.5 h | Side colours from one place, chosen by the player in Options (a palette with no red); the enemy's default no longer crimson; every side use in 2D, 3D, the HUD and the panels follows it |
@@ -25,7 +29,7 @@ Written against commit 7bded96 (2026-12-18, the planner in the Claude Code proje
 | APP-136 | [CODE] [Sonnet] | 1-1.5 h | The roll history as a panel pulled down from a handle at the top centre (every roll, newest first, each opening its calculation); the handle hides while another panel is open; the 🎲 chip goes |
 | APP-135 | [CODE] [Sonnet] | 45-75 min | An avatar for your side, picked in Options from the app's figures, shown on your scoreboard row; the AI's row shows its leader's figure |
 
-All seven are app work with clear steps, so [Sonnet]; none reads the books. APP-130 and APP-131 change a little engine code (`FxTiming`, `DiceStep`), so those two run the slow classes before their commit (05); the others are app-only. One commit per ID.
+All eight are app work with clear steps, so [Sonnet]; none reads the books. APP-130 and APP-131 change a little engine code (`FxTiming`, `DiceStep`), so those two run the slow classes before their commit (05); the others are app-only. One commit per ID.
 
 **Readings taken by the planner (tell Christian; he may overrule any before the item runs):**
 1. **Where the score goes** (his list says both "Score panel ... bottom left" and "warband sizes and the score ... both go to the right corner"): one **scoreboard at the bottom right**, a row per side stacking the warband size (models left) and the score (VP), and the **Turn panel at the bottom left**. Asked on a decision card (2026-12-18); if he picks "score at the bottom left with the turn", APP-134 step 2 puts the VP column in the Turn panel instead and the scoreboard keeps only the models left. Nothing else changes.
@@ -38,6 +42,8 @@ All seven are app work with clear steps, so [Sonnet]; none reads the books. APP-
 8. **The roll history handle** sits at the top centre, under the strip's spot; drag it down (or tap it) and the history slides down from the top (about 70% of the height, at most 520 dp wide, centred); drag it up, tap the handle or ✕ to close. The handle and the history hide while any other panel is open (the game menu, the game panel drawer, a model sheet, the prompt sheet, the target card, a calculation dialog). Each roll line opens its roll card (dice, modifiers, outcome bars) and its "Why?" opens the full calculation, as the 🎲 history does today. The 🎲 turn chip goes from the top row (the turn moved to the bottom left in APP-134); a model sheet's "All rolls" opens the same panel, filtered on that model.
 9. **The avatar** is picked from the app's own figures (the unit sprites in `assets/sprites`, every faction), shown head and shoulders in a circle: no photos, no permissions, nothing to upload. Until you pick one, your row shows your warband's LEADER figure; the AI's row always shows its LEADER figure (its faction badge when it has none). The choice is kept on the phone (`Settings`), like the language.
 10. **Pass-and-play and network play later** (APP-105 to APP-109): colours and avatars are per phone: each player sees their own side in their own colour and avatar, the other side in the enemy colour and its leader figure. Nothing goes on the wire for now; APP-105's plan may add it.
+
+11. **APP-137, "remove this targeting menu"**: the list goes for **Attacks and Charge** (both are a choice of target); a spell or ACTION (Act) still opens its steps in the panel (APP-28 H4), since its steps are not only a target. Tapping Attacks or Charge marks every possible target on the board (the A, B ... target rings the map already draws, for the attacks or charges of that button only) and shows "Tap a target" at the top centre; a tap on a marked model shows the target card. When one target can be hit several ways (two weapons, Shoot and Fight), the card shows them as chips to switch between, the first preselected. The card's ☰ (open the panel) goes; the panel stays reachable from the game menu. A tap on an enemy with no button tapped first keeps working as today (it arms the first attack at it, or opens its sheet when there is none).
 
 ## Today (7bded96)
 - **Dice timing:** `FxTiming` (`engine/.../play/FxTiming.kt`): `DICE_MS = 2000` shared by an attack's steps, `RESULT_HOLD_MS = 1000`, `SUCCESS_DICE_MS = 3000`, `LOOSE_ROLL_MS = 800`; `sequence(rolls: List<RollSpan>, pace)`, `RollSpan(rollId, steps, ms)`; `tapTo(beats, elapsed)` (next landing or end). Callers: `InteractiveSession.kt` ~877 and ~935 (the animation's `beats` and `waitMs`), `DiceUi.kt` `DiceClocks.of` ~248-258 (a loose roll's clock). Taps: `GameScreen.kt` `tapDice` ~104-111, `diceClocks.onTap` ~112-122, `landDice` ~123-129; the strip's click in `HudRolls` ~912-915. Tests: `FxTimingTest` (engine), `DiceClockTest` (app).
@@ -103,6 +109,14 @@ All seven are app work with clear steps, so [Sonnet]; none reads the books. APP-
 4. Tests: every faction folder has at least one avatar and each key round-trips; a missing key falls back to the badge; the leader default picks the LEADER model. `OptionsTest`: the row shows and saves. `NoHardcodedUiTextTest`, `LanguageTest`. App compile, app tests.
 5. 07: add to the Options line APP-132 adds: "Options > Your avatar: pick a figure; the scoreboard's top row shows it."
 
+### APP-137: targets picked on the board, no targeting list (⛓ waits for APP-128: same `barButtons`, `BarButton` and bar callbacks)
+1. **Bar:** in `GameScreen`, the bar's `onCat` for Attacks and Charge (today `HudBridge.cat = c; tab = 0; drawer = true`, ~781) sets a new `targetMode: ActCat?` (Shoot, Fight, both, or Charge) instead of opening the drawer; Act (cast) keeps opening it. A second tap on the same button, ✕ or a tap on empty ground leaves the mode.
+2. **Board:** while `targetMode` is set, the target marks (`attackable` and the lettered target rings, ~320) show only that mode's targets (`prompt.shoots` / `fights` / `charges`), and a caption "Tap a target" (`ui.map.pickTarget`) shows at the top centre (in the `hud-calc` column). A tap on a marked model arms the first option at it (`armed = option.action`), which shows the target card as today; a tap on any other model keeps today's behaviour.
+3. **Target card** (`HudTargetCard`, `HudActionBar.kt` ~174): when `options.filter { it.targetId == target }` has more than one entry, a row of chips (weapon name, or verb and weapon) under the name switches `armed` between them; the ☰ button (`onMore`) goes. In portrait the card keeps its full width but its height stays its content (no list), so the map above it stays free.
+4. **Drawer opening by itself:** the `LaunchedEffect(castSpell, armed)` (~753) opens the drawer only for `castSpell`, no longer when an armed attack has no card option (that case leaves the mode instead).
+5. Tests: a unit test of the target filter (`targetsFor(mode, prompt)`: Shoot gives the shoot targets, Charge the charge targets, both for Attacks when the model can shoot and fight); `HudLayoutTest`: with an attack armed in portrait 360 × 800, the drawer is closed and the card plus the scoreboard / force counter overlap neither each other nor the bar, and the card's height is under 40% of the screen. `NoHardcodedUiTextTest`, `LanguageTest`. App compile, app tests.
+6. 07: smoke check step 7 starts "Tap Attacks: the enemies you can shoot are marked on the board and "Tap a target" shows; tap one: the target card at the bottom shows ..."; add to step 8 (Fight / Charge, if it has one) the same for Charge. No new phone-only test.
+
 ## Coordination with other plans
 - **APP-127** (PR 15): fills the base disc in `P.blue` / `P.crimson`; APP-132 waits for it and moves those colours (2D fill, 3D `BaseDisc`) to `SideColors`. No change to APP-127's plan.
 - **APP-128** (PR 15): centres the bar and keeps `COUNTER_WIDTH + 12 dp` free on both sides in landscape, which is the room APP-134's Turn panel takes on the left; if APP-134 widens the scoreboard past `COUNTER_WIDTH`, it updates the constant that `barLayout` reads. APP-134 waits for APP-128.
@@ -117,7 +131,11 @@ All seven are app work with clear steps, so [Sonnet]; none reads the books. APP-
 - A player name or photo avatar.
 - The deeds table itself (APP-126).
 
-Commits: `APP: APP-133 top-centre messages centred`, `APP: APP-130 dice time by the number of dice, tap to show the result`, `APP: APP-132 side colours chosen in Options`, `APP: APP-131 roll strip at the top centre in the roller's colour`, `APP: APP-134 scoreboard and Turn panel`, `APP: APP-136 roll history pulled down from the top`, `APP: APP-135 avatars`.
+Commits: `APP: APP-137 targets picked on the board`, `APP: APP-133 top-centre messages centred`, `APP: APP-130 dice time by the number of dice, tap to show the result`, `APP: APP-132 side colours chosen in Options`, `APP: APP-131 roll strip at the top centre in the roller's colour`, `APP: APP-134 scoreboard and Turn panel`, `APP: APP-136 roll history pulled down from the top`, `APP: APP-135 avatars`.
+
+## Execution log (APP-137)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
 
 ## Execution log (APP-133)
 | Session | Start | End | Duration | Commits | Result |
