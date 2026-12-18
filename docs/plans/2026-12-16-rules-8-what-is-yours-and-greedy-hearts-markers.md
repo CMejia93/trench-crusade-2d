@@ -31,8 +31,9 @@ Commit: `RULES: RULES-8 What is Yours is Mine and Greedy Hearts take any listed 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 (cloud, Claude Code) | 2026-12-18T16:34:04+00:00 | 2026-12-18T17:16:00+00:00 | 42m | 469cf8f, PR 41 | done; stale check: small drift |
+| 2 (cloud, Claude Code) | 2026-12-18T17:17:00+00:00 | 2026-12-18T17:20:00+00:00 | 3m | PR 41 | fix: CI 50347006177 (NoHardcodedUiTextTest: rule names now go through ruleName in the helper) |
 
-Started 2026-12-18T16:34:04+00:00 · Resolved 2026-12-18T17:16:00+00:00 · Elapsed 42m · Active 42m
+Started 2026-12-18T16:34:04+00:00 · Resolved 2026-12-18T17:20:00+00:00 · Elapsed 46m · Active 45m
 
 ## Outcome (2026-12-18)
 - **Intent:** What is Yours is Mine (Court p.29) and Greedy Hearts (p.21) took only some of the markers their text lists and gave the player no say; Greedy Hearts also counted models exactly at the Weregild Threshold. Both now take every listed kind, in the mix the player picks.

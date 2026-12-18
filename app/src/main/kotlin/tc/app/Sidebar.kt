@@ -975,7 +975,7 @@ internal fun Footer(
             is Prompt.BloodFrenzy -> Tr.t("ui.foot.frenzy", "rule" to ruleName("Blood Frenzy")) to P.ash
             is Prompt.RainingBloodTargets -> Tr.t("ui.foot.rain", "rule" to ruleName("Raining Blood")) to P.ash
             is Prompt.RendDice -> Tr.t("ui.foot.rend", "rule" to ruleName("Rend the World")) to P.ash
-            is Prompt.MarkerTakes -> Tr.t("ui.foot.takeMarkers", "rule" to ruleName(theftSpellName(prompt.spell))) to P.ash
+            is Prompt.MarkerTakes -> Tr.t("ui.foot.takeMarkers", "rule" to theftSpellRule(prompt.spell)) to P.ash
             is Prompt.EvadeWhere -> Tr.t("ui.foot.evadeTo") to P.moss
             is Prompt.DeployAltar -> Tr.t("ui.foot.altar") to P.moss
             is Prompt.WrackWithPain -> Tr.t("ui.foot.wrack", "rule" to ruleName("Wrack with Pain")) to P.ash
@@ -1386,8 +1386,8 @@ private fun CastFlow(
     }
 }
 
-/** The English rule name of a marker-taking spell (RULES-8), for [ruleName]. */
-private fun theftSpellName(spell: String) = if (spell == "greedy-hearts") "Greedy Hearts" else "What is Yours is Mine"
+/** The shown rule name of a marker-taking spell (RULES-8). */
+private fun theftSpellRule(spell: String) = if (spell == "greedy-hearts") ruleName("Greedy Hearts") else ruleName("What is Yours is Mine")
 
 /** The Altar of Torment prompts (kept apart: ActionBody is already at the size limit of a method). */
 @Composable
@@ -1480,7 +1480,7 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
             var pick by remember(p) { mutableStateOf(p.suggested.associate { (it.modelId to it.kind) to it.n }) }
             val total = pick.values.sum()
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(ruleName(theftSpellName(p.spell)).uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+                Text(theftSpellRule(p.spell).uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text(Tr.t("ui.prompt.take.text", "model" to (view.model(p.caster.id)?.name ?: shownName(p.caster.def.name)), "n" to p.limit), color = P.bone)
                 for (c in p.candidates) {
                     val v = view.model(c.id)
