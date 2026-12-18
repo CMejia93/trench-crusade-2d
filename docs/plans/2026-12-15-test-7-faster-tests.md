@@ -80,3 +80,16 @@ Christian chose shards + nightly for the Slow tests run (BUILD-16, `docs/plans/2
 
 ## Outcome (2026-12-16, BUILD-15)
 **Done.** Two "Slow tests" runs in a row were green on a main with the SIM-26 and MOVE-8 fixes: 49694815058 (manual, 18 minutes) and 49867563404 (nightly, 22 minutes), four shards each. The run is nightly and by hand, as BUILD-16 amended it. DOCS-8 can start. No phone test.
+
+### TEST-8 (2026-12-17)
+Started 2026-12-17T20:25-05:00 · Resolved 2026-12-17T21:45-05:00 (the PC session dropped for about an hour in the middle; the runs finished on their own). stale check: no drift.
+Quick suite, `:engine:test --rerun --no-build-cache`, wall seconds (run 1 / run 2; no failures, no timeouts):
+
+| Forks | Run 1 | Run 2 |
+|---|---|---|
+| 2 | 382 | 363 |
+| 4 | 327 | 353 |
+| 6 | 252 | 253 |
+| 8 | 284 | 292 |
+
+Slow 13 classes at 6 forks: 468 s (7 min 48 s), 0 failures. Outcome: default changed to `availableProcessors() - 2` capped at 6 in `engine/build.gradle.kts`; CI still passes 2.

@@ -1,6 +1,6 @@
 # Running the tests
 
-This table is the place for the suites' test counts and times: update them here, and have other docs point to it (the pre-commit slow classes' time is in `docs/05-code-conventions.md`, "Essentials"). Last measured 2026-12-16 at 8ef06f3 on Christian's PC (20 logical cores, 4 test JVMs, warm Gradle daemon, everything re-run with `--rerun`). After a new measured run, update the figures and this line together.
+This table is the place for the suites' test counts and times: update them here, and have other docs point to it (the pre-commit slow classes' time is in `docs/05-code-conventions.md`, "Essentials"). Last measured 2026-12-16 at 8ef06f3 on Christian's PC (20 logical cores, 4 test JVMs; since TEST-8 the default is 6, the quick suite about 4 min 10 s, warm Gradle daemon, everything re-run with `--rerun`). After a new measured run, update the figures and this line together.
 
 | Command | What it runs | About |
 |---|---|---|
@@ -17,7 +17,7 @@ Use one class while building a feature (or `python tools/quicktest.py --run`), a
 The tests tagged `@Tag("slow")` (count in the table above) play whole simulated games (hundreds of them, over every model, scenario and table) and check invariants. They find crashes and broken invariants in random play rather than a rule going wrong, so they are not needed after every edit. Tag a new test `slow` when it plays more than a handful of whole games.
 
 ## Settings worth knowing
-- `-PtestForks=N` sets how many test JVMs run side by side (default: half the cores, at most 4; `-PtestForks=1` runs one at a time).
+- `-PtestForks=N` sets how many test JVMs run side by side (default: cores minus 2, at most 6, TEST-8; `-PtestForks=1` runs one at a time).
 - `TestShared` (in the test sources) holds one `GameData` and one `OddsCache` for all classes in a JVM; the heavy classes use it, which saves about 10%. A test that needs its own data keeps `GameData.loadBundled()`.
 
 ## Play-session tests (TEST-2, 2026-12-13)
