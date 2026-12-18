@@ -82,8 +82,8 @@ From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3), APP-80 
 
 ### APP-38: unit sprites on the 3D table (APP-36 S0-S4). **Gate: APP-36 S5 tuning works from this.**
 From: the APP-36 commit.
-1. Play a Court warband (two Hell Knights, two Yoke Fiends, a Praetor, Wretched) in 3D. Expect: each Court model is a pixel-art figure that breathes, not the hooded placeholder; the two Hell Knights and the two Yoke Fiends look different; other factions keep the placeholder.
-2. Move, Dash and Charge. Expect: the figure walks (faster on a Dash), charges with its own row, and faces the way it goes; turn the camera 180° and it faces the other way on screen.
+1. Play a Court warband (two Hell Knights, two Yoke Fiends, a Praetor, Wretched) in 3D. Expect: each Court model is a pixel-art figure that stands still on its base and breathes by a pixel (nothing jitters, hops or swings; APP-143), not the hooded placeholder; the two Hell Knights and the two Yoke Fiends look different; other factions keep the placeholder.
+2. Move, Dash and Charge. Expect: the figure walks (faster on a Dash), charges with its own row, and faces the way it goes; turn the camera 180° and it faces the other way on screen; turn the camera slowly round a model and it turns round once, without moving off its base (APP-143).
 3. Attack in melee and at range. Expect: the attacker plays the swing or shot of its weapon, and the blow lands as the target recoils; a missed target does not move.
 4. Knock a model Down and take one Out. Expect: the Down one recoils, then stands still, greyed, with the amber ⬇ badge over it, upright on its base; the Out one burns away.
 5. Look at a model behind a wall. Expect: its silhouette shows the same pose.
