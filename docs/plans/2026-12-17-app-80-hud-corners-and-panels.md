@@ -41,35 +41,82 @@ Christian confirmed (2026-12-17): the 30% side panel is for landscape; portrait 
 ## Execution log (APP-80)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-17T18:37:33-05:00 | 2026-12-17T18:42:10-05:00 | 5m | a44d98f | done (Opus, tagged Sonnet); stale check: small drift |
+
+Started 2026-12-17T18:37:33-05:00 · Resolved 2026-12-17T18:42:10-05:00 · Elapsed 5m · Active 5m
 
 ## Execution log (APP-79)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-17T18:42:10-05:00 | 2026-12-17T18:42:40-05:00 | 1m | e315f39 | done (Opus, tagged Sonnet) |
+
+Started 2026-12-17T18:42:10-05:00 · Resolved 2026-12-17T18:42:40-05:00 · Elapsed 1m · Active 1m
 
 ## Execution log (APP-81)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-17T18:42:40-05:00 | 2026-12-17T18:43:22-05:00 | 1m | 30e9fb2 | done (Opus, tagged Sonnet) |
+
+Started 2026-12-17T18:42:40-05:00 · Resolved 2026-12-17T18:43:22-05:00 · Elapsed 1m · Active 1m
 
 ## Execution log (APP-82)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-17T18:43:22-05:00 | 2026-12-17T18:45:27-05:00 | 2m | 299560f | done (Opus, tagged Sonnet) |
+
+Started 2026-12-17T18:43:22-05:00 · Resolved 2026-12-17T18:45:27-05:00 · Elapsed 2m · Active 2m
 
 ## Execution log (APP-86)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-17T18:45:27-05:00 | 2026-12-17T18:46:45-05:00 | 1m | f0b8fb6 | done (Opus, tagged Sonnet) |
+
+Started 2026-12-17T18:45:27-05:00 · Resolved 2026-12-17T18:46:45-05:00 · Elapsed 1m · Active 1m
 
 ## Execution log (APP-87)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-17T18:46:45-05:00 | 2026-12-17T18:48:09-05:00 | 1m | f0f6674 | done (Opus, tagged Sonnet) |
+
+Started 2026-12-17T18:46:45-05:00 · Resolved 2026-12-17T18:48:09-05:00 · Elapsed 1m · Active 1m
 
 ## Execution log (APP-83)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-17T18:48:09-05:00 | 2026-12-17T18:49:27-05:00 | 1m | 6ce922c | done (Opus, tagged Sonnet) |
+
+Started 2026-12-17T18:48:09-05:00 · Resolved 2026-12-17T18:49:27-05:00 · Elapsed 1m · Active 1m
 
 ## Execution log (APP-91)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-17T18:49:27-05:00 | 2026-12-17T18:51:02-05:00 | 2m | 2c3dd87 | done (Opus, tagged Sonnet) |
+
+Started 2026-12-17T18:49:27-05:00 · Resolved 2026-12-17T18:51:02-05:00 · Elapsed 2m · Active 2m
 
 ## Execution log (APP-84)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-17T18:51:02-05:00 | 2026-12-17T19:17:30-05:00 | 26m | 45e41ea | done (Opus, tagged Sonnet); engine quick suite, slow classes, push and docs close-out for all nine |
+
+Started 2026-12-17T18:51:02-05:00 · Resolved 2026-12-17T19:17:30-05:00 · Elapsed 26m · Active 26m
+
+## Outcome (2026-12-17)
+**Intent.** Christian's Match screen review: the HUD's corners and panels rearranged so the map stays clear: no lists of models to activate, the two forces counted at the bottom right, a ring under every model, markers to pick and activate a model, Menu and Undo at the top left, three camera buttons at the top right, a narrower model panel that keeps clear of the rest, a game menu, and panels that slide.
+
+**Applied solution** (one commit per ID, all run by Opus though tagged Sonnet; 54 app tests and the engine quick suite and slow classes green):
+- APP-80 (a44d98f): `HudRosterRail` removed; `HudForceCounter` (`HudActionBar.kt`) at the bottom right: each side's badge (a disc in the faction's colour with its initials, ringed in the side's colour; no art yet, APP-103 (finding)), its count of models not Out of Action, "vs" between. `HudLayout.counterBottom` lifts it above the prompt sheet, and in portrait above the wrapped action bar or a move or aim waiting for ✔. In landscape the action bar ends left of it (`COUNTER_WIDTH`).
+- APP-79 (e315f39): the fps label only with Options > Show timings, at the top left under the Menu row (3D only, as before).
+- APP-81 (30e9fb2): a thin ring of radius `Geometry.radius(baseMm)` under every model in the side's colour, drawn before the selection rings (3D `drawHdOverlay`, 2D `drawTokens`); a model on the move has none until it stands.
+- APP-82 (299560f): a gold chevron over each model that can activate; a tap previews it and shows a larger ▶ marker; a tap on the marker (hit-tested before the models, `ActivateMarks`) or on the model again activates it. The Activate button and its ☰ are gone, and so is the `ui.map.activate` text.
+- APP-86 (f0b8fb6): Undo (↶) beside the Menu at the top left, the same `s.undone()` the game panel uses, dimmed when nothing can be undone; ☰ left the action bar.
+- APP-87 (f0f6674): `HudCameraBar` is one row of three, 15% larger (`CAMERA_SCALE`): ⟲ reset (the starting angle and the starting framing; APP-95's deployment view replaces it later), ⤢ whole field, 2D/3D. In landscape it sits in the top right corner. **Differs from the plan:** in portrait it stays under the Menu row's height, because the two rows meet on a 360 dp wide screen. The calculation bars now end left of it in landscape too.
+- APP-83 (6ce922c): `HudLayout.sheetBounds` places the landscape model sheet at 30% of the width (220 dp at least), 8 dp from the right edge, under the camera row, above the action bar, prompt sheet, caption and force counter, never full height; portrait keeps the bottom sheet (amendment).
+- APP-91 (2c3dd87): Menu opens `HudGameMenu` at the left: Options (the first screen's `OptionsScreen` over the match, back returns), End / Restart (dialog: Restart match, Quit, Keep playing, reusing the leave texts) and the log (the drawer's `LogBody`). **Added to the plan:** a "Game panel" button, since APP-86 took ☰ off the action bar and Black Heart, Blessing set-aside and the other choices there live only in that panel.
+- APP-84 (45e41ea): `HudSlide(visible, edge)` (`HudSlide.kt`, 220 ms with a fade) and `rememberLast` (a panel sliding out keeps what it last showed): the model sheet from the right (bottom in portrait), the game menu and game panel from the left, and from the bottom the action bar, target card, prompt sheet, move confirmation, the opponent's caption in both views and the roll strip (from the top when it sits there). The point-aim row and the force counter do not slide.
+
+Tests: `HudLayoutTest` (no overlaps at 800 × 360 and 360 × 800 with the counter, the camera row placement, `counterBottom`, the counts and badge letters, the marker position, `sheetBounds` at 16:9 and 20:9, the game menu opening at the left, a panel sliding in and out); `NoHardcodedUiTextTest` and `LanguageTest` for the new and removed texts.
+
+**Left out.** Faction logo art stays APP-103 (finding). The APP-54 phone test still describes the roster rail: APP-104 (finding).
+
+**Phone test.** Smoke check steps 4, 13 and 16 reworded (07); no new phone test.
