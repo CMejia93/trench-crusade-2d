@@ -31,12 +31,12 @@ application {
 // `test` is the quick run for everyday work: it skips the tests tagged "slow" (whole simulated games over every model, a few minutes together).
 // `testAll` runs everything and is the one to run before a commit or release.
 val testForks = (findProperty("testForks") as String?)?.toIntOrNull()
-    ?: (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
+    ?: (Runtime.getRuntime().availableProcessors() - 2).coerceIn(1, 6)
 
 tasks.test {
     useJUnitPlatform { excludeTags("slow") }
-    // Most of the suite is whole simulated games, so test classes run side by side in separate JVMs. Half the cores by default (the interactive tests
-    // wait on timeouts, so they need some headroom), at most 4; `-PtestForks=1` runs them one at a time, `-PtestForks=N` sets the number.
+    // Most of the suite is whole simulated games, so test classes run side by side in separate JVMs. Cores minus 2 by default (the interactive tests
+    // wait on timeouts, so they need some headroom), at most 6 (TEST-8: 6 was fastest on the 20-core PC, 8 slower); `-PtestForks=1` runs them one at a time, `-PtestForks=N` sets the number.
     maxParallelForks = testForks
     testLogging {
         events("passed", "skipped", "failed")
