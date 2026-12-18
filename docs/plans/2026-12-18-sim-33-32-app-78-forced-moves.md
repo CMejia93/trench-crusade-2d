@@ -31,6 +31,16 @@ Also check the Sultanate's Othismos push (`GameSultanate.kt` ~100, its own loop)
 ### Execution log (SIM-33)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Claude Code) | 2026-12-18T19:56:21+00:00 | 2026-12-18T20:29:35+00:00 | 33m | 77c63c4 | done; stale check: small drift |
+
+Started 2026-12-18T19:56:21+00:00 · Resolved 2026-12-18T20:29:35+00:00 · Elapsed 33m · Active 33m (about 20m of it test runs)
+
+### Outcome (SIM-33, 2026-12-18)
+- **Intent:** the forced moves that set `t.pos` in their own loops (Light of Samael, Dragged Forwards, Yours to Take) get free strikes, Falls, Dangerous terrain and drawing like every other forced move, and no Down model is dragged or Puppet-Mastered (Rulebook p.11).
+- **Applied solution (77c63c4):** `GameMovement.kt`: the blow-back line is now `awayCells` (shared by `blowBack` and the new `driveBack`, Light of Samael, Court p.17, still "even if it is Down"); new `pullToward` (Dragged Forwards, Rulebook p.36, and Yours to Take, Court p.27): a straight line toward the attacker, ending in base contact, through `forcedPath`; `forcedLine` (Puppet Master, Terrifying Hallucinations) asks `staysDown`. `GameAttacks.kt`: Dragged Forwards only for a target on a 40mm base or smaller and not Down; Yours to Take rolls its D6 only for a target that is not Down. `GameSpecials.kt`: Light of Samael calls `driveBack`; Puppet Master offers no Down model. Tests: `ForcedMovesTest` (9, quick): Light of Samael over a 3" ledge standing and Down, with a free strike; the cast drawn once; the Chain into contact and through Dangerous terrain, not for a Down or 50mm model; Yours to Take pulled 3" and not when Down; Puppet Master. Quick suite 1,715 green (one timing test, `ActivationEndSessionTest`, failed once under load and passed alone); the 14 slow classes 171 green.
+- **Differences from the plan:** the Chain now moves in a straight line (it stepped diagonally), and Yours to Take now ends in base contact, as "as close as possible" reads, where it stopped within 1". The free strikes are made by the attacker's friends as the target leaves them. "You can" (Chain, Lance) is not simulated: the player cannot decline the move, the AI always takes it. AI values (`Ai.kt` Light of Samael, Puppet Master) left as they were: they do not need the new moves to choose well, and the fall and free-strike value is already in `puppetWorth`.
+- **Left out:** Climbing during a forced move: SIM-38 (finding). Othismos (Sultanate p.20) checked: its page calls it a push, not a forced move, so no free strikes; it still pushes a Down model: SIM-39 (finding).
+- **Phone test:** none.
 
 ---
 
