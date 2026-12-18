@@ -90,8 +90,7 @@ internal fun GuideBody(modifier: Modifier = Modifier, sections: List<GuideSectio
 /** The guide as a menu screen. */
 @Composable
 fun GuideScreen(onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        TextButton(onClick = onBack) { Text(Tr.t("ui.menu.back")) }
+    ScreenFrame(Tr.t("ui.menu.guide"), onBack) {
         GuideBody(Modifier.weight(1f).fillMaxWidth())
     }
 }

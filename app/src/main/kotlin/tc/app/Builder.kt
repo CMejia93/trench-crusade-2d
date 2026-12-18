@@ -439,7 +439,6 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
     var importing by remember { mutableStateOf(false) }
     var importReport by remember { mutableStateOf<String?>(null) }
 
-    androidx.activity.compose.BackHandler(enabled = editing == null) { onBack() }
     val ed = editing
     if (ed != null) {
         WarbandEditor(
@@ -454,12 +453,8 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
         return
     }
 
-    Column(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconBtn("←", onBack)
-            Text("Warbands", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            IconBtn("⇩", { importing = true })
-        }
+    ScreenFrame(Tr.t("ui.menu.builder"), onBack, actions = { IconBtn("⇩", { importing = true }) }) {
+    Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (returnLabel != null) Text(Tr.t("ui.builder.editReturn", "place" to returnLabel), color = P.ash, fontSize = 12.sp)
         TacticalButton(Tr.t("ui.builder.newWarband"), { chooseFaction = true }, Modifier.fillMaxWidth())
         TacticalButton(Tr.t("ui.builder.fromTemplate"), { chooseTemplate = true }, Modifier.fillMaxWidth(), filled = false)
@@ -492,6 +487,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
                 if (unknown.isNotEmpty()) Text(Tr.t("ui.builder.unknown", "list" to unknown.joinToString()), color = P.crimson, fontSize = 11.sp)
             }
         }
+    }
     }
     if (chooseFaction) AlertDialog(
         onDismissRequest = { chooseFaction = false },

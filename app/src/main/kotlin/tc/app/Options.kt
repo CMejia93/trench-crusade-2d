@@ -89,9 +89,8 @@ fun OptionsScreen(onBack: () -> Unit) {
     var presets by remember { mutableStateOf(PresetStore.all(ctx).size) }
     var confirmClear by remember { mutableStateOf<String?>(null) }
 
-    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onBack) { Text(Tr.t("ui.menu.back")) }
-        Text(Tr.t("ui.menu.options"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    ScreenFrame(Tr.t("ui.menu.options"), onBack) {
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
         Section(Tr.t("ui.options.language.title")) {
             ChoiceRow(Tr.t("ui.options.language.title"), Tr.t("ui.options.language.note")) {
@@ -173,6 +172,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             Text(Tr.t("ui.options.version", "v" to appVersion(ctx)), color = P.ash, fontSize = 12.sp)
         }
         Spacer(Modifier.height(12.dp))
+    }
     }
 
     confirmClear?.let { what ->

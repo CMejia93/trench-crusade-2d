@@ -107,13 +107,16 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
  * Both keep the ready bar, with Start, on screen.
  */
 @Composable
-fun SetupScreen(onOpenBuilder: () -> Unit, onStart: (InteractiveSession) -> Unit) {
+fun SetupScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onStart: (InteractiveSession) -> Unit) {
     val ctx = LocalContext.current
     val st = remember { SetupState(Holder.data, RosterStore.pool(ctx)) }
     val builder = { st.save(); onOpenBuilder() }
     val start = { st.save(); onStart(st.session()) }
-    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
-        if (lobbyIsWide(maxWidth, maxHeight)) SetupLandscape(st, builder, start, maxWidth) else SetupPortrait(st, builder, start)
+    // APP-110: the frame's ← (and the system Back) saves the choices first, as the builder does
+    ScreenFrame(Tr.t("ui.setup.title"), onBack = { st.save(); onBack() }) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            if (lobbyIsWide(maxWidth, maxHeight)) SetupLandscape(st, builder, start, maxWidth) else SetupPortrait(st, builder, start)
+        }
     }
 }
 
@@ -121,7 +124,6 @@ fun SetupScreen(onOpenBuilder: () -> Unit, onStart: (InteractiveSession) -> Unit
 private fun SetupPortrait(st: SetupState, onBuilder: () -> Unit, onStart: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(Tr.t("ui.setup.title"), style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
             ScenarioChips(st, wrap = false)
             TableChips(st)
             val b = remember(st.shownMap) { Maps.board(st.shownMap) }
@@ -156,7 +158,6 @@ private fun SetupLandscape(st: SetupState, onBuilder: () -> Unit, onStart: () ->
                 Modifier.width((width * 0.28f).coerceIn(220.dp, 300.dp)).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(Tr.t("ui.setup.title"), color = P.bone, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 ScenarioChips(st, wrap = true)
                 DucatChips(st, wrap = true)
                 StyleChips(st, wrap = true)

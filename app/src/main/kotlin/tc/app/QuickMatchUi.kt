@@ -36,13 +36,10 @@ fun QuickMatchScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, again: Boole
     fun roll(): QuickMatchSetup? = QuickMatch.roll(data, pool, format, kotlin.random.Random(System.nanoTime()))
     var match by remember { mutableStateOf(if (again && (sizes[ducats] ?: 0) >= 2) roll() else null) }
 
-    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
+    ScreenFrame(Tr.t("ui.menu.quick"), onBack) {
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val wide = lobbyIsWide(maxWidth, maxHeight)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text(Tr.t("ui.menu.back")) }
-                Text(Tr.t("ui.menu.quick"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            }
             Text(Tr.t("ui.quick.about"), color = P.ash, fontSize = 13.sp)
             Label(Tr.t("ui.ducatsPer"))
             ChipRow(true) {
@@ -62,6 +59,7 @@ fun QuickMatchScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, again: Boole
                 onStart(Settings.applyTo(InteractiveSession(data, tc.engine.roster.Rosters.warband(data, m.mine, "You"), tc.engine.roster.Rosters.warband(data, m.theirs, "AI"), m.play, m.seed, m.humanSide, Settings.style, manualDeploy = true, blessingPrompts = true)))
             }
         }
+    }
     }
 }
 

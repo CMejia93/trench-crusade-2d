@@ -84,15 +84,13 @@ fun LibraryScreen(onBack: () -> Unit, onOpen: (Book) -> Unit) {
     }
     fun import() { if (!busy) pick.launch(arrayOf("application/pdf")) }
 
-    Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text(Tr.t("ui.menu.back")) }
-            Text(Tr.t("ui.menu.library"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
-            TacticalButton(Tr.t("ui.library.importFolder"), { if (!busy) pickFolder.launch(null) }, enabled = !busy)
-            Spacer(Modifier.width(6.dp))
-            TacticalButton(Tr.t("ui.library.import"), { import() }, enabled = !busy)
-        }
+    ScreenFrame(Tr.t("ui.menu.library"), onBack, actions = {
+        TacticalButton(Tr.t("ui.library.importFolder"), { if (!busy) pickFolder.launch(null) }, enabled = !busy)
+        Spacer(Modifier.width(6.dp))
+        TacticalButton(Tr.t("ui.library.import"), { import() }, enabled = !busy)
+    }) {
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             GROUPS.forEach { g -> FilterChip(selected = group == g, onClick = { group = g }, label = { Text(Tr.t("ui.library.group.$g")) }) }
             OutlinedTextField(find, { find = it }, Modifier.width(190.dp), singleLine = true, placeholder = { Text(Tr.t("ui.library.find")) })
@@ -114,7 +112,8 @@ fun LibraryScreen(onBack: () -> Unit, onOpen: (Book) -> Unit) {
             }
         }
     }
-    SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).systemBarsPadding())
+    SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
+    }
     }
     removing?.let { b ->
         AlertDialog(

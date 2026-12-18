@@ -10,6 +10,13 @@ import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -62,6 +69,9 @@ import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
 import tc.engine.roster.Severity
 
+/** Screens that open or close without a fade: the match and the PDF reader are heavy (APP-110). */
+private val NO_FADE_SCREENS = setOf("play", "reader")
+
 /** Survives rotation and activity recreation; the game itself lives on its own thread. */
 object Holder {
     var session: InteractiveSession? = null
@@ -98,7 +108,7 @@ class MainActivity : ComponentActivity() {
                     var confirmLeave by remember { mutableStateOf(false) }
                     var readerBook by remember { mutableStateOf<Book?>(null) }     // the Library book being read (APP-55)
                     fun leaveGame() { Holder.session?.stop(); Holder.session = null; session = null; screen = "menu" }
-                    BackHandler(enabled = screen != "menu" && screen != "builder") {
+                    BackHandler(enabled = screen == "play" || screen == "reader") {   // menu screens take their own Back from ScreenFrame (APP-110)
                         val live = session?.let { it.prompt !is Prompt.GameOver } == true
                         if (screen == "play" && live && Settings.confirmLeave) confirmLeave = true
                         else if (screen == "play") leaveGame() else screen = if (screen == "reader") "library" else "menu"
@@ -111,29 +121,35 @@ class MainActivity : ComponentActivity() {
                         dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(Tr.t("ui.game.leave.stay")) } },
                     )
                     val s = session
+                    // APP-110: a 150 ms crossfade between menu screens; none into or out of a match or a PDF (heavy)
+                    AnimatedContent(
+                        targetState = screen, label = "screen",
+                        transitionSpec = { if (targetState in NO_FADE_SCREENS || initialState in NO_FADE_SCREENS) EnterTransition.None togetherWith ExitTransition.None else fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+                    ) { shown ->
                     when {
-                        screen == "menu" -> MenuScreen { screen = it }
-                        screen == "sim" -> SimScreen { screen = "menu" }
-                        screen == "quick" && s == null -> QuickMatchScreen(
+                        shown == "menu" -> MenuScreen { screen = it }
+                        shown == "sim" -> SimScreen { screen = "menu" }
+                        shown == "quick" && s == null -> QuickMatchScreen(
                             onBack = { quickAgain = false; screen = "menu" }, onOpenBuilder = { builderReturn = "quick"; screen = "builder" }, again = quickAgain,
                         ) { quickAgain = false; Holder.session = it; session = it; screen = "play" }
-                        screen == "calc" -> CalculatorScreen { screen = "menu" }
-                        screen == "options" -> OptionsScreen { screen = "menu" }
-                        screen == "library" || (screen == "reader" && readerBook == null) -> LibraryScreen(onBack = { screen = "menu" }, onOpen = { readerBook = it; screen = "reader" })
-                        screen == "reader" -> PdfReaderScreen(readerBook!!) { screen = "library" }
-                        screen == "guide" -> GuideScreen { screen = "menu" }
-                        screen == "builder" -> BuilderScreen(
+                        shown == "calc" -> CalculatorScreen { screen = "menu" }
+                        shown == "options" -> OptionsScreen { screen = "menu" }
+                        shown == "library" || (shown == "reader" && readerBook == null) -> LibraryScreen(onBack = { screen = "menu" }, onOpen = { readerBook = it; screen = "reader" })
+                        shown == "reader" -> PdfReaderScreen(readerBook!!) { screen = "library" }
+                        shown == "guide" -> GuideScreen { screen = "menu" }
+                        shown == "builder" -> BuilderScreen(
                             returnLabel = when (builderReturn) { "play" -> Tr.t("ui.menu.backToSetup"); "quick" -> Tr.t("ui.menu.quick"); else -> null },
                             onBack = { screen = builderReturn ?: "menu"; builderReturn = null },
                             onSavedReturn = { screen = builderReturn ?: "play"; builderReturn = null },
                         )
-                        s == null -> SetupScreen(onOpenBuilder = { builderReturn = "play"; screen = "builder" }) { Holder.lastWasQuick = false; Holder.session = it; session = it }
+                        s == null -> SetupScreen(onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "play"; screen = "builder" }) { Holder.lastWasQuick = false; Holder.session = it; session = it }
                         // after a quick match's Game Over, "Quick match again" rolls another at the same size
                         else -> GameScreen(s, {
                             val again = Holder.lastWasQuick && s.prompt is Prompt.GameOver
                             leaveGame()
                             if (again) { quickAgain = true; screen = "quick" }
                         }) { n -> Holder.session = n; session = n }
+                    }
                     }
                 }
             } }
@@ -204,8 +220,7 @@ fun MenuScreen(go: (String) -> Unit) {
 
 @Composable
 fun CalculatorScreen(onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        TextButton(onClick = onBack) { Text(Tr.t("ui.menu.back")) }
+    ScreenFrame(Tr.t("ui.menu.calc"), onBack) {
         AndroidView(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             factory = { ctx ->
@@ -263,16 +278,13 @@ fun SimScreen(onBack: () -> Unit) {
     }
     @Composable fun resultText() { if (result.isNotEmpty()) Text(result, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 12.sp) }
 
-    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
+    ScreenFrame(Tr.t("ui.sim.title"), onBack) {
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val w = maxWidth
         if (lobbyIsWide(maxWidth, maxHeight)) Column(Modifier.fillMaxSize()) {
             // the lobby shell (APP-16): settings left, results in the middle, one warband picker right, the Run bar always on screen
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 Column(Modifier.width((w * 0.28f).coerceIn(220.dp, 300.dp)).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = onBack) { Text(Tr.t("ui.menu.back")) }
-                        Text(Tr.t("ui.sim.title"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    }
                     settings(true)
                     Label(Tr.t("ui.sim.styleA"))
                     ChipRow(true) { STYLES.forEach { st -> LobbyChip(styleName(st), styleA === st, { styleA = st }) } }
@@ -303,8 +315,6 @@ fun SimScreen(onBack: () -> Unit) {
                 TacticalButton(if (running) Tr.t("ui.sim.running") else Tr.t("ui.sim.run"), { run() }, enabled = ready && !running)
             }
         } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            TextButton(onClick = onBack) { Text(Tr.t("ui.menu.back")) }
-            Text(Tr.t("ui.sim.title"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(Tr.t("ui.sim.about"))
             settings(false)
             Label(Tr.t("ui.sim.a"))
@@ -316,6 +326,7 @@ fun SimScreen(onBack: () -> Unit) {
             TacticalButton(runLabel, { run() }, Modifier.fillMaxWidth(), enabled = ready && !running)
             resultText()
         }
+    }
     }
 }
 
