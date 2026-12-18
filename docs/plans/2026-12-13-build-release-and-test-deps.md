@@ -71,3 +71,14 @@ Run in the PLAN-CHAIN thread; details in fixed-bugs.md (these items closed befor
 
 ## Amendment (2026-12-17, code)
 **Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
+
+## Outcome, BUILD-3c (2026-12-17)
+- **BUILD-3c.** Intent: the app tells the player when a newer version is out. Applied: `UpdateCheck.kt` asks `api.github.com/repos/CMejia93/trench-crusade-2d/releases/latest` once a day when the app starts (8 s timeouts, background thread, the answer kept in the "update" preferences and shown at the next start); a tag whose last number (the commit count, BUILD-3a) is above the installed version code shows a banner on the menu, "Version 0.2.N is out" with Download, which opens the release page in the browser (nothing is installed by the app). Offline, no release yet, a draft or pre-release, a reply without a numbered tag or an http link: no banner and no message. INTERNET permission added to the manifest. Commits: 79225d1. Tests: `UpdateCheckTest` (7: tag to code, reply parsing, newer or not, once a day, offline leaves no banner, the menu shows the banner); app tests, text catalog test and the quick engine suite (3499 tests) green; the slow classes were not run (the change is the app, two catalog lines and a manifest line). Left out: **no GitHub Release exists and nothing creates one** (the plan assumed the 3b workflow), so the banner cannot show yet: finding BUILD-20. The CI APKs are signed with the stable key, so a release built from one installs over the phone's build. Phone test: BUILD-3c.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-17T21:34:09-05:00 | 2026-12-17T21:58:00-05:00 | 24m | 79225d1 | done (BUILD-3c) |
+
+Started 2026-12-17T21:34:09-05:00 · Resolved 2026-12-17T21:58:00-05:00 · Elapsed 24m · Active 24m (BUILD-3c only; the other items of this plan closed on 2026-12-13 without a log)
+

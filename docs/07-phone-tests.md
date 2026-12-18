@@ -89,6 +89,11 @@ From: the APP-36 commit.
 3. Tap the page number and jump to 50. Go back, open the book again. Expect: it opens on that page.
 4. Long-press a book: Save a copy, Share, Open in another app, then Remove. Expect: each works; Remove leaves your original file.
 
+### BUILD-3c: the update banner
+Needs a GitHub Release newer than the installed build (BUILD-20, finding); until one exists the banner cannot show.
+1. With a release published whose tag is `v0.2.<N>`, N above the installed Version in Options, open the app (online). Expect: the menu shows "Version 0.2.<N> is out" with Download; Download opens the release page in the browser.
+2. Install that release over the app, open it. Expect: no banner. Then switch on airplane mode, clear the app data and open: no banner, no error.
+
 ### APP-13 (phase 6): Eye view and the followed shot on the lowest-end phone
 From: APP-13 phases 4-5 (2026-12-13).
 1. On the oldest phone you have (about 5 years old, 2 GB), open the Eye view and drag to look around. Expect: it stays smooth (about 60 fps while dragging, never below 45).
