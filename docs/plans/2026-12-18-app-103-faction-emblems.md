@@ -21,6 +21,9 @@ The app has no faction logos, so APP-80's force counter (`HudForceCounter`, `app
 
 Commits: `Art: APP-103 faction emblems`, `APP: APP-103 emblems on the force counter`.
 
+## Amendment (2026-12-18, APP-134)
+APP-134 (backlog, `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`) replaces the force counter (`HudForceCounter`) with a scoreboard at the bottom right that keeps `FactionBadge`, one per side's row, and APP-132 moves the badge's side ring from `P.blue` / `P.crimson` to `SideColors`. Step 3 is unchanged (the emblem goes in `FactionBadge`, wherever it is shown); read "force counter" as "scoreboard" when APP-134 is done. 07: the smoke check's step 4 then names the scoreboard; add "(each faction's emblem)" to its badge.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
