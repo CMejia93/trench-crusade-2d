@@ -626,17 +626,39 @@ fun GameState.pointMoveLegal(m: ModelState, a: Action): Boolean {
  * climbs, jumps and falls happen in order; stops where a leg leaves the model short of its point (a fall, a mine) or no longer Active.
  */
 internal fun GameState.walkPath(m: ModelState, via: List<Pt>, at: Pt, budget: Int, rng: Rng, kind: String) {
-    var left = budget
-    for (p in via + at) {
-        val leg = reachAt(m, p, left) ?: return
-        if (p.cell != m.pos) {
-            val plan = movePlanH(m, p.cell, budget = left + SPOT_MARGIN) ?: return
-            walk(m, plan.cells, rng, kind)
+    var left = budget; val wasEnded = act.ended || over
+    // M5: the whole path is one motion, along the line the ghosts showed ([legLine])
+    val trail = arrayListOf(m.pos); val pts = arrayListOf(m.at)
+    try {
+        for (p in via + at) {
+            val leg = reachAt(m, p, left) ?: return
+            if (p.cell != m.pos) {
+                val plan = movePlanH(m, p.cell, budget = left + SPOT_MARGIN) ?: return
+                val line = legLine(m, p, plan)
+                val steps = arrayListOf(m.pos)
+                try { walkTrail(m, plan.cells, rng, steps) } finally {
+                    trail += steps.drop(1)
+                    if (steps.last() == p.cell) pts += line.drop(1)
+                    else if (steps.size > 1) { pts += steps.drop(1).dropLast(1).map { Pt.centreOf(it) }; pts += if (m.pos == steps.last()) m.at else Pt.centreOf(steps.last()) }
+                }
+            } else pts += p
+            if (m.pos != p.cell || m.status != Status.ACTIVE) return
+            m.at = p
+            left -= leg
+            if ((act.ended || over) && !wasEnded) return   // a failed Risky roll on the leg's last cell ends the move there
         }
-        if (m.pos != p.cell || m.status != Status.ACTIVE) return
-        m.at = p
-        left -= leg
-    }
+    } finally { if (trail.size > 1) emitMotion(Motion.Travel(m.id, trail, kind, pts)) }
+}
+
+/**
+ * MOVE-14: the line the base of `m` walks from where it stands to `p` along `plan` (null: `p` is in its own cell): straight when the leg is one straight
+ * run or a flight, else through the route's corners. The ghosts' movement line and the walk both use it.
+ */
+internal fun GameState.legLine(m: ModelState, p: Pt, plan: Plan?): List<Pt> {
+    if (plan == null || isFlying(m) || ptLineRate(m, m.at, p) != 0) return listOf(m.at, p)
+    val corners = plan.pts.drop(1).dropLast(1)
+    val clear = board.clearanceFor(baseMm(m)).lineClear(corners.lastOrNull() ?: m.at, p)
+    return listOf(m.at) + corners + (if (clear) emptyList() else listOf(Pt.centreOf(p.cell))) + p
 }
 
 /** The route a Move or Retreat to `to` would take with `budget` inches (the model's move by default). */
@@ -990,12 +1012,19 @@ internal fun GameState.fallInjury(m: ModelState, inches: Int, rng: Rng) {
 
 /** Walks a model along a route, taking the Risky rolls and Falling Injury Rolls the terrain demands. */
 internal fun GameState.walk(m: ModelState, cells: List<Pos>, rng: Rng, kind: String = "move") {
-    val trail = arrayListOf(m.pos)
+    val trail = arrayListOf(m.pos); val start = m.at
+    try { walkTrail(m, cells, rng, trail) } finally {
+        // MOVE-14 M5: drawn from the point the base stood on to the one it ends on
+        if (trail.size > 1) emitMotion(Motion.Travel(m.id, trail, kind, listOf(start) + trail.drop(1).dropLast(1).map { Pt.centreOf(it) } + (if (m.pos == trail.last()) m.at else Pt.centreOf(trail.last()))))
+    }
+}
+
+/** [walk] without its motion: the cells walked are added to `trail`. */
+private fun GameState.walkTrail(m: ModelState, cells: List<Pos>, rng: Rng, trail: MutableList<Pos>) {
     try { walkSteps(m, cells, rng, trail) } finally {
         // a move that stops part way (a failed Risky roll, a fall, a mine) may stop over a friend the route passed through, or in a gap its base only
         // squeezes through (Rulebook p.19): it ends on the last cell where its base can stand instead
         while (trail.size > 1 && m.onTable && (overlapsModel(m) || !standsClear(m))) { trail.removeAt(trail.size - 1); m.pos = trail.last() }
-        if (trail.size > 1) emitMotion(Motion.Travel(m.id, trail, kind))
     }
 }
 

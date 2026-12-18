@@ -82,7 +82,7 @@ import tc.engine.sim.blockedClimbsH
 import tc.engine.sim.pointMoveLegal
 import tc.engine.sim.reachField
 import tc.engine.sim.dashPrey
-import tc.engine.sim.ptLineRate
+import tc.engine.sim.legLine
 import tc.engine.sim.hundredths
 import tc.engine.sim.SPOT_MARGIN
 import tc.engine.sim.climbsOver
@@ -281,21 +281,35 @@ data class ReachView(
     val moveBudget: Int = 0, val dashBudget: Int = 0,
     val moveBlocked: Map<Pos, String> = emptyMap(), val dashBlocked: Map<Pos, String> = emptyMap(),
     val dashPoints: List<tc.engine.sim.Pt> = emptyList(),
-)
+) {
+    /** The fields these shapes were made from, so the first ghost needs none built again. */
+    internal var fields: Map<Triple<tc.engine.sim.Pt, Int, tc.engine.sim.MoveMode>, tc.engine.sim.ReachField> = emptyMap()
+}
 
 /**
  * MOVE-14 M2: a path through ghosts, as [InteractiveSession.pathPreview] measured it. [points]: each ghost where it is put (the legal point nearest the
  * one asked for, on the range of its leg), the last one the end; [far]: a ghost that could not be put near where it was asked (more than 0.5" away, so
  * the screen shows it red). [line]: the polyline from the model through every leg's corners. [legs]: each leg's movement; [total] of [budget], all in
  * hundredths. [notes] and [tests]: the hazards and Risky rolls on the way, leg by leg. [action]: what to send to commit the path, null when a leg has
- * no legal point at all.
+ * no legal point at all. [chain]: whether another ghost may follow (a bound Dash and Call of the Flesh take none).
  */
 data class PathView(
     val points: List<tc.engine.sim.Pt>, val far: List<Boolean>, val line: List<tc.engine.sim.Pt>, val legs: List<Int>, val total: Int, val budget: Int,
     val notes: List<String>, val tests: List<TestView>, val dash: Boolean, val action: Action?,
+    val chain: Boolean = true,
 ) {
     /** Movement left at the last ghost, in hundredths. */
     val left: Int get() = budget - total
+    /** [line] cut at the ghosts: the polyline of each leg. */
+    val legLines: List<List<tc.engine.sim.Pt>> by lazy {
+        var from = 0
+        points.map { p ->
+            val to = (from + 1 until line.size).firstOrNull { line[it] == p } ?: (line.size - 1)
+            line.subList(from, to + 1).also { from = to }
+        }
+    }
+    /** The length of leg `i` in words: "3.2". */
+    fun legText(i: Int): String = fmt(legs[i])
     /** The ruler's text: "5.6 of 8". */
     val ruler: String get() = Tr.t("prompt.of", "v" to fmt(total), "v2" to fmt(budget))
     private fun fmt(h: Int): String = (Math.round(h / 10.0) / 10.0).let { if (it == Math.floor(it)) it.toLong().toString() else Tr.num(it) }
@@ -350,6 +364,8 @@ data class Preview(
     val modelId: Int, val moveCells: Set<Pos>, val dashCells: Set<Pos>,
     /** Enemy id -> the weapons that reach it (with distances). */
     val shoot: Map<Int, List<String>>, val charge: Set<Int>, val melee: Set<Int>, val engaged: Boolean,
+    /** MOVE-14 M3: the Move range as closed loops (hundredths of an inch, even-odd), for the map. */
+    val reach: List<List<tc.engine.sim.Pt>> = emptyList(),
 )
 
 /** The answer to a [Prompt.PaySin]: Sin Markers from each model, by model id. */
@@ -952,7 +968,7 @@ class InteractiveSession(
     private fun field(g: GameState, m: ModelState, from: tc.engine.sim.Pt, budget: Int, mode: tc.engine.sim.MoveMode, cells: Set<Pos>?): tc.engine.sim.ReachField =
         synchronized(fieldLock) {
             val key = Triple(g.turn, m.id, System.identityHashCode(prompt))
-            if (fieldKey != key) { fieldCache.clear(); fieldKey = key }
+            if (fieldKey != key) { fieldCache.clear(); fieldKey = key; (prompt as? Prompt.PickAction)?.reach?.fields?.let { fieldCache.putAll(it) } }
             fieldCache.getOrPut(Triple(from, budget, mode)) { g.reachField(m, from, budget, mode, cells) }
         }
 
@@ -972,7 +988,12 @@ class InteractiveSession(
             move = move, dash = if (dashField == null || bound) emptyList() else dashField.outline(),
             retreat = if (retreats.isEmpty()) emptyList() else f(retreatBudget, tc.engine.sim.MoveMode.RETREAT).outline(),
             moveBudget = mb, dashBudget = db, moveBlocked = blocked, dashBlocked = dashBlocked,
-            dashPoints = if (bound && dashField != null) dashField.points().keys.sortedWith(compareBy({ it.y }, { it.x })) else emptyList())
+            dashPoints = if (bound && dashField != null) dashField.points().keys.sortedWith(compareBy({ it.y }, { it.x })) else emptyList()).also { v ->
+            v.fields = buildMap {
+                if (moves.isNotEmpty()) put(Triple(m.at, mb, tc.engine.sim.MoveMode.MOVE), f(mb, tc.engine.sim.MoveMode.MOVE))
+                if (dashField != null) put(Triple(m.at, db, tc.engine.sim.MoveMode.DASH), dashField)
+            }
+        }
     }
 
     /** The hazards (Risky rolls, falls) along `plan` from where the model stands, as short sentences. */
@@ -1014,9 +1035,7 @@ class InteractiveSession(
                     snapped += at; far += req.distTo(at) > 0.5; legs += cost
                     m.at = from
                     val plan = if (at.cell == m.pos) null else g.movePlanH(m, at.cell, budget = left + SPOT_MARGIN)
-                    // the line drawn: straight when the leg is a straight run, else through the route's corners
-                    if (plan == null || g.ptLineRate(m, from, at) != 0) line += at
-                    else { line += plan.pts.drop(1).dropLast(1); line += at }
+                    line += g.legLine(m, at, plan).drop(1)
                     if (plan != null) {
                         tests += g.routeTests(m, plan, dash && i == 0, blackHeartNext && i == 0).map { (l, c) -> TestView(l, c, g.explainTest(m, l)) }
                         notes += hazardNotes(g, m, plan)
@@ -1029,7 +1048,7 @@ class InteractiveSession(
         val action: Action? = if (snapped.size != points.size) null else snapped.last().let { end ->
             if (dash) Action.Dash(end.cell, end, snapped.dropLast(1)) else Action.Move(end.cell, end, snapped.dropLast(1))
         }
-        return PathView(snapped, far, line, legs, total, budget, notes.distinct(), tests, dash, action)
+        return PathView(snapped, far, line, legs, total, budget, notes.distinct(), tests, dash, action, chain = cells == null)
     }
 
     /**
@@ -1038,7 +1057,7 @@ class InteractiveSession(
      */
     fun remainingField(points: List<tc.engine.sim.Pt>, dash: Boolean = false): List<List<tc.engine.sim.Pt>> {
         val pv = pathPreview(points, dash) ?: return emptyList()
-        if (pv.action == null || pv.left <= 0) return emptyList()
+        if (pv.action == null || pv.left <= 0 || !pv.chain) return emptyList()
         val g = state; val m = g.active ?: return emptyList()
         val mode = if (dash) tc.engine.sim.MoveMode.DASH else tc.engine.sim.MoveMode.MOVE
         return field(g, m, pv.points.last(), pv.left, mode, null).outline()
@@ -1111,7 +1130,7 @@ class InteractiveSession(
         // what it did, without its name: the unit's own history shows only this
         val deed = when (m) {
             is tc.engine.sim.Motion.Activate -> "activates"
-            is tc.engine.sim.Motion.Travel -> "${when (m.kind) { "charge" -> "charges"; "dash" -> "dashes"; "retreat" -> "retreats"; "evade" -> "evades"; else -> "moves" }} ${m.path.size - 1}\""
+            is tc.engine.sim.Motion.Travel -> "${when (m.kind) { "charge" -> "charges"; "dash" -> "dashes"; "retreat" -> "retreats"; "evade" -> "evades"; else -> "moves" }} ${if (m.pts.size > 1) Math.round(FxPose.travelInches(m)) else m.path.size - 1}\""
             is tc.engine.sim.Motion.Strike -> if (m.atPoint) Tr.t("prompt.shoots_at_a_point", "weapon" to m.weapon, "result" to m.result) else Tr.t("prompt.with", "v" to (if (m.ranged) "shoots" else "strikes"), "v2" to nm(m.target), "weapon" to m.weapon, "result" to m.result)
             is tc.engine.sim.Motion.Special -> m.label
         }
@@ -1304,7 +1323,8 @@ class InteractiveSession(
         }
         val charge = if (engaged) emptySet() else enemies.filter { g.sees(m, it) && g.within(m, it, 12) && g.chargePlan(m, it) != null }.map { it.id }.toSet()
         val melee = if (engaged) enemies.filter { g.near(it, m) }.map { it.id }.toSet() else emptySet()
-        return Preview(m.id, moves, dash, shoot, charge, melee, engaged)
+        val reach = if (moves.isEmpty()) emptyList() else g.reachField(m, m.at, hundredths(allowance), tc.engine.sim.MoveMode.MOVE, if (m.lured != null) moves else null).outline()
+        return Preview(m.id, moves, dash, shoot, charge, melee, engaged, reach)
     }
 
     // ---------- plumbing ----------
@@ -1825,6 +1845,6 @@ private val NO_FAVOUR = Any()
  * followed; your own are about 1.1 s for 6" at normal pace. Long moves are capped at 10".
  */
 internal fun travelBase(m: tc.engine.sim.Motion.Travel, byAi: Boolean): Int {
-    val inches = FxPose.pathLength(m.path).coerceAtMost(10f)
+    val inches = FxPose.travelInches(m).coerceAtMost(10f)
     return if (byAi) (700 + 260 * inches).toInt() else (100 + 110 * inches).toInt()
 }

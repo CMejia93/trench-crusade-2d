@@ -192,7 +192,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // APP-121: a game stopped by an error is kept as the last crash too, so Options > About can still copy it after the match is left
     LaunchedEffect(prompt) { (prompt as? Prompt.Failed)?.let { CrashLog.save(ctx, "game", it.details) } }
     var lastDashFor by remember { mutableStateOf<Int?>(null) }              // a Dash step was just taken by this unit: its next step is a Dash too
-    var queued by remember { mutableStateOf<Action?>(null) }                  // a move tapped while previewing: applied as soon as the unit is activated
+    var queued by remember { mutableStateOf<Pair<tc.engine.sim.Pt, Boolean>?>(null) }   // a point tapped while previewing (and whether it is a Dash): the first ghost goes there once the unit is activated
+    // MOVE-14: lays and changes the path of ghosts; the path itself is `pendingMove.path`, shared by the 2D map and the 3D table
+    val ghosts = remember(s) { tc.engine.play.GhostPaths({ p, d -> runCatching { s.pathPreview(p, d) }.getOrNull() }, { p, d -> runCatching { s.remainingField(p, d) }.getOrDefault(emptyList()) }) }
+    var grabbed by remember { mutableStateOf<Int?>(null) }                    // the ghost the finger carries (null: the model itself)
     var tapNote by remember { mutableStateOf("") }
     var legend by remember { mutableStateOf(false) }
     // the HD-2D table (3D terrain, models as standing pictures) instead of the flat map; the 3D view is the default, the 2D button goes back
@@ -285,11 +288,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val q = queued
         if (q != null && prompt is Prompt.PickAction) {
             queued = null
-            val to = (q as? Action.Move)?.to ?: (q as Action.Dash).to
-            val dash = q is Action.Dash
-            val ok = if (dash) to in prompt.dashCells else to in prompt.moveCells
-            val route = if (ok) s.routeFor(to, dash = dash) else null
-            if (route != null) pendingMove = PendingMove(q, prompt.active.pos, route.first, route.second, s.routeNotes(to, dash = dash), s.routeTests(to, dash = dash))
+            pendingMove = ghosts.tap(null, q.first, q.second)?.let { PendingMove.of(it, prompt.active.pos) }
         }
         tapNote = ""
         if (prompt is Prompt.SpendOnInjury) { InjuryDraft.extra = 0; InjuryDraft.bloodbath = false }
@@ -318,7 +317,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // Cover markers (APP-23), relative to the threat at the moment it matters: (A) a move being planned: each enemy that would see the
     // destination, 🛡 when it is in cover from it, 👁 when in the open; (B) an attack aimed: 🛡 on a target in cover; (C) otherwise, with the option
     // on, each enemy the active model sees, against it (during the AI's turn: your models against the AI's active one).
-    val planTo: Pos? = when (val a = pendingMove?.action) { is Action.Move -> a.to; is Action.Dash -> a.to; is Action.Retreat -> a.to; else -> null } ?: ghost?.to
+    val planTo: Pos? = pendingMove?.path?.ghosts?.last()?.cell ?: when (val a = pendingMove?.action) { is Action.Move -> a.to; is Action.Dash -> a.to; is Action.Retreat -> a.to; else -> null } ?: ghost?.to
     val planCover: List<tc.engine.play.CoverMark>? = remember(prompt, planTo) {
         val pa = prompt as? Prompt.PickAction
         if (pa == null || planTo == null) null else runCatching { s.coverFrom(pa.active.id, planTo) }.getOrNull()
@@ -341,6 +340,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val attackable: Set<Int> = if (preview != null) preview.shoot.keys + preview.charge + preview.melee
         else (modeOptions ?: options).mapNotNull { it.targetId }.toSet() + castTargets
 
+    fun setPath(p: tc.engine.play.GhostPath?) {
+        val pa = s.prompt as? Prompt.PickAction
+        if (p != null) armed = null
+        pendingMove = if (p == null || pa == null) null else PendingMove.of(p, pa.active.pos)
+    }
+
     // Dash shares its cells with Move, so a toggle decides which one a tap means (always Dash once Move is used up).
     fun dashOn(p: Prompt) = p is Prompt.PickAction && p.dashCells.isNotEmpty() && (dashMode || p.moveCells.isEmpty())
 
@@ -348,19 +353,15 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     fun setDashMode(on: Boolean) {
         dashMode = on
         val pm = pendingMove ?: return
-        val cur = s.prompt as? Prompt.PickAction
-        val to = (pm.action as? Action.Move)?.to ?: (pm.action as? Action.Dash)?.to
-        if (cur == null || to == null) { pendingMove = null; return }
-        val act: Action = if (on) Action.Dash(to) else Action.Move(to)
-        val ok = if (on) to in cur.dashCells else to in cur.moveCells
-        val route = if (ok) s.routeFor(to, dash = on) else null
-        pendingMove = if (route == null) null else PendingMove(act, cur.active.pos, route.first, route.second, s.routeNotes(to, dash = on), s.routeTests(to, dash = on))
+        // MOVE-14: the ghosts still in the new range stay, the rest turn red
+        setPath(pm.path?.let { ghosts.switchTo(it, on) })
     }
 
     // Black Heart armed or taken back in the side panel changes the odds of the roll a waiting route needs: ask the engine again.
     fun withFreshTests(pm: PendingMove): PendingMove {
-        val to = when (val a = pm.action) { is Action.Dash -> a.to; is Action.Move -> a.to; is Action.Retreat -> a.to; else -> return pm }
-        return PendingMove(pm.action, pm.from, pm.cells, pm.cost, pm.notes, s.routeTests(to, retreat = pm.action is Action.Retreat, dash = pm.action is Action.Dash))
+        pm.path?.let { p -> return ghosts.settle(p)?.let { PendingMove.of(it, pm.from) } ?: pm }
+        val to = (pm.action as? Action.Retreat)?.to ?: return pm
+        return PendingMove(pm.action, pm.from, pm.cells, pm.cost, pm.notes, s.routeTests(to, retreat = true))
     }
 
     // What dragging or putting down the active model means now: the cells of the current mode (Move, Dash with the toggle on, or Retreat when only that is open).
@@ -371,22 +372,28 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         return MoveMode(if (dash) pa.dashCells else if (retreat) pa.retreatCells else pa.moveCells, dash, retreat)
     }
 
-    // The ghost base settles on the reachable spot nearest the table point (x, y) in inches, and its route waits for ✔ like a tapped move.
+    // A Retreat takes no ghosts: its base settles on the reachable spot nearest the table point (x, y) in inches, and its route waits for ✔.
     fun placeGhost(pa: Prompt.PickAction, mm: MoveMode, x: Float, y: Float) {
-        val snap = s.dragTo(x, y, mm.cells, retreat = mm.retreat, dash = mm.dash) ?: return
+        val snap = s.dragTo(x, y, mm.cells, retreat = true) ?: return
         val changed = ghost?.to != snap.to || ghost?.at != snap.at
         ghost = snap
         if (changed) {
             // MOVE-2: a drag puts the base down on the exact ¼" point the ghost shows (snap.at), a tap on the cell's best spot
-            val act: Action = when { mm.dash -> Action.Dash(snap.to, snap.at); mm.retreat -> Action.Retreat(snap.to, snap.at); else -> Action.Move(snap.to, snap.at) }
-            val route = s.routeFor(snap.to, retreat = mm.retreat, dash = mm.dash)
-            if (route != null) { armed = null; pendingMove = PendingMove(act, pa.active.pos, route.first, route.second, s.routeNotes(snap.to, retreat = mm.retreat, dash = mm.dash), s.routeTests(snap.to, retreat = mm.retreat, dash = mm.dash)) }
+            val route = s.routeFor(snap.to, retreat = true)
+            if (route != null) { armed = null; pendingMove = PendingMove(Action.Retreat(snap.to, snap.at), pa.active.pos, route.first, "${route.second}", s.routeNotes(snap.to, retreat = true), s.routeTests(snap.to, retreat = true)) }
             else ghost = null
         }
     }
 
+    // MOVE-14: the finger carries a ghost, or the model itself, which lays a new path.
+    fun dragPath(mm: MoveMode, x: Float, y: Float) {
+        val to = tablePt(x, y); val i = grabbed; val path = pendingMove?.path
+        val next = if (i != null && path != null && i < path.ghosts.size) ghosts.drag(path, i, to) else ghosts.dragModel(to, mm.dash)
+        if (next != null) setPath(next)
+    }
+
     // Reads the session's live prompt rather than anything captured earlier, so it can never be out of date.
-    fun tap(p: Pos, id: Int? = null) {
+    fun tap(p: Pos, id: Int?, at: androidx.compose.ui.geometry.Offset) {
         if (s.pausing) { skipPause(); return }     // a tap during the wait after an Activation only skips the wait
         if (landDice()) return                     // APP-73: nothing can be chosen while an action's dice roll; a tap lands them
         val cur = s.prompt
@@ -410,10 +417,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val other = if (m == null && hudLayout) tapped(v.models.filter { it.alive }, p, id) else null
                 when {
                     other != null -> sheetId = other.id
-                    m == null && pv != null && (p in pv.moveCells || p in pv.dashCells) -> {
-                        // a highlighted cell of the previewed unit: activate it and open that move for confirmation
+                    m == null && pv != null && tc.engine.play.RangeShape.contains(pv.reach, at.x.toDouble(), at.y.toDouble()) -> {
+                        // a point in the previewed unit's range: activate it and put its first ghost there
                         val mover = cur.candidates.firstOrNull { it.id == pv.modelId }
-                        if (mover != null) { queued = if (p in pv.moveCells) Action.Move(p) else Action.Dash(p); s.chooseModel(mover) }
+                        if (mover != null) { queued = tablePt(at.x, at.y) to false; s.chooseModel(mover) }
                     }
                     m == null -> if (previewId != null) previewId = null else tapNote = Tr.t("ui.map.note.noUnit")
                     previewId == m.id -> s.chooseModel(m)   // APP-82: a second tap on the previewed unit activates it, as ▶ Activate in the bar does (APP-129)
@@ -425,10 +432,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 if (pointAim != null) { aimPoint(p); return }
                 // Lift-to-move (MOVE-1): a tap on the active model picks it up; the next tap anywhere puts it down on the reachable spot nearest
                 // that cell, and its route waits for ✔ as a drag's does. A tap on the held model puts it back; a tap on an enemy drops it and targets.
+                // MOVE-14: with a path laid, a tap on its last ghost takes that one away, and one on the model clears the path.
                 val held = lifted
                 lifted = false
+                val path = pendingMove?.path
+                val onGhost = if (held || path == null) null else v.model(cur.active.id)?.let { PathDraw(it, path, s.state.board).ghostAt(at) }
+                if (path != null && onGhost != null) { if (onGhost == path.ghosts.lastIndex) setPath(ghosts.removeLast(path)); return }
                 if (p == cur.active.pos && (id == null || id == cur.active.id)) {
-                    if (held) { pendingMove = null; tapNote = Tr.t("ui.map.note.putBack") }
+                    if (held || path != null) { pendingMove = null; tapNote = Tr.t("ui.map.note.putBack") }
                     else if (moveMode(cur).cells.isEmpty()) tapNote = Tr.t("ui.map.note.cannotMove")
                     else { lifted = true; pendingMove = null; ghost = null; armed = null; castSpell = null; targetMode = null; tapNote = Tr.t("ui.map.note.pickedUp") }
                     return
@@ -446,34 +457,37 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     tapNote = if (cur.casts.any { it.action.targetId == enemy.id }) Tr.t("ui.map.note.spellFirst") else Tr.t("ui.map.note.noAttack")
                     return
                 }
+                val mm = moveMode(cur)
                 if (held) {
-                    placeGhost(cur, moveMode(cur), p.x + 0.5f, p.y + 0.5f)
+                    // a held model goes to the reachable point nearest the tap
+                    if (mm.retreat) placeGhost(cur, mm, at.x, at.y) else setPath(ghosts.dragModel(tablePt(at.x, at.y), mm.dash)?.let { ghosts.settle(it) })
                     if (pendingMove == null) tapNote = Tr.t("ui.map.note.noRoute")
                     return
                 }
-                val dash = dashOn(cur)
-                val act: Action? = when {
-                    dash && p in cur.dashCells -> Action.Dash(p)
-                    !dash && p in cur.moveCells -> Action.Move(p)
-                    p in cur.retreatCells -> Action.Retreat(p)
-                    else -> null
-                }
-                if (act == null) {
+                val dash = mm.dash
+                // MOVE-14: a tap in range lays the first ghost, or one more after the last
+                val laid = if (mm.retreat || mm.cells.isEmpty()) null else ghosts.tap(path, tablePt(at.x, at.y), dash)
+                val act: Action.Retreat? = if (laid == null && path == null && p in cur.retreatCells) Action.Retreat(p) else null
+                if (laid == null && act == null) {
+                    // a tap out of range leaves the path as it is
+                    if (path != null) tapNote = blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach")
                     // APP-137: a tap on empty ground also leaves the target choice of Attacks or Charge
-                    if (pendingMove != null) pendingMove = null
+                    else if (pendingMove != null) pendingMove = null
                     else if (armed != null || targetMode != null) { armed = null; targetMode = null }
-                    else tapNote = blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.notHigh")   // MOVE-13: a refused climb says why
+                    else tapNote = blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach")   // MOVE-13: a refused climb says why
                 } else {
                     targetMode = null
                     // APP-139: a move closes the spell sheet (and drops the cast under way)
                     if (spellsOpen) { spellsOpen = false; castSpell = null; castTgt = null; if (armed is Action.Cast) armed = null }
-                    val route = s.routeFor(p, retreat = act is Action.Retreat, dash = act is Action.Dash)
+                    if (laid != null) { setPath(laid); return }
+                    if (act == null) return
+                    val route = s.routeFor(p, retreat = true)
                     val pm0 = pendingMove
-                    if (pm0 != null && pm0.action == act) { pendingMove = null; lastDashFor = if (act is Action.Dash) cur.active.id else null; s.act(act); return }   // tapping the same cell again confirms
+                    if (pm0 != null && pm0.action == act) { pendingMove = null; lastDashFor = null; s.act(act); return }   // tapping the same cell again confirms a Retreat
                     if (route == null) tapNote = Tr.t("ui.map.note.noRoute")
                     else {
                         armed = null
-                        pendingMove = PendingMove(act, cur.active.pos, route.first, route.second, s.routeNotes(p, retreat = act is Action.Retreat, dash = act is Action.Dash), s.routeTests(p, retreat = act is Action.Retreat, dash = act is Action.Dash))
+                        pendingMove = PendingMove(act, cur.active.pos, route.first, "${route.second}", s.routeNotes(p, retreat = true), s.routeTests(p, retreat = true))
                     }
                 }
             }
@@ -516,11 +530,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         // The green cells of the unit being placed (its own base and deployment rules), not of the first one in the list.
         is Prompt.Deploy -> (selected?.takeIf { it in prompt.remaining } ?: prompt.remaining.firstOrNull())?.let { prompt.zoneOf(it) }.orEmpty()
             .filter { z -> view.models.none { covers(it, z) } }.associateWith { Overlay.DEPLOY }
-        is Prompt.PickModel -> {
-            val cand = prompt.candidates.associate { it.pos to Overlay.CANDIDATE }
-            if (preview == null) cand
-            else (preview.dashCells - preview.moveCells).associateWith { Overlay.DASH } + preview.moveCells.associateWith { Overlay.MOVE } + cand
-        }
+        is Prompt.PickModel -> prompt.candidates.associate { it.pos to Overlay.CANDIDATE }
         is Prompt.ChargeWrap -> prompt.options.associate { it.to to Overlay.MOVE }
         is Prompt.DeployAltar -> prompt.anchors.associateWith { Overlay.DEPLOY }
         is Prompt.PuppetMove -> prompt.options.associateWith { Overlay.MOVE } + (if (prompt.suggested in prompt.options) mapOf(prompt.suggested to Overlay.PICKED) else emptyMap())
@@ -531,12 +541,19 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         is Prompt.PickAction -> if (pointAim != null)
             // aiming at a point: the cells it would catch, the aimed cell picked out (APP-6)
             pointPv?.area?.cells.orEmpty().associateWith { Overlay.CANDIDATE } + listOfNotNull(pointAt).associateWith { Overlay.PICKED }
-        else
-            reachOverlays(prompt, dashOn(prompt))
+        else emptyMap()   // MOVE-14: the ranges are shapes, not cells ([rangeDraw])
         else -> emptyMap()
     }
-    // While an action plays the prompt is still the one from before it: its move, dash and retreat areas are stale, so none is drawn (APP-25).
-    val overlays: Map<Pos, Overlay> = if (acting) overlays0.filterValues { it != Overlay.MOVE && it != Overlay.DASH && it != Overlay.RETREAT && it != Overlay.BLOCKED } else overlays0
+    // While an action plays the prompt is still the one from before it: its move cells and ranges are stale, so none is drawn (APP-25).
+    val overlays: Map<Pos, Overlay> = if (acting) overlays0.filterValues { it != Overlay.MOVE } else overlays0
+    val rangeDraw: RangeDraw? = if (acting) null else remember(prompt, preview, pointAim == null, dashOn(prompt)) {
+        when (prompt) {
+            is Prompt.PickModel -> preview?.let { rangeOf(it) }
+            is Prompt.PickAction -> if (pointAim != null) null else rangeOf(prompt, dashOn(prompt))
+            else -> null
+        }
+    }
+    val pathDraw: PathDraw? = pendingMove?.path?.takeIf { !acting && prompt is Prompt.PickAction }?.let { p -> view.models.firstOrNull { it.id == view.activeId }?.let { m -> remember(p, m) { PathDraw(m, p, s.state.board) } } }
 
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
         val wide = maxWidth > maxHeight
@@ -553,7 +570,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val leftWidth = (maxWidth * 0.21f).coerceIn(224.dp, 272.dp)
         val rightWidth = (maxWidth * 0.16f).coerceIn(176.dp, 224.dp)
         val moveOf = (prompt as? Prompt.PickAction)?.active?.def?.move ?: 0
-        val routeDraw: RouteDraw? = if (acting) null else pendingMove?.let { pm -> RouteDraw(pm.from, pm.cells, pm.cells.size, "${pm.cost}\"", ladders = s.state.board.laddersOn(listOf(pm.from) + pm.cells)) }
+        val routeDraw: RouteDraw? = if (acting) null else pendingMove?.takeIf { it.path == null }?.let { pm -> RouteDraw(pm.from, pm.cells, pm.cells.size, "${pm.cost}\"", ladders = s.state.board.laddersOn(listOf(pm.from) + pm.cells)) }
             ?: armedOption?.takeIf { it.route != null }?.let { o -> RouteDraw((prompt as Prompt.PickAction).active.pos, o.route!!, o.routeSplit, "${o.need}\"", ladders = s.state.board.laddersOn(listOf(prompt.active.pos) + o.route!!)) }
             // APP-40: the enemy's charge at your Skirmisher, while you decide whether (and where) it evades
             ?: (prompt as? Prompt.EvadeChoice)?.takeIf { it.chargePath.size > 1 }?.let { e -> RouteDraw(e.chargePath.first(), e.chargePath.drop(1), e.chargeSplit, "${e.chargeNeed}\"", arrow = true) }
@@ -570,7 +587,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val dragCtl: DragCtl? = (prompt as? Prompt.PickAction)?.let { pa ->
             val mm = moveMode(pa)
             if (mm.cells.isEmpty()) null
-            else DragCtl(pa.active.id, ghost, onMove = { x, y -> placeGhost(pa, mm, x, y) }, onEnd = { if (lifted) { lifted = false; tapNote = "" } }, held = lifted)
+            else if (mm.retreat) DragCtl(pa.active.id, ghost, onMove = { x, y -> placeGhost(pa, mm, x, y) }, onEnd = { if (lifted) { lifted = false; tapNote = "" } }, held = lifted)
+            // MOVE-14: the model lays the first ghost, a ghost is carried on; the ranges and the later ghosts are measured when the finger lifts
+            else DragCtl(pa.active.id, null, onMove = { x, y -> if (s.prompt === pa) dragPath(mm, x, y) },
+                onEnd = { if (lifted) { lifted = false; tapNote = "" }; grabbed = null; pendingMove?.path?.let { setPath(ghosts.settle(it)) } }, held = lifted,
+                ghostAt = { o -> pathDraw?.let { d -> d.ghostAt(o)?.let { i -> i to d.path.ghosts[i].inches() } } }, onGrab = { grabbed = it; targetMode = null })
         } ?: (prompt as? Prompt.Deploy)?.let { dp ->
             // APP-57: a drag that starts on a green cell carries the model being deployed; lifting the finger puts it down there, as a tap does
             (selected?.takeIf { it in dp.remaining } ?: dp.remaining.firstOrNull())?.let { m ->
@@ -588,18 +609,19 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val captionText = Notes.caption(play?.fx, prompt is Prompt.Watching, begun)
         val captionRect = Modifier.hudRect("hud-caption", hudRects, density)
         val board: @Composable (Modifier) -> Unit = { mod ->
-            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id -> tap(p, id) }, routeDraw, dragCtl, cover = coverMap, insets = hudInsets, focus = focusCtl,
+            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id, at -> tap(p, id, at) }, routeDraw, dragCtl, cover = coverMap, insets = hudInsets, focus = focusCtl,
                 onLong = longPress, onCaption = captionTap,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
                 caption = captionText, captionModifier = captionRect,
                 eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = pointAim?.range,
+                range = rangeDraw, path = pathDraw,
                 flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled)
             else BoardPane(
-                s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id -> tap(p, id) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
+                s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id, at -> tap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, captionText, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, focus = focusCtl, onLong = longPress, onCaption = captionTap, captionModifier = captionRect,
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled,
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw,
             )
         }
         val tools: @Composable () -> Unit = {
@@ -733,13 +755,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         Modifier.padding(bottom = 8.dp, start = 8.dp, end = 8.dp).panel(true).padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        val rough = pm.cells.count { s.state.board.isDifficult(it) }
+                        val rough = pm.cells.distinct().count { s.state.board.isDifficult(it) }
+                        val dashing = pm.action is Action.Dash || pm.path?.dash == true
                         Column(Modifier.weight(1f, fill = false)) {
-                            Text((if (pm.action is Action.Dash) "⚡ " else if (pm.action is Action.Retreat) "↩ " else "👣 ") + "${pm.cost}\"" + (if (rough > 0 && pm.cost > pm.cells.size) " · " + Tr.t("ui.map.rough", "n" to rough) else ""), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text((if (dashing) "⚡ " else if (pm.action is Action.Retreat) "↩ " else "👣 ") + "${pm.cost}\"" + (if (rough > 0) " · " + Tr.t("ui.map.rough", "n" to rough) else ""), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (pm.notes.isNotEmpty()) Text("⚠ " + pm.notes.joinToString(" · "), color = P.amber, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
                         }
                         IconBtn("✕", { pendingMove = null }, color = P.crimson, size = 36)
-                        IconBtn("✔", { if (pendingMove === pm) { val a = pm.action; pendingMove = null; lastDashFor = if (a is Action.Dash) (prompt as? Prompt.PickAction)?.active?.id else null; s.act(a) } }, color = P.moss, size = 36)
+                        IconBtn("✔", { if (pendingMove === pm) { val a = pm.action ?: return@IconBtn; pendingMove = null; lastDashFor = if (a is Action.Dash) (prompt as? Prompt.PickAction)?.active?.id else null; s.act(a) } }, enabled = pm.action != null, color = P.moss, size = 36)
                     }
                 } }
             }
@@ -1032,8 +1055,22 @@ private fun Modifier.hudRect(tag: String, r: HudRects, density: androidx.compose
     }
 }
 
-/** A move the player has picked but not yet confirmed. */
-private class PendingMove(val action: Action, val from: Pos, val cells: List<Pos>, val cost: Int, val notes: List<String>, val tests: List<tc.engine.play.TestView> = emptyList())
+/**
+ * A move the player has picked but not yet confirmed: the path of ghosts of a Move or Dash (MOVE-14), or a Retreat's route. [cost]: its length in words.
+ * [action] is null while the path cannot be confirmed (a ghost out of reach, or still under the finger).
+ */
+private class PendingMove(val action: Action?, val from: Pos, val cells: List<Pos>, val cost: String, val notes: List<String>, val tests: List<tc.engine.play.TestView> = emptyList(),
+    val path: tc.engine.play.GhostPath? = null) {
+    companion object {
+        fun of(p: tc.engine.play.GhostPath, from: Pos): PendingMove {
+            val v = p.view
+            return PendingMove(p.action, from, v?.let { tc.engine.play.FxPose.stretches(it.line).map { c -> c.first } }.orEmpty(), v?.ruler ?: "–", v?.notes.orEmpty(), v?.tests.orEmpty(), p)
+        }
+    }
+}
+
+/** A table point in inches as the engine's hundredths. */
+private fun tablePt(x: Float, y: Float) = tc.engine.sim.Pt(Math.round(x * 100), Math.round(y * 100))
 
 /** The 2D/3D button. While [play] runs it is dimmed and a thin ring fills up with the time the action has left (APP-18). */
 @Composable

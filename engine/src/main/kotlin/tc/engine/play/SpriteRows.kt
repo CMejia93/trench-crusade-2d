@@ -181,7 +181,8 @@ object SpriteRows {
      */
     fun heading(motion: Motion, id: Int, at: (Int) -> Pair<Float, Float>?): Pair<Float, Float>? = when (motion) {
         is Motion.Travel -> if (motion.actor != id || motion.path.size < 2) null else {
-            val a = motion.path.first(); val b = motion.path.last(); (b.x - a.x).toFloat() to (b.y - a.y).toFloat()
+            if (motion.pts.size > 1) { val a = motion.pts.first(); val b = motion.pts.last(); (b.x - a.x) / 100f to (b.y - a.y) / 100f }
+            else { val a = motion.path.first(); val b = motion.path.last(); (b.x - a.x).toFloat() to (b.y - a.y).toFloat() }
         }
         is Motion.Strike -> {
             val other = when (id) { motion.actor -> motion.target.takeIf { !motion.fx.reactOnly }; motion.target -> motion.actor; else -> null }

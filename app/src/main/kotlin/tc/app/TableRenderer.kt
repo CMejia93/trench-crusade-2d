@@ -173,7 +173,7 @@ class TableRenderer(private val context: Context) {
         // APP-45: a mover's feet follow the ground along its path (ramps, climbs at the wall face, drops), and a FLYING model arcs over what it crosses
         val mv = p.motion as? tc.engine.sim.Motion.Travel
         val y = if (mv != null && mv.actor == st.id && mv.path.size > 1)
-            tc.engine.play.FxPose.travelHeight(p.board, mv.path, tc.engine.play.FxPose.travelEase(mv.kind, p.t()), m.flying).toDouble() else f.y
+            tc.engine.play.FxPose.travelHeight(p.board, mv, tc.engine.play.FxPose.travelEase(mv.kind, p.t()), m.flying).toDouble() else f.y
         return tc.engine.play.V3(f.x, y + pose.lift, f.z) to pose
     }
 
@@ -496,6 +496,112 @@ class TableRenderer(private val context: Context) {
         hlIb?.let { engine.destroyIndexBuffer(it) }; hlIb = null
     }
 
+    // ------------------------------------------------------------------ ranges (MOVE-14)
+
+    /** A range laid on the table: its border loops, its colour (sRGB, 0..1), how strongly it is filled, and whether the border is dashed. */
+    class Range(val loops: List<List<tc.engine.sim.Pt>>, val r: Float, val g: Float, val b: Float, val fill: Float, val dashed: Boolean)
+
+    private var rangesKey: Any? = null
+    private var rangeBoard: Board? = null
+    private var rgEntity = 0
+    private var rgVb: VertexBuffer? = null
+    private var rgIb: IndexBuffer? = null
+    private var rgMi: MaterialInstance? = null
+
+    /** MOVE-14: lays the ranges on the table in the 3D scene, so walls hide them ([setHighlights]); one mesh, rebuilt only when `key` changes. */
+    fun setRanges(key: Any?, ranges: List<Range>, b: Board) {
+        if (key == rangesKey && b === rangeBoard) return
+        rangesKey = key; rangeBoard = b
+        clearRanges()
+        // a border that runs on the table's edge takes the height of the cell inside it
+        val top = { p: Pos -> TableMeshes.solidTop(b, Pos(p.x.coerceIn(0, b.width - 1), p.y.coerceIn(0, b.height - 1))) }
+        val fills = ranges.map { tc.engine.play.RangeShape.fill(it.loops, top) }
+        val edges = ranges.map { tc.engine.play.RangeShape.border(it.loops, 0.07, it.dashed, top) }
+        val quads = fills.sumOf { it.size / 5 } + edges.sumOf { it.size / 9 }
+        if (quads == 0) return
+        val pos = FloatArray(quads * 12); val col = FloatArray(quads * 16); val idx = IntArray(quads * 6)
+        var pv = 0; var cv = 0; var iv = 0
+        fun lin(v: Float) = Math.pow(v.toDouble(), 2.2).toFloat()
+        fun at(x: Double, y: Double, z: Double) { pos[pv++] = x.toFloat(); pos[pv++] = y.toFloat(); pos[pv++] = z.toFloat() }
+        fun close(m: Range, a: Float) {
+            val first = pv / 3 - 4
+            repeat(4) { col[cv++] = lin(m.r) * a; col[cv++] = lin(m.g) * a; col[cv++] = lin(m.b) * a; col[cv++] = a }   // premultiplied, as transparent materials want
+            for (k in intArrayOf(0, 1, 2, 0, 2, 3)) idx[iv++] = first + k
+        }
+        for ((i, m) in ranges.withIndex()) {
+            val f = fills[i]; val e = edges[i]
+            for (q in f.indices step 5) {
+                val y = f[q + 4] + 0.04
+                at(f[q], y, f[q + 1]); at(f[q + 2], y, f[q + 1]); at(f[q + 2], y, f[q + 3]); at(f[q], y, f[q + 3]); close(m, m.fill)
+            }
+            for (q in e.indices step 9) { for (k in 0 until 8 step 2) at(e[q + k], e[q + 8] + 0.046, e[q + k + 1]); close(m, 0.85f) }
+        }
+        val n = quads * 4
+        val vb = VertexBuffer.Builder().vertexCount(n).bufferCount(2)
+            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
+            .attribute(VertexBuffer.VertexAttribute.COLOR, 1, VertexBuffer.AttributeType.FLOAT4, 0, 16)
+            .build(engine)
+        vb.setBufferAt(engine, 0, floats(pos))
+        vb.setBufferAt(engine, 1, floats(col))
+        val ib = IndexBuffer.Builder().indexCount(idx.size).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine)
+        ib.setBuffer(engine, ByteBuffer.allocateDirect(idx.size * 4).order(ByteOrder.nativeOrder()).apply { asIntBuffer().put(idx) })
+        val mi = highlightMat.createInstance()
+        val e = EntityManager.get().create()
+        val w = b.width.toFloat(); val h = b.height.toFloat()
+        RenderableManager.Builder(1)
+            .boundingBox(Box(w / 2, 5f, h / 2, w / 2 + 1, 10f, h / 2 + 1))
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib).material(0, mi)
+            .priority(6).castShadows(false).receiveShadows(false)
+            .build(engine, e)
+        setTransform(e, scaleOnly())
+        scene.addEntity(e)
+        rgEntity = e; rgVb = vb; rgIb = ib; rgMi = mi
+    }
+
+    private fun clearRanges() {
+        if (rgEntity != 0) { scene.removeEntity(rgEntity); engine.destroyEntity(rgEntity); EntityManager.get().destroy(rgEntity); rgEntity = 0 }
+        rgMi?.let { engine.destroyMaterialInstance(it) }; rgMi = null
+        rgVb?.let { engine.destroyVertexBuffer(it) }; rgVb = null
+        rgIb?.let { engine.destroyIndexBuffer(it) }; rgIb = null
+    }
+
+    // ------------------------------------------------------------------ ghosts of the moving model (MOVE-14)
+
+    private class Ghost(val entity: Int, val mi: MaterialInstance)
+    private val ghosts = ArrayList<Ghost>()
+    private var ghostOf: Int? = null
+    private var ghostStands: List<Standee> = emptyList()
+
+    /**
+     * MOVE-14: half-faded copies of model `id` at `stands`, those from `lostFrom` on in red. They share the model's picture and quad, so a ghost always
+     * shows the frame its model shows, and they go before the model's own sprite does ([dropSprite]). Call it after [setModels].
+     */
+    fun setGhosts(id: Int?, stands: List<Standee>, lostFrom: Int) {
+        val s = id?.let { sprites[it] }
+        if (s == null || ghostOf != id) clearGhosts()
+        ghostStands = if (s == null) emptyList() else stands
+        if (s == null) return
+        ghostOf = id
+        while (ghosts.size > stands.size) dropGhost(ghosts.removeAt(ghosts.lastIndex))
+        while (ghosts.size < stands.size) {
+            val e = EntityManager.get().create(); val mi = spriteMat.createInstance()
+            mi.setParameter("fade", 0.5f)
+            if (s.sheet != null) mi.setParameter("tex", cutTex.getValue(s.sheet.cut.key).second, pixelSampler) else mi.setParameter("tex", textures.getValue(s.key), sampler)
+            RenderableManager.Builder(1).boundingBox(Box(0f, 0.5f, 0f, 0.6f, 0.6f, 0.6f))
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, s.sheet?.vb ?: quadVb, quadIb).material(0, mi)
+                .castShadows(false).receiveShadows(false).build(engine, e)
+            scene.addEntity(e)
+            ghosts += Ghost(e, mi)
+        }
+        ghosts.forEachIndexed { i, g -> if (i >= lostFrom) g.mi.setParameter("tint", 1.3f, 0.3f, 0.25f, 1f) else g.mi.setParameter("tint", 1f, 1f, 1f, 1f) }
+        tableCam?.let { faceCamera(it) }
+    }
+
+    private fun dropGhost(g: Ghost) {
+        scene.removeEntity(g.entity); engine.destroyEntity(g.entity); EntityManager.get().destroy(g.entity); engine.destroyMaterialInstance(g.mi)
+    }
+    private fun clearGhosts() { ghosts.forEach { dropGhost(it) }; ghosts.clear(); ghostStands = emptyList(); ghostOf = null }
+
     // ------------------------------------------------------------------ filled bases (APP-127)
 
     /**
@@ -575,6 +681,7 @@ class TableRenderer(private val context: Context) {
         val live = models.filter { (it.alive || it.id == keep) && it.pos.x >= 0 && b.inBounds(it.pos) }
         val ids = live.map { it.id }.toSet()
         for (id in sprites.keys.toList()) if (id !in ids) {
+            if (id == ghostOf) clearGhosts()
             dropSprite(sprites.remove(id)!!); faded.remove(id)
         }
         val newStandees = live.map { m -> tc.engine.play.TableSprites.standee(b, m) }
@@ -917,6 +1024,11 @@ class TableRenderer(private val context: Context) {
             setTransform(s.entity, t); setTransform(s.ghost, t)
             drawnFoot[st.id] = f
         }
+        for ((g, st) in ghosts.zip(ghostStands)) {
+            val sheet = ghostOf?.let { sprites[it] }?.sheet != null; val f = st.foot
+            val w = if (sheet) SheetSprites.FRAME_INCHES else st.width.toFloat(); val h = if (sheet) SheetSprites.FRAME_INCHES else st.height.toFloat()
+            setTransform(g.entity, upright(rx, rz, nx, nz, w, h, f.x.toFloat(), f.y.toFloat(), f.z.toFloat(), mirror = sheet && facing[ghostOf] == false))
+        }
         strikeTouches()
         flyShots(rx, rz, nx, nz)
         for (e in embers) {
@@ -1137,6 +1249,8 @@ class TableRenderer(private val context: Context) {
         clearTerrain()
         clearHighlights()
         clearBaseDiscs()
+        clearRanges()
+        clearGhosts()
         for (s in sprites.values) dropSprite(s)
         sprites.clear()
         for (t in textures.values) engine.destroyTexture(t)
