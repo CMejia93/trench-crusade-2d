@@ -127,7 +127,7 @@ class MainActivity : ComponentActivity() {
                         transitionSpec = { if (targetState in NO_FADE_SCREENS || initialState in NO_FADE_SCREENS) EnterTransition.None togetherWith ExitTransition.None else fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
                     ) { shown ->
                     when {
-                        shown == "menu" -> MenuScreen { screen = it }
+                        shown == "menu" -> MenuScreen(onStart = { Holder.lastWasQuick = false; Holder.session = it; session = it; screen = "play" }) { screen = it }
                         shown == "sim" -> SimScreen { screen = "menu" }
                         shown == "quick" && s == null -> QuickMatchScreen(
                             onBack = { quickAgain = false; screen = "menu" }, onOpenBuilder = { builderReturn = "quick"; screen = "builder" }, again = quickAgain,
@@ -162,61 +162,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// ---------------------------------------------------------------- menu, simulator, calculator
-
-@Composable
-private fun MenuGroup(title: String, note: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.panel(false).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(title.uppercase(), color = P.brass, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.08.em)
-        Text(note, color = P.ash, fontSize = 12.sp)
-        content()
-    }
-}
-
-@Composable
-private fun PlayGroup(m: Modifier, go: (String) -> Unit) = MenuGroup(Tr.t("ui.menu.play"), Tr.t("ui.menu.play.note"), m) {
-    TacticalButton(Tr.t("ui.menu.quick"), { go("quick") }, Modifier.fillMaxWidth().height(56.dp))
-    TacticalButton(Tr.t("ui.setup.title"), { go("play") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
-    TacticalButton(Tr.t("ui.menu.builder"), { go("builder") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
-}
-
-@Composable
-private fun SimulatorGroup(m: Modifier, go: (String) -> Unit) = MenuGroup(Tr.t("ui.menu.sims"), Tr.t("ui.menu.sims.note"), m) {
-    TacticalButton(Tr.t("ui.menu.versus"), { go("sim") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
-    TacticalButton(Tr.t("ui.menu.calc"), { go("calc") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
-}
-
-/** BUILD-3c: "Version 0.2.150 is out: Download" when the daily check found a newer release; the button opens its page in the browser (nothing is installed by the app). */
-@Composable
-private fun UpdateBanner() {
-    val rel = UpdateCheck.available ?: return
-    val ctx = LocalContext.current
-    Row(Modifier.fillMaxWidth().panel(false).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(Tr.t("ui.update.banner", "v" to rel.name), color = P.gold, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        TextButton(onClick = {
-            runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(rel.url))) }
-        }) { Text(Tr.t("ui.update.download")) }
-    }
-}
-
-@Composable
-fun MenuScreen(go: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Trench Crusade 2D Alpha", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        UpdateBanner()
-        Text(Tr.t("ui.menu.rules"), style = MaterialTheme.typography.bodyMedium)
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth > 640.dp) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                PlayGroup(Modifier.weight(1f), go); SimulatorGroup(Modifier.weight(1f), go)
-            } else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                PlayGroup(Modifier.fillMaxWidth(), go); SimulatorGroup(Modifier.fillMaxWidth(), go)
-            }
-        }
-        TacticalButton(Tr.t("ui.menu.guide"), { go("guide") }, Modifier.fillMaxWidth().height(52.dp), color = P.gold, filled = false)
-        TacticalButton(Tr.t("ui.menu.library"), { go("library") }, Modifier.fillMaxWidth().height(52.dp), color = P.gold, filled = false)
-        TacticalButton(Tr.t("ui.menu.options"), { go("options") }, Modifier.fillMaxWidth().height(52.dp), color = P.ash, filled = false)
-    }
-}
+// ---------------------------------------------------------------- simulator, calculator (the main menu is in Menu.kt, APP-111)
 
 @Composable
 fun CalculatorScreen(onBack: () -> Unit) {
