@@ -25,3 +25,4 @@ Commits: `Art: APP-63 P<n> <faction> figures`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| APP-63 P1 (Sonnet) | 2026-12-17T22:00-05:00 | 2026-12-17T22:20-05:00 | ~20m | a92a7d4 | done: 6 sheets in `mercenaries/` (20 model ids map to them via SAME_FIGURE; sister-of-saint-cosmas is not part of P1), quick suite green, slow classes not run (art, a mapping and a test only). Next: P2 Sultanate (Iron Wall first). |

@@ -82,6 +82,7 @@ From: the APP-36 commit.
 6. Watch the fps counter with a full Court warband on the table. Expect: within about 10% of a game without Court models. In Logcat (tag TC3D) the "sprite sheet ..." lines give the texture memory: about 5 MB a cut.
 
 - Also with a New Antioch warband (APP-37): each of its models shows its own figure, and a shot or swing shows the weapon used. Say which figures are hard to tell apart.
+- Also (APP-63 P1) hire each Mercenary in a New Antioch warband (Communicant Anti-Tank Hunter, Combat Biologist, Observer, Witchburner, Ammo Monk, Mamluk Faris with each of its three loadouts) and the same ones in a Sultanate, Trench Pilgrims or Procession warband: each shows its own figure, not the placeholder, and attacks with its weapon.
 
 ### APP-56: the Library (APP-55)
 1. Main menu > Library > Import folder (or Import PDFs): pick the folder with your rulebook PDFs (or all of them at once). Expect: each lands on its own book with its cover, a message "12 books, 0 extra, 0 unreadable."; other PDFs go under Extra. Import the same folder again: the page you last read stays.

@@ -10,6 +10,7 @@ designs; no official art is copied. Needs Python 3 with Pillow (`pip install pil
   inside the repo.
 - New Antioch (APP-37): `python3 antioch96.py` bakes the ten models into `out96/` (`antioch96.py yeoman` for one) and writes `antioch-peek.png`, a contact
   sheet. One soldier painter draws them all; each model is an entry of `LOOKS`. Copy them into `app/src/main/assets/sprites/new-antioch/`.
+- Mercenaries hired by New Antioch (APP-63 P1): `python3 mercna96.py` bakes six sheets into `out96/` and writes `mercenaries-peek.png`; copy them into `app/src/main/assets/sprites/mercenaries/`. The Mamluk Faris sheet carries the weapons of its three loadouts; other factions' entries of the same Mercenary map to these sheets in `SpriteRows.SAME_FIGURE`.
 - Copy the new `<id>.png` and `<id>.json` into `app/src/main/assets/sprites/court/`, then run `gradlew :engine:test --tests '*SpriteAtlasTest'`:
   it checks every row, frame, event and weapon of every sheet.
 
