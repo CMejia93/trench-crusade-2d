@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-127, BUILDER-24, SIM-38, RULES-15, MOVE-14, SCENARIOS-5, BUILD-26, TEST-12, DOCS-11.
+Next free: APP-130, BUILDER-24, SIM-38, RULES-15, MOVE-14, SCENARIOS-5, BUILD-26, TEST-12, DOCS-11.
 
 ## Findings
 - **SIM-37** [CODE] (SCENARIOS-4 planning, 2026-12-18, Rulebook p.79): the Suicidal Bravery Glorious Deed of Scenario I ("A friendly model successfully charges two models with the same charge move") cannot score: a charge engages one target. Shown greyed as "not in this app" in the deeds table (APP-126).

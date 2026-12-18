@@ -101,7 +101,7 @@ Model, weapon, item, rule, spell, faction, warband variant, scenario and map nam
 ### Buttons
 | English | Spanish |
 |---|---|
-| Play against the AI | Jugar contra la IA |
+| Skirmish (the match setup screen) | Escaramuza |
 | Warband builder | Editor de Warbands |
 | ▶ Activate Yeoman | ▶ Activar Yeoman |
 | ⚡ Deploy rest | ⚡ Desplegar el resto |

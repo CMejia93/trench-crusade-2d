@@ -7,7 +7,7 @@ Written against commit d489573 (2026-12-18, Claude Code project, planning conver
 **Items, lanes, models, sizes** (Active-time estimates, compared with APP-113's 23 m on Opus and RULES-9's follow-ups):
 | ID | Lane / model | Size | What |
 |---|---|---|---|
-| SCENARIOS-4 | [CODE] [Opus] | 1.5-2 h | Engine: Elimination's name and scoring, its deed list, Scenario I and IX deeds corrected against V1.1, a deed description per deed (en / es) and one engine list of deed rows for the app and the CLI; tests citing the pages |
+| SCENARIOS-4 | [CODE] [Opus] | 1.5-2 h | Engine: Elimination's scoring, its deed list, Scenario I and IX deeds corrected against V1.1, a deed description per deed (en / es) and one engine list of deed rows for the app and the CLI; tests citing the pages |
 | APP-126 | [CODE] [Sonnet] | 1-1.5 h | App: one `DeedsTable` (Deed · How to complete it · VP) opened from every place that names Glorious Deeds: the Skirmish screen's scenario brief, the Quick match briefing, the match (scenario pill / game menu, with who has completed what) and the end-of-game summary |
 
 SCENARIOS-4 is [Opus]: it changes scored rules, reads the book pages below and touches the deed triggers in `GameAttacks.kt`. APP-126 is a well-specified panel over an engine list: [Sonnet].
@@ -59,8 +59,8 @@ SCENARIOS-4 is [Opus]: it changes scored rules, reads the book pages below and t
 - Where deeds are named in the app today: the Skirmish screen's brief (`Setup.kt`), the game log ("Glorious Deed for side A: …"), the end-of-game summary (`InteractiveSession.summary()`, names only), `PlayCli` (names only). The Quick match briefing (`QuickMatchUi.kt` `Briefing`) and the match HUD (`Board.kt` `ScenarioPill`: turn and VP) do not name them.
 - Tests naming these: `ScenarioBriefTest` (expects "Sniper 1 VP" / "Sniper 1 PV"), `ScenarioTest` (a deed seen in 200 games), `EnvyTest` (Petty Noble), `QuickMatchTest`, `MapPickerTest`, `SimTest`.
 
-## SCENARIOS-4: the engine (⛓ waits for APP-122: same name lines in `Scenario.kt` and `names.es.json`)
-1. **Elimination** (decisions 1-2): `SKIRMISH` named "Elimination", `usesVp = true`, `vpPerTenDucatsTaken = true`, `deedVp` = decision 3 at 5 VP; `byId` also takes "elimination"; `names.es.json` `skirmish` → "Eliminación"; `docs/i18n-names-es.md` row. If no scenario has `usesVp = false` any more, remove the ducats-taken branch of `endOfGame` and the `usesVp` field with its uses (`InteractiveSession`, `PlayCli`, `Simulator`, `Board.kt`, `GameScreen.kt`) and the catalog keys `scenario.brief.ducatsTaken` and `card.turns.turn_limit_ducats_taken_a` (en and es); if that grows past the app's two lines, keep the field and leave a DOCS finding. The brief gains "Glorious Deeds and their VP are this app's own for Elimination" (en / es).
+## SCENARIOS-4: the engine
+1. **Elimination** (decisions 1-2): the name "Elimination" / "Eliminación" already shipped with APP-122 (7bded96); here `SKIRMISH` gets `usesVp = true`, `vpPerTenDucatsTaken = true`, `deedVp` = decision 3 at 5 VP; `byId` also takes "elimination"; check the `docs/i18n-names-es.md` row says Eliminación. If no scenario has `usesVp = false` any more, remove the ducats-taken branch of `endOfGame` and the `usesVp` field with its uses (`InteractiveSession`, `PlayCli`, `Simulator`, `Board.kt`, `GameScreen.kt`) and the catalog keys `scenario.brief.ducatsTaken` and `card.turns.turn_limit_ducats_taken_a` (en and es); if that grows past the app's two lines, keep the field and leave a DOCS finding. The brief gains "Glorious Deeds and their VP are this app's own for Elimination" (en / es).
 2. **Scenario I** (gap 1): drop "Sniper" from `deedVp`. Replace the Sniper trigger with **Sharpshooter** (p.80): Ranged, target ELITE, Long Range, and the **attacker** in cover from the target (`coverFor`/the same cover test the target's cover uses, run from the target's side; read `GameAttacks.kt` and `Sight.kt` with `codemap.py` first). It scores only where a scenario lists it (Elimination).
 3. **The Other Dragon** (VI, p.88): an enemy with ELITE and LEADER taken Out of Action by a friendly model's attack, in the same `t.side != a.side` block (`isLeader(t)` and "ELITE" in keywords).
 4. **The Real Killer** (gap 2): add to IX at 1 VP; trigger in the same block when the target stood on DANGEROUS or DIFFICULT terrain when it was taken Out of Action (use the target's cell before it is removed; `Board` terrain kinds; a model inside wire or on rubble counts).
@@ -81,6 +81,9 @@ SCENARIOS-4 is [Opus]: it changes scored rules, reads the book pages below and t
 - Suicidal Bravery as a scored deed (needs a charge that engages two models): SIM-37 (finding).
 - The book's other scenarios (II to XI) and their deeds: not in the app yet.
 - Campaign rewards of deeds (Victory or Death, XP, ☼): there is no campaign.
+
+## Amendment (2026-12-18, APP-122)
+APP-122 (7bded96) shipped the Elimination / Eliminación name before this plan ran, so the planner corrected the plan in place (no session yet): the rename left step 1 and the table, and the ⛓ wait on APP-122 is gone from the plan and the 03 entry.
 
 ## Execution log
 

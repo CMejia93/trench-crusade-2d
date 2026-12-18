@@ -86,14 +86,18 @@ Tests: app tests (`OptionsTest` updated for the landscape panes), a fit test per
 - The warband editor (`WarbandEditor`) and the in-match screens.
 - A Compose BOM upgrade for `autoSize` (one helper does the job; an upgrade can replace `FitText` later).
 
+## Amendment (2026-12-18, code, Christian's message)
+The prototype scenario "Skirmish (ducats taken)" is shown as **Elimination** / **Eliminación** (not "Prototype", decision 5): Christian asked for this name on 2026-12-18. Id `skirmish` unchanged. The Spanish title of the Odds calculator tile is now "Calculadora de azar" (the old one was over the 22-character budget).
+
 ## Amendment (2026-12-18, SCENARIOS-4)
-Christian asked on 2026-12-18 (after phone checks APP-111 to APP-113) that the prototype scenario be renamed **Elimination**. Decision 5 and step 6 no longer hold for its shown name: it is "Elimination" / "Eliminación", not "Prototype (ducats taken)" / "Prototipo (ducados tomados)" (the id `skirmish` stays). If APP-122 is not delivered yet, use the new name; if it already shipped "Prototype", leave it: SCENARIOS-4 (backlog) sets the name either way, and also gives the scenario Victory Points and Glorious Deeds (`docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`). Every later mention of "Prototype" in this plan (APP-123 to APP-125) means Elimination. APP-123's scenario brief keeps its "Glorious Deeds" line, which APP-126 (backlog) later turns into a link to a deeds table.
+Christian asked on 2026-12-18 (after phone checks APP-111 to APP-113) that the prototype scenario be renamed **Elimination**. Decision 5 and step 6 no longer hold for its shown name: it is "Elimination" / "Eliminación", not "Prototype (ducats taken)" / "Prototipo (ducados tomados)" (the id `skirmish` stays). APP-122 shipped that name (amendment above). SCENARIOS-4 (backlog) gives the scenario Victory Points and Glorious Deeds (`docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`). Every later mention of "Prototype" in this plan (APP-123 to APP-125) means Elimination. APP-123's scenario brief keeps its "Glorious Deeds" line, which APP-126 (backlog) later turns into a link to a deeds table.
 
 ## Execution log
 
 ### APP-122
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Sonnet) | 2026-12-18T12:00:22+00:00 | 2026-12-18T12:40:00+00:00 | 40m | PR 13 | done (Sonnet); stale check: small drift; the cloud has no Android SDK and cannot fetch the Android plugin, so the app compile and app tests ran only in CI (one compile fix pushed after the first CI run: `4 * 104.dp` to `104.dp * 4`; run 50291228825) |
 
 ### APP-123
 | Session | Start | End | Duration | Commits | Result |
@@ -106,3 +110,16 @@ Christian asked on 2026-12-18 (after phone checks APP-111 to APP-113) that the p
 ### APP-125
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+Started 2026-12-18T12:00:22+00:00 · Resolved 2026-12-18T12:40:00+00:00 (APP-122) · Elapsed 40m · Active 40m
+
+## Outcome (2026-12-18) APP-122
+**Intent.** Christian's phone check APP-111 failed: the menu tiles were uneven and their text cut off. The main menu becomes one even grid of equal tiles that fills the screen with no scrolling, Skirmish and Quick match first.
+
+**Applied solution.** `Fit.kt` (new): `FitText` (14 sp down to 11 sp, up to two lines, never "…") and `fitsWithoutScroll(w, h)`. `Menu.kt`: one `Tile` type (the `Kind` enum is gone), order Skirmish, Quick match, Warband builder, Warband vs warband, Odds calculator, Quickstart rules, Library, Options, each with a note; `MenuModel.columns(wide)`; wide = header 26% plus Rematch card and a 4 x 2 grid, narrow = compact header, Rematch card (64 dp) and a 2 x 4 grid; both fill the height by weight and fall back to a page scroll below `fitsWithoutScroll`. Catalog: `ui.setup.title` Skirmish / Escaramuza, three new tile notes, shorter notes and a shorter Spanish Odds calculator title ("Calculadora de azar") to meet the 22 / 44 character budget. Tests: `MenuModelTest` (order, text budget in both languages), `MenuFitTest` (four sizes: no scroll, every tile inside the screen, grid within 16 dp of the bottom) and the shared helpers `assertNoScroll` / `assertAllInside` in `FitAssert.kt`. 07: APP-111 replaced by APP-122.
+
+**Differences from the plan.** Decision 5: the old "Skirmish (ducats taken)" scenario is shown as **Elimination / Eliminación** (Christian's request of 2026-12-18), not "Prototype"; `Scenario.SKIRMISH` name and `names.es.json` `skirmish`, id unchanged (the planner's SCENARIOS-4 may touch it further). `ui.menu.backToSetup` is "Skirmish" / "Escaramuza". Nothing could be measured on a device or emulator; CI ran the app tests (green).
+
+**Left out.** A title made of one very long word could break mid-word in a narrow tile without `FitText` noticing (it only shrinks on visual overflow); no tile title is that long today.
+
+**Phone test.** 07 APP-122.
