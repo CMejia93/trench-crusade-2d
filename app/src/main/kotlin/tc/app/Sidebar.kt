@@ -676,6 +676,19 @@ internal fun ActionBody(
         is Prompt.GameOver -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
             Text(p.summary, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 16.sp)
         }
+        is Prompt.Failed -> FailedBody(p)
+    }
+}
+
+/** APP-121: the game stopped on an engine error: what happened, and the details to copy into a report (also kept as Options > About > Last crash). */
+@Composable
+private fun FailedBody(p: Prompt.Failed) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(Tr.t("ui.game.failed.title"), color = P.crimson, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 16.sp)
+        Text(Tr.t("ui.game.failed.text"), color = P.bone, fontSize = 13.sp)
+        Text(p.message, color = P.ash, fontSize = 12.sp)
+        TacticalButton(Tr.t("ui.game.failed.copy"), { CrashLog.copy(ctx, p.details) }, Modifier.fillMaxWidth(), filled = false)
     }
 }
 
@@ -961,6 +974,7 @@ internal fun Footer(
             is Prompt.StrayShot -> Tr.t("ui.foot.stray") to P.amber
             is Prompt.SoundRetreat -> Tr.t("ui.foot.morale") to P.amber
             is Prompt.GameOver -> Tr.t("ui.foot.over") to P.gold
+            is Prompt.Failed -> Tr.t("ui.foot.failed") to P.crimson
         }
         if (text.isNotEmpty() || tapNote.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (color == P.amber) Pill("!", P.amber, filled = true)
@@ -974,7 +988,7 @@ internal fun Footer(
                 if (!stale()) s.spendOnInjury(tc.engine.sim.InjurySpend(InjuryDraft.extra, InjuryDraft.bloodbath))
                 InjuryDraft.extra = 0; InjuryDraft.bloodbath = false
             }, m)
-            is Prompt.GameOver -> Row(m, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            is Prompt.GameOver, is Prompt.Failed -> Row(m, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TacticalButton(Tr.t("ui.game.over.restart"), onRestart, Modifier.weight(1f), filled = false)
                 TacticalButton(if (Holder.lastWasQuick) Tr.t("ui.game.over.quick") else Tr.t("ui.game.over.new"), onExit, Modifier.weight(1f))
             }

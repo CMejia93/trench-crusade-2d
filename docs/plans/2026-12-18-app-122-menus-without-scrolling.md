@@ -89,6 +89,9 @@ Tests: app tests (`OptionsTest` updated for the landscape panes), a fit test per
 ## Amendment (2026-12-18, code, Christian's message)
 The prototype scenario "Skirmish (ducats taken)" is shown as **Elimination** / **Eliminación** (not "Prototype", decision 5): Christian asked for this name on 2026-12-18. Id `skirmish` unchanged. The Spanish title of the Odds calculator tile is now "Calculadora de azar" (the old one was over the 22-character budget).
 
+## Amendment (2026-12-18, SCENARIOS-4)
+Christian asked on 2026-12-18 (after phone checks APP-111 to APP-113) that the prototype scenario be renamed **Elimination**. Decision 5 and step 6 no longer hold for its shown name: it is "Elimination" / "Eliminación", not "Prototype (ducats taken)" / "Prototipo (ducados tomados)" (the id `skirmish` stays). APP-122 shipped that name (amendment above). SCENARIOS-4 (backlog) gives the scenario Victory Points and Glorious Deeds (`docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`). Every later mention of "Prototype" in this plan (APP-123 to APP-125) means Elimination. APP-123's scenario brief keeps its "Glorious Deeds" line, which APP-126 (backlog) later turns into a link to a deeds table.
+
 ## Execution log
 
 ### APP-122
