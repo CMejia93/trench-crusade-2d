@@ -420,6 +420,17 @@ def painters(o):
                     a = k * math.pi / 4 + 0.2
                     f, z = math.cos(a) * 4.9 + 0.3, math.sin(a) * 4.3
                     seg(d, g, hp(f, 5.6, z), hp(f * 1.08, 9.4 if k % 2 else 8.0, z * 1.08), 1.8, GOLD_HI if k % 2 else GOLD)
+        elif h == "turban":                                                     # a spiked steel cap wound in cloth, a veil across the chin (APP-63 P1)
+            CL, CL_HI, CL_SH = o.get("cloth") or (BONE, c(246, 240, 222), c(170, 160, 138))
+            face(d, g)
+            poly(d, g, [hp(4.6, -1.4, -3.2), hp(4.6, -1.4, 3.4), hp(3.8, -4.8, 2.2), hp(3.8, -4.8, -2.2)], CL_SH)
+            poly(d, g, [hp(-5.2, 0.8, 4.4), hp(-4.6, 5.4, 3.6), hp(0, 7.8, 2.0), hp(4.6, 5.6, 3.6), hp(5.6, 2.2, 4.4), hp(5.6, 2.2, -4.4), hp(4.6, 5.6, -3.6), hp(0, 7.8, -2.0)], CL)
+            disc(d, g.s(hp(-0.4, 4.4, 0)), 5.2, CL)
+            for k in range(3):
+                line(d, g, [hp(-4.6, 1.6 + k * 2.1, 3.9), hp(5.2, 2.6 + k * 2.1, 3.0)], CL_SH)
+            line(d, g, [hp(-4.6, 5.4, 3.6), hp(0, 7.8, 2.0), hp(4.6, 5.6, 3.6)], CL_HI)
+            seg(d, g, hp(5.2, 4.6, 0), hp(5.6, -0.6, 0), 1.2, STEEL_HI)
+            seg(d, g, hp(0, 7.4, 0), hp(0, 12.4, 0), 1.5, STEEL_HI)
         elif h == "welder":                                                     # a slab-faced armoured mask with one glass slit
             disc(d, g.s(hp(-0.8, 1.2, 0)), 5.4, H)
             poly(d, g, [hp(5.0, 5.6, -3.8), hp(5.0, 5.6, 3.8), hp(6.2, -1, 4.2), hp(5.0, -6.4, 2.8), hp(5.0, -6.4, -2.8), hp(6.2, -1, -4.2)], H)
@@ -538,7 +549,7 @@ def bake(uid):
     run96.run("antioch_unit", uid)
 
 
-def peek(ids):
+def peek(ids, out="antioch-peek.png"):
     from PIL import Image
     S = 96
     rows = ["idle", "move", "charge", "down", "death"]
@@ -550,13 +561,13 @@ def peek(ids):
         at = [(an["idle"]["row"], 0), (an["idle"]["row"], 4), (an["move"]["row"], 1), (an["move"]["row"], 5), (an["charge"]["row"], 2), (an["hit"]["row"], 1), (an["down"]["row"], an["down"]["frames"] - 1),
               (an["death"]["row"], 5)]
         atk = [n for n in an if ":" in n]
-        for k in range(5):
+        for k in range(5 if atk else 0):
             n = atk[(k * 7 + y * 3) % len(atk)]
             ev = an[n]["events"]
             at.append((an[n]["row"], next(iter(ev.values()), 3)))
         for x, (r, f) in enumerate(at):
             sheet.alpha_composite(im.crop((f * S, r * S, f * S + S, r * S + S)), (x * S, y * S))
-    sheet.resize((sheet.width * 3 // 2, sheet.height * 3 // 2), Image.NEAREST).save("out96/antioch-peek.png")
+    sheet.resize((sheet.width * 3 // 2, sheet.height * 3 // 2), Image.NEAREST).save("out96/" + out)
 
 
 if __name__ == "__main__":

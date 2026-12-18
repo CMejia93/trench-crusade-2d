@@ -64,6 +64,11 @@ object SpriteRows {
     private val SAME_FIGURE = mapOf("wretched-arquebus" to "wretched", "yoke-fiend-muzzled" to "yoke-fiend") +
         // the same Mercenary hired by another faction (APP-37)
         listOf("sultanate", "antioch", "pilgrims", "procession").associate { "scripture-guardian-$it" to "scripture-guardian" } +
+        // the six Mercenaries New Antioch hires, and the same figures hired by the Sultanate, Trench Pilgrims and Procession (APP-63 P1)
+        listOf("pilgrims", "procession").associate { "communicant-anti-tank-hunter-$it" to "communicant-anti-tank-hunter" } +
+        listOf("pilgrims", "procession").associate { "observer-$it" to "observer" } + listOf("pilgrims", "procession").associate { "witchburner-$it" to "witchburner-antioch" } +
+        listOf("pilgrims", "procession").associate { "ammo-monk-$it" to "ammo-monk-antioch" } + mapOf("combat-biologist-sultanate" to "combat-biologist-antioch") +
+        listOf("antioch-polearm", "antioch-pistol", "sultanate", "sultanate-polearm", "sultanate-pistol").associate { "mamluk-faris-$it" to "mamluk-faris-antioch" } +
         listOf("legions", "naval").associate { "goetic-warlock-$it" to "goetic-warlock" } + listOf("legions", "naval", "grail").associate { "sin-eater-$it" to "sin-eater" }
 
     /** The model whose sheet draws entry [modelId] (`ModelView.modelId`). */
