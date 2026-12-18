@@ -86,6 +86,19 @@ Commits, one per phase: `MOVE: MOVE-14 M0 routes start and end at the base's exa
 ## Amendment (2026-12-18, MOVE-14)
 Corrected in place before the first session (Christian, 2026-12-18): a Move and a Dash are separate ACTIONS, taken in either order with other ACTIONS between them unless a rule says otherwise. This replaces the card's first pick ("One path, Move then Dash"): no combined Move + Dash range, no path split into a Move and a Dash, the ⚡ Dash toggle stays, and each ghost path is one ACTION. Changed: "Decided", M1 step 3 and 5, M2 steps 2-4, M3 steps 1-2, M5 step 2, "Risks", the commit names and the size (about 1 h less). Model and lane tags unchanged.
 
+## Amendment (2026-12-18, code)
+Session 1 (cloud thread, engine only) built M0-M2; M3-M5 are left for the next session, best a PC thread, where the app compiles (`:app` cannot build in the cloud workspace: no Android SDK and `dl.google.com` is not reachable). What changes from the steps above:
+- **MOVE-15 settled (Christian asked through the coordinator, 2026-12-18, to settle it in this item):** the Move and Dash ranges each carry their own refused climbs: `ReachView.moveBlocked` (from `PickAction.blockedClimbs`) with the Move range and `ReachView.dashBlocked` (from `dashBlockedClimbs`) with the Dash range. M3 marks the list of the range on screen (the ⚡ toggle picks it, as `Board.kt` `blockedClimbs(p, dashOn)` does today).
+- **M0, Difficult ground:** a straight run over Difficult ground all the way is measured like any straight run and counted double (`lineRate`, `stepRate`; Rulebook p.19). Without it a range on rough ground was grid-shaped and up to 0.5" short of half the Move. Runs over mixed ground still go cell by cell.
+- **M0, `reachAt`:** also searches the cell's route `SPOT_MARGIN` (0.75") past the budget, so a point near the edge is in reach when its cell's centre is not; a point the route reaches only past a corner (the base squeezing by) goes through the cell's centre. A Move or Dash to an exact point no longer needs its cell to be a legal cell as a whole (`pointMoveLegal`); Call of the Flesh and a bound Dash keep their cells.
+- **M0 tolerances:** round a pillar the cost lies between the way round the bare corners and the way round corners pushed out by half the base (+0.25"), not within 0.05" (the search runs between cell centres before its last leg).
+- **M1:** `ReachField` keeps costs up to 1.5" past the budget so the border falls between two known costs; a bound Dash's points come as `ReachView.dashPoints`. Build time for a 12" Move field and its outline on the densest map (marsh, 43x37): 35-65 ms warm in the 4-core cloud workspace (target 30 ms on the PC); the phone figure goes in 07 with M3.
+- **M2:** a Retreat takes no ghosts (its free strikes are taken once, as it leaves); `Action.Retreat` keeps its exact point only. One log line plus a detail line "by way of N waypoint(s)" (`log.turns.via_ghosts`).
+- Speed (`gradle :engine:run`, 1,000 games each, the two runs of `docs/tabletop-movement-v1.1.md` "Speed", main 7f2ffba against this branch on the same 4-core workspace, which is slower today than when the baseline was taken): Scenario I 199.9 s against 209.5 s (1.05x), the big-base skirmish 240.1 s against 249.8 s (1.04x); runs vary by about 5%.
+- Unchanged: lane, model tag, waits.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-18T12:46:59-05:00 | 2026-12-18T12:52:33-05:00 | 6m | | part: setup (cut off by an API error) |
+| 2 | 2026-12-18T14:50:55-05:00 | 2026-12-18T16:31:01-05:00 | 1h 40m | b15a5d3 (PR) | part: M0, M1, M2; amended; stale check: small drift |

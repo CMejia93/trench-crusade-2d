@@ -805,6 +805,7 @@
  "log.turns.turn_side_holds_initiative": "{v} Turn {turn}: el bando {v2} tiene la iniciativa",
  "log.turns.turns_the_to_full_auto": "{m} pone {weapon} en modo automático total: AUTOMATIC 5, RISKY y RELOAD",
  "log.turns.uses_its_talisman_the_activation": "{m} usa su {rule} (Talisman): la activación no termina",
+ "log.turns.via_ghosts": "pasando por {n} punto(s) de paso",
  "map.a_barn_and_a_farmhouse": "Un granero y una casa de labranza con suelos de 3\", una elevación de heno, una base de silo, campos con setos y una zanja.",
  "map.a_cathedral_flattened_by_the": "Una catedral arrasada por los cañones: los pilares de la nave siguen en pie por el centro, con la sala capitular y el claustro sin techo a cada lado.",
  "map.a_chasm_of_hellfire_opened": "Un abismo de fuego infernal abierto en medio del campo, con el borde roto en crestas, montones de escoria y repisas de azufre.",

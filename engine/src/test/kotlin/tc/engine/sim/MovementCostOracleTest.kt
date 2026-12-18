@@ -72,10 +72,14 @@ class MovementCostOracleTest {
                     val want = oracle(b, s, allowance * 100, negate) { f, t -> g.squeezes(f, t, m) }   // a step keeps half the base clear the whole way (p.19), not only at the cell it ends in: a diagonal between two wall corners is no gap
                     val got = g.moveCells(m, allowance)
                     // same set of cells: the engine may only differ by cells it refuses for a reason the oracle does not model (an enemy's reach, a model in the way)
-                    val missing = want.keys.filter { g.fits(it, m) }.toSet() - got - s
+                    // MOVE-14 M0: a cell at the very edge of the Move from the centre may be just out of reach from the base's own point
+                    val missing = want.keys.filter { g.fits(it, m) && want.getValue(it) + Math.round(m.at.distTo(Pt.centreOf(s)) * 100) <= allowance * 100 }.toSet() - got - s
                     // any angle reaches a little further than the grid oracle, but never past what a tape measure allows, unless it jumps a gap
                     // (p.20: placing the model on the far side is free)
-                    val extra = (got - want.keys).filter { tape(s, it) > allowance * 100 && g.movePlan(m, it)!!.let { p -> (listOf(s) + p.cells).zipWithNext().none { (a, c) -> cheb(a, c) > 1 } } }
+                    // MOVE-14 M0: measured from where the base stands (its cell's best spot, not always the centre)
+                    fun tapeFrom(c: Pos) = Math.round(m.at.distTo(Pt.centreOf(c)) * 100).toInt() - cheb(s, c)
+                    val offCentre = Math.round(m.at.distTo(Pt.centreOf(s)) * 100 * 2).toInt()
+                    val extra = (got - want.keys).filter { tapeFrom(it) > allowance * 100 && g.movePlan(m, it)!!.let { p -> (listOf(s) + p.cells).zipWithNext().none { (a, c) -> cheb(a, c) > 1 } } }
                     assertTrue(extra.isEmpty(), "${l.id} $id from $s: reaches ${extra.take(4)} beyond its move in a straight line")
                     assertTrue(missing.isEmpty(), "${l.id} $id from $s: cannot reach ${missing.take(4)} that the oracle says cost ${missing.take(4).map { want[it] }} of $allowance")
                     // and the route and cost to every one of them is the cheapest one
@@ -92,12 +96,12 @@ class MovementCostOracleTest {
                             assertTrue(plan.cum.zipWithNext().all { (x, y) -> x <= y } && plan.len <= allowance * 100, "${l.id} $id $s -> $to: ${plan.cum}")
                             jumped++; checked++; continue
                         }
-                        assertTrue(plan.len >= tape(s, to) && (to !in want || plan.len <= want.getValue(to) + plan.cells.size), "${l.id} $id $s -> $to: ${plan.len} vs ${want[to]}")
+                        assertTrue(plan.len >= tapeFrom(to) && (to !in want || plan.len <= want.getValue(to) + plan.cells.size + offCentre), "${l.id} $id $s -> $to: ${plan.len} vs ${want[to]}")
                         var from = s; var sum = 0
                         for ((i, c) in plan.cells.withIndex()) {
                             assertEquals(1, cheb(from, c), "${l.id} route steps are one cell")
                             sum += costOf(b, from, c, negate)
-                            assertTrue(plan.cum[i] in tape(s, c)..sum + i + 1, "${l.id} $id $s -> $to cumulative cost at $c: ${plan.cum[i]} not in ${tape(s, c)}..$sum")
+                            assertTrue(plan.cum[i] in tapeFrom(c)..sum + i + 1 + offCentre, "${l.id} $id $s -> $to cumulative cost at $c: ${plan.cum[i]} not in ${tapeFrom(c)}..$sum")
                             from = c
                         }
                         if (plan.cells.any { b.isDifficult(it) } && !negate) viaRough++

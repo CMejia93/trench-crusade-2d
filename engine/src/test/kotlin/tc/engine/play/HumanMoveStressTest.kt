@@ -3,6 +3,7 @@ package tc.engine.play
 import org.junit.jupiter.api.Tag
 import tc.engine.data.GameData
 import tc.engine.sim.Action
+import tc.engine.sim.pointMoveLegal
 import tc.engine.sim.Scenario
 import tc.engine.sim.Warband
 import java.util.concurrent.CountDownLatch
@@ -58,7 +59,15 @@ class HumanMoveStressTest {
                         for (c in p.moveCells) if (s.routeFor(c) == null) problems += "${sc.id}/$side no move route $c"
                         for (c in p.dashCells) if (s.routeFor(c, dash = true) == null) problems += "${sc.id}/$side no dash route $c"
                         for (c in p.retreatCells) if (s.routeFor(c, retreat = true) == null) problems += "${sc.id}/$side no retreat route $c"
-                        if (p.moveCells.isNotEmpty() && rnd.nextInt(3) > 0) { moves.incrementAndGet(); s.act(Action.Move(p.moveCells.elementAt(rnd.nextInt(p.moveCells.size)))) }
+                        // MOVE-14 M2: now and then a path through two or three ghosts, each put where the session snaps it; its action must be legal
+                        val ghosts = if (p.moveCells.isNotEmpty() && rnd.nextInt(3) == 0) {
+                            val m = p.active
+                            val req = (1..2 + rnd.nextInt(2)).runningFold(m.at) { q, _ -> tc.engine.sim.Pt(q.x + rnd.nextInt(401) - 200, q.y + rnd.nextInt(401) - 200) }.drop(1)
+                            s.pathPreview(req)?.action?.also { a -> if (!s.state.pointMoveLegal(m, a)) { problems += "${sc.id}/$side ghost path refused: $a"; null } }
+                                ?.takeIf { s.state.pointMoveLegal(m, it) }
+                        } else null
+                        if (ghosts != null) { moves.incrementAndGet(); s.act(ghosts) }
+                        else if (p.moveCells.isNotEmpty() && rnd.nextInt(3) > 0) { moves.incrementAndGet(); s.act(Action.Move(p.moveCells.elementAt(rnd.nextInt(p.moveCells.size)))) }
                         else if (p.dashCells.isNotEmpty() && rnd.nextBoolean()) s.act(Action.Dash(p.dashCells.first()))
                         else s.endActivation()
                     }

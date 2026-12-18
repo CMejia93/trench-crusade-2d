@@ -2,13 +2,17 @@ package tc.engine.sim
 
 /** Everything a player (human or AI) can do with the active model. The engine lists the legal ones. */
 sealed interface Action {
-    /** MOVE-2: [at], when given, is the exact ¼" lattice point in cell [to] the base is put down on ([GameState.reachAt]); null: the cell's best spot. */
-    data class Move(val to: Pos, val at: Pt? = null) : Action
+    /**
+     * MOVE-2: [at], when given, is the exact ¼" lattice point in cell [to] the base is put down on ([GameState.reachAt]); null: the cell's best spot.
+     * MOVE-14 M2: [via], the ghosts (waypoints) the model walks through in order before [at], each leg the shortest legal route from the end of the one
+     * before, all within one budget ([GameState.pathLegs]); needs [at].
+     */
+    data class Move(val to: Pos, val at: Pt? = null, val via: List<Pt> = emptyList()) : Action
     /** `second` >= 0: a Sultanate Assassin splits itself through time (Temporal Assassin) and also strikes that second enemy. */
     data class Charge(val targetId: Int, val dive: Boolean = false, val second: Int = -1) : Action
     data class Retreat(val to: Pos, val at: Pt? = null) : Action
     /** Dash: a Risky roll first (a failure ends the activation), then a move of up to the model's Movement. Once per activation, before or after a Move or Charge. */
-    data class Dash(val to: Pos, val at: Pt? = null) : Action
+    data class Dash(val to: Pos, val at: Pt? = null, val via: List<Pt> = emptyList()) : Action
     /**
      * A Ranged Attack. `mode` is "excruciate" for a Fiendbound Gatling Gun the player chose to Excruciate (AUTOMATIC 2 and RELOAD), empty otherwise.
      * `at`: a BLAST weapon that is not a Grenade aimed at a point on the battlefield (Rulebook p.24, p.38); `targetId` is then -1. These are not in

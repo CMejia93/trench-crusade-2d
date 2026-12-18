@@ -1,0 +1,74 @@
+package tc.engine.play
+
+import tc.engine.data.GameData
+import tc.engine.sim.Action
+import tc.engine.sim.Pt
+import tc.engine.sim.Scenario
+import tc.engine.sim.Warband
+import tc.engine.sim.moveBudgetH
+import tc.engine.sim.pathLegs
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * MOVE-14 M1-M2 (docs/plans/2026-12-18-move-14-free-tabletop-movement.md): the prompt carries the Move and Dash ranges as smooth shapes, and the
+ * session measures a path through ghosts without moving anything; the path's action commits it as one Move. Rulebook p.16 (pre-measuring is allowed),
+ * p.17 (Move).
+ */
+class GhostPathSessionTest {
+    private val data = GameData.loadBundled()
+
+    @Test fun `p16 p17 the ranges come with the prompt and a ghost path is measured, then walked`() {
+        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 7L, 0, manualDeploy = false).noPause()
+        val done = CountDownLatch(1)
+        var sent: Action? = null; var start: Pt? = null; var moverId = -1
+        var failure: Throwable? = null
+        s.listener = { p ->
+            try {
+                when (p) {
+                    is Prompt.PickModel -> s.chooseModel(p.candidates.first())
+                    is Prompt.PickAction -> {
+                        if (sent == null && p.moveCells.isNotEmpty()) {
+                            val m = p.active; val g = s.state
+                            assertTrue(p.reach.move.isNotEmpty(), "the Move range is drawn")
+                            assertEquals(g.moveBudgetH(), p.reach.moveBudget)
+                            // a border point is never further than the Move from where the base stands (p.17)
+                            for (loop in p.reach.move) for (q in loop) assertTrue(m.at.distTo(q) <= m.def.move + 0.1, "border point $q is ${m.at.distTo(q)}\" away")
+                            // two ghosts towards the middle of the table, the finger wherever: each lands on a legal point
+                            val mid = Pt(g.board.width * 50, g.board.height * 50)
+                            val g1 = Pt(m.at.x + (mid.x - m.at.x).coerceIn(-150, 150), m.at.y + (mid.y - m.at.y).coerceIn(-150, 150))
+                            val g2 = Pt(g1.x + (mid.x - g1.x).coerceIn(-150, 150), g1.y + 200)
+                            val pv = assertNotNull(s.pathPreview(listOf(g1, g2)))
+                            assertEquals(2, pv.points.size)
+                            assertEquals(m.at, pv.line.first(), "the line starts at the model")
+                            assertEquals(pv.points.last(), pv.line.last(), "and ends at the last ghost")
+                            assertTrue(pv.total <= pv.budget, "${pv.ruler}")
+                            assertEquals(pv.legs.sum(), pv.total)
+                            assertEquals(pv.legs.runningReduce { a, b -> a + b }, g.pathLegs(m, pv.points.dropLast(1), pv.points.last(), pv.budget), "the session and the engine agree")
+                            assertTrue(s.remainingField(listOf(g1, g2)).isNotEmpty() || pv.left < 30, "a range is left round the last ghost")
+                            val a = assertNotNull(pv.action)
+                            sent = a; start = m.at; moverId = m.id
+                            s.act(a)
+                        } else if (sent != null && done.count > 0) {
+                            val a = sent as Action.Move
+                            val m = s.state.models.first { it.id == moverId }
+                            assertTrue(m.at == a.at || m.at != start, "the model walked the path")
+                            done.countDown(); s.endActivation()
+                        } else s.endActivation()
+                    }
+                    is Prompt.SpendOnTest -> s.spendOnTest(0)
+                    is Prompt.SpendOnAttack -> s.spendOnAttack(0)
+                    else -> {}
+                }
+            } catch (t: Throwable) { failure = t; done.countDown() }
+        }
+        s.start()
+        assertTrue(done.await(60, TimeUnit.SECONDS))
+        s.stop()
+        failure?.let { throw it }
+    }
+}

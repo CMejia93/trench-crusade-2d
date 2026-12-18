@@ -54,7 +54,9 @@ class ClimbCostTest {
 
     @Test fun `p19 a flying model is measured in a straight line`() {
         val g = game(board(4), "pit-locust")
-        assertEquals(100, g.movePlanH(g.models[0], Pos(5, 3), budget = 600)!!.len)
+        // MOVE-14 M0: from where its base stands (its cell's best spot, not always the centre) to the centre of the cell
+        val m = g.models[0]
+        assertEquals(Math.round(m.at.distTo(Pt.centreOf(Pos(5, 3))) * 100).toInt(), g.movePlanH(m, Pos(5, 3), budget = 600)!!.len)
     }
 
     @Test fun `p19 a climb without the movement for all of it is not offered, in a Move or a Dash`() {

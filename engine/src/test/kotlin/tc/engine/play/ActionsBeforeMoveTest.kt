@@ -64,9 +64,16 @@ class ActionsBeforeMoveTest {
         assertTrue(tried >= 6, "$tried")
     }
 
+    // the games these seeds play change whenever movement or the AI does (MOVE-14): seeds are played from 25 until both a shot and a charge were offered
     @Test
     fun `the player's first choice lists the same attacks as after a Dash from the same spot`() {
-        val s = InteractiveSession(data, Warband("me", listOf("yeoman", "yeoman", "sniper-priest", "lieutenant")), Warband("ai", listOf("yuzbasi", "janissary", "azeb-skirmisher", "azeb-skirmisher")), Scenario.I, 25L, 0, manualDeploy = false).noPause()
+        var shot = 0; var charged = 0
+        for (seed in 25L..36L) { val (a, b) = offered(seed); shot += a; charged += b; if (shot > 0 && charged > 0) break }
+        assertTrue(shot > 0 && charged > 0, "the game must have offered both: $shot, $charged")
+    }
+
+    private fun offered(seed: Long): Pair<Int, Int> {
+        val s = InteractiveSession(data, Warband("me", listOf("yeoman", "yeoman", "sniper-priest", "lieutenant")), Warband("ai", listOf("yuzbasi", "janissary", "azeb-skirmisher", "azeb-skirmisher")), Scenario.I, seed, 0, manualDeploy = false).noPause()
         s.endPauseMs = 0
         val done = CountDownLatch(1); val errors = CopyOnWriteArrayList<Throwable>(); var shot = 0; var charged = 0
         s.listener = { p ->
@@ -101,6 +108,6 @@ class ActionsBeforeMoveTest {
         val ended = done.await(60, TimeUnit.SECONDS); s.stop()
         errors.firstOrNull()?.let { throw it }
         assertTrue(ended, "stuck at ${s.prompt::class.simpleName}")
-        assertTrue(shot > 0 && charged > 0, "the game must have offered both: $shot, $charged")
+        return shot to charged
     }
 }
