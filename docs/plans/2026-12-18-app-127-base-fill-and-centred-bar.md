@@ -59,6 +59,9 @@ The code thread rewrites these lines in the same commit as the item that changes
 
 Commits: `APP: APP-127 filled bases instead of chevrons`, `APP: APP-128 centred action bar of equal buttons`, `APP: APP-129 Activate in the action bar`.
 
+## Amendment (2026-12-18, APP-127)
+Christian confirmed reading 1 (2026-12-18, decision in the planning thread): both sides are filled, each model in its own side's colour, while it has not activated this round. The other readings stand as written.
+
 ## Execution log (APP-127)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
