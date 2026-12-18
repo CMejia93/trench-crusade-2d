@@ -1,0 +1,96 @@
+# SCENARIOS-4 and APP-126: Elimination, Glorious Deeds for every scenario, and a deeds table (plan)
+
+Written against commit d489573 (2026-12-18, Claude Code project, planning conversation). No code changed.
+
+**What Christian asked** (2026-12-18, after phone checks APP-111 to APP-113): (1) rename the "Skirmish" scenario to **Elimination**; (2) give all the other scenarios Glorious Deeds; (3) wherever Glorious Deeds are shown, add a table telling the player how to complete each one and how many VP it is worth.
+
+**Items, lanes, models, sizes** (Active-time estimates, compared with APP-113's 23 m on Opus and RULES-9's follow-ups):
+| ID | Lane / model | Size | What |
+|---|---|---|---|
+| SCENARIOS-4 | [CODE] [Opus] | 1.5-2 h | Engine: Elimination's scoring, its deed list, Scenario I and IX deeds corrected against V1.1, a deed description per deed (en / es) and one engine list of deed rows for the app and the CLI; tests citing the pages |
+| APP-126 | [CODE] [Sonnet] | 1-1.5 h | App: one `DeedsTable` (Deed · How to complete it · VP) opened from every place that names Glorious Deeds: the Skirmish screen's scenario brief, the Quick match briefing, the match (scenario pill / game menu, with who has completed what) and the end-of-game summary |
+
+SCENARIOS-4 is [Opus]: it changes scored rules, reads the book pages below and touches the deed triggers in `GameAttacks.kt`. APP-126 is a well-specified panel over an engine list: [Sonnet].
+
+## What the books say (Trench Crusade Digital Rulebook V1.1, PDF pages, read 2026-12-18 from `rules/`)
+- **p.78, Glorious Deeds:** each scenario has its own set; a deed is completed the first time its condition is met; unless stated otherwise each can be completed once per game, by whichever side does it first ("whichever player completes a Deed first gets the glory!"); a single model can complete several at once. "Rewards For Carrying Out Glorious Deeds": 1 VP, plus campaign rewards (Promotion Pool die, 1 XP for an ELITE, 1 ☼). Each scenario's own Victory Points list says what a deed is worth.
+- **p.79, I Claim No Man's Land:** Bloodletting, Hold Your Ground, Lord of War, Resist and Bite, Suicidal Bravery, Victory or Death (campaign only, 0 VP). 1 VP per deed at the end of the game.
+- **p.93, IX Fields of Glory:** Death From Above, Elite Hunter, No Escape, Personal Revenge, Reaper, Risk It All, The Real Killer, Trench Raider, Victory or Death (campaign only). 1 VP each, +1 for Elite Hunter, Personal Revenge and Risk It All, +2 for Trench Raider.
+- **p.98, XII Great War:** "There are no Glorious Deeds in this scenario, just victory or death!"
+- **Elimination** (today "Skirmish (ducats taken)", id `skirmish`) is not a book scenario: the prototype's own game (5 Turns, Morale on, no objectives, the side that took more enemy ducats Out of Action wins). The book gives it no deeds; it has to borrow them.
+- The quickstart rules have no scenario deeds.
+
+### Gaps the check found in today's code (fixed by SCENARIOS-4)
+1. **Scenario I scores a deed V1.1 does not have.** `Scenario.I.deedVp` holds "Sniper" (an ELITE target in cover hit at Long Range, `GameAttacks.kt` ~846); no V1.1 scenario has a Sniper deed (`tools/book.py rulebook -g Sniper` finds only the weapon, skill and Glory Item). The nearest book deed is **Sharpshooter** (II Hunt for Heroes, p.80: "A friendly model **in cover** takes an enemy ELITE model Out of Action with a Ranged Attack with the Long Range modifier": the shooter is in cover, not the target). Remove Sniper from I.
+2. **Scenario IX lacks The Real Killer** (p.93: "A friendly model takes an enemy model that is on Dangerous or Difficult terrain Out of Action", 1 VP). Add it.
+3. **Suicidal Bravery** (I, p.79: "A friendly model successfully charges two models with the same charge move") is not simulated (a charge here engages one target). It stays out of the scored list; the table lists it as "not in this app" so the player sees the book's full list. `docs/sim-prototype.md` also names "Cast Them Down", which is not a V1.1 deed: drop it there.
+4. **No Escape** (IX) is in the list but cannot trigger while charges need Line of Sight (`docs/sim-prototype.md`); unchanged here, shown normally (the engine has the trigger, `GameMovement.kt` ~706).
+
+## Decisions taken (planner, 2026-12-18; Christian may overrule)
+1. **Name:** the scenario's shown name is **"Elimination"** / **"Eliminación"** (`Scenario.SKIRMISH` name, `names.es.json` key `skirmish`). The id `skirmish` stays, so saved setups and `--scenario=skirmish` still work; also accept `--scenario=elimination` in `Scenario.byId`. This replaces APP-122's decision 5 ("Prototype (ducats taken)"), see the amendment in `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
+2. **Elimination scores Victory Points** so its deeds can count: every enemy model taken Out of Action is worth ceil(cost / 10) VP, as in XII (the same `vpPerTenDucatsTaken` path, so the old "ducats taken" winner is the same winner unless deeds swing it), and **each Glorious Deed is worth 5 VP** (a house value: the book's 1 VP would be lost against kill points worth 30 to 80 VP in a game; 5 VP is about one cheap infantry model). Morale stays on, 5 Turns, an immediate win when the enemy is gone or flees. Its brief and table say these are this app's values, not the book's.
+3. **Elimination's deeds**, eight book deeds that need no scenario markers and that the engine can score, each shown with the scenario page it comes from:
+
+   | Deed | How to complete it | VP | From |
+   |---|---|---|---|
+   | Bloodletting | An attack by one of your models puts the 6th BLOOD MARKER (or 6th INFECTION MARKER) on an enemy model | 5 | I, p.79 |
+   | Hold Your Ground | Your warband is the first to pass a Morale Check | 5 | I, p.79 |
+   | Lord of War | One of your models takes two enemy models Out of Action with Melee Attacks in one Turn | 5 | I, p.79 |
+   | Resist and Bite | One of your models that began its Activation Down takes an enemy model Out of Action in that Activation | 5 | I, p.79 |
+   | Reaper | One of your models takes three enemy models Out of Action during the game | 5 | IX, p.93 |
+   | Elite Hunter | One of your models takes two enemy ELITE models Out of Action | 5 | IX, p.93 |
+   | Sharpshooter | One of your models, in cover, takes an enemy ELITE model Out of Action with a Long Range Ranged Attack | 5 | II, p.80 |
+   | The Other Dragon | One of your models takes an enemy model with ELITE and LEADER Out of Action | 5 | VI, p.88 |
+
+4. **XII Great War keeps the book: no Glorious Deeds** (p.98; Christian chose "Keep the book: no deeds" on the decision card, 2026-12-18). Its table shows one line, "No Glorious Deeds in this scenario: victory or death (Rulebook p.98)".
+5. **Deed text is the app's own short wording** (the "How to complete it" column above and below), not quoted from the book, like `ScenarioBrief` (APP-113). Deed **names stay in English** in both languages, as in the game log; the "how" text is translated (`docs/i18n-glossary-es.md`: "la hazaña gloriosa", PV).
+6. **Warband deeds** (Petty Noble, Court Envy: 1 VP, `EXTRA_DEEDS`) appear as an extra row when a side's warband has them, in scenarios that have deeds (unchanged rule: none in XII).
+
+**Deed rows for I and IX** (the "how" text; VP from p.79 and p.93):
+- I: Bloodletting 1, Hold Your Ground 1, Lord of War 1, Resist and Bite 1 (texts as in decision 3); Suicidal Bravery, "One of your models charges two enemy models with the same charge move", shown as not in this app (0, greyed).
+- IX: Death From Above 1, "One of your models takes an enemy model Out of Action with a Melee Attack made with a Diving Charge"; Elite Hunter 2; No Escape 1, "One of your models charges an enemy model it could not see at the start of its Activation"; Personal Revenge 2, "One of your models takes Out of Action, with a Bloodbath Roll, an enemy model that had taken one of your models Out of Action earlier"; Reaper 1; Risk It All 2, "One of your models makes two Risky Success Rolls in one Activation and both succeed"; The Real Killer 1, "One of your models takes Out of Action an enemy model standing on Dangerous or Difficult terrain"; Trench Raider 3, "Your models hold a trench section at least 6\" long lying wholly within 8\" of the enemy deployment zone, with no enemy within 1\" of it".
+- Victory or Death (campaign only, 0 VP) is left out everywhere: there is no campaign.
+
+## Today (d489573)
+- `engine/.../sim/Scenario.kt`: `Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp: Map<String, Int>, vpPerTenDucatsTaken, usesVp, …)`; `SKIRMISH` (`usesVp = false`), `I` (deeds incl. Sniper), `IX` (no Real Killer), `XII` (no deeds); `withMap` copies every field (keep it in step with any new field).
+- `GameTurns.kt` ~696-735: `EXTRA_DEEDS`, `deed(side, name)` (scores only names in `scenario.deedVp`, once per side), `endOfGame` (the `!usesVp` ducats branch, then deed VP).
+- Triggers: `GameAttacks.kt` ~836-847 (Personal Revenge, Resist and Bite, Lord of War, Elite Hunter, Reaper, Death From Above, Sniper; the kill VP for XII at ~837), ~922 (Bloodletting); `GameRolls.kt` ~76, ~87 and `GameFactions.kt` ~169 (Risk It All); `GameMovement.kt` ~706 (No Escape); `GameTurns.kt` ~284-290 (Trench Raider), ~764 (Hold Your Ground).
+- `ScenarioBrief.kt` (APP-113): `lines(s)`, one "Glorious Deeds: name n VP, …" line. Shown by `Setup.kt` `ScenarioBriefText` (three lines, then More).
+- Where deeds are named in the app today: the Skirmish screen's brief (`Setup.kt`), the game log ("Glorious Deed for side A: …"), the end-of-game summary (`InteractiveSession.summary()`, names only), `PlayCli` (names only). The Quick match briefing (`QuickMatchUi.kt` `Briefing`) and the match HUD (`Board.kt` `ScenarioPill`: turn and VP) do not name them.
+- Tests naming these: `ScenarioBriefTest` (expects "Sniper 1 VP" / "Sniper 1 PV"), `ScenarioTest` (a deed seen in 200 games), `EnvyTest` (Petty Noble), `QuickMatchTest`, `MapPickerTest`, `SimTest`.
+
+## SCENARIOS-4: the engine
+1. **Elimination** (decisions 1-2): the name "Elimination" / "Eliminación" already shipped with APP-122 (7bded96); here `SKIRMISH` gets `usesVp = true`, `vpPerTenDucatsTaken = true`, `deedVp` = decision 3 at 5 VP; `byId` also takes "elimination"; check the `docs/i18n-names-es.md` row says Eliminación. If no scenario has `usesVp = false` any more, remove the ducats-taken branch of `endOfGame` and the `usesVp` field with its uses (`InteractiveSession`, `PlayCli`, `Simulator`, `Board.kt`, `GameScreen.kt`) and the catalog keys `scenario.brief.ducatsTaken` and `card.turns.turn_limit_ducats_taken_a` (en and es); if that grows past the app's two lines, keep the field and leave a DOCS finding. The brief gains "Glorious Deeds and their VP are this app's own for Elimination" (en / es).
+2. **Scenario I** (gap 1): drop "Sniper" from `deedVp`. Replace the Sniper trigger with **Sharpshooter** (p.80): Ranged, target ELITE, Long Range, and the **attacker** in cover from the target (`coverFor`/the same cover test the target's cover uses, run from the target's side; read `GameAttacks.kt` and `Sight.kt` with `codemap.py` first). It scores only where a scenario lists it (Elimination).
+3. **The Other Dragon** (VI, p.88): an enemy with ELITE and LEADER taken Out of Action by a friendly model's attack, in the same `t.side != a.side` block (`isLeader(t)` and "ELITE" in keywords).
+4. **The Real Killer** (gap 2): add to IX at 1 VP; trigger in the same block when the target stood on DANGEROUS or DIFFICULT terrain when it was taken Out of Action (use the target's cell before it is removed; `Board` terrain kinds; a model inside wire or on rubble counts).
+5. **Deed rows for the app:** `data class DeedRow(val name: String, val how: String, val vp: Int, val source: String, val scored: Boolean)` and `ScenarioBrief.deeds(s: Scenario, extra: Collection<String> = emptyList()): List<DeedRow>`, in the order of decision 3 / the book; `how` from catalog keys `deed.<slug>.how` (en and es, texts above), `source` like "Rulebook p.79" (Elimination rows "from II, p.80"); I adds the Suicidal Bravery row with `scored = false`; `extra` adds warband deeds (Petty Noble 1 VP, `deed.petty-noble.how` from its rule text in `rule-info.json`). Scenario XII returns an empty list and `ScenarioBrief.noDeedsLine(s)` gives the p.98 line. `ScenarioBrief.lines` keeps its short "Glorious Deeds: …" line (the app turns it into the link, APP-126). `PlayCli` prints the table at the start and the deeds with VP at the end.
+6. **Docs:** `docs/sim-prototype.md` scenario table and deed lines (Elimination row; I without Sniper; IX with The Real Killer; drop "Cast Them Down").
+7. **Tests** (each citing its page): `ScenarioBriefTest` (no Sniper; Elimination's rows and 5 VP; XII's empty list and p.98 line; every scored deed has en and es `how` text); a new `DeedsTest` with scripted games: Sharpshooter scores only with the shooter in cover (p.80), The Other Dragon on an ELITE LEADER (p.88), The Real Killer on Difficult and Dangerous ground (p.93), Elimination's kill VP plus 5 per deed decides the winner, no deed scores in XII (p.98); the existing deed tests stay green. Run the quick suite, then the slow classes of the "Before a commit" list (engine code changed): `ScenarioTest`, `QuickMatchTest`, `MapPickerTest` and `SimTest` exercise the scenarios.
+
+## APP-126: the deeds table in the app (⛓ waits for SCENARIOS-4: its `DeedRow` list; ⛓ waits for APP-114: same Quick match briefing, after APP-123 and APP-124 rework the Skirmish and Quick match screens)
+1. **`DeedsTable(rows, done)`** (`app/.../InfoUi.kt` or a new `Deeds.kt`): a three-column table, Deed (bold), How to complete it (wraps), VP (right-aligned, gold), the source page small under the name; rows with `scored = false` greyed with "not in this app"; an optional fourth column, ✓ You / ✓ AI with the Turn, when `done` is given. Opened as a dialog/sheet titled "Glorious Deeds · <scenario>" that scrolls inside itself only (APP-122 decision 1). XII shows the p.98 line instead of a table. Text never ends in "…" (APP-122 decision 4).
+2. **Skirmish screen** (the scenario brief, as APP-123 leaves it): the "Glorious Deeds: …" line becomes a link, "Glorious Deeds (n) ▸", that opens the table.
+3. **Quick match briefing** (as APP-114 leaves it): the same link under the scenario name.
+4. **In the match:** a tap on the scenario pill (`Board.kt` `ScenarioPill`) and a "Glorious Deeds" entry in the game menu (`HudGameMenu.kt`) open the table with the ✓ column from `state.deeds` (via a new `ViewState` field, `InteractiveSession`). The log line "Glorious Deed for side A: …" adds the VP.
+5. **End of game:** the summary lists each completed deed with its VP ("Reaper +1 VP") instead of the bare names, and offers the table.
+6. **Tests:** app compile; a Robolectric test that the table opens from the Skirmish brief and from the scenario pill, shows every row of `ScenarioBrief.deeds` with its VP, and fits 360 × 640 dp without the page scrolling; catalog length test for the new keys (en / es).
+7. **07:** add to the smoke check's scenario step: "tap Glorious Deeds under the scenario: a table of deeds, how to do each, and VP" (one line, 07 "For agents").
+
+## Not in this plan
+- Suicidal Bravery as a scored deed (needs a charge that engages two models): SIM-37 (finding).
+- The book's other scenarios (II to XI) and their deeds: not in the app yet.
+- Campaign rewards of deeds (Victory or Death, XP, ☼): there is no campaign.
+
+## Amendment (2026-12-18, APP-122)
+APP-122 (7bded96) shipped the Elimination / Eliminación name before this plan ran, so the planner corrected the plan in place (no session yet): the rename left step 1 and the table, and the ⛓ wait on APP-122 is gone from the plan and the 03 entry.
+
+## Execution log
+
+### SCENARIOS-4
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+### APP-126
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
