@@ -49,4 +49,4 @@ A bug, gap, inconsistency or follow-up that the planner finds and does not plan 
 
 ## Delivering
 - **PC thread:** commit in the repo folder (`git add` by path, never `git add .`; one docs-only commit per planning step, message starting with the item's section or `DOCS:`), then `git pull --rebase --autostash` and `git push`, as 05 says ("Committing and pushing"). Docs-only pushes start no CI run. If the push fails, tell Christian to run `git push`.
-- **Cloud thread:** commit in the clone, then deliver through the watcher exactly as 01 says ("The PC watcher and delivering from the cloud": fresh bundle, rebase onto `pc/main`, `agent.bundle` of `pc/main..main` with the mtime guard, `pull`, then `RESULT: PASS - pull` and `PUSH: OK`).
+- **Cloud thread:** commit in the clone, then deliver through the watcher exactly as `docs/agent-reference.md` says ("The PC watcher and delivering from the cloud": fresh bundle, rebase onto `pc/main`, `agent.bundle` of `pc/main..main` with the mtime guard, `pull`, then `RESULT: PASS - pull` and `PUSH: OK`).

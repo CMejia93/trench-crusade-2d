@@ -4,14 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Read first, every session
 
-Before starting any work in a code thread (an E block of `docs/04-starter-prompts.md`), read these four files in full:
+Before starting any work in a code thread (an E block of `docs/04-starter-prompts.md`), read these two files in full:
 
 1. `docs/01-conventions.md`: the conventions both accounts share (summaries; the details are in `docs/agent-reference.md`)
 2. `docs/05-code-conventions.md`: code threads' own conventions (session setup, running a 03 item, tests, commits, CI)
-3. `docs/02-audit-status.md`: which factions are audited against the V1.1 books and what is still open
-4. `docs/03-backlog.md`: the work queue
 
-If one is missing, say so to the user before going on. Read them from this repo, never from a copy uploaded to a Claude project; never upload or paste docs into one. A planning conversation (a T block) reads `docs/00-team-conventions.md` instead of 05 and follows its reading list; it never writes or runs code (01, "Who does what"). Starter prompts are in `docs/04-starter-prompts.md`. Do not read `docs/agent-reference.md` whole: list its sections with `tools/grep.sh -n "^## " -- docs/agent-reference.md` and read only the one you need.
+Read these two on demand, never whole (they are about 39,000 characters together and most of a thread never needs them):
+
+3. `docs/03-backlog.md`, the work queue: read its header (`sed -n 1,8p`), then only the item you run. With an ID: `tools/grep.sh -n "<ID>" -- docs/03-backlog.md`, then its plan in `docs/plans/`. With no ID: `cut -c1-260 docs/03-backlog.md` lists each item's start (tags, waits, locks) so you can pick the first clear one; read that item whole, and its plan.
+4. `docs/02-audit-status.md`, which factions are audited against the V1.1 books and what is still open: read it only when the item touches faction data, rules audited against the books, or the Builder lists, and then only the row and "Known gaps" line for that faction (`tools/grep.sh -n "<faction>" -- docs/02-audit-status.md`).
+
+If 01 or 05 is missing, say so to the user before going on. Read docs from this repo, never from a copy uploaded to a Claude project; never upload or paste docs into one. A planning conversation (a T block) reads `docs/00-team-conventions.md` instead of 05 and follows its reading list (which still reads 02 and 03 whole); it never writes or runs code (01, "Who does what"). Starter prompts are in `docs/04-starter-prompts.md`. Do not read `docs/agent-reference.md` whole: list its sections with `tools/grep.sh -n "^## " -- docs/agent-reference.md` and read only the one you need.
 
 ## What this is
 
