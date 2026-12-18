@@ -1,13 +1,13 @@
-# APP-126, APP-127, APP-128: filled bases instead of chevrons, a centred bar of equal buttons, ▶ Activate in the bar (plan)
+# APP-127, APP-128, APP-129: filled bases instead of chevrons, a centred bar of equal buttons, ▶ Activate in the bar (plan)
 
 Written against commit d489573 (2026-12-18, the planner in the Claude Code project). No code changed.
 
 **Items, lanes, models, sizes** (Active-time estimates, compared with APP-81's 1 m, APP-82's 34 m shared session and APP-85's 2 m, all run by Opus):
-- **APP-126** [CODE] [Opus]: the base disc filled in the side's colour for a model that can still activate, the ring alone otherwise; the gold chevrons go. 45-75 min. Opus because the 3D fill is drawn in the Filament scene (rendering), not on the overlay.
-- **APP-127** [CODE] [Sonnet]: the action bar centred on the screen, all its buttons the same width, narrower as more buttons show. 30-45 min.
-- **APP-128** [CODE] [Sonnet] (⛓ waits for APP-127: it uses `HudLayout.barLayout` and the equal button): ▶ Activate moves from over the model into the action bar; the ▶ marker over the model goes. 20-30 min.
+- **APP-127** [CODE] [Opus]: the base disc filled in the side's colour for a model that can still activate, the ring alone otherwise; the gold chevrons go. 45-75 min. Opus because the 3D fill is drawn in the Filament scene (rendering), not on the overlay.
+- **APP-128** [CODE] [Sonnet]: the action bar centred on the screen, all its buttons the same width, narrower as more buttons show. 30-45 min.
+- **APP-129** [CODE] [Sonnet] (⛓ waits for APP-128: it uses `HudLayout.barLayout` and the equal button): ▶ Activate moves from over the model into the action bar; the ▶ marker over the model goes. 20-30 min.
 
-Run them in the 03 order, APP-126, APP-127, APP-128; one session is fine. One commit per ID.
+Run them in the 03 order, APP-127, APP-128, APP-129; one session is fine. One commit per ID.
 
 **Asked (Christian, 2026-12-18, during the APP-54 phone check, after step 1 passed):** "remove the chevrons from activable units, instead paint the circle that represents the base size of an unit with the color of the player side, when an unit can't be activated paint the ring only. Move the play button from being on top of the unit to the action bar. Action bar is not centered to screen and buttons should have the same size (reduce size when more buttons appear)."
 
@@ -27,14 +27,14 @@ Run them in the 03 order, APP-126, APP-127, APP-128; one session is fine. One co
 
 ## Steps
 
-### APP-126: filled bases, no chevrons
+### APP-127: filled bases, no chevrons
 1. A pure function `baseFilled(m: ModelView, view: ViewState, candidates: Set<Int>?): Boolean` (in `HudActionBar.kt` next to `forceCounts`, or a new small `BaseMarks.kt`): reading 1; `candidates` is the PickModel candidates' ids while you pick, else null.
 2. **2D** (`Board.kt` `drawTokens`): before the APP-81 ring, when `baseFilled`, `drawCircle(base.copy(alpha = 0.45f), Geometry.radius(baseMm) * c, centre)`; the ring after it as today. The token sits on top, so the fill shows as a band between token and ring.
 3. **3D**: the fill goes into the Filament scene, not the overlay (an overlay disc would paint over the figure's feet). `TableRenderer.setBaseDiscs(key, discs: List<BaseDisc>, b)`, `BaseDisc(x, z, radius, r, g, b, alpha)`: one mesh of triangle fans (24 segments each) at `TableMeshes.solidTop(b, pos) + 0.03` (under the cell highlights at +0.04), `highlightMat`, premultiplied colours, `castShadows(false)`, rebuilt only when the key changes (ids, filled flags, positions), destroyed in `destroy()` like the highlights. Called from `HdBoard` where `setHighlights` is called. A walking model gets no disc until it stands (as its ring). The overlay ring stays as it is.
-4. Remove the chevron: `activateMark` draws only what APP-128 still needs (nothing once APP-128 is done; if APP-126 runs first, keep only the ▶ branch and draw it for `marks.confirm` alone). `MARK_DP` goes.
+4. Remove the chevron: `activateMark` draws only what APP-129 still needs (nothing once APP-129 is done; if APP-127 runs first, keep only the ▶ branch and draw it for `marks.confirm` alone). `MARK_DP` goes.
 5. Tests: a unit test of `baseFilled` (yours and the enemy's, activated, active, paired half, Down but not activated (filled), a mine not among the candidates while picking (ring only)). App compile, app tests (`NoHardcodedUiTextTest` unaffected: no text).
 
-### APP-127: a centred bar of equal buttons
+### APP-128: a centred bar of equal buttons
 1. A pure `HudLayout.barLayout(screenW: Dp, n: Int, wide: Boolean): BarLayout(buttonW: Dp, rows: Int, counterAbove: Boolean)`. Constants: `BAR_BTN_MAX = 88.dp`, `BAR_BTN_MIN = 56.dp`, `BAR_BTN_H = 48.dp`, gap 5 dp, frame padding 5 dp.
    - Landscape: first try the room the counter leaves on **both** sides (`screenW - 2 * (COUNTER_WIDTH + 12.dp)`), so the centred bar never meets the counter: `buttonW = clamp((room - gaps) / n, MIN, MAX)`. If that is under `MIN`, use the whole width (`screenW - 12.dp`) and set `counterAbove = true`. One row.
    - Portrait: one row if `n` buttons fit at `MIN` in `screenW - 12.dp`, else two rows with `ceil(n / 2)` per row; `buttonW` from the widest row, clamped; `counterAbove = true` as today.
@@ -42,7 +42,7 @@ Run them in the 03 order, APP-126, APP-127, APP-128; one session is fine. One co
 3. Placement: `GameScreen.kt` ~773-786 uses `barLayout`; `HudLayout.counterBottom` lifts the counter above the bar when `counterAbove` (landscape as well as portrait). `INSET_BOTTOM` and `INSET_BOTTOM_PORTRAIT` follow the new height (48 dp buttons: about 70 and 122 still hold; recheck and adjust so `barRoom` stays right for the end note, roll strip and sheet bounds).
 4. Tests: `HudLayoutTest.actionBarIsCentredAndInOrder` reworked: at 640 × 360, 800 × 360 and 360 × 800, with 2, 4 and 7 buttons: the bar's centre is the screen's centre (within 1 dp); every button has the same width; a bar with more buttons has buttons no wider than one with fewer; widths stay within MIN and MAX; no overlap with the counter, the end note (`hud-note`) or the target card; the order is unchanged. Unit tests of `barLayout` (the counter-above switch, portrait rows). App compile, app tests.
 
-### APP-128: ▶ Activate in the bar (⛓ waits for APP-127)
+### APP-129: ▶ Activate in the bar (⛓ waits for APP-128)
 1. `pickBarButtons(previewed: ModelView?, info: Boolean): List<BarButton>`: empty when nothing is previewed; else ⓘ and ▶ Activate (label: the model's name, cut by the button's ellipsis). New text key `ui.hud.activate` (English "Activate"; Spanish in the APP-64 catalog if it exists by then, else the English fallback as other new keys).
 2. `GameScreen`: while `Prompt.PickModel` in the HUD layout, not acting, and `previewId` is a candidate, show the bar (`HudSlide` as the PickAction bar) with those buttons, laid out by `barLayout`. ▶ does what `ActivateMarks.onConfirm` does today (skip a pause, land dice, else `s.chooseModel`); ⓘ sets `sheetId`. `barShown` covers it, so the counter, notes and roll strip keep clear of it.
 3. Remove the ▶ marker: `ActivateMarks`, `activateMark`, `CONFIRM_DP`, `mark2d`, `mark3d`, the marker hit-tests in `Board.kt` ~999-1011 and `HdBoard.kt` ~276-285, the `marks` parameters, and the marker test in `HudLayoutTest` (~191). The second tap on the previewed model (`GameScreen.kt` ~397) stays; update its comment.
@@ -53,20 +53,20 @@ No engine change, so the engine quick suite is the only engine check (05: no slo
 
 ## Phone tests (07)
 The code thread rewrites these lines in the same commit as the item that changes them (01: one line per smoke-check change; no new B test, the APP-54 layout test already covers the bar):
-- **Smoke check step 4** (APP-126 and APP-128), first two sentences become: "A model that can still activate has its base filled in its side's colour (yours or the enemy's); one that has activated, or cannot, shows only the thin ring. The bottom right shows both factions' badges and how many models each has left ("5 vs 4"). Tap a model: it previews and the action bar shows ⓘ and ▶ Activate; tap ▶ (or the model again): it activates." Rest of the step as it is, with (APP-127) "The action bar at the bottom centre" reading "The action bar, centred on the screen with buttons all the same size, shows ...".
+- **Smoke check step 4** (APP-127 and APP-129), first two sentences become: "A model that can still activate has its base filled in its side's colour (yours or the enemy's); one that has activated, or cannot, shows only the thin ring. The bottom right shows both factions' badges and how many models each has left ("5 vs 4"). Tap a model: it previews and the action bar shows ⓘ and ▶ Activate; tap ▶ (or the model again): it activates." Rest of the step as it is, with (APP-128) "The action bar at the bottom centre" reading "The action bar, centred on the screen with buttons all the same size, shows ...".
 - **APP-54 step 1** (if APP-54 is still in 07 when the item runs; if Christian has passed it and it is gone, nothing): "With many models, pick a unit. Expect: the base of each model that can still activate is filled in its side's colour, the others show only the ring; a tap on one of yours shows ⓘ and ▶ Activate in the action bar, centred on the screen, and a tap on ▶ activates it. The force counter at the bottom right ("5 vs 4") never touches the camera buttons at the top right."
-- **APP-54 step 2** (APP-127, same condition): "Activate a model and arm an attack so the target card shows. Expect: the action bar is centred on the screen with buttons of one size; in landscape it ends before the force counter, or the counter sits above it when the bar is wide; in portrait the counter sits above the bar. The target card meets neither."
+- **APP-54 step 2** (APP-128, same condition): "Activate a model and arm an attack so the target card shows. Expect: the action bar is centred on the screen with buttons of one size; in landscape it ends before the force counter, or the counter sits above it when the bar is wide; in portrait the counter sits above the bar. The target card meets neither."
 
-Commits: `APP: APP-126 filled bases instead of chevrons`, `APP: APP-127 centred action bar of equal buttons`, `APP: APP-128 Activate in the action bar`.
-
-## Execution log (APP-126)
-| Session | Start | End | Duration | Commits | Result |
-|---|---|---|---|---|---|
+Commits: `APP: APP-127 filled bases instead of chevrons`, `APP: APP-128 centred action bar of equal buttons`, `APP: APP-129 Activate in the action bar`.
 
 ## Execution log (APP-127)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 
 ## Execution log (APP-128)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (APP-129)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
