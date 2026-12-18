@@ -98,7 +98,7 @@ From: the APP-36 commit.
 4. Long-press a book: Save a copy, Share, Open in another app, then Remove. Expect: each works; Remove leaves your original file.
 
 ### BUILD-3c: the update banner
-Needs a GitHub Release newer than the installed build: on GitHub, Actions > Release > Run workflow (BUILD-20, `release.yml`; it publishes publicly, run it only for a build you want out). Until one exists the banner cannot show.
+Needs a GitHub Release newer than the installed build: on GitHub, Actions > Release > Run workflow (BUILD-20, `release.yml`; it publishes publicly, run it only for a build you want out). It also runs every night at 05:00 Lima time and publishes when code changed since the last release and its CI passed. Until one exists the banner cannot show.
 1. With a release published whose tag is `v0.2.<N>`, N above the installed Version in Options, open the app (online). Expect: the menu shows "Version 0.2.<N> is out" with Download; Download opens the release page in the browser.
 2. Install that release over the app, open it. Expect: no banner. Then switch on airplane mode, clear the app data and open: no banner, no error.
 

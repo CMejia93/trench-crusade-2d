@@ -1,5 +1,5 @@
 # BUILD-8, BUILD-15, BUILD-16: the slow whole-game tests only (`:engine:testSlow`; the quick suite runs in ci.yml), in 4 parallel shards.
-# When: nightly at 02:23 local (07:23 UTC), skipped when main has not changed since the last successful run, and by hand:
+# When: nightly at 04:00 Lima time (09:00 UTC; Lima is UTC-5 all year), an hour before the nightly Release (release.yml), skipped when main has not changed since the last successful run, and by hand:
 #   GitHub > Actions > "Slow tests" > Run workflow, or `gh workflow run "Slow tests" --ref main`.
 # Which classes run in which shard: engine/slow-shards.txt (a class not listed goes to abs(hashCode) % 4). To refresh the list after slow classes change:
 #   run `gradlew :engine:testSlow --continue`, then `python tools/testsum.py --slowest 30`, and assign classes longest first to the lightest shard.
@@ -7,7 +7,7 @@ name: Slow tests
 
 on:
   schedule:
-    - cron: '23 7 * * *'
+    - cron: '0 9 * * *'    # 04:00 Lima (Christian, 2026-12-18)
   workflow_dispatch:
 
 # A newer run cancels the slow run still going for the older one.
