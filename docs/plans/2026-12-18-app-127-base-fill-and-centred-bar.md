@@ -80,6 +80,9 @@ Started 2026-12-18T13:47:41+00:00 · Resolved 2026-12-18T14:09:00+00:00 · Elaps
 ## Execution log (APP-129)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Claude Code project) | 2026-12-18T14:23:28+00:00 | 2026-12-18T14:30:00+00:00 | 7m | 1c2590d (PR 28) | done (Opus, tagged Sonnet) |
+
+Started 2026-12-18T14:23:28+00:00 · Resolved 2026-12-18T14:30:00+00:00 · Elapsed 7m · Active 7m
 
 ## Outcome (2026-12-18) APP-127
 - **Intent:** Christian asked, during the APP-54 phone check, for the gold chevrons over the models that can activate to go, and for the base circle to be painted in the side's colour instead, the ring alone once a model cannot activate (both sides, confirmed in the amendment above).
@@ -95,3 +98,10 @@ Started 2026-12-18T13:47:41+00:00 · Resolved 2026-12-18T14:09:00+00:00 · Elaps
 - **Also fixed:** with the counter above the bar, the roll strip's bottom spots now end above the counter (`GameScreen`, `rollAnchor` `bottomY`), commit 1a56035. The new portrait test showed the strip over the camera row in portrait when the acting models cover its bottom spots; that placement predates APP-128, so it is finding APP-145 and the portrait test checks the strip only against the bar and the counter.
 - **Left out:** nothing.
 - **Phone test:** smoke check step 4 ("centred on the screen with buttons all the same size") and APP-54 step 2 in 07 rewritten.
+
+## Outcome (2026-12-18) APP-129
+- **Intent:** Christian asked for the play button over the previewed unit to move into the action bar.
+- **Applied solution:** `pickBarButtons(previewed, info)` in `HudActionBar.kt`: nothing until a model is previewed, then ⓘ (its sheet) and ▶ Activate, in that order. The bar's drawing moved into `HudBar(list, layout, modifier, onPress)`, which `HudActionBar` and the pick bar share, so both are centred and laid out by `HudLayout.barLayout` (two buttons: the widest size, ending before the force counter in landscape, the counter above it in portrait). `GameScreen` shows it in the same `HudSlide` while `Prompt.PickModel` is up in the HUD, a candidate is previewed, and nothing plays (the bar's `quiet`), with the drawer and the menu closed; `barShown` covers it, so the counter, notes and roll strip keep clear. ▶ runs `activatePreviewed()` (what the marker's `onConfirm` did: skip a pause, land dice, else `chooseModel`). The second tap on the previewed model stays. The ▶ marker is gone: `ActivateMarks`, `activateMark`, `CONFIRM_DP`, `mark2d`, `mark3d`, both hit-tests and the `marks` parameters. New text key `ui.hud.activate` ("▶ Activate", Spanish "▶ Activar"), split by `iconAndLabel` like "✔ End". Commit 1c2590d, PR 28. Tests: `HudLayoutTest.pickBarShowsInfoAndActivate` (none, then ⓘ and ▶ in order; without ⓘ), `pickBarIsCentredAndClearsTheCounter` (layout at 640 × 360, 800 × 360 and 360 × 800; the bar drawn centred with two equal buttons, ▶ and ⓘ pressing the right ones); `activationMarkerSitsAboveTheToken` removed; the no-overlap test now also checks that no bar shows before a model is previewed. App compile, app tests and the engine quick suite ran in CI (the cloud container could not download the Gradle plugins: dl.google.com blocked, Maven Central answering 429).
+- **Differs from the plan:** the plan put the model's name on ▶; it went on ⓘ instead (the sheet it opens) and ▶ reads "Activate", so the bar says both what you are looking at and what the button does at the 88 dp width. The compose test draws `HudBar` itself rather than the whole game screen with a previewed model, since a preview needs a tap on the map at the model's place.
+- **Left out:** nothing.
+- **Phone test:** smoke check step 4 and APP-54 step 1 in 07 rewritten for ▶ Activate in the bar.
