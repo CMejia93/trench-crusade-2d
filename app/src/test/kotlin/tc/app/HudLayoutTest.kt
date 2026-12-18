@@ -3,12 +3,14 @@ package tc.app
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -97,6 +99,9 @@ class HudLayoutTest {
         assertEquals("in order: $ids", ids.sortedBy { order.indexOf(it) }, ids)
         assertEquals("info", ids.first()); assertEquals("end", ids.last())
         assertTrue("no Move button: $ids", "move" !in ids)
+        // APP-137: the button of the target choice under way is lit, and only it
+        assertEquals(listOfNotNull("charge".takeIf { pa.charges.isNotEmpty() }), barButtons(pa, false, false, true, null, TargetMode.Charge).filter { it.selected }.map { it.id })
+        assertEquals(listOfNotNull("attacks".takeIf { pa.shoots.isNotEmpty() || pa.fights.isNotEmpty() }), barButtons(pa, false, false, true, null, TargetMode.Attacks).filter { it.selected }.map { it.id })
         // APP-88: the bar waits until the Activation's own animation and dice are done
         rule.waitUntil(30_000) { rule.onAllNodesWithTag("hud-actionbar", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
@@ -329,6 +334,32 @@ class HudLayoutTest {
         assertTrue("under the ☰ row and the camera bar", portrait.top >= 73.dp)
         // before the first layout
         assertEquals(HudLayout.calcPlacement(800.dp, null, null, null).start, HudLayout.CAMERA_WIDTH + HudLayout.CALC_GAP)
+    }
+
+    /**
+     * APP-137: the target card in portrait (360 × 800) keeps the full width, is only as tall as its content (under 40% of the screen, so the map
+     * above stays free), shows a chip per way to take the target, switches on a chip, and has no ☰ (the game panel's list is gone).
+     */
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun targetCardShowsChipsAndStaysShortInPortrait() {
+        val st = tc.engine.play.OddsView(0.81, 0.79, 0.43, 0.17)
+        val rifle = tc.engine.play.Option(tc.engine.sim.Action.Shoot(7, "rifle"), "Rifle", null, 7, "Rifle", 24, stats = st)
+        val bayonet = tc.engine.play.Option(tc.engine.sim.Action.Fight(7, "bayonet"), "Bayonet", null, 7, "Bayonet", stats = st)
+        val armed = androidx.compose.runtime.mutableStateOf(rifle)
+        rule.setContent { TcTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(360.dp, 800.dp)) {
+            HudTargetCard(armed.value, ActCat.Shoot.verb, tc.engine.play.ViewState.EMPTY, onGo = {}, onCancel = {},
+                choices = listOf(rifle to "🏹 Rifle", bayonet to "⚔ Bayonet"), onPick = { armed.value = it },
+                modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth().testTag("card"))
+        } } }
+        rule.waitForIdle()
+        val card = rule.onAllNodesWithTag("card", useUnmergedTree = true).fetchSemanticsNodes().single().boundsInRoot
+        val density = rule.density.density
+        assertEquals("full width", 360f, card.width / density, 1f)
+        assertTrue("as tall as its content, under 40% of the screen: ${card.height / density} dp", card.height / density < 800f * 0.4f)
+        assertEquals("a chip per way to take the target", 2, rule.onAllNodesWithTag("hud-chip", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals("no ☰ on the card", 0, rule.onAllNodesWithText("☰").fetchSemanticsNodes().size)
+        rule.onNodeWithText("⚔ Bayonet").performClick()
+        rule.waitForIdle()
+        assertEquals(bayonet, armed.value)
     }
 
     /** APP-133: with an attack armed (a long weapon name) the odds bar is two lines, at most CALC_MAX wide, and the column is centred and clear of the ☰ row and the camera bar. */

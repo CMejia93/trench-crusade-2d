@@ -1792,6 +1792,7 @@
  "ui.map.note.spellFirst": "Elige primero el hechizo en el panel",
  "ui.map.note.stray": "Toca uno de los modelos resaltados o elige de la lista",
  "ui.map.note.wrap": "Toca una casilla resaltada o elige Quedarse aquí",
+ "ui.map.pickTarget": "Toca un objetivo",
  "ui.map.rough": "{n} de terreno difícil",
  "ui.map.vp": "PV",
  "ui.map.yourChoice": "Tú eliges ▴",

@@ -167,6 +167,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var previewId by remember { mutableStateOf<Int?>(null) }          // unit being looked at before activating it
     var armed by remember { mutableStateOf<Action?>(null) }           // the attack card that is locked in
     var castSpell by remember { mutableStateOf<String?>(null) }       // the spell whose targets the player is choosing
+    var targetMode by remember { mutableStateOf<TargetMode?>(null) }  // APP-137: Attacks or Charge tapped in the bar: its targets are marked on the board
     var tab by remember { mutableStateOf(0) }
     // APP-28 H1: the tactical HUD (a preview behind Options) and its ☰ drawer, open when the player has a choice and shut while the AI plays
     val hudLayout = remember { Settings.hudLayout }
@@ -258,7 +259,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
-        pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; sinPick = emptyMap(); ghost = null; lifted = false
+        pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; targetMode = null; sinPick = emptyMap(); ghost = null; lifted = false
         pointAim = null; pointAt = null; pointPv = null; pointSin = 1; eyeCam = null
         // A Dash in progress stays a Dash across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
         // only a new Activation, another unit or a unit that has not Dashed clears it. Clearing it on any other prompt showed the Move's
@@ -331,7 +332,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
     // the targets of the spell being cast are marked on the map like the targets of an attack
     val castTargets: Set<Int> = if (prompt is Prompt.PickAction && castSpell != null) prompt.casts.filter { it.action.spell == castSpell }.mapNotNull { it.action.targetId.takeIf { id -> id >= 0 } }.toSet() else emptySet()
-    val attackable: Set<Int> = if (preview != null) preview.shoot.keys + preview.charge + preview.melee else options.mapNotNull { it.targetId }.toSet() + castTargets
+    // APP-137: while Attacks or Charge picks a target, only that button's targets are marked
+    val modeOptions: List<tc.engine.play.Option>? = targetMode?.let { m -> (prompt as? Prompt.PickAction)?.let { targetsFor(m, it.shoots, it.fights, it.charges) } }
+    val attackable: Set<Int> = if (preview != null) preview.shoot.keys + preview.charge + preview.melee
+        else (modeOptions ?: options).mapNotNull { it.targetId }.toSet() + castTargets
 
     // Dash shares its cells with Move, so a toggle decides which one a tap means (always Dash once Move is used up).
     fun dashOn(p: Prompt) = p is Prompt.PickAction && p.dashCells.isNotEmpty() && (dashMode || p.moveCells.isEmpty())
@@ -422,13 +426,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 if (p == cur.active.pos && (id == null || id == cur.active.id)) {
                     if (held) { pendingMove = null; tapNote = Tr.t("ui.map.note.putBack") }
                     else if (moveMode(cur).cells.isEmpty()) tapNote = Tr.t("ui.map.note.cannotMove")
-                    else { lifted = true; pendingMove = null; ghost = null; armed = null; castSpell = null; tapNote = Tr.t("ui.map.note.pickedUp") }
+                    else { lifted = true; pendingMove = null; ghost = null; armed = null; castSpell = null; targetMode = null; tapNote = Tr.t("ui.map.note.pickedUp") }
                     return
                 }
-                // an enemy token: lock it as the target and jump to its card
+                // an enemy token: lock it as the target and jump to its card (APP-137: with Attacks or Charge tapped, that button's first option at it)
                 val enemy = tapped(v.models.filter { !it.mine && it.alive }, p, id)
                 if (enemy != null) {
-                    val o = (cur.shoots + cur.fights + cur.charges).firstOrNull { it.targetId == enemy.id }
+                    val o = targetMode?.let { m -> targetsFor(m, cur.shoots, cur.fights, cur.charges).firstOrNull { it.targetId == enemy.id } }
+                        ?: (cur.shoots + cur.fights + cur.charges).firstOrNull { it.targetId == enemy.id }
                     if (o != null) { armed = o.action; pendingMove = null; tab = 0; castSpell = null; return }
                     // a spell chosen in the panel: tapping its target selects the cheapest cast, the panel then asks how many markers to spend
                     val c = castSpell?.let { sp -> cur.casts.filter { it.action.spell == sp && it.action.targetId == enemy.id }.minByOrNull { it.cost } }
@@ -449,8 +454,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     else -> null
                 }
                 if (act == null) {
-                    if (pendingMove != null) pendingMove = null else if (armed != null) armed = null else tapNote = Tr.t("ui.map.note.notHigh")
+                    // APP-137: a tap on empty ground also leaves the target choice of Attacks or Charge
+                    if (pendingMove != null) pendingMove = null
+                    else if (armed != null || targetMode != null) { armed = null; targetMode = null }
+                    else tapNote = Tr.t("ui.map.note.notHigh")
                 } else {
+                    targetMode = null
                     val route = s.routeFor(p, retreat = act is Action.Retreat, dash = act is Action.Dash)
                     val pm0 = pendingMove
                     if (pm0 != null && pm0.action == act) { pendingMove = null; lastDashFor = if (act is Action.Dash) cur.active.id else null; s.act(act); return }   // tapping the same cell again confirms
@@ -632,6 +641,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val calcAt = if (hudLayout) HudLayout.calcPlacement(screenW, hudRects.rects["hud-top"]?.right?.dp, hudRects.rects["hud-top"]?.bottom?.dp, hudRects.rects["hud-camera"]?.bottom?.dp)
                     else HudLayout.CalcPlacement(0.dp, 0.dp, 4.dp)
                 Column(Modifier.align(Alignment.TopCenter).padding(top = calcAt.top, start = calcAt.start, end = calcAt.end).widthIn(max = HudLayout.CALC_MAX).hudRect("hud-calc", hudRects, density), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    // APP-137: Attacks or Charge tapped and no target yet: the marked models are the choice
+                    if (targetMode != null && armed == null && !acting && prompt is Prompt.PickAction) Pill(Tr.t("ui.map.pickTarget"), P.gold)
                     armedOption?.let { o ->
                         val open = Modifier.clickable { if (o.explain.isNotEmpty()) explainItems = o.explain }
                         if (o.route != null) ChargeBar(o, moveOf, open)
@@ -668,7 +679,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     if (aim == null) Column(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (hudLayout && !drawer) barRoom.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         pointActs.forEach { pa ->
                             Text(Tr.t("ui.map.aim.at", "name" to pa.name), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.panel(false).clickable { armed = null; castSpell = null; lifted = false; pointAim = pa; pointAt = null; pointPv = null; pointSin = 1; tapNote = Tr.t("ui.map.aim.tap") }
+                                modifier = Modifier.panel(false).clickable { armed = null; castSpell = null; targetMode = null; lifted = false; pointAim = pa; pointAt = null; pointPv = null; pointSin = 1; tapNote = Tr.t("ui.map.aim.tap") }
                                     .padding(horizontal = 10.dp, vertical = 8.dp))
                         }
                     } else Row(
@@ -768,13 +779,21 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             // panel (its steps live there)
             val pa = prompt as? Prompt.PickAction
             val armedOpt = pa?.let { q -> armed?.let { a -> (q.shoots + q.fights + q.charges).firstOrNull { it.action == a } } }
-            LaunchedEffect(castSpell, armed) { if (castSpell != null || (armed != null && armedOpt == null)) drawer = true }
+            // APP-137: only a spell being cast opens the panel; an armed choice with no card (gone from the options) leaves the target choice instead
+            LaunchedEffect(castSpell, armed) {
+                if (castSpell != null || armed is Action.Cast) drawer = true
+                else if (armed != null && armedOpt == null) { armed = null; targetMode = null }
+            }
             val cardShown = pa != null && armedOpt != null && !drawer && quiet
             // APP-84: every panel slides in and out (HudSlide); while one slides out it shows what it last showed
             val card = rememberLast(if (cardShown) Triple(armedOpt!!, when { pa!!.shoots.any { it.action == armed } -> ActCat.Shoot.verb; pa.fights.any { it.action == armed } -> ActCat.Fight.verb; else -> ActCat.Charge.verb }, prompt) else null)
             HudSlide(cardShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomEnd)) {
                 card?.let { (opt, verb, cardPrompt) ->
-                    HudTargetCard(opt, verb, view, onGo = { if (s.prompt === cardPrompt) s.act(opt.action) }, onCancel = { armed = null }, onMore = { tab = 0; drawer = true }, onInfo = { id -> sheetId = id },
+                    // APP-137: the other ways to take this target (two weapons, Shoot and Fight) as chips; ✕ also leaves the target choice
+                    val cp = cardPrompt as? Prompt.PickAction
+                    val choices = cp?.let { q -> cardChoices(opt, targetMode, q.shoots, q.fights, q.charges).map { it to choiceLabel(it, q.shoots, q.fights) } }.orEmpty()
+                    HudTargetCard(opt, verb, view, onGo = { if (s.prompt === cardPrompt) s.act(opt.action) }, onCancel = { armed = null; targetMode = null }, onInfo = { id -> sheetId = id },
+                        choices = choices, onPick = { c -> if (s.prompt === cardPrompt) armed = c.action },
                         modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = HudLayout.CARD_BOTTOM).let { if (wide) it.width(260.dp) else it.fillMaxWidth() }.hudRect("hud-card", hudRects, density)
                             .onGloballyPositioned { c -> cardH = with(density) { c.size.height.toDp() } })
                 }
@@ -808,8 +827,13 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     HudActionBar(bp, view, dashOn(bp), { on ->
                         moveIntent = true; setDashMode(on)
                         cam.send("focus", (if (on) bp.dashBudget else bp.moveBudget).toFloat())
-                    }, onCat = { c -> HudBridge.cat = c; tab = 0; drawer = true }, onEnd = { if (s.prompt === bp) s.endActivation() },
+                    }, onCat = { c -> targetMode = null; HudBridge.cat = c; tab = 0; drawer = true }, onEnd = { if (s.prompt === bp) s.endActivation() },
                     onInfo = { sheetId = bp.active.id },
+                    targetMode = targetMode, onTargets = { m ->
+                        // APP-137: mark that button's targets on the board (a second tap on the lit button leaves the choice)
+                        pendingMove = null; castSpell = null; lifted = false; armed = null
+                        targetMode = if (targetMode == m) null else m
+                    },
                     layout = barLayout ?: HudLayout.barLayout(screenW, 1, wide), onSwitch = { a -> if (s.prompt === bp) s.act(a) },
                     modifier = Modifier.hudRect("hud-actionbar", hudRects, density))
                 } }

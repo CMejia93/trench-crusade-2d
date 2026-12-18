@@ -207,6 +207,9 @@ Commits: `APP: APP-137 targets picked on the board`, `APP: APP-138 camera bar in
 ## Execution log (APP-137)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Claude Code project) | 2026-12-18T14:52:00+00:00 | 2026-12-18T15:03:33+00:00 | 12m | d3c1841, PR 31 | done (Opus, tagged Sonnet); stale check: small drift |
+
+Started 2026-12-18T14:52:00+00:00 · Resolved 2026-12-18T15:03:33+00:00 · Elapsed 12m · Active 12m
 
 ## Execution log (APP-138)
 | Session | Start | End | Duration | Commits | Result |
@@ -255,3 +258,14 @@ Commits: `APP: APP-137 targets picked on the board`, `APP: APP-138 camera bar in
 ## Execution log (APP-135)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-18, APP-137)
+**Intent.** Christian's portrait phone test: the targeting list of the game panel covered the map. Attacks and Charge should pick their target on the board instead, and the target card should offer the weapons when there are several.
+
+**Applied solution** (d3c1841, PR 31). `TargetMode` (Attacks, Charge) in `HudActionBar.kt`: the bar's Attacks and Charge buttons set it and are lit while it is set (a second tap on the lit one, ✕ on the card, a tap on empty ground, a move or a point ACTION leaves it); Act still opens the panel. `targetsFor` gives the mode's options: while a mode is set the board marks only those targets (`attackable` in `GameScreen`) and "Tap a target" (`ui.map.pickTarget`, en and es) shows at the top of the `hud-calc` column. A tap on a marked enemy arms the mode's first option at it; an enemy tapped with no mode works as before. `HudTargetCard` loses its ☰ and gains a row of chips (`cardChoices`, `choiceLabel`: the kind's icon and the weapon) when the target can be taken several ways; a chip switches `armed`. The `LaunchedEffect(castSpell, armed)` opens the panel only for a spell (`castSpell` or an armed `Action.Cast`); an armed choice with no card leaves the mode. Tests: `TargetPickTest` (the filter, the chips, the chip labels); `HudLayoutTest`: the lit button per mode, and `targetCardShowsChipsAndStaysShortInPortrait` (360 × 800: full width, under 40% of the height, two chips, a chip switches the option, no ☰).
+
+**Differs from the plan.** The plan's `HudLayoutTest` case played a real game to an armed attack in portrait and checked the drawer stayed closed and the card, counter and bar did not overlap; the test game (Scenario I) starts with no enemy in reach, so the card is checked on its own composable instead, and the drawer no longer has any code path from Attacks or Charge (the bar's `onTargets` never touches `drawer`). The `targetMode` is an `enum TargetMode { Attacks, Charge }` instead of `ActCat?` (Attacks covers Shoot and Fight together). Run on Opus (tagged Sonnet), from a cloud thread: no Android SDK there (Google's Maven host is blocked), so the app compile and app tests ran in CI only.
+
+**Left out.** Nothing.
+
+**Phone test.** Smoke check steps 7 and 8 in 07 now start with tapping Attacks or Charge; no phone-only test.
