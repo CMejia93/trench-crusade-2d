@@ -72,6 +72,14 @@ From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3), APP-80 
 10. Deploy by hand, then get asked a choice in the middle of a roll. Expect: a sheet along the bottom with the choices, not the drawer; ▾ folds it to "Your choice ▴", and the map above it can still be tapped.
 11. Do step 10 in portrait, then activate a model and arm an attack. Expect: every button can be reached and read; the action bar wraps onto a second line instead of running off the screen.
 
+**Results on 0.2.494 (CI build of 34f490c), Christian, 2026-12-18** (the planner's changes since then reword several steps; re-run those):
+- Step 1: pass. Step 2: pass in landscape; in portrait the counter sits above the action bar but Attack opens a tall target list over the map (APP-137, backlog). Step 3: pass as worded (camera buttons under the Menu row in portrait are to move to the corner, APP-138, backlog; the Game panel goes, APP-140, backlog).
+- Step 4: fail. The odds bar is too long and not tall enough and runs under the Menu and turn chips (APP-133, backlog).
+- Step 5: fail. The roll strip stayed at the bottom both times (it goes to the top centre, APP-131, backlog). Step 6: fail. The camera zooms out during a shot and does not fill the screen with the shooter and target (APP-141, backlog).
+- Step 7: the sheet slides in from the right; width, placement and the dice-history half were not checked (APP-142, backlog, changes the sheet).
+- Step 8: not run. The warband (Court infernal elite) had no point action; Burning Inferno does not offer one (RULES-15, finding). Run it with a Grenade Launcher, Bombard or Spear of Apollyon model.
+- Steps 9 to 11: not run.
+
 ### APP-38: unit sprites on the 3D table (APP-36 S0-S4). **Gate: APP-36 S5 tuning works from this.**
 From: the APP-36 commit.
 1. Play a Court warband (two Hell Knights, two Yoke Fiends, a Praetor, Wretched) in 3D. Expect: each Court model is a pixel-art figure that breathes, not the hooded placeholder; the two Hell Knights and the two Yoke Fiends look different; other factions keep the placeholder.
