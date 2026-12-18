@@ -446,6 +446,7 @@
  "kit.with_a_shield_weapons_are": "con un escudo, las armas {v} se limitan a un arma a una mano (o una a dos manos si ambas tienen Shield Combo), {v2} manos",
  "log.attacks.a_d_is_set_aside": "{rule}: se aparta un D6 (+{v} DICE en el próximo chequeo de moral)",
  "log.attacks.a_fire_attack_makes_gain": "{rule}: un ataque FIRE hace que {a} gane un marcador de pecado ({sin})",
+ "log.attacks.aims_at_a_point_on": "{m} apunta {weapon} a un punto del campo de batalla, {atX},{atY} ({v}\"{v2})",
  "log.attacks.as_the_tyrant_made_us": "As the Tyrant Made Us: el jugador de {t} añade IGNORE ARMOUR; un impacto menor contará como sin efecto",
  "log.attacks.as_the_tyrant_made_us_2": "As the Tyrant Made Us: {a} gana un marcador de pecado ({sin})",
  "log.attacks.attacks_a_down_model_and": "{rule}: {a} ataca a un modelo derribado y gana un marcador de pecado ({sin})",

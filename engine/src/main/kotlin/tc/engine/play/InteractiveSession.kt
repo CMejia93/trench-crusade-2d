@@ -99,10 +99,15 @@ import tc.engine.sim.pointArea
 import tc.engine.sim.canRend
 import tc.engine.sim.rendReason
 import tc.engine.sim.canRendAt
+import tc.engine.sim.INFERNO_ATTACK
+import tc.engine.sim.infernoAction
+import tc.engine.sim.infernoPoint
+import tc.engine.sim.infernoPointCosts
+import tc.engine.sim.infernoReason
 import tc.engine.sim.rendAction
 import tc.engine.sim.friendlySin
 import tc.engine.sim.lineTouches
-import tc.engine.sim.isRendAtPoint
+import tc.engine.sim.isCastAtPoint
 import tc.engine.sim.legalActions
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
@@ -146,7 +151,8 @@ data class CoverMark(val otherId: Int, val sees: Boolean, val inCover: Boolean, 
 
 /**
  * SIM-10: an ACTION the active model can aim at a point on the battlefield now. [id] is the weapon id for a BLAST shot that is not a Grenade (Rulebook
- * p.24), or "rend-the-world" (Court, Wrath p.38). [range] in inches; [maxSin] the Sin Markers Rend the World may remove (0 for a shot).
+ * p.24), "rend-the-world" (Court, Wrath p.38) or "burning-inferno" (RULES-15, Court p.11). [range] in inches; [maxSin] the Sin Markers Rend the World
+ * may remove, or the most Burning Inferno may be paid with (0 for a shot).
  */
 data class PointAction(val id: String, val name: String, val rend: Boolean, val range: Int?, val maxSin: Int = 0)
 
@@ -1035,10 +1041,15 @@ class InteractiveSession(
         }
         // a Ranged BLAST weapon with no enemy in range or sight still has no Shoot in the list, so it is not offered (canShootPoint needs one too)
         val rend = if (g.canRend(m)) listOf(PointAction("rend-the-world", Tr.t("prompt.rend_the_world"), true, 12, minOf(g.friendlySin(m), 6))) else emptyList()
-        return shots + rend
+        // RULES-15: Burning Inferno at a point (Court p.11, Rulebook p.24), whenever the spell can be cast now; no enemy needs to be in sight
+        val inferno = g.infernoPointCosts(m).takeIf { it.isNotEmpty() }?.let { costs ->
+            val w = g.data.weapon(INFERNO_ATTACK)
+            listOf(PointAction("burning-inferno", Names.shown(w.name), false, w.range, costs.max()))
+        } ?: emptyList()
+        return shots + rend + inferno
     }
 
-    /** What aiming [id] (a [PointAction.id]) at the cell [at] would do; [sin] is the Sin Markers to remove for Rend the World. Call it at a PickAction prompt. */
+    /** What aiming [id] (a [PointAction.id]) at the cell [at] would do; [sin] is the Sin Markers to remove for Rend the World, or to pay for Burning Inferno. Call it at a PickAction prompt. */
     fun previewPoint(id: String, at: Pos, sin: Int = 1): PointPreview {
         val g = state; val m = g.active ?: return PointPreview(false, Tr.t("prompt.no_model_is_acting"))
         if (id == "rend-the-world") {
@@ -1048,6 +1059,17 @@ class InteractiveSession(
             if (!g.canRendAt(m, at, n)) return PointPreview(false, Tr.t("prompt.no_sin_marker_to_remove"))
             val a = g.rendAction(m, at, n)
             return PointPreview(true, null, area = g.castArea(m, a)?.let { areaView(g, m, null, it, cast = a) }, action = a)
+        }
+        if (id == "burning-inferno") {
+            // RULES-15: the nearest payable cost to [sin] (the Sin Markers paid, 1 to 3: the blast's inches); no model is the target
+            g.infernoReason(m, at)?.let { return PointPreview(false, it) }
+            val costs = g.infernoPointCosts(m)
+            val cost = costs.minByOrNull { kotlin.math.abs(it - sin) } ?: return PointPreview(false, Tr.t("prompt.no_sin_marker_to_remove"))
+            val a = infernoAction(at, cost)
+            val w = g.data.weapon(INFERNO_ATTACK)
+            val long = w.range != null && g.toPoint(m, at) * 2 > w.range
+            val hit = g.cache.get(g.pointContext(m, w, at)).second.pHit.toDouble()
+            return PointPreview(true, null, long, hit, g.castArea(m, a)?.let { areaView(g, m, w, it, cost, a) }, a)
         }
         val w = g.data.weaponsOf(m.def).firstOrNull { it.id == id } ?: return PointPreview(false, Tr.t("prompt.the_model_has_no_such"))
         val reason = when {
@@ -1169,7 +1191,7 @@ class InteractiveSession(
         a is Action.Move && a.at != null -> a.at.cell == a.to && Action.Move(a.to) in g.legalActions() && g.reachAt(m, a.at, g.moveBudgetH()) != null
         a is Action.Dash && a.at != null -> a.at.cell == a.to && Action.Dash(a.to) in g.legalActions() && g.reachAt(m, a.at, g.dashBudgetH()) != null
         a is Action.Retreat && a.at != null -> a.at.cell == a.to && Action.Retreat(a.to) in g.legalActions() && g.retreatPointOk(m, a.at)
-        else -> g.isRendAtPoint(m, a)
+        else -> g.isCastAtPoint(m, a)
     }
 
     private fun toStep(a: Any): Any = when (a) {
@@ -1263,7 +1285,8 @@ class InteractiveSession(
                 )),
             ))
         }
-        val area = g.castArea(m, c)?.let { areaView(g, atk?.attacker ?: m, atk?.weapon, it, atk?.cost ?: 0, c) }
+        val pointInferno = infernoPoint(c) != null   // RULES-15: no model target, so no CastAttack; its blast still has the spell's weapon and Sin paid
+        val area = g.castArea(m, c)?.let { areaView(g, atk?.attacker ?: m, atk?.weapon ?: if (pointInferno) g.data.weapon(INFERNO_ATTACK) else null, it, atk?.cost ?: if (pointInferno) c.cost else 0, c) }
         area?.let { explain += it.explain }
         return CastView(c, g.castLabel(c), c.cost, test, stats, area, explain)
     }

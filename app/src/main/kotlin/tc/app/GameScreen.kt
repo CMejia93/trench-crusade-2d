@@ -85,15 +85,24 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         // a new session (undo, restart) replaces the old one: show its state, not the old prompt
         snap = Snap(s.prompt, s.view, snap.n + 1); play = null; endNote = null
         s.endPauseMs = Settings.endPauseMs
-        s.listener = { p -> handler.post { snap = Snap(p, s.view, snap.n + 1) } }
+        val listener: (Prompt) -> Unit = { p -> handler.post { snap = Snap(p, s.view, snap.n + 1) } }
         // Each move or attack: show the new state and play its animation; the game thread waits for it.
-        s.fxListener = { f, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, android.os.SystemClock.uptimeMillis()); endNote = null } }
+        val fxListener: (tc.engine.play.Fx, Prompt, ViewState) -> Unit = { f, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, android.os.SystemClock.uptimeMillis()); endNote = null } }
         // APP-73: a Success Roll with no animation (a failed Dash): its dice roll while the game thread waits for them
-        s.diceListener = { v -> handler.post { snap = Snap(s.prompt, v, snap.n + 1) } }
+        val diceListener: (ViewState) -> Unit = { v -> handler.post { snap = Snap(s.prompt, v, snap.n + 1) } }
         // An Activation ended: the game thread waits endPauseMs (a tap skips it) before the next one starts.
-        s.endListener = { n, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); endNote = n } }
+        val endListener: (tc.engine.play.EndNote, Prompt, ViewState) -> Unit = { n, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); endNote = n } }
+        s.listener = listener; s.fxListener = fxListener; s.diceListener = diceListener; s.endListener = endListener
         if (s.prompt == Prompt.Starting && !s.running) s.start()
-        onDispose { s.listener = null; s.fxListener = null; s.endListener = null; s.diceListener = null }
+        // APP-121: take off only this screen's own listeners. For a moment two screens can show one session (the Quick match screen turns into
+        // the match while the next screen comes in); when the old one went, it took the new one's listeners with it, the screen never saw
+        // another prompt and every tap after the first was ignored ("Deploy rest does nothing").
+        onDispose {
+            if (s.listener === listener) s.listener = null
+            if (s.fxListener === fxListener) s.fxListener = null
+            if (s.endListener === endListener) s.endListener = null
+            if (s.diceListener === diceListener) s.diceListener = null
+        }
     }
     // APP-89: the end of an Activation stays at the bottom until the next action plays, your next Activation starts, or a tap
     LaunchedEffect(snap.prompt is Prompt.PickAction) { if (snap.prompt is Prompt.PickAction) endNote = null }
@@ -231,8 +240,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val pa = pointAim ?: return
         pointAt = at; pointSin = sin
         pointPv = at?.let { runCatching { s.previewPoint(pa.id, it, sin) }.getOrNull() }
-        // Rend the World: the dice can be no more than the models the line touches (the preview settles the number)
-        (pointPv?.action as? Action.Cast)?.cmd?.substringAfter(':')?.toIntOrNull()?.let { pointSin = it }
+        // Rend the World: the dice can be no more than the models the line touches (the preview settles the number);
+        // Burning Inferno (RULES-15): the Sin Markers paid, 1 to 3, the nearest the warband can pay (the preview settles that too)
+        val cast = pointPv?.action as? Action.Cast
+        if (pa.rend) cast?.cmd?.substringAfter(':')?.toIntOrNull()?.let { pointSin = it }
+        else if (cast != null && cast.cost > 0) pointSin = cast.cost
     }
 
     val cam = remember { CameraCtl() }
@@ -675,7 +687,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                             }
                             Text(line, color = if (pv != null && !pv.legal) P.crimson else P.ash, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
                         }
-                        if (aim.rend && aim.maxSin > 1) {
+                        // the Sin Markers to remove (Rend the World) or to pay (Burning Inferno, RULES-15: 1 to 3, the blast's inches)
+                        if (aim.maxSin > 1) {
                             IconBtn("−", { aimPoint(at, (pointSin - 1).coerceAtLeast(1)) }, enabled = at != null && pointSin > 1, size = 32)
                             Text("☠$pointSin", color = P.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             IconBtn("+", { aimPoint(at, (pointSin + 1).coerceAtMost(aim.maxSin)) }, enabled = at != null && pointSin < aim.maxSin, size = 32)

@@ -133,9 +133,10 @@ class MainActivity : ComponentActivity() {
                     when {
                         shown == "menu" -> MenuScreen(onStart = { Holder.lastWasQuick = false; Holder.session = it; session = it; screen = "play" }) { screen = it }
                         shown == "sim" -> SimScreen { screen = "menu" }
-                        shown == "quick" && s == null -> QuickMatchScreen(
+                        // APP-121: once the match starts this outgoing screen stays empty, so it is never a second match screen for the session
+                        shown == "quick" -> if (s == null) QuickMatchScreen(
                             onBack = { quickAgain = false; screen = "menu" }, onOpenBuilder = { builderReturn = "quick"; screen = "builder" }, again = quickAgain,
-                        ) { quickAgain = false; Holder.session = it; session = it; screen = "play" }
+                        ) { quickAgain = false; Holder.session = it; session = it; screen = "play" } else Unit
                         shown == "calc" -> CalculatorScreen { screen = "menu" }
                         shown == "options" -> OptionsScreen { screen = "menu" }
                         shown == "library" || (shown == "reader" && readerBook == null) -> LibraryScreen(onBack = { screen = "menu" }, onOpen = { readerBook = it; screen = "reader" })

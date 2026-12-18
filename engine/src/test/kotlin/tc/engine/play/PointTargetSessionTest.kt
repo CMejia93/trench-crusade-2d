@@ -6,7 +6,10 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Scenario
 import tc.engine.sim.TestShared
 import tc.engine.sim.Warband
+import tc.engine.sim.INFERNO_ATTACK
+import tc.engine.sim.canInfernoAt
 import tc.engine.sim.canShootPoint
+import tc.engine.sim.infernoAction
 import tc.engine.sim.pointArea
 import tc.engine.sim.pointContext
 import java.util.concurrent.CopyOnWriteArrayList
@@ -125,5 +128,60 @@ class PointTargetSessionTest {
         assertEquals(shooter, pa.active.id)
         assertEquals(true, u.view.active?.shot, "the replayed point shot counts as the Shoot")
         u.stop()
+    }
+
+    @Test fun `RULES-15 Burning Inferno is offered at a point with a 1 to 3 Sin picker and its preview is the blast of the Sin paid - Court p11 Rulebook p24`() {
+        val court = Warband("me", listOf("sorcerer", "hell-knight"))
+        val s = InteractiveSession(data, court, theirs, Scenario.I, 5L, 0, manualDeploy = false).noPause()
+        s.endPauseMs = 0
+        var checked = 0; var cast = false
+        val errors = CopyOnWriteArrayList<Throwable>(); val done = CountDownLatch(1)
+        s.listener = { p ->
+            try {
+                when (p) {
+                    is Prompt.PickModel -> s.chooseModel(p.candidates.firstOrNull { it.def.name.startsWith("Sorcerer") } ?: p.candidates.first())
+                    is Prompt.PickAction -> {
+                        val g = s.state; val m = g.model(p.active.id)
+                        if (cast) { done.countDown(); s.stop() }
+                        else if (m.def.id == "sorcerer") {
+                            m.sin = 3
+                            val pa = s.pointWeapons().single { it.id == "burning-inferno" }
+                            assertEquals(3, pa.maxSin); assertFalse(pa.rend); assertEquals(36, pa.range)
+                            val w = g.data.weapon(INFERNO_ATTACK)
+                            var first: Pos? = null
+                            for (x in 0 until g.board.width) for (y in 0 until g.board.height) {
+                                val at = Pos(x, y)
+                                for (sin in 1..3) {
+                                    val pv = s.previewPoint("burning-inferno", at, sin)
+                                    assertEquals(g.canInfernoAt(m, at, sin), pv.legal, "$x,$y: ${pv.reason}")
+                                    if (!pv.legal) { assertNotNull(pv.reason); continue }
+                                    assertEquals(infernoAction(at, sin), pv.action)
+                                    assertEquals(g.cache.get(g.pointContext(m, w, at)).second.pHit.toDouble(), pv.hit)
+                                    val area = assertNotNull(pv.area)
+                                    assertEquals(sin, area.radius)
+                                    assertEquals(g.pointArea(m, w, at, sin).affected.map { it.model.id }, area.rows.map { it.id })
+                                    if (first == null) first = at
+                                    checked++
+                                }
+                            }
+                            for (o in g.models.filter { it.onTable }) assertFalse(s.previewPoint("burning-inferno", o.pos, 1).legal, "a model stands there")
+                            cast = true
+                            assertTrue(s.shootPoint("burning-inferno", assertNotNull(first), 2))
+                        } else s.endActivation()
+                    }
+                    is Prompt.SpendOnTest -> s.spendOnTest(0)
+                    is Prompt.SpendOnAttack -> s.spendOnAttack(0)
+                    is Prompt.SpendOnInjury -> s.spendOnInjury(InjurySpend.NONE)
+                    is Prompt.StrayShot -> s.strayShot(p.options.first())
+                    is Prompt.GameOver -> done.countDown()
+                    else -> {}
+                }
+            } catch (e: Throwable) { errors += e; done.countDown(); s.stop() }
+        }
+        s.start()
+        assertTrue(done.await(60, TimeUnit.SECONDS), "stuck at ${s.prompt::class.simpleName}")
+        assertTrue(errors.isEmpty(), errors.joinToString { it.message ?: it.toString() })
+        assertTrue(checked > 0, "no legal point found")
+        assertTrue(cast, "the Sorcerer never activated")
     }
 }
