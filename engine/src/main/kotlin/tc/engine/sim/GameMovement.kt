@@ -1164,7 +1164,7 @@ fun GameState.autoPuppet(by: ModelState, t: ModelState, options: List<Pos>): Pos
  * straight line of up to [d]" that [m]'s player chooses (free strikes, Dangerous terrain and falls as they come).
  */
 internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: String, rng: Rng) {
-    if (cannotBeMoved(t)) return
+    if (cannotBeMoved(t) || staysDown(t)) return   // SIM-33: a Down model cannot be moved (Rulebook p.11)
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.can_be_moved_up_to", "what" to what, "t" to name(t), "d" to d))
     val lines = puppetLines(t, d)
     if (lines.isEmpty()) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.there_is_nowhere_to_move")); return }
@@ -1234,6 +1234,12 @@ internal fun GameState.blowBack(t: ModelState, from: ModelState, dist: Int, rng:
 internal fun GameState.blowBack(t: ModelState, from: Pt, dist: Int, rng: Rng) =
     blowBack(t, (t.at.x - from.x).toDouble(), (t.at.y - from.y).toDouble(), dist, rng, false)
 private fun GameState.blowBack(t: ModelState, dx: Double, dy: Double, dist: Int, rng: Rng, inflictPain: Boolean) {
+    val origin = t.pos
+    forcedPath(t, awayCells(t, dx, dy, dist, inflictPain), rng)
+    if (t.pos != origin) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_blown_back_by_the", "t" to name(t), "v" to (cheb(t.pos, origin))))
+}
+/** The cells of a blow-back of up to [dist]" from [t] along (dx, dy), stopping before the table edge, a model, Impassable terrain or a climb (see [blowBack]). */
+private fun GameState.awayCells(t: ModelState, dx: Double, dy: Double, dist: Int, inflictPain: Boolean): List<Pos> {
     val len = Math.hypot(dx, dy).coerceAtLeast(1.0)
     val origin = t.pos
     val clearOf = if (inflictPain) enemiesOf(t).filter { !near(it, t) } else emptyList()
@@ -1253,8 +1259,40 @@ private fun GameState.blowBack(t: ModelState, dx: Double, dy: Double, dist: Int,
         if (inflictPain && (climbs(next, here) || clearOf.any { touch(next, t, it) })) break
         cells += next
     }
+    return cells
+}
+
+/**
+ * SIM-33, Light of Samael (Court p.17): [t] makes a forced move of [dist]" in a straight line directly away from the caster [from], even if it is Down (no
+ * [staysDown]), as a blow-back does ([forcedPath]: free strikes, Dangerous terrain, a Fall).
+ */
+internal fun GameState.driveBack(t: ModelState, from: ModelState, dist: Int, rng: Rng) {
+    val origin = t.pos
+    forcedPath(t, awayCells(t, (t.pos.x - from.pos.x).toDouble(), (t.pos.y - from.pos.y).toDouble(), dist, false), rng)
+    if (t.pos != origin) note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_driven_back", "t" to name(t)))
+}
+
+/**
+ * SIM-33, Dragged Forwards (Tormentor Chain, Rulebook p.36) and Yours to Take (Lance of Asmoday, Court p.27): [t] makes a forced move of up to [dist]" in a
+ * straight line toward [to], ending as close to it as it can get (in base contact) through [forcedPath]: free strikes as it leaves an enemy, Dangerous terrain,
+ * a Fall when it Jumps Down. The line stops at the table edge, a model, Impassable terrain or a climb (a Climb on the way is not simulated). The caller checks
+ * [staysDown] (Rulebook p.11). Returns the inches moved.
+ */
+internal fun GameState.pullToward(t: ModelState, to: ModelState, dist: Int, rng: Rng): Int {
+    val origin = t.pos
+    val dx = (to.pos.x - origin.x).toDouble(); val dy = (to.pos.y - origin.y).toDouble()
+    val len = Math.hypot(dx, dy).coerceAtLeast(1.0)
+    val cells = ArrayList<Pos>()
+    for (i in 1..dist) {
+        val here = cells.lastOrNull() ?: origin
+        if (contact(here, t, to)) break
+        val next = Pos(Math.round(origin.x + dx / len * i).toInt(), Math.round(origin.y + dy / len * i).toInt())
+        if (next == here) continue
+        if (!board.inBounds(next) || !walkable(next, t) || !squeezes(here, next, t) || climbs(here, next)) break
+        cells += next
+    }
     forcedPath(t, cells, rng)
-    if (t.pos != origin) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_blown_back_by_the", "t" to name(t), "v" to (cheb(t.pos, origin))))
+    return Math.round(Math.hypot((t.pos.x - origin.x).toDouble(), (t.pos.y - origin.y).toDouble())).toInt()
 }
 private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
     act.movedOrCharged = true

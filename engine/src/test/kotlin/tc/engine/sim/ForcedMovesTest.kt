@@ -1,0 +1,117 @@
+package tc.engine.sim
+
+import tc.engine.dice.ScriptedRng
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * SIM-33: Light of Samael (Court V1.1 p.17), the Tormentor Chain's Dragged Forwards (Rulebook V1.1 p.36), the Lance of Asmoday's Yours to Take (Court p.27)
+ * and Puppet Master (Heretic Legions p.8) are forced moves through `forcedPath`: free strikes (Rulebook p.18), Falls (p.20), Dangerous terrain (p.25), drawn
+ * once; and a Down model cannot be moved for any reason unless it falls (p.11), save for Light of Samael's "even if it is Down".
+ */
+class ForcedMovesTest {
+    private val data = TestShared.data
+    private val motions = ArrayList<Motion>()
+    private val log = ArrayList<String>()
+
+    /** A 40 x 11 table, open but for the cells of [terrain]; the cells with x up to [ledge] are [high]" up. The first model is Activated. */
+    private fun game(vararg ms: Triple<Int, String, Int>, ledge: Int = -1, high: Int = 3, terrain: Map<Int, Terrain> = emptyMap()): GameState {
+        motions.clear(); log.clear()
+        val b = Board(40, 11, List(40 * 11) { terrain[it % 40] ?: Terrain.OPEN }, heights = List(40 * 11) { if (it % 40 <= ledge) high else 0 })
+        val g = GameState(data, b, ms.mapIndexed { i, (side, id, x) -> ModelState(i, side, i, data.model(id), Pos(x, 5)) }, 5, TestShared.cache, log)
+        g.choosers[0] = NoChoice; g.choosers[1] = NoChoice
+        g.startTurn(tc.engine.dice.SeededRng(1)); g.beginActivation(g.models[0])
+        g.motion = { motions += it }
+        return g
+    }
+    private fun ones() = ScriptedRng(List(60) { 1 })
+    private fun travels(id: Int = 1) = motions.filterIsInstance<Motion.Travel>().filter { it.actor == id }
+    private fun GameState.attackDice(weapon: String) = 2 + Math.abs(cache.get(attackContext(models[0], data.weapon(weapon), models[1])).first.spec.hitNet)
+    /** [weapon] hits model 1 with 4s (no Critical), then [then], then 1s. */
+    private fun GameState.hit(weapon: String, vararg then: Int) =
+        resolveAttack(models[0], data.weapon(weapon), models[1], ScriptedRng(List(attackDice(weapon)) { 4 } + then.toList() + List(60) { 1 }))
+
+    @Test fun `Light of Samael drives a model off a 3 inch ledge - it Falls, even if it is Down (Court p17, Rulebook p20)`() {
+        for (down in listOf(false, true)) {
+            val g = game(Triple(0, "sorcerer+light-of-samael", 3), Triple(1, "yeoman", 25), ledge = 25)
+            if (down) g.models[1].status = Status.DOWN
+            g.driveBack(g.models[1], g.models[0], 4, ones())
+            assertEquals(Pos(26, 5), g.models[1].pos, "down=$down: $log")
+            assertEquals(0, g.board.heightAt(g.models[1].pos))
+            assertTrue(log.any { "falls" in it }, "down=$down: $log")
+            assertEquals(listOf(Pos(25, 5), Pos(26, 5)), travels().single().path)
+        }
+    }
+
+    @Test fun `Light of Samael takes a model away from an enemy - a free strike first (Rulebook p18)`() {
+        val g = game(Triple(0, "sorcerer+light-of-samael", 3), Triple(1, "lieutenant", 12), Triple(0, "yeoman", 11))
+        g.driveBack(g.models[1], g.models[0], 3, ones())
+        assertTrue(log.any { "ree strike" in it }, log.toString())
+        assertEquals(Pos(15, 5), g.models[1].pos, log.toString())
+        assertEquals(1, travels().size)
+    }
+
+    @Test fun `Light of Samael cast moves the target through forcedPath, drawn once (Court p17)`() {
+        var moved = 0
+        for (seed in 1L..40L) {
+            val g = game(Triple(0, "sorcerer+light-of-samael", 3), Triple(1, "yeoman", 12))
+            g.models[0].sin = 3
+            val cast = g.legalActions().filterIsInstance<Action.Cast>().first { it.spell == "light-of-samael" }
+            g.apply(cast, tc.engine.dice.SeededRng(seed))
+            val t = g.models[1]
+            if (t.alive && t.pos != Pos(12, 5)) { moved++; assertTrue(t.pos.x > 12); assertEquals(1, travels().size, log.toString()) }
+            else assertTrue(travels().isEmpty())
+        }
+        assertTrue(moved > 0)
+    }
+
+    @Test fun `the Tormentor Chain drags a standing model straight into contact, drawn once (Rulebook p36)`() {
+        val g = game(Triple(0, "hell-knight+tormentor-chain", 3), Triple(1, "yeoman", 12))
+        g.hit("tormentor-chain")
+        assertTrue(g.contact(g.models[1].pos, g.models[1], g.models[0]), "${g.models[1].pos}: $log")
+        assertEquals(5, g.models[1].pos.y)
+        assertEquals(1, travels().size)
+    }
+
+    @Test fun `the Tormentor Chain drags a model through Dangerous terrain - one Risky roll (Rulebook p25, p36)`() {
+        val g = game(Triple(0, "hell-knight+tormentor-chain", 3), Triple(1, "yeoman", 12), terrain = mapOf(9 to Terrain.DANGEROUS))
+        g.hit("tormentor-chain")
+        assertTrue(log.any { "DANGEROUS" in it.uppercase() } || g.models[1].pos.x >= 9, log.toString())
+        assertEquals(9, g.models[1].pos.x, "a failed Risky roll stops it there: $log")
+    }
+
+    @Test fun `the Tormentor Chain does not drag a Down model (p11) or one on a 50mm base (p36)`() {
+        val downed = game(Triple(0, "hell-knight+tormentor-chain", 3), Triple(1, "yeoman", 12))
+        downed.models[1].status = Status.DOWN
+        downed.hit("tormentor-chain")
+        assertEquals(Pos(12, 5), downed.models[1].pos); assertTrue(log.any { "cannot be moved" in it }, log.toString()); assertTrue(travels().isEmpty())
+        val big = game(Triple(0, "hell-knight+tormentor-chain", 3), Triple(1, "sorcerer", 12))
+        big.hit("tormentor-chain")
+        assertEquals(Pos(12, 5), big.models[1].pos, log.toString()); assertTrue(travels().isEmpty())
+    }
+
+    @Test fun `Yours to Take pulls a standing target D6 inches straight toward the Lance, drawn once (Court p27)`() {
+        val g = game(Triple(0, "hell-knight+lance-of-asmoday", 3), Triple(1, "yeoman", 20))
+        g.hit("lance-of-asmoday", 3)
+        assertEquals(Pos(17, 5), g.models[1].pos, log.toString())
+        assertEquals(1, travels().size)
+    }
+
+    @Test fun `Yours to Take leaves a Down target where it is (Rulebook p11)`() {
+        val g = game(Triple(0, "hell-knight+lance-of-asmoday", 3), Triple(1, "yeoman", 20))
+        g.models[1].status = Status.DOWN
+        g.hit("lance-of-asmoday", 3)
+        assertEquals(Pos(20, 5), g.models[1].pos, log.toString())
+        assertTrue(log.any { "cannot be moved" in it }, log.toString()); assertTrue(travels().isEmpty())
+    }
+
+    @Test fun `Puppet Master offers no Down model, and a forced line leaves a Down model where it is (Heretic Legions p8, Rulebook p11)`() {
+        val g = game(Triple(0, "heretic-priest", 3), Triple(1, "yeoman", 8), Triple(1, "yeoman", 10))
+        g.models[1].status = Status.DOWN
+        val targets = g.legalActions().filterIsInstance<Action.Cast>().filter { it.spell == "puppet-master" }.map { it.targetId }
+        assertTrue(1 !in targets && 2 in targets, targets.toString())
+        g.forcedLine(g.models[0], g.models[1], 3, "Puppet Master", ones())
+        assertEquals(Pos(8, 5), g.models[1].pos); assertTrue(travels().isEmpty())
+    }
+}
