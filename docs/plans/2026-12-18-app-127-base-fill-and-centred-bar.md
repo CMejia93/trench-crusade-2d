@@ -65,6 +65,9 @@ Christian confirmed reading 1 (2026-12-18, decision in the planning thread): bot
 ## Execution log (APP-127)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Claude Code project) | 2026-12-18T12:41:41+00:00 | 2026-12-18T12:44:07+00:00 | 2m | c922978 (PR 18) | done |
+
+Started 2026-12-18T12:41:41+00:00 · Resolved 2026-12-18T12:44:07+00:00 · Elapsed 2m · Active 2m
 
 ## Execution log (APP-128)
 | Session | Start | End | Duration | Commits | Result |
@@ -73,3 +76,11 @@ Christian confirmed reading 1 (2026-12-18, decision in the planning thread): bot
 ## Execution log (APP-129)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-18) APP-127
+- **Intent:** Christian asked, during the APP-54 phone check, for the gold chevrons over the models that can activate to go, and for the base circle to be painted in the side's colour instead, the ring alone once a model cannot activate (both sides, confirmed in the amendment above).
+- **Applied solution:** `baseFilled` and `filledBases` in the new `app/.../BaseMarks.kt` (reading 1: alive, on the table, not activated, not the active model or the paired half; while you pick, your side follows the PickModel candidates), with `BASE_FILL_ALPHA = 0.45`. `GameScreen` computes the set and passes it as `filled` to both boards. 2D (`Board.kt` `drawTokens`): a translucent disc of the base's radius under the APP-81 ring. 3D: `TableRenderer.setBaseDiscs` lays one mesh of 24-segment triangle fans at `solidTop + 0.03` with `highlightMat` (priority 5, under the cell highlights at 6), rebuilt only when the list of discs changes, destroyed in `destroy()`; the APP-81 overlay ring stays. The chevrons and `MARK_DP` are gone; `activateMark` now draws only the ▶ marker of the previewed model, which APP-129 removes. Commit c922978, PR 18. Tests: `BaseMarksTest` (both sides, activated, active, paired half, Down not activated, Out of Action and off the table, a model of yours not among the candidates), `HudLayoutTest.activationMarkerSitsAboveTheToken` updated for the chevron that went. The app compile and app tests ran in CI (no Android SDK in the cloud thread).
+- **Differs from the plan:** step 3's "a walking model gets no disc until it stands" is not coded: the model walking is the active one, which is never filled, so the case does not arise in practice (a model pushed by another's action would show its disc at the end of its path while it slides). The disc's key is the list of discs itself (ids, positions, colours), not a separate key.
+- **Left out:** nothing.
+- **Phone test:** smoke check step 4 and APP-54 step 1 in 07 rewritten for the filled bases (the ▶ marker wording stays until APP-129).
+

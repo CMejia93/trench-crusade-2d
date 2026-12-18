@@ -484,6 +484,74 @@ class TableRenderer(private val context: Context) {
         hlIb?.let { engine.destroyIndexBuffer(it) }; hlIb = null
     }
 
+    // ------------------------------------------------------------------ filled bases (APP-127)
+
+    /**
+     * A filled base disc: the model's cell [pos] (where its ground height is read), its centre ([x], [z], table inches), [radius], its colour
+     * (sRGB, 0..1) and [alpha].
+     */
+    data class BaseDisc(val pos: Pos, val x: Double, val z: Double, val radius: Double, val r: Float, val g: Float, val b: Float, val alpha: Float)
+
+    private var discsKey: List<BaseDisc>? = null
+    private var discBoard: Board? = null
+    private var discEntity = 0
+    private var discVb: VertexBuffer? = null
+    private var discIb: IndexBuffer? = null
+    private var discMi: MaterialInstance? = null
+
+    /**
+     * APP-127: lays the filled base discs on the table as part of the 3D scene (an overlay disc would paint over the figures' feet), just under
+     * the cell highlights so those stay readable. One mesh of triangle fans, rebuilt only when the discs change.
+     */
+    fun setBaseDiscs(discs: List<BaseDisc>, b: Board) {
+        if (discs == discsKey && b === discBoard) return
+        discsKey = discs; discBoard = b
+        clearBaseDiscs()
+        if (discs.isEmpty()) return
+        val seg = 24
+        val pos = FloatArray(discs.size * (seg + 1) * 3); val col = FloatArray(discs.size * (seg + 1) * 4); val idx = IntArray(discs.size * seg * 3)
+        fun lin(v: Float) = Math.pow(v.toDouble(), 2.2).toFloat()
+        var pv = 0; var cv = 0; var iv = 0
+        for ((k, d) in discs.withIndex()) {
+            val y = (if (b.inBounds(d.pos)) TableMeshes.solidTop(b, d.pos) else 0.0) + 0.03
+            val r = lin(d.r) * d.alpha; val g = lin(d.g) * d.alpha; val bl = lin(d.b) * d.alpha   // premultiplied, as transparent materials want
+            val first = k * (seg + 1)
+            for (i in 0..seg) {
+                val (x, z) = if (i == 0) d.x to d.z else { val a = 2 * Math.PI * (i - 1) / seg; (d.x + d.radius * cos(a)) to (d.z + d.radius * sin(a)) }
+                pos[pv++] = x.toFloat(); pos[pv++] = y.toFloat(); pos[pv++] = z.toFloat()
+                col[cv++] = r; col[cv++] = g; col[cv++] = bl; col[cv++] = d.alpha
+            }
+            for (i in 1..seg) { idx[iv++] = first; idx[iv++] = first + i; idx[iv++] = first + (i % seg) + 1 }
+        }
+        val n = pos.size / 3
+        val vb = VertexBuffer.Builder().vertexCount(n).bufferCount(2)
+            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
+            .attribute(VertexBuffer.VertexAttribute.COLOR, 1, VertexBuffer.AttributeType.FLOAT4, 0, 16)
+            .build(engine)
+        vb.setBufferAt(engine, 0, floats(pos))
+        vb.setBufferAt(engine, 1, floats(col))
+        val ib = IndexBuffer.Builder().indexCount(idx.size).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine)
+        ib.setBuffer(engine, ByteBuffer.allocateDirect(idx.size * 4).order(ByteOrder.nativeOrder()).apply { asIntBuffer().put(idx) })
+        val mi = highlightMat.createInstance()
+        val e = EntityManager.get().create()
+        val w = b.width.toFloat(); val h = b.height.toFloat()
+        RenderableManager.Builder(1)
+            .boundingBox(Box(w / 2, 5f, h / 2, w / 2 + 1, 10f, h / 2 + 1))
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib).material(0, mi)
+            .priority(5).castShadows(false).receiveShadows(false)
+            .build(engine, e)
+        setTransform(e, scaleOnly())
+        scene.addEntity(e)
+        discEntity = e; discVb = vb; discIb = ib; discMi = mi
+    }
+
+    private fun clearBaseDiscs() {
+        if (discEntity != 0) { scene.removeEntity(discEntity); engine.destroyEntity(discEntity); EntityManager.get().destroy(discEntity); discEntity = 0 }
+        discMi?.let { engine.destroyMaterialInstance(it) }; discMi = null
+        discVb?.let { engine.destroyVertexBuffer(it) }; discVb = null
+        discIb?.let { engine.destroyIndexBuffer(it) }; discIb = null
+    }
+
     // ------------------------------------------------------------------ the models
 
     /** Puts every model that is on the table where it stands; models that left (or are out of action) are taken away. */
@@ -1053,6 +1121,7 @@ class TableRenderer(private val context: Context) {
         uiHelper.detach()
         clearTerrain()
         clearHighlights()
+        clearBaseDiscs()
         for (s in sprites.values) dropSprite(s)
         sprites.clear()
         for (t in textures.values) engine.destroyTexture(t)
