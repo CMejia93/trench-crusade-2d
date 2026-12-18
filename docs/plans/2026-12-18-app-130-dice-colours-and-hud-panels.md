@@ -1,4 +1,4 @@
-# APP-130 to APP-137: shorter dice, side colours, the roll strip at the top, a scoreboard, avatars, a pull-down roll history and targets picked on the board (plan)
+# APP-130 to APP-140: shorter dice, side colours, the roll strip at the top, a scoreboard, avatars, a pull-down roll history targets picked on the board, no game panel and a pause screen (plan)
 
 Written against commit 7bded96 (2026-12-18, the planner in the Claude Code project, planning conversation). No code changed. Open docs PRs at the time: PR 14 (SCENARIOS-4, APP-126) and PR 15 (APP-127 to APP-129); this plan builds on both (see "Coordination").
 
@@ -21,6 +21,9 @@ Written against commit 7bded96 (2026-12-18, the planner in the Claude Code proje
 | ID | Lane, model | Size | What |
 |---|---|---|---|
 | APP-137 | [CODE] [Sonnet] | 45-75 min | Attacks and Charge in the action bar no longer open the game panel's list of targets: the possible targets are marked on the board, a tap on one shows the target card (with its weapons when there are several), the card's ☰ goes |
+| APP-138 | [CODE] [Sonnet] | 20-30 min | The camera bar (⟲ ⤢ 2D/3D) always in the top right corner, in portrait too (today under the Menu row in portrait) |
+| APP-140 | [CODE] [Sonnet] | 1-1.5 h | ☰ opens a pause screen over the whole match, semi-transparent: Resume, Options, Rules, Log, Restart, End; the AI waits while it is open. Replaces the APP-91 left menu |
+| APP-139 | [CODE] [Opus] | 1.5-2.5 h | No game panel in the HUD: spells (Act) open a spell sheet at the bottom, Black Heart and Blessing set-aside move to the action bar, every "open the panel" route goes; every prompt keeps a way to answer it |
 | APP-133 | [CODE] [Sonnet] | 15-25 min | The top-centre message column (the "🛡 In cover from 2 of 3 enemies" pill, the odds bars, the tests bar) centred on the screen, not between the ☰ row and the camera bar |
 | APP-130 | [CODE] [Sonnet] | 45-75 min | Dice roll for a time that grows with the number of dice (about 0.4 to 0.9 s a step instead of 1 to 3 s); a "Tap to show the result" hint; one tap lands every die of the roll |
 | APP-132 | [CODE] [Sonnet] | 1-1.5 h | Side colours from one place, chosen by the player in Options (a palette with no red); the enemy's default no longer crimson; every side use in 2D, 3D, the HUD and the panels follows it |
@@ -29,7 +32,7 @@ Written against commit 7bded96 (2026-12-18, the planner in the Claude Code proje
 | APP-136 | [CODE] [Sonnet] | 1-1.5 h | The roll history as a panel pulled down from a handle at the top centre (every roll, newest first, each opening its calculation); the handle hides while another panel is open; the 🎲 chip goes |
 | APP-135 | [CODE] [Sonnet] | 45-75 min | An avatar for your side, picked in Options from the app's figures, shown on your scoreboard row; the AI's row shows its leader's figure |
 
-All eight are app work with clear steps, so [Sonnet]; none reads the books. APP-130 and APP-131 change a little engine code (`FxTiming`, `DiceStep`), so those two run the slow classes before their commit (05); the others are app-only. One commit per ID.
+All but APP-139 are app work with clear steps, so [Sonnet]; APP-139 is [Opus] because removing the panel can leave a game choice with no way to answer it (a soft lock), so every prompt's route has to be checked. None reads the books. APP-130 and APP-131 change a little engine code (`FxTiming`, `DiceStep`), so those two run the slow classes before their commit (05); the others are app-only. One commit per ID.
 
 **Readings taken by the planner (tell Christian; he may overrule any before the item runs):**
 1. **Where the score goes** (his list says both "Score panel ... bottom left" and "warband sizes and the score ... both go to the right corner"): one **scoreboard at the bottom right**, a row per side stacking the warband size (models left) and the score (VP), and the **Turn panel at the bottom left**. Asked on a decision card (2026-12-18); if he picks "score at the bottom left with the turn", APP-134 step 2 puts the VP column in the Turn panel instead and the scoreboard keeps only the models left. Nothing else changes.
@@ -43,7 +46,18 @@ All eight are app work with clear steps, so [Sonnet]; none reads the books. APP-
 9. **The avatar** is picked from the app's own figures (the unit sprites in `assets/sprites`, every faction), shown head and shoulders in a circle: no photos, no permissions, nothing to upload. Until you pick one, your row shows your warband's LEADER figure; the AI's row always shows its LEADER figure (its faction badge when it has none). The choice is kept on the phone (`Settings`), like the language.
 10. **Pass-and-play and network play later** (APP-105 to APP-109): colours and avatars are per phone: each player sees their own side in their own colour and avatar, the other side in the enemy colour and its leader figure. Nothing goes on the wire for now; APP-105's plan may add it.
 
-11. **APP-137, "remove this targeting menu"**: the list goes for **Attacks and Charge** (both are a choice of target); a spell or ACTION (Act) still opens its steps in the panel (APP-28 H4), since its steps are not only a target. Tapping Attacks or Charge marks every possible target on the board (the A, B ... target rings the map already draws, for the attacks or charges of that button only) and shows "Tap a target" at the top centre; a tap on a marked model shows the target card. When one target can be hit several ways (two weapons, Shoot and Fight), the card shows them as chips to switch between, the first preselected. The card's ☰ (open the panel) goes; the panel stays reachable from the game menu. A tap on an enemy with no button tapped first keeps working as today (it arms the first attack at it, or opens its sheet when there is none).
+11. **APP-137, "remove this targeting menu"**: the list goes for **Attacks and Charge** (both are a choice of target); a spell or ACTION (Act) still opens its steps in the panel (APP-28 H4), since its steps are not only a target. Tapping Attacks or Charge marks every possible target on the board (the A, B ... target rings the map already draws, for the attacks or charges of that button only) and shows "Tap a target" at the top centre; a tap on a marked model shows the target card. When one target can be hit several ways (two weapons, Shoot and Fight), the card shows them as chips to switch between, the first preselected. The card's ☰ (open the panel) goes; until APP-139 the panel stays reachable from the game menu (Black Heart and Blessing set-aside live there), and APP-139 then removes it. A tap on an enemy with no button tapped first keeps working as today (it arms the first attack at it, or opens its sheet when there is none).
+
+**Asked later the same day (Christian, 2026-12-18, answering the APP-80 questions and adding a plan):**
+> - both slide in from the left, yes
+> - camera buttons stay at the top right in landscape and sit under the Menu row in portrait (but should always be a utmost top right corner at all times)
+> - still turn and zoom the view with the panel open yes
+>
+> new plan remove game panel panel for now, and the match menu should open a pause screen that covers the screen (make it semi transparent)
+
+12. **APP-138, camera corner:** the camera bar sits in the top right corner (6 dp in) in both orientations; in portrait the Menu row (☰ ↶ 🎲 ...) ends before it. If a very narrow screen cannot fit both in one row, the Menu row's chips shrink to icons first; the camera bar never moves down.
+13. **APP-139, "remove game panel for now":** the HUD has no game panel (the left drawer with the action list, the Units tab, Dice and Help). "For now" means the panel's code (`Sidebar`, `ActionBody`) stays: the Classic layout still uses it until APP-28 H7, and the prompt sheet draws its prompts with it. What the panel alone offered moves: (a) **spells and ACTIONs (Act)** open a spell sheet at the bottom of the screen, the prompt sheet's frame, with today's cast flow (spell, target, cost) inside; targets that can be tapped on the map stay tappable as today; (b) **Black Heart** and **Blessing set-aside** (both "for the next Success Roll of the active model") become action bar buttons, shown only when the model can use them: ♥ toggles Black Heart (lit when armed), ✦ +n steps the Blessing Markers set aside (0 to the most allowed, a tap adds one and wraps to 0); they are choices made during the Activation, so the bar is where they belong rather than the pause screen; (c) **Units** is the model sheets (a tap on a model) and **Dice** the roll history (APP-136); (d) **Help** and the log go to the pause screen (APP-140). The coordinator suggested the pause screen for (b); the planner chose the bar because the pause screen stops the game and these are part of a move.
+14. **APP-140, pause screen:** ☰ opens a full-screen layer over the match (the map visible through a dark scrim at about 70% opacity, `P.bg`), not a left panel; it slides in from the left like the old menu ("both slide in from the left, yes"). While it is open the match is paused: the AI's next action and the end-of-Activation pause wait, and an animation already playing finishes under it. Its buttons, large and centred: Resume, Options, Rules (the guide the panel's ? opened), Log (the log, full height, in the same layer), Restart and End match (one confirm dialog, as today). Until APP-139, it also has "Game panel". The map cannot be turned or zoomed while it is open (it is a pause); "still turn and zoom the view with the panel open" was about the game panel, which APP-139 removes.
 
 ## Today (7bded96)
 - **Dice timing:** `FxTiming` (`engine/.../play/FxTiming.kt`): `DICE_MS = 2000` shared by an attack's steps, `RESULT_HOLD_MS = 1000`, `SUCCESS_DICE_MS = 3000`, `LOOSE_ROLL_MS = 800`; `sequence(rolls: List<RollSpan>, pace)`, `RollSpan(rollId, steps, ms)`; `tapTo(beats, elapsed)` (next landing or end). Callers: `InteractiveSession.kt` ~877 and ~935 (the animation's `beats` and `waitMs`), `DiceUi.kt` `DiceClocks.of` ~248-258 (a loose roll's clock). Taps: `GameScreen.kt` `tapDice` ~104-111, `diceClocks.onTap` ~112-122, `landDice` ~123-129; the strip's click in `HudRolls` ~912-915. Tests: `FxTimingTest` (engine), `DiceClockTest` (app).
@@ -117,13 +131,37 @@ All eight are app work with clear steps, so [Sonnet]; none reads the books. APP-
 5. Tests: a unit test of the target filter (`targetsFor(mode, prompt)`: Shoot gives the shoot targets, Charge the charge targets, both for Attacks when the model can shoot and fight); `HudLayoutTest`: with an attack armed in portrait 360 × 800, the drawer is closed and the card plus the scoreboard / force counter overlap neither each other nor the bar, and the card's height is under 40% of the screen. `NoHardcodedUiTextTest`, `LanguageTest`. App compile, app tests.
 6. 07: smoke check step 7 starts "Tap Attacks: the enemies you can shoot are marked on the board and "Tap a target" shows; tap one: the target card at the bottom shows ..."; add to step 8 (Fight / Charge, if it has one) the same for Charge. No new phone-only test.
 
+### APP-138: the camera bar in the top right corner, always
+1. `HudLayout.cameraOffset` (`HudCamera.kt` ~101) returns `6.dp to CAMERA_TOP` in both orientations, for any drawer state (the `drawer` argument goes once APP-139 removes the drawer; until then the bar stays in the corner and the drawer, which starts under the Menu row, sits below it).
+2. The Menu row `hud-top` gets `end = camera bar width + 12 dp` so it never runs under the bar; on a screen where it would not fit, its text chips (the 🎲 turn chip until APP-134, "Your choice") show their icon only.
+3. Follow-ons: `sheetBounds` (its top is already `CAMERA_TOP + CAMERA_HEIGHT + SHEET_GAP`), `INSET_TOP` for the camera framing in portrait (the top band may get thinner: recheck), APP-133's inset (measured, so unaffected).
+4. Tests: `HudLayoutTest`: at 360 × 800, 411 × 891 and 640 × 360 the camera bar's top right is at (screen width - 6, 6) within 1 dp and does not overlap `hud-top`; with the drawer open (until APP-139) too. App compile, app tests.
+5. 07: APP-54 step 1 (if still in 07): "never touches the camera buttons at the top right" stays; add "in portrait too, the camera buttons sit in the top right corner, level with ☰".
+
+### APP-140: the pause screen (replaces the APP-91 game menu)
+1. **Layer:** `HudPauseScreen` (new, or `HudGameMenu.kt` reworked): `Modifier.fillMaxSize().background(P.bg.copy(alpha = 0.7f))`, consuming every touch, sliding in from the left (`HudSlide(SlideEdge.LEFT)`); a title "Paused" (`ui.hud.paused`), then a centred column (at most 360 dp wide) of tall buttons: Resume, Options, Rules, Log, Restart, End match; "Game panel" under them until APP-139. Back (system back) = Resume. ☰ in the top row shows ✕ while it is open and closes it.
+2. **Paused:** `InteractiveSession` gets `paused: Boolean` (engine, `play/`): while true the AI driver does not start its next action and the end-of-Activation pause (`endPauseMs`) does not count down; an animation already playing finishes. Find where the AI's step and the pause are scheduled (`tools/grep.sh -n "endPauseMs\|skipPause" -- engine/src/main app/src/main`) and gate both; set it from `GameScreen` while the screen is open.
+3. **Log:** "Log" replaces the column of buttons with `LogBody(view)` at full height and a ← back to the buttons. **Rules:** the guide the game panel's ? opens (`Guide.kt`), in the same layer. **Options:** as today (`optionsOpen`), over the match; returning comes back to the pause screen.
+4. Remove the APP-91 left menu (`menuOpen` panel at `GameScreen.kt` ~819-823, the `hud-menu` rect and its uses in the roll strip's reserved list and the handle's hide list).
+5. Tests: `InteractiveSession` (engine): while `paused` the AI takes no action in a scripted AI turn and resumes after; `HudLayoutTest`: the pause screen covers the whole screen and the top row's ✕ is above it; `NoHardcodedUiTextTest`, `LanguageTest`. Engine quick suite plus the slow classes (engine code changed). App compile, app tests.
+6. 07: smoke check, the step that opens the Menu (or step 12's neighbour if none): "Tap ☰ during the AI's turn: a dark see-through pause screen covers the match and the AI stops; Resume and it carries on. Log shows the log; End match asks first." APP-92's log (backlog) lives in this screen; amended in its plan.
+
+### APP-139: no game panel in the HUD (⛓ waits for APP-137: attacks and charges already chosen on the board; ⛓ waits for APP-140: same menu file, the "Game panel" button it removes)
+1. **A route for every prompt:** a pure `hudRoute(p: Prompt): HudRoute` with an exhaustive `when` over every `Prompt` subclass (no `else`, so a new prompt fails to compile until it has a route): `BAR` (PickAction), `BOARD` (Deploy, PickModel and the map-pick prompts the HUD already handles), `SHEET` (every prompt the prompt sheet shows today, `prompt.inSheet()`), `SPELLS` (the cast flow of PickAction). Read `GameScreen`'s `inSheet` and the drawer's `ActionBody` cases (`Sidebar.kt` ~398-683) and give each its route; a prompt that today only the drawer answers goes to `SHEET`.
+2. **Spell sheet:** Act (`onCat(ActCat.Cast)`) opens the prompt sheet's frame (`HudPromptSheet`, its height and placement) with `CastFlow` inside (made `internal`; its state stays in `GameScreen`: `castSpell`, `castTgt`, `armed`). Folding the sheet cancels the cast. A spell target tapped on the map works as today.
+3. **Bar buttons:** in `barButtons` (APP-128's equal buttons): ♥ when `p.blackHeartSin > 0` (toggles `s.blackHeartNext`, lit when armed, calls what `onBlackHeart` calls today so a route's odds refresh); ✦ +n when the active model has Blessing Markers to set aside (`activeBless` as `ActionBody` computes it), a tap stepping `s.blessNext` 0 → max → 0, label "✦ +n". Text keys for their labels and TalkBack descriptions.
+4. **Remove the drawer from the HUD:** `drawer` state, its `HudSlide` (~778), every `drawer = true` (the bar's `onCat` for Act now opens the spell sheet; the prompt sheet's `onMore` goes; the pause screen's "Game panel" goes; the `LaunchedEffect` at ~753 goes), the `drawer` arguments of `cameraOffset`, `counterShown` and the handle's hide list, the Dice row (`onRollHistory`), the Units tab. Keep `Sidebar` and `ActionBody` for the Classic layout and the prompt sheet.
+5. **Tests:** `HudRouteTest`: every `Prompt` subclass (reflection over the sealed class) has a route and none is a drawer; the spell sheet opens for a model with a spell and closes on fold; `barButtons` shows ♥ only with `blackHeartSin > 0` and ✦ only with markers, and the ✦ step wraps. A Robolectric smoke: a scripted HUD game (`SmokeTest`) plays a Turn with a spell, Black Heart armed and a Blessing set aside, never opening a drawer. App compile, app tests; the engine is untouched.
+6. 07: smoke check, the spell step (if any; else add one line to step 7's neighbour): "Tap Act: the spells open in a sheet at the bottom; pick one and a target. A Heretic with Black Heart shows ♥ on the bar; tap it, then Dash: Black Heart is cast on the Dash roll." Remove any smoke check line that opens the game panel.
+
 ## Coordination with other plans
 - **APP-127** (PR 15): fills the base disc in `P.blue` / `P.crimson`; APP-132 waits for it and moves those colours (2D fill, 3D `BaseDisc`) to `SideColors`. No change to APP-127's plan.
 - **APP-128** (PR 15): centres the bar and keeps `COUNTER_WIDTH + 12 dp` free on both sides in landscape, which is the room APP-134's Turn panel takes on the left; if APP-134 widens the scoreboard past `COUNTER_WIDTH`, it updates the constant that `barLayout` reads. APP-134 waits for APP-128.
 - **APP-129** (PR 15): no overlap (the pick bar is the action bar).
 - **APP-126** (PR 14): its in-match entry to the deeds table becomes a tap on the scoreboard (APP-134 step 5). The planner amends APP-126's plan once PR 14 is on main.
 - **APP-103** (backlog): its emblems go on `FactionBadge`, which the scoreboard keeps; amended in its plan (the counter's wording).
-- **APP-92** (backlog): its roll links open the APP-136 panel; amended in its plan.
+- **APP-92** (backlog): its roll links open the APP-136 panel, and its log lives in the APP-140 pause screen instead of the APP-91 menu; amended in its plan.
+- **APP-28 H7** and the Classic layout: APP-139 removes the game panel from the HUD only; `Sidebar` stays for the Classic layout until H7.
 - **APP-28 H7** (removes the Classic layout): these items change only the tactical HUD; the Classic layout keeps its own roll column and list.
 
 ## Not in this plan
@@ -131,9 +169,21 @@ All eight are app work with clear steps, so [Sonnet]; none reads the books. APP-
 - A player name or photo avatar.
 - The deeds table itself (APP-126).
 
-Commits: `APP: APP-137 targets picked on the board`, `APP: APP-133 top-centre messages centred`, `APP: APP-130 dice time by the number of dice, tap to show the result`, `APP: APP-132 side colours chosen in Options`, `APP: APP-131 roll strip at the top centre in the roller's colour`, `APP: APP-134 scoreboard and Turn panel`, `APP: APP-136 roll history pulled down from the top`, `APP: APP-135 avatars`.
+Commits: `APP: APP-137 targets picked on the board`, `APP: APP-138 camera bar in the top right corner`, `APP: APP-140 pause screen`, `APP: APP-139 no game panel in the HUD`, `APP: APP-133 top-centre messages centred`, `APP: APP-130 dice time by the number of dice, tap to show the result`, `APP: APP-132 side colours chosen in Options`, `APP: APP-131 roll strip at the top centre in the roller's colour`, `APP: APP-134 scoreboard and Turn panel`, `APP: APP-136 roll history pulled down from the top`, `APP: APP-135 avatars`.
 
 ## Execution log (APP-137)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (APP-138)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (APP-140)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (APP-139)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 
