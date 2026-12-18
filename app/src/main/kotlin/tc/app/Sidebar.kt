@@ -42,6 +42,8 @@ import tc.engine.play.OddsView
 import tc.engine.play.Prompt
 import tc.engine.play.ViewState
 import tc.engine.sim.Action
+import tc.engine.sim.MarkerTake
+import tc.engine.sim.kindName
 import tc.engine.sim.DiceStep
 import tc.engine.sim.RollEvent
 import tc.engine.sim.Status
@@ -521,7 +523,7 @@ internal fun ActionBody(
         is Prompt.SpendOnAttack, is Prompt.SpendOnTest, is Prompt.SpendBlessingOnRoll, is Prompt.CastBlackHeart, is Prompt.MortalSuffering, is Prompt.Perversion,
         is Prompt.ScourgeChoice, is Prompt.TemptFate -> MarkerPrompts(s, p, view) { stale() }
         is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy, is Prompt.FaithfulFollowers, is Prompt.PuppetMove, is Prompt.SarcophagusMine, is Prompt.SelfSacrifice, is Prompt.LeaveMine, is Prompt.Choose, is Prompt.ChooseCell,
-        is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice -> AltarPrompts(s, p, view) { stale() }
+        is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice, is Prompt.MarkerTakes -> AltarPrompts(s, p, view) { stale() }
         is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon, is Prompt.FavourOfTheLord -> EnvyPrompts(s, p, view) { stale() }
         is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon -> SlothPrompts(s, p, view) { stale() }
         is Prompt.FillPockets -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -973,6 +975,7 @@ internal fun Footer(
             is Prompt.BloodFrenzy -> Tr.t("ui.foot.frenzy", "rule" to ruleName("Blood Frenzy")) to P.ash
             is Prompt.RainingBloodTargets -> Tr.t("ui.foot.rain", "rule" to ruleName("Raining Blood")) to P.ash
             is Prompt.RendDice -> Tr.t("ui.foot.rend", "rule" to ruleName("Rend the World")) to P.ash
+            is Prompt.MarkerTakes -> Tr.t("ui.foot.takeMarkers", "rule" to ruleName(theftSpellName(prompt.spell))) to P.ash
             is Prompt.EvadeWhere -> Tr.t("ui.foot.evadeTo") to P.moss
             is Prompt.DeployAltar -> Tr.t("ui.foot.altar") to P.moss
             is Prompt.WrackWithPain -> Tr.t("ui.foot.wrack", "rule" to ruleName("Wrack with Pain")) to P.ash
@@ -1383,6 +1386,9 @@ private fun CastFlow(
     }
 }
 
+/** The English rule name of a marker-taking spell (RULES-8), for [ruleName]. */
+private fun theftSpellName(spell: String) = if (spell == "greedy-hearts") "Greedy Hearts" else "What is Yours is Mine"
+
 /** The Altar of Torment prompts (kept apart: ActionBody is already at the size limit of a method). */
 @Composable
 private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stale: () -> Boolean) {
@@ -1466,6 +1472,39 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
                 val ok = p.caster.id in pick && pick.distinct().size == pick.size
                 Box(Modifier.fillMaxWidth().panel(ok).clickable { if (ok && !stale()) s.chooseIds(pick) }.padding(14.dp)) {
                     Text(if (ok) Tr.t("ui.prompt.rend.do") else Tr.t("ui.prompt.rend.must"), color = if (ok) P.bone else P.muted, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    else if (p is Prompt.MarkerTakes) {
+            // RULES-8 (Court p.21, p.29): the automatic pick is filled in; - and + per model and kind of marker, at most the limit in all, then confirm
+            var pick by remember(p) { mutableStateOf(p.suggested.associate { (it.modelId to it.kind) to it.n }) }
+            val total = pick.values.sum()
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(ruleName(theftSpellName(p.spell)).uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+                Text(Tr.t("ui.prompt.take.text", "model" to (view.model(p.caster.id)?.name ?: shownName(p.caster.def.name)), "n" to p.limit), color = P.bone)
+                for (c in p.candidates) {
+                    val v = view.model(c.id)
+                    Column(Modifier.fillMaxWidth().panel(p.available.any { a -> a.modelId == c.id && (pick[c.id to a.kind] ?: 0) > 0 }).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            v?.let { TokenBadge(it.glyph.toString(), it.mine, 18.dp) }
+                            Text(v?.name ?: shownName(c.def.name), color = P.bone, fontWeight = FontWeight.Bold)
+                        }
+                        for (a in p.available.filter { it.modelId == c.id }) {
+                            val key = c.id to a.kind
+                            val n = pick[key] ?: 0
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(a.kind.kindName(), color = P.ash, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                TacticalButton("\u2212", { if (n > 0) pick = pick + (key to n - 1) }, Modifier.width(48.dp), filled = false)
+                                Text("$n / ${a.n}", color = P.bone, fontSize = 12.sp)
+                                TacticalButton("+", { if (n < a.n && total < p.limit) pick = pick + (key to n + 1) }, Modifier.width(48.dp), filled = false)
+                            }
+                        }
+                    }
+                }
+                Text(Tr.t("ui.prompt.take.count", "n" to total, "limit" to p.limit), color = P.ash, fontSize = 12.sp)
+                val takes = p.available.mapNotNull { a -> pick[a.modelId to a.kind]?.takeIf { it > 0 }?.let { MarkerTake(a.modelId, a.kind, it) } }
+                Box(Modifier.fillMaxWidth().panel(true).clickable { if (!stale()) s.markerTakes(takes) }.padding(14.dp)) {
+                    Text(if (takes.isEmpty()) Tr.t("ui.prompt.take.none") else Tr.t("ui.prompt.take.do"), color = P.bone, fontWeight = FontWeight.Bold)
                 }
             }
         }

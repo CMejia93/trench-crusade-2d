@@ -63,6 +63,7 @@ class SkirmisherPromptTest {
                 is Prompt.EvadeWhere -> { wheres += p; if (p.chargePath.isNotEmpty() && p.chargePath.first() != p.charger.pos) pathErrors += "the faded route starts away from the charger"; s.evadeTo(p.options.first()) }
                 is Prompt.RainingBloodTargets -> s.chooseIds(p.suggested)
                 is Prompt.RendDice -> s.chooseIds(p.suggested)
+                is Prompt.MarkerTakes -> s.markerTakes(p.suggested)
                 is Prompt.RapidRedeploy -> s.rapidRedeploy(false)
                 is Prompt.BloodFrenzy -> s.bloodFrenzy(true)
                 is Prompt.FaithfulFollowers -> s.faithfulFollowers(true)

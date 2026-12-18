@@ -356,23 +356,12 @@ class HeuristicAi(val p: Personality) : Player {
                         "exquisite-pain" -> if (t!!.side == m.side) continue else markerWorth(g, t) * a.cost * 1.2
                         "raining-blood" -> if (g.spellBlood(m.side) - a.cost < sinReserve(g, m)) continue else a.cmd.split(',').map { g.model(it.toInt()) }
                             .filter { it.blood < 6 && "berserker" !in it.def.abilities && "wrath-of-god" !in it.def.abilities }.sumOf { markerWorth(g, it) } * p.aggression
-                        "greedy-hearts" -> {
-                            // Blessing Markers change hands; Sin Markers count only when an enemy loses them (a friend's are in the same pool already).
-                            var left = 6; var v = 0.0
-                            for ((o, kind) in g.greedyTakes(m)) {
-                                val n = if (kind == "blessing") minOf(left, o.blessing, 6 - m.blessing) else minOf(left, o.sin, 6 - m.sin)
-                                left -= n
-                                val foe = o.side != m.side
-                                v += n * if (kind == "blessing") markerWorth(g, m) + (if (foe) 1 else -1) * markerWorth(g, o) else if (foe) markerWorth(g, o) else 0.0
-                            }
-                            if (v < 1.0) continue else v
-                        }
-                        "what-is-yours-is-mine" -> {
-                            // Blood Markers are a weakness of whoever has them: worth taking off a dearer friend, never off an enemy.
-                            if (t!!.side != m.side) continue
-                            val n = minOf(a.cost, t.blood, 6 - m.blood)
-                            val v = n * (markerWorth(g, t) - markerWorth(g, m))
-                            if (n < a.cost || v < 1.0) continue else v
+                        // RULES-8 (Court p.21, p.29): the worth of the markers the AI would take (the same pick it answers with); What is Yours is Mine
+                        // is cast only at a Cost it fills.
+                        "greedy-hearts", "what-is-yours-is-mine" -> {
+                            val limit = theftLimit(a.spell, a.cost)
+                            val (takes, v) = g.suggestTakes(m, g.theftCandidates(m, a.spell, a.targetId), theftKinds(a.spell), limit)
+                            if (v < 1.0 || (a.spell == "what-is-yours-is-mine" && takes.sumOf { it.n } < limit)) continue else v
                         }
                         "charm-of-acedia" -> if (sureBest < 1.0) continue else {
                             // Before the attack it is for: it has to beat that attack's own score to be cast first.

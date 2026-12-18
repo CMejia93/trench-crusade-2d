@@ -9,6 +9,10 @@ import tc.engine.dice.Rng
 import tc.engine.dice.SeededRng
 import tc.engine.rules.ResolvedAttack
 import tc.engine.sim.Action
+import tc.engine.sim.MarkerTake
+import tc.engine.sim.legalTakes
+import tc.engine.sim.takeable
+import tc.engine.sim.theftKinds
 import tc.engine.sim.DeployChoice
 import tc.engine.sim.Deployment
 import tc.engine.sim.aiWheelVictim
@@ -434,6 +438,14 @@ sealed interface Prompt {
     data class BreakOnWheel(val shrine: ModelState, val options: List<ModelState>, val suggested: ModelState?) : Prompt
     /** APP-7 G5, Raining Blood: choose [n] enemies of [candidates] (within 18") for a Blood Marker each; [suggested] is the automatic pick. Answer with [InteractiveSession.chooseIds]. */
     data class RainingBloodTargets(val caster: ModelState, val n: Int, val candidates: List<ModelState>, val suggested: List<Int>) : Prompt
+    /**
+     * RULES-8, What is Yours is Mine (Court p.29) or Greedy Hearts (p.21): [caster] takes up to [limit] markers in all from [candidates], in any mix of
+     * [kinds]; [available] holds, per model and kind, the most that can be taken; [suggested] is the automatic pick. Answer with [InteractiveSession.markerTakes].
+     */
+    data class MarkerTakes(
+        val caster: ModelState, val spell: String, val limit: Int, val kinds: List<tc.engine.sim.MarkerKind>, val candidates: List<ModelState>,
+        val available: List<MarkerTake>, val suggested: List<MarkerTake>,
+    ) : Prompt
     /** APP-7 G5, Rend the World: pair each of [dice] (ascending) with a different model of [candidates], one of them [caster]; [suggested] is the automatic pairing (ids in dice order). Answer with [InteractiveSession.chooseIds]. */
     data class RendDice(val caster: ModelState, val dice: List<Int>, val candidates: List<ModelState>, val suggested: List<Int>) : Prompt
     /**
@@ -726,6 +738,8 @@ class InteractiveSession(
     fun breakOnWheel(id: Int?) = answer(id ?: -1)
     /** Answers a [Prompt.RainingBloodTargets] or a [Prompt.RendDice]: model ids (for Rend the World, in the dice's order). */
     fun chooseIds(ids: List<Int>) = answer(ids.toList())
+    /** Answers a [Prompt.MarkerTakes]: the markers to take (an empty list takes none). */
+    fun markerTakes(takes: List<MarkerTake>) = answer(takes.toList())
     /** Answers a [Prompt.EvadeChoice]. */
     fun evade(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.PuppetMove] with one of its cells, or the target's own cell to leave it. */
@@ -1432,6 +1446,14 @@ class InteractiveSession(
             if (!blessingPrompts || candidates.size <= n) return suggested
             @Suppress("UNCHECKED_CAST")
             return ask(Prompt.RainingBloodTargets(m, n, candidates, suggested)) { a -> a is List<*> && a.size == n && a.distinct().size == n && a.all { id -> candidates.any { it.id == id } } } as List<Int>
+        }
+
+        override fun markerTakes(g: GameState, m: ModelState, spell: String, limit: Int, candidates: List<ModelState>, suggested: List<MarkerTake>): List<MarkerTake> {
+            if (!blessingPrompts) return suggested
+            val kinds = theftKinds(spell)
+            @Suppress("UNCHECKED_CAST")
+            val available = candidates.flatMap { c -> kinds.mapNotNull { k -> g.takeable(m, c, k).takeIf { it > 0 }?.let { MarkerTake(c.id, k, it) } } }
+            return ask(Prompt.MarkerTakes(m, spell, limit, kinds, candidates, available, suggested)) { a -> a is List<*> && a.all { it is MarkerTake } && g.legalTakes(m, a as List<MarkerTake>, candidates, kinds, limit) } as List<MarkerTake>
         }
 
         override fun rendTheWorld(g: GameState, m: ModelState, dice: List<Int>, candidates: List<ModelState>, suggested: List<Int>): List<Int> {

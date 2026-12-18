@@ -50,6 +50,7 @@ class SessionTest {
                 is Prompt.EvadeWhere -> s.evadeTo(p.suggested)
                 is Prompt.RainingBloodTargets -> s.chooseIds(p.suggested)
                 is Prompt.RendDice -> s.chooseIds(p.suggested)
+                is Prompt.MarkerTakes -> s.markerTakes(p.suggested)
                 is Prompt.RapidRedeploy -> s.rapidRedeploy(false)
                 is Prompt.BloodFrenzy -> s.bloodFrenzy(true)
                 is Prompt.FaithfulFollowers -> s.faithfulFollowers(true)

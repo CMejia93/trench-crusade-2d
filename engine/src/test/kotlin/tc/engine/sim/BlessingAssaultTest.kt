@@ -86,11 +86,11 @@ class BlessingAssaultTest {
         assertTrue(blessed)
     }
 
-    @Test fun `Greedy Hearts takes Blessing Markers from models at or above the Weregild Threshold`() {
+    @Test fun `Greedy Hearts takes Blessing Markers from models above the Weregild Threshold`() {
         val g = game(true, Triple(0, "praetor+greedy-hearts", p(2, 2)), Triple(1, "brazen-bull", p(4, 2)), Triple(1, "wretched", p(3, 2)))
         val m = g.models[0]; m.sin = 1
         g.models[1].blessing = 2; g.models[2].blessing = 1
-        assertEquals(listOf(g.models[1] to "blessing"), g.greedyTakes(m), "only the pricey model is above the Threshold of 100")
+        assertEquals(listOf(g.models[1]), g.theftCandidates(m, "greedy-hearts", -1), "only the pricey model is above the Threshold of 100")
         assertTrue(g.castOptions(m).any { it.spell == "greedy-hearts" })
         g.apply(Action.Cast("greedy-hearts", -1, 1, ""), SeededRng(1))
         assertEquals(2, m.blessing); assertEquals(0, g.models[1].blessing); assertEquals(1, g.models[2].blessing); assertEquals(0, m.sin)
