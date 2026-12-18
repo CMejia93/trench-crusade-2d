@@ -146,7 +146,7 @@ Spells cost Blood Markers from non-Demonic models (the caster's side first). The
 
 Also modelled now: Slavemaster (sacrifice, or a Yoke Fiend within 18" fights, shoots or moves toward the nearest enemy without hazards), Call of the Flesh (caster's activation ends; the opponent's next model must Move/Charge/Retreat toward it and cannot target it that turn), Uncaring Gluttony (removes a piece of Equipment for the rest of the game; `model(key+"+~gear")` is a definition without that gear), Left-Hand Path (after moving next to terrain, step to one of up to 6 other terrain-contact cells; no continuing move), Daemonium Meridianum (enemy Open/Dangerous ground within 6" costs double), Greedy Hearts (Blessing Markers, spent automatically: -1 injury die each, up to 2 per hit, or +1 die with 3 or more), Envious Eyes (a borrowed Sultanate item: variant tokens may now be weapon ids).
 
-Still not simulated: Burning Inferno scatter and ground-point targeting; the Left-Hand Path interrupt inside a charge; Blessing Markers are now drawn (pale pips on the right rim of the token, a pill in the sidebar). The calculator ignores auras and spells.
+Still not simulated: the Left-Hand Path interrupt inside a charge; Blessing Markers are now drawn (pale pips on the right rim of the token, a pill in the sidebar). The calculator ignores auras and spells.
 
 ## Warband builder and saved rosters
 
