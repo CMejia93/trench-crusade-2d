@@ -101,6 +101,9 @@ Started 2026-12-18T02:13:00-05:00 · Resolved 2026-12-18T03:15:00-05:00 · Elaps
 ### APP-111
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-18T03:24:35-05:00 | 2026-12-18T03:50:00-05:00 | 26m | c7c643e | done (Opus, tagged Sonnet) |
+
+Started 2026-12-18T03:24:35-05:00 · Resolved 2026-12-18T03:50:00-05:00 · Elapsed 26m · Active 26m
 
 ### APP-112
 | Session | Start | End | Duration | Commits | Result |
@@ -128,3 +131,16 @@ Started 2026-12-18T02:13:00-05:00 · Resolved 2026-12-18T03:15:00-05:00 · Elaps
 **Left out.** Nothing.
 
 **Phone test.** none in 07 (smoke steps already open these screens); worth a look on the phone: ← and the system Back on every menu screen, the fade, and that the match setup and quick match still pick their wide layout in landscape.
+
+## Outcome (2026-12-18) APP-111
+**Intent.** The main menu fits one landscape phone screen without scrolling, with Quick match as the main tile, the number of saved warbands, and a Rematch card.
+
+**Applied solution.** `Menu.kt` (new) holds the menu, moved out of `MainActivity` (the `MenuGroup` / `PlayGroup` / `SimulatorGroup` columns removed). Wide (`lobbyIsWide`): a header panel at 38% (title, Rules v1.1, "Version …" from `appVersion`, the update banner, four of our own idle figures, `lieutenant`, `praetor`, `janissary`, `plague-knight`, each at most 64 dp and shrunk to the panel's width) and the tiles at 62%: Quick match (gold, large) beside Match setup and Warband builder, then Warband vs warband and Odds calculator, then a 48 dp row of Quickstart rules, Library and Options. The rows share the height by weight (2 : 1 plus the fixed small row), so at 360 dp high every tile stays at least about 64 dp and nothing scrolls. Narrow: header on top, Quick match 96 dp, two tiles per row at 72 dp, scrolling. The Rematch card (52 dp, above the tiles) shows when `Holder.setupMine` and `setupTheirs` are both set; tapping it builds `SetupState` from the pool and starts the match at once when it is ready, else opens Match setup. `MenuModel.of(saved, pick)` is the pure helper (tiles in order with their kind, the count via `Tr.n`, the rematch line with the template prefix dropped), tested by `MenuModelTest` (3 tests, English and Spanish). Catalog: `ui.menu.quick.note`, `setup.note`, `builder.saved.one/many`, `versus.note`, `calc.note`, `rematch`, `rematch.summary`, `rematch.desc`, `version` added; `ui.menu.play`, `play.note`, `sims`, `sims.note` removed. Commit c7c643e, PR 2 (branch `claude/project-thread-kf8y4a`: this thread ran in the cloud with GitHub access, not on the PC, so it delivered by pull request instead of a push to `main`).
+
+**Tests.** The nine engine text classes `quicktest.py` picked (44 tests, pass). No Android SDK in the cloud workspace, so the app compile, the app tests (`MenuModelTest`, `SmokeTest.menuComposes`, `UpdateCheckTest`'s banner test, `NoHardcodedUiTextTest`) and the quick suite ran in the PR's CI. No engine code changed, so the slow classes were not run (as APP-110).
+
+**Differences from the plan.** Step 5 (measuring at 800 × 360 and 640 × 360 dp on the emulator) was not possible without an SDK; the layout is built to fit by weights instead of fixed heights, and the 07 test APP-111 checks it on the phone. Icons: 🎲 Quick match, ⚔ Match setup, ✎ builder, ⇄ Warband vs warband, % calculator, 📖 📚 ⚙ for the small row. The Play and Simulators group headings are gone (the tiles carry a note each instead). Step 4 (room for "Play online") is left to APP-108: it would go beside Match setup in the right-hand column.
+
+**Left out.** Nothing.
+
+**Phone test.** APP-111 added to 07 (B); smoke step 2 now starts "Main menu > Quick match tile".
