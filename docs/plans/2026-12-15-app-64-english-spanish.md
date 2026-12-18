@@ -70,6 +70,9 @@ Written against commit 75253f3 (2026-12-15) by the Team account.
 - **Translating rules text:** a dropped number or keyword changes the game; `CardTextEsTest`'s keyword and number checks catch most of it, Christian's review the rest.
 - **Card text changes later:** an English text edited after L3 leaves its Spanish stale. Add to `CardTextEsTest` a stored hash of each English text the Spanish was made from (`"enHash"` in the overlay); a mismatch fails and names the id to re-translate.
 
+## Progress (moved from the 03 entry on 2026-12-18, verbatim)
+- **APP-64** [THREAD] [Opus] (plan 2026-12-15; both gates passed: glossary approved 2026-12-15, names approved 2026-12-16): English / Spanish language option for the whole app (screens, engine text, card text); CAPS keywords stay English, names translated for display only (amended 2026-12-15: Spanish names, the English name under it on info cards, search in both); default follows the phone; Options > Language. Phases L0 plumbing and glossary, L1 app screens, L2 engine text, LN Spanish names (gate: Christian approves `docs/i18n-names-es.md`, kind by kind, before they are wired in), L3 card text, L4 fit and phone test. Done: L0 218f907 (glossary approved 2026-12-15), L1 4205848, L2 5f2f808, LN 077811d (names approved 2026-12-16), L3 file 1 of 3 c67c17f. Left: L3 files 2-3 (`rule-info`, `item-info`), L2b (amended 2026-12-16 for APP-68, APP-69, APP-71: roll cards, the spell log line, `whenText` and area roles, English name under the title on the model sheet and rule cards; after L3, before L4), L4. Plan: `docs/plans/2026-12-15-app-64-english-spanish.md`, "Amendment (2026-12-16, APP-68, APP-69, APP-71)".
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

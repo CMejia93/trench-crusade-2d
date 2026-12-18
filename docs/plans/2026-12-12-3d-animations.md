@@ -88,6 +88,9 @@ About 4.5-5 days, `[THREAD]`.
 ## Amendment (2026-12-17, code)
 **Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
 
+## Progress (moved from the 03 entry on 2026-12-18, verbatim)
+- **APP-30** [THREAD] [Opus] (also SIM; A0, A1, A4 done a942103): 3D animations. Done: pose maths shared in `play/FxPose.kt` (+ `FxPoseTest`), standees walk, lunge, recoil, are shoved and fall back when knocked Down (Down models lie back 75°), a target taken Out stays until the shot has played, AI caption in 3D; A3 (2026-12-13): one pooled flash light at the muzzle (at the target for BLAST), coloured fire / gas / warm, and a 120 ms red flash on a hit target. A2 (2026-12-13): the 2D effects of moves and melee strikes drawn on the 3D table through a perspective transform of a level plane (the ground for moves, chest height for blows) instead of an `FxSpace` refactor (ranged and spells are APP-42/43). Out of Action models fade (2026-12-15, 4d8264f). Left: fps check (A5). Plan: `docs/plans/2026-12-12-3d-animations.md`.
+
 ## Execution log (APP-30)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
