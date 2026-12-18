@@ -9,6 +9,9 @@ the slow classes stay the check before delivering (05-code-conventions.md, Essen
 
 Rules, first match wins:
   1. nothing under engine/, app/ or the build files changed: no engine tests needed.
+  1b. only the text catalogs (engine/src/main/resources/i18n/) changed, and no English text was reworded (keys added or
+     removed, Spanish changed): the text tests only (BUILD-18 C1; I18N_TESTS). A reworded English value can break any test
+     that reads the English text, so that is rule 2.
   2. a core or data file changed (the build files, gradle/, engine resources, data/GameData.kt, data/Defs.kt,
      sim/GameState.kt, dice/, rules/Resolver.kt): the full quick suite.
   3. otherwise: each changed test class itself; for each changed main (or test helper) file, the test classes
@@ -28,6 +31,12 @@ CORE = ("engine/build.gradle.kts", "settings.gradle.kts", "build.gradle.kts", "g
         "engine/src/main/resources/", "engine/src/test/resources/",
         MAIN + "data/GameData.kt", MAIN + "data/Defs.kt", MAIN + "sim/GameState.kt", MAIN + "dice/", MAIN + "rules/Resolver.kt")
 ROSTER_ALWAYS = ["BuilderOptionsTest", "WarbandRulesTest", "ModelProfileTest"]
+I18N = "engine/src/main/resources/i18n/"
+# BUILD-18 C1: the test classes that load the catalogs (git grep for tc.engine.i18n, Tr., Lang. and i18n/ under engine/src/test),
+# and ModelProfileTest (every ability needs its info text)
+I18N_TESTS = ["CardTextEsTest", "EngineEsSmokeTest", "I18nCatalogTest", "I18nKeysUsedTest", "NamesEsTest", "NamesShownTest",
+              "TextFreeLogicTest", "TrTest", "ModelProfileTest"]
+APP_TEXT_TESTS = "gradlew :app:testDebugUnitTest --tests tc.app.NoHardcodedUiTextTest --tests tc.app.LanguageTest"
 MAX_CLASSES = 40
 NAME = re.compile(r"\b(?:class|object|interface|fun|val|var|typealias)\s+(?:<[^>]*>\s*)?([\w.]+)")
 
@@ -105,14 +114,28 @@ def slow_kind(path, rev):
     return "class" if re.search(r'Tag\("slow"\)', head) or slow >= tests else "some"
 
 
-def pick(files, rev):
-    """Returns (mode, {class: reason}, notes): mode is 'none', 'full' or 'some'."""
+def english_reworded(base, rev):
+    """Whether en.json changed the value of a key it had at `base` (rev: the new side; None = the working tree)."""
+    import json
+    old, new = read(I18N + "en.json", base), read(I18N + "en.json", rev)
+    if old is None or new is None: return old != new
+    o, n = json.loads(old), json.loads(new)
+    return any(k in n and n[k] != v for k, v in o.items())
+
+
+def pick(files, rev, base="HEAD"):
+    """Returns (mode, {class: reason}, notes): mode is 'none', 'full' or 'some'. `base`: the old side of the change."""
     notes = []
     if any(f.startswith("app/") for f in files):
         notes.append("app/ changed: also run  gradlew :app:compileDebugKotlin")
     eng = [f for f in files if f.startswith(("engine/",) + CORE[:5])]
     if not eng:
         return "none", {}, notes
+    if all(f.startswith(I18N) for f in eng):
+        if not english_reworded(base, rev):
+            notes.append("text catalogs changed: also run  " + APP_TEXT_TESTS)
+            return "some", {c: "text catalog changed" for c in I18N_TESTS}, notes
+        notes.append("an English text was reworded: tests that read it can be anywhere")
     core = [f for f in eng if f.startswith(CORE)]
     if core:
         return "full", {}, notes + [f"core or data file changed: {', '.join(core[:3])}{' ...' if len(core) > 3 else ''}"]
@@ -157,7 +180,7 @@ def main():
     files = changed_files(a.base, a.commit)
     if a.commit:
         files = [f for f in files if not f.startswith(TEST)]
-    mode, picked, notes = pick(files, rev)
+    mode, picked, notes = pick(files, rev, f"{rev}^" if rev else a.base)
     for n in notes: print("note:", n)
     if mode == "none":
         print("no engine tests needed (" + (f"{len(files)} files changed, none under engine/" if files else "nothing changed") + ")")
