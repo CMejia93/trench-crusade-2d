@@ -82,8 +82,8 @@ jobs:
           range="HEAD"
           if [ -n "$last" ] && git cat-file -e "${last}^{commit}" 2>/dev/null; then range="${last}..HEAD"; fi
           {
-            [ -n "$NOTES" ] && printf '%s\n\n' "$NOTES"
+            if [ -n "$NOTES" ]; then printf '%s\n\n' "$NOTES"; fi
             echo "## Changes"
-            git log "$range" --no-merges --format='- %s (%h)' | grep -v -E '^- DOCS:' | head -100
+            git log "$range" --no-merges --format='- %s (%h)' | { grep -v -E '^- DOCS:' || true; } | head -100
           } > notes.md
           gh release create "$tag" "out/trench-crusade-sim-${version}.apk" --target "$GITHUB_SHA" --title "Trench Crusade 2D ${version}" --notes-file notes.md
