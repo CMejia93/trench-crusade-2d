@@ -28,7 +28,7 @@ The 72 per-feature tests this file held until 2026-12-14 are in git history (`gi
 Landscape unless a step says otherwise. Tactical HUD on (the default).
 
 1. **Install.** The APK installs over the old one as an update. Options > About shows "Version 0.2.N (N)", N higher than last time. The icon and title read "Trench Crusade 2D Alpha".
-2. **Quick match.** Play > Quick match > pick a format (700, 800 · 6 ☼ or 900 · 8 ☼ flex) > Roll the match. A briefing card shows scenario, table, both warbands and your edge; ↻ Reroll changes it. ▶ Start.
+2. **Quick match.** Main menu > Quick match tile > pick a format (700, 800 · 6 ☼ or 900 · 8 ☼ flex) > Roll the match. A briefing card shows scenario, table, both warbands and your edge; ↻ Reroll changes it. ▶ Start.
 3. **Deploy.** Tap a model, then a green cell: it is placed; start a drag on a green cell: a ghost base follows the finger, stays inside the zone, and the model lands there when you lift. ⚡ Deploy rest places the others. Undo takes back the last placement.
 4. **Pick and activate.** A gold chevron hangs over each model you can activate, a thin ring in your colour or the enemy's lies under every model, and the bottom right shows both factions' badges and how many models each has left ("5 vs 4"). Tap a model: it previews and a larger ▶ marker shows over it; tap the marker (or the model again): it activates. A tap on an enemy opens its sheet. The action bar at the bottom centre shows ⓘ, ⚡ Dash, Charge or ↩ Retreat, ✦ Act, Attack and ✔ End; there is no Move button: the move cells show at once and ⚡ switches to the Dash cells and back. The bar hides while anything plays (a move, a shot, dice) and slides back in after. With an enemy in range, Charge and Shoot are there before you move (SIM-36). Panels slide in and out.
 5. **Move.** Drag the active model: a ghost base and a ruler "x of y" follow, it stops flush with walls and never within 1" of an enemy, and waits for ✔. Confirm: it walks there (in 3D the standee walks the path, never through a wall). A model can be moved onto a crate stack and a wreck top, and its figure stands on it in 3D (MOVE-7). Dragged up a wall of 2" or more, the ruler reads at least the wall's height, wherever on the top the base is put (MOVE-11).
@@ -101,6 +101,13 @@ From: the APP-36 commit.
 Needs a GitHub Release newer than the installed build: on GitHub, Actions > Release > Run workflow (BUILD-20, `release.yml`; it publishes publicly, run it only for a build you want out). Until one exists the banner cannot show.
 1. With a release published whose tag is `v0.2.<N>`, N above the installed Version in Options, open the app (online). Expect: the menu shows "Version 0.2.<N> is out" with Download; Download opens the release page in the browser.
 2. Install that release over the app, open it. Expect: no banner. Then switch on airplane mode, clear the app data and open: no banner, no error.
+
+### APP-111: the menus fit the phone's screen
+From: APP-111 (c7c643e). Layout on a small screen; check in landscape first, then turn the phone to portrait.
+1. Open the app in landscape. Expect: the main menu fills one screen with no scrolling and nothing cut off: the header on the left (title, Rules v1.1, the version, four moving figures) and the tiles on the right, Quick match the large gold one, the builder's tile reading "N saved warbands" with your real count, Quickstart rules, Library and Options in a small row at the bottom.
+2. Play a match from Match setup, leave it, and come back to the menu. Expect: a Rematch card above the tiles names the scenario, format and both warbands; tapping it starts the same match at once. Delete one of the two warbands in the builder and tap Rematch again: Match setup opens instead.
+3. Open Match setup and Quick match in landscape. Expect: both fit with nothing cut off (their wide layouts).
+4. Turn to portrait. Expect: the menu shows the header on top and the tiles in two columns, scrolling; the menu, Match setup and Quick match show every control with nothing cut off.
 
 ### APP-13 (phase 6): Eye view and the followed shot on the lowest-end phone
 From: APP-13 phases 4-5 (2026-12-13).
