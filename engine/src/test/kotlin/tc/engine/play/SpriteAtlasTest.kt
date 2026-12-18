@@ -22,8 +22,8 @@ class SpriteAtlasTest {
     /** Width and height from the PNG's IHDR chunk. */
     private fun pngSize(f: File): Pair<Int, Int> = RandomAccessFile(f, "r").use { r -> r.seek(16); r.readInt() to r.readInt() }
 
-    @Test fun `the 17 Court, 10 New Antioch, 6 Mercenary and 4 Sultanate sheets parse and fit their images`() {
-        assertEquals(mapOf("court" to 17, "new-antioch" to 10, "mercenaries" to 6, "sultanate" to 4), files.groupingBy { it.parentFile.name }.eachCount())
+    @Test fun `the 17 Court, 10 New Antioch, 6 Mercenary and 17 Sultanate sheets parse and fit their images`() {
+        assertEquals(mapOf("court" to 17, "new-antioch" to 10, "mercenaries" to 6, "sultanate" to 17), files.groupingBy { it.parentFile.name }.eachCount())
         assertEquals(files.size, atlases.size, "no two sheets share a name")
         for ((name, a) in atlases) {
             val png = File(files.first { it.nameWithoutExtension == name }.parentFile, a.image)
@@ -79,6 +79,30 @@ class SpriteAtlasTest {
             assertEquals("sultanate", files.first { it.nameWithoutExtension == sheet }.parentFile.name, "$id draws $sheet")
             for (w in m.weapons) assertTrue(w in atlases.getValue(sheet).attacks, "$id ($sheet) has no row for $w")
         }
+    }
+
+    @Test fun `every other Sultanate entry finds a sheet, the natural attacks fall back to a bare row`() {
+        val sultanate = data.models.values.filter { it.faction == "Sultanate" }.map { it.id }
+        assertEquals(25, sultanate.size, "models: $sultanate")
+        for (id in sultanate) {
+            val sheet = SpriteRows.sheetFor(id, 0, atlases.keys) ?: fail("no sheet for $id")
+            val m = data.models.getValue(id)
+            if ("MERCENARY" in m.keywords) continue // hired Mercenaries draw the Court's or the Mercenaries' sheet (their own tests)
+            assertEquals("sultanate", files.first { it.nameWithoutExtension == sheet }.parentFile.name, "$id draws $sheet")
+            for (w in m.weapons) {
+                val e = data.weapons[w]
+                if (e != null && ("ABILITY-ATTACK" in e.tags || "INNATE" in e.tags)) continue // teeth and claws, Trample, Pummelling Blows: no item to draw
+                if (id == "brazen-bull") continue                                                // its cannon and Zulfiqar are part of the body: bare rows
+                assertTrue(w in atlases.getValue(sheet).attacks, "$id ($sheet) has no row for $w")
+            }
+        }
+        for (id in listOf("lion-of-jabir", "takwin-homunculus")) {
+            val rows = atlases.getValue(id).animations.keys
+            assertTrue(rows.any { it.startsWith("fight") }, "$id has no bare attack row")
+        }
+        val bull = atlases.getValue("brazen-bull").animations.keys
+        assertTrue(bull.any { it.startsWith("fight") } && "shoot_heavy" in bull, "the Bull has a melee row and a Flame Cannon row")
+        assertEquals("silahdar", SpriteRows.sheetFor("yuzbasi", 0, atlases.keys))
     }
 
     @Test fun `every Court model finds a sheet, variations by look`() {

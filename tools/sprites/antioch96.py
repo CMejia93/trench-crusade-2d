@@ -543,6 +543,9 @@ def bake(uid):
     u.UID, u.NAME, u.BASE = uid, o["name"], o["base"]
     u.LIB = {k: tag(v) for k, v in dict(K.UPRIGHT, charge=lambda: K.up_charge(lean=16 if b > 1.3 else 22), move=lambda: K.up_move(stride=18 if b > 1.3 else 23)).items()}
     u.BASE_ROWS = ["idle", "move", "charge", "hit", "down", "death"]
+    u.EXTRA = [(n, tag(K.UPRIGHT[fam]), ev, []) for n, fam, ev in o.get("extra", ())]   # attack rows that carry no weapon (a bare fist)
+    if o.get("bow"):                                                                  # an archer draws the long gun's stance for the bow
+        u.LIB["shoot_bow"] = u.LIB["shoot_long"]
     u.WEAPONS = kit_of(uid)
     u.DEFAULT = {"melee": o["melee"], "ranged": o["ranged"]}
     sys.modules["antioch_unit"] = u

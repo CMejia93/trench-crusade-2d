@@ -96,13 +96,53 @@ def halberd_gun_ranged(p):                                                      
     _halberd_head(p, 16)
 
 
+def assassins_dagger(p):                                                        # a narrow wavy blade, a black grip and a gold ring
+    p.seg((-4, 0), (0, 0), 1.6, c(30, 28, 34))
+    p.disc((-4.6, 0), 1.2, GOLD)
+    p.seg((0.2, -2.2), (0.2, 2.2), 1.2, GOLD)
+    p.poly([(0.6, -0.8), (4, -1.4), (8, -0.4), (12, -1.2), (16, 0), (12, 0.6), (8, 0.2), (4, 0.9), (0.6, 0.8)], c(150, 156, 164))
+    p.line([(0.6, -0.8), (4, -1.4), (8, -0.4), (12, -1.2), (16, 0)], STEEL_HI)
+
+
+def golden_khanjar(p):                                                          # a curved gold dagger with a green stone in the pommel
+    p.seg((-4, 0), (0, 0), 2.0, GOLD)
+    p.disc((-4.6, 0), 1.5, GOLD_HI)
+    p.dot((-4.6, 0), c(70, 190, 130))
+    p.seg((0.2, -2.6), (0.2, 2.6), 1.3, GOLD_HI)
+    p.poly([(0.6, -1.4), (6, -2.2), (12, -1.4), (15, 1.4), (11, 0.4), (6, 0.2), (0.6, 1.4)], GOLD_HI)
+    p.line([(0.6, -1.4), (6, -2.2), (12, -1.4), (15, 1.4)], c(255, 238, 170))
+
+
+def bow_of_alamut(p):                                                           # a recurve of dark horn with gold tips, an arrow nocked
+    limb = [(0, 0), (-1.2, -5), (-0.6, -10), (1.2, -13)]
+    for sgn in (-1, 1):
+        pts = [(t, s_ * sgn) for t, s_ in limb]
+        for a, b in zip(pts, pts[1:]):
+            p.seg(a, b, 1.5, c(52, 36, 30))
+        p.dot(pts[-1], GOLD_HI)
+    p.line([(1.2, -13), (-7, 0), (1.2, 13)], c(200, 190, 168))
+    p.seg((-7, 0), (9, 0), 0.9, c(120, 96, 70))
+    p.poly([(9, -1.3), (12.4, 0), (9, 1.3)], GOLD_HI)
+    p.seg((-0.8, -1.6), (-0.8, 1.6), 1.6, LEATHER)
+
+
+def alamut_trail(p):
+    p.poly([(0, -1.2), (14, -0.4), (20, 0), (14, 0.4), (0, 1.2)], (236, 190, 90, 200))
+    p.line([(0, 0), (20, 0)], c(255, 240, 190))
+
+
+I.ITEMS.update({
+    "assassins-dagger": _it(assassins_dagger, "melee1"), "golden-khanjar": _it(golden_khanjar, "melee1"),
+    "bow-of-alamut": (bow_of_alamut, {"socket": "main", "pose": "bow", "muzzle": [12, 0], "fx": "alamut-trail"}),
+    "alamut-trail": (alamut_trail, {"socket": "fx", "pose": "fx"}),
+})
 I.ITEMS.update({
     "jezzail": _it(jezzail, "long", [26.6, -1.6], scale=1.08), "siege-jezzail": _it(siege_jezzail, "heavy", [28.6, -1.6], scale=1.08),
     "masterwork-jezzail": _it(masterwork_jezzail, "long", [27.6, -1.6], scale=1.08), "musket": _it(musket, "long", [22.6, -1.6]),
     "alaybozan": _it(alaybozan, "long", [13.6, -0.6]), "kilij": _it(kilij, "melee1"),
     "halberd-gun-melee": _it(halberd_gun_melee, "melee2", scale=1.05), "halberd-gun-ranged": _it(halberd_gun_ranged, "long", [22.4, 2.6], scale=1.05),
 })
-SULTANATE_WEAPONS = ["jezzail", "siege-jezzail", "masterwork-jezzail", "musket", "alaybozan", "kilij", "halberd-gun-melee", "halberd-gun-ranged"]
+SULTANATE_WEAPONS = ["assassins-dagger", "golden-khanjar", "bow-of-alamut", "jezzail", "siege-jezzail", "masterwork-jezzail", "musket", "alaybozan", "kilij", "halberd-gun-melee", "halberd-gun-ranged"]
 A.WEAPONS[:] = list(dict.fromkeys(A.WEAPONS + SULTANATE_WEAPONS + ["mamluk-jezzail", "mamluk-great-sword"]))
 
 
@@ -161,6 +201,17 @@ def painters(o):
                 d.point((cog[0] + math.cos(a) * 3.8, cog[1] + math.sin(a) * 3.8), fill=BRZ_HI)
             line(d, g, [hp(5.2, 5.2, 4.4), hp(5.2, -5.4, 4.4)], H_HI)
             disc(d, g.s(hp(-1, 1.0, 4.8)), 1.3, H_SH)                           # a rivet, a vent
+        elif h == "sikke":                                                      # a Dervish's tall felt cap, cylindrical, with a pale band
+            FE, FE_HI, FE_SH = o.get("felt") or (c(122, 86, 52), c(168, 124, 80), c(80, 54, 34))
+            face(d, g)
+            poly(d, g, [hp(4.4, -1.0, -3.2), hp(4.4, -1.0, 3.4), hp(3.8, -4.6, 2.2), hp(3.8, -4.6, -2.2)], c(110, 96, 82))        # a short grey beard
+            poly(d, g, [hp(-3.4, 1.8, -3.6), hp(-3.4, 1.8, 3.6), hp(-3.4, 12.4, 3.0), hp(-3.4, 12.4, -3.0)], FE_SH)
+            poly(d, g, [hp(3.6, 2.4, -3.4), hp(3.6, 2.4, 3.6), hp(3.6, 12.4, 3.0), hp(3.6, 12.4, -3.0)], FE)
+            poly(d, g, [hp(-3.4, 12.4, -3.0), hp(-3.4, 12.4, 3.0), hp(3.6, 12.4, 3.0), hp(3.6, 12.4, -3.0)], FE_HI)
+            poly(d, g, [hp(-3.4, 1.8, 3.6), hp(3.6, 2.4, 3.6), hp(3.6, 12.4, 3.0), hp(-3.4, 12.4, 3.0)], FE)
+            line(d, g, [hp(3.6, 12.4, 3.0), hp(-3.4, 12.4, 3.0)], FE_HI)
+            seg(d, g, hp(-3.6, 3.4, 3.7), hp(3.8, 3.8, 3.7), 2.2, CL)
+            line(d, g, [hp(-3.6, 4.4, 3.7), hp(3.8, 4.8, 3.7)], CL_HI)
         elif h == "wrap":                                                       # a dust-coloured head wrap, a veil across the nose, brass goggles pushed up
             poly(d, g, [hp(-5, 0.6, 4.4), hp(-8.6, -2, 3.2), hp(-8, -7, 1.8), hp(-4.4, -5.6, 3.6), hp(-3.8, -1.4, 4.6)], CL_SH)
             face(d, g)
@@ -214,9 +265,36 @@ LOOKS = {
     "sultanate-sapper": dict(name="Sultanate Sapper", base=25, coat=tones(168, 146, 100), skirt=12, head="wrap", cloth=tones(214, 198, 160), belt=True, pack=tones(112, 90, 56),
                              tools=True, satchel=True, melee="shovel", ranged="alaybozan"),
 }
+# Part 2: the rest of the Sultanate. The Yuzbasi draws the Silahdar's sheet (same kit; SpriteRows.SAME_FIGURE).
+LOOKS.update({
+    "janissary": dict(name="Janissary", base=32, bulk=1.06, coat=tones(30, 58, 104), skirt=17, head="bork", cloth=tones(230, 226, 206), plume=GOLD_HI, belt=True,
+                      puttees=tones(214, 200, 164), melee="great-sword-axe", ranged="siege-jezzail"),
+    "janissary-faris": dict(name="Faris (Noble Guardian)", base=32, bulk=1.1, coat=tones(120, 30, 40), skirt=16, plate=tones(176, 150, 84), head="kulah", helm=tones(190, 160, 80),
+                            plume=c(236, 232, 214), sash=c(236, 232, 214), cape=tones(214, 206, 186), pauldron=tones(190, 160, 80), greaves=tones(176, 150, 84), belt=True,
+                            melee="great-sword-axe", ranged="siege-jezzail"),
+    "azeb-skirmisher": dict(name="Azeb (Skirmisher)", base=25, coat=tones(150, 138, 92), skirt=11, head="wrap", cloth=tones(170, 60, 52), belt=True, pack=tones(96, 78, 50),
+                            puttees=tones(150, 134, 98), melee="trench-club", ranged="jezzail"),
+    "azeb-flamer": dict(name="Azeb (Flamer)", base=25, coat=tones(156, 116, 66), skirt=11, head="wrap", cloth=tones(84, 74, 62), belt=True, pack=tones(140, 62, 36),
+                        puttees=tones(150, 134, 98), melee="trench-knife", ranged="flamethrower"),
+    "azeb-kavass-skirmisher": dict(name="Azeb Kavass (Skirmisher)", base=25, coat=tones(36, 92, 96), skirt=12, head="kulah", helm=tones(150, 152, 160), plume=GOLD_HI, sash=RED_HI,
+                                   belt=True, pack=tones(96, 78, 50), puttees=tones(214, 200, 164), melee="trench-club", ranged="jezzail"),
+    "azeb-kavass-flamer": dict(name="Azeb Kavass (Flamer)", base=25, coat=tones(36, 92, 96), skirt=12, head="kulah", helm=tones(150, 152, 160), plume=GOLD_HI, sash=RED_HI,
+                               belt=True, pack=tones(140, 62, 36), puttees=tones(214, 200, 164), melee="trench-knife", ranged="flamethrower"),
+    "jabirean-alchemist": dict(name="Jabirean Alchemist", base=32, coat=tones(54, 92, 80), skirt=19, head="mask", helm=tones(150, 112, 48), cape=tones(36, 68, 60), belt=True, satchel=True,
+                               beads=True, melee="trench-club", ranged="jezzail"),
+    "sultanate-assassin": dict(name="Sultanate Assassin", base=32, coat=tones(40, 38, 46), skirt=15, head="hood", hood=tones(34, 34, 42), cape=tones(34, 34, 42), ragged=True, belt=True,
+                               bow=True, melee="assassins-dagger", ranged=None),
+    "master-assassin": dict(name="Master Assassin", base=32, bulk=1.05, coat=tones(46, 34, 54), skirt=17, head="turban", cloth=tones(30, 24, 40), cape=tones(120, 30, 44), sash=GOLD,
+                            belt=True, bow=True, melee="assassins-dagger", ranged=None),
+    "dervish": dict(name="Dervish", base=32, coat=tones(236, 230, 214), skirt=25, head="sikke", felt=tones(122, 86, 52), cloth=tones(236, 230, 208), sash=RED_HI, belt=True,
+                    melee="great-sword-axe", ranged="siege-jezzail"),
+    "takwin-homunculus": dict(name="Takwin Homunculus", base=25, bulk=0.92, coat=tones(176, 140, 104), skirt=6, head="clock", helm=tones(196, 160, 100), clock=True, belt=True,
+                              extra=[("fight:pummelling-blows", "fight", {"hit": 3})], melee=None, ranged=None),
+})
 # the Sipahi sheet carries the weapons of its three loadouts (fixed kit only: Mercenaries p.12)
-MORE = {"sipahi-automaton": ["mamluk-great-sword", "mamluk-jezzail", "polearm", "pistol", "sword-axe"]}
-FIXED = {"sipahi-automaton"}
+MORE = {"sipahi-automaton": ["mamluk-great-sword", "mamluk-jezzail", "polearm", "pistol", "sword-axe"],
+        "sultanate-assassin": ["bow-of-alamut", "golden-khanjar"], "master-assassin": ["bow-of-alamut", "golden-khanjar"]}   # the Fidai variant items (VARIANT-ITEM:fidai)
+FIXED = {"sipahi-automaton", "sultanate-assassin", "master-assassin", "takwin-homunculus"}
 A.LOOKS.update(LOOKS)
 
 

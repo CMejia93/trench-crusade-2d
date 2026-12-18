@@ -71,6 +71,8 @@ object SpriteRows {
         listOf("antioch-polearm", "antioch-pistol", "sultanate", "sultanate-polearm", "sultanate-pistol").associate { "mamluk-faris-$it" to "mamluk-faris-antioch" } +
         // the three Sipahi Automaton loadouts draw one sheet that carries all their weapons (APP-63 P2)
         mapOf("sipahi-automaton-polearm" to "sipahi-automaton", "sipahi-automaton-pistol" to "sipahi-automaton") +
+        // the Yuzbasi carries the Silahdar's kit and draws its sheet (APP-63 P2)
+        mapOf("yuzbasi" to "silahdar") +
         listOf("legions", "naval").associate { "goetic-warlock-$it" to "goetic-warlock" } + listOf("legions", "naval", "grail").associate { "sin-eater-$it" to "sin-eater" }
 
     /** The model whose sheet draws entry [modelId] (`ModelView.modelId`). */
