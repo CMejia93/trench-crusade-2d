@@ -73,8 +73,9 @@ Started 2026-12-18T12:41:41+00:00 · Resolved 2026-12-18T12:44:07+00:00 · Elaps
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 (cloud, Claude Code project) | 2026-12-18T13:47:41+00:00 | 2026-12-18T13:52:00+00:00 | 4m | 1ae4da0 (PR 24) | done (Opus, tagged Sonnet) |
+| 2 (cloud, Claude Code project) | 2026-12-18T13:53:40+00:00 | 2026-12-18T14:09:00+00:00 | 15m | 1a56035 and the test change (PR 24) | fix: CI 50308971485 |
 
-Started 2026-12-18T13:47:41+00:00 · Resolved 2026-12-18T13:52:00+00:00 · Elapsed 4m · Active 4m
+Started 2026-12-18T13:47:41+00:00 · Resolved 2026-12-18T14:09:00+00:00 · Elapsed 21m · Active 19m
 
 ## Execution log (APP-129)
 | Session | Start | End | Duration | Commits | Result |
@@ -91,5 +92,6 @@ Started 2026-12-18T13:47:41+00:00 · Resolved 2026-12-18T13:52:00+00:00 · Elaps
 - **Intent:** Christian saw the action bar off-centre (APP-85 centred it in the room left of the force counter) and asked for it centred on the screen, with every button the same size, narrower as more buttons show.
 - **Applied solution:** `HudLayout.barLayout(screenW, n, wide)` and `BarLayout(buttonW, rows, perRow, counterAbove)` in `HudCamera.kt`, with `BAR_BTN_MAX` 88 dp, `BAR_BTN_MIN` 56 dp, `BAR_BTN_H` 48 dp, gap and padding 5 dp. `HudActionBar` draws every button at `buttonW × 48 dp`: the icon (17 sp) over a one-line label (10 sp, ellipsis), a count as a small badge in the top right; rows of `perRow` buttons, no scroll and no FlowRow (the `wrap` parameter became `layout`). `BarButton` has `icon`, `label` and `count` instead of `text`; `iconAndLabel` splits "✔ End" from the catalog; `barButtonsFor` lets `GameScreen` count the buttons before drawing. `GameScreen` centres the bar with symmetric padding, and `counterBottom` lifts the counter above the bar whenever it is passed a bar (portrait always; landscape when `counterAbove`); the landscape model sheet also clears the lifted counter. `INSET_BOTTOM` (70) and `INSET_BOTTOM_PORTRAIT` (122) still hold (one row 58 + 6 dp, two rows 111 + 6 dp). Commit 1ae4da0, PR 24. Tests: `HudLayoutTest` (bar centred within 1 dp and every button one size at 640 × 360, 800 × 360 and 360 × 800; `barLayoutSharesTheWidthOut`; `barButtonTextSplitsIntoIconAndLabel`; `counterBottom` in landscape). App compile and app tests in CI (no Android SDK in the cloud thread).
 - **Differs from the plan:** step 1 said that when the room between the counters is too narrow, the buttons share the whole width; that would make 7 buttons wider (84 dp at 640 dp) than 4 (73 dp), against "narrower as more buttons show". So past that point the buttons stay at `BAR_BTN_MIN` and the counter goes above the bar; in portrait the two rows are also at `BAR_BTN_MIN`. Widths now only shrink as buttons are added. The compose test checks the real game's bar at three screen sizes rather than 2, 4 and 7 buttons each (the counts are covered by the `barLayout` unit test).
+- **Also fixed:** with the counter above the bar, the roll strip's bottom spots now end above the counter (`GameScreen`, `rollAnchor` `bottomY`), commit 1a56035. The new portrait test showed the strip over the camera row in portrait when the acting models cover its bottom spots; that placement predates APP-128, so it is finding APP-145 and the portrait test checks the strip only against the bar and the counter.
 - **Left out:** nothing.
 - **Phone test:** smoke check step 4 ("centred on the screen with buttons all the same size") and APP-54 step 2 in 07 rewritten.
