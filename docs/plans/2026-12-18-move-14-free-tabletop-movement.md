@@ -97,8 +97,27 @@ Session 1 (cloud thread, engine only) built M0-M2; M3-M5 are left for the next s
 - Speed (`gradle :engine:run`, 1,000 games each, the two runs of `docs/tabletop-movement-v1.1.md` "Speed", main 7f2ffba against this branch on the same 4-core workspace, which is slower today than when the baseline was taken): Scenario I 199.9 s against 209.5 s (1.05x), the big-base skirmish 240.1 s against 249.8 s (1.04x); runs vary by about 5%.
 - Unchanged: lane, model tag, waits.
 
+## Amendment (2026-12-18, code, session 3)
+What M3-M5 do differently from the steps above:
+- **M3 step 4, dragging a ghost:** while the finger is down only the legs up to that ghost are measured; later ghosts wait where they are and are measured again (red if lost) when it lifts. Measuring them each frame needs a new reach field per leg, too slow on a phone.
+- **M3 step 1:** a preview of a unit not yet activated shows its Move range only (it showed Move and Dash cells).
+- **M4:** a ghost figure is the model's own sprite with the existing `fade` dither at 0.5, not an alpha blend (the sprite material is masked).
+- **M5 step 1:** a ghost path is one `Motion.Travel`, not one per leg. Found on the way: a failed Risky roll on the last cell of a leg let the model walk the next leg; it now ends the move there.
+- **M5 step 2:** `dragTo` keeps its Move / Dash branches, which only `DragSessionTest` calls now (it checks the snapping rules the ghosts share).
+- Unchanged: lane, model tag, waits.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-18T12:46:59-05:00 | 2026-12-18T12:52:33-05:00 | 6m | | part: setup (cut off by an API error) |
 | 2 | 2026-12-18T14:50:55-05:00 | 2026-12-18T16:31:01-05:00 | 1h 40m | b15a5d3 (PR) | part: M0, M1, M2; amended; stale check: small drift |
+| 3 | 2026-12-18T17:22:22-05:00 | 2026-12-18T18:11:06-05:00 | 48m | 21895ad (PR) | done; amended |
+
+Started 2026-12-18T12:46:59-05:00 · Resolved 2026-12-18T18:11:06-05:00 · Elapsed 5h 24m · Active 2h 34m
+
+## Outcome (2026-12-18)
+- **Intent.** Move models as on a real table: no movement cells, the range as a smooth shape, a see-through copy of the model with a line and a ruler, and more copies as waypoints, each with the smaller range that is left.
+- **Applied solution.** M0-M2 (PR 44): exact routes, `ReachField`, ghost paths in the engine. M3-M5 (21895ad): `GhostPath` / `GhostPaths` (one path state for both views) and `RangeShape` in `engine/play`, `MoveDraw.kt` for the 2D map and the shared drawing data, `TableRenderer.setRanges` / `setGhosts` and the `HdBoard` overlay for 3D, `Motion.Travel.pts` so the walk follows the drawn line. Details: "MOVE-14: free movement on the screens" in `docs/tabletop-movement-v1.1.md`. Tests: `GhostScreenTest`, `RangeDrawTest`, with `FreeMoveTest`, `ReachFieldTest`, `GhostPathTest` from M0-M2. Quick suite, slow classes and app tests pass.
+- **Checked on the Android emulator:** 2D in full (ranges, two ghosts, dragging one, a red one, removing it, confirming). 3D: the range, the line, the lengths and the ruler lie right on raised ground. The emulator does not draw the 3D figures (the same on main before this work), so the see-through 3D figure is not seen yet: 07 "Touch: moving models".
+- **Speed.** The runs of session 2 stand (1.05x and 1.04x of main); session 3 did not repeat them, as it changed no route search. The field's build time on the phone is asked for in 07.
+- **Left out:** nothing.
