@@ -1,0 +1,116 @@
+# APP-110 to APP-115: menus and lobby screens, UI/UX pass (plan)
+
+Written against commit 5bb2c2b (2026-12-18, Claude Code project, planning conversation). No code changed.
+
+Christian asked (2026-12-18) for UI/UX improvements to the app's menus and the lobby (match setup) screens. The Match screen review (APP-80 to APP-102) covers the in-match screen and is not touched here. The warband editor itself (`WarbandEditor`, kit and roster panes) is out of scope; only the Builder's home list is in.
+
+**Items, lanes, models, sizes** (Active-time estimates, compared with APP-72's 18 m, APP-86 / APP-91's ~30 m and APP-103's 1-1.5 h):
+| ID | Lane / model | Size | What |
+|---|---|---|---|
+| APP-110 | [CODE] [Sonnet] | 45 m-1 h | One screen frame (top bar with ← and title) on every menu screen, and a crossfade between screens |
+| APP-111 | [CODE] [Sonnet] | 1.5-2 h | Main menu: fits one landscape phone screen, Quick match as the main tile, a Rematch card |
+| APP-112 | [CODE] [Sonnet] | 1-1.5 h | Options: groups that fold, the long "In match" list split, a Developer group |
+| APP-113 | [THREAD] [Sonnet] | 2.5-3.5 h, two sessions | Match setup: remembered across restarts, scenario brief, AI style notes, random opponent, tidier portrait |
+| APP-114 | [CODE] [Sonnet] | 1.5-2 h | Quick match: opens on a rolled briefing, lineups shown, "keep my warband", Customise |
+| APP-115 | [CODE] [Sonnet] | 1.5-2 h | Builder home: tap to open, labelled actions, grouped by faction, format pill, wide grid, full-screen template picker |
+
+All are well-specified Compose work with clear steps, so [Sonnet] (01, "IDs and tags"); APP-113 is [THREAD] only because it is two sessions. Order: APP-110 first (the others use its frame), then APP-111, APP-112, APP-113, APP-114, APP-115.
+
+## Decisions taken (planner, 2026-12-18; Christian may overrule)
+1. **No official art.** The menu's header uses our own pixel figures (APP-36 / APP-63 sheets) and, once APP-103 is done, our own faction emblems; never the publisher's logos or book art (the repo is public; same reasoning as APP-103).
+2. **Map analysis is a developer tool.** The validator's overlay and report (`AnalysisSwitch`, `AnalysisReport`) leave the match setup and move behind Options > Developer > "Map analysis in the match setup" (off by default). Players do not need cover cells and route families to pick a table.
+3. **Quick match opens already rolled** when the remembered format has at least two warbands: one tap from the menu to the briefing, ↻ Reroll as today. The format chips stay above the briefing.
+4. **The match setup is remembered across restarts** (scenario, table, format, AI style, deployment, edge, both warbands). A remembered warband that was since deleted or no longer fits is simply not selected.
+5. **Random opponent:** "🎲 Random" in the opponent's picker draws a legal warband for the format at Start (from the chosen faction if one is picked, else from any faction), so the player does not know the list in advance; the match shows it as usual once it starts. Your own side has no Random (Quick match covers that).
+6. **The landscape main menu fits a phone screen without scrolling** (the app defaults to landscape; today the eight full-width buttons need about 600 dp of height on a 360 dp screen).
+
+## Today (5bb2c2b)
+- **Navigation** (`MainActivity.kt` ~93-140): one `screen` string switched in a `when`; no transition. Back: `TextButton("< Menu")` on Simulator, Calculator, Options, Guide, Quick match; `IconBtn("←")` on the Builder home; **no back control at all on the match setup** (`SetupScreen`, `Setup.kt` ~104-180), only the system Back, which is hidden in immersive mode.
+- **Main menu** (`MenuScreen`, `MainActivity.kt` ~185-201): a scrolling column: title, update banner, "Rules v1.1", Play group (Quick match, Match setup, Warband builder) and Simulators group (Warband vs warband, Odds calculator) side by side only above 640 dp, then Quickstart rules, Library, Options as full-width buttons. Nothing about the last match or the saved warbands.
+- **Match setup** (`Setup.kt`): `SetupState` keeps choices in `Holder` for the process only; `Settings.applyDefaultsToSetup` puts back only style and ducats. Portrait (`SetupPortrait`) is one long scroll: scenario chips, two rows of table chips, preview, table notes, analysis switch and report, ducats, AI style, two switches ("Deploy myself", right edge), your picker (faction chips, template filter chips, cards), the AI's picker. Landscape (`SetupLandscape`): three panes and the `ReadyBar`. Scenarios have only a name: nothing says what each plays like (`Scenario` has turns, morale, objectives, VP per objective, deeds, VP per ducats taken, but no text). AI styles are names only.
+- **Quick match** (`QuickMatchUi.kt`): back, about text, format chips, "Roll the match", then the `Briefing` (scenario, table, both warband names and factions, the edge). Single scrolling column even on a wide screen (only the briefing goes side by side). Engine: `QuickMatch.roll(data, pool, format, rng)` (`play/QuickMatch.kt` ~43).
+- **Builder home** (`BuilderScreen`, `Builder.kt` ~430-595): full `WarbandCard`s in one column (also in landscape), five bare icon buttons per card (✎ ⧉ ⇧ TC 🗑), "⇩" for import, sorted by name only (`RosterStore.all`), no faction grouping; "Start from a template" is an `AlertDialog` holding faction chips, filter chips and cards (cramped in landscape).
+- **Options** (`Options.kt` ~61-193): one scroll; "In match" alone holds 19 rows mixing prompts, camera, animation, debug (Show timings) and the tactical HUD switch (removed by APP-28 H7).
+- Shared pieces: `TacticalButton`, `Modifier.panel` (`Theme.kt` ~90, ~125), `Chip`, `LobbyChip`, `ChipRow`, `Label`, `lobbyIsWide` (`Setup.kt` ~44). Text goes through `Tr.t` with keys in `engine/src/main/resources/i18n/en.json` and `es.json`; `NoHardcodedUiTextTest` and `LanguageTest` catch missing or hard-coded text. Spanish wording follows `docs/i18n-glossary-es.md` (APP-64, in progress; ordered, not locked: the catalog tests catch a clash).
+
+## APP-110: one screen frame and transitions
+1. `ScreenFrame.kt` (new): `ScreenTopBar(title, onBack, actions: RowScope.() -> Unit = {})`: ← (48 dp target, `contentDescription` "Back"), the title in the menu's serif style, optional actions at the right; `systemBarsPadding` and `displayCutoutPadding` once here.
+2. Use it on Match setup (both layouts: the landscape match pane's title row, the portrait header), Quick match, Warband vs warband, Odds calculator, Options, Quickstart rules, Library, Builder home (its ⇩ becomes an action, see APP-115). `SetupScreen` gains an `onBack` (to the menu, saving `SetupState` first as `builder` does).
+3. In `MainActivity`, wrap the `when` in `AnimatedContent(screen)` with a 150 ms crossfade (`fadeIn togetherWith fadeOut`); "play" and "reader" excluded (no fade into a match or a PDF: they are heavy).
+4. Back on any menu screen goes to where ← goes (one `BackHandler` per screen through the frame).
+Tests: app compile and app tests (`NoHardcodedUiTextTest`). 07: none (smoke steps already open these screens).
+
+## APP-111: main menu (⛓ waits for APP-110: built on its frame)
+1. **Layout.** `lobbyIsWide` → two columns filling the screen without scrolling: left (about 38%) a header panel: "Trench Crusade 2D Alpha", "Rules v1.1", the version, the update banner, and a strip of three or four of our own figure sprites (idle row, `SheetSprites`) drawn small with `FilterQuality.None`; right a grid of tiles. Narrow (portrait): header on top, tiles in two columns, scrolling allowed.
+2. **Tiles** (`MenuTile(icon, title, note, primary)`): Quick match (primary, larger, gold), Match setup, Warband builder (note: "N saved warbands", from `RosterStore.all(ctx).size`), Warband vs warband, Odds calculator, then a row of small tiles: Quickstart rules, Library, Options. Each tile at least 64 dp tall in landscape, 48 dp touch targets throughout. Icons are text glyphs already in use (⚔, ☰, 🎲, 📖 …), no new art.
+3. **Rematch card.** When a match setup is remembered (APP-113 step 1; until then the in-process `Holder.setup*`), a card above the tiles: "Rematch: <scenario> · <format> · <your warband> vs <theirs>" with ▶ (starts it at once through `SetupState(...).session()` when both warbands still exist and are legal; otherwise opens the match setup). Hidden when nothing is remembered.
+4. Room for one more tile: the hosted network plan (`docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-108 there) adds "Play online" to the menu; it goes in the Play tiles beside Match setup (ordered, not locked).
+5. Measure on the emulator at 800 × 360 dp and 640 × 360 dp landscape: nothing scrolls. If it does at 640, shrink the header's figures first.
+Tests: app compile and app tests; an app unit test that the tile list and the rematch summary come from a pure helper (`MenuModel.of(saved, setup)`: tiles in order, rematch shown or not, the warband count). 07: add phone check **APP-111** (small-screen layout, a phone-only kind): the menu, match setup and quick match fit in landscape and portrait on Christian's phone with nothing cut off; smoke step 2 starts "Main menu > Quick match tile".
+
+## APP-112: Options in groups (⛓ waits for APP-110: built on its frame)
+1. Folding groups (a header row with ▸ / ▾, remembered open state per process): Language; Prompts during a match (bless, blood, evade, frenzy, charge wrap, Mortal Suffering, confirm leave); Camera and view (follow the shot, see-through, camera follow, cover, effect icons, marker pips, tactical HUD while it exists); Pace and animation (speed, dice animation, end pause); Display (keep awake, immersive, landscape); Defaults (AI style, format, simulator games); Saved data; Developer (Show timings; "Map analysis in the match setup", new, off, `Settings.mapAnalysis`); About. Language and the first group open by default.
+2. Every row keeps its key, setting and note; only where it sits changes. Reset still resets every row (add `mapAnalysis`).
+3. APP-28 H7 removes the tactical HUD switch; whichever of the two runs second drops or moves that one line (ordered, not locked).
+Tests: app compile and app tests; extend the test that `resetAll` resets every setting, if one exists, else a small `SettingsResetTest` on the keys. 07: none.
+
+## APP-113: match setup (⛓ waits for APP-112: the map analysis moves to its Developer group)
+Session 1:
+1. **Remembered across restarts.** `Settings` stores the setup (`setupScenario` id, `setupMapId`, `setupDucats`, `setupStyle`, `setupManual`, `setupSecond`, `setupMine`, `setupTheirs`) when `SetupState.save()` runs and at Start; `applyDefaultsToSetup` loads them (the Options defaults still win for style and format only when nothing is stored). Unknown ids fall back as `SetupState` already does.
+2. **Scenario brief.** Engine `sim/ScenarioBrief.kt`: `lines(s: Scenario): List<String>` built from the scenario's fields through `Tr` (turns; morale on or off; N objectives and VP each per Turn; the deeds and their VP; VP for enemy ducats taken Out of Action; the old tiebreak for the prototype skirmish). No book quotes, only what the engine plays. Shown under the scenario chips in both layouts, at most three lines, the rest behind "More".
+3. **AI style notes.** One line under the style chips from `ui.style.<name>.note` (Balanced, Aggressive, Defensive: what `Personality` changes in `Ai.kt`; read its weights to word them truthfully).
+4. **Map analysis** (`AnalysisSwitch`, `AnalysisReport`, the overlay in `MapPreview`) shown only when Options > Developer > Map analysis is on (decision 2).
+Session 2:
+5. **Random opponent.** A "🎲 Random" card first in the opponent's picker (`WarbandPicker` gets `allowRandom`); `SetupState.theirName = RANDOM` (a sentinel) counts as ready when at least one legal warband fits the format (and the faction, if picked); `session()` draws it with `Random(System.nanoTime())` from `QuickMatch.eligible` (the same pool rule as Quick match). The ready bar reads "AI: 🎲 random <faction or any>".
+6. **Deployment and edge as chips** instead of two bare switches: "Deployment: By hand / Automatic" and "Your edge: Left / Right / Random" (Random rolls at Start; `second` becomes a three-way value stored as before plus the new choice).
+7. **Portrait tidied:** four folding sections, Match (scenario, brief, format, AI style, deployment, edge), Table (chips, preview, notes), Your warband, Opponent; each header shows the current pick in one line ("Scenario I · 700 · Balanced"), only one open at a time, the first incomplete one open on arrival. The ready bar stays.
+8. **Swap sides** (⇄ in the warbands pane / between the two portrait sections): swaps `mineName` and `theirName` (not when the opponent is Random).
+Tests: engine `ScenarioBriefTest` (each of the four `SCENARIOS` gives its lines in English and Spanish, no missing key); an app unit test for the remembered setup round trip and the Random readiness rule (pure helpers on `SetupState`'s data, no Compose). Quick suite only for the engine part (`quicktest.py`). 07: phone check APP-111 covers the fit; smoke check: none.
+
+## APP-114: Quick match (⛓ waits for APP-113: Customise writes the remembered setup)
+1. **Opens rolled** (decision 3): `match` starts as `roll()` when the remembered format has ≥2 eligible warbands, not only when `again`.
+2. **Wide layout:** two panes without scrolling: left the format chips, "Keep my warband" and the about text; right the briefing (map preview sized by height, text beside or under it).
+3. **Briefing shows more:** each warband's lineup (`lineupOf`, two lines max) and the AI style; the edge line as today.
+4. **Keep my warband.** A switch; on, ↻ Reroll keeps your warband and rolls the rest. Engine: `QuickMatch.roll(..., keepMine: Roster? = null)` (the opponent still drawn from the eligible pool with today's rule: a different list, from another faction when there is one).
+5. **Customise.** A third button in the briefing writes the roll into the match setup (`Holder.setup*` and the remembered setup: scenario, map, format, both warbands, edge) and opens Match setup.
+Tests: `QuickMatchTest` gains `keepMine` cases (the kept roster is yours on every roll; the opponent is eligible and not the same list); app compile and app tests. 07: smoke step 2 rewritten: "Quick match tile: a briefing is already rolled (scenario, table, both warbands with their lineups, your edge); ↻ Reroll changes it; Keep my warband keeps yours; ▶ Start."
+
+## APP-115: Builder home (⛓ waits for APP-110: built on its frame)
+1. **Tap a card to open it** (today only ✎ does); a long-press or the ⋮ button opens a menu with labelled actions: Edit, Duplicate, Share, Export to Trench Companion, Delete (red, still confirmed). The five bare icons go.
+2. **Top bar actions** (frame from APP-110): "Import" as a labelled button instead of ⇩; New warband and From a template stay as the two buttons under it.
+3. **Grouped by faction** with a header per faction (emblem from APP-103 when present, else `factionIcon`), and a sort chip row: Faction (default), Name, Cost. No "recent" sort: `RosterStore` keeps no save time, and adding one changes the stored format for little gain.
+4. **Format pill** on each card: `Format.of(r)` ("700", "800 · 6 ☼", "900 flex", or "no format" in amber), so the player sees where the lobby will list it.
+5. **Wide screens:** a two-column grid of compact cards (`WarbandCard(compact = true)`, the selected or tapped one opens the editor, so no expanded state is needed).
+6. **Template picker full screen** (`Dialog(usePlatformDefaultWidth = false)` with the frame's top bar) instead of the `AlertDialog`: faction chips, filter chips, then a grid of compact cards; on a wide screen the filters on the left, cards on the right.
+Tests: app compile and app tests; an app unit test on the grouping and sorting helper (pure). 07: smoke step 19 becomes "Main menu > Warband builder: warbands are grouped by faction with their format; tap one to open it, tick an item in a model's kit (it feels instant, its price updates); ⋮ shows Duplicate, Share, Export, Delete; From a template opens full screen and lists templates for the chosen size."
+
+## Not in this plan
+- The warband editor (`WarbandEditor`): its top bar and panes would be a separate review.
+- The Library and the PDF reader beyond the frame (APP-55b, APP-66 own them).
+- In-match screens (the Match screen review).
+
+## Execution log
+
+### APP-110
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+### APP-111
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+### APP-112
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+### APP-113
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+### APP-114
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+### APP-115
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
