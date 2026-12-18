@@ -24,10 +24,11 @@ import tc.engine.play.Prompt
 
 /**
  * APP-28 H4: which prompts open in the prompt sheet: every choice the game stops for that is neither your Activation's list (the action bar) nor
- * picking a unit (the roster rail and the Activate button). Game Over keeps the drawer: its summary is long and nothing is left to do on the map.
+ * picking a unit (the roster rail and the Activate button). Game Over keeps the drawer: its summary is long and nothing is left to do on the map; so does a game
+ * stopped by an error (APP-121).
  */
 internal fun Prompt.inSheet(): Boolean = when (this) {
-    Prompt.Starting, Prompt.Watching, is Prompt.PickAction, is Prompt.PickModel, is Prompt.GameOver -> false
+    Prompt.Starting, Prompt.Watching, is Prompt.PickAction, is Prompt.PickModel, is Prompt.GameOver, is Prompt.Failed -> false
     else -> true
 }
 

@@ -102,6 +102,9 @@ Christian asked on 2026-12-18 (after phone checks APP-111 to APP-113) that the p
 ### APP-123
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Opus) | 2026-12-18T12:18:28+00:00 | 2026-12-18T12:43:00+00:00 | 25m | PR 17 (628745a) | done; stale check: small drift (APP-122's own changes only); step 1 measured on the JVM only (no device or emulator in the cloud): `Rosters.validate` takes about 0.5 ms a list warm, so a 48-template faction cost about 25 ms (several times that on a phone) on every recomposition before the cache; app compile and app tests ran in CI only (run 50296079931, green on the first run) |
+
+Started 2026-12-18T12:18:28+00:00 · Resolved 2026-12-18T12:43:00+00:00 (APP-123) · Elapsed 25m · Active 25m
 
 ### APP-124
 | Session | Start | End | Duration | Commits | Result |
@@ -123,3 +126,14 @@ Started 2026-12-18T12:00:22+00:00 · Resolved 2026-12-18T12:40:00+00:00 (APP-122
 **Left out.** A title made of one very long word could break mid-word in a narrow tile without `FitText` noticing (it only shrinks on visual overflow); no tile title is that long today.
 
 **Phone test.** 07 APP-122.
+
+## Outcome (2026-12-18) APP-123
+**Intent.** Christian's phone check APP-111 showed the match setup scrolling in both orientations, with sideways chip rows, a small map, Start only reachable by scrolling, and slow folds. Skirmish now fits the screen with no scrolling, every choice a drop-down.
+
+**Applied solution.** `Fit.kt`: `Choice` and `ChoiceBox` (a 48 dp field, small label, value as `FitText` on up to two lines, ▾, a `DropdownMenu` whose options can carry a note, a group heading, or be disabled with a reason; the caller can open it). `Setup.kt`: landscape = match pane (Scenario with ⓘ brief, the brief's first line, Format | AI style, Deployment | Edge, Table), the map filling the middle pane (ⓘ, or ⚠ when the scenario has advice, on its corner opens About this table), and both sides at once (You header with ✎ Builder, AI header with ⇄ Swap, Faction | Warband, a two-line summary whose tap shows the whole warband); ▶ Start and the missing-item note in the top bar. Portrait = Scenario | ⓘ | Table, Format | AI style, Deployment | Edge, the map with weight 1, You and AI rows (Faction labelled You / AI, Warband labelled with its cost and size, ✎ or ⇄ at the end), and a bottom bar with the note or "<yours> vs <theirs>" and ▶ Start. The missing-item note opens that side's Warband drop-down (its Faction drop-down while none is chosen). `SetupState`: `problemOf` / `legalFor` cache legality per warband and format, `summaryOf` caches the cost line, `listsOf` and `warbandChoices` build the Warband drop-down (your lists first, then templates Elite before Horde with their sublist, illegal ones greyed with "✖ <reason>", the AI's starting with the two random draws), `pickFaction`, and `swap` carries the shown factions. Removed: the folds (`FoldingSection`, `SetupSection`, `firstOpenSection`), the chip rows, `ReadyBar`, `TableDropdown`, `RandomCard`, the You / AI tabs. Below `fitsWithoutScroll` the page scrolls at the minimum size as the fallback. Catalog: `ui.setup.brief`, `.faction`, `.format`, `.group.own`, `.random.pool`, `.versus`, `.warband` added; ten keys no longer shown removed. Tests: `SetupFitTest` (four sizes: no scroll action, every node inside the screen, Start and the fields shown, the map at least 40% of the height under the top bar), `ChoiceBoxTest`, `SetupStateTest` (cache, drop-down contents, faction picks and swap, lineup). Commit 628745a, PR 17.
+
+**Differences from the plan.** Decision 2: Deployment and Edge are drop-downs too, as their chips do not fit a half-width column at 360 dp. Portrait puts Scenario and Table on one row (with Format | AI style and Deployment | Edge) so the map keeps over 40% of the height at 360 × 640 dp; the brief is behind ⓘ and the table's notes behind the ⓘ on the map in both layouts (no name line under the map, the Table field names it). Portrait shows the cost and size as the Warband field's label instead of a separate line, so a tap on the summary (the whole warband) is landscape only. `WarbandPicker` stays for Warband vs warband (APP-125 replaces it there), without its random cards. The legality cache is not cleared on a pool change because the pool is fixed for the life of the screen's state. Step 1's measurement was on the JVM, not the phone.
+
+**Left out.** Nothing from the plan; the open speed of the drop-downs on the phone is checked by 07 APP-122 step 6.
+
+**Phone test.** 07 APP-122 (steps 4 to 6 added).
