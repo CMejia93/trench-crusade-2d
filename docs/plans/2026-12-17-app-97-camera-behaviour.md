@@ -33,6 +33,9 @@ Commits: one per ID.
 ## Amendment (2026-12-17, APP-99)
 Christian confirmed the reading (2026-12-17): "long range" for following the shot is a target more than 12" away.
 
+## Amendment (2026-12-18, APP-126)
+Written against commit d489573 by the planner. APP-126 to APP-128 (backlog, placed above this item) remove the gold chevrons and the ▶ confirm marker over the model: a model that can activate has its base filled, and ▶ Activate moves into the action bar while a model is previewed. For APP-101, step 2's "confirm marker of APP-82" now reads "the pick bar's ▶ Activate of APP-128"; the glide is unchanged. Nothing else in this plan changes.
+
 ## Execution log (APP-97)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
