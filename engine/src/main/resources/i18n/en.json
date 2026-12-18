@@ -1792,6 +1792,7 @@
  "ui.map.note.spellFirst": "Pick the spell in the panel first",
  "ui.map.note.stray": "Tap one of the highlighted models, or pick from the list",
  "ui.map.note.wrap": "Tap a highlighted cell, or choose Stay here",
+ "ui.map.pickTarget": "Tap a target",
  "ui.map.rough": "{n} difficult",
  "ui.map.vp": "VP",
  "ui.map.yourChoice": "Your choice ▴",
