@@ -14,7 +14,7 @@ import tc.engine.sim.Personality
 import tc.engine.sim.Scenario
 import kotlin.random.Random
 
-/** APP-113 (docs/plans/2026-12-18-app-110-menus-and-lobby.md): the remembered match setup, the random opponent, the edge, swap, the portrait's first open section. */
+/** APP-113 (docs/plans/2026-12-18-app-110-menus-and-lobby.md): the remembered match setup, the random opponent, the edge, swap; APP-123: cached legality, the Faction and Warband drop-downs, the lineup. */
 class SetupStateTest {
     private val data = Holder.data
     private val pool = Templates.rosters(data).filter { it.budget == 700 }
@@ -76,9 +76,75 @@ class SetupStateTest {
         st.swap(); assertEquals("B", st.mineName); assertEquals(RANDOM, st.theirName)
     }
 
-    @Test fun thePortraitOpensTheFirstSectionStillToChoose() {
-        assertEquals(SetupSection.MINE, firstOpenSection(0))
-        assertEquals(SetupSection.THEIRS, firstOpenSection(1))
-        assertEquals(SetupSection.MATCH, firstOpenSection(null))
+    /** APP-123 step 1: legality is worked out once per warband and format, not on every recomposition. */
+    @Test fun legalityIsCachedPerFormat() {
+        val st = SetupState(data, pool)
+        val n0 = st.validations
+        assertTrue(st.legalFor(mine.name)); assertTrue(st.legalFor(mine.name))
+        assertEquals(n0 + 1, st.validations)
+        // another format: checked again, and a 700 list does not fit 800
+        st.ducats = 800
+        assertFalse(st.legalFor(mine.name)); assertEquals(n0 + 2, st.validations)
+        // back to 700: the first answer is reused
+        st.ducats = 700
+        assertTrue(st.legalFor(mine.name)); assertEquals(n0 + 2, st.validations)
+        assertFalse(st.legalFor("not in the pool"))
+    }
+
+    /** APP-123 steps 3 and 7: the Warband drop-down: your own lists first, then the templates Elite before Horde; illegal ones greyed with the reason; the AI's starts with the random draws. */
+    @Test fun theWarbandDropDownListsOwnListsFirstAndTheRandomDraws() = Tr.with(Lang.EN) {
+        val faction = factionOf(data, mine)!!
+        val own = mine.copy(name = "My list")
+        val tooBig = mine.copy(name = "Too big", models = mine.models.mapValues { it.value * 4 })
+        val st = SetupState(data, pool + own + tooBig)
+        st.pickFaction(0, faction)
+        val mineChoices = st.warbandChoices(0)
+        assertEquals(listOf("My list", "Too big"), mineChoices.take(2).map { it.text })
+        assertEquals("Your warbands", mineChoices.first().group)
+        val groups = mineChoices.drop(2).map { it.group }
+        assertEquals(groups.sortedBy { if (it == "Elite") 0 else 1 }, groups)
+        val big = mineChoices[1]
+        assertFalse(big.enabled); assertTrue(big.reason!!.startsWith("✖"))
+        assertTrue(mineChoices.first().enabled)
+        mineChoices.first().value()
+        assertEquals("My list", st.mineName); assertTrue(st.warbandChoices(0).first().selected)
+        // the AI's side: random of any faction, random of the faction shown, then the lists
+        st.pickFaction(1, faction)
+        val theirs = st.warbandChoices(1)
+        assertEquals(listOf("🎲 Random, any faction", "🎲 Random ${factionName(faction)}"), theirs.take(2).map { it.text })
+        theirs[1].value()
+        assertTrue(st.random); assertEquals(faction, st.theirFaction)
+        theirs[0].value()
+        assertTrue(st.random); assertEquals(null, st.theirFaction)
+        // only lists that fit the format
+        st.ducats = 800
+        assertTrue(st.listsOf(faction).none { it.budget == 700 })
+    }
+
+    /** APP-123: a Faction pick clears your warband when it is of another faction; a random opponent of one faction follows the faction. */
+    @Test fun aFactionPickClearsAListOfAnotherFaction() {
+        val other = pool.first { factionOf(data, it) != factionOf(data, mine) }
+        val st = SetupState(data, pool)
+        st.mineName = mine.name; st.pickFaction(0, factionOf(data, mine)!!)
+        assertEquals(mine.name, st.mineName)
+        st.pickFaction(0, factionOf(data, other)!!)
+        assertNull(st.mineName); assertEquals(factionOf(data, other), st.mineFaction)
+        st.theirName = RANDOM; st.theirFaction = "Court"
+        st.pickFaction(1, factionOf(data, other)!!)
+        assertEquals(factionOf(data, other), st.theirFaction)
+        // swap carries the factions shown with the lists
+        st.mineName = mine.name; st.mineFaction = factionOf(data, mine); st.theirName = other.name; st.theirShownFaction = factionOf(data, other)
+        st.swap()
+        assertEquals(other.name, st.mineName); assertEquals(factionOf(data, other), st.mineFaction); assertEquals(factionOf(data, mine), st.theirShownFaction)
+    }
+
+    /** APP-123 step 5: the lineup drops whole names and counts the rest, never cutting a name. */
+    @Test fun theLineupDropsWholeNames() {
+        val names = listOf("1× Praetor", "2× Hell Knight", "3× Witch")
+        assertEquals("1× Praetor, 2× Hell Knight, 3× Witch", lineupShort(names) { true })
+        assertEquals("1× Praetor, 2× Hell Knight +1", lineupShort(names) { it.length <= 30 })
+        assertEquals("1× Praetor +2", lineupShort(names) { it.length <= 14 })
+        assertEquals("1× Praetor +2", lineupShort(names) { false })
+        assertEquals("", lineupShort(emptyList()) { true })
     }
 }

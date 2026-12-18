@@ -207,6 +207,16 @@ fun OptionsScreen(onBack: () -> Unit) {
             Text("Trench Crusade 2D Alpha", color = P.bone, fontWeight = FontWeight.Bold)
             Text(Tr.t("ui.options.about.text"), color = P.ash, fontSize = 12.sp)
             Text(Tr.t("ui.options.version", "v" to appVersion(ctx)), color = P.ash, fontSize = 12.sp)
+            // APP-121: the last crash or stopped game, to copy into a report
+            var crash by remember { mutableStateOf(CrashLog.read(ctx)) }
+            crash?.let { text ->
+                Text(Tr.t("ui.options.crash"), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(text.lineSequence().take(4).joinToString("\n"), color = P.ash, fontSize = 11.sp, maxLines = 4)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TacticalButton(Tr.t("ui.options.crash.copy"), { CrashLog.copy(ctx, text) }, Modifier.weight(1f), filled = false)
+                    TacticalButton(Tr.t("ui.options.crash.clear"), { CrashLog.clear(ctx); crash = null }, Modifier.weight(1f), color = P.crimson, filled = false)
+                }
+            }
         }
         Spacer(Modifier.height(12.dp))
     }

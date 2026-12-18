@@ -14,6 +14,7 @@ TemplateSynergyBTest 1
 HumanMoveStressTest 1
 SkirmisherPromptTest 1
 MapPickerTest 1
+DeployRestEveryWarbandTest 1
 TerrainTest 2
 MovementCostOracleTest 2
 BareTest 2
