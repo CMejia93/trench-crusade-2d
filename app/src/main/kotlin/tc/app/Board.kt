@@ -84,6 +84,13 @@ private fun DrawScope.poly(color: Color, x: Float, y: Float, s: Float, vararg pt
     drawPath(path, color, style = style)
 }
 
+/** The amber ⬇ prone badge of a Down model, [k] the arrow's half width: shared by the 2D board and the 3D overlay (APP-144). */
+internal fun DrawScope.proneBadge(center: Offset, k: Float) {
+    drawCircle(Color(0xFF1A1109), k * 1.25f, center)
+    val path = Path().apply { moveTo(center.x - k, center.y - k * 0.5f); lineTo(center.x + k, center.y - k * 0.5f); lineTo(center.x, center.y + k * 0.8f); close() }
+    drawPath(path, P.amber, style = Fill)
+}
+
 /** A cover marker over a model (APP-23): 🛡 on gold = in cover from the threat, 👁 on red = it sees the model in the open. */
 internal fun DrawScope.coverBadge(inCover: Boolean, at: Offset, size: Float) {
     val ring = if (inCover) P.gold else Color(0xFFFF6B5E)
@@ -613,10 +620,7 @@ private fun DrawScope.drawTokens(
         // APP-43 E1: what is on the model now, as a row of small icons just above the token
         if (effectIconsFor(m)) drawEffectRow(pops?.row(m, fx, t) ?: m.effects, heads.getValue(m.id), maxOf(c * 0.26f, 11.dp.toPx()))
         if (m.down) {   // prone badge: downward arrow
-            val bx = cx + r * 0.75f; val by = cy - r * 0.7f; val k = c * 0.15f
-            drawCircle(Color(0xFF1A1109), k * 1.25f, Offset(bx, by))
-            val path = Path().apply { moveTo(bx - k, by - k * 0.5f); lineTo(bx + k, by - k * 0.5f); lineTo(bx, by + k * 0.8f); close() }
-            drawPath(path, P.amber, style = Fill)
+            proneBadge(Offset(cx + r * 0.75f, cy - r * 0.7f), c * 0.15f)
         } else if (done) {   // activated check
             val bx = cx + r * 0.75f; val by = cy - r * 0.7f; val k = c * 0.14f
             drawCircle(Color(0xFF0E1A0D), k * 1.35f, Offset(bx, by))

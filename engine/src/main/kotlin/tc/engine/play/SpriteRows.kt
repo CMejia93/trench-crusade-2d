@@ -121,8 +121,8 @@ object SpriteRows {
                     motion.target -> when (motion.result) {
                         "MISS" -> null
                         "NO EFFECT", "MINOR HIT" -> play("hit", impact)
-                        "DOWN" -> play("down", fall)
-                        else -> play("death", fall) ?: play("down", fall)
+                        "DOWN" -> play("hit", fall) ?: play("idle", fall, 0f)   // APP-144: recoil, then atRest stands the figure still
+                        else -> play("death", fall) ?: play("hit", fall)
                     }
                     else -> null
                 }
@@ -144,10 +144,13 @@ object SpriteRows {
         else names.firstOrNull { it.startsWith("fight") } ?: names.firstOrNull { it == "sting" }
     }
 
-    /** A model at rest: idle looping, offset by [id] so a warband does not breathe in step; a Down model lies on the last `down` frame; Out: hidden. */
+    /**
+     * A model at rest: idle looping, offset by [id] so a warband does not breathe in step; a Down model stands still on its idle's first frame
+     * (APP-144: it no longer lies or tilts; the board shows Down with a badge); Out: hidden.
+     */
     fun atRest(atlas: SpriteAtlas, id: Int, status: Status): SpritePlay? = when (status) {
         Status.OUT -> null
-        Status.DOWN -> atlas.animations["down"]?.let { SpritePlay("down", it, -1_000_000f) } ?: atlas.animations["idle"]?.let { SpritePlay("idle", it) }
+        Status.DOWN -> atlas.animations["idle"]?.let { SpritePlay("idle", it, speed = 0f) }
         else -> atlas.animations["idle"]?.let { SpritePlay("idle", it, -(id * 137 % 1000).toFloat()) }
     }
 
