@@ -108,6 +108,9 @@ Started 2026-12-18T03:24:35-05:00 · Resolved 2026-12-18T03:50:00-05:00 · Elaps
 ### APP-112
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-18T04:41:17-05:00 | 2026-12-18T04:50:00-05:00 | 9m | 086b49f | done (Opus, tagged Sonnet) |
+
+Started 2026-12-18T04:41:17-05:00 · Resolved 2026-12-18T04:50:00-05:00 · Elapsed 9m · Active 9m
 
 ### APP-113
 | Session | Start | End | Duration | Commits | Result |
@@ -144,3 +147,16 @@ Started 2026-12-18T03:24:35-05:00 · Resolved 2026-12-18T03:50:00-05:00 · Elaps
 **Left out.** Nothing.
 
 **Phone test.** APP-111 added to 07 (B); smoke step 2 now starts "Main menu > Quick match tile".
+
+## Outcome (2026-12-18) APP-112
+**Intent.** Options was one long scroll whose "In a match" section alone held 19 rows mixing prompts, camera, animation and debug switches; split it into groups that fold, with the developer tools in a group of their own.
+
+**Applied solution.** `Options.kt`: `Section` became `Group(id, title)`, a panel whose whole header row (at least 48 dp, ▸ / ▾, `Role.Button` with an Open / Close label) folds it; `OptionGroups` keeps the open state while the app runs (Language and Prompts open at first). Groups, in order: Language; Prompts during a match (bless, blood, evade, frenzy, charge wrap, Mortal Suffering, confirm leave); Camera and view (follow the shot, see-through, camera follow, cover, effect icons, marker pips, tactical HUD); Pace and animation (speed, dice animation, end pause); Display; Defaults; Saved data (Clear and Reset); Developer (Show timings, and the new "Map analysis in the match setup", `Settings.mapAnalysis`, key `mapAnalysis`, off); About. Every row keeps its key, setting and note; Reset also puts back `mapAnalysis`. Catalog: `ui.options.prompts`, `view`, `pace`, `developer`, `mapAnalysis`, `mapAnalysis.note`, `group.open`, `group.close` added (English and Spanish); `ui.options.inMatch` removed. Commit 086b49f, delivered by pull request from branch `claude/project-thread-vl17px` (a cloud thread with GitHub access, as APP-111).
+
+**Tests.** `OptionsTest` (new, Robolectric): Reset puts every `Settings` value back (the values are read by reflection, so a setting added later that the test does not change fails it), the values survive a reload, and the groups fold (Language and Prompts open, Developer closed until tapped, then Show timings and Map analysis show). The nine engine text classes `quicktest.py` picked passed locally (44 tests). No Android SDK in the cloud workspace (and Google's Maven host is blocked here, so Gradle ran with a local init script that drops that repository, not committed), so the app compile, the app tests and the quick suite ran in the PR's CI. No engine code changed, so the slow classes were not run (as APP-110 and APP-111).
+
+**Differences from the plan.** The switch does nothing yet: hiding the match setup's analysis while it is off is APP-113 step 4, as the plan splits it. Step 3 (the tactical HUD row): it stays in Camera and view until APP-28 H7 removes it. A new test class rather than extending one, since none tested `resetAll`.
+
+**Left out.** Nothing.
+
+**Phone test.** none in 07 (the plan asks for none).
