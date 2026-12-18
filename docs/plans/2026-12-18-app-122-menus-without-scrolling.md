@@ -86,6 +86,9 @@ Tests: app tests (`OptionsTest` updated for the landscape panes), a fit test per
 - The warband editor (`WarbandEditor`) and the in-match screens.
 - A Compose BOM upgrade for `autoSize` (one helper does the job; an upgrade can replace `FitText` later).
 
+## Amendment (2026-12-18, SCENARIOS-4)
+Christian asked on 2026-12-18 (after phone checks APP-111 to APP-113) that the prototype scenario be renamed **Elimination**. Decision 5 and step 6 no longer hold for its shown name: it is "Elimination" / "Eliminación", not "Prototype (ducats taken)" / "Prototipo (ducados tomados)" (the id `skirmish` stays). If APP-122 is not delivered yet, use the new name; if it already shipped "Prototype", leave it: SCENARIOS-4 (backlog) sets the name either way, and also gives the scenario Victory Points and Glorious Deeds (`docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`). Every later mention of "Prototype" in this plan (APP-123 to APP-125) means Elimination. APP-123's scenario brief keeps its "Glorious Deeds" line, which APP-126 (backlog) later turns into a link to a deeds table.
+
 ## Execution log
 
 ### APP-122
