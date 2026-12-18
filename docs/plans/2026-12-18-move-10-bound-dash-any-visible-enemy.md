@@ -1,0 +1,31 @@
+# MOVE-10: a bound Dash may head for any visible enemy, measured in inches (plan)
+
+Written against commit 5bb2c2b (2026-12-18, Claude Code project, planning conversation). No code changed.
+
+**Lane / model / size:** [CODE] [Opus], 45-75 min (a rules reading taken here, the cell filter, the AI's pick, the map caption; MOVE-9 took 17 min Active for the cells alone).
+
+## The finding
+`dashCells` (`GameMovement.kt` ~38) narrows a bound Dash (PILGRIM without ELITE, Rulebook p.26; Envious, Court p.28) to the cells nearest the *closest* visible enemy, measured in whole-cell steps (`cheb`). So a Pilgrim with two enemies in sight can only run at the nearer one, and cells a fraction of an inch farther than the best are kept or dropped by rounding.
+
+## The rules (checked on the page)
+- Rulebook p.26, PILGRIM: a non-ELITE model taking a Dash ACTION "must end the move as close as possible to an enemy model that was visible to this model at the start of the move", by "the shortest route available that takes it directly towards an enemy model"; Climb, Jump, Jump Down and Dangerous terrain are optional "as long as the route you use to avoid the obstacles is as short as possible"; never within 1" of an enemy; no enemy visible, a normal Dash.
+- Court p.28, Envious: the same words for a Yoke Fiend without a Restraining Muzzle.
+- Rulebook p.48, Listen Here, Children, and Path of Righteousness (Castigator) lift the bond; `dashPrey` already handles both.
+
+**Reading taken (planner, recommendation; Christian may overrule):** "an enemy model" is any one enemy visible at the start, the player's choice. The bound cells are the union, over each visible enemy E, of the reachable cells that end closest to E (inches, base edge to base edge, as `apart` measures). The player picks a cell from that union; the AI picks the enemy it wants to close on. The route rule ("shortest route ... optional obstacles") is already met by the route search; this plan does not change routes.
+
+## Steps
+1. **Failing test first:** `BoundDashTest` (cite Rulebook p.26 and Court p.28): a Trench Pilgrim with two visible enemies, one 10" away and one 14" away in another direction, on an open table; expect cells next to both in `dashCells`. A second case with two cells at the same whole-cell distance but different inches: only the nearer one is kept. A third: Envious Yoke Fiend, same as the first.
+2. **`dashCells`:** for each prey E, `best(E) = min over cells of apart-in-hundredths(cell, E)` (use the same measure as `within`/`apart` with the model standing at the cell; add a small helper if none exists, with `Geometry.EPS` tolerance), keep the cells within EPS of `best(E)`, and return the union. Keep the early returns.
+3. **AI:** `Ai.kt` takes its Dash from these cells; check how it scores them (grep `dashCells` in `GameTurns.kt` ~391 and `Ai.kt`). It should prefer the enemy it would attack next (its best charge or shot target), falling back to the nearest. No new weights; if the scoring already ranks cells by its own goals, nothing to change: say so in the Outcome.
+4. **Map caption:** `dashLimit` keeps "must end as close as possible to an enemy (PILGRIM)"; reword the catalog text in `i18n/en.json` and `es.json` only if it says "the nearest enemy".
+5. `DashCellsTest` (MOVE-9) stays green: it compares unbound models only, plus the bound count if it pins one (update that number and say why).
+
+## Tests
+`BoundDashTest` (new, quick), `DashCellsTest`, `TrenchPilgrimsV11Test`, `CourtSinTest` (Envy). `quicktest.py --run`, then the quick suite and the slow classes (main code changed).
+
+Commit: `MOVE: MOVE-10 bound Dash heads for any visible enemy, in inches (Rulebook p.26, Court p.28)`.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
