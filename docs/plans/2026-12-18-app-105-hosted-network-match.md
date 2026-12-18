@@ -1,0 +1,120 @@
+# APP-105 to APP-109, BUILD-21: hosted matches over the network (plan)
+
+Written against commit 48b0027 (2026-12-18, planning conversation in the Claude Code project). No code changed.
+
+**Asked (Christian, 2026-12-18):** a new backlog plan for a hosted match over the network: one player hosts, another joins, and they play a match against each other.
+
+**Items, lanes, models and sizes** (one ID per item so the queue can order them; each runs in its own thread):
+
+| ID | Lane | Model | Size | What |
+|---|---|---|---|---|
+| APP-105 | [THREAD] | [Opus] | 4-6 h | Two seats in `InteractiveSession`: both sides answered by people, views per side (local pass-and-play as a by-product) |
+| APP-106 | [THREAD] | [Opus] | 5-7 h | Wire protocol in `:engine`: serializable prompts, answers, views and events; host and client over a `Transport`; in-memory transport tests |
+| APP-107 | [THREAD] | [Opus] | 4-6 h | Sync, reconnect, host resume, verifiable dice, timeouts, remote previews |
+| BUILD-21 | [THREAD] | [Sonnet] | 2-3 h + gate | The relay: a tiny WebSocket room server (no game rules), deployed |
+| APP-108 | [THREAD] | [Opus] | 5-7 h | Android: Play online (Host / Join with a room code), lobby, the match screen on a remote session, phone check on two phones |
+| APP-109 | [THREAD] | [Opus] | 8-12 h, gated | Web joiner (also how iOS players join, in Safari): a browser page that draws the 2D map from the protocol and answers prompts |
+
+Estimates compare with Active times of multi-phase engine items (APP-64's phases, APP-13's phases). The model tag of each item is also the tag of each of its steps unless a step says otherwise.
+
+## Today (48b0027)
+- `play/InteractiveSession.kt` runs one game on its own `game` thread. The rules (`Game(state, players).play(rng)`) call a `Player` for every choice; the session's inner `Human` player turns each call into a `Prompt` (about 50 kinds, lines 338-497), `publish`es it with a `ViewState` snapshot and blocks in `ask(p, valid)` until the UI calls one of the answer functions (`act`, `chooseModel`, `deploy`, `evade`, `spendOnAttack`, ... lines 650-734), which only `offer` an `Any` to a queue. `ask` drops any answer its `valid` check refuses. **This is already a host-authoritative loop**: the rules and the dice stay on the game thread and every answer is checked by the engine.
+- **One human seat only.** `players = Array(2) { if (it == humanSide) Human() else HeuristicAi(aiStyle) }` (line 595); `state.multiStepSide = humanSide`; `Deployment.run(..., humanSide, ..., choiceSide = humanSide)`. `snapshotNow()` (1085-1115) builds the view for `humanSide` (`mine`, `vpMine`, `objectiveOwners` 0/1, hidden charges shown only to `humanSide`, SIM-12).
+- **Answers are untyped** (`Any`: `ModelState`, `Action`, `Pos`, `Int`, `Boolean`, `Pair`, `SinPayment`, ...). `Step` / `toStep` / `fromStep` (1153-1165) already turn the model objects into ids for the undo record, and **`undone()` replays a game from its seed and the list of `Step`s** (1173-1190): the engine is deterministic from (warbands, scenario, seed, answers). That record is the basis for resync, host resume and dice verification below.
+- **Synchronous queries** the screen makes while you aim or drag: `dragTo`, `routeFor`, `routeTests`, `routeNotes`, `preview`, `previewPoint`, `pointWeapons`, `coverFrom`, `deploySnap`. They read the live `GameState`.
+- **Animation pacing:** `fxListener` / `endListener` / `diceListener` make the game thread wait for the screen (`skipFx`, `skipPause`, `skipDice`).
+- `:engine` already depends on `kotlinx-serialization-json` 1.7.3 (`MapIo.kt` has `@Serializable` map DTOs, so the table can be sent as it is). The app has the INTERNET permission; there is no networking code. The app makes sessions in `Setup.kt:99` and `QuickMatchUi.kt:62`.
+- There is no iOS app. `web/engine.js` is an odds-only JS port for the calculator, not the simulator.
+
+## Decisions taken (recommended; Christian may change any of them, each is noted where it bites)
+1. **The host's device runs the game.** The joiner's device is a thin client: it gets views and prompts, sends answers, and never holds the `GameState`, the seed or the dice. This is what "one player hosts" asks for, needs no game server, and reuses `InteractiveSession` as it is. (Alternative for later: run the same `:engine` on a JVM server so neither player hosts; the protocol below works unchanged for that.)
+2. **Transport: WebSocket through a small relay**, with rooms joined by a 6-character code. Phones behind mobile networks and browsers cannot accept incoming connections, so a direct host socket only works on the same Wi-Fi, and a web page served over https cannot open a plain `ws://` to a phone on the LAN. A relay works for Android, iOS (through the web joiner) and web alike, over `wss://`. The relay only forwards frames between the two sockets of a room; it knows no rules. Recommended host: Cloudflare Workers with one Durable Object per room and WebSocket Hibernation (the free plan covers SQLite-backed Durable Objects and 100,000 requests a day, checked 2026-12-18 on developers.cloudflare.com; re-check before BUILD-21). Fallback: the same relay as a small Ktor app on any JVM host. **Gate on BUILD-21:** Christian creates the Cloudflare account and the Worker's name; agents never create accounts or hold keys.
+3. **Platforms, in order:** Android hosts and joins (APP-108); then a web joiner page, which is also the iOS answer (APP-109, gated: Christian confirms after two Android phones have played). Hosting from web or iOS would need the engine there (Kotlin Multiplatform JS/Wasm build of `:engine`, or decision 1's server); not planned here.
+4. **Undo is off in network matches** (it rewinds both players). Restart becomes "offer a rematch", which the other player accepts.
+5. **Anti-cheat, basic and honest about its limit:** the joiner cannot cheat (every answer goes through the host's `ask(valid)`; the joiner never sees the seed or hidden state; the host checks the joiner's warband with `Rosters.validate`). The host could cheat (it runs the game), so the dice are made verifiable: commit-reveal of the seed (APP-107 step 3), and after the match the joiner's app replays the record and checks it. A modified host app is not stopped by this, only detected after the game for the dice; full protection needs decision 1's server and is out of scope.
+6. **Hidden information:** Trench Crusade lists and the table are open; the hidden parts are the dice to come (the seed), SIM-12 hidden charges, and anything a future rule marks secret. Each view is built for one side on the host; nothing for the other side's eyes is ever serialized to the joiner.
+7. **No accounts, no matchmaking, no chat:** a room code shared by the players themselves (share sheet / QR on Android). A display name typed in the lobby.
+
+## APP-105 [THREAD] [Opus], 4-6 h: two seats in the session
+Goal: the session can have both sides answered by people, each side with its own prompts and views, with no networking yet.
+1. `Seat` per side: `InteractiveSession(..., seats = Seats(human = setOf(0)))` keeps today's behaviour (one human, one AI); `setOf(0, 1)` makes both human. `players` becomes `Human(side)` per human seat; `HeuristicAi` for the rest. Keep the old constructor shape working (defaults) so `Setup.kt`, `QuickMatchUi.kt` and every test compile unchanged.
+2. Every `Prompt` gets the side it is addressed to (`Prompt.seat`, from the `Player` call's model or side; `Watching` for the other seat). `ask` accepts answers only for the open prompt's seat: answer functions take a `seat` (default `humanSide`). Both seats can never have a prompt open at once (the rules ask one thing at a time); the other seat sees `Prompt.Watching`.
+3. Views per side: `snapshotFor(side)` replaces `snapshotNow()`'s use of `humanSide` (`mine`, VP, objective owners, hidden charges, the Black Heart flag, `coverMarks` only for the asker's active model). `view` stays the human seat's for the one-seat case; add `viewFor(side)`.
+4. `multiStepSide`: today one side; make it a set or apply it per active side when both are human (`GameState.kt:677`, the only state field touched; it stays in `GameState.kt`). `Deployment.run`'s `humanSide` / `choiceSide`: both seats deploy manually and answer their own choices.
+5. Undo with two seats: off (`canUndo` false), decision 4.
+6. Optional app touch (small, Sonnet-sized, only if time allows): "Pass and play" in Setup with a "hand the phone to <player>" curtain between seats. If left out, write it as a 06 finding.
+7. Tests: `TwoSeatSessionTest`: a whole game with two scripted seats (answers from `HeuristicAi` through each seat's answer functions) ends with `GameOver`; an answer from the wrong seat is ignored; side 1's view never contains side 0's hidden charges; the one-seat sessions behave as before (the existing interactive tests stay green). Mark the whole-game case `@Tag("slow")` if it plays more than a handful of games.
+Commit: `APP: APP-105 two seats in the interactive session`.
+
+## APP-106 [THREAD] [Opus], 5-7 h: the wire protocol (⛓ waits for APP-105: built on its seats and per-side views)
+Goal: everything a seat sees and answers crosses a byte stream; a whole game plays between a host and a client over an in-memory transport.
+1. `play/net/Protocol.kt`, `@Serializable`, versioned (`PROTOCOL = 1`, refused on mismatch with a clear message):
+   - **Host to client:** `Hello(version, matchId, seat, rosters, scenario, map as MapDto)`, `View(seq, ViewDto)`, `Ask(seq, promptId, PromptDto)`, `FxEvent(seq, FxDto)`, `EndNoteEvent`, `DiceEvent`, `QueryReply`, `GameOver(summary, record?)`, `Error`.
+   - **Client to host:** `Join(version, name, roster)`, `Answer(promptId, AnswerDto)`, `Query(id, QueryDto)`, `FxDone(fxId)`, `Ack(seq)`, `Leave`.
+   - DTOs mirror `ViewState`, `ModelView`, each `Prompt` kind and each answer, with models as ids (never `ModelState`), `Action` as a sealed DTO. Generate nothing by hand twice: one mapping file each way, and a test that every `Prompt` subclass has a DTO (reflection over the sealed subclasses, like `ModelProfileTest`'s coverage rule) so a new prompt kind fails the build until it is mapped.
+   - Text: views carry the host's resolved strings today; send keys plus arguments where `Tr` makes them, so a Spanish joiner sees Spanish with an English host (APP-64 L2 made engine text go through `Tr`). Where a string is not keyed yet, send the text and list it as a 06 finding.
+2. `Transport` interface (`send(bytes)`, `onMessage`, `onClose`, `close`) and `LoopbackTransport` for tests. JSON frames first (readable while debugging); size is small (a view is a few KB). Compression only if APP-108's phone check shows it is needed.
+3. `HostSeat`: attaches to a seat of an `InteractiveSession`, forwards that seat's prompts, views and events, and turns `Answer`s into the seat's answer calls. The session's `ask(valid)` stays the only judge; an answer for a closed `promptId` is dropped. `RemoteSession` on the client: exposes the same read surface the screen uses (`view`, `prompt`, listeners) and the same answer functions, sending them as `Answer`s.
+4. A `GameDriver` interface in `play/` with what `GameScreen` needs (view, prompt, listeners, answer functions, queries, skip calls), implemented by `InteractiveSession` (local) and `RemoteSession` (network), so APP-108 swaps one for the other. Do it here, in the engine, with no app change yet beyond compiling.
+5. Tests: `ProtocolRoundTripTest` (every DTO encodes and decodes equal; every prompt kind mapped); `LoopbackMatchTest`: a host with seats 0 and 1 both remote, two `RemoteSession`s answered by scripted AIs, plays whole games to `GameOver` with the same result as the same seed played locally (`@Tag("slow")` for the multi-game set, one quick game in the quick suite, TEST-4 style); a forged answer (illegal move, another seat's model, a stale `promptId`) is ignored and the game goes on.
+Commit: `APP: APP-106 network protocol, host seat and remote session`.
+
+## APP-107 [THREAD] [Opus], 4-6 h: sync, reconnect, resume, fair dice (⛓ waits for APP-106: same files)
+1. **Sequence and resync:** every host frame has `seq`; the client acks. On reconnect the client sends its last `seq`; the host answers with a fresh `View` and the open `Ask` (state, not a replay of missed events: animations missed while away are skipped, the log shows them). Simple and robust; no event buffer beyond the last frame.
+2. **Host resume:** the host writes the match record (rosters, scenario, seed, `Step`s, the seat names) after each answer, to the app's files (an engine-side `MatchRecord` serializable class; the app chooses the path). After the host app is killed, "Resume" rebuilds the session with `replay` (the undo mechanism) and reopens the room with the same code. Test: a record cut at a random answer replays to the same `ViewState` as the live game had there.
+3. **Verifiable dice (decision 5):** the seed is `SHA-256(hostSecret || joinerNonce)` truncated to a `Long`. The host sends `SHA-256(hostSecret)` in `Hello` before the joiner sends `joinerNonce` in `Join`; the game starts only then. `GameOver` carries the record and `hostSecret`; the client recomputes the seed, replays the record headless (`InteractiveSession(replay = ...)`, no prompts) and checks the final `ViewState` (models, statuses, VP) equals what it was shown. Mismatch: "This match's dice could not be verified." Test: honest record verifies; a changed step or seed fails.
+4. **Timeouts and leaving:** a seat's socket gone for more than 2 minutes (setting) offers the other player "Wait / Claim the win"; `Leave` concedes. Heartbeat ping every 15 s. No turn timer (decision: casual play; add later if asked).
+5. **Animation pacing:** the host never waits on the remote client longer than the action's own `ms` (its local `fxListener` wait stays as it is for the host's own screen); `FxDone` only shortens it. The joiner plays animations from `FxEvent` as they come; if it falls behind it jumps to the latest `View`.
+6. **Remote queries:** `PickAction` already carries `moveCells`, `dashCells`, `retreatCells`, budgets and options, so the joiner draws legal cells and targets locally. The drag ruler (`dragTo`, `deploySnap`) and the previews (`routeTests`, `routeNotes`, `previewPoint`, `preview`, `coverFrom`) go as `Query` frames, at most one in flight, the latest replacing a pending one (a drag sends while moving and the reply moves the ghost). Each query is answered only for the asker's seat and only with what that seat may see. If phone tests show the drag feels slow, the follow-up is to ship the `Board` (already in `Hello` as `MapDto`) and compute the snap locally; noted, not planned.
+Commit: `APP: APP-107 resync, host resume, verifiable dice`.
+
+## BUILD-21 [THREAD] [Sonnet], 2-3 h (gate: Christian creates the Cloudflare account and names the Worker; agents never create accounts or hold keys)
+1. `relay/` at the repo root: a Cloudflare Worker (TypeScript) with one Durable Object per room. `POST /room` makes a 6-character code (no 0/O/1/I), returns it; `GET /room/<code>` upgrades to WebSocket; the first socket is the host, the second the joiner, a third is refused. Frames are forwarded as they are; the relay reads nothing in them.
+2. Limits: frame size 64 KB, 20 frames per second per socket, room expires 30 minutes after both sockets are gone (so the host can resume), at most one active room per host connection. WebSocket Hibernation so idle rooms cost nothing.
+3. A reconnect with the room code and the seat's token (random, given in the first frame by the relay) takes the seat back.
+4. Tests with the Worker's local test runner (Miniflare / `wrangler dev`): two sockets relay both ways, a third is refused, a reconnect takes its seat. `relay/README.md` with deploy steps for Christian (`wrangler deploy`, run by him).
+5. CI: a separate job runs the relay tests only when `relay/` changes (BUILD lane rules in 05).
+Commit: `BUILD: BUILD-21 WebSocket relay for hosted matches`.
+
+## APP-108 [THREAD] [Opus], 5-7 h (⛓ waits for APP-107 and BUILD-21: the app connects to the deployed relay)
+1. `WebSocketTransport` on Android (OkHttp WebSocket; add the dependency to `app/` only) with the relay URL in `BuildConfig`.
+2. Main menu: **Play online** > **Host a match** (pick your warband from saved rosters, scenario, then a room code with Share and a QR code) / **Join a match** (type or scan the code, pick your warband). Lobby: both names and warbands (open lists, decision 6), the host's `Rosters.validate` result on the joiner's list, Start on the host when both are ready.
+3. `GameScreen` takes a `GameDriver` (APP-106) instead of an `InteractiveSession`; local games pass the session as before. Network-only UI: a connection banner (reconnecting / opponent away, with "Wait / Claim the win"), Undo hidden, "Offer rematch", Concede in the ☰ menu. While the other player acts, the screen shows their actions as it shows the AI's today.
+4. Host resume: on start-up, a saved unfinished hosted match offers "Resume".
+5. Strings in both catalogs (English, Spanish; APP-64's rules).
+6. Tests: app compile; an engine test that `GameDriver` from a `RemoteSession` drives the same prompt sequence as the local session for a scripted game. 07: a phone-only test "APP-108: two phones, one hosts and one joins over mobile data, play to turn 2, kill the host app and resume, kill the joiner's connection and reconnect; note the drag-ruler lag".
+Commit: `APP: APP-108 host and join a match over the network`.
+
+## APP-109 [THREAD] [Opus], 8-12 h (gate: after APP-108's phone check passes, Christian confirms he wants web and iOS joining; ⛓ waits for APP-108)
+1. `web/play.html` (+ `web/play.js`): joins a room by code, draws the 2D map from `MapDto` and `ViewDto` (canvas, the 2D board's look in plain shapes and the sprites already in `app/src/main/assets/sprites/`), and answers every prompt kind from its DTO with a generic card (title, choices, cells to tap). Plain JS like `engine.js`, no build step, so it can be served from GitHub Pages; the protocol test fixtures from APP-106 are checked by a `node` test like `tools/test_engine_js.cjs`.
+2. iOS: the same page in Safari, added to the Home Screen (a web app manifest). No native iOS app.
+3. Joiner only (decision 3). 07: "APP-109: an iPhone joins an Android host and plays to turn 2".
+Commit: `APP: APP-109 web joiner page`.
+
+## Not in this plan (write as findings if Christian wants them)
+Hosting from web or iOS; a server that runs the game (no host); matchmaking, accounts, friends, chat; spectators; turn timers; campaign play between two people (BUILD-1 decides campaigns first).
+
+## Execution log
+APP-105:
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+APP-106:
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+APP-107:
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+BUILD-21:
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+APP-108:
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+APP-109:
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
