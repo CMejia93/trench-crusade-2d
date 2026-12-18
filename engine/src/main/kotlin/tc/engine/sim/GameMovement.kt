@@ -84,8 +84,13 @@ private class Node(val pos: Pos, val cost: Int, val risk: Int, val len: Int = 0)
 /**
  * `jumps`: cells entered by Jumping Over a Gap from their parent (Rulebook p.20). `alt`: a second search (with jumps) whose routes serve the cells in `viaAlt`.
  */
+/**
+ * MOVE-13: `overs`: cells entered by Climbing Over a thin piece from their parent (Rulebook p.19, [climbOversFrom]). `blocked`: cells the search could not
+ * enter only because a climb onto them was refused ([ClimbBlock]); cells it reached another way are left out.
+ */
 internal class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val parent: Map<Pos, Pos>, val flyFrom: Pos? = null, val transit: Set<Pos> = emptySet(),
-                      val jumps: Set<Pos> = emptySet(), val alt: Search? = null, val viaAlt: Set<Pos> = emptySet(), pathCost: Map<Pos, Int>? = null) {
+                      val jumps: Set<Pos> = emptySet(), val alt: Search? = null, val viaAlt: Set<Pos> = emptySet(), pathCost: Map<Pos, Int>? = null,
+                      val overs: Set<Pos> = emptySet(), val blocked: Map<Pos, ClimbBlock> = emptyMap()) {
     /** The costs along this search's own routes (`cost` may hold `alt`'s for the cells in `viaAlt`). */
     val pathCost: Map<Pos, Int> = pathCost ?: cost
     /** Cells a model can end its move on, with what it costs to get there. */
@@ -100,6 +105,18 @@ fun GameState.trenchWall(from: Pos, to: Pos) = (board.at(from) == Terrain.TRENCH
 /** A step up of more than 1" is a sheer surface to Climb (a trench wall of up to 3" is not one, nor a face with a ladder, MOVE-5). */
 fun GameState.climbs(from: Pos, to: Pos) = board.heightAt(to) - board.heightAt(from) > 1 && !trenchWall(from, to) && !board.ladderBetween(from, to)
 fun GameState.drop(from: Pos, to: Pos) = board.heightAt(from) - board.heightAt(to)
+/**
+ * MOVE-13 (Christian, 2026-12-17; Rulebook p.15 and p.19): why a climb was refused. [ROOM]: more than half the base would not end on the surface (Model
+ * Placement, p.15), and the model may not stop partway up (p.19). [MOVEMENT]: the climb needs more movement than is left, so it cannot clear the surface (p.19).
+ */
+enum class ClimbBlock { ROOM, MOVEMENT }
+
+/**
+ * MOVE-13: a step from `from` to `to`, two or more cells apart, that Climbs Over a thin piece ([climbOversFrom]): the first cell after `from` is a sheer surface
+ * up. A Jump Over a Gap (the other step of more than one cell) starts down instead.
+ */
+fun GameState.climbsOver(from: Pos, to: Pos): Boolean = cheb(from, to) > 1 && climbs(from, board.lineFrom(from, to).first())
+
 /** A step down of 3" or more counts as Falling (a trench wall does not, nor climbing down a ladder, MOVE-5). */
 fun GameState.falls(from: Pos, to: Pos) = drop(from, to) >= 3 && !trenchWall(from, to) && !board.ladderBetween(from, to)
 
@@ -149,9 +166,15 @@ private fun GameState.stepRisk(from: Pos, to: Pos): Int =
     (if (climbs(from, to)) 1 else 0) + (if (dangerousTo(to, pathMover) && !dangerousTo(from, pathMover)) 1 else 0) + (if (falls(from, to)) 1 else 0)
 
 /** Cheapest routes by movement spent, `budget` and costs in hundredths of an inch (ties: fewest risks, then position, so results are deterministic). */
-internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> Boolean, stopAt: (Pos) -> Boolean = { false }, jumper: ModelState? = null): Search {
+/**
+ * With a `climber` (a Move, Dash or Retreat), MOVE-13: a climb is only taken onto a cell where the climber's base fits (more than half of it on the surface,
+ * Rulebook p.15) and with the movement to clear all of it (p.19); a thin piece it cannot stand on is Climbed Over in one step ([climbOversFrom]). The climbs
+ * refused are kept in [Search.blocked].
+ */
+internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> Boolean, stopAt: (Pos) -> Boolean = { false }, jumper: ModelState? = null,
+                                climber: ModelState? = null): Search {
     val cost = HashMap<Pos, Int>(); val risk = HashMap<Pos, Int>(); val parent = HashMap<Pos, Pos>(); val len = HashMap<Pos, Int>()
-    val jumps = HashSet<Pos>()
+    val jumps = HashSet<Pos>(); val overs = HashSet<Pos>(); val blocked = HashMap<Pos, ClimbBlock>()
     val done = HashSet<Pos>()
     val pq = java.util.PriorityQueue<Node>(compareBy<Node>({ it.cost }, { it.risk }, { it.len }, { it.pos.y }, { it.pos.x }))
     cost[start] = 0; risk[start] = 0; len[start] = 0; pq.add(Node(start, 0, 0, 0))
@@ -162,6 +185,10 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
         val gp = parent[n.pos]
         for (q in board.neighbors(n.pos)) {
             if (q in done || !canStep(n.pos, q)) continue
+            val climb = climber != null && climbs(n.pos, q)
+            // MOVE-13: no climb onto a surface the base will not stand on; a piece nobody stands on (a wall, a barrel) is Climbed Over instead, and is not
+            // marked as refused
+            if (climb && !fits(q, climber!!)) { if (board.standableAt(q)) blocked.putIfAbsent(q, ClimbBlock.ROOM); continue }
             var nc = n.cost + stepCost(n.pos, q)
             var nr = n.risk + stepRisk(n.pos, q)
             var nl = n.len + (if (q.x != n.pos.x && q.y != n.pos.y) 1414 else 1000)   // straight-line length: among equally cheap routes the most direct wins
@@ -172,10 +199,18 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
                 val sc = cost.getValue(gp) + straight(gp, q)
                 if (sc < nc && plainLine(gp, q, canStep)) { nc = sc; nl = len.getValue(gp) + straight(gp, q) * 10; from = gp; nr = risk.getValue(gp) }
             }
-            if (nc > budget) continue
+            if (nc > budget) { if (climb) blocked[q] = ClimbBlock.MOVEMENT; continue }
             val oc = cost[q]
             if (oc == null || nc < oc || (nc == oc && (nr < risk.getValue(q) || (nr == risk.getValue(q) && nl < len.getValue(q))))) {
-                cost[q] = nc; risk[q] = nr; len[q] = nl; parent[q] = from; jumps.remove(q); pq.add(Node(q, nc, nr, nl))
+                cost[q] = nc; risk[q] = nr; len[q] = nl; parent[q] = from; jumps.remove(q); overs.remove(q); pq.add(Node(q, nc, nr, nl))
+            }
+        }
+        if (climber != null) for (j in climbOversFrom(climber, n.pos, n.cost, budget, canStep)) {
+            if (j.to in done) continue
+            val nc = n.cost + j.cost; val nr = n.risk + j.risk; val nl = n.len + j.cost * 10
+            val oc = cost[j.to]
+            if (oc == null || nc < oc || (nc == oc && (nr < risk.getValue(j.to) || (nr == risk.getValue(j.to) && nl < len.getValue(j.to))))) {
+                cost[j.to] = nc; risk[j.to] = nr; len[j.to] = nl; parent[j.to] = n.pos; jumps.remove(j.to); overs += j.to; pq.add(Node(j.to, nc, nr, nl))
             }
         }
         if (jumper != null) for (j in jumpsFrom(jumper, n.pos, n.cost, budget, canStep)) {
@@ -183,11 +218,45 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
             val nc = n.cost + j.cost; val nr = n.risk + j.risk; val nl = n.len + j.cost * 10
             val oc = cost[j.to]
             if (oc == null || nc < oc || (nc == oc && (nr < risk.getValue(j.to) || (nr == risk.getValue(j.to) && nl < len.getValue(j.to))))) {
-                cost[j.to] = nc; risk[j.to] = nr; len[j.to] = nl; parent[j.to] = n.pos; jumps += j.to; pq.add(Node(j.to, nc, nr, nl))
+                cost[j.to] = nc; risk[j.to] = nr; len[j.to] = nl; parent[j.to] = n.pos; jumps += j.to; overs.remove(j.to); pq.add(Node(j.to, nc, nr, nl))
             }
         }
     }
-    return Search(cost, risk, parent, jumps = jumps)
+    return Search(cost, risk, parent, jumps = jumps, overs = overs, blocked = blocked.filterKeys { it !in cost })
+}
+
+/**
+ * MOVE-13 (Christian, 2026-12-17; Rulebook p.19, Climbing): from `from`, in each of the 8 directions, a sheer surface up onto a thin piece the base cannot
+ * stand on (a wall, a barrel, a ledge too narrow for it), one or two cells thick, climbed and crossed in one go to where the base can stand beyond it.
+ * One Risky Success Roll (the climb); the way down is part of the climb, so no Fall and no height is counted for it. Cost: the height up and the
+ * thickness, that is each step's [stepCost] with the step down counted as its length only. A base too big for the first cell past the piece may take up
+ * to two more cells of lower ground to find room. Each step must pass `canStep`, and the whole must fit in `budget`.
+ */
+internal fun GameState.climbOversFrom(m: ModelState, from: Pos, spent: Int, budget: Int, canStep: (Pos, Pos) -> Boolean): List<Jump> {
+    if (isFlying(m)) return emptyList()
+    var out: ArrayList<Jump>? = null
+    for (dx in -1..1) for (dy in -1..1) {
+        if (dx == 0 && dy == 0) continue
+        val first = Pos(from.x + dx, from.y + dy)
+        if (!board.inBounds(first) || !climbs(from, first) || fits(first, m) || !canStep(from, first)) continue
+        val topH = board.heightAt(first)
+        var cost = stepCost(from, first); var prev = first; var top = 1; var beyond = 0; var k = 2
+        while (spent + cost <= budget) {
+            val c = Pos(from.x + dx * k, from.y + dy * k)
+            if (!board.inBounds(c) || !board.passable(c) || climbs(prev, c) || !canStep(prev, c)) break
+            cost += levelCost(prev, c)
+            if (spent + cost > budget) break
+            if (fits(c, m)) {
+                val risk = 1 + (if (dangerousTo(c, pathMover) && !dangerousTo(from, pathMover)) 1 else 0)
+                (out ?: ArrayList<Jump>(2).also { out = it }).add(Jump(c, cost, risk, 0, 0))
+                break
+            }
+            if (beyond == 0 && board.heightAt(c) >= topH - 1) { if (++top > 2) break }   // still on the piece: at most two cells thick
+            else if (++beyond > 2) break                                                  // past it, looking for room for the base
+            prev = c; k++
+        }
+    }
+    return out ?: emptyList()
 }
 
 /** A jump from a cell over a gap: where it lands, the movement it costs (hundredths), its risk (the Risky roll, a fall on landing) and the gap's width. */
@@ -265,7 +334,7 @@ internal fun GameState.planTo(start: Pos, goal: Pos, sr: Search): Plan {
     for (i in 1 until corners.size) {
         val a = corners[i - 1]; val b = corners[i]; val base = sr.pathCost.getValue(a)
         val run = board.lineFrom(a, b)
-        if (run.size == 1 || b in sr.jumps) { cells += b; cum += sr.pathCost.getValue(b); continue }   // a jump goes straight to the far side
+        if (run.size == 1 || b in sr.jumps || b in sr.overs) { cells += b; cum += sr.pathCost.getValue(b); continue }   // a jump or a climb over goes straight to the far side
         for (x in run) { cells += x; cum += if (x == b) sr.pathCost.getValue(b) else base + straight(a, x) }
     }
     return Plan(cells, cum)
@@ -301,12 +370,12 @@ private fun GameState.moveSearch(m: ModelState, allowance: Int): Search {
     pathMover = m
     // models move through friendly models (they just cannot stop on one); enemies stay in the way
     val sr = walkOrJump(m, allowance) { from, to -> squeezes(from, to, m) && !crowded(to, m) { it.side != m.side } && enemies.none { e -> touch(to, m, e) } }
-    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost)
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked)
 }
 
 private fun GameState.retreatSearch(m: ModelState, allowance: Int): Search { if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = false); pathMover = m
     val sr = walkOrJump(m, allowance) { from, to -> squeezes(from, to, m) && !crowded(to, m) { it.side != m.side } }
-    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost) }
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked) }
 
 /**
  * A Move, Dash or Retreat search that may Jump Over Gaps (Rulebook p.20). The cheapest route may jump where walking round is safe but longer, so a cell
@@ -314,21 +383,28 @@ private fun GameState.retreatSearch(m: ModelState, allowance: Int): Search { if 
  * jump on the way, one search.
  */
 private fun GameState.walkOrJump(m: ModelState, allowance: Int, canStep: (Pos, Pos) -> Boolean): Search {
-    val withJumps = dijkstra(m.pos, allowance, canStep, jumper = m)
+    val withJumps = dijkstra(m.pos, allowance, canStep, jumper = m, climber = m)
     if (withJumps.jumps.isEmpty()) return withJumps
-    val walking = dijkstra(m.pos, allowance, canStep)
+    val walking = dijkstra(m.pos, allowance, canStep, climber = m)
     val cost = HashMap(walking.cost); val risk = HashMap(walking.risk); val viaAlt = HashSet<Pos>()
     for ((c, v) in withJumps.cost) {
         val r = withJumps.risk.getValue(c)
         if (c !in cost || r < risk.getValue(c)) { cost[c] = v; risk[c] = r; viaAlt += c }
     }
-    return Search(cost, risk, walking.parent, alt = withJumps, viaAlt = viaAlt, pathCost = walking.cost)
+    return Search(cost, risk, walking.parent, alt = withJumps, viaAlt = viaAlt, pathCost = walking.cost, overs = walking.overs,
+        blocked = (withJumps.blocked + walking.blocked).filterKeys { it !in cost })
 }
 
 /** Cells the model can Move to with `allowance` inches (cannot enter within 1" of an enemy). */
 fun GameState.moveCells(m: ModelState, allowance: Int): Set<Pos> = moveCellsH(m, hundredths(allowance))
 /** [moveCells] with the allowance in hundredths of an inch (what is left of a split move). */
 fun GameState.moveCellsH(m: ModelState, allowance: Int): Set<Pos> = moveSearch(m, allowance).dest.keys - m.pos
+/**
+ * MOVE-13: cells a Move with `allowance` hundredths could not reach only because the climb onto them is refused, with the reason (Rulebook p.15, p.19):
+ * the legal-move overlay shows them as not allowed. Cells the model reaches another way are not in it.
+ */
+fun GameState.blockedClimbsH(m: ModelState, allowance: Int): Map<Pos, ClimbBlock> =
+    if (isFlying(m)) emptyMap() else moveSearch(m, allowance).let { sr -> sr.blocked.filterKeys { it !in sr.dest && it != m.pos } }
 
 fun GameState.retreatCells(m: ModelState, allowance: Int): Set<Pos> = retreatCellsH(m, hundredths(allowance))
 fun GameState.retreatCellsH(m: ModelState, allowance: Int): Set<Pos> {
@@ -769,14 +845,22 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
     var rolledDanger = dangerousTo(m.pos, m)
     for (c in cells) {
         if (cheb(m.pos, c) > 1) {
-            if (!jumpGap(m, c, rng, trail)) return
+            val climbOver = climbsOver(m.pos, c)
+            if (!(if (climbOver) climbOver(m, c, rng, trail) else jumpGap(m, c, rng, trail))) return
             trail += c
+            if (climbOver && dangerousTo(c, m) && !rolledDanger) {
+                rolledDanger = true
+                if (!riskySuccess(m, rng, 0, "RISKY WIRE")) {
+                    note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_in", "m" to name(m)))
+                    terrainInjury(m, m.pos, rng)
+                    endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
+                }
+            }
             if (mines.isNotEmpty() && !checkMines(m, rng)) return
             if (over) return
             continue
         }
-        // Levitate / Leviathan Bell: no Risky roll to Climb. Boarding (Boarding Axe, Naval Raiders): +1 DICE to it.
-        if (climbs(m.pos, c) && !levitates(m) && !riskySuccess(m, rng, agile(m) + (if (data.gearOf(m.def).any { "MOUNTAINEER" in it.tags }) 1 else 0) + (if ("sappers-corps" in m.def.abilities) 1 else 0) + (if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0), "RISKY CLIMB")) {
+        if (climbs(m.pos, c) && !climbRoll(m, rng)) {
             endAct(EndReason.RISKY_FAILED, "RISKY CLIMB"); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_climbing", "m" to name(m), "cX" to c.x, "cY" to c.y)); return
         }
         val from = m.pos
@@ -802,6 +886,25 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
  * into the gap on the side it jumped from (the opponent's choice; this side keeps the model nearer its own lines) and its Activation ends. On landing lower
  * by 3" or more it Jumps Down and Falls. Returns false when the move stops.
  */
+/** The Risky Success Roll to Climb (Rulebook p.19). Levitate / Leviathan Bell: no roll. Boarding (Boarding Axe, Naval Raiders): +1 DICE to it. */
+private fun GameState.climbRoll(m: ModelState, rng: Rng): Boolean = levitates(m) ||
+    riskySuccess(m, rng, agile(m) + (if (data.gearOf(m.def).any { "MOUNTAINEER" in it.tags }) 1 else 0) + (if ("sappers-corps" in m.def.abilities) 1 else 0) + (if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0), "RISKY CLIMB")
+
+/**
+ * MOVE-13, Climbing Over a thin piece ([climbOversFrom]; Rulebook p.19): one Risky Success Roll for the climb; on a Failure the model stays where it started
+ * the climb and its Activation ends. Otherwise it goes over and is placed beyond, with no Fall on the way down (the climb places it). Returns false when the move stops.
+ */
+private fun GameState.climbOver(m: ModelState, to: Pos, rng: Rng, trail: MutableList<Pos>): Boolean {
+    val over = board.lineFrom(m.pos, to).dropLast(1)
+    if (!climbRoll(m, rng)) {
+        endAct(EndReason.RISKY_FAILED, "RISKY CLIMB"); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_climbing", "m" to name(m), "cX" to over.first().x, "cY" to over.first().y)); return false
+    }
+    trail += over
+    m.pos = to
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.climbs_over_to", "m" to name(m), "toX" to to.x, "toY" to to.y))
+    return true
+}
+
 private fun GameState.jumpGap(m: ModelState, to: Pos, rng: Rng, trail: MutableList<Pos>): Boolean {
     val from = m.pos
     val gapCells = board.lineFrom(from, to).dropLast(1)

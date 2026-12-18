@@ -74,6 +74,8 @@ import tc.engine.sim.falls
 import tc.engine.sim.isFlying
 import tc.engine.sim.moveBudget
 import tc.engine.sim.moveBudgetH
+import tc.engine.sim.blockedClimbsH
+import tc.engine.sim.climbsOver
 import tc.engine.sim.moveCells
 import tc.engine.sim.movePlan
 import tc.engine.sim.movePlanH
@@ -365,6 +367,11 @@ sealed interface Prompt {
         val switchTo: Action.Cast? = null,
         /** MOVE-9: the rule that makes the Dash area smaller than the Move area, in words; null when none does. */
         val dashLimit: String? = null,
+        /**
+         * MOVE-13 (Rulebook p.15, p.19): cells a Move could only reach by a climb that is not allowed, with the reason in words (no room for the base on
+         * top, not enough movement to finish the climb). The overlay shows them struck through; a tap shows the reason. [dashBlockedClimbs]: the same for a Dash.
+         */
+        val blockedClimbs: Map<Pos, String> = emptyMap(), val dashBlockedClimbs: Map<Pos, String> = emptyMap(),
     ) : Prompt
     /**
      * SIM-15, Puppet Master: [by] of yours may move [target] up to [rolled]" in a straight line to one of [options]; [suggested] is the automatic pick
@@ -890,6 +897,7 @@ class InteractiveSession(
             (if (retreat) listOf(Tr.t("prompt.adjacent_enemies_strike_first")) else emptyList())
         return dashNote + g.planHazards(m, plan).map { (f, t) ->
             when {
+                g.climbsOver(f, t) -> Tr.t("prompt.climb_over_to_risky", "tX" to t.x, "tY" to t.y)
                 cheb(f, t) > 1 -> Tr.t("prompt.jump_the_gap_to_risky", "tX" to t.x, "tY" to t.y)
                 g.climbs(f, t) -> Tr.t("prompt.climb_up_at_risky_roll", "v" to (g.board.heightAt(t) - g.board.heightAt(f)), "tX" to t.x, "tY" to t.y)
                 g.falls(f, t) -> Tr.t("prompt.fall_at_injury_roll", "v" to (g.drop(f, t)), "tX" to t.x, "tY" to t.y)
@@ -1211,6 +1219,11 @@ class InteractiveSession(
     }
 
     /** A point shot or Rend the World at a point (SIM-10): legal by the engine's own checks, as `applyAction` makes them. */
+    /** MOVE-13: the reasons of [PickAction.blockedClimbs] in words. */
+    private fun climbBlockText(b: Map<Pos, tc.engine.sim.ClimbBlock>): Map<Pos, String> = b.mapValues { (_, r) ->
+        Tr.t(if (r == tc.engine.sim.ClimbBlock.ROOM) "prompt.climb_blocked_room" else "prompt.climb_blocked_movement")
+    }
+
     private fun pointLegal(g: GameState, m: ModelState, a: Action): Boolean = when {
         a is Action.Shoot && a.at != null -> (g.data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId })?.let { g.canShootPoint(m, it, a.at) } ?: false
         // MOVE-2: a Move or Dash put down on an exact point of a cell the player may move to
@@ -1605,7 +1618,9 @@ class InteractiveSession(
             val (switches, acts) = legal.filterIsInstance<Action.Cast>().partition { it.spell == tc.engine.sim.FAITHFUL_SWITCH }
             val casts = acts.map { castView(g, m, it) } +
                 g.notSimulatedRolls(m).map { (name, text) -> CastView(Action.Cast("not-simulated:$name", -1, 0), name, 0, notSimulated = text) }
-            val pick = Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m), switches.firstOrNull(), if (dashes.isEmpty()) null else g.dashLimit(m, g.act.standingUp))
+            val pick = Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m), switches.firstOrNull(), if (dashes.isEmpty()) null else g.dashLimit(m, g.act.standingUp),
+                blockedClimbs = if (moves.isEmpty()) emptyMap() else climbBlockText(g.blockedClimbsH(m, g.moveBudgetH()) - moves),
+                dashBlockedClimbs = if (dashes.isEmpty()) emptyMap() else climbBlockText(g.blockedClimbsH(m, g.dashBudgetH()) - dashes - moves))
             timing?.let { t -> t.promptBuild = msSince(entry); t.toNextPrompt = msSince(answeredAt); timings.addLast(t); while (timings.size > 20) timings.pollFirst() }
             timing = null
             val a = ask(pick) { it is Action && (it in legal || pointLegal(g, m, it)) } as Action

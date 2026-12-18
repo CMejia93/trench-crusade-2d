@@ -33,3 +33,14 @@ Christian corrected the reading (2026-12-17): climbing over a thin piece costs t
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-18T11:13:32-05:00 | 2026-12-18T11:46:00-05:00 | 33m | a5b80e5 | done (cloud-only thread, PR 38) |
+
+Started 2026-12-18T11:13:32-05:00 · Resolved 2026-12-18T11:46:00-05:00 · Elapsed 33m · Active 33m.
+
+## Outcome (2026-12-18)
+- **Intent:** a model only climbs where its base will end with more than half on the new surface, never stopping partway up; thin walls and obstacles can be climbed over; a refused climb shows on the move overlay with its reason (Rulebook p.15, p.19; Christian, 2026-12-17).
+- **Found (step 1):** a cell the base does not fit was already never a destination (`fits`, MOVE-4), and a climb over budget was already refused (MOVE-11). Two things were wrong: a route could climb into a cell the base does not fit and walk on along the top (a 40mm base along a 1" ledge), and a thin wall was crossed as a climb up plus a walk down, so a 3" wall also cost a Fall.
+- **Applied solution:** `GameMovement.kt`: with a `climber` (Move, Dash, Retreat searches), `dijkstra` refuses a climb onto a cell where the base does not fit and records it (`ClimbBlock.ROOM`, only for surfaces that can be stood on, so walls and barrels are not marked) and a climb over budget (`ClimbBlock.MOVEMENT`). `climbOversFrom` adds a climb-over step: up onto a piece the base cannot stand on, one or two cells thick, down to the first cell where the base fits (a big base may take up to two more cells of lower ground), cost = each step's cost with the way down counted as length only (height up + thickness, the amendment), one Risky roll, no Fall. `climbsOver(from, to)` tells it from a jump; `walkSteps` takes the roll (`climbRoll`, the same bonuses as a climb) and on a failure ends the Activation at the foot of the piece. Route notes (`prompt.climb_over_to_risky`), route tests, the terminal player and the AI's `hazardCost` count a climb over as one climb. `blockedClimbsH(m, allowance)` returns the refused cells not reached another way; `Prompt.PickAction.blockedClimbs` and `dashBlockedClimbs` carry them with the reason in words (en, es). App: `Overlay.BLOCKED`, crimson with a diagonal bar in the 2D board and in the 3D table (`TableRenderer.Mark.strike`), a legend row, and a tap on one shows the reason.
+- **Tests:** `ClimbRoomTest` (8 tests, p.15 and p.19), a case in `ReachOverlaysTest` (app). Engine quick suite 1,698 tests and the 14 slow classes (165 tests) green; app compile and app tests green in CI run 50338976842.
+- **Differences from the plan:** two maps, not one (`dashBlockedClimbs` for the Dash area, which is larger); pieces that are never stood on are not marked as refused, only climbed over; the AI needed no change beyond the hazard cost, as it uses the same search.
+- **Left out:** nothing. **Phone test:** none (07: no new test).

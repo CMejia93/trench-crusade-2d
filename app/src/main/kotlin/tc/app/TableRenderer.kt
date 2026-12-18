@@ -413,9 +413,10 @@ class TableRenderer(private val context: Context) {
 
     /**
      * A highlighted cell: its colour (sRGB, 0..1) and how strongly it is filled. `edges` says which sides get an outline (1 north, 2 south, 4 west,
-     * 8 east): a reach region outlines only its border, so it reads as one shape rather than a grid of tiles.
+     * 8 east): a reach region outlines only its border, so it reads as one shape rather than a grid of tiles. `strike`: a diagonal bar across the cell
+     * (MOVE-13, a climb not allowed).
      */
-    class Mark(val pos: Pos, val r: Float, val g: Float, val b: Float, val fill: Float, val outlineOnly: Boolean = false, val edges: Int = 15)
+    class Mark(val pos: Pos, val r: Float, val g: Float, val b: Float, val fill: Float, val outlineOnly: Boolean = false, val edges: Int = 15, val strike: Boolean = false)
 
     private var marksKey: Any? = null
     private var hlEntity = 0
@@ -454,6 +455,17 @@ class TableRenderer(private val context: Context) {
             if (so) quad(x0, z1 - t, x1, z1, y + 0.005, m, a)
             if (w) quad(x0, z0 + (if (n) t else 0.0), x0 + t, z1 - (if (so) t else 0.0), y + 0.005, m, a)
             if (ea) quad(x1 - t, z0 + (if (n) t else 0.0), x1, z1 - (if (so) t else 0.0), y + 0.005, m, a)
+            if (m.strike) {
+                // a bar from the south-west corner to the north-east one, wound as `quad` is
+                val e = 0.18; val hw = 0.05
+                val ax = x0 + e; val az = z1 - e; val bx = x1 - e; val bz = z0 + e
+                val base = pos.size / 3
+                for ((x, z) in listOf(ax - hw to az - hw, bx - hw to bz - hw, bx + hw to bz + hw, ax + hw to az + hw)) {
+                    pos += x.toFloat(); pos += (y + 0.006).toFloat(); pos += z.toFloat()
+                    col += lin(m.r) * 0.85f; col += lin(m.g) * 0.85f; col += lin(m.b) * 0.85f; col += 0.85f
+                }
+                idx += base; idx += base + 1; idx += base + 2; idx += base; idx += base + 2; idx += base + 3
+            }
         }
         val n = pos.size / 3
         val vb = VertexBuffer.Builder().vertexCount(n).bufferCount(2)

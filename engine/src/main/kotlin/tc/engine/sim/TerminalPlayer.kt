@@ -118,6 +118,7 @@ class TerminalPlayer(
                     if (hazards.isNotEmpty()) {
                         out.println("  This route has ${hazards.size} hazard(s): " + hazards.joinToString { (f, t) ->
                             when {
+                                g.climbsOver(f, t) -> "climb over to ${t.x},${t.y} (risky roll)"
                                 g.climbs(f, t) -> "climb at ${t.x},${t.y} (risky roll)"
                                 g.falls(f, t) -> "fall ${g.drop(f, t)}\" at ${t.x},${t.y}"
                                 else -> "wire at ${t.x},${t.y} (risky roll, injury on a fail)"
