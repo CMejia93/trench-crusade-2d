@@ -30,3 +30,21 @@ BUILD-12 (named by the finding's Affects) is done (08); this item amends nothing
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-18T01:08:58-05:00 | 2026-12-18T02:06:30-05:00 | 57m | 097e9cd, 6587e57 | done |
+
+Started 2026-12-18T01:08:58-05:00 · Resolved 2026-12-18T02:06:30-05:00 · Elapsed 57m · Active 57m
+
+## Outcome (2026-12-18)
+**Intent.** A change to a data JSON file ran the whole quick suite through `quicktest.py`; pick instead the classes that read the entries it changes.
+
+**Applied solution.** `tc.engine.data.DataReads` (097e9cd): off unless the JVM has `-Dtc.testmap.data=true`, which only `testMap` sets; on, `GameData.fromJson` hands out recording views of the models, weapons and rules maps (after its checks), and the info texts (`item-info`, `model-info`, `rule-info`) get the same views; a lookup records its id (a miss too, so an entry added under that id later picks the lookup), any walk records the whole file, a composite model key records only its base id and pieces. `templates.json`, `faction-rules.json` and `model-info.es.json` are recorded as whole files when loaded. `DumpPerClass` writes each class's reads next to its `.exec`; `MapReport` adds `"data": {file: {id: [classes]}}` to `map.json` (1.2 MB). `quicktest.py` rule 2b (6587e57): a changed data file is compared entry by entry against the map's commit and `--base` (or a commit's parent, for `--commit`) and picks the readers of the changed ids, the whole-file readers and the two tests that open the data files themselves (`NotSimulatedLabelsTest`, `CardTextEsTest`, found by `/data/v1.1/` in their source); a file the map has no reads of, an added or deleted file, or invalid JSON stays the full suite. Tests: `GameDataTest` (the plain maps when off; what the recording view records), `tools/test_quicktest.py` `DataRule` (9 tests). `docs/testing.md` has the data part. Quick suite and the slow classes green before the push.
+
+Differences from the plan: an added entry also picks the lookups that missed its id (the plan had whole-file readers only), and the info texts are recorded per entry rather than per file, since they are maps by id too.
+
+**Measured** (`quicktest --commit` on the last 25 commits that changed data JSON, class times from a quick run on the PC, 224 classes, 12.3 min): the data files alone picked 110.5 min of class time against 307.2 for the full suite each time (64% less); commits that changed only info texts picked 5 to 7 classes (0.3 to 0.4 min), a template change 8 or 9 (2.2 min), a weapon or rule change 40 to 53 (4.7 to 5.5 min); a new file (`model-info.es.json`, c67c17f) still ran the full suite. With the Kotlin files of the same commits, 243.7 min against 294.9 before. The floor is the whole-file readers: 63 classes walk `models.json`, 40 `weapons.json`, 35 `rules.json` (the Builder, roster, template and text tests), which BUILD-25 (finding) is about.
+
+**Misses checked** with a broken weapon and rule (Jezzail cost 9 and range 12, Mehterân without DASH BONUS): the full quick suite failed 7 classes, all among the 142 picked (11.5 of 12.3 min, since both entries are read by most Sultanate games). The first try missed `GameDataTest`: its own test of the recording view drained the reads the class had made; that test now skips in the test map, and the rebuilt map picks it.
+
+**Left out.** BUILD-25 (finding): narrower whole-file readers.
+
+**Phone test.** None.

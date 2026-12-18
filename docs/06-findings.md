@@ -13,8 +13,9 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-121, BUILDER-24, SIM-37, RULES-15, MOVE-14, SCENARIOS-4, BUILD-25, TEST-12, DOCS-11.
+Next free: APP-121, BUILDER-24, SIM-37, RULES-15, MOVE-14, SCENARIOS-4, BUILD-26, TEST-12, DOCS-11.
 
 ## Findings
+- **BUILD-25** [CODE] (BUILD-19 Outcome, 2026-12-18): the floor of a data pick in `quicktest.py` is the classes that walk a whole data file in the test map: 63 for `models.json`, 40 for `weapons.json`, 35 for `rules.json` (the Builder, roster, template and text tests, through `data.models.values` and the like), about 4.5 min of class time for any weapon or rule change. Walks that only need one faction's entries (a per-faction index in `GameData`, recorded per entry) would cut that; worth it only if data edits stay common.
 - **APP-120** [THREAD] (web port plan, 2026-12-18, `docs/plans/2026-12-18-app-116-web-port.md`): the 3D table on the web; the web port shows the 2D board only. Filament has a WebGL2 build but `TableRenderer` / `HdBoard` drive its Android Java API, so it needs a Kotlin/Wasm binding or a three.js renderer fed by `TableCamera` / `FxPose`. After BUILD-23.
 - **BUILD-24** [THREAD] (web port plan, 2026-12-18): retire `web/engine.js`, the hand-ported odds, by building `calculator.html` on the Wasm engine from BUILD-22, so the odds come from one engine too (and `tools/test_engine_js.cjs` goes with it). After BUILD-22.
