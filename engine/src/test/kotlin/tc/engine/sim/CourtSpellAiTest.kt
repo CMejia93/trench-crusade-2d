@@ -104,7 +104,8 @@ class CourtSpellAiTest {
     }
 
     @Test fun `Call of the Flesh is the last ACTION, against enemies that threaten the caster (p 25)`() {
-        val g = game(Triple(0, "sorcerer+call-of-the-flesh", p(4, 5)), Triple(1, "mech-infantry+machine-gun", p(24, 5)))
+        // RULES-15: 6 Sin Markers, so a Burning Inferno cast first leaves the 2 for the lure whatever its dice (Mortal Suffering no longer has to refill them)
+        val g = game(Triple(0, "sorcerer+call-of-the-flesh", p(4, 5)), Triple(1, "mech-infantry+machine-gun", p(24, 5)), sin = 6)
         val did = activate(g)
         assertEquals("call-of-the-flesh", (did.last() as? Action.Cast)?.spell, "$did")
         val done = game(Triple(0, "sorcerer+call-of-the-flesh", p(4, 5)), Triple(1, "mech-infantry+machine-gun", p(24, 5))) { it.models[1].activated = true }

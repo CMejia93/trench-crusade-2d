@@ -512,6 +512,16 @@ internal fun GameState.isRendAtPoint(m: ModelState, a: Action): Boolean {
     return canRendAt(m, at, n) && a == rendAction(m, at, n)
 }
 
+/** RULES-15: Burning Inferno cast at a point (Court p.11, Rulebook p.24): checked by [canInfernoAt], as point shots are by [canShootPoint]. */
+internal fun GameState.isInfernoAtPoint(m: ModelState, a: Action): Boolean {
+    if (a !is Action.Cast) return false
+    val at = infernoPoint(a) ?: return false
+    return canInfernoAt(m, at, a.cost) && a == infernoAction(at, a.cost)
+}
+
+/** A Cast Spell or special ACTION aimed at a point, not listed in [legalActions]: Rend the World (SIM-10) or Burning Inferno (RULES-15). */
+internal fun GameState.isCastAtPoint(m: ModelState, a: Action): Boolean = isRendAtPoint(m, a) || isInfernoAtPoint(m, a)
+
 internal fun GameState.applyAction(a: Action, rng: Rng) {
     val m = active ?: error("no active model")
     riskyFailed = false
@@ -522,7 +532,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
     else if (a is Action.Move && a.at != null) require(a.at.cell == a.to && Action.Move(a.to) in legalActions() && reachAt(m, a.at, moveBudgetH()) != null) { "illegal action $a" }
     else if (a is Action.Dash && a.at != null) require(a.at.cell == a.to && Action.Dash(a.to) in legalActions() && reachAt(m, a.at, dashBudgetH()) != null) { "illegal action $a" }
     else if (a is Action.Retreat && a.at != null) require(a.at.cell == a.to && Action.Retreat(a.to) in legalActions() && retreatPointOk(m, a.at)) { "illegal action $a" }
-    else require(a in legalActions() || isRendAtPoint(m, a)) { "illegal action $a" }
+    else require(a in legalActions() || isCastAtPoint(m, a)) { "illegal action $a" }
     if (a !is Action.Fight && act.fightWeapons.isNotEmpty()) act.fought = true      // anything else ends the Fight ACTION: no Off-Hand attack later
     if (a !is Action.Shoot) act.shootOpen = false
     if (a !is Action.Cast) { acediaActive = m.acedia; m.acedia = false }

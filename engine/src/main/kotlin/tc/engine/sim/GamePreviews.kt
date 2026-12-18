@@ -185,6 +185,25 @@ fun GameState.pointShots(): List<Action.Shoot> {
     return out
 }
 
+/**
+ * RULES-15: the Burning Inferno casts at a point worth weighing for the active model (the AI reads these next to [legalActions], as [pointShots]): for
+ * each payable cost, the free cells around enemies whose blast catches no friend, one per distinct set of models caught, the 3 that catch the most enemies.
+ */
+fun GameState.infernoPointCasts(): List<Action.Cast> {
+    val m = active ?: return emptyList()
+    val out = ArrayList<Action.Cast>()
+    for (c in infernoPointCosts(m)) {
+        val seen = HashSet<Set<Int>>()
+        val cells = enemiesOf(m).filter { within(m, it, 36 + c) }.flatMap { e -> (-c..c).flatMap { dx -> (-c..c).map { dy -> Pos(e.pos.x + dx, e.pos.y + dy) } } }.distinct()
+            .filter { at -> infernoReason(m, at) == null }
+        cells.mapNotNull { at ->
+            val hit = blastHits(at, c, m).map { it.first }
+            if (hit.isEmpty() || hit.any { it.side == m.side }) null else hit.map { it.id }.toSet().takeIf { seen.add(it) }?.let { at to it.size }
+        }.sortedByDescending { it.second }.take(3).forEach { out += infernoAction(it.first, c) }
+    }
+    return out
+}
+
 /** The attack context of a shot at a point (Rulebook p.24): the shooter's own rules, range and height to the point; no Cover and no target's rules. */
 fun GameState.pointContext(a: ModelState, w: WeaponDef, at: Pos): tc.engine.rules.AttackContext {
     val long = w.range != null && toPoint(a, at) * 2 > w.range
@@ -205,12 +224,12 @@ fun GameState.pointContext(a: ModelState, w: WeaponDef, at: Pos): tc.engine.rule
         targetActivated = true, targetLiving = false, hitAdjust = parts.sumOf { it.second }, hitParts = parts, elevatedIgnored = elevated && ignoresElevated(w),
         critParts = if (proudStandard(a.side)) listOf(Tr.t("preview.text", "rule" to Names.rule("Proud Standard")) to 1) else emptyList(),
         profile = w.takeIf { it.id !in data.weapons },
+        enforceLoadout = w.id != INFERNO_ATTACK,   // RULES-15: the spell's attack is not carried Battlekit
     )
 }
 
-/** Who a shot at the point `at` affects if it hits (the resolver's own [blastHits]); on a Bombard everyone is only taken Down (Sultanate p.9). */
-fun GameState.pointArea(a: ModelState, w: WeaponDef, at: Pos): Area {
-    val r = blastRadius(w)
+/** Who a shot at the point `at` affects if it hits (the resolver's own [blastHits]); on a Bombard everyone is only taken Down (Sultanate p.9). `r`: the blast's inches (the Sin paid for a Burning Inferno, RULES-15). */
+fun GameState.pointArea(a: ModelState, w: WeaponDef, at: Pos, r: Int = blastRadius(w)): Area {
     val bombard = w.id == "murad-bombard"
     val hits = blastHits(at, r, a)
     val cells = (-r..r).flatMap { dx -> (-r..r).map { dy -> Pos(at.x + dx, at.y + dy) } }
@@ -255,7 +274,8 @@ fun GameState.weaponArea(a: ModelState, w: WeaponDef, t: ModelState, cost: Int =
 fun GameState.castArea(m: ModelState, a: Action.Cast): Area? {
     val t = a.targetId.takeIf { it >= 0 }?.let { model(it) }
     return when (a.spell) {
-        "burning-inferno" -> if (t == null) null else blastArea(m, data.weapon(INFERNO_ATTACK), t, a.cost)
+        "burning-inferno" -> if (t != null) blastArea(m, data.weapon(INFERNO_ATTACK), t, a.cost)
+            else infernoPoint(a)?.let { at -> pointArea(m, data.weapon(INFERNO_ATTACK), at, a.cost) }   // RULES-15: cast at a point
         "battering-ram" -> ramTargets(m).let { v -> Area(Tr.t("preview.each_enemy_model_within", "rule" to Names.rule("Living Battering Ram")), v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.EACH) }) }
         "raining-blood" -> a.cmd.split(',').filter { it.isNotBlank() }.map { model(it.toInt()) }.let { v ->
             Area(Tr.t("preview.enemies_within", "size" to v.size, "rule" to Names.rule("Raining Blood")), v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.MARKERS) })
@@ -297,7 +317,7 @@ fun GameState.samaelOdds(t: ModelState): tc.engine.dice.AttackOdds =
 fun GameState.areaOdds(a: ModelState, w: WeaponDef?, area: Area, cost: Int = 0, cast: Action.Cast? = null): List<AffectedOdds> {
     val target = area.affected.firstOrNull { it.role == AreaRole.TARGET }?.model
     val pMain = if (w != null && target != null) cache.get(attackContext(a, w, target, infernoPaid = cost, infernoDirectHit = true)).second.pHit.toDouble()
-        else if (w != null && area.center != null && pointBlast(w)) cache.get(pointContext(a, w, area.center)).second.pHit.toDouble()   // a shot at a point
+        else if (w != null && area.center != null && (pointBlast(w) || w.id == INFERNO_ATTACK)) cache.get(pointContext(a, w, area.center)).second.pHit.toDouble()   // a shot (or Burning Inferno, RULES-15) at a point
         else 1.0
     return area.affected.map { (v, role) ->
         val tough = Resolver.hasTough(data, v.def.key) && !v.toughUsed

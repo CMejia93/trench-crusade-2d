@@ -359,8 +359,16 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
     if (!isAssault(w)) act.shotNonAssault = true
     if (isHeavy(m, w)) act.heavyShot = true
     if ("CONSUMABLE" in w.tags) m.usedUp += w.id
-    val radius = blastRadius(w)
     note(Tr.t("log.attacks.shoots_at_a_point_on", "m" to name(m), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "atX" to at.x, "atY" to at.y, "v" to (inch(toPoint(m, at))), "v2" to (if (w.range != null) " " + Tr.t("log.attacks.of", "range" to w.range) else "")))
+    if (!blastAtPoint(m, at, w, blastRadius(w), rng)) return
+    if ("RELOAD" in w.tags && !act.ended) { endAct(EndReason.RELOAD, w.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.must_reload_activation_ends", "m" to name(m))) }
+}
+
+/**
+ * The attack of a BLAST aimed at a point, shared by a Shoot at a point ([doShootPoint]) and Burning Inferno cast at a point (RULES-15, Court p.11):
+ * from the Success Roll to the Injury Rolls of the models caught, with `radius` the blast's inches. False when a FUMBLE ended it.
+ */
+internal fun GameState.blastAtPoint(m: ModelState, at: Pos, w: WeaponDef, radius: Int, rng: Rng): Boolean {
     val (resolved, _) = cache.get(pointContext(m, w, at))
     val spec = resolved.spec
     val title = Tr.t("card.attacks.point", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "atX" to at.x, "atY" to at.y)
@@ -388,7 +396,7 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
         emit(title, m, null, steps, "FUMBLE", Tone.BAD)
         applyHazardInjury(m, 0, rng, Tr.t("card.attacks.is_caught_by_its_own", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
         checkElimination()
-        return
+        return false
     }
     var direct: Pos? = null
     var victims: List<ModelState>
@@ -419,7 +427,7 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
             else resolveAttack(m, w, v, rng, skipHit = true, reactOnly = true)
         }
     } finally { blastLanding = null; blastPoint = null; infernoDirect = -1 }
-    if ("RELOAD" in w.tags && !act.ended) { endAct(EndReason.RELOAD, w.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.must_reload_activation_ends", "m" to name(m))) }
+    return true
 }
 
 /** A BLAST attack: the Success Roll is made once; on a hit every model in the blast radius takes an Injury Roll. SCATTER turns a miss into a nearby blast. */
