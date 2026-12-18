@@ -214,6 +214,14 @@ Started 2026-12-18T14:52:00+00:00 · Resolved 2026-12-18T15:03:33+00:00 · Elaps
 ## Execution log (APP-138)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Claude Code project) | 2026-12-18T15:04:00+00:00 | 2026-12-18T15:15:00+00:00 | 11m | see PR | done (Sonnet) |
+
+Started 2026-12-18T15:04:00+00:00 · Resolved 2026-12-18T15:15:00+00:00 · Elapsed 11m · Active 11m
+
+### Outcome (APP-138, 2026-12-18)
+**Intent:** the camera bar always in the top right corner, in portrait too, with the Menu row ending before it.
+**Applied:** `HudLayout.cameraOffset()` takes no arguments and returns `6.dp to CAMERA_TOP`; `menuRowMaxWidth(screenW)` caps the ☰ row at `screenW - CAMERA_WIDTH - 12 dp`; below 300 dp of room (`menuRowCompact`) the 🎲 chip and "Your choice" show an icon only (🎲, !). `calcPlacement`'s default camera bottom is now `CAMERA_TOP + CAMERA_HEIGHT`. Tests: `HudLayoutTest.cameraBarIsAlwaysInTheTopRightCorner`; the game-screen layout check and the calc-column portrait numbers updated. `INSET_TOP` left as is (the top band is still covered by the calculation bars). The app compile and app tests ran in CI only (no Android SDK in the cloud thread).
+**Decisions:** icon-only chips are 🎲 and "!" (APP-134 replaces the chip anyway). APP-145 resolved by this change: the roll strip's top spot (46 dp) is now under both rows in portrait; no code of its own.
 
 ## Execution log (APP-140)
 | Session | Start | End | Duration | Commits | Result |

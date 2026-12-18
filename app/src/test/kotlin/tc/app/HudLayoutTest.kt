@@ -201,7 +201,8 @@ class HudLayoutTest {
         // APP-87: the camera row is in the upper right corner, one row high (in portrait under the height of the Menu row)
         val width = rule.onRoot().fetchSemanticsNode().boundsInRoot.width; val height = rule.onRoot().fetchSemanticsNode().boundsInRoot.height
         assertTrue("camera row at the upper right: $camera vs $top", width - camera.right < camera.left && camera.bottom < height / 3)
-        assertTrue("camera row beside the Menu row in landscape, under it in portrait: $camera vs $top", if (width > height) camera.top < top.bottom else camera.top >= top.bottom)
+        // APP-138: in the corner beside the Menu row in both orientations, which ends before it
+        assertTrue("camera row beside the Menu row, in the corner: $camera vs $top", camera.top < top.bottom && camera.top <= 8f * rule.density.density && top.right <= camera.left)
         // APP-80: no roster rail; the force counter is at the right in the lower half (above the prompt sheet when it shows), while a model is picked and while deploying
         val count = b["hud-count"]
         assertTrue("the force counter shows: $b", count != null)
@@ -310,13 +311,16 @@ class HudLayoutTest {
         assertEquals(null, sideFaction(emptyList()))
     }
 
-    @Test fun cameraBarStaysPutBesideTheDrawerAndGoesUnderItInPortrait() {
-        assertEquals(6.dp to HudLayout.CAMERA_TOP, HudLayout.cameraOffset(drawer = false, wide = true, screenHeight = 360.dp))
-        assertEquals(6.dp to HudLayout.CAMERA_TOP, HudLayout.cameraOffset(drawer = true, wide = true, screenHeight = 360.dp))
-        assertEquals(6.dp to HudLayout.ROW_BELOW, HudLayout.cameraOffset(drawer = false, wide = false, screenHeight = 800.dp))
-        // portrait: the drawer takes 55% of the height under the top row (40 + 0.55 × 760 = 458), the bar starts 6 dp below it
-        val (x, y) = HudLayout.cameraOffset(drawer = true, wide = false, screenHeight = 800.dp)
-        assertEquals(6f, x.value, 0.01f); assertEquals(464f, y.value, 0.01f)
+    /** APP-138: the camera bar is in the top right corner (6 dp in, 6 dp down) at every screen size, and the ☰ row ends before it. */
+    @Test fun cameraBarIsAlwaysInTheTopRightCorner() {
+        assertEquals(6.dp to HudLayout.CAMERA_TOP, HudLayout.cameraOffset())
+        for (w in listOf(360.dp, 411.dp, 640.dp, 800.dp)) {
+            val max = HudLayout.menuRowMaxWidth(w)
+            // the ☰ row (6 dp padding + at most max) ends at least 6 dp before the camera bar's left edge (screen width - CAMERA_WIDTH)
+            assertTrue("the ☰ row ends before the camera bar at $w", 6.dp + max + 6.dp <= w - HudLayout.CAMERA_WIDTH)
+        }
+        assertTrue("compact at 360", HudLayout.menuRowCompact(360.dp))
+        assertTrue("not compact at 800", !HudLayout.menuRowCompact(800.dp))
     }
 
     /** APP-133: the top-centre column has the same inset on both sides in landscape (centred on the screen), clear of the ☰ row and the camera bar, and moves under both on a narrow screen. */
@@ -328,10 +332,10 @@ class HudLayoutTest {
             assertEquals(4f, at.top.value, 0.01f)
             assertTrue("room for the bars at $w: ${w - at.start * 2}", w - at.start * 2 >= HudLayout.CALC_MIN)
         }
-        val portrait = HudLayout.calcPlacement(360.dp, topRight = 170.dp, topBottom = 34.dp, cameraBottom = 73.dp)
+        val portrait = HudLayout.calcPlacement(360.dp, topRight = 170.dp, topBottom = 34.dp, cameraBottom = 39.dp)
         assertEquals(portrait.start.value, portrait.end.value, 0.01f)
-        assertEquals(77f, portrait.top.value, 0.01f)
-        assertTrue("under the ☰ row and the camera bar", portrait.top >= 73.dp)
+        assertEquals(43f, portrait.top.value, 0.01f)
+        assertTrue("under the ☰ row and the camera bar", portrait.top >= 39.dp)
         // before the first layout
         assertEquals(HudLayout.calcPlacement(800.dp, null, null, null).start, HudLayout.CAMERA_WIDTH + HudLayout.CALC_GAP)
     }
