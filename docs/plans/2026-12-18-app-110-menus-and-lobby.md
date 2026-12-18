@@ -94,6 +94,9 @@ Tests: app compile and app tests; an app unit test on the grouping and sorting h
 ### APP-110
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-18T02:13:00-05:00 | 2026-12-18T03:15:00-05:00 | 1h 2m | b364dc6 | done |
+
+Started 2026-12-18T02:13:00-05:00 · Resolved 2026-12-18T03:15:00-05:00 · Elapsed 1h 2m · Active 1h 2m
 
 ### APP-111
 | Session | Start | End | Duration | Commits | Result |
@@ -114,3 +117,14 @@ Tests: app compile and app tests; an app unit test on the grouping and sorting h
 ### APP-115
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-18) APP-110
+**Intent.** Every menu screen gets one top bar with a back arrow and its title (the match setup had no back control at all), and a short fade between screens.
+
+**Applied solution.** `ScreenFrame.kt` (new): `ScreenFrame(title, onBack, actions) { content }` holds `systemBarsPadding` and `displayCutoutPadding` once, a `BackHandler` that goes where ← goes, and `ScreenTopBar` (← as a 48 dp target described "Back", the title in the serif `titleMedium`, actions at the right). Used by Match setup (new `onBack`, which saves `SetupState` first), Quick match, Warband vs warband, Odds calculator, Options, Quickstart rules, Library (its two import buttons became the bar's actions) and the Builder home (its ⇩ is the bar's action; its own `BackHandler` removed). The in-screen "< Menu" buttons and the screens' own title rows are gone, so the key `ui.menu.back` was removed and `ui.back.desc` ("Back" / "Atrás") added. `MainActivity`: the screen `when` sits in `AnimatedContent` with a 150 ms crossfade, none into or out of "play" and "reader"; the activity's `BackHandler` now covers only the match and the PDF reader. Commit b364dc6. Tests: `:app:compileDebugKotlin`, `:app:testDebugUnitTest` (64 tests, `NoHardcodedUiTextTest` caught the unused key and the sort order of the catalog, both fixed), the engine quick suite once (the catalog sort test caught the key order, fixed), then the nine text classes and the app tests again. The slow classes were not run (no engine code changed, only two catalog lines).
+
+**Differences from the plan.** The PDF reader keeps its own top row (its title is the book, with page and open-in actions; the plan did not list it). Calculator and Guide use the frame with their existing content. The wide-layout test `lobbyIsWide` now measures the area under the 48 dp bar, so a phone at the 600 dp width edge flips layout a little sooner; to check on the phone.
+
+**Left out.** Nothing.
+
+**Phone test.** none in 07 (smoke steps already open these screens); worth a look on the phone: ← and the system Back on every menu screen, the fade, and that the match setup and quick match still pick their wide layout in landscape.
