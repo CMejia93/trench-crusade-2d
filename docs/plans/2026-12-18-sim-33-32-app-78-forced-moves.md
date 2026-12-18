@@ -62,6 +62,16 @@ Started 2026-12-18T19:56:21+00:00 · Resolved 2026-12-18T20:29:35+00:00 · Elaps
 ### Execution log (SIM-32)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Claude Code) | 2026-12-18T17:22:41-05:00 | 2026-12-18T17:57:00-05:00 | 34m | c7516b8 | done; stale check: small drift |
+
+Started 2026-12-18T17:22:41-05:00 · Resolved 2026-12-18T17:57:00-05:00 · Elapsed 34m · Active 34m (about 28m of it test runs)
+
+### Outcome (SIM-32, 2026-12-18)
+- **Intent:** a model made to move by a blow-back, a drag or Puppet Master sets off a mine it moves into contact with, as on its own move (Rulebook p.26).
+- **Applied solution (c7516b8):** `GameMovement.kt` `forcedPath` calls `checkMines` after each step, after the Dangerous terrain roll and the Fall; a model taken Down or Out of Action stops there, one still standing goes on. A FLYING model is checked once, where the move ends, if it is still standing. `checkMines` takes `forced`: a Combat Engineer that fails to defuse on a forced move stops, and `endAct` runs only when it is the Activated model. Every caller of `forcedPath` gets it (blow-backs, `driveBack`, `pullToward`, Puppet Master). Tests: `BlowBackTest` (4, quick, each failed before the fix): blown into contact and goes on; taken Down by the mine and stops; FLYING across a mine leaves it, ending beside one sets it off; a Combat Engineer's failed defuse stops it and the shooter's Activation goes on. Quick suite 1,743 green; the 14 slow classes green.
+- **Differences from the plan:** none. Prussia p.29 (Defuse Mine) says nothing about forced moves, so step 3 was built as written. Run ahead of RULES-12 and MOVE-10 (both ranked above it) at the coordinator's request: MOVE-10 touches the movement code the running MOVE-14 thread is on.
+- **Left out:** Defuse Mine says the Engineer "will halt and try to defuse", by the player's choice; the engine always tries and carries on after a success: SIM-40 (finding).
+- **Phone test:** none.
 
 ---
 

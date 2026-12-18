@@ -1225,7 +1225,11 @@ internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, rng: Rng) {
             if (!ok) { terrainInjury(t, c, rng); break }
         }
         if (!flies && falls(from, c)) { fallInjury(t, drop(from, c), rng); break }
+        // SIM-32, Rulebook p.26: a forced move is a move, so moving into contact with a mine sets it off; a model still standing goes on
+        if (!flies && mines.isNotEmpty() && !checkMines(t, rng, forced = true)) break
     }
+    // FLYING (p.26): only a mine it finishes the move in contact with goes off
+    if (flies && t.pos != start && !over && t.alive && t.status == Status.ACTIVE && mines.isNotEmpty()) checkMines(t, rng, forced = true)
     t.fortified = t.fortified && t.pos == start
     offTurn(OffTurn.FORCED_MOVE) { if (trail.size > 1) emitMotion(Motion.Travel(t.id, trail, "move")) }
 }
@@ -1352,14 +1356,17 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
     walk(m, movePlan(m, to, retreat = true)?.cells ?: listOf(to), rng, "retreat")
 }
 
-/** MINED terrain: a model that moves into contact with it sets it off (Combat Engineers defuse it; NEGATE MINED ignores it). False if the move must stop. */
-private fun GameState.checkMines(m: ModelState, rng: Rng): Boolean {
+/**
+ * MINED terrain: a model that moves into contact with it sets it off (Combat Engineers defuse it; NEGATE MINED ignores it). False if the move must stop.
+ * [forced]: a forced move ([forcedPath], SIM-32); a failed defuse stops it but ends the Activation only of the model that is Activated.
+ */
+private fun GameState.checkMines(m: ModelState, rng: Rng, forced: Boolean = false): Boolean {
     for (mine in mines.toList()) {
         if (mine.cells.none { cheb(it, m.pos) <= 1 }) continue
         if ("defuse-mine" in m.def.abilities) {
             val own = mine.setter == m.id
             if (own || riskySuccess(m, rng, 0, "DEFUSE MINE")) { mines.remove(mine); note(Tr.t("log.movement.defuses_the_mine", "m" to name(m))); continue }
-            note(Tr.t("log.movement.fails_to_defuse_the_mine", "m" to name(m))); endAct(EndReason.RISKY_FAILED, "DEFUSE MINE"); return false
+            note(Tr.t("log.movement.fails_to_defuse_the_mine", "m" to name(m))); if (!forced || m.id == active?.id) endAct(EndReason.RISKY_FAILED, "DEFUSE MINE"); return false
         }
         if ("NEGATE MINED" in m.def.keywords) continue
         mines.remove(mine)

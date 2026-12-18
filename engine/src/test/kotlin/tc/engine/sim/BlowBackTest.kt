@@ -122,4 +122,44 @@ class BlowBackTest {
         over.blowBack(over.models[1], over.models[0], 3, still)
         still.spent(); assertEquals(Pos(28, 5), over.models[1].pos)
     }
+    // SIM-32, Rulebook p.26 MINED: "When a model moves into contact with a Marker or terrain piece with the MINED Keyword, the mine will detonate"; one not
+    // taken Down or Out of Action "can then continue its move"; FLYING models only set off one they finish a move in contact with. A forced move is a move.
+    @Test fun `a model blown into contact with a mine sets it off and goes on when it stays standing (p26)`() {
+        val g = game(Triple(0, "artillery-witch", 3), Triple(1, "lieutenant", 12))
+        val mine = GameState.Mine(setOf(Pos(14, 6)), 0); g.mines += mine
+        g.blowBack(g.models[1], g.models[0], 3, ScriptedRng(List(30) { 1 }))
+        assertTrue(mine !in g.mines, log.toString()); assertTrue(log.any { "sets off a mine" in it }, log.toString())
+        assertEquals(Status.ACTIVE, g.models[1].status); assertEquals(Pos(15, 5), g.models[1].pos, log.toString())
+        assertEquals(1, travels().size)
+    }
+
+    @Test fun `a model taken Down by a mine on a forced move stops there (p26)`() {
+        val g = game(Triple(0, "artillery-witch", 3), Triple(1, "lieutenant", 12))
+        val mine = GameState.Mine(setOf(Pos(14, 6)), 0); g.mines += mine
+        g.blowBack(g.models[1], g.models[0], 3, ScriptedRng(List(30) { 6 }))
+        val t = g.models[1]
+        assertTrue(mine !in g.mines, log.toString())
+        assertTrue(!t.alive || t.status != Status.ACTIVE, log.toString())
+        if (t.alive) assertEquals(Pos(13, 5), t.pos, "it stops where it touched the mine: $log")
+    }
+
+    @Test fun `a FLYING model blown across a mine leaves it, and sets off one it ends beside (p26)`() {
+        val flyer = data.models.values.first { "FLYING" in it.keywords && it.baseMm <= 40 && "NEGATE MINED" !in it.keywords }.id
+        val across = game(Triple(0, "artillery-witch", 3), Triple(1, flyer, 25))
+        val passed = GameState.Mine(setOf(Pos(26, 6)), 0); across.mines += passed
+        across.blowBack(across.models[1], across.models[0], 3, ScriptedRng(List(30) { 1 }))
+        assertEquals(Pos(28, 5), across.models[1].pos); assertTrue(passed in across.mines, log.toString())
+        val ends = game(Triple(0, "artillery-witch", 3), Triple(1, flyer, 25))
+        val beside = GameState.Mine(setOf(Pos(29, 6)), 0); ends.mines += beside
+        ends.blowBack(ends.models[1], ends.models[0], 3, ScriptedRng(List(30) { 1 }))
+        assertEquals(Pos(28, 5), ends.models[1].pos); assertTrue(beside !in ends.mines, log.toString())
+    }
+
+    @Test fun `a Combat Engineer that fails to defuse on a forced move stops, and the Activated model goes on (Prussia p29, p26)`() {
+        val g = game(Triple(0, "artillery-witch", 3), Triple(1, "combat-engineer", 12))
+        val mine = GameState.Mine(setOf(Pos(14, 6)), 0); g.mines += mine
+        g.blowBack(g.models[1], g.models[0], 3, ScriptedRng(List(30) { 1 }))
+        assertEquals(Pos(13, 5), g.models[1].pos, log.toString()); assertTrue(mine in g.mines)
+        assertEquals(g.models[0].id, g.active?.id, "the shooter's Activation does not end: $log")
+    }
 }
