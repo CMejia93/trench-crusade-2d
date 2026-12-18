@@ -86,11 +86,15 @@ Tests: app tests (`OptionsTest` updated for the landscape panes), a fit test per
 - The warband editor (`WarbandEditor`) and the in-match screens.
 - A Compose BOM upgrade for `autoSize` (one helper does the job; an upgrade can replace `FitText` later).
 
+## Amendment (2026-12-18, code, Christian's message)
+The prototype scenario "Skirmish (ducats taken)" is shown as **Elimination** / **Eliminación** (not "Prototype", decision 5): Christian asked for this name on 2026-12-18. Id `skirmish` unchanged. The Spanish title of the Odds calculator tile is now "Calculadora de azar" (the old one was over the 22-character budget).
+
 ## Execution log
 
 ### APP-122
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Sonnet) | 2026-12-18T12:00:22+00:00 | 2026-12-18T12:30:00+00:00 | 30m | see PR | part: code written; no Android SDK or Gradle plugin access in the cloud, so app compile and app tests are left to CI; stale check: small drift |
 
 ### APP-123
 | Session | Start | End | Duration | Commits | Result |

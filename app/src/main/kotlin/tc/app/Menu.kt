@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -32,15 +31,13 @@ import tc.engine.roster.Format
 import tc.engine.roster.Templates
 
 /**
- * APP-111: what the main menu shows, built from plain values so a unit test can check it: the tiles in order (Quick match first and
- * larger, the small row of Quickstart rules, Library and Options last), the warband count on the builder's tile, and the Rematch line
+ * APP-111: what the main menu shows, built from plain values so a unit test can check it: the eight tiles in order (APP-122: all equal, Skirmish then
+ * Quick match first), the warband count on the builder's tile, and the Rematch line
  * when a match setup is remembered (both warbands picked; until APP-113 that is the in-process [Holder] setup).
  */
 internal data class MenuModel(val tiles: List<Tile>, val rematch: String?, val saved: Int) {
-    enum class Kind { PRIMARY, NORMAL, SMALL }
-
-    /** One tile: the screen it opens (the names `MainActivity` switches on), a text glyph, the title, an optional note. */
-    data class Tile(val screen: String, val icon: String, val title: String, val note: String?, val kind: Kind = Kind.NORMAL)
+    /** One tile: the screen it opens (the names `MainActivity` switches on), a text glyph, the title and a short note. */
+    data class Tile(val screen: String, val icon: String, val title: String, val note: String)
 
     /** The remembered match setup, names already as shown; a null warband was never picked. */
     data class Pick(val scenario: String, val format: String, val mine: String?, val theirs: String?)
@@ -48,16 +45,19 @@ internal data class MenuModel(val tiles: List<Tile>, val rematch: String?, val s
     fun tile(screen: String): Tile = tiles.first { it.screen == screen }
 
     companion object {
+        /** Tile columns of the one even grid: four across on a wide screen (two rows), two in portrait (four rows). */
+        fun columns(wide: Boolean): Int = if (wide) 4 else 2
+
         fun of(saved: Int, pick: Pick?): MenuModel = MenuModel(
             listOf(
-                Tile("quick", "🎲", Tr.t("ui.menu.quick"), Tr.t("ui.menu.quick.note"), Kind.PRIMARY),
                 Tile("play", "⚔", Tr.t("ui.setup.title"), Tr.t("ui.menu.setup.note")),
+                Tile("quick", "🎲", Tr.t("ui.menu.quick"), Tr.t("ui.menu.quick.note")),
                 Tile("builder", "✎", Tr.t("ui.menu.builder"), Tr.n("ui.menu.builder.saved", saved)),
                 Tile("sim", "⇄", Tr.t("ui.menu.versus"), Tr.t("ui.menu.versus.note")),
                 Tile("calc", "%", Tr.t("ui.menu.calc"), Tr.t("ui.menu.calc.note")),
-                Tile("guide", "📖", Tr.t("ui.menu.guide"), null, Kind.SMALL),
-                Tile("library", "📚", Tr.t("ui.menu.library"), null, Kind.SMALL),
-                Tile("options", "⚙", Tr.t("ui.menu.options"), null, Kind.SMALL),
+                Tile("guide", "📖", Tr.t("ui.menu.guide"), Tr.t("ui.menu.guide.note")),
+                Tile("library", "📚", Tr.t("ui.menu.library"), Tr.t("ui.menu.library.note")),
+                Tile("options", "⚙", Tr.t("ui.menu.options"), Tr.t("ui.menu.options.note")),
             ),
             pick?.let(::summary), saved,
         )
@@ -79,9 +79,9 @@ internal data class MenuModel(val tiles: List<Tile>, val rematch: String?, val s
 }
 
 /**
- * APP-111: the main menu. On a wide screen (landscape phone) two columns fill the screen without scrolling: a header (title, rules
- * version, app version, update banner, a few of our own figures) and the tiles; narrow (portrait), the header on top and the tiles in
- * two columns, scrolling. [onStart] receives the match a Rematch starts at once.
+ * APP-122: the main menu, one even grid of eight equal tiles that fills the screen with no scrolling (a page scroll only below
+ * [fitsWithoutScroll]). Wide (landscape phone): a header panel on the left, then the Rematch card and a 4 x 2 grid. Narrow (portrait):
+ * a compact header, the Rematch card, then a 2 x 4 grid. [onStart] receives the match a Rematch starts at once.
  */
 @Composable
 fun MenuScreen(onStart: (InteractiveSession) -> Unit = {}, go: (String) -> Unit) {
@@ -94,51 +94,49 @@ fun MenuScreen(onStart: (InteractiveSession) -> Unit = {}, go: (String) -> Unit)
         if (st.ready) { st.save(); onStart(st.session()) } else go("play")
     }
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
-        if (lobbyIsWide(maxWidth, maxHeight)) Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MenuHeader(Modifier.weight(0.38f).fillMaxHeight(), wide = true)
-            Column(Modifier.weight(0.62f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                model.rematch?.let { RematchCard(it, rematch) }
-                Row(Modifier.weight(2f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MenuTile(model.tile("quick"), go, Modifier.weight(1.15f).fillMaxHeight())
-                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MenuTile(model.tile("play"), go, Modifier.weight(1f).fillMaxWidth())
-                        MenuTile(model.tile("builder"), go, Modifier.weight(1f).fillMaxWidth())
-                    }
+        val fits = fitsWithoutScroll(maxWidth, maxHeight)
+        if (lobbyIsWide(maxWidth, maxHeight)) {
+            val body = Modifier.fillMaxSize().then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(8.dp)
+            Row(body, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MenuHeader(Modifier.weight(0.26f).then(if (fits) Modifier.fillMaxHeight() else Modifier.heightIn(min = 280.dp)), wide = true)
+                Column(Modifier.weight(0.74f).then(if (fits) Modifier.fillMaxHeight() else Modifier.heightIn(min = 280.dp)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    model.rematch?.let { RematchCard(it, rematch, Modifier.height(52.dp)) }
+                    TileGrid(model, MenuModel.columns(true), go, Modifier.weight(1f).fillMaxWidth())
                 }
-                TileRow(model, listOf("sim", "calc"), go, Modifier.weight(1f))
-                TileRow(model, listOf("guide", "library", "options"), go, Modifier.height(48.dp))
             }
-        } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            MenuHeader(Modifier.fillMaxWidth(), wide = false)
-            model.rematch?.let { RematchCard(it, rematch) }
-            MenuTile(model.tile("quick"), go, Modifier.fillMaxWidth().height(96.dp))
-            TileRow(model, listOf("play", "builder"), go, Modifier.height(72.dp))
-            TileRow(model, listOf("sim", "calc"), go, Modifier.height(72.dp))
-            TileRow(model, listOf("guide", "library", "options"), go, Modifier.height(48.dp))
+        } else {
+            val body = Modifier.fillMaxSize().then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(8.dp)
+            Column(body, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MenuHeader(Modifier.fillMaxWidth(), wide = false)
+                model.rematch?.let { RematchCard(it, rematch, Modifier.height(64.dp)) }
+                TileGrid(model, MenuModel.columns(false), go, if (fits) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth().height(4 * 104.dp))
+            }
         }
     }
 }
 
+/** The tiles in rows of [columns], every row and every tile the same size, 8 dp gutters; the rows share the height, so the grid reaches the bottom edge. */
 @Composable
-private fun TileRow(model: MenuModel, screens: List<String>, go: (String) -> Unit, modifier: Modifier) =
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (s in screens) MenuTile(model.tile(s), go, Modifier.weight(1f).fillMaxHeight())
+private fun TileGrid(model: MenuModel, columns: Int, go: (String) -> Unit, modifier: Modifier) =
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in model.tiles.chunked(columns)) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (t in row) MenuTile(t, go, Modifier.weight(1f).fillMaxHeight())
+        }
     }
 
-/** The title panel: the app's name, the rules version, the installed version, the update banner, and four of our own sprite figures. */
+/** The title panel: the app's name, the rules version and the installed version on one line, the update banner, and four of our own sprite figures. */
 @Composable
 private fun MenuHeader(modifier: Modifier, wide: Boolean) {
     val ctx = LocalContext.current
     val version = remember { appVersion(ctx) }
-    Column(modifier.panel(false).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Trench Crusade 2D Alpha", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = P.bone)
-        Text(Tr.t("ui.menu.rules"), color = P.brass, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-        Text(Tr.t("ui.menu.version", "v" to version), color = P.ash, fontSize = 12.sp)
+    Column(modifier.panel(false).padding(if (wide) 12.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FitText("Trench Crusade 2D Alpha", maxSp = if (wide) 22.sp else 20.sp, minSp = 14.sp, maxLines = if (wide) 2 else 1, color = P.bone, fontWeight = FontWeight.Bold)
+        FitText(Tr.t("ui.menu.rules") + " · " + Tr.t("ui.menu.version", "v" to version), maxSp = 12.sp, color = P.brass, fontWeight = FontWeight.Bold)
         UpdateBanner()
         if (wide) Spacer(Modifier.weight(1f))
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // four figures across the panel, at most 64 dp each (the first thing to shrink on a 640 dp screen)
-            val size: Dp = minOf(64.dp, (maxWidth - 24.dp) / MENU_FIGURES.size)
+            // four figures across the panel, at most 64 dp each
+            val size: Dp = minOf(64.dp, (maxWidth - 8.dp) / MENU_FIGURES.size)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
                 for (id in MENU_FIGURES) UnitFigure(id, size, moving = true)
             }
@@ -149,46 +147,34 @@ private fun MenuHeader(modifier: Modifier, wide: Boolean) {
 /** Our own pixel figures (APP-36 sheets), one each from four factions; never the publisher's art (plan decision 1). */
 private val MENU_FIGURES = listOf("lieutenant", "praetor", "janissary", "plague-knight")
 
+/** One menu tile: icon and title (shrinks, two lines, never "…") on top, the note (two lines) under it. All eight look the same. */
 @Composable
 private fun MenuTile(t: MenuModel.Tile, go: (String) -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(4.dp)
-    val color = when (t.kind) { MenuModel.Kind.PRIMARY -> P.gold; MenuModel.Kind.NORMAL -> P.brass; MenuModel.Kind.SMALL -> P.ash }
-    val m = modifier.heightIn(min = 48.dp).clip(shape)
-        .background(if (t.kind == MenuModel.Kind.PRIMARY) P.gold.copy(alpha = 0.14f) else P.slate, shape)
-        .border(if (t.kind == MenuModel.Kind.PRIMARY) 1.5.dp else 1.dp, if (t.kind == MenuModel.Kind.SMALL) P.hair else color, shape)
-        .clickable(role = Role.Button) { go(t.screen) }
-    when (t.kind) {
-        MenuModel.Kind.PRIMARY -> Column(m.padding(12.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(t.icon, fontSize = 30.sp)
-            Text(t.title.uppercase(), color = color, fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, textAlign = TextAlign.Center, maxLines = 2)
-            t.note?.let { Text(it, color = P.ash, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+    Column(
+        modifier.clip(shape).background(P.slate, shape).border(1.dp, P.brass, shape).clickable(role = Role.Button) { go(t.screen) }.padding(10.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(t.icon, fontSize = 22.sp, color = P.brass)
+            FitText(t.title.uppercase(), Modifier.weight(1f), maxSp = 14.sp, minSp = 11.sp, maxLines = 2, color = P.brass, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em)
         }
-        MenuModel.Kind.NORMAL -> Row(m.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(t.icon, fontSize = 22.sp, color = color)
-            Column(Modifier.weight(1f)) {
-                Text(t.title.uppercase(), color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                t.note?.let { Text(it, color = P.ash, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-            }
-        }
-        MenuModel.Kind.SMALL -> Row(m.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Text(t.icon, fontSize = 16.sp)
-            Spacer(Modifier.width(6.dp))
-            Text(t.title.uppercase(), color = P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        Spacer(Modifier.height(4.dp))
+        Text(t.note, color = P.ash, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, overflow = TextOverflow.Clip)
     }
 }
 
-/** "Rematch: Scenario I · 700 · Mine vs Theirs" with ▶ (the whole card plays it). */
+/** "Rematch: Scenario I · 700 · Mine vs Theirs" with ▶ (the whole card plays it); the summary wraps to a second line rather than ending in "…". */
 @Composable
-private fun RematchCard(summary: String, onPlay: () -> Unit) {
+private fun RematchCard(summary: String, onPlay: () -> Unit, modifier: Modifier) {
     val desc = Tr.t("ui.menu.rematch.desc")
     Row(
-        Modifier.fillMaxWidth().height(52.dp).panel(true).clickable(role = Role.Button, onClick = onPlay).padding(start = 12.dp, end = 4.dp),
+        modifier.fillMaxWidth().panel(true).clickable(role = Role.Button, onClick = onPlay).padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f)) {
             Text(Tr.t("ui.menu.rematch").uppercase(), color = P.brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.08.em)
-            Text(summary, color = P.bone, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            FitText(summary, maxSp = 13.sp, maxLines = 2, color = P.bone)
         }
         Box(Modifier.size(48.dp).semantics { contentDescription = desc }, contentAlignment = Alignment.Center) { Text("▶", color = P.gold, fontSize = 22.sp) }
     }
