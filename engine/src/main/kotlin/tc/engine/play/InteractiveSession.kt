@@ -488,6 +488,11 @@ sealed interface Prompt {
     /** Your Morale Check failed (rulebook p.23): answer true to sound the retreat (flee and lose the game now), false to become Shaken ([InteractiveSession.soundRetreat]). */
     data class SoundRetreat(val side: Int) : Prompt
     data class GameOver(val summary: String) : Prompt
+    /**
+     * APP-121: the game stopped on an error in the engine ([message], one line; [details], the stack trace to copy into a report). The game thread has
+     * ended; the screen offers Restart and the way back, as at [GameOver]. Before APP-121 such an error was uncaught and closed the whole app.
+     */
+    data class Failed(val message: String, val details: String) : Prompt
 }
 
 /**
@@ -629,8 +634,25 @@ class InteractiveSession(
                 publish(Prompt.GameOver(summary()))
             } catch (_: Stop) {
             } catch (_: InterruptedException) {
+            } catch (e: Throwable) {
+                // APP-121: an uncaught error on this thread closes the whole app on Android; end the game on a card instead
+                if (!stopped.get()) fail(e)
             }
         }, "game").apply { isDaemon = true; start() }
+    }
+
+    /** APP-121: the error that stopped the game (with its stack trace), or null. */
+    @Volatile var failure: Throwable? = null
+        private set
+
+    private fun fail(e: Throwable) {
+        failure = e
+        val text = java.io.StringWriter().also { e.printStackTrace(java.io.PrintWriter(it)) }.toString()
+        val p = Prompt.Failed((e::class.simpleName ?: "Error") + (e.message?.let { ": " + it.lineSequence().first().take(200) } ?: ""), text)
+        // the state may be what broke: keep the last good view when a new one cannot be taken, and never let the listener throw again here
+        runCatching { view = snapshot() }
+        prompt = p
+        runCatching { listener?.invoke(p) }
     }
 
     val running: Boolean get() = thread?.isAlive == true
