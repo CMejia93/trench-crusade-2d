@@ -1,0 +1,54 @@
+# BUILD-20: publishes the APK as a GitHub Release, started by hand (Actions > Release > Run workflow). The app's update check (BUILD-3c) reads the
+# latest release and shows a banner when its tag, v0.<minor>.<commit count>, is newer than the installed build. The APK is signed with the same
+# stable key as the CI APKs (secrets TC_KEYSTORE_*), so it installs over them. A release is public: run this only for a build you want people to get.
+# Run it on a commit whose "CI" run is green; this workflow builds the APK but does not run the tests again.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: Release notes (one line)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # the whole history, so versionCode (the commit count) is right
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build the signed APK
+        env:
+          KEYSTORE_B64: ${{ secrets.TC_KEYSTORE_BASE64 }}
+          TC_KEYSTORE_PASSWORD: ${{ secrets.TC_KEYSTORE_PASSWORD }}
+          TC_KEY_ALIAS: ${{ secrets.TC_KEY_ALIAS }}
+          TC_KEY_PASSWORD: ${{ secrets.TC_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::TC_KEYSTORE_BASE64 secret missing: a release must be signed with the stable key"
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tc-stable.jks"
+          export TC_KEYSTORE="$RUNNER_TEMP/tc-stable.jks"
+          ./gradlew :app:assembleDebug
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          version="0.$(grep -oP "^appVersionMinor=\\K.*" gradle.properties || echo 2).$(git rev-list --count HEAD)"
+          tag="v${version}"
+          mkdir -p out
+          cp app/build/outputs/apk/debug/*.apk "out/trench-crusade-sim-${version}.apk"
+          gh release create "$tag" "out/trench-crusade-sim-${version}.apk" --target "$GITHUB_SHA" --title "Trench Crusade 2D ${version}" --notes "${NOTES:-Version ${version}}"
