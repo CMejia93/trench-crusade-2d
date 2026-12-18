@@ -37,6 +37,23 @@ object QuickMatch {
     private fun factionOf(data: GameData, r: Roster): String? = r.models.keys.firstOrNull()?.let { runCatching { data.model(it).faction }.getOrNull() }
 
     /**
+     * APP-113: the warbands a random opponent in the match setup is drawn from: [eligible] in [format], of [faction] when one is picked; a different
+     * list from [mine] when there is one, and with no faction picked one from another faction than [mine]'s when there is one (Quick match's rule).
+     * Empty when no warband fits, so the setup cannot start yet.
+     */
+    fun opponents(data: GameData, pool: List<Roster>, format: Format, faction: String?, mine: Roster?): List<Roster> {
+        val el = eligible(data, pool, format).filter { faction == null || factionOf(data, it) == faction }
+        val other = el.filter { mine == null || (it.models to it.variant) != (mine.models to mine.variant) }.ifEmpty { el }
+        if (faction != null || mine == null) return other
+        val f = factionOf(data, mine)
+        return other.filter { factionOf(data, it) != f }.ifEmpty { other }
+    }
+
+    /** APP-113: a random opponent drawn from [opponents], or null when none fits. */
+    fun drawOpponent(data: GameData, pool: List<Roster>, format: Format, faction: String?, mine: Roster?, rng: Random): Roster? =
+        opponents(data, pool, format, faction, mine).let { if (it.isEmpty()) null else it[rng.nextInt(it.size)] }
+
+    /**
      * Rolls a match in [format], or null when fewer than two warbands are eligible. Two different warbands, from two factions when the pool has
      * more than one (a mirror of one faction only when nothing else is eligible); which side gets which is a coin flip, so neither is favoured.
      */

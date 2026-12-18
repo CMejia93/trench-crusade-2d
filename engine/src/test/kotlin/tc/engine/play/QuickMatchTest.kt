@@ -52,6 +52,23 @@ class QuickMatchTest {
         assertTrue(QuickMatch.eligible(data, listOf(broken, sultanate), Format.F700).none { it.name == "Broken" })
     }
 
+    /** APP-113: the match setup's random opponent: eligible lists only, of the picked faction, not your own list while another fits. */
+    @Test fun aRandomOpponentIsEligibleAndNotYourList() {
+        val fac = { r: Roster -> data.model(r.models.keys.first()).faction }
+        val any = QuickMatch.opponents(data, samples, Format.F700, null, sultanate)
+        assertTrue(any.isNotEmpty() && any.none { fac(it) == fac(sultanate) }, "another faction when there is one")
+        assertTrue(any.all { it in QuickMatch.eligible(data, samples, Format.F700) })
+        val courts = QuickMatch.opponents(data, samples, Format.F700, fac(court), court)
+        assertTrue(courts.isNotEmpty() && courts.all { fac(it) == fac(court) } && courts.none { it.models == court.models && it.variant == court.variant })
+        // only your own list fits: it is still drawn (a mirror) rather than nothing
+        assertEquals(listOf(sultanate), QuickMatch.opponents(data, listOf(sultanate), Format.F700, null, sultanate))
+        // nothing fits the format or the faction: no opponent, so the setup cannot start
+        assertTrue(QuickMatch.opponents(data, samples, Format.F800, null, null).isEmpty())
+        assertTrue(QuickMatch.opponents(data, listOf(sultanate), Format.F700, fac(court), null).isEmpty())
+        repeat(10) { i -> assertTrue(QuickMatch.drawOpponent(data, samples, Format.F700, null, sultanate, Random(i)) in any) }
+        assertNull(QuickMatch.drawOpponent(data, samples, Format.F800, null, null, Random(1)))
+    }
+
     /** TEST-6: 40 draws in the quick suite, the same checks over 200 in the slow test. */
     @Test fun rollsNeverMirrorQuickSample() = rollsNeverMirror(40)
 

@@ -15,6 +15,8 @@ internal fun suggested(label: String, on: Boolean) = if (on) Tr.t("ui.suggested"
 
 /** The AI style's name on the screen; [tc.engine.sim.Personality.name] is its id. */
 internal fun styleName(p: tc.engine.sim.Personality) = Tr.t("ui.style.${p.name}")
+/** APP-113: one line on what the AI style changes (its weights in `Ai.kt`: `aggression` scales the value of attacks, `caution` the cost of exposure). */
+internal fun styleNote(p: tc.engine.sim.Personality) = Tr.t("ui.style.${p.name}.note")
 
 /** What the map shows over a struck model for an attack's result id (`Motion.Strike.result`: "MISS", "OUT OF ACTION", ...). */
 internal fun resultText(id: String) = Tr.t("ui.result." + id.replace(' ', '_')).let { if (it.startsWith("ui.")) id else it }

@@ -75,16 +75,20 @@ private val NO_FADE_SCREENS = setOf("play", "reader")
 /** Survives rotation and activity recreation; the game itself lives on its own thread. */
 object Holder {
     var session: InteractiveSession? = null
-    // Match setup choices, kept while the player visits the warband builder and comes back.
+    // Match setup choices, kept while the player visits the warband builder and comes back, and across restarts (APP-113, SetupPick).
     var setupScenario: Scenario = Scenario.I
     /** The map picked in the match setup; null = the scenario's own. */
     var setupMapId: String? = null
     var setupDucats: Int = tc.engine.roster.Rosters.MIN_BUDGET
     var setupStyle: Personality = Personality.BALANCED
     var setupManual: Boolean = true
-    var setupSecond: Boolean = false
+    /** The edge you deploy on (APP-113: left, right or rolled at Start). */
+    internal var setupEdge: Edge = Edge.LEFT
     var setupMine: String? = null
+    /** The opponent's warband, or [RANDOM] to draw one at Start (APP-113). */
     var setupTheirs: String? = null
+    /** With [setupTheirs] = [RANDOM]: the faction it is drawn from; null = any. */
+    var setupTheirFaction: String? = null
     /** The match being played came from Quick match: Game Over offers another at the same size (APP-14). */
     var lastWasQuick = false
     /** The saved options' defaults (AI style, ducats, base sizes) have been put into the match setup once for this process. */

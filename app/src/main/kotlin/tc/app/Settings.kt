@@ -148,9 +148,25 @@ object Settings {
     fun setSimGames(v: Int) { simGames = v; p()?.edit()?.putInt("simGames", v)?.apply() }
     fun setQuickDucats(v: Int) { quickDucats = v; p()?.edit()?.putInt("quickDucats", v)?.apply() }
 
-    /** Puts the saved defaults into the match setup (once per process; the setup screen then keeps its own choices). */
+    /**
+     * Puts the saved defaults into the match setup (once per process; the setup screen then keeps its own choices). APP-113: a remembered match
+     * setup wins, so the Options defaults for AI style and format count only when nothing is stored.
+     */
     fun applyDefaultsToSetup() {
         Holder.setupStyle = style; Holder.setupDucats = ducats
+        p()?.all?.let { SetupPick.fromPrefs(it) }?.toHolder()
+    }
+
+    /** APP-113: remembers the match setup across restarts (written when the setup is left and at Start). */
+    internal fun saveSetup(pick: SetupPick) {
+        val e = p()?.edit() ?: return
+        SetupPick.KEYS.forEach { e.remove(it) }
+        for ((k, v) in pick.toPrefs()) when (v) {
+            is String -> e.putString(k, v)
+            is Int -> e.putInt(k, v)
+            is Boolean -> e.putBoolean(k, v)
+        }
+        e.apply()
     }
 
     /** Hands a new match the options that belong to it. */
