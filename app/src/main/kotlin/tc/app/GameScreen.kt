@@ -176,7 +176,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val focusCtl = remember { FocusCtl() }        // APP-49: where the board shows the acting models
     val hudRects = remember { HudRects() }        // APP-49: where the HUD pieces are
     var drawer by remember { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }           // APP-91: the game menu (Menu, top left): Options, End / Restart, the game panel, the log
+    var menuOpen by remember { mutableStateOf(false) }           // APP-140: the pause screen (Menu, top left): Resume, Options, Rules, Log, Restart, End match
+    var rulesOpen by remember { mutableStateOf(false) }          // APP-140: the rules guide over the pause screen
     var optionsOpen by remember { mutableStateOf(false) }        // APP-91: the first screen's Options, over the match
     var sheetId by remember { mutableStateOf<Int?>(null) }       // APP-53: the model whose sheet is open (long-press, rail, ⓘ)
     var historyOpen by remember { mutableStateOf(false) }        // APP-52: the roll history sheet (🎲), all rolls of the match
@@ -184,6 +185,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // APP-28 H3: on your Activation's choices the action bar takes the panel's place, so the drawer stays shut until a list is asked for
     // H4: every other choice opens in the prompt sheet at the bottom; only Game Over still opens the drawer by itself
     var promptOpen by remember { mutableStateOf(true) }
+    // APP-140: the game waits (the opponent's next action, the pause after an Activation) while the pause screen is open
+    DisposableEffect(s, menuOpen && hudLayout) { s.paused = menuOpen && hudLayout; onDispose { s.paused = false } }
     LaunchedEffect(hudLayout, prompt) { if (hudLayout) { drawer = prompt is Prompt.GameOver || prompt is Prompt.Failed; promptOpen = true } }
     // APP-121: a game stopped by an error is kept as the last crash too, so Options > About can still copy it after the match is left
     LaunchedEffect(prompt) { (prompt as? Prompt.Failed)?.let { CrashLog.save(ctx, "game", it.details) } }
@@ -759,7 +762,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             mapWithOverlays(Modifier.fillMaxSize())
             val compactRow = HudLayout.menuRowCompact(screenW)
             Row(Modifier.align(Alignment.TopStart).padding(6.dp).widthIn(max = HudLayout.menuRowMaxWidth(screenW)).hudRect("hud-top", hudRects, density), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                // APP-91: Menu opens the game menu; with the game panel or the menu open it closes it
+                // APP-140: Menu opens the pause screen (its own ✕ closes it); with the game panel open it closes the panel
                 MapButton(if (drawer || menuOpen) "✕" else "☰", active = drawer || menuOpen) { if (drawer) drawer = false else menuOpen = !menuOpen }
                 // APP-86: Undo beside the Menu, as the game panel's ↶ does it (the game rolls back one model action)
                 val canUndo = s.canUndo
@@ -879,10 +882,6 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             HudSlide(drawer, SlideEdge.LEFT, Modifier.align(Alignment.TopStart)) {
                 side(Modifier.padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else HudLayout.DRAWER_PORTRAIT).background(P.bg.copy(alpha = 0.97f)))
             }
-            HudSlide(menuOpen && !drawer, SlideEdge.LEFT, Modifier.align(Alignment.TopStart)) {
-                HudGameMenu(view, onOptions = { optionsOpen = true }, onPanel = { menuOpen = false; tab = 0; drawer = true }, onEnd = onExit, onRestart = { menuOpen = false; onSwap(s.restarted()) },
-                    Modifier.padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else HudLayout.DRAWER_PORTRAIT).hudRect("hud-menu", hudRects, density))
-            }
             // APP-48, APP-138: every camera control in one block in the upper right corner, in portrait too, so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
             val (camX, camY) = HudLayout.cameraOffset()
             HudCameraBar(
@@ -899,7 +898,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val pts = focusCtl.project?.invoke(listOfNotNull(e.actorId, e.targetId).distinct()).orEmpty()
                     .map { (x, y) -> with(density) { x.toDp().value.toDouble() to y.toDp().value.toDouble() } }
                 val r = hudRects.rects
-                val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-count"]?.takeIf { counterShown }, r["hud-menu"]?.takeIf { menuOpen && !drawer }, r["hud-card"]?.takeIf { cardShown }, r["hud-sheet"]?.takeIf { sheetId != null },
+                val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-count"]?.takeIf { counterShown }, r["hud-card"]?.takeIf { cardShown }, r["hud-sheet"]?.takeIf { sheetId != null },
                     r["hud-caption"]?.takeIf { captionText != null }, r["hud-note"]?.takeIf { endNote != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-prompt"]?.takeIf { promptShown })
                 val calcBottom = r["hud-calc"]?.takeIf { !it.isEmpty }?.bottom ?: 0.0
                 tc.engine.play.HudPlacement.rollAnchor(w, hh, HudLayout.STRIP_WIDTH.value.toDouble(), h, tc.engine.play.ScreenRect.around(pts, HudLayout.FOCUS_PAD), reserved,
@@ -915,6 +914,13 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             mapWithOverlays(Modifier.weight(1f).fillMaxWidth())
             side(Modifier.weight(1f).fillMaxWidth())
         }
+        // APP-140: the pause screen over the whole match (the game waits while it is open); it slides in from the left, like the old menu
+        HudSlide(menuOpen && !drawer, SlideEdge.LEFT, Modifier.fillMaxSize()) {
+            HudPauseScreen(view, onResume = { menuOpen = false }, onOptions = { optionsOpen = true }, onRules = { rulesOpen = true },
+                onPanel = { menuOpen = false; tab = 0; drawer = true }, onEnd = onExit, onRestart = { menuOpen = false; onSwap(s.restarted()) },
+                modifier = Modifier.hudRect("hud-pause", hudRects, density))
+        }
+        if (rulesOpen) GuideDialog { rulesOpen = false }
         // APP-91: the first screen's Options over the match; back returns to it
         if (optionsOpen) Box(Modifier.fillMaxSize().background(P.bg)) { OptionsScreen { optionsOpen = false } }
         // APP-52: the roll history, a panel over the right half of the map in landscape, the whole screen in portrait

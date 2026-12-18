@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -42,7 +43,7 @@ class HudLayoutTest {
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
-    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-count", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-menu", "hud-note")
+    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-count", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note")
 
     /** The HUD pieces on screen now, by tag, with their bounds in the root; empty boxes (a calculation column with no bars) are left out. */
     private fun boxes(): Map<String, Rect> = tags.mapNotNull { t ->
@@ -67,18 +68,30 @@ class HudLayoutTest {
         assertEquals(0, rule.onAllNodesWithTag("slid").fetchSemanticsNodes().size)
     }
 
-    /** APP-91: Menu opens the game menu at the left: Options, End / Restart, the game panel and the log, clear of the other pieces. */
-    @Test @Config(qualifiers = "w800dp-h360dp-land") fun menuOpensTheGameMenu() {
+    /** APP-140: Menu opens the pause screen over the whole match, with Resume, Options, Rules, Log, Restart and End match, and the game waits while it is open; Resume closes it. */
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun menuOpensThePauseScreen() = checkPauseScreen()
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun menuOpensThePauseScreenInPortrait() = checkPauseScreen()
+
+    private fun checkPauseScreen() {
         start(false)
+        val s = session!!
+        assertFalse("not paused before", s.paused)
         rule.onNodeWithText("☰").performClick()
         rule.waitForIdle()
-        val b = boxes()
-        val menu = b["hud-menu"]
-        assertTrue("the game menu is open: $b", menu != null)
-        assertTrue("at the left: $menu", menu!!.left < 10f)
-        rule.onNodeWithText(tc.engine.i18n.Tr.t("ui.menu.options").uppercase()).assertExists()
-        rule.onNodeWithText(tc.engine.i18n.Tr.t("ui.hud.menu.end").uppercase()).assertExists()
-        noOverlaps(b)
+        val pause = boxes()["hud-pause"]
+        assertTrue("the pause screen is open: ${boxes()}", pause != null)
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue("it covers the whole screen: $pause of $root", pause!!.left <= root.left + 1f && pause.top <= root.top + 1f && pause.right >= root.right - 1f && pause.bottom >= root.bottom - 1f)
+        assertTrue("the game is paused", s.paused)
+        for (k in listOf("ui.hud.pause.resume", "ui.menu.options", "ui.hud.pause.rules", "ui.hud.menu.log", "ui.hud.pause.restart", "ui.hud.pause.end"))
+            rule.onNodeWithText(tc.engine.i18n.Tr.t(k).uppercase()).assertExists()
+        // its own ✕ sits in the top left corner, above the layer
+        val x = rule.onAllNodesWithText("✕").fetchSemanticsNodes().map { it.boundsInRoot }
+        assertTrue("a ✕ in the corner: $x", x.any { it.left < root.width * 0.25f && it.top < root.height * 0.25f })
+        rule.onNodeWithText(tc.engine.i18n.Tr.t("ui.hud.pause.resume").uppercase()).performClick()
+        rule.waitForIdle()
+        assertFalse("Resume lets the game go on", s.paused)
+        assertTrue("and the screen is gone", boxes()["hud-pause"] == null)
     }
 
     /** APP-85: the action bar in Christian's order. APP-128: centred on the screen, its buttons all one size, meeting nothing (the counter included). */

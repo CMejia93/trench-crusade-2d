@@ -127,4 +127,24 @@ class ActivationEndSessionTest {
         Thread.sleep(200)
         assertFalse(s.running, "the old game thread left its wait")
     }
+
+    /** APP-140 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): while the pause screen is open the opponent takes no action and the end-of-Activation wait does not run. */
+    @Test fun `the opponent waits while the game is paused and carries on after`() {
+        val s = session(7); s.endPauseMs = 40
+        val events = java.util.concurrent.atomic.AtomicInteger()
+        s.fxListener = { f, _, _ -> events.incrementAndGet(); if (f.byAi) s.paused = true; s.skipFx(f.id) }
+        s.endListener = { _, _, _ -> events.incrementAndGet() }
+        val over = CountDownLatch(1); ender(s, over); s.start()
+        val end = System.currentTimeMillis() + 30_000
+        while (!s.paused && System.currentTimeMillis() < end) Thread.sleep(10)
+        assertTrue(s.paused, "the opponent acted, which paused the game")
+        Thread.sleep(400)
+        val frozen = events.get()
+        Thread.sleep(600)
+        assertEquals(frozen, events.get(), "nothing new starts while paused")
+        assertFalse(over.await(100, TimeUnit.MILLISECONDS))
+        s.paused = false
+        s.fxListener = { f, _, _ -> s.skipFx(f.id) }
+        assertTrue(over.await(60, TimeUnit.SECONDS), "the game carries on and finishes after Resume")
+    }
 }

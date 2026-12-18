@@ -759,6 +759,21 @@ class InteractiveSession(
     fun chargeWrap(o: WrapOption) = answer(WrapChoice(o.to))
     /** Answers a [Prompt.ChargeWrap]: stop at the first contact. */
     fun stayPut() = answer(NoWrap)
+    /**
+     * APP-140: true while the pause screen is open. The game thread then starts nothing new: the next action of the opponent is not shown or
+     * played, and the wait after an Activation does not run down. An animation already playing finishes. Setting it false lets the game go on.
+     */
+    @Volatile var paused = false
+        set(v) { field = v; if (!v) synchronized(pauseLock) { pauseLock.notifyAll() } }
+    private val pauseLock = Object()
+    /** Holds the game thread while [paused]; a stop wakes it. */
+    private fun holdWhilePaused() {
+        if (!paused) return
+        synchronized(pauseLock) {
+            while (paused && !stopped.get()) try { pauseLock.wait(100) } catch (_: InterruptedException) { throw Stop() }
+        }
+        if (stopped.get()) throw Stop()
+    }
     /** Cuts short the wait after an Activation ended (a tap). Does nothing when the game is not waiting. */
     fun skipPause() { pauseLatch?.countDown() }
     /** APP-73: lands the Success Roll the game is waiting for (a tap). Does nothing when it waits for none. */
@@ -915,6 +930,7 @@ class InteractiveSession(
 
     private fun onMotion(m: tc.engine.sim.Motion) {
         if (stopped.get()) throw Stop()
+        if (!replaying) holdWhilePaused()   // APP-140: the opponent's next action waits for the pause screen
         // APP-51: the rolls made since the last animation are this one's dice (taken here even when nothing plays, so they never go with a later one)
         val taken = synchronized(rollLog) { rollLog.filter { it.id > rollMark }.toList() }
         val g = state
@@ -999,8 +1015,18 @@ class InteractiveSession(
         val v = snapshot(); view = v
         l(EndNote(++fxId, e, Names.model(m.def), mine, text, ms), prompt, v)
         if (ms <= 0) return
-        try { latch.await(ms.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { throw Stop() } finally { pauseLatch = null }
+        try {
+            // APP-140: in short slices, so the wait does not run down while the pause screen is open
+            var left = ms.toLong()
+            while (left > 0 && latch.count > 0L) {
+                holdWhilePaused()
+                val slice = minOf(left, 50L)
+                if (latch.await(slice, java.util.concurrent.TimeUnit.MILLISECONDS)) break
+                left -= slice
+            }
+        } catch (_: InterruptedException) { throw Stop() } finally { pauseLatch = null }
         if (stopped.get()) throw Stop()
+        holdWhilePaused()   // a tap that skipped the wait under the pause screen: the next Activation still waits for it
     }
 
     /**
