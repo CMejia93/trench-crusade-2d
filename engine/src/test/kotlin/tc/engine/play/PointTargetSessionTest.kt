@@ -85,8 +85,13 @@ class PointTargetSessionTest {
         assertTrue(checked > 0, "no legal point found")
     }
 
+    // the games these seeds play change whenever movement or the AI does (MOVE-14): the first seed whose game takes a point shot is used
     @Test fun `p24 a point shot goes through the session and Undo replays it`() {
-        val s = InteractiveSession(data, mine, theirs, Scenario.I, 6L, 0, manualDeploy = false).noPause()
+        assertTrue((5L..16L).any { pointShotUndone(it) }, "no point shot was taken in seeds 5..16")
+    }
+
+    private fun pointShotUndone(seed: Long): Boolean {
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false).noPause()
         s.endPauseMs = 0
         var phase = 0; var shooter = -1; var undone: InteractiveSession? = null
         val errors = CopyOnWriteArrayList<Throwable>(); val done = CountDownLatch(1)
@@ -118,7 +123,7 @@ class PointTargetSessionTest {
         s.start()
         assertTrue(done.await(60, TimeUnit.SECONDS), "stuck at ${s.prompt::class.simpleName}")
         assertTrue(errors.isEmpty(), errors.joinToString { it.message ?: it.toString() })
-        val u = assertNotNull(undone, "no point shot was taken (phase $phase)")
+        val u = undone ?: return false
         // the undone game replays everything before ending the activation, the point shot included, and waits at the shooter's next ACTION
         val back = CountDownLatch(1); var at: Prompt? = null
         u.listener = { p -> if (p is Prompt.PickAction || p is Prompt.PickModel || p is Prompt.GameOver) { at = p; back.countDown() } }
@@ -128,6 +133,7 @@ class PointTargetSessionTest {
         assertEquals(shooter, pa.active.id)
         assertEquals(true, u.view.active?.shot, "the replayed point shot counts as the Shoot")
         u.stop()
+        return true
     }
 
     @Test fun `RULES-15 Burning Inferno is offered at a point with a 1 to 3 Sin picker and its preview is the blast of the Sin paid - Court p11 Rulebook p24`() {
