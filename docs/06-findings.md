@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-147, BUILDER-24, SIM-38, RULES-16, MOVE-14, SCENARIOS-5, BUILD-26, TEST-12, DOCS-11.
+Next free: APP-147, BUILDER-24, SIM-38, RULES-16, MOVE-15, SCENARIOS-5, BUILD-26, TEST-12, DOCS-11.
 
 ## Findings
 - **APP-146** [THREAD] (APP-143 thread, 2026-12-18; Christian asked for it 2026-12-18, chose "sharper, same size on the table"): every sprite sheet at 128 x 128 px frames instead of 96, for more detail at the same size on the table. Likely: the painters draw at 384 px (`bake.S`/`BIG`, the 3 x 3 reduction kept) and all 88 sheets are re-baked (they re-bake byte for byte today), `bake.CENTRE_DX`, the calm-idle waist and specks scale by 4/3, `SpriteAtlasTest` (frame size 96) and `TableRenderer`/`SheetSprites.FRAME_INCHES` keep the on-table size; texture memory about 1.8 x (about 5 MB a cut now); 1-pixel details drawn for 96 px need a look on a contact sheet. Affects: RULES-14 (reads the frame size and anchor).

@@ -16,14 +16,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,19 +38,34 @@ import tc.engine.play.ViewState
  * Status panel (ⓘ), Dash, Charge / Retreat, Spells / Abilities, Attacks, End. There is no Move button: the move cells show by default and
  * Dash is a toggle (on: the Dash cells; off: the Move cells). Charge and Retreat share a slot (Charge when there is a target, Retreat when the
  * model is engaged; both when a rule gives both). Attacks is one button for Shoot and Fight. APP-137: Attacks and Charge mark their targets
- * on the board ([TargetMode]) instead of opening the game panel's list; a tap on a marked model shows the target card.
- * Everything else (Black Heart, Blessing set-aside, the log) is behind the Menu at the top left (APP-86).
+ * on the board ([TargetMode]) instead of opening the game panel's list; a tap on a marked model shows the target card. APP-139: the HUD has no
+ * game panel: Act opens the spell sheet ([HudSpellSheet]), and Black Heart (♥) and the Blessing Markers set aside (✦ +n) are buttons of the bar.
  */
-internal object HudBridge {
-    /** The list the action bar asked the game panel to open (consumed by the panel; since APP-137 only Act, the spells). */
-    var cat by mutableStateOf<ActCat?>(null)
-}
 
 /**
  * APP-85: one button of the action bar: what it shows and does, worked out without Compose so the order can be tested. APP-128: an [icon]
  * over a short [label], and a [count] as a small badge in the top right corner, so the label fits the narrower equal-size buttons.
  */
-internal data class BarButton(val id: String, val icon: String, val label: String = "", val count: Int? = null, val selected: Boolean = false, val enabled: Boolean = true)
+internal data class BarButton(val id: String, val icon: String, val label: String = "", val count: Int? = null, val selected: Boolean = false, val enabled: Boolean = true,
+    /** APP-139: what TalkBack reads for a button whose icon and label say little on their own (♥, ✦ +n); null: the icon and label. */
+    val desc: String? = null)
+
+/**
+ * APP-139: Black Heart and the Blessing Markers set aside, for the active model's next Success Roll, as the bar shows them. [heartSin]: the Sin
+ * Markers that can pay for Black Heart (0: no ♥); [heartArmed]: it is cast on the next roll. [blessMax]: the Blessing Markers the model can
+ * set aside (0: no ✦); [blessNext]: how many are set aside now.
+ */
+internal data class RollBoosts(val heartSin: Int = 0, val heartArmed: Boolean = false, val blessMax: Int = 0, val blessNext: Int = 0)
+
+/** APP-139: the most Blessing Markers the ✦ button steps through, as the game panel's row offered them (0 to 6). */
+internal const val BLESS_STEP_MAX = 6
+
+/** APP-139: the next number of Blessing Markers set aside after a tap on ✦: one more, and back to 0 after the most the model can set aside. */
+internal fun nextBless(now: Int, markers: Int): Int {
+    val top = markers.coerceIn(0, BLESS_STEP_MAX)
+    return if (now >= top) 0 else now + 1
+}
+
 
 /** APP-128: a catalog text that starts with its icon ("✔ End") as icon and label; a text with no icon in front is all label. */
 internal fun iconAndLabel(text: String): Pair<String, String> {
@@ -61,9 +75,11 @@ internal fun iconAndLabel(text: String): Pair<String, String> {
 
 /**
  * APP-85: the action bar's buttons in Christian's order: ⓘ, ⚡ Dash, Charge / Retreat, Spells, Attacks, the Faithful Followers switch (SIM-3),
- * End. [retreating]: the Retreat cells are the ones shown (Dash off and no Move cells).
+ * End. [retreating]: the Retreat cells are the ones shown (Dash off and no Move cells). APP-139: ♥ Black Heart and ✦ +n (Blessing Markers set
+ * aside) after Attacks, each only when the model can use it ([boosts]).
  */
-internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, info: Boolean, switchName: String?, mode: TargetMode? = null): List<BarButton> = buildList {
+internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, info: Boolean, switchName: String?, mode: TargetMode? = null,
+    boosts: RollBoosts = RollBoosts()): List<BarButton> = buildList {
     if (info) add(BarButton("info", "ⓘ"))
     if (p.dashCells.isNotEmpty() || dashed) add(BarButton("dash", "⚡", (if (dashed) "" else "🎲 ") + "${p.dashBudget}\"", selected = dashOn, enabled = p.dashCells.isNotEmpty()))
     if (p.charges.isNotEmpty()) add(BarButton("charge", ActCat.Charge.icon, ActCat.Charge.title, p.charges.size, selected = mode == TargetMode.Charge))
@@ -72,6 +88,10 @@ internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, 
     if (spells > 0) add(BarButton("cast", ActCat.Cast.icon, Tr.t("ui.hud.act"), spells))
     val attacks = p.shoots.size + p.fights.size
     if (attacks > 0) add(BarButton("attacks", if (p.fights.isEmpty()) ActCat.Shoot.icon else ActCat.Fight.icon, Tr.t("ui.hud.attacks"), attacks, selected = mode == TargetMode.Attacks))
+    if (boosts.heartSin > 0) add(BarButton("heart", "♥", Tr.t("ui.hud.heart"), selected = boosts.heartArmed,
+        desc = Tr.t(if (boosts.heartArmed) "ui.game.heart.armed" else "ui.game.heart.arm", "sin" to boosts.heartSin)))
+    if (boosts.blessMax > 0) add(BarButton("bless", "✦", "+${boosts.blessNext}", selected = boosts.blessNext > 0,
+        desc = Tr.t("ui.hud.bless.desc", "n" to boosts.blessNext, "max" to boosts.blessMax.coerceAtMost(BLESS_STEP_MAX))))
     if (p.switchTo != null && switchName != null) add(BarButton("switch", "⇄", switchName))
     val (endIcon, endLabel) = iconAndLabel(Tr.t("ui.hud.end"))
     add(BarButton("end", endIcon, endLabel))
@@ -89,10 +109,15 @@ internal fun pickBarButtons(previewed: tc.engine.play.ModelView?, info: Boolean)
 }
 
 /** APP-128: the bar's buttons as [HudActionBar] shows them, so the screen can lay the bar out (and move the counter) before drawing it. */
-internal fun barButtonsFor(p: Prompt.PickAction, view: ViewState, dashOn: Boolean, info: Boolean, switch: Boolean, mode: TargetMode? = null): List<BarButton> {
+internal fun barButtonsFor(p: Prompt.PickAction, view: ViewState, dashOn: Boolean, info: Boolean, switch: Boolean, mode: TargetMode? = null,
+    boosts: RollBoosts = RollBoosts()): List<BarButton> {
     val switchName = if (!switch) null else view.pairId?.let { view.model(it) }?.name ?: Tr.t("ui.hud.switch")
-    return barButtons(p, dashOn, view.active?.dashed == true, info, switchName, mode)
+    return barButtons(p, dashOn, view.active?.dashed == true, info, switchName, mode, boosts)
 }
+
+/** APP-139: the bar's ♥ and ✦ for the active model, read from the prompt, the view (its Blessing Markers) and what the player has set. */
+internal fun rollBoosts(p: Prompt.PickAction, view: ViewState, heartArmed: Boolean, blessNext: Int): RollBoosts =
+    RollBoosts(p.blackHeartSin, heartArmed && p.blackHeartSin > 0, view.activeId?.let { view.model(it) }?.blessing ?: 0, blessNext)
 
 /**
  * APP-137 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): what Attacks or Charge in the action bar is choosing a target for.
@@ -126,8 +151,8 @@ internal fun choiceLabel(o: Option, shoots: List<Option>, fights: List<Option>):
 @Composable
 internal fun HudActionBar(
     p: Prompt.PickAction, view: ViewState, dashOn: Boolean, setDash: (Boolean) -> Unit,
-    /** A list of the game panel to open: since APP-137 only Act (Cast); Attacks and Charge go to [onTargets]. */
-    onCat: (ActCat?) -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
+    /** APP-139: Act opens the spell sheet; Attacks and Charge go to [onTargets] (APP-137). */
+    onCast: () -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
     /** APP-53: ⓘ opens the active model's sheet. */
     onInfo: (() -> Unit)? = null,
     /** APP-128: how wide the buttons are and in how many rows (portrait wraps to two rows instead of scrolling off the side, APP-28 H6). */
@@ -136,16 +161,20 @@ internal fun HudActionBar(
     onSwitch: ((tc.engine.sim.Action) -> Unit)? = null,
     /** APP-137: the target choice now under way (its button is lit), and Attacks or Charge tapped (a second tap on the lit one leaves it). */
     targetMode: TargetMode? = null, onTargets: (TargetMode) -> Unit = {},
+    /** APP-139: ♥ and ✦ as shown ([rollBoosts]); a tap on ♥ toggles Black Heart, one on ✦ steps the markers set aside ([nextBless]). */
+    boosts: RollBoosts = RollBoosts(), onHeart: () -> Unit = {}, onBless: () -> Unit = {},
 ) {
-    val list = barButtonsFor(p, view, dashOn, onInfo != null, onSwitch != null, targetMode)
+    val list = barButtonsFor(p, view, dashOn, onInfo != null, onSwitch != null, targetMode, boosts)
     HudBar(list, layout, modifier) { b ->
         when (b.id) {
             "info" -> onInfo?.invoke()
             "dash" -> setDash(!dashOn)
             "charge" -> onTargets(TargetMode.Charge)
             "retreat" -> setDash(false)
-            "cast" -> onCat(ActCat.Cast)
+            "cast" -> onCast()
             "attacks" -> onTargets(TargetMode.Attacks)
+            "heart" -> onHeart()
+            "bless" -> onBless()
             "switch" -> p.switchTo?.let { onSwitch?.invoke(it) }
             "end" -> onEnd()
         }
@@ -165,7 +194,7 @@ internal fun HudBar(list: List<BarButton>, layout: BarLayout, modifier: Modifier
         val ink = if (!b.enabled) P.muted else if (b.selected) color else P.bone
         val s = RoundedCornerShape(4.dp)
         Box(
-            Modifier.testTag("hud-barbtn").size(layout.buttonW, HudLayout.BAR_BTN_H).clip(s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
+            Modifier.testTag("hud-barbtn").let { m -> b.desc?.let { d -> m.semantics { contentDescription = d } } ?: m }.size(layout.buttonW, HudLayout.BAR_BTN_H).clip(s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
                 .border(1.dp, if (b.selected) color else P.hair, s).clickable(enabled = b.enabled) { onPress(b) }.padding(horizontal = 3.dp),
             contentAlignment = Alignment.Center,
         ) {

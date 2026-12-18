@@ -32,12 +32,12 @@ import tc.engine.play.ViewState
  * APP-140 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the pause screen the Menu button (☰, top left) opens over the whole match,
  * replacing the APP-91 left menu. The dark see-through layer takes every touch (the map cannot be turned or zoomed under it) and holds the game:
  * the caller sets `InteractiveSession.paused` while it is open. Buttons, large and centred: Resume, Options, Rules, Log (the log at full height,
- * with a way back), Restart and End match (one confirm dialog), and until APP-139 removes the game panel, "Game panel". System back is Resume,
+ * with a way back), Restart and End match (one confirm dialog); APP-139 removed its "Game panel" button with the panel. System back is Resume,
  * or back from the log. Its own ✕ sits where the ☰ was, so the screen can be closed from the same place.
  */
 @Composable
 internal fun HudPauseScreen(
-    view: ViewState, onResume: () -> Unit, onOptions: () -> Unit, onRules: () -> Unit, onPanel: () -> Unit, onEnd: () -> Unit, onRestart: () -> Unit,
+    view: ViewState, onResume: () -> Unit, onOptions: () -> Unit, onRules: () -> Unit, onEnd: () -> Unit, onRestart: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var ask by remember { mutableStateOf(false) }
@@ -60,7 +60,6 @@ internal fun HudPauseScreen(
             TacticalButton(Tr.t("ui.hud.menu.log"), { showLog = true }, Modifier.fillMaxWidth(), filled = false)
             TacticalButton(Tr.t("ui.hud.pause.restart"), { ask = true }, Modifier.fillMaxWidth(), color = P.crimson, filled = false)
             TacticalButton(Tr.t("ui.hud.pause.end"), { ask = true }, Modifier.fillMaxWidth(), color = P.crimson, filled = false)
-            TacticalButton(Tr.t("ui.hud.menu.panel"), onPanel, Modifier.fillMaxWidth(), filled = false)   // until APP-139 removes the game panel
         }
         Box(Modifier.align(Alignment.TopStart).padding(6.dp)) { MapButton("✕", active = true, onClick = onResume) }
     }

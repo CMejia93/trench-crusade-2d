@@ -167,27 +167,28 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var previewId by remember { mutableStateOf<Int?>(null) }          // unit being looked at before activating it
     var armed by remember { mutableStateOf<Action?>(null) }           // the attack card that is locked in
     var castSpell by remember { mutableStateOf<String?>(null) }       // the spell whose targets the player is choosing
+    var castTgt by remember { mutableStateOf<Pair<Int, String>?>(null) }   // APP-139: (target id, command) of the spell being cast, in the spell sheet
+    var spellsOpen by remember { mutableStateOf(false) }               // APP-139: Act tapped: the spell sheet is open at the bottom
+    var blessTick by remember { mutableStateOf(0) }                    // APP-139: the ✦ button set Blessing Markers aside (a tap that takes no snapshot)
     var targetMode by remember { mutableStateOf<TargetMode?>(null) }  // APP-137: Attacks or Charge tapped in the bar: its targets are marked on the board
     var tab by remember { mutableStateOf(0) }
-    // APP-28 H1: the tactical HUD (a preview behind Options) and its ☰ drawer, open when the player has a choice and shut while the AI plays
+    // APP-28 H1: the tactical HUD (a preview behind Options); APP-139: with no game panel (the Classic layout keeps it)
     val hudLayout = remember { Settings.hudLayout }
     var cardH by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }   // the target card's measured height (APP-48: the rail stops above it)
     val density = androidx.compose.ui.platform.LocalDensity.current
     val focusCtl = remember { FocusCtl() }        // APP-49: where the board shows the acting models
     val hudRects = remember { HudRects() }        // APP-49: where the HUD pieces are
-    var drawer by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }           // APP-140: the pause screen (Menu, top left): Resume, Options, Rules, Log, Restart, End match
     var rulesOpen by remember { mutableStateOf(false) }          // APP-140: the rules guide over the pause screen
     var optionsOpen by remember { mutableStateOf(false) }        // APP-91: the first screen's Options, over the match
     var sheetId by remember { mutableStateOf<Int?>(null) }       // APP-53: the model whose sheet is open (long-press, rail, ⓘ)
     var historyOpen by remember { mutableStateOf(false) }        // APP-52: the roll history sheet (🎲), all rolls of the match
     var historyModel by remember { mutableStateOf<Int?>(null) }  // APP-52: the model it is filtered on when opened from a model's sheet
-    // APP-28 H3: on your Activation's choices the action bar takes the panel's place, so the drawer stays shut until a list is asked for
-    // H4: every other choice opens in the prompt sheet at the bottom; only Game Over still opens the drawer by itself
+    // APP-28 H3: your Activation's choices are the action bar; H4: every other choice opens in the prompt sheet at the bottom (APP-139: Game Over too)
     var promptOpen by remember { mutableStateOf(true) }
     // APP-140: the game waits (the opponent's next action, the pause after an Activation) while the pause screen is open
     DisposableEffect(s, menuOpen && hudLayout) { s.paused = menuOpen && hudLayout; onDispose { s.paused = false } }
-    LaunchedEffect(hudLayout, prompt) { if (hudLayout) { drawer = prompt is Prompt.GameOver || prompt is Prompt.Failed; promptOpen = true } }
+    LaunchedEffect(hudLayout, prompt) { if (hudLayout) promptOpen = true }
     // APP-121: a game stopped by an error is kept as the last crash too, so Options > About can still copy it after the match is left
     LaunchedEffect(prompt) { (prompt as? Prompt.Failed)?.let { CrashLog.save(ctx, "game", it.details) } }
     var lastDashFor by remember { mutableStateOf<Int?>(null) }              // a Dash step was just taken by this unit: its next step is a Dash too
@@ -262,7 +263,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
-        pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; targetMode = null; sinPick = emptyMap(); ghost = null; lifted = false
+        pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; castTgt = null; spellsOpen = false; targetMode = null; sinPick = emptyMap(); ghost = null; lifted = false
         pointAim = null; pointAt = null; pointPv = null; pointSin = 1; eyeCam = null
         // A Dash in progress stays a Dash across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
         // only a new Activation, another unit or a unit that has not Dashed clears it. Clearing it on any other prompt showed the Move's
@@ -437,11 +438,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 if (enemy != null) {
                     val o = targetMode?.let { m -> targetsFor(m, cur.shoots, cur.fights, cur.charges).firstOrNull { it.targetId == enemy.id } }
                         ?: (cur.shoots + cur.fights + cur.charges).firstOrNull { it.targetId == enemy.id }
-                    if (o != null) { armed = o.action; pendingMove = null; tab = 0; castSpell = null; return }
-                    // a spell chosen in the panel: tapping its target selects the cheapest cast, the panel then asks how many markers to spend
+                    // a spell chosen in the spell sheet (APP-139; the panel in the Classic layout): tapping its target selects the cheapest cast, the sheet
+                    // then asks how many markers to spend; it comes before an attack at the same model, since the spell is what is being aimed
                     val c = castSpell?.let { sp -> cur.casts.filter { it.action.spell == sp && it.action.targetId == enemy.id }.minByOrNull { it.cost } }
-                    if (c != null) { armed = c.action; pendingMove = null; tab = 0 }
-                    else tapNote = if (cur.casts.any { it.action.targetId == enemy.id }) Tr.t("ui.map.note.spellFirst") else Tr.t("ui.map.note.noAttack")
+                    if (c != null) { armed = c.action; castTgt = c.action.targetId to c.action.cmd; pendingMove = null; tab = 0; return }
+                    if (o != null) { armed = o.action; pendingMove = null; tab = 0; castSpell = null; castTgt = null; spellsOpen = false; return }
+                    tapNote = if (cur.casts.any { it.action.targetId == enemy.id }) Tr.t("ui.map.note.spellFirst") else Tr.t("ui.map.note.noAttack")
                     return
                 }
                 if (held) {
@@ -463,6 +465,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     else tapNote = blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.notHigh")   // MOVE-13: a refused climb says why
                 } else {
                     targetMode = null
+                    // APP-139: a move closes the spell sheet (and drops the cast under way)
+                    if (spellsOpen) { spellsOpen = false; castSpell = null; castTgt = null; if (armed is Action.Cast) armed = null }
                     val route = s.routeFor(p, retreat = act is Action.Retreat, dash = act is Action.Dash)
                     val pm0 = pendingMove
                     if (pm0 != null && pm0.action == act) { pendingMove = null; lastDashFor = if (act is Action.Dash) cur.active.id else null; s.act(act); return }   // tapping the same cell again confirms
@@ -538,10 +542,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val wide = maxWidth > maxHeight
         val screenW = maxWidth; val screenH = maxHeight   // the HUD's own boxes cannot read the constraints' scope (APP-48)
         // APP-49: the bands the HUD covers, kept out of the camera's framing (the Classic layout has panels beside the map, not over it)
-        val promptShown = hudLayout && promptOpen && !drawer && !menuOpen && prompt.inSheet()
+        val promptShown = hudLayout && promptOpen && !menuOpen && prompt.inSheet()
+        // APP-139: the spell sheet takes the prompt sheet's band while Act's list is open (it waits while a move or an aimed point is confirmed)
+        val spellsUp = hudLayout && spellsOpen && prompt is Prompt.PickAction && !menuOpen && pendingMove == null && pointAim == null
         val promptH = HudLayout.promptHeight(wide, screenH)
         val barRoom = if (wide) HudLayout.INSET_BOTTOM else HudLayout.INSET_BOTTOM_PORTRAIT
-        val hudInsets = if (hudLayout) tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), 0.0, HudLayout.INSET_TOP, 0.0, if (promptShown) promptH.value + 6.0 else barRoom)
+        val hudInsets = if (hudLayout) tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), 0.0, HudLayout.INSET_TOP, 0.0, if (promptShown || spellsUp) promptH.value + 6.0 else barRoom)
             else tc.engine.play.ViewInsets.NONE
         // The map is limited by the screen height, so the side panels can take the spare width: menu (with the log as a tab) left, dice results right.
         val leftWidth = (maxWidth * 0.21f).coerceIn(224.dp, 272.dp)
@@ -674,12 +680,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 // APP-89: the end of an Activation (either side's) at the bottom centre, above where the action bar sits, until the next action or a tap
                 val shownNote = rememberLast(endNote)
                 HudSlide(endNote != null, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) { shownNote?.let { n ->
-                    EndToast(n, { skipPause() }, Modifier.padding(start = 8.dp, end = 8.dp, bottom = if (hudLayout && !drawer) barRoom.dp + 4.dp else 8.dp).hudRect("hud-note", hudRects, density))
+                    EndToast(n, { skipPause() }, Modifier.padding(start = 8.dp, end = 8.dp, bottom = if (hudLayout) barRoom.dp + 4.dp else 8.dp).hudRect("hud-note", hudRects, density))
                 } }
                 // Aim at a point (APP-6): the point ACTIONs the active model can take now, then the aimed cell with its odds or the reason it is refused
-                if (pendingMove == null && !acting && prompt is Prompt.PickAction && pointActs.isNotEmpty()) {
+                if (pendingMove == null && !acting && prompt is Prompt.PickAction && pointActs.isNotEmpty() && !(hudLayout && spellsOpen)) {
                     val aim = pointAim
-                    if (aim == null) Column(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (hudLayout && !drawer) barRoom.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (aim == null) Column(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (hudLayout) barRoom.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         pointActs.forEach { pa ->
                             Text(Tr.t("ui.map.aim.at", "name" to pa.name), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.panel(false).clickable { armed = null; castSpell = null; targetMode = null; lifted = false; pointAim = pa; pointAt = null; pointPv = null; pointSin = 1; tapNote = Tr.t("ui.map.aim.tap") }
@@ -752,18 +758,17 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 onUndo = { s.undone()?.let(onSwap) }, onRestart = { onSwap(s.restarted()) },
                 endText = endNote?.takeIf { it.pauseMs > 0 && prompt is Prompt.Watching }?.text,
                 onBlackHeart = { heartTick++; pendingMove?.let { pm -> pendingMove = withFreshTests(pm) } },
-                onRollHistory = if (hudLayout) ({ historyModel = null; historyOpen = true }) else null,
             )
         }
         if (hudLayout) Box(Modifier.fillMaxSize().onGloballyPositioned { hudRects.origin = it.boundsInRoot().topLeft }) {
-            // APP-28 H1, the tactical HUD shell: the map fills the screen; a thin top bar holds ☰ and the turn; the game panel (today's
-            // side panel, unchanged) is a drawer over the left of the map behind ☰. Your Activation's choices are the action bar (H3), every
-            // other choice the prompt sheet at the bottom (H4), your models the roster rail (H5).
+            // APP-28 H1, the tactical HUD shell: the map fills the screen; a thin top bar holds ☰ (the pause screen, APP-140) and the turn.
+            // Your Activation's choices are the action bar (H3; Act opens the spell sheet, APP-139), every other choice the prompt sheet at
+            // the bottom (H4); there is no game panel (APP-139): `hudRoute` gives every prompt its place.
             mapWithOverlays(Modifier.fillMaxSize())
             val compactRow = HudLayout.menuRowCompact(screenW)
             Row(Modifier.align(Alignment.TopStart).padding(6.dp).widthIn(max = HudLayout.menuRowMaxWidth(screenW)).hudRect("hud-top", hudRects, density), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                // APP-140: Menu opens the pause screen (its own ✕ closes it); with the game panel open it closes the panel
-                MapButton(if (drawer || menuOpen) "✕" else "☰", active = drawer || menuOpen) { if (drawer) drawer = false else menuOpen = !menuOpen }
+                // APP-140: Menu opens the pause screen (its own ✕ closes it)
+                MapButton(if (menuOpen) "✕" else "☰", active = menuOpen) { menuOpen = !menuOpen }
                 // APP-86: Undo beside the Menu, as the game panel's ↶ does it (the game rolls back one model action)
                 val canUndo = s.canUndo
                 MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) }
@@ -771,24 +776,23 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 Text(if (compactRow) "\uD83C\uDFB2" else "\uD83C\uDFB2 T${view.turn}/${view.maxTurns}" + "  ·  ${Tr.t("ui.map.vp")} ${view.vpMine}–${view.vpTheirs}", color = if (historyOpen) P.brass else P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f))
                         .clickable { historyModel = null; historyOpen = !historyOpen }.padding(horizontal = 8.dp, vertical = 5.dp))
-                if (!drawer && !promptOpen && prompt.inSheet() && !acting) Text(if (compactRow) "!" else Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                if (!promptOpen && prompt.inSheet() && !acting) Text(if (compactRow) "!" else Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).clickable { promptOpen = true }.padding(horizontal = 8.dp, vertical = 5.dp))
             }
             // APP-47: the right-hand roll column is gone in the HUD; the newest roll shows for a few seconds (APP-49: as a compact strip placed
-            // away from the action, `HudRolls` below), the whole history stays in the drawer's log tab
+            // away from the action, `HudRolls` below), the whole history is the 🎲 chip's roll history and the pause screen's log
             // APP-88: no bar (nor target card) while an animation or action plays, its dice roll, or a notification shows; it slides back in after
             val quiet = !acting && endNote == null && !diceRolling
-            val bar = prompt is Prompt.PickAction && !drawer && !menuOpen && pendingMove == null && pointAim == null && quiet
-            // APP-28 H4: an armed attack shows as the target card (bottom right) instead of opening the panel; a spell being cast still opens the
-            // panel (its steps live there)
             val pa = prompt as? Prompt.PickAction
+            // APP-139: Act opens the spell sheet at the bottom, in the bar's place; a spell's target tapped on the map (or a cast armed) keeps it open
+            LaunchedEffect(castSpell, armed) { if (castSpell != null || armed is Action.Cast) spellsOpen = true }
+            val spellShown = spellsUp && quiet
+            val bar = prompt is Prompt.PickAction && !spellShown && !menuOpen && pendingMove == null && pointAim == null && quiet
+            // APP-28 H4: an armed attack shows as the target card (bottom right)
             val armedOpt = pa?.let { q -> armed?.let { a -> (q.shoots + q.fights + q.charges).firstOrNull { it.action == a } } }
-            // APP-137: only a spell being cast opens the panel; an armed choice with no card (gone from the options) leaves the target choice instead
-            LaunchedEffect(castSpell, armed) {
-                if (castSpell != null || armed is Action.Cast) drawer = true
-                else if (armed != null && armedOpt == null) { armed = null; targetMode = null }
-            }
-            val cardShown = pa != null && armedOpt != null && !drawer && quiet
+            // APP-137: an armed choice with no card (gone from the options) leaves the target choice
+            LaunchedEffect(armed, armedOpt) { if (armed != null && armed !is Action.Cast && armedOpt == null) { armed = null; targetMode = null } }
+            val cardShown = pa != null && armedOpt != null && !spellShown && quiet
             // APP-84: every panel slides in and out (HudSlide); while one slides out it shows what it last showed
             val card = rememberLast(if (cardShown) Triple(armedOpt!!, when { pa!!.shoots.any { it.action == armed } -> ActCat.Shoot.verb; pa.fights.any { it.action == armed } -> ActCat.Fight.verb; else -> ActCat.Charge.verb }, prompt) else null)
             HudSlide(cardShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomEnd)) {
@@ -806,7 +810,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             // badge and how many of its models are not Out of Action. In portrait a model sheet takes the bottom of the screen, so the counter waits.
             val actionBarShown = bar && armedOpt == null
             // APP-129: while you pick a model, the previewed one's ⓘ and ▶ Activate in the same bar
-            val pickModel = (prompt as? Prompt.PickModel)?.takeIf { !drawer && !menuOpen && quiet }
+            val pickModel = (prompt as? Prompt.PickModel)?.takeIf { !menuOpen && quiet }
                 ?.let { pm -> previewId?.takeIf { id -> pm.candidates.any { it.id == id } }?.let { view.model(it) } }
             val barShown = actionBarShown || pickModel != null
             // what the bar shows (or last showed, while it slides out): your Activation's choices, or the model you are about to activate
@@ -814,13 +818,15 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             val barPrompt = barShows as? Prompt.PickAction
             val pickShown = barShows as? tc.engine.play.ModelView
             // APP-128: the bar's equal buttons, sized by how many show; the counter goes above the bar when a centred bar would reach it
-            val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, dashOn(bp), info = true, switch = true).size, wide) }
+            // APP-139: ♥ Black Heart and ✦ Blessing Markers set aside, read again after a tap on either (they take no snapshot)
+            val boosts = barPrompt?.let { bp -> remember(bp, view, heartTick, blessTick) { rollBoosts(bp, view, s.blackHeartNext, s.blessNext) } }
+            val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, dashOn(bp), info = true, switch = true, boosts = boosts ?: RollBoosts()).size, wide) }
                 ?: pickShown?.let { HudLayout.barLayout(screenW, pickBarButtons(it, info = true).size, wide) }
-            val counterShown = !drawer && (wide || (sheetId == null && !menuOpen))
-            val counterLift = HudLayout.counterBottom(wide, promptH.takeIf { promptShown }, barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false },
+            val counterShown = wide || (sheetId == null && !menuOpen)
+            val counterLift = HudLayout.counterBottom(wide, promptH.takeIf { promptShown || spellShown }, barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false },
                 confirm = prompt is Prompt.PickAction && !acting && (pendingMove != null || pointAim != null || pointActs.isNotEmpty()))
             // APP-128: the counter above the bar (portrait, or a wide bar in landscape): the roll strip's bottom spots go above the counter too
-            val counterLifted = counterShown && !promptShown && counterLift > 6.dp
+            val counterLifted = counterShown && !promptShown && !spellShown && counterLift > 6.dp
             if (counterShown) {
                 HudForceCounter(view, factions.first, factions.second, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift).hudRect("hud-count", hudRects, density))
             }
@@ -831,7 +837,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     HudActionBar(bp, view, dashOn(bp), { on ->
                         moveIntent = true; setDashMode(on)
                         cam.send("focus", (if (on) bp.dashBudget else bp.moveBudget).toFloat())
-                    }, onCat = { c -> targetMode = null; HudBridge.cat = c; tab = 0; drawer = true }, onEnd = { if (s.prompt === bp) s.endActivation() },
+                    }, onCast = { targetMode = null; armed = null; castSpell = null; castTgt = null; lifted = false; spellsOpen = true }, onEnd = { if (s.prompt === bp) s.endActivation() },
                     onInfo = { sheetId = bp.active.id },
                     targetMode = targetMode, onTargets = { m ->
                         // APP-137: mark that button's targets on the board (a second tap on the lit button leaves the choice)
@@ -839,6 +845,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         targetMode = if (targetMode == m) null else m
                     },
                     layout = barLayout ?: HudLayout.barLayout(screenW, 1, wide), onSwitch = { a -> if (s.prompt === bp) s.act(a) },
+                    boosts = boosts ?: RollBoosts(),
+                    onHeart = { if (s.prompt === bp) { s.blackHeartNext = !s.blackHeartNext; heartTick++; pendingMove?.let { pm -> pendingMove = withFreshTests(pm) } } },
+                    onBless = { if (s.prompt === bp) { s.blessNext = nextBless(s.blessNext, boosts?.blessMax ?: 0); blessTick++ } },
                     modifier = Modifier.hudRect("hud-actionbar", hudRects, density))
                 } }
                 if (barPrompt == null) pickShown?.let { pm -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
@@ -852,16 +861,28 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             HudSlide(promptShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) {
                 sheetPrompt?.let { sp ->
                     val stale = { s.prompt !== sp }
-                    HudPromptSheet(wide, onFold = { promptOpen = false }, onMore = { tab = 0; drawer = true },
+                    HudPromptSheet(wide, onFold = { promptOpen = false },
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().height(promptH).hudRect("hud-prompt", hudRects, density),
                         body = { ActionBody(s, sp, view, selected, { selected = it }, dashOn(sp), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it }, preview, sinPick, { sinPick = it }) },
-                        footer = { Footer(s, sp, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId) })
+                        footer = { Footer(s, sp, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId, onRestart = { onSwap(s.restarted()) }) })
+                }
+            }
+            // APP-139: the spell sheet, Act's list (spell, target, cost) in the prompt sheet's frame; ▾ folds it and cancels the cast
+            val spellPrompt = rememberLast(pa?.takeIf { spellShown })
+            HudSlide(spellShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) {
+                spellPrompt?.let { sp ->
+                    val stale = { s.prompt !== sp }
+                    val close = { spellsOpen = false; castSpell = null; castTgt = null; if (armed is Action.Cast) armed = null }
+                    HudPromptSheet(wide, onFold = close, title = ActCat.Cast.icon + "  " + Tr.t("ui.hud.act").uppercase(),
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().height(promptH).hudRect("hud-spells", hudRects, density),
+                        body = { SpellSheetBody(s, sp, view, armed, { armed = it }, castSpell, { castSpell = it }, castTgt, { castTgt = it }, stale, onClose = close) },
+                        footer = {})
                 }
             }
             // the tops of what runs along the bottom while the sheet shows (APP-83): the action bar, the prompt sheet, the caption, the counter
             fun bottomTops(): List<androidx.compose.ui.unit.Dp> = buildList {
                 if (barShown) add(screenH - barRoom.dp)
-                if (promptShown) add(screenH - promptH - 6.dp)
+                if (promptShown || spellShown) add(screenH - promptH - 6.dp)
                 if (captionText != null) hudRects.rects["hud-caption"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
                 if (endNote != null) hudRects.rects["hud-note"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
                 add(screenH - HudLayout.COUNTER_BOTTOM_ROOM)
@@ -878,9 +899,6 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         else Modifier.padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = screenH * HudLayout.SHEET_PORTRAIT)
                     ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density), onAllRolls = { historyModel = id; historyOpen = true })
                 }
-            }
-            HudSlide(drawer, SlideEdge.LEFT, Modifier.align(Alignment.TopStart)) {
-                side(Modifier.padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else HudLayout.DRAWER_PORTRAIT).background(P.bg.copy(alpha = 0.97f)))
             }
             // APP-48, APP-138: every camera control in one block in the upper right corner, in portrait too, so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
             val (camX, camY) = HudLayout.cameraOffset()
@@ -899,10 +917,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     .map { (x, y) -> with(density) { x.toDp().value.toDouble() to y.toDp().value.toDouble() } }
                 val r = hudRects.rects
                 val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-count"]?.takeIf { counterShown }, r["hud-card"]?.takeIf { cardShown }, r["hud-sheet"]?.takeIf { sheetId != null },
-                    r["hud-caption"]?.takeIf { captionText != null }, r["hud-note"]?.takeIf { endNote != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-prompt"]?.takeIf { promptShown })
+                    r["hud-caption"]?.takeIf { captionText != null }, r["hud-note"]?.takeIf { endNote != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-prompt"]?.takeIf { promptShown }, r["hud-spells"]?.takeIf { spellShown })
                 val calcBottom = r["hud-calc"]?.takeIf { !it.isEmpty }?.bottom ?: 0.0
                 tc.engine.play.HudPlacement.rollAnchor(w, hh, HudLayout.STRIP_WIDTH.value.toDouble(), h, tc.engine.play.ScreenRect.around(pts, HudLayout.FOCUS_PAD), reserved,
-                    topY = maxOf(HudLayout.TOP_CLEAR.value.toDouble(), calcBottom + 6), bottomY = (hh - (if (promptShown) promptH.value + 12.0 else if (barShown) barRoom else 6.0))
+                    topY = maxOf(HudLayout.TOP_CLEAR.value.toDouble(), calcBottom + 6), bottomY = (hh - (if (promptShown || spellShown) promptH.value + 12.0 else if (barShown) barRoom else 6.0))
                         .let { b -> r["hud-count"]?.takeIf { counterLifted && !it.isEmpty }?.let { minOf(b, it.top - 6) } ?: b })
             })
         } else if (wide) Row(Modifier.fillMaxSize()) {
@@ -915,9 +933,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             side(Modifier.weight(1f).fillMaxWidth())
         }
         // APP-140: the pause screen over the whole match (the game waits while it is open); it slides in from the left, like the old menu
-        HudSlide(menuOpen && !drawer, SlideEdge.LEFT, Modifier.fillMaxSize()) {
+        HudSlide(menuOpen, SlideEdge.LEFT, Modifier.fillMaxSize()) {
             HudPauseScreen(view, onResume = { menuOpen = false }, onOptions = { optionsOpen = true }, onRules = { rulesOpen = true },
-                onPanel = { menuOpen = false; tab = 0; drawer = true }, onEnd = onExit, onRestart = { menuOpen = false; onSwap(s.restarted()) },
+                onEnd = onExit, onRestart = { menuOpen = false; onSwap(s.restarted()) },
                 modifier = Modifier.hudRect("hud-pause", hudRects, density))
         }
         if (rulesOpen) GuideDialog { rulesOpen = false }

@@ -70,8 +70,6 @@ internal object HudLayout {
     val CARD_GUESS: Dp = 130.dp
     /** Screens narrower than this (portrait phones) push the calculation bars right of the camera bar. */
     val NARROW: Dp = 600.dp
-    /** Share of the height under the top row that the drawer takes in portrait (`GameScreen`'s drawer `fillMaxHeight`). */
-    const val DRAWER_PORTRAIT = 0.55f
     /**
      * APP-49: the bands the HUD covers, kept out of the camera's framing: the top (☰ row, camera bar, calculation bars) and the bottom
      * (action bar), in dp. The force counter only takes a corner (APP-80), so no side band.
@@ -150,7 +148,7 @@ internal object HudLayout {
 
     /**
      * The camera row's offset from the top right corner: always in the corner, [CAMERA_TOP] down and 6 dp in, in both orientations
-     * (APP-87, APP-138). The Menu row ends before it ([menuRowMaxWidth]), so the two never meet, drawer open or not.
+     * (APP-87, APP-138). The Menu row ends before it ([menuRowMaxWidth]), so the two never meet.
      */
     fun cameraOffset(): Pair<Dp, Dp> = 6.dp to CAMERA_TOP
 

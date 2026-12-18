@@ -239,6 +239,17 @@ Started 2026-12-18T15:16:00+00:00 · Resolved 2026-12-18T15:50:00+00:00 · Elaps
 ## Execution log (APP-139)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Claude Code project) | 2026-12-18T16:12:16+00:00 | 2026-12-18T16:23:00+00:00 | 11m | 9d6d4d8, PR 37 | done |
+| 2 (cloud, Claude Code project) | 2026-12-18T16:26:00+00:00 | 2026-12-18T16:33:00+00:00 | 7m | 627dd3f, PR 37 | fix: CI 50337235670 |
+
+Started 2026-12-18T16:12:16+00:00 · Resolved 2026-12-18T16:33:00+00:00 · Elapsed 21m · Active 18m
+
+### Outcome (APP-139, 2026-12-18)
+**Intent:** "remove game panel for now": the tactical HUD has no game panel, and every choice the game stops for keeps a way to answer it.
+**Applied** (9d6d4d8, 627dd3f, PR 37): `hudRoute(p)` (`HudPrompts.kt`) is an exhaustive `when` over every `Prompt`, with no `else`: `BAR` (PickAction), `BOARD` (PickModel), `NONE` (Starting, Watching), `SHEET` (every other prompt; `inSheet()` reads it). Game Over and a failed game, which only the drawer showed, open in the prompt sheet, whose footer now gets Restart. Act opens the spell sheet (`HudPromptSheet` frame titled "✦ ACT", tagged `hud-spells`, `SpellSheetBody` in `Sidebar.kt` with a ‹ row that steps back and `CastFlow`); its state (`spellsOpen`, `castSpell`, `castTgt`, `armed`) lives in `GameScreen`; ▾ folds it and cancels the cast; a move closes it. The bar gains ♥ (shown when `blackHeartSin > 0`, lit when armed, toggles `blackHeartNext` and refreshes a waiting route's odds) and ✦ +n (shown when the active model has Blessing Markers; `nextBless` steps `blessNext` 0 → most (at most 6, as the panel's row) → 0), after Attacks, each with a TalkBack description (`BarButton.desc`). Removed: the drawer, `HudBridge`, the prompt sheet's ☰, the Sidebar's Dice row (`onRollHistory`), the pause screen's Game panel button, `DRAWER_PORTRAIT`; keys `ui.game.dice`, `ui.hud.menu.panel` (added `ui.hud.heart`, `ui.hud.bless.desc`, en and es). Tests: `HudRouteTest` (every prompt's route, by reflection over Prompt's nested classes; the ✦ step; Act opens and ▾ folds the spell sheet with a War Prophet; ♥ toggles Black Heart with a Praetor; ✦ only with markers), `HudLayoutTest` (bar order with ♥ ✦, Game Over in the sheet). The armed Black Heart's icon keeps animating, so the ♥ test steps the clock by hand (627dd3f, after CI run 50337235670 hung on it).
+**Differs from the plan:** Deploy and the map-pick prompts (ChooseCell, EvadeWhere, DeployAltar, PuppetMove) keep the `SHEET` route (the sheet plus taps on the map), not `BOARD`: their sheet holds the button that ends them (Deploy the rest). No `SPELLS` route value: the spell sheet is the bar's Act, inside `BAR`. While a spell is being aimed, a tap on a model it can target arms the cast before an attack at the same model. The Units tab stays in the Classic layout's panel (the HUD has no panel to hold it). The scripted SmokeTest turn (a spell, Black Heart armed and a Blessing set aside in one game) is replaced by the three `HudRouteTest` game checks above. The app compile and app tests ran in CI only (no Android SDK in this cloud thread).
+**Left out:** nothing.
+**Phone test:** smoke check step 8b (Act, ♥, ✦); step 9 and APP-54 step 3 reworded (no panel).
 
 ## Execution log (APP-133)
 | Session | Start | End | Duration | Commits | Result |
