@@ -37,6 +37,7 @@ jobs:
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           if gh release view "v${version}" >/dev/null 2>&1; then echo "v${version} is already released"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           last=$(gh release view --json targetCommitish --jq .targetCommitish 2>/dev/null || true)
+          echo "last=${last}" >> "$GITHUB_OUTPUT"
           if [ -n "$last" ] && git cat-file -e "${last}^{commit}" 2>/dev/null && [ -z "$(git diff --name-only "$last" HEAD -- . ':!docs' ':!*.md')" ]; then
             echo "no code change since the last release"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
@@ -76,4 +77,13 @@ jobs:
           tag="v${version}"
           mkdir -p out
           cp app/build/outputs/apk/debug/*.apk "out/trench-crusade-sim-${version}.apk"
-          gh release create "$tag" "out/trench-crusade-sim-${version}.apk" --target "$GITHUB_SHA" --title "Trench Crusade 2D ${version}" --notes "${NOTES:-Nightly build ${version}}"
+          # the change log: every commit since the previous release, newest first, without the docs-only ones
+          last="${{ steps.gate.outputs.last }}"
+          range="HEAD"
+          if [ -n "$last" ] && git cat-file -e "${last}^{commit}" 2>/dev/null; then range="${last}..HEAD"; fi
+          {
+            [ -n "$NOTES" ] && printf '%s\n\n' "$NOTES"
+            echo "## Changes"
+            git log "$range" --no-merges --format='- %s (%h)' | grep -v -E '^- DOCS:' | head -100
+          } > notes.md
+          gh release create "$tag" "out/trench-crusade-sim-${version}.apk" --target "$GITHUB_SHA" --title "Trench Crusade 2D ${version}" --notes-file notes.md
