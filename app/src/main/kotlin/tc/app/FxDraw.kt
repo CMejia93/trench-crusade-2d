@@ -63,12 +63,10 @@ private val GAS = Color(0xFF9CCB5A)
 private val VIOLET = Color(0xFFB57CFF)
 private val HOLY = Color(0xFFFFE9A0)
 
-private fun cellCentre(p: tc.engine.sim.Pos, c: Float) = Offset((p.x + 0.5f) * c, (p.y + 0.5f) * c)
 
 // ---------------------------------------------------------------- where tokens are drawn while a motion plays
 
 // The maths lives in the engine (tc.engine.play.FxPose, APP-30 A0) so the 3D table poses its standees from the same numbers.
-private fun alongPath(path: List<tc.engine.sim.Pos>, t: Float): Offset = FxPose.alongPath(path, t).let { Offset(it.first, it.second) }
 private fun travelEase(kind: String, t: Float): Float = FxPose.travelEase(kind, t)
 /** When the blow or shot lands, as a part of the animation. */
 internal fun impactAt(fx: StrikeFx): Float = FxPose.impactAt(fx)
@@ -89,16 +87,19 @@ internal fun DrawScope.drawTravelFx(anim: Motion.Travel, view: ViewState, c: Flo
     val a = view.models.firstOrNull { it.id == anim.actor } ?: return
     val te = travelEase(anim.kind, t)
     val side = if (a.mine) P.blue else P.crimson
-    val here = alongPath(anim.path, te).let { Offset((it.x + 0.5f) * c, (it.y + 0.5f) * c) }
-    val back = unit(here, if (anim.path.size >= 2) cellCentre(anim.path[0], c) else here).let { if (dist(here, cellCentre(anim.path[0], c)) < 1f) Offset(0f, 0f) else it }
-    val total = anim.path.size - 1
+    // MOVE-14: along the line the base walked, in inches
+    fun at(k: Float) = FxPose.along(anim, k).let { Offset(it.first * c, it.second * c) }
+    val here = at(te)
+    val back = unit(here, at(0f)).let { if (dist(here, at(0f)) < 1f) Offset(0f, 0f) else it }
+    val inches = FxPose.travelInches(anim)
+    val total = kotlin.math.ceil(inches).toInt().coerceAtLeast(1)
     val r = c * 0.38f * (a.baseMm.coerceAtLeast(25) / 25f)
     val passed = te * total
     when (anim.kind) {
         "dash" -> {
             // afterimages of the token and long speed lines behind it
             for (g in 1..3) {
-                val gp = alongPath(anim.path, (te - g * 0.07f).coerceAtLeast(0f)).let { Offset((it.x + 0.5f) * c, (it.y + 0.5f) * c) }
+                val gp = at((te - g * 0.07f).coerceAtLeast(0f))
                 drawCircle(side.copy(alpha = 0.32f / g), r, gp)
             }
             val pv = perp(back)
@@ -110,17 +111,17 @@ internal fun DrawScope.drawTravelFx(anim: Motion.Travel, view: ViewState, c: Flo
         "charge" -> {
             // dust kicked up behind the runner, a war-cry ring where it started and a burst where it lands
             for (i in 0 until total * 2) {
-                val at = i / 2f
-                if (at > passed) break
-                val age = ((passed - at) / 3f).coerceIn(0f, 1f)
-                val dp = alongPath(anim.path, at / total).let { Offset((it.x + 0.5f) * c + (rnd(7, i) - 0.5f) * c * 0.5f, (it.y + 0.5f) * c + (rnd(8, i) - 0.5f) * c * 0.5f) }
+                val ago = i / 2f
+                if (ago > passed) break
+                val age = ((passed - ago) / 3f).coerceIn(0f, 1f)
+                val dp = at(ago / total) + Offset((rnd(7, i) - 0.5f) * c * 0.5f, (rnd(8, i) - 0.5f) * c * 0.5f)
                 drawCircle(Color(0xFFB0856A).copy(alpha = 0.5f * (1f - age)), c * (0.12f + 0.3f * age), dp)
             }
-            val s0 = cellCentre(anim.path[0], c)
+            val s0 = at(0f)
             if (t < 0.3f) drawCircle(P.crimson.copy(alpha = 1f - t / 0.3f), r + c * 1.1f * t / 0.3f, s0, style = Stroke(3.dp.toPx()))
             val f = seg(t, 0.82f, 1f)
             if (f > 0f) {
-                val e = cellCentre(anim.path.last(), c)
+                val e = at(1f)
                 drawCircle(P.crimson.copy(alpha = 0.7f * (1f - f)), r + c * 1.0f * f, e, style = Stroke(3.5f.dp.toPx()))
                 for (i in 0 until 8) { val ang = i * PI.toFloat() / 4f; val d = Offset(cos(ang), sin(ang)); drawLine(P.amber.copy(alpha = 1f - f), e.plus2(d, r + c * 0.3f * f), e.plus2(d, r + c * (0.3f + 0.5f * f)), 2.dp.toPx()) }
             }
@@ -136,7 +137,7 @@ internal fun DrawScope.drawTravelFx(anim: Motion.Travel, view: ViewState, c: Flo
             // a dotted trail the model backs along, with small chevrons for the direction it goes
             val dots = (passed * 3).toInt()
             for (i in 0..dots) {
-                val dp = alongPath(anim.path, (i / 3f / total).coerceAtMost(1f)).let { Offset((it.x + 0.5f) * c, (it.y + 0.5f) * c) }
+                val dp = at((i / 3f / total).coerceAtMost(1f))
                 drawCircle(P.ash.copy(alpha = 0.55f), c * 0.06f, dp)
             }
             drawCircle(P.ash.copy(alpha = 0.5f), r + 3.dp.toPx(), here, style = Stroke(1.5f.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))))
@@ -150,7 +151,7 @@ internal fun DrawScope.drawTravelFx(anim: Motion.Travel, view: ViewState, c: Flo
             val pv = perp(back)
             val steps = (passed * 2).toInt()
             for (i in 0..steps) {
-                val dp = alongPath(anim.path, (i / 2f / total).coerceAtMost(1f)).let { Offset((it.x + 0.5f) * c, (it.y + 0.5f) * c) }
+                val dp = at((i / 2f / total).coerceAtMost(1f))
                 val sgn = if (i % 2 == 0) 1f else -1f
                 val age = ((passed - i / 2f) / 4f).coerceIn(0f, 1f)
                 drawCircle(P.ash.copy(alpha = 0.6f * (1f - age)), c * 0.07f, Offset(dp.x + pv.x * sgn * c * 0.12f, dp.y + pv.y * sgn * c * 0.12f))
@@ -158,7 +159,7 @@ internal fun DrawScope.drawTravelFx(anim: Motion.Travel, view: ViewState, c: Flo
         }
     }
     // a tag over the mover says what it is doing
-    val tag = travelLabel(anim.kind, total)
+    val tag = travelLabel(anim.kind, Math.round(inches))
     val col = when (anim.kind) { "dash" -> P.amber; "charge" -> P.crimson; "retreat" -> P.ash; else -> P.bone }
     val w = c * 0.2f * tag.length * 0.55f + c * 0.3f
     drawRect(Color(0xB0000000), Offset(here.x - w / 2, here.y - r - c * 0.62f), Size(w, c * 0.42f))

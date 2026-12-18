@@ -83,7 +83,7 @@ import kotlin.math.sqrt
 @Composable
 internal fun HdBoardPane(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?, cam: CameraCtl,
-    modifier: Modifier, onTap: (Pos, Int?) -> Unit, route: RouteDraw? = null,
+    modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, route: RouteDraw? = null,
     /** Dragging the active model's ghost base (null: no drag). */
     drag: DragCtl? = null,
     /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */
@@ -112,7 +112,10 @@ internal fun HdBoardPane(
     pops: EffectPops? = null,
     /** APP-127: the models whose base disc is filled in their side's colour (they can still activate), drawn in the 3D scene. */
     filled: Set<Int> = emptySet(),
+    /** MOVE-14: the range of the active model, and the path of ghosts being laid. */
+    range: RangeDraw? = null, path: PathDraw? = null,
 ) {
+    val latestPath by androidx.compose.runtime.rememberUpdatedState(path)
     val popNow = rememberPopClock(pops)
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
     val latestView by androidx.compose.runtime.rememberUpdatedState(view)
@@ -166,6 +169,8 @@ internal fun HdBoardPane(
     val standees = remember(board, view.models) {
         view.models.filter { it.alive && it.pos.x >= 0 && board.inBounds(it.pos) }.map { TableSprites.standee(board, it) }
     }
+    val latestStandees by androidx.compose.runtime.rememberUpdatedState(standees)
+    val latestTap by androidx.compose.runtime.rememberUpdatedState(onTap)
     // push what is shown to the 3D scene after every composition (each call is cheap when nothing changed)
     SideEffect {
         try {
@@ -174,6 +179,8 @@ internal fun HdBoardPane(
             renderer.setBaseDiscs(baseDiscs(view, filled), board)
             renderer.setMotion(fx, fxStart, view, board)
             renderer.setModels(view.models, view.activeId, board)
+            renderer.setGhosts(path?.model?.id, path?.standees.orEmpty(), if (path == null || path.path.held != null) Int.MAX_VALUE else path.path.good)
+            renderer.setRanges(range to path?.path?.ring, hdRanges(range, path), board)
             renderer.setFocus(armedTarget, aimedCell, previewId, Settings.seeThrough != 0)
         } catch (e: Exception) {
             android.util.Log.e("TC3D", "update failed", e)
@@ -268,15 +275,17 @@ internal fun HdBoardPane(
             Modifier.fillMaxSize()
                 .pointerInput(board) {
                     // the cell tapped and the model whose picture is under the finger, if any
-                    fun cellAt(o: Offset): Pair<Pos, Int?>? {
+                    fun cellAt(o: Offset): Triple<Pos, Int?, Offset>? {
                         val w = size.width.toDouble(); val h = size.height.toDouble()
-                        val hit = TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, standees)
-                        val cell = hit?.let { s -> Pos(Math.floor(s.foot.x).toInt(), Math.floor(s.foot.z).toInt()) } ?: tc.pick(o.x.toDouble(), o.y.toDouble(), w, h, board)
-                        return cell?.takeIf { board.inBounds(it) }?.let { it to hit?.id }
+                        val hit = TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, latestStandees + latestPath?.standees.orEmpty())
+                        // a figure stands for the point under its base; a ghost has no model id (MOVE-14)
+                        val at = hit?.let { it.foot.x to it.foot.z } ?: tc.pickPoint(o.x.toDouble(), o.y.toDouble(), w, h, board) ?: return null
+                        val cell = Pos(Math.floor(at.first).toInt(), Math.floor(at.second).toInt())
+                        return cell.takeIf { board.inBounds(it) }?.let { Triple(it, hit?.id?.takeIf { id -> id > PathDraw.GHOST_ID }, Offset(at.first.toFloat(), at.second.toFloat())) }
                     }
                     detectTapGestures(
                         onLongPress = { o -> cellAt(o)?.let { (p, id) -> latestLong(p, id) } },
-                        onTap = { o -> cellAt(o)?.let { (p, id) -> onTap(p, id) } },
+                        onTap = { o -> cellAt(o)?.let { (p, id, at) -> latestTap(p, id, at) } },
                     )
                 }
                 .pointerInput(board) {
@@ -324,6 +333,11 @@ internal fun HdBoardPane(
                 .pointerInput(board) {
                     dragGhost({ latestDrag }, { o ->
                         tc.pickPoint(o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble(), board)?.let { (x, z) -> Offset(x.toFloat(), z.toFloat()) }
+                    }, { o ->
+                        val d = latestPath
+                        if (d == null) null
+                        else TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble(), d.standees + latestStandees)?.id
+                            ?.let { PathDraw.GHOST_ID - it }?.takeIf { it in d.path.ghosts.indices }?.let { i -> i to d.path.ghosts[i].inches() }
                     }) { id, q -> latestView.models.firstOrNull { it.id == id }?.let { m -> onBase(m, q.x, q.y) } == true }
                 },
         ) {
@@ -331,7 +345,7 @@ internal fun HdBoardPane(
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
-            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow)
+            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path)
             // APP-73, APP-93: nothing is drawn for an action until its dice are done
             if (eye == null && fx != null && fxProgress.value < 1f && fxProgress.value >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(fxProgress.value, fx.startAt))
         }
@@ -365,6 +379,7 @@ private fun DrawScope.drawHdOverlay(
     cover: Map<Int, Boolean> = emptyMap(),
     /** APP-43: the action playing and how far it has got (a model walking keeps no icons until it stands), the pops and their clock. */
     fx: Fx? = null, fxT: Float = 1f, pops: EffectPops? = null, popNow: Long = 0L,
+    range: RangeDraw? = null, path: PathDraw? = null,
 ) {
     val w = size.width.toDouble(); val h = size.height.toDouble()
     fun pt(x: Double, y: Double, z: Double): Offset? = tc.project(V3(x, y, z), w, h)?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
@@ -472,6 +487,41 @@ private fun DrawScope.drawHdOverlay(
         }
     }
 
+    // MOVE-14: the end points of a bound Dash, the refused climbs, and the path being laid, along the ground
+    fun onGround(o: Offset, up: Double = 0.05): Offset? {
+        val c = Pos(Math.floor(o.x.toDouble()).toInt(), Math.floor(o.y.toDouble()).toInt())
+        return pt(o.x.toDouble(), (if (board.inBounds(c)) stand(c) else 0.0) + up, o.y.toDouble())
+    }
+    fun round(at: Offset, r: Double): Path? {
+        val p = Path()
+        for (i in 0..48) {
+            val q = onGround(at + Offset((r * cos(2 * PI * i / 48)).toFloat(), (r * sin(2 * PI * i / 48)).toFloat())) ?: return null
+            if (i == 0) p.moveTo(q.x, q.y) else p.lineTo(q.x, q.y)
+        }
+        return p
+    }
+    if (range != null) {
+        for (p in range.points) onGround(p.inches())?.let { drawCircle(P.amber.copy(alpha = 0.8f), 2.dp.toPx(), it) }
+        for (p in range.climbs) onGround(p.inches())?.let { climbMark(it, 5.dp.toPx()) }
+    }
+    if (path != null) {
+        path.circle?.let { (at, r) -> round(at, r.toDouble())?.let { drawPath(it, P.gold.copy(alpha = 0.8f), style = Stroke(1.5.dp.toPx())) } }
+        val line = path.ground.mapNotNull { pt(it.x, it.y + 0.08, it.z) }
+        if (line.size > 1) drawPath(Path().apply { line.forEachIndexed { i, q -> if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y) } }, P.gold.copy(alpha = 0.95f),
+            style = Stroke(3.dp.toPx(), pathEffect = if (path.path.dash) PathEffect.dashPathEffect(floatArrayOf(10f, 7f)) else null))
+        val lost = path.path.lost.isNotEmpty()
+        var from = path.path.ghosts.getOrNull(path.path.good - 1)?.inches() ?: Offset(path.model.atX, path.model.atY)
+        for (g in path.path.ghosts.drop(path.path.good)) {
+            val p0 = onGround(from); val p1 = onGround(g.inches()); from = g.inches()
+            if (p0 != null && p1 != null) drawLine((if (lost) P.crimson else P.gold).copy(alpha = 0.5f), p0, p1, 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 6f)))
+        }
+        path.path.ghosts.forEachIndexed { i, g ->
+            round(g.inches(), Geometry.radius(path.model.baseMm))?.let { drawPath(it, if (lost && i >= path.path.good) P.crimson else P.gold, style = Stroke(1.5.dp.toPx())) }
+        }
+        for ((a, b) in path.ladders) ladderAt(a, b)
+        drawPathLabels(path, android.graphics.Paint().apply { isAntiAlias = true }, { onGround(it) }) { onGround(it, Geometry.eyeHeight(path.model.baseMm) + 0.7) }
+    }
+
     // a model picked up with a tap (lift-to-move): a dashed gold ring round its base until it is put down
     val held = if (drag?.held == true && drag.ghost == null) view.models.firstOrNull { it.id == drag.from } else null
     if (held != null) {
@@ -515,6 +565,11 @@ private fun baseDiscs(view: ViewState, filled: Set<Int>): List<TableRenderer.Bas
         val c = if (m.mine) P.blue else P.crimson
         TableRenderer.BaseDisc(m.pos, m.atX.toDouble(), m.atY.toDouble(), Geometry.radius(m.baseMm), c.red, c.green, c.blue, BASE_FILL_ALPHA)
     }
+
+/** MOVE-14: the ranges for the 3D scene: the active model's, and the gold one left round the last ghost. */
+private fun hdRanges(range: RangeDraw?, path: PathDraw?): List<TableRenderer.Range> =
+    (range?.areas.orEmpty() + listOfNotNull(path?.path?.ring?.takeIf { it.isNotEmpty() }?.let { RangeArea(Overlay.PICKED, it) }))
+        .map { a -> TableRenderer.Range(a.loops, a.color.red, a.color.green, a.color.blue, if (a.dashed) 0.16f else 0.22f, a.dashed) }
 
 /** The highlighted cells and objectives as marks the 3D scene lays on the table. */
 private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<TableRenderer.Mark> {

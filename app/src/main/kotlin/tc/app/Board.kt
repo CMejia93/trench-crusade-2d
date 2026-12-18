@@ -68,17 +68,6 @@ import tc.engine.sim.TileMark
 /** What a highlighted cell means. [BLOCKED]: a climb onto it is not allowed (MOVE-13), drawn struck through; a tap says why. */
 enum class Overlay { MOVE, DASH, RETREAT, DEPLOY, CANDIDATE, PICKED, BLOCKED }
 
-/**
- * The reach of the active model: its Dash or Move area whole, and Retreat only where that does not reach, as a tap on the cell reads it (MOVE-9).
- * MOVE-13: the cells only a refused climb leads to, for the same mode, struck through underneath.
- */
-internal fun reachOverlays(p: tc.engine.play.Prompt.PickAction, dashOn: Boolean): Map<Pos, Overlay> =
-    blockedClimbs(p, dashOn).keys.associateWith { Overlay.BLOCKED } +
-        p.retreatCells.associateWith { Overlay.RETREAT } + (if (dashOn) p.dashCells.associateWith { Overlay.DASH } else p.moveCells.associateWith { Overlay.MOVE })
-
-/** MOVE-13: the refused climbs of the mode on (Dash or Move), each with its reason in words. */
-internal fun blockedClimbs(p: tc.engine.play.Prompt.PickAction, dashOn: Boolean): Map<Pos, String> = if (dashOn) p.dashBlockedClimbs else p.blockedClimbs
-
 // ---------------------------------------------------------------- drawing helpers
 
 private fun DrawScope.poly(color: Color, x: Float, y: Float, s: Float, vararg pts: Float, style: androidx.compose.ui.graphics.drawscope.DrawStyle = Fill) {
@@ -769,8 +758,8 @@ class CameraCtl {
 internal fun BoardPane(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?,
     legend: Boolean, cam: CameraCtl,
-    /** A tap: the cell, and the id of the model whose base is under the finger (two small bases may share a cell, SIM-27). [onLong] the same. */
-    modifier: Modifier, onTap: (Pos, Int?) -> Unit, fx: Fx? = null, caption: String? = null, previewId: Int? = null, previewFocus: List<Pos>? = null, route: RouteDraw? = null,
+    /** A tap: the cell, the id of the model whose base is under the finger (two small bases may share a cell, SIM-27) and the table point in inches. [onLong] the first two. */
+    modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, fx: Fx? = null, caption: String? = null, previewId: Int? = null, previewFocus: List<Pos>? = null, route: RouteDraw? = null,
     /** Whether the terrain's properties (Difficult / Dangerous ground, cover, heights) are drawn; the game screen turns them on while a move is being planned. */
     props: Boolean = true,
     /** The area and models an armed attack or ACTION would affect; drawn above the terrain picture. */
@@ -795,6 +784,8 @@ internal fun BoardPane(
     pops: tc.engine.play.EffectPops? = null,
     /** APP-127: the models whose base disc is filled. */
     filled: Set<Int> = emptySet(),
+    /** MOVE-14: the range of the active model, and the path of ghosts being laid. */
+    range: RangeDraw? = null, path: PathDraw? = null,
 ) {
     val progress = remember { Animatable(1f) }
     // APP-42: where the shot playing ends when not on its target (a miss at a wall, a scattered BLAST on its landing cell), as on the 3D table
@@ -994,22 +985,25 @@ internal fun BoardPane(
                 } else drawBase(board, view, overlays, base, paint, if (iconsOn) ICON_PX else 0f, props, xs, ys)
             }
         }
+        // MOVE-14: the range and the ring round the last ghost as shapes in map pixels, made again only when they change
+        val rangeShapes = remember(range, base) { range?.areas?.map { it to rangePath(it.loops, base) }.orEmpty() }
+        val ringShape = remember(path?.path?.ring, base) { path?.path?.ring?.takeIf { it.isNotEmpty() }?.let { rangePath(it, base) } }
         // Tokens, the route and the effects on top; this layer takes the touches.
         Canvas(
             Modifier.fillMaxSize()
                 .pointerInput(board, vw, vh) {
                     // a tap on a model's base picks the model, even where the base spills over a neighbouring cell
-                    fun pick(o: Offset): Pair<Pos, Int?> {
+                    fun pick(o: Offset): Triple<Pos, Int?, Offset> {
                         val cp = base * zoom.value
                         val wx = (o.x - (vw / 2 - center.value.x * cp)) / cp; val wy = (o.y - (vh / 2 - center.value.y * cp)) / cp
                         val onBase = latestView.models.filter { it.alive && it.pos.x >= 0 }
                             .filter { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) <= (m.baseMm / 50.8f) * (m.baseMm / 50.8f) }
                             .minByOrNull { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) }
-                        return (onBase?.pos ?: Pos(Math.floor(wx.toDouble()).toInt(), Math.floor(wy.toDouble()).toInt())) to onBase?.id
+                        return Triple(onBase?.pos ?: Pos(Math.floor(wx.toDouble()).toInt(), Math.floor(wy.toDouble()).toInt()), onBase?.id, Offset(wx, wy))
                     }
                     detectTapGestures(
                         onLongPress = { o -> val (p, id) = pick(o); if (board.inBounds(p)) latestLong(p, id) },
-                        onTap = { o -> val (p, id) = pick(o); if (board.inBounds(p)) latestTap(p, id) },
+                        onTap = { o -> val (p, id, at) = pick(o); if (board.inBounds(p)) latestTap(p, id, at) },
                     )
                 }
                 .pointerInput(board, vw, vh) {
@@ -1032,12 +1026,19 @@ internal fun BoardPane(
             val tx = size.width / 2 - ctr.x * base * z; val ty = size.height / 2 - ctr.y * base * z
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 val still = fx == null || progress.value >= 1f
+                for ((a, shape) in rangeShapes) drawRange(a, shape, base)
+                range?.let { drawRangeMarks(it, base) }
                 if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }
                 drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled)
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
+                path?.let { drawGhostPath(it, ringShape, base, paint) }
                 drag?.ghost?.let { g -> drawGhost(g, if (drag.startOk != null) null else view.models.firstOrNull { it.id == drag.from }, base) }
                 if (drag?.held == true && drag.ghost == null) view.models.firstOrNull { it.id == drag.from }?.let { drawHeld(it, base) }
+            }
+            path?.let { d ->
+                fun at(o: Offset) = Offset(tx + o.x * base * z, ty + o.y * base * z)
+                drawPathLabels(d, paint, ::at) { o -> at(o - Offset(0f, d.model.baseMm / 50.8f)) }
             }
             drag?.ghost?.takeIf { drag.startOk == null }?.let { g -> rulerLabel(g.ruler, Offset(tx + g.x * base * z, ty + (g.y - g.radius) * base * z) , paint) }
         }

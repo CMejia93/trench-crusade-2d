@@ -1,0 +1,170 @@
+package tc.app
+
+import android.graphics.Paint
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
+import tc.engine.play.FxPose
+import tc.engine.play.GhostPath
+import tc.engine.play.ModelView
+import tc.engine.play.Preview
+import tc.engine.play.Prompt
+import tc.engine.play.RangeShape
+import tc.engine.play.TableSprites
+import tc.engine.play.V3
+import tc.engine.sim.Board
+import tc.engine.sim.Motion
+import tc.engine.sim.Pos
+import tc.engine.sim.Pt
+import tc.engine.i18n.Tr
+
+// MOVE-14 M3 (docs/plans/2026-12-18-move-14-free-tabletop-movement.md): the Move, Dash and Retreat ranges as smooth shapes, the ghosts of the model, the
+// movement line between them and its ruler. What both views draw is worked out here; the 3D table draws it in HdBoard.kt and TableRenderer.kt.
+
+/** A range on the map: its border [loops] (hundredths of an inch, even-odd), solid for a Move and a Retreat, dashed for a Dash. */
+internal data class RangeArea(val kind: Overlay, val loops: List<List<Pt>>) {
+    val color: Color get() = if (kind == Overlay.MOVE) P.blue else if (kind == Overlay.PICKED) P.gold else P.amber
+    val dashed: Boolean get() = kind == Overlay.DASH
+}
+
+/** The ranges shown; [points]: the only points a bound Dash may end on; [climbs]: where a refused climb crosses the edge of the range (MOVE-13). */
+internal data class RangeDraw(val areas: List<RangeArea>, val points: List<Pt> = emptyList(), val climbs: List<Pt> = emptyList())
+
+/** What the active model can reach now: its Move or (with the toggle on) its Dash, and a Retreat when one is open. */
+internal fun rangeOf(p: Prompt.PickAction, dashOn: Boolean): RangeDraw {
+    val r = p.reach
+    val areas = listOf(RangeArea(Overlay.RETREAT, r.retreat), if (dashOn) RangeArea(Overlay.DASH, r.dash) else RangeArea(Overlay.MOVE, r.move)).filter { it.loops.isNotEmpty() }
+    val cells = (if (dashOn) p.dashCells else p.moveCells) + p.active.pos
+    return RangeDraw(areas, if (dashOn) r.dashPoints else emptyList(), RangeShape.climbMarks(blockedClimbs(p, dashOn).keys, cells))
+}
+
+/** The Move range of a unit looked at before it is activated. */
+internal fun rangeOf(p: Preview): RangeDraw? = if (p.reach.isEmpty()) null else RangeDraw(listOf(RangeArea(Overlay.MOVE, p.reach)))
+
+/** MOVE-13: the refused climbs of the mode on (Dash or Move), each with its reason in words. */
+internal fun blockedClimbs(p: Prompt.PickAction, dashOn: Boolean): Map<Pos, String> = if (dashOn) p.reach.dashBlocked else p.reach.moveBlocked
+
+/** The path being laid, for both views: the model whose ghosts stand on it, the ladders on its line and the ruler's words. */
+internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board) {
+    val cells: List<Pos> = path.view?.let { v -> FxPose.stretches(v.line).map { it.first }.fold(ArrayList<Pos>()) { l, p -> if (l.lastOrNull() != p) l += p; l } } ?: emptyList()
+    val ladders: List<Pair<Pos, Pos>> = board.laddersOn(cells)
+    /** "5.6 of 8", and for a Dash that still has its roll to make "Dash (Risky 72%) · 5.6 of 6". */
+    val ruler: String = path.view?.let { v ->
+        val roll = if (path.dash) v.tests.firstOrNull() else null
+        if (roll == null) v.ruler else Tr.t("ui.map.ruler.dash", "chance" to Tr.pct(roll.chance, 0), "ruler" to v.ruler)
+    } ?: ""
+    /** Middle of each leg and its length in words; none for a single leg, whose length the ruler gives. */
+    val legLabels: List<Pair<Offset, String>> = path.view?.takeIf { it.legs.size > 1 }?.let { v ->
+        v.legLines.mapIndexed { i, l -> midOf(l) to v.legText(i) + "\"" }
+    } ?: emptyList()
+    /** The movement line on the ground for the 3D table, level inside each cell and straight up or down at its sides (inches). */
+    val ground: List<V3> by lazy {
+        val line = path.view?.line?.takeIf { it.size > 1 } ?: return@lazy emptyList()
+        val walk = Motion.Travel(model.id, cells, "move", line); val st = FxPose.stretches(line); val total = st.sumOf { it.second.toDouble() }.toFloat()
+        val out = ArrayList<V3>(); var s = 0f
+        for ((cell, len) in st) {
+            val y = if (board.inBounds(cell)) board.heightAt(cell).toDouble() else 0.0
+            for (at in listOf(s, s + len)) FxPose.along(walk, at / total).let { (x, z) -> out += V3(x.toDouble(), y, z.toDouble()) }
+            s += len
+        }
+        out
+    }
+    /** How far (inches) is left from the held ghost, for the plain circle drawn while it is dragged; null when none is held. */
+    val circle: Pair<Offset, Float>? = path.held?.let { h -> path.view?.takeIf { it.chain && it.left > 0 }?.let { v -> path.ghosts[h].inches() to v.left / 100f } }
+
+    /** The ghost under table point `q` (inches), the nearest one; null when none, or when the model itself is nearer. */
+    fun ghostAt(q: Offset): Int? {
+        val r = model.baseMm / 50.8f + 0.2f
+        val i = path.ghosts.indices.minByOrNull { (path.ghosts[it].inches() - q).getDistance() } ?: return null
+        val d = (path.ghosts[i].inches() - q).getDistance()
+        return i.takeIf { d <= r && d <= (Offset(model.atX, model.atY) - q).getDistance() }
+    }
+    /** The ghosts as standing pictures, for picking in the 3D view; their ids are [GHOST_ID] downwards. */
+    val standees by lazy { path.ghosts.mapIndexed { i, g -> TableSprites.standee(GHOST_ID - i, board, g.x / 100.0, g.y / 100.0, model.baseMm) } }
+
+    companion object { const val GHOST_ID = -1000 }
+}
+
+internal fun Pt.inches() = Offset(x / 100f, y / 100f)
+
+private fun midOf(l: List<Pt>): Offset {
+    var left = l.zipWithNext { a, b -> a.distTo(b) }.sum() / 2
+    for ((a, b) in l.zipWithNext()) {
+        val d = a.distTo(b)
+        if (d > 0 && left <= d) return a.inches() + (b.inches() - a.inches()) * (left / d).toFloat()
+        left -= d
+    }
+    return l.last().inches()
+}
+
+/** The shape of a range in map pixels (`c` to the inch). */
+internal fun rangePath(loops: List<List<Pt>>, c: Float): Path = Path().apply {
+    fillType = PathFillType.EvenOdd
+    for (l in loops) {
+        l.forEachIndexed { i, p -> if (i == 0) moveTo(p.x / 100f * c, p.y / 100f * c) else lineTo(p.x / 100f * c, p.y / 100f * c) }
+        close()
+    }
+}
+
+internal fun DrawScope.drawRange(a: RangeArea, shape: Path, c: Float) {
+    drawPath(shape, a.color.copy(alpha = if (a.dashed) 0.16f else 0.22f))
+    drawPath(shape, a.color.copy(alpha = 0.9f), style = Stroke(maxOf(2f, c * 0.07f), pathEffect = if (a.dashed) PathEffect.dashPathEffect(floatArrayOf(c * 0.35f, c * 0.2f)) else null))
+}
+
+/** The end points of a bound Dash, and the refused climbs struck through on the edge of the range. */
+internal fun DrawScope.drawRangeMarks(r: RangeDraw, c: Float) {
+    for (p in r.points) drawCircle(P.amber.copy(alpha = 0.8f), c * 0.07f, p.inches() * c)
+    for (p in r.climbs) climbMark(p.inches() * c, c * 0.2f)
+}
+
+internal fun DrawScope.climbMark(o: Offset, k: Float) {
+    drawLine(Color.Black.copy(alpha = 0.5f), o + Offset(-k, k), o + Offset(k, -k), k * 0.75f)
+    drawLine(P.crimson, o + Offset(-k, k), o + Offset(k, -k), k * 0.4f)
+}
+
+/** The 2D path: the range left round the last ghost, the movement line and the ghosts themselves (the model's token at half strength). */
+internal fun DrawScope.drawGhostPath(d: PathDraw, ring: Path?, c: Float, paint: Paint) {
+    if (ring != null) drawRange(RangeArea(Overlay.PICKED, d.path.ring), ring, c)
+    d.circle?.let { (at, r) -> drawCircle(P.gold.copy(alpha = 0.8f), r * c, at * c, style = Stroke(c * 0.04f)) }
+    val w = c * 0.09f; val v = d.path.view
+    if (v != null && v.line.size > 1) {
+        val line = Path().apply { v.line.forEachIndexed { i, p -> val o = p.inches() * c; if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }
+        drawPath(line, P.gold.copy(alpha = 0.95f), style = Stroke(w, pathEffect = if (d.path.dash) PathEffect.dashPathEffect(floatArrayOf(c * 0.3f, c * 0.2f)) else null))
+    }
+    // the ghosts not measured: waiting for the held one to be let go, or out of reach (red)
+    val loose = d.path.lost.ifEmpty { d.path.waiting }
+    var from = (d.path.ghosts.getOrNull(d.path.good - 1)?.inches() ?: Offset(d.model.atX, d.model.atY)) * c
+    for (g in loose) {
+        val to = g.inches() * c
+        drawLine((if (d.path.lost.isEmpty()) P.gold else P.crimson).copy(alpha = 0.5f), from, to, w / 2, pathEffect = PathEffect.dashPathEffect(floatArrayOf(c * 0.14f, c * 0.16f)))
+        from = to
+    }
+    for ((a, b) in d.ladders) ladderMark(Offset((a.x + b.x + 1) * c / 2, (a.y + b.y + 1) * c / 2), c * 0.3f)
+    d.path.ghosts.forEachIndexed { i, g -> ghostToken(d.model, g.inches() * c, c, paint, d.path.held == null && i >= d.path.good) }
+}
+
+/** The model's own token at about half strength where a ghost stands, in red when it cannot be reached. */
+private fun DrawScope.ghostToken(m: ModelView, at: Offset, c: Float, paint: Paint, lost: Boolean) {
+    val r = c * 0.38f * (m.baseMm.coerceAtLeast(25) / 25f); val rim = if (lost) P.crimson else P.gold
+    drawCircle((if (lost) P.crimson else if (m.mine) P.blue else P.crimson).copy(alpha = 0.5f), r, at)
+    drawCircle(P.bone.copy(alpha = 0.5f), r, at, style = Stroke(c * 0.05f))
+    drawCircle(rim.copy(alpha = 0.9f), m.baseMm / 50.8f * c, at, style = Stroke(c * 0.05f))
+    text(paint, m.glyph.toString(), at.x, at.y + c * 0.17f, c * 0.5f, P.bone.copy(alpha = 0.6f))
+}
+
+/** The lengths of the legs and the ruler above the last ghost in reach; `at` turns a table point (inches) into a screen point. */
+internal fun DrawScope.drawPathLabels(d: PathDraw, paint: Paint, at: (Offset) -> Offset?, head: (Offset) -> Offset?) {
+    val ruler = d.path.ghosts.getOrNull(d.path.good - 1)?.let { head(it.inches()) }
+    for ((o, s) in d.legLabels) at(o)?.let { p ->
+        val q = p + Offset(0f, 12.dp.toPx())
+        // the ruler hides the length of a short last leg: that length goes just under it
+        val hidden = ruler != null && kotlin.math.abs(q.x - ruler.x) < 48.dp.toPx() && kotlin.math.abs(q.y - ruler.y) < 22.dp.toPx()
+        rulerLabel(s, if (hidden) Offset(q.x, ruler!!.y + 22.dp.toPx()) else q, paint)
+    }
+    if (ruler != null) rulerLabel(d.ruler, ruler, paint)
+}

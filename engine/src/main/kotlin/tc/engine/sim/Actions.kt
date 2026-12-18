@@ -45,8 +45,11 @@ sealed interface Motion {
     val actor: Int
     /** A model starts its activation. */
     data class Activate(override val actor: Int) : Motion
-    /** A model moved along `path` (its first cell is where it started). `kind` is move, dash, charge or retreat. */
-    data class Travel(override val actor: Int, val path: List<Pos>, val kind: String) : Motion
+    /**
+     * A model moved along `path` (its first cell is where it started). `kind` is move, dash, charge or retreat. MOVE-14 M5: `pts` is the line its base
+     * walked (hundredths of an inch, from the point it stood on to the point it ends on), the line the player was shown; empty: cell centre to cell centre.
+     */
+    data class Travel(override val actor: Int, val path: List<Pos>, val kind: String, val pts: List<Pt> = emptyList()) : Motion
     /**
      * An attack. `result` is MISS, NO EFFECT, MINOR HIT, DOWN or OUT OF ACTION, an id that is never translated (APP-64: what the player reads is made from it); `before` is the target's status before it. `landedAt` is where a
      * BLAST that scattered or was aimed at a point came down (the same cell as [ShotFlight.landing]; APP-42); null: at the target, or a plain miss.

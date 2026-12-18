@@ -4,6 +4,7 @@ import tc.engine.sim.AttackFx
 import tc.engine.sim.Board
 import tc.engine.sim.Motion
 import tc.engine.sim.Pos
+import tc.engine.sim.Pt
 import tc.engine.sim.Status
 import tc.engine.sim.StrikeFx
 import kotlin.math.PI
@@ -83,6 +84,81 @@ object FxPose {
         return to
     }
     const val FLY_CLEAR = 1f
+
+    // ---------- MOVE-14 M5: a move along the line its base walked ([Motion.Travel.pts]) ----------
+
+    private fun lineLength(pts: List<Pt>): Float = (0 until pts.size - 1).sumOf { pts[it].distTo(pts[it + 1]) }.toFloat()
+
+    /** The length of a move in inches: of the line its base walked when it is known, else of its path of cells. */
+    fun travelInches(m: Motion.Travel): Float = if (m.pts.size > 1) lineLength(m.pts) else pathLength(m.path)
+
+    /** Where the mover's base centre is (table inches) `t` of the way along its move, by distance. */
+    fun along(m: Motion.Travel, t: Float): Pair<Float, Float> {
+        if (m.pts.size < 2) return alongPath(m.path, t).let { (x, y) -> (x + 0.5f) to (y + 0.5f) }
+        var left = t.coerceIn(0f, 1f) * lineLength(m.pts)
+        for (i in 0 until m.pts.size - 1) {
+            val a = m.pts[i]; val b = m.pts[i + 1]; val len = a.distTo(b).toFloat()
+            if (left <= len || i == m.pts.size - 2) {
+                val k = if (len <= 0f) 1f else (left / len).coerceIn(0f, 1f)
+                return ((a.x + (b.x - a.x) * k) / 100f) to ((a.y + (b.y - a.y) * k) / 100f)
+            }
+            left -= len
+        }
+        return m.pts.last().let { it.x / 100f to it.y / 100f }
+    }
+
+    /** The cells the line [pts] crosses, in order, each with the length of the stretch inside it (inches), split exactly at the cell sides. */
+    fun stretches(pts: List<Pt>): List<Pair<Pos, Float>> {
+        val out = ArrayList<Pair<Pos, Float>>()
+        for (i in 0 until pts.size - 1) {
+            val a = pts[i]; val b = pts[i + 1]; val len = a.distTo(b).toFloat()
+            if (len <= 0f) continue
+            val cuts = sortedSetOf(0.0, 1.0)
+            fun sides(p: Int, q: Int) {
+                if (p == q) return
+                for (k in Math.floorDiv(min(p, q), 100) + 1..Math.floorDiv(max(p, q), 100)) cuts += ((k * 100 - p).toDouble() / (q - p)).coerceIn(0.0, 1.0)
+            }
+            sides(a.x, b.x); sides(a.y, b.y)
+            cuts.zipWithNext { u, v ->
+                val mid = (u + v) / 2
+                out += Pos(Math.floor((a.x + (b.x - a.x) * mid) / 100).toInt(), Math.floor((a.y + (b.y - a.y) * mid) / 100).toInt()) to ((v - u) * len).toFloat()
+            }
+        }
+        return out
+    }
+
+    /**
+     * [travelHeight] along the line the base walked: level inside a cell, a slope over the side for a step of up to 1", straight up or down at the wall
+     * face for a climb or a drop. Cells the line crosses that are not on the move's path (a gap jumped over, a corner clipped) keep the height before them.
+     */
+    fun travelHeight(board: Board, m: Motion.Travel, t: Float, flying: Boolean = false): Float {
+        if (m.pts.size < 2) return travelHeight(board, m.path, t, flying)
+        fun h(p: Pos) = if (board.inBounds(p)) board.heightAt(p).toFloat() else 0f
+        val from = h(m.path.first()); val to = h(m.path.last()); val tt = t.coerceIn(0f, 1f)
+        val line = stretches(m.pts)
+        if (line.isEmpty()) return to
+        if (flying) {
+            val peak = max(max(from, to), line.maxOf { h(it.first) }) + FLY_CLEAR
+            val base = from + (to - from) * tt
+            return base + (peak - base) * min(1f, sin(PI * tt).toFloat() * 1.6f)
+        }
+        val walked = m.path.toSet()
+        // stretches of one height: (height, length)
+        val hs = ArrayList<Float>(); val ls = ArrayList<Float>()
+        for ((c, len) in line) {
+            val y = if (c in walked) h(c) else hs.lastOrNull() ?: from
+            if (hs.isNotEmpty() && hs.last() == y) ls[ls.size - 1] += len else { hs += y; ls += len }
+        }
+        val s = tt * ls.sum(); var end = 0f
+        for (i in 0 until hs.size - 1) {
+            end += ls[i]
+            val rise = hs[i + 1] - hs[i]; val step = abs(rise) <= 1f
+            val w = min(if (step) 0.2f else 0.05f, min(ls[i], ls[i + 1]) / 2)
+            if (s < end - w) return hs[i]
+            if (s <= end + w) { val k = if (w <= 0f) 1f else seg(s, end - w, end + w); return hs[i] + rise * (if (step) smooth(k) else k) }
+        }
+        return hs.last()
+    }
 
     /** The length of a path of cells, in inches (one cell is 1"). */
     fun pathLength(path: List<Pos>): Float = (0 until path.size - 1).sumOf { segLength(path[it], path[it + 1]).toDouble() }.toFloat()
@@ -169,7 +245,7 @@ object FxPose {
     fun centre(m: ModelView, view: ViewState, anim: Motion?, t: Float): Pair<Float, Float> {
         val home = m.atX to m.atY
         return when (anim) {
-            is Motion.Travel -> if (m.id == anim.actor) alongPath(anim.path, travelEase(anim.kind, t)).let { (x, y) -> (x + 0.5f) to (y + 0.5f) } else home
+            is Motion.Travel -> if (m.id == anim.actor) along(anim, travelEase(anim.kind, t)) else home
             is Motion.Strike -> {
                 if (m.id == anim.actor && anim.fx.reactOnly) return home   // APP-62: its shot has already been fired
                 val to = if (m.id == anim.actor && anim.atPoint) anim.landedAt?.let { (it.x + 0.5f) to (it.y + 0.5f) }

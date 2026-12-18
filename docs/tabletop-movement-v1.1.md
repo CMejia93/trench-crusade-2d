@@ -276,6 +276,15 @@ Move, Dash, Retreat and Deploy highlights are now one filled area with a single 
 - Speed after P6 (same two runs, 1,000 games): Scenario I 142.4 s (1.17x the grid baseline of 122.0 s), the big-base skirmish 178.3 s (1.73x of 102.9 s), inside the 2x budget (decision 9). Runs vary by about 5% on this machine. Quick suite and the slow classes pass.
 - AI: no retuning was needed for the suites to pass; the AI already plans on hundredths, prices jumps like climbs and uses the new sight and cover. Weighing finer stand spots (more than one per cell) is left for later.
 
+## MOVE-14: free movement on the screens (delivered)
+
+A Move or a Dash is laid as a path of ghosts and then confirmed, on the 2D map and on the 3D table alike. It replaces "P5b" and "P5c" for Move, Dash and Retreat and the tap rules of "Lift-to-move" where they differ; deployment keeps its cells and its single ghost base.
+- **Ranges.** No cells: the engine's `ReachView` outlines as smooth shapes, solid for a Move, dashed for a Dash (⚡), amber for a Retreat (`MoveDraw.rangeOf`). Refused climbs (MOVE-13) are struck through where they cross the edge of the range; a bound Dash shows its end points as dots. In 3D the shapes are one mesh on the ground (`RangeShape`, `TableRenderer.setRanges`), so walls hide them.
+- **Ghosts.** The model's own token or standee at half strength. Drag the model, or tap a point in range: the first ghost. Tap inside the gold ring round the last ghost: one more. Drag any ghost: it moves. Tap the last ghost: it goes. Tap the model, or ✕: the path is cleared. Out of reach: red, and ✔ is off until it is moved or removed. One path state for both views (`GhostPath`, `GhostPaths` in `engine/play`), so switching 2D / 3D keeps it. A Retreat takes one base and no ghosts, as before.
+- **Line and ruler.** The line the base will walk, with each leg's length when there is more than one, and "5.6 of 8" over the last ghost; a Dash adds its Risky chance.
+- **While a finger drags**, the range left is a plain circle and later ghosts wait; both are measured when it lifts (a new reach field each frame would be too slow on a phone).
+- **The walk.** The whole path is one `Motion.Travel` whose `pts` is the same line (`legLine`), and token, standee and effects follow it (`FxPose.along`, `travelHeight`). A move that a failed Risky roll ends on the last cell of a leg now stops there instead of walking the next leg.
+
 ## Changed expectations
 
 | Test | Was | Now | Rule |
