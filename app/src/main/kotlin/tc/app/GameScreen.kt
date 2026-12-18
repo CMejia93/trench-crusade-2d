@@ -460,7 +460,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     // APP-137: a tap on empty ground also leaves the target choice of Attacks or Charge
                     if (pendingMove != null) pendingMove = null
                     else if (armed != null || targetMode != null) { armed = null; targetMode = null }
-                    else tapNote = Tr.t("ui.map.note.notHigh")
+                    else tapNote = blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.notHigh")   // MOVE-13: a refused climb says why
                 } else {
                     targetMode = null
                     val route = s.routeFor(p, retreat = act is Action.Retreat, dash = act is Action.Dash)
@@ -532,7 +532,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         else -> emptyMap()
     }
     // While an action plays the prompt is still the one from before it: its move, dash and retreat areas are stale, so none is drawn (APP-25).
-    val overlays: Map<Pos, Overlay> = if (acting) overlays0.filterValues { it != Overlay.MOVE && it != Overlay.DASH && it != Overlay.RETREAT } else overlays0
+    val overlays: Map<Pos, Overlay> = if (acting) overlays0.filterValues { it != Overlay.MOVE && it != Overlay.DASH && it != Overlay.RETREAT && it != Overlay.BLOCKED } else overlays0
 
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
         val wide = maxWidth > maxHeight

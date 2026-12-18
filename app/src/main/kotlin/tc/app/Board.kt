@@ -65,12 +65,19 @@ import tc.engine.sim.Terrain
 import tc.engine.sim.TileLook
 import tc.engine.sim.TileMark
 
-/** What a highlighted cell means. */
-enum class Overlay { MOVE, DASH, RETREAT, DEPLOY, CANDIDATE, PICKED }
+/** What a highlighted cell means. [BLOCKED]: a climb onto it is not allowed (MOVE-13), drawn struck through; a tap says why. */
+enum class Overlay { MOVE, DASH, RETREAT, DEPLOY, CANDIDATE, PICKED, BLOCKED }
 
-/** The reach of the active model: its Dash or Move area whole, and Retreat only where that does not reach, as a tap on the cell reads it (MOVE-9). */
+/**
+ * The reach of the active model: its Dash or Move area whole, and Retreat only where that does not reach, as a tap on the cell reads it (MOVE-9).
+ * MOVE-13: the cells only a refused climb leads to, for the same mode, struck through underneath.
+ */
 internal fun reachOverlays(p: tc.engine.play.Prompt.PickAction, dashOn: Boolean): Map<Pos, Overlay> =
-    p.retreatCells.associateWith { Overlay.RETREAT } + (if (dashOn) p.dashCells.associateWith { Overlay.DASH } else p.moveCells.associateWith { Overlay.MOVE })
+    blockedClimbs(p, dashOn).keys.associateWith { Overlay.BLOCKED } +
+        p.retreatCells.associateWith { Overlay.RETREAT } + (if (dashOn) p.dashCells.associateWith { Overlay.DASH } else p.moveCells.associateWith { Overlay.MOVE })
+
+/** MOVE-13: the refused climbs of the mode on (Dash or Move), each with its reason in words. */
+internal fun blockedClimbs(p: tc.engine.play.Prompt.PickAction, dashOn: Boolean): Map<Pos, String> = if (dashOn) p.dashBlockedClimbs else p.blockedClimbs
 
 // ---------------------------------------------------------------- drawing helpers
 
@@ -331,6 +338,11 @@ private fun DrawScope.overlayCell(o: Overlay, x: Float, y: Float, s: Float) {
             drawRect(P.moss.copy(alpha = 0.7f), Offset(x + 1, y + 1), Size(s - 2, s - 2), style = Stroke(1.5f))
         }
         Overlay.CANDIDATE -> drawRect(P.gold.copy(alpha = 0.25f), Offset(x, y), Size(s, s))
+        Overlay.BLOCKED -> {
+            // MOVE-13: a climb not allowed, struck through
+            drawRect(P.crimson.copy(alpha = 0.16f), Offset(x, y), Size(s, s))
+            drawLine(P.crimson.copy(alpha = 0.85f), Offset(x + s * 0.18f, y + s * 0.82f), Offset(x + s * 0.82f, y + s * 0.18f), maxOf(1.5f, s * 0.08f))
+        }
         Overlay.PICKED -> {
             drawRect(P.gold.copy(alpha = 0.5f), Offset(x, y), Size(s, s))
             drawRect(P.gold, Offset(x + 1, y + 1), Size(s - 2, s - 2), style = Stroke(maxOf(2f, s * 0.08f)))
@@ -1121,6 +1133,10 @@ private fun Legend(modifier: Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.DEPLOY, 0f, 0f, size.width) }
             Text(Tr.t("ui.legend.zone"), color = P.bone, fontSize = 11.sp)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.BLOCKED, 0f, 0f, size.width) }
+            Text(Tr.t("ui.legend.climbBlocked"), color = P.bone, fontSize = 11.sp)
         }
     }
 }

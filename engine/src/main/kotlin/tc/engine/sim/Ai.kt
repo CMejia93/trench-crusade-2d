@@ -147,7 +147,8 @@ class HeuristicAi(val p: Personality) : Player {
         val pFail = 1.0 - SuccessRoll.passChance(0).toDouble()
         var total = 0.0
         for ((from, to) in hazards) {
-            if (cheb(from, to) > 1) {                                           // a jump over a gap (p.20): a failure ends the activation in the gap
+            if (g.climbsOver(from, to)) total += pFail * g.aiWorth(m) * 0.05   // MOVE-13, a climb over a thin piece: a failure ends the activation where it started
+            else if (cheb(from, to) > 1) {                                      // a jump over a gap (p.20): a failure ends the activation in the gap
                 val gap = g.board.lineFrom(from, to).dropLast(1)
                 val wide = gap.size * (if (from.x != to.x && from.y != to.y) 1.41 else 1.0) >= g.baseMm(m) / 25.4
                 val depth = g.board.heightAt(from) - g.board.heightAt(gap.first())
@@ -155,7 +156,7 @@ class HeuristicAi(val p: Personality) : Player {
             } else if (g.climbs(from, to)) total += pFail * g.aiWorth(m) * 0.05   // the rest of the activation is wasted
             if (g.dangerousTo(to, m) && !g.dangerousTo(from, m)) total += pFail * selfInjuryValue(g, m, 0)
             val d = g.drop(from, to)
-            if (g.falls(from, to)) total += selfInjuryValue(g, m, d / 3)
+            if (g.falls(from, to) && !g.climbsOver(from, to)) total += selfInjuryValue(g, m, d / 3)
         }
         return total
     }
