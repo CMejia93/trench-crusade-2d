@@ -158,7 +158,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 
 | English | Español | id |
 |---|---|---|
-| Skirmish (ducats taken) | Escaramuza (ducados tomados) | skirmish |
+| Elimination | Eliminación | skirmish |
 | I - Claim No Man's Land | I - Reclamar la tierra de nadie | I |
 | IX - Fields of Glory | IX - Campos de gloria | IX |
 | XII - Great War | XII - Gran Guerra | XII |

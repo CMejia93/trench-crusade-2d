@@ -102,12 +102,11 @@ Needs a GitHub Release newer than the installed build: on GitHub, Actions > Rele
 1. With a release published whose tag is `v0.2.<N>`, N above the installed Version in Options, open the app (online). Expect: the menu shows "Version 0.2.<N> is out" with Download; Download opens the release page in the browser.
 2. Install that release over the app, open it. Expect: no banner. Then switch on airplane mode, clear the app data and open: no banner, no error.
 
-### APP-111: the menus fit the phone's screen
-From: APP-111 (c7c643e). Layout on a small screen; check in landscape first, then turn the phone to portrait.
-1. Open the app in landscape. Expect: the main menu fills one screen with no scrolling and nothing cut off: the header on the left (title, Rules v1.1, the version, four moving figures) and the tiles on the right, Quick match the large gold one, the builder's tile reading "N saved warbands" with your real count, Quickstart rules, Library and Options in a small row at the bottom.
-2. Play a match from Match setup, leave it, and come back to the menu. Expect: a Rematch card above the tiles names the scenario, format and both warbands; tapping it starts the same match at once. Delete one of the two warbands in the builder and tap Rematch again: Match setup opens instead.
-3. Open Match setup and Quick match in landscape. Expect: both fit with nothing cut off (their wide layouts).
-4. Turn to portrait. Expect: the menu shows the header on top and the tiles in two columns, scrolling; the menu, Match setup and Quick match show every control with nothing cut off.
+### APP-122: the menus fit the phone's screen
+From: APP-122 (replaces APP-111, which failed 2026-12-18). Check in landscape first, then turn the phone to portrait. Steps for Skirmish and Quick match are added by APP-123 and APP-124.
+1. Open the app in landscape. Expect: the main menu fills the screen with no scrolling and nothing cut off: the header on the left (title, Rules v1.1 · version, four moving figures) and eight equal tiles in two rows of four, Skirmish then Quick match first, then Warband builder ("N saved warbands" with your real count), Warband vs warband, Odds calculator, Quickstart rules, Library, Options. Every title and note reads in full, none ends in "…", and the tiles line up with equal gaps down to the bottom edge.
+2. Play a match from Skirmish, leave it, and come back to the menu. Expect: a Rematch card above the tiles names the scenario, format and both warbands (wrapping to a second line if long); tapping it starts the same match at once. Delete one of the two warbands in the builder and tap Rematch again: Skirmish opens instead.
+3. Turn to portrait. Expect: the compact header on top, then the same eight tiles in four rows of two filling the rest of the screen, Skirmish and Quick match side by side in the first row, no scrolling, nothing cut off.
 
 ### APP-121: the crash on the first ⚡ Deploy rest. **Gate: the fix of APP-121 step 4 follows what this sends.**
 From: the APP-121 commit (steps 1-3). The engine places every warband with Deploy rest without an error (1,560 test games), so the cause is most likely on the phone (the 3D table cutting every sprite sheet at once).
