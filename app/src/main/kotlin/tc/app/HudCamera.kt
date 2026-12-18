@@ -28,6 +28,28 @@ internal object HudLayout {
     val CAMERA_HEIGHT: Dp = 33.dp
     /** Under the ☰ row: where the roll strip's top spots start. */
     val TOP_CLEAR: Dp = 46.dp
+    /** APP-133: the widest the top-centre column (odds, charge and tests bars, the cover note) gets. */
+    val CALC_MAX: Dp = 340.dp
+    /** APP-133: the narrowest the column may get beside the ☰ row and the camera bar before it moves under them. */
+    val CALC_MIN: Dp = 200.dp
+    /** APP-133: the column's gap from the pieces beside and above it. */
+    val CALC_GAP: Dp = 6.dp
+
+    /** APP-133: the top-centre column's room: the same [start] and [end] inset, so its centre is the screen's centre, and its [top]. */
+    data class CalcPlacement(val start: Dp, val end: Dp, val top: Dp)
+
+    /**
+     * APP-133: the column is centred on the screen with the same inset on both sides, the larger of the ☰ row's right edge and the camera
+     * bar's width, so it never runs under either. When that leaves under [CALC_MIN] (a portrait phone) it goes under the ☰ row and the camera
+     * bar instead, with a small margin on both sides. The measured edges are null before the first layout.
+     */
+    fun calcPlacement(screenW: Dp, topRight: Dp?, topBottom: Dp?, cameraBottom: Dp?): CalcPlacement {
+        val side = maxOf(topRight ?: 0.dp, CAMERA_WIDTH) + CALC_GAP
+        if (screenW - side * 2 >= CALC_MIN) return CalcPlacement(side, side, 4.dp)
+        val below = maxOf(topBottom ?: ROW_BELOW, cameraBottom ?: (ROW_BELOW + CAMERA_HEIGHT))
+        return CalcPlacement(CALC_GAP, CALC_GAP, below + 4.dp)
+    }
+
     /** In portrait the calculation bars start this far from the left edge (the room the old roster rail kept, APP-48). */
     val RAIL_WIDTH: Dp = 56.dp
     /** APP-80: the force counter's widest size at the bottom right (two 26 dp badges, two counts and "vs"); the action bar ends left of it in landscape. */

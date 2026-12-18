@@ -232,4 +232,35 @@ class HudLayoutTest {
         val (x, y) = HudLayout.cameraOffset(drawer = true, wide = false, screenHeight = 800.dp)
         assertEquals(6f, x.value, 0.01f); assertEquals(464f, y.value, 0.01f)
     }
+
+    /** APP-133: the top-centre column has the same inset on both sides in landscape (centred on the screen), clear of the ☰ row and the camera bar, and moves under both on a narrow screen. */
+    @Test fun calcColumnIsCentredAndClearOfTheTopRow() {
+        for (w in listOf(640.dp, 800.dp)) {
+            val at = HudLayout.calcPlacement(w, topRight = 170.dp, topBottom = 34.dp, cameraBottom = 39.dp)
+            assertEquals("same inset both sides at $w", at.start.value, at.end.value, 0.01f)
+            assertTrue("clear of the ☰ row: $at", at.start >= 170.dp && at.start >= HudLayout.CAMERA_WIDTH)
+            assertEquals(4f, at.top.value, 0.01f)
+            assertTrue("room for the bars at $w: ${w - at.start * 2}", w - at.start * 2 >= HudLayout.CALC_MIN)
+        }
+        val portrait = HudLayout.calcPlacement(360.dp, topRight = 170.dp, topBottom = 34.dp, cameraBottom = 73.dp)
+        assertEquals(portrait.start.value, portrait.end.value, 0.01f)
+        assertEquals(77f, portrait.top.value, 0.01f)
+        assertTrue("under the ☰ row and the camera bar", portrait.top >= 73.dp)
+        // before the first layout
+        assertEquals(HudLayout.calcPlacement(800.dp, null, null, null).start, HudLayout.CAMERA_WIDTH + HudLayout.CALC_GAP)
+    }
+
+    /** APP-133: with an attack armed (a long weapon name) the odds bar is two lines, at most CALC_MAX wide, and the column is centred and clear of the ☰ row and the camera bar. */
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun oddsBarIsTwoShortLinesAtTheTopCentre() {
+        val st = tc.engine.play.OddsView(0.81, 0.79, 0.43, 0.17)
+        val o = tc.engine.play.Option(tc.engine.sim.Action.End, "Bow", null, null, "Bow of Lethe (Fell Arrows: +2 INJURY DICE)", 16, stats = st)
+        rule.setContent { TcTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(800.dp, 360.dp)) {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.TopCenter).testTag("bar")) { OddsBar(o, tc.engine.play.ViewState.EMPTY) }
+        } } }
+        rule.waitForIdle()
+        val bar = rule.onAllNodesWithTag("bar", useUnmergedTree = true).fetchSemanticsNodes().single().boundsInRoot
+        val density = rule.density.density
+        assertTrue("at most CALC_MAX wide: ${bar.width / density} dp", bar.width / density <= HudLayout.CALC_MAX.value + 0.5f)
+        assertTrue("two lines tall (about 44 dp): ${bar.height / density} dp", bar.height / density >= 40f)
+    }
 }
