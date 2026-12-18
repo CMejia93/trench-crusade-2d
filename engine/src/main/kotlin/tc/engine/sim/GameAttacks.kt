@@ -695,31 +695,24 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     if (a.id == active?.id && w.id == "jaws-of-iron") { act.snapTarget = t.id; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.snap_shut_dice_on_s", "a" to name(a), "t" to name(t))) }
     if (w.id == "iron-maiden-flail" && a.crushed) { a.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.crushed_inside_gains_a_sin", "a" to name(a), "sin" to a.sin)) }
     if (w.id == "tormentor-chain" && !friendly) {
-        // Dragged Forwards: no Injury Roll; 1 Blood Marker (+1 for SHRAPNEL), then the target is dragged up to 12" toward the attacker.
+        // Dragged Forwards (Rulebook p.36): no Injury Roll; 1 Blood Marker (+1 for SHRAPNEL), then a target on a 40mm base or smaller is dragged up to 12" in a
+        // straight line, as close to the attacker as it gets (SIM-33: a forced move, so free strikes, Dangerous terrain and Falls; a Down model stays put, p.11).
         addBlood(t, 1, a); addBlood(t, 1, a)
-        var moved = 0
-        while (moved < 12 && !contact(t.pos, t, a)) {   // "as close as possible to the attacking model" (Rulebook p.36): into base contact
-            val next = Pos(t.pos.x + Integer.signum(a.pos.x - t.pos.x), t.pos.y + Integer.signum(a.pos.y - t.pos.y))
-            if (next == t.pos || !walkable(next, t) || climbs(t.pos, next)) break
-            if (!forcedStep(t, next, rng)) break
-            moved++
+        if (t.alive && t.onTable && !over && t.def.baseMm <= 40 && !staysDown(t)) {
+            val moved = pullToward(t, a, 12, rng)
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.dragged_forwards_is_dragged_toward", "t" to name(t), "moved" to moved, "a" to name(a)))
         }
-        note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.dragged_forwards_is_dragged_toward", "t" to name(t), "moved" to moved, "a" to name(a)))
         emit(title, a, t, listOfNotNull(hitStep), "DRAGGED", Tone.GOOD, attackBase)
         return true
     }
 
     // Lance of Asmoday (Lust, p.27): Yours to Take drags the target up to D6" straight toward the attacker before the Injury Roll; New Sensations puts every enemy within 2" of the target Down on a Critical.
     if (w.id == "lance-of-asmoday" && !friendly && t.alive) {
-        val d = rng.d6()
-        var moved = 0
-        while (moved < d && !near(t, a)) {
-            val next = Pos(t.pos.x + Integer.signum(a.pos.x - t.pos.x), t.pos.y + Integer.signum(a.pos.y - t.pos.y))
-            if (!board.inBounds(next) || !walkable(next, t) || climbs(t.pos, next)) break
-            if (!forcedStep(t, next, rng)) break
-            moved++
+        // SIM-33: a forced move through forcedPath; a Down target stays where it is (Rulebook p.11)
+        if (t.onTable && !over && !staysDown(t)) {
+            val moved = pullToward(t, a, rng.d6(), rng)
+            if (moved > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.yours_to_take_is_pulled", "t" to name(t), "moved" to moved, "a" to name(a)))
         }
-        if (moved > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.yours_to_take_is_pulled", "t" to name(t), "moved" to moved, "a" to name(a)))
         if (critical) for (v in models.filter { it.onTable && it.alive && it.side != a.side && within(it, t, 2) }) if (v.status != Status.DOWN) { v.status = Status.DOWN; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.new_sensations_is_taken_down", "v" to name(v))) }
         if (!t.alive || over) return true
     }

@@ -332,7 +332,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if (act.taken == 0 && !act.movedOrCharged && !act.dashed) for ((i, c) in hiddenCharges.withIndex()) if (c.side == m.side) add("detonate-charges", -1, i.toString())
     if (!act.shot && infernalMarks.any { it.owner == m.id }) add("detonate-infernal")
     out += commands(m)
-    if ("puppet-master" in ab) (alliesOf(m) + enemiesOf(m)).filter { it !== m && it.alive && it.onTable && within(m, it, 12) && sees(m, it) }.forEach { add("puppet-master", it.id) }
+    if ("puppet-master" in ab) (alliesOf(m) + enemiesOf(m)).filter { it !== m && it.alive && it.onTable && it.status != Status.DOWN && within(m, it, 12) && sees(m, it) }.forEach { add("puppet-master", it.id) }
     if ("price-of-greed" in ab) enemiesOf(m).filter { it.onTable && within(m, it, 12) && sees(m, it) }.forEach { add("price-of-greed", it.id) }
     if (hasKit(m, "sarcophagus-mine") && "sarcophagus-mine" !in m.usedUp && m.onTable) add("trigger-mine")
     // Saint Methodius Anchorite kit (Trench Pilgrims pp.16-17): Gas Censer, Cloud of Gas (a Shoot ACTION); Piston Legs, Grind to Dust ACTION
@@ -1019,19 +1019,9 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
         }
         "light-of-samael" -> {
             t!!
-            val from = t.pos
             applyHazardInjury(t, 0, rng, Tr.t("card.specials.is_struck_by_the", "rule" to Names.rule("Light of Samael")))
-            if (t.alive && t.def.baseMm <= 40 && !cannotBeMoved(t)) {
-                val dx = (from.x - m.pos.x).toDouble(); val dy = (from.y - m.pos.y).toDouble()
-                val len = Math.hypot(dx, dy).coerceAtLeast(1.0)
-                var pos = from
-                for (i in 1..rng.d6()) {
-                    val next = Pos(Math.round(from.x + dx / len * i).toInt(), Math.round(from.y + dy / len * i).toInt())
-                    if (next == pos || !walkable(next, t) || climbs(pos, next)) break
-                    pos = next
-                }
-                if (pos != from) { t.pos = pos; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_driven_back", "t" to name(t))) }
-            }
+            // SIM-33: a forced move straight away from the caster, even if it is Down (Court p.17), through forcedPath
+            if (t.alive && t.onTable && !over && t.def.baseMm <= 40 && !cannotBeMoved(t)) driveBack(t, m, rng.d6(), rng)
             checkElimination()
         }
         "undo-creation" -> {
