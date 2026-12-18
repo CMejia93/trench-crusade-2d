@@ -533,8 +533,6 @@ private fun DrawScope.drawTokens(
     pops: tc.engine.play.EffectPops? = null, popNow: Long = 0L,
     /** APP-42: where the shot playing ends when not on its target (cells). */
     shotEnd: Offset? = null,
-    /** APP-82: the activation markers. */
-    marks: ActivateMarks? = null,
     /** APP-127: the models whose base disc is filled in their side's colour (they can still activate). */
     filled: Set<Int> = emptySet(),
 ) {
@@ -619,8 +617,6 @@ private fun DrawScope.drawTokens(
             drawCircle(Color(0xFF9BD23C), c * 0.06f, pc)
         }
         heads[m.id] = Offset(cx, cy - r - 3.dp.toPx())
-        // APP-82: over the effect icons, the ▶ marker of the model previewed (APP-127: the chevrons over the others went)
-        if (marks != null && m.id == marks.confirm && anim == null) activateMark(mark2d(cx, cy, r, c), CONFIRM_DP.dp.toPx())
         // APP-43 E1: what is on the model now, as a row of small icons just above the token
         if (effectIconsFor(m)) drawEffectRow(pops?.row(m, fx, t) ?: m.effects, heads.getValue(m.id), maxOf(c * 0.26f, 11.dp.toPx()))
         if (m.down) {   // prone badge: downward arrow
@@ -785,13 +781,10 @@ internal fun BoardPane(
     aimedCell: Pos? = null,
     /** APP-43: the status effect pops to play over the models. */
     pops: tc.engine.play.EffectPops? = null,
-    /** APP-82: the activation markers while you pick a model. */
-    marks: ActivateMarks? = null,
     /** APP-127: the models whose base disc is filled. */
     filled: Set<Int> = emptySet(),
 ) {
     val progress = remember { Animatable(1f) }
-    val latestMarks by rememberUpdatedState(marks)
     // APP-42: where the shot playing ends when not on its target (a miss at a wall, a scattered BLAST on its landing cell), as on the 3D table
     val shotEnd = remember(fx?.id) {
         (fx?.motion as? Motion.Strike)?.let { tc.engine.play.Projectiles.offTarget(it, view, board, fx.actMs, fx.id) }?.let { Offset(it.x.toFloat(), it.z.toFloat()) }
@@ -1002,20 +995,9 @@ internal fun BoardPane(
                             .minByOrNull { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) }
                         return (onBase?.pos ?: Pos(Math.floor(wx.toDouble()).toInt(), Math.floor(wy.toDouble()).toInt())) to onBase?.id
                     }
-                    // APP-82: the ▶ marker over the previewed model is tried before the models
-                    fun onConfirm(o: Offset): Boolean {
-                        val mk = latestMarks ?: return false
-                        val m = latestView.models.firstOrNull { it.id == mk.confirm && it.alive && it.pos.x >= 0 } ?: return false
-                        val cp = base * zoom.value
-                        val r = base * 0.38f * (m.baseMm.coerceAtLeast(25) / 25f)
-                        val at = mark2d(m.atX * base, m.atY * base, r, base)
-                        val sx = vw / 2 - center.value.x * cp + at.x * zoom.value; val sy = vh / 2 - center.value.y * cp + at.y * zoom.value
-                        val reach = (CONFIRM_DP / 2 + 8f).dp.toPx()
-                        return (o.x - sx) * (o.x - sx) + (o.y - sy) * (o.y - sy) <= reach * reach
-                    }
                     detectTapGestures(
                         onLongPress = { o -> val (p, id) = pick(o); if (board.inBounds(p)) latestLong(p, id) },
-                        onTap = { o -> if (onConfirm(o)) latestMarks?.onConfirm?.invoke() else { val (p, id) = pick(o); if (board.inBounds(p)) latestTap(p, id) } },
+                        onTap = { o -> val (p, id) = pick(o); if (board.inBounds(p)) latestTap(p, id) },
                     )
                 }
                 .pointerInput(board, vw, vh) {
@@ -1039,7 +1021,7 @@ internal fun BoardPane(
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 val still = fx == null || progress.value >= 1f
                 if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }
-                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, marks, filled)
+                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled)
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
                 drag?.ghost?.let { g -> drawGhost(g, if (drag.startOk != null) null else view.models.firstOrNull { it.id == drag.from }, base) }
@@ -1143,26 +1125,6 @@ private fun Legend(modifier: Modifier) {
     }
 }
 
-/**
- * APP-82: while you pick a model ([ids]: the ones you may pick), the one being previewed ([confirm]) gets a ▶ marker, and a tap on it
- * ([onConfirm]) activates it. APP-127 took away the gold chevrons over the others: their filled bases show what can still activate.
- */
-internal class ActivateMarks(val ids: Set<Int>, val confirm: Int?, val onConfirm: () -> Unit)
-
-/** APP-82: the ▶ marker at `at` (screen pixels, its centre): a gold disc with ▶, `size` across. */
-internal fun DrawScope.activateMark(at: Offset, size: Float) {
-    val r = size / 2
-    drawCircle(Color.Black.copy(alpha = 0.45f), r + 2.dp.toPx(), at + Offset(1.5f, 2f))
-    drawCircle(P.gold, r, at)
-    drawCircle(P.bone, r, at, style = Stroke(1.5f.dp.toPx()))
-    val k = r * 0.45f
-    val play = Path().apply { moveTo(at.x - k * 0.7f, at.y - k); lineTo(at.x + k, at.y); lineTo(at.x - k * 0.7f, at.y + k); close() }
-    drawPath(play, Color(0xFF1A1109), style = Fill)
-}
-
-/** APP-82: how big the ▶ marker is drawn, dp (a finger-sized target). */
-internal const val CONFIRM_DP = 30f
-
 /** Whether the table point (x, y), inches, lies on the base of `m` (with a little room for a finger). */
 internal fun onBase(m: ModelView, x: Float, y: Float): Boolean {
     val r = m.baseMm / 50.8f + 0.2f
@@ -1195,5 +1157,3 @@ internal fun DrawScope.rulerLabel(text: String, at: Offset, paint: Paint) {
     }
 }
 
-/** APP-82: where a model's activation marker goes on the 2D map (unzoomed map pixels): above the token, clear of its effect icons. */
-internal fun mark2d(cx: Float, cy: Float, r: Float, c: Float): Offset = Offset(cx, cy - r - c * 0.55f)

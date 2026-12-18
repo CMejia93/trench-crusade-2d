@@ -110,13 +110,10 @@ internal fun HdBoardPane(
     aimedCell: Pos? = null,
     /** APP-43: the status effect pops to play over the models. */
     pops: EffectPops? = null,
-    /** APP-82: the activation markers while you pick a model. */
-    marks: ActivateMarks? = null,
     /** APP-127: the models whose base disc is filled in their side's colour (they can still activate), drawn in the 3D scene. */
     filled: Set<Int> = emptySet(),
 ) {
     val popNow = rememberPopClock(pops)
-    val latestMarks by androidx.compose.runtime.rememberUpdatedState(marks)
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
     val latestView by androidx.compose.runtime.rememberUpdatedState(view)
     val latestLong by androidx.compose.runtime.rememberUpdatedState(onLong)
@@ -277,17 +274,9 @@ internal fun HdBoardPane(
                         val cell = hit?.let { s -> Pos(Math.floor(s.foot.x).toInt(), Math.floor(s.foot.z).toInt()) } ?: tc.pick(o.x.toDouble(), o.y.toDouble(), w, h, board)
                         return cell?.takeIf { board.inBounds(it) }?.let { it to hit?.id }
                     }
-                    // APP-82: the ▶ marker over the previewed model is tried before the models
-                    fun onConfirm(o: Offset): Boolean {
-                        val mk = latestMarks ?: return false
-                        val m = latestView.models.firstOrNull { it.id == mk.confirm && it.alive && it.pos.x >= 0 } ?: return false
-                        val at = tc.project(mark3d(board, m), size.width.toDouble(), size.height.toDouble()) ?: return false
-                        val reach = (CONFIRM_DP / 2 + 8f).dp.toPx()
-                        val dx = o.x - at.x.toFloat(); val dy = o.y - at.y.toFloat(); return dx * dx + dy * dy <= reach * reach
-                    }
                     detectTapGestures(
                         onLongPress = { o -> cellAt(o)?.let { (p, id) -> latestLong(p, id) } },
-                        onTap = { o -> if (onConfirm(o)) latestMarks?.onConfirm?.invoke() else cellAt(o)?.let { (p, id) -> onTap(p, id) } },
+                        onTap = { o -> cellAt(o)?.let { (p, id) -> onTap(p, id) } },
                     )
                 }
                 .pointerInput(board) {
@@ -342,7 +331,7 @@ internal fun HdBoardPane(
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
-            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, marks)
+            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow)
             // APP-73, APP-93: nothing is drawn for an action until its dice are done
             if (eye == null && fx != null && fxProgress.value < 1f && fxProgress.value >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(fxProgress.value, fx.startAt))
         }
@@ -376,8 +365,6 @@ private fun DrawScope.drawHdOverlay(
     cover: Map<Int, Boolean> = emptyMap(),
     /** APP-43: the action playing and how far it has got (a model walking keeps no icons until it stands), the pops and their clock. */
     fx: Fx? = null, fxT: Float = 1f, pops: EffectPops? = null, popNow: Long = 0L,
-    /** APP-82: the activation markers. */
-    marks: ActivateMarks? = null,
 ) {
     val w = size.width.toDouble(); val h = size.height.toDouble()
     fun pt(x: Double, y: Double, z: Double): Offset? = tc.project(V3(x, y, z), w, h)?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
@@ -417,10 +404,6 @@ private fun DrawScope.drawHdOverlay(
         pt(p.x + 0.5, y, p.y + 0.5)?.let { drawCircle(c, 3.dp.toPx(), it) }
     }
 
-    // APP-82: the ▶ marker over the model previewed (APP-127: the chevrons over the others went; their filled bases show it)
-    if (marks != null && fx?.takeIf { fxT < 1f } == null) view.models.firstOrNull { it.id == marks.confirm && it.alive && it.pos.x >= 0 }?.let { m ->
-        tc.project(mark3d(board, m), w, h)?.let { activateMark(Offset(it.x.toFloat(), it.y.toFloat()), CONFIRM_DP.dp.toPx()) }
-    }
     // cover markers above the heads (APP-23)
     for (m in view.models) {
         val c = cover[m.id] ?: continue
@@ -681,6 +664,3 @@ private fun DrawScope.drawTableFx(tc: TableCamera, board: Board, view: ViewState
 
 /** Board-space pixels per inch for [drawTableFx]: the 2D effects are drawn at this cell size, then laid on the table. */
 private const val FX_PX = 40f
-
-/** APP-82: where a model's activation marker hangs on the 3D table: over its head, above where the cover badge sits (APP-23). */
-internal fun mark3d(board: Board, m: ModelView): V3 = V3(m.atX.toDouble(), board.heightAt(m.pos) + Geometry.eyeHeight(m.baseMm) + 1.1, m.atY.toDouble())

@@ -299,7 +299,7 @@ object Deployment {
                 if (remaining[turn].isEmpty()) turn = 1 - turn
                 val m: ModelState; val at: Pos; var pt: Pt? = null
                 if (humanSide == turn && !autoHuman) {
-                    when (val c = ask(remaining[turn])) {
+                    when (val c = ask(remaining[turn].toList())) {   // APP-121: a copy, the screen lists it while Deploy rest empties the live list
                         is DeployChoice.Place -> { m = c.model; at = c.at; pt = c.pt }
                         DeployChoice.Auto -> { autoHuman = true; m = remaining[turn].first(); at = if (phase >= 1) aiInfiltrate(g, m, rng) else aiChoose(g, m, rng) }
                     }

@@ -73,6 +73,17 @@ internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, 
     add(BarButton("end", endIcon, endLabel))
 }
 
+/**
+ * APP-129: the bar while you pick a model in the tactical HUD: nothing until a model is [previewed]; then ⓘ (its sheet, labelled with its
+ * name, cut by the button's ellipsis) and ▶ Activate, in that order. A second tap on the previewed model still activates it (APP-82).
+ */
+internal fun pickBarButtons(previewed: tc.engine.play.ModelView?, info: Boolean): List<BarButton> = buildList {
+    if (previewed == null) return@buildList
+    if (info) add(BarButton("info", "ⓘ", previewed.name))
+    val (icon, label) = iconAndLabel(Tr.t("ui.hud.activate"))
+    add(BarButton("activate", icon, label))
+}
+
 /** APP-128: the bar's buttons as [HudActionBar] shows them, so the screen can lay the bar out (and move the counter) before drawing it. */
 internal fun barButtonsFor(p: Prompt.PickAction, view: ViewState, dashOn: Boolean, info: Boolean, switch: Boolean): List<BarButton> {
     val switchName = if (!switch) null else view.pairId?.let { view.model(it) }?.name ?: Tr.t("ui.hud.switch")
@@ -91,27 +102,36 @@ internal fun HudActionBar(
     /** SIM-3, Faithful Followers: switches to the other model of a paired Activation. */
     onSwitch: ((tc.engine.sim.Action) -> Unit)? = null,
 ) {
+    val list = barButtonsFor(p, view, dashOn, onInfo != null, onSwitch != null)
+    HudBar(list, layout, modifier) { b ->
+        when (b.id) {
+            "info" -> onInfo?.invoke()
+            "dash" -> setDash(!dashOn)
+            "charge" -> onCat(ActCat.Charge)
+            "retreat" -> setDash(false)
+            "cast" -> onCat(ActCat.Cast)
+            "attacks" -> onCat(if (p.fights.isEmpty()) ActCat.Shoot else if (p.shoots.isEmpty()) ActCat.Fight else null)
+            "switch" -> p.switchTo?.let { onSwitch?.invoke(it) }
+            "end" -> onEnd()
+        }
+    }
+}
+
+/**
+ * APP-128: a bar of equal buttons laid out by [layout] (rows of `perRow`), each an icon over a short label with its count as a badge.
+ * APP-129: shared by the action bar ([HudActionBar]) and the bar while you pick a model ([pickBarButtons]).
+ */
+@Composable
+internal fun HudBar(list: List<BarButton>, layout: BarLayout, modifier: Modifier = Modifier, onPress: (BarButton) -> Unit) {
     val shape = RoundedCornerShape(6.dp)
     val frame = modifier.clip(shape).background(P.iron.copy(alpha = 0.94f), shape).border(1.dp, P.hair, shape).padding(HudLayout.BAR_PAD)
-    val list = barButtonsFor(p, view, dashOn, onInfo != null, onSwitch != null)
     @Composable fun button(b: BarButton) {
         val color = when (b.id) { "dash" -> P.amber; "retreat" -> P.blue; "end" -> P.crimson; "info" -> P.brass; else -> P.gold }
         val ink = if (!b.enabled) P.muted else if (b.selected) color else P.bone
         val s = RoundedCornerShape(4.dp)
         Box(
             Modifier.testTag("hud-barbtn").size(layout.buttonW, HudLayout.BAR_BTN_H).clip(s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
-                .border(1.dp, if (b.selected) color else P.hair, s).clickable(enabled = b.enabled) {
-                    when (b.id) {
-                        "info" -> onInfo?.invoke()
-                        "dash" -> setDash(!dashOn)
-                        "charge" -> onCat(ActCat.Charge)
-                        "retreat" -> setDash(false)
-                        "cast" -> onCat(ActCat.Cast)
-                        "attacks" -> onCat(if (p.fights.isEmpty()) ActCat.Shoot else if (p.shoots.isEmpty()) ActCat.Fight else null)
-                        "switch" -> p.switchTo?.let { onSwitch?.invoke(it) }
-                        "end" -> onEnd()
-                    }
-                }.padding(horizontal = 3.dp),
+                .border(1.dp, if (b.selected) color else P.hair, s).clickable(enabled = b.enabled) { onPress(b) }.padding(horizontal = 3.dp),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

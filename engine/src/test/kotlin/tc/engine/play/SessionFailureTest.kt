@@ -62,4 +62,29 @@ class SessionFailureTest {
         assertNull(s.failure)
         assertTrue(uncaught.isEmpty(), uncaught.toString())
     }
+
+    /**
+     * APP-121 (0.2.511 crash log): the deployment list on screen read the engine's own list of models still to place, which Deploy rest then emptied
+     * under it (IndexOutOfBoundsException in the list's layout). A Deploy prompt's [Prompt.Deploy.remaining] never changes after it is published.
+     */
+    @Test fun aDeployPromptsListDoesNotChangeAfterDeployRest() = catchingUncaught { uncaught ->
+        val s = session()
+        val first = java.util.concurrent.atomic.AtomicReference<Prompt.Deploy?>(null)
+        var size = 0
+        val reached = CountDownLatch(1)
+        s.listener = { p ->
+            when (p) {
+                is Prompt.Deploy -> if (first.get() == null) { first.set(p); size = p.remaining.size; s.deployRest() }
+                is Prompt.PickModel, is Prompt.PickAction, is Prompt.GameOver -> reached.countDown()
+                Prompt.Starting, Prompt.Watching -> {}
+                else -> s.answerSuggested(p)
+            }
+        }
+        s.start()
+        assertTrue(reached.await(20, TimeUnit.SECONDS), "no Activation, at ${s.prompt::class.simpleName}")
+        s.stopAndWait()
+        assertTrue(size > 0)
+        assertEquals(size, first.get()!!.remaining.size, "the prompt's list was emptied by the deployment")
+        assertTrue(uncaught.isEmpty(), uncaught.toString())
+    }
 }
