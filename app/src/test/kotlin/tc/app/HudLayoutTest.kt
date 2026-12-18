@@ -202,8 +202,8 @@ class HudLayoutTest {
         assertTrue("the force counter shows: $b", count != null)
         assertTrue("counter at the bottom right: $count in $width x $height", width - count!!.right < count.left && count.bottom > height / 2)
         assertEquals("no roster rail", 0, rule.onAllNodesWithTag("hud-rail", useUnmergedTree = true).fetchSemanticsNodes().size)
-        // APP-82: no Activate button; a model is activated from its marker on the map
-        assertTrue("no Activate button: $b", "hud-activate" !in b)
+        // APP-82: no separate Activate button; APP-129: nothing is previewed yet, so no bar either (▶ Activate shows in it once a model is)
+        assertTrue("no Activate button: $b", "hud-activate" !in b && "hud-actionbar" !in b)
         val keys = b.keys.toList()
         for (i in keys.indices) for (j in i + 1 until keys.size) {
             val r1 = b.getValue(keys[i]); val r2 = b.getValue(keys[j])
@@ -236,13 +236,43 @@ class HudLayoutTest {
         assertEquals(6f, HudLayout.counterBottom(wide = false, prompt = null, bar = null, confirm = false).value, 0.01f)
     }
 
-    /** APP-82: the 2D marker hangs over the token, clear of its rim and of the effect icons just above it. */
-    @Test fun activationMarkerSitsAboveTheToken() {
-        val c = 40f; val r = c * 0.38f
-        val at = mark2d(100f, 200f, r, c)
-        assertEquals(100f, at.x, 0.01f)
-        assertTrue("above the rim: $at", at.y < 200f - r - c * 0.3f)
-        assertTrue("the ▶ marker is a finger-sized target", CONFIRM_DP >= 28f)
+    /** APP-129: while you pick a model, the bar is empty until one is previewed, then shows ⓘ (labelled with its name) and ▶ Activate, in that order. */
+    @Test fun pickBarShowsInfoAndActivate() {
+        val m = tc.engine.play.ModelView(3, 'y', "Yeoman", true, tc.engine.sim.Pos(2, 2), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0)
+        assertEquals(emptyList<BarButton>(), pickBarButtons(null, info = true))
+        val b = pickBarButtons(m, info = true)
+        assertEquals(listOf("info", "activate"), b.map { it.id })
+        assertEquals("Yeoman", b[0].label)
+        assertEquals("▶" to tc.engine.i18n.Tr.t("ui.hud.activate").substringAfter(' '), b[1].icon to b[1].label)
+        assertEquals(listOf("activate"), pickBarButtons(m, info = false).map { it.id })
+    }
+
+    /**
+     * APP-129: the pick bar's two buttons are laid out like the action bar: centred, at the widest size, and in landscape the centred bar
+     * ends before the force counter (in portrait the counter sits above it); a tap on ▶ activates, on ⓘ opens the sheet.
+     */
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun pickBarIsCentredAndClearsTheCounter() {
+        for ((w, wide) in listOf(640.dp to true, 800.dp to true, 360.dp to false)) {
+            val l = HudLayout.barLayout(w, pickBarButtons(tc.engine.play.ModelView(1, 'y', "Yeoman", true, tc.engine.sim.Pos(0, 0), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0), true).size, wide)
+            assertEquals("$w: two buttons at the widest size", HudLayout.BAR_BTN_MAX, l.buttonW)
+            if (wide) assertTrue("$w: the centred bar ends before the counter: $l", !l.counterAbove && (w + l.width) / 2 <= w - HudLayout.COUNTER_WIDTH - 6.dp)
+            else assertTrue("$w: the counter is above the bar in portrait", l.counterAbove)
+        }
+        val pressed = mutableListOf<String>()
+        val m = tc.engine.play.ModelView(1, 'y', "Yeoman", true, tc.engine.sim.Pos(0, 0), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0)
+        rule.setContent { TcTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(640.dp, 360.dp), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+            HudBar(pickBarButtons(m, true), HudLayout.barLayout(640.dp, 2, true), androidx.compose.ui.Modifier.testTag("hud-actionbar")) { pressed += it.id }
+        } } }
+        rule.waitForIdle()
+        val buttons = rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals(2, buttons.size)
+        assertEquals("the same size", buttons[0].width, buttons[1].width, 0.5f)
+        val bar = rule.onAllNodesWithTag("hud-actionbar").fetchSemanticsNodes().single().boundsInRoot
+        assertEquals("centred: $bar", 320f * rule.density.density, bar.center.x, rule.density.density)
+        rule.onNodeWithText(tc.engine.i18n.Tr.t("ui.hud.activate").substringAfter(' ')).performClick()
+        rule.onNodeWithText("Yeoman").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("activate", "info"), pressed)
     }
 
     /** APP-83: the landscape model sheet takes about 30% of the width and keeps clear of the camera row, the pieces along the bottom and both edges, at 16:9 and 20:9. */

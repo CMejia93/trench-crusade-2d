@@ -395,7 +395,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 }
             }
             is Prompt.PickModel -> {
-                // A tap previews a unit (its reach and targets) and puts the ▶ marker over it; a tap on that marker or on the unit again activates it (APP-82).
+                // A tap previews a unit (its reach and targets); ▶ Activate in the action bar (APP-129) or a tap on the unit again activates it (APP-82).
                 val m = tapped(v.models.filter { mv -> cur.candidates.any { it.id == mv.id } }, p, id)?.let { mv -> cur.candidates.first { it.id == mv.id } }
                 val pv = preview
                 // APP-76: a tap on an enemy, or on a model of yours that cannot activate, opens its sheet
@@ -408,7 +408,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         if (mover != null) { queued = if (p in pv.moveCells) Action.Move(p) else Action.Dash(p); s.chooseModel(mover) }
                     }
                     m == null -> if (previewId != null) previewId = null else tapNote = Tr.t("ui.map.note.noUnit")
-                    previewId == m.id -> s.chooseModel(m)   // APP-82: a second tap on the previewed unit activates it, as its ▶ marker does
+                    previewId == m.id -> s.chooseModel(m)   // APP-82: a second tap on the previewed unit activates it, as ▶ Activate in the bar does (APP-129)
                     else -> previewId = m.id
                 }
             }
@@ -487,12 +487,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         }
     }
 
-    // APP-82: while you pick a model, the ▶ marker over the one previewed (a tap on it activates); APP-127: the chevrons went, the filled bases show what can activate
-    val marks: ActivateMarks? = (prompt as? Prompt.PickModel)?.takeIf { !acting }?.let { pm ->
-        ActivateMarks(pm.candidates.map { it.id }.toSet(), previewId?.takeIf { id -> pm.candidates.any { it.id == id } }, onConfirm = {
-            if (s.pausing) skipPause()
-            else if (!landDice()) (s.prompt as? Prompt.PickModel)?.let { cur -> cur.candidates.firstOrNull { it.id == previewId }?.let { s.chooseModel(it) } }
-        })
+    // APP-129: ▶ Activate in the action bar (it replaced APP-82's ▶ marker over the previewed model): as the second tap on it, after any pause or dice
+    fun activatePreviewed() {
+        if (s.pausing) skipPause()
+        else if (!landDice()) (s.prompt as? Prompt.PickModel)?.let { cur -> cur.candidates.firstOrNull { it.id == previewId }?.let { s.chooseModel(it) } }
     }
 
     // APP-127: the bases filled in their side's colour, the models that can still activate (while you pick, your side is the candidates)
@@ -578,12 +576,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 caption = captionText, captionModifier = captionRect,
                 eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = pointAim?.range,
                 flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, marks = marks, filled = filled)
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id -> tap(p, id) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, captionText, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, focus = focusCtl, onLong = longPress, onCaption = captionTap, captionModifier = captionRect,
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, marks = marks, filled = filled,
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled,
             )
         }
         val tools: @Composable () -> Unit = {
@@ -781,10 +779,18 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             }
             // APP-80: no list of models to activate (a tap on the map previews one); the bottom right holds the two forces instead: each side's
             // badge and how many of its models are not Out of Action. In portrait a model sheet takes the bottom of the screen, so the counter waits.
-            val barShown = bar && armedOpt == null
-            val barPrompt = rememberLast(pa?.takeIf { barShown })
+            val actionBarShown = bar && armedOpt == null
+            // APP-129: while you pick a model, the previewed one's ⓘ and ▶ Activate in the same bar
+            val pickModel = (prompt as? Prompt.PickModel)?.takeIf { !drawer && !menuOpen && quiet }
+                ?.let { pm -> previewId?.takeIf { id -> pm.candidates.any { it.id == id } }?.let { view.model(it) } }
+            val barShown = actionBarShown || pickModel != null
+            // what the bar shows (or last showed, while it slides out): your Activation's choices, or the model you are about to activate
+            val barShows: Any? = rememberLast(if (actionBarShown) pa else pickModel)
+            val barPrompt = barShows as? Prompt.PickAction
+            val pickShown = barShows as? tc.engine.play.ModelView
             // APP-128: the bar's equal buttons, sized by how many show; the counter goes above the bar when a centred bar would reach it
             val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, dashOn(bp), info = true, switch = true).size, wide) }
+                ?: pickShown?.let { HudLayout.barLayout(screenW, pickBarButtons(it, info = true).size, wide) }
             val counterShown = !drawer && (wide || (sheetId == null && !menuOpen))
             val counterLift = HudLayout.counterBottom(wide, promptH.takeIf { promptShown }, barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false },
                 confirm = prompt is Prompt.PickAction && !acting && (pendingMove != null || pointAim != null || pointActs.isNotEmpty()))
@@ -804,6 +810,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     onInfo = { sheetId = bp.active.id },
                     layout = barLayout ?: HudLayout.barLayout(screenW, 1, wide), onSwitch = { a -> if (s.prompt === bp) s.act(a) },
                     modifier = Modifier.hudRect("hud-actionbar", hudRects, density))
+                } }
+                if (barPrompt == null) pickShown?.let { pm -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                    HudBar(pickBarButtons(pm, info = true), barLayout ?: HudLayout.barLayout(screenW, 2, wide), Modifier.hudRect("hud-actionbar", hudRects, density)) { b ->
+                        when (b.id) { "info" -> sheetId = pm.id; "activate" -> activatePreviewed() }
+                    }
                 } }
             }
             // APP-28 H4: the prompt sheet: the game panel's own list and button for this choice, with the map live above it
