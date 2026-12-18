@@ -109,6 +109,9 @@ Started 2026-12-18T12:18:28+00:00 · Resolved 2026-12-18T12:43:00+00:00 (APP-123
 ### APP-124
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Sonnet) | 2026-12-18T12:51:00+00:00 | 2026-12-18T13:00:00+00:00 | 9m | PR 19 | done (Sonnet); stale check: small drift; app compile and app tests ran in CI only (run 50299090212, green on the first run) |
+
+Started 2026-12-18T12:51:00+00:00 · Resolved 2026-12-18T13:00:00+00:00 (APP-124) · Elapsed 9m · Active 9m
 
 ### APP-125
 | Session | Start | End | Duration | Commits | Result |
@@ -137,3 +140,14 @@ Started 2026-12-18T12:00:22+00:00 · Resolved 2026-12-18T12:40:00+00:00 (APP-122
 **Left out.** Nothing from the plan; the open speed of the drop-downs on the phone is checked by 07 APP-122 step 6.
 
 **Phone test.** 07 APP-122 (steps 4 to 6 added).
+
+## Outcome (2026-12-18) APP-124
+**Intent.** Quick match scrolled, with a sideways chip row, a small map, and Reroll and Start at the end of the text. It now fits the screen with the table large and Reroll and Start always visible.
+
+**Applied solution.** `QuickMatchUi.kt`: landscape = Reroll and Start in the top bar, a left pane (30%) with the Format `ChoiceBox` (formats with fewer than two lists greyed with the "needs N, you have M" reason), the about text and the Builder button when a format lacks lists, and a briefing panel (70%) with the table filling its height and the text beside it; portrait = Format and about text, the table with weight 1, the text lines, and a bottom bar with Reroll and Start side by side. Text lines are `FitText`; the table's scene text is behind an ⓘ on the map. Not rolled: the table's place shows a Roll button, or the "needs" note and Builder button. Below `fitsWithoutScroll` a page scroll is the fallback. Test: `QuickMatchFitTest` (four sizes: no scroll, everything inside the screen, Reroll, Start and Format shown, table at least 35% of the height under the top bar). PR 19.
+
+**Differences from the plan.** Reroll doubles as the first roll (enabled whenever the format has two lists); Start is off until a match is rolled. The edge line and the You / AI lines may take two or three lines at the smallest size instead of one. Nothing measured on a device.
+
+**Left out.** Nothing.
+
+**Phone test.** 07 APP-122 (steps 7 and 8 added).

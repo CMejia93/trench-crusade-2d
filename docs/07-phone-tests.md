@@ -72,6 +72,14 @@ From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3), APP-80 
 10. Deploy by hand, then get asked a choice in the middle of a roll. Expect: a sheet along the bottom with the choices, not the drawer; ▾ folds it to "Your choice ▴", and the map above it can still be tapped.
 11. Do step 10 in portrait, then activate a model and arm an attack. Expect: every button can be reached and read; the action bar wraps onto a second line instead of running off the screen.
 
+**Results on 0.2.494 (CI build of 34f490c), Christian, 2026-12-18** (the planner's changes since then reword several steps; re-run those):
+- Step 1: pass. Step 2: pass in landscape; in portrait the counter sits above the action bar but Attack opens a tall target list over the map (APP-137, backlog). Step 3: pass as worded (camera buttons under the Menu row in portrait are to move to the corner, APP-138, backlog; the Game panel goes, APP-140, backlog).
+- Step 4: fail. The odds bar is too long and not tall enough and runs under the Menu and turn chips (APP-133, backlog).
+- Step 5: fail. The roll strip stayed at the bottom both times (it goes to the top centre, APP-131, backlog). Step 6: fail. The camera zooms out during a shot and does not fill the screen with the shooter and target (APP-141, backlog).
+- Step 7: the sheet slides in from the right; width, placement and the dice-history half were not checked (APP-142, backlog, changes the sheet).
+- Step 8: not run. The warband (Court infernal elite) had no point action; Burning Inferno does not offer one (RULES-15, finding). Run it with a Grenade Launcher, Bombard or Spear of Apollyon model.
+- Steps 9 to 11: not run.
+
 ### APP-38: unit sprites on the 3D table (APP-36 S0-S4). **Gate: APP-36 S5 tuning works from this.**
 From: the APP-36 commit.
 1. Play a Court warband (two Hell Knights, two Yoke Fiends, a Praetor, Wretched) in 3D. Expect: each Court model is a pixel-art figure that breathes, not the hooded placeholder; the two Hell Knights and the two Yoke Fiends look different; other factions keep the placeholder.
@@ -103,13 +111,15 @@ Needs a GitHub Release newer than the installed build: on GitHub, Actions > Rele
 2. Install that release over the app, open it. Expect: no banner. Then switch on airplane mode, clear the app data and open: no banner, no error.
 
 ### APP-122: the menus fit the phone's screen
-From: APP-122 (replaces APP-111, which failed 2026-12-18). Check in landscape first, then turn the phone to portrait. Steps 4 to 6 are Skirmish (APP-123); steps for Quick match are added by APP-124.
+From: APP-122 (replaces APP-111, which failed 2026-12-18). Check in landscape first, then turn the phone to portrait. Steps 4 to 6 are Skirmish (APP-123); Steps 7 and 8 are Quick match (APP-124).
 1. Open the app in landscape. Expect: the main menu fills the screen with no scrolling and nothing cut off: the header on the left (title, Rules v1.1 · version, four moving figures) and eight equal tiles in two rows of four, Skirmish then Quick match first, then Warband builder ("N saved warbands" with your real count), Warband vs warband, Odds calculator, Quickstart rules, Library, Options. Every title and note reads in full, none ends in "…", and the tiles line up with equal gaps down to the bottom edge.
 2. Play a match from Skirmish, leave it, and come back to the menu. Expect: a Rematch card above the tiles names the scenario, format and both warbands (wrapping to a second line if long); tapping it starts the same match at once. Delete one of the two warbands in the builder and tap Rematch again: Skirmish opens instead.
 3. Turn to portrait. Expect: the compact header on top, then the same eight tiles in four rows of two filling the rest of the screen, Skirmish and Quick match side by side in the first row, no scrolling, nothing cut off.
 4. Open Skirmish in landscape (APP-123). Expect: everything on one screen with no scrolling: the match choices on the left, the map filling the middle, You and AI on the right, ▶ Start at the top right (with an amber note naming what is missing until both warbands are set; tapping the note opens that drop-down). Each field opens a drop-down; the Faction drop-down lists every faction with no sideways swiping; the Warband drop-down lists your own warbands first, then templates under Elite and Horde.
 5. Turn to portrait. Expect: one column with no folds and no scrolling: the choices on top, the map large in the middle, You and AI rows under it, ▶ Start always visible at the bottom.
 6. Open and close the Warband drop-downs of both sides several times, switching faction in between. Expect: they open at once, with no pause.
+7. Open Quick match in landscape (APP-124). Expect: no scrolling; ↻ Reroll and ▶ Start in the top bar, the Format drop-down on the left, the table large with the match text beside it. Reroll gives a new match each tap.
+8. Turn to portrait. Expect: Format on top, the table large, the text under it, and Reroll and Start side by side in a bottom bar, with nothing to move or scroll.
 
 ### APP-121: the crash on the first ⚡ Deploy rest. **Gate: the fix of APP-121 step 4 follows what this sends.**
 From: the APP-121 commit (steps 1-3). The engine places every warband with Deploy rest without an error (1,560 test games), so the cause is most likely on the phone (the 3D table cutting every sprite sheet at once).
