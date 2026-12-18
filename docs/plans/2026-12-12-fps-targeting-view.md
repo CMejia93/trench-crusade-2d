@@ -137,6 +137,9 @@ Also seen while checking: "follow the shot with the landing point from the engin
 ## Amendment (2026-12-17, code)
 **Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
 
+## Progress (moved from the 03 entry on 2026-12-18, verbatim)
+- **APP-13** [THREAD] [Opus] (also SIM; plan 2026-12-12; phase 3 done d096947): Eye view: aim a point-targeted ACTION from the model's eyes. Done: `play/EyeCamera.kt` (eye, yaw/pitch, rays, what the crosshair lands on) and `EyeCameraTest` (agrees with `seesPoint` on over 99% of sampled lines; the rest are lines through cell corners and a few long lines). Phase 4 core (2026-12-13): a 👁 button in the 3D view while aiming at a point switches to the model’s eyes (its own picture hidden, the miniature blur off, pictures facing the eye); drag looks around, a tap aims at the cell under it (walls and sky aim at nothing), a crosshair in the middle and a gold ring on the aimed cell; the same preview line and ✔ / ✕ as the map; ⤢ goes back with the point kept. Phase 4 rest and phase 5 (2026-12-13): range ring, 👁 from the 2D map (switches to 3D); `ShotFlight` (the engine reports where a point shot or a scattered BLAST came down, `ShotFlightTest`), `ShotPath` (straight, lobbed or bent flight clear of every wall and top, `ShotPathTest`), the chase camera with a shell, slowing over the last fifth, tap to skip, Options > Follow the shot (Always / From Eye view / Off). The 2D-map inset, drawing only on change, the follow camera timed to the hit dice and the crosshair (0.2% left) done 2026-12-15 (4d8264f). Left: the phone check on a 2 GB Android 9 phone (phase 6), with the landing point. Plan: `docs/plans/2026-12-12-fps-targeting-view.md`.
+
 ## Execution log (APP-13)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
