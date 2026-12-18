@@ -83,6 +83,7 @@ From: the APP-36 commit.
 
 - Also with a New Antioch warband (APP-37): each of its models shows its own figure, and a shot or swing shows the weapon used. Say which figures are hard to tell apart.
 - Also (APP-63 P1) hire each Mercenary in a New Antioch warband (Communicant Anti-Tank Hunter, Combat Biologist, Observer, Witchburner, Ammo Monk, Mamluk Faris with each of its three loadouts) and the same ones in a Sultanate, Trench Pilgrims or Procession warband: each shows its own figure, not the placeholder, and attacks with its weapon.
+- Also (APP-63 P2 part 1) in a Sultanate warband of the Defenders of the Iron Wall variant: the Silahdar (red coat, steel kulah helm, halberd-gun), Janissary Officer (tall white felt cap, siege jezzail), Sipahi Automaton Cavalry (brass automaton with a cog on its back; check all three loadouts) and Sultanate Sapper (desert wrap, goggles, alaybozan and shovel) each show their own figure, not the placeholder, and attack with their weapon.
 
 ### APP-56: the Library (APP-55)
 1. Main menu > Library > Import folder (or Import PDFs): pick the folder with your rulebook PDFs (or all of them at once). Expect: each lands on its own book with its cover, a message "12 books, 0 extra, 0 unreadable."; other PDFs go under Extra. Import the same folder again: the page you last read stays.

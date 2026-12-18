@@ -22,8 +22,8 @@ class SpriteAtlasTest {
     /** Width and height from the PNG's IHDR chunk. */
     private fun pngSize(f: File): Pair<Int, Int> = RandomAccessFile(f, "r").use { r -> r.seek(16); r.readInt() to r.readInt() }
 
-    @Test fun `the 17 Court, 10 New Antioch and 6 Mercenary sheets parse and fit their images`() {
-        assertEquals(mapOf("court" to 17, "new-antioch" to 10, "mercenaries" to 6), files.groupingBy { it.parentFile.name }.eachCount())
+    @Test fun `the 17 Court, 10 New Antioch, 6 Mercenary and 4 Sultanate sheets parse and fit their images`() {
+        assertEquals(mapOf("court" to 17, "new-antioch" to 10, "mercenaries" to 6, "sultanate" to 4), files.groupingBy { it.parentFile.name }.eachCount())
         assertEquals(files.size, atlases.size, "no two sheets share a name")
         for ((name, a) in atlases) {
             val png = File(files.first { it.nameWithoutExtension == name }.parentFile, a.image)
@@ -68,6 +68,16 @@ class SpriteAtlasTest {
             val sheet = SpriteRows.sheetFor(m.id, 0, atlases.keys) ?: fail("no sheet for ${m.id}")
             assertEquals("mercenaries", files.first { it.nameWithoutExtension == sheet }.parentFile.name, "${m.id} draws $sheet")
             for (w in m.weapons) assertTrue(w in atlases.getValue(sheet).attacks, "${m.id} ($sheet) has no row for $w")
+        }
+    }
+
+    @Test fun `the Iron Wall models of the Sultanate find a sheet with a row for each weapon they start with`() {
+        val ids = listOf("silahdar", "janissary-officer", "sipahi-automaton", "sipahi-automaton-polearm", "sipahi-automaton-pistol", "sultanate-sapper")
+        for (id in ids) {
+            val m = data.models.getValue(id)
+            val sheet = SpriteRows.sheetFor(id, 0, atlases.keys) ?: fail("no sheet for $id")
+            assertEquals("sultanate", files.first { it.nameWithoutExtension == sheet }.parentFile.name, "$id draws $sheet")
+            for (w in m.weapons) assertTrue(w in atlases.getValue(sheet).attacks, "$id ($sheet) has no row for $w")
         }
     }
 

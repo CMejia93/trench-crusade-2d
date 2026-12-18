@@ -26,3 +26,4 @@ Commits: `Art: APP-63 P<n> <faction> figures`.
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | APP-63 P1 (Sonnet) | 2026-12-17T22:00-05:00 | 2026-12-17T22:20-05:00 | ~20m | a92a7d4 | done: 6 sheets in `mercenaries/` (20 model ids map to them via SAME_FIGURE; sister-of-saint-cosmas is not part of P1), quick suite green, slow classes not run (art, a mapping and a test only). Next: P2 Sultanate (Iron Wall first). |
+| APP-63 P2 part 1 (Sonnet) | 2026-12-17 | 2026-12-17 | ~25m | see git log | done: 4 sheets in `sultanate/` (Silahdar, Janissary Officer, Sipahi Automaton, Sultanate Sapper; the Sipahi's polearm and pistol loadouts map to its sheet in SAME_FIGURE), new Sultanate weapon drawings and four heads (bork, kulah, clock, wrap) in `sultanate96.py`. Next: P2 part 2, the other 19 Sultanate entries (Yuzbasi and Janissary can reuse the Silahdar and Officer painters; scripture-guardian-sultanate already uses the Court sheet). |

@@ -1,0 +1,127 @@
+{
+ "model": "sipahi-automaton",
+ "image": "sipahi-automaton.png",
+ "frameWidth": 96,
+ "frameHeight": 96,
+ "view": "three-quarter",
+ "facing": "right",
+ "anchor": {
+  "x": 45,
+  "y": 86
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 8,
+   "fps": 7,
+   "loop": true,
+   "events": {}
+  },
+  "move": {
+   "row": 1,
+   "frames": 8,
+   "fps": 9,
+   "loop": true,
+   "events": {}
+  },
+  "charge": {
+   "row": 2,
+   "frames": 6,
+   "fps": 12,
+   "loop": true,
+   "events": {}
+  },
+  "hit": {
+   "row": 3,
+   "frames": 5,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "down": {
+   "row": 4,
+   "frames": 9,
+   "fps": 10,
+   "loop": false,
+   "events": {}
+  },
+  "death": {
+   "row": 5,
+   "frames": 13,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "gone": 12
+   }
+  },
+  "shoot_long:mamluk-jezzail": {
+   "row": 6,
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 4
+   }
+  },
+  "fight2h:mamluk-great-sword": {
+   "row": 7,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "fight2h:polearm": {
+   "row": 8,
+   "frames": 8,
+   "fps": 11,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  },
+  "shoot_pistol:pistol": {
+   "row": 9,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "events": {
+    "fire": 3
+   }
+  },
+  "fight:sword-axe": {
+   "row": 10,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "events": {
+    "hit": 3
+   }
+  }
+ },
+ "attacks": {
+  "mamluk-jezzail": [
+   "shoot_long:mamluk-jezzail"
+  ],
+  "mamluk-great-sword": [
+   "fight2h:mamluk-great-sword"
+  ],
+  "polearm": [
+   "fight2h:polearm"
+  ],
+  "pistol": [
+   "shoot_pistol:pistol"
+  ],
+  "sword-axe": [
+   "fight:sword-axe"
+  ]
+ },
+ "baseMm": 32,
+ "default": {
+  "melee": "mamluk-great-sword",
+  "ranged": "mamluk-jezzail"
+ },
+ "name": "Sipahi Automaton Cavalry",
+ "variantOf": null
+}
