@@ -139,6 +139,9 @@ Total about 6-7 days, `[THREAD]`. H2 alone delivers request 2 in the Classic lay
 ## Amendment (2026-12-17, code)
 **Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
 
+## Amendment (2026-12-18, APP-104)
+Written against commit 48b0027 by the planner. APP-80 to APP-91 (2026-12-17) removed the roster rail H5 built and moved the drawer behind the Menu's "Game panel", so the APP-54 phone test that gates H7 described a layout that is gone. APP-104 (backlog, placed first among the ranked plans) rewords APP-54; H7 still waits for APP-54 to pass, now in its reworded form. When H7 runs, it also deletes whatever is left of the rail (`HudRosterRail` was removed in a44d98f; check for leftovers) and keeps the force counter, markers, Menu row and sliding panels. Nothing else changes.
+
 ## Execution log (APP-28)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

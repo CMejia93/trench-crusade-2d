@@ -28,6 +28,15 @@ Written against commit 3de5fee by the Team account, when SIM-30 (backlog) was pl
 ## Amendment (2026-12-16, SIM-30 done)
 Written by the SIM-30 thread. `aiWorth` counts 10 ducats per Glory Point, not 30 (Christian, 2026-12-16, after measuring both). See also SIM-35 (finding).
 
+## Amendment (2026-12-18, SIM-35)
+Written against commit 48b0027 by the planner, clearing SIM-35 (finding, `Affects: SIM-24`), which is folded into this item and removed from 06.
+
+**What changes.** SIM-35 found that nearly every Skirmish game between AIs ends at the Turn limit on the ducat count, where a model paid in Glory counts 0, while `aiWorth` (SIM-30) weighs it at 10 ducats per Glory Point to the end. That is one of the causes step 2 is looking for, so:
+- Step 1 also logs, per game, the ducat count at the end and how much of each side's `aiWorth` was Glory.
+- Step 2 names whether the Glory weighting in the last Turns is part of the cause. If it is, the proposal Christian approves may be (or include) SIM-35's change: `aiWorth` counts Glory early and only ducats in the last Turns (`GameState.aiWorth(m)` gains the Turn, or a second function for the end-game score), measured as step 4 says.
+- Step 3's risk term then weighs the model with the same Turn-aware worth.
+- The ⛓ wait for SIM-30 is removed from the 03 entry: SIM-30 is done (08, c8c443d). The gate after step 2 stays. Size: 2-4 h stays (the extra logging is small).
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
