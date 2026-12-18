@@ -94,6 +94,14 @@ Commit: `APP: APP-109 web joiner page`.
 ## Not in this plan (write as findings if Christian wants them)
 Hosting from web or iOS; a server that runs the game (no host); matchmaking, accounts, friends, chat; spectators; turn timers; campaign play between two people (BUILD-1 decides campaigns first).
 
+## Amendment (2026-12-18, APP-116)
+Christian asked for the game in a PC web browser (plan `docs/plans/2026-12-18-app-116-web-port.md`). That plan compiles `:engine` for the browser (BUILD-22), runs it in a Web Worker as a local host speaking this plan's protocol (APP-117), and shares the Compose screens between Android and web (APP-118). What changes here:
+- **Decision 3 no longer holds for the web:** the web can host as well as join, since the engine runs in the browser. iOS is still served only through the browser.
+- **APP-106:** unchanged, but its protocol is now also the link between the web page and its Worker, so keep frames free of anything JVM-only (already the plan), and leave room for an `Undo` frame (added by APP-117, honoured only against the AI).
+- **APP-107 step 3:** the joiner may be a browser; the replay check runs there too. BUILD-22 makes `Rng` give the same numbers on both platforms, which this check relies on.
+- **APP-108 step 3** ("`GameScreen` takes a `GameDriver`") is done by APP-118 when APP-118 runs first (the 03 order puts it first); the step then only adds the network-only UI. Its size drops to about 4-6 h.
+- **APP-109 is re-scoped** and no longer gated on Christian's confirmation (he asked for the web on 2026-12-18): Play online in the web app (the shared Compose UI after APP-118), join and host, over the BUILD-21 relay with a browser WebSocket `Transport`; a web player hosting runs the host in its Worker (APP-117). The plain-JS `web/play.html` of the original step 1 is dropped, and with it the hand-drawn 2D map. Step 2 (iOS through Safari, Home Screen web app) stays, with the browser limits of the web plan (Wasm GC: Safari 18.2+). Step 3 ("joiner only") is dropped. Size 4-6 h, still [THREAD] [Opus]. Waits: APP-108 (the relay and the protocol proven on phones) and BUILD-23 (the site exists). 07: "APP-109: a PC browser hosts and an Android phone joins, and the other way round, to turn 2".
+
 ## Execution log
 APP-105:
 | Session | Start | End | Duration | Commits | Result |
