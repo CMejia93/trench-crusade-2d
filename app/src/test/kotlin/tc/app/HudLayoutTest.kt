@@ -43,7 +43,7 @@ class HudLayoutTest {
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
-    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-count", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note")
+    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-count", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-spells")
 
     /** The HUD pieces on screen now, by tag, with their bounds in the root; empty boxes (a calculation column with no bars) are left out. */
     private fun boxes(): Map<String, Rect> = tags.mapNotNull { t ->
@@ -107,7 +107,7 @@ class HudLayoutTest {
         val end = System.currentTimeMillis() + 10_000
         while (s.prompt !is tc.engine.play.Prompt.PickAction && System.currentTimeMillis() < end) Thread.sleep(20)
         val pa = s.prompt as tc.engine.play.Prompt.PickAction
-        val order = listOf("info", "dash", "charge", "retreat", "cast", "attacks", "switch", "end")
+        val order = listOf("info", "dash", "charge", "retreat", "cast", "attacks", "heart", "bless", "switch", "end")
         val ids = barButtons(pa, false, false, true, null).map { it.id }
         assertEquals("in order: $ids", ids.sortedBy { order.indexOf(it) }, ids)
         assertEquals("info", ids.first()); assertEquals("end", ids.last())
@@ -239,8 +239,10 @@ class HudLayoutTest {
 
     @Test @Config(qualifiers = "w360dp-h800dp-port") fun portraitPromptSheetHasNoOverlaps() = checkNoOverlap(deploying = true)
 
-    @Test fun everyChoiceOpensInThePromptSheetExceptTheBarTheRailAndTheEnd() {
-        assertTrue(listOf(tc.engine.play.Prompt.Starting, tc.engine.play.Prompt.Watching, tc.engine.play.Prompt.GameOver("over"), tc.engine.play.Prompt.PickModel(emptyList())).none { it.inSheet() })
+    // APP-139: Game Over opens in the prompt sheet too (there is no game panel); every route is checked in HudRouteTest
+    @Test fun everyChoiceOpensInThePromptSheetExceptTheBarAndTheBoard() {
+        assertTrue(listOf(tc.engine.play.Prompt.Starting, tc.engine.play.Prompt.Watching, tc.engine.play.Prompt.PickModel(emptyList())).none { it.inSheet() })
+        assertTrue(tc.engine.play.Prompt.GameOver("over").inSheet())
         assertTrue(listOf(tc.engine.play.Prompt.GoFirst(0, 1, 2, 3), tc.engine.play.Prompt.SoundRetreat(0), tc.engine.play.Prompt.RapidRedeploy(0), tc.engine.play.Prompt.Deploy(emptyList(), emptyMap())).all { it.inSheet() })
     }
 

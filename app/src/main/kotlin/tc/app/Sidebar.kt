@@ -309,8 +309,6 @@ internal fun Sidebar(
     endText: String? = null,
     /** Called after Black Heart is armed or taken back, so a route waiting for OK can refresh its odds. */
     onBlackHeart: () -> Unit = {},
-    /** APP-52: opens the roll history (a "Dice" row under the header); null hides the row. */
-    onRollHistory: (() -> Unit)? = null,
 ) {
     var confirmQuit by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
@@ -346,10 +344,6 @@ internal fun Sidebar(
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
         if (tools != null) { Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { tools() }; Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair)) }
-        if (onRollHistory != null) Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).clickable(onClick = onRollHistory).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("\uD83C\uDFB2  " + Tr.t("ui.game.dice"), color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${view.rolls.lastOrNull()?.id ?: 0} ›", color = P.brass, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        }
         ActiveBanner(view, prompt) { a -> if (s.prompt === prompt) s.act(a) }
 
         // ---- scrollable body
@@ -457,8 +451,6 @@ internal fun ActionBody(
             var setAside by remember(p.hashCode(), view.activeId) { mutableStateOf(s.blessNext) }
             var armHeart by remember(p.hashCode(), view.activeId) { mutableStateOf(s.blackHeartNext) }
             var cat by remember(p) { mutableStateOf<ActCat?>(null) }
-            // APP-28 H3: the HUD's action bar opens the panel on one attack list
-            LaunchedEffect(HudBridge.cat) { HudBridge.cat?.let { c -> cat = c; HudBridge.cat = null } }
             var castTgt by remember(p) { mutableStateOf<Pair<Int, String>?>(null) }   // (target id, command) of the spell being cast
             // a target tapped on the map arms an option: show the family it belongs to
             val armedCat = when {
@@ -1276,6 +1268,38 @@ private val ATTACK_SPELLS = setOf("burning-inferno", "necrotic-gaze", "light-of-
 
 internal fun spellName(spell: String): String =
     (Holder.data.rules[spell]?.name ?: spell.split('-').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }).substringBefore(" (")
+
+/**
+ * APP-139 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the tactical HUD's spell sheet body, Act's list without the game panel:
+ * a ‹ row that steps back (cost, then target, then spell, then closes the sheet with [onClose]) and [CastFlow]. Its state lives in the screen.
+ */
+@Composable
+internal fun SpellSheetBody(
+    s: InteractiveSession, p: Prompt.PickAction, view: ViewState, armed: Action?, setArmed: (Action?) -> Unit,
+    castSpell: String?, setCastSpell: (String?) -> Unit, castTgt: Pair<Int, String>?, setCastTgt: (Pair<Int, String>?) -> Unit,
+    stale: () -> Boolean, onClose: () -> Unit,
+) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clickable {
+                if (stale()) return@clickable
+                val armedCast = armed as? Action.Cast
+                val targets = p.casts.filter { it.action.spell == (armedCast?.spell ?: castSpell) }.map { it.action.targetId to it.action.cmd }.distinct()
+                when {
+                    armedCast != null -> { setArmed(null); setCastTgt(null); if (targets.size <= 1) setCastSpell(null) }
+                    castTgt != null -> setCastTgt(null)
+                    castSpell != null -> setCastSpell(null)
+                    else -> onClose()
+                }
+            }.padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("‹", color = P.brass, fontSize = 24.sp)
+            Text(ActCat.Cast.icon + "  " + ActCat.Cast.title.uppercase(), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+        }
+        CastFlow(p, view, armed, setArmed, castSpell, setCastSpell, castTgt, setCastTgt, stale, s)
+    }
+}
 
 @Composable
 private fun CastFlow(
