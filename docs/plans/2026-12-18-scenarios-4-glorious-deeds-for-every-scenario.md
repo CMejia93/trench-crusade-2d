@@ -93,7 +93,27 @@ APP-134 (backlog, `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`
 ### SCENARIOS-4
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Claude Code project) | 2026-12-18T13:11:07+00:00 | 2026-12-18T13:40:00+00:00 | 29m | 5a9ebb1 (PR 23) | done |
+
+Started 2026-12-18T13:11:07+00:00 · Resolved 2026-12-18T13:40:00+00:00 · Elapsed 29m · Active 29m
 
 ### APP-126
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-18, SCENARIOS-4)
+**Intent.** Christian asked for Glorious Deeds in every scenario, with the deed list matching V1.1: Elimination (the app's own game) had to score VP so that deeds could count, Scenario I had a deed V1.1 does not have, and IX lacked one.
+
+**Applied solution** (5a9ebb1, PR 23):
+- `Scenario.SKIRMISH` (Elimination) scores kill points (`vpPerTenDucatsTaken`, as XII) plus 5 VP per deed, with the eight deeds of decision 3 in that order. `Scenario.byId` also takes the scenario's name, so `--scenario=elimination` works. No scenario uses "ducats taken" any more, so `usesVp` is gone with its `endOfGame` branch, its uses (`InteractiveSession` `ViewState` and summary, `PlayCli`, `Simulator`, `Board.kt` `ScenarioPill`, `GameScreen.kt` turn chip) and the keys `scenario.brief.ducatsTaken` and `card.turns.turn_limit_ducats_taken_a`. The brief gains "These deeds and their VP are this app's own, not a book scenario's" (`scenario.brief.houseDeeds`).
+- Scenario I: Sniper removed (p.79). Its trigger in `GameAttacks.kt` is now Sharpshooter (II, p.80): Ranged, ELITE target, Long Range, the shooter in cover from the target (`inCover(t, a) || coverKeyword(a)`). Suicidal Bravery is in the new `Scenario.unscoredDeeds` (copied by `withMap`), so it is listed but never scored.
+- Scenario IX: The Real Killer (p.93), when the target stood on `board.dangerous` or `board.isDifficult` ground. The deeds are now in the book's order.
+- The Other Dragon (VI, p.88): an enemy with ELITE and LEADER (`isLeader`, so a LEADER from gear counts too).
+- `ScenarioBrief.DeedRow(name, how, vp, source, scored)`, `ScenarioBrief.deeds(s, extra)`, `noDeedsLine(s)`, `warbandDeeds(g, side)`, `warbandDeedVp` (Petty Noble 1 VP, now also the source of `EXTRA_DEEDS`), plus catalog keys `deed.<slug>.how`, `deed.source.*` and `deed.none` (en and es). Sources are "Rulebook p.N" for a book scenario's own deeds, "from II, Rulebook p.80" for Elimination's, and "Court compendium p.28" for Petty Noble. `PlayCli` prints the table at the start and "Name +N VP" at the end.
+- `docs/sim-prototype.md` updated: an Elimination row, I without Sniper, IX with The Real Killer, and no "Cast Them Down".
+- Tests: `DeedsTest` (new: Sharpshooter with the shooter in cover, not with the target in cover, and not on a non-ELITE target; I no longer scores Sniper; The Other Dragon; The Real Killer on Difficult and Dangerous ground; no deeds in XII; Elimination's kill VP plus 5 decides the winner) and `ScenarioBriefTest` (deed rows, sources, XII line, en/es text, `byId("elimination")`). The quick suite passed (1,677 tests), and so did the slow classes of the "Before a commit" list (1,842 tests with them). CI run on PR 23 was green, including the app compile.
+- Differences from the plan: `DeedRow` is nested in `ScenarioBrief` (`ScenarioBrief.DeedRow`), and two helpers were added (`Scenario.unscoredDeeds`, `ScenarioBrief.warbandDeeds`) so the app can build the rows without naming scenarios. In a cloud thread the pages were not re-read: the deed texts and values follow the planner's reading of p.78 to p.98 from 2026-12-18.
+
+**Left out.** Nothing new. Suicidal Bravery stays SIM-37 (finding).
+
+**Phone test.** None for SCENARIOS-4: the table is APP-126's, and its 07 line comes with it.
