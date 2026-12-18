@@ -17,6 +17,11 @@ Rules, first match wins:
   2. a core or data file changed (the build files, gradle/, engine resources, data/GameData.kt, data/Defs.kt,
      sim/GameState.kt, dice/, rules/Resolver.kt): the full quick suite. With the coverage map, only the build files,
      gradle/ and the resources (no line coverage for them): the Kotlin core files go through the map (rule 3).
+  2b. with a map that has the data reads (BUILD-19), a data JSON file (engine/src/main/resources/data/) is compared entry by
+     entry (top-level ids) between the map's commit (and --base) and the working tree, or a commit's parent and the commit:
+     the classes that read a changed, removed or added id, the classes that read the whole file, and the tests that open
+     the data files themselves. A file the map's data reads lack, a file added or deleted, or a JSON that does not parse
+     stays the full suite.
   3. with the coverage map (engine/build/testmap/map.json, BUILD-18): for each changed main Kotlin file, the lines its
      change touches at the map's commit (the hunks of git diff -U0; a pure insertion: the lines on each side) and the
      test classes that ran them. A file the map does not know, or a hunk of code (not only comments) on lines no test
@@ -42,6 +47,8 @@ MAP = "engine/build/testmap/map.json"
 MAP_STALE = 30   # commits on main code since the map was built before --remap is asked for
 ROSTER_ALWAYS = ["BuilderOptionsTest", "WarbandRulesTest", "ModelProfileTest"]
 I18N = "engine/src/main/resources/i18n/"
+DATA = "engine/src/main/resources/data/"
+DATA_OPEN = "/data/v1.1/"   # BUILD-19: a test that opens a data file itself (not through GameData or the info objects) names this path
 # BUILD-18 C1: the test classes that load the catalogs (git grep for tc.engine.i18n, Tr., Lang. and i18n/ under engine/src/test),
 # and ModelProfileTest (every ability needs its info text)
 I18N_TESTS = ["CardTextEsTest", "EngineEsSmokeTest", "I18nCatalogTest", "I18nKeysUsedTest", "NamesEsTest", "NamesShownTest",
@@ -141,7 +148,66 @@ def load_map():
     try: git("merge-base", "--is-ancestor", m["commit"], "HEAD")
     except subprocess.CalledProcessError: return None   # built on another branch or a rewritten commit
     m["lines"] = {path: [(a, b, [m["tests"][i] for i in ts]) for a, b, ts in ranges] for path, ranges in m["files"].items()}
+    if "data" in m:   # BUILD-19: {data file: {entry id ("*": the whole file): [test classes]}}
+        m["data"] = {f: {e: [m["tests"][i] for i in ts] for e, ts in ids.items()} for f, ids in m["data"].items()}
     return m
+
+
+def entries(text):
+    """{entry id: canonical JSON} of a data file: the keys of a top-level object of entries (rule-info's "items", faction-rules'
+    "factions"), the "id" of each entry of a top-level list (models, weapons, rules, templates); any other top-level value
+    under "#" + its key. Raises ValueError when the text is not JSON."""
+    import json
+    def canon(v): return json.dumps(v, sort_keys=True, ensure_ascii=False)
+    out = {}
+    for k, v in json.loads(text).items():
+        if isinstance(v, dict) and v and all(isinstance(x, (dict, list)) for x in v.values()):
+            for i, x in v.items(): out[i] = out.get(i, "") + canon(x)
+        elif isinstance(v, list) and v and all(isinstance(x, dict) and isinstance(x.get("id"), str) for x in v):
+            for x in v: out[x["id"]] = out.get(x["id"], "") + canon(x)
+        else:
+            out["#" + k] = canon(v)
+    return out
+
+
+def changed_entries(old, new):
+    """The entry ids that differ between two data file texts (changed, removed or added); ids starting with "#" are not entries."""
+    o, n = entries(old), entries(new)
+    return {i for i in o.keys() | n.keys() if o.get(i) != n.get(i)}
+
+
+def tests_opening_data(rev):
+    """Test classes that open a data file themselves (their source names DATA_OPEN)."""
+    r = subprocess.run(["git", "grep", "-l", "-F", DATA_OPEN, *([rev] if rev else []), "--", TEST + "kotlin"],
+                       cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    files = [f.split(":", 1)[1] if rev and ":" in f else f for f in r.stdout.split("\n") if f]
+    return sorted({os.path.basename(f)[:-3] for f in files if f.endswith("Test.kt")})
+
+
+def data_pick(f, m, rev, base):
+    """({class: reason}, note) for one changed data JSON file, or (None, reason) when it must run the full suite (rule 2b)."""
+    name = os.path.basename(f)
+    reads = m.get("data", {}).get(name)
+    if not reads: return None, f"{name}: the test map has no reads of it"
+    new = read(f, rev)
+    olds = [f"{rev}^"] if rev else list(dict.fromkeys([m["commit"], base]))
+    ids = set()
+    for o in olds:
+        old = read(f, o)
+        if old is None or new is None: return None, f"{name}: added or deleted"
+        try: ids |= changed_entries(old, new)
+        except ValueError: return None, f"{name}: not valid JSON"
+    picked = {}
+    if any(i.startswith("#") for i in ids):   # rulesVersion or another value outside the entries: whoever read the file
+        for i, ts in sorted(reads.items()):
+            for t in ts: picked.setdefault(t, f"reads {name} (a value outside its entries changed)")
+    for i in sorted(ids):
+        for t in reads.get(i, []): picked.setdefault(t, f"reads {name}:{i}")
+    if ids:
+        for t in reads.get("*", []): picked.setdefault(t, f"reads all of {name}")
+        for t in tests_opening_data(rev): picked.setdefault(t, f"opens {name} itself")
+    shown = sorted(i for i in ids if not i.startswith("#"))
+    return picked, f"{name}: {len(shown)} entries changed{': ' + ', '.join(shown[:5]) if shown else ''}{' ...' if len(shown) > 5 else ''}"
 
 
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
@@ -226,10 +292,18 @@ def pick(files, rev, base="HEAD", m=None):
         else:
             notes.append("text catalogs changed: also run  " + APP_TEXT_TESTS)
             eng = [f for f in eng if f not in text]
+    by_data = {}
+    if m and "data" in m:   # rule 2b (BUILD-19)
+        for f in [f for f in eng if f.startswith(DATA) and f.endswith(".json")]:
+            got, note = data_pick(f, m, rev, base)
+            notes.append(note)
+            if got is None: break   # it stays in eng: the full suite below
+            for c, why in got.items(): by_data.setdefault(c, why)
+            eng = [x for x in eng if x != f]
     core = [f for f in eng if f.startswith(CORE[:7] if m else CORE)]
     if core:
         return "full", {}, notes + [f"core or data file changed: {', '.join(core[:3])}{' ...' if len(core) > 3 else ''}"]
-    picked = {}
+    picked = dict(by_data)
     def add(cls, why):
         picked.setdefault(cls, why)
     if text and not [f for f in text if f in eng]:
