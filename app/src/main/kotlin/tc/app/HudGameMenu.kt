@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,7 +44,7 @@ internal fun HudPauseScreen(
     var showLog by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler { if (showLog) showLog = false else onResume() }
     Box(modifier.fillMaxSize().background(P.bg.copy(alpha = PAUSE_SCRIM))
-        .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(pass = PointerEventPass.Initial).consume() } }) {
+        .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume()   // Main pass: after the buttons have had it, so they still work } }) {
         if (showLog) Column(Modifier.fillMaxSize().padding(top = 44.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TacticalButton("←", { showLog = false }, Modifier.widthIn(min = 56.dp), filled = false)
