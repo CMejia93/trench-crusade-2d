@@ -110,11 +110,13 @@ class HudRouteTest {
         val ids = barButtons(pa, false, false, true, null, boosts = RollBoosts(pa.blackHeartSin, false, 0, 0)).map { it.id }
         assertTrue("♥ on the bar, and no ✦ with no markers: $ids", "heart" in ids && "bless" !in ids)
         assertFalse(s.blackHeartNext)
+        // the armed Black Heart's icon on the model keeps animating, so the clock is stepped by hand from here (the screen is never idle)
+        rule.mainClock.autoAdvance = false
         rule.onAllNodesWithText(Tr.t("ui.hud.heart"), useUnmergedTree = true).onFirst().performClick()
-        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(500)
         assertTrue("♥ arms Black Heart for the next Success Roll", s.blackHeartNext)
         rule.onAllNodesWithText(Tr.t("ui.hud.heart"), useUnmergedTree = true).onFirst().performClick()
-        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(500)
         assertFalse("and a second tap takes it back", s.blackHeartNext)
     }
 
