@@ -83,7 +83,7 @@ object Holder {
     var setupStyle: Personality = Personality.BALANCED
     var setupManual: Boolean = true
     /** The edge you deploy on (APP-113: left, right or rolled at Start). */
-    var setupEdge: Edge = Edge.LEFT
+    internal var setupEdge: Edge = Edge.LEFT
     var setupMine: String? = null
     /** The opponent's warband, or [RANDOM] to draw one at Start (APP-113). */
     var setupTheirs: String? = null

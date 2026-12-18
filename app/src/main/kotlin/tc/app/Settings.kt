@@ -158,7 +158,7 @@ object Settings {
     }
 
     /** APP-113: remembers the match setup across restarts (written when the setup is left and at Start). */
-    fun saveSetup(pick: SetupPick) {
+    internal fun saveSetup(pick: SetupPick) {
         val e = p()?.edit() ?: return
         SetupPick.KEYS.forEach { e.remove(it) }
         for ((k, v) in pick.toPrefs()) when (v) {
