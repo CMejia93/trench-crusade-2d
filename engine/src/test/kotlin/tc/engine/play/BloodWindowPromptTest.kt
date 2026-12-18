@@ -74,6 +74,7 @@ class BloodWindowPromptTest {
                 is Prompt.PaySin -> s.paySinAuto()
                 is Prompt.ChargeWrap -> s.stayPut()
                 is Prompt.GameOver -> done.countDown()
+                is Prompt.Failed -> {}   // APP-121: the game stopped on an error; the wait for the end reports it
                 Prompt.Starting -> {}
                 Prompt.Watching -> {}
             }

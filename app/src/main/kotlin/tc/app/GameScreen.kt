@@ -174,7 +174,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // APP-28 H3: on your Activation's choices the action bar takes the panel's place, so the drawer stays shut until a list is asked for
     // H4: every other choice opens in the prompt sheet at the bottom; only Game Over still opens the drawer by itself
     var promptOpen by remember { mutableStateOf(true) }
-    LaunchedEffect(hudLayout, prompt) { if (hudLayout) { drawer = prompt is Prompt.GameOver; promptOpen = true } }
+    LaunchedEffect(hudLayout, prompt) { if (hudLayout) { drawer = prompt is Prompt.GameOver || prompt is Prompt.Failed; promptOpen = true } }
+    // APP-121: a game stopped by an error is kept as the last crash too, so Options > About can still copy it after the match is left
+    LaunchedEffect(prompt) { (prompt as? Prompt.Failed)?.let { CrashLog.save(ctx, "game", it.details) } }
     var lastDashFor by remember { mutableStateOf<Int?>(null) }              // a Dash step was just taken by this unit: its next step is a Dash too
     var queued by remember { mutableStateOf<Action?>(null) }                  // a move tapped while previewing: applied as soon as the unit is activated
     var tapNote by remember { mutableStateOf("") }
