@@ -1,0 +1,89 @@
+package tc.app
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import tc.engine.i18n.Tr
+
+/** BUILD-3c: the update check reads GitHub's "latest release" reply, compares its tag with the installed version code, and shows the menu banner. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class UpdateCheckTest {
+    @get:Rule val rule = createComposeRule()
+
+    private fun reply(tag: String, extra: String = "") =
+        """{"tag_name":"$tag","html_url":"https://github.com/CMejia93/trench-crusade-2d/releases/tag/$tag"$extra,"assets":[]}"""
+
+    @Test fun theTagsLastNumberIsTheVersionCode() {
+        assertEquals(150, UpdateCheck.codeOf("v0.2.150"))
+        assertEquals(7, UpdateCheck.codeOf("0.3.7"))
+        assertNull(UpdateCheck.codeOf("beta"))
+    }
+
+    @Test fun aReleaseReplyIsRead() {
+        val r = UpdateCheck.parse(reply("v0.2.150"))!!
+        assertEquals(150, r.code); assertEquals("0.2.150", r.name)
+        assertTrue(r.url.startsWith("https://github.com/"))
+    }
+
+    @Test fun draftsPreReleasesAndOddRepliesAreIgnored() {
+        assertNull(UpdateCheck.parse(reply("v0.2.150", ""","draft":true""")))
+        assertNull(UpdateCheck.parse(reply("v0.2.150", ""","prerelease":true""")))
+        assertNull(UpdateCheck.parse(reply("nightly")))                       // no number to compare
+        assertNull(UpdateCheck.parse("""{"message":"Not Found"}"""))           // no release yet
+        assertNull(UpdateCheck.parse("not json"))
+        assertNull(UpdateCheck.parse("""{"tag_name":"v0.2.9","html_url":"http://example.com"}"""))   // only https links are opened
+    }
+
+    @Test fun onlyANewerReleaseIsOffered() {
+        val r = UpdateCheck.parse(reply("v0.2.150"))
+        assertEquals(r, UpdateCheck.newer(r, 149))
+        assertNull(UpdateCheck.newer(r, 150))
+        assertNull(UpdateCheck.newer(r, 151))
+        assertNull(UpdateCheck.newer(null, 1))
+    }
+
+    @Test fun theCheckRunsAtMostOnceADay() {
+        val day = 24L * 60 * 60 * 1000
+        assertTrue(UpdateCheck.due(0, 5_000))
+        assertTrue(!UpdateCheck.due(1_000, 1_000 + day - 1))
+        assertTrue(UpdateCheck.due(1_000, 1_000 + day))
+        assertTrue(UpdateCheck.due(10_000, 5_000))   // the clock was set back
+    }
+
+    @Test fun anOfflineCheckLeavesNoBanner() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        ctx.getSharedPreferences("update", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        var asked = false
+        UpdateCheck.start(ctx, fetch = { asked = true; throw java.net.UnknownHostException("offline") })
+        Thread.sleep(300)
+        assertTrue(asked); assertNull(UpdateCheck.available)
+        assertEquals(0L, ctx.getSharedPreferences("update", android.content.Context.MODE_PRIVATE).getLong("last", 0))   // tried again at the next start
+    }
+
+    @Test fun theMenuShowsTheBannerOnlyWhenANewerReleaseIsFound() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        Settings.load(ctx)
+        val prefs = ctx.getSharedPreferences("update", android.content.Context.MODE_PRIVATE)
+        // the answer kept from the last check is shown at the next start (a tag far above any real version code is newer than this build)
+        prefs.edit().clear().putLong("last", System.currentTimeMillis()).putString("reply", reply("v0.2.99999")).commit()
+        UpdateCheck.start(ctx, fetch = { error("not due, must not ask") })
+        rule.setContent { TcTheme { MenuScreen {} } }
+        val banner = Tr.t("ui.update.banner", "v" to "0.2.99999")
+        assertTrue(rule.onAllNodesWithText(banner, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodesWithText(Tr.t("ui.update.download"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        prefs.edit().clear().putLong("last", System.currentTimeMillis()).commit()
+        UpdateCheck.start(ctx, fetch = { error("not due, must not ask") })
+        assertNull(UpdateCheck.available)
+    }
+}

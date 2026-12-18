@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Settings.load(this)
+        UpdateCheck.start(this)   // BUILD-3c
         if (!Holder.defaultsApplied) { Settings.applyDefaultsToSetup(); Holder.defaultsApplied = true }
         setContent {
             CompositionLocalProvider(LocalLang provides Settings.lang) { TcTheme {
@@ -169,10 +170,24 @@ private fun SimulatorGroup(m: Modifier, go: (String) -> Unit) = MenuGroup(Tr.t("
     TacticalButton(Tr.t("ui.menu.calc"), { go("calc") }, Modifier.fillMaxWidth().height(56.dp), filled = false)
 }
 
+/** BUILD-3c: "Version 0.2.150 is out: Download" when the daily check found a newer release; the button opens its page in the browser (nothing is installed by the app). */
+@Composable
+private fun UpdateBanner() {
+    val rel = UpdateCheck.available ?: return
+    val ctx = LocalContext.current
+    Row(Modifier.fillMaxWidth().panel(false).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(Tr.t("ui.update.banner", "v" to rel.name), color = P.gold, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        TextButton(onClick = {
+            runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(rel.url))) }
+        }) { Text(Tr.t("ui.update.download")) }
+    }
+}
+
 @Composable
 fun MenuScreen(go: (String) -> Unit) {
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Trench Crusade 2D Alpha", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        UpdateBanner()
         Text(Tr.t("ui.menu.rules"), style = MaterialTheme.typography.bodyMedium)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (maxWidth > 640.dp) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {

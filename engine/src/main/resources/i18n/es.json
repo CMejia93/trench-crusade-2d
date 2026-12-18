@@ -2035,6 +2035,8 @@
  "ui.suggested": "{label} (sugerido)",
  "ui.template.elite": "Élite",
  "ui.template.horde": "Horda",
+ "ui.update.banner": "Ya está la versión {v}",
+ "ui.update.download": "Descargar",
  "ui.who.aModelCap": "Un modelo",
  "ui.who.attacker": "el atacante",
  "ui.who.attackerCap": "El atacante",
