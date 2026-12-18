@@ -757,17 +757,18 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             // side panel, unchanged) is a drawer over the left of the map behind ☰. Your Activation's choices are the action bar (H3), every
             // other choice the prompt sheet at the bottom (H4), your models the roster rail (H5).
             mapWithOverlays(Modifier.fillMaxSize())
-            Row(Modifier.align(Alignment.TopStart).padding(6.dp).hudRect("hud-top", hudRects, density), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            val compactRow = HudLayout.menuRowCompact(screenW)
+            Row(Modifier.align(Alignment.TopStart).padding(6.dp).widthIn(max = HudLayout.menuRowMaxWidth(screenW)).hudRect("hud-top", hudRects, density), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 // APP-91: Menu opens the game menu; with the game panel or the menu open it closes it
                 MapButton(if (drawer || menuOpen) "✕" else "☰", active = drawer || menuOpen) { if (drawer) drawer = false else menuOpen = !menuOpen }
                 // APP-86: Undo beside the Menu, as the game panel's ↶ does it (the game rolls back one model action)
                 val canUndo = s.canUndo
                 MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) }
                 // APP-52: the 🎲 turn chip opens the roll history (a second tap closes it)
-                Text("\uD83C\uDFB2 T${view.turn}/${view.maxTurns}" + "  ·  ${Tr.t("ui.map.vp")} ${view.vpMine}–${view.vpTheirs}", color = if (historyOpen) P.brass else P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                Text(if (compactRow) "\uD83C\uDFB2" else "\uD83C\uDFB2 T${view.turn}/${view.maxTurns}" + "  ·  ${Tr.t("ui.map.vp")} ${view.vpMine}–${view.vpTheirs}", color = if (historyOpen) P.brass else P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f))
                         .clickable { historyModel = null; historyOpen = !historyOpen }.padding(horizontal = 8.dp, vertical = 5.dp))
-                if (!drawer && !promptOpen && prompt.inSheet() && !acting) Text(Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                if (!drawer && !promptOpen && prompt.inSheet() && !acting) Text(if (compactRow) "!" else Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).clickable { promptOpen = true }.padding(horizontal = 8.dp, vertical = 5.dp))
             }
             // APP-47: the right-hand roll column is gone in the HUD; the newest roll shows for a few seconds (APP-49: as a compact strip placed
@@ -882,9 +883,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 HudGameMenu(view, onOptions = { optionsOpen = true }, onPanel = { menuOpen = false; tab = 0; drawer = true }, onEnd = onExit, onRestart = { menuOpen = false; onSwap(s.restarted()) },
                     Modifier.padding(top = 40.dp).let { if (wide) it.width(leftWidth) else it.fillMaxWidth() }.fillMaxHeight(if (wide) 1f else HudLayout.DRAWER_PORTRAIT).hudRect("hud-menu", hudRects, density))
             }
-            // APP-48, APP-77: every camera control in one block at the upper right; under the drawer when it is open in portrait,
-            // so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
-            val (camX, camY) = HudLayout.cameraOffset(drawer || menuOpen, wide, screenH)
+            // APP-48, APP-138: every camera control in one block in the upper right corner, in portrait too, so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
+            val (camX, camY) = HudLayout.cameraOffset()
             HudCameraBar(
                 eye = hd && eyeCam != null && pointAim != null && prompt is Prompt.PickAction,
                 switch = { ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play, scale = HudLayout.CAMERA_SCALE) { if (acting) pendingSwitch = !pendingSwitch else hd = !hd } },
