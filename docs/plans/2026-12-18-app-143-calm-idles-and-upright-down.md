@@ -69,7 +69,19 @@ The renderer itself places the quad steadily: the foot does not move at rest (`f
 ## Execution log (APP-144)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-18T14:35:22+00:00 | 2026-12-18T14:46:26+00:00 | ~12m | 1b4bd8c | done (cloud thread, Sonnet) |
+
+Started 2026-12-18T14:35:22+00:00 · Resolved 2026-12-18T14:46:26+00:00 · Elapsed ~12m · Active ~12m
 
 ## Execution log (APP-143)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-18, APP-144)
+**Intent.** Christian asked that sprites no longer tilt when a unit is Down; a Down model shows upright and still with the 2D board's ⬇ badge.
+
+**Applied solution** (commit 1b4bd8c). `SpriteRows.atRest(DOWN)` is the `idle` row at speed 0 (frame 0 at any time); `SpriteRows.during` plays `hit` for a `DOWN` result (fallback: idle held still) and `death` then `hit` for Out of Action, so the `down` row is never played. `TableRenderer`: `restTilt`, `tilted`, `DOWN_TILT` and the `tilt` parameter of `upright` are gone (the `tilted` checks in the redraw tests went with them: `play != null` already covers a fall). `Board.kt` gained `proneBadge(center, k)`, used by the 2D token and by `HdBoard.drawHdOverlay`, which draws it at the cover badge's point (head + 0.7") for any model whose `FxPose.shownStatus` is DOWN; the cover badge moves 24 dp left of it. Tests: `SpriteRowsTest` (Down recoils with `hit`, rests on idle frame 0); quick suite 1686 tests, 0 failed.
+
+**Differences / not done.** The app compile (`:app:compileDebugKotlin`) could not run in this cloud thread (no Android SDK; the Google Maven host is not reachable), so CI's app job is the check. The test runs used a local init script pointing at `repo1.maven.org` because Maven Central's main host returned 429. The sheet-without-`death` fallback now goes to `hit` as planned but has no test (no sheet lacks `death`). Not tried on a phone.
+
+**Phone test:** 07 APP-38 step 4 reworded.
