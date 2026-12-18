@@ -22,8 +22,8 @@ class SpriteAtlasTest {
     /** Width and height from the PNG's IHDR chunk. */
     private fun pngSize(f: File): Pair<Int, Int> = RandomAccessFile(f, "r").use { r -> r.seek(16); r.readInt() to r.readInt() }
 
-    @Test fun `the 17 Court, 10 New Antioch, 6 Mercenary, 17 Sultanate, 9 Heretic Legions, 7 Naval Raiders and 8 Trench Pilgrims sheets parse and fit their images`() {
-        assertEquals(mapOf("court" to 17, "new-antioch" to 10, "mercenaries" to 6, "sultanate" to 17, "heretic-legions" to 9, "naval-raiders" to 7, "trench-pilgrims" to 8), files.groupingBy { it.parentFile.name }.eachCount())
+    @Test fun `the 17 Court, 10 New Antioch, 6 Mercenary, 17 Sultanate, 9 Heretic Legions, 7 Naval Raiders, 8 Trench Pilgrims and 5 Procession sheets parse and fit their images`() {
+        assertEquals(mapOf("court" to 17, "new-antioch" to 10, "mercenaries" to 6, "sultanate" to 17, "heretic-legions" to 9, "naval-raiders" to 7, "trench-pilgrims" to 8, "procession" to 5), files.groupingBy { it.parentFile.name }.eachCount())
         assertEquals(files.size, atlases.size, "no two sheets share a name")
         for ((name, a) in atlases) {
             val png = File(files.first { it.nameWithoutExtension == name }.parentFile, a.image)
@@ -148,6 +148,24 @@ class SpriteAtlasTest {
         }
         assertEquals("sister-of-saint-cosmas-pilgrims", SpriteRows.sheetFor("sister-of-saint-cosmas-procession", 0, atlases.keys))
         for (w in listOf("flail-scourge", "great-flail-scourge", "anti-tank-hammer", "molotov-cocktail", "punt-gun", "warcross")) assertTrue(atlases.getValue("communicant").attacks.containsKey(w) || atlases.getValue("castigator").attacks.containsKey(w) || atlases.getValue("war-prophet").attacks.containsKey(w), w)
+    }
+
+    @Test fun `every Procession entry finds a sheet, the shared figures keep the Pilgrims and the hired Mercenaries their own`() {
+        val pr = data.models.values.filter { it.faction == "Procession" }.map { it.id }
+        assertEquals(14, pr.size, "models: $pr")
+        val shared = mapOf("procession-stigmatic-nun" to "stigmatic-nun", "procession-ecclesiastic-prisoner" to "ecclesiastic-prisoner", "procession-anchorite-shrine" to "anchorite-shrine",
+            "sister-of-saint-cosmas-procession" to "sister-of-saint-cosmas-pilgrims")
+        for (id in pr) {
+            val sheet = SpriteRows.sheetFor(id, 0, atlases.keys) ?: fail("no sheet for $id")
+            val m = data.models.getValue(id)
+            val dir = files.first { it.nameWithoutExtension == sheet }.parentFile.name
+            when {
+                id in shared -> { assertEquals(shared.getValue(id), sheet, id); assertEquals("trench-pilgrims", dir, id) }
+                "MERCENARY" in m.keywords -> {}                                              // P1's and the Court's sheets
+                else -> assertEquals("procession", dir, "$id draws $sheet")
+            }
+            for (w in m.weapons) assertTrue(w in atlases.getValue(sheet).attacks, "$id ($sheet) has no row for $w")
+        }
     }
 
     @Test fun `every Court model finds a sheet, variations by look`() {

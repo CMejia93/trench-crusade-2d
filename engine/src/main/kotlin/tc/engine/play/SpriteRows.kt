@@ -75,6 +75,8 @@ object SpriteRows {
         mapOf("yuzbasi" to "silahdar") +
         // the Procession hires the same Sister of Saint Cosmas the Pilgrims do (APP-63 P5)
         mapOf("sister-of-saint-cosmas-procession" to "sister-of-saint-cosmas-pilgrims") +
+        // the Procession's Nun, Prisoner and Anchorite Shrine are the Pilgrims' figures with the same kit (APP-63 P6)
+        mapOf("procession-stigmatic-nun" to "stigmatic-nun", "procession-ecclesiastic-prisoner" to "ecclesiastic-prisoner", "procession-anchorite-shrine" to "anchorite-shrine") +
         listOf("legions", "naval").associate { "goetic-warlock-$it" to "goetic-warlock" } + listOf("legions", "naval", "grail").associate { "sin-eater-$it" to "sin-eater" }
 
     /** The model whose sheet draws entry [modelId] (`ModelView.modelId`). */
