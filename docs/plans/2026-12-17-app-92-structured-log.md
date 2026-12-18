@@ -26,6 +26,9 @@ APP-136 (backlog, `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`
 ## Amendment (2026-12-18, APP-140)
 APP-140 (backlog, same plan file as APP-136) replaces the APP-91 game menu with a full-screen pause screen whose Log button shows the log at full height. Step 3's log panel is that view, not the menu's left panel. If APP-92 runs before APP-140, keep step 3 as written; APP-140 moves the log with it.
 
+## Amendment (2026-12-18, APP-142)
+APP-142 (backlog, `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`) adds `rollIds` to `HistoryEntry`, set when the action's entry is made. Step 1's `rollIds` come from there instead of being matched afterwards. If APP-92 runs first, it adds that field itself as APP-142 step 1 describes, and APP-142 skips that step.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

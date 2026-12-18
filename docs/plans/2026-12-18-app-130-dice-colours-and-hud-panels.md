@@ -1,4 +1,4 @@
-# APP-130 to APP-141: shorter dice, side colours, the roll strip at the top, a scoreboard, avatars, a pull-down roll history targets picked on the board, no game panel, a pause screen and actions framed close (plan)
+# APP-130 to APP-142: shorter dice, side colours, the roll strip at the top, a scoreboard, avatars, a pull-down roll history targets picked on the board, no game panel, a pause screen actions framed close and a model sheet whose actions show their rolls (plan)
 
 Written against commit 7bded96 (2026-12-18, the planner in the Claude Code project, planning conversation). No code changed. Open docs PRs at the time: PR 14 (SCENARIOS-4, APP-126) and PR 15 (APP-127 to APP-129); this plan builds on both (see "Coordination").
 
@@ -31,6 +31,7 @@ Written against commit 7bded96 (2026-12-18, the planner in the Claude Code proje
 | APP-141 | [CODE] [Opus] | 1-1.5 h | During an action the camera frames the acting model and its target so they fill most of the free screen (no zooming out): fit their projected points, not a table-aligned box, inside the HUD actually shown |
 | APP-134 | [CODE] [Sonnet] | 1-1.5 h | A scoreboard at the bottom right, one row per side (side colour, faction badge, models left, VP, whose Activation it is), replacing the force counter and the VP in the top chip; a Turn panel at the bottom left |
 | APP-136 | [CODE] [Sonnet] | 1-1.5 h | The roll history as a panel pulled down from a handle at the top centre (every roll, newest first, each opening its calculation); the handle hides while another panel is open; the 🎲 chip goes |
+| APP-142 | [CODE] [Sonnet] | 1-1.5 h | The model sheet: no "MODEL" title row, ✕ inside the stats panel; Actions and Rolls merged into one list where each action is followed by the dice it rolled, each opening its details; history entries carry their roll ids (engine) |
 | APP-135 | [CODE] [Sonnet] | 45-75 min | An avatar for your side, picked in Options from the app's figures, shown on your scoreboard row; the AI's row shows its leader's figure |
 
 All but APP-139 and APP-141 are app work with clear steps, so [Sonnet]; APP-141 is [Opus] (3D camera); APP-139 is [Opus] because removing the panel can leave a game choice with no way to answer it (a soft lock), so every prompt's route has to be checked. None reads the books. APP-130 and APP-131 change a little engine code (`FxTiming`, `DiceStep`), so those two run the slow classes before their commit (05); the others are app-only. One commit per ID.
@@ -64,6 +65,11 @@ All but APP-139 and APP-141 are app work with clear steps, so [Sonnet]; APP-141 
 > both times roll strip displayed at bottom, this will move to the top later and should stay there, but the camera zooms out and the action is not focused. performing units should occupy most of the screen when possible.
 
 15. **APP-141, "performing units should occupy most of the screen":** while an action plays, the models taking part (the actor, its target or landing point, a move's start and end) fill at least about two thirds of the free part of the screen across its longer direction, as far as `MAX_ZOOM` allows; models in base contact are shown at `MAX_ZOOM`. "Free" is the screen minus what the HUD shows during the action (the top row and the roll strip at the top; the bar, the card and the prompt sheet are hidden while acting, APP-88), not the fixed bands for the HUD at rest. The roll strip at the top is APP-131.
+
+**Asked later the same day (Christian, 2026-12-18, answering the APP-83 question "Does the sheet slide in from the right?"):**
+> Does the sheet slide in from the right yes, but remove the model panel title and move the X inside the model stats panel combine the actions log with the rolls so for example a dash log will next show the dice roll made and a link to it's details
+
+16. **APP-142, "combine the actions log with the rolls":** in the model sheet, the separate Actions and Rolls sections become one list, by Activation as today (APP-59), where each action line ("dashes 7"") is followed by the roll or rolls it made (a compact line: dice, total, outcome), and a tap on a roll opens its card in place (dice, modifiers, outcome bars, "Why?" for the full calculation), as the roll history does. Rolls that belong to no action (a Morale test, a Blood Marker roll on the model) show under their Activation on their own. "All rolls" (the history filtered on the model, APP-136) stays as the link at the end. The game-wide log with roll links is APP-92 (backlog), which reuses this item's roll ids.
 
 ## Today (7bded96)
 - **Dice timing:** `FxTiming` (`engine/.../play/FxTiming.kt`): `DICE_MS = 2000` shared by an attack's steps, `RESULT_HOLD_MS = 1000`, `SUCCESS_DICE_MS = 3000`, `LOOSE_ROLL_MS = 800`; `sequence(rolls: List<RollSpan>, pace)`, `RollSpan(rollId, steps, ms)`; `tapTo(beats, elapsed)` (next landing or end). Callers: `InteractiveSession.kt` ~877 and ~935 (the animation's `beats` and `waitMs`), `DiceUi.kt` `DiceClocks.of` ~248-258 (a loose roll's clock). Taps: `GameScreen.kt` `tapDice` ~104-111, `diceClocks.onTap` ~112-122, `landDice` ~123-129; the strip's click in `HudRolls` ~912-915. Tests: `FxTimingTest` (engine), `DiceClockTest` (app).
@@ -135,6 +141,14 @@ All but APP-139 and APP-141 are app work with clear steps, so [Sonnet]; APP-141 
 5. Tests: `HudLayoutTest`: the handle's centre is the screen's centre at the three sizes; it is not shown with the menu, the drawer, a sheet, the prompt sheet or the target card open; the open panel overlaps neither the scoreboard nor the action bar at 640 × 360. `RollHistoryFilterTest` unchanged. `NoHardcodedUiTextTest`, `LanguageTest`. App compile, app tests.
 6. 07: smoke check step 12 becomes: "**Dice history.** Pull down the 🎲 handle at the top centre (or tap it): every roll, newest first, with Mine / Opponent / All filters; tap a roll for its dice and "Why?" for its calculation; push it back up to close. The handle hides while the menu or a sheet is open." A phone-only B test (touch gesture, 07 "For agents"): "APP-136. Drag the 🎲 handle down slowly and let go halfway, then flick it up. Expect: the panel follows the finger, settles open or closed, never sticks halfway, and the map does not pan while you drag." APP-54 step 7's last sentence (if still in 07) becomes "The dice history comes down from the top centre."
 
+### APP-142: the model sheet, its title row gone and its actions with their rolls
+1. **Engine:** `HistoryEntry` gets `val rollIds: List<Int> = emptyList()`; where an action's entry is added (`InteractiveSession.kt` ~908), pass the ids of `taken` (the rolls made since the last animation, ~891: the same rolls the action's `Fx` carries) that this actor made or was rolled at. Entries without rolls keep the empty list.
+2. **Title row:** `ModelSheet` (`HudModelSheet.kt` ~39-52) drops the row with "MODEL" (`ui.hud.model`) and its ✕; `UnitSheet` (`Sidebar.kt` ~1062) gets `onClose: (() -> Unit)? = null` and, when given, draws ✕ (44 dp touch target) at the right end of its header row, after the figure. The Classic layout passes none.
+3. **One list:** `ModelActions` and `ModelRolls` become `ModelTimeline(id, view)`: `timeline(history, rolls, id): List<ActionGroup>` where each group's items are entries with their `RollEvent`s (looked up by id) followed by the model's rolls of that Activation that no entry claims (by `turn` and the roll id falling between the group's entries). A roll line: indented, a die glyph, the outcome in its tone colour (after APP-131, the dice in its side colour and red for Injury), the title cut to one line; a tap toggles its `RollCard` in place. Newest Activation first, as today; the current one highlighted. "All rolls" under the list (APP-136's panel filtered on the model; until then today's sheet).
+4. Tests: engine, `InteractiveSession` (or the APP-59 history test): a scripted Dash's entry carries the Dash roll's id; a shot's entry carries its hit and injury rolls; an entry with no roll has none. App: `timeline` puts each roll after its entry and an unclaimed roll in its Activation; `ModelSheetTest`: no "MODEL" title, ✕ in the stats panel closes the sheet. `NoHardcodedUiTextTest`. Engine quick suite plus the slow classes (engine code changed). App compile, app tests.
+5. **APP-92** (backlog): its `LogEntry.rollIds` (step 1) come from `HistoryEntry.rollIds` instead of being matched afterwards; amended in its plan.
+6. 07: smoke check, the long-press / model sheet step (APP-54 step 7 if still in 07): "The sheet has no title row; its ✕ is in the stats panel. Under Actions, a Dash shows its dice right after it; tap them for the roll's details."
+
 ### APP-135: your avatar (⛓ waits for APP-134: the scoreboard's avatar slot)
 1. **Avatars:** `Avatars.all(ctx)`: every figure in `assets/sprites/<faction>/*.png` with its first idle frame's rectangle from the `.json` (`SheetSprites.kt` reads these), keyed "<faction>/<model>". `AvatarImage(key, size, ring: Color)`: the frame's top 60% (head and shoulders) in a circle, `FilterQuality.None`, ringed in the side colour; a missing key draws the faction badge.
 2. **Picking:** Options > "Your avatar" (`ui.options.avatar`): the current avatar and "Change", which opens a full-screen picker: a faction drop-down (APP-123's `ChoiceBox` if it exists, else chips) and a grid of that faction's figures (56 dp cells), plus "Your leader" (the default: no fixed avatar). `Settings.avatar: String?`, saved in prefs, reset by `resetAll`.
@@ -188,7 +202,7 @@ All but APP-139 and APP-141 are app work with clear steps, so [Sonnet]; APP-141 
 - A player name or photo avatar.
 - The deeds table itself (APP-126).
 
-Commits: `APP: APP-137 targets picked on the board`, `APP: APP-138 camera bar in the top right corner`, `APP: APP-140 pause screen`, `APP: APP-139 no game panel in the HUD`, `APP: APP-133 top-centre messages centred`, `APP: APP-130 dice time by the number of dice, tap to show the result`, `APP: APP-132 side colours chosen in Options`, `APP: APP-131 roll strip at the top centre in the roller's colour`, `APP: APP-141 actions framed close`, `APP: APP-134 scoreboard and Turn panel`, `APP: APP-136 roll history pulled down from the top`, `APP: APP-135 avatars`.
+Commits: `APP: APP-137 targets picked on the board`, `APP: APP-138 camera bar in the top right corner`, `APP: APP-140 pause screen`, `APP: APP-139 no game panel in the HUD`, `APP: APP-133 top-centre messages centred`, `APP: APP-130 dice time by the number of dice, tap to show the result`, `APP: APP-132 side colours chosen in Options`, `APP: APP-131 roll strip at the top centre in the roller's colour`, `APP: APP-141 actions framed close`, `APP: APP-134 scoreboard and Turn panel`, `APP: APP-136 roll history pulled down from the top`, `APP: APP-142 model sheet actions with their rolls`, `APP: APP-135 avatars`.
 
 ## Execution log (APP-137)
 | Session | Start | End | Duration | Commits | Result |
@@ -231,6 +245,10 @@ Commits: `APP: APP-137 targets picked on the board`, `APP: APP-138 camera bar in
 |---|---|---|---|---|---|
 
 ## Execution log (APP-136)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (APP-142)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 
