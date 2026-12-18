@@ -6,18 +6,26 @@ the slow classes stay the check before delivering (05-code-conventions.md, Essen
   python tools/quicktest.py --run           # ... and run it (output in engine/build/quicktest.log, then testsum.py)
   python tools/quicktest.py --base main~3   # changes since another commit
   python tools/quicktest.py --commit SHA    # what a past commit's main-code change would have picked (checks the rules)
+  python tools/quicktest.py --remap         # rebuild the coverage map (gradlew :engine:testMap, BUILD-18), then pick
+  python tools/quicktest.py --no-map        # pick by today's rules without the map
 
 Rules, first match wins:
   1. nothing under engine/, app/ or the build files changed: no engine tests needed.
-  1b. only the text catalogs (engine/src/main/resources/i18n/) changed, and no English text was reworded (keys added or
-     removed, Spanish changed): the text tests only (BUILD-18 C1; I18N_TESTS). A reworded English value can break any test
-     that reads the English text, so that is rule 2.
+  1b. the text catalogs (engine/src/main/resources/i18n/) changed and no English text was reworded (keys added or
+     removed, Spanish changed): they add the text tests (BUILD-18 C1; I18N_TESTS), alone or to what the other files pick.
+     A reworded English value can break any test that reads the English text, so that is rule 2.
   2. a core or data file changed (the build files, gradle/, engine resources, data/GameData.kt, data/Defs.kt,
-     sim/GameState.kt, dice/, rules/Resolver.kt): the full quick suite.
-  3. otherwise: each changed test class itself; for each changed main (or test helper) file, the test classes
+     sim/GameState.kt, dice/, rules/Resolver.kt): the full quick suite. With the coverage map, only the build files,
+     gradle/ and the resources (no line coverage for them): the Kotlin core files go through the map (rule 3).
+  3. with the coverage map (engine/build/testmap/map.json, BUILD-18): for each changed main Kotlin file, the lines its
+     change touches at the map's commit (the hunks of git diff -U0; a pure insertion: the lines on each side) and the
+     test classes that ran them. A file the map does not know, or a hunk of code (not only comments) on lines no test
+     ran (a const, a new declaration), falls back to the names rule below for that file.
+     Without the map: each changed test class itself; for each changed main (or test helper) file, the test classes
      that name one of its top-level declarations (names from codemap.py, found with git grep -w under
      engine/src/test); for a roster/ change also BuilderOptionsTest, WarbandRulesTest, ModelProfileTest.
-     More than 40 classes: the full quick suite.
+     More than 40 classes: the full quick suite (without the map only: the map's picks are what really runs the change,
+     and even 150 of them take less than the whole suite; BUILD-18 C4 measured it).
   An app/ change also prints the app compile command. A class tagged slow as a whole goes to :engine:testAll.
 Read-only unless --run.
 """
@@ -30,6 +38,8 @@ MAIN, TEST = "engine/src/main/kotlin/tc/engine/", "engine/src/test/"
 CORE = ("engine/build.gradle.kts", "settings.gradle.kts", "build.gradle.kts", "gradle.properties", "gradle/",
         "engine/src/main/resources/", "engine/src/test/resources/",
         MAIN + "data/GameData.kt", MAIN + "data/Defs.kt", MAIN + "sim/GameState.kt", MAIN + "dice/", MAIN + "rules/Resolver.kt")
+MAP = "engine/build/testmap/map.json"
+MAP_STALE = 30   # commits on main code since the map was built before --remap is asked for
 ROSTER_ALWAYS = ["BuilderOptionsTest", "WarbandRulesTest", "ModelProfileTest"]
 I18N = "engine/src/main/resources/i18n/"
 # BUILD-18 C1: the test classes that load the catalogs (git grep for tc.engine.i18n, Tr., Lang. and i18n/ under engine/src/test),
@@ -123,25 +133,107 @@ def english_reworded(base, rev):
     return any(k in n and n[k] != v for k, v in o.items())
 
 
-def pick(files, rev, base="HEAD"):
-    """Returns (mode, {class: reason}, notes): mode is 'none', 'full' or 'some'. `base`: the old side of the change."""
+def load_map():
+    full = os.path.join(ROOT, MAP)
+    if not os.path.exists(full): return None
+    import json
+    m = json.load(open(full, encoding="utf-8"))
+    try: git("merge-base", "--is-ancestor", m["commit"], "HEAD")
+    except subprocess.CalledProcessError: return None   # built on another branch or a rewritten commit
+    m["lines"] = {path: [(a, b, [m["tests"][i] for i in ts]) for a, b, ts in ranges] for path, ranges in m["files"].items()}
+    return m
+
+
+HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+def hunks(old, new, path):
+    """[(old start, old count, new start, new count, changed text lines)] of git diff -U0 old [new] -- path (new None: the working tree)."""
+    out = git("diff", "-U0", "--no-color", old, *([new] if new else []), "--", path)
+    hs = []
+    for line in out.split("\n"):
+        m = HUNK.match(line)
+        if m:
+            hs.append([int(m.group(1)), int(m.group(2) or 1), int(m.group(3)), int(m.group(4) or 1), []])
+        elif hs and line[:1] in "+-" and not line.startswith(("+++", "---")):
+            hs[-1][4].append(line[1:])
+    return hs
+
+
+def old_lines(h):
+    """The lines a hunk touches on its old side; a pure insertion touches the lines on each side of it."""
+    a, c = h[0], h[1]
+    return list(range(a, a + c)) if c else [a, a + 1]
+
+
+def translate(lines, frm, to, path):
+    """Line numbers of `path` at commit `frm` -> the same lines at commit `to` (a changed line: every line of its hunk at `to`)."""
+    if frm == to or not lines: return lines
+    hs = hunks(frm, to, path)
+    res = set()
+    for n in lines:
+        delta, hit = 0, None
+        for h in hs:
+            a, c, b, d = h[0], h[1], h[2], h[3]
+            end = a + c - 1 if c else a          # a pure insertion sits after line a
+            if c and a <= n <= end: hit = range(b, b + max(d, 1)); break
+            if n > end:   # git gives a pure deletion's new start as the line before it
+                delta = (b + d - 1) - a if not c else (b + d) - (a + c) if d else (b + 1) - (a + c)
+        res.update(hit if hit is not None else [n + delta])
+    return sorted(res)
+
+
+def code_only(h):
+    return any(t.strip() and not t.strip().startswith(("//", "*", "/*")) for t in h[4])
+
+
+def map_pick(f, m, rev, base):
+    """({class: reason}, fallback) for one main Kotlin file: fallback True when the names rule must also run."""
+    ranges = m["lines"].get(f)
+    if ranges is None: return {}, True
+    if rev:   # a past commit: its own hunks, moved to the map's commit
+        hs = hunks(f"{rev}^", rev, f)
+        moved = [(h, translate(old_lines(h), f"{rev}^", m["commit"], f)) for h in hs]
+    else:
+        moved = [(h, old_lines(h)) for h in hunks(m["commit"], None, f)]
+    picked, fallback = {}, False
+    base_name = os.path.basename(f)
+    for h, ls in moved:
+        hit = set()
+        for n in ls:
+            for a, b, ts in ranges:
+                if a <= n <= b: hit.update(ts)
+        if hit:
+            for t in hit: picked.setdefault(t, f"runs {base_name}:{ls[0]}")
+        elif code_only(h):
+            fallback = True
+    return picked, fallback
+
+
+def pick(files, rev, base="HEAD", m=None):
+    """Returns (mode, {class: reason}, notes): mode is 'none', 'full' or 'some'. `base`: the old side of the change;
+    `m`: the coverage map (load_map) or None."""
     notes = []
     if any(f.startswith("app/") for f in files):
         notes.append("app/ changed: also run  gradlew :app:compileDebugKotlin")
     eng = [f for f in files if f.startswith(("engine/",) + CORE[:5])]
     if not eng:
         return "none", {}, notes
-    if all(f.startswith(I18N) for f in eng):
-        if not english_reworded(base, rev):
+    text = [f for f in eng if f.startswith(I18N)]
+    if text:
+        if english_reworded(base, rev):
+            notes.append("an English text was reworded: tests that read it can be anywhere")
+        else:
             notes.append("text catalogs changed: also run  " + APP_TEXT_TESTS)
-            return "some", {c: "text catalog changed" for c in I18N_TESTS}, notes
-        notes.append("an English text was reworded: tests that read it can be anywhere")
-    core = [f for f in eng if f.startswith(CORE)]
+            eng = [f for f in eng if f not in text]
+    core = [f for f in eng if f.startswith(CORE[:7] if m else CORE)]
     if core:
         return "full", {}, notes + [f"core or data file changed: {', '.join(core[:3])}{' ...' if len(core) > 3 else ''}"]
     picked = {}
     def add(cls, why):
         picked.setdefault(cls, why)
+    if text and not [f for f in text if f in eng]:
+        for c in I18N_TESTS: add(c, "text catalog changed")
     for f in eng:
         if not f.endswith(".kt"): continue
         base = os.path.basename(f)[:-3]
@@ -150,10 +242,15 @@ def pick(files, rev, base="HEAD"):
             continue
         if f.startswith(MAIN) and "/roster/" in f:
             for c in ROSTER_ALWAYS: add(c, "roster/ changed")
+        if m and f.startswith(MAIN):
+            got, fallback = map_pick(f, m, rev, base)
+            for c, why in sorted(got.items()): add(c, why)
+            if not fallback: continue
+            notes.append(f"{base}.kt: code on lines no test ran (or not in the map): its names too")
         names = top_level_names(f, rev)
         for tf, used in sorted(tests_naming(names, rev).items()):
             add(os.path.basename(tf)[:-3], f"names {', '.join(used[:3])} from {base}.kt")
-    if len(picked) > MAX_CLASSES:
+    if not m and len(picked) > MAX_CLASSES:
         return "full", {}, notes + [f"{len(picked)} classes picked (more than {MAX_CLASSES})"]
     return "some", picked, notes
 
@@ -174,13 +271,26 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="HEAD", help="compare the working tree with this commit (default HEAD)")
     ap.add_argument("--commit", help="pick for the main-code files of this past commit (its own test changes left out)")
+    ap.add_argument("--remap", action="store_true", help="rebuild the coverage map first (gradlew :engine:testMap, about the time of a quick run)")
+    ap.add_argument("--no-map", action="store_true", help="ignore the coverage map")
     ap.add_argument("--run", action="store_true", help="run the command (output in engine/build/quicktest.log), then testsum.py")
     a = ap.parse_args()
     rev = a.commit
     files = changed_files(a.base, a.commit)
     if a.commit:
         files = [f for f in files if not f.startswith(TEST)]
-    mode, picked, notes = pick(files, rev, f"{rev}^" if rev else a.base)
+    if a.remap:
+        exe = os.path.join(ROOT, "gradlew.bat" if os.name == "nt" else "gradlew")
+        print("building the coverage map: gradlew :engine:testMap", flush=True)
+        if subprocess.run([exe, ":engine:testMap", "--console=plain", "-q"], cwd=ROOT).returncode: return 1
+    m = None if a.no_map else load_map()
+    if m:
+        age = int(git("rev-list", "--count", f"{m['commit']}..HEAD", "--", "engine/src/main/kotlin").strip() or 0)
+        print(f"coverage map of {m['commit']} ({m['built'][:10]}, {len(m['tests'])} test classes), {age} commits on main code since"
+              + (f": over {MAP_STALE}, rebuild it with --remap" if age > MAP_STALE else ""))
+    elif not a.no_map:
+        print("no coverage map (build it with --remap): picking by names")
+    mode, picked, notes = pick(files, rev, f"{rev}^" if rev else a.base, m)
     for n in notes: print("note:", n)
     if mode == "none":
         print("no engine tests needed (" + (f"{len(files)} files changed, none under engine/" if files else "nothing changed") + ")")

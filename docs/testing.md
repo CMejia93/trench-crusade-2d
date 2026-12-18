@@ -10,6 +10,9 @@ This table is the place for the suites' test counts and times: update them here,
 
 Use one class while building a feature (or `python tools/quicktest.py --run`), and before a commit `test` plus the slow classes listed in `CLAUDE.md` ("Commands"; time in 05). That list is the one to follow; the rule is in `docs/05-code-conventions.md` ("Essentials", Tests).
 
+## The coverage map for `quicktest.py` (BUILD-18, 2026-12-17)
+`python tools/quicktest.py --remap` (or `gradlew :engine:testMap`) runs the quick suite with the JaCoCo agent, one JVM per test class, and writes `engine/build/testmap/map.json`: which test classes run which lines of `engine/src/main/kotlin` (not committed; about 16 minutes on the PC, against about 4 for the quick suite, because every class starts its own JVM and loads the data again). With the map, `quicktest.py` picks the classes that ran the lines a change touches, also for `GameState.kt`, `GameData.kt` and the other core Kotlin files; the build files, `gradle/` and the data JSON still run the whole suite (no line coverage for resources). It prints the map's age and asks for `--remap` after 30 commits on main code; `--no-map` picks by names as before. A change only to the text catalogs that rewords no English text runs the nine text classes (`I18N_TESTS`) plus the two app text tests it prints. The map is a tool for while working: the quick suite and the slow classes before delivering and CI stay as they are. Its own tests: `python -m unittest tools/test_quicktest.py`.
+
 ## What is slow, and why
 The tests tagged `@Tag("slow")` (count in the table above) play whole simulated games (hundreds of them, over every model, scenario and table) and check invariants. They find crashes and broken invariants in random play rather than a rule going wrong, so they are not needed after every edit. Tag a new test `slow` when it plays more than a handful of whole games.
 

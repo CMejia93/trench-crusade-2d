@@ -35,6 +35,54 @@ class TextRule(unittest.TestCase):
         mode, _, _ = q.pick(["engine/src/main/resources/i18n/es.json", "engine/src/main/resources/data/v1.1/models.json"], "NEW", "OLD")
         self.assertEqual("full", mode)
 
+    def test_new_keys_with_a_code_change_add_the_text_tests_to_its_pick(self):
+        self.with_catalogs('{"a": "A"}', '{"a": "A", "b": "B"}')
+        saved = q.hunks
+        q.hunks = lambda old, new, path: [[13, 1, 13, 1, ["x()", "y()"]]]
+        self.addCleanup(setattr, q, "hunks", saved)
+        mode, picked, _ = q.pick(["engine/src/main/resources/i18n/en.json", MapRule.F], "NEW", "OLD", MapRule.MAP)
+        self.assertEqual("some", mode)
+        self.assertEqual(set(q.I18N_TESTS) | {"ATest", "BTest"}, set(picked))
+
+
+class MapRule(unittest.TestCase):
+    """C3: the lines a change touches pick the tests that ran them; code on lines no test ran falls back to the names."""
+    F = "engine/src/main/kotlin/tc/engine/sim/X.kt"
+    MAP = {"commit": "M", "tests": ["ATest", "BTest", "CTest"],
+           "lines": {F: [(10, 12, ["ATest"]), (13, 13, ["ATest", "BTest"]), (20, 25, ["CTest"])]}}
+
+    def with_hunks(self, hs):
+        saved = q.hunks
+        q.hunks = lambda old, new, path: hs
+        self.addCleanup(setattr, q, "hunks", saved)
+
+    def test_changed_lines_pick_the_tests_that_ran_them(self):
+        self.with_hunks([[13, 1, 13, 2, ["    x()", "    y()"]]])
+        got, fallback = q.map_pick(self.F, self.MAP, None, "HEAD")
+        self.assertEqual({"ATest", "BTest"}, set(got)); self.assertFalse(fallback)
+
+    def test_a_pure_insertion_takes_the_lines_on_each_side(self):
+        self.assertEqual([12, 13], q.old_lines([12, 0, 13, 3, []]))
+        self.with_hunks([[12, 0, 13, 3, ["    z()"]]])
+        got, _ = q.map_pick(self.F, self.MAP, None, "HEAD")
+        self.assertEqual({"ATest", "BTest"}, set(got))
+
+    def test_a_comment_on_uncovered_lines_picks_nothing(self):
+        self.with_hunks([[16, 1, 16, 1, ["// old words", "// new words"]]])
+        self.assertEqual(({}, False), q.map_pick(self.F, self.MAP, None, "HEAD"))
+
+    def test_code_on_uncovered_lines_falls_back_to_the_names(self):
+        self.with_hunks([[3, 1, 3, 1, ["const val LIMIT = 3", "const val LIMIT = 4"]]])
+        self.assertEqual(({}, True), q.map_pick(self.F, self.MAP, None, "HEAD"))
+
+    def test_a_file_not_in_the_map_falls_back_to_the_names(self):
+        self.assertEqual(({}, True), q.map_pick("engine/src/main/kotlin/tc/engine/New.kt", self.MAP, None, "HEAD"))
+
+    def test_lines_move_through_the_changes_between_two_commits(self):
+        # 2 lines inserted after line 5, lines 8-9 replaced by 1 line, line 20 deleted
+        self.with_hunks([[5, 0, 6, 2, []], [8, 2, 10, 1, []], [20, 1, 20, 0, []]])
+        self.assertEqual([3, 9, 10, 12, 20, 23], q.translate([3, 7, 8, 11, 20, 23], "A", "B", self.F))
+
 
 if __name__ == "__main__":
     unittest.main()
