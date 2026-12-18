@@ -1,14 +1,16 @@
 package tc.app
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,7 +19,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,22 +30,39 @@ import tc.engine.i18n.Tr
 import tc.engine.play.ViewState
 
 /**
- * APP-91 (docs/plans/2026-12-17-app-80-hud-corners-and-panels.md): the game menu the Menu button (☰, top left) opens as a left panel:
- * Options (the first screen's, over the match), End / Restart (a small dialog: end the match, restart it, or cancel back to it), the game
- * panel (Black Heart, Blessing set-aside and the other choices the action bar leaves out, APP-86) and the log under them.
+ * APP-140 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the pause screen the Menu button (☰, top left) opens over the whole match,
+ * replacing the APP-91 left menu. The dark see-through layer takes every touch (the map cannot be turned or zoomed under it) and holds the game:
+ * the caller sets `InteractiveSession.paused` while it is open. Buttons, large and centred: Resume, Options, Rules, Log (the log at full height,
+ * with a way back), Restart and End match (one confirm dialog), and until APP-139 removes the game panel, "Game panel". System back is Resume,
+ * or back from the log. Its own ✕ sits where the ☰ was, so the screen can be closed from the same place.
  */
 @Composable
-internal fun HudGameMenu(view: ViewState, onOptions: () -> Unit, onPanel: () -> Unit, onEnd: () -> Unit, onRestart: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HudPauseScreen(
+    view: ViewState, onResume: () -> Unit, onOptions: () -> Unit, onRules: () -> Unit, onPanel: () -> Unit, onEnd: () -> Unit, onRestart: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var ask by remember { mutableStateOf(false) }
-    Column(modifier.background(P.bg.copy(alpha = 0.97f)).border(1.dp, P.hair)) {
-        Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TacticalButton(Tr.t("ui.menu.options"), onOptions, Modifier.weight(1f), filled = false)
-            TacticalButton(Tr.t("ui.hud.menu.end"), { ask = true }, Modifier.weight(1f), color = P.crimson, filled = false)
+    var showLog by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler { if (showLog) showLog = false else onResume() }
+    Box(modifier.fillMaxSize().background(P.bg.copy(alpha = PAUSE_SCRIM))
+        .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(pass = PointerEventPass.Initial).consume() } }) {
+        if (showLog) Column(Modifier.fillMaxSize().padding(top = 44.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TacticalButton("←", { showLog = false }, Modifier.widthIn(min = 56.dp), filled = false)
+                Text(Tr.t("ui.hud.menu.log").uppercase(), color = P.brass, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) { LogBody(view) }
+        } else Column(Modifier.align(Alignment.Center).widthIn(max = 360.dp).fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(Tr.t("ui.hud.paused").uppercase(), color = P.brass, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp))
+            TacticalButton(Tr.t("ui.hud.pause.resume"), onResume, Modifier.fillMaxWidth())
+            TacticalButton(Tr.t("ui.menu.options"), onOptions, Modifier.fillMaxWidth(), filled = false)
+            TacticalButton(Tr.t("ui.hud.pause.rules"), onRules, Modifier.fillMaxWidth(), filled = false)
+            TacticalButton(Tr.t("ui.hud.menu.log"), { showLog = true }, Modifier.fillMaxWidth(), filled = false)
+            TacticalButton(Tr.t("ui.hud.pause.restart"), { ask = true }, Modifier.fillMaxWidth(), color = P.crimson, filled = false)
+            TacticalButton(Tr.t("ui.hud.pause.end"), { ask = true }, Modifier.fillMaxWidth(), color = P.crimson, filled = false)
+            TacticalButton(Tr.t("ui.hud.menu.panel"), onPanel, Modifier.fillMaxWidth(), filled = false)   // until APP-139 removes the game panel
         }
-        TacticalButton(Tr.t("ui.hud.menu.panel"), onPanel, Modifier.fillMaxWidth().padding(horizontal = 8.dp), filled = false)
-        Text(Tr.t("ui.hud.menu.log").uppercase(), color = P.brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp, top = 10.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
-        Box(Modifier.weight(1f).fillMaxWidth()) { LogBody(view) }
+        Box(Modifier.align(Alignment.TopStart).padding(6.dp)) { MapButton("✕", active = true, onClick = onResume) }
     }
     if (ask) AlertDialog(
         onDismissRequest = { ask = false },
@@ -56,3 +78,6 @@ internal fun HudGameMenu(view: ViewState, onOptions: () -> Unit, onPanel: () -> 
         containerColor = P.slate,
     )
 }
+
+/** How dark the pause screen's layer is (the map shows through); the plan asks for about 70%. */
+internal const val PAUSE_SCRIM = 0.7f
