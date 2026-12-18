@@ -11,16 +11,16 @@ import androidx.compose.ui.unit.dp
 
 /**
  * APP-48 (docs/plans/2026-12-13-app-48-hud-camera-controls.md): where the tactical HUD puts its pieces, so the camera controls, the force
- * counter and the target card never meet. The ☰ / turn row sits at the top left (6 dp in, 28 dp high); the camera bar at the top right, under
- * that row's height (APP-77); the bottom right holds the force counter (APP-80) and, when an attack is armed, the target card above it
+ * counter and the target card never meet. The ☰ / turn row sits at the top left (6 dp in, 28 dp high); the camera bar at the top right corner in both
+ * orientations (APP-138), the ☰ row ending before it; the bottom right holds the force counter (APP-80) and, when an attack is armed, the target card above it
  * ([CARD_BOTTOM] up from the bottom).
  */
 internal object HudLayout {
     /** APP-87: the camera row's buttons are this much larger than the map buttons. */
     const val CAMERA_SCALE = 1.15f
-    /** Top of the camera row (APP-87): in the top right corner, at the top inset, in landscape. */
+    /** Top of the camera row (APP-87): in the top right corner, at the top inset (both orientations, APP-138). */
     val CAMERA_TOP: Dp = 6.dp
-    /** Under the Menu row (6 dp padding + 28 dp buttons + 6 dp gap): where the camera row goes in portrait, where the two rows would meet. */
+    /** Under the Menu row (6 dp padding + 28 dp buttons + 6 dp gap): where the calculation bars go under both rows on a narrow screen. */
     val ROW_BELOW: Dp = 40.dp
     /** Room the camera row takes from the right edge (three 30 dp buttons × [CAMERA_SCALE], 6 dp apart, plus its 6 dp margin, with a little air). */
     val CAMERA_WIDTH: Dp = 126.dp
@@ -46,7 +46,7 @@ internal object HudLayout {
     fun calcPlacement(screenW: Dp, topRight: Dp?, topBottom: Dp?, cameraBottom: Dp?): CalcPlacement {
         val side = maxOf(topRight ?: 0.dp, CAMERA_WIDTH) + CALC_GAP
         if (screenW - side * 2 >= CALC_MIN) return CalcPlacement(side, side, 4.dp)
-        val below = maxOf(topBottom ?: ROW_BELOW, cameraBottom ?: (ROW_BELOW + CAMERA_HEIGHT))
+        val below = maxOf(topBottom ?: ROW_BELOW, cameraBottom ?: (CAMERA_TOP + CAMERA_HEIGHT))
         return CalcPlacement(CALC_GAP, CALC_GAP, below + 4.dp)
     }
 
@@ -149,13 +149,17 @@ internal object HudLayout {
     }
 
     /**
-     * The camera row's offset from the top right corner: in the corner in landscape (APP-87); in portrait under the Menu row's height (APP-77),
-     * or under the open drawer.
+     * The camera row's offset from the top right corner: always in the corner, [CAMERA_TOP] down and 6 dp in, in both orientations
+     * (APP-87, APP-138). The Menu row ends before it ([menuRowMaxWidth]), so the two never meet, drawer open or not.
      */
-    fun cameraOffset(drawer: Boolean, wide: Boolean, screenHeight: Dp): Pair<Dp, Dp> =
-        if (wide) 6.dp to CAMERA_TOP
-        else if (!drawer) 6.dp to ROW_BELOW
-        else 6.dp to (ROW_BELOW + (screenHeight - ROW_BELOW) * DRAWER_PORTRAIT + 6.dp)
+    fun cameraOffset(): Pair<Dp, Dp> = 6.dp to CAMERA_TOP
+
+    /** APP-138: the widest the ☰ row (its 6 dp padding aside) may be on a [screenW] wide screen: it ends [CAMERA_WIDTH] + 12 dp before the right edge. */
+    fun menuRowMaxWidth(screenW: Dp): Dp = (screenW - CAMERA_WIDTH - 12.dp - 6.dp).coerceAtLeast(0.dp)
+
+    /** APP-138: under this room the ☰ row's text chips (the 🎲 turn chip, "Your choice") show their icon only. */
+    val MENU_ROW_COMPACT: Dp = 300.dp
+    fun menuRowCompact(screenW: Dp): Boolean = menuRowMaxWidth(screenW) < MENU_ROW_COMPACT
 }
 
 /**
