@@ -137,6 +137,8 @@ Warband-variant profiles in `models.json` that the tables above do not list. Eac
 | Massive Size (Formula) | Takwin Homunculus | The-Sultanate-of-the-Iron-Wall-Compendium.md | 50 | 55 | 65 | 60 | Grants `TOUGH`, increases base to 50 mm |
 | Gargantuan Size (Formula) | Takwin Homunculus | The-Sultanate-of-the-Iron-Wall-Compendium.md | 60 | 65 | 75 | 70 | Requires Human Hands + Inhuman Strength + Massive Size; increases base to 60 mm |
 | Wings (Formula) | Takwin Homunculus | The-Sultanate-of-the-Iron-Wall-Compendium.md | unchanged | +10 | +15 | +12 | Adds `8"/Flying`; add to current height for flight pose |
+| Wrath of God | Procession: Lazarist Castigator, Leper-Pilgrim, Martyr Penitent | Procession-of-the-Sacred-Affliction-Compendium.md | 32 | 35 | 38 | 37 | Christian 2026-12-19: ~35-38 mm |
+| Leviathal Chorus | Drowned Choir: Drowned Chorister | Heretic-Naval-Raiders-Compendium.md | 40 | 55 | 65 | 60 | Christian 2026-12-19: ~55-65 mm |
 
 ## Excluded Non-Unit Items
 - `Salvage Golem` (`Trench-Crusade-Digital-Rulebook_V1.1.md`, p.73): Campaign Glory Item stored in Arsenal, no battlefield unit profile or base size.

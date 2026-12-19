@@ -4327,7 +4327,8 @@
     "REQ-PROCESSION:lazarist-castigator+leper-pilgrim",
     "LIMIT:1",
     "KEYWORD:NEGATE FEAR",
-    "SET-MM:32"
+    "SET-MM:32",
+    "SET-HEIGHT-MM:37"
    ],
    "effects": [
     {
@@ -4792,7 +4793,8 @@
     "SET-MM:40",
     "KEYWORD:LEADER",
     "KEYWORD:TOUGH",
-    "DROP:unholy-hymns"
+    "DROP:unholy-hymns",
+    "SET-HEIGHT-MM:60"
    ],
    "effects": [
     {
