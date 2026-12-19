@@ -11,7 +11,7 @@ import tc.engine.sim.Maps
 import tc.engine.sim.Scenario
 
 /** What a name belongs to. Two kinds may use the same id. */
-enum class NameKind { MODEL, WEAPON, RULE, FACTION, VARIANT, SCENARIO, MAP, PIECE }
+enum class NameKind { MODEL, WEAPON, RULE, FACTION, VARIANT, SCENARIO, MAP, PIECE, CARD }
 
 /**
  * The names the player sees (APP-64). The Spanish table is `resources/i18n/names.es.json` (`{kind: {id: name}}`, approved by Christian:
@@ -51,7 +51,9 @@ object Names {
     fun shown(english: String): String = if (Tr.lang != Lang.ES) english else known(english) ?: english
 
     /** A rule's printed heading as the player reads it: its name, with the note "(not simulated)" that some carry in the player's language too. */
-    fun heading(english: String): String = if (english.endsWith(NOT_SIMULATED)) shown(english.removeSuffix(NOT_SIMULATED)) + " " + Tr.t("info.not_simulated") else shown(english)
+    fun heading(english: String): String = if (english.endsWith(NOT_SIMULATED)) cardHeading(english.removeSuffix(NOT_SIMULATED)) + " " + Tr.t("info.not_simulated") else cardHeading(english)
+    /** APP-154: an item card's rule heading: the `card` table, else the name of the data, else a rule or weapon with the same id. */
+    private fun cardHeading(english: String): String = if (Tr.lang != Lang.ES) english else table[NameKind.CARD]?.get(idOf(english)) ?: shown(english).takeIf { it != english } ?: table[NameKind.RULE]?.get(idOf(english)) ?: table[NameKind.WEAPON]?.get(idOf(english)) ?: english
     private const val NOT_SIMULATED = " (not simulated)"
 
     /** The name to show for [id], whose name in the data is [english]: the Spanish one under Spanish, found by id or else by the English name. */
