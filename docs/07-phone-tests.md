@@ -100,6 +100,10 @@ From: the APP-36 commit.
 - Also (APP-63 P6) in Procession warbands: Lazarist Prophet (purple mitre, grey beard, loudspeaker horns on the back), Lazarist Communicant (iron cone cap over a gas mask; check it stands on its 40 mm base), Lazarist Castigator (purple-black cone hood, flail), Leper-Pilgrim (grey hood, sores, bell; the smallest figure) and Leper-Knight (steel great helm, purple tabard). The Nun, Prisoner, Anchorite Shrine and Sister should show the Pilgrims' figures. Say which are hard to tell apart (Castigator and Communicant are both purple).
 - Also (APP-63 P7) in Black Grail warbands: Lord of Tumours (50 mm, swollen, boils), Plague Knight (steel beak helm), Corpse Guard (skull helm, shroud), Executor (dark hood, great axe), Grail Thrall and Bereaved (both small; Bereaved in a black veil), Herald of Beelzebub (fly head, wings; check it flies/moves on its 40 mm base), Amalgam (60 mm mass; check its melee and ranged shots) and the Grail Hound (four-legged, 60 mm; check it stands on its base). The Sin Eater keeps the Court's figure. Say which are hard to tell apart (the Thrall and Bereaved, both small and ragged).
 
+**Results on 0.2.534, Christian, 2026-12-18 (HUD checks that the merged plans changed):** filled bases instead of chevrons, ▶ Activate in the action bar and the centred equal-size action bar (APP-127 to APP-129): pass. The pause screen from ☰ with Resume, and the camera buttons in the very top right corner (APP-138, APP-140): pass. Targets picked on the board and the two-line odds bar (APP-137, APP-133): pass with changes: the camera should move as close as possible so the acting model and the target both show (APP-141, backlog), the force counter goes to the top centre in portrait and the odds bar is longer in landscape (APP-150, backlog).
+
+**Faction figures (APP-63), 0.2.534, 2026-12-18:** only the Sultanate was looked at: every figure is fine except the Lion of Jabir and the Brazen Bull, which should be humanoid homunculi, not four-legged. Heretic Legions, Heretic Naval Raiders, Trench Pilgrims, Procession and Black Grail are not checked: Christian keeps the figure checks until the sprites are redesigned at 128x128.
+
 ### APP-56: the Library (APP-55)
 1. Main menu > Library > Import folder (or Import PDFs): pick the folder with your rulebook PDFs (or all of them at once). Expect: each lands on its own book with its cover, a message "12 books, 0 extra, 0 unreadable."; other PDFs go under Extra. Import the same folder again: the page you last read stays.
 2. Open the Rulebook and scroll fast for a minute. Expect: pages fill in quickly and the app does not close. Pinch to zoom and drag around: the text gets sharper.
@@ -121,6 +125,11 @@ From: APP-122 (replaces APP-111, which failed 2026-12-18). Check in landscape fi
 6. Open and close the Warband drop-downs of both sides several times, switching faction in between. Expect: they open at once, with no pause.
 7. Open Quick match in landscape (APP-124). Expect: no scrolling; ↻ Reroll and ▶ Start in the top bar, the Format drop-down on the left, the table large with the match text beside it. Reroll gives a new match each tap.
 8. Turn to portrait. Expect: Format on top, the table large, the text under it, and Reroll and Start side by side in a bottom bar, with nothing to move or scroll.
+
+**Results on 0.2.534, Christian, 2026-12-18** (the Skirmish, Quick match and main menu layouts are being replanned in APP-147 and APP-148, backlog; re-run steps 1 to 8 when they land):
+- Step 1: pass. Step 3: pass. Step 2: pass with changes (Rematch card as three rows: format and scenario, your warband, the AI's warband; APP-148, backlog).
+- Step 4: fail. Everything fits, but an opened drop-down list is cut off at the bottom of the screen; Christian gave a three-column landscape layout (APP-147, backlog). Step 5: fail. Portrait should favour vertical scrolling, ▶ Start at the top, one main column split into sections, and its expanded lists are cut off too (APP-147, backlog).
+- Step 6: not run. Step 7: pass, with changes (centred title; Reroll and Start stacked under the Format drop-down in landscape; APP-147, backlog). Step 8: pass.
 
 ### APP-13 (phase 6): Eye view and the followed shot on the lowest-end phone
 From: APP-13 phases 4-5 (2026-12-13).
