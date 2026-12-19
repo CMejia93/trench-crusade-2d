@@ -31,13 +31,13 @@ import tc.engine.play.ViewState
 /**
  * APP-140 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the pause screen the Menu button (☰, top left) opens over the whole match,
  * replacing the APP-91 left menu. The dark see-through layer takes every touch (the map cannot be turned or zoomed under it) and holds the game:
- * the caller sets `InteractiveSession.paused` while it is open. Buttons, large and centred: Resume, Options, Rules, Log (the log at full height,
+ * the caller sets `InteractiveSession.paused` while it is open. Buttons, large and centred: Resume, Options, Rules, Log (the structured log of APP-92 at full height,
  * with a way back), Restart and End match (one confirm dialog); APP-139 removed its "Game panel" button with the panel. System back is Resume,
  * or back from the log. Its own ✕ sits where the ☰ was, so the screen can be closed from the same place.
  */
 @Composable
 internal fun HudPauseScreen(
-    view: ViewState, onResume: () -> Unit, onOptions: () -> Unit, onRules: () -> Unit, onEnd: () -> Unit, onRestart: () -> Unit,
+    s: tc.engine.play.InteractiveSession, view: ViewState, onResume: () -> Unit, onOptions: () -> Unit, onRules: () -> Unit, onEnd: () -> Unit, onRestart: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var ask by remember { mutableStateOf(false) }
@@ -51,7 +51,7 @@ internal fun HudPauseScreen(
                 TacticalButton("←", { showLog = false }, Modifier.widthIn(min = 56.dp), filled = false)
                 Text(Tr.t("ui.hud.menu.log").uppercase(), color = P.brass, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
-            Box(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) { LogBody(view) }
+            Box(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) { StructuredLog(s, view, Modifier.fillMaxSize()) }
         } else Column(Modifier.align(Alignment.Center).widthIn(max = 360.dp).fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(Tr.t("ui.hud.paused").uppercase(), color = P.brass, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp))
             TacticalButton(Tr.t("ui.hud.pause.resume"), onResume, Modifier.fillMaxWidth())
