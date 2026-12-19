@@ -13,7 +13,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Warband variants | 24 | approved |
 | Scenarios | 4 | approved |
 | Maps | 22 | approved |
-| Terrain pieces | 78 | approved |
+| Terrain pieces | 87 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19) not yet reviewed by Christian |
 | Weapons | 135 | approved |
 | Rules, abilities, spells, equipment | 414 | approved |
 
@@ -204,11 +204,14 @@ The screens do not show piece names today; drafted in case they ever do.
 | Barrels | Barriles | barrels |
 | Boulders | Peñascos | boulders |
 | Brimstone rim | Borde de azufre | brimstone-rim |
+| Broken fence | Cerca rota | broken-fence |
+| Broken wall | Muro roto | broken-wall |
 | Chapel | Capilla | chapel |
 | Chapter house | Sala capitular | chapter-house |
 | Choir loft | Coro alto | choir-loft |
 | Churchyard wall | Muro del camposanto | churchyard-wall |
 | Cloister | Claustro | cloister |
+| Column row | Hilera de columnas | column-row |
 | Command post | Puesto de mando | command-post |
 | Communication trench | Trinchera de comunicación | communication-trench |
 | Corner ruin | Ruina de esquina | corner-ruin |
@@ -219,10 +222,11 @@ The screens do not show piece names today; drafted in case they ever do.
 | Dry knoll | Loma seca | dry-knoll |
 | Dyke | Dique | dyke |
 | Fallen bell | Campana caída | fallen-bell |
-| Farmhouse | Casa de labranza | farmhouse |
 | Farmhouse corner | Esquina de la casa de labranza | farmhouse-corner |
+| Farmhouse | Casa de labranza | farmhouse |
 | Feed sacks | Sacos de pienso | feed-sacks |
 | Field boundary | Linde del campo | field-boundary |
+| Field fence | Cerca de campo | field-fence |
 | Field hedge | Seto de campo | field-hedge |
 | Garden hedge | Seto del jardín | garden-hedge |
 | Gatepost | Poste de portón | gatepost |
@@ -233,8 +237,11 @@ The screens do not show piece names today; drafted in case they ever do.
 | Hay cart | Carro de heno | hay-cart |
 | Hay field rise | Elevación del campo de heno | hay-field-rise |
 | Hedge row | Hilera de setos | hedge-row |
+| Hedge | Seto | hedge |
 | Hill | Colina | hill |
 | Knoll | Loma | knoll |
+| L-shaped wall | Muro en L | l-shaped-wall |
+| Lane fence | Cerca del camino | lane-fence |
 | Lane hedge | Seto del camino | lane-hedge |
 | Lava pool | Charco de lava | lava-pool |
 | Limber | Armón | limber |
@@ -245,6 +252,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Observation tower | Torre de observación | observation-tower |
 | Orchard knoll | Loma del huerto | orchard-knoll |
 | Pillar | Pilar | pillar |
+| Plank barricade | Barricada de tablones | plank-barricade |
 | Quarry shelf | Repisa de cantera | quarry-shelf |
 | Raised ground | Terreno elevado | raised-ground |
 | Ridge | Cresta | ridge |
@@ -267,9 +275,10 @@ The screens do not show piece names today; drafted in case they ever do.
 | Sunken barge | Barcaza hundida | sunken-barge |
 | Swamp | Pantano | swamp |
 | Transept | Crucero | transept |
-| Trench | Trinchera | trench |
 | Trench section | Sección de trinchera | trench-section |
+| Trench | Trinchera | trench |
 | Wall fragment | Trozo de muro | wall-fragment |
+| Wall with a ledge | Muro con repisa | wall-with-a-ledge |
 | Wayside shrine | Santuario del camino | wayside-shrine |
 | Weigh house | Casa de pesaje | weigh-house |
 | Wreck | Restos destrozados | wreck |

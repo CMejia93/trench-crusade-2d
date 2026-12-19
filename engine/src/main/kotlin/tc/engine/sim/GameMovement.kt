@@ -488,12 +488,18 @@ fun GameState.retreatPointOk(m: ModelState, p: Pt): Boolean =
 
 fun GameState.reachAt(m: ModelState, p: Pt, budget: Int? = null): Int? {
     val allowance = budget ?: hundredths(moveAllowance(m, act.standingUp))
-    // MOVE-14 M0: a point up to 0.71" past its cell's centre may be in reach when the centre is not, so the cell's route is searched a little further
-    return reachAt(m, p, allowance, if (p.cell == m.pos) null else movePlanH(m, p.cell, budget = allowance + SPOT_MARGIN))
+    // MOVE-14 M0: a point up to 0.71" past its cell's centre may be in reach when the centre is not, so the cell's route is searched a little further ([ROUTE_MARGIN])
+    return reachAt(m, p, allowance, if (p.cell == m.pos) null else movePlanH(m, p.cell, budget = allowance + ROUTE_MARGIN))
 }
 
 /** MOVE-14: how far (hundredths) a lattice point of a cell can lie from the cell's centre, rounded up: a route is searched this much further. */
 const val SPOT_MARGIN = 75
+
+/**
+ * How much further than the budget a route to a cell is searched when a point of the cell is asked for: [SPOT_MARGIN] over Difficult ground, which
+ * costs double (Rulebook p.19). The same margin as [reachField]'s, so a point the field offers is one a Move may end on.
+ */
+const val ROUTE_MARGIN = 2 * SPOT_MARGIN
 
 /**
  * MOVE-14 M0: the cells the straight segment from `a` to `b` crosses, in order, `a`'s own cell left out (sampled every quarter inch, so a segment that
@@ -645,7 +651,7 @@ internal fun GameState.walkPath(m: ModelState, via: List<Pt>, at: Pt, budget: In
         for (p in via + at) {
             val leg = reachAt(m, p, left) ?: return
             if (p.cell != m.pos) {
-                val plan = movePlanH(m, p.cell, budget = left + SPOT_MARGIN) ?: return
+                val plan = movePlanH(m, p.cell, budget = left + ROUTE_MARGIN) ?: return
                 val line = legLine(m, p, plan)
                 val steps = arrayListOf(m.pos)
                 try { walkTrail(m, plan.cells, rng, steps) } finally {

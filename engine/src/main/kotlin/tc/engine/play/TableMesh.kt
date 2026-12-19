@@ -25,6 +25,9 @@ object TableMeshes {
     /** How far the table's slab reaches below the ground, so its edge reads as a thick board. */
     const val BASE = -1.5
 
+    /** How thick a line piece nobody can stand on (wall, hedge, sandbags) is drawn, in inches: thinner than its cell (SCENARIOS-3). */
+    const val THIN = 0.35
+
     /** The top of what fills a cell, in inches: a wall or a tall full-cell piece by its top, anything else by where a model stands. */
     fun solidTop(board: Board, p: Pos): Double = column(board, p)?.top ?: board.heightAt(p).toDouble()
 
@@ -119,11 +122,38 @@ object TableMeshes {
                 val mid = (2 * PI * (i + 0.5) / n).let { V3(cos(it), 0.0, sin(it)) }
                 quad(V3(a.x, y0, a.z), V3(b.x, y0, b.z), V3(b.x, y1, b.z), V3(a.x, y1, a.z), mid, side)
             }
-            // the lid as a fan of quads (two triangles each, the second degenerate-free: centre, a, b, centre)
-            for (i in 0 until n step 2) {
-                val a = at(i); val b = at(i + 1); val c = at(i + 2)
-                quad(V3(cx, y1, cz), V3(a.x, y1, a.z), V3(b.x, y1, b.z), V3(c.x, y1, c.z), V3(0.0, 1.0, 0.0), top)
+            // a domed lid, so nothing on it reads as a floor (one triangle a side, the quad's second one is empty)
+            val rise = r * 0.4; val tip = V3(cx, y1 + rise, cz)
+            for (i in 0 until n) {
+                val a = at(i); val b = at(i + 1); val va = V3(a.x, y1, a.z); val vb = V3(b.x, y1, b.z)
+                quad(va, vb, tip, tip, up((vb - va) cross (tip - va)), top)
             }
+        }
+
+        /** The unit normal along `n` that points up. */
+        private fun up(n: V3): V3 = n.unit().let { if (it.y < 0) V3(-it.x, -it.y, -it.z) else it }
+
+        /**
+         * SCENARIOS-3: an upright slab with an uneven top, without its bottom: from `s0` to `s1` along its run (z when `ns`, else x), `t` thick round `mid`
+         * across it. `tops` are the heights of its top edge at equal steps along the run; neighbours that differ give a top with no flat place on it.
+         */
+        fun slab(ns: Boolean, s0: Double, s1: Double, mid: Double, t: Double, y0: Double, tops: List<Double>, rgb: Int) {
+            val top = linear(rgb); val side = linear(rgb, 0.8)
+            fun at(s: Double, y: Double, across: Double) = if (ns) V3(across, y, s) else V3(s, y, across)
+            val lo = mid - t / 2; val hi = mid + t / 2
+            val out = if (ns) V3(1.0, 0.0, 0.0) else V3(0.0, 0.0, 1.0); val along = if (ns) V3(0.0, 0.0, 1.0) else V3(1.0, 0.0, 0.0)
+            fun back(v: V3) = V3(-v.x, -v.y, -v.z)
+            val n = tops.size - 1
+            for (i in 0 until n) {
+                val a = s0 + (s1 - s0) * i / n; val b = s0 + (s1 - s0) * (i + 1) / n
+                val ha = tops[i]; val hb = tops[i + 1]
+                val p = at(a, ha, lo); val q = at(b, hb, lo); val r = at(b, hb, hi)
+                quad(p, q, r, at(a, ha, hi), up((q - p) cross (r - p)), top)
+                quad(at(a, y0, lo), at(b, y0, lo), at(b, hb, lo), at(a, ha, lo), back(out), side)
+                quad(at(a, y0, hi), at(b, y0, hi), at(b, hb, hi), at(a, ha, hi), out, side)
+            }
+            quad(at(s0, y0, lo), at(s0, y0, hi), at(s0, tops.first(), hi), at(s0, tops.first(), lo), back(along), side)
+            quad(at(s1, y0, lo), at(s1, y0, hi), at(s1, tops.last(), hi), at(s1, tops.last(), lo), along, side)
         }
 
         fun build(glows: List<Pos>) = TableMesh(pos.toFloatArray(), nrm.toFloatArray(), col.toFloatArray(), idx.toIntArray(), glows)
@@ -211,18 +241,37 @@ object TableMeshes {
         val x0 = p.x.toDouble(); val z0 = p.y.toDouble()
         val cx = x0 + 0.5; val cz = z0 + 0.5
         val ns = board.runsNorthSouth(p)
-        // a linear piece runs the length of its cell and is `t` thick across it
-        fun run(t: Double, h: Double, rgb: Int) =
-            if (ns) b.box(cx - t / 2, cx + t / 2, g, g + h, z0, z0 + 1, rgb) else b.box(x0, x0 + 1, g, g + h, cz - t / 2, cz + t / 2, rgb)
         val j = hash(p, 2)
+        // the same line going on into the next cell
+        fun mate(dx: Int, dy: Int) = Pos(p.x + dx, p.y + dy).let { q ->
+            board.inBounds(q) && board.obstacleAt(q) > 0 && board.featureAt(q) == board.featureAt(p) && board.lookAt(q) == board.lookAt(p) }
+        val n = mate(0, -1); val s = mate(0, 1); val w = mate(-1, 0); val e = mate(1, 0)
+        /**
+         * SCENARIOS-3: a line piece nobody stands on, as a slab `t` thick (thinner than its cell) with a broken top: it dips by about `dip` of its height and
+         * falls away at a loose end. Where the line turns, an arm goes from the middle of the cell to each side it goes on to.
+         */
+        fun run(t: Double, dip: Double, rgb: Int) {
+            val low = g + oh * (1 - dip); val end = g + oh * (1 - 2 * dip); val mid = g + oh * (1 - dip * (1.1 + 0.3 * j)); val rest = g + oh * (1 - dip * 0.3 * j)
+            fun arm(north: Boolean, from: Double, to: Double, loose0: Boolean, loose1: Boolean) =
+                b.slab(north, from, to, if (north) cx else cz, t, g, listOf(if (loose0) end else low, g + oh, mid, rest, if (loose1) end else low), rgb)
+            if ((n || s) && (w || e)) {
+                if (n) arm(true, z0, cz + t / 2, false, false)
+                if (s) arm(true, cz - t / 2, z0 + 1, false, false)
+                if (w) arm(false, x0, cx + t / 2, false, false)
+                if (e) arm(false, cx - t / 2, x0 + 1, false, false)
+            } else if (ns) arm(true, z0, z0 + 1, !n, !s) else arm(false, x0, x0 + 1, !w, !e)
+        }
+        // a box whose top slopes down to `k` of its height
+        fun tilted(ax: Double, bx: Double, az: Double, bz: Double, y0: Double, y1: Double, k: Double, rgb: Int) =
+            b.slab(false, ax, bx, (az + bz) / 2, bz - az, y0, listOf(y1, y0 + (y1 - y0) * k), rgb)
         when (board.lookAt(p)) {
             Look.BARREL -> {
-                b.drum(cx - 0.12, cz - 0.1, 0.32, g, g + oh, 0x6B3A22)
+                b.drum(cx - 0.12, cz - 0.1, 0.32, g, g + oh - 0.128, 0x6B3A22)      // its lid domes up to the full height
                 if (j > 0.5) b.drum(cx + 0.24, cz + 0.24, 0.22, g, g + oh * 0.7, 0x4F5A4A)
             }
             Look.CRATES -> {
-                b.box(cx - 0.44, cx + 0.12, g, g + oh * 0.55, cz - 0.4, cz + 0.16, 0x7A5A34)
-                b.box(cx - 0.1, cx + 0.44, g, g + oh, cz - 0.08, cz + 0.44, 0x8A6A3E)
+                tilted(cx - 0.44, cx + 0.12, cz - 0.4, cz + 0.16, g, g + oh * 0.55, 0.8, 0x7A5A34)      // lids askew: crossed, not stood on
+                tilted(cx - 0.1, cx + 0.44, cz - 0.08, cz + 0.44, g, g + oh, 0.88, 0x8A6A3E)
             }
             Look.CRATE_STACK -> {
                 b.box(cx - 0.42, cx + 0.42, g, g + oh * 0.5, cz - 0.42, cz + 0.42, 0x7A5A34)
@@ -237,10 +286,30 @@ object TableMeshes {
                 b.box(cx - 0.45, cx + 0.1, g, g + oh * 0.5, cz - 0.2, cz + 0.4, 0x4A4038)
                 b.box(cx - 0.1, cx + 0.45, g, g + oh, cz - 0.42, cz + 0.05, 0x5E5246)
             }
-            Look.HEDGE -> run(0.6, oh, 0x2F4424)
-            Look.SANDBAGS -> { run(0.7, oh * 0.55, 0x8C7B58); run(0.55, oh, 0x9A8862) }
-            Look.STONE_WALL -> run(0.45, oh, 0x7A7268)
-            Look.PILLAR -> b.box(cx - 0.28, cx + 0.28, g, g + oh, cz - 0.28, cz + 0.28, 0x8A8276)
+            Look.HEDGE -> run(THIN, 0.18, 0x2F4424)
+            Look.SANDBAGS -> run(THIN, 0.15, 0x9A8862)
+            Look.STONE_WALL -> run(THIN, 0.14, 0x7A7268)
+            Look.PILLAR -> tilted(cx - 0.28, cx + 0.28, cz - 0.28, cz + 0.28, g, g + oh, 0.85, 0x8A8276)      // snapped off at a slant
+            Look.PLANKS -> {
+                // four upright boards of uneven length, sawn at a slant, on a cross rail
+                val start = if (ns) z0 else x0; val mid = if (ns) cx else cz
+                for (i in 0 until 4) {
+                    val h = if (i == (j * 4).toInt().coerceAtMost(3)) oh else oh * (0.78 + 0.18 * hash(p, 10 + i))
+                    b.slab(ns, start + i * 0.25 + 0.02, start + i * 0.25 + 0.23, mid, 0.1, g, listOf(g + h, g + h * 0.92), if (i % 2 == 0) 0x7A5A34 else 0x8A6A3E)
+                }
+                b.slab(ns, start, start + 1, mid + 0.1, 0.08, g + oh * 0.38, listOf(g + oh * 0.45, g + oh * 0.65), 0x5E4428)
+            }
+            Look.FENCE -> {
+                // two posts and two rails; a rail of some cells has dropped at one end
+                val start = if (ns) z0 else x0; val mid = if (ns) cx else cz
+                for (k in listOf(0.1, 0.6)) b.slab(ns, start + k, start + k + 0.14, mid, 0.14, g, listOf(g + oh, g + oh * 0.86), 0x6A4C2C)
+                fun rail(y: Double, drop: Double) {
+                    // sloping all along, and deeper than it drops, so its underside stays below its top
+                    b.slab(ns, start, start + 1, mid + 0.09, 0.06, g + oh * (y - drop - 0.1), listOf(g + oh * y, g + oh * (y - drop)), 0x80603A)
+                }
+                rail(0.82, if (j > 0.6) 0.35 else 0.15); rail(0.42, 0.15)
+            }
+            Look.LEDGE -> if (ns) b.box(cx - 0.48, cx + 0.48, g, g + oh, z0, z0 + 1, 0x857C70) else b.box(x0, x0 + 1, g, g + oh, cz - 0.48, cz + 0.48, 0x857C70)   // flat: stood on
             Look.WRECK -> {
                 b.box(cx - 0.48, cx + 0.48, g, g + oh * 0.55, cz - 0.48, cz + 0.48, 0x4A3A30)
                 b.box(cx - 0.44, cx + 0.44, g + oh * 0.55, g + oh, cz - 0.44, cz + 0.44, 0x3A2E26) // flat top over the whole cell (MOVE-7)
