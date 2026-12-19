@@ -12,7 +12,8 @@ import androidx.compose.ui.unit.dp
 /**
  * APP-48 (docs/plans/2026-12-13-app-48-hud-camera-controls.md): where the tactical HUD puts its pieces, so the camera controls, the force
  * counter and the target card never meet. The ☰ / turn row sits at the top left (6 dp in, 28 dp high); the camera bar at the top right corner in both
- * orientations (APP-138), the ☰ row ending before it; the bottom right holds the force counter (APP-80) and, when an attack is armed, the target card above it
+ * orientations (APP-138), the ☰ row ending before it; the force counter (APP-80) is at the top centre in portrait (APP-150) and at the bottom right in
+ * landscape; the bottom right also holds, when an attack is armed, the target card above it
  * ([CARD_BOTTOM] up from the bottom).
  */
 internal object HudLayout {
@@ -28,15 +29,18 @@ internal object HudLayout {
     val CAMERA_HEIGHT: Dp = 33.dp
     /** Under the ☰ row: where the roll strip's top spots start. */
     val TOP_CLEAR: Dp = 46.dp
-    /** APP-133: the widest the top-centre column (odds, charge and tests bars, the cover note) gets. */
+    /** APP-133: the widest the top-centre column (odds, charge and tests bars, the cover note) gets in portrait. */
     val CALC_MAX: Dp = 340.dp
+    /** APP-150: the widest the column gets in landscape, and the room its bars need to lay out as one row there. */
+    val CALC_MAX_WIDE: Dp = 600.dp
+    val CALC_ONE_ROW_MIN: Dp = 420.dp
     /** APP-133: the narrowest the column may get beside the ☰ row and the camera bar before it moves under them. */
     val CALC_MIN: Dp = 200.dp
     /** APP-133: the column's gap from the pieces beside and above it. */
     val CALC_GAP: Dp = 6.dp
 
-    /** APP-133: the top-centre column's room: the same [start] and [end] inset, so its centre is the screen's centre, and its [top]. */
-    data class CalcPlacement(val start: Dp, val end: Dp, val top: Dp)
+    /** APP-133: the top-centre column's room: the same [start] and [end] inset, so its centre is the screen's centre, its [top], and how its bars are [shape]d (APP-150). */
+    data class CalcPlacement(val start: Dp, val end: Dp, val top: Dp, val shape: CalcShape = CalcShape())
 
     /**
      * APP-133: the column is centred on the screen with the same inset on both sides, the larger of the ☰ row's right edge and the camera
@@ -44,27 +48,53 @@ internal object HudLayout {
      * bar instead, with a small margin on both sides. The measured edges are null before the first layout.
      * APP-149: a measured edge that is negative or not finite (a frame measured mid-rotation) counts as unmeasured, and no inset is ever
      * negative: Compose throws "Padding must be non-negative".
+     * APP-150: in landscape ([wide]) the bars take the whole room between the insets, up to [CALC_MAX_WIDE], as one row from
+     * [CALC_ONE_ROW_MIN] up. [counterBottom] is the force counter's bottom when it sits under the ☰ row (portrait): the column starts under it.
      */
-    fun calcPlacement(screenW: Dp, topRight: Dp?, topBottom: Dp?, cameraBottom: Dp?): CalcPlacement {
+    fun calcPlacement(screenW: Dp, topRight: Dp?, topBottom: Dp?, cameraBottom: Dp?, wide: Boolean = false, counterBottom: Dp? = null): CalcPlacement {
         val side = maxOf(measured(topRight) ?: 0.dp, CAMERA_WIDTH) + CALC_GAP
         val at = if (screenW - side * 2 >= CALC_MIN) CalcPlacement(side, side, 4.dp) else {
             val below = maxOf(measured(topBottom) ?: ROW_BELOW, measured(cameraBottom) ?: (CAMERA_TOP + CAMERA_HEIGHT))
             CalcPlacement(CALC_GAP, CALC_GAP, below + 4.dp)
         }
-        return CalcPlacement(at.start.coerceAtLeast(0.dp), at.end.coerceAtLeast(0.dp), at.top.coerceAtLeast(0.dp))
+        val room = (screenW - at.start - at.end).coerceIn(0.dp, CALC_MAX_WIDE)
+        val top = maxOf(at.top, measured(counterBottom)?.let { it + 4.dp } ?: 0.dp)
+        return CalcPlacement(at.start.coerceAtLeast(0.dp), at.end.coerceAtLeast(0.dp), top.coerceAtLeast(0.dp),
+            if (wide) CalcShape(room, fill = true, oneRow = room >= CALC_ONE_ROW_MIN) else CalcShape())
     }
+
+    /** APP-150: the force counter's [top] in portrait; [inRow]: beside the ☰ row and the camera bar, else under them. */
+    data class CounterTop(val top: Dp, val inRow: Boolean)
+    /** The counter's height as drawn (a 26 dp badge and its padding), until it has been measured. */
+    val COUNTER_HEIGHT: Dp = 34.dp
+
+    /**
+     * APP-150 (docs/plans/2026-12-19-app-150-portrait-counter-and-landscape-odds-bar.md): where the force counter goes in portrait, always
+     * centred on the screen: level with the ☰ row when it fits between that row and the camera bar, else under both. Null in landscape (it
+     * stays at the bottom right). A measured edge or size that is missing, negative or not finite counts as unmeasured (APP-149).
+     */
+    fun counterTop(screenW: Dp, wide: Boolean, topRight: Dp?, topBottom: Dp?, counterW: Dp?, counterH: Dp?): CounterTop? {
+        if (wide) return null
+        val half = (measured(counterW) ?: COUNTER_WIDTH) / 2
+        val left = (measured(topRight) ?: menuRowMaxWidth(screenW)) + CALC_GAP
+        val right = screenW - CAMERA_WIDTH - CALC_GAP
+        if (screenW / 2 - half >= left && screenW / 2 + half <= right)
+            return CounterTop((CAMERA_TOP + (CAMERA_HEIGHT - (measured(counterH) ?: COUNTER_HEIGHT)) / 2).coerceAtLeast(4.dp), true)
+        return CounterTop(maxOf(measured(topBottom) ?: ROW_BELOW, CAMERA_TOP + CAMERA_HEIGHT) + 4.dp, false)
+    }
+
+    /** APP-150: the full-size counter (about 120 dp) does not fit beside the camera bar, centred, on a phone this narrow: it is drawn smaller. */
+    fun counterCompact(screenW: Dp, wide: Boolean): Boolean = !wide && (screenW / 2 - CAMERA_WIDTH - CALC_GAP) * 2 < 130.dp
 
     /** APP-149: a measured edge, or null when it is missing, negative or not finite. */
     private fun measured(v: Dp?): Dp? = v?.takeIf { it.value.isFinite() && it.value >= 0f }
 
     /** In portrait the calculation bars start this far from the left edge (the room the old roster rail kept, APP-48). */
     val RAIL_WIDTH: Dp = 56.dp
-    /** APP-80: the force counter's widest size at the bottom right (two 26 dp badges, two counts and "vs"); the action bar ends left of it in landscape. */
+    /** APP-80: the force counter's widest size (two 26 dp badges, two counts and "vs"); the action bar ends left of it in landscape. */
     val COUNTER_WIDTH: Dp = 150.dp
     /** APP-83: the room the force counter takes at the bottom right in landscape (6 dp margin, its height, a little air). */
     val COUNTER_BOTTOM_ROOM: Dp = 44.dp
-    /** APP-80: the room a move or aim waiting for ✔ (its row at the bottom) takes in portrait. */
-    val CONFIRM_CLEAR: Dp = 64.dp
     /** APP-53: the share of the screen height the model sheet's bottom sheet may take in portrait. */
     const val SHEET_PORTRAIT = 0.55f
     /** APP-83: the model sheet's share of the screen width in landscape, its narrowest size, and the gap it keeps from the edges and the HUD pieces. */
@@ -98,15 +128,12 @@ internal object HudLayout {
     const val FOCUS_PAD = 24.0
 
     /**
-     * APP-80: the force counter's distance from the bottom edge: above the prompt sheet ([prompt], its height) when it shows; above the action
-     * bar ([bar], its room) when the bar would reach it (APP-128: always in portrait, in landscape when [BarLayout.counterAbove]); in portrait
-     * above a move or aim waiting for ✔; 6 dp otherwise.
+     * APP-80: the force counter's distance from the bottom edge in landscape (in portrait it is at the top, [counterTop]): above the prompt sheet ([prompt], its height) when it shows; above the action
+     * bar ([bar], its room) when the bar would reach it (APP-128: [BarLayout.counterAbove]); 6 dp otherwise.
      */
-    fun counterBottom(wide: Boolean, prompt: Dp?, bar: Dp?, confirm: Boolean): Dp = when {
+    fun counterBottom(prompt: Dp?, bar: Dp?): Dp = when {
         prompt != null -> prompt + 12.dp
         bar != null -> bar + 6.dp
-        wide -> 6.dp
-        confirm -> CONFIRM_CLEAR
         else -> 6.dp
     }
 
@@ -123,7 +150,7 @@ internal object HudLayout {
      * of one width. The width is the room shared out by the buttons, at most [BAR_BTN_MAX]; it only shrinks as [n] grows. Landscape ([wide]):
      * one row in the room the force counter leaves on both sides, so the bar never meets it; when that room would make the buttons narrower than
      * [BAR_BTN_MIN], the buttons stay at the narrowest size on the whole width and the counter goes above the bar. Portrait: one row while [n]
-     * buttons fit at the narrowest size, else two rows of `ceil(n / 2)` at the narrowest size; the counter is always above the bar.
+     * buttons fit at the narrowest size, else two rows of `ceil(n / 2)` at the narrowest size; the counter is at the top of the screen (APP-150), so nothing sits above the bar.
      */
     fun barLayout(screenW: Dp, n: Int, wide: Boolean): BarLayout {
         val count = n.coerceAtLeast(1)
@@ -135,9 +162,9 @@ internal object HudLayout {
             else BarLayout(minOf(BAR_BTN_MIN, fit(full, count)), 1, count, counterAbove = true)
         }
         val one = fit(full, count)
-        if (one >= BAR_BTN_MIN) return BarLayout(one.coerceAtMost(BAR_BTN_MAX), 1, count, counterAbove = true)
+        if (one >= BAR_BTN_MIN) return BarLayout(one.coerceAtMost(BAR_BTN_MAX), 1, count, counterAbove = false)
         val perRow = (count + 1) / 2
-        return BarLayout(minOf(BAR_BTN_MIN, fit(full, perRow)), 2, perRow, counterAbove = true)
+        return BarLayout(minOf(BAR_BTN_MIN, fit(full, perRow)), 2, perRow, counterAbove = false)
     }
 
     /**
@@ -194,8 +221,15 @@ internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (
     }
 }
 
+/**
+ * APP-150: how the top-centre bars are drawn: at most [max] wide, [fill]ing that width (landscape) or only as wide as their text (portrait),
+ * as one row ([oneRow]) or two lines.
+ */
+internal data class CalcShape(val max: Dp = HudLayout.CALC_MAX, val fill: Boolean = false, val oneRow: Boolean = false)
+internal val LocalCalcShape = androidx.compose.runtime.compositionLocalOf { CalcShape() }
+
 /** APP-83: the model sheet's place in landscape: its width, its distance from the top and from the bottom, and its tallest size. */
-/** APP-128: the action bar's shape: every button [buttonW] wide, in [rows] rows of at most [perRow]; [counterAbove]: the force counter sits above it. */
+/** APP-128: the action bar's shape: every button [buttonW] wide, in [rows] rows of at most [perRow]; [counterAbove]: the force counter sits above it (landscape only, APP-150). */
 internal data class BarLayout(val buttonW: Dp, val rows: Int, val perRow: Int, val counterAbove: Boolean) {
     /** The bar's size with its frame: as wide as its widest row, as high as its rows. */
     val width: Dp get() = buttonW * perRow + HudLayout.BAR_GAP * (perRow - 1) + HudLayout.BAR_PAD * 2

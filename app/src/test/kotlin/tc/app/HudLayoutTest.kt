@@ -149,7 +149,7 @@ class HudLayoutTest {
                 assertTrue("$w $n fits the screen: $l", l.width <= w - 11.5.dp)
                 assertEquals("$w $n: every button has a place", true, l.rows * l.perRow >= n)
                 if (wide && !l.counterAbove) assertTrue("$w $n: the centred bar ends before the counter: $l", (w + l.width) / 2 <= w - HudLayout.COUNTER_WIDTH - 6.dp)
-                if (!wide) assertTrue("$w $n: the counter is above the bar in portrait", l.counterAbove)
+                if (!wide) assertTrue("$w $n: nothing above the bar in portrait (APP-150)", !l.counterAbove)
                 last = l.buttonW
             }
         }
@@ -216,10 +216,16 @@ class HudLayoutTest {
         assertTrue("camera row at the upper right: $camera vs $top", width - camera.right < camera.left && camera.bottom < height / 3)
         // APP-138: in the corner beside the Menu row in both orientations, which ends before it
         assertTrue("camera row beside the Menu row, in the corner: $camera vs $top", camera.top < top.bottom && camera.top <= 8f * rule.density.density && top.right <= camera.left)
-        // APP-80: no roster rail; the force counter is at the right in the lower half (above the prompt sheet when it shows), while a model is picked and while deploying
+        // APP-80: no roster rail; the force counter is at the right in the lower half in landscape (above the prompt sheet when it shows); APP-150: in
+        // portrait at the top centre, level with the camera bar. While a model is picked and while deploying
         val count = b["hud-count"]
         assertTrue("the force counter shows: $b", count != null)
-        assertTrue("counter at the bottom right: $count in $width x $height", width - count!!.right < count.left && count.bottom > height / 2)
+        if (width > height) assertTrue("counter at the bottom right: $count in $width x $height", width - count!!.right < count.left && count.bottom > height / 2)
+        else {
+            assertEquals("counter centred: $count in $width", width / 2, count!!.center.x, rule.density.density)
+            // the folded "!" chip aside, it fits beside the ☰ row
+            assertEquals("counter level with the camera bar: $count vs $camera", camera.center.y, count.center.y, 2f * rule.density.density)
+        }
         assertEquals("no roster rail", 0, rule.onAllNodesWithTag("hud-rail", useUnmergedTree = true).fetchSemanticsNodes().size)
         // APP-82: no separate Activate button; APP-129: nothing is previewed yet, so no bar either (▶ Activate shows in it once a model is)
         assertTrue("no Activate button: $b", "hud-activate" !in b && "hud-actionbar" !in b)
@@ -246,15 +252,42 @@ class HudLayoutTest {
         assertTrue(listOf(tc.engine.play.Prompt.GoFirst(0, 1, 2, 3), tc.engine.play.Prompt.SoundRetreat(0), tc.engine.play.Prompt.RapidRedeploy(0), tc.engine.play.Prompt.Deploy(emptyList(), emptyMap())).all { it.inSheet() })
     }
 
-    /** APP-80: the counter sits in the corner, above the prompt sheet, and in portrait above whatever spans the bottom. */
+    /** APP-80: in landscape the counter sits in the corner, above the prompt sheet and above a bar that would reach it (APP-128). */
     @Test fun forceCounterClearsWhatSpansTheBottom() {
-        assertEquals(6f, HudLayout.counterBottom(wide = true, prompt = null, bar = null, confirm = true).value, 0.01f)
-        // APP-128: in landscape too the counter goes above a bar that would reach it
-        assertEquals(76f, HudLayout.counterBottom(wide = true, prompt = null, bar = 70.dp, confirm = false).value, 0.01f)
-        assertEquals(163f, HudLayout.counterBottom(wide = true, prompt = 151.dp, bar = null, confirm = false).value, 0.01f)
-        assertEquals(128f, HudLayout.counterBottom(wide = false, prompt = null, bar = 122.dp, confirm = false).value, 0.01f)
-        assertEquals(HudLayout.CONFIRM_CLEAR, HudLayout.counterBottom(wide = false, prompt = null, bar = null, confirm = true))
-        assertEquals(6f, HudLayout.counterBottom(wide = false, prompt = null, bar = null, confirm = false).value, 0.01f)
+        assertEquals(6f, HudLayout.counterBottom(prompt = null, bar = null).value, 0.01f)
+        assertEquals(76f, HudLayout.counterBottom(prompt = null, bar = 70.dp).value, 0.01f)
+        assertEquals(163f, HudLayout.counterBottom(prompt = 151.dp, bar = null).value, 0.01f)
+    }
+
+    /**
+     * APP-150 (docs/plans/2026-12-19-app-150-portrait-counter-and-landscape-odds-bar.md): in portrait the counter is centred at the top, level
+     * with the ☰ row when it fits between that row and the camera bar, else under both, with the bars' column under it; in landscape it has no top place.
+     */
+    @Test fun counterGoesInTheTopRowOrUnderIt() {
+        val w = 360.dp; val cw = 90.dp; val ch = 28.dp
+        val inRow = HudLayout.counterTop(w, false, topRight = 100.dp, topBottom = 34.dp, counterW = cw, counterH = ch)!!
+        assertTrue("in the row: $inRow", inRow.inRow)
+        assertEquals("level with the camera bar", (HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT / 2).value, (inRow.top + ch / 2).value, 0.01f)
+        assertTrue("clear of both", w / 2 - cw / 2 >= 100.dp && w / 2 + cw / 2 <= w - HudLayout.CAMERA_WIDTH)
+        val under = HudLayout.counterTop(w, false, topRight = 200.dp, topBottom = 34.dp, counterW = cw, counterH = ch)!!
+        assertTrue("under the row: $under", !under.inRow && under.top >= HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT)
+        val calc = HudLayout.calcPlacement(w, 200.dp, 34.dp, 39.dp, wide = false, counterBottom = under.top + ch)
+        assertTrue("the bars start under the counter: $calc", calc.top >= under.top + ch)
+        assertEquals("landscape keeps the bottom right", null, HudLayout.counterTop(800.dp, true, 200.dp, 34.dp, cw, ch))
+        assertTrue("smaller on a 360 phone only", HudLayout.counterCompact(360.dp, false) && !HudLayout.counterCompact(411.dp, false) && !HudLayout.counterCompact(640.dp, true))
+        // bad measurements count as unmeasured (APP-149)
+        val nan = androidx.compose.ui.unit.Dp(Float.NaN)
+        assertEquals(HudLayout.counterTop(w, false, null, null, null, null), HudLayout.counterTop(w, false, (-5).dp, (-60).dp, nan, nan))
+    }
+
+    /** APP-150: in landscape the column takes the room between the ☰ row and the camera bar, up to CALC_MAX_WIDE, as one row when there is enough; portrait keeps CALC_MAX. */
+    @Test fun calcColumnIsWiderInLandscape() {
+        val mid = HudLayout.calcPlacement(800.dp, 170.dp, 34.dp, 39.dp, wide = true)
+        assertTrue("wider than portrait's: $mid", mid.shape.max > HudLayout.CALC_MAX && mid.shape.fill && mid.shape.oneRow)
+        assertEquals("the whole room", (800.dp - mid.start - mid.end).value, mid.shape.max.value, 0.01f)
+        assertEquals("capped", HudLayout.CALC_MAX_WIDE, HudLayout.calcPlacement(1200.dp, 170.dp, 34.dp, 39.dp, wide = true).shape.max)
+        assertFalse("two lines at 640 with a wide ☰ row", HudLayout.calcPlacement(640.dp, 200.dp, 34.dp, 39.dp, wide = true).shape.oneRow)
+        assertEquals(CalcShape(), HudLayout.calcPlacement(360.dp, 100.dp, 34.dp, 39.dp).shape)
     }
 
     /** APP-129: while you pick a model, the bar is empty until one is previewed, then shows ⓘ (labelled with its name) and ▶ Activate, in that order. */
@@ -270,14 +303,14 @@ class HudLayoutTest {
 
     /**
      * APP-129: the pick bar's two buttons are laid out like the action bar: centred, at the widest size, and in landscape the centred bar
-     * ends before the force counter (in portrait the counter sits above it); a tap on ▶ activates, on ⓘ opens the sheet.
+     * ends before the force counter (in portrait the counter is at the top); a tap on ▶ activates, on ⓘ opens the sheet.
      */
     @Test @Config(qualifiers = "w640dp-h360dp-land") fun pickBarIsCentredAndClearsTheCounter() {
         for ((w, wide) in listOf(640.dp to true, 800.dp to true, 360.dp to false)) {
             val l = HudLayout.barLayout(w, pickBarButtons(tc.engine.play.ModelView(1, 'y', "Yeoman", true, tc.engine.sim.Pos(0, 0), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0), true).size, wide)
             assertEquals("$w: two buttons at the widest size", HudLayout.BAR_BTN_MAX, l.buttonW)
             if (wide) assertTrue("$w: the centred bar ends before the counter: $l", !l.counterAbove && (w + l.width) / 2 <= w - HudLayout.COUNTER_WIDTH - 6.dp)
-            else assertTrue("$w: the counter is above the bar in portrait", l.counterAbove)
+            else assertTrue("$w: nothing above the bar in portrait (APP-150)", !l.counterAbove)
         }
         val pressed = mutableListOf<String>()
         val m = tc.engine.play.ModelView(1, 'y', "Yeoman", true, tc.engine.sim.Pos(0, 0), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0)
@@ -410,5 +443,26 @@ class HudLayoutTest {
         val density = rule.density.density
         assertTrue("at most CALC_MAX wide: ${bar.width / density} dp", bar.width / density <= HudLayout.CALC_MAX.value + 0.5f)
         assertTrue("two lines tall (about 44 dp): ${bar.height / density} dp", bar.height / density >= 40f)
+    }
+
+    /** APP-150: with the landscape room the odds bar fills it as one row, no taller than the two-line bar; a long weapon name included. */
+    @Test @Config(qualifiers = "w900dp-h400dp-land") fun oddsBarIsOneWideRowInLandscape() {
+        val st = tc.engine.play.OddsView(0.81, 0.79, 0.43, 0.17)
+        val o = tc.engine.play.Option(tc.engine.sim.Action.End, "Bow", null, null, "Bow of Lethe (Fell Arrows: +2 INJURY DICE)", 16, stats = st)
+        rule.setContent { TcTheme { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.size(900.dp, 400.dp)) {
+            for ((tag, shape) in listOf("two" to CalcShape(), "one" to CalcShape(HudLayout.CALC_MAX_WIDE, fill = true, oneRow = true)))
+                androidx.compose.runtime.CompositionLocalProvider(LocalCalcShape provides shape) {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.testTag(tag)) { OddsBar(o, tc.engine.play.ViewState.EMPTY) }
+                }
+        } } }
+        rule.waitForIdle()
+        val density = rule.density.density
+        val (two, one) = listOf("two", "one").map { rule.onAllNodesWithTag(it, useUnmergedTree = true).fetchSemanticsNodes().single().boundsInRoot }
+        assertEquals("fills its room", HudLayout.CALC_MAX_WIDE.value, one.width / density, 1f)
+        assertTrue("no taller than two lines: $one vs $two", one.height <= two.height + 0.5f)
+        // the weapon is left of the chances
+        val weapon = rule.onNodeWithText("Bow of Lethe (Fell Arrows: +2 INJURY DICE)", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val hit = rule.onAllNodesWithText(tc.engine.i18n.Tr.t("ui.odds.hit"), useUnmergedTree = true).fetchSemanticsNodes().last().boundsInRoot
+        assertTrue("one row: $weapon then $hit", weapon.right <= hit.left && one.overlaps(hit))
     }
 }
