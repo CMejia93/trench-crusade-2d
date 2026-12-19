@@ -21,6 +21,7 @@ If 01 or 05 is missing, say so to the user before going on. Read docs from this 
 - **Fewer status posts:** message only for a need or a result, never step-by-step progress; the final report is the outcome, PR link or commit ids, and build number.
 - **Right model per task:** a backlog plan runs on the model its plan recommends; other tasks use the cheapest that fits (Sonnet for docs, rule edits and small fixes; Opus for engine, rules and large work).
 - **Quiet tests:** run tests with `python tools/runtests.py`; skip repeat checks after docs-only or empty rebases.
+- **Targeted reads:** search first, then read only the function around each hit, not whole long files; the six rules are in `docs/05-code-conventions.md`, Essentials ("Targeted reads").
 
 ## What this is
 

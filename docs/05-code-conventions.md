@@ -37,6 +37,14 @@ Threads are started with a starter block from `docs/04-starter-prompts.md` as th
 - **Short reports and few posts (Christian, 2026-12-19).** The final report is the outcome, the PR link (or commit ids) and the build number, nothing else: the write-up goes in the repo docs. Post in the thread only for something Christian must answer or for a result; no step-by-step progress posts.
 - **Right model per task (Christian, 2026-12-19).** A backlog plan runs on the model its plan recommends (01, "Every backlog item has a model tag"). Any other task uses the cheapest model that fits: Sonnet for docs, rule edits and small fixes; Opus for engine, rules and large work. Whoever starts the thread sets the model.
 - **Skip repeat checks (Christian, 2026-12-19).** Do not re-run a suite after a docs-only change or a rebase that brought in nothing under `engine/` or `app/`; a rebase that did is the only one that re-runs the tests it touches.
+- **Targeted reads (Christian, 2026-12-19).** Search first, then read only what the hits point to (the docs `CLAUDE.md` says to read in full are still read in full):
+  1. Search for each name in the plan or finding, at most 20 hits per name, in the files it mentions first and then the rest of the repo: `GREP_MAX=20 tools/grep.sh NAME -- <files>`.
+  2. Read a file under 300 lines whole.
+  3. In a longer file read the function around each hit (`tools/codemap.py` gives its lines) plus 5 lines either side, or 40 lines either side of the hit if the function is over 150 lines or there is none; also the first 40 lines, and the lines the plan points at (`~224`). Batch these reads in as few calls as possible.
+  4. When a name has more than 8 hits in one file, use the search lines only.
+  5. Before editing, look up every name, caller or neighbouring text still unknown: the plan's names alone often missed places to edit.
+  6. Read test results only through `tools/runtests.py` (or `testsum.py`), never the raw log.
+  Why: replayed on 16 merged tasks, this loaded about 47% fewer tokens (estimated) than reading the named files whole and showed as many of the edited places (232 against 230 of 282). It measured what was loaded, not the code a model then writes; if a thread breaks something because it missed context, write a finding.
 - **Build cache inputs.** The Gradle build cache is on: a test that reads a file outside `engine/src` (repo-root paths, `rules/`, `web/`, `tools/`) must declare it as a task input in `engine/build.gradle.kts` (`tasks.test { inputs.dir(...) }`), or CI can reuse a cached pass after that file changed; CI logs show `:engine:test FROM-CACHE` when results are reused.
 - **Audits:** follow "Audit process" in the reference (6 steps, including "where each purchase is printed").
 
