@@ -243,6 +243,8 @@ data class HistoryEntry(
     val reaction: Boolean = false,
     /** APP-92/APP-142: the ids of the rolls ([RollEvent.id]) made for this entry since the entry before it (an Activation's opening rolls go with its first entry). */
     val rollIds: List<Int> = emptyList(),
+    /** APP-157: the markers models gained or lost since the entry before it (same rule as [rollIds]). */
+    val markers: List<MarkerDelta> = emptyList(),
     /** APP-92: what kind of entry it is, for the structured log ([GameLog]). */
     val kind: LogKind = LogKind.OTHER,
     /** APP-92: the model it was done to (a Strike's or Special's target), or null. */
@@ -689,6 +691,20 @@ class InteractiveSession(
     private var historyRollMark = 0
     /** APP-92: the ids of the rolls made since the last history entry; they go with the next one. */
     private fun historyRolls(): List<Int> = synchronized(rollLog) { rollLog.filter { it.id > historyRollMark }.map { it.id } }.also { ids -> ids.lastOrNull()?.let { historyRollMark = it } }
+    /** APP-157: each model's Blood, Infection, Sin and Blessing Marker counts when the last history entry was recorded. */
+    private val markerMark = HashMap<Int, IntArray>()
+    /** APP-157: the marker changes of models on the table since the last history entry; they go with the next one. */
+    private fun historyMarkers(): List<MarkerDelta> {
+        val out = ArrayList<MarkerDelta>()
+        for (m in state.models) {
+            if (!m.alive || !m.onTable) continue
+            val now = intArrayOf(m.blood, m.infection, m.sin, m.blessing)
+            val old = markerMark[m.id] ?: IntArray(4)
+            for (k in 0 until 4) if (now[k] != old[k]) out.add(MarkerDelta(m.id, MarkerKind.entries[k], now[k] - old[k]))
+            markerMark[m.id] = now
+        }
+        return out
+    }
     /** APP-92: [e] with the structured fields of the motion it records. */
     private fun logged(e: HistoryEntry, m: tc.engine.sim.Motion): HistoryEntry = when (m) {
         is tc.engine.sim.Motion.Activate -> e
@@ -1184,7 +1200,7 @@ class InteractiveSession(
         val text = if (!reaction) plain else Tr.t("prompt.reaction", "v" to (g.motionCause?.text ?: Tr.t("prompt.a_rule")), "plain" to plain)
         if (m is tc.engine.sim.Motion.Activate) activationNo++
         else historyLog.add(HistoryEntry(g.turn, m.actor, deed.ifEmpty { text }, activationNo, reaction = g.active?.id != m.actor && g.pairWaiting?.id != m.actor,
-            rollIds = historyRolls()).let { logged(it, m) })
+            rollIds = historyRolls(), markers = historyMarkers()).let { logged(it, m) })
         // APP-73: a move or ACTION takes its own Success Roll and plays once it has landed; before anything else such a roll lands on its own
         val test = taken.lastOrNull { it.success }
         val tested = test != null && test.actorId == m.actor && (m is tc.engine.sim.Motion.Travel || m is tc.engine.sim.Motion.Special)
@@ -1239,7 +1255,7 @@ class InteractiveSession(
         // CHOSEN: the engine knows a side's player ended it; this session knows which side is the human's and which the AI's
         val text = e.message(Names.model(m.def), byHuman = mine)
         log.add(Tr.t("prompt.activation_ends", "text" to text))
-        historyLog.add(HistoryEntry(e.turn, m.id, Tr.t("prompt.activation_ends", "text" to text), activationNo, rollIds = historyRolls(), kind = LogKind.END))
+        historyLog.add(HistoryEntry(e.turn, m.id, Tr.t("prompt.activation_ends", "text" to text), activationNo, rollIds = historyRolls(), markers = historyMarkers(), kind = LogKind.END))
         if (replaying) return
         awaitLooseDice()   // APP-73: a Dash that fails says so once its dice have landed
         val l = endListener ?: return

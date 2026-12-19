@@ -12,6 +12,15 @@ import tc.engine.sim.RollText
 /** APP-92: what a [HistoryEntry] records, so the structured log can word it. */
 enum class LogKind { OTHER, TRAVEL, SHOOT, FIGHT, SPECIAL, END }
 
+/** APP-157: the four kinds of marker a model carries. */
+enum class MarkerKind { BLOOD, INFECTION, SIN, BLESSING }
+
+/** APP-157: [model] gained ([change] > 0) or lost ([change] < 0) markers of [kind] between one history entry and the one before it. */
+data class MarkerDelta(val model: Int, val kind: MarkerKind, val change: Int)
+
+/** APP-157: a [MarkerDelta] as the log words it, e.g. "+2 Blood Markers on Grail Thrall"; [kind] colours its pill. */
+data class LogMarker(val kind: MarkerKind, val text: String)
+
 /**
  * APP-92 (docs/plans/2026-12-17-app-92-structured-log.md): one thing done, as the structured log shows it: [text] (actor, what, target, weapon,
  * in the player's language), the [modifiers] named by the rolls behind it (cover, long range, +DICE or -DICE and why), the [result] word and the
@@ -20,6 +29,8 @@ enum class LogKind { OTHER, TRAVEL, SHOOT, FIGHT, SPECIAL, END }
 data class LogAction(
     val actor: Int, val kind: LogKind, val text: String, val target: Int?, val modifiers: List<String>, val result: String,
     val rollIds: List<Int>, val reaction: Boolean,
+    /** APP-157: the markers placed or removed since the entry before it, one line each. */
+    val markers: List<LogMarker> = emptyList(),
 )
 
 /** APP-92: one Activation: its number over the game (0: before the first), the model whose Activation it is, and what was done in it, oldest first. */
@@ -62,7 +73,14 @@ object GameLog {
             LogKind.OTHER -> "$who: ${e.text}"
         }
         val result = if (e.kind == LogKind.SHOOT || e.kind == LogKind.FIGHT) RollText.word(e.result) else ""
-        return LogAction(e.actor, e.kind, text, e.target, modifiers(e.rollIds.mapNotNull { rolls[it] }), result, e.rollIds, e.reaction)
+        return LogAction(e.actor, e.kind, text, e.target, modifiers(e.rollIds.mapNotNull { rolls[it] }), result, e.rollIds, e.reaction, e.markers.map { marker(it, name) })
+    }
+
+    /** APP-157: "+2 Blood Markers on Grail Thrall" or "-1 Blessing Marker on Hell Knight". */
+    fun marker(d: MarkerDelta, name: (Int) -> String): LogMarker {
+        val n = kotlin.math.abs(d.change)
+        val kind = Tr.n("log.marker.${d.kind.name.lowercase()}", n)
+        return LogMarker(d.kind, Tr.t(if (d.change > 0) "log.marker.gain" else "log.marker.lose", "n" to n, "kind" to kind, "model" to name(d.model)))
     }
 
     /**

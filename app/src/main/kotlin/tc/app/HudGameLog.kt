@@ -127,6 +127,10 @@ private fun LogActionRow(a: LogAction, view: ViewState, openRolls: Set<Int>, tit
             if (a.result.isNotEmpty()) Pill(a.result, P.brass)
         }
         a.modifiers.forEach { Text("· $it", color = P.ash, fontSize = 11.sp) }
+        // APP-157: the markers this action placed or removed
+        if (a.markers.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            a.markers.forEach { Pill(it.text, markerColor(it.kind)) }
+        }
         if (a.rollIds.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             a.rollIds.forEach { id ->
                 LogChip("🎲 " + (titleOf(id) ?: "#$id"), id in openRolls) { toggleRoll(id) }
@@ -134,6 +138,13 @@ private fun LogActionRow(a: LogAction, view: ViewState, openRolls: Set<Int>, tit
         }
         a.rollIds.filter { it in openRolls }.forEach { rollCard(it) }
     }
+}
+
+/** APP-157: the pill colour of a marker kind: Blood and Infection crimson, Sin amber, Blessing gold. */
+internal fun markerColor(k: tc.engine.play.MarkerKind) = when (k) {
+    tc.engine.play.MarkerKind.BLOOD, tc.engine.play.MarkerKind.INFECTION -> P.crimson
+    tc.engine.play.MarkerKind.SIN -> P.amber
+    tc.engine.play.MarkerKind.BLESSING -> P.gold
 }
 
 @Composable
