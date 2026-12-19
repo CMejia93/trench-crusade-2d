@@ -136,6 +136,9 @@ Started 2026-12-18T05:07:48-05:00 · Resolved 2026-12-18T05:33:00-05:00 · Elaps
 ### APP-114
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T17:46:00-05:00 | 2026-12-19T18:00:00-05:00 | 14m | 6aba7a4 | done |
+
+Started 2026-12-19T17:46:00-05:00 · Resolved 2026-12-19T18:00:00-05:00 · Elapsed 14m · Active 14m
 
 ### APP-115
 | Session | Start | End | Duration | Commits | Result |
@@ -206,3 +209,15 @@ Started 2026-12-19T12:35:32-05:00 · Resolved 2026-12-19T12:43:00-05:00 · Elaps
 **Left out.** Nothing.
 
 **Phone test.** 07 smoke step 19 reworded (no new phone-only test).
+
+## Outcome (2026-12-19) APP-114
+**Intent.** Quick match opens on a rolled briefing, each warband's lineup is a tap away, the player can keep their warband while the rest is rerolled, and a roll can be taken into the Skirmish setup.
+
+**Applied solution.** `QuickMatchUi.kt`: the match is rolled on opening and again at once when the format changes (the `again` parameter and `quickAgain` are gone); the "You" and "AI" lines of the briefing open a dialog with the warband's `lineupOf` (the AI style was already in the edge line); a "Keep my warband" `Switch` under Format makes ↻ Reroll pass the current `mine` as `keepMine`; `✎ Customise` writes scenario, table (null when the scenario's own), format, edge, style and both warband names into `Holder.setup*`, saves them (`Settings.saveSetup`) and opens Skirmish (`onCustomise`). Landscape: Format, Keep row, Reroll and Customise side by side, Start full width (APP-151); portrait: the bottom bar holds the three, a third each, and the about text is dropped on screens under 700 dp high so the map keeps its 35%. Engine: `QuickMatch.roll(..., keepMine: Roster? = null)` draws the scenario, table and opponent ([QuickMatch.drawOpponent]'s rule) and keeps the list; a list not eligible in the format is ignored. Catalog: `ui.quick.customise`, `ui.quick.keep` (English and Spanish). Commit 6aba7a4. Tests: `QuickMatchTest` (keepMine), `QuickMatchFitTest` (the switch and Customise placement in landscape, the lineup dialog), app tests (150), the engine quick picks (58).
+
+**Differences from the plan.** The about text was cut to 3 lines at 12 sp, and hidden in portrait under 700 dp high, to keep the table at 35% with the new row.
+
+**Left out.** Nothing.
+
+**Phone test.** 07 smoke step 2 rewritten.
+
