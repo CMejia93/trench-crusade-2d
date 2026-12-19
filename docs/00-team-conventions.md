@@ -28,7 +28,7 @@ Planning always happens in a planning conversation (the Claude Code project, or 
    No chains: do not write chain files.
 2. Rank the new plans and place each one in the whole of 03 by how critical it is (Christian, 2026-12-16): what it blocks or unblocks (locks, waits, `Affects:`), risk (crashes, wrong rules, data loss), value to Christian, and size. It may go above older items, but never above an item it waits for, and never above an item already started (its Execution log has rows) unless Christian asks. Each entry: same ID and lane tag, then the model tag, `Plan: <path>`, and any wait or gate on the entry itself. Say in the reply where each one went, why, and its model.
 3. Delete the items from 06. A finding is never in both 06 and 03.
-Do not run the plans. When estimating, compare with the Active times in finished plans' logs and 08 entries, not Elapsed. Re-read any `## Amendment (…, code)` sections before estimating, locking or amending a plan.
+Do not run the plans. When estimating, compare with the Active times in finished plans' logs (in `docs/plans/archive/`) and 08 entries; keep plans lean (steps, files, tests, 01), not Elapsed. Re-read any `## Amendment (…, code)` sections before estimating, locking or amending a plan.
 
 ## Clearing blockers (Christian, 2026-12-14)
 Code threads mark disruptive findings as 01 describes ("A finding that disrupts the plan or later work"). The planner clears them in the same one-commit planning step:

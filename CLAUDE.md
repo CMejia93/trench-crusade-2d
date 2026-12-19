@@ -4,17 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Read first, every session
 
-Before starting any work in a code thread (an E block of `docs/04-starter-prompts.md`), read these two files in full:
+In a code thread (an E block of `docs/04-starter-prompts.md`), read these two files in full before any work: `docs/01-conventions.md` (conventions both accounts share; details in `docs/agent-reference.md`) and `docs/05-code-conventions.md` (code threads' own: session setup, running a 03 item, tests, commits, CI). If either is missing, say so to the user before going on. Read docs from this repo, never from a copy uploaded to a Claude project; never upload or paste docs into one.
 
-1. `docs/01-conventions.md`: the conventions both accounts share (summaries; the details are in `docs/agent-reference.md`)
-2. `docs/05-code-conventions.md`: code threads' own conventions (session setup, running a 03 item, tests, commits, CI)
+Read these on demand, never whole (about 39,000 characters together; most of a thread never needs them):
 
-Read these two on demand, never whole (they are about 39,000 characters together and most of a thread never needs them):
+- `docs/03-backlog.md`, the work queue: its header (`sed -n 1,8p`), then only the item you run. With an ID: `tools/grep.sh -n "<ID>" -- docs/03-backlog.md`, then its plan in `docs/plans/`. With no ID: `cut -c1-260 docs/03-backlog.md` lists each item's start (tags, waits, locks) so you can pick the first clear one; read that item whole, and its plan. Finished plans are in `docs/plans/archive/`; do not read them unless an item or finding names one.
+- `docs/02-audit-status.md`: only when the item touches faction data, rules audited against the books, or the Builder lists, and then only that faction's row and "Known gaps" line (`tools/grep.sh -n "<faction>" -- docs/02-audit-status.md`).
+- `docs/known-pitfalls.md`: when a Gradle run, a permission prompt or a branch switch behaves oddly.
+- `docs/agent-reference.md`: never whole; list its sections with `tools/grep.sh -n "^## " -- docs/agent-reference.md` and read the one you need.
 
-3. `docs/03-backlog.md`, the work queue: read its header (`sed -n 1,8p`), then only the item you run. With an ID: `tools/grep.sh -n "<ID>" -- docs/03-backlog.md`, then its plan in `docs/plans/`. With no ID: `cut -c1-260 docs/03-backlog.md` lists each item's start (tags, waits, locks) so you can pick the first clear one; read that item whole, and its plan.
-4. `docs/02-audit-status.md`, which factions are audited against the V1.1 books and what is still open: read it only when the item touches faction data, rules audited against the books, or the Builder lists, and then only the row and "Known gaps" line for that faction (`tools/grep.sh -n "<faction>" -- docs/02-audit-status.md`).
-
-If 01 or 05 is missing, say so to the user before going on. Read docs from this repo, never from a copy uploaded to a Claude project; never upload or paste docs into one. A planning conversation (a T block) reads `docs/00-team-conventions.md` instead of 05 and follows its reading list (which still reads 02 and 03 whole); it never writes or runs code (01, "Who does what"). Starter prompts are in `docs/04-starter-prompts.md`. Do not read `docs/agent-reference.md` whole: list its sections with `tools/grep.sh -n "^## " -- docs/agent-reference.md` and read only the one you need.
+A planning conversation (a T block) reads `docs/00-team-conventions.md` instead of 05 and follows its reading list (which still reads 02 and 03 whole); it never writes or runs code (01, "Who does what"). Starter prompts: `docs/04-starter-prompts.md`.
 
 ## Working rules (Christian, 2026-12-19; details in `docs/05-code-conventions.md`, Essentials)
 
@@ -46,20 +45,21 @@ python tools/quicktest.py --run               # the tests for what changed, whil
 node tools/test_engine_js.cjs                 # check web/engine.js against the shared Kotlin fixtures
 ```
 
-- **Where builds run (Christian, 2026-12-19):** Gradle and Android builds run on Christian's PC (device msi; Android Studio and the SDK are installed), never in the cloud: the cloud blocks `dl.google.com` and cannot build. Details in `docs/05-code-conventions.md`.
-- Gradle 8.14.3 / Kotlin 2.2.20 need JDK 17-24 (JDK 25 fails immediately). Never run two Gradle builds at once; on the PC run tests in the shell you already have, with the output in `build\test-run.log` and no new window opened (rule in `docs/05-code-conventions.md`) and read results with `testsum.py`, not the console.
-- Never read or paste the full test output into context. Read only the summary and the failing tests with their stack traces from `build/test-run.log` (`testsum.py` does this).
-- **UI-only changes** (screens, layout, Compose code; no engine or rules change): do not run the engine quick suite or the slow classes. Run only the app compile, the app tests (`gradlew :app:testDebugUnitTest`) and CI (Christian, 2026-12-18). Adding, removing or translating UI texts (`engine/src/main/resources/i18n/`) is still UI-only: also run the text tests `quicktest.py` picks. So is rewording an English text whose key starts with `ui.` (only the app uses those); rewording any other English text counts as an engine change.
-- **Test only what the change touches (Christian, 2026-12-18).** Before a commit that changes `engine/`, run `python tools/quicktest.py --run` (it goes to the full quick suite by itself when it cannot tell) and, of the slow classes below, only those that test the changed feature. Do not run the full quick suite or the whole slow list locally: CI runs the quick suite on the pull request, and the nightly run every slow test.
-- Run the app compile only when `app/` changed or an engine API it calls changed; for data/engine-only work the engine tests are the check.
+- **Where builds run (Christian, 2026-12-19):** Gradle and Android builds run on Christian's PC (device msi; Android Studio and the SDK are installed), never in the cloud: the cloud blocks `dl.google.com` and cannot build.
+- Gradle 8.14.3 / Kotlin 2.2.20 need JDK 17-24 (JDK 25 fails immediately). Never run two Gradle builds at once; run tests in the shell you already have, no new window, output in `build\test-run.log`, read through `runtests.py` or `testsum.py`, never the console or the full log.
+- **Which tests (Christian, 2026-12-18):** UI-only changes run only the app compile, `:app:testDebugUnitTest` and CI; a change to `engine/` runs `python tools/quicktest.py --run` once plus only the slow classes that test the changed feature (list: `docs/testing.md`), never the full suite locally. Full rules: `docs/05-code-conventions.md`, Essentials ("Tests").
+- Run the app compile only when `app/` changed or an engine API it calls changed.
 - `check.bat` / `check-watch.bat` are a fixed-command watcher used by remote agents (request file `check-request.txt`). Never edit them to run other commands.
-- The slow classes to choose from (`:engine:testAll --tests '*CourtSinTest' --tests '*.SimTest' --tests '*CourtTest' --tests '*AntiochTest' --tests '*FullGameStressTest' --tests '*ScenarioTest' --tests '*HumanMoveStressTest' --tests '*BareTest' --tests '*SkirmisherTest' --tests '*MapPickerTest' --tests '*BloodTest' --tests '*SkirmisherPromptTest' --tests '*QuickMatchTest' --tests '*EngineEsSmokeTest'`; the last eight classes mix a quick sample and a slow full set, TEST-4).
 
 ## Helper tools (use instead of raw search/reading big files)
 
 - `tools/grep.sh PATTERN [-- paths]`: git grep that skips generated files and caps line width and hit count.
 - `python3 tools/codemap.py <file.kt> [-g name]`: declarations with line ranges, so you read only the range you need.
 - `python3 tools/data.py <id> | --tag X | --find text | --variant v`: look up game data JSON entries with file:line.
+
+## Token savers (details: `docs/05-code-conventions.md`, Essentials)
+
+A small follow-up fix to a recent feature goes back to the thread that built it; group tiny backlog fixes in one thread; send big log or doc digging to a helper that returns a short summary; do not regenerate unchanged screenshots or renders. Pitfalls: `docs/known-pitfalls.md`.
 
 ## Architecture
 

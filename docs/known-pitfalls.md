@@ -1,0 +1,26 @@
+# Known pitfalls (read when a command, prompt or branch behaves oddly)
+
+Short list, 2026-12-19. Add a line when a thread loses time to something new; keep each to one line.
+
+**Gradle**
+- JDK 25 fails immediately: use JDK 17 to 24 (the one `check-watch.bat` uses).
+- Never two Gradle builds at once (the second waits on the lock or fights for the daemon); check for a running build before starting one.
+- Run tests only through `python tools/runtests.py`; the raw Gradle console is long. Log: `build\test-run.log`.
+- A test that reads a file outside `engine/src` must declare it as a task input, or CI reuses a cached pass (05, "Build cache inputs").
+- A data edit needs `python tools/build_calculator.py` in the same commit, or CI fails on the stale calculator pages.
+- Never grep or open `calculator.html` (a 57,000-character line): use `tools/grep.sh`.
+
+**Permission prompts**
+- Never open a PowerShell or terminal window; run in the shell the thread already has.
+- Compound commands that start with `cd`, and commands outside the repo folder, can trigger a prompt: use absolute paths and one command per call. Prefer the Read, Grep and Glob tools to shell `cat` and `grep`.
+
+**PC vs cloud**
+- Gradle and Android builds run only on the PC; the cloud cannot fetch the SDK (`dl.google.com` is blocked). A cloud-only thread asks Christian to run the build.
+- `rules/` (the books) is git-ignored: it exists only in the PC folder, never in a clone.
+- `gh` is signed in on the PC; the GitHub connector is blocked for the organization.
+
+**Shared folder and branches**
+- Several threads share the one PC folder. Never `git checkout` or `git switch` in the main working tree, and never reset, stash or discard files you did not change: another thread's uncommitted work is in it.
+- Work in your own worktree: `git worktree add ../tcsim-<topic> -b claude/<topic> origin/main`. Commit by path, push the branch, open the PR, merge it when allowed, then `git worktree remove ../tcsim-<topic>`.
+- A new worktree has no git-ignored files (`local.properties` for the SDK path, `rules/`); copy what you need from the main folder.
+- Editing files with a script: keep each file's line endings (many are CRLF) and check `git diff --stat` shows only the intended lines.

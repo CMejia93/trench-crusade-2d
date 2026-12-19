@@ -1,6 +1,6 @@
 # Template synergy sheet (V1.1)
 
-BUILDER-16 (plan `docs/plans/2026-12-12-warband-templates-and-faction-names.md`, section C). One row per subfaction: what its rules produce, what spends it, what a template should carry and what it should not. The rows drive the recipes in `tools/template-recipes.json` (read by `TemplateWorkbench`, run with `TC_WORKBENCH=all`), and the Court rows are checked in play by `TemplateSynergyTest` (Sin Markers gained and spent, spells cast). Pages are PDF pages of the V1.1 books in `rules/`.
+BUILDER-16 (plan `docs/plans/archive/2026-12-12-warband-templates-and-faction-names.md`, section C). One row per subfaction: what its rules produce, what spends it, what a template should carry and what it should not. The rows drive the recipes in `tools/template-recipes.json` (read by `TemplateWorkbench`, run with `TC_WORKBENCH=all`), and the Court rows are checked in play by `TemplateSynergyTest` (Sin Markers gained and spent, spells cast). Pages are PDF pages of the V1.1 books in `rules/`.
 
 Every template is legal (`Rosters.validate`, no ERROR), spends 98-100% of its ducats and all but at most 1 Glory, and carries only "not simulated" warnings, which its note names. Elite lists aim at about 65% of the Field Strength, horde lists at the Field Strength (10 / 11 / 12 at 700 / 800 / 900, Rulebook p.52).
 

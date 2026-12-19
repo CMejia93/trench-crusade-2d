@@ -1,6 +1,6 @@
 # Spanish glossary (APP-64)
 
-Status: **approved by Christian 2026-12-15 with the changes in section 7.** The wording for the results (éxito, fracaso, impacto menor, derribado, fuera de combate) is ours and he may still change it (gate after phase L0 of `docs/plans/2026-12-15-app-64-english-spanish.md`).
+Status: **approved by Christian 2026-12-15 with the changes in section 7.** The wording for the results (éxito, fracaso, impacto menor, derribado, fuera de combate) is ours and he may still change it (gate after phase L0 of `docs/plans/archive/2026-12-15-app-64-english-spanish.md`).
 
 ## 1. Tone
 - Neutral Latin American Spanish, informal `tú` ("Elige", "Toca", "Tu modelo"). Never `vosotros`, `usted` or `vos`.

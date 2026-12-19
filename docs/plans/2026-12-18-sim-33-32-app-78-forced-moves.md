@@ -1,6 +1,6 @@
 # SIM-33, SIM-32, APP-78: every forced move through `forcedPath`, mines on forced moves, and how a thrown model is drawn (plan)
 
-Written against commit 5bb2c2b (2026-12-18, Claude Code project, planning conversation). No code changed. Three items found by SIM-29 (`docs/plans/2026-12-16-sim-29-blow-back-falls-and-hazards.md`, Outcome). Each is its own 03 entry with its own Execution log; run them in the order SIM-33, SIM-32, APP-78 (03 orders them; no lock: SIM-32 edits `forcedPath` itself and SIM-33 its callers, but SIM-32's test is stronger once SIM-33 has routed every forced move through it, and APP-78 draws what `forcedPath` emits).
+Written against commit 5bb2c2b (2026-12-18, Claude Code project, planning conversation). No code changed. Three items found by SIM-29 (`docs/plans/archive/2026-12-16-sim-29-blow-back-falls-and-hazards.md`, Outcome). Each is its own 03 entry with its own Execution log; run them in the order SIM-33, SIM-32, APP-78 (03 orders them; no lock: SIM-32 edits `forcedPath` itself and SIM-33 its callers, but SIM-32's test is stronger once SIM-33 has routed every forced move through it, and APP-78 draws what `forcedPath` emits).
 
 Shared background: `forcedPath(t, cells, rng)` (`GameMovement.kt` ~903) walks a forced move cell by cell through `forcedStep` (free strikes as it leaves an enemy, Rulebook p.18; `cannotBeMoved`), rolls Risky for the first Dangerous terrain (p.25; FLYING only at the end), ends on a Fall of 3" or more with its Injury Roll (p.20), ends Fortify, and emits `Motion.Travel(t.id, trail, "move")`. `staysDown(t)` (~944) is the Rulebook p.11 check ("Until a model that is Down stands back up, it cannot be moved for any reason unless it falls").
 
@@ -89,7 +89,7 @@ Started 2026-12-18T17:22:41-05:00 · Resolved 2026-12-18T17:57:00-05:00 · Elaps
 **Tests.** `SpriteRowsTest`, `FxPoseTest`, `SpriteAtlasTest`, the SIM-29 blow-back tests (they may assert the `"move"` kind: update them). Quick suite and the app compile; slow classes since `GameMovement.kt` changes. Commit: `APP: APP-78 forced moves drawn as thrown, not walked`. Phone test: none (07 smoke check covers the table; a look on the phone is optional).
 
 ## Amendment (2026-12-18, APP-144)
-APP-144 (backlog, `docs/plans/2026-12-18-app-143-calm-idles-and-upright-down.md`) stops using the `down` row: a Down model stands upright and still on its idle row's frame 0, with a prone badge. So in steps 1 and 3, `"forced-down"` holds the idle row still (`SpritePlay("idle", ..., speed = 0f)`, the same play `SpriteRows.atRest` gives a Down model after APP-144), not the `down` row's last frame; its fallback stays `hit`. Nothing else changes; APP-78 runs after APP-144 in 03 order.
+APP-144 (backlog, `docs/plans/archive/2026-12-18-app-143-calm-idles-and-upright-down.md`) stops using the `down` row: a Down model stands upright and still on its idle row's frame 0, with a prone badge. So in steps 1 and 3, `"forced-down"` holds the idle row still (`SpritePlay("idle", ..., speed = 0f)`, the same play `SpriteRows.atRest` gives a Down model after APP-144), not the `down` row's last frame; its fallback stays `hit`. Nothing else changes; APP-78 runs after APP-144 in 03 order.
 
 ### Execution log (APP-78)
 | Session | Start | End | Duration | Commits | Result |
