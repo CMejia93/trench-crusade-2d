@@ -65,8 +65,9 @@ class SetupFitTest {
             for (tag in listOf("setup.builder", "setup.warband.0", "setup.warband.1")) assertTrue("$tag left of Scenario", box(tag).right <= scenario.left)
             for (b in listOf(box("setup.format"), label("ui.setup.deployment"), label("ui.setup.edge"), label("ui.setup.style"))) assertTrue("option $b right of the map $map", b.left >= map.right)
             label("ui.setup.table")
+            // the centre column ends at the ⓘ beside Scenario (40 dp and a 4 dp gap); the map may be narrower, centred in it
             val start = box("setup.start")
-            assertTrue("Start $start under the map $map, in the centre column", start.top >= map.bottom && start.left >= scenario.left && start.right <= map.right + 48 * density)
+            assertTrue("Start $start under the map $map, in the centre column", start.top >= map.bottom && start.left >= scenario.left && start.right <= scenario.right + 48 * density)
             val title = box("screen.title")
             assertTrue("title centre ${title.center.x} vs ${root.center.x}", kotlin.math.abs(title.center.x - root.center.x) <= 8 * density)
             val content = root.height - 48 * density
