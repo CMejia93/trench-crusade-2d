@@ -35,4 +35,11 @@ class GameLogFilterTest {
     @Test fun anActivationsKeyIsItsTurnAndNumber() {
         assertEquals("2/3", logKey(log[1].activations[0]))
     }
+
+    /** APP-157: an action with a marker carries its text and the pill colour of its kind. */
+    @Test fun aMarkerPillIsColouredByItsKind() {
+        val a = act(1, 2).copy(markers = listOf(tc.engine.play.LogMarker(tc.engine.play.MarkerKind.BLOOD, "+1 Blood Marker on m2")))
+        assertEquals(P.crimson, markerColor(a.markers.single().kind))
+        assertEquals(listOf(P.crimson, P.crimson, P.amber, P.gold), tc.engine.play.MarkerKind.entries.map(::markerColor))
+    }
 }

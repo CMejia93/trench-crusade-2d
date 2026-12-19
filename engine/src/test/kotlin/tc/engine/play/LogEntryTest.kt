@@ -85,6 +85,19 @@ class LogEntryTest {
         }
     }
 
+    /** APP-157: an entry's marker changes become pills worded in the player's language: gains with +, losses with -, singular and plural. */
+    @Test fun `an entry's marker changes are worded as gains and losses`() {
+        val h = listOf(
+            HistoryEntry(1, 1, "strikes", 1, kind = LogKind.FIGHT, target = 2, weapon = "Maul", result = "MINOR HIT",
+                markers = listOf(MarkerDelta(2, MarkerKind.BLOOD, 2), MarkerDelta(1, MarkerKind.BLESSING, -1))),
+            HistoryEntry(1, 1, "ends", 1, kind = LogKind.END),
+        )
+        val a = GameLog.build(h, emptyList(), ::name)[0].activations[0].actions
+        assertEquals(listOf(LogMarker(MarkerKind.BLOOD, "+2 Blood Markers on Brazen Bull"), LogMarker(MarkerKind.BLESSING, "-1 Blessing Marker on Yuzbasi")), a[0].markers)
+        assertTrue(a[1].markers.isEmpty(), "an entry with no change has none")
+        Tr.with(Lang.ES) { assertEquals("+1 marcador de sangre en Toro de bronce", GameLog.marker(MarkerDelta(2, MarkerKind.BLOOD, 1), ::name).text) }
+    }
+
     // ---- the session: a whole game, shots and fights included
 
     @Test fun `in a played game every attack's entry links its own roll and no roll goes with two entries`() {
@@ -128,6 +141,11 @@ class LogEntryTest {
         val attacks = history.filter { (it.kind == LogKind.SHOOT || it.kind == LogKind.FIGHT) && it.target != null }
         assertTrue(attacks.any { it.kind == LogKind.SHOOT } && attacks.any { it.kind == LogKind.FIGHT }, "a shot and a fight")
         for (e in attacks) assertTrue(e.rollIds.mapNotNull { byId[it] }.any { it.actorId == e.actor && it.targetId == e.target }, "its own roll is linked: $e")
+        // APP-157: a Minor Hit puts a Blood Marker on its target, and it is on that Strike's entry or the next one of the Activation
+        val minor = history.withIndex().filter { (_, e) -> e.kind == LogKind.FIGHT || e.kind == LogKind.SHOOT }.filter { (_, e) -> e.result == "MINOR HIT" && e.target != null }
+        println("APP-157 minor hits: ${minor.size}, on the same entry: ${minor.count { (_, e) -> e.markers.any { it.model == e.target && it.kind == MarkerKind.BLOOD && it.change > 0 } }}")
+        assertTrue(minor.isNotEmpty(), "the game has a Minor Hit")
+        assertTrue(minor.any { (i, e) -> (listOfNotNull(e, history.getOrNull(i + 1))).any { x -> x.markers.any { it.model == e.target && it.kind == MarkerKind.BLOOD && it.change > 0 } } }, "a Minor Hit's Blood Marker is on its entry or the next")
         val log = GameLog.build(history, rolls) { id -> "m$id" }
         assertEquals(history.size, log.sumOf { t -> t.activations.sumOf { it.actions.size } }, "every entry is in the log")
         val acts = log.flatMap { t -> t.activations.flatMap { it.actions } }
