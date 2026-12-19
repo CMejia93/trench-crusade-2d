@@ -957,10 +957,10 @@ class InteractiveSession(
     private val fieldCache = HashMap<Triple<tc.engine.sim.Pt, Int, tc.engine.sim.MoveMode>, tc.engine.sim.ReachField>()
     private var fieldKey: Any? = null
 
-    /** End cells a range is limited to: Call of the Flesh keeps a Move to its cells, a bound Dash (PILGRIM, Envious) to its cells. */
-    private fun rangeCells(g: GameState, m: ModelState, mode: tc.engine.sim.MoveMode, moves: Set<Pos>, dashes: Set<Pos>, retreats: Set<Pos>): Set<Pos>? = when (mode) {
+    /** End cells a range is limited to: Call of the Flesh keeps a Move to its cells, a Retreat to its own. A bound Dash has its own points (MOVE-10, reachField). */
+    private fun rangeCells(g: GameState, m: ModelState, mode: tc.engine.sim.MoveMode, moves: Set<Pos>, retreats: Set<Pos>): Set<Pos>? = when (mode) {
         tc.engine.sim.MoveMode.MOVE -> if (m.lured != null && !g.act.movedOrCharged) moves else null
-        tc.engine.sim.MoveMode.DASH -> if (g.dashPrey(m).isNotEmpty()) dashes else null
+        tc.engine.sim.MoveMode.DASH -> null
         tc.engine.sim.MoveMode.RETREAT -> retreats
     }
 
@@ -975,13 +975,13 @@ class InteractiveSession(
     /** MOVE-14 M1: the ranges for [Prompt.PickAction.reach], from where the model stands. A Dash with the Move's budget and no rule narrowing it shares the Move's shape. */
     private fun reachView(g: GameState, m: ModelState, moves: Set<Pos>, dashes: Set<Pos>, retreats: Set<Pos>, blocked: Map<Pos, String>, dashBlocked: Map<Pos, String>): ReachView {
         val mb = g.moveBudgetH(); val db = g.dashBudgetH()
-        val cache = HashMap<Pair<Int, Set<Pos>?>, tc.engine.sim.ReachField>()
+        val bound = dashes.isNotEmpty() && g.dashPrey(m).isNotEmpty()
+        val cache = HashMap<Triple<Int, Set<Pos>?, Boolean>, tc.engine.sim.ReachField>()
         fun f(budget: Int, mode: tc.engine.sim.MoveMode): tc.engine.sim.ReachField {
-            val cells = rangeCells(g, m, mode, moves, dashes, retreats)
-            return if (mode == tc.engine.sim.MoveMode.RETREAT) g.reachField(m, m.at, budget, mode, cells) else cache.getOrPut(budget to cells) { g.reachField(m, m.at, budget, mode, cells) }
+            val cells = rangeCells(g, m, mode, moves, retreats)
+            return if (mode == tc.engine.sim.MoveMode.RETREAT) g.reachField(m, m.at, budget, mode, cells) else cache.getOrPut(Triple(budget, cells, bound && mode == tc.engine.sim.MoveMode.DASH)) { g.reachField(m, m.at, budget, mode, cells) }
         }
         val move = if (moves.isEmpty()) emptyList() else f(mb, tc.engine.sim.MoveMode.MOVE).outline()
-        val bound = dashes.isNotEmpty() && g.dashPrey(m).isNotEmpty()
         val dashField = if (dashes.isEmpty()) null else f(db, tc.engine.sim.MoveMode.DASH)
         val retreatBudget = maxOf(hundredths(g.moveAllowance(m, g.act.standingUp)), db)
         return ReachView(
@@ -1018,7 +1018,8 @@ class InteractiveSession(
         if (points.isEmpty()) return null
         val mode = if (dash) tc.engine.sim.MoveMode.DASH else tc.engine.sim.MoveMode.MOVE
         val budget = if (dash) g.dashBudgetH() else g.moveBudgetH()
-        val cells = rangeCells(g, m, mode, p.moveCells, p.dashCells, p.retreatCells)
+        val cells = rangeCells(g, m, mode, p.moveCells, p.retreatCells)
+        val single = cells != null || (dash && g.dashPrey(m).isNotEmpty())   // a bound Dash or Call of the Flesh takes one ghost only
         val snapped = ArrayList<tc.engine.sim.Pt>(); val far = ArrayList<Boolean>(); val legs = ArrayList<Int>()
         val line = arrayListOf(m.at); val notes = ArrayList<String>(); val tests = ArrayList<TestView>()
         if (dash && !g.act.dashed) notes += Tr.t("prompt.dash_risky_roll_first_if")
@@ -1027,10 +1028,9 @@ class InteractiveSession(
             try {
                 var from = m.at; var left = budget
                 for ((i, req) in points.withIndex()) {
-                    // a bound Dash or Call of the Flesh keeps its end cells, and takes no ghosts
-                    val f = field(g, m, from, left, mode, if (cells != null && i == points.size - 1) cells else null)
+                    val f = field(g, m, from, left, mode, if (i == points.size - 1) cells else null)
                     val at = f.nearest(req) ?: break
-                    if (cells != null && points.size > 1) break
+                    if (single && points.size > 1) break
                     val cost = f.costAt(at) ?: break
                     snapped += at; far += req.distTo(at) > 0.5; legs += cost
                     m.at = from
@@ -1048,7 +1048,7 @@ class InteractiveSession(
         val action: Action? = if (snapped.size != points.size) null else snapped.last().let { end ->
             if (dash) Action.Dash(end.cell, end, snapped.dropLast(1)) else Action.Move(end.cell, end, snapped.dropLast(1))
         }
-        return PathView(snapped, far, line, legs, total, budget, notes.distinct(), tests, dash, action, chain = cells == null)
+        return PathView(snapped, far, line, legs, total, budget, notes.distinct(), tests, dash, action, chain = !single)
     }
 
     /**

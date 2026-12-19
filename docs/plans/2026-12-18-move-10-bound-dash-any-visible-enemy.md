@@ -32,3 +32,21 @@ MOVE-14 (backlog, placed above this item) replaces the cell areas on the screens
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-18T21:37:45-05:00 | 2026-12-18T21:50:26-05:00 | 13m | 4f457bc (PR 61) | done; stale check: small drift |
+
+Started 2026-12-18T21:37:45-05:00 · Resolved 2026-12-18T21:50:26-05:00 · Elapsed 13m · Active 13m
+
+## Outcome (2026-12-18)
+**Intent:** a bound Dash (PILGRIM without ELITE, Rulebook p.26; Envious, Court p.28) may head for any enemy visible at its start, the player's choice, measured in inches between the bases.
+
+**Applied solution** (4f457bc, PR 61): `nearestEnds` (`GameMovement.kt`) keeps, for each visible enemy, the ends nearest it, and returns them together. `dashCells` uses it on the cells (`gapIn`). `reachField` uses it on the ¼" points of a bound Dash, so the marks on the map, the ghost and `pointMoveLegal` share one list. The one-ghost limit of a bound Dash stays. Tests: `BoundDashTest` (two enemies, inches against whole cells, an enemy out of sight, the field) and a bound Dash in `GhostPathSessionTest`.
+
+**Differences from the plan:**
+- The points are filtered by themselves, not inside the kept cells, so a mark can lie in a cell that `dashCells` leaves out when that point ends nearer the enemy. On open ground there is usually one mark per enemy.
+- AI: no change. `Ai.kt` already scores every end cell by its own goals (attacks, charges set up, exposure, objectives). It still ends on cells, not on ¼" points.
+- Map caption: no change, it already says "an enemy it sees" in both languages.
+- `DashCellsTest` needed no new numbers.
+
+**Left out:** nothing.
+
+**Phone test:** none.
