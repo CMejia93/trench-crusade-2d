@@ -133,7 +133,8 @@ class ActivationEndSessionTest {
     @Test fun `the opponent waits while the game is paused and carries on after`() {
         val s = session(7); s.endPauseMs = 40
         val events = java.util.concurrent.atomic.AtomicInteger()
-        s.fxListener = { f, _, _ -> events.incrementAndGet(); if (f.byAi) s.paused = true; s.skipFx(f.id) }
+        val pausedOnce = java.util.concurrent.atomic.AtomicBoolean()
+        s.fxListener = { f, _, _ -> events.incrementAndGet(); if (f.byAi && pausedOnce.compareAndSet(false, true)) s.paused = true; s.skipFx(f.id) }
         s.endListener = { _, _, _ -> events.incrementAndGet() }
         val over = CountDownLatch(1); ender(s, over); s.start()
         val end = System.currentTimeMillis() + 30_000
@@ -144,8 +145,8 @@ class ActivationEndSessionTest {
         Thread.sleep(600)
         assertEquals(frozen, events.get(), "nothing new starts while paused")
         assertFalse(over.await(100, TimeUnit.MILLISECONDS))
-        s.paused = false
         s.fxListener = { f, _, _ -> s.skipFx(f.id) }
+        s.paused = false
         assertTrue(over.await(60, TimeUnit.SECONDS), "the game carries on and finishes after Resume")
     }
 }
