@@ -35,3 +35,19 @@ Real gaps either way: (a) the switch is not announced; (b) the player never choo
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T01:57:52-05:00 | 2026-12-19T02:19:32-05:00 | 22m | 222a77f (PR 67) | done; stale check: no drift |
+
+Started 2026-12-19T01:57:52-05:00 · Resolved 2026-12-19T02:19:32-05:00 · Elapsed 22m · Active 22m
+
+## Outcome (2026-12-19)
+**Intent:** the player chooses, and sees, who each later shot of an AUTOMATIC weapon goes at. Christian reported a Stigmatic Nun taken Out of Action who seemed to be shot again.
+
+**Applied solution** (222a77f, PR 67): `automaticTargets` (`GamePreviews.kt`) lists the legal targets: in range, in sight and within 6" of every target chosen so far. `doShoot` (`GameAttacks.kt`) asks the chooser before each later shot when there is more than one (`BloodChooser.automaticTarget`, `Prompt.AutomaticTarget`); the choice is made on the map or from the list, the current target suggested, and Undo replays it. The log names the new target when a shot moves. The attack preview says the player picks the later targets. Tests: `AutomaticTargetsTest`, `AutomaticTargetPromptTest`.
+
+**The report:** the test for a model taken Out with the first shot passes: it stays Out with no Blood Marker, and the second shot goes to another Nun in reach. No state bug was found; whether a second Nun was near in the reported game is not confirmed.
+
+**Differences from the plan:** each shot now rolls its own Shooting into Melee (p.20), because p.24 resolves every attack with steps 2 to 6 of the sequence and a later target can stand next to a friend. Before, one roll covered all the shots, and a first shot with nobody to stray to ended the attack. The AI's picks are otherwise as before.
+
+**Left out:** nothing.
+
+**Phone test:** 07 smoke check, step 7.
