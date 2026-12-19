@@ -116,6 +116,9 @@ About 3.5 days, `[THREAD]`. S6 adds about 1 day if wanted.
 ## Amendment (2026-12-17, code)
 **Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
 
+## Amendment (2026-12-19, APP-146)
+S5 (the phone check APP-38 and the tuning after it) now also waits for APP-146 (backlog): every sheet is redrawn at 128 px, and Christian keeps the figure checks until then (2026-12-18). Tuning the 96 px figures first would be thrown away. S5's tuning (`FRAME_INCHES`, anchors) starts from the 128 px sheets. Its 03 line gets "⛓ waits for APP-146".
+
 ## Execution log (APP-37)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
