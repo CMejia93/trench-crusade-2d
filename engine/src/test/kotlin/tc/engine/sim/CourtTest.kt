@@ -781,7 +781,7 @@ class CourtRemainderTest {
     }
 
     @Test
-    fun `incendiary ammunition sets the target alight once`() {
+    fun `incendiary ammunition sets the target alight`() {
         val key = "wretched-arquebus+incendiary-ammunition"
         val m = data.model(key)
         assertEquals("arquebus", m.ammoOn["incendiary-ammunition"]?.takeIf { it.startsWith("arquebus") }?.let { "arquebus" } ?: m.ammoOn["incendiary-ammunition"])
@@ -791,7 +791,7 @@ class CourtRemainderTest {
             val g = game(Triple(0, key, p(2, 2)), Triple(1, "azeb-skirmisher", p(8, 2)))
             val shoot = g.legalActions().filterIsInstance<Action.Shoot>().firstOrNull() ?: continue
             g.apply(shoot, SeededRng(seed.toLong()))
-            if (g.models[1].blood > 0 && g.log!!.any { it.contains("FIRE: +1 Blood Marker") }) { lit = true; assertTrue("incendiary-ammunition" in g.models[0].usedUp); break }
+            if (g.models[1].blood > 0 && g.log!!.any { it.contains("FIRE: +1 Blood Marker") }) { lit = true; break }
         }
         assertTrue(lit)
     }

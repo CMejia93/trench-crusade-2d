@@ -285,7 +285,6 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w0: WeaponDe
     }
     // Coin Song: both Ranged Attacks of a 40-Bore Ring Gun were a Success or Critical Success.
     if (w.id == "ring-gun-40") { if (coinSong.size >= 2 && coinSong.all { it }) { addBlessing(m); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.coin_song_gains_a_blessing", "m" to name(m), "blessing" to m.blessing)) }; coinSong.clear() }
-    if (data.gearOf(m.def).any { "INCENDIARY" in it.tags && m.def.ammoOn[it.id] == w.id }) m.usedUp += "incendiary-ammunition"
     if (("RELOAD" in w.tags || excruciate) && !act.ended) { endAct(EndReason.RELOAD, if (excruciate && "RELOAD" !in w.tags) Tr.t("card.attacks.excruciate", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)) else w.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.must_reload_activation_ends", "m" to name(m))) }
 }
 
@@ -889,8 +888,8 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     // Concentrated Attack (New Antioch p.6): only "earlier in the same joint Activation"
     fireteamOf(a)?.let { if (it == jointTeam) t.teamHits[it] = a.id }
     if (t.alive) for (kw in listOf("FIRE", "SHRAPNEL", "GAS")) {
-        // FIRE / SHRAPNEL / GAS: one extra Blood Marker even when the Injury Roll has no effect.
-        val incendiary = kw == "FIRE" && w.kind == WeaponKind.RANGED && data.gearOf(a.def).any { "INCENDIARY" in it.tags && a.def.ammoOn[it.id] == w.id } && "incendiary-ammunition" !in a.usedUp
+        // FIRE / SHRAPNEL / GAS: one extra Blood Marker even when the Injury Roll has no effect. AMMUNITION (FIRE) lasts until the end of the game (p.24).
+        val incendiary = kw == "FIRE" && w.kind == WeaponKind.RANGED && data.gearOf(a.def).any { "INCENDIARY" in it.tags && a.def.ammoOn[it.id] == w.id }
         if (a.element != kw && kw !in w.tags && w.tags.none { it == kw || it.startsWith("$kw ") } && !incendiary) continue
         if (kw == "FIRE" && "DEMONIC" in t.def.keywords) continue
         if (negates(t, kw) && !(kw == "FIRE" && "alchemical-fire" in a.def.gear)) continue
