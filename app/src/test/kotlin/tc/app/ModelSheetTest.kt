@@ -31,10 +31,26 @@ class ModelSheetTest {
         assertEquals(listOf(listOf("c"), listOf("a", "b")), actionsByActivation(h, 7).map { g -> g.entries.map { it.text } })
     }
 
-    @Test fun rollsAreTheLastFiveWithTheModelAsActorOrTargetNewestFirst() {
-        val rs = (1..8).map { roll(it, if (it % 2 == 0) 7 else 3, if (it % 4 == 1) 7 else 5) } + roll(9, 4, 5)
-        // rolls 1 (target 7), 2, 4, 5 (target 7), 6, 8 involve model 7; the last five, newest first
-        assertEquals(listOf(8, 6, 5, 4, 2), rollsOf(rs, 7).map { it.id })
-        assertEquals(emptyList<Int>(), rollsOf(rs, 99).map { it.id })
+    /** APP-142: each roll comes right after the action that claims it; one nobody claims goes into its model's Activation of that turn. */
+    @Test fun timelinePutsEachRollAfterItsActionAndAnUnclaimedOneInItsActivation() {
+        val h = listOf(
+            HistoryEntry(1, 7, "dash", 1, rollIds = listOf(1)), HistoryEntry(1, 8, "enemy", 2, rollIds = listOf(3)),
+            HistoryEntry(1, 7, "shoot", 3, rollIds = listOf(4, 5)), HistoryEntry(2, 7, "later", 4, rollIds = listOf(9)),
+        )
+        // roll 2: model 7 rolled at in turn 1, claimed by nobody; between its first Activation's roll (1) and the third's (4); roll 6 is another model's
+        val rs = listOf(roll(1, 7, null), roll(2, 8, 7), roll(3, 8, null), roll(4, 7, 8), roll(5, 7, 8), roll(6, 8, 3), roll(9, 7, null))
+        val t = timeline(h, rs, 7)
+        assertEquals(listOf(2 to 4, 1 to 3, 1 to 1), t.map { it.turn to it.activation })
+        assertEquals(listOf(listOf(9)), t[0].entries.map { e -> e.rolls.map { it.id } })
+        assertEquals(listOf(listOf(4, 5)), t[1].entries.map { e -> e.rolls.map { it.id } })
+        assertEquals(listOf(listOf(1)), t[2].entries.map { e -> e.rolls.map { it.id } })
+        assertEquals(listOf(2), t[2].loose.map { it.id })
+        assertEquals(emptyList<Int>(), t[1].loose.map { it.id } + t[0].loose.map { it.id })
+        assertEquals(emptyList<TimelineGroup>(), timeline(h, rs, 99))
+    }
+
+    @Test fun anActionWithoutRollsListsNone() {
+        val t = timeline(listOf(HistoryEntry(1, 7, "stand", 1)), listOf(roll(1, 3, 5)), 7)
+        assertEquals(listOf(emptyList<Int>()), t.single().entries.map { e -> e.rolls.map { it.id } })
     }
 }
