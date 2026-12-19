@@ -161,7 +161,7 @@ internal fun menuMaxHeight(): Dp {
     val screen = LocalConfiguration.current.screenHeightDp.dp
     val frame = android.graphics.Rect().also { view.getWindowVisibleDisplayFrame(it) }.height()
     val window = if (frame > 0) with(density) { frame.toDp() } else screen
-    return maxOf(144.dp, window - 2 * 48.dp - 8.dp)
+    return maxOf(144.dp, window - 48.dp - 48.dp - 8.dp)
 }
 
 /** Text with no font padding and a line as tall as the glyphs, so a label and a two-line value fit a 48 dp field. */
