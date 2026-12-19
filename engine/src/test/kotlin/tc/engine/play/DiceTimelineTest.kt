@@ -108,6 +108,7 @@ class DiceTimelineTest {
                 is Prompt.PaySin -> s.paySinAuto()
                 is Prompt.GoFirst -> s.goFirst(true)
                 is Prompt.StrayShot -> s.strayShot(p.options.first())
+                is Prompt.AutomaticTarget -> s.automaticTarget(p.suggested)
                 is Prompt.SoundRetreat -> s.soundRetreat(false)
                 is Prompt.ChargeWrap -> s.stayPut()
                 is Prompt.GameOver -> done.countDown()

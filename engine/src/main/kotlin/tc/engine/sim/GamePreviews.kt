@@ -590,9 +590,16 @@ data class AutoShot(val shot: Int, val pOnTarget: Double, val pHit: Double, val 
  * first target; not with FOCUSED FIRE), the same pick as the game makes: the nearest to the attacker, in range and in sight.
  */
 fun GameState.automaticNext(m: ModelState, w: WeaponDef, original: ModelState): ModelState? {
-    if ("FOCUSED FIRE" in w.tags) return null
-    return enemiesOf(m).filter { it.id != original.id && it.alive && within(it, original, 6) && w.range != null && within(m, it, w.range) && sees(m, it) }
-        .minByOrNull { apart(m, it) }
+    return automaticTargets(m, w, listOf(original)).filter { it.id != original.id }.minByOrNull { apart(m, it) }
+}
+
+/**
+ * SIM-41, AUTOMATIC (Rulebook p.24): the enemies the next attack of [m] with [w] can target after attacks at [chosen]: "all within 6" of each other", in
+ * range and in sight. With FOCUSED FIRE only the same model.
+ */
+fun GameState.automaticTargets(m: ModelState, w: WeaponDef, chosen: List<ModelState>): List<ModelState> = enemiesOf(m).filter { e ->
+    e.alive && !e.hidden && w.range != null && within(m, e, w.range) && apart(m, e) > minRange(w) - Geometry.EPS && sees(m, e) &&
+        (if ("FOCUSED FIRE" in w.tags) chosen.all { it === e } else chosen.all { it === e || within(e, it, 6) })
 }
 
 /**

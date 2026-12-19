@@ -281,6 +281,11 @@ interface BloodChooser {
     fun goFirst(g: GameState, side: Int): Boolean = true
     /** Shooting into Melee (rulebook p.20): the roll sent the shot toward one of the shooter's own models; pick which of `options` (friendly, within 1" of the enemy `original`, in sight and range) takes it. The default picks the cheapest. */
     fun strayShot(g: GameState, shooter: ModelState, weapon: WeaponDef, original: ModelState, options: List<ModelState>): ModelState? = null
+    /**
+     * SIM-41, AUTOMATIC (Rulebook p.24): who shot [shot] of [shots] goes at: one of `options` (enemies in range and sight, all within 6" of every target
+     * chosen before). Asked only with more than one option. Null takes `suggested`: the last target while it stands, else the nearest option.
+     */
+    fun automaticTarget(g: GameState, shooter: ModelState, weapon: WeaponDef, shot: Int, shots: Int, options: List<ModelState>, suggested: ModelState): ModelState? = null
     /** A Morale Check failed for `side`, which was not Shaken yet: flee at once and lose the game instead of becoming Shaken (rulebook p.23)? The default never does. */
     fun soundRetreat(g: GameState, side: Int): Boolean = false
     /** A charge has reached its target with movement to spare (`spare` inches): carry on around it to one of `options` (cells in contact with the target and within 1" of another enemy), or null to stop. `from` is the cell of first contact. The default stops. */

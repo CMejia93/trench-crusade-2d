@@ -43,6 +43,7 @@ class RulebookPromptsTest {
                 is Prompt.Perversion -> s.perversion(true)
                 is Prompt.GoFirst -> s.goFirst(goFirst)
                 is Prompt.StrayShot -> s.strayShot(p.options.last())
+                is Prompt.AutomaticTarget -> s.automaticTarget(p.suggested)
                 is Prompt.SoundRetreat -> s.soundRetreat(retreat)
                 is Prompt.PaySin -> s.paySinAuto()
                 is Prompt.ChargeWrap -> s.stayPut()

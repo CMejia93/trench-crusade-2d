@@ -37,6 +37,7 @@ class ActivationEndSessionTest {
                 is Prompt.Perversion -> s.perversion(true)
                 is Prompt.GoFirst -> s.goFirst(true)
                 is Prompt.StrayShot -> s.strayShot(p.options.first())
+                is Prompt.AutomaticTarget -> s.automaticTarget(p.suggested)
                 is Prompt.SoundRetreat -> s.soundRetreat(false)
                 is Prompt.PaySin -> s.paySinAuto()
                 is Prompt.ChargeWrap -> s.stayPut()

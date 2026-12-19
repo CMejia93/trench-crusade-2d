@@ -602,6 +602,19 @@ internal fun ActionBody(
                 }
             }
         }
+        is Prompt.AutomaticTarget -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(Tr.t("ui.game.auto.head", "shot" to p.shot, "shots" to p.shots), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text(Tr.t("ui.game.auto.text", "model" to (view.model(p.shooter.id)?.name ?: Tr.t("ui.who.yourCap")), "weapon" to p.weapon.name), color = P.bone)
+            for (o in p.options.sortedByDescending { it === p.suggested }) {
+                val ov = view.model(o.id)
+                Box(Modifier.fillMaxWidth().panel(o === p.suggested).clickable { if (!stale()) s.automaticTarget(o) }.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (ov != null) TokenBadge(ov.glyph.toString(), ov.mine, 28.dp, dim = ov.down)
+                        Text(ov?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                    }
+                }
+            }
+        }
         is Prompt.SoundRetreat -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(Tr.t("ui.game.morale.head"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t("ui.game.morale.text"), color = P.bone)
@@ -1008,6 +1021,7 @@ internal fun Footer(
             is Prompt.PaySin -> Tr.t("ui.foot.paySin") to P.gold
             is Prompt.GoFirst -> Tr.t("ui.foot.first") to P.gold
             is Prompt.StrayShot -> Tr.t("ui.foot.stray") to P.amber
+            is Prompt.AutomaticTarget -> Tr.t("ui.foot.auto") to P.gold
             is Prompt.SoundRetreat -> Tr.t("ui.foot.morale") to P.amber
             is Prompt.GameOver -> Tr.t("ui.foot.over") to P.gold
             is Prompt.Failed -> Tr.t("ui.foot.failed") to P.crimson
