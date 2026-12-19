@@ -17,7 +17,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-134** [CODE] [Sonnet]: a scoreboard, one row per side, and "Turn 2 / 5". Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-134.
 - **APP-125** [CODE] [Sonnet]: no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
 - **APP-126** [CODE] [Sonnet]: a Glorious Deeds table opened from the briefs, the match and the end-of-game summary. Plan: `docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`.
-- **APP-130** [CODE] [Sonnet]: shorter dice rolls and holds; one tap lands every die. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-130.
 - **APP-131** [CODE] [Sonnet] (⛓ waits for APP-132: `SideColors`): the roll strip at the top centre in the rolling side's colour; Injury dice red. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-131.
 - **APP-141** [CODE] [Opus] (after APP-131, whose strip band it uses): while an action plays, the acting model and its target fill most of the free screen. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-141.
 - **APP-97** [THREAD] [Opus]: a tap on the middle of the left or right edge turns the map 22.5°; no two-thumb rotation. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.

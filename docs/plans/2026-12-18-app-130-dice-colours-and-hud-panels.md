@@ -297,6 +297,9 @@ Started 2026-12-18T09:12-05:00 · Resolved 2026-12-18T09:14-05:00 · Elapsed 2m 
 ## Execution log (APP-130)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T18:42:00-05:00 | 2026-12-19T19:00:00-05:00 | 18m | PR 104 | done (stale check: small drift) |
+
+Started 2026-12-19T18:42:00-05:00 · Resolved 2026-12-19T19:00:00-05:00 · Elapsed 18m · Active 18m
 
 ## Execution log (APP-132)
 | Session | Start | End | Duration | Commits | Result |
@@ -350,4 +353,15 @@ Started 2026-12-19T18:05:00-05:00 · Resolved 2026-12-19T18:35:00-05:00 · Elaps
 **Left out.** Nothing.
 
 **Phone test.** 07 smoke step 11 reworded.
+
+## Outcome (2026-12-19, APP-130)
+**Intent.** Dice rolled for 1 to 3 s whatever their number, with no way to cut it short except two taps, and the strip held each result for a second.
+
+**Applied solution** (PR 104). `FxTiming`: `stepMs(dice) = min(300 + 80 * dice, 900)` times each step; `RollSpan(rollId, dice: List<Int>)` (the dice of each step); `RESULT_HOLD_MS` 600; `DICE_MS`, `SUCCESS_DICE_MS`, `LOOSE_ROLL_MS` and `tapTo` removed. `skipTo(beats, elapsed)`: one tap lands every die (the last step of the last roll), the next ends the hold, then null. `InteractiveSession` and `DiceClocks` time attack, Success and loose rolls alike with `stepMs`. `RollStripBody`: a line "Tap to show the result" (`ui.dice.tapToSkip`, English and Spanish) while the dice roll, its line kept blank afterwards (`HINT_LINE` in `rollStripHeight`). Tests: `DiceTimelineTest` (`stepMs`, a two-step attack's beats, `skipTo`, pace), `DiceClockTest`, `RollStripTest` (the hint shows while rolling and keeps its line), the engine quick suite (1,830), slow `SimTest` and `HumanMoveStressTest`.
+
+**Differs from the plan.** `FullGameStressTest` was also run (the plan named it) and fails, but it fails the same way on main without this change: finding TEST-15. APP-93's rule that a roll that rides along with an action is "as short as a loose one" is gone: every roll uses the same formula.
+
+**Left out.** Nothing.
+
+**Phone test.** 07 smoke steps 6 and 7 reworded.
 
