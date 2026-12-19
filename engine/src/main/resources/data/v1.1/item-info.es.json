@@ -635,7 +635,7 @@
    "rules": [
     {
      "name": "Brought to Heel",
-     "text": "Suma +1 DICE a las tiradas de un ataque a distancia hecho por un Demonio del yugo que tiene un Bozal de sujeción. Además, la habilidad Hateful no se aplica a un Demonio del yugo que tiene un Bozal de sujeción.",
+     "text": "Suma +1 DICE a las tiradas de un ataque a distancia hecho por un Demonio del yugo que tiene un Bozal de sujeción. Además, la habilidad Odioso no se aplica a un Demonio del yugo que tiene un Bozal de sujeción.",
      "enHash": "b5cce52a12b9756f"
     }
    ]
@@ -965,7 +965,7 @@
     },
     {
      "name": "Speak a Blessing ACTION",
-     "text": "Un modelo que tiene el Libro de plegarias de batalla puede hacer una ACTION de Speak a Blessing. Si lo hace, haz una tirada de éxito para el modelo. Si la tirada es un fracaso no pasa nada. Si es un éxito o un éxito crítico, puedes colocar 1 BLESSING MARKER junto a un modelo aliado que esté a 12\" o menos del modelo con el Libro de plegarias de batalla.",
+     "text": "Un modelo que tiene el Libro de plegarias de batalla puede hacer una ACTION de Pronunciar una bendición. Si lo hace, haz una tirada de éxito para el modelo. Si la tirada es un fracaso no pasa nada. Si es un éxito o un éxito crítico, puedes colocar 1 BLESSING MARKER junto a un modelo aliado que esté a 12\" o menos del modelo con el Libro de plegarias de batalla.",
      "enHash": "245c82ef9d32897c"
     }
    ]
@@ -1009,7 +1009,7 @@
    "rules": [
     {
      "name": "Holy Machine (not simulated)",
-     "text": "Una Máquina de resurrección no se asigna a un modelo (simplemente añádela a tu arsenal). Una vez durante la campaña, puedes usar la Máquina de resurrección para cambiar el resultado obtenido en la tabla de Trauma por un resultado de Full Recovery. La Máquina de resurrección se consume cuando se usa.",
+     "text": "Una Máquina de resurrección no se asigna a un modelo (simplemente añádela a tu arsenal). Una vez durante la campaña, puedes usar la Máquina de resurrección para cambiar el resultado obtenido en la tabla de Trauma por un resultado de Recuperación total. La Máquina de resurrección se consume cuando se usa.",
      "enHash": "15736868e1304427"
     }
    ]
@@ -1131,7 +1131,7 @@
    "rules": [
     {
      "name": "Altar of Torment",
-     "text": "Una pieza de terreno infranqueable de 60mm (de al menos 1/2\" de alto; dos casillas por dos en la cuadrícula). Pain Engine: antes del despliegue puedes torturar sobre él a un Miserable aliado (se toma el más barato); abandona tu Warband y no es una baja. Después de desplegar a su portador, coloca el Altar en cualquier lugar por completo dentro de tu zona de despliegue; el portador ya no lo lleva. ACTION de Wrack with Pain: un modelo DEMONIC a 1\" o menos de un Altar que tiene un modelo torturado hace una tirada de herida para él con hasta +3 INJURY DICE, colocando 2 SIN MARKERS junto al Altar por cada uno. Esos marcadores de pecado pagan tus hechizos goéticos como si estuvieran junto a un modelo DEMONIC aliado (se gastan primero). Los marcadores de sangre que cause la tirada van junto al Altar y pueden gastarse para más INJURY DICE; derribado cuenta como impacto menor; fuera de combate termina la tortura y quita los marcadores de sangre del Altar. ACTION de Submit: un Miserable a 1\" o menos de un Altar vacío abandona el campo de batalla y la Warband, y el Altar tiene entonces un modelo torturado.",
+     "text": "Una pieza de terreno infranqueable de 60mm (de al menos 1/2\" de alto; dos casillas por dos en la cuadrícula). Motor de dolor: antes del despliegue puedes torturar sobre él a un Miserable aliado (se toma el más barato); abandona tu Warband y no es una baja. Después de desplegar a su portador, coloca el Altar en cualquier lugar por completo dentro de tu zona de despliegue; el portador ya no lo lleva. ACTION de Atormentar con dolor: un modelo DEMONIC a 1\" o menos de un Altar que tiene un modelo torturado hace una tirada de herida para él con hasta +3 INJURY DICE, colocando 2 SIN MARKERS junto al Altar por cada uno. Esos marcadores de pecado pagan tus hechizos goéticos como si estuvieran junto a un modelo DEMONIC aliado (se gastan primero). Los marcadores de sangre que cause la tirada van junto al Altar y pueden gastarse para más INJURY DICE; derribado cuenta como impacto menor; fuera de combate termina la tortura y quita los marcadores de sangre del Altar. ACTION de Submit: un Miserable a 1\" o menos de un Altar vacío abandona el campo de batalla y la Warband, y el Altar tiene entonces un modelo torturado.",
      "enHash": "97f874e07b836211"
     }
    ]
@@ -1144,7 +1144,7 @@
    "rules": [
     {
      "name": "Trench Companion (1.1) (not simulated)",
-     "text": "Antes se llamaba Trench Dog. Si un Trench Companion forma un Fireteam con un modelo, el Fireteam no puede disolverse.",
+     "text": "Antes se llamaba Perro de trinchera. Si un Trench Companion forma un Fireteam con un modelo, el Fireteam no puede disolverse.",
      "enHash": "4fe016c6e193e5a4"
     }
    ]
@@ -1157,7 +1157,7 @@
    "rules": [
     {
      "name": "Brought to Heel",
-     "text": "Suma +1 DICE a las tiradas de un ataque a distancia hecho por un Demonio del yugo que tiene un Bozal de sujeción. Además, la habilidad Hateful no se aplica a un Demonio del yugo que tiene un Bozal de sujeción.",
+     "text": "Suma +1 DICE a las tiradas de un ataque a distancia hecho por un Demonio del yugo que tiene un Bozal de sujeción. Además, la habilidad Odioso no se aplica a un Demonio del yugo que tiene un Bozal de sujeción.",
      "enHash": "b5cce52a12b9756f"
     }
    ]
@@ -1266,7 +1266,7 @@
     },
     {
      "name": "Mnemoharvest (not simulated)",
-     "text": "Después de una tirada de Trauma de un modelo con al menos 1 Skill puedes tratarla como Full Recovery; si lo haces, quita 1 Skill del modelo. Solo campaña.",
+     "text": "Después de una tirada de Trauma de un modelo con al menos 1 Skill puedes tratarla como Recuperación total; si lo haces, quita 1 Skill del modelo. Solo campaña.",
      "enHash": "2332007e74f6b1d8"
     }
    ]
@@ -1335,7 +1335,7 @@
    "rules": [
     {
      "name": "Altar of Torment",
-     "text": "En una Warband del diván de carne el Altar cuesta 60 ducados, límite 3, en lugar de ser un objeto de gloria. Funciona como el Altar del tormento: Pain Engine antes del despliegue, colocado en tu zona de despliegue después de su portador, Wrack with Pain (un modelo DEMONIC, o un Miserable mediante Satisfacción mutua, a 1\" o menos de un Altar que tiene un modelo torturado) y Submit (un Miserable a 1\" o menos de un Altar vacío).",
+     "text": "En una Warband del diván de carne el Altar cuesta 60 ducados, límite 3, en lugar de ser un objeto de gloria. Funciona como el Altar del tormento: Motor de dolor antes del despliegue, colocado en tu zona de despliegue después de su portador, Atormentar con dolor (un modelo DEMONIC, o un Miserable mediante Satisfacción mutua, a 1\" o menos de un Altar que tiene un modelo torturado) y Submit (un Miserable a 1\" o menos de un Altar vacío).",
      "enHash": "cd055671f54adb4d"
     }
    ]
@@ -1531,7 +1531,7 @@
    "rules": [
     {
      "name": "Unsummon",
-     "text": "Entre ACTIONS, incluso en la activación de otro modelo, el modelo puede dejarse a sí mismo fuera de combate; en el paso de Trauma cuenta como Full Recovery.",
+     "text": "Entre ACTIONS, incluso en la activación de otro modelo, el modelo puede dejarse a sí mismo fuera de combate; en el paso de Trauma cuenta como Recuperación total.",
      "enHash": "842bdb893879fa94"
     }
    ]
@@ -1675,7 +1675,7 @@
    "rules": [
     {
      "name": "Martial Prowess",
-     "text": "El Jezzail que lleva un Faris mameluco (y por tanto una Caballería autómata espahí) tiene la palabra clave ASSAULT y la estipulación Shield Combo (Mercenaries p.12).",
+     "text": "El Jezzail que lleva un Faris mameluco (y por tanto una Caballería autómata espahí) tiene la palabra clave ASSAULT y la estipulación Combo de escudo (Mercenaries p.12).",
      "enHash": "b0075a618fd567a5"
     }
    ]
@@ -1733,7 +1733,7 @@
    "rules": [
     {
      "name": "Overcharge",
-     "text": "Al elegir una Escopeta de barco para hacer un ataque a distancia, puedes decir que el modelo atacante sobrecargará el arma (Overcharge). Para hacerlo, el modelo debe tener la palabra clave STRONG o estar en contacto con un modelo aliado. Un ataque a distancia sobrecargado gana las palabras clave BLAST 3\" y RELOAD. Después de resolver un ataque sobrecargado, coloca 1 BLOOD MARKER junto al modelo que hizo el ataque, y su activación termina de inmediato. (No simulado: el simulador nunca sobrecarga.)",
+     "text": "Al elegir una Escopeta de barco para hacer un ataque a distancia, puedes decir que el modelo atacante sobrecargará el arma (Sobrecarga). Para hacerlo, el modelo debe tener la palabra clave STRONG o estar en contacto con un modelo aliado. Un ataque a distancia sobrecargado gana las palabras clave BLAST 3\" y RELOAD. Después de resolver un ataque sobrecargado, coloca 1 BLOOD MARKER junto al modelo que hizo el ataque, y su activación termina de inmediato. (No simulado: el simulador nunca sobrecarga.)",
      "enHash": "913904d586c317ee"
     }
    ]
@@ -1779,17 +1779,17 @@
    "rules": [
     {
      "name": "Detonate ACTION",
-     "text": "Un Prisionero eclesiástico con un Artefacto de martirio puede hacer una ACTION de Detonate. Si lo hace, el Artefacto de martirio detona y no puede volver a usarse. Cuando un Artefacto de martirio detona, todos los demás modelos (aliados o enemigos) a 3\" o menos del Prisionero eclesiástico que hace la ACTION de Detonate y en su línea de visión son impactados por un ataque a distancia con la palabra clave SHRAPNEL. Suma +1 INJURY DICE a las tiradas de herida de los modelos que estén a 1\" o menos del Prisionero eclesiástico que hace la ACTION de Detonate.",
+     "text": "Un Prisionero eclesiástico con un Artefacto de martirio puede hacer una ACTION de Detonar. Si lo hace, el Artefacto de martirio detona y no puede volver a usarse. Cuando un Artefacto de martirio detona, todos los demás modelos (aliados o enemigos) a 3\" o menos del Prisionero eclesiástico que hace la ACTION de Detonar y en su línea de visión son impactados por un ataque a distancia con la palabra clave SHRAPNEL. Suma +1 INJURY DICE a las tiradas de herida de los modelos que estén a 1\" o menos del Prisionero eclesiástico que hace la ACTION de Detonar.",
      "enHash": "6516d88f848ae382"
     },
     {
      "name": "Seek Martyrdom",
-     "text": "Cuando un Prisionero eclesiástico hace una ACTION de Detonate, haz una tirada de herida para el Prisionero eclesiástico tirando 4D6 y sumando los 4 dados. Si un Prisionero eclesiástico detona su Artefacto de martirio y sobrevive a la partida, debes comprarle un nuevo Artefacto de martirio por 25 ducados o usarlo sin uno.",
+     "text": "Cuando un Prisionero eclesiástico hace una ACTION de Detonar, haz una tirada de herida para el Prisionero eclesiástico tirando 4D6 y sumando los 4 dados. Si un Prisionero eclesiástico detona su Artefacto de martirio y sobrevive a la partida, debes comprarle un nuevo Artefacto de martirio por 25 ducados o usarlo sin uno.",
      "enHash": "2c202fcb2614bfea"
     },
     {
      "name": "Simulator",
-     "text": "No simulado: la ACTION de Detonate.",
+     "text": "No simulado: la ACTION de Detonar.",
      "enHash": "4fda72e5b684624b"
     }
    ]
@@ -1798,7 +1798,7 @@
    "rules": [
     {
      "name": "Last Act",
-     "text": "Suma +1 INJURY DICE a las tiradas de herida de los modelos que estén a 1\" o menos de un Prisionero eclesiástico con un Minenhelm cuando hace una ACTION de Detonate (para un total de +2 INJURY DICE en lugar de +1). Los Prisioneros eclesiásticos que tienen un Minenhelm mueren automáticamente cuando detona su Artefacto de martirio. (No simulado.)",
+     "text": "Suma +1 INJURY DICE a las tiradas de herida de los modelos que estén a 1\" o menos de un Prisionero eclesiástico con un Minenhelm cuando hace una ACTION de Detonar (para un total de +2 INJURY DICE en lugar de +1). Los Prisioneros eclesiásticos que tienen un Minenhelm mueren automáticamente cuando detona su Artefacto de martirio. (No simulado.)",
      "enHash": "845b269ae5151434"
     },
     {
@@ -1824,7 +1824,7 @@
    "rules": [
     {
      "name": "Purifying Rite ACTION",
-     "text": "Un modelo que tiene un Tejido de hisopo y cualquier número de BLESSING MARKERS al lado puede hacer una ACTION de Purifying Rite. Si lo hace, quita 1 BLESSING MARKER al modelo que hace la ACTION de Purifying Rite y colócalo junto a otro modelo PILGRIM aliado a 6\" o menos y en su línea de visión.",
+     "text": "Un modelo que tiene un Tejido de hisopo y cualquier número de BLESSING MARKERS al lado puede hacer una ACTION de Rito purificador. Si lo hace, quita 1 BLESSING MARKER al modelo que hace la ACTION de Rito purificador y colócalo junto a otro modelo PILGRIM aliado a 6\" o menos y en su línea de visión.",
      "enHash": "1aeee718427f8dc0"
     }
    ]
@@ -1856,7 +1856,7 @@
    "rules": [
     {
      "name": "Full Auto",
-     "text": "Al elegir un Cañón automático para hacer un ataque a distancia, puedes decir que el modelo atacante pondrá el arma en Full Auto. Un ataque a distancia en Full Auto cambia la palabra clave AUTOMATIC 3 por la palabra clave AUTOMATIC 5, y gana las palabras clave RISKY y RELOAD.",
+     "text": "Al elegir un Cañón automático para hacer un ataque a distancia, puedes decir que el modelo atacante pondrá el arma en Fuego automático. Un ataque a distancia en Fuego automático cambia la palabra clave AUTOMATIC 3 por la palabra clave AUTOMATIC 5, y gana las palabras clave RISKY y RELOAD.",
      "enHash": "e4b63a06bf67437f"
     }
    ]
@@ -1888,7 +1888,7 @@
    "rules": [
     {
      "name": "Overcharge",
-     "text": "Al elegir una Escopeta de barco para hacer un ataque a distancia, puedes decir que el modelo atacante sobrecargará el arma (Overcharge). Para hacerlo, el modelo debe tener la palabra clave STRONG o estar en contacto con un modelo aliado. Un ataque a distancia sobrecargado gana las palabras clave BLAST 3\" y RELOAD. Después de resolver un ataque sobrecargado, coloca 1 BLOOD MARKER junto al modelo que hizo el ataque, y su activación termina de inmediato. (No simulado: el simulador nunca sobrecarga.)",
+     "text": "Al elegir una Escopeta de barco para hacer un ataque a distancia, puedes decir que el modelo atacante sobrecargará el arma (Sobrecarga). Para hacerlo, el modelo debe tener la palabra clave STRONG o estar en contacto con un modelo aliado. Un ataque a distancia sobrecargado gana las palabras clave BLAST 3\" y RELOAD. Después de resolver un ataque sobrecargado, coloca 1 BLOOD MARKER junto al modelo que hizo el ataque, y su activación termina de inmediato. (No simulado: el simulador nunca sobrecarga.)",
      "enHash": "913904d586c317ee"
     }
    ]
@@ -1966,7 +1966,7 @@
    "rules": [
     {
      "name": "Grind to Dust ACTION",
-     "text": "Este Santuario anacoreta puede hacer una ACTION de Grind to Dust. Si lo hace, hace un ataque cuerpo a cuerpo pero debe apuntar a un modelo enemigo a 1\" o menos que esté derribado y montado en una base de 32mm o menor. El ataque no usa un arma cuerpo a cuerpo.",
+     "text": "Este Santuario anacoreta puede hacer una ACTION de Moler hasta el polvo. Si lo hace, hace un ataque cuerpo a cuerpo pero debe apuntar a un modelo enemigo a 1\" o menos que esté derribado y montado en una base de 32mm o menor. El ataque no usa un arma cuerpo a cuerpo.",
      "enHash": "d6da38f38afb814d"
     }
    ]
@@ -2168,7 +2168,7 @@
   },
   "gas-bombs": {
    "lore": {
-    "text": "Incluidas en el costo de la Bruja artillera (Caballeros de la Avaricia, Heretic Legions p.16).",
+    "text": "Incluidas en el costo de la Bruja artillera (Caballeros de la Avaricia, Legiones Herejes p.16).",
     "enHash": "349c7c548063dadb"
    },
    "rules": [
@@ -2186,7 +2186,7 @@
   },
   "grenade-launcher-avarice": {
    "lore": {
-    "text": "Preserve the Loot (Caballeros de la Avaricia, p.15): un Lanzagranadas que reemplaza SHRAPNEL por -1 INJURY DICE, GAS e IGNORE ARMOUR.",
+    "text": "Preservar el botín (Caballeros de la Avaricia, p.15): un Lanzagranadas que reemplaza SHRAPNEL por -1 INJURY DICE, GAS e IGNORE ARMOUR.",
     "enHash": "d4d58210a87ff913"
    }
   },
@@ -2383,7 +2383,7 @@
    "rules": [
     {
      "name": "Grovelling Followers",
-     "text": "+1 INJURY MODIFIER a las tiradas de herida de los ataques cuerpo a cuerpo por cada Devoto del Grial. Como máximo 2 modelos pueden tener Devotos del Grial, hasta 2 cada uno: uno comprado por 15 ducados y otro por 2 de gloria (Jealous Obsession).",
+     "text": "+1 INJURY MODIFIER a las tiradas de herida de los ataques cuerpo a cuerpo por cada Devoto del Grial. Como máximo 2 modelos pueden tener Devotos del Grial, hasta 2 cada uno: uno comprado por 15 ducados y otro por 2 de gloria (Obsesión celosa).",
      "enHash": "a0653392b0f0af3d"
     }
    ]
@@ -2396,7 +2396,7 @@
    "rules": [
     {
      "name": "Grovelling Followers",
-     "text": "+1 INJURY MODIFIER a las tiradas de herida de los ataques cuerpo a cuerpo por cada Devoto del Grial. Como máximo 2 modelos pueden tener Devotos del Grial, hasta 2 cada uno: uno comprado por 15 ducados y otro por 2 de gloria (Jealous Obsession).",
+     "text": "+1 INJURY MODIFIER a las tiradas de herida de los ataques cuerpo a cuerpo por cada Devoto del Grial. Como máximo 2 modelos pueden tener Devotos del Grial, hasta 2 cada uno: uno comprado por 15 ducados y otro por 2 de gloria (Obsesión celosa).",
      "enHash": "a0653392b0f0af3d"
     }
    ]
