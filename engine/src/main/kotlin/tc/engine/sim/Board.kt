@@ -160,6 +160,8 @@ class Board(
     fun passable(p: Pos) = inBounds(p) && at(p) != Terrain.WALL && p !in pieces
     /** A copy of this board with more impassable pieces on it (the board itself never changes, games run side by side on one table). */
     fun withPieces(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire, ladders, elements)
+    /** The other way round: these set-up pieces taken off again, with the ground under them as it was (RULES-12). */
+    fun withoutPieces(gone: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces - gone, fire, ladders, elements)
     /** A copy of this board with more cells ablaze (Undo Creation). */
     fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra, ladders, elements)
     /** A copy of this board with an Elemental Obstacle on it (SIM-12). */

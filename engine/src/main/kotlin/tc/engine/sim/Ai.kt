@@ -19,6 +19,9 @@ data class Personality(val name: String, val aggression: Double, val caution: Do
 
 /** SIM-30: what the AI counts a Glory Point as, in ducats (Christian, 2026-12-16, after measuring 30). Only its own choices use it, never a score or a rule that names ducats. */
 const val GLORY_DUCATS = 10
+/** RULES-12: what a Sin Marker on an Altar of Torment is worth (the score of a Wrack with Pain, for each die), and the Cover an Anqa Guard gives one model. */
+private const val ALTAR_SIN = 2.2
+private const val GUARD_COVER = 2.0
 
 /** SIM-30: what a model is worth to the AI: its ducats plus [GLORY_DUCATS] for each Glory Point it and its kit cost at the warband's own prices ([GameState.cost] alone leaves a Goetic Warlock at 0). */
 fun GameState.aiWorth(m: ModelState): Int = cost(m) + GLORY_DUCATS * (warbandGlory[m.side]?.getOrNull(m.slot) ?: data.gloryCost(m.def))
@@ -219,10 +222,21 @@ class HeuristicAi(val p: Personality) : Player {
         return maxOf(threat(g, m, m.pos, e), heavy) * 0.6
     }
 
-    /** Uncaring Gluttony: the price of the Equipment (a Glory Point counts as [GLORY_DUCATS]) and any protection the enemy loses with it. */
+    /**
+     * What a piece that is set up gives its side, and loses when it is chewed (RULES-12). An Altar of Torment: [ALTAR_SIN] for each Sin Marker on it and,
+     * while a model is Tortured there, for the 3 dice of one more Wrack with Pain. An Anqa Guard: [GUARD_COVER] for each model within 1" of it.
+     * A piece still carried is worth nothing to chew.
+     */
+    private fun pieceWorth(g: GameState, t: ModelState, id: String): Double {
+        val cells = g.setUpCells(t, id) ?: return 0.0
+        if (id.startsWith("altar-of-torment")) return g.altarOf(t)!!.let { ALTAR_SIN * (it.sin + if (it.tortured) 3 else 0) }
+        return GUARD_COVER * g.models.count { o -> o.side == t.side && o.onTable && o.alive && cells.any { g.toCell(o, it) <= 1 + Geometry.EPS } }
+    }
+
+    /** Uncaring Gluttony: the price of the Equipment (a Glory Point counts as [GLORY_DUCATS]) and any protection the enemy loses with it; a DEPLOYABLE: [pieceWorth]. */
     private fun gearWorth(g: GameState, t: ModelState, id: String): Double {
         val rule = g.data.rule(id)
-        if ("DEPLOYABLE" in rule.tags) return 0.0      // a deployed piece stays on the table when its Equipment is chewed, so it is worth nothing to chew
+        if ("DEPLOYABLE" in rule.tags) return pieceWorth(g, t, id)
         fun hurt(key: String) = injuryValue(g, t, 0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, key)), false, tc.engine.rules.Resolver.hasTough(g.data, key))
         return (rule.cost + rule.glory * GLORY_DUCATS) * 0.1 + (hurt(t.def.key + "+~" + id) - hurt(t.def.key)).coerceAtLeast(0.0) * 0.5
     }

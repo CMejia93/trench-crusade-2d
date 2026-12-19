@@ -656,6 +656,7 @@
  "log.specials.cannot_get_any_closer": "{t} cannot get any closer",
  "log.specials.casts_sin_markers": "{m} casts {v} ({cost} Sin Markers){v2}",
  "log.specials.changes_its_element_to": "{m} changes its element to {cmd}",
+ "log.specials.chewed_piece_gone": "{t}'s {v} is gone from the table",
  "log.specials.chews_up_its": "{t} chews up its {v}",
  "log.specials.commands_infection_marker_leaves": "{m} commands {f} ({rule}): 1 Infection Marker leaves {from} ({infection})",
  "log.specials.detonates_its": "{m} detonates its {rule}",

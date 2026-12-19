@@ -95,4 +95,57 @@ class CovetedGluttonyLimitsTest {
         g.anqaGuards[1] = g.altarCells(p(13, 4))
         assertTrue("anqa-guard" in g.chewable())
     }
+
+    // ---- RULES-12: a chewed piece that is set up leaves the table (p.33: "unusable for the rest of the game") ----
+    private fun GameState.chew(item: String) = doCast(models[0], casts("uncaring-gluttony").first { it.cmd == item }, SeededRng(1))
+    /** The target's Altar stands beside it on [at], holding a Tortured Wretched, 2 Sin Markers and 1 Blood Marker. */
+    private fun GameState.altarAt(at: Pos): GameState.Altar {
+        val al = setUpPainEngine(models[1], false)
+        al.cells = altarCells(at); board = board.withPieces(al.cells)
+        al.victim = models.last(); models.last().status = Status.OUT; al.sin = 2; al.blood = 1
+        return al
+    }
+
+    @Test fun `a chewed Altar of Torment leaves the table with its markers (p 33)`() {
+        val g = game(Triple(0, "sorcerer+uncaring-gluttony", p(2, 4)), Triple(1, "hell-knight+altar-of-torment", p(12, 4)), Triple(1, "wretched", p(25, 7)))
+        val al = g.altarAt(p(13, 4))
+        fun wrack(): List<Action> { g.beginActivation(g.models[1]); return g.legalActions().filter { it is Action.Cast && it.spell == "wrack" }.also { g.models[1].activated = false } }
+        assertTrue(wrack().isNotEmpty(), "Wrack with Pain is there before")
+        assertEquals(2, g.spellBlood(1)); assertTrue(al.cells.none { g.board.passable(it) })
+        g.chew("altar-of-torment")
+        assertTrue(g.altars.isEmpty())
+        assertTrue(al.cells.all { g.board.passable(it) && it !in g.board.pieces }, "open ground again")
+        assertTrue(wrack().isEmpty(), "nothing left to Wrack")
+        assertEquals(0, g.spellBlood(1), "its Sin Markers are gone")
+        assertTrue(g.log!!.any { "gone from the table" in it }, "${g.log}")
+    }
+
+    @Test fun `only the chewed model's own Altar goes (p 33)`() {
+        val g = game(Triple(0, "sorcerer+uncaring-gluttony", p(2, 4)), Triple(1, "hell-knight+altar-of-torment", p(12, 4)), Triple(1, "hell-knight+altar-of-torment", p(20, 4)))
+        val mine = g.setUpPainEngine(g.models[1], false); val other = g.setUpPainEngine(g.models[2], false)
+        for ((al, at) in listOf(mine to p(14, 4), other to p(22, 4))) { al.cells = g.altarCells(at); g.board = g.board.withPieces(al.cells) }
+        g.doCast(g.models[0], g.casts("uncaring-gluttony").first { it.targetId == 1 && it.cmd == "altar-of-torment" }, SeededRng(1))
+        assertEquals(listOf(other), g.altars.toList())
+        assertEquals(other.cells, g.board.pieces)
+    }
+
+    @Test fun `a chewed Anqa Guard leaves the table and gives no Cover (p 33)`() {
+        val g = game(Triple(0, "sorcerer+uncaring-gluttony", p(2, 4)), Triple(1, "sultanate-sapper+anqa-guard", p(12, 4)))
+        val cells = g.altarCells(p(10, 4))
+        g.board = g.board.withPieces(cells); g.anqaGuards[1] = cells
+        fun covered() = (0..8).count { g.inCover(g.models[0], g.models[1], aPos = p(2, it)) }
+        assertTrue(covered() > 0, "Cover from some places before")
+        g.chew("anqa-guard")
+        assertTrue(g.anqaGuards.isEmpty())
+        assertTrue(cells.all { g.board.passable(it) })
+        assertEquals(0, covered())
+    }
+
+    @Test fun `a piece still carried is chewed with the table unchanged (p 33)`() {
+        val g = gluttony("sultanate-sapper+anqa-guard")
+        val before = g.board
+        g.chew("anqa-guard")
+        assertTrue(before === g.board)
+        assertFalse("anqa-guard" in g.chewable())
+    }
 }
