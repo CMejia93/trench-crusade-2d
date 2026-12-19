@@ -62,7 +62,7 @@ Rules live in JSON, not code, where possible: `engine/src/main/resources/data/v1
 - One class while working: `--tests '*PrussiaV11Test'` (seconds).
 - Slow classes before a commit: `:engine:testAll --tests '*CourtSinTest' --tests '*.SimTest' --tests '*CourtTest' --tests '*AntiochTest' --tests '*FullGameStressTest' --tests '*ScenarioTest' --tests '*HumanMoveStressTest' --tests '*BareTest' --tests '*SkirmisherTest' --tests '*MapPickerTest' --tests '*BloodTest' --tests '*SkirmisherPromptTest' --tests '*QuickMatchTest' --tests '*EngineEsSmokeTest'` (the list in `CLAUDE.md` is the one to follow; time and how to run it: 05, "Essentials").
 - App compile: on the user's PC through `check-request.txt` (see above), only when the rule in "Android SDK" says it is needed.
-- How to run Gradle and read the results (the visible window, `build\test-run.log`, `testsum.py`, one build at a time): 05, "Essentials".
+- How to run Gradle and read the results (no new windows, `build\test-run.log`, `testsum.py`, one build at a time): 05, "Essentials".
 - Test names must not contain '.'; tag a test `slow` if it plays more than a handful of whole games. `docs/testing.md` has the details.
 - Each rule fix gets a test that cites the compendium rule; shared helpers are in `TestShared`, `ScriptedRng`, `SeededRng`, the `Board(w,h,cells)` helper and `Simulator.newGameUndeployed(...)`.
 - Kotlin gotcha: `/*` inside a KDoc comment opens a nested comment (never write `docs/*-x.md` in a comment).
