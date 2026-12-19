@@ -47,6 +47,16 @@ class ModelHeightTest {
         assertEquals(60, h("takwin-homunculus+formula-inhuman-strength+formula-massive-size"))
     }
 
+    @Test fun `Wrath of God and Leviathal Chorus set the height of the bigger model (Christian 2026-12-19)`() {
+        // docs/model-heights-v1.1.md, Size-Changing Upgrades: Wrath of God ~35-38 mm (37), Leviathal Chorus ~55-65 mm (60); a SET never makes a model shorter
+        assertEquals(34, h("leper-pilgrim"))
+        assertEquals(37, h("leper-pilgrim+wrath-of-god"))
+        assertEquals(37, h("leper-pilgrim+martyr-penitent+wrath-of-god"))
+        assertEquals(38, h("lazarist-castigator+wrath-of-god"))
+        assertEquals(38, h("drowned-chorister"))
+        assertEquals(60, h("drowned-chorister+leviathal-chorus"))
+    }
+
     @Test fun `a model without a height falls back to its base`() {
         assertEquals(Geometry.bodyHeight(25), Geometry.bodyHeight(25, 0), 1e-9)
         assertEquals(0.9 * 32 / 25.0 * 1.6, Geometry.bodyHeight(32), 1e-9)

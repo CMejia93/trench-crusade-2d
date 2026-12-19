@@ -32,6 +32,8 @@ SIZE_ROWS = {
     "Massive Size (Formula)": ["formula-massive-size"],
     "Gargantuan Size (Formula)": ["formula-gargantuan-size"],
     "Wings (Formula)": ["formula-wings"],
+    "Wrath of God": ["wrath-of-god"],
+    "Leviathal Chorus": ["leviathal-chorus"],
 }
 # Rows naming a profile by another warband's name (the Free State of Prussia's names for New Antioch entries): unit -> model id.
 # They must give the same height as that model's own row.
