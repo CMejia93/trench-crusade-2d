@@ -30,3 +30,13 @@ None.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T16:46:00-05:00 | 2026-12-19T16:51:00-05:00 | 5m | 0f20bdb | done; stale check: no drift |
+
+Started 2026-12-19T16:46 · Resolved 2026-12-19T16:51 · Elapsed 5m · Active 5m
+
+## Outcome (2026-12-19)
+**Intent.** Models that can take Wrath of God or Leviathal Chorus get Christian's heights (Wrath of God 37 mm, Leviathal Chorus 60 mm), because height feeds Line of Sight, cover and eye height.
+
+**Applied solution.** Two rows in `docs/model-heights-v1.1.md`, two `SIZE_ROWS` entries in `tools/model_heights.py`; the script wrote `SET-HEIGHT-MM:37` on `wrath-of-god` and `SET-HEIGHT-MM:60` on `leviathal-chorus` in `rules.json` (`--check` exit 0, 114 of 114 models); both calculator pages regenerated. `ModelHeightTest` has the new case: Leper-Pilgrim with Wrath of God 37 (also with Martyr Penitent), Lazarist Castigator 38 (stays), Drowned Chorister with Leviathal Chorus 60. Failed first (34 against 37), then passed. Full quick suite 1,825 passed. Commit 0f20bdb.
+
+**Left out.** Nothing. **Phone test.** None.
