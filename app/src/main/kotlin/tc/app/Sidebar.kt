@@ -1335,7 +1335,8 @@ private fun CastFlow(
     castSpell: String?, setCastSpell: (String?) -> Unit, castTgt: Pair<Int, String>?, setCastTgt: (Pair<Int, String>?) -> Unit,
     stale: () -> Boolean, s: tc.engine.play.InteractiveSession,
 ) {
-    val armedCast = armed as? Action.Cast
+    // APP-152: right after a cast the next prompt is drawn once with the old choice still held; a choice this prompt does not offer is ignored
+    val armedCast = (armed as? Action.Cast)?.takeIf { a -> p.casts.any { it.action == a } }
     val spell = armedCast?.spell ?: castSpell
     fun dist(id: Int): Int? = view.model(id)?.pos?.let { q -> maxOf(Math.abs(q.x - p.active.pos.x), Math.abs(q.y - p.active.pos.y)) }
 
@@ -1363,7 +1364,7 @@ private fun CastFlow(
     Text(spellName(spell).uppercase(), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
 
     // 2. the target (skipped when there is only one way to cast it)
-    val tgt = armedCast?.let { it.targetId to it.cmd } ?: castTgt ?: targets.singleOrNull()
+    val tgt = armedCast?.let { it.targetId to it.cmd } ?: castTgt?.takeIf { it in targets } ?: targets.singleOrNull()
     if (tgt == null) {
         if (attack) Text(Tr.t("ui.game.cast.pick"), color = P.ash, fontSize = 11.sp)
         for (t in targets) {
@@ -1391,7 +1392,7 @@ private fun CastFlow(
         TokenBadge(target.glyph.toString(), target.mine, 24.dp, dim = target.down)
         Text(prices.firstOrNull()?.label ?: target.name, color = P.bone, fontSize = 12.sp, modifier = Modifier.weight(1f))
     // a label "Spell: what it does" says more than the spell's name; the colon is there in every language (docs/i18n-glossary-es.md)
-    } else if (prices.firstOrNull()?.label?.contains(':') == true || tgt.second.isNotEmpty()) Text(prices.first().label, color = P.bone, fontSize = 12.sp)
+    } else prices.firstOrNull()?.label?.takeIf { ':' in it || tgt.second.isNotEmpty() }?.let { Text(it, color = P.bone, fontSize = 12.sp) }
     if (prices.size > 1) Text(Tr.t("ui.game.cast.howMany"), color = P.ash, fontSize = 11.sp)
     for (c in prices) {
         val isArmed = armed == c.action

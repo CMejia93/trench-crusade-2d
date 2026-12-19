@@ -41,3 +41,18 @@ Checked and not the cause as far as reading shows: the engine effect, `Board.wit
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T00:51:35-05:00 | 2026-12-19T01:01:15-05:00 | 10m | 62bf38d (PR 64) | done; stale check: no drift |
+
+Started 2026-12-19T00:51:35-05:00 · Resolved 2026-12-19T01:01:15-05:00 · Elapsed 10m · Active 10m (run on Opus)
+
+## Outcome (2026-12-19)
+
+**Intent:** the app must not close after a Wrath Praetor casts Undo Creation.
+
+**Applied solution** (62bf38d, PR 64): the cause above was right. The new `SpellSheetTest` reproduced it before the fix, both on the sheet alone and by casting Undo Creation on the match screen (`NoSuchElementException` at `CastFlow`). `CastFlow` (`Sidebar.kt`) now uses an armed cast or a picked target only when the prompt offers it, and reads the label null-safely. The ‹ rows had no such read.
+
+**Differences from the plan:** none. In the whole-screen test the system clock is moved by hand, because the Sin Marker pop ends by that clock, which stands still in Robolectric.
+
+**Left out:** nothing.
+
+**Phone test:** 07 smoke check, step 8b.
