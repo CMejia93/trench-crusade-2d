@@ -18,8 +18,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -783,7 +783,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 onBlackHeart = { heartTick++; pendingMove?.let { pm -> pendingMove = withFreshTests(pm) } },
             )
         }
-        if (hudLayout) Box(Modifier.fillMaxSize().onGloballyPositioned { hudRects.origin = it.boundsInRoot().topLeft }) {
+        // APP-149: the pieces are measured against this box's own coordinates (onPlaced runs in the layout pass, before any piece's
+        // onGloballyPositioned), not a saved origin that could be a frame stale while the bars and cutout padding go away
+        if (hudLayout) Box(Modifier.fillMaxSize().onPlaced { hudRects.box = it }) {
             // APP-28 H1, the tactical HUD shell: the map fills the screen; a thin top bar holds ☰ (the pause screen, APP-140) and the turn.
             // Your Activation's choices are the action bar (H3; Act opens the spell sheet, APP-139), every other choice the prompt sheet at
             // the bottom (H4); there is no game panel (APP-139): `hudRoute` gives every prompt its place.
@@ -1016,7 +1018,7 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
     // the pinned card is wider: it keeps the strip's left edge unless that would push it off the right of the screen
     val left = minOf(a.rect.left.dp, screenW - width - 6.dp).coerceAtLeast(6.dp)
     val at = if (bottom) Modifier.align(Alignment.BottomStart).padding(start = left, bottom = (screenH - a.rect.bottom.dp).coerceAtLeast(0.dp))
-        else Modifier.align(Alignment.TopStart).padding(start = left, top = a.rect.top.dp)
+        else Modifier.align(Alignment.TopStart).padding(start = left, top = a.rect.top.dp.coerceAtLeast(0.dp))   // APP-149: placed from measured rectangles
     val clock = clockOf(e)
     HudSlide(shown != null, if (bottom) SlideEdge.BOTTOM else SlideEdge.TOP, at) {
         Box(Modifier.width(width).testTag("hud-roll").clickable {
@@ -1033,7 +1035,8 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
 
 /** APP-49: the HUD pieces' rectangles in dp, relative to the HUD box, recorded as they are laid out and read when a roll strip is placed. */
 private class HudRects {
-    var origin = androidx.compose.ui.geometry.Offset.Zero
+    /** APP-149: the HUD box's layout coordinates; each piece is measured against them in the same layout pass (replaces a saved origin). */
+    var box: androidx.compose.ui.layout.LayoutCoordinates? = null
     val rects = HashMap<String, tc.engine.play.ScreenRect>()
     /** Counts the changes of the message rectangles (calculation bars and toast, caption), so a shown roll strip can move off them (APP-74). */
     var messages by mutableStateOf(0)
@@ -1044,10 +1047,13 @@ private class HudRects {
 private val MOVES_STRIP = setOf("hud-calc", "hud-caption", "hud-note", "hud-actionbar", "hud-card")
 
 private fun Modifier.hudRect(tag: String, r: HudRects, density: androidx.compose.ui.unit.Density): Modifier = testTag(tag).onGloballyPositioned { c ->
-    val b = c.boundsInRoot()
+    // APP-149: the piece's place in the HUD box itself, unclipped (a piece briefly outside the visible area keeps its real place)
+    val box = r.box?.takeIf { it.isAttached } ?: return@onGloballyPositioned
+    if (!c.isAttached) return@onGloballyPositioned
+    val b = box.localBoundingBoxOf(c, clipBounds = false)
     with(density) {
-        val rect = tc.engine.play.ScreenRect((b.left - r.origin.x).toDp().value.toDouble(), (b.top - r.origin.y).toDp().value.toDouble(),
-            (b.right - r.origin.x).toDp().value.toDouble(), (b.bottom - r.origin.y).toDp().value.toDouble())
+        val rect = tc.engine.play.ScreenRect(b.left.toDp().value.toDouble(), b.top.toDp().value.toDouble(),
+            b.right.toDp().value.toDouble(), b.bottom.toDp().value.toDouble())
         val old = r.rects.put(tag, rect)
         // APP-88: the action bar and target card come back after the dice, where a strip may already be: they move it too
         if (old != rect && tag in MOVES_STRIP) r.messages++
