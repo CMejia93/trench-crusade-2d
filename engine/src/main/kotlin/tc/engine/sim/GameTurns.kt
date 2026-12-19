@@ -541,6 +541,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
     // Switching between Move and Dash also ends the one that was left: what it had not spent is lost.
     if (a is Action.Dash) act.moveOpen = false
     if (a is Action.Move) act.dashOpen = false
+    act.halted = false
     when (a) {
         is Action.End -> { if (legalActions().size > 1) act.endChosen = true; act.ended = true; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.ends_its_activation", "m" to name(m))) }
         is Action.Move -> {
@@ -552,7 +553,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
             if (a.via.isNotEmpty()) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.via_ghosts", "n" to a.via.size))
             // MOVE-14: an exact point is walked leg by leg from the base's own point (one leg without ghosts)
             if (a.at != null) walkPath(m, a.via, a.at, budget, rng, "move") else if (plan!!.cells.isNotEmpty()) walk(m, plan.cells, rng)
-            if (multiStep) { act.moveLeft = budget - len; act.moveOpen = act.moveLeft > 0 && !act.ended }
+            if (multiStep) { act.moveLeft = budget - len; act.moveOpen = act.moveLeft > 0 && !act.ended && !act.halted }
         }
         is Action.Dash -> {
             val budget = dashBudgetH()
@@ -575,7 +576,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
                 note(Tr.t("log.turns.dashes_of", "m" to name(m), "v" to m.pos.x, "v2" to m.pos.y, "v3" to a.to.x, "v4" to a.to.y, "v5" to (inch(len / 100.0)), "v6" to (inch(budget / 100.0))))
                 if (a.via.isNotEmpty()) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.via_ghosts", "n" to a.via.size))
                 if (a.at != null) walkPath(m, a.via, a.at, budget, rng, "dash") else if (plan!!.cells.isNotEmpty()) walk(m, plan.cells, rng, "dash")
-                if (act.ended) act.dashOpen = false
+                if (act.ended || act.halted) act.dashOpen = false
             } else {
                 note(Tr.t("log.turns.fails_the_risky_roll_to", "m" to name(m)))
                 endAct(EndReason.RISKY_FAILED, "RISKY DASH")

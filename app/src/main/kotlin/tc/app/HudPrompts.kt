@@ -40,7 +40,7 @@ internal fun hudRoute(p: Prompt): HudRoute = when (p) {
     is Prompt.PickAction -> HudRoute.BAR
     is Prompt.PickModel -> HudRoute.BOARD
     is Prompt.Deploy -> HudRoute.ROW
-    is Prompt.PuppetMove, is Prompt.SarcophagusMine, is Prompt.SelfSacrifice, is Prompt.LeaveMine, is Prompt.FaithfulFollowers,
+    is Prompt.PuppetMove, is Prompt.SarcophagusMine, is Prompt.SelfSacrifice, is Prompt.LeaveMine, is Prompt.DefuseMine, is Prompt.FaithfulFollowers,
     is Prompt.Choose, is Prompt.ChooseCell, is Prompt.SpendOnAttack, is Prompt.SpendOnTest, is Prompt.SpendOnInjury, is Prompt.SpendBlessingOnRoll,
     is Prompt.SpendBlessingOnInjury, is Prompt.MortalSuffering, is Prompt.Perversion, is Prompt.FillPockets, is Prompt.ScourgeChoice, is Prompt.TemptFate,
     is Prompt.PainEngine, is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice, is Prompt.MarkerTakes, is Prompt.EvadeChoice, is Prompt.BloodFrenzy,

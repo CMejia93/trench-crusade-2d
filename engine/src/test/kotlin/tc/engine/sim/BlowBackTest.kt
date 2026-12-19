@@ -155,11 +155,12 @@ class BlowBackTest {
         assertEquals(Pos(28, 5), ends.models[1].pos); assertTrue(beside !in ends.mines, log.toString())
     }
 
-    @Test fun `a Combat Engineer that fails to defuse on a forced move stops, and the Activated model goes on (Prussia p29, p26)`() {
+    // SIM-40: "When you move a Combat Engineer" is its own player's move, so a forced one offers no attempt; NEGATE MINED (p.30) lets it pass
+    @Test fun `a Combat Engineer blown past a mine takes no roll and leaves it (Prussia p29, p26)`() {
         val g = game(Triple(0, "artillery-witch", 3), Triple(1, "combat-engineer", 12))
         val mine = GameState.Mine(setOf(Pos(14, 6)), 0); g.mines += mine
-        g.blowBack(g.models[1], g.models[0], 3, ScriptedRng(List(30) { 1 }))
-        assertEquals(Pos(13, 5), g.models[1].pos, log.toString()); assertTrue(mine in g.mines)
+        g.blowBack(g.models[1], g.models[0], 3, ScriptedRng(emptyList()))
+        assertEquals(Pos(15, 5), g.models[1].pos, log.toString()); assertTrue(mine in g.mines)
         assertEquals(g.models[0].id, g.active?.id, "the shooter's Activation does not end: $log")
     }
 }

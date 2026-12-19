@@ -664,9 +664,10 @@ internal fun GameState.walkPath(m: ModelState, via: List<Pt>, at: Pt, budget: In
             val leg = reachAt(m, p, left) ?: return
             if (p.cell != m.pos) {
                 val plan = movePlanH(m, p.cell, budget = left + ROUTE_MARGIN) ?: return
+                val after = maxOf(0, pathLeft(p, via, at))
                 val line = legLine(m, p, plan)
                 val steps = arrayListOf(m.pos)
-                try { walkTrail(m, plan.cells, rng, steps) } finally {
+                try { walkTrail(m, plan.cells, rng, steps, after) } finally {
                     trail += steps.drop(1)
                     if (steps.last() == p.cell) pts += line.drop(1)
                     else if (steps.size > 1) { pts += steps.drop(1).dropLast(1).map { Pt.centreOf(it) }; pts += if (m.pos == steps.last()) m.at else Pt.centreOf(steps.last()) }
@@ -675,10 +676,14 @@ internal fun GameState.walkPath(m: ModelState, via: List<Pt>, at: Pt, budget: In
             if (m.pos != p.cell || m.status != Status.ACTIVE) return
             m.at = p
             left -= leg
+            if (act.halted) return   // Defuse Mine on the leg's last cell (SIM-40)
             if ((act.ended || over) && !wasEnded) return   // a failed Risky roll on the leg's last cell ends the move there
         }
     } finally { if (trail.size > 1) emitMotion(Motion.Travel(m.id, trail, kind, pts)) }
 }
+
+/** What is left of the path through [via] to [at] once its point [p] is reached: the straight lines between the points, in hundredths of an inch. */
+private fun pathLeft(p: Pt, via: List<Pt>, at: Pt): Int = (via + at).dropWhile { it != p }.zipWithNext().sumOf { (a, b) -> Math.round(a.distTo(b) * Geometry.UNIT).toInt() }
 
 /**
  * MOVE-14: the line the base of `m` walks from where it stands to `p` along `plan` (null: `p` is in its own cell): straight when the leg is one straight
@@ -1049,9 +1054,9 @@ internal fun GameState.walk(m: ModelState, cells: List<Pos>, rng: Rng, kind: Str
     }
 }
 
-/** [walk] without its motion: the cells walked are added to `trail`. */
-private fun GameState.walkTrail(m: ModelState, cells: List<Pos>, rng: Rng, trail: MutableList<Pos>) {
-    try { walkSteps(m, cells, rng, trail) } finally {
+/** [walk] without its motion: the cells walked are added to `trail`. `after`: what the move still goes on past them (later legs), in hundredths of an inch. */
+private fun GameState.walkTrail(m: ModelState, cells: List<Pos>, rng: Rng, trail: MutableList<Pos>, after: Int = 0) {
+    try { walkSteps(m, cells, rng, trail, after) } finally {
         // a move that stops part way (a failed Risky roll, a fall, a mine) may stop over a friend the route passed through, or in a gap its base only
         // squeezes through (Rulebook p.19): it ends on the last cell where its base can stand instead
         while (trail.size > 1 && m.onTable && (overlapsModel(m) || !standsClear(m))) { trail.removeAt(trail.size - 1); m.pos = trail.last() }
@@ -1064,21 +1069,23 @@ internal fun GameState.standsClear(m: ModelState): Boolean = board.clearanceFor(
 /** Whether `m`'s base, where it stands, overlaps another model's. */
 internal fun GameState.overlapsModel(m: ModelState): Boolean = models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && Geometry.gap(m.at, rad(m), o.at, rad(o)) < -Geometry.EPS }
 
-private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail: MutableList<Pos>) {
+private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail: MutableList<Pos>, after: Int) {
     if (isFlying(m)) {
         // FLYING: no climbing, no falling injury; a Risky roll only for ending the move on Dangerous terrain.
-        val wasDanger = dangerousTo(m.pos, m)
+        val wasDanger = dangerousTo(m.pos, m); val start = m.pos
         m.pos = cells.last(); trail += cells
         if (dangerousTo(m.pos, m) && !wasDanger && !riskySuccess(m, rng, 0, "RISKY WIRE")) {
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_in", "m" to name(m)))
             terrainInjury(m, m.pos, rng)
             endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
         }
-        if (mines.isNotEmpty()) checkMines(m, rng)
+        if (mines.isNotEmpty()) checkMines(m, rng, start, { after })
         return
     }
     var rolledDanger = dangerousTo(m.pos, m)
-    for (c in cells) {
+    for ((i, c) in cells.withIndex()) {
+        val from = m.pos
+        val left = { routeLeft(c, cells.drop(i + 1)) + after }
         if (cheb(m.pos, c) > 1) {
             val climbOver = climbsOver(m.pos, c)
             if (!(if (climbOver) climbOver(m, c, rng, trail) else jumpGap(m, c, rng, trail))) return
@@ -1091,14 +1098,13 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
                     endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
                 }
             }
-            if (mines.isNotEmpty() && !checkMines(m, rng)) return
+            if (mines.isNotEmpty() && !checkMines(m, rng, from, left)) return
             if (over) return
             continue
         }
         if (climbs(m.pos, c) && !climbRoll(m, rng)) {
             endAct(EndReason.RISKY_FAILED, "RISKY CLIMB"); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_climbing", "m" to name(m), "cX" to c.x, "cY" to c.y)); return
         }
-        val from = m.pos
         m.pos = c
         trail += c
         if (dangerousTo(c, m) && !rolledDanger) {
@@ -1111,7 +1117,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
         }
         val d = drop(from, c)
         if (falls(from, c)) { fallInjury(m, d, rng); if (m.status != Status.ACTIVE) return }
-        if (mines.isNotEmpty() && !checkMines(m, rng)) return
+        if (mines.isNotEmpty() && !checkMines(m, rng, from, left)) return
         if (over) return
     }
 }
@@ -1387,16 +1393,22 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
 }
 
 /**
- * MINED terrain: a model that moves into contact with it sets it off (Combat Engineers defuse it; NEGATE MINED ignores it). False if the move must stop.
- * [forced]: a forced move ([forcedPath], SIM-32); a failed defuse stops it but ends the Activation only of the model that is Activated.
+ * MINED terrain: a model that moves into contact with it sets it off (NEGATE MINED ignores it). False if the move must stop.
+ * Defuse Mine (Prussia p.29, SIM-40): as it moves from [from] into contact, the player may halt it to defuse the mine with a Risky Success Roll; the move
+ * ends there either way, the Activation only on a Failure. [left]: what is left of the move. [forced]: a forced move ([forcedPath], SIM-32) is not
+ * "when you move" it, so nothing is asked.
  */
-private fun GameState.checkMines(m: ModelState, rng: Rng, forced: Boolean = false): Boolean {
+private fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, left: () -> Int = { 0 }, forced: Boolean = false): Boolean {
     for (mine in mines.toList()) {
         if (mine.cells.none { cheb(it, m.pos) <= 1 }) continue
-        if ("defuse-mine" in m.def.abilities) {
-            val own = mine.setter == m.id
-            if (own || riskySuccess(m, rng, 0, "DEFUSE MINE")) { mines.remove(mine); note(Tr.t("log.movement.defuses_the_mine", "m" to name(m))); continue }
-            note(Tr.t("log.movement.fails_to_defuse_the_mine", "m" to name(m))); if (!forced || m.id == active?.id) endAct(EndReason.RISKY_FAILED, "DEFUSE MINE"); return false
+        if (!forced && "defuse-mine" in m.def.abilities && mine.cells.none { cheb(it, from) <= 1 }) {
+            val own = mine.setter == m.id; val rest = left()
+            if (choosers[m.side]?.defuseMine(this, m, mine.cells, own, rest) ?: autoDefuse(m, mine.cells, own, rest)) {
+                act.halted = true
+                if (riskySuccess(m, rng, 0, "DEFUSE MINE")) { mines.remove(mine); note(Tr.t("log.movement.defuses_the_mine", "m" to name(m))) }
+                else { note(Tr.t("log.movement.fails_to_defuse_the_mine", "m" to name(m))); endAct(EndReason.RISKY_FAILED, "DEFUSE MINE") }
+                return false
+            }
         }
         if ("NEGATE MINED" in m.def.keywords) continue
         mines.remove(mine)
@@ -1406,6 +1418,23 @@ private fun GameState.checkMines(m: ModelState, rng: Rng, forced: Boolean = fals
         if (m.status != Status.ACTIVE) return false
     }
     return true
+}
+
+/** How near (inches) a friend without NEGATE MINED has to be for the automatic choice to defuse a mine. */
+private const val DEFUSE_FRIEND = 6
+
+/**
+ * The default choice of Defuse Mine (SIM-40): never at its own mine; otherwise when a friend the mine would hurt is within 6" of it, or 1" or less of
+ * the move is left ([left], hundredths of an inch), so that halting costs nothing.
+ */
+fun GameState.autoDefuse(m: ModelState, mineCells: Set<Pos>, ownMine: Boolean, left: Int): Boolean = !ownMine && (left <= Geometry.UNIT ||
+    models.any { f -> f.side == m.side && f !== m && f.onTable && f.alive && "NEGATE MINED" !in f.def.keywords && mineCells.any { Geometry.gap(f.at, rad(f), Pt.centreOf(it), 0.0) <= DEFUSE_FRIEND + Geometry.EPS } })
+
+/** The length of the route [cells] from [from], in hundredths of an inch (a jump or a climb over counts as its length over the ground). */
+internal fun GameState.routeLeft(from: Pos, cells: List<Pos>): Int {
+    var at = from; var sum = 0
+    for (c in cells) { sum += if (cheb(at, c) > 1) hundredths(cheb(at, c)) else stepCost(at, c); at = c }
+    return sum
 }
 
 /** How far to look for a route to a charge target that evaded: longer than any charge, so a charge that now falls short still heads the right way. */

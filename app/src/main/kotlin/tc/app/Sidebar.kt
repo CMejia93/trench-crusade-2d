@@ -549,7 +549,7 @@ internal fun ActionBody(
         }
         is Prompt.SpendOnAttack, is Prompt.SpendOnTest, is Prompt.SpendBlessingOnRoll, is Prompt.CastBlackHeart, is Prompt.MortalSuffering, is Prompt.Perversion,
         is Prompt.ScourgeChoice, is Prompt.TemptFate -> MarkerPrompts(s, p, view) { stale() }
-        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy, is Prompt.FaithfulFollowers, is Prompt.PuppetMove, is Prompt.SarcophagusMine, is Prompt.SelfSacrifice, is Prompt.LeaveMine, is Prompt.Choose, is Prompt.ChooseCell,
+        is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy, is Prompt.FaithfulFollowers, is Prompt.PuppetMove, is Prompt.SarcophagusMine, is Prompt.SelfSacrifice, is Prompt.LeaveMine, is Prompt.DefuseMine, is Prompt.Choose, is Prompt.ChooseCell,
         is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice, is Prompt.MarkerTakes -> AltarPrompts(s, p, view) { stale() }
         is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon, is Prompt.FavourOfTheLord -> EnvyPrompts(s, p, view) { stale() }
         is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon -> SlothPrompts(s, p, view) { stale() }
@@ -1009,6 +1009,7 @@ internal fun Footer(
             is Prompt.SarcophagusMine -> Tr.t("ui.foot.mine", "what" to prompt.what) to P.amber
             is Prompt.SelfSacrifice -> Tr.t("ui.foot.sacrifice", "rule" to ruleName("Self Sacrifice")) to P.amber
             is Prompt.LeaveMine -> Tr.t("ui.foot.leaveMine", "rule" to ruleName("Infernal Mine")) to P.amber
+            is Prompt.DefuseMine -> Tr.t("ui.foot.defuseMine", "rule" to ruleName("Defuse Mine")) to P.amber
             is Prompt.FaithfulFollowers -> (if ("faithful-followers" in prompt.monk.def.abilities) Tr.t("ui.foot.monk", "rule" to ruleName("Faithful Followers"), "model" to prompt.monk.def.name) else Tr.t("ui.foot.fireteam")) to P.ash
             is Prompt.Choose -> Tr.t("ui.foot.choose", "title" to prompt.card.title) to P.ash
             is Prompt.ChooseCell -> Tr.t("ui.foot.chooseCell", "title" to prompt.card.title) to (if (prompt.card.spellMove) P.grape else P.moss)
@@ -1599,6 +1600,14 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
             Text(Tr.t("ui.prompt.bomb.text", "x" to p.at.x, "y" to p.at.y, "foes" to enemies(p.foes), "friends" to p.friends), color = P.bone)
             Box(Modifier.fillMaxWidth().panel(!p.suggested).clickable { if (!stale()) s.leaveMine(false) }.padding(14.dp)) { Text(suggested(Tr.t("ui.prompt.bomb.now"), !p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
             Box(Modifier.fillMaxWidth().panel(p.suggested).clickable { if (!stale()) s.leaveMine(true) }.padding(14.dp)) { Text(suggested(Tr.t("ui.prompt.bomb.leave"), p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
+        }
+    else if (p is Prompt.DefuseMine) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // SIM-40 (Prussia p.29)
+            val en = view.model(p.engineer.id)?.name ?: p.engineer.def.name
+            Text(ruleName("Defuse Mine").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text(Tr.t(if (p.ownMine) "ui.prompt.defuse.own" else "ui.prompt.defuse.text", "model" to en), color = P.bone)
+            Box(Modifier.fillMaxWidth().panel(p.suggested).clickable { if (!stale()) s.defuseMine(true) }.padding(14.dp)) { Text(suggested(Tr.t("ui.prompt.defuse.yes"), p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(!p.suggested).clickable { if (!stale()) s.defuseMine(false) }.padding(14.dp)) { Text(suggested(Tr.t("ui.prompt.defuse.no"), !p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
         }
     else if (p is Prompt.Choose) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // SIM-12: any rule with a short list of answers

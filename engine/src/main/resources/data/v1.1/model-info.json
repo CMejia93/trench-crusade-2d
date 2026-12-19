@@ -56,7 +56,7 @@
    },
    {
     "name": "Defuse Mine",
-    "text": "When this model moves into contact with a Marker or terrain piece that has the MINED Keyword it can try to defuse it before it detonates: take a Risky Success Roll. On a Success the mine loses MINED. On a Failure the mine does not detonate (v1.1) but the move ends. A model that set the mine defuses it automatically."
+    "text": "When you move this model into contact with a Marker or terrain piece that has the MINED Keyword you can say it will halt and try to defuse it: the move ends there and it takes a Risky Success Roll. On a Success or a Critical Success the mine loses MINED. On a Failure the mine does not detonate (NEGATE MINED) but the model's Activation ends."
    }
   ],
   "azeb-skirmisher": [
@@ -189,7 +189,7 @@
    },
    {
     "name": "Defuse Mine",
-    "text": "When this model moves into contact with a Marker or terrain piece that has the MINED Keyword it can try to defuse it before it detonates: take a Risky Success Roll. On a Success the mine loses MINED. On a Failure the mine does not detonate (v1.1) but the move ends. A model that set the mine defuses it automatically."
+    "text": "When you move this model into contact with a Marker or terrain piece that has the MINED Keyword you can say it will halt and try to defuse it: the move ends there and it takes a Risky Success Roll. On a Success or a Critical Success the mine loses MINED. On a Failure the mine does not detonate (NEGATE MINED) but the model's Activation ends."
    }
   ],
   "mech-infantry": [],
