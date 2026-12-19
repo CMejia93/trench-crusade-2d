@@ -42,7 +42,8 @@ class SpellMoveTest {
         assertEquals("", lhp[0].cmd)
         val hunter = g.models[0]
         val cells = g.spellMoveCells(hunter, lhp[0])
-        val around = (14..16).flatMap { x -> (4..6).map { y -> p(x, y) } }.toSet() - cover
+        // a cover obstacle can be stood in, so its own cell is in contact with it too
+        val around = (14..16).flatMap { x -> (4..6).map { y -> p(x, y) } }.toSet()
         assertTrue(cells.isNotEmpty() && cells.all { it in around }, "only cells touching the terrain piece: $cells")
         assertEquals(cells.toSet(), around.filter { g.walkable(it, hunter) }.toSet(), "every such cell, no sampling")
 
