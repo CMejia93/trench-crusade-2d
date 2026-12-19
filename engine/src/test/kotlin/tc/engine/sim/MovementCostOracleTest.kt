@@ -27,11 +27,14 @@ class MovementCostOracleTest {
         return if (b.ladderBetween(from, to) || climbsUp(b, from, to)) maxOf(base, Math.abs(up) * 100) else base
     }
 
-    /** A step up of more than 1" that is a sheer surface to Climb: trench walls up to 3" are Open terrain (Rulebook p.19), and so is a face with a ladder (MOVE-5). */
+    /** A step up of more than 1" that is a sheer surface to Climb: trench walls up to 3" are Open terrain (Rulebook p.19), so are raised ground sides up to 3" (p.30), and so is a face with a ladder (MOVE-5). */
     private fun climbsUp(b: Board, from: Pos, to: Pos): Boolean {
         val up = b.heightAt(to) - b.heightAt(from)
         val trenchWall = (b.at(to) == Terrain.TRENCH || b.at(from) == Terrain.TRENCH) && Math.abs(up) <= 3
-        return up > 1 && !trenchWall && !b.ladderBetween(from, to)
+        // MOVE-16 (Rulebook p.30): a side of raised ground of up to 3" is Open terrain, unless the higher cell has a wall, building or blocker on it
+        val top = if (b.heightAt(to) >= b.heightAt(from)) to else from
+        val raisedSide = Math.abs(up) <= 3 && b.featureAt(top)?.kind == FeatureKind.RAISED_GROUND && b.obstacleAt(top) == 0
+        return up > 1 && !trenchWall && !raisedSide && !b.ladderBetween(from, to)
     }
 
     /** Straight-line distance between two cell centres in hundredths: no route can be shorter. */
