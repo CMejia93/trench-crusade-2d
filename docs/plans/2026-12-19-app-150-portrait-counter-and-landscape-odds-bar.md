@@ -66,3 +66,20 @@ Commit: `APP: APP-150 force counter at the top centre in portrait, wide odds bar
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-18T21:19:01-05:00 | 2026-12-18T21:23:03-05:00 | 4m | 6d57389 (PR 60) | done (Opus, tagged Sonnet); stale check: small drift |
+
+Started 2026-12-18T21:19:01-05:00 · Resolved 2026-12-18T21:23:03-05:00 · Elapsed 4m · Active 4m
+
+## Outcome (2026-12-18)
+**Intent:** in portrait the force counter in the free space at the top centre; in landscape a longer odds bar that uses the horizontal space.
+
+**Applied solution** (6d57389, PR 60): `HudLayout.counterTop` places the counter centred on the screen, level with the ☰ row, or under it with the bars' column below. `HudLayout.calcPlacement` returns a `CalcShape` (width, fill, one row), handed to the bars through `LocalCalcShape`; `CalcBarFrame` lays out head, note and chances as one row or two lines. In landscape the bars fill the room between the ☰ row and the camera bar up to 600 dp, one row from 420 dp. Tests: `HudLayoutTest` (`counterGoesInTheTopRowOrUnderIt`, `calcColumnIsWiderInLandscape`, `oddsBarIsOneWideRowInLandscape`, the portrait overlap cases), app compile and the whole app suite (133).
+
+**Differences from the plan:**
+- The full-size counter (about 120 dp) cannot fit centred beside the camera bar at 360 dp (there is room for 96 dp), so under about 394 dp wide it is drawn smaller (`HudLayout.counterCompact`: 20 dp badges, 13 sp counts). With two-digit counts on both sides it may still go under the row there.
+- `AreaBar` lists several models, so in landscape it shows them two to a line instead of as a single row.
+- `counterBottom` is for landscape only now; its portrait cases and `CONFIRM_CLEAR` are gone.
+
+**Left out:** nothing.
+
+**Phone test:** smoke check steps 4 and 7, APP-54 steps 1, 2 and 4 (reworded). Not seen on a phone yet.
