@@ -47,3 +47,21 @@ Christian approved the reading above on 2026-12-19 ("approve all"). The heading 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T15:54:07-05:00 | 2026-12-19T16:17:23-05:00 | 23m | 5c1421c | done; stale check: small drift |
+
+Started 2026-12-19T15:54:07-05:00 · Resolved 2026-12-19T16:17:23-05:00 · Elapsed 23m · Active 23m
+
+## Outcome (2026-12-19)
+**Intent.** Defusing a mine is the player's choice, and an attempt ends the move whatever the roll (Prussia p.29; the Sultanate Sapper has the same text, Sultanate p.14).
+
+**Applied solution.** `BloodChooser.defuseMine` with `autoDefuse` as its default; `checkMines` asks it, halts the move on yes (`ActivationFlags.halted`, which also closes what is left of a multi-step Move or Dash and the later legs of a ghost path) and ends the Activation only on a failed roll. A forced move offers no attempt and the Engineer's own mine is asked about like any other. `Prompt.DefuseMine` and its card in `Sidebar.kt`; card, log, preview and model card texts in English and Spanish. Commit 5c1421c (PR 96).
+
+**Differences from the plan.**
+- The hook also takes `left`, what is left of the move, which rule (b) of the AI choice needs (the route still to walk, not the unspent allowance).
+- It is asked once, as the model moves into contact: not on each further step beside the same mine, nor when the move starts beside it.
+- `BloodChooser.expectsDefuse` answers for the route preview, so a preview never opens the player's card.
+- The Defuse Mine text of the Combat Engineer and Sapper cards said the setter defuses its own mine automatically; corrected.
+
+**Tests.** New `DefuseMineTest` (10) and `DefuseMinePromptTest` (2); the forced-move test in `BlowBackTest` follows the new rule. Quick tests 1,819 passed; app compile, 149 app tests, and `AntiochTest` and `SimTest` (40) passed; CI of PR 96 green.
+
+**Left out.** SIM-42 and SIM-43 (findings). **Phone test.** None (07 smoke check covers the cards).
