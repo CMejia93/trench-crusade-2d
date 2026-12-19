@@ -43,7 +43,7 @@ class HudLayoutTest {
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
-    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-count", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-spells")
+    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-count", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-spells", "hud-deploy")
 
     /** The HUD pieces on screen now, by tag, with their bounds in the root; empty boxes (a calculation column with no bars) are left out. */
     private fun boxes(): Map<String, Rect> = tags.mapNotNull { t ->
@@ -228,7 +228,9 @@ class HudLayoutTest {
         rule.waitForIdle()
         val b = boxes()
         assertTrue("the ☰ row and the camera bar are on screen: $b", "hud-top" in b && "hud-camera" in b)
-        assertEquals("the prompt sheet shows for a choice (here: deployment) and only then", deploying, "hud-prompt" in b)
+        // APP-96: deployment has its own row of models at the bottom instead of the prompt sheet
+        assertEquals("the deployment row shows while deploying and only then: $b", deploying, "hud-deploy" in b)
+        assertTrue("no prompt sheet here: $b", "hud-prompt" !in b)
         val top = b.getValue("hud-top"); val camera = b.getValue("hud-camera")
         // APP-87: the camera row is in the upper right corner, one row high (in portrait under the height of the Menu row)
         val width = rule.onRoot().fetchSemanticsNode().boundsInRoot.width; val height = rule.onRoot().fetchSemanticsNode().boundsInRoot.height
@@ -259,16 +261,48 @@ class HudLayoutTest {
 
     @Test @Config(qualifiers = "w360dp-h800dp-port") fun portraitPhoneHasNoOverlaps() = checkNoOverlap()
 
-    // APP-28 H4: the prompt sheet, with a full warband on the rail
-    @Test @Config(qualifiers = "w800dp-h360dp-land") fun landscapePromptSheetHasNoOverlaps() = checkNoOverlap(deploying = true)
+    // APP-96: the deployment row (it replaced the prompt sheet there) never meets the force counter or the camera row
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun landscapeDeployRowHasNoOverlaps() = checkNoOverlap(deploying = true)
 
-    @Test @Config(qualifiers = "w360dp-h800dp-port") fun portraitPromptSheetHasNoOverlaps() = checkNoOverlap(deploying = true)
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun portraitDeployRowHasNoOverlaps() = checkNoOverlap(deploying = true)
+
+    /**
+     * APP-96 (docs/plans/2026-12-17-app-95-deployment-row.md): the row holds one token per model still to deploy, each with ⓘ under it that
+     * opens its status panel; "Deploy the rest" at its end places them all and the row slides away.
+     */
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun deployRowHasATokenAndInfoPerModel() {
+        start(deploying = true)
+        val s = session!!
+        val left = (s.prompt as tc.engine.play.Prompt.Deploy).remaining.size
+        assertTrue("models to deploy: $left", left > 0)
+        assertEquals(left, rule.onAllNodesWithTag("hud-deploy-token", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(left, rule.onAllNodesWithTag("hud-deploy-info", useUnmergedTree = true).fetchSemanticsNodes().size)
+        rule.onAllNodesWithTag("hud-deploy-info", useUnmergedTree = true)[0].performClick()
+        rule.waitForIdle()
+        assertTrue("ⓘ opens the status panel: ${boxes()}", "hud-sheet" in boxes())
+        rule.onAllNodesWithTag("hud-deploy-rest", useUnmergedTree = true)[0].performClick()
+        val end = System.currentTimeMillis() + 10_000
+        while (s.prompt is tc.engine.play.Prompt.Deploy && System.currentTimeMillis() < end) Thread.sleep(20)
+        rule.mainClock.advanceTimeBy((SLIDE_MS + 100).toLong())
+        rule.waitForIdle()
+        assertFalse("deployment is over: ${s.prompt}", s.prompt is tc.engine.play.Prompt.Deploy)
+        assertTrue("the row is gone: ${boxes()}", "hud-deploy" !in boxes())
+    }
+
+    /** APP-96: the row is as high as its pieces need, and in landscape the counter goes above it. */
+    @Test fun deployRowLiftsTheCounter() {
+        assertTrue(HudLayout.DEPLOY_ROW_H >= HudLayout.DEPLOY_FIGURE + 70.dp)
+        assertEquals((HudLayout.DEPLOY_ROW_H + 12.dp).value, HudLayout.counterBottom(prompt = HudLayout.DEPLOY_ROW_H, bar = null).value, 0.01f)
+    }
 
     // APP-139: Game Over opens in the prompt sheet too (there is no game panel); every route is checked in HudRouteTest
     @Test fun everyChoiceOpensInThePromptSheetExceptTheBarAndTheBoard() {
         assertTrue(listOf(tc.engine.play.Prompt.Starting, tc.engine.play.Prompt.Watching, tc.engine.play.Prompt.PickModel(emptyList())).none { it.inSheet() })
         assertTrue(tc.engine.play.Prompt.GameOver("over").inSheet())
-        assertTrue(listOf(tc.engine.play.Prompt.GoFirst(0, 1, 2, 3), tc.engine.play.Prompt.SoundRetreat(0), tc.engine.play.Prompt.RapidRedeploy(0), tc.engine.play.Prompt.Deploy(emptyList(), emptyMap())).all { it.inSheet() })
+        assertTrue(listOf(tc.engine.play.Prompt.GoFirst(0, 1, 2, 3), tc.engine.play.Prompt.SoundRetreat(0), tc.engine.play.Prompt.RapidRedeploy(0)).all { it.inSheet() })
+        // APP-96: deployment has its own row
+        assertFalse(tc.engine.play.Prompt.Deploy(emptyList(), emptyMap()).inSheet())
+        assertEquals(HudRoute.ROW, hudRoute(tc.engine.play.Prompt.Deploy(emptyList(), emptyMap())))
     }
 
     /** APP-80: in landscape the counter sits in the corner, above the prompt sheet and above a bar that would reach it (APP-128). */

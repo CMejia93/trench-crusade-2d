@@ -1720,6 +1720,7 @@
  "ui.game.cast.take": "Take the ACTION",
  "ui.game.cast.takeShort": "Take ACTION",
  "ui.game.chance": "{dice} dice: about {chance} to succeed",
+ "ui.game.deploy.drag": "HOLD A MODEL, THEN DRAG IT INTO THE GREEN ZONE",
  "ui.game.deploy.redeploy": "{rule}: SELECT A UNIT, THEN TAP A GREEN CELL",
  "ui.game.deploy.select": "SELECT A UNIT, THEN TAP A GREEN CELL",
  "ui.game.deployRest": "⚡ Deploy rest",

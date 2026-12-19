@@ -1720,6 +1720,7 @@
  "ui.game.cast.take": "Hacer la ACTION",
  "ui.game.cast.takeShort": "Hacer ACTION",
  "ui.game.chance": "{dice} dados: cerca del {chance} de éxito",
+ "ui.game.deploy.drag": "MANTÉN PULSADO UN MODELO Y ARRÁSTRALO A LA ZONA VERDE",
  "ui.game.deploy.redeploy": "{rule}: ELIGE UNA UNIDAD Y TOCA UNA CASILLA VERDE",
  "ui.game.deploy.select": "ELIGE UNA UNIDAD Y TOCA UNA CASILLA VERDE",
  "ui.game.deployRest": "⚡ Desplegar el resto",

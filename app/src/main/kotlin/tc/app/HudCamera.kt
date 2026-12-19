@@ -121,6 +121,17 @@ internal object HudLayout {
     const val PROMPT_PORTRAIT = 0.4f
     val PROMPT_FOOTER: Dp = 210.dp
     fun promptHeight(wide: Boolean, screenHeight: Dp): Dp = screenHeight * (if (wide) PROMPT_WIDE else PROMPT_PORTRAIT)
+    /**
+     * APP-96: the deployment row along the bottom (it replaces the prompt sheet while you deploy in the HUD): its height (the note line, a
+     * token's picture, name, base size and ⓘ, and the frame), a token's width and picture, and the width of "Deploy the rest" at its end.
+     * It spans the width like the prompt sheet, so in landscape the force counter goes above it ([counterBottom]).
+     */
+    val DEPLOY_ROW_H: Dp = 136.dp
+    val DEPLOY_TOKEN_W: Dp = 72.dp
+    val DEPLOY_FIGURE: Dp = 44.dp
+    val DEPLOY_REST_W: Dp = 120.dp
+    /** APP-96: the band the row and its 6 dp margin take at the bottom, kept out of the camera's framing. */
+    fun deployRoom(): Dp = DEPLOY_ROW_H + 6.dp
     /** The roll strip's width as drawn (APP-94), and the full roll card's when the strip is tapped (APP-49): never narrower than the strip. */
     val STRIP_WIDTH: Dp = 220.dp * ROLL_SCALE
     val CARD_WIDTH: Dp = maxOf(260.dp, STRIP_WIDTH)
@@ -200,6 +211,8 @@ internal object HudLayout {
  */
 internal class FocusCtl {
     var project: ((List<Int>) -> List<Pair<Float, Float>>)? = null
+    /** APP-96: the table point in inches under a point in the window (null off the table), for a model dragged in from the deployment row. */
+    var toTable: ((androidx.compose.ui.geometry.Offset) -> androidx.compose.ui.geometry.Offset?)? = null
 }
 
 /**

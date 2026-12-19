@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import tc.engine.i18n.Tr
 import tc.engine.play.TableCamera
@@ -114,6 +115,8 @@ internal fun HdBoardPane(
     filled: Set<Int> = emptySet(),
     /** MOVE-14: the range of the active model, and the path of ghosts being laid. */
     range: RangeDraw? = null, path: PathDraw? = null,
+    /** APP-96: the models that show a ✔ over them (placed in this deployment). */
+    marks: Set<Int> = emptySet(),
 ) {
     val latestPath by androidx.compose.runtime.rememberUpdatedState(path)
     val popNow = rememberPopClock(pops)
@@ -224,6 +227,16 @@ internal fun HdBoardPane(
             }
         }
     }
+    // APP-96: the table point under a window point, for a model dragged in from the deployment row
+    val paneAt = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    SideEffect {
+        focus?.toTable = { w ->
+            paneAt[0]?.takeIf { it.isAttached }?.let { c ->
+                val o = c.windowToLocal(w)
+                tc.pickPoint(o.x.toDouble(), o.y.toDouble(), c.size.width.toDouble(), c.size.height.toDouble(), board)?.let { (x, z) -> Offset(x.toFloat(), z.toFloat()) }
+            }
+        }
+    }
     fun frame(shot: Shot?, ms: Int = shot?.ms ?: 0) {
         if (shot == null || paneW <= 0f || paneH <= 0f) return
         val c = tc.framing(shot, paneW.toDouble(), paneH.toDouble(), insets)
@@ -273,6 +286,7 @@ internal fun HdBoardPane(
         AndroidView(factory = { c -> SurfaceView(c).also { renderer.attach(it) } }, modifier = Modifier.fillMaxSize())
         Canvas(
             Modifier.fillMaxSize()
+                .onGloballyPositioned { paneAt[0] = it }
                 .pointerInput(board) {
                     // the cell tapped and the model whose picture is under the finger, if any
                     fun cellAt(o: Offset): Triple<Pos, Int?, Offset>? {
@@ -345,7 +359,7 @@ internal fun HdBoardPane(
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
-            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path)
+            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path, marks)
             // APP-73, APP-93: nothing is drawn for an action until its dice are done
             if (eye == null && fx != null && fxProgress.value < 1f && fxProgress.value >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(fxProgress.value, fx.startAt))
         }
@@ -379,7 +393,7 @@ private fun DrawScope.drawHdOverlay(
     cover: Map<Int, Boolean> = emptyMap(),
     /** APP-43: the action playing and how far it has got (a model walking keeps no icons until it stands), the pops and their clock. */
     fx: Fx? = null, fxT: Float = 1f, pops: EffectPops? = null, popNow: Long = 0L,
-    range: RangeDraw? = null, path: PathDraw? = null,
+    range: RangeDraw? = null, path: PathDraw? = null, marks: Set<Int> = emptySet(),
 ) {
     val w = size.width.toDouble(); val h = size.height.toDouble()
     fun pt(x: Double, y: Double, z: Double): Offset? = tc.project(V3(x, y, z), w, h)?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
@@ -553,6 +567,11 @@ private fun DrawScope.drawHdOverlay(
         if (p0 != null && p1 != null) drawLine(P.gold.copy(alpha = 0.8f), p0, p1, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
         for ((a, b) in g.ladders) ladderAt(a, b)
         if (drag.startOk == null) pt(g.x.toDouble(), gy + 1.9, g.y.toDouble())?.let { rulerLabel(g.ruler, it, android.graphics.Paint().apply { isAntiAlias = true }) }
+    }
+
+    // APP-96: a ✔ over the head of each model placed in this deployment
+    for (m in view.models) if (m.id in marks && m.pos.x >= 0) {
+        pt(m.atX.toDouble(), stand(m.pos) + Geometry.bodyHeight(m.baseMm, m.heightMm) + 0.35, m.atY.toDouble())?.let { placedMark(it, 9.dp.toPx()) }
     }
 }
 
