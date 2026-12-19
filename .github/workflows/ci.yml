@@ -70,7 +70,7 @@ jobs:
           FILTER: ${{ steps.pick.outputs.filter }}   # empty: the whole suite
         run: |
           set -f   # the filter's * is Gradle's, not the shell's
-          ./gradlew :engine:test $FILTER --continue -PtestForks=2
+          tools/ci-gradle.sh quick-tests engine/build/test-results -- :engine:test $FILTER --continue -PtestForks=2
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
@@ -84,6 +84,13 @@ jobs:
             engine/build/reports/tests/test/
             engine/build/test-results/test/
           retention-days: 14
+      - name: Upload full Gradle log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: logs-quick-tests-${{ github.sha }}
+          path: build/ci-logs/
+          retention-days: 7
 
   app:
     name: App tests and APK
@@ -109,7 +116,7 @@ jobs:
           key: robolectric-${{ hashFiles('app/build.gradle.kts') }}
       # BUILD-7: Robolectric tests of the app (screens compose without crashing, tile drawing); a failure means no APK
       - name: App smoke tests
-        run: ./gradlew :app:testDebugUnitTest
+        run: tools/ci-gradle.sh app-tests app/build/test-results -- :app:testDebugUnitTest
       # Signs every CI APK with the one stable key (app/build.gradle.kts, TC_* variables), so the phone updates instead of asking for a reinstall.
       # Secrets: TC_KEYSTORE_BASE64, TC_KEYSTORE_PASSWORD, TC_KEY_ALIAS, TC_KEY_PASSWORD. Without them (forks) the APK gets the throwaway debug key.
       - name: Assemble debug APK
@@ -126,7 +133,14 @@ jobs:
           else
             echo "::warning::TC_KEYSTORE_BASE64 secret missing: APK gets a throwaway key and cannot update over an older install"
           fi
-          ./gradlew :app:assembleDebug
+          tools/ci-gradle.sh app-assemble -- :app:assembleDebug
+      - name: Upload full Gradle logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: logs-app-${{ github.sha }}
+          path: build/ci-logs/
+          retention-days: 7
       - name: Name the APK
         id: name
         run: |
