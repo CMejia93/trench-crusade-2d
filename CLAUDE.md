@@ -16,6 +16,12 @@ Read these two on demand, never whole (they are about 39,000 characters together
 
 If 01 or 05 is missing, say so to the user before going on. Read docs from this repo, never from a copy uploaded to a Claude project; never upload or paste docs into one. A planning conversation (a T block) reads `docs/00-team-conventions.md` instead of 05 and follows its reading list (which still reads 02 and 03 whole); it never writes or runs code (01, "Who does what"). Starter prompts are in `docs/04-starter-prompts.md`. Do not read `docs/agent-reference.md` whole: list its sections with `tools/grep.sh -n "^## " -- docs/agent-reference.md` and read only the one you need.
 
+## Working rules (Christian, 2026-12-19; details in `docs/05-code-conventions.md`, Essentials)
+
+- **Fewer status posts:** message only for a need or a result, never step-by-step progress; the final report is the outcome, PR link or commit ids, and build number.
+- **Right model per task:** a backlog plan runs on the model its plan recommends; other tasks use the cheapest that fits (Sonnet for docs, rule edits and small fixes; Opus for engine, rules and large work).
+- **Quiet tests:** run tests with `python tools/runtests.py`; skip repeat checks after docs-only or empty rebases.
+
 ## What this is
 
 A Trench Crusade (tabletop wargame, rules V1.1) simulator: warband builder and validation, dice odds, and a full game simulation with AI. Two Gradle modules plus a web page:
@@ -32,6 +38,7 @@ gradlew :engine:test --tests '*EnvyTest'      # one class, seconds; use this whi
 gradlew :engine:testAll                       # everything incl. @Tag("slow") whole-game tests
 gradlew :app:compileDebugKotlin               # app compile (needs SDK)
 gradlew buildApk                              # quick tests + debug APK, copied to build/apk/
+python tools/runtests.py --quick               # quiet runner: one pass line or only the failures; log in build\test-run.log (use it for every test run)
 python3 tools/testsum.py [--slowest 5]        # summarize results from engine/build/test-results
 python tools/quicktest.py --run               # the tests for what changed, while working (BUILD-12); add --help for the rules
 node tools/test_engine_js.cjs                 # check web/engine.js against the shared Kotlin fixtures
