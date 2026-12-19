@@ -53,7 +53,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
       - name: Slow engine tests
-        run: ./gradlew :engine:testSlow --continue -PtestForks=4 -PslowShard=${{ matrix.shard }}/4
+        run: tools/ci-gradle.sh slow-${{ matrix.shard }} engine/build/test-results -- :engine:testSlow --continue -PtestForks=4 -PslowShard=${{ matrix.shard }}/4
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
@@ -67,3 +67,10 @@ jobs:
             engine/build/reports/tests/testSlow/
             engine/build/test-results/testSlow/
           retention-days: 14
+      - name: Upload full Gradle log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: logs-slow-${{ github.sha }}-shard-${{ matrix.shard }}
+          path: build/ci-logs/
+          retention-days: 7

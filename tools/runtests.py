@@ -4,6 +4,7 @@
   python tools/runtests.py --quick                       # the tests for what changed (quicktest.py picks them)
   python tools/runtests.py :engine:test --tests '*EnvyTest'
   python tools/runtests.py :app:testDebugUnitTest
+  python tools/runtests.py --summarize engine/build/test-results   # CI: no Gradle, summarize existing results (all of them, whatever their age)
 
 Prints one line when all pass ("1,787 passed, 0 failed, 3 skipped, 212 s"), or, for each failing test,
 its name, file:line and the first lines of the error; a build failure prints its first error lines.
@@ -35,7 +36,33 @@ def gradle_args(argv):
     return argv
 
 
+def summarize(dirs):
+    """The same one line / failing tests as a local run, from results already on disk (used by the CI workflows)."""
+    files = [f for d in dirs for f in glob.glob(os.path.join(d, "**", "TEST-*.xml"), recursive=True)]
+    if not files:
+        print("no test results written"); return 1
+    tot = fail = skip = 0
+    fails = []
+    for f in files:
+        r = ET.parse(f).getroot()
+        tot += int(r.get("tests", 0)); skip += int(r.get("skipped", 0))
+        for tc in r.iter("testcase"):
+            for kind in ("failure", "error"):
+                x = tc.find(kind)
+                if x is None: continue
+                fail += 1
+                text = (x.get("message") or "") + "\n" + (x.text or "")
+                short = tc.get("classname", "").rsplit(".", 1)[-1]
+                body = "\n".join("    " + l[:200] for l in text.strip().splitlines()[:LINES])
+                fails.append(f"FAIL {short} > {tc.get('name')}\n" + body)
+    if fails: print("\n".join(fails))
+    print(f"{tot - fail - skip:,} passed, {fail:,} failed" + (f", {skip:,} skipped" if skip else ""))
+    return 1 if fail else 0
+
+
 def main():
+    if sys.argv[1:2] == ["--summarize"]:
+        return summarize(sys.argv[2:] or [os.path.join(ROOT, "engine", "build", "test-results")])
     args = gradle_args(sys.argv[1:])
     if args is None: return 0
     if not args: sys.exit(__doc__)
