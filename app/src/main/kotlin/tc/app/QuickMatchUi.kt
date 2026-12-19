@@ -31,7 +31,8 @@ import tc.engine.sim.Warband
 
 /**
  * Quick match (APP-14, APP-124 for the layout): no scrolling at 640 x 360 dp or larger (a page scroll is the fallback below that); the format is a
- * drop-down, the table fills the space left, and ↻ Reroll and ▶ Start are always on screen (the top bar in landscape, a bottom bar in portrait).
+ * drop-down, the table fills the space left, and ↻ Reroll and ▶ Start are always on screen (stacked under Format in landscape since APP-147,
+ * a bottom bar in portrait). The title is centred (APP-147, as Skirmish).
  * The player picks the format; the player picks the match format; the scenario, a table built for it, both warbands and the edge are rolled by
  * [QuickMatch]. A briefing shows the roll with ▶ Start and ↻ Reroll. The player deploys by hand, with ⚡ Deploy rest as in any match.
  * [again]: the player came from "Quick match again" at Game Over, so a new match in the same format is rolled at once.
@@ -57,15 +58,15 @@ fun QuickMatchScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, again: Boole
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = lobbyIsWide(maxWidth, maxHeight)
         val scroll = !fitsWithoutScroll(maxWidth, maxHeight)
-        val actions: @Composable RowScope.() -> Unit = {
-            if (wide) QuickButtons(canRoll, match, { match = roll() }, { match?.let { start(it) } }, Modifier)
-        }
-        ScreenFrame(Tr.t("ui.menu.quick"), onBack, actions = actions) {
+        ScreenFrame(Tr.t("ui.menu.quick"), onBack, centerTitle = true) {
             val body = if (scroll) Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).height(if (wide) 312.dp else 592.dp) else Modifier.weight(1f).fillMaxWidth()
             Box(body) {
                 if (wide) Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(0.3f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuickSetup(sizes, ducats, pickFormat, onOpenBuilder)
+                    Column(Modifier.weight(0.3f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        QuickSetup(sizes, ducats, pickFormat, onOpenBuilder) {
+                            // APP-147 (Christian, 2026-12-19): ↻ Reroll and ▶ Start stacked under the Format drop-down
+                            QuickButtons(canRoll, match, { match = roll() }, { match?.let { start(it) } }, Modifier.fillMaxWidth())
+                        }
                     }
                     Briefing(match, canRoll, ducats, sizes, { match = roll() }, onOpenBuilder, true, Modifier.weight(0.7f).fillMaxHeight())
                 } else Column(Modifier.fillMaxSize()) {
@@ -89,9 +90,9 @@ private fun QuickButtons(canRoll: Boolean, m: QuickMatchSetup?, onReroll: () -> 
     TacticalButton(Tr.t("ui.quick.start"), onStart, each, enabled = m != null)
 }
 
-/** The Format drop-down (a format with fewer than two lists is greyed, its reason the count), the about text, and the Builder button when a format lacks lists. */
+/** The Format drop-down, [under] it (landscape: ↻ Reroll and ▶ Start, APP-147) (a format with fewer than two lists is greyed, its reason the count), the about text, and the Builder button when a format lacks lists. */
 @Composable
-private fun ColumnScope.QuickSetup(sizes: Map<Int, Int>, ducats: Int, onPick: (Int) -> Unit, onOpenBuilder: () -> Unit) {
+private fun ColumnScope.QuickSetup(sizes: Map<Int, Int>, ducats: Int, onPick: (Int) -> Unit, onOpenBuilder: () -> Unit, under: @Composable () -> Unit = {}) {
     val current = Format.byKey(ducats) ?: Format.F700
     ChoiceBox(
         Tr.t("ui.ducatsPer"), current.label,
@@ -101,6 +102,7 @@ private fun ColumnScope.QuickSetup(sizes: Map<Int, Int>, ducats: Int, onPick: (I
         },
         onPick, Modifier.fillMaxWidth(),
     )
+    under()
     FitText(Tr.t("ui.quick.about"), maxSp = 13.sp, minSp = 10.sp, maxLines = 4, color = P.ash)
     if (Format.entries.any { (sizes[it.key] ?: 0) < 2 }) {
         TacticalButton(Tr.t("ui.setup.builder"), onOpenBuilder, Modifier.fillMaxWidth(), filled = false)

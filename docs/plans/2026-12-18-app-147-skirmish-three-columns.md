@@ -54,6 +54,30 @@ Rewrite APP-122 step 4 for the new layout: "Open Skirmish in landscape. Expect: 
 - Warband vs warband's `FactionDropdown` and its chip rows (APP-125 (backlog)).
 - A Compose BOM upgrade (newer Material 3 menus size themselves differently; the explicit cap keeps working either way).
 
+## Amendment (2026-12-19, code)
+Two changes Christian asked for on 2026-12-19 after his phone checks of 0.2.534, folded into this item by the coordinator's request:
+- **Portrait (APP-122 step 5 failed):** "favor vertical scrolling, put start match button at top and use only one main column that can be subdivided". This replaces step 6 ("Portrait: no layout change"): ▶ Start (with the missing-item note, or "A vs B" once nothing is missing) is pinned under the title, then one column scrolls: You and AI (the same `SideBlock` as landscape), the Warband builder button, Scenario with ⓘ, Table, the map as wide as the screen (at most 560 dp tall), Format | AI style, Deployment | Your edge. The warbands come first so the missing-item note always opens a drop-down that is on the screen. Portrait no longer has a no-scroll fallback; `SetupFitTest`'s portrait cases check Start pinned and every field reachable by scrolling instead of the 40% map.
+- **Quick match (APP-122 steps 7 and 8 passed):** "make quick match title centered and in landscape move buttons for reroll and start under the match format, stacked". `QuickMatchScreen` uses `centerTitle = true`; in landscape ↻ Reroll and ▶ Start leave the top bar and sit full width under the Format drop-down.
+- With both screens centred, Skirmish centres its title in portrait too (step 2 said landscape only).
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T00:51:33+00:00 | 2026-12-19T01:12:58+00:00 | 22m | 3bf7970, ea2b54e, 1b3d2e7 (PR 48) | done (Opus, tagged Sonnet); amended |
+
+Started 2026-12-19T00:51:33+00:00 · Resolved 2026-12-19T01:12:58+00:00 · Elapsed 22m · Active 22m
+
+## Outcome (2026-12-19)
+**Intent.** Christian's phone checks of 0.2.534 found the Skirmish drop-downs cut off at the bottom of the screen; he asked for a three-column landscape Skirmish under a centred title, then (amendment) a portrait Skirmish in one scrolling column with Start at the top, and a centred Quick match title with Reroll and Start stacked under Format in landscape.
+
+**Applied solution** (PR 48; 3bf7970, ea2b54e, 1b3d2e7):
+- `Fit.kt`: `ChoiceBox` caps its `DropdownMenu` with `heightIn(max = menuMaxHeight())`: the window's visible frame (`View.getWindowVisibleDisplayFrame`, the frame Material places menus in, so no separate inset sum) less 48 + 48 + 8 dp, at least 144 dp. It passes its own `ScrollState` and scrolls to the selected option (one row of context above it) once it is laid out.
+- `ScreenFrame.kt`: `centerTitle` on `ScreenFrame` and `ScreenTopBar` (title centred on the bar, 56 dp clear of each edge, tag `screen.title`).
+- `Setup.kt`: landscape is three weighted columns 0.4 / 0.4 / 0.2 as planned; `TopBarStart` became `StartRow` at the bottom of the centre column (▶ Start at the right; with nothing missing it stands alone at the right). Portrait as the amendment says; `SideRow` and `BottomBar` are gone. The lineup line and `lineupShort` / `lineupNames` (and their `SetupStateTest` case) were removed; `ui.setup.builderShort` left both catalogs.
+- `QuickMatchUi.kt`: centred title, Reroll and Start stacked under Format in landscape (portrait keeps its bottom bar).
+- Tests: `ChoiceBoxTest` (two landscape cases: a 40-option list's popup is no taller than the window less 96 dp, its last option scrolls into view and is picked; with the 40th selected it opens showing it), `SetupFitTest` (landscape columns, centred title, map ≥ 40%; portrait Start pinned and every field reachable; the You Faction and AI Warband lists fit), `QuickMatchFitTest` (centred title; landscape buttons stacked under Format, left of the table). Run in CI (no Android SDK in the cloud session): app tests 121 passed, quick engine suite green, run 50422375935.
+- Differences: the popup check measures its height against the window rather than its position (Robolectric does not place popup windows); the 640 dp Spanish labels of the right column were not checked on a device (they shrink with `FitText`; phone step 4 covers it).
+
+**Left out.** Nothing.
+
+**Phone test.** 07 "APP-122: the menus fit the phone's screen": steps 4, 5 and 8 rewritten, new step 6 (every drop-down in both orientations), the rest renumbered.

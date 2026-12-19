@@ -28,10 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -237,24 +234,6 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     }
 }
 
-/**
- * APP-123 step 5: a lineup that fits one line: "2× Praetor, 3× Hell Knight +4". As many whole names as [fits] allows, then "+N" for the rest;
- * a name is never cut. With room for none, the first name alone (the text shrinks to fit).
- */
-internal fun lineupShort(names: List<String>, fits: (String) -> Boolean): String {
-    for (k in names.size downTo 1) {
-        val text = names.take(k).joinToString(", ") + if (k < names.size) " +${names.size - k}" else ""
-        if (fits(text)) return text
-    }
-    return names.firstOrNull()?.let { if (names.size > 1) "$it +${names.size - 1}" else it } ?: ""
-}
-
-/** The lineup as short names in the order of the data: "2× Praetor". */
-internal fun lineupNames(data: GameData, r: Roster): List<String> =
-    r.models.filterValues { it > 0 }.entries.sortedBy { data.models.keys.indexOf(it.key.substringBefore('+')) }.map { (k, n) ->
-        "${n}× " + (runCatching { data.model(k) }.getOrNull()?.name?.let(::shownName) ?: k)
-    }
-
 /** APP-123: which drop-downs are open, so the missing-item note can open the one it names. */
 internal class SetupOpen {
     val mineFaction = mutableStateOf(false)
@@ -270,7 +249,8 @@ internal class SetupOpen {
 
 /**
  * Skirmish (APP-123, docs/plans/2026-12-18-app-122-menus-without-scrolling.md): the whole match setup on one screen with no scrolling, in
- * landscape (three panes, ▶ Start in the top bar) and portrait (one column, the map taking the height left, ▶ Start in a bottom bar). Every
+ * landscape (APP-147: the title centred and three columns, warbands, the match with ▶ Start, and the options) and portrait (one column, the
+ * map taking the height left, ▶ Start in a bottom bar). Every
  * choice is a drop-down ([ChoiceBox]); warbands are picked by Faction, then Warband. Warbands are only listed here, never edited: ✎ Builder
  * takes the player to the builder and brings them back here once a warband is saved. Below [fitsWithoutScroll] the page scrolls as a fallback.
  */
@@ -284,64 +264,78 @@ fun SetupScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onStart: (Interac
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = lobbyIsWide(maxWidth, maxHeight)
         val scroll = !fitsWithoutScroll(maxWidth, maxHeight)
-        val width = maxWidth
-        // APP-110: the frame's ← (and the system Back) saves the choices first, as the builder does; APP-123: landscape has Start in the top bar
-        ScreenFrame(Tr.t("ui.setup.title"), onBack = { st.save(); onBack() }, actions = { if (wide) TopBarStart(st, start) { open.side(st, it) } }) {
-            val body = if (scroll) Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).height(if (wide) 312.dp else 592.dp) else Modifier.weight(1f).fillMaxWidth()
+        // APP-110: the frame's ← (and the system Back) saves the choices first, as the builder does; APP-147: the title centred, as Quick match
+        ScreenFrame(Tr.t("ui.setup.title"), onBack = { st.save(); onBack() }, centerTitle = true) {
+            // below the minimum size landscape keeps a page scroll; portrait always scrolls its own column (APP-147)
+            val body = if (scroll && wide) Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).height(312.dp) else Modifier.weight(1f).fillMaxWidth()
             Box(body) {
-                if (wide) SetupLandscape(st, open, builder, width) else SetupPortrait(st, open, builder, start)
+                if (wide) SetupLandscape(st, open, builder, start) else SetupPortrait(st, open, builder, start)
             }
         }
     }
 }
 
-/** Landscape: the missing-item note in amber (a tap opens that drop-down) and ▶ Start, at the right of the top bar. */
+/**
+ * Landscape (APP-147, docs/plans/2026-12-18-app-147-skirmish-three-columns.md): three columns by weight. Left 40%, the warbands (You and AI,
+ * each Faction | Warband with its cost and size) and the Warband builder button; centre 40%, Scenario, Table, the map as large as what is
+ * left, and ▶ Start with the missing-item note beside it; right 20%, Format, Deployment, Your edge and AI style.
+ */
 @Composable
-private fun RowScope.TopBarStart(st: SetupState, onStart: () -> Unit, onShowSide: (Int) -> Unit) {
-    val miss = st.missing
-    if (miss != null) FitText(
-        miss.first, maxSp = 12.sp, minSp = 10.sp, maxLines = 2, color = P.amber, fontWeight = FontWeight.Bold, style = TIGHT,
-        modifier = Modifier.widthIn(max = 260.dp).let { m -> miss.second?.let { s -> m.clickable { onShowSide(s) } } ?: m },
-    )
-    TacticalButton(Tr.t("ui.setup.start"), onStart, enabled = miss == null)
-}
-
-@Composable
-private fun SetupLandscape(st: SetupState, open: SetupOpen, onBuilder: () -> Unit, width: Dp) {
+private fun SetupLandscape(st: SetupState, open: SetupOpen, onBuilder: () -> Unit, onStart: () -> Unit) {
     Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // match pane: what kind of game, on which table
-        Column(Modifier.width((width * 0.28f).coerceIn(200.dp, 280.dp)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                ScenarioBox(st, Modifier.weight(1f)); ScenarioInfo(st)
-            }
-            val brief = remember(st.scenario, Settings.lang) { tc.engine.sim.ScenarioBrief.lines(st.scenario) }
-            brief.firstOrNull()?.let { FitText(it, maxSp = 12.sp, minSp = 10.sp, maxLines = 2, color = P.ash, style = TIGHT) }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FormatBox(st, Modifier.weight(1f)); StyleBox(st, Modifier.weight(1f)) }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { DeployBox(st, Modifier.weight(1f)); EdgeBox(st, Modifier.weight(1f)) }
-            TableBox(st, Modifier.fillMaxWidth())
+        Column(Modifier.weight(0.4f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SideBlock(st, open, 0)
+            SideBlock(st, open, 1)
+            Spacer(Modifier.weight(1f))
+            TacticalButton("✎ " + Tr.t("ui.menu.builder"), onBuilder, Modifier.fillMaxWidth().testTag("setup.builder"), filled = false)
         }
-        // the map, as large as the pane allows
-        MapPane(st, Modifier.weight(1f).fillMaxHeight())
-        // warbands: both sides at once
-        Column(Modifier.width((width * 0.34f).coerceIn(230.dp, 340.dp)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SideBlock(st, open, 0, onBuilder)
-            SideBlock(st, open, 1, onBuilder)
+        Column(Modifier.weight(0.4f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                ScenarioBox(st, Modifier.weight(1f).testTag("setup.scenario")); ScenarioInfo(st)
+            }
+            TableBox(st, Modifier.fillMaxWidth())
+            MapPane(st, Modifier.weight(1f).fillMaxWidth())
+            StartRow(st, onStart, onShowSide = { open.side(st, it) })
+        }
+        Column(Modifier.weight(0.2f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FormatBox(st, Modifier.fillMaxWidth().testTag("setup.format"))
+            DeployBox(st, Modifier.fillMaxWidth())
+            EdgeBox(st, Modifier.fillMaxWidth())
+            StyleBox(st, Modifier.fillMaxWidth())
         }
     }
 }
 
-/** Landscape: one side's header (You with ✎ Builder, AI with ⇄ swap), its Faction and Warband drop-downs, and the two-line summary. */
+/**
+ * The missing-item note in amber (a tap opens that drop-down) and ▶ Start at the right: at the bottom of the centre column in landscape, at
+ * the top in portrait, where [versus] shows "A vs B" in place of the note once nothing is missing.
+ */
 @Composable
-private fun SideBlock(st: SetupState, open: SetupOpen, side: Int, onBuilder: () -> Unit) {
+private fun StartRow(st: SetupState, onStart: () -> Unit, modifier: Modifier = Modifier, versus: Boolean = false, onShowSide: (Int) -> Unit) {
+    val miss = st.missing
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.weight(1f)) {
+            val text = miss?.first ?: if (versus) Tr.t("ui.setup.versus", "a" to (st.mineName?.removePrefix(Templates.PREFIX) ?: ""), "b" to (st.theirLabel ?: "")) else null
+            if (text != null) FitText(
+                text, maxSp = 12.sp, minSp = 10.sp, maxLines = 2, color = if (miss != null) P.amber else P.bone, fontWeight = FontWeight.Bold, style = TIGHT,
+                modifier = miss?.second?.let { s -> Modifier.clickable { onShowSide(s) } } ?: Modifier,
+            )
+        }
+        TacticalButton(Tr.t("ui.setup.start"), onStart, Modifier.testTag("setup.start"), enabled = miss == null)
+    }
+}
+
+/** Landscape: one side's header (You, or AI with ⇄ swap), its Faction and Warband drop-downs, and its cost and size. */
+@Composable
+private fun SideBlock(st: SetupState, open: SetupOpen, side: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
             Label(Tr.t(if (side == 0) "ui.setup.you" else "ui.setup.ai"), Modifier.weight(1f))
-            if (side == 0) LinkText(Tr.t("ui.setup.builderShort"), true, onBuilder)
-            else LinkText(Tr.t("ui.setup.swap"), !st.random && (st.mineName != null || st.theirName != null)) { st.swap() }
+            if (side == 1) LinkText(Tr.t("ui.setup.swap"), !st.random && (st.mineName != null || st.theirName != null)) { st.swap() }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FactionBox(st, open, side, Tr.t("ui.setup.faction"), Modifier.weight(1f))
-            WarbandBox(st, open, side, Tr.t("ui.setup.warband"), Modifier.weight(1f))
+            WarbandBox(st, open, side, Tr.t("ui.setup.warband"), Modifier.weight(1f).testTag("setup.warband.$side"))
         }
         WarbandSummary(st, side)
     }
@@ -354,49 +348,30 @@ private fun LinkText(text: String, enabled: Boolean, onClick: () -> Unit) =
         Text(text, color = if (enabled) P.gold else P.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 
+/**
+ * Portrait (APP-147, Christian's portrait check, 2026-12-19): ▶ Start pinned at the top under the title (with the missing-item note, or
+ * "A vs B"), then one column that scrolls: the warbands (You and AI) and the Warband builder button, Scenario and Table, the map as wide
+ * as the screen, and the options two to a row. The warbands come first so the missing-item note always opens a drop-down that is on the screen.
+ */
 @Composable
 private fun SetupPortrait(st: SetupState, open: SetupOpen, onBuilder: () -> Unit, onStart: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        StartRow(st, onStart, Modifier.padding(horizontal = 8.dp), versus = true) { open.side(st, it) }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp).testTag("setup.page"),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            SideBlock(st, open, 0)
+            SideBlock(st, open, 1)
+            TacticalButton("✎ " + Tr.t("ui.menu.builder"), onBuilder, Modifier.fillMaxWidth().testTag("setup.builder"), filled = false)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                ScenarioBox(st, Modifier.weight(1f)); ScenarioInfo(st); TableBox(st, Modifier.weight(1f))
+                ScenarioBox(st, Modifier.weight(1f).testTag("setup.scenario")); ScenarioInfo(st)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FormatBox(st, Modifier.weight(1f)); StyleBox(st, Modifier.weight(1f)) }
+            TableBox(st, Modifier.fillMaxWidth())
+            MapPane(st, Modifier.fillMaxWidth().heightIn(max = 560.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FormatBox(st, Modifier.weight(1f).testTag("setup.format")); StyleBox(st, Modifier.weight(1f)) }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { DeployBox(st, Modifier.weight(1f)); EdgeBox(st, Modifier.weight(1f)) }
-            MapPane(st, Modifier.weight(1f).fillMaxWidth())
-            SideRow(st, open, 0, "✎", Tr.t("ui.setup.builderShort"), true, onBuilder)
-            SideRow(st, open, 1, "⇄", Tr.t("ui.setup.swap"), !st.random && (st.mineName != null || st.theirName != null)) { st.swap() }
         }
-        BottomBar(st, onStart) { open.side(st, it) }
-    }
-}
-
-/** Portrait: one side on one row: Faction (labelled You or AI), Warband (labelled with its cost and size), and a 48 dp action. */
-@Composable
-private fun SideRow(st: SetupState, open: SetupOpen, side: Int, icon: String, iconDesc: String, iconEnabled: Boolean, onIcon: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        FactionBox(st, open, side, Tr.t(if (side == 0) "ui.setup.you" else "ui.setup.ai"), Modifier.weight(1f))
-        val r = if (side == 0) st.mine else st.theirs
-        val label = r?.let { st.summaryOf(it) } ?: if (side == 1 && st.random) Tr.n("ui.setup.random.pool", st.randomPool.size) else Tr.t("ui.setup.warband")
-        WarbandBox(st, open, side, label, Modifier.weight(1.3f))
-        Box(
-            Modifier.size(48.dp).clip(CircleShape).clickable(enabled = iconEnabled, role = Role.Button, onClick = onIcon).semantics { contentDescription = iconDesc },
-            contentAlignment = Alignment.Center,
-        ) { Text(icon, color = if (iconEnabled) P.gold else P.muted, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
-    }
-}
-
-/** Portrait: the missing-item note (a tap opens that drop-down) or the match in one line, and ▶ Start; part of the column, never over content. */
-@Composable
-private fun BottomBar(st: SetupState, onStart: () -> Unit, onShowSide: (Int) -> Unit) {
-    val miss = st.missing
-    Row(
-        Modifier.fillMaxWidth().panel(false).let { m -> miss?.second?.let { s -> m.clickable { onShowSide(s) } } ?: m }.padding(horizontal = 10.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val sum = miss?.first ?: Tr.t("ui.setup.versus", "a" to (st.mineName?.removePrefix(Templates.PREFIX) ?: ""), "b" to (st.theirLabel ?: ""))
-        FitText(sum, maxSp = 13.sp, minSp = 10.sp, maxLines = 2, color = if (miss != null) P.amber else P.bone, fontWeight = FontWeight.Bold, style = TIGHT, modifier = Modifier.weight(1f))
-        TacticalButton(Tr.t("ui.setup.start"), onStart, enabled = miss == null)
     }
 }
 
@@ -486,7 +461,7 @@ private fun WarbandBox(st: SetupState, open: SetupOpen, side: Int, label: String
     )
 }
 
-/** APP-123 step 5: "<cost> ◈ · <n> models" and as many whole names of the lineup as fit one line; a tap shows the whole warband. */
+/** APP-123 step 5, APP-147: "<cost> ducats · <n> models" (no lineup since APP-147); a tap shows the whole warband. */
 @Composable
 private fun WarbandSummary(st: SetupState, side: Int) {
     val r = if (side == 0) st.mine else st.theirs
@@ -498,14 +473,6 @@ private fun WarbandSummary(st: SetupState, side: Int) {
         when {
             r != null -> {
                 Text(st.summaryOf(r), color = if (st.legal(r)) P.gold else P.crimson, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = TIGHT)
-                val names = remember(r, Settings.lang) { lineupNames(st.data, r) }
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val measurer = rememberTextMeasurer()
-                    val style = TextStyle(fontSize = 12.sp)
-                    val maxPx = constraints.maxWidth
-                    val text = remember(names, maxPx) { lineupShort(names) { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width <= maxPx } }
-                    Text(text, color = P.ash, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, style = TIGHT)
-                }
             }
             side == 1 && st.random -> Text(Tr.n("ui.setup.random.pool", st.randomPool.size), color = P.ash, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, style = TIGHT)
             else -> {}
