@@ -8,26 +8,32 @@ import tc.engine.i18n.Lang
 import tc.engine.i18n.Tr
 import tc.engine.roster.Templates
 
-/** APP-111 (docs/plans/2026-12-18-app-110-menus-and-lobby.md): the main menu's tiles, the warband count and the Rematch line. */
+/** APP-111 (docs/plans/2026-12-18-app-110-menus-and-lobby.md): the main menu's buttons, the warband count and the Rematch rows. */
 class MenuModelTest {
     private val pick = MenuModel.Pick("Scenario I", "700", "My Pilgrims", Templates.PREFIX + "Iron Wall")
 
-    @Test fun eightEqualTilesSkirmishThenQuickMatchFirst() = Tr.with(Lang.EN) {
+    /** APP-148: the three large play buttons, then the six small ones, in Christian's order. */
+    @Test fun threeMainButtonsThenSixInOrder() = Tr.with(Lang.EN) {
         val m = MenuModel.of(0, null)
-        assertEquals(listOf("play", "quick", "builder", "sim", "calc", "guide", "library", "options"), m.tiles.map { it.screen })
+        assertEquals(listOf("play", "rematch", "quick"), m.main.map { it.screen })
+        assertEquals(listOf("builder", "sim", "library", "guide", "calc", "options"), m.more.map { it.screen })
         assertEquals("Skirmish", m.tile("play").title)
+        assertEquals("Rematch", m.tile("rematch").title)
+        assertEquals("Play a match from Skirmish first", m.tile("rematch").note)
         assertEquals(Tr.t("ui.menu.quick"), m.tile("quick").title)
-        assertEquals(4, MenuModel.columns(true))
-        assertEquals(2, MenuModel.columns(false))
     }
 
-    /** APP-122 decision 4: a tile's title fits two lines and its note two lines of the narrowest tile at 11 sp, so nothing is cut off. */
+    /** APP-122 decision 4: a tile's title and note fit two lines of the narrowest tile, so nothing is cut off; APP-148: the Rematch rows with a 20-character name too. */
     @Test fun tileTextsStayWithinTheBudgetInBothLanguages() {
         for (lang in listOf(Lang.EN, Lang.ES)) Tr.with(lang) {
-            for (saved in listOf(0, 1, 12)) for (t in MenuModel.of(saved, null).tiles) {
-                assertTrue("$lang title '${t.title}'", t.title.length <= 22)
-                assertTrue("$lang note '${t.note}'", t.note.length <= 44)
+            for (saved in listOf(0, 1, 12)) MenuModel.of(saved, null).let { m ->
+                for (t in m.main + m.more) {
+                    assertTrue("$lang title '${t.title}'", t.title.length <= 22)
+                    assertTrue("$lang note '${t.note}'", t.note.length <= 44)
+                }
             }
+            val r = MenuModel.of(0, MenuModel.Pick("S".repeat(20), "700", "M".repeat(20), "T".repeat(20))).rematch!!
+            for (row in listOf(r.match, r.mine, r.theirs)) assertTrue("$lang row '$row'", row.length <= 44)
         }
     }
 
@@ -47,8 +53,8 @@ class MenuModelTest {
             assertNull(MenuModel.of(2, pick.copy(mine = null)).rematch)
             assertNull(MenuModel.of(2, pick.copy(theirs = null)).rematch)
             // a template's prefix is left out, as in the match setup's ready bar
-            assertEquals("Scenario I · 700 · My Pilgrims vs Iron Wall", MenuModel.of(2, pick).rematch)
+            assertEquals(MenuModel.Rematch("700 · Scenario I", "You: My Pilgrims", "AI: Iron Wall"), MenuModel.of(2, pick).rematch)
         }
-        Tr.with(Lang.ES) { assertEquals(true, MenuModel.of(2, pick).rematch?.contains("My Pilgrims contra Iron Wall")) }
+        Tr.with(Lang.ES) { assertEquals(MenuModel.Rematch("700 · Scenario I", "Tú: My Pilgrims", "IA: Iron Wall"), MenuModel.of(2, pick).rematch) }
     }
 }

@@ -7,20 +7,19 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -31,42 +30,49 @@ import tc.engine.roster.Format
 import tc.engine.roster.Templates
 
 /**
- * APP-111: what the main menu shows, built from plain values so a unit test can check it: the eight tiles in order (APP-122: all equal, Skirmish then
- * Quick match first), the warband count on the builder's tile, and the Rematch line
- * when a match setup is remembered (both warbands picked; until APP-113 that is the in-process [Holder] setup).
+ * APP-111: what the main menu shows, built from plain values so a unit test can check it. APP-148: the three large play buttons ([main]:
+ * Skirmish, Rematch, Quick match), the six small ones ([more]) in their order, the warband count on the builder's tile, and the three
+ * Rematch rows when a match setup is remembered (both warbands picked).
  */
-internal data class MenuModel(val tiles: List<Tile>, val rematch: String?, val saved: Int) {
-    /** One tile: the screen it opens (the names `MainActivity` switches on), a text glyph, the title and a short note. */
+internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val rematch: Rematch?, val saved: Int) {
+    /** One tile: the screen it opens (the names `MainActivity` switches on; "rematch" plays at once), a text glyph, the title and a short note. */
     data class Tile(val screen: String, val icon: String, val title: String, val note: String)
 
     /** The remembered match setup, names already as shown; a null warband was never picked. */
     data class Pick(val scenario: String, val format: String, val mine: String?, val theirs: String?)
 
-    fun tile(screen: String): Tile = tiles.first { it.screen == screen }
+    /** The Rematch button's three rows: "700 · Scenario I", "You: My list", "AI: Their list". */
+    data class Rematch(val match: String, val mine: String, val theirs: String)
+
+    fun tile(screen: String): Tile = (main + more).first { it.screen == screen }
 
     companion object {
-        /** Tile columns of the one even grid: four across on a wide screen (two rows), two in portrait (four rows). */
-        fun columns(wide: Boolean): Int = if (wide) 4 else 2
-
         fun of(saved: Int, pick: Pick?): MenuModel = MenuModel(
-            listOf(
+            main = listOf(
                 Tile("play", "⚔", Tr.t("ui.setup.title"), Tr.t("ui.menu.setup.note")),
+                Tile("rematch", "↻", Tr.t("ui.menu.rematch"), Tr.t("ui.menu.rematch.none")),
                 Tile("quick", "🎲", Tr.t("ui.menu.quick"), Tr.t("ui.menu.quick.note")),
+            ),
+            more = listOf(
                 Tile("builder", "✎", Tr.t("ui.menu.builder"), Tr.n("ui.menu.builder.saved", saved)),
                 Tile("sim", "⇄", Tr.t("ui.menu.versus"), Tr.t("ui.menu.versus.note")),
-                Tile("calc", "%", Tr.t("ui.menu.calc"), Tr.t("ui.menu.calc.note")),
-                Tile("guide", "📖", Tr.t("ui.menu.guide"), Tr.t("ui.menu.guide.note")),
                 Tile("library", "📚", Tr.t("ui.menu.library"), Tr.t("ui.menu.library.note")),
+                Tile("guide", "📖", Tr.t("ui.menu.guide"), Tr.t("ui.menu.guide.note")),
+                Tile("calc", "%", Tr.t("ui.menu.calc"), Tr.t("ui.menu.calc.note")),
                 Tile("options", "⚙", Tr.t("ui.menu.options"), Tr.t("ui.menu.options.note")),
             ),
-            pick?.let(::summary), saved,
+            rematch = pick?.let(::rematchOf), saved = saved,
         )
 
-        /** "Scenario I · 700 · My list vs Their list"; null unless both warbands were picked. */
-        fun summary(p: Pick): String? {
+        /** The three rows, a template's prefix left out; null unless both warbands were picked. */
+        private fun rematchOf(p: Pick): Rematch? {
             val mine = p.mine ?: return null
             val theirs = p.theirs ?: return null
-            return Tr.t("ui.menu.rematch.summary", "scenario" to p.scenario, "format" to p.format, "mine" to mine.removePrefix(Templates.PREFIX), "theirs" to theirs.removePrefix(Templates.PREFIX))
+            return Rematch(
+                Tr.t("ui.menu.rematch.match", "format" to p.format, "scenario" to p.scenario),
+                Tr.t("ui.menu.rematch.you", "name" to mine.removePrefix(Templates.PREFIX)),
+                Tr.t("ui.menu.rematch.ai", "name" to theirs.removePrefix(Templates.PREFIX)),
+            )
         }
 
         /** The match setup kept in [Holder] for this process. */
@@ -79,114 +85,161 @@ internal data class MenuModel(val tiles: List<Tile>, val rematch: String?, val s
 }
 
 /**
- * APP-122: the main menu, one even grid of eight equal tiles that fills the screen with no scrolling (a page scroll only below
- * [fitsWithoutScroll]). Wide (landscape phone): a header panel on the left, then the Rematch card and a 4 x 2 grid. Narrow (portrait):
- * a compact header, the Rematch card, then a 2 x 4 grid. [onStart] receives the match a Rematch starts at once.
+ * APP-148: the main menu, filling the screen with no scrolling (a page scroll only below [fitsWithoutScroll]). Wide (landscape phone): a slim
+ * title strip, a row of the three large buttons (Skirmish, Rematch, Quick match) and a row of the six small ones. Narrow (portrait): a compact
+ * header, the three large buttons stacked, then the small ones in three rows of two. [onStart] receives the match a Rematch starts at once.
  */
 @Composable
 fun MenuScreen(onStart: (InteractiveSession) -> Unit = {}, go: (String) -> Unit) {
     val ctx = LocalContext.current
     val saved = remember { RosterStore.all(ctx).size }
     val model = MenuModel.of(saved, MenuModel.holderPick())
-    // ▶ plays the remembered setup again when both warbands still exist and fit its format; otherwise the match setup opens to fix it
+    // Rematch plays the remembered setup again when both warbands still exist and fit its format; otherwise the match setup opens to fix it
     val rematch = {
         val st = SetupState(Holder.data, RosterStore.pool(ctx))
         if (st.ready) { st.save(); onStart(st.session()) } else go("play")
     }
+    val open = { screen: String -> if (screen == "rematch") rematch() else go(screen) }
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
         val fits = fitsWithoutScroll(maxWidth, maxHeight)
-        if (lobbyIsWide(maxWidth, maxHeight)) {
-            val body = Modifier.fillMaxSize().then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(8.dp)
-            Row(body, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MenuHeader(Modifier.weight(0.26f).then(if (fits) Modifier.fillMaxHeight() else Modifier.heightIn(min = 280.dp)), wide = true)
-                Column(Modifier.weight(0.74f).then(if (fits) Modifier.fillMaxHeight() else Modifier.heightIn(min = 280.dp)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    model.rematch?.let { RematchCard(it, rematch, Modifier.height(52.dp)) }
-                    TileGrid(model, MenuModel.columns(true), go, Modifier.weight(1f).fillMaxWidth())
+        val short = maxHeight < 720.dp
+        val wide = lobbyIsWide(maxWidth, maxHeight)
+        val body = Modifier.fillMaxSize().then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(8.dp)
+        Column(body, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // a share of the height when it all fits, a fixed height inside the page scroll
+            fun tall(share: Float, fixed: Dp) = Modifier.fillMaxWidth().then(if (fits) Modifier.weight(share) else Modifier.height(fixed))
+            if (wide) {
+                MenuStrip()
+                Row(tall(1.4f, 160.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (t in model.main) MainButton(t, model.rematch, open, Modifier.weight(1f).fillMaxHeight())
+                }
+                Row(tall(1f, 112.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (t in model.more) MenuTile(t, open, stacked = true, Modifier.weight(1f).fillMaxHeight())
+                }
+            } else {
+                MenuHeader(if (!short) 64.dp else if (UpdateCheck.available == null) 48.dp else null)
+                for (t in model.main) MainButton(t, model.rematch, open, tall(1.2f, 104.dp))
+                for (row in model.more.chunked(2)) Row(tall(1f, 104.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (t in row) MenuTile(t, open, stacked = false, Modifier.weight(1f).fillMaxHeight())
                 }
             }
-        } else {
-            val body = Modifier.fillMaxSize().then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(8.dp)
-            Column(body, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MenuHeader(Modifier.fillMaxWidth(), wide = false)
-                model.rematch?.let { RematchCard(it, rematch, Modifier.height(64.dp)) }
-                TileGrid(model, MenuModel.columns(false), go, if (fits) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth().height(104.dp * 4))
-            }
         }
     }
 }
 
-/** The tiles in rows of [columns], every row and every tile the same size, 8 dp gutters; the rows share the height, so the grid reaches the bottom edge. */
+/** "Rules v1.1 · Version 0.2.534". */
 @Composable
-private fun TileGrid(model: MenuModel, columns: Int, go: (String) -> Unit, modifier: Modifier) =
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (row in model.tiles.chunked(columns)) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (t in row) MenuTile(t, go, Modifier.weight(1f).fillMaxHeight())
-        }
-    }
-
-/** The title panel: the app's name, the rules version and the installed version on one line, the update banner, and four of our own sprite figures. */
-@Composable
-private fun MenuHeader(modifier: Modifier, wide: Boolean) {
+private fun versionLine(): String {
     val ctx = LocalContext.current
     val version = remember { appVersion(ctx) }
-    Column(modifier.panel(false).padding(if (wide) 12.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        FitText("Trench Crusade 2D Alpha", maxSp = if (wide) 22.sp else 20.sp, minSp = 14.sp, maxLines = if (wide) 2 else 1, color = P.bone, fontWeight = FontWeight.Bold)
-        FitText(Tr.t("ui.menu.rules") + " · " + Tr.t("ui.menu.version", "v" to version), maxSp = 12.sp, color = P.brass, fontWeight = FontWeight.Bold)
-        UpdateBanner()
-        if (wide) Spacer(Modifier.weight(1f))
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // four figures across the panel, at most 64 dp each
-            val size: Dp = minOf(64.dp, (maxWidth - 8.dp) / MENU_FIGURES.size)
+    return Tr.t("ui.menu.rules") + " · " + Tr.t("ui.menu.version", "v" to version)
+}
+
+/** Portrait: the app's name, the rules and app version, the update banner, and four of our own sprite figures at most [figure] tall (none when null: a short screen gives their room to the banner). */
+@Composable
+private fun MenuHeader(figure: Dp?) =
+    Column(Modifier.fillMaxWidth().panel(false).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FitText(APP_TITLE, maxSp = 20.sp, minSp = 14.sp, color = P.bone, fontWeight = FontWeight.Bold)
+        FitText(versionLine(), maxSp = 12.sp, color = P.brass, fontWeight = FontWeight.Bold)
+        UpdateBanner(Modifier.fillMaxWidth())
+        if (figure != null) BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val size: Dp = minOf(figure, (maxWidth - 8.dp) / MENU_FIGURES.size)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
-                for (id in MENU_FIGURES) UnitFigure(id, size, moving = true)
+                for (id in MENU_FIGURES) Box(Modifier.size(size)) { UnitFigure(id, size, moving = true) }   // the room is kept while the sheet loads, so nothing jumps
             }
         }
     }
+
+/** Landscape: the same on one slim line, the figures at the right end (left out on a narrow screen while the update banner needs the room). */
+@Composable
+private fun MenuStrip() = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val banner = UpdateCheck.available != null
+    val figures = !banner || maxWidth >= 800.dp
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 40.dp).panel(false).padding(horizontal = 10.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        FitText(APP_TITLE, Modifier.weight(1f), maxSp = 20.sp, minSp = 12.sp, color = P.bone, fontWeight = FontWeight.Bold)
+        FitText(versionLine(), Modifier.weight(1f), maxSp = 12.sp, minSp = 9.sp, color = P.brass, fontWeight = FontWeight.Bold)
+        if (banner) UpdateBanner(Modifier.weight(1.2f))
+        if (figures) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            for (id in MENU_FIGURES) Box(Modifier.size(32.dp)) { UnitFigure(id, 32.dp, moving = true) }
+        }
+    }
 }
+
+private const val APP_TITLE = "Trench Crusade 2D Alpha"
 
 /** Our own pixel figures (APP-36 sheets), one each from four factions; never the publisher's art (plan decision 1). */
 private val MENU_FIGURES = listOf("lieutenant", "praetor", "janissary", "plague-knight")
 
-/** One menu tile: icon and title (shrinks, two lines, never "…") on top, the note (two lines) under it. All eight look the same. */
+/**
+ * APP-148: one of the three large play buttons: icon and title, then the note. Rematch shows its three rows instead (each on one line that
+ * shrinks, wrapping only at the smallest size); with no match remembered it is greyed, keeps its note, and a tap opens Skirmish.
+ */
 @Composable
-private fun MenuTile(t: MenuModel.Tile, go: (String) -> Unit, modifier: Modifier) {
+private fun MainButton(t: MenuModel.Tile, rematch: MenuModel.Rematch?, go: (String) -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(4.dp)
+    val rows = rematch.takeIf { t.screen == "rematch" }
+    val grey = t.screen == "rematch" && rows == null
     Column(
-        modifier.clip(shape).background(P.slate, shape).border(1.dp, P.brass, shape).clickable(role = Role.Button) { go(t.screen) }.padding(10.dp),
+        modifier.testTag("menu.${t.screen}").alpha(if (grey) 0.5f else 1f).clip(shape).background(P.slate, shape).border(1.dp, P.gold, shape)
+            // the label, not a content description, so a screen reader still reads the three rows
+            .clickable(role = Role.Button, onClickLabel = if (rows != null) Tr.t("ui.menu.rematch.desc") else null) { go(t.screen) }
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(t.icon, fontSize = 22.sp, color = P.brass)
-            FitText(t.title.uppercase(), Modifier.weight(1f), maxSp = 14.sp, minSp = 11.sp, maxLines = 2, color = P.brass, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em)
+            Text(t.icon, fontSize = 20.sp, color = P.gold, style = TIGHT)
+            FitText(t.title.uppercase(), Modifier.weight(1f), maxSp = 18.sp, minSp = 12.sp, color = P.gold, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em, style = TIGHT)
         }
-        Spacer(Modifier.height(4.dp))
-        Text(t.note, color = P.ash, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, overflow = TextOverflow.Clip)
+        Spacer(Modifier.height(3.dp))
+        if (rows == null) FitText(t.note, maxSp = 13.sp, minSp = 10.sp, maxLines = 2, color = P.ash, style = TIGHT)
+        else for (line in listOf(rows.match, rows.mine, rows.theirs))
+            FitText(line, maxSp = 13.sp, minSp = 10.sp, maxLines = 2, shrinkFirst = true, color = P.bone, style = TIGHT)
     }
 }
 
-/** "Rematch: Scenario I · 700 · Mine vs Theirs" with ▶ (the whole card plays it); the summary wraps to a second line rather than ending in "…". */
+/**
+ * One of the six small buttons: icon beside the title, the note under them; [stacked] (landscape): the icon above the title, centred, the note
+ * only when the button is at least 120 dp wide.
+ */
 @Composable
-private fun RematchCard(summary: String, onPlay: () -> Unit, modifier: Modifier) {
-    val desc = Tr.t("ui.menu.rematch.desc")
-    Row(
-        modifier.fillMaxWidth().panel(true).clickable(role = Role.Button, onClick = onPlay).padding(start = 12.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+private fun MenuTile(t: MenuModel.Tile, go: (String) -> Unit, stacked: Boolean, modifier: Modifier) {
+    val shape = RoundedCornerShape(4.dp)
+    BoxWithConstraints(
+        modifier.testTag("menu.${t.screen}").clip(shape).background(P.slate, shape).border(1.dp, P.brass, shape).clickable(role = Role.Button) { go(t.screen) },
+        contentAlignment = if (stacked) Alignment.Center else Alignment.CenterStart,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(Tr.t("ui.menu.rematch").uppercase(), color = P.brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.08.em)
-            FitText(summary, maxSp = 13.sp, maxLines = 2, color = P.bone)
+        if (stacked) Column(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(t.icon, fontSize = 22.sp, color = P.brass, style = TIGHT)
+            Spacer(Modifier.height(4.dp))
+            FitText(t.title.uppercase(), maxSp = 14.sp, minSp = 10.sp, maxLines = 3, color = P.brass, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, letterSpacing = 0.04.em, style = TIGHT)
+            if (this@BoxWithConstraints.maxWidth >= 120.dp) {
+                Spacer(Modifier.height(4.dp))
+                FitText(t.note, maxSp = 11.sp, minSp = 9.sp, maxLines = 3, color = P.ash, textAlign = TextAlign.Center, style = TIGHT)
+            }
+        } else {
+            val low = maxHeight < 84.dp
+            Column(Modifier.padding(horizontal = 10.dp, vertical = if (low) 4.dp else 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(t.icon, fontSize = if (low) 18.sp else 22.sp, color = P.brass, style = TIGHT)
+                    FitText(t.title.uppercase(), Modifier.weight(1f), maxSp = if (low) 12.sp else 14.sp, minSp = 11.sp, maxLines = 2, color = P.brass, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em, style = TIGHT)
+                }
+                Spacer(Modifier.height(if (low) 2.dp else 4.dp))
+                FitText(t.note, maxSp = 11.sp, minSp = 9.sp, maxLines = 2, color = P.ash, style = TIGHT)
+            }
         }
-        Box(Modifier.size(48.dp).semantics { contentDescription = desc }, contentAlignment = Alignment.Center) { Text("▶", color = P.gold, fontSize = 22.sp) }
     }
 }
 
 /** BUILD-3c: "Version 0.2.150 is out: Download" when the update check found a newer release; the button opens its page in the browser (nothing is installed by the app). */
 @Composable
-private fun UpdateBanner() {
+private fun UpdateBanner(modifier: Modifier) {
     val rel = UpdateCheck.available ?: return
     val ctx = LocalContext.current
-    Row(Modifier.fillMaxWidth().background(P.gold.copy(alpha = 0.12f), RoundedCornerShape(4.dp)).padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(Tr.t("ui.update.banner", "v" to rel.name), color = P.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+    Row(modifier.background(P.gold.copy(alpha = 0.12f), RoundedCornerShape(4.dp)).padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(Tr.t("ui.update.banner", "v" to rel.name), color = P.gold, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         TextButton(onClick = {
             runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(rel.url))) }
         }) { Text(Tr.t("ui.update.download")) }
