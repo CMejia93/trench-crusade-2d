@@ -57,6 +57,21 @@ Started 2026-12-19T02:40:41-05:00 · Resolved 2026-12-19T02:51:46-05:00 · Elaps
 ### Execution log (RULES-11)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T04:33:56-05:00 | 2026-12-19T04:40:17-05:00 | 6m | 23965d1 (PR 72) | done; stale check: small drift (line numbers) |
+
+Started 2026-12-19T04:33:56-05:00 · Resolved 2026-12-19T04:40:17-05:00 · Elapsed 6m · Active 6m
+
+### Outcome (RULES-11, 2026-12-19)
+**Intent:** Uncaring Gluttony cannot pick Stolen Sentimentality, which works all game and so counts as used from deployment (Court p.23, p.33; the planner's reading, which Christian may overrule).
+
+**Applied solution** (23965d1, PR 72): `stolen-sentimentality` is in `USED_AT_DEPLOYMENT` (`GameSpecials.kt`), with the reading in its KDoc. Test in `CovetedGluttonyLimitsTest`.
+
+**Differences from the plan:** the quick suite was not run locally, as `CLAUDE.md` now says (only what the change touches): the quicktest set and slow `CourtSinTest` ran.
+
+**Left out:** nothing.
+
+**Phone test:** none.
+
 
 ---
 
