@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Read first, every session
 
-This file is loaded by itself in a session started in the repo folder: do not Read it again there (a clone or a claude.ai project reads it once). In a code thread (an E block of `docs/04-starter-prompts.md`), read these two files in full before any work: `docs/01-conventions.md` (conventions both accounts share; details in `docs/agent-reference.md`) and `docs/05-code-conventions.md` (code threads' own: session setup, running a 03 item, tests, commits, CI). If either is missing, say so to the user before going on. Read docs from this repo, never from a copy uploaded to a Claude project; never upload or paste docs into one.
+This file is loaded by itself in a session started in the repo folder: do not Read it again there (a clone or a claude.ai project reads it once). In a code thread (an E block of `docs/04-starter-prompts.md`), read before any work: the core of `docs/01-conventions.md` (down to "## On demand"; its other sections when their trigger comes up) and `docs/05-code-conventions.md` in full (code threads' own: session setup, running a 03 item, tests, commits). If either is missing, say so to the user before going on. Read docs from this repo, never from a copy uploaded to a Claude project; never upload or paste docs into one.
 
 Read these on demand, never whole (about 39,000 characters together; most of a thread never needs them):
 
@@ -20,7 +20,7 @@ A planning conversation (a T block) reads `docs/00-team-conventions.md` instead 
 - **Fewer status posts:** message only for something Christian must answer or for a result, never step-by-step progress; the final report is the outcome, PR link or commit ids, and build number; the write-up goes in the repo docs.
 - **Right model per task:** a backlog plan runs on the model its plan recommends (01, model tags); other tasks use the cheapest that fits (Sonnet for docs, rule edits and small fixes; Opus for engine, rules and large work). Whoever starts the thread sets the model.
 - **Quiet tests:** run tests with `python tools/runtests.py`. Skip repeat checks: no suite re-run after a docs-only change or a rebase that brought in nothing under `engine/` or `app/`; a rebase that did re-runs only the tests it touches.
-- **Quiet CI:** wait with `gh run watch <id> --exit-status` or `gh pr checks <pr> --watch`, never poll; on red read only `gh run view <id> --log-failed` trimmed to the first error lines; use `gh ... --json` with only the fields you need (details: `docs/05-code-conventions.md`, "Quiet CI watching").
+- **Quiet CI:** wait with `gh run watch <id> --exit-status` or `gh pr checks <pr> --watch`, never poll; on red read only `gh run view <id> --log-failed` trimmed to the first error lines; use `gh ... --json` with only the fields you need (details: `docs/agent-reference.md`, "CI: checking, watching and failures").
 - **Targeted reads:** search first, then read only the function around each hit, not whole long files; the six rules are in `docs/05-code-conventions.md`, Essentials ("Targeted reads").
 
 ## What this is

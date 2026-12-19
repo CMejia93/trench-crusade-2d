@@ -1,6 +1,6 @@
 # Fixed bugs found by audits and tasks (history)
 
-Moved out of the project doc 03-backlog.md on 2026-12-10, so that conversations do not read it at every start. 03-backlog.md keeps only open items; when an item there is fixed, a short entry is added here (newest at the end) and the item is removed from 03-backlog.md. Sections: RULES, SIM, BUILDER, APP, SCENARIOS, BUILD, DOCS.
+Moved out of the project doc 03-backlog.md on 2026-12-10, so that conversations do not read it at every start. 03-backlog.md keeps only open items; when an item there is fixed, a short entry is added here (newest at the end) and the item is removed from 03-backlog.md. A `[QUICK]` finding fixed from 06 (01, "Backlogs and the work queue") is logged here the same way: `- SECTION: ID what was wrong, what changed. Fixed <commit>, test <class>.` Sections: RULES, SIM, BUILDER, APP, SCENARIOS, BUILD, DOCS.
 
 - RULES/BUILDER: a Bayonet was rejected in every warband variant (variant NEEDS check compared a Keyword with item ids). Fixed commit110.
 - RULES: Gas Mask was tagged Headgear in all factions. Fixed commit110.
