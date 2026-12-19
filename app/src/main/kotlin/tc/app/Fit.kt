@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -43,6 +44,8 @@ import androidx.compose.ui.unit.sp
 /**
  * APP-122: text that shrinks instead of being cut off. Drawn at [maxSp]; while the layout reports overflow it steps down 1 sp to [minSp]
  * (nothing is drawn until it fits, so there is no flicker). At [minSp] it may still wrap to [maxLines], never ending in "…".
+ * APP-148: above [minSp] a line that ends in the middle of a word counts as not fitting too ("QUICKSTAR / T RULES"); with [shrinkFirst] the
+ * text stays on one line down to [minSp] and only then wraps.
  * (Compose 1.7 has no `autoSize` yet; a BOM with it can replace this.)
  */
 @Composable
@@ -57,17 +60,29 @@ fun FitText(
     textAlign: TextAlign? = null,
     letterSpacing: TextUnit = TextUnit.Unspecified,
     style: TextStyle = TextStyle.Default,
+    shrinkFirst: Boolean = false,
 ) {
     var size by remember(text, maxSp, minSp, maxLines) { mutableStateOf(maxSp.value) }
+    var lines by remember(text, maxSp, minSp, maxLines) { mutableStateOf(if (shrinkFirst) 1 else maxLines) }
     var settled by remember(text, maxSp, minSp, maxLines) { mutableStateOf(false) }
     Text(
         text, color = color, fontSize = size.sp, fontWeight = fontWeight, textAlign = textAlign, letterSpacing = letterSpacing, style = style,
-        maxLines = maxLines, softWrap = maxLines > 1, overflow = TextOverflow.Clip,
+        maxLines = lines, softWrap = lines > 1, overflow = TextOverflow.Clip,
         onTextLayout = { r ->
-            if (r.hasVisualOverflow && size > minSp.value) size = maxOf(minSp.value, size - 1f) else settled = true
+            when {
+                (r.hasVisualOverflow || r.splitsWord()) && size > minSp.value -> size = maxOf(minSp.value, size - 1f)
+                r.hasVisualOverflow && lines < maxLines -> lines = maxLines
+                else -> settled = true
+            }
         },
         modifier = modifier.drawWithContent { if (settled) drawContent() },
     )
+}
+
+/** Whether a line of this layout ends in the middle of a word. */
+private fun TextLayoutResult.splitsWord(): Boolean {
+    val t = layoutInput.text.text
+    return (0 until lineCount - 1).any { val e = getLineEnd(it); e in 1 until t.length && t[e - 1].isLetterOrDigit() && t[e].isLetterOrDigit() }
 }
 
 /**
