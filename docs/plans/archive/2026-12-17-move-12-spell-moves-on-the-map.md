@@ -19,6 +19,21 @@ Written against commit 3fbf1b8 (2026-12-17, Team account). No code changed.
 
 Commit: `MOVE: MOVE-12 spell moves chosen on the map`.
 
+## Amendment (2026-12-19, code)
+Step 2 does not add a new `Prompt.SpellMove`: the cell is asked through the existing `Prompt.ChooseCell`, with `CellCard.spellMove = true` (always asked, even with choice prompts off; drawn as `Overlay.SPELL_MOVE`). Same flow and look, one prompt kind less in the app.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T12:57:20-05:00 | 2026-12-19T13:11:33-05:00 | 14m | 9473684, f39f233 | done; amended |
+
+Started 2026-12-19T12:57:20-05:00 · Resolved 2026-12-19T13:11:33-05:00 · Elapsed 14m · Active 14m
+
+## Outcome (2026-12-19)
+**Intent:** a spell or ability that moves a model (Left-Hand Path, Goetic Portal) is chosen on the map in purple, like a Move, instead of up to six buttons.
+
+**Applied solution:** step 1 found only Left-Hand Path and Goetic Portal. `GameSpecials.kt`: `leftHandPathCells` / `goeticPortalCells` (the old filters, unsampled), `spellMoveCells`, `SPELL_MOVES`; for the human seat (`multiStep`) `castOptions` offers one Cast with no cell (Goetic Portal: one more per carried enemy) and `doCast` asks the cell through `CellCard(spellMove = true)` before the cost is paid; the AI keeps the six sampled cells (`spread`), and `Ai.kt` reads a cell-less cast as its first cell. `CastView.cells` lists the cells. App: `Overlay.SPELL_MOVE` in `P.grape` (2D region and 3D marks), a legend row, grape footer. New texts `card.specials.spell_move`, `card.specials.spell_move_text`, `ui.legend.spellMove` (en, es). Tests: `SpellMoveTest` (3); targeted classes, the quick suite and the app compile and app tests ran on the PC. Differs from the plan: no new Prompt kind (amendment above).
+
+**Left out:** nothing.
+
+**Phone test:** none.
