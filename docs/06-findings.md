@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-148, BUILDER-24, SIM-41, RULES-16, MOVE-16, SCENARIOS-5, BUILD-26, TEST-13, DOCS-11.
+Next free: APP-149, BUILDER-24, SIM-41, RULES-16, MOVE-16, SCENARIOS-5, BUILD-26, TEST-13, DOCS-11.
 
 ## Findings
 - **SIM-40** [CODE] (SIM-32, 2026-12-18, `GameMovement.kt` `checkMines`): Defuse Mine (Prussia p.29): "you can say the Combat Engineer will halt and try to defuse the mine"; the engine always tries, and after a success the move goes on. Likely: the attempt is the player's choice (a Combat Engineer has NEGATE MINED, so declining is safe), and an attempt ends the move whatever the roll.
