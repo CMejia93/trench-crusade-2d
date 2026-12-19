@@ -323,8 +323,11 @@ interface BloodChooser {
 
 /** SIM-12: a question a rule asks a player, with a few answers to pick from; [suggested] is what the AI does. */
 data class ChoiceCard(val title: String, val text: String, val options: List<String>, val suggested: Int)
-/** SIM-12: a rule asks where something goes: one of [options], or [stay] (null: there is no declining). [m] is the model it is about. */
-data class CellCard(val m: ModelState, val title: String, val text: String, val options: List<Pos>, val suggested: Pos, val stay: Pos? = null, val stayText: String = Tr.t("game.leave_it"))
+/**
+ * SIM-12: a rule asks where something goes: one of [options], or [stay] (null: there is no declining). [m] is the model it is about. [spellMove] (MOVE-12): the
+ * destination of a spell move the player cast without one; always asked, and drawn in grape rather than as a Move.
+ */
+data class CellCard(val m: ModelState, val title: String, val text: String, val options: List<Pos>, val suggested: Pos, val stay: Pos? = null, val stayText: String = Tr.t("game.leave_it"), val spellMove: Boolean = false)
 
 /** Caches resolved dice for each attack situation; shared across games (thread-safe). */
 class OddsCache(val data: GameData) {

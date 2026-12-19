@@ -540,7 +540,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         is Prompt.ChargeWrap -> prompt.options.associate { it.to to Overlay.MOVE }
         is Prompt.DeployAltar -> prompt.anchors.associateWith { Overlay.DEPLOY }
         is Prompt.PuppetMove -> prompt.options.associateWith { Overlay.MOVE } + (if (prompt.suggested in prompt.options) mapOf(prompt.suggested to Overlay.PICKED) else emptyMap())
-        is Prompt.ChooseCell -> prompt.card.options.associateWith { Overlay.MOVE } + (if (prompt.card.suggested in prompt.card.options) mapOf(prompt.card.suggested to Overlay.PICKED) else emptyMap())
+        is Prompt.ChooseCell -> prompt.card.options.associateWith { if (prompt.card.spellMove) Overlay.SPELL_MOVE else Overlay.MOVE } + (if (prompt.card.suggested in prompt.card.options) mapOf(prompt.card.suggested to Overlay.PICKED) else emptyMap())
         is Prompt.EvadeWhere -> prompt.options.associateWith { Overlay.MOVE } + mapOf(prompt.suggested to Overlay.PICKED)
         is Prompt.StrayShot -> prompt.options.associate { it.pos to Overlay.CANDIDATE }
         is Prompt.AutomaticTarget -> prompt.options.associate { it.pos to (if (it === prompt.suggested) Overlay.PICKED else Overlay.CANDIDATE) }
@@ -552,7 +552,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         else -> emptyMap()
     }
     // While an action plays the prompt is still the one from before it: its move cells and ranges are stale, so none is drawn (APP-25).
-    val overlays: Map<Pos, Overlay> = if (acting) overlays0.filterValues { it != Overlay.MOVE } else overlays0
+    val overlays: Map<Pos, Overlay> = if (acting) overlays0.filterValues { it != Overlay.MOVE && it != Overlay.SPELL_MOVE } else overlays0
     val rangeDraw: RangeDraw? = if (acting) null else remember(prompt, preview, pointAim == null, dashOn(prompt)) {
         when (prompt) {
             is Prompt.PickModel -> preview?.let { rangeOf(it) }

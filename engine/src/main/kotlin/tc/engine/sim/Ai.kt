@@ -405,12 +405,12 @@ class HeuristicAi(val p: Personality) : Player {
                             if (v < 1.0) continue else v
                         }
                         "left-hand-path" -> {
-                            val to = a.cmd.split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
+                            val to = spellMoveTo(g, m, a) ?: continue
                             val v = placeGain(g, m, listOf(m), { placeValue(g, m) }) { m.pos = to; true } ?: continue
                             if (v < 1.0) continue else v
                         }
                         "goetic-portal" -> {
-                            val to = a.cmd.split(',').let { Pos(it[0].toInt(), it[1].toInt()) }; val from = m.pos
+                            val to = spellMoveTo(g, m, a) ?: continue; val from = m.pos
                             val worth = { placeValue(g, m) - (if (t != null) objectiveValue(g, t, t.pos) else 0.0) }
                             val v = placeGain(g, m, listOfNotNull(m, t), worth) {
                                 m.pos = to
@@ -725,3 +725,7 @@ internal fun aiObjectiveValue(g: GameState, m: ModelState, pos: Pos): Double {
     }
     return best
 }
+
+/** MOVE-12: where a spell move lands: its cell, or for one cast without a cell (the human seat's) the first legal cell, which its default choice takes. */
+private fun spellMoveTo(g: GameState, m: ModelState, a: Action.Cast): Pos? =
+    if (a.cmd.isEmpty()) g.spellMoveCells(m, a).firstOrNull() else a.cmd.substringBefore(':').split(',').let { Pos(it[0].toInt(), it[1].toInt()) }

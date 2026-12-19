@@ -43,6 +43,7 @@ object P {
     val crimson = Color(0xFFB33A3A)  // enemy / danger
     val amber = Color(0xFFD97724)    // risky
     val moss = Color(0xFF5C8D58)     // safe / cover
+    val grape = Color(0xFF8E5BB5)    // MOVE-12: a spell move's cells (not a Move or Dash)
 }
 
 /** Tabular figures, no extra font padding, and the glyphs centred in their line (small text inside a tall line height otherwise sits low). */

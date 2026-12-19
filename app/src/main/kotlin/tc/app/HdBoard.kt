@@ -596,7 +596,7 @@ private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<Ta
     for ((p, o) in overlays) {
         val c = when (o) {
             Overlay.MOVE -> P.blue; Overlay.DASH -> P.amber; Overlay.RETREAT -> P.crimson
-            Overlay.DEPLOY -> P.moss; Overlay.CANDIDATE -> P.gold; Overlay.PICKED -> P.gold; Overlay.BLOCKED -> P.crimson
+            Overlay.DEPLOY -> P.moss; Overlay.CANDIDATE -> P.gold; Overlay.PICKED -> P.gold; Overlay.BLOCKED -> P.crimson; Overlay.SPELL_MOVE -> P.grape
         }
         // MOVE-13: a refused climb is struck through, with no outline
         if (o == Overlay.BLOCKED) { out += TableRenderer.Mark(p, c.red, c.green, c.blue, 0.14f, edges = 0, strike = true); continue }
