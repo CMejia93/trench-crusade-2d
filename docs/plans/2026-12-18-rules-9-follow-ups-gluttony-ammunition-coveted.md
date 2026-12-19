@@ -23,6 +23,20 @@ Written against commit 5bb2c2b (2026-12-18, Claude Code project, planning conver
 ### Execution log (RULES-13)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T02:40:41-05:00 | 2026-12-19T02:51:46-05:00 | 11m | e404e23 (PR 68) | done; stale check: small drift (line numbers) |
+
+Started 2026-12-19T02:40:41-05:00 · Resolved 2026-12-19T02:51:46-05:00 · Elapsed 11m · Active 11m
+
+### Outcome (RULES-13, 2026-12-19)
+**Intent:** Incendiary Ammunition sets every target it hits alight until the end of the game (Rulebook p.24), not only with the first Shoot ACTION.
+
+**Applied solution** (e404e23, PR 68): `GameAttacks.kt` no longer marks the ammunition as spent, nor asks whether it is. Two tests in `CovetedGluttonyLimitsTest`.
+
+**Differences from the plan:** step 4 was wrong: `gluttonyCanPick` refuses AMMUNITION only when it is also CONSUMABLE, and `incendiary-ammunition` had no such tag in `rules.json`, though p.40 prints it. The tag was added. The Sultanate's Alchemical and Corrosive Ammunition are not CONSUMABLE in their book, so they can still be picked. `CourtTest` no longer asserts the spent flag; it still asserts the FIRE marker.
+
+**Left out:** step 5's gap holds: RULES-16 (finding).
+
+**Phone test:** none.
 
 ---
 
