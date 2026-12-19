@@ -95,13 +95,17 @@ class SpellSheetTest {
         fun shown(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         rule.waitUntil(30_000) { shown("hud-actionbar") }
         tap(Tr.t("ui.hud.act"))
+        // the screen hears of a prompt just after the session has it, on the game's thread: wait for that, not for the session (it failed in CI)
+        val heard = java.util.concurrent.atomic.AtomicReference<Prompt?>()
+        val toScreen = s.listener!!
+        s.listener = { p -> toScreen(p); heard.set(p) }
         tap(spellName("undo-creation"))
         // with one piece the sheet is already at the price; with more, the piece comes first and arms the cast
         if (casts.size > 1) tap(casts.first().label) else tap(Tr.t("ui.game.cast.spend", "cost" to sinMarkers(3)))
         // the "-3 Sin Markers" pop ends by the system clock, which stands still here: step the frames by hand until that clock is past it
         rule.mainClock.autoAdvance = false
         rule.onAllNodesWithText(ActCat.Cast.verb.uppercase(), useUnmergedTree = true).onFirst().performClick()
-        until("the next choice") { s.prompt !== pa && s.prompt is Prompt.PickAction }
+        until("the next choice") { heard.get().let { it !== pa && it is Prompt.PickAction } }
         repeat(2) {   // draws the new prompt (the pop starts), then moves the system clock past it
             rule.mainClock.advanceTimeBy(500)
             org.robolectric.shadows.ShadowLooper.idleMainLooper(5, java.util.concurrent.TimeUnit.SECONDS)
