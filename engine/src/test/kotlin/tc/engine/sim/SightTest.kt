@@ -81,9 +81,11 @@ class SightTest {
 
     @Test fun `p15 a taller body shows over a wall that hides a smaller one`() {
         val wall = (2..8).associate { Pos(9, it) to (Terrain.BLOCKER to 2) }
-        val g = game(board(wall), Triple(0, "lion-of-jabir", p(2, 5)), Triple(1, "azeb-skirmisher", p(10, 3)), Triple(1, "lion-of-jabir", p(11, 7)))
-        assertFalse(g.sees(g.models[0], g.models[1]), "a 1.4\" Azeb hides behind a 2\" wall")
-        assertTrue(g.sees(g.models[0], g.models[2]), "a 2.25\" 50mm model's head shows over it")
+        // RULES-14: bodies are the models' own heights (docs/model-heights-v1.1.md): the Azeb 34 mm, the Desecrated Saint 82 mm (the 50mm Lion of Jabir
+        // that stood here was 2.25" tall from its base; it is 38 mm now and hides too)
+        val g = game(board(wall), Triple(0, "lion-of-jabir", p(2, 5)), Triple(1, "azeb-skirmisher", p(10, 3)), Triple(1, "desecrated-saint", p(11, 7)))
+        assertFalse(g.sees(g.models[0], g.models[1]), "a 1.34\" Azeb hides behind a 2\" wall")
+        assertTrue(g.sees(g.models[0], g.models[2]), "a 3.23\" Desecrated Saint's head shows over it")
     }
 
     @Test fun `p15 smoke hides but is no Cover`() {

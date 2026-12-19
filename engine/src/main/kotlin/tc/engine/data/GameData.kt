@@ -58,6 +58,8 @@ class GameData private constructor(
                 abilities = (base.abilities - dropped) + powers.map { r -> r.id },
                 // a granted rule can take a Keyword away (UNKEYWORD:ELITE, the Blessed Flock's Communicants, Procession p.44)
                 keywords = (base.keywords + kw) - extra.flatMap { r -> r.tags.filter { t -> t.startsWith("UNKEYWORD:") }.map { t -> t.removePrefix("UNKEYWORD:") } }.toSet(),
+                // RULES-14: an upgrade that makes the model bigger sets its height (never lower: Machine Armour on Mechanized Heavy Infantry), Wings add to it
+                heightMm = (setTag("SET-HEIGHT-MM:").maxOrNull()?.let { h -> maxOf(base.heightMm, h) } ?: base.heightMm).let { h -> if (h > 0) h + setTag("ADD-HEIGHT-MM:").sum() else h },
                 baseMm = setTag("SET-MM:").maxOrNull()?.let { m -> maxOf(base.baseMm, m) } ?: if ((base.gear + extra.filter { r -> "POWER" !in r.tags }.map { r -> r.id }).filter { g -> g !in removed }.any { g -> rules[g]?.tags?.contains("BULKY") == true }) maxOf(base.baseMm, 40) else base.baseMm,
             )
         }

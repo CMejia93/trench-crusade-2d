@@ -190,6 +190,8 @@ data class ModelView(
     val blood: Int, val move: Int, val activated: Boolean, val cost: Int,
     /** Base diameter in mm: the token is drawn at that size. */
     val baseMm: Int = 25,
+    /** RULES-14: the miniature's height in mm (0: from the base); the picture and Line of Sight both use it ([tc.engine.sim.Geometry.bodyHeight]). */
+    val heightMm: Int = 0,
     /** BUILDER-8: the entry's own name when the warband's book prints another one (the Hauptmann is a "Lieutenant"), so the rules can be found under either. */
     val entryName: String? = null,
     val tough: Boolean = false, val weapons: List<String> = emptyList(),
@@ -1356,7 +1358,7 @@ class InteractiveSession(
             g.models.filter { !it.inside }.map {
                 ModelView(it.id, glyph(it), Names.model(it.def), it.side == humanSide, it.pos, it.status, it.blood, it.def.move, it.activated, g.cost(it),
                     modelId = it.def.id, look = g.models.count { o -> o.side == it.side && o.id < it.id && SpriteRows.baseModel(o.def.id) == SpriteRows.baseModel(it.def.id) },
-                    baseMm = it.def.baseMm, entryName = g.data.models[it.def.id]?.name?.takeIf { n -> n != it.def.name }?.let { n -> Names.shown(n) }, sin = it.sin, blessing = it.blessing, infection = it.infection, tough = tc.engine.rules.Resolver.hasTough(g.data, it.def.key), weapons = g.data.weaponsOf(it.def).map { w -> w.name },
+                    baseMm = it.def.baseMm, heightMm = it.def.heightMm, entryName = g.data.models[it.def.id]?.name?.takeIf { n -> n != it.def.name }?.let { n -> Names.shown(n) }, sin = it.sin, blessing = it.blessing, infection = it.infection, tough = tc.engine.rules.Resolver.hasTough(g.data, it.def.key), weapons = g.data.weaponsOf(it.def).map { w -> w.name },
                     ranged = it.def.ranged, meleeDice = it.def.melee, armour = tc.engine.rules.Resolver.armourOf(g.data, it.def.key),
                     gear = g.data.gearOf(it.def).map { r -> Names.shown(r.name) }, abilities = g.data.abilitiesOf(it.def).map { r -> Names.shown(r.name) },
                     toughUsed = it.toughUsed, flying = g.isFlying(it), weaponInfo = g.data.weaponsOf(it.def).map { w -> Names.shown(w.name) to w.range },

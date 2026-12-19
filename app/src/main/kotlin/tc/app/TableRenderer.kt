@@ -101,7 +101,8 @@ class TableRenderer(private val context: Context) {
     // APP-36: baked unit sheets. A model with one gets its own quad (the frame is chosen by its UVs, so the material is unchanged and the
     // silhouette shares the frame) and a texture cut from its sheet, shared by models with the same sheet and kit. Others keep the placeholder.
     private val sheets by lazy { SheetSprites(context) }
-    private class SheetSprite(val cut: SheetSprites.Cut, val vb: VertexBuffer) { var uvKey = -1L }
+    /** [w] x [h]: the frame's size in inches, so the figure in it stands as tall as the model (RULES-14, [SheetSprites.Cut.frameInches]). */
+    private class SheetSprite(val cut: SheetSprites.Cut, val vb: VertexBuffer, val w: Float, val h: Float) { var uvKey = -1L }
     private val cutTex = HashMap<String, Pair<SheetSprites.Cut, Texture>>()
     private val heading = HashMap<Int, Pair<Float, Float>>()
     // APP-143: the way each sheet model faces now, kept so it turns round only past the dead zone (SpriteRows.facesRight)
@@ -768,7 +769,9 @@ class TableRenderer(private val context: Context) {
             .attribute(VertexBuffer.VertexAttribute.UV0, 1, VertexBuffer.AttributeType.FLOAT2, 0, 8)
             .build(engine)
         vb.setBufferAt(engine, 0, floats(floatArrayOf(x0, y0, 0f, x1, y0, 0f, x1, y1, 0f, x0, y1, 0f)))
-        return SheetSprite(cut, vb).also { showFrame(it, 0, 0) }
+        // RULES-14: the figure stands as tall as the model's body (its own height; Line of Sight uses the same, decision 4)
+        val (fw, fh) = cut.frameInches(tc.engine.sim.Geometry.bodyHeight(m.baseMm, m.heightMm))
+        return SheetSprite(cut, vb, fw, fh).also { showFrame(it, 0, 0) }
     }
 
     /**
@@ -1014,10 +1017,10 @@ class TableRenderer(private val context: Context) {
             val f = footAt(st, now)
             val sh = s.sheet
             val t = if (sh != null) {
-                // APP-144: a Down model stands upright and still (the idle's first frame); the 96-pixel frame covers FRAME_INCHES.
+                // APP-144: a Down model stands upright and still (the idle's first frame); RULES-14: the frame is sized so the figure is the model's height.
                 // APP-143: a model facing left is mirrored about its anchor (the quad's x = 0), so it stays on its base when it turns round
                 val right = animateSheet(st.id, sh, rx, rz)
-                upright(rx, rz, nx, nz, SheetSprites.FRAME_INCHES, SheetSprites.FRAME_INCHES, f.x.toFloat(), f.y.toFloat(), f.z.toFloat(), mirror = !right)
+                upright(rx, rz, nx, nz, sh.w, sh.h, f.x.toFloat(), f.y.toFloat(), f.z.toFloat(), mirror = !right)
             } else {
                 upright(rx, rz, nx, nz, st.width.toFloat(), st.height.toFloat(), f.x.toFloat(), f.y.toFloat(), f.z.toFloat())
             }
@@ -1025,8 +1028,8 @@ class TableRenderer(private val context: Context) {
             drawnFoot[st.id] = f
         }
         for ((g, st) in ghosts.zip(ghostStands)) {
-            val sheet = ghostOf?.let { sprites[it] }?.sheet != null; val f = st.foot
-            val w = if (sheet) SheetSprites.FRAME_INCHES else st.width.toFloat(); val h = if (sheet) SheetSprites.FRAME_INCHES else st.height.toFloat()
+            val ss = ghostOf?.let { sprites[it] }?.sheet; val sheet = ss != null; val f = st.foot
+            val w = ss?.w ?: st.width.toFloat(); val h = ss?.h ?: st.height.toFloat()
             setTransform(g.entity, upright(rx, rz, nx, nz, w, h, f.x.toFloat(), f.y.toFloat(), f.z.toFloat(), mirror = sheet && facing[ghostOf] == false))
         }
         strikeTouches()

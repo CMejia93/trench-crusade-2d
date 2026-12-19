@@ -28,14 +28,25 @@ object Sight {
     const val PIECE_HEIGHT = 1
 
     /**
-     * A cache key for two bases on one table: both spots (13 bits a coordinate, hundredths of an inch) and both base sizes (6 bits each, 20-83 mm).
-     * Null when something does not fit (then nothing is cached). Heights are not in the key: they follow from the spots and the table.
+     * A cache key for two models on one table: both spots (13 bits a coordinate, hundredths of an inch) and both sizes (6 bits each: the table's number for
+     * the base and height pair, [sizeId]). Null when something does not fit (then nothing is cached). Feet heights are not in the key: they follow from
+     * the spots and the table.
      */
-    private fun key(a: Pt, mmA: Int, t: Pt, mmT: Int): Long? {
+    private fun key(b: Board, a: Pt, mmA: Int, hmA: Int, t: Pt, mmT: Int, hmT: Int): Long? {
         if (a.x !in 0 until 8192 || a.y !in 0 until 8192 || t.x !in 0 until 8192 || t.y !in 0 until 8192) return null
-        val ma = mmA - 20; val mt = mmT - 20
-        if (ma !in 0 until 64 || mt !in 0 until 64) return null
+        val ma = sizeId(b, mmA, hmA) ?: return null; val mt = sizeId(b, mmT, hmT) ?: return null
         return (a.x.toLong() shl 51) or (a.y.toLong() shl 38) or (t.x.toLong() shl 25) or (t.y.toLong() shl 12) or (ma.toLong() shl 6) or mt.toLong()
+    }
+    /** RULES-14: the table's number for a base of `mm` and a body `hm` mm tall (0: from the base), given in the order first seen; null past 64 pairs. */
+    private fun sizeId(b: Board, mm: Int, hm: Int): Int? {
+        if (mm !in 0 until 1024 || hm !in 0 until 1024) return null
+        val k = (mm shl 10) or hm
+        b.sightSizes[k]?.let { return it }
+        synchronized(b.sightSizes) {
+            b.sightSizes[k]?.let { return it }
+            if (b.sightSizes.size >= 64) return null
+            return b.sightSizes.size.also { b.sightSizes[k] = it }
+        }
     }
     private const val CACHE_MAX = 1_000_000
     private const val HAS_VIEW = 4; private const val HAS_COVER = 8; private const val COVER = 16
@@ -46,21 +57,21 @@ object Sight {
     }
 
     /** [view] remembered per table: what a model at `a` sees of one at `t` (heights are those of the cells they stand on). */
-    fun viewCached(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int): View {
-        val k = key(a, mmA, t, mmT) ?: return view(b, a, ha, mmA, t, ht, mmT)
+    fun viewCached(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int, hmA: Int = 0, hmT: Int = 0): View {
+        val k = key(b, a, mmA, hmA, t, mmT, hmT) ?: return view(b, a, ha, mmA, t, ht, mmT, hmA = hmA, hmT = hmT)
         val c = b.sightCache[k]
         if (c != null && c and HAS_VIEW != 0) return View.entries[c and 3]
-        val v = view(b, a, ha, mmA, t, ht, mmT)
+        val v = view(b, a, ha, mmA, t, ht, mmT, hmA = hmA, hmT = hmT)
         remember(b, k, HAS_VIEW or v.ordinal)
         return v
     }
 
     /** [cover] remembered per table. */
-    fun coverCached(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int): Boolean {
-        val k = key(a, mmA, t, mmT) ?: return cover(b, a, ha, mmA, t, ht, mmT)
+    fun coverCached(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int, hmA: Int = 0, hmT: Int = 0): Boolean {
+        val k = key(b, a, mmA, hmA, t, mmT, hmT) ?: return cover(b, a, ha, mmA, t, ht, mmT, hmA, hmT)
         val c = b.sightCache[k]
         if (c != null && c and HAS_COVER != 0) return c and COVER != 0
-        val v = cover(b, a, ha, mmA, t, ht, mmT)
+        val v = cover(b, a, ha, mmA, t, ht, mmT, hmA, hmT)
         remember(b, k, HAS_COVER or (if (v) COVER else 0))
         return v
     }
@@ -110,15 +121,16 @@ object Sight {
 
     /**
      * How much of a body standing at `t` (base `mmT`, feet at `ht`) the eyes of a model at `a` (base `mmA`, feet at `ha`) see: all of it, part of it or
-     * nothing. With `whole` false it stops at the first point seen and answers FULL (enough for "has Line of Sight").
+     * nothing. With `whole` false it stops at the first point seen and answers FULL (enough for "has Line of Sight"). `hmA` and `hmT` are the models'
+     * heights in mm (RULES-14, [Geometry.bodyHeight]; 0: from the base).
      */
-    fun view(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int, whole: Boolean = true): View {
-        val ax = Geometry.toInches(a.x); val ay = Geometry.toInches(a.y); val az = ha + Geometry.eyeHeight(mmA)
+    fun view(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int, whole: Boolean = true, hmA: Int = 0, hmT: Int = 0): View {
+        val ax = Geometry.toInches(a.x); val ay = Geometry.toInches(a.y); val az = ha + Geometry.eyeHeight(mmA, hmA)
         val tx = Geometry.toInches(t.x); val ty = Geometry.toInches(t.y)
         val len = sqrt((tx - ax) * (tx - ax) + (ty - ay) * (ty - ay))
         if (len < 1e-9) return View.FULL
         val nx = -(ty - ay) / len; val ny = (tx - ax) / len
-        val r = Geometry.radius(mmT); val body = Geometry.bodyHeight(mmT)
+        val r = Geometry.radius(mmT); val body = Geometry.bodyHeight(mmT, hmT)
         var seen = 0; var hidden = 0
         for (u in UP) for (s in ACROSS) {
             val clear = blocker(b, ax, ay, az, tx + nx * s * r, ty + ny * s * r, ht + body * u) < 0
@@ -138,14 +150,14 @@ object Sight {
      * base touches ([Geometry.CONTACT], the stand spots' resolution), whose connected run of such cells measures, across the line of fire, at least the
      * base's width. Smoke hides but is no terrain piece. A model standing on a cover obstacle cell is in Cover from it as before ([Board.targetInCover]).
      */
-    fun cover(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int): Boolean {
+    fun cover(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int, hmA: Int = 0, hmT: Int = 0): Boolean {
         if (!touchesPiece(b, t, ht, Geometry.radius(mmT))) return false
-        val ax = Geometry.toInches(a.x); val ay = Geometry.toInches(a.y); val az = ha + Geometry.eyeHeight(mmA)
+        val ax = Geometry.toInches(a.x); val ay = Geometry.toInches(a.y); val az = ha + Geometry.eyeHeight(mmA, hmA)
         val tx = Geometry.toInches(t.x); val ty = Geometry.toInches(t.y)
         val len = sqrt((tx - ax) * (tx - ax) + (ty - ay) * (ty - ay))
         if (len < 1e-9) return false
         val nx = -(ty - ay) / len; val ny = (tx - ax) / len
-        val r = Geometry.radius(mmT); val body = Geometry.bodyHeight(mmT)
+        val r = Geometry.radius(mmT); val body = Geometry.bodyHeight(mmT, hmT)
         var seen = false
         var pieces: HashSet<Int>? = null
         for (u in UP) for (s in ACROSS) {

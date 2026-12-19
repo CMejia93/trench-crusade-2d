@@ -85,7 +85,7 @@ internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board)
         return i.takeIf { d <= r && d <= (Offset(model.atX, model.atY) - q).getDistance() }
     }
     /** The ghosts as standing pictures, for picking in the 3D view; their ids are [GHOST_ID] downwards. */
-    val standees by lazy { path.ghosts.mapIndexed { i, g -> TableSprites.standee(GHOST_ID - i, board, g.x / 100.0, g.y / 100.0, model.baseMm) } }
+    val standees by lazy { path.ghosts.mapIndexed { i, g -> TableSprites.standee(GHOST_ID - i, board, g.x / 100.0, g.y / 100.0, model.baseMm, model.heightMm) } }
 
     companion object { const val GHOST_ID = -1000 }
 }

@@ -113,6 +113,8 @@ class Board(
 
     /** What [Sight] has worked out between two spots on this table, shared by every game on it (see [Sight.key]). */
     internal val sightCache = java.util.concurrent.ConcurrentHashMap<Long, Int>()
+    /** RULES-14: a number (0-63) for each base and height pair [Sight] has seen on this table, so a pair fits its cache key ([Sight.key]). */
+    internal val sightSizes = java.util.concurrent.ConcurrentHashMap<Int, Int>()
     private val clearanceMaps = java.util.concurrent.ConcurrentHashMap<Int, ClearanceMap>()
     /** Where a base of `mm` can stand and pass on this table ([ClearanceMap]); built once per board and base size, shared by every game on it. */
     private val clearanceBySize = arrayOfNulls<ClearanceMap>(128)
