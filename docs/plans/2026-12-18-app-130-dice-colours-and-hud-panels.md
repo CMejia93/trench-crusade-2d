@@ -223,6 +223,9 @@ Written before APP-141's, APP-131's and APP-134's first sessions (their Executio
 
 **APP-134, steps 2 and 3, amended for APP-150:** in portrait the scoreboard takes the force counter's top-centre spot (APP-150's `counterTop`; in the row, or under it when it does not fit), with its two rows compact (stripe, badge, models left, VP when used, ▶; the "You" / "AI" labels only when the row's width allows); the camera insets and `hud-calc` follow `hud-score` there as they followed `hud-count`. Landscape keeps the bottom right as planned; the Turn panel stays at the bottom left in both orientations. Tests (step 7): at 360 × 800 the scoreboard is at the top centre and overlaps neither the ☰ row, the camera bar nor `hud-calc`. 07 (step 8): "the bottom right shows a scoreboard" becomes "the scoreboard (bottom right in landscape, top centre in portrait)".
 
+## Amendment (2026-12-19, APP-92)
+APP-92 (done, 08) built APP-142 step 1: `HistoryEntry.rollIds` exists, set to the rolls made since the previous history entry (not since the last animation, so an Activation's opening rolls go with its first entry). APP-142 skips step 1 and its engine test of `rollIds` (`LogEntryTest` covers shots and fights); its step 3 reads the rolls from `HistoryEntry.rollIds`.
+
 ## Execution log (APP-137)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

@@ -32,3 +32,14 @@ APP-142 (backlog, `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T09:55:40-05:00 | 2026-12-19T09:56:18-05:00 | 1m | | part: reading (cut off by an error) |
+| 2 | 2026-12-19T11:51:00-05:00 | 2026-12-19T12:08:00-05:00 | 17m | 7102a50 (PR 85) | done; stale check: small drift |
+
+Started 2026-12-19T09:55:40-05:00 · Resolved 2026-12-19T12:08:00-05:00 · Elapsed 2h 12m · Active 18m
+
+## Outcome (2026-12-19)
+- **Intent:** a log that reads by Turn and Activation, says who did what to whom with what, the modifiers and the result, and links every roll behind it to its full calculation.
+- **Applied solution:** PR 85 (7102a50). Engine: `HistoryEntry` gets `rollIds` (APP-142 step 1, done here), `kind` (`LogKind`), `target`, `weapon`, `result`, `inches`; `rollIds` are the rolls made since the previous history entry (`historyRolls()`), so an Activation's opening rolls go with its first entry and the rolls after an action's last motion with the Activation's end. `play/LogEntry.kt`: `GameLog.build(history, rolls, name)` gives `LogTurn` > `LogActivation` (the model not reacting owns it) > `LogAction` (translated text, result word, modifiers, roll ids, reaction); modifiers are the roll explanations' DICE and flat lines (charge distances left out) and ignored cover, each once. Texts `log.*` and `ui.log.*` in English and Spanish. App: `HudGameLog.kt` `StructuredLog`, shown by the pause screen's Log (APP-140) and the sidebar's Log tab: newest first, each Activation folds (the newest starts open), each roll a 🎲 link opening its `RollCard` under the action, filters All, Mine, Opponent and Full text (the old line log, which still has scenario events and every die). Tests: `LogEntryTest` (grouping, wording, modifiers, Spanish, and a played game in which every shot's and fight's entry links its own roll and no roll goes with two entries), `GameLogFilterTest` (app). On the PC: quick suite 1,797 passed, app compile and 142 app tests passed; CI run 50513916354 green.
+- **Differences from the plan:** the roll links open the `RollCard` in place (APP-136 later points them at its pulled-down panel, as its amendment says). The Mine/Opponent filters work on the Activation's owner; the model filter is not offered in the log (the model sheet has its own list).
+- **Left out:** markers gained (Blood Markers and the like) are not named in the entries: the history does not record them; APP-157 (finding).
+- **Phone test:** none.

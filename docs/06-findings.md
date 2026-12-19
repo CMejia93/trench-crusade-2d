@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-157, BUILDER-24, SIM-42, RULES-18, MOVE-17, SCENARIOS-5, BUILD-27, TEST-14, DOCS-11.
+Next free: APP-158, BUILDER-24, SIM-42, RULES-18, MOVE-17, SCENARIOS-5, BUILD-27, TEST-14, DOCS-11.
 
 ## Findings
 - **APP-154** [TEAM] (APP-64, 2026-12-19, `item-info.json`): 179 rule headings on the item cards ("Greek Fire", "Batter"...) are mostly not in the approved names table (`names.es.json`), so under Spanish they show in English over a Spanish text; a few terms inside the texts stay English for the same reason (Hateful, Dread Harmony, Pain Engine, Wrack with Pain, Detonate). They need a names list that Christian approves, like `docs/i18n-names-es.md`.
@@ -32,3 +32,4 @@ Next free: APP-157, BUILDER-24, SIM-42, RULES-18, MOVE-17, SCENARIOS-5, BUILD-27
 - **APP-120** [THREAD] (web port plan, 2026-12-18, `docs/plans/2026-12-18-app-116-web-port.md`): the 3D table on the web; the web port shows the 2D board only. Filament has a WebGL2 build but `TableRenderer` / `HdBoard` drive its Android Java API, so it needs a Kotlin/Wasm binding or a three.js renderer fed by `TableCamera` / `FxPose`. After BUILD-23.
 - **BUILD-24** [THREAD] (web port plan, 2026-12-18): retire `web/engine.js`, the hand-ported odds, by building `calculator.html` on the Wasm engine from BUILD-22, so the odds come from one engine too (and `tools/test_engine_js.cjs` goes with it). After BUILD-22.
 - **TEST-13** [CODE] (APP-152, 2026-12-19, CI run 50452298488 on main; no engine change in it; passes locally): `ActivationEndSessionTest` "the opponent waits while the game is paused and carries on after" timed out after 60 s at line 148. Likely a race in the test: it sets `s.paused = false` before it replaces the `fxListener` that sets `s.paused = true` on an AI action, so the old listener can pause the game again for good. Likely fix: replace the listener first, then resume.
+- **APP-157** [CODE] (APP-92, `play/LogEntry.kt`): the structured log does not name the markers an action gave (Blood Markers on a Minor Hit, Infection, Sin...): `HistoryEntry` does not record them. A marker delta per entry (from `ModelState` before and after) would let `GameLog` add them to the result.
