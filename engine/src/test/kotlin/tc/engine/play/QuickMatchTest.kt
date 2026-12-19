@@ -99,6 +99,22 @@ class QuickMatchTest {
         }
     }
 
+    /** APP-114: Keep my warband: the kept list is yours on every roll, the opponent is eligible and a different list. */
+    @Test fun keepMineKeepsYourWarbandAndDrawsAnEligibleOpponent() {
+        val el = QuickMatch.eligible(data, samples, Format.F700)
+        repeat(40) { i ->
+            val m = assertNotNull(QuickMatch.roll(data, samples, Format.F700, Random(i), keepMine = court))
+            assertEquals(court, m.mine)
+            assertTrue(m.theirs in el)
+            assertNotEquals(court.models to court.variant, m.theirs.models to m.theirs.variant)
+            assertNull(m.scenario.misfit(m.map))
+        }
+        assertEquals(setOf(0, 1), List(40) { assertNotNull(QuickMatch.roll(data, samples, Format.F700, Random(it), keepMine = court)).humanSide }.toSet())
+        // a list that is not eligible in the format is ignored: an ordinary roll
+        val m = assertNotNull(QuickMatch.roll(data, samples, Format.F700, Random(5), keepMine = court.copy(models = mapOf("yoke-fiend" to 1))))
+        assertEquals(QuickMatch.roll(data, samples, Format.F700, Random(5)), m)
+    }
+
     @Test fun theSameSeedGivesTheSameMatch() =
         assertEquals(QuickMatch.roll(data, samples, Format.F700, Random(42)), QuickMatch.roll(data, samples, Format.F700, Random(42)))
 

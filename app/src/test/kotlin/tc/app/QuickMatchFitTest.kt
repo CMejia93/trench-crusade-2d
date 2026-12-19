@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,7 +32,7 @@ class QuickMatchFitTest {
 
     private fun check(wide: Boolean) {
         Tr.with(Lang.EN) {
-            rule.setContent { TcTheme { QuickMatchScreen(onBack = {}, onOpenBuilder = {}, again = true, onStart = {}) } }
+            rule.setContent { TcTheme { QuickMatchScreen(onBack = {}, onOpenBuilder = {}, onCustomise = {}, onStart = {}) } }
             rule.waitForIdle()
             rule.assertNoScroll()
             rule.assertAllInside()
@@ -54,7 +55,22 @@ class QuickMatchFitTest {
                 assertTrue("Reroll $reroll under Format $format", reroll.top >= format.bottom)
                 assertTrue("Start $start under Reroll $reroll", start.top >= reroll.bottom)
                 assertTrue("buttons left of the table $map", start.right <= map.left && reroll.right <= map.left)
+                // APP-114 and APP-151: "Keep my warband" under Format, Customise beside Reroll and above Start
+                val keep = rule.onNodeWithTag("quick.keep").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                val custom = rule.onNodeWithText(Tr.t("ui.quick.customise").uppercase()).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                assertTrue("Keep $keep under Format $format and left of the table", keep.top >= format.bottom && keep.right <= map.left)
+                assertTrue("Customise $custom beside Reroll $reroll, above Start $start", custom.left >= reroll.right && custom.bottom <= start.top && custom.right <= map.left)
             }
+        }
+    }
+
+    /** APP-114: a tap on a warband's line in the briefing opens its lineup. */
+    @Test @Config(qualifiers = "w891dp-h411dp-land") fun aTapOnAWarbandShowsItsLineup() {
+        Tr.with(Lang.EN) {
+            rule.setContent { TcTheme { QuickMatchScreen(onBack = {}, onOpenBuilder = {}, onCustomise = {}, onStart = {}) } }
+            rule.waitForIdle()
+            rule.onNodeWithTag("quick.mine").performClick()
+            rule.onNodeWithText(Tr.t("ui.close")).assertIsDisplayed()
         }
     }
 
