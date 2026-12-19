@@ -56,7 +56,8 @@ class HudRouteTest {
         assertEquals(HudRoute.NONE, routes["Starting"]); assertEquals(HudRoute.NONE, routes["Watching"])
         // the game panel alone answered these before APP-139: the prompt sheet does now
         assertEquals(HudRoute.SHEET, routes["GameOver"]); assertEquals(HudRoute.SHEET, routes["Failed"])
-        val answered = setOf("PickAction", "PickModel", "Starting", "Watching")
+        assertEquals(HudRoute.ROW, routes["Deploy"])   // APP-96: the deployment row
+        val answered = setOf("PickAction", "PickModel", "Starting", "Watching", "Deploy")
         assertTrue("every other prompt opens in the prompt sheet: $routes", routes.filterKeys { it !in answered }.values.all { it == HudRoute.SHEET })
         assertTrue(all.all { it.inSheet() == (hudRoute(it) == HudRoute.SHEET) })
     }

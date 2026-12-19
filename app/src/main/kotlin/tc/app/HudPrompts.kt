@@ -26,9 +26,10 @@ import tc.engine.play.Prompt
  * APP-139 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): where the tactical HUD answers each choice, now that it has no game
  * panel. [BAR]: your Activation's choices, the action bar (its Act opens the spell sheet, [HudSpellSheet]); [BOARD]: picking a model, a tap on
  * the map and the bar's ▶ Activate; [SHEET]: the prompt sheet at the bottom (the map above it still takes taps: a cell to deploy on, a model to
- * pay Sin Markers); [NONE]: nothing to answer (the game is starting, or the opponent plays).
+ * pay Sin Markers); [ROW]: the deployment row at the bottom (APP-96: the models to place, dragged onto the table); [NONE]: nothing to answer
+ * (the game is starting, or the opponent plays).
  */
-internal enum class HudRoute { NONE, BAR, BOARD, SHEET }
+internal enum class HudRoute { NONE, BAR, BOARD, SHEET, ROW }
 
 /**
  * APP-139: the route of every prompt, an exhaustive `when` with no `else`, so a new prompt does not compile until it has one: a choice the
@@ -38,7 +39,8 @@ internal fun hudRoute(p: Prompt): HudRoute = when (p) {
     Prompt.Starting, Prompt.Watching -> HudRoute.NONE
     is Prompt.PickAction -> HudRoute.BAR
     is Prompt.PickModel -> HudRoute.BOARD
-    is Prompt.Deploy, is Prompt.PuppetMove, is Prompt.SarcophagusMine, is Prompt.SelfSacrifice, is Prompt.LeaveMine, is Prompt.FaithfulFollowers,
+    is Prompt.Deploy -> HudRoute.ROW
+    is Prompt.PuppetMove, is Prompt.SarcophagusMine, is Prompt.SelfSacrifice, is Prompt.LeaveMine, is Prompt.FaithfulFollowers,
     is Prompt.Choose, is Prompt.ChooseCell, is Prompt.SpendOnAttack, is Prompt.SpendOnTest, is Prompt.SpendOnInjury, is Prompt.SpendBlessingOnRoll,
     is Prompt.SpendBlessingOnInjury, is Prompt.MortalSuffering, is Prompt.Perversion, is Prompt.FillPockets, is Prompt.ScourgeChoice, is Prompt.TemptFate,
     is Prompt.PainEngine, is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice, is Prompt.MarkerTakes, is Prompt.EvadeChoice, is Prompt.BloodFrenzy,

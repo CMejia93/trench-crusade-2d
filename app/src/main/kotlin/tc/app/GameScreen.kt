@@ -163,6 +163,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var pendingMove by remember { mutableStateOf<PendingMove?>(null) }
     var explainItems by remember { mutableStateOf<List<tc.engine.rules.Explanation>?>(null) }
     var selected by remember { mutableStateOf<ModelState?>(null) }    // unit chosen for deployment
+    var rowDrag by remember { mutableStateOf<Int?>(null) }            // APP-96: the model being carried out of the deployment row
+    var rowFinger by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }   // APP-96: where that finger is, in the window (null over the row)
     var dashMode by remember { mutableStateOf(false) }
     var previewId by remember { mutableStateOf<Int?>(null) }          // unit being looked at before activating it
     var armed by remember { mutableStateOf<Action?>(null) }           // the attack card that is locked in
@@ -567,9 +569,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val promptShown = hudLayout && promptOpen && !menuOpen && prompt.inSheet()
         // APP-139: the spell sheet takes the prompt sheet's band while Act's list is open (it waits while a move or an aimed point is confirmed)
         val spellsUp = hudLayout && spellsOpen && prompt is Prompt.PickAction && !menuOpen && pendingMove == null && pointAim == null
+        // APP-96: while you deploy, the row of models to place takes the bottom instead of the prompt sheet
+        val rowShown = hudLayout && !menuOpen && prompt is Prompt.Deploy
         val promptH = HudLayout.promptHeight(wide, screenH)
         val barRoom = if (wide) HudLayout.INSET_BOTTOM else HudLayout.INSET_BOTTOM_PORTRAIT
-        val hudInsets = if (hudLayout) tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), 0.0, HudLayout.INSET_TOP, 0.0, if (promptShown || spellsUp) promptH.value + 6.0 else barRoom)
+        val hudInsets = if (hudLayout) tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), 0.0, HudLayout.INSET_TOP, 0.0,
+            if (promptShown || spellsUp) promptH.value + 6.0 else if (rowShown) HudLayout.deployRoom().value.toDouble() else barRoom)
             else tc.engine.play.ViewInsets.NONE
         // The map is limited by the screen height, so the side panels can take the spare width: menu (with the log as a tab) left, dice results right.
         val leftWidth = (maxWidth * 0.21f).coerceIn(224.dp, 272.dp)
@@ -606,6 +611,31 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     startOk = { o -> Pos(kotlin.math.floor(o.x).toInt(), kotlin.math.floor(o.y).toInt()) in zone }, onCancel = { ghost = null })
             }
         }
+        // APP-96: a model carried out of the deployment row. Over a cell of its zone its ghost settles there (the same snap as APP-57's drag); over
+        // any other cell there is no ghost and a short note says why; over the row itself nothing. The lift puts it down where the ghost is, or
+        // leaves the token in the row.
+        val rowDragCtl = RowDrag(
+            onStart = { m -> if ((s.prompt as? Prompt.Deploy)?.remaining?.contains(m) == true) { selected = m; rowDrag = m.id; ghost = null; tapNote = "" } },
+            onMove = { m, w ->
+                rowFinger = w
+                val dp = s.prompt as? Prompt.Deploy
+                val t = w?.let { focusCtl.toTable?.invoke(it) }
+                if (dp == null || m !in dp.remaining || t == null) ghost = null
+                else if (Pos(kotlin.math.floor(t.x).toInt(), kotlin.math.floor(t.y).toInt()) in dp.zoneOf(m)) { ghost = s.deploySnap(m, t.x, t.y); tapNote = "" }
+                else { ghost = null; tapNote = Tr.t("ui.map.note.notGreen") }
+            },
+            onEnd = { m ->
+                val dp = s.prompt as? Prompt.Deploy; val g = ghost
+                rowDrag = null; rowFinger = null; ghost = null
+                if (dp != null && g != null && m in dp.remaining) { tapNote = ""; s.deploy(m, g.to, g.at) }
+            },
+            onCancel = { rowDrag = null; rowFinger = null; ghost = null },
+        )
+        // APP-96: a ✔ over each of your models placed in this deployment (the engine has no way to move one back, so the mark is the confirmation)
+        val placed: Set<Int> = (prompt as? Prompt.Deploy)?.takeIf { !it.redeploy }?.let { dp ->
+            val left = dp.remaining.mapTo(HashSet()) { it.id }
+            view.models.filter { it.mine && it.alive && it.pos.x >= 0 && it.id !in left }.mapTo(HashSet()) { it.id }
+        }.orEmpty()
         // APP-53: a long press on a model (the cell its base covers) opens its sheet; a tap on the opponent's caption opens the acting model's
         val longPress: (Pos, Int?) -> Unit = { p, id -> if (hudLayout) tapped(view.models.filter { it.alive }, p, id)?.let { sheetId = it.id } }
         val captionTap: (() -> Unit)? = if (hudLayout && prompt is Prompt.Watching) view.activeId?.let { id -> { sheetId = id } } else null
@@ -621,12 +651,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = pointAim?.range,
                 range = rangeDraw, path = pathDraw,
                 flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled)
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, marks = placed)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id, at -> tap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, captionText, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, focus = focusCtl, onLong = longPress, onCaption = captionTap, captionModifier = captionRect,
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw,
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, marks = placed,
             )
         }
         val tools: @Composable () -> Unit = {
@@ -864,9 +894,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             val boosts = barPrompt?.let { bp -> remember(bp, view, heartTick, blessTick) { rollBoosts(bp, view, s.blackHeartNext, s.blessNext) } }
             val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, dashOn(bp), info = true, switch = true, boosts = boosts ?: RollBoosts()).size, wide) }
                 ?: pickShown?.let { HudLayout.barLayout(screenW, pickBarButtons(it, info = true).size, wide) }
-            val counterLift = HudLayout.counterBottom(promptH.takeIf { promptShown || spellShown }, barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false })
+            val counterLift = HudLayout.counterBottom(promptH.takeIf { promptShown || spellShown } ?: HudLayout.DEPLOY_ROW_H.takeIf { rowShown },
+                barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false })
             // APP-128: the counter above the bar (a wide bar in landscape): the roll strip's bottom spots go above the counter too
-            val counterLifted = wide && !promptShown && !spellShown && counterLift > 6.dp
+            val counterLifted = wide && !promptShown && !spellShown && !rowShown && counterLift > 6.dp
             if (counterShown) {
                 HudForceCounter(view, factions.first, factions.second, (counterAt?.let { Modifier.align(Alignment.TopCenter).padding(top = it.top) }
                     ?: Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift)).hudRect("hud-count", hudRects, density), compact = HudLayout.counterCompact(screenW, wide))
@@ -908,6 +939,22 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                         footer = { Footer(s, sp, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId, onRestart = { onSwap(s.restarted()) }) })
                 }
             }
+            // APP-96: the models still to deploy, side by side along the bottom, each with ⓘ for its status panel; dragged onto the table
+            val rowPrompt = rememberLast((prompt as? Prompt.Deploy)?.takeIf { rowShown })
+            HudSlide(rowShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) {
+                rowPrompt?.let { dp ->
+                    HudDeployRow(dp, view, selected?.takeIf { it in dp.remaining } ?: dp.remaining.firstOrNull(), tapNote, rowDrag,
+                        onPick = { m -> if (s.prompt === dp) { selected = m; tapNote = "" } }, onInfo = { id -> sheetId = id },
+                        onRest = { if (s.prompt === dp) s.deployRest() }, drag = rowDragCtl,
+                        modifier = Modifier.padding(6.dp).fillMaxWidth().hudRect("hud-deploy", hudRects, density))
+                }
+            }
+            // APP-96: the carried model's token under the finger while it is off its zone (over its zone the ghost base shows instead)
+            val carried = rowDrag?.let { id -> view.model(id) }
+            val fingerAt = rowFinger?.takeIf { ghost == null }?.let { w -> hudRects.box?.takeIf { it.isAttached }?.windowToLocal(w) }
+            if (carried != null && fingerAt != null) Box(Modifier.offset { androidx.compose.ui.unit.IntOffset((fingerAt.x - 16.dp.toPx()).toInt(), (fingerAt.y - 40.dp.toPx()).toInt()) }) {
+                TokenBadge(carried.glyph.toString(), carried.mine, 32.dp)
+            }
             // APP-139: the spell sheet, Act's list (spell, target, cost) in the prompt sheet's frame; ▾ folds it and cancels the cast
             val spellPrompt = rememberLast(pa?.takeIf { spellShown })
             HudSlide(spellShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) {
@@ -924,6 +971,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             fun bottomTops(): List<androidx.compose.ui.unit.Dp> = buildList {
                 if (barShown) add(screenH - barRoom.dp)
                 if (promptShown || spellShown) add(screenH - promptH - 6.dp)
+                if (rowShown) add(screenH - HudLayout.deployRoom())
                 if (captionText != null) hudRects.rects["hud-caption"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
                 if (endNote != null) hudRects.rects["hud-note"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
                 add(screenH - HudLayout.COUNTER_BOTTOM_ROOM)
@@ -958,10 +1006,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     .map { (x, y) -> with(density) { x.toDp().value.toDouble() to y.toDp().value.toDouble() } }
                 val r = hudRects.rects
                 val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-count"]?.takeIf { counterShown }, r["hud-card"]?.takeIf { cardShown }, r["hud-sheet"]?.takeIf { sheetId != null },
-                    r["hud-caption"]?.takeIf { captionText != null }, r["hud-note"]?.takeIf { endNote != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-prompt"]?.takeIf { promptShown }, r["hud-spells"]?.takeIf { spellShown })
+                    r["hud-caption"]?.takeIf { captionText != null }, r["hud-note"]?.takeIf { endNote != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-prompt"]?.takeIf { promptShown }, r["hud-deploy"]?.takeIf { rowShown }, r["hud-spells"]?.takeIf { spellShown })
                 val calcBottom = r["hud-calc"]?.takeIf { !it.isEmpty }?.bottom ?: 0.0
                 tc.engine.play.HudPlacement.rollAnchor(w, hh, HudLayout.STRIP_WIDTH.value.toDouble(), h, tc.engine.play.ScreenRect.around(pts, HudLayout.FOCUS_PAD), reserved,
-                    topY = maxOf(HudLayout.TOP_CLEAR.value.toDouble(), calcBottom + 6, (counterUnder?.value ?: 0f) + 6.0), bottomY = (hh - (if (promptShown || spellShown) promptH.value + 12.0 else if (barShown) barRoom else 6.0))
+                    topY = maxOf(HudLayout.TOP_CLEAR.value.toDouble(), calcBottom + 6, (counterUnder?.value ?: 0f) + 6.0), bottomY = (hh - (if (promptShown || spellShown) promptH.value + 12.0 else if (rowShown) HudLayout.deployRoom().value + 6.0 else if (barShown) barRoom else 6.0))
                         .let { b -> r["hud-count"]?.takeIf { counterLifted && !it.isEmpty }?.let { minOf(b, it.top - 6) } ?: b })
             })
         } else if (wide) Row(Modifier.fillMaxSize()) {

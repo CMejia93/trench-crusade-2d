@@ -1722,6 +1722,7 @@
  "ui.game.chance": "{dice} dados: cerca del {chance} de éxito",
  "ui.game.deploy.redeploy": "{rule}: ELIGE UNA UNIDAD Y TOCA UNA CASILLA VERDE",
  "ui.game.deploy.select": "ELIGE UNA UNIDAD Y TOCA UNA CASILLA VERDE",
+ "ui.game.deploy.drag": "MANTÉN PULSADO UN MODELO Y ARRÁSTRALO A LA ZONA VERDE",
  "ui.game.deployRest": "⚡ Desplegar el resto",
  "ui.game.dive": "En caída",
  "ui.game.dontSpend": "No gastar",

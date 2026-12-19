@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.lerp
@@ -806,6 +807,8 @@ internal fun BoardPane(
     filled: Set<Int> = emptySet(),
     /** MOVE-14: the range of the active model, and the path of ghosts being laid. */
     range: RangeDraw? = null, path: PathDraw? = null,
+    /** APP-96: the models that show a ✔ over them (placed in this deployment). */
+    marks: Set<Int> = emptySet(),
 ) {
     val progress = remember { Animatable(1f) }
     // APP-42: where the shot playing ends when not on its target (a miss at a wall, a scattered BLAST on its landing cell), as on the 3D table
@@ -844,6 +847,7 @@ internal fun BoardPane(
     }
     val paint = remember { Paint().apply { isAntiAlias = true; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD } }
 
+    val paneAt = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }   // APP-96: where the touch layer is in the window
     BoxWithConstraints(modifier.background(P.bg).clip(RoundedCornerShape(0.dp))) {
         val vw = with(density) { maxWidth.toPx() }; val vh = with(density) { maxHeight.toPx() }
         val base = minOf(vw / board.width, vh / board.height)
@@ -882,6 +886,14 @@ internal fun BoardPane(
             focus?.project = { ids ->
                 val c = center.targetValue; val z = zoom.targetValue
                 ids.mapNotNull { id -> latestView.models.firstOrNull { it.id == id && it.pos.x >= 0 }?.let { m -> ((m.atX - c.x) * base * z + vw / 2) to ((m.atY - c.y) * base * z + vh / 2) } }
+            }
+            // APP-96: the table point under a window point (a model dragged in from the deployment row), where the map shows it now
+            focus?.toTable = { w ->
+                paneAt[0]?.takeIf { it.isAttached }?.let { pc ->
+                    val o = pc.windowToLocal(w); val cp = base * zoom.value
+                    Offset((o.x - (vw / 2 - center.value.x * cp)) / cp, (o.y - (vh / 2 - center.value.y * cp)) / cp)
+                        .takeIf { it.x >= 0f && it.y >= 0f && it.x < board.width && it.y < board.height }
+                }
             }
         }
 
@@ -1011,6 +1023,7 @@ internal fun BoardPane(
         // Tokens, the route and the effects on top; this layer takes the touches.
         Canvas(
             Modifier.fillMaxSize()
+                .onGloballyPositioned { paneAt[0] = it }
                 .pointerInput(board, vw, vh) {
                     // a tap on a model's base picks the model, even where the base spills over a neighbouring cell
                     fun pick(o: Offset): Triple<Pos, Int?, Offset> {
@@ -1055,6 +1068,11 @@ internal fun BoardPane(
                 path?.let { drawGhostPath(it, ringShape, base, paint) }
                 drag?.ghost?.let { g -> drawGhost(g, if (drag.startOk != null) null else view.models.firstOrNull { it.id == drag.from }, base) }
                 if (drag?.held == true && drag.ghost == null) view.models.firstOrNull { it.id == drag.from }?.let { drawHeld(it, base) }
+                // APP-96: a ✔ at the top right of each model placed in this deployment
+                for (m in view.models) if (m.id in marks && m.pos.x >= 0) {
+                    val r = m.baseMm / 50.8f
+                    placedMark(Offset((m.atX + r * 0.75f) * base, (m.atY - r * 0.75f) * base), base * 0.24f)
+                }
             }
             path?.let { d ->
                 fun at(o: Offset) = Offset(tx + o.x * base * z, ty + o.y * base * z)
