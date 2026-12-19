@@ -32,6 +32,7 @@ gradlew :engine:test --tests '*EnvyTest'      # one class, seconds; use this whi
 gradlew :engine:testAll                       # everything incl. @Tag("slow") whole-game tests
 gradlew :app:compileDebugKotlin               # app compile (needs SDK)
 gradlew buildApk                              # quick tests + debug APK, copied to build/apk/
+python tools/runtests.py --quick               # quiet runner: one pass line or only the failures; log in build\test-run.log (use it for every test run)
 python3 tools/testsum.py [--slowest 5]        # summarize results from engine/build/test-results
 python tools/quicktest.py --run               # the tests for what changed, while working (BUILD-12); add --help for the rules
 node tools/test_engine_js.cjs                 # check web/engine.js against the shared Kotlin fixtures
