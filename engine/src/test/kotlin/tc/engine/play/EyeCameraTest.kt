@@ -33,7 +33,7 @@ class EyeCameraTest {
             val (g, m) = game(b, at, key)
             val e = EyeCamera.eyeOf(g, m)
             assertEquals(Geometry.toInches(m.at.x), e.x); assertEquals(Geometry.toInches(m.at.y), e.z)
-            assertEquals(g.standing(m.pos) + Geometry.eyeHeight(g.baseMm(m)), e.y, "$key on $at")
+            assertEquals(g.standing(m.pos) + Geometry.eyeHeight(g.baseMm(m), g.heightMm(m)), e.y, "$key on $at")
         }
     }
 

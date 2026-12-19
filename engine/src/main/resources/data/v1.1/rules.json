@@ -792,7 +792,8 @@
     "STANDFAST",
     "REQ:ELITE+mech-infantry",
     "ARMOURY:NA",
-    "LIMIT:1"
+    "LIMIT:1",
+    "SET-HEIGHT-MM:48"
    ],
    "effects": [
     {
@@ -1612,7 +1613,8 @@
     "VARIANT-ITEM:wisdom",
     "REQ-SULTANATE:takwin-homunculus",
     "NEEDS:formula-human-hands+formula-inhuman-strength+formula-massive-size",
-    "SET-MM:60"
+    "SET-MM:60",
+    "SET-HEIGHT-MM:70"
    ],
    "effects": []
   },
@@ -1674,7 +1676,8 @@
     "REQ-SULTANATE:takwin-homunculus",
     "KEYWORD:STRONG",
     "SET-MELEE:1",
-    "SET-MM:32"
+    "SET-MM:32",
+    "SET-HEIGHT-MM:40"
    ],
    "effects": []
   },
@@ -1688,7 +1691,8 @@
     "REQ-SULTANATE:takwin-homunculus",
     "KEYWORD:TOUGH",
     "SET-MM:50",
-    "NOT:formula-wings"
+    "NOT:formula-wings",
+    "SET-HEIGHT-MM:60"
    ],
    "effects": [
     {
@@ -1770,7 +1774,8 @@
     "KEYWORD:FLYING",
     "SET-MOVE:8",
     "NOT:formula-massive-size",
-    "NOT:formula-human-hands"
+    "NOT:formula-human-hands",
+    "ADD-HEIGHT-MM:12"
    ],
    "effects": []
   },
@@ -3032,7 +3037,8 @@
     "VARIANT-ITEM:envy",
     "SET-MM:50",
     "SET-MOVE:6",
-    "KEYWORD:FLYING"
+    "KEYWORD:FLYING",
+    "SET-HEIGHT-MM:62"
    ],
    "glory": 5
   },
@@ -3050,7 +3056,8 @@
     "VARIANT-ITEM:envy",
     "SET-MM:50",
     "SET-MOVE:6",
-    "KEYWORD:FLYING"
+    "KEYWORD:FLYING",
+    "SET-HEIGHT-MM:62"
    ],
    "glory": 5
   },
@@ -4001,7 +4008,8 @@
     "LIMIT-TP:1",
     "OPTION:PROCESSION",
     "REQ-PROCESSION:leper-pilgrim",
-    "LIMIT-PROCESSION:3"
+    "LIMIT-PROCESSION:3",
+    "SET-HEIGHT-MM:38"
    ]
   },
   {
@@ -4015,7 +4023,8 @@
     "REQ-TP:trench-pilgrim",
     "SET-MELEE:1",
     "OPTION:PROCESSION",
-    "REQ-PROCESSION:leper-pilgrim"
+    "REQ-PROCESSION:leper-pilgrim",
+    "SET-HEIGHT-MM:34"
    ],
    "effects": [
     {
@@ -4437,7 +4446,8 @@
     "ABILITY",
     "OPTION:HL",
     "REQ-HL:heretic-trooper",
-    "SET-RANGED:1"
+    "SET-RANGED:1",
+    "SET-HEIGHT-MM:35"
    ]
   },
   {
@@ -4449,7 +4459,8 @@
     "ABILITY",
     "OPTION:HL",
     "REQ-HL:heretic-trooper",
-    "SET-MELEE:1"
+    "SET-MELEE:1",
+    "SET-HEIGHT-MM:35"
    ]
   },
   {
@@ -4530,7 +4541,8 @@
     "BULKY",
     "STANDFAST",
     "SET-MM:50",
-    "KEYWORD:STRONG"
+    "KEYWORD:STRONG",
+    "SET-HEIGHT-MM:75"
    ],
    "effects": [
     {
@@ -4750,7 +4762,8 @@
     "ABILITY",
     "OPTION:NAVAL",
     "REQ-NAVAL:heretic-raider",
-    "SET-RANGED:1"
+    "SET-RANGED:1",
+    "SET-HEIGHT-MM:35"
    ]
   },
   {
@@ -4762,7 +4775,8 @@
     "ABILITY",
     "OPTION:NAVAL",
     "REQ-NAVAL:heretic-raider",
-    "SET-MELEE:1"
+    "SET-MELEE:1",
+    "SET-HEIGHT-MM:35"
    ]
   },
   {

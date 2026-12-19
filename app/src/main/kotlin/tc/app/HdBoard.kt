@@ -154,7 +154,7 @@ internal fun HdBoardPane(
         if (wait > 0) waitUntil { (latestStart ?: 0L) + wait }
         val sh = view.models.firstOrNull { it.id == f.shooter } ?: run { latestDone(); return@LaunchedEffect }
         fun ground(p: Pos) = V3(p.x + 0.5, tc.engine.play.TableMeshes.drawnTop(board, p), p.y + 0.5)
-        val from = V3(sh.atX.toDouble(), board.heightAt(sh.pos) + Geometry.eyeHeight(sh.baseMm), sh.atY.toDouble())
+        val from = V3(sh.atX.toDouble(), board.heightAt(sh.pos) + Geometry.eyeHeight(sh.baseMm, sh.heightMm), sh.atY.toDouble())
         val to = ground(f.landing ?: f.aimed)
         val path = tc.engine.play.ShotPath.path(board, from, to, f.arcing, if (f.scattered) ground(f.aimed) else null)
         renderer.onFollowEnd = { android.os.Handler(android.os.Looper.getMainLooper()).post { following = false; latestDone() } }
@@ -425,13 +425,13 @@ private fun DrawScope.drawHdOverlay(
         if (!m.alive || m.pos.x < 0) continue
         // APP-144: a Down model's badge takes the spot over the head, so the cover badge moves left of it
         val down = FxPose.shownStatus(m, fx?.motion, fxT) == Status.DOWN
-        pt(m.atX.toDouble(), stand(m.pos) + Geometry.eyeHeight(m.baseMm) + 0.7, m.atY.toDouble())?.let { coverBadge(c, if (down) it.copy(x = it.x - 24.dp.toPx()) else it, 10.dp.toPx()) }
+        pt(m.atX.toDouble(), stand(m.pos) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.7, m.atY.toDouble())?.let { coverBadge(c, if (down) it.copy(x = it.x - 24.dp.toPx()) else it, 10.dp.toPx()) }
     }
     // APP-144: a Down model stands upright, so the amber ⬇ badge of the 2D board hangs over its head (the 3D art no longer lies down)
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0) continue
         if (FxPose.shownStatus(m, fx?.motion, fxT) != Status.DOWN) continue
-        pt(m.atX.toDouble(), stand(m.pos) + Geometry.eyeHeight(m.baseMm) + 0.7, m.atY.toDouble())?.let { proneBadge(it, 8.dp.toPx()) }
+        pt(m.atX.toDouble(), stand(m.pos) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.7, m.atY.toDouble())?.let { proneBadge(it, 8.dp.toPx()) }
     }
 
     // APP-43 E1/E2: the effect icons just above each head and the pops over them, projected from the table; a model hidden behind a wall
@@ -440,7 +440,7 @@ private fun DrawScope.drawHdOverlay(
     val heads = HashMap<Int, Offset>()
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0 || m.id == walking) continue
-        val head = V3(m.atX.toDouble(), stand(m.pos) + Geometry.eyeHeight(m.baseMm) + 0.3, m.atY.toDouble())
+        val head = V3(m.atX.toDouble(), stand(m.pos) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.3, m.atY.toDouble())
         if (!tc.sees(head, board)) continue
         val p = pt(head.x, head.y, head.z) ?: continue
         heads[m.id] = p
@@ -454,8 +454,8 @@ private fun DrawScope.drawHdOverlay(
     // the line of sight at eye height, from the active model to the target
     val a = view.models.firstOrNull { it.id == view.activeId }; val t = view.models.firstOrNull { it.id == armedTarget }
     if (a != null && t != null && t.pos.x >= 0) {
-        val p0 = pt(a.atX.toDouble(), stand(a.pos) + Geometry.eyeHeight(a.baseMm), a.atY.toDouble())
-        val p1 = pt(t.atX.toDouble(), stand(t.pos) + Geometry.eyeHeight(t.baseMm) * 0.6, t.atY.toDouble())   // to the middle of the body
+        val p0 = pt(a.atX.toDouble(), stand(a.pos) + Geometry.eyeHeight(a.baseMm, a.heightMm), a.atY.toDouble())
+        val p1 = pt(t.atX.toDouble(), stand(t.pos) + Geometry.eyeHeight(t.baseMm, t.heightMm) * 0.6, t.atY.toDouble())   // to the middle of the body
         if (p0 != null && p1 != null) drawLine(P.gold.copy(alpha = 0.85f), p0, p1, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
     }
 
@@ -519,7 +519,7 @@ private fun DrawScope.drawHdOverlay(
             round(g.inches(), Geometry.radius(path.model.baseMm))?.let { drawPath(it, if (lost && i >= path.path.good) P.crimson else P.gold, style = Stroke(1.5.dp.toPx())) }
         }
         for ((a, b) in path.ladders) ladderAt(a, b)
-        drawPathLabels(path, android.graphics.Paint().apply { isAntiAlias = true }, { onGround(it) }) { onGround(it, Geometry.eyeHeight(path.model.baseMm) + 0.7) }
+        drawPathLabels(path, android.graphics.Paint().apply { isAntiAlias = true }, { onGround(it) }) { onGround(it, Geometry.eyeHeight(path.model.baseMm, path.model.heightMm) + 0.7) }
     }
 
     // a model picked up with a tap (lift-to-move): a dashed gold ring round its base until it is put down
@@ -692,7 +692,7 @@ private fun DrawScope.drawTableFx(tc: TableCamera, board: Board, view: ViewState
         else -> return
     }
     val a = view.models.firstOrNull { it.id == actorId } ?: return
-    val h = board.heightAt(a.pos) + if (chest) 0.6 * Geometry.bodyHeight(a.baseMm) else 0.02
+    val h = board.heightAt(a.pos) + if (chest) 0.6 * Geometry.bodyHeight(a.baseMm, a.heightMm) else 0.02
     // a 16" square round the actor, on the plane: its four corners on screen give the transform
     val cx = a.atX.toDouble(); val cz = a.atY.toDouble(); val r = 8.0
     val corners = listOf(cx - r to cz - r, cx + r to cz - r, cx + r to cz + r, cx - r to cz + r)

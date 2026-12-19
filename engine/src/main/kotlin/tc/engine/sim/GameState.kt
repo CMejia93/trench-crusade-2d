@@ -467,6 +467,8 @@ class GameState(
     }
     /** A model's base size in mm for measuring and placement. */
     fun baseMm(m: ModelState): Int = m.def.baseMm
+    /** RULES-14: how tall `m` is, in mm ([ModelDef.heightMm]; 0: from its base, [Geometry.bodyHeight]). */
+    fun heightMm(m: ModelState): Int = m.def.heightMm
     /** Rulebook p.15, Model Placement: the base of `m` centred on cell `p` neither reaches into Impassable terrain or a sheer surface above it nor hangs more than half in the air ([Geometry.place]). Other models are [crowded]. */
     fun fits(p: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m)).stopsIn(p)
     /** Rulebook p.19, Moving through Openings: `m` can pass over cell `p` (half its base fits there). */
@@ -566,17 +568,17 @@ class GameState(
     /** Rulebook p.15: `a` standing on `pa` sees some part of the body of `b` standing on `pb` (a model off its own cell stands on its spot nearest the other). */
     fun seesAt(a: ModelState, pa: Pos, b: ModelState, pb: Pos): Boolean {
         val qb = if (pb == b.pos) b.at else ptOf(b, pb); val qa = if (pa == a.pos) a.at else ptOf(a, pa, qb)
-        return Sight.viewCached(board, qa, standing(qa.cell), baseMm(a), qb, standing(qb.cell), baseMm(b)) != Sight.View.NONE
+        return Sight.viewCached(board, qa, standing(qa.cell), baseMm(a), qb, standing(qb.cell), baseMm(b), heightMm(a), heightMm(b)) != Sight.View.NONE
     }
     /** `a` has a Line of Sight to `b` where they stand. */
     fun sees(a: ModelState, b: ModelState): Boolean = seesAt(a, a.pos, b, b.pos)
     /** How much of `b` `a` sees: all, part (a partial Line of Sight) or none. */
-    fun view(a: ModelState, b: ModelState): Sight.View = Sight.viewCached(board, a.at, standing(a.at.cell), baseMm(a), b.at, standing(b.at.cell), baseMm(b))
+    fun view(a: ModelState, b: ModelState): Sight.View = Sight.viewCached(board, a.at, standing(a.at.cell), baseMm(a), b.at, standing(b.at.cell), baseMm(b), heightMm(a), heightMm(b))
     /** `m` (standing on `from`) sees the 1mm point at the centre of cell `p`, on whatever stands there (p.15, points on the battlefield or terrain). */
     fun seesPoint(m: ModelState, p: Pos, from: Pos = m.pos): Boolean {
         if (p == from) return true
         val c = Pt.centreOf(p); val q = if (from == m.pos) m.at else ptOf(m, from, c)
-        return Sight.seesPoint(board, q, standing(from) + Geometry.eyeHeight(baseMm(m)), c, standing(p))
+        return Sight.seesPoint(board, q, standing(from) + Geometry.eyeHeight(baseMm(m), heightMm(m)), c, standing(p))
     }
     /** `o` has a Line of Sight to the 1mm point at the centre of cell `c` (BLAST, p.24: the models that see the point are hit). */
     fun pointSees(c: Pos, o: ModelState): Boolean = o.pos == c || seesPoint(o, c)
@@ -590,7 +592,7 @@ class GameState(
         val mm = baseMm(t)
         if (board.onCover(aPos, tPos, mm)) return true
         val qt = if (tPos == t.pos) t.at else ptOf(t, tPos); val qa = if (aPos == a.pos) a.at else ptOf(a, aPos, qt)
-        return Sight.coverCached(board, qa, standing(qa.cell), baseMm(a), qt, standing(qt.cell), mm)
+        return Sight.coverCached(board, qa, standing(qa.cell), baseMm(a), qt, standing(qt.cell), mm, heightMm(a), heightMm(t))
     }
 
     /** A distance for logs and the screen: inches with one decimal ("4.5", "12"). */

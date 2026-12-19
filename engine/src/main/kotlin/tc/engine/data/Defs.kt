@@ -126,6 +126,12 @@ data class ModelDef(
     val kitSource: Map<String, String> = emptyMap(),
     /** Rules the model has that the engine does not model yet (shown in the UI as "not applied"). */
     val unmodeled: List<String> = emptyList(),
+    /**
+     * RULES-14: the miniature's height in mm (feet on the base to the top of the head), from `docs/model-heights-v1.1.md` (Christian's reference,
+     * written into the data by `tools/model_heights.py`); 0 when unknown, and then [tc.engine.sim.Geometry.bodyHeight] falls back to the base.
+     * Upgrades change it with `SET-HEIGHT-MM:` and `ADD-HEIGHT-MM:` (Machine Armour, Takwin formulas; [GameData.model]).
+     */
+    val heightMm: Int = 0,
 )
 
 @Serializable

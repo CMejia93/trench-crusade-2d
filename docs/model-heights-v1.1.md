@@ -107,6 +107,24 @@ Recommended miniature heights for every model unit found in the V1.1 manuals und
 | Trench Companion | Rulebook (Campaign) | Trench-Crusade-Digital-Rulebook_V1.1.md | 25 | 18 | 22 | 20 | Infantry | quadruped | Companion hound/beast |
 | The Dragon | Rulebook (Scenario VI) | Trench-Crusade-Digital-Rulebook_V1.1.md | 120–300 | 130 | 200 | 165 | Infantry | boss | FEAR, REGENERATE 1; fits two 60 mm bases |
 
+## Profiles Added After the Reference (RULES-14, 2026-12-19)
+
+Warband-variant profiles in `models.json` that the tables above do not list. Each height copies the closest unit above (named in `notes`); Christian chose these heights by analogy on 2026-12-19.
+
+| unit | faction | source_file | base_mm | height_min_mm | height_max_mm | recommended_mm | movement | silhouette | notes |
+|---|---|---|---:|---:|---:|---:|---|---|---|
+| Master Assassin | Iron Sultanate | The-Sultanate-of-the-Iron-Wall-Compendium.md | 32 | 35 | 40 | 38 | Infantry | humanoid | as Sultanate Assassin |
+| Dervish | Iron Sultanate | The-Sultanate-of-the-Iron-Wall-Compendium.md | 32 | 36 | 40 | 38 | Infantry | humanoid | as a 32 mm humanoid elite (Castigator) |
+| Azeb Kavass | Iron Sultanate | The-Sultanate-of-the-Iron-Wall-Compendium.md | 25 | 32 | 36 | 34 | Infantry | humanoid | as Azeb |
+| Faris (Noble Guardian) | Iron Sultanate | The-Sultanate-of-the-Iron-Wall-Compendium.md | 32 | 38 | 42 | 40 | Infantry | heavy_humanoid | as Janissary |
+| Silahdar | Iron Sultanate | The-Sultanate-of-the-Iron-Wall-Compendium.md | 32 | 38 | 42 | 40 | Infantry | heavy_humanoid | as Janissary |
+| Janissary Officer | Iron Sultanate | The-Sultanate-of-the-Iron-Wall-Compendium.md | 32 | 38 | 42 | 40 | Infantry | heavy_humanoid | as Janissary |
+| Sipahi Automaton Cavalry | Iron Sultanate | The-Sultanate-of-the-Iron-Wall-Compendium.md | 32 | 38 | 42 | 40 | Infantry | construct | as Janissary (all three loadouts) |
+| Holy Warrior | New Antioch | The-Principality-of-New-Antioch-Compendium.md | 32 | 36 | 40 | 38 | Infantry | humanoid | as Trench Cleric |
+| Leper-Knight | Procession of the Sacred Affliction | Procession-of-the-Sacred-Affliction-Compendium.md | 32 | 38 | 43 | 40 | Infantry | heavy_humanoid | as Plague Knight |
+| Bereaved | The Cult of the Black Grail | The-Cult-of-the-Black-Grail-Compendium.md | 25 | 28 | 33 | 31 | Infantry | humanoid | as Grail Thrall |
+| Executor | The Cult of the Black Grail | The-Cult-of-the-Black-Grail-Compendium.md | 32 | 38 | 43 | 40 | Infantry | heavy_humanoid | as Plague Knight |
+
 ## Size-Changing Upgrades & Equipment Overrides
 
 | upgrade_or_item | applies_to | source_file | new_base_mm | height_min_mm | height_max_mm | recommended_mm | rule_note |

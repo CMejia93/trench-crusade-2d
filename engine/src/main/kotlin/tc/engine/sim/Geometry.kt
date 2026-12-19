@@ -1,5 +1,6 @@
 package tc.engine.sim
 
+import tc.engine.data.ModelDef
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.hypot
@@ -48,13 +49,19 @@ object Geometry {
     /** Radius of a base in inches. */
     fun radius(mm: Int): Double = mm / 50.8
 
-    /** Height of a model's body in inches: the HD-2D picture's height (decision 4), so what the player sees is what Line of Sight uses. */
-    fun bodyHeight(mm: Int): Double {
+    /**
+     * Height of a model's body in inches: the HD-2D picture's height (decision 4), so what the player sees is what Line of Sight uses. RULES-14: the
+     * miniature's own height [heightMm] ([ModelDef.heightMm], Christian's `docs/model-heights-v1.1.md`) when known; otherwise, from its base [mm].
+     */
+    fun bodyHeight(mm: Int, heightMm: Int = 0): Double {
+        if (heightMm > 0) return heightMm / 25.4
         val w = 0.9 * max(25, mm) / 25.0
         return w * if (mm >= 50) 1.25 else 1.6
     }
+    /** [bodyHeight] of a model with profile [d]. */
+    fun bodyHeight(d: ModelDef): Double = bodyHeight(d.baseMm, d.heightMm)
     /** Where a model's eyes are, above the surface it stands on. */
-    fun eyeHeight(mm: Int): Double = 0.9 * bodyHeight(mm)
+    fun eyeHeight(mm: Int, heightMm: Int = 0): Double = 0.9 * bodyHeight(mm, heightMm)
 
     // ---------- between bases ----------
 

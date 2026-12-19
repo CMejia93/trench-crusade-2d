@@ -26,7 +26,27 @@ class SheetSprites(private val context: Context) {
     }
 
     /** A cut: [atlas] with only the kept rows, renumbered from 0, and its [bitmap] (rows stacked, each as wide as its frames). */
-    class Cut(val key: String, val atlas: SpriteAtlas, val bitmap: Bitmap)
+    class Cut(val key: String, val atlas: SpriteAtlas, val bitmap: Bitmap) {
+        /**
+         * RULES-14: how many pixels tall the figure stands in its idle row's first frame, from the top of its art down to the [SpriteAtlas.anchor]
+         * (feet on the base); 0 when the row has no opaque pixel above the anchor. Read from the art, so any frame size (96 or 128 px, APP-146) works.
+         */
+        val figurePx: Int by lazy {
+            val idle = atlas.animations["idle"] ?: return@lazy 0
+            val fw = atlas.frameWidth; val fh = atlas.frameHeight
+            val ay = atlas.anchor.y.coerceIn(0, fh)
+            val px = IntArray(fw * ay)
+            bitmap.getPixels(px, 0, fw, 0, idle.row * fh, fw, ay)
+            val top = (0 until ay).firstOrNull { y -> (0 until fw).any { x -> px[y * fw + x] ushr 24 > ALPHA_MIN } } ?: return@lazy 0
+            ay - top
+        }
+
+        /** RULES-14: the frame's width and height in inches for a figure [heightIn] inches tall (its [figurePx] scaled to it; [FRAME_INCHES] per frame height without art). */
+        fun frameInches(heightIn: Double): Pair<Float, Float> {
+            val perPx = if (figurePx >= MIN_FIGURE_PX) (heightIn / figurePx).toFloat() else FRAME_INCHES / atlas.frameHeight
+            return atlas.frameWidth * perPx to atlas.frameHeight * perPx
+        }
+    }
 
     /**
      * The cut of sheet [sheet] for a model carrying weapons [weaponIds]: every row that is not an attack (idle, move, charge, hit, down, death,
@@ -69,7 +89,11 @@ class SheetSprites(private val context: Context) {
 
     companion object {
         const val ROOT = "sprites"
-        /** How many inches of table one 96-pixel frame covers: a 32 mm Yoke Fiend stands about as tall as the old placeholder (1.84"). */
+        /** How many inches of table one frame covers when its figure cannot be measured ([Cut.frameInches]); before RULES-14, every frame. */
         const val FRAME_INCHES = 2.9f
+        /** RULES-14: a pixel with more alpha than this is part of the figure (soft shadows and glows are fainter). */
+        const val ALPHA_MIN = 96
+        /** RULES-14: a figure shorter than this in its frame is no measure (an empty or broken idle row): the frame then covers [FRAME_INCHES]. */
+        const val MIN_FIGURE_PX = 12
     }
 }

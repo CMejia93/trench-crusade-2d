@@ -108,7 +108,7 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
 
         /** The eyes of `m` where it stands: the point [GameState.seesPoint] looks from. */
         fun eyeOf(g: GameState, m: ModelState): V3 =
-            V3(Geometry.toInches(m.at.x), g.standing(m.pos) + Geometry.eyeHeight(g.baseMm(m)), Geometry.toInches(m.at.y))
+            V3(Geometry.toInches(m.at.x), g.standing(m.pos) + Geometry.eyeHeight(g.baseMm(m), g.heightMm(m)), Geometry.toInches(m.at.y))
 
         /** Looking from `m`'s eyes at the 1mm point on the centre of cell `p`. */
         fun lookingAt(g: GameState, m: ModelState, p: Pos): EyeCamera {

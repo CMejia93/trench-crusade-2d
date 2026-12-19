@@ -30,7 +30,8 @@
     "LEADER",
     "STRONG"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 38
   },
   {
    "id": "jabirean-alchemist",
@@ -62,7 +63,8 @@
     "mastery-of-elements",
     "elemental-change"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 38
   },
   {
    "id": "janissary",
@@ -88,7 +90,8 @@
     "SULTANATE",
     "STRONG"
    ],
-   "max": 6
+   "max": 6,
+   "heightMm": 40
   },
   {
    "id": "lion-of-jabir",
@@ -116,7 +119,8 @@
     "ARTIFICIAL",
     "LIMITED POTENTIAL"
    ],
-   "max": 2
+   "max": 2,
+   "heightMm": 38
   },
   {
    "id": "brazen-bull",
@@ -149,7 +153,8 @@
     "NEGATE SHRAPNEL",
     "LIMITED POTENTIAL"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 70
   },
   {
    "id": "sultanate-sapper",
@@ -181,7 +186,8 @@
     "fortify",
     "forward-positions"
    ],
-   "max": 2
+   "max": 2,
+   "heightMm": 35
   },
   {
    "id": "azeb-skirmisher",
@@ -200,7 +206,8 @@
    "abilities": [],
    "keywords": [
     "SULTANATE"
-   ]
+   ],
+   "heightMm": 34
   },
   {
    "id": "azeb-flamer",
@@ -218,7 +225,8 @@
    ],
    "keywords": [
     "SULTANATE"
-   ]
+   ],
+   "heightMm": 34
   },
   {
    "id": "praetor",
@@ -253,7 +261,8 @@
     "TOUGH"
    ],
    "max": 1,
-   "powerSlots": 2
+   "powerSlots": 2,
+   "heightMm": 72
   },
   {
    "id": "sorcerer",
@@ -283,7 +292,8 @@
     "FLYING"
    ],
    "max": 1,
-   "powerSlots": 3
+   "powerSlots": 3,
+   "heightMm": 68
   },
   {
    "id": "hunter-left-hand-path",
@@ -315,7 +325,8 @@
     "INFILTRATOR"
    ],
    "unmodeled": [],
-   "max": 1
+   "max": 1,
+   "heightMm": 41
   },
   {
    "id": "hell-knight",
@@ -346,7 +357,8 @@
    "powerSlots": 1,
    "fixed": [
     "infernal-iron-armour"
-   ]
+   ],
+   "heightMm": 49
   },
   {
    "id": "wretched",
@@ -370,7 +382,8 @@
     "THE COURT",
     "UNPROMOTABLE"
    ],
-   "unmodeled": []
+   "unmodeled": [],
+   "heightMm": 31
   },
   {
    "id": "wretched-arquebus",
@@ -394,7 +407,8 @@
     "THE COURT",
     "UNPROMOTABLE"
    ],
-   "unmodeled": []
+   "unmodeled": [],
+   "heightMm": 31
   },
   {
    "id": "pit-locust",
@@ -420,7 +434,8 @@
     "LIMITED POTENTIAL"
    ],
    "armour": 2,
-   "max": 3
+   "max": 3,
+   "heightMm": 50
   },
   {
    "id": "yoke-fiend",
@@ -444,7 +459,8 @@
     "DEMONIC",
     "UNPROMOTABLE"
    ],
-   "unmodeled": []
+   "unmodeled": [],
+   "heightMm": 37
   },
   {
    "id": "yoke-fiend-muzzled",
@@ -470,7 +486,8 @@
     "DEMONIC",
     "UNPROMOTABLE"
    ],
-   "unmodeled": []
+   "unmodeled": [],
+   "heightMm": 37
   },
   {
    "id": "desecrated-saint",
@@ -508,7 +525,8 @@
     "LIMITED POTENTIAL"
    ],
    "armour": 3,
-   "max": 1
+   "max": 1,
+   "heightMm": 82
   },
   {
    "id": "lieutenant",
@@ -538,7 +556,8 @@
    ],
    "max": 1,
    "unmodeled": [],
-   "faction": "New Antioch"
+   "faction": "New Antioch",
+   "heightMm": 38
   },
   {
    "id": "sniper-priest",
@@ -563,7 +582,8 @@
     "ELITE"
    ],
    "max": 2,
-   "faction": "New Antioch"
+   "faction": "New Antioch",
+   "heightMm": 36
   },
   {
    "id": "trench-cleric",
@@ -590,7 +610,8 @@
     "NEGATE FEAR"
    ],
    "max": 1,
-   "faction": "New Antioch"
+   "faction": "New Antioch",
+   "heightMm": 38
   },
   {
    "id": "feldkaplan",
@@ -617,7 +638,8 @@
     "NEGATE FEAR"
    ],
    "max": 1,
-   "faction": "New Antioch"
+   "faction": "New Antioch",
+   "heightMm": 38
   },
   {
    "id": "yeoman",
@@ -637,7 +659,8 @@
    "keywords": [
     "NEW ANTIOCH"
    ],
-   "faction": "New Antioch"
+   "faction": "New Antioch",
+   "heightMm": 34
   },
   {
    "id": "shock-trooper",
@@ -661,7 +684,8 @@
     "NEW ANTIOCH"
    ],
    "max": 5,
-   "faction": "New Antioch"
+   "faction": "New Antioch",
+   "heightMm": 35
   },
   {
    "id": "combat-engineer",
@@ -694,7 +718,8 @@
     "engineer-body-armour",
     "shovel"
    ],
-   "faction": "New Antioch"
+   "faction": "New Antioch",
+   "heightMm": 36
   },
   {
    "id": "mech-infantry",
@@ -718,7 +743,8 @@
     "STRONG"
    ],
    "max": 3,
-   "faction": "New Antioch"
+   "faction": "New Antioch",
+   "heightMm": 48
   },
   {
    "id": "combat-medic",
@@ -752,7 +778,8 @@
     "medi-kit",
     "misericordia"
    ],
-   "faction": "New Antioch"
+   "faction": "New Antioch",
+   "heightMm": 34
   },
   {
    "id": "sultanate-assassin",
@@ -777,7 +804,8 @@
     "ELITE",
     "INFILTRATOR"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 38
   },
   {
    "id": "goetic-warlock",
@@ -810,7 +838,8 @@
     "FEAR"
    ],
    "max": 1,
-   "glory": 4
+   "glory": 4,
+   "heightMm": 48
   },
   {
    "id": "scripture-guardian",
@@ -849,7 +878,8 @@
     "combat-helmet"
    ],
    "max": 1,
-   "glory": 7
+   "glory": 7,
+   "heightMm": 52
   },
   {
    "id": "scripture-guardian-sultanate",
@@ -888,7 +918,8 @@
     "combat-helmet"
    ],
    "max": 1,
-   "glory": 7
+   "glory": 7,
+   "heightMm": 52
   },
   {
    "id": "scripture-guardian-antioch",
@@ -927,7 +958,8 @@
     "combat-helmet"
    ],
    "max": 1,
-   "glory": 7
+   "glory": 7,
+   "heightMm": 52
   },
   {
    "id": "sin-eater",
@@ -964,7 +996,8 @@
     "NEGATE SHRAPNEL"
    ],
    "max": 1,
-   "glory": 6
+   "glory": 6,
+   "heightMm": 60
   },
   {
    "id": "master-assassin",
@@ -992,7 +1025,8 @@
     "TOUGH"
    ],
    "gear": [],
-   "faction": "Sultanate"
+   "faction": "Sultanate",
+   "heightMm": 38
   },
   {
    "id": "dervish",
@@ -1018,7 +1052,8 @@
     "IGNORE OFF-HAND"
    ],
    "gear": [],
-   "faction": "Sultanate"
+   "faction": "Sultanate",
+   "heightMm": 38
   },
   {
    "id": "azeb-kavass-skirmisher",
@@ -1039,7 +1074,8 @@
    ],
    "abilities": [],
    "gear": [],
-   "faction": "Sultanate"
+   "faction": "Sultanate",
+   "heightMm": 34
   },
   {
    "id": "azeb-kavass-flamer",
@@ -1060,7 +1096,8 @@
    ],
    "abilities": [],
    "gear": [],
-   "faction": "Sultanate"
+   "faction": "Sultanate",
+   "heightMm": 34
   },
   {
    "id": "janissary-faris",
@@ -1087,7 +1124,8 @@
     "STRONG",
     "ELITE"
    ],
-   "faction": "Sultanate"
+   "faction": "Sultanate",
+   "heightMm": 40
   },
   {
    "id": "takwin-homunculus",
@@ -1110,7 +1148,8 @@
     "LIMITED POTENTIAL"
    ],
    "gear": [],
-   "faction": "Sultanate"
+   "faction": "Sultanate",
+   "heightMm": 34
   },
   {
    "id": "silahdar",
@@ -1141,7 +1180,8 @@
     "LEADER",
     "STRONG"
    ],
-   "faction": "Sultanate"
+   "faction": "Sultanate",
+   "heightMm": 40
   },
   {
    "id": "janissary-officer",
@@ -1168,7 +1208,8 @@
     "STRONG",
     "ELITE"
    ],
-   "faction": "Sultanate"
+   "faction": "Sultanate",
+   "heightMm": 40
   },
   {
    "id": "sipahi-automaton",
@@ -1204,7 +1245,8 @@
     "reinforced-armour",
     "alchemical-ammunition",
     "combat-helmet"
-   ]
+   ],
+   "heightMm": 40
   },
   {
    "id": "sipahi-automaton-polearm",
@@ -1242,7 +1284,8 @@
     "alchemical-ammunition",
     "combat-helmet",
     "trench-shield"
-   ]
+   ],
+   "heightMm": 40
   },
   {
    "id": "sipahi-automaton-pistol",
@@ -1280,7 +1323,8 @@
     "reinforced-armour",
     "alchemical-ammunition",
     "combat-helmet"
-   ]
+   ],
+   "heightMm": 40
   },
   {
    "id": "holy-warrior",
@@ -1308,7 +1352,8 @@
     "NEGATE FEAR"
    ],
    "max": 2,
-   "faction": "New Antioch"
+   "faction": "New Antioch",
+   "heightMm": 38
   },
   {
    "id": "communicant-anti-tank-hunter",
@@ -1338,7 +1383,8 @@
     "TOUGH"
    ],
    "max": 1,
-   "glory": 5
+   "glory": 5,
+   "heightMm": 52
   },
   {
    "id": "combat-biologist-antioch",
@@ -1370,7 +1416,8 @@
    ],
    "max": 1,
    "glory": 3,
-   "unmodeled": []
+   "unmodeled": [],
+   "heightMm": 37
   },
   {
    "id": "combat-biologist-sultanate",
@@ -1402,7 +1449,8 @@
    ],
    "max": 1,
    "glory": 3,
-   "unmodeled": []
+   "unmodeled": [],
+   "heightMm": 37
   },
   {
    "id": "observer",
@@ -1433,7 +1481,8 @@
     "MERCENARY"
    ],
    "max": 1,
-   "glory": 5
+   "glory": 5,
+   "heightMm": 38
   },
   {
    "faction": "Trench Pilgrims",
@@ -1457,7 +1506,8 @@
     "ELITE",
     "LEADER"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 39
   },
   {
    "faction": "Trench Pilgrims",
@@ -1488,7 +1538,8 @@
    "max": 1,
    "fixed": [
     "communicant-cross"
-   ]
+   ],
+   "heightMm": 52
   },
   {
    "faction": "Trench Pilgrims",
@@ -1511,7 +1562,8 @@
     "PILGRIM",
     "ELITE"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 38
   },
   {
    "faction": "Trench Pilgrims",
@@ -1530,7 +1582,8 @@
    ],
    "keywords": [
     "PILGRIM"
-   ]
+   ],
+   "heightMm": 34
   },
   {
    "faction": "Trench Pilgrims",
@@ -1552,7 +1605,8 @@
     "PILGRIM",
     "REGENERATE 1"
    ],
-   "max": 4
+   "max": 4,
+   "heightMm": 34
   },
   {
    "faction": "Trench Pilgrims",
@@ -1574,7 +1628,8 @@
    "keywords": [
     "PILGRIM",
     "UNPROMOTABLE"
-   ]
+   ],
+   "heightMm": 32
   },
   {
    "faction": "Trench Pilgrims",
@@ -1609,7 +1664,8 @@
    "fixed": [
     "bonebreaker-mace",
     "catherine-wheel"
-   ]
+   ],
+   "heightMm": 80
   },
   {
    "id": "communicant-anti-tank-hunter-pilgrims",
@@ -1639,7 +1695,8 @@
     "TOUGH"
    ],
    "max": 1,
-   "glory": 5
+   "glory": 5,
+   "heightMm": 52
   },
   {
    "id": "observer-pilgrims",
@@ -1670,7 +1727,8 @@
     "MERCENARY"
    ],
    "max": 1,
-   "glory": 5
+   "glory": 5,
+   "heightMm": 38
   },
   {
    "id": "scripture-guardian-pilgrims",
@@ -1709,7 +1767,8 @@
     "combat-helmet"
    ],
    "max": 1,
-   "glory": 7
+   "glory": 7,
+   "heightMm": 52
   },
   {
    "id": "witchburner-antioch",
@@ -1746,7 +1805,8 @@
     "TOUGH"
    ],
    "max": 1,
-   "glory": 6
+   "glory": 6,
+   "heightMm": 40
   },
   {
    "id": "ammo-monk-antioch",
@@ -1771,7 +1831,8 @@
     "MERCENARY"
    ],
    "max": 1,
-   "glory": 2
+   "glory": 2,
+   "heightMm": 33
   },
   {
    "id": "witchburner-pilgrims",
@@ -1808,7 +1869,8 @@
     "TOUGH"
    ],
    "max": 1,
-   "glory": 6
+   "glory": 6,
+   "heightMm": 40
   },
   {
    "id": "ammo-monk-pilgrims",
@@ -1833,7 +1895,8 @@
     "MERCENARY"
    ],
    "max": 1,
-   "glory": 2
+   "glory": 2,
+   "heightMm": 33
   },
   {
    "id": "sister-of-saint-cosmas-pilgrims",
@@ -1864,7 +1927,8 @@
     "NEGATE FEAR"
    ],
    "max": 1,
-   "glory": 2
+   "glory": 2,
+   "heightMm": 34
   },
   {
    "id": "mamluk-faris-antioch",
@@ -1895,7 +1959,8 @@
    "glory": 4,
    "ammoOn": {
     "alchemical-ammunition": "mamluk-jezzail"
-   }
+   },
+   "heightMm": 38
   },
   {
    "id": "mamluk-faris-antioch-polearm",
@@ -1927,7 +1992,8 @@
    "glory": 4,
    "ammoOn": {
     "alchemical-ammunition": "mamluk-jezzail"
-   }
+   },
+   "heightMm": 38
   },
   {
    "id": "mamluk-faris-antioch-pistol",
@@ -1959,7 +2025,8 @@
    "glory": 4,
    "ammoOn": {
     "alchemical-ammunition": "mamluk-jezzail"
-   }
+   },
+   "heightMm": 38
   },
   {
    "id": "mamluk-faris-sultanate",
@@ -1990,7 +2057,8 @@
    "glory": 4,
    "ammoOn": {
     "alchemical-ammunition": "mamluk-jezzail"
-   }
+   },
+   "heightMm": 38
   },
   {
    "id": "mamluk-faris-sultanate-polearm",
@@ -2022,7 +2090,8 @@
    "glory": 4,
    "ammoOn": {
     "alchemical-ammunition": "mamluk-jezzail"
-   }
+   },
+   "heightMm": 38
   },
   {
    "id": "mamluk-faris-sultanate-pistol",
@@ -2054,7 +2123,8 @@
    "glory": 4,
    "ammoOn": {
     "alchemical-ammunition": "mamluk-jezzail"
-   }
+   },
+   "heightMm": 38
   },
   {
    "faction": "Procession",
@@ -2079,7 +2149,8 @@
     "ELITE",
     "LEADER"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 39
   },
   {
    "faction": "Procession",
@@ -2112,7 +2183,8 @@
    "fixed": [
     "iron-capirote",
     "gas-mask"
-   ]
+   ],
+   "heightMm": 52
   },
   {
    "faction": "Procession",
@@ -2135,7 +2207,8 @@
     "PILGRIM",
     "ELITE"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 38
   },
   {
    "faction": "Procession",
@@ -2155,7 +2228,8 @@
    ],
    "keywords": [
     "PILGRIM"
-   ]
+   ],
+   "heightMm": 34
   },
   {
    "faction": "Procession",
@@ -2178,7 +2252,8 @@
     "PILGRIM",
     "REGENERATE 1"
    ],
-   "max": 4
+   "max": 4,
+   "heightMm": 34
   },
   {
    "faction": "Procession",
@@ -2201,7 +2276,8 @@
    "keywords": [
     "PILGRIM",
     "UNPROMOTABLE"
-   ]
+   ],
+   "heightMm": 32
   },
   {
    "faction": "Procession",
@@ -2237,7 +2313,8 @@
    "fixed": [
     "bonebreaker-mace",
     "catherine-wheel"
-   ]
+   ],
+   "heightMm": 80
   },
   {
    "id": "communicant-anti-tank-hunter-procession",
@@ -2267,7 +2344,8 @@
     "TOUGH"
    ],
    "max": 1,
-   "glory": 5
+   "glory": 5,
+   "heightMm": 52
   },
   {
    "id": "observer-procession",
@@ -2298,7 +2376,8 @@
     "MERCENARY"
    ],
    "max": 1,
-   "glory": 5
+   "glory": 5,
+   "heightMm": 38
   },
   {
    "id": "scripture-guardian-procession",
@@ -2337,7 +2416,8 @@
     "combat-helmet"
    ],
    "max": 1,
-   "glory": 7
+   "glory": 7,
+   "heightMm": 52
   },
   {
    "id": "witchburner-procession",
@@ -2374,7 +2454,8 @@
     "TOUGH"
    ],
    "max": 1,
-   "glory": 6
+   "glory": 6,
+   "heightMm": 40
   },
   {
    "id": "ammo-monk-procession",
@@ -2399,7 +2480,8 @@
     "MERCENARY"
    ],
    "max": 1,
-   "glory": 2
+   "glory": 2,
+   "heightMm": 33
   },
   {
    "id": "sister-of-saint-cosmas-procession",
@@ -2430,7 +2512,8 @@
     "NEGATE FEAR"
    ],
    "max": 1,
-   "glory": 2
+   "glory": 2,
+   "heightMm": 34
   },
   {
    "faction": "Procession",
@@ -2453,7 +2536,8 @@
     "PILGRIM",
     "ELITE"
    ],
-   "max": 3
+   "max": 3,
+   "heightMm": 40
   },
   {
    "faction": "Heretic Legions",
@@ -2477,7 +2561,8 @@
     "LEADER",
     "TOUGH"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 39
   },
   {
    "faction": "Heretic Legions",
@@ -2500,7 +2585,8 @@
     "ELITE",
     "INFILTRATOR"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 38
   },
   {
    "faction": "Heretic Legions",
@@ -2523,7 +2609,8 @@
     "ELITE",
     "FEAR"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 38
   },
   {
    "faction": "Heretic Legions",
@@ -2540,7 +2627,8 @@
    "abilities": [],
    "keywords": [
     "HERETIC"
-   ]
+   ],
+   "heightMm": 34
   },
   {
    "faction": "Heretic Legions",
@@ -2562,7 +2650,8 @@
    "keywords": [
     "HERETIC",
     "UNPROMOTABLE"
-   ]
+   ],
+   "heightMm": 31
   },
   {
    "faction": "Heretic Legions",
@@ -2589,7 +2678,8 @@
     "reinforced-armour",
     "infernal-brand"
    ],
-   "max": 5
+   "max": 5,
+   "heightMm": 42
   },
   {
    "faction": "Heretic Legions",
@@ -2620,7 +2710,8 @@
    "fixed": [
     "infernal-bomb"
    ],
-   "max": 2
+   "max": 2,
+   "heightMm": 44
   },
   {
    "faction": "Heretic Legions",
@@ -2655,7 +2746,8 @@
     "chainsaw-mouth",
     "shredding-claws"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 40
   },
   {
    "id": "goetic-warlock-legions",
@@ -2688,7 +2780,8 @@
     "FEAR"
    ],
    "max": 1,
-   "glory": 4
+   "glory": 4,
+   "heightMm": 48
   },
   {
    "id": "sin-eater-legions",
@@ -2725,7 +2818,8 @@
     "NEGATE SHRAPNEL"
    ],
    "max": 1,
-   "glory": 6
+   "glory": 6,
+   "heightMm": 60
   },
   {
    "faction": "Heretic Legions",
@@ -2748,7 +2842,8 @@
     "ELITE",
     "FEAR"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 41
   },
   {
    "faction": "Heretic Naval Raiders",
@@ -2773,7 +2868,8 @@
     "LEADER",
     "TOUGH"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 39
   },
   {
    "faction": "Heretic Naval Raiders",
@@ -2797,7 +2893,8 @@
     "ELITE",
     "INFILTRATOR"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 38
   },
   {
    "faction": "Heretic Naval Raiders",
@@ -2821,7 +2918,8 @@
     "ELITE",
     "FEAR"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 38
   },
   {
    "faction": "Heretic Naval Raiders",
@@ -2840,7 +2938,8 @@
    ],
    "keywords": [
     "HERETIC"
-   ]
+   ],
+   "heightMm": 34
   },
   {
    "faction": "Heretic Naval Raiders",
@@ -2863,7 +2962,8 @@
    "keywords": [
     "HERETIC",
     "UNPROMOTABLE"
-   ]
+   ],
+   "heightMm": 31
   },
   {
    "faction": "Heretic Naval Raiders",
@@ -2892,7 +2992,8 @@
     "reinforced-armour",
     "infernal-brand"
    ],
-   "max": 2
+   "max": 2,
+   "heightMm": 42
   },
   {
    "faction": "Heretic Naval Raiders",
@@ -2922,7 +3023,8 @@
    "max": 1,
    "fixed": [
     "infernal-bomb"
-   ]
+   ],
+   "heightMm": 44
   },
   {
    "id": "goetic-warlock-naval",
@@ -2955,7 +3057,8 @@
     "FEAR"
    ],
    "max": 1,
-   "glory": 4
+   "glory": 4,
+   "heightMm": 48
   },
   {
    "id": "sin-eater-naval",
@@ -2992,7 +3095,8 @@
     "NEGATE SHRAPNEL"
    ],
    "max": 1,
-   "glory": 6
+   "glory": 6,
+   "heightMm": 60
   },
   {
    "faction": "Black Grail",
@@ -3027,7 +3131,8 @@
    "fixed": [
     "crushing-blows"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 60
   },
   {
    "faction": "Black Grail",
@@ -3053,7 +3158,8 @@
     "NEGATE GAS",
     "STRONG"
    ],
-   "max": 3
+   "max": 3,
+   "heightMm": 40
   },
   {
    "faction": "Black Grail",
@@ -3080,7 +3186,8 @@
     "FEAR",
     "NEGATE GAS"
    ],
-   "max": 3
+   "max": 3,
+   "heightMm": 39
   },
   {
    "faction": "Black Grail",
@@ -3110,7 +3217,8 @@
    ],
    "fixed": [
     "thrall-attack"
-   ]
+   ],
+   "heightMm": 31
   },
   {
    "faction": "Black Grail",
@@ -3142,7 +3250,8 @@
    "fixed": [
     "infected-proboscis-attack"
    ],
-   "max": 4
+   "max": 4,
+   "heightMm": 50
   },
   {
    "faction": "Black Grail",
@@ -3174,7 +3283,8 @@
    "fixed": [
     "grail-hound-teeth"
    ],
-   "max": 3
+   "max": 3,
+   "heightMm": 31
   },
   {
    "faction": "Black Grail",
@@ -3211,7 +3321,8 @@
     "gluttonous-arsenal-ranged"
    ],
    "armour": 1,
-   "max": 1
+   "max": 1,
+   "heightMm": 78
   },
   {
    "id": "sin-eater-grail",
@@ -3248,7 +3359,8 @@
     "NEGATE SHRAPNEL"
    ],
    "max": 1,
-   "glory": 6
+   "glory": 6,
+   "heightMm": 60
   },
   {
    "faction": "Black Grail",
@@ -3278,7 +3390,8 @@
    ],
    "fixed": [
     "thrall-attack"
-   ]
+   ],
+   "heightMm": 31
   },
   {
    "faction": "Black Grail",
@@ -3307,7 +3420,8 @@
     "LEADER",
     "TOUGH"
    ],
-   "max": 1
+   "max": 1,
+   "heightMm": 40
   }
  ]
 }
