@@ -46,7 +46,7 @@ Landscape unless a step says otherwise. Tactical HUD on (the default).
 16. **Camera.** Three larger buttons in one row at the top right (under the ☰ row in portrait): ⟲ goes back to the starting view, ⤢ shows the whole field, 2D/3D switches the view. Zoom and pan with the fingers; a two-finger twist turns the 3D table and settles on a 45° view.
 17. **Eye view.** With a point weapon (Grenade Launcher, Bombard, Rend the World), "◎ ... at a point", tap 👁: the view is from the model's eyes; tap the ground to aim; ✔ fires and the camera follows the shell; ⤢ goes back.
 18. **End of game.** Play on or concede: Game Over shows the result and offers Play again.
-19. **Builder.** Main menu > Warband Builder: open a saved warband, open a model's kit and tick an item (it feels instant, its price updates); "Start from a template" lists templates for the chosen size.
+19. **Builder.** Main menu > Warband builder: warbands are grouped by faction, each with its format; tap one to open it, tick an item in a model's kit (it feels instant, its price updates); ⋮ shows Edit, Duplicate, Share, Export, Delete; "Start from a template" opens full screen and lists templates for the chosen size.
 20. **Odds Calculator.** Opens; pick attacker, weapon and target: the chances and "How it was worked out" fill in.
 21. **Portrait.** Turn the phone to portrait during a game: the map, the action bar, the roll strip and the model sheet (now a bottom sheet) all fit; nothing is hidden behind the notch.
 

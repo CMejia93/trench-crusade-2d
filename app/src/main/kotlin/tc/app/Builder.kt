@@ -3,6 +3,7 @@ package tc.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -369,20 +370,23 @@ internal fun WarbandCard(
     badge: String? = null, actions: (@Composable RowScope.() -> Unit)? = null,
     /** The lobby's narrow pane (APP-16): name, legal pill and cost on one line, the lineup on two; the selected card shows in full. */
     compact: Boolean = false,
+    /** APP-115: what goes in the header row before the legal pill (the home's format pill and its ⋮ menu); [onLongClick] opens the same menu. */
+    extra: (@Composable RowScope.() -> Unit)? = null, onLongClick: (() -> Unit)? = null,
 ) {
-    if (compact && !selected) { CompactWarbandCard(data, r, format, onClick, badge); return }
+    if (compact && !selected) { CompactWarbandCard(data, r, format, onClick, badge, extra, onLongClick); return }
     val (errors, warnings) = remember(r, format) { legality(data, r, format) }
     val legal = errors.isEmpty()
     val faction = factionOf(data, r)
     val cost = remember(r) { runCatching { Rosters.cost(data, r) }.getOrDefault(0) }
     val vAdj = Variants.byId(r.variant)
     Column(
-        Modifier.fillMaxWidth().panel(selected).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(12.dp),
+        Modifier.fillMaxWidth().panel(selected).tapOrHold(onClick, onLongClick).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("${factionIcon(faction ?: "")} ${r.name}", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 16.sp, modifier = Modifier.weight(1f), maxLines = 1)
             if (badge != null) Pill(badge, P.ash)
+            extra?.invoke(this)
             Pill(if (legal) Tr.t("ui.builder.legal") else Tr.t("ui.builder.illegal"), if (legal) P.moss else P.crimson, filled = legal)
         }
         Text(listOfNotNull(faction?.let { factionName(it) }, Variants.byId(r.variant)?.let { variantShort(it) }, Tr.n("ui.n.model", r.size)).joinToString(" · "), color = P.ash, fontSize = 12.sp)
@@ -404,18 +408,29 @@ internal fun WarbandCard(
     }
 }
 
+/** A card's tap, and (APP-115) its long-press when it has one. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun Modifier.tapOrHold(onClick: (() -> Unit)?, onLongClick: (() -> Unit)?): Modifier = when {
+    onClick == null -> this
+    onLongClick == null -> clickable(onClick = onClick)
+    else -> combinedClickable(onClick = onClick, onLongClick = onLongClick)
+}
+
 @Composable
-private fun CompactWarbandCard(data: GameData, r: Roster, format: Format?, onClick: (() -> Unit)?, badge: String?) {
+private fun CompactWarbandCard(
+    data: GameData, r: Roster, format: Format?, onClick: (() -> Unit)?, badge: String?, extra: (@Composable RowScope.() -> Unit)? = null, onLongClick: (() -> Unit)? = null,
+) {
     val legal = remember(r, format) { legality(data, r, format).first.isEmpty() }
     val faction = factionOf(data, r)
     val cost = remember(r) { runCatching { Rosters.cost(data, r) }.getOrDefault(0) }
     Column(
-        Modifier.fillMaxWidth().panel(false).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = 10.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().panel(false).tapOrHold(onClick, onLongClick).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("${factionIcon(faction ?: "")} ${r.name}", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             if (badge != null) Pill(badge, P.ash)
+            extra?.invoke(this)
             Pill(if (legal) "✔" else "✖", if (legal) P.moss else P.crimson, filled = legal)
             Text("$cost ◈", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
@@ -453,41 +468,14 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
         return
     }
 
-    ScreenFrame(Tr.t("ui.menu.builder"), onBack, actions = { IconBtn("⇩", { importing = true }) }) {
-    Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (returnLabel != null) Text(Tr.t("ui.builder.editReturn", "place" to returnLabel), color = P.ash, fontSize = 12.sp)
-        TacticalButton(Tr.t("ui.builder.newWarband"), { chooseFaction = true }, Modifier.fillMaxWidth())
-        TacticalButton(Tr.t("ui.builder.fromTemplate"), { chooseTemplate = true }, Modifier.fillMaxWidth(), filled = false)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (saved.isEmpty()) Text(Tr.t("ui.builder.empty"), color = P.ash, fontSize = 13.sp)
-            saved.forEach { r ->
-                val unknown = Rosters.unknown(data, r.models)
-                WarbandCard(data, r.takeIf { unknown.isEmpty() } ?: r.copy(models = emptyMap()), null, actions = {
-                    IconBtn("✎", { editing = r to (factionOf(data, r) ?: "Sultanate") }, enabled = unknown.isEmpty())
-                    IconBtn("⧉", { RosterStore.save(ctx, r.copy(name = Tr.t("ui.builder.copyName", "name" to r.name))); refresh++ })
-                    IconBtn("⇧", {
-                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                            type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, Rosters.describe(data, r) + "\n" + Rosters.toJson(r))
-                        }
-                        ctx.startActivity(android.content.Intent.createChooser(send, Tr.t("ui.builder.share")))
-                    }, enabled = unknown.isEmpty())
-                    IconBtn("TC", {
-                        val json = tc.engine.roster.TrenchCompanionExport.export(data, r)
-                        (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-                            .setPrimaryClip(android.content.ClipData.newPlainText("Trench Companion warband", json))
-                        android.widget.Toast.makeText(ctx, Tr.t("ui.builder.tc.copied"), android.widget.Toast.LENGTH_SHORT).show()
-                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                            type = "application/json"; putExtra(android.content.Intent.EXTRA_TEXT, json); putExtra(android.content.Intent.EXTRA_SUBJECT, r.name)
-                        }
-                        ctx.startActivity(android.content.Intent.createChooser(send, Tr.t("ui.builder.tc.export")))
-                    }, enabled = unknown.isEmpty())
-                    Spacer(Modifier.weight(1f))
-                    IconBtn("🗑", { confirmDelete = r }, color = P.crimson)
-                })
-                if (unknown.isNotEmpty()) Text(Tr.t("ui.builder.unknown", "list" to unknown.joinToString()), color = P.crimson, fontSize = 11.sp)
-            }
-        }
-    }
+    ScreenFrame(Tr.t("ui.menu.builder"), onBack, actions = { LobbyChip(Tr.t("ui.builder.import.do"), false, { importing = true }) }) {
+        BuilderHome(
+            data, saved, returnLabel, Modifier.weight(1f),
+            onNew = { chooseFaction = true }, onTemplate = { chooseTemplate = true },
+            onEdit = { r -> editing = r to (factionOf(data, r) ?: "Sultanate") },
+            onDuplicate = { r -> RosterStore.save(ctx, r.copy(name = Tr.t("ui.builder.copyName", "name" to r.name))); refresh++ },
+            onDelete = { confirmDelete = it },
+        )
     }
     if (chooseFaction) AlertDialog(
         onDismissRequest = { chooseFaction = false },
@@ -503,31 +491,10 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
         containerColor = P.slate,
     )
     // BUILDER-16: a template is copied into the editor as a new warband of your own; the template itself stays as it is
-    if (chooseTemplate) AlertDialog(
-        onDismissRequest = { chooseTemplate = false },
-        title = { Text(Tr.t("ui.builder.templateTitle")) },
-        text = {
-            val all = remember { tc.engine.roster.Templates.all(data) }
-            // BUILDER-16: one faction at a time, narrowed by size, style and subfaction (192 templates in all)
-            var pick by remember { mutableStateOf(all.firstOrNull()?.faction) }
-            val filter = remember { TemplateFilter() }
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChipRow(false) { all.map { it.faction }.distinct().sorted().forEach { f -> LobbyChip("${factionIcon(f)} ${factionName(f)}", pick == f, { pick = f; filter.sub = null }) } }
-                TemplateFilterChips(filter, all.filter { it.faction == pick }, wrap = false)
-                all.filter { it.faction == pick && filter.matches(it) }.groupBy { it.faction }.forEach { (f, ts) ->
-                    Text("${factionIcon(f)} ${factionName(f)}", color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    ts.forEach { t ->
-                        WarbandCard(data, t.roster(), null, onClick = {
-                            chooseTemplate = false
-                            editing = t.roster().copy(name = Tr.t("ui.builder.mineName", "name" to t.name)) to t.faction
-                        }, badge = "${t.category}${if (t.category == 900) " flex" else ""} · ${Tr.t("ui.template.${t.style}").lowercase()}", compact = true)
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { chooseTemplate = false }) { Text(Tr.t("ui.cancel")) } },
-        containerColor = P.slate,
-    )
+    if (chooseTemplate) TemplatePicker(data, onClose = { chooseTemplate = false }) { t ->
+        chooseTemplate = false
+        editing = t.roster().copy(name = Tr.t("ui.builder.mineName", "name" to t.name)) to t.faction
+    }
     confirmDelete?.let { r ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },

@@ -133,6 +133,9 @@ Started 2026-12-18T05:07:48-05:00 · Resolved 2026-12-18T05:33:00-05:00 · Elaps
 ### APP-115
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T12:35:32-05:00 | 2026-12-19T12:43:00-05:00 | 7m | 9383b20 | done (stale check: small drift) |
+
+Started 2026-12-19T12:35:32-05:00 · Resolved 2026-12-19T12:43:00-05:00 · Elapsed 7m · Active 7m
 
 ## Outcome (2026-12-18) APP-110
 **Intent.** Every menu screen gets one top bar with a back arrow and its title (the match setup had no back control at all), and a short fade between screens.
@@ -183,3 +186,16 @@ Started 2026-12-18T05:07:48-05:00 · Resolved 2026-12-18T05:33:00-05:00 · Elaps
 **Left out.** Nothing.
 
 **Phone test.** none new (the plan asks for none; 07 APP-111 already checks the match setup fits in landscape and portrait).
+
+## Outcome (2026-12-19) APP-115
+**Intent.** The Builder home only opened a warband through a small ✎ among five bare icons, listed warbands in one flat list with no hint of the match format, and picked a template in a cramped dialog with chip rows.
+
+**Applied solution.** `BuilderHome.kt` (new): a tap on a card opens it; ⋮ on the card (or a long-press) opens a menu with Edit, Duplicate, Share, Export to Trench Companion and Delete (red, still confirmed). Import is a labelled chip in the top bar (the ⇩ is gone). A Sort drop-down (`ChoiceBox`: Faction / Name / Cost) sits under the two buttons; by Faction the warbands are grouped under a header with `factionIcon` (no APP-103 emblem exists in the app yet). Each card has the format pill (`Format.of`: "700", "800 · 6 ☼", "900 · 8 ☼ flex", or "no format" in amber). From 640 dp wide the cards sit in two columns (`WarbandCard(compact = true)`); the list scrolls as content. `TemplatePicker` is a full-screen `Dialog` with the frame's top bar: Faction, Size, Style and (when the faction has more than one list) List are `ChoiceBox`es, on the left on a wide screen and above the cards otherwise; the cards are a `LazyVerticalGrid` of compact cards. `BuilderList.kt` (new): the pure `groupWarbands` / `rowsOf` helpers. `WarbandCard` gained `extra` (header-row content) and `onLongClick`. 13 new `ui.builder.*` texts in English and Spanish; the empty-list text says "Import" instead of ⇩. Commit 9383b20.
+
+**Tests.** App `BuilderListTest` (new: faction groups, name and cost sorts, headers by shown name, rows); `:app:compileDebugKotlin`, `:app:testDebugUnitTest` (149 passed), and the nine text classes `quicktest.py` picked (46 passed). Not run on a device or emulator.
+
+**Differences from the plan.** The Faction sort headers use the faction icon, not an emblem. The template picker's old chip-row helper `TemplateFilterChips` stays, because the lobby's template list still uses it. The saved-warband list scrolls while the buttons and Sort stay above it. No plan step was dropped.
+
+**Left out.** Nothing.
+
+**Phone test.** 07 smoke step 19 reworded (no new phone-only test).
