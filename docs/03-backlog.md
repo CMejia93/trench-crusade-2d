@@ -15,7 +15,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
 - **APP-132** [CODE] [Sonnet]: side colours from one place, the player's own picked in Options. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-132.
 - **APP-134** [CODE] [Sonnet]: a scoreboard, one row per side, and "Turn 2 / 5". Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-134.
-- **APP-142** [CODE] [Sonnet]: the model sheet without its title row, Actions and Rolls as one list. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-142.
 - **APP-157** [CODE] [Sonnet]: the structured log names the markers each action placed or removed. Plan: `docs/plans/2026-12-19-app-157-markers-in-the-log.md`.
 - **APP-125** [CODE] [Sonnet]: no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
 - **APP-126** [CODE] [Sonnet]: a Glorious Deeds table opened from the briefs, the match and the end-of-game summary. Plan: `docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`.

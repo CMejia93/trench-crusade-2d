@@ -38,7 +38,7 @@ Landscape unless a step says otherwise. Tactical HUD on (the default).
 8b. **Spells and Black Heart** (if your warband has them). Tap Act: the spells open in a sheet at the bottom; pick one and a target (or tap the target on the map), then the cost; ▾ folds the sheet and cancels the cast. After casting a spell at terrain or a place (Undo Creation, Left-Hand Path) the sheet closes and the game goes on (APP-152). A Heretic with Black Heart shows ♥ on the bar; tap it (lit), then Dash: Black Heart is cast on the Dash roll. A model with Blessing Markers shows ✦ +0; each tap adds one, then back to +0 (APP-139).
 9. **A prompt mid-roll.** When the AI attacks with Blood Markers to spend, or an Injury or evade choice comes up, the prompt sheet at the bottom opens with the choice and its chances; picking one carries on.
 10. **Status effects.** A model with Blood Markers shows the 🩸 icon with its count over it in 2D and 3D; a "+1 🩸" rises once when it gains one.
-11. **Model sheet.** Long-press any model (yours or the enemy's, 2D or 3D): a sheet with stats, state, kit, effects, actions and the last rolls opens; ✕ closes it.
+11. **Model sheet.** Long-press any model (yours or the enemy's, 2D or 3D): a sheet with stats, state, kit and effects opens, with no title row; its ✕ is in the stats panel and closes it. Under Actions each action is followed by the dice it rolled; tap them for the roll's details.
 12. **Dice history.** Tap the 🎲 turn chip at the top left: every roll, newest first, with Mine / Opponent / All filters.
 13. **Undo and Menu.** Make a move, tap ↶ at the top left (beside ☰): the model goes back and can act again. Tap ☰ during the AI's turn: a dark see-through pause screen covers the match and the AI stops; Resume and it carries on. Log shows the log with a back arrow, Rules the quickstart guide, Options opens over it, Restart and End match ask first.
 14. **End an Activation.** ✔ End: the note "You end X's Activation." shows at the bottom centre with an icon for the reason (⌛, ✔, ⚡✕, ⬇, ☠), with no timer bar, and stays until the AI's first action or a tap.
@@ -77,7 +77,7 @@ From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3), APP-80 
 - Step 1: pass. Step 2: pass in landscape; in portrait the counter sits above the action bar but Attack opens a tall target list over the map (APP-137, backlog). Step 3: pass as worded (camera buttons under the Menu row in portrait are to move to the corner, APP-138, backlog; the Game panel goes, APP-140, backlog).
 - Step 4: fail. The odds bar is too long and not tall enough and runs under the Menu and turn chips (APP-133, backlog).
 - Step 5: fail. The roll strip stayed at the bottom both times (it goes to the top centre, APP-131, backlog). Step 6: fail. The camera zooms out during a shot and does not fill the screen with the shooter and target (APP-141, backlog).
-- Step 7: the sheet slides in from the right; width, placement and the dice-history half were not checked (APP-142, backlog, changes the sheet).
+- Step 7: the sheet slides in from the right; width, placement and the dice-history half were not checked (APP-142, done, 08, changed the sheet).
 - Step 8: not run. The warband (Court infernal elite) had no point action; Burning Inferno does not offer one (RULES-15, finding). Run it with a Grenade Launcher, Bombard or Spear of Apollyon model.
 - Steps 9 to 11: not run.
 

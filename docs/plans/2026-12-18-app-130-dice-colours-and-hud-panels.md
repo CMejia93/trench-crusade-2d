@@ -321,6 +321,9 @@ Started 2026-12-18T09:12-05:00 · Resolved 2026-12-18T09:14-05:00 · Elapsed 2m 
 ## Execution log (APP-142)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T18:05:00-05:00 | 2026-12-19T18:35:00-05:00 | 30m | PR 102 | done (stale check: small drift) |
+
+Started 2026-12-19T18:05:00-05:00 · Resolved 2026-12-19T18:35:00-05:00 · Elapsed 30m · Active 30m
 
 ## Execution log (APP-135)
 | Session | Start | End | Duration | Commits | Result |
@@ -336,3 +339,15 @@ Started 2026-12-18T09:12-05:00 · Resolved 2026-12-18T09:14-05:00 · Elapsed 2m 
 **Left out.** Nothing.
 
 **Phone test.** Smoke check steps 7 and 8 in 07 now start with tapping Attacks or Charge; no phone-only test.
+
+## Outcome (2026-12-19, APP-142)
+**Intent.** The model sheet had a title row that only held ✕, and its Actions and Rolls were two lists the player had to match by eye.
+
+**Applied solution** (PR 102). `HudModelSheet.kt`: the title row is gone; `UnitSheet(..., onClose)` draws ✕ (44 dp, tag `sheet.close`) at the end of its header row. `ModelActions` and `ModelRolls` became `ModelTimeline`: `timeline(history, rolls, id)` returns the model's Activations, newest first, each action with the `RollEvent`s of its `HistoryEntry.rollIds` (APP-92 built step 1) and then the model's rolls of that turn that no entry claims (the Activation whose first claimed roll id is the latest at or before it, else the turn's first); a roll line is a die, its title on one line and its outcome in the tone colour, and a tap opens its `RollCard` in place; "All rolls" stays at the top right of the list. `ui.hud.model` and `ui.hud.rolls` removed. Tests: `ModelSheetTest` (the timeline), `HudLayoutTest` (no "MODEL" text, ✕ closes the sheet), the app tests (151) and the engine quick picks (46).
+
+**Differs from the plan.** Step 1 was already done by APP-92. The roll lines do not yet show the side colour or red Injury dice (APP-131 and APP-132 are not built); they use the tone colour. "All rolls" sits beside the heading, not under the list.
+
+**Left out.** Nothing.
+
+**Phone test.** 07 smoke step 11 reworded.
+
