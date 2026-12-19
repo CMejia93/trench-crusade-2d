@@ -188,7 +188,7 @@
     {
      "name": "Agonising Injuries",
      "text": "Cuando haces una tirada de herida por un ataque hecho con un Instrumento de tortura, tira 1D6 en lugar de 2D6, pero luego duplica el número de BLOOD MARKERS que cause la tirada (si los hay). Todo +INJURY DICE o -INJURY DICE que se aplicara a la tirada de herida se aplica con normalidad, salvo que eliges el único dado más alto o más bajo de la tirada en lugar de los 2 más altos o más bajos. Ten en cuenta que cuando haces una tirada de baño de sangre por un ataque hecho con un Instrumento de tortura, solo tiras 2D6 en lugar de 3D6, pero luego puedes duplicar el número de BLOOD MARKERS que cause la tirada.",
-     "enHash": "9d415c46245ec202"
+     "enHash": "e5d92bae5bff92f2"
     }
    ]
   },
@@ -200,8 +200,8 @@
    "rules": [
     {
      "name": "Special Ammunition",
-     "text": "Antes de hacer una tirada de herida por un ataque hecho con un Arco del Leteo, debes elegir si la tirada tendrá la palabra clave +2 INJURY DICE o la palabra clave IGNORE ARMOUR. Senda de la mano izquierda | Hechizo (costo 2) | Solo Cazador de la senda de la mano izquierda. Puedes lanzar este hechizo cuando el lanzador hace una ACTION de Mover, Cargar, Retirarse o Correr y entra en contacto con una pieza de terreno. Si lo haces, puedes interrumpir el movimiento del lanzador para quitarlo del campo de batalla y luego redesplegarlo en contacto con otra pieza de terreno y a más de 1\" de cualquier modelo enemigo, salvo que el lanzador esté haciendo una carga. Si el hechizo se lanza durante una carga, el lanzador debe redesplegarse más cerca del objetivo de lo que estaba antes de quitarlo del campo de batalla. Después puedes seguir con el movimiento del lanzador con normalidad. Este hechizo puede lanzarse más de una vez en el transcurso de una sola ACTION (debes pagar su costo cada vez que se lanza). Si se lanza como parte de una carga, el lanzador debe igualmente empezar la carga a 12\" o menos del modelo objetivo. Capa de la bestia oráculo | Hechizo (costo 3) | Solo Cazador de la senda de la mano izquierda. Puedes lanzar este hechizo una vez por Turn después de hacer una tirada de herida para el lanzador. Si lo haces, el resultado de la tirada de herida cambia a sin efecto (haz con normalidad las tiradas de herida de los demás modelos impactados por el mismo ataque). Caminante de sombras | Hechizo (costo 2) | Solo Cazador de la senda de la mano izquierda. Puedes lanzar este hechizo antes de que el lanzador haga una ACTION de Retirarse. Si lo haces, los modelos enemigos no pueden hacer un ataque cuerpo a cuerpo contra el lanzador cuando se retira",
-     "enHash": "c4df50667b38c34d"
+     "text": "Antes de hacer una tirada de herida por un ataque hecho con un Arco del Leteo, debes elegir si la tirada tendrá la palabra clave +2 INJURY DICE o la palabra clave IGNORE ARMOUR.",
+     "enHash": "63ad92459ee24053"
     }
    ]
   },
@@ -213,8 +213,8 @@
    "rules": [
     {
      "name": "Special Ammunition",
-     "text": "Antes de hacer una tirada de herida por un ataque hecho con un Arco del Leteo, debes elegir si la tirada tendrá la palabra clave +2 INJURY DICE o la palabra clave IGNORE ARMOUR. Senda de la mano izquierda | Hechizo (costo 2) | Solo Cazador de la senda de la mano izquierda. Puedes lanzar este hechizo cuando el lanzador hace una ACTION de Mover, Cargar, Retirarse o Correr y entra en contacto con una pieza de terreno. Si lo haces, puedes interrumpir el movimiento del lanzador para quitarlo del campo de batalla y luego redesplegarlo en contacto con otra pieza de terreno y a más de 1\" de cualquier modelo enemigo, salvo que el lanzador esté haciendo una carga. Si el hechizo se lanza durante una carga, el lanzador debe redesplegarse más cerca del objetivo de lo que estaba antes de quitarlo del campo de batalla. Después puedes seguir con el movimiento del lanzador con normalidad. Este hechizo puede lanzarse más de una vez en el transcurso de una sola ACTION (debes pagar su costo cada vez que se lanza). Si se lanza como parte de una carga, el lanzador debe igualmente empezar la carga a 12\" o menos del modelo objetivo. Capa de la bestia oráculo | Hechizo (costo 3) | Solo Cazador de la senda de la mano izquierda. Puedes lanzar este hechizo una vez por Turn después de hacer una tirada de herida para el lanzador. Si lo haces, el resultado de la tirada de herida cambia a sin efecto (haz con normalidad las tiradas de herida de los demás modelos impactados por el mismo ataque). Caminante de sombras | Hechizo (costo 2) | Solo Cazador de la senda de la mano izquierda. Puedes lanzar este hechizo antes de que el lanzador haga una ACTION de Retirarse. Si lo haces, los modelos enemigos no pueden hacer un ataque cuerpo a cuerpo contra el lanzador cuando se retira",
-     "enHash": "c4df50667b38c34d"
+     "text": "Antes de hacer una tirada de herida por un ataque hecho con un Arco del Leteo, debes elegir si la tirada tendrá la palabra clave +2 INJURY DICE o la palabra clave IGNORE ARMOUR.",
+     "enHash": "63ad92459ee24053"
     }
    ]
   },
@@ -420,8 +420,8 @@
    "rules": [
     {
      "name": "Industrial Tool",
-     "text": "Un Toro de bronce equipado con una Pala márid que empieza la partida en terreno abierto tiene la palabra clave COVER hasta que se aleje de su posición inicial. Además, un Toro de bronce equipado con una Pala márid Digital Rulebook).",
-     "enHash": "673b5dead81f032e"
+     "text": "Un Toro de bronce equipado con una Pala márid que empieza la partida en terreno abierto tiene la palabra clave COVER hasta que se aleje de su posición inicial. Además, un Toro de bronce equipado con una Pala márid puede usarla como si fuera una Porra de trinchera.",
+     "enHash": "cf27ef0904a5ad50"
     }
    ]
   },
@@ -479,8 +479,8 @@
   },
   "golden-khanjar": {
    "lore": {
-    "text": "Solo Asesinos, límite: 2. Puestas en la mano de un asesino especialmente favorecido por el mismísimo Viejo de la Montaña, estas dagas de curva perversa brillan como si fueran de oro, pero en realidad son veneno cristalizado, y permiten a quien las empuña atacar dos veces en el mismo instante. Solo el propio Maestro de Alamut conoce el secreto para fabricar estas hojas.",
-    "enHash": "cf55b8685cbf78b4"
+    "text": "Puestas en la mano de un asesino especialmente favorecido por el mismísimo Viejo de la Montaña, estas dagas de curva perversa brillan como si fueran de oro, pero en realidad son veneno cristalizado, y permiten a quien las empuña atacar dos veces en el mismo instante. Solo el propio Maestro de Alamut conoce el secreto para fabricar estas hojas.",
+    "enHash": "f520d936264fdd8b"
    }
   },
   "grand-cannon": {
@@ -498,7 +498,7 @@
     {
      "name": "Disposable Rocket",
      "text": "Una Granada propulsada por cohete puede usarse una vez durante una campaña como arma a distancia. Si un modelo impactado por una Granada propulsada por cohete no queda fuera de combate por la tirada de herida, sale despedido D6\" en línea recta alejándose directamente del modelo atacante. Se detiene si es lanzado contra otro modelo, terreno infranqueable o terreno que no puede cruzar sin tener que trepar.",
-     "enHash": "7f77e27b75e4506c"
+     "enHash": "40d02666d89402a7"
     }
    ]
   },
@@ -542,7 +542,7 @@
   "standard-armour": {
    "lore": {
     "text": "Con los avances de la metalurgia y la tecnología, tanto los ejércitos fieles como los herejes están bien equipados con armaduras de aleación que pueden soportar el impacto de una bala o desviar la hoja más afilada. La armadura estándar suele producirse en masa, pero es muy eficaz incluso contra armas de gran calibre.",
-    "enHash": "2aad2e57ab744100"
+    "enHash": "aca6e373c3298281"
    }
   },
   "reinforced-armour": {
@@ -833,7 +833,7 @@
     {
      "name": "Fountain of Life",
      "text": "Al desplegar un modelo con un Elixir de Al-Khidr por primera vez en una partida, puedes decir que el modelo consumirá el Elixir de Al-Khidr. Si lo haces, el modelo tiene la palabra clave TOUGH durante el resto de la partida. Los modelos con la palabra clave ARTIFICIAL no pueden usar un Elixir de Al-Khidr.",
-     "enHash": "6cfcbc3a40f2147a"
+     "enHash": "bbd29b4e6c533c41"
     }
    ]
   },
@@ -871,8 +871,8 @@
   },
   "explosive-charges": {
    "lore": {
-    "text": "Solo Zapadores, límite: 1. El Cuerpo de Zapadores del Sultanato se especializa en usar cargas explosivas para superar posiciones enemigas defendidas como muros, búnkeres, casamatas y nidos de ametralladoras. Son expertos en calcular las mechas de sus bombas, y más de una batalla ha cambiado gracias a una explosión en el momento justo.",
-    "enHash": "76f1536c84cf5b6c"
+    "text": "El Cuerpo de Zapadores del Sultanato se especializa en usar cargas explosivas para superar posiciones enemigas defendidas como muros, búnkeres, casamatas y nidos de ametralladoras. Son expertos en calcular las mechas de sus bombas, y más de una batalla ha cambiado gracias a una explosión en el momento justo.",
+    "enHash": "138375f832357908"
    },
    "rules": [
     {
@@ -929,7 +929,7 @@
   "sniper-scope": {
    "lore": {
     "text": "Una mira de francotirador es un tipo de telescopio montado en un fusil o arma similar. Algunas tienen mejoras de visión nocturna y soberbias lentes de cristal ajustables, mientras que las que fabrica la fundición-monasterio de san Sebastián para los Sacerdotes francotiradores llevan en su lugar un relicario incorporado.",
-    "enHash": "a0af00647024966a"
+    "enHash": "523ac1d7406d20eb"
    },
    "rules": [
     {
@@ -1062,7 +1062,7 @@
     {
      "name": "Spirit of the Beast (not simulated)",
      "text": "Una vez por Turn, puedes hacer una de las siguientes cosas para un modelo que tiene una Capa de piel bestial. * Suma +1 DICE a la tirada de un ataque cuerpo a cuerpo hecho por el modelo. * Suma +1 INJURY DICE a la tirada de un ataque cuerpo a cuerpo hecho por el modelo. * Suma +1 DICE a la tirada de éxito arriesgada cuando el modelo hace una ACTION de Correr. Un Cazador de la senda de la mano izquierda no puede lanzar el hechizo goético Capa de la bestia oráculo si tiene una Capa de piel bestial.",
-     "enHash": "2c123cc6601c11eb"
+     "enHash": "9028a9db8e429135"
     }
    ]
   },
@@ -1824,8 +1824,8 @@
    "rules": [
     {
      "name": "Purifying Rite ACTION",
-     "text": "Un modelo que tiene un Tejido de hisopo y cualquier número de BLESSING MARKERS al lado puede hacer una ACTION de Purifying Rite. Si lo hace, quita 1 BLESSING MARKER al modelo que hace la ACTION de Purifying Rite y colócalo junto a otro modelo PILGRIM aliado a 6\" o menos y en su línea de visión. (Cabalgata de la décima plaga, Trench Pilgrims p.14: 10 ducados, solo ELITE y Monjas estigmatizadas, límite 3.)",
-     "enHash": "60714b2f517e548f"
+     "text": "Un modelo que tiene un Tejido de hisopo y cualquier número de BLESSING MARKERS al lado puede hacer una ACTION de Purifying Rite. Si lo hace, quita 1 BLESSING MARKER al modelo que hace la ACTION de Purifying Rite y colócalo junto a otro modelo PILGRIM aliado a 6\" o menos y en su línea de visión.",
+     "enHash": "1aeee718427f8dc0"
     }
    ]
   },

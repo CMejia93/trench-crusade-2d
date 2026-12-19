@@ -46,8 +46,8 @@ object ItemInfo {
         val info = texts[id]
         val out = ArrayList<Pair<String, String>>()
         val gl = w?.glory ?: r!!.glory
-        out += Tr.t("info.cost") to (if (gl > 0) "$gl \u263c" else "${w?.cost ?: r!!.cost}") + (w?.costBy?.keys.orEmpty() + w?.gloryBy?.keys.orEmpty() + r?.costBy?.keys.orEmpty() + r?.gloryBy?.keys.orEmpty())
-            .distinct().joinToString("") { f -> val g = data.itemGlory(f, id); ", $f: " + if (g > 0) "$g \u263c" else "${data.itemCost(f, id)}" }
+        out += Tr.t("info.cost") to (if (gl > 0) "$gl \u263c" else Tr.t("info.ducats", "n" to (w?.cost ?: r!!.cost))) + (w?.costBy?.keys.orEmpty() + w?.gloryBy?.keys.orEmpty() + r?.costBy?.keys.orEmpty() + r?.gloryBy?.keys.orEmpty())
+            .distinct().joinToString("") { f -> val g = data.itemGlory(f, id); ", $f: " + if (g > 0) "$g \u263c" else Tr.t("info.ducats", "n" to data.itemCost(f, id)) }
         if (w != null) {
             val grenade = "GRENADE" in w.tags
             out += Tr.t("info.range") to (w.range?.let { "$it\"" } ?: Tr.t("info.melee"))
