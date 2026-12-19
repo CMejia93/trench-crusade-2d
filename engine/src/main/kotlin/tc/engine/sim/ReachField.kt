@@ -117,7 +117,8 @@ class ReachField internal constructor(
  * MOVE-14 M1: the [ReachField] of `m` setting out from `from` with `budget` hundredths for a Move, Dash or Retreat. The cell search (MOVE-14 M0) gives
  * each cell's route; each lattice point of a reached cell, and of the cells beside them, takes the cheapest last leg ([reachAt]: a straight run from the
  * base, from the route's last corner, or the last step re-aimed). A Move or Dash point is never within 1" of an enemy; a Retreat ends more than 1" from
- * every enemy ([retreatPointOk]). `cells`, when given, limits the end points to those cells (a bound Dash, Rulebook PILGRIM, Envy p.28).
+ * every enemy ([retreatPointOk]). `cells`, when given, limits the end points to those cells (Call of the Flesh, a Retreat). A bound Dash (PILGRIM,
+ * Rulebook p.26; Envious, Court p.28) keeps only the points nearest each enemy it sees from `from` (MOVE-10, [nearestEnds]).
  * The model is set at `from` while the field is built, then put back.
  */
 fun GameState.reachField(m: ModelState, from: Pt, budget: Int, mode: MoveMode, cells: Set<Pos>? = null): ReachField {
@@ -150,6 +151,11 @@ fun GameState.reachField(m: ModelState, from: Pt, budget: Int, mode: MoveMode, c
                 v[(p.y / step - minY) * cols + (p.x / step - minX)] = cost
             }
         }
-        return ReachField(from, budget, minX, minY, cols, rows, v)
+        val field = ReachField(from, budget, minX, minY, cols, rows, v)
+        val prey = if (mode == MoveMode.DASH) dashPrey(m) else emptyList()
+        if (prey.isEmpty()) return field
+        val keep = nearestEnds(prey, field.points().keys) { p, e -> Geometry.edgeDistance(p, rad(m), standing(p.cell), e.at, rad(e), standing(e.pos)) }
+        for (j in 0 until rows) for (i in 0 until cols) if (Pt((i + minX) * step, (j + minY) * step) !in keep) v[j * cols + i] = ReachField.NONE
+        return field
     } finally { m.at = home }
 }

@@ -5,8 +5,10 @@ import tc.engine.sim.Action
 import tc.engine.sim.Pt
 import tc.engine.sim.Scenario
 import tc.engine.sim.Warband
+import tc.engine.sim.dashPrey
 import tc.engine.sim.moveBudgetH
 import tc.engine.sim.pathLegs
+import tc.engine.sim.pointMoveLegal
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -70,5 +72,43 @@ class GhostPathSessionTest {
         assertTrue(done.await(60, TimeUnit.SECONDS))
         s.stop()
         failure?.let { throw it }
+    }
+
+    @Test fun `Rulebook p26 - the end points of a bound Dash are marked, and a ghost put near one settles on it (MOVE-10)`() {
+        val s = InteractiveSession(data, Warband("me", listOf("trench-pilgrim", "trench-pilgrim")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 7L, 0, manualDeploy = false).noPause()
+        val done = CountDownLatch(1)
+        var checked = 0; var failure: Throwable? = null
+        s.listener = { p ->
+            try {
+                when (p) {
+                    is Prompt.PickModel -> s.chooseModel(p.candidates.first())
+                    is Prompt.PickAction -> {
+                        val g = s.state; val m = p.active
+                        if (done.count > 0 && p.dashCells.isNotEmpty() && g.dashPrey(m).isNotEmpty()) {
+                            assertTrue(p.reach.dash.isEmpty() && p.reach.dashPoints.isNotEmpty(), "marks, not an area")
+                            assertTrue(p.reach.move.isNotEmpty(), "the Move stays free")
+                            for (q in p.reach.dashPoints) {
+                                val pv = assertNotNull(s.pathPreview(listOf(q), dash = true))
+                                assertEquals(q, pv.points.single()); assertTrue(!pv.chain, "a bound Dash takes one ghost")
+                                assertTrue(g.pointMoveLegal(m, assertNotNull(pv.action)), "$q")
+                            }
+                            val near = assertNotNull(s.pathPreview(listOf(m.at), dash = true))
+                            assertTrue(near.points.single() in p.reach.dashPoints, "a ghost elsewhere settles on a mark")
+                            checked = p.reach.dashPoints.size; done.countDown()
+                        }
+                        s.endActivation()
+                    }
+                    is Prompt.SpendOnTest -> s.spendOnTest(0)
+                    is Prompt.SpendOnAttack -> s.spendOnAttack(0)
+                    is Prompt.GameOver -> done.countDown()
+                    else -> {}
+                }
+            } catch (t: Throwable) { failure = t; done.countDown() }
+        }
+        s.start()
+        assertTrue(done.await(60, TimeUnit.SECONDS))
+        s.stop()
+        failure?.let { throw it }
+        assertTrue(checked > 0, "no bound Dash came up")
     }
 }

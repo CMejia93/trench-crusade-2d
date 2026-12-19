@@ -38,9 +38,20 @@ internal fun GameState.dashPrey(m: ModelState): List<ModelState> {
 fun GameState.dashCells(m: ModelState, allowance: Int, cells: Set<Pos> = moveCells(m, allowance)): Set<Pos> {
     val seen = dashPrey(m)
     if (seen.isEmpty() || cells.isEmpty()) return cells
-    fun d(c: Pos) = seen.minOf { cheb(c, it.pos) }
-    val best = cells.minOf { d(it) }
-    return cells.filterTo(HashSet()) { d(it) == best }
+    return nearestEnds(seen, cells) { c, e -> gapIn(m, c, e, e.pos) }
+}
+/**
+ * MOVE-10: the ends that are as close as possible to any one of `prey` (Rulebook p.26, PILGRIM: "an enemy model", the player's choice): for each enemy the
+ * ends nearest it, in inches between the bases (`gap`), all of them together.
+ */
+internal fun <T> nearestEnds(prey: List<ModelState>, ends: Collection<T>, gap: (T, ModelState) -> Double): Set<T> {
+    val out = HashSet<T>()
+    for (e in prey) {
+        val d = ends.map { it to gap(it, e) }
+        val best = d.minOfOrNull { it.second } ?: return out
+        for ((end, g) in d) if (g <= best + Geometry.EPS) out += end
+    }
+    return out
 }
 /** Slow (Scripture Guardian, Mercenaries p.11) and Slow and Creeping (Trench Ghosts, Heretic Legions p.14): the model counts as Movement 3" when it takes a Dash ACTION. */
 private fun slowDash(m: ModelState) = "slow" in m.def.abilities || "slow-and-creeping" in m.def.abilities
@@ -600,8 +611,8 @@ fun GameState.pathLegs(m: ModelState, via: List<Pt>, at: Pt, budget: Int): List<
 /**
  * MOVE-2, MOVE-14: whether a Move, Dash or Retreat put down on an exact point (a Move or Dash also through its ghosts) is legal. A Move or Dash must be
  * open to the model and the whole path must fit its budget ([pathLegs]); the point's cell need not be reachable as a whole, since a point near the
- * edge of the range may be in reach when its cell's centre is not. Call of the Flesh, a bound Dash (PILGRIM, Envious) and a Retreat keep their lists
- * of cells, and take no ghosts.
+ * edge of the range may be in reach when its cell's centre is not. Call of the Flesh and a Retreat keep their lists of cells, a bound Dash (PILGRIM,
+ * Envious) ends on a point of its own field (MOVE-10, [reachField]); none of them takes ghosts.
  */
 fun GameState.pointMoveLegal(m: ModelState, a: Action): Boolean {
     val legal = legalActions()
@@ -614,7 +625,8 @@ fun GameState.pointMoveLegal(m: ModelState, a: Action): Boolean {
         is Action.Dash -> {
             val at = a.at ?: return false
             val bound = dashPrey(m).isNotEmpty()
-            at.cell == a.to && (if (bound) a.via.isEmpty() && Action.Dash(a.to) in legal else legal.any { it is Action.Dash }) && pathLegs(m, a.via, at, dashBudgetH()) != null
+            at.cell == a.to && legal.any { it is Action.Dash } && pathLegs(m, a.via, at, dashBudgetH()) != null &&
+                (!bound || a.via.isEmpty() && reachField(m, m.at, dashBudgetH(), MoveMode.DASH).costAt(at) != null)
         }
         is Action.Retreat -> { val at = a.at ?: return false; at.cell == a.to && Action.Retreat(a.to) in legal && retreatPointOk(m, at) }
         else -> false
