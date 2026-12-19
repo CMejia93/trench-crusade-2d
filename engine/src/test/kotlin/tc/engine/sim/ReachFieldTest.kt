@@ -65,6 +65,17 @@ class ReachFieldTest {
         for (p in loops[0]) assertTrue(start.distTo(p) in 2.5..3.3, "border point $p is ${"%.2f".format(start.distTo(p))}\" away, about 3\"")
     }
 
+    @Test fun `p19 every point the range offers at the edge of Difficult ground is one a Move may end on`() {
+        // SCENARIOS-3: the route to a Difficult cell's centre costs up to 1.4" more than a point at its near edge, and was not searched that far
+        val g = game(board({ p -> if (p.x in 17..18 || p.y in 12..13) Terrain.DIFFICULT else Terrain.OPEN })); val m = g.models[0]
+        for (from in listOf(Pt(1500, 1600), Pt(1550, 1550), Pt(1600, 1575))) for (budget in listOf(200, 250, 284, 325)) {
+            m.at = from
+            val offered = g.reachField(m, from, budget, MoveMode.MOVE).points().filter { it.value <= budget }
+            assertTrue(offered.size > 50)
+            for ((p, c) in offered) assertEquals(c, g.reachAt(m, p, budget), "$p from $from with $budget")
+        }
+    }
+
     @Test fun `p17 a range from a ghost with 2_4in left is a 2_4in circle there`() {
         val g = game(board()); val m = g.models[0]
         val ghost = Pt(1900, 1700)

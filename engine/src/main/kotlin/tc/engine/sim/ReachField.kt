@@ -126,7 +126,7 @@ fun GameState.reachField(m: ModelState, from: Pt, budget: Int, mode: MoveMode, c
     try {
         m.at = from
         // costs are kept up to two lattice steps' worth past the budget, so the border falls between two known costs
-        val allowance = budget + 2 * SPOT_MARGIN
+        val allowance = budget + ROUTE_MARGIN
         val sr = if (mode == MoveMode.RETREAT) retreatSearch(m, allowance) else moveSearch(m, allowance)
         val reached = HashSet<Pos>(sr.cost.keys); reached += m.pos
         val tryCells = HashSet<Pos>(reached)

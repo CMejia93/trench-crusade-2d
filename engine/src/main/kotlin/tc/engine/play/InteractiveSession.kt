@@ -85,7 +85,7 @@ import tc.engine.sim.reachField
 import tc.engine.sim.dashPrey
 import tc.engine.sim.legLine
 import tc.engine.sim.hundredths
-import tc.engine.sim.SPOT_MARGIN
+import tc.engine.sim.ROUTE_MARGIN
 import tc.engine.sim.climbsOver
 import tc.engine.sim.moveCells
 import tc.engine.sim.movePlan
@@ -1042,7 +1042,7 @@ class InteractiveSession(
                     val cost = f.costAt(at) ?: break
                     snapped += at; far += req.distTo(at) > 0.5; legs += cost
                     m.at = from
-                    val plan = if (at.cell == m.pos) null else g.movePlanH(m, at.cell, budget = left + SPOT_MARGIN)
+                    val plan = if (at.cell == m.pos) null else g.movePlanH(m, at.cell, budget = left + ROUTE_MARGIN)
                     line += g.legLine(m, at, plan).drop(1)
                     if (plan != null) {
                         tests += g.routeTests(m, plan, dash && i == 0, blackHeartNext && i == 0).map { (l, c) -> TestView(l, c, g.explainTest(m, l)) }
