@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -207,6 +208,9 @@ private fun RollStripBody(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewS
             }
         }
         if (e.steps.size > STRIP_STEPS) Text(Tr.t("ui.dice.more", "n" to (e.steps.size - STRIP_STEPS)), color = P.muted, fontSize = 9.sp)
+        // APP-130: the hint while the dice roll; its line is always reserved (blank once landed) so the strip does not jump
+        Text(if (clock != null && clock.rolling(now)) Tr.t("ui.dice.tapToSkip") else " ", color = P.muted, fontSize = 9.sp, lineHeight = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 1, modifier = Modifier.fillMaxWidth().testTag("dice.hint"))
     }
 }
 
@@ -237,8 +241,7 @@ internal class DiceClock(start: Long, val beat: tc.engine.play.RollBeat, private
 /**
  * APP-51: the clocks of one match's rolls, by roll id, fixed the first time a roll is seen: a roll that goes with the animation playing
  * ([tc.engine.play.Fx.rollIds]) rolls in its turn of that animation's sequence ([tc.engine.play.Fx.beats], APP-93); any other new roll (a test at
- * a prompt, a Blood Marker roll) rolls for [tc.engine.play.FxTiming.LOOSE_ROLL_MS], or [tc.engine.play.FxTiming.SUCCESS_DICE_MS] for the Success
- * Roll of an ACTION (APP-75); rolls made during an undo's replay ([tc.engine.play.ViewState.rollsSettled]) and with the dice animation off show settled.
+ * a prompt, a Blood Marker roll, a Success Roll of an ACTION) rolls each step for [tc.engine.play.FxTiming.stepMs] (APP-130); rolls made during an undo's replay ([tc.engine.play.ViewState.rollsSettled]) and with the dice animation off show settled.
  */
 internal class DiceClocks {
     private val clocks = HashMap<Int, DiceClock>()
@@ -251,8 +254,7 @@ internal class DiceClocks {
         when {
             fx != null && fxStart != null && e.id in fx.rollIds -> DiceClock(fxStart, fx.beats.firstOrNull { it.rollId == e.id } ?: still) { onTap(e) }
             !Settings.diceAnimation || e.id <= view.rollsSettled -> DiceClock(now, still)
-            else -> DiceClock(now, tc.engine.play.FxTiming.sequence(listOf(tc.engine.play.RollSpan(e.id, e.steps.size,
-                if (e.success) tc.engine.play.FxTiming.SUCCESS_DICE_MS else tc.engine.play.FxTiming.LOOSE_ROLL_MS)), Settings.pace).firstOrNull() ?: still) { onTap(e) }
+            else -> DiceClock(now, tc.engine.play.FxTiming.sequence(listOf(tc.engine.play.RollSpan(e.id, e.steps.map { it.dice.size })), Settings.pace).firstOrNull() ?: still) { onTap(e) }
         }
     }
     /** The clock already fixed for [e], if any. */
@@ -296,6 +298,9 @@ internal val STRIP_LINE = 22.dp
 /** APP-94: how much larger than its own sizes the roll strip is drawn; its width and height for the HUD's placement follow it. */
 internal const val ROLL_SCALE = 1.2f
 
+/** APP-130: the height in dp of the "Tap to show the result" line (with the gap above it). */
+internal const val HINT_LINE = 11.0
+
 /** The strip's height in dp for [e] as drawn, before it is measured (header, step lines, "+N more", padding). */
 internal fun rollStripHeight(e: tc.engine.sim.RollEvent): Double = ROLL_SCALE *
-    (8.0 + 20.0 + minOf(e.steps.size, STRIP_STEPS) * (STRIP_LINE.value + 2.0) + (if (e.steps.size > STRIP_STEPS) 14.0 else 0.0) + 2.0)
+    (8.0 + 20.0 + minOf(e.steps.size, STRIP_STEPS) * (STRIP_LINE.value + 2.0) + (if (e.steps.size > STRIP_STEPS) 14.0 else 0.0) + HINT_LINE + 2.0)

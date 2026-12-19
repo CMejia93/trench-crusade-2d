@@ -1654,6 +1654,7 @@
  "ui.dice.noEffect": "Sin efecto",
  "ui.dice.oneOrLess": "1 o menos",
  "ui.dice.out": "Fuera de combate",
+ "ui.dice.tapToSkip": "Toca para ver el resultado",
  "ui.ducatsPer": "Formato de partida",
  "ui.foot.altar": "📍 Toca una casilla verde para el altar",
  "ui.foot.attack": "🩸 Te atacan: ¿gastas sus marcadores de sangre?",

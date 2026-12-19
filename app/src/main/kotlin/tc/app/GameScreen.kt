@@ -113,7 +113,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     fun tapDice(p: FxPlay): Boolean {
         val now = android.os.SystemClock.uptimeMillis()
         if (now - p.startedAt >= p.fx.waitMs) return false
-        val to = tc.engine.play.FxTiming.tapTo(p.fx.beats, now - p.startedAt) ?: return false
+        val to = tc.engine.play.FxTiming.skipTo(p.fx.beats, now - p.startedAt) ?: return false
         diceClocks.move(p.fx.rollIds, now - to)
         play = FxPlay(p.fx, now - to)
         return true
@@ -124,7 +124,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         else diceClocks[e]?.let { c ->
             // a roll with no animation: the game stops waiting for it once its last dice are down
             val now = android.os.SystemClock.uptimeMillis()
-            tc.engine.play.FxTiming.tapTo(listOf(c.beat), now - c.start)?.let { c.start = now - it }
+            tc.engine.play.FxTiming.skipTo(listOf(c.beat), now - c.start)?.let { c.start = now - it }
             if (!c.rolling(now)) s.skipDice()
         }
     }

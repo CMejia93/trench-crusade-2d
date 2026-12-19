@@ -1167,7 +1167,7 @@ class InteractiveSession(
         val last = rolls.lastOrNull { it.success } ?: return
         rollMark = maxOf(rollMark, last.id)
         val l = diceListener ?: return
-        val ms = if (!diceAnimation) 0 else FxTiming.sequence(listOf(RollSpan(last.id, last.steps.size, FxTiming.SUCCESS_DICE_MS)), pace).lastOrNull()?.steps?.last()?.land ?: 0
+        val ms = if (!diceAnimation) 0 else FxTiming.sequence(listOf(RollSpan(last.id, last.steps.map { it.dice.size })), pace).lastOrNull()?.steps?.last()?.land ?: 0
         if (replaying || ms <= 0) return
         val v = rolledView ?: snapshot(); view = v
         val latch = java.util.concurrent.CountDownLatch(1)
@@ -1221,14 +1221,9 @@ class InteractiveSession(
         }
         val own = (base * 1.1 * 1.25 * pace).toInt()
         if (own <= 0) return
-        // APP-93: every action follows its dice, which roll one test at a time: the action's own roll (an attack's is the last one made by its
-        // striker against its target) and its Success Rolls at their full length, any other roll it comes with as short as a loose one
+        // APP-93, APP-130: every action follows its dice, which roll one test at a time, each step for as long as it has dice
         val shown = if (m is tc.engine.sim.Motion.Activate) emptyList() else rolls
-        val main = (m as? tc.engine.sim.Motion.Strike)?.let { s -> shown.lastOrNull { it.actorId == s.actor && (it.targetId ?: tc.engine.sim.Motion.Strike.POINT) == s.target } }
-            ?: shown.lastOrNull().takeIf { m !is tc.engine.sim.Motion.Travel }
-        val beats = if (!diceAnimation) emptyList() else FxTiming.sequence(shown.map {
-            RollSpan(it.id, it.steps.size, if (it.success) FxTiming.SUCCESS_DICE_MS else if (it === main) FxTiming.DICE_MS else FxTiming.LOOSE_ROLL_MS)
-        }, pace)
+        val beats = if (!diceAnimation) emptyList() else FxTiming.sequence(shown.map { r -> RollSpan(r.id, r.steps.map { it.dice.size }) }, pace)
         val diceMs = beats.lastOrNull()?.end ?: 0
         val ms = diceMs + own
         if (byAi && !reaction && prompt !== Prompt.Watching) prompt = Prompt.Watching
