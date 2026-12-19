@@ -2,7 +2,7 @@
 
 Written against b3a26bb (main, 2026-12-19; the Team planning project, secondary planner). No code changed.
 
-**Lane, model, size:** [CODE] [Opus]. Rules work across three checks plus the odds preview. About 20-30 min. Compare RULES-13 (Incendiary Ammunition lasting the whole game: 11 min Active) and RULES-10 (6 min).
+**Lane, model, size:** [CODE] [Sonnet]. Rules work across three checks plus the odds preview. About 20-30 min. Compare RULES-13 (Incendiary Ammunition lasting the whole game: 11 min Active) and RULES-10 (6 min).
 
 ## The finding
 `GameAttacks.kt` adds Incendiary Ammunition's FIRE in only one place: the extra Blood Marker loop (~892, `val incendiary = ...`). Three other rules look only at the weapon's own tags, so they miss FIRE when it comes from the ammunition:
@@ -36,6 +36,9 @@ Commit: `RULES: RULES-16 Incendiary Ammunition's FIRE counts for Undead Fortitud
 
 ## Phone test
 None.
+
+## Amendment (2026-12-19, RULES-16)
+Model tag [Opus] to [Sonnet] before the first session (Christian, 2026-12-19: a rules fix whose plan holds the book reading runs on Sonnet; 01, "IDs and tags"). The 03 entry says so too. If a step turns out harder than written, run it on Opus and note `done (Opus, tagged Sonnet)`.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |

@@ -2,7 +2,7 @@
 
 Written against b3a26bb (main, 2026-12-19; the Team planning project, secondary planner). No code changed.
 
-**Lane, model, size:** [CODE] [Opus]. Movement rules, one rule function, the test oracle and a count over the maps. About 30-45 min. Compare MOVE-10 and RULES-10 (short single-rule fixes). The count and the slow movement classes add to it.
+**Lane, model, size:** [CODE] [Sonnet]. Movement rules, one rule function, the test oracle and a count over the maps. About 30-45 min. Compare MOVE-10 and RULES-10 (short single-rule fixes). The count and the slow movement classes add to it.
 
 ## The finding
 `GameMovement.kt` ~115: `trenchWall(from, to)` lets a step of up to 3" up or down go as an ordinary move only when one of the two cells is a TRENCH cell. `climbs` (~117) and `falls` (~132) use it. So a 2"-3" steep side of raised ground away from a trench still takes a Climb and its Risky roll. A drop of exactly 3" off it still counts as Falling.
@@ -35,6 +35,9 @@ Commit: `MOVE: MOVE-16 raised ground sides up to 3" are Open (Rulebook p.30)`.
 
 ## Phone test
 None (the 07 smoke check covers moving on the table).
+
+## Amendment (2026-12-19, MOVE-16)
+Model tag [Opus] to [Sonnet] before the first session (Christian, 2026-12-19: a rules fix whose plan holds the book reading runs on Sonnet; 01, "IDs and tags"). The 03 entry says so too. If a step turns out harder than written, run it on Opus and note `done (Opus, tagged Sonnet)`.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |

@@ -12,7 +12,7 @@ The planner is a role, not an account: the Claude Code project (main account) ho
 
 ## Every conversation
 1. Get the repo. **PC thread** (Claude Code on the PC): work in the repo folder and check it as 05 says ("Session setup", PC thread: `git status --short`, `git log --oneline -3`, `git pull --rebase --autostash`). **Cloud thread** (every conversation in the Team planning project; a Claude Code thread with no shell on the PC): get a fresh clone through the watcher (01, "The PC watcher and delivering from the cloud"; the project's start-up steps say which folder). If the repo cannot be reached, follow 01 ("When the repo cannot be reached").
-2. Read this file, `docs/01-conventions.md`, `CLAUDE.md`, `docs/02-audit-status.md`, `docs/03-backlog.md` and `docs/06-findings.md` from the repo (the PC working tree or the clone). Use `tools/grep.sh`, `tools/codemap.py`, `tools/data.py` and `tools/book.py --dir` as 01 describes; never open `calculator.html`.
+2. Read this file, `docs/01-conventions.md`, `docs/03-backlog.md` and `docs/06-findings.md` from the repo (the PC working tree or the clone); `CLAUDE.md` too, unless the session started in the repo folder (Claude Code loads it by itself). Read `docs/02-audit-status.md` only for the factions the findings touch (`tools/grep.sh -n "<faction>" -- docs/02-audit-status.md`, plus its "Known gaps" lines), whole only for an audit question. Use `tools/grep.sh`, `tools/codemap.py`, `tools/data.py` and `tools/book.py --dir` as 01 describes; never open `calculator.html`.
 3. Check 06 for `[BLOCKER]` and `Affects:` findings and 03 for `(code, …)` locks and waits first: they come before any other planning.
 
 An answer worth keeping goes in `docs/plans/<yyyy-mm-dd>-<topic>.md`, starting with the commit it was written against.
@@ -26,7 +26,7 @@ Planning always happens in a planning conversation (the Claude Code project, or 
    |---|---|---|---|---|---|
    ```
    No chains: do not write chain files.
-2. Rank the new plans and place each one in the whole of 03 by how critical it is (Christian, 2026-12-16): what it blocks or unblocks (locks, waits, `Affects:`), risk (crashes, wrong rules, data loss), value to Christian, and size. It may go above older items, but never above an item it waits for, and never above an item already started (its Execution log has rows) unless Christian asks. Each entry: same ID and lane tag, then the model tag, `Plan: <path>`, and any wait or gate on the entry itself. Say in the reply where each one went, why, and its model.
+2. Rank the new plans and place each one in the whole of 03 by how critical it is (Christian, 2026-12-16): what it blocks or unblocks (locks, waits, `Affects:`), risk (crashes, wrong rules, data loss), value to Christian, and size. It may go above older items, but never above an item it waits for, and never above an item already started (its Execution log has rows) unless Christian asks. Each entry: same ID and lane tag, then the model tag, any wait, lock, gate or progress note, one line of what it is, and `Plan: <path>`, about 300 characters at most (03's header); why it sits where it does goes in the reply, not in the entry. Say in the reply where each one went, why, and its model.
 3. Delete the items from 06. A finding is never in both 06 and 03.
 Do not run the plans. When estimating, compare with the Active times in finished plans' logs (in `docs/plans/archive/`) and 08 entries; keep plans lean (steps, files, tests, 01), not Elapsed. Re-read any `## Amendment (…, code)` sections before estimating, locking or amending a plan.
 

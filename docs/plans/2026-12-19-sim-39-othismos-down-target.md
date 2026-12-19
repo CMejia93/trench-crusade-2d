@@ -2,7 +2,7 @@
 
 Written against b3a26bb (main, 2026-12-19; the Team planning project, secondary planner). No code changed.
 
-**Lane, model, size:** [CODE] [Opus]. A rules reading and one target check, shared with the AI's scoring. About 20-30 min. Compare RULES-10 (6 min) and SIM-33's `staysDown` checks.
+**Lane, model, size:** [CODE] [Sonnet]. A rules reading and one target check, shared with the AI's scoring. About 20-30 min. Compare RULES-10 (6 min) and SIM-33's `staysDown` checks.
 
 ## The finding
 `GameSultanate.kt` `othismosTarget` (~88) offers Othismos at any single enemy on a base of 40 mm or less in contact with the Bull, Down or not. `othismos` (~96) then pushes it the whole way. SIM-33 made every other blow-back respect p.11 (`staysDown`), but this one does not.
@@ -35,6 +35,9 @@ None.
 
 ## Amendment (2026-12-19, SIM-39)
 Christian approved the reading above on 2026-12-19 ("approve all"). The heading now says so; nothing else changes.
+
+## Amendment (2026-12-19, SIM-39)
+Model tag [Opus] to [Sonnet] before the first session (Christian, 2026-12-19: a rules fix whose plan holds the book reading runs on Sonnet; 01, "IDs and tags"). The 03 entry says so too. If a step turns out harder than written, run it on Opus and note `done (Opus, tagged Sonnet)`.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
