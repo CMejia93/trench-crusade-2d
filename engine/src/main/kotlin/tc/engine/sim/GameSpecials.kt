@@ -968,7 +968,7 @@ internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
             bloodSpell = null
         }
         "call-of-the-flesh" -> { lureCaller = m; endAct(EndReason.RULE, Names.rule("Call of the Flesh")) }
-        "uncaring-gluttony" -> { t!!.def = data.model(t.def.key + "+~" + a.cmd).copy(name = t.def.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.chews_up_its", "t" to name(t), "v" to data.rule(a.cmd).name)) }
+        "uncaring-gluttony" -> { t!!.def = data.model(t.def.key + "+~" + a.cmd).copy(name = t.def.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.chews_up_its", "t" to name(t), "v" to data.rule(a.cmd).name)); takeOffTable(t, a.cmd) }
         "necrotic-gaze" -> {
             t!!
             gazeMod(m, t, note = true)
@@ -1103,12 +1103,33 @@ internal fun GameState.gluttonyCanPick(t: ModelState, id: String): Boolean {
         if (id in t.usedUp || (id == "shark-tooth-talisman" && "blood-frenzy" in t.usedUp)) return false
     }
     if ("DEPLOYABLE" in tags) {
-        val cells = when {
-            id.startsWith("altar-of-torment") -> altars.firstOrNull { it.carrier === t && it.placed }?.cells
-            id == "anqa-guard" -> anqaGuards[t.id]
-            else -> null
-        }
+        val cells = setUpCells(t, id)
         if (cells != null && cells.none { toCell(t, it) <= 1 + Geometry.EPS }) return false
     }
     return true
+}
+
+/** The Altar [t] carried, if it is on the table. */
+internal fun GameState.altarOf(t: ModelState): GameState.Altar? = altars.firstOrNull { it.carrier === t && it.placed }
+
+/** Where the DEPLOYABLE [id] of [t] stands on the table; null while it is still carried. */
+internal fun GameState.setUpCells(t: ModelState, id: String): Set<Pos>? = when {
+    id.startsWith("altar-of-torment") -> altarOf(t)?.cells
+    id == "anqa-guard" -> anqaGuards[t.id]
+    else -> null
+}
+
+/**
+ * RULES-12: a chewed DEPLOYABLE is "unusable for the rest of the game" (Court p.33). Read as: a piece already set up leaves the table, with any Markers
+ * next to an Altar; one still carried is only gone from the model's kit.
+ */
+private fun GameState.takeOffTable(t: ModelState, id: String) {
+    val cells = setUpCells(t, id) ?: return
+    if (id == "anqa-guard") anqaGuards.remove(t.id)
+    else altarOf(t)?.let { al ->
+        altars.remove(al)
+        t.sinLost += al.spent   // the game result counts the Sin Markers spent from the Altars still standing (Simulator)
+    }
+    board = board.withoutPieces(cells)
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.chewed_piece_gone", "t" to name(t), "v" to Names.rule(data.rule(id).name)))
 }

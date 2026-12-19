@@ -65,6 +65,22 @@ Written against commit 5bb2c2b (2026-12-18, Claude Code project, planning conver
 ### Execution log (RULES-12)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T01:22:36-05:00 | 2026-12-19T01:32:07-05:00 | 10m | e009c9a (PR 66) | done; stale check: small drift (line numbers) |
+
+Started 2026-12-19T01:22:36-05:00 · Resolved 2026-12-19T01:32:07-05:00 · Elapsed 10m · Active 10m
+
+### Outcome (RULES-12, 2026-12-19)
+**Intent:** a piece chewed by Uncaring Gluttony must stop working, also when it is already on the table.
+
+**Applied solution** (e009c9a, PR 66): `takeOffTable` (`GameSpecials.kt`) removes the chewed model's own Altar from `altars`, or its Anqa Guard from `anqaGuards`, and its cells from the board with the new `Board.withoutPieces`, and logs it in both languages. An Altar's Markers go with it. The 2D and 3D views follow: both are drawn again when the board object changes (read in the code, not run).
+
+**AI numbers:** a set-up Altar is worth 2.2 for each Sin Marker on it (the score of a Wrack with Pain, for each die) plus 6.6 (three dice) while a model is Tortured there; an Anqa Guard 2.0 for each model of its side within 1" of it. A carried piece stays at 0. The usual limit holds: under 1.0 the spell is not cast for it.
+
+**Differences from the plan:** `withoutPieces` is a sibling of `without`, because the ground under the piece must come back as it was. The Anqa Guard uses the flat value, not `exposureAt`. Sin Markers spent from a chewed Altar move to its carrier's total, so the game result still counts them.
+
+**Left out:** nothing.
+
+**Phone test:** none.
 
 ---
 

@@ -656,6 +656,7 @@
  "log.specials.cannot_get_any_closer": "{t} no puede acercarse más",
  "log.specials.casts_sin_markers": "{m} lanza {v} ({cost} marcador(es) de pecado){v2}",
  "log.specials.changes_its_element_to": "{m} cambia su elemento a {cmd}",
+ "log.specials.chewed_piece_gone": "{v} de {t} desaparece de la mesa",
  "log.specials.chews_up_its": "{t} mastica su {v}",
  "log.specials.commands_infection_marker_leaves": "{m} da órdenes a {f} ({rule}): 1 marcador de infección sale de {from} ({infection})",
  "log.specials.detonates_its": "{m} detona su {rule}",

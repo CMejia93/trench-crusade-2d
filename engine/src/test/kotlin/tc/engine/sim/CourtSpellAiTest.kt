@@ -130,4 +130,20 @@ class CourtSpellAiTest {
         val idle = game(Triple(0, "goetic-warlock", p(3, 5)), Triple(1, "yeoman", p(38, 5))) { it.act.dashed = true; it.act.movedOrCharged = true }
         assertTrue(activate(idle).cast("goetic-portal").isEmpty())
     }
+
+    @Test fun `Uncaring Gluttony takes a working Altar or Anqa Guard off the table, not one still carried (p 33)`() {
+        fun altar(setUp: Boolean) = game(Triple(0, "praetor+uncaring-gluttony", p(2, 5)), Triple(1, "hell-knight+altar-of-torment", p(30, 5))) {
+            it.act.movedOrCharged = true; it.act.dashed = true
+            if (setUp) { val al = it.setUpPainEngine(it.models[1], false); al.cells = it.altarCells(p(32, 5)); it.board = it.board.withPieces(al.cells); al.sin = 2 }
+        }
+        val g = altar(true)
+        assertEquals(listOf("altar-of-torment"), activate(g).cast("uncaring-gluttony").map { it.cmd })
+        assertTrue(g.altars.isEmpty())
+        assertTrue(activate(altar(false)).cast("uncaring-gluttony").none { it.cmd == "altar-of-torment" })
+        val h = game(Triple(0, "praetor+uncaring-gluttony", p(2, 5)), Triple(1, "sultanate-sapper+anqa-guard", p(30, 5))) {
+            it.act.movedOrCharged = true; it.act.dashed = true
+            val c = it.altarCells(p(28, 5)); it.board = it.board.withPieces(c); it.anqaGuards[1] = c
+        }
+        assertEquals(listOf("anqa-guard"), activate(h).cast("uncaring-gluttony").map { it.cmd })
+    }
 }
