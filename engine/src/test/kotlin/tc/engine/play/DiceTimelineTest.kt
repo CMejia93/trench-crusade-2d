@@ -34,16 +34,20 @@ class DiceTimelineTest {
     /** Every moment of a sequence, as start-land pairs per roll, then when the action starts. */
     private fun beats(vararg r: RollSpan, pace: Double = 1.0) = FxTiming.sequence(r.toList(), pace)
 
-    @Test fun `APP-93 the hit dice land and show for a second before the injury dice and the attack`() {
-        val b = beats(RollSpan(7, 2, FxTiming.DICE_MS)).single()
-        assertEquals(listOf(StepBeat(0, 1000), StepBeat(2000, 3000)), b.steps, "hit dice, 1 s on the result, injury dice")
-        assertEquals(4000, b.end, "and 1 s more before the blow")
-        assertEquals(RollBeat(7, listOf(StepBeat(0, 2000)), 2000), beats(RollSpan(7, 1, FxTiming.DICE_MS)).single(), "a miss: one roll, then the attack at once")
-        assertEquals(RollBeat(1, listOf(StepBeat(0, 3000)), 3000), beats(RollSpan(1, 1, FxTiming.SUCCESS_DICE_MS)).single(), "a Success Roll keeps its timing (APP-73, APP-75)")
+    @Test fun `APP-130 a step rolls for longer with more dice, up to a limit`() {
+        assertEquals(listOf(380, 460, 620, 900, 900), listOf(1, 2, 4, 8, 12).map { FxTiming.stepMs(it) })
+    }
+
+    @Test fun `APP-130 the hit dice land and show for a moment before the injury dice and the attack`() {
+        val b = beats(RollSpan(7, listOf(2, 2))).single()
+        assertEquals(listOf(StepBeat(0, 460), StepBeat(1060, 1520)), b.steps, "hit dice, the result for 600 ms, injury dice")
+        assertEquals(2120, b.end, "and 600 ms more before the blow")
+        assertEquals(RollBeat(7, listOf(StepBeat(0, 460)), 460), beats(RollSpan(7, listOf(2))).single(), "a miss: one roll, then the attack at once")
+        assertEquals(RollBeat(1, listOf(StepBeat(0, 620)), 620), beats(RollSpan(1, listOf(4))).single(), "a Success Roll of 4 dice: no hold, the action starts as it lands (APP-73)")
     }
 
     @Test fun `APP-93 never two rolls at once, whatever an action brings`() {
-        val all = beats(RollSpan(1, 1, FxTiming.SUCCESS_DICE_MS), RollSpan(2, 0, 800), RollSpan(3, 1, FxTiming.LOOSE_ROLL_MS), RollSpan(4, 3, FxTiming.DICE_MS))
+        val all = beats(RollSpan(1, listOf(3)), RollSpan(2, emptyList()), RollSpan(3, listOf(2)), RollSpan(4, listOf(3, 1)))
         assertEquals(listOf(1, 3, 4), all.map { it.rollId }, "a roll without dice takes no time")
         val steps = all.flatMap { it.steps }
         for ((a, b) in steps.zipWithNext()) assertEquals(a.land + FxTiming.RESULT_HOLD_MS, b.start, "each waits for the one before and its result")
@@ -51,16 +55,20 @@ class DiceTimelineTest {
     }
 
     @Test fun `the pace scales the dice and the holds, and no pace means no wait`() {
-        assertEquals(2000, beats(RollSpan(7, 2, FxTiming.DICE_MS), pace = 0.5).single().end)
-        assertEquals(emptyList(), beats(RollSpan(7, 2, FxTiming.DICE_MS), pace = 0.0))
+        assertEquals(1060, beats(RollSpan(7, listOf(2, 2)), pace = 0.5).single().end)
+        assertEquals(emptyList(), beats(RollSpan(7, listOf(2, 2)), pace = 0.0))
         assertEquals(emptyList(), beats())
     }
 
-    @Test fun `APP-93 a tap lands the dice and the next one ends the hold`() {
-        val b = beats(RollSpan(7, 2, FxTiming.DICE_MS))
-        assertEquals(1000, FxTiming.tapTo(b, 0)); assertEquals(1000, FxTiming.tapTo(b, 999), "the hit dice land")
-        assertEquals(2000, FxTiming.tapTo(b, 1000), "the injury dice start"); assertEquals(3000, FxTiming.tapTo(b, 2000)); assertEquals(4000, FxTiming.tapTo(b, 3500), "the blow")
-        assertNull(FxTiming.tapTo(b, 4000), "nothing left to skip")
+    @Test fun `APP-130 a tap lands every die at once and the next one ends the hold`() {
+        val b = beats(RollSpan(7, listOf(2, 2)))
+        assertEquals(1520, FxTiming.skipTo(b, 0)); assertEquals(1520, FxTiming.skipTo(b, 459), "the hit dice and the injury dice all land")
+        assertEquals(1520, FxTiming.skipTo(b, 1200), "inside the injury dice")
+        assertEquals(2120, FxTiming.skipTo(b, 1520), "the last result is held until the blow")
+        assertNull(FxTiming.skipTo(b, 2120), "nothing left to skip")
+        val two = beats(RollSpan(1, listOf(3)), RollSpan(2, listOf(1)))
+        assertEquals(two.last().steps.last().land, FxTiming.skipTo(two, 100), "with two rolls, the last die of the last one")
+        assertNull(FxTiming.skipTo(emptyList(), 0))
     }
 
     @Test fun `the target shows its old state and stands until the dice are done and the blow lands`() {
@@ -153,7 +161,7 @@ class DiceTimelineTest {
             val own = (travelBase(f.motion as Motion.Travel, f.byAi) * 1.1 * 1.25).toInt()
             val tested = f.rollIds.any { seen.rolls[it]?.success == true }
             if (f.rollIds.isEmpty()) assertEquals(0, f.diceMs)
-            if (tested) assertTrue(f.diceMs >= FxTiming.SUCCESS_DICE_MS, f.text)
+            if (tested) assertTrue(f.diceMs > 0, f.text)
             assertEquals(own + f.diceMs, f.ms, "a move is not slowed: ${f.text}")
         }
         assertTrue(strikes.all { it.startAt > 0f }, "an attack plays after its dice")
@@ -167,7 +175,7 @@ class DiceTimelineTest {
             val m = f.motion
             if (m is Motion.Strike) { assertNull(m.fx.hitAt); assertNull(m.fx.fallAt) }
         }
-        assertTrue(off.fx.filter { it.motion is Motion.Strike && !it.byAi }.all { it.ms < FxTiming.DICE_MS }, "own attacks keep their old length")
+        assertTrue(off.fx.filter { it.motion is Motion.Strike && !it.byAi }.all { it.ms < 2000 }, "own attacks keep their old length")
     }
 
     // ---- APP-73 and APP-75: a Success Roll first, then its action
@@ -213,7 +221,7 @@ class DiceTimelineTest {
         assertTrue(own.isNotEmpty(), "the human dashed")
         for ((f, v) in own) {
             assertTrue(v.rolls.any { it.id in f.rollIds && it.success && it.title.startsWith("RISKY DASH") }, "its roll goes with it: ${f.text}")
-            assertEquals(FxTiming.SUCCESS_DICE_MS, f.diceMs); assertEquals(f.diceMs, f.waitMs); assertTrue(f.startAt > 0f)
+            assertTrue(f.diceMs > 0); assertEquals(f.beats.last().end, f.diceMs); assertEquals(f.diceMs, f.waitMs); assertTrue(f.startAt > 0f)
         }
         val failed = seen.withIndex().filter { (_, e) -> e is EndNote && e.mine && e.end.reason == tc.engine.sim.EndReason.RISKY_FAILED && e.end.detail == "RISKY DASH" }
         assertTrue(failed.isNotEmpty(), "a Dash failed")

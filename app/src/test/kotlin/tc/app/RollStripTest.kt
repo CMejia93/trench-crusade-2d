@@ -6,7 +6,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import org.junit.Assert.assertEquals
@@ -50,5 +53,23 @@ class RollStripTest {
         val fight = ScreenRect(340.0, 130.0, 460.0, 200.0)
         val a = HudPlacement.rollAnchor(800.0, 360.0, HudLayout.STRIP_WIDTH.value.toDouble(), rollStripHeight(roll(2)), fight, reserved, topY = 46.0, bottomY = 294.0)
         for (r in reserved + fight) assertFalse("${a.rect} over $r", a.rect.overlaps(r))
+    }
+
+    /** APP-130: "Tap to show the result" shows under the dice while they roll, and its line stays (blank) once they have landed. */
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun theHintShowsWhileTheDiceRollOnly() {
+        val e = roll(1)
+        val rolling = DiceClock(android.os.SystemClock.uptimeMillis(), tc.engine.play.FxTiming.sequence(listOf(tc.engine.play.RollSpan(1, List(10) { 12 })), 1.0).single())
+        var clock by androidx.compose.runtime.mutableStateOf<DiceClock?>(rolling)
+        tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.EN) {
+            rule.mainClock.autoAdvance = false   // the dice's clock follows the frame clock: hold it at the start
+            rule.setContent { TcTheme { Box(Modifier.width(HudLayout.STRIP_WIDTH)) { RollStrip(e, ViewState.EMPTY, clock = clock) } } }
+            rule.mainClock.advanceTimeByFrame()
+            assertEquals(1, rule.onAllNodesWithText(tc.engine.i18n.Tr.t("ui.dice.tapToSkip")).fetchSemanticsNodes().size)
+            val h = rule.onNodeWithTag("dice.hint").getBoundsInRoot().height.value
+            clock = DiceClock(0, tc.engine.play.RollBeat(1, emptyList(), 0))
+            rule.mainClock.advanceTimeByFrame(); rule.mainClock.advanceTimeByFrame()
+            assertEquals(0, rule.onAllNodesWithText(tc.engine.i18n.Tr.t("ui.dice.tapToSkip")).fetchSemanticsNodes().size)
+            assertEquals("its line is kept so the strip does not jump", h, rule.onNodeWithTag("dice.hint").getBoundsInRoot().height.value, 0.5f)
+        }
     }
 }
