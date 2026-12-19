@@ -113,8 +113,20 @@ internal class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val pare
  * drops no more than 3" is an ordinary move, with no climb, no Falling roll and no extra movement.
  */
 fun GameState.trenchWall(from: Pos, to: Pos) = (board.at(from) == Terrain.TRENCH || board.at(to) == Terrain.TRENCH) && Math.abs(board.heightAt(to) - board.heightAt(from)) <= 3
-/** A step up of more than 1" is a sheer surface to Climb (a trench wall of up to 3" is not one, nor a face with a ladder, MOVE-5). */
-fun GameState.climbs(from: Pos, to: Pos) = board.heightAt(to) - board.heightAt(from) > 1 && !trenchWall(from, to) && !board.ladderBetween(from, to)
+/**
+ * MOVE-16: a side of raised ground that rises or drops no more than 3" is Open terrain (Rulebook p.30, Raised Ground: its steep sides must be climbed only "if they
+ * are more than 3" high"; p.19, Terrain). The higher of the two cells belongs to a RAISED_GROUND piece and carries no obstacle: a wall, building or blocker standing
+ * on the ground is not its side and is still a Climb.
+ */
+fun GameState.raisedSide(from: Pos, to: Pos): Boolean {
+    if (Math.abs(board.heightAt(to) - board.heightAt(from)) > 3) return false
+    val top = if (board.heightAt(to) >= board.heightAt(from)) to else from
+    return board.featureAt(top)?.kind == FeatureKind.RAISED_GROUND && board.obstacleAt(top) == 0
+}
+/** A step that is Open terrain whatever its height, up to 3": a trench wall ([trenchWall], p.19) or a side of raised ground ([raisedSide], p.30). */
+fun GameState.openStep(from: Pos, to: Pos) = trenchWall(from, to) || raisedSide(from, to)
+/** A step up of more than 1" is a sheer surface to Climb (a trench wall or a side of raised ground of up to 3" is not one, nor a face with a ladder, MOVE-5). */
+fun GameState.climbs(from: Pos, to: Pos) = board.heightAt(to) - board.heightAt(from) > 1 && !openStep(from, to) && !board.ladderBetween(from, to)
 fun GameState.drop(from: Pos, to: Pos) = board.heightAt(from) - board.heightAt(to)
 /**
  * MOVE-13 (Christian, 2026-12-17; Rulebook p.15 and p.19): why a climb was refused. [ROOM]: more than half the base would not end on the surface (Model
@@ -128,8 +140,8 @@ enum class ClimbBlock { ROOM, MOVEMENT }
  */
 fun GameState.climbsOver(from: Pos, to: Pos): Boolean = cheb(from, to) > 1 && climbs(from, board.lineFrom(from, to).first())
 
-/** A step down of 3" or more counts as Falling (a trench wall does not, nor climbing down a ladder, MOVE-5). */
-fun GameState.falls(from: Pos, to: Pos) = drop(from, to) >= 3 && !trenchWall(from, to) && !board.ladderBetween(from, to)
+/** A step down of 3" or more counts as Falling (a trench wall or a side of raised ground of 3" does not, nor climbing down a ladder, MOVE-5). */
+fun GameState.falls(from: Pos, to: Pos) = drop(from, to) >= 3 && !openStep(from, to) && !board.ladderBetween(from, to)
 
 /** NEGATE DIFFICULT TERRAIN: the Desecrated Saint, and the unmuzzled Yoke Fiends of the Wrath variant (Wrathful). */
 fun GameState.negatesDifficult(m: ModelState) = "NEGATE DIFFICULT TERRAIN" in m.def.keywords || "wrathful" in m.def.abilities

@@ -76,4 +76,39 @@ class ClimbCostTest {
             assertTrue(g.moveBudgetH() <= 600 - high * 100, "$high\" climbed, ${g.moveBudgetH()} hundredths left of 600")
         }
     }
+
+    // ---- MOVE-16: a side of raised ground up to 3" high is Open terrain (Rulebook p.30, Raised Ground; p.19, Terrain) ----
+    /** Ground on columns 0-4, a piece of raised ground [high]" up from column 5 (a RAISED_GROUND feature, no trench); [wall] puts a 2" blocker on the cell (5,3). */
+    private fun raised(high: Int, wall: Boolean = false): Board {
+        val w = 12; val h = 7
+        val cells = List(w * h) { i -> if (wall && i == 3 * w + 5) Terrain.BLOCKER else Terrain.OPEN }
+        val obst = List(w * h) { i -> if (wall && i == 3 * w + 5) 2 else 0 }
+        val top = (0 until w * h).filter { it % w >= 5 }.map { Pos(it % w, it / w) }.toSet()
+        return Board(w, h, cells, List(w * h) { i -> if (i % w >= 5) high else 0 }, obstacles = obst, features = listOf(TerrainFeature("rg", FeatureKind.RAISED_GROUND, "Raised ground", top)))
+    }
+
+    @Test fun `p30 a side of raised ground 3 inches high is walked up with no climb and down with no fall`() {
+        val g = game(raised(3)); val m = g.models[0]
+        assertFalse(g.climbs(Pos(4, 3), Pos(5, 3)), "3\" up is Open terrain"); assertFalse(g.falls(Pos(5, 3), Pos(4, 3)), "3\" down is no Fall")
+        assertTrue(g.movePlanH(m, Pos(5, 3), budget = 600)!!.len < 200, "only its length, no climb cost (3\" would be 300)")
+        assertTrue(dragCosts(g).all { it < 200 })
+    }
+
+    @Test fun `p30 a side of raised ground 2 inches high is Open too`() {
+        val g = game(raised(2))
+        assertFalse(g.climbs(Pos(4, 3), Pos(5, 3))); assertFalse(g.falls(Pos(5, 3), Pos(4, 3)))
+    }
+
+    @Test fun `p30 a side of raised ground 4 inches high is still a climb up and a Fall down`() {
+        val g = game(raised(4))
+        assertTrue(g.climbs(Pos(4, 3), Pos(5, 3))); assertTrue(g.falls(Pos(5, 3), Pos(4, 3)))
+        assertEquals(400, game(raised(4)).let { it.movePlanH(it.models[0], Pos(5, 3), budget = 600) }!!.len)
+    }
+
+    @Test fun `p30 a wall standing on raised ground is not its side and is still a climb`() {
+        val g = game(raised(1, wall = true))     // 1" of raised ground and a 2" blocker: 3" in all
+        assertEquals(3, g.board.heightAt(Pos(5, 3)))
+        assertTrue(g.climbs(Pos(4, 3), Pos(5, 3)), "up onto the blocker")
+        assertFalse(g.climbs(Pos(4, 3), Pos(5, 2)), "the 1\" side beside it is a low step")
+    }
 }
