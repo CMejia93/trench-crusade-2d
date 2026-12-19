@@ -14,9 +14,9 @@ class CourtSpellAiTest {
     private fun open(w: Int = 40, h: Int = 12, vararg cover: Pos) = Board(w, h, List(w * h) { i -> if (Pos(i % w, i / w) in cover) Terrain.COVER else Terrain.OPEN })
 
     /** The first model is the active caster of side 0, with 4 Sin Markers; both sides are played by the balanced AI. */
-    private fun game(vararg ms: Triple<Int, String, Pos>, board: Board = open(), sin: Int = 4, setUp: (GameState) -> Unit = {}): GameState {
+    private fun game(vararg ms: Triple<Int, String, Pos>, board: Board = open(), sin: Int = 4, scenario: Scenario = Scenario.SKIRMISH, setUp: (GameState) -> Unit = {}): GameState {
         val slots = IntArray(2)
-        val g = GameState(data, board, ms.mapIndexed { i, (s, key, pos) -> ModelState(i, s, slots[s]++, data.model(key), pos) }, 5, cache, ArrayList())
+        val g = GameState(data, board, ms.mapIndexed { i, (s, key, pos) -> ModelState(i, s, slots[s]++, data.model(key), pos) }, 5, cache, ArrayList(), scenario = scenario)
         for (s in 0..1) g.choosers[s] = HeuristicAi(Personality.BALANCED)
         g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
         g.models.forEach { it.sin = 0 }
@@ -93,6 +93,20 @@ class CourtSpellAiTest {
         val before = g.models.map { it.at }
         assertFalse(ai.pickAction(g, g.legalActions(), SeededRng(3)).let { it is Action.Cast && it.spell == "coveted-position" })
         assertEquals(before, g.models.map { it.at }, "weighing the swap moves nobody")
+    }
+
+    @Test fun `Coveted Position takes an objective from an enemy that cannot be forced to move, a swap is no move (p 29, Rulebook p 15)`() {
+        val prize = Scenario("t", "t", 5, false, objectives = listOf(p(13, 5)), vpPerObjectiveEachTurn = 2)
+        for (enemy in listOf("yeoman", "yeoman+cloak-of-the-morningstar", "witchburner-antioch")) {
+            val g = game(Triple(0, "hell-knight+coveted-position", p(2, 5)), Triple(1, enemy, p(13, 5)), scenario = prize) { it.act.movedOrCharged = true; it.act.dashed = true }
+            val (caster, holder) = g.models
+            assertEquals(1, activate(g).cast("coveted-position").size, enemy)
+            assertEquals(listOf(p(13, 5), p(2, 5)), listOf(caster.pos, holder.pos), enemy)
+        }
+    }
+    @Test fun `Coveted Position puts a friend that cannot be forced to move to use too (p 29, Rulebook p 15)`() {
+        val g = game(Triple(0, "hell-knight+coveted-position", p(2, 5)), Triple(0, "wretched+cloak-of-the-morningstar", p(13, 5)), Triple(1, "yeoman", p(24, 5)), Triple(1, "yeoman", p(24, 7)))
+        assertEquals(listOf(1), activate(g).cast("coveted-position").map { it.targetId }, "the friend")
     }
 
     @Test fun `Uncaring Gluttony eats dear Equipment, not a trifle (p 33)`() {

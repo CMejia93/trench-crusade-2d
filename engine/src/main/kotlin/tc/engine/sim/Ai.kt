@@ -396,8 +396,8 @@ class HeuristicAi(val p: Personality) : Player {
                             continue
                         }
                         "coveted-position" -> {
-                            if (g.immovable(t!!)) continue
-                            val mine = m.at; val other = t.at
+                            // a redeploy, not a move (Court p.29, Rulebook p.15): a model that cannot be forced to move changes places too (SIM-34)
+                            val mine = m.at; val other = t!!.at
                             // A friend's place counts as the caster's does; an enemy only loses the objective it stands by.
                             val worth = { placeValue(g, m) + (if (t.side != m.side) -objectiveValue(g, t, t.pos) else
                                 objectiveValue(g, t, t.pos) - p.caution * exposureAt(g, t, t.pos) + (if (t.activated) 0.0 else potentialAt(g, t, t.pos, canShoot = true, moved = false) * p.aggression * 0.8)) }
