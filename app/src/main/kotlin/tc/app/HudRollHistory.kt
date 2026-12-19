@@ -105,7 +105,7 @@ private fun RollLine(e: RollEvent, view: ViewState, modifier: Modifier) {
     Row(modifier.fillMaxWidth().heightIn(min = 32.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         view.model(e.actorId ?: -1)?.let { TokenBadge(it.glyph.toString(), it.mine, 18.dp) }
         e.targetId?.takeIf { it != e.actorId }?.let { t -> view.model(t)?.let { Text("→", color = P.ash, fontSize = 10.sp); TokenBadge(it.glyph.toString(), it.mine, 18.dp) } }
-        Text(e.title, color = P.bone, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Pill(e.outcome, toneColor(e.tone))
+        Text(e.titleText, color = P.bone, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Pill(e.outcomeText, toneColor(e.tone))
     }
 }

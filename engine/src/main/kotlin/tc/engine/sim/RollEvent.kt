@@ -2,7 +2,7 @@ package tc.engine.sim
 
 enum class Tone { GOOD, WARN, BAD, NEUTRAL }
 
-/** One roll of dice as the player should see it: the dice, which ones counted, modifiers, the total and what it meant. */
+/** One roll of dice as the player should see it: the dice, which ones counted, modifiers, the total and what it meant. [label] and [verdict] are ids: show [labelText] and [verdictText]. */
 data class DiceStep(
     val label: String,
     val dice: List<Int>,
@@ -14,7 +14,10 @@ data class DiceStep(
     val total: Int,
     val verdict: String,
     val tone: Tone,
-)
+) {
+    val labelText: String get() = RollText.word(label)
+    val verdictText: String get() = RollText.word(verdict)
+}
 
 /**
  * APP-13 phase 5: where a shot at a point (or a BLAST shot that scattered) flew: the shooter, the point aimed at, where it came down ([landing]:
@@ -23,7 +26,7 @@ data class DiceStep(
  */
 data class ShotFlight(val id: Int, val shooter: Int, val aimed: Pos, val landing: Pos?, val scattered: Boolean, val caught: List<Int>, val arcing: Boolean, val rollId: Int)
 
-/** Everything a UI needs to show one dice moment: a title, one or more steps, and a closing badge. */
+/** Everything a UI needs to show one dice moment: a title, one or more steps, and a closing badge. [title] and [outcome] are ids: show [titleText] and [outcomeText]. */
 data class RollEvent(
     val id: Int,
     val turn: Int,
@@ -37,4 +40,7 @@ data class RollEvent(
     val explain: tc.engine.rules.Explanation? = null,
     /** APP-73: the Success Roll of an ACTION (a Dash, a RISKY or tested ACTION, a spell), not an attack's or an Injury Roll: the action plays once it has landed. */
     val success: Boolean = false,
-)
+) {
+    val titleText: String get() = RollText.title(title)
+    val outcomeText: String get() = RollText.word(outcome)
+}

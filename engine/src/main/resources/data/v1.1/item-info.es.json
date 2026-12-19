@@ -1,0 +1,2516 @@
+{
+ "rulesVersion": "v1.1",
+ "items": {
+  "trench-club": {
+   "lore": {
+    "text": "Las porras de trinchera son una de las armas más comunes de la Gran Guerra, pues el combate cuerpo a cuerpo es frecuente y brutal. Suelen ser de madera con punta metálica de hierro, plomo o acero, y a menudo llevan púas y tachuelas. La mayoría tiene algún tipo de cordón o correa de cuero en el extremo para enrollarlo en la muñeca.",
+    "enHash": "93ffe6fd20c8fc0f"
+   }
+  },
+  "trench-knife": {
+   "lore": {
+    "text": "Prácticamente todos los soldados llevan un cuchillo de trinchera, una daga u otro tipo de hoja para los enfrentamientos a corta distancia. Puede que le falte el poder devastador de un gran mazo o de otras armas más pesadas, pero esta arma humilde se ha cobrado incontables vidas durante la Gran Guerra.",
+    "enHash": "d4a7f8af6d4ce6eb"
+   }
+  },
+  "shovel": {
+   "lore": {
+    "text": "Las palas de campaña permiten a las tropas atrincherarse y combatir a cubierto en casi cualquier campo de batalla.",
+    "enHash": "0171c39a769af4c4"
+   }
+  },
+  "jezzail": {
+   "lore": {
+    "text": "Estas armas largas son con diferencia las más comunes entre los soldados del Sultanato del Gran Muro de Hierro. Sus cañones son de ánima lisa, lo que limita su alcance preciso, pero lo compensa con creces que puedan cargarse con distintos tipos de munición alquímica hecha por los Alquimistas jabirianos.",
+    "enHash": "1d71da0ce2ac7fd0"
+   }
+  },
+  "siege-jezzail": {
+   "lore": {
+    "text": "Versión más pesada del jezzail estándar. Es un arma grande con un proyectil de plomo o hierro de hasta cuatro libras, diseñada para abatir incluso a los enemigos más poderosos de un solo disparo. Los Azebs armados con ella usan trípodes al dispararla, pero los poderosos Jenízaros suelen usarla como su arma de servicio habitual.",
+    "enHash": "264be781bcb41002"
+   }
+  },
+  "halberd-gun-ranged": {
+   "lore": {
+    "text": "Invento de la Casa de la Sabiduría, esta arma es a la vez un símbolo de alto rango y un arma excelente en combate.",
+    "enHash": "04d243c1fce659e2"
+   }
+  },
+  "halberd-gun-melee": {
+   "lore": {
+    "text": "Invento de la Casa de la Sabiduría, esta arma es a la vez un símbolo de alto rango y un arma excelente en combate.",
+    "enHash": "04d243c1fce659e2"
+   }
+  },
+  "great-sword-axe": {
+   "lore": {
+    "text": "Claymores, Zweihanders e incluso enormes hachas de batalla se usan en las trincheras cuando las balas no logran detener a objetivos rápidos o bien acorazados. Los golpes de estas armas pueden cercenar con facilidad miembros y cabezas.",
+    "enHash": "1b630785f454be7c"
+   }
+  },
+  "flame-cannon": {
+   "lore": {
+    "text": "Un gran cañón que lanza un chorro de fuego alquímico con una fuerza tremenda. Tiende a sobrecalentarse y a prender la piel de sus artilleros, pero los poderosos Toros de bronce lo usan como una simple arma de mano. La fórmula secreta del combustible de los cañones de llamas se recuperó de las ruinas de la perdida Constantinopla, y se conoce comúnmente como fuego griego.",
+    "enHash": "7c30d86e4fa1b09d"
+   },
+   "rules": [
+    {
+     "name": "Greek Fire",
+     "text": "Cuando se usa un Cañón de llamas para hacer un ataque a distancia, no hagas una tirada de éxito para el ataque. En su lugar, mide una línea recta de 1mm de ancho y hasta 12\" de largo desde el modelo atacante hasta un punto del suelo o la base de un modelo. La línea se detiene si llega a una pieza de terreno más alta que el modelo que hace el ataque. Haz una tirada de herida por cada modelo (aliado o enemigo) que toque la línea, aparte del propio modelo atacante.",
+     "enHash": "ee91510d0928c450"
+    }
+   ]
+  },
+  "flamethrower": {
+   "lore": {
+    "text": "Un lanzallamas es un arma aterradora capaz de proyectar a distancia grandes chorros de fuego y líquidos inflamables. Es ideal para limpiar búnkeres, trincheras y otras fortificaciones, y mata de la forma más horrible. Por eso es muy apreciado por las fuerzas herejes.",
+    "enHash": "df5ef7bb8eea59db"
+   }
+  },
+  "titan-zulfiqar": {
+   "lore": {
+    "text": "Esta gran espada de doble lengua puede pesar hasta 300 libras; solo los poderosos Toros de bronce pueden siquiera levantar esta hoja monstruosa, y mucho menos blandirla en combate. Su enorme peso y su filo monomolecular atraviesan hasta la armadura más gruesa cuando la empuña la fuerza sobrehumana de las monstruosidades del Takwin.",
+    "enHash": "0c757fd25f701b87"
+   }
+  },
+  "alaybozan": {
+   "lore": {
+    "text": "Este trabuco se basa en el diseño tradicional de los guerreros tribales, modernizado por las fundiciones del Sultanato. Ha demostrado su valor como arma preferida del Cuerpo de Zapadores, que suele combatir a corta distancia. Dispara una lluvia de balas de plomo y metralla de hierro.",
+    "enHash": "6a862e39d0ff6f47"
+   }
+  },
+  "sword-axe": {
+   "lore": {
+    "text": "Por las tradiciones marciales de muchas naciones orgullosas y los avances en la tecnología de armaduras, las espadas y hachas son muy populares, sobre todo entre las unidades de élite y los oficiales. Son de enorme utilidad para rematar a rivales caídos y causar heridas que sangran en abundancia.",
+    "enHash": "545722ab3916284f"
+   }
+  },
+  "great-hammer-maul": {
+   "lore": {
+    "text": "Son armas grandes y pesadas, a menudo de madera resistente con una punta metálica de acero, plomo o hierro del Tártaro. Hace falta mucha fuerza para combatir con ellas durante cualquier tiempo. Son especialmente adecuadas para atacar objetivos acorazados.",
+    "enHash": "68700209dbdf5be4"
+   }
+  },
+  "polearm": {
+   "lore": {
+    "text": "Las picas de trinchera, bisarmas, lanzas y otras armas de asta largas son excelentes armas defensivas, pero son incómodas y pesadas.",
+    "enHash": "b0ec6dd94e354485"
+   }
+  },
+  "arquebus": {
+   "lore": {
+    "text": "Un arma primitiva de mecha, tan sencilla que hasta un Demonio del yugo es capaz de manejarla y tan robusta que puede usarse como garrote para golpear a un rival en cuerpo a cuerpo.",
+    "enHash": "7cb47ea1a0ccdd0a"
+   },
+   "rules": [
+    {
+     "name": "Batter",
+     "text": "Un modelo que tiene un Arcabuz puede usarlo como arma cuerpo a cuerpo a dos manos (2-Handed).",
+     "enHash": "bd638a5618bc9575"
+    }
+   ]
+  },
+  "blunderbuss": {
+   "lore": {
+    "text": "Un arma de fuego de otra época, cargada con clavos oxidados, perdigones de plomo, metralla de granada y trozos de proyectil.",
+    "enHash": "d45df68bd8d37a8b"
+   }
+  },
+  "pistol": {
+   "lore": {
+    "text": "Hay una variedad asombrosa de pistolas, desde revólveres hasta pistolas semiautomáticas. Las forjas herejes producen sus propias armas cortas, a menudo muy elaboradas. Se usan mucho en el combate a corta distancia.",
+    "enHash": "5a4ac34c0ada1192"
+   }
+  },
+  "shotgun": {
+   "lore": {
+    "text": "Escopeta de corredera de cañón corto cargada con seis cartuchos de postas 00 endurecidas con antimonio, la escopeta de combate es ideal para enfrentamientos a corto alcance, limpiar trincheras y abatir infantería ligeramente acorazada. Suele llevar culata de nogal u otra madera noble, y es costumbre de las tropas decorar estas armas con tallas e inscripciones.",
+    "enHash": "9c9dee818fea6a8b"
+   }
+  },
+  "heavy-flamethrower": {
+   "lore": {
+    "text": "Estos lanzallamas enormes suelen montarse en vehículos blindados, pero quienes poseen una fuerza extraordinaria pueden usarlos como armas de infantería.",
+    "enHash": "d536647a7764b253"
+   }
+  },
+  "serpent-assault-gun": {
+   "lore": {
+    "text": "Este aterrador y enorme cañón de mano contiene un portal a los pantanos y ciénagas fétidos del Quinto Círculo del Infierno. Cada bala que dispara va envuelta en un gas espantoso.",
+    "enHash": "1787d243ef16d25c"
+   }
+  },
+  "ophidian-rifle": {
+   "lore": {
+    "text": "Este fusil de caza con llave de rueda se produce en las forjas del demonio Sabnock, el gran marqués de la guerra. Hecho de metales y materiales infernales y terrenales, existe a la vez en la dimensión retorcida del Infierno y en la Tierra. Es algo que no debería existir: los disparos de esta arma pervierten las leyes de Dios, de modo que los objetivos a cubierto son más fáciles de impactar, y disparar a grandes distancias ayuda a quien usa este fusil infernal en lugar de estorbar su puntería.",
+    "enHash": "4d2692ccaee48468"
+   },
+   "rules": [
+    {
+     "name": "Unnatural Inversion",
+     "text": "Suma +1 DICE a la tirada de los ataques hechos con esta arma si se aplican al ataque los modificadores de cobertura o de alcance largo, en lugar de sumar -1 DICE. Ten en cuenta que esto significa que sumas +2 DICE a la tirada si se aplican ambos modificadores.",
+     "enHash": "331c5090ef5cd8e1"
+    }
+   ]
+  },
+  "hellblade": {
+   "lore": {
+    "text": "Forjada con mineral de hierro de las minas de Dis, en el Infierno, esta arma arde con los fuegos inextinguibles del Infierno.",
+    "enHash": "656a9c9c4d7ebce9"
+   }
+  },
+  "headtaker": {
+   "lore": {
+    "text": "Se dice que contiene una diminuta astilla de la piedra que Caín usó para asesinar a Abel. Esta arma permite a quien la empuña identificar cualquier punto del cuerpo de su enemigo que le causaría una muerte instantánea y agónica. Esto la hace una soberbia arma de emboscada, muy apreciada por los Cazadores de la senda de la mano izquierda.",
+    "enHash": "c2d83534b3be9bd5"
+   },
+   "rules": [
+    {
+     "name": "Ambush Weapon",
+     "text": "Suma +2 INJURY MODIFIER a las tiradas hechas para esta arma si el objetivo aún no se ha activado este Turn.",
+     "enHash": "634e31f7d72c465e"
+    }
+   ]
+  },
+  "malebranche-sword": {
+   "lore": {
+    "text": "Estas espadas abisales bífidas son armas terribles y también símbolos de prestigio. Se entregan a los demonios que han realizado grandes hazañas al servicio de la Corte, y antaño las llevaron serafines caídos en las batallas contra el Cielo.",
+    "enHash": "2b6a8cae71b5a762"
+   }
+  },
+  "torture-instrument": {
+   "lore": {
+    "text": "Grandes látigos hechos de espinas dorsales vivas, varas al rojo vivo, horcas para atrapar hombres y otras herramientas de tormento creadas por los sádicos herreros de Dis son de uso común en las Warbands de la Corte. Su función principal no es matar, sino causar todo el dolor agónico posible. Forjadas en fuego infernal y templadas en las aguas negras del río Estigia, sus heridas causan un sufrimiento que dura días.",
+    "enHash": "38a37eb7b6c986a3"
+   },
+   "rules": [
+    {
+     "name": "Agonising Injuries",
+     "text": "Cuando haces una tirada de herida por un ataque hecho con un Instrumento de tortura, tira 1D6 en lugar de 2D6, pero luego duplica el número de BLOOD MARKERS que cause la tirada (si los hay). Todo +INJURY DICE o -INJURY DICE que se aplicara a la tirada de herida se aplica con normalidad, salvo que eliges el único dado más alto o más bajo de la tirada en lugar de los 2 más altos o más bajos. Ten en cuenta que cuando haces una tirada de baño de sangre por un ataque hecho con un Instrumento de tortura, solo tiras 2D6 en lugar de 3D6, pero luego puedes duplicar el número de BLOOD MARKERS que cause la tirada.",
+     "enHash": "9d415c46245ec202"
+    }
+   ]
+  },
+  "bow-of-lethe-poison": {
+   "lore": {
+    "text": "Los Cazadores de la senda de la mano izquierda cultivan este arco de su propia carne. Sus puntas pueden llevar un veneno mortal hecho con la sangre de las bestias sin nombre que los Cazadores acechan en los páramos del Infierno, o puede disparar uno de los virotes de hierro de Pandemónium, que en la Tierra pesan nueve toneladas.",
+    "enHash": "45943eedc15664ab"
+   },
+   "rules": [
+    {
+     "name": "Special Ammunition",
+     "text": "Antes de hacer una tirada de herida por un ataque hecho con un Arco del Leteo, debes elegir si la tirada tendrá la palabra clave +2 INJURY DICE o la palabra clave IGNORE ARMOUR. Senda de la mano izquierda | Hechizo (costo 2) | Solo Cazador de la senda de la mano izquierda. Puedes lanzar este hechizo cuando el lanzador hace una ACTION de Mover, Cargar, Retirarse o Correr y entra en contacto con una pieza de terreno. Si lo haces, puedes interrumpir el movimiento del lanzador para quitarlo del campo de batalla y luego redesplegarlo en contacto con otra pieza de terreno y a más de 1\" de cualquier modelo enemigo, salvo que el lanzador esté haciendo una carga. Si el hechizo se lanza durante una carga, el lanzador debe redesplegarse más cerca del objetivo de lo que estaba antes de quitarlo del campo de batalla. Después puedes seguir con el movimiento del lanzador con normalidad. Este hechizo puede lanzarse más de una vez en el transcurso de una sola ACTION (debes pagar su costo cada vez que se lanza). Si se lanza como parte de una carga, el lanzador debe igualmente empezar la carga a 12\" o menos del modelo objetivo. Capa de la bestia oráculo | Hechizo (costo 3) | Solo Cazador de la senda de la mano izquierda. Puedes lanzar este hechizo una vez por Turn después de hacer una tirada de herida para el lanzador. Si lo haces, el resultado de la tirada de herida cambia a sin efecto (haz con normalidad las tiradas de herida de los demás modelos impactados por el mismo ataque). Caminante de sombras | Hechizo (costo 2) | Solo Cazador de la senda de la mano izquierda. Puedes lanzar este hechizo antes de que el lanzador haga una ACTION de Retirarse. Si lo haces, los modelos enemigos no pueden hacer un ataque cuerpo a cuerpo contra el lanzador cuando se retira",
+     "enHash": "c4df50667b38c34d"
+    }
+   ]
+  },
+  "bow-of-lethe-bolt": {
+   "lore": {
+    "text": "Los Cazadores de la senda de la mano izquierda cultivan este arco de su propia carne. Sus puntas pueden llevar un veneno mortal hecho con la sangre de las bestias sin nombre que los Cazadores acechan en los páramos del Infierno, o puede disparar uno de los virotes de hierro de Pandemónium, que en la Tierra pesan nueve toneladas.",
+    "enHash": "45943eedc15664ab"
+   },
+   "rules": [
+    {
+     "name": "Special Ammunition",
+     "text": "Antes de hacer una tirada de herida por un ataque hecho con un Arco del Leteo, debes elegir si la tirada tendrá la palabra clave +2 INJURY DICE o la palabra clave IGNORE ARMOUR. Senda de la mano izquierda | Hechizo (costo 2) | Solo Cazador de la senda de la mano izquierda. Puedes lanzar este hechizo cuando el lanzador hace una ACTION de Mover, Cargar, Retirarse o Correr y entra en contacto con una pieza de terreno. Si lo haces, puedes interrumpir el movimiento del lanzador para quitarlo del campo de batalla y luego redesplegarlo en contacto con otra pieza de terreno y a más de 1\" de cualquier modelo enemigo, salvo que el lanzador esté haciendo una carga. Si el hechizo se lanza durante una carga, el lanzador debe redesplegarse más cerca del objetivo de lo que estaba antes de quitarlo del campo de batalla. Después puedes seguir con el movimiento del lanzador con normalidad. Este hechizo puede lanzarse más de una vez en el transcurso de una sola ACTION (debes pagar su costo cada vez que se lanza). Si se lanza como parte de una carga, el lanzador debe igualmente empezar la carga a 12\" o menos del modelo objetivo. Capa de la bestia oráculo | Hechizo (costo 3) | Solo Cazador de la senda de la mano izquierda. Puedes lanzar este hechizo una vez por Turn después de hacer una tirada de herida para el lanzador. Si lo haces, el resultado de la tirada de herida cambia a sin efecto (haz con normalidad las tiradas de herida de los demás modelos impactados por el mismo ataque). Caminante de sombras | Hechizo (costo 2) | Solo Cazador de la senda de la mano izquierda. Puedes lanzar este hechizo antes de que el lanzador haga una ACTION de Retirarse. Si lo haces, los modelos enemigos no pueden hacer un ataque cuerpo a cuerpo contra el lanzador cuando se retira",
+     "enHash": "c4df50667b38c34d"
+    }
+   ]
+  },
+  "automatic-pistol": {
+   "lore": {
+    "text": "Las pistolas automáticas son símbolos de prestigio por su rareza y costo. Son armas excelentes para asaltar trincheras o combatir cuerpo a cuerpo. Tienen una alta cadencia de fuego, aunque pueden ser difíciles de controlar incluso para los mejores tiradores, pues normalmente carecen de culata.",
+    "enHash": "63ca4ec6fef34d4b"
+   }
+  },
+  "automatic-rifle": {
+   "lore": {
+    "text": "Una maravilla de la ingeniería moderna, de la que solo existen unos pocos prototipos. Tiene una alta cadencia de fuego y puede recargarse con rapidez.",
+    "enHash": "11dc02024a52407c"
+   },
+   "rules": [
+    {
+     "name": "Focused Fire",
+     "text": "Cuando esta arma se usa para hacer 2 ataques a distancia, el mismo modelo enemigo debe ser el objetivo de ambos ataques.",
+     "enHash": "5960c9e2572567d6"
+    }
+   ]
+  },
+  "automatic-shotgun": {
+   "lore": {
+    "text": "Esta escopeta está equipada con un cargador automático, un invento reciente del cuerpo de ingenieros prusiano de Königsberg. Es ideal para el combate a corta distancia gracias a su gran potencia y precisión. Sin embargo, la tecnología no se ha perfeccionado y a veces causa fallos de alimentación y atascos.",
+    "enHash": "4e05b35c47e48370"
+   }
+  },
+  "bolt-action-rifle": {
+   "lore": {
+    "text": "El caballo de batalla de la Gran Guerra. Robusto, muy fiable y razonablemente preciso, no sorprende que la mayor parte de la infantería de la Gran Guerra lleve este clásico del campo de batalla.",
+    "enHash": "6d1cf7acc83c0d0b"
+   }
+  },
+  "bolt-action-rifle-yeoman": {
+   "lore": {
+    "text": "El caballo de batalla de la Gran Guerra. Robusto, muy fiable y razonablemente preciso, no sorprende que la mayor parte de la infantería de la Gran Guerra lleve este clásico del campo de batalla.",
+    "enHash": "6d1cf7acc83c0d0b"
+   }
+  },
+  "grenade-launcher": {
+   "lore": {
+    "text": "Modificaciones de grandes fusiles de asedio diseñadas para lanzar granadas a larga distancia.",
+    "enHash": "da2168d0072b9757"
+   }
+  },
+  "heavy-shotgun": {
+   "lore": {
+    "text": "Esta enorme escopeta de calibre 8 se usa para abatir a rivales muy poderosos y grandes a corto alcance. En Nueva Antioquía se la conoce como \"Matalobos\", pues es el arma favorita de los soldados del Duque para abatir a los Lobos de guerra de asalto herejes. Las escopetas pesadas usan perdigones de una aleación de tungsteno y oricalco, lo que explica su enorme poder de detención a corto alcance.",
+    "enHash": "9c56ce07a81c6f81"
+   },
+   "rules": [
+    {
+     "name": "Tungsten-orichalcum Alloy Shot",
+     "text": "Suma +1 INJURY DICE a las tiradas de los ataques a distancia hechos con esta arma a alcance corto.",
+     "enHash": "73fa28efb00f6d3b"
+    }
+   ]
+  },
+  "machine-gun": {
+   "lore": {
+    "text": "Las ametralladoras son armas de fuego letales y totalmente automáticas, capaces de segar filas enteras de infantería desde lejos. La cadencia depende del mecanismo que se use, pero ronda los 500 disparos por minuto.",
+    "enHash": "fc1c3e5d60a4f7a7"
+   }
+  },
+  "semi-automatic-rifle": {
+   "lore": {
+    "text": "Se dice que los fusiles semiautomáticos son un invento de Marbas, el Diablo de gran sabiduría y conocimiento en las artes mecánicas. Son excelentes tanto a largo alcance como en el asalto, y combinan precisión y una alta cadencia de fuego, aunque son propensos a atascarse.",
+    "enHash": "ddbac71cffa1dc02"
+   }
+  },
+  "sniper-rifle": {
+   "lore": {
+    "text": "Un fusil de francotirador es un fusil de largo alcance y alta precisión, muy usado en las trincheras para eliminar objetivos de gran valor como oficiales, zapadores y artilleros. Caros y escasos, suelen darse a los mejores tiradores de la Warband.",
+    "enHash": "72c1201fbe0f1a15"
+   },
+   "rules": [
+    {
+     "name": "Bull's Eye",
+     "text": "Si la tirada de éxito de un ataque a distancia hecho con un Fusil de francotirador es un éxito crítico, la tirada de herida del ataque tiene la palabra clave IGNORE ARMOUR.",
+     "enHash": "18d14053f68049c0"
+    }
+   ]
+  },
+  "submachine-gun": {
+   "lore": {
+    "text": "El subfusil (o SMG) es un arma de fuego totalmente automática que sacrifica penetración y alcance por una cadencia de fuego mucho mayor. Ideal para enfrentamientos a corto alcance, es muy codiciado por las Warbands pese a su escasez y alto costo.",
+    "enHash": "573d7565e1302275"
+   },
+   "rules": [
+    {
+     "name": "Quick Bursts",
+     "text": "Un modelo armado con un Subfusil puede hacer dos ACTIONS de Disparar durante la misma activación, siempre que use el Subfusil para hacer ambos ataques. Las ACTIONS de Disparar pueden hacerse una tras otra, o pueden hacerse otras ACTIONS entre ellas.",
+     "enHash": "17fe71ca973ba6ed"
+    }
+   ]
+  },
+  "bayonet": {
+   "lore": {
+    "text": "Las bayonetas son hojas en forma de púa o daga que pueden fijarse a la punta de un arma de fuego y usarse en el combate cuerpo a cuerpo.",
+    "enHash": "d081b10cae708b49"
+   }
+  },
+  "misericordia": {
+   "lore": {
+    "text": "La daga misericordia está diseñada para acabar con el sufrimiento de los enemigos hallando las grietas de la armadura: las rendijas de los ojos, las juntas del cuello y cualquier otra unión vulnerable.",
+    "enHash": "4e3203b5c5f9f2f9"
+   },
+   "rules": [
+    {
+     "name": "Despatch",
+     "text": "Esta arma tiene la palabra clave IGNORE ARMOUR si el objetivo está derribado.",
+     "enHash": "20d516b664800d90"
+    }
+   ]
+  },
+  "frag-grenade": {
+   "lore": {
+    "text": "Las granadas de fragmentación o bombas de mano son un elemento básico de la guerra de trincheras. Pueden matar al enemigo bajo tierra o a cubierto. También pueden obligarlo a salir al descubierto, dando blancos al fuego de fusiles y ametralladoras.",
+    "enHash": "c31e73ca6ee53f27"
+   }
+  },
+  "incendiary-grenade": {
+   "lore": {
+    "text": "Las granadas incendiarias pueden prender fuego a su objetivo con azufre, fósforo o gas inflamable capturado del Lago de Fuego, en el Séptimo Círculo del Infierno.",
+    "enHash": "29253aae23a53c63"
+   },
+   "rules": [
+    {
+     "name": "Liquid Fire",
+     "text": "Si la tirada de éxito de un ataque a distancia hecho con una Granada incendiaria es un éxito crítico, la tirada de herida del ataque tiene la palabra clave IGNORE ARMOUR.",
+     "enHash": "fcadfe3abeabd435"
+    }
+   ]
+  },
+  "satchel-charge": {
+   "lore": {
+    "text": "Explosivos de campaña diseñados para destrozar fortificaciones enemigas y reventar hasta la más dura de las armaduras.",
+    "enHash": "a6378edcaf891d33"
+   },
+   "rules": [
+    {
+     "name": "Heavy Explosive",
+     "text": "Una vez durante la partida, un modelo con una Carga de mochila puede usarla para hacer un ataque a distancia.",
+     "enHash": "477b3551a2c5d206"
+    }
+   ]
+  },
+  "shovel-kit": {
+   "lore": {
+    "text": "Las palas de campaña permiten a las tropas atrincherarse y combatir a cubierto en casi cualquier campo de batalla.",
+    "enHash": "0171c39a769af4c4"
+   }
+  },
+  "tormentor-chain": {
+   "lore": {
+    "text": "Una cadena con púas usada para atar a los condenados en el Infierno y concedida a veces como arma a los guerreros herejes que han demostrado más destreza en arrastrar prisioneros vivos hasta las Puertas del Infierno. Dotada de voluntad propia, la cadena puede recorrer grandes distancias para atrapar a alguna pobre alma desafortunada en su abrazo de púas.",
+    "enHash": "2ffe2ed1d381c054"
+   },
+   "rules": [
+    {
+     "name": "Dragged Forwards",
+     "text": "Si un ataque hecho con una Cadena del atormentador es un éxito o un éxito crítico, no hagas una tirada de herida para el objetivo. En su lugar, coloca 1 BLOOD MARKER junto al objetivo, y luego coloca un segundo BLOOD MARKER sobre el objetivo porque la Cadena del atormentador tiene la palabra clave SHRAPNEL. Después de colocar los BLOOD MARKERS, puedes mover el modelo objetivo hasta 12\" en línea recta, pero debes moverlo de forma que termine el movimiento lo más cerca posible del modelo atacante. Este movimiento puede usarse para que el modelo se mueva a 1\" o menos de un enemigo, haga un movimiento de retirada, trepe, salte o salte hacia abajo. El modelo no puede hacer una carga en caída.",
+     "enHash": "512edcdb9bdef1ed"
+    },
+    {
+     "name": "Deadly Embrace",
+     "text": "Los modelos enemigos no pueden retirarse si están a 1\" o menos de un modelo con una Cadena del atormentador.",
+     "enHash": "d758e01701c65ae3"
+    }
+   ]
+  },
+  "musket": {
+   "lore": {
+    "text": "Un arma primitiva de una época pasada, el mosquete es un fusil largo de ánima lisa que dispara bolas de plomo. Sigue siendo de uso común por su construcción sencilla y bajo precio.",
+    "enHash": "5d0f4c39a702fce5"
+   }
+  },
+  "gas-grenade": {
+   "lore": {
+    "text": "Las granadas de gas son armas insidiosas que atacan los pulmones y otros órganos internos con vapores nocivos. Los alquimistas diabólicos del Quinto Círculo son especialmente hábiles creando estas armas malignas y odiadas.",
+    "enHash": "f2771b2b4ef9ce60"
+   }
+  },
+  "murad-bombard": {
+   "lore": {
+    "text": "Llamada así por el gran Sultán que encargó la primera de estas armas para defender el Muro de Hierro, esta poderosa bombarda se usa para desbaratar las formaciones enemigas que avanzan. El eco de su explosión recita los 99 nombres de Alá, y arroja al suelo como paja hasta a los más grandes guerreros.",
+    "enHash": "f85a5665f3a5a664"
+   },
+   "rules": [
+    {
+     "name": "Echoing Blast",
+     "text": "Si la tirada de éxito de un ataque a distancia con una Bombarda M.U.R.A.D. que apunta a un modelo enemigo es un éxito o un éxito crítico, o si el ataque es un fracaso y el punto objetivo se dispersa sobre la base de un modelo, aplica el efecto de la palabra clave DEADLY a la tirada de herida de ese modelo. Todos los demás modelos alcanzados en el radio de la explosión de la Bombarda M.U.R.A.D., o que estén en el radio de la explosión de la Bombarda M.U.R.A.D. si no impactó al modelo objetivo ni se dispersó sobre la base de un modelo, quedan derribados (no hagas una tirada de herida para ellos).",
+     "enHash": "1c04b52f0d04ad48"
+    }
+   ]
+  },
+  "marid-shovel": {
+   "lore": {
+    "text": "Esta enorme pala está hecha de bronce alquímico, lo que la vuelve casi indestructible. Los Toros de bronce la usan en obras públicas (como excavar canales, cimientos de edificios y minas) en tiempos de paz, mientras que en la guerra sirve para excavar trincheras, zanjas y búnkeres.",
+    "enHash": "3bd0c4d7aa9ddced"
+   },
+   "rules": [
+    {
+     "name": "Industrial Tool",
+     "text": "Un Toro de bronce equipado con una Pala márid que empieza la partida en terreno abierto tiene la palabra clave COVER hasta que se aleje de su posición inicial. Además, un Toro de bronce equipado con una Pala márid Digital Rulebook).",
+     "enHash": "673b5dead81f032e"
+    }
+   ]
+  },
+  "assassins-dagger": {
+   "lore": {
+    "text": "Las hojas de los Asesinos están impregnadas de un veneno mortal. En cámaras muy por debajo de la superficie, generaciones de jóvenes asesinos se crían en la oscuridad, alimentados con escorpiones, ranas, setas mortales y cosas aún más extrañas y nocivas. Generación tras generación, su tolerancia crece. La sangre corrompida de estos recipientes voluntarios se extrae y se funde en hierro tóxico. El hierro se forja en hojas, con hechizos mortales tejidos en cada pliegue del metal envenenado. Así la sangre de la primera generación de Asesinos sigue viva, más potente con cada generación.",
+    "enHash": "711daa78dc1e90b7"
+   },
+   "rules": [
+    {
+     "name": "Slashing Attack",
+     "text": "Si una Daga de asesino hace que se coloque al menos un BLOOD MARKER junto al modelo objetivo, el Asesino puede usar una ACTION de Correr para retirarse en la misma activación. Además, si el Asesino se retira (corriendo o con la ACTION normal de Retirarse) durante la misma activación, los modelos enemigos a 1\" o menos no pueden hacer un ataque cuerpo a cuerpo contra él antes de que se mueva, como normalmente podrían hacer.",
+     "enHash": "139f01bdd89c3f4d"
+    }
+   ]
+  },
+  "tenderiser-maul": {
+   "lore": {
+    "text": "El Devorador de Pecados empuña un mazo enorme, un arma aterradora y una herramienta para triturar a los rivales caídos hasta convertirlos en una pulpa repugnante, que consume a grandes tragos glotones.",
+    "enHash": "8514135bf0f9753c"
+   },
+   "rules": [
+    {
+     "name": "Swinging Blow",
+     "text": "Cuando un modelo armado con un Mazo ablandador hace una ACTION de Luchar, puedes hacer 1 ataque cuerpo a cuerpo contra cada modelo enemigo a 1\" o menos del modelo atacante. Resuelve cada ataque cuerpo a cuerpo de uno en uno en el orden que elijas.",
+     "enHash": "ee37cfae0e31067a"
+    }
+   ]
+  },
+  "tenderiser-maul-crushing": {
+   "lore": {
+    "text": "El Devorador de Pecados empuña un mazo enorme, un arma aterradora y una herramienta para triturar a los rivales caídos hasta convertirlos en una pulpa repugnante, que consume a grandes tragos glotones.",
+    "enHash": "8514135bf0f9753c"
+   },
+   "rules": [
+    {
+     "name": "Swinging Blow",
+     "text": "Cuando un modelo armado con un Mazo ablandador hace una ACTION de Luchar, puedes hacer 1 ataque cuerpo a cuerpo contra cada modelo enemigo a 1\" o menos del modelo atacante. Resuelve cada ataque cuerpo a cuerpo de uno en uno en el orden que elijas.",
+     "enHash": "ee37cfae0e31067a"
+    }
+   ]
+  },
+  "bow-of-alamut": {
+   "lore": {
+    "text": "Este aterrador arco de doble cuerda lanza sus púas mortales a través del tiempo y del espacio. Sus flechas pueden alcanzar distancias imposibles y atravesar armaduras parpadeando en el tiempo, dejando tras de sí una estela temporal por la que el Asesino puede viajar en un abrir y cerrar de ojos. Estos arcos son algunos de los mayores tesoros de Alamut, y se dice que solo existen seis en la armería secreta del Viejo de la Montaña. Los árboles que dan la madera de estos arcos se plantan en los cráneos de antiguos Asesinos en el Jardín de Alamut, y transmiten sus poderes místicos a la madera.",
+    "enHash": "5fffa4312fe7de3a"
+   },
+   "rules": [
+    {
+     "name": "Temporal Slipstream",
+     "text": "Si un ataque a distancia hecho con esta arma hace que se coloquen BLOOD MARKERS sobre el modelo objetivo, puedes redesplegar de inmediato el modelo atacante a 1\" o menos del modelo objetivo, sin importar la distancia ni los obstáculos intermedios. Ten en cuenta que si el ataque deja al objetivo fuera de combate, no se colocan BLOOD MARKERS y esta habilidad no puede usarse.",
+     "enHash": "fd8ac9a3df9ce63a"
+    }
+   ]
+  },
+  "golden-khanjar": {
+   "lore": {
+    "text": "Solo Asesinos, límite: 2. Puestas en la mano de un asesino especialmente favorecido por el mismísimo Viejo de la Montaña, estas dagas de curva perversa brillan como si fueran de oro, pero en realidad son veneno cristalizado, y permiten a quien las empuña atacar dos veces en el mismo instante. Solo el propio Maestro de Alamut conoce el secreto para fabricar estas hojas.",
+    "enHash": "cf55b8685cbf78b4"
+   }
+  },
+  "grand-cannon": {
+   "lore": {
+    "text": "Montados en el Gran Muro de Hierro, son la artillería principal que produce el Sultanato, y en enormes cantidades. Normalmente fijos en su sitio, se ha diseñado una variante apta para las enormes manos de los Toros de bronce, para que la artillería de campaña viviente del Padishah pueda enfrentarse a enemigos y vehículos muy acorazados.",
+    "enHash": "72bf48d17fa8fd1d"
+   }
+  },
+  "rocket-propelled-grenade": {
+   "lore": {
+    "text": "Estas armas que se disparan desde el hombro lanzan un cohete con una ojiva explosiva. Son un invento reciente, y por tanto caras y difíciles de fabricar.",
+    "enHash": "2508404cffab5cee"
+   },
+   "rules": [
+    {
+     "name": "Disposable Rocket",
+     "text": "Una Granada propulsada por cohete puede usarse una vez durante una campaña como arma a distancia. Si un modelo impactado por una Granada propulsada por cohete no queda fuera de combate por la tirada de herida, sale despedido D6\" en línea recta alejándose directamente del modelo atacante. Se detiene si es lanzado contra otro modelo, terreno infranqueable o terreno que no puede cruzar sin tener que trepar.",
+     "enHash": "7f77e27b75e4506c"
+    }
+   ]
+  },
+  "kilij": {
+   "lore": {
+    "text": "Forjadas para guerreros jurados a los ideales marciales de la furusiyya, estas espadas curvas se afilan hasta un filo insuperable. Tratadas por los Alquimistas de la Casa de la Sabiduría, están imbuidas del poder de cortar incluso la armadura infernal del Tártaro.",
+    "enHash": "cb9c1289243f7146"
+   }
+  },
+  "masterwork-jezzail": {
+   "lore": {
+    "text": "Uno de los armeros del propio Sultán necesita un año de esfuerzo para crear estas magníficas armas largas. Sus balas están mejoradas para buscar nuevos infieles si atraviesan a su primer objetivo.",
+    "enHash": "a940fecdb8eb45e6"
+   },
+   "rules": [
+    {
+     "name": "Enhanced Bullets",
+     "text": "Si el objetivo de un ataque hecho con un Jezzail magistral está a 1\" o menos de un modelo aliado, no tienes que tirar un D6 para ver si el ataque impacta al modelo aliado. Además, si la tirada de éxito de un ataque hecho con un Jezzail magistral es más de 7, después de hacer la tirada de herida del objetivo, resta 7 a la tirada de éxito. Luego haz una tirada de herida para el modelo enemigo más cercano que esté a esa distancia en pulgadas o menos del modelo objetivo y tenga línea de visión hacia él (no se hace tirada de éxito). Por ejemplo, si sacas un 9 en la tirada de éxito, podrías hacer una tirada de herida para un segundo modelo enemigo que estuviera a (9-7=) 2\" o menos del modelo objetivo y en su línea de visión. Ten en cuenta que si el ataque original fue un éxito crítico, solo sumas el INJURY DICE adicional a la primera tirada de herida; el dado adicional no se aplica a los siguientes modelos impactados.",
+     "enHash": "ac4932fc5b865b4c"
+    }
+   ]
+  },
+  "mobile-grand-cannon": {
+   "lore": {
+    "text": "Montados en el Gran Muro de Hierro, son la artillería principal que el Sultanato produce en enormes cantidades. Normalmente fijos en su sitio, se ha diseñado una variante apta para las enormes manos de los Toros de bronce, para que la artillería de campaña viviente del Padishah pueda enfrentarse a enemigos y vehículos muy acorazados.",
+    "enHash": "43d7d94b4fabe1f0"
+   },
+   "rules": [
+    {
+     "name": "Brazen Bull Grand Cannon",
+     "text": "Un Gran Cañón encontrado como objeto de gloria debe llevarlo un Toro de bronce y usa el perfil de arriba a todos los efectos de las reglas.",
+     "enHash": "33f8b248bf1d489e"
+    },
+    {
+     "name": "Unstoppable Object",
+     "text": "Si un modelo impactado por un Gran Cañón móvil del Sultanato no queda fuera de combate por la tirada de herida, es empujado D6\" en línea recta alejándose directamente del modelo atacante. El modelo se detiene si es empujado contra otro modelo, terreno infranqueable o una pieza de terreno que no puede cruzar sin tener que trepar.",
+     "enHash": "9160b17ed65e9191"
+    }
+   ]
+  },
+  "standard-armour": {
+   "lore": {
+    "text": "Con los avances de la metalurgia y la tecnología, tanto los ejércitos fieles como los herejes están bien equipados con armaduras de aleación que pueden soportar el impacto de una bala o desviar la hoja más afilada. La armadura estándar suele producirse en masa, pero es muy eficaz incluso contra armas de gran calibre.",
+    "enHash": "2aad2e57ab744100"
+   }
+  },
+  "reinforced-armour": {
+   "lore": {
+    "text": "La armadura reforzada es una armadura artesanal hecha a medida para las tropas más importantes y de élite. Cada una está ricamente decorada y a menudo lleva el emblema personal del guerrero que la viste.",
+    "enHash": "41f2e172bc780cbb"
+   }
+  },
+  "trench-shield": {
+   "lore": {
+    "text": "Los escudos usados en la guerra de trincheras están hechos de acero reforzado con oricalco para poder resistir incluso balas de gran calibre, o de metal extraído de la roca infernal y forjado en las armerías de Pandemónium, la capital del Infierno.",
+    "enHash": "beca6c803725f584"
+   }
+  },
+  "alchemical-ammunition": {
+   "lore": {
+    "text": "Los Alquimistas jabirianos fabrican estas balas de jezzail con astillas del Muro de Hierro. Cada una lleva grabado el Sello de Salomón, que la guía con ayuda divina hacia su objetivo.",
+    "enHash": "fc35c8999cecafcf"
+   },
+   "rules": [
+    {
+     "name": "Guiding Path",
+     "text": "La Munición alquímica solo puede usarse con un Alaybozan, una Alabarda-fusil, un Jezzail o un Jezzail de asedio (aunque el Alaybozan tenga la palabra clave SHRAPNEL). En una campaña, no puedes reasignar la Munición alquímica a otro modelo.",
+     "enHash": "956eb70ece2f43cb"
+    }
+   ]
+  },
+  "cloak-of-alamut": {
+   "lore": {
+    "text": "Creada por las artes secretas de la secta de los Asesinos hace eones, esta capa curva la luz de modo que quien la lleva es casi indistinguible contra cualquier superficie cuando está quieto. Es esta obra maestra de Alamut la que ha dado lugar a los relatos de una fabulosa Capa de invisibilidad en las leyendas del Sultanato.",
+    "enHash": "4660d52399d426f0"
+   },
+   "rules": [
+    {
+     "name": "Blend In",
+     "text": "El modificador de ataque a distancia por un objetivo a cubierto es -2 DICE en lugar de -1 DICE si el objetivo tiene una Capa de Alamut.",
+     "enHash": "7605356c1e5bddc2"
+    }
+   ]
+  },
+  "musical-instrument": {
+   "lore": {
+    "text": "Cuernos, tambores, trompetas, silbatos, gaitas y muchos otros instrumentos se usan mucho en las batallas de la Gran Guerra. Pueden reforzar el ánimo de quienes se enfrentan a los horrores del Infierno, ¡o recitar himnos terribles en alabanza de los señores del Infierno!",
+    "enHash": "e2a13fdfe7b57a52"
+   },
+   "rules": [
+    {
+     "name": "Fanfare",
+     "text": "Suma +1 DICE a las tiradas de éxito arriesgadas de los modelos aliados que hacen una ACTION de Correr y están a 4\" o menos de uno o más modelos con un Instrumento musical.",
+     "enHash": "dde4b51a1047e828"
+    }
+   ]
+  },
+  "infernal-iron-armour": {
+   "lore": {
+    "text": "Esta armadura se forja a la vez en el Infierno y en la Tierra, de modo que ningún arma, sea infernal o hecha por el hombre, puede vencer su protección.",
+    "enHash": "4f6adbc957e84fdd"
+   }
+  },
+  "combat-helmet": {
+   "lore": {
+    "text": "El sencillo casco de combate ha demostrado su valor en el campo de batalla una y otra vez.",
+    "enHash": "f44a42186824883b"
+   }
+  },
+  "gas-mask": {
+   "lore": {
+    "text": "El gas mostaza, el fosgeno y el cloro, junto con los vapores nocivos de las bolgias del Infierno, plagan el campo de batalla. La máscara antigás permite a los soldados resistir esos ataques.",
+    "enHash": "3f39c31040c5f001"
+   }
+  },
+  "crown-of-hellfire": {
+   "lore": {
+    "text": "Esta corona ardiente la sostienen en alto las manos abrasadas de dolor de un alma condenada invisible, cuyos llantos aún pueden oírse. Es una recompensa que un miembro de élite de la Corte puede ganar por algún acto extraordinario al servicio de la Cabeza de la Serpiente a la que está jurado. De los soldados esclavos de la Corte, solo las Langostas del abismo pueden llevar este símbolo de prestigio, por el papel fundamental que desempeñaron al inicio de la Gran Guerra.",
+    "enHash": "858e2c78e00a1b67"
+   },
+   "rules": [
+    {
+     "name": "Searing Flames",
+     "text": "Cuando un modelo con una Corona de fuego infernal termina una activación, coloca 1 BLOOD MARKER junto a cada modelo enemigo a 1\" o menos del modelo con una Corona de fuego infernal, excepto los modelos enemigos que tengan la palabra clave NEGATE FIRE.",
+     "enHash": "761c8f560f507419"
+    }
+   ]
+  },
+  "restraining-muzzle": {
+   "lore": {
+    "text": "Los Demonios del yugo son bestias indómitas, casi imposibles de controlar cuando huelen sangre mortal. Los nobles de la Corte usan estos crueles bozales con púas para someterlos. Cada uno está sintonizado con la voluntad de su amo, que puede apretarlo con una palabra de mando hasta que el dolor es tan insoportable que hasta el Demonio del yugo más bestial obedece.",
+    "enHash": "3c2f5fb606dde5ee"
+   },
+   "rules": [
+    {
+     "name": "Brought to Heel",
+     "text": "Suma +1 DICE a las tiradas de un ataque a distancia hecho por un Demonio del yugo que tiene un Bozal de sujeción. Además, la habilidad Hateful no se aplica a un Demonio del yugo que tiene un Bozal de sujeción.",
+     "enHash": "b5cce52a12b9756f"
+    }
+   ]
+  },
+  "troop-flag": {
+   "lore": {
+    "text": "La mayoría de las Warbands y unidades llevan estandartes, banderas, pendones u otros símbolos para reunir a las tropas.",
+    "enHash": "42bf46112dcca67a"
+   }
+  },
+  "unholy-relic": {
+   "lore": {
+    "text": "Un artefacto dotado de poder impío. Entre los ejemplos hay cabezas de nefilim, astillas profanadas de la Vera Cruz o partes momificadas del cuerpo de santos y obispos caídos.",
+    "enHash": "51ce151e206b5282"
+   }
+  },
+  "unholy-trinket": {
+   "lore": {
+    "text": "Muchos Soldados herejes llevan un talismán o amuleto vendido por adivinos y diablillos en los dominios herejes. Una baratija así puede ser un cráneo, un feto conservado o un cuerno de cabra, y a menudo está cubierta de runas goéticas.",
+    "enHash": "737bff551a3ba7c4"
+   },
+   "rules": [
+    {
+     "name": "Talisman",
+     "text": "Una vez durante la partida, cuando una tirada de éxito arriesgada de un modelo con una Baratija impía es un fracaso, puedes decir que el modelo la usará. Si lo haces, la activación del modelo no termina.",
+     "enHash": "97bded95e35f22c5"
+    }
+   ]
+  },
+  "engineer-body-armour": {
+   "lore": {
+    "text": "Los Ingenieros de combate de Nueva Antioquía visten una armadura reforzada de diseño especial.",
+    "enHash": "30aa6e1e6e140eac"
+   },
+   "rules": [
+    {
+     "name": "Ballistic Box Armour",
+     "text": "Suma -1 INJURY DICE a las tiradas de herida de un modelo con Coraza de ingeniero impactado por un ataque con la palabra clave SHRAPNEL, aunque el arma atacante tenga la palabra clave IGNORE ARMOUR.",
+     "enHash": "4f287635bf4f27e9"
+    }
+   ]
+  },
+  "machine-armour": {
+   "lore": {
+    "text": "Con la combinación de las aleaciones más raras de metal divino y la última tecnología de Nueva Antioquía, la armadura mecánica convierte a quien la lleva en un auténtico tanque.",
+    "enHash": "961e4e270acfe428"
+   },
+   "rules": [
+    {
+     "name": "Bulky",
+     "text": "Cambia el tamaño de la base de un modelo con Armadura mecánica a 40mm, salvo que ya sea de 40mm o mayor. Además, un modelo con Armadura mecánica no puede equiparse con un Escudo de trinchera y tiene un bono de carga de D3\" en lugar de D6\".",
+     "enHash": "9bb7fc29b9a2996a"
+    },
+    {
+     "name": "Standfast",
+     "text": "Cuando un modelo con Armadura mecánica sufre un resultado de derribado en la tabla de heridas, se trata como un resultado de impacto menor en su lugar.",
+     "enHash": "9e902757f8373963"
+    }
+   ]
+  },
+  "heavy-ballistic-shield": {
+   "lore": {
+    "text": "Estos enormes escudos están hechos de malla de fibra de aramida y una aleación de acero y oricalco. Son tan pesados que solo puede llevarlos la Infantería pesada mecanizada, e incluso así son demasiado incómodos para usarlos en un combate cuerpo a cuerpo rápido. Se usan sobre todo como protección durante su lento avance hacia el enemigo.",
+    "enHash": "56ac01c1bd6930f4"
+   }
+  },
+  "field-shrine": {
+   "lore": {
+    "text": "A menudo se llevan al campo de batalla relicarios sagrados, artefactos benditos y cruces para animar a las tropas, mientras que los herejes traen ídolos del Becerro de Oro, cautivos torturados u otros tótems malvados.",
+    "enHash": "16002a1c5ac83928"
+   }
+  },
+  "binoculars": {
+   "lore": {
+    "text": "Es bastante común que los oficiales lleven prismáticos de campaña de fina factura para examinar el terreno, descubrir tropas enemigas ocultas y observar cualquier señal de movimiento.",
+    "enHash": "858f2625db603567"
+   },
+   "rules": [
+    {
+     "name": "Survey the Land",
+     "text": "Los modelos enemigos no pueden usar la palabra clave INFILTRATOR para desplegarse a 16\" o menos de un modelo con esta palabra clave, salvo que estén en la zona de despliegue de su propio bando.",
+     "enHash": "4890ad944004f6f7"
+    }
+   ]
+  },
+  "martyrdom-pills": {
+   "lore": {
+    "text": "Las píldoras de martirio son una mezcla potente de drogas que alteran la mente y sustancias químicas que insensibilizan a un soldado ante todo dolor y herida. Sin embargo, se cobran un precio tremendo en el cuerpo.",
+    "enHash": "14fec434ca4b1e5b"
+   },
+   "rules": [
+    {
+     "name": "Inured to Pain",
+     "text": "Cuando despliegas un modelo que tiene Píldoras de martirio puedes decir que las consumirá. Si lo haces, hasta el final de la partida el modelo tiene la palabra clave NEGATE FEAR. Además, suma -1 INJURY DICE a las tiradas de los ataques que impacten al modelo.",
+     "enHash": "c247041d20d720c0"
+    }
+   ]
+  },
+  "medi-kit": {
+   "lore": {
+    "text": "Los primeros auxilios en el campo de batalla han traído a muchos soldados de vuelta del borde de la muerte. Los ungüentos benditos pueden cerrar por completo heridas mortales, mientras que la sangre negra de demonios que usan los retorcidos médicos herejes permite a tropas destrozadas volver a la lucha.",
+    "enHash": "929e11b284c32219"
+   },
+   "rules": [
+    {
+     "name": "Treat ACTION",
+     "text": "Un modelo con esta palabra clave puede hacer una ACTION de Treat. Si lo hace, haz una tirada de éxito arriesgada para el modelo. Si la tirada es un fracaso, la activación del modelo termina de inmediato. Si es un éxito o un éxito crítico, puedes hacer una de las siguientes cosas: * Quita 1 BLOOD MARKER al modelo o a un modelo aliado a 1\" o menos de él. * Levanta a un modelo aliado derribado a 1\" o menos del modelo.",
+     "enHash": "271a47fecb566098"
+    }
+   ]
+  },
+  "mountaineer-kit": {
+   "lore": {
+    "text": "Este equipo incluye cuerdas, mosquetones, eslingas, arnés de montañismo y clavos para ayudar a un soldado a superar casi cualquier obstáculo vertical.",
+    "enHash": "b03c54f3d8ce6ea5"
+   },
+   "rules": [
+    {
+     "name": "Ropes and Pitons",
+     "text": "Suma +1 DICE a las tiradas de éxito arriesgadas de los modelos aliados con esta regla especial que intentan trepar una superficie vertical.",
+     "enHash": "a0afcf542f27f198"
+    }
+   ]
+  },
+  "alchemist-armour": {
+   "lore": {
+    "text": "Una armadura que protege contra casi todo daño. Herramienta esencial del oficio de los Alquimistas, adornada con los Sellos de Salomón, concede dominio sobre los elementos de la Creación y protege a quien la lleva de los artificios del Infierno.",
+    "enHash": "b33cae287ee61d0c"
+   },
+   "rules": [
+    {
+     "name": "Protection From Harm",
+     "text": "Suma -1 INJURY DICE a las tiradas de herida de los ataques hechos con armas con las palabras clave FIRE o GAS que apunten a un modelo con Armadura de alquimista, aunque el arma atacante tenga la palabra clave IGNORE ARMOUR.",
+     "enHash": "e1fa7a7dcbeb1c16"
+    }
+   ]
+  },
+  "wind-amulet": {
+   "lore": {
+    "text": "Un amuleto creado por los Alquimistas jabirianos que captura en su interior la esencia del Elemento del Viento.",
+    "enHash": "994e6669244e7aa7"
+   },
+   "rules": [
+    {
+     "name": "Gusts of Wind",
+     "text": "Una vez por partida, cuando activas un modelo que tiene un Amuleto del viento puedes declarar que usará el amuleto antes de hacer ninguna ACTIONS. Usar el Amuleto del viento suma 3\" a la característica de Movimiento del modelo durante el resto de la activación.",
+     "enHash": "bd3829bea77db3c5"
+    }
+   ]
+  },
+  "takwin-anqa-bird": {
+   "lore": {
+    "text": "Esta creación del Takwin es popular entre la nobleza del Sultanato. Se usa para cazar, y también se valora por su capacidad de recitar la sura con un sonido resonante que resulta doloroso de oír para los enemigos de Alá, y por sus ojos hipnóticos que confunden y desorientan a los enemigos.",
+    "enHash": "a258ee857d948009"
+   },
+   "rules": [
+    {
+     "name": "Cause Confusion",
+     "text": "Las tiradas de éxito de los ataques cuerpo a cuerpo que apuntan a un modelo con un Ave Anqa del Takwin pasan a ser tiradas de éxito arriesgadas (no hay efecto adicional si ya lo son). Además, antes de que un modelo enemigo a 1\" o menos de un modelo con un Ave Anqa del Takwin haga una retirada, el jugador rival debe hacer una tirada de éxito arriesgada para el modelo. Si la tirada es un fracaso, el modelo enemigo no puede retirarse y su activación termina. Si es un éxito o un éxito crítico, el modelo enemigo puede retirarse con normalidad.",
+     "enHash": "45a38c1583d14c91"
+    }
+   ]
+  },
+  "holy-relic": {
+   "lore": {
+    "text": "Ante la amenaza a toda la Creación, las iglesias, catedrales y basílicas han vaciado sus relicarios y distribuido sus reliquias entre las tropas del frente para ayudarlas en su batalla contra los condenados.",
+    "enHash": "cc509fd0b9349296"
+   }
+  },
+  "incendiary-ammunition": {
+   "lore": {
+    "text": "Desarrolladas por Aym, el gran duque del Infierno, estas balas prenden fuego a cualquier objetivo que impacten.",
+    "enHash": "afb24fe0db0b5a50"
+   }
+  },
+  "hashashin-leaf": {
+   "lore": {
+    "text": "Estas hojas del Jardín secreto de Alamut triplican la fuerza de quien las come. Cuando el efecto se agota, el sujeto sufre agónicos desgarros musculares y ligamentos rotos, pero muchos de la Orden de los Asesinos creen que es un pequeño precio por poder usar armas más mortíferas.",
+    "enHash": "a9c2cdc8bdbfe2c5"
+   },
+   "rules": [
+    {
+     "name": "Enhanced Strength",
+     "text": "Cuando despliegas un modelo con una Hoja hashashin por primera vez en una partida, puedes decir que el modelo consumirá la Hoja hashashin. Si lo haces, el modelo tiene la palabra clave STRONG durante el resto de la partida.",
+     "enHash": "5c8462f0f3ee3b65"
+    }
+   ]
+  },
+  "elixir-of-al-khidr": {
+   "lore": {
+    "text": "Esta es una creación extraordinaria de la Casa de la Sabiduría. Se dice que en los jardines del Sultanato se encuentra la oculta Fuente de la Vida, cuyas aguas se usan como ingrediente de esta poderosa fórmula alquímica.",
+    "enHash": "a7f78e5c4024bd54"
+   },
+   "rules": [
+    {
+     "name": "Fountain of Life",
+     "text": "Al desplegar un modelo con un Elixir de Al-Khidr por primera vez en una partida, puedes decir que el modelo consumirá el Elixir de Al-Khidr. Si lo haces, el modelo tiene la palabra clave TOUGH durante el resto de la partida. Los modelos con la palabra clave ARTIFICIAL no pueden usar un Elixir de Al-Khidr.",
+     "enHash": "6cfcbc3a40f2147a"
+    }
+   ]
+  },
+  "fire-shield": {
+   "lore": {
+    "text": "Invento de la Escuela de Ingeniería al-Jazari de la Casa de la Sabiduría, este escudo se trata con una fórmula alquímica que lo hace muy resistente a las armas incendiarias. Ha demostrado su valor en muchas batallas desesperadas contra los herejes que blanden el fuego.",
+    "enHash": "80799c12be8488c2"
+   },
+   "rules": [
+    {
+     "name": "Flame Repellent",
+     "text": "Suma -1 INJURY DICE a las tiradas de herida de los ataques con la palabra clave FIRE que apunten a un modelo con un Escudo de fuego, aunque el arma atacante tenga la palabra clave IGNORE ARMOUR.",
+     "enHash": "58cfcb46f9aea512"
+    }
+   ]
+  },
+  "anqa-guard": {
+   "lore": {
+    "text": "Con la forma de la maravillosa ave anqa, y creados por la Escuela Imperial de Ingeniería Militar junto con la Casa de la Sabiduría, estos muros defensivos móviles son ligeros y extraordinariamente resistentes al daño. Su resistencia viene de una capa cerámica ricamente decorada en su superficie exterior y de un compuesto secreto de cerámica y acero alquímico en su núcleo. Cada unidad puede llevarse a la batalla en la espalda de un Zapador. Al pulsar un solo botón, la guardia despliega sus alas y revela un rostro hermoso y a la vez terrible.",
+    "enHash": "7944c55defc3c780"
+   }
+  },
+  "banner-of-desert-wind": {
+   "lore": {
+    "text": "Los compuestos alquímicos tejidos en este estandarte atraen vientos del desierto que hacen imposible que máquinas voladoras o criaturas aladas superen el Muro de Hierro.",
+    "enHash": "82542ca30e6a5488"
+   },
+   "rules": [
+    {
+     "name": "Sandstorm",
+     "text": "A los modelos que empiezan una activación a 24\" o menos de un modelo enemigo que tiene el Estandarte del viento del desierto se les resta 1 a su característica de Movimiento hasta el final de la activación. Esta regla no se aplica si el modelo con el Estandarte del viento del desierto está derribado.",
+     "enHash": "163be141278e1364"
+    }
+   ]
+  },
+  "explosive-charges": {
+   "lore": {
+    "text": "Solo Zapadores, límite: 1. El Cuerpo de Zapadores del Sultanato se especializa en usar cargas explosivas para superar posiciones enemigas defendidas como muros, búnkeres, casamatas y nidos de ametralladoras. Son expertos en calcular las mechas de sus bombas, y más de una batalla ha cambiado gracias a una explosión en el momento justo.",
+    "enHash": "76f1536c84cf5b6c"
+   },
+   "rules": [
+    {
+     "name": "Hidden Explosives",
+     "text": "Al inicio de la partida, después del despliegue, puedes decir que un modelo que tiene Cargas explosivas va a colocarlas en el campo de batalla. Si lo haces, anota en secreto su ubicación en un papel. Las Cargas explosivas deben colocarse en una pieza de terreno que mida hasta 8\" por 8\", que no esté total ni parcialmente dentro de la zona de despliegue enemiga ni a 1\" o menos de un modelo, y que no sea un objetivo del escenario que valga puntos de victoria.",
+     "enHash": "958a6a7a9f44818f"
+    },
+    {
+     "name": "Detonating the Explosives",
+     "text": "Cuando activas un modelo aliado, antes de hacer ninguna ACTIONS puedes decir que el modelo va a detonar los explosivos ocultos que colocaste al inicio de la partida. Si lo haces, muestra a tu rival el papel que dice dónde están ocultos los explosivos, y luego haz una tirada de herida con la palabra clave SHRAPNEL por cada modelo (aliado o enemigo) que esté sobre la pieza de terreno o en contacto con ella. La pieza de terreno se retira entonces de la partida. Los modelos que estaban encima de la pieza de terreno caen directamente al campo de batalla, y puede que haya que hacer una tirada de herida adicional para ellos si caen 3\" o más.",
+     "enHash": "6836d45cf932fec9"
+    }
+   ]
+  },
+  "iron-wall-kalkan": {
+   "lore": {
+    "text": "Es raro que hasta los mayores bombardeos de artillería logren abollar el Invencible Muro de Hierro, pero a veces, cuando los más poderosos Hechiceros enemigos encantan la munición de la artillería hereje, se desprende una astilla del Muro. Los Alquimistas recogen con cuidado esos fragmentos y astillas del metal divino y los incorporan a poderosos escudos de uso exclusivo de los Toros de bronce.",
+    "enHash": "c1795f4707ec7f3f"
+   },
+   "rules": [
+    {
+     "name": "Othismos",
+     "text": "Cuando un Toro de bronce que tiene un Kalkan del Muro de Hierro hace una ACTION de Mover (no correr ni cargar) y está en contacto con 1 modelo enemigo montado en una base de 40mm o menos, el Toro de bronce puede usar el Kalkan del Muro de Hierro para empujar al modelo enemigo cuando se mueve. El Toro de bronce debe moverse en línea recta, directamente hacia el modelo enemigo. El modelo enemigo es empujado delante del Toro de bronce mientras este avanza. El movimiento también puede usarse para empujar a un modelo fuera de una pieza de terreno, de modo que caiga (▶ ver Comprehensive Rules en el Trench Crusade Digital Rulebook). Si el movimiento empuja al modelo enemigo hasta entrar en contacto con otro modelo, tanto el modelo enemigo como el Toro de bronce deben dejar de moverse. Si empuja al enemigo hasta entrar en contacto con una pieza de terreno de más de ½\" de alto, el modelo enemigo y el Toro de bronce deben dejar de moverse y se hace una tirada de herida para el modelo enemigo.",
+     "enHash": "a83f10d3b56401d8"
+    }
+   ]
+  },
+  "knighthood": {
+   "lore": {
+    "text": "La guerra es el crisol que otorga títulos más rápido que cualquier otra empresa. A quienes alcanzan gran fama se les pueden conceder rangos como barón, marqués, obispo u otros títulos prestigiosos. En las taifas del Sultanato de Hierro hay muchos títulos que obtener, desde caballero chelebi hasta el poderoso jeque. También el Infierno tiene sus propios y retorcidos rangos de nobleza, donde a quienes cometen los actos más viles se les concede un rango entre los principados infernales.",
+    "enHash": "963d7f9b31b026d3"
+   },
+   "rules": [
+    {
+     "name": "Famous Deeds (not simulated)",
+     "text": "Al final de cada partida, tu Warband recibe 1 ☼ por cada modelo con Orden de caballería que esté en el campo de batalla. Solo campaña.",
+     "enHash": "a4464c6c403429d7"
+    }
+   ]
+  },
+  "battlefield-title": {
+   "lore": {
+    "text": "Las hazañas gloriosas en el campo de batalla pueden ganar a los oficiales más decididos, despiadados y mortíferos un rango en las Órdenes Sagradas de la Iglesia, la caballería de la Orden Teutónica, o el título de caballero acusador de uno de los duques o príncipes del Infierno. A un guerrero así se le concede el derecho de llevar el emblema heráldico de su casa en su equipo de guerra, y goza de muchos privilegios para acceder a una mayor asignación de las armas y armaduras más preciadas.",
+    "enHash": "1ff2e6bcaba6f843"
+   },
+   "rules": [
+    {
+     "name": "Privileged Access (not simulated)",
+     "text": "Elige 1 arma o armadura de tus tablas de armería que tenga la regla especial Límite. Anota en la lista de tu Warband que el límite aumenta en 1. El aumento se mantiene aunque el modelo que tiene el Título de batalla se quite de tu lista más adelante en la campaña. Te animamos a inventar un título especial para el arma o la armadura a la que has obtenido acceso.",
+     "enHash": "92e1acc55ee7d415"
+    }
+   ]
+  },
+  "sniper-scope": {
+   "lore": {
+    "text": "Una mira de francotirador es un tipo de telescopio montado en un fusil o arma similar. Algunas tienen mejoras de visión nocturna y soberbias lentes de cristal ajustables, mientras que las que fabrica la fundición-monasterio de san Sebastián para los Sacerdotes francotiradores llevan en su lugar un relicario incorporado.",
+    "enHash": "a0af00647024966a"
+   },
+   "rules": [
+    {
+     "name": "Enhanced Accuracy (not simulated)",
+     "text": "Cuando se da este objeto de gloria a un modelo, debes elegir 1 arma a distancia que el modelo ya tenga y que tenga la palabra \"Rifle\" como parte de su nombre en inglés. Esa arma gana la palabra clave IGNORE LONG RANGE. Una Mira de francotirador no puede reasignarse durante el paso de Quartermaster.",
+     "enHash": "1fd7f3ec13c63bd4"
+    }
+   ]
+  },
+  "field-hospital": {
+   "lore": {
+    "text": "Los hospitales de campaña han salvado a muchos guerreros justo después de una batalla sangrienta. Aunque más sencillos que los poderosos hospicios de Nueva Antioquía, Atenas o Nueva Damasco, siguen siendo muy codiciados por los líderes de Warbands exitosas.",
+    "enHash": "f1f994802f0a6944"
+   },
+   "rules": [
+    {
+     "name": "Battlefield Surgery (not simulated)",
+     "text": "Un Hospital de campaña no puede asignarse a un modelo, sino que se añade a tu arsenal. Si tu Warband también incluye un Médico de combate, un Alquimista jabiriano o una Hermana de san Cosme, al final del paso de Trauma en la fase de campaña puedes usar un Hospital de campaña para tratar a 1 modelo de tu Warband que tenga 1 o más cicatrices de batalla. Si lo haces, tira 2D6. Con un resultado de 7+ puedes quitar 1 de las cicatrices de batalla del modelo; con un resultado de 3-6 no pasa nada; con un resultado de 2 el modelo recibe 1 cicatriz de batalla adicional.",
+     "enHash": "f2bfcaec169cf4a0"
+    }
+   ]
+  },
+  "book-of-battle-prayers": {
+   "lore": {
+    "text": "Escrito por el famoso Patriarca de Nueva Antioquía, Alejo Cerulario, los 137 ejemplares que quedan de este libro bendito se confían solo a líderes de Warband de extraordinaria capacidad.",
+    "enHash": "89ce8a3313dd41cd"
+   },
+   "rules": [
+    {
+     "name": "Continuous Litany of Prayers",
+     "text": "Un modelo que tiene el Libro de plegarias de batalla no puede hacer una ACTION de Correr.",
+     "enHash": "b4e46facf6a5153c"
+    },
+    {
+     "name": "Speak a Blessing ACTION",
+     "text": "Un modelo que tiene el Libro de plegarias de batalla puede hacer una ACTION de Speak a Blessing. Si lo hace, haz una tirada de éxito para el modelo. Si la tirada es un fracaso no pasa nada. Si es un éxito o un éxito crítico, puedes colocar 1 BLESSING MARKER junto a un modelo aliado que esté a 12\" o menos del modelo con el Libro de plegarias de batalla.",
+     "enHash": "245c82ef9d32897c"
+    }
+   ]
+  },
+  "ducal-winged-armour": {
+   "lore": {
+    "text": "Basadas en la armadura de combate prototipo que llevaron el propio duque Constantino XI y su guardia personal, conocida como los Mirmidones, estas armaduras muy raras y poderosas se conceden solo a los soldados más condecorados. Llevan un motor diésel Mirmidón MKIII y alas, pintadas y decoradas para celebrar las hazañas del guerrero que se ha \"ganado sus alas\".",
+    "enHash": "6f23ff40f90f2e67"
+   },
+   "rules": [
+    {
+     "name": "Myrmidon Wings",
+     "text": "Cambia la característica de Movimiento de un modelo que tiene la Armadura alada ducal a 10\"/Flying.",
+     "enHash": "1d903992817f3502"
+    },
+    {
+     "name": "Steadfast (not simulated)",
+     "text": "Cuando un modelo que tiene Armadura alada ducal sufre un resultado de derribado en la tabla de heridas, se trata como un resultado de impacto menor en su lugar.",
+     "enHash": "9c671619d5e68563"
+    }
+   ]
+  },
+  "great-banner-of-new-antioch": {
+   "lore": {
+    "text": "Un estandarte famoso, la bandera de batalla de un ejército o los colores de un regimiento. También puede ser la bandera de una de las muchas compañías libres o fuerzas al servicio de la Iglesia. Los líderes de Warband suelen poseer su propio estandarte de batalla adornado con las condecoraciones y cintas que han ganado sus unidades, llevado con orgullo por un guerrero de confianza.",
+    "enHash": "0f297f81acb1650f"
+   },
+   "rules": [
+    {
+     "name": "Rally to the Flag (not simulated)",
+     "text": "Si un modelo con un Gran estandarte de Nueva Antioquía está en el campo de batalla cuando haces un chequeo de moral (aunque esté derribado), puedes elegir que el chequeo de moral sea un éxito o que tu Warband huya.",
+     "enHash": "ae58333daf279059"
+    }
+   ]
+  },
+  "resurrection-engine": {
+   "lore": {
+    "text": "Esta milagrosa máquina sagrada de relojería concede la capacidad de devolver la vida a los muertos gracias a la gracia de Dios y a la investigación de las Academias de Ciencia Sagrada de Nueva Antioquía.",
+    "enHash": "9736c83ea4955675"
+   },
+   "rules": [
+    {
+     "name": "Holy Machine (not simulated)",
+     "text": "Una Máquina de resurrección no se asigna a un modelo (simplemente añádela a tu arsenal). Una vez durante la campaña, puedes usar la Máquina de resurrección para cambiar el resultado obtenido en la tabla de Trauma por un resultado de Full Recovery. La Máquina de resurrección se consume cuando se usa.",
+     "enHash": "15736868e1304427"
+    }
+   ]
+  },
+  "salvage-golem": {
+   "lore": {
+    "text": "Los sirvientes gólem, creados por los rabinos de la Escuela Cabalística de Praga para aliviar la presión constante sobre los suministros, están equipados con sofisticados sensores y detectores de metal. Lentos, difíciles de mantener y metódicos, no son muy aptos para el combate, pero resultan invaluables en las pausas de la batalla, cuando descubren escondites de botín.",
+    "enHash": "5d12ac98d2871241"
+   },
+   "rules": [
+    {
+     "name": "Helpful Servitor (not simulated)",
+     "text": "Un Gólem de salvamento no se asigna a un modelo (simplemente añádelo a tu arsenal). Al final de cada partida, tu Warband recibe D6x5 👑 adicionales por cada Gólem de salvamento que tenga en su arsenal. Solo campaña.",
+     "enHash": "b0455a6557dabe77"
+    }
+   ]
+  },
+  "smokescreen": {
+   "lore": {
+    "text": "El Cuerpo de Ingenieros de Nueva Antioquía es experto en usar cortinas de humo para proteger del fuego enemigo a sus tropas de choque.",
+    "enHash": "b65e04bcffe11d6f"
+   },
+   "rules": [
+    {
+     "name": "Swathed in Smoke (not simulated)",
+     "text": "Al inicio de una partida, después del despliegue, si tienes un modelo con una Cortina de humo, puedes decir que la usará. Si lo haces, divide el campo de batalla en 4 cuartos iguales y di cuál queda envuelto en humo. Suma -1 DICE a los ataques a distancia si la línea de visión del ataque cruza cualquier parte del cuarto envuelto en humo.",
+     "enHash": "9979f8a4a4432a50"
+    }
+   ]
+  },
+  "damascus-armour": {
+   "lore": {
+    "text": "No existe en el Sultanato una armadura más espléndida que esta magnífica cota de malla, forjada del propio Muro de Hierro por los herreros de Nueva Damasco. Se entregan como recompensa a los más grandes guerreros por su servicio en el campo de batalla, solo de mano del Sultán. Cada anilla de esta armadura lleva inscrito un verso del Sagrado Corán y es por ello del todo irrompible.",
+    "enHash": "a918037c0682835d"
+   },
+   "rules": [
+    {
+     "name": "Inspiring Gift",
+     "text": "Un modelo que tiene una Armadura de Damasco no es enviado de vuelta a casa hasta que sufre su 4.ª cicatriz de batalla. Además, una Armadura de Damasco no puede quitarse a un modelo durante una campaña salvo que el modelo que la lleva haya muerto o haya sido declarado Unfit for Duty.",
+     "enHash": "43b72442e561e41b"
+    }
+   ]
+  },
+  "bestial-skin-cloak": {
+   "lore": {
+    "text": "Los orgullosos nobles de la Corte cazan por deporte a las poderosas criaturas de la Senda de la Bestia, igual que un cazador de trofeos mataría un león o un tigre por gloria o vanidad. El espíritu feroz y maligno de la bestia caída aún persiste en su piel e influye en quien la lleva para que sea cada vez más bestial en combate. La capa se eriza y se mueve sola, rezumando una sangre que cubre a su portador.",
+    "enHash": "b5f14b097eddad00"
+   },
+   "rules": [
+    {
+     "name": "Spirit of the Beast (not simulated)",
+     "text": "Una vez por Turn, puedes hacer una de las siguientes cosas para un modelo que tiene una Capa de piel bestial. * Suma +1 DICE a la tirada de un ataque cuerpo a cuerpo hecho por el modelo. * Suma +1 INJURY DICE a la tirada de un ataque cuerpo a cuerpo hecho por el modelo. * Suma +1 DICE a la tirada de éxito arriesgada cuando el modelo hace una ACTION de Correr. Un Cazador de la senda de la mano izquierda no puede lanzar el hechizo goético Capa de la bestia oráculo si tiene una Capa de piel bestial.",
+     "enHash": "2c123cc6601c11eb"
+    }
+   ]
+  },
+  "cruel-helmet": {
+   "lore": {
+    "text": "Este yelmo pesado e incómodo siempre incluye una máscara espantosa. Hecho del hierro de Dis, conserva parte del calor abrasador del Infierno, y su tacto hace que la piel se ampolle y se pele. Por su peso, a quien lo lleva le es casi imposible estar de pie durante mucho tiempo. Los Pretores y Hechiceros suelen imponer estos espantosos artefactos a sus esclavos Miserables.",
+    "enHash": "8572e52bff48b8b1"
+   },
+   "rules": [
+    {
+     "name": "Gruesome Weight (not simulated)",
+     "text": "Cuando un modelo con un Yelmo cruel se despliega por primera vez en una partida, se coloca derribado. Además, si es el objetivo de un ataque en el primer Turn antes de haber sido activado, coloca 1 BLOOD MARKER adicional junto a él (aunque el ataque falle o su tirada de herida quede sin efecto).",
+     "enHash": "97cc70d286b66d82"
+    }
+   ]
+  },
+  "koraktor": {
+   "lore": {
+    "text": "Cada Hechicero lleva un libro copiado del Koraktor, el tomo original de la magia goética, que se dice que escribió el ángel Samael, también conocido como el Veneno de Dios. Se desconoce por qué un ángel habría escrito un libro así, si es que la historia es cierta.",
+    "enHash": "ef1b1501a97fb0a1"
+   },
+   "rules": [
+    {
+     "name": "Goetic Secrets",
+     "text": "Puedes comprar un poder goético para un Hechicero que tiene Koraktor, el gran tomo del Infierno. Puede tenerlo además de los 3 poderes goéticos que el Hechicero puede tener normalmente, y puedes ignorar cualquier estipulación que se aplicaría normalmente (como el pecado al que debe estar dedicada la Warband del Hechicero, o que solo se permita a un modelo que no sea un Hechicero). El poder adicional se compra en el paso de Quartermaster y su costo debe pagarse con normalidad.",
+     "enHash": "040b19d53b4a2474"
+    }
+   ]
+  },
+  "lordship-of-this-world": {
+   "lore": {
+    "text": "Está escrito que los poderes del mal ejercen la mayor influencia sobre el mundo material. Los sirvientes más formidables del Abismo pueden atormentar a la propia tierra y doblegarla para que haga su voluntad.",
+    "enHash": "2a77027f8fa7e118"
+   },
+   "rules": [
+    {
+     "name": "Mark of the Pit (not simulated)",
+     "text": "El modelo lleva una marca, como un tatuaje viviente o una runa pintada o tallada por la mano de su patrón infernal. Al inicio de cada partida, después de que ambos bandos hayan desplegado, si un modelo aliado con Señorío de este mundo está en el campo de batalla puedes elegir 1 pieza de terreno que mida hasta 8\" por 8\" y que no tenga encima modelos de tu Warband. Puedes mover la pieza de terreno 6\" en cualquier dirección, pero debe terminar por completo dentro del campo de batalla, a más de 1\" de cualquier otra pieza de terreno, y no encima de ningún modelo de tu Warband. Los modelos enemigos que estén sobre la pieza de terreno se mueven con ella. Los modelos enemigos sobre los que se mueva la pieza de terreno se quitan del campo de batalla y tu rival los redespliega de inmediato donde quiera dentro de su zona de despliegue.",
+     "enHash": "f86a358438a5b9d8"
+    }
+   ]
+  },
+  "piece-of-silver": {
+   "lore": {
+    "text": "Se dice que es una astilla de una de las treinta monedas de plata que Judas Iscariote aceptó a cambio de traicionar al Redentor; no puede haber talismán más potente para los sirvientes del Infierno.",
+    "enHash": "36b6f3c407942b8e"
+   },
+   "rules": [
+    {
+     "name": "Luck of the Devil (not simulated)",
+     "text": "Al inicio de cada partida, antes del despliegue, si tienes un modelo con una Moneda de plata en tu Warband, toma 3 D6, ponlos en 6 y apártalos. Durante la partida, salvo que estés haciendo una tirada de herida o una tirada de baño de sangre, puedes reemplazar un D6 que estés a punto de tirar por uno de los dados que apartaste. No se tira y siempre se trata como si hubiera sacado un 6 (tira los demás dados con normalidad). Solo puedes usar uno de los dados apartados por tirada. Si el modelo con la Moneda de plata queda fuera de combate, los dados apartados que queden se descartan y no pueden usarse.",
+     "enHash": "87171e3aac2ff376"
+    }
+   ]
+  },
+  "regimental-kasik": {
+   "rules": [
+    {
+     "name": "Regimental Kaşik (not simulated)",
+     "text": "No cuentes a los Jenízaros aliados que están fuera de combate en la fase de moral. Cuenta como un Instrumento musical para la habilidad Mehterân.",
+     "enHash": "ec3bd46d5ee06268"
+    }
+   ]
+  },
+  "altar-of-torment": {
+   "rules": [
+    {
+     "name": "Altar of Torment",
+     "text": "Una pieza de terreno infranqueable de 60mm (de al menos 1/2\" de alto; dos casillas por dos en la cuadrícula). Pain Engine: antes del despliegue puedes torturar sobre él a un Miserable aliado (se toma el más barato); abandona tu Warband y no es una baja. Después de desplegar a su portador, coloca el Altar en cualquier lugar por completo dentro de tu zona de despliegue; el portador ya no lo lleva. ACTION de Wrack with Pain: un modelo DEMONIC a 1\" o menos de un Altar que tiene un modelo torturado hace una tirada de herida para él con hasta +3 INJURY DICE, colocando 2 SIN MARKERS junto al Altar por cada uno. Esos marcadores de pecado pagan tus hechizos goéticos como si estuvieran junto a un modelo DEMONIC aliado (se gastan primero). Los marcadores de sangre que cause la tirada van junto al Altar y pueden gastarse para más INJURY DICE; derribado cuenta como impacto menor; fuera de combate termina la tortura y quita los marcadores de sangre del Altar. ACTION de Submit: un Miserable a 1\" o menos de un Altar vacío abandona el campo de batalla y la Warband, y el Altar tiene entonces un modelo torturado.",
+     "enHash": "97f874e07b836211"
+    }
+   ]
+  },
+  "trench-companion": {
+   "lore": {
+    "text": "Muchísimos animales sirven en las trincheras junto a los soldados. Los perros de guerra son con diferencia los más comunes, pero abundan los ocelotes domados, los macacos de Berbería, los osos pequeños y otras mascotas inusuales, mientras que las fuerzas del Infierno tienen como mascotas sabuesos infernales y otras bestias del Infierno.",
+    "enHash": "390cd42b178b7163"
+   },
+   "rules": [
+    {
+     "name": "Trench Companion (1.1) (not simulated)",
+     "text": "Antes se llamaba Trench Dog. Si un Trench Companion forma un Fireteam con un modelo, el Fireteam no puede disolverse.",
+     "enHash": "4fe016c6e193e5a4"
+    }
+   ]
+  },
+  "restraining-muzzle-glory": {
+   "lore": {
+    "text": "Los Demonios del yugo son bestias indómitas, casi imposibles de controlar cuando huelen sangre mortal. Los nobles de la Corte usan estos crueles bozales con púas para someterlos. Cada uno está sintonizado con la voluntad de su amo, que puede apretarlo con una palabra de mando hasta que el dolor es tan insoportable que hasta el Demonio del yugo más bestial obedece.",
+    "enHash": "3c2f5fb606dde5ee"
+   },
+   "rules": [
+    {
+     "name": "Brought to Heel",
+     "text": "Suma +1 DICE a las tiradas de un ataque a distancia hecho por un Demonio del yugo que tiene un Bozal de sujeción. Además, la habilidad Hateful no se aplica a un Demonio del yugo que tiene un Bozal de sujeción.",
+     "enHash": "b5cce52a12b9756f"
+    }
+   ]
+  },
+  "lightbringer-rifle": {
+   "rules": [
+    {
+     "name": "Pride Comes Before the Fall",
+     "text": "+3 DICE en la tirada de éxito si el objetivo está al menos 2\" más alto que el tirador. Un éxito o éxito crítico también hace caer a un objetivo que esté a 2\" o menos de un borde, una ventana, una puerta u otro hueco (el punto más cercano de ese tipo).",
+     "enHash": "0041405c7d25da50"
+    }
+   ]
+  },
+  "cloak-of-the-morningstar": {
+   "rules": [
+    {
+     "name": "Defiant Rebellion",
+     "text": "Armadura de -3 INJURY MODIFIER con INNATE. El modelo no puede ser obligado a hacer un movimiento forzado (el resto del efecto se aplica igualmente). Reemplaza de forma permanente a cualquier otra armadura, incluso una armadura INNATE.",
+     "enHash": "f37694a2dcebe202"
+    }
+   ]
+  },
+  "glorious-light": {
+   "rules": [
+    {
+     "name": "Glorious to Behold",
+     "text": "Suma -1 DICE a la tirada de éxito de los ataques que apuntan a este modelo.",
+     "enHash": "60560d61fca115b8"
+    }
+   ]
+  },
+  "petals-of-blood-roses": {
+   "rules": [
+    {
+     "name": "Glorious Advance (not simulated)",
+     "text": "Si un modelo DEMONIC aliado a 3\" o menos de un modelo con estos es impactado por un ataque a distancia con BLAST (impacto directo o no), tira 1D6 y mueve el objetivo esa cantidad de pulgadas en la dirección que elijas hasta un punto hacia el que tenga línea de visión; si es imposible, trata el ataque como un fallo y determina de nuevo quién es impactado.",
+     "enHash": "3bace5099e113148"
+    }
+   ]
+  },
+  "laurels-of-the-supreme": {
+   "rules": [
+    {
+     "name": "All are Beneath Me",
+     "text": "NEGATE SHRAPNEL. Una vez durante su activación, si el modelo ve a un enemigo al menos 2\" por debajo de él, coloca 1 BLESSING MARKER junto a él.",
+     "enHash": "3287c8eabac3b810"
+    }
+   ]
+  },
+  "troop-flag-pride": {
+   "rules": [
+    {
+     "name": "Troop Flag",
+     "text": "Una Warband de la alta cátedra de la Soberbia debe comprar una cuando se recluta, para un modelo ELITE o un Santo profanado, y comprar una nueva en cuanto pueda pagarla si la bandera se pierde. Ver Estandarte orgulloso.",
+     "enHash": "09090d819ee0bba3"
+    }
+   ]
+  },
+  "ring-gun-40": {
+   "rules": [
+    {
+     "name": "Coin Song",
+     "text": "Cuando esta arma hace 2 ataques a distancia en una ACTION de Disparar y ambos son un éxito o un éxito crítico, coloca 1 BLESSING MARKER junto al tirador. (AUTOMATIC 2, SHOTGUN, SHRAPNEL, +1 DICE.)",
+     "enHash": "8782bdfc215367d0"
+    }
+   ]
+  },
+  "herodic-hammer": {
+   "rules": [
+    {
+     "name": "Beneath Me",
+     "text": "+1 INJURY DICE contra enemigos que valen menos ducados que el atacante.",
+     "enHash": "6eca66051317e20a"
+    },
+    {
+     "name": "Press Down",
+     "text": "Un enemigo sin ELITE en una base de 32mm o menor que es impactado y no queda fuera de combate es atacado una segunda vez con el martillo (ese ataque no genera otro).",
+     "enHash": "8a36e9b851f8406c"
+    }
+   ]
+  },
+  "queens-bones": {
+   "rules": [
+    {
+     "name": "Indentured Computation",
+     "text": "Suma +1 DICE a los ataques contra modelos que valen el umbral Weregild o más, hechos por modelos aliados a 1\" o menos de un modelo que lleva estos.",
+     "enHash": "569ec0c49adc8495"
+    }
+   ]
+  },
+  "stolen-sentimentality": {
+   "rules": [
+    {
+     "name": "Kill Your Darlings",
+     "text": "-1 INJURY MODIFIER, CONSUMABLE. No hace nada contra las tiradas de herida de armas con IGNORE ARMOUR.",
+     "enHash": "8004d1f605ea1767"
+    }
+   ]
+  },
+  "esaus-bargain": {
+   "rules": [
+    {
+     "name": "Of the Field (not simulated)",
+     "text": "Duplica los puntos de experiencia que gana el modelo. Solo campaña.",
+     "enHash": "2d9d9bce42e5fc70"
+    },
+    {
+     "name": "Mnemoharvest (not simulated)",
+     "text": "Después de una tirada de Trauma de un modelo con al menos 1 Skill puedes tratarla como Full Recovery; si lo haces, quita 1 Skill del modelo. Solo campaña.",
+     "enHash": "2332007e74f6b1d8"
+    }
+   ]
+  },
+  "lance-of-asmoday": {
+   "rules": [
+    {
+     "name": "Yours to Take",
+     "text": "Un ataque a distancia que es un éxito te permite, antes de la tirada de herida, mover al objetivo hasta D6\" directamente hacia el tirador (debe hacer movimientos de retirada, cruzar terreno peligroso, trepar y saltar si ese es el camino). Sin carga en caída.",
+     "enHash": "6000a136df0d3737"
+    },
+    {
+     "name": "New Sensations",
+     "text": "Un éxito crítico derriba a todos los enemigos a 2\" o menos del objetivo, el objetivo incluido.",
+     "enHash": "e925e1ee1955efe0"
+    },
+    {
+     "name": "Melee",
+     "text": "La lanza también es un arma cuerpo a cuerpo (a dos manos (2-Handed), +1 DICE, CUMBERSOME).",
+     "enHash": "87499d9bb16854ea"
+    }
+   ]
+  },
+  "naamahrite-scourge": {
+   "rules": [
+    {
+     "name": "As the Tyrant Made Us",
+     "text": "Con un éxito o éxito crítico el controlador del objetivo puede añadir IGNORE ARMOUR a la tirada de herida, en cuyo caso un impacto menor cuenta como sin efecto; si lo rechaza, coloca 1 SIN MARKER junto al atacante.",
+     "enHash": "63593761490b1cea"
+    }
+   ]
+  },
+  "horn-of-luxuria": {
+   "rules": [
+    {
+     "name": "Black Serenade",
+     "text": "Cuando un modelo del diván de carne corre, puede gastar 1 SIN MARKER como si lanzara un hechizo para sumar +1 DICE a la tirada de éxito arriesgada.",
+     "enHash": "e9e3077deb58f35d"
+    },
+    {
+     "name": "Rapt in Pleasure",
+     "text": "Los enemigos sin ARTIFICIAL que están derribados a 4\" o menos deben hacer una tirada de éxito para levantarse.",
+     "enHash": "209c8d8227b96463"
+    }
+   ]
+  },
+  "spoils-of-lust": {
+   "rules": [
+    {
+     "name": "Distressing Presence",
+     "text": "Coloca 1 BLOOD MARKER junto a un enemigo que se activa a 1\" o menos de cualquier número de modelos con este equipo de combate.",
+     "enHash": "bca2e3025f8c1dc9"
+    }
+   ]
+  },
+  "astragaloi": {
+   "rules": [
+    {
+     "name": "Tempt Fate ACTION",
+     "text": "Una vez por partida, apunta a un enemigo a 6\" o menos: su controlador apuesta a menos de 7, exactamente 7 o más de 7 en 2D6. Una apuesta acertada a menos o más da al modelo 1 SIN MARKER; una errada además derriba al objetivo. Un 7 acertado da al objetivo 1 BLESSING MARKER; uno errado da al modelo 3 SIN MARKERS y derriba al objetivo.",
+     "enHash": "e8756d4c9bc94fce"
+    }
+   ]
+  },
+  "altar-of-torment-lust": {
+   "rules": [
+    {
+     "name": "Altar of Torment",
+     "text": "En una Warband del diván de carne el Altar cuesta 60 ducados, límite 3, en lugar de ser un objeto de gloria. Funciona como el Altar del tormento: Pain Engine antes del despliegue, colocado en tu zona de despliegue después de su portador, Wrack with Pain (un modelo DEMONIC, o un Miserable mediante Satisfacción mutua, a 1\" o menos de un Altar que tiene un modelo torturado) y Submit (un Miserable a 1\" o menos de un Altar vacío).",
+     "enHash": "cd055671f54adb4d"
+    }
+   ]
+  },
+  "lying-knife": {
+   "rules": [
+    {
+     "name": "Mercurial Blade",
+     "text": "Cuando ataca, elige un arma cuerpo a cuerpo que lleve el objetivo y añade una palabra clave de esa arma solo a este ataque.",
+     "enHash": "69ff670020dce5d5"
+    }
+   ]
+  },
+  "pyrite-mirror-pavise": {
+   "rules": [
+    {
+     "name": "Mocking Reflection ACTION",
+     "text": "Haz una ACTION de la entrada de Warband de un enemigo a 1\" o menos como si fuera tuya (incluidos los poderes goéticos y las ACTIONS de Skill, no las ACTIONS de equipo de combate), nombrando al Caballero infernal donde aparece el nombre del enemigo.",
+     "enHash": "c40318f59272c0a3"
+    }
+   ]
+  },
+  "brand-of-moloch": {
+   "rules": [
+    {
+     "name": "Infanticide ACTION",
+     "text": "A 1\" o menos de un Miserable aliado, déjalo fuera de combate: el siguiente hechizo goético que este modelo lance en esta activación no cuesta SIN MARKERS (un costo variable se paga a su máximo).",
+     "enHash": "f90ef69802f7b8c6"
+    }
+   ]
+  },
+  "usurpers-saw-wire": {
+   "rules": [
+    {
+     "name": "De-Coronate ACTION",
+     "text": "Una vez por partida, haz un ataque cuerpo a cuerpo con una ACTION de Luchar en lugar de usar un arma cuerpo a cuerpo: +2 INJURY DICE si el objetivo tiene ELITE o está en una base igual o mayor que la del atacante.",
+     "enHash": "4869335f4ff7b783"
+    },
+    {
+     "name": "Bitterly Unsatisfying",
+     "text": "Si deja fuera de combate a un enemigo, coloca 2 SIN MARKERS junto al atacante.",
+     "enHash": "d97bf68d7035780e"
+    }
+   ]
+  },
+  "iron-maiden-flail-saint": {
+   "rules": [
+    {
+     "name": "Iron Maiden Flail",
+     "text": "En una Warband del klismos negro de la Envidia, el mayal de un Santo profanado cuesta 40 ducados (sin gloria) y tiene FIRE e INNATE. Los Caballeros infernales lo siguen comprando por 4 de gloria. Hasta 2 en la Warband.",
+     "enHash": "86c8ec423276a1a8"
+    }
+   ]
+  },
+  "craven-vassalage-leviathan": {
+   "rules": [
+    {
+     "name": "Agent of Change",
+     "text": "Jurado a Leviathan: este Caballero infernal tiene Faro de corrupción (coloca 1 SIN MARKER junto a él cuando se activa).",
+     "enHash": "70dfad5cd0164a5e"
+    },
+    {
+     "name": "A Simulacrum of Power",
+     "text": "El modelo tiene una base de 50mm, FLYING y Movimiento 6\"/Flying. INNATE; 1 por Warband.",
+     "enHash": "b49228452f2c49b8"
+    }
+   ]
+  },
+  "craven-vassalage-moloch": {
+   "rules": [
+    {
+     "name": "Agent of Change",
+     "text": "Jurado a Moloch: este Caballero infernal conoce el hechizo Infierno ardiente (no cuenta para su límite de poderes goéticos).",
+     "enHash": "a9665ab66a9807e7"
+    },
+    {
+     "name": "A Simulacrum of Power",
+     "text": "El modelo tiene una base de 50mm, FLYING y Movimiento 6\"/Flying. INNATE; 1 por Warband.",
+     "enHash": "b49228452f2c49b8"
+    }
+   ]
+  },
+  "meaty-cleaver": {},
+  "jawed-bascinet": {
+   "rules": [
+    {
+     "name": "Ravening Jaws",
+     "text": "NEGATE SHRAPNEL. El modelo tiene REGENERATE 3 mientras está a 1\" o menos de cualquier modelo enemigo.",
+     "enHash": "dbd4538b3b2d1a0c"
+    }
+   ]
+  },
+  "ostentatious-ornamentation": {
+   "rules": [
+    {
+     "name": "Part a Path",
+     "text": "Mientras el modelo toca una pieza de terreno de hasta 8\" por 8\" sin IMPASSABLE TERRAIN, los enemigos la tratan como terreno difícil y los aliados como terreno abierto.",
+     "enHash": "c5d96c15b525b4c0"
+    }
+   ]
+  },
+  "tawdry-finery": {
+   "rules": [
+    {
+     "name": "Most Conspicuous",
+     "text": "Cuenta como el modelo de mayor costo para Consumo ostentoso. Suma -1 DICE a los ataques a distancia contra modelos aliados a 3\" o menos del portador.",
+     "enHash": "e25c231e12f330a0"
+    }
+   ]
+  },
+  "lanx-ciborum-exquisitorum": {
+   "rules": [
+    {
+     "name": "Irresistible Delights",
+     "text": "HELD, REGENERATE 6. Las tiradas de éxito de los enemigos sin BLACK GRAIL ni DEMONIC a 8\" o menos pasan a ser tiradas de éxito arriesgadas, y cuando el portador se activa, cada uno de esos modelos a 8\" o menos hace un movimiento forzado de 3\" directamente hacia él.",
+     "enHash": "3245fc2b67bd2d24"
+    }
+   ]
+  },
+  "ruinous-pernach": {
+   "rules": [
+    {
+     "name": "Crushed Plate",
+     "text": "Si el primer ataque cuerpo a cuerpo de la activación usa el Pernach, cada ataque cuerpo a cuerpo posterior contra el mismo objetivo en esa activación tiene ARMOUR PIERCING.",
+     "enHash": "48ffbf89554ea747"
+    }
+   ]
+  },
+  "apollyons-ember": {
+   "rules": [
+    {
+     "name": "Undying Fire",
+     "text": "Todos los ataques cuerpo a cuerpo del modelo tienen FIRE.",
+     "enHash": "3cf522cc992acd7c"
+    }
+   ]
+  },
+  "lesser-mark-of-cain": {
+   "rules": [
+    {
+     "name": "Murderer",
+     "text": "El modelo tiene -1 INJURY DICE.",
+     "enHash": "464267add92f7fff"
+    }
+   ]
+  },
+  "locust-gait": {
+   "rules": [
+    {
+     "name": "Imitation Flight",
+     "text": "El Movimiento del modelo es 6\"/Flying.",
+     "enHash": "aaff1175a548c76f"
+    }
+   ]
+  },
+  "spear-of-apollyon": {
+   "rules": [
+    {
+     "name": "Rend the World ACTION",
+     "text": "En lugar de una ACTION de Luchar: traza una línea de 12\" hasta la base de un modelo en línea de visión y quita cualquier número de SIN MARKERS aliados; tira esa cantidad de D6 y empareja cada uno con un modelo distinto que toque la línea (el atacante debe recibir uno): coloca esa cantidad de BLOOD MARKERS junto a él. El motor empareja el dado más bajo con el atacante, los más altos con los enemigos más caros y el resto con aliados, y solo apunta a modelos enemigos.",
+     "enHash": "2d0241ff4a0520d8"
+    }
+   ]
+  },
+  "desidian-matchlock": {
+   "rules": [
+    {
+     "name": "Half-Cocked",
+     "text": "+1 INJURY MODIFIER en las tiradas de esta arma si el objetivo ya se ha activado este Turn.",
+     "enHash": "055bd8efedc7f946"
+    }
+   ]
+  },
+  "flower-of-lytos": {
+   "rules": [
+    {
+     "name": "Lotus Eater",
+     "text": "Al cargar, después de tirar el bono de carga, el que carga no se mueve: en su lugar, el objetivo hace un movimiento de carga forzado hacia él de hasta su Movimiento más el bono. Sigue contando como si cargara para las demás reglas.",
+     "enHash": "4b72705dd18a3c1c"
+    }
+   ]
+  },
+  "shroud-of-balak": {
+   "rules": [
+    {
+     "name": "Weltschmerz Weave",
+     "text": "TOUGH. Sin ACTIONS de Correr. Después de una sola ACTION de Lanzar hechizo en una activación, el modelo puede hacer otra para lanzar el mismo hechizo una segunda vez (pagando otra vez), y luego no más ACTIONS de Lanzar hechizo en esa activación.",
+     "enHash": "389609501215c6cf"
+    }
+   ]
+  },
+  "iscariots-rope": {
+   "rules": [
+    {
+     "name": "Unsummon",
+     "text": "Entre ACTIONS, incluso en la activación de otro modelo, el modelo puede dejarse a sí mismo fuera de combate; en el paso de Trauma cuenta como Full Recovery.",
+     "enHash": "842bdb893879fa94"
+    }
+   ]
+  },
+  "anti-materiel-rifle": {
+   "lore": {
+    "text": "Fusiles enormes construidos para vencer a vehículos blindados y puntos fuertes, que llevan los Comulgantes, cuya fuerza hace soportable el peso.",
+    "enHash": "5a0fed2f999dd17d"
+   }
+  },
+  "iron-fists": {
+   "rules": [
+    {
+     "name": "Iron Fists",
+     "text": "Un Comulgante cazatanques puede hacer un ataque cuerpo a cuerpo con CLEAVE 2 sin un arma cuerpo a cuerpo; el modificador de arma en mano secundaria se aplica al segundo ataque.",
+     "enHash": "c3e9e606845f7a6e"
+    }
+   ]
+  },
+  "vivisector": {
+   "lore": {
+    "text": "Un arma de asta cuyo mango inyecta toxinas en las heridas abiertas.",
+    "enHash": "a0515cb1015ad981"
+   },
+   "rules": [
+    {
+     "name": "Inflict Pain",
+     "text": "Con un éxito crítico que no deja fuera de combate al objetivo (base de 40mm o menos, no ARTIFICIAL), este se mueve D3\" alejándose en línea recta del atacante como una retirada (provoca golpes de oportunidad).",
+     "enHash": "4d2d715ce1309801"
+    },
+    {
+     "name": "Pain Amplifier",
+     "text": "El resultado necesario para un éxito crítico se reduce en 1 por cada BLOOD MARKER junto al objetivo.",
+     "enHash": "e911c9c221f3c177"
+    }
+   ]
+  },
+  "spear-of-the-synod": {},
+  "shotel": {
+   "lore": {
+    "text": "La hoja curva de la antigua élite guerrera de Axum, hecha para rodear un escudo y golpear los riñones o los pulmones.",
+    "enHash": "d861fb281e42d4ed"
+   },
+   "rules": [
+    {
+     "name": "Bypass Shield",
+     "text": "Ignora los -INJURY DICE o -INJURY MODIFIERS de los escudos contra los ataques cuerpo a cuerpo hechos con un Shotel. Las demás palabras clave o reglas especiales del escudo se usan con normalidad.",
+     "enHash": "3e95fc4abe644f8d"
+    }
+   ]
+  },
+  "anfarro": {
+   "lore": {
+    "text": "Un aro de pelo de león sujeto en una diadema dorada, concedido por el Emperador a un guerrero aristócrata y cazador de leones como muestra de honor.",
+    "enHash": "45b0e92348f21c7c"
+   },
+   "rules": [
+    {
+     "name": "Token of Honour",
+     "text": "Suma +1 DICE a la característica de Cuerpo a cuerpo de un modelo con un Anfarro.",
+     "enHash": "09cd4485d3451342"
+    }
+   ]
+  },
+  "tabot": {
+   "lore": {
+    "text": "Una réplica bendita del Arca de la Alianza, que lleva envuelta en seda el sacerdote que acompaña a las fuerzas etíopes.",
+    "enHash": "3daea13d760796b0"
+   },
+   "rules": [
+    {
+     "name": "Virtuous Rewards",
+     "text": "Coloca 1 BLESSING MARKER junto a un modelo que tiene un Tabot cada vez que una ACTION de un modelo aliado quita uno o más BLOOD o INFECTION MARKERS a uno o más modelos aliados.",
+     "enHash": "c0c0a6aec9a88586"
+    }
+   ]
+  },
+  "holy-water-of-lalibela": {
+   "lore": {
+    "text": "Frascos de agua bendita de las iglesias talladas en roca de Lalibela, poderosa contra los demonios y que ayuda a sanar.",
+    "enHash": "3b5f7e176debde64"
+   },
+   "rules": [
+    {
+     "name": "Healing Waters",
+     "text": "Cuando despliegas un modelo con Agua bendita de Lalibela puedes decir que la usará. Hasta el final de la partida, suma +1 DICE a las tiradas de éxito de ese modelo para una ACTION que pueda quitar BLOOD o INFECTION MARKERS a sí mismo o a otro modelo.",
+     "enHash": "bc09e5b6c9920ebd"
+    }
+   ]
+  },
+  "supreme-pontiffs-crucifix": {
+   "lore": {
+    "text": "Un regalo sagrado bendecido por el Sumo Pontífice, que inspira a quien lo lleva a superar cualquier adversidad.",
+    "enHash": "77e0bc049d5eec99"
+   },
+   "rules": [
+    {
+     "name": "Inspiring Relic",
+     "text": "El portador no termina su activación después de una tirada de éxito arriesgada no superada.",
+     "enHash": "0e9dbfb623b67092"
+    }
+   ]
+  },
+  "lochaber-axe": {
+   "lore": {
+    "text": "El hacha de Lochaber une el poder de un hacha de batalla a la defensa de un arma de asta, y su pica perversa ha detenido a más de un hereje.",
+    "enHash": "3e4a403ebcdf18db"
+   }
+  },
+  "tank-splitter-sword": {
+   "lore": {
+    "text": "La hoja especializada a dos manos del Gardekorps prusiano, de más de seis pies de largo, casi irrompible y tratada antes de la batalla con una sustancia química que corroe las armaduras.",
+    "enHash": "489670c0ea9c7795"
+   },
+   "rules": [
+    {
+     "name": "Melt Armour",
+     "text": "Cuando haces una tirada de herida por un ataque hecho con una Espada parte-tanques, comprueba si el objetivo tiene una característica de Armadura de -1 o mayor (cualquier característica de Armadura), o si lleva armadura o un escudo. Si es así, antes de tirar, aparta un dado de herida mostrando un 6, tira el resto y luego cuenta el dado que apartaste como si hubiera sacado un 6. Además, los ataques hechos con una Espada parte-tanques no se ven afectados por la Skill de patrón Dragonslayer.",
+     "enHash": "f26cd3c84d25a6b3"
+    }
+   ]
+  },
+  "holy-smoke": {
+   "lore": {
+    "text": "Incienso de olíbano, madera de agar y sustancias químicas secretas, inhalado por los Feldkaplan prusianos antes de la batalla. Muy adictivo, concede una gran resistencia física y mental.",
+    "enHash": "113207ece18251f1"
+   },
+   "rules": [
+    {
+     "name": "Chemical Incense",
+     "text": "Cuando despliegas un modelo que tiene Humo sagrado, puedes decir que lo consumirá. Si lo haces, hasta el final de la partida el modelo tiene la palabra clave NEGATE FEAR y se suma -1 INJURY DICE a las tiradas de herida de los ataques que lo impacten.",
+     "enHash": "d1566b8355949910"
+    }
+   ]
+  },
+  "mamluk-jezzail": {
+   "lore": {
+    "text": "Estas armas largas son con diferencia las más comunes entre los soldados del Sultanato del Gran Muro de Hierro. Sus cañones son de ánima lisa, lo que limita su alcance preciso, pero lo compensa con creces que puedan cargarse con distintos tipos de munición alquímica hecha por los Alquimistas jabirianos.",
+    "enHash": "1d71da0ce2ac7fd0"
+   },
+   "rules": [
+    {
+     "name": "Martial Prowess",
+     "text": "El Jezzail que lleva un Faris mameluco (y por tanto una Caballería autómata espahí) tiene la palabra clave ASSAULT y la estipulación Shield Combo (Mercenaries p.12).",
+     "enHash": "b0075a618fd567a5"
+    }
+   ]
+  },
+  "mamluk-great-sword": {
+   "lore": {
+    "text": "Claymores, Zweihanders e incluso enormes hachas de batalla se usan en las trincheras cuando las balas no logran detener a objetivos rápidos o bien acorazados. Los golpes de estas armas pueden cercenar con facilidad miembros y cabezas.",
+    "enHash": "1b630785f454be7c"
+   },
+   "rules": [
+    {
+     "name": "Martial Prowess",
+     "text": "La Gran espada del mameluco no tiene la palabra clave HEAVY (Mercenaries p.12).",
+     "enHash": "166dcd0ec7c73df5"
+    }
+   ]
+  },
+  "anti-tank-hammer": {
+   "lore": {
+    "text": "Un arma de asta con un explosivo direccional montado en la cabeza. Es extraordinariamente buena para abatir objetivos acorazados, pero pone a quien la usa en grave peligro.",
+    "enHash": "b9ff2a85ce19f9d4"
+   },
+   "rules": [
+    {
+     "name": "Dangerous",
+     "text": "Coloca 1 BLOOD MARKER junto al modelo que usa esta arma si hace un ataque cuerpo a cuerpo y la tirada de éxito es un éxito o un éxito crítico. (No simulado.)",
+     "enHash": "9dc1f657bd2e60e6"
+    }
+   ]
+  },
+  "molotov-cocktail": {
+   "lore": {
+    "text": "Desarrollada en el desesperado frente de batalla finlandés contra los demonios de hielo, esta arma improvisada consiste en una botella de vidrio que contiene una sustancia inflamable, como gasolina, alcohol o una mezcla parecida al napalm, más una fuente de ignición.",
+    "enHash": "3817b1a691067d0b"
+   },
+   "rules": [
+    {
+     "name": "Liquid Fire",
+     "text": "Si la tirada de éxito de un ataque a distancia hecho con un Cóctel molotov es un éxito crítico, la tirada de herida del ataque tiene la palabra clave IGNORE ARMOUR.",
+     "enHash": "067e2ba54caf8468"
+    }
+   ]
+  },
+  "great-flail-scourge": {
+   "lore": {
+    "text": "Algunos Peregrinos renuncian a la espada o al fusil y blanden en su lugar un haz de cadenas, reliquias, cuerdas y campanas unido a un mango de hierro. Ungidas con aceite y hierbas, estas grandes armas causan una devastación increíble con una precisión que desmiente su peso.",
+    "enHash": "9711e8881e739cf8"
+   }
+  },
+  "punt-gun": {
+   "lore": {
+    "text": "Una escopeta de barco es una escopeta enorme cargada con hasta 25 onzas de perdigones. Puede cargarse con una cantidad arriesgada de pólvora y perdigones cuadrados, lo que causa daños y destrucción generalizados. Es un arma muy popular entre los Peregrinos de las trincheras que no tienen acceso a armas pesadas convencionales.",
+    "enHash": "4f1548fd5168f53f"
+   },
+   "rules": [
+    {
+     "name": "Overcharge",
+     "text": "Al elegir una Escopeta de barco para hacer un ataque a distancia, puedes decir que el modelo atacante sobrecargará el arma (Overcharge). Para hacerlo, el modelo debe tener la palabra clave STRONG o estar en contacto con un modelo aliado. Un ataque a distancia sobrecargado gana las palabras clave BLAST 3\" y RELOAD. Después de resolver un ataque sobrecargado, coloca 1 BLOOD MARKER junto al modelo que hizo el ataque, y su activación termina de inmediato. (No simulado: el simulador nunca sobrecarga.)",
+     "enHash": "913904d586c317ee"
+    }
+   ]
+  },
+  "warcross": {
+   "lore": {
+    "text": "Una cruz de guerra (también llamada wurfkreuz en el Sacro Imperio Romano) es un arma arrojadiza de cuatro puntas en forma de cruz. Lleva grabadas oraciones y salmos que la guían por un camino infalible.",
+    "enHash": "40afd374d09bbd0d"
+   }
+  },
+  "iron-capirote": {
+   "lore": {
+    "text": "Un casco cónico bendecido por la Iglesia y que a menudo contiene un fragmento de una reliquia. Los capirotes de hierro protegen a quienes los llevan del horror psicológico de la guerra y les permiten enfrentarse sin vacilar a criaturas de los abismos del Infierno.",
+    "enHash": "05f7ff0abaa227f9"
+   }
+  },
+  "holy-icon-shield": {
+   "lore": {
+    "text": "Estos escudos se hacen con iconos que han obrado milagros. Montados en madera bendita, son más duros que cualquier acero y prácticamente indestructibles. Solo los combatientes más venerados al servicio de la Iglesia llevan uno.",
+    "enHash": "6b62852f8dc57f0e"
+   }
+  },
+  "blessed-icon": {
+   "lore": {
+    "text": "Los pequeños iconos de santos, grandes ángeles y guerreros santos son una imagen común entre los Peregrinos de las trincheras. Cuelgan de rosarios o cinturones, o se fijan a santuarios portátiles que los Peregrinos llevan a la espalda.",
+    "enHash": "b4dc3cf0f6fa9444"
+   },
+   "rules": [
+    {
+     "name": "Talisman",
+     "text": "Una vez durante la partida, cuando una tirada de éxito arriesgada de un modelo con un Icono bendito es un fracaso, puedes decir que el modelo lo usará. Si lo haces, la activación del modelo no termina. (No simulado.)",
+     "enHash": "fedc5f9c2d0a3572"
+    }
+   ]
+  },
+  "communicant-cross": {
+   "lore": {
+    "text": "Ven con más claridad ciegos, así que se les clavan cruces benditas a través de los ojos.",
+    "enHash": "8ffdc42d1a6cf5ef"
+   }
+  },
+  "martyrdom-device": {
+   "rules": [
+    {
+     "name": "Detonate ACTION",
+     "text": "Un Prisionero eclesiástico con un Artefacto de martirio puede hacer una ACTION de Detonate. Si lo hace, el Artefacto de martirio detona y no puede volver a usarse. Cuando un Artefacto de martirio detona, todos los demás modelos (aliados o enemigos) a 3\" o menos del Prisionero eclesiástico que hace la ACTION de Detonate y en su línea de visión son impactados por un ataque a distancia con la palabra clave SHRAPNEL. Suma +1 INJURY DICE a las tiradas de herida de los modelos que estén a 1\" o menos del Prisionero eclesiástico que hace la ACTION de Detonate.",
+     "enHash": "6516d88f848ae382"
+    },
+    {
+     "name": "Seek Martyrdom",
+     "text": "Cuando un Prisionero eclesiástico hace una ACTION de Detonate, haz una tirada de herida para el Prisionero eclesiástico tirando 4D6 y sumando los 4 dados. Si un Prisionero eclesiástico detona su Artefacto de martirio y sobrevive a la partida, debes comprarle un nuevo Artefacto de martirio por 25 ducados o usarlo sin uno.",
+     "enHash": "2c202fcb2614bfea"
+    },
+    {
+     "name": "Simulator",
+     "text": "No simulado: la ACTION de Detonate.",
+     "enHash": "4fda72e5b684624b"
+    }
+   ]
+  },
+  "minenhelm": {
+   "rules": [
+    {
+     "name": "Last Act",
+     "text": "Suma +1 INJURY DICE a las tiradas de herida de los modelos que estén a 1\" o menos de un Prisionero eclesiástico con un Minenhelm cuando hace una ACTION de Detonate (para un total de +2 INJURY DICE en lugar de +1). Los Prisioneros eclesiásticos que tienen un Minenhelm mueren automáticamente cuando detona su Artefacto de martirio. (No simulado.)",
+     "enHash": "845b269ae5151434"
+    },
+    {
+     "name": "Minenhelm Slam",
+     "text": "Un Prisionero eclesiástico que tiene un Minenhelm no suma el -1 DICE adicional a las tiradas de éxito de los ataques cuerpo a cuerpo por la habilidad Manotazos débiles.",
+     "enHash": "fbcb673b46c98103"
+    }
+   ]
+  },
+  "bonebreaker-mace": {},
+  "catherine-wheel": {},
+  "gavel-of-justice": {
+   "lore": {
+    "text": "El bastón de un Quemabrujas es a la vez la insignia de su cargo y un arma imbuida de la ira de Dios contra quienes han quebrantado la ley divina. Condena a las almas de los hallados culpables a arder en llamas por toda la eternidad.",
+    "enHash": "cdcc26e1721f05e4"
+   }
+  },
+  "hyssop-weave": {
+   "lore": {
+    "text": "Ya sea un tabardo decorativo, una corona en la cabeza o una banda en el brazo, los seguidores de la Cabalgata abrazan el papel purificador del hisopo y lo llevan como un talismán con orgullo.",
+    "enHash": "d1b3d2079fd8b5ba"
+   },
+   "rules": [
+    {
+     "name": "Purifying Rite ACTION",
+     "text": "Un modelo que tiene un Tejido de hisopo y cualquier número de BLESSING MARKERS al lado puede hacer una ACTION de Purifying Rite. Si lo hace, quita 1 BLESSING MARKER al modelo que hace la ACTION de Purifying Rite y colócalo junto a otro modelo PILGRIM aliado a 6\" o menos y en su línea de visión. (Cabalgata de la décima plaga, Trench Pilgrims p.14: 10 ducados, solo ELITE y Monjas estigmatizadas, límite 3.)",
+     "enHash": "60714b2f517e548f"
+    }
+   ]
+  },
+  "sacrificial-lamb": {
+   "lore": {
+    "text": "Antes de la batalla, este cordero se sacrifica a la gloria de Dios, y el Peregrino se unge después con su sangre, apartando la ira de Yahvé mientras lucha por Su causa.",
+    "enHash": "5f56331b5fe9c1e1"
+   },
+   "rules": [
+    {
+     "name": "Warded by Blood",
+     "text": "Cuando despliegas un modelo que tiene un Cordero sacrificial, puedes decir que lo usará para sacrificarlo y ungirse con su sangre. Si lo haces, se ignora el primer BLOOD MARKER colocado sobre el modelo. (Cabalgata de la décima plaga, Trench Pilgrims p.14: 5 ducados, cualquier modelo PILGRIM incluido un Santuario anacoreta, excepto los Prisioneros eclesiásticos.)",
+     "enHash": "24ad96fce3f5cd83"
+    }
+   ]
+  },
+  "anchorite-anti-materiel-rifle": {
+   "lore": {
+    "text": "Fusiles enormes construidos para vencer a vehículos blindados. En un Santuario anacoreta de san Metodio cuenta como un arma a una mano (1-Handed) (Trench Pilgrims p.16).",
+    "enHash": "573008b82fb0f68e"
+   }
+  },
+  "autocannon": {
+   "lore": {
+    "text": "Los cañones automáticos son armas totalmente automáticas que disparan proyectiles de gran calibre de 0,787. Capaces de generar una potencia de fuego muy rápida, se sobrecalientan enseguida si se usan para fuego sostenido.",
+    "enHash": "f6440781520321b0"
+   },
+   "rules": [
+    {
+     "name": "Full Auto",
+     "text": "Al elegir un Cañón automático para hacer un ataque a distancia, puedes decir que el modelo atacante pondrá el arma en Full Auto. Un ataque a distancia en Full Auto cambia la palabra clave AUTOMATIC 3 por la palabra clave AUTOMATIC 5, y gana las palabras clave RISKY y RELOAD.",
+     "enHash": "e4b63a06bf67437f"
+    }
+   ]
+  },
+  "gas-censer": {
+   "lore": {
+    "text": "Este incensario es un arma química letal y un objeto de veneración para los Peregrinos.",
+    "enHash": "9c75cb0572c9d46d"
+   },
+   "rules": [
+    {
+     "name": "Cloud of Gas",
+     "text": "Cuando haces una ACTION de Disparar con este modelo, en lugar de hacer un ataque a distancia, puedes liberar una nube de gas. Si lo haces, no hagas una tirada de éxito. En su lugar, todos los demás modelos a 6\" o menos del modelo que usa el Incensario de gas son impactados, y se debe hacer una tirada de herida por cada uno. El ataque impacta a todos los modelos, aliados o enemigos, aparte del modelo que hace el ataque, sin importar la línea de visión.",
+     "enHash": "6464a4e186c887c3"
+    }
+   ]
+  },
+  "anchorite-heavy-flamethrower": {
+   "lore": {
+    "text": "Estos lanzallamas enormes suelen montarse en vehículos blindados. En un Santuario anacoreta de san Metodio cuenta como un arma a una mano (1-Handed) (Trench Pilgrims p.16).",
+    "enHash": "a3a8d5cb7ca455f2"
+   }
+  },
+  "anchorite-punt-gun": {
+   "lore": {
+    "text": "Una escopeta de barco es una escopeta enorme cargada con hasta 25 onzas de perdigones. Puede cargarse con una cantidad arriesgada de pólvora y perdigones cuadrados, lo que causa daños y destrucción generalizados. Es un arma muy popular entre los Peregrinos de las trincheras que no tienen acceso a armas pesadas convencionales. En un Santuario anacoreta de san Metodio cuesta 10 y cuenta como un arma a una mano (1-Handed) (Trench Pilgrims p.16).",
+    "enHash": "722075e155b1d9ba"
+   },
+   "rules": [
+    {
+     "name": "Overcharge",
+     "text": "Al elegir una Escopeta de barco para hacer un ataque a distancia, puedes decir que el modelo atacante sobrecargará el arma (Overcharge). Para hacerlo, el modelo debe tener la palabra clave STRONG o estar en contacto con un modelo aliado. Un ataque a distancia sobrecargado gana las palabras clave BLAST 3\" y RELOAD. Después de resolver un ataque sobrecargado, coloca 1 BLOOD MARKER junto al modelo que hizo el ataque, y su activación termina de inmediato. (No simulado: el simulador nunca sobrecarga.)",
+     "enHash": "913904d586c317ee"
+    }
+   ]
+  },
+  "trench-mortar": {
+   "lore": {
+    "text": "Un mortero de trinchera es un arma de ánima lisa y avancarga con ángulos de tiro elevados. El proyectil contiene tanto explosivos como el mortífero fuego griego.",
+    "enHash": "665eefa42c31dca3"
+   },
+   "rules": [
+    {
+     "name": "High Trajectory",
+     "text": "Cuando se usa un Mortero de trinchera para hacer un ataque a distancia, el modelo objetivo (o el punto objetivo, si se apunta a un punto del suelo) no puede estar a 6\" o menos del modelo atacante. Si el ataque se dispersa, puede acabar cayendo a 6\" o menos del modelo atacante.",
+     "enHash": "6ac35a2616847b8b"
+    }
+   ]
+  },
+  "gas-filters": {
+   "lore": {
+    "text": "El Anacoreta lleva instalado un sistema de incienso sagrado que limpia y purifica el aire que respira el monje en su interior.",
+    "enHash": "d886d18f2df34f26"
+   },
+   "rules": [
+    {
+     "name": "NEGATE GAS",
+     "text": "El Santuario anacoreta ignora los efectos de la palabra clave GAS.",
+     "enHash": "f32f9297a1d14aba"
+    }
+   ]
+  },
+  "grand-anchorite": {
+   "lore": {
+    "text": "Construido a un tamaño extraordinario, el Santuario anacoreta es casi imposible de detener o frenar una vez que empieza a moverse.",
+    "enHash": "cd65f5bc4562ced7"
+   },
+   "rules": [
+    {
+     "name": "Impossible to Stop",
+     "text": "Los modelos enemigos no pueden hacer un ataque cuerpo a cuerpo cuando un Santuario Gran anacoreta que está a 1\" o menos de ellos se retira. Además, un Santuario Gran anacoreta puede hacer una ACTION de Mover o Cargar si empieza a 1\" o menos de cualquier modelo enemigo.",
+     "enHash": "619a1f8c3bb50b06"
+    }
+   ]
+  },
+  "hallowed-anchorite": {
+   "lore": {
+    "text": "El Anacoreta ha sido ungido con el santo crisma, el aceite hecho de mirra pura, la ceniza de iconos quemados y otros cincuenta y seis ingredientes sagrados.",
+    "enHash": "d96d538202d375e1"
+   },
+   "rules": [
+    {
+     "name": "Manifold Blessings (campaign) (not simulated)",
+     "text": "Un Santuario Anacoreta santificado no tiene la palabra clave UNPROMOTABLE y puede ascender a la categoría ELITE en el paso de ascensos y experiencia de la fase de campaña.",
+     "enHash": "634f56c2ead8c059"
+    }
+   ]
+  },
+  "holy-diesel-engine": {
+   "lore": {
+    "text": "El Anacoreta está equipado con un motor diésel avanzado con un sistema de refrigeración experimental.",
+    "enHash": "1866bfb2b831fbb2"
+   },
+   "rules": [
+    {
+     "name": "Advanced Design",
+     "text": "Cuando haces una ACTION de Correr con este Santuario anacoreta, puedes elegir sumar +2 DICE a la tirada de éxito. Si lo haces, debes colocar 1 BLOOD MARKER junto al modelo. (Impresa sin título en la p.17; leída como la regla del Motor diésel sagrado.)",
+     "enHash": "b2768a8740ce43d2"
+    }
+   ]
+  },
+  "piston-legs": {
+   "lore": {
+    "text": "Los pies del Santuario anacoreta están equipados con motores de pistón especiales diseñados para triturar a sus enemigos hasta convertirlos en una ruina de huesos rotos y carne reventada.",
+    "enHash": "2da0776c4896d638"
+   },
+   "rules": [
+    {
+     "name": "Grind to Dust ACTION",
+     "text": "Este Santuario anacoreta puede hacer una ACTION de Grind to Dust. Si lo hace, hace un ataque cuerpo a cuerpo pero debe apuntar a un modelo enemigo a 1\" o menos que esté derribado y montado en una base de 32mm o menor. El ataque no usa un arma cuerpo a cuerpo.",
+     "enHash": "d6da38f38afb814d"
+    }
+   ]
+  },
+  "sacred-geometry": {
+   "lore": {
+    "text": "El monje es versado en geometrías destinadas a hacer que quien las ve contemple el mundo a través de las matemáticas, lo que concede una mejor comprensión de lo divino.",
+    "enHash": "d16c045521f004cb"
+   },
+   "rules": [
+    {
+     "name": "Divine Accuracy",
+     "text": "Suma +1 DICE a la característica de A distancia de este Santuario anacoreta (+0 pasa a +1).",
+     "enHash": "33beddfe0e40397c"
+    }
+   ]
+  },
+  "wrathful-cherub-face": {
+   "lore": {
+    "text": "El Anacoreta está decorado con un rostro angelical que es la viva imagen de la ira del Señor. Todos deben encogerse ante el rostro del Señor.",
+    "enHash": "0ebfd30c91289055"
+   },
+   "rules": [
+    {
+     "name": "Cower Before The Lord",
+     "text": "Un modelo enemigo que no tiene la palabra clave FEAR y que empieza una activación a 1\" o menos de este Santuario anacoreta debe hacer una ACTION de Retirarse como parte de la activación. No puede hacer ACTIONS que requieran una tirada de éxito arriesgada mientras esté a 1\" o menos de este Santuario anacoreta.",
+     "enHash": "41a2cf4b272a5c02"
+    }
+   ]
+  },
+  "holy-icon-armour": {
+   "lore": {
+    "text": "Esta armadura está hecha de iconos benditos y textos de las escrituras entre volutas decorativas, escritos con la sangre de los santos.",
+    "enHash": "c579adda2f7c1353"
+   }
+  },
+  "ragged-vestments": {
+   "rules": [
+    {
+     "name": "Leap of Faith",
+     "text": "Suma +1 DICE a la tirada de éxito arriesgada cada vez que un modelo con Vestiduras harapientas trepa, salta, hace una carga en caída o hace una ACTION de Correr, siempre que el modelo no tenga un escudo ni armas con la palabra clave HEAVY.",
+     "enHash": "cd2c76ffae416db2"
+    }
+   ]
+  },
+  "bells-of-warding": {
+   "lore": {
+    "text": "En muchos lugares se exige a los afligidos que anuncien su presencia y condición haciendo sonar campanas. En una Warband de Procession of the Sacred Affliction, a quienes se unen se les recogen las campanas, y un miembro elegido las hace sonar.",
+    "enHash": "5a1935a170f7b9e3"
+   },
+   "rules": [
+    {
+     "name": "Gathering Call",
+     "text": "Suma +1 DICE a las tiradas de éxito arriesgadas de los modelos aliados que hacen una ACTION de Correr y están a 4\" o menos de uno o más modelos con Campanas protectoras o un Instrumento musical.",
+     "enHash": "abbc6c785cf77d5d"
+    }
+   ]
+  },
+  "blessed-millstone": {
+   "lore": {
+    "text": "Los seguidores de Procession of the Sacred Affliction cargan pesadas piedras de molino como recordatorio de sus pecados.",
+    "enHash": "61fb109e19918868"
+   },
+   "rules": [
+    {
+     "name": "Weighted with Sin",
+     "text": "Resta 1\" a la característica de Movimiento de un modelo con una Piedra de molino bendita, pero suma +2 INJURY DICE por la regla especial Piedras de molino castigadoras en lugar del habitual +1 INJURY DICE (simulado). Si el modelo deja fuera de combate a un enemigo con un ataque cuerpo a cuerpo puede liberarse de la Piedra de molino, recuperando su Movimiento completo más 1\" y usando Piedras de molino castigadoras con normalidad (no simulado).",
+     "enHash": "ea662c1fbbbe026b"
+    }
+   ]
+  },
+  "penitents-phylactery": {
+   "lore": {
+    "text": "Una cajita de cuero o sándalo atada al brazo o la cabeza del Fiel. Contiene obleas secas de las llagas benditas recogidas de quienes padecen la propia Sagrada Aflicción.",
+    "enHash": "d0705fa5cbcf1922"
+   },
+   "rules": [
+    {
+     "name": "Repudiation of Sin",
+     "text": "Cuando un modelo con una Filacteria del penitente hace un ataque cuerpo a cuerpo que apunta a un modelo con la palabra clave HERETIC, THE COURT o BLACK GRAIL, coloca 1 BLOOD MARKER adicional junto al modelo objetivo después de hacer la tirada de herida (aunque la tirada de herida quede sin efecto).",
+     "enHash": "1b2b11ccb65734c8"
+    }
+   ]
+  },
+  "anti-materiel-rifle-hl": {
+   "lore": {
+    "text": "Fusiles enormes construidos para vencer a vehículos blindados y puntos fuertes (Rulebook p.34). Legiones Herejes: 3 de gloria, límite 1.",
+    "enHash": "4c5bf5a800f2c502"
+   }
+  },
+  "silenced-pistol": {
+   "lore": {
+    "text": "Un arma corta sofisticada hecha de oricalco u otros metales sagrados, o de hierro infernal tomado de las propias prisiones del Infierno para amortiguar los lamentos de los condenados.",
+    "enHash": "1bbbb18330d0e5c3"
+   },
+   "rules": [
+    {
+     "name": "Silent (not simulated)",
+     "text": "Suma +1 DICE a la tirada si el atacante está en contacto con una pieza de terreno de al menos 1/2\" de alto que se encuentre entre él y el modelo objetivo.",
+     "enHash": "76c6ae2bf4f5c4dc"
+    }
+   ]
+  },
+  "blasphemous-staff": {
+   "rules": [
+    {
+     "name": "Evil Power (not simulated)",
+     "text": "Suma +1 DICE a las tiradas de un modelo con un Bastón blasfemo, salvo las tiradas para hacer una ACTION de Correr o para ataques a distancia o cuerpo a cuerpo.",
+     "enHash": "57a498e6857f8eec"
+    }
+   ]
+  },
+  "sacrificial-blade": {},
+  "tartarus-claws": {
+   "rules": [
+    {
+     "name": "Harrowing Assault (not simulated)",
+     "text": "Una vez por Turn, si un ataque hecho con Garras del Tártaro deja a un modelo derribado o fuera de combate, puedes mover de inmediato al modelo atacante hasta 3\" sin sufrir golpes de oportunidad. Puedes usarlo para moverte a 1\" o menos de otro modelo enemigo, y si lo haces, puede hacer una segunda ACTION de Luchar contra él.",
+     "enHash": "410e91c534a3afb6"
+    }
+   ]
+  },
+  "infernal-bomb": {
+   "rules": [
+    {
+     "name": "Infernal Strike",
+     "text": "Un éxito o éxito crítico contra un modelo enemigo, o un fracaso cuyo punto se dispersa sobre la base de un modelo, aplica DEADLY a la tirada de herida de ese modelo; los demás en el BLAST tiran con normalidad.",
+     "enHash": "cb8a73a2f53b64bb"
+    },
+    {
+     "name": "Mighty Explosion",
+     "text": "Un modelo impactado que no queda fuera de combate sale despedido D3\" en línea recta, alejándose de la Bruja (el objetivo) o del punto objetivo (los modelos alcanzados por el BLAST).",
+     "enHash": "178061601b07dce6"
+    },
+    {
+     "name": "Duck",
+     "text": "-1 INJURY DICE para un modelo impactado que esté en contacto con una pieza de terreno de al menos 1/2\" de alto entre él y el punto objetivo.",
+     "enHash": "d629e8cb794ae9ad"
+    }
+   ]
+  },
+  "chainsaw-mouth": {},
+  "shredding-claws": {},
+  "hellbound-soul-contract": {
+   "lore": {
+    "text": "Un contrato infernal firmado por un hereje y por el demonio que vendrá a recoger el alma condenada cuando la muerte esté cerca.",
+    "enHash": "c6b1d072e78c8ac5"
+   },
+   "rules": [
+    {
+     "name": "Fiery Exodus (not simulated)",
+     "text": "Si un modelo con un Contrato de alma condenada queda fuera de combate, antes de retirarlo añade 1 BLOOD MARKER a cada modelo enemigo a 1\" o menos de él, salvo que ese modelo tenga NEGATE FIRE.",
+     "enHash": "c6b39a9fe6665d7a"
+    }
+   ]
+  },
+  "infernal-brand": {
+   "lore": {
+    "text": "Un hereje que ha hecho una peregrinación sagrada al propio Infierno es marcado por su diablo patrón con una marca que arde eternamente. El fuego mortal ya no tiene el poder de dañarlo.",
+    "enHash": "d48778e17c22f6e9"
+   }
+  },
+  "sarcophagus-mine": {
+   "lore": {
+    "text": "Los Fantasmas de las trincheras pueden ir encerrados en armaduras gruesas llenas de explosivos, que el soldado no muerto puede activar cuando el enemigo se acerca.",
+    "enHash": "35a1fd056bd9c64c"
+   },
+   "rules": [
+    {
+     "name": "Walking Bomb",
+     "text": "Un modelo que tiene una Mina sarcófago no puede tener ningún otro equipo de combate.",
+     "enHash": "8346ce28514171e9"
+    },
+    {
+     "name": "Trigger ACTION",
+     "text": "Durante su activación, o cuando un enemigo termina un movimiento a 3\" o menos, la mina detona: todos los demás modelos a 3\" o menos y en línea de visión son impactados por un ataque a distancia con SHRAPNEL (+1 INJURY DICE a 1\" o menos); luego el modelo queda fuera de combate.",
+     "enHash": "38897e7a91cfa51c"
+    }
+   ]
+  },
+  "tank-palanquin": {
+   "rules": [
+    {
+     "name": "Bulky",
+     "text": "Un modelo con un Palanquín tanque está en una base de 50mm, no puede tener un escudo y tiene un bono de carga de D3\" en lugar de D6\".",
+     "enHash": "931d6fe829032bb6"
+    },
+    {
+     "name": "Death From On High",
+     "text": "Suma 3\" a su altura al determinar la posición elevada para sus ataques a distancia.",
+     "enHash": "ef0abcfd3b282a3f"
+    },
+    {
+     "name": "Standfast",
+     "text": "Un resultado de derribado en la tabla de heridas se trata como un impacto menor en su lugar.",
+     "enHash": "ee933aa26cd7e54c"
+    }
+   ]
+  },
+  "gas-bombs": {
+   "lore": {
+    "text": "Incluidas en el costo de la Bruja artillera (Caballeros de la Avaricia, Heretic Legions p.16).",
+    "enHash": "349c7c548063dadb"
+   },
+   "rules": [
+    {
+     "name": "Choking Gas",
+     "text": "Si un modelo impactado por una Bomba de gas no queda fuera de combate, se tambalea D3\" en línea recta, aunque esté derribado: alejándose de la Bruja artillera (el objetivo) o del punto objetivo (los modelos en el BLAST). No puede trepar como parte de este movimiento.",
+     "enHash": "c98c106239ef055b"
+    },
+    {
+     "name": "Keywords (check the PDF)",
+     "text": "La copia en Markdown corta las palabras clave después de IGNORE ELEVATED; RELOAD, SCATTER e IGNORE LONG RANGE se toman de la Bomba infernal.",
+     "enHash": "b40e7d7bc1d717e8"
+    }
+   ]
+  },
+  "grenade-launcher-avarice": {
+   "lore": {
+    "text": "Preserve the Loot (Caballeros de la Avaricia, p.15): un Lanzagranadas que reemplaza SHRAPNEL por -1 INJURY DICE, GAS e IGNORE ARMOUR.",
+    "enHash": "d4d58210a87ff913"
+   }
+  },
+  "coin-hammer": {
+   "rules": [
+    {
+     "name": "Rune of Mammon",
+     "text": "Si la tirada de herida de un ataque hecho con un Martillo de monedas coloca 1 o más BLOOD MARKERS junto al objetivo, coloca 1 BLESSING MARKER junto al modelo que usa el Martillo de monedas.",
+     "enHash": "ef303f724cd0951c"
+    }
+   ]
+  },
+  "golden-calf-altar": {
+   "rules": [
+    {
+     "name": "Place Altar ACTION (not simulated)",
+     "text": "Despliega el Altar (una pieza de terreno infranqueable de 1/2\" de alto en una base de 25mm) a 1\" o menos; se pierde al final de la partida.",
+     "enHash": "6941d7d278d1529e"
+    },
+    {
+     "name": "Illusions",
+     "text": "Los modelos enemigos tratan el terreno abierto y todo el terreno a 3\" o menos de un modelo con un Altar del becerro de oro o de la pieza de terreno Altar como terreno difícil, aunque tengan FLYING.",
+     "enHash": "d256599c0225eb4e"
+    }
+   ]
+  },
+  "standard-of-mammon": {
+   "rules": [
+    {
+     "name": "Kneel Before Me",
+     "text": "Un modelo enemigo derribado a 1\" o menos del Estandarte no puede levantarse. Un enemigo que termina una carga a 1\" o menos de él hace una tirada de éxito: con un fracaso queda derribado.",
+     "enHash": "b1f79865ffa414c6"
+    }
+   ]
+  },
+  "tarnished-armour": {
+   "rules": [
+    {
+     "name": "Target of Wrath",
+     "text": "Los modelos enemigos que se activan a 12\" o menos del portador, en línea de visión y con un camino hasta él sin terreno peligroso, trepar, saltar, saltar hacia abajo ni una carga en caída, deben hacer una ACTION de Cargar contra él como su primera ACTION.",
+     "enHash": "99b2386f0c9fe50c"
+    }
+   ]
+  },
+  "boarding-axe": {
+   "lore": {
+    "text": "Las hachas de abordaje de los saqueadores tienen hojas dentadas para morder a fondo los cascos o las barandillas.",
+    "enHash": "c6a45e5346a519c5"
+   },
+   "rules": [
+    {
+     "name": "Boarding",
+     "text": "Suma +1 DICE a las tiradas de éxito arriesgadas de los modelos aliados con esta regla especial que intentan trepar una superficie vertical.",
+     "enHash": "4e85b945cb4c04ee"
+    }
+   ]
+  },
+  "hull-drill": {
+   "lore": {
+    "text": "El taladro de casco es una herramienta favorita de los Comandos abisales.",
+    "enHash": "06e8511420cd3b6a"
+   }
+  },
+  "wreckers-torch": {
+   "lore": {
+    "text": "Alimentada por fuegos extraídos del río Flegetonte, la antorcha del demoledor arde sin fin con un resplandor infernal.",
+    "enHash": "7744abf6777541db"
+   }
+  },
+  "shark-tooth-talisman": {
+   "lore": {
+    "text": "Los saqueadores más feroces crean talismanes hechos con dientes de tiburón.",
+    "enHash": "c646052259806f63"
+   },
+   "rules": [
+    {
+     "name": "Blood Frenzy",
+     "text": "Una vez durante la partida: si cualquier modelo a 1\" o menos del portador tiene 1 o más BLOOD MARKERS, +1 DICE a sus ataques cuerpo a cuerpo durante el resto de su activación.",
+     "enHash": "bfc4179b85c5d3a6"
+    }
+   ]
+  },
+  "beelzebubs-axe": {
+   "lore": {
+    "text": "Un hacha enorme cubierta eternamente de la corrupción y la inmundicia de Beelzebub.",
+    "enHash": "5752854bfc8ba649"
+   },
+   "rules": [
+    {
+     "name": "Infection Markers",
+     "text": "Las tiradas de herida de esta arma colocan INFECTION MARKERS en lugar de BLOOD MARKERS.",
+     "enHash": "6db1018f9a7741a2"
+    }
+   ]
+  },
+  "plague-blade": {
+   "lore": {
+    "text": "Porta la cepa viral del propio Beelzebub.",
+    "enHash": "9a175033fe7662bd"
+   },
+   "rules": [
+    {
+     "name": "Infection Markers",
+     "text": "Las tiradas de herida de esta arma colocan INFECTION MARKERS en lugar de BLOOD MARKERS.",
+     "enHash": "6db1018f9a7741a2"
+    }
+   ]
+  },
+  "corruption-belcher": {
+   "lore": {
+    "text": "Los eructadores de corrupción vomitan gas nocivo y vapores corrosivos.",
+    "enHash": "e74a9c03b641a9e9"
+   }
+  },
+  "infested-rifle": {
+   "lore": {
+    "text": "Balas contaminadas y semiconscientes.",
+    "enHash": "06ee5fa18ea40596"
+   },
+   "rules": [
+    {
+     "name": "Semi-Sentient Bullets",
+     "text": "Con un éxito crítico, la tirada de herida tiene la palabra clave INFECTION MARKERS.",
+     "enHash": "d33840b894acf34a"
+    }
+   ]
+  },
+  "parasite-grenades": {
+   "lore": {
+    "text": "Granadas llenas de gusanos mentales parásitos.",
+    "enHash": "27bde2d9cbf6dca7"
+   },
+   "rules": [
+    {
+     "name": "Terrifying Hallucinations",
+     "text": "Después de la tirada de herida, el objetivo puede moverse hasta 3\" en línea recta.",
+     "enHash": "cf340c5f4a9c4291"
+    }
+   ]
+  },
+  "putrid-shotgun": {
+   "lore": {
+    "text": "Las tropas de Nueva Antioquía la apodan \"blunderpus\".",
+    "enHash": "cff68dc6e1defe87"
+   },
+   "rules": [
+    {
+     "name": "Infection Markers",
+     "text": "Las tiradas de herida de esta arma colocan INFECTION MARKERS en lugar de BLOOD MARKERS.",
+     "enHash": "6db1018f9a7741a2"
+    }
+   ]
+  },
+  "viscera-cannon": {
+   "lore": {
+    "text": "El orgullo de Beelzebub.",
+    "enHash": "00fda462ba18f7c6"
+   },
+   "rules": [
+    {
+     "name": "Self Sacrifice",
+     "text": "Después de un impacto, coloca hasta 3 BLOOD MARKERS sobre el tirador y la misma cantidad de INFECTION MARKERS sobre el objetivo.",
+     "enHash": "4c0d64bd09b50fd5"
+    }
+   ]
+  },
+  "black-grail-shield": {
+   "lore": {
+    "text": "Se mueve para interceptar las balas.",
+    "enHash": "4abf4df208ffbdf4"
+   },
+   "rules": [
+    {
+     "name": "Power of the Black Grail",
+     "text": "Cuando es el objetivo de un ataque a distancia, una tirada de éxito: un éxito da -2 DICE al ataque; un éxito crítico lo hace fallar.",
+     "enHash": "44fcbeab4640aa4c"
+    }
+   ]
+  },
+  "compound-eyes-helmet": {
+   "rules": [
+    {
+     "name": "Enhanced Vision",
+     "text": "+1 DICE a la tirada de éxito de los ataques a distancia del portador.",
+     "enHash": "c31267d0e10ee6f5"
+    }
+   ]
+  },
+  "grail-devotee": {
+   "lore": {
+    "text": "Siervos diminutos que se aferran a los nobles de la Orden de la Mosca.",
+    "enHash": "40e32ef238c2f4c8"
+   },
+   "rules": [
+    {
+     "name": "Grovelling Followers",
+     "text": "+1 INJURY MODIFIER a las tiradas de herida de los ataques cuerpo a cuerpo por cada Devoto del Grial. Como máximo 2 modelos pueden tener Devotos del Grial, hasta 2 cada uno: uno comprado por 15 ducados y otro por 2 de gloria (Jealous Obsession).",
+     "enHash": "a0653392b0f0af3d"
+    }
+   ]
+  },
+  "grail-devotee-glory": {
+   "lore": {
+    "text": "Siervos diminutos que se aferran a los nobles de la Orden de la Mosca.",
+    "enHash": "40e32ef238c2f4c8"
+   },
+   "rules": [
+    {
+     "name": "Grovelling Followers",
+     "text": "+1 INJURY MODIFIER a las tiradas de herida de los ataques cuerpo a cuerpo por cada Devoto del Grial. Como máximo 2 modelos pueden tener Devotos del Grial, hasta 2 cada uno: uno comprado por 15 ducados y otro por 2 de gloria (Jealous Obsession).",
+     "enHash": "a0653392b0f0af3d"
+    }
+   ]
+  },
+  "crushing-blows": {
+   "rules": [
+    {
+     "name": "Crushing Blows",
+     "text": "Señor de los tumores (p.10): un ataque cuerpo a cuerpo sin arma cuerpo a cuerpo, con CLEAVE 2.",
+     "enHash": "77cb7e77def4bc27"
+    }
+   ]
+  },
+  "thrall-attack": {
+   "rules": [
+    {
+     "name": "Overwhelming Horde (unarmed)",
+     "text": "Siervo del Grial (p.13): un ataque cuerpo a cuerpo sin arma cuerpo a cuerpo.",
+     "enHash": "a555dcdf6ec6594f"
+    }
+   ]
+  },
+  "infected-proboscis-attack": {
+   "rules": [
+    {
+     "name": "Infected Proboscis",
+     "text": "Heraldo de Beelzebub (p.14): un ataque cuerpo a cuerpo sin arma cuerpo a cuerpo, con INFECTION MARKERS.",
+     "enHash": "d0665673a3796dd5"
+    }
+   ]
+  },
+  "gluttonous-arsenal": {
+   "lore": {
+    "text": "Brazos que se agitan y aún blanden las armas de sus víctimas.",
+    "enHash": "eedb319fc2980891"
+   },
+   "rules": [
+    {
+     "name": "Putrid Spray",
+     "text": "Los ataques cuerpo a cuerpo hechos con un Arsenal glotón tienen la palabra clave INFECTION MARKERS.",
+     "enHash": "7f48834a33c9456a"
+    },
+    {
+     "name": "One weapon, two profiles",
+     "text": "La Amalgama siempre lo tiene (INNATE); se usa como arma cuerpo a cuerpo (CLEAVE 3) o como arma a distancia de 16\" (ASSAULT, AUTOMATIC 3).",
+     "enHash": "15d119a697dca5e4"
+    }
+   ]
+  },
+  "gluttonous-arsenal-ranged": {
+   "lore": {
+    "text": "Brazos que se agitan y aún blanden las armas de sus víctimas.",
+    "enHash": "eedb319fc2980891"
+   },
+   "rules": [
+    {
+     "name": "Putrid Spray",
+     "text": "Los ataques cuerpo a cuerpo hechos con un Arsenal glotón tienen la palabra clave INFECTION MARKERS.",
+     "enHash": "7f48834a33c9456a"
+    },
+    {
+     "name": "One weapon, two profiles",
+     "text": "La Amalgama siempre lo tiene (INNATE); se usa como arma cuerpo a cuerpo (CLEAVE 3) o como arma a distancia de 16\" (ASSAULT, AUTOMATIC 3).",
+     "enHash": "15d119a697dca5e4"
+    }
+   ]
+  },
+  "grail-hound-teeth": {
+   "rules": [
+    {
+     "name": "Teeth & Claws",
+     "text": "Sabueso del Grial (p.15): un ataque cuerpo a cuerpo sin arma cuerpo a cuerpo.",
+     "enHash": "a5832e0b3cdcaf5e"
+    }
+   ]
+  },
+  "broken-crown": {
+   "lore": {
+    "text": "Una corona de púas y espinas hecha con la armadura destrozada del Hegemón.",
+    "enHash": "2122a60004f86270"
+   },
+   "rules": [
+    {
+     "name": "Locus of Despair",
+     "text": "Cada vez que el portador es activado, coloca 1 INFECTION MARKER junto a cada modelo enemigo a 1\" o menos.",
+     "enHash": "ccd6c8e3fb76246f"
+    }
+   ]
+  },
+  "urn-of-bitter-ashes": {
+   "lore": {
+    "text": "Cenizas del Hegemón caído.",
+    "enHash": "79b3cfe1dfcd312a"
+   },
+   "rules": [
+    {
+     "name": "Sinister Whispers",
+     "text": "-1 DICE a los ataques a distancia que apuntan al portador o a un modelo a 3\" o menos de él.",
+     "enHash": "0cd836c54a22c531"
+    }
+   ]
+  },
+  "gluttonous-arsenal-blast": {
+   "lore": {
+    "text": "Brazos que se agitan y aún blanden las armas de sus víctimas.",
+    "enHash": "eedb319fc2980891"
+   },
+   "rules": [
+    {
+     "name": "Bombardment Horde",
+     "text": "Con este Cuerpo vil, el Arsenal glotón puede dispararse con BLAST 3\" y SCATTER en lugar de AUTOMATIC 3.",
+     "enHash": "6614cb813bb3359a"
+    }
+   ]
+  }
+ }
+}

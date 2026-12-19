@@ -934,15 +934,18 @@ fun GameState.shroudDoubling(m: ModelState) = !act.doubled && act.castSpells.siz
 internal fun GameState.portalSpot(m: ModelState, t: ModelState, oldPos: Pos): Pos? =
     board.neighbors(m.pos).filter { walkable(it, t) && !board.dangerous(it) }.minByOrNull { cheb(it, oldPos) }
 
+/** A spell's name in the data without its bracket: "Necrotic Gaze" of "Necrotic Gaze (Spell, cost 0)". */
+private fun GameState.spellName(id: String): String = (data.rules[id]?.name ?: id).substringBefore(" (")
+
 internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
     if (a.spell in SPECIALS) { doSpecial(m, a, rng); return }
     if (act.freeSpell) { act.freeSpell = false; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.the_spell_costs_no_sin", "rule" to Names.rule("Brand of Moloch"))) }
-    else if (!payBlood(a.cost, m.side, m, a.spell.replace('-', ' ').replaceFirstChar { it.uppercase() })) return
+    else if (!payBlood(a.cost, m.side, m, spellName(a.spell))) return
     m.spellsCast += a.spell
     if (a.spell in castCosts) { if (a.spell in act.castSpells) act.doubled = true; act.castSpells += a.spell }
     showCast(m, a)
     val t = if (a.targetId >= 0) model(a.targetId) else null
-    note(Tr.t("log.specials.casts_sin_markers", "m" to name(m), "v" to (a.spell.replace('-', ' ')), "cost" to a.cost, "v2" to (if (t != null) " " + Tr.t("log.specials.on", "t" to name(t)) else "")))
+    note(Tr.t("log.specials.casts_sin_markers", "m" to name(m), "v" to Names.shown(spellName(a.spell)), "cost" to a.cost, "v2" to (if (t != null) " " + Tr.t("log.specials.on", "t" to name(t)) else "")))
     when (a.spell) {
         "charm-of-acedia" -> m.acedia = true
         "dispassionate-gaze" -> {

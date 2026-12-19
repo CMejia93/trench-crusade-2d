@@ -1,25 +1,27 @@
 package tc.engine.sim
 
 /** Why a model is caught by an attack or ACTION that can affect several models (see [GameState.weaponArea], [GameState.castArea]). */
-enum class AreaRole(val text: String) {
+enum class AreaRole(private val key: String) {
     /** The model the attack was aimed at: the Success Roll, any Critical dice, then its Injury Roll. */
-    TARGET("target"),
+    TARGET("area.role.target"),
     /** Inside the blast radius with Line of Sight to the target (Rulebook p.24): an Injury Roll if the attack hits. */
-    BLAST("in the blast"),
+    BLAST("area.role.blast"),
     /** A friend of the attacker within 1" of an enemy hit by the blast or the flames (Rulebook p.24, Sultanate p.9). */
-    NEAR_FRIEND("friend within 1\" of an enemy hit"),
+    NEAR_FRIEND("area.role.near_friend"),
     /** Touched by a line (Greek Fire, Rend the World). */
-    LINE("on the line"),
+    LINE("area.role.line"),
     /** One roll of its own (Swinging Blow, Living Battering Ram). */
-    EACH("its own roll"),
+    EACH("area.role.each"),
     /** Taken Down without an Injury Roll if the attack hits (M.U.R.A.D. Bombard, Echoing Blast). */
-    DOWN_ONLY("taken Down, no Injury Roll"),
+    DOWN_ONLY("area.role.down_only"),
     /** Reached by a Masterwork Jezzail's Enhanced Bullets after the target (Sultanate p.7): an Injury Roll if the roll is high enough. */
-    PASS_THROUGH("hit if the roll is high enough"),
+    PASS_THROUGH("area.role.pass_through"),
     /** Gets or loses markers, no roll (Raining Blood, Greedy Hearts). */
-    MARKERS("markers, no roll"),
+    MARKERS("area.role.markers"),
     /** Taken Down if the attack is a Critical Success (Lance of Asmoday, New Sensations: enemies within 2" of the target). */
-    ON_CRITICAL("taken Down on a Critical"),
+    ON_CRITICAL("area.role.on_critical");
+
+    val text: String get() = tc.engine.i18n.Tr.t(key)
 }
 
 data class Affected(val model: ModelState, val role: AreaRole)

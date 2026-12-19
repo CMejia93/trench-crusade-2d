@@ -838,11 +838,11 @@ class GameState(
             if (i == 0) lines += notes
             val injury = s.label == "INJURY" || s.label == "BLOODBATH"
             val chance = if (injury) "" else " " + Tr.t("game.to_pass_before_rolling", "v" to tc.engine.rules.Explain.pct(SuccessRoll.passChance(s.netDice).toDouble()))
-            sections += tc.engine.rules.ExplainSection(Tr.t("game.roll", "v" to (s.label.lowercase().replaceFirstChar { it.uppercase() })), lines, "${s.verdict}$chance", pool = tc.engine.rules.DicePool(2, s.netDice))
+            sections += tc.engine.rules.ExplainSection(Tr.t("game.roll", "v" to (s.labelText.lowercase().replaceFirstChar { it.uppercase() })), lines, "${s.verdictText}$chance", pool = tc.engine.rules.DicePool(2, s.netDice))
         }
-        if (steps.isEmpty()) sections += tc.engine.rules.ExplainSection(Tr.t("game.result"), notes.ifEmpty { listOf(tc.engine.rules.ExplainLine(outcome)) }, outcome)
+        if (steps.isEmpty()) sections += tc.engine.rules.ExplainSection(Tr.t("game.result"), notes.ifEmpty { listOf(tc.engine.rules.ExplainLine(RollText.word(outcome))) }, RollText.word(outcome))
         base?.invoke()?.let { b -> sections += b.sections.map { it.copy(title = "${b.title}: ${it.title}") } }
-        return tc.engine.rules.Explanation(title, outcome, sections)
+        return tc.engine.rules.Explanation(RollText.title(title), RollText.word(outcome), sections)
     }
 
     internal fun emit(title: String, actor: ModelState?, target: ModelState?, steps: List<DiceStep>, outcome: String, tone: Tone, base: (() -> tc.engine.rules.Explanation)? = null, success: Boolean = false) {
@@ -851,11 +851,11 @@ class GameState(
         if (log != null) {
             // The log keeps every die: counted dice plain, dropped dice in brackets.
             val detail = steps.joinToString(" | ") { s ->
-                s.label + " " + s.dice.indices.joinToString(" ") { i -> if (s.kept.getOrElse(i) { true }) "${s.dice[i]}" else "(${s.dice[i]})" } +
+                s.labelText + " " + s.dice.indices.joinToString(" ") { i -> if (s.kept.getOrElse(i) { true }) "${s.dice[i]}" else "(${s.dice[i]})" } +
                     (if (s.netDice != 0) " ${if (s.netDice > 0) "+" else ""}${s.netDice}D" else "") +
-                    (if (s.flatMod != 0) " ${if (s.flatMod > 0) "+" else ""}${s.flatMod}" else "") + " = ${s.total} ${s.verdict}"
+                    (if (s.flatMod != 0) " ${if (s.flatMod > 0) "+" else ""}${s.flatMod}" else "") + " = ${s.total} ${s.verdictText}"
             }
-            note("  \uD83C\uDFB2 $title: $detail -> $outcome")
+            note("  \uD83C\uDFB2 ${RollText.title(title)}: $detail -> ${RollText.word(outcome)}")
         }
         if (success) playTested()
     }

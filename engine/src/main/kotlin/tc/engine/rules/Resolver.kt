@@ -126,7 +126,7 @@ object Resolver {
         fun sum(stat: Stat) = active.filter { it.e.stat == stat }.sumOf { it.e.amount }
         fun has(stat: Stat) = active.any { it.e.stat == stat }
         fun src(stat: Stat) = active.firstOrNull { it.e.stat == stat }?.let { "${it.label} (${it.owner})" } ?: ""
-        fun whenText(e: Effect) = if (e.conditions.isEmpty()) "" else " when " + e.conditions.joinToString(" and ") { c -> c.name.lowercase().replace('_', ' ') }
+        fun whenText(e: Effect) = if (e.conditions.isEmpty()) "" else " " + Tr.t("resolver.when", "conds" to e.conditions.joinToString(" " + Tr.t("resolver.and") + " ") { c -> Tr.t("resolver.cond." + c.name.lowercase()) })
         fun note(stat: Stat) = active.filter { it.e.stat == stat }.forEach {
             val (phase, kind, what) = when (stat) {
                 Stat.HIT_DICE -> Triple(Phase.HIT, Kind.DICE, Tr.t("resolver.to_hit_dice"))
@@ -147,11 +147,11 @@ object Resolver {
         val shotgun = has(Stat.SHOTGUN)
         val inverted = has(Stat.UNNATURAL_INVERSION)
         val rangeCover = if (inverted) +1 else -1
-        val inv = if (inverted) " (Unnatural Inversion: bonus instead of penalty)" else ""
+        val inv = if (inverted) " " + Tr.t("resolver.inversion_bonus", "rule" to Names.rule("Unnatural Inversion")) else ""
         if (ranged && ctx.range == RangeBand.LONG && !has(Stat.IGNORE_LONG_RANGE) && !shotgun) { hit += rangeCover; add(Phase.HIT, Tr.t("resolver.long_range_beyond_half_the", "inv" to inv), "", rangeCover, Kind.DICE, Tr.t("resolver.hit_dice_long_range", "v" to signed(rangeCover), "v2" to (if (inverted) Tr.t("resolver.unnatural_inversion") else ""))) }
         else if (ranged && ctx.range == RangeBand.LONG) add(Phase.HIT, Tr.t("resolver.long_range_penalty_ignored"), if (shotgun) "SHOTGUN" else src(Stat.IGNORE_LONG_RANGE), null, Kind.INFO)
         // Cover (ranged) and Defended Obstacle (melee) are the same -1 DICE for a target in cover from the attacker (rulebook p.21); IGNORE COVER lifts the ranged one.
-        val coverName = if (ranged) "Target in cover" else "Defended Obstacle (target in cover)"
+        val coverName = if (ranged) Tr.t("resolver.target_in_cover") else Tr.t("resolver.defended_obstacle")
         if (ctx.targetInCover && !(ranged && has(Stat.IGNORE_COVER))) { hit += rangeCover; add(Phase.HIT, "$coverName$inv", "", rangeCover, Kind.DICE, Tr.t("resolver.hit_dice", "v" to signed(rangeCover), "v2" to (coverName.replaceFirstChar { it.lowercase() }), "v3" to (if (inverted) Tr.t("resolver.unnatural_inversion") else ""))) }
         else if (ranged && ctx.targetInCover) add(Phase.HIT, Tr.t("resolver.cover_ignored"), src(Stat.IGNORE_COVER), null, Kind.INFO, mark = LineMark.COVER_IGNORED)
         if (ctx.elevatedIgnored) add(Phase.HIT, Tr.t("resolver.elevated_position_ignored"), src(Stat.IGNORE_ELEVATED), null, Kind.INFO)
@@ -186,8 +186,8 @@ object Resolver {
             add(Phase.ARMOUR, Tr.t("resolver.bypass_shield_the_shield_s"), weapon.name, null, Kind.INFO, Tr.t("resolver.bypass_shield_the_shield_s_2"))
         var armour = defender.armour + sum(Stat.ARMOUR)
         if (defender.armour > 0) add(Phase.ARMOUR, Tr.t("resolver.armour_characteristic"), defender.name, -defender.armour, Kind.MOD)
-        active.filter { it.e.stat == Stat.ARMOUR }.forEach { add(Phase.ARMOUR, "armour" + whenText(it.e), "${it.label} (${it.owner})", -it.e.amount, Kind.MOD) }
-        if (armour > 0) log += "armour $armour (${defender.name})"
+        active.filter { it.e.stat == Stat.ARMOUR }.forEach { add(Phase.ARMOUR, Tr.t("resolver.armour") + whenText(it.e), "${it.label} (${it.owner})", -it.e.amount, Kind.MOD) }
+        if (armour > 0) log += Tr.t("resolver.armour_total", "armour" to armour, "name" to defender.name)
         if (ctx.armourNegated && armour > 0) { armour = 0; add(Phase.ARMOUR, Tr.t("resolver.armour_negated"), Names.rule("Penetrating Gaze"), null, Kind.INFO, Tr.t("resolver.armour_negated_2", "rule" to Names.rule("Penetrating Gaze"))) }
         val impervious = sum(Stat.IMPERVIOUS_ARMOUR)
         if (has(Stat.IGNORE_ARMOUR) || ctx.forceIgnoreArmour) { armour = 0; add(Phase.ARMOUR, Tr.t("resolver.ignore_armour_the_target_s"), src(Stat.IGNORE_ARMOUR), null, Kind.INFO, Tr.t("resolver.ignore_armour_armour"), LineMark.IGNORE_ARMOUR) }

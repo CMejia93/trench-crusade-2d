@@ -177,8 +177,8 @@ private fun RollStripBody(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewS
                 Text("→", color = P.ash, fontSize = 10.sp)
                 TokenBadge(it.glyph.toString(), it.mine, 16.dp)
             }
-            Text(e.title, color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (allSettled) Box(Modifier.graphicsLayer { scaleX = pop; scaleY = pop }) { Pill(e.outcome, color, filled = true) }
+            Text(e.titleText, color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (allSettled) Box(Modifier.graphicsLayer { scaleX = pop; scaleY = pop }) { Pill(e.outcomeText, color, filled = true) }
             else Text("🎲", fontSize = 12.sp)
         }
         e.steps.take(STRIP_STEPS).forEachIndexed { si, st ->
@@ -186,7 +186,7 @@ private fun RollStripBody(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewS
             if (si > 0 && clock != null && !clock.begun(si, now)) return@forEachIndexed
             val landed = settled(si)
             Row(Modifier.height(STRIP_LINE), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(st.label, color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 64.dp))
+                Text(st.labelText, color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 64.dp))
                 st.dice.take(STRIP_DICE).forEachIndexed { i, d ->
                     if (landed) DieIcon(d, 14.dp, faded = !st.kept.getOrElse(i) { true })
                     else {
@@ -202,7 +202,7 @@ private fun RollStripBody(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewS
                 }
                 if (st.dice.size > STRIP_DICE) Text("…", color = P.ash, fontSize = 10.sp)
                 Text(if (landed) "= ${st.total}" else "= ?", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                Text(if (landed) st.verdict else "", color = toneColor(st.tone), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                Text(if (landed) st.verdictText else "", color = toneColor(st.tone), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
             }
         }

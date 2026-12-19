@@ -160,7 +160,7 @@ internal fun GameState.taediumSwap(m: ModelState, what: String, dice: Int, alrea
     val gain = minOf(if ("ELITE" in m.def.keywords) 2 else 1, 6 - m.sin)
     if (gain <= 0 || choosers[m.side]?.taediumOperandi(this, m, what, gain, SuccessRoll.passChance(dice).toDouble()) != true) return false
     act.taediumDone = true; m.sin += gain
-    note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.s_success_roll_for_is", "m" to name(m), "what" to what, "gain" to gain, "sin" to m.sin, "rule" to Names.rule("Taedium Operandi")))
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.s_success_roll_for_is", "m" to name(m), "what" to RollText.title(what), "gain" to gain, "sin" to m.sin, "rule" to Names.rule("Taedium Operandi")))
     return true
 }
 /** The outcome of a roll that Taedium Operandi made Risky: a failure ends the Activation, a success counts toward Risk It All. */
@@ -420,7 +420,7 @@ internal fun GameState.payBlood(cost0: Int, side: Int, caster: ModelState? = nul
         val pick = choosers[side]?.paySin(this, caster, what, cost, pool)
         if (pick != null && pick.values.all { it > 0 } && pick.values.sum() == cost && pick.all { (id, n) -> pool.any { it.id == id && spellUnits(it, side) >= n } }) {
             for ((id, n) in pick) takeUnits(model(id), n)
-            note("  $what: ${pick.entries.joinToString { (id, n) -> "$n Sin Marker${if (n == 1) "" else "s"} from ${name(model(id))}" }}")
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.sin_paid", "what" to what, "list" to pick.entries.joinToString { (id, n) -> Tr.n("log.factions.sin_paid_from", n, "m" to name(model(id))) }))
             return true
         }
     }
