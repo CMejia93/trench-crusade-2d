@@ -10,7 +10,7 @@ The live dashboard is a private artifact in the project; ask for its link there.
 ## What it shows
 - Tiles and a sentence: counts of Solved (08), In progress and Planned (03), Findings (06) and Phone tests (07).
 - A stacked bar chart of every item by ID prefix and state.
-- A filterable table: ID, state, lane, Start and End (local date and time), Duration, what it is, what is left, and its plan file. Solved items use the times written in 08-solved when there are any; otherwise the commits their line lists; other items use the commits that name their ID.
+- A filterable table: ID, state, lane, Start and End (Lima date and time), Duration, what it is, what is left, and its plan file. Solved items use the times written in 08-solved when there are any; otherwise the commits their line lists; other items use the commits that name their ID.
 - The rules audit table from 02-audit-status.
 - A Reload button that re-reads the newest uploaded snapshot.
 

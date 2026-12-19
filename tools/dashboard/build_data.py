@@ -14,7 +14,9 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+
+LIMA = timezone(timedelta(hours=-5))  # America/Lima: UTC-5 all year, no daylight saving
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if len(sys.argv) < 2:
@@ -182,10 +184,8 @@ def commit_times(docs_dir):
 
 
 def local_stamp(ts, tz):
-    """Local date and time (Christian's zone, as the commit recorded it)."""
-    sign = 1 if tz[0] == "+" else -1
-    off = sign * (int(tz[1:3]) * 3600 + int(tz[3:5]) * 60)
-    t = datetime.fromtimestamp(ts + off, tz=timezone.utc)
+    """Date and time in Lima (Christian's zone), whatever zone the commit recorded (a cloud commit says +0000)."""
+    t = datetime.fromtimestamp(ts, tz=LIMA)
     return t.strftime("%Y-%m-%d"), t.strftime("%H:%M")
 
 
@@ -212,7 +212,30 @@ def add_timing(rows, docs_dir):
 
 
 HEX = re.compile(r"\b[0-9a-f]{7,40}\b")
-EXPLICIT = re.compile(r"started (\S+?), resolved (\S+?), elapsed ([^,)]+)(?:, active ([^)]+))?")
+EXPLICIT = re.compile(r"started (.+?), resolved (.+?)(?: Lima)?, elapsed ([^,)]+)(?:, active ([^)]+))?")
+SHORT = re.compile(r"(?:([A-Z][a-z]{2}) (\d{1,2}))?(?: ?(\d{1,2}):(\d{2}) ([AP]M))?$")
+
+
+def lima_stamp(stamp, done, start=None):
+    """(date, HH:MM) in Lima for an 08 time: the short form (`Dec 19 4:33 AM`, `4:40 AM`,
+    `Dec 18`) or an ISO stamp with offset. A short time without a date takes the start's date;
+    the year comes from the done date (a December start for a January done is the year before)."""
+    m = SHORT.match(stamp.strip())
+    if m and (m.group(1) or m.group(3)):
+        if m.group(1):
+            month = datetime.strptime(m.group(1), "%b").month
+            year = done.year - (1 if month > done.month else 0)
+            d = date(year, month, int(m.group(2)))
+        else:
+            d = start or done
+        if not m.group(3):
+            return d.strftime("%Y-%m-%d"), "", d
+        h = int(m.group(3)) % 12 + (12 if m.group(5) == "PM" else 0)
+        return d.strftime("%Y-%m-%d"), f"{h:02d}:{m.group(4)}", d
+    t = datetime.fromisoformat(stamp)
+    if t.tzinfo:
+        t = t.astimezone(LIMA)
+    return t.strftime("%Y-%m-%d"), t.strftime("%H:%M"), t.date()
 
 
 def solved_sources(docs_dir):
@@ -227,9 +250,11 @@ def solved_sources(docs_dir):
             paren = line.split("(", 1)[1] if "(" in line else ""
             head = paren.split("):", 1)[0]
             ex = EXPLICIT.search(head)
+            dm = re.search(r"done (\d{4}-\d{2}-\d{2})", head)
             hashes = [h for h in HEX.findall(head) if not h.isdigit()]
             out[m.group(1)] = {
                 "explicit": ex.groups() if ex else None,
+                "done": date.fromisoformat(dm.group(1)) if dm else None,
                 "hashes": hashes,
             }
     return out
@@ -276,11 +301,9 @@ def add_solved_timing(rows, docs_dir):
             continue
         if src["explicit"]:
             started, resolved, elapsed, active = src["explicit"]
-            def parse(stamp):
-                t = datetime.fromisoformat(stamp)
-                return t.strftime("%Y-%m-%d"), t.strftime("%H:%M")
-            r["startDate"], r["startTime"] = parse(started)
-            r["endDate"], r["endTime"] = parse(resolved)
+            done = src["done"] or date.today()
+            r["startDate"], r["startTime"], first = lima_stamp(started, done)
+            r["endDate"], r["endTime"], _ = lima_stamp(resolved, done, first)
             r["duration"] = f"elapsed {elapsed.strip()}" + (f" (active {active.strip()})" if active else "")
             continue
         stamps = [(ts, tz) for h, ts, tz in reflog if any(h.startswith(x) or x.startswith(h[:7]) and h.startswith(x[:len(h)]) for x in src["hashes"])]
@@ -318,7 +341,7 @@ def main():
         r["key"] = r["state"] + ": " + r["id"]
     with open(__file__, encoding="utf-8") as f:
         code = f.read()
-    now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    now = datetime.now(LIMA).replace(microsecond=0).isoformat()
     meta = [
         {"label": "build_data.py", "value": code, "type": "code", "lang": "python"},
         {"label": "Input", "value": "03-backlog.md, 06-findings.md, 07-phone-tests.md, 08-solved.md"},
