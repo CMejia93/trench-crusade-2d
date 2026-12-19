@@ -37,7 +37,7 @@ python tools/quicktest.py --run               # the tests for what changed, whil
 node tools/test_engine_js.cjs                 # check web/engine.js against the shared Kotlin fixtures
 ```
 
-- Gradle 8.14.3 / Kotlin 2.2.20 need JDK 17-24 (JDK 25 fails immediately). Never run two Gradle builds at once; on the PC run tests in a visible PowerShell window with the output in `build\test-run.log` (rule in `docs/05-code-conventions.md`) and read results with `testsum.py`, not the console.
+- Gradle 8.14.3 / Kotlin 2.2.20 need JDK 17-24 (JDK 25 fails immediately). Never run two Gradle builds at once; on the PC run tests in the shell you already have, with the output in `build\test-run.log` and no new window opened (rule in `docs/05-code-conventions.md`) and read results with `testsum.py`, not the console.
 - Never read or paste the full test output into context. Read only the summary and the failing tests with their stack traces from `build/test-run.log` (`testsum.py` does this).
 - Run the slow test classes (the "Before a commit" list) only when engine code (`engine/`) changed. App-only or docs-only changes skip them; CI and the nightly slow tests cover them.
 - Run the app compile only when `app/` changed or an engine API it calls changed; for data/engine-only work the engine tests are the check.
