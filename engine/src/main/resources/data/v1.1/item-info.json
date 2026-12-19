@@ -221,7 +221,7 @@
    "rules": [
     {
      "name": "Agonising Injuries",
-     "text": "When you make an Injury Roll for an attack made with a Torture Instrument, roll 1D6 instead of 2D6, but then double the number of BLOOD MARKERS that are caused by the roll (if there are any). Any +INJURY DICE or -INJURY DICE that applied to the Injury Roll will apply normally, except that you pick the single highest or lowest dice in the roll instead of the 2 highest or lowest. Note that when you make a Bloodbath Roll for an attack made with a Torture Instrument, you only roll 2D6 instead of 3D6, but you can then double the number of BLOOD MARKERS that are caused by the roll. VM ª–Goetic Powers List–= All of the Goetic Powers that can be used by models in a Court of the Seven\u0002Headed Serpent Warband are described here. Most Goetic Powers can only be taken by specific models and/or by models from Warbands that are dedicated to a specific Deadly Sin. Any such stipulations are included in the description for each of the Powers. In addition, each Power has a cost in ."
+     "text": "When you make an Injury Roll for an attack made with a Torture Instrument, roll 1D6 instead of 2D6, but then double the number of BLOOD MARKERS that are caused by the roll (if there are any). Any +INJURY DICE or -INJURY DICE that applied to the Injury Roll will apply normally, except that you pick the single highest or lowest dice in the roll instead of the 2 highest or lowest. Note that when you make a Bloodbath Roll for an attack made with a Torture Instrument, you only roll 2D6 instead of 3D6, but you can then double the number of BLOOD MARKERS that are caused by the roll."
     }
    ]
   },
@@ -233,7 +233,7 @@
    "rules": [
     {
      "name": "Special Ammunition",
-     "text": "Before making an Injury Roll for an attack made with a Bow of Lethe, you must choose if the roll will have the +2 INJURY DICE Keyword or the IGNORE ARMOUR Keyword. Left-Hand Path | Spell (Cost 2) | Hunter of the Left-Hand Path Only You can cast this spell when the spellcaster takes a Move, Charge, Retreat or Dash ACTION and moves into contact with a terrain piece. If you do so, you can interrupt the spellcaster's move to remove them from the battlefield and then redeploy them in contact with another terrain piece and more than 1\" from any enemy models, unless the spellcaster is making a charge. If the spell is cast during a charge, the spellcaster must redeploy closer to the target than it was before it was removed from the battlefield. You can then carry on with the spellcaster's move as normal. This spell can be cast more than once during the course of a single ACTION (you must pay its cost each time it is cast). If it is cast as part of a charge, the spellcaster must still start the charge within 12\" of the target model. Oracle Beast Cloak | Spell (Cost 3) | Hunter of the Left-Hand Path Only You can cast this spell once per Turn after an Injury Roll is made for the spellcaster. If you do so, the result of the Injury Roll is changed to a No Effect result (make Injury Rolls for other models hit by the same attack normally). Shadow-walker | Spell (Cost 2) | Hunter of the Left-Hand Path Only You can cast this spell before the spellcaster takes a Retreat ACTION. If you do so, enemy models cannot make a Melee Attack on the spellcaster when they retreat"
+     "text": "Before making an Injury Roll for an attack made with a Bow of Lethe, you must choose if the roll will have the +2 INJURY DICE Keyword or the IGNORE ARMOUR Keyword."
     }
    ]
   },
@@ -245,7 +245,7 @@
    "rules": [
     {
      "name": "Special Ammunition",
-     "text": "Before making an Injury Roll for an attack made with a Bow of Lethe, you must choose if the roll will have the +2 INJURY DICE Keyword or the IGNORE ARMOUR Keyword. Left-Hand Path | Spell (Cost 2) | Hunter of the Left-Hand Path Only You can cast this spell when the spellcaster takes a Move, Charge, Retreat or Dash ACTION and moves into contact with a terrain piece. If you do so, you can interrupt the spellcaster's move to remove them from the battlefield and then redeploy them in contact with another terrain piece and more than 1\" from any enemy models, unless the spellcaster is making a charge. If the spell is cast during a charge, the spellcaster must redeploy closer to the target than it was before it was removed from the battlefield. You can then carry on with the spellcaster's move as normal. This spell can be cast more than once during the course of a single ACTION (you must pay its cost each time it is cast). If it is cast as part of a charge, the spellcaster must still start the charge within 12\" of the target model. Oracle Beast Cloak | Spell (Cost 3) | Hunter of the Left-Hand Path Only You can cast this spell once per Turn after an Injury Roll is made for the spellcaster. If you do so, the result of the Injury Roll is changed to a No Effect result (make Injury Rolls for other models hit by the same attack normally). Shadow-walker | Spell (Cost 2) | Hunter of the Left-Hand Path Only You can cast this spell before the spellcaster takes a Retreat ACTION. If you do so, enemy models cannot make a Melee Attack on the spellcaster when they retreat"
+     "text": "Before making an Injury Roll for an attack made with a Bow of Lethe, you must choose if the roll will have the +2 INJURY DICE Keyword or the IGNORE ARMOUR Keyword."
     }
    ]
   },
@@ -485,7 +485,7 @@
    "rules": [
     {
      "name": "Industrial Tool",
-     "text": "A Brazen Bull equipped with a Marid Shovel that starts the game on Open terrain has the COVER Keyword until it moves away from its starting position. In addition, a Brazen Bull equipped with a Marid Shovel Digital Rulebook)."
+     "text": "A Brazen Bull equipped with a Marid Shovel that starts the game on Open terrain has the COVER Keyword until it moves away from its starting position. In addition, a Brazen Bull equipped with a Marid Shovel can use it as if it were a Trench Club."
     }
    ]
   },
@@ -547,7 +547,7 @@
     "+1 Injury Modifier",
     "Cleave 2"
    ],
-   "lore": "Assassins only, Limit: 2 Placed in the hand of an especially favoured killer by the Old Man of the Mountain himself, these wickedly curved daggers gleam as if they were made of gold, but instead they are crystallised poison, and allow their wielder to attack twice in the same instance of time. Only the Master of Alamut himself knows the secret of making these blades.",
+   "lore": "Placed in the hand of an especially favoured killer by the Old Man of the Mountain himself, these wickedly curved daggers gleam as if they were made of gold, but instead they are crystallised poison, and allow their wielder to attack twice in the same instance of time. Only the Master of Alamut himself knows the secret of making these blades.",
    "rules": []
   },
   "grand-cannon": {
@@ -570,7 +570,7 @@
    "rules": [
     {
      "name": "Disposable Rocket",
-     "text": "A Rocket-Propelled Grenade can be used once during a campaign as a Ranged Weapon. If a model that has been hit by a Rocket\u0002Propelled Grenade is not taken Out of Action by the Injury Roll, it is blown D6\" in a straight line directly away from the attacking model. It stops if it is blown into another model, Impassable terrain or terrain it cannot cross without having to Climb."
+     "text": "A Rocket-Propelled Grenade can be used once during a campaign as a Ranged Weapon. If a model that has been hit by a Rocket-Propelled Grenade is not taken Out of Action by the Injury Roll, it is blown D6\" in a straight line directly away from the attacking model. It stops if it is blown into another model, Impassable terrain or terrain it cannot cross without having to Climb."
     }
    ]
   },
@@ -617,7 +617,7 @@
    "keywords": [
     "-1 Injury Modifier"
    ],
-   "lore": "With the advancements in metallurgy and technology, both Faithful and Heretic armies are well-equipped with suits of alloy armour that can withstand an impact from a bullet or turn aside the sharpest of blades. Standard armour is usually mass\u0002produced, but highly effective even against high-calibre weapons.",
+   "lore": "With the advancements in metallurgy and technology, both Faithful and Heretic armies are well-equipped with suits of alloy armour that can withstand an impact from a bullet or turn aside the sharpest of blades. Standard armour is usually mass-produced, but highly effective even against high-calibre weapons.",
    "rules": []
   },
   "reinforced-armour": {
@@ -891,7 +891,7 @@
    "rules": [
     {
      "name": "Fountain of Life",
-     "text": "When deploying a model with an Elixir of Al-Khidr for the first time in a game, you can say that the model will consume the Elixir of Al-Khidr. If you do so, the model has the TOUGH Keyword for the rest of the game. An Elixir of Al\u0002Khidr cannot be used by models with the ARTIFICIAL Keyword."
+     "text": "When deploying a model with an Elixir of Al-Khidr for the first time in a game, you can say that the model will consume the Elixir of Al-Khidr. If you do so, the model has the TOUGH Keyword for the rest of the game. An Elixir of Al-Khidr cannot be used by models with the ARTIFICIAL Keyword."
     }
    ]
   },
@@ -933,7 +933,7 @@
    "keywords": [
     "Consumable"
    ],
-   "lore": "Sappers only, Limit: 1 Sultanate Sapper Corps specialise in using explosive charges to overcome defended enemy positions such as walls, bunkers, casemates and pillboxes. Experts at timing the fuses of their bombs, many a battle has been turned thanks to a well-timed blast.",
+   "lore": "Sultanate Sapper Corps specialise in using explosive charges to overcome defended enemy positions such as walls, bunkers, casemates and pillboxes. Experts at timing the fuses of their bombs, many a battle has been turned thanks to a well-timed blast.",
    "rules": [
     {
      "name": "Hidden Explosives",
@@ -979,7 +979,7 @@
   },
   "sniper-scope": {
    "keywords": [],
-   "lore": "A Sniper Scope is a type of telescope mounted on a rifle or similar weapon. Some feature night-vision enhancements and superb, adjustable crystal lenses, while those crafted by the foundry-monastery of Saint Sebastian for Sniper Priests have an in\u0002built reliquary instead.",
+   "lore": "A Sniper Scope is a type of telescope mounted on a rifle or similar weapon. Some feature night-vision enhancements and superb, adjustable crystal lenses, while those crafted by the foundry-monastery of Saint Sebastian for Sniper Priests have an in-built reliquary instead.",
    "rules": [
     {
      "name": "Enhanced Accuracy (not simulated)",
@@ -1095,7 +1095,7 @@
    "rules": [
     {
      "name": "Spirit of the Beast (not simulated)",
-     "text": "Once per Turn, you can do one of the following things for a model that as a Bestial Skin Cloak. * Add +1 DICE to the roll for a Melee Attack made by the model. * Add +1 INJURY DICE to the roll for a Melee Attack made by the model. * Add +1 DICE to the Risky Success Roll when the model takes a Dash ACTION. A Hunter of the Left-Hand Path cannot cast the Oracle Beast Cloak Goetic Spell if it has a Bestial Skin Cloak."
+     "text": "Once per Turn, you can do one of the following things for a model that has a Bestial Skin Cloak. * Add +1 DICE to the roll for a Melee Attack made by the model. * Add +1 INJURY DICE to the roll for a Melee Attack made by the model. * Add +1 DICE to the Risky Success Roll when the model takes a Dash ACTION. A Hunter of the Left-Hand Path cannot cast the Oracle Beast Cloak Goetic Spell if it has a Bestial Skin Cloak."
     }
    ]
   },
@@ -2026,7 +2026,7 @@
    "rules": [
     {
      "name": "Purifying Rite ACTION",
-     "text": "A model that has a Hyssop Weave and any number of BLESSING MARKERS next to it can take a Purifying Rite ACTION. If it does so, remove 1 BLESSING MARKER from the model taking the Purifying Rite ACTION, and place it next to another friendly PILGRIM model within 6\" and in their Line of Sight. (Cavalcade of the Tenth Plague, Trench Pilgrims p.14: 10 ducats, ELITE and Stigmatic Nuns only, Limit 3.)"
+     "text": "A model that has a Hyssop Weave and any number of BLESSING MARKERS next to it can take a Purifying Rite ACTION. If it does so, remove 1 BLESSING MARKER from the model taking the Purifying Rite ACTION, and place it next to another friendly PILGRIM model within 6\" and in their Line of Sight."
     }
    ]
   },
