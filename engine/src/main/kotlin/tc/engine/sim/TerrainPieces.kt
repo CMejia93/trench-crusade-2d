@@ -234,6 +234,55 @@ object TerrainPieces {
         return c.build(name, "Ruined wall, 3\" high: Cover, blocks sight")
     }
 
+    // ------------------------------------------------------------ thin pieces of more varied shapes (SCENARIOS-3), running north-south to face the zones
+
+    /** Two arms of ruined wall, 3" high: the long one (`len`) runs north-south on the east side, the short one (`arm`) turns west from its south end. */
+    fun wallL(len: Int = 4, arm: Int = 3, name: String = "L-shaped wall"): Piece {
+        require(len >= 2 && arm >= 2)
+        val c = Canvas(arm, len)
+        for (y in 0 until len) c.blocker(arm - 1, y, 3, Look.STONE_WALL)
+        for (x in 0 until arm - 1) c.blocker(x, len - 1, 3, Look.STONE_WALL)
+        return c.build(name, "Ruined wall in an L, 3\" high: Cover, blocks sight")
+    }
+
+    /** A ruined wall, 3" high, whose south end has crumbled down to 2" and 1". From 5" long it also has a gap. */
+    fun brokenWallV(len: Int, name: String = "Broken wall"): Piece {
+        require(len >= 3)
+        val c = Canvas(1, len)
+        for (y in 0 until len) if (len < 5 || y != 1) c.blocker(0, y, minOf(3, len - y), Look.STONE_WALL)
+        return c.build(name, "Ruined wall, 3\" high with a crumbled end: Cover, blocks sight where it still stands")
+    }
+
+    /** A ruined wall, 3" high, with a broad flat ledge 2" high at its south end: two cells a model can climb up to and stand on. */
+    fun ledgeWallV(len: Int, name: String = "Wall with a ledge"): Piece {
+        require(len >= 4)
+        val c = Canvas(1, len)
+        for (y in 0 until len) if (y < len - 2) c.blocker(0, y, 3, Look.STONE_WALL) else c.blocker(0, y, 2, Look.LEDGE)
+        return c.build(name, "Ruined wall, 3\" high, with a 2\" ledge to stand on at one end: Cover, blocks sight")
+    }
+
+    /** A barricade of upright planks, 2" high. */
+    fun barricadeV(len: Int = 3, name: String = "Plank barricade"): Piece {
+        val c = Canvas(1, len)
+        for (y in 0 until len) c.cover(0, y, 2, Look.PLANKS)
+        return c.build(name, "Plank barricade, 2\" high: Cover, does not block sight")
+    }
+
+    /** A broken post-and-rail fence, 1" high. */
+    fun fenceV(len: Int = 6, name: String = "Broken fence", gaps: Set<Int> = emptySet()): Piece {
+        val c = Canvas(1, len)
+        for (y in 0 until len) if (y !in gaps) c.cover(0, y, 1, Look.FENCE)
+        return c.build(name, "Broken fence, 1\" high: Cover, does not block sight")
+    }
+
+    /** `n` columns in a row, 1" apart: 3" high, the last one snapped off at 1". */
+    fun columnRowV(n: Int = 3, name: String = "Column row"): Piece {
+        require(n >= 2)
+        val c = Canvas(1, 2 * n - 1)
+        for (i in 0 until n) c.blocker(0, 2 * i, if (i == n - 1) 1 else 3, Look.PILLAR)
+        return c.build(name, "Row of columns, 3\" high and one snapped off: Cover, blocks sight where they still stand")
+    }
+
     fun pillar(name: String = "Pillar"): Piece {
         val c = Canvas(1, 1)
         c.blocker(0, 0, 3, Look.PILLAR)
@@ -391,6 +440,7 @@ object TerrainPieces {
             hill(9, 9, 3, "Low rise"), hill(11, 11, 5, "Tall hill"), mesa(6, 4, 6, "Rock shelf"), ziggurat(), tower(), ruinedBuilding(), cornerRuin(),
             lowWallV(8), trenchSection(), trenchBend(), craterField(), wireField(), swamp(), lavaPool(), stream(14, 3, 9), landmark(), ridge(),
             barrels(), crates(), rocks(), debris(), sandbagsV(), ruinWallV(5), pillar(), crateStack(), wreck(),
+            wallL(), brokenWallV(6), ledgeWallV(5), barricadeV(), fenceV(), columnRowV(),
         )
     }
 }

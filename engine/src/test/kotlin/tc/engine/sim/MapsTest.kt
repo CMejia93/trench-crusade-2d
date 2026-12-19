@@ -159,6 +159,31 @@ class MapsTest {
         assertFalse(ns.targetInCover(Pos(9, 4), Pos(9, 11)))
     }
 
+    @Test fun thinPiecesComeInVariedShapes() {
+        // SCENARIOS-3; Rulebook p.19: the players decide which surfaces can be stood on
+        fun board(piece: Piece) = Maps.board(MapLayout("t", "t", 43, 37, listOf(Placement(piece, 10, 10))))
+        fun heights(b: Board, n: Int) = (0 until n).map { b.obstacleAt(Pos(10, 10 + it)) }
+        assertEquals(listOf(3, 0, 3, 3, 2, 1), heights(board(TerrainPieces.brokenWallV(6)), 6))
+        assertEquals(listOf(3, 0, 3, 0, 1), heights(board(TerrainPieces.columnRowV(3)), 5))
+        val ledge = board(TerrainPieces.ledgeWallV(5))
+        assertEquals(listOf(3, 3, 3, 2, 2), heights(ledge, 5))
+        assertEquals(listOf(false, false, false, true, true), (10..14).map { ledge.standableAt(Pos(10, it)) })
+        for (mm in listOf(25, 32)) assertTrue(ledge.clearanceFor(mm).stopsIn(Pos(10, 14)), "a ${mm}mm base stands on the ledge")
+        assertFalse(ledge.clearanceFor(25).stopsIn(Pos(10, 11)), "nobody stands on the wall")
+        val l = board(TerrainPieces.wallL(4, 3))
+        assertEquals(setOf(Pos(12, 10), Pos(12, 11), Pos(12, 12), Pos(12, 13), Pos(11, 13), Pos(10, 13)), l.features.first().cells)
+        assertTrue(l.runsNorthSouth(Pos(12, 11)) && !l.runsNorthSouth(Pos(10, 13)))
+        for (p in listOf(TerrainPieces.barricadeV(), TerrainPieces.fenceV(), TerrainPieces.brokenWallV(6), TerrainPieces.ledgeWallV(5))) {
+            val b = board(p); val f = b.features.first()
+            assertTrue(MapValidator.isLine(b, f) && f.cells.all { b.runsNorthSouth(it) }, p.name)
+        }
+        // on the tables: both the hand-built and the generated ones use them
+        for (group in listOf(Maps.handBuilt, Maps.generated)) {
+            val looks = group.flatMap { m -> Maps.board(m).let { b -> cells(b).map { b.lookAt(it) } } }.toSet()
+            for (look in listOf(Look.PLANKS, Look.FENCE, Look.LEDGE)) assertTrue(look in looks, "no $look on ${group.first().id} and the others")
+        }
+    }
+
     @Test fun impassableGroundAndAllTheTerrainKindsAreInTheCollection() {
         val kinds = HashSet<Terrain>()
         for (l in Maps.all) { val b = Maps.board(l); for (p in cells(b)) kinds += b.at(p) }

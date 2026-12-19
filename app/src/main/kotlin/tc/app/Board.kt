@@ -104,7 +104,7 @@ internal fun DrawScope.text(paint: Paint, str: String, x: Float, y: Float, size:
 }
 
 /**
- * What an obstacle looks like: barrels, crates, rocks, debris, sandbags and hedges (cover); wall fragments, pillars, crate stacks and wrecks (sight
+ * What an obstacle looks like: barrels, crates, rocks, debris, sandbags, hedges, fences and planks (cover); wall fragments, pillars, crate stacks and wrecks (sight
  * blockers). The obstacle is the cover: nothing else marks it. A cell of a line (sandbags, hedge, wall fragment) that runs north-south (`upright`,
  * [Board.runsNorthSouth]) is drawn turned a quarter, so the line faces the deployment zones at the left and right edges.
  */
@@ -113,7 +113,7 @@ private fun DrawScope.drawObstacle(look: Look, x: Float, y: Float, s: Float, sw:
     else obstacleArt(look, x, y, s, sw)
 }
 
-private val LINE_LOOKS = setOf(Look.SANDBAGS, Look.HEDGE, Look.STONE_WALL)
+private val LINE_LOOKS = tc.engine.sim.MapValidator.LINE_LOOKS
 
 private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: Float) {
     val dark = Color(0xFF2A1C0E)
@@ -166,6 +166,26 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
             drawLine(dark, Offset(x + s * 0.08f, y + s * 0.5f), Offset(x + s * 0.92f, y + s * 0.5f), sw * 0.7f)
             drawCircle(Color(0xFF2B2B2B), s * 0.2f, Offset(x + s * 0.5f, y + s * 0.74f))
             drawCircle(Color(0xFF9A9488), s * 0.2f, Offset(x + s * 0.5f, y + s * 0.74f), style = Stroke(sw * 0.8f))
+        }
+        Look.PLANKS -> {
+            // uneven upright boards seen from above, on a cross rail
+            drawRect(Color(0xFF5E4428), Offset(x + s * 0.02f, y + s * 0.5f), Size(s * 0.96f, s * 0.12f))
+            for (i in 0..3) {
+                val at = Offset(x + s * (0.04f + 0.24f * i), y + s * (if (i % 2 == 0) 0.34f else 0.4f)); val box = Size(s * 0.19f, s * 0.24f)
+                drawRect(Color(0xFFA67C45), at, box); drawRect(dark, at, box, style = Stroke(sw * 0.6f))
+            }
+        }
+        Look.FENCE -> {
+            // two rails between posts, one of them broken
+            val rail = Color(0xFF9A7A4C)
+            drawLine(rail, Offset(x, y + s * 0.44f), Offset(x + s, y + s * 0.44f), sw)
+            drawLine(rail, Offset(x, y + s * 0.58f), Offset(x + s * 0.6f, y + s * 0.66f), sw)
+            for (k in listOf(0.1f, 0.6f)) drawRect(Color(0xFF6A4C2C), Offset(x + s * k, y + s * 0.38f), Size(s * 0.16f, s * 0.26f))
+        }
+        Look.LEDGE -> {
+            // a broad flat slab of wall: room to stand
+            drawRect(Color(0xFFA39C8E), Offset(x, y + s * 0.08f), Size(s, s * 0.84f))
+            drawRect(Color(0xFF3A362F), Offset(x, y + s * 0.08f), Size(s, s * 0.84f), style = Stroke(sw * 0.7f))
         }
         Look.HEDGE -> {
             // a band of bushes running the length of the cell (along the line)

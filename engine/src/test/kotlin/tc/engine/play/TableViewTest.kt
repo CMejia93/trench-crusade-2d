@@ -50,6 +50,51 @@ class TableViewTest {
         }
     }
 
+    /** A 5 x 5 table with one obstacle of `look` on each of `at`, `ob` inches high. */
+    private fun obstacles(look: Look, ob: Int, at: List<Pos>): Board {
+        fun <T> each(yes: T, no: T) = List(25) { if (Pos(it % 5, it / 5) in at) yes else no }
+        return Board(5, 5, each(if (ob > 2) Terrain.BLOCKER else Terrain.COVER, Terrain.OPEN), obstacles = each(ob, 0), looks = each(look, Look.NONE))
+    }
+
+    /** The corners of each triangle that rises above the ground, with its normal. */
+    private fun raised(m: TableMesh): List<Pair<List<V3>, V3>> = (0 until m.triangleCount).map { t ->
+        val i = (0..2).map { m.indices[t * 3 + it] }
+        fun v(a: FloatArray, k: Int) = V3(a[k * 3].toDouble(), a[k * 3 + 1].toDouble(), a[k * 3 + 2].toDouble())
+        i.map { v(m.positions, it) } to v(m.normals, i[0])
+    }.filter { (c, _) -> c.any { it.y > 0.01 } }
+
+    private val ns = listOf(Pos(2, 1), Pos(2, 2), Pos(2, 3)); private val ew = listOf(Pos(1, 2), Pos(2, 2), Pos(3, 2)); private val corner = listOf(Pos(2, 1), Pos(2, 2), Pos(1, 2))
+
+    @Test
+    fun piecesNobodyStandsOnHaveNoFlatTopAndStayInTheirCells() {
+        // SCENARIOS-3: an obstacle that is not standable must not read as a floor; one that is keeps a flat top
+        for (look in Look.entries.filter { it != Look.NONE }) for (ob in 1..3) for (at in listOf(ns, ew, corner, listOf(Pos(2, 2)))) {
+            val tris = raised(TableMeshes.build(obstacles(look, ob, at)))
+            val flat = tris.count { (_, n) -> n.y > 0.995 }
+            if (look.standable) assertTrue(flat > 0, "$look ${ob}\" has no flat top") else assertEquals(0, flat, "$look ${ob}\" at $at has a flat top")
+            assertEquals(ob.toDouble(), tris.maxOf { (c, _) -> c.maxOf { it.y } }, if (look == Look.ROCKS) 0.35 * ob else 0.01, "$look ${ob}\" is drawn at its height")
+            for ((c, n) in tris) {
+                val mid = (c[0] + c[1] + c[2]) * (1 / 3.0)
+                assertTrue(at.any { mid.x in it.x - 0.01..it.x + 1.01 && mid.z in it.y - 0.01..it.y + 1.01 }, "$look leaves its cell at $mid")
+                val face = (c[1] - c[0]) cross (c[2] - c[0])
+                if (face.length > 1e-7) assertTrue((face.unit() dot n) > 0.5, "$look: a triangle winds away from its normal")
+            }
+        }
+    }
+
+    @Test
+    fun linePiecesAreSlabsThinnerThanTheirCell() {
+        for (look in listOf(Look.STONE_WALL, Look.HEDGE, Look.SANDBAGS, Look.PLANKS, Look.FENCE)) {
+            val across = raised(TableMeshes.build(obstacles(look, 1, ns))).flatMap { it.first }.map { it.x }
+            assertTrue(across.max() - across.min() <= TableMeshes.THIN + 0.01, "$look running north-south is ${across.max() - across.min()}\" thick")
+            val up = raised(TableMeshes.build(obstacles(look, 1, ew))).flatMap { it.first }.map { it.z }
+            assertTrue(up.max() - up.min() <= TableMeshes.THIN + 0.01, "$look running east-west is ${up.max() - up.min()}\" thick")
+        }
+        // where a wall turns, both arms reach the corner: it is drawn right up to the edges it shares with its neighbours
+        val turn = raised(TableMeshes.build(obstacles(Look.STONE_WALL, 3, corner))).filter { (c, _) -> c.all { it.x in 1.99..3.01 && it.z in 1.99..3.01 } }.flatMap { it.first }
+        assertEquals(2.0, turn.minOf { it.x }, 0.01); assertEquals(2.0, turn.minOf { it.z }, 0.01)
+    }
+
     @Test
     fun wallStandsAboveTheGroundAndIsWhatATapHits() {
         val cells = List(25) { if (it == 12) Terrain.WALL else Terrain.OPEN }
