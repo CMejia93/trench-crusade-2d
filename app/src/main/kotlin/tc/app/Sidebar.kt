@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
+import tc.engine.sim.RollText
 import tc.engine.play.InteractiveSession
 import tc.engine.play.LogText
 import tc.engine.play.ModelView
@@ -73,12 +75,12 @@ private fun Die(value: Int, kept: Boolean, tone: Tone) {
 private fun DiceRow(st: DiceStep) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(st.label, color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+            Text(st.labelText, color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
             if (st.netDice != 0) Pill((if (st.netDice > 0) "+" else "") + "${st.netDice}D", if (st.netDice > 0) P.moss else P.crimson)
             if (st.flatMod != 0) Pill((if (st.flatMod > 0) "+" else "") + "${st.flatMod}", P.ash)
             Text("= ${st.total}", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
-            Text(st.verdict, color = toneColor(st.tone), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(st.verdictText, color = toneColor(st.tone), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             st.dice.forEachIndexed { i, d -> Die(d, st.kept.getOrElse(i) { true }, st.tone) }
@@ -209,7 +211,7 @@ private fun AreaRowLine(r: tc.engine.play.AreaRow, view: ViewState, modifier: Mo
         view.model(r.id)?.let { TokenBadge(it.glyph.toString(), it.mine, 14.dp) }
         Text(r.name, color = if (r.mine) P.crimson else P.bone, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).widthIn(max = 120.dp))
         val odds = when {
-            r.role == "markers, no roll" || (r.hit >= 1.0 && r.down == 0.0 && r.out == 0.0) -> r.note
+            r.markersOnly || (r.hit >= 1.0 && r.down == 0.0 && r.out == 0.0) -> r.note
             r.out == 0.0 && r.down > 0.0 -> Tr.t("ui.odds.down") + " ${pct(r.down)}"
             else -> Tr.t("ui.odds.down") + " ${pct(r.down)} · " + Tr.t("ui.odds.out") + " ${pct(r.out)}"
         }
@@ -229,11 +231,11 @@ internal fun RollCard(e: RollEvent, view: ViewState) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             e.actorId?.let { id -> view.model(id)?.let { TokenBadge(it.glyph.toString(), it.mine, 20.dp) } }
-            Text(e.title.uppercase(), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.06.em, modifier = Modifier.weight(1f), maxLines = 2)
+            Text(e.titleText.uppercase(), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.06.em, modifier = Modifier.weight(1f), maxLines = 2)
             e.targetId?.let { id -> view.model(id)?.let { TokenBadge(it.glyph.toString(), it.mine, 20.dp) } }
         }
         e.steps.forEach { DiceRow(it) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Pill(e.outcome, color, filled = true) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Pill(e.outcomeText, color, filled = true) }
         e.explain?.let { ExplainToggle(listOf(it)) }
     }
 }
@@ -794,7 +796,7 @@ private fun MarkerPrompts(s: InteractiveSession, p: Prompt, view: ViewState, sta
                 Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
                 Pill(Tr.t("ui.game.bloodPill", "n" to p.markers), P.crimson)
             }
-            Text((if (p.dice != 0) Tr.t("ui.game.enemyRoll.net", "what" to p.what, "dice" to dice(p.dice)) else Tr.t("ui.game.enemyRoll.text", "what" to p.what)), color = P.bone)
+            Text((if (p.dice != 0) Tr.t("ui.game.enemyRoll.net", "what" to RollText.title(p.what), "dice" to dice(p.dice)) else Tr.t("ui.game.enemyRoll.text", "what" to RollText.title(p.what))), color = P.bone)
             for (n in 0..p.markers) {
                 val chance = p.chances.getOrNull(n)?.let { pct(it) }
                 Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.spendOnTest(n) }.padding(14.dp)) {
@@ -813,7 +815,7 @@ private fun MarkerPrompts(s: InteractiveSession, p: Prompt, view: ViewState, sta
                 Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
                 Pill(Tr.t("ui.game.blessPill", "n" to p.markers), BLESSING_GOLD)
             }
-            Text(Tr.t("ui.game.bless.ask", "what" to p.what, "dice" to p.dice), color = P.bone)
+            Text(Tr.t("ui.game.bless.ask", "what" to RollText.title(p.what), "dice" to p.dice), color = P.bone)
             for (n in 0..p.markers) {
                 val chance = p.chances.getOrNull(n)?.let { pct(it) }
                 Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.spendBlessing(n) }.padding(14.dp)) {
@@ -837,7 +839,7 @@ private fun MarkerPrompts(s: InteractiveSession, p: Prompt, view: ViewState, sta
                 if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
                 Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
             }
-            Text(Tr.t(if (serenade) "ui.game.serenade.ask" else "ui.game.heart.ask", "rule" to ruleName(if (serenade) "Horn of Luxuria" else "Black Heart"), "what" to p.what, "dice" to p.dice, "sin" to p.sin), color = P.bone)
+            Text(Tr.t(if (serenade) "ui.game.serenade.ask" else "ui.game.heart.ask", "rule" to ruleName(if (serenade) "Horn of Luxuria" else "Black Heart"), "what" to RollText.title(p.what), "dice" to p.dice, "sin" to p.sin), color = P.bone)
             Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.castBlackHeart(true) }.padding(14.dp)) {
                 Column {
                     Text(if (serenade) Tr.t("ui.game.serenade.yes") else Tr.t("ui.game.heart.yes", "rule" to ruleName("Black Heart")), color = P.bone, fontWeight = FontWeight.Bold)
@@ -1129,6 +1131,7 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
             TokenBadge(m.glyph.toString(), m.mine, 28.dp, dim = !m.alive || m.down)
             Column(Modifier.weight(1f)) {
                 Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 13.sp)
+                if (m.bookName.isNotEmpty() && shownName(m.bookName) != m.bookName) Text(m.bookName, color = P.ash, fontSize = 11.sp)   // APP-64: the books' name under the Spanish one
                 Text(listOfNotNull(m.entryName?.let { "($it)" }, "${m.cost} ◈").joinToString(" · "), color = P.ash, fontSize = 11.sp)
             }
             if (m.alive) UnitFigure(m.modelId, 56.dp, look = m.look, moving = !m.down)
@@ -1216,7 +1219,7 @@ private fun EffectRow(modelId: Int, e: tc.engine.play.StatusEffect) {
             Text(listOf(e.until.words, e.source).filter { it.isNotEmpty() }.joinToString(" · "), color = P.ash, fontSize = 10.sp, modifier = Modifier.weight(1f))
             if (e.text.isNotEmpty()) Text(if (open) "▴" else "▾", color = P.ash, fontSize = 11.sp)
         }
-        if (open) Text(e.ruleName + ": " + e.text, color = P.ash, fontSize = 11.sp)
+        if (open) RuleText(e.ruleName, shownName(e.ruleName) + ": " + e.text)
     }
 }
 
@@ -1226,11 +1229,18 @@ private fun AbilityRow(modelId: Int, name: String, text: String) {
     var open by remember(modelId, name) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().clickable(enabled = text.isNotEmpty()) { open = !open }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("✦ ${shownName(name)}", color = P.bone, fontSize = 11.sp, modifier = Modifier.weight(1f))
+            Text("✦ ${Names.heading(name)}", color = P.bone, fontSize = 11.sp, modifier = Modifier.weight(1f))
             if (text.isNotEmpty()) Text(if (open) "▴" else "▾", color = P.ash, fontSize = 11.sp)
         }
-        if (open) Text(text, color = P.ash, fontSize = 11.sp)
+        if (open) RuleText(name, text)
     }
+}
+
+/** An opened rule: its English name in small type first when the player reads another one (APP-64, to find it in the books), then its text. */
+@Composable
+private fun RuleText(english: String, text: String) {
+    if (shownName(english) != english) Text(english, color = P.muted, fontSize = 10.sp)
+    Text(text, color = P.ash, fontSize = 11.sp)
 }
 
 /** Reach of the previewed unit and a sheet for each enemy it could actually target (shoot, charge or fight), and no one else. */
@@ -1282,7 +1292,7 @@ private val BLESSING_GOLD = Color(0xFFFFE9A0)
 @Composable
 private fun BlackHeartArm(sin: Int, armed: Boolean, onToggle: () -> Unit) {
     Column(Modifier.fillMaxWidth().panel(armed).clickable { onToggle() }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(if (armed) Tr.t("ui.game.heart.ready", "rule" to ruleName("Black Heart").uppercase()) else "♥ BLACK HEART", color = P.brass, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Text(if (armed) Tr.t("ui.game.heart.ready", "rule" to ruleName("Black Heart").uppercase()) else "♥ " + ruleName("Black Heart").uppercase(), color = P.brass, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         Text(if (armed) Tr.t("ui.game.heart.armed", "sin" to sin) else Tr.t("ui.game.heart.arm", "sin" to sin), color = P.ash, fontSize = 12.sp)
     }
 }
@@ -1678,7 +1688,7 @@ private fun SlothPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
         when (p) {
             is Prompt.TaediumOperandi -> {
                 Text(ruleName("Taedium Operandi").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-                Text(Tr.t("ui.prompt.taedium.text", "model" to (view.model(p.model.id)?.name ?: p.model.def.name), "what" to p.what, "sin" to sinMarkers(p.sin), "chance" to pct(p.chance)), color = P.bone)
+                Text(Tr.t("ui.prompt.taedium.text", "model" to (view.model(p.model.id)?.name ?: p.model.def.name), "what" to RollText.title(p.what), "sin" to sinMarkers(p.sin), "chance" to pct(p.chance)), color = P.bone)
                 Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.taediumOperandi(true) }.padding(14.dp)) { Text(Tr.t("ui.prompt.taedium.yes", "sin" to p.sin), color = P.bone, fontWeight = FontWeight.Bold) }
                 Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.taediumOperandi(false) }.padding(14.dp)) { Text(Tr.t("ui.prompt.taedium.no"), color = P.ash, fontWeight = FontWeight.Bold) }
             }
@@ -1748,7 +1758,7 @@ private fun EnvyPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stale
             }
             is Prompt.BlessedIcon -> {
                 Text(ruleName("Blessed Icon").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-                Text(Tr.t("ui.prompt.icon.text", "item" to ruleName("Blessed Icon"), "model" to (view.model(p.model.id)?.name ?: p.model.def.name), "what" to p.what), color = P.bone)
+                Text(Tr.t("ui.prompt.icon.text", "item" to ruleName("Blessed Icon"), "model" to (view.model(p.model.id)?.name ?: p.model.def.name), "what" to RollText.title(p.what)), color = P.bone)
                 Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.blessedIcon(true) }.padding(14.dp)) { Text(Tr.t("ui.prompt.icon.yes"), color = P.bone, fontWeight = FontWeight.Bold) }
                 Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.blessedIcon(false) }.padding(14.dp)) { Text(Tr.t("ui.prompt.icon.no"), color = P.ash, fontWeight = FontWeight.Bold) }
             }

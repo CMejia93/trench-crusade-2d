@@ -20,8 +20,8 @@ fun GameState.riskyChance(m: ModelState, dice: Int = 0): Double = if (m.acedia) 
 // ---------- Success Rolls of special ACTIONs and spells: one source for the roll and for the odds shown ----------
 /** Modifiers every Success Roll of `m` gets that nobody chooses: Lustful and Leeching Presence (the resolver adds them in `testDice`). */
 fun GameState.fixedTestParts(m: ModelState): List<Pair<String, Int>> = buildList {
-    lustfulPenalty(m).takeIf { it != 0 }?.let { add("Lustful (Yoke Fiends outnumber this model's friends nearby)" to it) }
-    leechPenalty(m).takeIf { it != 0 }?.let { add("Leeching Presence (a Desecrated Saint touches the same terrain piece)" to it) }
+    lustfulPenalty(m).takeIf { it != 0 }?.let { add(Tr.t("rolls.lustful_outnumber", "rule" to Names.rule("Lustful"), "model" to Names.modelNamed("Yoke Fiend")) to it) }
+    leechPenalty(m).takeIf { it != 0 }?.let { add(Tr.t("rolls.leeching_same_piece", "rule" to Names.rule("Leeching Presence"), "model" to Names.modelNamed("Desecrated Saint")) to it) }
 }
 
 // ---------- Black Heart and Blood Markers on Success Rolls ----------
@@ -36,7 +36,7 @@ private fun GameState.wantsBlackHeart(m: ModelState, dice: Int, risky: Boolean, 
 }
 
 /** The roll's name for the log: the God is With Us! ACTION by its own (translated) name, other roll labels (RISKY DASH, TORTURE) as printed. */
-private fun rollWhat(what: String): String = if (what == "GOD IS WITH US!") Names.rule("God is With Us! ACTION") else what
+private fun rollWhat(what: String): String = if (what == "GOD IS WITH US!") Names.rule("God is With Us! ACTION") else RollText.title(what)
 
 /** The opponent's window to spend `m`'s Blood Markers (-1 DICE each) on a Success Roll for `m` that is not an attack on a model (attacks have their own step). Returns the dice left. */
 private fun GameState.bloodOnTest(m: ModelState, dice: Int, what: String): Int {
@@ -54,9 +54,9 @@ private fun GameState.bloodOnTest(m: ModelState, dice: Int, what: String): Int {
 /** Dice for a Success Roll of `m` that is not an attack: the opponent's Blood Marker window, then `m`'s own Black Heart. */
 internal fun GameState.testDice(m: ModelState, dice0: Int, risky: Boolean, what: String): Int {
     val pen = lustfulPenalty(m)
-    if (pen != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to what, "rule" to Names.rule("Lustful"))); rollNote(Tr.t("log.rolls.outnumbering_its_foes", "model" to Names.modelNamed("Yoke Fiend"), "rule2" to Names.rule("Lustful")), m.def.name, pen) }
+    if (pen != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to RollText.title(what), "rule" to Names.rule("Lustful"))); rollNote(Tr.t("log.rolls.outnumbering_its_foes", "model" to Names.modelNamed("Yoke Fiend"), "rule2" to Names.rule("Lustful")), m.def.name, pen) }
     val leech = leechPenalty(m)
-    if (leech != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to what, "rule" to Names.rule("Leeching Presence"))); rollNote(Tr.t("log.rolls.the_saint_touches_the_same", "rule" to Names.rule("Leeching Presence")), m.def.name, leech) }
+    if (leech != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to RollText.title(what), "rule" to Names.rule("Leeching Presence"))); rollNote(Tr.t("log.rolls.the_saint_touches_the_same", "rule" to Names.rule("Leeching Presence")), m.def.name, leech) }
     val dice = dice0 + pen + leech
     val d = bloodOnTest(m, dice, what)
     return if (m.id == active?.id) blackHeart(m, d, risky, what) else d
@@ -99,7 +99,7 @@ internal fun GameState.eyeOfGod(m: ModelState, what: String, dice: Int, first: t
     if ("eye-of-god" !in m.def.abilities || !m.alive || SuccessRoll.classify(first.sum) != RollResult.FAILURE) return first
     val n = SuccessRoll.BASE + Math.abs(dice)
     val one = ((1 - Math.pow(5.0 / 6, n.toDouble())) * 100).toInt()
-    val card = ChoiceCard(Names.rule("Eye of God"), Tr.t("card.rolls.failed_re_roll_all_dice", "what" to what, "v" to (first.dice.joinToString(" ")), "n" to n, "one" to one, "model" to Names.modelNamed("Observer")),
+    val card = ChoiceCard(Names.rule("Eye of God"), Tr.t("card.rolls.failed_re_roll_all_dice", "what" to RollText.title(what), "v" to (first.dice.joinToString(" ")), "n" to n, "one" to one, "model" to Names.modelNamed("Observer")),
         listOf(Tr.t("card.rolls.re_roll"), Tr.t("card.rolls.keep_the_failure")), if (risky || n == 2 || (n == 3 && dice > 0)) 0 else 1)
     if ((choosers[m.side]?.choose(this, card) ?: card.suggested) != 0) return first
     val again = SuccessRoll.rollDetailed(dice, rng)

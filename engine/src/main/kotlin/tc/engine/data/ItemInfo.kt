@@ -19,10 +19,21 @@ data class InfoLine(val label: String, val value: String, val lore: Boolean = fa
 
 /** The info panel for a weapon, armour, shield or equipment item: stats from the data, rules text and lore from the books. */
 object ItemInfo {
-    private val texts: Map<String, ItemText> by lazy {
+    private val englishFile: Map<String, ItemText> by lazy {
         val raw = ItemInfo::class.java.getResourceAsStream("/data/v1.1/item-info.json")?.readBytes()?.toString(Charsets.UTF_8)
-        DataReads.recording("item-info.json", if (raw == null) emptyMap() else InfoJson.decodeFromString(InfoFile.serializer(), raw).items)
+        if (raw == null) emptyMap() else InfoJson.decodeFromString(InfoFile.serializer(), raw).items
     }
+    private val english: Map<String, ItemText> by lazy { DataReads.recording("item-info.json", englishFile) }
+    /** APP-64 L3: the same entries with their Spanish rules and lore (`item-info.es.json`, as [ModelInfo] does); what it lacks keeps the English. */
+    private val spanish: Map<String, ItemText> by lazy {
+        val raw = ItemInfo::class.java.getResourceAsStream("/data/v1.1/item-info.es.json")?.readBytes()?.toString(Charsets.UTF_8) ?: return@lazy english
+        val es = InfoJson.decodeFromString(ItemInfoEsFile.serializer(), raw).items
+        DataReads.readAll("item-info.es.json")
+        DataReads.recording("item-info.json", englishFile.mapValues { (id, t) ->
+            t.copy(lore = es[id]?.lore?.text ?: t.lore, rules = t.rules.map { r -> es[id]?.rules?.firstOrNull { it.name == r.name }?.let { r.copy(text = it.text) } ?: r })
+        })
+    }
+    private val texts: Map<String, ItemText> get() = if (Tr.lang == tc.engine.i18n.Lang.ES) spanish else english
     fun text(id: String): ItemText? = texts[id]
 
     private val STIPULATIONS = mapOf("BAYONET LUG" to "Bayonet Lug", "SHIELD COMBO" to "Shield Combo", "HEADGEAR" to "Headgear", "CONSUMABLE" to "Consumable", "HELD" to "Held", "INNATE" to "Innate", "CUMBERSOME" to "Cumbersome", "HEAVY" to "Heavy")
@@ -65,7 +76,7 @@ object ItemInfo {
             t.substringAfter(':').split('+').joinToString(" " + Tr.t("info.or") + " ") { x -> data.models[x]?.name ?: pretty(x.replace('-', ' ')) }
         }
         if (req.isNotEmpty()) out += Tr.t("info.only_for") to req
-        if (info != null && info.rules.isNotEmpty()) out += Tr.t("info.rules") to info.rules.joinToString("\n") { "${it.name}: ${it.text}" }
+        if (info != null && info.rules.isNotEmpty()) out += Tr.t("info.rules") to info.rules.joinToString("\n") { "${Names.heading(it.name)}: ${it.text}" }
         if ("UNMODELED" in tags) out += Tr.t("info.simulator") to Tr.t("info.this_item_s_effect_is")
         val lines = out.map { (label, value) -> InfoLine(label, value) }
         return if (info != null && info.lore.isNotBlank()) lines + InfoLine(Tr.t("info.lore"), info.lore, lore = true) else lines
@@ -76,6 +87,11 @@ object ItemInfo {
 
 /** One translated entry of an overlay file: [enHash] is the hash of the English it was made from (a test fails when the English changes). */
 @Serializable private data class EsRule(val name: String, val text: String, val enHash: String)
+
+@Serializable private data class EsText(val text: String, val enHash: String)
+@Serializable private data class EsItem(val lore: EsText? = null, val rules: List<EsRule> = emptyList())
+@Serializable private data class ItemInfoEsFile(val rulesVersion: String, val items: Map<String, EsItem>)
+@Serializable private data class RuleInfoEsFile(val rulesVersion: String, val items: Map<String, EsRule>)
 
 @Serializable private data class ModelInfoEsFile(val rulesVersion: String, val items: Map<String, List<EsRule>>)
 
@@ -137,13 +153,22 @@ object ModelInfo {
 
 /** Rules text of abilities, spells and powers, extracted from the books. */
 object RuleInfo {
-    private val texts: Map<String, InfoRule> by lazy {
+    private val englishFile: Map<String, InfoRule> by lazy {
         val raw = RuleInfo::class.java.getResourceAsStream("/data/v1.1/rule-info.json")?.readBytes()?.toString(Charsets.UTF_8)
-        DataReads.recording("rule-info.json", if (raw == null) emptyMap() else InfoJson.decodeFromString(RuleInfoFile.serializer(), raw).items)
+        if (raw == null) emptyMap() else InfoJson.decodeFromString(RuleInfoFile.serializer(), raw).items
     }
+    private val english: Map<String, InfoRule> by lazy { DataReads.recording("rule-info.json", englishFile) }
+    /** APP-64 L3: the same entries with their Spanish text (`rule-info.es.json`, as [ModelInfo] does); an entry it lacks keeps the English. */
+    private val spanish: Map<String, InfoRule> by lazy {
+        val raw = RuleInfo::class.java.getResourceAsStream("/data/v1.1/rule-info.es.json")?.readBytes()?.toString(Charsets.UTF_8) ?: return@lazy english
+        val es = InfoJson.decodeFromString(RuleInfoEsFile.serializer(), raw).items
+        DataReads.readAll("rule-info.es.json")
+        DataReads.recording("rule-info.json", englishFile.mapValues { (id, r) -> es[id]?.let { r.copy(text = it.text) } ?: r })
+    }
+    private val texts: Map<String, InfoRule> get() = if (Tr.lang == tc.engine.i18n.Lang.ES) spanish else english
     fun text(id: String): String? = texts[id]?.text?.takeIf { it.isNotBlank() }
     /** The English text whatever the language in use: the only one code may search (APP-64). */
-    fun bookText(id: String): String? = texts[id]?.text
+    fun bookText(id: String): String? = english[id]?.text
     /** The name the book gives the rule when it differs from the data's (e.g. "Strong in Faith"). */
     fun name(id: String): String? = texts[id]?.name
 }

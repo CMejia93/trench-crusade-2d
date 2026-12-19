@@ -177,7 +177,9 @@ data class PointAction(val id: String, val name: String, val rend: Boolean, val 
 data class PointPreview(val legal: Boolean, val reason: String?, val longRange: Boolean = false, val hit: Double? = null, val area: AreaView? = null, val action: Action? = null)
 
 /** One model caught by an [AreaView]: why, and its chance to be hit, taken Down or worse, and taken Out of Action (0..1). */
-data class AreaRow(val id: Int, val name: String, val mine: Boolean, val role: String, val hit: Double, val down: Double, val out: Double, val note: String = "", val tough: Boolean = false, val target: Boolean = false)
+data class AreaRow(val id: Int, val name: String, val mine: Boolean, val role: String, val hit: Double, val down: Double, val out: Double, val note: String = "", val tough: Boolean = false, val target: Boolean = false,
+    /** It only gets or loses markers: there is no roll to show a chance of. */
+    val markersOnly: Boolean = false)
 
 /** The ground and the models an attack or ACTION would affect, from the same engine functions that resolve it (`GameState.weaponArea` / `castArea`). */
 data class AreaView(val label: String, val cells: Set<Pos>, val center: Pos?, val radius: Int, val scatter: Boolean, val rows: List<AreaRow>, val explain: tc.engine.rules.Explanation,
@@ -215,6 +217,8 @@ data class ModelView(
     val look: Int = 0,
     /** APP-43: what is on the model now (markers, blessings that last, auras), buffs first ([StatusEffects.of]). */
     val effects: List<StatusEffect> = emptyList(),
+    /** APP-64: the model's English name, which a card shows in small type under [name] when the two differ ("" when the view has none). */
+    val bookName: String = "",
 ) { val alive get() = status != Status.OUT; val down get() = status == Status.DOWN }
 
 /** Everything a screen needs, copied at a moment when the game thread is paused. */
@@ -1047,7 +1051,7 @@ class InteractiveSession(
                     val plan = if (at.cell == m.pos) null else g.movePlanH(m, at.cell, budget = left + ROUTE_MARGIN)
                     line += g.legLine(m, at, plan).drop(1)
                     if (plan != null) {
-                        tests += g.routeTests(m, plan, dash && i == 0, blackHeartNext && i == 0).map { (l, c) -> TestView(l, c, g.explainTest(m, l)) }
+                        tests += g.routeTests(m, plan, dash && i == 0, blackHeartNext && i == 0).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
                         notes += hazardNotes(g, m, plan)
                     }
                     left -= cost; from = at
@@ -1077,7 +1081,7 @@ class InteractiveSession(
     fun routeTests(to: Pos, retreat: Boolean = false, dash: Boolean = false): List<TestView> {
         val g = state; val m = g.active ?: return emptyList()
         val plan = g.movePlanH(m, to, retreat, if (retreat) null else if (dash) g.dashBudgetH() else g.moveBudgetH()) ?: return emptyList()
-        return g.routeTests(m, plan, dash, blackHeartNext).map { (l, c) -> TestView(l, c, g.explainTest(m, l)) }
+        return g.routeTests(m, plan, dash, blackHeartNext).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
     }
 
     fun routeNotes(to: Pos, retreat: Boolean = false, dash: Boolean = false): List<String> {
@@ -1340,7 +1344,7 @@ class InteractiveSession(
     // ---------- plumbing ----------
     /** APP-7 G6: [Option.choices] as text ([tableChoices]). */
     private fun tableChoices(g: GameState, m: ModelState, w: tc.engine.data.WeaponDef, t: ModelState, ctx: tc.engine.rules.AttackContext, r: tc.engine.rules.ResolvedAttack): List<String> {
-        fun pc(x: Double) = "${Math.round(x * 100)}%"
+        fun pc(x: Double) = Tr.pct(x, 0)
         return g.tableChoices(m, w, t, ctx, r).map { Tr.t("prompt.hit_down_or_worse", "label" to it.label, "v" to pc(it.pHit), "v2" to pc(it.pDown)) + (it.note?.let { n -> "; $n" } ?: "") }
     }
 
@@ -1364,7 +1368,7 @@ class InteractiveSession(
                     toughUsed = it.toughUsed, flying = g.isFlying(it), weaponInfo = g.data.weaponsOf(it.def).map { w -> Names.shown(w.name) to w.range },
                     weaponRefs = g.data.weaponsOf(it.def).map { w -> ItemRef(w.id, Names.shown(w.name)) }.distinctBy { r -> r.id },
                     gearRefs = g.data.gearOf(it.def).map { r -> ItemRef(r.id, Names.shown(r.name)) },
-                    abilityInfo = tc.engine.data.ModelInfo.profile(g.data, it.def), keywords = it.def.keywords,
+                    bookName = it.def.name, abilityInfo = tc.engine.data.ModelInfo.profile(g.data, it.def), keywords = it.def.keywords,
                     atX = it.at.x / 100f, atY = it.at.y / 100f,
                     effects = StatusEffects.of(g, it, blackHeartArmed = blackHeartNext && it.side == humanSide))
             },
@@ -1469,13 +1473,13 @@ class InteractiveSession(
         val landings = g.scatterLandings(m, w, area, cost)
         val caught = landings.flatMap { l -> l.hit.map { it to l.p } }.groupBy({ it.first.id }, { it.second }).mapValues { it.value.sum() }
         val scatterNote = if (landings.isEmpty()) null else {
-            fun pc(x: Double) = "${Math.round(x * 100)}%"
+            fun pc(x: Double) = Tr.pct(x, 0)
             val miss = landings.sumOf { it.p }
-            Tr.t("prompt.if_it_misses_the_opponent", "v" to pc(miss)) + " " + (if (caught.isEmpty()) "nobody" else caught.entries.sortedByDescending { it.value }.joinToString(", ") { (id, p) ->
-                val v = g.model(id); (if (v.side == humanSide) Tr.t("prompt.your_2") + " " else "") + "${v.def.name} ${pc(p)}" })
+            Tr.t("prompt.if_it_misses_the_opponent", "v" to pc(miss)) + " " + (if (caught.isEmpty()) Tr.t("prompt.nobody") else caught.entries.sortedByDescending { it.value }.joinToString(", ") { (id, p) ->
+                val v = g.model(id); (if (v.side == humanSide) Tr.t("prompt.your_2") + " " else "") + "${Names.model(v.def)} ${pc(p)}" })
         }
         return AreaView(area.label, area.cells, area.center, area.radius, area.scatter,
-            rows.map { r -> AreaRow(r.model.id, Names.model(r.model.def), r.model.side == humanSide, r.role.text, r.pHit, r.pDown, r.pOut, r.note, r.tough, r.role == tc.engine.sim.AreaRole.TARGET) },
+            rows.map { r -> AreaRow(r.model.id, Names.model(r.model.def), r.model.side == humanSide, r.role.text, r.pHit, r.pDown, r.pOut, r.note, r.tough, r.role == tc.engine.sim.AreaRole.TARGET, r.role == tc.engine.sim.AreaRole.MARKERS) },
             g.explainArea(m, area, rows, w), scatterNote, landings.mapNotNull { it.at })
     }
 
@@ -1783,7 +1787,7 @@ class InteractiveSession(
                     cover = ctx.targetInCover, coverIgnored = ctx.targetInCover && r.lines.any { it.line.mark == tc.engine.rules.LineMark.COVER_IGNORED },
                     choices = tableChoices(g, m, w, t, ctx, r),
                     autoShots = g.automaticPlan(m, w, t, ctx).map { s ->
-                        fun pc(x: Double) = "${Math.round(x * 100)}%"
+                        fun pc(x: Double) = Tr.pct(x, 0)
                         Tr.t("prompt.shot", "shot" to s.shot, "v" to t.def.name) + (if (s.then != null) " (${pc(s.pOnTarget)})" else "") + " " + Tr.t("prompt.hit_down_or_worse_2", "v" to pc(s.pHit), "v2" to pc(s.pDown)) +
                             (s.then?.let { n -> " " + Tr.t("prompt.else_hit_down_or_worse", "v" to glyph(n), "v2" to n.def.name, "v3" to (pc(1 - s.pOnTarget)), "v4" to pc(s.thenHit), "v5" to pc(s.thenDown)) } ?: "")
                     }.let { l -> if (l.isNotEmpty() && blessingPrompts && g.automaticTargets(m, w, listOf(t)).any { it !== t }) l + Tr.t("prompt.later_shots_choice") else l },
@@ -1808,7 +1812,7 @@ class InteractiveSession(
                 val also = if (it.second >= 0) " " + Tr.t("prompt.text_2", "v" to glyph(g.model(it.second)), "v2" to g.model(it.second).def.name, "rule" to Names.rule("Temporal Assassin")) else ""
                 val o = opt(it, Tr.t("prompt.needs", "what" to what, "v" to glyph(t), "v2" to t.def.name, "also" to also, "v3" to (plan?.cost)) + (if (it.dive) Tr.t("prompt.risky_roll") else "") + (if (g.willEvade(m, t)) Tr.t("prompt.may_evade") else ""), best, t, charged = true, dive = it.dive)
                 if (plan == null) o else {
-                    val tests = g.chargeTests(m, t, it.dive).map { (l, c) -> TestView(l, c, g.explainTest(m, l)) }
+                    val tests = g.chargeTests(m, t, it.dive).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
                     o.copy(route = plan.cells, routeSplit = plan.cum.count { c -> c <= m.def.move * 100 }, need = plan.need, chance = g.chargeOdds(m, t, plan), tests = tests,
                         explain = listOf(g.explainCharge(m, plan, t)) + o.explain + tests.mapNotNull { tv -> tv.explain })
                 }

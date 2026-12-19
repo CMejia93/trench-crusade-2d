@@ -1,5 +1,7 @@
 package tc.engine.sim
 
+import tc.engine.i18n.Tr
+import tc.engine.i18n.Names
 import tc.engine.data.GameData
 import tc.engine.dice.Rng
 import tc.engine.dice.SeededRng
@@ -153,19 +155,22 @@ class BatchResult(
 ) {
     fun winRate(side: Int) = wins[side].toDouble() / games
 
+    /** The report of the Simulate screen, in the player's language. */
     fun format(): String = buildString {
-        appendLine("Games: $games   (sides swap deployment edges every game)")
-        appendLine("Scenario: ${scenario.name}")
-        appendLine("A: ${a.name} [${pa.name}]  vs  B: ${b.name} [${pb.name}]")
-        appendLine("Win rate  A %.1f%%   B %.1f%%   draws %.1f%%".format(100.0 * wins[0] / games, 100.0 * wins[1] / games, 100.0 * draws / games))
-        appendLine("Average turns %.2f   fled: A ${fled[0]}  B ${fled[1]}".format(avgTurns))
-        appendLine("Ducats of enemy taken out: A %.0f   B %.0f".format(avgDucatsTaken[0], avgDucatsTaken[1]))
-        appendLine("Average VP: A %.2f   B %.2f".format(avgVp[0], avgVp[1]))
-        appendLine("Survivors at end: A %.2f   B %.2f".format(avgSurvivors[0], avgSurvivors[1]))
+        fun num(x: Double, d: Int) = Tr.num(x, d)
+        fun both(key: String, v: DoubleArray, d: Int) = appendLine(Tr.t(key, "a" to num(v[0], d), "b" to num(v[1], d)))
+        appendLine(Tr.t("sim.report.games", "games" to games))
+        appendLine(Tr.t("sim.report.scenario", "scenario" to scenario.name))
+        appendLine(Tr.t("sim.report.sides", "a" to a.name, "pa" to pa.name, "b" to b.name, "pb" to pb.name))
+        appendLine(Tr.t("sim.report.win_rate", "a" to Tr.pct(wins[0].toDouble() / games), "b" to Tr.pct(wins[1].toDouble() / games), "draws" to Tr.pct(draws.toDouble() / games)))
+        appendLine(Tr.t("sim.report.turns", "turns" to num(avgTurns, 2), "a" to fled[0], "b" to fled[1]))
+        both("sim.report.ducats", avgDucatsTaken, 0)
+        both("sim.report.vp", avgVp, 2)
+        both("sim.report.survivors", avgSurvivors, 2)
         for (s in 0..1) {
-            appendLine("Warband ${'A' + s}:")
+            appendLine(Tr.t("sim.report.warband", "side" to ('A' + s)))
             names[s].forEachIndexed { i, n ->
-                appendLine("  %-22s taken out %5.1f%%   kills %.2f   ducats taken %.0f".format(n, 100 * slotOoaRate[s][i], slotKills[s][i], slotValue[s][i]))
+                appendLine("  " + Names.shown(n).padEnd(22) + " " + Tr.t("sim.report.slot", "out" to Tr.pct(slotOoaRate[s][i]).padStart(6), "kills" to num(slotKills[s][i], 2), "ducats" to num(slotValue[s][i], 0)))
             }
         }
     }

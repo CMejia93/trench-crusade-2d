@@ -110,7 +110,7 @@ fun GameState.actionChance(m: ModelState, r: ActionRoll): Double {
 fun GameState.notSimulatedRolls(m: ModelState): List<Pair<String, String>> = m.def.abilities.mapNotNull { id ->
     val text = tc.engine.data.RuleInfo.text(id) ?: return@mapNotNull null
     val book = tc.engine.data.RuleInfo.bookText(id).orEmpty()
-    if (Tr.t("preview.not_simulated") in book && Tr.t("preview.success_roll") in book) (tc.engine.data.RuleInfo.name(id) ?: data.rules[id]?.name ?: id) to text else null
+    if ("Not simulated" in book && "Success Roll" in book) (tc.engine.data.RuleInfo.name(id) ?: data.rules[id]?.name ?: id) to text else null
 }
 
 /** The success test a special ACTION asks for, as (name, chance), or null if it needs none. */
@@ -398,7 +398,7 @@ fun GameState.explainTest(m: ModelState, label: String): tc.engine.rules.Explana
     if (m.id == active?.id && "black-heart" in m.def.abilities && "black-heart" !in m.spellsCast && spellBlood(m.side) > 0)
         dice += tc.engine.rules.ExplainLine(Tr.t("preview.may_pay_sin_marker_for", "rule" to Names.rule("Black Heart")), m.def.name, null, tc.engine.rules.Kind.INFO)
     val net = dice.filter { it.kind == tc.engine.rules.Kind.DICE }.sumOf { it.amount ?: 0 }
-    val title = label.lowercase().replaceFirstChar { it.uppercase() }
+    val title = RollText.title(label).lowercase().replaceFirstChar { it.uppercase() }
     return tc.engine.rules.Explain.test(title, what, dice, net, if (m.acedia) 1.0 else SuccessRoll.passChance(net).toDouble(),
         if (m.acedia) Tr.t("preview.the_next_risky_success_roll", "rule" to Names.rule("Charm of Acedia")) else null)
 }
@@ -424,7 +424,7 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
     val notes = ArrayList<String>()
     if (plan.dive) notes += Tr.t("preview.diving_charge_the_landing_is")
     val evading = target?.let { evadeOdds(m, it) }
-    if (target != null && evading != null) notes += Tr.t("preview.skirmisher_is_expected_to_evade", "v" to target.def.name, "v2" to (Math.round(evading * 100)))
+    if (target != null && evading != null) notes += Tr.t("preview.skirmisher_is_expected_to_evade", "v" to target.def.name, "v2" to Tr.pct(evading, 0))
     return tc.engine.rules.Explain.charge(Tr.t("preview.charge_reach"), plan.need, moveStat(m), rule, 12, standing, bonuses.size, ok, notes)
 }
 

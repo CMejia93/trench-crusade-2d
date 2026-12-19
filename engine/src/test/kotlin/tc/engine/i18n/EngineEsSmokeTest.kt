@@ -8,7 +8,7 @@ import tc.engine.sim.*
 import org.junit.jupiter.api.Tag
 import kotlin.test.*
 
-/** APP-64 L2: the engine's own texts run in Spanish with no text missing, no placeholder left over and no English sentence in the log. */
+/** APP-64 L2 and L2b: the engine's own texts run in Spanish with no text missing, no placeholder left over and no English sentence or roll word in the log. */
 class EngineEsSmokeTest {
     private val data = TestShared.data
     private val cache = TestShared.cache
@@ -56,7 +56,13 @@ class EngineEsSmokeTest {
         assertEquals(emptyList(), Tr.misses.toList(), "texts the log asked for that Spanish lacks")
         val eng = lines.filter { "\uD83C\uDFB2" !in it }.map { it to englishWords(it) }.filter { it.second.isNotEmpty() }.distinctBy { it.first.replace(Regex("[0-9]+"), "#") }
         assertEquals(emptyList(), eng.take(12).map { "${it.second}: ${it.first}" }, "English sentences in the Spanish log (${eng.size})")
+        val rolls = lines.filter { "\uD83C\uDFB2" in it }
+        assertTrue(rolls.size > 50, "the games rolled dice")
+        val words = rolls.map { it to rollWords.findAll(tag.replace(it, " ")).map { w -> w.value }.toList() }.filter { it.second.isNotEmpty() }
+        assertEquals(emptyList(), words.take(12).map { "${it.second}: ${it.first}" }, "English roll words in the Spanish log (${words.size})")
     }
+    /** Words of a roll's title, steps, verdicts and outcome that have a Spanish one (APP-68); TOUGH, FUMBLE and the weapon Keywords stay. */
+    private val rollWords = Regex("\\b(HIT|MISS|SUCCESS|FAIL|FAILED|CRITICAL|CRIT|MINOR|EFFECT|DOWN|ACTION|INJURY(?! (?:DICE|MODIFIER))|DASH|CLIMB|WIRE|TERRAIN|MORALE|PASSED|SCATTER|side|BLESSING|SHIELD|ACTIVATION)\\b")
 
     @Test fun `a roster with problems, the Guide and an Explanation run under Spanish`() {
         Tr.resetMisses()

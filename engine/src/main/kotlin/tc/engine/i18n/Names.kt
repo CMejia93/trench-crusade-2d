@@ -50,6 +50,10 @@ object Names {
     /** [english], when it is exactly a name of the data, as the player reads it now; any other text unchanged. The screens' one call for a name. */
     fun shown(english: String): String = if (Tr.lang != Lang.ES) english else known(english) ?: english
 
+    /** A rule's printed heading as the player reads it: its name, with the note "(not simulated)" that some carry in the player's language too. */
+    fun heading(english: String): String = if (english.endsWith(NOT_SIMULATED)) shown(english.removeSuffix(NOT_SIMULATED)) + " " + Tr.t("info.not_simulated") else shown(english)
+    private const val NOT_SIMULATED = " (not simulated)"
+
     /** The name to show for [id], whose name in the data is [english]: the Spanish one under Spanish, found by id or else by the English name. */
     fun show(kind: NameKind, id: String, english: String): String =
         if (Tr.lang != Lang.ES) english else byEnglish[kind]?.get(english) ?: table[kind]?.get(id) ?: english

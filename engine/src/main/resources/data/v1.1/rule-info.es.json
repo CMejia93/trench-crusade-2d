@@ -1,0 +1,1305 @@
+{
+ "rulesVersion": "1.1",
+ "items": {
+  "blood-magic": {
+   "name": "Blood Magic",
+   "text": "Hechizo. Lánzalo antes de las tiradas de herida de un ataque hecho por el lanzador: suma +1 INJURY DICE a cada tirada de herida de ese ataque (con BLAST, a la tirada de cada modelo alcanzado por la explosión).",
+   "enHash": "6a617864799af7fa"
+  },
+  "blessing-serpent-moon": {
+   "name": "Blessing of the Serpent Moon",
+   "text": "Hechizo, costo 2/4/6 SIN MARKERS. Solo Hechiceros (un poder goético general en v1.1). Lánzalo antes de que se haga una tirada de herida para el lanzador: la tirada recibe -1 INJURY MODIFIER por cada 2 marcadores de pecado gastados.",
+   "enHash": "2b64d94859d05d5e"
+  },
+  "oracle-beast-cloak": {
+   "name": "Oracle Beast Cloak",
+   "text": "Hechizo, costo 3 SIN MARKERS. Solo Cazador de la senda de la mano izquierda. Una vez por Turn, después de hacer una tirada de herida para el Cazador, el resultado pasa a ser sin efecto (para los demás modelos impactados por el mismo ataque se tira con normalidad).",
+   "enHash": "778befb9a913e28c"
+  },
+  "burning-inferno": {
+   "name": "Burning Inferno",
+   "text": "Hechizo, costo 1-3 SIN MARKERS. Innato: todo Hechicero lo tiene (Court p.11) y un Caballero infernal jurado a Moloch lo conoce (p.31); no se compra y no ocupa espacio de poder goético. Haz una ACTION de Lanzar hechizo: el Hechicero hace un ataque a distancia de 36\" que tiene FIRE y SCATTER y cuya fuerza depende de los marcadores de pecado gastados. 1 marcador: BLAST 1\". 2 marcadores: BLAST 2\" y ARMOUR PIERCING. 3 marcadores: BLAST 3\" y ARMOUR PIERCING, y un modelo impactado directamente (el ataque lo impacta, o se dispersa hasta caer sobre su base) sufre la herida como si el ataque tuviera IGNORE ARMOUR.",
+   "enHash": "bb294ef119b3cacd"
+  },
+  "slavemaster": {
+   "name": "Slavemaster",
+   "text": "Hechizo, costo 1 SIN MARKER. Solo ELITE. Haz una ACTION de Lanzar hechizo para dar una orden a un Demonio del yugo a 18\" o menos; el Demonio aún puede activarse con normalidad ese Turn. Luchar: hace una ACTION de Luchar. Mover: hace un movimiento (ni carga ni retirada). Disparar: hace una ACTION de Disparar. Sacrificio: queda fuera de combate, pero ya no se tacha automáticamente de la lista.",
+   "enHash": "45f34b0ed10f37a4"
+  },
+  "blind-rage": {
+   "name": "Blind Rage",
+   "text": "Habilidad goética, solo ELITE, 10 ducados, hasta 3 por Warband (Ira). Suma +1 DICE a la tirada de éxito arriesgada cuando este modelo hace una ACTION de Correr.",
+   "enHash": "5e207ee80ed7dabd"
+  },
+  "charge-of-hatred": {
+   "name": "Charge of Hatred",
+   "text": "Habilidad goética, solo ELITE, 10 ducados, hasta 3 por Warband (Ira). Una carga no tiene bono de carga (no lo tires), pero el modelo cuenta como Movimiento 12\" para el movimiento de carga. Si carga contra un enemigo que no sea el más cercano en línea de visión, primero haz una tirada de éxito arriesgada; con un éxito o éxito crítico carga con normalidad.",
+   "enHash": "fdb6cd878e89425f"
+  },
+  "lesser-mark-of-cain": {
+   "name": "Lesser Mark of Cain",
+   "text": "Una copia inferior de la marca que el Dios-Tirano YHWH puso en la frente de Caín, el Primer Asesino. Un modelo con esta habilidad goética tiene la palabra clave -1 INJURY DICE.",
+   "enHash": "a7e35089739e331f"
+  },
+  "coveted-position": {
+   "name": "Coveted Position",
+   "text": "Hechizo goético, costo 2 SIN MARKERS, 10 ducados. Solo ELITE, hasta 2 por Warband (Envidia). Haz una ACTION de Lanzar hechizo: elige un modelo, aliado o enemigo, a 12\" o menos, en línea de visión y a más de 1\" de cualquier otro modelo, e intercambia las posiciones de los dos modelos (centro de la base a centro de la base). Si es imposible, nada se mueve. El lanzador puede lanzarlo a 1\" o menos de un enemigo sin sufrir un golpe de oportunidad, y cualquiera de los dos modelos puede quedar a 1\" o menos de un enemigo.",
+   "enHash": "4dff113359ba077a"
+  },
+  "envious-eyes": {
+   "name": "Envious Eyes",
+   "text": "Regla especial del klismos negro de la Envidia. Al crear la Warband puedes añadir 2 piezas distintas de equipo de combate que cuesten ducados de las armerías de Nueva Antioquía, Peregrinos de las Trincheras, Sultanato de Hierro o Legiones Herejes. Conservan sus propias restricciones y son solo para Caballeros infernales; no se pueden vender ni reasignar y se pueden volver a comprar si se pierden. (El editor ofrece las armerías de Nueva Antioquía y del Sultanato.)",
+   "enHash": "ec373f04d2e6c0bf"
+  },
+  "what-is-yours-is-mine": {
+   "name": "What is Yours is Mine",
+   "text": "Hechizo goético, costo 1-3 SIN MARKERS, 10 ducados. Solo ELITE (Envidia). Haz una ACTION de Lanzar hechizo: quita un número igual de BLOOD, BLESSING o SIN MARKERS (en cualquier combinación) a un modelo en línea de visión, aliado o enemigo, y colócalos junto al lanzador.",
+   "enHash": "6873b95d0830300e"
+  },
+  "call-of-the-flesh": {
+   "name": "Call of the Flesh",
+   "text": "Hechizo goético, costo 2 SIN MARKERS, 15 ducados. Solo Pretores y Hechiceros (Lujuria). Haz una ACTION de Lanzar hechizo: la activación del lanzador termina, y la primera ACTION del siguiente modelo enemigo debe ser un movimiento, una carga o una retirada que termine lo más cerca posible del lanzador (una retirada a 1\" o menos de un enemigo, una carga a 12\" o menos en línea de visión). Debe cruzar terreno peligroso, trepar, saltar y saltar hacia abajo si ese es el camino. Después actúa con normalidad, pero no puede apuntar al lanzador con ataques durante el resto del Turn.",
+   "enHash": "01c9417319905e2f"
+  },
+  "exquisite-pain": {
+   "name": "Exquisite Pain",
+   "text": "Hechizo goético, costo 1-3 SIN MARKERS, 15 ducados. Solo ELITE, hasta 3 por Warband (Lujuria). Haz una ACTION de Lanzar hechizo y elige un modelo en la línea de visión del lanzador, aliado o enemigo: coloca junto a él tantos BLOOD MARKERS como SIN MARKERS pagados.",
+   "enHash": "0caf2993b8270ebf"
+  },
+  "forbidden-pleasures": {
+   "name": "Forbidden Pleasures",
+   "text": "Habilidad goética, solo Pretores y Hechiceros, 10 ducados (Lujuria). Antes del despliegue, por cada modelo con esta habilidad elige un modelo de tu Warband sin la palabra clave DEMONIC: se despliega con 3 BLOOD MARKERS y 3 SIN MARKERS.",
+   "enHash": "3ff107ce6458f169"
+  },
+  "light-of-samael": {
+   "name": "Light of Samael",
+   "text": "Hechizo goético, costo 2 SIN MARKERS, 15 ducados. Solo Pretores y Hechiceros (Soberbia). Haz una ACTION de Lanzar hechizo: elige un modelo enemigo a 24\" o menos en línea de visión y haz una tirada de herida para él. Si sobrevive y está en una base de 40mm o menor, es empujado D6\" en línea recta alejándose del lanzador, aunque esté derribado.",
+   "enHash": "667dd88e8dd1718f"
+  },
+  "proud-defiance": {
+   "name": "Proud Defiance",
+   "text": "Habilidad goética, solo ELITE, 15 ducados (Soberbia). Tu Warband nunca hace chequeos de moral mientras al menos un modelo con esta habilidad esté en el campo de batalla.",
+   "enHash": "bf51e8ceb74c9566"
+  },
+  "too-proud-to-fall": {
+   "name": "Too Proud to Fall",
+   "text": "Hechizo goético, costo 2 SIN MARKERS, 10 ducados. Solo Pretores y Hechiceros (Soberbia). Lánzalo justo después de que el lanzador quede derribado: ignora el resultado de derribado y sigue en pie, pero sufre los demás efectos de la tirada (se colocan los BLOOD MARKERS y un TOUGH gastado sigue gastado).",
+   "enHash": "ab98fee1acf2da65"
+  },
+  "charm-of-acedia": {
+   "name": "Charm of Acedia",
+   "text": "Hechizo goético, costo 1 SIN MARKER, 15 ducados. Solo ELITE (Pereza). Haz una ACTION de Lanzar hechizo: la siguiente tirada de éxito o tirada de éxito arriesgada que se haga para el lanzador en esta activación es automáticamente un éxito (no tires dados).",
+   "enHash": "2a50bb8a520dc901"
+  },
+  "daemonium-meridianum": {
+   "name": "Daemonium Meridianum",
+   "text": "Habilidad goética, solo ELITE, 20 ducados, 1 por Warband (Pereza). Los modelos enemigos tratan el terreno abierto o peligroso a 6\" o menos de este modelo como si tuviera DIFFICULT TERRAIN.",
+   "enHash": "da19512e566076ed"
+  },
+  "morphean-mind": {
+   "name": "Morphean Mind",
+   "text": "Regla especial del lecho de seda de la Pereza. En la fase de iniciativa, cuando fueras a tener la iniciativa puedes dársela a tu rival; si lo haces, elige un modelo enemigo en el campo de batalla: no puede ser el primer modelo que el rival active este Turn. (La IA nunca cede la iniciativa; a un jugador humano se le pregunta.)",
+   "enHash": "9501b6237979e14b"
+  },
+  "belly-of-the-beast": {
+   "name": "Belly of the Beast",
+   "text": "Habilidad goética, solo ELITE, 5 ducados (Gula). Después de que un ataque cuerpo a cuerpo contra este modelo coloque BLOOD MARKERS junto a él, coloca 1 BLOOD MARKER junto al atacante.",
+   "enHash": "d7ee184f0110eba5"
+  },
+  "eater-of-the-flesh": {
+   "name": "Eater of the Flesh",
+   "text": "Habilidad goética, ELITE y Langostas del abismo, 10 ducados, hasta 3 por Warband (Gula). Después de que el ataque cuerpo a cuerpo de este modelo coloque BLOOD MARKERS junto a un objetivo sin BLACK GRAIL ni DEMONIC, quita la misma cantidad al atacante. Si el objetivo queda fuera de combate, quita en su lugar hasta 3 BLOOD MARKERS al atacante.",
+   "enHash": "677ff84611c76236"
+  },
+  "uncaring-gluttony": {
+   "name": "Uncaring Gluttony",
+   "text": "Hechizo goético, costo 2 SIN MARKERS, 10 ducados. Solo ELITE, 1 por Warband (Gula). Haz una ACTION de Lanzar hechizo: elige un enemigo que no se haya activado este Turn y una pieza de equipo que lleve (no un arma ni un objeto especial; no se puede elegir un CONSUMABLE usado ni un DEPLOYABLE a más de 1\" de distancia). Mastica el objeto hasta dejarlo inservible durante el resto de la partida.",
+   "enHash": "2112117c4fd99322"
+  },
+  "black-heart": {
+   "name": "Black Heart",
+   "text": "Hechizo goético, costo 1 SIN MARKER, 5 ducados. Solo ELITE, hasta 2 por Warband. Cualquier Warband de la Corte puede tenerlo. Lánzalo antes de una tirada de éxito o tirada de éxito arriesgada del lanzador: suma +1 DICE a la tirada.",
+   "enHash": "eff855f7ae7467d5"
+  },
+  "body-of-gold": {
+   "name": "Body of Gold",
+   "text": "Habilidad goética, solo ELITE, 15 ducados, 1 por Warband (Codicia). El modelo tiene la palabra clave GOLEM y pierde TOUGH, y no puede obtenerla de ninguna otra forma.",
+   "enHash": "389a7aa92ed8186f"
+  },
+  "greedy-hearts": {
+   "name": "Greedy Hearts",
+   "text": "Hechizo goético, costo 1 SIN MARKER, 15 ducados. Solo ELITE (Codicia). Haz una ACTION de Lanzar hechizo: quita hasta 6 BLOOD, BLESSING, INFECTION o SIN MARKERS (en cualquier combinación) a modelos, aliados o enemigos, a 3\" o menos del lanzador que estén por encima del umbral Weregild, y coloca esos mismos marcadores junto al lanzador.",
+   "enHash": "14232601d7f2ccb2"
+  },
+  "left-hand-path": {
+   "name": "Left-Hand Path (Spell, cost 2)",
+   "text": "Hechizo, costo 2 SIN MARKERS. Solo Cazador de la senda de la mano izquierda. Lánzalo cuando el Cazador hace una ACTION de Mover o Correr: interrumpe su movimiento, quítalo del campo de batalla y vuelve a desplegarlo en contacto con una pieza de terreno a 24\" o menos y a más de 1\" de cualquier modelo enemigo, y luego sigue con el movimiento con normalidad. Se puede lanzar más de una vez en una sola ACTION (paga el costo cada vez).",
+   "enHash": "410a44d1bbde5364"
+  },
+  "shadow-walker": {
+   "name": "Shadow-walker (Spell, cost 2)",
+   "text": "Hechizo, costo 2 SIN MARKERS. Solo Cazador de la senda de la mano izquierda. Lánzalo antes de que el Cazador haga una ACTION de Retirarse: los modelos enemigos no pueden hacer golpes de oportunidad contra él.",
+   "enHash": "2f00f3aa028e98af"
+  },
+  "pin": {
+   "name": "Pin",
+   "text": "Los modelos enemigos que están derribados y en una base de 40mm o menos no pueden levantarse mientras un León de Jabir esté a 1\" o menos de ellos (aunque el León también esté derribado).",
+   "enHash": "de7b12757c02436f"
+  },
+  "elemental-change": {
+   "name": "Elemental Change ACTION",
+   "text": "ACTION de Cambio elemental. Tirada de éxito arriesgada: con un fracaso no pasa nada y la activación termina. Con un éxito, el Alquimista cambia la palabra clave de Dominio de los elementos de todas sus armas por una de las otras dos.",
+   "enHash": "5f9377d4b3629f47"
+  },
+  "time-slip": {
+   "name": "Time Slip",
+   "text": "Cuando un ataque contra un Asesino no supera su tirada de éxito, el Asesino puede deslizarse al futuro: vuelve a desplegarlo a 6\" o menos de donde estaba, a más de 1\" de los modelos enemigos. Si el ataque era contra un Asesino que se retiraba, la retirada termina después del redespliegue. Contra un arma con SCATTER, primero resuelve la dispersión, luego el desliz y después determina a quién alcanza la explosión.",
+   "enHash": "6cecb90058daa90d"
+  },
+  "forward-positions": {
+   "name": "Forward Positions",
+   "text": "Hasta 2 Soldados de choque de una Warband Estado Libre de Prusia pueden tener la palabra clave INFILTRATOR por un costo de +10 👑 cada uno.",
+   "enHash": "985387e2ccf0aa80"
+  },
+  "swiss-guard": {
+   "name": "Swiss Guard (NEGATE FEAR)",
+   "text": "El Teniente y hasta 4 modelos de una Warband Fuerza de intervención de los Estados Pontificios pueden tener la palabra clave NEGATE FEAR sin costo adicional.",
+   "enHash": "ee054e98920a1038"
+  },
+  "lector": {
+   "name": "Lector",
+   "text": "Una Warband Fuerza de intervención de los Estados Pontificios debe incluir 1 Clérigo de trinchera pero no necesita un Teniente. En una Warband así el Clérigo de trinchera tiene la palabra clave LEADER.",
+   "enHash": "b93a881ba7970692"
+  },
+  "arise-and-be-healed": {
+   "name": "Arise and be Healed! ACTION",
+   "text": "Un Clérigo de trinchera de la Fuerza de intervención de los Estados Pontificios puede hacer una ACTION de ¡Levántate y sana!. Si lo hace, haz una tirada de éxito arriesgada para el Clérigo de trinchera. Si la tirada es un fracaso, no pasa nada y la activación del Clérigo de trinchera termina. Si es un éxito o un éxito crítico, elige al Clérigo de trinchera o a 1 modelo aliado a 3” o menos de él. El modelo que elijas puede levantarse sin gastar movimiento, y puedes quitarle hasta D3 BLOOD MARKERS y/o INFECTION MARKERS.",
+   "enHash": "81e610501d9df580"
+  },
+  "loose-formation": {
+   "name": "Loose Formation (SKIRMISHER)",
+   "text": "El Teniente de una Warband Rangers de Éire cambia su habilidad ¡Alto el fuego! por la palabra clave SKIRMISHER sin cambio en su costo.",
+   "enHash": "fb5ab8544cdd5780"
+  },
+  "eire-cleric-drop": {
+   "name": "Strong in Faith",
+   "text": "Fuerte en la fe (Éire). Una Warband Rangers de Éire puede tener 0-2 Clérigos de trinchera. Renuncian a ¡Adelante, soldados cristianos! a cambio de ¡Levántate y sana! y ¡Fuera, serpientes!.",
+   "enHash": "e14defac0e4563cb"
+  },
+  "away-serpents": {
+   "name": "Away Serpents! ACTION",
+   "text": "Un Clérigo de trinchera de los Rangers de Éire puede hacer una ACTION de ¡Fuera, serpientes!. Si lo hace, elige 1 modelo enemigo a 12” o menos del Clérigo de trinchera y di que el Clérigo de trinchera le ordena arrastrarse sobre el vientre como una serpiente. Luego haz una tirada de éxito arriesgada para el Clérigo de trinchera. Suma -1 DICE a la tirada si el modelo enemigo está montado en una base de 40mm o mayor. Si la tirada es un fracaso, no pasa nada y la activación del Clérigo de trinchera termina. Si es un éxito o un éxito crítico, el modelo enemigo queda derribado.",
+   "enHash": "9b7285ffccd5ce33"
+  },
+  "hit-and-run": {
+   "name": "Hit & Run Tactics",
+   "text": "Suma -1 DICE a la tirada de un ataque cuerpo a cuerpo que apunte a un modelo de una Warband Rangers de Éire que está haciendo una retirada.",
+   "enHash": "386db9a00d9dcf3f"
+  },
+  "berserker": {
+   "name": "Berserker",
+   "text": "El Teniente o uno de los Fianna de una Warband Rangers de Éire puede mejorarse a Berserker por +15. Un Berserker no puede tener armadura (puede tener escudos). Además, un Berserker tiene la palabra clave NEGATE FEAR, y nunca se colocan BLOOD MARKERS sobre él bajo ninguna circunstancia.",
+   "enHash": "7d474a0e61fbed2e"
+  },
+  "fianna": {
+   "name": "Fianna (INFILTRATOR, SKIRMISHER)",
+   "text": "Los Fianna son célebres guerreros cazadores. Los Soldados de choque de una Warband Rangers de Éire pueden tener las palabras clave INFILTRATOR y SKIRMISHER por +10 👑 por modelo.",
+   "enHash": "ed3b303594b58ae2"
+  },
+  "brave": {
+   "name": "Brave",
+   "text": "Suma +1 DICE a las tiradas de éxito de un chequeo de moral de una Warband Destacamento de asalto del Reino de Alba.",
+   "enHash": "47636ee58a2daac1"
+  },
+  "rampant-charge": {
+   "name": "Rampant Charge (IGNORE DEFENDED OBSTACLE)",
+   "text": "Los modelos de una Warband Destacamento de asalto del Reino de Alba tienen la palabra clave IGNORE DEFENDED OBSTACLE.",
+   "enHash": "ca729f54ddfb905c"
+  },
+  "celtic-machine-armour": {
+   "name": "Celtic Machine Armour",
+   "text": "Los modelos de una Warband Destacamento de asalto del Reino de Alba con Armadura mecánica tienen un bono de carga de D6” (la Armadura mecánica no lo reduce a D3”).",
+   "enHash": "b943b9ac3cad0cd3"
+  },
+  "highland-strength": {
+   "name": "Highland Strength (STRONG)",
+   "text": "El Teniente de una Warband Destacamento de asalto del Reino de Alba tiene la palabra clave STRONG sin costo adicional. (Los Soldados de choque tienen en su lugar Legado reiver.)",
+   "enHash": "be204004af450cb2"
+  },
+  "melee-focused": {
+   "name": "Melee-focused",
+   "text": "La Infantería pesada mecanizada de una Warband Destacamento de asalto del Reino de Alba tiene una característica de Cuerpo a cuerpo de +1 DICE y una característica de A distancia de +0 DICE.",
+   "enHash": "8b81c53a8e65e0ca"
+  },
+  "rapid-assault": {
+   "name": "Rapid Assault",
+   "text": "Suma +1 DICE a la tirada de éxito arriesgada cuando un modelo con la habilidad Asalto rápido hace una ACTION de Correr.",
+   "enHash": "ecb0e2b2c0c94cef"
+  },
+  "stosstruppen-infiltrator": {
+   "name": "Forward Positions (INFILTRATOR)",
+   "text": "Hasta 2 Soldados de choque de una Warband Estado Libre de Prusia pueden tener la palabra clave INFILTRATOR por un costo de +10 👑 cada uno.",
+   "enHash": "985387e2ccf0aa80"
+  },
+  "light-melee": {
+   "name": "Light Melee",
+   "text": "Los Soldados de choque de una Warband Estado Libre de Prusia no tienen la habilidad Instrucción de asalto. Siguen costando 45.",
+   "enHash": "6d1127893d9fb5aa"
+  },
+  "prussian-engineer": {
+   "name": "Prussian Engineers",
+   "text": "Los Ingenieros de combate de una Warband Estado Libre de Prusia no tienen la habilidad Demolición en combate. Siguen costando 80 👑.",
+   "enHash": "e49f2e5eed9ba2ce"
+  },
+  "masters-of-the-grenade": {
+   "name": "Masters of the Grenade",
+   "text": "Suma 4” al alcance de todas las granadas que usen los modelos de una Warband Estado Libre de Prusia.",
+   "enHash": "d4486b029a4d1703"
+  },
+  "blessed-psalm": {
+   "name": "Blessed Psalm ACTION",
+   "text": "Un Guerrero santo puede hacer una ACTION de Salmo bendito. Si lo hace, puedes quitar 1 BLESSED MARKER al Guerrero santo y colocarlo junto a un modelo aliado. No se necesita una tirada de éxito para hacer esta ACTION.",
+   "enHash": "2390e3d2f2a4c76a"
+  },
+  "flanking": {
+   "name": "Flanking",
+   "text": "Cuando un modelo con esta habilidad se despliega por primera vez en una partida, puede desplegarse con normalidad en su propia zona de despliegue o en contacto con cualquier borde del campo de batalla y al menos a 8” de cualquier modelo enemigo. Los modelos con esta habilidad se despliegan antes que los modelos con la palabra clave INFILTRATOR, pero después de todos los demás. Si un escenario tiene una regla especial que dice que los modelos con la palabra clave INFILTRATOR deben desplegarse con normalidad, los modelos con esta habilidad también deben desplegarse con normalidad.",
+   "enHash": "66bb069c609b8339"
+  },
+  "chewa": {
+   "name": "Chewa",
+   "text": "Suma +1 DICE a la tirada de éxito de un ataque cuerpo a cuerpo hecho por un modelo con la habilidad Chewa por cada otro modelo aliado a 1” o menos del objetivo, hasta un máximo de +2 DICE.",
+   "enHash": "aa92ba8261df8766"
+  },
+  "short-range-marksmanship": {
+   "name": "Short-Range Marksmanship",
+   "text": "Suma +1 DICE a las tiradas de éxito de los ataques a distancia hechos a alcance corto por el Teniente y cualquier Yeoman de una Warband Fuerzas expedicionarias de Abisinia, salvo que el arma atacante sea una granada o tenga la palabra clave HEAVY.",
+   "enHash": "e72027602265607d"
+  },
+  "beacon-of-corruption": {
+   "name": "Beacon of Corruption",
+   "text": "El Pretor gana 1 SIN MARKER cada vez que se activa.",
+   "enHash": "8d606971f37d1934"
+  },
+  "trench-mole": {
+   "name": "Trench Mole",
+   "text": "Exploradores que usan túneles por la tierra de nadie. Hasta 2 Yeomen pueden mejorarse a Topos de trinchera con la palabra clave INFILTRATOR por +10 cada uno. Se permite un 3.º si los demás modelos de la Warband cuestan 1.000 o más.",
+   "enHash": "917ca659acb5cd47"
+  },
+  "fireteam-a": {
+   "name": "Fireteam A",
+   "text": "Este modelo forma un Fireteam con el otro modelo marcado A. Los miembros de un Fireteam pueden activarse simultáneamente (ver la palabra clave FIRETEAM), y en una Warband de Nueva Antioquía tienen Ataque concentrado: si un miembro del Fireteam impacta a un objetivo que el otro miembro ya impactó antes en la misma activación conjunta, puedes gastar 3 BLOOD MARKERS para convertir la segunda tirada de herida en una tirada de baño de sangre.",
+   "enHash": "61e73a0d024324a6"
+  },
+  "fireteam-b": {
+   "name": "Fireteam B",
+   "text": "Este modelo forma un Fireteam con el otro modelo marcado B. Los miembros de un Fireteam pueden activarse simultáneamente (ver la palabra clave FIRETEAM), y en una Warband de Nueva Antioquía tienen Ataque concentrado: si un miembro del Fireteam impacta a un objetivo que el otro miembro ya impactó antes en la misma activación conjunta, puedes gastar 3 BLOOD MARKERS para convertir la segunda tirada de herida en una tirada de baño de sangre.",
+   "enHash": "5f120325326bd35a"
+  },
+  "fireteam-c": {
+   "name": "Fireteam C",
+   "text": "Un tercer Fireteam (una Warband Estado Libre de Prusia puede tener hasta 3). Mismas reglas que Fireteam A y B.",
+   "enHash": "a2152baa1ff1df41"
+  },
+  "relentless": {
+   "name": "Relentless",
+   "text": "Un Santo profanado no reduce a la mitad su característica de Movimiento cuando se levanta tras estar derribado.",
+   "enHash": "3fc68b6bfdcf8833"
+  },
+  "totemic": {
+   "name": "Totemic",
+   "text": "Cada vez que un modelo DEMONIC aliado se activa a 1\" o menos de un Santo profanado, gana 1 SIN MARKER. (El pecado propio del Santo ya no importa: v1.1 reemplazó las siete auras de pecado por Aura de pecado.)",
+   "enHash": "d8749450450a82ec"
+  },
+  "aura-of-sin": {
+   "name": "Aura of Sin",
+   "text": "Los modelos enemigos a 6\" o menos de un Santo profanado no cuentan como modelos aliados para las habilidades de su propio bando. Esta única aura reemplaza las auras separadas de Ira, Envidia, Lujuria, Soberbia, Pereza, Gula y Codicia de 1.0.2.",
+   "enHash": "82ad533a6078a2de"
+  },
+  "annihilator": {
+   "name": "Annihilator",
+   "text": "Un Santo profanado puede hacer 1 ACTION de Luchar por activación con cada arma cuerpo a cuerpo que lleve.",
+   "enHash": "441ff07524cab0c0"
+  },
+  "glory-lost": {
+   "name": "Glory Lost",
+   "text": "Suma +1 DICE a los ataques cuerpo a cuerpo hechos por un Demonio del yugo si hay 3 o más SIN MARKERS junto a cualquier número de Demonios del yugo aliados en el campo de batalla.",
+   "enHash": "65dffd507c3a3fb9"
+  },
+  "goaded-forth": {
+   "name": "Goaded Forth",
+   "text": "Suma +1 DICE a las tiradas de éxito arriesgadas de un Miserable de la Corte que hace una ACTION de Correr si hay un Demonio del yugo aliado a 8\" o menos y en línea de visión.",
+   "enHash": "8eb6d0c5100baf81"
+  },
+  "infernal-challenge": {
+   "name": "Infernal Challenge",
+   "text": "Solo Caballero infernal. Suma +1 INJURY DICE a las tiradas de herida de los ataques que el Caballero infernal haga contra un modelo con la palabra clave TOUGH.",
+   "enHash": "36cf185cbdbc88d1"
+  },
+  "raining-blood": {
+   "name": "Raining Blood (Spell, cost 1-3)",
+   "text": "Hechizo, costo 1-3 SIN MARKERS. Solo ELITE, límite 3 por Warband. Elige tantos modelos enemigos a 18\" o menos como marcadores de pecado gastados para lanzarlo, y coloca 1 BLOOD MARKER junto a cada uno.",
+   "enHash": "f09e1477e4302cf4"
+  },
+  "barbed-embrace": {
+   "name": "Barbed Embrace",
+   "text": "Habilidad de las Garras de hierro desolladoras. Un modelo enemigo a 1\" o menos de un Brujo goético no puede hacer una ACTION de Retirarse, y a un modelo enemigo que se activa a 1\" o menos de un Brujo goético se le coloca 1 BLOOD MARKER al lado.",
+   "enHash": "6517cd0c32e08d46"
+  },
+  "disturbing-presence": {
+   "name": "Disturbing Presence",
+   "text": "Tu rival no puede quitar BLOOD MARKERS a sus propios modelos que estén a 1\" o menos de un Brujo goético.",
+   "enHash": "ff0f556bd0fb8e44"
+  },
+  "necrotic-gaze": {
+   "name": "Necrotic Gaze (Spell, cost 0)",
+   "text": "Hechizo, costo 0 (reemplaza a Goetic Gaze). El Brujo hace un ataque a distancia de 24\" contra un modelo aliado o enemigo, incluso a 1\" o menos de enemigos. Con un éxito o éxito crítico, los BLOOD MARKERS junto al objetivo se duplican, o el objetivo recibe 1 si no tiene ninguno.",
+   "enHash": "5129cee2449671f2"
+  },
+  "goetic-portal": {
+   "name": "Goetic Portal (Spell, cost 2)",
+   "text": "Hechizo, costo 2. Ya no necesita una tirada de éxito. El Brujo puede redesplegar a un modelo en una posición en la que caería. Por lo demás funciona como la ACTION Portal goético de 1.0.2: el Brujo (incluso derribado o en cuerpo a cuerpo) se redespliega a 6\" o menos de donde estaba y puede llevarse con él a un enemigo en una base de 32mm o menor.",
+   "enHash": "29eee2e7d2fada75"
+  },
+  "devour-the-guilty": {
+   "name": "Devour the Guilty ACTION",
+   "text": "ACTION del Devorador de Pecados. Elige un aliado o enemigo a 1\" o menos en una base de 40mm o menos: contra un enemigo haz una tirada de éxito arriesgada, contra un aliado una tirada de éxito con +1 DICE. Con un éxito el modelo es devorado: se aparta con sus marcadores, no puede hacer nada salvo luchar contra el Devorador de Pecados (-3 DICE, sin ninguna de sus habilidades), cuenta como derribado para los chequeos de moral y para la iniciativa, y recibe 1 BLOOD MARKER cada vez que el Devorador de Pecados se activa. Con 6 queda fuera de combate. Sus BLOOD y SIN MARKERS pueden alimentar hechizos. Mientras tiene un modelo devorado, el Devorador de Pecados tiene REGENERATE 1. Si el Devorador de Pecados queda fuera de combate (aunque TOUGH lo convierta en derribado), el modelo queda libre, derribado, a 1\" o menos, o queda fuera de combate si no hay espacio.",
+   "enHash": "0598662b5524e3b5"
+  },
+  "purge": {
+   "name": "Purge ACTION",
+   "text": "ACTION del Devorador de Pecados, solo mientras tiene un modelo devorado. v1.1: tiene éxito automáticamente. El modelo devorado se despliega derribado a 1\" o menos del Devorador de Pecados y desde entonces puede activarse con normalidad.",
+   "enHash": "075b9b7dbc115b7f"
+  },
+  "hunger-for-sin": {
+   "name": "Hunger for Sin",
+   "text": "En una Warband de Court of the Seven-Headed Serpent, coloca 2 SIN MARKERS junto al Devorador de Pecados al inicio de cada una de sus activaciones en las que tenga un modelo devorado.",
+   "enHash": "af132509298dafd5"
+  },
+  "mehteran": {
+   "name": "Mehterân",
+   "text": "Suma +1 DICE a la tirada de éxito arriesgada de una ACTION de Correr hecha por este modelo mientras está a 4\" o menos de un Instrumento musical. (Reemplaza a Contracarga de 1.0.2.)",
+   "enHash": "14fc431c9fae95ed"
+  },
+  "janissary-veteran": {
+   "name": "Janissary Veteran (Mehteran)",
+   "text": "Mejora opcional (+5 ducados) para un Yüzbaşı, o un Silahdar (que usa la entrada del Yüzbaşı, p.19): gana la habilidad Mehterân (+1 DICE a las tiradas de éxito arriesgadas de correr a 4\" o menos de un Instrumento musical). En v1.1 el Yüzbaşı siempre tiene la palabra clave STRONG.",
+   "enHash": "e12cf64a2d1e91bf"
+  },
+  "whirling-dervish": {
+   "name": "Whirling Dervish",
+   "text": "La danza hipnótica de un Derviche lo hace difícil de impactar: los ataques a distancia que apuntan a un Derviche reciben -1 DICE.",
+   "enHash": "298a2642493e435c"
+  },
+  "living-battering-ram": {
+   "name": "Living Battering Ram",
+   "text": "ACTION de Ariete viviente. Inmediatamente después de una ACTION de Cargar, si el Toro de bronce termina su movimiento de carga a 1\" o menos de algún modelo enemigo, haz una tirada de éxito (2D6, sin sumar ninguna característica) por cada modelo enemigo a 1\" o menos de él, con -1 DICE si ese modelo está en una base de 40mm o mayor. Con un éxito o un éxito crítico el modelo enemigo queda derribado. Los modelos aliados nunca se ven afectados (Sultanate p.16).",
+   "enHash": "45a2602c4fb3abbc"
+  },
+  "mastery-of-elements": {
+   "name": "Mastery of the Elements",
+   "text": "Cuando este modelo se despliega por primera vez en una partida, da a todas las armas a distancia y cuerpo a cuerpo del Alquimista una de las palabras clave FIRE, GAS o SHRAPNEL (la misma para todas). Un arma que ya la tiene no la recibe dos veces, y la palabra clave se aplica después de cualquier efecto de AMMUNITION.",
+   "enHash": "104c3836f9a16b5c"
+  },
+  "temporal-assassin": {
+   "name": "Temporal Assassin",
+   "text": "Después de determinar el bono de carga de un Asesino que aún no ha luchado en esta activación, puede dividirse en el tiempo: elige un segundo objetivo enemigo para la carga. El Asesino carga y lucha contra el primer objetivo, luego se redespliega a 1\" o menos del segundo y lucha también contra él. Ambos ataques deben usar la misma arma cuerpo a cuerpo, y no puede volver a luchar en esa activación.",
+   "enHash": "cd8305e4249b4007"
+  },
+  "agile": {
+   "name": "Agile",
+   "text": "Suma +1 DICE a la tirada de éxito arriesgada cuando este modelo trepa, salta, hace una carga en caída o una ACTION de Correr (León de Jabir, Sultanate p.15; Monja estigmatizada, Trench Pilgrims p.11).",
+   "enHash": "7427c66f6d0feca6"
+  },
+  "slow": {
+   "name": "Slow (Dash 3\")",
+   "text": "Un Guardián de las Escrituras cuenta como si tuviera una característica de Movimiento de 3\" cuando hace una ACTION de Correr.",
+   "enHash": "a2bfe8f2bbe8a0f7"
+  },
+  "law-of-hell": {
+   "name": "Law of Hell",
+   "text": "Si un ataque de un Miserable deja fuera de combate a un enemigo ELITE, el Miserable gana su libertad: se retira de la partida, ya no cuenta para los chequeos de moral y se tacha de la lista.",
+   "enHash": "cd4a60167d417c06"
+  },
+  "wounded-pride": {
+   "name": "Wounded Pride",
+   "text": "Habilidad goética, solo ELITE. Después de que un ataque de un modelo sin la palabra clave ELITE coloque BLOOD MARKERS junto a este modelo, coloca la misma cantidad junto al atacante.",
+   "enHash": "902d18b78de26bd4"
+  },
+  "fools-reward": {
+   "name": "Fool's Reward",
+   "text": "Hechizo goético, costo 1 SIN MARKER, 10 ducados. Solo Hechicero y Brujo goético, 1 por Warband. Haz una ACTION de Lanzar hechizo: el lanzador hace un ataque a distancia de 8\" con FLAMETHROWER y SHRAPNEL. Si el objetivo sobrevive, puede llenarse los bolsillos: su controlador añade 10 ducados a su caja fuerte y el lanzador ataca otra vez al mismo modelo. Cada vez más que el objetivo se llena los bolsillos, la suma crece en 5 ducados (15, 20, ...).",
+   "enHash": "24d31ae9f6c12d36"
+  },
+  "meat-shield": {
+   "name": "Meat Shield",
+   "text": "Habilidad goética, solo ELITE, 1 por Warband. Cuando este modelo, a 1\" o menos de un Miserable de la Corte aliado, es impactado por un ataque a distancia o cuerpo a cuerpo, puedes decir que el Miserable recibe el impacto y hacer la tirada de herida para él en su lugar. No contra ataques que impactan a varios modelos a la vez (BLAST, Cañón de llamas).",
+   "enHash": "b83766a88c3883e7"
+  },
+  "undo-creation": {
+   "name": "Undo Creation",
+   "text": "Hechizo goético, costo 3 SIN MARKERS, 30 ducados. Solo ELITE, 1 por Warband. Haz una ACTION de Lanzar hechizo: elige una pieza de terreno de hasta 8\" por 8\" a 12\" o menos y en línea de visión. Tiene DANGEROUS TERRAIN (FIRE) durante el resto de la partida: entrar o activarse en ella exige una tirada de éxito arriesgada, y un fracaso es una tirada de herida con FIRE (un marcador de sangre más, excepto para modelos DEMONIC y NEGATE FIRE).",
+   "enHash": "5d9756067542afd8"
+  },
+  "dispassionate-gaze": {
+   "name": "Dispassionate Gaze",
+   "text": "Hechizo goético, costo 1 SIN MARKER, 15 ducados. Solo Caballeros infernales. Haz una ACTION de Lanzar hechizo: elige un modelo enemigo a 12\" o menos y en línea de visión y coloca 1 BLOOD MARKER junto a él, o 2 si ya se ha activado este Turn.",
+   "enHash": "3b56e45e145404a6"
+  },
+  "entropys-arrow": {
+   "name": "Entropy's Arrow",
+   "text": "Hechizo goético, costo 2 SIN MARKERS, 15 ducados. Solo ELITE, hasta 3 por Warband. Debe ser la primera ACTION de la activación del lanzador. Haz una ACTION de Lanzar hechizo: la activación termina de inmediato, y después de que todos los demás modelos aliados se hayan activado este Turn, el lanzador puede activarse otra vez como si no lo hubiera hecho. Con varios lanzadores eliges cuál va después, y se sigue alternando con el rival.",
+   "enHash": "75b0c3817665b2c9"
+  },
+  "non-pavebo": {
+   "name": "Non Pavebo",
+   "text": "Regla especial de la alta cátedra de la Soberbia, que reemplaza a Mortal Suffering. Cada vez que un modelo ELITE aliado se activa en terreno abierto y sin tocar una pieza de terreno (de al menos 1/2\" de alto y tan ancha como su base) que le daría COVER, coloca 2 SIN MARKERS junto a él.",
+   "enHash": "a7b48475c2f0aa7e"
+  },
+  "burning-shame": {
+   "name": "Burning Shame",
+   "text": "Regla especial de la alta cátedra de la Soberbia. Cuando un modelo de la Warband hace un movimiento de retirada, el rival coloca 1 BLESSING MARKER junto a cualquier modelo de su Warband.",
+   "enHash": "5a7f104986bcebe6"
+  },
+  "proud-standard": {
+   "name": "Proud Standard",
+   "text": "Regla especial de la alta cátedra de la Soberbia. Mientras un modelo que lleva una Bandera de tropa no esté derribado ni fuera de combate, el resultado necesario para un éxito crítico en los ataques aliados se reduce en 1.",
+   "enHash": "ef8d4ea08a8784da"
+  },
+  "avaritian-audit": {
+   "name": "Avaritian Audit",
+   "text": "Regla especial del trono dorado de la Codicia, que reemplaza a Mortal Suffering. La partida tiene un umbral Weregild, fijado al inicio de cada Turn: 100 ducados en el Turn 1, 80 en el Turn 2, 60 en el Turn 3, 40 desde el Turn 4. Cuando un modelo DEMONIC aliado, como parte de su activación, fuera a colocar un BLOOD MARKER junto a un enemigo que vale el umbral o más (contando equipo de combate, poderes goéticos, etc.), puede en su lugar colocar 1 SIN MARKER junto a sí mismo. Los modelos sin costo en ducados no están ni por encima ni por debajo del umbral.",
+   "enHash": "85e87096673b0c1a"
+  },
+  "mammonite-trade-network": {
+   "name": "Mammonite Trade Network",
+   "text": "Regla especial del trono dorado de la Codicia. En cada paso de Quartermaster puedes vender 1 pieza de equipo de combate con costo en ducados por su precio completo.",
+   "enHash": "d9a10cfcf053d3e1"
+  },
+  "prince-of-greed": {
+   "name": "The Prince of Greed",
+   "text": "Regla especial del trono dorado de la Codicia. La Warband puede elegir el Bank of Mammon como su patrón.",
+   "enHash": "d448e0502b7605ad"
+  },
+  "vetiti-voluptas": {
+   "name": "Vetiti Voluptas",
+   "text": "Regla especial del diván de carne de la Lujuria, que reemplaza a Mortal Suffering. Los SIN MARKERS de los modelos aliados pueden alimentar hechizos goéticos aunque el modelo no sea DEMONIC. Cuando una ACTION de un modelo aliado fuera a colocar 2 o más BLOOD MARKERS junto a otro modelo aliado, coloca allí solo 1 y coloca 1 SIN MARKER junto al modelo que hace la ACTION.",
+   "enHash": "7435b4c7946d6d6f"
+  },
+  "potestas-negata": {
+   "name": "Potestas Negata",
+   "text": "Regla especial del klismos negro de la Envidia, que reemplaza a Mortal Suffering. Cuando un modelo aliado deja a un modelo enemigo derribado o fuera de combate, coloca 1 SIN MARKER junto a cada otro modelo DEMONIC aliado a 6\" o menos de él.",
+   "enHash": "2d827596ecc50576"
+  },
+  "omnia-devoranda": {
+   "name": "Omnia Devoranda",
+   "text": "Regla especial del trono hambriento de la Gula, que reemplaza a Mortal Suffering. Cuando un modelo DEMONIC aliado derriba a cualquier modelo, aliado o enemigo, coloca 1 SIN MARKER junto a él. La primera vez en cada activación que un modelo DEMONIC aliado hace un ataque cuerpo a cuerpo contra un modelo derribado, coloca 1 SIN MARKER junto al atacante.",
+   "enHash": "471a25d9f103b301"
+  },
+  "conspicuous-consumption": {
+   "name": "Conspicuous Consumption",
+   "text": "Regla especial del trono hambriento de la Gula. Al inicio del primer Turn, coloca 2 SIN MARKERS junto al modelo con el mayor costo total en ducados de la Warband (incluidos el equipo de combate y los poderes goéticos).",
+   "enHash": "22d09c3106241c32"
+  },
+  "overindulgence": {
+   "name": "Overindulgence",
+   "text": "Regla especial del trono hambriento de la Gula. Cuando fueras a gastar BLOOD MARKERS de modelos enemigos, debes gastar la mayor cantidad que puedas.",
+   "enHash": "059ae5839766c1bd"
+  },
+  "starving-masses": {
+   "name": "Starving Masses, Indolent Elites",
+   "text": "Regla especial del trono hambriento de la Gula. Los modelos sin ELITE suman +1 DICE a la tirada de éxito arriesgada de una ACTION de Correr. Los modelos ELITE tienen la palabra clave BLOCK y un bono de carga de D3\" en lugar de D6\".",
+   "enHash": "bf9db9e5be98b6d0"
+  },
+  "exterminans-omnium": {
+   "name": "Exterminans Omnium",
+   "text": "Regla especial de la curul de hierro de la ira, que reemplaza a Mortal Suffering. Cuando un modelo DEMONIC aliado hace un ataque con FIRE y este causa una tirada de herida a un modelo enemigo, coloca 1 SIN MARKER junto al atacante.",
+   "enHash": "809f66ea30b9b694"
+  },
+  "taedium-operandi": {
+   "name": "Taedium Operandi",
+   "text": "Regla especial del lecho de seda de la Pereza, que reemplaza a Mortal Suffering. Una vez por activación, cuando un modelo aliado con la palabra clave DEMONIC fuera a hacer una tirada de éxito, puedes cambiarla por una tirada de éxito arriesgada y colocar 1 SIN MARKER junto a ese modelo aliado, o 2 SIN MARKERS si el modelo tiene la palabra clave ELITE. Una tirada de éxito arriesgada que no se supera termina la activación. Rechazarlo no gasta la elección de una vez por activación.",
+   "enHash": "79d9b3689223de19"
+  },
+  "superior": {
+   "name": "Superior",
+   "text": "Cuando este Pretor o Hechicero se activa a 18\" o menos de cualquier modelo Miserable (aliado o enemigo) en su línea de visión, coloca 1 SIN MARKER junto a él.",
+   "enHash": "d049993fa5f93a29"
+  },
+  "prideful": {
+   "name": "Prideful",
+   "text": "Demonio del yugo sin un Bozal de sujeción: tiene NEGATE FEAR y no puede hacer voluntariamente un movimiento de retirada.",
+   "enHash": "6be5ea44a5f30c2c"
+  },
+  "greedy": {
+   "name": "Greedy",
+   "text": "Demonio del yugo sin un Bozal de sujeción: -1 DICE en sus ataques mientras está a 3\" o menos de otro modelo aliado; sus ataques cuerpo a cuerpo tienen ARMOUR PIERCING contra enemigos que valen el umbral Weregild (el valor de este Turn, a la mitad cerca de Amasar riquezas de un Santo profanado enemigo) o más en ducados, equipo de combate incluido.",
+   "enHash": "66aa995f54dd3832"
+  },
+  "lustful": {
+   "name": "Lustful",
+   "text": "Demonio del yugo sin un Bozal de sujeción: no puede tener armadura ni escudos. Los modelos enemigos reciben -1 DICE en todas las tiradas de éxito si hay más Demonios del yugo aliados a 1\" o menos de ellos (este incluido) que otros modelos enemigos.",
+   "enHash": "fab93e414d8fab05"
+  },
+  "mutual-satisfaction": {
+   "name": "Mutual Satisfaction",
+   "text": "Miserable de la Corte: puede hacer una ACTION de Wrack with Pain a 1\" o menos de un Altar del tormento aunque no sea DEMONIC. +2 DICE en la tirada de éxito de su ACTION de Torture con un Instrumento de tortura, y los BLOOD MARKERS junto a él no pueden añadir -DICE a esa tirada.",
+   "enHash": "c4cbd776b947a1b9"
+  },
+  "envious": {
+   "name": "Envious",
+   "text": "Demonio del yugo sin un Bozal de sujeción: una carrera debe terminar lo más cerca posible de un enemigo que era visible cuando empezó (la ruta más corta, los obstáculos son opcionales, nunca a 1\" o menos de un enemigo). No se pueden gastar BLOOD MARKERS para -DICE en sus ataques cuerpo a cuerpo si otro Demonio del yugo aliado está a 1\" o menos.",
+   "enHash": "34d0aec73759168d"
+  },
+  "gluttonous": {
+   "name": "Gluttonous",
+   "text": "Demonio del yugo sin un Bozal de sujeción: no puede retirarse mientras un enemigo a 1\" o menos tenga BLOOD MARKERS, y suma +1 INJURY DICE en ataques cuerpo a cuerpo contra un objetivo derribado o uno en una base más pequeña.",
+   "enHash": "bbbb8d6a8435a27e"
+  },
+  "wrathful": {
+   "name": "Wrathful",
+   "text": "Demonio del yugo sin un Bozal de sujeción: NEGATE DIFFICULT TERRAIN. Cuando se activa a más de 1\" de los enemigos con un enemigo en línea de visión a 12\" o menos, su primera ACTION debe ser una carga contra el enemigo más cercano.",
+   "enHash": "6800a31963ecc455"
+  },
+  "slothful": {
+   "name": "Slothful",
+   "text": "Demonio del yugo sin un Bozal de sujeción: no puede hacer más de 2 ACTIONS en una activación, y suma +1 DICE a los ataques cuerpo a cuerpo y a distancia contra un objetivo que se haya activado este Turn.",
+   "enHash": "0d4d6a10c775e7c7"
+  },
+  "witch-knight": {
+   "name": "Witch Knight",
+   "text": "Caballero infernal: puede tener 1 poder goético adicional y tiene una característica de A distancia de +1 DICE.",
+   "enHash": "a08c9680376bdeef"
+  },
+  "petty-noble": {
+   "name": "Petty Noble",
+   "text": "Klismos negro de la Envidia. Al inicio de cada Turn, antes de que nadie se active, coloca 1 SIN MARKER junto al Caballero infernal aliado que menos tenga (tú eliges si hay empate). Con 2 o más Caballeros infernales, la hazaña gloriosa Noble menor se añade a las hazañas del escenario: se coloca un 6.º SIN MARKER junto a un Caballero infernal aliado. Un Caballero infernal con 3 o más SIN MARKERS hace sus ataques con +1 DICE.",
+   "enHash": "ce96b8e8d9244db2"
+  },
+  "starving-elite": {
+   "name": "Indolent Elite",
+   "text": "Modelo ELITE de un trono hambriento de la Gula: palabra clave BLOCK y un bono de carga de D3\" en lugar de D6\".",
+   "enHash": "6c805579ecb1eb4a"
+  },
+  "sin-eater-glutton": {
+   "name": "Hungering Throne Sin Eater",
+   "text": "Devorador de Pecados en una Warband del trono hambriento de la Gula: cuesta 140 ducados en lugar de 6 de gloria, cambia MERCENARY por THE COURT, ELITE y LIMITED POTENTIAL, puede tener hasta 1 poder goético, todo su equipo de combate es INNATE y no puede comprar más.",
+   "enHash": "1cc0d9251c56115d"
+  },
+  "warlock-of-greed": {
+   "name": "Golden Seat Warlock",
+   "text": "Brujo goético en una Warband del trono dorado de la Codicia: el primero cuesta 100 ducados en lugar de su precio en gloria, cambia MERCENARY por THE COURT, ELITE y LIMITED POTENTIAL, puede tener hasta 1 poder goético adicional, todo su equipo de combate es INNATE y no puede comprar más. (El simulador da estas palabras clave a todos los Brujos; el precio se aplica al primero.)",
+   "enHash": "9c8c29764cbddfc7"
+  },
+  "oppressive-brilliance": {
+   "name": "Oppressive Brilliance",
+   "text": "Reemplaza a Aura de pecado. Cuando termina la activación de este Santo profanado, coloca 1 BLOOD MARKER junto a cada modelo enemigo a 8\" o menos de él.",
+   "enHash": "6bfda9079d066af9"
+  },
+  "amass-wealth": {
+   "name": "Amass Wealth",
+   "text": "Reemplaza a Aura de pecado. Los modelos enemigos a 8\" o menos del Santo profanado tratan el umbral Weregild como la mitad de su valor. Además, coloca 1 BLESSING MARKER junto a un modelo aliado con al menos 3 BLOOD, BLESSING, INFECTION o SIN MARKERS (en cualquier combinación) que se active a 8\" o menos del Santo. Un modelo aliado que se activa a 1\" o menos del Santo resuelve esto antes que el Totémico del Santo.",
+   "enHash": "d03036c9e1fcf8bb"
+  },
+  "penetrating-gaze": {
+   "name": "Penetrating Gaze",
+   "text": "Reemplaza a Aura de pecado. El Santo profanado tiene la palabra clave FLYING, Armadura 2 y Movimiento 8\"/Flying. Los modelos enemigos a 4\" o menos de él no pueden añadir -INJURY MODIFIERS a sus tiradas de herida, salvo que el modificador venga de equipo de combate IMPERVIOUS o el propio modelo sea IMPERVIOUS.",
+   "enHash": "875cad8ee9862bbd"
+  },
+  "maw-of-comparison": {
+   "name": "Maw of Comparison",
+   "text": "Reemplaza a Aura de pecado. Para los modelos enemigos a 6\" o menos del Santo profanado: no pueden elegir como objetivo de carga a un enemigo que esté a 1\" o menos de otro modelo aliado de ese objetivo, no tratan a esos enemigos como modelos interpuestos al cargar, y sus movimientos de carga no provocan golpes de oportunidad de esos enemigos. (La cláusula de los golpes de oportunidad no cambia nada aquí: una carga nunca provoca golpes de oportunidad en este motor.)",
+   "enHash": "d45c30eb4089f848"
+  },
+  "leeching-presence": {
+   "name": "Leeching Presence",
+   "text": "Reemplaza a Aura de pecado. Mientras el Santo profanado toca una pieza de terreno de hasta 8\" por 8\", los modelos enemigos que tocan la misma pieza reciben -1 DICE en las tiradas de éxito. El Santo también tiene la habilidad de exploración Seek, aunque no sea ELITE (una habilidad del paso de exploración de la campaña: no hace nada en una partida suelta).",
+   "enHash": "9545bd1e44eaa1a1"
+  },
+  "seething-heat": {
+   "name": "Seething Heat",
+   "text": "Reemplaza a Aura de pecado. Suma +1 DICE a los ataques cuerpo a cuerpo y a la tirada de éxito arriesgada de una carrera para los modelos aliados a 8\" o menos del Santo profanado (el Santo incluido).",
+   "enHash": "9954cf549796df63"
+  },
+  "soporific-smog": {
+   "name": "Soporific Smog",
+   "text": "Reemplaza a Aura de pecado. Los modelos enemigos a 8\" o menos del Santo profanado tratan los resultados de impacto menor como resultados de derribado, incluidos los modelos que normalmente tratan derribado como un impacto menor (Armadura mecánica).",
+   "enHash": "e75715574af4de98"
+  },
+  "hellfire-spit": {
+   "name": "Hellfire Spit",
+   "text": "Opción de la Langosta del abismo en la curul de hierro de la ira, 10 ducados. ACTION de Escupitajo de fuego infernal: una Langosta del abismo con 2 o más SIN MARKERS al lado puede hacer un ataque a distancia con un alcance de 4\" y las palabras clave ASSAULT, FIRE y FLAMETHROWER (impacta automáticamente). En una Warband de la Ira, los Aguijones de insecto de las Langostas tienen FIRE en lugar de SHRAPNEL.",
+   "enHash": "acf160ec854e0e36"
+  },
+  "craven-vassalage-leviathan": {
+   "name": "Craven Vassalage (Leviathan)",
+   "text": "Caballero infernal, 5 de gloria, 1 por Warband, INNATE. Jurado a Leviathan: el modelo tiene Faro de corrupción (1 SIN MARKER cada vez que se activa). También recibe una base de 50mm, FLYING y Movimiento 6\"/Flying.",
+   "enHash": "e10dd62327d4f2ad"
+  },
+  "craven-vassalage-moloch": {
+   "name": "Craven Vassalage (Moloch)",
+   "text": "Caballero infernal, 5 de gloria, 1 por Warband, INNATE. Jurado a Moloch: el modelo conoce Infierno ardiente (no cuenta para sus poderes goéticos). También recibe una base de 50mm, FLYING y Movimiento 6\"/Flying.",
+   "enHash": "748cc3db50cee774"
+  },
+  "prize-specimens": {
+   "name": "Prize Specimens",
+   "text": "Cuando un Biólogo de combate deja fuera de combate a un modelo enemigo DEMONIC y/o BLACK GRAIL con un ataque cuerpo a cuerpo, gana 1 BLESSING MARKER.",
+   "enHash": "7343966315d40b8c"
+  },
+  "battlefield-vivisection": {
+   "name": "Battlefield Vivisection",
+   "text": "Una Warband que incluye un Biólogo de combate añade la hazaña gloriosa Gather Knowledge (3 o más modelos enemigos fuera de combate a 1\" o menos de un Biólogo de combate aliado) a las hazañas de cada escenario. No simulado: no se lleva la cuenta de la hazaña.",
+   "enHash": "fd306824086787ab"
+  },
+  "temporal-fugue": {
+   "name": "Temporal Fugue",
+   "text": "Los ataques a distancia y cuerpo a cuerpo que apuntan a un Observador tiran 1 DICE menos.",
+   "enHash": "a19e63ed5fcdf905"
+  },
+  "eye-of-god": {
+   "name": "Eye of God",
+   "text": "Las tiradas de éxito y tiradas de éxito arriesgadas no superadas de un Observador se pueden repetir; si algún dado repetido muestra un 1, la tirada es un fracaso, el Observador queda derribado y su activación termina.",
+   "enHash": "238dffdfa5927859"
+  },
+  "voice-of-god": {
+   "name": "Voice of God ACTION",
+   "text": "Una tirada de éxito arriesgada para el Observador; con un éxito termina la activación del Observador y empieza la de cualquier modelo de la mesa (aliado o enemigo) que no se haya activado este Turn.",
+   "enHash": "7bc8bd32beb1be71"
+  },
+  "rapid-redeployment": {
+   "name": "Rapid Redeployment",
+   "text": "Después de que ambas Warbands hayan terminado de desplegar, pero antes de que se desplieguen los infiltradores, puedes volver a desplegar cualquier modelo aliado usando las reglas de despliegue del escenario (reemplaza la habilidad Mubarizun).",
+   "enHash": "a78099ca79e4a6bb"
+  },
+  "counter-charge": {
+   "name": "Counter-Charge",
+   "text": "Suma +1 DICE a los ataques cuerpo a cuerpo hechos por un Derviche si hizo una ACTION de carga (CHARGE ACTION) antes en su activación.",
+   "enHash": "75020ceb6b9e086e"
+  },
+  "marksmanship-iron-wall": {
+   "name": "Marksmanship of the Iron Wall",
+   "text": "Suma +2 DICE en lugar de +1 DICE a la tirada de éxito de un ataque a distancia hecho por modelos de una Warband Defensores del Muro de Hierro cuando tienen el modificador de posición elevada.",
+   "enHash": "ed2ca8d8ecab0375"
+  },
+  "siege-jezzail-teams": {
+   "name": "Siege Jezzail Teams",
+   "text": "Suma +1 DICE a la tirada de éxito de un ataque a distancia hecho con un Jezzail de asedio si hay un modelo aliado a 1\" o menos del modelo que hace el ataque.",
+   "enHash": "2c97ea744af18e08"
+  },
+  "sappers-corps": {
+   "name": "Sappers Corps",
+   "text": "Suma +1 DICE a las tiradas de éxito arriesgadas de un Zapador del Sultanato de una Warband Defensores del Muro de Hierro cuando intenta trepar una superficie vertical.",
+   "enHash": "f839d777f831614a"
+  },
+  "reiver-legacy": {
+   "name": "Reiver Legacy",
+   "text": "Reemplaza a Instrucción de asalto para los Soldados de choque de una Warband Destacamento de asalto del Reino de Alba. Puedes ignorar el efecto de la palabra clave HEAVY en 1 arma cuerpo a cuerpo que tenga el Soldado de choque (aun así no puede tener más de 1 pieza de equipo de combate con HEAVY), y puede equipar y usar un arma cuerpo a cuerpo a dos manos (2-Handed) como si fuera a una mano (1-Handed).",
+   "enHash": "96d185fb291059ee"
+  },
+  "fear-upgrade": {
+   "name": "Corpse Candles",
+   "text": "Habilidad de Caballero infernal, +5 ducados: el Caballero infernal tiene la palabra clave FEAR.",
+   "enHash": "ab4e535290bad4f7"
+  },
+  "auxilia-sorcerer": {
+   "name": "Auxilia Sorcerer",
+   "text": "Habilidad de Hechicero, +5 ducados: el Hechicero tiene la palabra clave LEADER.",
+   "enHash": "b1d86fe736355f7c"
+  },
+  "insectile-stingers": {
+   "name": "Insectile Stingers",
+   "text": "Una Langosta del abismo puede hacer un ataque cuerpo a cuerpo con las palabras clave CLEAVE 2 y SHRAPNEL aunque no tenga arma cuerpo a cuerpo.",
+   "enHash": "1c7bc7789f0de383"
+  },
+  "insectile-stingers-fire": {
+   "name": "Insectile Stingers (FIRE)",
+   "text": "La curul de hierro de la ira: los Aguijones de insecto de la Langosta del abismo tienen la palabra clave FIRE en lugar de SHRAPNEL (ataque cuerpo a cuerpo con CLEAVE 2 y FIRE, aunque no tenga arma cuerpo a cuerpo).",
+   "enHash": "577ac6d4a44a1fe8"
+  },
+  "royal-lion-fear": {
+   "name": "Royal Lion (FEAR)",
+   "text": "Habilidad de León de Jabir, +5 ducados (p.15): el León tiene la palabra clave FEAR.",
+   "enHash": "dffbd7dae595eff5"
+  },
+  "cleave-upgrade": {
+   "name": "Royal Lion (CLEAVE 2)",
+   "text": "Habilidad de León de Jabir, +5 ducados (p.15): sus ataques cuerpo a cuerpo (Dientes y garras) tienen la palabra clave CLEAVE 2.",
+   "enHash": "c3303e7b09a0f8ed"
+  },
+  "light-skirmishers": {
+   "name": "Light Skirmishers",
+   "text": "Habilidad de Azeb, +5 ducados cada uno (p.14): el Azeb tiene la palabra clave SKIRMISHER. Los Kavass de La Casa de la Sabiduría la pierden.",
+   "enHash": "0bd6ed1fb503efec"
+  },
+  "assassin-acolyte": {
+   "name": "Assassin Acolytes",
+   "text": "Fida'i de Alamut, hasta 3 Azebs, +10 ducados cada uno (p.17): el Azeb tiene la palabra clave INFILTRATOR.",
+   "enHash": "dd4671f578556b0b"
+  },
+  "hallucinogen-disguise": {
+   "name": "Hallucinogen Disguise",
+   "text": "Arte del asesinato, 10 ducados (p.17): cuando este Asesino se despliega como INFILTRATOR debe estar al menos a 8\" de los modelos enemigos, pero se ignora cualquier otra restricción de infiltrador (puede desplegarse en línea de visión enemiga, los perros guardianes no lo impiden, etc.). Solo un Asesino puede tener cada Arte.",
+   "enHash": "73f916b25fef8432"
+  },
+  "mirage-of-time": {
+   "name": "Mirage of Time",
+   "text": "Arte del asesinato, 15 ducados (p.17): los ataques que apuntan a este Asesino reciben -1 DICE. Solo un Asesino puede tener cada Arte.",
+   "enHash": "49b23ea1e92d989c"
+  },
+  "secret-paths": {
+   "name": "Secret Paths",
+   "text": "Arte del asesinato, 10 ducados (p.17): este Asesino puede quedarse fuera de la mesa al principio y no puede ser activado en el primer Turn; desde el segundo Turn puede activarse desplegándolo en contacto con cualquier borde del campo de batalla, a más de 8\" de todos los enemigos, y siguiendo después con su activación. Solo un Asesino puede tener cada Arte.",
+   "enHash": "1760fa6cc5c87d19"
+  },
+  "thunderbolt-of-alamut": {
+   "name": "Thunderbolt of Alamut",
+   "text": "Arte del asesinato, 20 ducados (p.17): +2\" de Movimiento, y +1 DICE cuando este Asesino hace una ACTION de Correr. Solo un Asesino puede tener cada Arte.",
+   "enHash": "0c08575b98a3e1b3"
+  },
+  "secret-medicine": {
+   "name": "School of Medicine",
+   "text": "Secreto de La Casa de la Sabiduría, 15 ducados (p.22): este Alquimista no puede tener un Botiquín. Una vez por activación puede hacer una ACTION de Medicina: una tirada de éxito con +1 DICE; con un éxito se quita a sí mismo o quita a un aliado a 1\" o menos 2 marcadores de sangre o 1 marcador de infección, o levanta a un aliado derribado a 1\" o menos. Cada Secreto se puede dar a un solo Alquimista.",
+   "enHash": "71a563619fd430f6"
+  },
+  "secret-cartography": {
+   "name": "Cartography & Geometry",
+   "text": "Secreto de La Casa de la Sabiduría, 20 ducados (p.22): antes del despliegue, hasta 2 modelos aliados en bases de 32mm o menos ganan la palabra clave INFILTRATOR durante esa partida. Cada Secreto se puede dar a un solo Alquimista.",
+   "enHash": "60932ec313915a86"
+  },
+  "secret-takwin": {
+   "name": "Secrets of Takwin",
+   "text": "Secreto de La Casa de la Sabiduría, 20 ducados (p.22): cuando este Alquimista es impactado a 1\" o menos de su propio Homúnculo Takwin, el impacto puede pasarse al Homúnculo y la tirada de herida se hace para él en su lugar (no contra ataques BLAST). Cada Secreto se puede dar a un solo Alquimista.",
+   "enHash": "f8683a8c6164f640"
+  },
+  "secret-chemistry": {
+   "name": "Chemistry & Alchemy",
+   "text": "Secreto de La Casa de la Sabiduría, 25 ducados (p.22): al inicio del primer Turn, coloca un obstáculo elemental de hasta 2\" por 6\" (a más de 1\" del terreno y a más de 6\" de los modelos), con DIFFICULT TERRAIN y DANGEROUS TERRAIN de FIRE, GAS o SHRAPNEL. Cada Secreto se puede dar a un solo Alquimista.",
+   "enHash": "e943b8abf44ca4a0"
+  },
+  "secret-philosophy": {
+   "name": "Philosophy, Poetry and Theology",
+   "text": "Secreto de La Casa de la Sabiduría, 20 ducados (p.22): +1 DICE a los chequeos de moral de la Warband mientras este Alquimista no esté derribado ni fuera de combate, y las tiradas de una Warband desmoralizada no pasan a ser arriesgadas (aún puede huir). El Alquimista tiene NEGATE FEAR. Cada Secreto se puede dar a un solo Alquimista.",
+   "enHash": "1013be14d8b4df8e"
+  },
+  "laying-on-of-hands": {
+   "name": "Laying on of Hands ACTION",
+   "text": "Un Profeta de guerra puede hacer una ACTION de Imposición de manos. Si lo hace, haz una tirada de éxito para el modelo. Si la tirada es un éxito, quita 1 BLOOD MARKER a un modelo aliado a 6\" o menos del Profeta de guerra. Si es un éxito crítico, quita 3 BLOOD MARKERS a un modelo aliado a 6\" o menos del Profeta de guerra en lugar de solo 1.",
+   "enHash": "69e63ad15e9d0373"
+  },
+  "loudspeakers": {
+   "name": "Loudspeakers ACTION",
+   "text": "Un Profeta de guerra puede hacer una ACTION de Altavoces. Si lo hace, haz una tirada de éxito arriesgada para el modelo y suma +2 DICE a la tirada. Si es un éxito o éxito crítico, todos los modelos aliados a 8\" o menos del Profeta de guerra pueden hacer cada uno un movimiento forzado de hasta 3\". Deben terminar el movimiento lo más cerca posible del modelo enemigo más cercano que veían al empezar el movimiento, y trepan, saltan y cruzan terreno peligroso para lograrlo. Este movimiento puede usarse para llevar un modelo a 1\" o menos de un modelo enemigo, en cuyo caso el modelo cuenta como si cargara. Si no se ve ningún modelo enemigo, pueden moverse con normalidad.",
+   "enHash": "768c2325693d568a"
+  },
+  "memento-mori": {
+   "name": "Memento Mori",
+   "text": "La primera vez que el Profeta de guerra sufre un resultado de fuera de combate en la tabla de heridas, se trata como sin efecto. Un Profeta de guerra no puede tener la palabra clave TOUGH.",
+   "enHash": "e361139d2dd73726"
+  },
+  "bodyguard": {
+   "name": "Bodyguard",
+   "text": "Si un modelo PILGRIM aliado a 1\" o menos de un Comulgante es impactado por un ataque a distancia o cuerpo a cuerpo, puedes decir que el Comulgante recibirá el impacto. Si lo haces, haz una tirada de herida para el Comulgante en lugar del objetivo original. Esta habilidad no se puede usar contra ataques que impactarían a varios modelos a la vez, como los ataques con la palabra clave BLAST o un ataque de un Cañón de llamas.",
+   "enHash": "ac6b00320a1ba0b3"
+  },
+  "enforced-orthodoxy": {
+   "name": "Enforced Orthodoxy ACTION",
+   "text": "Un Castigador puede hacer una ACTION de Ortodoxia forzada. Si lo hace, haz una tirada de éxito arriesgada para el modelo y suma +1 DICE a la tirada. Si es un éxito o éxito crítico, todos los modelos aliados derribados a 8\" o menos del Castigador se levantan de inmediato sin gastar movimiento.",
+   "enHash": "89954a59b7880d21"
+  },
+  "path-of-righteousness": {
+   "name": "Path of Righteousness",
+   "text": "Los modelos aliados con la palabra clave PILGRIM no están obligados a terminar sus movimientos de Correr lo más cerca posible de un modelo enemigo visible al empezar su movimiento si empezaron a correr a 6\" o menos de un Castigador aliado.",
+   "enHash": "87b5012eb035bd89"
+  },
+  "whip-of-god": {
+   "name": "Whip of God",
+   "text": "Cuando un Castigador hace un ataque cuerpo a cuerpo, puede apuntar a un modelo aliado que esté a 1\" o menos en lugar de a un modelo enemigo y puede añadir -1 INJURY DICE a la tirada de herida si lo hace. Aparta un D6 cada vez que un Castigador ataque a un modelo aliado y lo deje fuera de combate con un ataque cuerpo a cuerpo. La próxima vez que la Warband del Castigador deba hacer un chequeo de moral, cada D6 apartado suma +1 DICE a la tirada y luego se descarta.",
+   "enHash": "7d81b939d53292d2"
+  },
+  "resurrection": {
+   "name": "Resurrection",
+   "text": "Si un Peregrino de las trincheras muere después de una partida (ver las reglas de campaña en el Rulebook), puede ser resucitado en el siguiente paso de Quartermaster como Mártir penitente con el perfil de Mártir penitente por un costo de 45 ducados. Suma -1 INJURY DICE a las tiradas de herida de un Mártir penitente. Un Mártir penitente conserva su equipo de combate y Fuerza de fanático si se compró la habilidad, pero pierde toda cicatriz, experiencia y avance. Las Píldoras de martirio no tienen efecto sobre un modelo Mártir penitente. (Regla de campaña: en el editor, añade un Peregrino de las trincheras y toma el perfil de Mártir penitente.)",
+   "enHash": "6bb6d29afec73284"
+  },
+  "blessed-stigmata": {
+   "name": "Blessed Stigmata",
+   "text": "Cada vez que quites un BLOOD MARKER a una Monja estigmatizada por la palabra clave REGENERATE 1, coloca 1 BLESSING MARKER junto a la Monja estigmatizada.",
+   "enHash": "ab8e9744538ead82"
+  },
+  "awaited": {
+   "name": "Awaited",
+   "text": "Un Prisionero eclesiástico que queda fuera de combate cuando se activa su Artefacto de martirio no cuenta para el número de modelos de la Warband fuera de combate en los chequeos de moral.",
+   "enHash": "f3a0dbae17a3476f"
+  },
+  "mad-dash": {
+   "name": "Mad Dash",
+   "text": "Suma +1 DICE a la tirada de éxito arriesgada de un Prisionero eclesiástico que hace una ACTION de Correr.",
+   "enHash": "5068d95c9e889904"
+  },
+  "broken-on-the-wheel": {
+   "name": "Broken on the Wheel",
+   "text": "Al inicio de cada partida, antes del despliegue, puedes decir que un Peregrino de las trincheras o un Prisionero eclesiástico será roto en la rueda. El modelo que elijas se quita para siempre de tu Warband (en una campaña puedes añadir su equipo de combate al arsenal de tu Warband). Hasta que el Santuario anacoreta sufra un resultado de fuera de combate en la tabla de heridas, tiene una característica de Armadura de 0, no tiene las palabras clave NEGATE SHRAPNEL y TOUGH, y trata los resultados de derribado como resultados de impacto menor. La primera vez que sufre un resultado de fuera de combate se trata como sin efecto, se quitan sus BLOOD MARKERS y desde entonces tiene Armadura -3, NEGATE SHRAPNEL y TOUGH. (No simulado: el Santuario juega con su perfil impreso.)",
+   "enHash": "0ba0a07f0e830504"
+  },
+  "feeble-flailing": {
+   "name": "Feeble Flailing",
+   "text": "Un Prisionero eclesiástico puede hacer un ataque cuerpo a cuerpo aunque no tenga un arma cuerpo a cuerpo. Si lo hace, suma -1 DICE a la tirada de éxito del ataque.",
+   "enHash": "ae4a4412c88f1392"
+  },
+  "zealot-strength-castigator": {
+   "name": "Zealot Strength",
+   "text": "Habilidad de Castigador, +5 ducados (Trench Pilgrims p.10): el Castigador tiene la palabra clave STRONG.",
+   "enHash": "ee9ef65bf10e2e10"
+  },
+  "zealot-strength": {
+   "name": "Zealot Strength",
+   "text": "Hasta 1 Peregrino de las trincheras o Mártir penitente puede tener la palabra clave STRONG por un costo de +5 ducados; su base pasa a ser de 32mm (Trench Pilgrims p.11).",
+   "enHash": "8e67f37bb00681e4"
+  },
+  "martyr-penitent": {
+   "name": "Martyr Penitent",
+   "text": "El perfil de Mártir penitente de un Peregrino de las trincheras (p.11): Cuerpo a cuerpo +1 DICE, y suma -1 INJURY DICE a las tiradas de herida contra él. Un Peregrino de las trincheras caído resucita como uno por 45 ducados; aquí la mejora suma 15 a los 30 del Peregrino para que el modelo cueste 45. Las Píldoras de martirio no tienen efecto sobre él.",
+   "enHash": "425cebdf0766517e"
+  },
+  "dignified-conduct": {
+   "name": "Dignified Conduct",
+   "text": "Un Quemabrujas no puede hacer una ACTION de Correr, no reduce a la mitad su Movimiento cuando se levanta al inicio de una activación, y nunca puede ser obligado a hacer un movimiento forzado (Mercenaries p.6). No simulado.",
+   "enHash": "53764a0d4e431521"
+  },
+  "divine-judgement": {
+   "name": "Divine Judgement ACTION",
+   "text": "El Quemabrujas hace un ataque a distancia con un alcance de 18\" que tiene FIRE, IGNORE COVER e IGNORE LONG RANGE y no necesita línea de visión. Un resultado de fuera de combate en la tabla de heridas por este ataque es en su lugar un resultado de derribado (Mercenaries p.6). No simulado.",
+   "enHash": "1aa7fc46fc143725"
+  },
+  "elitist": {
+   "name": "Elitist",
+   "text": "Los modelos enemigos sin la palabra clave ELITE no pueden hacer golpes de oportunidad cuando un Quemabrujas a 1\" o menos de ellos se retira, y un Quemabrujas puede hacer una ACTION de Mover o Cargar si ningún modelo enemigo a 1\" o menos de él es ELITE (Mercenaries p.6). No simulado.",
+   "enHash": "fb3e20d186125604"
+  },
+  "found-guilty": {
+   "name": "Found Guilty",
+   "text": "Después de una tirada de herida de un Mazo de la justicia o de Juicio divino contra un modelo de una Warband caída (Fallen), coloca 1 BLOOD MARKER adicional junto a él, aunque la tirada quede sin efecto (Mercenaries p.6). No simulado.",
+   "enHash": "f4e5192f3c28dc8c"
+  },
+  "ammunition-sacrament": {
+   "name": "Ammunition Sacrament ACTION",
+   "text": "Una tirada de éxito arriesgada para el Monje municionero; con un éxito elige 1 modelo aliado a 1\" o menos y en línea de visión y dale un Sacramento hasta el final de su siguiente activación (uno a la vez): Bullet of the Guided Path (IGNORE COVER e IGNORE LONG RANGE en sus ataques a distancia), Cartridge of his Wrath (BLAST 2\" y SHRAPNEL en armas a distancia sin AUTOMATIC, BLAST, HEAVY ni FLAMETHROWER) o Echo of his Word (+1 INJURY DICE en sus ataques a distancia) (Mercenaries p.7). No simulado.",
+   "enHash": "ebb8b3e2e8b90b79"
+  },
+  "faithful-followers": {
+   "name": "Faithful Followers",
+   "text": "Cuando activas un modelo a 1\" o menos del Monje municionero puedes activar también al Monje si no se ha activado este Turn; los dos hacen sus ACTIONS en cualquier orden, y si una activación termina la otra continúa (Mercenaries p.7). No simulado.",
+   "enHash": "afb6567e2ffa39f7"
+  },
+  "blood-of-the-lamb-nun": {
+   "name": "Blood of the Lamb",
+   "text": "Cabalgata de la décima plaga (Trench Pilgrims p.14): hasta 1 Monja estigmatizada puede tener la palabra clave STRONG por un costo de +5 ducados. (Los Castigadores también pueden sufrir 1 cicatriz de batalla adicional antes de ser Unfit for Duty: una regla de campaña.)",
+   "enHash": "ff0e8a8dec678bc0"
+  },
+  "day-of-his-wrath": {
+   "name": "Day of His Wrath ACTION",
+   "text": "Cabalgata de la décima plaga (Trench Pilgrims p.14): reemplaza la ACTION de Imposición de manos del Profeta de guerra. Haz una tirada de éxito arriesgada para el modelo. Con un éxito, haz una tirada de herida con la palabra clave IGNORE ARMOUR para 1 modelo enemigo a 3\" o menos del Profeta de guerra. Con un éxito crítico, haz esa tirada de herida con +1 INJURY DICE y la palabra clave IGNORE ARMOUR en su lugar.",
+   "enHash": "f8ed77b81e5a98e6"
+  },
+  "heaven-awaits": {
+   "name": "Heaven Awaits",
+   "text": "Cabalgata de la décima plaga (Trench Pilgrims p.14): la Cabalgata rechaza la doctrina del Meta-Cristo. Sus Peregrinos de las trincheras no pueden ser resucitados como Mártires penitentes (reemplaza a Resurrección).",
+   "enHash": "924a1c867af862ba"
+  },
+  "anchorite-armoury": {
+   "name": "Anchorite Armoury",
+   "text": "Peregrinación de guerra de san Metodio (Trench Pilgrims p.15): el Santuario anacoreta tiene una característica de A distancia de +0 DICE en lugar de -, y puede cambiar su Rueda de santa Catalina por un arma a distancia de anacoreta.",
+   "enHash": "7633769bb1b63b0e"
+  },
+  "mortal-sin": {
+   "name": "Mortal Sin",
+   "text": "Peregrinación de guerra de san Metodio (Trench Pilgrims p.15): ningún modelo puede ser roto en la rueda de un Santuario anacoreta (reemplaza a Roto en la rueda).",
+   "enHash": "41fdf43a282460b6"
+  },
+  "treasure-in-heaven": {
+   "name": "Treasure in Heaven",
+   "text": "Peregrinación de guerra de san Metodio (Trench Pilgrims p.15): los Peregrinos de las trincheras no pueden ser resucitados como Mártires penitentes (reemplaza a Resurrección).",
+   "enHash": "ef78f8030e50202e"
+  },
+  "wrath-of-god": {
+   "name": "Wrath of God",
+   "text": "Procession of the Sacred Affliction (p.11): hasta 1 Castigador lazarista, Peregrino leproso o Mártir penitente, 15 ducados. El modelo tiene NEGATE FEAR, una base de 32mm, no puede ser roto en la rueda, y no puede tener armas a distancia ni armadura (puede tener un escudo). Nunca se colocan BLOOD MARKERS junto a él.",
+   "enHash": "65e69971c916339d"
+  },
+  "punishing-millstones": {
+   "name": "Punishing Millstones",
+   "text": "Procession of the Sacred Affliction (p.11): suma +1 INJURY DICE a los ataques cuerpo a cuerpo de este modelo si el objetivo está derribado, además del +1 habitual (+2 en total). Con una Piedra de molino bendita suma +2.",
+   "enHash": "b25b81bc715ebd7f"
+  },
+  "gift-of-the-sacrament": {
+   "name": "Gift of the Sacrament ACTION",
+   "text": "Cuando activas un Profeta lazarista, puede hacer una ACTION de Don del sacramento. Haz una tirada de éxito: con un éxito quita 1 BLOOD o 1 INFECTION MARKER a un modelo aliado a 6\" o menos (incluido el Profeta); con un éxito crítico quita en su lugar 3 BLOOD o 3 INFECTION MARKERS.",
+   "enHash": "c49e4bb547977d86"
+  },
+  "knightly-code": {
+   "name": "Knightly Code",
+   "text": "Cuando un Caballero leproso hace un ataque cuerpo a cuerpo que deja fuera de combate a un modelo enemigo, puedes quitar 1 BLOOD MARKER al Caballero leproso o a un modelo aliado a 3\" o menos de él. Si el modelo enemigo tenía la palabra clave ELITE, puedes colocar 1 BLESSING MARKER junto al Caballero leproso en lugar de quitar un BLOOD MARKER. (Los Caballeros de San Lázaro, Procession p.41.)",
+   "enHash": "e6ccfb6254d50cf7"
+  },
+  "flagellant-flock": {
+   "name": "Flagellant Flock",
+   "text": "Procesión del Rebaño Bendito (Procession p.44): los Prisioneros eclesiásticos tienen una característica de A distancia de -1 DICE sin costo, y pueden comprar Mosquetes, Trabucos, Cruces de guerra, Mayales/látigos, Vestiduras harapientas y Escudos de trinchera.",
+   "enHash": "785682c7cf4a3681"
+  },
+  "shepherds-and-lambs": {
+   "name": "Shepherds and Lambs",
+   "text": "Procesión del Rebaño Bendito (Procession p.44): los Comulgantes lazaristas no tienen la palabra clave ELITE, pero su costo sigue siendo el mismo.",
+   "enHash": "470064279be04623"
+  },
+  "puppet-master": {
+   "name": "Puppet Master ACTION",
+   "text": "Sacerdote hereje (Heretic Legions p.8): una tirada de éxito arriesgada; con un éxito elige 1 modelo (aliado o enemigo) a 12\" o menos y en línea de visión, que no sea el Sacerdote, y haz con él un movimiento forzado en línea recta de hasta D6\" (puede moverse a 1\" o menos de un enemigo, retirarse, trepar, saltar o saltar hacia abajo, pero no hacer una carga en caída y no cuenta como si cargara).",
+   "enHash": "7398f7f44e5f85f7"
+  },
+  "hide": {
+   "name": "Hide ACTION",
+   "text": "Comando de la muerte (p.9): en contacto con una pieza de terreno de al menos 1/2\" de alto, una tirada de éxito arriesgada con +1 DICE; con un éxito los enemigos no pueden elegirlo como objetivo de un ataque a distancia ni de una carga hasta que se mueva, cargue, se retire, dispare, o un enemigo llegue a 1,5\" o menos. Los ataques BLAST y de Cañón de llamas aún lo impactan.",
+   "enHash": "acb2be74e4c93c16"
+  },
+  "stealth-generator": {
+   "name": "Stealth Generator",
+   "text": "Comando de la muerte (p.9): suma -1 DICE a los ataques a distancia que apunten a un Comando de la muerte.",
+   "enHash": "e4e0b352c0525936"
+  },
+  "unholy-hymns": {
+   "name": "Unholy Hymns",
+   "text": "Corista (p.9): suma -1 DICE a las tiradas de éxito de los modelos enemigos a 8\" o menos de Coristas aliados. Simulado para los ataques enemigos; otras tiradas de éxito (correr, ACTIONs) no se simulan.",
+   "enHash": "8239af573623ab1c"
+  },
+  "legionnaire-ranged": {
+   "name": "Heretic Legionnaire (Ranged +1)",
+   "text": "Soldados herejes (p.10): mejorado a Legionario hereje por +10 ducados, característica de A distancia de 0 a +1. No más Legionarios que Soldados en la Warband.",
+   "enHash": "28ecd0b6e1cdb98e"
+  },
+  "legionnaire-melee": {
+   "name": "Heretic Legionnaire (Melee +1)",
+   "text": "Soldados herejes (p.10): mejorado a Legionario hereje por +10 ducados, característica de Cuerpo a cuerpo de 0 a +1. No más Legionarios que Soldados en la Warband.",
+   "enHash": "cd0457ad67eee822"
+  },
+  "chattel": {
+   "name": "Chattel",
+   "text": "Miserable de las Legiones (p.11): en una campaña, se vende en el paso de Quartermaster por 25 ducados más la mitad del costo en ducados de su equipo de combate.",
+   "enHash": "b4b3d5aba440022d"
+  },
+  "dark-blessing": {
+   "name": "Dark Blessing",
+   "text": "Miserable de las Legiones (p.11): cuando un Miserable queda fuera de combate, coloca 1 BLESSING MARKER junto al modelo ELITE HERETIC aliado más cercano.",
+   "enHash": "7cfe2a472daff1d5"
+  },
+  "abiotic-life": {
+   "name": "Abiotic Life",
+   "text": "Bruja artillera (p.12): suma -1 INJURY DICE a las tiradas de herida con la palabra clave GAS de una Bruja artillera.",
+   "enHash": "91c4497186a65e6d"
+  },
+  "levitate": {
+   "name": "Levitate",
+   "text": "Bruja artillera (p.12): sin tirada de éxito arriesgada cuando trepa o salta, y sin tirada de herida si cae.",
+   "enHash": "0610cb9f8ab6f071"
+  },
+  "artillery-witch-battery": {
+   "name": "Artillery Witch Battery",
+   "text": "Bruja artillera (p.12): se puede incluir una 2.ª Bruja artillera si el valor umbral de la partida es de 1.000 ducados o más.",
+   "enHash": "e8b3ad98f64a9db0"
+  },
+  "loping-dash": {
+   "name": "Loping Dash",
+   "text": "Lobo de guerra (p.13): suma +1 DICE a la tirada de éxito arriesgada de un Lobo de guerra que hace una ACTION de Correr.",
+   "enHash": "88d67ff76634badc"
+  },
+  "barbed-wire-banshee-aura": {
+   "name": "Barbed Wire Banshee",
+   "text": "Fantasmas de las trincheras (Heretic Legions p.14): suma +1 INJURY DICE a las tiradas de herida de los modelos enemigos a 8\" o menos de una Banshee de alambre de púas (reemplaza a Himnos impíos).",
+   "enHash": "d4f611601fc2e4a3"
+  },
+  "semi-corporeal": {
+   "name": "Semi-corporeal",
+   "text": "Fantasmas de las trincheras (p.14): suma -1 INJURY DICE a las tiradas de herida causadas por ataques a distancia que impactan a este modelo.",
+   "enHash": "ed647b8ab0751a4b"
+  },
+  "slow-and-creeping": {
+   "name": "Slow and Creeping",
+   "text": "Fantasmas de las trincheras (p.14): el modelo cuenta como Movimiento 3\" cuando hace una ACTION de Correr, y suma -1 DICE a los ataques contra un modelo enemigo que está haciendo una retirada.",
+   "enHash": "38518f7ebf38f527"
+  },
+  "undead-horror": {
+   "name": "Undead Horror",
+   "text": "Fantasmas de las trincheras (p.14): todos los modelos tienen las palabras clave FEAR, NEGATE DIFFICULT TERRAIN y NEGATE GAS.",
+   "enHash": "82efb5029720a58b"
+  },
+  "lost-souls-anointed": {
+   "name": "Lost Souls",
+   "text": "Fantasmas de las trincheras (p.14): la Infantería pesada ungida no tiene su Marca infernal y sigue costando 95 ducados.",
+   "enHash": "f6bbe8db2158555f"
+  },
+  "price-of-greed": {
+   "name": "Price of Greed ACTION",
+   "text": "Caballeros de la Avaricia (p.15), reemplaza a Titiritero: una tirada de éxito arriesgada; con un fracaso la activación termina; con un éxito haz una tirada de herida para un enemigo a 12\" o menos y en línea de visión, +1 INJURY DICE con un crítico y +1 INJURY DICE por cada -1 INJURY MODIFIER que se aplique al objetivo.",
+   "enHash": "84e8f72abefe55f9"
+  },
+  "gas-bombs-witch": {
+   "name": "Gas Bombs",
+   "text": "Caballeros de la Avaricia (p.15): las Bombas infernales de la Bruja artillera se reemplazan por Bombas de gas, incluidas en su costo.",
+   "enHash": "1242655ed1318008"
+  },
+  "fast-as-lightning": {
+   "name": "Fast as Lightning",
+   "text": "Saqueadores Navales Herejes (p.11): suma +1 DICE a la tirada de éxito arriesgada de un modelo que hace una ACTION de Correr.",
+   "enHash": "e295cb57e6869f32"
+  },
+  "unseen-advance": {
+   "name": "Unseen Advance (INFILTRATOR)",
+   "text": "Saqueadores Navales Herejes (p.11): hasta 3 modelos sin la palabra clave ELITE pueden recibir la palabra clave INFILTRATOR por +10 ducados cada uno.",
+   "enHash": "7ff1d908d467bf6a"
+  },
+  "mist-shrouded": {
+   "name": "Mist-Shrouded",
+   "text": "Comando abisal (p.23): suma -1 DICE a los ataques a distancia que apunten a un Comando abisal.",
+   "enHash": "ada2a0a70b30ec8e"
+  },
+  "fade": {
+   "name": "Fade ACTION",
+   "text": "Comando abisal (p.23): en contacto con terreno de agua o terreno de al menos 1/2\" de alto, una tirada de éxito arriesgada con +1 DICE; con un éxito los enemigos no pueden apuntarle con ataques a distancia ni cargas hasta que se mueva, ataque, o un enemigo se mueva a 1,5\" o menos (BLAST aún lo impacta).",
+   "enHash": "36c8467b8c2b6f37"
+  },
+  "abyssal-armour": {
+   "name": "Abyssal Armour",
+   "text": "Comando abisal (p.22): la Armadura reforzada puede mejorarse a Armadura abisal por +5: el terreno de agua cuenta como terreno abierto, y la ACTION de Desvanecerse cuenta como cobertura en él.",
+   "enHash": "ce707e1d00b2a9d3"
+  },
+  "leviathan-bell": {
+   "name": "Leviathan Bell",
+   "text": "Corista ahogado (p.25): por +10, sin tirada de éxito arriesgada para trepar o saltar y sin tirada de herida por una caída.",
+   "enHash": "ad72192282eec05b"
+  },
+  "infernal-mine": {
+   "name": "Infernal Mine",
+   "text": "Bruja del mar (pp.33-34): por +10, una Bomba infernal puede dejarse como mina después de la dispersión y detonarse cuando un enemigo termina un movimiento a 3\" o menos o con una ACTION de Detonate; 1 mina en juego a la vez.",
+   "enHash": "4f7b23f6c5e2b556"
+  },
+  "naval-legionnaire-ranged": {
+   "name": "Heretic Raider Legionnaire (Ranged +1)",
+   "text": "Saqueadores herejes (p.27): un Legionario por +10, característica de A distancia +1.",
+   "enHash": "748827c17f148801"
+  },
+  "naval-legionnaire-melee": {
+   "name": "Heretic Raider Legionnaire (Melee +1)",
+   "text": "Saqueadores herejes (p.27): un Legionario por +10, característica de Cuerpo a cuerpo +1.",
+   "enHash": "31b746117ec48ebb"
+  },
+  "leviathal-chorus": {
+   "name": "Leviathal Chorus",
+   "text": "El coro ahogado (p.36): 1 Corista ahogado debe tomar esta mejora por +20: base de 40mm, LEADER y TOUGH, y Dread Harmony en lugar de Himnos impíos: todas las tiradas de éxito de los modelos enemigos a 8\" o menos pasan a ser arriesgadas.",
+   "enHash": "ff7625fde93ef3ab"
+  },
+  "wretched-chorus": {
+   "name": "A Wretched Chorus",
+   "text": "El coro ahogado (p.36): los Miserables cuestan 30 y tienen Cuerpo a cuerpo +0 DICE, o +1 DICE en su lugar a 8\" o menos de un Corista ahogado o del Coro de Leviathal (simulado para los ataques cuerpo a cuerpo).",
+   "enHash": "ec3b1557882aef35"
+  },
+  "mounting-madness": {
+   "name": "Mounting Madness",
+   "text": "El coro ahogado (p.36): +4\" al alcance de los Himnos impíos de este Corista mientras está a 8\" o menos de otro Corista ahogado aliado o del Coro de Leviathal.",
+   "enHash": "c867cbacb9a9b784"
+  },
+  "feeding-frenzy": {
+   "name": "Feeding Frenzy",
+   "text": "El Bajo del Leviatán (p.38): +1 DICE a los ataques cuerpo a cuerpo por cada modelo, aliado o enemigo, con 1 o más BLOOD MARKERS a 1\" o menos del atacante, hasta +3.",
+   "enHash": "d15cae84c2528eb2"
+  },
+  "chosen-sons": {
+   "name": "Chosen Sons",
+   "text": "El Bajo del Leviatán (p.38): la primera vez que un Saqueador hereje ungido deja fuera de combate a un enemigo con un ataque cuerpo a cuerpo, gana TOUGH durante el resto de la partida.",
+   "enHash": "2c13b152902b21e2"
+  },
+  "shoal-chosen": {
+   "name": "Only the Strong Survive (ELITE)",
+   "text": "El Bajo del Leviatán (p.38): hasta 1 Saqueador hereje ungido puede reclutarse con la palabra clave ELITE sin costo adicional.",
+   "enHash": "001bf81636234547"
+  },
+  "shoal-strong-captain": {
+   "name": "Only the Strong Survive (STRONG)",
+   "text": "El Bajo del Leviatán (p.38): el Capitán hereje tiene la palabra clave STRONG.",
+   "enHash": "b35bf013d35e669b"
+  },
+  "undead-fortitude": {
+   "name": "Undead Fortitude",
+   "text": "Grial Negro (pp.10-15): suma -1 INJURY DICE a las tiradas de herida de este modelo salvo que el ataque tenga la palabra clave FIRE.",
+   "enHash": "a46a20926dc6a592"
+  },
+  "terrifying": {
+   "name": "Terrifying",
+   "text": "Grial Negro (p.6): el rival suma -1 DICE a los chequeos de moral salvo que su palabra clave de facción sea THE COURT o BLACK GRAIL.",
+   "enHash": "7e79a0cafd681525"
+  },
+  "beelzebubs-touch": {
+   "name": "Beelzebub's Touch",
+   "text": "Señor de los tumores (p.10): un ataque cuerpo a cuerpo que coloca BLOOD o INFECTION MARKERS coloca 1 INFECTION MARKER adicional.",
+   "enHash": "dbde34b0588e72b8"
+  },
+  "bodyguard-grail": {
+   "name": "Bodyguard",
+   "text": "Guardia cadavérico (p.12): puede recibir un impacto dirigido a un modelo BLACK GRAIL aliado a 1\" o menos (no contra ataques BLAST ni de Cañón de llamas).",
+   "enHash": "4f1f51b7f40afbae"
+  },
+  "parasite-host": {
+   "name": "Parasite Host",
+   "text": "Guardia cadavérico (p.12): un ataque cuerpo a cuerpo que coloca marcadores le permite quitarse 1 de sus propios BLOOD o INFECTION MARKERS (primero un INFECTION MARKER).",
+   "enHash": "ec214edc8e370f23"
+  },
+  "overwhelming-horde": {
+   "name": "Overwhelming Horde",
+   "text": "Siervo del Grial (p.13): cuerpo a cuerpo sin arma cuerpo a cuerpo; +1 DICE a sus ataques cuerpo a cuerpo por cada otro modelo aliado a 3\" o menos.",
+   "enHash": "08c4035d47b7da5d"
+  },
+  "infected-proboscis": {
+   "name": "Infected Proboscis",
+   "text": "Heraldo de Beelzebub (p.14): cuerpo a cuerpo sin arma cuerpo a cuerpo, con INFECTION MARKERS.",
+   "enHash": "92184fe0e86ec67b"
+  },
+  "disease-carrier": {
+   "name": "Disease Carrier",
+   "text": "Sabueso del Grial (p.15): un enemigo activado a 1\" o menos gana 1 INFECTION MARKER.",
+   "enHash": "2103559f101ff763"
+  },
+  "frightening-speed": {
+   "name": "Frightening Speed",
+   "text": "Sabueso del Grial (p.15): +1 DICE a la tirada de éxito arriesgada de correr (simulado); su Movimiento no se reduce a la mitad cuando se levanta (no simulado).",
+   "enHash": "ae58003b825647a9"
+  },
+  "corpulent": {
+   "name": "Corpulent",
+   "text": "Amalgama (p.16): suma -2 DICE a las tiradas de herida de una Amalgama.",
+   "enHash": "48de326ad462b07d"
+  },
+  "amalgam-rules": {
+   "name": "Absorb, Trample, Unstoppable, Curse on Creation",
+   "text": "Amalgama (p.16): Absorber (quita BLOOD MARKERS y puede restaurar TOUGH), ACTION de Pisotear (ataque IGNORE ARMOUR contra un enemigo derribado), Imparable (sin golpes de oportunidad de bases de 32mm o menores), Maldición de la Creación (campaña, no simulado).",
+   "enHash": "0e4b003cb89c4ada"
+  },
+  "knight-companion-ranged": {
+   "name": "Knight Companion of the Fly (Ranged +1)",
+   "text": "Rango de Caballero de la plaga (p.11): +1 DICE a la característica de A distancia.",
+   "enHash": "d85fe41238a6c796"
+  },
+  "knight-companion-melee": {
+   "name": "Knight Companion of the Fly (Melee +1)",
+   "text": "Rango de Caballero de la plaga (p.11): +1 DICE a la característica de Cuerpo a cuerpo.",
+   "enHash": "02df9682042fadd1"
+  },
+  "knight-rotten-cross": {
+   "name": "Knight of the Rotten Cross",
+   "text": "Rango de Caballero de la plaga (p.11, límite 1): 1 arma a distancia o cuerpo a cuerpo de la armería de Nueva Antioquía o de las Legiones Herejes, con sus estipulaciones.",
+   "enHash": "a009b7c1b155b260"
+  },
+  "plague-almoner": {
+   "name": "Plague Almoner",
+   "text": "Rango de Caballero de la plaga (p.11): sus tiradas de baño de sangre cuestan 1 marcador menos.",
+   "enHash": "23bf3da573a3c942"
+  },
+  "maddening-buzzing": {
+   "name": "Maddening Buzzing",
+   "text": "Heraldo de Beelzebub (p.14, hasta 1): las tiradas de éxito enemigas a 8\" o menos pasan a ser arriesgadas.",
+   "enHash": "6ca7188ced50c743"
+  },
+  "infested-carcasses": {
+   "name": "Infested Carcasses",
+   "text": "Sabueso del Grial (p.15): +5 para dar a sus ataques cuerpo a cuerpo la palabra clave INFECTION MARKERS.",
+   "enHash": "08abc2f7a1f17596"
+  },
+  "bombardment-horde": {
+   "name": "Vile Corpus: Bombardment Horde",
+   "text": "Amalgama (p.16): A distancia +1 DICE y Cuerpo a cuerpo +0 DICE; su Arsenal glotón puede cambiar AUTOMATIC 3 por BLAST 3\" y SCATTER.",
+   "enHash": "9cc93c51f9db9697"
+  },
+  "bolgias-gut": {
+   "name": "Grail Strain: Bolgias Gut",
+   "text": "Siervo del Grial (p.13): ACTION de Burst o cuando un enemigo termina un movimiento a 3\" o menos: un ataque de 3\" con -1 INJURY DICE, GAS e INFECTION MARKERS a todos los modelos en línea de visión, y luego el Siervo queda fuera de combate.",
+   "enHash": "dc22082c12441a66"
+  },
+  "hellfly-host": {
+   "name": "Grail Strain: Hellfly Host",
+   "text": "Siervo del Grial (p.13): Movimiento 6\"/Flying y la palabra clave FLYING; pierde Entereza de no muerto.",
+   "enHash": "73e6cdb0abc93961"
+  },
+  "leech-grip": {
+   "name": "Grail Strain: Leech Grip",
+   "text": "Siervo del Grial (p.13): Cuerpo a cuerpo +0 DICE; un enemigo que se retira a 1\" o menos gana 1 BLOOD MARKER.",
+   "enHash": "aa90c9d8a2962c2e"
+  },
+  "tapeworm-throng": {
+   "name": "Grail Strain: Tapeworm Throng",
+   "text": "Siervo del Grial (p.13): -1 DICE a los ataques a distancia contra él a alcance corto, salvo que tenga NEGATE FEAR.",
+   "enHash": "dd77cd384e0f3e27"
+  },
+  "executor-companion-ranged": {
+   "name": "Knight Companion of the Fly (Ranged +1)",
+   "text": "Rango de Caballero de la plaga para el Ejecutor (p.11, p.17): +1 DICE a su característica de A distancia (de +1 a +2).",
+   "enHash": "1f3f428879f83278"
+  },
+  "hegemons-will": {
+   "name": "Hegemon's Will",
+   "text": "Voluntad del Hegemón (Canto fúnebre del Hegemón perdido, p.17): un Ejecutor o Caballero de la plaga quita INFECTION MARKERS a modelos enemigos y por cada uno da a un Doliente a 18\" o menos una orden de Cargar, Luchar, Mover o Disparar.",
+   "enHash": "fc26bdd7e56bc4c1"
+  },
+  "on-the-wheel": {
+   "name": "On the Wheel",
+   "text": "Roto en la rueda: un modelo de esta Warband fue roto en la rueda del Santuario anacoreta antes del despliegue. Hasta que el Santuario sufra por primera vez un resultado de fuera de combate en la tabla de heridas, tiene Armadura 0, no tiene NEGATE SHRAPNEL ni TOUGH, y trata los resultados de derribado como resultados de impacto menor. Ese primer fuera de combate cuenta como sin efecto: se quitan sus marcadores de sangre y vuelve a tener Armadura -3, NEGATE SHRAPNEL y TOUGH.",
+   "enHash": "cfe2294e5dd16a44"
+  },
+  "sworn-brethren": {
+   "name": "Sworn Brethren (Fireteam)",
+   "text": "Faris mameluco (Mercenaries p.9): cuando se recluta puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband. Ambos ganan la palabra clave FIRETEAM. Con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado; en otras Warbands los dos modelos solo pueden activarse simultáneamente.",
+   "enHash": "4e5e22608669058a"
+  },
+  "enslaved-partner": {
+   "name": "Enslaved Mind (Fireteam)",
+   "text": "La Casa de la Sabiduría (p.23): este modelo forma un FIRETEAM con el Homúnculo Takwin que tiene la fórmula Mente esclavizada. Los dos pueden activarse simultáneamente (Rulebook p.26): hacen sus ACTIONS en cualquier orden, y si la activación de uno termina, también termina la del otro.",
+   "enHash": "1a9bbd1f03154ef1"
+  },
+  "blood-markers": {
+   "name": "Blood Markers",
+   "text": "Rulebook p.14. Cada vez que un modelo sufre una herida, coloca un BLOOD MARKER junto a él (como máximo 6). Cada vez que se hace una tirada de éxito para el modelo, el rival puede gastar sus BLOOD MARKERS para -1 DICE cada uno; o, cuando el rival hace una tirada de herida para él, para +1 INJURY DICE cada uno.",
+   "enHash": "893ecea642fec6cb"
+  },
+  "blessing-markers": {
+   "name": "Blessing Markers",
+   "text": "Rulebook p.14. Cada vez que un modelo recibe una bendición, coloca un BLESSING MARKER junto a él (como máximo 6). Cuando haces una tirada de éxito para el modelo puedes gastarlos para +1 DICE cada uno; o, cuando el rival hace una tirada de herida para él, para -1 INJURY DICE cada uno.",
+   "enHash": "5b0a3abc24bb503e"
+  },
+  "infection-markers": {
+   "name": "Infection Markers",
+   "text": "Cult of the Black Grail p.6. Los INFECTION MARKERS funcionan igual que los BLOOD MARKERS, salvo que crecen y se multiplican con el tiempo si no se tratan. Un modelo puede tener hasta seis INFECTION MARKERS y hasta seis BLOOD MARKERS a la vez. Si un modelo tiene uno o más cuando se activa, coloca 1 más junto a él antes de que haga ninguna ACTION. Las reglas que quitan BLOOD MARKERS no pueden quitar INFECTION MARKERS salvo que lo digan.",
+   "enHash": "0c4638b6bf455a46"
+  },
+  "sin-markers": {
+   "name": "Sin Markers",
+   "text": "Court of the Seven-Headed Serpent p.6. Los SIN MARKERS se gastan para alimentar hechizos goéticos: para lanzar uno, quita a modelos aliados tantos SIN MARKERS como el costo del hechizo. Se ganan con reglas especiales (como Mortal Suffering) o equipo de combate (como una Vasija ctónica). Ningún modelo puede tener más de 6 SIN MARKERS.",
+   "enHash": "f0260abf36918fbe"
+  },
+  "diving-charge": {
+   "name": "Diving Charge",
+   "text": "Rulebook p.22. Una carga que salta hacia abajo al menos 3\" y cae a 1\" o menos de un objetivo puede ser una carga en caída: haz una tirada de éxito arriesgada. Con un fracaso el modelo queda derribado y hace una tirada de herida por caída; con un éxito no hace tirada de herida por caída, y se suma +1 DICE a la tirada de éxito del siguiente ataque cuerpo a cuerpo que haga.",
+   "enHash": "ef331927f80b2e81"
+  },
+  "tough-keyword": {
+   "name": "TOUGH",
+   "text": "Rulebook p.27. La primera vez que un modelo con esta palabra clave sufre un resultado de fuera de combate en la tabla de heridas, se trata como derribado en su lugar.",
+   "enHash": "253a82707a7129c0"
+  },
+  "dug-in": {
+   "name": "Dug In",
+   "text": "Rulebook p.41 (Pala). Un modelo equipado con una Pala que empieza la partida en terreno abierto tiene la palabra clave COVER hasta que se aleje de su posición inicial.",
+   "enHash": "8e460eee5550d11b"
+  },
+  "bagpipes-aura": {
+   "name": "Bagpipes",
+   "text": "New Antioch p.18 (Reino de Alba). Los modelos aliados a 8\" o menos de un modelo que tiene unas Gaitas tienen la palabra clave NEGATE FEAR.",
+   "enHash": "b9b26f0b65d3a85d"
+  }
+ }
+}

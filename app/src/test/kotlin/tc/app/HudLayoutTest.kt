@@ -99,6 +99,22 @@ class HudLayoutTest {
     @Test @Config(qualifiers = "w800dp-h360dp-land") fun actionBarIsCentredOnAWideScreen() = checkActionBar()
     @Test @Config(qualifiers = "w360dp-h800dp-port") fun actionBarIsCentredInPortrait() = checkActionBar()
 
+    /** APP-64 L4: the same with the longer Spanish labels, on the narrowest phones. */
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun actionBarIsCentredInSpanish() = tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.ES) { checkActionBar() }
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun actionBarIsCentredInSpanishPortrait() = tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.ES) { checkActionBar() }
+
+    /** APP-64 L4: no Spanish label of the bar is cut on the narrowest button. */
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun spanishBarLabelsFitTheNarrowestButton() = tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.ES) {
+        val labels = listOf(ActCat.Charge.title) + listOf("ui.hud.retreat", "ui.hud.act", "ui.hud.attacks", "ui.hud.heart", "ui.hud.switch", "ui.hud.end", "ui.hud.activate").map { iconAndLabel(tc.engine.i18n.Tr.t(it)).second }
+        rule.setContent { HudBar(labels.map { BarButton(it, "⚔", it) }, BarLayout(HudLayout.BAR_BTN_MIN, 1, labels.size, counterAbove = false)) {} }
+        rule.waitForIdle()
+        for (l in labels) {
+            val out = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
+            rule.onAllNodesWithText(l, useUnmergedTree = true).fetchSemanticsNodes().first().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!(out)
+            assertFalse("$l is cut", out.single().let { it.hasVisualOverflow || it.isLineEllipsized(0) })
+        }
+    }
+
     private fun checkActionBar() {
         start(false)
         val s = session!!

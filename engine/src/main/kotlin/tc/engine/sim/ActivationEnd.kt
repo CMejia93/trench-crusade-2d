@@ -39,7 +39,7 @@ data class ActivationEnd(val modelId: Int, val side: Int, val turn: Int, val rea
     fun message(name: String, byHuman: Boolean): String = when (reason) {
         EndReason.NO_ACTIONS_LEFT -> if (detail != null) Tr.t("end.is", "name" to name, "detail" to (if (detail == SLOTHFUL) Tr.t("end.slothful", "rule" to Names.rule("Slothful")) else detail)) else Tr.t("end.has_taken_all_its_actions", "name" to name)
         EndReason.CHOSEN -> if (byHuman) Tr.t("end.you_end_s_activation", "name" to name) else Tr.t("end.the_opponent_ends_s_activation", "name" to name)
-        EndReason.RISKY_FAILED -> Tr.t("end.failed_a_risky_success_roll", "name" to name, "v" to (detail?.let { " ($it)" } ?: ""))
+        EndReason.RISKY_FAILED -> Tr.t("end.failed_a_risky_success_roll", "name" to name, "v" to (detail?.let { " (${RollText.word(it)})" } ?: ""))
         EndReason.TAKEN_DOWN -> Tr.t("end.is_taken_down_its_activation", "name" to name)
         EndReason.OUT_OF_ACTION -> Tr.t("end.is_taken_out_of_action", "name" to name)
         EndReason.STAYS_DOWN -> Tr.t("end.stays_down", "name" to name, "v" to (detail?.let { " ($it)" } ?: ""))

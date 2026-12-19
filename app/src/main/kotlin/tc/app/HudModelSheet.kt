@@ -110,8 +110,8 @@ private fun ModelRolls(id: Int, view: ViewState, onAll: (() -> Unit)?) {
                 Text("T${e.turn}", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(26.dp))
                 view.model(e.actorId ?: -1)?.let { TokenBadge(it.glyph.toString(), it.mine, 16.dp) }
                 e.targetId?.takeIf { it != e.actorId }?.let { t -> view.model(t)?.let { Text("→", color = P.ash, fontSize = 10.sp); TokenBadge(it.glyph.toString(), it.mine, 16.dp) } }
-                Text(e.title, color = P.bone, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(e.outcome, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(e.titleText, color = P.bone, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(e.outcomeText, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
     }
