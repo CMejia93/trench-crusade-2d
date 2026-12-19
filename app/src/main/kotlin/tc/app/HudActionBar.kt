@@ -215,23 +215,26 @@ internal fun HudBar(list: List<BarButton>, layout: BarLayout, modifier: Modifier
 }
 
 /**
- * APP-80 (docs/plans/2026-12-17-app-80-hud-corners-and-panels.md): the two forces at the bottom right, in place of the roster rail:
+ * APP-80 (docs/plans/2026-12-17-app-80-hud-corners-and-panels.md): the two forces, in place of the roster rail, at the bottom right in
+ * landscape and at the top centre in portrait (APP-150; [compact] on a narrow phone, so it fits between the ☰ row and the camera bar):
  * your faction's badge, how many of your models are not Out of Action, "vs", the opponent's count and badge. The app has no faction art yet,
  * so a badge is a disc in the faction's colour with its initials, ringed in the side's colour.
  */
 @Composable
-internal fun HudForceCounter(view: ViewState, mineFaction: String?, theirFaction: String?, modifier: Modifier = Modifier) {
+internal fun HudForceCounter(view: ViewState, mineFaction: String?, theirFaction: String?, modifier: Modifier = Modifier, compact: Boolean = false) {
     val shape = RoundedCornerShape(6.dp)
+    val badge = if (compact) 20.dp else 26.dp
+    val count = if (compact) 13.sp else 15.sp
     Row(
-        modifier.widthIn(max = HudLayout.COUNTER_WIDTH).clip(shape).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape).padding(horizontal = 6.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+        modifier.widthIn(max = HudLayout.COUNTER_WIDTH).clip(shape).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape).padding(horizontal = if (compact) 4.dp else 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         val (mine, theirs) = forceCounts(view)
-        FactionBadge(mineFaction, true)
-        Text("$mine", color = P.bone, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        FactionBadge(mineFaction, true, badge)
+        Text("$mine", color = P.bone, fontSize = count, fontWeight = FontWeight.Bold, maxLines = 1)
         Text(Tr.t("ui.hud.vs"), color = P.ash, fontSize = 11.sp, maxLines = 1)
-        Text("$theirs", color = P.bone, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        FactionBadge(theirFaction, false)
+        Text("$theirs", color = P.bone, fontSize = count, fontWeight = FontWeight.Bold, maxLines = 1)
+        FactionBadge(theirFaction, false, badge)
     }
 }
 
@@ -265,12 +268,12 @@ internal fun factionColor(faction: String?, mine: Boolean): Color = when (factio
 }
 
 @Composable
-private fun FactionBadge(faction: String?, mine: Boolean) {
+private fun FactionBadge(faction: String?, mine: Boolean, size: androidx.compose.ui.unit.Dp) {
     val c = androidx.compose.foundation.shape.CircleShape
     Box(
-        Modifier.size(26.dp).clip(c).background(factionColor(faction, mine), c).border(2.dp, if (mine) P.blue else P.crimson, c),
+        Modifier.size(size).clip(c).background(factionColor(faction, mine), c).border(2.dp, if (mine) P.blue else P.crimson, c),
         contentAlignment = Alignment.Center,
-    ) { Text(factionInitials(faction), color = P.bone, fontSize = 10.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = CenteredText) }
+    ) { Text(factionInitials(faction), color = P.bone, fontSize = if (size < 26.dp) 9.sp else 10.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = CenteredText) }
 }
 
 
