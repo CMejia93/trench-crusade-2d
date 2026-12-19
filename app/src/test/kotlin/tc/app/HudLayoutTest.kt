@@ -356,6 +356,23 @@ class HudLayoutTest {
     }
 
     /**
+     * APP-149 (docs/plans/2026-12-18-app-149-quick-match-start-crash.md): a ☰ row or camera bar measured above the HUD box (a frame mid-rotation)
+     * or not measured as a number counts as unmeasured, and the column never gets a negative inset ("Padding must be non-negative").
+     */
+    @Test fun calcPlacementIgnoresBadMeasurements() {
+        for (w in listOf(360.dp, 800.dp)) {
+            val unmeasured = HudLayout.calcPlacement(w, null, null, null)
+            val negative = HudLayout.calcPlacement(w, topRight = 170.dp, topBottom = (-60).dp, cameraBottom = (-50).dp)
+            val nan = HudLayout.calcPlacement(w, topRight = 170.dp, topBottom = androidx.compose.ui.unit.Dp(Float.NaN), cameraBottom = androidx.compose.ui.unit.Dp(Float.NaN))
+            for (at in listOf(unmeasured, negative, nan)) assertTrue("no negative inset at $w: $at", at.top >= 0.dp && at.start >= 0.dp && at.end >= 0.dp)
+            assertEquals("negative bottoms count as unmeasured at $w", unmeasured.top, negative.top)
+            assertEquals("NaN bottoms count as unmeasured at $w", unmeasured.top, nan.top)
+        }
+        // every edge bad at once: the same as before the first layout
+        assertEquals(HudLayout.calcPlacement(360.dp, null, null, null), HudLayout.calcPlacement(360.dp, (-10).dp, (-60).dp, androidx.compose.ui.unit.Dp(Float.NaN)))
+    }
+
+    /**
      * APP-137: the target card in portrait (360 × 800) keeps the full width, is only as tall as its content (under 40% of the screen, so the map
      * above stays free), shows a chip per way to take the target, switches on a chip, and has no ☰ (the game panel's list is gone).
      */
