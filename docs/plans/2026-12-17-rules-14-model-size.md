@@ -38,6 +38,9 @@ Steps, replacing the plan's steps:
 
 Tests: `ModelHeightTest` (new): the three reference models, one upgrade (Machine Armour), one formula (Wings), the fallback; `BuilderOptionsTest`, `ModelProfileTest`, the LoS classes, the quick suite and the slow classes; app compile.
 
+## Amendment (2026-12-19, APP-146)
+APP-146 (backlog, placed below this item) redraws every sprite sheet at 128 x 128 px frames, and 96 and 128 px sheets are mixed while its parts land. What changes here: wherever step 3 or step 4 sizes a picture, work in inches for each frame (`SheetSprites.FRAME_INCHES`) and read `frameWidth`, `frameHeight` and `anchor` from the sheet's atlas. Never use a 96 px count, so the 128 px sheets drop in with no change here. `docs/model-heights-v1.1.md` lists the Lion of Jabir as `quadruped` (38 mm) and the Brazen Bull as `construct` (70 mm). Christian has since said both are humanoid homunculi (2026-12-18), and APP-146 P2 redraws them that way. The heights stay as written unless Christian gives new ones: they are his reference, and a hunched 50 mm Lion stands about that tall anyway. Nothing else changes.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
