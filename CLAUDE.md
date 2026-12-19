@@ -37,6 +37,7 @@ python tools/quicktest.py --run               # the tests for what changed, whil
 node tools/test_engine_js.cjs                 # check web/engine.js against the shared Kotlin fixtures
 ```
 
+- **Where builds run (Christian, 2026-12-19):** Gradle and Android builds run on Christian's PC (device msi; Android Studio and the SDK are installed), never in the cloud: the cloud blocks `dl.google.com` and cannot build. Details in `docs/05-code-conventions.md`.
 - Gradle 8.14.3 / Kotlin 2.2.20 need JDK 17-24 (JDK 25 fails immediately). Never run two Gradle builds at once; on the PC run tests in the shell you already have, with the output in `build\test-run.log` and no new window opened (rule in `docs/05-code-conventions.md`) and read results with `testsum.py`, not the console.
 - Never read or paste the full test output into context. Read only the summary and the failing tests with their stack traces from `build/test-run.log` (`testsum.py` does this).
 - **UI-only changes** (screens, layout, Compose code; no engine or rules change): do not run the engine quick suite or the slow classes. Run only the app compile, the app tests (`gradlew :app:testDebugUnitTest`) and CI (Christian, 2026-12-18). Adding, removing or translating UI texts (`engine/src/main/resources/i18n/`) is still UI-only: also run the text tests `quicktest.py` picks. So is rewording an English text whose key starts with `ui.` (only the app uses those); rewording any other English text counts as an engine change.
