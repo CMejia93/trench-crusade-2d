@@ -48,10 +48,10 @@ fun GameState.castLabel(c: Action.Cast): String {
         }
         "uncaring-gluttony" -> Tr.t("card.specials.loses", "spell" to spell, "v" to t!!.def.name, "v2" to data.rule(c.cmd).name)
         "burning-inferno" -> spell + (infernoPoint(c)?.let { " " + Tr.t("card.specials.at", "itX" to it.x, "itY" to it.y) } ?: if (t != null) " " + Tr.t("card.specials.on", "v" to t.def.name) else "")
-        "left-hand-path" -> Tr.t("card.specials.to", "spell" to spell, "cmd" to c.cmd)
+        "left-hand-path" -> if (c.cmd.isEmpty()) Tr.t("card.specials.spell_move", "spell" to spell, "v" to "") else Tr.t("card.specials.to", "spell" to spell, "cmd" to c.cmd)
         "raining-blood" -> Tr.t("card.specials.blood_marker_on_each_of", "spell" to spell, "cost" to c.cost)
         "necrotic-gaze" -> Tr.t("card.specials.text", "v" to t!!.def.name, "rule" to Names.rule("Necrotic Gaze"))
-        "goetic-portal" -> Tr.t("card.specials.to_2", "v" to (c.cmd.substringBefore(':')), "v2" to (if (t != null) Tr.t("card.specials.taking", "v" to t.def.name) else ""), "rule" to Names.rule("Goetic Portal"))
+        "goetic-portal" -> if (c.cmd.isEmpty()) Tr.t("card.specials.spell_move", "spell" to Names.rule("Goetic Portal"), "v" to (if (t != null) Tr.t("card.specials.taking", "v" to t.def.name) else "")) else Tr.t("card.specials.to_2", "v" to (c.cmd.substringBefore(':')), "v2" to (if (t != null) Tr.t("card.specials.taking", "v" to t.def.name) else ""), "rule" to Names.rule("Goetic Portal"))
         "torture" -> Tr.t("card.specials.torture_action", "v" to t!!.def.name)
         "tempt-fate" -> Tr.t("card.specials.tempt_fate_action_astr_galoi", "v" to t!!.def.name)
         "wrack" -> Tr.t("card.specials.wrack_with_pain_action", "rule" to Names.rule("Altar of Torment"))
@@ -890,24 +890,23 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
             }
             "uncaring-gluttony" -> for (e in enemies.filter { !it.activated }) for (g in e.def.gear.filter { "EQUIPMENT" in data.rule(it).tags && gluttonyCanPick(e, it) }) out += Action.Cast(spell, e.id, c, g)
             "call-of-the-flesh" -> out += Action.Cast(spell, -1, c)
+            // MOVE-12: the human seat gets one Cast and picks the cell on the map (every legal cell); the AI weighs a sample of them
             "left-hand-path" -> if ((act.movedOrCharged || act.dashed) && !act.charged) {
-                val picks = ArrayList<Pos>()
-                val cands = (0 until board.width).flatMap { x -> (0 until board.height).map { y -> Pos(x, y) } }.filter { p ->
-                    walkable(p, m) && !board.dangerous(p) && touchesTerrain(p) && cheb(p, m.pos) in 3..24 && enemies.none { e -> touch(p, m, e) }
-                }.sortedWith(compareBy({ p -> enemies.minOfOrNull { e -> cheb(p, e.pos) } ?: 0 }, { it.y }, { it.x }))
-                for (p in cands) { if (picks.size >= 6) break; if (picks.all { q -> cheb(p, q) >= 3 }) picks += p }
-                picks.forEach { out += Action.Cast(spell, -1, c, "${it.x},${it.y}") }
+                val cells = leftHandPathCells(m)
+                if (multiStep) { if (cells.isNotEmpty()) out += Action.Cast(spell, -1, c) }
+                else spread(cells, 3).forEach { out += Action.Cast(spell, -1, c, "${it.x},${it.y}") }
             }
             "necrotic-gaze" -> models.filter { it.onTable && it.id != m.id && within(m, it, 24) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
             "goetic-portal" -> {
-                val cands = (-6..6).flatMap { dx -> (-6..6).map { dy -> Pos(m.pos.x + dx, m.pos.y + dy) } }.filter { p ->
-                    p != m.pos && board.inBounds(p) && walkable(p, m) && !board.dangerous(p) && board.heightAt(p) == board.heightAt(m.pos)
-                }.sortedWith(compareBy({ p -> enemies.minOfOrNull { e -> cheb(p, e.pos) } ?: 0 }, { it.y }, { it.x }))
-                val picks = ArrayList<Pos>()
-                for (p in cands) { if (picks.size >= 6) break; if (picks.all { q -> cheb(p, q) >= 2 }) picks += p }
-                picks.forEach { out += Action.Cast(spell, -1, c, "${it.x},${it.y}") }
+                val cells = goeticPortalCells(m)
                 // Taking an adjacent enemy on a base of 32mm or smaller along: it reappears within 1" of the Warlock.
-                for (e in enemies.filter { near(m, it) && it.def.baseMm <= 32 }) for (p in picks) out += Action.Cast(spell, e.id, c, "${p.x},${p.y}")
+                val carried = enemies.filter { near(m, it) && it.def.baseMm <= 32 }
+                if (multiStep) { if (cells.isNotEmpty()) { out += Action.Cast(spell, -1, c); for (e in carried) out += Action.Cast(spell, e.id, c) } }
+                else {
+                    val picks = spread(cells, 2)
+                    picks.forEach { out += Action.Cast(spell, -1, c, "${it.x},${it.y}") }
+                    for (e in carried) for (p in picks) out += Action.Cast(spell, e.id, c, "${p.x},${p.y}")
+                }
             }
             "greedy-hearts" -> if (theftCandidates(m, spell, -1).isNotEmpty()) out += Action.Cast(spell, -1, c)
             "undo-creation" -> undoTargets(m).forEach { out += Action.Cast(spell, -1, c, "${it.x},${it.y}") }
@@ -919,6 +918,47 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
         }
     }
     return out
+}
+
+/** MOVE-12: the spells that redeploy a model to a cell; the human seat casts them without one and picks it on the map ([spellMoveCells]). */
+val SPELL_MOVES = setOf("left-hand-path", "goetic-portal")
+
+/** MOVE-12: up to 6 of [cells] (best first), at least [gap] cells apart: the destinations the AI weighs. */
+private fun spread(cells: List<Pos>, gap: Int): List<Pos> {
+    val picks = ArrayList<Pos>()
+    for (p in cells) { if (picks.size >= 6) break; if (picks.all { q -> cheb(p, q) >= gap }) picks += p }
+    return picks
+}
+
+/** Left-Hand Path (Court p.13): every cell the Hunter can be redeployed to, in contact with terrain, within 24" and not touching an enemy; nearest the enemy first. */
+internal fun GameState.leftHandPathCells(m: ModelState): List<Pos> {
+    val enemies = enemiesOf(m)
+    return (0 until board.width).flatMap { x -> (0 until board.height).map { y -> Pos(x, y) } }.filter { p ->
+        walkable(p, m) && !board.dangerous(p) && touchesTerrain(p) && cheb(p, m.pos) in 3..24 && enemies.none { e -> touch(p, m, e) }
+    }.sortedWith(compareBy({ p -> enemies.minOfOrNull { e -> cheb(p, e.pos) } ?: 0 }, { it.y }, { it.x }))
+}
+
+/** Goetic Portal (Mercenaries p.9): every cell within 6" the Warlock can be redeployed to, on its own level; nearest the enemy first. */
+internal fun GameState.goeticPortalCells(m: ModelState): List<Pos> {
+    val enemies = enemiesOf(m)
+    return (-6..6).flatMap { dx -> (-6..6).map { dy -> Pos(m.pos.x + dx, m.pos.y + dy) } }.filter { p ->
+        p != m.pos && board.inBounds(p) && walkable(p, m) && !board.dangerous(p) && board.heightAt(p) == board.heightAt(m.pos)
+    }.sortedWith(compareBy({ p -> enemies.minOfOrNull { e -> cheb(p, e.pos) } ?: 0 }, { it.y }, { it.x }))
+}
+
+/** MOVE-12: the cells a spell move [c] cast without a cell can land on; empty for any other cast. */
+fun GameState.spellMoveCells(m: ModelState, c: Action.Cast): List<Pos> = if (c.cmd.isNotEmpty()) emptyList() else when (c.spell) {
+    "left-hand-path" -> leftHandPathCells(m)
+    "goetic-portal" -> goeticPortalCells(m)
+    else -> emptyList()
+}
+
+/** MOVE-12: asks the caster's side for the cell of a spell move cast without one (always on the map for the human seat); the AI's choice is the first cell. */
+private fun GameState.pickSpellMove(m: ModelState, a: Action.Cast): Action.Cast? {
+    val cells = spellMoveCells(m, a).takeIf { it.isNotEmpty() } ?: return null
+    val card = CellCard(m, Names.shown(spellName(a.spell)), Tr.t("card.specials.spell_move_text", "v" to m.def.name), cells, cells.first(), spellMove = true)
+    val at = choosers[m.side]?.chooseCell(this, card)?.takeIf { it in cells } ?: cells.first()
+    return a.copy(cmd = "${at.x},${at.y}")
 }
 
 /** A Goetic Spell not yet cast this Activation; with a Shroud of Balak, also the one spell it has cast once (Weltschmerz Weave), and nothing once it has been doubled. */
@@ -937,7 +977,9 @@ internal fun GameState.portalSpot(m: ModelState, t: ModelState, oldPos: Pos): Po
 /** A spell's name in the data without its bracket: "Necrotic Gaze" of "Necrotic Gaze (Spell, cost 0)". */
 private fun GameState.spellName(id: String): String = (data.rules[id]?.name ?: id).substringBefore(" (")
 
-internal fun GameState.doCast(m: ModelState, a: Action.Cast, rng: Rng) {
+internal fun GameState.doCast(m: ModelState, a0: Action.Cast, rng: Rng) {
+    // MOVE-12: the cell is picked before the cost is paid
+    val a = if (a0.spell in SPELL_MOVES && a0.cmd.isEmpty()) pickSpellMove(m, a0) ?: return else a0
     if (a.spell in SPECIALS) { doSpecial(m, a, rng); return }
     if (act.freeSpell) { act.freeSpell = false; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.the_spell_costs_no_sin", "rule" to Names.rule("Brand of Moloch"))) }
     else if (!payBlood(a.cost, m.side, m, spellName(a.spell))) return

@@ -1011,7 +1011,7 @@ internal fun Footer(
             is Prompt.LeaveMine -> Tr.t("ui.foot.leaveMine", "rule" to ruleName("Infernal Mine")) to P.amber
             is Prompt.FaithfulFollowers -> (if ("faithful-followers" in prompt.monk.def.abilities) Tr.t("ui.foot.monk", "rule" to ruleName("Faithful Followers"), "model" to prompt.monk.def.name) else Tr.t("ui.foot.fireteam")) to P.ash
             is Prompt.Choose -> Tr.t("ui.foot.choose", "title" to prompt.card.title) to P.ash
-            is Prompt.ChooseCell -> Tr.t("ui.foot.chooseCell", "title" to prompt.card.title) to P.moss
+            is Prompt.ChooseCell -> Tr.t("ui.foot.chooseCell", "title" to prompt.card.title) to (if (prompt.card.spellMove) P.grape else P.moss)
             is Prompt.BloodFrenzy -> Tr.t("ui.foot.frenzy", "rule" to ruleName("Blood Frenzy")) to P.ash
             is Prompt.RainingBloodTargets -> Tr.t("ui.foot.rain", "rule" to ruleName("Raining Blood")) to P.ash
             is Prompt.RendDice -> Tr.t("ui.foot.rend", "rule" to ruleName("Rend the World")) to P.ash

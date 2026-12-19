@@ -62,6 +62,7 @@ import tc.engine.sim.bloodbathCost
 import tc.engine.sim.castArea
 import tc.engine.sim.castAttack
 import tc.engine.sim.castLabel
+import tc.engine.sim.spellMoveCells
 import tc.engine.sim.chargeOdds
 import tc.engine.sim.chargePlan
 import tc.engine.sim.chargeTests
@@ -339,11 +340,12 @@ data class ItemRef(val id: String, val name: String)
 
 /**
  * A spell or special ACTION the player can take. `test`: the Success Roll it asks for. `stats`: the odds of the attack it makes, if any. `area`: the models it
- * would affect, if more than one. `explain`: every calculation, in order, for the calculations panel. `notSimulated`: shown instead of numbers.
+ * would affect, if more than one. `explain`: every calculation, in order, for the calculations panel. `notSimulated`: shown instead of numbers. `cells` (MOVE-12): every cell a spell move cast without one can land on; the cell is picked on the map after.
  */
 data class CastView(
     val action: Action.Cast, val label: String, val cost: Int, val test: TestView? = null,
     val stats: OddsView? = null, val area: AreaView? = null, val explain: List<tc.engine.rules.Explanation> = emptyList(), val notSimulated: String? = null,
+    val cells: List<Pos> = emptyList(),
 )
 
 /** One animation the UI should play. `ms` is how long the game thread waits for it; `text` is a caption for the opponent's actions. */
@@ -1544,7 +1546,7 @@ class InteractiveSession(
         val pointInferno = infernoPoint(c) != null   // RULES-15: no model target, so no CastAttack; its blast still has the spell's weapon and Sin paid
         val area = g.castArea(m, c)?.let { areaView(g, atk?.attacker ?: m, atk?.weapon ?: if (pointInferno) g.data.weapon(INFERNO_ATTACK) else null, it, atk?.cost ?: if (pointInferno) c.cost else 0, c) }
         area?.let { explain += it.explain }
-        return CastView(c, g.castLabel(c), c.cost, test, stats, area, explain)
+        return CastView(c, g.castLabel(c), c.cost, test, stats, area, explain, cells = g.spellMoveCells(m, c))
     }
 
     private inner class Human : Player {
@@ -1615,7 +1617,7 @@ class InteractiveSession(
         }
 
         override fun chooseCell(g: GameState, card: tc.engine.sim.CellCard): Pos {
-            if (!blessingPrompts) return card.suggested
+            if (!blessingPrompts && !card.spellMove) return card.suggested
             return ask(Prompt.ChooseCell(card)) { it is Pos && (it in card.options || it == card.stay) } as Pos
         }
 

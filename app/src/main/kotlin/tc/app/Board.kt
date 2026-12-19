@@ -67,7 +67,7 @@ import tc.engine.sim.TileLook
 import tc.engine.sim.TileMark
 
 /** What a highlighted cell means. [BLOCKED]: a climb onto it is not allowed (MOVE-13), drawn struck through; a tap says why. */
-enum class Overlay { MOVE, DASH, RETREAT, DEPLOY, CANDIDATE, PICKED, BLOCKED }
+enum class Overlay { MOVE, DASH, RETREAT, DEPLOY, CANDIDATE, PICKED, BLOCKED, SPELL_MOVE }
 
 // ---------------------------------------------------------------- drawing helpers
 
@@ -296,7 +296,7 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
 }
 
 /** The overlays drawn as regions (one shape with a border) rather than tile by tile. */
-internal val REGIONS = setOf(Overlay.MOVE, Overlay.DASH, Overlay.RETREAT, Overlay.DEPLOY)
+internal val REGIONS = setOf(Overlay.MOVE, Overlay.DASH, Overlay.RETREAT, Overlay.DEPLOY, Overlay.SPELL_MOVE)
 
 /** The sides of cell `p` on the border of its region (1 north, 2 south, 4 west, 8 east): where the neighbour is not part of the same overlay. */
 internal fun regionEdges(overlays: Map<Pos, Overlay>, p: Pos, o: Overlay): Int {
@@ -308,7 +308,7 @@ internal fun regionEdges(overlays: Map<Pos, Overlay>, p: Pos, o: Overlay): Int {
     return e
 }
 
-private fun regionColor(o: Overlay): Color = when (o) { Overlay.MOVE -> P.blue; Overlay.DEPLOY -> P.moss; else -> P.amber }
+private fun regionColor(o: Overlay): Color = when (o) { Overlay.MOVE -> P.blue; Overlay.DEPLOY -> P.moss; Overlay.SPELL_MOVE -> P.grape; else -> P.amber }
 
 private fun DrawScope.regionFill(o: Overlay, x: Float, y: Float, s: Float) {
     drawRect(regionColor(o).copy(alpha = if (o == Overlay.DASH) 0.2f else 0.28f), Offset(x, y), Size(s, s))
@@ -346,6 +346,11 @@ private fun DrawScope.overlayCell(o: Overlay, x: Float, y: Float, s: Float) {
         Overlay.DEPLOY -> {
             drawRect(P.moss.copy(alpha = 0.30f), Offset(x, y), Size(s, s))
             drawRect(P.moss.copy(alpha = 0.7f), Offset(x + 1, y + 1), Size(s - 2, s - 2), style = Stroke(1.5f))
+        }
+        Overlay.SPELL_MOVE -> {
+            // MOVE-12: where a spell or ability redeploys the model, in grape so it does not read as a Move or Dash
+            drawRect(P.grape.copy(alpha = 0.30f), Offset(x, y), Size(s, s))
+            drawRect(P.grape.copy(alpha = 0.7f), Offset(x + 1, y + 1), Size(s - 2, s - 2), style = Stroke(1.5f))
         }
         Overlay.CANDIDATE -> drawRect(P.gold.copy(alpha = 0.25f), Offset(x, y), Size(s, s))
         Overlay.BLOCKED -> {
@@ -1168,6 +1173,10 @@ private fun Legend(modifier: Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.RETREAT, 0f, 0f, size.width) }
             Text(Tr.t("ui.legend.retreat"), color = P.bone, fontSize = 11.sp)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.SPELL_MOVE, 0f, 0f, size.width) }
+            Text(Tr.t("ui.legend.spellMove"), color = P.bone, fontSize = 11.sp)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.DEPLOY, 0f, 0f, size.width) }
