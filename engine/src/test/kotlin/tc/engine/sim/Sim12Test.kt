@@ -157,6 +157,38 @@ class Sim12Test {
         assertTrue(casts(big, "othismos").isEmpty(), "a base larger than 40mm is not pushed")
     }
 
+    // SIM-39: Rulebook p.11 (a Down model cannot be moved unless it falls) and Sultanate p.20 (Othismos can push a model off terrain so that it Falls)
+    private fun downPush(heights: Map<Pos, Int> = emptyMap(), terrain: Map<Pos, Terrain> = emptyMap(), down: Boolean = true): GameState {
+        val g = game(t(0, "brazen-bull+iron-wall-kalkan", 5), t(1, "janissary", 7), terrain = terrain, heights = heights)
+        g.models[0].pos = g.ring(g.models[1].pos, 3).first { g.contact(it, g.models[0], g.models[1]) && it.y == 5 && it.x < 7 }
+        if (down) g.models[1].status = Status.DOWN
+        return g
+    }
+    private val ledge = (0..8).flatMap { x -> (0..15).map { y -> Pos(x, y) to 4 } }.toMap()
+
+    @Test fun `Othismos - a Down enemy on flat ground is not offered a push (Rulebook p11, Sultanate p20)`() {
+        val g = downPush()
+        assertTrue(casts(g, "othismos").isEmpty(), "a Down model cannot be pushed along the ground")
+        g.models[1].status = Status.ACTIVE
+        assertEquals(1, casts(g, "othismos").size, "a Standing enemy is pushed as before")
+    }
+
+    @Test fun `Othismos - a Down enemy straight ahead of a drop is pushed over it and Falls (Rulebook p11, Sultanate p20)`() {
+        val g = downPush(heights = ledge)
+        val bull = g.models[0]; val enemy = g.models[1]
+        g.apply(casts(g, "othismos").single(), ScriptedRng(ones()))
+        assertTrue(enemy.pos.x >= 9, "pushed over the edge: ${enemy.pos} ${g.log}")
+        assertTrue(g.log!!.any { "edge" in it }, g.log.toString())
+        assertTrue(bull.pos.x < enemy.pos.x)
+    }
+
+    @Test fun `Othismos - a Down enemy with a wall behind it would be crushed not Fall, so no push (Rulebook p11, Sultanate p20)`() {
+        val g = downPush(terrain = (3..8).associate { Pos(9, it) to Terrain.WALL })
+        assertTrue(casts(g, "othismos").isEmpty())
+        g.models[1].status = Status.ACTIVE
+        assertEquals(1, casts(g, "othismos").size, "a Standing enemy is still crushed against it")
+    }
+
     @Test fun `Unstoppable Object - a Grand Cannon hit throws the target back D6 inches (p21)`() {
         val g = game(t(0, "brazen-bull+grand-cannon", 3), t(1, "brazen-bull", 20))
         g.resolveAttack(g.models[0], data.weapon("grand-cannon"), g.models[1], ScriptedRng(listOf(5, 5) + List(30) { 2 }))

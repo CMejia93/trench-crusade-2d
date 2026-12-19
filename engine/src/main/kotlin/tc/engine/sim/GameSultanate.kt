@@ -84,10 +84,46 @@ internal fun GameState.elementalObstacles() {
 }
 
 // ---------- Othismos (Iron Wall Kalkan, Sultanate p.20) ----------
-/** The one enemy on a base of 40mm or smaller that [m], with an Iron Wall Kalkan, is in contact with, while it can still take a Move ACTION; else null. */
+/**
+ * The one enemy on a base of 40mm or smaller that [m], with an Iron Wall Kalkan, is in contact with, while it can still take a Move ACTION; else null.
+ * A Down enemy only counts when the push takes it over a ledge where it Falls (Rulebook p.11: a Down model cannot be moved unless it falls; SIM-39).
+ */
 fun GameState.othismosTarget(m: ModelState): ModelState? {
     if (!hasKit(m, "iron-wall-kalkan") || m.status != Status.ACTIVE || act.movedOrCharged || act.dashed || act.heavyShot) return null
-    return enemiesOf(m).filter { it.onTable && contact(m.pos, m, it) }.singleOrNull()?.takeIf { it.def.baseMm <= 40 && !cannotBeMoved(it) }
+    val t = enemiesOf(m).filter { it.onTable && contact(m.pos, m, it) }.singleOrNull()?.takeIf { it.def.baseMm <= 40 && !cannotBeMoved(it) } ?: return null
+    if (t.status == Status.DOWN && othismosEnd(m, t) != OthismosEnd.FALL) return null
+    return t
+}
+
+/** How an Othismos push ends: the enemy goes over a ledge and Falls, is crushed against terrain, is stopped by a model, the table edge or the Bull's own path, or the Bull's Movement is spent. */
+enum class OthismosEnd { FALL, CRUSHED, BLOCKED, SPENT }
+
+/** One step of the push from the enemy's cell [tp] and the Bull's [mp]; no side effects. */
+private fun GameState.othismosStep(m: ModelState, t: ModelState, tp: Pos, mp: Pos, sx: Int, sy: Int): OthismosEnd? {
+    val n = Pos(tp.x + sx, tp.y + sy); val b = Pos(mp.x + sx, mp.y + sy)
+    if (!board.inBounds(n)) return OthismosEnd.BLOCKED
+    if (!board.passable(n) || board.heightAt(n) - board.heightAt(tp) > 0 || !fits(n, t)) return OthismosEnd.CRUSHED
+    // the Bull is moving up behind it, so only other models are in the way
+    if (crowded(n, t) { it !== m } || crowded(b, m) { it !== t } || !board.passable(b) || !fits(b, m) || Math.abs(board.heightAt(b) - board.heightAt(mp)) > 1 || board.dangerous(b)) return OthismosEnd.BLOCKED
+    return if (falls(tp, n)) OthismosEnd.FALL else null
+}
+
+/** The straight push's direction, one cell per step. */
+private fun GameState.othismosDir(m: ModelState, t: ModelState): Triple<Int, Int, Double> {
+    val dx = t.at.x - m.at.x; val dy = t.at.y - m.at.y; val big = maxOf(Math.abs(dx), Math.abs(dy)).toDouble()
+    val sx = Math.round(dx / big).toInt(); val sy = Math.round(dy / big).toInt()
+    return Triple(sx, sy, Math.hypot(sx.toDouble(), sy.toDouble()))
+}
+
+/** Where the push of [t] by [m] would end, walked without moving anything: the same steps [othismos] takes, shared with the AI. */
+internal fun GameState.othismosEnd(m: ModelState, t: ModelState): OthismosEnd {
+    val (sx, sy, step) = othismosDir(m, t)
+    var tp = t.pos; var mp = m.pos; var left = moveStat(m).toDouble()
+    while (left + Geometry.EPS >= step) {
+        othismosStep(m, t, tp, mp, sx, sy)?.let { return it }
+        tp = Pos(tp.x + sx, tp.y + sy); mp = Pos(mp.x + sx, mp.y + sy); left -= step
+    }
+    return OthismosEnd.SPENT
 }
 /**
  * The Bull moves up to its Movement straight at the enemy, which is pushed ahead of it. Another model in the way stops both; so does terrain more than 1/2"
@@ -95,23 +131,21 @@ fun GameState.othismosTarget(m: ModelState): ModelState? {
  */
 internal fun GameState.othismos(m: ModelState, t: ModelState, rng: Rng) {
     act.movedOrCharged = true; m.fortified = false; t.fortified = false
-    val dx = t.at.x - m.at.x; val dy = t.at.y - m.at.y; val big = maxOf(Math.abs(dx), Math.abs(dy)).toDouble()
-    val sx = Math.round(dx / big).toInt(); val sy = Math.round(dy / big).toInt()
-    val step = Math.hypot(sx.toDouble(), sy.toDouble()); val from = t.pos; val start = m.pos
+    val (sx, sy, step) = othismosDir(m, t)
+    val from = t.pos; val start = m.pos
     val trail = arrayListOf(from); val mine = arrayListOf(start)
     var left = moveStat(m).toDouble()
     while (left + Geometry.EPS >= step && !over) {
         val n = Pos(t.pos.x + sx, t.pos.y + sy); val b = Pos(m.pos.x + sx, m.pos.y + sy)
-        if (!board.inBounds(n)) break
-        if (!board.passable(n) || board.heightAt(n) - board.heightAt(t.pos) > 0 || !fits(n, t)) {
+        val end = othismosStep(m, t, t.pos, m.pos, sx, sy)
+        if (end == OthismosEnd.CRUSHED) {
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.sultanate.is_crushed_against_the_terrain", "t" to name(t)))
             applyHazardInjury(t, 0, rng, Tr.t("card.sultanate.is_crushed")); break
         }
-        // the Bull is moving up behind it, so only other models are in the way
-        if (crowded(n, t) { it !== m } || crowded(b, m) { it !== t } || !board.passable(b) || !fits(b, m) || Math.abs(board.heightAt(b) - board.heightAt(m.pos)) > 1 || board.dangerous(b)) break
-        val down = drop(t.pos, n); val fell = falls(t.pos, n)
+        if (end == OthismosEnd.BLOCKED) break
+        val down = drop(t.pos, n)
         t.pos = n; trail += n; left -= step
-        if (fell) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.sultanate.is_pushed_over_the_edge", "t" to name(t))); fallInjury(t, down, rng); break }
+        if (end == OthismosEnd.FALL) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.sultanate.is_pushed_over_the_edge", "t" to name(t))); fallInjury(t, down, rng); break }
         m.pos = b; mine += b
         if (dangerousTo(n, t)) { terrainInjury(t, n, rng); if (!t.alive) break }
     }
