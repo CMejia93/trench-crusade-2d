@@ -139,6 +139,17 @@ From: APP-13 phases 4-5 (2026-12-13).
 2. Fire from the Eye view and watch the followed shot. Expect: smooth; a tap skips it at once. The camera reaches the blast as the hit dice stop (when the shot catches a model), and a scattered shot lands where the log says.
 3. Look from the eyes of a model in a trench, on a bank and behind a wall. Expect: what you can see matches what the game says is in Line of Sight (aiming at a hidden spot is refused). The small map under ⤢ turns with you, and the picture never freezes while you drag.
 
+### APP-156: Spanish language (APP-64)
+From: APP-64 (PR 82). Text that does not fit is what only the phone shows.
+1. On a phone set to Spanish, a fresh install starts in Spanish. Otherwise: Menu > Options > Language > Español; the screen changes at once. Read Options to the end. Expect: no row is cut or overlaps.
+2. Read a page of the Guide. Builder: open a warband, break a rule on purpose (too many of one model) and read the error, then open the ⓘ of a weapon. Expect: names, rules and lore in Spanish, the English name in small type under the title. (Some rule headings are still English: APP-154, finding.)
+3. Library: search a book by its Spanish title, then by its English one. Expect: both find it.
+4. Quick match, landscape. Dash, shoot, charge and, with a Court warband, cast a spell. Expect: no label of the action bar is cut; the roll strip and the roll history say IMPACTO, HERIDA, FUERA DE COMBATE... and names and results can be told apart even when a long title is cut with "…".
+5. Open the target card, the calculations ("how") and a model's sheet. Expect: odds as "58 %", Spanish sentences, the English name under the Spanish one, and an ability opened shows its English name first.
+6. Turn the phone to portrait and play one Activation. Expect: the same, nothing over anything else.
+7. ☰ > Options > Language > English during the match. Expect: the match goes on in English; the log lines already written stay in Spanish.
+Note any Spanish word that reads wrong: the translation is a draft for you to correct.
+
 ### Touch: moving models
 From: MOVE-14, MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
 1. Drag the active model slowly, also along a wall. Expect: a see-through copy follows in quarter-inch steps and stops flush; a plain gold circle shows what is left; when you lift, the circle turns into the true shape. **Note how long that takes** (at once, or a wait you can feel) on a full table with a fast model.
