@@ -31,3 +31,17 @@ Commits: `APP: APP-95 deployment camera`, `APP: APP-96 drag models from a row to
 ## Execution log (APP-96)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T12:19:25-05:00 | 2026-12-19T12:31:33-05:00 | 12m | 3d3ee05, fab5aea (squashed as a522740, PR 88) | done; stale check: small drift |
+
+Started 2026-12-19T12:19:25-05:00 · Resolved 2026-12-19T12:31:33-05:00 · Elapsed 12m · Active 12m
+
+## Outcome (2026-12-19, APP-96)
+**Intent.** In the placement phase, place models by dragging them from a row along the bottom into the deployment zone instead of picking them in a menu, with a status button under each and a marker confirming each placement.
+
+**Applied solution.** PR 88 (a522740, from 3d3ee05 and fab5aea). `HudDeployRow.kt`: in the tactical HUD, `Prompt.Deploy` now routes to `HudRoute.ROW` instead of the prompt sheet; the row (`HudLayout.DEPLOY_ROW_H` 136 dp, full width, slides up) holds one token per model in `remaining` (sprite, or its token badge, name, base size in mm) with ⓘ under it (opens the status panel), a note line (the new `ui.game.deploy.drag`, EN and ES, or why a drop was refused) and "Deploy the rest" at its end. A tap on a token still picks it for the tap-a-green-cell flow. A long press picks it up: both panes publish `FocusCtl.toTable` (window point to table inches); over a cell of the model's zone the ghost settles with `deploySnap`, over another cell there is no ghost and the note says "Not a free green cell", over the row nothing, and a token badge follows the finger while there is no ghost. The lift calls `s.deploy(...)`, the same call as the tap. Each of your models placed in this deployment shows a ✔ (`placedMark`) in 2D and 3D. In landscape the force counter sits above the row (`counterBottom`); the roll strip, the model sheet and the camera framing keep clear of it. Tests: `HudLayoutTest` (row only while deploying, no overlaps in landscape and portrait, one token and ⓘ per model, ⓘ opens the sheet, Deploy the rest clears the row, counter lift), `HudRouteTest` (Deploy is ROW). CI run 50517379212: quick tests and app tests (144 passed) green.
+
+**Differences from the plan.** Step 4: the engine has no move-again for a placed model (Undo in the pause menu takes back the last placement, as before), so the ✔ is the confirmation and nothing more. The drag goes from a long press on the token, so the row still scrolls with a plain swipe. Built in a cloud thread: the app compile and app tests ran in CI, not on the PC.
+
+**Left out.** Nothing. APP-95 (the deployment camera) is a separate item still in 03.
+
+**Phone test.** 07 smoke check step 3 rewritten (drag from the row).
