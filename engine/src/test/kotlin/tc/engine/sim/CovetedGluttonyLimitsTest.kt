@@ -1,5 +1,6 @@
 package tc.engine.sim
 
+import tc.engine.dice.ScriptedRng
 import tc.engine.dice.SeededRng
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -95,6 +96,23 @@ class CovetedGluttonyLimitsTest {
         g.anqaGuards[1] = g.altarCells(p(13, 4))
         assertTrue("anqa-guard" in g.chewable())
     }
+
+    // ---- RULES-13: AMMUNITION (Rulebook p.24): the weapon has the Keyword "until the end of the game" ----
+    @Test fun `Incendiary Ammunition sets the target alight with every shot of the game (Rulebook p 24, p 40)`() {
+        val g = game(Triple(0, "wretched-arquebus+incendiary-ammunition", p(2, 4)), Triple(1, "azeb-skirmisher", p(8, 4)))
+        val (shooter, target) = g.models
+        fun fires() = g.log!!.count { "FIRE: +1 Blood Marker" in it }
+        for (shot in 1..3) {
+            shooter.activated = false; target.status = Status.ACTIVE; target.blood = 0
+            g.beginActivation(shooter)
+            g.apply(g.legalActions().filterIsInstance<Action.Shoot>().first(), ScriptedRng(List(40) { 4 }))   // a hit, and an Injury Roll of 8: Down
+            assertEquals(Status.DOWN, target.status, "shot $shot hit: ${g.log}")
+            assertEquals(shot, fires(), "shot $shot gives its FIRE Blood Marker")
+        }
+    }
+
+    @Test fun `Incendiary Ammunition is used from deployment, so it cannot be picked (Rulebook p 24, Court p 33)`() =
+        assertFalse("incendiary-ammunition" in gluttony("wretched-arquebus+incendiary-ammunition").chewable())
 
     // ---- RULES-12: a chewed piece that is set up leaves the table (p.33: "unusable for the rest of the game") ----
     private fun GameState.chew(item: String) = doCast(models[0], casts("uncaring-gluttony").first { it.cmd == item }, SeededRng(1))
