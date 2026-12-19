@@ -112,3 +112,18 @@ Started 2026-12-19T01:22:36-05:00 · Resolved 2026-12-19T01:32:07-05:00 · Elaps
 ### Execution log (SIM-34)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T04:05:38-05:00 | 2026-12-19T04:11:28-05:00 | 6m | bad54c1 (PR 71) | done; stale check: small drift (line numbers) |
+
+Started 2026-12-19T04:05:38-05:00 · Resolved 2026-12-19T04:11:28-05:00 · Elapsed 6m · Active 6m
+
+### Outcome (SIM-34, 2026-12-19)
+**Intent:** the AI uses Coveted Position on models that cannot be forced to move, as players can: a swap is a redeploy, not a move (Court p.29, Rulebook p.15).
+
+**Applied solution** (bad54c1, PR 71): the `immovable` check is gone from the spell's branch in `Ai.kt`. Tests in `CourtSpellAiTest`: an enemy holding an objective (plain, with the Cloak of the Morningstar, and a Witchburner) and a friend with the Cloak.
+
+**Differences from the plan:** a friend is tested too. The quick suite and the slow classes were not run locally, as `CLAUDE.md` now says (only what the change touches): the quicktest set ran, and no slow class tests this spell in particular.
+
+**Left out:** nothing.
+
+**Phone test:** none.
+
