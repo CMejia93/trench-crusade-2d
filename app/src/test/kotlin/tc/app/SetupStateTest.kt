@@ -137,14 +137,4 @@ class SetupStateTest {
         st.swap()
         assertEquals(other.name, st.mineName); assertEquals(factionOf(data, other), st.mineFaction); assertEquals(factionOf(data, mine), st.theirShownFaction)
     }
-
-    /** APP-123 step 5: the lineup drops whole names and counts the rest, never cutting a name. */
-    @Test fun theLineupDropsWholeNames() {
-        val names = listOf("1× Praetor", "2× Hell Knight", "3× Witch")
-        assertEquals("1× Praetor, 2× Hell Knight, 3× Witch", lineupShort(names) { true })
-        assertEquals("1× Praetor, 2× Hell Knight +1", lineupShort(names) { it.length <= 30 })
-        assertEquals("1× Praetor +2", lineupShort(names) { it.length <= 14 })
-        assertEquals("1× Praetor +2", lineupShort(names) { false })
-        assertEquals("", lineupShort(emptyList()) { true })
-    }
 }

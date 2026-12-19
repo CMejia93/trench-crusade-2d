@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
@@ -23,6 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -81,6 +89,8 @@ data class Choice<T>(
  * APP-123 (decision 2 of docs/plans/2026-12-18-app-122-menus-without-scrolling.md): a 48 dp field with a small [label] (none when blank) over the
  * current [value] and ▾, opening a drop-down list of [options]. The value shrinks to fit ([FitText]) and never ends in "…"; the open list may
  * scroll inside itself, the screen never does. [open] lets a caller open it (the Skirmish screen's missing-item note does).
+ * APP-147: the open list is never taller than [menuMaxHeight], so Material always finds room for it above or below the field (with no cap a
+ * list taller than the window ran past its bottom edge and its last options could not be reached); it opens scrolled to the current pick.
  */
 @Composable
 fun <T> ChoiceBox(
@@ -108,7 +118,15 @@ fun <T> ChoiceBox(
             }
             Text("▾", color = if (enabled) P.gold else P.muted, fontSize = 14.sp)
         }
-        DropdownMenu(expanded = open.value, onDismissRequest = { open.value = false }, modifier = Modifier.widthIn(min = 200.dp, max = 420.dp)) {
+        val scroll = rememberScrollState()
+        DropdownMenu(
+            expanded = open.value, onDismissRequest = { open.value = false }, scrollState = scroll,
+            modifier = Modifier.widthIn(min = 200.dp, max = 420.dp).heightIn(max = menuMaxHeight()),
+        ) {
+            // APP-147: once the current pick is laid out, scroll so it shows with one row of the options before it above it
+            var pickedAt by remember { mutableStateOf<Int?>(null) }
+            val row = with(LocalDensity.current) { 48.dp.roundToPx() }
+            LaunchedEffect(pickedAt) { pickedAt?.let { scroll.scrollTo(maxOf(0, it - row)) } }
             var lastGroup: String? = null
             options.forEach { c ->
                 if (c.group != null && c.group != lastGroup) {
@@ -125,10 +143,25 @@ fun <T> ChoiceBox(
                     },
                     onClick = { open.value = false; onPick(c.value) },
                     enabled = c.enabled,
+                    modifier = if (c.selected) Modifier.onGloballyPositioned { if (pickedAt == null) pickedAt = it.positionInParent().y.toInt() } else Modifier,
                 )
             }
         }
     }
+}
+
+/**
+ * APP-147: the tallest a [ChoiceBox] list may be: the height Material places a menu in (the window's visible frame, which leaves out the
+ * system bars), less its 48 dp margin above and below, and 8 dp more; at least 144 dp (three rows).
+ */
+@Composable
+internal fun menuMaxHeight(): Dp {
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val screen = LocalConfiguration.current.screenHeightDp.dp
+    val frame = android.graphics.Rect().also { view.getWindowVisibleDisplayFrame(it) }.height()
+    val window = if (frame > 0) with(density) { frame.toDp() } else screen
+    return maxOf(144.dp, window - 2 * 48.dp - 8.dp)
 }
 
 /** Text with no font padding and a line as tall as the glyphs, so a label and a two-line value fit a 48 dp field. */

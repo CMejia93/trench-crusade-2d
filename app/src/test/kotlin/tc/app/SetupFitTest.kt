@@ -3,11 +3,17 @@ package tc.app
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -21,8 +27,9 @@ import tc.engine.i18n.Tr
 import tc.engine.roster.Templates
 
 /**
- * APP-123 (docs/plans/2026-12-18-app-122-menus-without-scrolling.md): Skirmish at four screen sizes: no scrolling, Start and every field shown
- * inside the screen, and the map at least 40% of the height under the top bar.
+ * APP-123 (docs/plans/2026-12-18-app-122-menus-without-scrolling.md), APP-147: Skirmish at four screen sizes. Landscape: no scrolling, three
+ * columns, every field inside the screen and the map at least 40% of the height under the top bar. Portrait: Start at the top and one column
+ * that scrolls to every field. The drop-downs open inside the window.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -39,27 +46,80 @@ class SetupFitTest {
     }
     @After fun restore() { kept.toHolder() }
 
-    private fun check(wide: Boolean) {
+    private val density get() = ctx.resources.displayMetrics.density
+    private fun box(tag: String) = rule.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+    private fun label(key: String) = rule.onNodeWithText(Tr.t(key).uppercase()).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+
+    /** Landscape (APP-147): no scrolling, the title centred, and three columns: warbands, the match with ▶ Start under the map, the options. */
+    private fun landscape() {
         Tr.with(Lang.EN) {
             rule.setContent { TcTheme { SetupScreen(onBack = {}, onOpenBuilder = {}, onStart = {}) } }
             rule.waitForIdle()
             rule.assertNoScroll()
             rule.assertAllInside()
-            rule.onNodeWithText(Tr.t("ui.setup.start").uppercase()).assertIsDisplayed()
-            for (key in listOf("ui.setup.scenario", "ui.setup.format", "ui.setup.style", "ui.setup.deployment", "ui.setup.edge", "ui.setup.table"))
-                rule.onNodeWithText(Tr.t(key).uppercase()).assertIsDisplayed()
-            for (key in listOf("ui.setup.you", "ui.setup.ai")) rule.onNodeWithText(Tr.t(key).uppercase()).assertIsDisplayed()
+            for (key in listOf("ui.setup.you", "ui.setup.ai")) label(key)
             rule.onNodeWithText(Tr.t("ui.setup.randomAny")).assertIsDisplayed()
-            val density = ctx.resources.displayMetrics.density
             val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
-            val map = rule.onNodeWithTag("setup.map").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val map = box("setup.map")
+            val scenario = box("setup.scenario")
+            for (tag in listOf("setup.builder", "setup.warband.0", "setup.warband.1")) assertTrue("$tag left of Scenario", box(tag).right <= scenario.left)
+            for (b in listOf(box("setup.format"), label("ui.setup.deployment"), label("ui.setup.edge"), label("ui.setup.style"))) assertTrue("option $b right of the map $map", b.left >= map.right)
+            label("ui.setup.table")
+            val start = box("setup.start")
+            assertTrue("Start $start under the map $map, in the centre column", start.top >= map.bottom && start.left >= scenario.left && start.right <= map.right + 48 * density)
+            val title = box("screen.title")
+            assertTrue("title centre ${title.center.x} vs ${root.center.x}", kotlin.math.abs(title.center.x - root.center.x) <= 8 * density)
             val content = root.height - 48 * density
             assertTrue("map ${map.height} of $content", map.height >= 0.4f * content)
         }
     }
 
-    @Test @Config(qualifiers = "w891dp-h411dp-land") fun landscapePhone() = check(true)
-    @Test @Config(qualifiers = "w640dp-h360dp-land") fun smallLandscape() = check(true)
-    @Test @Config(qualifiers = "w411dp-h891dp") fun portraitPhone() = check(false)
-    @Test @Config(qualifiers = "w360dp-h640dp") fun smallPortrait() = check(false)
+    /** Portrait (APP-147, Christian's portrait check): ▶ Start pinned at the top, then one column that scrolls to every field. */
+    private fun portrait() {
+        Tr.with(Lang.EN) {
+            rule.setContent { TcTheme { SetupScreen(onBack = {}, onOpenBuilder = {}, onStart = {}) } }
+            rule.waitForIdle()
+            rule.assertAllInside()
+            val start = box("setup.start")
+            val page = box("setup.page")
+            assertTrue("Start $start above the page $page", start.bottom <= page.top + 1)
+            for (tag in listOf("setup.warband.0", "setup.warband.1", "setup.builder", "setup.scenario", "setup.map", "setup.format"))
+                rule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
+            for (key in listOf("ui.setup.table", "ui.setup.style", "ui.setup.deployment", "ui.setup.edge"))
+                rule.onNodeWithText(Tr.t(key).uppercase()).performScrollTo().assertIsDisplayed()
+            // Start stays where it was: only the column scrolled
+            assertEquals(start, box("setup.start"))
+        }
+    }
+
+    /** APP-147: the Setup drop-downs open inside the window (Material's 48 dp margins above and below the list included). */
+    private fun assertMenuFits() {
+        rule.waitForIdle()
+        val root = rule.onAllNodes(isRoot()).fetchSemanticsNodes().maxBy { it.boundsInRoot.height }.boundsInRoot
+        val menu = rule.onNode(isPopup()).fetchSemanticsNode().boundsInRoot
+        assertTrue("menu ${menu.height} in window ${root.height}", menu.height > 0f && menu.height <= root.height - 2 * 48 * density)
+    }
+
+    @Test @Config(qualifiers = "w891dp-h411dp-land") fun landscapePhone() = landscape()
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun smallLandscape() = landscape()
+    @Test @Config(qualifiers = "w411dp-h891dp") fun portraitPhone() = portrait()
+    @Test @Config(qualifiers = "w360dp-h640dp") fun smallPortrait() = portrait()
+
+    @Test @Config(qualifiers = "w891dp-h411dp-land") fun yourFactionListFits() {
+        Tr.with(Lang.EN) {
+            rule.setContent { TcTheme { SetupScreen(onBack = {}, onOpenBuilder = {}, onStart = {}) } }
+            rule.waitForIdle()
+            rule.onAllNodesWithText(Tr.t("ui.setup.faction").uppercase())[0].performClick()
+            assertMenuFits()
+        }
+    }
+
+    @Test @Config(qualifiers = "w891dp-h411dp-land") fun theAiWarbandListFits() {
+        Tr.with(Lang.EN) {
+            rule.setContent { TcTheme { SetupScreen(onBack = {}, onOpenBuilder = {}, onStart = {}) } }
+            rule.waitForIdle()
+            rule.onNodeWithTag("setup.warband.1").performClick()
+            assertMenuFits()
+        }
+    }
 }
