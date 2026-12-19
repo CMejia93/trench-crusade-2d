@@ -54,3 +54,21 @@ Rewrite APP-122 steps 1 to 3 (their numbers are the same before and after APP-14
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (PC thread) | 2026-12-18T20:36:49-05:00 | 2026-12-18T20:53:21-05:00 | 17m | 40f4095 (PR 56) | stale check: small drift; done (Opus, tagged Sonnet) |
+
+Started 2026-12-18T20:36:49-05:00 · Resolved 2026-12-18T20:53:21-05:00 · Elapsed 17m · Active 17m
+
+## Outcome (2026-12-18)
+**Intent.** Christian's order for the main menu (Skirmish, Rematch and Quick match as three large buttons, then the other six) and a Rematch that shows the format and scenario, his warband and the AI's warband on three rows.
+
+**Applied solution.** `Menu.kt`: `MenuModel` has `main` (play, rematch, quick), `more` (builder, sim, library, guide, calc, options) and `Rematch(match, mine, theirs)`; `MenuScreen` draws both layouts in one column (weights when it fits, fixed heights inside the page scroll); `MenuStrip` (landscape), `MenuHeader` (portrait), `MainButton`, and `MenuTile(stacked)`. Four new catalog keys in both languages, `ui.menu.rematch.summary` removed. Commit 40f4095 (PR 56). Tests: `MenuModelTest` and `MenuFitTest` (ten cases: four sizes with and without a match, English and Spanish, and the update banner at the two small sizes: order, rows, no scroll, no text cut off, the greyed Rematch opens Skirmish). Engine quick suite (1752) and app tests (130) pass.
+
+**Differences from the plan.**
+- `FitText` (`Fit.kt`) gained `shrinkFirst` (one line down to the smallest size, then wrap) for the Rematch rows, and above its smallest size it no longer accepts a line that ends in the middle of a word. This applies to every screen that uses it.
+- The small buttons' titles may take three lines in landscape ("Warband contra Warband" lost its last word at 640 dp).
+- The header keeps the figures' room while their sheets load, so the menu no longer moves. Figures are 48 dp on a portrait screen under 720 dp tall. While the update banner shows they are left out there and on a landscape screen under 800 dp wide, where the banner would otherwise cut the third Rematch row.
+- "Play the rematch" is the button's click label, not its content description, so a screen reader still reads the three rows.
+
+**Left out.** Nothing.
+
+**Phone test.** 07, APP-122 steps 1 to 3 (rewritten).
