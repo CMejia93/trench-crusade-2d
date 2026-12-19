@@ -41,6 +41,27 @@ Tests: `ModelHeightTest` (new): the three reference models, one upgrade (Machine
 ## Amendment (2026-12-19, APP-146)
 APP-146 (backlog, placed below this item) redraws every sprite sheet at 128 x 128 px frames, and 96 and 128 px sheets are mixed while its parts land. What changes here: wherever step 3 or step 4 sizes a picture, work in inches for each frame (`SheetSprites.FRAME_INCHES`) and read `frameWidth`, `frameHeight` and `anchor` from the sheet's atlas. Never use a 96 px count, so the 128 px sheets drop in with no change here. `docs/model-heights-v1.1.md` lists the Lion of Jabir as `quadruped` (38 mm) and the Brazen Bull as `construct` (70 mm). Christian has since said both are humanoid homunculi (2026-12-18), and APP-146 P2 redraws them that way. The heights stay as written unless Christian gives new ones: they are his reference, and a hunched 50 mm Lion stands about that tall anyway. Nothing else changes.
 
+## Amendment (2026-12-19, code)
+Sheet art (step 4) does not keep `FRAME_INCHES` per frame: a fixed inch count per frame draws each figure at whatever height its art happens to have, which is the bug this item fixes. Each frame is sized instead so that the figure in its idle row's first frame (its opaque pixels from the top down to the atlas `anchor`) stands as tall as the model (`SheetSprites.Cut.figurePx`, `frameInches`). It still reads `frameWidth`, `frameHeight` and `anchor` from the atlas and counts no 96 px anywhere, so APP-146's 128 px sheets drop in unchanged (the 2026-12-19 amendment's aim). `FRAME_INCHES` stays only as the fallback for art that cannot be measured. The art is scaled evenly (no stretching of pixel art), so the picture's width follows the art and not the base. Step 1: 15 warband-variant profiles have no row in the reference; Christian chose heights by analogy (2026-12-19), added to the reference as their own table.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T08:25:18-05:00 | 2026-12-19T08:56:21-05:00 | 31m | 4369c9d (PR 78) | done; stale check: small drift; amended |
+
+Started 2026-12-19T08:25:18-05:00 · Resolved 2026-12-19T08:56:21-05:00 · Elapsed 31m · Active 31m
+
+## Outcome (2026-12-19)
+**Intent.** Most models were drawn the same size whatever the unit, and the 50mm models were drawn shorter than the 40mm Hell Knight. Each model should be drawn, and seen for Line of Sight, at its own height, taken from Christian's reference `docs/model-heights-v1.1.md`.
+
+**Applied solution** (4369c9d, PR 78).
+- Data: `heightMm` on all 114 `models.json` entries, written by `tools/model_heights.py`, which reads the reference's tables, maps units to ids (Glory suffixes, loadouts, the Prussian names checked against their New Antioch rows) and reports unmapped rows and models (`--check` only reports). The Trench Companion and The Dragon rows have no model in the simulator. 15 warband-variant profiles missing from the reference (Master Assassin, Dervish, the Azeb Kavass, Faris, Silahdar, Janissary Officer, the three Sipahi loadouts, Holy Warrior, Leper-Knight, Bereaved, Executor) got heights by analogy, as Christian chose on 2026-12-19. They are a table of their own in the reference.
+- Upgrades: `SET-HEIGHT-MM:` (it never lowers a height) and `ADD-HEIGHT-MM:` in `GameData.model`, beside `SET-MM:`. Machine Armour 48, Zealot Strength 38, Tank Palanquin 75, Craven Vassalage 62, Inhuman Strength 40, Massive Size 60, Gargantuan Size 70, Wings +12, the Legionnaires 35, Martyr Penitent 34.
+- Engine: `Geometry.bodyHeight` and `eyeHeight` take the height, with the base rule only for a model without one. Line of Sight, Cover and seeing a point (`GameState`, `Sight`), the Eye view, shot paths and `TableSprites` (placeholder pictures and taps) use it. `ModelView.heightMm` carries it to the app. The sight cache key now holds a per-table number (0-63) for each base and height pair, and caches nothing past 64 pairs. Tank Palanquin's +3" for Elevated Position stays its own rule (`elevBonus`), so it isn't counted twice.
+- App: sheet art is scaled so the figure stands as tall as the model (amendment above). Badges, the sight line and the eye-height overlays follow the model's height.
+- Overall change: humans are now 31-42 mm (1.2"-1.65"), shorter than the old 25mm and 32mm pictures (1.44" and 1.84"). Big models are taller (Desecrated Saint 3.23", Praetor 2.83", Hell Knight 1.93"), so tall models see, and are seen, over more cover. The Lion of Jabir (38 mm) and War Wolf (40 mm) are now low.
+- Tests: new `ModelHeightTest` (the three reference models, every model has a height, Machine Armour, the Wings and size formulas, the fallback, a tall model seeing over a wall that hides it from a short one, Rulebook p.15). `SightTest` "a taller body shows over a wall" now uses a Desecrated Saint as the tall target, because the 50mm Lion of Jabir is 38 mm and hides too. `EyeCameraTest` follows the height. Quick suite green (1,787 tests), `SimTest`, `ScenarioTest` and `FullGameStressTest` green without changes, CI green (app tests and APK).
+
+**Left out.** RULES-17 (finding): Wrath of God and Leviathal Chorus change the base (32 and 40 mm) but the reference gives them no height, so the models keep their unit's height. APP-153 (finding): the on-table size now comes from each figure's measured height, which APP-146's plan should take into account.
+
+**Phone test.** None (07: no new test). The smoke check shows the new sizes.
