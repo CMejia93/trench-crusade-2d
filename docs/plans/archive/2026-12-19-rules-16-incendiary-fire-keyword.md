@@ -43,3 +43,14 @@ Model tag [Opus] to [Sonnet] before the first session (Christian, 2026-12-19: a 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T15:05:14-05:00 | 2026-12-19T15:15:58-05:00 | 11m | 2b4a3f2 | done |
+
+Started 2026-12-19T15:05:14-05:00 · Resolved 2026-12-19T15:15:58-05:00 · Elapsed 11m · Active 11m
+
+## Outcome (2026-12-19)
+**Intent.** A weapon loaded with Incendiary Ammunition has FIRE for every rule, not only for the extra Blood Marker (Rulebook p.24, p.40).
+
+**Applied solution.** `GameState.carried(a, w)` in `GameAttacks.kt` returns the weapon as the model carries it: a Melee Weapon of a model with Apollyon's Ember, or a Ranged Weapon bound to `INCENDIARY` ammunition by `ammoOn`, gains FIRE. `attackContext` (so previews, the AI and Undead Fortitude) and `resolveAttackCore` call it; the `incendiary` special case in the Blood Marker loop is gone, and Apollyon's Ember's own copy of the rule moved into `carried`. New `IncendiaryFireTest` (3 tests): no Undead Fortitude -1 against an incendiary arquebus (attack and preview), a Fire Shield's Flame Repellent applies, and a DEMONIC shooter of an Iron Curule of Wrath warband gains a Sin Marker (Exterminans Omnium). RULES-13's test stays green. Quick suite 1,805 passed; slow `CourtSinTest` and `CourtTest` passed (57). Commit 2b4a3f2 (PR 95). The `attackContext` weapon parameter is now named `weapon`; no caller used the name.
+
+**Left out.** Nothing. **Phone test.** None.
+

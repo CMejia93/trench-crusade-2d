@@ -26,3 +26,14 @@ TEST-14 (finding, a code thread, 2026-12-19) is the same failure: CI run 5051768
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T14:51:00-05:00 | 2026-12-19T15:05:14-05:00 | 14m | e9b99ff | done |
+
+Started 2026-12-19T14:51:00-05:00 · Resolved 2026-12-19T15:05:14-05:00 · Elapsed 14m · Active 14m
+
+## Outcome (2026-12-19)
+**Intent.** Stop `ActivationEndSessionTest` "the opponent waits while the game is paused and carries on after" from timing out in CI (CI runs 50452298488 and 50517684742; TEST-14 folded in).
+
+**Applied solution.** The race in the plan was the cause: `s.paused = false` ran before the pausing listener was replaced. The test now installs the plain listener first and then resumes, and the pausing listener fires once (`AtomicBoolean`), so a late call cannot pause the game again (commit e9b99ff, PR 95; only the test changed). Step 3: the class ran 20 times alone (`--rerun --no-build-cache`, 6 tests each) and 20 times beside `EnvyTest` on `-PtestForks=2` (24 tests each): 40 of 40 passed, 0 failures. No new finding; the CI run on the pull request passed.
+
+**Left out.** Nothing. **Phone test.** None.
+

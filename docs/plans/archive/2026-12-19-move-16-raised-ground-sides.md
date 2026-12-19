@@ -42,3 +42,16 @@ Model tag [Opus] to [Sonnet] before the first session (Christian, 2026-12-19: a 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T15:16:00-05:00 | 2026-12-19T15:30:21-05:00 | 14m | ae92b82 | done |
+
+Started 2026-12-19T15:16:00-05:00 · Resolved 2026-12-19T15:30:21-05:00 · Elapsed 14m · Active 14m
+
+## Outcome (2026-12-19)
+**Intent.** A step up or down of at most 3" on a side of raised ground is Open terrain: no Climb, no Falling (Rulebook p.30, p.19).
+
+**Applied solution.** `GameMovement.kt`: `raisedSide(from, to)` (height difference at most 3" and the higher cell is in a RAISED_GROUND feature with no obstacle on it) and `openStep` (`trenchWall || raisedSide`); `climbs` and `falls` use `openStep`. `MovementCostOracleTest.climbsUp` got the same branch. Four new tests in `ClimbCostTest` (3" and 2" sides Open, a 4" side still a Climb and a Fall, a 2" blocker on 1" raised ground still a Climb). One difference from the plan: a walk onto a 3" raised side measures 125 hundredths in the test, not 100, because the model stands at its cell's best spot (MOVE-14), so the test asserts "under 200" (a 3" climb would be 300). Quick suite 1,809 passed; slow `HumanMoveStressTest`, `MapPickerTest` and `ScenarioTest` passed (20). Commit ae92b82 (PR 95).
+
+**The count (step 1).** Steps between neighbouring cells that change with the fix (rises of 2-3" and drops of 3" onto or off raised ground away from a trench), per map, both directions: nml-broken-halls, nml-cinder-rise, nml-wire-and-rubble, nml-sunken-lane, nml-smokescreen, no-mans-land, artillery-park, wire-gardens and cathedral 24 rises and 12 drops each; chapel-crossroads 30/18; drowned-meadows 42/20; highlands 172/150; hellmouth 120/60; village 36/24; marsh 46/24; quarry 144/124. Total 1,334 changed steps on 16 of the 19 maps, so the fix matters on the real maps.
+
+**Left out.** Nothing. **Phone test.** None (07 smoke check covers moving on the table).
+

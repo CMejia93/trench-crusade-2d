@@ -15,9 +15,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-36** [THREAD] [Sonnet] (🔒 S5 waits for phone check APP-38; ⛓ waits for APP-146: APP-38 is re-run on its 128 px figures and the tuning starts from them; done S0-S4, S6; left: S5 phone check and tuning, 07 "APP-38"): unit sprites. Plan: `docs/plans/2026-12-13-app-36-unit-sprites.md`.
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
-- **TEST-13** [CODE] [Sonnet] (TEST-14 folded in): the paused-game test can pause the game again for good and time out in CI; replace the listener before resuming. Plan: `docs/plans/2026-12-19-test-13-paused-game-test-race.md`.
-- **RULES-16** [CODE] [Sonnet]: Incendiary Ammunition's FIRE counts for Undead Fortitude, the elemental guards, Exterminans Omnium and the odds previews (Rulebook p.24). Plan: `docs/plans/2026-12-19-rules-16-incendiary-fire-keyword.md`.
-- **MOVE-16** [CODE] [Sonnet]: a side of raised ground up to 3" high is Open, no Climb and no Fall (Rulebook p.30). Plan: `docs/plans/2026-12-19-move-16-raised-ground-sides.md`.
 - **SIM-40** [CODE] [Opus]: Defuse Mine is the player's choice and an attempt halts the move (Prussia p.29). Plan: `docs/plans/2026-12-19-sim-40-defuse-mine-choice.md`.
 - **SIM-39** [CODE] [Sonnet]: Othismos pushes a Down model only over a ledge where it Falls (Rulebook p.11, Sultanate p.20). Plan: `docs/plans/2026-12-19-sim-39-othismos-down-target.md`.
 - **RULES-17** [CODE] [Sonnet]: heights for Wrath of God (37 mm) and Leviathal Chorus (60 mm). Plan: `docs/plans/2026-12-19-rules-17-wrath-of-god-and-leviathal-chorus-heights.md`.
