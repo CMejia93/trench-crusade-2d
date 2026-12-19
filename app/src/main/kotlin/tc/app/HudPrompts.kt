@@ -44,7 +44,7 @@ internal fun hudRoute(p: Prompt): HudRoute = when (p) {
     is Prompt.PainEngine, is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice, is Prompt.MarkerTakes, is Prompt.EvadeChoice, is Prompt.BloodFrenzy,
     is Prompt.EvadeWhere, is Prompt.RapidRedeploy, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.PettyNoble, is Prompt.FavourOfTheLord,
     is Prompt.MeatShield, is Prompt.BlessedIcon, is Prompt.MercurialBlade, is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon,
-    is Prompt.CastBlackHeart, is Prompt.PaySin, is Prompt.ChargeWrap, is Prompt.GoFirst, is Prompt.StrayShot, is Prompt.SoundRetreat,
+    is Prompt.CastBlackHeart, is Prompt.PaySin, is Prompt.ChargeWrap, is Prompt.GoFirst, is Prompt.StrayShot, is Prompt.AutomaticTarget, is Prompt.SoundRetreat,
     is Prompt.GameOver, is Prompt.Failed -> HudRoute.SHEET
 }
 

@@ -292,7 +292,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         }
         tapNote = ""
         if (prompt is Prompt.SpendOnInjury) { InjuryDraft.extra = 0; InjuryDraft.bloodbath = false }
-        if (prompt is Prompt.PickAction || prompt is Prompt.PickModel || prompt is Prompt.Deploy || prompt is Prompt.DeployAltar || prompt is Prompt.ChargeWrap || prompt is Prompt.PaySin || prompt is Prompt.GoFirst || prompt is Prompt.StrayShot || prompt is Prompt.SoundRetreat || prompt is Prompt.EvadeWhere || prompt is Prompt.PuppetMove || prompt is Prompt.SarcophagusMine || prompt is Prompt.SelfSacrifice || prompt is Prompt.LeaveMine || prompt is Prompt.Choose || prompt is Prompt.ChooseCell) tab = 0
+        if (prompt is Prompt.PickAction || prompt is Prompt.PickModel || prompt is Prompt.Deploy || prompt is Prompt.DeployAltar || prompt is Prompt.ChargeWrap || prompt is Prompt.PaySin || prompt is Prompt.GoFirst || prompt is Prompt.StrayShot || prompt is Prompt.AutomaticTarget || prompt is Prompt.SoundRetreat || prompt is Prompt.EvadeWhere || prompt is Prompt.PuppetMove || prompt is Prompt.SarcophagusMine || prompt is Prompt.SelfSacrifice || prompt is Prompt.LeaveMine || prompt is Prompt.Choose || prompt is Prompt.ChooseCell) tab = 0
     }
 
     // the ghost base stays only while its move waits for confirmation
@@ -505,6 +505,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val h = tapped(v.models.filter { mv -> cur.options.any { it.id == mv.id } }, p, id)?.let { mv -> cur.options.first { it.id == mv.id } }
                 if (h != null) s.strayShot(h) else tapNote = Tr.t("ui.map.note.stray")
             }
+            is Prompt.AutomaticTarget -> {
+                val h = tapped(v.models.filter { mv -> cur.options.any { it.id == mv.id } }, p, id)?.let { mv -> cur.options.first { it.id == mv.id } }
+                if (h != null) s.automaticTarget(h) else tapNote = Tr.t("ui.map.note.stray")
+            }
             is Prompt.DeployAltar -> if (p in cur.anchors) s.deployAltar(p) else tapNote = Tr.t("ui.map.note.altar")
             is Prompt.PuppetMove -> if (p in cur.options) s.puppetMove(p) else tapNote = Tr.t("ui.map.note.puppet")
             is Prompt.ChooseCell -> if (p in cur.card.options) s.chooseCell(p) else tapNote = Tr.t("ui.map.note.cell")
@@ -537,6 +541,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         is Prompt.ChooseCell -> prompt.card.options.associateWith { Overlay.MOVE } + (if (prompt.card.suggested in prompt.card.options) mapOf(prompt.card.suggested to Overlay.PICKED) else emptyMap())
         is Prompt.EvadeWhere -> prompt.options.associateWith { Overlay.MOVE } + mapOf(prompt.suggested to Overlay.PICKED)
         is Prompt.StrayShot -> prompt.options.associate { it.pos to Overlay.CANDIDATE }
+        is Prompt.AutomaticTarget -> prompt.options.associate { it.pos to (if (it === prompt.suggested) Overlay.PICKED else Overlay.CANDIDATE) }
         is Prompt.PaySin -> prompt.holders.associate { it.pos to (if ((sinPick[it.id] ?: 0) > 0) Overlay.PICKED else Overlay.CANDIDATE) }
         is Prompt.PickAction -> if (pointAim != null)
             // aiming at a point: the cells it would catch, the aimed cell picked out (APP-6)

@@ -222,6 +222,37 @@ internal fun GameState.sacramentWeapon(m: ModelState, w: WeaponDef): WeaponDef =
     if (m.sacrament != "wrath" || w.kind != WeaponKind.RANGED || w.tags.any { it.startsWith("AUTOMATIC") || it.startsWith("BLAST") || it == "HEAVY" || it == "FLAMETHROWER" }) w
     else w.copy(tags = w.tags + listOf("BLAST 2", "SHRAPNEL"))
 
+/**
+ * Shooting into Melee (Rulebook p.20): who a Ranged Attack of [m] aimed at [aimed] goes at. Next to a friend of the shooter it rolls a D6: on a 1-3 the
+ * SHOOTER picks another of its own models within 1" of the enemy that it can see and reach with this weapon; null when there is none (the attack is a
+ * Failure). Every shot of an AUTOMATIC weapon rolls its own (p.24: steps 2 to 6 for each attack).
+ */
+private fun GameState.intoMelee(m: ModelState, w: WeaponDef, aimed: ModelState, rng: Rng): ModelState? {
+    val friends = alliesOf(m).filter { near(it, aimed) }
+    if (friends.isEmpty() || (w.id == "vengeful-scripture" && near(m, aimed))) return aimed
+    // Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): no D6 to see if a friendly model is hit.
+    if (w.id == MASTERWORK_JEZZAIL) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.enhanced_bullets_no_roll_to")); return aimed }
+    if (rng.d6() > 3) return aimed
+    val options = friends.filter { f -> sees(m, f) && (w.range == null || within(m, f, w.range)) }
+    if (options.isEmpty()) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.shot_into_melee_no_friendly")); return null }
+    val pick = choosers[m.side]?.strayShot(this, m, w, aimed, options)?.takeIf { p -> options.any { it.id == p.id } }
+        ?: options.minByOrNull { aiWorth(it) }!!
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.shot_into_melee_strays_must", "m" to name(m), "target" to name(pick)))
+    return pick
+}
+
+/**
+ * SIM-41 (Rulebook p.24): the enemy shot [shot] of an AUTOMATIC weapon goes at, after shots at [chosen], the last of them at [last]. The player chooses
+ * when there is more than one; without an answer it stays on [last] while it stands, else goes to the nearest. Null: nobody is left to shoot.
+ */
+private fun GameState.laterTarget(m: ModelState, w: WeaponDef, last: ModelState, chosen: List<ModelState>, shot: Int, shots: Int): ModelState? {
+    val legal = automaticTargets(m, w, chosen)
+    val options = if (last.alive && last !in legal) listOf(last) + legal else legal
+    val suggested = (if (last.alive) last else options.minByOrNull { apart(m, it) }) ?: return null
+    if (options.size < 2) return suggested
+    return choosers[m.side]?.automaticTarget(this, m, w, shot, shots, options, suggested)?.takeIf { it in options } ?: suggested
+}
+
 internal fun GameState.doShoot(m: ModelState, original: ModelState, w0: WeaponDef, rng: Rng, excruciate: Boolean = false) {
     val w = sacramentWeapon(m, w0)
     if (w !== w0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.cartridge_of_his_wrath_the", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
@@ -232,37 +263,24 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w0: WeaponDe
     if (isHeavy(m, w)) act.heavyShot = true
     if ("CONSUMABLE" in w.tags) m.usedUp += w.id
     if (w.id == "flame-cannon") { greekFire(m, original, w, rng); return }
-    var target = original
     note(Tr.t("log.attacks.shoots_with", "m" to name(m), "original" to name(original), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v" to (inch(apart(m, original))), "v2" to (if (w.range != null) " " + Tr.t("log.attacks.of", "range" to w.range) else "")))
-    val friends = alliesOf(m).filter { near(it, original) }
-    var strayFail = false
-    // Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): no D6 to see if a friendly model is hit.
-    if (friends.isNotEmpty() && w.id == MASTERWORK_JEZZAIL) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.enhanced_bullets_no_roll_to"))
-    if (friends.isNotEmpty() && !(w.id == "vengeful-scripture" && near(m, original)) && w.id != MASTERWORK_JEZZAIL && rng.d6() <= 3) {
-        // Shooting into Melee (rulebook p.20): on a 1-3 the SHOOTER picks another of its own models within 1" of the enemy that it can see and reach
-        // with this weapon; if there is none, the Ranged Attack is a Failure.
-        val options = friends.filter { f -> sees(m, f) && (w.range == null || within(m, f, w.range)) }
-        if (options.isEmpty()) { strayFail = true; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.shot_into_melee_no_friendly")) }
-        else {
-            val pick = choosers[m.side]?.strayShot(this, m, w, original, options)?.takeIf { p -> options.any { it.id == p.id } }
-                ?: options.minByOrNull { aiWorth(it) }!!
-            target = pick
-            note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.shot_into_melee_strays_must", "m" to name(m), "target" to name(target)))
-        }
-    }
     val radius = blastRadius(w)
-    var tgt = target
     // Fiendbound Gatling Gun - Excruciate, when the player said so: the attack gains AUTOMATIC 2 and RELOAD.
     if (excruciate) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.excruciates_the_gun_automatic_and", "m" to name(m)))
-    for (i in 0 until (if (excruciate) 2 else if (armRanged(m)) 1 else autoCount(w))) {
-        if (over || !m.alive || strayFail) break
-        if (i > 0 && !tgt.alive) {
-            // AUTOMATIC: later attacks may pick a model within 6" of the others (not with FOCUSED FIRE).
-            // the same pick the preview shows (APP-7 G2)
-            tgt = automaticNext(m, w, original) ?: break
+    val shots = if (excruciate) 2 else if (armRanged(m)) 1 else autoCount(w)
+    var aimed = original
+    val chosen = arrayListOf(original)   // every enemy targeted so far: the next must be within 6" of them all
+    for (i in 0 until shots) {
+        if (over || !m.alive) break
+        if (i > 0) {
+            val next = laterTarget(m, w, aimed, chosen, i + 1, shots) ?: break
+            if (next !== aimed) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.automatic_next_target", "shot" to i + 1, "shots" to shots, "t" to name(next)))
+            aimed = next
+            if (next !in chosen) chosen += next
         }
-        val hit = if (radius > 0) { blast(m, w, tgt, radius, rng); null } else resolveAttack(m, w, tgt, rng)
-        if (hit == true && w.id == MASTERWORK_JEZZAIL) enhancedBullets(m, w, tgt, lastHitSum, rng)
+        val tgt = intoMelee(m, w, aimed, rng)
+        val hit = if (tgt == null) false else if (radius > 0) { blast(m, w, tgt, radius, rng); null } else resolveAttack(m, w, tgt, rng)
+        if (hit == true && w.id == MASTERWORK_JEZZAIL) enhancedBullets(m, w, tgt!!, lastHitSum, rng)
         if (w.id == "ring-gun-40") coinSong.add(hit == true)
     }
     // Coin Song: both Ranged Attacks of a 40-Bore Ring Gun were a Success or Critical Success.

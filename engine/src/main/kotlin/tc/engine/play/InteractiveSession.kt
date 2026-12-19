@@ -18,6 +18,7 @@ import tc.engine.sim.Deployment
 import tc.engine.sim.aiWheelVictim
 import tc.engine.sim.tableChoices
 import tc.engine.sim.automaticPlan
+import tc.engine.sim.automaticTargets
 import tc.engine.sim.scatterLandings
 import tc.engine.sim.autoEvade
 import tc.engine.sim.autoEvadeCell
@@ -565,6 +566,11 @@ sealed interface Prompt {
     data class GoFirst(val side: Int, val turn: Int, val mine: Int, val theirs: Int) : Prompt
     /** Your shot into melee strayed (rulebook p.20): pick which of [options], your own models within 1" of [original], takes it ([InteractiveSession.strayShot]). */
     data class StrayShot(val shooter: ModelState, val weapon: WeaponDef, val original: ModelState, val options: List<ModelState>) : Prompt
+    /**
+     * SIM-41: shot [shot] of [shots] of your AUTOMATIC weapon (Rulebook p.24): pick which of [options] it goes at, enemies in range and sight and within
+     * 6" of every target so far; [suggested] is the last target, or the nearest when that one is gone ([InteractiveSession.automaticTarget]).
+     */
+    data class AutomaticTarget(val shooter: ModelState, val weapon: WeaponDef, val shot: Int, val shots: Int, val options: List<ModelState>, val suggested: ModelState) : Prompt
     /** Your Morale Check failed (rulebook p.23): answer true to sound the retreat (flee and lose the game now), false to become Shaken ([InteractiveSession.soundRetreat]). */
     data class SoundRetreat(val side: Int) : Prompt
     data class GameOver(val summary: String) : Prompt
@@ -829,6 +835,8 @@ class InteractiveSession(
     fun goFirst(first: Boolean) = answer(first)
     /** Answers a [Prompt.StrayShot]: the model of yours that takes the shot. */
     fun strayShot(m: ModelState) = answer(m)
+    /** Answers a [Prompt.AutomaticTarget]: the enemy the next shot goes at. */
+    fun automaticTarget(m: ModelState) = answer(m)
     /** Answers a [Prompt.SoundRetreat]: true flees (the game is lost), false becomes Shaken. */
     fun soundRetreat(flee: Boolean) = answer(flee)
     /** Answers a [Prompt.ChargeWrap]: finish the charge on this option's cell. */
@@ -1711,6 +1719,11 @@ class InteractiveSession(
             return ask(Prompt.StrayShot(shooter, weapon, original, options)) { it is ModelState && it in options } as ModelState
         }
 
+        override fun automaticTarget(g: GameState, shooter: ModelState, weapon: WeaponDef, shot: Int, shots: Int, options: List<ModelState>, suggested: ModelState): ModelState? {
+            if (!blessingPrompts) return null
+            return ask(Prompt.AutomaticTarget(shooter, weapon, shot, shots, options, suggested)) { it is ModelState && it in options } as ModelState
+        }
+
         override fun soundRetreat(g: GameState, side: Int): Boolean {
             if (!blessingPrompts) return false
             return ask(Prompt.SoundRetreat(side)) { it is Boolean } as Boolean
@@ -1771,7 +1784,7 @@ class InteractiveSession(
                         fun pc(x: Double) = "${Math.round(x * 100)}%"
                         Tr.t("prompt.shot", "shot" to s.shot, "v" to t.def.name) + (if (s.then != null) " (${pc(s.pOnTarget)})" else "") + " " + Tr.t("prompt.hit_down_or_worse_2", "v" to pc(s.pHit), "v2" to pc(s.pDown)) +
                             (s.then?.let { n -> " " + Tr.t("prompt.else_hit_down_or_worse", "v" to glyph(n), "v2" to n.def.name, "v3" to (pc(1 - s.pOnTarget)), "v4" to pc(s.thenHit), "v5" to pc(s.thenDown)) } ?: "")
-                    },
+                    }.let { l -> if (l.isNotEmpty() && blessingPrompts && g.automaticTargets(m, w, listOf(t)).any { it !== t }) l + Tr.t("prompt.later_shots_choice") else l },
                 )
             }
             val shoots = legal.filterIsInstance<Action.Shoot>().map {

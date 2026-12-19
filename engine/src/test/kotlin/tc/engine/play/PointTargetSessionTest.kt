@@ -115,6 +115,7 @@ class PointTargetSessionTest {
                     is Prompt.SpendOnAttack -> s.spendOnAttack(0)
                     is Prompt.SpendOnInjury -> s.spendOnInjury(InjurySpend.NONE)
                     is Prompt.StrayShot -> s.strayShot(p.options.first())
+                    is Prompt.AutomaticTarget -> s.automaticTarget(p.suggested)
                     is Prompt.GameOver -> done.countDown()
                     else -> {}
                 }
@@ -179,6 +180,7 @@ class PointTargetSessionTest {
                     is Prompt.SpendOnAttack -> s.spendOnAttack(0)
                     is Prompt.SpendOnInjury -> s.spendOnInjury(InjurySpend.NONE)
                     is Prompt.StrayShot -> s.strayShot(p.options.first())
+                    is Prompt.AutomaticTarget -> s.automaticTarget(p.suggested)
                     is Prompt.GameOver -> done.countDown()
                     else -> {}
                 }
