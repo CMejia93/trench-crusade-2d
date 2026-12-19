@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
@@ -1124,9 +1126,9 @@ private fun ActionHistory(id: Int, view: ViewState) {
 
 private fun dice(n: Int?): String = if (n == null) "–" else if (n > 0) "+$n" else "$n"
 
-/** Datasheet of a unit: stats, current state and equipment. Shown in the right-hand panel while a unit is previewed. */
+/** Datasheet of a unit: stats, current state and equipment. Shown in the right-hand panel while a unit is previewed. [onClose] (the model sheet): a ✕ at the end of the header row. */
 @Composable
-internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engine.play.ActiveInfo? = null) {
+internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engine.play.ActiveInfo? = null, onClose: (() -> Unit)? = null) {
     Column(modifier.fillMaxWidth().panel(true).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TokenBadge(m.glyph.toString(), m.mine, 28.dp, dim = !m.alive || m.down)
@@ -1136,6 +1138,8 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
                 Text(listOfNotNull(m.entryName?.let { "($it)" }, "${m.cost} ◈").joinToString(" · "), color = P.ash, fontSize = 11.sp)
             }
             if (m.alive) UnitFigure(m.modelId, 56.dp, look = m.look, moving = !m.down)
+            // APP-142: the model sheet's ✕ lives here, no title row above
+            if (onClose != null) Box(Modifier.size(44.dp).clickable(role = Role.Button, onClick = onClose).testTag("sheet.close"), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Stat("👣", "${m.move}\"")

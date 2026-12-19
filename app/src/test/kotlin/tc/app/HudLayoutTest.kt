@@ -2,6 +2,7 @@ package tc.app
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
@@ -280,6 +281,11 @@ class HudLayoutTest {
         rule.onAllNodesWithTag("hud-deploy-info", useUnmergedTree = true)[0].performClick()
         rule.waitForIdle()
         assertTrue("ⓘ opens the status panel: ${boxes()}", "hud-sheet" in boxes())
+        // APP-142: no "MODEL" title row; the ✕ is in the stats panel and closes the sheet
+        assertTrue("no title row", rule.onAllNodesWithText("MODEL").fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithTag("sheet.close", useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+        assertTrue("✕ closes the sheet: ${boxes()}", "hud-sheet" !in boxes())
         rule.onAllNodesWithTag("hud-deploy-rest", useUnmergedTree = true)[0].performClick()
         val end = System.currentTimeMillis() + 10_000
         while (s.prompt is tc.engine.play.Prompt.Deploy && System.currentTimeMillis() < end) Thread.sleep(20)
