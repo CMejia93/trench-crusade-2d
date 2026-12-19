@@ -153,7 +153,7 @@ the data: Azeb (Skirmisher), Azeb Kavass (Skirmisher), Herald of Beelzebub (and 
   (checked by a 200-game test), the screen shows that rule instead of the AI's turn, and Christian's case is reproduced first: same plan, Part 2.
 
 ## Amendment (2026-12-16, APP-73)
-APP-73 (backlog, plan `docs/plans/2026-12-16-app-73-75-success-roll-before-action.md`) changes Part 1 for actions with a Success Roll (Christian, 2026-12-16): a Dash and any other ACTION with a Success Roll now waits for its dice (about 3 s with APP-75) before it moves, and your next choice comes after they land. What no longer holds:
+APP-73 (backlog, plan `docs/plans/archive/2026-12-16-app-73-75-success-roll-before-action.md`) changes Part 1 for actions with a Success Roll (Christian, 2026-12-16): a Dash and any other ACTION with a Success Roll now waits for its dice (about 3 s with APP-75) before it moves, and your next choice comes after they land. What no longer holds:
 - L2: "your own Dash ... never wait" holds only for actions without a Success Roll; the 250 ms beat applies after the dice have landed.
 - L5, second bullet ("show the RISKY DASH roll ... while the token starts to move"): dropped. The first bullet (no RISKY prompt when there is no real choice) stands.
 - The lag numbers Christian sends for L3-L5 (phone check APP-39) count from the moment the dice land for a Dash, not from the tap; the deliberate dice wait is not lag. When APP-73 is done before the phone check, the check's text in 07 says so.

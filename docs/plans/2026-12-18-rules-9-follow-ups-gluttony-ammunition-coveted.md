@@ -1,6 +1,6 @@
 # RULES-13, RULES-11, RULES-12, SIM-34: the RULES-9 follow-ups (plan)
 
-Written against commit 5bb2c2b (2026-12-18, Claude Code project, planning conversation). No code changed. Four items found by RULES-9 (`docs/plans/2026-12-16-rules-9-coveted-position-and-uncaring-gluttony-limits.md`, Outcome). Each is its own 03 entry with its own Execution log below; run them in the order 03 gives. The tests for all four go in `CovetedGluttonyLimitsTest` (RULES-9's class) unless a step names another.
+Written against commit 5bb2c2b (2026-12-18, Claude Code project, planning conversation). No code changed. Four items found by RULES-9 (`docs/plans/archive/2026-12-16-rules-9-coveted-position-and-uncaring-gluttony-limits.md`, Outcome). Each is its own 03 entry with its own Execution log below; run them in the order 03 gives. The tests for all four go in `CovetedGluttonyLimitsTest` (RULES-9's class) unless a step names another.
 
 ---
 

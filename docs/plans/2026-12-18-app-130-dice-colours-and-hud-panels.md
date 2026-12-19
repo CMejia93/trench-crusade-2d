@@ -205,7 +205,7 @@ All but APP-139 and APP-141 are app work with clear steps, so [Sonnet]; APP-141 
 Commits: `APP: APP-137 targets picked on the board`, `APP: APP-138 camera bar in the top right corner`, `APP: APP-140 pause screen`, `APP: APP-139 no game panel in the HUD`, `APP: APP-133 top-centre messages centred`, `APP: APP-130 dice time by the number of dice, tap to show the result`, `APP: APP-132 side colours chosen in Options`, `APP: APP-131 roll strip at the top centre in the roller's colour`, `APP: APP-141 actions framed close`, `APP: APP-134 scoreboard and Turn panel`, `APP: APP-136 roll history pulled down from the top`, `APP: APP-142 model sheet actions with their rolls`, `APP: APP-135 avatars`.
 
 ## Amendment (2026-12-19, APP-150 planning: framing the target)
-Written before APP-141's, APP-131's and APP-134's first sessions (their Execution logs are empty); the steps above stand except where this section says otherwise. The new HUD item is `docs/plans/2026-12-19-app-150-portrait-counter-and-landscape-odds-bar.md` (APP-150, backlog).
+Written before APP-141's, APP-131's and APP-134's first sessions (their Execution logs are empty); the steps above stand except where this section says otherwise. The new HUD item is `docs/plans/archive/2026-12-19-app-150-portrait-counter-and-landscape-odds-bar.md` (APP-150, backlog).
 
 **Asked (Christian, 2026-12-19, phone check of targeting on build 0.2.534):**
 > camera should move as close as possible and aling to display both activating and target models
