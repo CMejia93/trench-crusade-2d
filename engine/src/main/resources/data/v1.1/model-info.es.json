@@ -67,8 +67,8 @@
    },
    {
     "name": "Defuse Mine",
-    "text": "Cuando este modelo llega a estar en contacto con un marcador o una pieza de terreno con la palabra clave MINED, puede intentar desactivarlo antes de que detone: haz una tirada de éxito arriesgada. Si la supera, la mina pierde MINED. Si no, la mina no detona (v1.1) pero el movimiento termina. El modelo que colocó la mina la desactiva automáticamente.",
-    "enHash": "08381ff316e2898b"
+    "text": "Cuando mueves este modelo y entra en contacto con un marcador o una pieza de terreno con la palabra clave MINED, puedes decir que se detiene e intenta desactivarlo: el movimiento termina ahí y hace una tirada de éxito arriesgada. Si obtiene un éxito o un éxito crítico, la mina pierde MINED. Si falla, la mina no detona (NEGATE MINED) pero la activación del modelo termina.",
+    "enHash": "120792c8612ace87"
    }
   ],
   "azeb-skirmisher": [
@@ -225,8 +225,8 @@
    },
    {
     "name": "Defuse Mine",
-    "text": "Cuando este modelo llega a estar en contacto con un marcador o una pieza de terreno con la palabra clave MINED, puede intentar desactivarlo antes de que detone: haz una tirada de éxito arriesgada. Si la supera, la mina pierde MINED. Si no, la mina no detona (v1.1) pero el movimiento termina. El modelo que colocó la mina la desactiva automáticamente.",
-    "enHash": "08381ff316e2898b"
+    "text": "Cuando mueves este modelo y entra en contacto con un marcador o una pieza de terreno con la palabra clave MINED, puedes decir que se detiene e intenta desactivarlo: el movimiento termina ahí y hace una tirada de éxito arriesgada. Si obtiene un éxito o un éxito crítico, la mina pierde MINED. Si falla, la mina no detona (NEGATE MINED) pero la activación del modelo termina.",
+    "enHash": "120792c8612ace87"
    }
   ],
   "mech-infantry": [],

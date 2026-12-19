@@ -58,6 +58,7 @@ class SessionTest {
                 is Prompt.SarcophagusMine -> s.triggerMine(p.suggested)
                 is Prompt.SelfSacrifice -> s.selfSacrifice(p.suggested)
                 is Prompt.LeaveMine -> s.leaveMine(p.suggested)
+                is Prompt.DefuseMine -> s.defuseMine(p.suggested)
                 is Prompt.Choose -> s.choose(p.card.suggested)
                 is Prompt.ChooseCell -> s.chooseCell(p.card.suggested)
                 is Prompt.PettyNoble -> s.pettyNoble(p.tied.first())

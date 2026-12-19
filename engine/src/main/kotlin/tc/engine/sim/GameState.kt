@@ -159,6 +159,8 @@ class ActivationFlags {
     var moveOpen = false
     var dashLeft = 0
     var dashOpen = false
+    /** SIM-40, Defuse Mine: the model halted at a mine, so the Move or Dash it was taking is over (its Activation is not). */
+    var halted = false
     var ended = false
     /** Why the Activation ended, when a rule ended it ([endAct]); the final reason is settled by [endActivation]. */
     var endReason: EndReason? = null
@@ -248,6 +250,13 @@ interface BloodChooser {
     fun selfSacrifice(g: GameState, a: ModelState, t: ModelState, max: Int): Int = g.autoSacrifice(a, t, max)
     /** Infernal Mine (Sea Hag): leave the bomb that landed at [at] as a mine, instead of exploding now on [foes] enemies and [friends] friends? */
     fun leaveMine(g: GameState, hag: ModelState, at: Pos, foes: Int, friends: Int): Boolean = foes <= friends
+    /**
+     * Defuse Mine (Prussia p.29, Sultanate p.14): [m] just moved into contact with the mine on [mineCells]; halt and try to defuse it, instead of walking on past it
+     * (NEGATE MINED)? [ownMine]: it set the mine itself. [left]: what is left of the move, in hundredths of an inch. The default: [autoDefuse].
+     */
+    fun defuseMine(g: GameState, m: ModelState, mineCells: Set<Pos>, ownMine: Boolean, left: Int): Boolean = g.autoDefuse(m, mineCells, ownMine, left)
+    /** What [defuseMine] would answer, for a route preview: never asks the player, and is false when the answer will be theirs. */
+    fun expectsDefuse(g: GameState, m: ModelState, mineCells: Set<Pos>, ownMine: Boolean, left: Int): Boolean = defuseMine(g, m, mineCells, ownMine, left)
     /** Sarcophagus Mine (Trench Ghosts): an enemy just finished a move within 3" of [bearer]; detonate now ([foes] enemy and [friends] friendly models would be hit)? The default: when it hits more enemies than friends. */
     fun sarcophagusTrigger(g: GameState, bearer: ModelState, foes: Int, friends: Int, what: String): Boolean = foes > friends
     /**

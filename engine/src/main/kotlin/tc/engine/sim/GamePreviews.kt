@@ -22,13 +22,15 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
     if (dash && !act.dashed) add("RISKY DASH", dashDice(m) + agile(m) + lopingDash(m))
     if (isFlying(m)) { if (planHazards(m, plan).isNotEmpty()) add("RISKY WIRE"); return out }
     var from = m.pos; var danger = dangerousTo(from, m)
-    val defused = HashSet<Mine>()
-    for (c in plan.cells) {
+    for ((i, c) in plan.cells.withIndex()) {
         if ((climbs(from, c) || climbsOver(from, c)) && !levitates(m)) add("RISKY CLIMB", if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0)
         if (dangerousTo(c, m) && !danger) add("RISKY WIRE")
         if (dangerousTo(c, m)) danger = true
-        // Defuse Mine (Prussia p.29): a Combat Engineer moving into contact with a mine that is not its own halts and takes a Risky Success Roll (as `checkMines` does).
-        if ("defuse-mine" in m.def.abilities) for (mine in mines) if (mine !in defused && mine.setter != m.id && mine.cells.any { cheb(it, c) <= 1 }) { defused += mine; add("DEFUSE MINE") }
+        // Defuse Mine (Prussia p.29): listed only when the model will halt for the mine (as `checkMines` does), which ends the route; a player is asked on the way
+        if ("defuse-mine" in m.def.abilities) for (mine in mines) if (mine.cells.any { cheb(it, c) <= 1 } && mine.cells.none { cheb(it, from) <= 1 }) {
+            val own = mine.setter == m.id; val left = routeLeft(c, plan.cells.drop(i + 1))
+            if (choosers[m.side]?.expectsDefuse(this, m, mine.cells, own, left) ?: autoDefuse(m, mine.cells, own, left)) { add("DEFUSE MINE"); return out }
+        }
         from = c
     }
     return out

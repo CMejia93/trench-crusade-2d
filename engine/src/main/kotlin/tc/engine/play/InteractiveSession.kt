@@ -471,6 +471,11 @@ sealed interface Prompt {
     /** SIM-15, Infernal Mine (Naval Raiders p.34): the bomb of [hag] landed at [at]; leave it there as a mine, or explode now on [foes] enemies and [friends] of yours? Answer with [InteractiveSession.leaveMine]. */
     data class LeaveMine(val hag: ModelState, val at: Pos, val foes: Int, val friends: Int, val suggested: Boolean) : Prompt
     /**
+     * SIM-40, Defuse Mine (Prussia p.29): your [engineer] just moved into contact with the mine on [mineCells] ([ownMine]: it set the mine itself). Halt and
+     * take the Risky Success Roll, or walk past (NEGATE MINED)? [suggested] is the automatic answer. Answer with [InteractiveSession.defuseMine].
+     */
+    data class DefuseMine(val engineer: ModelState, val mineCells: Set<Pos>, val ownMine: Boolean, val suggested: Boolean) : Prompt
+    /**
      * SIM-3, Faithful Followers (Mercenaries p.7): [model], just Activated, stands within 1" of your [monk], which has not been Activated this Turn.
      * Activate the Monk with it? Answer with [InteractiveSession.faithfulFollowers].
      */
@@ -840,6 +845,8 @@ class InteractiveSession(
     fun selfSacrifice(n: Int) = answer(n)
     /** Answers a [Prompt.LeaveMine]: true leaves the mine. */
     fun leaveMine(yes: Boolean) = answer(yes)
+    /** Answers a [Prompt.DefuseMine]: true halts and tries to defuse it. */
+    fun defuseMine(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.SarcophagusMine]. */
     fun triggerMine(yes: Boolean) = answer(yes)
     /** Answers a [Prompt.Choose]. */
@@ -1604,6 +1611,14 @@ class InteractiveSession(
             if (!blessingPrompts) return auto
             return ask(Prompt.LeaveMine(hag, at, foes, friends, auto)) { it is Boolean } as Boolean
         }
+
+        override fun defuseMine(g: GameState, m: ModelState, mineCells: Set<Pos>, ownMine: Boolean, left: Int): Boolean {
+            val auto = super.defuseMine(g, m, mineCells, ownMine, left)
+            if (!blessingPrompts) return auto
+            return ask(Prompt.DefuseMine(m, mineCells, ownMine, auto)) { it is Boolean } as Boolean
+        }
+        override fun expectsDefuse(g: GameState, m: ModelState, mineCells: Set<Pos>, ownMine: Boolean, left: Int): Boolean =
+            !blessingPrompts && super.defuseMine(g, m, mineCells, ownMine, left)
 
         override fun sarcophagusTrigger(g: GameState, bearer: ModelState, foes: Int, friends: Int, what: String): Boolean {
             val auto = super.sarcophagusTrigger(g, bearer, foes, friends, what)
