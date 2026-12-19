@@ -16,6 +16,12 @@ Read these two on demand, never whole (they are about 39,000 characters together
 
 If 01 or 05 is missing, say so to the user before going on. Read docs from this repo, never from a copy uploaded to a Claude project; never upload or paste docs into one. A planning conversation (a T block) reads `docs/00-team-conventions.md` instead of 05 and follows its reading list (which still reads 02 and 03 whole); it never writes or runs code (01, "Who does what"). Starter prompts are in `docs/04-starter-prompts.md`. Do not read `docs/agent-reference.md` whole: list its sections with `tools/grep.sh -n "^## " -- docs/agent-reference.md` and read only the one you need.
 
+## Working rules (Christian, 2026-12-19; details in `docs/05-code-conventions.md`, Essentials)
+
+- **Fewer status posts:** message only for a need or a result, never step-by-step progress; the final report is the outcome, PR link or commit ids, and build number.
+- **Right model per task:** a backlog plan runs on the model its plan recommends; other tasks use the cheapest that fits (Sonnet for docs, rule edits and small fixes; Opus for engine, rules and large work).
+- **Quiet tests:** run tests with `python tools/runtests.py`; skip repeat checks after docs-only or empty rebases.
+
 ## What this is
 
 A Trench Crusade (tabletop wargame, rules V1.1) simulator: warband builder and validation, dice odds, and a full game simulation with AI. Two Gradle modules plus a web page:
