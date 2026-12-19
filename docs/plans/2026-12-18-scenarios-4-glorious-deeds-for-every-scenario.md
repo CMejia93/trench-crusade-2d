@@ -88,6 +88,9 @@ APP-122 (7bded96) shipped the Elimination / Eliminación name before this plan r
 ## Amendment (2026-12-18, APP-134)
 APP-134 (backlog, `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`) replaces the force counter and the VP in the 🎲 chip with a scoreboard at the bottom right. APP-126 step 4's in-match entry to the deeds table is a tap on the scoreboard (either side's VP) once APP-134 is done; until then, the scenario pill and the game menu as written. The game menu becomes the APP-140 pause screen: its "Glorious Deeds" entry goes there.
 
+## Amendment (2026-12-18, APP-147)
+APP-147 (backlog) takes the scenario brief's first line off the landscape Skirmish screen: in both orientations the brief is now only in the dialog behind the ⓘ next to the Scenario field. APP-126 step 2 therefore puts its "Glorious Deeds (n) ▸" link in that dialog (as the brief's Glorious Deeds line, opening the table), not on the screen itself. Nothing else changes.
+
 ## Execution log
 
 ### SCENARIOS-4
