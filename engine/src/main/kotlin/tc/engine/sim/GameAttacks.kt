@@ -100,8 +100,23 @@ internal fun GameState.ducks(t: ModelState, p: Pt): Boolean {
 /** IGNORE ELEVATED POSITION (Infernal Bomb, Gas Bombs; Heretic Legions p.12, p.16, Naval Raiders p.34): the attack does not get the Elevated Position modifier. */
 internal fun ignoresElevated(w: WeaponDef) = w.effects.any { it.stat == Stat.IGNORE_ELEVATED }
 
+/**
+ * The weapon as model [a] carries it. Undying Fire (Apollyon's Ember, Wrath p.38): all the wearer's Melee Attacks have FIRE.
+ * AMMUNITION (Rulebook p.24): a Ranged Weapon loaded with Incendiary Ammunition (p.40, AMMUNITION (FIRE)) has FIRE until the end of the game, for every rule
+ * (Undead Fortitude, elemental guards, Exterminans Omnium, the extra Blood Marker). A weapon that already has FIRE is returned unchanged.
+ */
+internal fun GameState.carried(a: ModelState, w: WeaponDef): WeaponDef {
+    if ("FIRE" in w.tags) return w
+    val fire = when (w.kind) {
+        WeaponKind.MELEE -> data.gearOf(a.def).any { it.id == "apollyons-ember" }
+        WeaponKind.RANGED -> data.gearOf(a.def).any { "INCENDIARY" in it.tags && a.def.ammoOn[it.id] == w.id }
+    }
+    return if (fire) w.copy(tags = w.tags + "FIRE") else w
+}
+
 /** `infernoPaid`: the Sin Markers paid for a Burning Inferno (its AP and IGNORE ARMOUR depend on them); the cast being resolved by default, any number for a preview. `infernoDirectHit`: `t` is the model the Burning Inferno hits directly (Court p.11: only that model gets IGNORE ARMOUR at 3 markers); the Infernal Bomb's direct hit is told the same way. `blastAt`: the point the blast goes off at, when `t` may be a model caught in it; null (no blast being resolved) means `t` is the target. */
-fun GameState.attackContext(a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, infernoPaid: Int = infernoCost, infernoDirectHit: Boolean = t.id == infernoDirect, blastAt: Pt? = blastPoint): AttackContext {
+fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && weapon.kind == WeaponKind.MELEE, infernoPaid: Int = infernoCost, infernoDirectHit: Boolean = t.id == infernoDirect, blastAt: Pt? = blastPoint): AttackContext {
+    val w = carried(a, weapon)
     val ranged = w.kind == WeaponKind.RANGED
     val long = ranged && w.range != null && gapIn(a, aPos, t, tPos) * 2 > w.range
     val elevated = ranged && standing(aPos) + elevBonus(a) - standing(tPos) >= 3
@@ -610,8 +625,7 @@ internal fun GameState.resolveAttack(a: ModelState, w: WeaponDef, t: ModelState,
 }
 
 private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelState, rng: Rng, dive: Boolean, skipHit: Boolean, forceCrit: Boolean, reactOnly: Boolean): Boolean {
-    // Undying Fire (Apollyon's Ember, Wrath p.38): all the wearer's Melee Attacks have FIRE.
-    val w = if (w0.kind == WeaponKind.MELEE && "FIRE" !in w0.tags && data.gearOf(a.def).any { it.id == "apollyons-ember" }) w0.copy(tags = w0.tags + "FIRE") else w0
+    val w = carried(a, w0)
     val attackCtx = attackContext(a, w, t, dive = dive)
     if (w.kind == WeaponKind.MELEE && a.id == active?.id) {
         if (act.meleeAttacks == 0) { act.firstMelee = w.id; act.firstMeleeTarget = t.id }
@@ -888,9 +902,8 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     // Concentrated Attack (New Antioch p.6): only "earlier in the same joint Activation"
     fireteamOf(a)?.let { if (it == jointTeam) t.teamHits[it] = a.id }
     if (t.alive) for (kw in listOf("FIRE", "SHRAPNEL", "GAS")) {
-        // FIRE / SHRAPNEL / GAS: one extra Blood Marker even when the Injury Roll has no effect. AMMUNITION (FIRE) lasts until the end of the game (p.24).
-        val incendiary = kw == "FIRE" && w.kind == WeaponKind.RANGED && data.gearOf(a.def).any { "INCENDIARY" in it.tags && a.def.ammoOn[it.id] == w.id }
-        if (a.element != kw && kw !in w.tags && w.tags.none { it == kw || it.startsWith("$kw ") } && !incendiary) continue
+        // FIRE / SHRAPNEL / GAS: one extra Blood Marker even when the Injury Roll has no effect. AMMUNITION (FIRE) lasts until the end of the game (p.24): `carried` has put FIRE on the weapon.
+        if (a.element != kw && kw !in w.tags && w.tags.none { it == kw || it.startsWith("$kw ") }) continue
         if (kw == "FIRE" && "DEMONIC" in t.def.keywords) continue
         if (negates(t, kw) && !(kw == "FIRE" && "alchemical-fire" in a.def.gear)) continue
         if (infects) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.the_extra_marker_is_an", "kw" to kw)); addInfection(t, 1); continue }   // Rulebook p.26: INFECTION MARKERS instead of BLOOD MARKERS
