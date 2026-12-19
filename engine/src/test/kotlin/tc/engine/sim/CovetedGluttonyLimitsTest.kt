@@ -69,6 +69,11 @@ class CovetedGluttonyLimitsTest {
         }
     }
 
+    @Test fun `Stolen Sentimentality works from deployment on, so it cannot be picked (p 23, p 33) - RULES-11`() {
+        val g = gluttony("hell-knight+stolen-sentimentality+musical-instrument")
+        assertEquals(listOf("musical-instrument"), g.chewable(), "Turn 1, before anything has happened")
+    }
+
     @Test fun `CONSUMABLE Equipment used in play cannot be picked, unused it can (p 33)`() {
         for ((item, used) in listOf("blessed-icon" to "blessed-icon", "shark-tooth-talisman" to "blood-frenzy", "flower-of-lytos" to "flower-of-lytos")) {
             val g = gluttony("azeb-skirmisher+$item")
