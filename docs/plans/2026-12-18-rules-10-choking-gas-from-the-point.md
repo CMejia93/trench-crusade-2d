@@ -23,3 +23,17 @@ Commit: `RULES: RULES-10 Choking Gas staggers BLAST victims away from the point 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T03:21:58-05:00 | 2026-12-19T03:27:33-05:00 | 6m | df34390 (PR 69) | done; stale check: small drift (line numbers) |
+
+Started 2026-12-19T03:21:58-05:00 · Resolved 2026-12-19T03:27:33-05:00 · Elapsed 6m · Active 6m
+
+## Outcome (2026-12-19)
+**Intent:** a model caught in the BLAST of a Gas Bomb staggers away from the target point, not from the Artillery Witch (Heretic Legions p.16).
+
+**Applied solution** (df34390, PR 69): one branch in `GameAttacks.kt` for the Infernal Bomb and the Gas Bombs, each with its own log line. Tests in `InfernalBombTest`: a hit, and a scatter onto another model.
+
+**Differences from the plan:** the quick suite and the slow classes were not run locally, as `CLAUDE.md` now says (only what the change touches): the quicktest set ran, and no slow class uses Gas Bombs.
+
+**Left out:** nothing.
+
+**Phone test:** none.

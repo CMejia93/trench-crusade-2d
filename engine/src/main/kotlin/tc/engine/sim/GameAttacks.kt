@@ -956,12 +956,12 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         InjuryOutcome.NO_EFFECT -> "NO EFFECT"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; InjuryOutcome.DOWN -> "DOWN"; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"
     }, before, FxStyle.of(w).copy(reactOnly = reactOnly), w.id, landedAt = if (w.kind == WeaponKind.RANGED) blastLanding else null))
     // SIM-29: the blow-backs come after the blow has been shown, so the model is seen hit where it stood and then flying
-    // Choking Gas (Gas Bombs, Artillery Witch): a model hit and not taken Out of Action staggers D3" straight away from the Witch, even if Down (no Climb)
-    if (w.id == "gas-bombs" && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t)) { val d = (rng.d6() + 1) / 2; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.choking_gas_staggers", "t" to name(t), "d" to d)); blowBack(t, a, d, rng) }
-    // Mighty Explosion (Infernal Bomb, Heretic Legions p.12, Naval Raiders p.34): the same D3", even if Down: the model hit directly goes away from the
-    // attacker, one caught in the BLAST away from the point (from the attacker when it stands right on that point). No Climb.
-    if (w.id == INFERNAL_BOMB && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t)) {
-        val d = (rng.d6() + 1) / 2; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.mighty_explosion_is_blown_away", "t" to name(t), "d" to d))
+    // Mighty Explosion (Infernal Bomb, Heretic Legions p.12, Naval Raiders p.34) and Choking Gas (Gas Bombs, Heretic Legions p.16): a model hit and not
+    // taken Out of Action moves D3" in a straight line, even if Down: the model hit directly goes away from the attacker, one caught in the BLAST away
+    // from the point (from the attacker when it stands right on that point). No Climb.
+    if ((w.id == INFERNAL_BOMB || w.id == "gas-bombs") && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t)) {
+        val d = (rng.d6() + 1) / 2
+        note(tc.engine.play.LogText.DETAIL + Tr.t(if (w.id == INFERNAL_BOMB) "log.attacks.mighty_explosion_is_blown_away" else "log.attacks.choking_gas_staggers", "t" to name(t), "d" to d))
         val p = blastPoint?.takeIf { t.id != infernoDirect && it != t.at }
         if (p == null) blowBack(t, a, d, rng) else blowBack(t, p, d, rng)
     }

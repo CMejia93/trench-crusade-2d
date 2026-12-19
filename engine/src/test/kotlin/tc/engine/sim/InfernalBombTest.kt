@@ -55,6 +55,25 @@ class InfernalBombTest {
         assertEquals(Pos(25, 3), g.models[1].pos)
     }
 
+    // ---- RULES-10: Choking Gas (Gas Bombs, Heretic Legions p.16) splits its victims the same way; -1 INJURY DICE: 3 dice, the 2 lowest kept ----
+    private val gasWitch = "artillery-witch+~infernal-bomb+gas-bombs"
+
+    @Test fun `Choking Gas - the target staggers from the Witch, the others from the target point (p16)`() {
+        val g = game(t(0, gasWitch, 3), t(1, "yeoman", 25), t(1, "yeoman", 25, 7))
+        val rng = dice(4, 4, 1, 1, 1, 3, 1, 1, 1, 6)
+        g.apply(Action.Shoot(1, "gas-bombs"), rng)
+        rng.spent()
+        assertEquals(listOf(Pos(27, 5), Pos(25, 10)), g.models.drop(1).map { it.pos })
+    }
+
+    @Test fun `Choking Gas after a scatter - the model under the point staggers from the Witch, the others from the point (p16)`() {
+        val g = game(t(0, gasWitch, 0, 0), t(1, "yeoman", 4, 0), t(1, "yeoman", 9, 0), t(1, "yeoman", 7, 0), h = 1)
+        val rng = dice(1, 1, 1, 1, 1, 5, 1, 1, 1, 2)
+        g.apply(Action.Shoot(1, "gas-bombs"), rng)
+        rng.spent()
+        assertEquals(listOf(Pos(4, 0), Pos(12, 0), Pos(6, 0)), g.models.drop(1).map { it.pos })
+    }
+
     @Test fun `Infernal Strike needs an enemy target for the Witch (p12), not for the Sea Hag (Naval Raiders p34)`() {
         val g = game(t(0, "artillery-witch", 3), t(0, "sea-hag", 3, 8), t(0, "heretic-trooper", 20), t(1, "yeoman", 25))
         val (witch, hag, friend, foe) = g.models
