@@ -56,10 +56,20 @@ object QuickMatch {
     /**
      * Rolls a match in [format], or null when fewer than two warbands are eligible. Two different warbands, from two factions when the pool has
      * more than one (a mirror of one faction only when nothing else is eligible); which side gets which is a coin flip, so neither is favoured.
+     * APP-114: with [keepMine] the player's warband is that one on every roll and only the opponent is drawn ([opponents]'s rule); a [keepMine] that is
+     * not eligible in [format] is ignored.
      */
-    fun roll(data: GameData, pool: List<Roster>, format: Format, rng: Random): QuickMatchSetup? {
+    fun roll(data: GameData, pool: List<Roster>, format: Format, rng: Random, keepMine: Roster? = null): QuickMatchSetup? {
         val el = eligible(data, pool, format)
         if (el.size < 2) return null
+        if (keepMine != null && el.any { it.models == keepMine.models && it.variant == keepMine.variant }) {
+            val sc = Scenario.all[rng.nextInt(Scenario.all.size)]
+            val tabs = tables(sc)
+            val map = tabs[rng.nextInt(tabs.size)]
+            val opp = drawOpponent(data, pool, format, null, keepMine, rng) ?: return null
+            val side = rng.nextInt(2)
+            return QuickMatchSetup(sc, map, keepMine, opp, side, rng.nextLong())
+        }
         val sc = Scenario.all[rng.nextInt(Scenario.all.size)]
         val tabs = tables(sc)
         val map = tabs[rng.nextInt(tabs.size)]

@@ -2210,6 +2210,8 @@
  "ui.prompt.wrack.text": "Tirada de herida para {model}, el modelo torturado (armadura -{armour}): +INJURY DICE a tu elección. Cada uno de los primeros dados (hasta 3) pone 2 marcadores de pecado junto al altar; fuera de combate (9 o más) termina la tortura, 7 u 8 cuenta como un impacto menor. El altar tiene {sin} y {blood}.",
  "ui.quick.about": "Elige el formato de la partida. El escenario, la mesa, las dos Warbands y tu borde se sortean.",
  "ui.quick.build": "Crea una en el editor de Warbands.",
+ "ui.quick.customise": "✎ Personalizar",
+ "ui.quick.keep": "Mantener mi Warband",
  "ui.quick.left": "Juegas desde el borde izquierdo · estilo de la IA: {style} · tú despliegas tus modelos (⚡ Desplegar el resto coloca los demás)",
  "ui.quick.needs": "{format} necesita 2 Warbands válidas hechas para él: tienes {have}.",
  "ui.quick.reroll": "↻ Sortear otra vez",

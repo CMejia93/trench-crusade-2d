@@ -2210,6 +2210,8 @@
  "ui.prompt.wrack.text": "Injury Roll for the Tortured {model} (armour -{armour}): +INJURY DICE as you choose. Each of the first (up to 3) dice puts 2 Sin Markers next to the Altar; Out of Action (9 or more) ends the torture, 7 or 8 counts as a Minor Hit. The Altar holds {sin} and {blood}.",
  "ui.quick.about": "Choose the format of the game. The scenario, the table, both warbands and your edge are rolled for you.",
  "ui.quick.build": "Build one in the warband builder.",
+ "ui.quick.customise": "✎ Customise",
+ "ui.quick.keep": "Keep my warband",
  "ui.quick.left": "You play from the left edge · AI style {style} · you deploy your models (⚡ Deploy rest places the others)",
  "ui.quick.needs": "{format} needs 2 legal warbands built for it: you have {have}.",
  "ui.quick.reroll": "↻ Reroll",

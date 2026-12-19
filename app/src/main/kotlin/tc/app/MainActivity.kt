@@ -108,7 +108,6 @@ class MainActivity : ComponentActivity() {
                     var screen by remember { mutableStateOf(if (Holder.session != null) "play" else "menu") }
                     var session by remember { mutableStateOf(Holder.session) }
                     var builderReturn by remember { mutableStateOf<String?>(null) }   // "play" or "quick" when the builder was opened from a lobby
-                    var quickAgain by remember { mutableStateOf(false) }
                     var confirmLeave by remember { mutableStateOf(false) }
                     var readerBook by remember { mutableStateOf<Book?>(null) }     // the Library book being read (APP-55)
                     fun leaveGame() { Holder.session?.stop(); Holder.session = null; session = null; screen = "menu" }
@@ -135,8 +134,8 @@ class MainActivity : ComponentActivity() {
                         shown == "sim" -> SimScreen { screen = "menu" }
                         // APP-121: once the match starts this outgoing screen stays empty, so it is never a second match screen for the session
                         shown == "quick" -> if (s == null) QuickMatchScreen(
-                            onBack = { quickAgain = false; screen = "menu" }, onOpenBuilder = { builderReturn = "quick"; screen = "builder" }, again = quickAgain,
-                        ) { quickAgain = false; Holder.session = it; session = it; screen = "play" } else Unit
+                            onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "quick"; screen = "builder" }, onCustomise = { screen = "play" },
+                        ) { Holder.session = it; session = it; screen = "play" } else Unit
                         shown == "calc" -> CalculatorScreen { screen = "menu" }
                         shown == "options" -> OptionsScreen { screen = "menu" }
                         shown == "library" || (shown == "reader" && readerBook == null) -> LibraryScreen(onBack = { screen = "menu" }, onOpen = { readerBook = it; screen = "reader" })
@@ -152,7 +151,7 @@ class MainActivity : ComponentActivity() {
                         else -> GameScreen(s, {
                             val again = Holder.lastWasQuick && s.prompt is Prompt.GameOver
                             leaveGame()
-                            if (again) { quickAgain = true; screen = "quick" }
+                            if (again) screen = "quick"
                         }) { n -> Holder.session = n; session = n }
                     }
                     }
