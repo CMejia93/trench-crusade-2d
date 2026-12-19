@@ -42,13 +42,20 @@ internal object HudLayout {
      * APP-133: the column is centred on the screen with the same inset on both sides, the larger of the ☰ row's right edge and the camera
      * bar's width, so it never runs under either. When that leaves under [CALC_MIN] (a portrait phone) it goes under the ☰ row and the camera
      * bar instead, with a small margin on both sides. The measured edges are null before the first layout.
+     * APP-149: a measured edge that is negative or not finite (a frame measured mid-rotation) counts as unmeasured, and no inset is ever
+     * negative: Compose throws "Padding must be non-negative".
      */
     fun calcPlacement(screenW: Dp, topRight: Dp?, topBottom: Dp?, cameraBottom: Dp?): CalcPlacement {
-        val side = maxOf(topRight ?: 0.dp, CAMERA_WIDTH) + CALC_GAP
-        if (screenW - side * 2 >= CALC_MIN) return CalcPlacement(side, side, 4.dp)
-        val below = maxOf(topBottom ?: ROW_BELOW, cameraBottom ?: (CAMERA_TOP + CAMERA_HEIGHT))
-        return CalcPlacement(CALC_GAP, CALC_GAP, below + 4.dp)
+        val side = maxOf(measured(topRight) ?: 0.dp, CAMERA_WIDTH) + CALC_GAP
+        val at = if (screenW - side * 2 >= CALC_MIN) CalcPlacement(side, side, 4.dp) else {
+            val below = maxOf(measured(topBottom) ?: ROW_BELOW, measured(cameraBottom) ?: (CAMERA_TOP + CAMERA_HEIGHT))
+            CalcPlacement(CALC_GAP, CALC_GAP, below + 4.dp)
+        }
+        return CalcPlacement(at.start.coerceAtLeast(0.dp), at.end.coerceAtLeast(0.dp), at.top.coerceAtLeast(0.dp))
     }
+
+    /** APP-149: a measured edge, or null when it is missing, negative or not finite. */
+    private fun measured(v: Dp?): Dp? = v?.takeIf { it.value.isFinite() && it.value >= 0f }
 
     /** In portrait the calculation bars start this far from the left edge (the room the old roster rail kept, APP-48). */
     val RAIL_WIDTH: Dp = 56.dp
