@@ -15,7 +15,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-36** [THREAD] [Sonnet] (🔒 S5 waits for phone check APP-38; ⛓ waits for APP-146: APP-38 is re-run on its 128 px figures and the tuning starts from them; done S0-S4, S6; left: S5 phone check and tuning, 07 "APP-38"): unit sprites. Plan: `docs/plans/2026-12-13-app-36-unit-sprites.md`.
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
-- **SIM-40** [CODE] [Opus]: Defuse Mine is the player's choice and an attempt halts the move (Prussia p.29). Plan: `docs/plans/2026-12-19-sim-40-defuse-mine-choice.md`.
 - **SIM-39** [CODE] [Sonnet]: Othismos pushes a Down model only over a ledge where it Falls (Rulebook p.11, Sultanate p.20). Plan: `docs/plans/2026-12-19-sim-39-othismos-down-target.md`.
 - **RULES-17** [CODE] [Sonnet]: heights for Wrath of God (37 mm) and Leviathal Chorus (60 mm). Plan: `docs/plans/2026-12-19-rules-17-wrath-of-god-and-leviathal-chorus-heights.md`.
 - **APP-155** [CODE] [Sonnet]: extraction faults cut from the English item cards, their Spanish redone, a guard test. Plan: `docs/plans/2026-12-19-app-155-item-card-extraction-faults.md`.
