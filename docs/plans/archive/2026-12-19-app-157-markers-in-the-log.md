@@ -27,3 +27,20 @@ None (07's smoke check opens the log).
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T18:28:00-05:00 | 2026-12-19T18:40:00-05:00 | 12m | PR 103 | done |
+
+Started 2026-12-19T18:28:00-05:00 · Resolved 2026-12-19T18:40:00-05:00 · Elapsed 12m · Active 12m
+
+## Outcome (2026-12-19) APP-157
+**Intent.** The structured log said who did what to whom but not which markers an action placed or removed.
+
+**Applied solution** (PR 103). `LogEntry.kt`: `MarkerKind`, `MarkerDelta`, `LogMarker`; `HistoryEntry.markers`; `LogAction.markers` (text and kind per change) worded by `GameLog.marker` ("+2 Blood Markers on X", "-1 Blessing Marker on Y"; keys `log.marker.*`, English and Spanish). `InteractiveSession`: `historyMarkers()` compares each model's Blood, Infection, Sin and Blessing counts with the snapshot of the last entry, at the two `historyLog.add` sites; models off the table are skipped, an Altar's markers are not counted. `HudGameLog.kt`: coloured pills under the modifiers (`markerColor`). Tests: `LogEntryTest` (the wording, and in a played game every Minor Hit's Blood Marker), `GameLogFilterTest` (the pill colours), the engine quick suite (1,830) and the app tests.
+
+**Step 1 answer.** The Blood Marker of a Minor Hit is already placed when the Strike entry is recorded: in the played game all 4 Minor Hits carry it on their own entry.
+
+**Differs from the plan.** `LogAction.markers` holds `LogMarker(kind, text)` instead of plain strings, so the pill can be coloured by kind.
+
+**Left out.** Nothing.
+
+**Phone test.** none (07 smoke opens the log).
+
