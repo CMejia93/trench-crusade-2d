@@ -1,6 +1,6 @@
 # Spanish names for the item card rule headings (APP-154, N1)
 
-Status: **proposed**, waiting for Christian's approval (2026-12-19). Nothing is applied yet: N2 (the `card` names kind, `CardRuleNamesTest`) runs after he answers.
+Status: **approved by Christian 2026-12-19** ("Approved", no corrections). Applied in APP-154 N2: the `card` kind of `names.es.json`, `CardRuleNamesTest`.
 
 His corrections go here, at the top, as in `docs/i18n-names-es.md`.
 

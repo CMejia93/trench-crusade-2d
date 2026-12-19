@@ -142,7 +142,7 @@ From: APP-13 phases 4-5 (2026-12-13).
 ### APP-156: Spanish language (APP-64)
 From: APP-64 (PR 82). Text that does not fit is what only the phone shows.
 1. On a phone set to Spanish, a fresh install starts in Spanish. Otherwise: Menu > Options > Language > Español; the screen changes at once. Read Options to the end. Expect: no row is cut or overlaps.
-2. Read a page of the Guide. Builder: open a warband, break a rule on purpose (too many of one model) and read the error, then open the ⓘ of a weapon. Expect: names, rules and lore in Spanish, the English name in small type under the title. (Some rule headings are still English: APP-154, finding.)
+2. Read a page of the Guide. Builder: open a warband, break a rule on purpose (too many of one model) and read the error, then open the ⓘ of a weapon. Expect: names, rules and lore in Spanish, the English name in small type under the title.
 3. Library: search a book by its Spanish title, then by its English one. Expect: both find it.
 4. Quick match, landscape. Dash, shoot, charge and, with a Court warband, cast a spell. Expect: no label of the action bar is cut; the roll strip and the roll history say IMPACTO, HERIDA, FUERA DE COMBATE... and names and results can be told apart even when a long title is cut with "…".
 5. Open the target card, the calculations ("how") and a model's sheet. Expect: odds as "58 %", Spanish sentences, the English name under the Spanish one, and an ability opened shows its English name first.

@@ -32,3 +32,13 @@ None (APP-156 in 07 already checks the Spanish cards).
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-19T16:59:00-05:00 | 2026-12-19T17:12:00-05:00 | 13m | (N1 docs commit) | gate: Christian approves the card rule names |
+| 2 | 2026-12-19T17:26:00-05:00 | 2026-12-19T17:40:00-05:00 | 14m | c236d32 | done |
+
+Started 2026-12-19T16:59 · Resolved 2026-12-19T17:40 · Elapsed 41m · Active 27m
+
+## Outcome (2026-12-19)
+**Intent.** Item card rule headings and the English terms left in the Spanish card texts read in Spanish.
+
+**Applied solution.** Christian approved the N1 list as written (2026-12-19, "Approved"). `names.es.json` has a new kind `card` (168 names; Othismos, NEGATE GAS and Trench Companion (1.1) stay), `NameKind.CARD`, and `Names.heading` looks a heading up in `card`, then the data's own names, then a rule or weapon of the same id (needed for Infection Markers and Bombardment Horde, approved under other ids); "(not simulated)" reads "(no simulado)". 25 terms replaced in `item-info.es.json` by script (the English file is untouched, so every `enHash` still holds). New `CardRuleNamesTest`; it failed first on every heading. Quick suite 1,828 passed. Commit c236d32.
+
+**Left out.** Dread Harmony (in `rule-info.es.json`, a rule card, not an item card). **Phone test.** None (APP-156 in 07 covers the Spanish cards).

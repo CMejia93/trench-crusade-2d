@@ -16,6 +16,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Terrain pieces | 87 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19) not yet reviewed by Christian |
 | Weapons | 135 | approved |
 | Rules, abilities, spells, equipment | 414 | approved |
+| Item card rules (kind `card`, `docs/i18n-card-rules-es.md`) | 168 | approved 2026-12-19 |
 
 ## Models
 
