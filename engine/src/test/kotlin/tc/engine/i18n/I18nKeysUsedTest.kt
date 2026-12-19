@@ -21,6 +21,13 @@ class I18nKeysUsedTest {
         assertEquals(emptyList(), missing.take(10), "keys not in en.json")
     }
 
+    /** `tools/quicktest.py` and CI run only the text tests when a "ui." text is reworded; an engine use of one would make that miss tests. */
+    @Test fun `only the app asks for ui texts`() {
+        val engine = File("src/main/kotlin").takeIf { it.isDirectory } ?: File("engine/src/main/kotlin")
+        val used = engine.walkTopDown().filter { it.isFile && it.extension == "kt" && "\"ui." in it.readText() }.map { it.name }.toList()
+        assertEquals(emptyList(), used)
+    }
+
     @Test fun `keys held as plain strings exist too`() {
         val missing = keysOf(Regex("\"((?:map|effect)\\.[a-z0-9_]+)\"")).filter { it.second !in en }
         assertEquals(emptyList(), missing.take(10))

@@ -25,6 +25,11 @@ class TextRule(unittest.TestCase):
         self.assertEqual("full", mode)
         self.assertTrue(any("reworded" in n for n in notes))
 
+    def test_a_reworded_screen_text_runs_the_text_tests(self):
+        self.with_catalogs('{"ui.a": "A", "b": "B"}', '{"ui.a": "Another A", "b": "B"}')
+        mode, picked, _ = q.pick(["engine/src/main/resources/i18n/en.json"], "NEW", "OLD")
+        self.assertEqual(("some", set(q.I18N_TESTS)), (mode, set(picked)))
+
     def test_spanish_only_runs_the_text_tests(self):
         self.with_catalogs('{"a": "A"}', '{"a": "A"}')
         mode, picked, _ = q.pick(["engine/src/main/resources/i18n/es.json"], "NEW", "OLD")
