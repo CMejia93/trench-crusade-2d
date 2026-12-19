@@ -15,7 +15,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-36** [THREAD] [Sonnet] (🔒 S5 waits for phone check APP-38; ⛓ waits for APP-146: APP-38 is re-run on its 128 px figures and the tuning starts from them; done S0-S4, S6; left: S5 phone check and tuning, 07 "APP-38"): unit sprites. Plan: `docs/plans/2026-12-13-app-36-unit-sprites.md`.
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
-- **APP-154** [CODE] [Sonnet] (gate: N1 is done, `docs/i18n-card-rules-es.md` is proposed; Christian approves or corrects the names list, then N2 runs): Spanish names for the item card rule headings and terms. Plan: `docs/plans/2026-12-19-app-154-card-rule-names-es.md`.
 - **APP-114** [CODE] [Sonnet]: Quick match opens rolled, lineups behind a tap, Keep my warband, Customise. Plan: `docs/plans/2026-12-18-app-110-menus-and-lobby.md`, APP-114 and its amendments.
 - **APP-132** [CODE] [Sonnet] (⛓ waits for APP-127: it recolours the filled bases APP-127 adds): side colours from one place, the player's own picked in Options. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-132.
 - **APP-134** [CODE] [Sonnet] (⛓ waits for APP-128: same counter placement and `barLayout`): a scoreboard, one row per side, and "Turn 2 / 5". Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-134.
