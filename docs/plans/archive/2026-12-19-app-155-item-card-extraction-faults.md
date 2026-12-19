@@ -36,3 +36,13 @@ None.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T16:51:00-05:00 | 2026-12-19T16:59:00-05:00 | 8m | fac14a8 | done; stale check: no drift |
+
+Started 2026-12-19T16:51 · Resolved 2026-12-19T16:59 · Elapsed 8m · Active 8m
+
+## Outcome (2026-12-19)
+**Intent.** Cut the PDF-extraction faults out of the English item cards, redo their Spanish, and guard against them.
+
+**Applied solution.** `item-info.json`: spilled Goetic Powers List text cut from the Torture Instrument; the three Hunter spells cut from both Bows of Lethe; the Marid Shovel's last sentence restored from the book ("can use it as if it were a Trench Club", Sultanate p.9); the "Assassins only, Limit: 2" and "Sappers only, Limit: 1" header tails cut from the Golden Khanjar and Explosive Charges lore (the Khanjar's page has no rules, only its keywords); the Hyssop Weave's price note cut (the card's Limit and Cost rows already carry it); "that has a" restored on the Bestial Skin Cloak; every U+0002 turned into the hyphen the book prints (Rocket-Propelled Grenade, Standard Armour, Elixir of Al-Khidr, Sniper Scope). The Iron Wall Kalkan's "Digital Rulebook" is a true reference, so the guard allows "Trench Crusade Digital Rulebook)". `item-info.es.json`: Spanish cut and redone the same way, and `enHash` set on all 12 changed texts. New `ItemInfoTextTest` (control characters, `| Spell (Cost`, `only, Limit`, `Goetic Powers List`, a cut "Digital Rulebook)", `VM ª`, lore starting in lower case or "only,"); fails on the old file, passes on the new. "Costs lacking their symbol": no card text drops a Glory symbol (the only costs written in a card are in words), so the Cost row now writes a ducat price as "N ducats" (Spanish "N ducados") through the new `info.ducats` key, in `ItemInfo.rows` for the price and the per-faction prices. The calculator pages do not read `item-info.json`: not regenerated. Quick suite 1,827 passed. Commit fac14a8.
+
+**Left out.** See finding APP-158 (the Torture Instrument card lacks its Torture ACTION; other card text gaps). **Phone test.** None.

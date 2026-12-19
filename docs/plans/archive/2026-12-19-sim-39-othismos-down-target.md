@@ -42,3 +42,13 @@ Model tag [Opus] to [Sonnet] before the first session (Christian, 2026-12-19: a 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T16:34:00-05:00 | 2026-12-19T16:46:00-05:00 | 12m | 55824a5 | done; stale check: no drift |
+
+Started 2026-12-19T16:34 · Resolved 2026-12-19T16:46 · Elapsed 12m · Active 12m
+
+## Outcome (2026-12-19)
+**Intent.** A Down model cannot be moved unless it falls (Rulebook p.11); Othismos pushed a Down enemy the whole way along the ground.
+
+**Applied solution.** `GameSultanate.kt`: the push is now one step function (`othismosStep`, no side effects) shared by `othismos` (which applies the effects), the new `othismosEnd(m, t): OthismosEnd` (`FALL`, `CRUSHED`, `BLOCKED`, `SPENT`) and the AI's Othismos worth in `Ai.kt` (it no longer keeps its own copy of the walk, and it now asks for FALL or CRUSHED only). `othismosTarget` offers a Down enemy only when `othismosEnd == FALL`; a Standing enemy is offered as before. Tests in `Sim12Test`: Down on flat ground not offered (and a Standing one is), Down ahead of a 4" drop pushed over it and Falls, Down with a wall behind not offered (a Standing one still is). Quick suite 385/385 (37 classes), `SimTest` (slow) 18/18. Commit 55824a5. No difference from the plan, except that the AI treats FALL and CRUSHED as worth (the old walk also counted a raised cell).
+
+**Left out.** Nothing. **Phone test.** None.
