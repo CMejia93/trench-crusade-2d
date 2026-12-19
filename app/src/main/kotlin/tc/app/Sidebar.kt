@@ -378,7 +378,7 @@ internal fun Sidebar(
         // ---- scrollable body
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
-                1 -> LogBody(view)
+                1 -> StructuredLog(s, view, Modifier.fillMaxSize())   // APP-92
                 2 -> UnitsBody(view, unitsSel, setUnitsSel)
                 else -> ActionBody(s, prompt, view, selected, select, dashOn, setDash, armed, setArmed, castSpell, setCastSpell, ::stale, previewId, setPreview, preview, sinPick, setSinPick, endText = endText, onBlackHeart = onBlackHeart)
             }
