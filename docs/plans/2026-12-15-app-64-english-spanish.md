@@ -83,6 +83,9 @@ Written against commit 75253f3 (2026-12-15) by the Team account.
 | 5 | 2026-12-16T06:20:00-05:00 | 2026-12-16T06:25:00-05:00 | 5m | e1d4d2a | gate: model names drafted, three corrections applied; the whole names table still waits for Christian's approval |
 | 6 | 2026-12-16T06:39:00-05:00 | 2026-12-16T07:40:00-05:00 | about 1h | 8d865fe, 077811d | Christian approved the names; LN done; stopped before L3 |
 | 7 | 2026-12-16T07:42:00-05:00 | 2026-12-16T08:01:00-05:00 | 19m | c67c17f | L3 file 1 of 3 done (`model-info.es.json`, 117 texts); `rule-info` and `item-info` left |
+| 8 | 2026-12-19T09:06:30-05:00 | 2026-12-19T09:44:21-05:00 | 37m | c8f353b (PR 82) | L3 files 2 and 3, L2b and L4 done; stale check: small drift |
+
+Resolved: 2026-12-19T09:44:21-05:00
 
 L0 notes: the root provides `LocalLang` (a static composition local) instead of a `key`, so a language change keeps each screen's state; a text kept in `remember` must take the language as a key. Options opens only from the menu, so "change the language mid-match" (Design, L4 step 3) has no way in yet.
 
@@ -152,3 +155,18 @@ Written against commit 3de5fee by the Team account, clearing three `Affects: APP
 5. **Tests.** Extend `EngineEsSmokeTest`: no English verdict, outcome or step label in a Spanish `🎲` log line, and every Spanish `RollEvent` has shown texts with no `{placeholder}`; a `whenText` and an area-preview case in Spanish. `I18nCatalogTest` and `I18nKeysUsedTest` cover the new keys. The English game (texts and seeded outcomes) does not change except the APP-69 log line.
 
 **Size:** the item grows by about 1.5 to 2 h. Model stays `[Opus]`.
+
+## Outcome (2026-12-19)
+**Intent.** Let the player use the whole app in English or in Spanish, with the books' Keywords in English and every name still findable in the English books.
+
+**Applied solution.** Phases L0 to L3 file 1 are in the Execution log. The last session (c8f353b, PR 82):
+- L3: `rule-info.es.json` (260 texts) and `item-info.es.json` (242 items, rules and lore), read by `RuleInfo` and `ItemInfo` under Spanish; `RuleInfo.bookText` always reads the English. `CardTextEsTest` covers all three files; nothing is pending.
+- L2b (APP-68, APP-69, APP-71): `sim/RollText.kt` gives a roll's words and names in the player's language; the ids in `RollEvent` and `DiceStep` stay English, with `titleText`, `outcomeText`, `labelText` and `verdictText` read beside them. The spell log line and the Sin Marker payment name the spell; conditions (`resolver.cond.*`), area roles (`area.role.*`) and the English name on the model sheet are done.
+- L4: `Tr.pct` / `Tr.num` in the last places that lacked them, the Simulate report included; `HudLayoutTest` has Spanish action bar cases.
+- Fixed on the way: under Spanish `notSimulatedRolls` searched the English text for translated words and found nothing; the app recognised marker-only area rows by an English sentence.
+
+**Differs from the plan.** The roll keys are one flat list, `roll.<id>`, not four groups: the same word serves as a step, a verdict and an outcome. The English name of a rule shows when it is opened on the model sheet (the cards in `InfoUi.kt` are the item card, done in LN). Of the narrow places, only the action bar has a Spanish test; the others are for the phone test.
+
+**Left out.** Names of 179 item-card rules (APP-154, finding) and faults in the English item texts (APP-155, finding).
+
+**Phone test:** APP-156.
