@@ -1,6 +1,6 @@
 # BUILD-8, BUILD-14: on every push to main (and on pull requests), three jobs; the first two run side by side:
 #   tests  - a check that the generated calculator pages match the data (BUILD-11), the JS engine check (TEST-3: web/engine.js against the shared Kotlin fixtures), then the quick engine suite (`:engine:test`, everything not tagged slow). A failing test turns the run red.
-#            On a UI-only pull request (app code, app tests, app res, texts with no English text reworded, docs) only the engine's text tests run instead of the suite; every push to main runs it whole.
+#            On a UI-only pull request (app code, app tests, app res, texts with no English text reworded outside the app's ui. keys, docs) only the engine's text tests run instead of the suite; every push to main runs it whole.
 #   app    - the app's Robolectric smoke tests (BUILD-7), then a debug APK, uploaded as the INTERNAL artifact "apk-build-<commit>" (1 day; not for the phone, the engine tests have not checked it).
 #   apk    - only when both tests and app pass: republishes that APK as "trench-crusade-sim-debug-<commit>" (download it from the run's page). A failing test means no APK for that commit.
 # Pushes that change only docs skip the run. The slow tests run in slow-tests.yml ("Slow tests", nightly and by hand, in 4 shards, BUILD-15, BUILD-16).
@@ -44,7 +44,7 @@ jobs:
             || { echo "::error::run tools/build_calculator.py and commit web/calculator.html and app/src/main/assets/calculator.html"; exit 1; }
       - name: JS engine check
         run: node tools/test_engine_js.cjs
-      # UI-only: every changed file is in the list below and no English text was reworded (an engine test can read it).
+      # UI-only: every changed file is in the list below and no English text but the app's own ui. ones was reworded (an engine test can read it).
       # The sprite sheets are not in the list: SpriteAtlasTest and SpriteRowsTest read them. The text tests always run: I18nKeysUsedTest reads the app's sources.
       - name: Pick the engine tests
         id: pick

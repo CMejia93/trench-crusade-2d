@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The engine tests for what changed (BUILD-12): use it while working; the full quick suite and
-the slow classes stay the check before delivering (05-code-conventions.md, Essentials).
+"""The engine tests for what changed (BUILD-12): use it while working and before delivering
+(05-code-conventions.md, Essentials, Tests); CI runs the full quick suite for engine changes and the nightly run the slow classes.
 
   python tools/quicktest.py                 # changes against HEAD (working tree + untracked): print the Gradle command
   python tools/quicktest.py --run           # ... and run it (output in engine/build/quicktest.log, then testsum.py)
@@ -13,7 +13,8 @@ Rules, first match wins:
   1. nothing under engine/, app/ or the build files changed: no engine tests needed.
   1b. the text catalogs (engine/src/main/resources/i18n/) changed and no English text was reworded (keys added or
      removed, Spanish changed): they add the text tests (BUILD-18 C1; I18N_TESTS), alone or to what the other files pick.
-     A reworded English value can break any test that reads the English text, so that is rule 2.
+     A reworded English value can break any test that reads the English text, so that is rule 2, except a "ui." text:
+     only the app asks for those (I18nKeysUsedTest fails if engine code does), so it stays here.
   2. a core or data file changed (the build files, gradle/, engine resources, data/GameData.kt, data/Defs.kt,
      sim/GameState.kt, dice/, rules/Resolver.kt): the full quick suite. With the coverage map, only the build files,
      gradle/ and the resources (no line coverage for them): the Kotlin core files go through the map (rule 3).
@@ -132,12 +133,12 @@ def slow_kind(path, rev):
 
 
 def english_reworded(base, rev):
-    """Whether en.json changed the value of a key it had at `base` (rev: the new side; None = the working tree)."""
+    """Whether en.json changed the value of a key it had at `base`, the app's own "ui." texts aside (rev: the new side; None = the working tree)."""
     import json
     old, new = read(I18N + "en.json", base), read(I18N + "en.json", rev)
     if old is None or new is None: return old != new
     o, n = json.loads(old), json.loads(new)
-    return any(k in n and n[k] != v for k, v in o.items())
+    return any(k in n and n[k] != v for k, v in o.items() if not k.startswith("ui."))
 
 
 def load_map():

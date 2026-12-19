@@ -60,7 +60,7 @@ Rules live in JSON, not code, where possible: `engine/src/main/resources/data/v1
 ## Tests and builds (Gradle, 2 cores)
 - Quick suite: `./gradlew --offline :engine:test` (test counts and times: the table in `docs/testing.md`). In a fresh workspace with no Gradle cache, use the installed `gradle` without `--offline` (a first run took 6 minutes on 2026-12-10). Use the `ANDROID_HOME=/opt/android-sdk` prefix only if an SDK happens to be present.
 - One class while working: `--tests '*PrussiaV11Test'` (seconds).
-- Slow classes before a commit: `:engine:testAll --tests '*CourtSinTest' --tests '*.SimTest' --tests '*CourtTest' --tests '*AntiochTest' --tests '*FullGameStressTest' --tests '*ScenarioTest' --tests '*HumanMoveStressTest' --tests '*BareTest' --tests '*SkirmisherTest' --tests '*MapPickerTest' --tests '*BloodTest' --tests '*SkirmisherPromptTest' --tests '*QuickMatchTest' --tests '*EngineEsSmokeTest'` (the list in `CLAUDE.md` is the one to follow; time and how to run it: 05, "Essentials").
+- Slow classes before a commit, only those that test the changed feature (05, Tests): `:engine:testAll --tests '*CourtSinTest' --tests '*.SimTest' --tests '*CourtTest' --tests '*AntiochTest' --tests '*FullGameStressTest' --tests '*ScenarioTest' --tests '*HumanMoveStressTest' --tests '*BareTest' --tests '*SkirmisherTest' --tests '*MapPickerTest' --tests '*BloodTest' --tests '*SkirmisherPromptTest' --tests '*QuickMatchTest' --tests '*EngineEsSmokeTest'` (the list in `CLAUDE.md` is the one to follow; time and how to run it: 05, "Essentials").
 - App compile: on the user's PC through `check-request.txt` (see above), only when the rule in "Android SDK" says it is needed.
 - How to run Gradle and read the results (no new windows, `build\test-run.log`, `testsum.py`, one build at a time): 05, "Essentials".
 - Test names must not contain '.'; tag a test `slow` if it plays more than a handful of whole games. `docs/testing.md` has the details.
@@ -74,7 +74,7 @@ Rules live in JSON, not code, where possible: `engine/src/main/resources/data/v1
 3. Discrepancy list against data, `Variants.kt`, validation and simulator. A probe over every faction, variant and model is cheap (seconds): compare what `Rosters.options` offers with the book, and when a probe checks pairs of items, pair only items the model could take in its warband (a hands probe that paired every weapon with every other once reported 790 rows, 185 of them real).
 4. Write the tests first (sample lists entered model by model with their printed prices are the best check), then fix.
 5. `docs/<faction>-audit-v1.1.md`: what matched, table of fixes (rule, was, now), book inconsistencies, still not simulated.
-6. Quick suite, slow classes, commit and deliver, then the PC app compile if needed.
+6. `quicktest.py --run`, the slow classes of the changed feature, commit and deliver, then the PC app compile if needed.
 
 ## The PC watcher and delivering from the cloud (both accounts; moved here from 01 on 2026-12-18 to cut the start-up reading)
 A thread without a shell on the PC (every conversation in the Team account's projects; a cloud-only Claude Code thread, planning or code) reaches the repo through the watcher `check-watch.bat`, which the user leaves open on the PC.
