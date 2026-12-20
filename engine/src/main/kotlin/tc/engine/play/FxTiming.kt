@@ -1,5 +1,7 @@
 package tc.engine.play
 
+import kotlinx.serialization.Serializable
+
 /**
  * Timing of an action's animation as the app shows it (APP-18). An [Fx] has a start time in the app and lasts [Fx.ms]; a board that
  * appears while it plays (the 2D/3D switch, any recomposition that recreates the pane) resumes it where it is instead of replaying it,
@@ -64,6 +66,6 @@ object FxTiming {
 /** APP-93, APP-130: one roll of a sequence before it is timed: its id ([tc.engine.sim.RollEvent.id]) and the number of dice of each of its steps. */
 data class RollSpan(val rollId: Int, val dice: List<Int>)
 /** When one dice step starts rolling and when it lands (ms from the start of the sequence). */
-data class StepBeat(val start: Int, val land: Int)
+@Serializable data class StepBeat(val start: Int, val land: Int)
 /** APP-93: when each step of one roll rolls, and [end], when what follows it (the next roll or the action) starts ([FxTiming.sequence]). */
-data class RollBeat(val rollId: Int, val steps: List<StepBeat>, val end: Int)
+@Serializable data class RollBeat(val rollId: Int, val steps: List<StepBeat>, val end: Int)

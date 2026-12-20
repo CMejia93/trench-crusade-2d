@@ -1,5 +1,6 @@
 package tc.engine.play
 
+import kotlinx.serialization.Serializable
 import tc.engine.i18n.Names
 import tc.engine.i18n.Tr
 import tc.engine.rules.ExplainLine
@@ -16,7 +17,7 @@ enum class LogKind { OTHER, TRAVEL, SHOOT, FIGHT, SPECIAL, END }
 enum class MarkerKind { BLOOD, INFECTION, SIN, BLESSING }
 
 /** APP-157: [model] gained ([change] > 0) or lost ([change] < 0) markers of [kind] between one history entry and the one before it. */
-data class MarkerDelta(val model: Int, val kind: MarkerKind, val change: Int)
+@Serializable data class MarkerDelta(val model: Int, val kind: MarkerKind, val change: Int)
 
 /** APP-157: a [MarkerDelta] as the log words it, e.g. "+2 Blood Markers on Grail Thrall"; [kind] colours its pill. */
 data class LogMarker(val kind: MarkerKind, val text: String)

@@ -13,6 +13,7 @@ import kotlin.math.sqrt
  * A point on the table in hundredths of an inch (fixed point, so positions compare and hash exactly; docs/tabletop-movement-v1.1.md, decision 1).
  * `x` runs along the columns and `y` along the rows, like [Pos]; the cell `Pos(x, y)` spans x..x+1 inches, so its centre is `Pt(100x + 50, 100y + 50)`.
  */
+@kotlinx.serialization.Serializable(with = PtText::class)
 data class Pt(val x: Int, val y: Int) {
     /** The terrain cell under this point. */
     val cell: Pos get() = Pos(Math.floorDiv(x, Geometry.UNIT), Math.floorDiv(y, Geometry.UNIT))

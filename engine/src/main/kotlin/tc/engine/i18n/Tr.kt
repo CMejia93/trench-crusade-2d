@@ -16,7 +16,22 @@ enum class Lang { EN, ES }
  */
 object Tr {
     /** The language in use. The app sets it from its options; tests use [with] and never assign it. Read from the UI and the game thread. */
-    @Volatile var lang: Lang = Lang.EN
+    var lang: Lang
+        get() = if (reading) reader.get() ?: own else own
+        set(l) { own = l }
+    @Volatile private var own = Lang.EN
+    /** APP-106: the language of this thread only, inside [readAs]. [reading]: [readAs] has been used, so the usual game never looks it up. */
+    @PublishedApi internal val reader = ThreadLocal<Lang?>()
+    @PublishedApi @Volatile internal var reading = false
+
+    /** APP-106: runs [block] with the texts this thread makes in [l] (the language of a player on another device); null: in [lang] as it is. */
+    inline fun <T> readAs(l: Lang?, block: () -> T): T {
+        if (l == null) return block()
+        reading = true
+        val before = reader.get()
+        reader.set(l)
+        try { return block() } finally { reader.set(before) }
+    }
 
     private val catalogs: Map<Lang, Map<String, String>> by lazy { Lang.entries.associateWith(::load) }
     private fun load(l: Lang): Map<String, String> {

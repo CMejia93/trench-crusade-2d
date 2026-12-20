@@ -1,5 +1,7 @@
 package tc.engine.sim
 
+import kotlinx.serialization.Serializable
+
 /**
  * What a terrain feature is, for gameplay (v1.1 terrain families). The kind says nothing about how it is drawn: colours, textures and props
  * belong to the app, and never change movement, cover or Line of Sight.
@@ -67,7 +69,7 @@ enum class FeatureKind {
  * One terrain feature of a table, with a stable id and an explicit boundary (the cells it occupies, in table coordinates). The cell grid is what
  * movement and Line of Sight read; the feature layer says which cells belong together, what the piece is, which are objectives and who placed it.
  */
-data class TerrainFeature(
+@Serializable data class TerrainFeature(
     val id: String,
     val kind: FeatureKind,
     val name: String,

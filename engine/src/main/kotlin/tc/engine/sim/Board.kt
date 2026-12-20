@@ -2,6 +2,7 @@ package tc.engine.sim
 
 import kotlin.math.abs
 
+@kotlinx.serialization.Serializable(with = PosText::class)
 data class Pos(val x: Int, val y: Int)
 
 /**

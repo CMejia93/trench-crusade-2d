@@ -1,5 +1,6 @@
 package tc.engine.sim
 
+import kotlinx.serialization.Serializable
 import tc.engine.i18n.Tr
 import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
@@ -191,10 +192,10 @@ class ActivationFlags {
  * with it) with the movement it has left, to end within 1" of other enemies as well. `path` are the cells after the
  * contact cell, `cost` the movement they use, `touching` the other enemies in reach from there.
  */
-class WrapOption(val to: Pos, val path: List<Pos>, val cost: Int, val touching: List<Int>)
+@Serializable class WrapOption(val to: Pos, val path: List<Pos>, val cost: Int, val touching: List<Int>)
 
 /** How an attacker spends the target's Blood Markers on an Injury Roll. */
-data class InjurySpend(val extraDice: Int = 0, val bloodbath: Boolean = false) {
+@Serializable data class InjurySpend(val extraDice: Int = 0, val bloodbath: Boolean = false) {
     companion object { val NONE = InjurySpend() }
 }
 
@@ -331,12 +332,12 @@ interface BloodChooser {
 }
 
 /** SIM-12: a question a rule asks a player, with a few answers to pick from; [suggested] is what the AI does. */
-data class ChoiceCard(val title: String, val text: String, val options: List<String>, val suggested: Int)
+@Serializable data class ChoiceCard(val title: String, val text: String, val options: List<String>, val suggested: Int)
 /**
  * SIM-12: a rule asks where something goes: one of [options], or [stay] (null: there is no declining). [m] is the model it is about. [spellMove] (MOVE-12): the
  * destination of a spell move the player cast without one; always asked, and drawn in grape rather than as a Move.
  */
-data class CellCard(val m: ModelState, val title: String, val text: String, val options: List<Pos>, val suggested: Pos, val stay: Pos? = null, val stayText: String = Tr.t("game.leave_it"), val spellMove: Boolean = false)
+@Serializable data class CellCard(@kotlinx.serialization.Contextual val m: ModelState, val title: String, val text: String, val options: List<Pos>, val suggested: Pos, val stay: Pos? = null, val stayText: String = Tr.t("game.leave_it"), val spellMove: Boolean = false)
 
 /** Caches resolved dice for each attack situation; shared across games (thread-safe). */
 class OddsCache(val data: GameData) {

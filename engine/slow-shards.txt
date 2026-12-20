@@ -29,3 +29,4 @@ TemplateSynergyDTest 3
 CourtTest 3
 AntiochTest 3
 SkirmisherTest 3
+LoopbackMatchTest 0

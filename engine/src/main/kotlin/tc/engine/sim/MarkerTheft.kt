@@ -1,5 +1,6 @@
 package tc.engine.sim
 
+import kotlinx.serialization.Serializable
 import tc.engine.i18n.Names
 import tc.engine.i18n.Tr
 
@@ -10,7 +11,7 @@ import tc.engine.i18n.Tr
 enum class MarkerKind { BLOOD, BLESSING, INFECTION, SIN }
 
 /** [n] markers of [kind] taken off the model [modelId]. */
-data class MarkerTake(val modelId: Int, val kind: MarkerKind, val n: Int)
+@Serializable data class MarkerTake(val modelId: Int, val kind: MarkerKind, val n: Int)
 
 /** Markers of [kind] next to the model. */
 fun ModelState.markers(kind: MarkerKind): Int = when (kind) {

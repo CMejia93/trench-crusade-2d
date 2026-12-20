@@ -1,5 +1,6 @@
 package tc.engine.sim
 
+import kotlinx.serialization.Serializable
 import tc.engine.i18n.Tr
 import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
@@ -34,7 +35,7 @@ enum class EndReason {
 }
 
 /** The end of one Activation: whose, why, and a short detail (the roll, weapon or rule) when the reason has one. */
-data class ActivationEnd(val modelId: Int, val side: Int, val turn: Int, val reason: EndReason, val detail: String? = null) {
+@Serializable data class ActivationEnd(val modelId: Int, val side: Int, val turn: Int, val reason: EndReason, val detail: String? = null) {
     /** The sentence to show, from the side of `mine` (the human player's side) for [EndReason.CHOSEN]; null: for both players of a match of two people (APP-105). */
     fun message(name: String, byHuman: Boolean?): String = when (reason) {
         EndReason.NO_ACTIONS_LEFT -> if (detail != null) Tr.t("end.is", "name" to name, "detail" to (if (detail == SLOTHFUL) Tr.t("end.slothful", "rule" to Names.rule("Slothful")) else detail)) else Tr.t("end.has_taken_all_its_actions", "name" to name)

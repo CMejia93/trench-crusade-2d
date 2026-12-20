@@ -1,5 +1,6 @@
 package tc.engine.sim
 
+import kotlinx.serialization.Serializable
 import tc.engine.i18n.Tr
 import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
@@ -432,7 +433,7 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
 
 // ---------- Blood Markers on an incoming attack: what the defending side sees before it spends the attacker's markers ----------
 /** The attacker's to-hit roll after [spent] of its Blood Markers are spent (-1 DICE each): [hitNet] net dice and the chances of the whole attack. */
-data class BloodSpendRow(
+@Serializable data class BloodSpendRow(
     val spent: Int, val hitNet: Int,
     val pHit: Double, val pCrit: Double, val pWound: Double, val pDown: Double, val pOut: Double,
 )
@@ -443,7 +444,7 @@ data class BloodSpendRow(
  * the chances with 0, 1, 2... markers spent, from the same dice and resolver as the attacker's preview. [notes] lists what the attacker can still add
  * after the markers are spent (not counted in the chances). [explain] is the full "How is this calculated?" view.
  */
-data class IncomingAttack(
+@Serializable data class IncomingAttack(
     val attack: String, val weapon: String, val keywords: List<String>,
     val hitNet: Int, val critAt: Int, val autoHit: Boolean,
     val rows: List<BloodSpendRow>, val notes: List<String>, val targetTough: Boolean,
