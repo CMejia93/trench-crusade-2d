@@ -61,14 +61,14 @@ abstract class NetMatches {
     protected fun papers(seed: Long) = MatchPapers("match", "secret $seed", mapOf(0 to "a", 1 to "b"), mapOf(0 to "key 0", 1 to "key 1"), listOf("Player 0", "Player 1"))
     protected var clock: () -> Long = { System.nanoTime() / 1_000_000 }
 
-    /** Both players join; [set] gets each client before the match starts. [real]: the seed comes from what the two clients sent, as in a real match. */
+    /** Both players join; [set] gets each client before the match starts. [real]: the seed comes from what the two clients sent, as in a real match; the host's secret and both halves come from [seed], so it is the same match each time. */
     protected fun match(seed: Long, rosters: List<Roster>, langs: List<Lang> = listOf(Lang.EN, Lang.EN), host: (InteractiveSession) -> Unit = {}, real: Boolean = false, set: (RemoteSession) -> Unit): Match {
-        val lines = (0..1).map { LoopbackTransport.pair() }; val secret = FairDice.secret()
+        val lines = (0..1).map { LoopbackTransport.pair() }; val secret = if (real) "secret $seed" else FairDice.secret()
         val joins = arrayOfNulls<Pair<ClientFrame.Join, tc.engine.sim.Warband>>(2); val joined = CountDownLatch(2); val started = CountDownLatch(2)
         val clients = arrayOfNulls<RemoteSession>(2)
         lines.forEachIndexed { i, (h, c) ->
             JoinDesk(data, h, FairDice.commitment(secret)) { j, w -> joins[i] = j.copy(lang = langs[i]) to w; joined.countDown() }
-            RemoteSession.join(data, c, "Player $i", rosters[i], onError = { throw AssertionError(it) }, clock = { clock() }) { s -> clients[i] = s; set(s); started.countDown() }
+            RemoteSession.join(data, c, "Player $i", rosters[i], onError = { throw AssertionError(it) }, clock = { clock() }, half = { if (real) "half $i of $seed" else FairDice.secret() }) { s -> clients[i] = s; set(s); started.countDown() }
         }
         assertTrue(joined.await(20, TimeUnit.SECONDS), "both join")
         val papers = if (real) MatchPapers.of("match", secret, joins.withIndex().associate { it.index to it.value!!.first }) else papers(seed)

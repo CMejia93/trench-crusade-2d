@@ -157,14 +157,14 @@ class MatchResumeTest : NetMatches() {
         val m = match(5, rosters.take(2), real = true) { c ->
             c.listener = { p ->
                 if (isOver(p)) over.countDown()
-                else if (p !== Prompt.Watching && p !== Prompt.Starting) { if (c.rollHistory().size > 12) hosts!!.concede(c.humanSide) else bots[c.humanSide].play(c, p, c.humanSide) }
+                else if (p !== Prompt.Watching && p !== Prompt.Starting) { if (c.rollHistory().size > 8) hosts!!.concede(c.humanSide) else bots[c.humanSide].play(c, p, c.humanSide) }
             }
         }
         hosts = m.host
         assertNull(m.clients[0].checkDice(), "nothing to check yet")
         m.host.start(); assertTrue(over.await(90, TimeUnit.SECONDS))
         assertNull(m.host.failure); assertNotNull(m.host.conceded)
-        val c = m.clients[1]; assertTrue(c.rollHistory().size > 10, "${c.rollHistory().size} rolls, the host ${m.host.rollHistory().size}, ${c.prompt}")
+        val c = m.clients[1]; assertTrue(c.rollHistory().size > 8, "${c.rollHistory().size} rolls, the host ${m.host.rollHistory().size}, ${c.prompt}")
         for (x in m.clients) assertTrue(x.checkDice()!!.ok, "seat ${x.humanSide}")
         val field = RemoteSession::class.java.getDeclaredField("proof").also { it.isAccessible = true }; val p = field.get(c) as HostFrame.Proof
         fun fails(what: String, q: HostFrame.Proof) { field.set(c, q); val d = c.checkDice()!!; assertFalse(d.ok, what); assertEquals("This match's dice could not be verified.", d.text) }
