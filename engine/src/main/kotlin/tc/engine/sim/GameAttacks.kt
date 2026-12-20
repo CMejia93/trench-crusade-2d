@@ -448,10 +448,11 @@ internal fun GameState.blastAtPoint(m: ModelState, at: Pos, w: WeaponDef, radius
         else { victims = blastVictims(best, radius, m); direct = best }
     }
     val landing = if (ok) at else direct
-    if (landing != null && leftAsMine(m, w, landing, victims)) victims = emptyList()
+    val mine = landing != null && leftAsMine(m, w, landing, victims)
+    if (mine) victims = emptyList()
     flight(m, at, landing, !ok && direct != null, victims, radius > 0)
     // APP-62: the shot is drawn once, here; the models it catches only react
-    emitMotion(Motion.Strike(m.id, Motion.Strike.POINT, w.name, true, if (ok) "HIT" else if (landing != null) "SCATTER" else "MISS", Status.ACTIVE, FxStyle.of(w), w.id, landedAt = landing ?: at))
+    emitMotion(Motion.Strike(m.id, Motion.Strike.POINT, w.name, true, if (mine) "MINE" else if (ok) "HIT" else if (landing != null) "SCATTER" else "MISS", Status.ACTIVE, FxStyle.of(w), w.id, landedAt = landing ?: at))
     blastLanding = landing
     blastPoint = landing?.let { Pt.centreOf(it) }
     val directHit = direct?.let { d -> baseAt(Pt.centreOf(d)) { it in victims } }
@@ -476,7 +477,7 @@ internal fun GameState.blast(a: ModelState, w: WeaponDef, t: ModelState, radius:
 private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
     if ("SCATTER" in w.tags) scatterRadius = radius
     val aimed = t.pos   // the scatter is measured from here, also when the target then slips away
-    pendingSlip = -1
+    pendingSlip = -1; mineAnswer = null
     // who else a hit catches, worked out before the target's own roll: the hit may blow the target away (Mighty Explosion) or take it off the table
     val caught = blastHits(aimed, radius, a, target = t).map { it.first }.filter { it.id != t.id }
     val hit = try { resolveAttack(a, w, t, rng) } finally { scatterRadius = 0 }
@@ -493,7 +494,8 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
         victims = blastVictims(best, radius, a)
         direct = best
         blastPoint = Pt.centreOf(best)
-        if (leftAsMine(a, w, best, victims)) { flight(a, aimed, best, true, emptyList(), true); return }
+        if (leftAsMine(a, w, best, victims)) { mineAnswer = null; flight(a, aimed, best, true, emptyList(), true); return }
+        mineAnswer = null
         flight(a, aimed, best, true, victims, true)
         // Court p.11: a scattered Burning Inferno counts as a direct hit on the model whose base the point lands on
         infernoDirect = baseAt(Pt.centreOf(best)) { it in victims }?.id ?: -1
@@ -695,9 +697,11 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         emit(title, a, t, listOfNotNull(hitStep), "MISS", Tone.BAD, attackBase)
         val slips = "time-slip" in t.def.abilities && !friendly
         val scatters = scatterRadius > 0 && "SCATTER" in w.tags
-        // APP-42: the picture plays before [blastResolve] scatters the shot, so it asks for the same point here
-        emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, "MISS", before, FxStyle.of(w), w.id,
-            landedAt = if (scatters) scatterLanding(a, t.pos, scatterRadius, scatterInches()) else null, origin = batteryOf(w)?.centre))
+        // APP-42: the picture plays before [blastResolve] scatters the shot, so it asks for the same point here; APP-70: and whether the bomb stays there as a mine
+        val landing = if (scatters) scatterLanding(a, t.pos, scatterRadius, scatterInches()) else null
+        if (landing != null && w.id == INFERNAL_BOMB) mineAnswer = wouldLeaveMine(a, w, landing, blastVictims(landing, scatterRadius, a).filter { !slips || it !== t })
+        emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, if (landing != null && mineAnswer == true) "MINE" else "MISS", before, FxStyle.of(w), w.id,
+            landedAt = landing, origin = batteryOf(w)?.centre))
         // Sultanate p.13: against SCATTER the Assassin slips after the attack scatters and before who is hit is worked out ([blastResolve])
         if (slips) { if (scatters) pendingSlip = t.id else timeSlip(t) }
         return false

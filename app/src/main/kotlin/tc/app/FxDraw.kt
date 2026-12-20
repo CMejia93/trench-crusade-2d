@@ -321,7 +321,7 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
             val shell = fx.kind == AttackFx.SHELL
             val kk = seg(t, if (shell) 0.08f else 0.05f, ti)
             val spot = if (miss) (if (end != null) land else land.plus2(u, -c * 0.8f)) else b0
-            if (kk in 0.001f..0.999f) {
+            if (kk in 0.001f..0.999f && !fx.burstOnly) {   // APP-70: a mine is already there
                 val d = dist(muzzle, spot)
                 val h = (if (shell) 0.9f else 0.55f) * c + d * (if (shell) 0.18f else 0.1f)
                 val ground = lerpO(muzzle, spot, kk)
@@ -336,10 +336,12 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
                     drawLine(Color(0xFFCCCCCC), air, Offset(air.x + cos(ang) * c * 0.12f, air.y + sin(ang) * c * 0.12f), 2.dp.toPx())
                 }
             }
-            if (t < 0.2f) flash(muzzle, ra * (if (shell) 2.2f else 0.8f), seg(t, 0.08f, 0.2f))
+            if (t < 0.2f && !fx.burstOnly) flash(muzzle, ra * (if (shell) 2.2f else 0.8f), seg(t, 0.08f, 0.2f))
+            if (anim.result != "MINE") {   // a bomb left as a mine lies where it came down
             val rad = c * max(fx.blast, if (shell) 2 else 1).toFloat() * (if (miss) 0.55f else 1f)
             explosion(spot, rad, if (hit > 0f) seg(t, ti, 1f) else 0f, fx.fire, fx.gas, seed)
             if (shell && hit > 0f && hit < 0.25f) drawCircle(Color(0xFFFFFFFF).copy(alpha = 0.1f * (1f - hit / 0.25f)), c * 40f, spot)   // the flash lights up the whole table for a moment
+            }
         }
         AttackFx.ARROW -> {
             val kk = seg(t, 0.05f, ti)
@@ -468,15 +470,15 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
     }
 
     // the result: a ring where the blow landed, then its name rising from the target (APP-51: a hit's result shows when the injury dice land)
-    val missed = anim.result == "MISS"
-    if (anim.atPoint && !missed) return
+    val missed = anim.missed
+    if (anim.atPoint && anim.result != "MISS") return
     val shownAt = if (missed) impactAt(fx) else FxPose.resultAt(fx).let { if (fx.fallAt != null) it else impactAt(fx) }
     if (t0 > shownAt) {
         val e = seg(t0, shownAt, 1f)
-        val ring = when (anim.result) { "MISS" -> P.ash; "NO EFFECT", "MINOR HIT" -> P.amber; else -> Color(0xFFFF4B3E) }
+        val ring = when (anim.result) { "MISS", "MINE" -> P.ash; "NO EFFECT", "MINOR HIT" -> P.amber; else -> Color(0xFFFF4B3E) }
         if (!missed) drawCircle(ring.copy(alpha = (1f - e) * 0.5f), rb * (0.5f + e * 1.1f * (if (fx.heavy) 1.4f else 1f)), b)
         if (anim.result == "DOWN" || anim.result == "OUT OF ACTION") drawCircle(ring.copy(alpha = (1f - e) * 0.8f), rb * (0.9f + e * 1.8f), b, style = Stroke(3.dp.toPx()))
-        text(paint, resultText(anim.result), b.x, b.y - c * (0.7f + e * 0.7f), c * 0.42f, ring.copy(alpha = 1f - e * 0.7f))
+        text(paint, resultText(if (missed) "MISS" else anim.result), b.x, b.y - c * (0.7f + e * 0.7f), c * 0.42f, ring.copy(alpha = 1f - e * 0.7f))
     }
 }
 

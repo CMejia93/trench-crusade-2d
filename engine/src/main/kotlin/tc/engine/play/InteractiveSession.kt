@@ -1213,10 +1213,11 @@ class InteractiveSession(
         val reaction = byAi && g.active?.side == humanSide && m !is tc.engine.sim.Motion.Activate
         fun nm(id: Int) = Names.model(g.model(id).def)
         // what it did, without its name: the unit's own history shows only this
+        fun strikeResult(s: tc.engine.sim.Motion.Strike) = if (s.result == "MINE") Tr.t("prompt.left_as_a_mine") else s.result   // APP-70
         val deed = when (m) {
             is tc.engine.sim.Motion.Activate -> "activates"
             is tc.engine.sim.Motion.Travel -> "${when (m.kind) { "charge" -> "charges"; "dash" -> "dashes"; "retreat" -> "retreats"; "evade" -> "evades"; else -> "moves" }} ${if (m.pts.size > 1) Math.round(FxPose.travelInches(m)) else m.path.size - 1}\""
-            is tc.engine.sim.Motion.Strike -> if (m.atPoint) Tr.t("prompt.shoots_at_a_point", "weapon" to m.weapon, "result" to m.result) else Tr.t("prompt.with", "v" to (if (m.ranged) "shoots" else "strikes"), "v2" to nm(m.target), "weapon" to m.weapon, "result" to m.result)
+            is tc.engine.sim.Motion.Strike -> if (m.fx.burstOnly) Tr.t("prompt.mine_goes_off", "weapon" to m.weapon) else if (m.atPoint) Tr.t("prompt.shoots_at_a_point", "weapon" to m.weapon, "result" to strikeResult(m)) else Tr.t("prompt.with", "v" to (if (m.ranged) "shoots" else "strikes"), "v2" to nm(m.target), "weapon" to m.weapon, "result" to strikeResult(m))
             is tc.engine.sim.Motion.Special -> m.label
         }
         val plain = nm(m.actor) + (if (m is tc.engine.sim.Motion.Special) ": " else " ") + deed

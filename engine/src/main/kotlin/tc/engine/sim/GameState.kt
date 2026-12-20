@@ -851,6 +851,8 @@ class GameState(
     internal var scatterRadius = 0
     /** SIM-23: the model whose Time Slip waits until the failed SCATTER attack on it has scattered (Sultanate p.13; -1: none). */
     internal var pendingSlip = -1
+    /** APP-70: the answer to "leave it as a mine?" ([leftAsMine]) given while the miss was drawn; null: not asked yet. */
+    internal var mineAnswer: Boolean? = null
     /** APP-42, for the pictures only: where the BLAST whose victims are being resolved came down, when that is not its target. */
     internal var blastLanding: Pos? = null
     internal fun flight(shooter: ModelState, aimed: Pos, landing: Pos?, scattered: Boolean, caught: List<ModelState>, arcing: Boolean) {

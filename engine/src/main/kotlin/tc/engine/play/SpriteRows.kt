@@ -111,7 +111,7 @@ object SpriteRows {
                 // APP-51: a Down or Out of Action plays when the injury dice settle, not with the blow
                 val fall = FxPose.resultAt(motion.fx).let { if (motion.fx.fallAt != null) it * fxMs else impact }
                 when (id) {
-                    motion.actor -> if (motion.fx.reactOnly || motion.origin != null) null else {
+                    motion.actor -> if (motion.fx.stillShooter || motion.origin != null) null else {
                         val n = attackRow(atlas, motion.weaponId.ifEmpty { weaponId }, motion.ranged) ?: return play("idle")
                         val anim = a.getValue(n)
                         val ev = anim.events["hit"] ?: anim.events["fire"] ?: anim.events["throw"]
@@ -119,7 +119,7 @@ object SpriteRows {
                         SpritePlay(n, anim, if (ev == null) 0f else impact - ev * 1000f / anim.fps)
                     }
                     motion.target -> when (motion.result) {
-                        "MISS" -> null
+                        "MISS", "MINE" -> null
                         "NO EFFECT", "MINOR HIT" -> play("hit", impact)
                         "DOWN" -> play("hit", fall) ?: play("idle", fall, 0f)   // APP-144: recoil, then atRest stands the figure still
                         else -> play("death", fall) ?: play("hit", fall)
@@ -185,8 +185,8 @@ object SpriteRows {
             else { val a = motion.path.first(); val b = motion.path.last(); (b.x - a.x).toFloat() to (b.y - a.y).toFloat() }
         }
         is Motion.Strike -> {
-            val other = when (id) { motion.actor -> motion.target.takeIf { !motion.fx.reactOnly }; motion.target -> motion.actor; else -> null }
-            val me = at(id); val them = if (id == motion.actor && motion.atPoint) motion.landedAt?.let { (it.x + 0.5f) to (it.y + 0.5f) } else other?.let(at)
+            val other = when (id) { motion.actor -> motion.target.takeIf { !motion.fx.stillShooter }; motion.target -> motion.actor; else -> null }
+            val me = at(id); val them = if (id == motion.actor && motion.atPoint && !motion.fx.burstOnly) motion.landedAt?.let { (it.x + 0.5f) to (it.y + 0.5f) } else other?.let(at)
             if (me == null || them == null) null else (them.first - me.first) to (them.second - me.second)
         }
         is Motion.Special -> if (motion.actor != id || motion.target < 0) null else {
