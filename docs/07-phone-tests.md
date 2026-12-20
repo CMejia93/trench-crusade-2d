@@ -153,6 +153,9 @@ Note any Spanish word that reads wrong: the translation is a draft for you to co
 ### APP-136: the roll history handle
 1. Drag the 🎲 handle at the top centre down slowly and let go halfway, then flick it up. Expect: the panel follows the finger, settles open or closed, never sticks halfway, and the map does not pan while you drag. Also drag the roll strip down while it shows. Expect: the same panel opens.
 
+### APP-164: the roll strip in portrait
+1. Portrait, HUD on. Roll dice several times (a shot, a charge, a Dash, an Injury Roll) and rotate once mid-game. Expect: every roll strip appears under the ☰ row and the camera buttons, as wide as the screen, never at the bottom; tapping it opens the full card at the same place.
+
 ### Touch: moving models
 From: MOVE-14, MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
 1. Drag the active model slowly, also along a wall. Expect: a see-through copy follows in quarter-inch steps and stops flush; a plain gold circle shows what is left; when you lift, the circle turns into the true shape. **Note how long that takes** (at once, or a wait you can feel) on a full table with a fast model.
