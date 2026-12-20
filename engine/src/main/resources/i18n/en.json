@@ -2020,6 +2020,7 @@
  "ui.map.aim.at": "◎ {name} at a point",
  "ui.map.aim.caught.many": "{n} caught",
  "ui.map.aim.caught.one": "{n} caught",
+ "ui.map.aim.dist": "{gap}\" / {range}\"",
  "ui.map.aim.hit": "{chance} to hit",
  "ui.map.aim.line.many": "{n} touched by the line",
  "ui.map.aim.line.one": "{n} touched by the line",

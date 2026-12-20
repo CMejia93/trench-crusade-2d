@@ -32,7 +32,42 @@ internal data class RangeArea(val kind: Overlay, val loops: List<List<Pt>>) {
 }
 
 /** The ranges shown; [points]: the only points a bound Dash may end on; [climbs]: where a refused climb crosses the edge of the range (MOVE-13). */
-internal data class RangeDraw(val areas: List<RangeArea>, val points: List<Pt> = emptyList(), val climbs: List<Pt> = emptyList())
+internal data class RangeDraw(val areas: List<RangeArea>, val points: List<Pt> = emptyList(), val climbs: List<Pt> = emptyList(), val aim: AimLine? = null)
+
+/**
+ * APP-167: the line of a ranged attack from the active model to its target (or to the point aimed at), in inches on the table: [mark] is where Long Range
+ * begins on it (half the weapon's range from the base's edge; null when the line ends before), [label] reads "9.5" / 24"" (with "long range" after it
+ * at Long Range) and [halfRange] / [range] are the two rings the Eye view draws round the shooter.
+ */
+internal data class AimLine(val ax: Double, val ay: Double, val bx: Double, val by: Double, val mark: Pair<Double, Double>?, val label: String, val long: Boolean, val range: Int?) {
+    val halfRange: Double? get() = range?.let { it / 2.0 }
+}
+
+/** The aim line of [a] to ([bx], [by]); [gap] is the distance the attack is measured by (base to base, or to the point), [long] what the odds use. */
+internal fun aimLine(a: ModelView, bx: Double, by: Double, gap: Double, range: Int?, long: Boolean): AimLine {
+    val ax = a.atX.toDouble(); val ay = a.atY.toDouble()
+    val len = kotlin.math.hypot(bx - ax, by - ay)
+    val markAt = range?.let { it / 2.0 + a.baseMm / 50.8 }   // the half range is counted from the edge of the attacker's base (radius = baseMm / 2 mm, in inches)
+    val mark = if (markAt != null && len > markAt) Pair(ax + (bx - ax) * markAt / len, ay + (by - ay) * markAt / len) else null
+    val g = Tr.num(Math.round(gap * 10) / 10.0)
+    val dist = if (range != null) Tr.t("ui.map.aim.dist", "gap" to g, "range" to range) else "$g\""
+    return AimLine(ax, ay, bx, by, mark, if (long) dist + " · " + Tr.t("ui.map.aim.long") else dist, long, range)
+}
+
+/** The 2D line: gold up to the Long Range mark, amber beyond it, and a short tick across it at the mark. */
+internal fun DrawScope.drawAimLine(l: AimLine, c: Float) {
+    val a = Offset(l.ax.toFloat(), l.ay.toFloat()) * c; val b = Offset(l.bx.toFloat(), l.by.toFloat()) * c
+    val dash = PathEffect.dashPathEffect(floatArrayOf(c * 0.3f, c * 0.2f))
+    val w = maxOf(2f, c * 0.07f)
+    val m = l.mark?.let { Offset(it.first.toFloat(), it.second.toFloat()) * c }
+    drawLine((if (m == null && l.long) P.amber else P.gold).copy(alpha = 0.9f), a, m ?: b, w, pathEffect = dash)
+    if (m != null) {
+        drawLine(P.amber.copy(alpha = 0.9f), m, b, w, pathEffect = dash)
+        val d = b - a; val n = kotlin.math.hypot(d.x.toDouble(), d.y.toDouble()).toFloat().coerceAtLeast(1e-3f)
+        val k = Offset(-d.y / n, d.x / n) * (c * 0.25f)
+        drawLine(P.amber, m - k, m + k, w * 1.3f)
+    }
+}
 
 /** What the active model can reach now: its Move or (with the toggle on) its Dash, and a Retreat when one is open. */
 internal fun rangeOf(p: Prompt.PickAction, dashOn: Boolean): RangeDraw {

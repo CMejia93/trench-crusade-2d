@@ -409,7 +409,7 @@ internal actual fun HdBoardPane(
         if (eye != null) {
             // a friend in the way does not catch the tap: only enemies are targets
             val foes = eyeTargets?.let { val mine = view.models.filter { it.mine }.mapTo(HashSet()) { it.id }; standees.filter { it.id !in mine } }
-            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget)
+            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim)
             EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR + 30.dp))
         }
         // a tap skips the followed shot at once
@@ -516,7 +516,26 @@ private fun DrawScope.drawHdOverlay(
     if (a != null && t != null && t.pos.x >= 0) {
         val p0 = pt(a.atX.toDouble(), stand(a) + Geometry.eyeHeight(a.baseMm, a.heightMm), a.atY.toDouble())
         val p1 = pt(t.atX.toDouble(), stand(t) + Geometry.eyeHeight(t.baseMm, t.heightMm) * 0.6, t.atY.toDouble())   // to the middle of the body
-        if (p0 != null && p1 != null) drawLine(P.gold.copy(alpha = 0.85f), p0, p1, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+        if (p0 != null && p1 != null && range?.aim == null) drawLine(P.gold.copy(alpha = 0.85f), p0, p1, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+    }
+    // APP-167: the aim line of a ranged attack, gold up to the Long Range mark and amber beyond it, a tick at the mark and the distance on a tag in the middle
+    range?.aim?.let { l ->
+        if (a == null) return@let
+        val eyeY = stand(a) + Geometry.eyeHeight(a.baseMm, a.heightMm)
+        val endY = if (t != null && t.pos.x >= 0) stand(t) + Geometry.eyeHeight(t.baseMm, t.heightMm) * 0.6 else stand(Pos(l.bx.toInt(), l.by.toInt())) + 0.05
+        fun at(k: Double): Offset? = pt(l.ax + (l.bx - l.ax) * k, eyeY + (endY - eyeY) * k, l.ay + (l.by - l.ay) * k)
+        val len = kotlin.math.hypot(l.bx - l.ax, l.by - l.ay).coerceAtLeast(1e-6)
+        val km = l.mark?.let { kotlin.math.hypot(it.first - l.ax, it.second - l.ay) / len }
+        val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
+        val p0 = at(0.0); val pm = km?.let { at(it) }; val p1 = at(1.0)
+        if (p0 != null && p1 != null) {
+            drawLine((if (pm == null && l.long) P.amber else P.gold).copy(alpha = 0.9f), p0, pm ?: p1, 2.dp.toPx(), pathEffect = dash)
+            if (pm != null) {
+                drawLine(P.amber.copy(alpha = 0.9f), pm, p1, 2.dp.toPx(), pathEffect = dash)
+                drawLine(P.amber, pm + Offset(0f, -7.dp.toPx()), pm + Offset(0f, 7.dp.toPx()), 3.dp.toPx())
+            }
+            at(0.5)?.let { rulerLabel(l.label, it, TextPen(bold = false, centred = false), if (l.long) P.amber else Color(0xE8, 0xDF, 0xC8)) }
+        }
     }
 
     // MOVE-5: a ladder on the route, half way up the face
@@ -660,7 +679,7 @@ private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<Ta
  */
 @Composable
 private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?, range: Int?, onTurn: (tc.engine.play.EyeCamera) -> Unit, onAim: (Pos) -> Unit,
-    foes: List<tc.engine.play.Standee>? = null, targets: Set<Int> = emptySet(), armed: Int? = null, onTarget: (Int) -> Unit = {}) {
+    foes: List<tc.engine.play.Standee>? = null, targets: Set<Int> = emptySet(), armed: Int? = null, onTarget: (Int) -> Unit = {}, aim: AimLine? = null) {
     val latest by androidx.compose.runtime.rememberUpdatedState(eye)
     val latestFoes by androidx.compose.runtime.rememberUpdatedState(foes)
     val latestTarget by androidx.compose.runtime.rememberUpdatedState(onTarget)
@@ -694,18 +713,21 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
         drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x + r / 2, c.y), Offset(c.x + 2 * r, c.y), 1.5.dp.toPx())
         drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x, c.y - 2 * r), Offset(c.x, c.y - r / 2), 1.5.dp.toPx())
         drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x, c.y + r / 2), Offset(c.x, c.y + 2 * r), 1.5.dp.toPx())
-        // the weapon's range as a ring on the ground round the model (dashed; the parts behind the eye are skipped)
+        // the weapon's range as a ring on the ground round the model (dashed; the parts behind the eye are skipped); APP-167: and the half of it, where Long Range begins
         if (range != null) {
             val ex = eye.eye.x; val ez = eye.eye.z
+            for (ringR in listOf(range / 2.0, range.toDouble())) {
+            val inner = ringR < range
             var prev: Offset? = null
             for (i in 0..96) {
                 val a = 2 * PI * i / 96
-                val x = ex + range * cos(a); val z = ez + range * kotlin.math.sin(a)
+                val x = ex + ringR * cos(a); val z = ez + ringR * kotlin.math.sin(a)
                 val c = Pos(kotlin.math.floor(x).toInt(), kotlin.math.floor(z).toInt())
                 val gy = if (board.inBounds(c)) board.heightAt(c).toDouble() + 0.05 else 0.05
                 val q = eye.project(V3(x, gy, z), w.toDouble(), h.toDouble())?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
-                if (q != null && prev != null && i % 2 == 0) drawLine(P.amber.copy(alpha = 0.8f), prev, q, 2.dp.toPx())
+                if (q != null && prev != null && i % 2 == 0) drawLine((if (inner) P.gold else P.amber).copy(alpha = 0.8f), prev, q, 2.dp.toPx())
                 prev = q
+            }
             }
         }
         fun ring(x: Double, y: Double, z: Double, r: Double, c: Color) {
@@ -716,6 +738,11 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
                 if (i == 0) path.moveTo(q.x.toFloat(), q.y.toFloat()) else path.lineTo(q.x.toFloat(), q.y.toFloat())
             }
             drawPath(path, c, style = Stroke(2.5.dp.toPx()))
+        }
+        // APP-167: the distance to the armed target or the aimed point under the crosshair
+        if (aim != null) {
+            val tag = TextPen(bold = false, centred = false)
+            rulerLabel(aim.label, Offset(c.x, c.y + 2 * r + 28.dp.toPx()), tag, if (aim.long) P.amber else Color(0xE8, 0xDF, 0xC8))
         }
         if (aimed != null) ring(aimed.x + 0.5, tc.engine.sim.Sight.top(board, aimed).toDouble() + 0.03, aimed.y + 0.5, 0.45, P.gold)
         for (f in foes.orEmpty()) if (f.id in targets) ring(f.foot.x, f.foot.y + 0.03, f.foot.z, f.width / 2 + 0.1, if (f.id == armed) P.gold else P.crimson)
