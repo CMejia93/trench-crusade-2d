@@ -8,8 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * APP-45 and APP-46 (docs/plans/2026-12-13-movement-and-screen-fixes.md): a move plays at one pace along its path, its length sets its time,
- * and a two-finger twist settles on the 45° steps.
+ * APP-45 and APP-46 (docs/plans/2026-12-13-movement-and-screen-fixes.md): a move plays at one pace along its path, and its length sets its time.
  */
 class MovePaceTest {
     private fun near(a: Float, b: Float, msg: String) = assertTrue(abs(a - b) < 1e-4f, "$msg: $a vs $b")
@@ -35,23 +34,5 @@ class MovePaceTest {
         assertEquals(760, travelBase(straight, false))          // x 1.375 at normal pace: about 1.05 s for 6"
         assertTrue(travelBase(straight, true) > travelBase(straight, false), "the AI's moves stay slower so they can be followed")
         assertEquals(travelBase(Motion.Travel(1, listOf(Pos(0, 0), Pos(10, 0)), "move"), false), travelBase(Motion.Travel(1, listOf(Pos(0, 0), Pos(20, 0)), "move"), false))
-    }
-
-    @Test fun `a twist settles on the nearest 45 degree step`() {
-        val cam = TableCamera(24, 24)
-        val yaw0 = cam.yaw
-        fun deg(c: TableCamera) = Math.toDegrees(c.yaw - yaw0)
-        // APP-46 step 2: two thumbs at the lower corners, dragged sideways together
-        assertTrue(TableCamera.thumbGrip(100.0, 600.0, 1400.0, 650.0, 1600.0, 800.0) && TableCamera.thumbGrip(1400.0, 650.0, 100.0, 600.0, 1600.0, 800.0))
-        assertTrue(!TableCamera.thumbGrip(100.0, 300.0, 1400.0, 650.0, 1600.0, 800.0) && !TableCamera.thumbGrip(700.0, 600.0, 900.0, 650.0, 1600.0, 800.0), "a pinch in the middle is not a grip")
-        assertEquals(-45.0, cam.thumbed(400.0, 1600.0).spinDeg, 1e-9); assertEquals(Math.floorMod(cam.turn - 1, TableCamera.STEPS), cam.thumbed(400.0, 1600.0).settled().turn)
-        val small = cam.twisted(10.0).settled()
-        assertEquals(cam.turn, small.turn, "a 10 degree twist goes back")
-        assertEquals(10.0, deg(small), 1e-6, "and starts from where the fingers left it")
-        val one = cam.twisted(30.0).settled()
-        assertEquals(Math.floorMod(cam.turn + 1, TableCamera.STEPS), one.turn, "30 degrees is one step")
-        assertEquals(30.0, deg(one), 1e-6, "the view does not jump when the fingers lift")
-        assertEquals(Math.floorMod(cam.turn + 2, TableCamera.STEPS), cam.twisted(100.0).settled().turn, "100 degrees is two steps")
-        assertEquals(Math.floorMod(cam.turn - 1, TableCamera.STEPS), cam.twisted(-20.0).settled().turn, "the other way")
     }
 }

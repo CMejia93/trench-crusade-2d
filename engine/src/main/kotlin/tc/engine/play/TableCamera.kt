@@ -24,8 +24,8 @@ data class V3(val x: Double, val y: Double, val z: Double) {
 data class ScreenPoint(val x: Double, val y: Double, val depth: Double)
 
 /**
- * The camera of the HD-2D table view: a fixed pitch looking down at the table from one of eight directions (eighth `turn`s 0..7, APP-20: even turns
- * look from a diagonal corner, odd turns straight along a table axis from an edge), a zoom and
+ * The camera of the HD-2D table view: a fixed pitch looking down at the table from one of sixteen directions (`turn`s 0..15 of 22.5°, APP-97: turns 0, 4,
+ * 8 and 12 look from a diagonal corner, 2, 6, 10 and 14 straight along a table axis from an edge), a zoom and
  * the point of the table it centres on. Everything here is plain math in table inches, shared by the renderer (which hands the same eye, target and
  * field of view to Filament) and by the touches (a tap is turned into a ray and walked over the height grid), so what is drawn and what is tapped
  * always agree.
@@ -144,21 +144,8 @@ data class TableCamera(
     }
 
     fun zoomedBy(k: Double): TableCamera = copy(zoom = (zoom * k).coerceIn(MIN_ZOOM, MAX_ZOOM))
-    /** Turns [by] steps of 45°; the view starts where it was (the spin makes up the difference) and swings round as the spin goes back to 0. */
+    /** Turns [by] steps of 22.5°; the view starts where it was (the spin makes up the difference) and swings round as the spin goes back to 0. */
     fun turned(by: Int): TableCamera = copy(turn = Math.floorMod(turn + by, STEPS), spinDeg = spinDeg - STEP_DEG * by)
-    /** APP-46: a two-finger twist turns the view freely by [deg] while the fingers are down (the spin carries it). */
-    fun twisted(deg: Double): TableCamera = copy(spinDeg = spinDeg + deg)
-    /** APP-46 step 2: both thumbs dragged sideways by [dx] pixels on a screen [w] pixels wide turn the view, half a turn for the whole width. */
-    fun thumbed(dx: Double, w: Double): TableCamera = if (w <= 0) this else twisted(-dx / w * THUMB_TURN_DEG)
-    /**
-     * APP-46: when the fingers lift, the nearest 45° step: a twist under 12° goes back, anything more turns at least one step. The view stays where
-     * it is (the spin makes up the difference) and swings to the step as the spin goes back to 0.
-     */
-    fun settled(): TableCamera {
-        val s = spinDeg
-        val k = if (Math.abs(s) < TWIST_MIN_DEG) 0 else Math.signum(s).toInt() * maxOf(1, Math.round(Math.abs(s) / STEP_DEG).toInt())
-        return turned(k)
-    }
     /** Back to the first view (turn 0) the shorter way round. */
     fun home(): TableCamera = turned(Math.floorMod(-turn + STEPS / 2, STEPS) - STEPS / 2)
     /**
@@ -224,18 +211,20 @@ data class TableCamera(
         const val FRAME_HEIGHT = 2.0
         /** APP-141: the part of the free screen kept clear on each side of the models a shot's points frame. */
         const val POINT_MARGIN = 0.04
-        /** The view turns in eighths (APP-20). */
-        const val STEPS = 8
+        /** The view turns in sixteenths (APP-97; eighths before, APP-20). */
+        const val STEPS = 16
         const val STEP_DEG = 360.0 / STEPS
-        /** The smallest twist that turns the view (APP-46): less goes back, so a pinch to zoom does not turn it by accident. */
-        const val TWIST_MIN_DEG = 12.0
-        /** Degrees the table turns for a two-thumb drag across the whole screen. */
-        const val THUMB_TURN_DEG = 180.0
+        /** APP-97: a tap turns the view in a strip this part of the screen's width along each side, over the middle third of its height. */
+        const val EDGE = 0.12
         /**
-         * APP-46 step 2: two touches at ([ax], [ay]) and ([bx], [by]) are two thumbs holding the phone: one in the left third and one in the right third of the
-         * [w] x [h] screen, both in its lower half. Their sideways drag turns the table; two fingers anywhere else pan it.
+         * APP-97: the steps a tap at ([x], [y]) on a [w] x [h] screen turns the view: 1 (as ⟳) on the middle of the right edge, -1 (as ⟲) on the
+         * middle of the left one, 0 anywhere else, the corners included.
          */
-        fun thumbGrip(ax: Double, ay: Double, bx: Double, by: Double, w: Double, h: Double): Boolean =
-            minOf(ax, bx) < w / 3 && maxOf(ax, bx) > w * 2 / 3 && ay > h / 2 && by > h / 2
+        fun edgeTurn(x: Double, y: Double, w: Double, h: Double): Int = when {
+            w <= 0 || h <= 0 || y < h / 3 || y > h * 2 / 3 -> 0
+            x < w * EDGE -> -1
+            x > w * (1 - EDGE) -> 1
+            else -> 0
+        }
     }
 }

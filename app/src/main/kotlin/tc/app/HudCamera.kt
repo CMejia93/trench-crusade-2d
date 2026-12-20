@@ -249,7 +249,7 @@ internal class FocusCtl {
 /**
  * APP-87: the tactical HUD's camera controls, one row in the top right corner, [HudLayout.CAMERA_SCALE] larger than the map buttons: ⟲ back
  * to the match's starting angle and framing, ⤢ the whole field, and the 2D/3D switch. Turning, zoom and the ground legend went (pinch,
- * twist and the map itself do them). In the Eye view (APP-13) only ⤢ shows, which goes back to the table camera.
+ * a tap on a side edge (APP-97) and the map itself do them). In the Eye view (APP-13) only ⤢ shows, which goes back to the table camera.
  * [switch] is the button `GameScreen` already draws (lock ring).
  */
 @Composable
