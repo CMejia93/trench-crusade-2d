@@ -780,6 +780,9 @@ class CameraCtl {
     /** For "centre" (APP-101): the table point to put in the middle of the view, in inches. */
     var at = Offset.Zero
     fun send(c: String, radius: Float = 0f) { cmd = c; this.radius = radius; n++ }
+    /** For "show" (APP-98): what to frame, in what the HUD leaves free at that moment. */
+    var shot: tc.engine.play.Shot? = null
+    fun show(s: tc.engine.play.Shot) { shot = s; send("show") }
     fun centre(x: Float, y: Float) { at = Offset(x, y); send("centre") }
 }
 
@@ -896,6 +899,7 @@ internal fun BoardPane(
         }
         // APP-49: model positions on screen where the camera is heading (read by the HUD once per roll)
         SideEffect {
+            focus?.centre = { center.targetValue }
             focus?.project = { ids ->
                 val c = center.targetValue; val z = zoom.targetValue
                 ids.mapNotNull { id -> latestView.models.firstOrNull { it.id == id && it.pos.x >= 0 }?.let { m -> ((m.atX - c.x) * base * z + vw / 2) to ((m.atY - c.y) * base * z + vh / 2) } }
@@ -915,6 +919,7 @@ internal fun BoardPane(
                 "in" -> moveCam(center.value, zoom.value * 1.35f, 200)
                 "out" -> moveCam(center.value, zoom.value / 1.35f, 200)
                 "fit", "reset" -> moveCam(Offset(board.width / 2f, board.height / 2f), 1f, 300)   // APP-87: the 2D map starts on the whole field
+                "show" -> cam.shot?.let { moveTo(it, bands = latestInsets()) }
                 "centre" -> {   // APP-101: the zoom stays
                     val free = insets.free(vw.toDouble(), vh.toDouble()); val k = base * zoom.value
                     moveCam(Offset(cam.at.x - ((free.left + free.right) / 2 - vw / 2).toFloat() / k, cam.at.y - ((free.top + free.bottom) / 2 - vh / 2).toFloat() / k), zoom.value, 300)

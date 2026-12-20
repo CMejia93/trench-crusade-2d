@@ -60,6 +60,8 @@ object CameraDirector {
 
     /** APP-141: the view turns for an aim only when that shows the two models at least this much larger. */
     const val TURN_GAIN = 1.15
+    /** APP-98: the inches round a model that a question is about. */
+    const val AROUND = 5.0
     /** APP-141: a landing point is framed as a spot this many inches round. */
     private const val SPOT = 0.5
 
@@ -113,6 +115,9 @@ object CameraDirector {
         val minY = points.minOf { it.y } + 0.5; val maxY = points.maxOf { it.y } + 0.5
         return Shot((minX + maxX) / 2, (minY + maxY) / 2, (maxX - minX) / 2 + MARGIN, (maxY - minY) / 2 + MARGIN, 400)
     }
+
+    /** APP-98: a question about one model ([CameraFocus]): it and the ground round it, a medium zoom. */
+    fun forPrompt(m: ModelView): Shot = Shot(m.atX.toDouble(), m.atY.toDouble(), AROUND, AROUND, 400)
 
     /** Move or Dash pressed: the active model with its reach of [radius] inches. */
     fun forFocus(active: ModelView, radius: Float): Shot {
