@@ -684,11 +684,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         hudRects.layoutTick   // read: the ☰ row, the camera bar and the counter move these pieces when they change size
         val counterShown = wide || (!menuOpen && !historyOpen)
         val counterAt = hudRects.rects.let { r ->
-            val c = r["hud-count"]
+            val c = r["hud-score"]
             HudLayout.counterTop(screenW, wide, r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp, c?.let { (it.right - it.left).dp }, c?.let { (it.bottom - it.top).dp })
         }
         // the bottom edge of a counter under the top row, which the bars and the roll strip clear
-        val counterUnder = counterAt?.takeIf { counterShown && !it.inRow }?.let { at -> at.top + (hudRects.rects["hud-count"]?.let { (it.bottom - it.top).dp } ?: HudLayout.COUNTER_HEIGHT) }
+        val counterUnder = counterAt?.takeIf { counterShown && !it.inRow }?.let { at -> at.top + (hudRects.rects["hud-score"]?.let { (it.bottom - it.top).dp } ?: HudLayout.COUNTER_HEIGHT) }
         val mapWithOverlays: @Composable (Modifier) -> Unit = { mod ->
             Box(mod) {
                 board(Modifier.fillMaxSize())
@@ -754,7 +754,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 // Aim at a point (APP-6): the point ACTIONs the active model can take now, then the aimed cell with its odds or the reason it is refused
                 if (pendingMove == null && !acting && prompt is Prompt.PickAction && pointActs.isNotEmpty() && !(hudLayout && spellsOpen)) {
                     val aim = pointAim
-                    if (aim == null) Column(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (hudLayout) barRoom.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (aim == null) Column(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (hudLayout) (if (wide) maxOf(barRoom.dp, HudLayout.TURN_ROOM) else barRoom.dp) else 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         pointActs.forEach { pa ->
                             Text(Tr.t("ui.map.aim.at", "name" to pa.name), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.panel(false).clickable { armed = null; castSpell = null; targetMode = null; lifted = false; pointAim = pa; pointAt = null; pointPv = null; pointSin = 1; tapNote = Tr.t("ui.map.aim.tap") }
@@ -845,7 +845,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val canUndo = s.canUndo
                 MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) }
                 // APP-52: the 🎲 turn chip opens the roll history (a second tap closes it)
-                Text(if (compactRow) "\uD83C\uDFB2" else "\uD83C\uDFB2 T${view.turn}/${view.maxTurns}" + "  ·  ${Tr.t("ui.map.vp")} ${view.vpMine}–${view.vpTheirs}", color = if (historyOpen) P.brass else P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                Text(if (compactRow || wide) "\uD83C\uDFB2" else "\uD83C\uDFB2 T${view.turn}/${view.maxTurns}" + "  ·  ${Tr.t("ui.map.vp")} ${view.vpMine}–${view.vpTheirs}", color = if (historyOpen) P.brass else P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f))
                         .clickable { historyModel = null; historyOpen = !historyOpen }.padding(horizontal = 8.dp, vertical = 5.dp))
                 if (!promptOpen && prompt.inSheet() && !acting) Text(if (compactRow) "!" else Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
@@ -899,8 +899,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             // APP-128: the counter above the bar (a wide bar in landscape): the roll strip's bottom spots go above the counter too
             val counterLifted = wide && !promptShown && !spellShown && !rowShown && counterLift > 6.dp
             if (counterShown) {
-                HudForceCounter(view, factions.first, factions.second, (counterAt?.let { Modifier.align(Alignment.TopCenter).padding(top = it.top) }
-                    ?: Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift)).hudRect("hud-count", hudRects, density), compact = HudLayout.counterCompact(screenW, wide))
+                // APP-134: landscape has the scoreboard (bottom right) and the Turn panel (bottom left); portrait keeps APP-150's one-line counter at the top
+                if (wide) {
+                    HudScoreboard(scoreRows(view, factions.first, factions.second), Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift).hudRect("hud-score", hudRects, density))
+                    HudTurnPanel(turnText(view), Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = counterLift).hudRect("hud-turn", hudRects, density))
+                } else HudForceCounter(view, factions.first, factions.second, (counterAt?.let { Modifier.align(Alignment.TopCenter).padding(top = it.top) }
+                    ?: Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift)).hudRect("hud-score", hudRects, density), compact = HudLayout.counterCompact(screenW, wide))
             }
             // APP-128: centred on the screen (APP-85 centred it in the room left of the force counter)
             HudSlide(barShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -976,7 +980,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 if (endNote != null) hudRects.rects["hud-note"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
                 add(screenH - HudLayout.COUNTER_BOTTOM_ROOM)
                 // APP-128: the counter may sit above a wide action bar in landscape
-                if (wide) hudRects.rects["hud-count"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
+                if (wide) hudRects.rects["hud-score"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
             }
             // APP-53: a model's sheet, at the right edge under the camera bar (left of the rail when it shows) in landscape, a bottom sheet in portrait
             val sheetShown = rememberLast(sheetId)
@@ -1005,12 +1009,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val pts = focusCtl.project?.invoke(listOfNotNull(e.actorId, e.targetId).distinct()).orEmpty()
                     .map { (x, y) -> with(density) { x.toDp().value.toDouble() to y.toDp().value.toDouble() } }
                 val r = hudRects.rects
-                val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-count"]?.takeIf { counterShown }, r["hud-card"]?.takeIf { cardShown }, r["hud-sheet"]?.takeIf { sheetId != null },
+                val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-score"]?.takeIf { counterShown }, r["hud-turn"]?.takeIf { counterShown && wide }, r["hud-card"]?.takeIf { cardShown }, r["hud-sheet"]?.takeIf { sheetId != null },
                     r["hud-caption"]?.takeIf { captionText != null }, r["hud-note"]?.takeIf { endNote != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-prompt"]?.takeIf { promptShown }, r["hud-deploy"]?.takeIf { rowShown }, r["hud-spells"]?.takeIf { spellShown })
                 val calcBottom = r["hud-calc"]?.takeIf { !it.isEmpty }?.bottom ?: 0.0
                 tc.engine.play.HudPlacement.rollAnchor(w, hh, HudLayout.STRIP_WIDTH.value.toDouble(), h, tc.engine.play.ScreenRect.around(pts, HudLayout.FOCUS_PAD), reserved,
                     topY = maxOf(HudLayout.TOP_CLEAR.value.toDouble(), calcBottom + 6, (counterUnder?.value ?: 0f) + 6.0), bottomY = (hh - (if (promptShown || spellShown) promptH.value + 12.0 else if (rowShown) HudLayout.deployRoom().value + 6.0 else if (barShown) barRoom else 6.0))
-                        .let { b -> r["hud-count"]?.takeIf { counterLifted && !it.isEmpty }?.let { minOf(b, it.top - 6) } ?: b })
+                        .let { b -> r["hud-score"]?.takeIf { counterLifted && !it.isEmpty }?.let { minOf(b, it.top - 6) } ?: b })
             })
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())
@@ -1121,7 +1125,7 @@ private fun Modifier.hudRect(tag: String, r: HudRects, density: androidx.compose
         val old = r.rects.put(tag, rect)
         // APP-88: the action bar and target card come back after the dice, where a strip may already be: they move it too
         if (old != rect && tag in MOVES_STRIP) r.messages++
-        if (old != rect && (tag == "hud-top" || tag == "hud-camera" || tag == "hud-count")) r.layoutTick++
+        if (old != rect && (tag == "hud-top" || tag == "hud-camera" || tag == "hud-score" || tag == "hud-turn")) r.layoutTick++
     }
 }
 

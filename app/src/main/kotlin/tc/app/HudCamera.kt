@@ -94,7 +94,9 @@ internal object HudLayout {
     /** APP-80: the force counter's widest size (two 26 dp badges, two counts and "vs"); the action bar ends left of it in landscape. */
     val COUNTER_WIDTH: Dp = 150.dp
     /** APP-83: the room the force counter takes at the bottom right in landscape (6 dp margin, its height, a little air). */
-    val COUNTER_BOTTOM_ROOM: Dp = 44.dp
+    val COUNTER_BOTTOM_ROOM: Dp = 76.dp
+    /** APP-134: the room the Turn panel takes at the bottom left in landscape (6 dp margin, its height, a little air); the point-ACTION aim buttons sit above it. */
+    val TURN_ROOM: Dp = 44.dp
     /** APP-53: the share of the screen height the model sheet's bottom sheet may take in portrait. */
     const val SHEET_PORTRAIT = 0.55f
     /** APP-83: the model sheet's share of the screen width in landscape, its narrowest size, and the gap it keeps from the edges and the HUD pieces. */

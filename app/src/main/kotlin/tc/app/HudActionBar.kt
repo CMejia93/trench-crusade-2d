@@ -7,6 +7,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -236,6 +238,58 @@ internal fun HudForceCounter(view: ViewState, mineFaction: String?, theirFaction
         Text("$theirs", color = P.bone, fontSize = count, fontWeight = FontWeight.Bold, maxLines = 1)
         FactionBadge(theirFaction, false, badge)
     }
+}
+
+/** APP-134: one side's line on the scoreboard. [vp] is null when the scenario shows none; [active] is the side whose model has the current Activation. */
+internal data class ScoreRow(val mine: Boolean, val faction: String?, val left: Int, val vp: Int?, val active: Boolean)
+
+/** APP-134: the two rows, yours first: models not Out of Action ([forceCounts]), VP, and the side acting (the active model's, none between Activations). */
+internal fun scoreRows(view: ViewState, mineFaction: String?, theirFaction: String?, showVp: Boolean = true): List<ScoreRow> {
+    val (mine, theirs) = forceCounts(view)
+    val actingMine = view.activeId?.let { id -> view.models.firstOrNull { it.id == id }?.mine }
+    return listOf(
+        ScoreRow(true, mineFaction, mine, view.vpMine.takeIf { showVp }, actingMine == true),
+        ScoreRow(false, theirFaction, theirs, view.vpTheirs.takeIf { showVp }, actingMine == false),
+    )
+}
+
+/** APP-134: "Turn 2 / 5", or the deployment before Turn 1. */
+internal fun turnText(view: ViewState): String =
+    if (view.turn == 0) Tr.t("ui.hud.turn.deploy") else Tr.t("ui.hud.turn", "turn" to view.turn, "max" to view.maxTurns)
+
+/**
+ * APP-134 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the scoreboard at the bottom right in landscape, one row per side:
+ * a stripe in the side's colour, its badge, You or AI, the models left and the VP, and a ▶ on the side that is acting. A tap on it is the
+ * entry to the Glorious Deeds table when APP-126 builds that ([onTap]). The avatar slot (APP-135) is not drawn until there is an avatar.
+ */
+@Composable
+internal fun HudScoreboard(rows: List<ScoreRow>, modifier: Modifier = Modifier, onTap: (() -> Unit)? = null) {
+    val shape = RoundedCornerShape(6.dp)
+    Column(
+        modifier.widthIn(max = HudLayout.COUNTER_WIDTH).clip(shape).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape)
+            .let { m -> if (onTap != null) m.clickable(onClick = onTap) else m }.padding(vertical = 3.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        for (r in rows) {
+            val side = SideColors.side(r.mine)
+            Row(Modifier.height(30.dp).testTag(if (r.mine) "score.mine" else "score.theirs"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(Modifier.width(4.dp).fillMaxHeight().background(side))
+                FactionBadge(r.faction, r.mine, 22.dp)
+                Text(Tr.t(if (r.mine) "ui.hud.side.you" else "ui.hud.side.ai"), color = P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("\u265F${r.left}", color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                r.vp?.let { Text("$it ${Tr.t("ui.map.vp")}", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                if (r.active) Text("\u25B6", color = side, fontSize = 11.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** APP-134: "Turn 2 / 5" at the bottom left in landscape, in the scoreboard's panel style. */
+@Composable
+internal fun HudTurnPanel(text: String, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(6.dp)
+    Text(text, color = P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+        modifier = modifier.clip(shape).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape).padding(horizontal = 8.dp, vertical = 5.dp))
 }
 
 /** APP-80: your models and the opponent's that are not Out of Action (undeployed ones count: they are still in the game). */

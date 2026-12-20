@@ -44,7 +44,7 @@ class HudLayoutTest {
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
-    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-count", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-spells", "hud-deploy")
+    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-spells", "hud-deploy")
 
     /** The HUD pieces on screen now, by tag, with their bounds in the root; empty boxes (a calculation column with no bars) are left out. */
     private fun boxes(): Map<String, Rect> = tags.mapNotNull { t ->
@@ -139,7 +139,7 @@ class HudLayoutTest {
         rule.waitUntil(30_000) { rule.onAllNodesWithTag("hud-actionbar", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
         val b = boxes()
-        val bar = b["hud-actionbar"]; val count = b["hud-count"]
+        val bar = b["hud-actionbar"]; val count = b["hud-score"]
         assertTrue("the bar and the counter show: $b", bar != null && count != null)
         val width = rule.onRoot().fetchSemanticsNode().boundsInRoot.width
         val dp = rule.density.density
@@ -240,9 +240,15 @@ class HudLayoutTest {
         assertTrue("camera row beside the Menu row, in the corner: $camera vs $top", camera.top < top.bottom && camera.top <= 8f * rule.density.density && top.right <= camera.left)
         // APP-80: no roster rail; the force counter is at the right in the lower half in landscape (above the prompt sheet when it shows); APP-150: in
         // portrait at the top centre, level with the camera bar. While a model is picked and while deploying
-        val count = b["hud-count"]
+        val count = b["hud-score"]
         assertTrue("the force counter shows: $b", count != null)
-        if (width > height) assertTrue("counter at the bottom right: $count in $width x $height", width - count!!.right < count.left && count.bottom > height / 2)
+        if (width > height) {
+            assertTrue("counter at the bottom right: $count in $width x $height", width - count!!.right < count.left && count.bottom > height / 2)
+            // APP-134: the Turn panel at the bottom left, level with the scoreboard
+            val turn = b["hud-turn"]
+            assertTrue("the Turn panel shows at the bottom left: $turn in $width x $height", turn != null && turn.left < width - turn.right && turn.bottom > height / 2)
+            assertEquals("level with the scoreboard: $turn vs $count", count.bottom, turn!!.bottom, 1f)
+        }
         else {
             assertEquals("counter centred: $count in $width", width / 2, count!!.center.x, rule.density.density)
             // the folded "!" chip aside, it fits beside the ☰ row
@@ -402,6 +408,24 @@ class HudLayoutTest {
             val sp = HudLayout.sheetBounds(w, h, listOf(prompt))
             assertTrue("above the prompt sheet: $sp", h - sp.bottom <= prompt - 6.dp)
         }
+    }
+
+    /** APP-134: the scoreboard's rows: yours first, VP when asked, the active side marked, a side with every model Out of Action shows 0; the Turn text. */
+    @Test fun scoreRowsAndTurnText() {
+        fun m(id: Int, mine: Boolean, st: tc.engine.sim.Status) = tc.engine.play.ModelView(id, 'x', "m", mine, tc.engine.sim.Pos(0, 0), st, 0, 6, false, 0)
+        val models = listOf(m(1, true, tc.engine.sim.Status.ACTIVE), m(2, true, tc.engine.sim.Status.OUT), m(4, false, tc.engine.sim.Status.OUT))
+        val v = tc.engine.play.ViewState.EMPTY.copy(models = models, vpMine = 3, vpTheirs = 1, turn = 2, maxTurns = 5, activeId = 1)
+        val rows = scoreRows(v, "Court", "Sultanate")
+        assertEquals(listOf(true, false), rows.map { it.mine })
+        assertEquals(listOf("Court", "Sultanate"), rows.map { it.faction })
+        assertEquals(listOf(1, 0), rows.map { it.left })
+        assertEquals(listOf<Int?>(3, 1), rows.map { it.vp })
+        assertEquals(listOf(true, false), rows.map { it.active })
+        assertEquals(listOf<Int?>(null, null), scoreRows(v, null, null, showVp = false).map { it.vp })
+        assertEquals(listOf(false, false), scoreRows(v.copy(activeId = null), null, null).map { it.active })
+        assertEquals(listOf(false, true), scoreRows(v.copy(activeId = 4), null, null).map { it.active })
+        assertEquals("Turn 2 / 5", turnText(v))
+        assertEquals("Deployment", turnText(v.copy(turn = 0)))
     }
 
     /** APP-80: the counts leave out models Out of Action; the badge letters and the side's faction. */
