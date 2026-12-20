@@ -27,3 +27,17 @@ Commit: `APP: APP-70 Infernal Mine: one burst at the marker, no blast when left 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-20T04:52:26-05:00 | 2026-12-20T05:03:43-05:00 | 0h 11m | PR 125 | done (stale check: small drift, every block still there by name) |
+
+Started 2026-12-20T04:52:26-05:00 · Resolved 2026-12-20T05:03:43-05:00 · Elapsed 0h 11m · Active 0h 11m
+
+## Outcome (2026-12-20)
+**Intent.** The pictures of the Sea Hag's Infernal Mine match the rule (Naval Raiders p.34): one explosion at the marker when it goes off, and none when the bomb is left in place as a marker.
+
+**Applied solution.** PR 125. `StrikeFx.burstOnly`: nothing flies and the shooter stays still (`stillShooter`, shared with `reactOnly`); `detonateInfernal` sends one such strike at the marker, also when it catches no one, and its victims only react. A bomb left as a mine has the strike result `"MINE"`: it flies and lands, `goesOff` is false. For a scattered targeted bomb the question is asked when the strike is built (`wouldLeaveMine`, kept in `GameState.mineAnswer`), so the chooser is asked once. Same in 2D, 3D, the camera and the texts (EN and ES). Tests: `InfernalMineMotionTest` (7).
+
+**Different from the plan.** A strike that does not go off now lights only the muzzle, in 2D and 3D. This also changes plain misses of BLAST and cannon shots, which used to light the target. The 3D burst is only a light until the blast ring of APP-61 (backlog).
+
+**Left out.** Nothing.
+
+**Phone test.** None.
