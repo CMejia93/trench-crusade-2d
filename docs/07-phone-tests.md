@@ -39,7 +39,7 @@ Landscape unless a step says otherwise. Tactical HUD on (the default).
 9. **A prompt mid-roll.** When the AI attacks with Blood Markers to spend, or an Injury or evade choice comes up, the prompt sheet at the bottom opens with the choice and its chances; picking one carries on.
 10. **Status effects.** A model with Blood Markers shows the 🩸 icon with its count over it in 2D and 3D; a "+1 🩸" rises once when it gains one.
 11. **Model sheet.** Long-press any model (yours or the enemy's, 2D or 3D): a sheet with stats, state, kit and effects opens, with no title row; its ✕ is in the stats panel and closes it. Under Actions each action is followed by the dice it rolled; tap them for the roll's details.
-12. **Dice history.** Tap the 🎲 turn chip at the top left: every roll, newest first, with Mine / Opponent / All filters.
+12. **Dice history.** Pull down the 🎲 handle at the top centre (or tap it): every roll, newest first, with Mine / Opponent / All filters; tap a roll for its dice and calculation; push it back up to close. The handle hides while the pause screen or a sheet is open.
 13. **Undo and Menu.** Make a move, tap ↶ at the top left (beside ☰): the model goes back and can act again. Tap ☰ during the AI's turn: a dark see-through pause screen covers the match and the AI stops; Resume and it carries on. Log shows the log with a back arrow, Rules the quickstart guide, Options opens over it, Restart and End match ask first.
 14. **End an Activation.** ✔ End: the note "You end X's Activation." shows at the bottom centre with an icon for the reason (⌛, ✔, ⚡✕, ⬇, ☠), with no timer bar, and stays until the AI's first action or a tap.
 15. **The AI turn.** The AI moves, shoots and fights; its caption at the bottom names what it does, with an icon (🎯 shoot, ⚔ fight, ✨ spell, ✚ heal, ▲ buff, ▼ debuff, ➜ move); your own actions get no caption; tapping the caption opens the acting model's sheet. In 3D, a wall between the camera and the action turns see-through.
@@ -149,6 +149,9 @@ From: APP-64 (PR 82). Text that does not fit is what only the phone shows.
 6. Turn the phone to portrait and play one Activation. Expect: the same, nothing over anything else.
 7. ☰ > Options > Language > English during the match. Expect: the match goes on in English; the log lines already written stay in Spanish.
 Note any Spanish word that reads wrong: the translation is a draft for you to correct.
+
+### APP-136: the roll history handle
+1. Drag the 🎲 handle at the top centre down slowly and let go halfway, then flick it up. Expect: the panel follows the finger, settles open or closed, never sticks halfway, and the map does not pan while you drag. Also drag the roll strip down while it shows. Expect: the same panel opens.
 
 ### Touch: moving models
 From: MOVE-14, MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
