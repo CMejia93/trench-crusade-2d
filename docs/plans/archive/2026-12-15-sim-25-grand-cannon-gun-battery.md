@@ -39,6 +39,9 @@ The code moved since 3ba7847, but every block the steps rely on is still there b
 | 1 | 2026-12-20T02:48:17-05:00 | 2026-12-20T02:56:46-05:00 | 0h 08m | e5c6124, b5a4547 | part: G1 (PR 119); stale check: small drift; amended. Stopped before G2 at a context compaction; G2 to G4 not started |
 | 2 | 2026-12-20T03:14:00-05:00 | 2026-12-20T03:29:58-05:00 | 0h 15m | b288673 | part: G2; stopped before G3 at a context compaction; G3 and G4 not started, their design is in the notes below |
 | 3 | 2026-12-20T03:53:00-05:00 | 2026-12-20T04:10:04-05:00 | 0h 17m | 50c0166 | part: G3; stopped before G4 at a context compaction; G4 and the close-out not started, the design is in the notes below |
+| 4 | 2026-12-20T04:19:36-05:00 | 2026-12-20T04:52:15-05:00 | 0h 32m | d325bf7 (PR 124) | done: G4 and the close-out |
+
+Started 2026-12-20T02:48:17-05:00 · Resolved 2026-12-20T04:52:15-05:00 · Elapsed 2h 03m · Active 1h 12m
 
 ## Notes for G4 (design worked out in session 3 from the code; nothing of it written yet)
 - **State today:** batteries are deployed, fire and are pushed (`GameBattery.kt`; readings in `docs/sultanate-audit-v1.1.md`). The shot's weapon id is `gun-battery-<index>` (`BATTERY_SHOT`, a copy of `grand-cannon`); `batteryOf(w)`, `shotGap`, `shotSees`, `batteriesInReach(m)`, `batteryGuns(m)` and `repositionSteps` are the helpers. The AI already fires when the shot is the best legal action, but does not plan for it.
@@ -50,3 +53,14 @@ The code moved since 3ba7847, but every block the steps rely on is still there b
 - **3D:** `TableMeshes.build(board)` draws every piece cell as a `g + 2.0` column, the battery too. Give it the battery list: a low plinth with a cannon of boxes and a drum. Callers: `TableRenderer.setBoard(b)`, called from `HdBoard.kt` with `view.batteries` at hand (`BatteryView(mine, cells, fired)`). `drawnTop` and `solidTop` must agree with what is drawn. The 2D map already draws the gun (`gunBattery` in `HudDeployRow.kt`).
 - **Also:** one smoke-check line in 07 (deploy, fire and push a battery); the app compile.
 - **To check at the close-out:** whether the Trench Companion export and import carry Armoury batteries (G1 did not touch them; a finding for 06 if they do not).
+
+## Outcome (2026-12-20)
+**Intent.** The Grand Cannon gun battery of the Defenders of the Iron Wall (Sultanate p.21) playable from the Builder to the table, by the player and by the AI.
+
+**Applied solution.** G1 to G3: PRs 119, 120 and 122 (roster and Builder, deployment, firing and Reposition!). G4 (d325bf7, PR 124): the AI weighs a battery shot against moving, sends the nearest shooter to a gun with something to shoot, counts an enemy's manned gun as a threat and pushes a gun with no target (`Ai.kt`, `GameBattery.kt`); `Template.armoury` and the recipe's `armoury` / `noArmoury`; `Motion.Strike.origin`, so shot, flash and camera start at the gun and the crew stands idle; `Board.guns`, so the 3D table draws a cannon on a plinth and `drawnTop` / `solidTop` agree with it. Tests: `GunBatteryTest`, `TableViewTest`, `ProjectilesTest`, `TemplatesTest`. Readings and the before and after games: `docs/sultanate-audit-v1.1.md`.
+
+**Different from the plan.** Five of the six Iron Wall templates bring a battery: the 700 horde won 14 of 40 games with one and 24 without, so it keeps its old list. The AI's crew rule looks at the nearest shooter only, not at who could spare the Activation.
+
+**Left out.** Trench Companion export drops Armoury batteries (BUILDER-24, finding); the 3D cannon does not darken once it has fired, as the 2D one does (APP-160, finding).
+
+**Phone test.** None of its own (07 smoke step 3).
