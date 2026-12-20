@@ -14,7 +14,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
 - **APP-125** [CODE] [Sonnet]: no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
-- **SIM-37** [CODE] [Sonnet]: Scenario I's Suicidal Bravery is scored (Rulebook p.79, p.18). Plan: `docs/plans/2026-12-19-sim-37-suicidal-bravery.md`.
 - **APP-66** [THREAD] [Opus] (🔒 waits for phone check APP-56; phone check APP-67 reserved): "View in book", a book page on every info entry and a Source button. Plan: `docs/plans/2026-12-15-app-65-66-fill-the-library.md`, "Amendment (2026-12-15, APP-66)".
 - **SIM-24** [THREAD] [Opus] (gate: after step 2, Christian approves the AI change): why small elite lists lose the ducat count at the Turn limit. Plan: `docs/plans/2026-12-15-sim-24-elite-lists-at-the-turn-limit.md`, "Amendment (2026-12-18, SIM-35)".
 - **BUILDER-22** [THREAD] [Opus] (⛓ waits for SIM-24): the cause of the faction-wide lows, by replays. Plan: `docs/plans/2026-12-15-builder-22-faction-wide-lows.md`.
