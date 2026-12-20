@@ -18,6 +18,7 @@ fun GameDriver.answerSuggested(p: Prompt, seat: Int = humanSide) {
         is Prompt.SpendOnInjury -> s.spendOnInjury(InjurySpend.NONE, seat)
         is Prompt.SpendBlessingOnRoll, is Prompt.SpendBlessingOnInjury -> s.spendBlessing(0, seat)
         is Prompt.CastBlackHeart -> s.castBlackHeart(false, seat)
+        is Prompt.CastBloodMagic -> s.castBloodMagic(false, seat)
         is Prompt.MortalSuffering -> s.mortalSuffering(true, seat)
         is Prompt.Perversion -> s.perversion(true, seat)
         is Prompt.FillPockets -> s.fillPockets(false, seat)

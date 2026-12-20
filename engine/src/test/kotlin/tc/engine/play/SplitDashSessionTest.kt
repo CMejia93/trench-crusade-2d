@@ -41,6 +41,7 @@ class SplitDashSessionTest {
                 is Prompt.SpendOnInjury -> s.spendOnInjury(InjurySpend.NONE)
                 is Prompt.SpendBlessingOnRoll, is Prompt.SpendBlessingOnInjury -> s.spendBlessing(0)
                 is Prompt.CastBlackHeart -> s.castBlackHeart(true)
+                is Prompt.CastBloodMagic -> s.castBloodMagic(false)
                 is Prompt.MortalSuffering -> s.mortalSuffering(true)
                 is Prompt.Perversion -> s.perversion(true)
                 is Prompt.GoFirst -> s.goFirst(true)

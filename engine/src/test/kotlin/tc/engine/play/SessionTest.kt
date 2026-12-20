@@ -39,6 +39,7 @@ class SessionTest {
                 is Prompt.SpendOnInjury -> s.spendOnInjury(if (p.markers >= p.bloodbathCost) InjurySpend(0, true) else InjurySpend(p.markers, false))
                 is Prompt.SpendBlessingOnRoll, is Prompt.SpendBlessingOnInjury -> s.spendBlessing(0)
                 is Prompt.CastBlackHeart -> s.castBlackHeart(false)
+                is Prompt.CastBloodMagic -> s.castBloodMagic(false)
                 is Prompt.MortalSuffering -> s.mortalSuffering(true)
                 is Prompt.Perversion -> s.perversion(true)
                 is Prompt.FillPockets -> s.fillPockets(false)

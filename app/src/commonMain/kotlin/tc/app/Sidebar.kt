@@ -565,7 +565,7 @@ internal fun ActionBody(
                 }
             }
         }
-        is Prompt.SpendOnAttack, is Prompt.SpendOnTest, is Prompt.SpendBlessingOnRoll, is Prompt.CastBlackHeart, is Prompt.MortalSuffering, is Prompt.Perversion,
+        is Prompt.SpendOnAttack, is Prompt.SpendOnTest, is Prompt.SpendBlessingOnRoll, is Prompt.CastBlackHeart, is Prompt.CastBloodMagic, is Prompt.MortalSuffering, is Prompt.Perversion,
         is Prompt.ScourgeChoice, is Prompt.TemptFate -> MarkerPrompts(s, p, view) { stale() }
         is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy, is Prompt.FaithfulFollowers, is Prompt.PuppetMove, is Prompt.SarcophagusMine, is Prompt.SelfSacrifice, is Prompt.LeaveMine, is Prompt.DefuseMine, is Prompt.Choose, is Prompt.ChooseCell,
         is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice, is Prompt.MarkerTakes -> AltarPrompts(s, p, view) { stale() }
@@ -871,6 +871,27 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
                 }
             }
         }
+        is Prompt.CastBloodMagic -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val m = view.model(p.model.id); val t = view.model(p.target.id)
+            Text(ruleName("Blood Magic").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
+                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
+            }
+            Text(Tr.t("ui.game.bloodmagic.ask", "target" to (t?.name ?: p.target.def.name), "rule" to ruleName("Blood Magic"), "sin" to p.sin), color = P.bone)
+            Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.castBloodMagic(true) }.padding(14.dp)) {
+                Column {
+                    Text(Tr.t("ui.game.bloodmagic.yes", "rule" to ruleName("Blood Magic")), color = P.bone, fontWeight = FontWeight.Bold)
+                    Text(Tr.t("ui.game.bloodmagic.chance", "dice" to (p.dice + 1), "down" to pct(p.chances[2]), "out" to pct(p.chances[3])), color = P.ash, fontSize = 12.sp)
+                }
+            }
+            Box(Modifier.fillMaxWidth().panel(false).clickable { if (!stale()) s.castBloodMagic(false) }.padding(14.dp)) {
+                Column {
+                    Text(Tr.t("ui.game.bloodmagic.no"), color = P.bone, fontWeight = FontWeight.Bold)
+                    Text(Tr.t("ui.game.bloodmagic.chance", "dice" to p.dice, "down" to pct(p.chances[0]), "out" to pct(p.chances[1])), color = P.ash, fontSize = 12.sp)
+                }
+            }
+        }
         is Prompt.MortalSuffering -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val m = view.model(p.by.id); val t = view.model(p.target.id)
             Text(p.rule.uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
@@ -1006,6 +1027,7 @@ internal fun Footer(
             is Prompt.SpendBlessingOnRoll -> Tr.t("ui.foot.bless") to P.ash
             is Prompt.SpendBlessingOnInjury -> Tr.t("ui.foot.bless") to P.ash
             is Prompt.CastBlackHeart -> Tr.t("ui.foot.heart", "rule" to ruleName("Black Heart")) to P.ash
+            is Prompt.CastBloodMagic -> Tr.t("ui.foot.bloodmagic", "rule" to ruleName("Blood Magic")) to P.ash
             is Prompt.MortalSuffering -> Tr.t("ui.foot.suffering") to P.ash
             is Prompt.Perversion -> Tr.t("ui.foot.perversion") to P.ash
             is Prompt.FillPockets -> Tr.t("ui.foot.pockets", "gain" to prompt.gain) to P.ash

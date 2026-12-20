@@ -55,6 +55,7 @@ object CameraFocus {
             is Prompt.TaediumOperandi -> prompt.model.id
             is Prompt.Unsummon -> prompt.model.id
             is Prompt.CastBlackHeart -> prompt.model.id
+            is Prompt.CastBloodMagic -> prompt.target.id
             is Prompt.PaySin -> prompt.caster.id
             is Prompt.ChargeWrap -> prompt.model.id
             is Prompt.StrayShot -> prompt.original.id

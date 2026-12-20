@@ -41,6 +41,7 @@ class BlessingPromptTest {
                 is Prompt.SpendBlessingOnInjury -> s.spendBlessing(answer(p))
                 is Prompt.ChargeWrap -> s.stayPut()
                 is Prompt.CastBlackHeart -> s.castBlackHeart(false)
+                is Prompt.CastBloodMagic -> s.castBloodMagic(false)
                 is Prompt.MortalSuffering -> s.mortalSuffering(true)
                 is Prompt.Perversion -> s.perversion(true)
                 is Prompt.PaySin -> s.paySinAuto()

@@ -225,6 +225,8 @@ interface BloodChooser {
     fun spendOnTest(g: GameState, m: ModelState, dice: Int, what: String): Int = 0
     /** Before a Success Roll of a model with the Black Heart spell while the side holds a Sin Marker: cast it (1 Sin Marker for +1 DICE)? The default always casts. */
     fun castBlackHeart(g: GameState, m: ModelState, dice: Int, risky: Boolean, what: String): Boolean = true
+    /** Before the first Injury Roll of an attack by a model with Blood Magic (Court p.12) while the side holds a Sin Marker: cast it (1 Sin Marker for +1 INJURY DICE on every Injury Roll of the attack)? `target` is the first model rolled against, `dice` and `injMod` its Injury pool and modifier so far. The default always casts. */
+    fun castBloodMagic(g: GameState, caster: ModelState, target: ModelState, dice: Int, injMod: Int): Boolean = true
     /**
      * Court rules say a friendly DEMONIC model that would place a Blood Marker next to an enemy CAN place a Sin Marker next to itself instead (Mortal Suffering,
      * Avaritian Audit): `by` is that model, `target` the enemy and `rule` the rule's name. True takes the Sin Marker, false places the Blood Marker. The default always takes the Sin Marker.
@@ -823,6 +825,9 @@ class GameState(
     val infernalMarks = ArrayList<InfernalMark>()
     internal val ropeBearers by lazy { models.filter { data.gearOf(it.def).any { g -> g.id == "iscariots-rope" } } }
     internal var shielding = false
+    /** RULES-18: inside one attack (a BLAST makes many Injury Rolls); [bloodMagicCast] is null until Blood Magic is decided for it, then true once it is cast. */
+    internal var bloodMagicScope = false
+    internal var bloodMagicCast: Boolean? = null
     /** A keyword a Lying Knife can borrow for one Melee Attack: its label, the tags it adds and the effects it adds. */
     class Mercurial(val label: String, val tags: List<String>, val effects: List<tc.engine.data.Effect>)
     internal var mercurial: Mercurial? = null
