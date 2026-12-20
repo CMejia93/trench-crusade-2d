@@ -1530,7 +1530,7 @@
    ],
    "effects": [
     {
-     "stat": "INJ_DICE",
+     "stat": "INJ_MOD",
      "amount": 2
     },
     {
