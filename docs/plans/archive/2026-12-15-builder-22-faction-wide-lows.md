@@ -26,3 +26,17 @@ Written by the planner against f8a83db, with Christian's approval (plans audit, 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (PC thread) | 2026-12-20T11:21:10-05:00 | 2026-12-20T11:39:40-05:00 | 18m | `TEST: BUILDER-22 causes of the faction-wide lows` | done |
+
+Started 2026-12-20T11:21:10-05:00 · Resolved 2026-12-20T11:39:40-05:00 · Elapsed 18m · Active 18m
+
+## Outcome (2026-12-20)
+**Intent:** name why whole factions' lists stayed weak after better kit, so the fixes can be planned.
+
+**Applied solution:** `docs/template-review-v1.1.md`, "Why some factions' lists are weak (BUILDER-22)". Three of the eight lists are now above 10 wins. Three are weak because of their kit, tested by playing the same games with the kit changed. For the Choir 700 and Fida'i lists only likely causes are named. The games come from a new test-side tool, `MechanicsProbe` (never in a suite): for every model, how often each ACTION could be taken and was, and the rules that changed its attacks.
+
+**Differs from the plan:** nine changed lists were played as well, since the replays alone could not tell a cause from a coincidence.
+
+**Left out (findings):** BUILDER-25 (guns on poor shooters, 38 templates), BUILDER-26 (the Cavalcade list), SIM-45 (ACTIONS the AI never uses), SIM-46 (Unholy Hymns), SIM-47 (a Dash before the Move). This item changes no list and no AI.
+
+**Phone test:** none (nothing in the app changed).

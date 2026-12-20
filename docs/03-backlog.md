@@ -15,7 +15,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
 - **APP-125** [CODE] [Sonnet]: no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
 - **APP-66** [THREAD] [Opus] (🔒 waits for phone check APP-56; phone check APP-67 reserved): "View in book", a book page on every info entry and a Source button. Plan: `docs/plans/2026-12-15-app-65-66-fill-the-library.md`, "Amendment (2026-12-15, APP-66)".
-- **BUILDER-22** [THREAD] [Opus]: the cause of the faction-wide lows, by replays. Plan: `docs/plans/2026-12-15-builder-22-faction-wide-lows.md`.
 - **APP-107** [THREAD] [Opus]: resync, resume, verifiable dice, timeouts. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-107.
 - **BUILD-22** [THREAD] [Opus] (after APP-116, whose spike shows what breaks): `:engine` as Kotlin Multiplatform (JVM + wasmJs). Plan: `docs/plans/2026-12-18-app-116-web-port.md`, BUILD-22.
 - **APP-117** [THREAD] [Opus] (⛓ waits for BUILD-22): the engine in a Web Worker as a local host. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, APP-117. ⚠ see APP-162 (finding) before starting.

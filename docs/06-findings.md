@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-173, BUILDER-25, SIM-45, RULES-18, MOVE-17, SCENARIOS-5, BUILD-28, TEST-16, DOCS-13.
+Next free: APP-173, BUILDER-27, SIM-48, RULES-18, MOVE-17, SCENARIOS-5, BUILD-28, TEST-16, DOCS-13.
 
 ## Findings
 - **BUILDER-24** [CODE] (SIM-25 close-out, `TrenchCompanionExport.kt` `export`): a warband's gun batteries (`Roster.armoury`) are not written to a Trench Companion export, though the exported total counts their 60 ducats each, and the import never reads any. Needs a real Trench Companion export with a Grand Cannon in its stash to copy the shape; until then the export could at least name what it leaves out.
@@ -31,3 +31,8 @@ Next free: APP-173, BUILDER-25, SIM-45, RULES-18, MOVE-17, SCENARIOS-5, BUILD-28
 - **BUILD-27** [CODE] (APP-116): the blocking Worker and the Compose page were tried in Chrome and Edge only. Try `spike/web` (branch `spike/web`) in Firefox and Safari before BUILD-23 promises them.
 - **APP-172** [THREAD] (APP-106, `InteractiveSession.kt`, `GameState.note`): in a match of two people with different languages, texts made once for both stay in the host's language: the log and history lines, the calculation behind a roll, the cards of `ChoiceCard` and `CellCard`, and an animation's caption. Views, action lists, previews and the ending already come in each player's own. Keeping a key and its arguments in those records would let each side word them.
 - **SIM-44** [THREAD] (SIM-24, `Ai.kt` `potentialAt`): the AI gives a gun no value where it cannot fire yet, so gunners out of range hang back. Counting it at a quarter of its value gave gun lists up to 4 more wins of 40 but cost both Black Grail lists 6 and 7, over the limit Christian set, so it was dropped. A smaller version (only models that shoot better than they fight, or a lower weight) would need his approval and the same check.
+- **BUILDER-25** [THREAD] (BUILDER-22, `templates.json`): 38 of 195 templates give a gun that must roll to hit to a model with negative RANGED DICE (Choristers -2, Communicants -3, Wretched -1). Moving the guns took the Choir 800 elite list from 2 to 8 wins of 40 and the Flock 800 elite list from 7 to 16. The generator's kit choice should weigh the model's own dice; the changed lists go to Christian's review (BUILDER-19 R6).
+- **BUILDER-26** [THREAD] (BUILDER-22, `templates.json`): `tp-cavalcade-700-elite-anointed` has almost no shooting. Two of its Nuns as three Pilgrims with rifles gave 16 wins of 40 instead of 9, for 63 ducats less. A template change, for Christian's review (BUILDER-19 R6).
+- **SIM-45** [THREAD] (BUILDER-22, `Ai.kt` `pickAction`): the AI gives Set Mine, Fortify and the Wind Amulet no value, so it never uses them, though a Sapper could in 76 to 99% of its Activations.
+- **SIM-46** [THREAD] (BUILDER-22, `Ai.kt` `potentialAt`): the AI gives no value to bringing an aura such as Unholy Hymns (8") within reach of the enemy; it touched about 1 of 18 enemy attacks in a game.
+- **SIM-47** [THREAD] (BUILDER-22, `Ai.kt` `pickAction`): in 24 logged games the AI took a Dash before its Move in 540 of 1,984 Activations with a Dash; 199 of those failed and lost the Move too. Both sides do it. Moving first would keep the Move unless the Dash has to come first.

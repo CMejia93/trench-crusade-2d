@@ -175,6 +175,43 @@ Every list takes more ducats, most of all the two with many guns. The change in 
 | **grail-800-elite-plague-knights** | 31-2-7, taken 197 | 24-2-14, taken 201 | **-7** |
 | **grail-800-horde-thrall-swarm** | 26-0-14, taken 197 | 20-1-19, taken 200 | **-6** |
 
+## Why some factions' lists are weak (BUILDER-22, 2026-12-20)
+
+The eight lists of the finding, 40 games each as in R5 (seed 11, against the New Antioch horde of the category), and three lost games of each read model by model. One standard deviation is about 3 wins. To repeat: `python tools/runtests.py :engine:test --tests '*MechanicsProbe.probe' -PtemplateReport=40 -PtradeOnly=<ids> -PtestHeap=4g`, then read `engine/build/mechanics-probe.md`.
+
+| List | R5 wins | Now (W-D-L) | Cause |
+|---|---|---|---|
+| naval-700-horde-crew | 8 | 15-1-24 | now above 10 wins |
+| procession-flock-800-horde-of-lambs | 9 | 13-3-24 | now above 10 wins |
+| tp-700-elite-zealots | 9 | 17-2-21 | now above 10 wins |
+| naval-choir-800-elite-of-the-deep | 2 | 2-0-38 | the list: its two best guns are on models that shoot at -2 DICE; partly the AI |
+| naval-choir-700-elite-of-the-deep | 4 | 10-1-29 | not settled: moving its one misplaced gun gained nothing; the Hymns seldom reach, and Dread Harmony is not simulated |
+| procession-flock-800-elite-shepherds | 9 | 7-2-31 | the list: the Punt Gun is on a model that shoots at -3 DICE |
+| tp-cavalcade-700-elite-anointed | 7 | 9-0-31 | the list: almost no shooting |
+| sultanate-fidai-700-horde-acolyte-swarm | 9 | 10-0-30 | not settled: the AI never uses three of its ACTIONS, and some of its rules are not simulated |
+
+**What was tried.** The same games with some kit moved, to test each cause. These lists are not in the app; a template change is Christian's review (BUILDER-19 R6).
+
+| List | Change | W-D-L | Was |
+|---|---|---|---|
+| choir 800 | the Machine Gun and Anti-Materiel Rifle go to two Raiders (+0), their Heavy Flamethrowers (no roll to hit) to the Choristers | 8-1-31 | 2-0-38 |
+| choir 700 | the Automatic Shotgun goes to a Raider, its Flamethrower to the Leviathal Chorus | 11-0-29 | 10-1-29 |
+| flock 800 elite | the Punt Gun goes to a Castigator (+1) in place of a flail and the Warcross | 16-1-23 | 7-2-31 |
+| flock 800 elite | nobody has the Punt Gun | 12-0-28 | 7-2-31 |
+| cavalcade 700 elite | two Nuns become three Pilgrims with Bolt-Action Rifles (63 ducats cheaper) | 16-1-23 | 9-0-31 |
+| cavalcade 700 elite | the Nuns wear Standard Armour in place of Hyssop Weave and the Great Swords | 8-1-31 | 9-0-31 |
+| cavalcade 700 elite | three Nuns carry Pistols | 8-1-31 | 9-0-31 |
+| cavalcade 700 elite | all four Nuns carry rifles (not legal, only to see what shooting is worth) | 23-3-14 | 9-0-31 |
+| Fida'i 700 horde | three Dervishes keep their Siege Jezzails; no Assassin (59 ducats cheaper) | 8-1-31 | 10-0-30 |
+
+**By faction:**
+- **Naval Raiders (the Drowned Choir).** A Drowned Chorister has RANGED -2 and MELEE +2, yet the 800 list gives two of them the Machine Gun and the Anti-Materiel Rifle. Unholy Hymns, what a Chorister is bought for, touched about 1 of the 18 enemy attacks in a game: it reaches 8", and the enemy shoots from further away. The AI gives no value to bringing the Hymns within reach. Dread Harmony (the Leviathal Chorus) is not simulated. In the first Raider list the AI does use the faction's ACTIONS (Puppet Master in 88% of the Captain's Activations, Fade in 65% of the Commando's).
+- **Procession (the Flock).** A Lazarist Communicant has RANGED -3. Its Punt Gun is HEAVY, so it either shoots badly or does not move: the list does better with the gun on a Castigator, or with no gun. Punishing Millstones, Enforced Orthodoxy, Loudspeakers and Gift of the Sacrament are all used when they can be.
+- **Trench Pilgrims (the Cavalcade).** The list makes 3 shots a game and takes 24. Its four Nuns may carry only pistols, so they walk into rifle fire and attack in 9 to 29% of their Activations. Armour did not help, more rifles did. Day of His Wrath, Loudspeakers and Purifying Rite are used. Nothing that matters in one game is left out of the simulation (only a campaign rule).
+- **Sultanate (the Fida'i).** The Sapper could use Set Mine in 76% of its Activations and Fortify in 99%, and an Azeb could use the Wind Amulet in all of them; the AI took none, because it gives them no value. The four Dervishes with Great Swords attack in 9 to 14% of their Activations. Killing Squad, Secret Paths, the Hallucinogen Disguise and Temporal Slipstream are not simulated. Giving Dervishes their long guns back did not help, so the kit alone is not the cause.
+
+**The same mistake elsewhere:** 38 of the 195 templates give a gun that must roll to hit to a model with negative RANGED DICE: BUILDER-25 (finding).
+
 ## Changes per template
 
 Removed and added model entries. Lists not named are unchanged.
