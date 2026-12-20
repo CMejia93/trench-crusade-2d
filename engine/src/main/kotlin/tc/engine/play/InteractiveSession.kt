@@ -1661,7 +1661,9 @@ class InteractiveSession(
     }
 
     /** A brand-new game with the same warbands, scenario and settings (a new seed, so the dice differ). This session is stopped. */
-    override fun restarted(): InteractiveSession { stop(); return again(nanoTime(), emptyList()) }
+    override fun restarted(): InteractiveSession = restarted(nanoTime())
+    /** APP-117: [restarted] with the dice of [seed]. */
+    fun restarted(seed: Long): InteractiveSession { stop(); return again(seed, emptyList()) }
 
     private fun again(seed: Long, replay: List<Step>): InteractiveSession {
         val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay, seats, startOptions.takeIf { replay.isNotEmpty() })

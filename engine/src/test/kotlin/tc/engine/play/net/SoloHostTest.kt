@@ -1,0 +1,98 @@
+package tc.engine.play.net
+
+import tc.engine.play.Prompt
+import tc.engine.sim.TestShared
+import tc.engine.soloAtOneTable
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** APP-117: a match against the AI whose host is on the same device, as in a browser: Undo, a new start, and going on with a saved match. */
+class SoloHostTest {
+    private val match = SoloMatch(TestShared.data)
+    private val data = match.data
+
+    /** One player's side: each prompt it must answer, and the end, come out of [asked]. */
+    private inner class Player {
+        val asked = LinkedBlockingQueue<Prompt>(); val saves = CopyOnWriteArrayList<String?>(); val bot = match.bot()
+        lateinit var d: RemoteSession; lateinit var host: SoloHost
+        private fun set(s: RemoteSession) { d = s; s.listener = { p -> if (p !== Prompt.Watching && p !== Prompt.Starting) asked.put(p) } }
+        fun join(): Player = apply { open(match.setup) { line -> RemoteSession.join(data, line, SoloMatch.NAME, match.mine, onError = { throw AssertionError(it) }, half = { SoloMatch.NONCE }, onStart = ::set) } }
+        fun rejoin(record: String, ticket: SeatTicket): Player = apply { open(SoloSetup.of(MatchRecord.decode(record, data)!!)) { line -> RemoteSession.rejoin(data, line, ticket, onError = { throw AssertionError(it) }, onStart = ::set) } }
+        private fun open(setup: SoloSetup, go: (Transport) -> Unit) {
+            val (h, c) = LoopbackTransport.pair(local = true)
+            host = SoloHost(data, h, SoloSetup.decode(setup.encode()), { saves += it }) { it.endPauseMs = 0; it.pace = 0.0; it.start() }
+            go(c)
+        }
+        fun swap(next: RemoteSession?) { asked.clear(); set(assertNotNull(next)); d.start() }
+        fun next(): Prompt = assertNotNull(asked.poll(90, TimeUnit.SECONDS), "a prompt")
+        /** Answers [n] prompts and returns the one after them, or the end. */
+        fun play(n: Int, first: Prompt = next()): Prompt { var p = first; repeat(n) { if (SoloMatch.isOver(p)) return p; bot.play(d, p, 0); p = next() }; return p }
+        fun end() { host.session!!.stopAndWait(); d.stop() }
+    }
+
+    @Test fun `with Undo and a saved match on the way it ends as at one table`() {
+        val local = soloAtOneTable(match); assertNull(local.failure)
+        val a = Player().join()
+        var p = a.play(25)
+        assertTrue(a.d.canUndo)
+        val before = a.host.session!!.answered.size; val view = a.d.view
+        a.swap(a.d.undone())
+        assertEquals(view.models, a.d.view.models, "the table stays until the match has been played again"); assertTrue(a.d.state.models.any { it.onTable })
+        p = a.next()
+        assertNull(a.d.busy); assertTrue(a.host.session!!.answered.size < before)
+        p = a.play(15, p)
+        assertFalse(SoloMatch.isOver(p))
+        val record = assertNotNull(a.saves.last()); val ticket = a.d.ticket; val seen = a.d.view
+        a.end()
+        val b = Player().rejoin(record, ticket)
+        p = b.next()
+        assertEquals(seen.told(), b.d.view.told(), "the saved match goes on where it was")
+        p = b.play(10_000, p)
+        assertTrue(p is Prompt.GameOver, "$p"); assertEquals(SoloMatch.lines(local), SoloMatch.lines(b.d)); assertNull(b.saves.last(), "nothing to go on with")
+        assertNull(b.d.checkDice(), "no dice to prove to oneself")
+        b.swap(b.d.undone()); p = b.play(10_000)
+        assertEquals(SoloMatch.lines(local), SoloMatch.lines(b.d), "Undo after the end")
+        b.end(); local.stopAndWait()
+    }
+    private fun tc.engine.play.ViewState.told() = copy(rollsSettled = 0)
+
+    @Test fun `an Undo says so, takes no answer and saves the match it goes back to`() {
+        val a = Player().join(); a.play(12)
+        val old = a.d; val undone = assertNotNull(old.undone())
+        assertEquals("Undoing...", undone.busy); assertFalse(old.canUndo); assertNull(old.undone(), "only once"); assertFalse(undone.canUndo); assertFalse(undone.running)
+        val n = a.host.session!!.answered.size
+        a.swap(undone); a.next()
+        assertTrue(undone.running)
+        assertEquals(a.host.session!!.answered.size, MatchRecord.decode(a.saves.last()!!, data)!!.played.steps.size); assertTrue(a.host.session!!.answered.size < n)
+        a.end()
+    }
+
+    @Test fun `a new start has other dice and the same warbands, and the seat can still be taken back`() {
+        val a = Player().join(); a.play(12); val seed = a.host.session!!.seed; val names = a.d.state.models.map { it.def.id }
+        a.swap(a.d.restarted()); assertNull(a.d.busy)
+        val p = a.next(); assertTrue(p is Prompt.Deploy, "$p"); assertNotEquals(seed, a.host.session!!.seed); assertFalse(a.d.canUndo); assertEquals(names, a.d.state.models.map { it.def.id })
+        a.play(5, p); val record = assertNotNull(a.saves.last()); val ticket = a.d.ticket; val seen = a.d.view; a.end()
+        val b = Player().rejoin(record, ticket); b.next(); assertEquals(seen.told(), b.d.view.told()); b.end()
+    }
+
+    @Test fun `the pace reaches the host, and no match over a network offers Undo`() {
+        val a = Player().join(); a.next()
+        a.d.setPace(0.5, 500, false); a.d.paused = true; a.d.paused = false; a.d.query(tc.engine.play.Ask.pointWeapons()) {}
+        val s = a.host.session!!; val until = System.nanoTime() + 5_000_000_000
+        while (s.endPauseMs != 500 && System.nanoTime() < until) Thread.sleep(5)
+        assertEquals(listOf<Any>(0.5, 500, false), listOf(s.pace, s.endPauseMs, s.diceAnimation))
+        a.end()
+        val (h, c) = LoopbackTransport.pair()
+        SoloHost(data, h, match.setup, {}) { it.start() }
+        val got = LinkedBlockingQueue<RemoteSession>(); RemoteSession.join(data, c, "x", match.mine) { got += it }
+        val d = assertNotNull(got.poll(20, TimeUnit.SECONDS)); assertNull(d.restarted()); assertFalse(d.canUndo); d.stop()
+    }
+}

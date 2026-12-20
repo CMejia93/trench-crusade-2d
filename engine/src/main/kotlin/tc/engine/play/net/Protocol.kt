@@ -50,7 +50,7 @@ import tc.engine.sim.Warband
  * APP-106: the messages between the device that plays a match (the host) and a seat on another device (docs/plans/2026-12-18-app-105-hosted-network-match.md).
  * Raise it when a message, or any class one holds (prompts, views, actions), changes shape: both sides must have the same.
  */
-const val PROTOCOL = 2
+const val PROTOCOL = 3
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
@@ -82,8 +82,9 @@ const val CLAIM_MS = 120_000L
     @Serializable data object Ping : HostFrame
     /** The table now, as this seat may see it ([News] fills in the long lists of [view]); [board] only when it has changed; [deeds] by side. */
     @Serializable data class View(val view: ViewState, val news: News, val deeds: List<Map<String, Int>>, val board: BoardDto? = null) : HostFrame
-    /** What the seat sees now and, when it is the one asked, must answer, naming [promptId]. [blessNext], [blackHeartNext]: what is still set aside for its next roll. */
-    @Serializable data class Asked(val promptId: Int, val prompt: Prompt, val blessNext: Int = 0, val blackHeartNext: Boolean = false) : HostFrame
+    /** What the seat sees now and, when it is the one asked, must answer, naming [promptId]. [blessNext], [blackHeartNext]: what is still set aside for its next roll.
+     * [canUndo] (APP-117): the host would take an [ClientFrame.Undo] now. */
+    @Serializable data class Asked(val promptId: Int, val prompt: Prompt, val blessNext: Int = 0, val blackHeartNext: Boolean = false, val canUndo: Boolean = false) : HostFrame
     /** An animation to play, with the view sent just before it; [watching]: the seat's prompt has closed. */
     @Serializable data class FxEvent(val fx: Fx, val watching: Boolean) : HostFrame
     @Serializable data class EndNoteEvent(val note: EndNote, val watching: Boolean) : HostFrame
@@ -115,6 +116,14 @@ const val CLAIM_MS = 120_000L
     @Serializable data object DiceDone : ClientFrame
     /** The pause screen; only a match against the AI stops for it. */
     @Serializable data class Pause(val on: Boolean) : ClientFrame
+    /**
+     * APP-117: takes the player's last model action back, or starts the match anew with other dice. The host answers with a new [HostFrame.Hello] and the
+     * table as it is then. Like [Pace], only for a match against the AI whose host offers it ([SoloHost]); ignored in any other.
+     */
+    @Serializable data object Undo : ClientFrame
+    @Serializable data object Restart : ClientFrame
+    /** APP-117: how long the host's animations and pauses last ([tc.engine.play.InteractiveSession.pace], `endPauseMs`, `diceAnimation`). */
+    @Serializable data class Pace(val pace: Double, val endPauseMs: Int, val diceAnimation: Boolean) : ClientFrame
     /** Every message up to [seq] has arrived. */
     @Serializable data class Ack(val seq: Int) : ClientFrame
     /** The player gives the match up. */

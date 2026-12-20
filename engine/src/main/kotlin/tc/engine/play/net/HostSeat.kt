@@ -56,10 +56,11 @@ private fun otherApp(data: GameData, version: Int, rules: String, lang: Lang): S
  * whoever comes back with the seat's key gets the table and the open prompt as they are, not the animations it missed. [tick] must be called about once a second.
  *
  * [join]: the client's, for its language; make the seat before the session starts or while it waits at a prompt. Null for a match that goes on from a
- * [MatchRecord]: the seat's player is away until they come back.
+ * [MatchRecord]: the seat's player is away until they come back. [here] without it: the player of another seat of this line, whose session this one follows ([SoloHost]).
  */
 class HostSeat(
     val session: InteractiveSession, override val seat: Int, transport: Transport, val papers: MatchPapers, join: ClientFrame.Join? = null,
+    private val here: Boolean = join != null,
     private val clock: () -> Long = { nanoTime() / 1_000_000 },
 ) : InteractiveSession.Watcher {
     val name: String get() = papers.names[seat]
@@ -68,6 +69,10 @@ class HostSeat(
     /** The client is away (its line closed or went silent), and back; on the thread that noticed. */
     @Volatile var onAway: (() -> Unit)? = null
     @Volatile var onBack: (() -> Unit)? = null
+    /** APP-117: the player asks for an Undo or a new start of a match against the AI; null: not offered. On the transport's thread. */
+    @Volatile var onUndo: (() -> Unit)? = null
+    @Volatile var onRestart: (() -> Unit)? = null
+    private val solo: Boolean get() = session.seats.size == 1
     /** The last message the client says has arrived. */
     @Volatile var acked = 0; private set
     /** How long a player may be away before [claim] is offered. */
@@ -86,14 +91,14 @@ class HostSeat(
     @Volatile private var heardAt = clock()
     @Volatile private var awaySince: Long? = null
     /** Who is on [line] has shown the seat's key (or has just joined). */
-    private var known = join != null
+    private var known = here
 
     val away: Boolean get() = awaySince != null
 
     init {
         synchronized(lock) {
-            if (join != null) {
-                session.options(seat).lang = join.lang
+            if (here) {
+                if (join != null) session.options(seat).lang = join.lang
                 greet()
                 session.watch(this)
                 if (session.prompt !== Prompt.Starting) asked()
@@ -159,8 +164,8 @@ class HostSeat(
             if (awaySince != null) return
             sendView()
             val o = session.options(seat); val p = session.promptFor(seat)
-            if (p is Prompt.GameOver) send(HostFrame.Proof(papers.secret, papers.nonces, Played(session)))
-            send(HostFrame.Asked(session.promptId, p, o.blessNext, o.blackHeartNext))
+            if (p is Prompt.GameOver && !solo) send(HostFrame.Proof(papers.secret, papers.nonces, Played(session)))
+            send(HostFrame.Asked(session.promptId, p, o.blessNext, o.blackHeartNext, onUndo != null && session.canUndo))
         }
     }
     override fun fx(fx: Fx) { synchronized(lock) { if (awaySince == null) { sendView(); send(HostFrame.FxEvent(fx, watching)) } } }
@@ -181,7 +186,10 @@ class HostSeat(
             is ClientFrame.FxDone -> session.fxDone(f.fxId, seat)
             is ClientFrame.NoteDone -> session.pauseDone(f.noteId, seat)
             ClientFrame.DiceDone -> session.diceDone(seat)
-            is ClientFrame.Pause -> if (session.seats.size == 1) session.paused = f.on
+            is ClientFrame.Pause -> if (solo) session.paused = f.on
+            ClientFrame.Undo -> if (solo) onUndo?.invoke()
+            ClientFrame.Restart -> if (solo) onRestart?.invoke()
+            is ClientFrame.Pace -> if (solo && onUndo != null) { session.pace = f.pace.coerceIn(0.0, 4.0); session.endPauseMs = f.endPauseMs.coerceIn(0, 10_000); session.diceAnimation = f.diceAnimation }
             is ClientFrame.Ack -> acked = maxOf(acked, minOf(f.seq, synchronized(lock) { seq }))
             ClientFrame.Leave -> { session.concede(seat); if (end()) onLeft?.invoke() }
             ClientFrame.Ping, is ClientFrame.Join, is ClientFrame.Hi, is ClientFrame.Resume -> {}
@@ -240,6 +248,8 @@ class HostSeat(
     fun claim() { if (claimable) session.concede(seat, gone = true) }
 
     private fun end(): Boolean { synchronized(lock) { if (gone) return false; gone = true }; session.unwatch(this); return true }
+    /** APP-117: stops serving the seat and leaves the line open, for the seat that follows this one. */
+    internal fun leaveLine() { end() }
     /** Stops serving the seat and closes the line. */
     fun close() { end(); synchronized(lock) { line }.close() }
 

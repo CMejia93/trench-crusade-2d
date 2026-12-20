@@ -904,6 +904,7 @@
  "net.list_refused": "This warband cannot play the match: {problem}",
  "net.other_rules": "The two phones use different rules: {host} and {guest}.",
  "net.other_version": "The two phones have different versions of the app. Update both and try again.",
+ "net.undoing": "Undoing...",
  "net.unknown_match": "This match is not open to you any more.",
  "net.unreadable_list": "the warband could not be read",
  "net.was_away": "a player was away too long",

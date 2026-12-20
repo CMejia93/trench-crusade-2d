@@ -5,7 +5,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /** APP-106: both ends of a line inside one process, for tests: each end hands over what arrives on a thread of its own, in order, as a socket does. */
-class LoopbackTransport private constructor() : Transport {
+class LoopbackTransport private constructor(override val local: Boolean) : Transport {
     private val inbox = LinkedBlockingQueue<ByteArray>()
     private lateinit var peer: LoopbackTransport
     @Volatile private var closed = false
@@ -34,8 +34,8 @@ class LoopbackTransport private constructor() : Transport {
 
     companion object {
         private val END = ByteArray(0)
-        fun pair(): Pair<LoopbackTransport, LoopbackTransport> {
-            val a = LoopbackTransport(); val b = LoopbackTransport()
+        fun pair(local: Boolean = false): Pair<LoopbackTransport, LoopbackTransport> {
+            val a = LoopbackTransport(local); val b = LoopbackTransport(local)
             a.peer = b; b.peer = a
             a.thread.start(); b.thread.start()
             return a to b
