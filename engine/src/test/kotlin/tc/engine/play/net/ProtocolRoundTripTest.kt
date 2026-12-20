@@ -88,7 +88,7 @@ class ProtocolRoundTripTest {
         check(AnswerDto::class.java, AnswerDto.serializer(), 17); check(Query::class.java, Query.serializer(), 9); check(Reply::class.java, Reply.serializer(), 7)
     }
     @Test fun `every frame, action and motion crosses the wire`() {
-        check(HostFrame::class.java, HostFrame.serializer(), 8); check(ClientFrame::class.java, ClientFrame.serializer(), 10)
+        check(HostFrame::class.java, HostFrame.serializer(), 13); check(ClientFrame::class.java, ClientFrame.serializer(), 13)
         check(Action::class.java, Action.serializer(), 8); check(Motion::class.java, Motion.serializer(), 4)
     }
 

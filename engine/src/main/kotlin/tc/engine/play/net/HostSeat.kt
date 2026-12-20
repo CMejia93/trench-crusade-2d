@@ -1,6 +1,7 @@
 package tc.engine.play.net
 
 import tc.engine.data.GameData
+import tc.engine.i18n.Lang
 import tc.engine.i18n.Tr
 import tc.engine.play.EndNote
 import tc.engine.play.Fx
@@ -12,87 +13,163 @@ import tc.engine.sim.Board
 import tc.engine.sim.Warband
 
 /**
- * APP-106: waits on [transport] for the client's [ClientFrame.Join] and calls [onJoin] once with it and its warband, when its protocol and rules are this
- * app's and [Rosters.validate] finds no error in its list. Anything else is refused in words. The host then makes the session and a [HostSeat] on the same transport.
+ * APP-106: waits on [transport] for a client. It answers a [ClientFrame.Hi] with the [commitment] to the host's secret (APP-107) and calls [onJoin] with each
+ * [ClientFrame.Join] and its warband, when its protocol and rules are this app's and [Rosters.validate] finds no error in its list (again when a player whose
+ * line broke before the match joins anew: the last one counts). Anything else is refused in words. The host then makes the session and a [HostSeat] on the same transport.
  */
-class JoinDesk(private val data: GameData, private val transport: Transport, private val onJoin: (ClientFrame.Join, Warband) -> Unit) {
+class JoinDesk(private val data: GameData, private val transport: Transport, private val commitment: String, private val onJoin: (ClientFrame.Join, Warband) -> Unit) {
     private val wire = Wire { null }
-    private var joined = false
     init { transport.onMessage = { read(it) } }
 
     private fun read(b: ByteArray) {
-        val j = wire.client(b) as? ClientFrame.Join ?: return
-        if (joined) return
-        val bad = Tr.readAs(j.lang) {
-            if (j.version != PROTOCOL) Tr.t("net.other_version")
-            else if (j.rules != data.rulesVersion) Tr.t("net.other_rules", "host" to data.rulesVersion, "guest" to j.rules)
-            else runCatching { Rosters.validate(data, j.roster).firstOrNull { it.severity == Severity.ERROR }?.text }.getOrElse { Tr.t("net.unreadable_list") }
-                ?.let { Tr.t("net.list_refused", "problem" to it) }
+        when (val f = wire.client(b)) {
+            is ClientFrame.Hi -> {
+                val bad = otherApp(data, f.version, f.rules, f.lang)
+                send(if (bad != null) HostFrame.Error(bad, fatal = true) else HostFrame.Offer(PROTOCOL, data.rulesVersion, commitment))
+            }
+            is ClientFrame.Join -> {
+                val bad = otherApp(data, f.version, f.rules, f.lang) ?: Tr.readAs(f.lang) {
+                    runCatching { Rosters.validate(data, f.roster).firstOrNull { it.severity == Severity.ERROR }?.text }.getOrElse { Tr.t("net.unreadable_list") }
+                        ?.let { Tr.t("net.list_refused", "problem" to it) }
+                }
+                if (bad != null) send(HostFrame.Error(bad, fatal = true)) else onJoin(f, Rosters.warband(data, f.roster, f.name.take(40)))
+            }
+            else -> {}
         }
-        if (bad != null) { transport.send(wire.encode(HostMessage(0, HostFrame.Error(bad, fatal = true)))); return }
-        joined = true
-        onJoin(j, Rosters.warband(data, j.roster, j.name.take(40)))
     }
+    private fun send(f: HostFrame) = transport.send(wire.encode(HostMessage(0, f)))
+}
+
+/** Why a client with this protocol [version] and these [rules] cannot play here, in words; null when it can. */
+private fun otherApp(data: GameData, version: Int, rules: String, lang: Lang): String? = Tr.readAs(lang) {
+    if (version != PROTOCOL) Tr.t("net.other_version") else if (rules != data.rulesVersion) Tr.t("net.other_rules", "host" to data.rulesVersion, "guest" to rules) else null
 }
 
 /**
- * APP-106: serves [seat] of [session] to the client at the other end of [transport]: sends what that seat sees (its views, prompts, animations and notes) and
- * gives the session its answers. The session stays the only judge of an answer; one for a prompt that has closed is dropped. Make it before the session
- * starts or while it waits at a prompt; [join] is the client's, for its name and language.
+ * APP-106: serves [seat] of [session] to the client at the other end of a line: sends what that seat sees (its views, prompts, animations and notes) and
+ * gives the session its answers. The session stays the only judge of an answer; one for a prompt that has closed is dropped.
+ *
+ * APP-107: the client may go [away] and come back, on the same line (a relay) or on one given to [attach]. The match waits at that seat's next choice, and
+ * whoever comes back with the seat's key gets the table and the open prompt as they are, not the animations it missed. [tick] must be called about once a second.
+ *
+ * [join]: the client's, for its language; make the seat before the session starts or while it waits at a prompt. Null for a match that goes on from a
+ * [MatchRecord]: the seat's player is away until they come back.
  */
-class HostSeat(val session: InteractiveSession, override val seat: Int, private val transport: Transport, val matchId: String, join: ClientFrame.Join) : InteractiveSession.Watcher {
-    val name: String = join.name
-    /** The client left, or the line closed; called once, on the transport's thread. The session goes on: the host decides what follows. */
-    @Volatile var onGone: ((left: Boolean) -> Unit)? = null
+class HostSeat(
+    val session: InteractiveSession, override val seat: Int, transport: Transport, val papers: MatchPapers, join: ClientFrame.Join? = null,
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
+) : InteractiveSession.Watcher {
+    val name: String get() = papers.names[seat]
+    /** The client left the match and so lost it; called once, on the transport's thread. */
+    @Volatile var onLeft: (() -> Unit)? = null
+    /** The client is away (its line closed or went silent), and back; on the thread that noticed. */
+    @Volatile var onAway: (() -> Unit)? = null
+    @Volatile var onBack: (() -> Unit)? = null
     /** The last message the client says has arrived. */
     @Volatile var acked = 0; private set
+    /** How long a player may be away before [claim] is offered. */
+    @Volatile var claimMs = CLAIM_MS
+
     private val wire = Wire { id -> session.state.models.firstOrNull { it.id == id } }
     private val lock = Any()
+    private var line = transport
     private var seq = 0
     private var sentBoard: Board? = null
     private var sentLog = 0; private var sentHistory = 0; private var sentRoll = 0
+    /** The next view is the first one after the client was away: check what it holds. */
+    private var catchUp = false
     private var gone = false
+    private var sentAt = clock()
+    @Volatile private var heardAt = clock()
+    @Volatile private var awaySince: Long? = null
+    /** Who is on [line] has shown the seat's key (or has just joined). */
+    private var known = join != null
+
+    val away: Boolean get() = awaySince != null
 
     init {
-        session.options(seat).lang = join.lang
         synchronized(lock) {
-            val b = session.state.board
-            send(HostFrame.Hello(PROTOCOL, session.data.rulesVersion, matchId, seat, session.seats, session.warbands, ScenarioDto(session.scenario), BoardDto.of(b), session.state.leftSide))
-            sentBoard = b
-            session.watch(this)
-            if (session.prompt !== Prompt.Starting) asked()
+            if (join != null) {
+                session.options(seat).lang = join.lang
+                greet()
+                session.watch(this)
+                if (session.prompt !== Prompt.Starting) asked()
+            } else { awaySince = clock(); raw(HostFrame.Back(papers.matchId)) }
         }
-        transport.onClose = { leave(false) }
-        transport.onMessage = { b -> wire.client(b)?.let { read(it) } }
+        listen(transport)
     }
 
-    private fun send(f: HostFrame) { synchronized(lock) { if (!gone) transport.send(wire.encode(HostMessage(++seq, f))) } }
+    private fun listen(t: Transport) {
+        t.onClose = { if (synchronized(lock) { line === t }) lost() }
+        t.onMessage = { b -> if (synchronized(lock) { line === t }) wire.client(b)?.let { read(it) } }
+    }
+    /** The host's own line was lost: goes on over [transport], on which the client says it is back. */
+    fun attach(transport: Transport) {
+        synchronized(lock) {
+            if (gone) return
+            line.onClose = null; line.close()
+            line = transport; known = false
+        }
+        lost()
+        synchronized(lock) { raw(HostFrame.Back(papers.matchId)) }
+        listen(transport)
+    }
+
+    /** Sends [f] whoever is on the line. */
+    private fun raw(f: HostFrame) { sentAt = clock(); line.send(wire.encode(HostMessage(++seq, f))) }
+    private fun send(f: HostFrame) { synchronized(lock) { if (!gone && awaySince == null) raw(f) } }
+
+    private fun greet() {
+        val b = session.startBoard
+        send(HostFrame.Hello(PROTOCOL, session.data.rulesVersion, papers.matchId, seat, session.seats, session.warbands, ScenarioDto(session.scenario), BoardDto.of(b), session.state.leftSide, papers.keys.getValue(seat)))
+        sentBoard = b
+    }
 
     private fun sendView() {
-        val v = session.viewFor(seat); val g = session.state
-        val lastRoll = v.rolls.lastOrNull()?.id ?: sentRoll
-        val news = News(
-            v.log.drop(maxOf(0, sentLog - v.logFrom)), v.history.drop(sentHistory),
-            if (lastRoll > sentRoll) session.rollHistory().filter { it.id in (sentRoll + 1)..lastRoll } else emptyList())
-        sentLog = maxOf(sentLog, v.logFrom + v.log.size); sentHistory = maxOf(sentHistory, v.history.size); sentRoll = maxOf(sentRoll, lastRoll)
-        val b = g.board.takeIf { it !== sentBoard }
+        val v = session.viewFor(seat)
+        val logTo = v.logFrom + v.log.size
+        var lastRoll = v.rolls.lastOrNull()?.id ?: 0
+        var restart = false
+        if (catchUp) {
+            catchUp = false
+            // the client holds more than has happened: the host's last answers were not saved
+            if (sentLog > logTo || sentHistory > v.history.size || sentRoll > lastRoll) { restart = true; sentLog = 0; sentHistory = 0; sentRoll = 0 }
+        }
+        lastRoll = maxOf(lastRoll, sentRoll)
+        val log = v.log.drop(maxOf(0, sentLog - v.logFrom))
+        var history = v.history.drop(sentHistory)
+        var rolls = if (lastRoll > sentRoll) session.rollHistory().filter { it.id in (sentRoll + 1)..lastRoll } else emptyList()
+        sentLog = maxOf(sentLog, logTo); sentHistory = maxOf(sentHistory, v.history.size); sentRoll = lastRoll
+        // much was missed: in pieces, so that no message is too long for the relay
+        while (history.size > PIECE || rolls.size > PIECE) {
+            send(HostFrame.Past(News(emptyList(), history.take(PIECE), rolls.take(PIECE), historyTo = sentHistory - maxOf(0, history.size - PIECE), restart = restart)))
+            history = history.drop(PIECE); rolls = rolls.drop(PIECE); restart = false
+        }
+        val b = session.shownBoard.takeIf { it !== sentBoard }
         if (b != null) sentBoard = b
-        send(HostFrame.View(v.copy(log = emptyList(), history = emptyList(), rolls = emptyList()), news, g.deeds.map { it.toMap() }, b?.let { BoardDto.of(it) }))
+        send(HostFrame.View(v.copy(log = emptyList(), history = emptyList(), rolls = emptyList()), News(log, history, rolls, sentLog, sentHistory, restart), session.shownDeeds, b?.let { BoardDto.of(it) }))
     }
     private val watching: Boolean get() = session.promptFor(seat) === Prompt.Watching
 
     override fun asked() {
         synchronized(lock) {
+            if (awaySince != null) return
             sendView()
-            val o = session.options(seat)
-            send(HostFrame.Asked(session.promptId, session.promptFor(seat), o.blessNext, o.blackHeartNext))
+            val o = session.options(seat); val p = session.promptFor(seat)
+            if (p is Prompt.GameOver) send(HostFrame.Proof(papers.secret, papers.nonces, Played(session)))
+            send(HostFrame.Asked(session.promptId, p, o.blessNext, o.blackHeartNext))
         }
     }
-    override fun fx(fx: Fx) { synchronized(lock) { sendView(); send(HostFrame.FxEvent(fx, watching)) } }
-    override fun ended(note: EndNote) { synchronized(lock) { sendView(); send(HostFrame.EndNoteEvent(note, watching)) } }
-    override fun dice() { synchronized(lock) { sendView(); send(HostFrame.DiceEvent) } }
+    override fun fx(fx: Fx) { synchronized(lock) { if (awaySince == null) { sendView(); send(HostFrame.FxEvent(fx, watching)) } } }
+    override fun ended(note: EndNote) { synchronized(lock) { if (awaySince == null) { sendView(); send(HostFrame.EndNoteEvent(note, watching)) } } }
+    override fun dice() { synchronized(lock) { if (awaySince == null) { sendView(); send(HostFrame.DiceEvent) } } }
 
     private fun read(f: ClientFrame) {
+        heardAt = clock()
+        if (f is ClientFrame.Resume) { resume(f); return }
+        if (f is ClientFrame.Hi) { refuse(Tr.readAs(f.lang) { Tr.t("net.unknown_match") }); return }
+        if (!synchronized(lock) { known && !gone }) return
+        if (away) back()   // it was only silent, on a line that held
         when (f) {
             is ClientFrame.Answer -> session.fromStep(f.answer.toStep())?.let { session.answerTo(f.promptId, it, seat) }
             is ClientFrame.Options -> f.options.applyTo(session.options(seat))
@@ -103,16 +180,65 @@ class HostSeat(val session: InteractiveSession, override val seat: Int, private 
             ClientFrame.DiceDone -> session.diceDone(seat)
             is ClientFrame.Pause -> if (session.seats.size == 1) session.paused = f.on
             is ClientFrame.Ack -> acked = maxOf(acked, minOf(f.seq, synchronized(lock) { seq }))
-            ClientFrame.Leave -> leave(true)
-            is ClientFrame.Join -> {}
+            ClientFrame.Leave -> { session.concede(seat); if (end()) onLeft?.invoke() }
+            ClientFrame.Ping, is ClientFrame.Join, is ClientFrame.Hi, is ClientFrame.Resume -> {}
         }
     }
+    private fun refuse(why: String) { synchronized(lock) { if (!gone) raw(HostFrame.Error(why, fatal = true)) } }
 
-    private fun leave(left: Boolean) {
-        synchronized(lock) { if (gone) return; gone = true }
-        session.unwatch(this)
-        onGone?.invoke(left)
+    private fun resume(f: ClientFrame.Resume) {
+        val bad = otherApp(session.data, f.version, f.rules, f.lang) ?: if (f.matchId != papers.matchId || f.key != papers.keys[seat]) Tr.readAs(f.lang) { Tr.t("net.unknown_match") } else null
+        if (bad != null) { refuse(bad); return }
+        synchronized(lock) {
+            if (gone) return
+            known = true
+            val o = session.options(seat)
+            o.lang = f.lang
+            f.options?.copy(blessNext = o.blessNext, blackHeartNext = o.blackHeartNext)?.applyTo(o)   // what was set aside for a roll may have been used meanwhile
+            seq = maxOf(seq, f.seq)
+        }
+        back(f)
     }
+    /** The client is here again; [f]: what it says it holds (null: all that was sent). */
+    private fun back(f: ClientFrame.Resume? = null) {
+        synchronized(lock) {
+            if (gone) return
+            awaySince = null
+            if (f != null) {
+                if (f.have == null) greet() else sentBoard = null
+                sentLog = f.have?.log ?: 0; sentHistory = f.have?.history ?: 0; sentRoll = f.have?.roll ?: 0
+                catchUp = true
+            }
+            session.unwatch(this); session.watch(this)   // what it was shown before it went is not waited for
+            if (session.prompt !== Prompt.Starting) asked()
+        }
+        onBack?.invoke()
+    }
+
+    /** The client is not there: nothing is sent or waited for until it comes back. */
+    private fun lost() {
+        synchronized(lock) { if (gone || awaySince != null) return; awaySince = clock() }
+        session.unwatch(this)
+        onAway?.invoke()
+    }
+    /** Keeps the line alive and notices when the client has gone silent. */
+    fun tick() {
+        val now = clock()
+        val silent = synchronized(lock) {
+            if (gone) return
+            if (now - sentAt >= PING_MS) raw(if (awaySince == null) HostFrame.Ping else HostFrame.Back(papers.matchId))
+            awaySince == null && now - heardAt >= SILENT_MS
+        }
+        if (silent) lost()
+    }
+    /** The client has been away so long that the other player may [claim] the win, or go on waiting. */
+    val claimable: Boolean get() = awaySince?.let { clock() - it >= claimMs } == true && session.prompt !is Prompt.GameOver && session.prompt !is Prompt.Failed
+    /** Ends the match, won by the other player, when [claimable]. */
+    fun claim() { if (claimable) session.concede(seat, gone = true) }
+
+    private fun end(): Boolean { synchronized(lock) { if (gone) return false; gone = true }; session.unwatch(this); return true }
     /** Stops serving the seat and closes the line. */
-    fun close() { synchronized(lock) { gone = true }; session.unwatch(this); transport.close() }
+    fun close() { end(); synchronized(lock) { line }.close() }
+
+    private companion object { const val PIECE = 60 }
 }

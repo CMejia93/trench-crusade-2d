@@ -50,17 +50,36 @@ import tc.engine.sim.Warband
  * APP-106: the messages between the device that plays a match (the host) and a seat on another device (docs/plans/2026-12-18-app-105-hosted-network-match.md).
  * Raise it when a message, or any class one holds (prompts, views, actions), changes shape: both sides must have the same.
  */
-const val PROTOCOL = 1
+const val PROTOCOL = 2
+
+/** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
+const val PING_MS = 15_000L
+/** APP-107: a line on which nothing has come for this long (two Pings and some) is taken as gone. */
+const val SILENT_MS = 40_000L
+/** APP-107: how long a player may be away before the other may claim the win (they may as well wait). */
+const val CLAIM_MS = 120_000L
 
 /** Host to client. [seq] counts them from 1. */
 @Serializable class HostMessage(val seq: Int, val frame: HostFrame)
 
 @Serializable sealed interface HostFrame {
-    /** The match, once the client has joined: which [seat] it has, the sides people play, both open lists by side, the scenario and the table. */
+    /** APP-107: the answer to [ClientFrame.Hi]: the host's secret half of the seed, sealed ([FairDice.commitment]) before the client sends its own half. */
+    @Serializable data class Offer(val version: Int, val rules: String, val commitment: String) : HostFrame
+    /**
+     * The match, once the client has joined: which [seat] it has, the sides people play, both open lists by side, the scenario and the table at the start.
+     * [key] is this seat's own: with it the client takes the seat back ([ClientFrame.Resume]).
+     */
     @Serializable data class Hello(
         val version: Int, val rules: String, val matchId: String, val seat: Int, val people: Set<Int>, val warbands: List<Warband>, val scenario: ScenarioDto,
-        val board: BoardDto, val leftSide: Int,
+        val board: BoardDto, val leftSide: Int, val key: String,
     ) : HostFrame
+    /** APP-107: the host is on this line and has lost sight of the client, or has just resumed the match itself: the client answers with [ClientFrame.Resume]. */
+    @Serializable data class Back(val matchId: String) : HostFrame
+    /** APP-107: part of what the client missed, when it is much; the rest comes with the next view. */
+    @Serializable data class Past(val news: News) : HostFrame
+    /** APP-107: sent before the end of the match: the host's secret, every player's half of the seed by side, and the answers, to play the match again with. */
+    @Serializable data class Proof(val secret: String, val nonces: Map<Int, String>, val played: Played) : HostFrame
+    @Serializable data object Ping : HostFrame
     /** The table now, as this seat may see it ([News] fills in the long lists of [view]); [board] only when it has changed; [deeds] by side. */
     @Serializable data class View(val view: ViewState, val news: News, val deeds: List<Map<String, Int>>, val board: BoardDto? = null) : HostFrame
     /** What the seat sees now and, when it is the one asked, must answer, naming [promptId]. [blessNext], [blackHeartNext]: what is still set aside for its next roll. */
@@ -77,8 +96,16 @@ const val PROTOCOL = 1
 }
 
 @Serializable sealed interface ClientFrame {
-    /** The first message: who joins, with which warband, reading which language. */
-    @Serializable data class Join(val version: Int, val rules: String, val name: String, val roster: Roster, val lang: Lang = Lang.EN) : ClientFrame
+    /** APP-107: the first message: a player who wants to join; the host answers with an [HostFrame.Offer]. */
+    @Serializable data class Hi(val version: Int, val rules: String, val lang: Lang = Lang.EN) : ClientFrame
+    /** Who joins, with which warband, reading which language. [nonce]: the client's half of the seed, made up after the host's offer. */
+    @Serializable data class Join(val version: Int, val rules: String, val name: String, val roster: Roster, val lang: Lang = Lang.EN, val nonce: String = "") : ClientFrame
+    /**
+     * APP-107: the player of the seat [key] opens is on this line again and has read every message up to [seq]. [have]: what it holds of the long lists;
+     * null when it has nothing at all (its app was closed) and needs the [HostFrame.Hello] too. The host answers with the table and the open prompt as they are now.
+     */
+    @Serializable data class Resume(val version: Int, val rules: String, val matchId: String, val key: String, val seq: Int, val have: Have?, val options: OptionsDto?, val lang: Lang = Lang.EN) : ClientFrame
+    @Serializable data object Ping : ClientFrame
     @Serializable data class Answer(val promptId: Int, val answer: AnswerDto) : ClientFrame
     @Serializable data class Options(val options: OptionsDto) : ClientFrame
     @Serializable data class Ask(val id: Int, val query: Query) : ClientFrame
@@ -90,11 +117,19 @@ const val PROTOCOL = 1
     @Serializable data class Pause(val on: Boolean) : ClientFrame
     /** Every message up to [seq] has arrived. */
     @Serializable data class Ack(val seq: Int) : ClientFrame
+    /** The player gives the match up. */
     @Serializable data object Leave : ClientFrame
 }
 
-/** The lines of [ViewState.log] and [ViewState.history] and the rolls made since the last view sent: those lists only ever grow, so each entry goes once. */
-@Serializable data class News(val log: List<String> = emptyList(), val history: List<HistoryEntry> = emptyList(), val rolls: List<RollEvent> = emptyList())
+/**
+ * The lines of [ViewState.log] and [ViewState.history] and the rolls made since the last view sent: those lists only ever grow, so each entry goes once.
+ * [logTo], [historyTo]: how many entries the whole log and history have with these, so what comes twice after a lost line is added once (APP-107);
+ * [restart]: these lists start again, forget the old ones.
+ */
+@Serializable data class News(val log: List<String> = emptyList(), val history: List<HistoryEntry> = emptyList(), val rolls: List<RollEvent> = emptyList(), val logTo: Int = 0, val historyTo: Int = 0, val restart: Boolean = false)
+
+/** APP-107: what a client holds of the lists [News] adds to: lines of the log, entries of the history, and the id of its last roll. */
+@Serializable data class Have(val log: Int, val history: Int, val roll: Int)
 
 /** [SeatOptions] as the client sets them. */
 @Serializable data class OptionsDto(

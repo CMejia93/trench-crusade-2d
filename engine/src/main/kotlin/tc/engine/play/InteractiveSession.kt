@@ -122,6 +122,9 @@ import tc.engine.sim.canShootPoint
 import tc.engine.sim.pointContext
 import tc.engine.sim.pointArea
 import tc.engine.sim.canRend
+import tc.engine.play.net.OptionsDto
+import tc.engine.sim.Board
+import tc.engine.sim.giveUp
 import tc.engine.sim.rendReason
 import tc.engine.sim.canRendAt
 import tc.engine.sim.INFERNO_ATTACK
@@ -431,9 +434,12 @@ data object NoWrap
 /**
  * One answer the player gave, in a form that survives into a replay of the same game. [undoPoint] marks the answers
  * that start a model action (deploying a model, picking one to activate, choosing its action): Undo rolls the game
- * back to just before the last of them.
+ * back to just before the last of them. [options]: the options each side had changed since the answer before, by side (APP-107).
  */
-data class Step(val answer: Any, val blessNext: Int, val askBlessing: Boolean, val undoPoint: Boolean, val blackHeartNext: Boolean = false)
+data class Step(val answer: Any, val undoPoint: Boolean, val options: Map<Int, OptionsDto> = emptyMap())
+
+/** APP-107: [side] gave the match up, or ([gone]) was away so long that the other player claimed it. */
+@Serializable data class Concession(val side: Int, val gone: Boolean = false)
 
 /** [Prompt.PuppetMove.what] of a Move Command (Dirge of the Lost Hegemon): a Move ACTION, not a straight line. */
 const val HEGEMONS_WILL = "Hegemon's Will"
@@ -682,14 +688,18 @@ class InteractiveSession(
     override val scenario: Scenario = Scenario.I,
     val seed: Long = System.nanoTime(),
     override val humanSide: Int = 0,
-    private val aiStyle: Personality = Personality.BALANCED,
-    private val manualDeploy: Boolean = true,
+    val aiStyle: Personality = Personality.BALANCED,
+    val manualDeploy: Boolean = true,
     /** Ask the player when to spend Blessing Markers; false spends them with the default policy (for tests and automatic play). */
-    private val blessingPrompts: Boolean = false,
+    val blessingPrompts: Boolean = false,
     /** Answers of an earlier run of this same game (same seed): they are replayed instantly, without prompts, before the game goes live. Used by [undone]. */
     private val replay: List<Step> = emptyList(),
     /** APP-105: the sides played by people; the AI plays the others. [humanSide] is always one of them, and plays [mine]. */
     val seats: Set<Int> = setOf(humanSide),
+    /** APP-107: the options by side the game of [replay] started with; null: what is set when this one starts. */
+    private val firstOptions: List<OptionsDto>? = null,
+    /** APP-107: how the game of [replay] was given up after its last answer, if it was. */
+    givenUp: Concession? = null,
 ) : GameDriver {
     /** APP-106: both open lists, by side. */
     val warbands: List<Warband> = if (humanSide == 0) listOf(mine, theirs) else listOf(theirs, mine)
@@ -724,9 +734,14 @@ class InteractiveSession(
     override val view: ViewState get() = views.own
     /** APP-105: [view] as [side] may see it. The side an AI plays has none. */
     fun viewFor(side: Int): ViewState { require(side in seats) { "side $side is not a human seat" }; return if (side == humanSide) views.own else views.other }
-    /** One moment of the table for each human seat ([other] is empty with a single one). */
-    private class Views(val own: ViewState, val other: ViewState)
-    @Volatile private var views = Views(ViewState.EMPTY, ViewState.EMPTY)
+    /** One moment of the table for each human seat ([other] is empty with a single one), with the board and the deeds by side it had then. */
+    private class Views(val own: ViewState, val other: ViewState, val board: Board, val deeds: List<Map<String, Int>>)
+    @Volatile private var views: Views
+    /** APP-107: the board and the deeds by side of the moment [viewFor] shows; safe to read from any thread. */
+    val shownBoard: Board get() = views.board
+    val shownDeeds: List<Map<String, Int>> get() = views.deeds
+    /** APP-107: the table before anything was put on it. */
+    val startBoard: Board
     /** Called on the game thread each time the prompt (or the log) changes. Post to the UI thread yourself. */
     @Volatile override var listener: ((Prompt) -> Unit)? = null
     /** Called on the game thread for each move or attack; the game thread then waits for the animation. */
@@ -792,6 +807,15 @@ class InteractiveSession(
     private val seatOptions = Array(2) { SeatOptions() }
     /** APP-105: the options of the human seat [side]; the ones below are [humanSide]'s. */
     fun options(side: Int): SeatOptions = seatOptions[side]
+    /**
+     * APP-107: the options the game plays by: those each seat had when the last answer was taken. A change made while the game runs on counts from the
+     * next answer, so the answers and their options ([Step]) are all a replay needs to ask the same questions.
+     */
+    private val inForce = Array(2) { SeatOptions() }
+    /** APP-107: the options by side the game started with; what is set now until it starts. */
+    @Volatile var startOptions: List<OptionsDto> = emptyList()
+        get() = field.ifEmpty { seatOptions.map { OptionsDto(it) } }
+        private set
     override var chargeWrapMode by seatOptions[humanSide]::chargeWrapMode
     override var askBloodOnTests by seatOptions[humanSide]::askBloodOnTests
     override var askEvade by seatOptions[humanSide]::askEvade
@@ -842,19 +866,45 @@ class InteractiveSession(
     private val stopped = AtomicBoolean(false)
     /** Everything the player has answered so far (the replayed answers first), oldest first. */
     private val steps = java.util.Collections.synchronizedList(ArrayList<Step>())
+    /** APP-107: a copy of every answer taken so far, oldest first. */
+    val answered: List<Step> get() = synchronized(steps) { steps.toList() }
+    /** APP-107: called on the game thread after each answer it takes, before anything comes of it: the moment to save the match ([tc.engine.play.net.MatchRecord]). */
+    @Volatile var onAnswered: (() -> Unit)? = null
     private var replayAt = 0
     /** True from the start until the game first waits for the player after the replayed answers: no animation, no pauses. */
     @Volatile private var replaying = replay.isNotEmpty()
     private val players: Array<Player>
 
     private class Stop : RuntimeException()
+    private class GivenUp : RuntimeException()
+
+    /** APP-107: who gave the match up, when somebody did; the match ends by it at the next choice anyone is asked for. */
+    @Volatile var conceded: Concession? = givenUp
+        private set
+    /** The match did end by [conceded]: the last Turn had not ended it first. */
+    @Volatile private var endedByConceding = false
+    /**
+     * APP-107: [side] loses the match, at its own word or ([gone]) because it has been away too long. The game ends at once when it waits for an answer;
+     * otherwise at the next choice, with nothing more shown before it.
+     */
+    fun concede(side: Int, gone: Boolean = false) {
+        require(side in 0..1)
+        synchronized(answers) { if (conceded != null || prompt is Prompt.GameOver || prompt is Prompt.Failed || stopped.get()) return; conceded = Concession(side, gone) }
+        answers.offer(Given(side, Unit, null))
+        paused = false
+        for (x in listOf(fxWait, pauseWait, diceWait)) x?.cut()
+    }
+    /** Nothing is shown: a replay, or a match already given up. */
+    private val unseen: Boolean get() = replaying || conceded != null
 
     init {
         require(humanSide in seats && seats.all { it in 0..1 }) { "the seats $seats must hold the human side $humanSide" }
         val a = if (humanSide == 0) mine else theirs
         val b = if (humanSide == 0) theirs else mine
         state = Simulator.newGameUndeployed(data, OddsCache(data), a, b, aOnLeft = true, scenario = scenario, log = log)
-        state.rollListener = { rollLog.add(it); if (it.success && !replaying && (diceListener != null || watchers.isNotEmpty())) rolledView = snapshot() }
+        startBoard = state.board
+        views = Views(ViewState.EMPTY, ViewState.EMPTY, startBoard, listOf(emptyMap(), emptyMap()))
+        state.rollListener = { rollLog.add(it); if (it.success) rolledView = if (!unseen && (diceListener != null || watchers.isNotEmpty())) snapshot() else null }
         state.flightListener = { synchronized(flightLog) { flightLog.add(it) } }
         state.motion = { onMotion(it) }
         state.activationEnded = { onActivationEnd(it) }
@@ -864,6 +914,8 @@ class InteractiveSession(
 
     override fun start() {
         check(thread == null) { "already started" }
+        startOptions = firstOptions ?: seatOptions.map { OptionsDto(it) }
+        startOptions.forEachIndexed { side, o -> o.applyTo(inForce[side]) }
         thread = Thread({
             try {
                 // The wheel and the Pain Engine are warband choices, asked with automatic deployment too (SIM-22); the placing ones only come with manual deployment.
@@ -896,6 +948,10 @@ class InteractiveSession(
                     ask(side, Prompt.Deploy(remaining, zones, batteries = guns, batteryAnchors = anchors)) { a -> a is DeployChoice.Auto || (a is DeployChoice.PlaceBattery && a.at in anchors) || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && Deployment.pointOk(state, a.model, a.pt)))) } as DeployChoice
                 }
                 Game(state, players).play(rng)
+                publish(Prompt.GameOver(summary()))
+            } catch (_: GivenUp) {
+                endedByConceding = true
+                conceded!!.let { state.giveUp(it.side, why()) }
                 publish(Prompt.GameOver(summary()))
             } catch (_: Stop) {
             } catch (_: InterruptedException) {
@@ -1187,6 +1243,8 @@ class InteractiveSession(
     }
 
     fun glyph(m: ModelState, side: Int = humanSide) = Render.glyph(m, side)
+    /** Why the game ended, in the language being read. */
+    private fun why(): String = conceded?.takeIf { endedByConceding }?.let { Tr.t(if (it.gone) "net.was_away" else "net.gave_up") } ?: state.endReason
     /** How the game ended, told to [side]. */
     fun summary(side: Int = humanSide): String = reading(side) {
         val me = side; val them = 1 - side; val person = them in seats   // APP-105: the opponent is a person, not the AI
@@ -1194,7 +1252,7 @@ class InteractiveSession(
         val vp = "\n" + Tr.t(if (person) "prompt.victory_points_you_opponent" else "prompt.victory_points_you_ai", "v" to state.vp[me], "v2" to state.vp[them])
         val deeds = listOf(me to Tr.t("prompt.your"), them to Tr.t(if (person) "prompt.your_opponent_s" else "prompt.ai_name")).filter { state.deeds[it.first].isNotEmpty() }
             .joinToString("") { "\n" + Tr.t("prompt.deeds", "second" to it.second, "v" to state.deeds[it.first].keys.joinToString { d -> Tr.t("scenario.brief.deed", "name" to d, "vp" to tc.engine.sim.ScenarioBrief.vpOf(scenario, d)) }) }
-        "$head (${state.endReason})$vp$deeds"
+        "$head (${why()})$vp$deeds"
     }
 
     // ---------- animation ----------
@@ -1208,7 +1266,7 @@ class InteractiveSession(
         val l = diceListener
         if (l == null && watchers.isEmpty()) return
         val ms = if (!diceAnimation) 0 else FxTiming.sequence(listOf(RollSpan(last.id, last.steps.map { it.dice.size })), pace).lastOrNull()?.steps?.last()?.land ?: 0
-        if (replaying || ms <= 0) return
+        if (unseen || ms <= 0) return
         val vs = rolledView ?: snapshot(); views = vs; val v = vs.own
         val wait = waitFor(0, l)
         diceWait = wait
@@ -1252,7 +1310,7 @@ class InteractiveSession(
         if (test != null && !tested) awaitLooseDice(taken)
         val rolls = if (test == null || tested) taken else taken.filter { it.id > test.id }
         taken.lastOrNull()?.let { rollMark = it.id }
-        if (replaying) return
+        if (unseen) return
         timing?.let { if (it.toFirstMotion < 0) it.toFirstMotion = msSince(answeredAt) }
         val l = fxListener
         if (l == null && watchers.isEmpty()) return
@@ -1301,7 +1359,7 @@ class InteractiveSession(
         val text = e.message(Names.model(m.def), byHuman = if (seats.size > 1) null else mine)
         log.add(Tr.t("prompt.activation_ends", "text" to text))
         historyLog.add(HistoryEntry(e.turn, m.id, Tr.t("prompt.activation_ends", "text" to text), activationNo, rollIds = historyRolls(), markers = historyMarkers(), kind = LogKind.END))
-        if (replaying) return
+        if (unseen) return
         awaitLooseDice()   // APP-73: a Dash that fails says so once its dice have landed
         val l = endListener
         if (l == null && watchers.isEmpty()) return
@@ -1468,7 +1526,7 @@ class InteractiveSession(
 
     private fun snapshot(): Views {
         val t0 = System.nanoTime()
-        val v = Views(snapshotFor(humanSide), if (seats.size > 1) snapshotFor(1 - humanSide) else ViewState.EMPTY)
+        val v = Views(snapshotFor(humanSide), if (seats.size > 1) snapshotFor(1 - humanSide) else ViewState.EMPTY, state.board, state.deeds.map { it.toMap() })
         timing?.let { it.snapshotNanos += System.nanoTime() - t0; it.snapshotCount++ }
         return v
     }
@@ -1515,25 +1573,35 @@ class InteractiveSession(
     /** Opens a prompt for [seat] and waits for an answer of that seat that `valid` accepts; anything else is ignored. A replayed game answers from its record first. */
     private fun ask(seat: Int, p: Prompt, valid: (Any) -> Boolean): Any {
         if (stopped.get()) throw Stop()
-        val o = options(seat)
-        if (p is Prompt.PickModel) o.blackHeartNext = false   // an armed Black Heart belongs to one activation
+        if (p is Prompt.PickModel) { options(seat).blackHeartNext = false; inForce[seat].blackHeartNext = false }   // an armed Black Heart belongs to one activation
         while (replayAt < replay.size) {
             val r = replay[replayAt++]
             val a = fromStep(r.answer)
             if (a != null && valid(a)) {
-                o.blessNext = r.blessNext; o.askBlessing = r.askBlessing; o.blackHeartNext = r.blackHeartNext
+                for ((side, o) in r.options) o.applyTo(inForce[side])
                 steps.add(r)
                 return a
             }
             replayAt = replay.size   // the record no longer fits the game: play on live from here
         }
         if (replaying) synchronized(rollLog) { rollLog.lastOrNull()?.id?.let { rollMark = it; rollsSettled = it } }
+        if (replaying) for (side in seats) { options(side).blessNext = inForce[side].blessNext; options(side).blackHeartNext = inForce[side].blackHeartNext }   // what was still set aside
         replaying = false
         awaitLooseDice()   // APP-73: the next choice waits for a Success Roll no animation showed
         answers.clear()
+        if (conceded != null) throw GivenUp()
         publish(p, seat)
         try {
-            while (true) { val given = answers.take(); val a = given.answer; if (given.seat == seat && (given.to == null || given.to == open.id) && runCatching { valid(a) }.getOrDefault(false)) { steps.add(Step(toStep(a), o.blessNext, o.askBlessing, p is Prompt.Deploy || p is Prompt.PickModel || p is Prompt.PickAction, o.blackHeartNext)); return a } }
+            while (true) {
+                val given = answers.take(); val a = given.answer
+                if (conceded != null) throw GivenUp()
+                if (given.seat != seat || (given.to != null && given.to != open.id) || !runCatching { valid(a) }.getOrDefault(false)) continue
+                val changed = seats.associateWith { OptionsDto(options(it)) }.filter { (side, o) -> o != OptionsDto(inForce[side]) }
+                for ((side, o) in changed) o.applyTo(inForce[side])
+                steps.add(Step(toStep(a), p is Prompt.Deploy || p is Prompt.PickModel || p is Prompt.PickAction, changed))
+                runCatching { onAnswered?.invoke() }   // a match that cannot be saved goes on
+                return a
+            }
         } catch (e: InterruptedException) { throw Stop() }
     }
 
@@ -1583,7 +1651,7 @@ class InteractiveSession(
     override fun restarted(): InteractiveSession { stop(); return again(System.nanoTime(), emptyList()) }
 
     private fun again(seed: Long, replay: List<Step>): InteractiveSession {
-        val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay, seats)
+        val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay, seats, startOptions.takeIf { replay.isNotEmpty() })
         n.pace = pace; n.diceAnimation = diceAnimation; n.endPauseMs = endPauseMs
         for (side in seats) n.options(side).copySettings(options(side))
         return n
@@ -1651,9 +1719,13 @@ class InteractiveSession(
 
     private inner class Human(private val side: Int) : Player {
         // this seat's own options and prompts (the same names as the session's, which are [humanSide]'s)
-        private val own = options(side)
-        private var blessNext by own::blessNext
-        private var blackHeartNext by own::blackHeartNext
+        private val own = inForce[side]
+        private var blessNext: Int
+            get() = own.blessNext
+            set(v) { own.blessNext = v; options(side).blessNext = v }
+        private var blackHeartNext: Boolean
+            get() = own.blackHeartNext
+            set(v) { own.blackHeartNext = v; options(side).blackHeartNext = v }
         private val askBlessing by own::askBlessing
         private val askBloodOnTests by own::askBloodOnTests
         private val askEvade by own::askEvade
