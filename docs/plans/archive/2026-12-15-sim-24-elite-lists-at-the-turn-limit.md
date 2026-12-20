@@ -47,7 +47,42 @@ Steps 1 and 2 are done: `docs/template-review-v1.1.md`, "Why the small elite lis
 `best = max(best, attackValue(g, m, w, e, pos, e.pos) * pull * (2 if in range and in sight, else 1) * max(0, 1 - inchesShort / 30))`.
 Step 4 stays as written; the two lists and the two controls were already tried with it (the table in the review), so three other factions' templates and the slow classes are left. Its unit test becomes: a model with a gun out of range moves toward a cell it can fire from, and a HEAVY gun's model stops where it has a target next Turn. Whether the rule "keep only if the two lists gain" means wins or ducats taken is part of the question at the gate: wins rose by 0 to 2, inside the noise.
 
+## Amendment (2026-12-20, code: the gate)
+**Christian approved the AI change** (2026-12-20, decision card: "Approve, with the 3-faction check"). Step 3 is the "gun pull" of the amendment above, in place of the risk term for costly models.
+- **The rule of step 4 is now:** test three other factions and drop the change if any list loses more than 3 wins of 40; keep it if the two elite lists take more ducats, even without clearly more wins.
+- **The lists, picked before any result was seen:** the 800 elite and horde templates of the Sultanate, the Heretic Legions and the Black Grail (many guns, some, few), same games as before (seed 11, games 0-39, against the New Antioch horde). The four lists of steps 1 and 2 are played again with the delivered code.
+- **The weight** is `Personality.gunPull` (0.25), so a test can switch it off.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | PC code thread | 2026-12-20T09:35:00-05:00 (about) | 2026-12-20T10:08:55-05:00 | 0h 33m | PR 135 (probe and docs) | part: steps 1 and 2; gate: approve the gun pull in the AI's moves in place of the risk term? Stopped here: no AI change is in the code |
+| 2 (PC thread) | 2026-12-20T11:00:04-05:00 | 2026-12-20T11:20:30-05:00 | 0h 20m | DOCS commit of this Outcome | done; amended; the approved change failed its check and was dropped |
+
+Started 2026-12-20T09:35 (about) · Resolved 2026-12-20T11:20:30-05:00 · Elapsed 1h 46m · Active 0h 53m
+
+## Outcome (2026-12-20)
+**Intent:** find out why small elite lists lose the ducat count at the Turn limit, and change the AI if that is the cause.
+
+**Applied solution:** the cause is named in `docs/template-review-v1.1.md` ("SIM-24"): the lists rarely get to attack and are shot while they walk, partly because the AI gives a gun no value where it cannot fire yet. **No AI change is in the code.** Christian approved the gun pull on 2026-12-20 on the condition that it is dropped if any list loses more than 3 wins of 40, and both Black Grail lists did:
+
+| List | Without it | Both sides have it | Change in wins |
+|---|---|---|---|
+| tp-cavalcade-700-elite-anointed | 9-0-31, taken 150 | 9-2-29, taken 167 | 0 |
+| naval-choir-800-elite-of-the-deep | 2-0-38, taken 75 | 4-0-36, taken 134 | +2 |
+| tp-cavalcade-700-horde-blood-procession | 12-1-27, taken 131 | 12-2-26, taken 136 | 0 |
+| naval-choir-800-horde-congregation | 11-1-28, taken 154 | 14-0-26, taken 210 | +3 |
+| sultanate-800-elite-janissary-guard | 30-0-10, taken 259 | 33-0-7, taken 263 | +3 |
+| sultanate-800-horde-azeb-levy | 27-1-12, taken 258 | 27-1-12, taken 266 | 0 |
+| hl-800-elite-elite | 27-1-12, taken 231 | 25-1-14, taken 271 | -2 |
+| hl-800-horde-horde | 30-1-9, taken 274 | 34-0-6, taken 319 | +4 |
+| **grail-800-elite-plague-knights** | 31-2-7, taken 197 | 24-2-14, taken 201 | **-7** |
+| **grail-800-horde-thrall-swarm** | 26-0-14, taken 197 | 20-1-19, taken 200 | **-6** |
+
+The four lists of steps 1 and 2 gave the same results as before with the code written for delivery, so the change was the one approved. It helps lists with guns; the Black Grail, with few, lost more models with it ("lost" went from 68 to 116 and from 117 to 135 ducats a game). Whether its own gunners walking up or the enemy's gunners using their guns better did that was not measured.
+
+**Differs from the plan:** the risk term was not built (the measurements of step 2 ruled its cause out), so there is no unit test of it and no AI change.
+
+**Left out:** a smaller version of the change: SIM-44 (finding). Both elite lists stay weak: BUILDER-22 looks at them next.
+
+**Phone test:** none (nothing in the app changed).

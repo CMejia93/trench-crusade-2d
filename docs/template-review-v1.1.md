@@ -160,6 +160,21 @@ The same 40 games per list (seed 11) before and after, for every Court list with
 
 Every list takes more ducats, most of all the two with many guns. The change in wins (-1 to +3) is inside the noise, so it makes the AI use its guns better but is not shown to make these lists win, and both elite lists stay weak. Part of their weakness is probably the lists themselves, which this item does not change.
 
+**Dropped after the three-faction check (2026-12-20).** Christian approved the change if no list lost more than 3 wins of 40. Both Black Grail lists did, so it is not in the code:
+
+| List | Without it | Both sides have it | Change in wins |
+|---|---|---|---|
+| tp-cavalcade-700-elite-anointed | 9-0-31, taken 150 | 9-2-29, taken 167 | 0 |
+| naval-choir-800-elite-of-the-deep | 2-0-38, taken 75 | 4-0-36, taken 134 | +2 |
+| tp-cavalcade-700-horde-blood-procession | 12-1-27, taken 131 | 12-2-26, taken 136 | 0 |
+| naval-choir-800-horde-congregation | 11-1-28, taken 154 | 14-0-26, taken 210 | +3 |
+| sultanate-800-elite-janissary-guard | 30-0-10, taken 259 | 33-0-7, taken 263 | +3 |
+| sultanate-800-horde-azeb-levy | 27-1-12, taken 258 | 27-1-12, taken 266 | 0 |
+| hl-800-elite-elite | 27-1-12, taken 231 | 25-1-14, taken 271 | -2 |
+| hl-800-horde-horde | 30-1-9, taken 274 | 34-0-6, taken 319 | +4 |
+| **grail-800-elite-plague-knights** | 31-2-7, taken 197 | 24-2-14, taken 201 | **-7** |
+| **grail-800-horde-thrall-swarm** | 26-0-14, taken 197 | 20-1-19, taken 200 | **-6** |
+
 ## Changes per template
 
 Removed and added model entries. Lists not named are unchanged.
