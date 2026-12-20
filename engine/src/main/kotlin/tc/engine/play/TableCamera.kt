@@ -197,6 +197,11 @@ data class TableCamera(
         val mx = free.width * POINT_MARGIN; val my = free.height * POINT_MARGIN
         return closest(::at) { z -> seen(at(z))?.let { it.left >= free.left + mx && it.right <= free.right - mx && it.top >= free.top + my && it.bottom <= free.bottom - my } == true }
     }
+    /** APP-101: this view, its zoom and turn kept, moved so that the table point ([x], [z]) is in the middle of the part of a [w] x [h] screen the HUD leaves free. */
+    fun centring(x: Double, z: Double, w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE): TableCamera {
+        val free = insets.free(w, h)
+        return copy(spinDeg = 0.0).centredOn(x, z).panned((free.left + free.right) / 2 - w / 2, (free.top + free.bottom) / 2 - h / 2, h).copy(spinDeg = spinDeg)
+    }
     fun centredOn(x: Double, z: Double): TableCamera = copy(targetX = x.coerceIn(0.0, boardW.toDouble()), targetZ = z.coerceIn(0.0, boardH.toDouble()))
 
     companion object {

@@ -777,7 +777,10 @@ class CameraCtl {
     var radius by mutableStateOf(0f)
     /** The 3D view's heading in degrees (its yaw), for the compass; 45 is the first view (APP-20). */
     var yawDeg by mutableStateOf(45f)
+    /** For "centre" (APP-101): the table point to put in the middle of the view, in inches. */
+    var at = Offset.Zero
     fun send(c: String, radius: Float = 0f) { cmd = c; this.radius = radius; n++ }
+    fun centre(x: Float, y: Float) { at = Offset(x, y); send("centre") }
 }
 
 @Composable
@@ -912,6 +915,10 @@ internal fun BoardPane(
                 "in" -> moveCam(center.value, zoom.value * 1.35f, 200)
                 "out" -> moveCam(center.value, zoom.value / 1.35f, 200)
                 "fit", "reset" -> moveCam(Offset(board.width / 2f, board.height / 2f), 1f, 300)   // APP-87: the 2D map starts on the whole field
+                "centre" -> {   // APP-101: the zoom stays
+                    val free = insets.free(vw.toDouble(), vh.toDouble()); val k = base * zoom.value
+                    moveCam(Offset(cam.at.x - ((free.left + free.right) / 2 - vw / 2).toFloat() / k, cam.at.y - ((free.top + free.bottom) / 2 - vh / 2).toFloat() / k), zoom.value, 300)
+                }
                 "focus" -> {
                     val v = latestView
                     val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
