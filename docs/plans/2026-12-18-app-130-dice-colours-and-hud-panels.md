@@ -318,6 +318,9 @@ Started 2026-12-20T00:00:00-05:00 · Resolved 2026-12-20T00:30:00-05:00 · Elaps
 ## Execution log (APP-141)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-20T00:29:06-05:00 | 2026-12-20T00:36:20-05:00 | 7m | PR 110 | done |
+
+Started 2026-12-20T00:29:06-05:00 · Resolved 2026-12-20T00:36:20-05:00 · Elapsed 7m · Active 7m
 
 ## Execution log (APP-134)
 | Session | Start | End | Duration | Commits | Result |
@@ -406,3 +409,14 @@ Started 2026-12-19T18:05:00-05:00 · Resolved 2026-12-19T18:35:00-05:00 · Elaps
 **Left out.** A screen test of the strip's centre and of the calculation bars under it (finding below if the phone check fails).
 
 **Phone test.** 07 smoke step 7 and APP-54 step 5 reworded.
+
+## Outcome (2026-12-20, APP-141)
+**Intent.** While an action plays, and when a target is picked, the models taking part fill the free part of the screen; in 3D the view turns so the two lie side by side.
+
+**Applied solution** (PR 110). Engine: `FramePoint` (base radius, body height, ground height) and `Shot.points`, filled by `forFx` and `forAim`; `Shot.on(board)` puts them on the ground they stand on, `Shot.flat()` is the box round the bases for the 2D map; `TableCamera.framing` fits the points (`fitting`, margin 4%) and centres what they cover on screen; `CameraDirector.aimTurn`. App: `HudLayout.momentInsets` from the HUD pieces that show (`HudRects.now`), read by both panes when an action starts or, two frames after a target is picked, when the odds bar and the card are laid out; the 3D view glides and turns together (`swing`) and stays turned. Camera follow off skips the aim framing; the note in Options says so. Tests: seven in `CameraDirectorTest`, one in `HudLayoutTest`.
+
+**Differs from the plan.** `forPreview` has no points: step 1 lists it, but step 5 and the amendment keep previews as they were. `aimTurn` takes the aim's `Shot`, not the two models. Body heights come from RULES-14's `heightMm`. The opponent's caption and the Turn panel count in the insets too. The 2D map may zoom to 4x for these shots (3.2x before). On a large table `MAX_ZOOM` (5) keeps two close models under two thirds of the screen, as the plan allows. That the pane turns only for the armed target is by construction, with no app test.
+
+**Left out.** Nothing. Not checked on a device.
+
+**Phone test.** 07 smoke step 7 and APP-54 step 6 reworded.

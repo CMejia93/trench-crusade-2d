@@ -42,6 +42,9 @@ Written by the planner against f8a83db, with Christian's approval (plans audit, 
 ## Execution log (APP-97)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-20T00:36:25-05:00 | 2026-12-20T00:40:00-05:00 | 4m | see 08 | done |
+
+Started 2026-12-20T00:36:25-05:00 · Resolved 2026-12-20T00:40:00-05:00 · Elapsed 4m · Active 4m
 
 ## Execution log (APP-101)
 | Session | Start | End | Duration | Commits | Result |
@@ -62,3 +65,14 @@ Written by the planner against f8a83db, with Christian's approval (plans audit, 
 ## Execution log (APP-102)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-20, APP-97)
+**Intent.** A tap on the middle of the left or right edge turns the 3D map 22.5°; no two-finger or two-thumb turn.
+
+**Applied solution.** `TableCamera.STEPS` is 16 (22.5° each) and `TableCamera.edgeTurn` says whether a tap is on an edge (12% of the width, the middle third of the height). `HdBoardPane`'s tap handler turns the view 300 ms when no model or ghost is under the finger, before the tap does anything else. Removed: `twisted`, `thumbed`, `settled`, `thumbGrip` and their constants, and the rotation in the pan and pinch gesture. `aimTurn` (APP-141) searches 16 turns. Tests: `TableViewTest` (edge zones, steps), the twist test removed from `MovePaceTest`.
+
+**Differs from the plan.** "That way" is read as: the right edge turns as the Classic layout's ⟳ does, the left edge as ⟲. Those two buttons still turn 45° (two steps). That a model wins over the edge is not covered by a test.
+
+**Left out.** Centring on the model under an edge tap is APP-101 (backlog).
+
+**Phone test.** 07 smoke step 16 and "Touch: moving models" step 6 reworded, step 7 (two thumbs) removed.
