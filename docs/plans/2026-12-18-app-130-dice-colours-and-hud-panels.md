@@ -313,7 +313,7 @@ Started 2026-12-19T19:00:00-05:00 · Resolved 2026-12-19T20:00:00-05:00 · Elaps
 |---|---|---|---|---|---|
 | 1 | 2026-12-20T00:00:00-05:00 | 2026-12-20T00:30:00-05:00 | 30m | PR 109 | done (stale check: small drift) |
 
-Started 2026-12-20T00:00:00-05:00 · Resolved 2026-12-20T00:30:00-05:00 · Elapsed 30m · Active 30m
+Started 2026-12-20T00:00:00-05:00 · Resolved 2026-12-20T00:30:00-05:00 · Elapsed 18m · Active 18m
 
 ## Execution log (APP-141)
 | Session | Start | End | Duration | Commits | Result |
@@ -341,11 +341,14 @@ Started 2026-12-20T05:27:00-05:00 · Resolved 2026-12-20T05:37:00-05:00 · Elaps
 |---|---|---|---|---|---|
 | 1 | 2026-12-19T18:05:00-05:00 | 2026-12-19T18:35:00-05:00 | 30m | PR 102 | done (stale check: small drift) |
 
-Started 2026-12-19T18:05:00-05:00 · Resolved 2026-12-19T18:35:00-05:00 · Elapsed 30m · Active 30m
+Started 2026-12-19T18:05:00-05:00 · Resolved 2026-12-19T18:35:00-05:00 · Elapsed 18m · Active 18m
 
 ## Execution log (APP-135)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (PC) | 2026-12-20T05:52:00-05:00 | 2026-12-20T06:10:00-05:00 | 18m | see 08 | done (stale check: small drift) |
+
+Started 2026-12-20T05:52:00-05:00 · Resolved 2026-12-20T06:10:00-05:00 · Elapsed 18m · Active 18m
 
 ## Outcome (2026-12-18, APP-137)
 **Intent.** Christian's portrait phone test: the targeting list of the game panel covered the map. Attacks and Charge should pick their target on the board instead, and the target card should offer the weapons when there are several.
@@ -434,3 +437,14 @@ Started 2026-12-19T18:05:00-05:00 · Resolved 2026-12-19T18:35:00-05:00 · Elaps
 **Left out.** Nothing.
 
 **Phone test.** 07: smoke step 12 reworded, and a phone-only test "APP-136: the roll history handle" (drag it halfway, flick it up).
+
+## Outcome (2026-12-20, APP-135)
+**Intent.** Your side had no face on the scoreboard; the player can pick a figure from the app's art as their avatar, and each row shows one.
+
+**Applied solution.** `Avatars.kt`: `Avatar(folder, sheet)` keyed "folder/sheet", `Avatars.all` (every sheet of every faction folder, from `SheetSprites.folders`), `leaderOf` (the LEADER model, else the first), `headBox` (the top 60% of the figure's own height, from the first idle frame's alpha) and `AvatarImage` (that crop in a circle ringed in the side colour, sharp pixels; the faction badge when there is no sheet). `Settings.avatar` (saved, cleared by reset). Options > Camera and view: `AvatarRow` (the current figure and "Change") opens the full-screen `AvatarPicker` (a `ChoiceBox` of factions, "Your leader" and a grid of 56 dp figures). `ScoreRow` carries the avatar key and the leader's model id and look; `HudScoreboard` draws `AvatarImage` 24 dp beside the badge (row spacing 5 to 3 dp, `COUNTER_WIDTH` 150 to 160 dp for the extra figure). Texts `ui.options.avatar`, `.note`, `.leader`, `.change` (en, es). Tests: `AvatarsTest` (every sprite folder has figures and each key round-trips, a missing key draws the badge, the leader is the default, `headBox`), `OptionsTest.yourAvatarRowShowsAndSaves` and the reset test.
+
+**Differs from the plan.** The picker is a separate screen shown in place of Options (Back returns), not an overlay. The crop is measured from each figure's pixels (a fixed crop cut the heads of short figures, checked on 14 sheets). Robolectric cannot list asset folders, so the tests that need a list set `Avatars.forTest`.
+
+**Left out.** The portrait scoreboard has no avatar (portrait keeps APP-150's one-line counter, finding APP-159).
+
+**Phone test.** 07 smoke step 4 adds the avatar.
