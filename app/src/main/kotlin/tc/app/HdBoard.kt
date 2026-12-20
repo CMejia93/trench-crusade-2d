@@ -55,6 +55,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import tc.engine.i18n.Tr
 import tc.engine.play.TableCamera
 import tc.engine.play.CameraDirector
+import tc.engine.play.Projectiles
 import tc.engine.play.FxPose
 import tc.engine.play.FxTiming
 import tc.engine.sim.Status
@@ -98,6 +99,8 @@ internal fun HdBoardPane(
     eye: tc.engine.play.EyeCamera? = null, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit = {}, onEyeAim: (Pos) -> Unit = {}, eyeAimed: Pos? = null, eyeRange: Int? = null,
     /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */
     flight: tc.engine.sim.ShotFlight? = null, onFlightDone: () -> Unit = {},
+    /** APP-99: the [fx] is a long shot the camera follows: first close on the shooter, then along with the projectile. */
+    followFx: Boolean = false,
     /** APP-49: the bands the HUD covers; framings keep the models in the rest of the view. */
     insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
     /** APP-141: the bands of the HUD pieces that show now, read when an action starts or a target is picked. */
@@ -261,8 +264,24 @@ internal fun HdBoardPane(
         if (!Settings.cameraFollow) return@LaunchedEffect
         val el = fxStart?.let { android.os.SystemClock.uptimeMillis() - it } ?: 0L
         val f0 = FxTiming.resume(f.ms, el) ?: return@LaunchedEffect
-        val shot = CameraDirector.forFx(f, latestView) ?: return@LaunchedEffect
+        // APP-99: a long shot that is followed starts close on the shooter while its dice roll
+        val shooter = if (followFx && f0 < FxTiming.FOLLOW_UNTIL) latestView.models.firstOrNull { it.id == f.motion.actor } else null
+        val shot = shooter?.let { CameraDirector.forShooter(it) } ?: CameraDirector.forFx(f, latestView) ?: return@LaunchedEffect
         frame(shot, if (f0 >= FxTiming.FOLLOW_UNTIL) 0 else shot.ms, latestInsets())
+    }
+    // APP-99: then it flies with the projectile, launched once the dice are done (a tap can bring that forward) and at the earliest when the camera has
+    // reached the shooter; it lands with the projectile. The table view behind it goes to both models, which it shows when the follow ends.
+    LaunchedEffect(fx?.id) {
+        val f = fx?.takeIf { followFx } ?: return@LaunchedEffect
+        val (path, land) = Projectiles.longFlight(f.motion, view, board, f.actMs, f.id) ?: return@LaunchedEffect
+        val began = android.os.SystemClock.uptimeMillis()
+        waitUntil { maxOf((latestStart ?: 0L) + f.waitMs, began + minOf(CameraDirector.SHOOTER_MS, (land - Projectiles.FOLLOW_MIN_MS).coerceAtLeast(0) + f.waitMs)) }
+        val el = (android.os.SystemClock.uptimeMillis() - (latestStart ?: began)).toInt() - f.waitMs
+        if (el >= land) return@LaunchedEffect      // the pane appeared late: the shot has landed
+        renderer.onFollowEnd = { android.os.Handler(android.os.Looper.getMainLooper()).post { following = false; latestDone() } }
+        renderer.followShot(path, maxOf(Projectiles.FOLLOW_MIN_MS, land - el))
+        following = true
+        if (Settings.cameraFollow) frame(CameraDirector.forFx(f, latestView), 0, latestInsets())
     }
     // aiming: the attacker and the target as large as they fit, the view turned so they lie across the screen when that helps (APP-141); it stays turned
     LaunchedEffect(armedTarget) {

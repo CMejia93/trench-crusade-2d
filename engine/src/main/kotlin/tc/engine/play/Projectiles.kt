@@ -108,6 +108,28 @@ object Projectiles {
     }
     const val FOLLOW_MIN_MS = 600
 
+    /** APP-99 (Christian, 2026-12-17): the camera follows a shot at a target more than this many inches away. */
+    const val LONG_RANGE = 12.0
+
+    /** APP-99: whether [motion] is a shot that flies at a target more than [LONG_RANGE]" away, base to base. A shot at a point has its own follow ([ShotFlight]). */
+    fun isLong(motion: Motion, view: ViewState): Boolean {
+        val s = (motion as? Motion.Strike)?.takeIf { it.ranged && it.fx.kind.ranged && !it.fx.reactOnly && !it.atPoint } ?: return false
+        val a = view.models.firstOrNull { it.id == s.actor } ?: return false
+        val t = view.models.firstOrNull { it.id == s.target } ?: return false
+        return hypot((a.atX - t.atX).toDouble(), (a.atY - t.atY).toDouble()) - Geometry.radius(a.baseMm) - Geometry.radius(t.baseMm) > LONG_RANGE
+    }
+
+    /**
+     * APP-99: the flight the camera follows for a long shot ([isLong]): from the muzzle to the target, to where a miss stops or a scattered BLAST comes
+     * down, clear of walls ([ShotPath]), and when it lands (ms from when the shot itself starts, after its dice). Null when nothing flies.
+     */
+    fun longFlight(motion: Motion, view: ViewState, board: Board, fxMs: Int, fxId: Int): Pair<List<V3>, Int>? {
+        if (!isLong(motion, view)) return null
+        val shots = strike(motion as Motion.Strike, view, board, fxMs, fxId)
+        val lead = (if (motion.fx.kind == AttackFx.SHOTGUN) shots.getOrNull(2) else shots.firstOrNull()) ?: return null
+        return ShotPath.path(board, lead.from, lead.to, lead.kind == Kind.GRENADE || lead.kind == Kind.SHELL) to lead.landMs
+    }
+
     private fun special(s: Motion.Special, view: ViewState, board: Board, fxMs: Int): List<Shot> {
         if (s.target < 0 || s.target == s.actor) return emptyList()
         val colour = when (s.fx) {

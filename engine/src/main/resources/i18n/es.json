@@ -2099,7 +2099,7 @@
  "ui.options.evade.note": "Cuando el enemigo carga contra uno de tus modelos SKIRMISHER, elige si evade y adónde, viendo la probabilidad del atacante en los dos casos. Desactivado: elección automática.",
  "ui.options.follow": "Seguir el disparo",
  "ui.options.follow.eye": "Desde la vista del modelo",
- "ui.options.follow.note": "En 3D, cuando disparas a un punto, la cámara sigue el proyectil hasta donde cae y luego vuelve. Un toque lo salta.",
+ "ui.options.follow.note": "En 3D, cuando disparas a un punto o a un objetivo a más de 12\", la cámara sigue el proyectil hasta donde cae y luego vuelve. Siempre: también los disparos lejanos del rival. Un toque lo salta.",
  "ui.options.frenzy": "Preguntarme por {rule}",
  "ui.options.frenzy.note": "Antes de que tu {item} invoque su {rule} (una vez por partida), elige usarlo o guardarlo, viendo la probabilidad de impactar en los dos casos. Desactivado: se usa a la primera oportunidad.",
  "ui.options.group.close": "Cerrar",
