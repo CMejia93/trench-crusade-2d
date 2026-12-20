@@ -1,5 +1,7 @@
 package tc.engine.dice
 
+import tc.engine.platform.Math
+
 enum class RollResult { FAILURE, SUCCESS, CRITICAL }
 
 /**

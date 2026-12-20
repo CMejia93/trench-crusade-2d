@@ -6,6 +6,7 @@ import tc.engine.sim.Motion
 import tc.engine.sim.SpecialFx
 import tc.engine.sim.Status
 import kotlin.math.floor
+import tc.engine.platform.Math
 
 /** One animation row of a baked sprite sheet (APP-36): [events] name zero-based frames, such as `hit` or `fire` (the blow lands, the shot leaves). */
 @Serializable

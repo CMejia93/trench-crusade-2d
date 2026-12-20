@@ -9,7 +9,6 @@ import tc.engine.dice.Frac
 import tc.engine.dice.Injury
 import tc.engine.dice.RollResult
 import tc.engine.dice.SuccessRoll
-import java.util.Locale
 
 /** Which part of an attack a modifier belongs to. */
 enum class Phase { HIT, INJURY, ARMOUR, CRIT }

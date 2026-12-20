@@ -19,6 +19,7 @@ import tc.engine.sim.onwardAura
 import tc.engine.sim.slothAura
 import tc.engine.sim.underAuraOfSin
 import tc.engine.sim.wrathAura
+import tc.engine.platform.concurrentMap
 
 /**
  * APP-43 (docs/plans/2026-12-13-3d-projectiles-and-status-effects.md, E0): what is on a model right now (markers, blessings that last, auras it
@@ -81,7 +82,7 @@ object StatusEffects {
         is Item -> ItemInfo.text(src.id)?.rules?.let { rs -> rs.firstOrNull { r -> src.name != null && norm(r.name) == norm(src.name) } ?: rs.firstOrNull() }?.let { it.name to it.text }
         is Printed -> ModelInfo.find(src.name)?.let { it.name to it.text }
     }
-    private val texts = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
+    private val texts = concurrentMap<String, Pair<String, String>>()
 
     private fun eff(id: String, label: String, kind: StatusEffect.Kind, icon: String, count: Int = 0, until: StatusEffect.Until = StatusEffect.Until.GAME, source: String = ""): StatusEffect {
         val t = texts.getOrPut("${Tr.lang}:$id") { ruleText(id) ?: (label to "") }

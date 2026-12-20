@@ -5,6 +5,7 @@ import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import tc.engine.platform.resourceText
 
 /** One parser for the info files (creating a Json per use is slow). */
 internal val InfoJson = Json { ignoreUnknownKeys = true }
@@ -20,13 +21,13 @@ data class InfoLine(val label: String, val value: String, val lore: Boolean = fa
 /** The info panel for a weapon, armour, shield or equipment item: stats from the data, rules text and lore from the books. */
 object ItemInfo {
     private val englishFile: Map<String, ItemText> by lazy {
-        val raw = ItemInfo::class.java.getResourceAsStream("/data/v1.1/item-info.json")?.readBytes()?.toString(Charsets.UTF_8)
+        val raw = resourceText("/data/v1.1/item-info.json")
         if (raw == null) emptyMap() else InfoJson.decodeFromString(InfoFile.serializer(), raw).items
     }
     private val english: Map<String, ItemText> by lazy { DataReads.recording("item-info.json", englishFile) }
     /** APP-64 L3: the same entries with their Spanish rules and lore (`item-info.es.json`, as [ModelInfo] does); what it lacks keeps the English. */
     private val spanish: Map<String, ItemText> by lazy {
-        val raw = ItemInfo::class.java.getResourceAsStream("/data/v1.1/item-info.es.json")?.readBytes()?.toString(Charsets.UTF_8) ?: return@lazy english
+        val raw = resourceText("/data/v1.1/item-info.es.json") ?: return@lazy english
         val es = InfoJson.decodeFromString(ItemInfoEsFile.serializer(), raw).items
         DataReads.readAll("item-info.es.json")
         DataReads.recording("item-info.json", englishFile.mapValues { (id, t) ->
@@ -98,13 +99,13 @@ object ItemInfo {
 /** The special rules ("Abilities") printed on a model's profile, extracted from the Warbands book. */
 object ModelInfo {
     private val englishFile: Map<String, List<InfoRule>> by lazy {
-        val raw = ModelInfo::class.java.getResourceAsStream("/data/v1.1/model-info.json")?.readBytes()?.toString(Charsets.UTF_8)
+        val raw = resourceText("/data/v1.1/model-info.json")
         if (raw == null) emptyMap() else InfoJson.decodeFromString(ModelInfoFile.serializer(), raw).items
     }
     private val english: Map<String, List<InfoRule>> by lazy { DataReads.recording("model-info.json", englishFile) }
     /** APP-64 L3: the same entries with their Spanish text (`model-info.es.json`, same ids and names); an entry it lacks keeps the English. */
     private val spanish: Map<String, List<InfoRule>> by lazy {
-        val raw = ModelInfo::class.java.getResourceAsStream("/data/v1.1/model-info.es.json")?.readBytes()?.toString(Charsets.UTF_8) ?: return@lazy english
+        val raw = resourceText("/data/v1.1/model-info.es.json") ?: return@lazy english
         val es = InfoJson.decodeFromString(ModelInfoEsFile.serializer(), raw).items
         DataReads.readAll("model-info.es.json")
         // BUILD-19: built from the unrecorded map, so a lookup records its own model-info.json entry, not the whole file
@@ -154,13 +155,13 @@ object ModelInfo {
 /** Rules text of abilities, spells and powers, extracted from the books. */
 object RuleInfo {
     private val englishFile: Map<String, InfoRule> by lazy {
-        val raw = RuleInfo::class.java.getResourceAsStream("/data/v1.1/rule-info.json")?.readBytes()?.toString(Charsets.UTF_8)
+        val raw = resourceText("/data/v1.1/rule-info.json")
         if (raw == null) emptyMap() else InfoJson.decodeFromString(RuleInfoFile.serializer(), raw).items
     }
     private val english: Map<String, InfoRule> by lazy { DataReads.recording("rule-info.json", englishFile) }
     /** APP-64 L3: the same entries with their Spanish text (`rule-info.es.json`, as [ModelInfo] does); an entry it lacks keeps the English. */
     private val spanish: Map<String, InfoRule> by lazy {
-        val raw = RuleInfo::class.java.getResourceAsStream("/data/v1.1/rule-info.es.json")?.readBytes()?.toString(Charsets.UTF_8) ?: return@lazy english
+        val raw = resourceText("/data/v1.1/rule-info.es.json") ?: return@lazy english
         val es = InfoJson.decodeFromString(RuleInfoEsFile.serializer(), raw).items
         DataReads.readAll("rule-info.es.json")
         DataReads.recording("rule-info.json", englishFile.mapValues { (id, r) -> es[id]?.let { r.copy(text = it.text) } ?: r })

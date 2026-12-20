@@ -42,6 +42,7 @@ if os.name == "nt":  # Windows: print UTF-8 even when piped
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAIN, TEST = "engine/src/main/kotlin/tc/engine/", "engine/src/test/"
 CORE = ("engine/build.gradle.kts", "settings.gradle.kts", "build.gradle.kts", "gradle.properties", "gradle/",
+        "engine/src/jvmMain/", "engine/src/wasmJsMain/", "engine/src/main/kotlin/tc/engine/platform/",   # BUILD-22: what every other file stands on
         "engine/src/main/resources/", "engine/src/test/resources/",
         MAIN + "data/GameData.kt", MAIN + "data/Defs.kt", MAIN + "sim/GameState.kt", MAIN + "dice/", MAIN + "rules/Resolver.kt")
 MAP = "engine/build/testmap/map.json"
@@ -301,7 +302,7 @@ def pick(files, rev, base="HEAD", m=None):
             if got is None: break   # it stays in eng: the full suite below
             for c, why in got.items(): by_data.setdefault(c, why)
             eng = [x for x in eng if x != f]
-    core = [f for f in eng if f.startswith(CORE[:7] if m else CORE)]
+    core = [f for f in eng if f.startswith(CORE[:10] if m else CORE)]
     if core:
         return "full", {}, notes + [f"core or data file changed: {', '.join(core[:3])}{' ...' if len(core) > 3 else ''}"]
     picked = dict(by_data)

@@ -1,9 +1,13 @@
 package tc.engine.i18n
 
-import java.util.Locale
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import tc.engine.data.InfoJson
+import tc.engine.platform.resourceText
+import tc.engine.platform.concurrentSet
+import tc.engine.platform.PerThread
+import tc.engine.platform.formatted
+import kotlin.concurrent.Volatile
 
 /** The languages the player can read the game in (APP-64). Game terms and names are English in both: `docs/i18n-glossary-es.md`. */
 enum class Lang { EN, ES }
@@ -21,7 +25,7 @@ object Tr {
         set(l) { own = l }
     @Volatile private var own = Lang.EN
     /** APP-106: the language of this thread only, inside [readAs]. [reading]: [readAs] has been used, so the usual game never looks it up. */
-    @PublishedApi internal val reader = ThreadLocal<Lang?>()
+    @PublishedApi internal val reader = PerThread<Lang>()
     @PublishedApi @Volatile internal var reading = false
 
     /** APP-106: runs [block] with the texts this thread makes in [l] (the language of a player on another device); null: in [lang] as it is. */
@@ -35,8 +39,8 @@ object Tr {
 
     private val catalogs: Map<Lang, Map<String, String>> by lazy { Lang.entries.associateWith(::load) }
     private fun load(l: Lang): Map<String, String> {
-        val file = "/i18n/${l.name.lowercase(Locale.ROOT)}.json"
-        val raw = Tr::class.java.getResourceAsStream(file)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: error("missing $file")
+        val file = "/i18n/${l.name.lowercase()}.json"
+        val raw = resourceText(file) ?: error("missing $file")
         return InfoJson.decodeFromString(MapSerializer(String.serializer(), String.serializer()), raw)
     }
     /** The whole catalog of [l], for the tests that check it. */
@@ -58,7 +62,7 @@ object Tr {
     }
 
     /** The keys asked for that the current language lacked (an English fallback) or that no language has, since the last [resetMisses]. A test reads it. */
-    val misses: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    val misses: MutableSet<String> = concurrentSet()
     fun resetMisses() = misses.clear()
 
     /** Under Spanish a value that is a name of the data goes in as its Spanish name ([Names.known]); any other value goes in as it is. */
@@ -109,7 +113,7 @@ object Tr {
 
     /** `58.3` in English, `58,3` in Spanish, whatever the phone's own number format is. */
     fun num(x: Double, decimals: Int = 1): String {
-        val s = String.format(Locale.ROOT, "%.${decimals}f", x)
+        val s = "%.${decimals}f".formatted(x)
         return if (lang == Lang.ES) s.replace('.', ',') else s
     }
 

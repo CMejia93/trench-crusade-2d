@@ -6,7 +6,8 @@ import tc.engine.i18n.Names
 import tc.engine.data.GameData
 import tc.engine.dice.Rng
 import tc.engine.dice.SeededRng
-import java.util.stream.IntStream
+import tc.engine.platform.HashSet
+import tc.engine.platform.mapIndices
 
 /**
  * A warband for a game: its models and, when known, what each cost in it with the variant's prices (BUILDER-9, `Rosters.warband`). [batteries]: the Grand Cannon
@@ -147,8 +148,7 @@ object Simulator {
         pa: Personality = Personality.BALANCED, pb: Personality = Personality.BALANCED, maxTurns: Int? = null,
         cache: OddsCache = OddsCache(data), parallel: Boolean = true, scenario: Scenario = Scenario.SKIRMISH,
     ): BatchResult {
-        val stream = IntStream.range(0, games).let { if (parallel) it.parallel() else it }
-        val results = stream.mapToObj { playOne(data, cache, a, b, seed, it, pa, pb, maxTurns, scenario = scenario) }.toList()
+        val results = mapIndices(games, parallel) { playOne(data, cache, a, b, seed, it, pa, pb, maxTurns, scenario = scenario) }
         return BatchResult.of(data, a, b, pa, pb, results, scenario)
     }
 }

@@ -137,8 +137,20 @@ import tc.engine.sim.friendlySin
 import tc.engine.sim.lineTouches
 import tc.engine.sim.isCastAtPoint
 import tc.engine.sim.legalActions
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.atomic.AtomicBoolean
+import tc.engine.platform.synchronizedList
+import tc.engine.platform.copyOnWriteList
+import tc.engine.platform.nanoTime
+import tc.engine.platform.identityHash
+import tc.engine.platform.Mailbox
+import tc.engine.platform.Latch
+import tc.engine.platform.Monitor
+import tc.engine.platform.GameThread
+import tc.engine.platform.InterruptedException
+import tc.engine.platform.HashMap
+import tc.engine.platform.synchronized
+import tc.engine.platform.formatted
+import tc.engine.platform.Math
+import kotlin.concurrent.Volatile
 
 /** One thing the human can do from a prompt, with its label and the exact odds for attacks. */
 /** Hit / wound / down-or-worse / out-of-action chances, each 0..1. */
@@ -377,7 +389,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ActionTiming(val action: String) {
     var toFirstMotion = -1L; var waits = 0L; var snapshotNanos = 0L; var snapshotCount = 0; var toNextPrompt = -1L; var promptBuild = -1L
     val snapshots get() = snapshotNanos / 1_000_000.0
-    fun text() = "$action: moves after ${toFirstMotion.coerceAtLeast(0)} ms · animation waits $waits ms · $snapshotCount snapshots ${"%.1f".format(snapshots)} ms · next choice after $toNextPrompt ms (built in $promptBuild ms)"
+    fun text() = "$action: moves after ${toFirstMotion.coerceAtLeast(0)} ms · animation waits $waits ms · $snapshotCount snapshots ${"%.1f".formatted(snapshots)} ms · next choice after $toNextPrompt ms (built in $promptBuild ms)"
 }
 
 /**
@@ -686,7 +698,7 @@ class InteractiveSession(
     override val data: GameData,
     private val mine: Warband, private val theirs: Warband,
     override val scenario: Scenario = Scenario.I,
-    val seed: Long = System.nanoTime(),
+    val seed: Long = nanoTime(),
     override val humanSide: Int = 0,
     val aiStyle: Personality = Personality.BALANCED,
     val manualDeploy: Boolean = true,
@@ -705,7 +717,7 @@ class InteractiveSession(
     val warbands: List<Warband> = if (humanSide == 0) listOf(mine, theirs) else listOf(theirs, mine)
 
     val log = ArrayList<String>()
-    private val rollLog = java.util.Collections.synchronizedList(ArrayList<RollEvent>())
+    private val rollLog = synchronizedList<RollEvent>()
 
     /** APP-52: every roll made so far, oldest first (a copy; snapshots keep only the last 30). After an Undo the new session holds only the replayed rolls. */
     override fun rollHistory(): List<RollEvent> = synchronized(rollLog) { rollLog.toList() }
@@ -768,7 +780,7 @@ class InteractiveSession(
         fun ended(note: EndNote)
         fun dice()
     }
-    private val watchers = java.util.concurrent.CopyOnWriteArrayList<Watcher>()
+    private val watchers = copyOnWriteList<Watcher>()
     fun watch(w: Watcher) { require(w.seat in seats) { "side ${w.seat} is not a human seat" }; watchers.add(w) }
     fun unwatch(w: Watcher) { watchers.remove(w); for (x in listOf(fxWait, pauseWait, diceWait)) x?.done(w.seat) }
 
@@ -777,9 +789,9 @@ class InteractiveSession(
      * watching seat says it is [done] (APP-106); beside one, a remote seat never cuts short what that screen shows. It never lasts longer than its own time.
      */
     private class Wait(val id: Int, seats: Set<Int>) {
-        val latch = java.util.concurrent.CountDownLatch(1)
+        val latch = Latch()
         private val left = seats.toMutableSet()
-        fun cut() = latch.countDown()
+        fun cut() = latch.open()
         fun done(seat: Int) { if (synchronized(left) { left.remove(seat) && left.isEmpty() }) cut() }
     }
     private fun waitFor(id: Int, local: Any?) = Wait(id, if (local != null) emptySet() else watchers.map { it.seat }.toSet())
@@ -800,10 +812,10 @@ class InteractiveSession(
     /** APP-51: the dice of an action roll on screen while it plays (Options > Dice animation); off, actions keep their own lengths. */
     @Volatile var diceAnimation = true
     /** APP-39: the last 20 actions' timings, newest last ([ActionTiming]); always kept, cheap (a few clock reads per action). */
-    val timings = java.util.concurrent.ConcurrentLinkedDeque<ActionTiming>()
+    val timings = copyOnWriteList<ActionTiming>()
     private var timing: ActionTiming? = null
     private var answeredAt = 0L
-    private fun msSince(t: Long) = (System.nanoTime() - t) / 1_000_000
+    private fun msSince(t: Long) = (nanoTime() - t) / 1_000_000
     private val seatOptions = Array(2) { SeatOptions() }
     /** APP-105: the options of the human seat [side]; the ones below are [humanSide]'s. */
     fun options(side: Int): SeatOptions = seatOptions[side]
@@ -828,7 +840,7 @@ class InteractiveSession(
     /** The human seat whose model acts now: the seat the previews and the aiming functions work for. */
     private val acting: Int get() = state.active?.side?.takeIf { it in seats } ?: humanSide
     private var fxId = 0
-    private val historyLog = java.util.Collections.synchronizedList(ArrayList<HistoryEntry>())
+    private val historyLog = synchronizedList<HistoryEntry>()
     /** APP-59: one more for every Activation (a replay counts the same ones again). */
     private var activationNo = 0
     /** APP-92: the id of the last roll a [HistoryEntry] has taken. */
@@ -859,13 +871,13 @@ class InteractiveSession(
 
     private val rng: Rng = SeededRng(seed)
     /** The answers given, each with the seat that gave it. */
-    private val answers = LinkedBlockingQueue<Given>()
+    private val answers = Mailbox<Given>()
     /** An answer: who gave it and, when it came over a wire, to which prompt ([promptId]). */
     private class Given(val seat: Int, val answer: Any, val to: Int?)
-    private var thread: Thread? = null
-    private val stopped = AtomicBoolean(false)
+    private var thread: GameThread? = null
+    @Volatile private var stopped = false
     /** Everything the player has answered so far (the replayed answers first), oldest first. */
-    private val steps = java.util.Collections.synchronizedList(ArrayList<Step>())
+    private val steps = synchronizedList<Step>()
     /** APP-107: a copy of every answer taken so far, oldest first. */
     val answered: List<Step> get() = synchronized(steps) { steps.toList() }
     /** APP-107: called on the game thread after each answer it takes, before anything comes of it: the moment to save the match ([tc.engine.play.net.MatchRecord]). */
@@ -889,7 +901,7 @@ class InteractiveSession(
      */
     fun concede(side: Int, gone: Boolean = false) {
         require(side in 0..1)
-        synchronized(answers) { if (conceded != null || prompt is Prompt.GameOver || prompt is Prompt.Failed || stopped.get()) return; conceded = Concession(side, gone) }
+        synchronized(answers) { if (conceded != null || prompt is Prompt.GameOver || prompt is Prompt.Failed || stopped) return; conceded = Concession(side, gone) }
         answers.offer(Given(side, Unit, null))
         paused = false
         for (x in listOf(fxWait, pauseWait, diceWait)) x?.cut()
@@ -916,7 +928,7 @@ class InteractiveSession(
         check(thread == null) { "already started" }
         startOptions = firstOptions ?: seatOptions.map { OptionsDto(it) }
         startOptions.forEachIndexed { side, o -> o.applyTo(inForce[side]) }
-        thread = Thread({
+        thread = GameThread("game") {
             try {
                 // The wheel and the Pain Engine are warband choices, asked with automatic deployment too (SIM-22); the placing ones only come with manual deployment.
                 class Hooks(val side: Int) : tc.engine.sim.AltarHooks {
@@ -957,9 +969,10 @@ class InteractiveSession(
             } catch (_: InterruptedException) {
             } catch (e: Throwable) {
                 // APP-121: an uncaught error on this thread closes the whole app on Android; end the game on a card instead
-                if (!stopped.get()) fail(e)
+                if (!stopped) fail(e)
             }
-        }, "game").apply { isDaemon = true; start() }
+        }
+        thread!!.start()   // after it is kept: in the browser start() returns when the game is over, and stop() needs it
     }
 
     /** APP-121: the error that stopped the game (with its stack trace), or null. */
@@ -968,7 +981,7 @@ class InteractiveSession(
 
     private fun fail(e: Throwable) {
         failure = e
-        val text = java.io.StringWriter().also { e.printStackTrace(java.io.PrintWriter(it)) }.toString()
+        val text = e.stackTraceToString()
         val p = Prompt.Failed((e::class.simpleName ?: "Error") + (e.message?.let { ": " + it.lineSequence().first().take(200) } ?: ""), text)
         // the state may be what broke: keep the last good view when a new one cannot be taken, and never let the listener throw again here
         runCatching { views = snapshot() }
@@ -980,7 +993,7 @@ class InteractiveSession(
     override val running: Boolean get() = thread?.isAlive == true
 
     /** Abandon the game (the thread ends at its next prompt). */
-    override fun stop() { stopped.set(true); thread?.interrupt() }
+    override fun stop() { stopped = true; thread?.interrupt() }
 
     /** [stop], then wait up to [ms] for the game thread to end (tests start the next game only once the last one is gone; TEST-2). */
     fun stopAndWait(ms: Long = 2000) { stop(); thread?.join(ms) }
@@ -988,23 +1001,23 @@ class InteractiveSession(
     // ---------- answers from the UI ----------
     // APP-105: `seat` is the side that answers; an answer from a seat that is not asked is ignored
     /** Never blocks. Answers that arrive while no prompt is open (double taps) are dropped when the next prompt opens. */
-    override fun answer(a: Any, seat: Int) { if (!stopped.get()) answers.offer(Given(seat, a, null)) }
+    override fun answer(a: Any, seat: Int) { if (!stopped) answers.offer(Given(seat, a, null)) }
     /** APP-106: [answer] to the prompt numbered [id] only: one that closed meanwhile ignores it. */
-    fun answerTo(id: Int, a: Any, seat: Int) { if (!stopped.get()) answers.offer(Given(seat, a, id)) }
+    fun answerTo(id: Int, a: Any, seat: Int) { if (!stopped) answers.offer(Given(seat, a, id)) }
     /**
      * APP-140: true while the pause screen is open. The game thread then starts nothing new: the next action of the opponent is not shown or
      * played, and the wait after an Activation does not run down. An animation already playing finishes. Setting it false lets the game go on.
      */
     @Volatile override var paused = false
-        set(v) { field = v; if (!v) synchronized(pauseLock) { pauseLock.notifyAll() } }
-    private val pauseLock = Object()
+        set(v) { field = v; if (!v) synchronized(pauseLock) { pauseLock.wakeAll() } }
+    private val pauseLock = Monitor()
     /** Holds the game thread while [paused]; a stop wakes it. */
     private fun holdWhilePaused() {
         if (!paused) return
         synchronized(pauseLock) {
-            while (paused && !stopped.get()) try { pauseLock.wait(100) } catch (_: InterruptedException) { throw Stop() }
+            while (paused && !stopped) try { pauseLock.await(100) } catch (_: InterruptedException) { throw Stop() }
         }
-        if (stopped.get()) throw Stop()
+        if (stopped) throw Stop()
     }
     /** Cuts short the wait after an Activation ended (a tap). Does nothing when the game is not waiting. */
     override fun skipPause() { pauseWait?.cut() }
@@ -1123,7 +1136,7 @@ class InteractiveSession(
     /** The [tc.engine.sim.ReachField] of the active model from `from` with `budget`, kept while the same prompt is open (a new ghost builds one more). */
     private fun field(g: GameState, m: ModelState, from: tc.engine.sim.Pt, budget: Int, mode: tc.engine.sim.MoveMode, cells: Set<Pos>?): tc.engine.sim.ReachField =
         synchronized(fieldLock) {
-            val key = Triple(g.turn, m.id, System.identityHashCode(prompt))
+            val key = Triple(g.turn, m.id, identityHash(prompt))
             if (fieldKey != key) { fieldCache.clear(); fieldKey = key; (prompt as? Prompt.PickAction)?.reach?.fields?.let { fieldCache.putAll(it) } }
             fieldCache.getOrPut(Triple(from, budget, mode)) { g.reachField(m, from, budget, mode, cells) }
         }
@@ -1272,13 +1285,13 @@ class InteractiveSession(
         diceWait = wait
         l?.invoke(v)
         watchers.forEach { it.dice() }
-        val w0 = System.nanoTime()
-        try { wait.latch.await(ms.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { throw Stop() } finally { diceWait = null; timing?.let { it.waits += msSince(w0) } }
-        if (stopped.get()) throw Stop()
+        val w0 = nanoTime()
+        try { wait.latch.await(ms.toLong()) } catch (_: InterruptedException) { throw Stop() } finally { diceWait = null; timing?.let { it.waits += msSince(w0) } }
+        if (stopped) throw Stop()
     }
 
     private fun onMotion(m: tc.engine.sim.Motion) {
-        if (stopped.get()) throw Stop()
+        if (stopped) throw Stop()
         if (!replaying) holdWhilePaused()   // APP-140: the opponent's next action waits for the pause screen
         // APP-51: the rolls made since the last animation are this one's dice (taken here even when nothing plays, so they never go with a later one)
         val taken = synchronized(rollLog) { rollLog.filter { it.id > rollMark }.toList() }
@@ -1344,14 +1357,14 @@ class InteractiveSession(
         fxWait = wait
         l?.invoke(fx, prompt, v)
         for (w in watchers) w.fx(if (w.seat == humanSide) fx else fx.copy(byAi = actorSide != w.seat, reaction = reactionFor(w.seat), text = textFor(w.seat)))
-        val w0 = System.nanoTime()
-        try { wait.latch.await(ms.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS) } catch (e: InterruptedException) { throw Stop() } finally { fxWait = null; timing?.let { it.waits += msSince(w0) } }
-        if (stopped.get()) throw Stop()
+        val w0 = nanoTime()
+        try { wait.latch.await(ms.toLong()) } catch (e: InterruptedException) { throw Stop() } finally { fxWait = null; timing?.let { it.waits += msSince(w0) } }
+        if (stopped) throw Stop()
     }
 
     /** The engine reports why an Activation ended: log it, show it and hold the next Activation for [endPauseMs]. */
     private fun onActivationEnd(e: tc.engine.sim.ActivationEnd) {
-        if (stopped.get()) throw Stop()
+        if (stopped) throw Stop()
         val m = state.model(e.modelId)
         val mine = m.side == humanSide
         // CHOSEN: the engine knows a side's player ended it; this session knows which side is the human's and which the AI's
@@ -1375,14 +1388,14 @@ class InteractiveSession(
         try {
             // APP-140: in short slices, so the wait does not run down while the pause screen is open
             var left = ms.toLong()
-            while (left > 0 && wait.latch.count > 0L) {
+            while (left > 0 && !wait.latch.isOpen) {
                 holdWhilePaused()
                 val slice = minOf(left, 50L)
-                if (wait.latch.await(slice, java.util.concurrent.TimeUnit.MILLISECONDS)) break
+                if (wait.latch.await(slice)) break
                 left -= slice
             }
         } catch (_: InterruptedException) { throw Stop() } finally { pauseWait = null }
-        if (stopped.get()) throw Stop()
+        if (stopped) throw Stop()
         holdWhilePaused()   // a tap that skipped the wait under the pause screen: the next Activation still waits for it
     }
 
@@ -1525,9 +1538,9 @@ class InteractiveSession(
     }
 
     private fun snapshot(): Views {
-        val t0 = System.nanoTime()
+        val t0 = nanoTime()
         val v = Views(snapshotFor(humanSide), if (seats.size > 1) snapshotFor(1 - humanSide) else ViewState.EMPTY, state.board, state.deeds.map { it.toMap() })
-        timing?.let { it.snapshotNanos += System.nanoTime() - t0; it.snapshotCount++ }
+        timing?.let { it.snapshotNanos += nanoTime() - t0; it.snapshotCount++ }
         return v
     }
 
@@ -1572,7 +1585,7 @@ class InteractiveSession(
 
     /** Opens a prompt for [seat] and waits for an answer of that seat that `valid` accepts; anything else is ignored. A replayed game answers from its record first. */
     private fun ask(seat: Int, p: Prompt, valid: (Any) -> Boolean): Any {
-        if (stopped.get()) throw Stop()
+        if (stopped) throw Stop()
         if (p is Prompt.PickModel) { options(seat).blackHeartNext = false; inForce[seat].blackHeartNext = false }   // an armed Black Heart belongs to one activation
         while (replayAt < replay.size) {
             val r = replay[replayAt++]
@@ -1648,7 +1661,7 @@ class InteractiveSession(
     }
 
     /** A brand-new game with the same warbands, scenario and settings (a new seed, so the dice differ). This session is stopped. */
-    override fun restarted(): InteractiveSession { stop(); return again(System.nanoTime(), emptyList()) }
+    override fun restarted(): InteractiveSession { stop(); return again(nanoTime(), emptyList()) }
 
     private fun again(seed: Long, replay: List<Step>): InteractiveSession {
         val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay, seats, startOptions.takeIf { replay.isNotEmpty() })
@@ -1983,7 +1996,7 @@ class InteractiveSession(
         override fun pickAction(g: GameState, legal: List<Action>, rng: Rng): Action = if (legal.size == 1) Action.End else reading(side) { askAction(g, legal) }
 
         private fun askAction(g: GameState, legal: List<Action>): Action {
-            val entry = System.nanoTime()
+            val entry = nanoTime()
             val m = g.active!!
             fun opt(a: Action, label: String, w: WeaponDef?, t: ModelState?, charged: Boolean = m.chargedThisTurn, dive: Boolean = false): Option {
                 if (w == null || t == null) return Option(a, label, null)
@@ -2051,10 +2064,10 @@ class InteractiveSession(
             val pick = Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m), switches.firstOrNull(), if (dashes.isEmpty()) null else g.dashLimit(m, g.act.standingUp),
                 blockedClimbs = blocked, dashBlockedClimbs = dashBlocked,
                 reach = reachView(g, m, moves, dashes, retreats, blocked, dashBlocked))
-            timing?.let { t -> t.promptBuild = msSince(entry); t.toNextPrompt = msSince(answeredAt); timings.addLast(t); while (timings.size > 20) timings.pollFirst() }
+            timing?.let { t -> t.promptBuild = msSince(entry); t.toNextPrompt = msSince(answeredAt); timings.add(t); while (timings.size > 20) timings.removeAt(0) }
             timing = null
             val a = ask(pick) { it is Action && (it in legal || pointLegal(g, m, it)) } as Action
-            if (!replaying) { timing = ActionTiming(a::class.simpleName ?: "Action"); answeredAt = System.nanoTime() }
+            if (!replaying) { timing = ActionTiming(a::class.simpleName ?: "Action"); answeredAt = nanoTime() }
             return a
         }
 

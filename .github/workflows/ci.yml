@@ -71,6 +71,10 @@ jobs:
         run: |
           set -f   # the filter's * is Gradle's, not the shell's
           tools/ci-gradle.sh quick-tests engine/build/test-results -- :engine:test $FILTER --continue -PtestForks=2
+      # BUILD-22: the engine built for the browser plays the same games as on the JVM, under Node
+      - name: Browser engine smoke test
+        if: ${{ !cancelled() }}
+        run: tools/ci-gradle.sh wasm-smoke engine/build/test-results/wasmJsNodeTest -- :engine:wasmJsNodeTest
       - name: Summary
         if: ${{ !cancelled() }}
         run: |

@@ -4,6 +4,9 @@ import tc.engine.i18n.Tr
 import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
 import tc.engine.data.*
+import tc.engine.platform.identityMap
+import tc.engine.platform.HashMap
+import tc.engine.platform.merge
 
 /** A capacity rule the kit of [model] breaks; [slot] when it is about wearing two of one thing. */
 data class KitProblem(val model: String, val what: String, val slot: Slot? = null) {
@@ -86,7 +89,7 @@ object Loadout {
         // alternative profiles of one weapon (the Bow of Lethe's two arrows) take one hand between them
         val held = gear.filter { "HELD" in it.tags } + ws.filter { "HELD" in it.tags }.distinctBy { it.name.substringBefore(" (") }
         val counted = ws.filter { "INNATE" !in it.tags && it.hands > 0 }
-        val hands = counted.zip(handsOf(d, counted)).toMap(java.util.IdentityHashMap())
+        val hands = counted.zip(handsOf(d, counted)).toMap(identityMap())
         fun units(of: List<WeaponDef>) = of.sumOf { hands.getValue(it) }
         // the extra arm of a Homunculus holds one more 1-Handed Weapon of each kind
         fun extra(of: List<WeaponDef>) = if (extraArm(d) && of.any { hands.getValue(it) == 1 }) 1 else 0

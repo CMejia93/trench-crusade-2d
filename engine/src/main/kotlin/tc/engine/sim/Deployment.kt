@@ -4,6 +4,9 @@ import tc.engine.i18n.Tr
 import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
 import tc.engine.dice.Rng
+import tc.engine.platform.HashMap
+import tc.engine.platform.HashSet
+import tc.engine.platform.Math
 
 /** Choice made at a deployment prompt. */
 sealed interface DeployChoice {

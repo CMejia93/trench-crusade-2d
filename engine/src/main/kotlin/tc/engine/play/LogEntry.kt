@@ -51,7 +51,7 @@ object GameLog {
      */
     fun build(history: List<HistoryEntry>, rolls: List<RollEvent>, name: (Int) -> String): List<LogTurn> {
         val byId = rolls.associateBy { it.id }
-        return history.groupBy { it.turn }.toSortedMap().map { (turn, es) ->
+        return history.groupBy { it.turn }.entries.sortedBy { it.key }.map { (turn, es) ->
             LogTurn(turn, es.groupBy { it.activation }.map { (no, acts) ->
                 val owner = acts.firstOrNull { !it.reaction }?.actor ?: acts.first().actor
                 LogActivation(turn, no, owner, acts.map { action(it, byId, name) })

@@ -10,6 +10,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import tc.engine.platform.HashMap
 
 @Serializable data class PosDto(val x: Int, val y: Int)
 @Serializable data class CellDto(val x: Int, val y: Int, val t: String, val h: Int = 0, val ob: Int = 0, val look: String = "NONE", val smoke: Boolean = false, val ladder: Boolean = false)

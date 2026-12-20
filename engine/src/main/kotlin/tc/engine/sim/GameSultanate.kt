@@ -5,6 +5,7 @@ import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
 import tc.engine.data.WeaponKind
 import tc.engine.dice.Rng
+import tc.engine.platform.Math
 
 // GameState, part: SIM-12, rules of the Sultanate's warband variants and the Observer: Secret Paths, the Secrets of the House of Wisdom, the Temporal Slipstream,
 // Othismos, the Anqa Guard and Explosive Charges.

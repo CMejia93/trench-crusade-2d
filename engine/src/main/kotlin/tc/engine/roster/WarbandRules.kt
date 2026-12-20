@@ -2,6 +2,7 @@ package tc.engine.roster
 
 import kotlinx.serialization.Serializable
 import tc.engine.data.GameData
+import tc.engine.platform.resourceText
 
 /** One core ("Special") rule of a faction or variant. [sim] is false when the simulator prices/validates it but does not apply it. */
 @Serializable data class CoreRule(val name: String, val text: String, val sim: Boolean = true)
@@ -14,7 +15,7 @@ import tc.engine.data.GameData
 /** The core rules every warband plays by: its faction's, plus its variant's (data/v1.1/faction-rules.json, tools/faction-rules-gen.py). */
 object WarbandRules {
     private val file: CoreRulesFile by lazy {
-        val raw = WarbandRules::class.java.getResourceAsStream("/data/v1.1/faction-rules.json")!!.readBytes().toString(Charsets.UTF_8)
+        val raw = resourceText("/data/v1.1/faction-rules.json")!!
         tc.engine.data.DataReads.readAll("faction-rules.json")   // BUILD-19: the test map records the file, not its entries
         tc.engine.data.InfoJson.decodeFromString(CoreRulesFile.serializer(), raw)
     }

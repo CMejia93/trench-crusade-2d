@@ -3,6 +3,9 @@ package tc.engine.sim
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.sqrt
+import tc.engine.platform.HashSet
+import tc.engine.platform.synchronized
+import tc.engine.platform.merge
 
 /**
  * Line of Sight and Cover from the models' bodies (Rulebook V1.1 p.15, "Line of Sight", "Partial Line of Sight", "Points on the battlefield"; p.19,

@@ -1,6 +1,7 @@
 package tc.engine.play
 
 import tc.engine.sim.ModelState
+import tc.engine.platform.Math
 
 /**
  * APP-98 (docs/plans/2026-12-17-app-97-camera-behaviour.md): the model the camera goes to when the player is asked something: one that can activate

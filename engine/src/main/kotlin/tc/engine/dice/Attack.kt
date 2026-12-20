@@ -1,5 +1,7 @@
 package tc.engine.dice
 
+import tc.engine.platform.Math
+
 enum class InjuryOutcome { NO_EFFECT, MINOR_HIT, DOWN, OUT_OF_ACTION }
 
 /**

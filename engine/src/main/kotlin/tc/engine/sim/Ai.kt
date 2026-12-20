@@ -6,6 +6,8 @@ import tc.engine.dice.Injury
 import tc.engine.dice.SuccessRoll
 import tc.engine.rules.ResolvedAttack
 import tc.engine.dice.Rng
+import tc.engine.platform.HashMap
+import tc.engine.platform.Math
 
 /** Tunable behaviour. Higher aggression values attacks more; higher caution avoids exposed positions. */
 data class Personality(val name: String, val aggression: Double, val caution: Double) {

@@ -1,5 +1,8 @@
 package tc.engine.sim
 
+import tc.engine.platform.HashSet
+import tc.engine.platform.readOnly
+
 /** One thing the map draws on a terrain tile. */
 enum class TileMark {
     // physically on the table: drawn all the time
@@ -35,12 +38,12 @@ object TileLook {
 
     private val table: Array<Set<TileMark>> = Array(Terrain.values().size * 32) { i ->
         val t = Terrain.values()[i / 32]; val b = i % 32
-        java.util.Collections.unmodifiableSet(compute(t, b and 1 != 0, if (b and 2 != 0) 1 else 0, if (b and 4 != 0) 1 else 0, b and 8 != 0, b and 16 != 0))
+        readOnly(compute(t, b and 1 != 0, if (b and 2 != 0) 1 else 0, if (b and 4 != 0) 1 else 0, b and 8 != 0, b and 16 != 0))
     }
 
     /** The rule itself, written out; [marks] is this, tabulated. */
     internal fun compute(t: Terrain, rough: Boolean, height: Int, obstacle: Int, props: Boolean, icons: Boolean): Set<TileMark> {
-        val out = java.util.EnumSet.noneOf(TileMark::class.java)
+        val out = HashSet<TileMark>()
         when (t) {
             Terrain.WALL -> out.add(TileMark.WALL_BLOCK)
             // cover is the piece itself (its picture and, while a move is planned, its height): no tint or marker on the ground
@@ -64,6 +67,6 @@ object TileLook {
         if (props && height > 0 && t != Terrain.WALL) out.add(TileMark.HEIGHT_TINT)
         if (props && icons && obstacle > 0) out.add(TileMark.OBSTACLE_HEIGHT_LABEL)
         if (props && icons && height > 0) out.add(TileMark.HEIGHT_LABEL)
-        return out
+        return out.sortedBy { it.ordinal }.toSet()   // always walked in the order they are listed in
     }
 }

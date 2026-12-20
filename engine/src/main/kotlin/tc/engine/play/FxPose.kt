@@ -13,6 +13,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
+import tc.engine.platform.Math
 
 /**
  * Where a model stands while an action plays: `x`, `z` in table inches (the centre of its base), `lift` inches above the ground under it (a
@@ -113,13 +114,13 @@ object FxPose {
         for (i in 0 until pts.size - 1) {
             val a = pts[i]; val b = pts[i + 1]; val len = a.distTo(b).toFloat()
             if (len <= 0f) continue
-            val cuts = sortedSetOf(0.0, 1.0)
+            val cuts = mutableSetOf(0.0, 1.0)
             fun sides(p: Int, q: Int) {
                 if (p == q) return
                 for (k in Math.floorDiv(min(p, q), 100) + 1..Math.floorDiv(max(p, q), 100)) cuts += ((k * 100 - p).toDouble() / (q - p)).coerceIn(0.0, 1.0)
             }
             sides(a.x, b.x); sides(a.y, b.y)
-            cuts.zipWithNext { u, v ->
+            cuts.sorted().zipWithNext { u, v ->
                 val mid = (u + v) / 2
                 out += Pos(Math.floor((a.x + (b.x - a.x) * mid) / 100).toInt(), Math.floor((a.y + (b.y - a.y) * mid) / 100).toInt()) to ((v - u) * len).toFloat()
             }

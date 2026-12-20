@@ -2,6 +2,10 @@ package tc.engine.sim
 
 import tc.engine.data.GameData
 import tc.engine.dice.SeededRng
+import tc.engine.platform.HashMap
+import tc.engine.platform.HashSet
+import tc.engine.platform.formatted
+import tc.engine.platform.Math
 
 /** One check of the validator: hard checks decide whether a table is legal and playable, the rest feed the score. */
 data class MapCheck(val id: String, val hard: Boolean, val passed: Boolean, val message: String)
@@ -41,8 +45,8 @@ class MapQualityReport(
     /** 0..100: the weighted soft score (0 when a hard check fails). */
     val score: Double get() = if (!hardPass) 0.0 else categories.sumOf { it.weight * it.score } * 100.0
     fun summary(): String = buildString {
-        appendLine("$mapId: " + (if (hardPass) "legal, score %.1f".format(score) else "ILLEGAL (${hardFailures.joinToString { it.id }})"))
-        for (c in categories) appendLine("  %-9s %3.0f%%  %s".format(c.name, c.score * 100, c.notes.joinToString("; ")))
+        appendLine("$mapId: " + (if (hardPass) "legal, score %.1f".formatted(score) else "ILLEGAL (${hardFailures.joinToString { it.id }})"))
+        for (c in categories) appendLine("  %-9s %3.0f%%  %s".formatted(c.name, c.score * 100, c.notes.joinToString("; ")))
         for (c in checks.filter { !it.passed }) appendLine("  ${if (c.hard) "FAIL" else "warn"} ${c.id}: ${c.message}")
     }
 }
@@ -120,7 +124,7 @@ object MapValidator {
         for (t in b.features.filter { it.kind == FeatureKind.TRENCH_CORRIDOR && it !in trenches }) checks += MapCheck("legacy-trench-${t.id}", false, false, "${t.name} is a legacy trench section of bare cells, not a v1.1 corridor between raised banks")
         for (t in trenches) {
             val w = trenchWidths(b, t)
-            check("trench-width-${t.id}", true, w.isNotEmpty() && w.all { it in 2..4 }, "trench ${t.id} is ${w.toSortedSet()}\" wide; a v1.1 trench is 2\"-4\" between two raised banks")
+            check("trench-width-${t.id}", true, w.isNotEmpty() && w.all { it in 2..4 }, "trench ${t.id} is ${w.toSet().sorted()}\" wide; a v1.1 trench is 2\"-4\" between two raised banks")
         }
 
         // ---- movement (engine search, per base class)
@@ -235,9 +239,9 @@ object MapValidator {
             val open60 = 1.0 - narrow.size / maxOf(1.0, spots.size.toDouble())
             move = 0.35 * s50 + 0.25 * s60 + 0.1 * s80 + 0.3 * open60.coerceIn(0.0, 1.0)
             moveNotes += "routes open to 60mm bases: ${families.count { routeOk[60]!![it.first] == true }}/3"
-            moveNotes += "%.0f%% of the ground has openings wide enough for 60mm bases".format(open60 * 100)
+            moveNotes += "%.0f%% of the ground has openings wide enough for 60mm bases".formatted(open60 * 100)
             val hz = metrics.difficultPct + metrics.dangerousPct
-            if (hz > 14) { move *= 0.85; moveNotes += "hazards cover %.0f%% of the table (heavy)".format(hz) }
+            if (hz > 14) { move *= 0.85; moveNotes += "hazards cover %.0f%% of the table (heavy)".formatted(hz) }
         }
         val coverNotes = ArrayList<String>()
         var covS = 0.0
@@ -256,9 +260,9 @@ object MapValidator {
             }
             val oc = if (objs.isEmpty()) 1.0 else nearCover / objs.size
             covS = 0.25 * losScore + 0.25 * cvScore + 0.2 * laneScore + 0.15 * zzScore + 0.15 * oc
-            coverNotes += "%.0f%% of 6\"-24\" pairs see each other, %.0f%% of those shots meet cover".format(losPct, coverPct)
-            coverNotes += "${longRows} of ${b.height} rows give a lane of ${LONG_LANE}\" or more (longest ${longest}\"), %.0f%% of deployment-edge pairs in sight".format(zzPct)
-            coverNotes += "cover within 7\" of the objectives: %.0f%% of the target".format(oc * 100)
+            coverNotes += "%.0f%% of 6\"-24\" pairs see each other, %.0f%% of those shots meet cover".formatted(losPct, coverPct)
+            coverNotes += "${longRows} of ${b.height} rows give a lane of ${LONG_LANE}\" or more (longest ${longest}\"), %.0f%% of deployment-edge pairs in sight".formatted(zzPct)
+            coverNotes += "cover within 7\" of the objectives: %.0f%% of the target".formatted(oc * 100)
         }
         val objNotes = ArrayList<String>(); var objS = 1.0
         if (objs.isNotEmpty()) {
@@ -285,7 +289,7 @@ object MapValidator {
             val costDiff = if (n == 0) 0.0 else d / n
             fair = 0.7 * sym2 + 0.3 * (1.0 - costDiff).coerceIn(0.0, 1.0)
             fairNotes += if (sym == null) "turned half way round the table is identical" else "not half-turn symmetric"
-            fairNotes += "objective approach costs differ by %.0f%% between the sides".format(costDiff * 100)
+            fairNotes += "objective approach costs differ by %.0f%% between the sides".formatted(costDiff * 100)
         }
         val vNotes = ArrayList<String>()
         val kinds = b.features.map { it.kind }.toSet().size
@@ -293,8 +297,8 @@ object MapValidator {
         val variety = (kinds / 8.0).coerceAtMost(1.0)
         val dominant = (b.features.groupBy { it.kind }.maxOfOrNull { it.value.size } ?: 0) / maxOf(1.0, b.features.size.toDouble())
         val visual = 0.4 * rangeOk + 0.4 * variety + 0.2 * (1.0 - (dominant - 0.35).coerceAtLeast(0.0) / 0.4).coerceIn(0.0, 1.0)
-        vNotes += "%.0f%% of the table is terrain (target %.0f-%.0f%%), $kinds kinds of feature".format(metrics.footprintPct, profile.footprintPct.start, profile.footprintPct.endInclusive)
-        if (profile.footprintPct.let { metrics.footprintPct !in it }) checks += MapCheck("footprint-range", false, false, "terrain footprint %.1f%% is outside %.0f-%.0f%%".format(metrics.footprintPct, profile.footprintPct.start, profile.footprintPct.endInclusive))
+        vNotes += "%.0f%% of the table is terrain (target %.0f-%.0f%%), $kinds kinds of feature".formatted(metrics.footprintPct, profile.footprintPct.start, profile.footprintPct.endInclusive)
+        if (profile.footprintPct.let { metrics.footprintPct !in it }) checks += MapCheck("footprint-range", false, false, "terrain footprint %.1f%% is outside %.0f-%.0f%%".formatted(metrics.footprintPct, profile.footprintPct.start, profile.footprintPct.endInclusive))
 
         // elevation is a hint, not a gate: a raised level should be reachable without a Risky climb
         val safeUp = reach(leftStart, true, flatOpen)

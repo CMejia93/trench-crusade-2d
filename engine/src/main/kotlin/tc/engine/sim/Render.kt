@@ -1,6 +1,7 @@
 package tc.engine.sim
 
 import tc.engine.data.WeaponKind
+import tc.engine.platform.formatted
 
 /** Text rendering of the table and the legal actions, shared by the terminal player and (later) other front ends. */
 object Render {
@@ -16,10 +17,10 @@ object Render {
 
     fun board(g: GameState, humanSide: Int, highlight: Set<Pos> = emptySet()): String = buildString {
         val b = g.board
-        append("    "); for (x in 0 until b.width) append(String.format("%-2d", x % 100)); append('\n')
+        append("    "); for (x in 0 until b.width) append("%-2d".formatted(x % 100)); append('\n')
         val byPos = g.models.filter { it.onTable }.groupBy { it.pos }
         for (y in 0 until b.height) {
-            append(String.format("%2d  ", y))
+            append("%2d  ".formatted(y))
             for (x in 0 until b.width) {
                 val p = Pos(x, y)
                 val m = g.baseAt(Pt.centreOf(p)) { it.pos == p } ?: byPos[p]?.first()   // two small bases may share a cell
@@ -48,14 +49,13 @@ object Render {
             append(if (side == humanSide) "Your warband:\n" else "Opponent:\n")
             for (m in g.models.filter { it.side == side }) {
                 val state = when (m.status) { Status.ACTIVE -> "ok"; Status.DOWN -> "DOWN"; Status.OUT -> "OUT" }
-                append(String.format("  %c %-20s %-5s at %2d,%-2d  blood %d  move %d\"%s\n",
-                    glyph(m, humanSide), m.def.name, state, m.pos.x, m.pos.y, m.blood, m.def.move,
+                append("  %c %-20s %-5s at %2d,%-2d  blood %d  move %d\"%s\n".formatted(glyph(m, humanSide), m.def.name, state, m.pos.x, m.pos.y, m.blood, m.def.move,
                     if (m.activated && m.alive) "  (activated)" else ""))
             }
         }
     }
 
-    fun pct(p: Double) = "%.0f%%".format(p * 100)
+    fun pct(p: Double) = "%.0f%%".formatted(p * 100)
 
     /** One-line odds for an attack against `t`, from the exact calculator. */
     fun odds(g: GameState, a: ModelState, w: tc.engine.data.WeaponDef, t: ModelState, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE): String {

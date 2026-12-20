@@ -8,6 +8,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import tc.engine.data.GameData
+import tc.engine.platform.resourceText
+import kotlin.concurrent.Volatile
 
 /**
  * A ready-made warband a player can play or start their own from (BUILDER-16, docs/plans/2026-12-12-warband-templates-and-faction-names.md).
@@ -37,7 +39,7 @@ object Templates {
     /** Every template in `templates.json`, model entries resolved to roster keys (a printed list's kit through [Rosters.bareKey]). */
     fun all(data: GameData): List<Template> {
         cache?.let { (d, t) -> if (d === data) return t }
-        val text = Templates::class.java.getResourceAsStream("/data/v1.1/templates.json")!!.bufferedReader().use { it.readText() }
+        val text = resourceText("/data/v1.1/templates.json")!!
         tc.engine.data.DataReads.readAll("templates.json")   // BUILD-19: the test map records the file, not its entries
         val t = parse(data, text)
         cache = data to t

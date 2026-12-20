@@ -8,6 +8,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import tc.engine.platform.HashMap
+import tc.engine.platform.Math
 
 /**
  * A point on the table in hundredths of an inch (fixed point, so positions compare and hash exactly; docs/tabletop-movement-v1.1.md, decision 1).

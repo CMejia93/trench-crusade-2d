@@ -4,6 +4,7 @@ import tc.engine.sim.Board
 import tc.engine.sim.Geometry
 import tc.engine.sim.Motion
 import tc.engine.sim.Pos
+import tc.engine.platform.Math
 
 /** APP-141: something to keep on screen: a base of radius [r] centred on ([x], [z]) inches, standing at [y], with a body [h] inches high. */
 data class FramePoint(val x: Double, val z: Double, val r: Double, val h: Double, val y: Double = 0.0)

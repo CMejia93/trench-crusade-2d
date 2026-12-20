@@ -7,6 +7,7 @@ This table is the place for the suites' test counts and times: update them here,
 | `./gradlew :engine:test` | everything except the tests tagged `slow` (1,599 tests: every rule, the builder, the play session) | about 4 minutes (3 min 50 s) |
 | `./gradlew :engine:testAll` | all 1,636 tests, the 37 slow ones included | about 31 minutes (30 min 43 s); it runs nightly in CI |
 | `./gradlew :engine:test --tests '*EnvyTest'` | one class | seconds |
+| `./gradlew :engine:wasmJsNodeTest` | the browser build (BUILD-22), under Node: dice, number formats, map order and three whole AI games must equal the JVM's, which the task `parityLines` works out just before | under a minute |
 
 Use one class while building a feature (or `python tools/quicktest.py --run`), and before a commit `python tools/quicktest.py --run` plus the slow classes that test the changed feature (list below, "The slow classes"). CI runs the whole quick suite on engine pull requests. The rule is in `docs/05-code-conventions.md` ("Essentials", Tests).
 

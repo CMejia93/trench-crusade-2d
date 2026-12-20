@@ -8,6 +8,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
+import tc.engine.platform.Math
 
 /** A point or direction over the table, in inches: `x` along the columns, `y` up, `z` along the rows (cell `Pos(x, y)` spans x..x+1, z = y..y+1). */
 data class V3(val x: Double, val y: Double, val z: Double) {

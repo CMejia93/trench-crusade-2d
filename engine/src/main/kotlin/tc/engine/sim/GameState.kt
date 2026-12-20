@@ -22,8 +22,14 @@ import tc.engine.rules.AttackContext
 import tc.engine.rules.RangeBand
 import tc.engine.rules.ResolvedAttack
 import tc.engine.rules.Resolver
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
+import tc.engine.platform.concurrentMap
+import tc.engine.platform.identityMap
+import tc.engine.platform.identityHash
+import tc.engine.platform.HashMap
+import tc.engine.platform.HashSet
+import tc.engine.platform.formatted
+import tc.engine.platform.Math
 
 enum class Status { ACTIVE, DOWN, OUT }
 
@@ -86,7 +92,7 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     /** Law of Hell: the model won its freedom and left the game (it is not a casualty). */
     var freed = false
     /** Goetic Spells already cast in this activation. */
-    val spellsCast: HashSet<String> = object : HashSet<String>() { override fun add(element: String): Boolean = super.add(element).also { if (it) casts++ } }
+    val spellsCast: MutableSet<String> = HashSet<String>().let { own -> object : MutableSet<String> by own { override fun add(element: String): Boolean = own.add(element).also { if (it) casts++ } } }
     var oracleTurn = -1
     /** COVER keyword from a Shovel on Open ground or a Fortify ACTION, kept until the model moves. */
     var fortified = false
@@ -341,8 +347,8 @@ interface BloodChooser {
 
 /** Caches resolved dice for each attack situation; shared across games (thread-safe). */
 class OddsCache(val data: GameData) {
-    private val map = ConcurrentHashMap<AttackContext, Pair<ResolvedAttack, AttackOdds>>()
-    private val specs = ConcurrentHashMap<tc.engine.dice.AttackSpec, AttackOdds>()
+    private val map = concurrentMap<AttackContext, Pair<ResolvedAttack, AttackOdds>>()
+    private val specs = concurrentMap<tc.engine.dice.AttackSpec, AttackOdds>()
     fun odds(spec: tc.engine.dice.AttackSpec): AttackOdds = specs.getOrPut(spec) { Attacks.exact(spec) }
     fun get(ctx: AttackContext): Pair<ResolvedAttack, AttackOdds> =
         map.getOrPut(ctx) { val r = Resolver.resolve(data, ctx); r to Attacks.exact(r.spec) }
@@ -487,14 +493,14 @@ class GameState(
     fun clearance(a: ModelState, b: ModelState): Int = Sizes.clearance(a.def.baseMm, b.def.baseMm)
 
     // ---------- measuring (Rulebook p.15: from the bases; see sim/Geometry.kt) ----------
-    private val abilitySets = java.util.IdentityHashMap<ModelDef, Set<String>>()
+    private val abilitySets = identityMap<ModelDef, Set<String>>()
     /** The abilities of a model as a set (looked up often, e.g. for auras while pathfinding). */
     internal fun abilitySet(m: ModelState): Set<String> = abilitySets.getOrPut(m.def) { m.def.abilities.toHashSet() }
     private var allAbilitiesKey = 0
     private var allAbilities: Set<String> = emptySet()
     /** Whether any model of the game (alive or not) has ability `id`: a quick way out for auras nobody carries. */
     internal fun anyoneHas(id: String): Boolean {
-        var key = 17; for (m in models) key = key * 31 + System.identityHashCode(m.def)
+        var key = 17; for (m in models) key = key * 31 + identityHash(m.def)
         if (key != allAbilitiesKey || allAbilities.isEmpty()) { allAbilitiesKey = key; allAbilities = models.flatMapTo(HashSet()) { it.def.abilities } + "" }
         return id in allAbilities
     }
@@ -842,7 +848,7 @@ class GameState(
         // Rulebook p.15, Model Placement: a base never overlaps another. Two small bases may stand in one 1" cell (SIM-27).
         for ((i, a) in standing.withIndex()) for (b in standing.subList(i + 1, standing.size)) {
             val gap = Geometry.gap(a.at, rad(a), b.at, rad(b))
-            if (gap < -Geometry.EPS) v += "${name(a)} at ${a.at} and ${name(b)} at ${b.at} overlap by ${"%.2f".format(java.util.Locale.ROOT, -gap)}\""
+            if (gap < -Geometry.EPS) v += "${name(a)} at ${a.at} and ${name(b)} at ${b.at} overlap by ${"%.2f".formatted(-gap)}\""
         }
         return v
     }

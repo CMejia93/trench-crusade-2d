@@ -3,6 +3,7 @@ package tc.engine.play
 import tc.engine.sim.Board
 import tc.engine.sim.Geometry
 import tc.engine.sim.Pos
+import tc.engine.platform.Math
 
 /** A model standing on the HD-2D table: an upright picture `width` x `height` inches whose bottom centre is at `foot`. */
 data class Standee(val id: Int, val foot: V3, val width: Double, val height: Double)

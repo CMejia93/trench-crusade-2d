@@ -11,6 +11,8 @@ import tc.engine.dice.Rng
 import tc.engine.dice.SuccessRoll
 import tc.engine.sim.GameState.Altar
 import tc.engine.sim.GameState.Mercurial
+import tc.engine.platform.HashSet
+import tc.engine.platform.Math
 
 // GameState, part: sins, blessings and faction mechanics (Saint auras, Blessing Markers, Weregild thresholds, Lanx, Parted Paths, Totemic Sin, Taedium Operandi, unsummoning, Petty Noble, Mercurial Blade, Altars of Torment, Blood and Sin Marker pools). See docs/agent-reference.md, "sim/ file layout".
 
