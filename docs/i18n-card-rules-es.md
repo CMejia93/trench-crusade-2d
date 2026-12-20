@@ -8,6 +8,8 @@ Counts: `item-info.json` has 179 distinct rule headings (without " (not simulate
 
 Choices follow `docs/i18n-names-es.md`: proper and foreign names stay, CAPS keywords stay English, ACTION headings are "Verbo (ACTION)", no Glory cost in a name, the note " (not simulated)" reads " (no simulado)". The "items" column lists the first three item ids that use the heading.
 
+Added by SIM-25 G3 (2026-12-20), **not yet seen by Christian**: Firing a Gun Battery = "Disparar una batería"; Reposition! = "¡Reposicionar!" (both grand-cannon).
+
 ## Rule headings
 
 | English | Español | items |

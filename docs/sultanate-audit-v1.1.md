@@ -89,7 +89,7 @@ Tests: `SultanateAbilityKitTest` (Keywords, three loadouts at 110 and 0-1, no ot
 Book note: the name says "Automaton" but no ARTIFICIAL Keyword is printed; the printed Keywords are followed.
 
 ## Still not simulated
-- **Defenders of the Iron Wall:** the Grand Cannon gun battery (SIM-25, finding). Everything else that was on this list is simulated since SIM-12 (fda5d0e).
+- **Defenders of the Iron Wall:** nothing since SIM-25 (the gun battery; readings in "The Grand Cannon gun battery" below).
 - **Weapon Collections** (one New Antioch and one Trench Pilgrims item): both armouries are in the data; since RULES-1 (2026-12-13) each piece is priced as the armoury it is taken from sells it (`id@SRC`; Martyrdom Pills from the Trench Pilgrims cost 20 ducats).
 - **Enemy Hallucinogen / Secret Paths for the AI:** the AI places the Assassin like any Infiltrator.
 
@@ -109,3 +109,11 @@ Trample, the Homunculus's Pummelling Blows and the Sipahi's fixed kit are presen
 Alchemical Formulas") are bought for ducats only. Was: tagged `ART`, `SECRET`, `FORMULA`; the limits were already validated, but the Builder showed
 Arts and Secrets under "Upgrades you can buy" and Formulas under Equipment (the 2026-12-10 choice). Now: `CLASS:ART`, `CLASS:SECRET`,
 `CLASS:FORMULA` (`roster/PowerClass.kt`), each under its own heading in the Builder and sidebar. Test: `PowerClassTest`.
+
+## The Grand Cannon gun battery (SIM-25; Sultanate p.21)
+How the simulator reads the rules where the book leaves room:
+- **Profile:** +2 INJURY MODIFIER as printed on p.21; the Glory item (Rulebook p.73) has +2 INJURY DICE. A carried cannon uses the same profile.
+- **Within 1" of it:** from the model's base to the nearest part of the piece (Rulebook p.15); the same for an enemy near the gun. A model without a Ranged Characteristic cannot fire it, since it must take a Shoot ACTION.
+- **"Does not move as part of the same Activation":** before the shot (no Move, Dash, Charge or Fight) and after it, STRONG models included: STRONG lifts HEAVY, not this condition.
+- **Measured from the gun:** range, Long Range, Line of Sight and the target's Cover, also for a friend hit by a shot into melee. Elevated Position still looks at the model making the attack, and Unstoppable Object throws the target away "from the attacking model", as printed.
+- **Reposition!:** "instead of a Move, Dash or Charge ACTION" is read as for Othismos: it takes the place of the Move, and is not possible within 1" of an enemy or after a move or a HEAVY shot. The player chooses where to stop. The gun and the Bull also stop before the table edge, ground of another height, Dangerous terrain for the Bull, another base, or where the Bull would come within 1" of an enemy. A push that starts with the gun already within 2" of a model or high terrain may take its first inch, and stops there if it is still within 2".

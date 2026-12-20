@@ -22,7 +22,7 @@ A core rule carries `"sim": false` when the builder prices or validates it but t
 - Gluttony: "Recruitment" (the Desecrated Saint's Seek Exploration Skill is a campaign step).
 
 ## Still flagged
-Greed: Mammonite Trade Network, The Prince of Greed (campaign). Éire: Followers of Saint Patrick. Alba: Rampant Charge. Fida'i: Art of Assassination (Secret Paths only), Killing Squad. House of Wisdom: Secrets (Cartography & Geometry, Secrets of Takwin, Chemistry & Alchemy), Weapon Collections. Iron Wall: Grand Cannons (gun battery only). The texts of the three partial ones now say what is and is not simulated.
+Greed: Mammonite Trade Network, The Prince of Greed (campaign). Éire: Followers of Saint Patrick. Alba: Rampant Charge. Fida'i: Art of Assassination (Secret Paths only), Killing Squad. House of Wisdom: Secrets (Cartography & Geometry, Secrets of Takwin, Chemistry & Alchemy), Weapon Collections. The texts of the three partial ones now say what is and is not simulated.
 
 `WarbandRulesTest` now also fails if a variant lists nothing under `notSimulated` but still has a flagged rule.
 
