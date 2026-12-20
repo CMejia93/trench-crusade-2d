@@ -578,10 +578,12 @@ class GameState(
     /** Inches between the nearest points of the bases of `a` standing on `pa` and `b` standing on `pb`, height included (a model not on its own cell stands on its [standAt] spot nearest the other). */
     fun gapIn(a: ModelState, pa: Pos, b: ModelState, pb: Pos): Double {
         val qb = ptOf(b, pb); val qa = ptOf(a, pa, qb)
-        return Geometry.edgeDistance(qa, rad(a), standing(pa), qb, rad(b), standing(pb))
+        return Geometry.edgeDistance(qa, rad(a), standing(pa, a), qb, rad(b), standing(pb, b))
     }
-    /** The height a model standing on cell `p` stands at, in inches (0 off the table). */
-    fun standing(p: Pos): Double = if (board.inBounds(p)) board.heightAt(p).toDouble() else 0.0
+    /** The height `m` stands at on cell `p`, in inches (0 off the table); with no model, the cell's own height. */
+    fun standing(p: Pos, m: ModelState? = null): Double = if (board.inBounds(p)) standHeight(p, m).toDouble() else 0.0
+    /** [standing] in whole inches, for a cell on the table (MOVE-6: a 60mm base can stand on a level its centre is not over, [Board.standHeight]). */
+    fun standHeight(p: Pos, m: ModelState?): Int = if (m == null) board.heightAt(p) else board.standHeight(p, baseMm(m))
     /** Inches between the bases of two models where they stand. */
     fun apart(a: ModelState, b: ModelState): Double = gapIn(a, a.pos, b, b.pos)
     /** Rulebook p.15, "Within": the bases are at most `n` inches apart. */
@@ -594,23 +596,23 @@ class GameState(
     fun toCell(m: ModelState, c: Pos, from: Pos = m.pos): Double = Geometry.baseToCell(ptOf(m, from, Pt.centreOf(c)), rad(m), c)
     /** Rulebook p.24, BLAST: from the centre of the target (cell `c`, at its height; the centre of the target model's base when there is one) to the nearest point of the base of `o`, height included. */
     fun blastReach(c: Pos, o: ModelState, target: ModelState? = null): Double =
-        Geometry.blastDistance(target?.at ?: Pt.centreOf(c), standing(target?.pos ?: c), o.at, rad(o), standing(o.pos))
+        Geometry.blastDistance(target?.at ?: Pt.centreOf(c), standing(target?.pos ?: c, target), o.at, rad(o), standing(o.pos, o))
     // ---------- Line of Sight and Cover from the bodies (Rulebook p.15, p.19; docs/tabletop-movement-v1.1.md, Phase 4) ----------
 
     /** Rulebook p.15: `a` standing on `pa` sees some part of the body of `b` standing on `pb` (a model off its own cell stands on its spot nearest the other). */
     fun seesAt(a: ModelState, pa: Pos, b: ModelState, pb: Pos): Boolean {
         val qb = if (pb == b.pos) b.at else ptOf(b, pb); val qa = if (pa == a.pos) a.at else ptOf(a, pa, qb)
-        return Sight.viewCached(board, qa, standing(qa.cell), baseMm(a), qb, standing(qb.cell), baseMm(b), heightMm(a), heightMm(b)) != Sight.View.NONE
+        return Sight.viewCached(board, qa, standing(qa.cell, a), baseMm(a), qb, standing(qb.cell, b), baseMm(b), heightMm(a), heightMm(b)) != Sight.View.NONE
     }
     /** `a` has a Line of Sight to `b` where they stand. */
     fun sees(a: ModelState, b: ModelState): Boolean = seesAt(a, a.pos, b, b.pos)
     /** How much of `b` `a` sees: all, part (a partial Line of Sight) or none. */
-    fun view(a: ModelState, b: ModelState): Sight.View = Sight.viewCached(board, a.at, standing(a.at.cell), baseMm(a), b.at, standing(b.at.cell), baseMm(b), heightMm(a), heightMm(b))
+    fun view(a: ModelState, b: ModelState): Sight.View = Sight.viewCached(board, a.at, standing(a.at.cell, a), baseMm(a), b.at, standing(b.at.cell, b), baseMm(b), heightMm(a), heightMm(b))
     /** `m` (standing on `from`) sees the 1mm point at the centre of cell `p`, on whatever stands there (p.15, points on the battlefield or terrain). */
     fun seesPoint(m: ModelState, p: Pos, from: Pos = m.pos): Boolean {
         if (p == from) return true
         val c = Pt.centreOf(p); val q = if (from == m.pos) m.at else ptOf(m, from, c)
-        return Sight.seesPoint(board, q, standing(from) + Geometry.eyeHeight(baseMm(m), heightMm(m)), c, standing(p))
+        return Sight.seesPoint(board, q, standing(from, m) + Geometry.eyeHeight(baseMm(m), heightMm(m)), c, standing(p))
     }
     /** `o` has a Line of Sight to the 1mm point at the centre of cell `c` (BLAST, p.24: the models that see the point are hit). */
     fun pointSees(c: Pos, o: ModelState): Boolean = o.pos == c || seesPoint(o, c)
@@ -624,7 +626,7 @@ class GameState(
         val mm = baseMm(t)
         if (board.onCover(aPos, tPos, mm)) return true
         val qt = if (tPos == t.pos) t.at else ptOf(t, tPos); val qa = if (aPos == a.pos) a.at else ptOf(a, aPos, qt)
-        return Sight.coverCached(board, qa, standing(qa.cell), baseMm(a), qt, standing(qt.cell), mm, heightMm(a), heightMm(t))
+        return Sight.coverCached(board, qa, standing(qa.cell, a), baseMm(a), qt, standing(qt.cell, t), mm, heightMm(a), heightMm(t))
     }
 
     /** A distance for logs and the screen: inches with one decimal ("4.5", "12"). */
@@ -636,13 +638,13 @@ class GameState(
     fun contact(c: Pos, m: ModelState, e: ModelState): Boolean {
         if (cheb(c, e.pos) > clearance(m, e) + 1) return false
         val s = if (c == m.pos) m.at else standAt(c, m, e.at) ?: return false
-        return Geometry.edgeDistance(s, rad(m), standing(c), e.at, rad(e), standing(e.pos)) <= Geometry.CONTACT + Geometry.EPS
+        return Geometry.edgeDistance(s, rad(m), standing(c, m), e.at, rad(e), standing(e.pos, e)) <= Geometry.CONTACT + Geometry.EPS
     }
     /** Bases in contact or within 1": engagement (Rulebook pp.17-18). */
     fun near(a: ModelState, b: ModelState): Boolean = within(a, b, 1)
     /** Would a model `m` ending a move on cell `c` be within 1" of `e`? It stands where a move puts it, nearest the centre of the cell (the cell-based twin of [near]). */
     fun touch(c: Pos, m: ModelState, e: ModelState): Boolean =
-        Geometry.edgeDistance(ptOf(m, c), rad(m), standing(c), e.at, rad(e), standing(e.pos)) <= 1 + Geometry.EPS
+        Geometry.edgeDistance(ptOf(m, c), rad(m), standing(c, m), e.at, rad(e), standing(e.pos, e)) <= 1 + Geometry.EPS
     /** Would a charger `m` on cell `c` be within 1" of its target `e`, standing in that cell as close to it as it can (Rulebook p.18: a charge succeeds within 1")? */
     fun reaches(c: Pos, m: ModelState, e: ModelState): Boolean = withinAt(m, c, e, e.pos, 1)
     /** Whether `m` cannot stand on `p` because its base would overlap another model's (a model already overlapping may still step away; models not yet deployed, at x = -1, take no room). */

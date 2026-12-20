@@ -13,26 +13,27 @@ import kotlin.test.assertTrue
  * Costs are hundredths of an inch: a step across a cell side is 1", across a corner 1.41" (Rulebook p.17, moves are measured in inches). Over plain level
  * ground the engine measures straight runs (any angle), so its costs lie between a tape measure from the start and the oracle's grid cost.
  * The oracle shares nothing with GameState.stepCost / Board.isDifficult: it reads the terrain and the feature kind itself. Only where a base can pass
- * (half of it through a gap, p.19) and stop (all of it, p.15) comes from the engine's clearance map, which GeometryTest checks on its own.
+ * (half of it through a gap, p.19) and stop (all of it, p.15), and the height a 60mm base stands at (MOVE-6), comes from the engine's clearance map,
+ * which GeometryTest and LargeBaseLevelTest check on their own.
  */
 class MovementCostOracleTest {
     private val data = TestShared.data
 
-    private fun costOf(b: Board, from: Pos, to: Pos, negate: Boolean): Int {
+    private fun costOf(b: Board, from: Pos, to: Pos, negate: Boolean, mm: Int = 25): Int {
         val t = b.at(to)
         val water = t == Terrain.DANGEROUS && b.featureAt(to)?.kind == FeatureKind.SWAMP
         val base = (if ((t == Terrain.DIFFICULT || water) && !negate) 2 else 1) * (if (from.x != to.x && from.y != to.y) 141 else 100)
-        val up = b.heightAt(to) - b.heightAt(from)
+        val up = b.standHeight(to, mm) - b.standHeight(from, mm)
         // MOVE-5: a ladder is Open terrain but as tall as the face, so a step on it, up or down, costs its height like a climb (the oracle reads the board's ladders itself)
-        return if (b.ladderBetween(from, to) || climbsUp(b, from, to)) maxOf(base, Math.abs(up) * 100) else base
+        return if (b.ladderBetween(from, to) || climbsUp(b, from, to, mm)) maxOf(base, Math.abs(up) * 100) else base
     }
 
     /** A step up of more than 1" that is a sheer surface to Climb: trench walls up to 3" are Open terrain (Rulebook p.19), so are raised ground sides up to 3" (p.30), and so is a face with a ladder (MOVE-5). */
-    private fun climbsUp(b: Board, from: Pos, to: Pos): Boolean {
-        val up = b.heightAt(to) - b.heightAt(from)
+    private fun climbsUp(b: Board, from: Pos, to: Pos, mm: Int = 25): Boolean {
+        val up = b.standHeight(to, mm) - b.standHeight(from, mm)
         val trenchWall = (b.at(to) == Terrain.TRENCH || b.at(from) == Terrain.TRENCH) && Math.abs(up) <= 3
         // MOVE-16 (Rulebook p.30): a side of raised ground of up to 3" is Open terrain, unless the higher cell has a wall, building or blocker on it
-        val top = if (b.heightAt(to) >= b.heightAt(from)) to else from
+        val top = if (up >= 0) to else from
         val raisedSide = Math.abs(up) <= 3 && b.featureAt(top)?.kind == FeatureKind.RAISED_GROUND && b.obstacleAt(top) == 0
         return up > 1 && !trenchWall && !raisedSide && !b.ladderBetween(from, to)
     }
@@ -41,7 +42,7 @@ class MovementCostOracleTest {
     private fun tape(a: Pos, b: Pos): Int = Math.round(Math.hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble()) * 100).toInt() - cheb(a, b)   // less a hundredth a step: a diagonal counts 1.41" (each straight run is rounded once, so runs may also exceed the grid sum by as much)
 
     /** Cheapest cost to every cell, by plain Dijkstra over the 8 neighbours, never entering a wall. */
-    private fun oracle(b: Board, start: Pos, budget: Int, negate: Boolean, passes: (Pos, Pos) -> Boolean = { _, _ -> true }): Map<Pos, Int> {
+    private fun oracle(b: Board, start: Pos, budget: Int, negate: Boolean, mm: Int, passes: (Pos, Pos) -> Boolean = { _, _ -> true }): Map<Pos, Int> {
         val best = HashMap<Pos, Int>(); best[start] = 0
         val q = PriorityQueue<Pair<Pos, Int>>(compareBy { it.second }); q.add(start to 0)
         while (q.isNotEmpty()) {
@@ -51,7 +52,7 @@ class MovementCostOracleTest {
                 if (dx == 0 && dy == 0) continue
                 val n = Pos(p.x + dx, p.y + dy)
                 if (!b.inBounds(n) || b.at(n) == Terrain.WALL || !passes(p, n)) continue
-                val nc = c + costOf(b, p, n, negate)
+                val nc = c + costOf(b, p, n, negate, mm)
                 if (nc <= budget && nc < (best[n] ?: Int.MAX_VALUE)) { best[n] = nc; q.add(n to nc) }
             }
         }
@@ -76,12 +77,12 @@ class MovementCostOracleTest {
                     val s = Pos(x, y)
                     if (b.at(s) == Terrain.WALL || cheb(s, enemyAt) < 8) continue
                     val g = game(b, id, s, enemyAt)
-                    val m = g.models[0]
+                    val m = g.models[0]; val mm = g.baseMm(m)
                     val allowance = g.moveAllowance(m)
                     // a step keeps half the base clear the whole way (p.19), not only at the cell it ends in: a diagonal between two wall corners is no gap.
                     // MOVE-13: a climb ends with more than half the base on the surface (p.15) and may not stop partway up (p.19), so the oracle climbs only
                     // onto a cell the base fits on (the engine Climbs Over thinner pieces in one step, which the route check below treats like a jump)
-                    val want = oracle(b, s, allowance * 100, negate) { f, t -> g.squeezes(f, t, m) && (!climbsUp(b, f, t) || g.fits(t, m)) }
+                    val want = oracle(b, s, allowance * 100, negate, mm) { f, t -> g.squeezes(f, t, m) && (!climbsUp(b, f, t, mm) || g.fits(t, m)) }
                     val got = g.moveCells(m, allowance)
                     // same set of cells: the engine may only differ by cells it refuses for a reason the oracle does not model (an enemy's reach, a model in the way)
                     // MOVE-14 M0: a cell at the very edge of the Move from the centre may be just out of reach from the base's own point
@@ -105,17 +106,17 @@ class MovementCostOracleTest {
                             // moves more than one cell in a step)
                             for ((a, c) in jumps) {
                                 val gap = b.line(a, c).filter { it != a && it != c }
-                                if (gap.isNotEmpty() && climbsUp(b, a, gap.first())) {
+                                if (gap.isNotEmpty() && climbsUp(b, a, gap.first(), mm)) {
                                     // MOVE-13 (p.19): Climbing Over a piece the base cannot stand on, one or two cells thick, in one straight step to where it fits
                                     // (up to two more cells beyond it); the cost is the height up and the length across, never less than the climb alone
                                     val dx = Integer.signum(c.x - a.x); val dy = Integer.signum(c.y - a.y)
                                     assertTrue(c == Pos(a.x + dx * (gap.size + 1), a.y + dy * (gap.size + 1)) && gap.size <= 4, "${l.id} $id climb over $a -> $c is not one straight step")
                                     assertTrue(!g.fits(gap.first(), m) && g.fits(c, m), "${l.id} $id climb over $a -> $c onto a piece the base fits on, or to no room")
                                     val i = plan.cells.indexOf(c)
-                                    assertTrue(plan.cum[i] - (if (i == 0) 0 else plan.cum[i - 1]) >= (b.heightAt(gap.first()) - b.heightAt(a)) * 100, "${l.id} $id climb over $a -> $c costs less than its height")
+                                    assertTrue(plan.cum[i] - (if (i == 0) 0 else plan.cum[i - 1]) >= (b.heightAt(gap.first()) - b.standHeight(a, mm)) * 100, "${l.id} $id climb over $a -> $c costs less than its height")
                                     continue
                                 }
-                                assertTrue(gap.all { b.heightAt(it) <= minOf(b.heightAt(a), b.heightAt(c)) - 1 }, "${l.id} $id jump $a -> $c over $gap")
+                                assertTrue(gap.all { b.standHeight(it, mm) <= minOf(b.standHeight(a, mm), b.standHeight(c, mm)) - 1 }, "${l.id} $id jump $a -> $c over $gap")
                                 assertTrue(gap.size * (if (a.x != c.x && a.y != c.y) 141 else 100) <= m.def.move * 50, "${l.id} $id jump $a -> $c too wide")
                             }
                             assertTrue(plan.cum.zipWithNext().all { (x, y) -> x <= y } && plan.len <= allowance * 100, "${l.id} $id $s -> $to: ${plan.cum}")
@@ -125,7 +126,7 @@ class MovementCostOracleTest {
                         var from = s; var sum = 0
                         for ((i, c) in plan.cells.withIndex()) {
                             assertEquals(1, cheb(from, c), "${l.id} route steps are one cell")
-                            sum += costOf(b, from, c, negate)
+                            sum += costOf(b, from, c, negate, mm)
                             assertTrue(plan.cum[i] in tapeFrom(c)..sum + i + 1 + offCentre, "${l.id} $id $s -> $to cumulative cost at $c: ${plan.cum[i]} not in ${tapeFrom(c)}..$sum")
                             from = c
                         }

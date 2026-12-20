@@ -64,14 +64,14 @@ fun GameState.batteryOf(w: WeaponDef): GameState.Battery? = if (!w.id.startsWith
 
 private fun GameState.groundOf(b: GameState.Battery) = b.cells.maxOf { board.groundAt(it) }.toDouble()
 /** Inches from the base of [m] to the nearest part of the battery (a terrain piece is measured to its nearest part, Rulebook p.15), height included. */
-fun GameState.gapToBattery(m: ModelState, b: GameState.Battery, at: Pos = m.pos): Double = Math.hypot(b.cells.minOf { toCell(m, it, at) }, standing(at) - groundOf(b))
+fun GameState.gapToBattery(m: ModelState, b: GameState.Battery, at: Pos = m.pos): Double = Math.hypot(b.cells.minOf { toCell(m, it, at) }, standing(at, m) - groundOf(b))
 private fun GameState.besideBattery(m: ModelState, b: GameState.Battery) = gapToBattery(m, b) <= 1 + Geometry.EPS
 
 /** "Measure the range ... using the Grand Cannon instead of the attacking model": from the battery's 50mm base to the base of [t]. */
 internal fun GameState.batteryGap(b: GameState.Battery, t: ModelState, tPos: Pos = t.pos, from: Pt = b.centre): Double =
-    Geometry.edgeDistance(from, Geometry.radius(BATTERY_MM), groundOf(b), ptOf(t, tPos, from), rad(t), standing(tPos))
+    Geometry.edgeDistance(from, Geometry.radius(BATTERY_MM), groundOf(b), ptOf(t, tPos, from), rad(t), standing(tPos, t))
 private fun GameState.batterySees(b: GameState.Battery, t: ModelState, tPos: Pos = t.pos, from: Pt = b.centre): Boolean =
-    Sight.viewCached(b.bare(board), from, groundOf(b), BATTERY_MM, ptOf(t, tPos), standing(tPos), baseMm(t), BATTERY_HEIGHT_MM, heightMm(t)) != Sight.View.NONE
+    Sight.viewCached(b.bare(board), from, groundOf(b), BATTERY_MM, ptOf(t, tPos), standing(tPos, t), baseMm(t), BATTERY_HEIGHT_MM, heightMm(t)) != Sight.View.NONE
 /** Whether [b] could shoot [t] standing at [tPos]: in range and in sight, from where the gun stands or, for a push, from [from] on the same ground. */
 internal fun GameState.batteryCovers(b: GameState.Battery, t: ModelState, tPos: Pos = t.pos, from: Pt = b.centre): Boolean =
     batteryGap(b, t, tPos, from) <= (data.weapon(BATTERY_SHOT + batteries.indexOf(b)).range ?: 0) + Geometry.EPS && batterySees(b, t, tPos, from)
@@ -80,7 +80,7 @@ internal fun GameState.batteryTargets(b: GameState.Battery, from: Pt = b.centre)
     models.filter { it.side != b.owner && it.onTable && it.alive && it.pos.x >= 0 && batteryCovers(b, it, from = from) }
 internal fun GameState.batteryCover(b: GameState.Battery, t: ModelState, tPos: Pos = t.pos): Boolean {
     val bare = b.bare(board); val q = if (tPos == t.pos) t.at else ptOf(t, tPos)
-    return bare.onCover(b.centre.cell, tPos, baseMm(t)) || Sight.coverCached(bare, b.centre, groundOf(b), BATTERY_MM, q, standing(q.cell), baseMm(t), BATTERY_HEIGHT_MM, heightMm(t))
+    return bare.onCover(b.centre.cell, tPos, baseMm(t)) || Sight.coverCached(bare, b.centre, groundOf(b), BATTERY_MM, q, standing(q.cell, t), baseMm(t), BATTERY_HEIGHT_MM, heightMm(t))
 }
 
 /** Inches from where a shot of [m] with [w] is measured to [t]: the model's base, or the gun battery's. */
@@ -131,7 +131,7 @@ fun GameState.repositionSteps(m: ModelState, b: GameState.Battery): List<Pos> {
         if (gun.any { p -> !bare.passable(p) || bare.heightAt(p) != ground || others.any { Geometry.baseToCell(it.at, rad(it), p) <= 0.0 } }) break
         val at = Pt(m.at.x + by.x * Geometry.UNIT, m.at.y + by.y * Geometry.UNIT); val last = out.lastOrNull() ?: Pos(0, 0)
         val before = Pos(m.pos.x + last.x, m.pos.y + last.y)
-        if (!Geometry.place(bare, at, rad(m)).ok || Math.abs(bare.heightAt(at.cell) - bare.heightAt(before)) > 1 || bare.dangerous(at.cell) || dangerousTo(at.cell, m)) break
+        if (!Geometry.place(bare, at, rad(m)).ok || Math.abs(bare.standHeight(at.cell, baseMm(m)) - bare.standHeight(before, baseMm(m))) > 1 || bare.dangerous(at.cell) || dangerousTo(at.cell, m)) break
         if (others.any { o -> Geometry.gap(at, rad(m), o.at, rad(o)) < (if (o.side != m.side) 1 + Geometry.EPS else -Geometry.EPS) }) break
         out += by
         if (gun.any { p -> others.any { Geometry.baseToCell(it.at, rad(it), p) <= 2 + Geometry.EPS } } || highTerrainNear(bare, gun, ground)) break

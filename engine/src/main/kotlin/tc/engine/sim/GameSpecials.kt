@@ -31,7 +31,7 @@ private fun GameState.touchesTerrain(p: Pos) = (board.neighbors(p) + p).any { bo
 
 /** Hide / Fade: in contact with a terrain piece at least ½" high: an obstacle, a wall, or ground that rises beside the model. */
 private fun GameState.hidingSpot(m: ModelState) = (board.neighbors(m.pos) + m.pos).any { p ->
-    board.at(p).let { t -> t == Terrain.COVER || t == Terrain.BLOCKER || t == Terrain.WALL } || board.heightAt(p) > board.heightAt(m.pos) }
+    board.at(p).let { t -> t == Terrain.COVER || t == Terrain.BLOCKER || t == Terrain.WALL } || board.heightAt(p) > standHeight(m.pos, m) }
 
 /** Short description of a Cast option for menus and logs. */
 fun GameState.castLabel(c: Action.Cast): String {
@@ -373,7 +373,7 @@ private fun GameState.loudspeakers(m: ModelState, rng: Rng) {
         var moved = 0
         while (moved < 3 && !over && f.alive && f.status == Status.ACTIVE && !near(f, e)) {
             val here = cheb(f.pos, e.pos)
-            val next = board.neighbors(f.pos).filter { n -> board.passable(n) && !crowded(n, f) && fits(n, f) && !climbs(f.pos, n) && !falls(f.pos, n) && cheb(n, e.pos) < here }
+            val next = board.neighbors(f.pos).filter { n -> board.passable(n) && !crowded(n, f) && fits(n, f) && !climbs(f.pos, n, f) && !falls(f.pos, n, f) && cheb(n, e.pos) < here }
                 .minWithOrNull(compareBy({ cheb(it, e.pos) }, { Math.abs(it.x - e.pos.x) + Math.abs(it.y - e.pos.y) })) ?: break
             if (!forcedStep(f, next, rng)) break
             moved++
@@ -611,7 +611,7 @@ private fun GameState.lotusEater(m: ModelState, a: Action.Cast, rng: Rng) {
     note(Tr.t("log.specials.eats_the_must_charge_toward", "m" to name(m), "t" to name(t), "v" to t.def.move, "bonus" to bonus, "rule" to Names.rule("Flower of Lytos")))
     if (cannotBeMoved(t) || t.status == Status.OUT) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.cannot_be_moved", "t" to name(t))); return }
     pathMover = t
-    val sr = dijkstra(t.pos, hundredths(allowance), { f, to -> squeezes(f, to, t) && !crowded(to, t) && !board.dangerous(to) && !climbs(f, to) && !falls(f, to) })
+    val sr = dijkstra(t.pos, hundredths(allowance), { f, to -> squeezes(f, to, t) && !crowded(to, t) && !board.dangerous(to) && !climbs(f, to, t) && !falls(f, to, t) })
     val goal = sr.cost.keys.filter { it == t.pos || fits(it, t) }.minWithOrNull(compareBy<Pos>({ if (reaches(it, t, m)) 0 else 1 }, { cheb(it, m.pos) }, { sr.cost.getValue(it) }, { it.y }, { it.x })) ?: return
     if (goal == t.pos) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.cannot_get_any_closer", "t" to name(t))); return }
     val start = t.pos
@@ -953,7 +953,7 @@ internal fun GameState.leftHandPathCells(m: ModelState): List<Pos> {
 internal fun GameState.goeticPortalCells(m: ModelState): List<Pos> {
     val enemies = enemiesOf(m)
     return (-6..6).flatMap { dx -> (-6..6).map { dy -> Pos(m.pos.x + dx, m.pos.y + dy) } }.filter { p ->
-        p != m.pos && board.inBounds(p) && walkable(p, m) && !board.dangerous(p) && board.heightAt(p) == board.heightAt(m.pos)
+        p != m.pos && board.inBounds(p) && walkable(p, m) && !board.dangerous(p) && standHeight(p, m) == standHeight(m.pos, m)
     }.sortedWith(compareBy({ p -> enemies.minOfOrNull { e -> cheb(p, e.pos) } ?: 0 }, { it.y }, { it.x }))
 }
 

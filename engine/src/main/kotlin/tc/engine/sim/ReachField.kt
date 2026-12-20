@@ -154,7 +154,7 @@ fun GameState.reachField(m: ModelState, from: Pt, budget: Int, mode: MoveMode, c
         val field = ReachField(from, budget, minX, minY, cols, rows, v)
         val prey = if (mode == MoveMode.DASH) dashPrey(m) else emptyList()
         if (prey.isEmpty()) return field
-        val keep = nearestEnds(prey, field.points().keys) { p, e -> Geometry.edgeDistance(p, rad(m), standing(p.cell), e.at, rad(e), standing(e.pos)) }
+        val keep = nearestEnds(prey, field.points().keys) { p, e -> Geometry.edgeDistance(p, rad(m), standing(p.cell, m), e.at, rad(e), standing(e.pos, e)) }
         for (j in 0 until rows) for (i in 0 until cols) if (Pt((i + minX) * step, (j + minY) * step) !in keep) v[j * cols + i] = ReachField.NONE
         return field
     } finally { m.at = home }

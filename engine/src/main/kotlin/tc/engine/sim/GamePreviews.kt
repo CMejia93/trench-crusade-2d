@@ -23,7 +23,7 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
     if (isFlying(m)) { if (planHazards(m, plan).isNotEmpty()) add("RISKY WIRE"); return out }
     var from = m.pos; var danger = dangerousTo(from, m)
     for ((i, c) in plan.cells.withIndex()) {
-        if ((climbs(from, c) || climbsOver(from, c)) && !levitates(m)) add("RISKY CLIMB", if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0)
+        if ((climbs(from, c, m) || climbsOver(from, c, m)) && !levitates(m)) add("RISKY CLIMB", if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0)
         if (dangerousTo(c, m) && !danger) add("RISKY WIRE")
         if (dangerousTo(c, m)) danger = true
         // Defuse Mine (Prussia p.29): listed only when the model will halt for the mine (as `checkMines` does), which ends the route; a player is asked on the way
@@ -209,7 +209,7 @@ fun GameState.infernoPointCasts(): List<Action.Cast> {
 /** The attack context of a shot at a point (Rulebook p.24): the shooter's own rules, range and height to the point; no Cover and no target's rules. */
 fun GameState.pointContext(a: ModelState, w: WeaponDef, at: Pos): tc.engine.rules.AttackContext {
     val long = w.range != null && toPoint(a, at) * 2 > w.range
-    val elevated = standing(a.pos) + elevBonus(a) - standing(at) >= 3
+    val elevated = standing(a.pos, a) + elevBonus(a) - standing(at) >= 3
     val parts = buildList<Pair<String, Int>> {
         if (lustfulPenalty(a) != 0) add(Tr.t("preview.a_and_its_friends_outnumber", "model" to Names.modelNamed("Yoke Fiend"), "rule2" to Names.rule("Lustful")) to -1)
         if (leechPenalty(a) != 0) add(Tr.t("preview.a_touches_the_same_terrain", "rule" to Names.rule("Leeching Presence"), "model2" to Names.modelNamed("Desecrated Saint")) to -1)

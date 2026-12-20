@@ -6,7 +6,7 @@ import kotlin.test.assertTrue
 
 /**
  * MOVE-4 and MOVE-5 (docs/plans/2026-12-13-movement-and-screen-fixes.md): scans of every table of the game. Rulebook p.15, Model Placement: a model may stand
- * where "more than half of the model's base is on the battlefield or in terrain"; p.19: ladders, ramps and stairs are Open terrain.
+ * where "more than half of the model's base is on the battlefield or in terrain" (a 60mm base also where its centre is over a lower cell, MOVE-6); p.19: ladders, ramps and stairs are Open terrain.
  */
 class PlacementScanTest {
     /** A level whose own cells hold more than half of the base, with nothing under the base more than 1" above it and nothing Impassable; null when there is none. */
@@ -31,7 +31,7 @@ class PlacementScanTest {
                     if (pl.ok || !b.inBounds(c.cell)) continue
                     val h = ruleLevel(b, c, r) ?: continue
                     // centred in the notch of a ledge it counts as on the lower cell (a model stands at the height of its cell): the ledge's own cell takes it there
-                    val near = (-1..1).any { dy -> (-1..1).any { dx -> Pos(c.cell.x + dx, c.cell.y + dy).let { n -> b.inBounds(n) && b.heightAt(n) == h && b.clearanceFor(mm).stopsIn(n) } } }
+                    val near = (-1..1).any { dy -> (-1..1).any { dx -> Pos(c.cell.x + dx, c.cell.y + dy).let { n -> b.inBounds(n) && b.standHeight(n, mm) == h && b.clearanceFor(mm).stopsIn(n) } } }
                     val look = Geometry.overlapped(c, r).filter { b.inBounds(it) && !b.standableAt(it) }.map { b.lookAt(it) }.distinct().joinToString("+")
                     val key = "${pl.reason} ${look.ifEmpty { "-" }}"
                     count.merge(key, 1, Int::plus)
@@ -39,9 +39,6 @@ class PlacementScanTest {
                 }
             }
         }
-        // MOVE-6 (finding): a 60mm base on the 3" floor of a Corner ruin, or at some spots of a 12" tower top (Trench Line, Redoubt), has over half of itself
-        // on it but its centre over a lower cell
-        bad.removeAll { " 60mm at " in it && ("level 3," in it || "level 12," in it) }
         assertTrue(bad.isEmpty(), "${bad.size} spots the rule allows and the game refuses: ${bad.take(8)} (all refusals: $count)")
     }
 

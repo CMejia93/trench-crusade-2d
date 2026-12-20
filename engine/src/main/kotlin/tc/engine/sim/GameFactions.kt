@@ -118,7 +118,7 @@ internal fun GameState.lanxPull(m: ModelState, rng: Rng) {
         var moved = 0
         while (moved < 3 && !over && t.alive && !near(t, m) && t.status != Status.OUT) {
             val here = cheb(t.pos, m.pos)   // the pull steps cell by cell towards the carrier
-            val next = board.neighbors(t.pos).filter { n -> board.passable(n) && !crowded(n, t) && fits(n, t) && !board.dangerous(n) && !climbs(t.pos, n) && !falls(t.pos, n) && cheb(n, m.pos) < here }
+            val next = board.neighbors(t.pos).filter { n -> board.passable(n) && !crowded(n, t) && fits(n, t) && !board.dangerous(n) && !climbs(t.pos, n, t) && !falls(t.pos, n, t) && cheb(n, m.pos) < here }
                 .minWithOrNull(compareBy({ cheb(it, m.pos) }, { Math.abs(it.x - m.pos.x) + Math.abs(it.y - m.pos.y) })) ?: break
             if (!forcedStep(t, next, rng)) break
             moved++
