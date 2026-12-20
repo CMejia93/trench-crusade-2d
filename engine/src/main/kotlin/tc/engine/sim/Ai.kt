@@ -271,8 +271,11 @@ class HeuristicAi(val p: Personality) : Player {
             val best = (listOf(target) + others.map { g.model(it) }).maxOf { bestMelee(g, m, it, pos, it.pos, charged = true) }
             return best * p.aggression * 0.8 - p.caution * exposureAt(g, m, pos)
         }
-        val stay = score(from, emptyList())
-        return options.map { it to score(it.to, it.touching) }.filter { it.second > stay + 1e-9 }.maxByOrNull { it.second }?.first
+        // Suicidal Bravery (Rulebook p.79): a charge that ends within 1" of a second enemy scores a Glorious Deed, so the AI leans toward such a cell while the deed is open
+        val bravery = if (g.scenario.deedVp.containsKey("Suicidal Bravery") && "Suicidal Bravery" !in g.deeds[m.side]) 0.5 * p.aggression else 0.0
+        val stayBonus = if (bravery > 0.0 && g.models.any { it.side != m.side && it.id != target.id && it.onTable && it.alive && g.touch(from, m, it) }) bravery else 0.0
+        val stay = score(from, emptyList()) + stayBonus
+        return options.map { it to score(it.to, it.touching) + (if (it.touching.isNotEmpty()) bravery else 0.0) }.filter { it.second > stay + 1e-9 }.maxByOrNull { it.second }?.first
     }
 
     override fun spendOnAttackRoll(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack): Int {

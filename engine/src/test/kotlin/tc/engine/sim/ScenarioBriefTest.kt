@@ -50,11 +50,11 @@ class ScenarioBriefTest {
         assertTrue(elim.all { it.vp == 5 && it.scored }, "$elim")
         assertEquals("from II, Rulebook p.80", elim.single { it.name == "Sharpshooter" }.source)
         assertEquals("from VI, Rulebook p.88", elim.single { it.name == "The Other Dragon" }.source)
-        // I: four scored deeds at 1 VP, then Suicidal Bravery shown but not scored (SIM-37)
+        // I: five scored deeds at 1 VP, Suicidal Bravery included (SIM-37, Rulebook p.79), none greyed
         val one = ScenarioBrief.deeds(Scenario.I)
         assertEquals(listOf("Bloodletting", "Hold Your Ground", "Lord of War", "Resist and Bite", "Suicidal Bravery"), one.map { it.name })
-        assertEquals(listOf(1, 1, 1, 1, 0), one.map { it.vp })
-        assertEquals(listOf(true, true, true, true, false), one.map { it.scored })
+        assertEquals(listOf(1, 1, 1, 1, 1), one.map { it.vp })
+        assertEquals(listOf(true, true, true, true, true), one.map { it.scored })
         assertTrue(one.all { it.source == "Rulebook p.79" })
         // IX: the book's eight, The Real Killer included, with p.93's values
         val nine = ScenarioBrief.deeds(Scenario.IX)
@@ -90,6 +90,6 @@ class ScenarioBriefTest {
         assertEquals(Scenario.IX.deedVp.getValue("Reaper"), ScenarioBrief.vpOf(Scenario.IX, "Reaper"))
         assertEquals(1, ScenarioBrief.vpOf(Scenario.IX, "Petty Noble"))
         assertEquals(0, ScenarioBrief.vpOf(Scenario.XII, "Reaper"))
-        assertEquals(0, ScenarioBrief.vpOf(Scenario.I, "Suicidal Bravery"))
+        assertEquals(1, ScenarioBrief.vpOf(Scenario.I, "Suicidal Bravery"))
     }
 }

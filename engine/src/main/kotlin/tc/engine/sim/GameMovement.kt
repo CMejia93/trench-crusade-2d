@@ -1013,6 +1013,8 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
     if (route.isNotEmpty()) { m.pos = route.last(); if (reached) standAt(m.pos, m, t.at)?.let { m.at = it }; emitMotion(Motion.Travel(m.id, listOf(start) + route, "charge")) }
     note(Tr.t("log.movement.move", "m" to name(m), "v" to (if (dive) Tr.t("log.movement.dives_at") else Tr.t("log.movement.charges")), "t" to name(t), "v2" to moveStat(m), "bonus" to bonus, "v3" to (if (reached) Tr.t("log.movement.reaches") else Tr.t("log.movement.falls_short")), "wrapNote" to wrapNote))
     if (reached && !hadLos) deed(m.side, "No Escape")
+    // Suicidal Bravery (Rulebook p.79, Scenario I): a charge that succeeds and ends within 1" of another enemy model, Standing or Down, charged two models with one move (p.18)
+    if (reached && models.any { it.side != m.side && it.id != t.id && it.onTable && it.alive && near(m, it) }) deed(m.side, "Suicidal Bravery")
     if (reached && second >= 0 && second != t.id && !over) temporalStrike(m, t, model(second), rng)
     if (reached && dive) {
         val before = if (cells.size >= 2) cells[cells.size - 2] else start
