@@ -257,28 +257,32 @@ object Deployment {
      * Models with Flanking are deployed after all the others, and models with INFILTRATOR after those. Returns the order of placements for the log.
      * [choiceSide] is asked the warband choices made before anything is placed (the wheel and the Pain Engine), also when the AI places its models (SIM-22).
      */
-    fun run(g: GameState, rng: Rng, humanSide: Int?, altarHooks: AltarHooks? = null, choiceSide: Int? = humanSide, ask: (remaining: List<ModelState>) -> DeployChoice): List<String> {
+    fun run(g: GameState, rng: Rng, humanSide: Int?, altarHooks: AltarHooks? = null, choiceSide: Int? = humanSide, ask: (remaining: List<ModelState>) -> DeployChoice): List<String> =
+        run(g, rng, setOfNotNull(humanSide), { altarHooks }, setOfNotNull(choiceSide)) { _, remaining -> ask(remaining) }
+
+    /** APP-105: the same with any number of human sides: [manual] place their own models, [choosers] make their own choices, each through its own [hooks] and [ask]. */
+    fun run(g: GameState, rng: Rng, manual: Set<Int>, hooks: (side: Int) -> AltarHooks?, choosers: Set<Int>, ask: (side: Int, remaining: List<ModelState>) -> DeployChoice): List<String> {
+        fun chooser(m: ModelState): AltarHooks? = if (m.side in choosers) hooks(m.side) else null
         val order = ArrayList<String>()
         val deployed = g.deployedModels
         // Broken on the Wheel (Trench Pilgrims p.12, Procession p.26): at the start of the game, before deployment
         for (s in g.models.filter { g.wheelVictims(it).isNotEmpty() }) {
             val options = g.wheelVictims(s)
-            val pick = (if (s.side == choiceSide && altarHooks != null) altarHooks.breakOnWheel(g, s, options) else g.aiWheelVictim(options))?.takeIf { it in options } ?: continue
+            val pick = chooser(s).let { h -> if (h != null) h.breakOnWheel(g, s, options) else g.aiWheelVictim(options) }?.takeIf { it in options } ?: continue
             g.breakOnWheel(s, pick)
             order += Tr.t("deploy.is_broken_on_s_wheel", "v" to g.name(pick), "v2" to g.name(s))
         }
         // Pain Engine: before deployment each Altar of Torment may have a friendly Wretched tortured on it.
         val altarOf = HashMap<Int, GameState.Altar>()
         for (c in g.models.filter { g.carriesAltar(it) }) {
-            val yes = if (c.side == choiceSide && altarHooks != null) altarHooks.torture(c) else true
+            val yes = chooser(c)?.torture(c) ?: true
             altarOf[c.id] = g.setUpPainEngine(c, yes)
             order += Tr.t("deploy.s", "v" to g.name(c), "v2" to (if (altarOf[c.id]!!.tortured) " " + Tr.t("deploy.holds_a_tortured", "model" to Names.modelNamed("Wretched")) else " " + Tr.t("deploy.is_empty")), "rule" to Names.rule("Altar of Torment"))
         }
-        fun asks(m: ModelState) = m.side == choiceSide && altarHooks != null
         // Secret Paths (Fida'i of Alamut p.17): the Assassin may stay off the table until it is Activated, from the second Turn on
         for (m in g.models.filter { it.alive && g.hasKit(it, "secret-paths") }) {
             val card = ChoiceCard(Tr.t("deploy.text", "rule" to Names.rule("Secret Paths")), Tr.t("deploy.keep_off_the_table_it", "v" to m.def.name), listOf(Tr.t("deploy.use_the", "rule" to Names.rule("Secret Paths")), Tr.t("deploy.deploy_normally")), 0)
-            if ((if (asks(m)) altarHooks!!.choose(card) else card.suggested) == 0) { m.reserve = true; order += Tr.t("deploy.uses_the", "v" to g.name(m), "rule" to Names.rule("Secret Paths")) }
+            if ((chooser(m)?.choose(card) ?: card.suggested) == 0) { m.reserve = true; order += Tr.t("deploy.uses_the", "v" to g.name(m), "rule" to Names.rule("Secret Paths")) }
         }
         // Cartography & Geometry (House of Wisdom p.22): up to 2 models on bases of 32mm or less are INFILTRATORS for this game
         for (c in g.models.filter { it.alive && g.hasKit(it, "secret-cartography") }) for (k in 1..2) {
@@ -287,13 +291,14 @@ object Deployment {
             // the AI sends its best fighters ahead, not the LEADER
             val auto = can.indices.filter { !backRanks(can[it]) && !g.isLeader(can[it]) }.maxByOrNull { g.aiWorth(can[it]) * 100 - it } ?: can.size
             val card = ChoiceCard(Tr.t("deploy.text", "rule" to Names.rule("Cartography & Geometry")), Tr.t("deploy.give_a_model_the_infiltrator", "k" to k), can.map { g.name(it) } + Tr.t("deploy.nobody"), auto)
-            val i = if (asks(c)) altarHooks!!.choose(card) else auto
+            val i = chooser(c)?.choose(card) ?: auto
             val m = can.getOrNull(i) ?: break
             m.def = m.def.copy(keywords = m.def.keywords + "INFILTRATOR")
             order += Tr.t("deploy.becomes_an_infiltrator", "v" to g.name(m), "rule" to Names.rule("Cartography & Geometry"))
         }
         var turn = firstSide(g, rng)
-        var autoHuman = false
+        val auto = HashSet<Int>()   // the sides that let the AI place the rest
+        fun byHand(side: Int) = side in manual && side !in auto
         order += Tr.t("deploy.side_deploys_first", "v" to ('A' + turn), "v2" to (if (g.models.count { it.side == 0 } == g.models.count { it.side == 1 }) Tr.t("deploy.die_roll") else Tr.t("deploy.more_models")))
         val noRoom = ArrayList<GameState.Battery>()
         for (phase in 0..3) {
@@ -303,9 +308,9 @@ object Deployment {
             while ((0..1).any { remaining[it].isNotEmpty() || guns(it).isNotEmpty() }) {
                 if (remaining[turn].isEmpty() && guns(turn).isEmpty()) turn = 1 - turn
                 val m: ModelState; val at: Pos; var pt: Pt? = null
-                val byHand = humanSide == turn && !autoHuman && (remaining[turn].isNotEmpty() || g.batteryAnchors(turn).isNotEmpty())
-                val choice = if (byHand) ask(remaining[turn].toList()) else null   // APP-121: a copy, the screen lists it while Deploy rest empties the live list
-                if (choice == DeployChoice.Auto) autoHuman = true
+                val asked = byHand(turn) && (remaining[turn].isNotEmpty() || g.batteryAnchors(turn).isNotEmpty())
+                val choice = if (asked) ask(turn, remaining[turn].toList()) else null   // APP-121: a copy, the screen lists it while Deploy rest empties the live list
+                if (choice == DeployChoice.Auto) auto += turn
                 if (choice is DeployChoice.PlaceBattery || (choice !is DeployChoice.Place && remaining[turn].isEmpty())) {
                     val gun = guns(turn).first()
                     val spot = if (choice is DeployChoice.PlaceBattery) choice.at else g.aiBatteryAnchor(turn)
@@ -335,19 +340,19 @@ object Deployment {
                 altarOf[m.id]?.let { al ->
                     val anchors = g.altarAnchors(m.side)
                     if (anchors.isNotEmpty()) {
-                        val pick = (if (m.side == humanSide && !autoHuman) altarHooks?.place(m, anchors) else null)?.takeIf { it in anchors } ?: g.aiAltarAnchor(al)!!
+                        val pick = (if (byHand(m.side)) hooks(m.side)?.place(m, anchors) else null)?.takeIf { it in anchors } ?: g.aiAltarAnchor(al)!!
                         g.placeAltar(al, pick)
                         order += Tr.t("deploy.s_set_up_at", "v" to g.name(m), "pickX" to pick.x, "pickY" to pick.y, "rule" to Names.rule("Altar of Torment"))
                     } else order += Tr.t("deploy.s_finds_no_room_in", "v" to g.name(m), "rule" to Names.rule("Altar of Torment"))
                 }
                 // Anqa Guard, Pre-battle Deployment (Sultanate p.20): anywhere wholly within the Deployment Zone
-                if (g.hasKit(m, "anqa-guard")) g.deployGuard(m, g.altarAnchors(m.side).toList()) { card -> if (m.side == humanSide && !autoHuman && altarHooks != null) altarHooks.chooseCell(card) else card.suggested }
+                if (g.hasKit(m, "anqa-guard")) g.deployGuard(m, g.altarAnchors(m.side).toList()) { card -> (if (byHand(m.side)) hooks(m.side)?.chooseCell(card) else null) ?: card.suggested }
                 turn = 1 - turn
             }
-            if (phase == 0) for (s in 0..1) if (s != humanSide) rapidRedeploy(g, s, rng, order) else if (altarHooks != null && !autoHuman) humanRedeploy(g, s, altarHooks, order)
+            if (phase == 0) for (s in 0..1) if (s !in manual) rapidRedeploy(g, s, rng, order) else if (byHand(s)) hooks(s)?.let { humanRedeploy(g, s, it, order) }
         }
         // Explosive Charges (Sultanate p.20): planted in secret after deployment
-        for (m in g.models.filter { it.onTable && g.hasKit(it, "explosive-charges") }) g.plantCharges(m) { card -> if (asks(m)) altarHooks!!.chooseCell(card) else card.suggested }
+        for (m in g.models.filter { it.onTable && g.hasKit(it, "explosive-charges") }) g.plantCharges(m) { card -> chooser(m)?.chooseCell(card) ?: card.suggested }
         return order
     }
 }

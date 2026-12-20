@@ -431,6 +431,37 @@ data class Step(val answer: Any, val blessNext: Int, val askBlessing: Boolean, v
 /** [Prompt.PuppetMove.what] of a Move Command (Dirge of the Lost Hegemon): a Move ACTION, not a straight line. */
 const val HEGEMONS_WILL = "Hegemon's Will"
 
+/**
+ * APP-105: what one human seat has set for itself: which windows it is asked about, and what it has set aside for its next roll. [InteractiveSession]
+ * has the same names for the options of its own seat ([InteractiveSession.humanSide]); the other seat's are in [InteractiveSession.options].
+ */
+class SeatOptions {
+    /** What happens when a charge of yours could carry on round its target (see [Prompt.ChargeWrap]). Only matters when the session prompts at all. */
+    @Volatile var chargeWrapMode = WrapMode.ASK
+    /** Offer a window to spend an enemy's Blood Markers before its Success Rolls that do not target a model (needs the session to prompt at all). */
+    @Volatile var askBloodOnTests = true
+    /** SIM-7: ask the human whether (and where) its SKIRMISHER models evade a charge; false: the automatic choice. */
+    @Volatile var askEvade = true
+    /** SIM-18: ask the human before its Shark Tooth Talisman invokes the Blood Frenzy; false: invoked at the first chance, as the AI does. */
+    @Volatile var askBloodFrenzy = true
+    /** What to do when a Court rule offers a Sin Marker instead of a Blood Marker on an enemy (only matters when the session prompts at all). */
+    @Volatile var sufferingMode = SufferingMode.ASK
+    /** What the human seat does when Perversion of God's Laws lets it strip a Sin Marker instead of placing a Blood Marker: SIN removes the Sin Marker, BLOOD places the Blood Marker. */
+    @Volatile var perversionMode = SufferingMode.ASK
+    /** Ask before each Success Roll of a model that holds Blessing Markers. Off: only the markers set aside with [blessNext] are spent on rolls. */
+    @Volatile var askBlessing = true
+    /** Blessing Markers the player has set aside for the next Success Roll of the model they activate (cleared when the next model is picked). */
+    @Volatile var blessNext = 0
+    /** Black Heart is armed: the active model casts it (if it can pay) before its next Success Roll without being asked. Cleared when it is cast and when the next model is picked. */
+    @Volatile var blackHeartNext = false
+
+    /** Takes the settings of [o]; what is set aside for a roll is not a setting. */
+    internal fun copySettings(o: SeatOptions) {
+        chargeWrapMode = o.chargeWrapMode; askBloodOnTests = o.askBloodOnTests; askEvade = o.askEvade; askBloodFrenzy = o.askBloodFrenzy
+        sufferingMode = o.sufferingMode; perversionMode = o.perversionMode; askBlessing = o.askBlessing
+    }
+}
+
 /** What the game is waiting for. A UI shows the matching controls and answers through [InteractiveSession]. */
 sealed interface Prompt {
     data object Starting : Prompt
@@ -626,6 +657,9 @@ sealed interface Prompt {
  * Runs one game against the AI on a background thread and turns the engine's "ask the player" calls into prompts a
  * UI can answer at its own pace. The game thread blocks while a prompt is open, so the state may be read freely
  * (from any thread) whenever [prompt] is not [Prompt.Starting] and the listener has just fired.
+ *
+ * APP-105: with both sides in [seats] two people play: each choice is asked of the seat it belongs to ([promptSeat]), only that seat's answer counts (the
+ * `seat` of every answer function), and each seat has its own prompt, view and options ([promptFor], [viewFor], [options]). Undo is off then.
  */
 class InteractiveSession(
     val data: GameData,
@@ -639,6 +673,8 @@ class InteractiveSession(
     private val blessingPrompts: Boolean = false,
     /** Answers of an earlier run of this same game (same seed): they are replayed instantly, without prompts, before the game goes live. Used by [undone]. */
     private val replay: List<Step> = emptyList(),
+    /** APP-105: the sides played by people; the AI plays the others. [humanSide] is always one of them, and plays [mine]. */
+    val seats: Set<Int> = setOf(humanSide),
 ) {
     val log = ArrayList<String>()
     private val rollLog = java.util.Collections.synchronizedList(ArrayList<RollEvent>())
@@ -650,11 +686,27 @@ class InteractiveSession(
     @Volatile private var rollsSettled = 0
     private val flightLog = ArrayList<tc.engine.sim.ShotFlight>()
     val state: GameState
-    @Volatile var prompt: Prompt = Prompt.Starting
-        private set
-    /** Snapshot taken just before each prompt; safe to read from any thread. */
-    @Volatile var view: ViewState = ViewState.EMPTY
-        private set
+    /** What is open now, and the seat that is asked (null: nobody, or both). One value, so a reader never pairs a prompt with the wrong seat. */
+    private class Open(val prompt: Prompt, val seat: Int?)
+    @Volatile private var open = Open(Prompt.Starting, null)
+    /** What the game waits for, whichever seat it is asked of ([promptSeat]). */
+    var prompt: Prompt
+        get() = open.prompt
+        private set(p) { open = Open(p, null) }
+    /** APP-105: the side whose answer the game waits for; null while nothing is asked. */
+    val promptSeat: Int? get() = open.seat
+    /** APP-105: what [side] sees: its own prompts, [Prompt.Watching] while the other seat is asked, and the end of the game in its own words. */
+    fun promptFor(side: Int): Prompt {
+        val o = open
+        return if (o.prompt is Prompt.GameOver) Prompt.GameOver(summary(side)) else if (o.seat == null || o.seat == side) o.prompt else Prompt.Watching
+    }
+    /** Snapshot taken just before each prompt, for [humanSide]; safe to read from any thread. */
+    val view: ViewState get() = views.own
+    /** APP-105: [view] as [side] may see it. The side an AI plays has none. */
+    fun viewFor(side: Int): ViewState { require(side in seats) { "side $side is not a human seat" }; return if (side == humanSide) views.own else views.other }
+    /** One moment of the table for each human seat ([other] is empty with a single one). */
+    private class Views(val own: ViewState, val other: ViewState)
+    @Volatile private var views = Views(ViewState.EMPTY, ViewState.EMPTY)
     /** Called on the game thread each time the prompt (or the log) changes. Post to the UI thread yourself. */
     @Volatile var listener: ((Prompt) -> Unit)? = null
     /** Called on the game thread for each move or attack; the game thread then waits for the animation. */
@@ -666,7 +718,7 @@ class InteractiveSession(
      * when the dice were rolled; the game then waits until they land ([skipDice] lands them at once). Null: no wait.
      */
     @Volatile var diceListener: ((ViewState) -> Unit)? = null
-    private var rolledView: ViewState? = null
+    private var rolledView: Views? = null
     @Volatile private var diceLatch: java.util.concurrent.CountDownLatch? = null
     /**
      * How long the game waits after an Activation ends so its reason can be read (ms; 0 for no wait). Only this session waits: the game state,
@@ -685,18 +737,20 @@ class InteractiveSession(
     private var timing: ActionTiming? = null
     private var answeredAt = 0L
     private fun msSince(t: Long) = (System.nanoTime() - t) / 1_000_000
-    /** What happens when a charge of yours could carry on round its target (see [Prompt.ChargeWrap]). Only matters when the session prompts at all. */
-    @Volatile var chargeWrapMode = WrapMode.ASK
-    /** Offer a window to spend an enemy's Blood Markers before its Success Rolls that do not target a model (needs the session to prompt at all). */
-    @Volatile var askBloodOnTests = true
-    /** SIM-7: ask the human whether (and where) its SKIRMISHER models evade a charge; false: the automatic choice. */
-    @Volatile var askEvade = true
-    /** SIM-18: ask the human before its Shark Tooth Talisman invokes the Blood Frenzy; false: invoked at the first chance, as the AI does. */
-    @Volatile var askBloodFrenzy = true
-    /** What to do when a Court rule offers a Sin Marker instead of a Blood Marker on an enemy (only matters when the session prompts at all). */
-    @Volatile var sufferingMode = SufferingMode.ASK
-    /** What the human seat does when Perversion of God's Laws lets it strip a Sin Marker instead of placing a Blood Marker: SIN removes the Sin Marker, BLOOD places the Blood Marker. */
-    @Volatile var perversionMode = SufferingMode.ASK
+    private val seatOptions = Array(2) { SeatOptions() }
+    /** APP-105: the options of the human seat [side]; the ones below are [humanSide]'s. */
+    fun options(side: Int): SeatOptions = seatOptions[side]
+    var chargeWrapMode by seatOptions[humanSide]::chargeWrapMode
+    var askBloodOnTests by seatOptions[humanSide]::askBloodOnTests
+    var askEvade by seatOptions[humanSide]::askEvade
+    var askBloodFrenzy by seatOptions[humanSide]::askBloodFrenzy
+    var sufferingMode by seatOptions[humanSide]::sufferingMode
+    var perversionMode by seatOptions[humanSide]::perversionMode
+    var askBlessing by seatOptions[humanSide]::askBlessing
+    var blessNext by seatOptions[humanSide]::blessNext
+    var blackHeartNext by seatOptions[humanSide]::blackHeartNext
+    /** The human seat whose model acts now: the seat the previews and the aiming functions work for. */
+    private val acting: Int get() = state.active?.side?.takeIf { it in seats } ?: humanSide
     private var fxId = 0
     private val historyLog = java.util.Collections.synchronizedList(ArrayList<HistoryEntry>())
     /** APP-59: one more for every Activation (a replay counts the same ones again). */
@@ -728,7 +782,8 @@ class InteractiveSession(
     }
 
     private val rng: Rng = SeededRng(seed)
-    private val answers = LinkedBlockingQueue<Any>()
+    /** The answers given, each with the seat that gave it. */
+    private val answers = LinkedBlockingQueue<Pair<Int, Any>>()
     private var thread: Thread? = null
     private val stopped = AtomicBoolean(false)
     /** Everything the player has answered so far (the replayed answers first), oldest first. */
@@ -741,6 +796,7 @@ class InteractiveSession(
     private class Stop : RuntimeException()
 
     init {
+        require(humanSide in seats && seats.all { it in 0..1 }) { "the seats $seats must hold the human side $humanSide" }
         val a = if (humanSide == 0) mine else theirs
         val b = if (humanSide == 0) theirs else mine
         state = Simulator.newGameUndeployed(data, OddsCache(data), a, b, aOnLeft = true, scenario = scenario, log = log)
@@ -748,8 +804,8 @@ class InteractiveSession(
         state.flightListener = { synchronized(flightLog) { flightLog.add(it) } }
         state.motion = { onMotion(it) }
         state.activationEnded = { onActivationEnd(it) }
-        state.multiStepSide = humanSide
-        players = Array(2) { if (it == humanSide) Human() else HeuristicAi(aiStyle) }
+        state.multiStepSides = seats
+        players = Array(2) { if (it in seats) Human(it) else HeuristicAi(aiStyle) }
     }
 
     fun start() {
@@ -757,7 +813,8 @@ class InteractiveSession(
         thread = Thread({
             try {
                 // The wheel and the Pain Engine are warband choices, asked with automatic deployment too (SIM-22); the placing ones only come with manual deployment.
-                val altarHooks = object : tc.engine.sim.AltarHooks {
+                class Hooks(val side: Int) : tc.engine.sim.AltarHooks {
+                    private fun ask(p: Prompt, valid: (Any) -> Boolean): Any = ask(side, p, valid)
                     override fun breakOnWheel(g: GameState, shrine: ModelState, options: List<ModelState>): ModelState? {
                         val id = ask(Prompt.BreakOnWheel(shrine, options, g.aiWheelVictim(options))) { it is Int && (it == -1 || options.any { o -> o.id == it }) } as Int
                         return options.firstOrNull { it.id == id }
@@ -777,11 +834,12 @@ class InteractiveSession(
                         return ask(Prompt.Deploy(remaining, zones, redeploy = true)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && Deployment.pointOk(state, a.model, a.pt)))) } as DeployChoice
                     }
                 }
-                Deployment.run(state, rng, if (manualDeploy) humanSide else null, altarHooks, choiceSide = humanSide) { remaining ->
+                val hooks = seats.associateWith { Hooks(it) }
+                Deployment.run(state, rng, if (manualDeploy) seats else emptySet(), { hooks[it] }, seats) { side, remaining ->
                     // Each model's own cells: its base and its deployment rules decide where it may go, not those of the first one in the list.
                     val zones = remaining.associate { it.id to Deployment.allowedCells(state, it) }
-                    val guns = state.batteriesToDeploy(humanSide).size; val anchors = if (guns > 0) state.batteryAnchors(humanSide) else emptySet()
-                    ask(Prompt.Deploy(remaining, zones, batteries = guns, batteryAnchors = anchors)) { a -> a is DeployChoice.Auto || (a is DeployChoice.PlaceBattery && a.at in anchors) || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && Deployment.pointOk(state, a.model, a.pt)))) } as DeployChoice
+                    val guns = state.batteriesToDeploy(side).size; val anchors = if (guns > 0) state.batteryAnchors(side) else emptySet()
+                    ask(side, Prompt.Deploy(remaining, zones, batteries = guns, batteryAnchors = anchors)) { a -> a is DeployChoice.Auto || (a is DeployChoice.PlaceBattery && a.at in anchors) || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && Deployment.pointOk(state, a.model, a.pt)))) } as DeployChoice
                 }
                 Game(state, players).play(rng)
                 publish(Prompt.GameOver(summary()))
@@ -803,7 +861,7 @@ class InteractiveSession(
         val text = java.io.StringWriter().also { e.printStackTrace(java.io.PrintWriter(it)) }.toString()
         val p = Prompt.Failed((e::class.simpleName ?: "Error") + (e.message?.let { ": " + it.lineSequence().first().take(200) } ?: ""), text)
         // the state may be what broke: keep the last good view when a new one cannot be taken, and never let the listener throw again here
-        runCatching { view = snapshot() }
+        runCatching { views = snapshot() }
         prompt = p
         runCatching { listener?.invoke(p) }
     }
@@ -817,103 +875,104 @@ class InteractiveSession(
     fun stopAndWait(ms: Long = 2000) { stop(); thread?.join(ms) }
 
     // ---------- answers from the UI ----------
+    // APP-105: `seat` is the side that answers; an answer from a seat that is not asked is ignored
     /** Never blocks. Answers that arrive while no prompt is open (double taps) are dropped when the next prompt opens. */
-    private fun answer(a: Any) {
-        if (!stopped.get()) answers.offer(a)
+    private fun answer(a: Any, seat: Int) {
+        if (!stopped.get()) answers.offer(seat to a)
     }
     /** [pt]: MOVE-2, an exact ¼" point inside cell [at] for the base (null: the cell's best spot). */
-    fun deploy(model: ModelState, at: Pos, pt: tc.engine.sim.Pt? = null) = answer(DeployChoice.Place(model, at, pt))
+    fun deploy(model: ModelState, at: Pos, pt: tc.engine.sim.Pt? = null, seat: Int = humanSide) = answer(DeployChoice.Place(model, at, pt), seat)
     /** SIM-25: puts one of your gun batteries down, its top-left cell on [at] (one of [Prompt.Deploy.batteryAnchors]). */
-    fun deployBattery(at: Pos) = answer(DeployChoice.PlaceBattery(at))
-    fun deployRest() = answer(DeployChoice.Auto)
-    fun chooseModel(m: ModelState) = answer(m)
-    fun act(a: Action) = answer(a)
-    fun endActivation() = answer(Action.End)
-    fun spendOnAttack(n: Int) = answer(n)
-    fun spendOnInjury(s: InjurySpend) = answer(s)
+    fun deployBattery(at: Pos, seat: Int = humanSide) = answer(DeployChoice.PlaceBattery(at), seat)
+    fun deployRest(seat: Int = humanSide) = answer(DeployChoice.Auto, seat)
+    fun chooseModel(m: ModelState, seat: Int = humanSide) = answer(m, seat)
+    fun act(a: Action, seat: Int = humanSide) = answer(a, seat)
+    fun endActivation(seat: Int = humanSide) = answer(Action.End, seat)
+    fun spendOnAttack(n: Int, seat: Int = humanSide) = answer(n, seat)
+    fun spendOnInjury(s: InjurySpend, seat: Int = humanSide) = answer(s, seat)
     /** Answers a [Prompt.SpendOnTest]: how many of the model's Blood Markers to spend. */
-    fun spendOnTest(n: Int) = answer(n)
+    fun spendOnTest(n: Int, seat: Int = humanSide) = answer(n, seat)
     /** Answers a Blessing Marker prompt: how many to spend. */
-    fun spendBlessing(n: Int) = answer(n)
-    fun castBlackHeart(yes: Boolean) = answer(yes)
+    fun spendBlessing(n: Int, seat: Int = humanSide) = answer(n, seat)
+    fun castBlackHeart(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.MortalSuffering]: true takes the Sin Marker for the model, false places the Blood Marker on the enemy. */
-    fun mortalSuffering(sin: Boolean) = answer(sin)
+    fun mortalSuffering(sin: Boolean, seat: Int = humanSide) = answer(sin, seat)
     /** Answers a [Prompt.Perversion]: true removes one of the model's Sin Markers, false places the Blood Marker. */
-    fun perversion(removeSin: Boolean) = answer(removeSin)
+    fun perversion(removeSin: Boolean, seat: Int = humanSide) = answer(removeSin, seat)
     /** Answers a [Prompt.FillPockets]. */
-    fun fillPockets(fill: Boolean) = answer(fill)
+    fun fillPockets(fill: Boolean, seat: Int = humanSide) = answer(fill, seat)
     /** Answers a [Prompt.ScourgeChoice]. */
-    fun scourge(ignoreArmour: Boolean) = answer(ignoreArmour)
+    fun scourge(ignoreArmour: Boolean, seat: Int = humanSide) = answer(ignoreArmour, seat)
     /** Answers a [Prompt.TemptFate]: -1 less than 7, 0 exactly 7, 1 more than 7. */
-    fun temptFate(bet: Int) = answer(bet)
+    fun temptFate(bet: Int, seat: Int = humanSide) = answer(bet, seat)
     /** Answers a [Prompt.PettyNoble]: the Hell Knight that gains the Sin Marker. */
-    fun pettyNoble(m: ModelState) = answer(m)
+    fun pettyNoble(m: ModelState, seat: Int = humanSide) = answer(m, seat)
     /** Answers a [Prompt.FavourOfTheLord]: the model that gains the Blessing Marker, or null for none. */
-    fun favourOfTheLord(m: ModelState?) = answer(m ?: NO_FAVOUR)
+    fun favourOfTheLord(m: ModelState?, seat: Int = humanSide) = answer(m ?: NO_FAVOUR, seat)
     /** Answers a [Prompt.MeatShield]: true lets the Wretched take the hit. */
-    fun meatShield(yes: Boolean) = answer(yes)
+    fun meatShield(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.BlessedIcon]: true uses the Icon. */
-    fun blessedIcon(yes: Boolean) = answer(yes)
+    fun blessedIcon(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.TaediumOperandi]. */
-    fun taediumOperandi(yes: Boolean) = answer(yes)
+    fun taediumOperandi(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.MorpheanMind]: the id of the enemy to bar, or -1 to keep the Initiative. */
-    fun morpheanMind(id: Int) = answer(id)
+    fun morpheanMind(id: Int, seat: Int = humanSide) = answer(id, seat)
     /** Answers a [Prompt.Unsummon]. */
-    fun unsummon(yes: Boolean) = answer(yes)
+    fun unsummon(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.MercurialBlade]: the index of the keyword to borrow, or -1 for none. */
-    fun mercurialBlade(i: Int) = answer(i)
+    fun mercurialBlade(i: Int, seat: Int = humanSide) = answer(i, seat)
     /** Answers a [Prompt.PainEngine]: true tortures a Wretched on the Altar. */
-    fun painEngine(yes: Boolean) = answer(yes)
+    fun painEngine(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.BreakOnWheel]: the id of the model to break on the wheel, or null for none. */
-    fun breakOnWheel(id: Int?) = answer(id ?: -1)
+    fun breakOnWheel(id: Int?, seat: Int = humanSide) = answer(id ?: -1, seat)
     /** Answers a [Prompt.RainingBloodTargets] or a [Prompt.RendDice]: model ids (for Rend the World, in the dice's order). */
-    fun chooseIds(ids: List<Int>) = answer(ids.toList())
+    fun chooseIds(ids: List<Int>, seat: Int = humanSide) = answer(ids.toList(), seat)
     /** Answers a [Prompt.MarkerTakes]: the markers to take (an empty list takes none). */
-    fun markerTakes(takes: List<MarkerTake>) = answer(takes.toList())
+    fun markerTakes(takes: List<MarkerTake>, seat: Int = humanSide) = answer(takes.toList(), seat)
     /** Answers a [Prompt.EvadeChoice]. */
-    fun evade(yes: Boolean) = answer(yes)
+    fun evade(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.PuppetMove] with one of its cells, or the target's own cell to leave it. */
-    fun puppetMove(p: Pos) = answer(p)
+    fun puppetMove(p: Pos, seat: Int = humanSide) = answer(p, seat)
     /** Answers a [Prompt.SelfSacrifice]. */
-    fun selfSacrifice(n: Int) = answer(n)
+    fun selfSacrifice(n: Int, seat: Int = humanSide) = answer(n, seat)
     /** Answers a [Prompt.LeaveMine]: true leaves the mine. */
-    fun leaveMine(yes: Boolean) = answer(yes)
+    fun leaveMine(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.DefuseMine]: true halts and tries to defuse it. */
-    fun defuseMine(yes: Boolean) = answer(yes)
+    fun defuseMine(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.SarcophagusMine]. */
-    fun triggerMine(yes: Boolean) = answer(yes)
+    fun triggerMine(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.Choose]. */
-    fun choose(i: Int) = answer(i)
+    fun choose(i: Int, seat: Int = humanSide) = answer(i, seat)
     /** Answers a [Prompt.ChooseCell]. */
-    fun chooseCell(p: Pos) = answer(p)
+    fun chooseCell(p: Pos, seat: Int = humanSide) = answer(p, seat)
     /** Answers a [Prompt.FaithfulFollowers]: true Activates the Ammo Monk (or the other member of the Fireteam) too. */
-    fun faithfulFollowers(yes: Boolean) = answer(yes)
+    fun faithfulFollowers(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.BloodFrenzy]: true invokes it now, false keeps it for later. */
-    fun bloodFrenzy(yes: Boolean) = answer(yes)
+    fun bloodFrenzy(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.EvadeWhere] with one of its cells. */
-    fun evadeTo(p: Pos) = answer(p)
+    fun evadeTo(p: Pos, seat: Int = humanSide) = answer(p, seat)
     /** Answers a [Prompt.RapidRedeploy]. */
-    fun rapidRedeploy(yes: Boolean) = answer(yes)
+    fun rapidRedeploy(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.DeployAltar] with the top-left cell of the Altar. */
-    fun deployAltar(at: Pos) = answer(at)
+    fun deployAltar(at: Pos, seat: Int = humanSide) = answer(at, seat)
     /** Answers a [Prompt.WrackWithPain]: INJURY DICE added (0 to 3) and Blood Markers spent for further INJURY DICE. */
-    fun wrack(dice: Int, blood: Int) = answer(dice to blood)
+    fun wrack(dice: Int, blood: Int, seat: Int = humanSide) = answer(dice to blood, seat)
     /** Answers a [Prompt.PaySin]: Sin Markers taken from each model, by model id (amounts add up to the cost). */
-    fun paySin(take: Map<Int, Int>) = answer(SinPayment(take))
+    fun paySin(take: Map<Int, Int>, seat: Int = humanSide) = answer(SinPayment(take), seat)
     /** Answers a [Prompt.PaySin]: let the game take them from the models holding most. */
-    fun paySinAuto() = answer(AutoSin)
+    fun paySinAuto(seat: Int = humanSide) = answer(AutoSin, seat)
     /** Answers a [Prompt.GoFirst]: true makes the first Activation of the turn, false lets the opponent make it. */
-    fun goFirst(first: Boolean) = answer(first)
+    fun goFirst(first: Boolean, seat: Int = humanSide) = answer(first, seat)
     /** Answers a [Prompt.StrayShot]: the model of yours that takes the shot. */
-    fun strayShot(m: ModelState) = answer(m)
+    fun strayShot(m: ModelState, seat: Int = humanSide) = answer(m, seat)
     /** Answers a [Prompt.AutomaticTarget]: the enemy the next shot goes at. */
-    fun automaticTarget(m: ModelState) = answer(m)
+    fun automaticTarget(m: ModelState, seat: Int = humanSide) = answer(m, seat)
     /** Answers a [Prompt.SoundRetreat]: true flees (the game is lost), false becomes Shaken. */
-    fun soundRetreat(flee: Boolean) = answer(flee)
+    fun soundRetreat(flee: Boolean, seat: Int = humanSide) = answer(flee, seat)
     /** Answers a [Prompt.ChargeWrap]: finish the charge on this option's cell. */
-    fun chargeWrap(o: WrapOption) = answer(WrapChoice(o.to))
+    fun chargeWrap(o: WrapOption, seat: Int = humanSide) = answer(WrapChoice(o.to), seat)
     /** Answers a [Prompt.ChargeWrap]: stop at the first contact. */
-    fun stayPut() = answer(NoWrap)
+    fun stayPut(seat: Int = humanSide) = answer(NoWrap, seat)
     /**
      * APP-140: true while the pause screen is open. The game thread then starts nothing new: the next action of the opponent is not shown or
      * played, and the wait after an Activation does not run down. An animation already playing finishes. Setting it false lets the game go on.
@@ -940,12 +999,6 @@ class InteractiveSession(
      * Does nothing unless the animation [fxId] ([Fx.id]) is the one playing, so a late skip never cuts a later action short.
      */
     fun skipFx(fxId: Int) { fxWait?.takeIf { it.first == fxId }?.second?.countDown() }
-    /** Ask before each Success Roll of a model that holds Blessing Markers. Off: only the markers set aside with [blessNext] are spent on rolls. */
-    @Volatile var askBlessing = true
-    /** Blessing Markers the player has set aside for the next Success Roll of the model they activate (cleared when the next model is picked). */
-    @Volatile var blessNext = 0
-    /** Black Heart is armed: the active model casts it (if it can pay) before its next Success Roll without being asked. Cleared when it is cast and when the next model is picked. */
-    @Volatile var blackHeartNext = false
 
     // ---------- helpers for the UI ----------
     /** Hazards (risky rolls, falls) on the route to `to`, as short sentences. Only valid while a PickAction prompt is open. */
@@ -1122,7 +1175,7 @@ class InteractiveSession(
                     val plan = if (at.cell == m.pos) null else g.movePlanH(m, at.cell, budget = left + ROUTE_MARGIN)
                     line += g.legLine(m, at, plan).drop(1)
                     if (plan != null) {
-                        tests += g.routeTests(m, plan, dash && i == 0, blackHeartNext && i == 0).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
+                        tests += g.routeTests(m, plan, dash && i == 0, options(acting).blackHeartNext && i == 0).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
                         notes += hazardNotes(g, m, plan)
                     }
                     left -= cost; from = at
@@ -1152,7 +1205,7 @@ class InteractiveSession(
     fun routeTests(to: Pos, retreat: Boolean = false, dash: Boolean = false): List<TestView> {
         val g = state; val m = g.active ?: return emptyList()
         val plan = g.movePlanH(m, to, retreat, if (retreat) null else if (dash) g.dashBudgetH() else g.moveBudgetH()) ?: return emptyList()
-        return g.routeTests(m, plan, dash, blackHeartNext).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
+        return g.routeTests(m, plan, dash, options(acting).blackHeartNext).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
     }
 
     fun routeNotes(to: Pos, retreat: Boolean = false, dash: Boolean = false): List<String> {
@@ -1171,12 +1224,13 @@ class InteractiveSession(
         }
     }
 
-    fun glyph(m: ModelState) = Render.glyph(m, humanSide)
-    fun summary(): String {
-        val me = humanSide; val them = 1 - humanSide
-        val head = when (state.winner) { me -> Tr.t("prompt.you_win"); them -> Tr.t("prompt.the_ai_wins"); else -> Tr.t("prompt.draw") }
-        val vp = "\n" + Tr.t("prompt.victory_points_you_ai", "v" to state.vp[me], "v2" to state.vp[them])
-        val deeds = listOf(me to Tr.t("prompt.your"), them to Tr.t("prompt.ai_name")).filter { state.deeds[it.first].isNotEmpty() }
+    fun glyph(m: ModelState, side: Int = humanSide) = Render.glyph(m, side)
+    /** How the game ended, told to [side]. */
+    fun summary(side: Int = humanSide): String {
+        val me = side; val them = 1 - side; val person = them in seats   // APP-105: the opponent is a person, not the AI
+        val head = when (state.winner) { me -> Tr.t("prompt.you_win"); them -> Tr.t(if (person) "prompt.your_opponent_wins" else "prompt.the_ai_wins"); else -> Tr.t("prompt.draw") }
+        val vp = "\n" + Tr.t(if (person) "prompt.victory_points_you_opponent" else "prompt.victory_points_you_ai", "v" to state.vp[me], "v2" to state.vp[them])
+        val deeds = listOf(me to Tr.t("prompt.your"), them to Tr.t(if (person) "prompt.your_opponent_s" else "prompt.ai_name")).filter { state.deeds[it.first].isNotEmpty() }
             .joinToString("") { "\n" + Tr.t("prompt.deeds", "second" to it.second, "v" to state.deeds[it.first].keys.joinToString { d -> Tr.t("scenario.brief.deed", "name" to d, "vp" to tc.engine.sim.ScenarioBrief.vpOf(scenario, d)) }) }
         return "$head (${state.endReason})$vp$deeds"
     }
@@ -1192,7 +1246,7 @@ class InteractiveSession(
         val l = diceListener ?: return
         val ms = if (!diceAnimation) 0 else FxTiming.sequence(listOf(RollSpan(last.id, last.steps.map { it.dice.size })), pace).lastOrNull()?.steps?.last()?.land ?: 0
         if (replaying || ms <= 0) return
-        val v = rolledView ?: snapshot(); view = v
+        val vs = rolledView ?: snapshot(); views = vs; val v = vs.own
         val latch = java.util.concurrent.CountDownLatch(1)
         diceLatch = latch
         l(v)
@@ -1251,7 +1305,7 @@ class InteractiveSession(
         val diceMs = beats.lastOrNull()?.end ?: 0
         val ms = diceMs + own
         if (byAi && !reaction && prompt !== Prompt.Watching) prompt = Prompt.Watching
-        val v = snapshot(); view = v
+        val vs = snapshot(); views = vs; val v = vs.own
         val id = ++fxId
         // APP-42: the shooter's kick and muzzle flash wait for the moment its first shot is launched
         val timed = if (m is tc.engine.sim.Motion.Strike && m.fx.kind.ranged)
@@ -1272,7 +1326,8 @@ class InteractiveSession(
         val m = state.model(e.modelId)
         val mine = m.side == humanSide
         // CHOSEN: the engine knows a side's player ended it; this session knows which side is the human's and which the AI's
-        val text = e.message(Names.model(m.def), byHuman = mine)
+        // (APP-105: with two people the sentence goes to both, so it names neither)
+        val text = e.message(Names.model(m.def), byHuman = if (seats.size > 1) null else mine)
         log.add(Tr.t("prompt.activation_ends", "text" to text))
         historyLog.add(HistoryEntry(e.turn, m.id, Tr.t("prompt.activation_ends", "text" to text), activationNo, rollIds = historyRolls(), markers = historyMarkers(), kind = LogKind.END))
         if (replaying) return
@@ -1282,7 +1337,7 @@ class InteractiveSession(
         val latch = java.util.concurrent.CountDownLatch(1)
         // while the game waits nothing can be answered: the old ACTION buttons give way to the watching panel
         if (ms > 0) { pauseLatch = latch; prompt = Prompt.Watching }
-        val v = snapshot(); view = v
+        val vs = snapshot(); views = vs; val v = vs.own
         l(EndNote(++fxId, e, Names.model(m.def), mine, text, ms), prompt, v)
         if (ms <= 0) return
         try {
@@ -1385,9 +1440,9 @@ class InteractiveSession(
     }
 
     /** Takes [id] at [at] when [previewPoint] finds it legal (the same action the map would send); false otherwise. */
-    fun shootPoint(id: String, at: Pos, sin: Int = 1): Boolean {
+    fun shootPoint(id: String, at: Pos, sin: Int = 1, seat: Int = humanSide): Boolean {
         val a = previewPoint(id, at, sin).action ?: return false
-        act(a); return true
+        act(a, seat); return true
     }
 
     /** What `m` could do from where it stands. Only valid while a PickModel prompt is open (the game thread is paused). */
@@ -1416,19 +1471,20 @@ class InteractiveSession(
         return g.tableChoices(m, w, t, ctx, r).map { Tr.t("prompt.hit_down_or_worse", "label" to it.label, "v" to pc(it.pHit), "v2" to pc(it.pDown)) + (it.note?.let { n -> "; $n" } ?: "") }
     }
 
-    private fun snapshot(): ViewState {
+    private fun snapshot(): Views {
         val t0 = System.nanoTime()
-        val v = snapshotNow()
+        val v = Views(snapshotFor(humanSide), if (seats.size > 1) snapshotFor(1 - humanSide) else ViewState.EMPTY)
         timing?.let { it.snapshotNanos += System.nanoTime() - t0; it.snapshotCount++ }
         return v
     }
 
-    private fun snapshotNow(): ViewState {
+    /** The table as [side] may see it: whose models, points and objectives are its own, and only its own secrets. */
+    private fun snapshotFor(side: Int): ViewState {
         val g = state
         return ViewState(
             g.turn, g.maxTurns, Names.shown(scenario.name),
             g.models.filter { !it.inside }.map {
-                ModelView(it.id, glyph(it), Names.model(it.def), it.side == humanSide, it.pos, it.status, it.blood, it.def.move, it.activated, g.cost(it),
+                ModelView(it.id, glyph(it, side), Names.model(it.def), it.side == side, it.pos, it.status, it.blood, it.def.move, it.activated, g.cost(it),
                     modelId = it.def.id, look = g.models.count { o -> o.side == it.side && o.id < it.id && SpriteRows.baseModel(o.def.id) == SpriteRows.baseModel(it.def.id) },
                     baseMm = it.def.baseMm, heightMm = it.def.heightMm, entryName = g.data.models[it.def.id]?.name?.takeIf { n -> n != it.def.name }?.let { n -> Names.shown(n) }, sin = it.sin, blessing = it.blessing, infection = it.infection, tough = tc.engine.rules.Resolver.hasTough(g.data, it.def.key), weapons = g.data.weaponsOf(it.def).map { w -> w.name },
                     ranged = it.def.ranged, meleeDice = it.def.melee, armour = tc.engine.rules.Resolver.armourOf(g.data, it.def.key),
@@ -1438,35 +1494,36 @@ class InteractiveSession(
                     gearRefs = g.data.gearOf(it.def).map { r -> ItemRef(r.id, Names.shown(r.name)) },
                     bookName = it.def.name, abilityInfo = tc.engine.data.ModelInfo.profile(g.data, it.def), keywords = it.def.keywords,
                     atX = it.at.x / 100f, atY = it.at.y / 100f,
-                    effects = StatusEffects.of(g, it, blackHeartArmed = blackHeartNext && it.side == humanSide))
+                    effects = StatusEffects.of(g, it, blackHeartArmed = options(side).blackHeartNext && it.side == side))
             },
-            g.vp[humanSide], g.vp[1 - humanSide], log.toList().takeLast(200), scenario.objectives, g.active?.id,
-            objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveController(o); if (c < 0) -1 else if (c == humanSide) 0 else 1 },
-            altars = g.altars.filter { it.placed }.map { AltarView(it.owner == humanSide, it.cells, it.tortured, it.blood, it.sin) },
-            batteries = g.batteries.filter { it.placed }.map { BatteryView(it.owner == humanSide, it.cells, it.firedTurn == g.turn && g.turn > 0) },
+            g.vp[side], g.vp[1 - side], log.toList().takeLast(200), scenario.objectives, g.active?.id,
+            objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveController(o); if (c < 0) -1 else if (c == side) 0 else 1 },
+            altars = g.altars.filter { it.placed }.map { AltarView(it.owner == side, it.cells, it.tortured, it.blood, it.sin) },
+            batteries = g.batteries.filter { it.placed }.map { BatteryView(it.owner == side, it.cells, it.firedTurn == g.turn && g.turn > 0) },
             active = if (g.active == null) null else g.act.let { ActiveInfo(it.movedOrCharged, it.dashed, it.shot, it.fought, it.standingUp) },
             rolls = synchronized(rollLog) { rollLog.takeLast(30).toList() }, rollsSettled = rollsSettled,
             flights = synchronized(flightLog) { flightLog.takeLast(5).toList() },
             pairId = g.pairWaiting?.takeIf { it.alive && g.pairFlags?.ended == false }?.id,
-            mineMarks = g.infernalMarks.map { it.pos to (g.model(it.owner).side == humanSide) } +
-                g.hiddenCharges.filter { it.side == humanSide }.map { h -> h.cells.minWith(compareBy({ it.y }, { it.x })) to true },      // SIM-12: only the side that planted them knows
-            coverMarks = g.active?.let { a -> if (a.alive && a.pos.x >= 0) coverAgainst(g, a) else null } ?: emptyMap(),
+            mineMarks = g.infernalMarks.map { it.pos to (g.model(it.owner).side == side) } +
+                g.hiddenCharges.filter { it.side == side }.map { h -> h.cells.minWith(compareBy({ it.y }, { it.x })) to true },      // SIM-12: only the side that planted them knows
+            coverMarks = g.active?.let { a -> if (a.alive && a.pos.x >= 0 && (seats.size == 1 || a.side == side)) coverAgainst(g, a) else null } ?: emptyMap(),
             history = synchronized(historyLog) { historyLog.toList() },
             activationNo = activationNo,
         )
     }
 
-    private fun publish(p: Prompt) { view = snapshot(); prompt = p; listener?.invoke(p) }
+    private fun publish(p: Prompt, seat: Int? = null) { views = snapshot(); open = Open(p, seat); listener?.invoke(p) }
 
-    /** Opens a prompt and waits for an answer that `valid` accepts; anything else is ignored. A replayed game answers from its record first. */
-    private fun ask(p: Prompt, valid: (Any) -> Boolean): Any {
+    /** Opens a prompt for [seat] and waits for an answer of that seat that `valid` accepts; anything else is ignored. A replayed game answers from its record first. */
+    private fun ask(seat: Int, p: Prompt, valid: (Any) -> Boolean): Any {
         if (stopped.get()) throw Stop()
-        if (p is Prompt.PickModel) blackHeartNext = false   // an armed Black Heart belongs to one activation
+        val o = options(seat)
+        if (p is Prompt.PickModel) o.blackHeartNext = false   // an armed Black Heart belongs to one activation
         while (replayAt < replay.size) {
             val r = replay[replayAt++]
             val a = fromStep(r.answer)
             if (a != null && valid(a)) {
-                blessNext = r.blessNext; askBlessing = r.askBlessing; blackHeartNext = r.blackHeartNext
+                o.blessNext = r.blessNext; o.askBlessing = r.askBlessing; o.blackHeartNext = r.blackHeartNext
                 steps.add(r)
                 return a
             }
@@ -1476,9 +1533,9 @@ class InteractiveSession(
         replaying = false
         awaitLooseDice()   // APP-73: the next choice waits for a Success Roll no animation showed
         answers.clear()
-        publish(p)
+        publish(p, seat)
         try {
-            while (true) { val a = answers.take(); if (valid(a)) { steps.add(Step(toStep(a), blessNext, askBlessing, p is Prompt.Deploy || p is Prompt.PickModel || p is Prompt.PickAction, blackHeartNext)); return a } }
+            while (true) { val (by, a) = answers.take(); if (by == seat && valid(a)) { steps.add(Step(toStep(a), o.blessNext, o.askBlessing, p is Prompt.Deploy || p is Prompt.PickModel || p is Prompt.PickAction, o.blackHeartNext)); return a } }
         } catch (e: InterruptedException) { throw Stop() }
     }
 
@@ -1507,8 +1564,8 @@ class InteractiveSession(
     }
 
     // ---------- undo and restart ----------
-    /** Can the last model action be taken back? */
-    val canUndo: Boolean get() = prompt !== Prompt.Starting && steps.any { it.undoPoint }
+    /** Can the last model action be taken back? Never with two people: it would take back the other one's choices too (APP-105). */
+    val canUndo: Boolean get() = seats.size == 1 && prompt !== Prompt.Starting && steps.any { it.undoPoint }
 
     /**
      * The same game rolled back to just before the player's last model action (deploying a model, picking one, or choosing its
@@ -1516,6 +1573,7 @@ class InteractiveSession(
      * player. This session is stopped; null when there is nothing to undo.
      */
     fun undone(): InteractiveSession? {
+        if (seats.size > 1) return null
         val st = synchronized(steps) { steps.toList() }
         val i = st.indexOfLast { it.undoPoint }
         if (i < 0 || prompt === Prompt.Starting) return null
@@ -1527,8 +1585,9 @@ class InteractiveSession(
     fun restarted(): InteractiveSession { stop(); return again(System.nanoTime(), emptyList()) }
 
     private fun again(seed: Long, replay: List<Step>): InteractiveSession {
-        val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay)
-        n.pace = pace; n.diceAnimation = diceAnimation; n.endPauseMs = endPauseMs; n.askBlessing = askBlessing; n.chargeWrapMode = chargeWrapMode; n.askBloodOnTests = askBloodOnTests; n.askEvade = askEvade; n.askBloodFrenzy = askBloodFrenzy; n.sufferingMode = sufferingMode; n.perversionMode = perversionMode
+        val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay, seats)
+        n.pace = pace; n.diceAnimation = diceAnimation; n.endPauseMs = endPauseMs
+        for (side in seats) n.options(side).copySettings(options(side))
         return n
     }
 
@@ -1545,10 +1604,10 @@ class InteractiveSession(
             fun pc(x: Double) = Tr.pct(x, 0)
             val miss = landings.sumOf { it.p }
             Tr.t("prompt.if_it_misses_the_opponent", "v" to pc(miss)) + " " + (if (caught.isEmpty()) Tr.t("prompt.nobody") else caught.entries.sortedByDescending { it.value }.joinToString(", ") { (id, p) ->
-                val v = g.model(id); (if (v.side == humanSide) Tr.t("prompt.your_2") + " " else "") + "${Names.model(v.def)} ${pc(p)}" })
+                val v = g.model(id); (if (v.side == acting) Tr.t("prompt.your_2") + " " else "") + "${Names.model(v.def)} ${pc(p)}" })
         }
         return AreaView(area.label, area.cells, area.center, area.radius, area.scatter,
-            rows.map { r -> AreaRow(r.model.id, Names.model(r.model.def), r.model.side == humanSide, r.role.text, r.pHit, r.pDown, r.pOut, r.note, r.tough, r.role == tc.engine.sim.AreaRole.TARGET, r.role == tc.engine.sim.AreaRole.MARKERS) },
+            rows.map { r -> AreaRow(r.model.id, Names.model(r.model.def), r.model.side == acting, r.role.text, r.pHit, r.pDown, r.pOut, r.note, r.tough, r.role == tc.engine.sim.AreaRole.TARGET, r.role == tc.engine.sim.AreaRole.MARKERS) },
             g.explainArea(m, area, rows, w), scatterNote, landings.mapNotNull { it.at })
     }
 
@@ -1592,7 +1651,21 @@ class InteractiveSession(
         return CastView(c, g.castLabel(c), c.cost, test, stats, area, explain, cells = g.spellMoveCells(m, c))
     }
 
-    private inner class Human : Player {
+    private inner class Human(private val side: Int) : Player {
+        // this seat's own options and prompts (the same names as the session's, which are [humanSide]'s)
+        private val own = options(side)
+        private var blessNext by own::blessNext
+        private var blackHeartNext by own::blackHeartNext
+        private val askBlessing by own::askBlessing
+        private val askBloodOnTests by own::askBloodOnTests
+        private val askEvade by own::askEvade
+        private val askBloodFrenzy by own::askBloodFrenzy
+        private val sufferingMode by own::sufferingMode
+        private val perversionMode by own::perversionMode
+        private val chargeWrapMode by own::chargeWrapMode
+        private fun ask(p: Prompt, valid: (Any) -> Boolean): Any = ask(side, p, valid)
+        private fun glyph(m: ModelState) = glyph(m, side)
+
         override fun spendBlessingOnRoll(g: GameState, m: ModelState, dice: Int, risky: Boolean, what: String): Int {
             if (!blessingPrompts) return g.autoBlessingRoll(m, dice, risky)
             if (blessNext > 0) { val n = minOf(blessNext, m.blessing); blessNext = 0; return n }

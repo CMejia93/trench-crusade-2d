@@ -717,9 +717,13 @@ class GameState(
     fun cleaveCount(w: WeaponDef, m: ModelState? = null): Int =
         if (m != null && ((w.id == "teeth-and-claws" && "cleave-upgrade" in m.def.abilities) || (w.id == "pummelling-blows" && "formula-additional-arm" in m.def.gear))) 2
         else w.tags.firstOrNull { it.startsWith("CLEAVE") }?.substringAfter(' ')?.toIntOrNull() ?: 1
-    /** The side whose Moves and Dashes can be split into several steps (the human seat); -1 for none. */
-    var multiStepSide = -1
-    internal val multiStep get() = active?.side == multiStepSide
+    /** The sides whose Moves and Dashes can be split into several steps (the human seats; both in a match of two people, APP-105). */
+    var multiStepSides: Set<Int> = emptySet()
+    /** [multiStepSides] when it is one side; -1 for none. */
+    var multiStepSide: Int
+        get() = multiStepSides.singleOrNull() ?: -1
+        set(v) { multiStepSides = setOf(v) }
+    internal val multiStep get() = active?.let { it.side in multiStepSides } == true
     /** Indolent Elites (Gluttony, p.33): ELITE models of a Hungering Throne roll D3 for the Charge Bonus instead of D6. */
     fun indolent(m: ModelState) = sideHas(m.side, "starving-masses") && "ELITE" in m.def.keywords
     /** The Movement Characteristic as it stands: the Wind Amulet's +3, Thunderbolt of Alamut's +2, the Sandstorm's -1. */
