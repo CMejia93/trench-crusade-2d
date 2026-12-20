@@ -63,6 +63,9 @@ Started 2026-12-20T00:40:23-05:00 · Resolved 2026-12-20T00:42:57-05:00 · Elaps
 ## Execution log (APP-99)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-20T00:42:57-05:00 | 2026-12-20T00:45:31-05:00 | 2m | see 08 | done |
+
+Started 2026-12-20T00:42:57-05:00 · Resolved 2026-12-20T00:45:31-05:00 · Elapsed 2m · Active 2m
 
 ## Execution log (APP-100)
 | Session | Start | End | Duration | Commits | Result |
@@ -104,3 +107,14 @@ Started 2026-12-20T00:40:23-05:00 · Resolved 2026-12-20T00:42:57-05:00 · Elaps
 **Left out.** Nothing. When the camera moves in a running match has no test; the rule (`moves`) does. Not checked on a device.
 
 **Phone test.** 07 smoke step 16 reworded.
+
+## Outcome (2026-12-20, APP-99)
+**Intent.** A shot at a target over 12" away zooms on the shooter, then follows the projectile until it hits or misses.
+
+**Applied solution.** `Projectiles.isLong` (over 12" base to base) and `longFlight` (the path, clear of walls, to the target or to where a miss stops, and when it lands); `HdBoardPane` (`followFx`) glides to the shooter in 400 ms while the dice roll, then flies with the projectile (`TableRenderer.followShot`), and shows both models when it ends; a tap skips it. `followsLong` reads Options > Follow the shot, whose note now says so in English and Spanish. Tests: `ProjectilesTest`, `TappedModelTest`.
+
+**Differs from the plan.** The setting keeps its default, "From Eye view": long shots are followed only when fired from the Eye view, until the player sets it to Always. Always follows the opponent's long shots too ("every ranged attack"). A shot at a point keeps its own follow at any range (APP-13). The 2D map has no follow: it frames both models (APP-141).
+
+**Left out.** Nothing. The flight itself has no screen test. Not checked on a device.
+
+**Phone test.** 07 smoke step 7 reworded.
