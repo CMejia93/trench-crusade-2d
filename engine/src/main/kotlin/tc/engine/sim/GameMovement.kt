@@ -1129,7 +1129,23 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
  */
 /** The Risky Success Roll to Climb (Rulebook p.19). Levitate / Leviathan Bell: no roll. Boarding (Boarding Axe, Naval Raiders): +1 DICE to it. */
 private fun GameState.climbRoll(m: ModelState, rng: Rng): Boolean = levitates(m) ||
-    riskySuccess(m, rng, agile(m) + (if (data.gearOf(m.def).any { "MOUNTAINEER" in it.tags }) 1 else 0) + (if ("sappers-corps" in m.def.abilities) 1 else 0) + (if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0), "RISKY CLIMB")
+    riskySuccess(m, rng, climbDice(m), "RISKY CLIMB")
+/** What [m] adds to its Risky Success Roll to Climb, whether it walks or is moved by force. */
+private fun GameState.climbDice(m: ModelState): Int =
+    agile(m) + (if (data.gearOf(m.def).any { "MOUNTAINEER" in it.tags }) 1 else 0) + (if ("sappers-corps" in m.def.abilities) 1 else 0) + (if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0)
+/**
+ * SIM-38: the Risky Success Roll to Climb (Rulebook p.19) of a model moved by force. A Failure only stops the move: the model is not activating, so no
+ * Activation ends and it counts for no Deed ([riskySuccess] does both).
+ */
+private fun GameState.forcedClimb(t: ModelState, to: Pos, rng: Rng): Boolean {
+    if (levitates(t) || isFlying(t)) return true
+    val dice = blessRoll(t, testDice(t, climbDice(t), true, "RISKY CLIMB"), true, "RISKY CLIMB")
+    val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
+    val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
+    emit("RISKY CLIMB - ${t.def.name}", t, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD, base = { explainTest(t, "RISKY CLIMB") })
+    if (!ok) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.forced_climb_fails", "m" to name(t), "cX" to to.x, "cY" to to.y))
+    return ok
+}
 
 /**
  * MOVE-13, Climbing Over a thin piece ([climbOversFrom]; Rulebook p.19): one Risky Success Roll for the climb; on a Failure the model stays where it started
@@ -1192,8 +1208,8 @@ internal fun GameState.forcedStep(t: ModelState, next: Pos, rng: Rng): Boolean {
 }
 
 /**
- * Puppet Master: the cells [t] can be moved to in a straight line of up to [inches]", each with the cells on the way. It may end next to an enemy, retreat and
- * Jump Down; a line that would Climb stops there (not simulated: a Climb on the way). A fall ends the line.
+ * Puppet Master: the cells [t] can be moved to in a straight line of up to [inches]", each with the cells on the way. It may end next to an enemy, retreat,
+ * Climb and Jump Down. SIM-38: a Climb on the way takes its height from the [inches] and needs room for the base on top (Rulebook p.19). A fall ends the line.
  */
 internal fun GameState.puppetLines(t: ModelState, inches: Int): Map<Pos, List<Pos>> {
     val out = LinkedHashMap<Pos, List<Pos>>()
@@ -1201,9 +1217,13 @@ internal fun GameState.puppetLines(t: ModelState, inches: Int): Map<Pos, List<Po
         val p = Pos(t.pos.x + dx, t.pos.y + dy)
         if (p == t.pos || !board.inBounds(p) || Math.hypot(dx.toDouble(), dy.toDouble()) > inches + Geometry.EPS || !walkable(p, t)) continue
         val line = board.lineFrom(t.pos, p)
-        var from = t.pos; var ok = true
+        var from = t.pos; var ok = true; var rise = 0
         for ((i, c) in line.withIndex()) {
-            if (!board.passable(c) || crowded(c, t) || !squeezes(from, c, t) || climbs(from, c) || (falls(from, c) && i != line.lastIndex)) { ok = false; break }
+            if (!board.passable(c) || crowded(c, t) || !squeezes(from, c, t) || (falls(from, c) && i != line.lastIndex)) { ok = false; break }
+            if (climbs(from, c)) {
+                rise += board.heightAt(c) - board.heightAt(from)
+                if (Math.hypot(dx.toDouble(), dy.toDouble()) + rise > inches + Geometry.EPS || !fits(c, t)) { ok = false; break }
+            }
             from = c
         }
         if (ok) out[p] = line
@@ -1211,14 +1231,17 @@ internal fun GameState.puppetLines(t: ModelState, inches: Int): Map<Pos, List<Po
     return out
 }
 
-/** What a Puppet Master gets out of moving [t] to [p], in rough points: falls, Dangerous terrain and free strikes for an enemy, a step toward the fight for a friend. */
+/** What a Puppet Master gets out of moving [t] to [p], in rough points: falls, Dangerous terrain and free strikes for an enemy, a step toward the fight for a friend
+ * (SIM-38: as likely as the Climbs on the way). */
 internal fun GameState.puppetWorth(by: ModelState, t: ModelState, p: Pos): Double {
     val foe = t.side != by.side
     val harm = (if (falls(t.pos, p) || drop(t.pos, p) >= 3) 6.0 else 0.0) + (if (dangerousTo(p, t) && !dangerousTo(t.pos, t)) 3.0 else 0.0) +
         enemiesOf(t).count { it.onTable && it.status == Status.ACTIVE && near(it, t) && !touch(p, t, it) } * 3.0
     if (foe) return harm
     val near = enemiesOf(t).filter { it.onTable && it.alive }.minOfOrNull { cheb(it.pos, p) } ?: return -harm
-    return (if ((t.def.melee ?: -9) >= (t.def.ranged ?: -9) && t.status == Status.ACTIVE) (enemiesOf(t).filter { it.onTable && it.alive }.minOf { cheb(it.pos, t.pos) } - near) * 0.3 else 0.0) - harm
+    var from = t.pos; var chance = 1.0
+    if (!levitates(t) && !isFlying(t)) for (c in board.lineFrom(t.pos, p)) { if (climbs(from, c)) chance *= tc.engine.dice.SuccessRoll.passChance(climbDice(t)).toDouble(); from = c }
+    return (if ((t.def.melee ?: -9) >= (t.def.ranged ?: -9) && t.status == Status.ACTIVE) chance * (enemiesOf(t).filter { it.onTable && it.alive }.minOf { cheb(it.pos, t.pos) } - near) * 0.3 else 0.0) - harm
 }
 /** The default choice of a Puppet Master: the most useful of [options], or [t]'s own cell when none helps. */
 fun GameState.autoPuppet(by: ModelState, t: ModelState, options: List<Pos>): Pos =
@@ -1242,7 +1265,8 @@ internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: St
 /**
  * SIM-29: [t] makes a forced move along [cells], each next to the one before and free to stand on. Free strikes as it leaves an enemy (Rulebook p.18), one Risky
  * roll for the first Dangerous terrain it enters (p.25; a FLYING model only where the move ends), and a Fall of 3" or more takes its Injury Roll and ends the
- * move (p.20; a FLYING model does not Fall). Ends Fortify when it moved, and sends the move to the screen.
+ * move (p.20; a FLYING model does not Fall). SIM-38: a step up a sheer surface takes a Risky roll to Climb, and a Failure stops the move at its foot (p.19); the
+ * caller lets such a step through only where the rule that moves the model allows a Climb. Ends Fortify when it moved, and sends the move to the screen.
  */
 internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, rng: Rng) {
     val start = t.pos; val trail = arrayListOf(start)
@@ -1250,7 +1274,9 @@ internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, rng: Rng) {
     var danger = dangerousTo(start, t)
     for ((i, c) in cells.withIndex()) {
         val from = t.pos
-        if (over || !forcedStep(t, c, rng)) break
+        if (over) break
+        if (climbs(from, c) && (cannotBeMoved(t) || !forcedClimb(t, c, rng))) break
+        if (!forcedStep(t, c, rng)) break
         trail += c
         if (dangerousTo(c, t) && !danger && (!flies || i == cells.lastIndex)) {
             danger = true
@@ -1344,20 +1370,22 @@ internal fun GameState.driveBack(t: ModelState, from: ModelState, dist: Int, rng
 /**
  * SIM-33, Dragged Forwards (Tormentor Chain, Rulebook p.36) and Yours to Take (Lance of Asmoday, Court p.27): [t] makes a forced move of up to [dist]" in a
  * straight line toward [to], ending as close to it as it can get (in base contact) through [forcedPath]: free strikes as it leaves an enemy, Dangerous terrain,
- * a Fall when it Jumps Down. The line stops at the table edge, a model, Impassable terrain or a climb (a Climb on the way is not simulated). The caller checks
+ * a Fall when it Jumps Down. SIM-38: it Climbs when the inches left cover the height and its base has room on top (Rulebook p.19), both being told to get as
+ * close as possible. The line stops at the table edge, a model, Impassable terrain or a Climb that does not fit. The caller checks
  * [staysDown] (Rulebook p.11). Returns the inches moved.
  */
 internal fun GameState.pullToward(t: ModelState, to: ModelState, dist: Int, rng: Rng): Int {
     val origin = t.pos
     val dx = (to.pos.x - origin.x).toDouble(); val dy = (to.pos.y - origin.y).toDouble()
     val len = Math.hypot(dx, dy).coerceAtLeast(1.0)
-    val cells = ArrayList<Pos>()
+    val cells = ArrayList<Pos>(); var rise = 0
     for (i in 1..dist) {
         val here = cells.lastOrNull() ?: origin
-        if (contact(here, t, to)) break
+        if (i + rise > dist || contact(here, t, to)) break
         val next = Pos(Math.round(origin.x + dx / len * i).toInt(), Math.round(origin.y + dy / len * i).toInt())
         if (next == here) continue
-        if (!board.inBounds(next) || !walkable(next, t) || !squeezes(here, next, t) || climbs(here, next)) break
+        if (!board.inBounds(next) || !walkable(next, t) || !squeezes(here, next, t)) break
+        if (climbs(here, next)) { rise += board.heightAt(next) - board.heightAt(here); if (i + rise > dist) break }
         cells += next
     }
     forcedPath(t, cells, rng)
