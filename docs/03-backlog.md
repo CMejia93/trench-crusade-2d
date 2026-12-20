@@ -27,7 +27,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **BUILD-21** [THREAD] [Sonnet] (gate: Christian creates the Cloudflare account and names the Worker; agents never create accounts or hold keys): the relay room server. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, BUILD-21.
 - **APP-108** [THREAD] [Opus] (⛓ waits for APP-107 and BUILD-21: the app connects to the deployed relay): Android Play online. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-108, "Amendment (2026-12-18, APP-116)".
 - **APP-109** [THREAD] [Opus] (⛓ waits for APP-108: the relay and protocol proven on phones; ⛓ waits for BUILD-23: the site exists): Play online in the web app. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-109, "Amendment (2026-12-18, APP-116)".
-- **MOVE-6** [THREAD] [Opus]: a 60mm base may stand where over half of it is on a level (Rulebook p.15). Plan: `docs/plans/2026-12-15-move-6-60mm-standing-height.md`.
+- **MOVE-6** [THREAD] [Opus]: a 60mm base may stand where over half of it is on a level (Rulebook p.15). Plan: `docs/plans/2026-12-15-move-6-60mm-standing-height.md`. Done: probe, design, code written and compiling (WIP commit on `claude/project-thread-rgw3ge`, not merged). Left: review, tests, delivery (plan, Amendment 2026-12-20).
 - **APP-146** [THREAD] [Opus] (gate: after P1, Christian approves the Court's 96/128 contact sheet and the Lion's and Bull's heights): every sprite sheet redrawn at 128 px. Plan: `docs/plans/2026-12-19-app-146-sprites-at-128.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 
