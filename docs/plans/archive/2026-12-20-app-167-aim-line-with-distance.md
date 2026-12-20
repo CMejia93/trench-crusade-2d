@@ -36,3 +36,15 @@ None new: add to 07's smoke-check line for shooting: "the aim line shows the dis
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (Sonnet) | 2026-12-20T17:20:00-05:00 | 2026-12-20T18:00:00-05:00 | 40m | see PR 147 | stale check: small drift (APP-118 moved the app files; `InteractiveSession.kt` grew); done (Sonnet, tagged Sonnet) |
+
+Started 2026-12-20T17:20:00-05:00 · Resolved 2026-12-20T18:00:00-05:00 · Elapsed 40m · Active 40m
+
+## Outcome (2026-12-20)
+**Intent.** Aiming a ranged attack draws a line from the shooter to the target (or the aimed point) with the distance and where Long Range begins.
+
+**Applied solution.** PR 147. Engine: `Option.gap`, `longRange`, `weaponRange` (a third field: `Option.range` is the rounded distance, not the weapon's range) for ranged shots, from the same `attackContext` and `shotGap` the odds use; `PointPreview.gap`. App: `AimLine` / `aimLine()` (MoveDraw.kt, pure, `RangeDrawTest`) carried in `RangeDraw.aim`; the 2D board (`drawAimLine`) and the 3D overlay draw it gold to the mark, amber beyond, a tick at the mark and a `9.5" / 24"` tag (+ "long range"); the Eye view draws a gold ring at half range inside the amber full ring and the tag under the crosshair. The Eye view's ring now uses the weapon's range (it used the rounded distance to the target). Tests: `ExplainTest` (gap and long range of real options), `RangeDrawTest`.
+
+**Left out.** A ranged spell's cast at a model has no gap or mark (its option is not a Shoot option); the Guided Sacrament case relies on `ctx.range`, with no separate test.
+
+**Phone test.** Smoke check step 7 extended in 07.
