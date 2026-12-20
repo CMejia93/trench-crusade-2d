@@ -552,12 +552,26 @@
   },
   "grand-cannon": {
    "keywords": [
-    "+2 Injury Dice",
-    "Deployable Heavy",
+    "+2 Injury Modifier",
+    "Deployable",
+    "Heavy",
     "Ignore Armour"
    ],
    "lore": "Mounted on the Great Iron Wall, these are the main artillery that the Sultanate produces, and in vast numbers. Normally fixed in place, a variant suited for the massive hands of the Brazen Bulls has been designed so the living field artillery of the Padishah can take on truly heavily armoured enemies and vehicles.",
-   "rules": []
+   "rules": [
+    {
+     "name": "Firing a Gun Battery",
+     "text": "A Grand Cannon kept in the Armoury is deployed as a gun battery: an Impassable terrain piece on a 50mm base. Once per Turn a friendly model within 1\" of it can fire it with a Shoot ACTION, as long as neither of them is within 1\" of an enemy model and the model does not move in the same Activation. Range and Line of Sight are measured from the Grand Cannon. An Alchemist's Mastery of the Elements applies to the attack."
+    },
+    {
+     "name": "Reposition!",
+     "text": "A friendly Brazen Bull in contact with a gun battery can take this ACTION instead of a Move, Dash or Charge ACTION: it moves in a straight line up to its Movement directly towards the battery, pushing it ahead. Both stop if the battery comes within 2\" of another model or a terrain piece more than ½\" high."
+    },
+    {
+     "name": "Unstoppable Object",
+     "text": "If a model that has been hit by a Sultanate Grand Cannon is not taken Out of Action by the Injury Roll, it makes a forced move D6\" in a straight line directly away from the attacking model."
+    }
+   ]
   },
   "rocket-propelled-grenade": {
    "keywords": [

@@ -95,7 +95,11 @@ import tc.engine.sim.reachAt
 import tc.engine.sim.autoCommandMove
 import tc.engine.sim.autoPuppet
 import tc.engine.sim.autoSacrifice
+import tc.engine.sim.batteriesInReach
 import tc.engine.sim.batteriesToDeploy
+import tc.engine.sim.batteryOf
+import tc.engine.sim.shotGap
+import tc.engine.sim.shotSees
 import tc.engine.sim.batteryAnchors
 import tc.engine.sim.canStandAt
 import tc.engine.sim.retreatPointOk
@@ -1394,9 +1398,9 @@ class InteractiveSession(
         val moves = if (engaged) emptySet() else g.moveCells(m, allowance)
         val dash = if (engaged) emptySet() else g.dashCells(m, allowance, moves)
         val shoot = LinkedHashMap<Int, MutableList<String>>()
-        if (!engaged) for (w in g.rangedWeapons(m)) for (e in enemies) {
-            val d = g.apart(m, e)
-            if (w.range != null && d <= w.range + Geometry.EPS && g.sees(m, e)) shoot.getOrPut(e.id) { mutableListOf() } += "${Names.shown(w.name)} ${g.inch(d)}\""
+        if (!engaged) for (w in g.rangedWeapons(m) + g.batteriesInReach(m)) for (e in enemies) {
+            val d = g.shotGap(m, w, e)
+            if (w.range != null && d <= w.range + Geometry.EPS && g.shotSees(m, w, e)) shoot.getOrPut(e.id) { mutableListOf() } += "${Names.shown(w.name)} ${g.inch(d)}\""
         }
         val charge = if (engaged) emptySet() else enemies.filter { g.sees(m, it) && g.within(m, it, 12) && g.chargePlan(m, it) != null }.map { it.id }.toSet()
         val melee = if (engaged) enemies.filter { g.near(it, m) }.map { it.id }.toSet() else emptySet()
@@ -1841,7 +1845,7 @@ class InteractiveSession(
                 val d = dive || (m.divingBonus && w.kind == tc.engine.data.WeaponKind.MELEE)
                 val ctx = g.attackContext(m, w, t, charged = charged, dive = d)
                 val (r, o) = g.cache.get(ctx)
-                val distIn = g.apart(m, t)
+                val distIn = g.shotGap(m, w, t)
                 val dist = g.inch(distIn)
                 val situation = buildList {
                     add(Tr.t("prompt.attacks_with_2", "v" to m.def.name, "v2" to t.def.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
@@ -1870,6 +1874,7 @@ class InteractiveSession(
                 val ex = it.mode == "excruciate"
                 if (it.mode == "fullauto") return@map opt(it, Tr.t("prompt.shoot_with_full_auto_automatic", "v" to glyph(t), "v2" to t.def.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v3" to (g.inch(g.apart(m, t)))), tc.engine.sim.fullAuto(w), t)
                 if (it.mode == "overcharge") return@map opt(it, Tr.t("prompt.shoot_with_overcharge_blast_reload", "v" to glyph(t), "v2" to t.def.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v3" to (g.inch(g.apart(m, t)))), tc.engine.sim.overcharged(w), t)
+                if (g.batteryOf(w) != null) return@map opt(it, Tr.t("prompt.fire_the_battery", "v" to glyph(t), "v2" to t.def.name, "v4" to g.inch(g.shotGap(m, w, t))), w, t).copy(weapon = Tr.t("prompt.gun_battery"))
                 opt(it, Tr.t("prompt.shoot_with", "v" to glyph(t), "v2" to t.def.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v3" to (if (ex) " " + Tr.t("prompt.excruciate_attacks_then_reload") else ""), "v4" to (g.inch(g.apart(m, t)))), w, t).let { o -> if (ex) o.copy(weapon = Tr.t("prompt.excruciate", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name))) else o }
             }
             val fights = legal.filterIsInstance<Action.Fight>().map {

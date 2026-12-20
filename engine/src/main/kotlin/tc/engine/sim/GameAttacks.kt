@@ -118,7 +118,8 @@ internal fun GameState.carried(a: ModelState, w: WeaponDef): WeaponDef {
 fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && weapon.kind == WeaponKind.MELEE, infernoPaid: Int = infernoCost, infernoDirectHit: Boolean = t.id == infernoDirect, blastAt: Pt? = blastPoint): AttackContext {
     val w = carried(a, weapon)
     val ranged = w.kind == WeaponKind.RANGED
-    val long = ranged && w.range != null && gapIn(a, aPos, t, tPos) * 2 > w.range
+    val battery = batteryOf(w)   // SIM-25: range, Line of Sight and Cover are taken from the gun, not from the model firing it
+    val long = ranged && w.range != null && (if (battery != null) batteryGap(battery, t, tPos) else gapIn(a, aPos, t, tPos)) * 2 > w.range
     val elevated = ranged && standing(aPos) + elevBonus(a) - standing(tPos) >= 3
     val parts = buildList<Pair<String, Int>> {
         if (!ranged && a.id == active?.id && act.bloodFrenzy) add("Blood Frenzy (Shark Tooth Talisman)" to 1)
@@ -183,15 +184,15 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
     }
     val strike = infernalStrike(a, w, t, infernoDirectHit || blastAt == null)
     return AttackContext(
-        attackerId = a.def.key, weaponId = w.id, defenderId = t.def.key,
+        attackerId = a.def.key, weaponId = if (battery != null) "grand-cannon" else w.id, defenderId = t.def.key,
         range = if (long && !(ranged && a.sacrament == "guided")) RangeBand.LONG else RangeBand.SHORT,
         // Cover (ranged) / Defended Obstacle (melee); Rampant Charge (Alba): IGNORE DEFENDED OBSTACLE
-        targetInCover = (inCover(a, t, aPos, tPos) || coverKeyword(t)) && !(ranged && a.sacrament == "guided") && !(!ranged && ("rampant-charge" in a.def.abilities || "IGNORE DEFENDED OBSTACLE" in a.def.keywords)),
+        targetInCover = ((if (battery != null) batteryCover(battery, t, tPos) else inCover(a, t, aPos, tPos)) || coverKeyword(t)) && !(ranged && a.sacrament == "guided") && !(!ranged && ("rampant-charge" in a.def.abilities || "IGNORE DEFENDED OBSTACLE" in a.def.keywords)),
         targetDown = t.status == Status.DOWN, targetActivated = t.activated, attackerCharged = charged, divingCharge = dive,
         hitAdjust = parts.sumOf { it.second }, hitParts = parts, elevatedIgnored = elevated && ignoresElevated(w), critParts = critParts(a, w, t), armourNegated = lustNegates(t),
         targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),
-        profile = w.takeIf { it.id !in data.weapons },
-        enforceLoadout = w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && w.id != GUT_BURST.id && !w.id.startsWith("martyrdom-blast"),
+        profile = w.takeIf { battery == null && it.id !in data.weapons },
+        enforceLoadout = battery == null && w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && w.id != GUT_BURST.id && !w.id.startsWith("martyrdom-blast"),
         offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
         forceArmourPiercing = (w.id == INFERNO_ATTACK && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
         injParts = (if ("abiotic-life" in t.def.abilities && (a.element == "GAS" || w.tags.any { it == "GAS" || it.startsWith("GAS ") })) listOf("Abiotic Life: a GAS attack" to -1) else emptyList()) +
@@ -248,7 +249,7 @@ private fun GameState.intoMelee(m: ModelState, w: WeaponDef, aimed: ModelState, 
     // Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): no D6 to see if a friendly model is hit.
     if (w.id == MASTERWORK_JEZZAIL) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.enhanced_bullets_no_roll_to")); return aimed }
     if (rng.d6() > 3) return aimed
-    val options = friends.filter { f -> sees(m, f) && (w.range == null || within(m, f, w.range)) }
+    val options = friends.filter { f -> shotSees(m, w, f) && (w.range == null || shotGap(m, w, f) <= w.range + Geometry.EPS) }
     if (options.isEmpty()) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.shot_into_melee_no_friendly")); return null }
     val pick = choosers[m.side]?.strayShot(this, m, w, aimed, options)?.takeIf { p -> options.any { it.id == p.id } }
         ?: options.minByOrNull { aiWorth(it) }!!
@@ -276,9 +277,12 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w0: WeaponDe
     act.shots++; act.lastShot = w.id
     if (!isAssault(w)) act.shotNonAssault = true
     if (isHeavy(m, w)) act.heavyShot = true
+    // SIM-25: once per Turn, and the model "does not move as part of the same Activation", a STRONG one included (Sultanate p.21)
+    val battery = batteryOf(w)
+    if (battery != null) { battery.firedTurn = turn; act.heavyShot = true }
     if ("CONSUMABLE" in w.tags) m.usedUp += w.id
     if (w.id == "flame-cannon") { greekFire(m, original, w, rng); return }
-    note(Tr.t("log.attacks.shoots_with", "m" to name(m), "original" to name(original), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v" to (inch(apart(m, original))), "v2" to (if (w.range != null) " " + Tr.t("log.attacks.of", "range" to w.range) else "")))
+    note(Tr.t(if (battery != null) "log.attacks.fires_the_battery" else "log.attacks.shoots_with", "m" to name(m), "original" to name(original), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v" to (inch(shotGap(m, w, original))), "v2" to (if (w.range != null) " " + Tr.t("log.attacks.of", "range" to w.range) else "")))
     val radius = blastRadius(w)
     // Fiendbound Gatling Gun - Excruciate, when the player said so: the attack gains AUTOMATIC 2 and RELOAD.
     if (excruciate) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.excruciates_the_gun_automatic_and", "m" to name(m)))
@@ -634,7 +638,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     val (resolved, odds0) = cache.get(attackCtx)
     val spec = resolved.spec
     val attackBase: () -> tc.engine.rules.Explanation = {
-        val dist = inch(apart(a, t))
+        val dist = inch(shotGap(a, w, t))
         val situation = buildList {
             add(Tr.t("card.attacks.attacks_with", "v" to a.def.name, "v2" to t.def.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
             if (w.kind == WeaponKind.RANGED) add(Tr.t("card.attacks.distance_of_the_weapon_s", "dist" to dist, "range" to w.range, "v" to (if (attackCtx.range == tc.engine.rules.RangeBand.LONG) Tr.t("card.attacks.long_range_beyond_half") else Tr.t("card.attacks.short_range"))))
@@ -979,7 +983,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         if (p == null) blowBack(t, a, d, rng) else blowBack(t, p, d, rng)
     }
     // Unstoppable Object (Sultanate Grand Cannon, Sultanate p.21 and the Glory Item): a model hit and not taken Out of Action makes a forced move D6" straight away
-    if ((w.id == "grand-cannon" || w.id == "mobile-grand-cannon") && roll != RollResult.FAILURE && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t) && !staysDown(t)) {
+    if ((w.id == "grand-cannon" || w.id == "mobile-grand-cannon" || batteryOf(w) != null) && roll != RollResult.FAILURE && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t) && !staysDown(t)) {
         val d = rng.d6(); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.unstoppable_object_is_thrown_back", "t" to name(t), "d" to d)); blowBack(t, a, d, rng)
     }
     // Disposable Rocket (Rulebook p.73): the same, blown D6"

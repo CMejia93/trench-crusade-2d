@@ -98,6 +98,7 @@ fun GameState.castLabel(c: Action.Cast): String {
         "trigger-mine" -> Tr.t("card.specials.trigger_action_detonate", "rule" to Names.rule("Sarcophagus Mine"))
         "voice-of-god" -> Tr.t("card.specials.action_is_activated_next", "v" to t!!.def.name, "rule" to Names.rule("Voice of God"))
         "othismos" -> Tr.t("card.specials.othismos_action_push", "v" to t!!.def.name)
+        "reposition" -> Tr.t("card.specials.reposition")
         "combat-deployment" -> Tr.t("card.specials.combat_deployment_action", "rule" to Names.rule("Anqa Guard"))
         "detonate-charges" -> Tr.t("card.specials.detonate_the_hidden", "rule" to Names.rule("Explosive Charges")) + (hiddenCharges.getOrNull(c.cmd.toInt())?.cells?.minWithOrNull(compareBy({ it.y }, { it.x }))?.let { " " + Tr.t("card.specials.at", "itX" to it.x, "itY" to it.y) } ?: "")
         FAITHFUL_SWITCH -> Tr.t("card.specials.switch_to", "v" to (if (jointTeam != null) Tr.t("card.specials.fireteam") else Names.rule("Faithful Followers")), "v2" to t!!.def.name)
@@ -109,7 +110,7 @@ fun GameState.castLabel(c: Action.Cast): String {
 }
 
 internal val SACRAMENTS = mapOf("guided" to Tr.t("card.specials.bullet_of_the_guided_path"), "wrath" to Tr.t("card.specials.cartridge_of_his_wrath_blast"), "echo" to Tr.t("card.specials.echo_of_his_word_injury"))
-private val SPECIALS = setOf("voice-of-god", "othismos", "combat-deployment", "detonate-charges", "hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
+private val SPECIALS = setOf("voice-of-god", "othismos", "reposition", "combat-deployment", "detonate-charges", "hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
 private fun GameState.terrainPiece(p: Pos): Set<Pos>? {
@@ -328,6 +329,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     // SIM-12: Voice of God (Observer), Othismos (Iron Wall Kalkan), Combat Deployment (Anqa Guard), hidden Explosive Charges
     if ("voice-of-god" in ab) models.filter { it !== m && it.alive && it.onTable && !it.activated && it !== pairWaiting }.forEach { add("voice-of-god", it.id) }
     othismosTarget(m)?.let { add("othismos", it.id) }
+    for ((i, b) in batteries.withIndex()) if (canReposition(m, b)) add("reposition", -1, i.toString())   // SIM-25
     if (hasKit(m, "anqa-guard") && "anqa-guard" !in m.usedUp && guardSpots(m).isNotEmpty()) add("combat-deployment")
     if (act.taken == 0 && !act.movedOrCharged && !act.dashed) for ((i, c) in hiddenCharges.withIndex()) if (c.side == m.side) add("detonate-charges", -1, i.toString())
     if (!act.shot && infernalMarks.any { it.owner == m.id }) add("detonate-infernal")
@@ -742,6 +744,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             voiceNext = a.targetId; note(Tr.t("log.specials.speaks_with_the_is_activated", "m" to name(m), "v" to name(t!!), "rule" to Names.rule("Voice of God"))); endAct(EndReason.RULE, Names.rule("Voice of God"))
         } else endAct(EndReason.RISKY_FAILED, "VOICE OF GOD")
         "othismos" -> othismos(m, t!!, rng)
+        "reposition" -> reposition(m, batteries[a.cmd.toInt()])
         "combat-deployment" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "COMBAT DEPLOYMENT")) deployGuard(m, guardSpots(m)) else endAct(EndReason.RISKY_FAILED, "COMBAT DEPLOYMENT")
         "detonate-charges" -> blowCharges(a.cmd.toInt(), rng)
         "burst" -> burstGut(m, rng)
