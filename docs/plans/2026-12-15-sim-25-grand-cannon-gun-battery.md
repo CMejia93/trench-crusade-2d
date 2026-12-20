@@ -28,6 +28,12 @@ Written against commit 3ba7847 (2026-12-15, Team account). No code changed.
 
 Commits: one per phase, `SIM: SIM-25 G<n> ...`.
 
+## Amendment (2026-12-20, code)
+The code moved since 3ba7847, but every block the steps rely on is still there by name (no design choice changed).
+- **G1:** `Rosters.options` lists kit for one model, so the Armoury line has its own function beside it, `Rosters.armouryOptions`, built on `validate` the same way. The gun battery count goes to the game as `Warband.batteries`.
+- **Profile:** the data gave the Grand Cannon +2 INJURY DICE; Sultanate p.21 prints +2 INJURY MODIFIER (the Glory item, Rulebook p.73, has the DICE). Corrected with G1; it changes the cannon a Brazen Bull carries too.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-20T02:48:17-05:00 | 2026-12-20T02:56:46-05:00 | 0h 08m | e5c6124, b5a4547 | part: G1; stale check: small drift; amended |
