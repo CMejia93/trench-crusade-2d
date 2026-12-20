@@ -13,11 +13,10 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-36** [THREAD] [Sonnet] (🔒 S5 waits for phone check APP-38; ⛓ waits for APP-146: APP-38 is re-run on its 128 px figures and the tuning starts from them; done S0-S4, S6; left: S5 phone check and tuning, 07 "APP-38"): unit sprites. Plan: `docs/plans/2026-12-13-app-36-unit-sprites.md`.
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
-- **APP-132** [CODE] [Sonnet]: side colours from one place, the player's own picked in Options. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-132.
 - **APP-134** [CODE] [Sonnet]: a scoreboard, one row per side, and "Turn 2 / 5". Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-134.
 - **APP-125** [CODE] [Sonnet]: no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
 - **APP-126** [CODE] [Sonnet]: a Glorious Deeds table opened from the briefs, the match and the end-of-game summary. Plan: `docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`.
-- **APP-131** [CODE] [Sonnet] (⛓ waits for APP-132: `SideColors`): the roll strip at the top centre in the rolling side's colour; Injury dice red. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-131.
+- **APP-131** [CODE] [Sonnet] (`SideColors` is done): the roll strip at the top centre in the rolling side's colour; Injury dice red. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-131.
 - **APP-141** [CODE] [Opus] (after APP-131, whose strip band it uses): while an action plays, the acting model and its target fill most of the free screen. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-141.
 - **APP-97** [THREAD] [Opus]: a tap on the middle of the left or right edge turns the map 22.5°; no two-thumb rotation. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
 - **APP-101** [THREAD] [Opus]: a tap on a model centres the camera on it, unless it is being targeted. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
