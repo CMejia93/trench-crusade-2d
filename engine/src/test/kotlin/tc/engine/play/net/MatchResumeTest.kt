@@ -31,6 +31,7 @@ class MatchResumeTest : NetMatches() {
     @Test fun `a line that breaks again and again changes nothing in the match`() {
         val local = atOneTable(21, rosters[0], rosters[1])
         val done = CountDownLatch(2); val bots = listOf(Bot(21), Bot(22)); val asked = AtomicInteger(); val breaks = AtomicInteger(); val backs = AtomicInteger(); val wrong = CopyOnWriteArrayList<String>()
+        val promptId = RemoteSession::class.java.getDeclaredField("promptId").also { it.isAccessible = true }; val compared = ConcurrentHashMap.newKeySet<Pair<Int, Int>>()
         lateinit var m: Match
         val ready = CountDownLatch(1); val cut = ConcurrentHashMap.newKeySet<Int>()
         m = match(21, rosters.take(2)) { c ->
@@ -48,7 +49,8 @@ class MatchResumeTest : NetMatches() {
                         thread { m.seats[who].attach(h); m.clients[who].reconnect(far) }
                         if (answer) bots[seat].play(c, p, seat)
                     } else {
-                        if (c.view != m.host.viewFor(seat)) wrong += "the view of $seat: ${differs(c.view, m.host.viewFor(seat))}"
+                        // a line that is back while the next prompt comes up may bring it twice; on the second time the host may already have the answer and be further on
+                        if (compared.add(seat to promptId.get(c) as Int) && c.view != m.host.viewFor(seat)) wrong += "the view of $seat: ${differs(c.view, m.host.viewFor(seat))}"
                         bots[seat].play(c, p, seat)
                     }
                 }
