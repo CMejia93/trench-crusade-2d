@@ -106,6 +106,81 @@ class ForcedMovesTest {
         assertTrue(log.any { "cannot be moved" in it }, log.toString()); assertTrue(travels().isEmpty())
     }
 
+    // ---- SIM-38: a forced move may Climb (Rulebook p.19)
+    private fun climbRolls() = log.count { "CLIMB" in it.uppercase() && "fails" !in it }
+
+    @Test fun `the Tormentor Chain drags a model up a sheer side with one Risky roll, or to its foot (Rulebook p19, p36)`() {
+        for ((roll, up) in listOf(4 to true, 1 to false)) {
+            val g = game(Triple(0, "hell-knight+tormentor-chain", 3), Triple(1, "yeoman", 9), ledge = 6, high = 2)
+            assertTrue(g.climbs(Pos(7, 5), Pos(6, 5)), "the side is a Climb, not Open terrain")
+            g.hit("tormentor-chain", roll, roll)
+            val t = g.models[1]
+            if (up) { assertTrue(g.contact(t.pos, t, g.models[0]), "${t.pos}: $log"); assertEquals(2, g.board.heightAt(t.pos)) }
+            else assertEquals(Pos(7, 5), t.pos, "a failed climb stops at the foot: $log")
+            assertEquals(1, climbRolls(), log.toString())
+            assertEquals(1, travels().size)
+            assertTrue(!g.act.ended, "the moved model's roll ends no Activation")
+        }
+    }
+
+    @Test fun `Yours to Take does not climb what its inches do not cover (Rulebook p19, Court p27)`() {
+        val g = game(Triple(0, "hell-knight+lance-of-asmoday", 3), Triple(1, "yeoman", 8), ledge = 6, high = 3)
+        assertTrue(g.climbs(Pos(7, 5), Pos(6, 5)))
+        g.hit("lance-of-asmoday", 2, 4, 4)
+        assertEquals(Pos(7, 5), g.models[1].pos, log.toString())
+        assertEquals(0, climbRolls(), log.toString())
+        // 5 inches cover one step on the flat, 3 up and one on
+        val far = game(Triple(0, "hell-knight+lance-of-asmoday", 2), Triple(1, "yeoman", 8), ledge = 6, high = 3)
+        far.hit("lance-of-asmoday", 5, 4, 4)
+        assertEquals(Pos(6, 5), far.models[1].pos, log.toString())
+        assertEquals(1, climbRolls(), log.toString())
+    }
+
+    @Test fun `Puppet Master offers the lines that climb when their length and the rise fit (Rulebook p19, Heretic Legions p8)`() {
+        val g = game(Triple(0, "heretic-priest", 20), Triple(1, "yeoman", 8), ledge = 6, high = 2)
+        assertTrue(g.climbs(Pos(7, 5), Pos(6, 5)))
+        assertTrue(Pos(6, 5) !in g.puppetLines(g.models[1], 3), "2 along and 2 up is over 3")
+        val lines = g.puppetLines(g.models[1], 4)
+        assertTrue(Pos(6, 5) in lines && Pos(5, 5) !in lines, lines.keys.toString())
+        // up the ledge is toward nobody: a friend pulled up it gains what the climb's odds leave of the step toward the fight
+        val h = game(Triple(0, "heretic-priest", 20), Triple(0, "heretic-trooper+polearm", 8), Triple(1, "yeoman", 1), ledge = 6, high = 2)
+        val flat = game(Triple(0, "heretic-priest", 20), Triple(0, "heretic-trooper+polearm", 8), Triple(1, "yeoman", 1))
+        val open = flat.puppetWorth(flat.models[0], flat.models[1], Pos(6, 5)); val up = h.puppetWorth(h.models[0], h.models[1], Pos(6, 5))
+        assertTrue(up > 0 && up < open, "$up up, $open on the flat")
+    }
+
+    @Test fun `a base with no room on top is offered no climbing line (Rulebook p15, p19)`() {
+        fun lines(id: String): Set<Pos> {
+            // a single cell 2 inches up, at 8,5
+            val b = Board(40, 11, List(440) { Terrain.OPEN }, heights = List(440) { if (it == 5 * 40 + 8) 2 else 0 })
+            val g = GameState(data, b, listOf(ModelState(0, 0, 0, data.model("heretic-priest"), Pos(20, 5)), ModelState(1, 1, 1, data.model(id), Pos(10, 5))), 5, TestShared.cache, log)
+            assertTrue(g.climbs(Pos(9, 5), Pos(8, 5)))
+            return g.puppetLines(g.models[1], 6).keys
+        }
+        assertTrue(Pos(8, 5) in lines("yeoman"))
+        assertTrue(Pos(8, 5) !in lines("sorcerer"), "a 50mm base does not stand on it")
+    }
+
+    @Test fun `a blow-back still stops at the foot of a climb (Rulebook p17)`() {
+        val g = game(Triple(0, "yeoman", 12), Triple(1, "yeoman", 9), ledge = 6, high = 2)
+        g.blowBack(g.models[1], g.models[0], 6, ones())
+        assertEquals(Pos(7, 5), g.models[1].pos, log.toString())
+        assertEquals(0, climbRolls(), log.toString())
+    }
+
+    @Test fun `a forced line walks up raised ground of 3 inches with no Risky roll (Rulebook p30)`() {
+        val hill = (0 until 11).flatMap { y -> (0..6).map { Pos(it, y) } }.toSet()
+        log.clear()
+        val b = Board(40, 11, List(440) { Terrain.OPEN }, heights = List(440) { if (it % 40 <= 6) 3 else 0 }, features = listOf(TerrainFeature("h", FeatureKind.RAISED_GROUND, "h", hill)))
+        val g = GameState(data, b, listOf(ModelState(0, 0, 0, data.model("hell-knight+tormentor-chain"), Pos(3, 5)), ModelState(1, 1, 1, data.model("yeoman"), Pos(9, 5))), 5, TestShared.cache, log)
+        g.choosers[0] = NoChoice; g.choosers[1] = NoChoice
+        g.startTurn(tc.engine.dice.SeededRng(1)); g.beginActivation(g.models[0])
+        assertTrue(!g.climbs(Pos(7, 5), Pos(6, 5)))
+        g.pullToward(g.models[1], g.models[0], 5, ones())
+        assertTrue(g.contact(g.models[1].pos, g.models[1], g.models[0]) || g.models[1].pos == Pos(4, 5), "${g.models[1].pos}")
+        assertEquals(0, climbRolls(), log.toString())
+    }
+
     @Test fun `Puppet Master offers no Down model, and a forced line leaves a Down model where it is (Heretic Legions p8, Rulebook p11)`() {
         val g = game(Triple(0, "heretic-priest", 3), Triple(1, "yeoman", 8), Triple(1, "yeoman", 10))
         g.models[1].status = Status.DOWN

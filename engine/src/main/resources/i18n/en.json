@@ -629,6 +629,7 @@
  "log.movement.fails_to_defuse_the_mine": "{m} halts and fails to defuse the mine (it does not detonate); its Activation ends",
  "log.movement.falls_down": "falls Down",
  "log.movement.falls_short": "falls short",
+ "log.movement.forced_climb_fails": "{m} fails a Risky roll climbing at {cX},{cY}: the move stops there",
  "log.movement.free_strike_by": "free strike by {e}",
  "log.movement.free_strike_by_as_is": "free strike by {e} as {t} is moved away",
  "log.movement.gains_a_blessing_marker": "{rule}: {it} gains a Blessing Marker",

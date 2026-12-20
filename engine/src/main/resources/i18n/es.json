@@ -629,6 +629,7 @@
  "log.movement.fails_to_defuse_the_mine": "{m} se detiene y no logra desactivar la mina (no detona); su activación termina",
  "log.movement.falls_down": "cae derribado",
  "log.movement.falls_short": "se queda corto",
+ "log.movement.forced_climb_fails": "{m} no supera una tirada arriesgada al trepar en {cX},{cY}: el movimiento se detiene ahí",
  "log.movement.free_strike_by": "golpe de oportunidad de {e}",
  "log.movement.free_strike_by_as_is": "golpe de oportunidad de {e} al alejarse {t}",
  "log.movement.gains_a_blessing_marker": "{rule}: {it} gana un marcador de bendición",
