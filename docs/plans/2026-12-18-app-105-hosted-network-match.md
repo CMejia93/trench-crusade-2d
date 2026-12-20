@@ -106,6 +106,7 @@ Christian asked for the game in a PC web browser (plan `docs/plans/2026-12-18-ap
 APP-105:
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (PC thread) | 2026-12-20T06:44 | 2026-12-20T06:48 | see start and end | `APP: APP-105 two seats in the interactive session` | Stopped at a context compaction, part done. Steps 1 to 5 and 7 are written. Passed: `TwoSeatSessionTest` (5), the wider session, prompt, undo, deployment, altar, i18n and activation-end tests (149 in that run), and the app compile. Not run: `quicktest.py --run`, `:app:testDebugUnitTest`, CI. Left: those checks, the PR, step 6 (Pass and play, not built) as a 06 finding, the Outcome and the close-out. For the Outcome: the prompt's seat is on the session (`promptSeat`, `promptFor(side)`), not on each `Prompt`; `Fx.byAi`, `Fx.text` and `EndNote.mine` stay relative to `humanSide`, so APP-106 must turn them round for the other seat. |
 
 APP-106:
 | Session | Start | End | Duration | Commits | Result |
