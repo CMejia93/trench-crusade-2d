@@ -1086,6 +1086,7 @@ internal fun BoardPane(
                 val still = fx == null || progress.value >= 1f
                 for ((a, shape) in rangeShapes) drawRange(a, shape, base)
                 range?.let { drawRangeMarks(it, base) }
+                range?.aim?.let { drawAimLine(it, base) }
                 if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }
                 drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing)
                 if (area != null && still) drawAreaMarks(area, view, base)
@@ -1103,6 +1104,7 @@ internal fun BoardPane(
                 fun at(o: Offset) = Offset(tx + o.x * base * z, ty + o.y * base * z)
                 drawPathLabels(d, paint, ::at) { o -> at(o - Offset(0f, d.model.baseMm / 50.8f)) }
             }
+            range?.aim?.let { l -> rulerLabel(l.label, Offset(tx + (l.ax + l.bx).toFloat() / 2 * base * z, ty + (l.ay + l.by).toFloat() / 2 * base * z), paint, if (l.long) P.amber else Color(0xE8, 0xDF, 0xC8)) }
             drag?.ghost?.takeIf { drag.startOk == null }?.let { g -> rulerLabel(g.ruler, Offset(tx + g.x * base * z, ty + (g.y - g.radius) * base * z) , paint) }
         }
 
@@ -1230,8 +1232,8 @@ private fun DrawScope.drawHeld(m: ModelView, c: Float) {
 }
 
 /** The ruler's text ("5.6 of 8") on a dark tag, centred above `at` (screen pixels). */
-internal fun DrawScope.rulerLabel(text: String, at: Offset, paint: TextPen) {
-    val p = TextPen(paint.bold).apply { textSize = 13.sp.toPx(); color = Color(0xE8, 0xDF, 0xC8).toArgb(); fakeBold = true }
+internal fun DrawScope.rulerLabel(text: String, at: Offset, paint: TextPen, ink: Color = Color(0xE8, 0xDF, 0xC8)) {
+    val p = TextPen(paint.bold).apply { textSize = 13.sp.toPx(); color = ink.toArgb(); fakeBold = true }
     val w = p.measureText(text); val h = p.textSize
     val y = at.y - 8.dp.toPx()
     val left = at.x - w / 2 - 6.dp.toPx(); val top = y - h
