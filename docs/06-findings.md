@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-161, BUILDER-25, SIM-44, RULES-18, MOVE-17, SCENARIOS-5, BUILD-27, TEST-16, DOCS-13.
+Next free: APP-162, BUILDER-25, SIM-44, RULES-18, MOVE-17, SCENARIOS-5, BUILD-27, TEST-16, DOCS-13.
 
 ## Findings
 - **BUILDER-24** [CODE] (SIM-25 close-out, `TrenchCompanionExport.kt` `export`): a warband's gun batteries (`Roster.armoury`) are not written to a Trench Companion export, though the exported total counts their 60 ducats each, and the import never reads any. Needs a real Trench Companion export with a Grand Cannon in its stash to copy the shape; until then the export could at least name what it leaves out.
@@ -26,3 +26,4 @@ Next free: APP-161, BUILDER-25, SIM-44, RULES-18, MOVE-17, SCENARIOS-5, BUILD-27
 - **BUILD-25** [CODE] (BUILD-19 Outcome, 2026-12-18): the floor of a data pick in `quicktest.py` is the classes that walk a whole data file in the test map: 63 for `models.json`, 40 for `weapons.json`, 35 for `rules.json` (the Builder, roster, template and text tests, through `data.models.values` and the like), about 4.5 min of class time for any weapon or rule change. Walks that only need one faction's entries (a per-faction index in `GameData`, recorded per entry) would cut that; worth it only if data edits stay common.
 - **APP-120** [THREAD] (web port plan, 2026-12-18, `docs/plans/2026-12-18-app-116-web-port.md`): the 3D table on the web; the web port shows the 2D board only. Filament has a WebGL2 build but `TableRenderer` / `HdBoard` drive its Android Java API, so it needs a Kotlin/Wasm binding or a three.js renderer fed by `TableCamera` / `FxPose`. After BUILD-23.
 - **BUILD-24** [THREAD] (web port plan, 2026-12-18): retire `web/engine.js`, the hand-ported odds, by building `calculator.html` on the Wasm engine from BUILD-22, so the odds come from one engine too (and `tools/test_engine_js.cjs` goes with it). After BUILD-22.
+- **APP-161** [CODE] (APP-105 step 6, `Setup.kt`): no screen starts a match of two people on one phone, though the session supports it (`seats = setOf(0, 1)`). It needs a "Pass and play" choice in Setup, a "hand the phone to the other player" curtain when `promptSeat` changes, and the match screen answering for, and drawing `viewFor` of, the asked seat.

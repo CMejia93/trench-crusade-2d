@@ -102,11 +102,17 @@ Christian asked for the game in a PC web browser (plan `docs/plans/2026-12-18-ap
 - **APP-108 step 3** ("`GameScreen` takes a `GameDriver`") is done by APP-118 when APP-118 runs first (the 03 order puts it first); the step then only adds the network-only UI. Its size drops to about 4-6 h.
 - **APP-109 is re-scoped** and no longer gated on Christian's confirmation (he asked for the web on 2026-12-18): Play online in the web app (the shared Compose UI after APP-118), join and host, over the BUILD-21 relay with a browser WebSocket `Transport`; a web player hosting runs the host in its Worker (APP-117). The plain-JS `web/play.html` of the original step 1 is dropped, and with it the hand-drawn 2D map. Step 2 (iOS through Safari, Home Screen web app) stays, with the browser limits of the web plan (Wasm GC: Safari 18.2+). Step 3 ("joiner only") is dropped. Size 4-6 h, still [THREAD] [Opus]. Waits: APP-108 (the relay and the protocol proven on phones) and BUILD-23 (the site exists). 07: "APP-109: a PC browser hosts and an Android phone joins, and the other way round, to turn 2".
 
+## Amendment (2026-12-20, code)
+APP-106 builds on APP-105 as it was built, which needs no design choice: a prompt's seat is read from the session (`promptSeat`, `promptFor(side)`), not from a `Prompt.seat` field, so `Ask` is sent to the seat `promptSeat` names. `Fx.byAi`, `Fx.text` and `EndNote.mine` are relative to `humanSide`; `HostSeat` turns them round when it serves the other seat.
+
 ## Execution log
 APP-105:
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 (PC thread) | 2026-12-20T06:44 | 2026-12-20T06:48 | see start and end | `APP: APP-105 two seats in the interactive session` | Stopped at a context compaction, part done. Steps 1 to 5 and 7 are written. Passed: `TwoSeatSessionTest` (5), the wider session, prompt, undo, deployment, altar, i18n and activation-end tests (149 in that run), and the app compile. Not run: `quicktest.py --run`, `:app:testDebugUnitTest`, CI. Left: those checks, the PR, step 6 (Pass and play, not built) as a 06 finding, the Outcome and the close-out. For the Outcome: the prompt's seat is on the session (`promptSeat`, `promptFor(side)`), not on each `Prompt`; `Fx.byAi`, `Fx.text` and `EndNote.mine` stay relative to `humanSide`, so APP-106 must turn them round for the other seat. |
+| 2 (PC thread) | 2026-12-20T07:07 | 2026-12-20T07:14 | 0h 07m | docs close-out | done |
+
+Started 2026-12-20T06:44 · Resolved 2026-12-20T07:14 · Elapsed 0h 30m · Active 0h 11m
 
 APP-106:
 | Session | Start | End | Duration | Commits | Result |
@@ -127,3 +133,14 @@ APP-108:
 APP-109:
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-20): APP-105
+**Intent:** one session that two people can play, each with their own prompts, answers and view, as the base of the network items.
+
+**Applied solution:** `InteractiveSession(seats = setOf(0, 1))` makes both sides human; the default, `setOf(humanSide)`, plays as before. Every answer function takes a `seat` (default `humanSide`), and `ask` drops an answer from a seat that is not asked. `viewFor(side)`, `promptFor(side)`, `options(side)` (`SeatOptions`) and `summary(side)` give each seat its own table, prompt, settings and ending. `GameState.multiStepSides` is a set, and `Deployment.run` takes sets of sides that place and choose. Undo is off with two people. Tests: `TwoSeatSessionTest` (5); the quick engine suite and the app tests pass (2,077 passed, 2 skipped).
+
+**Differs from the plan:** the prompt's seat is on the session (`promptSeat`, `promptFor(side)`), not on each `Prompt`. `Fx.byAi`, `Fx.text` and `EndNote.mine` stay relative to `humanSide`, so APP-106 turns them round for the other seat.
+
+**Left out:** step 6, the optional "Pass and play" screen: APP-161 (finding).
+
+**Phone test:** none (nothing in the app changed).
