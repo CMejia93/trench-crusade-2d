@@ -151,7 +151,7 @@ internal fun DrawScope.drawGhostPath(d: PathDraw, ring: Path?, c: Float, paint: 
 /** The model's own token at about half strength where a ghost stands, in red when it cannot be reached. */
 private fun DrawScope.ghostToken(m: ModelView, at: Offset, c: Float, paint: Paint, lost: Boolean) {
     val r = c * 0.38f * (m.baseMm.coerceAtLeast(25) / 25f); val rim = if (lost) P.crimson else P.gold
-    drawCircle((if (lost) P.crimson else if (m.mine) P.blue else P.crimson).copy(alpha = 0.5f), r, at)
+    drawCircle((if (lost) P.crimson else SideColors.side(m.mine)).copy(alpha = 0.5f), r, at)
     drawCircle(P.bone.copy(alpha = 0.5f), r, at, style = Stroke(c * 0.05f))
     drawCircle(rim.copy(alpha = 0.9f), m.baseMm / 50.8f * c, at, style = Stroke(c * 0.05f))
     text(paint, m.glyph.toString(), at.x, at.y + c * 0.17f, c * 0.5f, P.bone.copy(alpha = 0.6f))

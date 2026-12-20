@@ -1,7 +1,15 @@
 package tc.app
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -82,6 +90,37 @@ private fun ChoiceRow(title: String, note: String, content: @Composable RowScope
     }
 }
 
+/**
+ * APP-132: "Your colour": the seven side colours as 48 dp touch targets (a 40 dp swatch each), the chosen one ringed, and the opponent's swatch
+ * beside them. [SideColors] reads the pick from [Settings.sideColor], so the table, badges and bases follow it at once.
+ */
+@Composable
+internal fun SideColorRow() {
+    val pick = Settings.sideColor
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(Tr.t("ui.options.sideColor"), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(Tr.t("ui.options.sideColor.note"), color = P.ash, fontSize = 11.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SideColors.PALETTE.forEach { c ->
+                val on = c.id == pick
+                val name = Tr.t(c.nameKey)
+                Box(
+                    Modifier.weight(1f).heightIn(min = 48.dp).testTag("sideColor." + c.id)
+                        .selectable(selected = on, role = Role.RadioButton, onClick = { Settings.setSideColor(c.id) })
+                        .semantics { contentDescription = name },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(c.color, CircleShape).border(if (on) 3.dp else 1.dp, if (on) P.bone else P.hair, CircleShape))
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(Tr.t("ui.options.sideColor.opponent"), color = P.ash, fontSize = 12.sp)
+            Box(Modifier.size(24.dp).testTag("sideColor.opponent").clip(CircleShape).background(SideColors.theirs, CircleShape).border(1.dp, P.hair, CircleShape))
+        }
+    }
+}
+
 /** Application options. Everything here is saved at once and read by [Settings]. */
 @Composable
 fun OptionsScreen(onBack: () -> Unit) {
@@ -141,6 +180,7 @@ fun OptionsScreen(onBack: () -> Unit) {
         }
 
         Group("view", Tr.t("ui.options.view")) {
+            SideColorRow()
             ChoiceRow(Tr.t("ui.options.follow"), Tr.t("ui.options.follow.note")) {
                 listOf(Tr.t("ui.options.always") to 2, Tr.t("ui.options.follow.eye") to 1, Tr.t("ui.options.off") to 0).forEach { (l, v) -> Chip(l, followShotPick == v, { followShotPick = v; Settings.setFollowShot(v) }) }
             }

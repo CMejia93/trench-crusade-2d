@@ -44,6 +44,35 @@ object P {
     val amber = Color(0xFFD97724)    // risky
     val moss = Color(0xFF5C8D58)     // safe / cover
     val grape = Color(0xFF8E5BB5)    // MOVE-12: a spell move's cells (not a Move or Dash)
+    /** APP-132: the red of Injury dice, kept apart from every side colour (SideColorsTest). */
+    val injury = Color(0xFFC0392B)
+}
+
+/** APP-132: one colour a player can pick for their side, with the Options text key of its name (TalkBack reads it). */
+data class SideColor(val id: String, val nameKey: String, val color: Color)
+
+/**
+ * APP-132: the colour of each side, from one place. The player picks [mine] in Options (Settings.sideColor, default blue); the enemy takes orange,
+ * or blue when the player picks orange. Red stays for Injury dice ([P.injury]) and for danger ([P.crimson]).
+ */
+object SideColors {
+    val PALETTE = listOf(
+        SideColor("blue", "ui.color.blue", Color(0xFF3E7CB1)),
+        SideColor("orange", "ui.color.orange", Color(0xFFE08A2E)),
+        SideColor("teal", "ui.color.teal", Color(0xFF2A9D8F)),
+        SideColor("purple", "ui.color.purple", Color(0xFF8A63C9)),
+        SideColor("green", "ui.color.green", Color(0xFF6A994E)),
+        SideColor("pink", "ui.color.pink", Color(0xFFD0619A)),
+        SideColor("bone", "ui.color.bone", Color(0xFFD9D2C3)),
+    )
+    fun of(id: String): SideColor = PALETTE.firstOrNull { it.id == id } ?: PALETTE.first()
+    /** The enemy's colour for a pick. */
+    fun enemyOf(id: String): SideColor = if (id == "orange") PALETTE.first() else of("orange")
+    /** The player's colour (a Compose state: a change redraws what reads it). */
+    val mine: Color get() = of(Settings.sideColor).color
+    /** The opponent's colour. */
+    val theirs: Color get() = enemyOf(Settings.sideColor).color
+    fun side(mine: Boolean): Color = if (mine) this.mine else theirs
 }
 
 /** Tabular figures, no extra font padding, and the glyphs centred in their line (small text inside a tall line height otherwise sits low). */
@@ -116,7 +145,7 @@ fun Pill(text: String, color: Color, filled: Boolean = false, modifier: Modifier
 fun TokenBadge(glyph: String, mine: Boolean, size: Dp = 28.dp, dim: Boolean = false) {
     val a = if (dim) 0.5f else 1f
     Box(
-        Modifier.size(size).clip(CircleShape).background((if (mine) P.blue else P.crimson).copy(alpha = a), CircleShape)
+        Modifier.size(size).clip(CircleShape).background(SideColors.side(mine).copy(alpha = a), CircleShape)
             .border(2.dp, P.bone.copy(alpha = a), CircleShape),
         contentAlignment = Alignment.Center,
     ) { Text(glyph, color = P.bone, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.48f).sp, lineHeight = (size.value * 0.48f).sp, style = CenteredText) }

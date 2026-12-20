@@ -415,7 +415,7 @@ private fun DrawScope.drawHdOverlay(
     val moving = (fx?.motion as? Motion.Travel)?.takeIf { fxT < 1f }?.actor
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0 || m.id == moving) continue
-        ring(m, 0.0, (if (m.mine) P.blue else P.crimson).copy(alpha = 0.8f), 1.2f.dp.toPx())
+        ring(m, 0.0, SideColors.side(m.mine).copy(alpha = 0.8f), 1.2f.dp.toPx())
     }
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0) continue
@@ -581,7 +581,7 @@ private fun DrawScope.drawHdOverlay(
  */
 private fun baseDiscs(view: ViewState, filled: Set<Int>): List<TableRenderer.BaseDisc> =
     view.models.filter { it.id in filled && it.alive && it.pos.x >= 0 }.map { m ->
-        val c = if (m.mine) P.blue else P.crimson
+        val c = SideColors.side(m.mine)
         TableRenderer.BaseDisc(m.pos, m.atX.toDouble(), m.atY.toDouble(), Geometry.radius(m.baseMm), c.red, c.green, c.blue, BASE_FILL_ALPHA)
     }
 
@@ -691,7 +691,7 @@ private fun EyeInset(eye: tc.engine.play.EyeCamera, board: Board, view: ViewStat
         val r = (range ?: 24) * cell
         val mid = 90f - Math.toDegrees(eye.yaw).toFloat()
         drawArc(P.gold.copy(alpha = 0.28f), mid - half, 2 * half, true, Offset(o.x - r, o.y - r), androidx.compose.ui.geometry.Size(2 * r, 2 * r))
-        for (m in view.models) if (m.alive && m.pos.x >= 0) drawCircle(if (m.mine) P.blue else P.crimson, 2.2.dp.toPx(), Offset(m.atX * cell, m.atY * cell))
+        for (m in view.models) if (m.alive && m.pos.x >= 0) drawCircle(SideColors.side(m.mine), 2.2.dp.toPx(), Offset(m.atX * cell, m.atY * cell))
         aimed?.let { drawCircle(P.gold, 3.5.dp.toPx(), Offset((it.x + 0.5f) * cell, (it.y + 0.5f) * cell), style = Stroke(1.5.dp.toPx())) }
         drawCircle(P.bone, 2.8.dp.toPx(), o)
     }

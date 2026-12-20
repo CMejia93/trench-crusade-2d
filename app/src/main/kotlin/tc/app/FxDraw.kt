@@ -86,7 +86,7 @@ private fun travelLabel(kind: String, cells: Int) = when (kind) {
 internal fun DrawScope.drawTravelFx(anim: Motion.Travel, view: ViewState, c: Float, t: Float, paint: Paint) {
     val a = view.models.firstOrNull { it.id == anim.actor } ?: return
     val te = travelEase(anim.kind, t)
-    val side = if (a.mine) P.blue else P.crimson
+    val side = SideColors.side(a.mine)
     // MOVE-14: along the line the base walked, in inches
     fun at(k: Float) = FxPose.along(anim, k).let { Offset(it.first * c, it.second * c) }
     val here = at(te)

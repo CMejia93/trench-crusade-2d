@@ -167,8 +167,8 @@ private fun Briefing(
         if (m != null) {
             FitText(shownName(m.scenario.name), maxSp = 17.sp, minSp = 12.sp, maxLines = 2, color = P.gold, fontWeight = FontWeight.Bold)
             FitText((if (m.scenario.id in m.map.madeFor) "★ " else "") + shownName(m.map.name), maxSp = 14.sp, minSp = 11.sp, maxLines = 2, color = P.bone, fontWeight = FontWeight.Bold)
-            FitText("${Tr.t("ui.setup.you")}: ${m.mine.name.removePrefix(tc.engine.roster.Templates.PREFIX)} (${factionName(factionOf(data, m.mine))})", Modifier.clickable(role = Role.Button) { lineup = m.mine }.testTag("quick.mine"), maxSp = 14.sp, minSp = 11.sp, maxLines = 2, color = P.blue, fontWeight = FontWeight.Bold)
-            FitText("${Tr.t("ui.setup.ai")}: ${m.theirs.name.removePrefix(tc.engine.roster.Templates.PREFIX)} (${factionName(factionOf(data, m.theirs))})", Modifier.clickable(role = Role.Button) { lineup = m.theirs }.testTag("quick.theirs"), maxSp = 14.sp, minSp = 11.sp, maxLines = 2, color = P.crimson, fontWeight = FontWeight.Bold)
+            FitText("${Tr.t("ui.setup.you")}: ${m.mine.name.removePrefix(tc.engine.roster.Templates.PREFIX)} (${factionName(factionOf(data, m.mine))})", Modifier.clickable(role = Role.Button) { lineup = m.mine }.testTag("quick.mine"), maxSp = 14.sp, minSp = 11.sp, maxLines = 2, color = SideColors.mine, fontWeight = FontWeight.Bold)
+            FitText("${Tr.t("ui.setup.ai")}: ${m.theirs.name.removePrefix(tc.engine.roster.Templates.PREFIX)} (${factionName(factionOf(data, m.theirs))})", Modifier.clickable(role = Role.Button) { lineup = m.theirs }.testTag("quick.theirs"), maxSp = 14.sp, minSp = 11.sp, maxLines = 2, color = SideColors.theirs, fontWeight = FontWeight.Bold)
             FitText(Tr.t(if (m.humanSide == 0) "ui.quick.left" else "ui.quick.right", "style" to styleName(Settings.style)), maxSp = 12.sp, minSp = 10.sp, maxLines = 3, color = P.ash)
         }
     }

@@ -60,6 +60,9 @@ object Settings {
     var hudLayout = true; private set
     /** APP-13 phase 5: follow a shot at a point in 3D: 2 always, 1 only from the Eye view (default), 0 off. */
     var followShot = 1; private set
+    /** APP-132: the id of the player's side colour ([SideColors.PALETTE]); a Compose state so a change redraws the table and badges. */
+    private val sideColorState = mutableStateOf("blue")
+    val sideColor: String get() = sideColorState.value
     /** A window to spend an enemy's Blood Markers before its Success Rolls that do not target a model. */
     var askBloodOnTests = true; private set
     var askEvade = true; private set
@@ -101,6 +104,7 @@ object Settings {
         showUnavailableKit = sp.getBoolean("showUnavailableKit", true)
         hudLayout = sp.getBoolean("hudLayout2", true)
         followShot = sp.getInt("followShot", 1)
+        sideColorState.value = sp.getString("sideColor", "blue")?.takeIf { id -> SideColors.PALETTE.any { it.id == id } } ?: "blue"
         askBloodOnTests = sp.getBoolean("askBloodOnTests", true)
         askEvade = sp.getBoolean("askEvade", true)
         askBloodFrenzy = sp.getBoolean("askBloodFrenzy", true)
@@ -138,6 +142,7 @@ object Settings {
     fun setShowUnavailableKit(v: Boolean) { showUnavailableKit = v; p()?.edit()?.putBoolean("showUnavailableKit", v)?.apply() }
     fun setSeeThrough(v: Int) { seeThrough = v; p()?.edit()?.putInt("seeThrough", v)?.apply() }
     fun setFollowShot(v: Int) { followShot = v; p()?.edit()?.putInt("followShot", v)?.apply() }
+    fun setSideColor(v: String) { sideColorState.value = SideColors.of(v).id; p()?.edit()?.putString("sideColor", sideColor)?.apply() }
     fun setHudLayout(v: Boolean) { hudLayout = v; p()?.edit()?.putBoolean("hudLayout2", v)?.apply() }
     fun setShowCover(v: Boolean) { showCover = v; p()?.edit()?.putBoolean("showCover", v)?.apply() }
     fun setKeepAwake(v: Boolean) { keepAwake = v; p()?.edit()?.putBoolean("keepAwake", v)?.apply() }

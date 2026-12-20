@@ -264,14 +264,14 @@ internal fun factionColor(faction: String?, mine: Boolean): Color = when (factio
     "Heretic Naval Raiders" -> Color(0xFF1F6F86)
     "Black Grail" -> Color(0xFF6B7F2A)
     "Procession" -> Color(0xFFB0702C)
-    else -> if (mine) P.blue else P.crimson
+    else -> SideColors.side(mine)
 }
 
 @Composable
 private fun FactionBadge(faction: String?, mine: Boolean, size: androidx.compose.ui.unit.Dp) {
     val c = androidx.compose.foundation.shape.CircleShape
     Box(
-        Modifier.size(size).clip(c).background(factionColor(faction, mine), c).border(2.dp, if (mine) P.blue else P.crimson, c),
+        Modifier.size(size).clip(c).background(factionColor(faction, mine), c).border(2.dp, SideColors.side(mine), c),
         contentAlignment = Alignment.Center,
     ) { Text(factionInitials(faction), color = P.bone, fontSize = if (size < 26.dp) 9.sp else 10.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = CenteredText) }
 }
