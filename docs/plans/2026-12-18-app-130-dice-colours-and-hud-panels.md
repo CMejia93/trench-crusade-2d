@@ -304,7 +304,7 @@ Started 2026-12-19T18:42:00-05:00 · Resolved 2026-12-19T19:00:00-05:00 · Elaps
 ## Execution log (APP-132)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-12-19T19:00:00-05:00 | 2026-12-19T20:00:00-05:00 | 1h | e02bd91 (PR) | done (stale check: small drift) |
+| 1 | 2026-12-19T19:00:00-05:00 | 2026-12-19T20:00:00-05:00 | 1h | PR 106 | done (stale check: small drift) |
 
 Started 2026-12-19T19:00:00-05:00 · Resolved 2026-12-19T20:00:00-05:00 · Elapsed 1h · Active 1h
 
@@ -371,7 +371,7 @@ Started 2026-12-19T18:05:00-05:00 · Resolved 2026-12-19T18:35:00-05:00 · Elaps
 ## Outcome (2026-12-19, APP-132)
 **Intent.** The side colours were the fixed `P.blue` and `P.crimson` in about 100 places, and the player could not choose theirs.
 
-**Applied solution** (PR for e02bd91). `SideColors` in `Theme.kt`: `PALETTE` of seven (`SideColor(id, nameKey, color)`), `mine` and `theirs` read `Settings.sideColor` (a Compose state, default blue; the enemy is orange, or blue when the player picks orange), `side(mine)`; `P.injury` added for APP-131. Converted the side uses: rings, 2D and 3D filled bases, objective owner marks, VP pills, token and faction badges, the move ghost's base, Quick match lineups (Board 5, HdBoard 3, FxDraw 1, HudActionBar 2, MoveDraw 1, QuickMatchUi 2, Theme 1). The other `P.blue` / `P.crimson` hits are danger, accents or overlay kinds and stay. Options > Camera and view > Your colour: seven 48 dp swatches, the opponent's beside them (`SideColorRow`). Tests: `SideColorsTest`, `OptionsTest`.
+**Applied solution** (PR 106). `SideColors` in `Theme.kt`: `PALETTE` of seven (`SideColor(id, nameKey, color)`), `mine` and `theirs` read `Settings.sideColor` (a Compose state, default blue; the enemy is orange, or blue when the player picks orange), `side(mine)`; `P.injury` added for APP-131. Converted the side uses: rings, 2D and 3D filled bases, objective owner marks, VP pills, token and faction badges, the move ghost's base, Quick match lineups (Board 5, HdBoard 3, FxDraw 1, HudActionBar 2, MoveDraw 1, QuickMatchUi 2, Theme 1). The other `P.blue` / `P.crimson` hits are danger, accents or overlay kinds and stay. Options > Camera and view > Your colour: seven 48 dp swatches, the opponent's beside them (`SideColorRow`). Tests: `SideColorsTest`, `OptionsTest`.
 
 **Differs from the plan.** The Options row sits in the view group, not the game group (Options has no game group). 3D bases take the colour through `baseDiscs` (the mesh key already holds the colour, so a change rebuilds them). Sidebar's Classic layout and the lobby seat chips keep their fixed colours.
 
