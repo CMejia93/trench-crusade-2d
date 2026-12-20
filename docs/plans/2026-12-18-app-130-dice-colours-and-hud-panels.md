@@ -311,6 +311,9 @@ Started 2026-12-19T19:00:00-05:00 · Resolved 2026-12-19T20:00:00-05:00 · Elaps
 ## Execution log (APP-131)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-20T00:00:00-05:00 | 2026-12-20T00:30:00-05:00 | 30m | PR 109 | done (stale check: small drift) |
+
+Started 2026-12-20T00:00:00-05:00 · Resolved 2026-12-20T00:30:00-05:00 · Elapsed 30m · Active 30m
 
 ## Execution log (APP-141)
 | Session | Start | End | Duration | Commits | Result |
@@ -392,3 +395,14 @@ Started 2026-12-19T18:05:00-05:00 · Resolved 2026-12-19T18:35:00-05:00 · Elaps
 **Left out.** The portrait scoreboard and Turn panel (finding APP-159).
 
 **Phone test.** 07 smoke step 4 and APP-54 steps 1 and 2 reworded.
+
+## Outcome (2026-12-20, APP-131)
+**Intent.** The roll strip moved about the screen looking for a free spot, was framed in the outcome's colour before its dice landed, and drew every die the same.
+
+**Applied solution** (PR 109). Engine: `DiceStep.injury`, true for the INJURY / BLOODBATH step. App: `rollSide` (the actor's side, else the target's), `rollFrame`, `diceFill` and `pipOn` in `DiceUi.kt`; the strip's frame and dice take the roller's `SideColors` colour from the first frame, Injury dice are `P.injury`, pips are bone (dark on the light Bone colour); `RollCard` and its `DiceRow` likewise; the outcome pill and the verdicts keep their tone. `HudRolls` puts the strip at the top centre (`HudLayout.rollTop`: 4 dp when it fits between the ☰ row and the camera bar, else under both), the pinned card in the same spot, and the calculation bars start under it while it shows (`hud-roll`, `rollOn`). Removed: `HudPlacement.rollAnchor`, `RollSpot`, `RollAnchor`, `HudPlacementTest`, `FOCUS_PAD`, `MOVES_STRIP`, the `messages` count and the APP-74 move. Tests: `RollStripTest` (`theStripIsAtTheTopCentre`, `theRollersColourFramesTheStripAndInjuryDiceAreRed`), `RollEventTest`.
+
+**Differs from the plan.** The strip's centring is by construction (`Alignment.TopCenter`), with a pure test of its top (`rollTop`), not a screen test at the three sizes: a roll cannot be driven into the layout harness without a long scripted fight. The slide of the strip was already from the top, so `HudSlide` stays. `INSET_TOP` (110 dp) was not changed and not measured against the strip in portrait (under the top row it ends about 140 dp down): 07 APP-54 step 5 checks the camera framing on the phone, and APP-141 reads the strip's band.
+
+**Left out.** A screen test of the strip's centre and of the calculation bars under it (finding below if the phone check fails).
+
+**Phone test.** 07 smoke step 7 and APP-54 step 5 reworded.
