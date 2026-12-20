@@ -3,6 +3,7 @@ package tc.engine.sim
 import tc.engine.data.BATTERY_SHOT
 import tc.engine.data.WeaponDef
 import tc.engine.i18n.Tr
+import tc.engine.platform.Math
 
 // GameState, part: SIM-25, the Grand Cannon gun battery of the Defenders of the Iron Wall (Sultanate p.21).
 

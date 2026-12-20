@@ -6,6 +6,11 @@ import tc.engine.i18n.NameKind
 import tc.engine.data.WeaponKind
 import tc.engine.dice.Rng
 import tc.engine.sim.GameState.Plan
+import tc.engine.platform.PriorityQueue
+import tc.engine.platform.HashMap
+import tc.engine.platform.HashSet
+import tc.engine.platform.putIfAbsent
+import tc.engine.platform.Math
 
 // GameState, part: movement and charges (dash dice and budgets, pathfinding, move/retreat/charge plans, SKIRMISHER evade, walking with its hazards and falls, forced moves, mines). See docs/agent-reference.md, "sim/ file layout".
 
@@ -211,10 +216,10 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
     val cost = HashMap<Pos, Int>(); val risk = HashMap<Pos, Int>(); val parent = HashMap<Pos, Pos>(); val len = HashMap<Pos, Int>()
     val jumps = HashSet<Pos>(); val overs = HashSet<Pos>(); val blocked = HashMap<Pos, ClimbBlock>()
     val done = HashSet<Pos>()
-    val pq = java.util.PriorityQueue<Node>(compareBy<Node>({ it.cost }, { it.risk }, { it.len }, { it.pos.y }, { it.pos.x }))
+    val pq = PriorityQueue<Node>(compareBy<Node>({ it.cost }, { it.risk }, { it.len }, { it.pos.y }, { it.pos.x }))
     cost[start] = 0; risk[start] = 0; len[start] = 0; pq.add(Node(start, 0, 0, 0))
-    while (pq.isNotEmpty()) {
-        val n = pq.poll()
+    while (true) {
+        val n = pq.poll() ?: break
         if (!done.add(n.pos)) continue
         if (n.pos != start && stopAt(n.pos)) continue
         val gp = parent[n.pos]

@@ -7,6 +7,7 @@ import tc.engine.sim.MapLayout
 import tc.engine.sim.Maps
 import tc.engine.sim.Scenario
 import kotlin.random.Random
+import tc.engine.platform.HashSet
 
 /** A rolled quick match (APP-14): everything a session needs but the AI style, which comes from the options. */
 data class QuickMatchSetup(val scenario: Scenario, val map: MapLayout, val mine: Roster, val theirs: Roster, val humanSide: Int, val seed: Long) {

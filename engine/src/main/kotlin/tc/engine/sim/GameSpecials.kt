@@ -11,6 +11,8 @@ import tc.engine.dice.RollResult
 import tc.engine.dice.SuccessRoll
 import tc.engine.rules.Resolver
 import tc.engine.sim.GameState.Mine
+import tc.engine.platform.HashSet
+import tc.engine.platform.Math
 
 // GameState, part: special ACTIONs and spells (what a model may cast or use, their labels and costs, Undo Creation pieces, Rend the World, Lotus Eater, doSpecial and doCast). See docs/agent-reference.md, "sim/ file layout".
 
@@ -853,7 +855,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             m.usedUp += "astragaloi"
             val bet = (choosers[t.side]?.temptFate(this, t, m) ?: 1).coerceIn(-1, 1)
             val roll = rng.d6() + rng.d6()
-            val right = Integer.signum(roll - 7) == bet
+            val right = roll.compareTo(7) == bet
             val betText = when (bet) { -1 -> Tr.t("card.specials.less_than"); 0 -> Tr.t("card.specials.exactly"); else -> Tr.t("card.specials.more_than") }
             note(Tr.t("log.specials.tempts_fate_s_player_bets", "m" to name(m), "t" to name(t), "betText" to betText, "roll" to roll, "v" to (if (right) Tr.t("log.specials.bet_right") else Tr.t("log.specials.bet_wrong"))))
             if (bet != 0) {

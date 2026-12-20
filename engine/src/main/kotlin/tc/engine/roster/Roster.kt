@@ -7,6 +7,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import tc.engine.data.GameData
+import tc.engine.platform.weakMap
+import tc.engine.platform.HashMap
+import tc.engine.platform.synchronized
+import tc.engine.platform.merge
 
 /**
  * A saved warband: model ids (variants like "praetor+blind-rage" included) with counts, and the ducat budget it was built for. [armoury]: Battlekit kept in the
@@ -406,7 +410,7 @@ object Rosters {
         return false
     }
 
-    private val candidateCache = java.util.WeakHashMap<GameData, List<String>>()
+    private val candidateCache = weakMap<GameData, List<String>>()
     /**
      * Every piece of kit some model may be given: weapons, Battlekit, abilities and powers that are bought. Not INNATE kit (unless a list sells it), a profile
      * an ability or a dual-purpose weapon brings with it (`ABILITY-ATTACK`, the target of a `DUAL:` tag), special rules or Fireteam letters.
@@ -840,9 +844,9 @@ object Rosters {
                 t == "CUMBERSOME" -> notes += "CUMBERSOME"
                 t == "PISTOL" -> notes += "PISTOL (no melee use)"
             }
-            if (notes.isNotEmpty()) weaponNotes.getOrPut("${w.name}: ${notes.joinToString(", ")}") { sortedSetOf() }.add(d.name)
+            if (notes.isNotEmpty()) weaponNotes.getOrPut("${w.name}: ${notes.joinToString(", ")}") { mutableSetOf() }.add(d.name)
         }
-        for ((note, who) in weaponNotes) warn(Tr.t("roster.weapon_rules_not_simulated_carried", "note" to note, "v" to who.joinToString()))
+        for ((note, who) in weaponNotes) warn(Tr.t("roster.weapon_rules_not_simulated_carried", "note" to note, "v" to who.sorted().joinToString()))
         for (d in distinct) for (g in d.gear) {
             val rule = data.rules[g] ?: continue
             if (rule.id == "unholy-trinket") warn(Tr.t("roster.has_no_effect_in_the", "dName" to d.name, "ruleName" to rule.name))

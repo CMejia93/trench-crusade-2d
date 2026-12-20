@@ -1,5 +1,7 @@
 package tc.engine.sim
 
+import tc.engine.platform.HashMap
+
 /** One cell of a terrain piece: its kind, the ground height in inches, and the obstacle on it (height in inches and what it looks like). */
 /** `ladder` (MOVE-5): a ladder, rungs or a rugged face on the sides of this cell that drop more than 1" (Rulebook p.19: climbed as Open terrain). */
 data class Cell(val t: Terrain, val h: Int = 0, val ob: Int = 0, val look: Look = Look.NONE, val smoke: Boolean = false, val ladder: Boolean = false)

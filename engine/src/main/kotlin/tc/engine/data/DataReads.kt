@@ -1,6 +1,10 @@
 package tc.engine.data
 
-import java.util.concurrent.ConcurrentHashMap
+import tc.engine.platform.concurrentSet
+import tc.engine.platform.systemProperty
+import kotlin.jvm.JvmField
+import kotlin.jvm.JvmStatic
+
 
 /**
  * BUILD-19: which data JSON entries a test class reads, for the test map (`gradlew :engine:testMap`, tools/quicktest.py). Off unless
@@ -9,9 +13,9 @@ import java.util.concurrent.ConcurrentHashMap
  * Off, [recording] returns the map itself and nothing is kept, so the game and the app pay nothing for it.
  */
 object DataReads {
-    @JvmField val enabled: Boolean = System.getProperty("tc.testmap.data") == "true"
+    @JvmField val enabled: Boolean = systemProperty("tc.testmap.data") == "true"
     /** "file\tid"; id [ALL] for the whole file. */
-    private val reads: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val reads: MutableSet<String> = concurrentSet()
     const val ALL = "*"
 
     fun read(file: String, id: String) { if (enabled) note(file, id) }

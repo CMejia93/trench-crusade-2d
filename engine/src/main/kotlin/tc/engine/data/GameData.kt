@@ -2,6 +2,9 @@ package tc.engine.data
 
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import tc.engine.platform.concurrentMap
+import tc.engine.platform.resourceText
+import tc.engine.platform.computeIfAbsent
 
 class DataError(val problems: List<String>) : Exception("Invalid game data:\n" + problems.joinToString("\n") { " - $it" })
 
@@ -15,7 +18,7 @@ class GameData private constructor(
     val weapons: Map<String, WeaponDef>,
     val rules: Map<String, RuleDef>,
 ) {
-    private val variants = java.util.concurrent.ConcurrentHashMap<String, ModelDef>()
+    private val variants = concurrentMap<String, ModelDef>()
 
     /**
      * A model id, optionally with extra gear: "janissary+musical-instrument" is a Janissary carrying a Musical
@@ -80,7 +83,7 @@ class GameData private constructor(
     )
 
     fun weapon(id: String) = weapons[id] ?: batteryShot(id) ?: error("unknown weapon '$id'")
-    private val batteryShots = java.util.concurrent.ConcurrentHashMap<String, WeaponDef>()
+    private val batteryShots = concurrentMap<String, WeaponDef>()
     /** SIM-25: the Grand Cannon of a gun battery on the table: the cannon's own profile (Sultanate p.21) under an id that says which battery fires. */
     private fun batteryShot(id: String): WeaponDef? = if (!id.startsWith(BATTERY_SHOT)) null else weapons["grand-cannon"]?.let { w -> batteryShots.getOrPut(id) { w.copy(id = id) } }
     fun rule(id: String) = rules[id] ?: error("unknown rule '$id'")
@@ -197,8 +200,7 @@ class GameData private constructor(
 
         /** Loads the bundled pilot data for a rules version, e.g. "v1.1". */
         fun loadBundled(version: String = "v1.1"): GameData {
-            fun res(name: String) = GameData::class.java.getResourceAsStream("/data/$version/$name")
-                ?.readBytes()?.toString(Charsets.UTF_8) ?: error("missing resource /data/$version/$name")
+            fun res(name: String) = resourceText("/data/$version/$name") ?: error("missing resource /data/$version/$name")
             return fromJson(res("models.json"), res("weapons.json"), res("rules.json"))
         }
     }

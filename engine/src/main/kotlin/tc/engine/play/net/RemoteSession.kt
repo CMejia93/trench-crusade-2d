@@ -21,9 +21,12 @@ import tc.engine.sim.Pt
 import tc.engine.sim.RollEvent
 import tc.engine.sim.Scenario
 import tc.engine.sim.Simulator
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlin.reflect.KClass
+import tc.engine.platform.nanoTime
+import tc.engine.platform.Latch
+import tc.engine.platform.synchronized
+import tc.engine.platform.Math
+import kotlin.concurrent.Volatile
 
 /**
  * APP-107: what a player needs to take their seat back after their app was closed: the app may keep it in a file ([RemoteSession.rejoin]). [nonce] and
@@ -131,7 +134,7 @@ class RemoteSession private constructor(
     @Volatile private var noteId: Int? = null
     @Volatile private var noteUntil = 0L
     /** The host is waiting after an Activation ended. */
-    override val pausing: Boolean get() = noteId != null && System.nanoTime() < noteUntil
+    override val pausing: Boolean get() = noteId != null && nanoTime() < noteUntil
     override fun skipFx(fxId: Int) { if (fxId == playing) playUntil = minOf(playUntil, clock()); send(ClientFrame.FxDone(fxId)) }
     override fun skipPause() { noteId?.let { send(ClientFrame.NoteDone(it)) } }
     @Volatile private var playing = 0
@@ -212,10 +215,10 @@ class RemoteSession private constructor(
         if (hello.warbands[humanSide] != Rosters.warband(data, ticket.roster, ticket.name.take(40))) return false
         val papers = MatchPapers(matchId, p.secret, p.nonces, emptyMap(), emptyList())
         val again = MatchRecord(PROTOCOL, data.rulesVersion, papers, humanSide, people, hello.warbands, hello.scenario, hello.board, p.played).session(data, humanSide)
-        val stopped = CountDownLatch(1)
-        again.listener = { stopped.countDown() }   // at the end, or where the record no longer fits the game
+        val stopped = Latch()
+        again.listener = { stopped.open() }   // at the end, or where the record no longer fits the game
         again.start()
-        val done = stopped.await(5, TimeUnit.MINUTES)
+        val done = stopped.await(300_000)
         val same = done && again.prompt is Prompt.GameOver && table(again.view) == table(view) && dice(again.rollHistory()) == dice(rollHistory())
         again.stop()
         return same
@@ -256,7 +259,7 @@ class RemoteSession private constructor(
             }
             is HostFrame.EndNoteEvent -> {
                 if (f.watching) prompt = Prompt.Watching
-                noteId = f.note.id; noteUntil = System.nanoTime() + f.note.pauseMs * 1_000_000L
+                noteId = f.note.id; noteUntil = nanoTime() + f.note.pauseMs * 1_000_000L
                 val l = endListener
                 if (l == null) skipPause()
                 else if (behind) { skipPause(); listener?.invoke(prompt) }
@@ -318,7 +321,7 @@ class RemoteSession private constructor(
             val back = ClientFrame.Resume(PROTOCOL, data.rulesVersion, ticket.matchId, ticket.key, 0, null, null, Tr.lang)
             greet(data, transport, onError, back, onStart, onOffer = { null }) { h -> RemoteSession(data, transport, h, ticket.roster, ticket.name, ticket.nonce, ticket.commitment, clock, onError) }
         }
-        private fun now() = System.nanoTime() / 1_000_000
+        private fun now() = nanoTime() / 1_000_000
 
         private fun greet(data: GameData, transport: Transport, onError: (String) -> Unit, first: ClientFrame, onStart: (RemoteSession) -> Unit, onOffer: (HostFrame.Offer) -> ClientFrame?, make: (HostFrame.Hello) -> RemoteSession) {
             val wire = Wire { null }

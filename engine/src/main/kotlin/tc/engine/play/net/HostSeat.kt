@@ -11,6 +11,9 @@ import tc.engine.roster.Rosters
 import tc.engine.roster.Severity
 import tc.engine.sim.Board
 import tc.engine.sim.Warband
+import tc.engine.platform.nanoTime
+import tc.engine.platform.synchronized
+import kotlin.concurrent.Volatile
 
 /**
  * APP-106: waits on [transport] for a client. It answers a [ClientFrame.Hi] with the [commitment] to the host's secret (APP-107) and calls [onJoin] with each
@@ -57,7 +60,7 @@ private fun otherApp(data: GameData, version: Int, rules: String, lang: Lang): S
  */
 class HostSeat(
     val session: InteractiveSession, override val seat: Int, transport: Transport, val papers: MatchPapers, join: ClientFrame.Join? = null,
-    private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val clock: () -> Long = { nanoTime() / 1_000_000 },
 ) : InteractiveSession.Watcher {
     val name: String get() = papers.names[seat]
     /** The client left the match and so lost it; called once, on the transport's thread. */

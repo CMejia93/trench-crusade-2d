@@ -1,5 +1,7 @@
 package tc.engine.dice
 
+import tc.engine.platform.Math
+
 /** Exact rational number (reduced, den > 0). Used so probabilities can be compared to hand math with no rounding. */
 class Frac private constructor(val num: Long, val den: Long) : Comparable<Frac> {
 

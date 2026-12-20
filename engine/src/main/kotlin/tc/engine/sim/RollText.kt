@@ -11,7 +11,7 @@ import tc.engine.i18n.Tr
  */
 object RollText {
     private val NOT_KEY = Regex("[^a-z0-9]+")
-    fun keyOf(id: String): String = "roll." + id.lowercase(java.util.Locale.ROOT).replace("'", "").replace(NOT_KEY, "_").trim('_')
+    fun keyOf(id: String): String = "roll." + id.lowercase().replace("'", "").replace(NOT_KEY, "_").trim('_')
 
     /** A step label, a verdict, an outcome or the first part of a title. An outcome made of two ("HIT - DOWN") is read part by part. */
     fun word(id: String): String {

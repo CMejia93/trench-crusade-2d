@@ -14,6 +14,7 @@ import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
+import tc.engine.platform.Math
 
 /**
  * APP-42 P0 (docs/plans/2026-12-13-3d-projectiles-and-status-effects.md): what flies across the table for an attack or a spell, as pure maths

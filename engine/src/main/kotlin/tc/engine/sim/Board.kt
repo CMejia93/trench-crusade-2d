@@ -1,6 +1,10 @@
 package tc.engine.sim
 
 import kotlin.math.abs
+import tc.engine.platform.concurrentMap
+import tc.engine.platform.HashSet
+import tc.engine.platform.computeIfAbsent
+import tc.engine.platform.Math
 
 @kotlinx.serialization.Serializable(with = PosText::class)
 data class Pos(val x: Int, val y: Int)
@@ -115,10 +119,10 @@ class Board(
     fun inBounds(p: Pos) = p.x in 0 until width && p.y in 0 until height
 
     /** What [Sight] has worked out between two spots on this table, shared by every game on it (see [Sight.key]). */
-    internal val sightCache = java.util.concurrent.ConcurrentHashMap<Long, Int>()
+    internal val sightCache = concurrentMap<Long, Int>()
     /** RULES-14: a number (0-63) for each base and height pair [Sight] has seen on this table, so a pair fits its cache key ([Sight.key]). */
-    internal val sightSizes = java.util.concurrent.ConcurrentHashMap<Int, Int>()
-    private val clearanceMaps = java.util.concurrent.ConcurrentHashMap<Int, ClearanceMap>()
+    internal val sightSizes = concurrentMap<Int, Int>()
+    private val clearanceMaps = concurrentMap<Int, ClearanceMap>()
     /** Where a base of `mm` can stand and pass on this table ([ClearanceMap]); built once per board and base size, shared by every game on it. */
     private val clearanceBySize = arrayOfNulls<ClearanceMap>(128)
     fun clearanceFor(mm: Int): ClearanceMap =

@@ -1,5 +1,9 @@
 package tc.engine.sim
 
+import tc.engine.platform.HashMap
+import tc.engine.platform.HashSet
+import tc.engine.platform.Math
+
 /** MOVE-14: which ACTION a [ReachField] is for. A Move and a Dash keep 1" from enemies; a Retreat ends more than 1" from them (Rulebook p.17-18). */
 enum class MoveMode { MOVE, DASH, RETREAT }
 

@@ -3,6 +3,7 @@ package tc.engine.play
 import tc.engine.sim.Board
 import tc.engine.sim.Motion
 import tc.engine.sim.Pos
+import tc.engine.platform.Math
 
 /**
  * APP-50: a point the 3D view keeps clear of terrain: the foot of model [id] (or of an aimed cell or a BLAST's centre, [id] -1) at ([x], [y], [z])

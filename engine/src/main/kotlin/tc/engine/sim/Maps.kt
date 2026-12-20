@@ -1,6 +1,8 @@
 package tc.engine.sim
 
 import tc.engine.i18n.Tr
+import tc.engine.platform.concurrentMap
+import tc.engine.platform.HashSet
 
 /** A piece placed on the left half of the table; its half-turn twin lands on the right half, so neither side has the better ground. */
 class Placement(
@@ -450,7 +452,7 @@ object Maps {
         Preset("nml-smokescreen", "No Man's Land: Smokescreen", MapProfile.LEGACY_43x37.copy(smokeClouds = 2), 5),
     )
 
-    private val generatedCache = java.util.concurrent.ConcurrentHashMap<String, MapGenSuccess>()
+    private val generatedCache = concurrentMap<String, MapGenSuccess>()
 
     /** The accepted result for a preset (generated on first use, then kept). */
     fun generate(pr: Preset): MapGenSuccess = generatedCache.getOrPut(pr.id) {

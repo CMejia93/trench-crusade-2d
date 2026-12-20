@@ -17,6 +17,7 @@ import tc.engine.dice.SuccessRoll
 import tc.engine.rules.AttackContext
 import tc.engine.rules.RangeBand
 import tc.engine.rules.Resolver
+import tc.engine.platform.Math
 
 // GameState, part: attacks and the resolver glue (weapons a model may fight with, off-hand and extra arms, attackContext, shooting, flame lines and blasts, fighting, resolveAttack and resolveAttackCore, Bloodbath cost). See docs/agent-reference.md, "sim/ file layout".
 

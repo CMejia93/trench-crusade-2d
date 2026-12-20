@@ -10,6 +10,8 @@ import tc.engine.dice.SuccessRoll
 import tc.engine.rules.Resolver
 import tc.engine.sim.GameState.Mine
 import tc.engine.sim.GameState.Plan
+import tc.engine.platform.HashSet
+import tc.engine.platform.Math
 
 // GameState, part: odds and explanations for the UI (route and charge tests, ACTION Success Rolls, attack and blast areas, the "How is this calculated?" explanations). Read-only previews. See docs/agent-reference.md, "sim/ file layout".
 

@@ -2,6 +2,7 @@ package tc.engine.sim
 
 import tc.engine.dice.Rng
 import tc.engine.dice.SeededRng
+import tc.engine.platform.HashMap
 
 /**
  * What a generated table is built for: the table size, where the objectives go and how much of each kind of terrain it gets. A profile and a seed
@@ -87,7 +88,7 @@ object MapGenerator {
             failures["score<${profile.minScore.toInt()}"] = (failures["score<${profile.minScore.toInt()}"] ?: 0) + 1
             if (best == null || report.score > best.second) best = MapGenSuccess(profile, seed, attempt + 1, layout, report) to report.score
         }
-        return MapGenFailure(profile, seed, profile.maxAttempts, failures.toSortedMap(), best?.first?.report ?: bestIllegal)
+        return MapGenFailure(profile, seed, profile.maxAttempts, failures.entries.sortedBy { it.key }.associate { it.key to it.value }, best?.first?.report ?: bestIllegal)
     }
 
     /** Placement bookkeeping: which cells are taken, with the table's half-turn twin of every piece taken too. */

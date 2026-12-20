@@ -10,6 +10,7 @@ import tc.engine.dice.Rng
 import tc.engine.dice.RollResult
 import tc.engine.dice.SuccessRoll
 import tc.engine.rules.Resolver
+import tc.engine.platform.Math
 
 // GameState, part: Success Rolls and hazards (RISKY rolls, test dice, Blood Markers and Blessings spent on tests, the Black Heart, hazard injuries from fire, gas and falls). See docs/agent-reference.md, "sim/ file layout".
 

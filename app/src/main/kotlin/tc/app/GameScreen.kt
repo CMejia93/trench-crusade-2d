@@ -793,7 +793,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val mapWithOverlays: @Composable (Modifier) -> Unit = { mod ->
             Box(mod) {
                 board(Modifier.fillMaxSize())
-                if (Settings.showTimings) s.timings.peekLast()?.let { t ->
+                if (Settings.showTimings) s.timings.toList().lastOrNull()?.let { t ->
                     Text(t.text(), color = P.bone, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
                         .background(P.iron.copy(alpha = 0.85f)).padding(horizontal = 6.dp, vertical = 3.dp))
                 }

@@ -1,5 +1,8 @@
 package tc.engine.dice
 
+import tc.engine.platform.HashMap
+import tc.engine.platform.merge
+
 /** Which dice of a pool are summed. */
 enum class Keep { HIGHEST, LOWEST, ALL }
 

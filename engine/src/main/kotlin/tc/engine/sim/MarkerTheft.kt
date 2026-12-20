@@ -3,6 +3,8 @@ package tc.engine.sim
 import kotlinx.serialization.Serializable
 import tc.engine.i18n.Names
 import tc.engine.i18n.Tr
+import tc.engine.platform.HashMap
+import tc.engine.platform.merge
 
 // GameState, part: the two spells that take markers off other models and place them next to the caster (RULES-8):
 // What is Yours is Mine (Envy, Court p.29) and Greedy Hearts (Greed, Court p.21). The player picks the mix; the AI's pick is the default.

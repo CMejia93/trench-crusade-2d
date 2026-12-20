@@ -2,6 +2,9 @@ package tc.engine.roster
 
 import kotlinx.serialization.json.*
 import tc.engine.data.GameData
+import tc.engine.platform.HashMap
+import tc.engine.platform.merge
+import tc.engine.platform.putIfAbsent
 
 /**
  * Imports a warband exported by Trench Companion (the "warband-id", "models": [...] JSON).

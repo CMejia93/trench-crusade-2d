@@ -1,6 +1,5 @@
 package tc.engine.i18n
 
-import java.util.Locale
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import tc.engine.data.GameData
@@ -9,6 +8,8 @@ import tc.engine.data.ModelDef
 import tc.engine.roster.Variants
 import tc.engine.sim.Maps
 import tc.engine.sim.Scenario
+import tc.engine.platform.resourceText
+import tc.engine.platform.nfd
 
 /** What a name belongs to. Two kinds may use the same id. */
 enum class NameKind { MODEL, WEAPON, RULE, FACTION, VARIANT, SCENARIO, MAP, PIECE, CARD }
@@ -20,9 +21,9 @@ enum class NameKind { MODEL, WEAPON, RULE, FACTION, VARIANT, SCENARIO, MAP, PIEC
  */
 object Names {
     private val table: Map<NameKind, Map<String, String>> by lazy {
-        val raw = Names::class.java.getResourceAsStream("/i18n/names.es.json")?.use { it.readBytes().toString(Charsets.UTF_8) } ?: error("missing names.es.json")
+        val raw = resourceText("/i18n/names.es.json") ?: error("missing names.es.json")
         InfoJson.decodeFromString(MapSerializer(String.serializer(), MapSerializer(String.serializer(), String.serializer())), raw)
-            .mapKeys { NameKind.valueOf(it.key.uppercase(Locale.ROOT)) }
+            .mapKeys { NameKind.valueOf(it.key.uppercase()) }
     }
 
     /** The ids and English names of every kind, so that a name can be found by what the data calls it as well as by its id. */
@@ -85,9 +86,9 @@ object Names {
     /** Whether [query] is found in the English name or in the shown one, accents and case ignored (the search boxes, APP-64). */
     fun matches(query: String, english: String, shown: String): Boolean = fold(query).let { q -> q in fold(english) || q in fold(shown) }
     private val MARKS = Regex("\\p{Mn}+")
-    fun fold(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(MARKS, "").lowercase(Locale.ROOT)
+    fun fold(s: String): String = nfd(s).replace(MARKS, "").lowercase()
 
     private val NOT_ID = Regex("[^a-z0-9]+")
     /** The id the data gives an entry with this name: "Iscariot's Rope" is `iscariots-rope`. */
-    fun idOf(english: String): String = english.lowercase(Locale.ROOT).replace("'", "").replace(NOT_ID, "-").trim('-')
+    fun idOf(english: String): String = english.lowercase().replace("'", "").replace(NOT_ID, "-").trim('-')
 }
