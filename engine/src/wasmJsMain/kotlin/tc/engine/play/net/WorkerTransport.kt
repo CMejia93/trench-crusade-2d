@@ -82,7 +82,7 @@ private fun post(t: String, s: String) { js("self.postMessage({ t, s })") }
 private fun onStart(f: (JsAny, String, String) -> Unit) { js("{ self.onmessage = e => { self.onmessage = null; f(e.data.box, e.data.resources, e.data.setup); }; }") }
 
 /**
- * What the Worker's script runs (src/webhost): waits for the page's [SoloSetup], then plays and serves its match until the page ends the Worker. It never
+ * What the Worker's script runs (src/workerhost): waits for the page's [SoloSetup], then plays and serves its match until the page ends the Worker. It never
  * comes back to the event loop; everything the page sends is read by [SharedInbox], mostly from inside the rules, where the game waits for an answer.
  */
 fun runWorkerHost() {

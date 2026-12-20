@@ -13,11 +13,11 @@ kotlin {
     wasmJs {
         nodejs { testTask { environment("TC_ENGINE", projectDir.absolutePath); useMocha { timeout = "120s" } } }
         browser { testTask { enabled = false } }   // the same test as under Node; webHostTest is the one in a browser
-        // APP-117: two programs on top of the engine: the Web Worker's script, and the page that tests it
+        // APP-117: two programs on top of the engine: the Web Worker's script (src/workerhost), and the page that tests it (src/workertest)
         for (name in listOf("webhost", "webtest")) {
             val main = compilations.getByName("main")
             val c = compilations.create(name) { associateWith(main) }
-            c.defaultSourceSet.kotlin.srcDir("src/$name/kotlin")
+            c.defaultSourceSet.kotlin.srcDir("src/worker${name.removePrefix("web")}/kotlin")   // not src/web...: Kotlin reads src/webTest as the tests of every web target
             binaries.executable(c)
         }
     }
@@ -73,7 +73,7 @@ val webHostSite by tasks.registering(Sync::class) {
         from(layout.buildDirectory.dir("compileSync/wasmJs/$name/${name}ProductionExecutable/optimized")) { into(name); exclude("*.map") }
         dependsOn(optimize)
     }
-    from("src/webtest/index.html")
+    from("src/workertest/index.html")
     from("src/main/resources") { into("resources") }
     into(layout.buildDirectory.dir("web-host-site"))
 }

@@ -11,7 +11,7 @@ import tc.engine.sim.Scenario
 
 /**
  * APP-117: one match of a [Bot] against the AI that must come out the same wherever it is played: at one table on the JVM (ParityLines.kt writes its [lines]
- * to a file), behind a [SoloHost] on a line in memory, and in a browser with the engine in a Web Worker (src/webtest, tools/test_web_host.mjs).
+ * to a file), behind a [SoloHost] on a line in memory, and in a browser with the engine in a Web Worker (src/workertest, tools/test_web_host.mjs).
  */
 class SoloMatch(val data: GameData) {
     private val rosters = Templates.rosters(data).asSequence().filter { r -> Rosters.validate(data, r).none { it.severity == Severity.ERROR } }.take(2).toList()
