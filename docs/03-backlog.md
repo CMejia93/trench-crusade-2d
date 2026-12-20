@@ -14,7 +14,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
 - **APP-125** [CODE] [Sonnet]: no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
-- **APP-126** [CODE] [Sonnet]: a Glorious Deeds table opened from the briefs, the match and the end-of-game summary. Plan: `docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`.
 - **APP-131** [CODE] [Sonnet] (`SideColors` is done): the roll strip at the top centre in the rolling side's colour; Injury dice red. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-131.
 - **APP-141** [CODE] [Opus] (after APP-131, whose strip band it uses): while an action plays, the acting model and its target fill most of the free screen. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-141.
 - **APP-97** [THREAD] [Opus]: a tap on the middle of the left or right edge turns the map 22.5°; no two-thumb rotation. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
