@@ -14,8 +14,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
 - **APP-125** [CODE] [Sonnet]: no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
-- **APP-141** [CODE] [Opus] (after APP-131, whose strip band it uses): while an action plays, the acting model and its target fill most of the free screen. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-141.
-- **APP-97** [THREAD] [Opus]: a tap on the middle of the left or right edge turns the map 22.5°; no two-thumb rotation. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
 - **APP-101** [THREAD] [Opus]: a tap on a model centres the camera on it, unless it is being targeted. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
 - **APP-98** [THREAD] [Opus]: when the active player changes, zoom on a model that can activate or that a decision affects. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
 - **APP-99** [THREAD] [Opus]: a shot over 12" zooms on the shooter, then follows the projectile. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
