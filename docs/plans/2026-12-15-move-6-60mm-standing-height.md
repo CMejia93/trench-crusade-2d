@@ -25,6 +25,24 @@ Locked behind MOVE-7 (backlog). MOVE-7 makes crate stacks and wrecks standable t
 ## Amendment (2026-12-17, MOVE-13)
 MOVE-13 (backlog, ranked above this) makes a climb legal only where `Geometry.place` accepts the mover's base on the surface (more than half of it, Rulebook p.15, which holds for every base size) and adds climbing over thin pieces. When this plan changes `Geometry.place` for 60mm bases, the climb edges follow it with no extra work: add to `LargeBaseLevelTest` a 60mm climb onto a level that is accepted only after this change, and re-run MOVE-13's `ClimbRoomTest`. Nothing else in this plan changes; the ⚠ line in 03 is removed.
 
+## Amendment (2026-12-20, code)
+**Where the code is:** one WIP commit on top of main, on `claude/project-thread-rgw3ge` (local copy: branch `move-6-wip`). It compiles (engine, engine tests, app). **No test has been run on it** and `LargeBaseLevelTest` is not written.
+
+**Probe (every table, strict reading: over half the base exactly on the level, nothing under it more than 1" above, every cell passable and standable):** 28 centre spots where no neighbouring cell takes the base, all 60mm: 24 on Corner ruin floors (3" drop, 12 tables) and 4 on tower tops (12" drop: Trench Line 18,16 and 24,20; Redoubt 24,10 and 18,26). In all 28 the cell has no room for the base at its own height, so a 60mm base has only one possible height in each cell.
+
+**Change to the approach:** no `ModelState.standZ`. Because the height depends only on the cell and the base size, it is looked up, not stored, so nothing has to be cleared, saved or undone:
+1. `Geometry.place` tries the ordinary test, then for 60mm and larger the new `raised` (the higher level holding over half the base). `ClearanceMap.height(cell)` keeps the raised height, only for cells with no ordinary spot.
+2. `Board.standHeight(cell, mm)` and `GameState.standHeight(cell, model)` / `standing(cell, model)` replace `heightAt` wherever a model's height is meant: sight, Elevated Position, falls, climbs, pushes, deployment, AI, previews, both views. `climbs`, `drop`, `falls`, `climbsOver` and `openStep` take the mover as an optional last argument (none = the cells' own heights, as the older tests call them).
+
+**Side effect to check and put in the Outcome:** a 60mm base can no longer pass at ground level through such a notch cell.
+
+**Left:**
+1. Review the WIP diff, above all `ClearanceMap.raised` (it sets `stop`, `pass` and `wide` and clears `offLattice`) and any `heightAt` read of a model's cell that was missed.
+2. `PlacementScanTest` (slow): remove the 60mm exception and update the counts.
+3. Write `LargeBaseLevelTest`: the Corner ruin floor (sees and is seen at 3", falls when pushed off, 3D height), a crate stack or wreck top (MOVE-7), a 60mm climb accepted only now (MOVE-13).
+4. `SightTest`, the movement classes, `PlatformStandTest`, `ClimbRoomTest`, `HumanMoveStressTest`, `quicktest.py --run` once, the slow classes for movement, the app compile and `:app:testDebugUnitTest`.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| code, PC (project thread) | 2026-12-20T07:32:00-05:00 | 2026-12-20T07:38:16-05:00 | 6m | WIP on `claude/project-thread-rgw3ge`, not merged | part: probe and design, code written and compiling, untested (stopped at a context compaction) |
