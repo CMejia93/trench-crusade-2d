@@ -12,6 +12,7 @@ IRON, IRON_HI, IRON_SH = (58, 56, 62, 255), (128, 126, 136, 255), (28, 26, 32, 2
 RUST = (112, 54, 30, 255)
 HAIR, HAIR_HI = (70, 20, 18, 255), (120, 40, 30, 255)
 BLADE, BLADE_HI = (170, 164, 150, 255), (226, 222, 210, 255)
+FACE, FACE_HI, FACE_SH = (176, 150, 132, 255), (214, 190, 168, 255), (110, 84, 74, 255)
 
 
 def torso(d, g, p):
@@ -36,6 +37,17 @@ def head(d, g, p):
         tip = T.v3add(base, (-3.4 - (R.rnd(k + fi, 3) * 1.6), 2.2 + R.rnd(k, 4) * 2.4, (t - 0.5) * 3))
         T.seg(d, g, base, tip, 1.4, HAIR if k % 2 else HAIR_HI)
     PL.head(d, g, p)
+    # APP-146 look brief (Court p.14): a twisted face resembling a human's, set in the insect's head
+    fp = lambda u, z: g.s(hp(4.0, u, z))
+    T.poly(d, g, [hp(3.4, 2.8, -2.6), hp(3.4, 2.8, 2.6), hp(4.2, -0.6, 2.8), hp(3.8, -3.4, 1.6), hp(3.6, -4.0, 0), hp(3.8, -3.4, -1.6), hp(4.2, -0.6, -2.8)], FACE)
+    T.line(d, g, [hp(3.4, 2.8, 2.6), hp(4.2, -0.6, 2.8), hp(3.8, -3.4, 1.6)], FACE_HI)
+    for z in (-1.3, 1.3):                                                    # human eyes, too wide apart, red-rimmed
+        R.disc(d, fp(1.0, z * 1.1), 0.9, (230, 220, 196, 255))
+        d.point(fp(1.0, z * 1.1), fill=(30, 10, 10, 255))
+    T.line(d, g, [hp(4.4, 0.6, 0), hp(4.6, -0.8, 0.2)], FACE_SH)            # the nose
+    T.line(d, g, [hp(4.2, -2.0, -1.4), hp(4.3, -2.4, 0), hp(4.2, -2.0, 1.4)], (60, 20, 20, 255))   # a pained, open mouth
+    for z in (-0.8, 0.0, 0.8):
+        d.point(fp(-2.2, z), fill=(230, 220, 196, 255))
     T.poly(d, g, [hp(-1, 4.6, -3.6), hp(-1, 4.6, 3.6), hp(2.6, 3.4, 3.2), hp(2.6, 3.4, -3.2)], IRON)   # helm plate over the brow
     T.line(d, g, [hp(-1, 4.6, 3.6), hp(2.6, 3.4, 3.2)], IRON_HI)
 
@@ -75,4 +87,4 @@ BASE_ROWS = ["idle", "move", "fly", "charge", "sting", "hit", "down", "death"]
 WEAPONS = []
 DEFAULT = {"melee": None, "ranged": None, "gear": ["crown-of-hellfire"]}
 EVENTS = {"sting": {"hit": 3}}
-SCALE = {"anchor_x": 46.0}
+SCALE = {"anchor_x": 46.0, "zoom": 2.1}   # APP-146: drawn bigger in its 128 px frame, as far as its attack rows stay inside it (tools/sprites/README.md)

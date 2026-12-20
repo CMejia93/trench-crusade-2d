@@ -11,10 +11,16 @@ UID, NAME, BASE = "scripture-guardian", "Scripture Guardian", 40
 ROWS_, LIB_, KIT_, DEF_, _, EV_ = MC.guardian()
 T.BW, T.BD, T.LW = 1.7, 1.5, 1.6
 K.LIMB.update(head=7.2, neck=19.5)
-STONE, STONE_HI, STONE_SH = (176, 166, 146, 255), (214, 206, 186, 255), (110, 100, 86, 255)
+# APP-146 look brief (Mercenaries p.11): a golem of the tombs, raised by masters of Kabbalah; it wanders reciting the writings
+# entrusted to it, an automaton with Reinforced Armour and a Combat Helmet. Clay body bound in burial linen, script glowing on
+# its brow and chest, a plain iron helmet (the gilded mitre and candles are gone).
+STONE, STONE_HI, STONE_SH = (150, 104, 74, 255), (190, 142, 104, 255), (92, 60, 42, 255)       # clay
+LINEN, LINEN_HI, LINEN_SH = (196, 184, 156, 255), (226, 216, 190, 255), (138, 126, 102, 255)
+HELM, HELM_HI, HELM_SH = (84, 88, 82, 255), (150, 154, 146, 255), (44, 46, 44, 255)
+SCRIPT = (255, 224, 150, 255)
 GOLD, GOLD_HI, GOLD_SH = (180, 140, 56, 255), (232, 196, 104, 255), (110, 80, 30, 255)
 STOLE, STOLE_HI = (140, 26, 30, 255), (186, 50, 46, 255)
-CLOAK, CLOAK_SH = (128, 120, 106, 255), (84, 76, 66, 255)
+CLOAK, CLOAK_SH = (150, 138, 112, 255), (104, 94, 74, 255)            # a burial shroud
 CANDLE, FLAME = (230, 222, 196, 255), R.FL2
 
 
@@ -36,21 +42,20 @@ def torso(d, g, p):
     T.poly(d, g, [B(D0, 0, W0), B(-D0, 0, W0), B(-D1, 17, W1), B(D1, 17, W1)], STONE)
     T.poly(d, g, [B(D0, 0, -W0), B(D0, 0, W0), B(D1, 17, W1), B(D1, 17, -W1)], STONE_SH)
     ff = lambda u: D0 + (D1 - D0) * u / 17 + 0.3
-    for zs in (-1, 1):                                                     # red stole down the chest
-        T.poly(d, g, [B(ff(17), 17, zs * 1.2), B(ff(17), 17, zs * 3.2), B(ff(0), -10, zs * 2.6), B(ff(0), -10, zs * 0.8)], STOLE)
-        T.line(d, g, [B(ff(17), 17, zs * 3.2), B(ff(0), -10, zs * 2.6)], STOLE_HI)
-        d.point(g.s(B(ff(8), 8, zs * 2.0)), fill=GOLD_HI)                  # gold crosses on the stole
-    T.line(d, g, [B(ff(14), 14, 0), B(ff(6), 6, 0)], GOLD)
-    T.line(d, g, [B(ff(11), 11, -1.6), B(ff(11), 11, 1.6)], GOLD)
-    T.line(d, g, [B(ff(15), 15, -4.5), B(ff(12), 12, -3)], (60, 54, 48, 255))   # a crack
+    for u in (3.0, 8.5, 14.0):                                             # burial linen wound round the body
+        T.poly(d, g, [B(ff(u) + 0.1, u - 1.0, -W0 - u * 0.17), B(ff(u) + 0.1, u - 1.0, W0 + u * 0.17), B(ff(u + 2) + 0.1, u + 1.2, W0 + u * 0.17),
+                      B(ff(u + 2) + 0.1, u + 1.2, -W0 - u * 0.17)], LINEN)
+        T.line(d, g, [B(ff(u + 2) + 0.2, u + 1.2, -W0), B(ff(u + 2) + 0.2, u + 1.2, W0)], LINEN_HI)
+    for u in (6.0, 11.5):                                                  # lines of the scripture it recites, glowing in the clay
+        for k in range(5):
+            z = (-2.6 + k * 1.3) * bw / 1.7
+            T.line(d, g, [B(ff(u) + 0.2, u, z - 0.35), B(ff(u) + 0.2, u + (0.4 if k % 2 else -0.2), z + 0.35)], SCRIPT)
+    T.line(d, g, [B(ff(15), 15, -4.5), B(ff(12), 12, -3)], STONE_SH)       # a crack in the clay
     T.line(d, g, [B(D0, 0.5, W0), B(D1, 16.5, W1)], STONE_HI)
-    T.poly(d, g, MC.ring(g, B(0, 18, 0), 4.4 * bd, 6.4 * bw), GOLD)          # gilded collar
-    for zs in (-1, 1):                                                     # candles on the shoulders
-        base = B(-0.6, 19.5, zs * 6.0 * bw)
-        T.seg(d, g, base, T.v3add(base, (0, 3.6, 0)), 1.6, CANDLE)
-        x, y = g.s(T.v3add(base, (0, 3.8, 0)))
-        fl = 1.6 + R.rnd(int(p.get("tail", 0) * 8) * 2 + zs, 51)
-        d.polygon([(x - 0.9, y), (x, y - 2.6 * fl), (x + 0.9, y)], fill=FLAME)
+    T.poly(d, g, MC.ring(g, B(0, 18, 0), 4.4 * bd, 6.4 * bw), HELM_SH)      # the armour's iron gorget
+    for zs in (-1, 1):                                                     # trailing ends of linen at the shoulders
+        base = B(-1.0, 17.5, zs * 5.6 * bw)
+        T.seg(d, g, base, T.v3add(base, (-2.6, -6.0, zs * 0.6)), 1.2, LINEN_SH)
 
 
 def robe(d, g, p):
@@ -59,21 +64,24 @@ def robe(d, g, p):
     sway = (p["fh"] + p["bh"]) * 0.05
     T.poly(d, g, [B(f0, 1, -4.4 * T.BW), B(f0, 1, 4.4 * T.BW), B(f0 + sway, -12, 4.8 * T.BW), B(f0 + sway, -12, -4.8 * T.BW)], STONE_SH)
     T.line(d, g, [B(f0, 1, 4.4 * T.BW), B(f0 + sway, -12, 4.8 * T.BW)], STONE)
-    T.line(d, g, [B(f0, 1, -4.4 * T.BW), B(f0, 1, 4.4 * T.BW)], GOLD_SH)
+    T.line(d, g, [B(f0, 1, -4.4 * T.BW), B(f0, 1, 4.4 * T.BW)], LINEN_SH)
+    T.line(d, g, [B(f0 + sway * 0.5, -6, -4.6 * T.BW), B(f0 + sway * 0.5, -6, 4.6 * T.BW)], LINEN)
 
 
 def head(d, g, p):
     hp = g.head_pt
-    # tall gilded mitre-helm: a pointed crown split in two horns of gold, a face of stone
-    T.poly(d, g, [hp(-3.4, 3.0, -3.6), hp(4.0, 3.0, -3.6), hp(4.0, 3.0, 3.6), hp(-3.4, 3.0, 3.6), hp(-1.2, 13.0, 1.6), hp(1.4, 11.2, 0), hp(-1.2, 13.0, -1.6)], GOLD)
-    T.line(d, g, [hp(4.0, 3.0, 3.6), hp(1.4, 11.2, 0), hp(4.0, 3.0, -3.6)], GOLD_HI)
-    T.line(d, g, [hp(4.2, 3.0, -3.6), hp(4.2, 3.0, 3.6)], GOLD_SH)
-    d.point(g.s(hp(4.0, 7.0, 0)), fill=STOLE_HI)                          # a ruby
-    T.poly(d, g, [hp(4.0, 3.0, -3.2), hp(4.0, 3.0, 3.2), hp(4.4, -4.6, 2.8), hp(4.4, -4.6, -2.8), hp(-3.0, -4.6, -3.0), hp(-3.0, 3.0, -3.2)], STONE)
-    T.line(d, g, [hp(4.4, -4.6, 2.8), hp(4.0, 3.0, 3.2)], STONE_HI)
-    for z in (-1.5, 1.5):
-        T.line(d, g, [hp(4.6, 0.8, z - 0.7), hp(4.6, 0.8, z + 0.7)], (255, 224, 150, 255))   # holy light in the eye slits
-    T.line(d, g, [hp(4.6, -2.4, -1.2), hp(4.6, -2.4, 1.2)], STONE_SH)
+    c = g.s(g.J["head"])
+    R.disc(d, c, 5.0, STONE)                                               # the clay head
+    T.poly(d, g, [hp(3.6, 2.6, -3.0), hp(3.6, 2.6, 3.0), hp(4.4, -3.6, 2.6), hp(3.8, -5.0, 0), hp(4.4, -3.6, -2.6)], STONE)
+    T.line(d, g, [hp(3.6, 2.6, 3.0), hp(4.4, -3.6, 2.6)], STONE_HI)
+    T.poly(d, g, [hp(-4.8, 2.0, -4.6), hp(4.6, 2.0, -4.6), hp(4.6, 2.0, 4.6), hp(-4.8, 2.0, 4.6), hp(-3.0, 6.4, 3.0), hp(2.0, 6.8, 0), hp(-3.0, 6.4, -3.0)], HELM)   # combat helmet
+    T.line(d, g, [hp(-4.8, 2.0, 4.6), hp(4.6, 2.0, 4.6)], HELM_HI)
+    T.line(d, g, [hp(4.7, 2.0, -4.6), hp(4.7, 2.0, 4.6)], HELM_SH)
+    for z in (-1.6, 0.0, 1.6):                                             # the letters of life on its brow, under the rim
+        T.line(d, g, [hp(4.7, 1.2, z - 0.4), hp(4.7, 0.6, z), hp(4.7, 1.2, z + 0.4)], SCRIPT)
+    for z in (-1.3, 1.3):
+        R.disc(d, g.s(hp(4.6, -0.8, z)), 0.8, (40, 24, 18, 255))           # hollow eyes
+    T.line(d, g, [hp(4.6, -3.0, -1.0), hp(4.6, -3.0, 1.0)], SCRIPT)        # the mouth that never stops reciting
 
 
 def arm(d, g, s, near):
@@ -82,12 +90,14 @@ def arm(d, g, s, near):
     lw = T.LW
     T.limb(d, g, sh, el, 4.0 * lw, STONE if near else STONE_SH, STONE_HI if near else None)
     T.limb(d, g, el, hd, 3.6 * lw, STONE if near else STONE_SH, None)
-    R.disc(d, g.s(el), 2.2 * lw, GOLD_SH if near else STONE_SH)            # gilded elbow
+    for t in (0.3, 0.7):                                                   # linen bands on the arm
+        q = tuple(sh[i] + (el[i] - sh[i]) * t for i in range(3)) if t < 0.5 else tuple(el[i] + (hd[i] - el[i]) * (t - 0.4) for i in range(3))
+        R.disc(d, g.s(q), 1.7 * lw, LINEN if near else LINEN_SH)
     R.disc(d, g.s(hd), 2.2 * lw, STONE_SH)
-    R.disc(d, g.s(sh), (4.2 if near else 3.6) * lw, GOLD if near else GOLD_SH)   # gold pauldron
+    R.disc(d, g.s(sh), (4.0 if near else 3.4) * lw, HELM if near else HELM_SH)   # iron pauldron (Reinforced Armour)
     if near:
         c = g.s(sh)
-        d.arc([c[0] - 4.2 * lw, c[1] - 4.2 * lw, c[0] + 4.2 * lw, c[1] + 4.2 * lw], 190, 290, fill=GOLD_HI)
+        d.arc([c[0] - 4.0 * lw, c[1] - 4.0 * lw, c[0] + 4.0 * lw, c[1] + 4.0 * lw], 190, 290, fill=HELM_HI)
 
 
 def leg(d, g, s, near):
@@ -96,7 +106,8 @@ def leg(d, g, s, near):
     lw = T.LW
     T.limb(d, g, hp, kn, 4.8 * lw, STONE if near else STONE_SH, STONE_HI if near else None)
     T.limb(d, g, kn, an, 4.4 * lw, STONE if near else STONE_SH, None)
-    T.seg(d, g, T.v3add(an, (-1.8, 0.6, 0)), T.v3add(an, (4.0, 0.2, 0)), 3.4 * lw, GOLD_SH)
+    R.disc(d, g.s(kn), 1.8 * lw, LINEN if near else LINEN_SH)
+    T.seg(d, g, T.v3add(an, (-1.8, 0.6, 0)), T.v3add(an, (4.0, 0.2, 0)), 3.4 * lw, STONE_SH)
 
 
 T.wings, T.torso, T.loincloth, T.head, T.arm, T.leg = cloak, torso, robe, head, arm, leg
@@ -123,3 +134,4 @@ BASE_ROWS = ["idle", "move", "charge", "hit", "down", "death"]
 WEAPONS = ["sword-axe", "trench-club", "vengeful-scripture"]
 DEFAULT = {"melee": "sword-axe", "ranged": "vengeful-scripture"}
 EVENTS = {"shoot_tome": {"fire": 5}}
+SCALE = {"zoom": 1.1}   # APP-146: drawn bigger in its 128 px frame, as far as its attack rows stay inside it (tools/sprites/README.md)

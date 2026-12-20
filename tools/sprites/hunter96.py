@@ -124,3 +124,4 @@ def shoot_bow():
 
 LIB["shoot_bow"] = shoot_bow
 EVENTS["shoot_bow"] = {"fire": 5}
+SCALE = {"zoom": 1.3}   # APP-146: drawn bigger in its 128 px frame, as far as its attack rows stay inside it (tools/sprites/README.md)

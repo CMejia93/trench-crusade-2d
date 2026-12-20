@@ -1,13 +1,13 @@
 {
  "model": "pit-locust",
  "image": "pit-locust.png",
- "frameWidth": 96,
- "frameHeight": 96,
+ "frameWidth": 128,
+ "frameHeight": 128,
  "view": "three-quarter",
  "facing": "right",
  "anchor": {
-  "x": 46,
-  "y": 86
+  "x": 61,
+  "y": 115
  },
  "animations": {
   "idle": {

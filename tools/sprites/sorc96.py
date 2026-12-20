@@ -79,8 +79,34 @@ def head(d, g, p):
     S.R.disc(d, g.s(hp(4.2, 3.6, 0)), 0.9, (255, 120, 60, 255))           # the third eye, burning on the brow
 
 
+def lower_arms(d, g, p, near):
+    """APP-146 look brief (Court p.11): Sorcerers reshape their bodies for spellcraft, many with extra arms. A second, thinner pair
+    grows from the ribs, held forward with open burning palms."""
+    if p.get("lean", 0) > 45:
+        return
+    B = g.body
+    fi = int(p.get("tail", 0) * 8)
+    for side in ((1,) if near else (-1,)):
+        sh = B(0.4, 10.0, side * 4.4 * T.BW)
+        if near:                                                            # the near one hangs out to the side, palm burning
+            el = B(-1.0, 4.0 + R.rnd(fi, 5) * 0.8, 10.0 * T.BW)
+            hd = B(4.0, 0.5 + R.rnd(fi, 9) * 1.2, 12.0 * T.BW)
+        else:                                                               # the far one is raised behind the shoulder
+            el = B(1.0, 15.0, -10.0 * T.BW)
+            hd = B(3.0, 22.0 + R.rnd(fi, 9) * 1.2, -11.0 * T.BW)
+        col, hi = (S.SKIN, S.SKIN_HI) if near else (S.SKIN_SH, None)              # bare grey arms against the dark robe
+        T.limb(d, g, sh, el, 2.6, col, hi)
+        T.limb(d, g, el, hd, 1.9, S.SKIN if near else S.SKIN_SH, S.SKIN_HI if near else None)
+        R.disc(d, g.s(el), 1.8, S.TRIM if near else S.ROBE_SH)
+        for k in range(4):                                                # long splayed fingers
+            d.point(g.s(T.v3add(hd, (1.4 + k * 0.2, 0.8 - k * 0.6, 0.9 - k * 0.6))), fill=S.SKIN_HI if near else S.SKIN_SH)
+        flame(d, g, hd, 3.0 if near else 2.2, fi, 13 + side)
+
+
 def torso(d, g, p):
+    lower_arms(d, g, p, False)
     S.torso(d, g, p)
+    lower_arms(d, g, p, True)
     fi = int(p.get("tail", 0) * 8)
     for zs, salt in ((1, 1), (-1, 2)):                                     # hellfire licking off the shoulders
         flame(d, g, g.body(0.5, 17.5, zs * 5.0 * T.BW), 5.5, fi, salt)
