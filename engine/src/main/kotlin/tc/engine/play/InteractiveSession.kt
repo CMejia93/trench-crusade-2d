@@ -179,6 +179,8 @@ import kotlin.concurrent.Volatile
     val choices: List<String> = emptyList(),
     /** APP-7 G2: an AUTOMATIC attack's later shots, one line each: who each goes at and its chances ([automaticPlan]). */
     val autoShots: List<String> = emptyList(),
+    /** APP-167: a ranged attack's gap in inches, measured as the attack measures it (base to base, or from the gun of a battery), and whether it is at Long Range (beyond half the weapon's range, unless something removes it). Null for any other option. */
+    val gap: Double? = null, val longRange: Boolean = false, val weaponRange: Int? = null,
 )
 
 /**
@@ -201,7 +203,9 @@ import kotlin.concurrent.Volatile
  * its range; [hit] the chance the shot hits (null for Rend the World, which has no roll); [area] the cells and models it would catch with their odds;
  * [action] the action to send when legal.
  */
-@Serializable data class PointPreview(val legal: Boolean, val reason: String?, val longRange: Boolean = false, val hit: Double? = null, val area: AreaView? = null, val action: Action? = null)
+@Serializable data class PointPreview(val legal: Boolean, val reason: String?, val longRange: Boolean = false, val hit: Double? = null, val area: AreaView? = null, val action: Action? = null,
+    /** APP-167: inches from the shooter's base to the aimed point, as the shot measures it (legal shots at a point only). */
+    val gap: Double? = null)
 
 /** One model caught by an [AreaView]: why, and its chance to be hit, taken Down or worse, and taken Out of Action (0..1). */
 @Serializable data class AreaRow(val id: Int, val name: String, val mine: Boolean, val role: String, val hit: Double, val down: Double, val out: Double, val note: String = "", val tough: Boolean = false, val target: Boolean = false,
@@ -1470,7 +1474,7 @@ class InteractiveSession(
             val w = g.data.weapon(INFERNO_ATTACK)
             val long = w.range != null && g.toPoint(m, at) * 2 > w.range
             val hit = g.cache.get(g.pointContext(m, w, at)).second.pHit.toDouble()
-            return PointPreview(true, null, long, hit, g.castArea(m, a)?.let { areaView(g, m, w, it, cost, a) }, a)
+            return PointPreview(true, null, long, hit, g.castArea(m, a)?.let { areaView(g, m, w, it, cost, a) }, a, g.toPoint(m, at))
         }
         val w = g.data.weaponsOf(m.def).firstOrNull { it.id == id } ?: return PointPreview(false, Tr.t("prompt.the_model_has_no_such"))
         val reason = when {
@@ -1486,7 +1490,7 @@ class InteractiveSession(
         if (reason != null || !g.canShootPoint(m, w, at)) return PointPreview(false, reason ?: Tr.t("prompt.cannot_shoot_there"))
         val long = w.range != null && g.toPoint(m, at) * 2 > w.range
         val hit = g.cache.get(g.pointContext(m, w, at)).second.pHit.toDouble()
-        return PointPreview(true, null, long, hit, areaView(g, m, w, g.pointArea(m, w, at)), Action.Shoot(-1, w.id, at = at))
+        return PointPreview(true, null, long, hit, areaView(g, m, w, g.pointArea(m, w, at)), Action.Shoot(-1, w.id, at = at), g.toPoint(m, at))
     }
 
     /** Takes [id] at [at] when [previewPoint] finds it legal (the same action the map would send); false otherwise. */
@@ -2037,6 +2041,8 @@ class InteractiveSession(
                     explain = listOf(tc.engine.rules.Explain.attack("${Names.shown(w.name)}: ${Names.model(m.def)} → ${Names.model(t.def)}", situation, r, o).withBlood(g, m, w, t, r)) + listOfNotNull(area?.explain),
                     area = area,
                     cover = ctx.targetInCover, coverIgnored = ctx.targetInCover && r.lines.any { it.line.mark == tc.engine.rules.LineMark.COVER_IGNORED },
+                    gap = if (w.kind == tc.engine.data.WeaponKind.RANGED) distIn else null, longRange = w.kind == tc.engine.data.WeaponKind.RANGED && ctx.range == tc.engine.rules.RangeBand.LONG,
+                    weaponRange = if (w.kind == tc.engine.data.WeaponKind.RANGED) w.range else null,
                     choices = tableChoices(g, m, w, t, ctx, r),
                     autoShots = g.automaticPlan(m, w, t, ctx).map { s ->
                         fun pc(x: Double) = Tr.pct(x, 0)

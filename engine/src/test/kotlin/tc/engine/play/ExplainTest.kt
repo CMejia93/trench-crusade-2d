@@ -120,4 +120,38 @@ class ExplainTest {
         assertTrue(m.keywords.isNotEmpty())
         assertTrue(views.flatMap { it.models }.any { it.abilityInfo.isNotEmpty() })
     }
+
+    /** APP-167: a ranged Shoot option carries the gap the attack is measured by and the Long Range band the odds use (Rulebook p.21: beyond half the range). */
+    @Test
+    fun `shoot options carry the gap and the long range mark`() {
+        val mine = Warband("me", listOf("yuzbasi", "janissary", "azeb-skirmisher"))
+        val theirs = Warband("ai", listOf("brazen-bull", "azeb-flamer", "lion-of-jabir"))
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, 5L, 0, manualDeploy = false).noPause()
+        val shoots = CopyOnWriteArrayList<Option>(); val fights = CopyOnWriteArrayList<Option>(); val done = CountDownLatch(1)
+        s.listener = { p ->
+            when (p) {
+                is Prompt.PickModel -> s.chooseModel(p.candidates.first())
+                is Prompt.PickAction -> {
+                    shoots += p.shoots; fights += p.fights
+                    val a = (p.shoots.firstOrNull() ?: p.fights.firstOrNull() ?: p.charges.firstOrNull())?.action
+                    if (a != null) s.act(a) else if (p.moveCells.isNotEmpty() && p.active.pos.x < 15) s.act(tc.engine.sim.Action.Move(p.moveCells.maxBy { it.x })) else s.endActivation()
+                }
+                is Prompt.SpendOnTest -> s.spendOnTest(0)
+                is Prompt.SpendOnAttack -> s.spendOnAttack(0)
+                is Prompt.SpendOnInjury -> s.spendOnInjury(tc.engine.sim.InjurySpend(0, false))
+                is Prompt.GameOver -> done.countDown()
+                else -> {}
+            }
+        }
+        s.start()
+        assertTrue(done.await(60, TimeUnit.SECONDS))
+        assertTrue(shoots.isNotEmpty() && shoots.all { it.gap != null && it.gap!! > 0.0 }, "every shot has its gap")
+        assertTrue(fights.all { it.gap == null && !it.longRange }, "melee has no gap")
+        for (o in shoots) {
+            val range = data.weapon((o.action as tc.engine.sim.Action.Shoot).weaponId).range ?: continue
+            if (o.longRange) assertTrue(o.gap!! * 2 > range, "long range only beyond half the range: ${o.gap} of $range")
+            else if (o.gap!! * 2 <= range) assertTrue(!o.longRange)
+        }
+        assertTrue(shoots.any { it.longRange } && shoots.any { !it.longRange }, "both bands show in a game")
+    }
 }

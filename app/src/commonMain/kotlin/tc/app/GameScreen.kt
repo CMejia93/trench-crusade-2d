@@ -591,13 +591,21 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     // While an action plays the prompt is still the one from before it: its move cells and ranges are stale, so none is drawn (APP-25).
     val overlays: Map<Pos, Overlay> = if (acting) overlays0.filterValues { it != Overlay.MOVE && it != Overlay.SPELL_MOVE } else overlays0
-    val rangeDraw: RangeDraw? = if (acting) null else remember(prompt, preview, pointAim == null, dashOn(prompt)) {
+    val rangeDraw0: RangeDraw? = if (acting) null else remember(prompt, preview, pointAim == null, dashOn(prompt)) {
         when (prompt) {
             is Prompt.PickModel -> preview?.let { rangeOf(it) }
             is Prompt.PickAction -> if (pointAim != null) null else rangeOf(prompt, dashOn(prompt))
             else -> null
         }
     }
+    // APP-167: the line of an armed ranged attack, or of a point being aimed at, with its distance and Long Range mark; drawn by both tables and the Eye view
+    val aimLine: AimLine? = if (acting) null else view.models.firstOrNull { it.id == view.activeId }?.let { a ->
+        val ao = armedOption; val pv = pointPv; val at = pointAt
+        if (ao?.gap != null && ao.targetId != null) view.models.firstOrNull { it.id == ao.targetId }?.takeIf { it.pos.x >= 0 }?.let { t -> aimLine(a, t.atX.toDouble(), t.atY.toDouble(), ao.gap!!, ao.weaponRange, ao.longRange) }
+        else if (pointAim != null && at != null && pv?.gap != null && pv.legal) aimLine(a, at.x + 0.5, at.y + 0.5, pv.gap!!, pointAim?.range, pv.longRange)
+        else null
+    }
+    val rangeDraw: RangeDraw? = remember(rangeDraw0, aimLine) { if (aimLine == null) rangeDraw0 else (rangeDraw0 ?: RangeDraw(emptyList())).copy(aim = aimLine) }
     val pathDraw: PathDraw? = pendingMove?.path?.takeIf { !acting && prompt is Prompt.PickAction }?.let { p -> view.models.firstOrNull { it.id == view.activeId }?.let { m -> remember(p, m) { PathDraw(m, p, s.state.board) } } }
 
     // APP-98: when the turn passes to you the camera goes to a model that can activate, and when you are asked something to the model it is about.
@@ -738,7 +746,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 onLong = longPress, onCaption = captionTap,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
                 caption = captionText, captionModifier = captionRect,
-                eye = eyeNow, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = if (pointAim != null) pointAim?.range else armedOption?.range,
+                eye = eyeNow, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = if (pointAim != null) pointAim?.range else (armedOption?.weaponRange ?: armedOption?.range),
                 eyeTargets = if (shootAim) shoots.mapNotNullTo(HashSet()) { it.targetId } else null, onEyeTarget = { eyeTarget(it) },
                 deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
                 range = rangeDraw, path = pathDraw,
