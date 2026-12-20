@@ -70,6 +70,9 @@ Started 2026-12-20T00:42:57-05:00 · Resolved 2026-12-20T00:45:31-05:00 · Elaps
 ## Execution log (APP-100)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-20T00:46:12-05:00 | 2026-12-20T00:49:55-05:00 | 3m | see 08 | done |
+
+Started 2026-12-20T00:46:12-05:00 · Resolved 2026-12-20T00:49:55-05:00 · Elapsed 3m · Active 3m
 
 ## Execution log (APP-102)
 | Session | Start | End | Duration | Commits | Result |
@@ -118,3 +121,14 @@ Started 2026-12-20T00:42:57-05:00 · Resolved 2026-12-20T00:45:31-05:00 · Elaps
 **Left out.** Nothing. The flight itself has no screen test. Not checked on a device.
 
 **Phone test.** 07 smoke step 7 reworded.
+
+## Outcome (2026-12-20, APP-100)
+**Intent.** A followed or targeted model behind terrain shows clearly, through a larger see-through area.
+
+**Applied solution.** `FocusSet.GROW` (1.6) widens `MIN_R` and `MARGIN`; `isHidden` still goes by the model's own size, so the same models count as hidden. In `TableRenderer` the terrain in the middle of an open cut goes entirely (`OPEN`; the shader kept 30%), the silhouette of a model in the cut fades out (`thinGhosts`) and so does the miniature blur (`setBlur`), and the projectile the camera follows is a focus point (`FocusSet.flying`). Tests: `FocusSetTest`.
+
+**Differs from the plan.** The blur is one setting for the whole view, so it goes for the whole table while a cut is open, not only on the model. The armed target was already in the focus set. The shader is unchanged: the app passes it a larger `cut`.
+
+**Left out.** The tuning on the emulator (step 5): the 1.6 and the full opening are the plan's starting values, not yet seen on a screen. The dials are `FocusSet.GROW` and `TableRenderer.OPEN`.
+
+**Phone test.** 07 "APP-54" step 6 reworded.
