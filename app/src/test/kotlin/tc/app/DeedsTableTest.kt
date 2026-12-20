@@ -1,0 +1,59 @@
+package tc.app
+
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import tc.engine.i18n.Tr
+import tc.engine.sim.Scenario
+import tc.engine.sim.ScenarioBrief
+
+/** APP-126: the Glorious Deeds table: a row for every deed with its VP, the greyed ones, the ✓ lines, the XII line, and the link that opens it. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w360dp-h640dp-port")
+class DeedsTableTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun everyDeedOfTheScenarioHasARowWithItsVp() {
+        val rows = ScenarioBrief.deeds(Scenario.IX, emptyList())
+        rule.setContent { TcTheme { DeedsTable(Scenario.IX, emptyList(), null) } }
+        rule.onAllNodesWithTag("deeds.row").assertCountEquals(rows.size)
+        assertTrue(rows.isNotEmpty())
+        rows.forEach { r -> rule.onNodeWithText(shownName(r.name)).assertExists() }
+    }
+
+    @Test fun aDeedTheAppCannotScoreIsMarkedAndACompletedOneShowsWhoAndWhen() {
+        rule.setContent { TcTheme { DeedsTable(Scenario.I, emptyList(), listOf(mapOf("Bloodletting" to 2), emptyMap())) } }
+        rule.onNodeWithText(Tr.t("ui.deeds.done", "who" to Tr.t("ui.deeds.you"), "turn" to 2)).assertExists()
+        rule.onAllNodesWithTag("deeds.row").assertCountEquals(ScenarioBrief.deeds(Scenario.I, emptyList()).size)
+        rule.onNodeWithText(Regex.escape("(" + Tr.t("ui.deeds.unscored") + ")").toRegex().let { _ -> ScenarioBrief.deeds(Scenario.I, emptyList()).first { !it.scored }.how + " (" + Tr.t("ui.deeds.unscored") + ")" }).assertExists()
+    }
+
+    @Test fun aScenarioWithoutDeedsShowsItsLine() {
+        rule.setContent { TcTheme { DeedsTable(Scenario.XII, emptyList(), null) } }
+        rule.onAllNodesWithTag("deeds.row").assertCountEquals(0)
+        rule.onNodeWithText(ScenarioBrief.noDeedsLine(Scenario.XII)!!).assertExists()
+    }
+
+    @Test fun theLinkOpensTheTableInADialog() {
+        val open = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent { TcTheme {
+            DeedsLink(Scenario.IX, "link") { open.value = true }
+            if (open.value) DeedsDialog(Scenario.IX, emptyList(), null) { open.value = false }
+        } }
+        rule.onNodeWithTag("link").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(Tr.t("ui.deeds.title", "scenario" to shownName(Scenario.IX.name))).assertExists()
+        rule.onAllNodesWithTag("deeds.row").assertCountEquals(ScenarioBrief.deeds(Scenario.IX, emptyList()).size)
+    }
+}

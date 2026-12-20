@@ -155,6 +155,8 @@ private fun Briefing(
 ) {
     val data = Holder.data
     var lineup by remember { mutableStateOf<Roster?>(null) }
+    var deeds by remember { mutableStateOf(false) }
+    if (deeds && m != null) DeedsDialog(m.scenario, emptyList(), null) { deeds = false }   // APP-126
     lineup?.let { r ->
         AlertDialog(
             onDismissRequest = { lineup = null },
@@ -166,6 +168,9 @@ private fun Briefing(
     val text: @Composable ColumnScope.() -> Unit = {
         if (m != null) {
             FitText(shownName(m.scenario.name), maxSp = 17.sp, minSp = 12.sp, maxLines = 2, color = P.gold, fontWeight = FontWeight.Bold)
+            // APP-126: the Glorious Deeds of this scenario, one line under its name
+            FitText(Tr.t(if (m.scenario.deedVp.size + m.scenario.unscoredDeeds.size > 0) "ui.deeds.link" else "ui.deeds.linkNone", "n" to (m.scenario.deedVp.size + m.scenario.unscoredDeeds.size)),
+                Modifier.testTag("quick.deeds").clickable(role = Role.Button) { deeds = true }, maxSp = 12.sp, minSp = 10.sp, maxLines = 1, color = P.gold, fontWeight = FontWeight.Bold)
             FitText((if (m.scenario.id in m.map.madeFor) "★ " else "") + shownName(m.map.name), maxSp = 14.sp, minSp = 11.sp, maxLines = 2, color = P.bone, fontWeight = FontWeight.Bold)
             FitText("${Tr.t("ui.setup.you")}: ${m.mine.name.removePrefix(tc.engine.roster.Templates.PREFIX)} (${factionName(factionOf(data, m.mine))})", Modifier.clickable(role = Role.Button) { lineup = m.mine }.testTag("quick.mine"), maxSp = 14.sp, minSp = 11.sp, maxLines = 2, color = SideColors.mine, fontWeight = FontWeight.Bold)
             FitText("${Tr.t("ui.setup.ai")}: ${m.theirs.name.removePrefix(tc.engine.roster.Templates.PREFIX)} (${factionName(factionOf(data, m.theirs))})", Modifier.clickable(role = Role.Button) { lineup = m.theirs }.testTag("quick.theirs"), maxSp = 14.sp, minSp = 11.sp, maxLines = 2, color = SideColors.theirs, fontWeight = FontWeight.Bold)

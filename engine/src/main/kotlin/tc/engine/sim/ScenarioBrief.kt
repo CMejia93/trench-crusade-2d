@@ -35,6 +35,9 @@ object ScenarioBrief {
     /** Glorious Deeds that a warband's own rules add (Petty Noble, Envy: Court p.28), worth 1 VP in a scenario that has deeds. */
     val warbandDeedVp = mapOf("Petty Noble" to 1)
 
+    /** APP-126: the VP a completed deed is worth in `s`: its own, or a warband deed's ([warbandDeedVp]); 0 for a name that scores nothing. */
+    fun vpOf(s: Scenario, deed: String): Int = s.deedVp[deed] ?: warbandDeedVp[deed] ?: 0
+
     /** The catalog slug of a deed name: "Hold Your Ground" -> "hold-your-ground". */
     fun slug(name: String) = name.lowercase().replace(' ', '-')
 

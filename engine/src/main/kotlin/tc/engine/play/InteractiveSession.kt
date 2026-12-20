@@ -1154,7 +1154,7 @@ class InteractiveSession(
         val head = when (state.winner) { me -> Tr.t("prompt.you_win"); them -> Tr.t("prompt.the_ai_wins"); else -> Tr.t("prompt.draw") }
         val vp = "\n" + Tr.t("prompt.victory_points_you_ai", "v" to state.vp[me], "v2" to state.vp[them])
         val deeds = listOf(me to Tr.t("prompt.your"), them to Tr.t("prompt.ai_name")).filter { state.deeds[it.first].isNotEmpty() }
-            .joinToString("") { "\n" + Tr.t("prompt.deeds", "second" to it.second, "v" to state.deeds[it.first].keys.joinToString()) }
+            .joinToString("") { "\n" + Tr.t("prompt.deeds", "second" to it.second, "v" to state.deeds[it.first].keys.joinToString { d -> Tr.t("scenario.brief.deed", "name" to d, "vp" to tc.engine.sim.ScenarioBrief.vpOf(scenario, d)) }) }
         return "$head (${state.endReason})$vp$deeds"
     }
 
