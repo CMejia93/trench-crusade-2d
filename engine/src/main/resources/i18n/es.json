@@ -2380,6 +2380,8 @@
  "ui.template.horde": "Horda",
  "ui.update.banner": "Ya está la versión {v}",
  "ui.update.download": "Descargar",
+ "ui.web.loading": "Cargando la partida...",
+ "ui.web.noMatch": "No se pudo sortear una partida con las bandas.",
  "ui.who.aModelCap": "Un modelo",
  "ui.who.attacker": "el atacante",
  "ui.who.attackerCap": "El atacante",

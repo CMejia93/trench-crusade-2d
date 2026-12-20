@@ -111,3 +111,29 @@ android.sourceSets["main"].apply {
 
 // The Android compile keeps the task name the docs, CI and buildApk use.
 tasks.register("compileDebugKotlin") { group = "build"; dependsOn("compileDebugKotlinAndroid") }
+
+// APP-118: the web site, put together in app/build/web-site: the page (wasmJsBrowserDistribution), the engine's Worker (APP-117) and data files, and the
+// sprite sheets with an index of them. `gradlew :app:webSite`, then `node tools/serve_web.mjs app/build/web-site` serves it with the headers it needs.
+val spriteIndex by tasks.registering {
+    val sprites = file("src/main/assets/sprites")
+    val out = layout.buildDirectory.file("web-sprites/index.json")
+    inputs.dir(sprites); outputs.file(out)
+    doLast {
+        val sheets = sprites.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }.flatMap { d ->
+            d.listFiles().orEmpty().filter { it.name.endsWith(".json") }.sortedBy { it.name }.map { it.name.removeSuffix(".json") to d.name }
+        }
+        out.get().asFile.writeText(sheets.joinToString(",\n", "{\n", "\n}\n") { (s, f) -> " \"$s\": \"$f\"" })
+    }
+}
+val webSite by tasks.registering(Sync::class) {
+    group = "build"
+    description = "The web app in app/build/web-site."
+    val engine = project(":engine")
+    from(tasks.named("wasmJsBrowserDistribution"))
+    from(engine.layout.buildDirectory.dir("compileSync/wasmJs/webhost/webhostProductionExecutable/optimized")) { into("webhost"); exclude("*.map") }
+    dependsOn(":engine:compileWebhostProductionExecutableKotlinWasmJsOptimize")
+    from(engine.file("src/main/resources")) { into("resources") }
+    from("src/main/assets/sprites") { into("sprites") }
+    from(spriteIndex) { into("sprites") }
+    into(layout.buildDirectory.dir("web-site"))
+}
