@@ -242,6 +242,8 @@ internal object HudLayout {
  */
 internal class FocusCtl {
     var project: ((List<Int>) -> List<Pair<Float, Float>>)? = null
+    /** APP-98: the table point the camera looks at, in inches. */
+    var centre: (() -> androidx.compose.ui.geometry.Offset)? = null
     /** APP-96: the table point in inches under a point in the window (null off the table), for a model dragged in from the deployment row. */
     var toTable: ((androidx.compose.ui.geometry.Offset) -> androidx.compose.ui.geometry.Offset?)? = null
 }

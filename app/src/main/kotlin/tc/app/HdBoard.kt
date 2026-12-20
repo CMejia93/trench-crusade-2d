@@ -229,6 +229,7 @@ internal fun HdBoardPane(
         }
     }
     SideEffect {
+        focus?.centre = { Offset(tc.targetX.toFloat(), tc.targetZ.toFloat()) }
         focus?.project = { ids ->
             val c = (glideTo[0] ?: tc).let { g -> g.copy(turn = tc.turn, spinDeg = tc.spinDeg) }
             val w = paneW.toDouble(); val h = paneH.toDouble()
@@ -291,6 +292,7 @@ internal fun HdBoardPane(
             "home" -> tc = tc.home()
             // APP-87: back to the match's starting shot: the first angle and the first framing (APP-95's deployment view replaces it later)
             "reset" -> { val start = TableCamera(board.width, board.height); tc = tc.home(); glide(start.targetX, start.targetZ, start.zoom, 300) }
+            "show" -> frame(cam.shot, bands = latestInsets())
             // APP-101: the zoom and the turn stay
             "centre" -> if (paneW > 0f && paneH > 0f) tc.centring(cam.at.x.toDouble(), cam.at.y.toDouble(), paneW.toDouble(), paneH.toDouble(), insets).let { glide(it.targetX, it.targetZ, it.zoom, 300) }
             "focus" -> view.models.firstOrNull { it.id == view.activeId }?.let { a -> frame(CameraDirector.forFocus(a, cam.radius)) }

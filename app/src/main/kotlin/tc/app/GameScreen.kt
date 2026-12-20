@@ -30,6 +30,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import tc.engine.i18n.Tr
+import tc.engine.play.CameraFocus
 import tc.engine.play.EndNote
 import tc.engine.play.Fx
 import tc.engine.play.InteractiveSession
@@ -571,6 +572,20 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
     val pathDraw: PathDraw? = pendingMove?.path?.takeIf { !acting && prompt is Prompt.PickAction }?.let { p -> view.models.firstOrNull { it.id == view.activeId }?.let { m -> remember(p, m) { PathDraw(m, p, s.state.board) } } }
 
+    // APP-98: when the turn passes to you the camera goes to a model that can activate, and when you are asked something to the model it is about.
+    // `asked` is the last question; `theirTurn` whether the opponent has acted (not merely reacted) since you last chose a model or an ACTION.
+    val asked = remember { arrayOfNulls<Prompt>(1) }
+    val theirTurn = remember { booleanArrayOf(true) }
+    LaunchedEffect(play?.fx?.id) { play?.fx?.let { if (it.byAi && !it.reaction) theirTurn[0] = true } }
+    LaunchedEffect(prompt, acting) {
+        if (acting || prompt === Prompt.Watching || prompt === Prompt.Starting) return@LaunchedEffect
+        val go = CameraFocus.moves(prompt, asked[0], theirTurn[0])
+        asked[0] = prompt
+        if (prompt is Prompt.PickModel || prompt is Prompt.PickAction) theirTurn[0] = false
+        if (!go || !Settings.cameraFollow) return@LaunchedEffect
+        val c = focusCtl.centre?.invoke() ?: return@LaunchedEffect
+        CameraFocus.focusOf(prompt, view, c.x.toDouble(), c.y.toDouble())?.let { view.model(it) }?.let { cam.show(tc.engine.play.CameraDirector.forPrompt(it)) }
+    }
     // APP-101: a tap on a model also puts it in the middle of the map, unless an action plays (the camera follows that) or the tap aims at it
     fun tapMap(p: Pos, id: Int?, at: androidx.compose.ui.geometry.Offset) {
         val free = !acting && !s.pausing && !diceRolling && pointAim == null
