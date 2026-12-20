@@ -15,7 +15,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
 - **APP-125** [CODE] [Sonnet]: no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
 - **APP-136** [CODE] [Sonnet] (the strip's top-centre spot is APP-131, done): the roll history pulled down from a handle at the top centre; the 🎲 chip goes. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-136.
-- **APP-95** [CODE] [Opus]: placement phase camera behind your deployment zone, facing the opponent. Plan: `docs/plans/2026-12-17-app-95-deployment-row.md`.
 - **SIM-38** [CODE] [Opus] (ahead of APP-78, which draws the forced moves): a forced move may Climb (Rulebook p.19). Plan: `docs/plans/2026-12-19-sim-38-forced-moves-climb.md`.
 - **SIM-37** [CODE] [Sonnet]: Scenario I's Suicidal Bravery is scored (Rulebook p.79, p.18). Plan: `docs/plans/2026-12-19-sim-37-suicidal-bravery.md`.
 - **SIM-25** [THREAD] [Opus]: the Grand Cannon gun battery in four parts, AI included (Sultanate p.21). Plan: `docs/plans/2026-12-15-sim-25-grand-cannon-gun-battery.md`.

@@ -27,6 +27,9 @@ Commits: `APP: APP-95 deployment camera`, `APP: APP-96 drag models from a row to
 ## Execution log (APP-95)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-20T02:06:48-05:00 | 2026-12-20T02:09:30-05:00 | 3m | PR @PR@ | done |
+
+Started 2026-12-20T02:06:48-05:00 · Resolved 2026-12-20T02:09:30-05:00 · Elapsed 3m · Active 3m
 
 ## Execution log (APP-96)
 | Session | Start | End | Duration | Commits | Result |
@@ -45,3 +48,14 @@ Started 2026-12-19T12:19:25-05:00 · Resolved 2026-12-19T12:31:33-05:00 · Elaps
 **Left out.** Nothing. APP-95 (the deployment camera) is a separate item still in 03.
 
 **Phone test.** 07 smoke check step 3 rewritten (drag from the row).
+
+## Outcome (2026-12-20, APP-95)
+**Intent.** In the placement phase the camera starts behind your Deployment Zone, looking across at the opponent's side, at a medium zoom.
+
+**Applied solution.** `TableCamera.deployment` (engine): the turn that faces the opponent's side, the eye behind your zone's back edge, the zone's whole length along the bottom of what the HUD leaves free. `HdBoardPane` takes it when the first Deploy prompt arrives, and ⟲ (the "reset" of APP-87) glides back to it at any time. Tests: `CameraDirectorTest` (both sides, three table shapes, two screens).
+
+**Differs from the plan.** Halfway between the closest and the whole-table zoom is 3.0, but on the usual tables the zone's 3" strip does not fit across the screen that close, so the view stands back until it does. On a portrait screen it goes out to the whole-table zoom and the zone's ends can still be off the sides. With automatic deployment there is no placement phase: the match starts on the old view, and ⟲ shows the deployment view. The 2D map is unchanged (the whole field).
+
+**Left out.** Nothing. Not checked on a device.
+
+**Phone test.** 07 smoke steps 3 and 16 reworded.
