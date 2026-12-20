@@ -77,6 +77,9 @@ Started 2026-12-20T00:46:12-05:00 · Resolved 2026-12-20T00:49:55-05:00 · Elaps
 ## Execution log (APP-102)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-20T02:01:37-05:00 | 2026-12-20T02:08:00-05:00 | 6m | PR 117 | done; stale check: small drift |
+
+Started 2026-12-20T02:01:37-05:00 · Resolved 2026-12-20T02:08:00-05:00 · Elapsed 6m · Active 6m
 
 ## Outcome (2026-12-20, APP-97)
 **Intent.** A tap on the middle of the left or right edge turns the 3D map 22.5°; no two-finger or two-thumb turn.
@@ -132,3 +135,14 @@ Started 2026-12-20T00:46:12-05:00 · Resolved 2026-12-20T00:49:55-05:00 · Elaps
 **Left out.** The tuning on the emulator (step 5): the 1.6 and the full opening are the plan's starting values, not yet seen on a screen. The dials are `FocusSet.GROW` and `TableRenderer.OPEN`.
 
 **Phone test.** 07 "APP-54" step 6 reworded.
+
+## Outcome (2026-12-20, APP-102)
+**Intent.** The Eye view for every ranged attack, not only for actions that target a point.
+
+**Applied solution.** `EyeCamera.pick` (engine) gives the model whose picture is under a tap in the Eye view, also from 20 dp beside a small far one; a picture behind a wall, smoke or higher ground is not picked. `EyeCamera.lookingAt` a model puts the crosshair on its body. In `GameScreen`, 👁 (⤢ to come back) shows at the top centre while Attacks picks a target or a shot is armed (`aimsShot`), in both layouts; from 2D it switches to 3D. `EyeOverlay` rings the models the shooter can take and the armed one; a tap arms one (`eyeOption`: the weapon already chosen when it can reach it) and the same target card confirms it. A shot made there counts as fired from the Eye view for Options > Follow the shot. Tests: `EyeCameraTest`, `TargetPickTest`.
+
+**Differs from the plan.** "Every ranged attack" is every Shoot ACTION, as step 6 says: a spell's target is still picked on the table.
+
+**Left out.** Nothing. Not checked on a device.
+
+**Phone test.** 07 smoke step 17 reworded.
