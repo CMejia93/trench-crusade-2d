@@ -174,16 +174,16 @@ class HeuristicAi(val p: Personality) : Player {
         val pFail = 1.0 - SuccessRoll.passChance(0).toDouble()
         var total = 0.0
         for ((from, to) in hazards) {
-            if (g.climbsOver(from, to)) total += pFail * g.aiWorth(m) * 0.05   // MOVE-13, a climb over a thin piece: a failure ends the activation where it started
+            if (g.climbsOver(from, to, m)) total += pFail * g.aiWorth(m) * 0.05   // MOVE-13, a climb over a thin piece: a failure ends the activation where it started
             else if (cheb(from, to) > 1) {                                      // a jump over a gap (p.20): a failure ends the activation in the gap
                 val gap = g.board.lineFrom(from, to).dropLast(1)
                 val wide = gap.size * (if (from.x != to.x && from.y != to.y) 1.41 else 1.0) >= g.baseMm(m) / 25.4
-                val depth = g.board.heightAt(from) - g.board.heightAt(gap.first())
+                val depth = g.drop(from, gap.first(), m)
                 if (wide) total += pFail * (g.aiWorth(m) * 0.05 + (if (depth >= 3) selfInjuryValue(g, m, depth / 3) else 0.0))
-            } else if (g.climbs(from, to)) total += pFail * g.aiWorth(m) * 0.05   // the rest of the activation is wasted
+            } else if (g.climbs(from, to, m)) total += pFail * g.aiWorth(m) * 0.05   // the rest of the activation is wasted
             if (g.dangerousTo(to, m) && !g.dangerousTo(from, m)) total += pFail * selfInjuryValue(g, m, 0)
-            val d = g.drop(from, to)
-            if (g.falls(from, to) && !g.climbsOver(from, to)) total += selfInjuryValue(g, m, d / 3)
+            val d = g.drop(from, to, m)
+            if (g.falls(from, to, m) && !g.climbsOver(from, to, m)) total += selfInjuryValue(g, m, d / 3)
         }
         return total
     }
@@ -637,7 +637,7 @@ class HeuristicAi(val p: Personality) : Player {
                         // Down plus a Falling Injury Roll and no attack.
                         val pOk = SuccessRoll.passChance(0).toDouble()
                         val before = plan.cells.getOrNull(plan.cells.size - 2) ?: m.pos
-                        val fell = g.drop(before, plan.cells.last())
+                        val fell = g.drop(before, plan.cells.last(), m)
                         val fight = bestMelee(g, m, t, charged = true, dive = true)
                         val fallCost = selfInjuryValue(g, m, maxOf(1, fell / 3))
                         reach * (pOk * fight * p.aggression * 0.9 - (1 - pOk) * fallCost) - p.caution * retaliation * 0.5 * reach
@@ -695,7 +695,7 @@ class HeuristicAi(val p: Personality) : Player {
     private fun failChance(g: GameState, m: ModelState, a: Action, moveHazards: Map<Pos, List<Pair<Pos, Pos>>>, dashNet: Int): Double = when (a) {
         is Action.Dash -> if (g.act.dashed) 0.0 else 1 - g.riskyChance(m, dashNet)
         is Action.Move -> {
-            val rolls = moveHazards[a.to].orEmpty().count { (from, to) -> cheb(from, to) > 1 || g.climbs(from, to) || (g.dangerousTo(to, m) && !g.dangerousTo(from, m)) }
+            val rolls = moveHazards[a.to].orEmpty().count { (from, to) -> cheb(from, to) > 1 || g.climbs(from, to, m) || (g.dangerousTo(to, m) && !g.dangerousTo(from, m)) }
             1 - Math.pow(SuccessRoll.passChance(0).toDouble(), rolls.toDouble())
         }
         is Action.Charge -> if (a.dive) 1 - g.riskyChance(m) else 0.0

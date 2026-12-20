@@ -48,7 +48,7 @@ object Deployment {
         val b = g.board
         val xs = if (isLeft(g, side)) 0 until ZONE_DEPTH else (b.width - ZONE_DEPTH) until b.width
         return xs.flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }
-            .filter { b.passable(it) && !b.dangerous(it) && b.heightAt(it) == 0 && !taken(g, it, except) }
+            .filter { b.passable(it) && !b.dangerous(it) && g.standHeight(it, except) == 0 && !taken(g, it, except) }
     }
 
     /** Another model on the table stands on cell [p] ([except] left out: a model is never in its own way). Deployment keeps one model per cell: stricter than the book, always legal (SIM-27). */
@@ -173,7 +173,7 @@ object Deployment {
             val b = g.board
             fun tall(p: Pos) = b.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER || it == Terrain.WALL || it == Terrain.DIFFICULT } || b.heightAt(p) > 0
             val extra = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-                p !in zone && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !taken(g, p, m) &&
+                p !in zone && b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) &&
                     zone.any { z -> cheb(p, z) <= 6 } && b.neighbors(p).any { tall(it) }
             }
             return zone.toSet() + extra
@@ -182,7 +182,7 @@ object Deployment {
             // Automaton Destrier: its own Deployment Zone, or within 1" of an edge and more than 8" from every enemy model
             val b = g.board
             val edge = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-                (p.x <= 1 || p.y <= 1 || p.x >= b.width - 2 || p.y >= b.height - 2) && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !taken(g, p, m) &&
+                (p.x <= 1 || p.y <= 1 || p.x >= b.width - 2 || p.y >= b.height - 2) && b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) &&
                     deployed.none { f -> f.side != m.side && g.gapIn(m, p, f, f.pos) <= 8 + Geometry.EPS }
             }
             return zone.toSet() + edge
@@ -191,7 +191,7 @@ object Deployment {
             // Flanking: in the model's own Deployment Zone, or in contact with any edge of the battlefield and at least 8" from every enemy model.
             val b = g.board
             val edge = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-                (p.x == 0 || p.y == 0 || p.x == b.width - 1 || p.y == b.height - 1) && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !taken(g, p, m) &&
+                (p.x == 0 || p.y == 0 || p.x == b.width - 1 || p.y == b.height - 1) && b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) &&
                     deployed.none { f -> f.side != m.side && g.gapIn(m, p, f, f.pos) < 8 - Geometry.EPS }
             }
             return zone.toSet() + edge
@@ -204,19 +204,19 @@ object Deployment {
         // Hallucinogen Disguise (Alamut, Art of Assassination): at least 8" from every enemy, but every other INFILTRATOR restriction is ignored.
         if (g.hasKit(m, "hallucinogen-disguise")) {
             val free = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-                b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !taken(g, p, m) && foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS }
+                b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) && foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS }
             }
             if (free.isNotEmpty()) return free.toSet() + own
         }
         val cells = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-            b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !taken(g, p, m) &&
+            b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) &&
                 foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS && !g.seesAt(f, f.pos, m, p) } &&
                 (p in own || scouts.none { f -> g.gapIn(m, p, f, f.pos) < 16 - Geometry.EPS })
         }
         if (cells.isNotEmpty()) return cells.toSet() + own
         // No legal infiltrator cell: up to 6" outside the Deployment Zone (1.1).
         val near = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-            p !in own && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && !taken(g, p, m) && own.any { z -> cheb(p, z) <= 6 }
+            p !in own && b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) && own.any { z -> cheb(p, z) <= 6 }
         }
         return own + near
     }

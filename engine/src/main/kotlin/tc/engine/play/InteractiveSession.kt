@@ -1137,10 +1137,10 @@ class InteractiveSession(
     /** The hazards (Risky rolls, falls) along `plan` from where the model stands, as short sentences. */
     private fun hazardNotes(g: GameState, m: ModelState, plan: tc.engine.sim.GameState.Plan): List<String> = g.planHazards(m, plan).map { (f, t) ->
         when {
-            g.climbsOver(f, t) -> Tr.t("prompt.climb_over_to_risky", "tX" to t.x, "tY" to t.y)
+            g.climbsOver(f, t, m) -> Tr.t("prompt.climb_over_to_risky", "tX" to t.x, "tY" to t.y)
             cheb(f, t) > 1 -> Tr.t("prompt.jump_the_gap_to_risky", "tX" to t.x, "tY" to t.y)
-            g.climbs(f, t) -> Tr.t("prompt.climb_up_at_risky_roll", "v" to (g.board.heightAt(t) - g.board.heightAt(f)), "tX" to t.x, "tY" to t.y)
-            g.falls(f, t) -> Tr.t("prompt.fall_at_injury_roll", "v" to (g.drop(f, t)), "tX" to t.x, "tY" to t.y)
+            g.climbs(f, t, m) -> Tr.t("prompt.climb_up_at_risky_roll", "v" to (g.drop(t, f, m)), "tX" to t.x, "tY" to t.y)
+            g.falls(f, t, m) -> Tr.t("prompt.fall_at_injury_roll", "v" to (g.drop(f, t, m)), "tX" to t.x, "tY" to t.y)
             else -> Tr.t("prompt.wire_at_risky_roll_injury", "tX" to t.x, "tY" to t.y)
         }
     }
@@ -1215,10 +1215,10 @@ class InteractiveSession(
             (if (retreat) listOf(Tr.t("prompt.adjacent_enemies_strike_first")) else emptyList())
         return dashNote + g.planHazards(m, plan).map { (f, t) ->
             when {
-                g.climbsOver(f, t) -> Tr.t("prompt.climb_over_to_risky", "tX" to t.x, "tY" to t.y)
+                g.climbsOver(f, t, m) -> Tr.t("prompt.climb_over_to_risky", "tX" to t.x, "tY" to t.y)
                 cheb(f, t) > 1 -> Tr.t("prompt.jump_the_gap_to_risky", "tX" to t.x, "tY" to t.y)
-                g.climbs(f, t) -> Tr.t("prompt.climb_up_at_risky_roll", "v" to (g.board.heightAt(t) - g.board.heightAt(f)), "tX" to t.x, "tY" to t.y)
-                g.falls(f, t) -> Tr.t("prompt.fall_at_injury_roll", "v" to (g.drop(f, t)), "tX" to t.x, "tY" to t.y)
+                g.climbs(f, t, m) -> Tr.t("prompt.climb_up_at_risky_roll", "v" to (g.drop(t, f, m)), "tX" to t.x, "tY" to t.y)
+                g.falls(f, t, m) -> Tr.t("prompt.fall_at_injury_roll", "v" to (g.drop(f, t, m)), "tX" to t.x, "tY" to t.y)
                 else -> Tr.t("prompt.wire_at_risky_roll_injury", "tX" to t.x, "tY" to t.y)
             }
         }

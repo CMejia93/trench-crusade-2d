@@ -124,6 +124,8 @@ class Board(
         if (mm in 0 until 128) clearanceBySize[mm] ?: clearanceMaps.computeIfAbsent(mm) { ClearanceMap(this, it) }.also { clearanceBySize[mm] = it }
         else clearanceMaps.computeIfAbsent(mm) { ClearanceMap(this, it) }
     fun at(p: Pos): Terrain = cells[p.y * width + p.x]
+    /** The height a base of `mm` stands at in this cell: [heightAt], or for a 60mm base the level more than half of it reaches onto ([ClearanceMap.height], MOVE-6). */
+    fun standHeight(p: Pos, mm: Int): Int = if (mm < Geometry.RAISED_MM) heightAt(p) else clearanceFor(mm).height(p)
     /** Height in inches of what a model standing here stands on: the ground (platforms, ledges, hills) plus any obstacle on it. */
     fun heightAt(p: Pos): Int = total[p.y * width + p.x]
     /** Height of the ground itself, without the obstacle on it. */

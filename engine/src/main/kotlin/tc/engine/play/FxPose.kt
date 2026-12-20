@@ -52,10 +52,10 @@ object FxPose {
      * APP-45: the height (inches) of a mover's feet `t` of the way along its path, so a standee walks up ramps, climbs at the wall face and drops
      * off ledges instead of snapping from cell to cell. A step of up to 1" is a slope across the cell boundary; a climb or a drop stays level until
      * the wall face (the middle of the step) and goes straight up or down there. FLYING: an arc at least [FLY_CLEAR] over the highest cell the line
-     * crosses, rising from the start and landing at the end.
+     * crosses, rising from the start and landing at the end. [mm]: the mover's base (a 60mm base can stand above its cell, [Board.standHeight]).
      */
-    fun travelHeight(board: Board, path: List<Pos>, t: Float, flying: Boolean = false): Float {
-        fun h(p: Pos) = if (board.inBounds(p)) board.heightAt(p).toFloat() else 0f
+    fun travelHeight(board: Board, path: List<Pos>, t: Float, flying: Boolean = false, mm: Int = 25): Float {
+        fun h(p: Pos) = if (board.inBounds(p)) board.standHeight(p, mm).toFloat() else 0f
         if (path.size < 2) return h(path[0])
         val tt = t.coerceIn(0f, 1f)
         val from = h(path.first()); val to = h(path.last())
@@ -131,9 +131,9 @@ object FxPose {
      * [travelHeight] along the line the base walked: level inside a cell, a slope over the side for a step of up to 1", straight up or down at the wall
      * face for a climb or a drop. Cells the line crosses that are not on the move's path (a gap jumped over, a corner clipped) keep the height before them.
      */
-    fun travelHeight(board: Board, m: Motion.Travel, t: Float, flying: Boolean = false): Float {
-        if (m.pts.size < 2) return travelHeight(board, m.path, t, flying)
-        fun h(p: Pos) = if (board.inBounds(p)) board.heightAt(p).toFloat() else 0f
+    fun travelHeight(board: Board, m: Motion.Travel, t: Float, flying: Boolean = false, mm: Int = 25): Float {
+        if (m.pts.size < 2) return travelHeight(board, m.path, t, flying, mm)
+        fun h(p: Pos) = if (board.inBounds(p)) board.standHeight(p, mm).toFloat() else 0f
         val from = h(m.path.first()); val to = h(m.path.last()); val tt = t.coerceIn(0f, 1f)
         val line = stretches(m.pts)
         if (line.isEmpty()) return to

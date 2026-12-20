@@ -32,7 +32,7 @@ object Projectiles {
     private fun speed(k: Kind) = when (k) { Kind.BULLET, Kind.TRACER, Kind.PELLET -> 25.0; Kind.ARROW -> 16.0; Kind.ORB -> 10.0; Kind.FLAME -> 9.0; Kind.GRENADE -> 9.0; Kind.SHELL -> 8.0; Kind.LASH -> 30.0 }
 
     private const val UNIT = Geometry.UNIT.toDouble()
-    private fun chest(board: Board, m: ModelView): V3 = V3(m.atX.toDouble(), board.heightAt(m.pos) + 0.6 * Geometry.bodyHeight(m.baseMm, m.heightMm), m.atY.toDouble())
+    private fun chest(board: Board, m: ModelView): V3 = V3(m.atX.toDouble(), board.standHeight(m.pos, m.baseMm) + 0.6 * Geometry.bodyHeight(m.baseMm, m.heightMm), m.atY.toDouble())
 
     fun plan(motion: Motion, view: ViewState, board: Board, fxMs: Int, fxId: Int = 0): List<Shot> {
         return when (motion) {

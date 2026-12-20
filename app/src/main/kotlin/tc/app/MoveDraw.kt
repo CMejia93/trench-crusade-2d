@@ -68,7 +68,7 @@ internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board)
         val walk = Motion.Travel(model.id, cells, "move", line); val st = FxPose.stretches(line); val total = st.sumOf { it.second.toDouble() }.toFloat()
         val out = ArrayList<V3>(); var s = 0f
         for ((cell, len) in st) {
-            val y = if (board.inBounds(cell)) board.heightAt(cell).toDouble() else 0.0
+            val y = if (board.inBounds(cell)) board.standHeight(cell, model.baseMm).toDouble() else 0.0
             for (at in listOf(s, s + len)) FxPose.along(walk, at / total).let { (x, z) -> out += V3(x.toDouble(), y, z.toDouble()) }
             s += len
         }
