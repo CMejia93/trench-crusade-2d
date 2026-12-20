@@ -305,10 +305,11 @@ class RemoteSession private constructor(
          * Asks the host at the other end of [transport] for a seat, with [roster]. [onStart] gets the session when the host has made the match (set its listeners
          * there: nothing more is read before it returns); [onError] a refusal, or an error later on, in words.
          */
-        fun join(data: GameData, transport: Transport, name: String, roster: Roster, onError: (String) -> Unit = {}, clock: () -> Long = ::now, onStart: (RemoteSession) -> Unit) {
+        /** [half] makes this player's half of the seed; only a test that must play the same match each time gives its own. */
+        fun join(data: GameData, transport: Transport, name: String, roster: Roster, onError: (String) -> Unit = {}, clock: () -> Long = ::now, half: () -> String = FairDice::secret, onStart: (RemoteSession) -> Unit) {
             var commitment = ""; var nonce = ""
             greet(data, transport, onError, ClientFrame.Hi(PROTOCOL, data.rulesVersion, Tr.lang), onStart,
-                onOffer = { o -> commitment = o.commitment; nonce = FairDice.secret(); ClientFrame.Join(PROTOCOL, data.rulesVersion, name, roster, Tr.lang, nonce) }) { h ->
+                onOffer = { o -> commitment = o.commitment; nonce = half(); ClientFrame.Join(PROTOCOL, data.rulesVersion, name, roster, Tr.lang, nonce) }) { h ->
                 RemoteSession(data, transport, h, roster, name, nonce, commitment, clock, onError)
             }
         }
