@@ -79,3 +79,6 @@ About 1.5-2 days, `[CODE]` in two sessions (engine, then app).
 
 ## Amendment (2026-12-17, code)
 **Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
+
+## Amendment (2026-12-19, plans audit)
+APP-32 (this plan's main item) is done (`docs/fixed-bugs.md`). APP-34 (optional, "turn to the nearest 45° view that sees both models when the target is hidden") is dropped at Christian's request (2026-12-19, `docs/plans/2026-12-19-plans-audit.md`): APP-141 (backlog) turns the 3D view at aim time to the eighth that lays the shooter and the target side by side (`CameraDirector.aimTurn`), and APP-100 (backlog) opens a larger see-through cut round followed and targeted models behind terrain. APP-34 is removed from 03 without an 08 entry (nothing was built). The plan moves to `docs/plans/archive/`.

@@ -53,3 +53,6 @@ APP-22 is dropped (Christian, 2026-12-17, Match screen review): APP-97 (backlog)
 
 ## Amendment (2026-12-17, code)
 **Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the plan was done before model tags existed (2026-12-14); this tag is set now by the 01 rule ("Every backlog item has a model tag"), for reference.
+
+## Amendment (2026-12-19, plans audit)
+Done before 08 existed: APP-20 (eight 45° views, `TableCamera.STEPS = 8`) is in `docs/fixed-bugs.md`; APP-22 was dropped (amendment above). Nothing to run. Moved to `docs/plans/archive/` at Christian's request (2026-12-19, `docs/plans/2026-12-19-plans-audit.md`).

@@ -153,3 +153,9 @@ Started 2026-12-15T02:21:02-05:00 · Resolved 2026-12-15T03:46:13-05:00 · Elaps
 - **Result:** crosshair and `seesPoint` disagree on 64 of 30,166 sampled lines (0.2%), down from 208 (0.7%). The rest go exactly through a corner or skim a ledge by under a millimetre.
 - **Tests:** one in `ProjectilesTest`, one in `EyeCameraTest`, whose limit is now 0.3%. Full run: 1601 tests, 0 failed, and TemplateSynergyTest passed. Drawing on change and the small map were not seen on a device.
 - **Left out:** the last 0.2% (the engine decides what is legal; the crosshair only picks the cell). A shot that catches nobody has no Strike to time to (APP-62). **Phone test:** 07 APP-13.
+
+## Outcome (2026-12-19): APP-13 closed
+- **Intent:** aim a point-targeted ACTION from the model's eyes, and follow the shot.
+- **Applied solution:** phases 1 to 5: the session API for point ACTIONs, tap-a-point on both maps, `play/EyeCamera.kt` (`EyeCameraTest`), the Eye view screen (d096947 and the 2026-12-13 sessions), `ShotFlight` and `ShotPath`, the chase camera timed to the shell's landing, the Eye view's small map and drawing only on change (4d8264f). Details in "Progress" and the 2026-12-15 Outcome above.
+- **Left out:** phase 6, the phone check on the oldest phone: 07 "APP-13 (phase 6)". Christian closed the item without it (2026-12-19, plans audit, `docs/plans/2026-12-19-plans-audit.md`). A failure there is a 06 finding (phase 6: turn off SSAO and soft shadows in the Eye view first). The last 0.2% crosshair disagreement stays as the 2026-12-15 Outcome says. APP-102 (backlog) offers the Eye view for every ranged attack.
+- **Phone test:** 07 "APP-13 (phase 6)".

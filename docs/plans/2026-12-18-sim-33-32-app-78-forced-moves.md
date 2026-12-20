@@ -91,6 +91,9 @@ Started 2026-12-18T17:22:41-05:00 · Resolved 2026-12-18T17:57:00-05:00 · Elaps
 ## Amendment (2026-12-18, APP-144)
 APP-144 (backlog, `docs/plans/archive/2026-12-18-app-143-calm-idles-and-upright-down.md`) stops using the `down` row: a Down model stands upright and still on its idle row's frame 0, with a prone badge. So in steps 1 and 3, `"forced-down"` holds the idle row still (`SpritePlay("idle", ..., speed = 0f)`, the same play `SpriteRows.atRest` gives a Down model after APP-144), not the `down` row's last frame; its fallback stays `hit`. Nothing else changes; APP-78 runs after APP-144 in 03 order.
 
+## Amendment (2026-12-19, plans audit)
+Written by the planner against f8a83db, with Christian's approval (plans audit, `docs/plans/2026-12-19-plans-audit.md`). APP-78 has no session yet. SIM-33 and SIM-32 are done (08). APP-78 now runs after SIM-38 (backlog, ordered, no lock), which lets `forcedPath` and `pullToward` Climb: a climbing forced move is still a forced move and gets the same `"forced"` / `"forced-down"` kind (no climbing row). Line numbers at f8a83db: the forced motion in `forcedPath` is `GameMovement.kt` ~1270; Othismos's target trail is `GameSultanate.kt` ~153 (the Bull's own trail, ~152, stays `"move"`).
+
 ### Execution log (APP-78)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

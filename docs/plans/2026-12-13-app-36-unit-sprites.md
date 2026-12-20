@@ -119,6 +119,9 @@ About 3.5 days, `[THREAD]`. S6 adds about 1 day if wanted.
 ## Amendment (2026-12-19, APP-146)
 S5 (the phone check APP-38 and the tuning after it) now also waits for APP-146 (backlog): every sheet is redrawn at 128 px, and Christian keeps the figure checks until then (2026-12-18). Tuning the 96 px figures first would be thrown away. S5's tuning (`FRAME_INCHES`, anchors) starts from the 128 px sheets. Its 03 line gets "⛓ waits for APP-146".
 
+## Amendment (2026-12-19, plans audit)
+Written by the planner against f8a83db, with Christian's approval (plans audit, `docs/plans/2026-12-19-plans-audit.md`). RULES-14 (db6d138; see APP-146's "Amendment (2026-12-19, APP-153)") sizes each figure from the model's height (`SheetSprites.Cut.frameInches`, `Geometry.bodyHeight`); `FRAME_INCHES` is only the fallback for a figure under `MIN_FIGURE_PX`. So S5's "the size constant ... tuned by eye" and the APP-146 amendment's "`FRAME_INCHES`" no longer apply. S5's tuning is the anchors and the idle phase on the 128 px sheets, after APP-38 is re-run. A figure whose size looks wrong is a data fix (`docs/model-heights-v1.1.md`, `tools/model_heights.py`), written as a 06 finding, not a constant. The wait on APP-146 and the phone check stand.
+
 ## Execution log (APP-37)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

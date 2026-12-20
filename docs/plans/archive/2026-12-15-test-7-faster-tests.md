@@ -55,6 +55,9 @@ Christian asked for this change on 2026-12-15; the Team account writes it once B
 ## Amendment (2026-12-16, conventions split)
 Written by the Team account when the conventions were split into 00 (Team), 01 (shared) and 05 (code) at Christian's request. For DOCS-8: the rules it edits, "Tests" (before delivering, the quick suite and the slow classes) and "CI check", are now in `docs/05-code-conventions.md` ("Essentials" and "Committing and pushing"), not in `docs/01-conventions.md`. Edit them there; the rest of DOCS-8 is unchanged.
 
+## Amendment (2026-12-19, plans audit)
+DOCS-8 is dropped at Christian's request (2026-12-19, `docs/plans/2026-12-19-plans-audit.md`). Its rule (the slow classes before delivering only when the diff touches `engine/src/main/`) was overtaken by 05's "Tests" rule (Christian, 2026-12-18): engine changes run `tools/quicktest.py --run` once, plus only the slow classes that test the changed feature; CI runs the quick suite on the pull request, and the nightly "Slow tests" run every slow test. The files it named moved too (01 "Tests" is now in 05; `claude/04-starter-prompts.md` is `docs/04-starter-prompts.md`). DOCS-8 is removed from 03 without an 08 entry. TEST-7, TEST-8 and BUILD-15 are done (08), so the plan moves to `docs/plans/archive/`.
+
 ## Execution log
 
 ### TEST-7 and BUILD-15 (one thread)

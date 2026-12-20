@@ -92,12 +92,19 @@ The prototype scenario "Skirmish (ducats taken)" is shown as **Elimination** / *
 ## Amendment (2026-12-18, SCENARIOS-4)
 Christian asked on 2026-12-18 (after phone checks APP-111 to APP-113) that the prototype scenario be renamed **Elimination**. Decision 5 and step 6 no longer hold for its shown name: it is "Elimination" / "Eliminación", not "Prototype (ducats taken)" / "Prototipo (ducados tomados)" (the id `skirmish` stays). APP-122 shipped that name (amendment above). SCENARIOS-4 (backlog) gives the scenario Victory Points and Glorious Deeds (`docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`). Every later mention of "Prototype" in this plan (APP-123 to APP-125) means Elimination. APP-123's scenario brief keeps its "Glorious Deeds" line, which APP-126 (backlog) later turns into a link to a deeds table.
 
+## Amendment (2026-12-19, plans audit)
+Written by the planner against f8a83db, with Christian's approval (plans audit, `docs/plans/2026-12-19-plans-audit.md`). APP-125 has no session yet.
+- **Wait:** APP-123 is done (08), so APP-125's ⛓ on it (its `ChoiceBox`) is gone from 03. `ChoiceBox` is in `Fit.kt`.
+- **Execution log:** the "Started … Resolved … (APP-122)" line stood under APP-125's empty table; it is moved under APP-122's table, where it belongs. APP-125 has no session.
+
 ## Execution log
 
 ### APP-122
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 (cloud, Sonnet) | 2026-12-18T12:00:22+00:00 | 2026-12-18T12:40:00+00:00 | 40m | PR 13 | done (Sonnet); stale check: small drift; the cloud has no Android SDK and cannot fetch the Android plugin, so the app compile and app tests ran only in CI (one compile fix pushed after the first CI run: `4 * 104.dp` to `104.dp * 4`; run 50291228825) |
+
+Started 2026-12-18T12:00:22+00:00 · Resolved 2026-12-18T12:40:00+00:00 (APP-122) · Elapsed 40m · Active 40m
 
 ### APP-123
 | Session | Start | End | Duration | Commits | Result |
@@ -116,8 +123,6 @@ Started 2026-12-18T12:51:00+00:00 · Resolved 2026-12-18T13:00:00+00:00 (APP-124
 ### APP-125
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-
-Started 2026-12-18T12:00:22+00:00 · Resolved 2026-12-18T12:40:00+00:00 (APP-122) · Elapsed 40m · Active 40m
 
 ## Outcome (2026-12-18) APP-122
 **Intent.** Christian's phone check APP-111 failed: the menu tiles were uneven and their text cut off. The main menu becomes one even grid of equal tiles that fills the screen with no scrolling, Skirmish and Quick match first.

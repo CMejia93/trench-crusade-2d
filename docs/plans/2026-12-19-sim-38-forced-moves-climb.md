@@ -47,6 +47,12 @@ None.
 ## Amendment (2026-12-19, SIM-38)
 Christian approved the reading above on 2026-12-19 ("approve all"). The heading now says so; nothing else changes.
 
+## Amendment (2026-12-19, plans audit)
+Written by the planner against f8a83db, with Christian's approval (plans audit, `docs/plans/2026-12-19-plans-audit.md`). SIM-38 has no session yet. Model tag and size unchanged.
+- **MOVE-16 came after this plan** (ae92b82, Rulebook p.30): a side of raised ground that rises no more than 3" is Open terrain (`GameState.raisedSide`, `openStep`), so `climbs(from, to)` is false there and a forced line walks it with no Risky roll. Step 1's boards (an attacker 2" up a sheer side, a 3" side for Yours to Take, a 2" ledge for Puppet Master) must use a surface that is still a Climb: a wall, building or blocker standing on the ground, or a raised-ground side over 3". Assert `climbs(from, to)` on the test board before the move, so a later terrain rule cannot turn the case into a walk unseen.
+- **Add one case:** a forced line up a raised-ground side of 3" or less walks it, with no Risky roll (MOVE-16, p.30).
+- **Line numbers at f8a83db:** `puppetLines` ~1198, `forcedPath` ~1247, `awayCells` ~1311, `pullToward` ~1350 (`GameMovement.kt`).
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

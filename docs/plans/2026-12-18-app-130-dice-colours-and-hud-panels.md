@@ -226,6 +226,14 @@ Written before APP-141's, APP-131's and APP-134's first sessions (their Executio
 ## Amendment (2026-12-19, APP-92)
 APP-92 (done, 08) built APP-142 step 1: `HistoryEntry.rollIds` exists, set to the rolls made since the previous history entry (not since the last animation, so an Activation's opening rolls go with its first entry). APP-142 skips step 1 and its engine test of `rollIds` (`LogEntryTest` covers shots and fights); its step 3 reads the rolls from `HistoryEntry.rollIds`.
 
+## Amendment (2026-12-19, plans audit)
+Written by the planner against f8a83db, with Christian's approval (plans audit, `docs/plans/2026-12-19-plans-audit.md`). No open item of this plan has a session yet.
+- **Waits:** APP-127 and APP-128 are done (08). APP-132's ⛓ on APP-127 and APP-134's ⛓ on APP-128 (their step headings) no longer hold, and are gone from 03.
+- **APP-134 step 3, APP-136 step 1:** the game panel drawer is gone (APP-139) and the APP-91 game menu is now the pause screen (APP-140, `hud-pause`). Read "the game panel drawer or the game menu" as "the pause screen"; the drawer cases drop.
+- **APP-136 step 4:** APP-92 is done (08). Its log shows each action's rolls as pills that open their `RollCard` in place (`HudGameLog.kt`, `LogActionRow`); keep that. No link from the log to the pull-down panel is needed.
+- **APP-133:** done (08, 55eca69, PR 27). Its Execution log row and Outcome were missing; they are added below from the 08 entry.
+- **APP-138, APP-140:** their Commits cells said "see PR": they are 19e6aa3 (PR 32) and d304447 (PR 33).
+
 ## Execution log (APP-137)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
@@ -236,7 +244,7 @@ Started 2026-12-18T14:52:00+00:00 · Resolved 2026-12-18T15:03:33+00:00 · Elaps
 ## Execution log (APP-138)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 (cloud, Claude Code project) | 2026-12-18T15:04:00+00:00 | 2026-12-18T15:15:00+00:00 | 11m | see PR | done (Sonnet) |
+| 1 (cloud, Claude Code project) | 2026-12-18T15:04:00+00:00 | 2026-12-18T15:15:00+00:00 | 11m | 19e6aa3 (PR 32) | done (Sonnet) |
 
 Started 2026-12-18T15:04:00+00:00 · Resolved 2026-12-18T15:15:00+00:00 · Elapsed 11m · Active 11m
 
@@ -248,7 +256,7 @@ Started 2026-12-18T15:04:00+00:00 · Resolved 2026-12-18T15:15:00+00:00 · Elaps
 ## Execution log (APP-140)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 (cloud, Claude Code project) | 2026-12-18T15:16:00+00:00 | 2026-12-18T15:50:00+00:00 | 34m | see PR | done (Sonnet) |
+| 1 (cloud, Claude Code project) | 2026-12-18T15:16:00+00:00 | 2026-12-18T15:50:00+00:00 | 34m | d304447 (PR 33) | done (Sonnet) |
 
 Started 2026-12-18T15:16:00+00:00 · Resolved 2026-12-18T15:50:00+00:00 · Elapsed 34m · Active 34m
 
@@ -276,6 +284,15 @@ Started 2026-12-18T16:12:16+00:00 · Resolved 2026-12-18T16:33:00+00:00 · Elaps
 ## Execution log (APP-133)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (row added 2026-12-19 by the plans audit, from the 08 entry) | 2026-12-18T09:12-05:00 | 2026-12-18T09:14-05:00 | 2m | 55eca69 (PR 27) | done |
+
+Started 2026-12-18T09:12-05:00 · Resolved 2026-12-18T09:14-05:00 · Elapsed 2m · Active 2m (as 08 records them)
+
+### Outcome (APP-133, 2026-12-18; written 2026-12-19 by the plans audit from the 08 entry)
+**Intent:** the top-centre messages (the cover pill, the odds bars) centred on the screen and clear of the ☰ row and the camera bar; the odds bars shorter and taller.
+**Applied** (55eca69, PR 27): the `hud-calc` column has the same inset on both sides (the wider of the ☰ row's measured right edge and the camera bar, `HudLayout.calcPlacement`), so it is centred on the screen, at most `CALC_MAX` (340 dp) wide; on a narrow screen it goes under the ☰ row and the camera bar. The odds, charge and tests bars are two lines (weapon, then label-over-value chances, 9 sp over 14 sp). Tests: `HudLayoutTest` (`calcColumnIsCentredAndClearOfTheTopRow`, `oddsBarIsTwoShortLinesAtTheTopCentre`); app compile and app tests in CI only.
+**Decisions:** no new i18n keys (the charge bar's labels are icons); in portrait the column sits under the camera bar; `INSET_TOP` left at 110 dp.
+**Phone test:** smoke check step 7.
 
 ## Execution log (APP-130)
 | Session | Start | End | Duration | Commits | Result |

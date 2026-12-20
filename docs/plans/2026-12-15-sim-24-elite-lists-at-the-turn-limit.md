@@ -37,6 +37,9 @@ Written against commit 48b0027 by the planner, clearing SIM-35 (finding, `Affect
 - Step 3's risk term then weighs the model with the same Turn-aware worth.
 - The ⛓ wait for SIM-30 is removed from the 03 entry: SIM-30 is done (08, c8c443d). The gate after step 2 stays. Size: 2-4 h stays (the extra logging is small).
 
+## Amendment (2026-12-19, plans audit)
+Written by the planner against f8a83db, with Christian's approval (plans audit, `docs/plans/2026-12-19-plans-audit.md`). No session yet. Step 2's "Approvals in 01" is in 05 ("Approvals"). Step 3's `p.caution` already exists (`Personality.caution`, `Ai.kt` ~11, used by `exposureAt`): add the risk term's weight beside it rather than reusing it, so the term can be tuned alone. Nothing else changes; the gate after step 2 stays.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

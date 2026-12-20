@@ -80,6 +80,9 @@ The 14 books match the `rules/*.md` set, so the catalog can be generated once fr
 ## Amendment (2026-12-17, code)
 **Recommended model:** [Sonnet]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
 
+## Amendment (2026-12-19, plans audit)
+Written by the planner against f8a83db, with Christian's approval (plans audit, `docs/plans/2026-12-19-plans-audit.md`). For APP-55b (phase 4): the app already has the `INTERNET` permission (BUILD-3c's update check), so phase 4 adds the URL per catalog entry, the progress and the sha check only. The gate (Christian approves downloading) stays.
+
 ## Execution log (APP-55)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

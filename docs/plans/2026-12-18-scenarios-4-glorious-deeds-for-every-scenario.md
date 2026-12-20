@@ -91,6 +91,11 @@ APP-134 (backlog, `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`
 ## Amendment (2026-12-18, APP-147)
 APP-147 (backlog) takes the scenario brief's first line off the landscape Skirmish screen: in both orientations the brief is now only in the dialog behind the ⓘ next to the Scenario field. APP-126 step 2 therefore puts its "Glorious Deeds (n) ▸" link in that dialog (as the brief's Glorious Deeds line, opening the table), not on the screen itself. Nothing else changes.
 
+## Amendment (2026-12-19, plans audit)
+Written by the planner against f8a83db, with Christian's approval (plans audit, `docs/plans/2026-12-19-plans-audit.md`). APP-126 has no session yet.
+- **Waits:** SCENARIOS-4 and APP-114 are done (08). APP-126's two ⛓ (its heading) no longer hold, and are gone from 03.
+- **Suicidal Bravery:** SIM-37 is now planned (backlog, below APP-126). When it runs, Scenario I's row turns scored at 1 VP through `ScenarioBrief.deeds`; the table needs no change for it (it greys only rows with `scored = false`).
+
 ## Execution log
 
 ### SCENARIOS-4

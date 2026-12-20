@@ -104,3 +104,9 @@ Started 2026-12-15T02:17:33-05:00 · Resolved 2026-12-15T03:46:13-05:00 · Elaps
 - **Tests:** one in `FxPoseTest`. Full run: 1601 tests, 0 failed, and TemplateSynergyTest passed. Not seen on a device.
 - **Choices made while Christian was away:** a dither instead of a transparent material; only the target of the strike fades, other models caught by a blast still vanish at once.
 - **Left out:** A5, the frame rate check. **Phone test:** 07 Frame rate, step 1.
+
+## Outcome (2026-12-19): APP-30 closed
+- **Intent:** moves, attacks and ACTIONs animated on the 3D table, as in 2D.
+- **Applied solution:** A0 to A4 and the Out of Action fade: pose maths shared in `play/FxPose.kt` (`FxPoseTest`), standees walk, lunge, recoil, are shoved and lie back when Down (a942103); the 2D effects of moves and blows drawn on the table through a perspective plane (A2); one pooled muzzle and blast light and a hit flash (A3); the AI caption in 3D (A4); the fade (4d8264f). Details in "Progress" and the 2026-12-15 Outcome above.
+- **Left out:** A5, the frame-rate check, which only a phone can answer: 07 "Frame rate", step 1. Christian closed the item without it (2026-12-19, plans audit, `docs/plans/2026-12-19-plans-audit.md`). If the check shows the 3D path dropping more than about 10% during an AI attack, that is a 06 finding (A5: cut sparks and afterimages on the 3D path first).
+- **Phone test:** 07 "Frame rate".

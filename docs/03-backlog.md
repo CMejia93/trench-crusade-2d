@@ -7,20 +7,18 @@ This file is the work queue and nothing else: every rule about it (who adds, ord
 Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and AI), BUILDER, APP (lobby, UI/UX, animations), MOVE (tabletop movement), SCENARIOS (scenarios and maps), BUILD (APK build and release), TEST (failing or missing tests), DOCS. The history of fixed bugs up to 2026-12-10 is in `docs/fixed-bugs.md`; read it only when a task needs it.
 
 ## Started (Christian, 2026-12-16 re-rank): in progress, or waiting on a gate or phone check; a waiting item is skipped (01)
-- **BUILDER-19** [THREAD] [Opus] (done R0-R5, 6528df0; left: R6, Christian reviews the 21 weak templates in `docs/template-review-v1.1.md`): template review. Plan: `docs/plans/2026-12-14-builder-19-template-review.md`.
-- **APP-30** [THREAD] [Opus] (done A0-A4; left: fps check A5): 3D animations. Plan: `docs/plans/2026-12-12-3d-animations.md` ("Progress").
+- **BUILDER-19** [THREAD] [Opus] (gate: R6, Christian reviews the 21 weak templates in `docs/template-review-v1.1.md`; done R0-R5, 6528df0): template review. Plan: `docs/plans/2026-12-14-builder-19-template-review.md`.
 - **APP-28** [THREAD] [Opus] (🔒 H7 waits for phone check APP-54, reworded by APP-104 and ready for Christian; done H1-H6; left: H7, removing the old layout and the switch): tactical HUD layout. Plan: `docs/plans/2026-12-12-contextual-unit-hud.md`, "Amendment (2026-12-18, APP-104)", "Progress".
-- **APP-13** [THREAD] [Opus] (done phases 3-5; left: phase 6, the phone check on a 2 GB Android 9 phone, with the landing point): Eye view, aiming a point-targeted ACTION from the model's eyes. Plan: `docs/plans/2026-12-12-fps-targeting-view.md` ("Progress").
-- **APP-39** [THREAD] [Opus] (🔒 waits for phone check APP-39: L3-L5 start only after Christian sends the lag numbers; done L1-L2): actions lag behind the tap. Plan: `docs/plans/2026-12-13-action-lag-and-off-turn-actions.md`, Part 1, "Amendment (2026-12-16, APP-73)", "Progress (APP-39)".
+- **APP-39** [THREAD] [Opus] (🔒 waits for phone check APP-39: L3-L5 start only after Christian sends the lag numbers; done L1-L2): actions lag behind the tap. Plan: `docs/plans/2026-12-13-action-lag-and-off-turn-actions.md`, Part 1, "Amendment (2026-12-16, APP-73)", "Progress".
 - **APP-36** [THREAD] [Sonnet] (🔒 S5 waits for phone check APP-38; ⛓ waits for APP-146: APP-38 is re-run on its 128 px figures and the tuning starts from them; done S0-S4, S6; left: S5 phone check and tuning, 07 "APP-38"): unit sprites. Plan: `docs/plans/2026-12-13-app-36-unit-sprites.md`.
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
-- **APP-132** [CODE] [Sonnet] (⛓ waits for APP-127: it recolours the filled bases APP-127 adds): side colours from one place, the player's own picked in Options. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-132.
-- **APP-134** [CODE] [Sonnet] (⛓ waits for APP-128: same counter placement and `barLayout`): a scoreboard, one row per side, and "Turn 2 / 5". Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-134.
+- **APP-132** [CODE] [Sonnet]: side colours from one place, the player's own picked in Options. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-132.
+- **APP-134** [CODE] [Sonnet]: a scoreboard, one row per side, and "Turn 2 / 5". Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-134.
 - **APP-142** [CODE] [Sonnet]: the model sheet without its title row, Actions and Rolls as one list. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-142.
 - **APP-157** [CODE] [Sonnet]: the structured log names the markers each action placed or removed. Plan: `docs/plans/2026-12-19-app-157-markers-in-the-log.md`.
-- **APP-125** [CODE] [Sonnet] (⛓ waits for APP-123: its `ChoiceBox`): no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
-- **APP-126** [CODE] [Sonnet] (⛓ waits for SCENARIOS-4: its deed rows; ⛓ waits for APP-114: same Quick match briefing): a Glorious Deeds table opened from the briefs, the match and the end-of-game summary. Plan: `docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`.
+- **APP-125** [CODE] [Sonnet]: no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
+- **APP-126** [CODE] [Sonnet]: a Glorious Deeds table opened from the briefs, the match and the end-of-game summary. Plan: `docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`.
 - **APP-130** [CODE] [Sonnet]: shorter dice rolls and holds; one tap lands every die. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-130.
 - **APP-131** [CODE] [Sonnet] (⛓ waits for APP-132: `SideColors`): the roll strip at the top centre in the rolling side's colour; Injury dice red. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-131.
 - **APP-141** [CODE] [Opus] (after APP-131, whose strip band it uses): while an action plays, the acting model and its target fill most of the free screen. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-141.
@@ -30,7 +28,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-99** [THREAD] [Opus]: a shot over 12" zooms on the shooter, then follows the projectile. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
 - **APP-100** [THREAD] [Opus]: followed and targeted models behind terrain show clearly through a larger see-through cut. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
 - **APP-102** [THREAD] [Opus]: Eye view offered for every ranged attack. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
-- **APP-136** [CODE] [Sonnet] (⛓ waits for APP-131: the strip's top-centre spot; ⛓ waits for APP-134: the turn leaves the 🎲 chip first): the roll history pulled down from a handle at the top centre; the 🎲 chip goes. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-136.
+- **APP-136** [CODE] [Sonnet] (⛓ waits for APP-131: the strip's top-centre spot; ⛓ waits for APP-134: the turn leaves the 🎲 chip): the roll history pulled down from a handle at the top centre; the 🎲 chip goes. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-136.
 - **APP-95** [CODE] [Opus]: placement phase camera behind your deployment zone, facing the opponent. Plan: `docs/plans/2026-12-17-app-95-deployment-row.md`.
 - **SIM-38** [CODE] [Opus] (ahead of APP-78, which draws the forced moves): a forced move may Climb (Rulebook p.19). Plan: `docs/plans/2026-12-19-sim-38-forced-moves-climb.md`.
 - **SIM-37** [CODE] [Sonnet]: Scenario I's Suicidal Bravery is scored (Rulebook p.79, p.18). Plan: `docs/plans/2026-12-19-sim-37-suicidal-bravery.md`.
@@ -56,11 +54,9 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-146** [THREAD] [Opus] (gate: after P1, Christian approves the Court's 96/128 contact sheet and the Lion's and Bull's heights): every sprite sheet redrawn at 128 px. Plan: `docs/plans/2026-12-19-app-146-sprites-at-128.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 - **APP-135** [CODE] [Sonnet] (⛓ waits for APP-134: the scoreboard's avatar slot): your avatar on your scoreboard row. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-135.
-- **APP-78** [CODE] [Sonnet] (after SIM-33 and SIM-32, whose moves it draws): a model moved by force is drawn thrown, not walking. Plan: `docs/plans/2026-12-18-sim-33-32-app-78-forced-moves.md`, APP-78.
+- **APP-78** [CODE] [Sonnet] (after SIM-38, whose forced climbs it draws too): a model moved by force is drawn thrown, not walking. Plan: `docs/plans/2026-12-18-sim-33-32-app-78-forced-moves.md`, APP-78.
 
 ## Team decisions, optional and gated items (code threads skip these until Christian or the planner clears them)
-- **DOCS-8** [TEAM] [Opus] (⛓ waits for BUILD-15 (two green runs)): the trimmed local rule for slow classes and CI checks. Plan: `docs/plans/2026-12-15-test-7-faster-tests.md`, DOCS-8.
 - **BUILD-1** [TEAM] [Opus] (campaign; a decision for Christian): campaign-only rules gathered under one CAMPAIGN group, and whether to plan a campaign mode. Plan: `docs/plans/2026-12-13-build-1-campaign-costs.md`.
-- **APP-34** [TEAM] [Opus] (optional): the 3D camera turns to the nearest 45° view that sees both models. Plan: `docs/plans/2026-12-12-3d-camera-direction.md`.
 - **BUILD-3b** [THREAD] [Sonnet] (when a public build is wanted): signed release with Christian's keystore. Plan: `docs/plans/2026-12-13-build-release-and-test-deps.md`.
 - **APP-55b** [CODE] [Sonnet] (gate: only if Christian approves downloading the PDFs, which may not be committed): Library phase 4, download on demand. Plan: `docs/plans/2026-12-13-pdf-library.md`.

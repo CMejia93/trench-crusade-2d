@@ -26,6 +26,9 @@ Written against commit 3de5fee by the Team account, when APP-70 (backlog) was pl
 
 **What changes.** APP-70 adds two kinds of point-shot motion for the Infernal Mine: a `StrikeFx.burstOnly` strike (an explosion at `landedAt` with nothing flying, when a mine goes off) and a strike with the result `"MINE"` (a bomb that flies, lands and stays as a marker: `goesOff` false). Step 2's blast ring plays on a `burstOnly` strike too (it has a BLAST radius and a `landedAt` but no projectile), and plays on no `"MINE"` strike. Step 3's miss dust is not spawned for a `"MINE"` landing. Add one case for each to `ProjectilesTest` (or the ring timing helper's test). Re-read APP-70's Outcome first: use the names it actually shipped.
 
+## Amendment (2026-12-19, plans audit)
+Written by the planner against f8a83db, with Christian's approval (plans audit, `docs/plans/2026-12-19-plans-audit.md`). No session yet. APP-62 is done (08): the plan's "Waits for: APP-62" no longer holds; the only wait is APP-70 (03). At f8a83db `TableRenderer.flyShots` is at ~1060 and `Projectiles.heading` at ~134 (still unused in the app).
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

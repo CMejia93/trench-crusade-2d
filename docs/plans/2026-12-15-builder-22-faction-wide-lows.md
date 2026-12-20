@@ -20,6 +20,9 @@ Each of the eight lists has a named cause (or "now above 10 wins") in the review
 
 Commit: `Docs: BUILDER-22 causes of the faction-wide lows (Naval, Procession, Pilgrims, Fida'i)` with the 06 lines.
 
+## Amendment (2026-12-19, plans audit)
+Written by the planner against f8a83db, with Christian's approval (plans audit, `docs/plans/2026-12-19-plans-audit.md`). No session yet. BUILDER-21 is done (08, 2d391ef): the only wait left is SIM-24 (03). Christian's BUILDER-19 R6 review still decides any template change.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

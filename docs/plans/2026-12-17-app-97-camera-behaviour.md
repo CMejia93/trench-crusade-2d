@@ -36,6 +36,9 @@ Christian confirmed the reading (2026-12-17): "long range" for following the sho
 ## Amendment (2026-12-18, APP-127)
 Written against commit d489573 by the planner. APP-127 to APP-129 (backlog, placed above this item) remove the gold chevrons and the ▶ confirm marker over the model: a model that can activate has its base filled, and ▶ Activate moves into the action bar while a model is previewed. For APP-101, step 2's "confirm marker of APP-82" now reads "the pick bar's ▶ Activate of APP-129"; the glide is unchanged. Nothing else in this plan changes.
 
+## Amendment (2026-12-19, plans audit)
+Written by the planner against f8a83db, with Christian's approval (plans audit, `docs/plans/2026-12-19-plans-audit.md`). No session yet. APP-141 (backlog, ranked above) adds `CameraDirector.aimTurn`, which picks one of `TableCamera.STEPS` (8) turns when a target is armed (`docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, "Amendment (2026-12-19, APP-150 planning: framing the target)"). If step 1's 22.5° edge taps change `STEPS` to 16, `aimTurn` searches 16 turns and its `CameraDirectorTest` cases follow; say which in the Outcome. APP-98, APP-99 and APP-101 call APP-141's point `framing`, not the old box.
+
 ## Execution log (APP-97)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
