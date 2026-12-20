@@ -81,6 +81,8 @@ interface GameDriver {
     /** Answers a Blessing Marker prompt: how many to spend. */
     fun spendBlessing(n: Int, seat: Int = humanSide) = answer(n, seat)
     fun castBlackHeart(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
+    /** Answers a [Prompt.CastBloodMagic]: true pays 1 Sin Marker for +1 INJURY DICE on every Injury Roll of the attack. */
+    fun castBloodMagic(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.MortalSuffering]: true takes the Sin Marker for the model, false places the Blood Marker on the enemy. */
     fun mortalSuffering(sin: Boolean, seat: Int = humanSide) = answer(sin, seat)
     /** Answers a [Prompt.Perversion]: true removes one of the model's Sin Markers, false places the Blood Marker. */

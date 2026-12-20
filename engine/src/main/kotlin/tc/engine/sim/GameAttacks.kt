@@ -405,7 +405,9 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
  * The attack of a BLAST aimed at a point, shared by a Shoot at a point ([doShootPoint]) and Burning Inferno cast at a point (RULES-15, Court p.11):
  * from the Success Roll to the Injury Rolls of the models caught, with `radius` the blast's inches. False when a FUMBLE ended it.
  */
-internal fun GameState.blastAtPoint(m: ModelState, at: Pos, w: WeaponDef, radius: Int, rng: Rng): Boolean {
+internal fun GameState.blastAtPoint(m: ModelState, at: Pos, w: WeaponDef, radius: Int, rng: Rng): Boolean = oneAttack { blastAtPoint0(m, at, w, radius, rng) }
+
+private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius: Int, rng: Rng): Boolean {
     val (resolved, _) = cache.get(pointContext(m, w, at))
     val spec = resolved.spec
     val title = Tr.t("card.attacks.point", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "atX" to at.x, "atY" to at.y)
@@ -472,7 +474,7 @@ internal fun GameState.blastAtPoint(m: ModelState, at: Pos, w: WeaponDef, radius
 internal fun GameState.blast(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
     infernoDirect = t.id
     blastPoint = t.at
-    try { blastResolve(a, w, t, radius, rng) } finally { infernoDirect = -1; blastPoint = null }
+    try { oneAttack { blastResolve(a, w, t, radius, rng) } } finally { infernoDirect = -1; blastPoint = null }
 }
 
 private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
@@ -620,7 +622,17 @@ fun GameState.bloodSpendCap(a: ModelState, w: WeaponDef, t: ModelState, spec: tc
 /** Overindulgence (Gluttony, p.33): a side that spends Blood Markers next to enemy models must spend as many as it can. Null when the side chooses. */
 internal fun GameState.forcedBloodSpend(a: ModelState, t: ModelState, cap: Int): Int? = if (sideHas(t.side, "overindulgence")) cap else null
 
-internal fun GameState.resolveAttack(a: ModelState, w: WeaponDef, t: ModelState, rng: Rng, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, skipHit: Boolean = false, forceCrit: Boolean = false, reactOnly: Boolean = false): Boolean {
+/** RULES-18: runs one attack (a BLAST resolves many Injury Rolls inside it); Blood Magic is decided once per attack, before its first Injury Roll (Court p.12). */
+internal fun <T> GameState.oneAttack(block: () -> T): T {
+    if (bloodMagicScope) return block()
+    bloodMagicScope = true; bloodMagicCast = null
+    try { return block() } finally { bloodMagicScope = false; bloodMagicCast = null }
+}
+
+internal fun GameState.resolveAttack(a: ModelState, w: WeaponDef, t: ModelState, rng: Rng, dive: Boolean = a.divingBonus && w.kind == WeaponKind.MELEE, skipHit: Boolean = false, forceCrit: Boolean = false, reactOnly: Boolean = false): Boolean =
+    oneAttack { resolveAttackMercurial(a, w, t, rng, dive, skipHit, forceCrit, reactOnly) }
+
+private fun GameState.resolveAttackMercurial(a: ModelState, w: WeaponDef, t: ModelState, rng: Rng, dive: Boolean, skipHit: Boolean, forceCrit: Boolean, reactOnly: Boolean): Boolean {
     if (w.id != "lying-knife" || shielding || mercurial != null || t.side == a.side) return resolveAttackCore(a, w, t, rng, dive, skipHit, forceCrit, reactOnly)
     val opts = mercurialOptions(t)
     val i = if (opts.isEmpty()) -1 else (choosers[a.side]?.mercurialBlade(this, a, t, opts.map { it.label }) ?: autoMercurial(opts)).coerceIn(-1, opts.size - 1)
@@ -786,10 +798,16 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     }
     if (!friendly) {
         // Goetic Spells, paid in Sin Markers: Blood Magic (+1 INJURY DICE) and Blessing of the Serpent Moon (-1 modifier per 2 Sin Markers).
-        if ("blood-magic" in a.def.abilities && "blood-magic" !in a.spellsCast && payBlood(1, a.side)) {
-            a.spellsCast += "blood-magic"; dice += 1
-            note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.casts_injury_dice", "a" to name(a), "rule" to Names.rule("Blood Magic")))
+        // Blood Magic (Court p.12): cast before the attack's first Injury Roll (1 Sin Marker); +1 INJURY DICE on every Injury Roll of the attack, each model of a BLAST included.
+        if ("blood-magic" in a.def.abilities && bloodMagicCast == null && "blood-magic" !in a.spellsCast) {
+            // decided once, at the attack's first Injury Roll: with no Sin Marker then, it cannot be cast later in the same attack
+            bloodMagicCast = spellBlood(a.side) >= 1 && (choosers[a.side]?.castBloodMagic(this, a, t, dice, injMod) ?: true) && payBlood(1, a.side, a, "Blood Magic")
+            if (bloodMagicCast == true) {
+                a.spellsCast += "blood-magic"
+                note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.casts_injury_dice", "a" to name(a), "rule" to Names.rule("Blood Magic")))
+            }
         }
+        if (bloodMagicCast == true) dice += 1
         if ("blessing-serpent-moon" in t.def.abilities) {
             val room = maxOf(0, 3 + injMod)
             val pairs = minOf(3, room, spellBlood(t.side) / 2)

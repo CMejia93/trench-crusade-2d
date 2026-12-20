@@ -661,6 +661,11 @@ class SeatOptions {
         val serenade get() = what == tc.engine.sim.BLACK_SERENADE_DASH
     }
     /**
+     * Blood Magic (Court p.12): [model] hit [target] and is about to make its Injury Rolls. Answer with [InteractiveSession.castBloodMagic]: true pays 1 of the [sin] Sin Markers for +1 INJURY DICE on every Injury Roll of the attack.
+     * [chances] are the target's odds of Down or worse and of Out of Action on the first roll with [dice] Injury dice, then with one more: [down, out, downWith, outWith].
+     */
+    @Serializable data class CastBloodMagic(val model: ModelState, val target: ModelState, val dice: Int, val sin: Int, val chances: List<Double>) : Prompt
+    /**
      * Paying [cost] Sin Markers for [what], a Goetic Spell of [caster]: they can come from any of the [holders] (friendly DEMONIC models, anywhere on the
      * table). Answer with [InteractiveSession.paySin] (how many each gives up, adding up to [cost]) or [InteractiveSession.paySinAuto].
      */
@@ -1764,6 +1769,17 @@ class InteractiveSession(
             if (blackHeartNext) { blackHeartNext = false; return true }
             val chances = listOf(tc.engine.dice.SuccessRoll.passChance(dice).toDouble(), tc.engine.dice.SuccessRoll.passChance(dice + 1).toDouble())
             return ask(Prompt.CastBlackHeart(m, what, dice, g.spellBlood(m.side), chances)) { it is Boolean } as Boolean
+        }
+
+        override fun castBloodMagic(g: GameState, caster: ModelState, target: ModelState, dice: Int, injMod: Int): Boolean {
+            if (!blessingPrompts) return true
+            fun odds(d: Int): Pair<Double, Double> {
+                val dist = tc.engine.dice.Injury.distribution(d.coerceIn(-10, 10), injMod)
+                return dist.probWhere { tc.engine.dice.Injury.classify(it).let { o -> o == tc.engine.dice.InjuryOutcome.DOWN || o == tc.engine.dice.InjuryOutcome.OUT_OF_ACTION } }.toDouble() to
+                    dist.probWhere { tc.engine.dice.Injury.classify(it) == tc.engine.dice.InjuryOutcome.OUT_OF_ACTION }.toDouble()
+            }
+            val (d0, o0) = odds(dice); val (d1, o1) = odds(dice + 1)
+            return ask(Prompt.CastBloodMagic(caster, target, dice, g.spellBlood(caster.side), listOf(d0, o0, d1, o1))) { it is Boolean } as Boolean
         }
 
         override fun mortalSuffering(g: GameState, by: ModelState, target: ModelState, rule: String): Boolean {
