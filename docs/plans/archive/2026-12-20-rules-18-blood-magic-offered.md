@@ -38,3 +38,15 @@ None new. 07's smoke check covers prompts; if a Court line exists there, add "a 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (Sonnet) | 2026-12-20T16:26:00-05:00 | 2026-12-20T16:50:00-05:00 | 24m | 1f349a7 | stale check: small drift (APP-118 moved the app files to `commonMain`); done (Sonnet, tagged Sonnet) |
+
+Started 2026-12-20T16:26:00-05:00 · Resolved 2026-12-20T16:50:00-05:00 · Elapsed 24m · Active 24m
+
+## Outcome (2026-12-20)
+**Intent.** A human Hell Knight is asked before the Injury Rolls whether to cast Blood Magic; one cast covers every Injury Roll of the attack, each model of a BLAST included (Court p.12).
+
+**Applied solution.** PR 144, commit 1f349a7. `BloodChooser.castBloodMagic(g, caster, target, dice, injMod)` (default true: the AI and a side with no chooser cast when they can pay, as before); `Prompt.CastBloodMagic` with `[downOrWorse, outOfAction]` odds without and with the die, `GameDriver.castBloodMagic`; card in `Sidebar.kt` and the HUD sheet route. The per-attack decision is `GameState.bloodMagicScope` / `bloodMagicCast`, opened by `oneAttack` around `resolveAttack`, `blast` and `blastAtPoint` (fewest signature changes): decided at the attack's first Injury Roll, so with no Sin Marker then it cannot be cast later in the same attack (before: it could, after Mortal Suffering gave a Sin Marker). The cost goes through `payBlood(1, side, caster, "Blood Magic")`, so `paySin` is asked when it matters. Tests: `BloodMagicTest` (yes, no, no chooser, 3-model blast with one cast, once per Activation, no Sin Marker), `BloodMagicPromptTest`; the answerers of every prompt test got the new prompt. Differences from the plan: none beyond the above.
+
+**Left out.** Friendly models caught in a BLAST before the decision get no die (the decision is made at the first non-friendly roll); not worth a rule.
+
+**Phone test.** None; 07's smoke check has no Court line.
