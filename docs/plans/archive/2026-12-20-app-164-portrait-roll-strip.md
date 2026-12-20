@@ -30,3 +30,15 @@ A phone-only test (portrait layout, 01 "Phone tests"): add to 07 as `APP-164`: "
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (Sonnet) | 2026-12-20T17:12:00-05:00 | 2026-12-20T17:35:00-05:00 | 23m | see PR 146 | stale check: small drift (APP-118 moved the app files to `commonMain`); done (Sonnet, tagged Sonnet) |
+
+Started 2026-12-20T17:12:00-05:00 · Resolved 2026-12-20T17:35:00-05:00 · Elapsed 23m · Active 23m
+
+## Outcome (2026-12-20)
+**Intent.** In portrait the roll strip is always under the top buttons and as wide as the screen, never at the bottom or beside the buttons.
+
+**Applied solution.** PR 146. Step 1: nothing in the HUD places the strip at the bottom; what varied was APP-131's rule (4 dp beside the ☰ row when it fits, else under it), and the strip was only 220 dp wide. `HudLayout.rollTop` takes `portrait` and `counterBottom` (the force counter's bottom when it sits under the buttons, `counterUnder`) and in portrait is always under the ☰ row, the camera bar and the counter; new `HudLayout.rollWidth` (screen width less 12 dp in portrait, as drawn in landscape, pinned card included). `HudRolls`, the camera insets and the history handle use both. Test: `RollStripTest` (360, 411 and 480 dp, counter under, unmeasured pieces, landscape unchanged). Differences from the plan: step 4 not needed for the HUD; the Classic layout's side panel (lower half in portrait) is untouched, since APP-28 H7 removes that layout.
+
+**Left out.** If Christian's phone has the HUD switched off, the log in the lower half is the Classic layout; nothing to fix before APP-28 H7. The phone check below confirms what he saw.
+
+**Phone test.** `APP-164` in 07.
