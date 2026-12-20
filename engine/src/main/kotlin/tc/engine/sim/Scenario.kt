@@ -27,7 +27,7 @@ class Scenario(
     val mapId: String? = null,
     /** Where the objectives go on a table that has no objective pieces of its own (the tables of the first generation): bare points. */
     val pointObjectives: List<Pos> = objectives,
-    /** The book's deeds of this scenario that the app cannot score (Suicidal Bravery, SIM-37): listed in the deeds table, greyed, never scored. */
+    /** The book's deeds of this scenario that the app cannot score (none now: Suicidal Bravery is scored since SIM-37): listed in the deeds table, greyed, never scored. */
     val unscoredDeeds: List<String> = emptyList(),
 ) {
     fun board(): Board = boardFactory()
@@ -80,10 +80,9 @@ class Scenario(
             "I", "I - Claim No Man's Land", 4, true,
             objectives = Maps.objectivesOf(Maps.defaultNoMansLand),
             vpPerObjectiveEachTurn = 2,
-            // Rulebook p.79, 1 VP each; Victory or Death is campaign only, Suicidal Bravery cannot happen here (a charge engages one model)
-            deedVp = mapOf("Bloodletting" to 1, "Hold Your Ground" to 1, "Lord of War" to 1, "Resist and Bite" to 1),
+            // Rulebook p.79, 1 VP each; Victory or Death is campaign only
+            deedVp = mapOf("Bloodletting" to 1, "Hold Your Ground" to 1, "Lord of War" to 1, "Resist and Bite" to 1, "Suicidal Bravery" to 1),
             boardFactory = { Maps.board(Maps.defaultNoMansLand) }, mapId = Maps.defaultNoMansLand.id, pointObjectives = Maps.noMansLandObjectives,
-            unscoredDeeds = listOf("Suicidal Bravery"),
         )
 
         val IX = Scenario(
