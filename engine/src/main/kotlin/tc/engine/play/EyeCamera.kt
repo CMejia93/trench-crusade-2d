@@ -49,9 +49,10 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
     /**
      * What a ray from the eye along `dir` meets first, walking the cells it crosses as [Sight] does: a wall or smoke cell, or the side of a cell
      * rising above the ray, stops it ([Hit.Blocked], not a point to aim at); the ray coming down onto a cell's top (within 1mm, [Sight.POINT])
-     * lands there ([Hit.Point]); a ray that leaves the table or never comes down meets nothing (null cell, [Hit.Sky]).
+     * lands there ([Hit.Point]); a ray that leaves the table or never comes down meets nothing (null cell, [Hit.Sky]), and neither does one
+     * that gets `within` inches along without meeting anything.
      */
-    fun hit(board: Board, dir: V3): Hit {
+    fun hit(board: Board, dir: V3, within: Double = Double.POSITIVE_INFINITY): Hit {
         val d = dir.unit()
         val flat = hypot(d.x, d.z)
         if (flat < 1e-9) return if (d.y < 0) Hit.Point(Pos(floor(eye.x).toInt(), floor(eye.z).toInt()), eye.x, eye.z) else Hit.Sky
@@ -66,6 +67,7 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
         var s0 = 0.0
         var first = true
         while (cx in 0 until board.width && cz in 0 until board.height) {
+            if (s0 >= within) return Hit.Sky
             val c = Pos(cx, cz)
             val s1 = maxOf(minOf(tmx, tmz), s0)   // never before s0: a near tie steps the later edge first
             val y0 = eye.y + d.y * s0; val y1 = eye.y + d.y * s1
@@ -76,11 +78,13 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
                 // comes down onto this cell's top: where it is 1mm above the top
                 val s = ((top + Sight.POINT) - eye.y) / d.y
                 val k = s.coerceIn(s0, s1)
+                if (k > within) return Hit.Sky
                 return Hit.Point(c, eye.x + d.x * k, eye.z + d.z * k)
             }
             if (!first && d.y >= 0 && y0 <= top + Sight.POINT + 1e-9 && y1 >= top + Sight.POINT - 1e-9) {
                 // level or rising onto higher ground: it passes the 1mm point over this cell's top, which is what Line of Sight asks for
                 val k = if (d.y < 1e-12) (s0 + s1) / 2 else (((top + Sight.POINT) - eye.y) / d.y).coerceIn(s0, s1)
+                if (k > within) return Hit.Sky
                 return Hit.Point(c, eye.x + d.x * k, eye.z + d.z * k)
             }
             first = false
@@ -88,6 +92,30 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             if (tmx < tmz - 1e-9) { cx += sx; s0 = tmx; tmx += tdx } else { cz += sz; s0 = tmz; tmz += tdz }
         }
         return Hit.Sky
+    }
+
+    /**
+     * APP-102: the model whose picture is under the screen point, for choosing the target of a Shoot ACTION from the Eye view: the nearest one
+     * the point is on, else the nearest within `pad` pixels (a far model is smaller than a fingertip). A picture behind a wall, smoke or higher
+     * ground at that spot is not picked: those aim at nothing.
+     */
+    fun pick(board: Board, sx: Double, sy: Double, w: Double, h: Double, standees: List<Standee>, pad: Double = 0.0): Standee? {
+        val flat = V3(sin(yaw), 0.0, cos(yaw))
+        class Seen(val s: Standee, val on: Boolean, val depth: Double, val x: Double, val y: Double)
+        return standees.mapNotNull { s ->
+            val half = right * (s.width / 2)
+            val bl = project(s.foot - half, w, h) ?: return@mapNotNull null
+            val br = project(s.foot + half, w, h) ?: return@mapNotNull null
+            val top = project(s.foot + TableCamera.UP * s.height, w, h) ?: return@mapNotNull null
+            val x0 = minOf(bl.x, br.x); val x1 = maxOf(bl.x, br.x); val y0 = top.y; val y1 = maxOf(bl.y, br.y)
+            if (y1 <= y0 || sx !in x0 - pad..x1 + pad || sy !in y0 - pad..y1 + pad) return@mapNotNull null
+            // the point of the picture that is asked for, off its very foot, where the ground itself would be met first
+            Seen(s, sx in x0..x1 && sy in y0..y1, bl.depth, sx.coerceIn(x0, x1), sy.coerceIn(y0, y1 - FOOT * (y1 - y0)))
+        }.sortedWith(compareBy({ !it.on }, { it.depth })).firstOrNull { c ->
+            val dir = ray(c.x, c.y, w, h); val facing = dir dot flat
+            // the picture stands upright facing the eye: how far along the ray it is, less half its base
+            facing > 1e-6 && hit(board, dir, ((c.s.foot - eye) dot flat) / facing - c.s.width / 2) is Hit.Sky
+        }?.s
     }
 
     sealed interface Hit {
@@ -105,6 +133,8 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
         val MAX_PITCH = Math.toRadians(30.0)
         /** The near plane (inches): close enough not to clip the model's own base edge. */
         const val NEAR = 0.05
+        /** The lowest part of a picture, as a share of its height, that [pick] does not look through to: the ground just before it is in the way. */
+        private const val FOOT = 0.15
 
         /** The eyes of `m` where it stands: the point [GameState.seesPoint] looks from. */
         fun eyeOf(g: GameState, m: ModelState): V3 =
@@ -118,6 +148,14 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             val yaw = atan2(dx, dz)
             val pitch = atan2(ty - e.y, hypot(dx, dz)).coerceIn(MIN_PITCH, MAX_PITCH)
             return EyeCamera(e, yaw, pitch)
+        }
+
+        /** APP-102: looking from `m`'s eyes at the middle of `t`'s body, where the Eye view starts when `t` is the target of a Shoot ACTION. */
+        fun lookingAt(g: GameState, m: ModelState, t: ModelState): EyeCamera {
+            val e = eyeOf(g, m)
+            val dx = Geometry.toInches(t.at.x) - e.x; val dz = Geometry.toInches(t.at.y) - e.z
+            val ty = g.standing(t.pos) + Geometry.bodyHeight(g.baseMm(t), g.heightMm(t)) / 2
+            return EyeCamera(e, atan2(dx, dz), atan2(ty - e.y, hypot(dx, dz)).coerceIn(MIN_PITCH, MAX_PITCH))
         }
 
         /** Where the Eye view starts: the chosen target, else the nearest enemy, else the middle of the table. */

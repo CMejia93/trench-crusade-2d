@@ -1,6 +1,8 @@
 package tc.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tc.engine.play.Option
@@ -38,6 +40,24 @@ class TargetPickTest {
         assertEquals(listOf(charges[0]), cardChoices(charges[0], null, shoots, fights, charges))
         // an option outside the mode's list (armed before the mode changed) still shows on its own
         assertEquals(listOf(charges[1]), cardChoices(charges[1], TargetMode.Attacks, shoots, fights, charges))
+    }
+
+    // APP-102: the Eye view for every Shoot ACTION
+    @Test fun theEyeViewIsOfferedWhileAShotIsAimed() {
+        assertTrue(aimsShot(null, TargetMode.Attacks, shoots))
+        assertTrue(aimsShot(shoots[1].action, null, shoots))
+        assertTrue("a shot armed from the list keeps it", aimsShot(shoots[0].action, TargetMode.Attacks, shoots))
+        assertFalse("no target being chosen", aimsShot(null, null, shoots))
+        assertFalse("Charge is not a ranged attack", aimsShot(null, TargetMode.Charge, shoots))
+        assertFalse("a blow is armed", aimsShot(fights[0].action, TargetMode.Attacks, shoots))
+        assertFalse("nothing to shoot at", aimsShot(null, TargetMode.Attacks, emptyList()))
+    }
+
+    @Test fun aTargetTappedInTheEyeViewKeepsTheArmedWeaponWhenItCan() {
+        assertEquals(shoots[1], eyeOption(7, shoots[1].action, shoots))
+        assertEquals(shoots[2], eyeOption(8, shoots[1].action, shoots))   // the pistol does not reach model 8
+        assertEquals(shoots[0], eyeOption(7, null, shoots))
+        assertNull(eyeOption(9, shoots[0].action, shoots))                // only a charge reaches it
     }
 
     @Test fun aChipNamesItsKindAndWeapon() {

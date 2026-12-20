@@ -341,6 +341,8 @@ internal fun Sidebar(
     endText: String? = null,
     /** Called after Black Heart is armed or taken back, so a route waiting for OK can refresh its odds. */
     onBlackHeart: () -> Unit = {},
+    /** Makes the armed attack or charge (APP-102: the screen notes whether it was aimed from the Eye view). */
+    onAttack: (Action) -> Unit = { s.act(it) },
 ) {
     var confirmQuit by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
@@ -383,7 +385,7 @@ internal fun Sidebar(
             when (tab) {
                 1 -> StructuredLog(s, view, Modifier.fillMaxSize())   // APP-92
                 2 -> UnitsBody(view, unitsSel, setUnitsSel)
-                else -> ActionBody(s, prompt, view, selected, select, dashOn, setDash, armed, setArmed, castSpell, setCastSpell, ::stale, previewId, setPreview, preview, sinPick, setSinPick, endText = endText, onBlackHeart = onBlackHeart)
+                else -> ActionBody(s, prompt, view, selected, select, dashOn, setDash, armed, setArmed, castSpell, setCastSpell, ::stale, previewId, setPreview, preview, sinPick, setSinPick, endText = endText, onBlackHeart = onBlackHeart, onAttack = onAttack)
             }
         }
 
@@ -447,6 +449,8 @@ internal fun ActionBody(
     /** Why the last Activation ended, while the game waits before the next one (null otherwise). */
     endText: String? = null,
     onBlackHeart: () -> Unit = {},
+    /** Makes the armed attack or charge. */
+    onAttack: (Action) -> Unit = { s.act(it) },
 ) {
     val listState = rememberLazyListState()
     when (p) {
@@ -535,13 +539,13 @@ internal fun ActionBody(
                         val sub = listOfNotNull(o.weapon, o.range?.let { "$it\"" }, if (o.diving) Tr.t("ui.game.dive") else null, if (o.targetTough) "TOUGH" else null).joinToString(" • ")
                         MenuRow(icon, o.label, sub.ifEmpty { null }, isArmed, { o.targetId?.let { id -> view.model(id) }?.let { TokenBadge(it.glyph.toString(), it.mine, 24.dp, dim = it.down) } }) {
                             if (stale()) return@MenuRow
-                            if (isArmed) s.act(o.action) else setArmed(o.action)
+                            if (isArmed) onAttack(o.action) else setArmed(o.action)
                         }
                         if (isArmed) {
                             if (o.targetTough) Text(Tr.t("ui.game.toughNote"), color = P.amber, fontSize = 10.sp)
                             ExplainToggle(o.explain)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                TacticalButton(shown.verb, { if (!stale()) s.act(o.action) }, Modifier.weight(1f))
+                                TacticalButton(shown.verb, { if (!stale()) onAttack(o.action) }, Modifier.weight(1f))
                                 TacticalButton("✕", { setArmed(null) }, Modifier.width(56.dp), color = P.crimson, filled = false)
                             }
                         }
