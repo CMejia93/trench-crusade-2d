@@ -1,8 +1,16 @@
+@file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+
+// APP-118: the app is a Kotlin Multiplatform module (Android + the browser, Kotlin/Wasm) on Compose Multiplatform. src/commonMain holds the screens
+// both share; src/main stays the Android app (its Kotlin, manifest, assets and resources) and src/test its Robolectric tests; src/wasmJsMain is the web page.
 plugins {
+    kotlin("multiplatform")
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.compose")
 }
+
+/** The androidx Compose version Compose Multiplatform 1.10.3 uses on Android; the test libraries must match it. */
+val composeUi = "1.10.5"
 
 /** The number of commits up to HEAD (BUILD-3a); null when git or the history is missing. CI checks out the whole history for it. */
 val gitCommitCount: Int? = runCatching {
@@ -51,26 +59,52 @@ android {
 }
 
 kotlin {
-    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+    androidTarget { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+    wasmJs {
+        browser { commonWebpackConfig { outputFileName = "trench-crusade-sim-web.js" } }
+        binaries.executable()
+    }
+    compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":engine"))
+            implementation(compose.runtime)
+            implementation(compose.foundation)
+            implementation(compose.animation)
+            implementation(compose.material3)
+            implementation(compose.ui)
+        }
+        androidMain {
+            kotlin.srcDir("src/main/kotlin")
+            dependencies {
+                implementation("androidx.activity:activity-compose:1.9.3")
+                implementation("androidx.core:core-ktx:1.15.0")
+                // HD-2D table view (spike): Filament renders the 3D table. 1.75.1 is the newest release that does not pull in kotlin-stdlib 2.4, which this
+                // project's Kotlin 2.2 compiler cannot read. Materials in src/main/materials are compiled with the same version's matc (tools/build_materials.sh).
+                implementation("com.google.android.filament:filament-android:1.75.1")
+            }
+        }
+        val androidUnitTest by getting {
+            kotlin.srcDir("src/test/kotlin")
+            dependencies {
+                implementation("junit:junit:4.13.2")
+                implementation("org.robolectric:robolectric:4.14.1")
+                // BUILD-7: Compose UI tests on the JVM (Robolectric); the manifest library supplies the empty activity the test rule starts
+                implementation("androidx.compose.ui:ui-test-junit4-android:${composeUi}")
+            }
+        }
+        wasmJsMain.dependencies { implementation("org.jetbrains.kotlinx:kotlinx-browser:0.5.0") }
+    }
 }
 
-dependencies {
-    implementation(project(":engine"))
-    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.animation:animation")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.core:core-ktx:1.15.0")
-    // HD-2D table view (spike): Filament renders the 3D table. 1.75.1 is the newest release that does not pull in kotlin-stdlib 2.4, which this
-    // project's Kotlin 2.2 compiler cannot read. Materials in src/main/materials are compiled with the same version's matc (tools/build_materials.sh).
-    implementation("com.google.android.filament:filament-android:1.75.1")
+dependencies { debugImplementation("androidx.compose.ui:ui-test-manifest:${composeUi}") }
 
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    // BUILD-7: Compose UI tests on the JVM (Robolectric); the manifest library supplies the empty activity the test rule starts
-    testImplementation(platform("androidx.compose:compose-bom:2024.12.01"))
-    testImplementation("androidx.compose.ui:ui-test-junit4")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
+// APP-118: the Android app keeps its old folders (Kotlin Multiplatform would look in src/androidMain); set after the kotlin block, which sets its own.
+android.sourceSets["main"].apply {
+    manifest.srcFile("src/main/AndroidManifest.xml")
+    res.srcDirs("src/main/res")
+    assets.srcDirs("src/main/assets")
 }
+
+// The Android compile keeps the task name the docs, CI and buildApk use.
+tasks.register("compileDebugKotlin") { group = "build"; dependsOn("compileDebugKotlinAndroid") }

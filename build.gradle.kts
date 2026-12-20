@@ -5,6 +5,8 @@ plugins {
     id("com.android.application") version "8.13.0" apply false
     id("org.jetbrains.kotlin.android") version "2.2.20" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.2.20" apply false
+    // APP-118: Compose Multiplatform for the app (Android + web); 1.10.3 works with Kotlin 2.2.20 (APP-116 spike)
+    id("org.jetbrains.compose") version "1.10.3" apply false
 }
 
 // One command for a tested debug APK:  gradlew buildApk
