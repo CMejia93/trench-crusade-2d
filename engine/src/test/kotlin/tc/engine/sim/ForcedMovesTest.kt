@@ -189,4 +189,13 @@ class ForcedMovesTest {
         g.forcedLine(g.models[0], g.models[1], 3, "Puppet Master", ones())
         assertEquals(Pos(8, 5), g.models[1].pos); assertTrue(travels().isEmpty())
     }
+
+    @Test fun `a forced move is drawn thrown - kind forced, or forced-down for a model that was Down (APP-78)`() {
+        for (down in listOf(false, true)) {
+            val g = game(Triple(0, "sorcerer+light-of-samael", 3), Triple(1, "yeoman", 12))
+            if (down) g.models[1].status = Status.DOWN
+            g.driveBack(g.models[1], g.models[0], 3, ones())
+            assertEquals(listOf(if (down) "forced-down" else "forced"), travels().map { it.kind }, "down=$down: $log")
+        }
+    }
 }

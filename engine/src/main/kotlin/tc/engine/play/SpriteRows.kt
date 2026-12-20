@@ -101,6 +101,9 @@ object SpriteRows {
             is Motion.Travel -> if (motion.actor != id) null else {
                 val walk = if (flying && "fly" in a) "fly" else "move"
                 when (motion.kind) {
+                    // APP-78: moved by force, a model is thrown: it recoils (a flyer too); one that was Down stays as it lies, held on its idle frame
+                    "forced" -> play("hit") ?: play("idle")
+                    "forced-down" -> a["idle"]?.let { SpritePlay("idle", it, speed = 0f) } ?: play("hit")
                     "charge" -> play("charge") ?: play(walk)
                     "dash" -> play(walk, speed = DASH_SPEED)
                     else -> play(walk)
