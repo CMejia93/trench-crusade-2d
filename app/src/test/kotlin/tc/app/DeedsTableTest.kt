@@ -56,4 +56,13 @@ class DeedsTableTest {
         rule.onNodeWithText(Tr.t("ui.deeds.title", "scenario" to shownName(Scenario.IX.name))).assertExists()
         rule.onAllNodesWithTag("deeds.row").assertCountEquals(ScenarioBrief.deeds(Scenario.IX, emptyList()).size)
     }
+
+    @Test fun aTapOnTheScoreboardOpensTheTable() {
+        var taps = 0
+        val rows = listOf(ScoreRow(true, "Court", 5, 2, true), ScoreRow(false, "Sultanate", 4, 1, false))
+        rule.setContent { TcTheme { HudScoreboard(rows, onTap = { taps++ }) } }
+        rule.onNode(androidx.compose.ui.test.hasClickAction()).performClick()
+        rule.waitForIdle()
+        assertTrue("one tap, one open", taps == 1)
+    }
 }
