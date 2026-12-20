@@ -39,3 +39,15 @@ None new: 07's smoke check opens a roll's card; reword that line to "open a roll
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (Sonnet) | 2026-12-20T16:55:00-05:00 | 2026-12-20T17:10:00-05:00 | 15m | see PR 145 | stale check: small drift (GameState.kt KDoc and imports; app files moved to `commonMain` by APP-118); done (Sonnet, tagged Sonnet) |
+
+Started 2026-12-20T16:55:00-05:00 · Resolved 2026-12-20T17:10:00-05:00 · Elapsed 15m · Active 15m
+
+## Outcome (2026-12-20)
+**Intent.** A roll's explanation reads in the order the table plays it, and each roll shows its own dice (the Injury Roll no longer copies the to-hit dice).
+
+**Applied solution.** PR 145. `GameState.rollExplanation` merges the calculation (`base`) with the rolled steps by kind: Situation, To hit, Rolled, Injury dice, Armour and modifier, Rolled (injury), "Before rolling" (the odds) last; no "Title: " prefix; a BLAST victim's Injury Roll (no to-hit roll of its own) shows no to-hit calculation; steps without a calculation (an ACTION's test) keep one section each. `ExplainSection` gets `rolled`, `kept`, `injury`; a step's `pool` base is now `dice - |net|` (a DEADLY roll draws 3). `ExplanationView` draws the real faces through a new `RolledDice` (dropped dice faint, Injury dice in `P.injury`); `DicePoolRow(injury)` colours the calculation's Injury pool. New strings `explain.rolled` and `explain.before_rolling` (en, es). Tests: `RollExplanationOrderTest` (order, own dice, DEADLY); `SinPaymentTest` assertion moved to the new order. Differences from the plan: none.
+
+**Left out.** Nothing.
+
+**Phone test.** None; 07's smoke check has no line about the explanation to reword.
