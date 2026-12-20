@@ -42,6 +42,19 @@ class FxPoseTest {
         assertTrue(FxPose.pose(m, view(m), Motion.Travel(1, path, "move"), 0.4f).lift > 0f, "a walker bobs")
     }
 
+    @Test fun `a thrown model is not walked - no bob, and a fast ease-out (APP-78)`() {
+        val m = mv(1, 4, 0)
+        val path = listOf(Pos(0, 0), Pos(1, 0), Pos(2, 0), Pos(3, 0), Pos(4, 0))
+        for (kind in listOf("forced", "forced-down")) {
+            val a = Motion.Travel(1, path, kind)
+            assertEquals(0.5f to 0.5f, FxPose.centre(m, view(m), a, 0f), kind)
+            assertEquals(4.5f to 0.5f, FxPose.centre(m, view(m), a, 1f), kind)
+            for (t in listOf(0.1f, 0.4f, 0.7f)) assertEquals(0f, FxPose.pose(m, view(m), a, t).lift, "$kind at $t: no walking bob")
+            near(0.875f, FxPose.travelEase(kind, 0.5f), kind)
+            assertTrue(FxPose.travelEase(kind, 0.3f) > FxPose.travelEase("move", 0.3f), "$kind starts faster than a walk")
+        }
+    }
+
     @Test fun `a striker is forward when its blow lands and a missed ranged target stays put`() {
         val a = mv(1, 0, 0); val b = mv(2, 1, 0)
         for (k in AttackFx.entries.filter { !it.ranged }) {

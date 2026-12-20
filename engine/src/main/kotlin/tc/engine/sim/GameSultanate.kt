@@ -134,6 +134,7 @@ internal fun GameState.othismos(m: ModelState, t: ModelState, rng: Rng) {
     val (sx, sy, step) = othismosDir(m, t)
     val from = t.pos; val start = m.pos
     val trail = arrayListOf(from); val mine = arrayListOf(start)
+    val wasDown = t.status == Status.DOWN   // APP-78: how the target's trail is drawn depends on how it began
     var left = moveStat(m).toDouble()
     while (left + Geometry.EPS >= step && !over) {
         val n = Pos(t.pos.x + sx, t.pos.y + sy); val b = Pos(m.pos.x + sx, m.pos.y + sy)
@@ -150,7 +151,7 @@ internal fun GameState.othismos(m: ModelState, t: ModelState, rng: Rng) {
         if (dangerousTo(n, t)) { terrainInjury(t, n, rng); if (!t.alive) break }
     }
     if (mine.size > 1) emitMotion(Motion.Travel(m.id, mine, "move"))
-    offTurn(OffTurn.FORCED_MOVE) { if (trail.size > 1) emitMotion(Motion.Travel(t.id, trail, "move")) }
+    offTurn(OffTurn.FORCED_MOVE) { if (trail.size > 1) emitMotion(Motion.Travel(t.id, trail, forcedKind(wasDown))) }
     note(Tr.t("log.sultanate.pushes_from_to_othismos", "m" to name(m), "t" to name(t), "fromX" to from.x, "fromY" to from.y, "v" to t.pos.x, "v2" to t.pos.y))
     checkElimination()
 }

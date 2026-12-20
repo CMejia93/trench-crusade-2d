@@ -163,11 +163,12 @@ object FxPose {
     /** The length of a path of cells, in inches (one cell is 1"). */
     fun pathLength(path: List<Pos>): Float = (0 until path.size - 1).sumOf { segLength(path[it], path[it + 1]).toDouble() }.toFloat()
 
-    /** How a kind of travel eases: a Dash bursts away, a Charge builds up speed, a Retreat is wary, a Move is steady. */
+    /** How a kind of travel eases: a Dash bursts away, a Charge builds up speed, a Retreat is wary, a Move is steady, a forced move (APP-78) is thrown. */
     fun travelEase(kind: String, t: Float): Float = when (kind) {
         "dash" -> 1f - (1f - t) * (1f - t) * (1f - t)
         "charge" -> t * t * (1.6f - 0.6f * t)
         "retreat" -> smooth(t)
+        "forced", "forced-down" -> 1f - (1f - t) * (1f - t) * (1f - t)   // APP-78: thrown, so it leaves fast and slows
         else -> smooth(t) * 0.35f + t * 0.65f
     }
 
@@ -285,7 +286,7 @@ object FxPose {
      */
     fun pose(m: ModelView, view: ViewState, anim: Motion?, t: Float): Pose {
         val (x, z) = centre(m, view, anim, t)
-        val lift = if (anim is Motion.Travel && m.id == anim.actor && anim.kind != "dash" && t < 1f && anim.path.size > 1) {
+        val lift = if (anim is Motion.Travel && m.id == anim.actor && anim.kind != "dash" && !anim.kind.startsWith("forced") && t < 1f && anim.path.size > 1) {
             val steps = (anim.path.size - 1) * travelEase(anim.kind, t)
             abs(sin(PI * steps).toFloat()) * BOB
         } else 0f

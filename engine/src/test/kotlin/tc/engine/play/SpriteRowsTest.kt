@@ -33,6 +33,16 @@ class SpriteRowsTest {
         assertNull(SpriteRows.during(praetor, Motion.Travel(1, path, "move"), 7, 1000), "a model the motion does not move rests")
     }
 
+    @Test fun `a forced move plays the hit row, a Down model held still on idle, never the walking row (APP-78)`() {
+        val path = listOf(Pos(0, 0), Pos(3, 0))
+        assertEquals("hit", SpriteRows.during(praetor, Motion.Travel(1, path, "forced"), 1, 1000)?.name)
+        val down = SpriteRows.during(praetor, Motion.Travel(1, path, "forced-down"), 1, 1000)!!
+        assertEquals("idle" to 0f, down.name to down.speed)
+        assertTrue((0..5000 step 50).all { down.frameAt(it.toFloat()) == 0 }, "held on the idle row's first frame")
+        assertEquals("hit", SpriteRows.during(praetor, Motion.Travel(1, path, "forced"), 1, 1000, flying = true)?.name, "a flyer thrown does not fly")
+        assertNull(SpriteRows.during(praetor, Motion.Travel(1, path, "forced"), 7, 1000), "a model the motion does not move rests")
+    }
+
     @Test fun `the attacker plays its weapon's row and the blow lands on the impact`() {
         val ms = 1200
         val p = SpriteRows.during(praetor, strike("MINOR HIT"), 1, ms)!!

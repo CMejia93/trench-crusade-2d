@@ -1272,6 +1272,7 @@ internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: St
  */
 internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, rng: Rng) {
     val start = t.pos; val trail = arrayListOf(start)
+    val wasDown = t.status == Status.DOWN   // APP-78: how the move is drawn depends on how it began
     val flies = isFlying(t)
     var danger = dangerousTo(start, t)
     for ((i, c) in cells.withIndex()) {
@@ -1295,8 +1296,11 @@ internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, rng: Rng) {
     // FLYING (p.26): only a mine it finishes the move in contact with goes off
     if (flies && t.pos != start && !over && t.alive && t.status == Status.ACTIVE && mines.isNotEmpty()) checkMines(t, rng, forced = true)
     t.fortified = t.fortified && t.pos == start
-    offTurn(OffTurn.FORCED_MOVE) { if (trail.size > 1) emitMotion(Motion.Travel(t.id, trail, "move")) }
+    offTurn(OffTurn.FORCED_MOVE) { if (trail.size > 1) emitMotion(Motion.Travel(t.id, trail, forcedKind(wasDown))) }
 }
+
+/** APP-78: the kind of the motion of a forced move: "forced" (thrown, not walked), "forced-down" for a model that was Down when it began (held still on its idle frame). */
+internal fun forcedKind(wasDown: Boolean): String = if (wasDown) "forced-down" else "forced"
 
 /** The nearest free cell within 2" of [t] that is a drop of 3" or more (a ledge): [t] falls there and takes the Falling Injury Roll. */
 internal fun GameState.pushOverLedge(t: ModelState, rng: Rng) {
