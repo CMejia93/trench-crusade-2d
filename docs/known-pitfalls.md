@@ -9,6 +9,7 @@ Short list, 2026-12-19. Add a line when a thread loses time to something new; ke
 - A test that reads a file outside `engine/src` must declare it as a task input, or CI reuses a cached pass (05, "Build cache inputs").
 - A data edit needs `python tools/build_calculator.py` in the same commit, or CI fails on the stale calculator pages.
 - Never grep or open `calculator.html` (a 57,000-character line): use `tools/grep.sh`.
+- **`java.*` in the engine (BUILD-22, 2026-12-20):** `engine/src/main` is also built for the browser, so nothing there may use `java.*` or JVM-only Kotlin (`toSortedSet`, `String.format`, `Thread`): the Wasm compile in CI fails. Use `tc.engine.platform` (`HashMap`, `HashSet`, `formatted`, `synchronized`, ...); import its `HashMap` and `HashSet` wherever the walking order can reach a game, or a seed plays another game in the browser. Check with `python tools/runtests.py :engine:wasmJsNodeTest`.
 
 **Permission prompts**
 - Never open a PowerShell or terminal window; run in the shell the thread already has.
@@ -24,4 +25,3 @@ Short list, 2026-12-19. Add a line when a thread loses time to something new; ke
 - Work in your own worktree: `git worktree add ../tcsim-<topic> -b claude/<topic> origin/main`. Commit by path, push the branch, open the PR, merge it when allowed, then `git worktree remove ../tcsim-<topic>`.
 - A new worktree has no git-ignored files (`local.properties` for the SDK path, `rules/`); copy what you need from the main folder.
 - Editing files with a script: keep each file's line endings (many are CRLF) and check `git diff --stat` shows only the intended lines.
-- **`java.*` in the engine (BUILD-22, 2026-12-20):** `engine/src/main` is also built for the browser, so nothing there may use `java.*` or JVM-only Kotlin (`toSortedSet`, `String.format`, `Thread`): the Wasm compile in CI fails. Use `tc.engine.platform` (`HashMap`, `HashSet`, `formatted`, `synchronized`, ...); import its `HashMap` and `HashSet` wherever the walking order can reach a game, or a seed plays another game in the browser. Check with `python tools/runtests.py :engine:wasmJsNodeTest`.
