@@ -332,9 +332,9 @@ Started 2026-12-19T20:05:00-05:00 · Resolved 2026-12-19T20:50:00-05:00 · Elaps
 ## Execution log (APP-136)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 (PC) | 2026-12-20T05:30:00-05:00 | 2026-12-20T06:05:00-05:00 | 35m | a83d5ff, PR see 08 | done (stale check: small drift) |
+| 1 (PC) | 2026-12-20T05:27:00-05:00 | 2026-12-20T05:37:00-05:00 | 10m | a77a75e, PR 126 | done (stale check: small drift) |
 
-Started 2026-12-20T05:30:00-05:00 · Resolved 2026-12-20T06:05:00-05:00 · Elapsed 35m · Active 35m
+Started 2026-12-20T05:27:00-05:00 · Resolved 2026-12-20T05:37:00-05:00 · Elapsed 10m · Active 10m
 
 ## Execution log (APP-142)
 | Session | Start | End | Duration | Commits | Result |
@@ -427,7 +427,7 @@ Started 2026-12-19T18:05:00-05:00 · Resolved 2026-12-19T18:35:00-05:00 · Elaps
 ## Outcome (2026-12-20, APP-136)
 **Intent.** The roll history opened from a 🎲 chip in the top row, as a half or full screen panel; it should come down from the top centre instead and free the chip.
 
-**Applied solution** (a83d5ff). `HudHistoryDrawer` (`HudRollHistory.kt`): a handle (64 dp wide, 48 dp touch, `hud-handle`, a grab bar and "🎲 n") at the top centre, under the roll strip while it shows (placed with `HudLayout.rollTop` or the strip's bottom); an `AnchoredDraggableState` (foundation 1.7.6: thresholds in the state's constructor, `animateTo` an extension) opens and closes the panel under the finger and settles on release; a tap toggles it; the sheet's ✕ closes it; dragging the roll strip down opens it too (`HudRolls` `onPull`). The panel is `HistoryDrawer.panelWidth` (min of screen - 12 dp and 520 dp) by `panelHeight` (70% of the screen, never into the bottom row). The handle shows only once something was rolled and hides, closing the panel, while the pause screen, a model sheet, the prompt sheet, the target card, a calculation dialog, rules, options or the deeds table is open. The 🎲 chip is gone from the top row; a model sheet's "All rolls" closes the sheet and opens the panel filtered on that model. The Classic layout keeps `RollHistorySheet` in its old place. Tests: `HudLayoutTest` (`historyHandleAndPanelNumbers`; `historyDrawerIsCentredAt...` at 640 x 360, 800 x 360 and 360 x 800: handle and panel centred, panel clear of the bottom row, a tap closes it).
+**Applied solution** (a77a75e). `HudHistoryDrawer` (`HudRollHistory.kt`): a handle (64 dp wide, 48 dp touch, `hud-handle`, a grab bar and "🎲 n") at the top centre, under the roll strip while it shows (placed with `HudLayout.rollTop` or the strip's bottom); an `AnchoredDraggableState` (foundation 1.7.6: thresholds in the state's constructor, `animateTo` an extension) opens and closes the panel under the finger and settles on release; a tap toggles it; the sheet's ✕ closes it; dragging the roll strip down opens it too (`HudRolls` `onPull`). The panel is `HistoryDrawer.panelWidth` (min of screen - 12 dp and 520 dp) by `panelHeight` (70% of the screen, never into the bottom row). The handle shows only once something was rolled and hides, closing the panel, while the pause screen, a model sheet, the prompt sheet, the target card, a calculation dialog, rules, options or the deeds table is open. The 🎲 chip is gone from the top row; a model sheet's "All rolls" closes the sheet and opens the panel filtered on that model. The Classic layout keeps `RollHistorySheet` in its old place. Tests: `HudLayoutTest` (`historyHandleAndPanelNumbers`; `historyDrawerIsCentredAt...` at 640 x 360, 800 x 360 and 360 x 800: handle and panel centred, panel clear of the bottom row, a tap closes it).
 
 **Differs from the plan.** The roll card keeps its own "Why?" toggle (`ExplainToggle`, inline) instead of opening `explainItems`; the drawer's "other panel" test lists the panels as above (no game panel drawer exists any more). The open panel is checked as a composable of its own, not inside a played game (the test game has no rolls at its first choice).
 
