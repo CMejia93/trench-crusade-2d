@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-173, BUILDER-27, SIM-48, RULES-18, MOVE-17, SCENARIOS-5, BUILD-28, TEST-16, DOCS-13.
+Next free: APP-173, BUILDER-27, SIM-48, RULES-19, MOVE-17, SCENARIOS-6, BUILD-28, TEST-16, DOCS-13.
 
 ## Findings
 - **BUILDER-24** [CODE] (SIM-25 close-out, `TrenchCompanionExport.kt` `export`): a warband's gun batteries (`Roster.armoury`) are not written to a Trench Companion export, though the exported total counts their 60 ducats each, and the import never reads any. Needs a real Trench Companion export with a Grand Cannon in its stash to copy the shape; until then the export could at least name what it leaves out.

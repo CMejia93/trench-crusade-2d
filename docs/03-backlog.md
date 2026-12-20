@@ -24,6 +24,16 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **BUILD-21** [THREAD] [Sonnet] (gate: Christian creates the Cloudflare account and names the Worker; agents never create accounts or hold keys): the relay room server. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, BUILD-21.
 - **APP-108** [THREAD] [Opus] (⛓ waits for APP-107 and BUILD-21: the app connects to the deployed relay): Android Play online. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-108, "Amendment (2026-12-18, APP-116)".
 - **APP-109** [THREAD] [Opus] (⛓ waits for APP-108: the relay and protocol proven on phones; ⛓ waits for BUILD-23: the site exists): Play online in the web app. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-109, "Amendment (2026-12-18, APP-116)".
+- **RULES-18** [CODE] [Sonnet]: Blood Magic is asked before the Injury Rolls (today cast automatically) and adds its die to every roll of a BLAST (Court p.12). Plan: `docs/plans/2026-12-20-rules-18-blood-magic-offered.md`.
+- **APP-163** [CODE] [Sonnet]: a roll's explanation in table order, each roll with its own dice (Injury dice no longer copy the to-hit dice). Plan: `docs/plans/2026-12-20-app-163-roll-explanation-flow.md`.
+- **APP-164** [CODE] [Sonnet]: in portrait the roll strip always sits under the top buttons, the screen's width. Plan: `docs/plans/2026-12-20-app-164-portrait-roll-strip.md`.
+- **SCENARIOS-5** [THREAD] [Opus] (gate: after P1, Christian approves the zone and table sizes; ⛓ P3 waits for MOVE-6: its standing rule): deployment zones of the book's size per scenario, dug as trenches. Plan: `docs/plans/2026-12-20-scenarios-5-trench-deployment-zones.md`.
+- **APP-167** [CODE] [Sonnet]: a ranged attack's aim line with the distance and the Long Range mark, in 2D, 3D and the Eye view. Plan: `docs/plans/2026-12-20-app-167-aim-line-with-distance.md`.
+- **APP-165** [CODE] [Opus]: Eye view zoom, slower turning when zoomed, a tap centres the crosshair, 👁 for ranged spells too. Plan: `docs/plans/2026-12-20-app-165-eye-view-zoom-and-centre.md`.
+- **APP-166** [CODE] [Sonnet] (after APP-165: same tap handler): while aiming at a point, a tap on an enemy targets that model. Plan: `docs/plans/2026-12-20-app-166-point-aim-targets-enemies.md`.
+- **APP-168** [THREAD] [Opus] (after APP-166 and APP-167: same preview and overlay): a blast drawn as a 3D sphere that terrain cuts, with a mark on each model it would hit. Plan: `docs/plans/2026-12-20-app-168-blast-sphere.md`.
+- **APP-169** [CODE] [Sonnet]: aura rings for the selected model's auras and those reaching it; all of them from Options. Plan: `docs/plans/2026-12-20-app-169-aura-rings.md`.
+- **APP-170** [THREAD] [Opus] (gate: after P1, Christian approves the Court's Down poses): a drawn Down pose, kneeling or slumped, for every figure. Plan: `docs/plans/2026-12-20-app-170-downed-pose.md`.
 - **APP-146** [THREAD] [Opus] (gate: after P1, Christian approves the Court's 96/128 contact sheet and the Lion's and Bull's heights): every sprite sheet redrawn at 128 px. Plan: `docs/plans/2026-12-19-app-146-sprites-at-128.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 
