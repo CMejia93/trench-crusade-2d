@@ -425,7 +425,7 @@ private data class CellWindow(val x0: Int, val x1: Int, val y0: Int, val y1: Int
 /** Everything the terrain picture shows. A board never changes (fire and altars make a new one), so it compares by identity; the rest by value. */
 private data class TerrainKey(
     val board: Board, val overlays: Map<Pos, Overlay>, val props: Boolean, val icons: Boolean,
-    val objectives: List<Pos>, val owners: List<Int>, val altars: List<tc.engine.play.AltarView>,
+    val objectives: List<Pos>, val owners: List<Int>, val altars: List<tc.engine.play.AltarView>, val batteries: List<tc.engine.play.BatteryView>,
 )
 
 /** The latest terrain picture and what it shows; observable, so the map is redrawn when a new picture is ready. */
@@ -523,6 +523,7 @@ private fun DrawScope.drawBase(
     // Altars of Torment: dark iron blocks with spikes and a blood-red rim
     for (q in board.pieces) {
         val ax = q.x * c; val ay = q.y * c
+        if (view.batteries.any { q in it.cells }) continue      // SIM-25: drawn whole, below
         if (view.altars.none { q in it.cells }) {      // SIM-12: an Anqa Guard, blue ceramic with a gold rim
             drawRect(Color(0xFF1F4E79), Offset(ax, ay), Size(c, c))
             drawRect(Color(0xFFC9A24B), Offset(ax + c * 0.06f, ay + c * 0.06f), Size(c * 0.88f, c * 0.88f), style = Stroke(width = maxOf(1.5f, c * 0.06f)))
@@ -533,6 +534,7 @@ private fun DrawScope.drawBase(
         drawLine(Color(0xFF8B2E3C), Offset(ax + c * 0.25f, ay + c * 0.25f), Offset(ax + c * 0.75f, ay + c * 0.75f), maxOf(1.5f, c * 0.05f))
         drawLine(Color(0xFF8B2E3C), Offset(ax + c * 0.75f, ay + c * 0.25f), Offset(ax + c * 0.25f, ay + c * 0.75f), maxOf(1.5f, c * 0.05f))
     }
+    for (b in view.batteries) gunBattery(Offset((b.cells.minOf { it.x } + 1) * c, (b.cells.minOf { it.y } + 1) * c), 0.96f * c, b.cells.minOf { it.x } + 1 < board.width / 2f, b.fired)
     // what lies next to each Altar: a Tortured model (a spiked wheel), Sin Markers (S) and Blood Markers (B)
     for (al in view.altars) {
         val x0 = al.cells.minOf { it.x } * c; val y0 = al.cells.minOf { it.y } * c
@@ -982,7 +984,7 @@ internal fun BoardPane(
                 }
             }
         }
-        val terrainKey = TerrainKey(board, overlays, props, iconsOn, view.objectives, view.objectiveOwners, view.altars)
+        val terrainKey = TerrainKey(board, overlays, props, iconsOn, view.objectives, view.objectiveOwners, view.altars, view.batteries)
         val cache = remember { TerrainCache() }
         LaunchedEffect(terrainKey, rasterK, base) {
             if (cache.key == terrainKey && cache.cell == base * rasterK) return@LaunchedEffect

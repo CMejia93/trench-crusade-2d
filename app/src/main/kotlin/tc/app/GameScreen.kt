@@ -190,6 +190,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var pendingMove by remember { mutableStateOf<PendingMove?>(null) }
     var explainItems by remember { mutableStateOf<List<tc.engine.rules.Explanation>?>(null) }
     var selected by remember { mutableStateOf<ModelState?>(null) }    // unit chosen for deployment
+    var gunPicked by remember { mutableStateOf(false) }               // SIM-25: a gun battery, not a model, is the one to deploy next
     var rowDrag by remember { mutableStateOf<Int?>(null) }            // APP-96: the model being carried out of the deployment row
     var rowFinger by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }   // APP-96: where that finger is, in the window (null over the row)
     var dashMode by remember { mutableStateOf(false) }
@@ -303,7 +304,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
-        pendingMove = null; selected = null; previewId = null; armed = null; castSpell = null; castTgt = null; spellsOpen = false; targetMode = null; sinPick = emptyMap(); ghost = null; lifted = false
+        pendingMove = null; selected = null; gunPicked = false; previewId = null; armed = null; castSpell = null; castTgt = null; spellsOpen = false; targetMode = null; sinPick = emptyMap(); ghost = null; lifted = false
         pointAim = null; pointAt = null; pointPv = null; pointSin = 1; eyeCam = null
         // A Dash in progress stays a Dash across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
         // only a new Activation, another unit or a unit that has not Dashed clears it. Clearing it on any other prompt showed the Move's
@@ -447,6 +448,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             is Prompt.Deploy -> {
                 val m = selected?.takeIf { it in cur.remaining } ?: cur.remaining.firstOrNull()
                 when {
+                    cur.placesBattery(gunPicked) -> if (p in cur.batteryAnchors) s.deployBattery(p) else tapNote = Tr.t("ui.map.note.battery")
                     m == null -> tapNote = Tr.t("ui.map.note.deployed")
                     p !in cur.zoneOf(m) -> tapNote = Tr.t("ui.map.note.notGreen")
                     v.models.any { covers(it, p) } -> tapNote = Tr.t("ui.map.note.occupied")
@@ -576,7 +578,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
 
     val overlays0: Map<Pos, Overlay> = when (prompt) {
         // The green cells of the unit being placed (its own base and deployment rules), not of the first one in the list.
-        is Prompt.Deploy -> (selected?.takeIf { it in prompt.remaining } ?: prompt.remaining.firstOrNull())?.let { prompt.zoneOf(it) }.orEmpty()
+        is Prompt.Deploy -> if (prompt.placesBattery(gunPicked)) prompt.batteryAnchors.associateWith { Overlay.DEPLOY }
+            else (selected?.takeIf { it in prompt.remaining } ?: prompt.remaining.firstOrNull())?.let { prompt.zoneOf(it) }.orEmpty()
             .filter { z -> view.models.none { covers(it, z) } }.associateWith { Overlay.DEPLOY }
         is Prompt.PickModel -> prompt.candidates.associate { it.pos to Overlay.CANDIDATE }
         is Prompt.ChargeWrap -> prompt.options.associate { it.to to Overlay.MOVE }
@@ -674,7 +677,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 ghostAt = { o -> pathDraw?.let { d -> d.ghostAt(o)?.let { i -> i to d.path.ghosts[i].inches() } } }, onGrab = { grabbed = it; targetMode = null })
         } ?: (prompt as? Prompt.Deploy)?.let { dp ->
             // APP-57: a drag that starts on a green cell carries the model being deployed; lifting the finger puts it down there, as a tap does
-            (selected?.takeIf { it in dp.remaining } ?: dp.remaining.firstOrNull())?.let { m ->
+            if (dp.placesBattery(gunPicked)) DragCtl(null, ghost, onMove = { x, y -> if (s.prompt === dp) ghost = s.batterySnap(x, y) },
+                onEnd = { ghost?.let { g -> if (s.prompt === dp) { tapNote = ""; s.deployBattery(g.to) } }; ghost = null },
+                startOk = { o -> Pos(kotlin.math.floor(o.x).toInt(), kotlin.math.floor(o.y).toInt()).let { it in dp.batteryAnchors } }, onCancel = { ghost = null })
+            else (selected?.takeIf { it in dp.remaining } ?: dp.remaining.firstOrNull())?.let { m ->
                 val zone = dp.zoneOf(m)
                 DragCtl(m.id, ghost, onMove = { x, y -> if (s.prompt === dp) ghost = s.deploySnap(m, x, y) },
                     onEnd = { ghost?.let { g -> if (s.prompt === dp) { tapNote = ""; s.deploy(m, g.to, g.at) } }; ghost = null },
@@ -685,7 +691,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         // any other cell there is no ghost and a short note says why; over the row itself nothing. The lift puts it down where the ghost is, or
         // leaves the token in the row.
         val rowDragCtl = RowDrag(
-            onStart = { m -> if ((s.prompt as? Prompt.Deploy)?.remaining?.contains(m) == true) { selected = m; rowDrag = m.id; ghost = null; tapNote = "" } },
+            onStart = { m -> if ((s.prompt as? Prompt.Deploy)?.remaining?.contains(m) == true) { selected = m; gunPicked = false; rowDrag = m.id; ghost = null; tapNote = "" } },
             onMove = { m, w ->
                 rowFinger = w
                 val dp = s.prompt as? Prompt.Deploy
@@ -698,6 +704,27 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val dp = s.prompt as? Prompt.Deploy; val g = ghost
                 rowDrag = null; rowFinger = null; ghost = null
                 if (dp != null && g != null && m in dp.remaining) { tapNote = ""; s.deploy(m, g.to, g.at) }
+            },
+            onCancel = { rowDrag = null; rowFinger = null; ghost = null },
+        )
+        // SIM-25: the same for a gun battery carried out of the row
+        val gunDragCtl = PieceDrag(
+            onStart = { gunPicked = true; rowDrag = GUN_TOKEN; ghost = null; tapNote = "" },
+            onMove = { w ->
+                rowFinger = w
+                val dp = s.prompt as? Prompt.Deploy
+                val t = w?.let { focusCtl.toTable?.invoke(it) }
+                if (dp == null || dp.batteries == 0 || t == null) ghost = null
+                else {
+                    val at = Pos(kotlin.math.floor(t.x).toInt(), kotlin.math.floor(t.y).toInt())
+                    if (dp.batteryAnchors.any { at.x - it.x in 0..1 && at.y - it.y in 0..1 }) { ghost = s.batterySnap(t.x, t.y); tapNote = "" }
+                    else { ghost = null; tapNote = Tr.t("ui.map.note.battery") }
+                }
+            },
+            onEnd = {
+                val g = ghost
+                rowDrag = null; rowFinger = null; ghost = null
+                if (g != null && ((s.prompt as? Prompt.Deploy)?.batteryAnchors?.contains(g.to) == true)) { tapNote = ""; s.deployBattery(g.to) }
             },
             onCancel = { rowDrag = null; rowFinger = null; ghost = null },
         )
@@ -900,7 +927,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         }
         val side: @Composable (Modifier) -> Unit = { mod ->
             Sidebar(
-                s, prompt, view, selected, { selected = it }, dashOn(prompt), { on ->
+                s, prompt, view, selected, { gunPicked = false; selected = it }, dashOn(prompt), { on ->
                     moveIntent = true
                     setDashMode(on)
                     // Move or Dash pressed: bring the active unit and its reach into view
@@ -912,7 +939,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 onUndo = { s.undone()?.let(onSwap) }, onRestart = { onSwap(s.restarted()) },
                 endText = endNote?.takeIf { it.pauseMs > 0 && prompt is Prompt.Watching }?.text,
                 onBlackHeart = { heartTick++; pendingMove?.let { pm -> pendingMove = withFreshTests(pm) } },
-                onAttack = { attack(it) },
+                onAttack = { attack(it) }, gunPicked = gunPicked, pickGun = { gunPicked = true; tapNote = "" },
             )
         }
         // APP-149: the pieces are measured against this box's own coordinates (onPlaced runs in the layout pass, before any piece's
@@ -1037,7 +1064,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     val stale = { s.prompt !== sp }
                     HudPromptSheet(wide, onFold = { promptOpen = false },
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().height(promptH).hudRect("hud-prompt", hudRects, density),
-                        body = { ActionBody(s, sp, view, selected, { selected = it }, dashOn(sp), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it; tappedPreview = null }, preview, sinPick, { sinPick = it }) },
+                        body = { ActionBody(s, sp, view, selected, { gunPicked = false; selected = it }, dashOn(sp), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it; tappedPreview = null }, preview, sinPick, { sinPick = it }) },
                         footer = { Footer(s, sp, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId, onRestart = { onSwap(s.restarted()) }) })
                 }
             }
@@ -1045,8 +1072,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             val rowPrompt = rememberLast((prompt as? Prompt.Deploy)?.takeIf { rowShown })
             HudSlide(rowShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) {
                 rowPrompt?.let { dp ->
-                    HudDeployRow(dp, view, selected?.takeIf { it in dp.remaining } ?: dp.remaining.firstOrNull(), tapNote, rowDrag,
-                        onPick = { m -> if (s.prompt === dp) { selected = m; tapNote = "" } }, onInfo = { id -> sheetId = id },
+                    HudDeployRow(dp, view, if (dp.placesBattery(gunPicked)) null else selected?.takeIf { it in dp.remaining } ?: dp.remaining.firstOrNull(), tapNote, rowDrag,
+                        onPick = { m -> if (s.prompt === dp) { selected = m; gunPicked = false; tapNote = "" } },
+                        onPickGun = { if (s.prompt === dp) { gunPicked = true; tapNote = "" } }, gunDrag = gunDragCtl, onInfo = { id -> sheetId = id },
                         onRest = { if (s.prompt === dp) s.deployRest() }, drag = rowDragCtl,
                         modifier = Modifier.padding(6.dp).fillMaxWidth().hudRect("hud-deploy", hudRects, density))
                 }
