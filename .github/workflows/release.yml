@@ -126,6 +126,4 @@ jobs:
             echo "## Changes"
             git log "$range" --no-merges --format='- %s (%h)' | { grep -v -E '^- DOCS:' || true; } | head -100
           } > notes.md
-          # "Release N" counts the releases published so far (Christian, 2026-12-20); the Actions run number (#10 ...) also counts runs that published nothing
-          n=$(( $(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq length) + 1 ))
-          gh release create "$tag" "out/trench-crusade-sim-${version}.apk" --target "$GITHUB_SHA" --title "Release ${n} · Trench Crusade 2D ${version}" --notes-file notes.md
+          gh release create "$tag" "out/trench-crusade-sim-${version}.apk" --target "$GITHUB_SHA" --title "Trench Crusade 2D ${version}" --notes-file notes.md
