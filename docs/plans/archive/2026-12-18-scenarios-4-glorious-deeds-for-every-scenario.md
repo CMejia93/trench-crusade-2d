@@ -108,6 +108,9 @@ Started 2026-12-18T13:11:07+00:00 · Resolved 2026-12-18T13:40:00+00:00 · Elaps
 ### APP-126
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T21:00:00-05:00 | 2026-12-19T23:15:00-05:00 | 2h 15m | PR 108 | done (stale check: small drift) |
+
+Started 2026-12-19T21:00:00-05:00 · Resolved 2026-12-19T23:15:00-05:00 · Elapsed 2h 15m · Active 2h 15m
 
 ## Outcome (2026-12-18, SCENARIOS-4)
 **Intent.** Christian asked for Glorious Deeds in every scenario, with the deed list matching V1.1: Elimination (the app's own game) had to score VP so that deeds could count, Scenario I had a deed V1.1 does not have, and IX lacked one.
@@ -125,3 +128,14 @@ Started 2026-12-18T13:11:07+00:00 · Resolved 2026-12-18T13:40:00+00:00 · Elaps
 **Left out.** Nothing new. Suicidal Bravery stays SIM-37 (finding).
 
 **Phone test.** None for SCENARIOS-4: the table is APP-126's, and its 07 line comes with it.
+
+## Outcome (2026-12-19, APP-126)
+**Intent.** The deeds of a scenario were one line of names in the brief; a player could not see how to complete each or what it was worth.
+
+**Applied solution** (PR 108). `Deeds.kt`: `DeedsTable` (a row per `ScenarioBrief.deeds` row: name and book page, how to complete it, VP in gold; a deed the app cannot score greyed with "not in this app"; with the game's record, a check line "✓ You, Turn 2"; XII shows its p.98 line; it scrolls inside itself), `DeedsDialog`, `GameDeedsDialog` (the match in play, warband deeds and the record from `state.deeds`) and `DeedsLink`. Entries: "Glorious Deeds (n) ▸" in the Skirmish scenario dialog (behind ⓘ, APP-147) and one line under the scenario name in the Quick match briefing, a "Glorious Deeds" button in the pause screen, and a tap on the scoreboard (APP-134). The end-of-game summary now lists each deed with its VP (`ScenarioBrief.vpOf`, also used by `PlayCli`). Tests: `DeedsTableTest`, `ScenarioBriefTest`.
+
+**Differs from the plan.** No tap on `ScenarioPill`: it only shows in the Classic layout, which H7 removes. No new `ViewState` field: the dialog reads `state.deeds` (a copy) when it opens. The Quick match link is a one-line gold text under the scenario name, without a 48 dp target, so the map keeps its 35% of the screen (`QuickMatchFitTest`). The log line "Glorious Deed for side A" is unchanged (it already names the deed; the VP is in the table and the summary).
+
+**Left out.** Nothing.
+
+**Phone test.** 07 smoke step 2 adds the link.
