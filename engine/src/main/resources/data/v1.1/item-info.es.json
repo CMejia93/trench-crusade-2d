@@ -487,7 +487,24 @@
    "lore": {
     "text": "Montados en el Gran Muro de Hierro, son la artillería principal que produce el Sultanato, y en enormes cantidades. Normalmente fijos en su sitio, se ha diseñado una variante apta para las enormes manos de los Toros de bronce, para que la artillería de campaña viviente del Padishah pueda enfrentarse a enemigos y vehículos muy acorazados.",
     "enHash": "72bf48d17fa8fd1d"
-   }
+   },
+   "rules": [
+    {
+     "name": "Firing a Gun Battery",
+     "text": "Un Gran Cañón guardado en la Armería se despliega como batería: una pieza de terreno infranqueable sobre una peana de 50mm. Una vez por turno, un modelo aliado a 1\" o menos puede dispararla con una ACTION de Disparar, siempre que ninguno de los dos esté a 1\" o menos de un modelo enemigo y el modelo no se mueva en la misma activación. El alcance y la línea de visión se miden desde el Gran Cañón. La Maestría de los Elementos de un Alquimista se aplica al ataque.",
+     "enHash": "1b82fd2513854205"
+    },
+    {
+     "name": "Reposition!",
+     "text": "Un Toro de bronce aliado en contacto con una batería puede realizar esta ACTION en lugar de una ACTION de Mover, Correr o Cargar: se mueve en línea recta hasta su Movimiento directamente hacia la batería y la empuja delante de sí. Ambos se detienen si la batería queda a 2\" o menos de otro modelo o de una pieza de terreno de más de ½\" de altura.",
+     "enHash": "4b0a4c4cb9a59822"
+    },
+    {
+     "name": "Unstoppable Object",
+     "text": "Si un modelo impactado por un Gran Cañón del Sultanato no queda fuera de combate por la tirada de herida, hace un movimiento forzado de D6\" en línea recta alejándose directamente del modelo atacante.",
+     "enHash": "1c1fcbeb28e154d3"
+    }
+   ]
   },
   "rocket-propelled-grenade": {
    "lore": {

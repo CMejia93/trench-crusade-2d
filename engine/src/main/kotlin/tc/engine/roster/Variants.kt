@@ -114,7 +114,6 @@ object Variants {
             fixedKitOnly = SIPAHI,
             forbiddenKit = setOf("cloak-of-alamut", "wind-amulet"),
             grants = mapOf("*" to listOf("marksmanship-iron-wall", "siege-jezzail-teams"), "sultanate-sapper" to listOf("sappers-corps")),
-            notSimulated = listOf("Grand Cannon gun batteries (a Grand Cannon on a Brazen Bull is simulated)"),
         ),
         // ---- New Antioch (1.0.2 book, "Warband Variants")
         Variant("papal", "Papal States Intervention Force", "New Antioch",

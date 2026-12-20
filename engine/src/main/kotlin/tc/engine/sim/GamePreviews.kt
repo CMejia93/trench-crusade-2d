@@ -456,7 +456,7 @@ private val QUIET_TAGS = setOf("INNATE", "ABILITY-ATTACK", "CONSUMABLE", "UNMODE
 
 /** How the attack is made, for the prompt: Shoot or Fight with a carried weapon; otherwise the spell or ability that makes it. */
 fun GameState.attackKind(a: ModelState, w: WeaponDef): String {
-    val carried = data.weaponsOf(a.def).any { it.id == w.id }
+    val carried = batteryOf(w) != null || data.weaponsOf(a.def).any { it.id == w.id }
     return when {
         w.id == INFERNO_ATTACK -> Tr.t("preview.goetic_spell")
         w.id == "fools-reward-attack" -> Tr.t("preview.spell")
@@ -525,7 +525,7 @@ fun GameState.incomingAttack(a: ModelState, w: WeaponDef, t: ModelState, r: tc.e
     )
     val hitParts = if (a.inside) r.lines + tc.engine.rules.CalcLine(tc.engine.rules.Phase.HIT, tc.engine.rules.ExplainLine(Tr.t("preview.devoured_attacking_its_captor"), a.def.name, DEVOURED_DICE, tc.engine.rules.Kind.DICE)) else r.lines
     val shown = r.copy(spec = r.spec.copy(hitNet = rows.first().hitNet), lines = hitParts)
-    val dist = apart(a, t)
+    val dist = shotGap(a, w, t)
     val situation = buildList {
         add(Tr.t("preview.attacks_with", "v" to a.def.name, "v2" to t.def.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v3" to (attackKind(a, w))))
         if (w.kind == tc.engine.data.WeaponKind.RANGED) add(Tr.t("preview.distance", "dist" to dist, "v" to (w.range?.let { " " + Tr.t("preview.of_the_weapon_s", "it" to it) } ?: "")))

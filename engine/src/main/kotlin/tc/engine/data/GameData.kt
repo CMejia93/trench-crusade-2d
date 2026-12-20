@@ -5,6 +5,9 @@ import kotlinx.serialization.json.Json
 
 class DataError(val problems: List<String>) : Exception("Invalid game data:\n" + problems.joinToString("\n") { " - $it" })
 
+/** SIM-25: the weapon id of a shot with a gun battery: this and its place in `GameState.batteries`. */
+const val BATTERY_SHOT = "gun-battery-"
+
 /** All pilot content, loaded from JSON and validated. Rules edits are data edits. */
 class GameData private constructor(
     val rulesVersion: String,
@@ -76,7 +79,10 @@ class GameData private constructor(
         "leader-upgrade" to "auxilia-sorcerer",
     )
 
-    fun weapon(id: String) = weapons[id] ?: error("unknown weapon '$id'")
+    fun weapon(id: String) = weapons[id] ?: batteryShot(id) ?: error("unknown weapon '$id'")
+    private val batteryShots = java.util.concurrent.ConcurrentHashMap<String, WeaponDef>()
+    /** SIM-25: the Grand Cannon of a gun battery on the table: the cannon's own profile (Sultanate p.21) under an id that says which battery fires. */
+    private fun batteryShot(id: String): WeaponDef? = if (!id.startsWith(BATTERY_SHOT)) null else weapons["grand-cannon"]?.let { w -> batteryShots.getOrPut(id) { w.copy(id = id) } }
     fun rule(id: String) = rules[id] ?: error("unknown rule '$id'")
 
     fun gearOf(m: ModelDef) = m.gear.map { rule(it) }

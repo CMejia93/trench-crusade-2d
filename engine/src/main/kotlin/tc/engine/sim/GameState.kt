@@ -421,6 +421,14 @@ class GameState(
         val placed get() = cells.isNotEmpty()
         /** The middle of its base, which range and Line of Sight are taken from. */
         val centre: Pt get() = Pt((cells.minOf { it.x } + 1) * Geometry.UNIT, (cells.minOf { it.y } + 1) * Geometry.UNIT)
+        private var bareOf: Pair<Board, Set<Pos>>? = null
+        private var bare: Board? = null
+        /** [board] without this battery on it: what the gun itself looks over, and the ground it can be pushed over. */
+        fun bare(board: Board): Board {
+            val k = bareOf
+            if (k == null || k.first !== board || k.second !== cells) { bareOf = board to cells; bare = board.withoutPieces(cells) }
+            return bare!!
+        }
     }
     val batteries = ArrayList<Battery>()
     /** Where each Anqa Guard was set up, by the id of the model that carried it. */

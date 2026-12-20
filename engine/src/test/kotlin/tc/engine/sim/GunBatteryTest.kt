@@ -140,4 +140,137 @@ class GunBatteryTest {
         assertTrue(a in s.view.batteries.single().cells)
         s.stopAndWait()
     }
+
+    // ---------- firing (Sultanate p.21) ----------
+    private class Where(val cell: (CellCard) -> Pos) : BloodChooser by NoChoice { override fun chooseCell(g: GameState, card: CellCard) = cell(card) }
+    private fun m(side: Int, key: String, x: Int, y: Int) = Triple(side, key, Pos(x, y))
+    /** A 64 by 16 table with side A's battery on cells 10-11, 5-6 (its centre at 11", 6"); the first model is active. */
+    private fun game(vararg ms: Triple<Int, String, Pos>, terrain: Map<Pos, Terrain> = emptyMap(), heights: Map<Pos, Int> = emptyMap(), chooser: BloodChooser = NoChoice): GameState {
+        val w = 64; val h = 16
+        val b = Board(w, h, List(w * h) { terrain[Pos(it % w, it / w)] ?: Terrain.OPEN }, List(w * h) { heights[Pos(it % w, it / w)] ?: 0 })
+        val g = GameState(data, b, ms.mapIndexed { i, (side, id, pos) -> ModelState(i, side, i, data.model(id), pos) }, 5, TestShared.cache, ArrayList())
+        g.choosers[0] = chooser; g.choosers[1] = chooser
+        g.batteries += GameState.Battery(0); g.placeBattery(g.batteries[0], Pos(10, 5))
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
+        return g
+    }
+    private fun shots(g: GameState) = g.legalActions().filterIsInstance<Action.Shoot>().filter { g.batteryOf(data.weapon(it.weaponId)) != null }
+    private fun rolls(hit: Int = 5) = tc.engine.dice.ScriptedRng(List(2) { hit } + List(60) { 2 })
+
+    @Test fun aModelWithinOneInchFiresTheBatteryWithAShootAction() {
+        // p.21: "used once per Turn by a friendly model that is within 1" of it"; "The friendly model must take a Shoot ACTION"
+        val g = game(m(0, "azeb-skirmisher", 9, 5), m(0, "azeb-skirmisher", 9, 7), m(1, "brazen-bull", 40, 6))
+        val a = shots(g).single()
+        g.apply(a, rolls())
+        assertTrue(g.log!!.any { "fires the gun battery" in it }, g.log.toString())
+        assertTrue(g.act.shot); assertTrue(shots(g).isEmpty())
+        assertTrue(g.legalActions().none { it is Action.Move || it is Action.Dash || it is Action.Charge }, "it may not move in the same Activation")
+        g.endActivation(); g.beginActivation(g.models[1])
+        assertTrue(shots(g).isEmpty(), "once per Turn, whoever fires")
+        g.endActivation(); g.startTurn(SeededRng(2)); g.beginActivation(g.models[1])
+        assertEquals(1, shots(g).size, "and again in the next Turn")
+        assertTrue(shots(game(m(0, "azeb-skirmisher", 7, 5), m(1, "brazen-bull", 40, 6))).isEmpty(), "more than 1\" away")
+        assertTrue(shots(game(m(1, "azeb-skirmisher", 9, 5), m(0, "brazen-bull", 40, 6))).isEmpty(), "not the enemy's battery")
+    }
+
+    @Test fun aStrongModelMayNotMoveAfterFiringEither() {
+        // "as long as the friendly model does not move as part of the same Activation": STRONG only lifts HEAVY
+        val g = game(m(0, "brazen-bull", 8, 6), m(1, "brazen-bull", 40, 6))
+        g.apply(shots(g).first(), rolls())
+        assertTrue(g.legalActions().none { it is Action.Move || it is Action.Dash || it is Action.Charge || (it is Action.Cast && it.spell == "reposition") })
+    }
+
+    @Test fun aModelThatHasMovedCannotFireIt() {
+        val g = game(m(0, "azeb-skirmisher", 9, 8), m(1, "brazen-bull", 40, 6))
+        g.apply(Action.Move(Pos(9, 6)), SeededRng(1))
+        assertTrue(g.gapToBattery(g.models[0], g.batteries[0]) <= 1.0); assertTrue(shots(g).isEmpty())
+    }
+
+    @Test fun anEnemyWithinOneInchOfTheModelOrTheBatteryStopsTheShot() {
+        // "both the friendly model and the Grand Cannon are not within 1" of an enemy model"
+        assertTrue(shots(game(m(0, "azeb-skirmisher", 9, 5), m(1, "azeb-skirmisher", 13, 6), m(1, "brazen-bull", 40, 6))).isEmpty(), "an enemy at the gun")
+        assertTrue(shots(game(m(0, "azeb-skirmisher", 9, 5), m(1, "azeb-skirmisher", 8, 4), m(1, "brazen-bull", 40, 6))).isEmpty(), "an enemy at the crew")
+        assertEquals(2, shots(game(m(0, "azeb-skirmisher", 9, 5), m(1, "azeb-skirmisher", 15, 6), m(1, "brazen-bull", 40, 6))).size)
+    }
+
+    @Test fun rangeAndSightAreTakenFromTheBattery() {
+        // "Measure the range and check the Line of Sight using the Grand Cannon instead of the attacking model"
+        val g = game(m(0, "azeb-skirmisher", 9, 5), m(1, "brazen-bull", 36, 5))
+        val gun = data.weapon(tc.engine.data.BATTERY_SHOT + 0)
+        assertTrue(g.shotGap(g.models[0], gun, g.models[1]) < g.apart(g.models[0], g.models[1]))
+        assertEquals(tc.engine.rules.RangeBand.SHORT, g.attackContext(g.models[0], gun, g.models[1]).range, "24\" from the gun, more from the model")
+        assertTrue(g.apart(g.models[0], g.models[1]) > 24)
+        // 48" from the gun reaches a target the model itself is further from
+        val far = game(m(0, "azeb-skirmisher", 9, 5), m(1, "azeb-skirmisher", 59, 5))
+        assertTrue(far.apart(far.models[0], far.models[1]) > 48); assertEquals(1, shots(far).size)
+        assertTrue(shots(game(m(0, "azeb-skirmisher", 9, 5), m(1, "azeb-skirmisher", 62, 5))).isEmpty(), "50\" from the gun")
+        // a wall in front of the model hides nothing from the gun; one in front of the gun does
+        val blind = game(m(0, "azeb-skirmisher", 9, 8), m(1, "azeb-skirmisher", 30, 2), terrain = (7..9).associate { Pos(11, it) to Terrain.WALL })
+        blind.models[0].pos = Pos(9, 7)
+        assertFalse(blind.sees(blind.models[0], blind.models[1]), "the crew is behind the wall"); assertEquals(1, shots(blind).size)
+        assertTrue(shots(game(m(0, "azeb-skirmisher", 9, 7), m(1, "azeb-skirmisher", 30, 5), terrain = (0..15).associate { Pos(14, it) to Terrain.WALL })).isEmpty())
+    }
+
+    @Test fun theShotUsesTheCannonsProfile() {
+        // "can then use the Grand Cannon as the Ranged Weapon for the attack using the profile above"; Unstoppable Object, p.21
+        val g = game(m(0, "azeb-skirmisher", 9, 5), m(1, "brazen-bull", 30, 6))
+        val ctx = g.attackContext(g.models[0], data.weapon(tc.engine.data.BATTERY_SHOT + 0), g.models[1])
+        assertEquals("grand-cannon", ctx.weaponId); assertFalse(ctx.enforceLoadout)
+        val spec = g.cache.get(ctx).first.spec
+        assertTrue(spec.injMod >= 2, spec.toString())
+        g.apply(shots(g).single(), rolls())
+        assertTrue(g.log!!.any { "Unstoppable Object" in it }, g.log.toString()); assertTrue(g.models[1].pos.x > 30)
+    }
+
+    @Test fun anAlchemistsElementAppliesToTheShot() {
+        // "if the model is an Alchemist, then its Mastery of the Elements ability will apply to the attack"
+        val g = game(m(0, "jabirean-alchemist", 9, 5), m(1, "janissary", 30, 6))
+        g.models[0].element = "FIRE"
+        g.apply(shots(g).single(), rolls())
+        val plain = game(m(0, "azeb-skirmisher", 9, 5), m(1, "janissary", 30, 6)); plain.apply(shots(plain).single(), rolls())
+        assertEquals(plain.models[1].blood + 1, g.models[1].blood, g.log.toString())
+    }
+
+    // ---------- Reposition! (Sultanate p.21) ----------
+    private fun push(g: GameState) = g.legalActions().filterIsInstance<Action.Cast>().filter { it.spell == "reposition" }
+    private fun bull(vararg more: Triple<Int, String, Pos>, terrain: Map<Pos, Terrain> = emptyMap(), chooser: BloodChooser = NoChoice) =
+        game(m(0, "brazen-bull", 8, 6), *more, terrain = terrain, chooser = chooser).also { it.models[0].at = Pt(1000 - 125, 600) }
+
+    @Test fun aBullPushesTheBatteryUpToItsMovement() {
+        // "move the Brazen Bull in a straight line up to its Movement Characteristic, directly towards the Grand Cannon Gun Battery it is in contact with"
+        val g = bull(m(1, "janissary", 50, 14))
+        val before = g.models[0].at; val gun = g.batteries[0].centre
+        g.apply(push(g).single(), SeededRng(1))
+        val move = g.moveStat(g.models[0]) * Geometry.UNIT
+        assertEquals(Pt(before.x + move, before.y), g.models[0].at, g.log.toString())
+        assertEquals(Pt(gun.x + move, gun.y), g.batteries[0].centre)
+        assertEquals(g.batteries[0].cells, g.board.pieces, "the ground it left is open again")
+        assertTrue(push(g).isEmpty(), "it was the Move ACTION"); assertTrue(shots(g).isEmpty(), "and a model that moved does not fire")
+        assertTrue(g.legalActions().none { it is Action.Move || it is Action.Charge })
+    }
+
+    @Test fun thePlayerMayStopShort() {
+        val g = bull(m(1, "janissary", 50, 14), chooser = Where { it.options[1] })
+        g.apply(push(g).single(), SeededRng(1))
+        assertEquals(1300, g.batteries[0].centre.x); assertEquals(1075, g.models[0].at.x)
+    }
+
+    @Test fun bothStopWithinTwoInchesOfAModelOrHighTerrain() {
+        // "pushes the Grand Cannon Gun Battery within 2" of another model or a terrain piece more than 1/2" high, both ... must stop moving"
+        val wall = bull(m(1, "janissary", 50, 14), terrain = mapOf(Pos(16, 5) to Terrain.WALL))
+        wall.apply(push(wall).single(), SeededRng(1))
+        assertEquals(1300, wall.batteries[0].centre.x, "the gun's edge at 14\", the wall at 16\"")
+        val friend = bull(m(0, "azeb-skirmisher", 17, 6), m(1, "janissary", 50, 14))
+        friend.apply(push(friend).single(), SeededRng(1))
+        assertEquals(1400, friend.batteries[0].centre.x, "a friend stops it as well")
+        val edge = game(m(0, "brazen-bull", 8, 6), m(1, "janissary", 50, 14))
+        assertTrue(edge.repositionSteps(edge.models[0], edge.batteries[0]).size <= edge.moveStat(edge.models[0]))
+    }
+
+    @Test fun onlyABullInContactAndOutOfMeleeCanReposition() {
+        assertTrue(push(game(m(0, "azeb-skirmisher", 9, 6), m(1, "janissary", 50, 14))).isEmpty())
+        assertTrue(push(game(m(0, "brazen-bull", 6, 6), m(1, "janissary", 50, 14))).isEmpty(), "not in contact")
+        assertTrue(push(bull(m(1, "janissary", 7, 8))).isEmpty(), "within 1\" of an enemy it has no Move to give up")
+        assertEquals(1, push(bull(m(1, "janissary", 50, 14))).size)
+    }
 }

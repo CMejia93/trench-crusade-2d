@@ -437,6 +437,8 @@ fun GameState.legalActions(): List<Action> {
                 }
             }
         }
+        // SIM-25: a Shoot ACTION with a gun battery (Sultanate p.21)
+        for (w in batteryGuns(m)) for (t in enemies) if (!t.hidden && shotGap(m, w, t) <= w.range!! + Geometry.EPS && shotSees(m, w, t)) out += Action.Shoot(t.id, w.id)
     }
     if (!act.fought && isEngaged && !act.shotNonAssault) {
         for (w in fightWeapons(m).distinctBy { it.id }) for (t in enemies) {

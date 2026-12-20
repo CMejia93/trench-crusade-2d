@@ -742,8 +742,7 @@
     },
     {
      "name": "Grand Cannons",
-     "text": "0-2 Grand Cannons at 60 ducats each, either given to a Brazen Bull (one per Bull) or kept as a gun battery in the Armoury. (A Grand Cannon on a Brazen Bull is simulated; a gun battery in the Armoury is not.)",
-     "sim": false
+     "text": "0-2 Grand Cannons at 60 ducats each, either given to a Brazen Bull (one per Bull) or kept as a gun battery in the Armoury."
     },
     {
      "name": "Janissary Officers",

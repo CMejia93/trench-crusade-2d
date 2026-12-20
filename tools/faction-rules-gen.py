@@ -252,7 +252,7 @@ VARIANTS = {
   "summary": "Sappers, Silahdars and siege guns holding the Wall.",
   "rules": [
    R("Far from the Sublime Gate", "No Lions of Jabir, Yüzbaşı or Assassins, and nobody can have a Cloak of Alamut or Wind Amulet."),
-   R("Grand Cannons", "0-2 Grand Cannons at 60 ducats each, either given to a Brazen Bull (one per Bull) or kept as a gun battery in the Armoury.", False),
+   R("Grand Cannons", "0-2 Grand Cannons at 60 ducats each, either given to a Brazen Bull (one per Bull) or kept as a gun battery in the Armoury."),
    R("Janissary Officers", "0-2 Janissaries with the ELITE Keyword at no extra cost."),
    R("Marksmanship of the Iron Wall", "Ranged Attacks with the Elevated Position modifier get +2 DICE instead of +1.", False),
    R("Sappers Corps", "0-4 Sultanate Sappers."),
