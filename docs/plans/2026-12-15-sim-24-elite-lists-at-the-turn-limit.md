@@ -40,6 +40,14 @@ Written against commit 48b0027 by the planner, clearing SIM-35 (finding, `Affect
 ## Amendment (2026-12-19, plans audit)
 Written by the planner against f8a83db, with Christian's approval (plans audit, `docs/plans/2026-12-19-plans-audit.md`). No session yet. Step 2's "Approvals in 01" is in 05 ("Approvals"). Step 3's `p.caution` already exists (`Personality.caution`, `Ai.kt` ~11, used by `exposureAt`): add the risk term's weight beside it rather than reusing it, so the term can be tuned alone. Nothing else changes; the gate after step 2 stays.
 
+## Amendment (2026-12-20, code)
+Steps 1 and 2 are done: `docs/template-review-v1.1.md`, "Why the small elite lists lose the ducat count (SIM-24, 2026-12-20)". The cause the plan expected (costly models thrown in, or a lead not protected) did not hold, and neither did SIM-35's Glory weighting.
+
+**What changes, if Christian approves at the gate.** Step 3 is no longer the risk term. It is a "gun pull" in `HeuristicAi.potentialAt` (`Ai.kt`), with its own weight beside `Personality.caution`, 0.25 to start. For a ranged weapon `w` and enemy `e`, when from cell `pos` the gun is out of range, has no sight, or is HEAVY and the model moved:
+`best = max(best, attackValue(g, m, w, e, pos, e.pos) * pull * (2 if in range and in sight, else 1) * max(0, 1 - inchesShort / 30))`.
+Step 4 stays as written; the two lists and the two controls were already tried with it (the table in the review), so three other factions' templates and the slow classes are left. Its unit test becomes: a model with a gun out of range moves toward a cell it can fire from, and a HEAVY gun's model stops where it has a target next Turn. Whether the rule "keep only if the two lists gain" means wins or ducats taken is part of the question at the gate: wins rose by 0 to 2, inside the noise.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| PC code thread | 2026-12-20T09:35:00-05:00 (about) | 2026-12-20T10:08:55-05:00 | 0h 33m | PR 135 (probe and docs) | part: steps 1 and 2; gate: approve the gun pull in the AI's moves in place of the risk term? Stopped here: no AI change is in the code |

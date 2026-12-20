@@ -129,6 +129,37 @@ The same 40 games per list (seed 11) before and after, for every Court list with
 | court-wrath-900-elite-burning | 18-0-22 | 17-0-23 | -1 |
 | court-wrath-900-horde-fire-swarm | 16-0-24 | 19-0-21 | +3 |
 
+## Why the small elite lists lose the ducat count (SIM-24, 2026-12-20)
+
+40 games per list (seed 11) against the New Antioch horde template of the same category, as in R5: the two elite lists of the finding and a horde list of each faction as a control. W-D-L is from the list's side; one standard deviation is about 3 to 4 wins. All 160 games ended at the Turn limit (Turn 5). To repeat: `python tools/runtests.py :engine:test --tests '*EliteTradeProbe.probe' -PtemplateReport=40 -PtradeOnly=<ids> -PtestHeap=4g`, then read `engine/build/trade-probe.md`.
+
+| List (models) | W-D-L | Ducats lost / taken | Its Activations with an attack | The enemy's |
+|---|---|---|---|---|
+| tp-cavalcade-700-elite-anointed (7) | 9-0-31 | 295 / 150 | 8.4 of 28.4 (30%) | 29.4 of 60.6 (49%) |
+| naval-choir-800-elite-of-the-deep (9) | 2-0-38 | 297 / 76 | 8.1 of 39.2 (21%) | 17.9 of 52.6 (34%) |
+| tp-cavalcade-700-horde-blood-procession (10, control) | 12-1-27 | 223 / 131 | 7.8 of 42.6 (18%) | 32.7 of 61.5 (53%) |
+| naval-choir-800-horde-congregation (11, control) | 11-1-28 | 213 / 155 | 10.4 of 49.7 (21%) | 20.0 of 51.1 (39%) |
+
+**What it is not:**
+- *Charging into several enemies:* two or more enemies were within 1" in only 9 to 20% of the list's losses. 63 to 81% of its lost models fell to shooting (elite lists 63% and 81%), 15 to 37% in melee.
+- *Not protecting a lead:* before the last Turn each elite list was ahead in only 5 of its 40 games and behind in 35, so holding back when ahead could change few games.
+- *Glory (SIM-35):* none on either side in the 700 games, 50 against 60 in the choir elite's games. The Turn-aware `aiWorth` is not needed for these lists.
+- *Too little caution:* the defensive AI gave 3-3-34 and 7-1-32 for the two elite lists and 11-1-28 and 12-2-26 for the controls; the aggressive one 6-0-34, 5-0-35, 8-1-31 and 14-0-26. Neither helps all of them.
+- *Walking in sight of guns when a hidden cell was as near:* it happens (4.8 times a game for the tp elite, 2.6 for the choir elite), but sending those moves to the hidden cell changed nothing: 7-1-32 and 2-0-38 for the elite lists, 12-1-27 and 10-1-29 for the controls.
+
+**Likely cause:** the lists rarely get to attack, and are shot while they walk. When the AI weighs where to move (`HeuristicAi.potentialAt`), a gun counts for nothing unless it can fire from that cell at once, and a HEAVY gun counts for nothing after any Move. So a model with a gun out of range is drawn forward only by its melee value. In the choir elite list the two heavy-flamethrower Raiders attacked in 0% and 2% of their Activations, the anti-materiel rifle in 15% and the machine gun in 20%. This explains the gun models; the great-sword nuns of the tp elite list (9 to 29%) are simply slow to reach melee.
+
+**Proposed AI change:** in `potentialAt`, a gun that cannot fire from a cell yet still counts there: a quarter of its attack value, doubled when the target is already in range and sight, and less with each inch it is out of range (nothing at 30"). Tried locally on the same 40 games, then taken out again:
+
+| List | Now | Only this list has the change | Both sides have it |
+|---|---|---|---|
+| tp-cavalcade-700-elite-anointed | 9-0-31, taken 150 | 10-2-28, taken 168 | 9-2-29, taken 167 |
+| naval-choir-800-elite-of-the-deep | 2-0-38, taken 75 | 4-0-36, taken 119 | 4-0-36, taken 134 |
+| tp-cavalcade-700-horde-blood-procession | 12-1-27, taken 131 | 11-2-27, taken 138 | 12-2-26, taken 136 |
+| naval-choir-800-horde-congregation | 11-1-28, taken 154 | 14-2-24, taken 173 | 14-0-26, taken 210 |
+
+Every list takes more ducats, most of all the two with many guns. The change in wins (-1 to +3) is inside the noise, so it makes the AI use its guns better but is not shown to make these lists win, and both elite lists stay weak. Part of their weakness is probably the lists themselves, which this item does not change.
+
 ## Changes per template
 
 Removed and added model entries. Lists not named are unchanged.
