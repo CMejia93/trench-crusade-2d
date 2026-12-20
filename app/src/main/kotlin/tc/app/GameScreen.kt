@@ -60,6 +60,23 @@ internal fun tapped(models: List<tc.engine.play.ModelView>, p: Pos, id: Int?): t
 /** APP-99: whether Options > Follow the shot ([setting]: 2 always, 1 from the Eye view, 0 off) follows a long shot of yours ([mine]) or the opponent's. */
 internal fun followsLong(setting: Int, mine: Boolean, fromEye: Boolean): Boolean = setting == 2 || (setting == 1 && mine && fromEye)
 
+/** APP-102: whether the target of a Shoot ACTION is being chosen: one is [armed], or Attacks was tapped ([mode]) and there is something to shoot at. */
+internal fun aimsShot(armed: Action?, mode: TargetMode?, shoots: List<tc.engine.play.Option>): Boolean =
+    if (armed != null) shoots.any { it.action == armed } else mode == TargetMode.Attacks && shoots.any { it.targetId != null }
+
+/** APP-102: the shot that takes model [id] as its target: with the [armed] shot's weapon when that can, else the first one listed; null when none can. */
+internal fun eyeOption(id: Int, armed: Action?, shoots: List<tc.engine.play.Option>): tc.engine.play.Option? {
+    val weapon = shoots.firstOrNull { it.action == armed }?.weapon
+    val at = shoots.filter { it.targetId == id }
+    return at.firstOrNull { it.weapon == weapon } ?: at.firstOrNull()
+}
+
+/** APP-102: the target of [shoots] nearest the active model, which the Eye view first looks at when none is armed. */
+internal fun nearestTarget(shoots: List<tc.engine.play.Option>, view: ViewState): Int? {
+    val a = view.activeId?.let { view.model(it) } ?: return null
+    return shoots.mapNotNull { o -> o.targetId?.let { view.model(it) } }.minByOrNull { kotlin.math.hypot(it.atX - a.atX, it.atY - a.atY) }?.id
+}
+
 /**
  * APP-101: whether the camera centres on the model a tap picked ([id], null for a tap on the ground): not while an attack, charge or spell is being
  * aimed ([aiming]) and the model is one of its [targets], nor when the tap has just armed an attack ([armed]): the aim has its own framing.
@@ -248,7 +265,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var pointAt by remember { mutableStateOf<Pos?>(null) }
     var pointPv by remember { mutableStateOf<tc.engine.play.PointPreview?>(null) }
     var pointSin by remember { mutableStateOf(1) }
-    // APP-13 phase 4: the Eye view while aiming at a point in 3D (null: the table camera). Back keeps the aimed point.
+    // APP-13 phase 4: the Eye view while aiming at a point in 3D (null: the table camera), and while choosing the target of a Shoot ACTION (APP-102).
+    // Back keeps the aimed point or the armed target.
     var eyeCam by remember { mutableStateOf<tc.engine.play.EyeCamera?>(null) }
     // APP-13 phase 5: the newest shot at a point the camera follows (Options > Follow the shot), and whether the last one you fired was aimed from the Eye view
     var firedFromEye by remember { mutableStateOf(false) }
@@ -332,6 +350,13 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
     val options = if (prompt is Prompt.PickAction) prompt.shoots + prompt.fights + prompt.charges else emptyList()
     val armedOption = options.firstOrNull { it.action == armed }
+    // APP-102: a Shoot ACTION's target is being chosen or is armed: the Eye view is offered for it, and only its targets are picked there
+    val shoots = (prompt as? Prompt.PickAction)?.shoots.orEmpty()
+    val shootAim = !acting && pointAim == null && aimsShot(armed, targetMode, shoots)
+    val eyeNow = eyeCam.takeIf { prompt is Prompt.PickAction && (pointAim != null || shootAim) }
+    LaunchedEffect(shootAim, pointAim != null) { if (!shootAim && pointAim == null) eyeCam = null }
+    // an attack made from the target card or the Classic panel: APP-99's follow asks whether it was fired from the Eye view
+    fun attack(a: Action) { firedFromEye = hd && eyeNow != null; s.act(a) }
     val armedTarget = options.firstOrNull { it.action == armed }?.targetId ?: (armed as? Action.Cast)?.targetId?.takeIf { it >= 0 }
     // Cover markers (APP-23), relative to the threat at the moment it matters: (A) a move being planned: each enemy that would see the
     // destination, 🛡 when it is in cover from it, 👁 when in the open; (B) an attack aimed: 🛡 on a target in cover; (C) otherwise, with the option
@@ -593,6 +618,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val c = focusCtl.centre?.invoke() ?: return@LaunchedEffect
         CameraFocus.focusOf(prompt, view, c.x.toDouble(), c.y.toDouble())?.let { view.model(it) }?.let { cam.show(tc.engine.play.CameraDirector.forPrompt(it)) }
     }
+    // APP-102: an enemy's picture tapped in the Eye view is armed as the target, with the weapon already chosen when it can reach it
+    fun eyeTarget(id: Int) {
+        val o = eyeOption(id, armed, (s.prompt as? Prompt.PickAction)?.shoots.orEmpty())
+        if (o == null) { tapNote = Tr.t("ui.map.note.noAttack"); return }
+        armed = o.action; pendingMove = null; tab = 0; castSpell = null; castTgt = null; spellsOpen = false; tapNote = ""
+    }
     // APP-101: a tap on a model also puts it in the middle of the map, unless an action plays (the camera follows that) or the tap aims at it
     fun tapMap(p: Pos, id: Int?, at: androidx.compose.ui.geometry.Offset) {
         val free = !acting && !s.pausing && !diceRolling && pointAim == null
@@ -687,7 +718,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 onLong = longPress, onCaption = captionTap,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
                 caption = captionText, captionModifier = captionRect,
-                eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = pointAim?.range,
+                eye = eyeNow, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = if (pointAim != null) pointAim?.range else armedOption?.range,
+                eyeTargets = if (shootAim) shoots.mapNotNullTo(HashSet()) { it.targetId } else null, onEyeTarget = { eyeTarget(it) },
                 range = rangeDraw, path = pathDraw,
                 followFx = followFx, flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, marks = placed)
@@ -761,6 +793,17 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 Column(Modifier.align(Alignment.TopCenter).padding(top = calcAt.top, start = calcAt.start, end = calcAt.end).widthIn(max = calcAt.shape.max).hudRect("hud-calc", hudRects, density), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     // APP-137: Attacks or Charge tapped and no target yet: the marked models are the choice
                     if (targetMode != null && armed == null && !acting && prompt is Prompt.PickAction) Pill(Tr.t("ui.map.pickTarget"), P.gold)
+                    // APP-102: 👁 looks from the shooter's eyes while its target is chosen (from 2D it switches to 3D); ⤢ comes back with the target kept
+                    if (shootAim) MapButton(if (hd && eyeNow != null) "⤢" else "👁") {
+                        if (hd && eyeNow != null) eyeCam = null
+                        else {
+                            hd = true
+                            eyeCam = s.state.active?.let { m ->
+                                val at = armedTarget ?: nearestTarget(shoots, view)
+                                runCatching { s.state.models.firstOrNull { it.id == at }?.let { tc.engine.play.EyeCamera.lookingAt(s.state, m, it) } ?: tc.engine.play.EyeCamera.start(s.state, m) }.getOrNull()
+                            }
+                        }
+                    }
                     armedOption?.let { o ->
                         val open = Modifier.clickable { if (o.explain.isNotEmpty()) explainItems = o.explain }
                         if (o.route != null) ChargeBar(o, moveOf, open)
@@ -868,6 +911,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 onUndo = { s.undone()?.let(onSwap) }, onRestart = { onSwap(s.restarted()) },
                 endText = endNote?.takeIf { it.pauseMs > 0 && prompt is Prompt.Watching }?.text,
                 onBlackHeart = { heartTick++; pendingMove?.let { pm -> pendingMove = withFreshTests(pm) } },
+                onAttack = { attack(it) },
             )
         }
         // APP-149: the pieces are measured against this box's own coordinates (onPlaced runs in the layout pass, before any piece's
@@ -912,7 +956,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     // APP-137: the other ways to take this target (two weapons, Shoot and Fight) as chips; ✕ also leaves the target choice
                     val cp = cardPrompt as? Prompt.PickAction
                     val choices = cp?.let { q -> cardChoices(opt, targetMode, q.shoots, q.fights, q.charges).map { it to choiceLabel(it, q.shoots, q.fights) } }.orEmpty()
-                    HudTargetCard(opt, verb, view, onGo = { if (s.prompt === cardPrompt) s.act(opt.action) }, onCancel = { armed = null; targetMode = null }, onInfo = { id -> sheetId = id },
+                    HudTargetCard(opt, verb, view, onGo = { if (s.prompt === cardPrompt) attack(opt.action) }, onCancel = { armed = null; targetMode = null }, onInfo = { id -> sheetId = id },
                         choices = choices, onPick = { c -> if (s.prompt === cardPrompt) armed = c.action },
                         modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = HudLayout.CARD_BOTTOM).let { if (wide) it.width(260.dp) else it.fillMaxWidth() }.hudRect("hud-card", hudRects, density)
                             .onGloballyPositioned { c -> cardH = with(density) { c.size.height.toDp() } })
@@ -1049,7 +1093,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             // APP-48, APP-138: every camera control in one block in the upper right corner, in portrait too, so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
             val (camX, camY) = HudLayout.cameraOffset()
             HudCameraBar(
-                eye = hd && eyeCam != null && pointAim != null && prompt is Prompt.PickAction,
+                eye = hd && eyeNow != null,
                 switch = { ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play, scale = HudLayout.CAMERA_SCALE) { if (acting) pendingSwitch = !pendingSwitch else hd = !hd } },
                 onCam = { cam.send(it) }, onEyeBack = { eyeCam = null },
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = camX, top = camY).hudRect("hud-camera", hudRects, density),

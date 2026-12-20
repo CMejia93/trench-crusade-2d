@@ -97,6 +97,8 @@ internal fun HdBoardPane(
     caption: String? = null,
     /** APP-13 phase 4: the Eye view from the active model's eyes (null: the table camera), turned by a drag; a tap aims at the cell under it. */
     eye: tc.engine.play.EyeCamera? = null, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit = {}, onEyeAim: (Pos) -> Unit = {}, eyeAimed: Pos? = null, eyeRange: Int? = null,
+    /** APP-102: choosing a Shoot ACTION's target in the Eye view: the models it can take (null: aiming at a point), and a tap on an enemy's picture. */
+    eyeTargets: Set<Int>? = null, onEyeTarget: (Int) -> Unit = {},
     /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */
     flight: tc.engine.sim.ShotFlight? = null, onFlightDone: () -> Unit = {},
     /** APP-99: the [fx] is a long shot the camera follows: first close on the shooter, then along with the projectile. */
@@ -393,7 +395,9 @@ internal fun HdBoardPane(
             if (eye == null && fx != null && fxProgress.value < 1f && fxProgress.value >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(fxProgress.value, fx.startAt))
         }
         if (eye != null) {
-            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim)
+            // a friend in the way does not catch the tap: only enemies are targets
+            val foes = eyeTargets?.let { val mine = view.models.filter { it.mine }.mapTo(HashSet()) { it.id }; standees.filter { it.id !in mine } }
+            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget)
             EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR + 30.dp))
         }
         // a tap skips the followed shot at once
@@ -638,11 +642,16 @@ private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<Ta
 /**
  * APP-13 phase 4: the Eye view's controls over the 3D picture. A drag looks around (yaw and pitch, pitch kept to the camera's limits), a tap aims at
  * the cell under the finger (the same ray picking as the crosshair: a wall, smoke or the sky aims at nothing), and the crosshair marks the middle.
- * The aimed cell is ringed where it lies.
+ * The aimed cell is ringed where it lies. APP-102: with [foes] a tap picks the target of a Shoot ACTION instead of a cell ([EyeCamera.pick]); the
+ * models it can take ([targets]) are ringed at their feet, the [armed] one in gold.
  */
 @Composable
-private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?, range: Int?, onTurn: (tc.engine.play.EyeCamera) -> Unit, onAim: (Pos) -> Unit) {
+private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?, range: Int?, onTurn: (tc.engine.play.EyeCamera) -> Unit, onAim: (Pos) -> Unit,
+    foes: List<tc.engine.play.Standee>? = null, targets: Set<Int> = emptySet(), armed: Int? = null, onTarget: (Int) -> Unit = {}) {
     val latest by androidx.compose.runtime.rememberUpdatedState(eye)
+    val latestFoes by androidx.compose.runtime.rememberUpdatedState(foes)
+    val latestTarget by androidx.compose.runtime.rememberUpdatedState(onTarget)
+    val latestAim by androidx.compose.runtime.rememberUpdatedState(onAim)
     Canvas(
         Modifier.fillMaxSize()
             .pointerInput(board) {
@@ -656,8 +665,12 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
             .pointerInput(board) {
                 detectTapGestures { o ->
                     val e = latest
+                    latestFoes?.let { f ->
+                        e.pick(board, o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble(), f, pad = EYE_TOUCH.toPx().toDouble())?.let { latestTarget(it.id) }
+                        return@detectTapGestures
+                    }
                     val ray = e.ray(o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble())
-                    (e.hit(board, ray) as? tc.engine.play.EyeCamera.Hit.Point)?.let { onAim(it.cell) }
+                    (e.hit(board, ray) as? tc.engine.play.EyeCamera.Hit.Point)?.let { latestAim(it.cell) }
                 }
             },
     ) {
@@ -682,19 +695,22 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
                 prev = q
             }
         }
-        if (aimed != null) {
-            val y = tc.engine.sim.Sight.top(board, aimed).toDouble() + 0.03
-            val path = Path(); var ok = true
+        fun ring(x: Double, y: Double, z: Double, r: Double, c: Color) {
+            val path = Path()
             for (i in 0..24) {
                 val a = 2 * PI * i / 24
-                val q = eye.project(V3(aimed.x + 0.5 + 0.45 * cos(a), y, aimed.y + 0.5 + 0.45 * kotlin.math.sin(a)), w.toDouble(), h.toDouble())
-                if (q == null) { ok = false; break }
+                val q = eye.project(V3(x + r * cos(a), y, z + r * kotlin.math.sin(a)), w.toDouble(), h.toDouble()) ?: return
                 if (i == 0) path.moveTo(q.x.toFloat(), q.y.toFloat()) else path.lineTo(q.x.toFloat(), q.y.toFloat())
             }
-            if (ok) drawPath(path, P.gold, style = Stroke(2.5.dp.toPx()))
+            drawPath(path, c, style = Stroke(2.5.dp.toPx()))
         }
+        if (aimed != null) ring(aimed.x + 0.5, tc.engine.sim.Sight.top(board, aimed).toDouble() + 0.03, aimed.y + 0.5, 0.45, P.gold)
+        for (f in foes.orEmpty()) if (f.id in targets) ring(f.foot.x, f.foot.y + 0.03, f.foot.z, f.width / 2 + 0.1, if (f.id == armed) P.gold else P.crimson)
     }
 }
+
+/** APP-102: how far from a small, far picture a tap in the Eye view still picks it. */
+private val EYE_TOUCH = 20.dp
 
 /**
  * APP-13 phase 4: a small 2D map in the Eye view: where the model stands, which way it looks and how wide, the models on the table and the aimed

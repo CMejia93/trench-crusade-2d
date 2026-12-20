@@ -13,6 +13,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -85,5 +86,45 @@ class EyeCameraTest {
         val p = EyeCamera.lookingAt(g, m, Pos(7, 5)).hit(b) as EyeCamera.Hit.Point
         assertTrue(abs(p.x - 7.5) < 0.05 && abs(p.z - 5.5) < 0.05, "lands on the cell's centre: $p")
         assertEquals(EyeCamera.MAX_PITCH, EyeCamera(EyeCamera.eyeOf(g, m), 0.0, 0.0).turned(0.0, 5.0).pitch)
+    }
+
+    // ---- APP-102: the target of a Shoot ACTION picked from the Eye view
+    private val w = 2000.0; private val h = 1000.0
+    private fun shot(b: Board, at: Pos, vararg foes: Pos): Triple<GameState, ModelState, List<Standee>> {
+        val m = ModelState(0, 0, 0, data.model("azeb-skirmisher"), at)
+        val others = foes.mapIndexed { i, p -> ModelState(i + 1, 1, 0, data.model("azeb-skirmisher"), p) }
+        val g = GameState(data, b, listOf(m) + others, 5, TestShared.cache, ArrayList())
+        return Triple(g, m, others.map { TableSprites.standee(it.id, b, Geometry.toInches(it.at.x), Geometry.toInches(it.at.y), g.baseMm(it), g.heightMm(it)) })
+    }
+
+    @Test fun `looking at a target puts its picture under the crosshair, near and far`() {
+        val b = Board(48, 10, List(480) { Terrain.OPEN }, null)
+        for (x in listOf(5, 12, 27, 45)) {
+            val (g, m, foes) = shot(b, Pos(3, 5), Pos(x, 6))
+            assertEquals(1, EyeCamera.lookingAt(g, m, g.models[1]).pick(b, w / 2, h / 2, w, h, foes)?.id, "at $x")
+        }
+    }
+
+    @Test fun `a tap picks the nearest picture under it, and one just beside a far picture still picks it`() {
+        val b = Board(48, 10, List(480) { Terrain.OPEN }, null)
+        val (g, m, foes) = shot(b, Pos(3, 5), Pos(30, 5), Pos(12, 5))
+        val cam = EyeCamera.lookingAt(g, m, g.models[1])
+        assertEquals(2, cam.pick(b, w / 2, h / 2, w, h, foes)?.id, "the nearer one stands in front")
+        val far = foes.filter { it.id == 1 }
+        val edge = cam.project(far[0].foot + cam.right * (far[0].width / 2), w, h)!!
+        assertNull(cam.pick(b, edge.x + 10, h / 2, w, h, far))
+        assertEquals(1, cam.pick(b, edge.x + 10, h / 2, w, h, far, pad = 20.0)?.id)
+        assertNull(cam.pick(b, edge.x + 30, h / 2, w, h, far, pad = 20.0))
+    }
+
+    @Test fun `a wall or higher ground in front of a model aims at nothing`() {
+        val wall = Board(30, 10, List(300) { i -> if (i % 30 == 10) Terrain.WALL else Terrain.OPEN }, null)
+        val hill = Board(30, 10, List(300) { Terrain.OPEN }, List(300) { i -> if (i % 30 == 10) 3 else 0 })
+        for (b in listOf(wall, hill)) {
+            val (g, m, foes) = shot(b, Pos(3, 5), Pos(20, 5))
+            assertNull(EyeCamera.lookingAt(g, m, g.models[1]).pick(b, w / 2, h / 2, w, h, foes, pad = 20.0))
+            val (g2, m2, near) = shot(b, Pos(3, 5), Pos(9, 5))   // standing right before it
+            assertEquals(1, EyeCamera.lookingAt(g2, m2, g2.models[1]).pick(b, w / 2, h / 2, w, h, near)?.id)
+        }
     }
 }
