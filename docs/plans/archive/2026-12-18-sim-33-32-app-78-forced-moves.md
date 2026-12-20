@@ -97,3 +97,17 @@ Written by the planner against f8a83db, with Christian's approval (plans audit, 
 ### Execution log (APP-78)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (PC) | 2026-12-20T06:11:00-05:00 | 2026-12-20T06:18:00-05:00 | 7m | see 08 | done (stale check: small drift) |
+
+Started 2026-12-20T06:11:00-05:00 · Resolved 2026-12-20T06:18:00-05:00 · Elapsed 7m · Active 7m
+
+### Outcome (APP-78, 2026-12-20)
+**Intent.** A model moved by force (Light of Samael, the Tormentor Chain, the Lance's Yours to Take, Puppet Master, Othismos, a Brazen Bull's push) played the walking row and bobbed; it should look thrown.
+
+**Applied solution.** `forcedPath` and Othismos's target trail emit `Motion.Travel(..., kind)` with `forcedKind(wasDown)`: `"forced"`, or `"forced-down"` when the model was Down when the move began (a forced climb, SIM-38, is the same kind). The kind carries the status, so `SpriteRows.during` stays pure: `"forced"` plays `hit` (idle when the sheet has none, also for a flyer), `"forced-down"` holds the idle row's first frame (`speed = 0`, as `atRest` shows a Down model; fallback `hit`). `FxPose`: no walking bob for either, and `travelEase` gives them the Dash's cubic ease-out. The Brazen Bull's own trail stays `"move"`; the 2D trail and the log read any other kind as a move. Tests: `SpriteRowsTest`, `FxPoseTest`, `ForcedMovesTest` (both kinds through `driveBack`). Quick suite passes.
+
+**Differs from the plan.** Othismos's trail uses the same `forcedKind`; Lotus Eater's pull (`GameSpecials`, kind `"charge"`) is left as it was, since the plan did not name it. No slow class run: nothing outside the forced moves' own tests reads the kind.
+
+**Left out.** Nothing.
+
+**Phone test.** None (07 smoke check covers the table).

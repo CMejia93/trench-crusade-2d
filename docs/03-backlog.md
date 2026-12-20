@@ -33,7 +33,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **MOVE-6** [THREAD] [Opus]: a 60mm base may stand where over half of it is on a level (Rulebook p.15). Plan: `docs/plans/2026-12-15-move-6-60mm-standing-height.md`.
 - **APP-146** [THREAD] [Opus] (gate: after P1, Christian approves the Court's 96/128 contact sheet and the Lion's and Bull's heights): every sprite sheet redrawn at 128 px. Plan: `docs/plans/2026-12-19-app-146-sprites-at-128.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
-- **APP-78** [CODE] [Sonnet] (after SIM-38, whose forced climbs it draws too): a model moved by force is drawn thrown, not walking. Plan: `docs/plans/2026-12-18-sim-33-32-app-78-forced-moves.md`, APP-78.
 
 ## Team decisions, optional and gated items (code threads skip these until Christian or the planner clears them)
 - **BUILD-1** [TEAM] [Opus] (campaign; a decision for Christian): campaign-only rules gathered under one CAMPAIGN group, and whether to plan a campaign mode. Plan: `docs/plans/2026-12-13-build-1-campaign-costs.md`.
