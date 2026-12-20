@@ -45,6 +45,8 @@ interface GameDriver {
     val canUndo: Boolean
     fun undone(): GameDriver?
     fun restarted(): GameDriver?
+    /** APP-117: what the game is busy with before its first prompt, to show as a note over a table nobody can use (an Undo that replays elsewhere); null: nothing. */
+    val busy: String? get() = null
 
     // this seat's options (SeatOptions)
     var chargeWrapMode: WrapMode

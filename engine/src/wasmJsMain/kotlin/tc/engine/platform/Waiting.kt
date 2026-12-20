@@ -16,7 +16,7 @@ fun interface Inbox {
     /** Blocks until a message has come and been acted on (true), or [ms] have passed (false); [ms] below 0 waits for as long as it takes. */
     fun await(ms: Long): Boolean
     companion object {
-        /** Set by the Worker before a session starts (APP-117). With none, nothing can end a wait: a pause is skipped and a question ends the game. */
+        /** Set by the Worker before a session starts ([tc.engine.play.net.runWorkerHost]). With none, nothing can end a wait: a pause is skipped and a question ends the game. */
         var current: Inbox? = null
     }
 }
@@ -60,7 +60,8 @@ actual class Latch {
     private var opened = false
     actual val isOpen: Boolean get() = opened
     actual fun open() { opened = true }
-    actual fun await(ms: Long): Boolean = awaitUntil(ms) { opened }
+    /** Also ended by a message that stops the game (an Undo, APP-117), as an interrupt does on the JVM. */
+    actual fun await(ms: Long): Boolean = awaitUntil(ms) { opened || GameThread.stopping }.also { if (GameThread.stopping) throw InterruptedException() }
 }
 actual class Mailbox<E : Any> {
     private val queue = ArrayDeque<E>()

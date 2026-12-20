@@ -8,6 +8,8 @@ interface Transport {
     var onMessage: ((ByteArray) -> Unit)?
     /** The line is gone, whichever side closed it. */
     var onClose: (() -> Unit)?
+    /** APP-117: both ends are on this device: such a line never breaks and goes silent only while the other end thinks, so nobody listens for a sign of life. */
+    val local: Boolean get() = false
     fun send(bytes: ByteArray)
     fun close()
 }

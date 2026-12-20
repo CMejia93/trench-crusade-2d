@@ -904,6 +904,7 @@
  "net.list_refused": "Esta banda no puede jugar la partida: {problem}",
  "net.other_rules": "Los dos teléfonos usan reglas distintas: {host} y {guest}.",
  "net.other_version": "Los dos teléfonos tienen versiones distintas de la app. Actualicen ambos e inténtenlo de nuevo.",
+ "net.undoing": "Deshaciendo...",
  "net.unknown_match": "Esta partida ya no está abierta para ti.",
  "net.unreadable_list": "no se pudo leer la banda",
  "net.was_away": "un jugador estuvo ausente demasiado tiempo",

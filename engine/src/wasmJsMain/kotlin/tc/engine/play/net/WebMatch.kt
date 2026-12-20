@@ -1,0 +1,47 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+package tc.engine.play.net
+
+import kotlinx.serialization.json.Json
+import tc.engine.data.GameData
+import tc.engine.roster.Roster
+import kotlin.js.ExperimentalWasmJsInterop
+import kotlin.js.js
+
+/**
+ * APP-117: a match against the AI in this browser, played by the engine in a Web Worker ([WorkerTransport]: [worker], [resources]). The match is kept in the
+ * browser's storage after each answer, so that it can go on after the page was closed: [saved] is the one to offer, until it is over, left
+ * ([RemoteSession.stop]) or another one begins. To go away without leaving it, just close the page.
+ */
+class WebMatch(private val data: GameData, private val worker: String, private val resources: String) {
+    class Saved internal constructor(val record: MatchRecord, val ticket: SeatTicket)
+
+    /** [half]: as for [RemoteSession.join]. */
+    fun play(setup: SoloSetup, name: String, roster: Roster, onError: (String) -> Unit, half: () -> String = FairDice::secret, onStart: (RemoteSession) -> Unit) {
+        forget()
+        RemoteSession.join(data, line(setup, onError), name, roster, onError, half = half) { begin(it, onStart) }
+    }
+    fun resume(s: Saved, onError: (String) -> Unit, onStart: (RemoteSession) -> Unit) {
+        RemoteSession.rejoin(data, line(SoloSetup.of(s.record), onError), s.ticket, onError) { begin(it, onStart) }
+    }
+    private fun line(setup: SoloSetup, onError: (String) -> Unit) = WorkerTransport(worker, resources, setup, { if (it == null) drop(RECORD) else store(RECORD, it) }, onError)
+    private fun begin(s: RemoteSession, onStart: (RemoteSession) -> Unit) {
+        store(TICKET, Json.encodeToString(SeatTicket.serializer(), s.ticket))
+        s.onLeft = { forget() }
+        onStart(s)
+    }
+
+    /** The match to go on with; null when there is none, or when it was saved by another version of the app or the rules. */
+    fun saved(): Saved? {
+        val r = stored(RECORD)?.let { MatchRecord.decode(it, data) } ?: return null
+        val t = stored(TICKET)?.let { try { Json.decodeFromString(SeatTicket.serializer(), it) } catch (_: IllegalArgumentException) { null } } ?: return null
+        return if (t.matchId == r.papers.matchId) Saved(r, t) else null
+    }
+    fun forget() { drop(RECORD); drop(TICKET) }
+
+    private companion object { const val RECORD = "tc.match.record"; const val TICKET = "tc.match.ticket" }
+}
+
+// A browser may refuse its storage (a private window, a full disk): the match then goes on unsaved.
+private fun store(key: String, text: String) { js("{ try { localStorage.setItem(key, text) } catch (e) { console.warn('the match was not saved: ' + e) } }") }
+private fun stored(key: String): String? = js("{ try { return localStorage.getItem(key) } catch (e) { return null } }")
+private fun drop(key: String) { js("{ try { localStorage.removeItem(key) } catch (e) {} }") }

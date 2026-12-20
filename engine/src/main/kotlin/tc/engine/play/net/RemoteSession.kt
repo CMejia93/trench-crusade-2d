@@ -15,6 +15,7 @@ import tc.engine.play.SeatOptions
 import tc.engine.play.ViewState
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
+import tc.engine.sim.Board
 import tc.engine.sim.GameState
 import tc.engine.sim.OddsCache
 import tc.engine.sim.Pt
@@ -48,6 +49,8 @@ class DiceCheck(val ok: Boolean, val text: String)
 class RemoteSession private constructor(
     override val data: GameData, transport: Transport, private val hello: HostFrame.Hello, roster: Roster, name: String, nonce: String, commitment: String,
     private val clock: () -> Long, private val onError: (String) -> Unit,
+    /** APP-117: the session this one follows on the same line, and what it asks the host for when it starts ([ClientFrame.Undo] or [ClientFrame.Restart]). */
+    before: RemoteSession? = null, private val request: ClientFrame? = null,
 ) : GameDriver {
     val matchId: String = hello.matchId
     override val humanSide: Int = hello.seat
@@ -91,7 +94,7 @@ class RemoteSession private constructor(
 
     // ---------- to the host ----------
     private fun send(f: ClientFrame) { sentAt = clock(); line.send(wire.encode(f)) }
-    override fun answer(a: Any, seat: Int) { if (seat == humanSide) send(ClientFrame.Answer(promptId, AnswerDto.of(a))) }
+    override fun answer(a: Any, seat: Int) { if (seat == humanSide && open && prompt !== Prompt.Starting) send(ClientFrame.Answer(promptId, AnswerDto.of(a))) }
 
     @Volatile private var quiet = false
     /** This seat's options; a change goes to the host at once. */
@@ -148,14 +151,34 @@ class RemoteSession private constructor(
         set(v) { field = v; send(ClientFrame.Pause(v)) }
 
     @Volatile private var open = true
-    override val running: Boolean get() = open && prompt !is Prompt.GameOver && prompt !is Prompt.Failed
-    /** The host starts the match. */
-    override fun start() {}
+    /** APP-117: [start] has sent the [request]; the host has answered it with a Hello. */
+    @Volatile private var started = request == null
+    @Volatile private var accepted = request == null
+    override val running: Boolean get() = open && started && prompt !is Prompt.GameOver && prompt !is Prompt.Failed
+    /** The host starts the match; after [undone] or [restarted] this asks it to. */
+    override fun start() { if (!started) { started = true; heardAt = clock(); listen(line); send(request!!) } }
+    /** APP-117: called when the player leaves the match for good ([stop]). */
+    @Volatile var onLeft: (() -> Unit)? = null
     /** Leaves the match, and so loses it when it is not over. To go away for a while, close the transport instead. */
-    override fun stop() { if (!open) return; open = false; send(ClientFrame.Leave); line.close() }
-    override val canUndo: Boolean get() = false
-    override fun undone(): GameDriver? = null
-    override fun restarted(): GameDriver? = null
+    override fun stop() { if (!open) return; open = false; send(ClientFrame.Leave); line.close(); onLeft?.invoke() }
+    @Volatile private var undoable = false
+    /** Only against the AI, when the host offers it (APP-117). */
+    override val canUndo: Boolean get() = open && undoable
+    /**
+     * APP-117: the same match before the player's last model action: a new session over the same line, which asks the host for it when it starts. Until the
+     * host has played the match again up to there ([busy]) it shows the table as it was and takes no answer. This session is over.
+     */
+    override fun undone(): RemoteSession? = if (canUndo) follow(ClientFrame.Undo) else null
+    override fun restarted(): RemoteSession? = if (open && offersUndo) follow(ClientFrame.Restart) else null
+    /** The host of a match against the AI on this device ([SoloHost]). */
+    private val offersUndo: Boolean get() = people.size == 1 && line.local
+    private fun follow(f: ClientFrame): RemoteSession {
+        open = false
+        return RemoteSession(data, line, hello, ticket.roster, ticket.name, ticket.nonce, ticket.commitment, clock, onError, this, f).also { it.onLeft = onLeft }
+    }
+    override val busy: String? get() = if (request == ClientFrame.Undo && prompt === Prompt.Starting) Tr.t("net.undoing") else null
+    /** APP-117: how long animations and pauses last; only a match against the AI on this device takes it. */
+    fun setPace(pace: Double, endPauseMs: Int, diceAnimation: Boolean) = send(ClientFrame.Pace(pace, endPauseMs, diceAnimation))
 
     // ---------- the line (APP-107) ----------
     private fun listen(t: Transport) {
@@ -184,7 +207,7 @@ class RemoteSession private constructor(
     private fun resume() = send(ClientFrame.Resume(PROTOCOL, data.rulesVersion, matchId, ticket.key, lastSeq, Have(logTo, history.size, synchronized(rolls) { rolls.lastOrNull()?.id ?: 0 }), OptionsDto(options), Tr.lang))
     /** Keeps the line alive and notices when the host has gone silent. */
     fun tick() {
-        if (!open) return
+        if (!open || line.local) return
         val now = clock()
         if (lostSince == null && now - sentAt >= PING_MS) send(ClientFrame.Ping)
         if (lostSince == null && now - heardAt >= SILENT_MS) lost()
@@ -231,6 +254,10 @@ class RemoteSession private constructor(
     private fun read(m: HostMessage) {
         heardAt = clock()
         val f = m.frame
+        if (!accepted) {   // what the host sent before it had read the request is about the session before this one
+            if (f is HostFrame.Hello) { accepted = true; lastSeq = m.seq; startTable = f.board.board() } else if (f is HostFrame.Error) onError(f.message)
+            return
+        }
         if (f is HostFrame.Back) {   // sent again until the host has heard; one answer to each is enough
             if (f.matchId == matchId && resumedAt.let { it == null || clock() - it >= PING_MS / 2 }) comeBack()
             return
@@ -246,7 +273,7 @@ class RemoteSession private constructor(
                 quiet = true
                 options.blessNext = f.blessNext; options.blackHeartNext = f.blackHeartNext
                 quiet = false
-                promptId = f.promptId; prompt = f.prompt
+                promptId = f.promptId; prompt = f.prompt; undoable = f.canUndo
                 send(ClientFrame.Ack(m.seq))
                 listener?.invoke(f.prompt)
             }
@@ -279,11 +306,18 @@ class RemoteSession private constructor(
         history += n.history.takeLast(maxOf(0, n.historyTo - history.size))
         synchronized(rolls) { val last = rolls.lastOrNull()?.id ?: 0; rolls += n.rolls.filter { it.id > last } }
     }
+    /** APP-117: the table at the start of the match, until the first view after a Hello has come. */
+    private var startTable: Board? = null
     private fun show(f: HostFrame.View) {
         noteId = null
         add(f.news)
         val v = f.view.copy(log = log.takeLast(200), history = history.toList(), rolls = rolls.takeLast(30))
-        f.board?.let { state.board = it.board() }
+        (f.board?.board() ?: startTable)?.let { state.board = it }
+        startTable = null
+        draw(v, f.deeds)
+    }
+    /** Puts the copy of the table as [v] shows it. */
+    private fun draw(v: ViewState, deeds: List<Map<String, Int>>) {
         val seen = v.models.associateBy { it.id }
         for (m in state.models) {
             val s = seen[m.id]
@@ -296,8 +330,15 @@ class RemoteSession private constructor(
         state.turn = v.turn
         state.active = v.activeId?.let { id -> state.models.firstOrNull { it.id == id } }
         state.vp[humanSide] = v.vpMine; state.vp[1 - humanSide] = v.vpTheirs
-        f.deeds.forEachIndexed { side, d -> state.deeds[side].clear(); state.deeds[side].putAll(d) }
+        deeds.forEachIndexed { side, d -> state.deeds[side].clear(); state.deeds[side].putAll(d) }
         view = v
+    }
+    init {
+        if (before != null) {
+            quiet = true; options.copySettings(before.options); quiet = false
+            // until the host has answered, an Undo shows the table it starts from
+            if (request == ClientFrame.Undo) { state.board = before.state.board; draw(before.view, before.state.deeds.map { it.toMap() }) }
+        }
     }
 
     companion object {

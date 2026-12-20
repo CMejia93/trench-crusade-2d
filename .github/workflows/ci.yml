@@ -75,6 +75,10 @@ jobs:
       - name: Browser engine smoke test
         if: ${{ !cancelled() }}
         run: tools/ci-gradle.sh wasm-smoke engine/build/test-results/wasmJsNodeTest -- :engine:wasmJsNodeTest
+      # APP-117: a whole match in the runner's Chrome with the engine in a Web Worker: Undo, page closed, saved match resumed, same end as on the JVM
+      - name: Web Worker host test
+        if: ${{ !cancelled() }}
+        run: tools/ci-gradle.sh web-host -- :engine:webHostTest
       - name: Summary
         if: ${{ !cancelled() }}
         run: |

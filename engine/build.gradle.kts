@@ -12,7 +12,14 @@ kotlin {
     jvm { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
     wasmJs {
         nodejs { testTask { environment("TC_ENGINE", projectDir.absolutePath); useMocha { timeout = "120s" } } }
-        browser { testTask { enabled = false } }   // the same test as under Node; a headless browser comes with APP-117
+        browser { testTask { enabled = false } }   // the same test as under Node; webHostTest is the one in a browser
+        // APP-117: two programs on top of the engine: the Web Worker's script, and the page that tests it
+        for (name in listOf("webhost", "webtest")) {
+            val main = compilations.getByName("main")
+            val c = compilations.create(name) { associateWith(main) }
+            c.defaultSourceSet.kotlin.srcDir("src/$name/kotlin")
+            binaries.executable(c)
+        }
     }
     compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
     sourceSets {
@@ -32,6 +39,7 @@ kotlin {
                 implementation("com.fasterxml.jackson.core:jackson-databind:2.17.2")
             }
         }
+        named("wasmJsWebtest") { kotlin.srcDir("src/test/shared") }
         wasmJsTest {
             kotlin.srcDir("src/test/shared")
             dependencies { implementation(kotlin("test")) }
@@ -52,11 +60,29 @@ val testForks = (findProperty("testForks") as String?)?.toIntOrNull()
 val parityLines by tasks.registering(JavaExec::class) {
     mainClass.set("tc.engine.ParityLinesKt")
     classpath = testClasspath
-    val file = layout.buildDirectory.file("parity/jvm.txt")
-    outputs.file(file)
-    args(file.get().asFile.path)
+    val files = listOf("parity/jvm.txt", "parity/solo.txt").map { layout.buildDirectory.file(it).get().asFile }   // the second is for webHostTest
+    outputs.files(files)
+    args(files.map { it.path })
 }
 tasks.named("wasmJsNodeTest") { dependsOn(parityLines); inputs.files(parityLines, "src/main/resources") }
+
+// APP-117: a whole match in a headless Chrome with the engine in a Web Worker (tools/test_web_host.mjs). `gradlew :engine:webHostTest` runs it.
+val webHostSite by tasks.registering(Sync::class) {
+    for (name in listOf("webhost", "webtest")) {
+        val optimize = "compile${name.replaceFirstChar { it.uppercase() }}ProductionExecutableKotlinWasmJsOptimize"
+        from(layout.buildDirectory.dir("compileSync/wasmJs/$name/${name}ProductionExecutable/optimized")) { into(name); exclude("*.map") }
+        dependsOn(optimize)
+    }
+    from("src/webtest/index.html")
+    from("src/main/resources") { into("resources") }
+    into(layout.buildDirectory.dir("web-host-site"))
+}
+tasks.register<Exec>("webHostTest") {
+    description = "Plays a match in a headless browser with the engine in a Web Worker and compares it with the JVM's."
+    group = "verification"
+    dependsOn(webHostSite, parityLines)
+    commandLine("node", rootProject.file("tools/test_web_host.mjs").path, layout.buildDirectory.dir("web-host-site").get().asFile.path, layout.buildDirectory.file("parity/solo.txt").get().asFile.path)
+}
 
 // Kotlin's own name for the JVM tests is jvmTest; `test` is the one everything calls (CLAUDE.md, CI, tools/), so that one runs them.
 tasks.named("jvmTest") { enabled = false }
