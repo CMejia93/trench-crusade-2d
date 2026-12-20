@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import tc.engine.i18n.Tr
 import tc.engine.play.GameLog
+import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
 import tc.engine.play.LogAction
 import tc.engine.play.LogActivation
@@ -62,7 +63,7 @@ internal fun logKey(a: LogActivation) = "${a.turn}/${a.no}"
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun StructuredLog(s: InteractiveSession, view: ViewState, modifier: Modifier = Modifier) {
+internal fun StructuredLog(s: GameDriver, view: ViewState, modifier: Modifier = Modifier) {
     val latest = view.rolls.lastOrNull()?.id
     val rolls = remember(s, latest) { s.rollHistory() }
     val byId = remember(rolls) { rolls.associateBy { it.id } }

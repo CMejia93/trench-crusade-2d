@@ -1,6 +1,5 @@
 package tc.app
 
-import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -14,13 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tc.engine.play.ModelView
 import tc.engine.play.ViewState
@@ -34,7 +31,10 @@ internal object Avatars {
     internal var forTest: List<Avatar>? = null
 
     /** Every figure of every faction folder, by faction and then name. */
-    fun all(ctx: Context): List<Avatar> = forTest ?: Figures.sheets(ctx).folders.map { (sheet, folder) -> Avatar(folder, sheet) }.sortedWith(compareBy({ it.folder }, { it.sheet }))
+    suspend fun all(src: FigureSource): List<Avatar> = forTest ?: of(src.folders())
+
+    /** The avatars of sheets by name with their folders ([FigureSource.folders]), by faction and then name. */
+    fun of(folders: Map<String, String>): List<Avatar> = folders.map { (sheet, folder) -> Avatar(folder, sheet) }.sortedWith(compareBy({ it.folder }, { it.sheet }))
 
     /** The factions' folders that have figures. */
     fun factions(all: List<Avatar>): List<String> = all.map { it.folder }.distinct()
@@ -43,11 +43,11 @@ internal object Avatars {
     fun folderName(folder: String): String = folder.split('-').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
 
     /** The square (x, y, side) of a sheet's first idle frame that shows the figure's head and shoulders: from its top down 60% of its height, as wide as it needs. */
-    fun headBox(row: android.graphics.Bitmap, frame: Int): IntArray {
+    fun headBox(row: ImageBitmap, frame: Int): IntArray {
         val h = row.height.coerceAtMost(frame)
         val px = IntArray(frame * h)
-        row.getPixels(px, 0, frame, 0, 0, frame, h)
-        fun solid(x: Int, y: Int) = px[y * frame + x] ushr 24 > SheetSprites.ALPHA_MIN
+        row.readPixels(px, 0, 0, frame, h, 0, frame)
+        fun solid(x: Int, y: Int) = px[y * frame + x] ushr 24 > FIGURE_ALPHA_MIN
         val ys = (0 until h).filter { y -> (0 until frame).any { solid(it, y) } }
         if (ys.isEmpty()) return intArrayOf(frame / 8, frame / 4, frame * 3 / 4)
         val top = ys.first(); val bottom = ys.last()
@@ -75,16 +75,16 @@ internal object Avatars {
  */
 @Composable
 internal fun AvatarImage(key: String?, modelId: String?, look: Int, faction: String?, mine: Boolean, size: Dp, ring: Color, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
+    val src = rememberFigureSource()
     val idle by produceState<Figures.Idle?>(null, key, modelId, look) {
-        value = withContext(Dispatchers.IO) {
+        value = withContext(LoadDispatcher) {
             val sheet = Avatars.sheetOf(key)
-            if (sheet != null) Figures.idleSheet(ctx, sheet) else if (!modelId.isNullOrEmpty()) Figures.idle(ctx, modelId, look) else null
+            if (sheet != null) Figures.idleSheet(src, sheet) else if (!modelId.isNullOrEmpty()) Figures.idle(src, modelId, look) else null
         }
     }
     val f = idle
     if (f == null) { Box(modifier) { FactionBadge(faction, mine, size) }; return }
-    val img = remember(f) { f.row.asImageBitmap() }
+    val img = f.row
     val box = remember(f) { Avatars.headBox(f.row, f.frame) }
     Canvas(modifier.size(size).clip(CircleShape).border(2.dp, ring, CircleShape)) {
         // the figure's head and shoulders: a square at the top of the first idle frame ([Avatars.headBox])

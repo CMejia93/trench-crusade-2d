@@ -1,6 +1,5 @@
 package tc.app
 
-import android.graphics.Paint
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -128,7 +127,7 @@ internal fun DrawScope.climbMark(o: Offset, k: Float) {
 }
 
 /** The 2D path: the range left round the last ghost, the movement line and the ghosts themselves (the model's token at half strength). */
-internal fun DrawScope.drawGhostPath(d: PathDraw, ring: Path?, c: Float, paint: Paint) {
+internal fun DrawScope.drawGhostPath(d: PathDraw, ring: Path?, c: Float, paint: TextPen) {
     if (ring != null) drawRange(RangeArea(Overlay.PICKED, d.path.ring), ring, c)
     d.circle?.let { (at, r) -> drawCircle(P.gold.copy(alpha = 0.8f), r * c, at * c, style = Stroke(c * 0.04f)) }
     val w = c * 0.09f; val v = d.path.view
@@ -149,7 +148,7 @@ internal fun DrawScope.drawGhostPath(d: PathDraw, ring: Path?, c: Float, paint: 
 }
 
 /** The model's own token at about half strength where a ghost stands, in red when it cannot be reached. */
-private fun DrawScope.ghostToken(m: ModelView, at: Offset, c: Float, paint: Paint, lost: Boolean) {
+private fun DrawScope.ghostToken(m: ModelView, at: Offset, c: Float, paint: TextPen, lost: Boolean) {
     val r = c * 0.38f * (m.baseMm.coerceAtLeast(25) / 25f); val rim = if (lost) P.crimson else P.gold
     drawCircle((if (lost) P.crimson else SideColors.side(m.mine)).copy(alpha = 0.5f), r, at)
     drawCircle(P.bone.copy(alpha = 0.5f), r, at, style = Stroke(c * 0.05f))
@@ -158,7 +157,7 @@ private fun DrawScope.ghostToken(m: ModelView, at: Offset, c: Float, paint: Pain
 }
 
 /** The lengths of the legs and the ruler above the last ghost in reach; `at` turns a table point (inches) into a screen point. */
-internal fun DrawScope.drawPathLabels(d: PathDraw, paint: Paint, at: (Offset) -> Offset?, head: (Offset) -> Offset?) {
+internal fun DrawScope.drawPathLabels(d: PathDraw, paint: TextPen, at: (Offset) -> Offset?, head: (Offset) -> Offset?) {
     val ruler = d.path.ghosts.getOrNull(d.path.good - 1)?.let { head(it.inches()) }
     for ((o, s) in d.legLabels) at(o)?.let { p ->
         val q = p + Offset(0f, 12.dp.toPx())

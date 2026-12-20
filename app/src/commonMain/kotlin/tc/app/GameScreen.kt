@@ -1,9 +1,5 @@
 package tc.app
 
-import android.app.Activity
-import android.content.pm.ActivityInfo
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.AlertDialog
@@ -20,7 +16,6 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -28,13 +23,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import tc.engine.i18n.Tr
 import tc.engine.play.CameraFocus
 import tc.engine.play.EndNote
 import tc.engine.play.Fx
+import tc.engine.play.Ask
+import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
 import tc.engine.play.Preview
 import tc.engine.play.Prompt
@@ -87,24 +81,13 @@ internal fun centresOn(id: Int?, aiming: Boolean, targets: Set<Int>, armed: Bool
 
 @Composable
 /** [onSwap] hands over a new session of the same match: the game rolled back one model action, or started again. */
-fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSession) -> Unit = {}) {
-    val ctx = LocalContext.current
-    val rootView = androidx.compose.ui.platform.LocalView.current
+fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit = {}) {
+    val platform = LocalPlatform.current
     DisposableEffect(Unit) {
         // Landscape and full screen unless the options say otherwise: the board gets every pixel it can.
-        val act = ctx as? Activity
-        if (Settings.landscape) act?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        val ctl = act?.let { WindowCompat.getInsetsController(it.window, it.window.decorView) }
-        ctl?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (Settings.immersive) ctl?.hide(WindowInsetsCompat.Type.systemBars())
-        rootView.keepScreenOn = Settings.keepAwake
-        onDispose {
-            act?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            ctl?.show(WindowInsetsCompat.Type.systemBars())
-            rootView.keepScreenOn = false
-        }
+        val release = platform.holdForMatch(Settings.landscape, Settings.immersive, Settings.keepAwake)
+        onDispose { release() }
     }
-    val handler = remember { Handler(Looper.getMainLooper()) }
     var snap by remember { mutableStateOf(Snap(s.prompt, s.view, 0)) }
     // The action animation playing now (null: none). While it plays the 2D/3D switch is locked (APP-18).
     var play by remember { mutableStateOf<FxPlay?>(null) }
@@ -113,14 +96,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     DisposableEffect(s) {
         // a new session (undo, restart) replaces the old one: show its state, not the old prompt
         snap = Snap(s.prompt, s.view, snap.n + 1); play = null; endNote = null
-        s.endPauseMs = Settings.endPauseMs
-        val listener: (Prompt) -> Unit = { p -> handler.post { snap = Snap(p, s.view, snap.n + 1) } }
+        s.setEndPause(Settings.endPauseMs)
+        val listener: (Prompt) -> Unit = { p -> postToUi { snap = Snap(p, s.view, snap.n + 1) } }
         // Each move or attack: show the new state and play its animation; the game thread waits for it.
-        val fxListener: (tc.engine.play.Fx, Prompt, ViewState) -> Unit = { f, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, android.os.SystemClock.uptimeMillis()); endNote = null } }
+        val fxListener: (tc.engine.play.Fx, Prompt, ViewState) -> Unit = { f, p, v -> postToUi { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, uptimeMillis()); endNote = null } }
         // APP-73: a Success Roll with no animation (a failed Dash): its dice roll while the game thread waits for them
-        val diceListener: (ViewState) -> Unit = { v -> handler.post { snap = Snap(s.prompt, v, snap.n + 1) } }
+        val diceListener: (ViewState) -> Unit = { v -> postToUi { snap = Snap(s.prompt, v, snap.n + 1) } }
         // An Activation ended: the game thread waits endPauseMs (a tap skips it) before the next one starts.
-        val endListener: (tc.engine.play.EndNote, Prompt, ViewState) -> Unit = { n, p, v -> handler.post { snap = Snap(p, v, snap.n + 1); endNote = n } }
+        val endListener: (tc.engine.play.EndNote, Prompt, ViewState) -> Unit = { n, p, v -> postToUi { snap = Snap(p, v, snap.n + 1); endNote = n } }
         s.listener = listener; s.fxListener = fxListener; s.diceListener = diceListener; s.endListener = endListener
         if (s.prompt == Prompt.Starting && !s.running) s.start()
         // APP-121: take off only this screen's own listeners. For a moment two screens can show one session (the Quick match screen turns into
@@ -140,7 +123,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     LaunchedEffect(snap.n) { diceClocks.see(snap.view, play?.fx, play?.startedAt) }
     /** APP-73, APP-93: a tap lands the dice rolling now, or ends the pause on their result: the animation jumps there. False when its dice are done. */
     fun tapDice(p: FxPlay): Boolean {
-        val now = android.os.SystemClock.uptimeMillis()
+        val now = uptimeMillis()
         if (now - p.startedAt >= p.fx.waitMs) return false
         val to = tc.engine.play.FxTiming.skipTo(p.fx.beats, now - p.startedAt) ?: return false
         diceClocks.move(p.fx.rollIds, now - to)
@@ -152,7 +135,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         if (p != null && e.id in p.fx.rollIds) tapDice(p)
         else diceClocks[e]?.let { c ->
             // a roll with no animation: the game stops waiting for it once its last dice are down
-            val now = android.os.SystemClock.uptimeMillis()
+            val now = uptimeMillis()
             tc.engine.play.FxTiming.skipTo(listOf(c.beat), now - c.start)?.let { c.start = now - it }
             if (!c.rolling(now)) s.skipDice()
         }
@@ -160,19 +143,19 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     /** Lands the dice the action waits for, if any. */
     fun landDice(): Boolean {
         play?.let { if (tapDice(it)) return true }
-        val now = android.os.SystemClock.uptimeMillis()
+        val now = uptimeMillis()
         val c = snap.view.rolls.lastOrNull { it.success }?.let { diceClocks[it] }?.takeIf { it.rolling(now) } ?: return false
         c.tap(); return true
     }
     // whether the action playing has begun (its dice are done): until then nothing on the map tells how the roll went
-    fun diceLeft(p: FxPlay?) = p?.let { it.fx.waitMs - (android.os.SystemClock.uptimeMillis() - it.startedAt) } ?: 0L
+    fun diceLeft(p: FxPlay?) = p?.let { it.fx.waitMs - (uptimeMillis() - it.startedAt) } ?: 0L
     var begun by remember(play) { mutableStateOf(diceLeft(play) <= 0) }
     LaunchedEffect(play) { if (!begun) { kotlinx.coroutines.delay(diceLeft(play).coerceAtLeast(0)); begun = true } }
     val acting = play != null
     // APP-88: a Success Roll with no animation (a failed Dash) still rolling: the bar waits for it
     var diceRolling by remember { mutableStateOf(false) }
     LaunchedEffect(snap.n) {
-        val now = android.os.SystemClock.uptimeMillis()
+        val now = uptimeMillis()
         val c = snap.view.rolls.lastOrNull { it.success }?.let { diceClocks[it] }?.takeIf { it.rolling(now) }
         diceRolling = c != null
         // one wait to when its last dice land (a tap that lands them early sends a new snapshot, which restarts this)
@@ -186,7 +169,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val view = remember(snap, heartTick) { tc.engine.play.StatusEffects.withBlackHeart(snap.view, s.blackHeartNext) }
     // APP-43 E2: each change of a model's effects pops once; fed every new view (and the attack playing, so a hit model pops at the blow)
     val effectPops = remember(s) { tc.engine.play.EffectPops() }
-    remember(view) { effectPops.see(view, play?.fx, play?.startedAt, android.os.SystemClock.uptimeMillis()); effectPops.version }
+    remember(view) { effectPops.see(view, play?.fx, play?.startedAt, uptimeMillis()); effectPops.version }
 
     // A move waiting for confirmation: the route is drawn on the map and ✔ / ✕ decide.
     var pendingMove by remember { mutableStateOf<PendingMove?>(null) }
@@ -225,16 +208,17 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     DisposableEffect(s, menuOpen && hudLayout) { s.paused = menuOpen && hudLayout; onDispose { s.paused = false } }
     LaunchedEffect(hudLayout, prompt) { if (hudLayout) promptOpen = true }
     // APP-121: a game stopped by an error is kept as the last crash too, so Options > About can still copy it after the match is left
-    LaunchedEffect(prompt) { (prompt as? Prompt.Failed)?.let { CrashLog.save(ctx, "game", it.details) } }
+    LaunchedEffect(prompt) { (prompt as? Prompt.Failed)?.let { platform.saveCrash("game", it.details) } }
     var lastDashFor by remember { mutableStateOf<Int?>(null) }              // a Dash step was just taken by this unit: its next step is a Dash too
     var queued by remember { mutableStateOf<Pair<tc.engine.sim.Pt, Boolean>?>(null) }   // a point tapped while previewing (and whether it is a Dash): the first ghost goes there once the unit is activated
     // MOVE-14: lays and changes the path of ghosts; the path itself is `pendingMove.path`, shared by the 2D map and the 3D table
-    val ghosts = remember(s) { tc.engine.play.GhostPaths({ p, d -> runCatching { s.pathPreview(p, d) }.getOrNull() }, { p, d -> runCatching { s.remainingField(p, d) }.getOrDefault(emptyList()) }) }
+    val ghosts = remember(s) { tc.engine.play.GhostPaths({ p, d -> s.now(Ask.path(p, d))?.path }, { p, d -> s.now(Ask.path(p, d, remaining = true))?.remaining.orEmpty() }) }
     var grabbed by remember { mutableStateOf<Int?>(null) }                    // the ghost the finger carries (null: the model itself)
     var tapNote by remember { mutableStateOf("") }
     var legend by remember { mutableStateOf(false) }
     // the HD-2D table (3D terrain, models as standing pictures) instead of the flat map; the 3D view is the default, the 2D button goes back
-    var hd by remember { mutableStateOf(true) }
+    var hd by remember { mutableStateOf(TABLE_3D) }
+    LaunchedEffect(hd) { if (hd && !TABLE_3D) hd = false }   // APP-118: no 3D table on the web yet
     // a tap on 2D/3D while an action plays: the switch waits for the action to end (APP-18; a second tap cancels it)
     var pendingSwitch by remember { mutableStateOf(false) }
     LaunchedEffect(acting) { if (!acting && pendingSwitch) { pendingSwitch = false; hd = !hd } }
@@ -246,7 +230,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // The AI's actions and its reactions during your turn keep their full wait so they can be followed.
     LaunchedEffect(play) {
         val p = play ?: return@LaunchedEffect
-        val left = (p.fx.ms - (android.os.SystemClock.uptimeMillis() - p.startedAt)).coerceAtLeast(0)
+        val left = (p.fx.ms - (uptimeMillis() - p.startedAt)).coerceAtLeast(0)
         val own = !p.fx.byAi && !p.fx.reaction && p.fx.motion !is tc.engine.sim.Motion.Activate
         val skip = own && (!hd || p.fx.motion is tc.engine.sim.Motion.Travel)
         // APP-73, APP-93: an action with dice holds your next choice until they are done and the action has begun
@@ -281,18 +265,21 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val followFx = toFollow == null && play?.fx?.let { f ->
         followsLong(Settings.followShot, view.models.firstOrNull { it.id == f.motion.actor }?.mine == true, firedFromEye) && tc.engine.play.Projectiles.isLong(f.motion, view)
     } == true
-    val pointActs: List<tc.engine.play.PointAction> = remember(prompt) {
-        if (prompt is Prompt.PickAction) runCatching { s.pointWeapons() }.getOrDefault(emptyList()) else emptyList()
-    }
-    fun aimPoint(at: Pos?, sin: Int = pointSin) {
-        val pa = pointAim ?: return
-        pointAt = at; pointSin = sin
-        pointPv = at?.let { runCatching { s.previewPoint(pa.id, it, sin) }.getOrNull() }
+    val pointActs: List<tc.engine.play.PointAction> = rememberAsk(s, prompt, initial = emptyList()) { if (prompt is Prompt.PickAction) Ask.pointWeapons() else null }
+    fun pointed(pa: tc.engine.play.PointAction, pv: tc.engine.play.PointPreview) {
+        pointPv = pv
         // Rend the World: the dice can be no more than the models the line touches (the preview settles the number);
         // Burning Inferno (RULES-15): the Sin Markers paid, 1 to 3, the nearest the warband can pay (the preview settles that too)
         val cast = pointPv?.action as? Action.Cast
         if (pa.rend) cast?.cmd?.substringAfter(':')?.toIntOrNull()?.let { pointSin = it }
         else if (cast != null && cast.cost > 0) pointSin = cast.cost
+    }
+    fun aimPoint(at: Pos?, sin: Int = pointSin) {
+        val pa = pointAim ?: return
+        pointAt = at; pointSin = sin
+        if (at == null) { pointPv = null; return }
+        pointPv = null
+        s.ask(Ask.pointAim(pa.id, at, sin)) { pv -> if (pointAim === pa && pointAt == at) pointed(pa, pv) }
     }
 
     val cam = remember { CameraCtl() }
@@ -342,9 +329,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
 
     // Preview: computed while the game thread waits at this prompt, so reading the engine state is safe.
-    val preview: Preview? = remember(prompt, previewId) {
-        val pm = (prompt as? Prompt.PickModel)?.candidates?.firstOrNull { it.id == previewId }
-        if (pm == null) null else s.preview(pm)
+    val preview: Preview? = rememberAsk(s, prompt, previewId, initial = null) {
+        (prompt as? Prompt.PickModel)?.candidates?.firstOrNull { it.id == previewId }?.let { Ask.preview(it) }
     }
     // The previewed unit and every enemy it could target: the camera frames all of them (APP-101: but a unit tapped on the map is centred on instead).
     val previewFocus: List<Pos>? = preview?.takeIf { it.modelId != tappedPreview }?.let { pv ->
@@ -365,9 +351,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     // destination, 🛡 when it is in cover from it, 👁 when in the open; (B) an attack aimed: 🛡 on a target in cover; (C) otherwise, with the option
     // on, each enemy the active model sees, against it (during the AI's turn: your models against the AI's active one).
     val planTo: Pos? = pendingMove?.path?.ghosts?.last()?.cell ?: when (val a = pendingMove?.action) { is Action.Move -> a.to; is Action.Dash -> a.to; is Action.Retreat -> a.to; else -> null } ?: ghost?.to
-    val planCover: List<tc.engine.play.CoverMark>? = remember(prompt, planTo) {
+    val planCover: List<tc.engine.play.CoverMark>? = rememberAsk(s, prompt, planTo, initial = null) {
         val pa = prompt as? Prompt.PickAction
-        if (pa == null || planTo == null) null else runCatching { s.coverFrom(pa.active.id, planTo) }.getOrNull()
+        if (pa == null || planTo == null) null else Ask.cover(pa.active.id, planTo)
     }
     val coverMap: Map<Int, Boolean> = when {
         // while a model moves the marks are stale; during the AI's activation hold, attacks and ACTIONs they stay (your models against the actor)
@@ -405,10 +391,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
 
     // Black Heart armed or taken back in the side panel changes the odds of the roll a waiting route needs: ask the engine again.
-    fun withFreshTests(pm: PendingMove): PendingMove {
-        pm.path?.let { p -> return ghosts.settle(p)?.let { PendingMove.of(it, pm.from) } ?: pm }
-        val to = (pm.action as? Action.Retreat)?.to ?: return pm
-        return PendingMove(pm.action, pm.from, pm.cells, pm.cost, pm.notes, s.routeTests(to, retreat = true))
+    fun withFreshTests(pm: PendingMove) {
+        pm.path?.let { p -> pendingMove = ghosts.settle(p)?.let { PendingMove.of(it, pm.from) } ?: pm; return }
+        val to = (pm.action as? Action.Retreat)?.to ?: return
+        s.ask(Ask.route(to, retreat = true)) { r -> if (pendingMove === pm) pendingMove = PendingMove(pm.action, pm.from, pm.cells, pm.cost, pm.notes, r.tests) }
     }
 
     // What dragging or putting down the active model means now: the cells of the current mode (Move, Dash with the toggle on, or Retreat when only that is open).
@@ -421,14 +407,17 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
 
     // A Retreat takes no ghosts: its base settles on the reachable spot nearest the table point (x, y) in inches, and its route waits for ✔.
     fun placeGhost(pa: Prompt.PickAction, mm: MoveMode, x: Float, y: Float) {
-        val snap = s.dragTo(x, y, mm.cells, retreat = true) ?: return
-        val changed = ghost?.to != snap.to || ghost?.at != snap.at
-        ghost = snap
-        if (changed) {
+        s.ask(Ask.dragTo(x, y, retreat = true)) { snap ->
+            if (snap == null) return@ask
+            val changed = ghost?.to != snap.to || ghost?.at != snap.at
+            ghost = snap
             // MOVE-2: a drag puts the base down on the exact ¼" point the ghost shows (snap.at), a tap on the cell's best spot
-            val route = s.routeFor(snap.to, retreat = true)
-            if (route != null) { armed = null; pendingMove = PendingMove(Action.Retreat(snap.to, snap.at), pa.active.pos, route.first, "${route.second}", s.routeNotes(snap.to, retreat = true), s.routeTests(snap.to, retreat = true)) }
-            else ghost = null
+            if (changed) s.ask(Ask.route(snap.to, retreat = true)) { r ->
+                if (ghost !== snap) return@ask
+                val cells = r.cells
+                if (cells != null) { armed = null; pendingMove = PendingMove(Action.Retreat(snap.to, snap.at), pa.active.pos, cells, "${r.cost}", r.notes, r.tests) }
+                else ghost = null
+            }
         }
     }
 
@@ -529,13 +518,15 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     if (spellsOpen) { spellsOpen = false; castSpell = null; castTgt = null; if (armed is Action.Cast) armed = null }
                     if (laid != null) { setPath(laid); return }
                     if (act == null) return
-                    val route = s.routeFor(p, retreat = true)
                     val pm0 = pendingMove
                     if (pm0 != null && pm0.action == act) { pendingMove = null; lastDashFor = null; s.act(act); return }   // tapping the same cell again confirms a Retreat
-                    if (route == null) tapNote = Tr.t("ui.map.note.noRoute")
-                    else {
-                        armed = null
-                        pendingMove = PendingMove(act, cur.active.pos, route.first, "${route.second}", s.routeNotes(p, retreat = true), s.routeTests(p, retreat = true))
+                    s.ask(Ask.route(p, retreat = true)) { r ->
+                        val cells = r.cells
+                        if (cells == null) tapNote = Tr.t("ui.map.note.noRoute")
+                        else {
+                            armed = null
+                            pendingMove = PendingMove(act, cur.active.pos, cells, "${r.cost}", r.notes, r.tests)
+                        }
                     }
                 }
             }
@@ -679,12 +670,12 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 ghostAt = { o -> pathDraw?.let { d -> d.ghostAt(o)?.let { i -> i to d.path.ghosts[i].inches() } } }, onGrab = { grabbed = it; targetMode = null })
         } ?: (prompt as? Prompt.Deploy)?.let { dp ->
             // APP-57: a drag that starts on a green cell carries the model being deployed; lifting the finger puts it down there, as a tap does
-            if (dp.placesBattery(gunPicked)) DragCtl(null, ghost, onMove = { x, y -> if (s.prompt === dp) ghost = s.batterySnap(x, y) },
+            if (dp.placesBattery(gunPicked)) DragCtl(null, ghost, onMove = { x, y -> if (s.prompt === dp) s.ask(Ask.batterySnap(x, y)) { if (s.prompt === dp) ghost = it } },
                 onEnd = { ghost?.let { g -> if (s.prompt === dp) { tapNote = ""; s.deployBattery(g.to) } }; ghost = null },
                 startOk = { o -> Pos(kotlin.math.floor(o.x).toInt(), kotlin.math.floor(o.y).toInt()).let { it in dp.batteryAnchors } }, onCancel = { ghost = null })
             else (selected?.takeIf { it in dp.remaining } ?: dp.remaining.firstOrNull())?.let { m ->
                 val zone = dp.zoneOf(m)
-                DragCtl(m.id, ghost, onMove = { x, y -> if (s.prompt === dp) ghost = s.deploySnap(m, x, y) },
+                DragCtl(m.id, ghost, onMove = { x, y -> if (s.prompt === dp) s.ask(Ask.deploySnap(m, x, y)) { if (s.prompt === dp) ghost = it } },
                     onEnd = { ghost?.let { g -> if (s.prompt === dp) { tapNote = ""; s.deploy(m, g.to, g.at) } }; ghost = null },
                     startOk = { o -> Pos(kotlin.math.floor(o.x).toInt(), kotlin.math.floor(o.y).toInt()) in zone }, onCancel = { ghost = null })
             }
@@ -699,7 +690,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 val dp = s.prompt as? Prompt.Deploy
                 val t = w?.let { focusCtl.toTable?.invoke(it) }
                 if (dp == null || m !in dp.remaining || t == null) ghost = null
-                else if (Pos(kotlin.math.floor(t.x).toInt(), kotlin.math.floor(t.y).toInt()) in dp.zoneOf(m)) { ghost = s.deploySnap(m, t.x, t.y); tapNote = "" }
+                else if (Pos(kotlin.math.floor(t.x).toInt(), kotlin.math.floor(t.y).toInt()) in dp.zoneOf(m)) { s.ask(Ask.deploySnap(m, t.x, t.y)) { if (rowDrag == m.id) ghost = it }; tapNote = "" }
                 else { ghost = null; tapNote = Tr.t("ui.map.note.notGreen") }
             },
             onEnd = { m ->
@@ -719,7 +710,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 if (dp == null || dp.batteries == 0 || t == null) ghost = null
                 else {
                     val at = Pos(kotlin.math.floor(t.x).toInt(), kotlin.math.floor(t.y).toInt())
-                    if (dp.batteryAnchors.any { at.x - it.x in 0..1 && at.y - it.y in 0..1 }) { ghost = s.batterySnap(t.x, t.y); tapNote = "" }
+                    if (dp.batteryAnchors.any { at.x - it.x in 0..1 && at.y - it.y in 0..1 }) { s.ask(Ask.batterySnap(t.x, t.y)) { if (rowDrag == GUN_TOKEN) ghost = it }; tapNote = "" }
                     else { ghost = null; tapNote = Tr.t("ui.map.note.battery") }
                 }
             },
@@ -793,7 +784,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val mapWithOverlays: @Composable (Modifier) -> Unit = { mod ->
             Box(mod) {
                 board(Modifier.fillMaxSize())
-                if (Settings.showTimings) s.timings.toList().lastOrNull()?.let { t ->
+                if (Settings.showTimings) s.timingsNow().lastOrNull()?.let { t ->
                     Text(t.text(), color = P.bone, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
                         .background(P.iron.copy(alpha = 0.85f)).padding(horizontal = 6.dp, vertical = 3.dp))
                 }
@@ -801,7 +792,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 // (the tactical HUD has them all in its camera bar at the upper left instead, APP-48)
                 if (!hudLayout) Column(Modifier.align(Alignment.TopEnd).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
                     // locked while an action plays: dimmed, a ring shows the time left, and a tap queues the switch (⏳) for when it ends
-                    ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play) {
+                    if (TABLE_3D) ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play) {
                         if (acting) pendingSwitch = !pendingSwitch else hd = !hd
                     }
                     if (hd) {
@@ -938,9 +929,9 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 armed, { armed = it }, castSpell, { castSpell = it }, tapNote, tab, { tab = it }, onExit, mod,
                 previewId, { previewId = it; tappedPreview = null }, preview, showLogTab = true, tools = tools, unitsSel = unitsSel, setUnitsSel = { unitsSel = it },
                 sinPick = sinPick, setSinPick = { sinPick = it },
-                onUndo = { s.undone()?.let(onSwap) }, onRestart = { onSwap(s.restarted()) },
+                onUndo = { s.undone()?.let(onSwap) }, onRestart = { s.restarted()?.let(onSwap) },
                 endText = endNote?.takeIf { it.pauseMs > 0 && prompt is Prompt.Watching }?.text,
-                onBlackHeart = { heartTick++; pendingMove?.let { pm -> pendingMove = withFreshTests(pm) } },
+                onBlackHeart = { heartTick++; pendingMove?.let { pm -> withFreshTests(pm) } },
                 onAttack = { attack(it) }, gunPicked = gunPicked, pickGun = { gunPicked = true; tapNote = "" },
             )
         }
@@ -1045,7 +1036,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     },
                     layout = barLayout ?: HudLayout.barLayout(screenW, 1, wide), onSwitch = { a -> if (s.prompt === bp) s.act(a) },
                     boosts = boosts ?: RollBoosts(),
-                    onHeart = { if (s.prompt === bp) { s.blackHeartNext = !s.blackHeartNext; heartTick++; pendingMove?.let { pm -> pendingMove = withFreshTests(pm) } } },
+                    onHeart = { if (s.prompt === bp) { s.blackHeartNext = !s.blackHeartNext; heartTick++; pendingMove?.let { pm -> withFreshTests(pm) } } },
                     onBless = { if (s.prompt === bp) { s.blessNext = nextBless(s.blessNext, boosts?.blessMax ?: 0); blessTick++ } },
                     modifier = Modifier.hudRect("hud-actionbar", hudRects, density))
                 } }
@@ -1063,7 +1054,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     HudPromptSheet(wide, onFold = { promptOpen = false },
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().height(promptH).hudRect("hud-prompt", hudRects, density),
                         body = { ActionBody(s, sp, view, selected, { gunPicked = false; selected = it }, dashOn(sp), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it; tappedPreview = null }, preview, sinPick, { sinPick = it }) },
-                        footer = { Footer(s, sp, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId, onRestart = { onSwap(s.restarted()) }) })
+                        footer = { Footer(s, sp, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId, onRestart = { s.restarted()?.let(onSwap) }) })
                 }
             }
             // APP-96: the models still to deploy, side by side along the bottom, each with ⓘ for its status panel; dragged onto the table
@@ -1121,7 +1112,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             val (camX, camY) = HudLayout.cameraOffset()
             HudCameraBar(
                 eye = hd && eyeNow != null,
-                switch = { ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play, scale = HudLayout.CAMERA_SCALE) { if (acting) pendingSwitch = !pendingSwitch else hd = !hd } },
+                switch = { if (TABLE_3D) ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play, scale = HudLayout.CAMERA_SCALE) { if (acting) pendingSwitch = !pendingSwitch else hd = !hd } },
                 onCam = { cam.send(it) }, onEyeBack = { eyeCam = null },
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = camX, top = camY).hudRect("hud-camera", hudRects, density),
             )
@@ -1151,13 +1142,13 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         // APP-140: the pause screen over the whole match (the game waits while it is open); it slides in from the left, like the old menu
         HudSlide(menuOpen, SlideEdge.LEFT, Modifier.fillMaxSize()) {
             HudPauseScreen(s, view, onResume = { menuOpen = false }, onOptions = { optionsOpen = true }, onRules = { rulesOpen = true },
-                onEnd = onExit, onRestart = { menuOpen = false; onSwap(s.restarted()) },
+                onEnd = onExit, onRestart = { menuOpen = false; s.restarted()?.let(onSwap) },
                 modifier = Modifier.hudRect("hud-pause", hudRects, density))
         }
-        if (rulesOpen) GuideDialog { rulesOpen = false }
+        if (rulesOpen) platform.GuideDialog { rulesOpen = false }
         if (deedsOpen) GameDeedsDialog(s) { deedsOpen = false }
         // APP-91: the first screen's Options over the match; back returns to it
-        if (optionsOpen) Box(Modifier.fillMaxSize().background(P.bg)) { OptionsScreen { optionsOpen = false } }
+        if (optionsOpen) Box(Modifier.fillMaxSize().background(P.bg)) { platform.OptionsScreen { optionsOpen = false } }
         // APP-52: the roll history of the Classic layout, a panel over the right half of the map in landscape, the whole screen in portrait (the HUD pulls it down, APP-136)
         if (historyOpen && !hudLayout) RollHistorySheet(s, view, historyModel, { historyOpen = false },
             (if (wide) Modifier.align(Alignment.TopEnd).fillMaxWidth(0.5f).fillMaxHeight().padding(6.dp) else Modifier.fillMaxSize().padding(6.dp)))
@@ -1181,7 +1172,7 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
     LaunchedEffect(last?.id) {
         if (last == null) return@LaunchedEffect
         kotlinx.coroutines.delay(100)
-        val now = android.os.SystemClock.uptimeMillis()
+        val now = uptimeMillis()
         for (r in view.rolls.filter { it === last || latestClock(it).rolling(now) }) {
             val clock = latestClock(r)
             waitUntil { clock.begins() }
@@ -1204,7 +1195,7 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
             var dragged = 0f
             detectVerticalDragGestures(onDragStart = { dragged = 0f }, onVerticalDrag = { _, dy -> dragged += dy; if (dragged > 24.dp.toPx()) { dragged = Float.NEGATIVE_INFINITY; onPull() } })
         }.clickable {
-            if (clock.busy(android.os.SystemClock.uptimeMillis())) clock.tap()
+            if (clock.busy(uptimeMillis())) clock.tap()
             else if (pinned) { pinned = false; shown = null } else pinned = true
         }) {
             if (pinned) Box {
@@ -1255,7 +1246,7 @@ private class PendingMove(val action: Action?, val from: Pos, val cells: List<Po
 }
 
 /** A table point in inches as the engine's hundredths. */
-private fun tablePt(x: Float, y: Float) = tc.engine.sim.Pt(Math.round(x * 100), Math.round(y * 100))
+private fun tablePt(x: Float, y: Float) = tc.engine.sim.Pt(JMath.round(x * 100), JMath.round(y * 100))
 
 /** The 2D/3D button. While [play] runs it is dimmed and a thin ring fills up with the time the action has left (APP-18). */
 @Composable
@@ -1264,7 +1255,7 @@ private fun ViewSwitchButton(label: String, active: Boolean, play: FxPlay?, scal
     LaunchedEffect(play) {
         val p = play
         if (p == null) { ring.snapTo(1f); return@LaunchedEffect }
-        val el = android.os.SystemClock.uptimeMillis() - p.startedAt
+        val el = uptimeMillis() - p.startedAt
         val f0 = tc.engine.play.FxTiming.resume(p.fx.ms, el)
         if (f0 == null) { ring.snapTo(1f); return@LaunchedEffect }
         ring.snapTo(f0)

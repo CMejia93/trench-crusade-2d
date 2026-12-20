@@ -38,6 +38,7 @@ import kotlinx.coroutines.launch
 import tc.engine.i18n.Tr
 import tc.engine.i18n.Names
 import tc.engine.sim.RollText
+import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
 import tc.engine.play.LogText
 import tc.engine.play.ModelView
@@ -327,7 +328,7 @@ internal enum class ActCat(val icon: String, private val key: String) {
 
 @Composable
 internal fun Sidebar(
-    s: tc.engine.play.InteractiveSession, prompt: Prompt, view: ViewState,
+    s: tc.engine.play.GameDriver, prompt: Prompt, view: ViewState,
     selected: tc.engine.sim.ModelState?, select: (tc.engine.sim.ModelState) -> Unit,
     dashOn: Boolean, setDash: (Boolean) -> Unit,
     armed: Action?, setArmed: (Action?) -> Unit, castSpell: String?, setCastSpell: (String?) -> Unit, tapNote: String,
@@ -394,7 +395,7 @@ internal fun Sidebar(
         // ---- pinned footer
         Footer(s, prompt, view, dashOn, armed, setArmed, tapNote, onExit, ::stale, previewId, onRestart)
     }
-    if (showGuide) GuideDialog { showGuide = false }
+    if (showGuide) LocalPlatform.current.GuideDialog { showGuide = false }
     if (confirmQuit) AlertDialog(
         onDismissRequest = { confirmQuit = false },
         title = { Text(Tr.t("ui.game.leave.title")) },
@@ -442,7 +443,7 @@ private fun ActiveBanner(view: ViewState, prompt: Prompt, onSwitch: (Action) -> 
 
 @Composable
 internal fun ActionBody(
-    s: tc.engine.play.InteractiveSession, p: Prompt, view: ViewState,
+    s: tc.engine.play.GameDriver, p: Prompt, view: ViewState,
     selected: tc.engine.sim.ModelState?, select: (tc.engine.sim.ModelState) -> Unit,
     dashOn: Boolean, setDash: (Boolean) -> Unit, armed: Action?, setArmed: (Action?) -> Unit,
     castSpell: String?, setCastSpell: (String?) -> Unit, stale: () -> Boolean,
@@ -750,18 +751,18 @@ internal fun ActionBody(
 /** APP-121: the game stopped on an engine error: what happened, and the details to copy into a report (also kept as Options > About > Last crash). */
 @Composable
 private fun FailedBody(p: Prompt.Failed) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val platform = LocalPlatform.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(Tr.t("ui.game.failed.title"), color = P.crimson, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 16.sp)
         Text(Tr.t("ui.game.failed.text"), color = P.bone, fontSize = 13.sp)
         Text(p.message, color = P.ash, fontSize = 12.sp)
-        TacticalButton(Tr.t("ui.game.failed.copy"), { CrashLog.copy(ctx, p.details) }, Modifier.fillMaxWidth(), filled = false)
+        TacticalButton(Tr.t("ui.game.failed.copy"), { platform.copyCrash(p.details) }, Modifier.fillMaxWidth(), filled = false)
     }
 }
 
 /** The prompts that spend or place markers around a roll (kept apart: ActionBody is already at the size limit of a method). */
 @Composable
-private fun MarkerPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stale: () -> Boolean) {
+private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -> Boolean) {
     when (p) {
         is Prompt.SpendOnAttack -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val a = view.model(p.attacker.id); val t = view.model(p.target.id)
@@ -988,7 +989,7 @@ private fun ModePills(move: Int, dashLeft: Int, dashed: Boolean, p: Prompt.PickA
 
 @Composable
 internal fun Footer(
-    s: tc.engine.play.InteractiveSession, prompt: Prompt, view: ViewState, dashOn: Boolean,
+    s: tc.engine.play.GameDriver, prompt: Prompt, view: ViewState, dashOn: Boolean,
     armed: Action?, setArmed: (Action?) -> Unit, tapNote: String, onExit: () -> Unit, stale: () -> Boolean, previewId: Int? = null, onRestart: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxWidth().background(P.iron)) {
@@ -1347,7 +1348,7 @@ internal fun spellName(spell: String): String =
  */
 @Composable
 internal fun SpellSheetBody(
-    s: InteractiveSession, p: Prompt.PickAction, view: ViewState, armed: Action?, setArmed: (Action?) -> Unit,
+    s: GameDriver, p: Prompt.PickAction, view: ViewState, armed: Action?, setArmed: (Action?) -> Unit,
     castSpell: String?, setCastSpell: (String?) -> Unit, castTgt: Pair<Int, String>?, setCastTgt: (Pair<Int, String>?) -> Unit,
     stale: () -> Boolean, onClose: () -> Unit,
 ) {
@@ -1377,12 +1378,12 @@ internal fun SpellSheetBody(
 private fun CastFlow(
     p: Prompt.PickAction, view: ViewState, armed: Action?, setArmed: (Action?) -> Unit,
     castSpell: String?, setCastSpell: (String?) -> Unit, castTgt: Pair<Int, String>?, setCastTgt: (Pair<Int, String>?) -> Unit,
-    stale: () -> Boolean, s: tc.engine.play.InteractiveSession,
+    stale: () -> Boolean, s: tc.engine.play.GameDriver,
 ) {
     // APP-152: right after a cast the next prompt is drawn once with the old choice still held; a choice this prompt does not offer is ignored
     val armedCast = (armed as? Action.Cast)?.takeIf { a -> p.casts.any { it.action == a } }
     val spell = armedCast?.spell ?: castSpell
-    fun dist(id: Int): Int? = view.model(id)?.pos?.let { q -> maxOf(Math.abs(q.x - p.active.pos.x), Math.abs(q.y - p.active.pos.y)) }
+    fun dist(id: Int): Int? = view.model(id)?.pos?.let { q -> maxOf(JMath.abs(q.x - p.active.pos.x), JMath.abs(q.y - p.active.pos.y)) }
 
     // 1. the spell or special ACTION
     if (spell == null) {
@@ -1461,7 +1462,7 @@ private fun theftSpellRule(spell: String) = if (spell == "greedy-hearts") ruleNa
 
 /** The Altar of Torment prompts (kept apart: ActionBody is already at the size limit of a method). */
 @Composable
-private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stale: () -> Boolean) {
+private fun AltarPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -> Boolean) {
     if (p is Prompt.PainEngine) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val c = view.model(p.carrier.id)
             Text(ruleName("Pain Engine").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
@@ -1711,7 +1712,7 @@ private fun AltarPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
 
 /** The Silk Bed of Sloth prompts (Taedium Operandi, Morphean Mind, Iscariot's Rope). */
 @Composable
-private fun SlothPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stale: () -> Boolean) {
+private fun SlothPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -> Boolean) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (p) {
             is Prompt.TaediumOperandi -> {
@@ -1744,7 +1745,7 @@ private fun SlothPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stal
 
 /** The Black Klismos of Envy prompts (Petty Noble, Meat Shield, Mercurial Blade). */
 @Composable
-private fun EnvyPrompts(s: InteractiveSession, p: Prompt, view: ViewState, stale: () -> Boolean) {
+private fun EnvyPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -> Boolean) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (p) {
             is Prompt.PettyNoble -> {

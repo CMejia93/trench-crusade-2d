@@ -93,7 +93,10 @@ kotlin {
                 implementation("androidx.compose.ui:ui-test-junit4-android:${composeUi}")
             }
         }
-        wasmJsMain.dependencies { implementation("org.jetbrains.kotlinx:kotlinx-browser:0.5.0") }
+        wasmJsMain.dependencies {
+            implementation("org.jetbrains.kotlinx:kotlinx-browser:0.5.0")
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+        }
     }
 }
 

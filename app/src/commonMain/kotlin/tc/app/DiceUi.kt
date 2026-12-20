@@ -209,11 +209,11 @@ private fun RollStripBody(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewS
                     else {
                         // a tumbling die: a new random face every TUMBLE_MS, turning and hopping a little
                         val tick = (now / TUMBLE_MS).toInt()
-                        val face = 1 + Math.floorMod((tick * 7919 + i * 104729 + si * 31 + e.id * 13) xor (tick ushr 3), 6)
+                        val face = 1 + JMath.floorMod((tick * 7919 + i * 104729 + si * 31 + e.id * 13) xor (tick ushr 3), 6)
                         val k = (now % TUMBLE_MS).toFloat() / TUMBLE_MS
                         Box(Modifier.graphicsLayer {
                             rotationZ = (if ((i + si) % 2 == 0) 1f else -1f) * (k * 90f - 45f)
-                            translationY = -kotlin.math.sin(k * Math.PI).toFloat() * 2.dp.toPx()
+                            translationY = -kotlin.math.sin(k * JMath.PI).toFloat() * 2.dp.toPx()
                         }) { DieIcon(face, 14.dp, fill = fill, pip = pip) }
                     }
                 }
@@ -265,7 +265,7 @@ internal class DiceClocks {
     var onTap: (tc.engine.sim.RollEvent) -> Unit = {}
     fun see(view: tc.engine.play.ViewState, fx: tc.engine.play.Fx?, fxStart: Long?) { view.rolls.forEach { of(it, view, fx, fxStart) } }
     fun of(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, fx: tc.engine.play.Fx?, fxStart: Long?): DiceClock = clocks.getOrPut(e.id) {
-        val now = android.os.SystemClock.uptimeMillis()
+        val now = uptimeMillis()
         val still = tc.engine.play.RollBeat(e.id, emptyList(), 0)
         when {
             fx != null && fxStart != null && e.id in fx.rollIds -> DiceClock(fxStart, fx.beats.firstOrNull { it.rollId == e.id } ?: still) { onTap(e) }
@@ -283,10 +283,10 @@ internal class DiceClocks {
 @Composable
 internal fun diceNow(clock: DiceClock?): Long {
     if (clock == null || clock.beat.steps.isEmpty()) return Long.MAX_VALUE / 2
-    val t = remember(clock) { mutableStateOf(android.os.SystemClock.uptimeMillis()) }
+    val t = remember(clock) { mutableStateOf(uptimeMillis()) }
     LaunchedEffect(clock, clock.start) {
         // advanced by the frame clock, not read from the system clock each frame, so it always ends (a test's paused clock included)
-        val from = android.os.SystemClock.uptimeMillis()
+        val from = uptimeMillis()
         t.value = from
         val frame0 = androidx.compose.runtime.withFrameMillis { it }
         while (t.value < clock.end() + POP_MS.toLong()) {
@@ -301,7 +301,7 @@ internal fun diceNow(clock: DiceClock?): Long {
 internal suspend fun waitUntil(at: () -> Long) {
     while (true) {
         val t = at()
-        val left = t - android.os.SystemClock.uptimeMillis()
+        val left = t - uptimeMillis()
         if (left <= 0) return
         kotlinx.coroutines.withTimeoutOrNull(left) { androidx.compose.runtime.snapshotFlow { at() }.first { it != t } } ?: return
     }

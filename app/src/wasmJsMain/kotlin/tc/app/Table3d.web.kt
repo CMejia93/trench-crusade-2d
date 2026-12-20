@@ -1,0 +1,124 @@
+package tc.app
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroidSize
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import tc.engine.i18n.Tr
+import tc.engine.play.TableCamera
+import tc.engine.play.CameraDirector
+import tc.engine.play.Projectiles
+import tc.engine.play.FxPose
+import tc.engine.play.FxTiming
+import tc.engine.sim.Status
+import tc.engine.play.Shot
+import tc.engine.play.Fx
+import tc.engine.sim.Motion
+import tc.engine.play.EffectPops
+import tc.engine.play.TableSprites
+import tc.engine.play.V3
+import tc.engine.play.ViewState
+import tc.engine.play.ModelView
+import tc.engine.sim.Board
+import tc.engine.sim.Deployment
+import tc.engine.sim.Geometry
+import tc.engine.sim.Pos
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+
+internal actual val TABLE_3D: Boolean = false
+
+/** No 3D table on the web yet (APP-120): [TABLE_3D] is false, so the match screen never shows this. */
+@Composable
+internal actual fun HdBoardPane(
+    board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?, cam: CameraCtl,
+    modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, route: RouteDraw?,
+    /** Dragging the active model's ghost base (null: no drag). */
+    drag: DragCtl?,
+    /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */
+    cover: Map<Int, Boolean>,
+    /** The action playing and when it started (APP-18): the camera follows it (APP-32). */
+    fx: Fx?, fxStart: Long?,
+    /** The unit being previewed and what to frame with it (APP-32). */
+    previewId: Int?, previewFocus: List<Pos>?,
+    /** The opponent's action in words while it plays, as on the 2D map (APP-30 A4). */
+    caption: String?,
+    /** APP-13 phase 4: the Eye view from the active model's eyes (null: the table camera), turned by a drag; a tap aims at the cell under it. */
+    eye: tc.engine.play.EyeCamera?, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit, onEyeAim: (Pos) -> Unit, eyeAimed: Pos?, eyeRange: Int?,
+    /** APP-102: choosing a Shoot ACTION's target in the Eye view: the models it can take (null: aiming at a point), and a tap on an enemy's picture. */
+    eyeTargets: Set<Int>?, onEyeTarget: (Int) -> Unit,
+    /** APP-95: you are placing your models: the first time, the view starts from behind your Deployment Zone, which is on the table's left when [ownLeft]. */
+    deploying: Boolean, ownLeft: () -> Boolean,
+    /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */
+    flight: tc.engine.sim.ShotFlight?, onFlightDone: () -> Unit,
+    /** APP-99: the [fx] is a long shot the camera follows: first close on the shooter, then along with the projectile. */
+    followFx: Boolean,
+    /** APP-49: the bands the HUD covers; framings keep the models in the rest of the view. */
+    insets: tc.engine.play.ViewInsets,
+    /** APP-141: the bands of the HUD pieces that show now, read when an action starts or a target is picked. */
+    insetsNow: () -> tc.engine.play.ViewInsets,
+    /** APP-49: where models stand on screen, for the roll strip's placement. */
+    focus: FocusCtl?,
+    /** APP-53: a long press on a model or cell opens a model sheet; [onCaption]: a tap on the opponent's caption. */
+    onLong: (Pos, Int?) -> Unit, onCaption: (() -> Unit)?,
+    /** APP-74: lets the HUD learn where the caption is, so the roll strip keeps off it. */
+    captionModifier: Modifier,
+    /** APP-50: the cell a point ACTION aims at (null: none); with the action playing, the aim and the preview it says what terrain turns see-through. */
+    aimedCell: Pos?,
+    /** APP-43: the status effect pops to play over the models. */
+    pops: EffectPops?,
+    /** APP-127: the models whose base disc is filled in their side's colour (they can still activate), drawn in the 3D scene. */
+    filled: Set<Int>,
+    /** MOVE-14: the range of the active model, and the path of ghosts being laid. */
+    range: RangeDraw?, path: PathDraw?,
+    /** APP-96: the models that show a ✔ over them (placed in this deployment). */
+    marks: Set<Int>,
+) {}

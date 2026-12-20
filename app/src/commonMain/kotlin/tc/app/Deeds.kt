@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tc.engine.i18n.Tr
+import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
 import tc.engine.sim.Scenario
 import tc.engine.sim.ScenarioBrief
@@ -79,7 +80,7 @@ internal fun DeedsDialog(scenario: Scenario, extra: List<String>, done: List<Map
 
 /** APP-126: the table for the match in play, with the ✓ lines from the game's record of completed deeds (yours first). */
 @Composable
-internal fun GameDeedsDialog(s: InteractiveSession, onClose: () -> Unit) {
+internal fun GameDeedsDialog(s: GameDriver, onClose: () -> Unit) {
     val g = s.state
     val extra = (0..1).flatMap { ScenarioBrief.warbandDeeds(g, it) }.distinct()
     DeedsDialog(s.scenario, extra, listOf(g.deeds[s.humanSide].toMap(), g.deeds[1 - s.humanSide].toMap()), onClose)
