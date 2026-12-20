@@ -33,10 +33,12 @@ class DeedsTableTest {
     }
 
     @Test fun aDeedTheAppCannotScoreIsMarkedAndACompletedOneShowsWhoAndWhen() {
-        rule.setContent { TcTheme { DeedsTable(Scenario.I, emptyList(), listOf(mapOf("Bloodletting" to 2), emptyMap())) } }
+        // no book scenario has an unscored deed since SIM-37, so the marker is checked on a scenario made for the test
+        val sc = Scenario("T", "T - test", 4, true, deedVp = mapOf("Bloodletting" to 1), unscoredDeeds = listOf("Suicidal Bravery"))
+        rule.setContent { TcTheme { DeedsTable(sc, emptyList(), listOf(mapOf("Bloodletting" to 2), emptyMap())) } }
         rule.onNodeWithText(Tr.t("ui.deeds.done", "who" to Tr.t("ui.deeds.you"), "turn" to 2)).assertExists()
-        rule.onAllNodesWithTag("deeds.row").assertCountEquals(ScenarioBrief.deeds(Scenario.I, emptyList()).size)
-        rule.onNodeWithText(Regex.escape("(" + Tr.t("ui.deeds.unscored") + ")").toRegex().let { _ -> ScenarioBrief.deeds(Scenario.I, emptyList()).first { !it.scored }.how + " (" + Tr.t("ui.deeds.unscored") + ")" }).assertExists()
+        rule.onAllNodesWithTag("deeds.row").assertCountEquals(ScenarioBrief.deeds(sc, emptyList()).size)
+        rule.onNodeWithText(ScenarioBrief.deeds(sc, emptyList()).first { !it.scored }.how + " (" + Tr.t("ui.deeds.unscored") + ")").assertExists()
     }
 
     @Test fun aScenarioWithoutDeedsShowsItsLine() {
