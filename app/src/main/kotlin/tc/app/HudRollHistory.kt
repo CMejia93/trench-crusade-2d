@@ -1,6 +1,25 @@
 package tc.app
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -107,5 +126,61 @@ private fun RollLine(e: RollEvent, view: ViewState, modifier: Modifier) {
         e.targetId?.takeIf { it != e.actorId }?.let { t -> view.model(t)?.let { Text("→", color = P.ash, fontSize = 10.sp); TokenBadge(it.glyph.toString(), it.mine, 18.dp) } }
         Text(e.titleText, color = P.bone, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Pill(e.outcomeText, toneColor(e.tone))
+    }
+}
+
+/** APP-136: the numbers of the roll history panel that is pulled down from the top centre. */
+internal object HistoryDrawer {
+    val HANDLE_WIDTH: Dp = 64.dp
+    /** The handle's drawn height; its touch area is [HANDLE_TOUCH] tall. */
+    val HANDLE_HEIGHT: Dp = 22.dp
+    val HANDLE_TOUCH: Dp = 48.dp
+    /** The room the action bar and the scoreboard keep at the bottom of the screen while the panel is open. */
+    val BOTTOM_ROOM: Dp = 76.dp
+    fun panelWidth(screenW: Dp): Dp = minOf(screenW - 12.dp, 520.dp)
+    /** About 70% of the screen, and never so tall that the handle's touch area reaches the action bar and the scoreboard. */
+    fun panelHeight(screenH: Dp): Dp = minOf(screenH * 0.7f, screenH - HANDLE_TOUCH - BOTTOM_ROOM).coerceAtLeast(120.dp)
+    /** The handle shows once something has been rolled, and hides while any other panel is open. */
+    fun handleShown(rolls: Int, otherPanelOpen: Boolean): Boolean = rolls > 0 && !otherPanelOpen
+}
+
+/**
+ * APP-136 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the roll history as a panel pulled down from a handle at the top centre.
+ * The handle ([handleTop] from the top while the panel is closed) follows the finger and settles open or closed on release; a tap on it toggles it
+ * ([onOpenChange]); the panel's ✕ closes it. [open] is the caller's state; [otherPanel] hides the handle while any other panel is open (it also shows only once something has been rolled).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun BoxScope.HudHistoryDrawer(s: InteractiveSession, view: ViewState, modelId: Int?, open: Boolean, otherPanel: Boolean, handleTop: Dp, screenW: Dp, screenH: Dp,
+                                      onOpenChange: (Boolean) -> Unit) {
+    val density = LocalDensity.current
+    val panelH = HistoryDrawer.panelHeight(screenH)
+    val panelPx = with(density) { panelH.toPx() }
+    val velocity = with(density) { 125.dp.toPx() }
+    val state = remember { AnchoredDraggableState(false, { it * 0.5f }, { velocity }, tween(SLIDE_MS), exponentialDecay()) }
+    remember(panelPx) { state.updateAnchors(DraggableAnchors { false at 0f; true at panelPx }); panelPx }
+    val openNow by rememberUpdatedState(open)
+    val change by rememberUpdatedState(onOpenChange)
+    LaunchedEffect(open, panelPx) { if (state.targetValue != open) state.animateTo(open) }
+    LaunchedEffect(state) { snapshotFlow { state.settledValue }.drop(1).collect { if (it != openNow) change(it) } }
+    val latest = view.rolls.lastOrNull()?.id
+    val count = remember(s, latest) { s.rollHistory().size }
+    val offset = state.offset.let { if (it.isNaN()) 0f else it }
+    val progress = (offset / panelPx).coerceIn(0f, 1f)
+    if (!HistoryDrawer.handleShown(count, otherPanel) && progress == 0f && !open) return
+    val y = offset - panelPx + with(density) { handleTop.toPx() } * (1f - progress)
+    Column(Modifier.align(Alignment.TopCenter).width(HistoryDrawer.panelWidth(screenW)).offset { IntOffset(0, y.toInt()) }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.height(panelH).fillMaxWidth()) {
+            if (progress > 0f) RollHistorySheet(s, view, modelId, { onOpenChange(false) }, Modifier.fillMaxSize().testTag("hud-history"))
+        }
+        Box(Modifier.width(HistoryDrawer.HANDLE_WIDTH).height(HistoryDrawer.HANDLE_TOUCH).testTag("hud-handle")
+            .anchoredDraggable(state, Orientation.Vertical).clickable { onOpenChange(!open) }, contentAlignment = Alignment.TopCenter) {
+            val shape = RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp)
+            Column(Modifier.width(HistoryDrawer.HANDLE_WIDTH).height(HistoryDrawer.HANDLE_HEIGHT).clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Box(Modifier.width(26.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(P.ash))
+                Text("\uD83C\uDFB2 $count", color = P.bone, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
     }
 }
