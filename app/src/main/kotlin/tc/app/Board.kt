@@ -394,7 +394,7 @@ private fun DrawScope.drawObjective(o: Pos, area: Set<Pos>, owner: Int, c: Float
         )
     }
     val cx = (o.x + 0.5f) * c; val cy = (o.y + 0.5f) * c
-    val col = when (owner) { 0 -> P.blue; 1 -> P.crimson; else -> P.gold }
+    val col = when (owner) { 0 -> SideColors.mine; 1 -> SideColors.theirs; else -> P.gold }
     val r = c * 0.18f
     val path = Path().apply { moveTo(cx, cy - r); lineTo(cx + r, cy); lineTo(cx, cy + r); lineTo(cx - r, cy); close() }
     if (owner >= 0) drawPath(path, col.copy(alpha = 0.9f), style = Fill)
@@ -582,7 +582,7 @@ private fun DrawScope.drawTokens(
     // SIM-15: Infernal Mine markers left on the table (SIM-12: and your own hidden Explosive Charges)
     for ((p, mine) in view.mineMarks) {
         val o = Offset((p.x + 0.5f) * c, (p.y + 0.5f) * c)
-        drawCircle(Color.Black.copy(alpha = 0.6f), c * 0.3f, o); drawCircle(if (mine) P.blue else P.crimson, c * 0.3f, o, style = Stroke(2.dp.toPx()))
+        drawCircle(Color.Black.copy(alpha = 0.6f), c * 0.3f, o); drawCircle(SideColors.side(mine), c * 0.3f, o, style = Stroke(2.dp.toPx()))
         text(paint, "✹", o.x, o.y + c * 0.13f, c * 0.38f, P.amber)
     }
     for (m0 in view.models) {
@@ -596,7 +596,7 @@ private fun DrawScope.drawTokens(
         val cx = fxx * c; val cy = fyy * c
         // the token is drawn at the size of the model's base (25mm is the one-cell token)
         val r = c * 0.38f * (m.baseMm.coerceAtLeast(25) / 25f)
-        val base = if (m.mine) P.blue else P.crimson
+        val base = SideColors.side(m.mine)
         val isActive = m.id == view.activeId
         val done = m.activated && !isActive && m.id != view.pairId
         val fill = if (m.down) lerp(base, Color(0xFF777777), 0.55f).copy(alpha = 0.8f) else base
@@ -1121,9 +1121,9 @@ internal fun ScenarioPill(v: ViewState, modifier: Modifier) {
     ) {
         Pill(if (v.turn == 0) "⛺" else "⏳ ${v.turn}/${v.maxTurns}", P.brass)
         Text(Tr.t("ui.map.vp"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Pill("${v.vpMine}", P.blue, filled = true)
+        Pill("${v.vpMine}", SideColors.mine, filled = true)
         Text(":", color = P.ash)
-        Pill("${v.vpTheirs}", P.crimson, filled = true)
+        Pill("${v.vpTheirs}", SideColors.theirs, filled = true)
     }
 }
 

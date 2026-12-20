@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -47,7 +48,7 @@ class OptionsTest {
         Settings.setAskBloodFrenzy(false); Settings.setAskBloodOnTests(false); Settings.setConfirmLeave(false); Settings.setCameraFollow(false); Settings.setMarkerPips(true)
         Settings.setEffectIcons(2); Settings.setShowUnavailableKit(false); Settings.setSeeThrough(0); Settings.setFollowShot(2); Settings.setHudLayout(false); Settings.setShowCover(false)
         Settings.setKeepAwake(false); Settings.setImmersive(false); Settings.setLandscape(false); Settings.setStyle(Personality.AGGRESSIVE); Settings.setDucats(900)
-        Settings.setSimGames(1000); Settings.setQuickDucats(800)
+        Settings.setSimGames(1000); Settings.setQuickDucats(800); Settings.setSideColor("teal")
         val changed = snapshot()
         // a new setting that this test does not change shows here: add its setter above
         assertEquals("settings this test leaves at their default", emptyList<String>(), defaults.keys.filter { defaults[it] == changed[it] })
@@ -70,5 +71,17 @@ class OptionsTest {
         rule.waitForIdle()
         rule.onAllNodesWithText("Ask before spending Blessing Markers").assertCountEquals(0)
         assertTrue(OptionGroups.isOpen("developer") && !OptionGroups.isOpen("prompts") && OptionGroups.isOpen("language"))
+    }
+
+    @Test fun yourColourRowShowsAndSaves() {
+        rule.setContent { TcTheme { OptionsScreen {} } }
+        rule.onNodeWithText("CAMERA AND VIEW").performScrollTo().performClick()
+        rule.onNodeWithTag("sideColor.teal").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals("teal", Settings.sideColor)
+        assertEquals(SideColors.of("orange").color, SideColors.theirs)
+        rule.onNodeWithTag("sideColor.opponent").assertExists()
+        Settings.resetAll(ctx)
+        assertEquals("blue", Settings.sideColor)
     }
 }
