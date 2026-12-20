@@ -215,6 +215,19 @@ class TableViewTest {
         assertEquals(-135.0, TableCamera(10, 10, turn = 10).home().spinDeg, 1e-9)
     }
 
+    /** APP-101: centring on a tapped model keeps the zoom and the turn, and puts it in the middle of what the HUD leaves free. */
+    @Test
+    fun centringOnAPointKeepsTheZoomAndTheTurn() {
+        val insets = ViewInsets.of(800.0, 360.0, 0.0, 110.0, 0.0, 70.0); val free = insets.free(800.0, 360.0)
+        for (turn in 0 until TableCamera.STEPS) {
+            val cam = TableCamera(30, 30, targetX = 5.0, targetZ = 25.0, turn = turn, zoom = 3.0)
+            val c = cam.centring(14.0, 16.0, 800.0, 360.0, insets)
+            assertEquals(3.0, c.zoom); assertEquals(turn, c.turn)
+            val p = assertNotNull(c.project(V3(14.0, 0.0, 16.0), 800.0, 360.0))
+            assertTrue(abs(p.x - (free.left + free.right) / 2) < 8 && abs(p.y - (free.top + free.bottom) / 2) < 8, "turn $turn: $p")
+        }
+    }
+
     /** APP-97: a tap on the middle of a side edge turns the view one step that way; the corners and the rest of the screen do not. */
     @Test
     fun aTapOnTheMiddleOfASideEdgeTurnsTheView() {

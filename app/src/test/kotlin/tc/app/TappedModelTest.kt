@@ -17,4 +17,13 @@ class TappedModelTest {
         assertEquals("no base under the finger: the one nearest the cell's centre", 2, tapped(listOf(a, b), cell, null)?.id)
         assertEquals("the finger is on a model that is not a choice", null, tapped(listOf(b), cell, 1)?.id)
     }
+
+    /** APP-101: a tap on a model centres the camera on it, unless it is a target of what is being aimed. */
+    @Test fun aTappedModelIsCentredOnUnlessItIsTargeted() {
+        assertEquals("the ground", false, centresOn(null, false, emptySet(), false))
+        assertEquals("a model, nothing aimed", true, centresOn(1, false, setOf(1), false))
+        assertEquals("a target while aiming", false, centresOn(1, true, setOf(1, 2), false))
+        assertEquals("another model while aiming", true, centresOn(3, true, setOf(1, 2), false))
+        assertEquals("the tap armed an attack", false, centresOn(1, false, setOf(1), true))
+    }
 }

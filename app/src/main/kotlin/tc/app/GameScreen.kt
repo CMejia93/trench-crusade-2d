@@ -56,6 +56,12 @@ internal fun tapped(models: List<tc.engine.play.ModelView>, p: Pos, id: Int?): t
     else models.filter { it.pos == p }.minByOrNull { (it.atX - p.x - 0.5f) * (it.atX - p.x - 0.5f) + (it.atY - p.y - 0.5f) * (it.atY - p.y - 0.5f) }
         ?: models.firstOrNull { covers(it, p) }
 
+/**
+ * APP-101: whether the camera centres on the model a tap picked ([id], null for a tap on the ground): not while an attack, charge or spell is being
+ * aimed ([aiming]) and the model is one of its [targets], nor when the tap has just armed an attack ([armed]): the aim has its own framing.
+ */
+internal fun centresOn(id: Int?, aiming: Boolean, targets: Set<Int>, armed: Boolean): Boolean = id != null && !armed && !(aiming && id in targets)
+
 @Composable
 /** [onSwap] hands over a new session of the same match: the game rolled back one model action, or started again. */
 fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSession) -> Unit = {}) {
@@ -167,6 +173,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     var rowFinger by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }   // APP-96: where that finger is, in the window (null over the row)
     var dashMode by remember { mutableStateOf(false) }
     var previewId by remember { mutableStateOf<Int?>(null) }          // unit being looked at before activating it
+    var tappedPreview by remember { mutableStateOf<Int?>(null) }      // APP-101: the previewed unit, when it was tapped on the map
     var armed by remember { mutableStateOf<Action?>(null) }           // the attack card that is locked in
     var castSpell by remember { mutableStateOf<String?>(null) }       // the spell whose targets the player is choosing
     var castTgt by remember { mutableStateOf<Pair<Int, String>?>(null) }   // APP-139: (target id, command) of the spell being cast, in the spell sheet
@@ -310,8 +317,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val pm = (prompt as? Prompt.PickModel)?.candidates?.firstOrNull { it.id == previewId }
         if (pm == null) null else s.preview(pm)
     }
-    // The previewed unit and every enemy it could target: the camera frames all of them.
-    val previewFocus: List<Pos>? = preview?.let { pv ->
+    // The previewed unit and every enemy it could target: the camera frames all of them (APP-101: but a unit tapped on the map is centred on instead).
+    val previewFocus: List<Pos>? = preview?.takeIf { it.modelId != tappedPreview }?.let { pv ->
         val ids = listOf(pv.modelId) + pv.shoot.keys + pv.melee + pv.charge
         ids.mapNotNull { id -> view.models.firstOrNull { it.id == id }?.pos }
     }
@@ -428,7 +435,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     }
                     m == null -> if (previewId != null) previewId = null else tapNote = Tr.t("ui.map.note.noUnit")
                     previewId == m.id -> s.chooseModel(m)   // APP-82: a second tap on the previewed unit activates it, as ▶ Activate in the bar does (APP-129)
-                    else -> previewId = m.id
+                    else -> { previewId = m.id; tappedPreview = m.id }
                 }
             }
             is Prompt.PickAction -> {
@@ -564,6 +571,14 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     }
     val pathDraw: PathDraw? = pendingMove?.path?.takeIf { !acting && prompt is Prompt.PickAction }?.let { p -> view.models.firstOrNull { it.id == view.activeId }?.let { m -> remember(p, m) { PathDraw(m, p, s.state.board) } } }
 
+    // APP-101: a tap on a model also puts it in the middle of the map, unless an action plays (the camera follows that) or the tap aims at it
+    fun tapMap(p: Pos, id: Int?, at: androidx.compose.ui.geometry.Offset) {
+        val free = !acting && !s.pausing && !diceRolling && pointAim == null
+        val aiming = armed != null || targetMode != null || castSpell != null; val targets = attackable
+        tap(p, id, at)
+        if (free && centresOn(id, aiming, targets, armed != null)) view.model(id!!)?.let { cam.centre(it.atX, it.atY) }
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
         val wide = maxWidth > maxHeight
         val screenW = maxWidth; val screenH = maxHeight   // the HUD's own boxes cannot read the constraints' scope (APP-48)
@@ -646,7 +661,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val captionText = Notes.caption(play?.fx, prompt is Prompt.Watching, begun)
         val captionRect = Modifier.hudRect("hud-caption", hudRects, density)
         val board: @Composable (Modifier) -> Unit = { mod ->
-            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id, at -> tap(p, id, at) }, routeDraw, dragCtl, cover = coverMap, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl,
+            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id, at -> tapMap(p, id, at) }, routeDraw, dragCtl, cover = coverMap, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl,
                 onLong = longPress, onCaption = captionTap,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
                 caption = captionText, captionModifier = captionRect,
@@ -655,7 +670,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, marks = placed)
             else BoardPane(
-                s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id, at -> tap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
+                s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id, at -> tapMap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, captionText, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl, onLong = longPress, onCaption = captionTap, captionModifier = captionRect,
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, marks = placed,
@@ -826,7 +841,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     (s.prompt as? Prompt.PickAction)?.let { pa -> cam.send("focus", (if (on) pa.dashBudget else pa.moveBudget).toFloat()) }
                 },
                 armed, { armed = it }, castSpell, { castSpell = it }, tapNote, tab, { tab = it }, onExit, mod,
-                previewId, { previewId = it }, preview, showLogTab = true, tools = tools, unitsSel = unitsSel, setUnitsSel = { unitsSel = it },
+                previewId, { previewId = it; tappedPreview = null }, preview, showLogTab = true, tools = tools, unitsSel = unitsSel, setUnitsSel = { unitsSel = it },
                 sinPick = sinPick, setSinPick = { sinPick = it },
                 onUndo = { s.undone()?.let(onSwap) }, onRestart = { onSwap(s.restarted()) },
                 endText = endNote?.takeIf { it.pauseMs > 0 && prompt is Prompt.Watching }?.text,
@@ -955,7 +970,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     val stale = { s.prompt !== sp }
                     HudPromptSheet(wide, onFold = { promptOpen = false },
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().height(promptH).hudRect("hud-prompt", hudRects, density),
-                        body = { ActionBody(s, sp, view, selected, { selected = it }, dashOn(sp), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it }, preview, sinPick, { sinPick = it }) },
+                        body = { ActionBody(s, sp, view, selected, { selected = it }, dashOn(sp), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it; tappedPreview = null }, preview, sinPick, { sinPick = it }) },
                         footer = { Footer(s, sp, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId, onRestart = { onSwap(s.restarted()) }) })
                 }
             }
