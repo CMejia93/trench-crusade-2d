@@ -886,7 +886,7 @@ class GameState(
             InjuryOutcome.NO_EFFECT -> "NO EFFECT" to Tone.GOOD; InjuryOutcome.MINOR_HIT -> "MINOR" to Tone.GOOD
             InjuryOutcome.DOWN -> "DOWN" to Tone.WARN; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION" to Tone.BAD
         }
-        return DiceStep(if (bloodbath) "BLOODBATH" else "INJURY", rolled.dice, rolled.kept, net, mod, total, v, t)
+        return DiceStep(if (bloodbath) "BLOODBATH" else "INJURY", rolled.dice, rolled.kept, net, mod, total, v, t, injury = true)
     }
 
     fun name(m: ModelState) = "${Names.model(m.def)}#${m.id}(${'A' + m.side})"

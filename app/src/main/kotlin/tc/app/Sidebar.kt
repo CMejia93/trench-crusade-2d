@@ -61,9 +61,9 @@ internal fun ViewState.model(id: Int) = models.firstOrNull { it.id == id }
 
 /** One rolled die: the ones that count for the result are bright and tinted by the outcome, the rest are dimmed. */
 @Composable
-private fun Die(value: Int, kept: Boolean, tone: Tone) {
+private fun Die(value: Int, kept: Boolean, fill: Color) {
     val shape = RoundedCornerShape(3.dp)
-    val c = toneColor(tone)
+    val c = fill
     Box(
         Modifier.size(18.dp).clip(shape)
             .background(if (kept) c.copy(alpha = 0.30f) else P.iron, shape)
@@ -74,7 +74,7 @@ private fun Die(value: Int, kept: Boolean, tone: Tone) {
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun DiceRow(st: DiceStep) {
+private fun DiceRow(st: DiceStep, side: Boolean?) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(st.labelText, color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
@@ -85,7 +85,7 @@ private fun DiceRow(st: DiceStep) {
             Text(st.verdictText, color = toneColor(st.tone), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            st.dice.forEachIndexed { i, d -> Die(d, st.kept.getOrElse(i) { true }, st.tone) }
+            st.dice.forEachIndexed { i, d -> Die(d, st.kept.getOrElse(i) { true }, diceFill(side, st.injury)) }
         }
     }
 }
@@ -226,9 +226,10 @@ private fun AreaRowLine(r: tc.engine.play.AreaRow, view: ViewState, modifier: Mo
 @Composable
 internal fun RollCard(e: RollEvent, view: ViewState) {
     val color = toneColor(e.tone)
+    val side = rollSide(e, view)   // APP-131: the frame and the dice take the roller's colour, Injury dice red; the outcome keeps its tone
     val shape = RoundedCornerShape(4.dp)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(P.slate, shape).border(1.5.dp, color, shape).padding(8.dp),
+        Modifier.fillMaxWidth().clip(shape).background(P.slate, shape).border(1.5.dp, rollFrame(side), shape).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -236,7 +237,7 @@ internal fun RollCard(e: RollEvent, view: ViewState) {
             Text(e.titleText.uppercase(), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.06.em, modifier = Modifier.weight(1f), maxLines = 2)
             e.targetId?.let { id -> view.model(id)?.let { TokenBadge(it.glyph.toString(), it.mine, 20.dp) } }
         }
-        e.steps.forEach { DiceRow(it) }
+        e.steps.forEach { DiceRow(it, side) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Pill(e.outcomeText, color, filled = true) }
         e.explain?.let { ExplainToggle(listOf(it)) }
     }

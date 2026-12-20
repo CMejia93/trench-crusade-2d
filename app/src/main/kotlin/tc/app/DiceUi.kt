@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -58,16 +59,28 @@ private fun pips(face: Int): List<Pair<Int, Int>> = when (face) {
     else -> listOf(0 to 0, 2 to 0, 0 to 1, 2 to 1, 0 to 2, 2 to 2)
 }
 
+/**
+ * APP-131: the side that rolled [e]: the actor's, else the target's, else null (a roll nobody owns). Its frame and dice take that side's colour from
+ * the first frame ([rollFrame], [diceFill]); an Injury step's dice are always [P.injury]. The outcome pill and the verdicts keep their tone colours.
+ */
+internal fun rollSide(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState): Boolean? =
+    e.actorId?.let { id -> view.models.firstOrNull { it.id == id }?.mine } ?: e.targetId?.let { id -> view.models.firstOrNull { it.id == id }?.mine }
+
+internal fun rollFrame(side: Boolean?): Color = side?.let { SideColors.side(it) } ?: P.hair
+internal fun diceFill(side: Boolean?, injury: Boolean): Color = if (injury) P.injury else side?.let { SideColors.side(it) } ?: CalcColors.die
+/** Bone pips, or the dark ones on a light body (the Bone side colour). */
+internal fun pipOn(fill: Color): Color = if (fill.luminance() > 0.6f) P.bg else P.bone
+
 /** A six-sided die drawn with pips. `fill` is the colour of its body; `faded` dims it (a die that is rolled but not kept). */
 @Composable
-internal fun DieIcon(face: Int, size: Dp = 22.dp, fill: Color = CalcColors.die, ring: Color? = null, struck: Boolean = false, faded: Boolean = false) {
+internal fun DieIcon(face: Int, size: Dp = 22.dp, fill: Color = CalcColors.die, ring: Color? = null, struck: Boolean = false, faded: Boolean = false, pip: Color = CalcColors.pip) {
     Canvas(Modifier.size(size)) {
         val s = this.size.minDimension
         val a = if (faded) 0.45f else 1f
         drawRoundRect(fill.copy(alpha = a), Offset.Zero, Size(s, s), CornerRadius(s * 0.22f))
         if (ring != null) drawRoundRect(ring, Offset.Zero, Size(s, s), CornerRadius(s * 0.22f), style = Stroke(width = s * 0.1f))
         val pad = s * 0.22f; val step = (s - 2 * pad) / 2f; val r = s * 0.075f + (if (face == 1) s * 0.04f else 0f)
-        pips(face).forEach { (c, row) -> drawCircle(CalcColors.pip.copy(alpha = a), r * 1.15f, Offset(pad + c * step, pad + row * step)) }
+        pips(face).forEach { (c, row) -> drawCircle(pip.copy(alpha = a), r * 1.15f, Offset(pad + c * step, pad + row * step)) }
         if (struck) drawLine(CalcColors.down, Offset(s * 0.1f, s * 0.9f), Offset(s * 0.9f, s * 0.1f), strokeWidth = s * 0.12f)
     }
 }
@@ -158,6 +171,8 @@ internal fun RollStrip(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewStat
 @Composable
 private fun RollStripBody(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, modifier: Modifier, clock: DiceClock?) {
     val color = toneColor(e.tone)
+    val side = rollSide(e, view)
+    val frame = rollFrame(side)
     val shape = RoundedCornerShape(4.dp)
     // APP-51: while the dice roll the strip redraws each frame from the clock; the state lives here, nowhere else
     val now = diceNow(clock)
@@ -168,7 +183,7 @@ private fun RollStripBody(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewS
     val pop = if (clock == null || clock.beat.steps.isEmpty()) 1f
         else 1f + 0.2f * (1f - ((now - clock.end()).toFloat() / POP_MS).coerceIn(0f, 1f))
     Column(
-        modifier.clip(shape).background(P.slate, shape).border(1.dp, color, shape).padding(horizontal = 6.dp, vertical = 4.dp),
+        modifier.clip(shape).background(P.slate, shape).border(1.dp, frame, shape).padding(horizontal = 6.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -188,8 +203,9 @@ private fun RollStripBody(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewS
             val landed = settled(si)
             Row(Modifier.height(STRIP_LINE), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(st.labelText, color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 64.dp))
+                val fill = diceFill(side, st.injury); val pip = pipOn(fill)
                 st.dice.take(STRIP_DICE).forEachIndexed { i, d ->
-                    if (landed) DieIcon(d, 14.dp, faded = !st.kept.getOrElse(i) { true })
+                    if (landed) DieIcon(d, 14.dp, fill = fill, faded = !st.kept.getOrElse(i) { true }, pip = pip)
                     else {
                         // a tumbling die: a new random face every TUMBLE_MS, turning and hopping a little
                         val tick = (now / TUMBLE_MS).toInt()
@@ -198,7 +214,7 @@ private fun RollStripBody(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewS
                         Box(Modifier.graphicsLayer {
                             rotationZ = (if ((i + si) % 2 == 0) 1f else -1f) * (k * 90f - 45f)
                             translationY = -kotlin.math.sin(k * Math.PI).toFloat() * 2.dp.toPx()
-                        }) { DieIcon(face, 14.dp) }
+                        }) { DieIcon(face, 14.dp, fill = fill, pip = pip) }
                     }
                 }
                 if (st.dice.size > STRIP_DICE) Text("…", color = P.ash, fontSize = 10.sp)
