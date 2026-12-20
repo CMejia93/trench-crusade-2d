@@ -32,3 +32,17 @@ Written by the planner against f8a83db, with Christian's approval (plans audit, 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-20T06:30:14-05:00 | 2026-12-20T06:41:43-05:00 | 0h 11m | PR 130 | done; stale check: small drift |
+
+Started 2026-12-20T06:30:14-05:00 · Resolved 2026-12-20T06:41:43-05:00 · Elapsed 0h 11m · Active 0h 11m
+
+## Outcome (2026-12-20)
+**Intent.** The three looks APP-42 left out: shots turned along their flight, a ring where a BLAST lands, and dust where a miss hits something.
+
+**Applied solution.** PR 130. The maths is in `Projectiles`, shared by 2D and 3D: `ribbon` (tracer, arrow and lash lie along `heading`, turned to the camera), and `landing`, which gives a `Ring` (350 ms to open, 250 ms to fade) or a `Puff` (8 motes, 400 ms); both shrink to the time left in a faster animation. `TableRenderer.showLanding` draws them with one pooled ring and pooled motes; `FxDraw.blastRing` and `dustPuff` on the map. A `burstOnly` strike has a ring, a `"MINE"` strike has nothing. Tests: 4 new cases in `ProjectilesTest`, one line in `FxStyleTest`.
+
+**Different from the plan.** (1) New `StrikeFx.area`, the true BLAST radius: `StrikeFx.blast` is 2 for cannons without BLAST, which must not show a ring, and Burning Inferno's radius is the Sin Markers paid. (2) The ring fades by dither in the existing sprite material, so no material was added. (3) The 2D streaks already followed the flight; nothing changed there. (4) On the 2D map a lobbed shot or Burning Inferno that does not go off no longer draws an explosion, only dust, as in 3D. (5) No dust from a flame, a lash, lava or a miss over the table edge.
+
+**Left out.** Nothing. The drawing was compiled, not looked at on a device.
+
+**Phone test.** None (the plan adds a smoke-check line only if Christian wants it).
