@@ -26,8 +26,7 @@ import tc.engine.play.SpriteRows
 
 /** APP-36 S6: the models' sprite figures outside the 3D table: the idle row of each sheet, read once and kept (about 0.3 MB each). */
 internal object Figures {
-    /** [top]: the first row of frame 0 with a figure pixel; [anchorX], [anchorY]: the base's centre in the frame (APP-146). */
-    class Idle(val row: Bitmap, val anim: SpriteAnim, val frame: Int, val anchorX: Int = frame * 15 / 32, val anchorY: Int = frame * 7 / 8, val top: Int = frame / 4)
+    class Idle(val row: Bitmap, val anim: SpriteAnim, val frame: Int)
     private var sheets: SheetSprites? = null
     private val kept = HashMap<String, Idle?>()
 
@@ -49,20 +48,8 @@ internal fun UnitFigure(modelId: String, size: Dp, modifier: Modifier = Modifier
     if (moving) LaunchedEffect(f) { while (true) { delay((1000f / f.anim.fps).toLong().coerceAtLeast(50)); frame = (frame + 1) % f.anim.frames } }
     val img = remember(f) { f.row.asImageBitmap() }
     Canvas(modifier.size(size)) {
-        // the figures stand in the lower middle of their frame: cut the empty margin away, but never the top of a tall figure (APP-146)
-        val cut = idleCut(f)
-        drawImage(img, IntOffset(frame * f.frame + cut.x, cut.y), IntSize(cut.size, cut.size), dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt()), filterQuality = FilterQuality.None)
+        // the figures stand in the lower middle of their 96-pixel frame: cut the empty margin away
+        val cut = f.frame * 3 / 4
+        drawImage(img, IntOffset(frame * f.frame + f.frame / 8 - f.frame / 24, f.frame / 4 - f.frame / 24), IntSize(cut, cut), dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt()), filterQuality = FilterQuality.None)
     }
-}
-
-/** The square of an idle frame [UnitFigure] draws: three quarters of the frame around the base, grown to keep the whole figure. */
-internal data class IdleCut(val x: Int, val y: Int, val size: Int)
-
-internal fun idleCut(f: Figures.Idle): IdleCut {
-    val n = f.frame
-    val bottom = minOf(n, f.anchorY + n / 16)
-    val size = maxOf(n * 3 / 4, bottom - f.top + 2).coerceAtMost(n)
-    val y = (bottom - size).coerceIn(0, n - size)
-    val x = (f.anchorX - size / 2).coerceIn(0, n - size)
-    return IdleCut(x, y, size)
 }

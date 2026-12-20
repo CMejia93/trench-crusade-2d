@@ -2,7 +2,7 @@
 (two weapon pairs and a pair of bare grasping claws), and a dead saint carved into its chest, lying with crossed arms
 under a cracked halo. Original design. Weapons from the data: Sword-Axe, Trench Club, Hellblade; any melee weapon or a
 Tormentor Chain in its main hand (B9)."""
-import math, os, sys
+import math, sys
 import kit as K
 import saint as SA
 import bake as B
@@ -151,10 +151,8 @@ LIB = {"idle": arm_low(heavy(SA.with_upper(lambda: K.up_idle(hunch=8)))), "move"
        "hit": heavy(SA.with_upper(K.up_hit)), "down": heavy(SA.with_upper(K.up_down)), "death": heavy(SA.with_upper(K.up_death))}
 DEFAULT = {"arms": ["sword-axe", "trench-club", "hellblade", None]}
 
-ZOOM = 1.0                    # APP-146: how much bigger the figure is drawn in its frame
-
 if __name__ == "__main__":
-    k = B.set_scale(BASE, anchor_x=46.0, ground_y=90.0, zoom=float(os.environ.get("TC_ZOOM", ZOOM)))
+    k = B.set_scale(BASE, anchor_x=46.0, ground_y=90.0)
     place_def = [("sword-axe", "main"), ("trench-club", "off"), ("hellblade", "arm3")]
     rows = []
     for r in ["idle", "move", "charge", "hit", "down", "death"]:

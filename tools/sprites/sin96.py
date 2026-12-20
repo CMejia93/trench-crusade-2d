@@ -14,7 +14,6 @@ ROWS_, LIB_, KIT_, DEF_, _, EV_ = MC.sin_eater()
 IRON, IRON_HI, IRON_SH, IRON_MID = (100, 94, 96, 255), (176, 170, 172, 255), (42, 38, 44, 255), (76, 70, 74, 255)
 RUST, LEATHER = (116, 58, 32, 255), (70, 46, 34, 255)
 BLOODC = G.BLOOD
-GOLD, GOLD_HI = (186, 146, 52, 255), (240, 206, 110, 255)
 VICTIM, VICTIM_SH = (178, 162, 140, 255), (118, 104, 90, 255)
 
 
@@ -50,17 +49,6 @@ def torso(d, g, p):
     for u, z in ((14, 4), (4, -5), (9, 6)):
         d.point(g.s(B(D1 + 0.5, u, z)), fill=RUST)
     T.poly(d, g, MC.ring(g, B(0, 17.6, 0), 3.8 * bd, 4.8 * bw), IRON)
-    # APP-146 look brief (Mercenaries p.14): once mortal, undone by greed. Strings of hoarded coins and rings hang from its
-    # collar over the iron (our choice of how to show the greed).
-    for k in range(9):
-        t = k / 8
-        q = B(D1 + 0.6 + 2.0 * math.sin(t * math.pi), 16.0 - 7.5 * math.sin(t * math.pi), (-W1 * 0.75 + 1.5 * W1 * t))
-        R.disc(d, g.s(q), 1.0, GOLD if k % 2 else GOLD_HI)
-    for z, n in ((-W1 * 0.45, 3), (W1 * 0.35, 4)):                             # dangling purses of coin
-        q = B(D1 + 1.0, 12.5, z)
-        T.line(d, g, [q, T.v3add(q, (0.4, -1.6 * n, 0))], LEATHER)
-        R.disc(d, g.s(T.v3add(q, (0.4, -1.6 * n - 1.2, 0))), 1.5, (122, 84, 40, 255))
-        d.point(g.s(T.v3add(q, (0.6, -1.6 * n - 1.0, 0.4))), fill=GOLD_HI)
     if p.get("victim") is not None:
         victim(d, g, p)
 

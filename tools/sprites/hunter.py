@@ -33,11 +33,6 @@ def cloak(d, g, p, fi, side):
         pts.append(B(-7 - sway - (k % 2) * 2, -9 + (k % 2) * 3.4, z))
     T.poly(d, g, pts, FUR_SH)
     T.line(d, g, [B(-3.4 * T.BD, 17, 5.6 * T.BW), B(-7 - sway, -9, 7 * T.BW)], FUR)
-    # APP-146 (Court p.13, Oracle Beast Cloak): the pelt of an oracle beast, its eyes still open and watching (our choice)
-    for k, (u, z) in enumerate(((10, 6.2), (4, 6.8), (-3, 7.0), (7, 3.4), (0, 4.0))):
-        q = g.s(B(-5.2 - sway * (10 - u) / 20, u, z * T.BW))
-        R.disc(d, q, 1.1, (24, 18, 16, 255))
-        d.point((round(q[0]), round(q[1])), fill=EYE if k % 2 == 0 else (230, 200, 90, 255))
     # quiver across the back
     q0, q1 = B(-4.2 * T.BD, 4, -3), B(-4.6 * T.BD, 19, 3.5)
     T.seg(d, g, q0, q1, 3.0, LEATHER)
@@ -66,15 +61,6 @@ def loin(d, g, p):
     sway = (p["fh"] + p["bh"]) * 0.05
     T.poly(d, g, [B(f0, 1, -3 * T.BW), B(f0, 1, 3 * T.BW), B(f0 + sway, -8, 2.6 * T.BW), B(f0 + sway, -6, 0), B(f0 + sway, -8, -2.6 * T.BW)], LEATHER)
     T.line(d, g, [B(f0, 1, -3.2 * T.BW), B(f0, 1, 3.2 * T.BW)], STRAP)
-    # APP-146 (Court p.13): augury trophies from its prey on the belt: a cord of finger bones and a wet bundle of innards
-    if p.get("lean", 0) < 45:
-        top = B(f0 + 0.2, 1.0, 3.6 * T.BW)
-        for k in range(4):
-            R.disc(d, g.s(T.v3add(top, (sway * 0.2 * k, -1.0 - k * 1.4, 0.2 * k))), 0.7, BONE if k % 2 else BONE_SH)
-        sack = T.v3add(B(f0 + 0.2, 0.6, -2.4 * T.BW), (sway * 0.6, -3.0, 0))
-        R.disc(d, g.s(sack), 1.9, (120, 36, 40, 255))
-        R.disc(d, g.s(T.v3add(sack, (0.4, 0.6, 0.4))), 0.8, (176, 70, 66, 255))
-        T.line(d, g, [T.v3add(sack, (0, -1.6, 0)), T.v3add(sack, (sway * 0.4 + 0.3, -4.0, 0))], (98, 24, 30, 255))
 
 
 def head(d, g, p):

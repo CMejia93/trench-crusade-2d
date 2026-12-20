@@ -6,4 +6,3 @@ LIB = dict(K.UPRIGHT, idle=lambda: K.up_idle(hunch=10), move=lambda: K.up_move(l
 BASE_ROWS = ["idle", "move", "charge", "hit", "down", "death"]
 WEAPONS = W.KIT
 DEFAULT = {"melee": "trench-club", "ranged": None}
-SCALE = {"zoom": 1.4}   # APP-146: drawn bigger in its 128 px frame, as far as its attack rows stay inside it (tools/sprites/README.md)

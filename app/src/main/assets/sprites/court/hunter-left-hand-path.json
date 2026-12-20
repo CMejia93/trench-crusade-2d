@@ -1,13 +1,13 @@
 {
  "model": "hunter-left-hand-path",
  "image": "hunter-left-hand-path.png",
- "frameWidth": 128,
- "frameHeight": 128,
+ "frameWidth": 96,
+ "frameHeight": 96,
  "view": "three-quarter",
  "facing": "right",
  "anchor": {
-  "x": 60,
-  "y": 115
+  "x": 45,
+  "y": 86
  },
  "animations": {
   "idle": {

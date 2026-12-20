@@ -1,13 +1,13 @@
 {
  "model": "desecrated-saint",
  "image": "desecrated-saint.png",
- "frameWidth": 128,
- "frameHeight": 128,
+ "frameWidth": 96,
+ "frameHeight": 96,
  "view": "three-quarter",
  "facing": "right",
  "anchor": {
-  "x": 61,
-  "y": 120
+  "x": 46,
+  "y": 90
  },
  "animations": {
   "idle": {

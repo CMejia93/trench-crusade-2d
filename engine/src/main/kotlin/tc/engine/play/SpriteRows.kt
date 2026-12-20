@@ -15,7 +15,7 @@ data class SpriteAnim(val row: Int, val frames: Int, val fps: Int, val loop: Boo
 data class SpriteAnchor(val x: Int, val y: Int)
 
 /**
- * The JSON atlas beside each sheet in `app/src/main/assets/sprites/<faction>/` (APP-36 S0): square frames of 96 or 128 px (APP-146), one animation per row, facing right;
+ * The JSON atlas beside each sheet in `app/src/main/assets/sprites/<faction>/` (APP-36 S0): 96×96 frames, one animation per row, facing right;
  * [anchor] is the centre of the base on the ground, [attacks] maps a weapon id to its attack rows, [variantOf] names the model of a variation sheet
  * (the Hell Knight's three looks, the Yoke Fiend's five builds).
  */

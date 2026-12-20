@@ -91,41 +91,6 @@ if V == "b":                                                                  # 
             d.point(g.s(Bf(5.2 * T.BD, 17 - t * 15, (-6 + 12 * t) * T.BW / 1.9)), fill=HK.IRON_HI if k % 2 else (90, 88, 96, 255))
     T.torso = torso
 
-# APP-146 look brief (Court p.12): the bannerets of Hell, marching under ever-burning banners; Infernal Iron Armour.
-# Every Hell Knight carries a short banner pole on its back, the cloth in its own colour and its tail on fire.
-_cape = HK.cape
-
-
-def cape_and_banner(d, g, p, fi, side):
-    _cape(d, g, p, fi, side)
-    if side > 0:
-        return
-    B = g.body
-    lean = p.get("lean", 0)
-    if lean > 45:                                                             # lying down: the banner falls with the body
-        return
-    foot, top = B(-4.6 * T.BD, 12, -3.0), B(-7.4 * T.BD, 31, -3.0)
-    T.seg(d, g, foot, top, 1.1, HK.IRON_SH)
-    T.seg(d, g, T.v3add(top, (0, -0.6, 0)), T.v3add(top, (-9.0, -0.6, 0)), 0.9, HK.IRON)       # cross bar
-    sway = (R.rnd(fi, 77) - 0.5) * 1.6
-    tail = [(-9.8, -13.0), (-7.4, -11.6), (-5.0, -12.6), (-2.6, -11.0), (-0.2, -12.8)]
-    cloth = [T.v3add(top, (0, -1.2, 0)), T.v3add(top, (-9.0, -1.2, 0))] + [T.v3add(top, (x + sway * (-x / 10), y, 0)) for x, y in tail]
-    T.poly(d, g, cloth, HK.CLOTH)
-    T.line(d, g, cloth[:2], HK.CLOTH_HI)
-    T.line(d, g, [cloth[1], cloth[2]], HK.CLOTH_SH)
-    sig = g.s(T.v3add(top, (-4.6, -5.6, 0)))                                  # a burning sigil on the cloth: a ring with a spike
-    d.ellipse([sig[0] - 2.4, sig[1] - 2.4, sig[0] + 2.4, sig[1] + 2.4], outline=HK.SEAM)
-    d.line([(sig[0], sig[1] - 3.4), (sig[0], sig[1] + 1.4)], fill=HK.SEAM_HI)
-    for k, (x0, y0) in enumerate(tail):                                       # the ever-burning tail
-        b0 = g.s(T.v3add(top, (x0 + sway * (-x0 / 10), y0, 0)))
-        h = 3.4 + 2.4 * R.rnd(fi + k, 91)
-        d.polygon([(b0[0] - 1.6, b0[1] - 1), (b0[0] + sway * 0.6, b0[1] + h), (b0[0] + 1.6, b0[1] - 1)], fill=R.FL1)
-        d.polygon([(b0[0] - 0.8, b0[1] - 1), (b0[0] + sway * 0.3, b0[1] + h * 0.55), (b0[0] + 0.8, b0[1] - 1)], fill=R.FL2)
-    R.disc(d, g.s(top), 1.0, HK.SEAM_HI)                                      # the finial glows
-
-
-T.wings = cape_and_banner
-
 LIB = dict(K.UPRIGHT, idle=lambda: K.up_idle(hunch=2), move=lambda: K.up_move(lean=6, stride=20))
 BASE_ROWS = ["idle", "move", "charge", "cast", "hit", "down", "death"]
 WEAPONS = [w for w in HK.KIT]

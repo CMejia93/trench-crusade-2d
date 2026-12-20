@@ -1,6 +1,6 @@
 """Bake a unit module at 96 px.  The module sets its parts on import and exposes LIB, BASE_ROWS, WEAPONS, DEFAULT, BASE,
 and optionally EVENTS, FPS, LOOPS, BODY, EXTRA, UID."""
-import importlib, os, sys, time
+import importlib, sys, time
 import bake as B
 import items as I
 
@@ -17,10 +17,7 @@ def run(mod, uid=None):
     uid = uid or getattr(m, "UID")
     ev = dict(EVENTS, **getattr(m, "EVENTS", {}))
     fps = dict(FPS, **getattr(m, "FPS", {}))
-    scale = dict(getattr(m, "SCALE", {}))
-    if os.environ.get("TC_ZOOM"):                       # APP-146: try a frame fill without editing the module
-        scale["zoom"] = float(os.environ["TC_ZOOM"])
-    k = B.set_scale(m.BASE, **scale)
+    k = B.set_scale(m.BASE, **getattr(m, "SCALE", {}))
     weapons = [w for w in m.WEAPONS if I.ITEMS[w][1]["pose"] in B.FAMILY]
     rows = B.plan_rows(m.BASE_ROWS, weapons, m.DEFAULT, m.LIB, ev, fps, LOOPS | set(getattr(m, "LOOPS", ())), getattr(m, "EXTRA", None))
     t0 = time.time()
