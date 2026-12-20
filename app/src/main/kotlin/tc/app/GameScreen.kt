@@ -180,6 +180,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val density = androidx.compose.ui.platform.LocalDensity.current
     val focusCtl = remember { FocusCtl() }        // APP-49: where the board shows the acting models
     val hudRects = remember { HudRects() }        // APP-49: where the HUD pieces are
+    var deedsOpen by remember { mutableStateOf(false) }          // APP-126: the Glorious Deeds table, opened by a tap on the scoreboard
     var menuOpen by remember { mutableStateOf(false) }           // APP-140: the pause screen (Menu, top left): Resume, Options, Rules, Log, Restart, End match
     var rulesOpen by remember { mutableStateOf(false) }          // APP-140: the rules guide over the pause screen
     var optionsOpen by remember { mutableStateOf(false) }        // APP-91: the first screen's Options, over the match
@@ -901,7 +902,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             if (counterShown) {
                 // APP-134: landscape has the scoreboard (bottom right) and the Turn panel (bottom left); portrait keeps APP-150's one-line counter at the top
                 if (wide) {
-                    HudScoreboard(scoreRows(view, factions.first, factions.second), Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift).hudRect("hud-score", hudRects, density))
+                    HudScoreboard(scoreRows(view, factions.first, factions.second), onTap = { deedsOpen = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift).hudRect("hud-score", hudRects, density))
                     HudTurnPanel(turnText(view), Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = counterLift).hudRect("hud-turn", hudRects, density))
                 } else HudForceCounter(view, factions.first, factions.second, (counterAt?.let { Modifier.align(Alignment.TopCenter).padding(top = it.top) }
                     ?: Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift)).hudRect("hud-score", hudRects, density), compact = HudLayout.counterCompact(screenW, wide))
@@ -1032,6 +1033,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 modifier = Modifier.hudRect("hud-pause", hudRects, density))
         }
         if (rulesOpen) GuideDialog { rulesOpen = false }
+        if (deedsOpen) GameDeedsDialog(s) { deedsOpen = false }
         // APP-91: the first screen's Options over the match; back returns to it
         if (optionsOpen) Box(Modifier.fillMaxSize().background(P.bg)) { OptionsScreen { optionsOpen = false } }
         // APP-52: the roll history, a panel over the right half of the map in landscape, the whole screen in portrait
