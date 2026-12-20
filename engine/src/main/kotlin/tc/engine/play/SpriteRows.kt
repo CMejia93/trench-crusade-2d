@@ -111,7 +111,7 @@ object SpriteRows {
                 // APP-51: a Down or Out of Action plays when the injury dice settle, not with the blow
                 val fall = FxPose.resultAt(motion.fx).let { if (motion.fx.fallAt != null) it * fxMs else impact }
                 when (id) {
-                    motion.actor -> if (motion.fx.reactOnly) null else {
+                    motion.actor -> if (motion.fx.reactOnly || motion.origin != null) null else {
                         val n = attackRow(atlas, motion.weaponId.ifEmpty { weaponId }, motion.ranged) ?: return play("idle")
                         val anim = a.getValue(n)
                         val ev = anim.events["hit"] ?: anim.events["fire"] ?: anim.events["throw"]

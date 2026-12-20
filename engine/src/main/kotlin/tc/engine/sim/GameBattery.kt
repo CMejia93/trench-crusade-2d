@@ -23,7 +23,7 @@ fun GameState.batteryAnchors(side: Int): Set<Pos> {
 
 /** Sets [b] on the table: its cells become Impassable. */
 fun GameState.placeBattery(b: GameState.Battery, anchor: Pos) {
-    b.cells = altarCells(anchor); board = board.withPieces(b.cells)
+    b.cells = altarCells(anchor); board = board.withPieces(b.cells, gun = true)
     note(Tr.t("log.sultanate.battery_deployed", "side" to ('A' + b.owner), "x" to anchor.x, "y" to anchor.y))
 }
 
@@ -36,8 +36,7 @@ fun GameState.aiBatteryAnchor(side: Int): Pos? {
     val left = Deployment.isLeft(this, side)
     val far = if (left) board.width / 2 until board.width else 0 until board.width / 2
     val ground = far.step(2).flatMap { x -> (0 until board.height step 2).map { y -> Pos(x, y) } }.filter { board.passable(it) }
-    val mine = models.filter { it.side == side && it.onTable && it.pos.x >= 0 }
-    val crew = mine.filter { (it.def.ranged ?: -9) >= (it.def.melee ?: -9) }.ifEmpty { mine }
+    val crew = batteryCrew(side)
     fun score(a: Pos): Double {
         val at = Pt((a.x + 1) * Geometry.UNIT, (a.y + 1) * Geometry.UNIT)
         val eye = board.heightAt(a) + Geometry.eyeHeight(BATTERY_MM, BATTERY_HEIGHT_MM)
@@ -46,6 +45,12 @@ fun GameState.aiBatteryAnchor(side: Int): Pos? {
         return lanes - 0.03 * (walk - 1).coerceAtLeast(0.0)
     }
     return spots.maxWith(compareBy({ score(it) }, { -it.y }, { -it.x }))
+}
+
+/** The models of [side] that would man a gun: its shooters, or anyone when it has none. */
+internal fun GameState.batteryCrew(side: Int): List<ModelState> {
+    val mine = models.filter { it.side == side && it.onTable && it.pos.x >= 0 }
+    return mine.filter { (it.def.ranged ?: -9) >= (it.def.melee ?: -9) }.ifEmpty { mine }
 }
 
 /** Batteries that no player is asked about (a game that is not deployed by hand). */
@@ -59,14 +64,20 @@ fun GameState.batteryOf(w: WeaponDef): GameState.Battery? = if (!w.id.startsWith
 
 private fun GameState.groundOf(b: GameState.Battery) = b.cells.maxOf { board.groundAt(it) }.toDouble()
 /** Inches from the base of [m] to the nearest part of the battery (a terrain piece is measured to its nearest part, Rulebook p.15), height included. */
-fun GameState.gapToBattery(m: ModelState, b: GameState.Battery): Double = Math.hypot(b.cells.minOf { toCell(m, it) }, standing(m.pos) - groundOf(b))
+fun GameState.gapToBattery(m: ModelState, b: GameState.Battery, at: Pos = m.pos): Double = Math.hypot(b.cells.minOf { toCell(m, it, at) }, standing(at) - groundOf(b))
 private fun GameState.besideBattery(m: ModelState, b: GameState.Battery) = gapToBattery(m, b) <= 1 + Geometry.EPS
 
 /** "Measure the range ... using the Grand Cannon instead of the attacking model": from the battery's 50mm base to the base of [t]. */
-internal fun GameState.batteryGap(b: GameState.Battery, t: ModelState, tPos: Pos = t.pos): Double =
-    Geometry.edgeDistance(b.centre, Geometry.radius(BATTERY_MM), groundOf(b), ptOf(t, tPos, b.centre), rad(t), standing(tPos))
-private fun GameState.batterySees(b: GameState.Battery, t: ModelState): Boolean =
-    Sight.viewCached(b.bare(board), b.centre, groundOf(b), BATTERY_MM, t.at, standing(t.pos), baseMm(t), BATTERY_HEIGHT_MM, heightMm(t)) != Sight.View.NONE
+internal fun GameState.batteryGap(b: GameState.Battery, t: ModelState, tPos: Pos = t.pos, from: Pt = b.centre): Double =
+    Geometry.edgeDistance(from, Geometry.radius(BATTERY_MM), groundOf(b), ptOf(t, tPos, from), rad(t), standing(tPos))
+private fun GameState.batterySees(b: GameState.Battery, t: ModelState, tPos: Pos = t.pos, from: Pt = b.centre): Boolean =
+    Sight.viewCached(b.bare(board), from, groundOf(b), BATTERY_MM, ptOf(t, tPos), standing(tPos), baseMm(t), BATTERY_HEIGHT_MM, heightMm(t)) != Sight.View.NONE
+/** Whether [b] could shoot [t] standing at [tPos]: in range and in sight, from where the gun stands or, for a push, from [from] on the same ground. */
+internal fun GameState.batteryCovers(b: GameState.Battery, t: ModelState, tPos: Pos = t.pos, from: Pt = b.centre): Boolean =
+    batteryGap(b, t, tPos, from) <= (data.weapon(BATTERY_SHOT + batteries.indexOf(b)).range ?: 0) + Geometry.EPS && batterySees(b, t, tPos, from)
+/** The enemies of its owner [b] could shoot from [from]. */
+internal fun GameState.batteryTargets(b: GameState.Battery, from: Pt = b.centre): List<ModelState> =
+    models.filter { it.side != b.owner && it.onTable && it.alive && it.pos.x >= 0 && batteryCovers(b, it, from = from) }
 internal fun GameState.batteryCover(b: GameState.Battery, t: ModelState, tPos: Pos = t.pos): Boolean {
     val bare = b.bare(board); val q = if (tPos == t.pos) t.at else ptOf(t, tPos)
     return bare.onCover(b.centre.cell, tPos, baseMm(t)) || Sight.coverCached(bare, b.centre, groundOf(b), BATTERY_MM, q, standing(q.cell), baseMm(t), BATTERY_HEIGHT_MM, heightMm(t))
@@ -135,15 +146,21 @@ private fun highTerrainNear(bare: Board, gun: List<Pos>, ground: Int): Boolean =
             Math.hypot(maxOf(0, Math.abs(p.x - x) - 1).toDouble(), maxOf(0, Math.abs(p.y - y) - 1).toDouble()) <= 2 + Geometry.EPS }
     } }
 
-/** The Bull pushes the gun ahead of it, as far along [repositionSteps] as its player says (the whole way when nobody is asked). */
+/** Of [steps] ([repositionSteps]), the one that leaves the gun with the most enemies to shoot, the farthest on a tie. */
+internal fun GameState.bestReposition(b: GameState.Battery, steps: List<Pos>): Pos {
+    val c = b.centre
+    return steps.reversed().maxBy { batteryTargets(b, Pt(c.x + it.x * Geometry.UNIT, c.y + it.y * Geometry.UNIT)).size }
+}
+
+/** The Bull pushes the gun ahead of it, as far along [repositionSteps] as its player says (to [bestReposition] when nobody is asked). */
 internal fun GameState.reposition(m: ModelState, b: GameState.Battery) {
     val steps = repositionSteps(m, b); val start = m.at; val from = m.pos
     val ends = steps.map { Pos(from.x + it.x, from.y + it.y) }
-    val card = CellCard(m, Tr.t("card.sultanate.reposition"), Tr.t("card.sultanate.reposition_text", "v" to m.def.name), ends, ends.last())
-    val to = choosers[m.side]?.chooseCell(this, card)?.takeIf { it in ends } ?: ends.last()
+    val card = CellCard(m, Tr.t("card.sultanate.reposition"), Tr.t("card.sultanate.reposition_text", "v" to m.def.name), ends, ends[steps.indexOf(bestReposition(b, steps))])
+    val to = choosers[m.side]?.chooseCell(this, card)?.takeIf { it in ends } ?: card.suggested
     val by = Pos(to.x - from.x, to.y - from.y)
     act.movedOrCharged = true; m.fortified = false
-    board = b.bare(board).withPieces(b.cells.map { Pos(it.x + by.x, it.y + by.y) }.toSet().also { b.cells = it })
+    board = b.bare(board).withPieces(b.cells.map { Pos(it.x + by.x, it.y + by.y) }.toSet().also { b.cells = it }, gun = true)
     m.at = Pt(start.x + by.x * Geometry.UNIT, start.y + by.y * Geometry.UNIT)
     emitMotion(Motion.Travel(m.id, listOf(from) + ends.take(ends.indexOf(to) + 1), "move"))
     note(Tr.t("log.sultanate.repositions", "m" to name(m), "x" to from.x, "y" to from.y, "x2" to to.x, "y2" to to.y))

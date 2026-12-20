@@ -95,6 +95,26 @@ class TableViewTest {
         assertEquals(2.0, turn.minOf { it.x }, 0.01); assertEquals(2.0, turn.minOf { it.z }, 0.01)
     }
 
+    /** SIM-25: a gun battery (Sultanate p.21) is drawn as a cannon on its 50mm base, an altar as a dark block; the tops other code reads agree with it. */
+    @Test
+    fun aGunBatteryIsACannonAndNoBlock() {
+        val cells = setOf(Pos(3, 3), Pos(4, 3), Pos(3, 4), Pos(4, 4))
+        val b = flat(10, 8).withPieces(cells, gun = true)
+        assertEquals(cells, b.guns); assertEquals(cells, b.pieces)
+        for (p in cells) { assertEquals(TableMeshes.GUN_TOP, TableMeshes.drawnTop(b, p)); assertEquals(TableMeshes.GUN_TOP, TableMeshes.solidTop(b, p)) }
+        val pts = raised(TableMeshes.build(b)).flatMap { it.first }
+        assertEquals(TableMeshes.GUN_TOP, pts.maxOf { it.y }, 1e-6)
+        assertTrue(pts.all { it.x in 3.0..5.0 && it.z in 3.0..5.0 }, "inside its base")
+        fun brass(m: TableMesh) = (0 until m.vertexCount).filter { m.positions[it * 3 + 1] > 0.99f }.map { m.positions[it * 3] }
+        assertTrue(brass(TableMeshes.build(b)).any { it > 4.9f } && brass(TableMeshes.build(b)).none { it < 3.5f }, "on the left half it points right")
+        assertTrue(brass(TableMeshes.build(flat(6, 8).withPieces(cells, gun = true))).any { it < 3.1f }, "and on the right half left")
+        // two guns side by side are two cannons, a push or a burnt cell keeps them, and an altar stays a block
+        val two = flat(10, 8).withPieces(cells, gun = true).withPieces(cells.map { Pos(it.x + 2, it.y - 1) }.toSet(), gun = true)
+        assertEquals(2 * TableMeshes.build(b).triangleCount - TableMeshes.build(flat(10, 8)).triangleCount, TableMeshes.build(two).triangleCount)
+        assertEquals(cells, b.withFire(setOf(Pos(0, 0))).guns); assertTrue(b.withoutPieces(cells).guns.isEmpty())
+        assertEquals(2.0, TableMeshes.drawnTop(flat(10, 8).withPieces(cells), Pos(3, 3)))
+    }
+
     @Test
     fun wallStandsAboveTheGroundAndIsWhatATapHits() {
         val cells = List(25) { if (it == 12) Terrain.WALL else Terrain.OPEN }

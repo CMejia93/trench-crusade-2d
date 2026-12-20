@@ -1,5 +1,5 @@
 {
- "about": "BUILDER-16 template recipes, read by TemplateWorkbench (engine tests, run with TC_WORKBENCH=all). Features: id:entry, kw:KEYWORD, kit:item (carried), buy:item (bought), tag:TAG (a tag of a carried item), buytag:TAG (a tag of a bought item); join with & for 'all of', end a part with * for a prefix. favour weights add to a model's score; avoid patterns are refused; require: at least N models with the feature (requireHorde: the same for the horde lists, over require). A model that gives up its only Melee Weapon costs a list 300 points (BUILDER-19) unless the subfaction sets \"allowUnarmed\": true. The synergy behind each recipe is docs/template-synergy-v1.1.md.",
+ "about": "BUILDER-16 template recipes, read by TemplateWorkbench (engine tests, run with TC_WORKBENCH=all). Features: id:entry, kw:KEYWORD, kit:item (carried), buy:item (bought), tag:TAG (a tag of a carried item), buytag:TAG (a tag of a bought item); join with & for 'all of', end a part with * for a prefix. favour weights add to a model's score; avoid patterns are refused; armoury: pieces the lists keep in their Armoury (the gun batteries of the Iron Wall), but for those in noArmoury (category-style: a battery costs a 700 horde two bodies and it won 14 of 40 games, not 24); require: at least N models with the feature (requireHorde: the same for the horde lists, over require). A model that gives up its only Melee Weapon costs a list 300 points (BUILDER-19) unless the subfaction sets \"allowUnarmed\": true. The synergy behind each recipe is docs/template-synergy-v1.1.md.",
  "subfactions": {
   "Court": {"require": {"buytag:SPELL": 2}, "prefix": "court", "label": "Court", "names": {"elite": "Court sinful elite", "horde": "Court sin-fed host"},
    "note": "Every DEMONIC model turns the Blood it would cause into Sin Markers (Mortal Suffering); the Sorcerer and Praetor spend them on Goetic Spells.",
@@ -72,9 +72,9 @@
    "favour": {"id:jabirean-alchemist": 3, "buy:troop-flag": 2, "id:takwin-homunculus": 1.5, "id:lion-of-jabir": 1.5, "id:janissary-faris": 1},
    "avoid": []},
   "Sultanate/ironwall": {"prefix": "sultanate", "label": "Iron Wall", "names": {"elite": "Iron Wall siege guard", "horde": "Iron Wall sappers"},
-   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs.",
+   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs; a shooter mans the Grand Cannon gun battery.",
    "favour": {"id:silahdar": 3, "id:janissary-officer": 1.5, "id:sultanate-sapper": 1, "id:janissary": 1},
-   "avoid": []},
+   "avoid": [], "armoury": {"grand-cannon": 1}, "noArmoury": ["700-horde"]},
 
   "Trench Pilgrims": {"prefix": "tp", "label": "Trench Pilgrims", "names": {"elite": "Pilgrim zealots", "horde": "Pilgrim throng"},
    "note": "The War Prophet leads faithful Pilgrims and Stigmatic Nuns forward; numbers and blessings over armour.",

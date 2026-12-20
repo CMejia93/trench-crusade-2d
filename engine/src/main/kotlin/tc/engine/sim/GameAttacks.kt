@@ -697,7 +697,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         val scatters = scatterRadius > 0 && "SCATTER" in w.tags
         // APP-42: the picture plays before [blastResolve] scatters the shot, so it asks for the same point here
         emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, "MISS", before, FxStyle.of(w), w.id,
-            landedAt = if (scatters) scatterLanding(a, t.pos, scatterRadius, scatterInches()) else null))
+            landedAt = if (scatters) scatterLanding(a, t.pos, scatterRadius, scatterInches()) else null, origin = batteryOf(w)?.centre))
         // Sultanate p.13: against SCATTER the Assassin slips after the attack scatters and before who is hit is worked out ([blastResolve])
         if (slips) { if (scatters) pendingSlip = t.id else timeSlip(t) }
         return false
@@ -971,7 +971,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     if (outcome == InjuryOutcome.OUT_OF_ACTION) checkElimination()
     emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, when (outcome) {
         InjuryOutcome.NO_EFFECT -> "NO EFFECT"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; InjuryOutcome.DOWN -> "DOWN"; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"
-    }, before, FxStyle.of(w).copy(reactOnly = reactOnly), w.id, landedAt = if (w.kind == WeaponKind.RANGED) blastLanding else null))
+    }, before, FxStyle.of(w).copy(reactOnly = reactOnly), w.id, landedAt = if (w.kind == WeaponKind.RANGED) blastLanding else null, origin = batteryOf(w)?.centre))
     // SIM-29: the blow-backs come after the blow has been shown, so the model is seen hit where it stood and then flying
     // Mighty Explosion (Infernal Bomb, Heretic Legions p.12, Naval Raiders p.34) and Choking Gas (Gas Bombs, Heretic Legions p.16): a model hit and not
     // taken Out of Action moves D3" in a straight line, even if Down: the model hit directly goes away from the attacker, one caught in the BLAST away

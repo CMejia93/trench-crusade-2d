@@ -7452,7 +7452,7 @@
    "style": "elite",
    "models": [
     {
-     "key": "brazen-bull+great-hammer-maul",
+     "key": "brazen-bull+iron-wall-kalkan",
      "n": 1
     },
     {
@@ -7460,19 +7460,22 @@
      "n": 1
     },
     {
-     "key": "sultanate-sapper+standard-armour",
-     "n": 1
-    },
-    {
      "key": "silahdar+great-sword-axe+janissary-veteran+~halberd-gun-melee+~halberd-gun-ranged",
      "n": 1
     },
     {
-     "key": "janissary-officer+alchemical-fire+alchemist-armour+combat-helmet+~reinforced-armour",
+     "key": "janissary-officer+standard-armour+~reinforced-armour",
+     "n": 1
+    },
+    {
+     "key": "janissary-officer+trench-knife+~great-sword-axe+~reinforced-armour+~siege-jezzail",
      "n": 1
     }
    ],
-   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs. Elite: few, well-kitted models. Not simulated: Grand Cannon gun batteries and Unstoppable Object push; Anqa Guard, Explosive Charges, Iron Wall Kalkan (Othismos); Banner of Desert Wind's LEADER Keyword (as with the Troop Flag).",
+   "armoury": {
+    "grand-cannon": 1
+   },
+   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs; a shooter mans the Grand Cannon gun battery. Elite: few, well-kitted models.",
    "source": "built"
   },
   {
@@ -7513,7 +7516,7 @@
      "n": 1
     }
    ],
-   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs. Horde: as many bodies as the Field Strength allows. Not simulated: Grand Cannon gun batteries and Unstoppable Object push; Anqa Guard, Explosive Charges, Iron Wall Kalkan (Othismos); CUMBERSOME (carried by Silahdar).",
+   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs. Horde: as many bodies as the Field Strength allows. Not simulated: CUMBERSOME (carried by Silahdar).",
    "source": "built"
   },
   {
@@ -7526,35 +7529,38 @@
    "style": "elite",
    "models": [
     {
-     "key": "brazen-bull+great-hammer-maul",
+     "key": "jabirean-alchemist+kilij+~cloak-of-alamut+~corrosive-ammunition+~jezzail+~standard-armour+~trench-club",
      "n": 1
     },
     {
-     "key": "sultanate-sapper+sword-axe",
+     "key": "sultanate-sapper+siege-jezzail+~alaybozan",
      "n": 1
     },
     {
-     "key": "sultanate-sapper+rocket-propelled-grenade",
+     "key": "sultanate-sapper+musical-instrument+rocket-propelled-grenade+~alaybozan",
      "n": 1
     },
     {
-     "key": "sultanate-sapper+mountaineer-kit",
+     "key": "sultanate-sapper+great-hammer-maul+siege-jezzail+~alaybozan",
      "n": 1
     },
     {
-     "key": "silahdar+kilij+~halberd-gun-melee+~halberd-gun-ranged",
+     "key": "silahdar+great-sword-axe+janissary-veteran+~halberd-gun-melee+~halberd-gun-ranged",
+     "n": 1
+    },
+    {
+     "key": "janissary-officer+alchemical-fire+alchemist-armour+~reinforced-armour",
      "n": 1
     },
     {
      "key": "janissary-officer+holy-relic+medi-kit",
      "n": 1
-    },
-    {
-     "key": "janissary-officer+~siege-jezzail",
-     "n": 1
     }
    ],
-   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs. Elite: few, well-kitted models. Not simulated: Grand Cannon gun batteries and Unstoppable Object push; Anqa Guard, Explosive Charges, Iron Wall Kalkan (Othismos); Banner of Desert Wind's LEADER Keyword (as with the Troop Flag).",
+   "armoury": {
+    "grand-cannon": 1
+   },
+   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs; a shooter mans the Grand Cannon gun battery. Elite: few, well-kitted models.",
    "source": "built"
   },
   {
@@ -7567,11 +7573,15 @@
    "style": "horde",
    "models": [
     {
-     "key": "brazen-bull+~flame-cannon+~titan-zulfiqar",
+     "key": "jabirean-alchemist+~cloak-of-alamut",
      "n": 1
     },
     {
-     "key": "sultanate-sapper+sword-axe",
+     "key": "sultanate-sapper+musket+~alaybozan",
+     "n": 1
+    },
+    {
+     "key": "sultanate-sapper+rocket-propelled-grenade",
      "n": 1
     },
     {
@@ -7579,7 +7589,15 @@
      "n": 1
     },
     {
-     "key": "sultanate-sapper+combat-helmet+sword-axe",
+     "key": "sultanate-sapper+mountaineer-kit+standard-armour+~alchemical-ammunition",
+     "n": 1
+    },
+    {
+     "key": "azeb-skirmisher+dup:trench-club+light-skirmishers",
+     "n": 1
+    },
+    {
+     "key": "azeb-skirmisher+sword-axe",
      "n": 1
     },
     {
@@ -7587,23 +7605,22 @@
      "n": 1
     },
     {
-     "key": "azeb-skirmisher+trench-knife",
-     "n": 2
-    },
-    {
-     "key": "silahdar+kilij+~halberd-gun-melee+~halberd-gun-ranged",
+     "key": "silahdar+alchemical-ammunition+great-hammer-maul+~halberd-gun-melee+~halberd-gun-ranged",
      "n": 1
     },
     {
-     "key": "janissary-officer+~siege-jezzail",
-     "n": 2
+     "key": "sipahi-automaton",
+     "n": 1
     },
     {
      "key": "mamluk-faris-sultanate",
      "n": 1
     }
    ],
-   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs. Horde: as many bodies as the Field Strength allows. Not simulated: Grand Cannon gun batteries and Unstoppable Object push; Anqa Guard, Explosive Charges, Iron Wall Kalkan (Othismos); Banner of Desert Wind's LEADER Keyword (as with the Troop Flag); Sworn Brethren Fireteam.",
+   "armoury": {
+    "grand-cannon": 1
+   },
+   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs; a shooter mans the Grand Cannon gun battery. Horde: as many bodies as the Field Strength allows.",
    "source": "built"
   },
   {
@@ -7612,39 +7629,42 @@
    "faction": "Sultanate",
    "variant": "ironwall",
    "category": 900,
-   "swap": 0,
+   "swap": 2,
    "style": "elite",
    "models": [
     {
-     "key": "brazen-bull+grand-cannon",
+     "key": "brazen-bull+marid-shovel+rocket-propelled-grenade",
      "n": 1
     },
     {
-     "key": "sultanate-sapper+great-sword-axe+machine-gun+~alaybozan+~alchemical-ammunition",
+     "key": "sultanate-sapper",
      "n": 1
     },
     {
-     "key": "azeb-skirmisher+dup:trench-club",
+     "key": "sultanate-sapper+great-sword-axe",
      "n": 1
     },
     {
-     "key": "silahdar+alchemical-fire+kilij+~halberd-gun-melee+~halberd-gun-ranged",
+     "key": "sultanate-sapper+great-sword-axe+siege-jezzail+~alaybozan+~alchemical-ammunition",
      "n": 1
     },
     {
-     "key": "janissary-officer+trench-club",
+     "key": "silahdar+great-sword-axe+janissary-veteran+~halberd-gun-melee+~halberd-gun-ranged",
      "n": 1
     },
     {
-     "key": "janissary-officer+damascus-armour+great-hammer-maul+~great-sword-axe+~reinforced-armour",
+     "key": "janissary-officer+kilij",
      "n": 1
     },
     {
-     "key": "sipahi-automaton-polearm",
+     "key": "janissary-officer+rocket-propelled-grenade",
      "n": 1
     }
    ],
-   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs. Elite: few, well-kitted models. Not simulated: Grand Cannon gun batteries and Unstoppable Object push; Anqa Guard, Explosive Charges, Iron Wall Kalkan (Othismos); CUMBERSOME (carried by Sipahi Automaton Cavalry (Polearm and Shield)).",
+   "armoury": {
+    "grand-cannon": 1
+   },
+   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs; a shooter mans the Grand Cannon gun battery. Elite: few, well-kitted models.",
    "source": "built"
   },
   {
@@ -7653,36 +7673,12 @@
    "faction": "Sultanate",
    "variant": "ironwall",
    "category": 900,
-   "swap": 5,
+   "swap": -1,
    "style": "horde",
    "models": [
     {
-     "key": "jabirean-alchemist+~cloak-of-alamut",
-     "n": 1
-    },
-    {
-     "key": "brazen-bull+trench-shield+~flame-cannon+~standard-armour+~titan-zulfiqar",
-     "n": 1
-    },
-    {
-     "key": "sultanate-sapper+siege-jezzail+~alaybozan",
-     "n": 1
-    },
-    {
-     "key": "sultanate-sapper+standard-armour",
-     "n": 1
-    },
-    {
-     "key": "sultanate-sapper+rocket-propelled-grenade+~alaybozan",
-     "n": 1
-    },
-    {
-     "key": "sultanate-sapper+great-sword-axe+siege-jezzail+~alaybozan+~alchemical-ammunition",
-     "n": 1
-    },
-    {
-     "key": "azeb-skirmisher+dup:trench-club+light-skirmishers",
-     "n": 1
+     "key": "sultanate-sapper+rocket-propelled-grenade",
+     "n": 2
     },
     {
      "key": "azeb-skirmisher+standard-armour",
@@ -7693,19 +7689,38 @@
      "n": 1
     },
     {
-     "key": "silahdar+alchemical-ammunition+great-hammer-maul+~halberd-gun-melee+~halberd-gun-ranged",
+     "key": "azeb-skirmisher+trench-shield+~jezzail",
+     "n": 2
+    },
+    {
+     "key": "azeb-skirmisher+mountaineer-kit",
      "n": 1
     },
     {
-     "key": "janissary-officer+sword-axe",
+     "key": "silahdar+trench-club+~halberd-gun-melee+~halberd-gun-ranged+~reinforced-armour",
      "n": 1
     },
     {
-     "key": "janissary-officer+standard-armour+~reinforced-armour",
+     "key": "janissary-officer+trench-club",
+     "n": 1
+    },
+    {
+     "key": "janissary-officer+trench-knife",
+     "n": 1
+    },
+    {
+     "key": "sipahi-automaton",
+     "n": 1
+    },
+    {
+     "key": "mamluk-faris-sultanate",
      "n": 1
     }
    ],
-   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs. Horde: as many bodies as the Field Strength allows. Not simulated: Grand Cannon gun batteries and Unstoppable Object push; Anqa Guard, Explosive Charges, Iron Wall Kalkan (Othismos); Banner of Desert Wind's LEADER Keyword (as with the Troop Flag).",
+   "armoury": {
+    "grand-cannon": 1
+   },
+   "note": "The Silahdar, Janissary Officers and Sappers hold ground; elevated shooters get +2 DICE and Siege Jezzail teams shoot in pairs; a shooter mans the Grand Cannon gun battery. Horde: as many bodies as the Field Strength allows.",
    "source": "built"
   },
   {

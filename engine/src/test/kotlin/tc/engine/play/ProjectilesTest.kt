@@ -50,6 +50,17 @@ class ProjectilesTest {
         assertTrue(!Projectiles.isLong(hit.copy(fx = StrikeFx(AttackFx.RIFLE, reactOnly = true)), far) && !Projectiles.isLong(hit.copy(ranged = false), far))
     }
 
+    /** SIM-25: a gun battery's shot leaves the gun's muzzle, is measured from the gun, and its crew neither kicks nor shoots. */
+    @Test fun `a gun battery fires from its own muzzle`() {
+        val gun = tc.engine.sim.Pt(400, 500); val v = view(mv(0, 2, 2, true), mv(1, 20, 5, false))
+        val s = strike(AttackFx.SHELL).copy(origin = gun)
+        val shot = Projectiles.plan(s, v, open, 1000).single()
+        assertTrue(shot.from.x > 4.9 && shot.from.x < 5.2 && abs(shot.from.z - 5.0) < 0.1, "${shot.from}")
+        assertEquals(TableMeshes.GUN_MUZZLE, shot.from.y, 1e-9)
+        assertTrue(Projectiles.isLong(s, v)); assertTrue(!Projectiles.isLong(s.copy(origin = tc.engine.sim.Pt(1000, 500)), v), "the range from the gun")
+        for (t in listOf(0.1f, 0.3f, 0.5f)) assertEquals(v.models[0].atX to v.models[0].atY, FxPose.centre(v.models[0], v, s, t))
+    }
+
     @Test fun `a burst fires its shots, a shotgun five pellets, and none is launched before 0`() {
         val v = view(mv(0, 2, 5, true), mv(1, 25, 5, false))
         assertEquals(4, Projectiles.plan(strike(AttackFx.BURST, shots = 4), v, open, 400).size)

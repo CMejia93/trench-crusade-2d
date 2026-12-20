@@ -55,8 +55,9 @@ sealed interface Motion {
      * BLAST that scattered or was aimed at a point came down (the same cell as [ShotFlight.landing]; APP-42); null: at the target, or a plain miss.
      * APP-62: a shot at a point is one Strike of its own with `target` [POINT], sent before the models it catches: `result` is HIT, SCATTER or MISS and
      * `landedAt` is always set (the aimed point on a miss that does not scatter). Those models' own strikes are [StrikeFx.reactOnly].
+     * SIM-25: [origin] is where the shot leaves from when that is not the model: the gun battery it fires, which flashes while its crew stands idle.
      */
-    data class Strike(override val actor: Int, val target: Int, val weapon: String, val ranged: Boolean, val result: String, val before: Status, val fx: StrikeFx = StrikeFx.DEFAULT, val weaponId: String = "", val landedAt: Pos? = null) : Motion {
+    data class Strike(override val actor: Int, val target: Int, val weapon: String, val ranged: Boolean, val result: String, val before: Status, val fx: StrikeFx = StrikeFx.DEFAULT, val weaponId: String = "", val landedAt: Pos? = null, val origin: Pt? = null) : Motion {
         val atPoint: Boolean get() = target == POINT
         /** The shot goes off where it ends: a hit, or a BLAST that scattered. */
         val goesOff: Boolean get() = result != "MISS" || (landedAt != null && !atPoint)

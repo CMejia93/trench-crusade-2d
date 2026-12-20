@@ -238,13 +238,14 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
     val miss = !anim.goesOff
     val seed = anim.actor * 31 + anim.target
     // the two ends, as the tokens are drawn right now (the striker may be mid-swing)
-    val a = fxCentre(am, view, anim, t0).let { Offset(it.x * c, it.y * c) }
-    val a0 = Offset((am.atX) * c, (am.atY) * c)
+    val gun = anim.origin?.let { Offset(it.x / 100f * c, it.y / 100f * c) }   // SIM-25: a gun battery fires from its own muzzle
+    val a = gun ?: fxCentre(am, view, anim, t0).let { Offset(it.x * c, it.y * c) }
+    val a0 = gun ?: Offset((am.atX) * c, (am.atY) * c)
     val spot0 = anim.landedAt?.let { Offset((it.x + 0.5f) * c, (it.y + 0.5f) * c) } ?: a0
     val b0 = if (landed && end != null) Offset(end.x * c, end.y * c) else if (bm == null) spot0 else Offset((bm.atX) * c, (bm.atY) * c)
     val b = if (bm == null) b0 else fxCentre(bm, view, anim, t0).let { Offset(it.x * c, it.y * c) }
     val u = unit(a0, b0); val pv = perp(u)
-    val ra = c * 0.38f * (am.baseMm.coerceAtLeast(25) / 25f); val rb = c * 0.38f * ((bm?.baseMm ?: 25).coerceAtLeast(25) / 25f)
+    val ra = c * 0.38f * ((if (gun != null) tc.engine.sim.BATTERY_MM else am.baseMm).coerceAtLeast(25) / 25f); val rb = c * 0.38f * ((bm?.baseMm ?: 25).coerceAtLeast(25) / 25f)
     val muzzle = a0.plus2(u, ra * 0.9f)
     val ti = FxPose.nativeImpact(fx)
     val hit = t - ti          // time since the blow landed (negative before)

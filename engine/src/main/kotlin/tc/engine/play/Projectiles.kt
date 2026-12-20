@@ -1,6 +1,7 @@
 package tc.engine.play
 
 import tc.engine.sim.AttackFx
+import tc.engine.sim.BATTERY_MM
 import tc.engine.sim.Board
 import tc.engine.sim.Geometry
 import tc.engine.sim.Motion
@@ -30,6 +31,7 @@ object Projectiles {
     /** Flight speed in inches per second. */
     private fun speed(k: Kind) = when (k) { Kind.BULLET, Kind.TRACER, Kind.PELLET -> 25.0; Kind.ARROW -> 16.0; Kind.ORB -> 10.0; Kind.FLAME -> 9.0; Kind.GRENADE -> 9.0; Kind.SHELL -> 8.0; Kind.LASH -> 30.0 }
 
+    private const val UNIT = Geometry.UNIT.toDouble()
     private fun chest(board: Board, m: ModelView): V3 = V3(m.atX.toDouble(), board.heightAt(m.pos) + 0.6 * Geometry.bodyHeight(m.baseMm, m.heightMm), m.atY.toDouble())
 
     fun plan(motion: Motion, view: ViewState, board: Board, fxMs: Int, fxId: Int = 0): List<Shot> {
@@ -47,9 +49,10 @@ object Projectiles {
         val landed = s.landedAt
         val hit = s.goesOff
         val onSpot = hit || landed != null   // a miss at a point still comes down there (APP-62)
-        val ac = chest(board, a); val tc = if (landed != null) cellTop(board, landed) else chest(board, t ?: return emptyList())
+        val gun = s.origin   // SIM-25: a gun battery's shot leaves its own muzzle
+        val ac = if (gun != null) V3(gun.x / UNIT, board.groundAt(gun.cell) + TableMeshes.GUN_MUZZLE, gun.y / UNIT) else chest(board, a); val tc = if (landed != null) cellTop(board, landed) else chest(board, t ?: return emptyList())
         val dir = (tc - ac).let { d -> val l = hypot(d.x, d.z); if (l < 1e-9) V3(1.0, 0.0, 0.0) else V3(d.x / l, 0.0, d.z / l) }
-        val muzzle = ac + dir * (Geometry.radius(a.baseMm) + 0.1)
+        val muzzle = ac + dir * (Geometry.radius(if (gun != null) BATTERY_MM else a.baseMm) + 0.1)
         val land = (FxPose.impactAt(s.fx) * fxMs).toInt()
         // a miss: off the target sideways by a fixed amount chosen from the fx id, then on to the first wall or the table edge
         val side = V3(-dir.z, 0.0, dir.x) * (if (fxId % 2 == 0) 1.0 else -1.0)
@@ -116,7 +119,8 @@ object Projectiles {
         val s = (motion as? Motion.Strike)?.takeIf { it.ranged && it.fx.kind.ranged && !it.fx.reactOnly && !it.atPoint } ?: return false
         val a = view.models.firstOrNull { it.id == s.actor } ?: return false
         val t = view.models.firstOrNull { it.id == s.target } ?: return false
-        return hypot((a.atX - t.atX).toDouble(), (a.atY - t.atY).toDouble()) - Geometry.radius(a.baseMm) - Geometry.radius(t.baseMm) > LONG_RANGE
+        val x = s.origin?.let { it.x / UNIT } ?: a.atX.toDouble(); val y = s.origin?.let { it.y / UNIT } ?: a.atY.toDouble()
+        return hypot(x - t.atX, y - t.atY) - Geometry.radius(if (s.origin != null) BATTERY_MM else a.baseMm) - Geometry.radius(t.baseMm) > LONG_RANGE
     }
 
     /**
