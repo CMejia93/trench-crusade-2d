@@ -56,6 +56,9 @@ Started 2026-12-20T00:38:32-05:00 · Resolved 2026-12-20T00:40:13-05:00 · Elaps
 ## Execution log (APP-98)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-20T00:40:23-05:00 | 2026-12-20T00:42:57-05:00 | 2m | see 08 | done |
+
+Started 2026-12-20T00:40:23-05:00 · Resolved 2026-12-20T00:42:57-05:00 · Elapsed 2m · Active 2m
 
 ## Execution log (APP-99)
 | Session | Start | End | Duration | Commits | Result |
@@ -88,5 +91,16 @@ Started 2026-12-20T00:38:32-05:00 · Resolved 2026-12-20T00:40:13-05:00 · Elaps
 **Differs from the plan.** The plan glides first and then does what the tap did. For a unit you tap to preview, that would have replaced the centring at once with the preview's framing (the unit and all its targets), so a unit tapped on the map is centred on, zoom kept, and only a unit picked from a list is framed with its targets.
 
 **Left out.** Nothing. Not checked on a device.
+
+**Phone test.** 07 smoke step 16 reworded.
+
+## Outcome (2026-12-20, APP-98)
+**Intent.** When the active player changes, the camera zooms on a model that can activate, or on the model a pending decision affects.
+
+**Applied solution.** `CameraFocus` (engine, pure): `focusOf` gives the model of every prompt (its `when` has no `else`, so a new prompt must say which), the candidate nearest the view for a choice of models; `moves` says when the camera goes: for `PickModel` once the opponent has acted, for a decision when it is of another kind than the last question. `GameScreen` sends the camera there once no action is playing (`CameraCtl.show`, `CameraDirector.forPrompt`: 5" round the model), in 2D and 3D, in what the HUD leaves free. Tests: `CameraFocusTest`.
+
+**Differs from the plan.** `focusOf` takes the view's centre, which "nearest" needs. A card with no model in it (`Choose`) and the questions about a whole side leave the camera where it is. "Camera follows the action" off turns this off too.
+
+**Left out.** Nothing. When the camera moves in a running match has no test; the rule (`moves`) does. Not checked on a device.
 
 **Phone test.** 07 smoke step 16 reworded.
