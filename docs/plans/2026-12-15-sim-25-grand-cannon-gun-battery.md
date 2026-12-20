@@ -36,4 +36,11 @@ The code moved since 3ba7847, but every block the steps rely on is still there b
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-12-20T02:48:17-05:00 | 2026-12-20T02:56:46-05:00 | 0h 08m | e5c6124, b5a4547 | part: G1; stale check: small drift; amended |
+| 1 | 2026-12-20T02:48:17-05:00 | 2026-12-20T02:56:46-05:00 | 0h 08m | e5c6124, b5a4547 | part: G1 (PR 119); stale check: small drift; amended. Stopped before G2 at a context compaction; G2 to G4 not started |
+
+## Notes for G2 to G4 (from reading the code in session 1; nothing of it written yet)
+- **State today:** the Builder sells, saves and prices batteries and `Warband.batteries` carries the count, but `newGame` and `newGameUndeployed` do not read it: a bought battery does not appear in a game until G2.
+- **G2:** `GameFactions.kt` `altarCells` / `altarAnchors` / `autoAltars` already place a 2 x 2 cell piece, which fits a 50mm base. `DeployChoice.Place`, `Prompt.Deploy` and the app's `HudDeployRow` take only a `ModelState`; `Prompt.DeployAltar` is the prompt that places a piece.
+- **G3:** a piece's own cells block the sight lines that start on them, so Line of Sight from the battery must leave its cells out. `attackContext` and `resolveAttackCore` measure from the attacker; `AttackContext.enforceLoadout` must accept a `grand-cannon` the model does not carry. `othismos` (`GameSultanate.kt`) is the closest model for the Reposition! push. Unstoppable Object already covers `grand-cannon`.
+- **After G3:** drop the "not simulated" marks: `Variants.kt` (ironwall `notSimulated`), `faction-rules.json` and `tools/faction-rules-gen.py`, `docs/not-simulated-flags-v1.1.md`, `docs/sultanate-audit-v1.1.md`, `docs/02-audit-status.md`.
+- **To check at the close-out:** whether the Trench Companion export and import carry Armoury batteries (G1 did not touch them; a finding for 06 if they do not).
