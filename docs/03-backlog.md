@@ -14,7 +14,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
 - **APP-125** [CODE] [Sonnet]: no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
-- **APP-100** [THREAD] [Opus]: followed and targeted models behind terrain show clearly through a larger see-through cut. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
 - **APP-102** [THREAD] [Opus]: Eye view offered for every ranged attack. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
 - **APP-136** [CODE] [Sonnet] (the strip's top-centre spot is APP-131, done): the roll history pulled down from a handle at the top centre; the 🎲 chip goes. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-136.
 - **APP-95** [CODE] [Opus]: placement phase camera behind your deployment zone, facing the opponent. Plan: `docs/plans/2026-12-17-app-95-deployment-row.md`.
