@@ -32,7 +32,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 90   # up to 50 minutes of waiting for Slow tests, then the build
+    timeout-minutes: 120   # up to 40 minutes of waiting for CI and 50 for Slow tests, then the build
     steps:
       - uses: actions/checkout@v5
         with:
@@ -55,9 +55,19 @@ jobs:
           code_sha=$(git log -1 --format=%H -- . ':!docs' ':!*.md')
           # CI runs once per push, on the pushed tip, and a merge usually ends with a DOCS commit: so the commit that changed code often has no run
           # of its own. Any passed push run on main whose commit has the same code as HEAD counts.
-          ok=""
-          for sha in $(gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=30" --jq '.workflow_runs[].head_sha'); do
-            if git cat-file -e "${sha}^{commit}" 2>/dev/null && [ -z "$(git diff --name-only "$sha" HEAD -- . ':!docs' ':!*.md')" ]; then ok="$sha"; break; fi
+          # same_code_run <status filter>: the newest push CI run on main with that status whose commit has the same code as HEAD
+          same_code_run() {
+            for sha in $(gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?branch=main&event=push&${1}&per_page=30" --jq '.workflow_runs[].head_sha'); do
+              if git cat-file -e "${sha}^{commit}" 2>/dev/null && [ -z "$(git diff --name-only "$sha" HEAD -- . ':!docs' ':!*.md')" ]; then echo "$sha"; return; fi
+            done
+          }
+          ok=$(same_code_run status=success)
+          # a run started right after a merge: CI on that code may still be queued or running, so wait for it (up to 40 minutes)
+          for i in $(seq 1 40); do
+            [ -n "$ok" ] && break
+            [ -z "$(same_code_run status=queued)$(same_code_run status=in_progress)" ] && break
+            echo "CI still running on this code, waiting (${i}/40 min)"; sleep 60
+            ok=$(same_code_run status=success)
           done
           if [ -z "$ok" ]; then echo "::warning::CI has not passed on the code of ${code_sha::7}: no release this run"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "CI passed on ${ok::7}, same code as ${code_sha::7}"
@@ -116,4 +126,6 @@ jobs:
             echo "## Changes"
             git log "$range" --no-merges --format='- %s (%h)' | { grep -v -E '^- DOCS:' || true; } | head -100
           } > notes.md
-          gh release create "$tag" "out/trench-crusade-sim-${version}.apk" --target "$GITHUB_SHA" --title "Trench Crusade 2D ${version}" --notes-file notes.md
+          # "Release N" counts the releases published so far (Christian, 2026-12-20); the Actions run number (#10 ...) also counts runs that published nothing
+          n=$(( $(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq length) + 1 ))
+          gh release create "$tag" "out/trench-crusade-sim-${version}.apk" --target "$GITHUB_SHA" --title "Release ${n} · Trench Crusade 2D ${version}" --notes-file notes.md
