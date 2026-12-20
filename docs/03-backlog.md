@@ -19,9 +19,8 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **BUILDER-22** [THREAD] [Opus] (⛓ waits for SIM-24): the cause of the faction-wide lows, by replays. Plan: `docs/plans/2026-12-15-builder-22-faction-wide-lows.md`.
 - **APP-106** [THREAD] [Opus] (⛓ waits for APP-105: built on its seats and per-side views): the wire protocol in `:engine`. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-106.
 - **APP-107** [THREAD] [Opus] (⛓ waits for APP-106: same files): resync, resume, verifiable dice, timeouts. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-107.
-- **APP-116** [THREAD] [Opus]: spike: the engine on Kotlin/Wasm with a Compose for web 2D board, the first web item. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, APP-116.
 - **BUILD-22** [THREAD] [Opus] (after APP-116, whose spike shows what breaks): `:engine` as Kotlin Multiplatform (JVM + wasmJs). Plan: `docs/plans/2026-12-18-app-116-web-port.md`, BUILD-22.
-- **APP-117** [THREAD] [Opus] (⛓ waits for APP-106: its protocol; ⛓ waits for BUILD-22): the engine in a Web Worker as a local host. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, APP-117.
+- **APP-117** [THREAD] [Opus] (⛓ waits for APP-106: its protocol; ⛓ waits for BUILD-22): the engine in a Web Worker as a local host. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, APP-117. ⚠ see APP-162 (finding) before starting.
 - **APP-118** [THREAD] [Opus] (⛓ waits for APP-117: the web screens drive its Worker host; three sessions; run when no APP item is open in a code thread): the app as a Compose Multiplatform module. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, APP-118.
 - **APP-119** [THREAD] [Sonnet] (⛓ waits for APP-118: same files): mouse and keyboard and a wide PC layout. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, APP-119.
 - **BUILD-23** [THREAD] [Sonnet] (gate: Christian creates the Cloudflare Pages project, adds the deploy token as a GitHub secret and decides listed or unlisted; ⛓ waits for APP-119): web build and CI deploy. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, BUILD-23.

@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-162, BUILDER-25, SIM-44, RULES-18, MOVE-17, SCENARIOS-5, BUILD-27, TEST-16, DOCS-13.
+Next free: APP-163, BUILDER-25, SIM-44, RULES-18, MOVE-17, SCENARIOS-5, BUILD-28, TEST-16, DOCS-13.
 
 ## Findings
 - **BUILDER-24** [CODE] (SIM-25 close-out, `TrenchCompanionExport.kt` `export`): a warband's gun batteries (`Roster.armoury`) are not written to a Trench Companion export, though the exported total counts their 60 ducats each, and the import never reads any. Needs a real Trench Companion export with a Grand Cannon in its stash to copy the shape; until then the export could at least name what it leaves out.
@@ -27,3 +27,5 @@ Next free: APP-162, BUILDER-25, SIM-44, RULES-18, MOVE-17, SCENARIOS-5, BUILD-27
 - **APP-120** [THREAD] (web port plan, 2026-12-18, `docs/plans/2026-12-18-app-116-web-port.md`): the 3D table on the web; the web port shows the 2D board only. Filament has a WebGL2 build but `TableRenderer` / `HdBoard` drive its Android Java API, so it needs a Kotlin/Wasm binding or a three.js renderer fed by `TableCamera` / `FxPose`. After BUILD-23.
 - **BUILD-24** [THREAD] (web port plan, 2026-12-18): retire `web/engine.js`, the hand-ported odds, by building `calculator.html` on the Wasm engine from BUILD-22, so the odds come from one engine too (and `tools/test_engine_js.cjs` goes with it). After BUILD-22.
 - **APP-161** [CODE] (APP-105 step 6, `Setup.kt`): no screen starts a match of two people on one phone, though the session supports it (`seats = setOf(0, 1)`). It needs a "Pass and play" choice in Setup, a "hand the phone to the other player" curtain when `promptSeat` changes, and the match screen answering for, and drawing `viewFor` of, the asked seat.
+- **APP-162** [TEAM] (APP-116, `docs/web-spike.md`): Undo replays the game from its record, about 3 s late in a game in the browser (1.3 to 1.8 s on the JVM on the PC), so APP-117 step 2's "Undo works as today" would freeze the web game that long. Options: accept it with a progress note, or keep state snapshots. Affects: APP-117.
+- **BUILD-27** [CODE] (APP-116): the blocking Worker and the Compose page were tried in Chrome and Edge only. Try `spike/web` (branch `spike/web`) in Firefox and Safari before BUILD-23 promises them.
