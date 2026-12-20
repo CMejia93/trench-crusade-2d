@@ -85,6 +85,15 @@ object TableMeshes {
         }
     }
 
+    /** APP-61: the colour of the dust a shot raises from cell [p]: stone from a wall or a tall piece, earth from the ground; null from lava. */
+    fun dustColour(board: Board, p: Pos): Int? = when {
+        column(board, p) != null -> STONE_DUST
+        board.at(p) == Terrain.WALL -> null
+        else -> EARTH_DUST
+    }
+    const val STONE_DUST = 0xA09A90
+    const val EARTH_DUST = 0x9A7B58
+
     private fun linear(rgb: Int, k: Double = 1.0): FloatArray {
         fun ch(v: Int) = ((v / 255.0).pow(2.2) * k).toFloat().coerceIn(0f, 4f)
         return floatArrayOf(ch(rgb shr 16 and 0xFF), ch(rgb shr 8 and 0xFF), ch(rgb and 0xFF), 1f)

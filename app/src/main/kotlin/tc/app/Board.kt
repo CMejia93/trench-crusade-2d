@@ -564,6 +564,8 @@ private fun DrawScope.drawTokens(
     shotEnd: Offset? = null,
     /** APP-127: the models whose base disc is filled in their side's colour (they can still activate). */
     filled: Set<Int> = emptySet(),
+    /** APP-61: the ring or the dust the shot playing leaves where it comes down. */
+    landing: tc.engine.play.Projectiles.Landing? = null,
 ) {
     val anim = if (fx != null && t < 1f) fx.motion else null
     val heads = HashMap<Int, Offset>()   // APP-43: the point above each drawn token, where its icons and pops go
@@ -679,7 +681,7 @@ private fun DrawScope.drawTokens(
             drawCircle(P.gold.copy(alpha = (1f - t) * 0.5f), r + c * 0.45f * t, o, style = Stroke(2.dp.toPx()))
         }
         is Motion.Special -> drawSpecialFx(anim, view, c, t, paint)
-        is Motion.Strike -> drawStrikeFx(anim, view, c, t, paint, shotEnd)
+        is Motion.Strike -> drawStrikeFx(anim, view, c, t, paint, shotEnd, landing, fx?.actMs ?: 0)
         is Motion.Travel -> drawTravelFx(anim, view, c, t, paint)
         else -> {}
     }
@@ -830,6 +832,8 @@ internal fun BoardPane(
     val shotEnd = remember(fx?.id) {
         (fx?.motion as? Motion.Strike)?.let { tc.engine.play.Projectiles.offTarget(it, view, board, fx.actMs, fx.id) }?.let { Offset(it.x.toFloat(), it.z.toFloat()) }
     }
+    // APP-61: the ring of its BLAST, or the dust where a miss hits something
+    val landing = remember(fx?.id) { fx?.let { tc.engine.play.Projectiles.landing(it.motion, view, board, it.actMs, it.id) } }
     val popNow = rememberPopClock(pops)
     // how far [fx] has got: null once it has ended (a pane created after it ends plays nothing)
     fun fxAt(f: Fx): Pair<Float, Long>? {
@@ -1088,7 +1092,7 @@ internal fun BoardPane(
                 for ((a, shape) in rangeShapes) drawRange(a, shape, base)
                 range?.let { drawRangeMarks(it, base) }
                 if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }
-                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled)
+                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing)
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
                 path?.let { drawGhostPath(it, ringShape, base, paint) }

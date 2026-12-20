@@ -452,7 +452,7 @@ internal fun GameState.blastAtPoint(m: ModelState, at: Pos, w: WeaponDef, radius
     if (mine) victims = emptyList()
     flight(m, at, landing, !ok && direct != null, victims, radius > 0)
     // APP-62: the shot is drawn once, here; the models it catches only react
-    emitMotion(Motion.Strike(m.id, Motion.Strike.POINT, w.name, true, if (mine) "MINE" else if (ok) "HIT" else if (landing != null) "SCATTER" else "MISS", Status.ACTIVE, FxStyle.of(w), w.id, landedAt = landing ?: at))
+    emitMotion(Motion.Strike(m.id, Motion.Strike.POINT, w.name, true, if (mine) "MINE" else if (ok) "HIT" else if (landing != null) "SCATTER" else "MISS", Status.ACTIVE, strikeFx(w), w.id, landedAt = landing ?: at))
     blastLanding = landing
     blastPoint = landing?.let { Pt.centreOf(it) }
     val directHit = direct?.let { d -> baseAt(Pt.centreOf(d)) { it in victims } }
@@ -700,7 +700,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         // APP-42: the picture plays before [blastResolve] scatters the shot, so it asks for the same point here; APP-70: and whether the bomb stays there as a mine
         val landing = if (scatters) scatterLanding(a, t.pos, scatterRadius, scatterInches()) else null
         if (landing != null && w.id == INFERNAL_BOMB) mineAnswer = wouldLeaveMine(a, w, landing, blastVictims(landing, scatterRadius, a).filter { !slips || it !== t })
-        emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, if (landing != null && mineAnswer == true) "MINE" else "MISS", before, FxStyle.of(w), w.id,
+        emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, if (landing != null && mineAnswer == true) "MINE" else "MISS", before, strikeFx(w), w.id,
             landedAt = landing, origin = batteryOf(w)?.centre))
         // Sultanate p.13: against SCATTER the Assassin slips after the attack scatters and before who is hit is worked out ([blastResolve])
         if (slips) { if (scatters) pendingSlip = t.id else timeSlip(t) }
@@ -975,7 +975,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     if (outcome == InjuryOutcome.OUT_OF_ACTION) checkElimination()
     emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, when (outcome) {
         InjuryOutcome.NO_EFFECT -> "NO EFFECT"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; InjuryOutcome.DOWN -> "DOWN"; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"
-    }, before, FxStyle.of(w).copy(reactOnly = reactOnly), w.id, landedAt = if (w.kind == WeaponKind.RANGED) blastLanding else null, origin = batteryOf(w)?.centre))
+    }, before, strikeFx(w).copy(reactOnly = reactOnly), w.id, landedAt = if (w.kind == WeaponKind.RANGED) blastLanding else null, origin = batteryOf(w)?.centre))
     // SIM-29: the blow-backs come after the blow has been shown, so the model is seen hit where it stood and then flying
     // Mighty Explosion (Infernal Bomb, Heretic Legions p.12, Naval Raiders p.34) and Choking Gas (Gas Bombs, Heretic Legions p.16): a model hit and not
     // taken Out of Action moves D3" in a straight line, even if Down: the model hit directly goes away from the attacker, one caught in the BLAST away
@@ -1002,3 +1002,6 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     if (w.id == "parasite-grenades" && t.alive && t.onTable && !over) forcedLine(a, t, 3, Tr.t("card.attacks.hallucinations", "rule" to Names.rule("Terrifying")), rng)
     return true
 }
+
+/** The picture of an attack with [w]; APP-61: Burning Inferno's BLAST is as wide as the Sin Markers paid for it. */
+private fun GameState.strikeFx(w: WeaponDef): StrikeFx = FxStyle.of(w).let { if (w.id == INFERNO_ATTACK) it.copy(area = infernoCost) else it }

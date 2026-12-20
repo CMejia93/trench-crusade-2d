@@ -35,6 +35,7 @@ class FxStyleTest {
         assertEquals(AttackFx.FLAME, fx("heavy-flamethrower").kind)
         assertEquals(AttackFx.GRENADE, fx("frag-grenade").kind)
         assertTrue(fx("gas-grenade").gas && fx("incendiary-grenade").fire && fx("frag-grenade").blast == 2)
+        assertEquals(listOf(2, 3, 3, 0, 0), listOf("frag-grenade", "murad-bombard", "infernal-bomb", "grand-cannon", "flame-cannon").map { fx(it).area }, "the ring of APP-61: only a weapon with BLAST has one")
         assertEquals(AttackFx.GRENADE, fx("satchel-charge").kind)
         assertEquals(AttackFx.SHELL, fx("grenade-launcher").kind)
         assertEquals(AttackFx.SHELL, fx("murad-bombard").kind)

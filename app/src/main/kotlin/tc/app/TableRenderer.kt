@@ -344,8 +344,8 @@ class TableRenderer(private val context: Context) {
             play?.let { if (it.t() >= 1f) play = null }
             if (follow != null) tableCam?.let { applyCamera(it) }
             if (play == null) playFx = null
-            if (glides.isNotEmpty() || play != null || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty() || sprites.values.any { it.sheet != null }) tableCam?.let { faceCamera(it) }
-            val moving = follow != null || play != null || glides.isNotEmpty() || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty()
+            if (glides.isNotEmpty() || play != null || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty() || landingShown || sprites.values.any { it.sheet != null }) tableCam?.let { faceCamera(it) }
+            val moving = follow != null || play != null || glides.isNotEmpty() || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty() || landingShown
             val cutWas = cut
             updateCut(now / 1_000_000L)
             // APP-13 phase 4: in the Eye view the picture stands still while you think, so a frame is drawn only when something changed (and a few
@@ -1064,6 +1064,7 @@ class TableRenderer(private val context: Context) {
         }
         strikeTouches()
         flyShots(rx, rz, nx, nz)
+        showLanding(rx, rz, nx, nz)
         for (e in embers) {
             val (x, y, z) = emberAt[e] ?: continue
             setTransform(e, upright(rx, rz, nx, nz, 0.7f, 0.7f, x.toFloat(), y.toFloat() + 0.05f, z.toFloat()))
@@ -1104,16 +1105,102 @@ class TableRenderer(private val context: Context) {
             val flash = ms > s.landMs
             val glow = when (s.kind) { tc.engine.play.Projectiles.Kind.FLAME -> 6f; tc.engine.play.Projectiles.Kind.ORB -> 4f; tc.engine.play.Projectiles.Kind.GRENADE, tc.engine.play.Projectiles.Kind.SHELL -> 1f; else -> 3f } * (if (flash) 1.6f else 1f)
             mi.setParameter("tint", ((s.colour shr 16) and 255) / 255f * glow, ((s.colour shr 8) and 255) / 255f * glow, (s.colour and 255) / 255f * glow, 1f)
-            // flame puffs grow as they go; streaks (tracer, lash, arrow) are drawn wider than tall
+            // flame puffs grow as they go; streaks (tracer, lash, arrow) lie along their flight (APP-61), longer than wide
             val k = ((ms - s.launchMs).toFloat() / (s.landMs - s.launchMs).coerceAtLeast(1)).coerceIn(0f, 1f)
             val sz = (s.size * (if (s.kind == tc.engine.play.Projectiles.Kind.FLAME) 0.5 + k else 1.0) * (if (flash) 2.5 else 1.0)).toFloat()
             val wide = when (s.kind) { tc.engine.play.Projectiles.Kind.TRACER -> 3f; tc.engine.play.Projectiles.Kind.LASH, tc.engine.play.Projectiles.Kind.ARROW -> 2f; else -> 1f }
-            setTransform(e, upright(rx, rz, nx, nz, sz * if (flash) 1f else wide, sz, pos.x.toFloat(), (pos.y - sz / 2).toFloat(), pos.z.toFloat()))
+            if (!flash && tc.engine.play.Projectiles.isStreak(s.kind)) setTransform(e, ribbon(s, ms, pos, sz * wide, sz))
+            else setTransform(e, upright(rx, rz, nx, nz, sz, sz, pos.x.toFloat(), (pos.y - sz / 2).toFloat(), pos.z.toFloat()))
             if (i !in shotShown) scene.addEntity(e)
             now += i
         }
         for (i in shotShown) if (i !in now) scene.removeEntity(shotPool[i].first)
         shotShown.clear(); shotShown += now
+    }
+    private val scratch = FloatArray(16)
+    /** APP-61: the picture quad as a ribbon [long] x [wide] inches centred on [pos], its long side along the flight of [s], turned to the camera. */
+    private fun ribbon(s: tc.engine.play.Projectiles.Shot, ms: Int, pos: tc.engine.play.V3, long: Float, wide: Float): FloatArray {
+        val (u, w) = tc.engine.play.Projectiles.ribbon(s, ms, pos, camEye)
+        val n = u cross w; val at = pos - w * (wide / 2.0)   // the quad stands on its bottom edge
+        return flat(u, long.toDouble(), w, wide.toDouble(), n, at)
+    }
+    /** A quad whose x side is [u] (length [lu]) and y side [v] (length [lv]), in inches, facing [n], its bottom middle at [at]. Reuses one array. */
+    private fun flat(u: tc.engine.play.V3, lu: Double, v: tc.engine.play.V3, lv: Double, n: tc.engine.play.V3, at: tc.engine.play.V3): FloatArray = scratch.also { m ->
+        val a = lu * INCH; val b = lv * INCH
+        m[0] = (u.x * a).toFloat(); m[1] = (u.y * a).toFloat(); m[2] = (u.z * a).toFloat(); m[3] = 0f
+        m[4] = (v.x * b).toFloat(); m[5] = (v.y * b).toFloat(); m[6] = (v.z * b).toFloat(); m[7] = 0f
+        m[8] = (n.x * INCH).toFloat(); m[9] = (n.y * INCH).toFloat(); m[10] = (n.z * INCH).toFloat(); m[11] = 0f
+        m[12] = (at.x * INCH).toFloat(); m[13] = (at.y * INCH).toFloat(); m[14] = (at.z * INCH).toFloat(); m[15] = 1f
+    }
+
+    // APP-61: the ring of a BLAST and the dust of a miss (tc.engine.play.Projectiles.landing): one ring and a few motes, made once and reused
+    private val landingPool = ArrayList<Pair<Int, MaterialInstance>>()   // the ring, then the motes
+    private var ringTex: Texture? = null
+    private var landingFor = -1
+    private var landing: tc.engine.play.Projectiles.Landing? = null
+    private var landingShown = false
+    private fun landingEntities(): List<Pair<Int, MaterialInstance>> {
+        if (landingPool.isEmpty()) {
+            val ring = texture(ringBitmap()).also { ringTex = it }
+            for (i in 0..tc.engine.play.Projectiles.MOTES) {
+                val e = EntityManager.get().create()
+                val mi = spriteMat.createInstance().apply { setParameter("tex", if (i == 0) ring else roundTex, sampler); setParameter("tint", 1f, 1f, 1f, 1f) }
+                RenderableManager.Builder(1).boundingBox(Box(0f, 0.5f, 0f, 0.6f, 0.6f, 0.6f))
+                    .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, quadVb, quadIb).material(0, mi)
+                    .castShadows(false).receiveShadows(false).build(engine, e)
+                landingPool += e to mi
+            }
+        }
+        return landingPool
+    }
+    private fun hideLanding() {
+        if (!landingShown) return
+        for (p in landingPool) scene.removeEntity(p.first)
+        landingShown = false
+    }
+    private fun showLanding(rx: Float, rz: Float, nx: Float, nz: Float) {
+        val p = play
+        if (p == null) { hideLanding(); return }
+        if (landingFor != p.id) {
+            hideLanding(); landingFor = p.id
+            landing = runCatching { tc.engine.play.Projectiles.landing(p.motion, playView, p.board, p.ms, p.id) }.getOrNull()
+        }
+        val l = landing ?: return
+        val ms = (android.os.SystemClock.uptimeMillis() - p.startMs).toInt()
+        val ring = l.ring; val puff = l.puff
+        val r = ring?.radiusAt(ms); val k = puff?.part(ms)
+        if (r == null && k == null) { hideLanding(); return }
+        val pool = landingEntities()
+        if (ring != null && r != null) {
+            val (e, mi) = pool[0]
+            if (!landingShown) {
+                val fx = (p.motion as? tc.engine.sim.Motion.Strike)?.fx
+                if (fx?.gas == true) mi.setParameter("tint", 1.2f, 2.6f, 0.8f, 1f) else if (fx?.fire == true) mi.setParameter("tint", 3f, 1.2f, 0.35f, 1f) else mi.setParameter("tint", 3f, 2.3f, 1.3f, 1f)
+            }
+            mi.setParameter("fade", ring.gone(ms))
+            val c = ring.at
+            setTransform(e, flat(RIGHT, 2 * r, DOWN_TABLE, 2 * r, tc.engine.play.TableCamera.UP, tc.engine.play.V3(c.x, c.y + 0.08, c.z - r)))
+            if (!landingShown) scene.addEntity(e)
+        } else if (puff != null && k != null) for (i in 0 until tc.engine.play.Projectiles.MOTES) {
+            val (e, mi) = pool[i + 1]
+            if (!landingShown) {
+                fun lin(v: Int) = Math.pow((v and 255) / 255.0, 2.2).toFloat()
+                mi.setParameter("tint", lin(puff.colour shr 16), lin(puff.colour shr 8), lin(puff.colour), 1f)
+            }
+            mi.setParameter("fade", k * k)
+            val at = puff.mote(i, k); val sz = puff.size(i, k).toFloat()
+            setTransform(e, upright(rx, rz, nx, nz, sz, sz, at.x.toFloat(), (at.y - sz / 2).toFloat(), at.z.toFloat()))
+            if (!landingShown) scene.addEntity(e)
+        }
+        landingShown = true
+    }
+    /** A ring that fills its picture; its band is wide enough to stay whole when the picture is drawn small. */
+    private fun ringBitmap(): Bitmap {
+        val s = 256; val band = s * 0.06f
+        val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = band; color = 0xFFFFFFFF.toInt() }
+        Canvas(bmp).drawCircle(s / 2f, s / 2f, (s - band) / 2f - 1f, paint)
+        return bmp
     }
     private fun roundBitmap(): Bitmap {
         val s = 32
@@ -1299,6 +1386,8 @@ class TableRenderer(private val context: Context) {
         engine.destroyEntity(sun); EntityManager.get().destroy(sun)
         for ((e, mi) in shotPool) { scene.removeEntity(e); engine.destroyEntity(e); EntityManager.get().destroy(e); engine.destroyMaterialInstance(mi) }
         shotPool.clear()
+        for ((e, mi) in landingPool) { scene.removeEntity(e); engine.destroyEntity(e); EntityManager.get().destroy(e); engine.destroyMaterialInstance(mi) }
+        landingPool.clear(); ringTex?.let { engine.destroyTexture(it) }; ringTex = null
         if (shell != 0) { scene.removeEntity(shell); engine.destroyEntity(shell); EntityManager.get().destroy(shell); shell = 0 }
         shellMi?.let { engine.destroyMaterialInstance(it) }; shellMi = null
         if (flashLight != 0) { scene.removeEntity(flashLight); engine.destroyEntity(flashLight); EntityManager.get().destroy(flashLight); flashLight = 0 }
@@ -1340,6 +1429,9 @@ class TableRenderer(private val context: Context) {
         const val STALE_FRAMES = 4
         /** APP-42: at most this many projectiles at once (a pooled entity each). */
         const val MAX_SHOTS = 24
+        /** APP-61: the two sides of a picture laid flat on the table. */
+        private val RIGHT = tc.engine.play.V3(1.0, 0.0, 0.0)
+        private val DOWN_TABLE = tc.engine.play.V3(0.0, 0.0, 1.0)
         /** How long a standee glides to its new spot (ns). */
         const val GLIDE_NS = 300_000_000L
         const val MAX_GLOW_LIGHTS = 8
