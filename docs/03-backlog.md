@@ -19,8 +19,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-66** [THREAD] [Opus] (🔒 waits for phone check APP-56; phone check APP-67 reserved): "View in book", a book page on every info entry and a Source button. Plan: `docs/plans/2026-12-15-app-65-66-fill-the-library.md`, "Amendment (2026-12-15, APP-66)".
 - **SIM-24** [THREAD] [Opus] (gate: after step 2, Christian approves the AI change): why small elite lists lose the ducat count at the Turn limit. Plan: `docs/plans/2026-12-15-sim-24-elite-lists-at-the-turn-limit.md`, "Amendment (2026-12-18, SIM-35)".
 - **BUILDER-22** [THREAD] [Opus] (⛓ waits for SIM-24): the cause of the faction-wide lows, by replays. Plan: `docs/plans/2026-12-15-builder-22-faction-wide-lows.md`.
-- **APP-70** [CODE] [Opus]: Infernal Mine pictures, one explosion at the marker. Plan: `docs/plans/2026-12-16-app-70-infernal-mine-pictures.md`.
-- **APP-61** [THREAD] [Opus] (⛓ waits for APP-70: the blast ring must play on its new mine burst and not on a bomb left as a mine): projectile streaks, blast ring and miss dust. Plan: `docs/plans/2026-12-15-app-61-projectile-looks.md`.
+- **APP-61** [THREAD] [Opus] (the blast ring must also play on the mine burst of APP-70 (done, 08), `StrikeFx.burstOnly`, and not on a strike with result `"MINE"`): projectile streaks, blast ring and miss dust. Plan: `docs/plans/2026-12-15-app-61-projectile-looks.md`.
 - **APP-105** [THREAD] [Opus]: two seats in `InteractiveSession`, the first network item. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-105.
 - **APP-106** [THREAD] [Opus] (⛓ waits for APP-105: built on its seats and per-side views): the wire protocol in `:engine`. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-106.
 - **APP-107** [THREAD] [Opus] (⛓ waits for APP-106: same files): resync, resume, verifiable dice, timeouts. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-107.

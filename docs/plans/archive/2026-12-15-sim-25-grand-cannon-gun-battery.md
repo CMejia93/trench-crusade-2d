@@ -39,7 +39,7 @@ The code moved since 3ba7847, but every block the steps rely on is still there b
 | 1 | 2026-12-20T02:48:17-05:00 | 2026-12-20T02:56:46-05:00 | 0h 08m | e5c6124, b5a4547 | part: G1 (PR 119); stale check: small drift; amended. Stopped before G2 at a context compaction; G2 to G4 not started |
 | 2 | 2026-12-20T03:14:00-05:00 | 2026-12-20T03:29:58-05:00 | 0h 15m | b288673 | part: G2; stopped before G3 at a context compaction; G3 and G4 not started, their design is in the notes below |
 | 3 | 2026-12-20T03:53:00-05:00 | 2026-12-20T04:10:04-05:00 | 0h 17m | 50c0166 | part: G3; stopped before G4 at a context compaction; G4 and the close-out not started, the design is in the notes below |
-| 4 | 2026-12-20T04:19:36-05:00 | 2026-12-20T04:52:15-05:00 | 0h 32m | d325bf7 (PR 124) | done: G4 and the close-out |
+| 4 | 2026-12-20T04:19:36-05:00 | 2026-12-20T04:52:15-05:00 | 0h 32m | 62c4e7a (PR 124) | done: G4 and the close-out |
 
 Started 2026-12-20T02:48:17-05:00 · Resolved 2026-12-20T04:52:15-05:00 · Elapsed 2h 03m · Active 1h 12m
 
@@ -57,7 +57,7 @@ Started 2026-12-20T02:48:17-05:00 · Resolved 2026-12-20T04:52:15-05:00 · Elaps
 ## Outcome (2026-12-20)
 **Intent.** The Grand Cannon gun battery of the Defenders of the Iron Wall (Sultanate p.21) playable from the Builder to the table, by the player and by the AI.
 
-**Applied solution.** G1 to G3: PRs 119, 120 and 122 (roster and Builder, deployment, firing and Reposition!). G4 (d325bf7, PR 124): the AI weighs a battery shot against moving, sends the nearest shooter to a gun with something to shoot, counts an enemy's manned gun as a threat and pushes a gun with no target (`Ai.kt`, `GameBattery.kt`); `Template.armoury` and the recipe's `armoury` / `noArmoury`; `Motion.Strike.origin`, so shot, flash and camera start at the gun and the crew stands idle; `Board.guns`, so the 3D table draws a cannon on a plinth and `drawnTop` / `solidTop` agree with it. Tests: `GunBatteryTest`, `TableViewTest`, `ProjectilesTest`, `TemplatesTest`. Readings and the before and after games: `docs/sultanate-audit-v1.1.md`.
+**Applied solution.** G1 to G3: PRs 119, 120 and 122 (roster and Builder, deployment, firing and Reposition!). G4 (62c4e7a, PR 124): the AI weighs a battery shot against moving, sends the nearest shooter to a gun with something to shoot, counts an enemy's manned gun as a threat and pushes a gun with no target (`Ai.kt`, `GameBattery.kt`); `Template.armoury` and the recipe's `armoury` / `noArmoury`; `Motion.Strike.origin`, so shot, flash and camera start at the gun and the crew stands idle; `Board.guns`, so the 3D table draws a cannon on a plinth and `drawnTop` / `solidTop` agree with it. Tests: `GunBatteryTest`, `TableViewTest`, `ProjectilesTest`, `TemplatesTest`. Readings and the before and after games: `docs/sultanate-audit-v1.1.md`.
 
 **Different from the plan.** Five of the six Iron Wall templates bring a battery: the 700 horde won 14 of 40 games with one and 24 without, so it keeps its old list. The AI's crew rule looks at the nearest shooter only, not at who could spare the Activation.
 
