@@ -192,6 +192,12 @@ class HudLayoutTest {
     }
 
     private fun start(deploying: Boolean) {
+        val s = newSession(deploying)
+        rule.setContent { TcTheme { GameScreen(s, onExit = {}) } }
+        rule.waitForIdle()
+    }
+
+    private fun newSession(deploying: Boolean): InteractiveSession {
         Settings.setHudLayout(true)
         val s = InteractiveSession(Holder.data, Warband("You", listOf("lieutenant", "yeoman", "yeoman", "yeoman")), Warband("AI", listOf("yuzbasi", "janissary")),
             Scenario.I, 7L, 0, manualDeploy = deploying)
@@ -202,8 +208,7 @@ class HudLayoutTest {
         fun ready() = if (deploying) s.prompt is tc.engine.play.Prompt.Deploy else s.prompt is tc.engine.play.Prompt.PickModel
         while (!ready() && System.currentTimeMillis() < end) Thread.sleep(20)
         assertTrue("the game reached the choice under test: ${s.prompt}", ready())
-        rule.setContent { TcTheme { GameScreen(s, onExit = {}) } }
-        rule.waitForIdle()
+        return s
     }
 
     private fun noOverlaps(b: Map<String, Rect>) {
@@ -559,5 +564,43 @@ class HudLayoutTest {
         assertTrue("there is always room: $crowded", crowded.top + crowded.bottom <= 0.81)
         assertTrue("the camera bar stands clear in landscape", !HudLayout.inMiddle(800.dp, 680.dp, 794.dp))
         assertTrue("and reaches the middle in portrait", HudLayout.inMiddle(360.dp, 234.dp, 354.dp))
+    }
+
+    /** APP-136: the handle shows once something was rolled and no other panel is open; the panel is about 70% of the screen and leaves the bottom row free. */
+    @Test fun historyHandleAndPanelNumbers() {
+        assertFalse(HistoryDrawer.handleShown(0, false))
+        assertTrue(HistoryDrawer.handleShown(3, false))
+        assertFalse("hidden while the menu, a sheet, the prompt sheet or the target card is open", HistoryDrawer.handleShown(3, true))
+        for ((w, h) in listOf(640 to 360, 800 to 360, 360 to 800)) {
+            val ph = HistoryDrawer.panelHeight(h.dp)
+            assertTrue("$w x $h: panel $ph", ph <= h.dp * 0.7f && ph >= 120.dp)
+            assertTrue("$w x $h: panel and handle stay above the bottom row", ph + HistoryDrawer.HANDLE_TOUCH <= h.dp - HistoryDrawer.BOTTOM_ROOM)
+            assertEquals(minOf(w.dp - 12.dp, 520.dp), HistoryDrawer.panelWidth(w.dp))
+        }
+    }
+
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun historyDrawerIsCentredAtLandscape() = checkHistoryDrawer(640, 360)
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun historyDrawerIsCentredAtWideLandscape() = checkHistoryDrawer(800, 360)
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun historyDrawerIsCentredInPortrait() = checkHistoryDrawer(360, 800)
+
+    private fun checkHistoryDrawer(w: Int, h: Int) {
+        val s = newSession(false)
+        val open = androidx.compose.runtime.mutableStateOf(true)
+        rule.setContent { TcTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(w.dp, h.dp)) {
+            HudHistoryDrawer(s, s.view, null, open.value, false, 4.dp, w.dp, h.dp, { open.value = it })
+        } } }
+        rule.waitForIdle()
+        rule.waitForIdle()
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val handle = rule.onNodeWithTag("hud-handle").fetchSemanticsNode().boundsInRoot
+        val panel = rule.onNodeWithTag("hud-history", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals("the handle is centred", root.center.x, handle.center.x, 1f)
+        assertEquals("the panel is centred", root.center.x, panel.center.x, 1f)
+        assertTrue("the handle is at the panel's bottom edge: $handle $panel", handle.top >= panel.bottom - 1f)
+        assertTrue("the open panel leaves the bottom row free: $handle of $root", handle.bottom <= root.bottom - HistoryDrawer.BOTTOM_ROOM.value * (root.height / h) + 1f)
+        rule.onNodeWithTag("hud-handle").performClick()
+        rule.waitForIdle()
+        assertFalse("a tap on the handle closes it", open.value)
+        assertEquals("closed, the panel is gone", 0, rule.onAllNodesWithTag("hud-history", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 }

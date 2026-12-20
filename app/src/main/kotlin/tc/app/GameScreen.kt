@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -956,10 +958,6 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 // APP-86: Undo beside the Menu, as the game panel's ↶ does it (the game rolls back one model action)
                 val canUndo = s.canUndo
                 MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) }
-                // APP-52: the 🎲 turn chip opens the roll history (a second tap closes it)
-                Text(if (compactRow || wide) "\uD83C\uDFB2" else "\uD83C\uDFB2 T${view.turn}/${view.maxTurns}" + "  ·  ${Tr.t("ui.map.vp")} ${view.vpMine}–${view.vpTheirs}", color = if (historyOpen) P.brass else P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f))
-                        .clickable { historyModel = null; historyOpen = !historyOpen }.padding(horizontal = 8.dp, vertical = 5.dp))
                 if (!promptOpen && prompt.inSheet() && !acting) Text(if (compactRow) "!" else Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).clickable { promptOpen = true }.padding(horizontal = 8.dp, vertical = 5.dp))
             }
@@ -1116,7 +1114,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                     val sb = HudLayout.sheetBounds(screenW, screenH, bottomTops())
                     val sheetMod = if (wide) Modifier.padding(end = HudLayout.SHEET_GAP, top = sb.top, bottom = sb.bottom).width(sb.width).heightIn(max = sb.maxHeight)
                         else Modifier.padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = screenH * HudLayout.SHEET_PORTRAIT)
-                    ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density), onAllRolls = { historyModel = id; historyOpen = true })
+                    ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density), onAllRolls = { sheetId = null; historyModel = id; historyOpen = true })
                 }
             }
             // APP-48, APP-138: every camera control in one block in the upper right corner, in portrait too, so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
@@ -1131,7 +1129,16 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             HudRolls(view, screenW, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, onShown = { rollOn = it },
                 topFor = { w -> val r = hudRects.rects
                     HudLayout.rollTop(screenW, w, r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp, r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp) },
+                onPull = { historyModel = null; historyOpen = true },
                 modifier = Modifier.hudRect("hud-roll", hudRects, density))
+            // APP-136: the roll history is pulled down from a handle at the top centre, under the roll strip while it shows; any other panel hides the handle and closes it
+            val otherPanel = menuOpen || sheetId != null || promptShown || armed != null || explainItems != null || rulesOpen || optionsOpen || deedsOpen
+            LaunchedEffect(otherPanel) { if (otherPanel) historyOpen = false }
+            val handleTop = if (rollOn) (hudRects.rects["hud-roll"]?.takeIf { !it.isEmpty }?.bottom?.dp?.plus(2.dp)
+                ?: HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH, null, null, null, null))
+                else { val r = hudRects.rects
+                    HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH, r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp, r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp) }
+            HudHistoryDrawer(s, view, historyModel, historyOpen, otherPanel, handleTop, screenW, screenH, { historyOpen = it; if (!it) historyModel = null })
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())
             mapWithOverlays(Modifier.weight(1f).fillMaxHeight())
@@ -1151,8 +1158,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         if (deedsOpen) GameDeedsDialog(s) { deedsOpen = false }
         // APP-91: the first screen's Options over the match; back returns to it
         if (optionsOpen) Box(Modifier.fillMaxSize().background(P.bg)) { OptionsScreen { optionsOpen = false } }
-        // APP-52: the roll history, a panel over the right half of the map in landscape, the whole screen in portrait
-        if (historyOpen) RollHistorySheet(s, view, historyModel, { historyOpen = false },
+        // APP-52: the roll history of the Classic layout, a panel over the right half of the map in landscape, the whole screen in portrait (the HUD pulls it down, APP-136)
+        if (historyOpen && !hudLayout) RollHistorySheet(s, view, historyModel, { historyOpen = false },
             (if (wide) Modifier.align(Alignment.TopEnd).fillMaxWidth(0.5f).fillMaxHeight().padding(6.dp) else Modifier.fillMaxSize().padding(6.dp)))
     }
 }
@@ -1166,7 +1173,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
  */
 @Composable
 private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit.Dp, clockOf: (tc.engine.sim.RollEvent) -> DiceClock, onShown: (Boolean) -> Unit,
-                              topFor: (androidx.compose.ui.unit.Dp) -> androidx.compose.ui.unit.Dp, modifier: Modifier) {
+                              topFor: (androidx.compose.ui.unit.Dp) -> androidx.compose.ui.unit.Dp, onPull: () -> Unit, modifier: Modifier) {
     val last = view.rolls.lastOrNull()
     val latestClock by rememberUpdatedState(clockOf)
     var shown by remember { mutableStateOf<tc.engine.sim.RollEvent?>(null) }
@@ -1192,7 +1199,11 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
     val width = (if (pinned) HudLayout.CARD_WIDTH else HudLayout.STRIP_WIDTH).coerceAtMost(screenW - 12.dp)
     val clock = clockOf(e)
     HudSlide(shown != null, SlideEdge.TOP, Modifier.align(Alignment.TopCenter).padding(top = topFor(width))) {
-        Box(modifier.width(width).testTag("hud-roll").clickable {
+        Box(modifier.width(width).testTag("hud-roll").pointerInput(Unit) {
+            // APP-136: dragging the strip down pulls the roll history open
+            var dragged = 0f
+            detectVerticalDragGestures(onDragStart = { dragged = 0f }, onVerticalDrag = { _, dy -> dragged += dy; if (dragged > 24.dp.toPx()) { dragged = Float.NEGATIVE_INFINITY; onPull() } })
+        }.clickable {
             if (clock.busy(android.os.SystemClock.uptimeMillis())) clock.tap()
             else if (pinned) { pinned = false; shown = null } else pinned = true
         }) {
