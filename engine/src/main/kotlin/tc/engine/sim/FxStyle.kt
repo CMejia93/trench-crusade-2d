@@ -1,5 +1,6 @@
 package tc.engine.sim
 
+import kotlinx.serialization.Serializable
 import tc.engine.data.WeaponDef
 import tc.engine.data.WeaponKind
 
@@ -21,7 +22,7 @@ enum class AttackFx(val ranged: Boolean) {
  * APP-70: [burstOnly]: something already lying there goes off (an Infernal Mine): nothing flies, the shooter stays still, and the explosion plays at the strike's landing point.
  * APP-61: [area] is the weapon's true BLAST radius in inches, drawn as a ring (0: no BLAST; [blast] is only how big the explosion looks, also for a cannon without one).
  */
-data class StrikeFx(val kind: AttackFx, val heavy: Boolean = false, val fire: Boolean = false, val gas: Boolean = false, val shots: Int = 1, val blast: Int = 0,
+@Serializable data class StrikeFx(val kind: AttackFx, val heavy: Boolean = false, val fire: Boolean = false, val gas: Boolean = false, val shots: Int = 1, val blast: Int = 0,
                     val hitAt: Float? = null, val fallAt: Float? = null, val launchAt: Float? = null, val reactOnly: Boolean = false, val burstOnly: Boolean = false, val area: Int = 0) {
     /** The attacker does nothing in this picture: no kick, no muzzle flash, no turn. */
     val stillShooter: Boolean get() = reactOnly || burstOnly

@@ -10,7 +10,7 @@ import tc.engine.sim.InjurySpend
 fun InteractiveSession.noPause(): InteractiveSession = apply { endPauseMs = 0 }
 
 /** Answers [p] the way a player who takes every suggestion would (no markers spent, the card's suggested pick); prompts not listed are left open. */
-fun InteractiveSession.answerSuggested(p: Prompt, seat: Int = humanSide) {
+fun GameDriver.answerSuggested(p: Prompt, seat: Int = humanSide) {
     val s = this
     when (p) {
         is Prompt.SpendOnTest -> s.spendOnTest(0, seat)

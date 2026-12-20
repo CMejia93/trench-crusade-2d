@@ -1,5 +1,6 @@
 package tc.engine.play
 
+import kotlinx.serialization.Serializable
 import tc.engine.i18n.Tr
 import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
@@ -24,7 +25,7 @@ import tc.engine.sim.wrathAura
  * stands in), read from the engine's own state, so every way of gaining an effect shows without new hooks. The screens draw a row of icons above
  * the model (E1), a pop when an effect comes or goes (E2, [EffectPops]) and the list with its rule text in the unit panel (E3).
  */
-data class StatusEffect(
+@Serializable data class StatusEffect(
     /** Stable id, one per kind of effect ("blood", "aim", "aura-wrath" ...): a pop compares effects by it. */
     val id: String,
     val label: String,

@@ -1,28 +1,30 @@
 package tc.engine.sim
 
+import kotlinx.serialization.Serializable
+
 /** Everything a player (human or AI) can do with the active model. The engine lists the legal ones. */
-sealed interface Action {
+@Serializable sealed interface Action {
     /**
      * MOVE-2: [at], when given, is the exact ¼" lattice point in cell [to] the base is put down on ([GameState.reachAt]); null: the cell's best spot.
      * MOVE-14 M2: [via], the ghosts (waypoints) the model walks through in order before [at], each leg the shortest legal route from the end of the one
      * before, all within one budget ([GameState.pathLegs]); needs [at].
      */
-    data class Move(val to: Pos, val at: Pt? = null, val via: List<Pt> = emptyList()) : Action
+    @Serializable data class Move(val to: Pos, val at: Pt? = null, val via: List<Pt> = emptyList()) : Action
     /** `second` >= 0: a Sultanate Assassin splits itself through time (Temporal Assassin) and also strikes that second enemy. */
-    data class Charge(val targetId: Int, val dive: Boolean = false, val second: Int = -1) : Action
-    data class Retreat(val to: Pos, val at: Pt? = null) : Action
+    @Serializable data class Charge(val targetId: Int, val dive: Boolean = false, val second: Int = -1) : Action
+    @Serializable data class Retreat(val to: Pos, val at: Pt? = null) : Action
     /** Dash: a Risky roll first (a failure ends the activation), then a move of up to the model's Movement. Once per activation, before or after a Move or Charge. */
-    data class Dash(val to: Pos, val at: Pt? = null, val via: List<Pt> = emptyList()) : Action
+    @Serializable data class Dash(val to: Pos, val at: Pt? = null, val via: List<Pt> = emptyList()) : Action
     /**
      * A Ranged Attack. `mode` is "excruciate" for a Fiendbound Gatling Gun the player chose to Excruciate (AUTOMATIC 2 and RELOAD), empty otherwise.
      * `at`: a BLAST weapon that is not a Grenade aimed at a point on the battlefield (Rulebook p.24, p.38); `targetId` is then -1. These are not in
      * `legalActions` (any visible point can be picked): see [GameState.canShootPoint] and [GameState.pointShots].
      */
-    data class Shoot(val targetId: Int, val weaponId: String, val mode: String = "", val at: Pos? = null) : Action
-    data class Fight(val targetId: Int, val weaponId: String) : Action
+    @Serializable data class Shoot(val targetId: Int, val weaponId: String, val mode: String = "", val at: Pos? = null) : Action
+    @Serializable data class Fight(val targetId: Int, val weaponId: String) : Action
     /** A Cast Spell ACTION. `targetId` is -1 for spells without a target; `cost` is the Blood Markers paid. */
-    data class Cast(val spell: String, val targetId: Int = -1, val cost: Int = 0, val cmd: String = "") : Action
-    data object End : Action
+    @Serializable data class Cast(val spell: String, val targetId: Int = -1, val cost: Int = 0, val cmd: String = "") : Action
+    @Serializable data object End : Action
 }
 
 /**
@@ -41,15 +43,15 @@ enum class OffTurn(val text: String) {
 }
 
 /** What just happened on the board, for a UI that animates it. Sent after the state has already changed. */
-sealed interface Motion {
+@Serializable sealed interface Motion {
     val actor: Int
     /** A model starts its activation. */
-    data class Activate(override val actor: Int) : Motion
+    @Serializable data class Activate(override val actor: Int) : Motion
     /**
      * A model moved along `path` (its first cell is where it started). `kind` is move, dash, charge or retreat. MOVE-14 M5: `pts` is the line its base
      * walked (hundredths of an inch, from the point it stood on to the point it ends on), the line the player was shown; empty: cell centre to cell centre.
      */
-    data class Travel(override val actor: Int, val path: List<Pos>, val kind: String, val pts: List<Pt> = emptyList()) : Motion
+    @Serializable data class Travel(override val actor: Int, val path: List<Pos>, val kind: String, val pts: List<Pt> = emptyList()) : Motion
     /**
      * An attack. `result` is MISS, NO EFFECT, MINOR HIT, DOWN or OUT OF ACTION, an id that is never translated (APP-64: what the player reads is made from it); `before` is the target's status before it. `landedAt` is where a
      * BLAST that scattered or was aimed at a point came down (the same cell as [ShotFlight.landing]; APP-42); null: at the target, or a plain miss.
@@ -58,7 +60,7 @@ sealed interface Motion {
      * APP-70: the result "MINE" is a bomb that comes down at `landedAt` and stays there as a marker (Infernal Mine): it flies and lands, nothing goes off.
      * SIM-25: [origin] is where the shot leaves from when that is not the model: the gun battery it fires, which flashes while its crew stands idle.
      */
-    data class Strike(override val actor: Int, val target: Int, val weapon: String, val ranged: Boolean, val result: String, val before: Status, val fx: StrikeFx = StrikeFx.DEFAULT, val weaponId: String = "", val landedAt: Pos? = null, val origin: Pt? = null) : Motion {
+    @Serializable data class Strike(override val actor: Int, val target: Int, val weapon: String, val ranged: Boolean, val result: String, val before: Status, val fx: StrikeFx = StrikeFx.DEFAULT, val weaponId: String = "", val landedAt: Pos? = null, val origin: Pt? = null) : Motion {
         val atPoint: Boolean get() = target == POINT
         /** The shot goes off where it ends: a hit, or a BLAST that scattered. */
         val goesOff: Boolean get() = result != "MINE" && (result != "MISS" || (landedAt != null && !atPoint))
@@ -67,5 +69,5 @@ sealed interface Motion {
         companion object { const val POINT = -1 }
     }
     /** A spell or special ACTION; `spell` is the rule's id when something looks for it. */
-    data class Special(override val actor: Int, val label: String, val target: Int = -1, val fx: SpecialFx = SpecialFx.GENERIC, val spell: String = "") : Motion
+    @Serializable data class Special(override val actor: Int, val label: String, val target: Int = -1, val fx: SpecialFx = SpecialFx.GENERIC, val spell: String = "") : Motion
 }

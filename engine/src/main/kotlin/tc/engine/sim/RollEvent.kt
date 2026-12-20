@@ -1,9 +1,11 @@
 package tc.engine.sim
 
+import kotlinx.serialization.Serializable
+
 enum class Tone { GOOD, WARN, BAD, NEUTRAL }
 
 /** One roll of dice as the player should see it: the dice, which ones counted, modifiers, the total and what it meant. [label] and [verdict] are ids: show [labelText] and [verdictText]. */
-data class DiceStep(
+@Serializable data class DiceStep(
     val label: String,
     val dice: List<Int>,
     val kept: List<Boolean>,
@@ -26,10 +28,10 @@ data class DiceStep(
  * the aimed point on a hit, the scatter point, or null on a plain miss), whether it scattered, the models caught, and whether the weapon arcs
  * (a BLAST weapon lobs its shell; anything else flies straight). [rollId] is the id of the attack's hit roll, so a UI can hold its dice until impact.
  */
-data class ShotFlight(val id: Int, val shooter: Int, val aimed: Pos, val landing: Pos?, val scattered: Boolean, val caught: List<Int>, val arcing: Boolean, val rollId: Int)
+@Serializable data class ShotFlight(val id: Int, val shooter: Int, val aimed: Pos, val landing: Pos?, val scattered: Boolean, val caught: List<Int>, val arcing: Boolean, val rollId: Int)
 
 /** Everything a UI needs to show one dice moment: a title, one or more steps, and a closing badge. [title] and [outcome] are ids: show [titleText] and [outcomeText]. */
-data class RollEvent(
+@Serializable data class RollEvent(
     val id: Int,
     val turn: Int,
     val title: String,

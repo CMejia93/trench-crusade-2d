@@ -1,5 +1,6 @@
 package tc.engine.rules
 
+import kotlinx.serialization.Serializable
 import tc.engine.i18n.Tr
 import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
@@ -20,12 +21,12 @@ enum class Kind { DICE, MOD, INFO }
 enum class LineMark { COVER_IGNORED, IGNORE_ARMOUR, ARMOUR_PIERCING, ARMOUR_CAP }
 
 /** One line of a breakdown: what it is, where it comes from, how much it changes the roll. */
-data class ExplainLine(val label: String, val source: String = "", val amount: Int? = null, val kind: Kind = Kind.INFO, val mark: LineMark? = null)
+@Serializable data class ExplainLine(val label: String, val source: String = "", val amount: Int? = null, val kind: Kind = Kind.INFO, val mark: LineMark? = null)
 
 data class CalcLine(val phase: Phase, val line: ExplainLine)
 
 /** What a roll looks like on the table: `base` dice, `net` extra (+) or removed (-) dice. Net > 0 keeps the highest `base`, net < 0 the lowest. */
-data class DicePool(val base: Int, val net: Int) {
+@Serializable data class DicePool(val base: Int, val net: Int) {
     val rolled get() = base + kotlin.math.abs(net)
     val keep get() = if (net > 0) "highest" else if (net < 0) "lowest" else "all"
 }
@@ -34,7 +35,7 @@ data class DicePool(val base: Int, val net: Int) {
 enum class Tone { GOOD, STRONG, WARN, BAD, MISS }
 
 /** One outcome with its chance, drawn as a bar. */
-data class ExplainBar(val label: String, val p: Double, val tone: Tone)
+@Serializable data class ExplainBar(val label: String, val p: Double, val tone: Tone)
 
 /** What a step is about: the UI colours it by this, not by its title (APP-64: titles are translated). */
 enum class SectionKind { HIT, INJURY, ARMOUR, RESULT, ROLL, CHARGE, OTHER }
@@ -43,14 +44,14 @@ enum class SectionKind { HIT, INJURY, ARMOUR, RESULT, ROLL, CHARGE, OTHER }
  * A step of the calculation (to hit, injury, ...): the lines that make it up and what comes out of it.
  * `pool` draws the dice rolled, `bars` the chances of each outcome, `injuryScale` the Injury Roll result table.
  */
-data class ExplainSection(
+@Serializable data class ExplainSection(
     val title: String, val lines: List<ExplainLine>, val result: String? = null,
     val pool: DicePool? = null, val bars: List<ExplainBar> = emptyList(), val injuryScale: Boolean = false,
     val kind: SectionKind = SectionKind.OTHER,
 )
 
 /** How one chance was worked out. `headline` is the number the player sees on the map. */
-data class Explanation(val title: String, val headline: String, val sections: List<ExplainSection>)
+@Serializable data class Explanation(val title: String, val headline: String, val sections: List<ExplainSection>)
 
 /** Turns the resolved dice of an attack, a test or a charge into a step-by-step explanation. */
 object Explain {

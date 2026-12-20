@@ -1,0 +1,230 @@
+@file:UseContextualSerialization(ModelState::class)   // a model crosses the wire as its id
+
+package tc.engine.play.net
+
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.UseContextualSerialization
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.modules.SerializersModule
+import tc.engine.i18n.Lang
+import tc.engine.play.AutoSin
+import tc.engine.play.EndNote
+import tc.engine.play.Fx
+import tc.engine.play.HistoryEntry
+import tc.engine.play.NO_FAVOUR
+import tc.engine.play.NoWrap
+import tc.engine.play.PickedModel
+import tc.engine.play.PlacedModel
+import tc.engine.play.Prompt
+import tc.engine.play.Query
+import tc.engine.play.Reply
+import tc.engine.play.SeatOptions
+import tc.engine.play.SinPayment
+import tc.engine.play.SufferingMode
+import tc.engine.play.ViewState
+import tc.engine.play.WrapChoice
+import tc.engine.play.WrapMode
+import tc.engine.roster.Roster
+import tc.engine.sim.Action
+import tc.engine.sim.Board
+import tc.engine.sim.DeployChoice
+import tc.engine.sim.InjurySpend
+import tc.engine.sim.Look
+import tc.engine.sim.MarkerTake
+import tc.engine.sim.ModelState
+import tc.engine.sim.Pos
+import tc.engine.sim.Pt
+import tc.engine.sim.RollEvent
+import tc.engine.sim.Scenario
+import tc.engine.sim.Terrain
+import tc.engine.sim.TerrainFeature
+import tc.engine.sim.Warband
+
+/**
+ * APP-106: the messages between the device that plays a match (the host) and a seat on another device (docs/plans/2026-12-18-app-105-hosted-network-match.md).
+ * Raise it when a message, or any class one holds (prompts, views, actions), changes shape: both sides must have the same.
+ */
+const val PROTOCOL = 1
+
+/** Host to client. [seq] counts them from 1. */
+@Serializable class HostMessage(val seq: Int, val frame: HostFrame)
+
+@Serializable sealed interface HostFrame {
+    /** The match, once the client has joined: which [seat] it has, the sides people play, both open lists by side, the scenario and the table. */
+    @Serializable data class Hello(
+        val version: Int, val rules: String, val matchId: String, val seat: Int, val people: Set<Int>, val warbands: List<Warband>, val scenario: ScenarioDto,
+        val board: BoardDto, val leftSide: Int,
+    ) : HostFrame
+    /** The table now, as this seat may see it ([News] fills in the long lists of [view]); [board] only when it has changed; [deeds] by side. */
+    @Serializable data class View(val view: ViewState, val news: News, val deeds: List<Map<String, Int>>, val board: BoardDto? = null) : HostFrame
+    /** What the seat sees now and, when it is the one asked, must answer, naming [promptId]. [blessNext], [blackHeartNext]: what is still set aside for its next roll. */
+    @Serializable data class Asked(val promptId: Int, val prompt: Prompt, val blessNext: Int = 0, val blackHeartNext: Boolean = false) : HostFrame
+    /** An animation to play, with the view sent just before it; [watching]: the seat's prompt has closed. */
+    @Serializable data class FxEvent(val fx: Fx, val watching: Boolean) : HostFrame
+    @Serializable data class EndNoteEvent(val note: EndNote, val watching: Boolean) : HostFrame
+    /** The dice of the view sent just before it land on their own (APP-73). */
+    @Serializable data object DiceEvent : HostFrame
+    /** The answer to [ClientFrame.Ask]; null when it was not this seat's to ask now. */
+    @Serializable data class QueryReply(val id: Int, val reply: Reply?) : HostFrame
+    /** Something went wrong, in words; [fatal]: the match does not go on. */
+    @Serializable data class Error(val message: String, val fatal: Boolean) : HostFrame
+}
+
+@Serializable sealed interface ClientFrame {
+    /** The first message: who joins, with which warband, reading which language. */
+    @Serializable data class Join(val version: Int, val rules: String, val name: String, val roster: Roster, val lang: Lang = Lang.EN) : ClientFrame
+    @Serializable data class Answer(val promptId: Int, val answer: AnswerDto) : ClientFrame
+    @Serializable data class Options(val options: OptionsDto) : ClientFrame
+    @Serializable data class Ask(val id: Int, val query: Query) : ClientFrame
+    /** The seat's screen has played the animation, read the note, or shown the dice. */
+    @Serializable data class FxDone(val fxId: Int) : ClientFrame
+    @Serializable data class NoteDone(val noteId: Int) : ClientFrame
+    @Serializable data object DiceDone : ClientFrame
+    /** The pause screen; only a match against the AI stops for it. */
+    @Serializable data class Pause(val on: Boolean) : ClientFrame
+    /** Every message up to [seq] has arrived. */
+    @Serializable data class Ack(val seq: Int) : ClientFrame
+    @Serializable data object Leave : ClientFrame
+}
+
+/** The lines of [ViewState.log] and [ViewState.history] and the rolls made since the last view sent: those lists only ever grow, so each entry goes once. */
+@Serializable data class News(val log: List<String> = emptyList(), val history: List<HistoryEntry> = emptyList(), val rolls: List<RollEvent> = emptyList())
+
+/** [SeatOptions] as the client sets them. */
+@Serializable data class OptionsDto(
+    val chargeWrapMode: WrapMode, val askBloodOnTests: Boolean, val askEvade: Boolean, val askBloodFrenzy: Boolean, val sufferingMode: SufferingMode,
+    val perversionMode: SufferingMode, val askBlessing: Boolean, val blessNext: Int, val blackHeartNext: Boolean,
+) {
+    constructor(o: SeatOptions) : this(o.chargeWrapMode, o.askBloodOnTests, o.askEvade, o.askBloodFrenzy, o.sufferingMode, o.perversionMode, o.askBlessing, o.blessNext, o.blackHeartNext)
+    fun applyTo(o: SeatOptions) {
+        o.chargeWrapMode = chargeWrapMode; o.askBloodOnTests = askBloodOnTests; o.askEvade = askEvade; o.askBloodFrenzy = askBloodFrenzy; o.sufferingMode = sufferingMode
+        o.perversionMode = perversionMode; o.askBlessing = askBlessing; o.blessNext = blessNext.coerceIn(0, 6); o.blackHeartNext = blackHeartNext
+    }
+}
+
+/** Every kind of answer a prompt takes ([tc.engine.play.GameDriver.answer]), with models by id. The host still checks each against the open prompt. */
+@Serializable sealed interface AnswerDto {
+    @Serializable data class Model(val id: Int) : AnswerDto
+    @Serializable data class Place(val id: Int, val at: Pos, val pt: Pt? = null) : AnswerDto
+    @Serializable data class PlaceBattery(val at: Pos) : AnswerDto
+    @Serializable data object DeployRest : AnswerDto
+    @Serializable data class Act(val action: Action) : AnswerDto
+    @Serializable data class Number(val n: Int) : AnswerDto
+    @Serializable data class YesNo(val yes: Boolean) : AnswerDto
+    @Serializable data class Cell(val at: Pos) : AnswerDto
+    @Serializable data class Ids(val ids: List<Int>) : AnswerDto
+    @Serializable data class Takes(val takes: List<MarkerTake>) : AnswerDto
+    @Serializable data class Wrack(val dice: Int, val blood: Int) : AnswerDto
+    @Serializable data class Sin(val take: Map<Int, Int>) : AnswerDto
+    @Serializable data object SinAuto : AnswerDto
+    @Serializable data class Wrap(val to: Pos) : AnswerDto
+    @Serializable data object StayPut : AnswerDto
+    @Serializable data class Injury(val spend: InjurySpend) : AnswerDto
+    @Serializable data object NoFavour : AnswerDto
+
+    /** The answer as a [tc.engine.play.Step] keeps it: models by id ([PickedModel], [PlacedModel]), everything else as the session takes it. */
+    fun toStep(): Any = when (this) {
+        is Model -> PickedModel(id)
+        is Place -> PlacedModel(id, at, pt)
+        is PlaceBattery -> DeployChoice.PlaceBattery(at)
+        DeployRest -> DeployChoice.Auto
+        is Act -> action
+        is Number -> n
+        is YesNo -> yes
+        is Cell -> at
+        is Ids -> ids
+        is Takes -> takes
+        is Wrack -> dice to blood
+        is Sin -> SinPayment(take)
+        SinAuto -> AutoSin
+        is Wrap -> WrapChoice(to)
+        StayPut -> NoWrap
+        is Injury -> spend
+        NoFavour -> NO_FAVOUR
+    }
+
+    companion object {
+        /** [a], an answer as the functions of [tc.engine.play.GameDriver] give it, or as a [tc.engine.play.Step] keeps it. */
+        fun of(a: Any): AnswerDto = when (a) {
+            is ModelState -> Model(a.id)
+            is PickedModel -> Model(a.id)
+            is DeployChoice.Place -> Place(a.model.id, a.at, a.pt)
+            is PlacedModel -> Place(a.id, a.at, a.pt)
+            is DeployChoice.PlaceBattery -> PlaceBattery(a.at)
+            is DeployChoice.Auto -> DeployRest
+            is Action -> Act(a)
+            is Int -> Number(a)
+            is Boolean -> YesNo(a)
+            is Pos -> Cell(a)
+            is List<*> -> if (a.isNotEmpty() && a.all { it is Int }) Ids(a.map { it as Int }) else Takes(a.map { it as MarkerTake })
+            is Pair<*, *> -> Wrack(a.first as Int, a.second as Int)
+            is SinPayment -> Sin(a.take)
+            AutoSin -> SinAuto
+            is WrapChoice -> Wrap(a.to)
+            NoWrap -> StayPut
+            is InjurySpend -> Injury(a)
+            NO_FAVOUR -> NoFavour
+            else -> throw IllegalArgumentException("no wire form for the answer ${a::class.simpleName}")
+        }
+    }
+}
+
+/** A [Scenario] without its table, which goes as a [BoardDto]. */
+@Serializable data class ScenarioDto(
+    val id: String, val name: String, val turns: Int, val morale: Boolean, val objectives: List<Pos>, val vpPerObjectiveEachTurn: Int, val deedVp: Map<String, Int>,
+    val vpPerTenDucatsTaken: Boolean, val mapId: String?, val pointObjectives: List<Pos>, val unscoredDeeds: List<String>,
+) {
+    constructor(s: Scenario) : this(s.id, s.name, s.turns, s.morale, s.objectives, s.vpPerObjectiveEachTurn, s.deedVp, s.vpPerTenDucatsTaken, s.mapId, s.pointObjectives, s.unscoredDeeds)
+    fun scenario(board: Board) = Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, { board }, mapId, pointObjectives, unscoredDeeds)
+}
+
+/**
+ * A [Board] as it stands: the map, and what the match has put on it, burned or blown up (a [tc.engine.sim.MapDto] holds only the map it started from).
+ * [terrain] and [looks] hold one letter for each cell, row by row.
+ */
+@Serializable data class BoardDto(
+    val width: Int, val height: Int, val terrain: String, val ground: List<Int>, val obstacles: List<Int>, val looks: String, val trenches: List<List<Pos>> = emptyList(),
+    val features: List<TerrainFeature> = emptyList(), val smoke: Set<Pos> = emptySet(), val pieces: Set<Pos> = emptySet(), val fire: Set<Pos> = emptySet(),
+    val ladders: Set<Pos> = emptySet(), val elements: Map<Pos, String> = emptyMap(), val guns: Set<Pos> = emptySet(),
+) {
+    fun board(): Board {
+        fun <T> read(s: String, all: List<T>) = s.map { c -> all.getOrNull(c - 'a') ?: throw SerializationException("no cell of kind $c") }
+        return Board(width, height, read(terrain, Terrain.entries), ground, trenches, obstacles, read(looks, Look.entries), features, smoke, pieces, fire, ladders, elements, guns)
+    }
+    companion object {
+        fun of(b: Board): BoardDto {
+            val cells = (0 until b.width * b.height).map { Pos(it % b.width, it / b.width) }
+            fun text(i: (Pos) -> Int) = cells.joinToString("") { ('a' + i(it)).toString() }
+            return BoardDto(b.width, b.height, text { b.at(it).ordinal }, cells.map { b.groundAt(it) }, cells.map { b.obstacleAt(it) }, text { b.lookAt(it).ordinal }, b.trenchSections,
+                b.features, cells.filter { b.isSmoke(it) }.toSet(), b.pieces, b.fire, b.ladders, b.elements, b.guns)
+        }
+    }
+}
+
+/**
+ * Messages as bytes: JSON, so they can be read while debugging. [model] finds a model by its id: the one of the host's game, or of the client's copy of the
+ * table (null: there is none yet, or no such model, and the message is refused).
+ */
+class Wire(model: (Int) -> ModelState?) {
+    private class Ref(val find: (Int) -> ModelState?) : KSerializer<ModelState> {
+        override val descriptor = PrimitiveSerialDescriptor("tc.ModelRef", PrimitiveKind.INT)
+        override fun serialize(encoder: Encoder, value: ModelState) = encoder.encodeInt(value.id)
+        override fun deserialize(decoder: Decoder): ModelState = decoder.decodeInt().let { find(it) ?: throw SerializationException("no model $it") }
+    }
+    val json = Json {
+        serializersModule = SerializersModule { contextual(ModelState::class, Ref(model)) }
+        classDiscriminator = "#"; allowStructuredMapKeys = true; allowSpecialFloatingPointValues = true
+    }
+    fun encode(m: HostMessage): ByteArray = json.encodeToString(HostMessage.serializer(), m).encodeToByteArray()
+    fun encode(f: ClientFrame): ByteArray = json.encodeToString(ClientFrame.serializer(), f).encodeToByteArray()
+    /** Null for bytes that are no message of this protocol. */
+    fun host(b: ByteArray): HostMessage? = read(HostMessage.serializer(), b)
+    fun client(b: ByteArray): ClientFrame? = read(ClientFrame.serializer(), b)
+    private fun <T> read(s: KSerializer<T>, b: ByteArray): T? = try { json.decodeFromString(s, b.decodeToString()) } catch (_: IllegalArgumentException) { null }
+}
