@@ -68,6 +68,7 @@ import tc.engine.play.V3
 import tc.engine.play.ViewState
 import tc.engine.play.ModelView
 import tc.engine.sim.Board
+import tc.engine.sim.Deployment
 import tc.engine.sim.Geometry
 import tc.engine.sim.Pos
 import kotlin.math.PI
@@ -99,6 +100,8 @@ internal fun HdBoardPane(
     eye: tc.engine.play.EyeCamera? = null, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit = {}, onEyeAim: (Pos) -> Unit = {}, eyeAimed: Pos? = null, eyeRange: Int? = null,
     /** APP-102: choosing a Shoot ACTION's target in the Eye view: the models it can take (null: aiming at a point), and a tap on an enemy's picture. */
     eyeTargets: Set<Int>? = null, onEyeTarget: (Int) -> Unit = {},
+    /** APP-95: you are placing your models: the first time, the view starts from behind your Deployment Zone, which is on the table's left when [ownLeft]. */
+    deploying: Boolean = false, ownLeft: () -> Boolean = { true },
     /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */
     flight: tc.engine.sim.ShotFlight? = null, onFlightDone: () -> Unit = {},
     /** APP-99: the [fx] is a long shot the camera follows: first close on the shooter, then along with the projectile. */
@@ -299,6 +302,15 @@ internal fun HdBoardPane(
         frame(shot, bands = bands)
         if (by != 0) swing(shot.ms)
     }
+    // APP-95: placing your models starts from behind your zone, facing the opponent's, once; later the view is the player's
+    var deployShown by remember { mutableStateOf(false) }
+    fun deployView() = tc.deployment(ownLeft(), Deployment.ZONE_DEPTH, paneW.toDouble(), paneH.toDouble(), latestInsets())
+    LaunchedEffect(deploying, paneW > 0f && paneH > 0f) {
+        if (!deploying || deployShown || paneW <= 0f || paneH <= 0f) return@LaunchedEffect
+        repeat(2) { androidx.compose.runtime.withFrameNanos { } }   // the row of models has been laid out
+        glideJob?.cancel(); swingJob?.cancel(); glideTo[0] = null
+        tc = deployView(); deployShown = true
+    }
     // previewing a unit: it and every enemy it could target
     LaunchedEffect(previewId) {
         if (previewId == null) return@LaunchedEffect
@@ -311,8 +323,8 @@ internal fun HdBoardPane(
             "fit" -> glide(board.width / 2.0, board.height / 2.0, 1.0, 300)
             "left", "right" -> tc = tc.turned(if (cam.cmd == "left") -2 else 2)   // the Classic layout's buttons: 45°
             "home" -> tc = tc.home()
-            // APP-87: back to the match's starting shot: the first angle and the first framing (APP-95's deployment view replaces it later)
-            "reset" -> { val start = TableCamera(board.width, board.height); tc = tc.home(); glide(start.targetX, start.targetZ, start.zoom, 300) }
+            // APP-87, APP-95: back to the match's starting shot, the deployment view
+            "reset" -> if (paneW > 0f && paneH > 0f) { val start = deployView(); tc = tc.turned(tc.stepsTo(start.turn)); glide(start.targetX, start.targetZ, start.zoom, 300) }
             "show" -> frame(cam.shot, bands = latestInsets())
             // APP-101: the zoom and the turn stay
             "centre" -> if (paneW > 0f && paneH > 0f) tc.centring(cam.at.x.toDouble(), cam.at.y.toDouble(), paneW.toDouble(), paneH.toDouble(), insets).let { glide(it.targetX, it.targetZ, it.zoom, 300) }

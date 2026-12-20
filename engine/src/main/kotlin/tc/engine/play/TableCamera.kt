@@ -162,13 +162,13 @@ data class TableCamera(
         val dx = (free.left + free.right) / 2 - w / 2; val dy = (free.top + free.bottom) / 2 - h / 2
         fun at(z: Double): TableCamera = base.copy(zoom = z).let { if (dx == 0.0 && dy == 0.0) it else it.panned(dx, dy, h) }
         fun fits(z: Double): Boolean { val c = at(z); return corners.all { p -> c.project(p, w, h)?.let { it.x in (free.left + mx)..(free.right - mx) && it.y in (free.top + my)..(free.bottom - my) } == true } }
-        return closest(::at, ::fits)
+        return closest(at = ::at, fits = ::fits)
     }
-    /** The camera [at] the highest zoom that [fits], found by bisection, with this view's own spin. */
-    private fun closest(at: (Double) -> TableCamera, fits: (Double) -> Boolean): TableCamera {
-        if (fits(MAX_ZOOM)) return at(MAX_ZOOM).copy(spinDeg = spinDeg)
+    /** The camera [at] the highest zoom, up to [most], that [fits], found by bisection, with this view's own spin. */
+    private fun closest(most: Double = MAX_ZOOM, at: (Double) -> TableCamera, fits: (Double) -> Boolean): TableCamera {
+        if (fits(most)) return at(most).copy(spinDeg = spinDeg)
         if (!fits(MIN_ZOOM)) return at(MIN_ZOOM).copy(spinDeg = spinDeg)
-        var lo = MIN_ZOOM; var hi = MAX_ZOOM
+        var lo = MIN_ZOOM; var hi = most
         repeat(14) { val mid = (lo + hi) / 2; if (fits(mid)) lo = mid else hi = mid }
         return at(lo).copy(spinDeg = spinDeg)
     }
@@ -195,8 +195,30 @@ data class TableCamera(
             return c
         }
         val mx = free.width * POINT_MARGIN; val my = free.height * POINT_MARGIN
-        return closest(::at) { z -> seen(at(z))?.let { it.left >= free.left + mx && it.right <= free.right - mx && it.top >= free.top + my && it.bottom <= free.bottom - my } == true }
+        return closest(at = ::at) { z -> seen(at(z))?.let { it.left >= free.left + mx && it.right <= free.right - mx && it.top >= free.top + my && it.bottom <= free.bottom - my } == true }
     }
+    /**
+     * APP-95: the deployment view on a [w] x [h] screen: from behind your Deployment Zone ([depth] inches deep along the table's left edge, or the right one
+     * when not [left]), facing the opponent's. The zone lies along the bottom of the part of the screen the HUD leaves free, halfway between the whole
+     * table and the closest zoom, or farther when the zone's whole length does not fit at that.
+     */
+    fun deployment(left: Boolean, depth: Int, w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE): TableCamera {
+        val back = if (left) 0.0 else boardW.toDouble(); val front = if (left) depth.toDouble() else boardW - depth.toDouble()
+        val free = insets.free(w, h); val mx = free.width * POINT_MARGIN; val my = free.height * POINT_MARGIN
+        // the eye stands off the target along (sin yaw, cos yaw): towards -x behind the left zone, +x behind the right one
+        val base = copy(turn = Math.round(((if (left) 270.0 else 90.0) - 45.0) / STEP_DEG).toInt(), spinDeg = 0.0).centredOn((back + front) / 2, boardH / 2.0)
+        val edge = V3(back, 0.0, boardH / 2.0)
+        fun at(z: Double): TableCamera {
+            var c = base.copy(zoom = z)
+            // a pan is exact only for what lies in the middle of the view: a few steps settle it
+            repeat(6) { val s = c.project(edge, w, h) ?: return c; c = c.panned((free.left + free.right) / 2 - s.x, free.bottom - my - s.y, h) }
+            return c
+        }
+        val corners = listOf(back, front).flatMap { x -> listOf(0.0, boardH.toDouble()).map { V3(x, 0.0, it) } }
+        return closest((MIN_ZOOM + MAX_ZOOM) / 2, ::at) { z -> at(z).let { c -> corners.all { p -> c.project(p, w, h)?.let { it.x in (free.left + mx)..(free.right - mx) } == true } } }.copy(spinDeg = 0.0)
+    }
+    /** The steps from this view's turn to [to], the shorter way round. */
+    fun stepsTo(to: Int): Int = Math.floorMod(to - turn + STEPS / 2, STEPS) - STEPS / 2
     /** APP-101: this view, its zoom and turn kept, moved so that the table point ([x], [z]) is in the middle of the part of a [w] x [h] screen the HUD leaves free. */
     fun centring(x: Double, z: Double, w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE): TableCamera {
         val free = insets.free(w, h)
