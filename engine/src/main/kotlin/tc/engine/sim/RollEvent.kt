@@ -14,6 +14,8 @@ data class DiceStep(
     val total: Int,
     val verdict: String,
     val tone: Tone,
+    /** APP-131: an Injury (or Bloodbath) roll: its dice are drawn red, whatever side rolls them. */
+    val injury: Boolean = false,
 ) {
     val labelText: String get() = RollText.word(label)
     val verdictText: String get() = RollText.word(verdict)

@@ -181,6 +181,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val focusCtl = remember { FocusCtl() }        // APP-49: where the board shows the acting models
     val hudRects = remember { HudRects() }        // APP-49: where the HUD pieces are
     var deedsOpen by remember { mutableStateOf(false) }          // APP-126: the Glorious Deeds table, opened by a tap on the scoreboard
+    var rollOn by remember { mutableStateOf(false) }             // APP-131: the roll strip shows at the top centre; the calculation bars start under it
     var menuOpen by remember { mutableStateOf(false) }           // APP-140: the pause screen (Menu, top left): Resume, Options, Rules, Log, Restart, End match
     var rulesOpen by remember { mutableStateOf(false) }          // APP-140: the rules guide over the pause screen
     var optionsOpen by remember { mutableStateOf(false) }        // APP-91: the first screen's Options, over the match
@@ -716,7 +717,8 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 // (APP-150: CALC_MAX_WIDE in landscape); on a
                 // narrow screen under the ☰ row and the camera bar instead
                 hudRects.layoutTick   // read: the ☰ row and the camera bar move this column when they change size
-                val calcAt = if (hudLayout) HudLayout.calcPlacement(screenW, hudRects.rects["hud-top"]?.right?.dp, hudRects.rects["hud-top"]?.bottom?.dp, hudRects.rects["hud-camera"]?.bottom?.dp, wide, counterUnder)
+                val calcAt = if (hudLayout) HudLayout.calcPlacement(screenW, hudRects.rects["hud-top"]?.right?.dp, hudRects.rects["hud-top"]?.bottom?.dp, hudRects.rects["hud-camera"]?.bottom?.dp, wide,
+                    listOfNotNull(counterUnder, hudRects.rects["hud-roll"]?.takeIf { rollOn && !it.isEmpty }?.bottom?.dp).maxOrNull())
                     else HudLayout.CalcPlacement(0.dp, 0.dp, 4.dp)
                 CompositionLocalProvider(LocalCalcShape provides calcAt.shape) {
                 Column(Modifier.align(Alignment.TopCenter).padding(top = calcAt.top, start = calcAt.start, end = calcAt.end).widthIn(max = calcAt.shape.max).hudRect("hud-calc", hudRects, density), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -897,8 +899,6 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 ?: pickShown?.let { HudLayout.barLayout(screenW, pickBarButtons(it, info = true).size, wide) }
             val counterLift = HudLayout.counterBottom(promptH.takeIf { promptShown || spellShown } ?: HudLayout.DEPLOY_ROW_H.takeIf { rowShown },
                 barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false })
-            // APP-128: the counter above the bar (a wide bar in landscape): the roll strip's bottom spots go above the counter too
-            val counterLifted = wide && !promptShown && !spellShown && !rowShown && counterLift > 6.dp
             if (counterShown) {
                 // APP-134: landscape has the scoreboard (bottom right) and the Turn panel (bottom left); portrait keeps APP-150's one-line counter at the top
                 if (wide) {
@@ -1002,21 +1002,11 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 onCam = { cam.send(it) }, onEyeBack = { eyeCam = null },
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = camX, top = camY).hudRect("hud-camera", hudRects, density),
             )
-            // APP-49: the newest roll as a compact strip, placed where neither the models taking part nor the other HUD pieces are
-            HudRolls(view, screenW, screenH, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, moved = hudRects.messages,
-                messages = { listOfNotNull(hudRects.rects["hud-calc"], hudRects.rects["hud-caption"]?.takeIf { captionText != null }, hudRects.rects["hud-note"]?.takeIf { endNote != null },
-                    hudRects.rects["hud-actionbar"]?.takeIf { barShown }, hudRects.rects["hud-card"]?.takeIf { cardShown }).filterNot { it.isEmpty } }, place = { e, h ->
-                val w = screenW.value.toDouble(); val hh = screenH.value.toDouble()
-                val pts = focusCtl.project?.invoke(listOfNotNull(e.actorId, e.targetId).distinct()).orEmpty()
-                    .map { (x, y) -> with(density) { x.toDp().value.toDouble() to y.toDp().value.toDouble() } }
-                val r = hudRects.rects
-                val reserved = listOfNotNull(r["hud-top"], r["hud-camera"], r["hud-calc"], r["hud-score"]?.takeIf { counterShown }, r["hud-turn"]?.takeIf { counterShown && wide }, r["hud-card"]?.takeIf { cardShown }, r["hud-sheet"]?.takeIf { sheetId != null },
-                    r["hud-caption"]?.takeIf { captionText != null }, r["hud-note"]?.takeIf { endNote != null }, r["hud-actionbar"]?.takeIf { barShown }, r["hud-prompt"]?.takeIf { promptShown }, r["hud-deploy"]?.takeIf { rowShown }, r["hud-spells"]?.takeIf { spellShown })
-                val calcBottom = r["hud-calc"]?.takeIf { !it.isEmpty }?.bottom ?: 0.0
-                tc.engine.play.HudPlacement.rollAnchor(w, hh, HudLayout.STRIP_WIDTH.value.toDouble(), h, tc.engine.play.ScreenRect.around(pts, HudLayout.FOCUS_PAD), reserved,
-                    topY = maxOf(HudLayout.TOP_CLEAR.value.toDouble(), calcBottom + 6, (counterUnder?.value ?: 0f) + 6.0), bottomY = (hh - (if (promptShown || spellShown) promptH.value + 12.0 else if (rowShown) HudLayout.deployRoom().value + 6.0 else if (barShown) barRoom else 6.0))
-                        .let { b -> r["hud-score"]?.takeIf { counterLifted && !it.isEmpty }?.let { minOf(b, it.top - 6) } ?: b })
-            })
+            // APP-49, APP-131: the newest roll as a compact strip at the top centre of the screen, in the roller's colour
+            HudRolls(view, screenW, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, onShown = { rollOn = it },
+                topFor = { w -> val r = hudRects.rects
+                    HudLayout.rollTop(screenW, w, r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp, r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp) },
+                modifier = Modifier.hudRect("hud-roll", hudRects, density))
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())
             mapWithOverlays(Modifier.weight(1f).fillMaxHeight())
@@ -1043,20 +1033,18 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
 }
 
 /**
- * APP-49: the newest roll as a compact [RollStrip] at the spot [place] picks for it (away from the models taking part and the HUD), read 100 ms
- * after the roll so the camera has started its glide. Its dice roll in step with the action (APP-51, [clockOf]); it hides 2.5 s after they
- * land. A tap while they roll lands them at once, one while the game shows their result goes on (APP-93); after that a tap pins it and shows the
- * full [RollCard], a second tap or ✕ closes it. Shown once per roll; the rolls of one action take turns.
+ * APP-49, APP-131: the newest roll as a compact [RollStrip] at the top centre of the screen ([topFor] gives its top for its width: beside the ☰ row and
+ * the camera bar when it fits between them, else under them), read 100 ms after the roll so the camera has started its glide. Its dice roll in step
+ * with the action (APP-51, [clockOf]); it hides 2.5 s after they land. A tap while they roll lands them at once, one while the game shows their result
+ * goes on (APP-93); after that a tap pins it and shows the full [RollCard], a second tap or ✕ closes it. Shown once per roll; the rolls of one action take
+ * turns. [onShown] tells the screen whether it shows (the calculation bars start under it).
  */
 @Composable
-private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit.Dp, screenH: androidx.compose.ui.unit.Dp, clockOf: (tc.engine.sim.RollEvent) -> DiceClock,
-                              moved: Int, messages: () -> List<tc.engine.play.ScreenRect>, place: (tc.engine.sim.RollEvent, Double) -> tc.engine.play.RollAnchor) {
+private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit.Dp, clockOf: (tc.engine.sim.RollEvent) -> DiceClock, onShown: (Boolean) -> Unit,
+                              topFor: (androidx.compose.ui.unit.Dp) -> androidx.compose.ui.unit.Dp, modifier: Modifier) {
     val last = view.rolls.lastOrNull()
-    val latestPlace by rememberUpdatedState(place)
     val latestClock by rememberUpdatedState(clockOf)
-    val latestMessages by rememberUpdatedState(messages)
     var shown by remember { mutableStateOf<tc.engine.sim.RollEvent?>(null) }
-    var anchor by remember { mutableStateOf<tc.engine.play.RollAnchor?>(null) }
     var pinned by remember { mutableStateOf(false) }
     LaunchedEffect(last?.id) {
         if (last == null) return@LaunchedEffect
@@ -1065,7 +1053,6 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
         for (r in view.rolls.filter { it === last || latestClock(it).rolling(now) }) {
             val clock = latestClock(r)
             waitUntil { clock.begins() }
-            anchor = latestPlace(r, rollStripHeight(r))
             pinned = false
             shown = r
             // APP-51: the 2.5 s start when the dice have landed (a tap lands them at once); APP-93: a later roll of the action waits its turn
@@ -1074,24 +1061,13 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
         kotlinx.coroutines.delay(2500)
         if (shown === last && !pinned) shown = null
     }
-    // APP-74: a message that arrives where the strip already is moves the strip, not the message
-    LaunchedEffect(moved) {
-        val now = shown ?: return@LaunchedEffect
-        val at = anchor ?: return@LaunchedEffect
-        if (!pinned && latestMessages().any { it.overlaps(at.rect) }) anchor = latestPlace(now, rollStripHeight(now))
-    }
-    // APP-84: the strip slides in from the nearer edge (top or bottom) and back out, showing its last roll while it goes
+    LaunchedEffect(shown != null) { onShown(shown != null) }
+    // APP-84: the strip slides in from the top and back out, showing its last roll while it goes
     val e = rememberLast(shown) ?: return
-    val a = rememberLast(anchor) ?: return
-    val bottom = a.spot == tc.engine.play.RollSpot.BOTTOM_CENTRE || a.spot == tc.engine.play.RollSpot.BOTTOM_LEFT
-    val width = if (pinned) HudLayout.CARD_WIDTH else HudLayout.STRIP_WIDTH
-    // the pinned card is wider: it keeps the strip's left edge unless that would push it off the right of the screen
-    val left = minOf(a.rect.left.dp, screenW - width - 6.dp).coerceAtLeast(6.dp)
-    val at = if (bottom) Modifier.align(Alignment.BottomStart).padding(start = left, bottom = (screenH - a.rect.bottom.dp).coerceAtLeast(0.dp))
-        else Modifier.align(Alignment.TopStart).padding(start = left, top = a.rect.top.dp.coerceAtLeast(0.dp))   // APP-149: placed from measured rectangles
+    val width = (if (pinned) HudLayout.CARD_WIDTH else HudLayout.STRIP_WIDTH).coerceAtMost(screenW - 12.dp)
     val clock = clockOf(e)
-    HudSlide(shown != null, if (bottom) SlideEdge.BOTTOM else SlideEdge.TOP, at) {
-        Box(Modifier.width(width).testTag("hud-roll").clickable {
+    HudSlide(shown != null, SlideEdge.TOP, Modifier.align(Alignment.TopCenter).padding(top = topFor(width))) {
+        Box(modifier.width(width).testTag("hud-roll").clickable {
             if (clock.busy(android.os.SystemClock.uptimeMillis())) clock.tap()
             else if (pinned) { pinned = false; shown = null } else pinned = true
         }) {
@@ -1108,13 +1084,10 @@ private class HudRects {
     /** APP-149: the HUD box's layout coordinates; each piece is measured against them in the same layout pass (replaces a saved origin). */
     var box: androidx.compose.ui.layout.LayoutCoordinates? = null
     val rects = HashMap<String, tc.engine.play.ScreenRect>()
-    /** Counts the changes of the message rectangles (calculation bars and toast, caption), so a shown roll strip can move off them (APP-74). */
-    var messages by mutableStateOf(0)
     /** APP-133, APP-150: counts the changes of the ☰ row's, the camera bar's and the force counter's rectangles, which the top-centre pieces are placed from. */
     var layoutTick by mutableStateOf(0)
 }
 
-private val MOVES_STRIP = setOf("hud-calc", "hud-caption", "hud-note", "hud-actionbar", "hud-card")
 
 private fun Modifier.hudRect(tag: String, r: HudRects, density: androidx.compose.ui.unit.Density): Modifier = testTag(tag).onGloballyPositioned { c ->
     // APP-149: the piece's place in the HUD box itself, unclipped (a piece briefly outside the visible area keeps its real place)
@@ -1125,9 +1098,7 @@ private fun Modifier.hudRect(tag: String, r: HudRects, density: androidx.compose
         val rect = tc.engine.play.ScreenRect(b.left.toDp().value.toDouble(), b.top.toDp().value.toDouble(),
             b.right.toDp().value.toDouble(), b.bottom.toDp().value.toDouble())
         val old = r.rects.put(tag, rect)
-        // APP-88: the action bar and target card come back after the dice, where a strip may already be: they move it too
-        if (old != rect && tag in MOVES_STRIP) r.messages++
-        if (old != rect && (tag == "hud-top" || tag == "hud-camera" || tag == "hud-score" || tag == "hud-turn")) r.layoutTick++
+        if (old != rect && (tag == "hud-top" || tag == "hud-camera" || tag == "hud-score" || tag == "hud-turn" || tag == "hud-roll")) r.layoutTick++
     }
 }
 

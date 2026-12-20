@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,8 +22,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import tc.engine.play.HudPlacement
-import tc.engine.play.ScreenRect
 import tc.engine.play.ViewState
 import tc.engine.sim.DiceStep
 import tc.engine.sim.RollEvent
@@ -47,12 +46,29 @@ class RollStripTest {
         assertTrue("a fifth taller than the old 78 dp: ${b.height}", b.height.value > 78f * 1.15f)
     }
 
-    @Test fun aLandscapePhoneStillHasRoomClearOfTheFightAndTheHud() {
-        // 800 x 360 dp: the ☰ row, the camera bar and the action bar, and a fight in the middle of the free part
-        val reserved = listOf(ScreenRect(6.0, 6.0, 300.0, 40.0), ScreenRect(620.0, 40.0, 794.0, 102.0), ScreenRect(6.0, 300.0, 600.0, 354.0))
-        val fight = ScreenRect(340.0, 130.0, 460.0, 200.0)
-        val a = HudPlacement.rollAnchor(800.0, 360.0, HudLayout.STRIP_WIDTH.value.toDouble(), rollStripHeight(roll(2)), fight, reserved, topY = 46.0, bottomY = 294.0)
-        for (r in reserved + fight) assertFalse("${a.rect} over $r", a.rect.overlaps(r))
+    /** APP-131: the strip is always at the top centre: level with the ☰ row when it fits between it and the camera bar, else under both. */
+    @Test fun theStripIsAtTheTopCentre() {
+        val w = HudLayout.STRIP_WIDTH
+        assertEquals("landscape: beside the rows", 4f, HudLayout.rollTop(800.dp, w, 120.dp, 40.dp, 700.dp, 44.dp).value, 0.01f)
+        val under = HudLayout.rollTop(360.dp, w, 120.dp, 40.dp, 300.dp, 44.dp)
+        assertTrue("portrait: under the ☰ row and the camera bar: $under", under >= 44.dp + 4.dp)
+        assertEquals("unmeasured pieces count as their own sizes", HudLayout.rollTop(360.dp, w, null, null, null, null), HudLayout.rollTop(360.dp, w, (-1).dp, (-1).dp, (-1).dp, (-1).dp))
+    }
+
+    /** APP-131: the frame and dice take the roller's colour from the first frame (never the outcome's), an Injury step's dice are red. */
+    @Test fun theRollersColourFramesTheStripAndInjuryDiceAreRed() {
+        fun m(id: Int, mine: Boolean) = tc.engine.play.ModelView(id, 'x', "m", mine, tc.engine.sim.Pos(0, 0), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0)
+        val view = ViewState.EMPTY.copy(models = listOf(m(1, true), m(2, false)))
+        val bad = roll(2)
+        val mine = bad.copy(actorId = 1, targetId = 2); val theirs = bad.copy(actorId = 2, targetId = 1); val nobody = bad
+        assertEquals(true, rollSide(mine, view)); assertEquals(false, rollSide(theirs, view)); assertEquals(null, rollSide(nobody, view))
+        assertEquals("the target when nobody acts", false, rollSide(bad.copy(targetId = 2), view))
+        assertEquals(SideColors.mine, rollFrame(rollSide(mine, view))); assertEquals(SideColors.theirs, rollFrame(rollSide(theirs, view))); assertEquals(P.hair, rollFrame(null))
+        assertTrue("a BAD outcome does not colour the frame", rollFrame(true) != toneColor(Tone.BAD))
+        assertEquals(SideColors.theirs, diceFill(false, false))
+        assertEquals(P.injury, diceFill(false, true)); assertEquals(P.injury, diceFill(true, true)); assertEquals(P.injury, diceFill(null, true))
+        assertEquals(CalcColors.die, diceFill(null, false))
+        assertTrue("dark pips on a light body, bone pips on the rest", pipOn(androidx.compose.ui.graphics.Color(0xFFD9D2C3)) == P.bg && pipOn(SideColors.mine) == P.bone)
     }
 
     /** APP-130: "Tap to show the result" shows under the dice while they roll, and its line stays (blank) once they have landed. */

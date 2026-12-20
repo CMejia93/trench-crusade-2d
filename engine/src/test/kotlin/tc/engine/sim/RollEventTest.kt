@@ -67,6 +67,8 @@ class RollEventTest {
         assertEquals(12, e.steps[0].total)
         assertEquals(2, e.steps.size)
         assertEquals("INJURY", e.steps[1].label)
+        // APP-131: only the Injury step is marked, so the app draws its dice red
+        assertEquals(listOf(false, true), e.steps.map { it.injury })
         assertEquals(e.steps[1].dice.filterIndexed { i, _ -> e.steps[1].kept[i] }.sum() + e.steps[1].flatMod, e.steps[1].total)
         assertTrue(e.outcome.startsWith("CRIT HIT") || e.outcome.startsWith("HIT"))
     }

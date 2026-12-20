@@ -137,8 +137,17 @@ internal object HudLayout {
     /** The roll strip's width as drawn (APP-94), and the full roll card's when the strip is tapped (APP-49): never narrower than the strip. */
     val STRIP_WIDTH: Dp = 220.dp * ROLL_SCALE
     val CARD_WIDTH: Dp = maxOf(260.dp, STRIP_WIDTH)
-    /** Room kept round the acting models' points on screen (a standee or token is about this wide), dp. */
-    const val FOCUS_PAD = 24.0
+    /**
+     * APP-131: the roll strip's top, always centred on the screen: 4 dp from the top when the room between the ☰ row's right edge ([topRight]) and the
+     * camera bar's left edge ([cameraLeft]) holds a strip [width] wide with [CALC_GAP] on each side, else under both ([topBottom], [cameraBottom]).
+     * A missing or unmeasured edge counts as the ☰ row and camera bar's own sizes.
+     */
+    fun rollTop(screenW: Dp, width: Dp, topRight: Dp?, topBottom: Dp?, cameraLeft: Dp?, cameraBottom: Dp?): Dp {
+        val left = (measured(topRight) ?: menuRowMaxWidth(screenW)) + CALC_GAP
+        val right = (measured(cameraLeft) ?: (screenW - CAMERA_WIDTH)) - CALC_GAP
+        if ((screenW - width) / 2 >= left && (screenW + width) / 2 <= right) return 4.dp
+        return maxOf(measured(topBottom) ?: ROW_BELOW, measured(cameraBottom) ?: (CAMERA_TOP + CAMERA_HEIGHT)) + 4.dp
+    }
 
     /**
      * APP-80: the force counter's distance from the bottom edge in landscape (in portrait it is at the top, [counterTop]): above the prompt sheet ([prompt], its height) when it shows; above the action
