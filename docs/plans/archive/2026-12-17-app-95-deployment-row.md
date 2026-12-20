@@ -27,7 +27,7 @@ Commits: `APP: APP-95 deployment camera`, `APP: APP-96 drag models from a row to
 ## Execution log (APP-95)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-12-20T02:06:48-05:00 | 2026-12-20T02:09:30-05:00 | 3m | PR @PR@ | done |
+| 1 | 2026-12-20T02:06:48-05:00 | 2026-12-20T02:09:30-05:00 | 3m | PR 118 | done |
 
 Started 2026-12-20T02:06:48-05:00 · Resolved 2026-12-20T02:09:30-05:00 · Elapsed 3m · Active 3m
 

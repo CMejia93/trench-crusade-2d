@@ -56,7 +56,7 @@ Written by the planner against f8a83db, with Christian's approval (plans audit, 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-12-20T02:09:26-05:00 | 2026-12-20T02:23:00-05:00 | 14m | PR @PR@ | done; stale check: small drift |
+| 1 | 2026-12-20T02:09:26-05:00 | 2026-12-20T02:23:00-05:00 | 14m | PR 118 | done; stale check: small drift |
 
 Started 2026-12-20T02:09:26-05:00 · Resolved 2026-12-20T02:23:00-05:00 · Elapsed 14m · Active 14m
 
