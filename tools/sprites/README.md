@@ -1,6 +1,14 @@
 # Unit sprite generator (APP-36)
 
-Draws the baked 96×96 pixel-art sheets in `app/src/main/assets/sprites/<faction>/` (one PNG and one JSON atlas per sheet). Original
+**APP-146: frames are 128 px.** `bake.py` bakes 128×128 frames by default; `TC_SPRITE_PX=96` bakes a sheet at the old size (pixel for
+pixel the same as before, the check that the switch changed nothing else). Every pixel constant is written in 96 px pixels and scaled
+by `bake.PX` where it is used; painters draw in model units. File names keep "96" (`out96/`, `run96.py`, `*96.py`). A unit module may
+set `SCALE = {"zoom": z}` (or `ZOOM` in `praetor96.py`, `saint96.py`) to draw its figure bigger in its frame, as far as its attack rows
+stay inside it; `TC_ZOOM=z` tries one without editing the module. `python3 compare.py <faction>` writes `build/app-146/<faction>-compare.png`
+(the committed idle frame beside the new one) and prints each sheet's figurePx and frame fill. The look of each figure follows its
+brief in `docs/sprite-looks-v1.1.md`, taken from the books' text only; no official art is copied or traced.
+
+Draws the baked pixel-art sheets in `app/src/main/assets/sprites/<faction>/` (one PNG and one JSON atlas per sheet). Original
 designs; no official art is copied. Needs Python 3 with Pillow (`pip install pillow`).
 
 - Run from this folder. `python3 praetor96.py` for the Praetor; `python3 run96.py <module>` for the others (`w96`, `sorc96`, `hunter96`,

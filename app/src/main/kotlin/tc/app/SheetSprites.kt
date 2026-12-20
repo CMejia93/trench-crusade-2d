@@ -83,7 +83,13 @@ class SheetSprites(private val context: Context) {
         val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inScaled = false }
         return context.assets.open("$ROOT/${folderOf.getValue(sheet)}/${a.image}").use { input ->
             @Suppress("DEPRECATION") val dec = BitmapRegionDecoder.newInstance(input, false)!!
-            try { Figures.Idle(dec.decodeRegion(Rect(0, an.row * a.frameHeight, an.frames * a.frameWidth, (an.row + 1) * a.frameHeight), opts), an, a.frameWidth) } finally { dec.recycle() }
+            try {
+                val bmp = dec.decodeRegion(Rect(0, an.row * a.frameHeight, an.frames * a.frameWidth, (an.row + 1) * a.frameHeight), opts)
+                val px = IntArray(a.frameWidth * a.frameHeight)
+                bmp.getPixels(px, 0, a.frameWidth, 0, 0, a.frameWidth, a.frameHeight)
+                val top = (0 until a.frameHeight).firstOrNull { y -> (0 until a.frameWidth).any { x -> px[y * a.frameWidth + x] ushr 24 > ALPHA_MIN } } ?: (a.frameHeight / 4)
+                Figures.Idle(bmp, an, a.frameWidth, a.anchor.x, a.anchor.y, top)
+            } finally { dec.recycle() }
         }
     }
 

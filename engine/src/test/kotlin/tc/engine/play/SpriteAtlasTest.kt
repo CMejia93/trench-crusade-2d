@@ -31,7 +31,8 @@ class SpriteAtlasTest {
             val png = File(files.first { it.nameWithoutExtension == name }.parentFile, a.image)
             assertTrue(png.isFile, "$name: ${a.image} is missing")
             val (w, h) = pngSize(png)
-            assertEquals(96, a.frameWidth); assertEquals(96, a.frameHeight)
+            assertTrue(a.frameWidth in listOf(96, 128), "$name: a ${a.frameWidth} px frame (APP-146: 96 or 128)")
+            assertEquals(a.frameWidth, a.frameHeight, "$name: frames are square")
             for ((row, an) in a.animations) {
                 assertTrue((an.row + 1) * a.frameHeight <= h, "$name.$row: row ${an.row} is below the ${h}px image")
                 assertTrue(an.frames in 1..(w / a.frameWidth), "$name.$row: ${an.frames} frames in a ${w}px image")
@@ -40,6 +41,19 @@ class SpriteAtlasTest {
             }
             assertTrue(a.anchor.x in 0 until a.frameWidth && a.anchor.y in 0 until a.frameHeight, "$name: anchor")
             for (base in listOf("idle", "move", "charge", "hit", "down", "death")) assertTrue(base in a.animations, "$name has no $base row")
+        }
+    }
+
+    /**
+     * APP-146: a cut ([SpriteRows] picks the rows of one loadout: every row that is not an attack, plus the attack rows of the model's
+     * weapons) must fit a 4096 px texture, the safe size on old phones: 32 rows of 128 px. The largest loadout is taken as the three
+     * weapons with the most rows (a Desecrated Saint carries three).
+     */
+    @Test fun `every cut of every sheet fits a 4096 px texture`() {
+        for ((name, a) in atlases) {
+            val base = a.animations.keys.count { ':' !in it }
+            val attacks = a.attacks.values.map { it.size }.sortedDescending().take(3).sum()
+            assertTrue((base + attacks) * a.frameHeight <= 4096, "$name: a cut of ${base + attacks} rows of ${a.frameHeight} px")
         }
     }
 
