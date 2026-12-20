@@ -18,6 +18,13 @@ class TappedModelTest {
         assertEquals("the finger is on a model that is not a choice", null, tapped(listOf(b), cell, 1)?.id)
     }
 
+    /** APP-99: Options > Follow the shot decides for a long shot as it does for one at a point. */
+    @Test fun theFollowSettingDecidesForALongShot() {
+        assertEquals("always: both sides", listOf(true, true), listOf(followsLong(2, true, false), followsLong(2, false, false)))
+        assertEquals("from the Eye view: only yours fired from it", listOf(true, false, false), listOf(followsLong(1, true, true), followsLong(1, true, false), followsLong(1, false, true)))
+        assertEquals("off", false, followsLong(0, true, true))
+    }
+
     /** APP-101: a tap on a model centres the camera on it, unless it is a target of what is being aimed. */
     @Test fun aTappedModelIsCentredOnUnlessItIsTargeted() {
         assertEquals("the ground", false, centresOn(null, false, emptySet(), false))

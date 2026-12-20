@@ -32,6 +32,24 @@ class ProjectilesTest {
         assertTrue(s.launchMs >= 0 && s.launchMs < s.landMs)
     }
 
+    /** APP-99: the camera follows a shot at a target more than 12" away, to the target or to where a miss stops. */
+    @Test fun `a shot over 12 inches is followed to where it lands`() {
+        val near = view(mv(0, 2, 5, true), mv(1, 14, 5, false)); val far = view(mv(0, 2, 5, true), mv(1, 16, 5, false))
+        val hit = strike(AttackFx.RIFLE)
+        assertTrue(!Projectiles.isLong(hit, near), "12 inches from centre to centre is under 12 from base to base")
+        assertEquals(null, Projectiles.longFlight(hit, near, open, 1000, 1))
+        assertTrue(Projectiles.isLong(hit, far))
+        val (path, land) = Projectiles.longFlight(hit, far, open, 1000, 1)!!
+        val shot = Projectiles.plan(hit, far, open, 1000, 1).single()
+        assertTrue((path.first() - shot.from).length < 1e-9 && (path.last() - shot.to).length < 1e-9); assertEquals(shot.landMs, land)
+        val miss = strike(AttackFx.RIFLE, "MISS")
+        assertTrue(Projectiles.longFlight(miss, far, open, 1000, 1)!!.first.last().x > far.models[1].atX, "a miss flies on past the target")
+        val lob = Projectiles.longFlight(strike(AttackFx.GRENADE), far, open, 1000, 1)!!.first
+        assertTrue(lob.maxOf { it.y } > path.maxOf { it.y } + 0.5, "a grenade is lobbed")
+        assertTrue(!Projectiles.isLong(hit.copy(target = Motion.Strike.POINT, landedAt = Pos(20, 5)), far), "a shot at a point has its own follow")
+        assertTrue(!Projectiles.isLong(hit.copy(fx = StrikeFx(AttackFx.RIFLE, reactOnly = true)), far) && !Projectiles.isLong(hit.copy(ranged = false), far))
+    }
+
     @Test fun `a burst fires its shots, a shotgun five pellets, and none is launched before 0`() {
         val v = view(mv(0, 2, 5, true), mv(1, 25, 5, false))
         assertEquals(4, Projectiles.plan(strike(AttackFx.BURST, shots = 4), v, open, 400).size)

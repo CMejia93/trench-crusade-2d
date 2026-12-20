@@ -2099,7 +2099,7 @@
  "ui.options.evade.note": "When the enemy charges one of your SKIRMISHER models, choose whether it evades and where, with the charger's chance both ways. Off: the automatic choice.",
  "ui.options.follow": "Follow the shot",
  "ui.options.follow.eye": "From Eye view",
- "ui.options.follow.note": "In 3D, after you fire at a point, the camera follows the shell to where it lands, then comes back. A tap skips it.",
+ "ui.options.follow.note": "In 3D, after you fire at a point or at a target over 12\" away, the camera follows the shot to where it lands, then comes back. Always: the opponent's long shots too. A tap skips it.",
  "ui.options.frenzy": "Ask me about {rule}",
  "ui.options.frenzy.note": "Before your {item} invokes its once-a-game {rule}, choose Use or Keep it, with the chance to hit both ways. Off: used at the first chance.",
  "ui.options.group.close": "Close",

@@ -57,6 +57,9 @@ internal fun tapped(models: List<tc.engine.play.ModelView>, p: Pos, id: Int?): t
     else models.filter { it.pos == p }.minByOrNull { (it.atX - p.x - 0.5f) * (it.atX - p.x - 0.5f) + (it.atY - p.y - 0.5f) * (it.atY - p.y - 0.5f) }
         ?: models.firstOrNull { covers(it, p) }
 
+/** APP-99: whether Options > Follow the shot ([setting]: 2 always, 1 from the Eye view, 0 off) follows a long shot of yours ([mine]) or the opponent's. */
+internal fun followsLong(setting: Int, mine: Boolean, fromEye: Boolean): Boolean = setting == 2 || (setting == 1 && mine && fromEye)
+
 /**
  * APP-101: whether the camera centres on the model a tap picked ([id], null for a tap on the ground): not while an attack, charge or spell is being
  * aimed ([aiming]) and the model is one of its [targets], nor when the tap has just armed an attack ([armed]): the aim has its own framing.
@@ -253,6 +256,10 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
     val toFollow = view.flights.lastOrNull()?.takeIf { f ->
         f.id > followedId && view.models.firstOrNull { it.id == f.shooter }?.mine == true && (Settings.followShot == 2 || (Settings.followShot == 1 && firedFromEye))
     }
+    // APP-99: the attack playing is a shot at a target over 12" away that the camera follows: either side's when it always follows, yours fired from the Eye view otherwise
+    val followFx = toFollow == null && play?.fx?.let { f ->
+        followsLong(Settings.followShot, view.models.firstOrNull { it.id == f.motion.actor }?.mine == true, firedFromEye) && tc.engine.play.Projectiles.isLong(f.motion, view)
+    } == true
     val pointActs: List<tc.engine.play.PointAction> = remember(prompt) {
         if (prompt is Prompt.PickAction) runCatching { s.pointWeapons() }.getOrDefault(emptyList()) else emptyList()
     }
@@ -682,7 +689,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 caption = captionText, captionModifier = captionRect,
                 eye = eyeCam.takeIf { pointAim != null && prompt is Prompt.PickAction }, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = pointAim?.range,
                 range = rangeDraw, path = pathDraw,
-                flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
+                followFx = followFx, flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, marks = placed)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id, at -> tapMap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
