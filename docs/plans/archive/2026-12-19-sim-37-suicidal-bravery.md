@@ -41,3 +41,17 @@ Christian approved the reading above on 2026-12-19 ("approve all"). The heading 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (PC) | 2026-12-20T05:37:00-05:00 | 2026-12-20T05:50:00-05:00 | 13m | see 08 | done (stale check: small drift) |
+
+Started 2026-12-20T05:37:00-05:00 · Resolved 2026-12-20T05:50:00-05:00 · Elapsed 13m · Active 13m
+
+## Outcome (2026-12-20, SIM-37)
+**Intent.** Scenario I's Glorious Deed Suicidal Bravery (Rulebook p.79) was greyed as "not in this app"; a charge that ends within 1" of its target and another enemy charges two models with one move (p.18).
+
+**Applied solution.** `GameMovement.kt` (the charge, next to No Escape): when the charge succeeds and the charger ends within 1" of another enemy model on the table (Standing or Down), `deed(m.side, "Suicidal Bravery")`. `Scenario.I`: the deed moved from `unscoredDeeds` to `deedVp` at 1 VP (`unscoredDeeds` is now empty, the field stays). `Ai.chargeWrap`: while the scenario lists the deed and the side has not scored it, `+ 0.5 * aggression` for wrap options that touch another enemy, and the same for staying when the contact cell already touches one. Tests: `SuicidalBraveryTest` (a charge that ends within 1" of two enemies scores it, iff; a charge that reaches only its target does not; a short charge does not; a scenario without the deed does not), `ScenarioBriefTest` (five scored rows, none greyed). Quick suite and `ScenarioTest` pass.
+
+**Differs from the plan.** The plan's "falls short ending within 1" of a different enemy" case is not reachable in the engine: a route that passes within 1" of another enemy stops there as an engagement, so the charge is then not legal; the test checks a short charge with nothing near instead.
+
+**Left out.** Nothing.
+
+**Phone test.** None.
