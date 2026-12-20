@@ -14,7 +14,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroidSize
 import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.foundation.layout.Box
@@ -77,7 +76,7 @@ import kotlin.math.sqrt
 
 /**
  * The HD-2D map (spike): the Filament table (TableRenderer) with a thin Compose layer on top that draws the highlights at their projected places
- * and turns touches into cells. Drag pans, pinch zooms, the map buttons zoom, fit, focus and turn the view in 45° steps. The camera glides to follow
+ * and turns touches into cells. Drag pans, pinch zooms, the map buttons zoom, fit, focus and turn the view; a tap on the middle of a side edge turns it 22.5° (APP-97). The camera glides to follow
  * actions, frame an aim, a previewed unit and the active model's reach, with the 2D map's rules ([CameraDirector], APP-32); a drag or
  * pinch stops a glide. Not yet here (later phases): animations, blast areas, the legend and the pips of markers on the models.
  */
@@ -199,7 +198,7 @@ internal fun HdBoardPane(
     // the old one, a drag or pinch stops it, and the turn animation runs alongside untouched.
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var glideJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    // the view swings round to its new step instead of jumping (45° steps, APP-20); a later turn carries on from where the view is
+    // the view swings round to its new step instead of jumping (22.5° steps, APP-97); a later turn carries on from where the view is
     var swingJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun swing(ms: Int) {
         swingJob?.cancel()
@@ -288,7 +287,7 @@ internal fun HdBoardPane(
             "in" -> { val z = (tc.zoom * 1.35).coerceIn(TableCamera.MIN_ZOOM, TableCamera.MAX_ZOOM); glide(tc.targetX, tc.targetZ, z, 200) }
             "out" -> { val z = (tc.zoom / 1.35).coerceIn(TableCamera.MIN_ZOOM, TableCamera.MAX_ZOOM); glide(tc.targetX, tc.targetZ, z, 200) }
             "fit" -> glide(board.width / 2.0, board.height / 2.0, 1.0, 300)
-            "left", "right" -> tc = tc.turned(if (cam.cmd == "left") -1 else 1)
+            "left", "right" -> tc = tc.turned(if (cam.cmd == "left") -2 else 2)   // the Classic layout's buttons: 45°
             "home" -> tc = tc.home()
             // APP-87: back to the match's starting shot: the first angle and the first framing (APP-95's deployment view replaces it later)
             "reset" -> { val start = TableCamera(board.width, board.height); tc = tc.home(); glide(start.targetX, start.targetZ, start.zoom, 300) }
@@ -315,46 +314,40 @@ internal fun HdBoardPane(
                     }
                     detectTapGestures(
                         onLongPress = { o -> cellAt(o)?.let { (p, id) -> latestLong(p, id) } },
-                        onTap = { o -> cellAt(o)?.let { (p, id, at) -> latestTap(p, id, at) } },
+                        onTap = { o ->
+                            // APP-97: the middle of the left or right edge turns the table, unless a model (or a ghost) is under the finger
+                            val w = size.width.toDouble(); val h = size.height.toDouble()
+                            val by = TableCamera.edgeTurn(o.x.toDouble(), o.y.toDouble(), w, h)
+                            if (by != 0 && TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, latestStandees + latestPath?.standees.orEmpty()) == null) { tc = tc.turned(by); swing(300) }
+                            else cellAt(o)?.let { (p, id, at) -> latestTap(p, id, at) }
+                        },
                     )
                 }
                 .pointerInput(board) {
-                    // pan and pinch as before (detectTransformGestures' own steps), plus APP-46: a two-finger twist turns the table freely while the
-                    // fingers are down and settles on the nearest 45° step when they lift; two thumbs at the lower corners dragged sideways together turn
-                    // it too (up and down still pans)
+                    // pan and pinch, with detectTransformGestures' own steps; a tap on a side edge turns the table (APP-97), two fingers never do
                     awaitEachGesture {
-                        var rotation = 0f; var zoom = 1f; var pan = Offset.Zero; var pastSlop = false; var twisted = false; var thumbs: Boolean? = null
+                        var zoom = 1f; var pan = Offset.Zero; var pastSlop = false
                         val slop = viewConfiguration.touchSlop
                         awaitFirstDown(requireUnconsumed = false)
                         do {
                             val ev = awaitPointerEvent()
                             val canceled = ev.changes.any { it.isConsumed }
                             if (!canceled) {
-                                val zc = ev.calculateZoom(); val rc = ev.calculateRotation(); val pc = ev.calculatePan()
+                                val zc = ev.calculateZoom(); val pc = ev.calculatePan()
                                 if (!pastSlop) {
-                                    zoom *= zc; rotation += rc; pan += pc
+                                    zoom *= zc; pan += pc
                                     val cs = ev.calculateCentroidSize(useCurrent = false)
-                                    if (kotlin.math.abs(1 - zoom) * cs > slop || kotlin.math.abs(rotation * Math.PI.toFloat() * cs / 180f) > slop || pan.getDistance() > slop) pastSlop = true
+                                    if (kotlin.math.abs(1 - zoom) * cs > slop || pan.getDistance() > slop) pastSlop = true
                                 }
-                                val down = ev.changes.filter { it.pressed }
-                                if (down.size != 2) thumbs = null
-                                else if (thumbs == null) thumbs = down.let { (a, b) ->
-                                    TableCamera.thumbGrip(a.position.x.toDouble(), a.position.y.toDouble(), b.position.x.toDouble(), b.position.y.toDouble(), size.width.toDouble(), size.height.toDouble()) }
                                 if (pastSlop) {
-                                    if (zc != 1f || pc != Offset.Zero || rc != 0f) {
+                                    if (zc != 1f || pc != Offset.Zero) {
                                         glideJob?.cancel()      // the player's hand wins over a glide (APP-32)
-                                        if (swingJob?.isActive == true) { swingJob?.cancel(); twisted = true }   // and over a swing, which settles when it lifts
-                                        val turning = thumbs == true
-                                        var c = tc.panned(if (turning) 0.0 else pc.x.toDouble(), pc.y.toDouble(), size.height.toDouble()).zoomedBy(zc.toDouble())
-                                        if (rc != 0f && ev.changes.count { it.pressed } >= 2) { c = c.twisted(-rc.toDouble()); twisted = true }
-                                        if (turning && pc.x != 0f) { c = c.thumbed(pc.x.toDouble(), size.width.toDouble()); twisted = true }
-                                        tc = c
+                                        tc = tc.panned(pc.x.toDouble(), pc.y.toDouble(), size.height.toDouble()).zoomedBy(zc.toDouble())
                                     }
                                     ev.changes.forEach { if (it.positionChanged()) it.consume() }
                                 }
                             }
                         } while (!canceled && ev.changes.any { it.pressed })
-                        if (twisted) { tc = tc.settled(); swing(300) }
                     }
                 }
                 .pointerInput(board) {

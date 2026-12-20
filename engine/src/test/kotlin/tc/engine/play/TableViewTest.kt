@@ -183,16 +183,16 @@ class TableViewTest {
     }
 
     @Test
-    fun aStepStartsWhereTheViewWasAndEndsAnEighthRound() {
+    fun aStepStartsWhereTheViewWasAndEndsASixteenthRound() {
         val cam = TableCamera(10, 10)
         val turning = cam.turned(1)
         assertTrue(abs(turning.yaw - cam.yaw) < 1e-9)
-        assertTrue(abs(turning.copy(spinDeg = 0.0).yaw - cam.yaw - Math.PI / 4) < 1e-9)
+        assertTrue(abs(turning.copy(spinDeg = 0.0).yaw - cam.yaw - Math.PI / 8) < 1e-9)
         assertEquals(0, cam.turned(-1).copy(spinDeg = 0.0).turned(1).turn)
     }
 
     @Test
-    fun eightStepsComeBackToTheStart() {
+    fun aWholeRoundOfStepsComesBackToTheStart() {
         var cam = TableCamera(10, 10)
         repeat(TableCamera.STEPS) { cam = cam.turned(1).copy(spinDeg = 0.0) }
         assertEquals(0, cam.turn)
@@ -200,8 +200,8 @@ class TableViewTest {
     }
 
     @Test
-    fun oddStepsLookStraightAlongATableAxis() {
-        for (turn in 1 until TableCamera.STEPS step 2) {
+    fun everyFourthStepLooksStraightAlongATableAxis() {
+        for (turn in 2 until TableCamera.STEPS step 4) {
             val cam = TableCamera(10, 10, turn = turn)
             val e = cam.eye; val t = cam.target
             assertTrue(abs(e.x - t.x) < 1e-9 || abs(e.z - t.z) < 1e-9, "turn $turn: eye $e target $t")
@@ -210,9 +210,19 @@ class TableViewTest {
 
     @Test
     fun homeTurnsBackTheShorterWay() {
-        assertEquals(0, TableCamera(10, 10, turn = 3).home().turn)
-        assertEquals(135.0, TableCamera(10, 10, turn = 3).home().spinDeg, 1e-9)
-        assertEquals(-135.0, TableCamera(10, 10, turn = 5).home().spinDeg, 1e-9)
+        assertEquals(0, TableCamera(10, 10, turn = 6).home().turn)
+        assertEquals(135.0, TableCamera(10, 10, turn = 6).home().spinDeg, 1e-9)
+        assertEquals(-135.0, TableCamera(10, 10, turn = 10).home().spinDeg, 1e-9)
+    }
+
+    /** APP-97: a tap on the middle of a side edge turns the view one step that way; the corners and the rest of the screen do not. */
+    @Test
+    fun aTapOnTheMiddleOfASideEdgeTurnsTheView() {
+        val w = 800.0; val h = 360.0
+        assertEquals(-1, TableCamera.edgeTurn(10.0, 180.0, w, h)); assertEquals(1, TableCamera.edgeTurn(790.0, 180.0, w, h))
+        for (x in listOf(10.0, 790.0)) for (y in listOf(10.0, 110.0, 250.0, 350.0)) assertEquals(0, TableCamera.edgeTurn(x, y, w, h), "corner $x,$y")
+        for (x in listOf(100.0, 400.0, 700.0)) assertEquals(0, TableCamera.edgeTurn(x, 180.0, w, h), "inside at $x")
+        assertEquals(22.5, TableCamera.STEP_DEG)
     }
 
     @Test

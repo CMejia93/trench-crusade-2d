@@ -96,7 +96,7 @@ object CameraDirector {
             points = listOf(point(attacker), point(target)))
 
     /**
-     * APP-141: how many eighths ([TableCamera.turned], -3..4) to turn [cam] so that the aim [shot] (the attacker and the target) shows as large as it
+     * APP-141: how many steps of 22.5° ([TableCamera.turned], -7..8) to turn [cam] so that the aim [shot] (the attacker and the target) shows as large as it
      * can, which lays the two side by side across the screen. 0 unless a turn shows them at least [TURN_GAIN] times larger than the view as it is; of
      * turns that do about equally well, the smallest.
      */
