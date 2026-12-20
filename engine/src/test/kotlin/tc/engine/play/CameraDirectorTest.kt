@@ -75,6 +75,12 @@ class CameraDirectorTest {
         )
         for (shot in shots) for (turn in 0 until TableCamera.STEPS) {
             val c = TableCamera(30, 30, turn = turn).framing(shot, w, h, insets)
+            if (shot.points.isNotEmpty()) {   // APP-141: the models themselves, not a box round them
+                val s = seen(c, shot, w, h)
+                assertTrue(s.left >= free.left && s.right <= free.right && s.top >= free.top && s.bottom <= free.bottom, "turn $turn shot $shot at $s, free $free")
+                assertTrue(Math.abs((s.top + s.bottom) / 2 - (free.top + free.bottom) / 2) < h * 0.02, "turn $turn: centred at $s, free $free")
+                continue
+            }
             for (sx in listOf(-1.0, 1.0)) for (sz in listOf(-1.0, 1.0)) for (y in listOf(0.0, TableCamera.FRAME_HEIGHT)) {
                 val p = assertNotNull(c.project(V3(shot.cx + sx * shot.halfW, y, shot.cz + sz * shot.halfH), w, h))
                 assertTrue(p.x in free.left..free.right && p.y in free.top..free.bottom, "turn $turn shot $shot corner $sx,$sz,$y at $p, free $free")
@@ -83,6 +89,86 @@ class CameraDirectorTest {
             val m = assertNotNull(c.project(V3(shot.cx, 0.0, shot.cz), w, h))
             assertTrue(Math.abs(m.y - (free.top + free.bottom) / 2) < h * 0.08, "turn $turn: centre at ${m.y}, free centre ${(free.top + free.bottom) / 2}")
         }
+    }
+
+    // ---------- APP-141: the models taking part fill the free part of the screen ----------
+
+    private val W = 800.0; private val H = 360.0
+    /** The HUD while an action plays in landscape: the ☰ row and the roll strip at the top, nothing at the bottom. */
+    private val acting = ViewInsets.of(W, H, 0.0, 76.0, 0.0, 0.0)
+    /** What the framed bases and bodies cover on screen. */
+    private fun seen(c: TableCamera, shot: Shot, w: Double = W, h: Double = H): ScreenRect {
+        val s = shot.points.flatMap { p -> (0 until 16).flatMap { i -> val a = Math.PI * i / 8
+            listOf(p.y, p.y + p.h).map { y -> assertNotNull(c.project(V3(p.x + p.r * Math.sin(a), y, p.z + p.r * Math.cos(a)), w, h)) } } }
+        return ScreenRect(s.minOf { it.x }, s.minOf { it.y }, s.maxOf { it.x }, s.maxOf { it.y })
+    }
+    private fun share(c: TableCamera, shot: Shot, insets: ViewInsets): Double {
+        val f = insets.free(W, H); val s = seen(c, shot)
+        assertTrue(s.left >= f.left && s.right <= f.right && s.top >= f.top && s.bottom <= f.bottom, "$s inside $f")
+        return maxOf(s.width / f.width, s.height / f.height)
+    }
+    private fun strike(vararg m: ModelView): Shot =
+        assertNotNull(CameraDirector.forFx(fx(Motion.Strike(1, 11, "Rifle", true, "hit", Status.ACTIVE, StrikeFx.DEFAULT)), view.copy(models = m.toList())))
+
+    @Test fun twoModelsOnADiagonalFillTheFreeScreenAtEveryTurn() {
+        val shot = strike(mv(1, 10, 10), mv(11, 18, 18))   // 11.3" apart on the diagonal
+        for (turn in 0 until TableCamera.STEPS) {
+            val c = TableCamera(30, 30, turn = turn).framing(shot, W, H, acting)
+            assertTrue(share(c, shot, acting) >= 0.65 || c.zoom == TableCamera.MAX_ZOOM, "turn $turn: ${share(c, shot, acting)} at zoom ${c.zoom}")
+            val box = TableCamera(30, 30, turn = turn).framing(shot.copy(points = emptyList()), W, H, acting)
+            assertTrue(c.zoom > box.zoom, "turn $turn: closer than the box: ${c.zoom} > ${box.zoom}")
+        }
+    }
+
+    @Test fun modelsInBaseContactAreFramedAtTheClosestZoom() {
+        val a = mv(1, 14, 14); val b = mv(11, 15, 14)
+        for (turn in 0 until TableCamera.STEPS) {
+            val cam = TableCamera(30, 30, turn = turn)
+            assertEquals(TableCamera.MAX_ZOOM, cam.framing(strike(a, b), W, H, acting).zoom, "turn $turn")
+            assertEquals(0, CameraDirector.aimTurn(CameraDirector.forAim(a, b), cam, W, H, acting), "turn $turn")
+        }
+    }
+
+    @Test fun aMoveKeepsItsStartAndEndOnScreen() {
+        val path = (4..10).map { Pos(it, 5) }
+        val shot = assertNotNull(CameraDirector.forFx(fx(Motion.Travel(1, path, "move")), view))
+        assertEquals(path.map { it.x + 0.5 }, shot.points.map { it.x })
+        for (turn in 0 until TableCamera.STEPS) share(TableCamera(30, 30, turn = turn).framing(shot, W, H, acting), shot, acting)
+    }
+
+    @Test fun anAimTurnsTheViewToLayBothModelsAcrossTheScreen() {
+        // turn 0 looks along the table's diagonal, so these two stand one behind the other
+        val cam = TableCamera(30, 30)
+        val deep = CameraDirector.forAim(mv(1, 11, 11), mv(11, 18, 18))
+        // the HUD while aiming in landscape: the odds bar at the top, the target card at the bottom
+        val aiming = ViewInsets.of(W, H, 0.0, 60.0, 0.0, 182.0, 0.55)
+        for (insets in listOf(acting, aiming)) {
+            val by = CameraDirector.aimTurn(deep, cam, W, H, insets)
+            val turned = cam.turned(by).framing(deep, W, H, insets)
+            assertTrue(by != 0 && turned.zoom >= cam.framing(deep, W, H, insets).zoom * CameraDirector.TURN_GAIN, "turned $by to ${turned.zoom}")
+            assertEquals(0, CameraDirector.aimTurn(deep, cam.turned(by).copy(spinDeg = 0.0), W, H, insets), "it stays once turned")
+            val still = turned.copy(spinDeg = 0.0)
+            assertTrue(share(still, deep, insets) >= 0.65 || still.zoom == TableCamera.MAX_ZOOM, "share ${share(still, deep, insets)}")
+        }
+        assertEquals(0, CameraDirector.aimTurn(CameraDirector.forAim(mv(1, 11, 18), mv(11, 18, 11)), cam, W, H, acting), "already across the screen")
+    }
+
+    @Test fun modelsOnARoofAreFramedOnTheRoof() {
+        val open = List(900) { tc.engine.sim.Terrain.OPEN }
+        val shot = strike(mv(1, 10, 10), mv(11, 16, 12))
+        assertEquals(shot, shot.on(tc.engine.sim.Board(30, 30, open)), "flat ground changes nothing")
+        val roof = tc.engine.sim.Board(30, 30, open, heights = List(900) { if (it / 30 == 10) 4 else 0 })
+        val up = shot.on(roof)
+        assertEquals(listOf(roof.heightAt(Pos(10, 10)).toDouble(), 0.0), up.points.map { it.y })
+        assertTrue(up.points[0].y > 0)
+        share(TableCamera(30, 30).framing(up, W, H, acting), up, acting)
+    }
+
+    @Test fun the2dMapFitsTheBoxRoundTheBases() {
+        val a = mv(1, 4, 5); val f = CameraDirector.forAim(a, mv(11, 12, 9)).flat(); val r = tc.engine.sim.Geometry.radius(a.baseMm)
+        assertEquals(8.5, f.cx, 1e-9); assertEquals(7.5, f.cz, 1e-9); assertEquals(4 + r, f.halfW, 1e-9); assertEquals(2 + r, f.halfH, 1e-9)
+        val preview = assertNotNull(CameraDirector.forPreview(listOf(Pos(2, 2), Pos(10, 4))))
+        assertTrue(preview.points.isEmpty() && preview.flat() == preview, "a preview keeps its box")
     }
 
     @Test fun noInsetsFrameAsBefore() {

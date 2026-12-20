@@ -798,6 +798,8 @@ internal fun BoardPane(
     cover: Map<Int, Boolean> = emptyMap(),
     /** APP-49: the bands the HUD covers; framings keep the models in the rest of the map. */
     insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
+    /** APP-141: the bands of the HUD pieces that show now, read when an action starts or a target is picked. */
+    insetsNow: () -> tc.engine.play.ViewInsets = { insets },
     /** APP-49: where models stand on screen, for the roll strip's placement. */
     focus: FocusCtl? = null,
     /** APP-53: a long press on the map (the cell, or the model's own cell where its base was pressed) opens a model sheet; [onCaption]: a tap on the opponent's caption. */
@@ -841,6 +843,7 @@ internal fun BoardPane(
     val latestTap by rememberUpdatedState(onTap)
     val latestLong by rememberUpdatedState(onLong)
     val latestView by rememberUpdatedState(view)
+    val latestInsets by rememberUpdatedState(insetsNow)
     val latestDrag by rememberUpdatedState(drag)
     // The gold pulse round the active unit. It runs only while a unit is active: an endless animation asks for a new frame 60 times a second
     // even when nothing else moves, so with nobody active the map is not redrawn at all.
@@ -876,13 +879,15 @@ internal fun BoardPane(
         fun zoomFor(hw: Float, hh: Float) = minOf(vw / (2 * hw * base), vh / (2 * hh * base)).coerceIn(1f, 3.2f)
         /**
          * A framing from the shared rules (APP-32, `CameraDirector`) as this map's centre and zoom; with HUD [insets] (APP-49) the box is sized to
-         * the free part of the map and centred there.
+         * the free part of the map and centred there. APP-141: a shot with points fits the box round their bases, up to the map's closest zoom.
          */
-        suspend fun moveTo(s: tc.engine.play.Shot, ms: Int = s.ms) {
-            val free = insets.free(vw.toDouble(), vh.toDouble())
-            val fw = free.width.toFloat(); val fh = free.height.toFloat()
+        suspend fun moveTo(shot: tc.engine.play.Shot, ms: Int = shot.ms, bands: tc.engine.play.ViewInsets = insets) {
+            val s = shot.flat(); val fit = s.points.isNotEmpty()
+            val free = bands.free(vw.toDouble(), vh.toDouble())
+            val keep = if (fit) 1 - 2 * tc.engine.play.TableCamera.POINT_MARGIN.toFloat() else 1f
+            val fw = free.width.toFloat() * keep; val fh = free.height.toFloat() * keep
             val z = (if (s.single) tc.engine.play.CameraDirector.SINGLE_ZOOM_2D
-                else minOf(fw / (2 * s.halfW.toFloat() * base), fh / (2 * s.halfH.toFloat() * base)).coerceIn(1f, 3.2f)).coerceIn(1f, 4f)
+                else minOf(fw / (2 * s.halfW.toFloat() * base), fh / (2 * s.halfH.toFloat() * base)).coerceIn(1f, if (fit) 4f else 3.2f)).coerceIn(1f, 4f)
             val dx = ((free.left + free.right) / 2 - vw / 2).toFloat(); val dy = ((free.top + free.bottom) / 2 - vh / 2).toFloat()
             moveCam(Offset(s.cx.toFloat() - dx / (base * z), s.cz.toFloat() - dy / (base * z)), z, ms)
         }
@@ -923,15 +928,17 @@ internal fun BoardPane(
             val late = f0 >= tc.engine.play.FxTiming.FOLLOW_UNTIL
             if (!Settings.cameraFollow) return@LaunchedEffect      // Options: the camera does not follow each action
             val shot = tc.engine.play.CameraDirector.forFx(f, latestView) ?: return@LaunchedEffect
-            moveTo(shot, if (late) 0 else shot.ms)
+            moveTo(shot, if (late) 0 else shot.ms, latestInsets())
         }
 
         // Aiming at a target: the camera goes to the middle of the attacker and the target, zoomed so both are on screen.
         LaunchedEffect(armedTarget) {
+            if (armedTarget == null || !Settings.cameraFollow) return@LaunchedEffect
+            repeat(2) { androidx.compose.runtime.withFrameNanos { } }   // APP-141: the odds bar and the target card have been laid out
             val v = latestView
             val t = v.models.firstOrNull { it.id == armedTarget } ?: return@LaunchedEffect
             val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
-            moveTo(tc.engine.play.CameraDirector.forAim(a, t))
+            moveTo(tc.engine.play.CameraDirector.forAim(a, t), bands = latestInsets())
         }
 
         // Previewing a unit: frame it together with every enemy it could target.

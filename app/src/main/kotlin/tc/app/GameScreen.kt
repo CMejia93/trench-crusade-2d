@@ -646,7 +646,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
         val captionText = Notes.caption(play?.fx, prompt is Prompt.Watching, begun)
         val captionRect = Modifier.hudRect("hud-caption", hudRects, density)
         val board: @Composable (Modifier) -> Unit = { mod ->
-            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id, at -> tap(p, id, at) }, routeDraw, dragCtl, cover = coverMap, insets = hudInsets, focus = focusCtl,
+            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id, at -> tap(p, id, at) }, routeDraw, dragCtl, cover = coverMap, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl,
                 onLong = longPress, onCaption = captionTap,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
                 caption = captionText, captionModifier = captionRect,
@@ -657,7 +657,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id, at -> tap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, captionText, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
-                fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, focus = focusCtl, onLong = longPress, onCaption = captionTap, captionModifier = captionRect,
+                fxStart = play?.startedAt, cover = coverMap, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl, onLong = longPress, onCaption = captionTap, captionModifier = captionRect,
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, marks = placed,
             )
         }
@@ -907,6 +907,21 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 } else HudForceCounter(view, factions.first, factions.second, (counterAt?.let { Modifier.align(Alignment.TopCenter).padding(top = it.top) }
                     ?: Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift)).hudRect("hud-score", hudRects, density), compact = HudLayout.counterCompact(screenW, wide))
             }
+            // APP-141: the bands of the pieces that show now, for the framing of an action or an aim. Pieces that slide in are taken where they will rest.
+            SideEffect { hudRects.now = {
+                val r = hudRects.rects
+                fun side(tag: String) = r[tag]?.takeIf { !it.isEmpty && HudLayout.inMiddle(screenW, it.left.dp, it.right.dp) }
+                val rolls = play?.fx?.rollIds?.isNotEmpty() == true || (!acting && rollOn)
+                val strip = if (!rolls) null else HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH.coerceAtMost(screenW - 12.dp), r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp,
+                    r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp) + HudLayout.STRIP_GUESS
+                HudLayout.momentInsets(screenW, screenH,
+                    listOf(r["hud-top"]?.bottom?.dp, side("hud-camera")?.bottom?.dp, strip, side("hud-score")?.takeIf { counterShown && !wide }?.bottom?.dp,
+                        r["hud-calc"]?.takeIf { !acting && !it.isEmpty }?.bottom?.dp),
+                    listOf(if (cardShown) screenH - HudLayout.CARD_BOTTOM - (cardH ?: HudLayout.CARD_GUESS) else null,
+                        if (barShown) screenH - barRoom.dp else null, if (promptShown || spellShown) screenH - promptH - 6.dp else null,
+                        if (rowShown) screenH - HudLayout.deployRoom() else null, if (captionText != null) screenH - HudLayout.CAPTION_ROOM else null,
+                        side("hud-score")?.takeIf { wide }?.top?.dp, side("hud-turn")?.takeIf { wide }?.top?.dp))
+            } }
             // APP-128: centred on the screen (APP-85 centred it in the room left of the force counter)
             HudSlide(barShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .padding(start = 6.dp, bottom = 6.dp, end = 6.dp)) {
@@ -1084,6 +1099,8 @@ private class HudRects {
     /** APP-149: the HUD box's layout coordinates; each piece is measured against them in the same layout pass (replaces a saved origin). */
     var box: androidx.compose.ui.layout.LayoutCoordinates? = null
     val rects = HashMap<String, tc.engine.play.ScreenRect>()
+    /** APP-141: the bands the pieces that show now leave out of a framing; set on every composition of the HUD, read when the camera moves. */
+    var now: (() -> tc.engine.play.ViewInsets)? = null
     /** APP-133, APP-150: counts the changes of the ☰ row's, the camera bar's and the force counter's rectangles, which the top-centre pieces are placed from. */
     var layoutTick by mutableStateOf(0)
 }

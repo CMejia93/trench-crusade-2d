@@ -548,4 +548,16 @@ class HudLayoutTest {
         val hit = rule.onAllNodesWithText(tc.engine.i18n.Tr.t("ui.odds.hit"), useUnmergedTree = true).fetchSemanticsNodes().last().boundsInRoot
         assertTrue("one row: $weapon then $hit", weapon.right <= hit.left && one.overlaps(hit))
     }
+
+    /** APP-141: an action or an aim is framed in what the HUD pieces on screen leave free; a corner piece counts only when it reaches the middle. */
+    @Test fun theInsetsOfTheMomentFollowThePiecesShown() {
+        val acting = HudLayout.momentInsets(800.dp, 360.dp, listOf(34.dp, null, 80.dp), listOf(null, (-1).dp))
+        assertEquals(80.0 / 360, acting.top, 1e-6); assertEquals(0.0, acting.bottom, 1e-6)
+        val aiming = HudLayout.momentInsets(800.dp, 360.dp, listOf(34.dp, 60.dp), listOf(178.dp, 300.dp))
+        assertEquals(60.0 / 360, aiming.top, 1e-6); assertEquals(182.0 / 360, aiming.bottom, 1e-6)
+        val crowded = HudLayout.momentInsets(800.dp, 360.dp, listOf(150.dp), listOf(170.dp))
+        assertTrue("there is always room: $crowded", crowded.top + crowded.bottom <= 0.81)
+        assertTrue("the camera bar stands clear in landscape", !HudLayout.inMiddle(800.dp, 680.dp, 794.dp))
+        assertTrue("and reaches the middle in portrait", HudLayout.inMiddle(360.dp, 234.dp, 354.dp))
+    }
 }

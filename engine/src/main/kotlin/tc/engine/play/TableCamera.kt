@@ -166,6 +166,7 @@ data class TableCamera(
      * ground and [FRAME_HEIGHT] up, for the standees) stay inside the screen with a margin; found by bisection, as perspective has no simple closed form.
      */
     fun framing(shot: Shot, w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE): TableCamera {
+        if (shot.points.isNotEmpty()) return fitting(shot, w, h, insets.free(w, h))
         val base = copy(targetX = shot.cx.coerceIn(0.0, boardW.toDouble()), targetZ = shot.cz.coerceIn(0.0, boardH.toDouble()), spinDeg = 0.0)
         val corners = listOf(-1.0, 1.0).flatMap { sx -> listOf(-1.0, 1.0).flatMap { sz -> listOf(0.0, FRAME_HEIGHT).map { y -> V3(shot.cx + sx * shot.halfW, y, shot.cz + sz * shot.halfH) } } }
         // APP-49: the box goes in the part of the view the HUD leaves free, centred there (the camera is panned by the free centre's offset)
@@ -174,11 +175,40 @@ data class TableCamera(
         val dx = (free.left + free.right) / 2 - w / 2; val dy = (free.top + free.bottom) / 2 - h / 2
         fun at(z: Double): TableCamera = base.copy(zoom = z).let { if (dx == 0.0 && dy == 0.0) it else it.panned(dx, dy, h) }
         fun fits(z: Double): Boolean { val c = at(z); return corners.all { p -> c.project(p, w, h)?.let { it.x in (free.left + mx)..(free.right - mx) && it.y in (free.top + my)..(free.bottom - my) } == true } }
+        return closest(::at, ::fits)
+    }
+    /** The camera [at] the highest zoom that [fits], found by bisection, with this view's own spin. */
+    private fun closest(at: (Double) -> TableCamera, fits: (Double) -> Boolean): TableCamera {
         if (fits(MAX_ZOOM)) return at(MAX_ZOOM).copy(spinDeg = spinDeg)
         if (!fits(MIN_ZOOM)) return at(MIN_ZOOM).copy(spinDeg = spinDeg)
         var lo = MIN_ZOOM; var hi = MAX_ZOOM
         repeat(14) { val mid = (lo + hi) / 2; if (fits(mid)) lo = mid else hi = mid }
         return at(lo).copy(spinDeg = spinDeg)
+    }
+    /**
+     * APP-141: [framing] of a shot with [Shot.points]: as close as their bases' rims, on the ground and at the models' heads, stay inside the [free]
+     * part of the screen less [POINT_MARGIN], with what they cover on screen centred there. It follows the view's turn, as no box is fitted.
+     */
+    private fun fitting(shot: Shot, w: Double, h: Double, free: ScreenRect): TableCamera {
+        val rim = shot.points.flatMap { p -> (0 until 8).flatMap { i ->
+            val a = Math.PI * i / 4
+            listOf(p.y, p.y + p.h).map { y -> V3(p.x + p.r * sin(a), y, p.z + p.r * cos(a)) }
+        } }
+        val flat = shot.flat()
+        val base = copy(spinDeg = 0.0).centredOn(flat.cx, flat.cz)
+        fun seen(c: TableCamera): ScreenRect? {
+            val s = rim.map { c.project(it, w, h) ?: return null }
+            return ScreenRect(s.minOf { it.x }, s.minOf { it.y }, s.maxOf { it.x }, s.maxOf { it.y })
+        }
+        val cx = (free.left + free.right) / 2; val cy = (free.top + free.bottom) / 2
+        fun at(z: Double): TableCamera {
+            var c = base.copy(zoom = z)
+            // a pan is exact only for what lies on the target's own plane: a few steps settle it
+            repeat(4) { val s = seen(c) ?: return c; c = c.panned(cx - (s.left + s.right) / 2, cy - (s.top + s.bottom) / 2, h) }
+            return c
+        }
+        val mx = free.width * POINT_MARGIN; val my = free.height * POINT_MARGIN
+        return closest(::at) { z -> seen(at(z))?.let { it.left >= free.left + mx && it.right <= free.right - mx && it.top >= free.top + my && it.bottom <= free.bottom - my } == true }
     }
     fun centredOn(x: Double, z: Double): TableCamera = copy(targetX = x.coerceIn(0.0, boardW.toDouble()), targetZ = z.coerceIn(0.0, boardH.toDouble()))
 
@@ -192,6 +222,8 @@ data class TableCamera(
         const val MAX_ZOOM = 5.0
         /** How high above the ground a framed box reaches (a standee's head), inches. */
         const val FRAME_HEIGHT = 2.0
+        /** APP-141: the part of the free screen kept clear on each side of the models a shot's points frame. */
+        const val POINT_MARGIN = 0.04
         /** The view turns in eighths (APP-20). */
         const val STEPS = 8
         const val STEP_DEG = 360.0 / STEPS
