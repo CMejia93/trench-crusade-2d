@@ -447,17 +447,25 @@ internal fun GameState.detonateInfernal(mk: GameState.InfernalMark, rng: Rng) {
     note(Tr.t("log.specials.the_of_explodes_at", "hag" to name(hag), "v" to mk.pos.x, "v2" to mk.pos.y, "rule" to Names.rule("Infernal Mine")))
     // "resolve it as an Infernal Bomb": no target and no scatter now, so no Infernal Strike; Duck and Mighty Explosion are measured from the marker
     blastLanding = mk.pos; blastPoint = Pt.centreOf(mk.pos)
-    try { offTurn(OffTurn.MINE) { for ((v, _) in blastHits(mk.pos, blastRadius(w), hag)) if (!over && v.alive) resolveAttack(hag, w, v, rng, skipHit = true) } } finally { blastLanding = null; blastPoint = null }
+    try { offTurn(OffTurn.MINE) {
+        // APP-70: one explosion at the marker, also when it catches no one; the models in it only react
+        emitMotion(Motion.Strike(hag.id, Motion.Strike.POINT, w.name, true, "HIT", Status.ACTIVE, FxStyle.of(w).copy(burstOnly = true), w.id, landedAt = mk.pos))
+        for ((v, _) in blastHits(mk.pos, blastRadius(w), hag)) if (!over && v.alive) resolveAttack(hag, w, v, rng, skipHit = true, reactOnly = true)
+    } } finally { blastLanding = null; blastPoint = null }
 }
 
 /** Infernal Mine: after scatter, [a]'s Infernal Bomb at [at] may be left as a marker (one per Sea Hag). True when it was left there. */
 internal fun GameState.leftAsMine(a: ModelState, w: WeaponDef, at: Pos, victims: List<ModelState>): Boolean {
-    if (w.id != "infernal-bomb" || "infernal-mine" !in a.def.abilities || infernalMarks.any { it.owner == a.id }) return false
-    val foes = victims.count { it.side != a.side }; val friends = victims.size - foes
-    if (!(choosers[a.side]?.leaveMine(this, a, at, foes, friends) ?: (foes <= friends))) return false
+    if (!(mineAnswer ?: wouldLeaveMine(a, w, at, victims))) return false
     infernalMarks += GameState.InfernalMark(a.id, at)
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.leaves_an_at", "a" to name(a), "atX" to at.x, "atY" to at.y, "rule" to Names.rule("Infernal Mine")))
     return true
+}
+/** The question [leftAsMine] asks, without leaving anything yet. */
+internal fun GameState.wouldLeaveMine(a: ModelState, w: WeaponDef, at: Pos, victims: List<ModelState>): Boolean {
+    if (w.id != "infernal-bomb" || "infernal-mine" !in a.def.abilities || infernalMarks.any { it.owner == a.id }) return false
+    val foes = victims.count { it.side != a.side }; val friends = victims.size - foes
+    return choosers[a.side]?.leaveMine(this, a, at, foes, friends) ?: (foes <= friends)
 }
 
 /**

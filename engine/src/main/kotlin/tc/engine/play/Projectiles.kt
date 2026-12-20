@@ -20,7 +20,7 @@ import kotlin.math.sin
  * the 3D table draws. One [Shot] per thing that flies, from the attacker's muzzle (chest height, a little towards the target) to the target's
  * chest, landing exactly when the blow lands ([FxPose.impactAt]); a miss flies past and stops at the first wall or the table edge, and a BLAST that
  * scattered or was aimed at a point comes down on the cell the game gave ([Motion.Strike.landedAt]). A model caught by a shot already drawn
- * ([tc.engine.sim.StrikeFx.reactOnly], APP-62) has nothing flying at it.
+ * ([tc.engine.sim.StrikeFx.reactOnly], APP-62) has nothing flying at it, nor has a mine that goes off ([tc.engine.sim.StrikeFx.burstOnly], APP-70).
  */
 object Projectiles {
     enum class Kind { BULLET, TRACER, PELLET, FLAME, GRENADE, SHELL, ARROW, ORB, LASH }
@@ -43,7 +43,7 @@ object Projectiles {
     }
 
     private fun strike(s: Motion.Strike, view: ViewState, board: Board, fxMs: Int, fxId: Int): List<Shot> {
-        if (!s.fx.kind.ranged || s.fx.reactOnly) return emptyList()
+        if (!s.fx.kind.ranged || s.fx.reactOnly || s.fx.burstOnly) return emptyList()
         val a = view.models.firstOrNull { it.id == s.actor } ?: return emptyList()
         val t = view.models.firstOrNull { it.id == s.target }
         val landed = s.landedAt
@@ -88,7 +88,7 @@ object Projectiles {
 
     /** Where the 2D map ends an attack's shot when that is not on its target: the landing cell, or where a miss stops. Null: on the target, or not a shot. */
     fun offTarget(s: Motion.Strike, view: ViewState, board: Board, fxMs: Int, fxId: Int = 0): V3? {
-        if (s.result != "MISS" && s.landedAt == null) return null
+        if (!s.missed && s.landedAt == null) return null
         val shots = strike(s, view, board, fxMs, fxId)
         return (if (s.fx.kind == AttackFx.SHOTGUN) shots.getOrNull(2) else shots.firstOrNull())?.to
     }
@@ -105,7 +105,7 @@ object Projectiles {
      */
     fun followMs(flight: ShotFlight, motion: Motion?, view: ViewState, board: Board, fxMs: Int, fxId: Int, elapsedMs: Int): Int {
         val s = (motion as? Motion.Strike)?.takeIf { it.actor == flight.shooter && it.landedAt != null && it.landedAt == (flight.landing ?: flight.aimed.takeIf { _ -> it.atPoint }) }
-        val land = s?.let { if (it.fx.reactOnly) (FxPose.impactAt(it.fx) * fxMs).toInt() else strike(it, view, board, fxMs, fxId).maxOfOrNull { f -> f.landMs } }
+        val land = s?.let { if (it.fx.stillShooter) (FxPose.impactAt(it.fx) * fxMs).toInt() else strike(it, view, board, fxMs, fxId).maxOfOrNull { f -> f.landMs } }
         if (land == null || land <= elapsedMs) return if (flight.arcing) 2200 else 1400
         return max(FOLLOW_MIN_MS, land - elapsedMs)
     }

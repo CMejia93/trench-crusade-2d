@@ -1138,7 +1138,7 @@ class TableRenderer(private val context: Context) {
             val ti = tc.engine.play.FxPose.impactAt(mv.fx)
             val frac = 120f / maxOf(1, p.ms)
             // the hit flash on the target
-            val hit = mv.result != "MISS"
+            val hit = !mv.missed
             val tgt = sprites[mv.target]
             if (tgt != null) {
                 if (hit && t >= ti && t < ti + frac) { tgt.mi.setParameter("tint", 1.9f, 0.45f, 0.4f, 1f); flashed += mv.target }
@@ -1147,12 +1147,14 @@ class TableRenderer(private val context: Context) {
             // the muzzle or blast light
             if (!mv.fx.reactOnly && (mv.fx.kind.ranged || mv.fx.fire || mv.fx.blast > 0)) {   // APP-62: a shot already drawn lights nothing again
                 // SIM-25: a gun battery lights up at its muzzle when it fires, and then where the shell lands
+                // what does not go off (a miss, a bomb left as a mine, APP-70) lights only the muzzle
+                val burst = mv.fx.blast > 0 && mv.goesOff
                 val gun = mv.origin?.takeIf { val l = mv.fx.launchAt; l != null && kotlin.math.abs(t - l) < kotlin.math.abs(t - ti) }
-                val at = if (mv.fx.blast > 0 && gun == null) ti else mv.fx.launchAt ?: (ti - 0.1f)
+                val at = if (burst && gun == null) ti else mv.fx.launchAt ?: (ti - 0.1f)
                 val k = 1f - kotlin.math.abs(t - at) / (2f * frac)
                 if (k > 0f) {
-                    val who = if (mv.fx.blast > 0) mv.target else mv.actor
-                    val blown = if (mv.fx.blast > 0) mv.landedAt else null   // APP-42: a scattered BLAST lights the ground where it came down
+                    val who = if (burst) mv.target else mv.actor
+                    val blown = if (burst) mv.landedAt else null   // APP-42: a scattered BLAST lights the ground where it came down
                     val spot = if (gun != null) tc.engine.play.V3(gun.x / 100.0, p.board.groundAt(gun.cell) + tc.engine.play.TableMeshes.GUN_MUZZLE + 0.3, gun.y / 100.0)
                         else if (blown != null) tc.engine.play.V3(blown.x + 0.5, p.board.heightAt(blown) + 0.5, blown.y + 0.5)
                         else standees.firstOrNull { it.id == who }?.let { st -> val f = footAt(st, System.nanoTime()); tc.engine.play.V3(f.x, f.y + st.height * 0.6, f.z) }

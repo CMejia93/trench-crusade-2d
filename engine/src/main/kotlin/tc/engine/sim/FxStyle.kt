@@ -18,9 +18,12 @@ enum class AttackFx(val ranged: Boolean) {
  * APP-42: [launchAt] is the part of the animation at which a ranged attack's first shot leaves the muzzle ([tc.engine.play.Projectiles]), also set
  * by the session, so the shooter's kick, the muzzle flash and the shot go together in 2D and 3D.
  * APP-62: [reactOnly]: a model caught by a shot that has already been drawn: nothing flies and the shooter stays still, only the target reacts.
+ * APP-70: [burstOnly]: something already lying there goes off (an Infernal Mine): nothing flies, the shooter stays still, and the explosion plays at the strike's landing point.
  */
 data class StrikeFx(val kind: AttackFx, val heavy: Boolean = false, val fire: Boolean = false, val gas: Boolean = false, val shots: Int = 1, val blast: Int = 0,
-                    val hitAt: Float? = null, val fallAt: Float? = null, val launchAt: Float? = null, val reactOnly: Boolean = false) {
+                    val hitAt: Float? = null, val fallAt: Float? = null, val launchAt: Float? = null, val reactOnly: Boolean = false, val burstOnly: Boolean = false) {
+    /** The attacker does nothing in this picture: no kick, no muzzle flash, no turn. */
+    val stillShooter: Boolean get() = reactOnly || burstOnly
     companion object { val DEFAULT = StrikeFx(AttackFx.RIFLE) }
 }
 

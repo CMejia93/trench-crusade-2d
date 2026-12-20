@@ -247,7 +247,7 @@ object FxPose {
         return when (anim) {
             is Motion.Travel -> if (m.id == anim.actor) along(anim, travelEase(anim.kind, t)) else home
             is Motion.Strike -> {
-                if (m.id == anim.actor && (anim.fx.reactOnly || anim.origin != null)) return home   // APP-62: its shot has already been fired; SIM-25: the gun kicks, not its crew
+                if (m.id == anim.actor && (anim.fx.stillShooter || anim.origin != null)) return home   // APP-62: its shot has already been fired; SIM-25: the gun kicks, not its crew
                 val to = if (m.id == anim.actor && anim.atPoint) anim.landedAt?.let { (it.x + 0.5f) to (it.y + 0.5f) }
                     else anim.origin?.let { (it.x / 100f) to (it.y / 100f) }
                     ?: view.models.firstOrNull { it.id == (if (m.id == anim.actor) anim.target else anim.actor) }?.let { it.atX to it.atY }
@@ -260,7 +260,7 @@ object FxPose {
                 } else if (m.id == anim.target) {
                     val ti = impactAt(anim.fx)
                     when {
-                        anim.result == "MISS" -> if (anim.fx.kind.ranged) home else {
+                        anim.missed -> if (anim.fx.kind.ranged) home else {
                             val k = 0.25f * bump(t, ti - 0.12f, ti + 0.25f)
                             (m.atX + px * k) to (m.atY + py * k)
                         }
