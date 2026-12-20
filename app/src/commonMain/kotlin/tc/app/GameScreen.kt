@@ -1010,8 +1010,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 val r = hudRects.rects
                 fun side(tag: String) = r[tag]?.takeIf { !it.isEmpty && HudLayout.inMiddle(screenW, it.left.dp, it.right.dp) }
                 val rolls = play?.fx?.rollIds?.isNotEmpty() == true || (!acting && rollOn)
-                val strip = if (!rolls) null else HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH.coerceAtMost(screenW - 12.dp), r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp,
-                    r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp) + HudLayout.STRIP_GUESS
+                val strip = if (!rolls) null else HudLayout.rollTop(screenW, HudLayout.rollWidth(screenW, !wide, false), r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp,
+                    r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp, !wide, counterUnder) + HudLayout.STRIP_GUESS
                 HudLayout.momentInsets(screenW, screenH,
                     listOf(r["hud-top"]?.bottom?.dp, side("hud-camera")?.bottom?.dp, strip, side("hud-score")?.takeIf { counterShown && !wide }?.bottom?.dp,
                         r["hud-calc"]?.takeIf { !acting && !it.isEmpty }?.bottom?.dp),
@@ -1117,18 +1117,18 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = camX, top = camY).hudRect("hud-camera", hudRects, density),
             )
             // APP-49, APP-131: the newest roll as a compact strip at the top centre of the screen, in the roller's colour
-            HudRolls(view, screenW, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, onShown = { rollOn = it },
+            HudRolls(view, screenW, !wide, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, onShown = { rollOn = it },
                 topFor = { w -> val r = hudRects.rects
-                    HudLayout.rollTop(screenW, w, r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp, r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp) },
+                    HudLayout.rollTop(screenW, w, r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp, r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp, !wide, counterUnder) },
                 onPull = { historyModel = null; historyOpen = true },
                 modifier = Modifier.hudRect("hud-roll", hudRects, density))
             // APP-136: the roll history is pulled down from a handle at the top centre, under the roll strip while it shows; any other panel hides the handle and closes it
             val otherPanel = menuOpen || sheetId != null || promptShown || armed != null || explainItems != null || rulesOpen || optionsOpen || deedsOpen
             LaunchedEffect(otherPanel) { if (otherPanel) historyOpen = false }
             val handleTop = if (rollOn) (hudRects.rects["hud-roll"]?.takeIf { !it.isEmpty }?.bottom?.dp?.plus(2.dp)
-                ?: HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH, null, null, null, null))
+                ?: HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH, null, null, null, null, !wide))
                 else { val r = hudRects.rects
-                    HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH, r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp, r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp) }
+                    HudLayout.rollTop(screenW, HudLayout.rollWidth(screenW, !wide, false), r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp, r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp, !wide, counterUnder) }
             HudHistoryDrawer(s, view, historyModel, historyOpen, otherPanel, handleTop, screenW, screenH, { historyOpen = it; if (!it) historyModel = null })
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())
@@ -1163,7 +1163,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
  * turns. [onShown] tells the screen whether it shows (the calculation bars start under it).
  */
 @Composable
-private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit.Dp, clockOf: (tc.engine.sim.RollEvent) -> DiceClock, onShown: (Boolean) -> Unit,
+private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit.Dp, portrait: Boolean, clockOf: (tc.engine.sim.RollEvent) -> DiceClock, onShown: (Boolean) -> Unit,
                               topFor: (androidx.compose.ui.unit.Dp) -> androidx.compose.ui.unit.Dp, onPull: () -> Unit, modifier: Modifier) {
     val last = view.rolls.lastOrNull()
     val latestClock by rememberUpdatedState(clockOf)
@@ -1187,7 +1187,7 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
     LaunchedEffect(shown != null) { onShown(shown != null) }
     // APP-84: the strip slides in from the top and back out, showing its last roll while it goes
     val e = rememberLast(shown) ?: return
-    val width = (if (pinned) HudLayout.CARD_WIDTH else HudLayout.STRIP_WIDTH).coerceAtMost(screenW - 12.dp)
+    val width = HudLayout.rollWidth(screenW, portrait, pinned)
     val clock = clockOf(e)
     HudSlide(shown != null, SlideEdge.TOP, Modifier.align(Alignment.TopCenter).padding(top = topFor(width))) {
         Box(modifier.width(width).testTag("hud-roll").pointerInput(Unit) {

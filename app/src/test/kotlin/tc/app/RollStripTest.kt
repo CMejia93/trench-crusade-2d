@@ -55,6 +55,25 @@ class RollStripTest {
         assertEquals("unmeasured pieces count as their own sizes", HudLayout.rollTop(360.dp, w, null, null, null, null), HudLayout.rollTop(360.dp, w, (-1).dp, (-1).dp, (-1).dp, (-1).dp))
     }
 
+    /** APP-164: in portrait the strip is never beside the ☰ row and the camera bar, whatever fits between them: always under them and the counter, the screen's width. */
+    @Test fun inPortraitTheStripIsAlwaysUnderTheTopButtonsAndFullWidth() {
+        for (screenW in listOf(360.dp, 411.dp, 480.dp)) {
+            // a ☰ row so short and a camera bar so far right that APP-131's rule would put the strip beside them
+            val beside = HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH, 40.dp, 36.dp, screenW - 40.dp, 44.dp)
+            val portrait = HudLayout.rollTop(screenW, HudLayout.rollWidth(screenW, true, false), 40.dp, 36.dp, screenW - 40.dp, 44.dp, portrait = true)
+            assertEquals("landscape rule unchanged", 4f, beside.value, 0.01f)
+            assertEquals("portrait: under both", 44f + 4f, portrait.value, 0.01f)
+            assertEquals("the screen's width less 6 dp a side", (screenW - 12.dp).value, HudLayout.rollWidth(screenW, true, false).value, 0.01f)
+            assertEquals("the pinned card too", HudLayout.rollWidth(screenW, true, false), HudLayout.rollWidth(screenW, true, true))
+        }
+        // a counter under the buttons pushes the strip under it
+        assertEquals(90f + 4f, HudLayout.rollTop(411.dp, 399.dp, 40.dp, 36.dp, 360.dp, 44.dp, portrait = true, counterBottom = 90.dp).value, 0.01f)
+        // unmeasured pieces count as their own sizes, as before
+        assertEquals(HudLayout.rollTop(411.dp, 399.dp, null, null, null, null, portrait = true), HudLayout.rollTop(411.dp, 399.dp, (-1).dp, (-1).dp, (-1).dp, (-1).dp, portrait = true))
+        assertEquals("landscape widths are as drawn", HudLayout.STRIP_WIDTH, HudLayout.rollWidth(800.dp, false, false))
+        assertEquals(HudLayout.CARD_WIDTH, HudLayout.rollWidth(800.dp, false, true))
+    }
+
     /** APP-131: the frame and dice take the roller's colour from the first frame (never the outcome's), an Injury step's dice are red. */
     @Test fun theRollersColourFramesTheStripAndInjuryDiceAreRed() {
         fun m(id: Int, mine: Boolean) = tc.engine.play.ModelView(id, 'x', "m", mine, tc.engine.sim.Pos(0, 0), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0)
