@@ -78,7 +78,7 @@ object SideColors {
 /** Tabular figures, no extra font padding, and the glyphs centred in their line (small text inside a tall line height otherwise sits low). */
 private fun TextStyle.tn() = copy(
     fontFeatureSettings = "tnum",
-    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+    platformStyle = NoFontPadding,
     lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.None),
 )
 
@@ -125,7 +125,7 @@ fun Modifier.panel(selected: Boolean = false): Modifier {
 
 /** For text inside small badges: the glyphs are trimmed to their font metrics and centred, so a digit or letter sits in the middle of its box. */
 val CenteredText = TextStyle(
-    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+    platformStyle = NoFontPadding,
     lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both),
     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
 )

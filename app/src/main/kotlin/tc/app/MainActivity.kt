@@ -72,30 +72,6 @@ import tc.engine.roster.Severity
 /** Screens that open or close without a fade: the match and the PDF reader are heavy (APP-110). */
 private val NO_FADE_SCREENS = setOf("play", "reader")
 
-/** Survives rotation and activity recreation; the game itself lives on its own thread. */
-object Holder {
-    var session: InteractiveSession? = null
-    // Match setup choices, kept while the player visits the warband builder and comes back, and across restarts (APP-113, SetupPick).
-    var setupScenario: Scenario = Scenario.I
-    /** The map picked in the match setup; null = the scenario's own. */
-    var setupMapId: String? = null
-    var setupDucats: Int = tc.engine.roster.Rosters.MIN_BUDGET
-    var setupStyle: Personality = Personality.BALANCED
-    var setupManual: Boolean = true
-    /** The edge you deploy on (APP-113: left, right or rolled at Start). */
-    internal var setupEdge: Edge = Edge.LEFT
-    var setupMine: String? = null
-    /** The opponent's warband, or [RANDOM] to draw one at Start (APP-113). */
-    var setupTheirs: String? = null
-    /** With [setupTheirs] = [RANDOM]: the faction it is drawn from; null = any. */
-    var setupTheirFaction: String? = null
-    /** The match being played came from Quick match: Game Over offers another at the same size (APP-14). */
-    var lastWasQuick = false
-    /** The saved options' defaults (AI style, ducats, base sizes) have been put into the match setup once for this process. */
-    var defaultsApplied = false
-    val data: GameData by lazy { GameData.loadBundled() }
-}
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,7 +79,8 @@ class MainActivity : ComponentActivity() {
         Settings.load(this)
         if (!Holder.defaultsApplied) { Settings.applyDefaultsToSetup(); Holder.defaultsApplied = true }
         setContent {
-            CompositionLocalProvider(LocalLang provides Settings.lang) { TcTheme {
+            val platform = remember { AndroidPlatform(this@MainActivity) }
+            CompositionLocalProvider(LocalLang provides Settings.lang, LocalPlatform provides platform) { TcTheme {
                 Surface(Modifier.fillMaxSize(), color = P.bg) {
                     var screen by remember { mutableStateOf(if (Holder.session != null) "play" else "menu") }
                     var session by remember { mutableStateOf(Holder.session) }
@@ -288,5 +265,3 @@ fun SimScreen(onBack: () -> Unit) {
 
 // ---------------------------------------------------------------- setup
 
-internal val SCENARIOS = listOf(Scenario.SKIRMISH, Scenario.I, Scenario.IX, Scenario.XII)
-internal val STYLES = listOf(Personality.BALANCED, Personality.AGGRESSIVE, Personality.DEFENSIVE)

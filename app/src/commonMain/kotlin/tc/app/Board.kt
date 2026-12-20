@@ -1,7 +1,5 @@
 package tc.app
 
-import android.graphics.Paint
-import android.graphics.Typeface
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -24,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -42,7 +41,6 @@ import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -93,15 +91,12 @@ internal fun DrawScope.coverBadge(inCover: Boolean, at: Offset, size: Float) {
     val ring = if (inCover) P.gold else Color(0xFFFF6B5E)
     drawCircle(if (inCover) Color(0xEE2A2208) else Color(0xEE2A0A08), size, at)
     drawCircle(ring, size, at, style = Stroke(1.5f.dp.toPx()))
-    drawIntoCanvas {
-        val p = Paint().apply { isAntiAlias = true; textAlign = Paint.Align.CENTER; textSize = size * 1.15f }
-        it.nativeCanvas.drawText(if (inCover) "🛡" else "👁", at.x, at.y + size * 0.42f, p)
-    }
+    drawPen(TextPen(bold = false).also { it.textSize = size * 1.15f }, if (inCover) "🛡" else "👁", at.x, at.y + size * 0.42f)
 }
 
-internal fun DrawScope.text(paint: Paint, str: String, x: Float, y: Float, size: Float, color: Color) {
+internal fun DrawScope.text(paint: TextPen, str: String, x: Float, y: Float, size: Float, color: Color) {
     paint.textSize = size; paint.color = color.toArgb()
-    drawIntoCanvas { it.nativeCanvas.drawText(str, x, y, paint) }
+    drawPen(paint, str, x, y)
 }
 
 /**
@@ -209,7 +204,7 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
  * (walls, trench boards, the barrels, crates and rubble standing on a cell); what the ground does to a model (Difficult or Dangerous ground, cover,
  * heights) is left out, and the cell looks like open ground. The map shows those properties while a Move, Dash, Charge or Retreat is being planned.
  */
-internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float, checker: Boolean, paint: Paint, icons: Boolean = true, ob: Int = 0, look: Look = Look.NONE, props: Boolean = true, rough: Boolean = t == Terrain.DIFFICULT, upright: Boolean = false) {
+internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float, checker: Boolean, paint: TextPen, icons: Boolean = true, ob: Int = 0, look: Look = Look.NONE, props: Boolean = true, rough: Boolean = t == Terrain.DIFFICULT, upright: Boolean = false) {
     // what to draw is decided by TileLook (tested in the engine module); this only paints the marks
     val marks = TileLook.marks(t, rough, h, ob, props, icons)
     val openFill = if (checker) Color(0xFF2E2A23) else Color(0xFF2A2620)
@@ -441,12 +436,12 @@ private class TerrainCache {
 
 /** Paints the whole terrain into a bitmap, `cell` pixels to a cell. Runs off the UI thread: it reads only immutable data and has its own Paint. */
 private fun renderTerrain(board: Board, view: ViewState, overlays: Map<Pos, Overlay>, cell: Float, px: Float, props: Boolean, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.ImageBitmap {
-    val w = Math.ceil((board.width * cell).toDouble()).toInt().coerceAtLeast(1)
-    val h = Math.ceil((board.height * cell).toDouble()).toInt().coerceAtLeast(1)
+    val w = kotlin.math.ceil((board.width * cell).toDouble()).toInt().coerceAtLeast(1)
+    val h = kotlin.math.ceil((board.height * cell).toDouble()).toInt().coerceAtLeast(1)
     val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h)
     // shown smaller than it is painted (zoom 1 shows it at half size): mipmaps keep thin lines from shimmering
-    bmp.asAndroidBitmap().setHasMipMap(true)
-    val paint = Paint().apply { isAntiAlias = true; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
+    bmp.withMipmaps()
+    val paint = TextPen()
     androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
         density, androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(bmp), Size(w.toFloat(), h.toFloat()),
     ) { drawBase(board, view, overlays, cell, paint, px, props) }
@@ -458,7 +453,7 @@ private fun renderTerrain(board: Board, view: ViewState, overlays: Map<Pos, Over
  * `xs` / `ys` limit the tiles to a window of cells (zoomed in, only what is on screen is drawn); the few objective, altar and fire marks are always drawn.
  */
 private fun DrawScope.drawBase(
-    board: Board, view: ViewState, overlays: Map<Pos, Overlay>, c: Float, paint: Paint, px: Float = c, props: Boolean = true,
+    board: Board, view: ViewState, overlays: Map<Pos, Overlay>, c: Float, paint: TextPen, px: Float = c, props: Boolean = true,
     xs: IntRange = 0 until board.width, ys: IntRange = 0 until board.height,
 ) {
     val icons = px >= ICON_PX
@@ -554,7 +549,7 @@ private val DASH_ROUTE = PathEffect.dashPathEffect(floatArrayOf(10f, 7f))
 private val RETICLE_TICKS = listOf(0f to -1f, 0f to 1f, -1f to 0f, 1f to 0f)
 
 private fun DrawScope.drawTokens(
-    view: ViewState, c: Float, paint: Paint, pulse: Float, attackable: Set<Int>, armed: Int?,
+    view: ViewState, c: Float, paint: TextPen, pulse: Float, attackable: Set<Int>, armed: Int?,
     fx: Fx? = null, t: Float = 1f, preview: Int? = null,
     /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */
     cover: Map<Int, Boolean> = emptyMap(),
@@ -578,7 +573,7 @@ private fun DrawScope.drawTokens(
         val a = Offset((active.atX) * c, (active.atY) * c)
         val b = Offset((target.atX) * c, (target.atY) * c)
         drawLine(P.gold.copy(alpha = 0.85f), a, b, 2.dp.toPx(), pathEffect = DASH_SIGHT)
-        val d = maxOf(Math.abs(active.pos.x - target.pos.x), Math.abs(active.pos.y - target.pos.y))
+        val d = maxOf(JMath.abs(active.pos.x - target.pos.x), JMath.abs(active.pos.y - target.pos.y))
         val mx = (a.x + b.x) / 2; val my = (a.y + b.y) / 2
         drawRect(Color(0xCC000000), Offset(mx - c * 0.55f, my - c * 0.3f), Size(c * 1.1f, c * 0.6f))
         text(paint, "$d\"", mx, my + c * 0.14f, c * 0.4f, P.gold)
@@ -621,29 +616,29 @@ private fun DrawScope.drawTokens(
         val pips = Settings.markerPips
         // blood markers as pips along the lower rim
         if (pips) for (i in 0 until m.blood) {
-            val ang = Math.toRadians(90.0 + (i - (m.blood - 1) / 2f) * 22.0)
-            val pc = Offset(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat())
+            val ang = JMath.toRadians(90.0 + (i - (m.blood - 1) / 2f) * 22.0)
+            val pc = Offset(cx + (r * JMath.cos(ang)).toFloat(), cy + (r * JMath.sin(ang)).toFloat())
             drawCircle(Color(0xFF1A0505), c * 0.085f, pc)
             drawCircle(Color(0xFFFF5A4D), c * 0.06f, pc)
         }
         // sin markers (Court): violet pips along the upper rim
         if (pips) for (i in 0 until m.sin) {
-            val ang = Math.toRadians(270.0 + (i - (m.sin - 1) / 2f) * 22.0)
-            val pc = Offset(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat())
+            val ang = JMath.toRadians(270.0 + (i - (m.sin - 1) / 2f) * 22.0)
+            val pc = Offset(cx + (r * JMath.cos(ang)).toFloat(), cy + (r * JMath.sin(ang)).toFloat())
             drawCircle(Color(0xFF14081F), c * 0.085f, pc)
             drawCircle(Color(0xFFB57CFF), c * 0.06f, pc)
         }
         // blessing markers: pale gold pips along the right rim
         if (pips) for (i in 0 until m.blessing) {
-            val ang = Math.toRadians(0.0 + (i - (m.blessing - 1) / 2f) * 22.0)
-            val pc = Offset(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat())
+            val ang = JMath.toRadians(0.0 + (i - (m.blessing - 1) / 2f) * 22.0)
+            val pc = Offset(cx + (r * JMath.cos(ang)).toFloat(), cy + (r * JMath.sin(ang)).toFloat())
             drawCircle(Color(0xFF2A2208), c * 0.085f, pc)
             drawCircle(Color(0xFFFFE9A0), c * 0.06f, pc)
         }
         // infection markers (Black Grail): sickly green pips along the left rim (SIM-19 part 2, APP-43)
         if (pips) for (i in 0 until m.infection) {
-            val ang = Math.toRadians(180.0 + (i - (m.infection - 1) / 2f) * 22.0)
-            val pc = Offset(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat())
+            val ang = JMath.toRadians(180.0 + (i - (m.infection - 1) / 2f) * 22.0)
+            val pc = Offset(cx + (r * JMath.cos(ang)).toFloat(), cy + (r * JMath.sin(ang)).toFloat())
             drawCircle(Color(0xFF0C1606), c * 0.085f, pc)
             drawCircle(Color(0xFF9BD23C), c * 0.06f, pc)
         }
@@ -705,7 +700,7 @@ internal fun DrawScope.ladderMark(at: Offset, r: Float) {
     for (k in -1..1) drawLine(P.bone, Offset(at.x - r * 0.32f, at.y + k * r * 0.36f), Offset(at.x + r * 0.32f, at.y + k * r * 0.36f), w)
 }
 
-private fun DrawScope.drawRoute(r: RouteDraw, c: Float, paint: Paint) {
+private fun DrawScope.drawRoute(r: RouteDraw, c: Float, paint: TextPen) {
     val pts = listOf(r.start) + r.cells
     fun ctr(p: Pos) = Offset((p.x + 0.5f) * c, (p.y + 0.5f) * c)
     val w = 3.dp.toPx()
@@ -837,7 +832,7 @@ internal fun BoardPane(
     val popNow = rememberPopClock(pops)
     // how far [fx] has got: null once it has ended (a pane created after it ends plays nothing)
     fun fxAt(f: Fx): Pair<Float, Long>? {
-        val el = fxStart?.let { android.os.SystemClock.uptimeMillis() - it } ?: 0L
+        val el = fxStart?.let { uptimeMillis() - it } ?: 0L
         return tc.engine.play.FxTiming.resume(f.ms, el)?.let { it to el }
     }
     LaunchedEffect(fx?.id, fxStart) {   // APP-73: a tap that lands the dice moves the start
@@ -865,7 +860,7 @@ internal fun BoardPane(
         if (!pulsing) { pulseState.snapTo(1f); return@LaunchedEffect }
         while (true) { pulseState.animateTo(0.4f, tween(900)); pulseState.animateTo(1f, tween(900)) }
     }
-    val paint = remember { Paint().apply { isAntiAlias = true; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD } }
+    val paint = remember { TextPen() }
 
     val paneAt = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }   // APP-96: where the touch layer is in the window
     BoxWithConstraints(modifier.background(P.bg).clip(RoundedCornerShape(0.dp))) {
@@ -982,8 +977,8 @@ internal fun BoardPane(
                 if (z <= rasterK) null else {
                     val ctr = center.value
                     val hx = vw / (2 * base * z) + 1; val hy = vh / (2 * base * z) + 1
-                    fun lo(v: Float) = (Math.floor(v / 4.0).toInt() * 4).coerceAtLeast(0)
-                    fun hi(v: Float, n: Int) = (Math.ceil(v / 4.0).toInt() * 4).coerceAtMost(n)
+                    fun lo(v: Float) = (JMath.floor(v / 4.0).toInt() * 4).coerceAtLeast(0)
+                    fun hi(v: Float, n: Int) = (kotlin.math.ceil(v / 4.0).toInt() * 4).coerceAtMost(n)
                     CellWindow(lo(ctr.x - hx), hi(ctr.x + hx, board.width), lo(ctr.y - hy), hi(ctr.y + hy, board.height))
                 }
             }
@@ -1062,7 +1057,7 @@ internal fun BoardPane(
                         val onBase = latestView.models.filter { it.alive && it.pos.x >= 0 }
                             .filter { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) <= (m.baseMm / 50.8f) * (m.baseMm / 50.8f) }
                             .minByOrNull { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) }
-                        return Triple(onBase?.pos ?: Pos(Math.floor(wx.toDouble()).toInt(), Math.floor(wy.toDouble()).toInt()), onBase?.id, Offset(wx, wy))
+                        return Triple(onBase?.pos ?: Pos(JMath.floor(wx.toDouble()).toInt(), JMath.floor(wy.toDouble()).toInt()), onBase?.id, Offset(wx, wy))
                     }
                     detectTapGestures(
                         onLongPress = { o -> val (p, id) = pick(o); if (board.inBounds(p)) latestLong(p, id) },
@@ -1155,7 +1150,7 @@ internal fun ScenarioPill(v: ViewState, modifier: Modifier) {
 @Composable
 private fun Legend(modifier: Modifier) {
     val shape = RoundedCornerShape(4.dp)
-    val paint = remember { Paint().apply { isAntiAlias = true; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD } }
+    val paint = remember { TextPen() }
     Column(
         modifier.clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.hair, shape).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1235,14 +1230,12 @@ private fun DrawScope.drawHeld(m: ModelView, c: Float) {
 }
 
 /** The ruler's text ("5.6 of 8") on a dark tag, centred above `at` (screen pixels). */
-internal fun DrawScope.rulerLabel(text: String, at: Offset, paint: Paint) {
-    drawIntoCanvas { cv ->
-        val p = Paint(paint).apply { textSize = 13.sp.toPx(); color = android.graphics.Color.rgb(0xE8, 0xDF, 0xC8); textAlign = Paint.Align.CENTER; isFakeBoldText = true }
-        val w = p.measureText(text); val h = p.textSize
-        val y = at.y - 8.dp.toPx()
-        val bg = Paint().apply { color = android.graphics.Color.argb(220, 0x1C, 0x1A, 0x17) }
-        cv.nativeCanvas.drawRoundRect(at.x - w / 2 - 6.dp.toPx(), y - h, at.x + w / 2 + 6.dp.toPx(), y + 5.dp.toPx(), 4.dp.toPx(), 4.dp.toPx(), bg)
-        cv.nativeCanvas.drawText(text, at.x, y, p)
-    }
+internal fun DrawScope.rulerLabel(text: String, at: Offset, paint: TextPen) {
+    val p = TextPen(paint.bold).apply { textSize = 13.sp.toPx(); color = Color(0xE8, 0xDF, 0xC8).toArgb(); fakeBold = true }
+    val w = p.measureText(text); val h = p.textSize
+    val y = at.y - 8.dp.toPx()
+    val left = at.x - w / 2 - 6.dp.toPx(); val top = y - h
+    drawRoundRect(Color(0x1C, 0x1A, 0x17, 220), Offset(left, top), Size(at.x + w / 2 + 6.dp.toPx() - left, y + 5.dp.toPx() - top), CornerRadius(4.dp.toPx()))
+    drawPen(p, text, at.x, y)
 }
 

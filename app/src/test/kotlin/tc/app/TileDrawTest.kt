@@ -1,6 +1,6 @@
 package tc.app
 
-import android.graphics.Paint
+
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -29,7 +29,7 @@ import tc.engine.sim.Terrain
 @Config(sdk = [34])
 class TileDrawTest {
     private val px = 48
-    private val paint = Paint()
+    private val paint = TextPen(bold = false, centred = false)
 
     private fun render(
         t: Terrain, props: Boolean, icons: Boolean = true, h: Int = 0, ob: Int = 0, look: Look = Look.NONE,

@@ -28,9 +28,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -171,16 +169,12 @@ fun <T> ChoiceBox(
  */
 @Composable
 internal fun menuMaxHeight(): Dp {
-    val density = LocalDensity.current
-    val view = LocalView.current
-    val screen = LocalConfiguration.current.screenHeightDp.dp
-    val frame = android.graphics.Rect().also { view.getWindowVisibleDisplayFrame(it) }.height()
-    val window = if (frame > 0) with(density) { frame.toDp() } else screen
+    val window = visibleWindowHeight()
     return maxOf(144.dp, window - 48.dp - 48.dp - 8.dp)
 }
 
 /** Text with no font padding and a line as tall as the glyphs, so a label and a two-line value fit a 48 dp field. */
 internal val TIGHT = TextStyle(
-    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+    platformStyle = NoFontPadding,
     lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both),
 )

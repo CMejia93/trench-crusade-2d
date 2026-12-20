@@ -105,25 +105,6 @@ internal fun legality(data: GameData, r: Roster, format: Format?): Pair<List<Str
 /** Short name for chips and cards: "Fida'i of Alamut". */
 internal fun variantShort(v: Variant) = shownName(v.name).substringBefore(" - ").removePrefix("The ")
 
-/** A small tappable chip. */
-@Composable
-internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit, color: Color = P.brass, enabled: Boolean = true, modifier0: Modifier = Modifier) {
-    val shape = RoundedCornerShape(16.dp)
-    Box(
-        modifier0.heightIn(min = 36.dp).clip(shape).background(if (selected) color.copy(alpha = 0.25f) else P.slate, shape)
-            .border(1.dp, if (selected) color else P.hair, shape).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, color = if (!enabled) P.muted else if (selected) color else P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-}
-
-@Composable
-internal fun IconBtn(icon: String, onClick: () -> Unit, enabled: Boolean = true, color: Color = P.bone, size: Int = 40) {
-    Box(
-        Modifier.size(size.dp).clip(CircleShape).background(P.slate, CircleShape).border(1.dp, if (enabled) P.hair else P.slate, CircleShape).clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(icon, color = if (enabled) color else P.muted, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-}
-
 // ---------------------------------------------------------------- unit editor (every faction)
 
 /**

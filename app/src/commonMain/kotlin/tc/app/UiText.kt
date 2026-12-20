@@ -30,7 +30,3 @@ internal fun modelName(english: String) = Names.show(NameKind.MODEL, Names.idOf(
 internal fun shownName(english: String): String = Names.shown(english)
 
 /** The order of a list of shown names: the Spanish one in Spanish (accents and ñ in their place). */
-internal fun nameOrder(): java.util.Comparator<String> {
-    val collator = java.text.Collator.getInstance(java.util.Locale.forLanguageTag(if (Tr.lang == tc.engine.i18n.Lang.ES) "es" else "en"))
-    return java.util.Comparator { a, b -> collator.compare(a, b) }
-}

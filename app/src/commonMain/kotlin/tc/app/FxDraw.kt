@@ -1,6 +1,5 @@
 package tc.app
 
-import android.graphics.Paint
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -84,7 +83,7 @@ private fun travelLabel(kind: String, cells: Int) = when (kind) {
     else -> Tr.t("ui.fx.move", "cells" to cells)
 }
 
-internal fun DrawScope.drawTravelFx(anim: Motion.Travel, view: ViewState, c: Float, t: Float, paint: Paint) {
+internal fun DrawScope.drawTravelFx(anim: Motion.Travel, view: ViewState, c: Float, t: Float, paint: TextPen) {
     val a = view.models.firstOrNull { it.id == anim.actor } ?: return
     val te = travelEase(anim.kind, t)
     val side = SideColors.side(a.mine)
@@ -160,7 +159,7 @@ internal fun DrawScope.drawTravelFx(anim: Motion.Travel, view: ViewState, c: Flo
         }
     }
     // a tag over the mover says what it is doing
-    val tag = travelLabel(anim.kind, Math.round(inches))
+    val tag = travelLabel(anim.kind, JMath.round(inches))
     val col = when (anim.kind) { "dash" -> P.amber; "charge" -> P.crimson; "retreat" -> P.ash; else -> P.bone }
     val w = c * 0.2f * tag.length * 0.55f + c * 0.3f
     drawRect(Color(0xB0000000), Offset(here.x - w / 2, here.y - r - c * 0.62f), Size(w, c * 0.42f))
@@ -246,7 +245,7 @@ private fun DrawScope.crack(at: Offset, c: Float, k: Float, n: Int, seed: Int, c
 /** A model caught by a shot already drawn (APP-62, `reactOnly`) shows only its result; a shot at a point has no target, so only its flight and a MISS show.
  *  [end]: where the shot ends when not on its target, in cells ([tc.engine.play.Projectiles.offTarget], APP-42): the same point as on the 3D table.
  *  [mark]: the ring or the dust it leaves there (APP-61), [ms]: how long the whole action plays. */
-internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Float, t0: Float, paint: Paint, end: Offset? = null,
+internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Float, t0: Float, paint: TextPen, end: Offset? = null,
                                     mark: Projectiles.Landing? = null, ms: Int = 0) {
     val am = view.models.firstOrNull { it.id == anim.actor } ?: return
     val bm = view.models.firstOrNull { it.id == anim.target }
@@ -507,7 +506,7 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
 
 // ---------------------------------------------------------------- spells and special actions
 
-internal fun DrawScope.drawSpecialFx(anim: Motion.Special, view: ViewState, c: Float, t: Float, paint: Paint) {
+internal fun DrawScope.drawSpecialFx(anim: Motion.Special, view: ViewState, c: Float, t: Float, paint: TextPen) {
     val am = view.models.firstOrNull { it.id == anim.actor } ?: return
     val bm = if (anim.target >= 0) view.models.firstOrNull { it.id == anim.target } else null
     val a = Offset(am.atX * c, am.atY * c)

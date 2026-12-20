@@ -1,0 +1,102 @@
+package tc.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.drawscope.DrawScope
+
+/*
+ * APP-118: what the shared screens need from the platform they run on (Android, or a web page): a clock, the device's language, saved options,
+ * text drawn on a canvas, and the few screens and services only one platform has.
+ */
+
+/** Milliseconds since some fixed point, never going back (Android's `SystemClock.uptimeMillis`): for timing animations only. */
+internal expect fun uptimeMillis(): Long
+
+/** Runs [block] on the UI thread, after what runs now (a game thread's news reaches the screen this way). */
+internal expect fun postToUi(block: () -> Unit)
+
+/** The device's language code ("es", "en", ...), for the "auto" language setting. */
+internal expect fun deviceLanguage(): String
+
+/** Compares names as the language in use sorts them (accents and case as a reader expects). */
+internal expect fun nameOrder(): Comparator<String>
+
+/**
+ * Text drawn on a canvas with y its baseline: Android's `Paint` with anti-aliasing, as the board and its effects drew it; centred on x when [centred]
+ * (else x is its left end), [bold] the default bold face, [fakeBold] thickened further.
+ */
+class TextPen(val bold: Boolean = true, val centred: Boolean = true) {
+    var textSize = 12f
+    /** ARGB. */
+    var color: Int = -0x1000000
+    var fakeBold = false
+    /** The platform's own object for this pen, made the first time it is used. */
+    internal var native: Any? = null
+    fun copy() = TextPen(bold, centred).also { it.textSize = textSize; it.color = color; it.fakeBold = fakeBold }
+}
+
+/** The width [str] takes with this pen. */
+internal expect fun TextPen.measureText(str: String): Float
+
+/** Draws [str] at [x] (its centre or its left end, [TextPen.centred]), its baseline on [y]. */
+internal expect fun DrawScope.drawPen(pen: TextPen, str: String, x: Float, y: Float)
+
+/** Lets a picture painted larger than it is shown keep thin lines from shimmering (mipmaps on Android). */
+internal expect fun androidx.compose.ui.graphics.ImageBitmap.withMipmaps()
+
+/** Saved key-value options (Android's private preferences, a browser's local storage). */
+interface Prefs {
+    fun string(key: String): String?
+    fun int(key: String): Int?
+    fun float(key: String): Float?
+    fun bool(key: String): Boolean?
+    /** Every key with its value (String, Int, Float or Boolean). */
+    fun all(): Map<String, Any?>
+    /** Writes [values]: a String, Int, Float or Boolean, or null to remove the key. */
+    fun put(values: Map<String, Any?>)
+    fun put(key: String, value: Any?) = put(mapOf(key to value))
+    fun clear()
+}
+
+/** What only the platform can do for a screen; the web page and the Android activity each provide one ([LocalPlatform]). */
+interface AppPlatform {
+    /** APP-121: keeps a game stopped by an error as the last crash. */
+    fun saveCrash(thread: String, stack: String) {}
+    /** Puts the text of a crash on the clipboard. */
+    fun copyCrash(text: String) {}
+    /** A match starts: landscape, full screen and the screen kept on as the options say; returns what undoes it when the match screen goes. */
+    fun holdForMatch(landscape: Boolean, immersive: Boolean, keepAwake: Boolean): () -> Unit = {}
+    /** The options screen, over a match. */
+    @Composable fun OptionsScreen(onBack: () -> Unit) {}
+    /** The quickstart rules. */
+    @Composable fun GuideDialog(onClose: () -> Unit) {}
+}
+
+val LocalPlatform = staticCompositionLocalOf<AppPlatform> { object : AppPlatform {} }
+
+/** The system Back (Android's back gesture; nothing yet on the web) calls [onBack] while [enabled]. */
+@Composable
+internal expect fun BackHandler(enabled: Boolean = true, onBack: () -> Unit)
+
+/** The few `java.lang.Math` functions the shared screens used, with the same results everywhere. */
+internal object JMath {
+    const val PI = kotlin.math.PI
+    fun abs(x: Int) = kotlin.math.abs(x)
+    fun abs(x: Float) = kotlin.math.abs(x)
+    fun abs(x: Double) = kotlin.math.abs(x)
+    fun toRadians(deg: Double) = deg / 180.0 * PI
+    fun cos(x: Double) = kotlin.math.cos(x)
+    fun sin(x: Double) = kotlin.math.sin(x)
+    fun floor(x: Double) = kotlin.math.floor(x)
+    fun floorMod(a: Int, b: Int) = a.mod(b)
+    /** Half up, as Java's. */
+    fun round(x: Float): Int = kotlin.math.floor(x + 0.5f).toInt()
+    fun round(x: Double): Long = kotlin.math.floor(x + 0.5).toLong()
+}
+
+/** Text with no extra font padding (Android's `includeFontPadding = false`); the web has none to take away. */
+internal expect val NoFontPadding: androidx.compose.ui.text.PlatformTextStyle?
+
+/** The height of the part of the window the app can use (less the system bars on Android). */
+@Composable
+internal expect fun visibleWindowHeight(): androidx.compose.ui.unit.Dp

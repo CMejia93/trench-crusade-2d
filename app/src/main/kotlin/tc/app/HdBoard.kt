@@ -83,49 +83,49 @@ import kotlin.math.sqrt
  * pinch stops a glide. Not yet here (later phases): animations, blast areas, the legend and the pips of markers on the models.
  */
 @Composable
-internal fun HdBoardPane(
+internal actual fun HdBoardPane(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?, cam: CameraCtl,
-    modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, route: RouteDraw? = null,
+    modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, route: RouteDraw?,
     /** Dragging the active model's ghost base (null: no drag). */
-    drag: DragCtl? = null,
+    drag: DragCtl?,
     /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */
-    cover: Map<Int, Boolean> = emptyMap(),
+    cover: Map<Int, Boolean>,
     /** The action playing and when it started (APP-18): the camera follows it (APP-32). */
-    fx: Fx? = null, fxStart: Long? = null,
+    fx: Fx?, fxStart: Long?,
     /** The unit being previewed and what to frame with it (APP-32). */
-    previewId: Int? = null, previewFocus: List<Pos>? = null,
+    previewId: Int?, previewFocus: List<Pos>?,
     /** The opponent's action in words while it plays, as on the 2D map (APP-30 A4). */
-    caption: String? = null,
+    caption: String?,
     /** APP-13 phase 4: the Eye view from the active model's eyes (null: the table camera), turned by a drag; a tap aims at the cell under it. */
-    eye: tc.engine.play.EyeCamera? = null, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit = {}, onEyeAim: (Pos) -> Unit = {}, eyeAimed: Pos? = null, eyeRange: Int? = null,
+    eye: tc.engine.play.EyeCamera?, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit, onEyeAim: (Pos) -> Unit, eyeAimed: Pos?, eyeRange: Int?,
     /** APP-102: choosing a Shoot ACTION's target in the Eye view: the models it can take (null: aiming at a point), and a tap on an enemy's picture. */
-    eyeTargets: Set<Int>? = null, onEyeTarget: (Int) -> Unit = {},
+    eyeTargets: Set<Int>?, onEyeTarget: (Int) -> Unit,
     /** APP-95: you are placing your models: the first time, the view starts from behind your Deployment Zone, which is on the table's left when [ownLeft]. */
-    deploying: Boolean = false, ownLeft: () -> Boolean = { true },
+    deploying: Boolean, ownLeft: () -> Boolean,
     /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */
-    flight: tc.engine.sim.ShotFlight? = null, onFlightDone: () -> Unit = {},
+    flight: tc.engine.sim.ShotFlight?, onFlightDone: () -> Unit,
     /** APP-99: the [fx] is a long shot the camera follows: first close on the shooter, then along with the projectile. */
-    followFx: Boolean = false,
+    followFx: Boolean,
     /** APP-49: the bands the HUD covers; framings keep the models in the rest of the view. */
-    insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
+    insets: tc.engine.play.ViewInsets,
     /** APP-141: the bands of the HUD pieces that show now, read when an action starts or a target is picked. */
-    insetsNow: () -> tc.engine.play.ViewInsets = { insets },
+    insetsNow: () -> tc.engine.play.ViewInsets,
     /** APP-49: where models stand on screen, for the roll strip's placement. */
-    focus: FocusCtl? = null,
+    focus: FocusCtl?,
     /** APP-53: a long press on a model or cell opens a model sheet; [onCaption]: a tap on the opponent's caption. */
-    onLong: (Pos, Int?) -> Unit = { _, _ -> }, onCaption: (() -> Unit)? = null,
+    onLong: (Pos, Int?) -> Unit, onCaption: (() -> Unit)?,
     /** APP-74: lets the HUD learn where the caption is, so the roll strip keeps off it. */
-    captionModifier: Modifier = Modifier,
+    captionModifier: Modifier,
     /** APP-50: the cell a point ACTION aims at (null: none); with the action playing, the aim and the preview it says what terrain turns see-through. */
-    aimedCell: Pos? = null,
+    aimedCell: Pos?,
     /** APP-43: the status effect pops to play over the models. */
-    pops: EffectPops? = null,
+    pops: EffectPops?,
     /** APP-127: the models whose base disc is filled in their side's colour (they can still activate), drawn in the 3D scene. */
-    filled: Set<Int> = emptySet(),
+    filled: Set<Int>,
     /** MOVE-14: the range of the active model, and the path of ghosts being laid. */
-    range: RangeDraw? = null, path: PathDraw? = null,
+    range: RangeDraw?, path: PathDraw?,
     /** APP-96: the models that show a ✔ over them (placed in this deployment). */
-    marks: Set<Int> = emptySet(),
+    marks: Set<Int>,
 ) {
     val latestPath by androidx.compose.runtime.rememberUpdatedState(path)
     val popNow = rememberPopClock(pops)
@@ -579,7 +579,7 @@ private fun DrawScope.drawHdOverlay(
             round(g.inches(), Geometry.radius(path.model.baseMm))?.let { drawPath(it, if (lost && i >= path.path.good) P.crimson else P.gold, style = Stroke(1.5.dp.toPx())) }
         }
         for ((a, b) in path.ladders) ladderAt(a, b)
-        drawPathLabels(path, android.graphics.Paint().apply { isAntiAlias = true }, { onGround(it) }) { onGround(it, Geometry.eyeHeight(path.model.baseMm, path.model.heightMm) + 0.7) }
+        drawPathLabels(path, TextPen(bold = false, centred = false), { onGround(it) }) { onGround(it, Geometry.eyeHeight(path.model.baseMm, path.model.heightMm) + 0.7) }
     }
 
     // a model picked up with a tap (lift-to-move): a dashed gold ring round its base until it is put down
@@ -612,7 +612,7 @@ private fun DrawScope.drawHdOverlay(
         val p0 = from?.let { pt(it.atX.toDouble(), stand(it) + 0.04, it.atY.toDouble()) }; val p1 = pt(g.x.toDouble(), gy, g.y.toDouble())
         if (p0 != null && p1 != null) drawLine(P.gold.copy(alpha = 0.8f), p0, p1, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
         for ((a, b) in g.ladders) ladderAt(a, b)
-        if (drag.startOk == null) pt(g.x.toDouble(), gy + 1.9, g.y.toDouble())?.let { rulerLabel(g.ruler, it, android.graphics.Paint().apply { isAntiAlias = true }) }
+        if (drag.startOk == null) pt(g.x.toDouble(), gy + 1.9, g.y.toDouble())?.let { rulerLabel(g.ruler, it, TextPen(bold = false, centred = false)) }
     }
 
     // APP-96: a ✔ over the head of each model placed in this deployment
@@ -783,7 +783,7 @@ private fun DrawScope.drawTableFx(tc: TableCamera, board: Board, view: ViewState
     }
     val mat = android.graphics.Matrix()
     if (!mat.setPolyToPoly(src, 0, dst, 0, 4)) return
-    val paint = android.graphics.Paint().apply { isAntiAlias = true }
+    val paint = TextPen(bold = false, centred = false)
     drawIntoCanvas { cv ->
         cv.nativeCanvas.save(); cv.nativeCanvas.concat(mat)
         try {
@@ -798,3 +798,4 @@ private fun DrawScope.drawTableFx(tc: TableCamera, board: Board, view: ViewState
 
 /** Board-space pixels per inch for [drawTableFx]: the 2D effects are drawn at this cell size, then laid on the table. */
 private const val FX_PX = 40f
+internal actual val TABLE_3D: Boolean = true

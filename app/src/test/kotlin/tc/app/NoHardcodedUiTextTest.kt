@@ -9,7 +9,8 @@ import tc.engine.i18n.Tr
 
 /** APP-64: every text of the app comes from the catalogs, so none is left in English when the app is in Spanish. */
 class NoHardcodedUiTextTest {
-    private val sources = File("src/main/kotlin/tc/app").walk().filter { it.extension == "kt" }.sorted().toList()
+    // APP-118: the Android app's own sources and the screens it shares with the web
+    private val sources = listOf("src/main/kotlin/tc/app", "src/commonMain/kotlin/tc/app", "src/wasmJsMain/kotlin/tc/app").flatMap { d -> File(d).walk().filter { it.extension == "kt" } }.sorted().toList()
 
     /** The same in both languages: the app's name, the languages in their own words, keywords, letters of a list and what only another app reads. */
     private val allowed = setOf(

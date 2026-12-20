@@ -1,7 +1,5 @@
 package tc.app
 
-import android.graphics.Paint
-import android.graphics.Typeface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,7 +32,7 @@ internal fun effectColor(k: StatusEffect.Kind): Color = when (k) {
 /** Whether a model's icon row is drawn (Options > Effect icons: all, mine, off). */
 internal fun effectIconsFor(m: ModelView): Boolean = when (Settings.effectIcons) { 0 -> true; 1 -> m.mine; else -> false }
 
-private val iconPaint = Paint().apply { isAntiAlias = true; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
+private val iconPaint = TextPen()
 
 /**
  * The icon row centred on [bottom] (its lower edge): at most 4 chips, buffs first, "+n" for the rest. Each chip is a dark rounded box edged in
@@ -64,7 +62,7 @@ internal fun DrawScope.drawPop(pop: EffectPops.Pop, k: Float, at: Offset, s: Flo
     val rise = s * 2.2f * k
     val alpha = if (k < 0.15f) k / 0.15f else (1f - (k - 0.15f) / 0.85f).coerceIn(0f, 1f)
     val c = (if (pop.gained) effectColor(pop.kind) else Color(0xFFB9B1A6)).copy(alpha = alpha)
-    val size = s * (if (pop.gained) 1.0f + 0.25f * kotlin.math.sin(Math.PI * minOf(1f, k * 3f)).toFloat() else 0.9f)
+    val size = s * (if (pop.gained) 1.0f + 0.25f * kotlin.math.sin(JMath.PI * minOf(1f, k * 3f)).toFloat() else 0.9f)
     iconPaint.textSize = size
     text(iconPaint, pop.text, at.x + 1.5f, at.y - rise + 1.5f, size, Color.Black.copy(alpha = alpha * 0.7f))
     text(iconPaint, pop.text, at.x, at.y - rise, size, c)
@@ -73,12 +71,12 @@ internal fun DrawScope.drawPop(pop: EffectPops.Pop, k: Float, at: Offset, s: Flo
 /** A frame clock that runs only while [pops] has a pop to play (restarted when one is added), so a still map is not redrawn. */
 @Composable
 internal fun rememberPopClock(pops: EffectPops?): Long {
-    var now by remember { mutableLongStateOf(android.os.SystemClock.uptimeMillis()) }
+    var now by remember { mutableLongStateOf(uptimeMillis()) }
     LaunchedEffect(pops, pops?.version) {
         val p = pops ?: return@LaunchedEffect
         while (true) {
             withFrameMillis { }
-            now = android.os.SystemClock.uptimeMillis()
+            now = uptimeMillis()
             if (!p.busy(now)) break
         }
     }

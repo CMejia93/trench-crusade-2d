@@ -38,13 +38,13 @@ import tc.engine.play.ViewState
  */
 @Composable
 internal fun HudPauseScreen(
-    s: tc.engine.play.InteractiveSession, view: ViewState, onResume: () -> Unit, onOptions: () -> Unit, onRules: () -> Unit, onEnd: () -> Unit, onRestart: () -> Unit,
+    s: tc.engine.play.GameDriver, view: ViewState, onResume: () -> Unit, onOptions: () -> Unit, onRules: () -> Unit, onEnd: () -> Unit, onRestart: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var ask by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
     var deeds by remember { mutableStateOf(false) }
-    androidx.activity.compose.BackHandler { if (showLog) showLog = false else onResume() }
+    BackHandler { if (showLog) showLog = false else onResume() }
     Box(modifier.fillMaxSize().background(P.bg.copy(alpha = PAUSE_SCRIM))
         // the default (Main) pass: the buttons have had the touch before the layer takes it from the map beneath
         .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }) {

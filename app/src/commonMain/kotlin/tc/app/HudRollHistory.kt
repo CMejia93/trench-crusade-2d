@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import tc.engine.i18n.Tr
+import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
 import tc.engine.play.ViewState
 import tc.engine.sim.RollEvent
@@ -79,7 +80,7 @@ internal fun rollsByTurn(rolls: List<RollEvent>): List<Pair<Int, List<RollEvent>
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun RollHistorySheet(s: InteractiveSession, view: ViewState, modelId: Int?, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun RollHistorySheet(s: GameDriver, view: ViewState, modelId: Int?, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(6.dp)
     val latest = view.rolls.lastOrNull()?.id
     val all = remember(s, latest) { s.rollHistory() }
@@ -151,7 +152,7 @@ internal object HistoryDrawer {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun BoxScope.HudHistoryDrawer(s: InteractiveSession, view: ViewState, modelId: Int?, open: Boolean, otherPanel: Boolean, handleTop: Dp, screenW: Dp, screenH: Dp,
+internal fun BoxScope.HudHistoryDrawer(s: GameDriver, view: ViewState, modelId: Int?, open: Boolean, otherPanel: Boolean, handleTop: Dp, screenW: Dp, screenH: Dp,
                                       onOpenChange: (Boolean) -> Unit) {
     val density = LocalDensity.current
     val panelH = HistoryDrawer.panelHeight(screenH)

@@ -1,0 +1,147 @@
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+package tc.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
+import kotlinx.browser.localStorage
+import kotlinx.browser.window
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.await
+import org.khronos.webgl.ArrayBuffer
+import org.khronos.webgl.Int8Array
+import org.khronos.webgl.get
+import org.w3c.fetch.Response
+import tc.engine.play.SpriteAtlas
+
+// APP-118: the web page's side of Platform.kt, Table3d.kt and the figures in UnitFigure.kt.
+
+private fun performanceNow(): Double = js("performance.now()")
+internal actual fun uptimeMillis(): Long = performanceNow().toLong()
+
+internal actual fun postToUi(block: () -> Unit) { window.setTimeout({ block(); null }, 0) }
+
+private fun browserLanguage(): String = js("(navigator.language || 'en')")
+internal actual fun deviceLanguage(): String = browserLanguage().substringBefore('-').lowercase()
+
+private fun localeCompare(a: String, b: String, lang: String): Int = js("a.localeCompare(b, lang)")
+internal actual fun nameOrder(): Comparator<String> {
+    val lang = if (tc.engine.i18n.Tr.lang == tc.engine.i18n.Lang.ES) "es" else "en"
+    return Comparator { a, b -> localeCompare(a, b, lang) }
+}
+
+/** The page's text measurer (set by the page's root, [WebRoot]); text is laid out at 1 px to the sp, so a pen's size is its size in pixels. */
+internal lateinit var measurer: TextMeasurer
+
+private fun TextPen.layout(str: String): TextLayoutResult = measurer.measure(
+    AnnotatedString(str),
+    TextStyle(color = Color(color), fontSize = textSize.sp, fontWeight = if (fakeBold) FontWeight.ExtraBold else if (bold) FontWeight.Bold else FontWeight.Normal),
+    density = Density(1f, 1f), layoutDirection = LayoutDirection.Ltr,
+)
+
+internal actual fun TextPen.measureText(str: String): Float = layout(str).size.width.toFloat()
+
+internal actual fun DrawScope.drawPen(pen: TextPen, str: String, x: Float, y: Float) {
+    val l = pen.layout(str)
+    drawText(l, topLeft = Offset(if (pen.centred) x - l.size.width / 2f else x, y - l.firstBaseline))
+}
+
+internal actual fun ImageBitmap.withMipmaps() {}
+
+internal actual val NoFontPadding: androidx.compose.ui.text.PlatformTextStyle? = null
+
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+internal actual fun visibleWindowHeight(): androidx.compose.ui.unit.Dp =
+    with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp() }
+
+
+/** The options in the browser's local storage, each value kept with its type ("s:", "i:", "f:", "b:"), under keys starting "tc.". */
+object LocalPrefs : Prefs {
+    private const val PREFIX = "tc."
+    private fun raw(key: String): String? = localStorage.getItem(PREFIX + key)
+    private fun typed(key: String, tag: Char): String? = raw(key)?.takeIf { it.length >= 2 && it[0] == tag && it[1] == ':' }?.substring(2)
+    override fun string(key: String): String? = typed(key, 's')
+    override fun int(key: String): Int? = typed(key, 'i')?.toIntOrNull()
+    override fun float(key: String): Float? = typed(key, 'f')?.toFloatOrNull()
+    override fun bool(key: String): Boolean? = typed(key, 'b')?.toBooleanStrictOrNull()
+    private fun keys(): List<String> = (0 until localStorage.length).mapNotNull { localStorage.key(it) }.filter { it.startsWith(PREFIX) }
+    override fun all(): Map<String, Any?> = keys().associate { k ->
+        val key = k.removePrefix(PREFIX); val v = raw(key).orEmpty()
+        key to when (v.firstOrNull()) { 's' -> v.drop(2); 'i' -> v.drop(2).toIntOrNull(); 'f' -> v.drop(2).toFloatOrNull(); 'b' -> v.drop(2).toBooleanStrictOrNull(); else -> null }
+    }
+    override fun put(values: Map<String, Any?>) {
+        for ((k, v) in values) when (v) {
+            null -> localStorage.removeItem(PREFIX + k)
+            is String -> localStorage.setItem(PREFIX + k, "s:$v")
+            is Int -> localStorage.setItem(PREFIX + k, "i:$v")
+            is Float -> localStorage.setItem(PREFIX + k, "f:$v")
+            is Boolean -> localStorage.setItem(PREFIX + k, "b:$v")
+            else -> error("option $k: ${v::class}")
+        }
+    }
+    override fun clear() { keys().forEach { localStorage.removeItem(it) } }
+}
+
+private suspend fun fetchBytes(path: String): ByteArray? {
+    val r = runCatching { window.fetch(path).await<Response>() }.getOrNull() ?: return null
+    if (!r.ok) return null
+    val b = Int8Array(r.arrayBuffer().await<ArrayBuffer>())
+    return ByteArray(b.length) { b[it] }
+}
+
+private suspend fun fetchText(path: String): String? = fetchBytes(path)?.decodeToString()
+
+/**
+ * The sprite sheets on the site, under `sprites/`: `sprites/index.json` lists them as `{"sheet": "folder", ..}` (written with the site), and each is
+ * `sprites/<folder>/<sheet>.json` with its picture beside it, as in the app's assets.
+ */
+private object SiteFigures : FigureSource {
+    private var folders: Map<String, String>? = null
+    private val atlases = HashMap<String, SpriteAtlas>()
+
+    override suspend fun folders(): Map<String, String> = folders ?: run {
+        val text = fetchText("sprites/index.json")
+        val map = text?.let { runCatching { kotlinx.serialization.json.Json.parseToJsonElement(it) }.getOrNull() }
+            ?.let { it as? kotlinx.serialization.json.JsonObject }
+            ?.mapValues { (_, v) -> (v as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty() }.orEmpty()
+        map.also { folders = it }
+    }
+
+    override suspend fun idleRow(sheet: String): Figures.Idle? {
+        val folder = folders()[sheet] ?: return null
+        val a = atlases[sheet] ?: SpriteAtlas.parse(fetchText("sprites/$folder/$sheet.json") ?: return null).also { atlases[sheet] = it }
+        val an = a.animations["idle"] ?: return null
+        val bytes = fetchBytes("sprites/$folder/${a.image}") ?: return null
+        val whole = org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap()
+        val w = an.frames * a.frameWidth; val h = a.frameHeight
+        val row = ImageBitmap(w, h)
+        Canvas(row).drawImageRect(whole, IntOffset(0, an.row * h), IntSize(w, h), IntOffset.Zero, IntSize(w, h), Paint())
+        return Figures.Idle(row, an, a.frameWidth)
+    }
+}
+
+@Composable
+internal actual fun rememberFigureSource(): FigureSource = SiteFigures
+
+internal actual val LoadDispatcher: CoroutineDispatcher = Dispatchers.Main
+
+@Composable
+internal actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) {}

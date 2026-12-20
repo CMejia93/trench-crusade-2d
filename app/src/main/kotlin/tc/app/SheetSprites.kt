@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
 import android.graphics.Canvas
 import android.graphics.Rect
+import androidx.compose.ui.graphics.asImageBitmap
 import tc.engine.play.SpriteAtlas
 
 /**
@@ -86,7 +87,7 @@ class SheetSprites(private val context: Context) {
         val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inScaled = false }
         return context.assets.open("$ROOT/${folderOf.getValue(sheet)}/${a.image}").use { input ->
             @Suppress("DEPRECATION") val dec = BitmapRegionDecoder.newInstance(input, false)!!
-            try { Figures.Idle(dec.decodeRegion(Rect(0, an.row * a.frameHeight, an.frames * a.frameWidth, (an.row + 1) * a.frameHeight), opts), an, a.frameWidth) } finally { dec.recycle() }
+            try { Figures.Idle(dec.decodeRegion(Rect(0, an.row * a.frameHeight, an.frames * a.frameWidth, (an.row + 1) * a.frameHeight), opts).asImageBitmap(), an, a.frameWidth) } finally { dec.recycle() }
         }
     }
 
@@ -95,7 +96,7 @@ class SheetSprites(private val context: Context) {
         /** How many inches of table one frame covers when its figure cannot be measured ([Cut.frameInches]); before RULES-14, every frame. */
         const val FRAME_INCHES = 2.9f
         /** RULES-14: a pixel with more alpha than this is part of the figure (soft shadows and glows are fainter). */
-        const val ALPHA_MIN = 96
+        const val ALPHA_MIN = FIGURE_ALPHA_MIN
         /** RULES-14: a figure shorter than this in its frame is no measure (an empty or broken idle row): the frame then covers [FRAME_INCHES]. */
         const val MIN_FIGURE_PX = 12
     }
