@@ -30,6 +30,16 @@ internal object Figures {
     private var sheets: SheetSprites? = null
     private val kept = HashMap<String, Idle?>()
 
+    /** APP-135: the sheets (and the folder of each), read once. */
+    @Synchronized fun sheets(context: Context): SheetSprites = sheets ?: SheetSprites(context.applicationContext).also { sheets = it }
+
+    /** APP-135: the idle row of the sheet named [sheet] (`praetor`, `hell-knight-a`); null when there is none. Call off the main thread. */
+    @Synchronized fun idleSheet(context: Context, sheet: String): Idle? {
+        val s = sheets(context)
+        if (sheet !in s.atlases) return null
+        return kept.getOrPut(sheet) { runCatching { s.idleRow(sheet) }.getOrNull() }
+    }
+
     /** The idle row for [modelId], its [look]-th variation; null when no sheet draws it. Call off the main thread. */
     @Synchronized fun idle(context: Context, modelId: String, look: Int = 0): Idle? {
         val s = sheets ?: SheetSprites(context.applicationContext).also { sheets = it }

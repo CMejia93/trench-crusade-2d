@@ -25,6 +25,9 @@ class SheetSprites(private val context: Context) {
         }
     }
 
+    /** APP-135: the faction folder of each sheet (`sultanate` for `praetor`..), for the avatar picker. */
+    val folders: Map<String, String> get() = folderOf
+
     /** A cut: [atlas] with only the kept rows, renumbered from 0, and its [bitmap] (rows stacked, each as wide as its frames). */
     class Cut(val key: String, val atlas: SpriteAtlas, val bitmap: Bitmap) {
         /**

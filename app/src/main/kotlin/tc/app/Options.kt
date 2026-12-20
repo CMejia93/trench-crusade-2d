@@ -121,6 +121,51 @@ internal fun SideColorRow() {
     }
 }
 
+/**
+ * APP-135: "Your avatar": the figure on your scoreboard row, the one picked here or, with none picked, your warband's leader; "Change" opens
+ * [AvatarPicker].
+ */
+@Composable
+internal fun AvatarRow(onChange: () -> Unit) {
+    val pick = Settings.avatar
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(Tr.t("ui.options.avatar"), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(Tr.t("ui.options.avatar.note"), color = P.ash, fontSize = 11.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AvatarImage(pick, null, 0, null, true, 48.dp, SideColors.mine, Modifier.testTag("avatar.current"))
+            Text(if (pick == null) Tr.t("ui.options.avatar.leader") else Avatars.sheetOf(pick).orEmpty().replace('-', ' '), color = P.bone, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Chip(Tr.t("ui.options.avatar.change"), false, onChange, modifier0 = Modifier.testTag("avatar.change"))
+        }
+    }
+}
+
+/**
+ * APP-135: the avatar picker, full screen: a faction drop-down, "Your leader" (no fixed figure) and a grid of that faction's figures, 56 dp each.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun AvatarPicker(onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val all = remember { Avatars.all(ctx) }
+    val factions = remember(all) { Avatars.factions(all) }
+    var faction by remember { mutableStateOf(Avatars.sheetOf(Settings.avatar)?.let { s -> all.firstOrNull { it.sheet == s }?.folder } ?: factions.firstOrNull()) }
+    ScreenFrame(Tr.t("ui.options.avatar"), onBack) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ChoiceBox(Tr.t("ui.setup.faction"), faction?.let { factionName(Avatars.folderName(it)) } ?: "", factions.map { Choice(it, factionName(Avatars.folderName(it)), selected = it == faction) }, { faction = it })
+            Chip(Tr.t("ui.options.avatar.leader"), Settings.avatar == null, { Settings.setAvatar(null); onBack() }, modifier0 = Modifier.testTag("avatar.leader"))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                all.filter { it.folder == faction }.forEach { a ->
+                    val on = Settings.avatar == a.key
+                    val name = a.sheet.replace('-', ' ')
+                    Box(Modifier.size(56.dp).testTag("avatar." + a.key).selectable(selected = on, role = Role.RadioButton, onClick = { Settings.setAvatar(a.key); onBack() }).semantics { contentDescription = name }, contentAlignment = Alignment.Center) {
+                        AvatarImage(a.key, null, 0, null, true, 52.dp, if (on) P.bone else P.hair)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** Application options. Everything here is saved at once and read by [Settings]. */
 @Composable
 fun OptionsScreen(onBack: () -> Unit) {
@@ -154,7 +199,10 @@ fun OptionsScreen(onBack: () -> Unit) {
     var warbands by remember { mutableStateOf(RosterStore.all(ctx).size) }
     var presets by remember { mutableStateOf(PresetStore.all(ctx).size) }
     var confirmClear by remember { mutableStateOf<String?>(null) }
+    var picking by remember { mutableStateOf(false) }
 
+    // APP-135: the avatar picker takes the whole screen; Back returns here
+    if (picking) { AvatarPicker { picking = false }; return }
     ScreenFrame(Tr.t("ui.menu.options"), onBack) {
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
@@ -181,6 +229,7 @@ fun OptionsScreen(onBack: () -> Unit) {
 
         Group("view", Tr.t("ui.options.view")) {
             SideColorRow()
+            AvatarRow { picking = true }
             ChoiceRow(Tr.t("ui.options.follow"), Tr.t("ui.options.follow.note")) {
                 listOf(Tr.t("ui.options.always") to 2, Tr.t("ui.options.follow.eye") to 1, Tr.t("ui.options.off") to 0).forEach { (l, v) -> Chip(l, followShotPick == v, { followShotPick = v; Settings.setFollowShot(v) }) }
             }

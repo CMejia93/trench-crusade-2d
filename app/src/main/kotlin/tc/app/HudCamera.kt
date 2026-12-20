@@ -92,7 +92,7 @@ internal object HudLayout {
     /** In portrait the calculation bars start this far from the left edge (the room the old roster rail kept, APP-48). */
     val RAIL_WIDTH: Dp = 56.dp
     /** APP-80: the force counter's widest size (two 26 dp badges, two counts and "vs"); the action bar ends left of it in landscape. */
-    val COUNTER_WIDTH: Dp = 150.dp
+    val COUNTER_WIDTH: Dp = 160.dp
     /** APP-83: the room the force counter takes at the bottom right in landscape (6 dp margin, its height, a little air). */
     val COUNTER_BOTTOM_ROOM: Dp = 76.dp
     /** APP-134: the room the Turn panel takes at the bottom left in landscape (6 dp margin, its height, a little air); the point-ACTION aim buttons sit above it. */
