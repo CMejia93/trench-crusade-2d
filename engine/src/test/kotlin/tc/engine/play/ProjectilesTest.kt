@@ -153,4 +153,77 @@ class ProjectilesTest {
         val g = Projectiles.plan(strike(AttackFx.SHELL), v, open, 1000).single()
         assertTrue(Projectiles.heading(g, g.launchMs).y > 0 && Projectiles.heading(g, g.landMs).y < 0)
     }
+
+    /** APP-61: a tracer, an arrow and a lash lie along their flight and face the camera. */
+    @Test fun `a streak lies along its flight and is turned to the camera`() {
+        val v = view(mv(0, 2, 5, true), mv(1, 20, 5, false))
+        val eye = TableCamera(30, 10).eye
+        for (k in listOf(AttackFx.SNIPER, AttackFx.ARROW, AttackFx.LASH)) {
+            val s = Projectiles.plan(strike(k), v, open, 2000).single()
+            assertTrue(Projectiles.isStreak(s.kind), "$k")
+            for (part in listOf(0.2, 0.5, 0.8)) {
+                val ms = s.launchMs + ((s.landMs - s.launchMs) * part).toInt()
+                val pos = Projectiles.at(s, ms)!!
+                val (along, across) = Projectiles.ribbon(s, ms, pos, eye)
+                val flown = (Projectiles.at(s, ms + 2)!! - Projectiles.at(s, ms - 2)!!).unit()
+                assertTrue(Math.toDegrees(kotlin.math.acos((along dot flown).coerceIn(-1.0, 1.0))) < 5.0, "$k at $part: $along, flying $flown")
+                assertEquals(1.0, across.length, 1e-9); assertEquals(0.0, across dot along, 1e-9); assertEquals(0.0, across dot (eye - pos).unit(), 1e-9)
+            }
+            val ahead = Projectiles.at(s, s.launchMs)!! + Projectiles.heading(s, s.launchMs) * 5.0
+            assertEquals(1.0, Projectiles.ribbon(s, s.launchMs, s.from, ahead).second.length, 1e-9, "seen straight from the front")
+        }
+        for (k in listOf(AttackFx.RIFLE, AttackFx.SHELL, AttackFx.GRENADE, AttackFx.SPELL)) assertTrue(!Projectiles.isStreak(Projectiles.plan(strike(k), v, open, 1000).first().kind), "$k")
+    }
+
+    private fun blast(result: String, burstOnly: Boolean = false, landedAt: Pos? = Pos(17, 2)) =
+        strike(AttackFx.SHELL, result).let { it.copy(fx = it.fx.copy(blast = 3, area = 3, burstOnly = burstOnly), landedAt = landedAt) }
+
+    /** APP-61: the ring of a BLAST (Rulebook p.24) opens to its true radius in 350 ms and fades in 250. */
+    @Test fun `the ring of a BLAST opens to its radius where it lands and fades`() {
+        val v = view(mv(0, 2, 5, true), mv(1, 14, 5, false))
+        val m = blast("MISS")
+        val ring = Projectiles.landing(m, v, open, 3000)!!.ring!!
+        val at = Projectiles.plan(m, v, open, 3000).single().landMs
+        assertEquals(V3(17.5, 0.0, 2.5), ring.at)
+        assertEquals(listOf(0.0, 1.5, 3.0), listOf(0, 175, 350).map { ring.radiusAt(at + it)!! })
+        assertEquals(listOf(0f, 0f, 0.5f), listOf(0, 350, 475).map { ring.gone(at + it) })
+        assertEquals(null, ring.radiusAt(at - 1)); assertEquals(null, ring.radiusAt(at + 600))
+        // a short animation ends with the ring gone
+        val fast = Projectiles.landing(m, v, open, 800)!!.ring!!
+        assertTrue(fast.startMs + fast.growMs + fast.fadeMs <= 800 && fast.growMs > fast.fadeMs, "$fast")
+        // a hit on a model goes off at its feet; a cannon without BLAST, and a model that only reacts, have no ring
+        assertEquals(0.0, Projectiles.landing(blast("DOWN", landedAt = null), v, open, 3000)!!.ring!!.at.y)
+        assertEquals(null, Projectiles.landing(strike(AttackFx.SHELL), v, open, 3000))
+        assertEquals(null, Projectiles.landing(m.copy(fx = m.fx.copy(reactOnly = true)), v, open, 3000))
+    }
+
+    /** APP-61 with APP-70: an Infernal Mine (Naval Raiders p.34) that goes off has a ring, a bomb left as a mine neither ring nor dust. */
+    @Test fun `a mine that goes off has a ring and a bomb left as a mine has nothing`() {
+        val v = view(mv(0, 2, 5, true), mv(1, 14, 5, false))
+        val burst = blast("HIT", burstOnly = true).copy(target = Motion.Strike.POINT)
+        val ring = Projectiles.landing(burst, v, open, 3000)!!.ring!!
+        assertEquals(V3(17.5, 0.0, 2.5), ring.at); assertEquals(3.0, ring.radius)
+        assertEquals((FxPose.impactAt(burst.fx) * 3000).toInt(), ring.startMs)
+        for (target in listOf(Motion.Strike.POINT, 1)) assertEquals(null, Projectiles.landing(blast("MINE").copy(target = target), v, open, 3000))
+    }
+
+    /** APP-61: dust only where a miss hits a wall or the ground. */
+    @Test fun `only a miss that hits something raises dust`() {
+        val cells = MutableList(300) { Terrain.OPEN }
+        for (y in 0 until 10) cells[y * 30 + 18] = Terrain.WALL
+        val walled = Board(30, 10, cells, List(300) { 0 })
+        val v = view(mv(0, 2, 5, true), mv(1, 12, 5, false))
+        fun puff(m: Motion.Strike, b: Board) = Projectiles.landing(m, v, b, 2000, 3)?.puff
+        for (k in listOf(AttackFx.RIFLE, AttackFx.SNIPER, AttackFx.BURST, AttackFx.SHOTGUN, AttackFx.ARROW)) {
+            val m = strike(k, "MISS")
+            val p = puff(m, walled)!!
+            assertEquals(Projectiles.offTarget(m, v, walled, 2000, 3), p.at, "$k"); assertEquals(TableMeshes.STONE_DUST, p.colour, "$k")
+            assertEquals(null, puff(m, open), "$k over the table edge"); assertEquals(null, puff(strike(k), walled), "$k hits")
+        }
+        for (k in listOf(AttackFx.GRENADE, AttackFx.SHELL)) assertEquals(TableMeshes.EARTH_DUST, puff(strike(k, "MISS"), open)!!.colour, "$k")
+        for (k in listOf(AttackFx.FLAME, AttackFx.LASH, AttackFx.SLASH)) assertEquals(null, puff(strike(k, "MISS"), walled), "$k")
+        val p = puff(strike(AttackFx.GRENADE, "MISS"), open)!!
+        assertEquals(listOf(0f, 0.5f, null), listOf(0, 200, 400).map { p.part(p.startMs + it) })
+        for (i in 0 until Projectiles.MOTES) assertTrue(p.mote(i, 1f).y > p.mote(i, 0f).y, "mote $i rises")
+    }
 }

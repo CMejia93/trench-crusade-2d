@@ -19,9 +19,10 @@ enum class AttackFx(val ranged: Boolean) {
  * by the session, so the shooter's kick, the muzzle flash and the shot go together in 2D and 3D.
  * APP-62: [reactOnly]: a model caught by a shot that has already been drawn: nothing flies and the shooter stays still, only the target reacts.
  * APP-70: [burstOnly]: something already lying there goes off (an Infernal Mine): nothing flies, the shooter stays still, and the explosion plays at the strike's landing point.
+ * APP-61: [area] is the weapon's true BLAST radius in inches, drawn as a ring (0: no BLAST; [blast] is only how big the explosion looks, also for a cannon without one).
  */
 data class StrikeFx(val kind: AttackFx, val heavy: Boolean = false, val fire: Boolean = false, val gas: Boolean = false, val shots: Int = 1, val blast: Int = 0,
-                    val hitAt: Float? = null, val fallAt: Float? = null, val launchAt: Float? = null, val reactOnly: Boolean = false, val burstOnly: Boolean = false) {
+                    val hitAt: Float? = null, val fallAt: Float? = null, val launchAt: Float? = null, val reactOnly: Boolean = false, val burstOnly: Boolean = false, val area: Int = 0) {
     /** The attacker does nothing in this picture: no kick, no muzzle flash, no turn. */
     val stillShooter: Boolean get() = reactOnly || burstOnly
     companion object { val DEFAULT = StrikeFx(AttackFx.RIFLE) }
@@ -36,7 +37,9 @@ object FxStyle {
     private fun num(w: WeaponDef, tag: String): Int = w.tags.firstOrNull { it.startsWith("$tag ") }?.substringAfter(' ')?.trim()?.toIntOrNull() ?: 0
     private fun named(id: String, vararg parts: String) = parts.any { id.contains(it) }
 
-    fun of(w: WeaponDef): StrikeFx {
+    fun of(w: WeaponDef): StrikeFx = look(w).let { if (w.kind == WeaponKind.RANGED) it.copy(area = num(w, "BLAST")) else it }
+
+    private fun look(w: WeaponDef): StrikeFx {
         val heavy = "HEAVY" in w.tags
         val fire = "FIRE" in w.tags || "LIQUID FIRE" in w.tags
         val gas = "GAS" in w.tags

@@ -86,6 +86,60 @@ object Projectiles {
         }
     }
 
+    /**
+     * APP-61: what a ranged attack leaves where it comes down, the same in 2D and 3D: the [Ring] of a BLAST that goes off, or the [Puff] of dust of a miss
+     * that hits a wall or the ground. Null: neither (a hit without BLAST, a miss over the table edge, a bomb left as a mine, a model that only reacts).
+     */
+    fun landing(motion: Motion, view: ViewState, board: Board, fxMs: Int, fxId: Int = 0): Landing? {
+        val s = motion as? Motion.Strike ?: return null
+        if (!s.fx.kind.ranged || s.fx.reactOnly) return null
+        val shots = strike(s, view, board, fxMs, fxId)
+        val lead = if (s.fx.kind == AttackFx.SHOTGUN) shots.getOrNull(2) else shots.firstOrNull()
+        val at = lead?.to ?: s.landedAt?.takeIf { s.fx.burstOnly }?.let { cellTop(board, it) } ?: return null
+        val from = lead?.landMs ?: (FxPose.impactAt(s.fx) * fxMs).toInt()
+        // at full length when the animation leaves the time (the normal speed), shorter at a faster one
+        val room = (fxMs - from).coerceAtLeast(1)
+        if (s.goesOff) {
+            if (s.fx.area <= 0) return null
+            val k = minOf(1.0, room.toDouble() / (RING_GROW_MS + RING_FADE_MS))
+            return Landing(Ring(groundAt(board, at), s.fx.area.toDouble(), from, (RING_GROW_MS * k).toInt().coerceAtLeast(1), (RING_FADE_MS * k).toInt().coerceAtLeast(1)), null)
+        }
+        // a flame dies in the air and a lash is never let go: neither raises dust
+        if (s.result != "MISS" || lead == null || lead.kind == Kind.FLAME || lead.kind == Kind.LASH) return null
+        val lobbed = lead.kind == Kind.GRENADE || lead.kind == Kind.SHELL || s.landedAt != null
+        val struck = if (lobbed) cellAt(board, at) else stop(board, lead.from, lead.to).second
+        val colour = struck?.let { TableMeshes.dustColour(board, it) } ?: return null
+        return Landing(null, Puff(at, colour, from, minOf(PUFF_MS, room), fxId))
+    }
+    const val RING_GROW_MS = 350
+    const val RING_FADE_MS = 250
+    const val PUFF_MS = 400
+
+    data class Landing(val ring: Ring?, val puff: Puff?)
+
+    /** APP-61: the ring of a BLAST on the ground at [at]: it opens to [radius] inches in [growMs] from [startMs], then fades in [fadeMs]. */
+    data class Ring(val at: V3, val radius: Double, val startMs: Int, val growMs: Int, val fadeMs: Int) {
+        /** Its radius at [ms] of the animation, in inches; null when it is not there. */
+        fun radiusAt(ms: Int): Double? = if (ms < startMs || ms >= startMs + growMs + fadeMs) null else radius * ((ms - startMs).toDouble() / growMs).coerceAtMost(1.0)
+        /** How much of it has faded, 0 to 1. */
+        fun gone(ms: Int): Float = ((ms - startMs - growMs).toFloat() / fadeMs).coerceIn(0f, 1f)
+    }
+
+    /** APP-61: the dust of a miss at [at]: [MOTES] motes that rise, spread and fade in [ms] from [startMs]. */
+    data class Puff(val at: V3, val colour: Int, val startMs: Int, val ms: Int, val seed: Int) {
+        /** How far it has got at [now], 0 to 1; null when it is not there. */
+        fun part(now: Int): Float? = if (now < startMs || now >= startMs + ms) null else (now - startMs).toFloat() / ms
+        /** Where mote [i] is when the puff is at [k]. */
+        fun mote(i: Int, k: Float): V3 {
+            val a = 2 * Math.PI * (i + 0.37 * (seed and 7)) / MOTES
+            val out = (0.15 + 0.3 * ((i * 5 + seed) and 7) / 7.0) * k
+            return V3(at.x + cos(a) * out, at.y + 0.08 + (0.25 + 0.45 * ((i * 3 + seed) and 7) / 7.0) * k, at.z + sin(a) * out)
+        }
+        /** The size of mote [i], in inches. */
+        fun size(i: Int, k: Float): Double = (0.16 + 0.03 * (i and 3)) * (1 + k)
+    }
+    const val MOTES = 8
+
     /** Where the 2D map ends an attack's shot when that is not on its target: the landing cell, or where a miss stops. Null: on the target, or not a shot. */
     fun offTarget(s: Motion.Strike, view: ViewState, board: Board, fxMs: Int, fxId: Int = 0): V3? {
         if (!s.missed && s.landedAt == null) return null
@@ -165,27 +219,43 @@ object Projectiles {
         return if (l < 1e-9) V3(1.0, 0.0, 0.0) else d * (1.0 / l)
     }
 
-    private fun cellTop(board: Board, c: Pos): V3 = V3(c.x + 0.5, board.heightAt(c).toDouble(), c.y + 0.5)
+    /** APP-61: whether [kind] is drawn as a streak along its flight ([ribbon]) and not as a round picture. */
+    fun isStreak(kind: Kind): Boolean = kind == Kind.TRACER || kind == Kind.ARROW || kind == Kind.LASH
 
-    private fun groundAt(board: Board, p: V3): V3 {
-        val c = Pos(floor(p.x).toInt().coerceIn(0, board.width - 1), floor(p.z).toInt().coerceIn(0, board.height - 1))
-        return V3(p.x, board.heightAt(c).toDouble(), p.z)
+    /**
+     * APP-61: how the streak of [shot], at [pos] at [ms], lies in space: its long axis along the flight and its width axis across it, turned to the
+     * camera at [eye] (unit vectors). Seen straight from the front or back, when no side faces the camera, the width lies level.
+     */
+    fun ribbon(shot: Shot, ms: Int, pos: V3, eye: V3): Pair<V3, V3> {
+        val along = heading(shot, ms)
+        var across = along cross (eye - pos).unit()
+        if (across.length < 1e-3) across = along cross TableCamera.UP
+        if (across.length < 1e-3) across = V3(1.0, 0.0, 0.0)
+        return along to across.unit()
     }
 
+    private fun cellTop(board: Board, c: Pos): V3 = V3(c.x + 0.5, board.heightAt(c).toDouble(), c.y + 0.5)
+
+    private fun cellAt(board: Board, p: V3) = Pos(floor(p.x).toInt().coerceIn(0, board.width - 1), floor(p.z).toInt().coerceIn(0, board.height - 1))
+    private fun groundAt(board: Board, p: V3): V3 = V3(p.x, board.heightAt(cellAt(board, p)).toDouble(), p.z)
+
     /** Carries the line from [from] through [through] on until just before the first wall or cell top in the way, or the table edge. */
-    fun past(board: Board, from: V3, through: V3): V3 {
+    fun past(board: Board, from: V3, through: V3): V3 = stop(board, from, through).first
+
+    /** [past], and the cell whose wall or top is in the way (null: the table edge, or nothing in reach). */
+    private fun stop(board: Board, from: V3, through: V3): Pair<V3, Pos?> {
         val d = through - from
-        val flat = hypot(d.x, d.z); if (flat < 1e-9) return through
+        val flat = hypot(d.x, d.z); if (flat < 1e-9) return through to null
         val step = 0.1 / flat
         var k = 0.0; var last = from
         while (k < 60.0 / flat) {
             k += step
             val p = from + d * k
             val c = Pos(floor(p.x).toInt(), floor(p.z).toInt())
-            if (!board.inBounds(c)) return last
-            if (k * flat > 0.6 && (board.at(c) == Terrain.WALL || TableMeshes.drawnTop(board, c) > p.y)) return last
+            if (!board.inBounds(c)) return last to null
+            if (k * flat > 0.6 && (board.at(c) == Terrain.WALL || TableMeshes.drawnTop(board, c) > p.y)) return last to c
             last = p
         }
-        return last
+        return last to null
     }
 }

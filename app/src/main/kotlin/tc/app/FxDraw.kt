@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import tc.engine.i18n.Tr
 import tc.engine.play.FxPose
 import tc.engine.play.ModelView
+import tc.engine.play.Projectiles
 import tc.engine.play.ViewState
 import tc.engine.sim.AttackFx
 import tc.engine.sim.Motion
@@ -191,18 +192,35 @@ private fun DrawScope.tracer(from: Offset, to: Offset, k: Float, tail: Float, co
     drawCircle(Color.White, (w * 0.9f).dp.toPx(), head)
 }
 
-private fun DrawScope.explosion(at: Offset, rad: Float, k: Float, fire: Boolean, gas: Boolean, seed: Int) {
+/** [ring]: with a ring of its own; without one the BLAST's true ring is drawn instead ([blastRing], APP-61). */
+private fun DrawScope.explosion(at: Offset, rad: Float, k: Float, fire: Boolean, gas: Boolean, seed: Int, ring: Boolean = true) {
     if (k <= 0f) return
     val core = if (gas) GAS else if (fire) FIRE else FLASH
     if (k < 1f) {
         drawCircle(core.copy(alpha = 0.55f * (1f - k)), rad * (0.35f + 0.65f * k), at)
         drawCircle(Color.White.copy(alpha = 0.8f * (1f - k)), rad * 0.3f * (1f - k), at)
-        drawCircle(core.copy(alpha = 0.9f * (1f - k)), rad * (0.4f + 0.8f * k), at, style = Stroke(3.dp.toPx()))
+        if (ring) drawCircle(core.copy(alpha = 0.9f * (1f - k)), rad * (0.4f + 0.8f * k), at, style = Stroke(3.dp.toPx()))
         sparks(at, rad, k, 12, rad * 1.2f, if (gas) GAS else EMBER, seed)
     }
     if (gas) for (i in 0 until 6) {   // a green cloud that drifts and lingers
         val ang = i * 1.05f + k * 0.8f
         drawCircle(GAS.copy(alpha = 0.3f * (1f - k * 0.5f)), rad * (0.45f + 0.15f * rnd(seed, i)), Offset(at.x + cos(ang) * rad * 0.4f, at.y + sin(ang) * rad * 0.4f))
+    }
+}
+
+/** APP-61: the ring of a BLAST, at its true radius and at the same times as on the 3D table. */
+private fun DrawScope.blastRing(r: Projectiles.Ring, ms: Int, c: Float, col: Color) {
+    val rad = r.radiusAt(ms) ?: return
+    drawCircle(col.copy(alpha = 0.9f * (1f - r.gone(ms))), (rad * c).toFloat(), Offset((r.at.x * c).toFloat(), (r.at.z * c).toFloat()), style = Stroke(3.dp.toPx()))
+}
+
+/** APP-61: the dust of a miss that hit a wall or the ground, seen from above: the motes spread, and drift up the screen a little as they rise. */
+private fun DrawScope.dustPuff(p: Projectiles.Puff, ms: Int, c: Float) {
+    val k = p.part(ms) ?: return
+    val col = Color(0xFF000000.toInt() or p.colour).copy(alpha = 0.7f * (1f - k))
+    for (i in 0 until Projectiles.MOTES) {
+        val m = p.mote(i, k)
+        drawCircle(col, (p.size(i, k) * 0.6 * c).toFloat(), Offset((m.x * c).toFloat(), ((m.z - 0.5 * (m.y - p.at.y)) * c).toFloat()))
     }
 }
 
@@ -226,8 +244,10 @@ private fun DrawScope.crack(at: Offset, c: Float, k: Float, n: Int, seed: Int, c
 }
 
 /** A model caught by a shot already drawn (APP-62, `reactOnly`) shows only its result; a shot at a point has no target, so only its flight and a MISS show.
- *  [end]: where the shot ends when not on its target, in cells ([tc.engine.play.Projectiles.offTarget], APP-42): the same point as on the 3D table. */
-internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Float, t0: Float, paint: Paint, end: Offset? = null) {
+ *  [end]: where the shot ends when not on its target, in cells ([tc.engine.play.Projectiles.offTarget], APP-42): the same point as on the 3D table.
+ *  [mark]: the ring or the dust it leaves there (APP-61), [ms]: how long the whole action plays. */
+internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Float, t0: Float, paint: Paint, end: Offset? = null,
+                                    mark: Projectiles.Landing? = null, ms: Int = 0) {
     val am = view.models.firstOrNull { it.id == anim.actor } ?: return
     val bm = view.models.firstOrNull { it.id == anim.target }
     if (bm == null && !anim.atPoint) return
@@ -338,9 +358,10 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
             }
             if (t < 0.2f && !fx.burstOnly) flash(muzzle, ra * (if (shell) 2.2f else 0.8f), seg(t, 0.08f, 0.2f))
             if (anim.result != "MINE") {   // a bomb left as a mine lies where it came down
-            val rad = c * max(fx.blast, if (shell) 2 else 1).toFloat() * (if (miss) 0.55f else 1f)
-            explosion(spot, rad, if (hit > 0f) seg(t, ti, 1f) else 0f, fx.fire, fx.gas, seed)
-            if (shell && hit > 0f && hit < 0.25f) drawCircle(Color(0xFFFFFFFF).copy(alpha = 0.1f * (1f - hit / 0.25f)), c * 40f, spot)   // the flash lights up the whole table for a moment
+            // APP-61: what does not go off raises only dust, as on the 3D table
+            val rad = c * max(fx.blast, if (shell) 2 else 1).toFloat()
+            if (!miss) explosion(spot, rad, if (hit > 0f) seg(t, ti, 1f) else 0f, fx.fire, fx.gas, seed, ring = mark?.ring == null)
+            if (!miss && shell && hit > 0f && hit < 0.25f) drawCircle(Color(0xFFFFFFFF).copy(alpha = 0.1f * (1f - hit / 0.25f)), c * 40f, spot)   // the flash lights up the whole table for a moment
             }
         }
         AttackFx.ARROW -> {
@@ -360,7 +381,6 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
                 if (fx.fire) drawCircle(FIRE.copy(alpha = 0.8f), c * 0.1f, head)
             }
             if (!miss) sparks(b0, c, k * 2f, 6, c * 0.35f, STEEL, seed)
-            else if (hit > 0f) drawCircle(Color(0xFFB0856A).copy(alpha = 0.5f * (1f - k)), c * 0.25f * (1f + k), spot)
         }
         AttackFx.SPELL -> {
             val kk = seg(t, 0.05f, ti)
@@ -373,7 +393,7 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
                 drawCircle(body, rr, p)
                 drawCircle(Color.White.copy(alpha = 0.9f), rr * 0.45f, p)
             }
-            if (inferno) explosion(if (miss) land else b0, c * max(fx.blast, 2).toFloat(), if (hit > 0f) k else 0f, true, false, seed)
+            if (inferno) { if (!miss) explosion(b0, c * max(fx.blast, 2).toFloat(), if (hit > 0f) k else 0f, true, false, seed, ring = mark?.ring == null) }
             else if (hit > 0f && !miss) {   // a holy burst in the shape of a cross
                 val e = 1f - k
                 drawLine(HOLY.copy(alpha = e), Offset(b0.x - c * (0.2f + 0.7f * k), b0.y), Offset(b0.x + c * (0.2f + 0.7f * k), b0.y), 3.dp.toPx(), StrokeCap.Round)
@@ -468,6 +488,9 @@ internal fun DrawScope.drawStrikeFx(anim: Motion.Strike, view: ViewState, c: Flo
             }
         }
     }
+
+    mark?.ring?.let { blastRing(it, (t0 * ms).toInt(), c, col) }
+    mark?.puff?.let { dustPuff(it, (t0 * ms).toInt(), c) }
 
     // the result: a ring where the blow landed, then its name rising from the target (APP-51: a hit's result shows when the injury dice land)
     val missed = anim.missed
