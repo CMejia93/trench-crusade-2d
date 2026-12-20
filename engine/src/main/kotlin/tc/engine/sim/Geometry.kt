@@ -173,9 +173,35 @@ object Geometry {
      * - when `standing` (finishing a move, not passing over): is not centred on an obstacle that is not stood on (sandbags, hedges, low walls, barrels,
      *   crates, pillars: [Look.standable]) and does not reach into one that rises above its standing height. Touching it is fine (contact gives
      *   Cover, p.19); crossing it is unchanged (up to 1" is Open terrain), so a model moves over a sandbag line but cannot stop on it (MOVE-3).
+     * MOVE-6: a base of 60mm or more whose centre is over a lower cell may still stand on the level more than half of it is on ([raised]).
      * Other bases are not checked here (the game state knows where they are).
      */
     fun place(board: Board, c: Pt, r: Double, standing: Boolean = true): Placement {
+        val own = placeOnCell(board, c, r, standing)
+        return if (own.ok || !standing || r < radius(RAISED_MM) - EPS) own else raised(board, c, r) ?: own
+    }
+
+    /**
+     * MOVE-6: the smallest base, in mm, that can stand on a level its centre is not over. A smaller one always finds room with its centre on the level
+     * (PlacementScanTest, every table).
+     */
+    const val RAISED_MM = 60
+
+    /**
+     * MOVE-6, Rulebook p.15 (Model Placement: "more than half of the model's base is on the battlefield or in terrain"): the level above the cell under the centre
+     * that holds more than half of the base, when the whole base is on the table and clear of Impassable cells, and no cell under it rises more than 1" above that
+     * level or is an obstacle above it. Null when there is none.
+     */
+    private fun raised(board: Board, c: Pt, r: Double): Placement? {
+        val centre = c.cell
+        if (!board.inBounds(centre)) return null
+        val cells = overlapped(c, r)
+        if (cells.any { !board.inBounds(it) || !board.passable(it) }) return null
+        val h = cells.map { board.heightAt(it) }.distinct().firstOrNull { l -> l > board.heightAt(centre) && fractionIn(c, r) { board.heightAt(it) == l && board.standableAt(it) } > 0.5 + 1e-3 } ?: return null
+        return if (cells.any { board.heightAt(it) > h + 1 || (board.heightAt(it) > h && !board.standableAt(it)) }) null else Placement(true, h)
+    }
+
+    private fun placeOnCell(board: Board, c: Pt, r: Double, standing: Boolean): Placement {
         val centre = c.cell
         if (!board.inBounds(centre)) return Placement(false, 0, "off the table")
         if (!board.passable(centre)) return Placement(false, 0, "impassable")
@@ -233,7 +259,7 @@ class ClearanceMap(val board: Board, val mm: Int) {
         val r = Geometry.radius(mm)
         for (j in 0 until rows) for (i in 0 until cols) {
             val p = Pt(i * step, j * step)
-            stop[j * cols + i] = Geometry.place(board, p, r).ok
+            stop[j * cols + i] = Geometry.place(board, p, r).let { it.ok && it.height == board.heightAt(p.cell) }
             pass[j * cols + i] = stop[j * cols + i] || Geometry.place(board, p, r / 2, standing = false).ok
             wide[j * cols + i] = pass[j * cols + i] || Geometry.overlapped(p, r / 2).all { board.inBounds(it) && board.passable(it) }
         }
@@ -248,7 +274,7 @@ class ClearanceMap(val board: Board, val mm: Int) {
      */
     fun canStop(p: Pt): Boolean {
         if (p.x % step == 0 && p.y % step == 0) return idx(p).let { it >= 0 && stop[it] }
-        return offLattice.getOrPut(p) { Geometry.place(board, p, Geometry.radius(mm)).ok }
+        return offLattice.getOrPut(p) { Geometry.place(board, p, Geometry.radius(mm)).let { it.ok && it.height == height(p.cell) } }
     }
     private val offLattice = HashMap<Pt, Boolean>()
     fun canPass(p: Pt): Boolean = idx(p).let { it >= 0 && pass[it] }
@@ -257,6 +283,26 @@ class ClearanceMap(val board: Board, val mm: Int) {
     fun spots(c: Pos): List<Pt> = ALL_SPOTS.map { Pt(c.x * Geometry.UNIT + it.x, c.y * Geometry.UNIT + it.y) }
     private val anyStop = BooleanArray(board.width * board.height) { k -> spots(Pos(k % board.width, k / board.width)).any { canStop(it) } }
     private val anyPass = BooleanArray(board.width * board.height) { k -> spots(Pos(k % board.width, k / board.width)).any { canPass(it) } }
+    /**
+     * MOVE-6: the cells this base can only stand in on a level above them ([Geometry.raised]), with that level; null when there are none. A cell that also has room
+     * at its own height keeps it, so a base stands at one height in each cell.
+     */
+    private val raised: Map<Pos, Int>? = if (mm < Geometry.RAISED_MM) null else HashMap<Pos, Int>().also { out ->
+        val r = Geometry.radius(mm)
+        for (y in 0 until board.height) for (x in 0 until board.width) {
+            val c = Pos(x, y); val k = y * board.width + x
+            if (anyStop[k]) continue
+            for (p in spots(c)) {
+                val pl = Geometry.place(board, p, r)
+                if (!pl.ok || out.getOrPut(c) { pl.height } != pl.height) continue
+                anyStop[k] = true; anyPass[k] = true
+                if (p.x % step == 0 && p.y % step == 0) { val i = idx(p); stop[i] = true; pass[i] = true; wide[i] = true }
+            }
+        }
+        offLattice.clear()
+    }.takeIf { it.isNotEmpty() }
+    /** The height this base stands at in cell `c`: the cell's own, or the level it reaches onto from there (MOVE-6). */
+    fun height(c: Pos): Int = raised?.get(c) ?: board.heightAt(c)
     /** The base can stand somewhere in cell `c` (on one of its [spots]). */
     fun stopsIn(c: Pos): Boolean = board.inBounds(c) && anyStop[c.y * board.width + c.x]
     /** The base can pass over cell `c` somewhere (half of it fits, Rulebook p.19). */

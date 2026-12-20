@@ -17,7 +17,7 @@ fun GameState.pathCells(m: ModelState): List<Pos> {
     for (y in 0 until board.height) for (x in 0 until board.width) {
         if (x != 0 && y != 0 && x != board.width - 1 && y != board.height - 1) continue
         val p = Pos(x, y)
-        if (board.passable(p) && !board.dangerous(p) && board.heightAt(p) == 0 && walkable(p, m) && foes.none { gapIn(m, p, it, it.pos) <= 8 + Geometry.EPS }) out += p
+        if (board.passable(p) && !board.dangerous(p) && standHeight(p, m) == 0 && walkable(p, m) && foes.none { gapIn(m, p, it, it.pos) <= 8 + Geometry.EPS }) out += p
     }
     return out
 }
@@ -102,10 +102,10 @@ enum class OthismosEnd { FALL, CRUSHED, BLOCKED, SPENT }
 private fun GameState.othismosStep(m: ModelState, t: ModelState, tp: Pos, mp: Pos, sx: Int, sy: Int): OthismosEnd? {
     val n = Pos(tp.x + sx, tp.y + sy); val b = Pos(mp.x + sx, mp.y + sy)
     if (!board.inBounds(n)) return OthismosEnd.BLOCKED
-    if (!board.passable(n) || board.heightAt(n) - board.heightAt(tp) > 0 || !fits(n, t)) return OthismosEnd.CRUSHED
+    if (!board.passable(n) || drop(n, tp, t) > 0 || !fits(n, t)) return OthismosEnd.CRUSHED
     // the Bull is moving up behind it, so only other models are in the way
-    if (crowded(n, t) { it !== m } || crowded(b, m) { it !== t } || !board.passable(b) || !fits(b, m) || Math.abs(board.heightAt(b) - board.heightAt(mp)) > 1 || board.dangerous(b)) return OthismosEnd.BLOCKED
-    return if (falls(tp, n)) OthismosEnd.FALL else null
+    if (crowded(n, t) { it !== m } || crowded(b, m) { it !== t } || !board.passable(b) || !fits(b, m) || Math.abs(drop(b, mp, m)) > 1 || board.dangerous(b)) return OthismosEnd.BLOCKED
+    return if (falls(tp, n, t)) OthismosEnd.FALL else null
 }
 
 /** The straight push's direction, one cell per step. */
@@ -144,7 +144,7 @@ internal fun GameState.othismos(m: ModelState, t: ModelState, rng: Rng) {
             applyHazardInjury(t, 0, rng, Tr.t("card.sultanate.is_crushed")); break
         }
         if (end == OthismosEnd.BLOCKED) break
-        val down = drop(t.pos, n)
+        val down = drop(t.pos, n, t)
         t.pos = n; trail += n; left -= step
         if (end == OthismosEnd.FALL) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.sultanate.is_pushed_over_the_edge", "t" to name(t))); fallInjury(t, down, rng); break }
         m.pos = b; mine += b
@@ -207,13 +207,13 @@ internal fun GameState.blowCharges(i: Int, rng: Rng) {
     val victims = chargeVictims(c.cells)
     val at = c.cells.minWith(compareBy({ it.y }, { it.x }))
     note(Tr.t("log.sultanate.side_detonates_its_hidden_at", "v" to ('A' + c.side), "atX" to at.x, "atY" to at.y, "size" to victims.size, "rule" to Names.rule("Explosive Charges")))
-    val high = victims.associateWith { board.heightAt(it.pos) }
+    val high = victims.associateWith { standHeight(it.pos, it) }
     for (v in victims) if (!over && v.alive) {
         applyHazardInjury(v, 0, rng, Tr.t("card.sultanate.is_caught_by_the", "rule" to Names.rule("Explosive Charges")))
         if (v.alive && !negates(v, "SHRAPNEL")) { addBlood(v, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.sultanate.shrapnel_blood_marker_on", "v" to name(v))) }
     }
     board = board.without(c.cells)
-    for ((v, h) in high) if (!over && v.alive) { val d = h - board.heightAt(v.pos); if (d >= 3) fallInjury(v, d, rng) }
+    for ((v, h) in high) if (!over && v.alive) { val d = h - standHeight(v.pos, v); if (d >= 3) fallInjury(v, d, rng) }
     checkElimination()
 }
 

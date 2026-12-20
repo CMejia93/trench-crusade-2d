@@ -78,7 +78,7 @@ private fun GameState.infernalStrike(a: ModelState, w: WeaponDef, t: ModelState,
  * line from its centre to the point [p] the bomb went off at. Terrain under that point or under the model itself does not lie between the two.
  */
 internal fun GameState.ducks(t: ModelState, p: Pt): Boolean {
-    val r = rad(t); val feet = standing(t.at.cell); val own = t.at.cell; val reach = r + Geometry.CONTACT + Geometry.EPS
+    val r = rad(t); val feet = standing(t.at.cell, t); val own = t.at.cell; val reach = r + Geometry.CONTACT + Geometry.EPS
     val cx = Geometry.toInches(t.at.x); val cy = Geometry.toInches(t.at.y)
     val dx = Geometry.toInches(p.x) - cx; val dy = Geometry.toInches(p.y) - cy
     // the part of the line inside a cell, on one axis, as fractions of the line
@@ -120,7 +120,7 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
     val ranged = w.kind == WeaponKind.RANGED
     val battery = batteryOf(w)   // SIM-25: range, Line of Sight and Cover are taken from the gun, not from the model firing it
     val long = ranged && w.range != null && (if (battery != null) batteryGap(battery, t, tPos) else gapIn(a, aPos, t, tPos)) * 2 > w.range
-    val elevated = ranged && standing(aPos) + elevBonus(a) - standing(tPos) >= 3
+    val elevated = ranged && standing(aPos, a) + elevBonus(a) - standing(tPos, t) >= 3
     val parts = buildList<Pair<String, Int>> {
         if (!ranged && a.id == active?.id && act.bloodFrenzy) add("Blood Frenzy (Shark Tooth Talisman)" to 1)
         if (lustfulPenalty(a) != 0) add("Lustful (a Yoke Fiend and its friends outnumber the attacker's side nearby)" to -1)
@@ -174,7 +174,7 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         // Slow and Creeping (Trench Ghosts, Heretic Legions p.14): -1 DICE to attacks against an enemy that is making a Retreat
         if (t.id == retreatingId && "slow-and-creeping" in a.def.abilities) add("Slow and Creeping: the target is making a Retreat" to -1)
         // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): +3 DICE against a target standing at least 2" higher than the shooter.
-        if (w.id == "lightbringer-rifle" && standing(tPos) - standing(aPos) >= 2) add("Pride Comes Before the Fall (target at least 2\" higher)" to 3)
+        if (w.id == "lightbringer-rifle" && standing(tPos, t) - standing(aPos, a) >= 2) add("Pride Comes Before the Fall (target at least 2\" higher)" to 3)
         // Elevated position (rulebook p.21): +1 DICE when the shooter's base is at least 3" higher than the target's.
         if (elevated && !ignoresElevated(w))
             if ("marksmanship-iron-wall" in a.def.abilities) add("Elevated position (3\" or more above the target), Marksmanship of the Iron Wall (+2 instead of +1)" to 2)
@@ -326,7 +326,7 @@ fun GameState.flameLine(a: ModelState, t: ModelState): List<Pos> {
                   (a.pos.y + Math.round((t.pos.y - a.pos.y).toDouble() * reach / d)).toInt().coerceIn(0, board.height - 1))
     val out = ArrayList<Pos>()
     for (c in board.line(a.pos, end).drop(1)) {
-        if (board.at(c) == Terrain.WALL || board.heightAt(c) > board.heightAt(a.pos)) break
+        if (board.at(c) == Terrain.WALL || board.heightAt(c) > standHeight(a.pos, a)) break
         out += c
     }
     return out

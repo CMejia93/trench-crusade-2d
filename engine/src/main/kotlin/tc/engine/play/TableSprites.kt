@@ -20,12 +20,12 @@ object TableSprites {
 
     /**
      * The picture of a model whose base is centred on (`x`, `z`) inches: where the engine stands it ([ModelView.atX], [ModelView.atY]), flush
-     * against walls and in base contact, at the height of the cell under that point.
+     * against walls and in base contact, at the height it stands at there ([Board.standHeight]).
      */
     fun standee(id: Int, board: Board, x: Double, z: Double, baseMm: Int, heightMm: Int = 0): Standee {
         val (w, h) = size(baseMm, heightMm)
         val cell = Pos(Math.floor(x).toInt(), Math.floor(z).toInt())
-        val y = if (board.inBounds(cell)) board.heightAt(cell).toDouble() else 0.0
+        val y = if (board.inBounds(cell)) board.standHeight(cell, baseMm).toDouble() else 0.0
         return Standee(id, V3(x, y, z), w, h)
     }
 

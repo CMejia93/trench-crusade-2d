@@ -174,7 +174,7 @@ class TableRenderer(private val context: Context) {
         // APP-45: a mover's feet follow the ground along its path (ramps, climbs at the wall face, drops), and a FLYING model arcs over what it crosses
         val mv = p.motion as? tc.engine.sim.Motion.Travel
         val y = if (mv != null && mv.actor == st.id && mv.path.size > 1)
-            tc.engine.play.FxPose.travelHeight(p.board, mv, tc.engine.play.FxPose.travelEase(mv.kind, p.t()), m.flying).toDouble() else f.y
+            tc.engine.play.FxPose.travelHeight(p.board, mv, tc.engine.play.FxPose.travelEase(mv.kind, p.t()), m.flying, m.baseMm).toDouble() else f.y
         return tc.engine.play.V3(f.x, y + pose.lift, f.z) to pose
     }
 

@@ -122,7 +122,7 @@ fun GameState.gazeParts(m: ModelState, t: ModelState): List<Pair<String, Int>> =
     if (apart(m, t) * 2 > 24) add("Long range (beyond 12\")" to -1)
     if (inCover(m, t) || coverKeyword(t)) add("Target in cover" to -1)
     if (m.id == active?.id && act.aimed) add("Aim ACTION" to 2)
-    if (standing(m.pos) - standing(t.pos) >= 3) add("Elevated position" to 1)
+    if (standing(m.pos, m) - standing(t.pos, t) >= 3) add("Elevated position" to 1)
 }
 
 fun GameState.presenceBlocks(t: ModelState) = markerLock(t) != null
@@ -632,7 +632,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
 /** Laurels of the Supreme - All are Beneath Me: once per Activation, a model that sees an enemy at least 2" below it gains a Blessing Marker. */
 private fun GameState.allAreBeneathMe(m: ModelState) {
     if (act.beneath || !m.alive || m.id != active?.id || m.status == Status.OUT || "laurels-of-the-supreme" !in m.def.gear) return
-    if (enemiesOf(m).any { it.onTable && board.heightAt(m.pos) - board.heightAt(it.pos) >= 2 && sees(m, it) }) {
+    if (enemiesOf(m).any { it.onTable && standHeight(m.pos, m) - standHeight(it.pos, it) >= 2 && sees(m, it) }) {
         act.beneath = true; addBlessing(m); note(Tr.t("log.turns.all_are_beneath_me_looks", "m" to name(m), "blessing" to m.blessing))
     }
 }
@@ -684,7 +684,7 @@ internal fun GameState.slipCells(t: ModelState): List<Pos> {
     val cells = ArrayList<Pos>()
     for (dx in -6..6) for (dy in -6..6) {
         val p = Pos(t.pos.x + dx, t.pos.y + dy)
-        if (p == t.pos || !board.inBounds(p) || !walkable(p, t) || board.dangerous(p) || board.heightAt(p) != 0) continue
+        if (p == t.pos || !board.inBounds(p) || !walkable(p, t) || board.dangerous(p) || standHeight(p, t) != 0) continue
         if (foes.any { touch(p, t, it) }) continue
         cells += p
     }
