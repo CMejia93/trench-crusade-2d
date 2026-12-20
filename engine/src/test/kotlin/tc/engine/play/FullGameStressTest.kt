@@ -52,7 +52,7 @@ class FullGameStressTest {
                         is Prompt.SpendOnAttack -> s.spendOnAttack(rnd.nextInt(p.maxMarkers + 1))
                         is Prompt.SpendOnInjury -> s.spendOnInjury(tc.engine.sim.InjurySpend(0, false))
                         is Prompt.GameOver -> done.countDown()
-                        else -> {}
+                        else -> s.answerSuggested(p)
                     }
                 }
                 s.pace = 0.0
