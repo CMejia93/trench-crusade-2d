@@ -82,6 +82,9 @@ class HeuristicAi(val p: Personality) : Player {
     /** Best attack value the model could make from `pos` this activation (shooting, fighting or charging). */
     private fun potentialAt(g: GameState, m: ModelState, pos: Pos, canShoot: Boolean, moved: Boolean): Double {
         var best = 0.0
+        // SIM-25: a gun battery beside it, which it may fire only if it does not move (Sultanate p.21)
+        if (canShoot && !moved && pos == m.pos && g.batteries.isNotEmpty())
+            for (w in if (m.id == g.active?.id) g.batteryGuns(m) else g.batteriesInReach(m)) best = maxOf(best, gunValue(g, m, g.batteryOf(w)!!))
         for (e in g.enemiesOf(m)) {
             val d = cheb(pos, e.pos)
             val dc = d - (g.clearance(m, e) - 1)    // grid distance as if both bases were one cell: contact is 1
@@ -98,6 +101,24 @@ class HeuristicAi(val p: Personality) : Player {
         }
         return best
     }
+
+    /** SIM-25: the best shot of battery [b] with [m] firing it, in expected ducats, from where the gun stands or from [from] after a push. */
+    private fun gunValue(g: GameState, m: ModelState, b: GameState.Battery, from: Pt = b.centre): Double {
+        val w = g.data.weapon(tc.engine.data.BATTERY_SHOT + g.batteries.indexOf(b))
+        return g.batteryTargets(b, from).maxOfOrNull { attackValue(g, m, w, it) } ?: 0.0
+    }
+
+    /**
+     * SIM-25: the pull of an own gun battery on the model that would man it, the nearest of its crew: each gun it is nearest to with half of the gun's best
+     * shot. [crewWorth] of a place is all of that within 1" of the gun, where it can be fired next Turn, and less with every inch away.
+     */
+    private fun crewPull(g: GameState, m: ModelState): List<Pair<GameState.Battery, Double>> {
+        if (m.def.ranged == null || g.batteries.none { it.owner == m.side && it.placed }) return emptyList()
+        val crew = g.batteryCrew(m.side).filter { it.def.ranged != null && it.alive }
+        return g.batteries.filter { it.owner == m.side && it.placed }.filter { b -> crew.minByOrNull { g.gapToBattery(it, b) } === m }.map { it to gunValue(g, m, it) * 0.5 }
+    }
+    private fun crewWorth(g: GameState, m: ModelState, pull: List<Pair<GameState.Battery, Double>>, pos: Pos): Double =
+        pull.sumOf { (b, v) -> (g.gapToBattery(m, b, pos) - 1).let { d -> if (d <= Geometry.EPS) v else v * 0.7 * (1.0 - d / 24.0).coerceAtLeast(0.0) } }
 
     /** Rough expected ducats of damage enemies could do to `m` if it stood at `pos`. */
     private fun exposureAt(g: GameState, m: ModelState, pos: Pos): Double {
@@ -116,6 +137,9 @@ class HeuristicAi(val p: Personality) : Player {
             if (w.range != null && g.withinAt(e, e.pos, m, pos, w.range) && dc > 1 && g.seesAt(e, e.pos, m, pos))
                 worst = maxOf(worst, valueVs(g, e, w, m, e.pos, pos))
         }
+        // SIM-25: the gun battery it could fire without moving
+        if (g.batteries.isNotEmpty() && !standing) for (w in g.batteriesInReach(e))
+            if (g.batteryCovers(g.batteryOf(w)!!, m, pos)) worst = maxOf(worst, valueVs(g, e, w, m, e.pos, pos))
         for (w in g.meleeWeapons(e)) {
             if (w.id == "trample" && m.status != Status.DOWN) continue
             val reach = if (dc <= 1) 1.0 else reachProb(g, e, dc - 1, standing)
@@ -338,6 +362,7 @@ class HeuristicAi(val p: Personality) : Player {
         val baseline by lazy { potentialAt(g, m, m.pos, canShoot = !flags.shot, moved = false) }
         val baseExposure by lazy { exposureAt(g, m, m.pos) }
         val plans by lazy { g.allMovePlans(m) }
+        val pull by lazy { crewPull(g, m) }
         val moveScores = HashMap<Pos, Double>()
         val moveHazards = HashMap<Pos, List<Pair<Pos, Pos>>>()
         val scored = ArrayList<Pair<Action, Double>>()
@@ -518,6 +543,15 @@ class HeuristicAi(val p: Personality) : Player {
                             val v = if (g.othismosEnd(m, t!!) in setOf(OthismosEnd.FALL, OthismosEnd.CRUSHED)) g.aiWorth(t) * 0.1 else 0.0
                             if (v == 0.0) continue else v * p.aggression
                         }
+                        "reposition" -> {
+                            // SIM-25: only for a gun with nothing to shoot where it stands, and one of its crew to fire it after the push
+                            val b = g.batteries[a.cmd.toInt()]
+                            if (g.batteryTargets(b).isNotEmpty()) continue
+                            val by = g.bestReposition(b, g.repositionSteps(m, b)); val to = Pt(b.centre.x + by.x * Geometry.UNIT, b.centre.y + by.y * Geometry.UNIT)
+                            val crew = g.batteryCrew(m.side).filter { it.id != m.id && it.def.ranged != null && it.alive }.minByOrNull { g.gapToBattery(it, b) } ?: m.takeIf { it.def.ranged != null } ?: continue
+                            val v = gunValue(g, crew, b, to)
+                            if (v <= 0.0) continue else v * 0.45 * p.aggression
+                        }
                         "detonate-charges" -> {
                             val v = g.chargeVictims(g.hiddenCharges[a.cmd.toInt()].cells).sumOf { (if (it.side == m.side) -1.3 else 1.0) * (g.aiWorth(it) * 0.15 + markerWorth(g, it)) }
                             if (v < 3.0) continue else v * p.aggression
@@ -614,6 +648,7 @@ class HeuristicAi(val p: Personality) : Player {
                         var v = (moved - baseline) * p.aggression * 0.8
                         v -= p.caution * (exposureAt(g, m, to) - baseExposure)
                         v += objectiveValue(g, m, to) - objectiveValue(g, m, m.pos)
+                        if (pull.isNotEmpty()) v += (crewWorth(g, m, pull, to) - crewWorth(g, m, pull, m.pos)) * p.aggression
                         if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards)
                         if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.aiWorth(m) * 0.03
                         v

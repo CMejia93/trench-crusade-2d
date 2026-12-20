@@ -13,18 +13,18 @@ import tc.engine.data.GameData
  * A ready-made warband a player can play or start their own from (BUILDER-16, docs/plans/2026-12-12-warband-templates-and-faction-names.md).
  * [category] is the game size: 700 (no Glory), 800 (6 Glory, Rulebook p.76) or 900 flexible ([swap] from -5 to 5: 900 + 30 x swap ducats and
  * 8 - swap Glory, the Rulebook's 30 ducats per Glory, p.62). [style] is "elite" (few, expensive models) or "horde" (about the Field Strength, p.52).
- * [source] is a printed sample list (book and page) or "built".
+ * [armoury]: the pieces it keeps there ([Roster.armoury]: gun batteries, SIM-25). [source] is a printed sample list (book and page) or "built".
  */
 data class Template(
     val id: String, val name: String, val faction: String, val variant: String?, val category: Int, val swap: Int, val style: String,
-    val models: Map<String, Int>, val note: String, val source: String,
+    val models: Map<String, Int>, val note: String, val source: String, val armoury: Map<String, Int> = emptyMap(),
 ) {
     /** The Threshold Value in ducats the list is built for (a variant's own budget change applies on top, in [Rosters.validate]). */
     val ducats: Int get() = if (category == 900) 900 + 30 * swap else category
     /** The Glory allowance the list is built for. */
     val glory: Int get() = when (category) { 700 -> 0; 800 -> 6; else -> 8 - swap }
     /** The warband to play or copy, named as the app lists ready-made warbands. */
-    fun roster(): Roster = Roster(Templates.PREFIX + name, models, ducats, variant, glory)
+    fun roster(): Roster = Roster(Templates.PREFIX + name, models, ducats, variant, glory, armoury)
 }
 
 object Templates {
@@ -56,7 +56,8 @@ object Templates {
                 models[key] = (models[key] ?: 0) + (mo["n"]?.jsonPrimitive?.intOrNull ?: 1)
             }
             Template(s("id")!!, s("name")!!, s("faction")!!, s("variant"), o.getValue("category").jsonPrimitive.int, o["swap"]?.jsonPrimitive?.intOrNull ?: 0,
-                s("style")!!, models, s("note") ?: "", s("source") ?: "built")
+                s("style")!!, models, s("note") ?: "", s("source") ?: "built",
+                o["armoury"]?.jsonObject?.mapValues { it.value.jsonPrimitive.int }.orEmpty())
         }
 
     /** The templates as warbands, in file order (sorted by id). */

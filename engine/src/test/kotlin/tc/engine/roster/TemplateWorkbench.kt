@@ -30,7 +30,9 @@ class TemplateWorkbench {
     private val data = TestShared.data
 
     class Recipe(val key: String, val faction: String, val variant: String?, val prefix: String, val label: String, val note: String,
-                 val favour: Map<String, Double>, val avoid: List<String>, val require: Map<String, Int>, val slug: Map<String, String>, val names: Map<String, String>, val allowUnarmed: Boolean, val requireHorde: Map<String, Int>)
+                 val favour: Map<String, Double>, val avoid: List<String>, val require: Map<String, Int>, val slug: Map<String, String>, val names: Map<String, String>, val allowUnarmed: Boolean, val requireHorde: Map<String, Int>, val armoury: Map<String, Int>, val noArmoury: List<String>) {
+        fun armouryFor(category: Int, style: String) = if ("$category-$style" in noArmoury) emptyMap() else armoury
+    }
 
     private fun recipes(): List<Recipe> {
         var dir = File(".").absoluteFile
@@ -46,7 +48,9 @@ class TemplateWorkbench {
                 r["slug"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
                 r["names"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
                 r["allowUnarmed"]?.jsonPrimitive?.contentOrNull == "true",
-                r["requireHorde"]?.jsonObject?.mapValues { it.value.jsonPrimitive.int }.orEmpty())
+                r["requireHorde"]?.jsonObject?.mapValues { it.value.jsonPrimitive.int }.orEmpty(),
+                r["armoury"]?.jsonObject?.mapValues { it.value.jsonPrimitive.int }.orEmpty(),
+                r["noArmoury"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty())
         }
     }
 
@@ -133,7 +137,7 @@ class TemplateWorkbench {
 
     private fun allowedWarning(t: String) = "not simulated" in t || "not fully simulated" in t || "no effect in the simulator" in t
 
-    private fun search(r: Recipe, pool: Map<String, List<Pair<String, Double>>>, leaders: List<String>, ducats: Int, glory: Int, style: String, target: Int, rnd: Random, iters: Int): Result {
+    private fun search(r: Recipe, pool: Map<String, List<Pair<String, Double>>>, leaders: List<String>, ducats: Int, glory: Int, style: String, target: Int, rnd: Random, iters: Int, armoury: Map<String, Int>): Result {
         val v = Variants.byId(r.variant)
         val budget = ducats + (v?.budgetAdjust ?: 0)
         val gAllowed = glory + (v?.gloryBonus ?: 0)
@@ -145,7 +149,7 @@ class TemplateWorkbench {
         val costOf = allKeys.associate { it.first to Rosters.cost(data, Roster("c", mapOf(it.first to 1), 0, r.variant)) }
         fun score(m: Map<String, Int>): Pair<Double, List<String>> {
             if (m.isEmpty()) return 1e9 to emptyList()
-            val ro = Roster("w", m, ducats, r.variant, glory)
+            val ro = Roster("w", m, ducats, r.variant, glory, armoury)
             val probs = runCatching { Rosters.validate(data, ro) }.getOrElse { return 1e9 to emptyList() }
             var s = 0.0
             val e = probs.count { it.severity == Severity.ERROR && !it.text.startsWith("Over budget") && !it.text.startsWith("Over Glory budget") }
@@ -184,7 +188,7 @@ class TemplateWorkbench {
                 if (cur.entries.filter { it.key.substringBefore('+') == e }.sumOf { it.value } >= max) continue
                 val k = pool.getValue(e).maxByOrNull { it.second + rnd.nextDouble() * 4 - (if (style == "horde") (costOf[it.first] ?: 0) / 15.0 else 0.0) }!!.first
                 cur[k] = (cur[k] ?: 0) + 1
-                if (Rosters.cost(data, Roster("w", cur, ducats, r.variant)) > budget) { cur[k] = cur[k]!! - 1; if (cur[k] == 0) cur.remove(k); break }
+                if (Rosters.cost(data, Roster("w", cur, ducats, r.variant, armoury = armoury)) > budget) { cur[k] = cur[k]!! - 1; if (cur[k] == 0) cur.remove(k); break }
             }
             var (cs, cw) = score(cur)
             for (i in 0 until iters) {
@@ -209,7 +213,7 @@ class TemplateWorkbench {
                 if (cs < bestS) { best = HashMap(cur); bestS = cs; bestW = cw }
             }
         }
-        val ro = Roster("w", best, ducats, r.variant, glory)
+        val ro = Roster("w", best, ducats, r.variant, glory, armoury)
         return Result(best, bestS, Rosters.cost(data, ro), budget, Rosters.gloryCost(data, ro), gAllowed, 0, bestW)
     }
 
@@ -235,6 +239,7 @@ class TemplateWorkbench {
                 if (existing.any { it.faction == r.faction && it.variant == r.variant && it.category == cat && it.style == style && it.id != id }) continue
                 val fs = mapOf(700 to 10, 800 to 11, 900 to 12).getValue(cat)
                 val target = if (style == "horde") fs else Math.round(fs * 0.65).toInt()
+                val armoury = r.armouryFor(cat, style)
                 val tries = if (cat == 900) (-5..5).toList() else listOf(0)
                 var best: Result? = null
                 fun fits(x: Result) = x.score < 900 && x.cost <= x.budget && x.cost * 100 >= x.budget * 98 && x.glory <= x.gloryAllowed && x.glory >= x.gloryAllowed - 1
@@ -242,7 +247,7 @@ class TemplateWorkbench {
                 while (round++ < 3 && best?.let { fits(it) } != true) for (sw in tries) {
                     val ducats = if (cat == 900) 900 + 30 * sw else cat
                     val glory = when (cat) { 700 -> 0; 800 -> 6; else -> 8 - sw }
-                    val res = search(r, pool, leaders, ducats, glory, style, target, rnd, (if (cat == 900) iters / 2 else iters) * (if (style == "horde") 2 else 1))
+                    val res = search(r, pool, leaders, ducats, glory, style, target, rnd, (if (cat == 900) iters / 2 else iters) * (if (style == "horde") 2 else 1), armoury)
                     val cand = Result(res.models, res.score, res.cost, res.budget, res.glory, res.gloryAllowed, sw, res.warnings)
                     if (best == null || (fits(cand) && !fits(best)) || (fits(cand) == fits(best) && res.score < best.score)) best = Result(res.models, res.score, res.cost, res.budget, res.glory, res.gloryAllowed, sw, res.warnings)
                 }
@@ -254,9 +259,9 @@ class TemplateWorkbench {
                 val sb = StringBuilder()
                 sb.append("{\"id\":${q(id)},\"name\":${q(name)},\"faction\":${q(r.faction)},\"variant\":${r.variant?.let { q(it) } ?: "null"},\"category\":$cat,\"swap\":${b.swap},\"style\":${q(style)},\"models\":[")
                 sb.append(b.models.entries.sortedBy { data.models.keys.indexOf(it.key.substringBefore('+')) }.joinToString(",") { "{\"key\":${q(it.key)},\"n\":${it.value}}" })
-                sb.append("],\"note\":${q(note)},\"source\":\"built\"}")
+                sb.append("]" + (if (armoury.isEmpty()) "" else ",\"armoury\":{" + armoury.entries.joinToString(",") { "${q(it.key)}:${it.value}" } + "}") + ",\"note\":${q(note)},\"source\":\"built\"}")
                 val rep = (if (fits(b)) "" else "BAD ") + "$id | ${b.cost}/${b.budget} ducats | ${b.glory}/${b.gloryAllowed} glory | ${b.models.values.sum()} models (target $target) | score ${"%.1f".format(b.score)}\n" +
-                    b.models.entries.joinToString("\n") { "    ${it.value} x ${it.key}" } + "\n" + b.warnings.joinToString("\n") { "    ! $it" }
+                    b.models.entries.joinToString("\n") { "    ${it.value} x ${it.key}" } + armoury.entries.joinToString("") { "\n    ${it.value} x ${it.key} (Armoury)" } + "\n" + b.warnings.joinToString("\n") { "    ! $it" }
                 lines += sb.toString() to rep
             }
             results[r.key] = lines

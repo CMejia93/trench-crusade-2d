@@ -273,4 +273,46 @@ class GunBatteryTest {
         assertTrue(push(bull(m(1, "janissary", 7, 8))).isEmpty(), "within 1\" of an enemy it has no Move to give up")
         assertEquals(1, push(bull(m(1, "janissary", 50, 14))).size)
     }
+
+    // ---------- the AI (Sultanate p.21) ----------
+    private val ai = HeuristicAi(Personality.BALANCED)
+    private fun pick(g: GameState) = ai.pickAction(g, g.legalActions(), SeededRng(3))
+
+    @Test fun theAiFiresTheGunInsteadOfWalkingAwayFromIt() {
+        // "as long as the friendly model does not move as part of the same Activation": moving gives the shot up
+        val g = game(m(0, "azeb-skirmisher", 9, 5), m(1, "brazen-bull", 50, 6))
+        val a = pick(g)
+        assertTrue(a is Action.Shoot && g.batteryOf(data.weapon(a.weaponId)) != null, "$a")
+    }
+
+    @Test fun theAiSendsTheNearestShooterToTheGun() {
+        val g = game(m(0, "azeb-skirmisher", 3, 5), m(0, "azeb-skirmisher", 0, 12), m(1, "brazen-bull", 50, 6))
+        val gap = g.gapToBattery(g.models[0], g.batteries[0])
+        val a = pick(g); assertTrue(a is Action.Move || a is Action.Dash, "$a")
+        g.apply(a, SeededRng(5))
+        assertTrue(g.gapToBattery(g.models[0], g.batteries[0]) <= 1 + Geometry.EPS, "from $gap\" to within 1\" (p.21): ${g.models[0].pos}")
+    }
+
+    @Test fun theAiPushesAGunThatHasNothingToShoot() {
+        // the gun's 48" end just short of the enemy; a push brings it in range
+        val far = bull(m(0, "azeb-skirmisher", 8, 9), m(1, "janissary", 63, 6))
+        assertTrue(far.batteryTargets(far.batteries[0]).isEmpty())
+        val a = pick(far); assertTrue(a is Action.Cast && a.spell == "reposition", "$a")
+        far.apply(a, SeededRng(1))
+        assertEquals(1, far.batteryTargets(far.batteries[0]).size)
+        val near = pick(bull(m(0, "azeb-skirmisher", 8, 9), m(1, "janissary", 50, 6)))
+        assertFalse(near is Action.Cast && near.spell == "reposition", "the gun has a target where it stands")
+    }
+
+    // ---------- the pictures ----------
+    @Test fun theShotLeavesTheGunAndItsCrewStandsStill() {
+        val g = game(m(0, "azeb-skirmisher", 9, 5), m(1, "brazen-bull", 40, 6))
+        val seen = ArrayList<Motion.Strike>(); g.motion = { if (it is Motion.Strike) seen += it }
+        g.apply(shots(g).single(), rolls())
+        assertEquals(listOf<Pt?>(g.batteries[0].centre), seen.map { it.origin })
+        val own = game(m(0, "azeb-skirmisher", 20, 5), m(1, "brazen-bull", 28, 6))
+        own.motion = { if (it is Motion.Strike) seen += it }
+        own.apply(own.legalActions().filterIsInstance<Action.Shoot>().first(), rolls())
+        assertNull(seen.last().origin, "a model's own shot leaves the model")
+    }
 }

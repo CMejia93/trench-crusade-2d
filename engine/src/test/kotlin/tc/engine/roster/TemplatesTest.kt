@@ -80,6 +80,17 @@ class TemplatesTest {
         assertEquals(emptyList(), failures)
     }
 
+    /** SIM-25: "added to the Armoury as a gun battery" (Sultanate p.21); within the Limit of 2 it shares with a carried cannon (p.19). */
+    @Test fun `the Iron Wall templates bring a gun battery`() {
+        val wall = all.filter { it.variant == "ironwall" }
+        assertEquals(6, wall.size)
+        for (t in wall) {
+            val n = if (t.category == 700 && t.style == "horde") 0 else 1     // two bodies are worth more to the smallest horde
+            assertEquals(n, t.roster().armoury["grand-cannon"] ?: 0, t.id); assertEquals(n, Rosters.warband(data, t.roster(), "A").batteries, t.id)
+        }
+        assertTrue(all.filter { it.variant != "ironwall" }.all { it.roster().armoury.isEmpty() })
+    }
+
     @Test fun `a template's warband carries its category's ducats and Glory`() {
         val t = all.first()
         assertEquals(Templates.PREFIX + t.name, t.roster().name)

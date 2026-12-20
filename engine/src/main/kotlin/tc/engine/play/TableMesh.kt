@@ -28,6 +28,10 @@ object TableMeshes {
     /** How thick a line piece nobody can stand on (wall, hedge, sandbags) is drawn, in inches: thinner than its cell (SCENARIOS-3). */
     const val THIN = 0.35
 
+    /** SIM-25: how high the cannon of a gun battery stands over the ground (the top of its barrel), and the middle of its muzzle. */
+    const val GUN_TOP = 1.0
+    const val GUN_MUZZLE = 0.78
+
     /** The top of what fills a cell, in inches: a wall or a tall full-cell piece by its top, anything else by where a model stands. */
     fun solidTop(board: Board, p: Pos): Double = column(board, p)?.top ?: board.heightAt(p).toDouble()
 
@@ -45,6 +49,7 @@ object TableMeshes {
 
     private fun column(board: Board, p: Pos): Column? {
         val g = board.groundAt(p).toDouble()
+        if (p in board.guns) return Column(g + GUN_TOP, 0x8A5A2B)
         if (p in board.pieces) return Column(g + 2.0, 0x3A1E26)
         val t = board.at(p)
         val kind = board.featureAt(p)?.kind
@@ -164,12 +169,14 @@ object TableMeshes {
         val glows = ArrayList<Pos>()
         fun inside(p: Pos) = board.inBounds(p)
         // what a neighbour's side face must reach down to: its ground or its column, or the slab's bottom off the table
-        fun topOf(p: Pos): Double = if (!inside(p)) BASE else column(board, p)?.top ?: board.groundAt(p).toDouble()
+        // a gun battery (SIM-25) is no column: the ground goes on under its plinth
+        fun solid(p: Pos) = if (p in board.guns) null else column(board, p)
+        fun topOf(p: Pos): Double = if (!inside(p)) BASE else solid(p)?.top ?: board.groundAt(p).toDouble()
 
         for (y in 0 until board.height) for (x in 0 until board.width) {
             val p = Pos(x, y)
             val g = board.groundAt(p).toDouble()
-            val col = column(board, p)
+            val col = solid(p)
             val top = col?.top ?: g
             val x0 = x.toDouble(); val x1 = x + 1.0; val z0 = y.toDouble(); val z1 = y + 1.0
             val kind = board.featureAt(p)?.kind
@@ -212,7 +219,36 @@ object TableMeshes {
             val oh = board.obstacleAt(p).toDouble()
             if (col == null && oh > 0) prop(b, board, p, g, oh)
         }
+        // each gun is two cells by two: the first cell left, row by row, is always one's top-left
+        val left = board.guns.toMutableSet()
+        while (left.isNotEmpty()) {
+            val p = left.minWith(compareBy({ it.y }, { it.x }))
+            left -= setOf(p, Pos(p.x + 1, p.y), Pos(p.x, p.y + 1), Pos(p.x + 1, p.y + 1))
+            cannon(b, p.x + 1.0, p.y + 1.0, board.groundAt(p).toDouble(), p.x + 1 < board.width / 2f)
+        }
         return b.build(glows)
+    }
+
+    /**
+     * SIM-25: a Grand Cannon gun battery, the same gun as on the 2D map: a stone plinth as wide as its 50mm base round ([cx], [cz]), a wooden carriage and a bronze
+     * barrel that points to the enemy's edge ([right] or left).
+     */
+    private fun cannon(b: Builder, cx: Double, cz: Double, g: Double, right: Boolean) {
+        val bronze = 0x8A5A2B; val brass = 0xC9A24B; val wood = 0x2A1D14
+        val d = if (right) 1.0 else -1.0
+        // a box from x0 to x1 along the barrel, counted from the middle towards the muzzle
+        fun part(x0: Double, x1: Double, y0: Double, y1: Double, z: Double, half: Double, rgb: Int) =
+            b.box(cx + minOf(d * x0, d * x1), cx + maxOf(d * x0, d * x1), g + y0, g + y1, cz + z - half, cz + z + half, rgb)
+        // the round plinth, as three flat slabs
+        for ((w, h) in listOf(0.97 to 0.42, 0.72 to 0.72, 0.42 to 0.97)) b.box(cx - w, cx + w, g, g + 0.12, cz - h, cz + h, 0x4A4238)
+        for (s in listOf(-1.0, 1.0)) {
+            part(-0.6, 0.45, 0.1, 0.72, s * 0.34, 0.08, wood)          // the carriage's cheeks
+            part(-0.2, 0.3, 0.1, 0.62, s * 0.5, 0.07, 0x5E4428)        // and its wheels
+        }
+        part(-0.65, 0.8, GUN_MUZZLE - 0.2, GUN_TOP - 0.02, 0.0, 0.2, bronze)
+        part(-0.3, -0.18, GUN_MUZZLE - 0.22, GUN_TOP - 0.01, 0.0, 0.23, brass)
+        part(0.76, 0.95, GUN_MUZZLE - 0.24, GUN_TOP, 0.0, 0.25, brass)
+        part(-0.82, -0.65, GUN_MUZZLE - 0.08, GUN_MUZZLE + 0.08, 0.0, 0.08, bronze)
     }
 
     /**
