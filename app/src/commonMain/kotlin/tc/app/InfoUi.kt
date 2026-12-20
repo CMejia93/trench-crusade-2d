@@ -27,6 +27,7 @@ import tc.engine.data.ItemInfo
 import tc.engine.i18n.Tr
 import tc.engine.rules.Explanation
 import tc.engine.rules.ExplainLine
+import tc.engine.rules.ExplainSection
 import tc.engine.rules.Kind
 import tc.engine.rules.SectionKind
 
@@ -82,6 +83,16 @@ private fun ModifierChip(l: ExplainLine, helpsWhenPositive: Boolean?) {
     }
 }
 
+/** APP-163: the faces a roll really gave, as the roll card draws them: counted dice solid, dropped dice faint, Injury dice in the Injury colour. */
+@Composable
+private fun RolledDice(sec: ExplainSection) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        val fill = diceFill(null, sec.injury)
+        sec.rolled.forEachIndexed { i, face -> DieIcon(face.coerceIn(1, 6), size = 22.dp, fill = fill, faded = !sec.kept.getOrElse(i) { true }, pip = pipOn(fill)) }
+        Text("  ${sec.rolled.size}D6", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+    }
+}
+
 /** One step-by-step explanation: dice drawn as dice, modifiers as coloured chips, chances as bars. */
 @Composable
 internal fun ExplanationView(e: Explanation, modifier: Modifier = Modifier) {
@@ -96,7 +107,7 @@ internal fun ExplanationView(e: Explanation, modifier: Modifier = Modifier) {
                 Box(Modifier.width(3.dp).fillMaxHeight().background(stripeColor(sec.kind)))
                 Column(Modifier.weight(1f).padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(sec.title, color = P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    sec.pool?.let { DicePoolRow(it) }
+                    if (sec.rolled.isNotEmpty()) RolledDice(sec) else sec.pool?.let { DicePoolRow(it, injury = sec.kind == SectionKind.INJURY) }
                     if (sec.injuryScale) InjuryScale()
                     sec.lines.forEach { l ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {

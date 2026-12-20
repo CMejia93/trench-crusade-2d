@@ -20,6 +20,7 @@ import tc.engine.dice.RollResult
 import tc.engine.dice.SuccessRoll
 import tc.engine.rules.AttackContext
 import tc.engine.rules.RangeBand
+import tc.engine.rules.SectionKind
 import tc.engine.rules.ResolvedAttack
 import tc.engine.rules.Resolver
 import kotlin.math.abs
@@ -880,20 +881,46 @@ class GameState(
     internal val rollNotes = ArrayList<tc.engine.rules.ExplainLine>()
     internal fun rollNote(label: String, source: String, dice: Int?) { rollNotes += tc.engine.rules.ExplainLine(label, source, dice, if (dice != null) tc.engine.rules.Kind.DICE else tc.engine.rules.Kind.INFO) }
 
-    /** The explanation that goes with a roll result: each step's dice as rolled, the adjustments made at the table, then the calculation behind the odds (`base`). */
+    /**
+     * The explanation that goes with a roll result, in the order the table plays it (APP-163): the situation, then each phase's calculation (`base`) with the dice
+     * rolled for it right under it (to hit, then the Injury dice and armour, then the Injury Roll), and the odds before rolling last. A step with no matching
+     * calculation (an ACTION's test, a Morale Check) is its own section; the adjustments made at the table go in the first rolled step.
+     */
     private fun rollExplanation(title: String, steps: List<DiceStep>, outcome: String, notes: List<tc.engine.rules.ExplainLine>, base: (() -> tc.engine.rules.Explanation)?): tc.engine.rules.Explanation {
         val sections = ArrayList<tc.engine.rules.ExplainSection>()
-        steps.forEachIndexed { i, s ->
+        var firstRolled = true
+        fun injuryStep(s: DiceStep) = s.label == "INJURY" || s.label == "BLOODBATH"
+        fun rolledSection(s: DiceStep, merged: Boolean): tc.engine.rules.ExplainSection {
             val lines = ArrayList<tc.engine.rules.ExplainLine>()
             val faces = s.dice.indices.joinToString(", ") { k -> if (s.kept.getOrElse(k) { true }) "${s.dice[k]}" else "(${s.dice[k]})" }
             lines += tc.engine.rules.ExplainLine(Tr.t("game.rolled", "faces" to faces) + (if (s.dice.size > 2) " " + Tr.t("game.dice_in_brackets_are_dropped") else "") + (if (s.flatMod != 0) Tr.t("game.modifier", "v" to (if (s.flatMod > 0) "+" else ""), "flatMod" to s.flatMod) else "") + Tr.t("game.total", "total" to s.total))
-            if (i == 0) lines += notes
-            val injury = s.label == "INJURY" || s.label == "BLOODBATH"
+            if (firstRolled) { lines += notes; firstRolled = false }
+            val injury = injuryStep(s)
             val chance = if (injury) "" else " " + Tr.t("game.to_pass_before_rolling", "v" to tc.engine.rules.Explain.pct(SuccessRoll.passChance(s.netDice).toDouble()))
-            sections += tc.engine.rules.ExplainSection(Tr.t("game.roll", "v" to (s.labelText.lowercase().replaceFirstChar { it.uppercase() })), lines, "${s.verdictText}$chance", pool = tc.engine.rules.DicePool(2, s.netDice))
+            val title = if (merged) Tr.t("explain.rolled") else Tr.t("game.roll", "v" to (s.labelText.lowercase().replaceFirstChar { it.uppercase() }))
+            return tc.engine.rules.ExplainSection(title, lines, "${s.verdictText}$chance", pool = tc.engine.rules.DicePool((s.dice.size - kotlin.math.abs(s.netDice)).coerceAtLeast(1), s.netDice),
+                kind = if (injury) SectionKind.INJURY else SectionKind.HIT, rolled = s.dice, kept = s.kept, injury = injury)
         }
+        val calc = base?.invoke()
+        val hits = ArrayDeque(steps.filter { !injuryStep(it) }); val injuries = ArrayDeque(steps.filter { injuryStep(it) })
         if (steps.isEmpty()) sections += tc.engine.rules.ExplainSection(Tr.t("game.result"), notes.ifEmpty { listOf(tc.engine.rules.ExplainLine(RollText.word(outcome))) }, RollText.word(outcome))
-        base?.invoke()?.let { b -> sections += b.sections.map { it.copy(title = "${b.title}: ${it.title}") } }
+        val before = ArrayList<tc.engine.rules.ExplainSection>()
+        calc?.sections?.forEach { sec ->
+            when (sec.kind) {
+                SectionKind.HIT, SectionKind.ROLL -> {
+                    // a BLAST victim's Injury Roll has no to-hit roll of its own: its calculation is not shown
+                    if (hits.isNotEmpty() || injuries.isEmpty()) { sections += sec; hits.removeFirstOrNull()?.let { sections += rolledSection(it, true) } }
+                }
+                SectionKind.INJURY -> { sections += sec }
+                SectionKind.ARMOUR -> { sections += sec; injuries.removeFirstOrNull()?.let { sections += rolledSection(it, true) } }
+                SectionKind.RESULT -> before += sec.copy(title = Tr.t("explain.before_rolling"))
+                else -> sections += sec
+            }
+        }
+        // rolls with no calculation of their own (and Injury dice that had no Armour section) keep one section each
+        while (hits.isNotEmpty()) sections += rolledSection(hits.removeFirst(), false)
+        while (injuries.isNotEmpty()) sections += rolledSection(injuries.removeFirst(), false)
+        sections += before
         return tc.engine.rules.Explanation(RollText.title(title), RollText.word(outcome), sections)
     }
 

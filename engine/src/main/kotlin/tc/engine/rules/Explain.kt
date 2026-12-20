@@ -42,11 +42,13 @@ enum class SectionKind { HIT, INJURY, ARMOUR, RESULT, ROLL, CHARGE, OTHER }
 /**
  * A step of the calculation (to hit, injury, ...): the lines that make it up and what comes out of it.
  * `pool` draws the dice rolled, `bars` the chances of each outcome, `injuryScale` the Injury Roll result table.
+ * APP-163: a section of a roll that was made at the table carries its own `rolled` faces (`kept`: which ones counted); `injury` draws them in the Injury colour.
  */
 @Serializable data class ExplainSection(
     val title: String, val lines: List<ExplainLine>, val result: String? = null,
     val pool: DicePool? = null, val bars: List<ExplainBar> = emptyList(), val injuryScale: Boolean = false,
     val kind: SectionKind = SectionKind.OTHER,
+    val rolled: List<Int> = emptyList(), val kept: List<Boolean> = emptyList(), val injury: Boolean = false,
 )
 
 /** How one chance was worked out. `headline` is the number the player sees on the map. */

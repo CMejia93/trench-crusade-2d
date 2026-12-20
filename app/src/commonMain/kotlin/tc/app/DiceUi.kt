@@ -87,12 +87,12 @@ internal fun DieIcon(face: Int, size: Dp = 22.dp, fill: Color = CalcColors.die, 
 
 /** The dice of a roll: the base dice, then the extra (green) or removed (red) ones, with what is kept. */
 @Composable
-internal fun DicePoolRow(pool: DicePool, modifier: Modifier = Modifier) {
+internal fun DicePoolRow(pool: DicePool, modifier: Modifier = Modifier, injury: Boolean = false) {
     val n = kotlin.math.abs(pool.net)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             val faces = listOf(5, 3, 6, 2, 4, 1, 5, 3)
-            repeat(pool.base) { DieIcon(faces[it % faces.size]) }
+            repeat(pool.base) { DieIcon(faces[it % faces.size], fill = diceFill(null, injury)) }
             if (n > 0) {
                 Text(if (pool.net > 0) "+" else "−", color = if (pool.net > 0) CalcColors.up else CalcColors.down, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 repeat(n) { DieIcon(faces[(it + pool.base) % faces.size], fill = if (pool.net > 0) CalcColors.up else CalcColors.down, ring = null) }

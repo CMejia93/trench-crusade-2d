@@ -106,8 +106,10 @@ class SinPaymentTest {
         val dash = events.first { "RISKY DASH" in it.title }
         val ex = dash.explain!!
         assertTrue(ex.sections.any { sec -> sec.lines.any { "Black Heart" in it.label && it.amount == 1 } }, "the Black Heart die is listed: ${ex.sections}")
-        assertTrue(ex.sections.first().lines.first().label.startsWith("Rolled"), "the dice as rolled come first")
-        assertTrue(ex.sections.any { it.title.contains("Risky dash", ignoreCase = true) }, "the odds calculation follows: ${ex.sections.map { it.title }}")
+        // APP-163: the calculation comes first, the dice as rolled right under it
+        val at = ex.sections.indexOfFirst { it.rolled.isNotEmpty() }
+        assertTrue(at > 0 && ex.sections[at].lines.first().label.startsWith("Rolled"), "the dice as rolled follow their calculation: ${ex.sections.map { it.title }}")
+        assertTrue(ex.sections[at - 1].kind == tc.engine.rules.SectionKind.ROLL, "the calculation sits right above them: ${ex.sections.map { it.title }}")
         // an attack: the hit/injury calculation of the odds card is attached
         val g2 = game(); val ev2 = ArrayList<RollEvent>(); g2.rollListener = { ev2 += it }
         val shooter = g2.models[0]
