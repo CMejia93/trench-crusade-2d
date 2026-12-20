@@ -1,6 +1,6 @@
 # Book text audit: the `rules/` Markdown copies against the V1.1 PDFs (2026-12-19)
 
-Written against ebe176b (main, 2026-12-19; the Team planning project, secondary planner). No code changed. For this task only, Christian allowed reading the PDFs in `TrenchCrusade_Documentos\V1.1` as text (pdftotext, PyMuPDF) and rendering pages; nothing from the PDFs or the `rules/` files is copied here, only page numbers, item and rule names, and prices. The `rules/` files checked are the PC copies dated 2026-12-10 (12 books, `INDEX.md`, `README.md`). Fixes: DOCS-11 (finding), doc corrections: DOCS-12 (finding).
+Written against ebe176b (main, 2026-12-19; the Team planning project, secondary planner). No code changed. For this task only, Christian allowed reading the PDFs in `TrenchCrusade_Documentos\V1.1` as text (pdftotext, PyMuPDF) and rendering pages; nothing from the PDFs or the `rules/` files is copied here, only page numbers, item and rule names, and prices. The `rules/` files checked are the PC copies dated 2026-12-10 (12 books, `INDEX.md`, `README.md`). **Update, same day:** Christian approved rebuilding the files in this conversation; they were rebuilt and re-checked (see "Rebuild" at the end). The faults below describe the 2026-12-10 files, kept in `rules/backup-2026-12-10/`. Doc corrections: DOCS-12 (finding).
 
 ## Verdict
 - **Nothing is missing at page level.** All 12 books have every `=== PDF page N ===` marker, in order, with no gaps, extras or duplicates, and each count matches its PDF (Rulebook 98, Quickstart 4, Prussia 75, Heretic Legions 16, Naval Raiders 79, Mercenaries 14, Procession 89, Court 42, Black Grail 18, New Antioch 18, Sultanate 26, Trench Pilgrims 17). No rules page is much shorter than its PDF page. The only short pages are the miniatures assembly guides (part-number labels), the Rulebook's side menus and running headers (removed on purpose), and the scenario map labels.
@@ -120,7 +120,34 @@ The open plans that quote faulty pages (SIM-37 (backlog) and the done SCENARIOS-
 
 **All compendia:** 32 model profile boxes pack two to four values into one cell; the values and their order are right.
 
+## Rebuild (2026-12-19, Christian approved it in this conversation)
+DOCS-11, raised by this audit, was done the same day and never went to 03. All 12 books, `INDEX.md` and `README.md` in `rules/` on the PC were rebuilt from the PDF text; nothing was committed (`rules/` is git-ignored). The old files are in `rules/backup-2026-12-10/`. The converter (`convert_book.py`) and the index builder (`make_index.py`) are in `rules/_build/` (outside git) for the next PDF version; `rules/README.md` describes the format.
+
+**Method:** PyMuPDF text, OCR off. Each page is cut into zones: full-width bands, then the left column, then the right column, and a column split is used only where both sides hold real text. Running headers, page numbers, side menus and navigation bars are dropped. Headings come from font size and bold lines; bold item lines `Name | cost | …` become `#####` headings, and their wrapped second lines are joined. Profile boxes are written as five-column tables. Weapon and armoury tables come from PyMuPDF's table finder, which is rejected where it garbles (repeated or split cells), and any line a table lost is written after it. Drawn Glory suns become ☼, footnote marks become `<sup>`, and drop capitals are put back on their words.
+
+**Checks on the new files** (same scripts as above; old → new):
+| Check | 2026-12-10 files | Rebuilt files |
+|---|---|---|
+| Page markers against PDF page counts | all 12 right | all 12 right |
+| Rules or profiles under another item's heading (compendia) | 20 pages | 0 |
+| Scenario I and II Glorious Deeds outside their heading | 9 deeds | 0 |
+| Glory prices without ☼ | 15 | 0 |
+| Split prices (Court p.40) | 1 | 0 |
+| Numbers on a PDF page missing from its text, outside menus and the p.15 illustration | sample-list prices and subtotals, map labels, assembly-guide labels | 0 |
+| Pages needing the plain-text fallback | 22 | 0 |
+| Profile boxes with values packed into one cell | 33 | 0 (86 boxes, all values right) |
+| Bulleted rule names missing their first letter | 3 | 0 (401 checked) |
+| Item entries missing from `INDEX.md` | 47 | 0 (163 entries) |
+| Words cut across table cells | 22 | 1 |
+| Priced table rows matching the PDF row | 787 of 787 | 681 of 681 (sample lists are now text lines, all prices present) |
+
+**Left:**
+- Court p.18: the Cloak of the Morningstar's wrapped second line ("Morningstar … only, Limit: 1") shares a table row with the Reinforced Armour. Both prices are right.
+- Some wrapped names in armoury tables stay split by `<br>` (e.g. Incendiary Ammunition).
+- The Rulebook p.15 example illustration has no callout labels.
+- The Bow of Lethe (Court p.13) and some other boxes on shaded panels are text lines, not tables.
+- Headings set in small caps are written in capitals.
+
 ## Next
-- **DOCS-11 (finding):** correct the `rules/` files (pages above) or rebuild them with a converter that keeps columns apart, maps the drawn ☼ and marks item headings, then regenerate `INDEX.md`. It needs the PDFs, which agents open only with Christian's permission (01, "Books"), and a choice between patching pages and rebuilding.
-- **DOCS-12 (finding):** correct the doc claims in the table above (02, the Trench Pilgrims and Heretic Legions audit docs, the plans audit, `rules/README.md` and `agent-reference.md`), once Christian asks for those files to be edited.
-- Until then: before quoting a profile or rule from a page listed under "moved", check which heading it really belongs to on the PDF page.
+- **DOCS-12 (finding):** correct the doc claims in the table above (02, the Trench Pilgrims and Heretic Legions audit docs, the plans audit) and `agent-reference.md` "Source of truth", which still describes the 2026-12-10 files. Do it once Christian asks for those files to be edited.
+- The faults listed under "Faulty pages per book" are gone from `rules/`. Anything quoted from the old files on those pages (audit docs, item cards) was already checked against the PDF (data and cards are right).
