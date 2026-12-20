@@ -720,6 +720,7 @@ fun GameScreen(s: InteractiveSession, onExit: () -> Unit, onSwap: (InteractiveSe
                 caption = captionText, captionModifier = captionRect,
                 eye = eyeNow, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = if (pointAim != null) pointAim?.range else armedOption?.range,
                 eyeTargets = if (shootAim) shoots.mapNotNullTo(HashSet()) { it.targetId } else null, onEyeTarget = { eyeTarget(it) },
+                deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
                 range = rangeDraw, path = pathDraw,
                 followFx = followFx, flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, marks = placed)

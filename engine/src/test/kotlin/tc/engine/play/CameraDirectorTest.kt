@@ -42,6 +42,31 @@ class CameraDirectorTest {
         assertNull(CameraDirector.forPreview(emptyList()))
     }
 
+    /** APP-95: behind your zone, your zone along the bottom of the free part, the opponent's side ahead, for both sides, tables and screens. */
+    @Test fun theDeploymentViewLooksFromBehindYourZoneAtTheOpponents() {
+        val bands = ViewInsets(top = 0.1, bottom = 0.3)
+        for ((bw, bh) in listOf(37 to 37, 48 to 36, 30 to 48)) for (left in listOf(true, false)) for ((w, h) in listOf(2400.0 to 1080.0, 1600.0 to 900.0)) {
+            val at = "$bw x $bh, left $left, $w x $h"
+            val c = TableCamera(bw, bh, turn = 5).deployment(left, 3, w, h, bands)
+            val back = if (left) 0.0 else bw.toDouble()
+            assertTrue(if (left) c.eye.x < 0 else c.eye.x > bw, "the eye is behind the back edge: $at ${c.eye}")
+            assertEquals(if (left) 1.0 else -1.0, c.forward.let { it.x / kotlin.math.hypot(it.x, it.z) }, 1e-9, at)
+            assertTrue(c.zoom in TableCamera.MIN_ZOOM..3.0, "$at zoom ${c.zoom}")
+            val free = bands.free(w, h)
+            for (z in listOf(0.0, bh.toDouble())) for (x in listOf(back, if (left) 3.0 else bw - 3.0)) {
+                val p = assertNotNull(c.project(V3(x, 0.0, z), w, h))
+                assertTrue(p.x in free.left..free.right && p.y in free.top..free.bottom, "the zone shows whole: $at ${p.x}, ${p.y} zoom ${c.zoom}")
+            }
+            val mine = c.project(V3(back, 0.0, bh / 2.0), w, h)!!; val theirs = c.project(V3(bw - back, 0.0, bh / 2.0), w, h)!!
+            assertTrue(theirs.y < mine.y && mine.y > free.bottom - free.height * 0.06, "the opponent ahead, your edge at the bottom: $at")
+        }
+    }
+
+    @Test fun theDeploymentViewIsAtAMediumZoomWhenTheZoneFits() {
+        assertEquals(3.0, TableCamera(60, 20).deployment(true, 3, 2400.0, 1080.0).zoom)
+        assertEquals(-5, TableCamera(37, 37, turn = 15).stepsTo(10)); assertEquals(3, TableCamera(37, 37, turn = 15).stepsTo(2))
+    }
+
     @Test fun theFramingKeepsTheBoxOnScreenInEveryView() {
         val shot = Shot(10.0, 12.0, 4.0, 3.0, 300)
         for (turn in 0 until TableCamera.STEPS) {
