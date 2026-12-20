@@ -19,11 +19,14 @@ data class QuickMatchSetup(val scenario: Scenario, val map: MapLayout, val mine:
  * warbands and the edges are rolled. Only warbands that fit the format and are legal in it count, one per distinct contents, and a format needs two.
  */
 object QuickMatch {
-    /** The warbands of [pool] that fit [format] and are legal in it ([Format.legal]), one per distinct models + variant (the first by pool order). */
+    /** The warbands of [pool] that fit [format] and are legal in it ([Format.legal]), one per distinct models, Armoury and variant (the first by pool order). */
     fun eligible(data: GameData, pool: List<Roster>, format: Format): List<Roster> {
-        val seen = HashSet<Pair<Map<String, Int>, String?>>()
-        return pool.filter { r -> (r.models to r.variant) !in seen && format.legal(data, r) && seen.add(r.models to r.variant) }
+        val seen = HashSet<Any>()
+        return pool.filter { r -> contents(r) !in seen && format.legal(data, r) && seen.add(contents(r)) }
     }
+
+    /** What makes two warbands the same list: the models, the Armoury pieces and the variant. */
+    private fun contents(r: Roster) = Triple(r.models, r.armoury, r.variant)
 
     /** The formats with at least two eligible warbands. */
     fun formats(data: GameData, pool: List<Roster>): List<Format> = Format.entries.filter { eligible(data, pool, it).size >= 2 }
@@ -43,7 +46,7 @@ object QuickMatch {
      */
     fun opponents(data: GameData, pool: List<Roster>, format: Format, faction: String?, mine: Roster?): List<Roster> {
         val el = eligible(data, pool, format).filter { faction == null || factionOf(data, it) == faction }
-        val other = el.filter { mine == null || (it.models to it.variant) != (mine.models to mine.variant) }.ifEmpty { el }
+        val other = el.filter { mine == null || contents(it) != contents(mine) }.ifEmpty { el }
         if (faction != null || mine == null) return other
         val f = factionOf(data, mine)
         return other.filter { factionOf(data, it) != f }.ifEmpty { other }
@@ -62,7 +65,7 @@ object QuickMatch {
     fun roll(data: GameData, pool: List<Roster>, format: Format, rng: Random, keepMine: Roster? = null): QuickMatchSetup? {
         val el = eligible(data, pool, format)
         if (el.size < 2) return null
-        if (keepMine != null && el.any { it.models == keepMine.models && it.variant == keepMine.variant }) {
+        if (keepMine != null && el.any { contents(it) == contents(keepMine) }) {
             val sc = Scenario.all[rng.nextInt(Scenario.all.size)]
             val tabs = tables(sc)
             val map = tabs[rng.nextInt(tabs.size)]
