@@ -95,6 +95,8 @@ import tc.engine.sim.reachAt
 import tc.engine.sim.autoCommandMove
 import tc.engine.sim.autoPuppet
 import tc.engine.sim.autoSacrifice
+import tc.engine.sim.batteriesToDeploy
+import tc.engine.sim.batteryAnchors
 import tc.engine.sim.canStandAt
 import tc.engine.sim.retreatPointOk
 import tc.engine.sim.notSimulatedRolls
@@ -259,6 +261,8 @@ data class HistoryEntry(
 
 /** An Altar of Torment on the table: `mine` is whether it is yours, `blood` and `sin` the markers next to it, `tortured` whether it holds a Tortured model. */
 data class AltarView(val mine: Boolean, val cells: Set<Pos>, val tortured: Boolean, val blood: Int, val sin: Int)
+/** SIM-25: a Grand Cannon gun battery on the table: `mine` is whether it is yours, `fired` whether it was used this Turn. */
+data class BatteryView(val mine: Boolean, val cells: Set<Pos>, val fired: Boolean)
 
 data class ViewState(
     val turn: Int, val maxTurns: Int, val scenarioName: String, val models: List<ModelView>,
@@ -267,6 +271,7 @@ data class ViewState(
     /** 0 = you, 1 = the AI, -1 = nobody, one entry per objective. */
     val objectiveOwners: List<Int> = emptyList(),
     val altars: List<AltarView> = emptyList(),
+    val batteries: List<BatteryView> = emptyList(),
     val active: ActiveInfo? = null,
     /** The most recent dice moments, oldest first; ids only ever grow. */
     val rolls: List<RollEvent> = emptyList(),
@@ -430,8 +435,13 @@ sealed interface Prompt {
     /**
      * Place one of [remaining]. [zones] holds, for each of them by model id, the cells it may be placed on: its own base against the models already
      * deployed and its own deployment rules (Flanking, Forward Positions, INFILTRATOR). Highlight and check with [zoneOf] for the model the player chose.
+     * SIM-25: or one of your [batteries] gun batteries, its top-left cell on one of [batteryAnchors] ([InteractiveSession.deployBattery]).
      */
-    data class Deploy(val remaining: List<ModelState>, val zones: Map<Int, Set<Pos>>, val redeploy: Boolean = false) : Prompt {
+    data class Deploy(
+        val remaining: List<ModelState>, val zones: Map<Int, Set<Pos>>, val redeploy: Boolean = false, val batteries: Int = 0, val batteryAnchors: Set<Pos> = emptySet(),
+    ) : Prompt {
+        /** The player places a gun battery now: it was picked, or no model is left. */
+        fun placesBattery(picked: Boolean) = batteries > 0 && batteryAnchors.isNotEmpty() && (picked || remaining.isEmpty())
         fun zoneOf(m: ModelState): Set<Pos> = zones[m.id].orEmpty()
     }
     data class PickModel(val candidates: List<ModelState>) : Prompt
@@ -766,7 +776,8 @@ class InteractiveSession(
                 Deployment.run(state, rng, if (manualDeploy) humanSide else null, altarHooks, choiceSide = humanSide) { remaining ->
                     // Each model's own cells: its base and its deployment rules decide where it may go, not those of the first one in the list.
                     val zones = remaining.associate { it.id to Deployment.allowedCells(state, it) }
-                    ask(Prompt.Deploy(remaining, zones)) { a -> a is DeployChoice.Auto || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && Deployment.pointOk(state, a.model, a.pt)))) } as DeployChoice
+                    val guns = state.batteriesToDeploy(humanSide).size; val anchors = if (guns > 0) state.batteryAnchors(humanSide) else emptySet()
+                    ask(Prompt.Deploy(remaining, zones, batteries = guns, batteryAnchors = anchors)) { a -> a is DeployChoice.Auto || (a is DeployChoice.PlaceBattery && a.at in anchors) || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && Deployment.pointOk(state, a.model, a.pt)))) } as DeployChoice
                 }
                 Game(state, players).play(rng)
                 publish(Prompt.GameOver(summary()))
@@ -808,6 +819,8 @@ class InteractiveSession(
     }
     /** [pt]: MOVE-2, an exact ¼" point inside cell [at] for the base (null: the cell's best spot). */
     fun deploy(model: ModelState, at: Pos, pt: tc.engine.sim.Pt? = null) = answer(DeployChoice.Place(model, at, pt))
+    /** SIM-25: puts one of your gun batteries down, its top-left cell on [at] (one of [Prompt.Deploy.batteryAnchors]). */
+    fun deployBattery(at: Pos) = answer(DeployChoice.PlaceBattery(at))
     fun deployRest() = answer(DeployChoice.Auto)
     fun chooseModel(m: ModelState) = answer(m)
     fun act(a: Action) = answer(a)
@@ -1012,6 +1025,12 @@ class InteractiveSession(
             .sortedBy { d(it) }.firstOrNull { Deployment.pointOk(g, model, it) }
         if (p == null || p == spot) return DragSnap(to, spot.x / 100f, spot.y / 100f, 0f, 0f, r)
         return DragSnap(p.cell, p.x / 100f, p.y / 100f, 0f, 0f, r, p)
+    }
+
+    /** SIM-25: [deploySnap] for a gun battery: of [Prompt.Deploy.batteryAnchors], the one whose base would be centred nearest the finger. Answer with [deployBattery] at [DragSnap.to]. */
+    fun batterySnap(x: Float, y: Float): DragSnap? {
+        val at = (prompt as? Prompt.Deploy)?.batteryAnchors?.minWithOrNull(compareBy({ (it.x + 1 - x) * (it.x + 1 - x) + (it.y + 1 - y) * (it.y + 1 - y) }, { it.y }, { it.x })) ?: return null
+        return DragSnap(at, at.x + 1f, at.y + 1f, 0f, 0f, tc.engine.sim.Geometry.radius(tc.engine.sim.BATTERY_MM).toFloat())
     }
 
     // ---------- MOVE-14: free movement (ranges, ghosts, the movement line) ----------
@@ -1419,6 +1438,7 @@ class InteractiveSession(
             g.vp[humanSide], g.vp[1 - humanSide], log.toList().takeLast(200), scenario.objectives, g.active?.id,
             objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveController(o); if (c < 0) -1 else if (c == humanSide) 0 else 1 },
             altars = g.altars.filter { it.placed }.map { AltarView(it.owner == humanSide, it.cells, it.tortured, it.blood, it.sin) },
+            batteries = g.batteries.filter { it.placed }.map { BatteryView(it.owner == humanSide, it.cells, it.firedTurn == g.turn && g.turn > 0) },
             active = if (g.active == null) null else g.act.let { ActiveInfo(it.movedOrCharged, it.dashed, it.shot, it.fought, it.standingUp) },
             rolls = synchronized(rollLog) { rollLog.takeLast(30).toList() }, rollsSettled = rollsSettled,
             flights = synchronized(flightLog) { flightLog.takeLast(5).toList() },

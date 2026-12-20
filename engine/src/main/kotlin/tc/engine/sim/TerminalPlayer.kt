@@ -137,6 +137,7 @@ class TerminalPlayer(
     /** Asks where to put the next model. Placing is `d N X Y`; `auto` lets the AI place the rest of your warband. */
     fun pickDeployment(g: GameState, remaining: List<ModelState>): DeployChoice {
         flushLog(g)
+        if (remaining.isEmpty()) return DeployChoice.Auto   // only gun batteries are left (SIM-25): set up near their crew
         val zone = Deployment.zoneCells(g, side).toSet()
         out.println()
         out.println(Render.board(g, side, zone))

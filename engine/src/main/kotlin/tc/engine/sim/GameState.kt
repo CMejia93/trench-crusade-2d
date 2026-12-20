@@ -411,6 +411,18 @@ class GameState(
         val tortured get() = victim != null
     }
     val altars = ArrayList<Altar>()
+    /**
+     * SIM-25, a Grand Cannon gun battery (Sultanate p.21): an Impassable piece on a 50mm base (two cells by two here) deployed like a unit. [firedTurn] is the
+     * Turn it last fired in: "can be used once per Turn".
+     */
+    class Battery(val owner: Int) {
+        var cells: Set<Pos> = emptySet()
+        var firedTurn = 0
+        val placed get() = cells.isNotEmpty()
+        /** The middle of its base, which range and Line of Sight are taken from. */
+        val centre: Pt get() = Pt((cells.minOf { it.x } + 1) * Geometry.UNIT, (cells.minOf { it.y } + 1) * Geometry.UNIT)
+    }
+    val batteries = ArrayList<Battery>()
     /** Where each Anqa Guard was set up, by the id of the model that carried it. */
     val anqaGuards = HashMap<Int, Set<Pos>>()
     /** Hold Your Fire!: the model the opponent must activate next (-1 for none). */

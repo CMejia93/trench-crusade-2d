@@ -343,6 +343,8 @@ internal fun Sidebar(
     onBlackHeart: () -> Unit = {},
     /** Makes the armed attack or charge (APP-102: the screen notes whether it was aimed from the Eye view). */
     onAttack: (Action) -> Unit = { s.act(it) },
+    /** SIM-25: a gun battery is the one to deploy next; [pickGun] picks it. */
+    gunPicked: Boolean = false, pickGun: () -> Unit = {},
 ) {
     var confirmQuit by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
@@ -385,7 +387,7 @@ internal fun Sidebar(
             when (tab) {
                 1 -> StructuredLog(s, view, Modifier.fillMaxSize())   // APP-92
                 2 -> UnitsBody(view, unitsSel, setUnitsSel)
-                else -> ActionBody(s, prompt, view, selected, select, dashOn, setDash, armed, setArmed, castSpell, setCastSpell, ::stale, previewId, setPreview, preview, sinPick, setSinPick, endText = endText, onBlackHeart = onBlackHeart, onAttack = onAttack)
+                else -> ActionBody(s, prompt, view, selected, select, dashOn, setDash, armed, setArmed, castSpell, setCastSpell, ::stale, previewId, setPreview, preview, sinPick, setSinPick, endText = endText, onBlackHeart = onBlackHeart, onAttack = onAttack, gunPicked = gunPicked, pickGun = pickGun)
             }
         }
 
@@ -451,6 +453,8 @@ internal fun ActionBody(
     onBlackHeart: () -> Unit = {},
     /** Makes the armed attack or charge. */
     onAttack: (Action) -> Unit = { s.act(it) },
+    /** SIM-25: a gun battery is the one to deploy next; [pickGun] picks it. */
+    gunPicked: Boolean = false, pickGun: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     when (p) {
@@ -464,12 +468,18 @@ internal fun ActionBody(
             Text(Tr.t("ui.game.oppTurn.text"), color = P.ash, fontSize = 12.sp)
         }
         is Prompt.Deploy -> {
-            val cur = selected ?: p.remaining.firstOrNull()
+            val cur = if (p.placesBattery(gunPicked)) null else selected ?: p.remaining.firstOrNull()
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { Text(if (p.redeploy) Tr.t("ui.game.deploy.redeploy", "rule" to ruleName("Rapid Redeployment").uppercase()) else Tr.t("ui.game.deploy.select"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em) }
                 items(p.remaining, key = { it.id }) { m ->
                     view.model(m.id)?.let { mv ->
                         UnitCard(mv, Tr.t("ui.game.unitLine", "move" to mv.move, "weapons" to mv.weapons.joinToString(", ")), m === cur, if (m === cur) Tr.t("ui.game.placing") else null) { select(m) }
+                    }
+                }
+                if (p.batteries > 0) item(key = "gun") {
+                    Row(Modifier.fillMaxWidth().panel(cur == null).clickable(onClick = pickGun).padding(10.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("${p.batteries} × " + Tr.t("ui.builder.battery"), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f))
+                        if (cur == null) Pill(Tr.t("ui.game.placing"), P.brass) else Text("›", color = P.brass, fontSize = 24.sp)
                     }
                 }
             }

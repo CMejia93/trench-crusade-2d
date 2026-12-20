@@ -1,5 +1,6 @@
 package tc.app
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -51,17 +53,23 @@ import tc.engine.sim.ModelState
  */
 internal class RowDrag(val onStart: (ModelState) -> Unit, val onMove: (ModelState, Offset?) -> Unit, val onEnd: (ModelState) -> Unit, val onCancel: (ModelState) -> Unit)
 
+/** SIM-25: [RowDrag] for the one piece that is no model, the gun battery. */
+internal class PieceDrag(val onStart: () -> Unit, val onMove: (Offset?) -> Unit, val onEnd: () -> Unit, val onCancel: () -> Unit)
+/** The id of the gun battery's token while it is carried (models count from 0). */
+internal const val GUN_TOKEN = -2
+
 /**
  * APP-96: in the tactical HUD, the models still to deploy as a row along the bottom instead of the prompt sheet's list. Each token shows the
  * model's picture, name and base size, with ⓘ under it for its status panel ([onInfo], APP-83). A tap on a token picks it (its own zone turns
  * green, and a tap on a green cell places it, as before); a long press picks it up and a drag carries it onto the table ([drag]). The line above
  * the tokens says what to do, or why the last placement was refused ([note]). "Deploy the rest" ends the row ([onRest]).
- * [dragging]: the token being carried, drawn faded in the row.
+ * [dragging]: the token being carried, drawn faded in the row. SIM-25: your gun batteries have one token at the end, with how many are left ([onPickGun], [gunDrag]).
  */
 @Composable
 internal fun HudDeployRow(
     prompt: Prompt.Deploy, view: ViewState, picked: ModelState?, note: String, dragging: Int?,
     onPick: (ModelState) -> Unit, onInfo: (Int) -> Unit, onRest: () -> Unit, drag: RowDrag, modifier: Modifier = Modifier,
+    onPickGun: () -> Unit = {}, gunDrag: PieceDrag? = null,
 ) {
     val shape = RoundedCornerShape(6.dp)
     val rowAt = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -74,17 +82,19 @@ internal fun HudDeployRow(
         Text(note.ifEmpty { title }, color = if (note.isNotEmpty()) P.crimson else P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().testTag("hud-deploy-note"))
         Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // over the row itself the finger offers no cell
+            val offRow: (Offset) -> Offset? = { w ->
+                val r = rowAt[0]?.takeIf { it.isAttached }
+                val local = r?.windowToLocal(w)
+                if (r != null && local != null && local.x in 0f..r.size.width.toFloat() && local.y in 0f..r.size.height.toFloat()) null else w
+            }
             LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(prompt.remaining, key = { it.id }) { m ->
                     view.model(m.id)?.let { mv ->
-                        DeployToken(mv, m, m == picked, dragging == m.id, { onPick(m) }, { onInfo(m.id) }, drag) { w ->
-                            // over the row itself the finger offers no cell
-                            val r = rowAt[0]?.takeIf { it.isAttached }
-                            val local = r?.windowToLocal(w)
-                            if (r != null && local != null && local.x in 0f..r.size.width.toFloat() && local.y in 0f..r.size.height.toFloat()) null else w
-                        }
+                        DeployToken(mv, m, m == picked, dragging == m.id, { onPick(m) }, { onInfo(m.id) }, drag, offRow)
                     }
                 }
+                if (prompt.batteries > 0) item(key = "gun") { GunToken(prompt.batteries, picked == null, dragging == GUN_TOKEN, onPickGun, gunDrag, offRow) }
             }
             TacticalButton(if (prompt.redeploy) Tr.t("ui.game.keepRest") else Tr.t("ui.game.deployRest"), onRest, Modifier.width(HudLayout.DEPLOY_REST_W).testTag("hud-deploy-rest"), filled = false)
         }
@@ -107,7 +117,7 @@ private fun DeployToken(
             Modifier.fillMaxWidth().clip(shape).background(if (picked) P.moss.copy(alpha = 0.25f) else P.bg.copy(alpha = 0.5f), shape)
                 .border(1.dp, if (picked) P.moss else P.hair, shape)
                 .onGloballyPositioned { at[0] = it }
-                .pointerInputDrag(m, { at[0] }, { latestDrag }, { latestOff })
+                .pointerInputDrag(m.id, { at[0] }, { PieceDrag({ latestDrag.onStart(m) }, { latestDrag.onMove(m, it) }, { latestDrag.onEnd(m) }, { latestDrag.onCancel(m) }) }, { latestOff })
                 .clickable(onClick = onTap).padding(vertical = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -123,18 +133,54 @@ private fun DeployToken(
     }
 }
 
+/** SIM-25: the gun batteries still to deploy: a cannon, how many, and the base size. */
+@Composable
+private fun GunToken(left: Int, picked: Boolean, carried: Boolean, onTap: () -> Unit, drag: PieceDrag?, offRow: (Offset) -> Offset?) {
+    val shape = RoundedCornerShape(4.dp)
+    val at = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val latestDrag by rememberUpdatedState(drag)
+    val latestOff by rememberUpdatedState(offRow)
+    Column(
+        Modifier.width(HudLayout.DEPLOY_TOKEN_W).alpha(if (carried) 0.35f else 1f).clip(shape).background(if (picked) P.moss.copy(alpha = 0.25f) else P.bg.copy(alpha = 0.5f), shape)
+            .border(1.dp, if (picked) P.moss else P.hair, shape).onGloballyPositioned { at[0] = it }
+            .pointerInputDrag(GUN_TOKEN, { at[0] }, { latestDrag }, { latestOff }).clickable(onClick = onTap).padding(vertical = 2.dp).testTag("hud-deploy-gun"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Canvas(Modifier.size(HudLayout.DEPLOY_FIGURE)) { gunBattery(Offset(size.width / 2, size.height / 2), size.width * 0.46f, true, false) }
+        Text(Tr.t("ui.builder.battery"), color = P.bone, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 3.dp))
+        Text("${tc.engine.sim.BATTERY_MM} mm · $left", color = P.ash, fontSize = 9.sp, maxLines = 1)
+    }
+}
+
+/**
+ * SIM-25: a Grand Cannon gun battery seen from above, its base of radius [r] round [at]: a stone plinth with a bronze barrel pointing right ([right]: at
+ * the enemy's edge) or left. [fired]: it was used this Turn, drawn darker.
+ */
+internal fun DrawScope.gunBattery(at: Offset, r: Float, right: Boolean, fired: Boolean) {
+    val dim = if (fired) 0.55f else 1f
+    fun col(c: Long) = Color(c).let { Color(it.red * dim, it.green * dim, it.blue * dim) }
+    val d = if (right) 1f else -1f
+    drawCircle(col(0xFF4A4238), r, at)
+    drawCircle(col(0xFFC9A24B), r, at, style = Stroke(maxOf(1.5f, r * 0.07f)))
+    for (w in listOf(-1f, 1f)) drawLine(col(0xFF2A1D14), Offset(at.x - r * 0.45f, at.y + w * r * 0.38f), Offset(at.x + r * 0.35f, at.y + w * r * 0.38f), r * 0.2f, StrokeCap.Round)
+    drawLine(col(0xFF8A5A2B), Offset(at.x - d * r * 0.6f, at.y), Offset(at.x + d * r * 0.85f, at.y), r * 0.42f, StrokeCap.Butt)
+    drawLine(col(0xFFD9A55A), Offset(at.x - d * r * 0.55f, at.y - r * 0.08f), Offset(at.x + d * r * 0.8f, at.y - r * 0.08f), r * 0.1f, StrokeCap.Butt)
+    drawLine(col(0xFFC9A24B), Offset(at.x + d * r * 0.78f, at.y), Offset(at.x + d * r * 0.95f, at.y), r * 0.54f, StrokeCap.Butt)
+    drawCircle(col(0xFF8A5A2B), r * 0.16f, Offset(at.x - d * r * 0.72f, at.y))
+}
+
 /**
  * APP-96: a long press on a token picks the model up; the drag that follows reports the finger's window point (null over the row), and the
  * lift puts it down. The row's own scroll is a plain drag, so it still works.
  */
-private fun Modifier.pointerInputDrag(m: ModelState, coords: () -> LayoutCoordinates?, drag: () -> RowDrag, offRow: () -> (Offset) -> Offset?): Modifier =
-    pointerInput(m.id) {
-        fun report(o: Offset) { coords()?.takeIf { it.isAttached }?.let { drag().onMove(m, offRow()(it.localToWindow(o))) } }
+private fun Modifier.pointerInputDrag(key: Int, coords: () -> LayoutCoordinates?, drag: () -> PieceDrag?, offRow: () -> (Offset) -> Offset?): Modifier =
+    pointerInput(key) {
+        fun report(o: Offset) { coords()?.takeIf { it.isAttached }?.let { drag()?.onMove?.invoke(offRow()(it.localToWindow(o))) } }
         detectDragGesturesAfterLongPress(
-            onDragStart = { o -> drag().onStart(m); report(o) },
+            onDragStart = { o -> drag()?.onStart?.invoke(); report(o) },
             onDrag = { change, _ -> change.consume(); report(change.position) },
-            onDragEnd = { drag().onEnd(m) },
-            onDragCancel = { drag().onCancel(m) },
+            onDragEnd = { drag()?.onEnd?.invoke() },
+            onDragCancel = { drag()?.onCancel?.invoke() },
         )
     }
 

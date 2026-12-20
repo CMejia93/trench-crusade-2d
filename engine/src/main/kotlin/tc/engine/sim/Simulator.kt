@@ -96,7 +96,7 @@ object Simulator {
         }
         deploy(0, a, aOnLeft)
         deploy(1, b, !aOnLeft)
-        return GameState(data, board, models, maxTurns ?: scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.warbandGlory = gloryOf(a, b); it.autoAltars() }
+        return GameState(data, board, models, maxTurns ?: scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.warbandGlory = gloryOf(a, b); it.autoAltars(); it.addBatteries(a, b); it.autoBatteries() }
     }
 
     /** A game with every model created but not yet on the table (positions are -1,-1); [Deployment] then places them. */
@@ -107,8 +107,11 @@ object Simulator {
         val models = ArrayList<ModelState>()
         a.modelIds.indices.forEach { slot -> models += ModelState(models.size, 0, slot, a.def(data, slot), Pos(-1, -1)) }
         b.modelIds.indices.forEach { slot -> models += ModelState(models.size, 1, slot, b.def(data, slot), Pos(-1, -1)) }
-        return GameState(data, scenario.board(), models, scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.warbandGlory = gloryOf(a, b) }
+        return GameState(data, scenario.board(), models, scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.warbandGlory = gloryOf(a, b); it.addBatteries(a, b) }
     }
+
+    /** SIM-25: the gun batteries of both Armouries, not on the table yet. */
+    private fun GameState.addBatteries(a: Warband, b: Warband) { repeat(a.batteries) { batteries += GameState.Battery(0) }; repeat(b.batteries) { batteries += GameState.Battery(1) } }
 
     /** BUILDER-9: each side's model costs, when a warband carries one per model. */
     private fun costsOf(a: Warband, b: Warband): Array<List<Int>?> = arrayOf(a.costs?.takeIf { it.size == a.modelIds.size }, b.costs?.takeIf { it.size == b.modelIds.size })

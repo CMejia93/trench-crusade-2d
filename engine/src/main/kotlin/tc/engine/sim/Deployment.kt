@@ -9,6 +9,8 @@ import tc.engine.dice.Rng
 sealed interface DeployChoice {
     /** [pt]: MOVE-2, an exact ¼" point inside cell [at] to put the base on (null: the cell's best spot). */
     data class Place(val model: ModelState, val at: Pos, val pt: Pt? = null) : DeployChoice
+    /** SIM-25: deploy one of this side's gun batteries, its top-left cell on [at] (Sultanate p.21: "in the same way as a unit"). */
+    data class PlaceBattery(val at: Pos) : DeployChoice
     /** Let the AI place all of this side's remaining models. */
     data object Auto : DeployChoice
 }
@@ -293,15 +295,31 @@ object Deployment {
         var turn = firstSide(g, rng)
         var autoHuman = false
         order += Tr.t("deploy.side_deploys_first", "v" to ('A' + turn), "v2" to (if (g.models.count { it.side == 0 } == g.models.count { it.side == 1 }) Tr.t("deploy.die_roll") else Tr.t("deploy.more_models")))
+        val noRoom = ArrayList<GameState.Battery>()
         for (phase in 0..3) {
             val remaining = Array(2) { s -> g.models.filter { it.side == s && it.alive && !it.reserve && phaseOf(it) == phase }.toMutableList() }
-            while (remaining[0].isNotEmpty() || remaining[1].isNotEmpty()) {
-                if (remaining[turn].isEmpty()) turn = 1 - turn
+            // SIM-25: a gun battery takes its side's place in the order like a unit (Sultanate p.21); the AI deploys its own after its models, next to its crew
+            fun guns(s: Int) = if (phase == 0) g.batteriesToDeploy(s).filter { it !in noRoom } else emptyList()
+            while ((0..1).any { remaining[it].isNotEmpty() || guns(it).isNotEmpty() }) {
+                if (remaining[turn].isEmpty() && guns(turn).isEmpty()) turn = 1 - turn
                 val m: ModelState; val at: Pos; var pt: Pt? = null
-                if (humanSide == turn && !autoHuman) {
-                    when (val c = ask(remaining[turn].toList())) {   // APP-121: a copy, the screen lists it while Deploy rest empties the live list
-                        is DeployChoice.Place -> { m = c.model; at = c.at; pt = c.pt }
-                        DeployChoice.Auto -> { autoHuman = true; m = remaining[turn].first(); at = if (phase >= 1) aiInfiltrate(g, m, rng) else aiChoose(g, m, rng) }
+                val byHand = humanSide == turn && !autoHuman && (remaining[turn].isNotEmpty() || g.batteryAnchors(turn).isNotEmpty())
+                val choice = if (byHand) ask(remaining[turn].toList()) else null   // APP-121: a copy, the screen lists it while Deploy rest empties the live list
+                if (choice == DeployChoice.Auto) autoHuman = true
+                if (choice is DeployChoice.PlaceBattery || (choice !is DeployChoice.Place && remaining[turn].isEmpty())) {
+                    val gun = guns(turn).first()
+                    val spot = if (choice is DeployChoice.PlaceBattery) choice.at else g.aiBatteryAnchor(turn)
+                    if (spot == null) { noRoom += gun; order += Tr.t("deploy.battery_no_room", "side" to ('A' + turn)); continue }
+                    require(spot in g.batteryAnchors(turn)) { "$spot is not a legal place for a gun battery" }
+                    g.placeBattery(gun, spot)
+                    order += Tr.t("deploy.battery_deployed", "side" to ('A' + turn), "x" to spot.x, "y" to spot.y)
+                    turn = 1 - turn
+                    continue
+                }
+                if (choice != null) {
+                    when (choice) {
+                        is DeployChoice.Place -> { m = choice.model; at = choice.at; pt = choice.pt }
+                        else -> { m = remaining[turn].first(); at = if (phase >= 1) aiInfiltrate(g, m, rng) else aiChoose(g, m, rng) }
                     }
                 } else {
                     m = remaining[turn].first(); at = if (phase >= 1) aiInfiltrate(g, m, rng) else aiChoose(g, m, rng)
