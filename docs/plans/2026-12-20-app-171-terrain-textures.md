@@ -1,0 +1,40 @@
+# APP-171: pixel-art terrain textures, at the figures' pixel size, in 3D and 2D (plan)
+
+Written against 01b1a74 (main, 2026-12-20; the planner in the Team planning project). No code changed.
+
+**Lane, model, size:** [THREAD] [Opus]. 4-6 h Active in four parts, a gate after P1. It covers art, a Filament material and the 2D board. Compare APP-143 (45 min to re-bake every sheet) and the sprite parts of APP-63 (20-50 min a faction).
+
+## Christian's choices (2026-12-20, this planning conversation)
+- "Textures for the terrain too, in the same pixel-art style as the figures."
+- **Pixel size:** the figures' own, in 3D and 2D. A figure frame is 128 px (APP-146, backlog; 96 px until it lands) over `SheetSprites.FRAME_INCHES = 2.9"`, so about **44 texture pixels per inch**. Christian approves a contact sheet before the textures are used.
+
+## Today (01b1a74)
+- 3D: `TableMeshes.build` (`engine/.../play/TableMesh.kt` ~176) makes one mesh with positions, normals and a colour per vertex. `terrain.mat` (`app/src/main/materials/`) is lit, masked, and reads only the vertex colour. It also carries APP-50's see-through cut (`focus`, `camPos`, `cut`). Materials are built by `tools/build_materials.sh` into `app/src/main/assets/materials/*.filamat`.
+- 2D: `app/.../Board.kt` `renderTerrain` (~443) caches a bitmap per `TerrainKey`, drawing each cell with `drawTile` (~212) in flat colours and shapes per `Terrain` and `Look`. `TileDrawTest` checks it.
+- Figures: baked by `tools/sprites/` (Python and Pillow, original art, palette in `kit.py`), drawn with nearest filtering (`TableRenderer.pixelSampler` ~78).
+
+## Parts
+- **P1, the textures (about 1.5-2 h), then a gate.**
+  1. A generator in `tools/terrain/` (Python and Pillow, like `tools/sprites/`, original art). Each surface is a tile of 128 x 128 px (2.9" at 44 px per inch) that repeats with no seam, using the figures' palette and shading (`kit.py`). The surfaces: earth, mud, grass and scrub, trench duckboards, sandbag, brick masonry, dressed stone, rough stone (rock shelf and cliff sides), timber planks, rubble, metal (wrecks, the gun), barbed wire over earth, swamp water, stream and river water, lava, statue stone, and the table's edge. Make a top variant and a side variant where they differ (brick courses run along a wall's face).
+  2. A README in `tools/terrain/` explaining how to run it, and its output: one PNG per surface plus a texture array or atlas for the app (`app/src/main/assets/terrain/`).
+  3. **Gate:** a contact sheet goes to Christian (`build/app-171/`, or `/mnt/project-files/app-171/` in a cloud thread). It shows every surface at 1:1 and at 4x, a figure standing on each at the same scale, and a mock 6" x 6" corner with a wall, sandbags and a trench. He approves the look and the pixel size before P2.
+- **P2, 3D (about 1.5-2 h).**
+  1. Failing tests first (`TableViewTest`): every vertex has a surface id; a top and a side of the same piece may differ; each surface's texels come out at 44 per inch whatever the piece's size.
+  2. `TableMesh` gets a surface id per vertex, carried in `uv0` or a second attribute. `terrain.mat` samples a `sampler2dArray` with nearest filtering and repeat. Its texture coordinates come from the world position (x and z on tops, along the face and y on sides), so the density stays the same on every piece. The vertex colour stays as a tint and for shading, so cliffs, glows and the darkened fired gun (APP-160, finding) still work. Keep APP-50's cut unchanged. Rebuild the `.filamat` on the PC.
+  3. `TableRenderer` loads the array once and frees it with the table. Texture memory stays under about 2 MB for 20 layers.
+- **P3, 2D (about 1 h).** `drawTile` fills each cell with its surface's tile, cut at the cell's place in the repeating texture so neighbouring cells join. Draw with no filtering (`FilterQuality.None`). Line pieces keep their turned shapes, drawn with their surface. The cached bitmap per `TerrainKey` stays. Update `TileDrawTest`.
+- **P4, the close (about 20 min).** 07: change the smoke line for the table ("the terrain is textured in the figures' pixel style, in 3D and 2D"). Add a B test for frame rate only if the textured table draws slower than today on the PC emulator. `CLAUDE.md` needs no change. Add a line to `tools/terrain/README.md` for each new surface a later piece needs.
+
+## Tests to run
+`python tools/quicktest.py --run` (P2 changes `:engine`). The app compile and `:app:testDebugUnitTest` in P2 and P3.
+
+## Order and locks
+- ⛓ waits for SCENARIOS-6: its new pieces and looks (masonry, statues, barracks, sandbag shapes) are among the surfaces, and it changes the same `TableMeshes.prop` and `column` code that P2 changes.
+- APP-146 (128 px figures) can land before or after this item: the density is set for 128 px already, and the contact sheet uses whatever figures are in the assets.
+- APP-168 (blast sphere) and MOVE-17 P6 also change the 3D table. They are ordered, not locked: P2 keeps the material's parameters and adds to them.
+
+Commits: `APP: APP-171 P1 terrain textures generator`, `APP: APP-171 P2 textured 3D table`, `APP: APP-171 P3 textured 2D board`.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|

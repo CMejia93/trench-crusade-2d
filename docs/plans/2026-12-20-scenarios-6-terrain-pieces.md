@@ -1,0 +1,56 @@
+# SCENARIOS-6: statues, a ruined barracks, real masonry walls, and more sandbags and debris (plan)
+
+Written against 01b1a74 (main, 2026-12-20; the planner in the Team planning project). No code changed.
+
+**Lane, model, size:** [THREAD] [Opus]. 3-5 h Active in three parts, a gate after P2. It has new pieces, a climbing rule for walls (the AI paths change), 3D meshes and 2D art. Compare SCENARIOS-3 (six pieces, thin slabs: 21 min) and MOVE-13 (climb-over: 33 min). The climbing rule and the AI check make this one bigger.
+
+## Christian's choices (2026-12-20, this planning conversation)
+- "More terrain variety: sandbags, debris, statues, barracks, real walls."
+- **Real walls:** "Both". Walls look like real masonry (thick, brick or stone, with buttresses and windows), and they are climbed by the book: Rulebook p.30, "A ruined building's walls can be climbed using the rules for climbing a sheer surface", and linear terrain "must be climbed ... if it is more than 1" high".
+- **Barracks:** ruined, with an upper floor over part of it, reached by stairs. The book recommends ruined buildings (p.31). Until MOVE-17 (backlog) gives cells two levels, the upper floor is solid ground with nothing under it. MOVE-17 P7 turns it into a deck with room underneath.
+- **Objective protection** (used by SCENARIOS-7): mixed, a different kind per objective: sandbag rings with gaps, a raised redoubt with a parapet, and inside a ruined building. This item builds the pieces.
+
+## The rules (read again in P1 with `tools/book.py rulebook 19-20` and `29-31`)
+- p.30 Landmarks: "a single piece of Impassable terrain, such as a statue, shrine or altar". Only FLYING models cross it.
+- p.30 Linear terrain: crossed as Open up to 1" high, climbed if higher. Ruined buildings: their walls are climbed as sheer surfaces, stairs and floors are Open, rubble is Difficult. Openings may give Line of Sight and may be moved through (p.20, Moving Through Openings).
+- p.19 Climbing; p.20 Jumping Down and Falling. `climbOversFrom` (`GameMovement.kt` ~286, MOVE-13) already climbs a thin piece and drops down beyond it in one go.
+- p.77 Blocking Terrain: no piece may stop a model from leaving its zone or reaching a Marker (the validator checks this).
+
+## Today (01b1a74)
+- `Terrain.WALL` cells are impassable and never climbed (`Board.passable` ~165). Every building, corner ruin, tower and landmark is made of them (`TerrainPieces.ruinedBuilding` ~118, `cornerRuin`, `tower`, `objectiveRuin` ~389, `landmark` ~365). The 3D view draws them 2.5"-4.5" high (`TableMeshes.column` ~50).
+- Line pieces are obstacles: `COVER` up to `MAX_COVER_HEIGHT` 2" and `BLOCKER` up to `MAX_BLOCKER_HEIGHT` 3" (`Board.kt` ~31). Their `Look` decides the drawing and whether a model may stand on them (`Board.kt` ~25). Sandbags and debris exist (`sandbags`, `sandbagsV`, `debris` ~215-230), and there is one shape of each.
+- 2D art per look: `app/.../Board.kt` `drawTile` (~212), tested by `TileDrawTest`. 3D: `TableMeshes.prop` (~285), tested by `TableViewTest`. Piece names in Spanish: `engine/src/main/resources/i18n/names.es.json` and `docs/i18n-names-es.md`.
+
+## Parts
+- **P1, climbable walls (about 1-1.5 h).**
+  1. Failing tests first (`ClimbTest` or the MOVE-13 tests, `ReachFieldTest`, `SightTest`): a 3"-4" masonry wall is climbed over in one move with one Risky roll, costing its height (p.19, p.30). A ruined building's wall is climbed the same way. A landmark is still Impassable, except to FLYING models. The wall still blocks sight and still gives cover to a model in base contact behind it.
+  2. Make the walls of ruined buildings, corner ruins and towers (pieces of kind `RUINED_BUILDING`, `RUINED_CORNER` and `TOWER`) obstacles that `climbOversFrom` can cross. The likely way: a new `Look.MASONRY` (not standable), on `BLOCKER` cells with their real height. `MAX_BLOCKER_HEIGHT` goes to the tallest wall that is climbed (4"; a tower's 7" stays as tall as today, so write down whether a 7" climb-over is allowed or the tower keeps `WALL`). `Terrain.WALL` stays for landmarks, lava edges and anything the book calls Impassable. Two cells thick at most, as MOVE-13 allows.
+  3. The AI paths over the climbable walls. Run the slow whole-game classes that play on built-up tables (`docs/testing.md`). Results may shift; report the spread before and after in the Outcome. Fix anything that never ends a game.
+- **P2, the new pieces (about 1.5-2 h), then a gate.**
+  1. In `TerrainPieces`, each with its `Look`, kind and an `about` text:
+     - **Masonry walls:** straight (4"-8" long, 3"-4" high), with a buttress, with a window (a sill section 1" high that sight crosses), with a firing step (a standable 2" step behind a 3" wall, so a model behind it can see and shoot over), and a rampart (a wall two cells thick with a standable top at 3", reached by stairs at one end).
+     - **Ruined barracks:** about 10" x 6", masonry walls with two doors, windows and a breach, rubble inside, bunks or crates as cover, and an upper floor over one end at 3" reached by stairs (solid for now, see MOVE-17).
+     - **Statues:** a landmark on a plinth (2" x 2", Impassable, sight-blocking). Vary the plinth sizes and the figure on top (a saint, a broken angel, a horseman). The 3D view draws each as a plinth with a silhouette on it.
+     - **Sandbags:** a curved run, a U-shaped emplacement, a ring with 2-3 gaps around a point (the objective ring), and a low sandbag bank on raised ground (the redoubt's parapet).
+     - **Debris:** rubble heaps of three shapes (Difficult, standable), fallen beams (cover, not standable), a wrecked cart (cover).
+     - **Redoubt:** raised ground 3" high, 6"-8" across, a 1" parapet of sandbag cover round its rim, with gaps where two ramps or ladders come up (MOVE-5 ladders). The objective marker goes in the middle.
+  2. 2D art for each new look in `drawTile`, turned along its line like the others. 3D shapes in `TableMeshes.prop` and `column`: masonry has a thickness, courses of brick, a broken top and buttresses; a statue has its silhouette. Keep vertex colours (APP-171, backlog, adds textures later).
+  3. Spanish names in `names.es.json` and `docs/i18n-names-es.md`, marked for Christian to review.
+  4. **Gate:** a contact sheet, with a 2D tile view and a 3D render of each new piece, goes to Christian (`build/scenarios-6/`, or `/mnt/project-files/scenarios-6/` in a cloud thread). He approves the shapes and heights before P3 puts them on tables.
+- **P3, the generator pools and the close (about 30-45 min).**
+  1. The generator's major and cover pools (`MapGenerator.majorPiece` ~172, `coverPiece` ~210) draw the new pieces. The old tables stay as they are (SCENARIOS-7, backlog, removes them). `MapGeneratorTest` and `PlacementScanTest` pass. The golden default table is regenerated and the reason given.
+  2. `docs/map-audit-v1.1.md`: walls are now climbed (p.30), and the new pieces. 07: replace one line of the smoke check ("climb a wall and look at the barracks and a statue in 3D").
+
+## Tests to run
+`python tools/quicktest.py --run` after each part. The slow classes for movement and whole games after P1 (`docs/testing.md`). The app compile and `:app:testDebugUnitTest` in P2.
+
+## Order and locks
+- After MOVE-6 (started: a 60 mm base standing on a level). Both change where bases may stand. They are ordered, not locked: P1 only touches climbing over walls.
+- SCENARIOS-7 (backlog) and APP-171 (backlog) wait for this item.
+- SIM-24 and BUILDER-22 replay games on today's tables and sit above this item in 03, so they run first.
+
+Commits: `SCENARIOS: SCENARIOS-6 P1 walls of ruined buildings climbed (Rulebook p.19, p.30)`, `SCENARIOS: SCENARIOS-6 P2 masonry walls, ruined barracks, statues, sandbags, debris and the redoubt`, `SCENARIOS: SCENARIOS-6 P3 new pieces in the generator`.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|

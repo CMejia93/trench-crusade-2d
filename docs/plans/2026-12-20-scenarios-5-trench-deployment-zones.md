@@ -41,6 +41,9 @@ Written against 16edcb7 (main, 2026-12-20; the planner in the Team planning proj
 ## Phone test
 Christian checks it at the table (07, a new `SCENARIOS-5` line in the smoke check): "Start I, IX and XII: each side's zone has the book's depth and is a trench with a bank toward the middle; models deploy in it, climb out by the ramps, and shoot over the bank."
 
+## Amendment (2026-12-20, SCENARIOS-7)
+SCENARIOS-7 (backlog) removes all 14 hand-built tables and the 5 generated presets. It replaces them with new tables built at the sizes and zones this item sets. So P2 step 3 no longer re-lays the hand-built tables. It centres each one on its new table size, keeping its pieces where they are relative to the middle, and fixes only what `MapValidator` then fails. If a table cannot be fixed with a small move, take it out of the map picker rather than redesign it. Re-lay nothing by hand. The generator profiles still get the zone depth from the scenario. P1 writes its numbers so that SCENARIOS-7's P1 can read them: each scenario's table size, zone depth and shape, and whether terrain is allowed in its zones. P3's zone trench goes into `Maps.board` for the scenario, so it reaches the new tables too. The size estimate drops by about 30 min.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
