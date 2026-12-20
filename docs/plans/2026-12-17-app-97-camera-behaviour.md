@@ -49,6 +49,9 @@ Started 2026-12-20T00:36:25-05:00 · Resolved 2026-12-20T00:40:00-05:00 · Elaps
 ## Execution log (APP-101)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-20T00:38:32-05:00 | 2026-12-20T00:40:13-05:00 | 1m | see 08 | done |
+
+Started 2026-12-20T00:38:32-05:00 · Resolved 2026-12-20T00:40:13-05:00 · Elapsed 1m · Active 1m
 
 ## Execution log (APP-98)
 | Session | Start | End | Duration | Commits | Result |
@@ -76,3 +79,14 @@ Started 2026-12-20T00:36:25-05:00 · Resolved 2026-12-20T00:40:00-05:00 · Elaps
 **Left out.** Centring on the model under an edge tap is APP-101 (backlog).
 
 **Phone test.** 07 smoke step 16 and "Touch: moving models" step 6 reworded, step 7 (two thumbs) removed.
+
+## Outcome (2026-12-20, APP-101)
+**Intent.** A tap on a model centres the camera on it, unless the player is targeting it.
+
+**Applied solution.** `GameScreen.tapMap` does what the tap did before, then, when `centresOn` allows it, sends the camera to the model (`CameraCtl.centre`), in 2D and 3D; `TableCamera.centring` keeps the zoom and the turn and centres in the part of the screen the HUD leaves free. Not while an action plays, its dice roll, the pause after an Activation runs or a point is being aimed at. Tests: `TableViewTest`, `TappedModelTest`.
+
+**Differs from the plan.** The plan glides first and then does what the tap did. For a unit you tap to preview, that would have replaced the centring at once with the preview's framing (the unit and all its targets), so a unit tapped on the map is centred on, zoom kept, and only a unit picked from a list is framed with its targets.
+
+**Left out.** Nothing. Not checked on a device.
+
+**Phone test.** 07 smoke step 16 reworded.
