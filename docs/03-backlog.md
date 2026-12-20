@@ -15,7 +15,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
 - **APP-125** [CODE] [Sonnet]: no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
 - **APP-66** [THREAD] [Opus] (🔒 waits for phone check APP-56; phone check APP-67 reserved): "View in book", a book page on every info entry and a Source button. Plan: `docs/plans/2026-12-15-app-65-66-fill-the-library.md`, "Amendment (2026-12-15, APP-66)".
-- **APP-117** [THREAD] [Opus]: the engine in a Web Worker as a local host. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, APP-117.
 - **APP-118** [THREAD] [Opus] (⛓ waits for APP-117: the web screens drive its Worker host; three sessions; run when no APP item is open in a code thread): the app as a Compose Multiplatform module. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, APP-118.
 - **APP-119** [THREAD] [Sonnet] (⛓ waits for APP-118: same files): mouse and keyboard and a wide PC layout. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, APP-119.
 - **BUILD-23** [THREAD] [Sonnet] (gate: Christian creates the Cloudflare Pages project, adds the deploy token as a GitHub secret and decides listed or unlisted; ⛓ waits for APP-119): web build and CI deploy. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, BUILD-23.

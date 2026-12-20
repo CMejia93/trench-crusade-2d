@@ -8,6 +8,7 @@ This table is the place for the suites' test counts and times: update them here,
 | `./gradlew :engine:testAll` | all 1,636 tests, the 37 slow ones included | about 31 minutes (30 min 43 s); it runs nightly in CI |
 | `./gradlew :engine:test --tests '*EnvyTest'` | one class | seconds |
 | `./gradlew :engine:wasmJsNodeTest` | the browser build (BUILD-22), under Node: dice, number formats, map order and three whole AI games must equal the JVM's, which the task `parityLines` works out just before | under a minute |
+| `./gradlew :engine:webHostTest` | the engine in a Web Worker (APP-117), in headless Chrome or Edge (`CHROME` names another): a whole match with Undo, the page closed and the saved match resumed must end as on the JVM | 15 to 20 s, after about 1 to 3 minutes of Wasm compiling |
 
 Use one class while building a feature (or `python tools/quicktest.py --run`), and before a commit `python tools/quicktest.py --run` plus the slow classes that test the changed feature (list below, "The slow classes"). CI runs the whole quick suite on engine pull requests. The rule is in `docs/05-code-conventions.md` ("Essentials", Tests).
 
@@ -24,7 +25,7 @@ The tests tagged `@Tag("slow")` (count in the table above) play whole simulated 
 - `TestShared` (in the test sources) holds one `GameData` and one `OddsCache` for all classes in a JVM; the heavy classes use it, which saves about 10%. A test that needs its own data keeps `GameData.loadBundled()`.
 
 ## Play-session tests (TEST-2, 2026-12-13)
-Every test that builds an `InteractiveSession` calls `.noPause()` (`engine/src/test/kotlin/tc/engine/play/TestSessions.kt`): it turns off the 1 s hold after each Activation (`endPauseMs`, APP-3), which `pace = 0` does not. Only `ActivationEndSessionTest` keeps the pause, since it tests it. `FullGameStressTest` fails a game only when no prompt arrives for 5 s (or after 2 minutes), and waits for each game thread to end (`stopAndWait`); 72/72 games finish, about 2 minutes with the other slow classes running beside it.
+Every test that builds an `InteractiveSession` calls `.noPause()` (`engine/src/test/shared/tc/engine/play/TestSessions.kt`): it turns off the 1 s hold after each Activation (`endPauseMs`, APP-3), which `pace = 0` does not. Only `ActivationEndSessionTest` keeps the pause, since it tests it. `FullGameStressTest` fails a game only when no prompt arrives for 5 s (or after 2 minutes), and waits for each game thread to end (`stopAndWait`); 72/72 games finish, about 2 minutes with the other slow classes running beside it.
 
 ## `gradlew buildApk` on Windows (BUILD-2, 2026-12-13)
 Ran on the PC at f43e3be with JDK 21 (`JAVA_HOME=C:\Program Files\Java\jdk-21`): quick suite, app compile and debug APK 0.2 (versionCode 2) in 5 min 9 s with a warm daemon, published to `build\apk\` by `tools\publish-apk.ps1`. Run it directly from a PC thread; the watcher (`check-watch.bat`) keeps its fixed commands. On Java 25 or later `buildApk` stops with a message naming JDK 17-24, when Gradle gets far enough to plan tasks.
