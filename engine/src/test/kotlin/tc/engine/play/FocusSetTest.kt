@@ -74,9 +74,19 @@ class FocusSetTest {
 
     @Test fun `the capsule is a little wider than the base`() {
         assertEquals(FocusSet.MIN_R, FocusSet.radius(25))
-        assertEquals(50 / 25.4 / 2 + FocusSet.MARGIN, FocusSet.radius(50), 1e-9)
+        assertEquals(60 / 25.4 / 2 + FocusSet.MARGIN, FocusSet.radius(60), 1e-9)
         assertEquals(FocusSet.MAX_R, FocusSet.radius(160))
         assertEquals(FocusSet.radius(50), FocusSet.of(view, board, null, previewId = 2).points.single().r)
+    }
+
+    /** APP-100: the opening is 1.6 times as wide as before, and what counts as hidden still goes by the model, not by the opening. */
+    @Test fun `a wider opening does not change what counts as hidden`() {
+        assertEquals(1.92, FocusSet.MIN_R, 1e-9); assertEquals(0.8, FocusSet.MARGIN, 1e-9)
+        // right behind the wall: the opening's radius reaches past the wall, the model is hidden all the same
+        val close = FocusSet.of(view.copy(models = listOf(mv(1, 10, 6))), board, null, previewId = 1)
+        assertTrue(FocusSet.isHidden(close.points.single(), board, V3(10.5, 6.0, -10.0)))
+        val shell = FocusSet.flying(V3(10.5, 1.0, 8.0))
+        assertEquals(-1, shell.id); assertTrue(FocusSet.isHidden(shell, board, V3(10.5, 1.4, 2.0))); assertFalse(FocusSet.isHidden(shell, open, V3(10.5, 1.4, 2.0)))
     }
 
     @Test fun `only points that terrain hides from the camera are kept`() {
