@@ -56,3 +56,17 @@ Written by the planner against f8a83db, with Christian's approval (plans audit, 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-20T02:09:26-05:00 | 2026-12-20T02:23:00-05:00 | 14m | PR @PR@ | done; stale check: small drift |
+
+Started 2026-12-20T02:09:26-05:00 · Resolved 2026-12-20T02:23:00-05:00 · Elapsed 14m · Active 14m
+
+## Outcome (2026-12-20, SIM-38)
+**Intent.** A forced move may Climb, and a pull that must end as close as possible does (Rulebook p.19).
+
+**Applied solution.** `GameMovement.kt`: `forcedPath` takes a Risky roll to Climb for the moved model (`forcedClimb`: the dice of a walked climb, Blood and Blessing Markers as usual; no Activation ends and no Deed counts); a Failure stops it at the foot. `pullToward` (Dragged Forwards, Yours to Take) climbs when the inches left cover the rise and the base has room; `puppetLines` (Puppet Master, Terrifying Hallucinations) offers the lines that fit; `puppetWorth` weighs a friend's gain by the climb's odds. Blow-backs still stop at a climb. Tests: `ForcedMovesTest` (six cases; the quick suite, `CourtTest`, `SimTest` and `HumanMoveStressTest` pass).
+
+**Differs from the plan.** A climb's rise is added to the length of the line, as the Design says; a walked climb costs the larger of the two, so a forced climb costs up to 1" more than the same climb walked. FLYING and Levitate models climb without a roll.
+
+**Left out.** Jumping over a gap and climbing down on a forced line, as the plan's reading says.
+
+**Phone test.** None.
