@@ -46,3 +46,18 @@ MOVE-13 (backlog, ranked above this) makes a climb legal only where `Geometry.pl
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | code, PC (project thread) | 2026-12-20T07:32:00-05:00 | 2026-12-20T07:38:16-05:00 | 6m | WIP on `claude/project-thread-rgw3ge`, not merged | part: probe and design, code written and compiling, untested (stopped at a context compaction) |
+| code, PC (project thread) | 2026-12-20T07:42:00-05:00 | 2026-12-20T07:56:00-05:00 | 0h 14m | none | part: review and tests (stopped at the usage limit); stale check: small drift |
+| code, PC (project thread) | 2026-12-20T09:22:00-05:00 | 2026-12-20T09:50:00-05:00 | 0h 28m | PR 134 | done |
+
+Started 2026-12-20T07:32:00-05:00 · Resolved 2026-12-20T09:50:00-05:00 · Elapsed 2h 18m · Active 0h 48m
+
+## Outcome (2026-12-20)
+**Intent:** let a 60mm base stand where more than half of it is on a level, as the Rulebook allows (p.15), also where its centre is over a lower cell.
+
+**Applied solution (PR 134):** `Geometry.place` takes the level that holds over half of a base of 60mm or more when the ordinary test refuses the spot. `ClearanceMap.height` keeps that level for each cell with no other room, and `Board.standHeight` / `GameState.standHeight` are read wherever a model's height is meant: sight, Elevated Position, falls, climbs, forced moves, deployment, the AI, previews and both views. Tests: `LargeBaseLevelTest` (Corner ruin, crate stack, wreck, climb, fall, 3D height, every table); `PlacementScanTest` without its 60mm exception; `MovementCostOracleTest` prices the mover's own heights.
+
+**Different from the plan:** the height is looked up from the cell and the base size, not stored on the model (Amendment 2026-12-20).
+
+**Side effect:** at those few cells (Corner ruin floors, tower tops) a 60mm base no longer passes at the lower height, and going in costs the climb.
+
+**Left out:** nothing. **Phone test:** none.
