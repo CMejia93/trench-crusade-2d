@@ -113,6 +113,13 @@ Nothing here needs a design choice; what changes against the text above:
 - **BUILD-21 step 2:** the longest message of 12 matches was 54 KB, too near the relay's 64 KB: the relay's frame limit is 256 KB.
 - **APP-107 step 5** is done here: with a screen on the host only that screen cuts an animation short; with none (the web Worker) the remote screens do.
 
+## Amendment (2026-12-20, code: APP-107)
+Nothing here needs a design choice; what changes against the text above:
+- **Step 3:** the client speaks first (`Hi`), because the host is alone in its room when it opens it; the host answers with `Offer`, which holds the sealed secret (not `Hello`, which comes with the match), and only then does the client send `Join` with its own half of the seed. The protocol is version 2.
+- **Step 4:** the engine has no timer. The app calls `HostSeat.tick()` and `RemoteSession.tick()` about once a second; they send the pings and notice a silent line after 40 s. A joiner whose host is gone can claim the win on its own phone.
+- **APP-108:** keep the host's line and each player's `SeatTicket` in mind. Host: `JoinDesk`, then `MatchPapers.of`, a session with `papers.seed`, a `HostSeat`; save `MatchRecord(session, papers).encode()` from `session.onAnswered`; after a restart `MatchRecord.decode(...).session(data)` and a `HostSeat` without a join. A phone with a new socket calls `attach` (host) or `reconnect` (joiner). Joiner: `checkDice()` after the end, off the screen's thread. Concede is `session.concede(side)` and `RemoteSession.stop()`. "Offer rematch" still needs a frame of its own.
+- **BUILD-21:** the longest message is now the proof at the end of the match (the record of 217 answers was 51 KB), well inside the 256 KB limit.
+
 ## Execution log
 APP-105:
 | Session | Start | End | Duration | Commits | Result |
@@ -132,6 +139,9 @@ Started 2026-12-20T10:29 · Resolved 2026-12-20T10:49 · Elapsed 0h 20m · Activ
 APP-107:
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (PC thread) | 2026-12-20T12:05 | 2026-12-20T12:45 | 0h 40m | `APP: APP-107 resync, host resume, verifiable dice` | done; amended; stale check: no drift |
+
+Started 2026-12-20T12:05 · Resolved 2026-12-20T12:45 · Elapsed 0h 40m · Active 0h 40m
 
 BUILD-21:
 | Session | Start | End | Duration | Commits | Result |
@@ -166,5 +176,18 @@ APP-109:
 **Differs from the plan:** see the amendment of 2026-12-20 (APP-106).
 
 **Left out:** texts made once for both players stay in the host's language: APP-172 (finding).
+
+**Phone test:** none (nothing in the app changed).
+
+## Outcome (2026-12-20): APP-107
+**Intent:** a match over the network survives a broken line and a closed app, nobody can be kept waiting for ever, and the joiner can check that the host's dice were honest.
+
+**Applied solution:** PR 140. A client that comes back shows its seat's key and gets the table and the open prompt as they are, with the log, history and rolls it missed (`ClientFrame.Resume`, `HostSeat.attach`, `RemoteSession.reconnect` and `rejoin`). `MatchRecord` holds the whole match as its answers and plays it back to where it was. `FairDice` makes the seed from a secret the host seals first and a number from each joiner; `RemoteSession.checkDice` plays the finished match again and compares every dice and the last table. `InteractiveSession.concede` ends a match that a player leaves, or whose player has been away for 2 minutes and the other claims it. Questions from the joiner's screen go one at a time, the latest of a kind replacing an earlier one; a joiner's screen more than 6 s behind goes straight to the latest table. Tests: `MatchResumeTest` (10) and the updated `LoopbackMatchTest`, with 12 whole matches as a slow test.
+
+**Also changed:** a change to a seat's options now counts from the next answer taken, and each answer is kept with the options changed before it. Before, a replay (also Undo) could ask other questions than the first time when an option had been changed in between.
+
+**Differs from the plan:** see the amendment of 2026-12-20 (APP-107).
+
+**Left out:** nothing.
 
 **Phone test:** none (nothing in the app changed).
