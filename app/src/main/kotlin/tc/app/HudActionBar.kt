@@ -241,15 +241,17 @@ internal fun HudForceCounter(view: ViewState, mineFaction: String?, theirFaction
 }
 
 /** APP-134: one side's line on the scoreboard. [vp] is null when the scenario shows none; [active] is the side whose model has the current Activation. */
-internal data class ScoreRow(val mine: Boolean, val faction: String?, val left: Int, val vp: Int?, val active: Boolean)
+internal data class ScoreRow(val mine: Boolean, val faction: String?, val left: Int, val vp: Int?, val active: Boolean, val avatarKey: String? = null, val modelId: String? = null, val look: Int = 0)
 
 /** APP-134: the two rows, yours first: models not Out of Action ([forceCounts]), VP, and the side acting (the active model's, none between Activations). */
-internal fun scoreRows(view: ViewState, mineFaction: String?, theirFaction: String?, showVp: Boolean = true): List<ScoreRow> {
+internal fun scoreRows(view: ViewState, mineFaction: String?, theirFaction: String?, showVp: Boolean = true, avatar: String? = Settings.avatar): List<ScoreRow> {
     val (mine, theirs) = forceCounts(view)
     val actingMine = view.activeId?.let { id -> view.models.firstOrNull { it.id == id }?.mine }
+    // APP-135: your avatar is the figure you picked ([avatar]), else your warband's leader; the opponent's is its leader
+    val mineLeader = Avatars.leaderOf(view, true); val theirLeader = Avatars.leaderOf(view, false)
     return listOf(
-        ScoreRow(true, mineFaction, mine, view.vpMine.takeIf { showVp }, actingMine == true),
-        ScoreRow(false, theirFaction, theirs, view.vpTheirs.takeIf { showVp }, actingMine == false),
+        ScoreRow(true, mineFaction, mine, view.vpMine.takeIf { showVp }, actingMine == true, avatar, mineLeader?.modelId, mineLeader?.look ?: 0),
+        ScoreRow(false, theirFaction, theirs, view.vpTheirs.takeIf { showVp }, actingMine == false, null, theirLeader?.modelId, theirLeader?.look ?: 0),
     )
 }
 
@@ -260,7 +262,7 @@ internal fun turnText(view: ViewState): String =
 /**
  * APP-134 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the scoreboard at the bottom right in landscape, one row per side:
  * a stripe in the side's colour, its badge, You or AI, the models left and the VP, and a ▶ on the side that is acting. A tap on it is the
- * entry to the Glorious Deeds table when APP-126 builds that ([onTap]). The avatar slot (APP-135) is not drawn until there is an avatar.
+ * entry to the Glorious Deeds table when APP-126 builds that ([onTap]). The avatar (APP-135) sits beside the badge.
  */
 @Composable
 internal fun HudScoreboard(rows: List<ScoreRow>, modifier: Modifier = Modifier, onTap: (() -> Unit)? = null) {
@@ -272,9 +274,11 @@ internal fun HudScoreboard(rows: List<ScoreRow>, modifier: Modifier = Modifier, 
     ) {
         for (r in rows) {
             val side = SideColors.side(r.mine)
-            Row(Modifier.height(30.dp).testTag(if (r.mine) "score.mine" else "score.theirs"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.height(30.dp).testTag(if (r.mine) "score.mine" else "score.theirs"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Box(Modifier.width(4.dp).fillMaxHeight().background(side))
                 FactionBadge(r.faction, r.mine, 22.dp)
+                // APP-135: the side's avatar beside the badge (the picked figure, else the leader's; the badge again when there is no sheet)
+                if (r.avatarKey != null || !r.modelId.isNullOrEmpty()) AvatarImage(r.avatarKey, r.modelId, r.look, r.faction, r.mine, 24.dp, side, Modifier.testTag(if (r.mine) "avatar.mine" else "avatar.theirs"))
                 Text(Tr.t(if (r.mine) "ui.hud.side.you" else "ui.hud.side.ai"), color = P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text("\u265F${r.left}", color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 r.vp?.let { Text("$it ${Tr.t("ui.map.vp")}", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
@@ -322,7 +326,7 @@ internal fun factionColor(faction: String?, mine: Boolean): Color = when (factio
 }
 
 @Composable
-private fun FactionBadge(faction: String?, mine: Boolean, size: androidx.compose.ui.unit.Dp) {
+internal fun FactionBadge(faction: String?, mine: Boolean, size: androidx.compose.ui.unit.Dp) {
     val c = androidx.compose.foundation.shape.CircleShape
     Box(
         Modifier.size(size).clip(c).background(factionColor(faction, mine), c).border(2.dp, SideColors.side(mine), c),

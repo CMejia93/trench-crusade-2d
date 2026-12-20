@@ -32,7 +32,7 @@ class OptionsTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
     @Before fun fresh() { Settings.resetAll(ctx); OptionGroups.reset() }
-    @After fun clean() { Settings.resetAll(ctx); OptionGroups.reset() }
+    @After fun clean() { Settings.resetAll(ctx); OptionGroups.reset(); Avatars.forTest = null }
 
     /** Every setting [Settings] exposes, by getter name (the two constant lists left out). */
     private fun snapshot(): Map<String, Any?> = Settings::class.java.declaredMethods
@@ -48,7 +48,7 @@ class OptionsTest {
         Settings.setAskBloodFrenzy(false); Settings.setAskBloodOnTests(false); Settings.setConfirmLeave(false); Settings.setCameraFollow(false); Settings.setMarkerPips(true)
         Settings.setEffectIcons(2); Settings.setShowUnavailableKit(false); Settings.setSeeThrough(0); Settings.setFollowShot(2); Settings.setHudLayout(false); Settings.setShowCover(false)
         Settings.setKeepAwake(false); Settings.setImmersive(false); Settings.setLandscape(false); Settings.setStyle(Personality.AGGRESSIVE); Settings.setDucats(900)
-        Settings.setSimGames(1000); Settings.setQuickDucats(800); Settings.setSideColor("teal")
+        Settings.setSimGames(1000); Settings.setQuickDucats(800); Settings.setSideColor("teal"); Settings.setAvatar("court/desecrated-saint")
         val changed = snapshot()
         // a new setting that this test does not change shows here: add its setter above
         assertEquals("settings this test leaves at their default", emptyList<String>(), defaults.keys.filter { defaults[it] == changed[it] })
@@ -83,5 +83,28 @@ class OptionsTest {
         rule.onNodeWithTag("sideColor.opponent").assertExists()
         Settings.resetAll(ctx)
         assertEquals("blue", Settings.sideColor)
+    }
+
+    /** APP-135: Options > Your avatar shows the current pick, "Change" opens the picker and a figure picked there is saved; "Your leader" goes back to none. */
+    @Test fun yourAvatarRowShowsAndSaves() {
+        rule.setContent { TcTheme { OptionsScreen {} } }
+        rule.onNodeWithText("CAMERA AND VIEW").performScrollTo().performClick()
+        assertEquals(null, Settings.avatar)
+        Avatars.forTest = listOf(Avatar("court", "desecrated-saint"), Avatar("sultanate", "janissary"))
+        rule.onNodeWithTag("avatar.change").performScrollTo().performClick()
+        rule.waitForIdle()
+        val first = Avatars.all(ctx).first { it.folder == Avatars.factions(Avatars.all(ctx)).first() }
+        rule.onNodeWithTag("avatar." + first.key).performClick()
+        rule.waitForIdle()
+        assertEquals(first.key, Settings.avatar)
+        rule.onNodeWithTag("avatar.current").assertExists()
+        rule.onNodeWithTag("avatar.change").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("avatar.leader").performClick()
+        rule.waitForIdle()
+        assertEquals(null, Settings.avatar)
+        Settings.setAvatar(first.key)
+        Settings.resetAll(ctx)
+        assertEquals(null, Settings.avatar)
     }
 }

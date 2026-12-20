@@ -63,6 +63,9 @@ object Settings {
     /** APP-132: the id of the player's side colour ([SideColors.PALETTE]); a Compose state so a change redraws the table and badges. */
     private val sideColorState = mutableStateOf("blue")
     val sideColor: String get() = sideColorState.value
+    /** APP-135: the figure shown as your avatar, "<faction folder>/<sheet>" (see [Avatars]); null shows your warband's leader. A Compose state. */
+    private val avatarState = mutableStateOf<String?>(null)
+    val avatar: String? get() = avatarState.value
     /** A window to spend an enemy's Blood Markers before its Success Rolls that do not target a model. */
     var askBloodOnTests = true; private set
     var askEvade = true; private set
@@ -105,6 +108,7 @@ object Settings {
         hudLayout = sp.getBoolean("hudLayout2", true)
         followShot = sp.getInt("followShot", 1)
         sideColorState.value = sp.getString("sideColor", "blue")?.takeIf { id -> SideColors.PALETTE.any { it.id == id } } ?: "blue"
+        avatarState.value = sp.getString("avatar", null)
         askBloodOnTests = sp.getBoolean("askBloodOnTests", true)
         askEvade = sp.getBoolean("askEvade", true)
         askBloodFrenzy = sp.getBoolean("askBloodFrenzy", true)
@@ -143,6 +147,7 @@ object Settings {
     fun setSeeThrough(v: Int) { seeThrough = v; p()?.edit()?.putInt("seeThrough", v)?.apply() }
     fun setFollowShot(v: Int) { followShot = v; p()?.edit()?.putInt("followShot", v)?.apply() }
     fun setSideColor(v: String) { sideColorState.value = SideColors.of(v).id; p()?.edit()?.putString("sideColor", sideColor)?.apply() }
+    fun setAvatar(v: String?) { avatarState.value = v; p()?.edit()?.apply { if (v == null) remove("avatar") else putString("avatar", v) }?.apply() }
     fun setHudLayout(v: Boolean) { hudLayout = v; p()?.edit()?.putBoolean("hudLayout2", v)?.apply() }
     fun setShowCover(v: Boolean) { showCover = v; p()?.edit()?.putBoolean("showCover", v)?.apply() }
     fun setKeepAwake(v: Boolean) { keepAwake = v; p()?.edit()?.putBoolean("keepAwake", v)?.apply() }
