@@ -563,6 +563,8 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
     var glory by remember { mutableStateOf(initial?.glory ?: 0) }
     var variant by remember { mutableStateOf(initial?.variant) }
     val counts = remember { mutableStateMapOf<String, Int>().apply { initial?.models?.let { putAll(it) } } }
+    // SIM-25: the pieces kept in the Armoury (Grand Cannon gun batteries)
+    val armoury = remember { mutableStateMapOf<String, Int>().apply { initial?.armoury?.let { putAll(it) } } }
     var tab by remember { mutableStateOf(if (initial == null) 1 else 0) }
     var showProblems by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
@@ -579,10 +581,10 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
     val vDef = Variants.byId(variant)
     val defs = data.models.values.filter { it.faction == faction && it.id !in Rosters.KIT_ENTRIES && Rosters.variantAllows(vDef, it.id) }
     fun maxOfKind(d: ModelDef): Int = vDef?.max?.get(d.id) ?: d.max ?: 6
-    val live = Roster(name.trim(), counts.filterValues { it > 0 }.toMap(), budget, variant, glory)
+    val live = Roster(name.trim(), counts.filterValues { it > 0 }.toMap(), budget, variant, glory, armoury.filterValues { it > 0 }.toMap())
     val gloryUsed = Rosters.gloryCost(data, live)
     val total = Rosters.cost(data, live)
-    // BUILDER-9: each line's ducats with the variant's prices; the lines add up to the total
+    // BUILDER-9: each line's ducats with the variant's prices; the lines and the Armoury add up to the total
     val lines = Rosters.lineCosts(data, live)
     val budgetNow = budget + (vDef?.budgetAdjust ?: 0)
     val gloryNow = glory + (vDef?.gloryBonus ?: 0)
@@ -602,10 +604,11 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
     fun applyVariant(rep: Rosters.Repair) {
         variant = rep.roster.variant
         counts.clear(); rep.roster.models.forEach { (k, n) -> counts[k] = n }
+        armoury.clear(); armoury.putAll(rep.roster.armoury)
     }
     fun pickVariant(id: String?) {
         val rep = Rosters.repairForVariant(data, live.copy(models = counts.toMap()), id)
-        if (rep.removed.isEmpty() && rep.dropped.isEmpty()) applyVariant(rep) else pendingVariant = rep
+        if (rep.removed.isEmpty() && rep.dropped.isEmpty() && rep.armouryDropped.isEmpty()) applyVariant(rep) else pendingVariant = rep
     }
     fun add(key: String) { counts[key] = (counts[key] ?: 0) + 1 }
     fun remove(key: String) { val n = counts[key] ?: 0; if (n <= 1) counts.remove(key) else counts[key] = n - 1 }
@@ -701,6 +704,25 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                         }
                     }
                 }
+                // SIM-25: the Armoury (Sultanate p.21), what the engine offers for this warband; nothing for most
+                val pieces = Rosters.armouryOptions(data, live)
+                if (pieces.isNotEmpty()) Text(Tr.t("ui.builder.armoury"), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                pieces.forEach { o ->
+                    val n = armoury[o.id] ?: 0
+                    Column(Modifier.fillMaxWidth().panel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(Tr.t("ui.builder.battery"), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                            Text(priceText(Rosters.armouryCost(data, Roster("", emptyMap(), armoury = mapOf(o.id to maxOf(1, n)))), 0) + if (n > 1) " " + Tr.t("ui.builder.forN", "n" to n) else "", color = P.gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
+                        Text(Tr.t("ui.builder.battery.text"), color = P.ash, fontSize = 11.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            IconBtn("−", { if (n <= 1) armoury.remove(o.id) else armoury[o.id] = n - 1 }, enabled = n > 0, size = 36)
+                            Text("$n", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.width(28.dp), textAlign = TextAlign.Center)
+                            IconBtn("+", { armoury[o.id] = n + 1 }, enabled = o.allowed, size = 36)
+                            o.reason?.let { Text(it, color = P.ash, fontSize = 11.sp) }
+                        }
+                    }
+                }
             }
         }
         @Composable
@@ -785,7 +807,7 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
             rep.removed.groupBy({ it.second }, { it.first }).map { (item, keys) ->
                 val who = keys.sumOf { counts[it] ?: 0 }
                 Tr.t("ui.builder.itemFrom", "item" to shownName(data.weapons[item]?.name ?: data.rules[item]?.name ?: item).substringBefore(" ("), "who" to (if (who == 1) shownName(Rosters.displayName(data, variant, keys.first())) else Tr.n("ui.n.model", who)))
-            }
+            } + rep.armouryDropped.map { (_, n) -> (if (n > 1) "$n × " else "") + Tr.t("ui.builder.battery") }
         AlertDialog(
             onDismissRequest = { pendingVariant = null },
             title = { Text(Tr.t("ui.builder.change.title", "name" to vName)) },

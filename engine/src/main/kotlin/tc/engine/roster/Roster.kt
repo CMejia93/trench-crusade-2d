@@ -8,9 +8,12 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import tc.engine.data.GameData
 
-/** A saved warband: model ids (variants like "praetor+blind-rage" included) with counts, and the ducat budget it was built for. */
+/**
+ * A saved warband: model ids (variants like "praetor+blind-rage" included) with counts, and the ducat budget it was built for. [armoury]: Battlekit kept in the
+ * Armoury instead of given to a model, by id (SIM-25: the Grand Cannon gun batteries of the Defenders of the Iron Wall, Sultanate p.21); files saved before it have none.
+ */
 @Serializable
-data class Roster(val name: String, val models: Map<String, Int>, val budget: Int = 700, val variant: String? = null, val glory: Int = 0) {
+data class Roster(val name: String, val models: Map<String, Int>, val budget: Int = 700, val variant: String? = null, val glory: Int = 0, val armoury: Map<String, Int> = emptyMap()) {
     val size get() = models.values.sum()
     /** The model ids, one per model, in the data's entry order (what the simulator and the game take). */
     fun modelIds(data: GameData): List<String> {
@@ -150,8 +153,30 @@ object Rosters {
 
     fun cost(data: GameData, models: Map<String, Int>) = models.entries.sumOf { (id, n) -> n * data.totalCost(data.model(id)) }
 
-    /** What the warband costs in ducats, with the variant's price changes (Claymore Smiths, Cold Steel) applied. */
-    fun cost(data: GameData, r: Roster): Int = cost(data, r.models) + variantDelta(data, r)
+    /** What the warband costs in ducats, with the variant's price changes (Claymore Smiths, Cold Steel) and its Armoury pieces. */
+    fun cost(data: GameData, r: Roster): Int = cost(data, r.models) + variantDelta(data, r) + armouryCost(data, r)
+
+    /** The Battlekit a warband may keep in its Armoury for the game: the Grand Cannon, fielded as a gun battery (Sultanate p.21). */
+    const val GUN_BATTERY = "grand-cannon"
+    val ARMOURY_PIECES = listOf(GUN_BATTERY)
+
+    /** Ducats of the pieces in the Armoury. */
+    fun armouryCost(data: GameData, r: Roster): Int = r.armoury.entries.sumOf { (id, n) -> maxOf(0, n) * (data.weapons[id]?.cost ?: data.rules[id]?.cost ?: 0) }
+
+    /**
+     * SIM-25: what the Builder's Armoury section lists for the warband [r]: each piece its variant may keep there, and whether one more is accepted. Like
+     * [options], the answer is [validate] itself; a warband that can keep nothing there gets an empty list.
+     */
+    fun armouryOptions(data: GameData, r: Roster): List<KitOption> = ARMOURY_PIECES.filter { armouryAllows(data, r.variant, it) }.map { id ->
+        val before = kitErrors(data, r.copy(armoury = r.armoury - id))
+        val after = kitErrors(data, r.copy(armoury = r.armoury + (id to (r.armoury[id] ?: 0) + 1)))
+        val fresh = (after.keys - before.keys).firstOrNull()
+        KitOption(id, has = (r.armoury[id] ?: 0) > 0, allowed = fresh == null, reason = fresh?.let { after.getValue(it) }, kind = if (fresh == null) null else Block.NOW)
+    }
+
+    /** May a warband of [variant] keep [id] in its Armoury? Only a piece of [ARMOURY_PIECES] that belongs to the variant. */
+    private fun armouryAllows(data: GameData, variant: String?, id: String): Boolean =
+        id in ARMOURY_PIECES && variant != null && "VARIANT-ITEM:$variant" in (data.weapons[id]?.tags ?: data.rules[id]?.tags).orEmpty()
 
     /**
      * What one more model `key` costs in a warband that already fields `others`, with the variant's prices:
@@ -166,7 +191,7 @@ object Rosters {
 
     /**
      * BUILDER-9: what each model costs in the warband, with the variant's own prices (`modelPrice`, `kitCost`, Cold Steel), one entry per model in
-     * [Roster.modelIds] order; the entries sum exactly to [cost]. A `firstOnly` model price and Cold Steel's half price for the first copy of each Melee
+     * [Roster.modelIds] order; the entries sum exactly to [cost] less [armouryCost]. A `firstOnly` model price and Cold Steel's half price for the first copy of each Melee
      * Weapon go to the first model in that order that qualifies, as the warband list shows them.
      */
     fun modelCosts(data: GameData, r: Roster): List<Int> {
@@ -215,14 +240,14 @@ object Rosters {
         return out
     }
 
-    /** BUILDER-9: each line of the warband list (a model key and all its copies) in ducats, with the variant's prices; the lines sum to [cost]. */
+    /** BUILDER-9: each line of the warband list (a model key and all its copies) in ducats, with the variant's prices; the lines sum to [cost] less [armouryCost]. */
     fun lineCosts(data: GameData, r: Roster): Map<String, Int> {
         val keys = r.models.filterValues { it > 0 }.entries.sortedBy { e -> data.models.keys.indexOf(e.key.substringBefore('+')) }.flatMap { (k, n) -> List(n) { k } }
         return keys.zip(modelCosts(data, r)).groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
     }
 
     /** BUILDER-9: the warband as a game takes it: its models ([Roster.modelIds]) and what each one cost in it ([modelCosts]). */
-    fun warband(data: GameData, r: Roster, name: String) = r.modelIds(data).let { ids -> tc.engine.sim.Warband(name, ids, modelCosts(data, r), ids.map { displayName(data, r.variant, it) }, modelGlory(data, r)) }
+    fun warband(data: GameData, r: Roster, name: String) = r.modelIds(data).let { ids -> tc.engine.sim.Warband(name, ids, modelCosts(data, r), ids.map { displayName(data, r.variant, it) }, modelGlory(data, r), maxOf(0, r.armoury[GUN_BATTERY] ?: 0)) }
 
     /** BUILDER-8: the name the warband's book prints for entry [key] in [variant] (Prussia's Lieutenant is the Hauptmann), else the entry's own name. */
     fun displayName(data: GameData, variant: String?, key: String): String =
@@ -519,8 +544,8 @@ object Rosters {
         return variantAllows(v, key.substringBefore('+')) && toks.none { it.startsWith("aura-") } && toks.all { variantKitOk(data, v, it) }
     }
 
-    /** What [repairForVariant] did: the repaired roster, each piece of kit taken off (model key before the change, item id) and each model dropped (its key). */
-    data class Repair(val roster: Roster, val removed: List<Pair<String, String>>, val dropped: List<String>, val added: List<String>)
+    /** What [repairForVariant] did: the repaired roster, each piece of kit taken off (model key before the change, item id), each model dropped (its key) and the Armoury pieces dropped. */
+    data class Repair(val roster: Roster, val removed: List<Pair<String, String>>, val dropped: List<String>, val added: List<String>, val armouryDropped: Map<String, Int> = emptyMap())
 
     /**
      * BUILDER-7: the warband [r] moved to [newVariant] (null = the standard list): models the new rules forbid are dropped, and those over its `max`;
@@ -559,7 +584,8 @@ object Rosters {
         nv?.required?.forEach { (rid, range) ->
             if (range.first > 0 && out.keys.none { it.substringBefore('+') == rid } && data.models[rid] != null) { val k = bareKey(data, rid); out[k] = 1; added += k }
         }
-        return Repair(r.copy(models = out, variant = newVariant), removed.distinct(), dropped, added)
+        val (kept, lost) = r.armoury.filterValues { it > 0 }.entries.partition { armouryAllows(data, newVariant, it.key) }
+        return Repair(r.copy(models = out, variant = newVariant, armoury = kept.associate { it.toPair() }), removed.distinct(), dropped, added, lost.associate { it.toPair() })
     }
 
     /** Warband-building checks that the data can express. Errors make the warband illegal; warnings are worth a look. */
@@ -708,6 +734,11 @@ object Rosters {
             d.gear.distinct().forEach { ruleCount.merge(it, 1, Int::plus) }
             d.abilities.forEach { ruleCount.merge(it, 1, Int::plus) }
             d.weapons.forEach { weaponCount.merge(it, 1, Int::plus) }
+        }
+        // a Grand Cannon kept as a gun battery counts against the same Limit as the one a Brazen Bull carries (Sultanate p.21)
+        for ((id, n) in r.armoury) if (n > 0) {
+            if (armouryAllows(data, r.variant, id)) weaponCount.merge(id, n, Int::plus)
+            else err(Tr.t("roster.armoury_not_allowed", "item" to (data.weapons[id]?.name ?: data.rules[id]?.name ?: id)))
         }
         for ((id, n) in ruleCount.toMap()) {
             // Machine Armour's limit does not count Mechanized Heavy Infantry.
@@ -1203,11 +1234,12 @@ object Rosters {
 
     /** A readable list, for sharing. */
     fun describe(data: GameData, r: Roster): String = buildString {
-        appendLine("${r.name} - ${cost(data, r.models)} / ${r.budget} ducats, ${r.size} models")
+        appendLine("${r.name} - ${cost(data, r.models) + armouryCost(data, r)} / ${r.budget} ducats, ${r.size} models")
         for ((id, n) in r.models.filterValues { it > 0 }.entries.sortedBy { data.models.keys.indexOf(it.key.substringBefore('+')) }) {
             val d = data.model(id)
             val extras = id.split('+').drop(1).map { t -> val b = t.removePrefix("~").removePrefix("dup:"); (if (t.startsWith("~")) "no " else if (t.startsWith("dup:")) "2nd " else "") + (data.rules[b]?.name ?: data.weapons[b]?.name ?: b) }.filter { !it.startsWith("Aura of") }
             appendLine("$n x ${d.name}${if (extras.isNotEmpty()) " (${extras.joinToString(", ")})" else ""}  ${data.totalCost(d) * n}")
         }
+        for ((id, n) in r.armoury) if (n > 0) appendLine("$n x ${data.weapons[id]?.name ?: id} (Armoury, gun battery)  ${armouryCost(data, r.copy(armoury = mapOf(id to n)))}")
     }
 }
