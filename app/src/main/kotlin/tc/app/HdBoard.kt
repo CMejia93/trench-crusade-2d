@@ -101,6 +101,8 @@ internal fun HdBoardPane(
     flight: tc.engine.sim.ShotFlight? = null, onFlightDone: () -> Unit = {},
     /** APP-49: the bands the HUD covers; framings keep the models in the rest of the view. */
     insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
+    /** APP-141: the bands of the HUD pieces that show now, read when an action starts or a target is picked. */
+    insetsNow: () -> tc.engine.play.ViewInsets = { insets },
     /** APP-49: where models stand on screen, for the roll strip's placement. */
     focus: FocusCtl? = null,
     /** APP-53: a long press on a model or cell opens a model sheet; [onCaption]: a tap on the opponent's caption. */
@@ -172,6 +174,7 @@ internal fun HdBoardPane(
     val standees = remember(board, view.models) {
         view.models.filter { it.alive && it.pos.x >= 0 && board.inBounds(it.pos) }.map { TableSprites.standee(board, it) }
     }
+    val latestInsets by androidx.compose.runtime.rememberUpdatedState(insetsNow)
     val latestStandees by androidx.compose.runtime.rememberUpdatedState(standees)
     val latestTap by androidx.compose.runtime.rememberUpdatedState(onTap)
     // push what is shown to the 3D scene after every composition (each call is cheap when nothing changed)
@@ -196,6 +199,16 @@ internal fun HdBoardPane(
     // the old one, a drag or pinch stops it, and the turn animation runs alongside untouched.
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var glideJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // the view swings round to its new step instead of jumping (45° steps, APP-20); a later turn carries on from where the view is
+    var swingJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun swing(ms: Int) {
+        swingJob?.cancel()
+        if (tc.spinDeg == 0.0) return
+        swingJob = scope.launch {
+            val spin = Animatable(tc.spinDeg.toFloat())
+            spin.animateTo(0f, tween(ms, easing = FastOutSlowInEasing)) { tc = tc.copy(spinDeg = value.toDouble()) }
+        }
+    }
     var paneW by remember { mutableFloatStateOf(0f) }; var paneH by remember { mutableFloatStateOf(0f) }
     // APP-49: where the running glide is heading (null when none), so the HUD places the roll strip against the resting framing
     val glideTo = remember { arrayOfNulls<TableCamera>(1) }
@@ -237,9 +250,9 @@ internal fun HdBoardPane(
             }
         }
     }
-    fun frame(shot: Shot?, ms: Int = shot?.ms ?: 0) {
+    fun frame(shot: Shot?, ms: Int = shot?.ms ?: 0, bands: tc.engine.play.ViewInsets = insets) {
         if (shot == null || paneW <= 0f || paneH <= 0f) return
-        val c = tc.framing(shot, paneW.toDouble(), paneH.toDouble(), insets)
+        val c = tc.framing(shot.on(board), paneW.toDouble(), paneH.toDouble(), bands)
         glide(c.targetX, c.targetZ, c.zoom, ms)
     }
     // follow the action (the Options switch can turn it off); a pane that appears late (the view switch) jumps to the end framing (APP-18)
@@ -249,14 +262,21 @@ internal fun HdBoardPane(
         val el = fxStart?.let { android.os.SystemClock.uptimeMillis() - it } ?: 0L
         val f0 = FxTiming.resume(f.ms, el) ?: return@LaunchedEffect
         val shot = CameraDirector.forFx(f, latestView) ?: return@LaunchedEffect
-        frame(shot, if (f0 >= FxTiming.FOLLOW_UNTIL) 0 else shot.ms)
+        frame(shot, if (f0 >= FxTiming.FOLLOW_UNTIL) 0 else shot.ms, latestInsets())
     }
-    // aiming: the attacker and the target both on screen
+    // aiming: the attacker and the target as large as they fit, the view turned so they lie across the screen when that helps (APP-141); it stays turned
     LaunchedEffect(armedTarget) {
+        if (armedTarget == null || !Settings.cameraFollow) return@LaunchedEffect
+        repeat(2) { androidx.compose.runtime.withFrameNanos { } }   // the odds bar and the target card have been laid out
         val v = latestView
         val t = v.models.firstOrNull { it.id == armedTarget } ?: return@LaunchedEffect
         val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
-        frame(CameraDirector.forAim(a, t))
+        if (paneW <= 0f || paneH <= 0f) return@LaunchedEffect
+        val shot = CameraDirector.forAim(a, t); val bands = latestInsets()
+        val by = CameraDirector.aimTurn(shot.on(board), tc, paneW.toDouble(), paneH.toDouble(), bands)
+        if (by != 0) tc = tc.turned(by)
+        frame(shot, bands = bands)
+        if (by != 0) swing(shot.ms)
     }
     // previewing a unit: it and every enemy it could target
     LaunchedEffect(previewId) {
@@ -275,11 +295,7 @@ internal fun HdBoardPane(
             "focus" -> view.models.firstOrNull { it.id == view.activeId }?.let { a -> frame(CameraDirector.forFocus(a, cam.radius)) }
             else -> {}
         }
-        // swing round to the new view instead of jumping (45° steps, APP-20; a tap mid-spin carries on from where the view is)
-        if (tc.spinDeg != 0.0) {
-            val spin = Animatable(tc.spinDeg.toFloat())
-            spin.animateTo(0f, tween(300, easing = FastOutSlowInEasing)) { tc = tc.copy(spinDeg = value.toDouble()) }
-        }
+        swing(300)
     }
 
     Box(modifier.background(P.bg).clipToBounds().onSizeChanged { paneW = it.width.toFloat(); paneH = it.height.toFloat() }) {
@@ -327,6 +343,7 @@ internal fun HdBoardPane(
                                 if (pastSlop) {
                                     if (zc != 1f || pc != Offset.Zero || rc != 0f) {
                                         glideJob?.cancel()      // the player's hand wins over a glide (APP-32)
+                                        if (swingJob?.isActive == true) { swingJob?.cancel(); twisted = true }   // and over a swing, which settles when it lifts
                                         val turning = thumbs == true
                                         var c = tc.panned(if (turning) 0.0 else pc.x.toDouble(), pc.y.toDouble(), size.height.toDouble()).zoomedBy(zc.toDouble())
                                         if (rc != 0f && ev.changes.count { it.pressed } >= 2) { c = c.twisted(-rc.toDouble()); twisted = true }
@@ -337,11 +354,7 @@ internal fun HdBoardPane(
                                 }
                             }
                         } while (!canceled && ev.changes.any { it.pressed })
-                        if (twisted) scope.launch {
-                            tc = tc.settled()
-                            val spin = Animatable(tc.spinDeg.toFloat())
-                            spin.animateTo(0f, tween(300, easing = FastOutSlowInEasing)) { tc = tc.copy(spinDeg = value.toDouble()) }
-                        }
+                        if (twisted) { tc = tc.settled(); swing(300) }
                     }
                 }
                 .pointerInput(board) {

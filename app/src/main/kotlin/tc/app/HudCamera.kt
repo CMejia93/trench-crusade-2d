@@ -118,6 +118,26 @@ internal object HudLayout {
     const val INSET_BOTTOM = 70.0
     /** APP-28 H6, APP-128: in portrait the action bar may take two rows of [BAR_BTN_H] buttons (111 dp) and its 6 dp margin: the room it takes. */
     const val INSET_BOTTOM_PORTRAIT = 122.0
+    /** APP-141: the roll strip's height until it has been measured. */
+    val STRIP_GUESS: Dp = 76.dp
+    /** APP-141: the room the caption of the opponent's action takes at the bottom. */
+    val CAPTION_ROOM: Dp = 56.dp
+    /** The most of the screen's height one of [momentInsets]' bands takes. */
+    private const val MOMENT_MAX = 0.55
+
+    /**
+     * APP-141: the bands left by the HUD pieces that show at the moment, for the framing of an action or an aim (the resting bands above stay for
+     * previews): [tops] are the bottom edges of the pieces along the top, [bottoms] the top edges of those along the bottom, both from the
+     * screen's top; null or unmeasured ones do not count.
+     */
+    fun momentInsets(screenW: Dp, screenH: Dp, tops: List<Dp?>, bottoms: List<Dp?>): tc.engine.play.ViewInsets {
+        val top = tops.mapNotNull { measured(it) }.maxOrNull() ?: 0.dp
+        val bottom = bottoms.mapNotNull { measured(it) }.minOrNull()?.let { screenH - it } ?: 0.dp
+        return tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), 0.0, top.value.toDouble(), 0.0, bottom.value.toDouble(),
+            if (top + bottom > screenH * 0.8f) 0.4 else MOMENT_MAX)
+    }
+    /** APP-141: whether a corner piece from [left] to [right] reaches into the middle third of the screen (else it stands clear of what is framed). */
+    fun inMiddle(screenW: Dp, left: Dp, right: Dp): Boolean = right > screenW / 3 && left < screenW * 2 / 3
     /** APP-28 H4: the share of the screen height the prompt sheet takes, and the width of its line and button beside the list in landscape. */
     const val PROMPT_WIDE = 0.42f
     const val PROMPT_PORTRAIT = 0.4f

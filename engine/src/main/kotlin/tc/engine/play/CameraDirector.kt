@@ -1,13 +1,33 @@
 package tc.engine.play
 
+import tc.engine.sim.Board
+import tc.engine.sim.Geometry
 import tc.engine.sim.Motion
 import tc.engine.sim.Pos
+
+/** APP-141: something to keep on screen: a base of radius [r] centred on ([x], [z]) inches, standing at [y], with a body [h] inches high. */
+data class FramePoint(val x: Double, val z: Double, val r: Double, val h: Double, val y: Double = 0.0)
 
 /**
  * What the camera should show (APP-32): a box on the table centred on ([cx], [cz]) inches, [halfW] x [halfH] inches either side, reached in [ms].
  * [single]: the box is one model (the 2D map shows it at its fixed close-up zoom, the 3D view fits the box).
+ * APP-141: with [points] (the models taking part, a landing point, a move's path) the camera fits those instead of the box, as close as it can.
  */
-data class Shot(val cx: Double, val cz: Double, val halfW: Double, val halfH: Double, val ms: Int, val single: Boolean = false)
+data class Shot(val cx: Double, val cz: Double, val halfW: Double, val halfH: Double, val ms: Int, val single: Boolean = false,
+                val points: List<FramePoint> = emptyList()) {
+    /** The [points] at the height of the ground they stand on (a model on a roof is framed on the roof). */
+    fun on(board: Board): Shot = if (points.isEmpty()) this else copy(points = points.map { p ->
+        val c = Pos(Math.floor(p.x).toInt(), Math.floor(p.z).toInt())
+        if (board.inBounds(c)) p.copy(y = board.heightAt(c).toDouble()) else p
+    })
+    /** Seen from straight above (the 2D map): the box round the bases of the [points]; the shot itself when it has none. */
+    fun flat(): Shot {
+        if (points.isEmpty()) return this
+        val x0 = points.minOf { it.x - it.r }; val x1 = points.maxOf { it.x + it.r }
+        val z0 = points.minOf { it.z - it.r }; val z1 = points.maxOf { it.z + it.r }
+        return copy(cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, halfW = (x1 - x0) / 2, halfH = (z1 - z0) / 2)
+    }
+}
 
 /**
  * APP-49: the bands of the view that the HUD covers, as fractions of its width ([left], [right]) and height ([top], [bottom]). A framing keeps
@@ -18,10 +38,10 @@ data class ViewInsets(val left: Double = 0.0, val top: Double = 0.0, val right: 
     fun free(w: Double, h: Double): ScreenRect = ScreenRect(left * w, top * h, w - right * w, h - bottom * h)
     companion object {
         val NONE = ViewInsets()
-        /** From bands measured in any unit on a view [w] x [h] of the same unit; each kept under 40% so a framing always has room. */
-        fun of(w: Double, h: Double, left: Double, top: Double, right: Double, bottom: Double): ViewInsets =
+        /** From bands measured in any unit on a view [w] x [h] of the same unit; each kept under [max] (40%) so a framing always has room. */
+        fun of(w: Double, h: Double, left: Double, top: Double, right: Double, bottom: Double, max: Double = 0.4): ViewInsets =
             if (w <= 0 || h <= 0) NONE
-            else ViewInsets((left / w).coerceIn(0.0, 0.4), (top / h).coerceIn(0.0, 0.4), (right / w).coerceIn(0.0, 0.4), (bottom / h).coerceIn(0.0, 0.4))
+            else ViewInsets((left / w).coerceIn(0.0, max), (top / h).coerceIn(0.0, max), (right / w).coerceIn(0.0, max), (bottom / h).coerceIn(0.0, max))
     }
 }
 
@@ -38,29 +58,53 @@ object CameraDirector {
     /** The 2D map's zoom for a single model. */
     const val SINGLE_ZOOM_2D = 2.2f
 
+    /** APP-141: the view turns for an aim only when that shows the two models at least this much larger. */
+    const val TURN_GAIN = 1.15
+    /** APP-141: a landing point is framed as a spot this many inches round. */
+    private const val SPOT = 0.5
+
     private fun cell(p: Pos) = (p.x + 0.5) to (p.y + 0.5)
+    private fun point(m: ModelView) = FramePoint(m.atX.toDouble(), m.atY.toDouble(), Geometry.radius(m.baseMm), Geometry.bodyHeight(m.baseMm, m.heightMm))
 
     /** Follow an action: a move frames its start and end, centred on the end; an attack or an ACTION with a target the middle of both; anything else the model. */
     fun forFx(fx: Fx, view: ViewState): Shot? {
         val ms = minOf(450, maxOf(0, fx.ms / 2))
-        fun at(id: Int) = view.models.firstOrNull { it.id == id }?.pos?.let { cell(it) }
+        fun model(id: Int) = view.models.firstOrNull { it.id == id }
+        fun at(id: Int) = model(id)?.pos?.let { cell(it) }
+        fun points(a: Int, b: Int) = listOfNotNull(model(a), model(b)).map { point(it) }
         fun single(p: Pair<Double, Double>) = Shot(p.first, p.second, SINGLE, SINGLE, ms, single = true)
         fun mid(a: Pair<Double, Double>, b: Pair<Double, Double>) =
             Shot((a.first + b.first) / 2, (a.second + b.second) / 2, Math.abs(a.first - b.first) / 2 + MARGIN, Math.abs(a.second - b.second) / 2 + MARGIN, ms)
         return when (val m = fx.motion) {
             is Motion.Travel -> {
                 val d = cell(m.path.last()); val s = cell(m.path.first())
-                Shot(d.first, d.second, Math.abs(s.first - d.first) + MARGIN, Math.abs(s.second - d.second) + MARGIN, ms)
+                val body = model(m.actor)?.let { point(it) } ?: FramePoint(0.0, 0.0, SPOT, TableCamera.FRAME_HEIGHT)
+                Shot(d.first, d.second, Math.abs(s.first - d.first) + MARGIN, Math.abs(s.second - d.second) + MARGIN, ms,
+                    points = m.path.map { p -> cell(p).let { body.copy(x = it.first, z = it.second) } })
             }
-            is Motion.Strike -> { val a = at(m.actor); val t = if (m.atPoint) m.landedAt?.let { cell(it) } else at(m.target); if (a != null && t != null) mid(a, t) else (a ?: t)?.let { single(it) } }
-            is Motion.Special -> { val a = at(m.actor); val t = if (m.target >= 0 && m.target != m.actor) at(m.target) else null; if (a != null && t != null) mid(a, t) else a?.let { single(it) } }
+            is Motion.Strike -> { val a = at(m.actor); val t = if (m.atPoint) m.landedAt?.let { cell(it) } else at(m.target)
+                if (a != null && t != null) mid(a, t).copy(points = if (m.atPoint) points(m.actor, -1) + FramePoint(t.first, t.second, SPOT, 0.0) else points(m.actor, m.target))
+                else (a ?: t)?.let { single(it) } }
+            is Motion.Special -> { val a = at(m.actor); val t = if (m.target >= 0 && m.target != m.actor) at(m.target) else null; if (a != null && t != null) mid(a, t).copy(points = points(m.actor, m.target)) else a?.let { single(it) } }
             is Motion.Activate -> at(m.actor)?.let { single(it) }
         }
     }
 
     /** Aiming: the middle of the attacker and the target, both on screen. */
     fun forAim(attacker: ModelView, target: ModelView): Shot =
-        Shot((attacker.atX + target.atX) / 2.0, (attacker.atY + target.atY) / 2.0, Math.abs(attacker.atX - target.atX) / 2.0 + MARGIN, Math.abs(attacker.atY - target.atY) / 2.0 + MARGIN, 350)
+        Shot((attacker.atX + target.atX) / 2.0, (attacker.atY + target.atY) / 2.0, Math.abs(attacker.atX - target.atX) / 2.0 + MARGIN, Math.abs(attacker.atY - target.atY) / 2.0 + MARGIN, 350,
+            points = listOf(point(attacker), point(target)))
+
+    /**
+     * APP-141: how many eighths ([TableCamera.turned], -3..4) to turn [cam] so that the aim [shot] (the attacker and the target) shows as large as it
+     * can, which lays the two side by side across the screen. 0 unless a turn shows them at least [TURN_GAIN] times larger than the view as it is; of
+     * turns that do about equally well, the smallest.
+     */
+    fun aimTurn(shot: Shot, cam: TableCamera, w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE): Int {
+        val zooms = (1 - TableCamera.STEPS / 2..TableCamera.STEPS / 2).associateWith { cam.turned(it).framing(shot, w, h, insets).zoom }
+        val least = maxOf(zooms.getValue(0) * TURN_GAIN, zooms.values.max() * 0.98)
+        return zooms.filterValues { it >= least }.keys.minByOrNull { Math.abs(it) } ?: 0
+    }
 
     /** Previewing a unit: it and every enemy it could target ([points], cells); null when there is nothing to frame. */
     fun forPreview(points: List<Pos>): Shot? {
