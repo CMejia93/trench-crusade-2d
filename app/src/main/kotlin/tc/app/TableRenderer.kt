@@ -184,8 +184,34 @@ class TableRenderer(private val context: Context) {
         val s = sprites[id] ?: return
         if (s.sheet?.cut?.atlas?.animations?.containsKey("death") == true) return   // pixel art plays its own end
         s.mi.setParameter("fade", gone)
-        playView.models.firstOrNull { it.id == id }?.let { ghostColour(s.ghostMi, it.mine, 1f - gone) }
+        playView.models.firstOrNull { it.id == id }?.let { ghostColour(s.ghostMi, it.mine, (1f - gone) * (thinned[id]?.second ?: 1f)) }
         if (gone == 0f) faded.remove(id) else faded[id] = gone
+    }
+
+    /** APP-100: the silhouettes thinned because the terrain in front is cut open instead (the sprite they were set on, and how much is left). */
+    private val thinned = HashMap<Int, Pair<Sprite, Float>>()
+    /** A model the cut opens for shows itself through the opening: its silhouette goes as the cut opens, and comes back as it closes. */
+    private fun thinGhosts() {
+        val open = cutPoints.mapNotNull { p -> p.id.takeIf { it >= 0 } }
+        if (open.isEmpty() && thinned.isEmpty()) return
+        for (id in (open + thinned.keys).distinct()) {
+            val s = sprites[id]; val m = playView.models.firstOrNull { it.id == id }
+            if (s == null || m == null) { thinned.remove(id); continue }
+            val part = if (id in open) 1f - cut else 1f
+            val was = thinned[id]
+            if (if (was == null) part == 1f else was.first === s && was.second == part) continue
+            ghostColour(s.ghostMi, m.mine, part * (1f - (faded[id] ?: 0f)))
+            if (part == 1f) thinned.remove(id) else thinned[id] = s to part
+        }
+    }
+
+    private var sentBlur = 1f
+    /** The miniature blur, off in the Eye view; APP-100: it fades out as a cut opens, so the model in the opening is sharp. */
+    private fun setBlur() {
+        val k = if (eyeCam != null) 0f else 1f - cut
+        if (k == sentBlur) return
+        sentBlur = k
+        view.setDepthOfFieldOptions(View.DepthOfFieldOptions().apply { enabled = k > 0f; cocScale = Dials.BLUR * k; maxForegroundCOC = Dials.MAX_BLUR_PX; maxBackgroundCOC = Dials.MAX_BLUR_PX })
     }
 
     private fun ghostColour(mi: MaterialInstance, mine: Boolean, part: Float) =
@@ -864,7 +890,8 @@ class TableRenderer(private val context: Context) {
             focus = if (!seeThrough) Focus.NONE else FocusSet.of(playView, b, fxNow, armedFocus, aimedFocus, previewFocus, eye = eyeCam != null)
         }
         // where they are drawn now, and which of them terrain hides from the camera
-        val live = focus.points.map { p -> drawnFoot[p.id]?.let { f -> p.copy(x = f.x, y = f.y, z = f.z) } ?: p }
+        val live = focus.points.map { p -> drawnFoot[p.id]?.let { f -> p.copy(x = f.x, y = f.y, z = f.z) } ?: p } +
+            listOfNotNull(followAt?.takeIf { seeThrough && follow != null }?.let { FocusSet.flying(it) })   // APP-100: and the projectile it flies with
         val hk = Triple(live, camEye, b)
         if (hk != hiddenKey) { hiddenKey = hk; hidden = live.filter { FocusSet.isHidden(it, b, camEye) } }
         if (hidden.isNotEmpty()) { cutPoints = hidden; cut = minOf(1f, cut + dt.toFloat() / CUT_IN_MS) }
@@ -880,7 +907,9 @@ class TableRenderer(private val context: Context) {
             mi.setParameter("focus", MaterialInstance.FloatElement.FLOAT4, focusBuf, 0, FocusSet.MAX)
             mi.setParameter("camPos", (camEye.x * INCH).toFloat(), (camEye.y * INCH).toFloat(), (camEye.z * INCH).toFloat())
         }
-        if (cut != sentCut) { sentCut = cut; mi.setParameter("cut", cut) }
+        // APP-100: the shader keeps 1 - 0.7 x its `cut` of the terrain: past 1 it opens further, down to nothing in the middle
+        if (cut != sentCut) { sentCut = cut; mi.setParameter("cut", cut * OPEN / 0.7f) }
+        thinGhosts(); setBlur()
         fadeEmbers()
     }
 
@@ -892,7 +921,7 @@ class TableRenderer(private val context: Context) {
             val p = tc.engine.play.V3(x, y + 0.4, z)
             var k = 0.0
             for (f in cutPoints) k = maxOf(k, capsule(p, f))
-            val a = (1.0 - 0.7 * cut * k).toFloat()
+            val a = (1.0 - OPEN * cut * k).toFloat()
             val was = emberAlpha[e] ?: 1f
             if (Math.abs(a - was) < 0.01f) continue
             if (a >= 1f) emberAlpha.remove(e) else emberAlpha[e] = a
@@ -926,10 +955,9 @@ class TableRenderer(private val context: Context) {
     private var eyeCam: tc.engine.play.EyeCamera? = null
     private var eyeHide: Int? = null
     fun setEye(e: tc.engine.play.EyeCamera?, hide: Int?) {
-        val was = eyeCam != null
         if (e != eyeCam) touch()
         eyeCam = e; eyeHide = if (e != null) hide else null
-        if (was != (e != null)) view.setDepthOfFieldOptions(View.DepthOfFieldOptions().apply { enabled = e == null; cocScale = Dials.BLUR; maxForegroundCOC = Dials.MAX_BLUR_PX; maxBackgroundCOC = Dials.MAX_BLUR_PX })
+        setBlur()
         tableCam?.let { applyCamera(it); faceCamera(it) }
     }
 
@@ -941,6 +969,8 @@ class TableRenderer(private val context: Context) {
     private var shellMi: MaterialInstance? = null
     /** Called on the frame thread when a followed shot has finished (or was skipped). */
     var onFollowEnd: (() -> Unit)? = null
+    /** Where the followed projectile is (inches). */
+    private var followAt: tc.engine.play.V3? = null
     val following: Boolean get() = follow != null
     fun followShot(path: List<tc.engine.play.V3>, ms: Int) {
         if (path.size < 2) return
@@ -975,7 +1005,7 @@ class TableRenderer(private val context: Context) {
             if (el > fo.ms + HOLD_MS) { follow = null; if (shell != 0) scene.removeEntity(shell); onFollowEnd?.invoke() }
             else {
                 val s = progress((el.toFloat() / fo.ms).coerceIn(0f, 1f))
-                val p = along(fo.path, s); val back = along(fo.path, (s - 0.06f).coerceAtLeast(0f))
+                val p = along(fo.path, s); followAt = p; val back = along(fo.path, (s - 0.06f).coerceAtLeast(0f))
                 var d = p - back; if (d.length < 1e-6) d = fo.path.last() - fo.path.first()
                 val flat = tc.engine.play.V3(d.x, 0.0, d.z).let { v -> if (v.length < 1e-6) tc.engine.play.V3(0.0, 0.0, 1.0) else v * (1.0 / v.length) }
                 val eye = p - flat * 3.0 + tc.engine.play.V3(0.0, 1.4, 0.0)
@@ -1309,6 +1339,8 @@ class TableRenderer(private val context: Context) {
         const val GLIDE_NS = 300_000_000L
         const val MAX_GLOW_LIGHTS = 8
         /** APP-50: how long the see-through cut takes to open and to close (ms). */
+        /** APP-100: how much of the terrain in the middle of an open cut goes (1: all of it). */
+        private const val OPEN = 1f
         const val CUT_IN_MS = 200f
         const val CUT_OUT_MS = 300f
     }

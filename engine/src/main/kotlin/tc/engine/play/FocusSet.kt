@@ -37,10 +37,12 @@ data class Focus(val why: Why, val points: List<FocusPoint>) {
 object FocusSet {
     /** The most points the terrain material takes (its `focus` array). */
     const val MAX = 4
-    /** The narrowest capsule, in inches: a little wider than a 25mm base and as tall as its picture. */
-    const val MIN_R = 1.2
+    /** APP-100: how much wider the capsules are than the models need (APP-50's sizes were 1.2" and 0.5"), so the model shows clearly in the opening. */
+    const val GROW = 1.6
+    /** The narrowest capsule, in inches: round a 25mm base and its picture, [GROW] times. */
+    const val MIN_R = 1.2 * GROW
     /** Inches added round a base. */
-    const val MARGIN = 0.5
+    const val MARGIN = 0.5 * GROW
     /** The widest capsule (a big BLAST), in inches: wider would cut most of the table. */
     const val MAX_R = 3.0
     /** The capsule aims this many radii above the foot (the material's shader has the same number). */
@@ -88,6 +90,9 @@ object FocusSet {
         return Focus.NONE
     }
 
+    /** APP-100: the projectile the camera follows, at [at] (inches): terrain between the camera and it is cut as round a model. */
+    fun flying(at: V3): FocusPoint = FocusPoint(-1, at.x, at.y, at.z, MIN_R)
+
     /** The capsule radius for a model on a [baseMm] base: its base's radius plus [MARGIN], at least [MIN_R]. */
     fun radius(baseMm: Int): Double = maxOf(MIN_R, baseMm / 25.4 / 2 + MARGIN).coerceAtMost(MAX_R)
 
@@ -104,8 +109,9 @@ object FocusSet {
 
     /** Whether terrain stands between [eye] and point [p] (see [hidden]). */
     fun isHidden(p: FocusPoint, board: Board, eye: V3): Boolean {
-        val tall = 2 * LIFT * p.r
-        return listOf(0.15, 0.5, 0.9).any { k -> blocked(board, eye, V3(p.x, p.y + tall * k, p.z), p.r * 0.5) }
+        val body = p.r / GROW      // the model itself, not the wider opening round it
+        val tall = 2 * LIFT * body
+        return listOf(0.15, 0.5, 0.9).any { k -> blocked(board, eye, V3(p.x, p.y + tall * k, p.z), body * 0.5) }
     }
 
     /**
