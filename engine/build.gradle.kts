@@ -95,7 +95,7 @@ tasks.withType<Test>().configureEach {
     inputs.dir(rootProject.file("app/src/main/assets/sprites")).withPropertyName("spriteSheets").withPathSensitivity(PathSensitivity.RELATIVE)
     // APP-64: I18nKeysUsedTest reads the sources of both modules for the text keys they ask for
     inputs.dir(rootProject.file("app/src/main/kotlin")).withPropertyName("appSources").withPathSensitivity(PathSensitivity.RELATIVE)
-    listOf("templateReport" to "tc.templateReport", "templateOnly" to "tc.templateOnly", "workbench" to "tc.workbench", "workbenchIters" to "tc.workbenchIters").forEach { (p, sp) ->
+    listOf("templateReport" to "tc.templateReport", "templateOnly" to "tc.templateOnly", "tradeOnly" to "tc.tradeOnly", "workbench" to "tc.workbench", "workbenchIters" to "tc.workbenchIters").forEach { (p, sp) ->
         (findProperty(p) as String?)?.let { systemProperty(sp, it) }
     }
     // The report's 1950 games ran out of the default 512 MB test heap after about 155 templates; -PtestHeap=4g gives the test JVM more.
