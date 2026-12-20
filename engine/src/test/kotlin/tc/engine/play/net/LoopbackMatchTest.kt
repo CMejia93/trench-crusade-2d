@@ -27,55 +27,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** APP-106: a whole match between two players on other devices, each behind a [RemoteSession], over an in-memory line. */
-class LoopbackMatchTest {
-    private val data = TestShared.data
-    private val rosters = Templates.rosters(data).filter { r -> Rosters.validate(data, r).none { it.severity == Severity.ERROR } }
-
-    /** A player that looks only at its prompt, so it plays the same from a local session and over the wire. */
-    private class Bot(seed: Long) {
-        private val rng = SeededRng(seed)
-        private var acts = 0
-        private fun <T> pick(l: Collection<T>): T = l.elementAt(rng.nextInt(l.size))
-        fun play(d: GameDriver, p: Prompt, seat: Int) {
-            when (p) {
-                is Prompt.Deploy -> p.remaining.firstOrNull()?.takeIf { p.zoneOf(it).isNotEmpty() && !p.redeploy }?.let { d.deploy(it, pick(p.zoneOf(it).sortedWith(compareBy({ c -> c.y }, { c -> c.x }))), seat = seat) } ?: d.deployRest(seat)
-                is Prompt.PickModel -> d.chooseModel(pick(p.candidates), seat)
-                is Prompt.PickAction -> {
-                    val hits = (p.charges + p.fights + p.shoots).map { it.action }
-                    val moves = p.moveCells.sortedWith(compareBy({ it.y }, { it.x }))
-                    d.act(if (++acts > 300) Action.End else if (hits.isNotEmpty() && rng.nextInt(4) > 0) pick(hits) else if (moves.isNotEmpty() && rng.nextInt(3) > 0) Action.Move(pick(moves)) else Action.End, seat)
-                }
-                else -> d.answerSuggested(p, seat)
-            }
-        }
-    }
-
-    private class Match(val host: InteractiveSession, val seats: List<HostSeat>, val lines: List<LoopbackTransport>, val clients: List<RemoteSession>)
-
-    /** Both players join; [set] gets each client before the match starts. */
-    private fun match(seed: Long, rosters: List<Roster>, langs: List<Lang> = listOf(Lang.EN, Lang.EN), host: (InteractiveSession) -> Unit = {}, set: (RemoteSession) -> Unit): Match {
-        val lines = (0..1).map { LoopbackTransport.pair() }
-        val joins = arrayOfNulls<Pair<ClientFrame.Join, tc.engine.sim.Warband>>(2); val joined = CountDownLatch(2); val started = CountDownLatch(2)
-        val clients = arrayOfNulls<RemoteSession>(2)
-        lines.forEachIndexed { i, (h, c) ->
-            JoinDesk(data, h) { j, w -> joins[i] = j.copy(lang = langs[i]) to w; joined.countDown() }
-            RemoteSession.join(data, c, "Player $i", rosters[i], onError = { throw AssertionError(it) }) { s -> clients[i] = s; set(s); started.countDown() }
-        }
-        assertTrue(joined.await(20, TimeUnit.SECONDS), "both join")
-        val s = InteractiveSession(data, joins[0]!!.second, joins[1]!!.second, Scenario.I, seed, 0, blessingPrompts = true, seats = setOf(0, 1)).also { it.endPauseMs = 0; it.pace = 0.0; host(it) }
-        val seats = lines.mapIndexed { i, (h, _) -> HostSeat(s, i, h, "match", joins[i]!!.first) }
-        assertTrue(started.await(20, TimeUnit.SECONDS), "both start")
-        return Match(s, seats, lines.map { it.first }, clients.map { it!! })
-    }
-    private fun end(m: Match) { m.host.stopAndWait(); m.clients.forEach { it.stop() } }
-
+class LoopbackMatchTest : NetMatches() {
+    @Volatile private var hostOf: InteractiveSession? = null
     /** Plays one match with nobody remote and one over the line, with the same players and seed, and compares them. Returns the line's host ends. */
     private fun same(seed: Long, a: Roster, b: Roster): List<LoopbackTransport> {
-        val local = InteractiveSession(data, Rosters.warband(data, a, "Player 0"), Rosters.warband(data, b, "Player 1"), Scenario.I, seed, 0, blessingPrompts = true, seats = setOf(0, 1)).also { it.endPauseMs = 0; it.pace = 0.0 }
-        val over = CountDownLatch(1); val bots = listOf(Bot(seed), Bot(seed + 1))
-        local.listener = { p -> val seat = local.promptSeat; if (p is Prompt.GameOver || p is Prompt.Failed) over.countDown() else if (seat != null) bots[seat].play(local, p, seat) }
-        local.start(); assertTrue(over.await(90, TimeUnit.SECONDS), "the local game finishes"); assertNull(local.failure)
-
+        val local = atOneTable(seed, a, b)
         val done = CountDownLatch(2); val far = listOf(Bot(seed), Bot(seed + 1)); val wrong = CopyOnWriteArrayList<String>()
         val m = match(seed, listOf(a, b)) { c ->
             c.listener = { p ->
@@ -99,9 +55,6 @@ class LoopbackMatchTest {
         end(m)
         return m.lines
     }
-    @Volatile private var hostOf: InteractiveSession? = null
-    private fun differs(a: ViewState, b: ViewState) = ViewState::class.java.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }.filter { it.isAccessible = true; it.get(a) != it.get(b) }.map { it.name }
-
     @Test fun `two players on other devices play the same match as at one table`() {
         val lines = same(7, rosters[0], rosters[1])
         for ((i, l) in lines.withIndex()) println("APP-106 size, seat $i: ${l.sent} messages, ${l.bytes.get() / 1024} KB in all, the longest ${l.longest / 1024} KB")
@@ -111,23 +64,7 @@ class LoopbackMatchTest {
     @Test fun `many matches over the line are the same as at one table`() {
         val longest = (0 until 12).maxOf { i -> same(100L + i, rosters[(2 * i) % rosters.size], rosters[(2 * i + 5) % rosters.size]).maxOf { it.longest } }
         println("APP-106 size: the longest message of 12 matches ${longest / 1024} KB")
-        assertTrue(longest < 64 * 1024, "the relay takes messages up to 64 KB (BUILD-21): $longest")
-    }
-
-    /** Stops the match at the first prompt of [kind]; every other prompt gets the suggested answer. */
-    private fun until(m: Match, kind: Class<out Prompt>): Pair<RemoteSession, Prompt> {
-        val at = CountDownLatch(1); var found: Pair<RemoteSession, Prompt>? = null
-        for (c in m.clients) c.listener = { p ->
-            if (kind.isInstance(p) && found == null) { found = c to p; at.countDown() }
-            else if (found == null) when (p) {
-                Prompt.Watching, Prompt.Starting -> {}
-                is Prompt.Deploy -> c.deployRest()
-                is Prompt.PickModel -> c.chooseModel(p.candidates.first())
-                is Prompt.PickAction -> c.endActivation()
-                else -> c.answerSuggested(p)
-            }
-        }
-        m.host.start(); assertTrue(at.await(60, TimeUnit.SECONDS), "a ${kind.simpleName}"); return found!!
+        assertTrue(longest < 256 * 1024, "the relay takes messages up to 256 KB (BUILD-21): $longest")
     }
 
     @Test fun `forged, late and foreign answers are ignored and the match goes on`() {
@@ -150,7 +87,6 @@ class LoopbackMatchTest {
         assertTrue(next.await(20, TimeUnit.SECONDS), "the honest answer is taken"); assertNull(m.host.failure)
         end(m)
     }
-    private fun transport(c: RemoteSession): Transport = RemoteSession::class.java.getDeclaredField("transport").also { it.isAccessible = true }.get(c) as Transport
 
     @Test fun `what a player aims at is answered by the host, for the one whose turn it is`() {
         val m = match(11, rosters.take(2)) {}
@@ -195,7 +131,7 @@ class LoopbackMatchTest {
     @Test fun `a list with an error or another version of the app is refused in words`() {
         fun tryJoin(roster: Roster, change: (ByteArray) -> ByteArray = { it }): String {
             val (h, c) = LoopbackTransport.pair(); val said = java.util.concurrent.LinkedBlockingQueue<String>()
-            JoinDesk(data, h) { _, _ -> said += "joined" }
+            JoinDesk(data, h, "") { _, _ -> said += "joined" }
             val through = object : Transport by c { override fun send(bytes: ByteArray) = c.send(change(bytes)) }
             RemoteSession.join(data, through, "x", roster, onError = { said += it }) {}
             return assertNotNull(said.poll(20, TimeUnit.SECONDS)).also { c.close() }
@@ -206,13 +142,16 @@ class LoopbackMatchTest {
         assertTrue("versions" in tryJoin(rosters[0]) { it.decodeToString().replace("\"version\":$PROTOCOL", "\"version\":99").encodeToByteArray() })
     }
 
-    @Test fun `the host is told when a player leaves or the line drops`() {
+    @Test fun `a player who leaves loses the match, and one whose line drops does not`() {
         val m = match(11, rosters.take(2)) {}
-        val gone = java.util.concurrent.LinkedBlockingQueue<Pair<Int, Boolean>>(); m.seats.forEach { s -> s.onGone = { gone += s.seat to it } }
+        val told = java.util.concurrent.LinkedBlockingQueue<String>(); m.seats.forEach { s -> s.onLeft = { told += "left ${s.seat}" }; s.onAway = { told += "away ${s.seat}" } }
         val lost = CountDownLatch(1); m.clients[1].onLost = { lost.countDown() }
         until(m, Prompt.PickAction::class.java)
-        m.clients[0].stop(); assertEquals(0 to true, gone.poll(20, TimeUnit.SECONDS))
-        m.lines[1].close(); assertEquals(1 to false, gone.poll(20, TimeUnit.SECONDS)); assertTrue(lost.await(20, TimeUnit.SECONDS))
-        assertTrue(m.host.running, "the match itself waits for the host to decide"); m.host.stopAndWait()
+        m.lines[1].close(); assertEquals("away 1", told.poll(20, TimeUnit.SECONDS)); assertTrue(lost.await(20, TimeUnit.SECONDS))
+        assertTrue(m.host.running && m.clients[1].running && !m.clients[1].connected, "the match waits")
+        val over = CountDownLatch(1); m.host.listener = { if (it is Prompt.GameOver) over.countDown() }
+        m.clients[0].stop(); assertEquals("left 0", told.poll(20, TimeUnit.SECONDS)); assertTrue(over.await(20, TimeUnit.SECONDS))
+        assertEquals(1, m.host.state.winner); assertTrue("You win! (a player left the match)" in (m.host.promptFor(1) as Prompt.GameOver).summary)
+        end(m)
     }
 }

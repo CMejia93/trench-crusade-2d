@@ -1,5 +1,6 @@
 package tc.engine.play.net
 
+import kotlinx.serialization.Serializable
 import tc.engine.data.GameData
 import tc.engine.i18n.Tr
 import tc.engine.play.Ask
@@ -8,23 +9,43 @@ import tc.engine.play.Fx
 import tc.engine.play.GameDriver
 import tc.engine.play.HistoryEntry
 import tc.engine.play.Prompt
+import tc.engine.play.Query
 import tc.engine.play.Reply
 import tc.engine.play.SeatOptions
 import tc.engine.play.ViewState
 import tc.engine.roster.Roster
+import tc.engine.roster.Rosters
 import tc.engine.sim.GameState
 import tc.engine.sim.OddsCache
 import tc.engine.sim.Pt
 import tc.engine.sim.RollEvent
 import tc.engine.sim.Scenario
 import tc.engine.sim.Simulator
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.reflect.KClass
+
+/**
+ * APP-107: what a player needs to take their seat back after their app was closed: the app may keep it in a file ([RemoteSession.rejoin]). [nonce] and
+ * [commitment]: this player's half of the seed and the seal on the host's ([FairDice]).
+ */
+@Serializable data class SeatTicket(val matchId: String, val key: String, val name: String, val roster: Roster, val nonce: String, val commitment: String)
+
+/** APP-107: whether the dice of a finished match were the ones agreed on, with the sentence to show. */
+class DiceCheck(val ok: Boolean, val text: String)
 
 /**
  * APP-106: one seat of a match that another device plays, behind the same [GameDriver] a screen uses for a game on this one: the views, prompts and
  * animations of the host come in, the answers go out. It plays no game of its own: [state] is a copy of the table for drawing, with only what the views say.
  * Made by [join]; every listener is called on the transport's thread.
+ *
+ * APP-107: when the line breaks or goes silent ([onLost]) the match is still on: [reconnect] with a new line, and the host sends everything as it is now
+ * ([onBack]). [tick] must be called about once a second. At the end [checkDice] plays the match again from the host's proof.
  */
-class RemoteSession private constructor(override val data: GameData, private val transport: Transport, hello: HostFrame.Hello, private val onError: (String) -> Unit) : GameDriver {
+class RemoteSession private constructor(
+    override val data: GameData, transport: Transport, private val hello: HostFrame.Hello, roster: Roster, name: String, nonce: String, commitment: String,
+    private val clock: () -> Long, private val onError: (String) -> Unit,
+) : GameDriver {
     val matchId: String = hello.matchId
     override val humanSide: Int = hello.seat
     /** The sides people play. */
@@ -32,6 +53,22 @@ class RemoteSession private constructor(override val data: GameData, private val
     override val scenario: Scenario = hello.scenario.scenario(hello.board.board())
     override val state: GameState = Simulator.newGameUndeployed(data, OddsCache(data), hello.warbands[0], hello.warbands[1], aOnLeft = hello.leftSide == 0, scenario = scenario)
     private val wire = Wire { id -> state.models.firstOrNull { it.id == id } }
+    val ticket = SeatTicket(matchId, hello.key, name, roster, nonce, commitment)
+
+    @Volatile private var line = transport
+    /** Messages are read one at a time, whichever line they come on. */
+    private val reading = Any()
+    @Volatile private var lastSeq = 0
+    @Volatile private var sentAt = clock()
+    @Volatile private var heardAt = clock()
+    @Volatile private var lostSince: Long? = null
+    /** The host is there. */
+    val connected: Boolean get() = open && lostSince == null
+    /** The line broke or went silent without [stop], and the host is there again; on the thread that noticed. */
+    @Volatile var onLost: (() -> Unit)? = null
+    @Volatile var onBack: (() -> Unit)? = null
+    /** How long the host may be away before [claim] is offered. */
+    @Volatile var claimMs = CLAIM_MS
 
     @Volatile override var prompt: Prompt = Prompt.Starting
         private set
@@ -42,16 +79,15 @@ class RemoteSession private constructor(override val data: GameData, private val
     @Volatile override var fxListener: ((Fx, Prompt, ViewState) -> Unit)? = null
     @Volatile override var endListener: ((EndNote, Prompt, ViewState) -> Unit)? = null
     @Volatile override var diceListener: ((ViewState) -> Unit)? = null
-    /** The line to the host closed without [stop]; called on the transport's thread. */
-    @Volatile var onLost: (() -> Unit)? = null
 
+    private var logTo = 0
     private val log = ArrayList<String>()
     private val history = ArrayList<HistoryEntry>()
     private val rolls = ArrayList<RollEvent>()
     override fun rollHistory(): List<RollEvent> = synchronized(rolls) { rolls.toList() }
 
     // ---------- to the host ----------
-    private fun send(f: ClientFrame) = transport.send(wire.encode(f))
+    private fun send(f: ClientFrame) { sentAt = clock(); line.send(wire.encode(f)) }
     override fun answer(a: Any, seat: Int) { if (seat == humanSide) send(ClientFrame.Answer(promptId, AnswerDto.of(a))) }
 
     @Volatile private var quiet = false
@@ -67,19 +103,42 @@ class RemoteSession private constructor(override val data: GameData, private val
     override var blessNext by options::blessNext
     override var blackHeartNext by options::blackHeartNext
 
-    private val queries = HashMap<Int, (Reply) -> Unit>()
+    /** A question to the host, waiting to be sent or answered. */
+    private class Asking(val query: Query, val read: (Reply) -> Unit)
+    private val queries = LinkedHashMap<KClass<out Query>, Asking>()
     private var queryId = 0
+    private var asking: Asking? = null
+    /** One question at a time is on its way (APP-107); of those waiting, a later one takes the place of an earlier one of the same kind, whose answer nobody needs any more. */
     override fun <R> query(ask: Ask<R>, done: (R) -> Unit) {
-        val id = synchronized(queries) { (++queryId).also { queries[it] = { r -> done(ask.read(r)) } } }
-        send(ClientFrame.Ask(id, ask.query))
+        synchronized(queries) { queries[ask.query::class] = Asking(ask.query) { r -> done(ask.read(r)) } }
+        askNext()
+    }
+    private fun askNext() {
+        val f = synchronized(queries) {
+            if (asking != null) return
+            val k = queries.keys.firstOrNull() ?: return
+            val q = queries.remove(k)!!; asking = q
+            ClientFrame.Ask(++queryId, q.query)
+        }
+        send(f)
+    }
+    private fun answered(f: HostFrame.QueryReply) {
+        val q = synchronized(queries) { if (f.id != queryId) return; asking.also { asking = null } }
+        f.reply?.let { q?.read?.invoke(it) }
+        askNext()
     }
 
     @Volatile private var noteId: Int? = null
     @Volatile private var noteUntil = 0L
     /** The host is waiting after an Activation ended. */
     override val pausing: Boolean get() = noteId != null && System.nanoTime() < noteUntil
-    override fun skipFx(fxId: Int) = send(ClientFrame.FxDone(fxId))
+    override fun skipFx(fxId: Int) { if (fxId == playing) playUntil = minOf(playUntil, clock()); send(ClientFrame.FxDone(fxId)) }
     override fun skipPause() { noteId?.let { send(ClientFrame.NoteDone(it)) } }
+    @Volatile private var playing = 0
+    /** When the animations handed to the screen so far will have been played. */
+    @Volatile private var playUntil = 0L
+    /** APP-107: the screen has more than [BEHIND_MS] still to play (the phone was asleep, the line held messages back): it goes straight to the latest table. */
+    private val behind: Boolean get() = playUntil - clock() > BEHIND_MS
     override fun skipDice() = send(ClientFrame.DiceDone)
     /** Only a match against the AI stops for the pause screen. */
     @Volatile override var paused: Boolean = false
@@ -89,15 +148,96 @@ class RemoteSession private constructor(override val data: GameData, private val
     override val running: Boolean get() = open && prompt !is Prompt.GameOver && prompt !is Prompt.Failed
     /** The host starts the match. */
     override fun start() {}
-    /** Leaves the match. */
-    override fun stop() { if (!open) return; open = false; send(ClientFrame.Leave); transport.close() }
+    /** Leaves the match, and so loses it when it is not over. To go away for a while, close the transport instead. */
+    override fun stop() { if (!open) return; open = false; send(ClientFrame.Leave); line.close() }
     override val canUndo: Boolean get() = false
     override fun undone(): GameDriver? = null
     override fun restarted(): GameDriver? = null
 
+    // ---------- the line (APP-107) ----------
+    private fun listen(t: Transport) {
+        t.onClose = { if (line === t) lost() }
+        t.onMessage = { b -> synchronized(reading) { if (line === t && open) wire.host(b)?.let { read(it) } } }
+    }
+    private fun lost() {
+        synchronized(queries) { queries.clear(); asking = null }
+        if (!open || lostSince != null) return
+        lostSince = clock()
+        onLost?.invoke()
+    }
+    /** Goes on over a new line to the same host; everything comes as it is now ([onBack]). The old line is closed. */
+    fun reconnect(transport: Transport) {
+        if (!open) return
+        val old = line
+        line = transport
+        old.onClose = null; old.close()
+        lost()
+        heardAt = clock()
+        listen(transport)
+        comeBack()
+    }
+    private fun comeBack() = synchronized(reading) { resumedAt = clock(); resume() }   // not while a message is still being read
+    @Volatile private var resumedAt: Long? = null
+    private fun resume() = send(ClientFrame.Resume(PROTOCOL, data.rulesVersion, matchId, ticket.key, lastSeq, Have(logTo, history.size, synchronized(rolls) { rolls.lastOrNull()?.id ?: 0 }), OptionsDto(options), Tr.lang))
+    /** Keeps the line alive and notices when the host has gone silent. */
+    fun tick() {
+        if (!open) return
+        val now = clock()
+        if (lostSince == null && now - sentAt >= PING_MS) send(ClientFrame.Ping)
+        if (lostSince == null && now - heardAt >= SILENT_MS) lost()
+    }
+    /** The host has been away so long that this player may [claim] the win, or go on waiting. */
+    val claimable: Boolean get() = running && lostSince?.let { clock() - it >= claimMs } == true
+    /** Ends the match here, won by this player, when [claimable]. */
+    fun claim() {
+        if (!claimable) return
+        val p = Prompt.GameOver(Tr.t("prompt.you_win") + " (" + Tr.t("net.was_away") + ")\n" + Tr.t("prompt.victory_points_you_opponent", "v" to view.vpMine, "v2" to view.vpTheirs))
+        prompt = p; open = false
+        line.close()
+        listener?.invoke(p)
+    }
+
+    // ---------- the dice (APP-107) ----------
+    @Volatile private var proof: HostFrame.Proof? = null
+    /**
+     * Plays the finished match again from what the host has shown at its end and compares it with what this player saw: the seed agreed on, every dice and
+     * the last table. It takes some seconds: not on the screen's thread. Null while there is nothing to check (the match is not over, or ended without its host).
+     */
+    fun checkDice(): DiceCheck? {
+        val p = proof ?: return null
+        return runCatching { fair(p) }.getOrDefault(false).let { DiceCheck(it, Tr.t(if (it) "net.dice_verified" else "net.dice_not_verified")) }
+    }
+    private fun fair(p: HostFrame.Proof): Boolean {
+        if (FairDice.commitment(p.secret) != ticket.commitment || p.nonces[humanSide] != ticket.nonce) return false
+        if (hello.warbands[humanSide] != Rosters.warband(data, ticket.roster, ticket.name.take(40))) return false
+        val papers = MatchPapers(matchId, p.secret, p.nonces, emptyMap(), emptyList())
+        val again = MatchRecord(PROTOCOL, data.rulesVersion, papers, humanSide, people, hello.warbands, hello.scenario, hello.board, p.played).session(data, humanSide)
+        val stopped = CountDownLatch(1)
+        again.listener = { stopped.countDown() }   // at the end, or where the record no longer fits the game
+        again.start()
+        val done = stopped.await(5, TimeUnit.MINUTES)
+        val same = done && again.prompt is Prompt.GameOver && table(again.view) == table(view) && dice(again.rollHistory()) == dice(rollHistory())
+        again.stop()
+        return same
+    }
+    private fun table(v: ViewState): List<Any?> = listOf<Any?>(v.turn, v.vpMine, v.vpTheirs) +
+        v.models.map { listOf<Any?>(it.id, it.pos, it.atX, it.atY, it.status, it.blood, it.infection, it.sin, it.blessing, it.toughUsed) }
+    private fun dice(l: List<RollEvent>) = l.map { e -> listOf<Any?>(e.id, e.turn, e.actorId, e.targetId, e.steps.map { it.dice }) }
+
     // ---------- from the host ----------
     private fun read(m: HostMessage) {
-        when (val f = m.frame) {
+        heardAt = clock()
+        val f = m.frame
+        if (f is HostFrame.Back) {   // sent again until the host has heard; one answer to each is enough
+            if (f.matchId == matchId && resumedAt.let { it == null || clock() - it >= PING_MS / 2 }) comeBack()
+            return
+        }
+        if (f is HostFrame.Error) { onError(f.message); return }
+        val back = lostSince != null
+        lostSince = null
+        lastSeq = maxOf(lastSeq, m.seq)
+        if (back) onBack?.invoke()
+        when (f) {
             is HostFrame.View -> show(f)
             is HostFrame.Asked -> {
                 quiet = true
@@ -110,25 +250,35 @@ class RemoteSession private constructor(override val data: GameData, private val
             is HostFrame.FxEvent -> {
                 if (f.watching) prompt = Prompt.Watching
                 val l = fxListener
-                if (l != null) l(f.fx, prompt, view) else skipFx(f.fx.id)
+                if (l == null) skipFx(f.fx.id)
+                else if (behind) { skipFx(f.fx.id); listener?.invoke(prompt) }
+                else { playing = f.fx.id; playUntil = maxOf(playUntil, clock()) + f.fx.ms; l(f.fx, prompt, view) }
             }
             is HostFrame.EndNoteEvent -> {
                 if (f.watching) prompt = Prompt.Watching
                 noteId = f.note.id; noteUntil = System.nanoTime() + f.note.pauseMs * 1_000_000L
                 val l = endListener
-                if (l != null) l(f.note, prompt, view) else skipPause()
+                if (l == null) skipPause()
+                else if (behind) { skipPause(); listener?.invoke(prompt) }
+                else l(f.note, prompt, view)
             }
             HostFrame.DiceEvent -> { val l = diceListener; if (l != null) l(view) else skipDice() }
-            is HostFrame.QueryReply -> synchronized(queries) { queries.remove(f.id) }?.let { done -> f.reply?.let(done) }
-            is HostFrame.Error -> onError(f.message)
-            is HostFrame.Hello -> {}
+            is HostFrame.QueryReply -> answered(f)
+            is HostFrame.Past -> add(f.news)
+            is HostFrame.Proof -> proof = f
+            HostFrame.Ping, is HostFrame.Hello, is HostFrame.Offer, is HostFrame.Back, is HostFrame.Error -> {}
         }
     }
 
+    private fun add(n: News) {
+        if (n.restart) { log.clear(); logTo = 0; history.clear(); synchronized(rolls) { rolls.clear() } }
+        log += n.log.takeLast(maxOf(0, n.logTo - logTo)); logTo = maxOf(logTo, n.logTo)
+        history += n.history.takeLast(maxOf(0, n.historyTo - history.size))
+        synchronized(rolls) { val last = rolls.lastOrNull()?.id ?: 0; rolls += n.rolls.filter { it.id > last } }
+    }
     private fun show(f: HostFrame.View) {
         noteId = null
-        log += f.news.log; history += f.news.history
-        synchronized(rolls) { rolls += f.news.rolls }
+        add(f.news)
         val v = f.view.copy(log = log.takeLast(200), history = history.toList(), rolls = rolls.takeLast(30))
         f.board?.let { state.board = it.board() }
         val seen = v.models.associateBy { it.id }
@@ -148,27 +298,43 @@ class RemoteSession private constructor(override val data: GameData, private val
     }
 
     companion object {
+        /** How far the animations may lag behind the table before some are left out ([behind]). */
+        const val BEHIND_MS = 6_000L
+
         /**
          * Asks the host at the other end of [transport] for a seat, with [roster]. [onStart] gets the session when the host has made the match (set its listeners
          * there: nothing more is read before it returns); [onError] a refusal, or an error later on, in words.
          */
-        fun join(data: GameData, transport: Transport, name: String, roster: Roster, onError: (String) -> Unit = {}, onStart: (RemoteSession) -> Unit) {
+        fun join(data: GameData, transport: Transport, name: String, roster: Roster, onError: (String) -> Unit = {}, clock: () -> Long = ::now, onStart: (RemoteSession) -> Unit) {
+            var commitment = ""; var nonce = ""
+            greet(data, transport, onError, ClientFrame.Hi(PROTOCOL, data.rulesVersion, Tr.lang), onStart,
+                onOffer = { o -> commitment = o.commitment; nonce = FairDice.secret(); ClientFrame.Join(PROTOCOL, data.rulesVersion, name, roster, Tr.lang, nonce) }) { h ->
+                RemoteSession(data, transport, h, roster, name, nonce, commitment, clock, onError)
+            }
+        }
+        /** APP-107: takes back the seat of [ticket] after this app was closed; as [join], with the match where it is now. */
+        fun rejoin(data: GameData, transport: Transport, ticket: SeatTicket, onError: (String) -> Unit = {}, clock: () -> Long = ::now, onStart: (RemoteSession) -> Unit) {
+            val back = ClientFrame.Resume(PROTOCOL, data.rulesVersion, ticket.matchId, ticket.key, 0, null, null, Tr.lang)
+            greet(data, transport, onError, back, onStart, onOffer = { null }) { h -> RemoteSession(data, transport, h, ticket.roster, ticket.name, ticket.nonce, ticket.commitment, clock, onError) }
+        }
+        private fun now() = System.nanoTime() / 1_000_000
+
+        private fun greet(data: GameData, transport: Transport, onError: (String) -> Unit, first: ClientFrame, onStart: (RemoteSession) -> Unit, onOffer: (HostFrame.Offer) -> ClientFrame?, make: (HostFrame.Hello) -> RemoteSession) {
             val wire = Wire { null }
-            fun greet(b: ByteArray) {
+            fun otherApp(version: Int, rules: String) = (version != PROTOCOL || rules != data.rulesVersion).also { if (it) { onError(Tr.t("net.other_version")); transport.close() } }
+            transport.onMessage = { b ->
                 when (val f = wire.host(b)?.frame) {
-                    is HostFrame.Hello -> {
-                        if (f.version != PROTOCOL || f.rules != data.rulesVersion) { onError(Tr.t("net.other_version")); transport.close(); return }
-                        val s = RemoteSession(data, transport, f, onError)
-                        transport.onClose = { if (s.open) { s.open = false; s.onLost?.invoke() } }
-                        transport.onMessage = { m -> s.wire.host(m)?.let { s.read(it) } }
+                    is HostFrame.Offer -> if (!otherApp(f.version, f.rules)) onOffer(f)?.let { transport.send(wire.encode(it)) }
+                    is HostFrame.Hello -> if (!otherApp(f.version, f.rules)) {
+                        val s = make(f)
                         onStart(s)
+                        s.listen(transport)
                     }
                     is HostFrame.Error -> onError(f.message)
                     else -> {}
                 }
             }
-            transport.onMessage = ::greet
-            transport.send(wire.encode(ClientFrame.Join(PROTOCOL, data.rulesVersion, name, roster, Tr.lang)))
+            transport.send(wire.encode(first))
         }
     }
 }

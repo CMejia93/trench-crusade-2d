@@ -705,6 +705,9 @@ private fun GameState.finish(w: Int, reason: String) {
     note(Tr.t("log.turns.game_over", "v" to tc.engine.play.LogText.GAME, "v2" to (if (w < 0) Tr.t("log.turns.draw") else Tr.t("log.turns.side_wins", "v" to ('A' + w))), "reason" to reason))
 }
 
+/** APP-107: [side] loses the game here, with the Victory Points as they stand. */
+internal fun GameState.giveUp(side: Int, reason: String) = finish(1 - side, reason)
+
 // ---------- end of turn ----------
 /** Glorious Deeds that a warband's own rules add to the scenario's list (Petty Noble, Envy), worth 1 VP: the compendium gives no value of its own. */
 private val EXTRA_DEEDS = ScenarioBrief.warbandDeedVp
