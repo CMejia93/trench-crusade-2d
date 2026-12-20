@@ -105,6 +105,14 @@ Christian asked for the game in a PC web browser (plan `docs/plans/2026-12-18-ap
 ## Amendment (2026-12-20, code)
 APP-106 builds on APP-105 as it was built, which needs no design choice: a prompt's seat is read from the session (`promptSeat`, `promptFor(side)`), not from a `Prompt.seat` field, so `Ask` is sent to the seat `promptSeat` names. `Fx.byAi`, `Fx.text` and `EndNote.mine` are relative to `humanSide`; `HostSeat` turns them round when it serves the other seat.
 
+## Amendment (2026-12-20, code: APP-106)
+Nothing here needs a design choice; what changes against the text above:
+- **Step 1:** the engine's own classes are the wire form (`@Serializable`, a model written as its id), so there are no mirror DTOs to map by hand and a new prompt kind that cannot be sent fails `ProtocolRoundTripTest`. `GameOver` is not a frame of its own: it arrives as a prompt; APP-107 adds the record. `Hello` carries a `BoardDto`, not a `MapDto`, because a match changes its table (Altars, fire, demolished pieces) and a `MapDto` holds only the map it started from.
+- **Step 1, text:** each seat's views, prompts and previews are made on the host in the language that seat reads (`SeatOptions.lang`, sent in `Join`), instead of sending keys. Texts made once for both players stay in the host's language: APP-172 (finding).
+- **Step 4:** the questions a screen asks while aiming or dragging go through `GameDriver.query(Ask..., done)`, answered at once by a local session and later by a remote one; APP-118 moves the screen to it.
+- **BUILD-21 step 2:** the longest message of 12 matches was 54 KB, too near the relay's 64 KB: the relay's frame limit is 256 KB.
+- **APP-107 step 5** is done here: with a screen on the host only that screen cuts an animation short; with none (the web Worker) the remote screens do.
+
 ## Execution log
 APP-105:
 | Session | Start | End | Duration | Commits | Result |
@@ -117,6 +125,9 @@ Started 2026-12-20T06:44 · Resolved 2026-12-20T07:14 · Elapsed 0h 30m · Activ
 APP-106:
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (PC thread) | 2026-12-20T10:29 | 2026-12-20T10:49 | 0h 20m | `APP: APP-106 network protocol, host seat and remote session` | done; amended; stale check: small drift |
+
+Started 2026-12-20T10:29 · Resolved 2026-12-20T10:49 · Elapsed 0h 20m · Active 0h 20m
 
 APP-107:
 | Session | Start | End | Duration | Commits | Result |
@@ -142,5 +153,18 @@ APP-109:
 **Differs from the plan:** the prompt's seat is on the session (`promptSeat`, `promptFor(side)`), not on each `Prompt`. `Fx.byAi`, `Fx.text` and `EndNote.mine` stay relative to `humanSide`, so APP-106 turns them round for the other seat.
 
 **Left out:** step 6, the optional "Pass and play" screen: APP-161 (finding).
+
+**Phone test:** none (nothing in the app changed).
+
+## Outcome (2026-12-20): APP-106
+**Intent:** everything a player sees and answers crosses a byte stream, so a match can be played from another device.
+
+**Applied solution:** PR 136. `play/net/Protocol.kt` (version 1, JSON), `Transport`, `JoinDesk` (refuses another version or a list with an error, in words), `HostSeat` (serves one seat of an `InteractiveSession`) and `RemoteSession` (the same seat on the other device). `GameDriver` is what a screen needs of either; `InteractiveSession` implements it and the app compiles unchanged. A session takes any number of watching seats beside its own screen, numbers its prompts, and treats an answer its check cannot even read as a refused one. The long lists of a view (log, history, rolls) are sent once. Tests: `ProtocolRoundTripTest` (every kind of prompt, answer, query, frame, action and motion; every map), `LoopbackMatchTest` (a whole match over the line equals the same seed at one table, view by view; forged, late and foreign answers; options, languages, leaving; 12 more matches as a slow test). Quick engine suite 1,920 passed; app tests and app compile pass.
+
+**Measured:** about 750 messages and 9 MB for each seat in a whole match, the longest message 54 KB.
+
+**Differs from the plan:** see the amendment of 2026-12-20 (APP-106).
+
+**Left out:** texts made once for both players stay in the host's language: APP-172 (finding).
 
 **Phone test:** none (nothing in the app changed).
