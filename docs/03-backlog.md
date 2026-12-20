@@ -13,7 +13,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-36** [THREAD] [Sonnet] (🔒 S5 waits for phone check APP-38; ⛓ waits for APP-146: APP-38 is re-run on its 128 px figures and the tuning starts from them; done S0-S4, S6; left: S5 phone check and tuning, 07 "APP-38"): unit sprites. Plan: `docs/plans/2026-12-13-app-36-unit-sprites.md`.
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
-- **APP-134** [CODE] [Sonnet]: a scoreboard, one row per side, and "Turn 2 / 5". Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-134.
 - **APP-125** [CODE] [Sonnet]: no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
 - **APP-126** [CODE] [Sonnet]: a Glorious Deeds table opened from the briefs, the match and the end-of-game summary. Plan: `docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`.
 - **APP-131** [CODE] [Sonnet] (`SideColors` is done): the roll strip at the top centre in the rolling side's colour; Injury dice red. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-131.
@@ -24,7 +23,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-99** [THREAD] [Opus]: a shot over 12" zooms on the shooter, then follows the projectile. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
 - **APP-100** [THREAD] [Opus]: followed and targeted models behind terrain show clearly through a larger see-through cut. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
 - **APP-102** [THREAD] [Opus]: Eye view offered for every ranged attack. Plan: `docs/plans/2026-12-17-app-97-camera-behaviour.md`.
-- **APP-136** [CODE] [Sonnet] (⛓ waits for APP-131: the strip's top-centre spot; ⛓ waits for APP-134: the turn leaves the 🎲 chip): the roll history pulled down from a handle at the top centre; the 🎲 chip goes. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-136.
+- **APP-136** [CODE] [Sonnet] (⛓ waits for APP-131: the strip's top-centre spot): the roll history pulled down from a handle at the top centre; the 🎲 chip goes. Plan: `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`, APP-136.
 - **APP-95** [CODE] [Opus]: placement phase camera behind your deployment zone, facing the opponent. Plan: `docs/plans/2026-12-17-app-95-deployment-row.md`.
 - **SIM-38** [CODE] [Opus] (ahead of APP-78, which draws the forced moves): a forced move may Climb (Rulebook p.19). Plan: `docs/plans/2026-12-19-sim-38-forced-moves-climb.md`.
 - **SIM-37** [CODE] [Sonnet]: Scenario I's Suicidal Bravery is scored (Rulebook p.79, p.18). Plan: `docs/plans/2026-12-19-sim-37-suicidal-bravery.md`.

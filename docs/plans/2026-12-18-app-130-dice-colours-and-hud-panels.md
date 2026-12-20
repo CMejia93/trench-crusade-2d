@@ -319,6 +319,9 @@ Started 2026-12-19T19:00:00-05:00 · Resolved 2026-12-19T20:00:00-05:00 · Elaps
 ## Execution log (APP-134)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-19T20:05:00-05:00 | 2026-12-19T20:50:00-05:00 | 45m | PR 107 | done (stale check: small drift) |
+
+Started 2026-12-19T20:05:00-05:00 · Resolved 2026-12-19T20:50:00-05:00 · Elapsed 45m · Active 45m
 
 ## Execution log (APP-136)
 | Session | Start | End | Duration | Commits | Result |
@@ -378,3 +381,14 @@ Started 2026-12-19T18:05:00-05:00 · Resolved 2026-12-19T18:35:00-05:00 · Elaps
 **Left out.** Nothing.
 
 **Phone test.** 07 smoke step 4 names the colour; no phone-only test.
+
+## Outcome (2026-12-19, APP-134)
+**Intent.** The force counter showed only the two counts, the turn and VP lived in a top chip, and nothing said whose Activation it was.
+
+**Applied solution** (PR 107). `HudActionBar.kt`: `ScoreRow`, `scoreRows(view, mineFaction, theirFaction, showVp)` (yours first, models left from `forceCounts`, VP, the side of the active model marked), `turnText(view)` ("Turn 2 / 5", "Deployment" before Turn 1), `HudScoreboard` (a row per side: stripe in `SideColors.side`, `FactionBadge`, You / AI, models left, VP in gold, a play mark on the acting side; an `onTap` for APP-126's Glorious Deeds entry) and `HudTurnPanel`. `GameScreen.kt`: in landscape the scoreboard is at the bottom right (`hud-score`, was `hud-count`) and the Turn panel at the bottom left (`hud-turn`), both lifted by `counterBottom`; the top chip is the dice alone; the point-ACTION aim buttons clear the Turn panel (`HudLayout.TURN_ROOM`); `COUNTER_BOTTOM_ROOM` 44 to 76 dp for the taller panel; `hud-turn` joins the roll strip's reserved list. Texts `ui.hud.turn`, `ui.hud.turn.deploy`, `ui.hud.side.you`, `ui.hud.side.ai`. Tests: `HudLayoutTest` (`scoreRowsAndTurnText`; the layout check asserts the Turn panel at the bottom left, level with the scoreboard, overlapping nothing).
+
+**Differs from the plan.** Portrait keeps APP-150's one-line counter at the top and the chip text "T2/5 · VP": a two-row panel does not fit the top row, and the plan placed the new panels only at the bottom corners (finding APP-159). `ViewState` has no `usesVp`, so VP always shows, as the chip did. The avatar slot is not drawn until APP-135. APP-126's entry is `HudScoreboard(onTap = ...)`, left unset because APP-126 is not built. `COUNTER_WIDTH` stays 150 dp (the rows fit).
+
+**Left out.** The portrait scoreboard and Turn panel (finding APP-159).
+
+**Phone test.** 07 smoke step 4 and APP-54 steps 1 and 2 reworded.
