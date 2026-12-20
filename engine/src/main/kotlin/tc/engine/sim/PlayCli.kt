@@ -59,7 +59,7 @@ object PlayCli {
         val me = humanSide; val them = 1 - humanSide
         out.println(when (state.winner) { me -> "You win!"; them -> "The AI wins."; else -> "Draw." } + " (${state.endReason})")
         out.println("Victory points: you ${state.vp[me]}, AI ${state.vp[them]}")
-        fun vpOf(d: String) = scenario.deedVp[d] ?: ScenarioBrief.warbandDeedVp[d] ?: 0
+        fun vpOf(d: String) = ScenarioBrief.vpOf(scenario, d)
         for (s in listOf(me, them)) if (state.deeds[s].isNotEmpty()) out.println("${if (s == me) "Your" else "AI"} deeds: ${state.deeds[s].keys.joinToString { "$it +${vpOf(it)} VP" }}")
         return state
     }

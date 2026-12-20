@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -42,6 +43,7 @@ internal fun HudPauseScreen(
 ) {
     var ask by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
+    var deeds by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler { if (showLog) showLog = false else onResume() }
     Box(modifier.fillMaxSize().background(P.bg.copy(alpha = PAUSE_SCRIM))
         // the default (Main) pass: the buttons have had the touch before the layer takes it from the map beneath
@@ -58,11 +60,13 @@ internal fun HudPauseScreen(
             TacticalButton(Tr.t("ui.menu.options"), onOptions, Modifier.fillMaxWidth(), filled = false)
             TacticalButton(Tr.t("ui.hud.pause.rules"), onRules, Modifier.fillMaxWidth(), filled = false)
             TacticalButton(Tr.t("ui.hud.menu.log"), { showLog = true }, Modifier.fillMaxWidth(), filled = false)
+            TacticalButton(Tr.t("ui.deeds.menu"), { deeds = true }, Modifier.fillMaxWidth().testTag("pause.deeds"), filled = false)   // APP-126
             TacticalButton(Tr.t("ui.hud.pause.restart"), { ask = true }, Modifier.fillMaxWidth(), color = P.crimson, filled = false)
             TacticalButton(Tr.t("ui.hud.pause.end"), { ask = true }, Modifier.fillMaxWidth(), color = P.crimson, filled = false)
         }
         Box(Modifier.align(Alignment.TopStart).padding(6.dp)) { MapButton("✕", active = true, onClick = onResume) }
     }
+    if (deeds) GameDeedsDialog(s) { deeds = false }
     if (ask) AlertDialog(
         onDismissRequest = { ask = false },
         title = { Text(Tr.t("ui.game.leave.title")) },

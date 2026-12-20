@@ -385,6 +385,7 @@ private fun ScenarioBox(st: SetupState, modifier: Modifier) = ChoiceBox(
 @Composable
 private fun ScenarioInfo(st: SetupState) {
     var show by remember { mutableStateOf(false) }
+    var deeds by remember { mutableStateOf(false) }
     val desc = Tr.t("ui.setup.brief")
     Box(
         Modifier.size(40.dp, 48.dp).clickable(role = Role.Button) { show = true }.semantics { contentDescription = desc },
@@ -396,9 +397,13 @@ private fun ScenarioInfo(st: SetupState) {
             onDismissRequest = { show = false },
             confirmButton = { TextButton(onClick = { show = false }) { Text(Tr.t("ui.close")) } },
             title = { Text(shownName(st.scenario.name)) },
-            text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) { lines.forEach { Text("· $it", color = P.bone, fontSize = 13.sp) } } },
+            text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                lines.forEach { Text("· $it", color = P.bone, fontSize = 13.sp) }
+                DeedsLink(st.scenario, "setup.deeds") { deeds = true }   // APP-126: the table of the deeds the line above lists
+            } },
         )
     }
+    if (deeds) DeedsDialog(st.scenario, emptyList(), null) { deeds = false }
 }
 
 @Composable

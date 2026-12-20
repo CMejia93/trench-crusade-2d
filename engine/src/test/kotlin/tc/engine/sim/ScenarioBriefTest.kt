@@ -84,4 +84,12 @@ class ScenarioBriefTest {
         assertEquals(Scenario.SKIRMISH, Scenario.byId("elimination"))
         assertEquals(Scenario.SKIRMISH, Scenario.byId("skirmish"))
     }
+
+    /** APP-126: the VP a completed deed adds to the summary: the scenario's own, a warband deed's, and 0 for a name nothing scores. */
+    @Test fun aDeedsVpComesFromTheScenarioOrTheWarband() {
+        assertEquals(Scenario.IX.deedVp.getValue("Reaper"), ScenarioBrief.vpOf(Scenario.IX, "Reaper"))
+        assertEquals(1, ScenarioBrief.vpOf(Scenario.IX, "Petty Noble"))
+        assertEquals(0, ScenarioBrief.vpOf(Scenario.XII, "Reaper"))
+        assertEquals(0, ScenarioBrief.vpOf(Scenario.I, "Suicidal Bravery"))
+    }
 }
