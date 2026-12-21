@@ -360,5 +360,6 @@
   "ranged": null
  },
  "name": "Hell Knight (Hellblade)",
- "variantOf": "hell-knight"
+ "variantOf": "hell-knight",
+ "figurePx": 94
 }
