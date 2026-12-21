@@ -199,8 +199,9 @@ class HudLayoutTest {
 
     private fun newSession(deploying: Boolean): InteractiveSession {
         Settings.setHudLayout(true)
+        // SCENARIOS-5: seed 18, where the AI takes no shot before your first pick on the 36" table (seed 7 has it shoot first)
         val s = InteractiveSession(Holder.data, Warband("You", listOf("lieutenant", "yeoman", "yeoman", "yeoman")), Warband("AI", listOf("yuzbasi", "janissary")),
-            Scenario.I, 7L, 0, manualDeploy = deploying)
+            Scenario.I, 18L, 0, manualDeploy = deploying)
         s.pace = 0.0; s.endPauseMs = 0
         session = s
         s.start()

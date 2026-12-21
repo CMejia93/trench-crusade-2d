@@ -70,9 +70,13 @@ class HudRouteTest {
         assertEquals(BLESS_STEP_MAX, nextBless(BLESS_STEP_MAX - 1, 9))
     }
 
-    private fun start(you: List<String>): Prompt.PickAction {
+    /**
+     * [seed]: on the 36" table (SCENARIOS-5) the AI can shoot before your first pick; seed 2 leaves both of your models up and you
+     * choosing first (seed 7 has the AI take a Yeoman out, so the PickModel prompt is skipped).
+     */
+    private fun start(you: List<String>, seed: Long = 7L): Prompt.PickAction {
         Settings.setHudLayout(true)
-        val s = InteractiveSession(Holder.data, Warband("You", you), Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, 7L, 0, manualDeploy = false)
+        val s = InteractiveSession(Holder.data, Warband("You", you), Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, seed, 0, manualDeploy = false)
         s.pace = 0.0; s.endPauseMs = 0
         session = s
         s.start()
@@ -90,7 +94,7 @@ class HudRouteTest {
     private fun shown(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test @Config(qualifiers = "w360dp-h800dp-port") fun actOpensTheSpellSheetAndFoldingItClosesIt() {
-        val pa = start(listOf("war-prophet", "yeoman"))
+        val pa = start(listOf("war-prophet", "yeoman"), seed = 2L)
         assertTrue("the War Prophet has an ACTION to take: ${pa.casts}", pa.casts.isNotEmpty())
         rule.onAllNodesWithText(Tr.t("ui.hud.act"), useUnmergedTree = true).onFirst().performClick()
         rule.waitForIdle()
@@ -122,7 +126,7 @@ class HudRouteTest {
     }
 
     @Test fun blessingIsABarButtonOnlyWithMarkers() {
-        val pa = start(listOf("lieutenant", "yeoman"))
+        val pa = start(listOf("lieutenant", "yeoman"), seed = 2L)
         assertTrue("no ♥ without Black Heart", barButtons(pa, false, false, true, null).none { it.id == "heart" || it.id == "bless" })
         val with = barButtons(pa, false, false, true, null, boosts = RollBoosts(blessMax = 2, blessNext = 1))
         val b = with.single { it.id == "bless" }
