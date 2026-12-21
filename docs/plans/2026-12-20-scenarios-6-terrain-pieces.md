@@ -51,6 +51,17 @@ Written against 01b1a74 (main, 2026-12-20; the planner in the Team planning proj
 
 Commits: `SCENARIOS: SCENARIOS-6 P1 walls of ruined buildings climbed (Rulebook p.19, p.30)`, `SCENARIOS: SCENARIOS-6 P2 masonry walls, ruined barracks, statues, sandbags, debris and the redoubt`, `SCENARIOS: SCENARIOS-6 P3 new pieces in the generator`.
 
+## Amendment (2026-12-21, code thread, P1-P2)
+- **Tower:** keeps `Terrain.WALL` (Impassable): its walls stand 7" round a 12" stair, taller than `MAX_BLOCKER_HEIGHT`; no 7" climb-over.
+- **Kinds:** `ruinedBuilding` and `cornerRuin` now carry their kind (`RUINED_BUILDING`, `RUINED_CORNER`). Before, a name with no keyword ("Command post", "Cloister", "Weigh house") made a ruined building a `CRATER_FIELD`, and "Farmhouse" (a corner ruin) a `RUINED_BUILDING`.
+- **Wall heights:** outer walls 4", the ruined building's inner wall and the corner ruin's loose ends 3".
+- **Golden default table regenerated in P1, not P3:** its hall walls print as `B`, and the generator's validation, which now sees climbable walls, keeps one 3" wall fragment in another place.
+- **AI check (P1 step 3):** 144 AI games on eight built-up tables (trench line, highlands, village, chapel crossroads, redoubt, cathedral, quarry, farmstead; three warband pairs, 6 games each). Before: side A won 67, 6 draws, 4.90 turns on average, no stuck game. After: 76 wins, 7 draws, 4.94 turns, none stuck; the AI's climbs rose from 249 log lines to 356. Within the noise of 144 games; nothing to fix.
+- **SCENARIOS-8 (finding):** the big pieces are sized for the 24" strip: the barracks 10" x 6", the redoubt 7" x 7", every new piece 12" across at most.
+- **P2 shapes:** the rampart and the firing step are raised ground (a standable 3" walk, a 2" step) with kind `SIGHT_BLOCKER`, so their faces are climbs, not raised ground's Open 3" sides. Rubble is 1" debris (stood on, Cover) in a ring of Difficult scree: a cell cannot be Difficult and carry an obstacle. Statues are drawn with their figure in 3D only; the 2D map shows them as Impassable like every landmark. New looks: `BUNKS`, `BEAMS`, `CART` (not standable).
+- **Gate:** the contact sheet (a 2D view drawn by a script after the app's tile art, and a render of each piece's 3D mesh) is in the project's files, `scenarios-6/contact-sheet-1.png` to `-3.png`.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (secondary account, cloud thread) | 2026-12-21T01:28-05:00 | 2026-12-21T03:25-05:00 | 1h 57m (about 20 min of it lost to a stalled turn) | fc0ad73e, dfc933b4 | P1 and P2 done; stopped at the gate; stale check: small drift (KMP platform imports, SCENARIOS-5 zones) |
