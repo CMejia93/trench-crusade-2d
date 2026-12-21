@@ -95,7 +95,8 @@ object MapValidator {
         // SCENARIOS-5: terrain may stand in a Deployment Zone (Rulebook p.77 asks only that every model can leave it), but each zone keeps most of its
         // ground clear and flat for the models to be set up on
         val zoneCells = all.filter(inZone)
-        val clearZone = zoneCells.count { b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 && b.featureAt(it) == null && !b.isSmoke(it) }
+        // the zone trench's corridor is ground to set models up on (P3)
+        val clearZone = zoneCells.count { (b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 && b.featureAt(it) == null || b.at(it) == Terrain.TRENCH && Maps.isZoneTrench(b.featureAt(it))) && !b.isSmoke(it) }
         check("zone-room", true, clearZone * 100 >= zoneCells.size * ZONE_CLEAR_PCT, "only $clearZone of the ${zoneCells.size} deployment-zone cells are clear flat ground; $ZONE_CLEAR_PCT% is the least")
         check("table-size", true, b.width >= 36 && b.height >= 36, "the table is ${b.width} x ${b.height}; the book's scenarios need at least 36 x 36 (Rulebook p.76, p.96)")
         val ids = b.features.map { it.id }
@@ -158,6 +159,14 @@ object MapValidator {
         check("no-unreachable-cells", true, unreachable.isEmpty(), "${unreachable.size} passable cells cannot be reached from the deployment zone, e.g. ${unreachable.take(3)}")
         val rightReach = reach(rightStart, false, flatOpen)
         check("zones-connected", true, rightStart in std && leftStart in rightReach, "the deployment zones are not connected")
+        // SCENARIOS-5 P3, Rulebook p.77: every model can leave its zone. Each cell a model may be set up on is reached from the zone's start, and a
+        // 60mm base walks out of the zone on level ground (MOVE-6's standing rule through `probeReach`)
+        val setUp = zoneCells.filter { b.passable(it) && !b.dangerous(it) && b.heightAt(it) == 0 }
+        val stuck = setUp.filter { if (it.x < zone) it !in std else it !in rightReach }
+        val al60 = allowedFor(60)
+        fun start60(left: Boolean) = setUp.filter { al60(it) && (it.x < zone) == left }.minByOrNull { Math.abs(it.y - b.height / 2) }
+        val out60 = listOf(true, false).all { left -> start60(left)?.let { st -> reach(st, true, al60).keys.any { !inZone(it) } } == true }
+        check("zone-exit", true, stuck.isEmpty() && out60, if (stuck.isNotEmpty()) "${stuck.size} deployment cells cannot leave the zone, e.g. ${stuck.take(3)}" else "a 60mm base cannot walk out of a deployment zone on level ground")
 
         // route families: three bands, left edge to right edge, by safe ground (no Dangerous ground, no climbs, no falls)
         val bandH = b.height / 3

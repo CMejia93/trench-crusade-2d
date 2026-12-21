@@ -428,6 +428,24 @@ object TerrainPieces {
         return c.build(name, "Trench: a ${corridor}\" corridor between two 3\" banks of raised ground", sectionRow = bank, kind = FeatureKind.TRENCH_CORRIDOR)
     }
 
+    /**
+     * SCENARIOS-5 P3: the trench dug along the front of a Deployment Zone (Rulebook p.31, p.77), for the left zone (turn it half way round for the right):
+     * a [len]"-long strip as deep as the zone, with a 3" corridor between a bank at the table edge and a 2" bank toward No Man's Land, both 3" high,
+     * sloping 1" and 2" at each end so models climb out where the trench breaks. The corridor is the zone's ground; the banks are raised ground.
+     */
+    fun zoneTrench(len: Int, zone: Int = Maps.ZONE, name: String = "Deployment trench"): Piece {
+        require(zone >= 6 && len >= 6) { "a zone trench needs a zone at least 6\" deep and 6\" long" }
+        val c = Canvas(zone, len)
+        val front = zone - 2; val corridor = zone - 5
+        for (y in 0 until len) {
+            val ht = when { y == 0 || y == len - 1 -> 1; y == 1 || y == len - 2 -> 2; else -> 3 }
+            for (x in 0 until corridor) c.put(x, y, Terrain.OPEN, ht)
+            for (x in corridor until front) c.put(x, y, Terrain.TRENCH)
+            for (x in front until zone) c.put(x, y, Terrain.OPEN, ht)
+        }
+        return c.build(name, "Trench: a 3\" corridor along the front of the Deployment Zone, between two 3\" banks", kind = FeatureKind.TRENCH_CORRIDOR)
+    }
+
     /** A cloud of smoke: a Line-of-Sight overlay that blocks sight at any height and never affects movement. Its cells keep the ground below as it is. */
     fun smokeCloud(w: Int = 4, h: Int = 3, name: String = "Smoke"): Piece {
         val c = Canvas(w, h)

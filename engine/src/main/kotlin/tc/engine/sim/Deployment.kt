@@ -83,6 +83,7 @@ object Deployment {
             val depth = if (left) p.x else g.board.width - 1 - p.x          // 0 = back edge, 2 = frontmost column
             var s = if (backRanks(m)) -depth * 1.0 else depth * 1.0
             if (backRanks(m) && g.board.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER }) s += 1.5
+            if (g.board.at(p) == Terrain.TRENCH) s += 2.5          // SCENARIOS-5 P3: the zone trench's corridor, behind its bank, before the open gaps
             s -= Math.abs(p.y - mid) * 0.12
             s + (if (noise) rng.nextInt(1000) / 400.0 else 0.0)
         }!!

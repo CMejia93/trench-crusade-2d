@@ -568,6 +568,16 @@ object Maps {
                 paint(pl.piece.rotated180(), l.w - pl.piece.w - pl.x, l.h - pl.piece.h - pl.y, "$base-b", base, twinMarker, pl.onTopOf?.let { "$it-b".takeIf { _ -> l.placements.any { q -> q.id == it && !q.central && !q.single } } ?: it })
             }
         }
+        // SCENARIOS-5 P3: a book-deep zone (6") is dug as a trench along its front (Rulebook p.31, p.77). The trench breaks at two 3" gaps a quarter of
+        // the way in from each end, where models walk out on level ground, and wherever a piece already stands in the zone; a run under 6" stays open ground
+        if (l.zone >= ZONE) for ((k, run) in zoneTrenchRuns(l.h, l.zone) { y -> (0 until l.zone).any { x -> owner[y * l.w + x] >= 0 || owner[(l.h - 1 - y) * l.w + (l.w - 1 - x)] >= 0 } }.withIndex()) {
+            val p = TerrainPieces.zoneTrench(run.last - run.first + 1, l.zone)
+            val id = "$ZONE_TRENCH_ID${k + 1}"
+            paint(p, 0, run.first, "$id-a", id, null, null); drafts.last().fixed = true
+            paint(p.rotated180(), l.w - p.w, l.h - p.h - run.first, "$id-b", id, null, null); drafts.last().fixed = true
+            val mid = l.zone - 4          // the corridor's middle column, a Trench section for Trench Raider (Rulebook p.93)
+            sections += run.map { Pos(mid, it) }; sections += run.map { Pos(l.w - 1 - mid, l.h - 1 - it) }
+        }
         // setup order: the objective pieces first (the rulebook's first five pieces cover the objectives), then the large pieces, smoke last; players alternate
         val order = drafts.indices.sortedWith(compareBy<Int>(
             { if (drafts[it].marker != null) 0 else if (drafts[it].piece.featureKind == FeatureKind.SMOKE) 2 else 1 },
@@ -580,6 +590,27 @@ object Maps {
         }
         return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone)
     }
+
+    /** SCENARIOS-5 P3: the id prefix of the zone trench's features, "zone-trench-1-a" and its twin "zone-trench-1-b". */
+    const val ZONE_TRENCH_ID = "zone-trench-"
+
+    /** The gap rows of a zone trench on a table [h] high: two 3" gaps a quarter of the way in from each end, the same turned half way round. */
+    fun zoneTrenchGaps(h: Int): Set<Int> = (h / 4 until h / 4 + 3).flatMap { listOf(it, h - 1 - it) }.toSet()
+
+    /** The rows of the left zone's trench runs: rows clear of [blocked] rows and the gaps, in runs of at least 6. */
+    fun zoneTrenchRuns(h: Int, zone: Int, blocked: (Int) -> Boolean): List<IntRange> {
+        val gaps = zoneTrenchGaps(h)
+        val out = ArrayList<IntRange>(); var start = -1
+        for (y in 0..h) {
+            val ok = y < h && y !in gaps && !blocked(y)
+            if (ok && start < 0) start = y
+            if (!ok && start >= 0) { if (y - start >= 6) out += start until y; start = -1 }
+        }
+        return out
+    }
+
+    /** True for a cell of a zone trench (SCENARIOS-5 P3). */
+    fun isZoneTrench(f: TerrainFeature?): Boolean = f != null && f.id.startsWith(ZONE_TRENCH_ID)
 
     /** The terrain setup of a table as an alternating placement plan: the five objective pieces first, then the rest. */
     fun setupPlan(b: Board): List<SetupStep> = b.features.sortedBy { it.setupOrder }.map { SetupStep(it.setupOrder, it.id, it.placedBy) }
