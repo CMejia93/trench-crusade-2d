@@ -161,11 +161,11 @@ object MapGenerator {
             }
         }
 
-        // trench corridors (v1.1: between two banks of raised ground)
+        // trench corridors (v1.1, p.31), dug 3" below the table in the combat strip (SCENARIOS-10)
         repeat(profile.trenchCorridors) {
             var ok = false; var tries = 0
             while (!ok && tries++ < 250) {
-                val piece = TerrainPieces.trenchCorridor(pick(9, 11), pick(2, 4), 2)
+                val piece = TerrainPieces.dugTrench(pick(9, 11), pick(2, 4))
                 val x = pick(zone + 2, W - zone - piece.w - 2); val y = pick(1, H - piece.h - 1)
                 val own = footprint(piece, x, y); val twin = twinFootprint(piece, x, y, W, H)
                 if (!occ.free(own, 1) || !occ.free(twin, 1) || own.any { o -> twin.any { t -> cheb(o, t) <= 1 } }) continue
