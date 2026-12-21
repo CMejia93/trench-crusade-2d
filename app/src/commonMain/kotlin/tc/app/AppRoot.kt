@@ -1,0 +1,85 @@
+package tc.app
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import tc.engine.i18n.Tr
+import tc.engine.play.GameDriver
+import tc.engine.play.Prompt
+
+/** Screens that open or close without a fade: the match and the PDF reader are heavy (APP-110). */
+private val NO_FADE_SCREENS = setOf("play", "reader")
+
+/**
+ * The app's screens and the way between them (APP-118 part 2: from `MainActivity`, for Android and the web). [start] makes a match's game and hands it
+ * over, at once on Android, when its Worker is ready on the web. [other] draws the screens only one platform has, by name, and goes to another with its
+ * second argument.
+ */
+@Composable
+internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, other: @Composable (screen: String, go: (String) -> Unit) -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = P.bg) {
+        var screen by remember { mutableStateOf(if (Holder.session != null) "play" else "menu") }
+        var session by remember { mutableStateOf(Holder.session) }
+        var builderReturn by remember { mutableStateOf<String?>(null) }   // "play" or "quick" when the builder was opened from a lobby
+        var confirmLeave by remember { mutableStateOf(false) }
+        fun leaveGame() { Holder.session?.stop(); Holder.session = null; session = null; screen = "menu" }
+        fun begin(m: NewMatch) = start(m) { Holder.session = it; session = it; screen = "play" }
+        BackHandler(enabled = screen == "play" || screen == "reader") {   // menu screens take their own Back from ScreenFrame (APP-110)
+            val live = session?.let { it.prompt !is Prompt.GameOver && it.prompt !is Prompt.Failed } == true
+            if (screen == "play" && live && Settings.confirmLeave) confirmLeave = true
+            else if (screen == "play") leaveGame() else screen = if (screen == "reader") "library" else "menu"
+        }
+        if (confirmLeave) AlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text(Tr.t("ui.leave.title")) },
+            text = { Text(Tr.t("ui.leave.text")) },
+            confirmButton = { TextButton(onClick = { confirmLeave = false; leaveGame() }) { Text(Tr.t("ui.builder.leave.do")) } },
+            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(Tr.t("ui.game.leave.stay")) } },
+        )
+        val s = session
+        // APP-110: a 150 ms crossfade between menu screens; none into or out of a match or a PDF (heavy)
+        AnimatedContent(
+            targetState = screen, label = "screen",
+            transitionSpec = { if (targetState in NO_FADE_SCREENS || initialState in NO_FADE_SCREENS) EnterTransition.None togetherWith ExitTransition.None else fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+        ) { shown ->
+            when {
+                shown == "menu" -> MenuScreen(onStart = { Holder.lastWasQuick = false; begin(it) }) { screen = it }
+                // APP-121: once the match starts this outgoing screen stays empty, so it is never a second match screen for the session
+                shown == "quick" -> if (s == null) QuickMatchScreen(
+                    onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "quick"; screen = "builder" }, onCustomise = { screen = "play" },
+                    onStart = { begin(it) },
+                ) else Unit
+                shown == "options" -> OptionsScreen { screen = "menu" }
+                shown == "guide" -> GuideScreen { screen = "menu" }
+                shown == "builder" -> BuilderScreen(
+                    returnLabel = when (builderReturn) { "play" -> Tr.t("ui.menu.backToSetup"); "quick" -> Tr.t("ui.menu.quick"); else -> null },
+                    onBack = { screen = builderReturn ?: "menu"; builderReturn = null },
+                    onSavedReturn = { screen = builderReturn ?: "play"; builderReturn = null },
+                )
+                shown != "play" -> other(shown) { screen = it }
+                s == null -> SetupScreen(onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "play"; screen = "builder" }) { Holder.lastWasQuick = false; begin(it) }
+                // after a quick match's Game Over, "Quick match again" rolls another at the same size
+                else -> GameScreen(s, {
+                    val again = Holder.lastWasQuick && s.prompt is Prompt.GameOver
+                    leaveGame()
+                    if (again) screen = "quick"
+                }) { n -> Holder.session = n; session = n }
+            }
+        }
+    }
+}

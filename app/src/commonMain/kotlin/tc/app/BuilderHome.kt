@@ -12,7 +12,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -76,7 +75,7 @@ internal fun BuilderHome(
 
 @Composable
 private fun HomeCard(data: GameData, r: Roster, compact: Boolean, onEdit: (Roster) -> Unit, onDuplicate: (Roster) -> Unit, onDelete: (Roster) -> Unit) {
-    val ctx = LocalContext.current
+    val device = rememberDevice()
     val unknown = remember(r) { Rosters.unknown(data, r.models) }
     val ok = unknown.isEmpty()
     var menu by remember { mutableStateOf(false) }
@@ -95,8 +94,8 @@ private fun HomeCard(data: GameData, r: Roster, compact: Boolean, onEdit: (Roste
                             DropdownMenuItem(text = { Text(text, color = if (enabled) color else P.muted) }, enabled = enabled, onClick = { menu = false; run() })
                         item(Tr.t("ui.builder.act.edit"), ok) { onEdit(r) }
                         item(Tr.t("ui.builder.act.duplicate")) { onDuplicate(r) }
-                        item(Tr.t("ui.builder.act.share"), ok) { shareWarband(ctx, data, r) }
-                        item(Tr.t("ui.builder.act.export"), ok) { exportToCompanion(ctx, data, r) }
+                        item(Tr.t("ui.builder.act.share"), ok) { shareWarband(device, data, r) }
+                        item(Tr.t("ui.builder.act.export"), ok) { exportToCompanion(device, data, r) }
                         item(Tr.t("ui.delete"), color = P.crimson) { onDelete(r) }
                     }
                 }
@@ -106,22 +105,16 @@ private fun HomeCard(data: GameData, r: Roster, compact: Boolean, onEdit: (Roste
     }
 }
 
-private fun shareWarband(ctx: android.content.Context, data: GameData, r: Roster) {
-    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-        type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, Rosters.describe(data, r) + "\n" + Rosters.toJson(r))
-    }
-    ctx.startActivity(android.content.Intent.createChooser(send, Tr.t("ui.builder.share")))
+private fun shareWarband(device: Device, data: GameData, r: Roster) {
+    val json = Rosters.toJson(r)
+    device.share(Shared(Tr.t("ui.builder.share"), Rosters.describe(data, r) + "\n" + json, "text/plain", null, r.name, json))
 }
 
-private fun exportToCompanion(ctx: android.content.Context, data: GameData, r: Roster) {
+private fun exportToCompanion(device: Device, data: GameData, r: Roster) {
     val json = tc.engine.roster.TrenchCompanionExport.export(data, r)
-    (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-        .setPrimaryClip(android.content.ClipData.newPlainText("Trench Companion warband", json))
-    android.widget.Toast.makeText(ctx, Tr.t("ui.builder.tc.copied"), android.widget.Toast.LENGTH_SHORT).show()
-    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-        type = "application/json"; putExtra(android.content.Intent.EXTRA_TEXT, json); putExtra(android.content.Intent.EXTRA_SUBJECT, r.name)
-    }
-    ctx.startActivity(android.content.Intent.createChooser(send, Tr.t("ui.builder.tc.export")))
+    device.copy(json)
+    device.toast(Tr.t("ui.builder.tc.copied"))
+    device.share(Shared(Tr.t("ui.builder.tc.export"), json, "application/json", r.name, r.name + "-trench-companion", json))
 }
 
 /**

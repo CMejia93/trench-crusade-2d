@@ -65,6 +65,8 @@ internal actual fun DrawScope.drawPen(pen: TextPen, str: String, x: Float, y: Fl
 
 internal actual fun ImageBitmap.withMipmaps() {}
 
+internal actual val EdgeToEdgeDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+
 internal actual val NoFontPadding: androidx.compose.ui.text.PlatformTextStyle? = null
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -73,9 +75,9 @@ internal actual fun visibleWindowHeight(): androidx.compose.ui.unit.Dp =
     with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp() }
 
 
-/** The options in the browser's local storage, each value kept with its type ("s:", "i:", "f:", "b:"), under keys starting "tc.". */
-object LocalPrefs : Prefs {
-    private const val PREFIX = "tc."
+/** The saved values called [name] in the browser's local storage, each kept with its type ("s:", "i:", "f:", "b:"), under keys starting "tc.<name>.". */
+class LocalPrefs(name: String) : Prefs {
+    private val PREFIX = "tc.$name."
     private fun raw(key: String): String? = localStorage.getItem(PREFIX + key)
     private fun typed(key: String, tag: Char): String? = raw(key)?.takeIf { it.length >= 2 && it[0] == tag && it[1] == ':' }?.substring(2)
     override fun string(key: String): String? = typed(key, 's')
@@ -124,6 +126,8 @@ private object SiteFigures : FigureSource {
             ?.mapValues { (_, v) -> (v as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty() }.orEmpty()
         map.also { folders = it }
     }
+
+    override fun foldersNow(): Map<String, String>? = folders
 
     override suspend fun idleRow(sheet: String): Figures.Idle? {
         val folder = folders()[sheet] ?: return null

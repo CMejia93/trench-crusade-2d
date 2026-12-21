@@ -73,6 +73,7 @@ kotlin {
             implementation(compose.animation)
             implementation(compose.material3)
             implementation(compose.ui)
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
         }
         androidMain {
             kotlin.srcDir("src/main/kotlin")
@@ -95,7 +96,6 @@ kotlin {
         }
         wasmJsMain.dependencies {
             implementation("org.jetbrains.kotlinx:kotlinx-browser:0.5.0")
-            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
         }
     }
 }
@@ -125,6 +125,13 @@ val spriteIndex by tasks.registering {
         out.get().asFile.writeText(sheets.joinToString(",\n", "{\n", "\n}\n") { (s, f) -> " \"$s\": \"$f\"" })
     }
 }
+/** The version Options and the menu show on the site, as Android's: "0.2.136 (136)". */
+val webVersion by tasks.registering {
+    val text = "${android.defaultConfig.versionName} (${android.defaultConfig.versionCode})"
+    val out = layout.buildDirectory.file("web-version/version.txt")
+    inputs.property("version", text); outputs.file(out)
+    doLast { out.get().asFile.writeText(text) }
+}
 val webSite by tasks.registering(Sync::class) {
     group = "build"
     description = "The web app in app/build/web-site."
@@ -135,5 +142,6 @@ val webSite by tasks.registering(Sync::class) {
     from(engine.file("src/main/resources")) { into("resources") }
     from("src/main/assets/sprites") { into("sprites") }
     from(spriteIndex) { into("sprites") }
+    from(webVersion)
     into(layout.buildDirectory.dir("web-site"))
 }

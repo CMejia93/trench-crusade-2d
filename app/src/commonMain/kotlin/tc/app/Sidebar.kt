@@ -395,7 +395,7 @@ internal fun Sidebar(
         // ---- pinned footer
         Footer(s, prompt, view, dashOn, armed, setArmed, tapNote, onExit, ::stale, previewId, onRestart)
     }
-    if (showGuide) LocalPlatform.current.GuideDialog { showGuide = false }
+    if (showGuide) GuideDialog { showGuide = false }
     if (confirmQuit) AlertDialog(
         onDismissRequest = { confirmQuit = false },
         title = { Text(Tr.t("ui.game.leave.title")) },

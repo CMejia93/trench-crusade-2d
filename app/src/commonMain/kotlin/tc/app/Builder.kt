@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -139,7 +138,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
     // BUILDER-7: kit this model could take but cannot right now (its kit or the warband stops it), listed greyed with the reason
     var showBlocked by remember { mutableStateOf(Settings.showUnavailableKit) }
     val blocked = if (showBlocked) options.filter { it.kind == tc.engine.roster.Block.NOW && !it.id.startsWith("dup:") }.associate { it.id to (it.reason ?: Tr.t("ui.builder.notNow")) } else emptyMap()
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val device = rememberDevice()
     // POWER rules (Goetic and variant abilities) land in the model's abilities, everything else in its weapons or gear
     fun has(id: String) = bare(id).let { b -> (b in eff.weapons || b in eff.gear || b in eff.abilities) && ('@' !in id || eff.kitSource[b] == srcOf(id)) }
     fun setKit(id: String, on: Boolean) {
@@ -222,7 +221,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                         "UNMODELED" in tagsOf(id) -> Tr.t("ui.builder.notSim")
                         else -> ""
                     }
-                    Row(Modifier.fillMaxWidth().clickable(enabled = !fixed) { if (ok) toggle(id, !has(id)) else android.widget.Toast.makeText(ctx, why, android.widget.Toast.LENGTH_LONG).show() }, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable(enabled = !fixed) { if (ok) toggle(id, !has(id)) else device.toast(why, long = true) }, verticalAlignment = Alignment.CenterVertically) {
                         if (ok) Checkbox(checked = has(id), enabled = !fixed, onCheckedChange = { toggle(id, it) })
                         else Text("🔒", fontSize = 16.sp, modifier = Modifier.width(48.dp), textAlign = TextAlign.Center)
                         Column(Modifier.weight(1f)) {
@@ -425,9 +424,9 @@ private fun CompactWarbandCard(
 @Composable
 fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () -> Unit) {
     val data = Holder.data
-    val ctx = LocalContext.current
+    val device = rememberDevice()
     var refresh by remember { mutableStateOf(0) }
-    val saved = remember(refresh) { RosterStore.all(ctx) }
+    val saved = remember(refresh) { RosterStore.all(device) }
     var editing by remember { mutableStateOf<Pair<Roster?, String>?>(null) }   // (roster or null for new, faction)
     var chooseFaction by remember { mutableStateOf(false) }
     var chooseTemplate by remember { mutableStateOf(false) }
@@ -441,8 +440,8 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
             initial = ed.first, faction = ed.second, saveLabel = if (returnLabel != null) Tr.t("ui.builder.saveBack") else Tr.t("ui.save"),
             onCancel = { editing = null },
             onSave = { r, old ->
-                if (old != null && !old.equals(r.name, ignoreCase = true)) RosterStore.delete(ctx, old)
-                RosterStore.save(ctx, r); refresh++; editing = null
+                if (old != null && !old.equals(r.name, ignoreCase = true)) RosterStore.delete(device, old)
+                RosterStore.save(device, r); refresh++; editing = null
                 if (returnLabel != null) onSavedReturn()
             },
         )
@@ -454,7 +453,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
             data, saved, returnLabel, Modifier.weight(1f),
             onNew = { chooseFaction = true }, onTemplate = { chooseTemplate = true },
             onEdit = { r -> editing = r to (factionOf(data, r) ?: "Sultanate") },
-            onDuplicate = { r -> RosterStore.save(ctx, r.copy(name = Tr.t("ui.builder.copyName", "name" to r.name))); refresh++ },
+            onDuplicate = { r -> RosterStore.save(device, r.copy(name = Tr.t("ui.builder.copyName", "name" to r.name))); refresh++ },
             onDelete = { confirmDelete = it },
         )
     }
@@ -480,7 +479,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
             title = { Text(Tr.t("ui.builder.delete.title", "name" to r.name)) },
-            confirmButton = { TextButton(onClick = { RosterStore.delete(ctx, r.name); refresh++; confirmDelete = null }) { Text(Tr.t("ui.delete"), color = P.crimson) } },
+            confirmButton = { TextButton(onClick = { RosterStore.delete(device, r.name); refresh++; confirmDelete = null }) { Text(Tr.t("ui.delete"), color = P.crimson) } },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(Tr.t("ui.keep")) } },
             containerColor = P.slate,
         )
@@ -503,6 +502,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedTextField(value = paste, onValueChange = { paste = it }, label = { Text(Tr.t("ui.builder.import.paste")) }, modifier = Modifier.fillMaxWidth(), maxLines = 5)
+                    device.openTextFile?.let { open -> TacticalButton(Tr.t("ui.builder.import.file"), { open { paste = it } }, Modifier.fillMaxWidth(), filled = false) }
                     if (note.isNotEmpty()) Text(note, fontSize = 12.sp)
                 }
             },
@@ -513,7 +513,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
                         val r = res.roster
                         if (r == null) { note = res.warnings.joinToString("\n").ifEmpty { Tr.t("ui.builder.import.nothing") } }
                         else {
-                            RosterStore.save(ctx, r); refresh++; importing = false
+                            RosterStore.save(device, r); refresh++; importing = false
                             val problems = Rosters.validate(data, r).filter { it.severity == tc.engine.roster.Severity.ERROR }.map { it.text }
                             importReport = buildString {
                                 append(Tr.t("ui.builder.import.done", "name" to r.name, "models" to Tr.n("ui.n.model", r.size), "cost" to Rosters.cost(data, r), "budget" to r.budget) + (r.variant?.let { v -> " (${tc.engine.roster.Variants.byId(v)?.name ?: v})" } ?: "") + ".")
@@ -524,7 +524,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
                         return@TextButton
                     }
                     val start = paste.indexOfFirst { it == '{' || it == '[' }
-                    val n = if (start >= 0) RosterStore.import(ctx, paste.substring(start)) else 0
+                    val n = if (start >= 0) RosterStore.import(device, paste.substring(start)) else 0
                     if (n > 0) { refresh++; importing = false } else note = Tr.t("ui.builder.import.nothing")
                 }) { Text(Tr.t("ui.builder.import.do")) }
             },
@@ -552,8 +552,8 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
     // editor target: (base def, key being edited or null when adding)
     var edit by remember { mutableStateOf<Pair<ModelDef, String?>?>(null) }
     var leave by remember { mutableStateOf(false) }
-    val ctx = LocalContext.current
-    var presets by remember { mutableStateOf(PresetStore.all(ctx)) }
+    val device = rememberDevice()
+    var presets by remember { mutableStateOf(PresetStore.all(device)) }
     // preset dialog: (variant id, name so far, already a preset?)
     var naming by remember { mutableStateOf<Triple<String, String, Boolean>?>(null) }
     /** BUILDER-7: a variant change that takes models or kit away, waiting for the player's OK. */
@@ -594,7 +594,7 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
     fun add(key: String) { counts[key] = (counts[key] ?: 0) + 1 }
     fun remove(key: String) { val n = counts[key] ?: 0; if (n <= 1) counts.remove(key) else counts[key] = n - 1 }
 
-    BackHandlerCompat { leave = true }
+    BackHandler { leave = true }
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         // ---- top bar
         Column(Modifier.fillMaxWidth().background(P.iron).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -808,10 +808,10 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedTextField(value = nm, onValueChange = { nm = it }, singleLine = true, label = { Text(Tr.t("ui.builder.preset.name")) })
                     if (d != null) Text("${shownName(d.name)} · ${kitLine(data, d).replace("\n", " ").ifEmpty { Tr.t("ui.builder.noEquipmentLow") }} · ${priceText(data.totalCost(d), data.gloryCost(d))}", color = P.ash, fontSize = 11.sp)
-                    if (existing) TextButton(onClick = { PresetStore.delete(ctx, key); presets = PresetStore.all(ctx); naming = null }) { Text(Tr.t("ui.builder.preset.delete"), color = P.crimson) }
+                    if (existing) TextButton(onClick = { PresetStore.delete(device, key); presets = PresetStore.all(device); naming = null }) { Text(Tr.t("ui.builder.preset.delete"), color = P.crimson) }
                 }
             },
-            confirmButton = { TextButton(enabled = nm.isNotBlank(), onClick = { PresetStore.save(ctx, Preset(nm.trim(), key)); presets = PresetStore.all(ctx); naming = null }) { Text(Tr.t("ui.save")) } },
+            confirmButton = { TextButton(enabled = nm.isNotBlank(), onClick = { PresetStore.save(device, Preset(nm.trim(), key)); presets = PresetStore.all(device); naming = null }) { Text(Tr.t("ui.save")) } },
             dismissButton = { TextButton(onClick = { naming = null }) { Text(Tr.t("ui.cancel")) } },
             containerColor = P.slate,
         )
@@ -825,9 +825,6 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
         containerColor = P.slate,
     )
 }
-
-@Composable
-private fun BackHandlerCompat(onBack: () -> Unit) = androidx.activity.compose.BackHandler(onBack = onBack)
 
 /** The warband's core rules: the faction's, then its variant's (for the Court, its Deadly Sin), and the Goetic Powers only that variant can take. */
 @Composable

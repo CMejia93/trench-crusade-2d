@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -34,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tc.engine.data.GameData
 import tc.engine.i18n.Tr
-import tc.engine.play.InteractiveSession
 import tc.engine.roster.Format
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
@@ -226,11 +224,10 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
         return opp to humanSide
     }
 
-    fun session(): InteractiveSession {
-        val (opp, humanSide) = drawn(kotlin.random.Random(System.nanoTime()))
-        return Settings.applyTo(
-            InteractiveSession(data, Rosters.warband(data, mine!!, "You"), Rosters.warband(data, opp, "AI"), play, System.nanoTime(), humanSide, style, manual, blessingPrompts = true),
-        )
+    /** The match to start, its random parts drawn now. */
+    fun match(): NewMatch {
+        val (opp, humanSide) = drawn(kotlin.random.Random.Default)
+        return NewMatch(mine!!, opp, play, kotlin.random.Random.nextLong(), humanSide, style, manual)
     }
 }
 
@@ -255,12 +252,12 @@ internal class SetupOpen {
  * takes the player to the builder and brings them back here once a warband is saved. Below [fitsWithoutScroll] the page scrolls as a fallback.
  */
 @Composable
-fun SetupScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onStart: (InteractiveSession) -> Unit) {
-    val ctx = LocalContext.current
-    val st = remember { SetupState(Holder.data, RosterStore.pool(ctx)) }
+fun SetupScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onStart: (NewMatch) -> Unit) {
+    val device = rememberDevice()
+    val st = remember { SetupState(Holder.data, RosterStore.pool(device)) }
     val open = remember { SetupOpen() }
     val builder = { st.save(); onOpenBuilder() }
-    val start = { st.save(); onStart(st.session()) }
+    val start = { st.save(); onStart(st.match()) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = lobbyIsWide(maxWidth, maxHeight)
         val scroll = !fitsWithoutScroll(maxWidth, maxHeight)

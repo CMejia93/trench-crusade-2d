@@ -1,0 +1,55 @@
+package tc.app
+
+import androidx.compose.runtime.Composable
+import tc.engine.data.GameData
+import tc.engine.play.InteractiveSession
+import tc.engine.roster.Roster
+import tc.engine.roster.Rosters
+import tc.engine.sim.Personality
+import tc.engine.sim.Scenario
+
+/*
+ * APP-118 part 2: what the setup and menu screens need of the device they run on (Android, or a web page): saved values, the clipboard, sharing, short
+ * messages. The match screen's own needs are in Platform.kt.
+ */
+
+/** A warband to give to another app or person: [text] as an Android share sends it ([mime], [subject]); [fileText] as the file [fileName] the web saves. */
+internal class Shared(val title: String, val text: String, val mime: String, val subject: String?, val fileName: String, val fileText: String)
+
+/** A newer version of the app than the one in use: "0.2.150" and the page to get it from. */
+internal class AppUpdate(val version: String, val url: String)
+
+internal interface Device {
+    /** The saved values kept under [name]: "options", "rosters" or "presets". */
+    fun prefs(name: String): Prefs
+    /** "0.2.136 (136)": the version name and code (BUILD-3a; the code is the commit count). */
+    val version: String
+    /** The newer version to offer in the menu, or null (BUILD-3c); a screen that reads it is redrawn when it changes. */
+    val update: AppUpdate?
+    /** A phone or tablet, with the display options (orientation, full screen, screen kept on). */
+    val phone: Boolean
+    /** The menu's screens this device does not have ([MenuModel.Tile.screen]). */
+    val hidden: Set<String>
+    /** APP-121: the last crash or stopped game, or null. */
+    fun crash(): String?
+    fun clearCrash()
+    /** Puts [text] on the clipboard. */
+    fun copy(text: String)
+    /** A short message that goes by itself. */
+    fun toast(text: String, long: Boolean = false)
+    /** Offers [s] to other apps (Android), or saves it as a file (web). */
+    fun share(s: Shared)
+    /** Lets the player pick a text file and gives its text; null where a warband comes as pasted text only. */
+    val openTextFile: (((String) -> Unit) -> Unit)?
+}
+
+/** This platform's [Device]. */
+@Composable
+internal expect fun rememberDevice(): Device
+
+/** A match against the AI as a menu screen set it up, everything random in it already drawn. Android plays it here ([session]), the web page in its Worker. */
+class NewMatch(val mine: Roster, val theirs: Roster, val scenario: Scenario, val seed: Long, val humanSide: Int, val style: Personality, val manualDeploy: Boolean) {
+    fun session(data: GameData): InteractiveSession = Settings.applyTo(
+        InteractiveSession(data, Rosters.warband(data, mine, "You"), Rosters.warband(data, theirs, "AI"), scenario, seed, humanSide, style, manualDeploy, blessingPrompts = true),
+    )
+}
