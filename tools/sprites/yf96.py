@@ -193,3 +193,4 @@ BASE_ROWS = ["idle", "move", "charge", "hit", "down", "death"]
 WEAPONS = [w for w in Y.KIT if w != "restraining-muzzle"]
 DEFAULT = CONF["default"]
 EVENTS = {"fight2h": {"hit": 5}}
+SCALE = {"zoom": {1: 1.3, 2: 1.27, 3: 1.27, 4: 1.17, 5: 1.36}[V]}   # APP-146: drawn bigger in its 128 px frame, as far as its attack rows stay inside it

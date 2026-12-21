@@ -66,3 +66,4 @@ WEAPONS = []
 DEFAULT = {"melee": None, "ranged": None}
 EVENTS = {"fight_claws": {"hit": 3}, "teleport": {"vanish": 6, "appear": 7}}
 FPS = {"fight_claws": 12}
+SCALE = {"zoom": 1.08}   # APP-146: drawn bigger in its 128 px frame, as far as its attack rows stay inside it

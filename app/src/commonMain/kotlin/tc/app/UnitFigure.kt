@@ -44,6 +44,28 @@ internal object Figures {
     }
 }
 
+/** APP-146: the square of an idle frame [UnitFigure] draws. */
+internal data class FigureCut(val x: Int, val y: Int, val size: Int) {
+    companion object {
+        /** Three quarters of the frame's side, as before APP-146, grown upwards when the figure of the first idle frame reaches above it. */
+        fun of(row: ImageBitmap, frame: Int): FigureCut {
+            val h = row.height.coerceAtMost(frame)
+            val px = IntArray(frame * h)
+            row.readPixels(px, 0, 0, frame, h, 0, frame)
+            val first = px.indexOfFirst { it ushr 24 > FIGURE_ALPHA_MIN }
+            return of(frame, if (first < 0) frame else first / frame)
+        }
+
+        /** The same for a figure whose first row is [top]. */
+        fun of(frame: Int, top: Int): FigureCut {
+            val bottom = frame / 4 - frame / 24 + frame * 3 / 4
+            val size = maxOf(frame * 3 / 4, bottom - top + 1).coerceAtMost(frame)
+            val x = (frame / 8 - frame / 24 + (frame * 3 / 4 - size) / 2).coerceIn(0, frame - size)
+            return FigureCut(x, (bottom - size).coerceAtLeast(0), size)
+        }
+    }
+}
+
 /** RULES-14: a pixel with more alpha than this is part of the figure (soft shadows and glows are fainter). */
 internal const val FIGURE_ALPHA_MIN = 96
 
@@ -73,9 +95,9 @@ internal fun UnitFigure(modelId: String, size: Dp, modifier: Modifier = Modifier
     var frame by remember(f) { mutableIntStateOf(0) }
     if (moving) LaunchedEffect(f) { while (true) { delay((1000f / f.anim.fps).toLong().coerceAtLeast(50)); frame = (frame + 1) % f.anim.frames } }
     val img = f.row
+    val cut = remember(f) { FigureCut.of(f.row, f.frame) }
     Canvas(modifier.size(size)) {
-        // the figures stand in the lower middle of their 96-pixel frame: cut the empty margin away
-        val cut = f.frame * 3 / 4
-        drawImage(img, IntOffset(frame * f.frame + f.frame / 8 - f.frame / 24, f.frame / 4 - f.frame / 24), IntSize(cut, cut), dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt()), filterQuality = FilterQuality.None)
+        // the figures stand in the lower middle of their frame: cut the empty margin away, but never the top of a tall figure (APP-146)
+        drawImage(img, IntOffset(frame * f.frame + cut.x, cut.y), IntSize(cut.size, cut.size), dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt()), filterQuality = FilterQuality.None)
     }
 }

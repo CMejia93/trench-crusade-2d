@@ -152,6 +152,9 @@ LIB = {"idle": arm_low(heavy(SA.with_upper(lambda: K.up_idle(hunch=8)))), "move"
 DEFAULT = {"arms": ["sword-axe", "trench-club", "hellblade", None]}
 
 if __name__ == "__main__":
+    import detail
+    sys.modules["saint96"] = sys.modules["__main__"]     # detail_court reads this module; importing it again would wrap the parts twice
+    detail.apply("desecrated-saint")
     k = B.set_scale(BASE, anchor_x=46.0, ground_y=90.0)
     place_def = [("sword-axe", "main"), ("trench-club", "off"), ("hellblade", "arm3")]
     rows = []

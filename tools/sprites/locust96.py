@@ -75,4 +75,4 @@ BASE_ROWS = ["idle", "move", "fly", "charge", "sting", "hit", "down", "death"]
 WEAPONS = []
 DEFAULT = {"melee": None, "ranged": None, "gear": ["crown-of-hellfire"]}
 EVENTS = {"sting": {"hit": 3}}
-SCALE = {"anchor_x": 46.0}
+SCALE = {"anchor_x": 46.0, "zoom": 2.1}   # APP-146: drawn bigger in its 128 px frame, as far as its attack rows stay inside it

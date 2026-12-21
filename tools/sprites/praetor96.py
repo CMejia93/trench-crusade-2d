@@ -16,6 +16,8 @@ WEAPONS = [k for k in PU.KIT if I.ITEMS[k][1]["pose"] in B.FAMILY]
 if __name__ == "__main__":
     import time
     t0 = time.time()
+    import detail
+    detail.apply("praetor")
     k = B.set_scale(50)
     rows = B.plan_rows(["idle", "move", "fly", "charge", "cast", "hit", "down", "death"], WEAPONS,
                        {"melee": "sword-axe", "ranged": "pistol"}, LIB, EVENTS, FPS, LOOPS)
