@@ -95,9 +95,9 @@ class TileDrawTest {
     }
 
     @Test fun linesOfSandbagsHedgesAndWallsTurnWithTheirLine() {
-        for (look in listOf(Look.SANDBAGS, Look.HEDGE, Look.STONE_WALL, Look.PLANKS, Look.FENCE, Look.LEDGE)) {
-            val t = if (look == Look.STONE_WALL || look == Look.LEDGE) Terrain.BLOCKER else Terrain.COVER
-            val ob = if (look == Look.STONE_WALL) 3 else 1
+        for (look in listOf(Look.SANDBAGS, Look.HEDGE, Look.STONE_WALL, Look.PLANKS, Look.FENCE, Look.LEDGE, Look.MASONRY)) {
+            val t = if (look == Look.STONE_WALL || look == Look.LEDGE || look == Look.MASONRY) Terrain.BLOCKER else Terrain.COVER
+            val ob = when (look) { Look.STONE_WALL -> 3; Look.MASONRY -> 4; else -> 1 }
             val ew = render(t, props = false, ob = ob, look = look)
             val ns = render(t, props = false, ob = ob, look = look, upright = true)
             assertTrue("$look is drawn turned a quarter when its line runs north-south", differing(ew, ns) > 100)

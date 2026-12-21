@@ -62,7 +62,7 @@ object MapValidator {
 
     /** Opening width (in 1" cells) a base needs, from the v1.1 rule: an opening of at least half the base's width. */
     /** Looks of the obstacles that are built as lines (Rulebook p.29, linear terrain: walls, hedges) and so have a side that faces the enemy. */
-    val LINE_LOOKS = setOf(Look.SANDBAGS, Look.HEDGE, Look.STONE_WALL, Look.PLANKS, Look.FENCE, Look.LEDGE)
+    val LINE_LOOKS = setOf(Look.SANDBAGS, Look.HEDGE, Look.STONE_WALL, Look.PLANKS, Look.FENCE, Look.LEDGE, Look.MASONRY)
 
     /** A piece that is one line of sandbags, hedge, fence, planks or wall (gaps allowed): one cell wide, every cell such an obstacle. */
     fun isLine(b: Board, f: TerrainFeature): Boolean =

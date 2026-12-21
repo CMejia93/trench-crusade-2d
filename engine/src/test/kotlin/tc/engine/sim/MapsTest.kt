@@ -95,7 +95,8 @@ class MapsTest {
             val b = Maps.board(l)
             for (p in cells(b)) when (b.at(p)) {
                 Terrain.COVER -> { cover++; assertTrue(b.obstacleAt(p) in 1..2, "${l.id}: cover obstacle at $p is ${b.obstacleAt(p)}\" high") }
-                Terrain.BLOCKER -> { blockers++; assertTrue(b.obstacleAt(p) in 1..3, "${l.id}: sight blocker at $p is ${b.obstacleAt(p)}\" high") }
+                // SCENARIOS-6: only masonry (the walls of ruined buildings) stands 4" high; every other blocker is up to 3"
+                Terrain.BLOCKER -> { blockers++; assertTrue(b.obstacleAt(p) in 1..(if (b.lookAt(p) == Look.MASONRY) MAX_BLOCKER_HEIGHT else 3), "${l.id}: sight blocker at $p is ${b.obstacleAt(p)}\" high") }
                 else -> assertEquals(0, b.obstacleAt(p), "${l.id}: obstacle on ${b.at(p)} at $p")
             }
         }
@@ -234,7 +235,7 @@ class MapsTest {
     @Test fun obstacleLimitsAreEnforced() {
         val t = List(4) { Terrain.COVER }
         kotlin.test.assertFailsWith<IllegalArgumentException> { Board(2, 2, t, null, emptyList(), listOf(3, 0, 0, 0)) }
-        kotlin.test.assertFailsWith<IllegalArgumentException> { Board(2, 2, List(4) { Terrain.BLOCKER }, null, emptyList(), listOf(4, 1, 1, 1)) }
+        kotlin.test.assertFailsWith<IllegalArgumentException> { Board(2, 2, List(4) { Terrain.BLOCKER }, null, emptyList(), listOf(MAX_BLOCKER_HEIGHT + 1, 1, 1, 1)) }
         kotlin.test.assertFailsWith<IllegalArgumentException> { Board(2, 2, List(4) { Terrain.OPEN }, null, emptyList(), listOf(1, 0, 0, 0)) }
     }
 
@@ -252,7 +253,7 @@ class MapsTest {
         for (p in TerrainPieces.all) {
             for ((pos, c) in p.cells) {
                 if (c.t == Terrain.COVER) assertTrue(c.ob <= 2, "${p.name} $pos")
-                if (c.t == Terrain.BLOCKER) assertTrue(c.ob in 1..3, "${p.name} $pos")
+                if (c.t == Terrain.BLOCKER) assertTrue(c.ob in 1..(if (c.look == Look.MASONRY) MAX_BLOCKER_HEIGHT else 3), "${p.name} $pos")
             }
             if (p.name.contains("hill", true)) assertTrue(maxOf(p.w, p.h) <= 12, "hills are 12\" across at most: ${p.name}")
         }

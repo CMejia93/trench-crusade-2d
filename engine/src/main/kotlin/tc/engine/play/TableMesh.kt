@@ -28,6 +28,9 @@ object TableMeshes {
     /** How thick a line piece nobody can stand on (wall, hedge, sandbags) is drawn, in inches: thinner than its cell (SCENARIOS-3). */
     const val THIN = 0.35
 
+    /** SCENARIOS-6: how thick a masonry wall (a ruined building's) is drawn, in inches: brick or stone, thicker than a wall fragment, still inside its cell. */
+    const val MASONRY_THICK = 0.6
+
     /** SIM-25: how high the cannon of a gun battery stands over the ground (the top of its barrel), and the middle of its muzzle. */
     const val GUN_TOP = 1.0
     const val GUN_MUZZLE = 0.78
@@ -281,6 +284,38 @@ object TableMeshes {
         while (y < top) { slab(0.34, 0.66, y, y + 0.08, rung); y += 0.5 }
     }
 
+    /**
+     * SCENARIOS-6: a masonry wall cell: the thick wall itself ([body], a slab with a broken top), the courses of its brick as darker lines on both faces of a
+     * straight run, and on some cells a buttress against one face, its top sloping down from three quarters of the wall's height. `along`: the line goes on
+     * north or south of the cell; `across`: east or west.
+     */
+    private fun masonry(b: Builder, p: Pos, g: Double, oh: Double, ns: Boolean, along: Boolean, across: Boolean, j: Double, body: () -> Unit) {
+        body()
+        if (along && across) return                     // a corner: the two arms are enough
+        val x0 = p.x.toDouble(); val z0 = p.y.toDouble()
+        val mid = if (ns) x0 + 0.5 else z0 + 0.5; val start = if (ns) z0 else x0
+        val half = MASONRY_THICK / 2 + 0.004
+        fun at(s: Double, y: Double, a: Double) = if (ns) V3(a, y, s) else V3(s, y, a)
+        val out = if (ns) V3(1.0, 0.0, 0.0) else V3(0.0, 0.0, 1.0); val back = V3(-out.x, 0.0, -out.z)
+        val mortar = linear(0x4E463C, 0.85)
+        // courses every half inch up to the lowest point of the broken top, staggered joints every other course
+        var y = g + 0.5; var k = 0
+        while (y < g + oh * 0.8 - 0.1) {
+            for ((a, n) in listOf(mid - half to back, mid + half to out)) {
+                b.quad(at(start, y, a), at(start + 1, y, a), at(start + 1, y + 0.04, a), at(start, y + 0.04, a), n, mortar)
+                val jx = start + if (k % 2 == 0) 0.3 else 0.75
+                b.quad(at(jx, y - 0.46, a), at(jx + 0.04, y - 0.46, a), at(jx + 0.04, y, a), at(jx, y, a), n, mortar)
+            }
+            y += 0.5; k++
+        }
+        // a buttress on about one cell in four, on the side the hash picks
+        if (j > 0.72) {
+            val side = if (hash(p, 7) > 0.5) 1.0 else -1.0
+            val c = start + 0.5
+            b.slab(ns, c - 0.16, c + 0.16, mid + side * (MASONRY_THICK / 2 + 0.09), 0.18, g, listOf(g + oh * 0.75, g + oh * 0.55), 0x7E7466)
+        }
+    }
+
     /** The prop on a cover or sight-blocking cell, by its look; `g` is the ground under it and `oh` its height. */
     private fun prop(b: Builder, board: Board, p: Pos, g: Double, oh: Double) {
         val x0 = p.x.toDouble(); val z0 = p.y.toDouble()
@@ -334,6 +369,7 @@ object TableMeshes {
             Look.HEDGE -> run(THIN, 0.18, 0x2F4424)
             Look.SANDBAGS -> run(THIN, 0.15, 0x9A8862)
             Look.STONE_WALL -> run(THIN, 0.14, 0x7A7268)
+            Look.MASONRY -> masonry(b, p, g, oh, ns, n || s, w || e, j) { run(MASONRY_THICK, 0.1, 0x8A7F70) }
             Look.PILLAR -> tilted(cx - 0.28, cx + 0.28, cz - 0.28, cz + 0.28, g, g + oh, 0.85, 0x8A8276)      // snapped off at a slant
             Look.PLANKS -> {
                 // four upright boards of uneven length, sawn at a slant, on a cross rail

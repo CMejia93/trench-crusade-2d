@@ -151,6 +151,16 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
             drawLine(m, Offset(x + s * 0.4f, y + s * 0.18f), Offset(x + s * 0.4f, y + s * 0.5f), sw * 0.7f)
             drawLine(m, Offset(x + s * 0.7f, y + s * 0.5f), Offset(x + s * 0.7f, y + s * 0.82f), sw * 0.7f)
         }
+        Look.MASONRY -> {
+            // SCENARIOS-6: a thick wall of brick or stone (a ruined building's, climbed, Rulebook p.30), its courses seen from above, joined to the next cell
+            val top = y + s * 0.12f; val course = s * 0.76f / 3
+            drawRect(Color(0xFF9A8F80), Offset(x, top), Size(s, s * 0.76f))
+            val m = Color(0xFF3A342C)
+            for (r in 1..2) drawLine(m, Offset(x, top + course * r), Offset(x + s, top + course * r), sw * 0.6f)
+            for ((r, k) in listOf(0 to 0.33f, 0 to 0.8f, 1 to 0.55f, 2 to 0.25f, 2 to 0.72f)) drawLine(m, Offset(x + s * k, top + course * r), Offset(x + s * k, top + course * (r + 1)), sw * 0.6f)
+            drawLine(Color(0xFF1E1A15), Offset(x, top), Offset(x + s, top), sw * 0.9f)
+            drawLine(Color(0xFF1E1A15), Offset(x, top + s * 0.76f), Offset(x + s, top + s * 0.76f), sw * 0.9f)
+        }
         Look.PILLAR -> {
             val c = Offset(x + s * 0.5f, y + s * 0.5f)
             drawCircle(Color(0xFFA39C8E), s * 0.32f, c)

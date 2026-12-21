@@ -32,6 +32,13 @@ class Canvas(val w: Int, val h: Int) {
     fun put(x: Int, y: Int, t: Terrain = Terrain.OPEN, ht: Int = 0, ob: Int = 0, look: Look = Look.NONE) { if (x in 0 until w && y in 0 until h) m[Pos(x, y)] = Cell(t, ht, ob, look) }
     fun cover(x: Int, y: Int, ob: Int, look: Look) = put(x, y, Terrain.COVER, 0, ob, look)
     fun blocker(x: Int, y: Int, ob: Int, look: Look) = put(x, y, Terrain.BLOCKER, 0, ob, look)
+    /** SCENARIOS-6: a cell of masonry wall (a ruined building's, Rulebook p.30: climbed as a sheer surface, never stood on), `ob` inches high. */
+    fun masonry(x: Int, y: Int, ob: Int = 4) = blocker(x, y, ob, Look.MASONRY)
+    /** The outline of a rectangle in masonry, `ob` inches high. */
+    fun masonryRing(x: Int, y: Int, rw: Int, rh: Int, ob: Int = 4) {
+        for (i in x until x + rw) { masonry(i, y, ob); masonry(i, y + rh - 1, ob) }
+        for (j in y until y + rh) { masonry(x, j, ob); masonry(x + rw - 1, j, ob) }
+    }
     fun rect(x: Int, y: Int, rw: Int, rh: Int, t: Terrain = Terrain.OPEN, ht: Int = 0) { for (i in x until x + rw) for (j in y until y + rh) put(i, j, t, ht) }
     fun ring(x: Int, y: Int, rw: Int, rh: Int, t: Terrain) {
         for (i in x until x + rw) { put(i, y, t); put(i, y + rh - 1, t) }
@@ -120,24 +127,24 @@ object TerrainPieces {
     fun ruinedBuilding(name: String = "Ruined building"): Piece {
         val c = Canvas(9, 7)
         c.rect(0, 0, 9, 7, Terrain.OPEN, 0)
-        c.ring(0, 0, 9, 7, Terrain.WALL)
+        c.masonryRing(0, 0, 9, 7)                                   // 4" masonry, climbed (Rulebook p.30, SCENARIOS-6)
         c.put(4, 0, Terrain.OPEN); c.put(4, 6, Terrain.OPEN)      // doors
         c.put(0, 3, Terrain.DIFFICULT); c.put(8, 3, Terrain.DIFFICULT)   // breaches (rubble)
         c.rect(1, 1, 3, 2, Terrain.OPEN, 3)                         // first floor remnant
         c.put(1, 3, Terrain.OPEN, 2); c.put(1, 4, Terrain.OPEN, 1)   // ladder
         c.put(5, 4, Terrain.DIFFICULT); c.put(6, 4, Terrain.DIFFICULT); c.put(6, 5, Terrain.DIFFICULT)
-        c.put(5, 2, Terrain.WALL); c.put(5, 1, Terrain.WALL)         // inner wall
-        return c.build(name, "Walls, rubble and a 3\" floor")
+        c.masonry(5, 2, 3); c.masonry(5, 1, 3)                     // inner wall, broken down to 3"
+        return c.build(name, "Masonry walls (climbed), rubble and a 3\" floor", kind = FeatureKind.RUINED_BUILDING)
     }
 
-    /** Two ruined walls in an L, 6" long each, a rubble pile and the remains of an upper floor (3") reached by a ladder. */
+    /** Two ruined masonry walls in an L, 6" long each, a rubble pile and the remains of an upper floor (3") reached by a ladder. */
     fun cornerRuin(name: String = "Corner ruin"): Piece {
         val c = Canvas(6, 6)
-        for (i in 0..5) { c.put(i, 0, Terrain.WALL); c.put(0, i, Terrain.WALL) }
+        for (i in 0..5) { val ob = if (i == 5) 3 else 4; c.masonry(i, 0, ob); c.masonry(0, i, ob) }   // masonry, climbed (p.30); the loose ends broken to 3"
         c.put(1, 1, Terrain.OPEN, 3); c.put(2, 1, Terrain.OPEN, 3); c.put(1, 2, Terrain.OPEN, 3)
         c.put(3, 1, Terrain.OPEN, 2); c.put(4, 1, Terrain.OPEN, 1); c.put(1, 3, Terrain.OPEN, 2); c.put(1, 4, Terrain.OPEN, 1)
         c.put(2, 3, Terrain.DIFFICULT); c.put(3, 2, Terrain.DIFFICULT); c.put(3, 3, Terrain.DIFFICULT)
-        return c.build(name, "Two walls in an L with rubble and a 3\" floor")
+        return c.build(name, "Two masonry walls in an L (climbed) with rubble and a 3\" floor", kind = FeatureKind.RUINED_CORNER)
     }
 
     /** Linear terrain 1" high (a hedge or low wall): it can be crossed like open ground and gives Cover. */
@@ -385,7 +392,7 @@ object TerrainPieces {
     // ------------------------------------------------------------ pieces made for generated tables
 
     /**
-     * A ruined hall for an objective: a ring of walls (impassable, they block sight) with doors and breaches, rubble and cover inside. The marker cell,
+     * A ruined hall for an objective: a ring of 4" masonry walls (climbed, they block sight; SCENARIOS-6) with doors and breaches, rubble and cover inside. The marker cell,
      * `(w / 2, h / 2)`, is bare floor. The design is point-symmetric, so it can stand across the middle of a table. `variant` picks the doors:
      * 0 doors in the short sides, 1 doors in the long sides, 2 doors both ways with rubble breaches and wall stubs inside.
      */
@@ -394,7 +401,7 @@ object TerrainPieces {
         val c = Canvas(w, h)
         fun put2(x: Int, y: Int, t: Terrain, ht: Int = 0, ob: Int = 0, look: Look = Look.NONE) { c.put(x, y, t, ht, ob, look); c.put(w - 1 - x, h - 1 - y, t, ht, ob, look) }
         c.rect(0, 0, w, h, Terrain.OPEN, 0)
-        c.ring(0, 0, w, h, Terrain.WALL)
+        c.masonryRing(0, 0, w, h)                    // 4" masonry, climbed (Rulebook p.30, SCENARIOS-6)
         val cx = w / 2; val cy = h / 2
         val v = ((variant % 3) + 3) % 3
         // door widths are 2 or 3 inches: a model of up to 80mm needs at least half its base width

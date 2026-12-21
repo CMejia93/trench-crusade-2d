@@ -15,9 +15,9 @@ data class Pos(val x: Int, val y: Int)
  * (trench walls up to 3 inches are treated as Open terrain by the rules).
  *
  * Obstacles stand on the ground and have a height of their own: a COVER obstacle (barrel, crates, rocks, debris, hedge) is up to 2" high,
- * gives Cover and never blocks Line of Sight; a BLOCKER (wall fragment, pillar, crate stack, wreck) is up to 3" high, gives Cover too and
+ * gives Cover and never blocks Line of Sight; a BLOCKER (wall fragment, pillar, crate stack, wreck, the masonry walls of ruined buildings) is up to 4" high, gives Cover too and
  * blocks the Line of Sight of anyone whose eyes are lower than its top. Both can be climbed like any other step (more than 1" is a Risky climb).
- * WALL is the impassable kind: building walls, landmarks, lava.
+ * WALL is the impassable kind: landmarks, tower walls, lava (the walls of ruined buildings are climbed, Rulebook p.30: masonry BLOCKERs, SCENARIOS-6).
  */
 enum class Terrain { OPEN, COVER, WALL, DIFFICULT, DANGEROUS, TRENCH, BLOCKER }
 
@@ -26,15 +26,17 @@ enum class Terrain { OPEN, COVER, WALL, DIFFICULT, DANGEROUS, TRENCH, BLOCKER }
  * Line pieces (sandbags, hedges, low walls) and solid objects (barrels, crates, pillars) are crossed, not stood on; rubble and rocks are
  * ground a model stands in (decided 2026-12-12, MOVE-3); flat-topped crate stacks and wrecks are stood on too (decided 2026-12-15, MOVE-7).
  * PLANKS (a barricade) and FENCE are line pieces, crossed; LEDGE is the flat broad end of a ruined wall, stood on (SCENARIOS-3). NONE is a bare obstacle with no look (test tables): standable, as before.
+ * MASONRY is the wall of a ruined building, a corner ruin or a masonry wall piece (SCENARIOS-6): brick or stone, up to [MAX_BLOCKER_HEIGHT], climbed over as a sheer
+ * surface (Rulebook p.30) and never stood on.
  */
 enum class Look(val standable: Boolean) {
     NONE(true), BARREL(false), CRATES(false), ROCKS(true), DEBRIS(true), HEDGE(false), SANDBAGS(false), STONE_WALL(false), PILLAR(false),
-    CRATE_STACK(true), WRECK(true), PLANKS(false), FENCE(false), LEDGE(true)
+    CRATE_STACK(true), WRECK(true), PLANKS(false), FENCE(false), LEDGE(true), MASONRY(false)
 }
 
-/** The tallest a cover obstacle and a Line-of-Sight blocker may be, in inches. */
+/** The tallest a cover obstacle and a Line-of-Sight blocker may be, in inches (4": the masonry walls of ruined buildings, SCENARIOS-6). */
 const val MAX_COVER_HEIGHT = 2
-const val MAX_BLOCKER_HEIGHT = 3
+const val MAX_BLOCKER_HEIGHT = 4
 
 /** Chebyshev distance: one cell is one inch, diagonals count as one step. */
 fun cheb(a: Pos, b: Pos): Int = maxOf(abs(a.x - b.x), abs(a.y - b.y))
