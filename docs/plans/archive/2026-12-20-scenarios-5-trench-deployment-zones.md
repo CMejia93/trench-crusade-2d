@@ -83,3 +83,20 @@ Every hand-built table has pieces 0" to 2" from the edge on 16 to 28 of its 36 r
 | 1 (secondary account, cloud) | Dec 20 10:47 PM | Dec 20 11:00 PM | 13m | this commit | P1 done: stale check small drift; numbers above; waits at the gate |
 | 2 (secondary account, cloud) | Dec 20 11:00 PM | Dec 21 12:06 AM | 1h 6m | f88550b, this commit | P2 done: zones 6" on 36" tables; presets out; I on No Man's Land; P3 next |
 | 3 (secondary account, cloud) | Dec 21 12:10 AM | Dec 21 12:45 AM | 35m | 81dcb6a, this commit | P3 code done (trench where the zone is free, Christian's choice); left: slow game check, app compile, close-out; moved to a new thread |
+| 4 (secondary account, cloud) | Dec 21 12:46 AM | Dec 21 1:12 AM | 26m | this commit | done: slow game check (6 classes, 62 passed), app compile on the PC passed, close-out |
+
+Started Dec 20 10:47 PM · Resolved Dec 21 1:12 AM · Elapsed 2h 25m · Active 2h 20m
+
+## Outcome (2026-12-21)
+**Intent:** every scenario the app plays (Elimination, I, IX, XII) uses the book's deployment zones and table size, and each zone is real trench terrain (Rulebook p.31, p.76-79, p.93, p.98).
+
+**Applied solution:**
+- P1 (90a40de): read on the PDF maps: a 36" square table, a 6" zone along each side edge, 24" between; terrain allowed in the zones in all four (P1 amendment).
+- P2 (6b00b4f): `Board.zoneDepth` carried by `BoardDto` and `ScenarioDto`; `Deployment` uses it; the 14 hand-built tables re-centred on 36 x 36 by `Maps.recentred`; `zone-room` replaces `zones-clear` (half of each zone clear ground); Infiltrators in I up to 6" outside (p.77); Trench Raider measured from the zone edge (p.93); the 5 generated presets left the picker (P2 amendment).
+- P3 (8f4f8ad): `TerrainPieces.zoneTrench` dug by `Maps.board` along each zone's front only where no piece stands in the zone (Christian's choice), in runs of at least 6 rows with two 3" level gaps (`Maps.zoneTrenchGaps`); hard validator check `zone-exit` (p.77); the AI sets models up in the corridor (P3 amendment). Tests: `ZoneTrenchTest`.
+- Checks: engine quick suite 1,959 passed and the Wasm build (P3 session); slow classes `ScenarioTest`, `TerrainTest`, `FullGameStressTest`, `SimTest`, `DeployRestEveryWarbandTest`, `MapPickerTest`: 62 passed, 0 failed (22 min, cloud); app compile on the PC passed (watcher, Dec 21 12:48 AM).
+- Differs from the plan: the trench does not run the zone's full length (today only wire-gardens gets one, rows 0-5); no bank to set up on (deployment stays at ground level, so shooters climb the bank in play); no ramps or ladders, level gaps instead; old 3" map files get no trench.
+
+**Left out:** the generator cannot fill 36" tables (SCENARIOS-8); a drag-ruler climb cost (MOVE-18); deed names in Spanish (APP-173); SCENARIOS-7 must leave the zones free for the trench to show (SCENARIOS-9, Affects: SCENARIOS-7).
+
+**Phone test:** smoke check step 3 (07, Deploy).
