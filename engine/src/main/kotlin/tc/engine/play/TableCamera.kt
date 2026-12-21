@@ -74,14 +74,15 @@ data class TableCamera(
 
     /**
      * The cell under a tap: the first cell whose solid top (`top`, in inches, usually what a model stands on or a wall's top) the ray from the eye
-     * passes below. A tall piece in front hides the cells behind it, as on screen. Null when the ray misses the table.
+     * passes below. A tall piece in front hides the cells behind it, as on screen. Null when the ray misses the table. [low]: the lowest surface to
+     * look for (SCENARIOS-10: the slab's bottom, below the floor of a dug trench).
      */
-    fun pick(sx: Double, sy: Double, w: Double, h: Double, top: (Pos) -> Double): Pos? {
+    fun pick(sx: Double, sy: Double, w: Double, h: Double, low: Double = TableMeshes.BASE, top: (Pos) -> Double): Pos? {
         val o = eye; val d = ray(sx, sy, w, h)
         if (d.y >= 0) return null
         val step = 0.05
         var t = 0.0
-        val maxT = (o.y + 2) / -d.y
+        val maxT = (o.y - low + 0.5) / -d.y
         while (t <= maxT) {
             val p = o + d * t
             val c = Pos(floor(p.x).toInt(), floor(p.z).toInt())
@@ -100,7 +101,7 @@ data class TableCamera(
         if (d.y >= 0) return null
         val step = 0.05
         var t = 0.0
-        val maxT = (o.y + 2) / -d.y
+        val maxT = (o.y - TableMeshes.slabBottom(board) + 0.5) / -d.y
         while (t <= maxT) {
             val p = o + d * t
             val c = Pos(floor(p.x).toInt(), floor(p.z).toInt())
@@ -133,7 +134,7 @@ data class TableCamera(
     }
 
     /** Pick against a board: walls and tall pieces by their top, everything else by where a model would stand. */
-    fun pick(sx: Double, sy: Double, w: Double, h: Double, board: Board): Pos? = pick(sx, sy, w, h) { TableMeshes.solidTop(board, it) }
+    fun pick(sx: Double, sy: Double, w: Double, h: Double, board: Board): Pos? = pick(sx, sy, w, h, TableMeshes.slabBottom(board)) { TableMeshes.solidTop(board, it) }
 
     /** Moved by a finger drag of (`dx`, `dy`) pixels on a screen `h` pixels high: the table follows the finger. Kept over the table. */
     fun panned(dx: Double, dy: Double, h: Double): TableCamera {

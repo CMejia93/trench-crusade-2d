@@ -34,6 +34,31 @@ class TableViewTest {
         assertEquals((9 + 12 + 4) * 2, m.triangleCount)
     }
 
+    /** SCENARIOS-10: a 2" trench dug 3" into a 6 x 5 table, rows 2-3, columns 1-4, reaching the west edge at row 2. */
+    @Test
+    fun aDugTrenchHasItsFloorAt3InchesDownAndRevettedWalls() {
+        val dug = { p: Pos -> p.y in 2..3 && p.x in 0..4 }
+        val cells = List(30) { if (dug(Pos(it % 6, it / 6))) Terrain.TRENCH else Terrain.OPEN }
+        val board = Board(6, 5, cells, List(30) { if (dug(Pos(it % 6, it / 6))) -3 else 0 })
+        val m = TableMeshes.build(board)
+        fun v(i: Int) = V3(m.positions[i * 3].toDouble(), m.positions[i * 3 + 1].toDouble(), m.positions[i * 3 + 2].toDouble())
+        val tris = (0 until m.triangleCount).map { t -> (0 until 3).map { v(m.indices[t * 3 + it]) } }
+        // the duckboards lie on the floor
+        val floor = tris.filter { t -> t.all { abs(it.y + 3) < 1e-6 } && t.all { it.z in 2.0..4.0 && it.x in 0.0..5.0 } }
+        assertTrue(floor.isNotEmpty(), "floor quads at -3")
+        // the north wall of the trench, under the lip at z = 2, reaches from the floor to the table
+        val wall = tris.filter { t -> t.all { abs(it.z - 2.0) < 1e-6 && it.x in 1.0..4.0 } && t.maxOf { it.y } - t.minOf { it.y } > 1e-6 }
+        assertEquals(-3.0, wall.minOf { t -> t.minOf { it.y } }, 1e-6)
+        assertEquals(0.0, wall.maxOf { t -> t.maxOf { it.y } }, 1e-6)
+        // the slab goes below the floor, so the cut at the table edge has a bottom, and no face falls below it
+        val ys = (0 until m.vertexCount).map { m.positions[it * 3 + 1].toDouble() }
+        assertEquals(-3.0 + TableMeshes.BASE, TableMeshes.slabBottom(board), 1e-9)
+        assertEquals(TableMeshes.slabBottom(board), ys.min(), 1e-6)
+        val edge = tris.filter { t -> t.all { abs(it.x) < 1e-6 && it.z in 2.0..4.0 } }
+        assertEquals(TableMeshes.slabBottom(board), edge.minOf { t -> t.minOf { it.y } }, 1e-6)
+        assertEquals(-3.0, edge.maxOf { t -> t.maxOf { it.y } }, 1e-6, "the trench's cut at the edge stops at its floor")
+    }
+
     @Test
     fun everyTriangleFacesItsNormal() {
         val cells = List(16) { if (it == 5) Terrain.WALL else if (it == 10) Terrain.COVER else Terrain.OPEN }
@@ -161,6 +186,20 @@ class TableViewTest {
         // seen from the opposite corner, (1,1) is in plain view
         val back = TableCamera(5, 5, targetX = 1.5, targetZ = 1.5, turn = 4, zoom = 3.0)
         assertEquals(Pos(1, 1), back.pick(500.0, 400.0, 1000.0, 800.0, b))
+    }
+
+    /** SCENARIOS-10: a tap reaches the floor of a trench dug 3" into the table, and the model standing on it. */
+    @Test
+    fun aTapReachesTheFloorOfADugTrenchAndTheModelOnIt() {
+        val b = Board(6, 6, List(36) { Terrain.TRENCH }, List(36) { -3 })
+        val cam = TableCamera(6, 6, targetX = 3.5, targetZ = 3.5, zoom = 3.0)
+        val cell = assertNotNull(cam.pick(500.0, 400.0, 1000.0, 800.0, b), "the ray goes on below the table")
+        assertEquals(-3, b.groundAt(cell))
+        assertNotNull(cam.pickPoint(500.0, 400.0, 1000.0, 800.0, b))
+        val s = TableSprites.standee(7, b, Pos(3, 3), 25)
+        assertEquals(-3.0, s.foot.y, 1e-9, "it stands on the floor")
+        val mid = assertNotNull(cam.project(s.foot + TableCamera.UP * (s.height / 2), 1000.0, 800.0))
+        assertEquals(7, TableSprites.pick(cam, mid.x, mid.y, 1000.0, 800.0, listOf(s))?.id)
     }
 
     @Test

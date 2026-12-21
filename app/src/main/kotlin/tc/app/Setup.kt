@@ -607,6 +607,7 @@ internal fun MapPreview(layout: MapLayout, scenario: Scenario, analysis: Boolean
                 Terrain.TRENCH -> Color(0xFF5A4630)
             }
             if (g > 0 && board.at(p) == Terrain.OPEN) col = Color(0xFF3A342B).let { b -> Color(minOf(1f, b.red + 0.05f * g + 0.1f), minOf(1f, b.green + 0.05f * g + 0.1f), minOf(1f, b.blue + 0.04f * g)) }
+            if (g < 0) col = Color(col.red * 0.7f, col.green * 0.7f, col.blue * 0.7f)   // SCENARIOS-10: a trench dug below the table reads darker
             drawRect(col, Offset(x * c, y * c), Size(c + 0.5f, c + 0.5f))
             if (board.isSmoke(p)) drawSmoke(x * c, y * c, c)
         }

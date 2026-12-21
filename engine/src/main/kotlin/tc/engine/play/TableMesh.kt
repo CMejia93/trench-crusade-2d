@@ -9,6 +9,7 @@ import tc.engine.sim.TerrainPieces
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
@@ -25,6 +26,16 @@ class TableMesh(val positions: FloatArray, val normals: FloatArray, val colors: 
 object TableMeshes {
     /** How far the table's slab reaches below the ground, so its edge reads as a thick board. */
     const val BASE = -1.5
+
+    /** SCENARIOS-10: the slab's bottom: [BASE] below the table, or below the floor of the deepest dug trench, so a trench at the edge shows its cut. */
+    fun slabBottom(board: Board): Double {
+        var low = 0
+        for (y in 0 until board.height) for (x in 0 until board.width) low = minOf(low, board.groundAt(Pos(x, y)))
+        return low + BASE
+    }
+
+    /** SCENARIOS-10: the timber revetment of a dug trench's walls, plank by plank, over the earth. */
+    private const val REVETMENT = 0x5C4530
 
     /** How thick a line piece nobody can stand on (wall, hedge, sandbags) is drawn, in inches: thinner than its cell (SCENARIOS-3). */
     const val THIN = 0.35
@@ -304,7 +315,8 @@ object TableMeshes {
         // what a neighbour's side face must reach down to: its ground or its column, or the slab's bottom off the table
         // a gun battery (SIM-25) is no column: the ground goes on under its plinth
         fun solid(p: Pos) = if (p in board.guns) null else column(board, p)
-        fun topOf(p: Pos): Double = if (!inside(p)) BASE else solid(p)?.top ?: board.groundAt(p).toDouble()
+        val bottom = slabBottom(board)
+        fun topOf(p: Pos): Double = if (!inside(p)) bottom else solid(p)?.top ?: board.groundAt(p).toDouble()
 
         for (y in 0 until board.height) for (x in 0 until board.width) {
             val p = Pos(x, y)
@@ -345,7 +357,14 @@ object TableMeshes {
                 val low = topOf(q)
                 if (low >= top) continue
                 val (a, c) = e
-                b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(sideRgb, 0.85))
+                if (col == null && inside(q) && board.at(q) == Terrain.TRENCH && low < 0) {
+                    // SCENARIOS-10: the wall of a dug trench is revetted: planks about 1/2" high, alternately lighter and darker, down to the floor
+                    val n0 = maxOf(1, ((top - low) / 0.5).roundToInt())
+                    for (i in 0 until n0) {
+                        val y0 = low + (top - low) * i / n0; val y1 = low + (top - low) * (i + 1) / n0
+                        b.quad(V3(a.x, y0, a.z), V3(c.x, y0, c.z), V3(c.x, y1, c.z), V3(a.x, y1, a.z), n, linear(REVETMENT, if ((i + x + y) % 2 == 0) 0.9 else 0.7))
+                    }
+                } else b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(sideRgb, 0.85))
                 if (p in board.ladders && top - low > 1) ladder(b, a, c, n, low, top)
             }
 
