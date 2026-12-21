@@ -18,14 +18,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tc.engine.roster.Format
 import tc.engine.roster.Roster
 import tc.engine.i18n.Tr
-import tc.engine.play.InteractiveSession
 import tc.engine.play.QuickMatch
 import tc.engine.play.QuickMatchSetup
 import tc.engine.sim.Maps
@@ -41,21 +39,21 @@ import tc.engine.sim.Warband
  * A briefing shows the roll with ▶ Start and ↻ Reroll. The player deploys by hand, with ⚡ Deploy rest as in any match.
  */
 @Composable
-fun QuickMatchScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onCustomise: () -> Unit, onStart: (InteractiveSession) -> Unit) {
+fun QuickMatchScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onCustomise: () -> Unit, onStart: (NewMatch) -> Unit) {
     val data = Holder.data
-    val ctx = LocalContext.current
-    val pool = remember { RosterStore.pool(ctx) }
+    val device = rememberDevice()
+    val pool = remember { RosterStore.pool(device) }
     val sizes = remember(pool) { Format.entries.associate { it.key to QuickMatch.eligible(data, pool, it).size } }
     var ducats by remember { mutableStateOf(Settings.quickDucats.takeIf { (sizes[it] ?: 0) >= 2 } ?: sizes.entries.firstOrNull { it.value >= 2 }?.key ?: Settings.quickDucats) }
     val format = Format.byKey(ducats) ?: Format.F700
-    fun rollIn(f: Format, keepMine: Roster?): QuickMatchSetup? = QuickMatch.roll(data, pool, f, kotlin.random.Random(System.nanoTime()), keepMine)
+    fun rollIn(f: Format, keepMine: Roster?): QuickMatchSetup? = QuickMatch.roll(data, pool, f, kotlin.random.Random.Default, keepMine)
     var match by remember { mutableStateOf(if ((sizes[ducats] ?: 0) >= 2) rollIn(format, null) else null) }
     var keep by remember { mutableStateOf(false) }
     fun roll(): QuickMatchSetup? = rollIn(format, if (keep) match?.mine else null)
 
     fun start(m: QuickMatchSetup) {
         Holder.lastWasQuick = true
-        onStart(Settings.applyTo(InteractiveSession(data, tc.engine.roster.Rosters.warband(data, m.mine, "You"), tc.engine.roster.Rosters.warband(data, m.theirs, "AI"), m.play, m.seed, m.humanSide, Settings.style, manualDeploy = true, blessingPrompts = true)))
+        onStart(NewMatch(m.mine, m.theirs, m.play, m.seed, m.humanSide, Settings.style, manualDeploy = true))
     }
     val canRoll = (sizes[ducats] ?: 0) >= 2
     val pickFormat = { k: Int ->

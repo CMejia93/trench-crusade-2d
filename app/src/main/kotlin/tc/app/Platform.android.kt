@@ -26,6 +26,8 @@ internal actual fun uptimeMillis(): Long = android.os.SystemClock.uptimeMillis()
 
 internal actual val NoFontPadding: androidx.compose.ui.text.PlatformTextStyle? = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
 
+internal actual val EdgeToEdgeDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+
 @Composable
 internal actual fun visibleWindowHeight(): androidx.compose.ui.unit.Dp {
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -62,9 +64,9 @@ internal actual fun DrawScope.drawPen(pen: TextPen, str: String, x: Float, y: Fl
 internal actual fun ImageBitmap.withMipmaps() { asAndroidBitmap().setHasMipMap(true) }
 
 
-/** The options, in the app's private preferences ("options"). */
-class SharedPrefs(ctx: Context) : Prefs {
-    private val sp = ctx.getSharedPreferences("options", Context.MODE_PRIVATE)
+/** The app's private preferences called [name]; the options by default. */
+class SharedPrefs(ctx: Context, name: String = "options") : Prefs {
+    private val sp = ctx.getSharedPreferences(name, Context.MODE_PRIVATE)
     override fun string(key: String): String? = runCatching { sp.getString(key, null) }.getOrNull()
     override fun int(key: String): Int? = if (sp.contains(key)) runCatching { sp.getInt(key, 0) }.getOrNull() else null
     override fun float(key: String): Float? = if (sp.contains(key)) runCatching { sp.getFloat(key, 0f) }.getOrNull() else null
@@ -97,7 +99,8 @@ internal object AndroidFigures {
 }
 
 private class AssetFigures(private val ctx: Context) : FigureSource {
-    override suspend fun folders(): Map<String, String> = AndroidFigures.sheets(ctx).folders
+    override suspend fun folders(): Map<String, String> = foldersNow()
+    override fun foldersNow(): Map<String, String> = AndroidFigures.sheets(ctx).folders
     override suspend fun idleRow(sheet: String): Figures.Idle? = AndroidFigures.sheets(ctx).idleRow(sheet)
 }
 
@@ -133,8 +136,6 @@ class AndroidPlatform(private val activity: Activity) : AppPlatform {
             root.keepScreenOn = false
         }
     }
-    @Composable override fun OptionsScreen(onBack: () -> Unit) { tc.app.OptionsScreen(onBack) }
-    @Composable override fun GuideDialog(onClose: () -> Unit) { tc.app.GuideDialog(onClose) }
 }
 
 @Composable

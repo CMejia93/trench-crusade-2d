@@ -5,7 +5,7 @@ import kotlin.test.*
 
 /** APP-64: every key the code asks for is in the catalog (a key typed wrong shows as itself on the screen), and every count text has both forms. */
 class I18nKeysUsedTest {
-    private val roots = listOf(File("src/main/kotlin"), File("../app/src/main/kotlin"), File("engine/src/main/kotlin"), File("app/src/main/kotlin")).filter { it.isDirectory }.distinctBy { it.canonicalPath }
+    private val roots = listOf(File("src/main/kotlin"), File("../app/src/main/kotlin"), File("../app/src/commonMain/kotlin"), File("engine/src/main/kotlin"), File("app/src/main/kotlin"), File("app/src/commonMain/kotlin")).filter { it.isDirectory }.distinctBy { it.canonicalPath }
     private val sources: List<Pair<String, String>> by lazy { roots.flatMap { r -> r.walkTopDown().filter { it.isFile && it.extension == "kt" }.map { it.path to it.readText() }.toList() } }
     private val en = Tr.catalog(Lang.EN)
 

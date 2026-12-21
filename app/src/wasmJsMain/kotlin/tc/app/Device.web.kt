@@ -1,0 +1,56 @@
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+package tc.app
+
+import androidx.compose.runtime.Composable
+import tc.engine.i18n.Tr
+import tc.engine.play.net.readText
+
+// APP-118: the web page's side of Device.kt.
+
+private fun toClipboard(text: String) { js("""{
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(e => console.warn('not copied: ' + e));
+}""") }
+
+/** A message over the page's canvas, taken away after [ms]. Not in `body`: Compose puts a shadow root there, which hides what is added to it. */
+private fun showToast(text: String, ms: Int) { js("""{
+    const d = document.createElement('div');
+    d.textContent = text; d.setAttribute('role', 'status');
+    d.style.cssText = 'position:fixed;left:50%;bottom:48px;transform:translateX(-50%);max-width:80%;padding:10px 16px;border-radius:8px;background:#2b2b2b;color:#f0e8d8;font:14px sans-serif;z-index:1000;pointer-events:none';
+    document.documentElement.appendChild(d); setTimeout(() => d.remove(), ms);
+}""") }
+
+private fun saveFile(name: String, text: String, mime: String) { js("""{
+    const url = URL.createObjectURL(new Blob([text], { type: mime }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+}""") }
+
+private fun pickFile(onText: (String) -> Unit) { js("""{
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,.txt,application/json,text/plain';
+    i.onchange = () => { const f = i.files[0]; if (f) f.text().then(t => onText(t)); };
+    i.click();
+}""") }
+
+/** A file name made of [name]: what no system takes in one is left out. */
+internal fun fileNameOf(name: String): String = name.filter { it >= ' ' && it !in "\\/:*?\"<>|" }.trim().trimEnd('.').ifEmpty { "warband" }.take(80)
+
+internal object SiteDevice : Device {
+    private val crashes = LocalPrefs("crash")
+    override fun prefs(name: String): Prefs = LocalPrefs(name)
+    /** Written with the site ([webSite] in `app/build.gradle.kts`). */
+    override val version: String by lazy { runCatching { readText("version.txt") }.getOrNull()?.trim()?.ifEmpty { null } ?: Tr.t("ui.options.unknownVersion") }
+    override val update: AppUpdate? get() = null   // the site is always its newest version
+    override val phone get() = false
+    // the Library stays on Android (its PDF reader); the other two come with APP-118 part 3
+    override val hidden = setOf("library", "sim", "calc")
+    fun saveCrash(thread: String, stack: String) = crashes.put("last", "Version: $version\nThread: $thread\n\n" + stack.trimEnd() + "\n")
+    override fun crash(): String? = crashes.string("last")
+    override fun clearCrash() = crashes.clear()
+    override fun copy(text: String) = toClipboard(text)
+    override fun toast(text: String, long: Boolean) = showToast(text, if (long) 3500 else 2000)
+    override fun share(s: Shared) = saveFile(fileNameOf(s.fileName) + ".json", s.fileText, "application/json")
+    override val openTextFile: (((String) -> Unit) -> Unit) = { onText -> pickFile(onText) }
+}
+
+@Composable
+internal actual fun rememberDevice(): Device = SiteDevice

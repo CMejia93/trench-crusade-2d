@@ -51,6 +51,8 @@ internal const val FIGURE_ALPHA_MIN = 96
 internal interface FigureSource {
     /** Every sheet by name, with its faction folder (`praetor` to `sultanate`). */
     suspend fun folders(): Map<String, String>
+    /** The same when it can be told without waiting, else null. */
+    fun foldersNow(): Map<String, String>?
     /** The idle row of [sheet] as one picture. */
     suspend fun idleRow(sheet: String): Figures.Idle?
 }

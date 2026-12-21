@@ -1180,10 +1180,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 onEnd = onExit, onRestart = { menuOpen = false; s.restarted()?.let(onSwap) },
                 modifier = Modifier.hudRect("hud-pause", hudRects, density))
         }
-        if (rulesOpen) platform.GuideDialog { rulesOpen = false }
+        if (rulesOpen) GuideDialog { rulesOpen = false }
         if (deedsOpen) GameDeedsDialog(s) { deedsOpen = false }
         // APP-91: the first screen's Options over the match; back returns to it
-        if (optionsOpen) Box(Modifier.fillMaxSize().background(P.bg)) { platform.OptionsScreen { optionsOpen = false } }
+        if (optionsOpen) Box(Modifier.fillMaxSize().background(P.bg)) { OptionsScreen { optionsOpen = false } }
         // APP-52: the roll history of the Classic layout, a panel over the right half of the map in landscape, the whole screen in portrait (the HUD pulls it down, APP-136)
         if (historyOpen && !hudLayout) RollHistorySheet(s, view, historyModel, { historyOpen = false },
             (if (wide) Modifier.align(Alignment.TopEnd).fillMaxWidth(0.5f).fillMaxHeight().padding(6.dp) else Modifier.fillMaxSize().padding(6.dp)))

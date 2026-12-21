@@ -66,10 +66,6 @@ interface AppPlatform {
     fun copyCrash(text: String) {}
     /** A match starts: landscape, full screen and the screen kept on as the options say; returns what undoes it when the match screen goes. */
     fun holdForMatch(landscape: Boolean, immersive: Boolean, keepAwake: Boolean): () -> Unit = {}
-    /** The options screen, over a match. */
-    @Composable fun OptionsScreen(onBack: () -> Unit) {}
-    /** The quickstart rules. */
-    @Composable fun GuideDialog(onClose: () -> Unit) {}
 }
 
 val LocalPlatform = staticCompositionLocalOf<AppPlatform> { object : AppPlatform {} }
@@ -96,6 +92,9 @@ internal object JMath {
 
 /** Text with no extra font padding (Android's `includeFontPadding = false`); the web has none to take away. */
 internal expect val NoFontPadding: androidx.compose.ui.text.PlatformTextStyle?
+
+/** A dialog as large as the window, drawn behind the system bars on Android (its content keeps clear of them itself). */
+internal expect val EdgeToEdgeDialog: androidx.compose.ui.window.DialogProperties
 
 /** The height of the part of the window the app can use (less the system bars on Android). */
 @Composable

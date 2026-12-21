@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import tc.engine.i18n.Tr
 import tc.engine.rules.GuideBlock
 import tc.engine.rules.GuideSection
@@ -100,7 +99,7 @@ fun GuideScreen(onBack: () -> Unit) {
 /** The guide over a running match, so a rule can be looked up without leaving the game. */
 @Composable
 internal fun GuideDialog(onClose: () -> Unit) {
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = onClose, properties = EdgeToEdgeDialog) {
         Column(Modifier.fillMaxSize().background(P.bg).systemBarsPadding()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(Tr.t("ui.menu.guide"), style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f).padding(start = 16.dp))

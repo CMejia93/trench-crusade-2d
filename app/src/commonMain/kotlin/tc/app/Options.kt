@@ -16,7 +16,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -27,13 +26,6 @@ import tc.engine.i18n.Names
 import tc.engine.i18n.Tr
 import tc.engine.play.SufferingMode
 import tc.engine.play.WrapMode
-
-/** "0.2.136 (136)": the installed version name and code (BUILD-3a; the code is the commit count). */
-fun appVersion(ctx: android.content.Context): String = runCatching {
-    val p = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
-    val code = if (android.os.Build.VERSION.SDK_INT >= 28) p.longVersionCode else @Suppress("DEPRECATION") p.versionCode.toLong()
-    "${p.versionName} ($code)"
-}.getOrDefault(Tr.t("ui.options.unknownVersion"))
 
 /** One option row: a switch with a title and a line of explanation. */
 @Composable
@@ -157,10 +149,11 @@ internal fun AvatarRow(onChange: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AvatarPicker(onBack: () -> Unit) {
-    val ctx = LocalContext.current
-    val all = remember { Avatars.all(ctx) }
+    val src = rememberFigureSource()
+    // at once where the sheets are listed already (always on Android), else when the list has come
+    val all by produceState(remember { Avatars.forTest ?: src.foldersNow()?.let { Avatars.of(it) }.orEmpty() }) { if (value.isEmpty()) value = Avatars.all(src) }
     val factions = remember(all) { Avatars.factions(all) }
-    var faction by remember { mutableStateOf(Avatars.sheetOf(Settings.avatar)?.let { s -> all.firstOrNull { it.sheet == s }?.folder } ?: factions.firstOrNull()) }
+    var faction by remember(all) { mutableStateOf(Avatars.sheetOf(Settings.avatar)?.let { s -> all.firstOrNull { it.sheet == s }?.folder } ?: factions.firstOrNull()) }
     ScreenFrame(Tr.t("ui.options.avatar"), onBack) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ChoiceBox(Tr.t("ui.setup.faction"), faction?.let { factionName(Avatars.folderName(it)) } ?: "", factions.map { Choice(it, factionName(Avatars.folderName(it)), selected = it == faction) }, { faction = it })
@@ -181,7 +174,7 @@ internal fun AvatarPicker(onBack: () -> Unit) {
 /** Application options. Everything here is saved at once and read by [Settings]. */
 @Composable
 fun OptionsScreen(onBack: () -> Unit) {
-    val ctx = LocalContext.current
+    val device = rememberDevice()
     var language by remember { mutableStateOf(Settings.language) }
     var pace by remember { mutableStateOf(Settings.pace) }
     var endPause by remember { mutableStateOf(Settings.endPauseMs) }
@@ -209,8 +202,8 @@ fun OptionsScreen(onBack: () -> Unit) {
     var style by remember { mutableStateOf(Settings.style) }
     var ducats by remember { mutableStateOf(Settings.ducats) }
     var games by remember { mutableStateOf(Settings.simGames) }
-    var warbands by remember { mutableStateOf(RosterStore.all(ctx).size) }
-    var presets by remember { mutableStateOf(PresetStore.all(ctx).size) }
+    var warbands by remember { mutableStateOf(RosterStore.all(device).size) }
+    var presets by remember { mutableStateOf(PresetStore.all(device).size) }
     var confirmClear by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
 
@@ -220,7 +213,7 @@ fun OptionsScreen(onBack: () -> Unit) {
         "language" to Tr.t("ui.options.language.title"), "prompts" to Tr.t("ui.options.prompts"), "view" to Tr.t("ui.options.view"),
         "pace" to Tr.t("ui.options.pace"), "display" to Tr.t("ui.options.display"), "defaults" to Tr.t("ui.options.defaults"),
         "saved" to Tr.t("ui.options.saved"), "developer" to Tr.t("ui.options.developer"), "about" to Tr.t("ui.options.about"),
-    )
+    ).filter { it.first != "display" || device.phone }   // a web page has no orientation or system bars to set
 
     /** One group's rows. */
     @Composable fun rows(id: String) {
@@ -280,7 +273,7 @@ fun OptionsScreen(onBack: () -> Unit) {
                     TacticalButton(Tr.t("ui.options.clear.presets"), { confirmClear = "presets" }, Modifier.weight(1f), color = P.crimson, filled = false, enabled = presets > 0)
                 }
                 TacticalButton(Tr.t("ui.options.reset"), {
-                    Settings.resetAll(ctx)
+                    Settings.resetAllIn(device.prefs("options"))
                     language = Settings.language; pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; analysisShow = Settings.mapAnalysis; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons; hud = Settings.hudLayout
                     awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
                     style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
@@ -293,15 +286,15 @@ fun OptionsScreen(onBack: () -> Unit) {
             "about" -> {
                 Text("Trench Crusade 2D Alpha", color = P.bone, fontWeight = FontWeight.Bold)
                 Text(Tr.t("ui.options.about.text"), color = P.ash, fontSize = 12.sp)
-                Text(Tr.t("ui.options.version", "v" to appVersion(ctx)), color = P.ash, fontSize = 12.sp)
+                Text(Tr.t("ui.options.version", "v" to device.version), color = P.ash, fontSize = 12.sp)
                 // APP-121: the last crash or stopped game, to copy into a report
-                var crash by remember { mutableStateOf(CrashLog.read(ctx)) }
+                var crash by remember { mutableStateOf(device.crash()) }
                 crash?.let { text ->
                     Text(Tr.t("ui.options.crash"), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Text(text.lineSequence().take(4).joinToString("\n"), color = P.ash, fontSize = 11.sp, maxLines = 4)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TacticalButton(Tr.t("ui.options.crash.copy"), { CrashLog.copy(ctx, text) }, Modifier.weight(1f), filled = false)
-                        TacticalButton(Tr.t("ui.options.crash.clear"), { CrashLog.clear(ctx); crash = null }, Modifier.weight(1f), color = P.crimson, filled = false)
+                        TacticalButton(Tr.t("ui.options.crash.copy"), { device.copy(text) }, Modifier.weight(1f), filled = false)
+                        TacticalButton(Tr.t("ui.options.crash.clear"), { device.clearCrash(); crash = null }, Modifier.weight(1f), color = P.crimson, filled = false)
                     }
                 }
             }
@@ -346,8 +339,8 @@ fun OptionsScreen(onBack: () -> Unit) {
             text = { Text(if (what == "warbands") Tr.t("ui.options.clear.warbandsText", "n" to warbands) else Tr.t("ui.options.clear.presetsText", "n" to presets)) },
             confirmButton = {
                 TextButton(onClick = {
-                    if (what == "warbands") { RosterStore.all(ctx).forEach { RosterStore.delete(ctx, it.name) }; warbands = RosterStore.all(ctx).size }
-                    else { PresetStore.all(ctx).forEach { PresetStore.delete(ctx, it.key) }; presets = PresetStore.all(ctx).size }
+                    if (what == "warbands") { RosterStore.all(device).forEach { RosterStore.delete(device, it.name) }; warbands = RosterStore.all(device).size }
+                    else { PresetStore.all(device).forEach { PresetStore.delete(device, it.key) }; presets = PresetStore.all(device).size }
                     confirmClear = null
                 }) { Text(Tr.t("ui.delete")) }
             },

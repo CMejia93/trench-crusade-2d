@@ -178,8 +178,14 @@ object Settings {
 
     /** Hands a new match the options that belong to it. */
     fun applyTo(s: InteractiveSession): InteractiveSession {
-        s.pace = pace; s.diceAnimation = diceAnimation; s.endPauseMs = endPauseMs; s.askBlessing = askBlessing; s.chargeWrapMode = chargeWrap; s.askBloodOnTests = askBloodOnTests; s.askEvade = askEvade; s.askBloodFrenzy = askBloodFrenzy; s.sufferingMode = suffering
+        s.pace = pace; s.diceAnimation = diceAnimation; s.endPauseMs = endPauseMs
+        applyPrompts(s)
         return s
+    }
+
+    /** What the player wants to be asked, for a game played here or elsewhere. */
+    fun applyPrompts(s: tc.engine.play.GameDriver) {
+        s.askBlessing = askBlessing; s.chargeWrapMode = chargeWrap; s.askBloodOnTests = askBloodOnTests; s.askEvade = askEvade; s.askBloodFrenzy = askBloodFrenzy; s.sufferingMode = suffering
     }
 
     fun resetAllIn(sp: Prefs) {

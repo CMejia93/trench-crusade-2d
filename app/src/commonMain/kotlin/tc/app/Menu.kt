@@ -15,7 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import tc.engine.i18n.Tr
-import tc.engine.play.InteractiveSession
 import tc.engine.roster.Format
 import tc.engine.roster.Templates
 
@@ -35,7 +34,7 @@ import tc.engine.roster.Templates
  * Rematch rows when a match setup is remembered (both warbands picked).
  */
 internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val rematch: Rematch?, val saved: Int) {
-    /** One tile: the screen it opens (the names `MainActivity` switches on; "rematch" plays at once), a text glyph, the title and a short note. */
+    /** One tile: the screen it opens (the names [AppRoot] switches on; "rematch" plays at once), a text glyph, the title and a short note. */
     data class Tile(val screen: String, val icon: String, val title: String, val note: String)
 
     /** The remembered match setup, names already as shown; a null warband was never picked. */
@@ -47,7 +46,8 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val re
     fun tile(screen: String): Tile = (main + more).first { it.screen == screen }
 
     companion object {
-        fun of(saved: Int, pick: Pick?): MenuModel = MenuModel(
+        /** [hidden]: the screens this platform does not have ([Device.hidden]). */
+        fun of(saved: Int, pick: Pick?, hidden: Set<String> = emptySet()): MenuModel = MenuModel(
             main = listOf(
                 Tile("play", "⚔", Tr.t("ui.setup.title"), Tr.t("ui.menu.setup.note")),
                 Tile("rematch", "↻", Tr.t("ui.menu.rematch"), Tr.t("ui.menu.rematch.none")),
@@ -60,7 +60,7 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val re
                 Tile("guide", "📖", Tr.t("ui.menu.guide"), Tr.t("ui.menu.guide.note")),
                 Tile("calc", "%", Tr.t("ui.menu.calc"), Tr.t("ui.menu.calc.note")),
                 Tile("options", "⚙", Tr.t("ui.menu.options"), Tr.t("ui.menu.options.note")),
-            ),
+            ).filter { it.screen !in hidden },
             rematch = pick?.let(::rematchOf), saved = saved,
         )
 
@@ -90,14 +90,14 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val re
  * header, the three large buttons stacked, then the small ones in three rows of two. [onStart] receives the match a Rematch starts at once.
  */
 @Composable
-fun MenuScreen(onStart: (InteractiveSession) -> Unit = {}, go: (String) -> Unit) {
-    val ctx = LocalContext.current
-    val saved = remember { RosterStore.all(ctx).size }
-    val model = MenuModel.of(saved, MenuModel.holderPick())
+fun MenuScreen(onStart: (NewMatch) -> Unit = {}, go: (String) -> Unit) {
+    val device = rememberDevice()
+    val saved = remember { RosterStore.all(device).size }
+    val model = MenuModel.of(saved, MenuModel.holderPick(), device.hidden)
     // Rematch plays the remembered setup again when both warbands still exist and fit its format; otherwise the match setup opens to fix it
     val rematch = {
-        val st = SetupState(Holder.data, RosterStore.pool(ctx))
-        if (st.ready) { st.save(); onStart(st.session()) } else go("play")
+        val st = SetupState(Holder.data, RosterStore.pool(device))
+        if (st.ready) { st.save(); onStart(st.match()) } else go("play")
     }
     val open = { screen: String -> if (screen == "rematch") rematch() else go(screen) }
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
@@ -117,7 +117,7 @@ fun MenuScreen(onStart: (InteractiveSession) -> Unit = {}, go: (String) -> Unit)
                     for (t in model.more) MenuTile(t, open, stacked = true, Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
-                MenuHeader(if (!short) 64.dp else if (UpdateCheck.available == null) 48.dp else null)
+                MenuHeader(if (!short) 64.dp else if (device.update == null) 48.dp else null)
                 for (t in model.main) MainButton(t, model.rematch, open, tall(1.2f, 104.dp))
                 for (row in model.more.chunked(2)) Row(tall(1f, 104.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (t in row) MenuTile(t, open, stacked = false, Modifier.weight(1f).fillMaxHeight())
@@ -130,8 +130,8 @@ fun MenuScreen(onStart: (InteractiveSession) -> Unit = {}, go: (String) -> Unit)
 /** "Rules v1.1 · Version 0.2.534". */
 @Composable
 private fun versionLine(): String {
-    val ctx = LocalContext.current
-    val version = remember { appVersion(ctx) }
+    val device = rememberDevice()
+    val version = remember { device.version }
     return Tr.t("ui.menu.rules") + " · " + Tr.t("ui.menu.version", "v" to version)
 }
 
@@ -153,7 +153,7 @@ private fun MenuHeader(figure: Dp?) =
 /** Landscape: the same on one slim line, the figures at the right end (left out on a narrow screen while the update banner needs the room). */
 @Composable
 private fun MenuStrip() = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val banner = UpdateCheck.available != null
+    val banner = rememberDevice().update != null
     val figures = !banner || maxWidth >= 800.dp
     Row(
         Modifier.fillMaxWidth().heightIn(min = 40.dp).panel(false).padding(horizontal = 10.dp, vertical = 2.dp),
@@ -236,12 +236,12 @@ private fun MenuTile(t: MenuModel.Tile, go: (String) -> Unit, stacked: Boolean, 
 /** BUILD-3c: "Version 0.2.150 is out: Download" when the update check found a newer release; the button opens its page in the browser (nothing is installed by the app). */
 @Composable
 private fun UpdateBanner(modifier: Modifier) {
-    val rel = UpdateCheck.available ?: return
-    val ctx = LocalContext.current
+    val rel = rememberDevice().update ?: return
+    val links = LocalUriHandler.current
     Row(modifier.background(P.gold.copy(alpha = 0.12f), RoundedCornerShape(4.dp)).padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(Tr.t("ui.update.banner", "v" to rel.name), color = P.gold, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(Tr.t("ui.update.banner", "v" to rel.version), color = P.gold, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         TextButton(onClick = {
-            runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(rel.url))) }
+            runCatching { links.openUri(rel.url) }
         }) { Text(Tr.t("ui.update.download")) }
     }
 }
