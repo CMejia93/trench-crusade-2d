@@ -13,9 +13,12 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-175, BUILDER-27, SIM-48, RULES-19, MOVE-20, SCENARIOS-14, BUILD-28, TEST-16, DOCS-13.
+Next free: APP-179, BUILDER-27, SIM-48, RULES-19, MOVE-20, SCENARIOS-14, BUILD-28, TEST-16, DOCS-13.
 
 ## Findings
+- **APP-175** [CODE] (APP-118, web page): the console now and then shows `IllegalStateException: Node 5 not found` when a screen changes. It comes from Compose for web's own accessibility copy of the page (`syncNodeElement` in ui-wasm-js 1.10.3); nothing visibly breaks. Look again after a Compose update.
+- **APP-177** [CODE] (APP-118, `WebBatch.kt`): Warband vs warband is slow on the web: 100 games took about 80 s in up to 12 Workers on the PC, so 1000 would take over 10 minutes. Find what costs most in the Wasm engine.
+- **APP-178** [CODE] (APP-118, `Platform.web.kt` `loadFonts`): on the web, headings use the default font, since there is no serif font on the site; and after a browser zoom the picture is a little soft until the page is reloaded (the canvas keeps its old pixel size).
 - **MOVE-19** [CODE] (SCENARIOS-7 P3, `GhostPathSessionTest`, `GameState.pathLegs`/reach): on Gallows Redoubt a Move 6 model in the near zone trench was offered a border point 7.38" from its start: the route jumps the gap from the 3" zone parapet over the strip's first inch onto the gun deck ramp, and the jump leg is costed about 6" where it measures about 7.65". Likely the jump-the-gap cost counts the gap and not the climb or the diagonal; the reach is drawn past the Move. `GhostPathSessionTest`'s path test moved to a bare 36" table until it is fixed.
 - **APP-174** [CODE] (APP-165 Outcome, `GameScreen.kt` `eyeRange`): the Eye view draws no range ring for a spell aimed at a model, since `CastView` has no range; adding the spell weapon's range to `CastView` (from `castAttack`) would let `eyeRange` use it as it does for shots.
 - **SCENARIOS-13** [CODE] (SCENARIOS-12 Outcome, `MapValidator.validate` metrics): `footprint` (and `footprintByKind`) still counts the zone trenches, now the whole 6" zone on every trench row (about a third of a free table), so `footprint-range` and the visual score read high; SCENARIOS-7's SCENARIOS-12 amendment expected it closed. Likely fix: leave zone-trench features out of `featureCells`/`byKind`, then re-check the generator presets and seeded tests. A soft score only, so SCENARIOS-7 is not paused (its plan notes it).
