@@ -13,6 +13,9 @@ helpers) and one `detail_<faction>.py` a faction, one function a sheet. It runs 
 The style is flat HD-2D pixel art (Christian, 2026-12-21): `bake.finish_flat` gives each colour three hard tones and an outline in its own
 dark tone. Do not shade a figure as a rounded 3D volume.
 
+`redraw_court.py` draws five Court figures whole (curved outlines, its own drawing order). A sheet in `bake.BARE` writes `figurePx`, the
+height of the body without its crown, candles or weapons, which the app scales by.
+
 Draws the baked pixel-art sheets in `app/src/main/assets/sprites/<faction>/` (one PNG and one JSON atlas per sheet). Original
 designs; no official art is copied. Needs Python 3 with Pillow (`pip install pillow`).
 
