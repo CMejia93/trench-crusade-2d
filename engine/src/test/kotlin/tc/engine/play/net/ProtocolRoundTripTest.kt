@@ -114,6 +114,15 @@ class ProtocolRoundTripTest {
         }
     }
 
+    @Test fun `a trench dug below the table crosses the wire with its negative ground`() {
+        // SCENARIOS-10: BoardDto sends ground as plain integers, so a floor 3" down comes back as it was
+        val l = tc.engine.sim.MapLayout("dug", "Dug", 36, 36, listOf(tc.engine.sim.Placement(tc.engine.sim.TerrainPieces.dugTrench(10, 2), 13, 10, id = "t")))
+        val b = Maps.board(l)
+        val back = wire.json.decodeFromString(BoardDto.serializer(), wire.json.encodeToString(BoardDto.serializer(), BoardDto.of(b))).board()
+        assertEquals(-3, back.groundAt(Pos(17, 10)))
+        assertEquals(BoardDto.of(b), BoardDto.of(back))
+    }
+
     @Test fun `what is no message is refused`() {
         for (t in listOf("", "x", "{}", "{\"#\":\"nothing\"}", "[1,2]", "{\"seq\":1}")) { assertNull(wire.client(t.encodeToByteArray()), t); assertNull(wire.host(t.encodeToByteArray()), t) }
         val answer = wire.encode(ClientFrame.Answer(1, AnswerDto.Cell(Pos(1, 2)))).decodeToString()

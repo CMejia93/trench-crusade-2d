@@ -556,6 +556,7 @@ object Maps {
                 d.fixed = true
             }
             p.sectionRow?.let { r -> sections += (0 until p.w).map { Pos(ox + it, oy + r) } }
+            p.sectionCol?.let { k -> sections += (0 until p.h).map { Pos(ox + k, oy + it) } }    // SCENARIOS-10: a north-south trench
         }
         for ((k, pl) in l.placements.withIndex()) {
             val base = pl.id ?: "f${k + 1}"

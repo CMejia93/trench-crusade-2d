@@ -18,9 +18,11 @@ data class Cell(val t: Terrain, val h: Int = 0, val ob: Int = 0, val look: Look 
  * Obstacles: COVER ones (barrels, crates, rocks, debris, hedges, sandbags) are 1"-2" high, give Cover and never block sight; BLOCKER ones
  * (wall fragments, pillars, crate stacks, wrecks) are up to 3" high, give Cover and block the sight of anyone whose eyes are lower.
  */
-class Piece(val name: String, val w: Int, val h: Int, val cells: Map<Pos, Cell>, val about: String = "", val sectionRow: Int? = null, val kind: FeatureKind? = null) {
+/** `sectionRow` / `sectionCol`: the row (east-west trench) or column (north-south trench, SCENARIOS-10) that counts as a Trench section (Trench Raider, Rulebook p.93). */
+class Piece(val name: String, val w: Int, val h: Int, val cells: Map<Pos, Cell>, val about: String = "", val sectionRow: Int? = null, val kind: FeatureKind? = null,
+            val sectionCol: Int? = null) {
     val maxHeight: Int get() = cells.values.maxOf { it.h }
-    fun rotated180(): Piece = Piece(name, w, h, cells.mapKeys { (p, _) -> Pos(w - 1 - p.x, h - 1 - p.y) }, about, sectionRow?.let { h - 1 - it }, kind)
+    fun rotated180(): Piece = Piece(name, w, h, cells.mapKeys { (p, _) -> Pos(w - 1 - p.x, h - 1 - p.y) }, about, sectionRow?.let { h - 1 - it }, kind, sectionCol?.let { w - 1 - it })
     val featureKind: FeatureKind get() = FeatureKind.of(this)
     
     /** True if turning the piece half way round gives the same piece (needed to place it across the middle of a table). */
@@ -61,7 +63,7 @@ class Canvas(val w: Int, val h: Int) {
     }
     /** MOVE-5: a ladder (or rugged face) on the sheer sides of the cell already put at (x, y). */
     fun ladder(x: Int, y: Int) { m[Pos(x, y)]?.let { m[Pos(x, y)] = it.copy(ladder = true) } }
-    fun build(name: String, about: String = "", sectionRow: Int? = null, kind: FeatureKind? = null) = Piece(name, w, h, m.toMap(), about, sectionRow, kind)
+    fun build(name: String, about: String = "", sectionRow: Int? = null, kind: FeatureKind? = null, sectionCol: Int? = null) = Piece(name, w, h, m.toMap(), about, sectionRow, kind, sectionCol)
     fun smoke(x: Int, y: Int) { if (x in 0 until w && y in 0 until h) m[Pos(x, y)] = Cell(Terrain.OPEN, smoke = true) }
 }
 
@@ -480,6 +482,47 @@ object TerrainPieces {
             for (r in 0 until corridor) c.put(x, bank + r, Terrain.TRENCH)
         }
         return c.build(name, "Trench: a ${corridor}\" corridor between two 3\" banks of raised ground", sectionRow = bank, kind = FeatureKind.TRENCH_CORRIDOR)
+    }
+
+    /**
+     * SCENARIOS-10 (Christian, 2026-12-21): the floor of a trench of the combat strip, [depth]" below the table (a negative ground height), at [i] cells
+     * from the nearer end of a run: the two end cells are stepped 1" and 2" up toward the table, so models walk out where the trench ends.
+     */
+    private fun dugFloor(i: Int, depth: Int): Int = -minOf(depth, i + 1)
+
+    /**
+     * SCENARIOS-10: a trench dug [depth]" into the table, running east-west: a [corridor]"-wide floor of TRENCH cells [len]" long with no banks, since
+     * the table beside it is the ground level of the battlefield (Rulebook p.31). Its walls, up to 3", are Open terrain (p.19); inside, a model is hidden
+     * and steps up to the lip to shoot. Its middle row is the section for Trench Raider (p.93).
+     */
+    fun dugTrench(len: Int = 10, corridor: Int = 2, depth: Int = 3, name: String = "Trench"): Piece {
+        require(corridor in 2..4) { "a trench is 2\"-4\" wide" }
+        require(len >= 6 && depth in 2..3) { "a dug trench is at least 6\" long and 2\"-3\" deep" }
+        val c = Canvas(len, corridor)
+        for (x in 0 until len) for (r in 0 until corridor) c.put(x, r, Terrain.TRENCH, dugFloor(minOf(x, len - 1 - x), depth))
+        return c.build(name, "Trench: a ${corridor}\" corridor dug ${depth}\" below the table", sectionRow = corridor / 2, kind = FeatureKind.TRENCH_CORRIDOR)
+    }
+
+    /** SCENARIOS-10: [dugTrench] running north-south; its middle column is the Trench section (p.93). */
+    fun dugTrenchV(len: Int = 10, corridor: Int = 2, depth: Int = 3, name: String = "Trench"): Piece {
+        require(corridor in 2..4) { "a trench is 2\"-4\" wide" }
+        require(len >= 6 && depth in 2..3) { "a dug trench is at least 6\" long and 2\"-3\" deep" }
+        val c = Canvas(corridor, len)
+        for (y in 0 until len) for (r in 0 until corridor) c.put(r, y, Terrain.TRENCH, dugFloor(minOf(y, len - 1 - y), depth))
+        return c.build(name, "Trench: a ${corridor}\" corridor dug ${depth}\" below the table", kind = FeatureKind.TRENCH_CORRIDOR, sectionCol = corridor / 2)
+    }
+
+    /**
+     * SCENARIOS-10: a dug trench with a bend, as [trenchBend] lays it out: an east-west arm [a]" long along the top and a north-south arm down the east side
+     * to row [b], [corridor]" wide, the floor [depth]" down and stepped up at both open ends (west and south). The east-west arm's row is the Trench section.
+     */
+    fun dugBend(a: Int = 7, b: Int = 5, corridor: Int = 2, depth: Int = 3, name: String = "Trench bend"): Piece {
+        require(corridor in 2..4 && depth in 2..3) { "a dug trench is 2\"-4\" wide and 2\"-3\" deep" }
+        require(a >= corridor + 3 && b >= corridor + 2) { "each arm of a bend needs room for its stepped end" }
+        val c = Canvas(a, b + 1)
+        for (x in 0 until a) for (r in 0 until corridor) c.put(x, r, Terrain.TRENCH, dugFloor(x, depth))
+        for (y in 0..b) for (r in 0 until corridor) c.put(a - 1 - r, y, Terrain.TRENCH, dugFloor(b - y, depth))
+        return c.build(name, "Trench line with a bend, dug ${depth}\" below the table", sectionRow = 0, kind = FeatureKind.TRENCH_CORRIDOR)
     }
 
     /**

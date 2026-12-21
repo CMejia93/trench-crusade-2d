@@ -19,6 +19,8 @@ data class MapMetrics(
     val difficultPct: Double, val dangerousPct: Double, val elevatedByBand: Map<String, Int>, val objectiveArea: Int, val zoneClearCells: Int,
     /** Share of random 6"-24" pairs of cells that see each other, and of those whose target is in cover (32mm base). */
     val losPairPct: Double, val coverGivenLosPct: Double, val longestOpenLane: Int, val zoneToZoneLosPct: Double,
+    /** SCENARIOS-10: cells whose ground is below the table (the floors of dug trenches). */
+    val belowTableCells: Int = 0,
 )
 
 /** What the app can draw on top of the table to show why it scored as it did. */
@@ -126,13 +128,17 @@ object MapValidator {
             check("objective-markers", true, objs.all { o -> val m = o.objectiveMarker!!; m in o.cells && b.passable(m) && b.at(m) == Terrain.OPEN && b.obstacleAt(m) == 0 }, "an objective marker does not stand on bare floor of its piece")
             check("objective-pieces", true, objs.all { it.kind == FeatureKind.RUINED_BUILDING && it.area >= 20 }, "an objective piece is not a ruined building of at least 20 cells")
         }
-        val trenches = b.features.filter { it.kind == FeatureKind.TRENCH_CORRIDOR && b.trenchCells(it).isNotEmpty() && it.cells.any { c -> b.groundAt(c) >= 1 } }
+        // a v1.1 corridor: between raised banks (zone trenches, the book's form) or dug below the table (SCENARIOS-10, the combat strip's)
+        val trenches = b.features.filter { it.kind == FeatureKind.TRENCH_CORRIDOR && b.trenchCells(it).isNotEmpty() && (it.cells.any { c -> b.groundAt(c) >= 1 } || isDug(b, it)) }
         if (profile.trenchCorridors > 0) check("trench-present", true, trenches.size >= 2 * profile.trenchCorridors, "the profile asks for ${profile.trenchCorridors} trench corridor(s) and their twins, the table has ${trenches.size}")
-        for (t in b.features.filter { it.kind == FeatureKind.TRENCH_CORRIDOR && it !in trenches }) checks += MapCheck("legacy-trench-${t.id}", false, false, "${t.name} is a legacy trench section of bare cells, not a v1.1 corridor between raised banks")
+        for (t in b.features.filter { it.kind == FeatureKind.TRENCH_CORRIDOR && it !in trenches }) checks += MapCheck("legacy-trench-${t.id}", false, false, "${t.name} is a legacy trench section of bare cells, not a v1.1 corridor between raised banks or dug below the table")
         for (t in trenches) {
             val w = trenchWidths(b, t)
             check("trench-width-${t.id}", true, w.isNotEmpty() && w.all { it in 2..4 }, "trench ${t.id} is ${w.toSet().sorted()}\" wide; a v1.1 trench is 2\"-4\" between two raised banks")
         }
+        // SCENARIOS-10 (Christian, 2026-12-21): the trenches of the combat strip are dug below the table; the zone trenches keep the book's table-level corridor
+        val notDug = trenches.filter { !Maps.isZoneTrench(it) }.flatMap { t -> b.trenchCells(t).filter { !inZone(it) && b.groundAt(it) >= 0 } }
+        check("trench-dug", true, notDug.isEmpty(), "trench cells of the combat strip not dug below the table at ${notDug.take(3)}")
 
         // ---- movement (engine search, per base class)
         val probe = ModelState(0, 0, 0, data.model("janissary"), Pos(1, b.height / 2))
@@ -235,6 +241,7 @@ object MapValidator {
         val byKind = b.features.groupBy { it.kind.name }.mapValues { (_, fs) -> fs.flatMap { it.cells }.toSet().size }
         val bands = HashMap<String, Int>()
         for (p in all) { val g = b.groundAt(p); if (g >= 3) { val k = if (g < 6) "3-5" else if (g < 9) "6-8" else "9+"; bands[k] = (bands[k] ?: 0) + 1 } }
+        val below = all.count { b.groundAt(it) < 0 }
         val metrics = MapMetrics(
             footprintPct = featureCells.size * 100.0 / total, footprintByKind = byKind,
             movementBlockPct = all.count { b.at(it) == Terrain.WALL || b.obstacleAt(it) > 1 } * 100.0 / total,
@@ -243,7 +250,7 @@ object MapValidator {
             difficultPct = all.count { b.at(it) == Terrain.DIFFICULT } * 100.0 / total, dangerousPct = all.count { b.at(it) == Terrain.DANGEROUS } * 100.0 / total,
             elevatedByBand = bands, objectiveArea = objs.sumOf { it.area },
             zoneClearCells = all.count { inZone(it) && b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 },
-            losPairPct = losPct, coverGivenLosPct = coverPct, longestOpenLane = longest, zoneToZoneLosPct = zzPct,
+            losPairPct = losPct, coverGivenLosPct = coverPct, longestOpenLane = longest, zoneToZoneLosPct = zzPct, belowTableCells = below,
         )
 
         // ---- soft score
@@ -324,6 +331,7 @@ object MapValidator {
         val elevated = playable.count { b.groundAt(it) >= 3 }
         if (elevated > 0 && elevatedSafe == 0) checks += MapCheck("elevation-access", false, false, "raised ground can only be reached by climbing")
         if (elevated == 0) checks += MapCheck("elevation-present", false, false, "no raised ground on the table")
+        if (below > 0) vNotes += "$below cells below the table (dug trenches)"
 
         val cats = listOf(
             CategoryScore("movement", 0.25, move.coerceIn(0.0, 1.0), moveNotes),
@@ -390,7 +398,13 @@ object MapValidator {
         return out
     }
 
-    /** The widths, in inches, of a trench corridor measured across it at every position along it; empty for legacy sections of bare trench cells. */
+    /** SCENARIOS-10: a trench dug into the table: some of its floor lies below 0". */
+    fun isDug(b: Board, f: TerrainFeature): Boolean = b.trenchCells(f).any { b.groundAt(it) < 0 }
+
+    /**
+     * The widths, in inches, of a trench corridor measured across it at every position along it; empty for legacy sections of bare trench cells. A side is a
+     * wall when the ground beside the corridor stands 1" or more above its floor: a raised bank, or the table beside a dug trench (SCENARIOS-10).
+     */
     fun trenchWidths(b: Board, f: TerrainFeature): List<Int> {
         val tc = b.trenchCells(f)
         if (tc.isEmpty()) return emptyList()
@@ -402,7 +416,10 @@ object MapValidator {
             out += hi - lo + 1
             val a = if (horizontal) Pos(g.first().x, lo - 1) else Pos(lo - 1, g.first().y)
             val c = if (horizontal) Pos(g.first().x, hi + 1) else Pos(hi + 1, g.first().y)
-            if (!(b.inBounds(a) && b.groundAt(a) >= 1 && b.inBounds(c) && b.groundAt(c) >= 1)) out += 99          // a bank is missing: not a corridor between raised ground
+            val floorA = b.groundAt(if (horizontal) Pos(g.first().x, lo) else Pos(lo, g.first().y))
+            val floorC = b.groundAt(if (horizontal) Pos(g.first().x, hi) else Pos(hi, g.first().y))
+            fun wall(side: Pos, floor: Int) = b.inBounds(side) && b.groundAt(side) >= floor + 1 && (b.groundAt(side) >= 1 || floor < 0)
+            if (!wall(a, floorA) || !wall(c, floorC)) out += 99          // a side is missing: not a corridor between raised ground nor dug into the table
         }
         return out
     }
