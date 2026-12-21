@@ -35,3 +35,21 @@ Touch gestures, so a phone-only test (07, as `APP-165`): "In the Eye view: pinch
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (secondary account, cloud thread) | 2026-12-21T01:30:00-05:00 | 2026-12-21T01:42:00-05:00 | 0h 12m | 56284b4 | done (Opus 5.5, tagged Opus); stale check: small drift |
+
+Started 2026-12-21T01:30:00-05:00 · Resolved 2026-12-21T01:42:00-05:00 · Elapsed 0h 12m · Active 0h 12m
+
+## Outcome (2026-12-21)
+**Intent.** Christian's three Eye view asks: zoom (and slower turning when zoomed), a tap centres the crosshair on the tapped point, and 👁 for a spell that attacks a model, as for a shot.
+
+**Applied solution** (56284b4):
+- `EyeCamera` (engine): `zoomed(factor)` (field of view kept to `MIN_FOV_DEG = 12` .. `FOV_DEG`, up to 5x), `zoom`, `turnScale` (`fovDeg / FOV_DEG`) and `centredOn(sx, sy, w, h)` (yaw by the shorter way round, pitch kept to its limits). Four new `EyeCameraTest` cases.
+- `EyeOverlay` (`HdBoard.kt`): the drag became one gesture loop like the table's: one finger turns, scaled by `turnScale`; two fingers pinch to zoom and never turn. A tap that aims at a point or picks a target turns the view so the tapped point is under the crosshair, animated in 6 steps over 150 ms (cheap: a drag already sends one `onTurn` per event); a drag or pinch stops it. A tap on the sky or a wall neither aims nor turns.
+- `HudCameraBar` eye mode: − and + (x1.5 each, `EYE_ZOOM_STEP`) beside ⤢, and a "×2.3" label while zoomed (`eyeZoomLabel`). ⤢ back to the table drops the camera, so the next Eye view starts unzoomed.
+- `GameScreen`: `rangedCasts` (the chosen or armed spell's casts at a model that carry attack odds: Burning Inferno and Light of Samael at a target) widens the 👁 offer; the Eye view then rings that spell's targets and a tap arms the cast at it (`eyeCast`: the armed one, else the cheapest). `aimsShot` kept its name; `nearestTarget` became `nearestOf(ids)`. `TargetPickTest`: one case per way of arming a shot, ranged spells, the tap on a spell target, the zoom label.
+- Tests: `EyeCameraTest` 11 passed (cloud); app compile PASS on the PC (watcher); app unit tests on CI.
+
+**Left out.** The range ring in the Eye view shows for shots and point aims only: a spell's cast carries no range (`CastView`), so none is drawn for an armed spell (APP-174, finding).
+
+**Phone test.** 07, APP-165.
+

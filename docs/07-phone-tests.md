@@ -157,6 +157,12 @@ Note any Spanish word that reads wrong: the translation is a draft for you to co
 ### APP-164: the roll strip in portrait
 1. Portrait, HUD on. Roll dice several times (a shot, a charge, a Dash, an Injury Roll) and rotate once mid-game. Expect: every roll strip appears under the ☰ row and the camera buttons, as wide as the screen, never at the bottom; tapping it opens the full card at the same place.
 
+### APP-165: Eye view zoom and centring [PHONE] (56284b4)
+1. Aim a shot or a point and open the Eye view (👁). Pinch to zoom in and out, then use + and −. Expect: the view zooms up to ×5 with a "×N" label; one finger still turns, and turns slower the more you zoom.
+2. Tap a point on the ground, then an enemy while choosing a shot's target. Expect: the view turns smoothly so the tapped point is under the crosshair; a tap on the sky or a wall does nothing.
+3. ⤢ back to the table, then 👁 again. Expect: the new Eye view starts unzoomed.
+4. Choose Burning Inferno (or Light of Samael) in the spell sheet. Expect: 👁 is offered, its targets are ringed in the Eye view, and tapping one arms the spell at it.
+
 ### Touch: moving models
 From: MOVE-14, MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
 1. Drag the active model slowly, also along a wall. Expect: a see-through copy follows in quarter-inch steps and stops flush; a plain gold circle shows what is left; when you lift, the circle turns into the true shape. **Note how long that takes** (at once, or a wait you can feel) on a full table with a fast model.
