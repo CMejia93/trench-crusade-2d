@@ -1,6 +1,5 @@
 package tc.app
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,7 +9,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -50,43 +48,57 @@ private fun SwitchRow(title: String, note: String, checked: Boolean, onChange: (
     }
 }
 
-/** APP-112: which option groups are open, kept while the app runs (Language and the prompts open at first). */
+/**
+ * APP-112, APP-125: which option group is open, kept while the app runs (Language at first). One at a time: in landscape the open group's
+ * rows fill the right pane; in portrait opening a group closes the one that was open, and its rows fill the height left.
+ */
 internal object OptionGroups {
-    val OPEN_AT_FIRST = setOf("language", "prompts")
-    private val open = mutableStateMapOf<String, Boolean>()
-    fun isOpen(id: String): Boolean = open[id] ?: (id in OPEN_AT_FIRST)
-    fun toggle(id: String) { open[id] = !isOpen(id) }
+    const val FIRST = "language"
+    private var open by mutableStateOf<String?>(FIRST)
+    val current: String? get() = open
+    fun isOpen(id: String): Boolean = open == id
+    /** Portrait: a tap on an open group's header closes it, on another opens that one instead. */
+    fun toggle(id: String) { open = if (open == id) null else id }
+    /** Landscape: a tap on a group's name shows it. */
+    fun select(id: String) { open = id }
     /** Back to the first state (tests). */
-    fun reset() { open.clear() }
+    fun reset() { open = FIRST }
 }
 
-/** A group of options that folds: a header row with ▸ / ▾ (the whole row is the touch target), its rows below while open. */
+/** A group's header: its name with ▸ / ▾ in portrait, or a tab of the left pane in landscape ([tab]); the whole row is the touch target. */
 @Composable
-private fun Group(id: String, title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun GroupHeader(id: String, title: String, tab: Boolean, modifier: Modifier = Modifier) {
     val isOpen = OptionGroups.isOpen(id)
-    Column(Modifier.fillMaxWidth().panel(false)) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .clickable(onClickLabel = Tr.t(if (isOpen) "ui.options.group.close" else "ui.options.group.open"), role = Role.Button) { OptionGroups.toggle(id) }
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(if (isOpen) "▾" else "▸", color = P.brass, fontSize = 14.sp)
-            Spacer(Modifier.width(8.dp))
-            Text(title.uppercase(), color = P.brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.08.em)
-        }
-        AnimatedVisibility(isOpen) {
-            Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
-        }
+    Row(
+        modifier.fillMaxWidth().panel(isOpen)
+            .clickable(onClickLabel = Tr.t(if (isOpen && !tab) "ui.options.group.close" else "ui.options.group.open"), role = Role.Button) {
+                if (tab) OptionGroups.select(id) else OptionGroups.toggle(id)
+            }
+            .testTag("options.group.$id")
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!tab) { Text(if (isOpen) "▾" else "▸", color = P.brass, fontSize = 14.sp); Spacer(Modifier.width(8.dp)) }
+        FitText(title.uppercase(), maxSp = 11.sp, minSp = 9.sp, maxLines = 2, color = if (isOpen) P.gold else P.brass, fontWeight = FontWeight.Bold, letterSpacing = 0.08.em)
     }
 }
 
+/**
+ * APP-125: a setting with a few values: its title and note on the left, the value in a drop-down ([ChoiceBox]) on the right, instead of the
+ * sideways-scrolling row of chips it had.
+ */
 @Composable
-private fun ChoiceRow(title: String, note: String, content: @Composable RowScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        if (note.isNotEmpty()) Text(note, color = P.ash, fontSize = 11.sp)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), content = content)
+private fun <T> ChoiceRow(title: String, note: String, value: T, options: List<Pair<String, T>>, tag: String, onPick: (T) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            if (note.isNotEmpty()) Text(note, color = P.ash, fontSize = 11.sp)
+        }
+        Spacer(Modifier.width(10.dp))
+        ChoiceBox(
+            "", options.firstOrNull { it.second == value }?.first ?: "", options.map { (l, v) -> Choice(v, l, selected = v == value) }, onPick,
+            Modifier.width(140.dp).testTag("options.choice.$tag"),
+        )
     }
 }
 
@@ -203,112 +215,126 @@ fun OptionsScreen(onBack: () -> Unit) {
 
     // APP-135: the avatar picker takes the whole screen; Back returns here
     if (picking) { AvatarPicker { picking = false }; return }
-    ScreenFrame(Tr.t("ui.menu.options"), onBack) {
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val groups = listOf(
+        "language" to Tr.t("ui.options.language.title"), "prompts" to Tr.t("ui.options.prompts"), "view" to Tr.t("ui.options.view"),
+        "pace" to Tr.t("ui.options.pace"), "display" to Tr.t("ui.options.display"), "defaults" to Tr.t("ui.options.defaults"),
+        "saved" to Tr.t("ui.options.saved"), "developer" to Tr.t("ui.options.developer"), "about" to Tr.t("ui.options.about"),
+    )
 
-        Group("language", Tr.t("ui.options.language.title")) {
-            ChoiceRow(Tr.t("ui.options.language.title"), Tr.t("ui.options.language.note")) {
+    /** One group's rows. */
+    @Composable fun rows(id: String) {
+        when (id) {
+            "language" -> {
                 // each language in its own words, so either can be found from the other
-                listOf(Tr.t("ui.options.language.auto") to "auto", "English" to "en", "Español" to "es").forEach { (l, v) -> Chip(l, language == v, { language = v; Settings.setLanguage(v) }) }
+                ChoiceRow(Tr.t("ui.options.language.title"), Tr.t("ui.options.language.note"), language,
+                    listOf(Tr.t("ui.options.language.auto") to "auto", "English" to "en", "Español" to "es"), "language") { language = it; Settings.setLanguage(it) }
             }
-        }
-
-        Group("prompts", Tr.t("ui.options.prompts")) {
-            SwitchRow(Tr.t("ui.options.bless"), Tr.t("ui.options.bless.note"), ask) { ask = it; Settings.setAskBlessing(it) }
-            SwitchRow(Tr.t("ui.options.blood"), Tr.t("ui.options.blood.note"), bloodAsk) { bloodAsk = it; Settings.setAskBloodOnTests(it) }
-            SwitchRow(Tr.t("ui.options.evade"), Tr.t("ui.options.evade.note"), evadeAsk) { evadeAsk = it; Settings.setAskEvade(it) }
-            SwitchRow(Tr.t("ui.options.frenzy", "rule" to ruleName("Blood Frenzy")), Tr.t("ui.options.frenzy.note", "item" to ruleName("Shark Tooth Talisman"), "rule" to ruleName("Blood Frenzy")), frenzyAsk) { frenzyAsk = it; Settings.setAskBloodFrenzy(it) }
-            ChoiceRow(Tr.t("ui.options.wrap"), Tr.t("ui.options.wrap.note")) {
-                listOf(Tr.t("ui.options.ask") to WrapMode.ASK, Tr.t("ui.options.wrap.auto") to WrapMode.AUTO, Tr.t("ui.options.never") to WrapMode.NEVER).forEach { (l, v) -> Chip(l, wrap == v, { wrap = v; Settings.setChargeWrap(v) }) }
+            "prompts" -> {
+                SwitchRow(Tr.t("ui.options.bless"), Tr.t("ui.options.bless.note"), ask) { ask = it; Settings.setAskBlessing(it) }
+                SwitchRow(Tr.t("ui.options.blood"), Tr.t("ui.options.blood.note"), bloodAsk) { bloodAsk = it; Settings.setAskBloodOnTests(it) }
+                SwitchRow(Tr.t("ui.options.evade"), Tr.t("ui.options.evade.note"), evadeAsk) { evadeAsk = it; Settings.setAskEvade(it) }
+                SwitchRow(Tr.t("ui.options.frenzy", "rule" to ruleName("Blood Frenzy")), Tr.t("ui.options.frenzy.note", "item" to ruleName("Shark Tooth Talisman"), "rule" to ruleName("Blood Frenzy")), frenzyAsk) { frenzyAsk = it; Settings.setAskBloodFrenzy(it) }
+                ChoiceRow(Tr.t("ui.options.wrap"), Tr.t("ui.options.wrap.note"), wrap,
+                    listOf(Tr.t("ui.options.ask") to WrapMode.ASK, Tr.t("ui.options.wrap.auto") to WrapMode.AUTO, Tr.t("ui.options.never") to WrapMode.NEVER), "wrap") { wrap = it; Settings.setChargeWrap(it) }
+                ChoiceRow(Tr.t("ui.options.suffering"), Tr.t("ui.options.suffering.note", "rule" to ruleName("Mortal Suffering"), "faction" to Names.show(NameKind.FACTION, "Court", "Court")), suffering,
+                    listOf(Tr.t("ui.options.ask") to SufferingMode.ASK, Tr.t("ui.options.suffering.sin") to SufferingMode.SIN, Tr.t("ui.options.suffering.blood") to SufferingMode.BLOOD), "suffering") { suffering = it; Settings.setSuffering(it) }
+                SwitchRow(Tr.t("ui.options.confirm"), Tr.t("ui.options.confirm.note"), confirm) { confirm = it; Settings.setConfirmLeave(it) }
             }
-            ChoiceRow(Tr.t("ui.options.suffering"), Tr.t("ui.options.suffering.note", "rule" to ruleName("Mortal Suffering"), "faction" to Names.show(NameKind.FACTION, "Court", "Court"))) {
-                listOf(Tr.t("ui.options.ask") to SufferingMode.ASK, Tr.t("ui.options.suffering.sin") to SufferingMode.SIN, Tr.t("ui.options.suffering.blood") to SufferingMode.BLOOD).forEach { (l, v) -> Chip(l, suffering == v, { suffering = v; Settings.setSuffering(v) }) }
+            "view" -> {
+                SideColorRow()
+                AvatarRow { picking = true }
+                ChoiceRow(Tr.t("ui.options.follow"), Tr.t("ui.options.follow.note"), followShotPick,
+                    listOf(Tr.t("ui.options.always") to 2, Tr.t("ui.options.follow.eye") to 1, Tr.t("ui.options.off") to 0), "follow") { followShotPick = it; Settings.setFollowShot(it) }
+                ChoiceRow(Tr.t("ui.options.seeThrough"), Tr.t("ui.options.seeThrough.note"), seeThroughPick,
+                    listOf(Tr.t("ui.options.seeThrough.on") to 1, Tr.t("ui.options.off") to 0), "seeThrough") { seeThroughPick = it; Settings.setSeeThrough(it) }
+                SwitchRow(Tr.t("ui.options.camera"), Tr.t("ui.options.camera.note"), follow) { follow = it; Settings.setCameraFollow(it) }
+                SwitchRow(Tr.t("ui.options.cover"), Tr.t("ui.options.cover.note"), showCover) { showCover = it; Settings.setShowCover(it) }
+                ChoiceRow(Tr.t("ui.options.icons"), Tr.t("ui.options.icons.note"), effectIconsPick,
+                    listOf(Tr.t("ui.options.icons.all") to 0, Tr.t("ui.options.icons.mine") to 1, Tr.t("ui.options.off") to 2), "icons") { effectIconsPick = it; Settings.setEffectIcons(it) }
+                SwitchRow(Tr.t("ui.options.pips"), Tr.t("ui.options.pips.note"), pips) { pips = it; Settings.setMarkerPips(it) }
+                SwitchRow(Tr.t("ui.options.hud"), Tr.t("ui.options.hud.note"), hud) { hud = it; Settings.setHudLayout(it) }
             }
-            SwitchRow(Tr.t("ui.options.confirm"), Tr.t("ui.options.confirm.note"), confirm) { confirm = it; Settings.setConfirmLeave(it) }
-        }
-
-        Group("view", Tr.t("ui.options.view")) {
-            SideColorRow()
-            AvatarRow { picking = true }
-            ChoiceRow(Tr.t("ui.options.follow"), Tr.t("ui.options.follow.note")) {
-                listOf(Tr.t("ui.options.always") to 2, Tr.t("ui.options.follow.eye") to 1, Tr.t("ui.options.off") to 0).forEach { (l, v) -> Chip(l, followShotPick == v, { followShotPick = v; Settings.setFollowShot(v) }) }
+            "pace" -> {
+                ChoiceRow(Tr.t("ui.options.speed"), Tr.t("ui.options.speed.note"), pace,
+                    listOf(Tr.t("ui.options.speed.normal") to 1.0, Tr.t("ui.options.speed.fast") to 0.5, Tr.t("ui.options.speed.none") to 0.0), "speed") { pace = it; Settings.setPace(it) }
+                SwitchRow(Tr.t("ui.options.dice"), Tr.t("ui.options.dice.note"), diceRoll) { diceRoll = it; Settings.setDiceAnimation(it) }
+                ChoiceRow(Tr.t("ui.options.pause"), Tr.t("ui.options.pause.note"), endPause,
+                    listOf(Tr.t("ui.options.off") to 0, "${Tr.num(0.5)} s" to 500, "1 s" to 1000, "2 s" to 2000), "pause") { endPause = it; Settings.setEndPause(it) }
             }
-            ChoiceRow(Tr.t("ui.options.seeThrough"), Tr.t("ui.options.seeThrough.note")) {
-                listOf(Tr.t("ui.options.seeThrough.on") to 1, Tr.t("ui.options.off") to 0).forEach { (l, v) -> Chip(l, seeThroughPick == v, { seeThroughPick = v; Settings.setSeeThrough(v) }) }
+            "display" -> {
+                SwitchRow(Tr.t("ui.options.awake"), Tr.t("ui.options.awake.note"), awake) { awake = it; Settings.setKeepAwake(it) }
+                SwitchRow(Tr.t("ui.options.immersive"), Tr.t("ui.options.immersive.note"), immersive) { immersive = it; Settings.setImmersive(it) }
+                SwitchRow(Tr.t("ui.options.landscape"), Tr.t("ui.options.landscape.note"), landscape) { landscape = it; Settings.setLandscape(it) }
             }
-            SwitchRow(Tr.t("ui.options.camera"), Tr.t("ui.options.camera.note"), follow) { follow = it; Settings.setCameraFollow(it) }
-            SwitchRow(Tr.t("ui.options.cover"), Tr.t("ui.options.cover.note"), showCover) { showCover = it; Settings.setShowCover(it) }
-            ChoiceRow(Tr.t("ui.options.icons"), Tr.t("ui.options.icons.note")) {
-                listOf(Tr.t("ui.options.icons.all") to 0, Tr.t("ui.options.icons.mine") to 1, Tr.t("ui.options.off") to 2).forEach { (l, v) -> Chip(l, effectIconsPick == v, { effectIconsPick = v; Settings.setEffectIcons(v) }) }
+            "defaults" -> {
+                ChoiceRow(Tr.t("ui.setup.style"), "", style, STYLES.map { styleName(it) to it }, "style") { style = it; Settings.setStyle(it) }
+                ChoiceRow(Tr.t("ui.ducatsPer"), "", ducats, tc.engine.roster.Format.entries.map { it.label to it.key }, "ducats") { ducats = it; Settings.setDucats(it) }
+                ChoiceRow(Tr.t("ui.options.simGames"), "", games, listOf(100, 300, 1000).map { "$it" to it }, "games") { games = it; Settings.setSimGames(it) }
             }
-            SwitchRow(Tr.t("ui.options.pips"), Tr.t("ui.options.pips.note"), pips) { pips = it; Settings.setMarkerPips(it) }
-            SwitchRow(Tr.t("ui.options.hud"), Tr.t("ui.options.hud.note"), hud) { hud = it; Settings.setHudLayout(it) }
-        }
-
-        Group("pace", Tr.t("ui.options.pace")) {
-            ChoiceRow(Tr.t("ui.options.speed"), Tr.t("ui.options.speed.note")) {
-                listOf(Tr.t("ui.options.speed.normal") to 1.0, Tr.t("ui.options.speed.fast") to 0.5, Tr.t("ui.options.speed.none") to 0.0).forEach { (l, v) -> Chip(l, pace == v, { pace = v; Settings.setPace(v) }) }
-            }
-            SwitchRow(Tr.t("ui.options.dice"), Tr.t("ui.options.dice.note"), diceRoll) { diceRoll = it; Settings.setDiceAnimation(it) }
-            ChoiceRow(Tr.t("ui.options.pause"), Tr.t("ui.options.pause.note")) {
-                listOf(Tr.t("ui.options.off") to 0, "${Tr.num(0.5)} s" to 500, "1 s" to 1000, "2 s" to 2000).forEach { (l, v) -> Chip(l, endPause == v, { endPause = v; Settings.setEndPause(v) }) }
-            }
-        }
-
-        Group("display", Tr.t("ui.options.display")) {
-            SwitchRow(Tr.t("ui.options.awake"), Tr.t("ui.options.awake.note"), awake) { awake = it; Settings.setKeepAwake(it) }
-            SwitchRow(Tr.t("ui.options.immersive"), Tr.t("ui.options.immersive.note"), immersive) { immersive = it; Settings.setImmersive(it) }
-            SwitchRow(Tr.t("ui.options.landscape"), Tr.t("ui.options.landscape.note"), landscape) { landscape = it; Settings.setLandscape(it) }
-        }
-
-        Group("defaults", Tr.t("ui.options.defaults")) {
-            ChoiceRow(Tr.t("ui.setup.style"), "") {
-                STYLES.forEach { st -> Chip(styleName(st), style === st, { style = st; Settings.setStyle(st) }) }
-            }
-            ChoiceRow(Tr.t("ui.ducatsPer"), "") {
-                tc.engine.roster.Format.entries.forEach { f -> Chip(f.label, ducats == f.key, { ducats = f.key; Settings.setDucats(f.key) }) }
-            }
-            ChoiceRow(Tr.t("ui.options.simGames"), "") {
-                listOf(100, 300, 1000).forEach { n -> Chip("$n", games == n, { games = n; Settings.setSimGames(n) }) }
-            }
-        }
-
-        Group("saved", Tr.t("ui.options.saved")) {
-            Text(Tr.n("ui.options.saved.warbands", warbands) + ", " + Tr.n("ui.options.saved.presets", presets) + ".", color = P.bone, fontSize = 13.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TacticalButton(Tr.t("ui.options.clear.warbands"), { confirmClear = "warbands" }, Modifier.weight(1f), color = P.crimson, filled = false, enabled = warbands > 0)
-                TacticalButton(Tr.t("ui.options.clear.presets"), { confirmClear = "presets" }, Modifier.weight(1f), color = P.crimson, filled = false, enabled = presets > 0)
-            }
-            TacticalButton(Tr.t("ui.options.reset"), {
-                Settings.resetAll(ctx)
-                language = Settings.language; pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; analysisShow = Settings.mapAnalysis; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons; hud = Settings.hudLayout
-                awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
-                style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
-            }, Modifier.fillMaxWidth(), filled = false)
-        }
-
-        Group("developer", Tr.t("ui.options.developer")) {
-            SwitchRow(Tr.t("ui.options.timings"), Tr.t("ui.options.timings.note"), timingsShow) { timingsShow = it; Settings.setShowTimings(it) }
-            SwitchRow(Tr.t("ui.options.mapAnalysis"), Tr.t("ui.options.mapAnalysis.note"), analysisShow) { analysisShow = it; Settings.setMapAnalysis(it) }
-        }
-
-        Group("about", Tr.t("ui.options.about")) {
-            Text("Trench Crusade 2D Alpha", color = P.bone, fontWeight = FontWeight.Bold)
-            Text(Tr.t("ui.options.about.text"), color = P.ash, fontSize = 12.sp)
-            Text(Tr.t("ui.options.version", "v" to appVersion(ctx)), color = P.ash, fontSize = 12.sp)
-            // APP-121: the last crash or stopped game, to copy into a report
-            var crash by remember { mutableStateOf(CrashLog.read(ctx)) }
-            crash?.let { text ->
-                Text(Tr.t("ui.options.crash"), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text(text.lineSequence().take(4).joinToString("\n"), color = P.ash, fontSize = 11.sp, maxLines = 4)
+            "saved" -> {
+                Text(Tr.n("ui.options.saved.warbands", warbands) + ", " + Tr.n("ui.options.saved.presets", presets) + ".", color = P.bone, fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TacticalButton(Tr.t("ui.options.crash.copy"), { CrashLog.copy(ctx, text) }, Modifier.weight(1f), filled = false)
-                    TacticalButton(Tr.t("ui.options.crash.clear"), { CrashLog.clear(ctx); crash = null }, Modifier.weight(1f), color = P.crimson, filled = false)
+                    TacticalButton(Tr.t("ui.options.clear.warbands"), { confirmClear = "warbands" }, Modifier.weight(1f), color = P.crimson, filled = false, enabled = warbands > 0)
+                    TacticalButton(Tr.t("ui.options.clear.presets"), { confirmClear = "presets" }, Modifier.weight(1f), color = P.crimson, filled = false, enabled = presets > 0)
+                }
+                TacticalButton(Tr.t("ui.options.reset"), {
+                    Settings.resetAll(ctx)
+                    language = Settings.language; pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; analysisShow = Settings.mapAnalysis; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons; hud = Settings.hudLayout
+                    awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
+                    style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
+                }, Modifier.fillMaxWidth(), filled = false)
+            }
+            "developer" -> {
+                SwitchRow(Tr.t("ui.options.timings"), Tr.t("ui.options.timings.note"), timingsShow) { timingsShow = it; Settings.setShowTimings(it) }
+                SwitchRow(Tr.t("ui.options.mapAnalysis"), Tr.t("ui.options.mapAnalysis.note"), analysisShow) { analysisShow = it; Settings.setMapAnalysis(it) }
+            }
+            "about" -> {
+                Text("Trench Crusade 2D Alpha", color = P.bone, fontWeight = FontWeight.Bold)
+                Text(Tr.t("ui.options.about.text"), color = P.ash, fontSize = 12.sp)
+                Text(Tr.t("ui.options.version", "v" to appVersion(ctx)), color = P.ash, fontSize = 12.sp)
+                // APP-121: the last crash or stopped game, to copy into a report
+                var crash by remember { mutableStateOf(CrashLog.read(ctx)) }
+                crash?.let { text ->
+                    Text(Tr.t("ui.options.crash"), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(text.lineSequence().take(4).joinToString("\n"), color = P.ash, fontSize = 11.sp, maxLines = 4)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TacticalButton(Tr.t("ui.options.crash.copy"), { CrashLog.copy(ctx, text) }, Modifier.weight(1f), filled = false)
+                        TacticalButton(Tr.t("ui.options.crash.clear"), { CrashLog.clear(ctx); crash = null }, Modifier.weight(1f), color = P.crimson, filled = false)
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
     }
+
+    /** The open group's rows, in a pane that scrolls inside itself when the group is taller than it (decision 1); the page never scrolls. */
+    @Composable fun pane(id: String, modifier: Modifier) {
+        Column(modifier.verticalScroll(rememberScrollState()).testTag("options.rows").padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { key(id) { rows(id) } }
+    }
+
+    // APP-125 (docs/plans/2026-12-18-app-122-menus-without-scrolling.md): landscape in two panes, the group names on the left and the open
+    // group's rows on the right; portrait keeps the folding groups, one open at a time, its rows filling the height left. Below
+    // [fitsWithoutScroll] the page scrolls as a fallback.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = lobbyIsWide(maxWidth, maxHeight)
+        val scroll = !fitsWithoutScroll(maxWidth, maxHeight)
+        val w = maxWidth
+        ScreenFrame(Tr.t("ui.menu.options"), onBack) {
+            val body = if (scroll) Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).height(if (wide) 312.dp else 560.dp) else Modifier.weight(1f).fillMaxWidth()
+            Box(body) {
+                if (wide) Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.width((w * 0.28f).coerceIn(180.dp, 260.dp)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        // the tabs share the height, at most 48 dp each, so all nine fit a 360 dp tall screen
+                        groups.forEach { (id, title) -> GroupHeader(id, title, tab = true, modifier = Modifier.weight(1f, fill = false).heightIn(max = 48.dp).fillMaxHeight()) }
+                    }
+                    pane(OptionGroups.current ?: OptionGroups.FIRST, Modifier.weight(1f).fillMaxHeight().panel(false))
+                } else Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    groups.forEach { (id, title) ->
+                        GroupHeader(id, title, tab = false, modifier = Modifier.height(44.dp))
+                        if (OptionGroups.isOpen(id)) pane(id, Modifier.weight(1f).fillMaxWidth().panel(false))
+                    }
+                }
+            }
+        }
     }
 
     confirmClear?.let { what ->

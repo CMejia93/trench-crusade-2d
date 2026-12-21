@@ -513,14 +513,6 @@ private fun MapPane(st: SetupState, modifier: Modifier) {
     }
 }
 
-/** Chips in a wrapping block (landscape panes) or one sideways-scrolling row (portrait, as before). */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun ChipRow(wrap: Boolean, content: @Composable () -> Unit) {
-    if (wrap) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) { content() }
-    else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { content() }
-}
-
 /** A lobby chip: at least a 48 dp touch target. */
 @Composable
 internal fun LobbyChip(text: String, selected: Boolean, onClick: () -> Unit, enabled: Boolean = true, color: Color = P.brass) =
@@ -578,35 +570,6 @@ private fun analysisOf(layout: MapLayout, on: Boolean) = remember(layout, on) {
     if (!on) null else (Maps.generatedPresets.firstOrNull { it.id == layout.id }?.let { Maps.generate(it).report } ?: tc.engine.sim.MapValidator.validate(layout))
 }
 
-/**
- * Warband vs warband's picker (Skirmish has its own drop-downs since APP-123; APP-125 replaces this one): pick a faction first, then one of its
- * warbands (only those that fit [format]; illegal ones are listed but cannot be chosen). [compact]: the narrow pane's cards and faction dropdown.
- */
-@Composable
-internal fun WarbandPicker(
-    data: tc.engine.data.GameData, all: List<Roster>, format: Format, selected: String?, sampleNames: Set<String>, compact: Boolean = false,
-    onPick: (String?) -> Unit,
-) {
-    val factions = remember(all) { all.map { (factionOf(data, it) ?: "?") }.distinct().sorted() }
-    var faction by remember { mutableStateOf(all.firstOrNull { it.name == selected }?.let { (factionOf(data, it) ?: "?") }) }
-    val choose: (String) -> Unit = { f ->
-        faction = f
-        if (all.firstOrNull { it.name == selected }?.let { (factionOf(data, it) ?: "?") } != f) onPick(null)
-    }
-    if (compact) FactionDropdown(factions, faction, choose) else FactionFilter(factions, faction, choose)
-    if (faction == null) Text(Tr.t("ui.setup.factionFirst"), color = P.ash, fontSize = 12.sp)
-    // BUILDER-16: the templates of a faction (up to 48) are narrowed by style and subfaction; APP-72: only warbands that fit the format are listed
-    val filter = remember(format) { TemplateFilter() }
-    val ofFaction = all.filter { (factionOf(data, it) ?: "?") == faction && format.fits(it) }
-    if (faction != null && ofFaction.isEmpty()) Text(Tr.t("ui.setup.noneFit", "format" to format.label), color = P.ash, fontSize = 12.sp)
-    val templates = ofFaction.mapNotNull { r -> tc.engine.roster.Templates.named(data, r.name)?.let { r to it } }
-    if (templates.isNotEmpty()) TemplateFilterChips(filter, templates.map { it.second }, wrap = compact, sizes = false)
-    ofFaction.filter { r -> templates.firstOrNull { it.first === r }?.second?.let { filter.matches(it) } ?: true }.forEach { r ->
-        val ok = Rosters_ok(data, r, format)
-        WarbandCard(data, r, format, selected = r.name == selected, onClick = if (ok) ({ onPick(r.name) }) else null, badge = if (r.name in sampleNames) Tr.t("ui.setup.template") else null, compact = compact)
-    }
-}
-
 /** BUILDER-16: which templates a list shows: a game size (700, 800, 900 flex), a style (elite, horde) and a subfaction ("" for the standard list); null = all. */
 internal class TemplateFilter(category: Int? = null) {
     var category by mutableStateOf(category)
@@ -615,45 +578,9 @@ internal class TemplateFilter(category: Int? = null) {
     fun matches(t: tc.engine.roster.Template) = (category == null || t.category == category) && (style == null || t.style == style) && (sub == null || (t.variant ?: "") == sub)
 }
 
-/** The template filters: size, style and, when the faction has templates of more than one subfaction, the subfaction. */
-@Composable
-internal fun TemplateFilterChips(f: TemplateFilter, templates: List<tc.engine.roster.Template>, wrap: Boolean, sizes: Boolean = true) {
-    if (sizes) ChipRow(wrap) {
-        LobbyChip(Tr.t("ui.setup.allSizes"), f.category == null, { f.category = null })
-        tc.engine.roster.Templates.CATEGORIES.forEach { c -> LobbyChip(if (c == 900) "900 flex" else "$c", f.category == c, { f.category = c }) }
-    }
-    ChipRow(wrap) {
-        LobbyChip(Tr.t("ui.setup.anyStyle"), f.style == null, { f.style = null })
-        LobbyChip(Tr.t("ui.template.elite"), f.style == "elite", { f.style = "elite" })
-        LobbyChip(Tr.t("ui.template.horde"), f.style == "horde", { f.style = "horde" })
-    }
-    val subs = templates.map { it.variant ?: "" }.distinct()
-    if (subs.size > 1) ChipRow(wrap) {
-        LobbyChip(Tr.t("ui.setup.allLists"), f.sub == null, { f.sub = null })
-        subs.forEach { s -> LobbyChip(tc.engine.roster.Variants.byId(s.ifEmpty { null })?.let { variantShort(it) } ?: Tr.t("ui.builder.standard"), f.sub == s, { f.sub = s }) }
-    }
-}
-
-@Composable
-private fun FactionFilter(factions: List<String>, current: String?, onPick: (String) -> Unit) {
-    ChipRow(false) { factions.forEach { f -> LobbyChip(factionName(f), current == f, { onPick(f) }) } }
-}
-
-@Composable
-private fun FactionDropdown(factions: List<String>, current: String?, onPick: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        Chip((current?.let { "${factionIcon(it)} ${factionName(it)}" } ?: Tr.t("ui.builder.chooseFaction")) + "  ▾", current != null, { open = true }, modifier0 = Modifier.minimumInteractiveComponentSize())
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            factions.forEach { f -> DropdownMenuItem(text = { Text("${factionIcon(f)} ${factionName(f)}") }, onClick = { open = false; onPick(f) }) }
-        }
-    }
-}
-
 @Composable
 internal fun Label(text: String, modifier: Modifier = Modifier) = Text(text.uppercase(), color = P.ash, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = modifier)
 
-internal fun Rosters_ok(data: tc.engine.data.GameData, r: Roster, format: Format) = legality(data, r, format).first.isEmpty()
 
 /**
  * A small picture of the table: terrain, raised ground, obstacles, smoke, the deployment zones and the objective pieces. With [analysis] it adds the

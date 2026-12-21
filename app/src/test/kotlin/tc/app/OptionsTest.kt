@@ -2,6 +2,8 @@ package tc.app
 
 import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -23,7 +25,7 @@ import tc.engine.play.SufferingMode
 import tc.engine.play.WrapMode
 import tc.engine.sim.Personality
 
-/** APP-112: Options in folding groups, the Developer group, and Reset putting every setting back. */
+/** APP-112, APP-125: Options in groups (folding in portrait, two panes in landscape), the Developer group, and Reset putting every setting back. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -58,24 +60,48 @@ class OptionsTest {
         assertEquals(defaults, snapshot())
     }
 
-    @Test fun languageAndPromptsOpenAtFirstTheOtherGroupsFold() {
+    /** APP-125: portrait keeps the folding groups, one open at a time: opening one closes the other. */
+    @Test @Config(qualifiers = "w411dp-h891dp") fun portraitOpensOneGroupAtATime() {
         rule.setContent { TcTheme { OptionsScreen {} } }
-        rule.onNodeWithText("Español").assertExists()
+        assertTrue(OptionGroups.isOpen("language"))
+        rule.onNodeWithTag("options.choice.language").assertExists()
+        rule.onAllNodesWithText("Ask before spending Blessing Markers").assertCountEquals(0)
+        rule.onNodeWithTag("options.group.developer").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Show timings").assertExists()
+        rule.onAllNodesWithTag("options.choice.language").assertCountEquals(0)
+        rule.onNodeWithTag("options.group.prompts").performClick()
+        rule.waitForIdle()
         rule.onNodeWithText("Ask before spending Blessing Markers").assertExists()
         rule.onAllNodesWithText("Show timings").assertCountEquals(0)
-        rule.onAllNodesWithText("Map analysis in the match setup").assertCountEquals(0)
-        rule.onNodeWithText("DEVELOPER").performScrollTo().performClick()  // below the open groups, off the test screen
-        rule.onNodeWithText("Show timings").assertExists()
-        rule.onNodeWithText("Map analysis in the match setup").assertExists()
-        rule.onNodeWithText("PROMPTS DURING A MATCH").performScrollTo().performClick()
+        assertTrue(OptionGroups.isOpen("prompts") && !OptionGroups.isOpen("developer") && !OptionGroups.isOpen("language"))
+        // a tap on the open group's header closes it
+        rule.onNodeWithTag("options.group.prompts").performClick()
         rule.waitForIdle()
-        rule.onAllNodesWithText("Ask before spending Blessing Markers").assertCountEquals(0)
-        assertTrue(OptionGroups.isOpen("developer") && !OptionGroups.isOpen("prompts") && OptionGroups.isOpen("language"))
+        assertEquals(null, OptionGroups.current)
+    }
+
+    /** APP-125: landscape shows the group names on the left and the chosen group's rows on the right; a choice is a drop-down that saves. */
+    @Test @Config(qualifiers = "w891dp-h411dp-land") fun landscapeShowsTheChosenGroupBesideTheNames() {
+        rule.setContent { TcTheme { OptionsScreen {} } }
+        for (id in listOf("language", "prompts", "view", "pace", "display", "defaults", "saved", "developer", "about")) rule.onNodeWithTag("options.group.$id").assertIsDisplayed()
+        val names = rule.onNodeWithTag("options.group.pace").fetchSemanticsNode().boundsInRoot
+        rule.onNodeWithTag("options.group.pace").performClick()
+        rule.waitForIdle()
+        val rows = rule.onNodeWithTag("options.rows").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue("rows $rows right of the names $names", rows.left >= names.right)
+        rule.onNodeWithTag("options.choice.speed").performClick()
+        rule.onNodeWithText("Fast").performClick()
+        rule.waitForIdle()
+        assertEquals(0.5, Settings.pace, 0.0)
+        // a tap on the open tab keeps it open
+        rule.onNodeWithTag("options.group.pace").performClick()
+        assertTrue(OptionGroups.isOpen("pace"))
     }
 
     @Test fun yourColourRowShowsAndSaves() {
         rule.setContent { TcTheme { OptionsScreen {} } }
-        rule.onNodeWithText("CAMERA AND VIEW").performScrollTo().performClick()
+        rule.onNodeWithTag("options.group.view").performScrollTo().performClick()
         rule.onNodeWithTag("sideColor.teal").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals("teal", Settings.sideColor)
@@ -88,7 +114,7 @@ class OptionsTest {
     /** APP-135: Options > Your avatar shows the current pick, "Change" opens the picker and a figure picked there is saved; "Your leader" goes back to none. */
     @Test fun yourAvatarRowShowsAndSaves() {
         rule.setContent { TcTheme { OptionsScreen {} } }
-        rule.onNodeWithText("CAMERA AND VIEW").performScrollTo().performClick()
+        rule.onNodeWithTag("options.group.view").performScrollTo().performClick()
         assertEquals(null, Settings.avatar)
         Avatars.forTest = listOf(Avatar("court", "desecrated-saint"), Avatar("sultanate", "janissary"))
         rule.onNodeWithTag("avatar.change").performScrollTo().performClick()

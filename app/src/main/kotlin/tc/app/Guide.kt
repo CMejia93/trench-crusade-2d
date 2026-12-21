@@ -1,7 +1,6 @@
 package tc.app
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -12,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,17 +62,19 @@ private fun BlockView(b: GuideBlock) {
     }
 }
 
-/** The Quickstart guide: a chip row of sections on top, the chosen section below, previous/next at the foot. Used full-screen and as a dialog. */
+/** The Quickstart guide: a Section drop-down on top (APP-125), the chosen section below, previous/next at the foot. Used full-screen and as a dialog. */
 @Composable
 internal fun GuideBody(modifier: Modifier = Modifier, sections: List<GuideSection> = Quickstart.sections) {
     var idx by rememberSaveable { mutableIntStateOf(0) }
     val sec = sections[idx.coerceIn(0, sections.lastIndex)]
     Column(modifier) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            sections.forEachIndexed { i, s -> Chip(s.title, i == idx, { idx = i }) }
-        }
+        // APP-125: the sections in a drop-down, not a sideways-scrolling chip row
+        ChoiceBox(
+            Tr.t("ui.guide.section"), sec.title, sections.mapIndexed { i, s -> Choice(i, s.title, selected = i == idx) }, { idx = it },
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).testTag("guide.section"),
+        )
         Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).testTag("guide.text").padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(sec.title, style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Serif)
             sec.blocks.forEach { BlockView(it) }
         }

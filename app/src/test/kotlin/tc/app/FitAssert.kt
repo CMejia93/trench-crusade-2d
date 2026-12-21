@@ -5,12 +5,17 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
 import org.junit.Assert.assertTrue
 
 /** APP-122: shared by the fit tests of the menu screens (APP-123 to APP-125 reuse it): no node scrolls, and every displayed node lies inside the root. */
 internal fun ComposeContentTestRule.assertNoScroll() = onAllNodes(hasScrollAction()).assertCountEquals(0)
+
+/** APP-125: no node scrolls but the content panes named by their test tags (a book's text, the results, a group's rows: decision 1). */
+internal fun ComposeContentTestRule.assertNoScrollExcept(vararg tags: String) =
+    onAllNodes(tags.fold(hasScrollAction()) { m, t -> m and !hasTestTag(t) }).assertCountEquals(0)
 
 internal fun ComposeContentTestRule.assertAllInside(slackPx: Float = 1f) {
     val root = onRoot().fetchSemanticsNode().boundsInRoot

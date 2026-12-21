@@ -9,7 +9,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -23,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -91,14 +91,18 @@ fun LibraryScreen(onBack: () -> Unit, onOpen: (Book) -> Unit) {
     }) {
     Box(Modifier.weight(1f).fillMaxWidth()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            GROUPS.forEach { g -> FilterChip(selected = group == g, onClick = { group = g }, label = { Text(Tr.t("ui.library.group.$g")) }) }
-            OutlinedTextField(find, { find = it }, Modifier.width(190.dp), singleLine = true, placeholder = { Text(Tr.t("ui.library.find")) })
+        // APP-125: the group as a drop-down beside the find field, one line that fits (no sideways-scrolling chip row)
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ChoiceBox(
+                Tr.t("ui.library.group"), Tr.t("ui.library.group.$group"), GROUPS.map { g -> Choice(g, Tr.t("ui.library.group.$g"), selected = g == group) }, { group = it },
+                Modifier.weight(1f).widthIn(max = 260.dp).testTag("library.group"),
+            )
+            OutlinedTextField(find, { find = it }, Modifier.weight(1f), singleLine = true, placeholder = { Text(Tr.t("ui.library.find"), maxLines = 1) })
         }
         if (note.isNotEmpty()) Text(note, color = P.ash, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
         val shown = books.filter { (group == "All" || it.group == group) && Names.matches(find.trim(), it.title, shownName(it.title)) }
         if (shown.isEmpty()) Text(if (group == LibraryStore.EXTRA && find.isBlank()) Tr.t("ui.library.extraEmpty") else Tr.t("ui.library.noMatch"), color = P.ash)
-        LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+        LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.weight(1f).testTag("library.books"), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
             items(shown, key = { it.id }) { b ->
                 Box {
                     BookCard(b, Modifier.combinedClickable(onClick = { if (b.file != null) onOpen(b) else import() }, onLongClick = { if (b.file != null) menu = b.id }))

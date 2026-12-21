@@ -149,7 +149,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// ---------------------------------------------------------------- simulator, calculator (the main menu is in Menu.kt, APP-111)
+// ---------------------------------------------------------------- calculator (the main menu is in Menu.kt, APP-111; Warband vs warband in Versus.kt, APP-125)
 
 @Composable
 fun CalculatorScreen(onBack: () -> Unit) {
@@ -167,101 +167,6 @@ fun CalculatorScreen(onBack: () -> Unit) {
     }
 }
 
-@Composable
-fun SimScreen(onBack: () -> Unit) {
-    val data = Holder.data
-    val ctx = LocalContext.current
-    val handler = remember { Handler(Looper.getMainLooper()) }
-    var scenario by remember { mutableStateOf(Scenario.I) }
-    var styleA by remember { mutableStateOf(Settings.style) }
-    var styleB by remember { mutableStateOf(Settings.style) }
-    var games by remember { mutableStateOf(Settings.simGames) }
-    var ducats by remember { mutableStateOf(Settings.ducats) }
-    var nameA by remember { mutableStateOf<String?>(null) }
-    var nameB by remember { mutableStateOf<String?>(null) }
-    val all = remember { RosterStore.pool(ctx) }
-    val sampleNames = remember { SAMPLE_WARBANDS.map { it.name }.toSet() }
-    val a = all.firstOrNull { it.name == nameA }
-    val b = all.firstOrNull { it.name == nameB }
-    val format = tc.engine.roster.Format.byKey(ducats) ?: tc.engine.roster.Format.F700
-    val ready = a != null && b != null && Rosters_ok(data, a, format) && Rosters_ok(data, b, format)
-    var running by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf("") }
-    var side by remember { mutableStateOf(0) }     // landscape: which warband the picker shows, A or B (APP-16)
-
-    fun run() {
-        running = true; result = ""
-        val wa = Rosters.warband(data, a!!, "A"); val wb = Rosters.warband(data, b!!, "B")
-        val sc = scenario; val pa = styleA; val pb = styleB; val n = games
-        Thread {
-            val text = try {
-                Simulator.runBatch(data, wa, wb, n, System.nanoTime(), pa, pb, scenario = sc).format()
-            } catch (e: Throwable) { Tr.t("ui.sim.failed", "why" to e.message) }
-            handler.post { result = text; running = false }
-        }.start()
-    }
-    val runLabel = if (running) Tr.t("ui.sim.runningLong") else if (ready) Tr.t("ui.sim.runLong") else Tr.t("ui.sim.pick")
-    @Composable fun settings(wrap: Boolean) {
-        Label(Tr.t("ui.setup.scenario"))
-        ChipRow(wrap) { SCENARIOS.forEach { sc -> LobbyChip(shownName(sc.name), scenario === sc, { scenario = sc }) } }
-        Label(Tr.t("ui.ducatsPer"))
-        ChipRow(wrap) { tc.engine.roster.Format.entries.forEach { f -> LobbyChip(f.label, format == f, { ducats = f.key }) } }
-        Label(Tr.t("ui.sim.games"))
-        ChipRow(wrap) { listOf(100, 300, 1000).forEach { n -> LobbyChip("$n", games == n, { games = n }) } }
-    }
-    @Composable fun resultText() { if (result.isNotEmpty()) Text(result, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 12.sp) }
-
-    ScreenFrame(Tr.t("ui.sim.title"), onBack) {
-    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-        val w = maxWidth
-        if (lobbyIsWide(maxWidth, maxHeight)) Column(Modifier.fillMaxSize()) {
-            // the lobby shell (APP-16): settings left, results in the middle, one warband picker right, the Run bar always on screen
-            Row(Modifier.weight(1f).fillMaxWidth()) {
-                Column(Modifier.width((w * 0.28f).coerceIn(220.dp, 300.dp)).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    settings(true)
-                    Label(Tr.t("ui.sim.styleA"))
-                    ChipRow(true) { STYLES.forEach { st -> LobbyChip(styleName(st), styleA === st, { styleA = st }) } }
-                    Label(Tr.t("ui.sim.styleB"))
-                    ChipRow(true) { STYLES.forEach { st -> LobbyChip(styleName(st), styleB === st, { styleB = st }) } }
-                }
-                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (result.isEmpty()) Text(Tr.t("ui.sim.aboutHere"), color = P.ash, fontSize = 13.sp)
-                    resultText()
-                }
-                Column(Modifier.width((w * 0.32f).coerceIn(280.dp, 380.dp)).fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        LobbyChip("A" + (if (a != null) " ✔" else ""), side == 0, { side = 0 })
-                        LobbyChip("B" + (if (b != null) " ✔" else ""), side == 1, { side = 1 }, color = P.crimson)
-                    }
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        key(side) {
-                            if (side == 0) WarbandPicker(data, all, format, nameA, sampleNames, compact = true) { nameA = it }
-                            else WarbandPicker(data, all, format, nameB, sampleNames, compact = true) { nameB = it }
-                        }
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth().panel(false).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(if (ready) "${shownName(scenario.name)} · ${format.label} · ${Tr.t("ui.sim.nGames", "n" to games)} · A: ${nameA?.removePrefix(tc.engine.roster.Templates.PREFIX)}  vs  B: ${nameB?.removePrefix(tc.engine.roster.Templates.PREFIX)}" else if (a == null) Tr.t("ui.sim.pickA") else Tr.t("ui.sim.pickB"),
-                    color = if (ready) P.bone else P.amber, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).clickable { if (!ready) side = if (a == null) 0 else 1 })
-                TacticalButton(if (running) Tr.t("ui.sim.running") else Tr.t("ui.sim.run"), { run() }, enabled = ready && !running)
-            }
-        } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(Tr.t("ui.sim.about"))
-            settings(false)
-            Label(Tr.t("ui.sim.a"))
-            ChipRow(false) { STYLES.forEach { st -> LobbyChip(styleName(st), styleA === st, { styleA = st }) } }
-            WarbandPicker(data, all, format, nameA, sampleNames) { nameA = it }
-            Label(Tr.t("ui.sim.b"))
-            ChipRow(false) { STYLES.forEach { st -> LobbyChip(styleName(st), styleB === st, { styleB = st }) } }
-            WarbandPicker(data, all, format, nameB, sampleNames) { nameB = it }
-            TacticalButton(runLabel, { run() }, Modifier.fillMaxWidth(), enabled = ready && !running)
-            resultText()
-        }
-    }
-    }
-}
 
 // ---------------------------------------------------------------- setup
 
