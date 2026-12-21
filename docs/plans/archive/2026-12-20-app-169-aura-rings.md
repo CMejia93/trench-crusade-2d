@@ -39,3 +39,16 @@ None new: add to 07's smoke check: "select a Trench Cleric (or a model with a Mu
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (secondary account, cloud thread) | 2026-12-21T01:28:00-05:00 | 2026-12-21T01:52:00-05:00 | 0h 24m | b1a9045 | done (Sonnet 5.5, tagged Sonnet); stale check: small drift (the plan named `EyeOverlay` ~696 and the Eye range ring; both as found) |
+
+## Outcome (2026-12-21)
+
+**Intent.** Make auras visible on the table: the rings of the selected or active model's auras and of the auras that reach it, and every aura from an Options switch.
+
+**Applied solution.** `sim/AuraRadius.kt` holds the 14 reaches; the helpers that apply the auras (`GameAttacks.kt`, `GameFactions.kt`, `GameState.nearInstrument`, and `hymnsRadius` for Unholy Hymns and Mounting Madness) read them. `play/Auras.kt` lists the auras on the table (`Auras.of`, one `AuraView` per source, with `reached`, the ids of the models inside it that the rule applies to) and `ViewState.auras` carries them. App: `AuraRings.kt` (`aurasShown`, `auraRings`, colours, glyph badge, 2D drawing), the 2D board (`Board.kt`), `drawHdOverlay` and `EyeOverlay` (`HdBoard.kt`), Options > "Show all auras" (`Settings.showAllAuras`, `ui.options.auras`, en and es). The selected model is the open sheet, else the unit being previewed, else the active model. Rings are hidden while an action plays. Tests: `AurasTest` (every kind: inside 0.1" reached and listed, outside neither, radius equals the helper's; Down projects, Out never; Mounting Madness), `AuraRingsTest` (which rings show, ring radius).
+
+**Differs from the plan.** `AuraView` also carries `reached`, because four auras give no effect icon (Musical Instrument, Unholy Hymns, Lanx, Maddening Buzzing) so "the model has the matching `aura-*` effect" cannot say which ring reaches a model. Added Dread Harmony (Leviathal Chorus), which the engine already applies beside the Lanx and the Buzzing. `reached` follows the rule's own filters (NEW ANTIOCH for Onward, not DEMONIC or BLACK GRAIL for the Lanx).
+
+**Left out.** Passive auras that have no helper of their own and are not in the plan: Path of Righteousness, Daemonium Meridianum, Banner of Desert Wind, Amass Wealth, Horn of Luxuria, A Wretched Chorus (APP-176, finding).
+
+**Phone test.** 07, smoke check step 7.
