@@ -25,7 +25,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-170** [THREAD] [Opus] (gate: after P1, Christian approves the Court's Down poses): a drawn Down pose, kneeling or slumped, for every figure. Plan: `docs/plans/2026-12-20-app-170-downed-pose.md`.
 - **APP-171** [THREAD] [Opus] (gate: after P1, Christian approves the texture contact sheet; ⛓ waits for SCENARIOS-6: its looks and the same mesh code): pixel-art terrain textures at the figures' pixel size, in 3D and 2D. Plan: `docs/plans/2026-12-20-app-171-terrain-textures.md`.
 - **MOVE-17** [THREAD] [Opus] (gate: after P1, Christian approves the design note; ⛓ P7 waits for SCENARIOS-7: its tables): catwalks, bridges and upper floors with room underneath, two levels per cell. Plan: `docs/plans/2026-12-20-move-17-two-level-cells.md`.
-- **APP-146** [THREAD] [Opus] (gate: after P1, Christian approves the Court's 96/128 contact sheet and the Lion's and Bull's heights): every sprite sheet redrawn at 128 px. Plan: `docs/plans/2026-12-19-app-146-sprites-at-128.md`.
+- **APP-146** [THREAD] [Opus] (gate: Christian approves the Court's 96/128 contact sheet and the Lion's and Bull's heights; done P0-P1; left P2-P6): every sprite sheet redrawn at 128 px. Plan: `docs/plans/2026-12-19-app-146-sprites-at-128.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 
 ## Team decisions, optional and gated items (code threads skip these until Christian or the planner clears them)
