@@ -178,7 +178,7 @@ object MapGenerator {
         fun majorPiece(i: Int): Piece = when (i) {
             0 -> TerrainPieces.hill(pick(8, 10), pick(8, 10), 3, "Raised ground")
             1 -> TerrainPieces.mesa(pick(5, 7), pick(3, 4), if (rng.nextInt(2) == 0) 3 else 6, "Rock shelf")
-            2 -> TerrainPieces.cornerRuin("Corner ruin")
+            2 -> TerrainPieces.cornerRuin("Corner ruin", rng.nextInt(3))
             3 -> TerrainPieces.craterField(pick(5, 8), pick(3, 5))
             4 -> TerrainPieces.wireField(pick(6, 9), pick(2, 3))
             5 -> TerrainPieces.ruinedBuilding("Ruined building")
@@ -190,10 +190,21 @@ object MapGenerator {
             8 -> TerrainPieces.colonnade(if (rng.nextInt(2) == 0) 9 else 11)
             9 -> TerrainPieces.swamp(pick(5, 7), pick(4, 5))
             10 -> TerrainPieces.mesa(pick(5, 7), pick(3, 4), 6, "Rock shelf")
-            else -> TerrainPieces.cornerRuin("Corner ruin")
+            // SCENARIOS-6: masonry (climbed, p.30), the barracks, statues (landmarks, p.30), the redoubt and wrecks
+            13 -> TerrainPieces.barracks()
+            14 -> TerrainPieces.masonryWall(pick(4, 8), pick(3, 4))
+            15 -> TerrainPieces.buttressedWall(pick(5, 8))
+            16 -> TerrainPieces.windowWall(pick(5, 8))
+            17 -> TerrainPieces.firingStepWall(pick(4, 7))
+            18 -> TerrainPieces.rampart(pick(5, 7))
+            19 -> TerrainPieces.StatueFigure.values()[rng.nextInt(TerrainPieces.StatueFigure.values().size)].let { TerrainPieces.statue(it, pick(2, 3), pick(2, 3), rubble = rng.nextInt(2) == 0) }
+            20 -> TerrainPieces.redoubt(pick(6, 8))
+            21 -> TerrainPieces.wreckedTank()
+            22 -> TerrainPieces.wreckedTransport()
+            else -> TerrainPieces.cornerRuin("Corner ruin", rng.nextInt(3))
         }
         val required = listOf(0, 10, 2, 3, 4)
-        val extra = listOf(1, 2, 3, 4, 5, 6, 7, 11, 12, 8, 9)
+        val extra = listOf(1, 2, 3, 4, 5, 6, 7, 11, 12, 8, 9, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22)
         val nMajor = pick(profile.majorPairs.first, profile.majorPairs.last)
         val kinds = (required + List(maxOf(0, nMajor - required.size)) { extra[rng.nextInt(extra.size)] }).take(maxOf(nMajor, required.size))
         for ((ki, k) in kinds.withIndex()) {
@@ -219,6 +230,10 @@ object MapGenerator {
             8 -> TerrainPieces.lowWallV(pick(4, 6), "Hedge", gaps = setOf(pick(1, 2))); 9 -> TerrainPieces.ruinWallV(pick(3, 5), "Wall fragment", gaps = if (rng.nextInt(2) == 0) setOf(1) else emptySet())
             10 -> TerrainPieces.barricadeV(pick(2, 4)); 11 -> TerrainPieces.fenceV(pick(4, 6), gaps = setOf(pick(1, 2))); 12 -> TerrainPieces.columnRowV(pick(2, 3))
             13 -> TerrainPieces.wallL(pick(3, 4), pick(2, 3))
+            // SCENARIOS-6: more sandbags, debris and battlefield clutter
+            15 -> TerrainPieces.sandbagCurve(); 16 -> TerrainPieces.sandbagEmplacement(); 17 -> TerrainPieces.rubbleHeap(rng.nextInt(3))
+            18 -> TerrainPieces.fallenBeams(); 19 -> TerrainPieces.wreckedCart(); 20 -> TerrainPieces.supplyDump(); 21 -> TerrainPieces.ammoBoxes(pick(2, 3))
+            22 -> TerrainPieces.spentShells(); 23 -> TerrainPieces.wreckedGun(); 24 -> TerrainPieces.sandbagBank(pick(4, 6))
             else -> TerrainPieces.ledgeWallV(pick(4, 5))
         }
         val nCover = pick(profile.coverPairs.first, profile.coverPairs.last)
@@ -226,7 +241,7 @@ object MapGenerator {
             var ok = false; var tries = 0
             val near = markers.isNotEmpty() && i % 2 == 0
             while (!ok && tries++ < 80) {
-                val piece = coverPiece(rng.nextInt(15))
+                val piece = coverPiece(rng.nextInt(25))
                 val x: Int; val y: Int
                 if (near) {
                     val m = markers[rng.nextInt(markers.size)]
