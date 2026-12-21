@@ -54,6 +54,24 @@ Written against 01b1a74 (main, 2026-12-20; the planner in the Team planning proj
 
 Commits: `SCENARIOS: SCENARIOS-7 P2 six new tables with platforms and protected objectives (Rulebook p.29-32, p.77)`, `SCENARIOS: SCENARIOS-7 P3 the 19 old tables removed`, `SCENARIOS: SCENARIOS-7 P4 generator presets with height and protected objectives`.
 
+## Amendment (2026-12-21, code thread, P1: the six designs)
+Read again: Rulebook p.29-32, p.77, p.79, p.91, p.93, p.97-98. Corrections to "The rules" above: p.91 and p.97 are other scenarios (Ichor Pits; XI, high ground); IX is Trench Lines (p.93); XII (p.98) lets the roll-off winner pick any of the three archetypes, and so does Elimination (nearest: XII). Only I places markers; IX's Trench Raider is met on every table by the zone trenches (SCENARIOS-5 P3), since every new table keeps its zones free (SCENARIOS-8, SCENARIOS-9; Christian, 2026-12-21). The designs are built as real `MapLayout`s in a probe (not committed; `/mnt/project-files/scenarios-7/tools/S7ProbeTest.kt`), checked by `MapValidator` and rendered as top-down and 3D sheets (`/mnt/project-files/scenarios-7/tables-1..3.png`, text maps beside them). Each passes every hard check but `objective-pieces` and `objective-access` (below). All six: 36" square, pieces only in the 24" strip, five objectives (the middle one central, two half-turn pairs near the book's spots, p.79), point-symmetric, every piece 12" or less.
+
+| # | Table (id) | Archetype | For | Platforms (flat top of 16+ cells with room for a 60mm base) | Objectives (protection) |
+|---|---|---|---|---|---|
+| 1 | Gallows Redoubt (`gallows-redoubt`) | No Man's Land | I (default), Elimination | bastion 6" x2, scaffold tower 5" x2, gun deck 3" x2, redoubt 3" | middle a redoubt; quarters a 7" sandbag ring, a ruined chapel |
+| 2 | Cinder Shelf (`cinder-shelf`) | No Man's Land | I, XII | rock shelf 6" x2, rock stack 5" (climbed only) x2, gun deck 3" x2, redoubt 3" x2 | middle a ruined hall; quarters a redoubt, a 5" sandbag ring |
+| 3 | Barracks Row (`barracks-row`) | Decimated Ruins (8 ruins by p.32's count) | XII (default), Elimination | scaffold tower 5" x2, gun deck 3" x2 (barracks floors 3", 12 cells) | middle inside a 10" x 8" guildhall; quarters on a barracks' upper floor, a 7" sandbag ring |
+| 4 | Shattered Abbey (`shattered-abbey`) | Decimated Ruins (6) | Elimination (default), XII | bell-tower base 6" x2, fallen spire 5" x2, gun deck 3" x2, altar dais 3" | middle the altar dais (a redoubt); quarters inside a chapter house, a refectory |
+| 5 | Forward Saps (`forward-saps`) | Trench Lines | IX (default), XII | bastion 6" x2, scaffold tower 5" x2, redoubt 3" x2, trench banks 3" | middle inside a dugout ruin; quarters a 5" sandbag ring, a redoubt (2"-3" in from the book's spots, where the trench runs) |
+| 6 | Crossing Saps (`crossing-saps`) | Trench Lines | IX, Elimination | bastion 6" x2, scaffold tower 5" x2, gun deck 3" x2, junction banks 3" | middle a command post at 3" inside the trench junction; quarters a 5" sandbag ring, a ruined pumphouse |
+
+- **Scenes, lanes and MOVE-17 gaps:** in the sheet's notes per table (longest open lane 20"-23" on every table; bridge spans of 1"-4" left open between platforms, listed per table for MOVE-17 P7).
+- **New pieces for P2** (`TerrainPieces`, from the probe): `bastion(w, d, top)` (raised ground, stair on one side, ladder, 1" sandbag parapet with a gap), `gunDeck` (3", ramp, parapet, wrecked gun), `scaffoldTower(n, top, ladders)` (solid until MOVE-17; without ladders it is climbed only), `trenchV(len, corridor, bank, joinTop)` (a trench running north-south; a joined end steps to 2" so the join is one 1" crossing row, not a flat 1" landing) and `junction()`. `trenchV` and `junction` need a section column for Trench Raider, as `sectionRow` gives horizontal trenches.
+- **Validator for P2:** `objective-pieces` (ruined building of 20+ cells) becomes "objectives protected": the marker on or in a sandbag ring, a redoubt or a ruined building, at least two kinds per table, hard. `objective-access` counts entrances per kind: a ring's gaps, a redoubt's ladders and gaps, a ruin's doors and breaches (today a ring's rim is one entrance cluster and a redoubt's sheer sides none). `trench-width` measures a junction's cross-saps across their own run (Crossing Saps reads 6" today). `footprint-range` leaves out the zone trenches (they are a third of every table). "Has two levels" is hard (a 3" level and a 5"-6" one).
+- **Gate:** these six designs, for Christian to approve, cut, swap or rename.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (secondary account, cloud thread) | 2026-12-21T06:09-05:00 | 2026-12-21T06:30-05:00 | 21m | (this docs commit) | P1 done; stopped at the gate; stale check: drift expected from SCENARIOS-5 and SCENARIOS-6 (both waited on) |
