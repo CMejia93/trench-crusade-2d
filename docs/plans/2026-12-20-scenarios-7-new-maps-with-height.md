@@ -104,3 +104,4 @@ SCENARIOS-12 (backlog, runs first; `docs/plans/2026-12-21-scenarios-12-full-6-in
 | 1 (continued) | 2026-12-21T06:37-05:00 | 2026-12-21T06:40-05:00 | 3m | (this docs commit) | gate approved ("OK", 6:37 AM); P2 waits for SCENARIOS-10 |
 | 2 (secondary account, cloud thread) | 2026-12-21T11:15-05:00 | 2026-12-21T11:50-05:00 | 35m | f941a36, (this docs commit) | part: P2; amended; stale check: small drift |
 | 3 (secondary account, cloud thread) | 2026-12-21T12:28-05:00 | 2026-12-21T12:56-05:00 | 28m | 32392af, (this docs commit) | part: P3; amended; finding MOVE-19; stale check: no drift |
+| 3 (continued) | 2026-12-21T13:11-05:00 | 2026-12-21T13:14-05:00 | 3m | d0092d3, (this docs commit) | CI fix: run 480 failed `HudRouteTest.actOpensTheSpellSheetAndFoldingItClosesIt` (no target for Laying on of Hands on the new default table) |
