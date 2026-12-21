@@ -41,6 +41,9 @@ SCENARIOS-10 (backlog, runs first) adds dug trenches 3" below the table, drawn w
 ## Amendment (2026-12-21, SCENARIOS-11)
 SCENARIOS-11 (backlog, runs first) adds a 1" outer rim along the left and right edges of every book-zone table: board cells 3" high that no model enters, drawn as an earth bank with revetment toward the zone trench's corridor. P2 textures it with the same earth top and revetment side as the banks and SCENARIOS-10's dug trenches; P3 shades it in 2D as a bank. Ordered, not locked.
 
+## Amendment (2026-12-21, SCENARIOS-12)
+SCENARIOS-12 (backlog, runs first) makes the whole 6" zone a trench corridor and adds a 1" parapet between each zone and No Man's Land, 3" high, drawn as the rim is (earth bank, revetment toward the corridor). The parapet gets the rim's bank texture; the zone trench has no inner bank left to texture.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
