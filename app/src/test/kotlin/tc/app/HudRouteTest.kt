@@ -126,7 +126,7 @@ class HudRouteTest {
     }
 
     @Test fun blessingIsABarButtonOnlyWithMarkers() {
-        val pa = start(listOf("lieutenant", "yeoman"), seed = 2L)
+        val pa = start(listOf("lieutenant", "yeoman"), seed = 1L)   // SCENARIOS-12: on the 40" table seed 2 has the AI take a model out before your first pick
         assertTrue("no ♥ without Black Heart", barButtons(pa, false, false, true, null).none { it.id == "heart" || it.id == "bless" })
         val with = barButtons(pa, false, false, true, null, boosts = RollBoosts(blessMax = 2, blessNext = 1))
         val b = with.single { it.id == "bless" }
