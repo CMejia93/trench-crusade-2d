@@ -463,12 +463,210 @@ object TerrainPieces {
         return c.build(name, "Smoke: blocks Line of Sight at any height, no effect on movement", kind = FeatureKind.SMOKE)
     }
 
+    // ------------------------------------------------------------ SCENARIOS-6: masonry, the barracks, statues, more sandbags and debris, the redoubt
+
+    /**
+     * A straight masonry wall, [len]" long (4-8) and [high]" high (3-4), running north-south (`vertical`) or east-west. Brick or stone, thick: it blocks sight,
+     * gives Cover, and is climbed over as a sheer surface (Rulebook p.30, Linear Terrain and Ruined Buildings; p.19).
+     */
+    fun masonryWall(len: Int = 6, high: Int = 4, vertical: Boolean = true, name: String = "Masonry wall"): Piece {
+        require(len in 4..8 && high in 3..4) { "a masonry wall is 4\"-8\" long and 3\"-4\" high" }
+        val c = if (vertical) Canvas(1, len) else Canvas(len, 1)
+        for (i in 0 until len) if (vertical) c.masonry(0, i, high) else c.masonry(i, 0, high)
+        return c.build(name, "Masonry wall, $high\" high: Cover, blocks sight, climbed", kind = FeatureKind.SIGHT_BLOCKER)
+    }
+
+    /** A masonry wall running north-south with a buttress against its east face every third inch: 3" stubs of masonry, so the wall is two cells thick there. */
+    fun buttressedWall(len: Int = 7, name: String = "Buttressed wall"): Piece {
+        require(len in 4..8) { "a masonry wall is 4\"-8\" long" }
+        val c = Canvas(2, len)
+        for (y in 0 until len) { c.masonry(0, y, 4); if (y % 3 == 1) c.masonry(1, y, 3) }
+        return c.build(name, "Masonry wall, 4\" high, with 3\" buttresses: Cover, blocks sight, climbed", kind = FeatureKind.SIGHT_BLOCKER)
+    }
+
+    /**
+     * A masonry wall running north-south with a window: a 2" opening whose sill is 1" high. Sight crosses the sill (it is lower than a model's eyes), and the sill
+     * is crossed as Open terrain (p.30: linear terrain up to 1" high; p.20, Moving Through Openings); the rest of the wall is 4" and climbed.
+     */
+    fun windowWall(len: Int = 6, name: String = "Wall with a window"): Piece {
+        require(len in 5..8) { "a wall with a window is 5\"-8\" long" }
+        val c = Canvas(1, len)
+        val w0 = len / 2 - 1
+        for (y in 0 until len) c.masonry(0, y, if (y == w0 || y == w0 + 1) 1 else 4)
+        return c.build(name, "Masonry wall, 4\" high, with a window: its 1\" sill is crossed and seen over", kind = FeatureKind.SIGHT_BLOCKER)
+    }
+
+    /**
+     * A 3" masonry wall running north-south with a firing step behind it (to the east): a 2" step a model stands on, so it sees and shoots over the wall
+     * (eyes at 2" + 1.5"). The step has a 1" stair at each end.
+     */
+    fun firingStepWall(len: Int = 6, name: String = "Wall with a firing step"): Piece {
+        require(len in 4..8) { "a wall with a firing step is 4\"-8\" long" }
+        val c = Canvas(2, len)
+        for (y in 0 until len) { c.masonry(0, y, 3); c.put(1, y, Terrain.OPEN, if (y == 0 || y == len - 1) 1 else 2) }
+        return c.build(name, "Masonry wall, 3\" high, with a 2\" firing step behind it", kind = FeatureKind.SIGHT_BLOCKER)
+    }
+
+    /**
+     * A rampart: a masonry wall two inches thick, running north-south, with a walk along its top at 3" that models stand on. Its faces are sheer (climbed,
+     * p.19); stairs at its south end (1", 2") lead up to the walk.
+     */
+    fun rampart(len: Int = 8, name: String = "Rampart"): Piece {
+        require(len in 5..8) { "a rampart is 5\"-8\" long" }
+        val c = Canvas(2, len + 2)
+        for (y in 0 until len) { c.put(0, y, Terrain.OPEN, 3); c.put(1, y, Terrain.OPEN, 3) }
+        for (x in 0..1) { c.put(x, len, Terrain.OPEN, 2); c.put(x, len + 1, Terrain.OPEN, 1) }
+        return c.build(name, "Rampart: a 3\" walk along a thick wall, stairs at one end", kind = FeatureKind.SIGHT_BLOCKER)
+    }
+
+    /**
+     * A ruined barracks, 10" x 6", sized for the 24" strip between the zones on a 36" table: 4" masonry walls with two doors (the long sides), two windows
+     * (1" sills), a breach full of rubble, rubble inside, bunks and crates as Cover, and an upper floor over the west end at 3" reached by stairs. Until MOVE-17
+     * (backlog) gives cells two levels the upper floor is solid ground with nothing under it.
+     */
+    fun barracks(name: String = "Ruined barracks"): Piece {
+        val w = 10; val h = 6
+        val c = Canvas(w, h)
+        c.rect(0, 0, w, h, Terrain.OPEN, 0)
+        c.masonryRing(0, 0, w, h)
+        c.put(6, 0, Terrain.OPEN); c.put(7, 0, Terrain.OPEN)                     // door, north side
+        c.put(5, h - 1, Terrain.OPEN); c.put(6, h - 1, Terrain.OPEN)             // door, south side
+        c.masonry(w - 1, 2, 1); c.masonry(w - 1, 3, 1)                           // window, east end
+        c.masonry(8, h - 1, 1)                                                    // window, south side
+        c.put(3, h - 1, Terrain.DIFFICULT); c.put(2, h - 1, Terrain.DIFFICULT)   // breach, south side: rubble
+        c.rect(1, 1, 3, 4, Terrain.OPEN, 3)                                       // the upper floor over the west end, 3"
+        c.put(4, 1, Terrain.OPEN, 2); c.put(5, 1, Terrain.OPEN, 1)               // stairs up to it
+        c.put(2, 4, Terrain.DIFFICULT, 3)                                         // a fallen part of the floor: rubble up there
+        c.cover(7, 2, 1, Look.BUNKS); c.cover(7, 3, 1, Look.BUNKS)               // bunks along the east end
+        c.cover(5, 3, 2, Look.CRATES)                                             // crates
+        c.put(8, 4, Terrain.DIFFICULT); c.put(7, 4, Terrain.DIFFICULT)           // rubble inside
+        return c.build(name, "Ruined barracks: masonry walls (climbed), doors, windows, a breach, rubble, bunks, and a 3\" upper floor", kind = FeatureKind.RUINED_BUILDING)
+    }
+
+    /** What stands on a statue's plinth (the 3D view draws it; the rules see only the Impassable plinth). The piece's name says which. */
+    enum class StatueFigure(val title: String) { SAINT("Statue of a saint"), ANGEL("Broken angel"), HORSEMAN("Equestrian statue") }
+
+    /**
+     * A statue: a Landmark (Rulebook p.30: Impassable, except to FLYING models; it blocks sight), a [w]" x [h]" plinth (2-3 each) with [figure] on it, and a
+     * ring of broken stone round its foot (Difficult) when `rubble`.
+     */
+    fun statue(figure: StatueFigure = StatueFigure.SAINT, w: Int = 2, h: Int = 2, rubble: Boolean = false, name: String = figure.title): Piece {
+        require(w in 2..3 && h in 2..3) { "a statue's plinth is 2\"-3\" a side" }
+        val r = if (rubble) 1 else 0
+        val c = Canvas(w + 2 * r, h + 2 * r)
+        if (rubble) c.rect(0, 0, w + 2, h + 2, Terrain.DIFFICULT)
+        c.rect(r, r, w, h, Terrain.WALL)
+        return c.build(name, "Landmark: Impassable, blocks sight", kind = FeatureKind.LANDMARK)
+    }
+
+    /** A curved run of sandbags, 1" high, bowed toward the east: seven bags over a 3" x 5" arc. */
+    fun sandbagCurve(name: String = "Curved sandbags"): Piece {
+        val c = Canvas(3, 5)
+        listOf(0 to 0, 1 to 1, 2 to 2, 1 to 3, 0 to 4).forEach { (x, y) -> c.cover(x, y, 1, Look.SANDBAGS) }
+        return c.build(name, "Sandbags, 1\" high: Cover, crossed as Open", kind = FeatureKind.LINEAR_COVER)
+    }
+
+    /** A U-shaped sandbag emplacement, 2" high, open to the west: 4" across and 3" deep. */
+    fun sandbagEmplacement(name: String = "Sandbag emplacement"): Piece {
+        val c = Canvas(3, 4)
+        for (y in 0..3) c.cover(2, y, 2, Look.SANDBAGS)
+        for (x in 0..1) { c.cover(x, 0, 2, Look.SANDBAGS); c.cover(x, 3, 2, Look.SANDBAGS) }
+        return c.build(name, "Sandbag emplacement, 2\" high, open at the back: Cover, does not block sight", kind = FeatureKind.LINEAR_COVER)
+    }
+
+    /**
+     * A ring of sandbags, 1" high, round a point (an objective's ring): a [size]" square (5 or 7) with [gaps] gaps of 2" (2 opposite each other, point-symmetric;
+     * or 3). The middle cell is bare ground for the marker.
+     */
+    fun sandbagRing(size: Int = 7, gaps: Int = 2, name: String = "Sandbag ring"): Piece {
+        require(size == 5 || size == 7) { "a sandbag ring is 5\" or 7\" across" }
+        require(gaps in 2..3) { "a sandbag ring has 2 or 3 gaps" }
+        val c = Canvas(size, size)
+        c.rect(0, 0, size, size, Terrain.OPEN)
+        for (i in 0 until size) { c.cover(i, 0, 1, Look.SANDBAGS); c.cover(i, size - 1, 1, Look.SANDBAGS); c.cover(0, i, 1, Look.SANDBAGS); c.cover(size - 1, i, 1, Look.SANDBAGS) }
+        val m = size / 2
+        // gaps: west and east (point-symmetric); a third in the north side
+        for (y in m - 1..m) c.put(0, y, Terrain.OPEN)
+        for (y in m..m + 1) c.put(size - 1, y, Terrain.OPEN)
+        if (gaps == 3) for (x in m - 1..m) c.put(x, 0, Terrain.OPEN)
+        return c.build(name, "Sandbag ring, 1\" high, with $gaps gaps: Cover, crossed as Open", kind = FeatureKind.LINEAR_COVER)
+    }
+
+    /** A low bank: a 1" earth bank with a line of 1" sandbags on its top, running north-south (2" in all: Cover, climbed). */
+    fun sandbagBank(len: Int = 5, name: String = "Sandbag bank"): Piece {
+        require(len in 3..8) { "a sandbag bank is 3\"-8\" long" }
+        val c = Canvas(2, len)
+        for (y in 0 until len) { c.put(0, y, Terrain.OPEN, 1); c.put(1, y, Terrain.COVER, 1, 1, Look.SANDBAGS) }
+        return c.build(name, "Sandbag bank: sandbags on a 1\" bank, Cover", kind = FeatureKind.LINEAR_COVER)
+    }
+
+    /**
+     * A heap of rubble in one of three shapes (0 a round heap, 1 a long spill, 2 an L): broken stone 1" high in the middle that models stand on (Cover), Difficult
+     * scree round it.
+     */
+    fun rubbleHeap(shape: Int = 0, name: String = "Rubble heap"): Piece {
+        val core: List<Pair<Int, Int>>; val w: Int; val h: Int
+        when (((shape % 3) + 3) % 3) {
+            0 -> { w = 4; h = 4; core = listOf(1 to 1, 2 to 1, 1 to 2, 2 to 2) }
+            1 -> { w = 6; h = 3; core = listOf(1 to 1, 2 to 1, 3 to 1, 4 to 1) }
+            else -> { w = 4; h = 5; core = listOf(1 to 1, 1 to 2, 1 to 3, 2 to 3) }
+        }
+        val c = Canvas(w, h)
+        val coreSet = core.toSet()
+        for (x in 0 until w) for (y in 0 until h) {
+            val near = core.any { (cx, cy) -> maxOf(Math.abs(cx - x), Math.abs(cy - y)) <= 1 }
+            if ((x to y) in coreSet) c.cover(x, y, 1, Look.DEBRIS) else if (near) c.put(x, y, Terrain.DIFFICULT)
+        }
+        return c.build(name, "Rubble: 1\" broken stone (stood on, Cover) in Difficult scree", kind = FeatureKind.COVER_CLUSTER)
+    }
+
+    /** Fallen beams: three charred timbers across each other, 1" high, running north-south: Cover, crossed, not stood on. */
+    fun fallenBeams(name: String = "Fallen beams"): Piece {
+        val c = Canvas(2, 4)
+        for (y in 0..3) c.cover(0, y, 1, Look.BEAMS)
+        c.cover(1, 1, 1, Look.BEAMS); c.cover(1, 2, 1, Look.BEAMS)
+        return c.build(name, "Fallen beams, 1\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
+    }
+
+    /** A wrecked cart on its side, 2" high, 2" x 1": Cover, does not block sight, not stood on. */
+    fun wreckedCart(name: String = "Wrecked cart"): Piece {
+        val c = Canvas(2, 1)
+        c.cover(0, 0, 2, Look.CART); c.cover(1, 0, 2, Look.CART)
+        return c.build(name, "Wrecked cart, 2\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
+    }
+
+    /**
+     * A redoubt for an objective: raised ground 3" high, [size]" across (7 by default; 6-8), with a 1" parapet of sandbags round its rim. Two 2" gaps in the
+     * parapet, at the middle of the west and east sides (point-symmetric), have a ladder up the side (MOVE-5). Its sides are 3", Open terrain (p.30, Raised
+     * Ground); the parapet on them is climbed over. The marker goes in the middle, `(size / 2, size / 2)`.
+     */
+    fun redoubt(size: Int = 7, name: String = "Redoubt"): Piece {
+        require(size in 6..8) { "a redoubt is 6\"-8\" across" }
+        val c = Canvas(size, size)
+        c.rect(0, 0, size, size, Terrain.OPEN, 3)
+        for (i in 0 until size) for ((x, y) in listOf(i to 0, i to size - 1, 0 to i, size - 1 to i)) c.put(x, y, Terrain.COVER, 3, 1, Look.SANDBAGS)
+        val m = size / 2
+        for (y in m - 1..m) { c.put(0, y, Terrain.OPEN, 3); c.ladder(0, y) }
+        for (y in size - 1 - m..size - m) { c.put(size - 1, y, Terrain.OPEN, 3); c.ladder(size - 1, y) }
+        return c.build(name, "Redoubt: 3\" raised ground with a 1\" sandbag parapet, ladders at two gaps", kind = FeatureKind.RAISED_GROUND)
+    }
+
+    /** The pieces SCENARIOS-6 adds (its contact sheet and the generator's pools, P3). */
+    val scenarios6: List<Piece> by lazy {
+        listOf(
+            masonryWall(6, 4), buttressedWall(), windowWall(), firingStepWall(), rampart(), barracks(),
+            statue(StatueFigure.SAINT), statue(StatueFigure.ANGEL, 2, 2, rubble = true), statue(StatueFigure.HORSEMAN, 2, 3),
+            sandbagCurve(), sandbagEmplacement(), sandbagRing(), sandbagBank(), rubbleHeap(0), rubbleHeap(1, "Rubble spill"), rubbleHeap(2, "Rubble corner"),
+            fallenBeams(), wreckedCart(), redoubt(),
+        )
+    }
+
     val all: List<Piece> by lazy {
         listOf(
             hill(9, 9, 3, "Low rise"), hill(11, 11, 5, "Tall hill"), mesa(6, 4, 6, "Rock shelf"), ziggurat(), tower(), ruinedBuilding(), cornerRuin(),
             lowWallV(8), trenchSection(), trenchBend(), craterField(), wireField(), swamp(), lavaPool(), stream(14, 3, 9), landmark(), ridge(),
             barrels(), crates(), rocks(), debris(), sandbagsV(), ruinWallV(5), pillar(), crateStack(), wreck(),
             wallL(), brokenWallV(6), ledgeWallV(5), barricadeV(), fenceV(), columnRowV(),
-        )
+        ) + scenarios6
     }
 }

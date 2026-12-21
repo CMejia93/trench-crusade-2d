@@ -161,6 +161,23 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
             drawLine(Color(0xFF1E1A15), Offset(x, top), Offset(x + s, top), sw * 0.9f)
             drawLine(Color(0xFF1E1A15), Offset(x, top + s * 0.76f), Offset(x + s, top + s * 0.76f), sw * 0.9f)
         }
+        Look.BUNKS -> {
+            // SCENARIOS-6: a bunk seen from above, a frame with a blanket thrown over it
+            drawRect(Color(0xFF6E5233), Offset(x + s * 0.1f, y + s * 0.2f), Size(s * 0.8f, s * 0.6f))
+            drawRect(Color(0xFF5A6048), Offset(x + s * 0.22f, y + s * 0.28f), Size(s * 0.56f, s * 0.44f))
+            drawRect(dark, Offset(x + s * 0.1f, y + s * 0.2f), Size(s * 0.8f, s * 0.6f), style = Stroke(sw * 0.7f))
+        }
+        Look.BEAMS -> {
+            // SCENARIOS-6: charred timbers lying across each other
+            drawLine(Color(0xFF3A2A1E), Offset(x + s * 0.05f, y + s * 0.4f), Offset(x + s * 0.95f, y + s * 0.5f), s * 0.2f)
+            drawLine(Color(0xFF4F3828), Offset(x + s * 0.25f, y + s * 0.85f), Offset(x + s * 0.7f, y + s * 0.15f), s * 0.16f)
+        }
+        Look.CART -> {
+            // SCENARIOS-6: a cart on its side, its bed and a wheel
+            drawRect(Color(0xFF7A5A34), Offset(x + s * 0.05f, y + s * 0.45f), Size(s * 0.9f, s * 0.25f))
+            drawCircle(Color(0xFF3A2A1E), s * 0.2f, Offset(x + s * 0.32f, y + s * 0.3f), style = Stroke(sw))
+            drawLine(Color(0xFF3A2A1E), Offset(x + s * 0.32f, y + s * 0.1f), Offset(x + s * 0.32f, y + s * 0.5f), sw * 0.6f)
+        }
         Look.PILLAR -> {
             val c = Offset(x + s * 0.5f, y + s * 0.5f)
             drawCircle(Color(0xFFA39C8E), s * 0.32f, c)

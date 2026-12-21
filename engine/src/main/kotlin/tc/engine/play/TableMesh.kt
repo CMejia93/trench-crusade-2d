@@ -5,6 +5,7 @@ import tc.engine.sim.FeatureKind
 import tc.engine.sim.Look
 import tc.engine.sim.Pos
 import tc.engine.sim.Terrain
+import tc.engine.sim.TerrainPieces
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.pow
@@ -60,7 +61,7 @@ object TableMeshes {
             if (kind == FeatureKind.LAVA) return null
             val h = when (kind) {
                 FeatureKind.TOWER -> 7.0
-                FeatureKind.LANDMARK -> 3.0
+                FeatureKind.LANDMARK -> if (statueOf(board, p) != null) PLINTH else 3.0
                 FeatureKind.RUINED_BUILDING, FeatureKind.RUINED_CORNER -> 2.5 + (hash(p, 1) * 5).toInt() * 0.5   // broken wall tops, 2.5" to 4.5"
                 else -> 4.0
             }
@@ -69,6 +70,63 @@ object TableMeshes {
         }
         if (t == Terrain.BLOCKER && board.lookAt(p) == Look.NONE) return Column(board.heightAt(p).toDouble(), 0x5C5348)
         return null
+    }
+
+    /** SCENARIOS-6: how high a statue's plinth is drawn; the figure stands on it. */
+    const val PLINTH = 1.4
+
+    /** SCENARIOS-6: the figure on a statue's plinth (a Landmark whose name says statue or angel, [TerrainPieces.statue]), or null for any other cell. */
+    private fun statueOf(board: Board, p: Pos): TerrainPieces.StatueFigure? {
+        val f = board.featureAt(p) ?: return null
+        if (f.kind != FeatureKind.LANDMARK) return null
+        val n = f.name.lowercase()
+        return when {
+            "angel" in n -> TerrainPieces.StatueFigure.ANGEL
+            "equestrian" in n || "horse" in n -> TerrainPieces.StatueFigure.HORSEMAN
+            "statue" in n -> TerrainPieces.StatueFigure.SAINT
+            else -> null
+        }
+    }
+
+    /**
+     * SCENARIOS-6: the figure on a statue's plinth, centred on the plinth's Impassable cells [cells]: a robed saint with a halo, an angel with one wing broken
+     * off, or a horseman (along the plinth's long side). Weathered stone, vertex colours only (APP-171 adds textures).
+     */
+    private fun statue(b: Builder, board: Board, figure: TerrainPieces.StatueFigure, cells: List<Pos>) {
+        val x0 = cells.minOf { it.x }.toDouble(); val x1 = cells.maxOf { it.x } + 1.0
+        val z0 = cells.minOf { it.y }.toDouble(); val z1 = cells.maxOf { it.y } + 1.0
+        val cx = (x0 + x1) / 2; val cz = (z0 + z1) / 2
+        val y = board.groundAt(cells.first()) + PLINTH
+        val stone = 0xA49E92; val dark = 0x8A8478
+        when (figure) {
+            TerrainPieces.StatueFigure.SAINT -> {
+                b.box(cx - 0.42, cx + 0.42, y, y + 0.9, cz - 0.32, cz + 0.32, dark)               // the hem of the robe
+                b.box(cx - 0.32, cx + 0.32, y + 0.9, y + 1.8, cz - 0.24, cz + 0.24, stone)        // the body
+                b.box(cx - 0.42, cx + 0.42, y + 1.45, y + 1.75, cz - 0.2, cz + 0.2, stone)        // arms folded in prayer
+                b.box(cx - 0.17, cx + 0.17, y + 1.8, y + 2.2, cz - 0.17, cz + 0.17, stone)        // the head
+                b.slab(true, cz - 0.34, cz + 0.34, cx - 0.2, 0.06, y + 1.85, listOf(y + 2.3, y + 2.45, y + 2.3), 0xB8B09C)   // the halo behind it
+            }
+            TerrainPieces.StatueFigure.ANGEL -> {
+                b.box(cx - 0.36, cx + 0.36, y, y + 1.0, cz - 0.28, cz + 0.28, dark)
+                b.box(cx - 0.28, cx + 0.28, y + 1.0, y + 1.8, cz - 0.22, cz + 0.22, stone)
+                b.box(cx - 0.15, cx + 0.15, y + 1.8, y + 2.15, cz - 0.15, cz + 0.15, stone)
+                // the wings behind the shoulders, rising outward; the right one snapped off short
+                b.slab(true, cz - 0.95, cz - 0.2, cx - 0.24, 0.08, y + 1.1, listOf(y + 2.6, y + 2.2, y + 1.9), 0xB0AA9E)
+                b.slab(true, cz + 0.2, cz + 0.5, cx - 0.24, 0.08, y + 1.2, listOf(y + 1.9, y + 1.75), 0xB0AA9E)
+            }
+            TerrainPieces.StatueFigure.HORSEMAN -> {
+                val ns = z1 - z0 > x1 - x0                                     // the horse stands along the plinth's long side
+                fun box(a0: Double, a1: Double, y0: Double, y1: Double, c0: Double, c1: Double, rgb: Int) =
+                    if (ns) b.box(cx + c0, cx + c1, y0, y1, cz + a0, cz + a1, rgb) else b.box(cx + a0, cx + a1, y0, y1, cz + c0, cz + c1, rgb)
+                for (a in listOf(-0.75, 0.55)) for (c in listOf(-0.22, 0.12)) box(a, a + 0.18, y, y + 0.8, c, c + 0.1, dark)   // legs
+                box(-0.85, 0.8, y + 0.8, y + 1.35, -0.25, 0.25, stone)          // the body
+                box(0.7, 1.0, y + 1.2, y + 1.9, -0.13, 0.13, stone)             // the neck
+                box(0.85, 1.25, y + 1.75, y + 2.05, -0.12, 0.12, stone)         // the head
+                box(-0.25, 0.15, y + 1.35, y + 2.1, -0.2, 0.2, dark)            // the rider
+                box(-0.15, 0.08, y + 2.1, y + 2.4, -0.12, 0.12, stone)          // his head
+                box(0.0, 0.85, y + 1.9, y + 1.98, 0.2, 0.26, 0xB8B09C)          // a raised sword
+            }
+        }
     }
 
     /** The colour of a cell's ground (sRGB, 0xRRGGBB), by what it is. */
@@ -231,6 +289,11 @@ object TableMeshes {
             val oh = board.obstacleAt(p).toDouble()
             if (col == null && oh > 0) prop(b, board, p, g, oh)
         }
+        // SCENARIOS-6: the figure on each statue's plinth
+        for (f in board.features) if (f.kind == FeatureKind.LANDMARK) {
+            val plinth = f.cells.filter { board.at(it) == Terrain.WALL }
+            if (plinth.isNotEmpty()) statueOf(board, plinth.first())?.let { statue(b, board, it, plinth) }
+        }
         // each gun is two cells by two: the first cell left, row by row, is always one's top-left
         val left = board.guns.toMutableSet()
         while (left.isNotEmpty()) {
@@ -370,6 +433,21 @@ object TableMeshes {
             Look.SANDBAGS -> run(THIN, 0.15, 0x9A8862)
             Look.STONE_WALL -> run(THIN, 0.14, 0x7A7268)
             Look.MASONRY -> masonry(b, p, g, oh, ns, n || s, w || e, j) { run(MASONRY_THICK, 0.1, 0x8A7F70) }
+            Look.BUNKS -> {
+                // a wooden bunk frame: two posts at each end and a sagging, tilted board, so nothing on it reads as a floor
+                for (k in listOf(0.12, 0.78)) b.slab(ns, (if (ns) z0 else x0) + k, (if (ns) z0 else x0) + k + 0.1, if (ns) cx - 0.3 else cz - 0.3, 0.1, g, listOf(g + oh, g + oh * 0.9), 0x5E4428)
+                tilted(cx - 0.45, cx + 0.45, cz - 0.1, cz + 0.4, g + oh * 0.3, g + oh * 0.8, 0.45, 0x7A5A34)
+            }
+            Look.BEAMS -> {
+                // charred timbers lying across each other at a slant
+                b.slab(ns, if (ns) z0 else x0, (if (ns) z0 else x0) + 1, if (ns) cx - 0.15 else cz - 0.15, 0.22, g, listOf(g + oh * 0.55, g + oh), 0x3A2A1E)
+                b.slab(!ns, if (ns) x0 + 0.1 else z0 + 0.1, if (ns) x0 + 0.9 else z0 + 0.9, if (ns) cz + 0.2 else cx + 0.2, 0.2, g, listOf(g + oh * 0.7, g + oh * 0.45), 0x4A3424)
+            }
+            Look.CART -> {
+                // a cart on its side: the bed as an upright slab with a broken top, a wheel lying flat in front of it (tilted)
+                b.slab(ns, if (ns) z0 else x0, (if (ns) z0 else x0) + 1, if (ns) cx + 0.15 else cz + 0.15, 0.25, g, listOf(g + oh * 0.8, g + oh, g + oh * 0.85), 0x6A4C2C)
+                if (j > 0.4) b.drum(cx - 0.18, cz - 0.18, 0.28, g, g + 0.1, 0x3A2A1E) else tilted(cx - 0.4, cx - 0.05, cz - 0.4, cz - 0.1, g, g + oh * 0.5, 0.6, 0x5E4428)
+            }
             Look.PILLAR -> tilted(cx - 0.28, cx + 0.28, cz - 0.28, cz + 0.28, g, g + oh, 0.85, 0x8A8276)      // snapped off at a slant
             Look.PLANKS -> {
                 // four upright boards of uneven length, sawn at a slant, on a cross rail

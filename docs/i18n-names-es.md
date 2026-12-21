@@ -13,7 +13,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Warband variants | 24 | approved |
 | Scenarios | 4 | approved |
 | Maps | 22 | approved |
-| Terrain pieces | 87 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19) not yet reviewed by Christian |
+| Terrain pieces | 106 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19) and 19 new in SCENARIOS-6 (2026-12-21) not yet reviewed by Christian |
 | Weapons | 135 | approved |
 | Rules, abilities, spells, equipment | 414 | approved |
 | Item card rules (kind `card`, `docs/i18n-card-rules-es.md`) | 168 | approved 2026-12-19 |
@@ -205,8 +205,10 @@ The screens do not show piece names today; drafted in case they ever do.
 | Barrels | Barriles | barrels |
 | Boulders | Peñascos | boulders |
 | Brimstone rim | Borde de azufre | brimstone-rim |
+| Broken angel | Ángel roto (SCENARIOS-6, to review) | broken-angel |
 | Broken fence | Cerca rota | broken-fence |
 | Broken wall | Muro roto | broken-wall |
+| Buttressed wall | Muro con contrafuertes (SCENARIOS-6, to review) | buttressed-wall |
 | Chapel | Capilla | chapel |
 | Chapter house | Sala capitular | chapter-house |
 | Choir loft | Coro alto | choir-loft |
@@ -219,12 +221,15 @@ The screens do not show piece names today; drafted in case they ever do.
 | Crate stack | Pila de cajas | crate-stack |
 | Crater field | Campo de cráteres | crater-field |
 | Crates | Cajas | crates |
+| Curved sandbags | Sacos terreros en curva (SCENARIOS-6, to review) | curved-sandbags |
 | Debris | Escombros | debris |
 | Dry knoll | Loma seca | dry-knoll |
 | Dyke | Dique | dyke |
+| Equestrian statue | Estatua ecuestre (SCENARIOS-6, to review) | equestrian-statue |
+| Fallen beams | Vigas caídas (SCENARIOS-6, to review) | fallen-beams |
 | Fallen bell | Campana caída | fallen-bell |
-| Farmhouse corner | Esquina de la casa de labranza | farmhouse-corner |
 | Farmhouse | Casa de labranza | farmhouse |
+| Farmhouse corner | Esquina de la casa de labranza | farmhouse-corner |
 | Feed sacks | Sacos de pienso | feed-sacks |
 | Field boundary | Linde del campo | field-boundary |
 | Field fence | Cerca de campo | field-fence |
@@ -237,8 +242,8 @@ The screens do not show piece names today; drafted in case they ever do.
 | Gun platform | Plataforma de cañón | gun-platform |
 | Hay cart | Carro de heno | hay-cart |
 | Hay field rise | Elevación del campo de heno | hay-field-rise |
-| Hedge row | Hilera de setos | hedge-row |
 | Hedge | Seto | hedge |
+| Hedge row | Hilera de setos | hedge-row |
 | Hill | Colina | hill |
 | Knoll | Loma | knoll |
 | L-shaped wall | Muro en L | l-shaped-wall |
@@ -247,6 +252,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Lava pool | Charco de lava | lava-pool |
 | Limber | Armón | limber |
 | Low rise | Loma baja | low-rise |
+| Masonry wall | Muro de mampostería (SCENARIOS-6, to review) | masonry-wall |
 | Mine cart | Vagoneta | mine-cart |
 | Nave colonnade | Columnata de la nave | nave-colonnade |
 | Observation post | Puesto de observación | observation-post |
@@ -256,13 +262,22 @@ The screens do not show piece names today; drafted in case they ever do.
 | Plank barricade | Barricada de tablones | plank-barricade |
 | Quarry shelf | Repisa de cantera | quarry-shelf |
 | Raised ground | Terreno elevado | raised-ground |
+| Rampart | Muralla (SCENARIOS-6, to review) | rampart |
+| Redoubt | Reducto (SCENARIOS-6, to review) | redoubt |
 | Ridge | Cresta | ridge |
 | River | Río | river |
 | Rock shelf | Repisa de roca | rock-shelf |
 | Rocks | Rocas | rocks |
+| Rubble corner | Esquina de escombros (SCENARIOS-6, to review) | rubble-corner |
+| Rubble heap | Montón de escombros (SCENARIOS-6, to review) | rubble-heap |
+| Rubble spill | Reguero de escombros (SCENARIOS-6, to review) | rubble-spill |
+| Ruined barracks | Cuartel en ruinas (SCENARIOS-6, to review) | ruined-barracks |
 | Ruined building | Edificio en ruinas | ruined-building |
 | Ruined hall | Sala en ruinas | ruined-hall |
 | Ruined tower | Torre en ruinas | ruined-tower |
+| Sandbag bank | Talud de sacos terreros (SCENARIOS-6, to review) | sandbag-bank |
+| Sandbag emplacement | Emplazamiento de sacos terreros (SCENARIOS-6, to review) | sandbag-emplacement |
+| Sandbag ring | Anillo de sacos terreros (SCENARIOS-6, to review) | sandbag-ring |
 | Sandbags | Sacos terreros | sandbags |
 | Silo base | Base de silo | silo-base |
 | Slag heap | Montón de escoria | slag-heap |
@@ -271,18 +286,22 @@ The screens do not show piece names today; drafted in case they ever do.
 | Spoil bank | Talud de escombros | spoil-bank |
 | Spoil heap | Montón de escombros | spoil-heap |
 | Spoil terrace | Terraza de escombros | spoil-terrace |
+| Statue of a saint | Estatua de un santo (SCENARIOS-6, to review) | statue-of-a-saint |
 | Stream | Arroyo | stream |
 | Sulphur shelf | Repisa de azufre | sulphur-shelf |
 | Sunken barge | Barcaza hundida | sunken-barge |
 | Swamp | Pantano | swamp |
 | Transept | Crucero | transept |
-| Trench section | Sección de trinchera | trench-section |
 | Trench | Trinchera | trench |
+| Trench section | Sección de trinchera | trench-section |
 | Wall fragment | Trozo de muro | wall-fragment |
+| Wall with a firing step | Muro con banqueta de tiro (SCENARIOS-6, to review) | wall-with-a-firing-step |
 | Wall with a ledge | Muro con repisa | wall-with-a-ledge |
+| Wall with a window | Muro con ventana (SCENARIOS-6, to review) | wall-with-a-window |
 | Wayside shrine | Santuario del camino | wayside-shrine |
 | Weigh house | Casa de pesaje | weigh-house |
 | Wreck | Restos destrozados | wreck |
+| Wrecked cart | Carreta destrozada (SCENARIOS-6, to review) | wrecked-cart |
 | Ziggurat | Zigurat | ziggurat |
 
 ## Weapons
