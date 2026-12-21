@@ -260,7 +260,8 @@ class TerrainTest {
                 assertEquals(b.heightAt(p(x, y)), b.heightAt(q), "${sc.id} height $x,$y")
             }
             for (o in sc.objectives) assertTrue(b.passable(o) && b.at(o) != Terrain.DANGEROUS, "${sc.id} objective $o")
-            for (y in 0 until b.height) for (x in 0..2) assertTrue(b.at(p(x, y)) == Terrain.OPEN && b.heightAt(p(x, y)) == 0, "${sc.id} deployment cell $x,$y")
+            // SCENARIOS-5: terrain may stand in the 6" zones (Rulebook p.77); half of each zone at least stays clear flat ground
+            assertTrue((0 until b.zoneDepth).sumOf { x -> (0 until b.height).count { y -> b.at(p(x, y)) == Terrain.OPEN && b.heightAt(p(x, y)) == 0 } } * 2 >= b.zoneDepth * b.height, "${sc.id} zone room")
         }
         assertEquals(2, Board.fields().let { b -> (0 until b.width).count { b.heightAt(p(it, 6)) == 3 } } / 2)
     }

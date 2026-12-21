@@ -68,7 +68,6 @@ import tc.engine.play.V3
 import tc.engine.play.ViewState
 import tc.engine.play.ModelView
 import tc.engine.sim.Board
-import tc.engine.sim.Deployment
 import tc.engine.sim.Geometry
 import tc.engine.sim.Pos
 import kotlin.math.PI
@@ -304,7 +303,7 @@ internal actual fun HdBoardPane(
     }
     // APP-95: placing your models starts from behind your zone, facing the opponent's, once; later the view is the player's
     var deployShown by remember { mutableStateOf(false) }
-    fun deployView() = tc.deployment(ownLeft(), Deployment.ZONE_DEPTH, paneW.toDouble(), paneH.toDouble(), latestInsets())
+    fun deployView() = tc.deployment(ownLeft(), board.zoneDepth, paneW.toDouble(), paneH.toDouble(), latestInsets())
     LaunchedEffect(deploying, paneW > 0f && paneH > 0f) {
         if (!deploying || deployShown || paneW <= 0f || paneH <= 0f) return@LaunchedEffect
         repeat(2) { androidx.compose.runtime.withFrameNanos { } }   // the row of models has been laid out

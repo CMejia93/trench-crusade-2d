@@ -526,7 +526,7 @@ private fun TableNotes(st: SetupState) {
     if (m.scene.isNotEmpty()) Text(m.scene, color = P.bone, fontSize = 13.sp)
     if (m.logic.isNotEmpty()) Text(Tr.t("ui.setup.layout", "text" to m.logic), color = P.ash, fontSize = 12.sp)
     else Text(m.blurb, color = P.ash, fontSize = 12.sp)
-    Text(Tr.t("ui.setup.size", "w" to Maps.PLAY, "h" to Maps.H, "levels" to (m.levels.joinToString(", ") { "$it\"" })), color = P.ash, fontSize = 12.sp)
+    Text(Tr.t("ui.setup.size", "w" to m.w - 2 * m.zone, "h" to m.h, "zone" to m.zone, "levels" to (m.levels.joinToString(", ") { "$it\"" })), color = P.ash, fontSize = 12.sp)
     st.scenario.advice(m)?.let { Text("⚠ $it", color = P.amber, fontSize = 12.sp) }
     st.rest.filter { st.scenario.misfit(it) != null }.takeIf { it.isNotEmpty() }?.let { off ->
         Text(Tr.t("ui.setup.greyed", "scenario" to shownName(st.scenario.name), "tables" to (off.joinToString { shownName(it.name) })), color = P.ash, fontSize = 12.sp)
@@ -611,8 +611,9 @@ internal fun MapPreview(layout: MapLayout, scenario: Scenario, analysis: Boolean
             if (board.isSmoke(p)) drawSmoke(x * c, y * c, c)
         }
         val zone = Color(0x3366CC66)
-        drawRect(zone, Offset(0f, 0f), Size(3 * c, size.height))
-        drawRect(zone, Offset((board.width - 3) * c, 0f), Size(3 * c, size.height))
+        val zd = board.zoneDepth   // SCENARIOS-5: 6" on the book's 36" tables
+        drawRect(zone, Offset(0f, 0f), Size(zd * c, size.height))
+        drawRect(zone, Offset((board.width - zd) * c, 0f), Size(zd * c, size.height))
         val stroke = androidx.compose.ui.graphics.drawscope.Stroke(maxOf(1.5f, c * 0.3f))
         for (o in objectives) {
             if (board.objectiveFeatures.any { it.objectiveMarker == o }) {

@@ -223,9 +223,10 @@ const val CLAIM_MS = 120_000L
 @Serializable data class ScenarioDto(
     val id: String, val name: String, val turns: Int, val morale: Boolean, val objectives: List<Pos>, val vpPerObjectiveEachTurn: Int, val deedVp: Map<String, Int>,
     val vpPerTenDucatsTaken: Boolean, val mapId: String?, val pointObjectives: List<Pos>, val unscoredDeeds: List<String>,
+    val zoneDepth: Int = tc.engine.sim.Maps.ZONE, val infiltratorsNormal: Boolean = false,
 ) {
-    constructor(s: Scenario) : this(s.id, s.name, s.turns, s.morale, s.objectives, s.vpPerObjectiveEachTurn, s.deedVp, s.vpPerTenDucatsTaken, s.mapId, s.pointObjectives, s.unscoredDeeds)
-    fun scenario(board: Board) = Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, { board }, mapId, pointObjectives, unscoredDeeds)
+    constructor(s: Scenario) : this(s.id, s.name, s.turns, s.morale, s.objectives, s.vpPerObjectiveEachTurn, s.deedVp, s.vpPerTenDucatsTaken, s.mapId, s.pointObjectives, s.unscoredDeeds, s.zoneDepth, s.infiltratorsNormal)
+    fun scenario(board: Board) = Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, { board }, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal)
 }
 
 /**
@@ -236,17 +237,18 @@ const val CLAIM_MS = 120_000L
     val width: Int, val height: Int, val terrain: String, val ground: List<Int>, val obstacles: List<Int>, val looks: String, val trenches: List<List<Pos>> = emptyList(),
     val features: List<TerrainFeature> = emptyList(), val smoke: Set<Pos> = emptySet(), val pieces: Set<Pos> = emptySet(), val fire: Set<Pos> = emptySet(),
     val ladders: Set<Pos> = emptySet(), val elements: Map<Pos, String> = emptyMap(), val guns: Set<Pos> = emptySet(),
+    val zoneDepth: Int = tc.engine.sim.Deployment.ZONE_DEPTH,
 ) {
     fun board(): Board {
         fun <T> read(s: String, all: List<T>) = s.map { c -> all.getOrNull(c - 'a') ?: throw SerializationException("no cell of kind $c") }
-        return Board(width, height, read(terrain, Terrain.entries), ground, trenches, obstacles, read(looks, Look.entries), features, smoke, pieces, fire, ladders, elements, guns)
+        return Board(width, height, read(terrain, Terrain.entries), ground, trenches, obstacles, read(looks, Look.entries), features, smoke, pieces, fire, ladders, elements, guns, zoneDepth)
     }
     companion object {
         fun of(b: Board): BoardDto {
             val cells = (0 until b.width * b.height).map { Pos(it % b.width, it / b.width) }
             fun text(i: (Pos) -> Int) = cells.joinToString("") { ('a' + i(it)).toString() }
             return BoardDto(b.width, b.height, text { b.at(it).ordinal }, cells.map { b.groundAt(it) }, cells.map { b.obstacleAt(it) }, text { b.lookAt(it).ordinal }, b.trenchSections,
-                b.features, cells.filter { b.isSmoke(it) }.toSet(), b.pieces, b.fire, b.ladders, b.elements, b.guns)
+                b.features, cells.filter { b.isSmoke(it) }.toSet(), b.pieces, b.fire, b.ladders, b.elements, b.guns, b.zoneDepth)
         }
     }
 }

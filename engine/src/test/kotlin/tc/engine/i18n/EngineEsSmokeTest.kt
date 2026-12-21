@@ -17,7 +17,8 @@ class EngineEsSmokeTest {
     /** Words that only an English sentence has: a Spanish text never holds one (names from the data are taken out first). */
     private val english = Regex("\\b(the|with|its|is|are|gains|takes|from|this|that|into|until|stays|fails)\\b")
     private val dataNames: List<String> by lazy {
-        (data.models.values.map { it.name } + data.weapons.values.map { it.name } + data.rules.values.map { it.name }).map { it.substringBefore(" (") }
+        // Glorious Deed names are book names too (names.es.json keeps them in English); SCENARIOS-5's tables made a seeded game score The Real Killer
+        (data.models.values.map { it.name } + data.weapons.values.map { it.name } + data.rules.values.map { it.name } + tc.engine.sim.Scenario.all.flatMap { it.deedVp.keys }).map { it.substringBefore(" (") }
             .filter { it.length > 3 }.sortedByDescending { it.length }
     }
     private val tag = Regex("[^#\\n]+?#\\d+\\([AB]\\)")

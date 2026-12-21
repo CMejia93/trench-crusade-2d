@@ -49,9 +49,9 @@ class BaseSizesTest {
         val praetor = g.models[0]; val jan = g.models[1]
         val zone = Deployment.allowedCells(g, jan)
         assertTrue(p(0, 0) in zone, "a model still to be deployed (off the table at -1,-1) does not block the corner")
-        praetor.pos = p(1, 4)
+        praetor.pos = p(2, 1)   // SCENARIOS-5: a clear corner of the Ruined Village's 6" zone
         val after = Deployment.allowedCells(g, jan)
-        assertTrue(p(1, 5) !in after && p(2, 4) !in after && p(0, 4) !in after, "cells where a 32mm base would overlap the Praetor's are taken")
-        assertTrue(p(1, 6) in after && p(0, 0) in after)
+        assertTrue(p(2, 2) !in after && p(3, 1) !in after && p(1, 1) !in after, "cells where a 32mm base would overlap the Praetor's are taken")
+        assertTrue(p(4, 1) in after && p(0, 0) in after)
     }
 }

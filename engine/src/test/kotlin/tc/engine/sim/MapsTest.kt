@@ -25,20 +25,26 @@ class MapsTest {
         }
     }
 
-    @Test fun everyMapHasAtLeast36By36InchesBetweenTheDeploymentZones() {
+    // SCENARIOS-5, Rulebook p.79, p.93, p.96, p.98: a 36" square with a 6" zone along each side edge and 24" between them
+    @Test fun everyMapIsTheBooks36InchSquareWith24InchesBetweenTheZones() {
         for (l in Maps.all) {
             val b = Maps.board(l)
-            assertTrue(b.width - 2 * Maps.ZONE >= 36, "${l.id} is only ${b.width - 2 * Maps.ZONE}\" long between the zones")
-            assertTrue(b.height >= 36, "${l.id} is only ${b.height}\" wide")
+            assertEquals(36 to 36, b.width to b.height, l.id)
+            assertEquals(24, b.width - 2 * b.zoneDepth, l.id)
         }
-        for (sc in Scenario.all) assertTrue(sc.board().let { it.width - 6 >= 36 && it.height >= 36 }, "${sc.id} uses a small table")
+        for (sc in Scenario.all) assertTrue(sc.board().let { it.width == 36 && it.height == 36 }, "${sc.id} uses another table")
     }
 
-    @Test fun deploymentZonesStayOpenAndFlat() {
+    // SCENARIOS-5: terrain may stand in a zone (Rulebook p.77), but most of each zone stays clear flat ground for setting up
+    @Test fun deploymentZonesKeepRoomToDeploy() {
         for (l in Maps.all) {
             val b = Maps.board(l)
-            for (y in 0 until b.height) for (x in listOf(0, 1, 2, b.width - 3, b.width - 2, b.width - 1))
-                assertTrue(b.at(Pos(x, y)) == Terrain.OPEN && b.heightAt(Pos(x, y)) == 0, "${l.id} deployment cell $x,$y")
+            for (left in listOf(true, false)) {
+                val xs = if (left) 0 until b.zoneDepth else (b.width - b.zoneDepth) until b.width
+                val zone = xs.flatMap { x -> (0 until b.height).map { Pos(x, it) } }
+                val clear = zone.count { b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 && b.featureAt(it) == null }
+                assertTrue(clear * 100 >= zone.size * MapValidator.ZONE_CLEAR_PCT, "${l.id}: $clear of ${zone.size} cells clear in the ${if (left) "left" else "right"} zone")
+            }
         }
     }
 
@@ -178,7 +184,7 @@ class MapsTest {
             assertTrue(MapValidator.isLine(b, f) && f.cells.all { b.runsNorthSouth(it) }, p.name)
         }
         // on the tables: both the hand-built and the generated ones use them
-        for (group in listOf(Maps.handBuilt, Maps.generated)) {
+        for (group in listOf(Maps.handBuilt, Maps.generated).filter { it.isNotEmpty() }) {
             val looks = group.flatMap { m -> Maps.board(m).let { b -> cells(b).map { b.lookAt(it) } } }.toSet()
             for (look in listOf(Look.PLANKS, Look.FENCE, Look.LEDGE)) assertTrue(look in looks, "no $look on ${group.first().id} and the others")
         }

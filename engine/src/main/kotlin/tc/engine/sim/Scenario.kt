@@ -29,11 +29,15 @@ class Scenario(
     val pointObjectives: List<Pos> = objectives,
     /** The book's deeds of this scenario that the app cannot score (none now: Suicidal Bravery is scored since SIM-37): listed in the deeds table, greyed, never scored. */
     val unscoredDeeds: List<String> = emptyList(),
+    /** SCENARIOS-5: how deep each Deployment Zone is, in inches (Rulebook p.79, p.93, p.98: 6" on a 36" square table; P1 of the plan). */
+    val zoneDepth: Int = Maps.ZONE,
+    /** Rulebook p.77: "Infiltrators must deploy normally": an INFILTRATOR deploys in or up to 6" outside its side's Deployment Zone (Scenario I, p.79). */
+    val infiltratorsNormal: Boolean = false,
 ) {
     fun board(): Board = boardFactory()
 
     /** The same scenario played on another table of the collection. */
-    fun withMap(l: MapLayout) = Scenario(id, name, turns, morale, if (objectives.isEmpty()) objectives else Maps.objectivesOf(l).ifEmpty { pointObjectives }, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, { Maps.board(l) }, l.id, pointObjectives, unscoredDeeds)
+    fun withMap(l: MapLayout) = Scenario(id, name, turns, morale, if (objectives.isEmpty()) objectives else Maps.objectivesOf(l).ifEmpty { pointObjectives }, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, { Maps.board(l) }, l.id, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal)
 
     /**
      * Why this scenario cannot be played on `l`, or null when it can: every objective (the 3x3 cells round its centre) needs plain flat ground,
@@ -59,9 +63,7 @@ class Scenario(
     fun advice(l: MapLayout): String? {
         if ("Trench Raider" !in deedVp) return null
         val b = Maps.board(l)
-        val left = b.trenchSections.count { sec -> sec.size >= 6 && sec.all { it.x - 2 <= 8 } }
-        val right = b.trenchSections.count { sec -> sec.size >= 6 && sec.all { (b.width - 3) - it.x <= 8 } }
-        return if (left == 0 || right == 0) Tr.t("scenario.no_trench_section") else null
+        return if (b.raidSections(enemyLeft = true).isEmpty() || b.raidSections(enemyLeft = false).isEmpty()) Tr.t("scenario.no_trench_section") else null
     }
 
     companion object {
@@ -83,6 +85,7 @@ class Scenario(
             // Rulebook p.79, 1 VP each; Victory or Death is campaign only
             deedVp = mapOf("Bloodletting" to 1, "Hold Your Ground" to 1, "Lord of War" to 1, "Resist and Bite" to 1, "Suicidal Bravery" to 1),
             boardFactory = { Maps.board(Maps.defaultNoMansLand) }, mapId = Maps.defaultNoMansLand.id, pointObjectives = Maps.noMansLandObjectives,
+            infiltratorsNormal = true,
         )
 
         val IX = Scenario(

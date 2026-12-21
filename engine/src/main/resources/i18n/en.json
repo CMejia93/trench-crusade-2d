@@ -2338,7 +2338,7 @@
  "ui.setup.randomNone": "No warband fits {format} to draw the AI's from",
  "ui.setup.randomOf": "🎲 Random {faction}",
  "ui.setup.scenario": "Scenario",
- "ui.setup.size": "{w}\" × {h}\" between two 3\" deployment zones · raised levels at {levels}",
+ "ui.setup.size": "{w}\" × {h}\" between two {zone}\" deployment zones · raised levels at {levels}",
  "ui.setup.start": "▶  Start game",
  "ui.setup.style": "AI style",
  "ui.setup.swap": "⇄ Swap sides",

@@ -76,6 +76,9 @@ object MapValidator {
 
     val BASE_CLASSES = listOf(32, 40, 50, 60, 80)
 
+    /** SCENARIOS-5: the least share of each Deployment Zone (in %) left as clear flat ground, where models can be set up: 108 of a 6" x 36" zone's 216 cells, room for any Field Strength. */
+    const val ZONE_CLEAR_PCT = 50
+
     private fun cells(b: Board) = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }
 
     fun validate(l: MapLayout, profile: MapProfile? = null): MapQualityReport = validate(Maps.board(l), l.id, profile ?: MapProfile.forLayout(l), l)
@@ -89,9 +92,12 @@ object MapValidator {
         val playable = all.filter { !inZone(it) }
 
         // ---- hard: rules and data
-        val badZone = all.filter { inZone(it) && (b.at(it) != Terrain.OPEN || b.heightAt(it) != 0 || b.featureAt(it) != null || b.isSmoke(it)) }
-        check("zones-clear", true, badZone.isEmpty(), "terrain in a deployment zone at ${badZone.take(3)}")
-        check("table-size", true, b.width - 2 * zone >= 36 && b.height >= 36, "the table is ${b.width - 2 * zone} x ${b.height} between the zones; 36 x 36 is the least")
+        // SCENARIOS-5: terrain may stand in a Deployment Zone (Rulebook p.77 asks only that every model can leave it), but each zone keeps most of its
+        // ground clear and flat for the models to be set up on
+        val zoneCells = all.filter(inZone)
+        val clearZone = zoneCells.count { b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 && b.featureAt(it) == null && !b.isSmoke(it) }
+        check("zone-room", true, clearZone * 100 >= zoneCells.size * ZONE_CLEAR_PCT, "only $clearZone of the ${zoneCells.size} deployment-zone cells are clear flat ground; $ZONE_CLEAR_PCT% is the least")
+        check("table-size", true, b.width >= 36 && b.height >= 36, "the table is ${b.width} x ${b.height}; the book's scenarios need at least 36 x 36 (Rulebook p.76, p.96)")
         val ids = b.features.map { it.id }
         check("feature-ids", true, ids.size == ids.toSet().size, "feature ids are not unique")
         check("feature-boundaries", true, b.features.all { it.cells.isNotEmpty() && it.cells.all { c -> b.inBounds(c) } }, "a feature has no cells or lies off the table")
@@ -143,7 +149,10 @@ object MapValidator {
             return { p -> p in ok }
         }
         fun reach(from: Pos, safe: Boolean, allowed: (Pos) -> Boolean): Map<Pos, Int> { probe.pos = from; return gs.probeReach(probe, 999, safe, allowed) }
-        val leftStart = Pos(1, b.height / 2); val rightStart = Pos(b.width - 2, b.height / 2)
+        // SCENARIOS-5: terrain may stand in a zone, so each search starts on the zone's clear ground cell nearest the middle row (Pos(1, mid) on a clear zone)
+        fun start(xs: List<Int>) = xs.flatMap { x -> (0 until b.height).map { Pos(x, it) } }
+            .filter { b.passable(it) && b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 }.minByOrNull { Math.abs(it.y - b.height / 2) * 100 + xs.indexOf(it.x) } ?: Pos(xs.first(), b.height / 2)
+        val leftStart = start((1 downTo 0).toList() + (2 until zone).toList()); val rightStart = start(listOf(b.width - 2, b.width - 1) + ((b.width - zone) downTo (b.width - zone)).toList())
         val std = reach(leftStart, false, flatOpen)
         val unreachable = playable.filter { b.passable(it) && it !in std }.toSet()
         check("no-unreachable-cells", true, unreachable.isEmpty(), "${unreachable.size} passable cells cannot be reached from the deployment zone, e.g. ${unreachable.take(3)}")
@@ -161,8 +170,8 @@ object MapValidator {
                 val lo = fi * bandH - 3; val hi = (fi + 1) * bandH + 2 + (if (fi == 2) b.height else 0)
                 val band = { p: Pos -> al(p) && p.y in lo..hi }
                 val r = reach(Pos(2, (fi * bandH + bandH / 2).coerceIn(0, b.height - 1)), true, band)
-                val goal = Pos(b.width - 3, (fi * bandH + bandH / 2).coerceIn(0, b.height - 1))
-                val ok = r.keys.any { it.x >= b.width - 3 } && (b.passable(goal) || r.keys.any { it.x >= b.width - 3 })
+                val goal = Pos(b.width - zone, (fi * bandH + bandH / 2).coerceIn(0, b.height - 1))
+                val ok = r.keys.any { it.x >= b.width - zone } && (b.passable(goal) || r.keys.any { it.x >= b.width - zone })
                 routeOk.getOrPut(mm) { LinkedHashMap() }[fname] = ok
             }
         }
@@ -173,7 +182,7 @@ object MapValidator {
             val lo = fi * bandH - 3; val hi = (fi + 1) * bandH + 2 + (if (fi == 2) b.height else 0)
             val start = Pos(2, (fi * bandH + bandH / 2).coerceIn(0, b.height - 1))
             val r = reach(start, true) { flatOpen(it) && it.y in lo..hi }
-            val goal = r.filterKeys { it.x >= b.width - 3 }.minByOrNull { it.value }?.key
+            val goal = r.filterKeys { it.x >= b.width - zone }.minByOrNull { it.value }?.key
             if (goal != null) routes[fname] = tracePath(b, r, start, goal)
         }
         val std60 = allowedFor(60)

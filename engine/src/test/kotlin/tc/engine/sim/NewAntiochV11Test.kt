@@ -130,8 +130,8 @@ class NewAntiochV11Test {
         foe.pos = p(g.board.width - 2, g.board.height / 2); g.deployedModels += foe
         val cells = Deployment.allowedCells(g, flank)
         val b = g.board
-        assertTrue(cells.any { it.x > Deployment.ZONE_DEPTH && (it.y == 0 || it.y == b.height - 1) }, "an edge cell outside the zone")
-        assertTrue(cells.all { c -> c.x < Deployment.ZONE_DEPTH || ((c.x == 0 || c.y == 0 || c.x == b.width - 1 || c.y == b.height - 1) && maxOf(Math.abs(c.x - foe.pos.x), Math.abs(c.y - foe.pos.y)) >= 8) })
+        assertTrue(cells.any { it.x > b.zoneDepth && (it.y == 0 || it.y == b.height - 1) }, "an edge cell outside the zone")
+        assertTrue(cells.all { c -> c.x < b.zoneDepth || ((c.x == 0 || c.y == 0 || c.x == b.width - 1 || c.y == b.height - 1) && maxOf(Math.abs(c.x - foe.pos.x), Math.abs(c.y - foe.pos.y)) >= 8) })
     }
 
     // ---- Papal States (p.16)

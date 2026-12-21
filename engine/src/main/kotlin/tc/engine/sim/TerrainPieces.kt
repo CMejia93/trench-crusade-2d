@@ -182,10 +182,11 @@ object TerrainPieces {
     }
 
     /** A colonnade: two rows of stone pillars, 3" high, with a broken wall at each end. Point-symmetric, so it can sit across the middle of a table. */
-    fun colonnade(len: Int = 11, name: String = "Colonnade"): Piece {
-        val c = Canvas(len, 5)
-        for (x in 1 until len - 1 step 2) { c.blocker(x, 0, 3, Look.PILLAR); c.blocker(len - 1 - x, 4, 3, Look.PILLAR) }
-        c.blocker(0, 2, 3, Look.STONE_WALL); c.blocker(len - 1, 2, 3, Look.STONE_WALL)
+    fun colonnade(len: Int = 11, name: String = "Colonnade", depth: Int = 5): Piece {
+        val c = Canvas(len, depth)
+        for (x in 1 until len - 1 step 2) { c.blocker(x, 0, 3, Look.PILLAR); c.blocker(len - 1 - x, depth - 1, 3, Look.PILLAR) }
+        // the end walls: in the middle row, or (an even depth, SCENARIOS-5) the two middle rows turned half way round onto each other
+        c.blocker(0, depth / 2, 3, Look.STONE_WALL); c.blocker(len - 1, (depth - 1) / 2, 3, Look.STONE_WALL)
         return c.build(name, "Two rows of pillars: Cover, blocks sight")
     }
 

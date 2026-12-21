@@ -130,7 +130,7 @@ class SessionTest {
         bot(s, seen, done); s.start()
         assertTrue(done.await(60, TimeUnit.SECONDS))
         val dep = seen.filterIsInstance<Prompt.Deploy>().first()
-        assertTrue(dep.zones.values.flatten().all { it.x >= s.state.board.width - 3 })
+        assertTrue(dep.zones.values.flatten().all { it.x >= s.state.board.width - s.state.board.zoneDepth })
     }
 
     @Test

@@ -20,7 +20,7 @@ import tc.engine.platform.HashMap
     val setupOrder: Int = 0, val placedBy: Int = 0,
 )
 @Serializable data class MapDto(
-    val schemaVersion: Int, val id: String, val name: String, val width: Int, val height: Int, val zoneDepth: Int = Maps.ZONE,
+    val schemaVersion: Int, val id: String, val name: String, val width: Int, val height: Int, val zoneDepth: Int = 3,
     val fixedTournamentLayout: Boolean = true, val profileId: String? = null, val seed: Long? = null,
     val levels: List<Int> = emptyList(), val blurb: String = "", val scene: String = "", val logic: String = "", val madeFor: List<String> = emptyList(),
     /** Plain objective points of a table without objective pieces. */
@@ -52,7 +52,7 @@ object MapIo {
                 f.objectiveMarker?.let { PosDto(it.x, it.y) }, f.fixed, f.placedOnId, f.pairId, f.setupOrder, f.placedBy,
             )
         }
-        return MapDto(SCHEMA, l.id, l.name, l.w, l.h, Maps.ZONE, l.fixedTournamentLayout, l.profileId, l.seed, l.levels, l.blurb, l.scene, l.logic, l.madeFor.sorted(), l.objectives.map { PosDto(it.x, it.y) }, feats)
+        return MapDto(SCHEMA, l.id, l.name, l.w, l.h, l.zone, l.fixedTournamentLayout, l.profileId, l.seed, l.levels, l.blurb, l.scene, l.logic, l.madeFor.sorted(), l.objectives.map { PosDto(it.x, it.y) }, feats)
     }
 
     fun toJson(l: MapLayout): String = json.encodeToString(MapDto.serializer(), toDto(l))
@@ -78,7 +78,7 @@ object MapIo {
             val piece = Piece(f.name, xs.max() - x0 + 1, ys.max() - y0 + 1, cells, kind = kind)
             Placement(piece, x0, y0, single = true, id = f.id, objective = f.objectiveMarker?.let { Pos(it.x, it.y) }, onTopOf = f.placedOnId)
         }
-        return MapLayout(d.id, d.name, d.width, d.height, placements, d.blurb, d.levels, d.scene, d.logic, d.madeFor.toSet(), d.fixedTournamentLayout, d.profileId, d.seed, d.objectives.map { Pos(it.x, it.y) })
+        return MapLayout(d.id, d.name, d.width, d.height, placements, d.blurb, d.levels, d.scene, d.logic, d.madeFor.toSet(), d.fixedTournamentLayout, d.profileId, d.seed, d.objectives.map { Pos(it.x, it.y) }, zone = d.zoneDepth)
     }
 
     /** The first file format (as exported for No Man's Land): non-flat cells with `terrain`, `groundHeight`, `obstacleHeight`, `look`, and a list of objective points. */
@@ -110,6 +110,6 @@ object MapIo {
         }
         val objectives = (o["objectives"] as? JsonArray)?.map { Pos(it.jsonObject.getValue("x").jsonPrimitive.int, it.jsonObject.getValue("y").jsonPrimitive.int) } ?: emptyList()
         val levels = (o["levelsInches"] as? JsonArray)?.map { it.jsonPrimitive.int } ?: emptyList()
-        return MapLayout(str("id"), str("name"), w, h, placements, "", levels, str("scene"), str("logic"), setOf("I"), true, null, null, objectives)
+        return MapLayout(str("id"), str("name"), w, h, placements, "", levels, str("scene"), str("logic"), setOf("I"), true, null, null, objectives, zone = 3)
     }
 }

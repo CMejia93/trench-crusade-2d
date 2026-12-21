@@ -31,7 +31,9 @@ class ScenarioTest {
         for (o in Scenario.I.objectives) {
             assertTrue(b.passable(o), "objective $o")
             val mirror = Pos(b.width - 1 - o.x, b.height - 1 - o.y)
-            assertTrue(mirror in Scenario.I.objectives, "no mirror for $o")
+            // SCENARIOS-5: the Midpoint of the even 36" table is a cell corner, so its marker stands on the cell just past it, a diagonal step from its mirror
+            val midpoint = o == Pos(b.width / 2, b.height / 2)
+            assertTrue(mirror in Scenario.I.objectives || (midpoint && mirror == Pos(o.x - 1, o.y - 1)), "no mirror for $o")
         }
         assertEquals(5, Scenario.I.objectives.size)
     }

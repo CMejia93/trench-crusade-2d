@@ -18,8 +18,9 @@ class Placement(
 )
 
 /**
- * A named table layout made of [TerrainPieces]. Every table is [W] x [H] inches: 37" x 37" of playing area between two deployment zones of 3" each
- * (the three outer columns), which the pieces never touch.
+ * A named table layout made of [TerrainPieces]. Every table of the collection is [W] x [H] inches: the book's 36" square, with a 6" Deployment Zone along
+ * the left and the right edge and 24" between them (SCENARIOS-5; Rulebook p.79, p.93, p.96, p.98). Terrain may stand in the zones (p.77 only asks that
+ * every model can leave its zone).
  */
 class MapLayout(
     val id: String, val name: String, val w: Int, val h: Int, val placements: List<Placement>, blurb: String = "",
@@ -38,6 +39,8 @@ class MapLayout(
     val seed: Long? = null,
     /** Objective markers of a table whose objectives are bare points (the legacy tables); tables with objective pieces carry them in their features. */
     val objectives: List<Pos> = emptyList(),
+    /** SCENARIOS-5: how deep each Deployment Zone is (6" on the book's 36" table; 3" on a table saved before, 43" x 37"). */
+    val zone: Int = Maps.ZONE,
 ) {
     /** The texts of a table of the collection are catalog keys (APP-64): the player reads them in the language in use; a generated or loaded table holds its own text. */
     internal val blurbRaw = blurb; internal val sceneRaw = scene; internal val logicRaw = logic
@@ -48,11 +51,40 @@ class MapLayout(
 }
 
 object Maps {
-    /** 37" of table between the deployment zones, plus 3" of zone on each side. */
-    const val ZONE = 3
-    const val PLAY = 37
+    /** SCENARIOS-5: 24" of table between the Deployment Zones, plus 6" of zone on each side: a 36" square (Rulebook p.79, p.93, p.96, p.98). */
+    const val ZONE = 6
+    const val PLAY = 24
     const val W = PLAY + 2 * ZONE
-    const val H = PLAY
+    const val H = 36
+
+    /**
+     * SCENARIOS-5: the hand-built tables were laid out on the old 43" x 37" table (37" between two 3" zones). They are moved onto the 36" square
+     * centred: every piece 3" to the left, so it and its half-turn twin keep their places relative to the middle (the twin moves 4"), and a piece that
+     * would hang over the bottom edge moves up to it. A piece that would then overlap one placed before it (pieces and twins moving 1" apart near the
+     * middle) moves by the smallest step, at most 2", that clears it; a piece standing on another moves with it. Central pieces are placed on the new
+     * table directly. SCENARIOS-7 replaces these tables.
+     */
+    private fun recentred(ps: List<Placement>): List<Placement> {
+        val taken = HashSet<Pos>()
+        val moved = HashMap<String, Pair<Int, Int>>()
+        fun cells(p: Piece, x: Int, y: Int) = p.cells.keys.map { Pos(x + it.x, y + it.y) }
+        fun twin(p: Piece, x: Int, y: Int) = p.cells.keys.map { Pos(W - 1 - (x + it.x), H - 1 - (y + it.y)) }
+        fun free(c: List<Pos>) = c.all { it.x in 0 until W && it.y in 0 until H && it !in taken }
+        for (pl in ps.filter { it.central }) taken += cells(pl.piece, pl.x, pl.y)
+        val steps = listOf(0 to 0, 1 to 0, -1 to 0, 0 to 1, 0 to -1, 1 to 1, -1 to -1, 1 to -1, -1 to 1, 2 to 0, -2 to 0, 0 to 2, 0 to -2)
+        return ps.map { pl ->
+            if (pl.central) return@map pl
+            val x0 = pl.x - 3; val y0 = minOf(pl.y, H - pl.piece.h)
+            val (sx, sy) = pl.onTopOf?.let { moved[it] } ?: steps.firstOrNull { (dx, dy) ->
+                val own = cells(pl.piece, x0 + dx, y0 + dy); val tw = twin(pl.piece, x0 + dx, y0 + dy)
+                (pl.onTopOf != null || (free(own) && free(tw))) && own.none { it in tw }
+            } ?: error("SCENARIOS-5: ${pl.piece.name} at ${pl.x},${pl.y} finds no place on the 36\" table")
+            val x = x0 + sx; val y = y0 + sy
+            pl.id?.let { moved[it] = sx to sy }
+            if (pl.onTopOf == null) { taken += cells(pl.piece, x, y); taken += twin(pl.piece, x, y) }
+            Placement(pl.piece, x, y, pl.central, pl.id, pl.objective?.let { Pos(it.x + x - pl.x, it.y + y - pl.y) }, pl.single, pl.onTopOf)
+        }
+    }
 
     private fun P(p: Piece, x: Int, y: Int) = Placement(p, x, y)
     private fun central(p: Piece, w: Int, h: Int): Placement {
@@ -63,7 +95,7 @@ object Maps {
     /** Scenario I: the five objectives are kept clear; round them lie shell holes, wire, hedges, cover obstacles, wall fragments, a low rise (3") and a rock shelf (6"). */
     val noMansLand = MapLayout(
         "no-mans-land", "No Man's Land (legacy)", W, H,
-        listOf(
+        recentred(listOf(
             P(TerrainPieces.hill(9, 9, 3, "Low rise"), 4, 15),
             P(TerrainPieces.mesa(6, 4, 6, "Rock shelf"), 5, 2),
             P(TerrainPieces.craterField(7, 5), 15, 1),
@@ -80,18 +112,20 @@ object Maps {
             P(TerrainPieces.fenceV(6), 14, 31),
             P(TerrainPieces.rocks(), 19, 10),
             P(TerrainPieces.barricadeV(3), 19, 28),
-        ),
+        )),
         "map.shell_craters_wire_cover_and", levels = listOf(3, 6),
         scene = "map.the_churned_strip_between_two",
         logic = "map.the_five_objectives_sit_on",
         madeFor = setOf("I"),
-        objectives = listOf(Pos(21, 18), Pos(14, 10), Pos(28, 10), Pos(14, 26), Pos(28, 26)),
+        // SCENARIOS-5, Rulebook p.79: the Midpoint (the cell just past the centre of the even 36" table) and four markers 6" from a zone and 6" from the
+        // top or bottom edge; the second pair stands 1" further in, where the re-centred pieces leave its 3" x 3" clear
+        objectives = listOf(Pos(18, 18), Pos(12, 6), Pos(24, 7), Pos(11, 28), Pos(23, 29)),
     )
 
     /** Scenario IX: four trench sections of 8" (each side can raid the two that lie within 8" of the enemy's zone), a 12" ruined tower with a spiral stair, a ruined building with a 3" floor, wire, obstacles. */
     val trenchLine = MapLayout(
         "trench-line", "Trench Line", W, H,
-        listOf(
+        recentred(listOf(
             P(TerrainPieces.trenchSection(8), 3, 4),
             P(TerrainPieces.trenchSection(8), 3, 31),
             P(TerrainPieces.tower(7, 12), 14, 12),
@@ -108,7 +142,7 @@ object Maps {
             P(TerrainPieces.sandbagsV(6), 19, 24),
             P(TerrainPieces.fenceV(4), 12, 29),
             P(TerrainPieces.barricadeV(3), 13, 8),
-        ),
+        )),
         "map.four_trench_sections_a_ruined", levels = listOf(3, 12),
         scene = "map.a_shattered_front_line_two",
         logic = "map.the_trench_sections_lie_wholly",
@@ -118,8 +152,8 @@ object Maps {
     /** Scenario XII: a three-tier temple platform (3", 6", 9") in the middle, ruins, lava, a rise and obstacles either side. */
     val highlands = MapLayout(
         "highlands", "Ziggurat Highlands", W, H,
-        listOf(
-            central(TerrainPieces.ziggurat(), W, H),
+        recentred(listOf(
+            central(TerrainPieces.ziggurat12x10(), W, H),
             P(TerrainPieces.hill(9, 9, 3, "Low rise"), 4, 3),
             P(TerrainPieces.lavaPool(6, 4), 5, 15),
             P(TerrainPieces.ruinedBuilding(), 4, 22),
@@ -134,7 +168,7 @@ object Maps {
             P(TerrainPieces.rocks(), 16, 34),
             P(TerrainPieces.barricadeV(2), 3, 13),
             P(TerrainPieces.sandbagsV(4), 3, 17),
-        ),
+        )),
         "map.a_ziggurat_with_ruins_lava", levels = listOf(3, 6, 9),
         scene = "map.a_ruined_temple_platform_raised",
         logic = "map.with_no_objectives_and_no",
@@ -144,7 +178,7 @@ object Maps {
     /** A ruined village for skirmishes: ruined buildings, corner ruins, hedges, a stream with a bridge and a ford, obstacles. */
     val village = MapLayout(
         "village", "Ruined Village", W, H,
-        listOf(
+        recentred(listOf(
             P(TerrainPieces.ruinedBuilding(), 4, 3),
             P(TerrainPieces.ruinedBuilding(), 14, 10),
             P(TerrainPieces.cornerRuin(), 4, 14),
@@ -161,7 +195,7 @@ object Maps {
             P(TerrainPieces.sandbagsV(4), 8, 19),
             P(TerrainPieces.fenceV(4), 5, 33),
             P(TerrainPieces.craterField(6, 4), 3, 26),
-        ),
+        )),
         "map.ruined_buildings_with_floors_a", levels = listOf(3, 6),
         scene = "map.a_shelled_village_roofless_houses",
         logic = "map.buildings_stand_a_long_dash",
@@ -171,8 +205,8 @@ object Maps {
     /** Marshland: a river through the middle (Dangerous, with a bridge and a ford), swamps, a 4\" ridge and a 3\" knoll. */
     val marsh = MapLayout(
         "marsh", "Black Marsh", W, H,
-        listOf(
-            central(TerrainPieces.stream(37, 8, 27, river = true, width = 3), W, H),
+        recentred(listOf(
+            central(TerrainPieces.stream(H, 8, 26, river = true, width = 2), W, H),
             P(TerrainPieces.swamp(9, 7), 4, 3),
             P(TerrainPieces.swamp(11, 8), 4, 26),
             P(TerrainPieces.ridge(11), 5, 14),
@@ -186,7 +220,7 @@ object Maps {
             P(TerrainPieces.debris(), 15, 34),
             P(TerrainPieces.pillar(), 9, 12),
             P(TerrainPieces.sandbagsV(4), 24, 8),
-        ),
+        )),
         "map.a_river_with_a_bridge", levels = listOf(3, 4),
         scene = "map.marshland_cut_by_a_slow",
         logic = "map.the_river_splits_the_table",
@@ -199,7 +233,7 @@ object Maps {
     /** Scenario I: a pulled-back gun line. */
     val artilleryPark = MapLayout(
         "artillery-park", "Artillery Park", W, H,
-        listOf(
+        recentred(listOf(
             P(TerrainPieces.mesa(6, 4, 6, "Gun platform"), 5, 12),
             P(TerrainPieces.hill(9, 9, 3, "Spoil heap"), 4, 27),
             P(TerrainPieces.gunPit(), 11, 3),
@@ -214,7 +248,7 @@ object Maps {
             P(TerrainPieces.rocks(), 3, 22),
             P(TerrainPieces.debris(), 4, 2),
             P(TerrainPieces.brokenWallV(5), 18, 32),
-        ),
+        )),
         "map.gun_pits_limbers_and_an", levels = listOf(3, 6),
         scene = "map.an_abandoned_artillery_park_behind",
         logic = "map.each_quarter_objective_has_a",
@@ -224,7 +258,7 @@ object Maps {
     /** Scenario I: a hamlet at a crossroads. */
     val chapelCrossroads = MapLayout(
         "chapel-crossroads", "Chapel Crossroads", W, H,
-        listOf(
+        recentred(listOf(
             P(TerrainPieces.ruinedBuilding("Chapel"), 9, 17),
             P(TerrainPieces.mesa(6, 4, 6, "Graveyard terrace"), 4, 26),
             P(TerrainPieces.hill(9, 9, 3, "Orchard knoll"), 4, 3),
@@ -240,17 +274,19 @@ object Maps {
             P(TerrainPieces.debris(), 5, 21),
             P(TerrainPieces.barricadeV(2), 16, 33),
             P(TerrainPieces.rocks(), 14, 35),
-        ),
+        )),
         "map.a_ruined_chapel_with_a", levels = listOf(3, 6),
         scene = "map.a_hamlet_at_a_crossroads",
         logic = "map.the_chapel_stands_one_lane",
         madeFor = setOf("I"),
+        // SCENARIOS-5: the re-centred pieces cover the No Man's Land spots, so this table carries its own, point-symmetric and nearest the book's (p.79)
+        objectives = listOf(Pos(18, 18), Pos(11, 6), Pos(25, 6), Pos(10, 29), Pos(24, 29)),
     )
 
     /** Scenario I: flooded fields with dry causeways. */
     val drownedMeadows = MapLayout(
         "drowned-meadows", "Drowned Meadows", W, H,
-        listOf(
+        recentred(listOf(
             P(TerrainPieces.swamp(9, 6), 4, 4),
             P(TerrainPieces.swamp(8, 6), 4, 28),
             P(TerrainPieces.swamp(5, 7), 16, 2),
@@ -266,11 +302,13 @@ object Maps {
             P(TerrainPieces.brokenWallV(4), 21, 24),
             P(TerrainPieces.rocks(), 14, 32),
             P(TerrainPieces.wreck("Sunken barge"), 9, 35),
-        ),
+        )),
         "map.flooded_meadows_with_dry_causeways", levels = listOf(3, 4),
         scene = "map.flooded_water_meadows_after_the",
         logic = "map.the_swamps_dangerous_in_the",
         madeFor = setOf("I"),
+        // SCENARIOS-5: the re-centred pieces cover the No Man's Land spots, so this table carries its own, point-symmetric and nearest the book's (p.79)
+        objectives = listOf(Pos(17, 19), Pos(11, 6), Pos(24, 6), Pos(11, 29), Pos(24, 29)),
     )
 
     // ------------------------------------------------------------------ more tables for Scenario IX (Fields of Glory): raidable trenches, ground to dive from, ground worth a risk
@@ -278,7 +316,7 @@ object Maps {
     /** Scenario IX: a fortified strongpoint with a communication trench. */
     val redoubt = MapLayout(
         "redoubt", "The Redoubt", W, H,
-        listOf(
+        recentred(listOf(
             P(TerrainPieces.trenchSection(8), 3, 4),
             P(TerrainPieces.trenchSection(8), 3, 31),
             P(TerrainPieces.trenchBend(7, 5, "Communication trench"), 13, 11),
@@ -294,7 +332,7 @@ object Maps {
             P(TerrainPieces.columnRowV(2), 9, 28),
             P(TerrainPieces.barricadeV(3), 16, 31),
             P(TerrainPieces.wreck(), 9, 35),
-        ),
+        )),
         "map.two_raidable_trench_sections_at", levels = listOf(3, 12),
         scene = "map.a_fortified_strongpoint_front_trenches",
         logic = "map.each_deployment_edge_has_two",
@@ -304,7 +342,7 @@ object Maps {
     /** Scenario IX: wire belts in front of the trenches. */
     val wireGardens = MapLayout(
         "wire-gardens", "Wire Gardens", W, H,
-        listOf(
+        recentred(listOf(
             P(TerrainPieces.trenchSection(8), 3, 6),
             P(TerrainPieces.trenchSection(8), 3, 29),
             P(TerrainPieces.wireField(3, 12), 11, 2),
@@ -319,7 +357,7 @@ object Maps {
             P(TerrainPieces.rocks(), 15, 28),
             P(TerrainPieces.wreck(), 16, 24),
             P(TerrainPieces.craterField(6, 4), 15, 32),
-        ),
+        )),
         "map.wire_belts_guard_four_raidable", levels = listOf(3, 6),
         scene = "map.trenches_sunk_behind_thick_belts",
         logic = "map.a_wire_belt_dangerous_ground",
@@ -331,8 +369,8 @@ object Maps {
     /** Scenario XII: a ruined cathedral. */
     val cathedral = MapLayout(
         "cathedral", "Cathedral Ruins", W, H,
-        listOf(
-            central(TerrainPieces.colonnade(13, "Nave colonnade"), W, H),
+        recentred(listOf(
+            central(TerrainPieces.colonnade(12, "Nave colonnade", depth = 6), W, H),
             P(TerrainPieces.ruinedBuilding("Chapter house"), 4, 3),
             P(TerrainPieces.ruinedBuilding("Cloister"), 5, 28),
             P(TerrainPieces.cornerRuin("Transept"), 14, 8),
@@ -347,7 +385,7 @@ object Maps {
             P(TerrainPieces.sandbagsV(4), 19, 3),
             P(TerrainPieces.wreck("Fallen bell"), 17, 27),
             P(TerrainPieces.craterField(5, 4), 16, 30),
-        ),
+        )),
         "map.a_pillared_nave_across_the", levels = listOf(3, 6),
         scene = "map.a_cathedral_flattened_by_the",
         logic = "map.the_colonnade_fills_the_centre",
@@ -357,8 +395,8 @@ object Maps {
     /** Scenario XII: a rim of ridges round a chasm of hellfire. */
     val hellmouth = MapLayout(
         "hellmouth", "Hellmouth Rim", W, H,
-        listOf(
-            central(TerrainPieces.lavaPool(9, 7), W, H),
+        recentred(listOf(
+            central(TerrainPieces.lavaPool(10, 8), W, H),
             P(TerrainPieces.ridge(11, "Brimstone rim"), 5, 10),
             P(TerrainPieces.ridge(9, "Brimstone rim"), 6, 25),
             P(TerrainPieces.hill(9, 9, 3, "Slag heap"), 4, 15),
@@ -373,7 +411,7 @@ object Maps {
             P(TerrainPieces.barrels(), 3, 26),
             P(TerrainPieces.rocks(), 13, 18),
             P(TerrainPieces.debris(), 18, 9),
-        ),
+        )),
         "map.a_lava_chasm_in_the", levels = listOf(3, 4, 5),
         scene = "map.a_chasm_of_hellfire_opened",
         logic = "map.the_impassable_chasm_in_the",
@@ -385,7 +423,7 @@ object Maps {
     /** Skirmish: an abandoned quarry. */
     val quarry = MapLayout(
         "quarry", "Quarry Works", W, H,
-        listOf(
+        recentred(listOf(
             P(TerrainPieces.mesa(6, 4, 6, "Quarry shelf"), 4, 3),
             P(TerrainPieces.mesa(7, 5, 3, "Spoil terrace"), 12, 2),
             P(TerrainPieces.hill(9, 9, 3, "Slag mound"), 10, 14),
@@ -400,7 +438,7 @@ object Maps {
             P(TerrainPieces.wallL(3, 2), 14, 33),
             P(TerrainPieces.pillar(), 19, 25),
             P(TerrainPieces.craterField(5, 4), 5, 18),
-        ),
+        )),
         "map.two_shelves_and_a_slag", levels = listOf(3, 6),
         scene = "map.an_abandoned_quarry_works_cut",
         logic = "map.short_fights_on_the_rock",
@@ -410,7 +448,7 @@ object Maps {
     /** Skirmish: a farmstead. */
     val farmstead = MapLayout(
         "farmstead", "Farmstead", W, H,
-        listOf(
+        recentred(listOf(
             P(TerrainPieces.ruinedBuilding("Barn"), 5, 4),
             P(TerrainPieces.cornerRuin("Farmhouse"), 5, 20),
             P(TerrainPieces.hill(9, 9, 3, "Hay field rise"), 11, 14),
@@ -427,7 +465,7 @@ object Maps {
             P(TerrainPieces.crateStack("Feed sacks"), 11, 24),
             P(TerrainPieces.pillar("Gatepost"), 19, 12),
             P(TerrainPieces.debris(), 4, 12),
-        ),
+        )),
         "map.a_barn_and_a_farmhouse", levels = listOf(3, 6),
         scene = "map.a_farmstead_at_the_edge",
         logic = "map.the_buildings_sit_at_the",
@@ -444,13 +482,11 @@ object Maps {
 
     /** The generated Claim No Man's Land tables: profile, seed and name. Each is rebuilt from its seed, so the quality report is the same every time. */
     class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long)
-    val generatedPresets: List<Preset> = listOf(
-        Preset("nml-broken-halls", "No Man's Land: Broken Halls", MapProfile.LEGACY_43x37, 1),
-        Preset("nml-cinder-rise", "No Man's Land: Cinder Rise", MapProfile.LEGACY_43x37.copy(majorPairs = 6..8), 2),
-        Preset("nml-wire-and-rubble", "No Man's Land: Wire and Rubble", MapProfile.LEGACY_43x37.copy(hazardPairs = 2..3), 3),
-        Preset("nml-sunken-lane", "No Man's Land: Sunken Lane", MapProfile.LEGACY_43x37.copy(trenchCorridors = 1), 4),
-        Preset("nml-smokescreen", "No Man's Land: Smokescreen", MapProfile.LEGACY_43x37.copy(smokeClouds = 2), 5),
-    )
+    /**
+     * SCENARIOS-5: none for now. The five presets (Broken Halls, Cinder Rise, Wire and Rubble, Sunken Lane, Smokescreen; profile 43" x 37", seeds 1-5)
+     * cannot be generated on the book's 36" table (see [MapProfile.SQUARE_36]), so they are out of the picker until SCENARIOS-7 replaces them.
+     */
+    val generatedPresets: List<Preset> = emptyList()
 
     private val generatedCache = concurrentMap<String, MapGenSuccess>()
 
@@ -461,10 +497,10 @@ object Maps {
             is MapGenFailure -> error("preset ${pr.id} could not be generated: $r")
         }
     }
-    private fun relabel(l: MapLayout, pr: Preset) = MapLayout(pr.id, pr.name, l.w, l.h, l.placements, l.blurbRaw, l.levels, l.sceneRaw, l.logicRaw, l.madeFor, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives)
+    private fun relabel(l: MapLayout, pr: Preset) = MapLayout(pr.id, pr.name, l.w, l.h, l.placements, l.blurbRaw, l.levels, l.sceneRaw, l.logicRaw, l.madeFor, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives, l.zone)
 
-    /** The table Claim No Man's Land is played on unless another is picked. */
-    val defaultNoMansLand: MapLayout by lazy { generate(generatedPresets.first()).layout }
+    /** The table Claim No Man's Land is played on unless another is picked: the first preset, or (SCENARIOS-5, none for now) the hand-built No Man's Land. */
+    val defaultNoMansLand: MapLayout by lazy { generatedPresets.firstOrNull()?.let { generate(it).layout } ?: noMansLand }
 
     val generated: List<MapLayout> by lazy { generatedPresets.map { generate(it).layout } }
 
@@ -498,7 +534,6 @@ object Maps {
             for ((pos, c) in p.cells) {
                 val x = ox + pos.x; val y = oy + pos.y
                 require(x in 0 until l.w && y in 0 until l.h) { "${l.id}: ${p.name} leaves the table at $x,$y" }
-                require(x in ZONE until l.w - ZONE) { "${l.id}: ${p.name} enters a deployment zone at $x,$y" }
                 val i = y * l.w + x
                 if (isSmoke) { smoke += Pos(x, y); d.cells += Pos(x, y); continue }
                 if (base != null) {
@@ -543,7 +578,7 @@ object Maps {
             val maxH = d.cells.maxOfOrNull { c -> ht[c.y * l.w + c.x] + ob[c.y * l.w + c.x] } ?: 0
             TerrainFeature(d.id, d.piece.featureKind, d.piece.name, d.cells, d.marker, d.fixed || d.marker != null, d.onTopOf, d.pairId, rank[i], (rank[i] - 1) % 2, maxH)
         }
-        return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders)
+        return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone)
     }
 
     /** The terrain setup of a table as an alternating placement plan: the five objective pieces first, then the rest. */

@@ -24,7 +24,8 @@ class NoMansLandTest {
         for (o in Scenario.I.objectives) {
             // the marker stands on bare, flat floor of its objective piece
             assertEquals(Terrain.OPEN, b.at(o)); assertEquals(0, b.obstacleAt(o), "an obstacle on the objective at $o"); assertEquals(0, b.heightAt(o))
-            assertTrue(b.objectiveFeatures.any { it.objectiveMarker == o }, "$o is not the marker of an objective piece")
+            // SCENARIOS-5: until SCENARIOS-7 the default table has bare points (the generated tables with objective pieces do not fit the 36" table)
+            assertTrue(b.objectiveFeatures.isEmpty() || b.objectiveFeatures.any { it.objectiveMarker == o }, "$o is not the marker of an objective piece")
         }
         // a table with bare objective points keeps the 3x3 clear area
         val legacy = Scenario.I.withMap(Maps.noMansLand); val lb = legacy.board()

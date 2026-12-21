@@ -38,18 +38,23 @@ interface AltarHooks {
 
 /**
  * Deployment: the player with more models places first (a die roll breaks a tie), then players alternate placing one
- * model at a time wholly inside their own Deployment Zone, here the three outer columns on their edge. When one side
- * runs out the other places the rest.
+ * model at a time wholly inside their own Deployment Zone: the [Board.zoneDepth] outer columns on their edge (6" on a scenario's
+ * 36" table, SCENARIOS-5). When one side runs out the other places the rest.
  */
 object Deployment {
+    /** The zone depth of a bare board built by a test; a scenario's table carries its own ([Board.zoneDepth], [Scenario.zoneDepth]). */
     const val ZONE_DEPTH = 3
+
+    /** How deep [g]'s Deployment Zones are (Rulebook p.77: the scenario's map shows them). */
+    fun depth(g: GameState) = g.board.zoneDepth
 
     fun isLeft(g: GameState, side: Int) = g.leftSide == side
 
     /** The free cells of [side]'s Deployment Zone; [except] (a model being re-placed) does not count as standing on its own cell (SIM-17). */
     fun zoneCells(g: GameState, side: Int, except: ModelState? = null): List<Pos> {
         val b = g.board
-        val xs = if (isLeft(g, side)) 0 until ZONE_DEPTH else (b.width - ZONE_DEPTH) until b.width
+        val d = b.zoneDepth
+        val xs = if (isLeft(g, side)) 0 until d else (b.width - d) until b.width
         return xs.flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }
             .filter { b.passable(it) && !b.dangerous(it) && g.standHeight(it, except) == 0 && !taken(g, it, except) }
     }
@@ -57,7 +62,7 @@ object Deployment {
     /** Another model on the table stands on cell [p] ([except] left out: a model is never in its own way). Deployment keeps one model per cell: stricter than the book, always legal (SIM-27). */
     private fun taken(g: GameState, p: Pos, except: ModelState?) = g.models.any { it !== except && it.onTable && it.pos == p }
 
-    fun inZone(g: GameState, side: Int, p: Pos) = if (isLeft(g, side)) p.x < ZONE_DEPTH else p.x >= g.board.width - ZONE_DEPTH
+    fun inZone(g: GameState, side: Int, p: Pos) = if (isLeft(g, side)) p.x < g.board.zoneDepth else p.x >= g.board.width - g.board.zoneDepth
 
     fun firstSide(g: GameState, rng: Rng): Int {
         val n = IntArray(2) { s -> g.models.count { it.side == s && it.alive } }
@@ -200,6 +205,12 @@ object Deployment {
             return zone.toSet() + edge
         }
         if (!isInfiltrator(m)) return zone.toSet()
+        val b0 = g.board
+        // Rulebook p.77 (Scenario I, p.79): Infiltrators that must deploy normally go in or up to 6" outside their side's Deployment Zone
+        fun nearZone(own: Set<Pos>) = (0 until b0.width).flatMap { x -> (0 until b0.height).map { y -> Pos(x, y) } }.filter { p ->
+            p !in own && b0.passable(p) && !b0.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) && own.any { z -> cheb(p, z) <= 6 }
+        }
+        if (g.scenario.infiltratorsNormal) return zone.toSet() + nearZone(zone.toSet())
         val foes = deployed.filter { it.side != m.side }
         val scouts = foes.filter { f -> g.data.gearOf(f.def).any { "BINOCULARS" in it.tags } }
         val own = zone.toSet()
@@ -218,10 +229,7 @@ object Deployment {
         }
         if (cells.isNotEmpty()) return cells.toSet() + own
         // No legal infiltrator cell: up to 6" outside the Deployment Zone (1.1).
-        val near = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-            p !in own && b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) && own.any { z -> cheb(p, z) <= 6 }
-        }
-        return own + near
+        return own + nearZone(own)
     }
 
     private fun cheb(a: Pos, b: Pos) = maxOf(Math.abs(a.x - b.x), Math.abs(a.y - b.y))

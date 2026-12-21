@@ -2338,7 +2338,7 @@
  "ui.setup.randomNone": "Ninguna Warband vale para {format}: no hay de dónde sacar la de la IA",
  "ui.setup.randomOf": "🎲 Al azar, {faction}",
  "ui.setup.scenario": "Escenario",
- "ui.setup.size": "{w}\" × {h}\" entre dos zonas de despliegue de 3\" · niveles elevados a {levels}",
+ "ui.setup.size": "{w}\" × {h}\" entre dos zonas de despliegue de {zone}\" · niveles elevados a {levels}",
  "ui.setup.start": "▶  Empezar",
  "ui.setup.style": "Estilo de la IA",
  "ui.setup.swap": "⇄ Cambiar de bando",

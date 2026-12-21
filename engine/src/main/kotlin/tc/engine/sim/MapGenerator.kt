@@ -33,12 +33,17 @@ data class MapProfile(
     companion object {
         /** The table of the original No Man's Land: 43" x 37". */
         val LEGACY_43x37 = MapProfile("legacy-43x37", "No Man's Land 43x37")
-        val SQUARE_36 = MapProfile("square-36", "No Man's Land 36x36", playW = 36, playH = 36, objectiveDx = 7, objectiveDy = 8)
+        /**
+         * SCENARIOS-5: the book's 36" square, 6" zones and 24" between them; Scenario I's quarter objectives 6" from a zone and 6" from an edge (Rulebook p.79).
+         * The generator was built for 37" between the zones: on this 24" strip its five halls leave no room for the required pieces, so no preset uses this
+         * profile until SCENARIOS-7 builds the new tables; the validator still reads the 36" tables with it.
+         */
+        val SQUARE_36 = MapProfile("square-36", "No Man's Land 36x36", playW = 24, playH = 36, zone = 6, objectiveDx = 6, objectiveDy = 12)
         val SQUARE_48 = MapProfile("square-48", "No Man's Land 48x48", playW = 48, playH = 48, objectiveDx = 9, objectiveDy = 11, majorPairs = 7..10, coverPairs = 10..14, hazardPairs = 2..3)
 
         /** The profile a layout was made with, or one matching its size. */
         fun forLayout(l: MapLayout): MapProfile {
-            val base = listOf(LEGACY_43x37, SQUARE_36, SQUARE_48).firstOrNull { it.width == l.w && it.height == l.h } ?: LEGACY_43x37.copy(id = "custom", playW = l.w - 2 * Maps.ZONE, playH = l.h)
+            val base = listOf(LEGACY_43x37, SQUARE_36, SQUARE_48).firstOrNull { it.width == l.w && it.height == l.h } ?: LEGACY_43x37.copy(id = "custom", playW = l.w - 2 * l.zone, playH = l.h, zone = l.zone)
             val markers = Maps.board(l).objectiveFeatures.size
             return base.copy(objectiveFeatures = markers)
         }
@@ -235,7 +240,7 @@ object MapGenerator {
             }
         }
         // ---- stage: break the long firing lanes (few rows may give a model 24" or more of unbroken sight along them); breakers are sight-blocking pieces and go down in pairs
-        fun draft(): MapLayout = MapLayout("draft", "draft", W, H, placements, madeFor = setOf(profile.scenarioId))
+        fun draft(): MapLayout = MapLayout("draft", "draft", W, H, placements, madeFor = setOf(profile.scenarioId), zone = zone)
         repeat(16) {
             val lane = MapValidator.openLanes(Maps.board(draft()), zone).filter { it.first >= MapValidator.LONG_LANE }.maxByOrNull { it.first } ?: return@repeat
             var ok = false; var tries = 0
@@ -274,7 +279,7 @@ object MapGenerator {
             "${profile.id}-$seed", "${profile.name} #$seed", W, H, placements,
             blurb = "Generated for ${profile.name} from seed $seed.",
             levels = emptyList(), scene = SCENE, logic = LOGIC, madeFor = setOf(profile.scenarioId),
-            fixedTournamentLayout = true, profileId = profile.id, seed = seed,
+            fixedTournamentLayout = true, profileId = profile.id, seed = seed, zone = zone,
         )
         return layout.withLevels()
     }
@@ -294,5 +299,5 @@ fun MapLayout.withLevels(): MapLayout {
         if (same >= 2) flatCells[g] = (flatCells[g] ?: 0) + 1
     }
     val lv = flatCells.filter { it.value >= 4 }.keys.sorted()
-    return MapLayout(id, name, w, h, placements, blurb, lv.takeLast(3), scene, logic, madeFor, fixedTournamentLayout, profileId, seed, objectives)
+    return MapLayout(id, name, w, h, placements, blurb, lv.takeLast(3), scene, logic, madeFor, fixedTournamentLayout, profileId, seed, objectives, zone)
 }

@@ -65,12 +65,12 @@ class SplitDashSessionTest {
     }
 
     @Test fun `a split Dash subtracts each step from what is left`() {
-        val (seen, costs) = dashSteps(Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 7L) { it.first() }
+        val (seen, costs) = dashSteps(Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 4L) { it.first() }   // seed 4: re-chosen for the 36" tables (SCENARIOS-5)
         checkBudgets(seen, costs)
     }
 
     @Test fun `a split Dash keeps its count across the Black Heart prompt of its first step`() {
-        val (seen, costs) = dashSteps(Warband("me", listOf("praetor+black-heart", "hell-knight")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.SKIRMISH, 2L) { c -> c.firstOrNull { "black-heart" in it.def.abilities } ?: c.first() }   // seed 2: the first Dash's Risky roll succeeds (seed 3 failed it once bases took their own spots, P3)
+        val (seen, costs) = dashSteps(Warband("me", listOf("praetor+black-heart", "hell-knight")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.SKIRMISH, 4L) { c -> c.firstOrNull { "black-heart" in it.def.abilities } ?: c.first() }   // seed 4: the first Dash's Risky roll succeeds (re-chosen for the 36" tables, SCENARIOS-5; seed 2 before)
         val first = seen.indexOfFirst { it is Prompt.PickAction }
         val second = seen.withIndex().indexOfFirst { (i, p) -> i > first && p is Prompt.PickAction }
         assertTrue(second > first + 1 && seen.subList(first + 1, second).any { it is Prompt.CastBlackHeart }, "the first Dash step asks about Black Heart before the next step: ${seen.map { it::class.simpleName }}")
