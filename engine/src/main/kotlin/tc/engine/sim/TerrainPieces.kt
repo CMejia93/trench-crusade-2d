@@ -614,7 +614,7 @@ object TerrainPieces {
         val c = Canvas(w, h)
         val coreSet = core.toSet()
         for (x in 0 until w) for (y in 0 until h) {
-            val near = core.any { (cx, cy) -> maxOf(Math.abs(cx - x), Math.abs(cy - y)) <= 1 }
+            val near = core.any { (cx, cy) -> maxOf(kotlin.math.abs(cx - x), kotlin.math.abs(cy - y)) <= 1 }
             if ((x to y) in coreSet) c.cover(x, y, 1, Look.DEBRIS) else if (near) c.put(x, y, Terrain.DIFFICULT)
         }
         return c.build(name, "Rubble: 1\" broken stone (stood on, Cover) in Difficult scree", kind = FeatureKind.COVER_CLUSTER)
