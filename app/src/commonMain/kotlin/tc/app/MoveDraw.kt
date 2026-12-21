@@ -49,7 +49,7 @@ internal fun aimLine(a: ModelView, bx: Double, by: Double, gap: Double, range: I
     val len = kotlin.math.hypot(bx - ax, by - ay)
     val markAt = range?.let { it / 2.0 + a.baseMm / 50.8 }   // the half range is counted from the edge of the attacker's base (radius = baseMm / 2 mm, in inches)
     val mark = if (markAt != null && len > markAt) Pair(ax + (bx - ax) * markAt / len, ay + (by - ay) * markAt / len) else null
-    val g = Tr.num(Math.round(gap * 10) / 10.0)
+    val g = Tr.num(JMath.round(gap * 10) / 10.0)
     val dist = if (range != null) Tr.t("ui.map.aim.dist", "gap" to g, "range" to range) else "$g\""
     return AimLine(ax, ay, bx, by, mark, if (long) dist + " · " + Tr.t("ui.map.aim.long") else dist, long, range)
 }
