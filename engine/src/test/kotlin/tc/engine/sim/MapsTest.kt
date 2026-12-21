@@ -29,12 +29,12 @@ class MapsTest {
     @Test fun everyMapIsTheBooks36InchSquareWith24InchesBetweenTheZones() {
         for (l in Maps.all) {
             val b = Maps.board(l)
-            // SCENARIOS-11: 36" of battlefield inside a 1" rim on each side edge
-            assertEquals(36 to 36, b.fieldWidth to b.height, l.id)
-            assertEquals(38 to 1, b.width to b.rim, l.id)
-            assertEquals(24, b.fieldWidth - 2 * b.zoneDepth, l.id)
+            // SCENARIOS-11: inside a 1" rim on each side edge; SCENARIOS-12: a 1" parapet past each zone (40" board, 36" layout)
+            assertEquals(36 to 36, b.layoutWidth to b.height, l.id)
+            assertEquals(Triple(40, 1, 1), Triple(b.width, b.rim, b.parapet), l.id)
+            assertEquals(24, b.stripRight - b.stripLeft + 1, l.id)
         }
-        for (sc in Scenario.all) assertTrue(sc.board().let { it.fieldWidth == 36 && it.height == 36 }, "${sc.id} uses another table")
+        for (sc in Scenario.all) assertTrue(sc.board().let { it.layoutWidth == 36 && it.height == 36 }, "${sc.id} uses another table")
     }
 
     // SCENARIOS-5: terrain may stand in a zone (Rulebook p.77), but most of each zone stays clear flat ground for setting up
@@ -154,7 +154,7 @@ class MapsTest {
 
     @Test fun aLineIsDrawnTheWayItsFootprintRuns() {
         // the picture of each cell turns with the line, and the cells that give cover are exactly the piece's cells
-        fun board(piece: Piece) = Maps.board(MapLayout("t", "t", 43, 37, listOf(Placement(piece, 10, 10)))).battlefield()
+        fun board(piece: Piece) = Maps.board(MapLayout("t", "t", 43, 37, listOf(Placement(piece, 10, 10)))).layoutView()
         val ns = board(TerrainPieces.sandbagsV(4))
         assertEquals((10..13).map { Pos(10, it) }.toSet(), ns.features.first { it.name == "Sandbags" }.cells.filter { it.x < 21 }.toSet())
         assertTrue((10..13).all { ns.runsNorthSouth(Pos(10, it)) && ns.at(Pos(10, it)) == Terrain.COVER })
@@ -171,7 +171,7 @@ class MapsTest {
 
     @Test fun thinPiecesComeInVariedShapes() {
         // SCENARIOS-3; Rulebook p.19: the players decide which surfaces can be stood on
-        fun board(piece: Piece) = Maps.board(MapLayout("t", "t", 43, 37, listOf(Placement(piece, 10, 10)))).battlefield()
+        fun board(piece: Piece) = Maps.board(MapLayout("t", "t", 43, 37, listOf(Placement(piece, 10, 10)))).layoutView()
         fun heights(b: Board, n: Int) = (0 until n).map { b.obstacleAt(Pos(10, 10 + it)) }
         assertEquals(listOf(3, 0, 3, 3, 2, 1), heights(board(TerrainPieces.brokenWallV(6)), 6))
         assertEquals(listOf(3, 0, 3, 0, 1), heights(board(TerrainPieces.columnRowV(3)), 5))

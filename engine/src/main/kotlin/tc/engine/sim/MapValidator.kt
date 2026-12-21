@@ -87,8 +87,9 @@ object MapValidator {
 
     fun validate(full: Board, id: String, profile: MapProfile, layout: MapLayout? = null): MapQualityReport {
         // SCENARIOS-11: the battlefield alone is measured (the rim beyond it is left out of every count and search); the trench checks read the whole
-        // board, whose rim is the outer bank of the zone trenches. The diagnostics are moved back onto the whole board at the end.
-        val b = full.battlefield()
+        // board, whose rim is the outer bank of the zone trenches. The diagnostics are moved back onto the whole board at the end. SCENARIOS-12: the
+        // table is measured as its layout draws it, the parapets left out too; leaving a zone is measured on the battlefield, parapets and all
+        val b = full.layoutView()
         val checks = ArrayList<MapCheck>()
         fun check(cid: String, hard: Boolean, ok: Boolean, msg: String) { checks += MapCheck(cid, hard, ok, if (ok) "ok" else msg) }
         val zone = profile.zone
@@ -100,7 +101,7 @@ object MapValidator {
         // SCENARIOS-5: terrain may stand in a Deployment Zone (Rulebook p.77 asks only that every model can leave it), but each zone keeps most of its
         // ground clear and flat for the models to be set up on
         val zoneCells = all.filter(inZone)
-        // the zone trench's corridor (SCENARIOS-5 P3) and its bank (SCENARIOS-11 P2) are ground to set models up on
+        // the zone trench's corridor (SCENARIOS-5 P3; SCENARIOS-12: the whole zone) is ground to set models up on
         val clearZone = zoneCells.count { (b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 && b.featureAt(it) == null || Maps.isZoneTrench(b.featureAt(it))) && !b.isSmoke(it) }
         check("zone-room", true, clearZone * 100 >= zoneCells.size * ZONE_CLEAR_PCT, "only $clearZone of the ${zoneCells.size} deployment-zone cells are clear flat ground; $ZONE_CLEAR_PCT% is the least")
         check("table-size", true, b.width >= 36 && b.height >= 36, "the table is ${b.width} x ${b.height}; the book's scenarios need at least 36 x 36 (Rulebook p.76, p.96)")
@@ -132,22 +133,24 @@ object MapValidator {
             check("objective-pieces", true, objs.all { it.kind == FeatureKind.RUINED_BUILDING && it.area >= 20 }, "an objective piece is not a ruined building of at least 20 cells")
         }
         // a v1.1 corridor: between raised banks (zone trenches, the book's form) or dug below the table (SCENARIOS-10, the combat strip's)
-        val trenches = full.features.filter { it.kind == FeatureKind.TRENCH_CORRIDOR && full.trenchCells(it).isNotEmpty() && (it.cells.any { c -> full.groundAt(c) >= 1 } || isDug(full, it)) }
+        val trenches = full.features.filter { it.kind == FeatureKind.TRENCH_CORRIDOR && full.trenchCells(it).isNotEmpty() && (Maps.isZoneTrench(it) || it.cells.any { c -> full.groundAt(c) >= 1 } || isDug(full, it)) }
         if (profile.trenchCorridors > 0) check("trench-present", true, trenches.size >= 2 * profile.trenchCorridors, "the profile asks for ${profile.trenchCorridors} trench corridor(s) and their twins, the table has ${trenches.size}")
         for (t in full.features.filter { it.kind == FeatureKind.TRENCH_CORRIDOR && it !in trenches }) checks += MapCheck("legacy-trench-${t.id}", false, false, "${t.name} is a legacy trench section of bare cells, not a v1.1 corridor between raised banks or dug below the table")
-        for (t in trenches) {
+        // SCENARIOS-12: a zone trench is as wide as its zone (6") by design, between the rim and the parapet
+        for (t in trenches.filter { !Maps.isZoneTrench(it) }) {
             val w = trenchWidths(full, t)
             check("trench-width-${t.id}", true, w.isNotEmpty() && w.all { it in 2..4 }, "trench ${t.id} is ${w.toSet().sorted()}\" wide; a v1.1 trench is 2\"-4\" between two raised banks")
         }
         // SCENARIOS-10 (Christian, 2026-12-21): the trenches of the combat strip are dug below the table; the zone trenches keep the book's table-level corridor
-        val notDug = trenches.filter { !Maps.isZoneTrench(it) }.flatMap { t -> full.trenchCells(t).filter { !inZone(Pos(it.x - full.rim, it.y)) && full.groundAt(it) >= 0 } }
+        val notDug = trenches.filter { !Maps.isZoneTrench(it) }.flatMap { t -> full.trenchCells(t).filter { it.x in full.fieldLeft + zone..full.fieldRight - zone && full.groundAt(it) >= 0 } }
         check("trench-dug", true, notDug.isEmpty(), "trench cells of the combat strip not dug below the table at ${notDug.take(3)}")
 
         // ---- movement (engine search, per base class)
         val probe = ModelState(0, 0, 0, data.model("janissary"), Pos(1, b.height / 2))
         val gs = GameState(data, b, listOf(probe), 4, cache)
         val flatOpen = { p: Pos -> b.passable(p) }
-        fun allowedFor(mm: Int): (Pos) -> Boolean {
+        fun allowedFor(mm: Int, on: Board? = null): (Pos) -> Boolean {
+            val b = on ?: b
             val k = openingCells(mm)
             if (k <= 1) return flatOpen
             val ok = HashSet<Pos>()
@@ -170,11 +173,19 @@ object MapValidator {
         check("zones-connected", true, rightStart in std && leftStart in rightReach, "the deployment zones are not connected")
         // SCENARIOS-5 P3, Rulebook p.77: every model can leave its zone. Each cell a model may be set up on is reached from the zone's start, and a
         // 60mm base walks out of the zone on level ground (MOVE-6's standing rule through `probeReach`)
-        val setUp = zoneCells.filter { b.passable(it) && !b.dangerous(it) && (b.heightAt(it) == 0 || Maps.isZoneTrench(b.featureAt(it))) }
-        val stuck = setUp.filter { if (it.x < zone) it !in std else it !in rightReach }
-        val al60 = allowedFor(60)
-        fun start60(left: Boolean) = setUp.filter { al60(it) && (it.x < zone) == left }.minByOrNull { Math.abs(it.y - b.height / 2) }
-        val out60 = listOf(true, false).all { left -> start60(left)?.let { st -> reach(st, true, al60).keys.any { !inZone(it) } } == true }
+        // SCENARIOS-12: on the battlefield with its parapets: a model leaves through a gap or over the parapet, and a 60mm base walks out through a gap
+        val fb = full.battlefield()
+        val fProbe = if (fb === b) probe else ModelState(0, 0, 0, data.model("janissary"), Pos(1, fb.height / 2))
+        val fgs = if (fb === b) gs else GameState(data, fb, listOf(fProbe), 4, cache)
+        fun fReach(from: Pos, safe: Boolean, allowed: (Pos) -> Boolean): Map<Pos, Int> { fProbe.pos = from; return fgs.probeReach(fProbe, 999, safe, allowed) }
+        val fZone = { p: Pos -> p.x < zone || p.x >= fb.width - zone }
+        val setUp = cells(fb).filter { fZone(it) && fb.passable(it) && !fb.dangerous(it) && (fb.heightAt(it) == 0 || Maps.isZoneTrench(fb.featureAt(it))) }
+        fun fStart(left: Boolean) = setUp.filter { (it.x < zone) == left }.minByOrNull { Math.abs(it.y - fb.height / 2) }
+        val fFrom = listOf(true, false).map { left -> fStart(left)?.let { fReach(it, false) { p -> fb.passable(p) } } ?: emptyMap() }
+        val stuck = setUp.filter { it !in fFrom[if (it.x < zone) 0 else 1] }
+        val al60 = allowedFor(60, fb)
+        fun start60(left: Boolean) = setUp.filter { al60(it) && (it.x < zone) == left }.minByOrNull { Math.abs(it.y - fb.height / 2) }
+        val out60 = listOf(true, false).all { left -> start60(left)?.let { st -> fReach(st, true, al60).keys.any { !fZone(it) && !fb.isParapet(it) } } == true }
         check("zone-exit", true, stuck.isEmpty() && out60, if (stuck.isNotEmpty()) "${stuck.size} deployment cells cannot leave the zone, e.g. ${stuck.take(3)}" else "a 60mm base cannot walk out of a deployment zone on level ground")
 
         // route families: three bands, left edge to right edge, by safe ground (no Dangerous ground, no climbs, no falls)
@@ -343,7 +354,7 @@ object MapValidator {
             CategoryScore("fairness", 0.20, fair.coerceIn(0.0, 1.0), fairNotes),
             CategoryScore("visual", 0.10, visual.coerceIn(0.0, 1.0), vNotes),
         )
-        fun sh(p: Pos) = Pos(p.x + full.rim, p.y)
+        fun sh(p: Pos) = full.fromLayout(p)
         val diag = MapDiagnostics(unreachable.map(::sh).toSet(), narrow.map(::sh).toSet(), longLanes.map { sh(it.first) to sh(it.second) },
             entrances.mapValues { e -> e.value.map(::sh) }, routes.mapValues { r -> r.value.map(::sh) }, coverCells.map(::sh).toSet())
         return MapQualityReport(id, checks, cats, metrics, diag)

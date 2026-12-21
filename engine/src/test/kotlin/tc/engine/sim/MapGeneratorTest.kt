@@ -215,7 +215,7 @@ class MapGeneratorTest {
 
     @Test fun smokeIsAFeatureOnTopOfAnyGround() {
         val l = MapLayout("s", "s", 43, 37, listOf(Placement(TerrainPieces.crates(2), 10, 10, id = "c"), Placement(TerrainPieces.smokeCloud(4, 3), 10, 9, single = true, id = "sm")))
-        val b = Maps.board(l).battlefield()   // SCENARIOS-11: layout coordinates
+        val b = Maps.board(l).layoutView()   // SCENARIOS-11: layout coordinates
         assertTrue(b.isSmoke(Pos(10, 10)) && b.at(Pos(10, 10)) == Terrain.COVER, "smoke may lie over cover; both stay")
         assertEquals(FeatureKind.SMOKE, b.feature("sm")!!.kind)
         assertTrue(b.featureAt(Pos(10, 10))!!.id == "c-a", "the cell belongs to the crates, smoke is an overlay")
@@ -248,7 +248,7 @@ class MapGeneratorTest {
             Placement(TerrainPieces.mesa(6, 4, 6, "Rock shelf"), 12, 8, id = "shelf"),
             Placement(TerrainPieces.crates(2), 14, 9, id = "crates", onTopOf = "shelf"),
         ))
-        val b = Maps.board(l).battlefield()
+        val b = Maps.board(l).layoutView()
         val shelf = b.feature("shelf-a")!!; val crates = b.feature("crates-a")!!
         assertEquals("shelf-a", crates.placedOnId)
         assertTrue(shelf.fixed, "a piece with another on top of it is fixed")

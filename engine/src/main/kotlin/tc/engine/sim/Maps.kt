@@ -508,13 +508,13 @@ object Maps {
     fun byId(id: String) = all.firstOrNull { it.id == id }
 
     /** The objective markers of a table: those of its objective pieces, else the plain points the layout lists (empty when it has none). */
-    fun objectivesOf(l: MapLayout): List<Pos> = board(l).objectiveFeatures.sortedBy { it.id }.map { it.objectiveMarker!! }.ifEmpty { l.objectives.map { Pos(it.x + rimOf(l), it.y) } }
+    fun objectivesOf(l: MapLayout): List<Pos> = board(l).objectiveFeatures.sortedBy { it.id }.map { it.objectiveMarker!! }.ifEmpty { l.objectives.map { toBoard(l, it) } }
 
     /** The tables built for a scenario (game mode), best known first. */
     fun madeFor(scenarioId: String): List<MapLayout> = all.filter { scenarioId in it.madeFor }
 
     /** The objectives of Scenario I: the middle of the table and one in each quarter. Point-symmetric. */
-    val noMansLandObjectives get() = noMansLand.objectives.map { Pos(it.x + rimOf(noMansLand), it.y) }
+    val noMansLandObjectives get() = noMansLand.objectives.map { toBoard(noMansLand, it) }
 
     fun board(l: MapLayout): Board {
         val n = l.w * l.h
@@ -569,15 +569,26 @@ object Maps {
                 paint(pl.piece.rotated180(), l.w - pl.piece.w - pl.x, l.h - pl.piece.h - pl.y, "$base-b", base, twinMarker, pl.onTopOf?.let { "$it-b".takeIf { _ -> l.placements.any { q -> q.id == it && !q.central && !q.single } } ?: it })
             }
         }
-        // SCENARIOS-5 P3: a book-deep zone (6") is dug as a trench along its front (Rulebook p.31, p.77). The trench breaks at two 3" gaps a quarter of
-        // the way in from each end, where models walk out on level ground, and wherever a piece already stands in the zone; a run under 6" stays open ground
-        if (l.zone >= ZONE) for ((k, run) in zoneTrenchRuns(l.h, l.zone) { y -> (0 until l.zone).any { x -> owner[y * l.w + x] >= 0 || owner[(l.h - 1 - y) * l.w + (l.w - 1 - x)] >= 0 } }.withIndex()) {
-            val p = TerrainPieces.zoneTrench(run.last - run.first + 1, l.zone)
+        // SCENARIOS-5 P3: a book-deep zone (6") is dug as a trench (Rulebook p.31, p.77). SCENARIOS-12: the whole zone is its corridor, behind a parapet
+        // added past the zone below. The trench breaks at two 3" gaps a quarter of the way in from each end, where models walk out on level ground, and on
+        // the rows where a piece other than small scatter stands in either zone; scatter stands in the corridor ([isCorridorScatter]). A run under 6" stays open ground
+        fun scatterAt(x: Int, y: Int) = owner[y * l.w + x].let { o -> o >= 0 && drafts[o].cells.all { it.x < l.zone || it.x >= l.w - l.zone } && isCorridorScatter(drafts[o].piece) }
+        fun pieceAt(x: Int, y: Int) = owner[y * l.w + x] >= 0 && !scatterAt(x, y)
+        val trenchRuns = if (l.zone >= ZONE) zoneTrenchRuns(l.h, l.zone) { y -> (0 until l.zone).any { x -> pieceAt(x, y) || pieceAt(l.w - 1 - x, l.h - 1 - y) } } else emptyList()
+        for ((k, run) in trenchRuns.withIndex()) {
+            val len = run.last - run.first + 1
+            val holesL = HashSet<Pos>(); val holesR = HashSet<Pos>()
+            for (dy in 0 until len) for (x in 0 until l.zone) {
+                if (owner[(run.first + dy) * l.w + x] >= 0) holesL += Pos(x, dy)
+                if (owner[(l.h - 1 - run.first - dy) * l.w + (l.w - 1 - x)] >= 0) holesR += Pos(x, dy)
+            }
             val id = "$ZONE_TRENCH_ID${k + 1}"
-            paint(p, 0, run.first, "$id-a", id, null, null); drafts.last().fixed = true
-            paint(p.rotated180(), l.w - p.w, l.h - p.h - run.first, "$id-b", id, null, null); drafts.last().fixed = true
-            val mid = TerrainPieces.ZONE_CORRIDOR / 2          // the corridor's middle column, a Trench section for Trench Raider (Rulebook p.93)
-            sections += run.map { Pos(mid, it) }; sections += run.map { Pos(l.w - 1 - mid, l.h - 1 - it) }
+            paint(TerrainPieces.zoneTrench(len, l.zone, holes = holesL), 0, run.first, "$id-a", id, null, null); drafts.last().fixed = true
+            val pr = TerrainPieces.zoneTrench(len, l.zone, holes = holesR).rotated180()
+            paint(pr, l.w - pr.w, l.h - pr.h - run.first, "$id-b", id, null, null); drafts.last().fixed = true
+            val mid = l.zone / 2          // the corridor's middle column, a Trench section for Trench Raider (Rulebook p.93)
+            sections += run.filter { Pos(mid, it - run.first) !in holesL }.map { Pos(mid, it) }
+            sections += run.filter { Pos(mid, it - run.first) !in holesR }.map { Pos(l.w - 1 - mid, l.h - 1 - it) }
         }
         // setup order: the objective pieces first (the rulebook's first five pieces cover the objectives), then the large pieces, smoke last; players alternate
         val order = drafts.indices.sortedWith(compareBy<Int>(
@@ -592,13 +603,45 @@ object Maps {
         val rim = rimOf(l)
         if (rim == 0) return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone)
         // SCENARIOS-11: the battlefield is painted [rim] columns in from each side edge; the rim beyond it is the zone trench's outer bank, a 3" bank no
-        // model enters (Terrain.WALL) and no part of the battlefield
-        val bw = l.w + 2 * rim
-        fun sh(p: Pos) = Pos(p.x + rim, p.y)
-        fun <T> widen(a: Array<T>, edge: T): List<T> = (0 until bw * l.h).map { k -> val x = k % bw - rim; if (x in 0 until l.w) a[(k / bw) * l.w + x] else edge }
-        val wt = widen(t, Terrain.WALL); val wh = widen(ht.toTypedArray(), RIM_HEIGHT); val wo = widen(ob.toTypedArray(), 0); val wl = widen(lk, Look.NONE)
-        val wf = features.map { f -> f.copy(cells = f.cells.map(::sh).toSet(), objectiveMarker = f.objectiveMarker?.let(::sh)) }
-        return Board(bw, l.h, wt, wh, sections.map { s -> s.map(::sh) }, wo, wl, wf, smoke.map(::sh).toSet(), ladders = ladders.map(::sh).toSet(), zoneDepth = l.zone, rim = rim)
+        // model enters (Terrain.WALL) and no part of the battlefield. SCENARIOS-12: a [PARAPET] column goes in past each zone, before No Man's Land: the zone
+        // trench's inner bank on its rows ([TerrainPieces.zoneParapet]); on the other rows level ground, or the piece that stands across the zone's front
+        val par = parapetOf(l)
+        val bw = l.w + 2 * rim + 2 * par
+        // the layout column of each board column; -1 the rim, -2 the left parapet, -3 the right one
+        val src = IntArray(bw) { -1 }
+        run { var bx = rim; for (x in 0 until l.w) { if (x == l.zone || x == l.w - l.zone) repeat(par) { src[bx++] = if (x == l.zone) -2 else -3 }; src[bx++] = x } }
+        val toBoard = IntArray(l.w); for (bx in 0 until bw) if (src[bx] >= 0) toBoard[src[bx]] = bx
+        fun sh(p: Pos) = Pos(toBoard[p.x], p.y)
+        val wt = ArrayList<Terrain>(bw * l.h); val wh = ArrayList<Int>(bw * l.h); val wo = ArrayList<Int>(bw * l.h); val wl = ArrayList<Look>(bw * l.h)
+        val bank = HashMap<Pos, Int>()          // parapet cells on the trench rows, by board cell: their height
+        val parapets = ArrayList<TerrainFeature>()
+        for ((k, run) in trenchRuns.withIndex()) {
+            val p = TerrainPieces.zoneParapet(run.last - run.first + 1)
+            val id = "$ZONE_PARAPET_ID${k + 1}"
+            val left = (0 until bw).filter { src[it] == -2 }; val right = (0 until bw).filter { src[it] == -3 }
+            val ca = left.flatMap { x -> run.map { y -> Pos(x, y).also { c -> bank[c] = p.cells.getValue(Pos(0, y - run.first)).h } } }.toSet()
+            val cb = right.flatMap { x -> run.map { y -> Pos(x, l.h - 1 - y).also { c -> bank[c] = p.cells.getValue(Pos(0, y - run.first)).h } } }.toSet()
+            parapets += TerrainFeature("$id-a", FeatureKind.RAISED_GROUND, p.name, ca, null, true, null, id, drafts.size + 2 * k + 1, 0, PARAPET_HEIGHT)
+            parapets += TerrainFeature("$id-b", FeatureKind.RAISED_GROUND, p.name, cb, null, true, null, id, drafts.size + 2 * k + 2, 1, PARAPET_HEIGHT)
+        }
+        val stretched = HashMap<Int, MutableSet<Pos>>()          // a piece standing across the zone's front takes the parapet cell between its halves
+        for (y in 0 until l.h) for (bx in 0 until bw) {
+            val x = src[bx]
+            val c = Pos(bx, y)
+            if (x >= 0) { val i = y * l.w + x; wt += t[i]; wh += ht[i]; wo += ob[i]; wl += lk[i]; continue }
+            if (x == -1) { wt += Terrain.WALL; wh += RIM_HEIGHT; wo += 0; wl += Look.NONE; continue }
+            bank[c]?.let { h -> wt += Terrain.OPEN; wh += h; wo += 0; wl += Look.NONE; continue }
+            val zx = if (x == -2) l.zone - 1 else l.w - l.zone          // the zone's front column beside it
+            val sx = if (x == -2) l.zone else l.w - l.zone - 1          // No Man's Land's column beside it
+            val o = owner[y * l.w + zx]
+            if (o >= 0 && o == owner[y * l.w + sx]) {
+                val i = y * l.w + zx; wt += t[i]; wh += ht[i]; wo += ob[i]; wl += lk[i]; stretched.getOrPut(o) { HashSet() } += c
+            } else { wt += Terrain.OPEN; wh += 0; wo += 0; wl += Look.NONE }
+        }
+        val wf = features.mapIndexed { i, f -> f.copy(cells = f.cells.map(::sh).toSet() + (stretched[i] ?: emptySet()), objectiveMarker = f.objectiveMarker?.let(::sh)) } + parapets
+        val wsmoke = smoke.map(::sh).toSet()
+        val wladders = ladders.map(::sh).toSet()
+        return Board(bw, l.h, wt, wh, sections.map { s -> s.map(::sh) }, wo, wl, wf, wsmoke, ladders = wladders, zoneDepth = l.zone, rim = rim, parapet = par)
     }
 
     /** SCENARIOS-11: the rim a table of book zones (6") gets beyond each side edge of its battlefield, 1"; a table saved with 3" zones has none. */
@@ -606,6 +649,23 @@ object Maps {
     /** How high the rim stands: the zone trench's outer bank, as high as its inner bank (3"). */
     const val RIM_HEIGHT = 3
     fun rimOf(l: MapLayout): Int = if (l.zone >= ZONE) RIM else 0
+    /** SCENARIOS-12 (Christian, 2026-12-21): the parapet between each book zone and No Man's Land, 1" wide and [PARAPET_HEIGHT] high on the trench's rows. */
+    const val PARAPET = 1
+    const val PARAPET_HEIGHT = 3
+    fun parapetOf(l: MapLayout): Int = if (l.zone >= ZONE) PARAPET else 0
+    /** SCENARIOS-12: the board cell of a layout cell (the rim, and a parapet past each zone, added). */
+    fun toBoard(l: MapLayout, p: Pos): Pos {
+        val r = rimOf(l); val par = parapetOf(l)
+        return Pos(p.x + r + (if (p.x >= l.zone) par else 0) + (if (p.x >= l.w - l.zone) par else 0), p.y)
+    }
+    /** SCENARIOS-12: the id prefix of the parapets' features, "zone-parapet-1-a" and its twin "zone-parapet-1-b". */
+    const val ZONE_PARAPET_ID = "zone-parapet-"
+    /** True for a cell of a parapet (SCENARIOS-12). */
+    fun isParapet(f: TerrainFeature?): Boolean = f != null && f.id.startsWith(ZONE_PARAPET_ID)
+    /** SCENARIOS-12 P1: the kinds of small scatter that may stand in a zone trench's corridor without breaking it. */
+    val CORRIDOR_SCATTER = setOf(FeatureKind.COVER_CLUSTER, FeatureKind.LINEAR_COVER, FeatureKind.SIGHT_BLOCKER)
+    /** SCENARIOS-12 P1 (Christian: "still can add little boxes"): a piece of at most 2" x 2" and 2" high, crates or a sandbag stub, of a [CORRIDOR_SCATTER] kind. */
+    fun isCorridorScatter(p: Piece): Boolean = p.w <= 2 && p.h <= 2 && p.featureKind in CORRIDOR_SCATTER && p.cells.values.all { it.h + it.ob <= 2 }
 
     /** SCENARIOS-5 P3: the id prefix of the zone trench's features, "zone-trench-1-a" and its twin "zone-trench-1-b". */
     const val ZONE_TRENCH_ID = "zone-trench-"

@@ -53,9 +53,9 @@ class DugTrenchTest {
     }
 
     @Test fun `p93 a north-south dug trench gives a Trench section down its middle column`() {
-        val b = Maps.board(table(TerrainPieces.dugTrenchV(8, 2), 17, 10)).battlefield()
+        val b = Maps.board(table(TerrainPieces.dugTrenchV(8, 2), 17, 10)).layoutView()
         assertTrue(b.trenchSections.any { s -> s == (10 until 18).map { Pos(18, it) } }, "${b.trenchSections}")
-        val e = Maps.board(table(TerrainPieces.dugTrench(8, 2), 10, 17)).battlefield()
+        val e = Maps.board(table(TerrainPieces.dugTrench(8, 2), 10, 17)).layoutView()
         assertTrue(e.trenchSections.any { s -> s == (10 until 18).map { Pos(it, 18) } }, "${e.trenchSections}")
         assertEquals(-3, b.groundAt(Pos(18, 13)), "Maps.board keeps the negative ground")
     }
@@ -73,8 +73,8 @@ class DugTrenchTest {
     }
 
     @Test fun `p15 a 60mm base walks a 2 inch dug corridor as it walks one between raised banks`() {
-        val dug = Maps.board(table(TerrainPieces.dugTrench(10, 2), 13, 17)).battlefield()
-        val raised = Maps.board(table(TerrainPieces.trenchCorridor(10, 2, 2), 13, 15)).battlefield()
+        val dug = Maps.board(table(TerrainPieces.dugTrench(10, 2), 13, 17)).layoutView()
+        val raised = Maps.board(table(TerrainPieces.trenchCorridor(10, 2, 2), 13, 15)).layoutView()
         val cd = dug.clearanceFor(60); val cr = raised.clearanceFor(60)
         for (x in 15..20) for (y in 17..18) {
             val c = Pos(x, y)

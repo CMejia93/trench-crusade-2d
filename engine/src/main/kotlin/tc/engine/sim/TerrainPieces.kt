@@ -526,23 +526,28 @@ object TerrainPieces {
     }
 
     /**
-     * SCENARIOS-5 P3, SCENARIOS-11 P2: the trench along a Deployment Zone (Rulebook p.31, p.77), for the left zone (turn it half way round for the right):
-     * a [len]"-long strip as deep as the zone, its 3" corridor along the battlefield's edge (the board's [Board.rim] beyond it is the outer bank) and its
-     * inner bank, 3" high and as wide as the rest of the zone (3" on a 6" zone, room for a 60mm base on top), sloping 1" and 2" at each end so models
-     * climb out where the trench breaks. Models may be set up in the corridor and on the bank (p.31: its flat top is ground level).
+     * SCENARIOS-5 P3, SCENARIOS-11 P2, SCENARIOS-12 P1: the trench along a Deployment Zone (Rulebook p.31, p.77), for the left zone (turn it half way round
+     * for the right): a [len]"-long corridor as deep as the zone, its floor at table level, so a model of any base is set up anywhere in it. Its banks are
+     * not part of it: the board's [Board.rim] is the outer one, the [zoneParapet] between the zone and No Man's Land the inner one. [holes] (cells of the
+     * piece) are left out: small scatter standing in the corridor ([Maps.isCorridorScatter]).
      */
-    fun zoneTrench(len: Int, zone: Int = Maps.ZONE, name: String = "Deployment trench"): Piece {
+    fun zoneTrench(len: Int, zone: Int = Maps.ZONE, name: String = "Deployment trench", holes: Set<Pos> = emptySet()): Piece {
         require(zone >= 6 && len >= 6) { "a zone trench needs a zone at least 6\" deep and 6\" long" }
         val c = Canvas(zone, len)
-        for (y in 0 until len) {
-            val ht = when { y == 0 || y == len - 1 -> 1; y == 1 || y == len - 2 -> 2; else -> 3 }
-            for (x in 0 until ZONE_CORRIDOR) c.put(x, y, Terrain.TRENCH)
-            for (x in ZONE_CORRIDOR until zone) c.put(x, y, Terrain.OPEN, ht)
-        }
-        return c.build(name, "Trench: a 3\" corridor along the battlefield's edge, behind a 3\" bank models may be set up on", kind = FeatureKind.TRENCH_CORRIDOR)
+        for (y in 0 until len) for (x in 0 until zone) if (Pos(x, y) !in holes) c.put(x, y, Terrain.TRENCH)
+        return c.build(name, "Trench: a corridor as deep as the Deployment Zone, between the table's rim and the parapet", kind = FeatureKind.TRENCH_CORRIDOR)
     }
-    /** The width of a zone trench's corridor (SCENARIOS-11). */
-    const val ZONE_CORRIDOR = 3
+
+    /**
+     * SCENARIOS-12 P1: the parapet in front of a zone trench, [len]" long and 1" wide: raised ground 3" high (the zone trench's inner bank), sloping 2" and
+     * 1" toward each end, where the trench breaks, so models climb out there (Rulebook p.31). It stands between the zone and No Man's Land.
+     */
+    fun zoneParapet(len: Int, name: String = "Parapet"): Piece {
+        require(len >= 6) { "a parapet runs along a zone trench at least 6\" long" }
+        val c = Canvas(1, len)
+        for (y in 0 until len) c.put(0, y, Terrain.OPEN, when { y == 0 || y == len - 1 -> 1; y == 1 || y == len - 2 -> 2; else -> Maps.PARAPET_HEIGHT })
+        return c.build(name, "Parapet: the zone trench's 3\" bank, between the Deployment Zone and No Man's Land", kind = FeatureKind.RAISED_GROUND)
+    }
 
     /** A cloud of smoke: a Line-of-Sight overlay that blocks sight at any height and never affects movement. Its cells keep the ground below as it is. */
     fun smokeCloud(w: Int = 4, h: Int = 3, name: String = "Smoke"): Piece {

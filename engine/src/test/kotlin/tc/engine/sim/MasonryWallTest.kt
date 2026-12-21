@@ -19,7 +19,7 @@ class MasonryWallTest {
     private val data = TestShared.data
 
     /** A 43 x 37 table with [piece] at (10, 10). */
-    private fun board(piece: Piece) = Maps.board(MapLayout("t", "t", 43, 37, listOf(Placement(piece, 10, 10)))).battlefield()   // SCENARIOS-11: battlefield coordinates
+    private fun board(piece: Piece) = Maps.board(MapLayout("t", "t", 43, 37, listOf(Placement(piece, 10, 10)))).layoutView()   // SCENARIOS-11: battlefield coordinates
 
     private fun game(b: Board, vararg ms: Triple<Int, String, Pos>): GameState {
         val models = ms.mapIndexed { i, (side, id, pos) -> ModelState(i, side, i, data.model(id), pos) }

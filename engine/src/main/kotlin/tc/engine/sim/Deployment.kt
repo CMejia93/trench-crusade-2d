@@ -60,11 +60,17 @@ object Deployment {
     }
 
     /**
-     * SCENARIOS-11 P2: a cell of a zone trench, whose corridor and bank a model may be set up on at their own height (Rulebook p.77: on the battlefield
+     * SCENARIOS-11 P2: a cell of a zone trench, whose corridor (SCENARIOS-12: the whole zone) a model may be set up on at its own height (Rulebook p.77: on the battlefield
      * or in terrain that isn't Impassable; p.31: a trench's raised ground has flat tops of Open terrain, the battlefield's ground level). Other pieces
      * standing in a zone keep the ground-level set-up.
      */
     fun onZoneTrench(b: Board, p: Pos) = Maps.isZoneTrench(b.featureAt(p))
+
+    /** SCENARIOS-12: the cell in front of [p] (toward No Man's Land) is the parapet, standing on this row. */
+    private fun behindParapet(b: Board, p: Pos, left: Boolean): Boolean {
+        val q = Pos(p.x + if (left) 1 else -1, p.y)
+        return b.isParapet(q) && b.heightAt(q) >= Maps.PARAPET_HEIGHT
+    }
 
     /** Another model on the table stands on cell [p] ([except] left out: a model is never in its own way). Deployment keeps one model per cell: stricter than the book, always legal (SIM-27). */
     private fun taken(g: GameState, p: Pos, except: ModelState?) = g.models.any { it !== except && it.onTable && it.pos == p }
@@ -92,9 +98,9 @@ object Deployment {
             val depth = if (left) p.x - g.board.fieldLeft else g.board.fieldRight - p.x          // 0 = back edge (the battlefield's), zone depth - 1 = frontmost column
             var s = if (backRanks(m)) -depth * 1.0 else depth * 1.0
             if (backRanks(m) && g.board.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER }) s += 1.5
-            // SCENARIOS-5 P3: the zone trench's corridor, behind its bank, before the open gaps; SCENARIOS-11 P2: a shooter takes the bank's top instead,
-            // to see over No Man's Land
-            if (backRanks(m)) { if (onZoneTrench(g.board, p) && g.board.heightAt(p) >= 3) s += 4.0 }
+            // SCENARIOS-5 P3: the zone trench's corridor, behind its bank, before the open gaps; SCENARIOS-12 P1: no bank in the zone now, so a shooter
+            // takes the corridor's front column, right behind the parapet
+            if (backRanks(m)) { if (onZoneTrench(g.board, p) && depth == g.board.zoneDepth - 1 && behindParapet(g.board, p, left)) s += 6.0 }
             else if (g.board.at(p) == Terrain.TRENCH) s += 2.5
             s -= Math.abs(p.y - mid) * 0.12
             s + (if (noise) rng.nextInt(1000) / 400.0 else 0.0)

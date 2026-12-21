@@ -240,17 +240,19 @@ const val CLAIM_MS = 120_000L
     val zoneDepth: Int = tc.engine.sim.Deployment.ZONE_DEPTH,
     /** SCENARIOS-11: the columns beyond the battlefield on each side ([Board.rim]). */
     val rim: Int = 0,
+    /** SCENARIOS-12: the parapet columns between each zone and No Man's Land ([Board.parapet]). */
+    val parapet: Int = 0,
 ) {
     fun board(): Board {
         fun <T> read(s: String, all: List<T>) = s.map { c -> all.getOrNull(c - 'a') ?: throw SerializationException("no cell of kind $c") }
-        return Board(width, height, read(terrain, Terrain.entries), ground, trenches, obstacles, read(looks, Look.entries), features, smoke, pieces, fire, ladders, elements, guns, zoneDepth, rim)
+        return Board(width, height, read(terrain, Terrain.entries), ground, trenches, obstacles, read(looks, Look.entries), features, smoke, pieces, fire, ladders, elements, guns, zoneDepth, rim, parapet)
     }
     companion object {
         fun of(b: Board): BoardDto {
             val cells = (0 until b.width * b.height).map { Pos(it % b.width, it / b.width) }
             fun text(i: (Pos) -> Int) = cells.joinToString("") { ('a' + i(it)).toString() }
             return BoardDto(b.width, b.height, text { b.at(it).ordinal }, cells.map { b.groundAt(it) }, cells.map { b.obstacleAt(it) }, text { b.lookAt(it).ordinal }, b.trenchSections,
-                b.features, cells.filter { b.isSmoke(it) }.toSet(), b.pieces, b.fire, b.ladders, b.elements, b.guns, b.zoneDepth, b.rim)
+                b.features, cells.filter { b.isSmoke(it) }.toSet(), b.pieces, b.fire, b.ladders, b.elements, b.guns, b.zoneDepth, b.rim, b.parapet)
         }
     }
 }

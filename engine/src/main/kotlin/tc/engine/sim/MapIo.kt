@@ -38,7 +38,7 @@ object MapIo {
     private val json = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
 
     fun toDto(l: MapLayout): MapDto {
-        val b = Maps.board(l).battlefield()   // SCENARIOS-11: a map file holds the battlefield; the rim is added when the board is built
+        val b = Maps.board(l).layoutView()   // SCENARIOS-11, SCENARIOS-12: a map file holds the layout; the rim and the parapets are added when the board is built
         val feats = b.features.map { f ->
             val base = f.cells.minOfOrNull { b.groundAt(it) } ?: 0
             FeatureDto(
@@ -68,7 +68,8 @@ object MapIo {
     }
 
     fun fromDto(d: MapDto): MapLayout {
-        val placements = d.features.sortedBy { it.setupOrder }.map { f ->
+        // SCENARIOS-12: a book table's zone trenches are dug again when its board is built (Maps.board), whatever form a file saved them in
+        val placements = d.features.filter { d.zoneDepth < Maps.ZONE || !it.id.startsWith(Maps.ZONE_TRENCH_ID) }.sortedBy { it.setupOrder }.map { f ->
             val xs = f.cells.map { it.x }; val ys = f.cells.map { it.y }
             val x0 = xs.min(); val y0 = ys.min()
             val cells = f.cells.associate { c ->
