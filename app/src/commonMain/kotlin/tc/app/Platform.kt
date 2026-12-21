@@ -90,6 +90,9 @@ internal object JMath {
     fun round(x: Double): Long = kotlin.math.floor(x + 0.5).toLong()
 }
 
+/** The font for text in columns. */
+internal expect val monoFont: androidx.compose.ui.text.font.FontFamily
+
 /** Text with no extra font padding (Android's `includeFontPadding = false`); the web has none to take away. */
 internal expect val NoFontPadding: androidx.compose.ui.text.PlatformTextStyle?
 

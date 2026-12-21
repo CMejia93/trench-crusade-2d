@@ -7,6 +7,7 @@ import tc.engine.platform.Inbox
 import tc.engine.platform.SharedInbox
 import tc.engine.platform.resourceReader
 import tc.engine.play.InteractiveSession
+import tc.engine.sim.BatchJob
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.js.js
@@ -79,15 +80,21 @@ private class HostEnd : Transport {
     override fun close() {}
 }
 private fun post(t: String, s: String) { js("self.postMessage({ t, s })") }
-private fun onStart(f: (JsAny, String, String) -> Unit) { js("{ self.onmessage = e => { self.onmessage = null; f(e.data.box, e.data.resources, e.data.setup); }; }") }
+private fun onStart(f: (JsAny?, String, String) -> Unit) { js("{ self.onmessage = e => { self.onmessage = null; f(e.data.box, e.data.resources, e.data.setup); }; }") }
 
 /**
- * What the Worker's script runs (src/workerhost): waits for the page's [SoloSetup], then plays and serves its match until the page ends the Worker. It never
+ * What the Worker's script runs (src/workerhost): waits for the page's [SoloSetup] (or, with no shared buffer, a [BatchJob] to play: [WebBatch]), then plays and serves its match until the page ends the Worker. It never
  * comes back to the event loop; everything the page sends is read by [SharedInbox], mostly from inside the rules, where the game waits for an answer.
  */
 fun runWorkerHost() {
     onStart { box, resources, setup ->
         resourceReader = { readText(resources + it.removePrefix("/")) }
+        if (box == null) {
+            val job = BatchJob.decode(setup)
+            Tr.lang = job.lang
+            job.play(GameData.loadBundled()) { post("game", it.encode()) }
+            return@onStart
+        }
         val s = SoloSetup.decode(setup)
         Tr.lang = s.lang
         val data = GameData.loadBundled()

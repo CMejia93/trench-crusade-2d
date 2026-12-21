@@ -1,7 +1,5 @@
 package tc.app
 
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,9 +10,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,7 +22,8 @@ import tc.engine.roster.Rosters
 import tc.engine.roster.Template
 import tc.engine.roster.Templates
 import tc.engine.sim.Scenario
-import tc.engine.sim.Simulator
+import tc.engine.sim.BatchJob
+import tc.engine.platform.nanoTime
 
 /**
  * APP-125 (docs/plans/2026-12-18-app-122-menus-without-scrolling.md): Warband vs warband's choices. Each side (0 = A, 1 = B) is picked as in
@@ -112,25 +109,22 @@ internal class VersusState(val data: GameData, val all: List<Roster>) {
  */
 @Composable
 fun SimScreen(onBack: () -> Unit) {
-    val ctx = LocalContext.current
-    val handler = remember { Handler(Looper.getMainLooper()) }
-    val st = remember { VersusState(Holder.data, RosterStore.pool(ctx)) }
+    val device = rememberDevice()
+    val st = remember { VersusState(Holder.data, RosterStore.pool(device)) }
     var running by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf("") }
+    var played by remember { mutableStateOf(0) }
+    var stop by remember { mutableStateOf<() -> Unit>({}) }
+    DisposableEffect(Unit) { onDispose { stop() } }
 
     fun run() {
         val a = st.roster(0) ?: return
         val b = st.roster(1) ?: return
-        running = true; result = ""
+        running = true; result = ""; played = 0
         val data = st.data
         val wa = Rosters.warband(data, a, "A"); val wb = Rosters.warband(data, b, "B")
-        val sc = st.scenario; val pa = st.styles[0]; val pb = st.styles[1]; val n = st.games
-        Thread {
-            val text = try {
-                Simulator.runBatch(data, wa, wb, n, System.nanoTime(), pa, pb, scenario = sc).format()
-            } catch (e: Throwable) { Tr.t("ui.sim.failed", "why" to e.message) }
-            handler.post { result = text; running = false }
-        }.start()
+        val job = BatchJob(wa, wb, st.games, nanoTime(), st.styles[0], st.styles[1], st.scenario)
+        stop = playBatch(data, job, { played = it }, { why -> result = Tr.t("ui.sim.failed", "why" to why); running = false }) { result = it.format(); running = false }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -146,7 +140,7 @@ fun SimScreen(onBack: () -> Unit) {
                         FormatField(st, Modifier.fillMaxWidth())
                         GamesField(st, Modifier.fillMaxWidth())
                         Spacer(Modifier.weight(1f))
-                        RunNote(st, running)
+                        RunNote(st, running, played)
                         TacticalButton(if (running) Tr.t("ui.sim.running") else Tr.t("ui.sim.run"), { run() }, Modifier.fillMaxWidth().testTag("sim.run"), enabled = st.ready && !running)
                     }
                     Results(result, Modifier.weight(1f).fillMaxHeight())
@@ -164,7 +158,7 @@ fun SimScreen(onBack: () -> Unit) {
                     SideFields(st, 0)
                     SideFields(st, 1)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.weight(1f)) { RunNote(st, running) }
+                        Box(Modifier.weight(1f)) { RunNote(st, running, played) }
                         TacticalButton(if (running) Tr.t("ui.sim.running") else Tr.t("ui.sim.run"), { run() }, Modifier.testTag("sim.run"), enabled = st.ready && !running)
                     }
                     Results(result, Modifier.weight(1f).fillMaxWidth())
@@ -192,10 +186,11 @@ private fun GamesField(st: VersusState, modifier: Modifier) = ChoiceBox(
 
 /** What is missing (amber), or the match about to run; a short line over ▶ Run. */
 @Composable
-private fun RunNote(st: VersusState, running: Boolean) {
+private fun RunNote(st: VersusState, running: Boolean, played: Int) {
     val miss = st.missing
     val text = when {
         miss != null -> Tr.t(if (miss == 0) "ui.sim.pickA" else "ui.sim.pickB")
+        running && played > 0 -> Tr.t("ui.sim.running") + " $played / ${st.games}"
         running -> Tr.t("ui.sim.runningLong")
         else -> Tr.t("ui.sim.nGames", "n" to st.games)
     }
@@ -249,7 +244,7 @@ private fun SideFields(st: VersusState, side: Int) {
 private fun Results(result: String, modifier: Modifier) {
     Column(modifier.panel(false).verticalScroll(rememberScrollState()).testTag("sim.results").padding(10.dp)) {
         if (result.isEmpty()) Text(Tr.t("ui.sim.aboutHere"), color = P.ash, fontSize = 13.sp)
-        else Text(result, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+        else Text(result, fontFamily = monoFont, fontSize = 12.sp)
     }
 }
 

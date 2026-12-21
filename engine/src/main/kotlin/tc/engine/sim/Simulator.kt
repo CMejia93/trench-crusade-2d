@@ -57,7 +57,7 @@ class Game(val state: GameState, private val ais: Array<out Player>) {
 }
 
 /** Result of one game, from the point of view of warbands A (index 0) and B (index 1). */
-class GameResult(
+@Serializable class GameResult(
     val winner: Int, val turns: Int, val reason: String,
     val ducatsTaken: IntArray, val survivors: IntArray, val vp: IntArray,
     /** per warband, per roster slot */

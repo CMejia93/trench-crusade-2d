@@ -24,6 +24,8 @@ import kotlinx.coroutines.Dispatchers
 
 internal actual fun uptimeMillis(): Long = android.os.SystemClock.uptimeMillis()
 
+internal actual val monoFont: androidx.compose.ui.text.font.FontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+
 internal actual val NoFontPadding: androidx.compose.ui.text.PlatformTextStyle? = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
 
 internal actual val EdgeToEdgeDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
