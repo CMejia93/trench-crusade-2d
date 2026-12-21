@@ -26,6 +26,8 @@ data class MapProfile(
     val maxAttempts: Int = 60,
     /** The least soft score (0-100) a table needs to be accepted. */
     val minScore: Double = 62.0,
+    /** SCENARIOS-7: two raised levels (3"-4" and 5"+) and a mix of objective protections are hard checks (the new tables; the generator's from P4). */
+    val strictTables: Boolean = false,
 ) {
     val width: Int get() = playW + 2 * zone
     val height: Int get() = playH
@@ -45,7 +47,7 @@ data class MapProfile(
         fun forLayout(l: MapLayout): MapProfile {
             val base = listOf(LEGACY_43x37, SQUARE_36, SQUARE_48).firstOrNull { it.width == l.w && it.height == l.h } ?: LEGACY_43x37.copy(id = "custom", playW = l.w - 2 * l.zone, playH = l.h, zone = l.zone)
             val markers = Maps.board(l).objectiveFeatures.size
-            return base.copy(objectiveFeatures = markers)
+            return base.copy(objectiveFeatures = markers, strictTables = l in Maps.newTables)
         }
     }
 }

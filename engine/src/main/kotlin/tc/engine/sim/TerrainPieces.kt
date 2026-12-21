@@ -503,12 +503,15 @@ object TerrainPieces {
         return c.build(name, "Trench: a ${corridor}\" corridor dug ${depth}\" below the table", sectionRow = corridor / 2, kind = FeatureKind.TRENCH_CORRIDOR)
     }
 
-    /** SCENARIOS-10: [dugTrench] running north-south; its middle column is the Trench section (p.93). */
-    fun dugTrenchV(len: Int = 10, corridor: Int = 2, depth: Int = 3, name: String = "Trench"): Piece {
+    /**
+     * SCENARIOS-10: [dugTrench] running north-south; its middle column is the Trench section (p.93). SCENARIOS-7: an end that joins another length of
+     * trench is not stepped up ([stepNorth], [stepSouth] false), so the floor runs on at full depth through the join.
+     */
+    fun dugTrenchV(len: Int = 10, corridor: Int = 2, depth: Int = 3, name: String = "Trench", stepNorth: Boolean = true, stepSouth: Boolean = true): Piece {
         require(corridor in 2..4) { "a trench is 2\"-4\" wide" }
         require(len >= 6 && depth in 2..3) { "a dug trench is at least 6\" long and 2\"-3\" deep" }
         val c = Canvas(corridor, len)
-        for (y in 0 until len) for (r in 0 until corridor) c.put(r, y, Terrain.TRENCH, dugFloor(minOf(y, len - 1 - y), depth))
+        for (y in 0 until len) for (r in 0 until corridor) c.put(r, y, Terrain.TRENCH, dugFloor(minOf(if (stepNorth) y else len, if (stepSouth) len - 1 - y else len), depth))
         return c.build(name, "Trench: a ${corridor}\" corridor dug ${depth}\" below the table", kind = FeatureKind.TRENCH_CORRIDOR, sectionCol = corridor / 2)
     }
 
@@ -751,6 +754,63 @@ object TerrainPieces {
         return c.build(name, "Redoubt: 3\" raised ground with a 1\" sandbag parapet, ladders at two gaps", kind = FeatureKind.RAISED_GROUND)
     }
 
+    // SCENARIOS-7: platforms to fight on (Christian, 2026-12-20: solid now; MOVE-17 opens the room under them later) and the trench junction
+
+    /**
+     * SCENARIOS-7: a bastion: masonry-faced raised ground [top]" high (Rulebook p.30: up to 6"), a [w]" x [d] - 1" flat top with sheer sides, a stair of
+     * 1" steps along its south side, a ladder up the west face (MOVE-5) and a 1" sandbag parapet along the east (front) edge with a 2" gap in its middle.
+     */
+    fun bastion(w: Int = 7, d: Int = 7, top: Int = 6, name: String = "Bastion"): Piece {
+        require(top in 3..6 && w >= top && w <= 12 && d in 4..12) { "a bastion is 3\"-6\" high, at most 12\" across, as wide as it is high" }
+        val c = Canvas(w, d)
+        c.rect(0, 0, w, d - 1, Terrain.OPEN, top)
+        for (s in 1 until top) c.put(s - 1, d - 1, Terrain.OPEN, s)
+        for (x in top - 1 until w) c.put(x, d - 1, Terrain.OPEN, top)
+        c.ladder(0, (d - 1) / 2)
+        val gap = (d - 1) / 2
+        for (y in 0 until d - 1) if (y != gap && y != gap - 1) c.put(w - 1, y, Terrain.COVER, top, 1, Look.SANDBAGS)
+        return c.build(name, "Bastion: $top\" raised ground, sheer sides, a stair on one side and a ladder on another, a sandbag parapet", kind = FeatureKind.RAISED_GROUND)
+    }
+
+    /** SCENARIOS-7: a gun deck: a 3" timber platform, a ramp (1", 2") up its west side, a 1" sandbag parapet with a 2" gap along the east edge, a wrecked gun on it. */
+    fun gunDeck(w: Int = 6, d: Int = 4, name: String = "Gun deck"): Piece {
+        require(w in 5..8 && d in 3..6) { "a gun deck is 5\"-8\" x 3\"-6\"" }
+        val c = Canvas(w, d)
+        for (y in 0 until d) { c.put(0, y, Terrain.OPEN, 1); c.put(1, y, Terrain.OPEN, 2); for (x in 2 until w) c.put(x, y, Terrain.OPEN, 3) }
+        for (y in 0 until d) if (y != d / 2 && y != d / 2 - 1) c.put(w - 1, y, Terrain.COVER, 3, 1, Look.SANDBAGS)
+        c.put(w - 3, 0, Terrain.COVER, 3, 2, Look.GUN)
+        return c.build(name, "Gun deck: a 3\" platform with a ramp, a sandbag parapet and a wrecked gun", kind = FeatureKind.RAISED_GROUND)
+    }
+
+    /**
+     * SCENARIOS-7: a scaffold tower: a solid [n]" x [n]" platform [top]" high, sheer on every side (MOVE-17 later opens the room under it), with a ladder on
+     * two opposite corners (MOVE-5), or none: a rock stack or a fallen spire, climbed only (p.19).
+     */
+    fun scaffoldTower(n: Int = 4, top: Int = 5, ladders: Boolean = true, name: String = if (ladders) "Scaffold tower" else "Rock stack"): Piece {
+        require(n in 3..6 && top in 3..6) { "a scaffold tower is 3\"-6\" across and 3\"-6\" high" }
+        val c = Canvas(n, n)
+        c.rect(0, 0, n, n, Terrain.OPEN, top)
+        if (ladders) { c.ladder(0, 1); c.ladder(n - 1, n - 2) }
+        return c.build(name, "A $top\" platform, sheer sides" + if (ladders) ", ladders" else ", climbed", kind = FeatureKind.RAISED_GROUND)
+    }
+
+    /**
+     * SCENARIOS-7: the trench junction (10" x 12", point-symmetric), dug 3" below the table (SCENARIOS-10): corridor A runs down the west (x 2-3, rows 0-8),
+     * corridor B up the east (x 6-7, rows 3-11), joined by two cross-saps (rows 3-4 and 7-8); a 2" x 2" command post stands 3" high between them, its
+     * ladders up from the trench floor (MOVE-5). Both corridors are open at their far ends, where the next length of trench joins at full depth (the
+     * trench lengths joined to it carry the Trench sections, p.93).
+     */
+    fun junction(name: String = "Trench junction"): Piece {
+        val c = Canvas(10, 12)
+        val floor = -3
+        for (y in 0..8) for (x in 2..3) c.put(x, y, Terrain.TRENCH, floor)
+        for (y in 3..11) for (x in 6..7) c.put(x, y, Terrain.TRENCH, floor)
+        for (y in listOf(3, 4, 7, 8)) for (x in 2..7) c.put(x, y, Terrain.TRENCH, floor)
+        c.rect(4, 5, 2, 2, Terrain.OPEN, 3)
+        c.ladder(4, 5); c.ladder(5, 6)
+        return c.build(name, "Trench junction: two dug corridors joined by cross-saps round a 3\" command post", kind = FeatureKind.TRENCH_CORRIDOR)
+    }
+
     // battlefield clutter (Christian, 2026-12-21: crates, ammunition boxes, spent shells, wrecked transports, tanks and guns)
 
     /** A supply dump: crates (2"), ammunition boxes and a pile of spent shell cases (1"): Cover, does not block sight, crossed, not stood on. */
@@ -808,12 +868,15 @@ object TerrainPieces {
         )
     }
 
+    /** The pieces SCENARIOS-7 adds for its tables. */
+    val scenarios7: List<Piece> by lazy { listOf(bastion(), gunDeck(), scaffoldTower(), scaffoldTower(ladders = false), junction()) }
+
     val all: List<Piece> by lazy {
         listOf(
             hill(9, 9, 3, "Low rise"), hill(11, 11, 5, "Tall hill"), mesa(6, 4, 6, "Rock shelf"), ziggurat(), tower(), ruinedBuilding(), cornerRuin(),
             lowWallV(8), trenchSection(), trenchBend(), craterField(), wireField(), swamp(), lavaPool(), stream(14, 3, 9), landmark(), ridge(),
             barrels(), crates(), rocks(), debris(), sandbagsV(), ruinWallV(5), pillar(), crateStack(), wreck(),
             wallL(), brokenWallV(6), ledgeWallV(5), barricadeV(), fenceV(), columnRowV(),
-        ) + scenarios6
+        ) + scenarios6 + scenarios7
     }
 }

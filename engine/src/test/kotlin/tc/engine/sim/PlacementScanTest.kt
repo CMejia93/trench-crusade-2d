@@ -50,7 +50,9 @@ class PlacementScanTest {
             val cells = (0 until b.height).flatMap { y -> (0 until b.width).map { x -> Pos(x, y) } }.filter { b.passable(it) }
             val reached = cells.filter { b.heightAt(it) == 0 }.toHashSet(); val todo = ArrayDeque(reached)
             while (todo.isNotEmpty()) { val p = todo.removeFirst(); for (n in b.neighbors(p)) if (b.passable(n) && n !in reached && !g.climbs(p, n)) { reached += n; todo += n } }
-            val left = cells.filter { it !in reached && b.groundAt(it) >= 2 && b.obstacleAt(it) == 0 }.toHashSet()
+            // SCENARIOS-7: a rock stack is only climbed (Christian, 2026-12-20): a block of raised ground with sheer sides all round and no ladder
+            fun climbedOnly(f: TerrainFeature?) = f != null && f.kind == FeatureKind.RAISED_GROUND && f.cells.all { b.groundAt(it) >= 3 && it !in b.ladders }
+            val left = cells.filter { it !in reached && b.groundAt(it) >= 2 && b.obstacleAt(it) == 0 && !climbedOnly(b.featureAt(it)) }.toHashSet()
             while (left.isNotEmpty()) {
                 val start = left.first(); val level = HashSet<Pos>(); val q = ArrayDeque(listOf(start)); left -= start
                 while (q.isNotEmpty()) { val p = q.removeFirst(); level += p; for (n in b.neighbors(p)) if (n in left && b.groundAt(n) == b.groundAt(p)) { left -= n; q += n } }

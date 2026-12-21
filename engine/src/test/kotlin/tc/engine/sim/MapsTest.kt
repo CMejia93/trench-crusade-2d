@@ -51,7 +51,10 @@ class MapsTest {
         }
     }
 
-    /** Every cell a model can stand on without climbing an obstacle can be reached from the edge without a climb (a step of more than 1"). */
+    /**
+     * Every cell a model can stand on without climbing an obstacle can be reached from the edge without a climb (a step of more than 1"). SCENARIOS-7: a
+     * ladder (MOVE-5, Rulebook p.19: climbed as Open terrain) is a way up too.
+     */
     @Test fun everyWalkableCellIsReachableWithoutClimbing() {
         for (l in Maps.all) {
             val b = Maps.board(l)
@@ -59,9 +62,11 @@ class MapsTest {
             val seen = HashSet<Pos>(); val q = ArrayDeque<Pos>(); q += start; seen += start
             while (q.isNotEmpty()) {
                 val c = q.removeFirst()
-                for (n in b.neighbors(c)) if (b.passable(n) && Math.abs(b.heightAt(n) - b.heightAt(c)) <= 1 && seen.add(n)) q += n
+                for (n in b.neighbors(c)) if (b.passable(n) && (Math.abs(b.heightAt(n) - b.heightAt(c)) <= 1 || c in b.ladders || n in b.ladders) && seen.add(n)) q += n
             }
-            val missed = cells(b).filter { b.passable(it) && b.obstacleAt(it) <= 1 && it !in seen }
+            // SCENARIOS-7: a rock stack is only climbed (Christian, 2026-12-20): a block of raised ground with sheer sides all round and no ladder
+            fun climbedOnly(f: TerrainFeature?) = f != null && f.kind == FeatureKind.RAISED_GROUND && f.cells.all { b.groundAt(it) >= 3 && it !in b.ladders }
+            val missed = cells(b).filter { b.passable(it) && b.obstacleAt(it) <= 1 && it !in seen && !climbedOnly(b.featureAt(it)) }
             assertTrue(missed.isEmpty(), "${l.id}: unreachable cells without climbing: ${missed.take(8)}")
         }
     }

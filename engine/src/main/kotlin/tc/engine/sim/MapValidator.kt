@@ -130,8 +130,16 @@ object MapValidator {
             val firstN = b.features.filter { it.setupOrder in 1..profile.objectiveFeatures }
             check("objectives-placed-first", true, firstN.size == profile.objectiveFeatures && firstN.all { it.isObjective }, "the first ${profile.objectiveFeatures} pieces of the setup are not the objective pieces")
             check("objective-markers", true, objs.all { o -> val m = o.objectiveMarker!!; m in o.cells && b.passable(m) && b.at(m) == Terrain.OPEN && b.obstacleAt(m) == 0 }, "an objective marker does not stand on bare floor of its piece")
-            check("objective-pieces", true, objs.all { it.kind == FeatureKind.RUINED_BUILDING && it.area >= 20 }, "an objective piece is not a ruined building of at least 20 cells")
+            // SCENARIOS-7 (Christian, 2026-12-20): every objective is protected by its piece (a ruined building, a raised redoubt, a sandbag ring),
+            // with at least two kinds on a table of three or more objectives
+            val kinds = objs.associate { it.id to protectionOf(b, it) }
+            check("objectives-protected", true, kinds.values.all { it != null }, "objective pieces that do not protect their marker: ${kinds.filterValues { it == null }.keys}")
+            check("objective-protection-kinds", profile.strictTables, objs.size < 3 || kinds.values.filterNotNull().toSet().size >= 2, "every objective is protected the same way (${kinds.values.toSet()}); a table mixes at least two kinds")
         }
+        // SCENARIOS-7 (Rulebook p.29, Two (or More) Levels): a level at 3"-4" and one at 5" or more, each flat ground a model stands on. This and the mix
+        // of protections are hard under a strict profile (the new tables; the generator's from SCENARIOS-7 P4), warnings on the rest
+        val flatLevels = raisedLevels(b)
+        check("two-levels", profile.strictTables, flatLevels.any { it in 3..4 } && flatLevels.any { it >= 5 }, "raised levels at ${flatLevels.sorted()}\"; a table needs one at 3\"-4\" and one at 5\" or more")
         // a v1.1 corridor: between raised banks (zone trenches, the book's form) or dug below the table (SCENARIOS-10, the combat strip's)
         val trenches = full.features.filter { it.kind == FeatureKind.TRENCH_CORRIDOR && full.trenchCells(it).isNotEmpty() && (Maps.isZoneTrench(it) || it.cells.any { c -> full.groundAt(c) >= 1 } || isDug(full, it)) }
         if (profile.trenchCorridors > 0) check("trench-present", true, trenches.size >= 2 * profile.trenchCorridors, "the profile asks for ${profile.trenchCorridors} trench corridor(s) and their twins, the table has ${trenches.size}")
@@ -219,8 +227,11 @@ object MapValidator {
 
         // objective access: how many different ways in
         val entrances = HashMap<String, List<Pos>>(); val entranceClusters = HashMap<String, Int>()
+        // SCENARIOS-7: a way in is a door, a breach or a gap (a cell of the piece with no obstacle) a model walks or steps through (1" at most), or
+        // climbs by a ladder (MOVE-5): a ring's rim of sandbags or a ruin's window sill is crossed, but it is not counted as an entrance
         for (o in objs) {
-            val inside = o.cells.filter { c -> b.passable(c) && b.neighbors(c).any { n -> n !in o.cells && b.passable(n) && Math.abs(b.heightAt(n) - b.heightAt(c)) <= 1 && b.at(n) != Terrain.DANGEROUS } }
+            val inside = o.cells.filter { c -> b.passable(c) && b.obstacleAt(c) == 0 && b.neighbors(c).any { n -> n !in o.cells && b.passable(n) && b.obstacleAt(n) == 0 &&
+                (Math.abs(b.heightAt(n) - b.heightAt(c)) <= 1 || c in b.ladders || n in b.ladders) && b.at(n) != Terrain.DANGEROUS } }
             entrances[o.id] = inside
             entranceClusters[o.id] = clusters(inside)
         }
@@ -414,28 +425,67 @@ object MapValidator {
         return out
     }
 
+    /**
+     * SCENARIOS-7: how an objective piece protects its marker, or null: "ruin" (inside a ruined building of 20 cells or more), "redoubt" (on raised ground
+     * of 3" or more: a redoubt, a command post, an upper floor) or "ring" (inside a ring of sandbags: the piece's sandbags lie on all four sides of the marker, its gaps aside).
+     */
+    fun protectionOf(b: Board, o: TerrainFeature): String? {
+        val m = o.objectiveMarker ?: return null
+        if (o.kind == FeatureKind.RUINED_BUILDING && o.area >= 20) return "ruin"
+        if (b.groundAt(m) >= 3) return "redoubt"
+        val bags = o.cells.filter { b.at(it) == Terrain.COVER && b.lookAt(it) == Look.SANDBAGS }
+        val ring = bags.any { it.x < m.x } && bags.any { it.x > m.x } && bags.any { it.y < m.y } && bags.any { it.y > m.y }
+        return if (ring) "ring" else null
+    }
+
+    /** SCENARIOS-7: the heights of the raised levels (3" or more) where a 2" x 2" block of flat ground stands clear of obstacles. */
+    fun raisedLevels(b: Board): Set<Int> {
+        val out = HashSet<Int>()
+        for (x in 0 until b.width - 1) for (y in 0 until b.height - 1) {
+            val g = b.groundAt(Pos(x, y))
+            if (g >= 3 && listOf(Pos(x, y), Pos(x + 1, y), Pos(x, y + 1), Pos(x + 1, y + 1)).all { b.groundAt(it) == g && b.obstacleAt(it) == 0 && b.passable(it) }) out += g
+        }
+        return out
+    }
+
     /** SCENARIOS-10: a trench dug into the table: some of its floor lies below 0". */
     fun isDug(b: Board, f: TerrainFeature): Boolean = b.trenchCells(f).any { b.groundAt(it) < 0 }
 
     /**
-     * The widths, in inches, of a trench corridor measured across it at every position along it; empty for legacy sections of bare trench cells. A side is a
-     * wall when the ground beside the corridor stands 1" or more above its floor: a raised bank, or the table beside a dug trench (SCENARIOS-10).
+     * The widths, in inches, of a trench corridor measured across it at every position along it; empty for legacy sections of bare trench cells. SCENARIOS-7:
+     * a cell's width is the side of the largest square of the trench's cells that holds it, so a junction's cross-saps are measured across their own run, not along the
+     * corridor they join. A side is a wall when the ground just past the corridor (across its shorter run through the cell) stands 1" or more above the
+     * floor: a raised bank, or the table beside a dug trench (SCENARIOS-10); a missing wall reads 99.
      */
     fun trenchWidths(b: Board, f: TerrainFeature): List<Int> {
         val tc = b.trenchCells(f)
         if (tc.isEmpty()) return emptyList()
+        val set = tc.toHashSet()
+        fun run(c: Pos, dx: Int, dy: Int): Pair<Pos, Pos> {
+            var lo = c; while (Pos(lo.x - dx, lo.y - dy) in set) lo = Pos(lo.x - dx, lo.y - dy)
+            var hi = c; while (Pos(hi.x + dx, hi.y + dy) in set) hi = Pos(hi.x + dx, hi.y + dy)
+            return lo to hi
+        }
+        // the largest all-trench square with its top-left corner at each cell, then the largest square holding each cell
+        val corner = HashMap<Pos, Int>()
+        for (c in tc.sortedWith(compareByDescending<Pos> { it.y }.thenByDescending { it.x })) {
+            val r = Pos(c.x + 1, c.y); val d = Pos(c.x, c.y + 1); val rd = Pos(c.x + 1, c.y + 1)
+            corner[c] = 1 + minOf(corner[r] ?: 0, corner[d] ?: 0, corner[rd] ?: 0)
+        }
+        val width = HashMap<Pos, Int>()
+        for ((c, k) in corner) for (i in 0 until k) for (j in 0 until k) { val q = Pos(c.x + i, c.y + j); if ((width[q] ?: 0) < k) width[q] = k }
+        fun wall(side: Pos, floor: Int) = b.inBounds(side) && b.groundAt(side) >= floor + 1 && (b.groundAt(side) >= 1 || floor < 0)
+        fun walled(c: Pos): Boolean {
+            val (hl, hh) = run(c, 1, 0); val (vl, vh) = run(c, 0, 1)
+            val across = if (hh.x - hl.x <= vh.y - vl.y) listOf(Pos(hl.x - 1, c.y) to hl, Pos(hh.x + 1, c.y) to hh) else listOf(Pos(c.x, vl.y - 1) to vl, Pos(c.x, vh.y + 1) to vh)
+            return across.all { (side, end) -> wall(side, b.groundAt(end)) }
+        }
+        // one width per position along the trench (its longer extent), the widest square met there
         val horizontal = tc.maxOf { it.x } - tc.minOf { it.x } >= tc.maxOf { it.y } - tc.minOf { it.y }
-        val groups = if (horizontal) tc.groupBy { it.x } else tc.groupBy { it.y }
         val out = ArrayList<Int>()
-        for ((_, g) in groups) {
-            val lo = (if (horizontal) g.minOf { it.y } else g.minOf { it.x }); val hi = (if (horizontal) g.maxOf { it.y } else g.maxOf { it.x })
-            out += hi - lo + 1
-            val a = if (horizontal) Pos(g.first().x, lo - 1) else Pos(lo - 1, g.first().y)
-            val c = if (horizontal) Pos(g.first().x, hi + 1) else Pos(hi + 1, g.first().y)
-            val floorA = b.groundAt(if (horizontal) Pos(g.first().x, lo) else Pos(lo, g.first().y))
-            val floorC = b.groundAt(if (horizontal) Pos(g.first().x, hi) else Pos(hi, g.first().y))
-            fun wall(side: Pos, floor: Int) = b.inBounds(side) && b.groundAt(side) >= floor + 1 && (b.groundAt(side) >= 1 || floor < 0)
-            if (!wall(a, floorA) || !wall(c, floorC)) out += 99          // a side is missing: not a corridor between raised ground nor dug into the table
+        for ((_, g) in (if (horizontal) tc.groupBy { it.x } else tc.groupBy { it.y })) {
+            out += g.maxOf { width[it] ?: 1 }
+            if (!g.all(::walled)) out += 99      // a side is missing: not a corridor between raised ground nor dug into the table
         }
         return out
     }
