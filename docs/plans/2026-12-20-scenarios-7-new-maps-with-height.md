@@ -79,6 +79,9 @@ SCENARIOS-10 (backlog, `docs/plans/2026-12-21-scenarios-10-dug-trenches.md`) dig
 - **Lanes:** the banks no longer block sight at table level along the trenches. P2 measures the longest open lane on the two Trench Lines tables again and, if it grows past P1's 20"-23", adds cover (sandbag lines with gaps, wrecks) beside the trenches.
 - **Validator:** P2 builds on SCENARIOS-10's `trench-present`, `trench-width` and `trench-dug` checks; its own `trench-width` fix for the junction's cross-saps (above) still applies.
 
+## Amendment (2026-12-21, SCENARIOS-11)
+SCENARIOS-11 (backlog, `docs/plans/2026-12-21-scenarios-11-zone-trench-at-the-edge.md`, Christian's ask to make the whole 6" zone playable) runs before P2 (⛓ in 03). `Maps.board` then builds every book-zone table 38" wide: a 1" outer rim on the left and right that no model enters, the 6" zones and the 24" strip inside it; the zone trench is a 3" corridor along the rim and a 3" bank models may set up on. What changes here: nothing in the six layouts (`MapLayout` stays 36" wide and the rim is added at build time; they keep the zones free, and the 24" strip and the objectives stay where they are relative to the battlefield); P2's tests read positions on the board through SCENARIOS-11's battlefield helpers (board x = layout x + 1); P2's validator runs and sheets show the rim and the new zone trench, and P5's AI check sees models set up on the bank.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

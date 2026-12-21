@@ -38,6 +38,9 @@ Commits: `APP: APP-171 P1 terrain textures generator`, `APP: APP-171 P2 textured
 ## Amendment (2026-12-21, SCENARIOS-10)
 SCENARIOS-10 (backlog, runs first) adds dug trenches 3" below the table, drawn with revetment walls (timber planks over earth) and duckboards on the floor, and a slab that reaches below the lowest ground. P1 adds a side variant for the revetment and the slab's cut at the table edge where a trench meets it; the mock 6" x 6" corner shows a dug trench. P2's texture coordinates come from the world position, so faces below 0" need no special case; check one in `TableViewTest`. Ordered after SCENARIOS-10 (both change `TableMeshes.build`'s sides), no lock. Size and tag unchanged.
 
+## Amendment (2026-12-21, SCENARIOS-11)
+SCENARIOS-11 (backlog, runs first) adds a 1" outer rim along the left and right edges of every book-zone table: board cells 3" high that no model enters, drawn as an earth bank with revetment toward the zone trench's corridor. P2 textures it with the same earth top and revetment side as the banks and SCENARIOS-10's dug trenches; P3 shades it in 2D as a bank. Ordered, not locked.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
