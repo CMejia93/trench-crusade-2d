@@ -61,8 +61,18 @@ Commits: `SCENARIOS: SCENARIOS-6 P1 walls of ruined buildings climbed (Rulebook 
 - **P2 shapes:** the rampart and the firing step are raised ground (a standable 3" walk, a 2" step) with kind `SIGHT_BLOCKER`, so their faces are climbs, not raised ground's Open 3" sides. Rubble is 1" debris (stood on, Cover) in a ring of Difficult scree: a cell cannot be Difficult and carry an obstacle. Statues are drawn with their figure in 3D only; the 2D map shows them as Impassable like every landmark. New looks: `BUNKS`, `BEAMS`, `CART` (not standable).
 - **Gate:** the contact sheet (a 2D view drawn by a script after the app's tile art, and a render of each piece's 3D mesh) is in the project's files, `scenarios-6/contact-sheet-1.png` to `-3.png`.
 
+## Amendment (2026-12-21, gate feedback on P2)
+Christian's feedback on the contact sheet: more corner variants, more windows and gaps to shoot from, broken wall tops, less clean pieces, battlefield clutter. Done in 88586828:
+- **Masonry runs** (`Canvas.wallRun`): each cell's height is 1"-4", a 1" cell is a window (a sill fired over, seen over at the 1.5" eye line), `r` a rubble breach (Difficult), `.` a doorway. Ruined building, barracks, corner ruins and the redoubt's tops are broken; plain masonry walls get ragged tops and a 1" gap from 6" long.
+- **Corner ruin variants:** `cornerRuin(name, variant)`, 0 the old one, 1 a 7" x 5" ruin with crates and ammunition, 2 one with a doorway, a breach and fallen beams.
+- **Clutter and wrecks:** supply dump, ammunition boxes, spent shells (Cover, 1"-2"), wrecked tank (3", blocks sight, climbed), burnt-out transport (2", blocks sight, climbed), wrecked field gun (Cover). New looks `AMMO`, `SHELLS`, `TANK`, `TRUCK`, `GUN`; the vehicles are drawn as one model per piece in 3D.
+- **Weathering:** 3D props and masonry carry a grime tint and soot patches; broken masonry drops stones at its foot.
+- `SplitDashSessionTest` re-seeded (seed 1): the new walls changed seed 4's first Risky roll.
+- **Gate:** the new contact sheet (30 pieces) is `scenarios-6/contact-sheet-1.png` to `-4.png` in the project's files.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 (secondary account, cloud thread) | 2026-12-21T01:28-05:00 | 2026-12-21T03:25-05:00 | 1h 57m (about 20 min of it lost to a stalled turn) | fc0ad73e, dfc933b4 | P1 and P2 done; stopped at the gate; stale check: small drift (KMP platform imports, SCENARIOS-5 zones) |
 | 1 (continued) | 2026-12-21T03:38-05:00 | 2026-12-21T04:10-05:00 | 32m | 8e8ee8c0 | fix: CI #471 (the web target has no `Math`: the rubble heap uses `kotlin.math.abs`); CI #472 green |
+| 1 (continued) | 2026-12-21T04:56-05:00 | 2026-12-21T05:30-05:00 | 34m | 88586828 | gate feedback: broken tops, windows, corner variants, clutter and wrecks; back at the gate |
