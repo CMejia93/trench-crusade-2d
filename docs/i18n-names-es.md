@@ -12,8 +12,8 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Factions | 9 | approved |
 | Warband variants | 24 | approved |
 | Scenarios | 4 | approved |
-| Maps | 22 | approved |
-| Terrain pieces | 112 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19) and 25 new in SCENARIOS-6 (2026-12-21) not yet reviewed by Christian |
+| Maps | 28 | 22 approved; 6 new in SCENARIOS-7 (2026-12-21) not yet reviewed by Christian |
+| Terrain pieces | 126 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6 and 14 new in SCENARIOS-7 (2026-12-21) not yet reviewed by Christian |
 | Weapons | 135 | approved |
 | Rules, abilities, spells, equipment | 414 | approved |
 | Item card rules (kind `card`, `docs/i18n-card-rules-es.md`) | 168 | approved 2026-12-19 |
@@ -190,6 +190,12 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | No Man's Land 43x37 | Tierra de nadie 43x37 | legacy-43x37 |
 | No Man's Land 36x36 | Tierra de nadie 36x36 | square-36 |
 | No Man's Land 48x48 | Tierra de nadie 48x48 | square-48 |
+| Gallows Redoubt | Reducto de la horca (SCENARIOS-7, to review) | gallows-redoubt |
+| Cinder Shelf | Repisa de ceniza (SCENARIOS-7, to review) | cinder-shelf |
+| Barracks Row | Calle de los cuarteles (SCENARIOS-7, to review) | barracks-row |
+| Shattered Abbey | Abadía destrozada (SCENARIOS-7, to review) | shattered-abbey |
+| Forward Saps | Zapas avanzadas (SCENARIOS-7, to review) | forward-saps |
+| Crossing Saps | Zapas cruzadas (SCENARIOS-7, to review) | crossing-saps |
 
 ## Terrain pieces
 
@@ -199,11 +205,14 @@ The screens do not show piece names today; drafted in case they ever do.
 |---|---|---|
 | Aisle wall | Muro de la nave lateral | aisle-wall |
 | Altar | Altar | altar |
+| Altar dais | Estrado del altar (SCENARIOS-7, to review) | altar-dais |
 | Ammunition boxes | Cajas de munición (SCENARIOS-6, to review) | ammunition-boxes |
 | Ammunition dump | Depósito de municiones | ammunition-dump |
 | Barbed wire | Alambrada | barbed-wire |
 | Barn | Granero | barn |
 | Barrels | Barriles | barrels |
+| Bastion | Bastión (SCENARIOS-7, to review) | bastion |
+| Bell-tower base | Base del campanario (SCENARIOS-7, to review) | bell-tower-base |
 | Boulders | Peñascos | boulders |
 | Brimstone rim | Borde de azufre | brimstone-rim |
 | Broken angel | Ángel roto (SCENARIOS-6, to review) | broken-angel |
@@ -215,6 +224,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Chapter house | Sala capitular | chapter-house |
 | Choir loft | Coro alto | choir-loft |
 | Churchyard wall | Muro del camposanto | churchyard-wall |
+| Cinder shelf | Repisa de ceniza (SCENARIOS-7, to review) | cinder-shelf |
 | Cloister | Claustro | cloister |
 | Column row | Hilera de columnas | column-row |
 | Command post | Puesto de mando | command-post |
@@ -226,10 +236,12 @@ The screens do not show piece names today; drafted in case they ever do.
 | Curved sandbags | Sacos terreros en curva (SCENARIOS-6, to review) | curved-sandbags |
 | Debris | Escombros | debris |
 | Dry knoll | Loma seca | dry-knoll |
+| Dugout ruin | Ruinas del refugio (SCENARIOS-7, to review) | dugout-ruin |
 | Dyke | Dique | dyke |
 | Equestrian statue | Estatua ecuestre (SCENARIOS-6, to review) | equestrian-statue |
 | Fallen beams | Vigas caídas (SCENARIOS-6, to review) | fallen-beams |
 | Fallen bell | Campana caída | fallen-bell |
+| Fallen spire | Aguja caída (SCENARIOS-7, to review) | fallen-spire |
 | Farmhouse | Casa de labranza | farmhouse |
 | Farmhouse corner | Esquina de la casa de labranza | farmhouse-corner |
 | Feed sacks | Sacos de pienso | feed-sacks |
@@ -240,6 +252,8 @@ The screens do not show piece names today; drafted in case they ever do.
 | Gatepost | Poste de portón | gatepost |
 | Grave cross | Cruz de tumba | grave-cross |
 | Graveyard terrace | Terraza del cementerio | graveyard-terrace |
+| Guildhall | Casa gremial (SCENARIOS-7, to review) | guildhall |
+| Gun deck | Puesto de cañón (SCENARIOS-7, to review) | gun-deck |
 | Gun pit | Foso de cañón | gun-pit |
 | Gun platform | Plataforma de cañón | gun-platform |
 | Hay cart | Carro de heno | hay-cart |
@@ -266,21 +280,26 @@ The screens do not show piece names today; drafted in case they ever do.
 | Raised ground | Terreno elevado | raised-ground |
 | Rampart | Muralla (SCENARIOS-6, to review) | rampart |
 | Redoubt | Reducto (SCENARIOS-6, to review) | redoubt |
+| Refectory | Refectorio (SCENARIOS-7, to review) | refectory |
 | Ridge | Cresta | ridge |
 | River | Río | river |
 | Rock shelf | Repisa de roca | rock-shelf |
+| Rock stack | Pila de roca (SCENARIOS-7, to review) | rock-stack |
 | Rocks | Rocas | rocks |
 | Rubble corner | Esquina de escombros (SCENARIOS-6, to review) | rubble-corner |
 | Rubble heap | Montón de escombros (SCENARIOS-6, to review) | rubble-heap |
 | Rubble spill | Reguero de escombros (SCENARIOS-6, to review) | rubble-spill |
 | Ruined barracks | Cuartel en ruinas (SCENARIOS-6, to review) | ruined-barracks |
 | Ruined building | Edificio en ruinas | ruined-building |
+| Ruined chapel | Capilla en ruinas (SCENARIOS-7, to review) | ruined-chapel |
 | Ruined hall | Sala en ruinas | ruined-hall |
+| Ruined pumphouse | Casa de bombas en ruinas (SCENARIOS-7, to review) | ruined-pumphouse |
 | Ruined tower | Torre en ruinas | ruined-tower |
 | Sandbag bank | Talud de sacos terreros (SCENARIOS-6, to review) | sandbag-bank |
 | Sandbag emplacement | Emplazamiento de sacos terreros (SCENARIOS-6, to review) | sandbag-emplacement |
 | Sandbag ring | Anillo de sacos terreros (SCENARIOS-6, to review) | sandbag-ring |
 | Sandbags | Sacos terreros | sandbags |
+| Scaffold tower | Torre de andamio (SCENARIOS-7, to review) | scaffold-tower |
 | Silo base | Base de silo | silo-base |
 | Slag heap | Montón de escoria | slag-heap |
 | Slag mound | Montículo de escoria | slag-mound |
@@ -297,6 +316,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Swamp | Pantano | swamp |
 | Transept | Crucero | transept |
 | Trench | Trinchera | trench |
+| Trench junction | Cruce de trincheras (SCENARIOS-7, to review) | trench-junction |
 | Trench section | Sección de trinchera | trench-section |
 | Wall fragment | Trozo de muro | wall-fragment |
 | Wall with a firing step | Muro con banqueta de tiro (SCENARIOS-6, to review) | wall-with-a-firing-step |
