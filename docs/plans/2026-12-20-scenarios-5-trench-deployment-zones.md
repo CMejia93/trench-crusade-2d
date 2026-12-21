@@ -68,8 +68,18 @@ Christian cleared the gate on Dec 20 at 10:56 PM: all four scenarios, Eliminatio
 - The depth lives on `Board.zoneDepth`, carried by `BoardDto` and `ScenarioDto`; a saved map file writes it, and files written before keep 3.
 - `EyeCameraTest`'s bar for eye lines that skim a corner went from 0.3% to 0.4% (65 to 67 of 17,000 on the new tables). `DragSessionTest` keeps the old generated 43 x 37 table because of finding MOVE-18. `EngineEsSmokeTest` lets deed names stay in English, as book names (no Spanish names exist for them yet).
 
+## Amendment (2026-12-21, P3: the trench where the zone is free)
+Every hand-built table has pieces 0" to 2" from the edge on 16 to 28 of its 36 rows, so a trench cannot run a zone's length on any of them. Christian chose (decision card, Dec 21 12:18 AM): dig it only where the zone is free; SCENARIOS-7's tables leave the zones free for it. Built:
+- `TerrainPieces.zoneTrench(len, zone)`: as deep as the zone, a 3" corridor (columns 1-3) between a 1" bank at the table edge and a 2" bank toward No Man's Land, both 3" high, sloping 1" and 2" at each end (the corridor between two banks of `trenchCorridor`, so `trenchWidths` and the second-level check hold).
+- `Maps.board` digs it on every layout with a book zone (`l.zone >= 6`; old 3" map files get none), in runs of at least 6 rows: a row where a piece stands anywhere in either zone (or its half-turn twin) is skipped, and two 3" gaps of level ground (`Maps.zoneTrenchGaps`, rows 9-11 and 24-26 on 36") break it so models walk out. Feature ids `zone-trench-N-a/-b`, fixed (dug, not placed). The corridor's middle column is a Trench section, so the enemy's zone trench counts for Trench Raider (p.93). On a free 36" table: runs 0-8, 12-23, 27-35. On today's 14 tables only wire-gardens gets one (rows 0-5).
+- `MapValidator`: `zone-room` counts the trench corridor as ground to set up on; new hard `zone-exit` (p.77): every cell a model may be set up on reaches out of its zone, and a 60mm base walks out on level ground from the zone cell nearest the middle it fits on.
+- Deployment stays at ground level (`standHeight == 0`), so no model is set up on a bank; `Deployment.aiChoose` scores a trench cell +2.5, so the AI sets models up in the corridor before the gaps. Shooters reach the bank by climbing in play.
+- Tests: `ZoneTrenchTest` (the piece, the runs and gaps on a free table, Trench Raider, breaks at pieces with every table passing the hard checks, old files, the AI). Engine suite 1,959 passed; engine Wasm build and parity pass.
+- Not done yet: the slow whole-game check (P3 step 3) and the app compile on the PC; P4's doc edits (map audit, 02, 07) are in the same docs commit.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 (secondary account, cloud) | Dec 20 10:47 PM | Dec 20 11:00 PM | 13m | this commit | P1 done: stale check small drift; numbers above; waits at the gate |
 | 2 (secondary account, cloud) | Dec 20 11:00 PM | Dec 21 12:06 AM | 1h 6m | f88550b, this commit | P2 done: zones 6" on 36" tables; presets out; I on No Man's Land; P3 next |
+| 3 (secondary account, cloud) | Dec 21 12:10 AM | Dec 21 12:45 AM | 35m | 81dcb6a, this commit | P3 code done (trench where the zone is free, Christian's choice); left: slow game check, app compile, close-out; moved to a new thread |

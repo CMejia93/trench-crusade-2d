@@ -21,6 +21,7 @@
 
 ## Known gaps in audited factions (rules the builder prices or validates but the simulator does not apply)
 - General: Patron Skills (Dragonslayer, Followers of Saint Patrick).
+- Tables (SCENARIOS-5): the zone trench is dug only where a zone is free of pieces; the 14 hand-built tables have pieces in their zones, so it shows in short stretches until SCENARIOS-7's tables. Models deploy at ground level only, so a shooter reaches the bank by climbing in its first Activation.
 - New Antioch: Cold Steel discount only in the warband total; Specialist Force campaign parts; Flanking ignores a Scenario that makes Infiltrators deploy normally.
 - Sultanate: nothing (the Grand Cannon gun battery is simulated since SIM-25; the rest since SIM-12).
 - Prussia: the Trench Companion export names the Hauptmann, Stosstruppen and Prussian Yeomen by their New Antioch entries (Builder, game and log use the Prussian names since BUILDER-8); incendiary price 15 now in each model's price too (BUILDER-9).
