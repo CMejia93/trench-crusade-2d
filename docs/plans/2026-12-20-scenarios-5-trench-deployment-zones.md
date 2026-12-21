@@ -44,6 +44,21 @@ Christian checks it at the table (07, a new `SCENARIOS-5` line in the smoke chec
 ## Amendment (2026-12-20, SCENARIOS-7)
 SCENARIOS-7 (backlog) removes all 14 hand-built tables and the 5 generated presets. It replaces them with new tables built at the sizes and zones this item sets. So P2 step 3 no longer re-lays the hand-built tables. It centres each one on its new table size, keeping its pieces where they are relative to the middle, and fixes only what `MapValidator` then fails. If a table cannot be fixed with a small move, take it out of the map picker rather than redesign it. Re-lay nothing by hand. The generator profiles still get the zone depth from the scenario. P1 writes its numbers so that SCENARIOS-7's P1 can read them: each scenario's table size, zone depth and shape, and whether terrain is allowed in its zones. P3's zone trench goes into `Maps.board` for the scenario, so it reaches the new tables too. The size estimate drops by about 30 min.
 
+## Amendment (2026-12-21, P1: the book's numbers)
+Read on the V1.1 Rulebook PDF (p.76-79, p.93, p.96, p.98; maps measured at 300 dpi). The maps of I (p.79), IX (p.93), XI (p.96) and XII (p.98) are one drawing: a square table, a hatched Deployment Zone along the left and the right edge for the full depth of the table, and only "24"" printed, between the zones. The zone depth and the table size are not printed. Measured on the drawing (24" = 666 px): zones 138 and 132 px (about 5"), table 936 x 930 px (about 34" square). XI, the same drawing, says "requires a battlefield that is at least 36" by 36"" (p.96), so (36 - 24) / 2 = 6" per zone. Read as: **a 36" square table, a 6" zone along each side edge for the full 36", 24" between the zones.** p.76 says most scenarios fit "a typical dining table" and some need 36" or 48" square; 36" square is the smallest the drawing allows.
+
+| Scenario | Map | Table | Zone (depth, shape) | Gap | Terrain in the zones | Today |
+|---|---|---|---|---|---|---|
+| Elimination (the app's own; nearest is XII: kill points, five Turns) | p.98 | 36" x 36" | 6", full depth | 24" | allowed | `village` 43 x 37, 3" zones, 37" gap |
+| I Claim No Man's Land | p.79 | 36" x 36" | 6", full depth | 24" | allowed (p.79 says nothing against it) | generated `defaultNoMansLand` 43 x 37, 3", 37" |
+| IX Fields of Glory | p.93 | 36" x 36" | 6", full depth | 24" | allowed (Trench Lines, p.32: trenches edge to edge) | `trenchLine` 43 x 37, 3", 37" |
+| XII Great War | p.98 | 36" x 36" | 6", full depth | 24" | allowed (No Man's Land, Decimated Ruins or Trench Lines by roll-off) | `highlands` 43 x 37, 3", 37" |
+
+Only II (p.82) and X (p.94) forbid terrain in the zones; the app plays neither. I's objectives on the new table (p.79: 6" from each zone and 6" from the top and bottom edge, one at the Midpoint): (12, 6), (24, 6), (12, 30), (24, 30) and (18, 18) in inches from the top-left corner.
+
+What it does to the tables: each of the 14 hand-built tables (all 43 x 37) loses 7" of width and 1" of depth and its No Man's Land shrinks from 37" to 24". Centred on 36 x 36, no piece leaves the table (the old 3" margins are where the cut falls), but on each table 4 to 7 piece pairs reach into the new 6" zones, where P3's trench goes: 5 on no-mans-land, 6 artillery-park, 4 chapel-crossroads, 4 drowned-meadows, 7 trench-line, 6 redoubt, 4 wire-gardens, 6 highlands, 4 cathedral, 6 hellmouth, 7 village, 4 marsh, 6 quarry, 7 farmstead (a throwaway probe, not committed). The width shift is 3.5", so P2 moves each table 3" or 4" and keeps its half-turn pairs symmetric. The 5 generated presets switch to `SQUARE_36` with 6" zones. IX's Trench Raider deed ("wholly within 8" of the enemy Deployment Zone", p.93) can then be met by the enemy's own zone trench, which is inside the zone; P2's `Scenario.advice` test should say whether that counts.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (secondary account, cloud) | Dec 20 10:47 PM | Dec 20 11:00 PM | 13m | this commit | P1 done: stale check small drift; numbers above; waits at the gate |
