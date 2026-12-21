@@ -12,7 +12,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Factions | 9 | approved |
 | Warband variants | 24 | approved |
 | Scenarios | 4 | approved |
-| Maps | 28 | 22 approved; 6 new in SCENARIOS-7 (2026-12-21) not yet reviewed by Christian |
+| Maps | 9 | 3 approved; 6 new in SCENARIOS-7 (2026-12-21) not yet reviewed by Christian; the 19 old tables and presets removed in SCENARIOS-7 P3 |
 | Terrain pieces | 126 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6 and 14 new in SCENARIOS-7 (2026-12-21) not yet reviewed by Christian |
 | Weapons | 135 | approved |
 | Rules, abilities, spells, equipment | 414 | approved |
@@ -168,25 +168,6 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 
 | English | Español | id |
 |---|---|---|
-| No Man's Land: Broken Halls | Tierra de nadie: salones rotos | nml-broken-halls |
-| No Man's Land: Cinder Rise | Tierra de nadie: loma de ceniza | nml-cinder-rise |
-| No Man's Land: Wire and Rubble | Tierra de nadie: alambre y escombros | nml-wire-and-rubble |
-| No Man's Land: Sunken Lane | Tierra de nadie: camino hundido | nml-sunken-lane |
-| No Man's Land: Smokescreen | Tierra de nadie: cortina de humo | nml-smokescreen |
-| No Man's Land (legacy) | Tierra de nadie (antiguo) | no-mans-land |
-| Artillery Park | Parque de artillería | artillery-park |
-| Chapel Crossroads | Encrucijada de la capilla | chapel-crossroads |
-| Drowned Meadows | Prados anegados | drowned-meadows |
-| Trench Line | Línea de trincheras | trench-line |
-| The Redoubt | El reducto | redoubt |
-| Wire Gardens | Jardines de alambre | wire-gardens |
-| Ziggurat Highlands | Tierras altas del zigurat | highlands |
-| Cathedral Ruins | Ruinas de la catedral | cathedral |
-| Hellmouth Rim | Borde de la boca del Infierno | hellmouth |
-| Ruined Village | Pueblo en ruinas | village |
-| Black Marsh | Marisma negra | marsh |
-| Quarry Works | Cantera | quarry |
-| Farmstead | Granja | farmstead |
 | No Man's Land 43x37 | Tierra de nadie 43x37 | legacy-43x37 |
 | No Man's Land 36x36 | Tierra de nadie 36x36 | square-36 |
 | No Man's Land 48x48 | Tierra de nadie 48x48 | square-48 |
