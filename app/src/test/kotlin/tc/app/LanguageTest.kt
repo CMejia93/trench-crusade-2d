@@ -55,10 +55,13 @@ class LanguageTest {
     }
 
     @Test fun aChangeInOptionsRecomposesTheOtherScreensAndKeepsTheirState() {
+        OptionGroups.reset()  // the Language group open (APP-125: the language is a drop-down)
         rule.setContent { CompositionLocalProvider(LocalLang provides Settings.lang) { TcTheme { Column { Screen(); OptionsScreen {} } } } }
         rule.onNodeWithTag("screen").assertTextEquals("EN, opened in EN")
+        rule.onNodeWithTag("options.choice.language").performClick()
         rule.onNodeWithText("Español").performClick()
         rule.onNodeWithTag("screen").assertTextEquals("ES, opened in EN")
+        rule.onNodeWithTag("options.choice.language").performClick()
         rule.onNodeWithText("English").performClick()
         rule.onNodeWithTag("screen").assertTextEquals("EN, opened in EN")
     }
