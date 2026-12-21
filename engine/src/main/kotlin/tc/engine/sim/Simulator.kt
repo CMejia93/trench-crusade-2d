@@ -86,7 +86,7 @@ object Simulator {
                 fun free(c: Pos): Boolean = board.passable(c) && c !in taken && Pt.centreOf(c).let { at ->
                     map.canStop(at) && models.none { o -> Geometry.gap(at, r, o.at, Geometry.radius(o.def.baseMm)) < -Geometry.EPS }
                 }
-                fun cell(col: Int, row: Int) = Pos(if (left) col else board.width - 1 - col, row)
+                fun cell(col: Int, row: Int) = Pos(if (left) board.fieldLeft + col else board.fieldRight - col, row)   // SCENARIOS-11: inside the rim
                 var p: Pos
                 var tries = 0
                 do { p = cell(rng.nextInt(board.zoneDepth), rng.nextInt(board.height)); tries++ } while (!free(p) && tries < 200)

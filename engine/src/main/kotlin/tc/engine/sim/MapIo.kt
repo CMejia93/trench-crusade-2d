@@ -38,7 +38,7 @@ object MapIo {
     private val json = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
 
     fun toDto(l: MapLayout): MapDto {
-        val b = Maps.board(l)
+        val b = Maps.board(l).battlefield()   // SCENARIOS-11: a map file holds the battlefield; the rim is added when the board is built
         val feats = b.features.map { f ->
             val base = f.cells.minOfOrNull { b.groundAt(it) } ?: 0
             FeatureDto(

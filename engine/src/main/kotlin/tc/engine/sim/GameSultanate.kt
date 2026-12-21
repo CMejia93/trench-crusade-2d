@@ -16,8 +16,8 @@ fun GameState.pathCells(m: ModelState): List<Pos> {
     val foes = enemiesOf(m).filter { it.pos.x >= 0 }
     val out = ArrayList<Pos>()
     for (y in 0 until board.height) for (x in 0 until board.width) {
-        if (x != 0 && y != 0 && x != board.width - 1 && y != board.height - 1) continue
         val p = Pos(x, y)
+        if (!board.atEdge(p)) continue          // SCENARIOS-11: the battlefield's edge, inside the rim
         if (board.passable(p) && !board.dangerous(p) && standHeight(p, m) == 0 && walkable(p, m) && foes.none { gapIn(m, p, it, it.pos) <= 8 + Geometry.EPS }) out += p
     }
     return out

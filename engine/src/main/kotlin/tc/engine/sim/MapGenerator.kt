@@ -257,7 +257,7 @@ object MapGenerator {
         // ---- stage: break the long firing lanes (few rows may give a model 24" or more of unbroken sight along them); breakers are sight-blocking pieces and go down in pairs
         fun draft(): MapLayout = MapLayout("draft", "draft", W, H, placements, madeFor = setOf(profile.scenarioId), zone = zone)
         repeat(16) {
-            val lane = MapValidator.openLanes(Maps.board(draft()), zone).filter { it.first >= MapValidator.LONG_LANE }.maxByOrNull { it.first } ?: return@repeat
+            val lane = MapValidator.openLanes(Maps.board(draft()).battlefield(), zone).filter { it.first >= MapValidator.LONG_LANE }.maxByOrNull { it.first } ?: return@repeat
             var ok = false; var tries = 0
             while (!ok && tries++ < 60) {
                 val piece = when (rng.nextInt(10)) { 0 -> TerrainPieces.wreck(); 1 -> TerrainPieces.crateStack(); 2, 3 -> TerrainPieces.wallL(pick(3, 5), pick(2, 3)); 4 -> TerrainPieces.ledgeWallV(pick(4, 6)); 5 -> TerrainPieces.ruinWallV(pick(3, 5)); 6 -> TerrainPieces.pillar(); 7 -> TerrainPieces.brokenWallV(pick(4, 6)); else -> TerrainPieces.ruinWallV(pick(4, 6)) }
@@ -305,7 +305,7 @@ object MapGenerator {
 
 /** The raised levels (3" and above) a layout's table has, read off its board. */
 fun MapLayout.withLevels(): MapLayout {
-    val b = Maps.board(this)
+    val b = Maps.board(this).battlefield()   // SCENARIOS-11: the rim is no level
     // flat levels: heights with at least 4 cells that have two orthogonal neighbours at the same height (a platform top, not a stair or a slope)
     val flatCells = HashMap<Int, Int>()
     for (x in 0 until b.width) for (y in 0 until b.height) {

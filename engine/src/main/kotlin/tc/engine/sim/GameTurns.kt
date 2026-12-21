@@ -273,13 +273,13 @@ fun GameState.endActivation() {
 
 /**
  * Trench Raider: a warband captures a trench section at least 6" long that lies wholly within 8" of the enemy
- * Deployment Zone (its [Board.zoneDepth] outer columns, SCENARIOS-5) when it has a model in it and no enemy model is within 1" of it.
+ * Deployment Zone (its [Board.zoneDepth] outer battlefield columns, inside the [Board.rim]; SCENARIOS-5, SCENARIOS-11) when it has a model in it and no enemy model is within 1" of it.
  */
 fun GameState.raidSections(side: Int): List<List<Pos>> = board.raidSections(enemyLeft = leftSide != side)
 
 /** The trench sections at least 6" long lying wholly within 8" of the zone on the left edge ([enemyLeft]) or the right one (Rulebook p.93, Trench Raider). */
 fun Board.raidSections(enemyLeft: Boolean): List<List<Pos>> =
-    trenchSections.filter { sec -> sec.size >= 6 && sec.all { if (enemyLeft) it.x - (zoneDepth - 1) <= 8 else (width - zoneDepth) - it.x <= 8 } }
+    trenchSections.filter { sec -> sec.size >= 6 && sec.all { if (enemyLeft) it.x - (fieldLeft + zoneDepth - 1) <= 8 else (fieldRight + 1 - zoneDepth) - it.x <= 8 } }
 
 fun GameState.checkTrenchRaid() {
     if ("Trench Raider" !in scenario.deedVp) return

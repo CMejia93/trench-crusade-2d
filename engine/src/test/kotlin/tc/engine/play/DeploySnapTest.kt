@@ -34,7 +34,7 @@ class DeploySnapTest {
     }
 
     /** The zone's inner edge, in hundredths: side 0 deploys on the left here. Only a 25mm base (the Azeb) may stand in the last column: a wider one would cross the line from its centre. */
-    private val line = Maps.ZONE * Geometry.UNIT   // SCENARIOS-5: the 6" zone of the scenario tables
+    private val line = (Maps.RIM + Maps.ZONE) * Geometry.UNIT   // SCENARIOS-5: the 6" zone of the scenario tables, inside the 1" rim (SCENARIOS-11)
 
     @Test fun `a point whose base crosses the zone's inner edge is refused, the cell's best spot is accepted (Rulebook p77)`() = game(listOf("azeb-skirmisher", "janissary", "yuzbasi")) { s, p, _ ->
         val g = s.state

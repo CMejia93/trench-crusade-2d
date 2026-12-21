@@ -508,13 +508,13 @@ object Maps {
     fun byId(id: String) = all.firstOrNull { it.id == id }
 
     /** The objective markers of a table: those of its objective pieces, else the plain points the layout lists (empty when it has none). */
-    fun objectivesOf(l: MapLayout): List<Pos> = board(l).objectiveFeatures.sortedBy { it.id }.map { it.objectiveMarker!! }.ifEmpty { l.objectives }
+    fun objectivesOf(l: MapLayout): List<Pos> = board(l).objectiveFeatures.sortedBy { it.id }.map { it.objectiveMarker!! }.ifEmpty { l.objectives.map { Pos(it.x + rimOf(l), it.y) } }
 
     /** The tables built for a scenario (game mode), best known first. */
     fun madeFor(scenarioId: String): List<MapLayout> = all.filter { scenarioId in it.madeFor }
 
     /** The objectives of Scenario I: the middle of the table and one in each quarter. Point-symmetric. */
-    val noMansLandObjectives get() = noMansLand.objectives
+    val noMansLandObjectives get() = noMansLand.objectives.map { Pos(it.x + rimOf(noMansLand), it.y) }
 
     fun board(l: MapLayout): Board {
         val n = l.w * l.h
@@ -576,7 +576,7 @@ object Maps {
             val id = "$ZONE_TRENCH_ID${k + 1}"
             paint(p, 0, run.first, "$id-a", id, null, null); drafts.last().fixed = true
             paint(p.rotated180(), l.w - p.w, l.h - p.h - run.first, "$id-b", id, null, null); drafts.last().fixed = true
-            val mid = l.zone - 4          // the corridor's middle column, a Trench section for Trench Raider (Rulebook p.93)
+            val mid = TerrainPieces.ZONE_CORRIDOR / 2          // the corridor's middle column, a Trench section for Trench Raider (Rulebook p.93)
             sections += run.map { Pos(mid, it) }; sections += run.map { Pos(l.w - 1 - mid, l.h - 1 - it) }
         }
         // setup order: the objective pieces first (the rulebook's first five pieces cover the objectives), then the large pieces, smoke last; players alternate
@@ -589,8 +589,23 @@ object Maps {
             val maxH = d.cells.maxOfOrNull { c -> ht[c.y * l.w + c.x] + ob[c.y * l.w + c.x] } ?: 0
             TerrainFeature(d.id, d.piece.featureKind, d.piece.name, d.cells, d.marker, d.fixed || d.marker != null, d.onTopOf, d.pairId, rank[i], (rank[i] - 1) % 2, maxH)
         }
-        return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone)
+        val rim = rimOf(l)
+        if (rim == 0) return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone)
+        // SCENARIOS-11: the battlefield is painted [rim] columns in from each side edge; the rim beyond it is the zone trench's outer bank, a 3" bank no
+        // model enters (Terrain.WALL) and no part of the battlefield
+        val bw = l.w + 2 * rim
+        fun sh(p: Pos) = Pos(p.x + rim, p.y)
+        fun <T> widen(a: Array<T>, edge: T): List<T> = (0 until bw * l.h).map { k -> val x = k % bw - rim; if (x in 0 until l.w) a[(k / bw) * l.w + x] else edge }
+        val wt = widen(t, Terrain.WALL); val wh = widen(ht.toTypedArray(), RIM_HEIGHT); val wo = widen(ob.toTypedArray(), 0); val wl = widen(lk, Look.NONE)
+        val wf = features.map { f -> f.copy(cells = f.cells.map(::sh).toSet(), objectiveMarker = f.objectiveMarker?.let(::sh)) }
+        return Board(bw, l.h, wt, wh, sections.map { s -> s.map(::sh) }, wo, wl, wf, smoke.map(::sh).toSet(), ladders = ladders.map(::sh).toSet(), zoneDepth = l.zone, rim = rim)
     }
+
+    /** SCENARIOS-11: the rim a table of book zones (6") gets beyond each side edge of its battlefield, 1"; a table saved with 3" zones has none. */
+    const val RIM = 1
+    /** How high the rim stands: the zone trench's outer bank, as high as its inner bank (3"). */
+    const val RIM_HEIGHT = 3
+    fun rimOf(l: MapLayout): Int = if (l.zone >= ZONE) RIM else 0
 
     /** SCENARIOS-5 P3: the id prefix of the zone trench's features, "zone-trench-1-a" and its twin "zone-trench-1-b". */
     const val ZONE_TRENCH_ID = "zone-trench-"

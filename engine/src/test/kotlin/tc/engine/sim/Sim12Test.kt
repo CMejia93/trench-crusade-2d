@@ -101,7 +101,7 @@ class Sim12Test {
         g.startTurn(SeededRng(1)); assertFalse(a in g.candidates(a.side))
         g.endTurn(SeededRng(1)); g.startTurn(SeededRng(1)); assertTrue(a in g.candidates(a.side))
         g.beginActivation(a)
-        assertTrue(a.onTable); assertTrue(a.pos.x == 0 || a.pos.y == 0 || a.pos.x == g.board.width - 1 || a.pos.y == g.board.height - 1)
+        assertTrue(a.onTable); assertTrue(g.board.atEdge(a.pos))   // SCENARIOS-11: the battlefield's edge, inside the rim
         assertTrue(g.enemiesOf(a).none { g.within(a, it, 8) }); assertTrue(g.legalActions().any { it is Action.Move })
         assertEquals(emptyList(), g.invariantViolations())
     }

@@ -23,12 +23,13 @@ class DeploymentTest {
         for (sc in listOf(Scenario.SKIRMISH, Scenario.I, Scenario.IX, Scenario.XII)) {
             val g = fresh(listOf("janissary"), listOf("azeb-skirmisher"), sc)
             val left = Deployment.zoneCells(g, 0); val right = Deployment.zoneCells(g, 1)
-            assertTrue(left.all { it.x in 0..5 } && right.all { it.x >= g.board.width - 6 }, sc.id)
+            // SCENARIOS-11: inside the 1" rim
+            assertTrue(left.all { it.x in 1..6 } && right.all { it.x in g.board.fieldRight - 5..g.board.fieldRight }, sc.id)
             assertTrue(left.size * 2 >= 6 * g.board.height, "${sc.id}: ${left.size} free cells")
             assertTrue(left.none { g.board.at(it) == Terrain.WALL || g.board.at(it) == Terrain.DANGEROUS })
         }
         val g = fresh(listOf("janissary"), listOf("azeb-skirmisher"), aLeft = false)
-        assertTrue(Deployment.zoneCells(g, 0).all { it.x >= g.board.width - 6 })
+        assertTrue(Deployment.zoneCells(g, 0).all { it.x in g.board.fieldRight - 5..g.board.fieldRight })
     }
 
     @Test
@@ -79,12 +80,12 @@ class DeploymentTest {
     @Test
     fun `a human places models by number and the engine enforces the zone`() {
         val cap = Cap()
-        val (g, _) = humanGame(listOf("", "zzz", "help", "map", "d 9 1 1", "d 1 x y", "d 1 10 5", "d 1 3 1", "d 2 3 1", "d 2 4 2", "d 3 0 0"), cap)
+        val (g, _) = humanGame(listOf("", "zzz", "help", "map", "d 9 1 1", "d 1 x y", "d 1 10 5", "d 1 3 1", "d 2 3 1", "d 2 4 2", "d 3 1 0"), cap)
         val text = cap.toString()
         assertTrue(text.contains("Unknown command") && text.contains("not free") && text.contains("Pick one of the models") && text.contains("Give a column"))
         assertEquals(Pos(3, 1), g.models[0].pos)    // the refused second placement on 3,1 did not move anyone
         assertEquals(Pos(4, 2), g.models[1].pos)
-        assertEquals(Pos(0, 0), g.models[2].pos)
+        assertEquals(Pos(1, 0), g.models[2].pos)   // SCENARIOS-11: the battlefield's corner, inside the rim
         assertTrue(g.models.all { it.pos.x >= 0 })
     }
 

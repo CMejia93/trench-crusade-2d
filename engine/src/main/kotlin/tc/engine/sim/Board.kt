@@ -63,6 +63,11 @@ class Board(
     val guns: Set<Pos> = emptySet(),
     /** SCENARIOS-5: how deep each side's Deployment Zone is, in inches from its edge (Rulebook p.79, p.93, p.98: 6" on a 36" table). A bare test board keeps [Deployment.ZONE_DEPTH]. */
     val zoneDepth: Int = Deployment.ZONE_DEPTH,
+    /**
+     * SCENARIOS-11: how many columns along the left and the right edge lie beyond the battlefield: the zone trench's outer bank, a 1" rim no model enters
+     * and that is no part of the battlefield (a book table is 36" of battlefield inside a 38" board). 0 on test boards and on tables saved with 3" zones.
+     */
+    val rim: Int = 0,
 ) {
     // what the board was built from, so [withPieces] can make a copy
     private val srcCells = cells.toList()
@@ -124,6 +129,37 @@ class Board(
 
     fun inBounds(p: Pos) = p.x in 0 until width && p.y in 0 until height
 
+    /** SCENARIOS-11: the battlefield's first and last column (inside the [rim]). */
+    val fieldLeft: Int get() = rim
+    val fieldRight: Int get() = width - 1 - rim
+    /** The battlefield's width, in inches: the board without its [rim]. */
+    val fieldWidth: Int get() = width - 2 * rim
+    /** True for a cell of the battlefield: on the board and not on the [rim]. */
+    fun onBattlefield(p: Pos) = p.x in fieldLeft..fieldRight && p.y in 0 until height
+    /** True for a cell of the [rim] beyond the battlefield's left or right edge. */
+    fun isRim(p: Pos) = inBounds(p) && !onBattlefield(p)
+    /** How many whole cells lie between [p] and the nearest edge of the battlefield (0: in contact with it); -1 off the battlefield. */
+    fun edgeGap(p: Pos): Int = if (!onBattlefield(p)) -1 else minOf(p.x - fieldLeft, fieldRight - p.x, p.y, height - 1 - p.y)
+    /** True for a battlefield cell in contact with one of its edges ("in contact with any edge of the battlefield", Sultanate p.17). */
+    fun atEdge(p: Pos) = edgeGap(p) == 0
+
+    /**
+     * SCENARIOS-11: the battlefield alone, the [rim] cut off and every cell, feature, section and marker moved [rim] columns left, as a board of its own
+     * (the map validator measures the battlefield, never the rim). This board when it has no rim.
+     */
+    fun battlefield(): Board {
+        if (rim == 0) return this
+        val w = fieldWidth
+        fun sh(p: Pos) = Pos(p.x - rim, p.y)
+        fun keep(p: Pos) = onBattlefield(p)
+        fun <T> crop(l: List<T>) = (0 until w * height).map { l[(it / w) * width + it % w + rim] }
+        fun crop(s: Set<Pos>) = s.filter(::keep).map(::sh).toSet()
+        val feats = features.map { f -> f.copy(cells = crop(f.cells), objectiveMarker = f.objectiveMarker?.let(::sh)) }.filter { it.cells.isNotEmpty() }
+        return Board(w, height, crop(srcCells), crop(srcHeights ?: List(width * height) { 0 }), trenchSections.map { s -> s.filter(::keep).map(::sh) }.filter { it.isNotEmpty() },
+            srcObst?.let { crop(it) }, srcLooks?.let { crop(it) }, feats, crop(srcSmoke), crop(pieces), crop(fire), crop(ladders),
+            elements.filterKeys(::keep).mapKeys { sh(it.key) }, crop(guns), zoneDepth, 0)
+    }
+
     /** What [Sight] has worked out between two spots on this table, shared by every game on it (see [Sight.key]). */
     internal val sightCache = concurrentMap<Long, Int>()
     /** RULES-14: a number (0-63) for each base and height pair [Sight] has seen on this table, so a pair fits its cache key ([Sight.key]). */
@@ -177,20 +213,20 @@ class Board(
     val hasDrops: Boolean by lazy { (total.maxOrNull() ?: 0) - (total.minOrNull() ?: 0) >= 3 }
     fun passable(p: Pos) = inBounds(p) && at(p) != Terrain.WALL && p !in pieces
     /** A copy of this board with more impassable pieces on it (the board itself never changes, games run side by side on one table). */
-    fun withPieces(extra: Set<Pos>, gun: Boolean = false): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire, ladders, elements, if (gun) guns + extra else guns, zoneDepth)
+    fun withPieces(extra: Set<Pos>, gun: Boolean = false): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire, ladders, elements, if (gun) guns + extra else guns, zoneDepth, rim)
     /** The other way round: these set-up pieces taken off again, with the ground under them as it was (RULES-12). */
-    fun withoutPieces(gone: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces - gone, fire, ladders, elements, guns - gone, zoneDepth)
+    fun withoutPieces(gone: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces - gone, fire, ladders, elements, guns - gone, zoneDepth, rim)
     /** A copy of this board with more cells ablaze (Undo Creation). */
-    fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra, ladders, elements, guns, zoneDepth)
+    fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra, ladders, elements, guns, zoneDepth, rim)
     /** A copy of this board with an Elemental Obstacle on it (SIM-12). */
     fun withElement(cells: Set<Pos>, element: String): Board =
-        Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire, ladders, elements + cells.associateWith { element }, guns, zoneDepth)
+        Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire, ladders, elements + cells.associateWith { element }, guns, zoneDepth, rim)
     /** A copy of this board with a terrain piece taken away: its cells become Open ground at the level beside them (Explosive Charges, Sultanate p.20). */
     fun without(gone: Set<Pos>): Board {
         val level = gone.flatMap { neighbors(it) }.filter { it !in gone }.minOfOrNull { groundAt(it) } ?: 0
         fun <T> swap(l: List<T>, v: T) = l.mapIndexed { i, x -> if (Pos(i % width, i / width) in gone) v else x }
         return Board(width, height, swap(srcCells, Terrain.OPEN), swap(ground.toList(), level), trenchSections, srcObst?.let { swap(it, 0) }, srcLooks?.let { swap(it, Look.NONE) },
-            features.filter { f -> f.cells.none { it in gone } }, srcSmoke, pieces, fire - gone, ladders - gone, elements - gone, zoneDepth = zoneDepth)
+            features.filter { f -> f.cells.none { it in gone } }, srcSmoke, pieces, fire - gone, ladders - gone, elements - gone, zoneDepth = zoneDepth, rim = rim)
     }
     /**
      * MOVE-5, Rulebook p.19: "ladders, ramps, ropes, stairs, and other devices meant for climbing ... are treated as Open terrain". A step between

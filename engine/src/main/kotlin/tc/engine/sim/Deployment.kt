@@ -54,15 +54,24 @@ object Deployment {
     fun zoneCells(g: GameState, side: Int, except: ModelState? = null): List<Pos> {
         val b = g.board
         val d = b.zoneDepth
-        val xs = if (isLeft(g, side)) 0 until d else (b.width - d) until b.width
+        val xs = if (isLeft(g, side)) b.fieldLeft until b.fieldLeft + d else (b.fieldRight + 1 - d)..b.fieldRight   // SCENARIOS-11: inside the rim
         return xs.flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }
-            .filter { b.passable(it) && !b.dangerous(it) && g.standHeight(it, except) == 0 && !taken(g, it, except) }
+            .filter { b.passable(it) && !b.dangerous(it) && (g.standHeight(it, except) == 0 || onZoneTrench(b, it)) && !taken(g, it, except) }
     }
+
+    /**
+     * SCENARIOS-11 P2: a cell of a zone trench, whose corridor and bank a model may be set up on at their own height (Rulebook p.77: on the battlefield
+     * or in terrain that isn't Impassable; p.31: a trench's raised ground has flat tops of Open terrain, the battlefield's ground level). Other pieces
+     * standing in a zone keep the ground-level set-up.
+     */
+    fun onZoneTrench(b: Board, p: Pos) = Maps.isZoneTrench(b.featureAt(p))
 
     /** Another model on the table stands on cell [p] ([except] left out: a model is never in its own way). Deployment keeps one model per cell: stricter than the book, always legal (SIM-27). */
     private fun taken(g: GameState, p: Pos, except: ModelState?) = g.models.any { it !== except && it.onTable && it.pos == p }
 
-    fun inZone(g: GameState, side: Int, p: Pos) = if (isLeft(g, side)) p.x < g.board.zoneDepth else p.x >= g.board.width - g.board.zoneDepth
+    /** True when [p] lies in [side]'s Deployment Zone: the [Board.zoneDepth] battlefield columns along its edge (SCENARIOS-11: inside the [Board.rim]). */
+    fun inZone(g: GameState, side: Int, p: Pos) = g.board.onBattlefield(p) &&
+        if (isLeft(g, side)) p.x < g.board.fieldLeft + g.board.zoneDepth else p.x > g.board.fieldRight - g.board.zoneDepth
 
     fun firstSide(g: GameState, rng: Rng): Int {
         val n = IntArray(2) { s -> g.models.count { it.side == s && it.alive } }
@@ -80,10 +89,13 @@ object Deployment {
         val left = isLeft(g, m.side)
         val mid = (g.board.height - 1) / 2.0
         return free.maxByOrNull { p ->
-            val depth = if (left) p.x else g.board.width - 1 - p.x          // 0 = back edge, 2 = frontmost column
+            val depth = if (left) p.x - g.board.fieldLeft else g.board.fieldRight - p.x          // 0 = back edge (the battlefield's), zone depth - 1 = frontmost column
             var s = if (backRanks(m)) -depth * 1.0 else depth * 1.0
             if (backRanks(m) && g.board.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER }) s += 1.5
-            if (g.board.at(p) == Terrain.TRENCH) s += 2.5          // SCENARIOS-5 P3: the zone trench's corridor, behind its bank, before the open gaps
+            // SCENARIOS-5 P3: the zone trench's corridor, behind its bank, before the open gaps; SCENARIOS-11 P2: a shooter takes the bank's top instead,
+            // to see over No Man's Land
+            if (backRanks(m)) { if (onZoneTrench(g.board, p) && g.board.heightAt(p) >= 3) s += 4.0 }
+            else if (g.board.at(p) == Terrain.TRENCH) s += 2.5
             s -= Math.abs(p.y - mid) * 0.12
             s + (if (noise) rng.nextInt(1000) / 400.0 else 0.0)
         }!!
@@ -168,7 +180,7 @@ object Deployment {
     fun pointOk(g: GameState, m: ModelState, pt: Pt): Boolean {
         if (!g.canStandAt(m, pt)) return false
         val b = g.board
-        fun ground(p: Pos) = b.inBounds(p) && inZone(g, m.side, p) && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0
+        fun ground(p: Pos) = b.inBounds(p) && inZone(g, m.side, p) && b.passable(p) && !b.dangerous(p) && (b.heightAt(p) == 0 || onZoneTrench(b, p))
         if (ground(pt.cell)) return Geometry.overlapped(pt, g.rad(m)).all { ground(it) }
         val c = Pt.centreOf(pt.cell)
         return Math.abs(pt.x - c.x) <= Geometry.LATTICE && Math.abs(pt.y - c.y) <= Geometry.LATTICE
@@ -191,7 +203,7 @@ object Deployment {
             // Automaton Destrier: its own Deployment Zone, or within 1" of an edge and more than 8" from every enemy model
             val b = g.board
             val edge = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-                (p.x <= 1 || p.y <= 1 || p.x >= b.width - 2 || p.y >= b.height - 2) && b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) &&
+                b.edgeGap(p) in 0..1 && b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) &&
                     deployed.none { f -> f.side != m.side && g.gapIn(m, p, f, f.pos) <= 8 + Geometry.EPS }
             }
             return zone.toSet() + edge
@@ -200,7 +212,7 @@ object Deployment {
             // Flanking: in the model's own Deployment Zone, or in contact with any edge of the battlefield and at least 8" from every enemy model.
             val b = g.board
             val edge = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-                (p.x == 0 || p.y == 0 || p.x == b.width - 1 || p.y == b.height - 1) && b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) &&
+                b.atEdge(p) && b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) &&
                     deployed.none { f -> f.side != m.side && g.gapIn(m, p, f, f.pos) < 8 - Geometry.EPS }
             }
             return zone.toSet() + edge

@@ -36,7 +36,8 @@ class NoMansLandTest {
     }
 
     @Test fun everyOpenCellIsConnected() {
-        val seen = HashSet<Pos>(); val q = ArrayDeque<Pos>(); q += Pos(0, 0); seen += Pos(0, 0)
+        val start = Pos(b.fieldLeft, 0)   // SCENARIOS-11: inside the rim
+        val seen = HashSet<Pos>(); val q = ArrayDeque<Pos>(); q += start; seen += start
         while (q.isNotEmpty()) for (n in b.neighbors(q.removeFirst())) if (b.passable(n) && seen.add(n)) q += n
         val open = (0 until b.width).sumOf { x -> (0 until b.height).count { y -> b.passable(Pos(x, y)) } }
         assertEquals(open, seen.size)

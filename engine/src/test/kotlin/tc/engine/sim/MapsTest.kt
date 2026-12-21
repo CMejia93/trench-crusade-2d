@@ -29,10 +29,12 @@ class MapsTest {
     @Test fun everyMapIsTheBooks36InchSquareWith24InchesBetweenTheZones() {
         for (l in Maps.all) {
             val b = Maps.board(l)
-            assertEquals(36 to 36, b.width to b.height, l.id)
-            assertEquals(24, b.width - 2 * b.zoneDepth, l.id)
+            // SCENARIOS-11: 36" of battlefield inside a 1" rim on each side edge
+            assertEquals(36 to 36, b.fieldWidth to b.height, l.id)
+            assertEquals(38 to 1, b.width to b.rim, l.id)
+            assertEquals(24, b.fieldWidth - 2 * b.zoneDepth, l.id)
         }
-        for (sc in Scenario.all) assertTrue(sc.board().let { it.width == 36 && it.height == 36 }, "${sc.id} uses another table")
+        for (sc in Scenario.all) assertTrue(sc.board().let { it.fieldWidth == 36 && it.height == 36 }, "${sc.id} uses another table")
     }
 
     // SCENARIOS-5: terrain may stand in a zone (Rulebook p.77), but most of each zone stays clear flat ground for setting up
@@ -40,9 +42,10 @@ class MapsTest {
         for (l in Maps.all) {
             val b = Maps.board(l)
             for (left in listOf(true, false)) {
-                val xs = if (left) 0 until b.zoneDepth else (b.width - b.zoneDepth) until b.width
+                val xs = if (left) b.fieldLeft until b.fieldLeft + b.zoneDepth else (b.fieldRight + 1 - b.zoneDepth)..b.fieldRight
                 val zone = xs.flatMap { x -> (0 until b.height).map { Pos(x, it) } }
-                val clear = zone.count { b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 && b.featureAt(it) == null }
+                // SCENARIOS-11 P2: the zone trench's corridor and bank are set-up ground too
+                val clear = zone.count { b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 && b.featureAt(it) == null || Maps.isZoneTrench(b.featureAt(it)) }
                 assertTrue(clear * 100 >= zone.size * MapValidator.ZONE_CLEAR_PCT, "${l.id}: $clear of ${zone.size} cells clear in the ${if (left) "left" else "right"} zone")
             }
         }
@@ -52,7 +55,7 @@ class MapsTest {
     @Test fun everyWalkableCellIsReachableWithoutClimbing() {
         for (l in Maps.all) {
             val b = Maps.board(l)
-            val start = Pos(0, 0)
+            val start = Pos(b.fieldLeft, 0)   // SCENARIOS-11: the battlefield's corner, inside the rim
             val seen = HashSet<Pos>(); val q = ArrayDeque<Pos>(); q += start; seen += start
             while (q.isNotEmpty()) {
                 val c = q.removeFirst()
@@ -151,7 +154,7 @@ class MapsTest {
 
     @Test fun aLineIsDrawnTheWayItsFootprintRuns() {
         // the picture of each cell turns with the line, and the cells that give cover are exactly the piece's cells
-        fun board(piece: Piece) = Maps.board(MapLayout("t", "t", 43, 37, listOf(Placement(piece, 10, 10))))
+        fun board(piece: Piece) = Maps.board(MapLayout("t", "t", 43, 37, listOf(Placement(piece, 10, 10)))).battlefield()
         val ns = board(TerrainPieces.sandbagsV(4))
         assertEquals((10..13).map { Pos(10, it) }.toSet(), ns.features.first { it.name == "Sandbags" }.cells.filter { it.x < 21 }.toSet())
         assertTrue((10..13).all { ns.runsNorthSouth(Pos(10, it)) && ns.at(Pos(10, it)) == Terrain.COVER })
@@ -168,7 +171,7 @@ class MapsTest {
 
     @Test fun thinPiecesComeInVariedShapes() {
         // SCENARIOS-3; Rulebook p.19: the players decide which surfaces can be stood on
-        fun board(piece: Piece) = Maps.board(MapLayout("t", "t", 43, 37, listOf(Placement(piece, 10, 10))))
+        fun board(piece: Piece) = Maps.board(MapLayout("t", "t", 43, 37, listOf(Placement(piece, 10, 10)))).battlefield()
         fun heights(b: Board, n: Int) = (0 until n).map { b.obstacleAt(Pos(10, 10 + it)) }
         assertEquals(listOf(3, 0, 3, 3, 2, 1), heights(board(TerrainPieces.brokenWallV(6)), 6))
         assertEquals(listOf(3, 0, 3, 0, 1), heights(board(TerrainPieces.columnRowV(3)), 5))
