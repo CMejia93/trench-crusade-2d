@@ -94,8 +94,10 @@ class HudRouteTest {
     private fun shown(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test @Config(qualifiers = "w360dp-h800dp-port") fun actOpensTheSpellSheetAndFoldingItClosesIt() {
-        val pa = start(listOf("war-prophet", "yeoman"), seed = 2L)
-        assertTrue("the War Prophet has an ACTION to take: ${pa.casts}", pa.casts.isNotEmpty())
+        // SCENARIOS-7 P3: on Gallows Redoubt the zone parapet keeps the AI from shooting first, so no friend bleeds and the War Prophet's
+        // Laying on of Hands has no target; the Trench Cleric's God is With Us always has one (itself)
+        val pa = start(listOf("trench-cleric", "yeoman"), seed = 2L)
+        assertTrue("the Trench Cleric has an ACTION to take: ${pa.casts}", pa.casts.isNotEmpty())
         rule.onAllNodesWithText(Tr.t("ui.hud.act"), useUnmergedTree = true).onFirst().performClick()
         rule.waitForIdle()
         assertTrue("the spell sheet is open", shown("hud-spells"))
