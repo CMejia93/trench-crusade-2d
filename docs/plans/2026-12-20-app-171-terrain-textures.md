@@ -44,6 +44,9 @@ SCENARIOS-11 (backlog, runs first) adds a 1" outer rim along the left and right 
 ## Amendment (2026-12-21, SCENARIOS-12)
 SCENARIOS-12 (backlog, runs first) makes the whole 6" zone a trench corridor and adds a 1" parapet between each zone and No Man's Land, 3" high, drawn as the rim is (earth bank, revetment toward the corridor). The parapet gets the rim's bank texture; the zone trench has no inner bank left to texture.
 
+## Amendment (2026-12-21, APP-146)
+APP-146 now makes the figures outside the Court 160 px a frame (`docs/plans/2026-12-21-app-146-generated-sprites-160.md`); the Court stays at 128. The generator takes the density as one constant. P1's contact sheet shows 44 px an inch and 55 (44 x 160/128) beside a figure of each kind, and Christian picks one at the gate. If APP-146's pilot is not in the assets yet, use 44.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

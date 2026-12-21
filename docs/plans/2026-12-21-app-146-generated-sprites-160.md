@@ -1,0 +1,157 @@
+# APP-146: every figure drawn by code in parts, posed on a skeleton, and converted to 160 x 160 px pixel art (plan)
+
+Written against f0ef3ec (main, 2026-12-21; the planner in the Claude Code project). No code changed. **Replaces** `2026-12-19-app-146-sprites-at-128.md` for everything after its P1: that plan's P2-P6 are not run. Its P0-P1 (pipeline and the Court at 128 px, approved by Christian) stand and are not redone or reverted.
+
+**Lane, model, size:** [THREAD] [Opus]. P0 about 2-3 h and P1 about 1.5-2 h Active; each faction is sized from P1's log. Christian approves every design, so a faction spans several sittings.
+
+## What Christian asked (2026-12-21)
+1. One faction and one unit at a time, following the unit's original description, always 3/4 view looking to the right of the screen, in a neutral pose.
+2. He is shown the design. Once he approves it, the same design is used for all of that unit's animations.
+3. Where the books have a picture of the character, the picture is turned into a detailed description, used as a guideline only: a character who is armoured or winged in the book is armoured or winged in ours.
+4. **Everything is drawn by code, no image generator**, in the highest quality we can, following those descriptions: first the poses, then the character in parts (head, torso, arms, wings and so on), and last each part placed on its correct spot of the pose.
+5. The images become 160 x 160 px pixel art with his conversion method, below, exactly as he wrote it.
+
+His earlier rules for the figures still hold: flat HD-2D pixel art with hard tones, "do not try to make the sprites 3D", and designs free as long as they follow the description.
+
+## Design
+1. **The description** (`tools/sprites/parts/units/<faction>.json`), in our own words, each source cited by book and page:
+   - the unit's entry in `rules/`: looks, build, armour, default kit, base size;
+   - its picture: the thread opens the unit's pages in the V1.1 PDFs (`C:\Users\Crist\OneDrive\Documentos\TrenchCrusade_Documentos\V1.1\`, outside the repo) and writes down what the character **has**, not how the artist drew it: body type and build, armour and where it sits, headgear and face covering, clothing, things on the back, weapons shown, main colours and materials, and `appendages` as numbers (arms, legs, wings, tails, horns, heads). No composition, brushwork, or one-off emblem or ornament. A guideline: the design keeps these and is free in everything else. A unit with no picture says so. Where text and picture disagree, the text wins and Christian is told.
+
+   Book pictures are never saved in the repo, copied or traced.
+2. **The poses, by code, first** (`tools/sprites/parts/poses.py`). A pose is a skeleton: named joints (neck, shoulders, elbows, wrists, hips, knees, ankles, wing roots and tips, tail points), a drawing order, and the weapon's grip and angle. One table per body type (biped, winged biped, many-armed, four-legged, floating), one entry per row and frame. The limbs come from the unit's `appendages` and its build sets the bone lengths, so a four-armed or winged character gets a skeleton with exactly those limbs. Feet that stand stay on the ground line. The keyframes of today's rigs (`kit.py`, `pit_locust.py`) are the starting point.
+   Christian sees each new body type's poses as one GIF per row, drawn as a plain mannequin, before parts are drawn on them.
+3. **The parts** (`tools/sprites/parts/<faction>.py`). Each is drawn on its own, large, as curved outlines in its own coordinates with a pivot and the joints it connects to: head and headgear, neck, torso, pelvis, upper arm, forearm, hand, thigh, shin, foot, wing, tail, cloak or skirt, back gear, weapon, shield.
+   - Parts that turn get drawn variants instead of one stretched shape: head (level, bowed, thrown back), hand (grip, open, fist), torso (upright, bent).
+   - Cloth, wings and tails bend: their outline follows several skeleton points.
+   - Weapons are drawn once each and shared by every unit. Body parts are never shared between units; only helpers (plates, folds, rivets, straps) are.
+4. **The assembly** (`assemble.py`). Each part's outline is moved to its joint **as a shape** and only then painted, so nothing is a rotated or blurred bitmap and light always comes from the same side. Neighbouring parts overlap at the joint, with a joint cover (pauldron, elbow, knee) where a gap could show. Far limbs are drawn first and one tone darker.
+   - **Canvas 1280 x 1280 px, transparent**, exactly 8 px for each final pixel. The method keeps one pixel of each 8 x 8 block, so a mark thinner than 8 px can vanish in one frame and come back in the next: every mark is at least 8 px wide, and lines that must read (blade edge, eye, strap) at least 12.
+   - Three hard tones a colour, plus separate highlights for metal, eyes and flame. Edges without anti-aliasing, so no mixed colours reach the final pixels.
+5. **The approval.** The unit's design (frame 0 of the idle) goes to Christian in one picture: the large image, its 160 px version at 1x and 4x, the parts laid out apart, and the description beside it. He says yes or what to change. No animation is assembled before his yes.
+6. **The animations** are the approved parts on each pose of the table. A unit can override a pose; it never redraws a part for one frame, except the drawn variants of Design 3. The idle is frame 0 with `bake.calm_idle`'s breath, the calm idle Christian chose in APP-143.
+7. **Frames: at most 8 a row** (today 5-13; `death` and `cast` are the long ones). `fps` drops with the count so a row lasts as long as today, and `events` move to the matching frame. The atlas already holds all three per row, so the engine does not change.
+
+## Christian's conversion method (exact; implement as written)
+
+### High-Resolution Image to 160×160 Pixel-Art Conversion Method
+
+This specification describes the exact deterministic pixel-processing pipeline used to convert any high-resolution source image into a clean, game-ready `160×160` sprite. Follow these steps in order.
+
+#### Step 1: Nearest-Neighbor Resampling & Offset Placement
+
+1. Create a target canvas of exact dimensions:
+   * `width = 160`
+   * `height = 160`
+   * Color space: 32-bit RGBA (`0–255` per channel).
+2. Disable all image smoothing / interpolation (do not use bilinear, bicubic, or Lanczos resampling).
+3. Draw the source image onto the `160×160` canvas using nearest-neighbor sampling (`imageSmoothingEnabled = false`):
+   * If horizontal mirroring is enabled (`mirrorX = true`), flip the horizontal axis around the canvas width and negate the X offset (`translate(160, 0)`, `scale(-1, 1)`, draw at `(-offsetX, offsetY)`).
+   * Otherwise, draw at `(offsetX, offsetY)` scaled to `(160, 160)`.
+
+#### Step 2: Per-Pixel Background Removal (Chroma-Keying)
+
+Iterate over every pixel `(r, g, b, a)` in the `160×160` buffer. Given a color tolerance threshold `T` (default `T = 18`, range `2–65`):
+
+* Black background check: `isBlack = (r <= T) AND (g <= T) AND (b <= T)`
+* White background check: `isWhite = (r >= 255 - T) AND (g >= 255 - T) AND (b >= 255 - T)`
+
+If chroma-keying is enabled and `a > 0`:
+
+* Mode `black`: if `isBlack`, set `a = 0`.
+* Mode `white`: if `isWhite`, set `a = 0`.
+* Mode `both`: if `isBlack OR isWhite`, set `a = 0`.
+
+#### Step 3: Binary Alpha Cutoff (Halo Removal)
+
+To eliminate semi-transparent anti-aliased edge pixels:
+
+* If `a >= 128`, set `a = 255` (fully opaque).
+* If `a < 128`, set `a = 0` (fully transparent).
+
+#### Step 4: Optional 1px Dark Outline Pass
+
+If the 1px outline pass is enabled:
+
+1. Snapshot the current alpha channel into a separate `160 × 160` byte array (`alphaCopy`) so newly drawn outline pixels do not recursively trigger more outline pixels.
+2. For every pixel `(x, y)` where `alphaCopy[x, y] == 0`:
+   * Check its 4-connected cardinal neighbors: Left `(x-1, y)`, Right `(x+1, y)`, Up `(x, y-1)`, Down `(x, y+1)`.
+   * If at least one neighbor has `alphaCopy > 0`, set that pixel to a dark gothic outline color:
+      * `r = 14`, `g = 10`, `b = 16`, `a = 255` (`#0e0a10`).
+
+#### Step 5: Optional Opaque Bounding-Box Alignment (Center X / Feet Y)
+
+When aligning a frame inside the `160×160` cell:
+
+1. Scan all pixels with `a > 0` to compute the tight bounding box: `(minX, minY, maxX, maxY)`.
+2. Horizontal Centering (Auto-Center X):
+   * `currentCenter = (minX + maxX) / 2`
+   * `targetCenter = (160 - 1) / 2 = 79.5`
+   * `offsetX = round(targetCenter - currentCenter)`
+3. Ground-Anchor Alignment (Align Feet):
+   * `baselineY = 160 - 2 = 158`
+   * `offsetY = baselineY - maxY`
+4. If either offset changed, re-run Steps 1–4 with the updated `(offsetX, offsetY)`.
+
+#### Step 6: Optional Shader Tint (Hit Flash / Crimson Rage)
+
+For every opaque pixel (`a > 0`), apply optional color tinting:
+
+* White Hit Flash:
+   * `r = min(255, round(r * 0.25 + 255 * 0.75))`
+   * `g = min(255, round(g * 0.25 + 255 * 0.75))`
+   * `b = min(255, round(b * 0.25 + 255 * 0.75))`
+* Crimson Rage:
+   * `r = min(255, round(r * 0.35 + 220 * 0.65))`
+   * `g = round(g * 0.25)`
+   * `b = round(b * 0.25)`
+
+#### Step 7: Output Formats
+
+* PNG Frame / Sprite Sheet: Export the `160×160` RGBA buffer directly as lossless 32-bit PNG (preserves 100% of RGB colors and alpha transparency).
+* Animated GIF:
+   * If opaque matte is requested (e.g., WhatsApp-safe `#000000` or `#1c1b22`), composite each frame onto that solid color first.
+   * Quantize each frame independently with its own Local Color Table (up to 255 colors if transparent, 256 if opaque):
+      * If unique RGB colors `<= maxColors`, keep exact 24-bit colors losslessly.
+      * Otherwise, run Median-Cut quantization splitting the widest RGB channel range weighted by pixel frequency (`maxRange * log2(pixelCount + 2)`).
+   * Map every pixel to its nearest palette entry via squared Euclidean RGB distance (`dr² + dg² + db²`) and encode with LZW (`minCodeSize = 8`).
+
+## The method's options, as this project sets them
+The steps are unchanged; these are the switches the method leaves open.
+- **Step 1:** the source is the 1280 px canvas. Nearest means the source pixel at `floor((x + 0.5) * W / 160)`, as a canvas draws it. `mirrorX` off: figures already face right.
+- **Step 2:** off. The canvas is transparent, so there is no background to remove, and keying would punch holes in black armour, dark cloth, white robes and bone.
+- **Step 4:** on.
+- **Step 5:** run on the design. Every frame of the unit then uses the design's offsets: the skeleton already keeps the feet in place, and centring each frame by its own box would slide the body sideways whenever a weapon swings out. The atlas `anchor` is (80, 158).
+- **Step 6:** off in the files. The app has its own hit effects; a tint in the art would need extra frames.
+- **Rounding:** `round(v)` is `floor(v + 0.5)`, as in JavaScript, not Python's round-half-even.
+- **Step 7:** PNG sheets for the app. GIFs only as previews for Christian.
+
+## Parts of the work
+- **P0, the tools (about 2-3 h).** Python 3.12 with Pillow and numpy, all on the PC already.
+  1. Tests first (`tools/sprites/parts/test_parts.py`): each step of the method on small made-up images (keying thresholds at T and T + 1, alpha 127 and 128, the outline does not spread, offsets and rounding, mirror); every body type draws the number of limbs in `appendages`; each part's joints land on the skeleton's within 1 px; standing feet stay on the ground line; nothing leaves the canvas; the same input gives the same bytes twice.
+  2. `convert.py` (the method and previews), `poses.py` (the biped table), `assemble.py`, and the weapon parts the pilot needs.
+  3. `SpriteAtlasTest`: accept 160 px frames beside 96 and 128; the pixel limits scale with the frame; a cut stays within 4096 px, which is 25 rows at 160.
+- **P1, the pilot: the Sultanate's Janissary (25 rows), the whole way.** Description, pose GIFs, parts, design, Christian's yes, all rows, the sheet in the app beside a Court figure. **Gate:** he sees a GIF of each row and the numbers (PNG size, texture size, time) and says go, or changes the style, the size or the frame count. His answers become an amendment, and the later parts are sized.
+- **P2 Sultanate** (17 sheets; with the humanoid Lion of Jabir and Brazen Bull: use the old plan's "What the books say" and Design 4-5 as their description, and delete `jabir96.py`; his heights for both are needed first, proposed 50 mm and 70 mm), **P3 New Antioch and the Mercenaries (16), P4 Heretic Legions and Naval Raiders (16), P5 Trench Pilgrims and Procession (13), P6 Black Grail (9).** Unit by unit: description, new poses if the body type is new, parts, design, yes, sheet. One commit per faction, `APP: APP-146 P<n> <faction> at 160 px`, with its 07 line. Several designs may wait for his answer at once, so he can review them together.
+- **P7, the close.** The old painters of the replaced factions are deleted; the README describes the new way; asset and APK size in the Outcome.
+
+Each part runs `test_parts.py`, `SpriteAtlasTest` and `SpriteRowsTest`, and the app compile only if app code changed.
+
+## Conflicts and risks
+- **Quality has a ceiling.** Shapes drawn by code look like clean, designed pixel art, not like a painted illustration. Faces, cloth and bare flesh are the hardest. The large image exists to give the 160 px version clean shapes and tones; it is not an illustration in its own right. The pilot shows whether this is good enough.
+- **Jointed parts can look like a paper puppet.** The drawn variants, bending cloth, joint covers and overlaps are there for that. P1's GIFs are checked for it first.
+- **Phone memory.** A 160 px frame holds 2.78 times a 96 px one. With at most 8 frames a row, a cut of 10 rows is about 8 MB, against about 5 MB today. 07 APP-38 step 6 checks it on the phone; if it fails, fewer frames.
+- **App size.** The 71 sheets take about 20 MB of the 55 MB debug APK. The guess at 160 px is 30-55 MB. P1 measures it.
+- **The Court** stays at 128 px as approved. Both looks are drawn by code in flat tones, so they should sit together, but the new figures are finer. Christian decides after P1 whether the Court is done again.
+
+## Other items
+- **APP-170 (Down pose):** each new sheet has its own kneeling or slumped `down` row, so APP-170 no longer re-bakes the 71 sheets this plan replaces. See its amendment.
+- **APP-171 (terrain textures):** its 44 px an inch was set for 128 px figures. See its amendment.
+- **APP-36 S5, APP-38:** wait for this item as before, now for the 160 px figures.
+
+## Amendment (2026-12-21, Christian: no image generator)
+Before any session, this plan was corrected in place: it first had Gemini paint each approved design in poses drawn by code. Christian: "remove gemini from the plan and generate everything by code". The Gemini script, the API key, its costs and the nine-pose pictures are gone. His description, approval and conversion steps stay.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
