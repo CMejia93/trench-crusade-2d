@@ -1,70 +1,36 @@
-# APP-146: every figure from a generated high-quality image, converted to 160 x 160 px pixel art (plan)
+# APP-146: every figure drawn by code in parts, posed on a skeleton, and converted to 160 x 160 px pixel art (plan)
 
-Written against fda808f (the head of pull request 152, 2026-12-21; the planner in the Claude Code project). No code changed. **Replaces** `2026-12-19-app-146-sprites-at-128.md` for everything after its P1: that plan's P2-P6 (figures drawn by the Python painters at 128 px) are not run. Its P0-P1 (pipeline and the Court at 128 px, approved by Christian) stand and are not redone or reverted.
+Written against f0ef3ec (main, 2026-12-21; the planner in the Claude Code project). No code changed. **Replaces** `2026-12-19-app-146-sprites-at-128.md` for everything after its P1: that plan's P2-P6 are not run. Its P0-P1 (pipeline and the Court at 128 px, approved by Christian) stand and are not redone or reverted.
 
-**Lane, model, size:** [THREAD] [Opus]. P0 about 1.5-2 h and P1 about 1-1.5 h Active; each faction is sized from P1's log. Christian approves every design, so a faction spans several sittings.
+**Lane, model, size:** [THREAD] [Opus]. P0 about 2-3 h and P1 about 1.5-2 h Active; each faction is sized from P1's log. Christian approves every design, so a faction spans several sittings.
 
 ## What Christian asked (2026-12-21)
-1. One faction and one unit at a time, a high-quality image that follows the unit's original description, always 3/4 view looking to the right of the screen, in a neutral pose.
-2. He is shown the design. Once he approves it, the same design is used to generate high-quality images for all of that unit's animations.
-3. The images become 160 x 160 px pixel art with his conversion method, below, exactly as he wrote it.
-4. Generator: Gemini, called by a script on the PC with his own API key ("API script").
-5. Before each animation request, code draws the pose, and Gemini paints the approved character in that pose. The drawn pose has the character's own limbs and appendages.
-6. Where the books have a picture of the character, the picture is turned into a detailed description, used as a guideline only: a character who is armoured or winged in the book is armoured or winged in ours.
+1. One faction and one unit at a time, following the unit's original description, always 3/4 view looking to the right of the screen, in a neutral pose.
+2. He is shown the design. Once he approves it, the same design is used for all of that unit's animations.
+3. Where the books have a picture of the character, the picture is turned into a detailed description, used as a guideline only: a character who is armoured or winged in the book is armoured or winged in ours.
+4. **Everything is drawn by code, no image generator**, in the highest quality we can, following those descriptions: first the poses, then the character in parts (head, torso, arms, wings and so on), and last each part placed on its correct spot of the pose.
+5. The images become 160 x 160 px pixel art with his conversion method, below, exactly as he wrote it.
 
-## Tools checked (this PC, 2026-12-21)
-- Claude has no image generator here. The connector registry returned none for Gemini. The PC has Python 3.12 with Pillow and numpy, and no local image model.
-- Gemini API, read 2026-12-21 through a summary of `aistudio.google.com/docs/pricing` and `/docs/image-generation`. **P0 re-reads both pages before the first paid call.**
-  - `gemini-nano-banana-3`: about $0.034 per 1K image, about $0.017 in batch mode; no free tier for image output; up to 4 character reference images; the only model listed with transparent backgrounds (RGBA PNG, `v1beta`).
-  - Older image models cost the same or more and list no transparent background.
-
-## The key
-Christian creates the key at https://aistudio.google.com/apikey with billing on and a spending limit set there, and saves it himself as the Windows user environment variable `GEMINI_API_KEY`. Agents never ask for it, print it, log it, or write it to a file, the repo or a chat. The script reads `os.environ`, then `HKCU\Environment` (so the app needs no restart), and stops with a plain message when neither has it. CI and the app never use it.
-
-## Numbers
-Counted from the 88 atlases, with these images per row: move, fly, teleport, devour, death 4; down, cast and every attack 3; charge 2; hit 1; idle 0 (made from the design); plus 1 design a sheet.
-
-| Faction | Sheets | Rows | Images |
-|---|---|---|---|
-| Sultanate | 17 | 338 | 963 |
-| New Antioch | 10 | 318 | 924 |
-| Mercenaries | 6 | 47 | 123 |
-| Heretic Legions | 9 | 237 | 684 |
-| Naval Raiders | 7 | 207 | 600 |
-| Trench Pilgrims | 8 | 195 | 561 |
-| Procession | 5 | 148 | 429 |
-| Black Grail | 9 | 121 | 336 |
-| **Without the Court** | 71 | 1,611 | **4,620** |
-| Court (only if Christian asks) | 17 | 356 | 1,023 |
-
-**Poses are generated nine to a picture (Christian, 2026-12-21: he can't make 4,000 images one by one).** The images in the table are poses, not requests. For the 71 sheets, designs made one by one at 1K, before retakes and weapon references:
-
-| Poses in one picture | Pictures | Pixels a pose | Cost | In batch mode |
-|---|---|---|---|---|
-| 1, at 1K | 4,620 | 1024 | $155 | $78 |
-| **3 x 3, at 2K (the plan)** | **607** | **682** | **$29** | **$15** |
-| 4 x 4, at 2K (if the pilot shows it holds) | 395 | 512 | $19 | $9 |
-
-A 2K picture costs about $0.050; its batch price is assumed to be half, as at 1K. The Janissary needs 1 design and 8 pictures. Even 512 px is 3.2 times the final 160, so resolution is enough; the risk is the drawing, not the pixels (see "Conflicts and risks").
-
-Today's rows have 5-13 frames each (16,866 in all), so one image per existing frame would be about 3.6 times as many. Hence fewer, stronger key poses at a lower fps. No engine change: `fps`, `frames` and `events` are per row in the atlas.
+His earlier rules for the figures still hold: flat HD-2D pixel art with hard tones, "do not try to make the sprites 3D", and designs free as long as they follow the description.
 
 ## Design
-1. **The prompt** of a unit has two parts, both in `tools/sprites/gen/prompts/<faction>.json`:
-   - a shared style block: full body, one figure, 3/4 view facing screen right, neutral standing pose, weapon held low, eye-level camera, soft even light, no ground, no shadow, no text, transparent background, the figure about 62% of the image height with its feet near the bottom (room for raised weapons);
-   - the unit's description, in our own words, from two sources, each cited by book and page: its entry in `rules/` (looks, build, armour, default kit, base size), and its **picture sheet** (Design 2).
+1. **The description** (`tools/sprites/parts/units/<faction>.json`), in our own words, each source cited by book and page:
+   - the unit's entry in `rules/`: looks, build, armour, default kit, base size;
+   - its picture: the thread opens the unit's pages in the V1.1 PDFs (`C:\Users\Crist\OneDrive\Documentos\TrenchCrusade_Documentos\V1.1\`, outside the repo) and writes down what the character **has**, not how the artist drew it: body type and build, armour and where it sits, headgear and face covering, clothing, things on the back, weapons shown, main colours and materials, and `appendages` as numbers (arms, legs, wings, tails, horns, heads). No composition, brushwork, or one-off emblem or ornament. A guideline: the design keeps these and is free in everything else. A unit with no picture says so. Where text and picture disagree, the text wins and Christian is told.
 
-   No book text, book picture, game name or artist name goes to the generator: the repo is public and every design stays original.
-2. **The picture sheet.** The thread opens the unit's pages in the V1.1 PDFs (`C:\Users\Crist\OneDrive\Documentos\TrenchCrusade_Documentos\V1.1\`, outside the repo) and writes down what the character **has**, not how the artist drew it: body type and build, number of arms, legs, wings, tails, horns and heads, armour and where it sits, headgear and face covering, clothing, mounts and things on the back, weapons shown, main colours and materials. No composition, pose, brushwork, or one-off emblem or ornament. The list is a guideline: the design must keep the parts and is free in everything else. It is saved in the prompts file as `has`, with `appendages` as numbers. A unit with no picture says so and uses its text alone. Where text and picture disagree, the text wins and Christian is told. The PDFs' pictures are never saved in the repo.
-3. **The approval.** The unit's design goes to Christian twice in one picture: the full image, and its 160 px version at 1x and 4x, with the `has` list beside it. He says yes or what to change. No animation image is generated before his yes. His notes that apply to every unit go into the style block.
-4. **The pose guides, drawn by code.** `tools/sprites/gen/poses.py` draws each planned pose as a plain mannequin on a 1024 x 1024 canvas: 3/4 view facing right, each limb its own flat colour (near and far arm and leg differ), the head's direction, the weapon as a thick line with its grip points, and the ground line where the design's feet are.
-   - It is built **from the approved design**: the mannequin takes its height, shoulder width, limb lengths and feet position from that image, and its limbs from `appendages`, so a four-armed, winged, tailed or four-legged character gets a guide with exactly those parts.
-   - Poses are data: one table per body type (biped, winged biped, many-armed, four-legged, floating), one entry per row and frame, starting from the keyframes of the current rigs (`kit.py`, `pit_locust.py`). A unit can override an entry.
-   - Christian sees the pilot's guides as one GIF per row before any animation image is paid for. Later units reuse the approved tables, so guides are shown again only for a new body type.
-5. **The animations.** One request per nine poses, as a 3 x 3 grid at 2K, rows of one animation kept together, with two or three reference images: the approved design (who), the pose guide (how it stands: one picture with the same 3 x 3 grid, a mannequin in each cell with an empty margin around it), and the weapon's reference image when the row has one (one per weapon and faction, so it looks the same in every hand). The prompt says: this character, in exactly this pose, same parts, same scale, same camera, feet on the line; the guide's colours and lines must not appear. Never an earlier pose as reference, so errors do not pile up.
-   `convert.py` cuts the grid into its nine square cells first (682 px each). Each cell is then the "source image" of the method, whose steps do not change. A bad pose is generated again alone at 1K, not the whole grid.
-6. **The idle** is the approved design's 160 px frame with `bake.calm_idle`'s breath (the calm idle Christian chose in APP-143). Separate images would flicker.
-7. **Generated images are never retouched.** The conversion is only the method below. A pose that is wrong is generated again.
+   Book pictures are never saved in the repo, copied or traced.
+2. **The poses, by code, first** (`tools/sprites/parts/poses.py`). A pose is a skeleton: named joints (neck, shoulders, elbows, wrists, hips, knees, ankles, wing roots and tips, tail points), a drawing order, and the weapon's grip and angle. One table per body type (biped, winged biped, many-armed, four-legged, floating), one entry per row and frame. The limbs come from the unit's `appendages` and its build sets the bone lengths, so a four-armed or winged character gets a skeleton with exactly those limbs. Feet that stand stay on the ground line. The keyframes of today's rigs (`kit.py`, `pit_locust.py`) are the starting point.
+   Christian sees each new body type's poses as one GIF per row, drawn as a plain mannequin, before parts are drawn on them.
+3. **The parts** (`tools/sprites/parts/<faction>.py`). Each is drawn on its own, large, as curved outlines in its own coordinates with a pivot and the joints it connects to: head and headgear, neck, torso, pelvis, upper arm, forearm, hand, thigh, shin, foot, wing, tail, cloak or skirt, back gear, weapon, shield.
+   - Parts that turn get drawn variants instead of one stretched shape: head (level, bowed, thrown back), hand (grip, open, fist), torso (upright, bent).
+   - Cloth, wings and tails bend: their outline follows several skeleton points.
+   - Weapons are drawn once each and shared by every unit. Body parts are never shared between units; only helpers (plates, folds, rivets, straps) are.
+4. **The assembly** (`assemble.py`). Each part's outline is moved to its joint **as a shape** and only then painted, so nothing is a rotated or blurred bitmap and light always comes from the same side. Neighbouring parts overlap at the joint, with a joint cover (pauldron, elbow, knee) where a gap could show. Far limbs are drawn first and one tone darker.
+   - **Canvas 1280 x 1280 px, transparent**, exactly 8 px for each final pixel. The method keeps one pixel of each 8 x 8 block, so a mark thinner than 8 px can vanish in one frame and come back in the next: every mark is at least 8 px wide, and lines that must read (blade edge, eye, strap) at least 12.
+   - Three hard tones a colour, plus separate highlights for metal, eyes and flame. Edges without anti-aliasing, so no mixed colours reach the final pixels.
+5. **The approval.** The unit's design (frame 0 of the idle) goes to Christian in one picture: the large image, its 160 px version at 1x and 4x, the parts laid out apart, and the description beside it. He says yes or what to change. No animation is assembled before his yes.
+6. **The animations** are the approved parts on each pose of the table. A unit can override a pose; it never redraws a part for one frame, except the drawn variants of Design 3. The idle is frame 0 with `bake.calm_idle`'s breath, the calm idle Christian chose in APP-143.
+7. **Frames: at most 8 a row** (today 5-13; `death` and `cast` are the long ones). `fps` drops with the count so a row lasts as long as today, and `events` move to the matching frame. The atlas already holds all three per row, so the engine does not change.
 
 ## Christian's conversion method (exact; implement as written)
 
@@ -152,43 +118,39 @@ For every opaque pixel (`a > 0`), apply optional color tinting:
 
 ## The method's options, as this project sets them
 The steps are unchanged; these are the switches the method leaves open.
-- **Source:** always square (a 1K design or a grid cell), since Step 1 scales to 160 x 160 and would squash any other shape.
-- **Step 1:** nearest means the source pixel at `floor((x + 0.5) * W / 160)`, as a canvas draws it. `mirrorX` off: images already face right.
-- **Step 2:** off when the source has real transparency. Keying removes every near-black or near-white pixel, inside the figure too, so it would punch holes in black armour, dark cloth, white robes and bone. If transparency is not available, use a white or black background, whichever the unit does not wear, and mode `white` or `black`, never `both`.
+- **Step 1:** the source is the 1280 px canvas. Nearest means the source pixel at `floor((x + 0.5) * W / 160)`, as a canvas draws it. `mirrorX` off: figures already face right.
+- **Step 2:** off. The canvas is transparent, so there is no background to remove, and keying would punch holes in black armour, dark cloth, white robes and bone.
 - **Step 4:** on.
-- **Step 5:** run on the design, and on frame 0 of each row. The row's other frames keep frame 0's offsets: centring each one by its own box would slide the body sideways whenever a weapon swings out. The atlas `anchor` is (80, 158).
+- **Step 5:** run on the design. Every frame of the unit then uses the design's offsets: the skeleton already keeps the feet in place, and centring each frame by its own box would slide the body sideways whenever a weapon swings out. The atlas `anchor` is (80, 158).
 - **Step 6:** off in the files. The app has its own hit effects; a tint in the art would need extra frames.
 - **Rounding:** `round(v)` is `floor(v + 0.5)`, as in JavaScript, not Python's round-half-even.
 - **Step 7:** PNG sheets for the app. GIFs only as previews for Christian.
 
-## Parts
-- **P0, the tools (about 1.5-2 h, with the pose guides).** No paid call beyond one test image.
-  1. Tests first (Python, `tools/sprites/gen/test_convert.py`): each step of the method on small made-up images (keying thresholds at T and T + 1, alpha 127 and 128, the outline does not spread, offsets and rounding, mirror), and the same input gives the same bytes twice.
-  2. `tools/sprites/gen/convert.py`: the method, plus the previews.
-  3. `tools/sprites/gen/generate.py`: `design <unit>`, `guides <unit>` (Design 4, no call to Gemini), `poses <unit>` (refuses without the unit's `approved` entry, or when a guide is missing), `sheet <unit>`. It resumes, skips images it already has, writes each image's prompt and model beside it, prints the images and cost **before** calling, and stops at `--max-usd` (default 5). At most 3 tries per pose, then it lists the pose for a person.
-  4. Raw images go to `C:\Users\Crist\tcsim-art\<faction>\<unit>\`: outside the repo (public) and outside OneDrive (several GB). Prompts, scripts and finished sheets are committed.
-  5. A check on each pose against its guide: one figure, nothing cut at the image's edge, feet on the ground line, and its outline box within 15% of the guide's (wings and weapons included). Then the thread looks at the pose and counts the appendages against `has`. A failure is a retake.
-     `poses.py` has its own test: every body type draws the number of limbs in `appendages`, and no guide leaves the canvas.
-  6. `SpriteAtlasTest`: accept 160 px frames beside 96 and 128; the pixel limits scale with the frame; a cut stays within 4096 px, which is 25 rows at 160.
-  7. Re-read Gemini's price, model and terms pages; write any difference here as an amendment. **Stop and ask Christian if the cost is over 1.5 times the table's.**
-- **P1, the pilot: the Sultanate's Janissary, the whole way.** Picture sheet, design, Christian's yes, pose guides, his yes, all rows, the sheet in the app beside a Court figure. **Gate:** Christian sees the design, a GIF of each row and the sheet's numbers (retakes, cost, PNG size, texture size) and says go, or changes the frame count, the size or the style. His answers become an amendment, and the later parts are sized.
-- **P2 Sultanate** (with the humanoid Lion of Jabir and Brazen Bull: use the old plan's "What the books say" and Design 4-5 as their description, and delete `jabir96.py`; his heights for both are needed first, proposed 50 mm and 70 mm), **P3 New Antioch and the Mercenaries, P4 Heretic Legions and Naval Raiders, P5 Trench Pilgrims and Procession, P6 Black Grail.** Unit by unit: picture sheet, design, yes, pose guides, poses, sheet. One commit per faction, `APP: APP-146 P<n> <faction> at 160 px`, with its 07 line. Several designs of a faction may wait for his answer at once, so he can review them together.
-- **P7, the close.** The Python painters of the replaced factions are deleted; the README describes the new way; asset and APK size in the Outcome.
+## Parts of the work
+- **P0, the tools (about 2-3 h).** Python 3.12 with Pillow and numpy, all on the PC already.
+  1. Tests first (`tools/sprites/parts/test_parts.py`): each step of the method on small made-up images (keying thresholds at T and T + 1, alpha 127 and 128, the outline does not spread, offsets and rounding, mirror); every body type draws the number of limbs in `appendages`; each part's joints land on the skeleton's within 1 px; standing feet stay on the ground line; nothing leaves the canvas; the same input gives the same bytes twice.
+  2. `convert.py` (the method and previews), `poses.py` (the biped table), `assemble.py`, and the weapon parts the pilot needs.
+  3. `SpriteAtlasTest`: accept 160 px frames beside 96 and 128; the pixel limits scale with the frame; a cut stays within 4096 px, which is 25 rows at 160.
+- **P1, the pilot: the Sultanate's Janissary (25 rows), the whole way.** Description, pose GIFs, parts, design, Christian's yes, all rows, the sheet in the app beside a Court figure. **Gate:** he sees a GIF of each row and the numbers (PNG size, texture size, time) and says go, or changes the style, the size or the frame count. His answers become an amendment, and the later parts are sized.
+- **P2 Sultanate** (17 sheets; with the humanoid Lion of Jabir and Brazen Bull: use the old plan's "What the books say" and Design 4-5 as their description, and delete `jabir96.py`; his heights for both are needed first, proposed 50 mm and 70 mm), **P3 New Antioch and the Mercenaries (16), P4 Heretic Legions and Naval Raiders (16), P5 Trench Pilgrims and Procession (13), P6 Black Grail (9).** Unit by unit: description, new poses if the body type is new, parts, design, yes, sheet. One commit per faction, `APP: APP-146 P<n> <faction> at 160 px`, with its 07 line. Several designs may wait for his answer at once, so he can review them together.
+- **P7, the close.** The old painters of the replaced factions are deleted; the README describes the new way; asset and APK size in the Outcome.
 
-Each part runs `SpriteAtlasTest` and `SpriteRowsTest`, and the app compile only if app code changed.
+Each part runs `test_parts.py`, `SpriteAtlasTest` and `SpriteRowsTest`, and the app compile only if app code changed.
 
 ## Conflicts and risks
-- **Two looks at once.** The Court stays at 128 px, drawn by code, beside generated 160 px figures. Sizes on the table stay right (they come from the model's height), but the styles will differ. Christian decides after P1 whether the Court is done again.
-- **App size.** The figures take 27 MB of a 55 MB debug APK today. Nearest-neighbour art from detailed images has many colours and compresses poorly. A guess is 12-20 KB a frame, so 55-90 MB for the 71 sheets. P1 measures it. If it is too much: fewer poses first, then fewer colours, which would change the method and needs his yes.
-- **Phone memory.** A 160 px frame holds 1.56 times a 128 px one and 2.78 times a 96 px one. Rows of at most 6 frames offset most of that: a cut of 10 rows is about 6 MB, near today's 5 MB. 07 APP-38 step 6 checks it.
-- **Frames that do not match.** A generator redraws the figure every time: buckles, trim and size drift between poses. The pose guides, references, checks and retakes reduce that; they do not remove it. P1's GIFs show whether it is good enough.
-- **Nine poses in a picture.** A wing or a long weapon can cross into the next cell, and a small figure gets less care in its face and hands. The empty margins and the edge check catch the first; P1 makes one row both in a grid and one by one, and Christian sees both.
-- **Nearest-neighbour loses thin lines.** It keeps about one pixel in 18 from a 682 px cell (one in 41 from 1024), so blades, straps and eyes can break up. The prompt asks for bold shapes and thick weapons. The method stays as written unless Christian changes it.
+- **Quality has a ceiling.** Shapes drawn by code look like clean, designed pixel art, not like a painted illustration. Faces, cloth and bare flesh are the hardest. The large image exists to give the 160 px version clean shapes and tones; it is not an illustration in its own right. The pilot shows whether this is good enough.
+- **Jointed parts can look like a paper puppet.** The drawn variants, bending cloth, joint covers and overlaps are there for that. P1's GIFs are checked for it first.
+- **Phone memory.** A 160 px frame holds 2.78 times a 96 px one. With at most 8 frames a row, a cut of 10 rows is about 8 MB, against about 5 MB today. 07 APP-38 step 6 checks it on the phone; if it fails, fewer frames.
+- **App size.** The 71 sheets take about 20 MB of the 55 MB debug APK. The guess at 160 px is 30-55 MB. P1 measures it.
+- **The Court** stays at 128 px as approved. Both looks are drawn by code in flat tones, so they should sit together, but the new figures are finer. Christian decides after P1 whether the Court is done again.
 
 ## Other items
-- **APP-170 (Down pose):** each generated sheet has its own kneeling or slumped `down` row, so APP-170 no longer re-bakes the 71 sheets this plan replaces. See its amendment.
+- **APP-170 (Down pose):** each new sheet has its own kneeling or slumped `down` row, so APP-170 no longer re-bakes the 71 sheets this plan replaces. See its amendment.
 - **APP-171 (terrain textures):** its 44 px an inch was set for 128 px figures. See its amendment.
 - **APP-36 S5, APP-38:** wait for this item as before, now for the 160 px figures.
+
+## Amendment (2026-12-21, Christian: no image generator)
+Before any session, this plan was corrected in place: it first had Gemini paint each approved design in poses drawn by code. Christian: "remove gemini from the plan and generate everything by code". The Gemini script, the API key, its costs and the nine-pose pictures are gone. His description, approval and conversion steps stay.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
