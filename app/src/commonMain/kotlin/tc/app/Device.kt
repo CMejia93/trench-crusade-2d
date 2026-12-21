@@ -5,6 +5,8 @@ import tc.engine.data.GameData
 import tc.engine.play.InteractiveSession
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
+import tc.engine.sim.BatchJob
+import tc.engine.sim.BatchResult
 import tc.engine.sim.Personality
 import tc.engine.sim.Scenario
 
@@ -46,6 +48,12 @@ internal interface Device {
 /** This platform's [Device]. */
 @Composable
 internal expect fun rememberDevice(): Device
+
+/**
+ * Plays the games of Warband vs warband away from the UI thread (on Android several threads, on the web several Workers); [done] or [failed] (with the reason)
+ * is called on the UI thread, and [progress] with the number of games played so far where it is known (the web). What it returns ends the games early, where that can be done.
+ */
+internal expect fun playBatch(data: GameData, job: BatchJob, progress: (Int) -> Unit, failed: (String) -> Unit, done: (BatchResult) -> Unit): () -> Unit
 
 /** A match against the AI as a menu screen set it up, everything random in it already drawn. Android plays it here ([session]), the web page in its Worker. */
 class NewMatch(val mine: Roster, val theirs: Roster, val scenario: Scenario, val seed: Long, val humanSide: Int, val style: Personality, val manualDeploy: Boolean) {

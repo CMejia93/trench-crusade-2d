@@ -227,7 +227,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var lastDashFor by remember { mutableStateOf<Int?>(null) }              // a Dash step was just taken by this unit: its next step is a Dash too
     var queued by remember { mutableStateOf<Pair<tc.engine.sim.Pt, Boolean>?>(null) }   // a point tapped while previewing (and whether it is a Dash): the first ghost goes there once the unit is activated
     // MOVE-14: lays and changes the path of ghosts; the path itself is `pendingMove.path`, shared by the 2D map and the 3D table
-    val ghosts = remember(s) { tc.engine.play.GhostPaths({ p, d -> s.now(Ask.path(p, d))?.path }, { p, d -> s.now(Ask.path(p, d, remaining = true))?.remaining.orEmpty() }) }
+    val ghosts = remember(s) { PathLayer(s) }
     var grabbed by remember { mutableStateOf<Int?>(null) }                    // the ghost the finger carries (null: the model itself)
     var tapNote by remember { mutableStateOf("") }
     var legend by remember { mutableStateOf(false) }
@@ -308,6 +308,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
+        ghosts.reset()
         pendingMove = null; selected = null; gunPicked = false; previewId = null; armed = null; castSpell = null; castTgt = null; spellsOpen = false; targetMode = null; sinPick = emptyMap(); ghost = null; lifted = false
         pointAim = null; pointAt = null; pointPv = null; pointSin = 1; eyeCam = null
         // A Dash in progress stays a Dash across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
@@ -330,7 +331,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val q = queued
         if (q != null && prompt is Prompt.PickAction) {
             queued = null
-            pendingMove = ghosts.tap(null, q.first, q.second)?.let { PendingMove.of(it, prompt.active.pos) }
+            ghosts.lay({ tap(null, q.first, q.second) }) { g -> pendingMove = g?.let { PendingMove.of(it, prompt.active.pos) } }
         }
         tapNote = ""
         if (prompt is Prompt.SpendOnInjury) { InjuryDraft.extra = 0; InjuryDraft.bloodbath = false }
@@ -407,12 +408,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         dashMode = on
         val pm = pendingMove ?: return
         // MOVE-14: the ghosts still in the new range stay, the rest turn red
-        setPath(pm.path?.let { ghosts.switchTo(it, on) })
+        if (pm.path == null) setPath(null) else ghosts.lay({ pendingMove?.path?.let { switchTo(it, on) } }) { setPath(it) }
     }
 
     // Black Heart armed or taken back in the side panel changes the odds of the roll a waiting route needs: ask the engine again.
     fun withFreshTests(pm: PendingMove) {
-        pm.path?.let { p -> pendingMove = ghosts.settle(p)?.let { PendingMove.of(it, pm.from) } ?: pm; return }
+        pm.path?.let { p -> ghosts.lay({ settle(p) }) { g -> if (pendingMove === pm && g != null) pendingMove = PendingMove.of(g, pm.from) }; return }
         val to = (pm.action as? Action.Retreat)?.to ?: return
         s.ask(Ask.route(to, retreat = true)) { r -> if (pendingMove === pm) pendingMove = PendingMove(pm.action, pm.from, pm.cells, pm.cost, pm.notes, r.tests) }
     }
@@ -426,9 +427,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
 
     // A Retreat takes no ghosts: its base settles on the reachable spot nearest the table point (x, y) in inches, and its route waits for ✔.
-    fun placeGhost(pa: Prompt.PickAction, mm: MoveMode, x: Float, y: Float) {
+    fun placeGhost(pa: Prompt.PickAction, x: Float, y: Float, onNone: () -> Unit = {}) {
         s.ask(Ask.dragTo(x, y, retreat = true)) { snap ->
-            if (snap == null) return@ask
+            if (snap == null) { onNone(); return@ask }
             val changed = ghost?.to != snap.to || ghost?.at != snap.at
             ghost = snap
             // MOVE-2: a drag puts the base down on the exact ¼" point the ghost shows (snap.at), a tap on the cell's best spot
@@ -436,16 +437,18 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 if (ghost !== snap) return@ask
                 val cells = r.cells
                 if (cells != null) { armed = null; pendingMove = PendingMove(Action.Retreat(snap.to, snap.at), pa.active.pos, cells, "${r.cost}", r.notes, r.tests) }
-                else ghost = null
+                else { ghost = null; onNone() }
             }
         }
     }
 
     // MOVE-14: the finger carries a ghost, or the model itself, which lays a new path.
     fun dragPath(mm: MoveMode, x: Float, y: Float) {
-        val to = tablePt(x, y); val i = grabbed; val path = pendingMove?.path
-        val next = if (i != null && path != null && i < path.ghosts.size) ghosts.drag(path, i, to) else ghosts.dragModel(to, mm.dash)
-        if (next != null) setPath(next)
+        val to = tablePt(x, y); val i = grabbed
+        ghosts.lay({
+            val path = pendingMove?.path
+            if (i != null && path != null && i < path.ghosts.size) drag(path, i, to) else dragModel(to, mm.dash)
+        }, drag = true) { if (it != null) setPath(it) }
     }
 
     // Reads the session's live prompt rather than anything captured earlier, so it can never be out of date.
@@ -494,7 +497,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 lifted = false
                 val path = pendingMove?.path
                 val onGhost = if (held || path == null) null else v.model(cur.active.id)?.let { PathDraw(it, path, s.state.board).ghostAt(at) }
-                if (path != null && onGhost != null) { if (onGhost == path.ghosts.lastIndex) setPath(ghosts.removeLast(path)); return }
+                if (path != null && onGhost != null) { if (onGhost == path.ghosts.lastIndex) ghosts.lay({ removeLast(path) }) { setPath(it) }; return }
                 if (p == cur.active.pos && (id == null || id == cur.active.id)) {
                     if (held || path != null) { pendingMove = null; tapNote = Tr.t("ui.map.note.putBack") }
                     else if (moveMode(cur).cells.isEmpty()) tapNote = Tr.t("ui.map.note.cannotMove")
@@ -517,38 +520,42 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 val mm = moveMode(cur)
                 if (held) {
                     // a held model goes to the reachable point nearest the tap
-                    if (mm.retreat) placeGhost(cur, mm, at.x, at.y) else setPath(ghosts.dragModel(tablePt(at.x, at.y), mm.dash)?.let { ghosts.settle(it) })
-                    if (pendingMove == null) tapNote = Tr.t("ui.map.note.noRoute")
+                    val noRoute = { tapNote = Tr.t("ui.map.note.noRoute") }
+                    if (mm.retreat) placeGhost(cur, at.x, at.y, noRoute)
+                    else ghosts.lay({ dragModel(tablePt(at.x, at.y), mm.dash)?.let { settle(it) } }) { setPath(it); if (it == null) noRoute() }
                     return
                 }
                 val dash = mm.dash
                 // MOVE-14: a tap in range lays the first ghost, or one more after the last
-                val laid = if (mm.retreat || mm.cells.isEmpty()) null else ghosts.tap(path, tablePt(at.x, at.y), dash)
-                val act: Action.Retreat? = if (laid == null && path == null && p in cur.retreatCells) Action.Retreat(p) else null
-                if (laid == null && act == null) {
-                    // a tap out of range leaves the path as it is
-                    if (path != null) tapNote = blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach")
-                    // APP-137: a tap on empty ground also leaves the target choice of Attacks or Charge
-                    else if (pendingMove != null) pendingMove = null
-                    else if (armed != null || targetMode != null) { armed = null; targetMode = null }
-                    else tapNote = blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach")   // MOVE-13: a refused climb says why
-                } else {
-                    targetMode = null
-                    // APP-139: a move closes the spell sheet (and drops the cast under way)
-                    if (spellsOpen) { spellsOpen = false; castSpell = null; castTgt = null; if (armed is Action.Cast) armed = null }
-                    if (laid != null) { setPath(laid); return }
-                    if (act == null) return
-                    val pm0 = pendingMove
-                    if (pm0 != null && pm0.action == act) { pendingMove = null; lastDashFor = null; s.act(act); return }   // tapping the same cell again confirms a Retreat
-                    s.ask(Ask.route(p, retreat = true)) { r ->
-                        val cells = r.cells
-                        if (cells == null) tapNote = Tr.t("ui.map.note.noRoute")
-                        else {
-                            armed = null
-                            pendingMove = PendingMove(act, cur.active.pos, cells, "${r.cost}", r.notes, r.tests)
+                val landed = landed@{ laid: tc.engine.play.GhostPath? ->
+                    val path = pendingMove?.path
+                    val act: Action.Retreat? = if (laid == null && path == null && p in cur.retreatCells) Action.Retreat(p) else null
+                    if (laid == null && act == null) {
+                        // a tap out of range leaves the path as it is
+                        if (path != null) tapNote = blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach")
+                        // APP-137: a tap on empty ground also leaves the target choice of Attacks or Charge
+                        else if (pendingMove != null) pendingMove = null
+                        else if (armed != null || targetMode != null) { armed = null; targetMode = null }
+                        else tapNote = blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach")   // MOVE-13: a refused climb says why
+                    } else {
+                        targetMode = null
+                        // APP-139: a move closes the spell sheet (and drops the cast under way)
+                        if (spellsOpen) { spellsOpen = false; castSpell = null; castTgt = null; if (armed is Action.Cast) armed = null }
+                        if (laid != null) { setPath(laid); return@landed }
+                        if (act == null) return@landed
+                        val pm0 = pendingMove
+                        if (pm0 != null && pm0.action == act) { pendingMove = null; lastDashFor = null; s.act(act); return@landed }   // tapping the same cell again confirms a Retreat
+                        s.ask(Ask.route(p, retreat = true)) { r ->
+                            val cells = r.cells
+                            if (cells == null) tapNote = Tr.t("ui.map.note.noRoute")
+                            else {
+                                armed = null
+                                pendingMove = PendingMove(act, cur.active.pos, cells, "${r.cost}", r.notes, r.tests)
+                            }
                         }
                     }
                 }
+                if (mm.retreat || mm.cells.isEmpty()) landed(null) else ghosts.lay({ tap(pendingMove?.path, tablePt(at.x, at.y), dash) }) { landed(it) }
             }
             is Prompt.PaySin -> {
                 // tapping a model that holds Sin Markers takes one more from it (up to what it holds); one tap beyond that clears it
@@ -697,10 +704,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val dragCtl: DragCtl? = (prompt as? Prompt.PickAction)?.let { pa ->
             val mm = moveMode(pa)
             if (mm.cells.isEmpty()) null
-            else if (mm.retreat) DragCtl(pa.active.id, ghost, onMove = { x, y -> placeGhost(pa, mm, x, y) }, onEnd = { if (lifted) { lifted = false; tapNote = "" } }, held = lifted)
+            else if (mm.retreat) DragCtl(pa.active.id, ghost, onMove = { x, y -> placeGhost(pa, x, y) }, onEnd = { if (lifted) { lifted = false; tapNote = "" } }, held = lifted)
             // MOVE-14: the model lays the first ghost, a ghost is carried on; the ranges and the later ghosts are measured when the finger lifts
             else DragCtl(pa.active.id, null, onMove = { x, y -> if (s.prompt === pa) dragPath(mm, x, y) },
-                onEnd = { if (lifted) { lifted = false; tapNote = "" }; grabbed = null; pendingMove?.path?.let { setPath(ghosts.settle(it)) } }, held = lifted,
+                onEnd = { if (lifted) { lifted = false; tapNote = "" }; grabbed = null; ghosts.lay({ pendingMove?.path?.let { settle(it) } }) { if (pendingMove?.path != null) setPath(it) } }, held = lifted,
                 ghostAt = { o -> pathDraw?.let { d -> d.ghostAt(o)?.let { i -> i to d.path.ghosts[i].inches() } } }, onGrab = { grabbed = it; targetMode = null })
         } ?: (prompt as? Prompt.Deploy)?.let { dp ->
             // APP-57: a drag that starts on a green cell carries the model being deployed; lifting the finger puts it down there, as a tap does
@@ -947,7 +954,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                             if (pm.notes.isNotEmpty()) Text("⚠ " + pm.notes.joinToString(" · "), color = P.amber, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
                         }
                         IconBtn("✕", { pendingMove = null }, color = P.crimson, size = 36)
-                        IconBtn("✔", { if (pendingMove === pm) { val a = pm.action ?: return@IconBtn; pendingMove = null; lastDashFor = if (a is Action.Dash) (prompt as? Prompt.PickAction)?.active?.id else null; s.act(a) } }, enabled = pm.action != null, color = P.moss, size = 36)
+                        IconBtn("✔", { if (pendingMove === pm && !ghosts.busy) { val a = pm.action ?: return@IconBtn; pendingMove = null; lastDashFor = if (a is Action.Dash) (prompt as? Prompt.PickAction)?.active?.id else null; s.act(a) } }, enabled = pm.action != null, color = P.moss, size = 36)
                     }
                 } }
             }

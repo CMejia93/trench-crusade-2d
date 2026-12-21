@@ -8,8 +8,14 @@ import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import tc.engine.data.GameData
 import tc.engine.i18n.Tr
 import tc.engine.roster.Roster
+import tc.engine.sim.BatchJob
+import tc.engine.sim.BatchResult
+import tc.engine.sim.Personality
+import tc.engine.sim.Scenario
+import tc.engine.sim.Simulator
 
 // APP-118: the Android side of Device.kt.
 
@@ -41,6 +47,16 @@ internal class AndroidDevice(private val ctx: Context) : Device {
         ctx.startActivity(Intent.createChooser(send, s.title))
     }
     override val openTextFile: (((String) -> Unit) -> Unit)? get() = null
+}
+
+internal actual fun playBatch(data: GameData, job: BatchJob, progress: (Int) -> Unit, failed: (String) -> Unit, done: (BatchResult) -> Unit): () -> Unit {
+    Thread {
+        val r = runCatching {
+            Simulator.runBatch(data, job.a, job.b, job.games, job.seed, Personality.byName(job.pa), Personality.byName(job.pb), scenario = Scenario.byId(job.scenario))
+        }
+        postToUi { r.fold(done) { failed(it.message ?: "$it") } }
+    }.start()
+    return {}
 }
 
 @Composable

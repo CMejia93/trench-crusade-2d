@@ -47,13 +47,6 @@ internal fun GameDriver.shootPoint(id: String, at: Pos, sin: Int) {
     query(Ask.pointAim(id, at, sin)) { pv -> pv.action?.let { act(it) } }
 }
 
-/** [ask]'s answer when the game gives it at once, else null (a game played elsewhere: the screen does without it). Errors give null too. */
-internal fun <R> GameDriver.now(ask: Ask<R>): R? {
-    var out: R? = null
-    runCatching { query(ask) { out = it } }
-    return out
-}
-
 /** Asks the game and calls [done] with the answer, at once or when it comes; an error in the question is dropped, as the screen did before. */
 internal fun <R> GameDriver.ask(ask: Ask<R>, done: (R) -> Unit) { runCatching { query(ask, done) } }
 

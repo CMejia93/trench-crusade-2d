@@ -132,6 +132,18 @@ val webVersion by tasks.registering {
     inputs.property("version", text); outputs.file(out)
     doLast { out.get().asFile.writeText(text) }
 }
+// APP-118 part 3: the web page has no system fonts to fall back on for symbols and emoji, so the site brings Android's own: the ones Robolectric draws the
+// app's tests with (the build already uses that jar; its version is the one robolectric above asks for).
+val webFonts: Configuration by configurations.creating { isTransitive = false }
+dependencies { webFonts("org.robolectric:nativeruntime-dist-compat:1.0.16") }
+val WEB_FONTS = listOf("NotoSansSymbols-Regular-Subsetted.ttf", "NotoSansSymbols-Regular-Subsetted2.ttf", "NotoColorEmoji.ttf", "DroidSansMono.ttf")
+/** The engine's data files, listed so that the page can fetch them all before it starts. */
+val resourceIndex by tasks.registering {
+    val root = project(":engine").file("src/main/resources")
+    val out = layout.buildDirectory.file("web-resources/index.json")
+    inputs.dir(root); outputs.file(out)
+    doLast { out.get().asFile.writeText(root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.sorted().joinToString(",\n", "[\n", "\n]\n") { " \"$it\"" }) }
+}
 val webSite by tasks.registering(Sync::class) {
     group = "build"
     description = "The web app in app/build/web-site."
@@ -143,5 +155,8 @@ val webSite by tasks.registering(Sync::class) {
     from("src/main/assets/sprites") { into("sprites") }
     from(spriteIndex) { into("sprites") }
     from(webVersion)
+    from(resourceIndex) { into("resources") }
+    from({ zipTree(webFonts.singleFile) }) { include(WEB_FONTS.map { "fonts/$it" }); includeEmptyDirs = false }
+    from("src/main/assets/calculator.html")
     into(layout.buildDirectory.dir("web-site"))
 }

@@ -2,8 +2,12 @@
 package tc.app
 
 import androidx.compose.runtime.Composable
+import tc.engine.data.GameData
 import tc.engine.i18n.Tr
+import tc.engine.play.net.WebBatch
 import tc.engine.play.net.readText
+import tc.engine.sim.BatchJob
+import tc.engine.sim.BatchResult
 
 // APP-118: the web page's side of Device.kt.
 
@@ -41,8 +45,7 @@ internal object SiteDevice : Device {
     override val version: String by lazy { runCatching { readText("version.txt") }.getOrNull()?.trim()?.ifEmpty { null } ?: Tr.t("ui.options.unknownVersion") }
     override val update: AppUpdate? get() = null   // the site is always its newest version
     override val phone get() = false
-    // the Library stays on Android (its PDF reader); the other two come with APP-118 part 3
-    override val hidden = setOf("library", "sim", "calc")
+    override val hidden = setOf("library")   // it stays on Android (its PDF reader)
     fun saveCrash(thread: String, stack: String) = crashes.put("last", "Version: $version\nThread: $thread\n\n" + stack.trimEnd() + "\n")
     override fun crash(): String? = crashes.string("last")
     override fun clearCrash() = crashes.clear()
@@ -51,6 +54,9 @@ internal object SiteDevice : Device {
     override fun share(s: Shared) = saveFile(fileNameOf(s.fileName) + ".json", s.fileText, "application/json")
     override val openTextFile: (((String) -> Unit) -> Unit) = { onText -> pickFile(onText) }
 }
+
+internal actual fun playBatch(data: GameData, job: BatchJob, progress: (Int) -> Unit, failed: (String) -> Unit, done: (BatchResult) -> Unit): () -> Unit =
+    WebBatch(WORKER, RESOURCES, job, progress, failed) { done(job.result(data, it)) }::close
 
 @Composable
 internal actual fun rememberDevice(): Device = SiteDevice

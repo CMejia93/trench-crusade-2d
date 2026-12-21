@@ -14,7 +14,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -24,7 +26,12 @@ import kotlinx.browser.localStorage
 import kotlinx.browser.window
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.await
+import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 import org.khronos.webgl.ArrayBuffer
 import org.khronos.webgl.Int8Array
 import org.khronos.webgl.get
@@ -66,6 +73,26 @@ internal actual fun DrawScope.drawPen(pen: TextPen, str: String, x: Float, y: Fl
 internal actual fun ImageBitmap.withMipmaps() {}
 
 internal actual val EdgeToEdgeDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+
+/** The site's font for columns once it is here ([loadFonts]); the browser's canvas has none of its own. */
+internal actual val monoFont: FontFamily get() = columns
+private var columns: FontFamily = FontFamily.Monospace
+
+/** Android's fonts for symbols and emoji, on the site under `fonts/`: Compose looks in them, in this order, for what its own font lacks. */
+private val FALLBACK_FONTS = listOf("NotoSansSymbols-Regular-Subsetted", "NotoSansSymbols-Regular-Subsetted2", "NotoColorEmoji")
+
+/** Fetches the site's fonts and gives them to [resolver]; one that is missing leaves boxes, as before. */
+internal suspend fun loadFonts(resolver: FontFamily.Resolver) = coroutineScope {
+    val mono = async { fetchBytes("fonts/DroidSansMono.ttf") }
+    FALLBACK_FONTS.map { n -> n to async { fetchBytes("fonts/$n.ttf") } }.forEach { (n, b) -> b.await()?.let { resolver.preload(FontFamily(Font(n, it))) } }
+    mono.await()?.let { b -> FontFamily(Font("DroidSansMono", b)).let { resolver.preload(it); columns = it } }
+}
+
+/** The engine's data files by their path from the resource root, all fetched before the engine asks for the first ([main]). */
+internal suspend fun loadResources(root: String): Map<String, String> = coroutineScope {
+    val names = Json.decodeFromString(ListSerializer(String.serializer()), checkNotNull(fetchText(root + "index.json")) { "404: ${root}index.json" })
+    names.map { n -> n to async { checkNotNull(fetchText(root + n)) { "404: $root$n" } } }.associate { (n, t) -> n to t.await() }
+}
 
 internal actual val NoFontPadding: androidx.compose.ui.text.PlatformTextStyle? = null
 

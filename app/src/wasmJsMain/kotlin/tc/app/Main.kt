@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,13 +20,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.viewinterop.WebElementView
 import androidx.compose.ui.window.ComposeViewport
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import kotlinx.browser.document
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import org.w3c.dom.HTMLIFrameElement
 import tc.engine.i18n.Tr
 import tc.engine.play.GameDriver
 import tc.engine.play.net.SoloSetup
 import tc.engine.play.net.WebMatch
-import tc.engine.play.net.readText
 import tc.engine.platform.resourceReader
 import tc.engine.roster.Rosters
 
@@ -35,15 +40,31 @@ import tc.engine.roster.Rosters
  */
 
 /** The site's folders: the Worker's script and the engine's data files. */
-private const val WORKER = "webhost/trench-crusade-sim-engine-webhost.mjs"
-private const val RESOURCES = "resources/"
+internal const val WORKER = "webhost/trench-crusade-sim-engine-webhost.mjs"
+internal const val RESOURCES = "resources/"
 
 fun main() {
-    // The engine's data files, read from the site as the engine asks for them (BUILD-22: before anything of the engine is used).
-    resourceReader = { readText(RESOURCES + it.removePrefix("/")) }
+    MainScope().launch {
+        // The engine's data files, fetched before anything of the engine is used (BUILD-22); the page's own "Loading..." shows meanwhile.
+        val files = try { loadResources(RESOURCES) } catch (e: IllegalStateException) { sayInstead(e.message ?: "$e"); return@launch }
+        resourceReader = { files[it.removePrefix("/")] }
+        open()
+    }
+}
+
+/** The page's note while it loads (index.html): another text, or none. */
+private fun sayInstead(text: String) { document.getElementById("loading")?.let { if (text.isEmpty()) it.remove() else it.textContent = text } }
+
+private fun open() {
     Settings.loadFrom(LocalPrefs("options"))
     Settings.applyDefaultsToSetup(); Holder.defaultsApplied = true
-    ComposeViewport(document.body!!) { WebRoot() }
+    ComposeViewport(document.body!!) {
+        val fonts = LocalFontFamilyResolver.current
+        var ready by remember { mutableStateOf(false) }
+        // before the first screen: a text already laid out with boxes would keep them
+        LaunchedEffect(Unit) { loadFonts(fonts); ready = true; sayInstead("") }
+        if (ready) WebRoot()
+    }
 }
 
 /** What the page does for the match screen: a stopped game is kept as the last crash, as on Android. */
@@ -75,7 +96,13 @@ internal fun WebRoot() {
                     waiting = true
                     val setup = SoloSetup.of(Rosters.warband(Holder.data, m.theirs, "AI"), m.scenario, m.humanSide, m.style, m.manualDeploy)
                     web.play(setup, "You", m.mine, { error = it; waiting = false }) { asSet(it); waiting = false; begin(it) }
-                } }) { _, go -> LaunchedEffect(Unit) { go("menu") } }
+                } }) { shown, go ->
+                    when (shown) {
+                        "sim" -> SimScreen { go("menu") }
+                        "calc" -> CalculatorScreen { go("menu") }
+                        else -> LaunchedEffect(Unit) { go("menu") }
+                    }
+                }
                 // over the screen that started it, taking the taps meant for it
                 if (waiting) Box(Modifier.fillMaxSize().background(P.bg.copy(alpha = 0.85f)).pointerInput(Unit) { detectTapGestures {} }, contentAlignment = Alignment.Center) { Text(Tr.t("ui.web.loading"), color = P.bone) }
             }
@@ -86,5 +113,16 @@ internal fun WebRoot() {
                 )
             }
         }
+    }
+}
+
+/** The calculator, the same page as in the Android app (`calculator.html`, copied to the site), in a frame under the top bar. */
+@Composable
+private fun CalculatorScreen(onBack: () -> Unit) {
+    ScreenFrame(Tr.t("ui.menu.calc"), onBack) {
+        WebElementView(
+            factory = { (document.createElement("iframe") as HTMLIFrameElement).apply { src = "calculator.html"; style.border = "0"; style.width = "100%"; style.height = "100%" } },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        )
     }
 }
