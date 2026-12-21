@@ -13,7 +13,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-36** [THREAD] [Sonnet] (🔒 S5 waits for phone check APP-38; ⛓ waits for APP-146: APP-38 is re-run on its 128 px figures and the tuning starts from them; done S0-S4, S6; left: S5 phone check and tuning, 07 "APP-38"): unit sprites. Plan: `docs/plans/2026-12-13-app-36-unit-sprites.md`.
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
-- **APP-125** [CODE] [Sonnet]: no sideways chip rows on the other menu screens; Options in two panes in landscape. Plan: `docs/plans/2026-12-18-app-122-menus-without-scrolling.md`.
 - **APP-66** [THREAD] [Opus] (🔒 waits for phone check APP-56; phone check APP-67 reserved): "View in book", a book page on every info entry and a Source button. Plan: `docs/plans/2026-12-15-app-65-66-fill-the-library.md`, "Amendment (2026-12-15, APP-66)".
 - **APP-118** [THREAD] [Opus] (three sessions; part 1 done 2026-12-20, PR 143; 🔒 part 2 waits for APP-125: `Options.kt`, `Guide.kt`): the app as a Compose Multiplatform module. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, APP-118.
 - **APP-119** [THREAD] [Sonnet] (⛓ waits for APP-118: same files): mouse and keyboard and a wide PC layout. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, APP-119.

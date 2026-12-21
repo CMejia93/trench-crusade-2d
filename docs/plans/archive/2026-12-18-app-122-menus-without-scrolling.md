@@ -123,6 +123,10 @@ Started 2026-12-18T12:51:00+00:00 · Resolved 2026-12-18T13:00:00+00:00 (APP-124
 ### APP-125
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Opus, secondary account) | 2026-12-20T22:13:30-05:00 | 2026-12-20T22:21:00-05:00 | 8m | 2dadfc9 (committed) | wait: the main account's merge of RULES-18, APP-163, APP-164, APP-167 and the APP-118 stack; stale check: small drift (Options.kt grew by APP-132/135 rows; built on the APP-118 stack, where Fit.kt is in commonMain) |
+| 2 (cloud, Opus, secondary account) | 2026-12-20T22:46:40-05:00 | 2026-12-20T22:52:00-05:00 | 5m | 2dadfc9 | done (Opus, tagged Sonnet); rebased onto the merged main with no conflict; app compile passed on the PC (watcher, JDK 21); app tests run in CI only (no GitHub access from this account to watch it) |
+
+Started 2026-12-20T22:13:30-05:00 · Resolved 2026-12-20T22:52:00-05:00 (APP-125) · Elapsed 39m · Active 13m
 
 ## Outcome (2026-12-18) APP-122
 **Intent.** Christian's phone check APP-111 failed: the menu tiles were uneven and their text cut off. The main menu becomes one even grid of equal tiles that fills the screen with no scrolling, Skirmish and Quick match first.
@@ -156,3 +160,15 @@ Started 2026-12-18T12:51:00+00:00 · Resolved 2026-12-18T13:00:00+00:00 (APP-124
 **Left out.** Nothing.
 
 **Phone test.** 07 APP-122 (steps 7 and 8 added).
+
+## Outcome (2026-12-20) APP-125
+**Intent.** After APP-122 to APP-124 the other menu screens still had sideways-scrolling chip rows and page scrolls (Christian's phone check APP-111). Warband vs warband, Quickstart rules, Library and Options now fit the screen with drop-downs instead of chip rows, and Options shows two panes in landscape.
+
+**Applied solution.** `Versus.kt` (new; `SimScreen` moved out of `MainActivity.kt`): `VersusState` (per side: Faction then Warband drop-downs as in Skirmish, your lists first then templates Elite before Horde, illegal lists greyed with the reason, legality and costs cached per list and format, the side's AI style); landscape = Scenario, Format, Games and ▶ Run on the left, the results in the middle, both sides on the right; portrait = one column with the results pane taking the height left; only the results pane scrolls; a tap on a side's heading shows its list. `Guide.kt`: a Section `ChoiceBox`. `Library.kt`: a Group `ChoiceBox` beside the find field. `Options.kt`: `OptionGroups` keeps one group open (Language at first); landscape = the nine group names on the left (they share the height, at most 48 dp each) and the open group's rows on the right; portrait = folding headers, one open at a time, its rows in a pane filling the rest; `ChoiceRow` is now the setting's title and note with a 140 dp `ChoiceBox` beside it (every former chip row: language, charge wrap, Mortal Suffering, followed shot, see-through, effect icons, speed, end pause, and the three defaults). Removed as unused: `WarbandPicker`, `FactionFilter`, `FactionDropdown`, `TemplateFilterChips`, `ChipRow`, `Rosters_ok`. Texts: `ui.guide.section`, `ui.library.group` (en, es). Tests: `MenuScreensFitTest` (the four screens at the four sizes of APP-122: no scroll outside the named content panes, every node inside the screen; the Versus pick flow), `OptionsTest` (one group at a time in portrait, two panes in landscape with a drop-down that saves), `assertNoScrollExcept` in `FitAssert.kt`. Commit 2dadfc9.
+
+**Differences from the plan.** Every setting with several values became a drop-down, also the two-value See-through row, so all rows look alike. At 640 × 360 dp the nine Options tabs are about 29 dp tall each (35 dp on Christian's phone), under the 48 dp touch target, to keep the left pane from scrolling. The app tests ran only in CI; nothing was checked on a device.
+
+**Left out.** Nothing from the plan.
+
+**Phone test.** 07 APP-122 (step 10 added).
+
