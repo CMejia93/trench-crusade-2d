@@ -25,7 +25,7 @@ class GhostPathSessionTest {
     private val data = GameData.loadBundled()
 
     @Test fun `p16 p17 the ranges come with the prompt and a ghost path is measured, then walked`() {
-        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 7L, 0, manualDeploy = false).noPause()
+        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I.withMap(tc.engine.sim.MapLayout("bare", "Bare", 36, 36, emptyList())), 7L, 0, manualDeploy = false).noPause()
         val done = CountDownLatch(1)
         var sent: Action? = null; var start: Pt? = null; var moverId = -1
         var failure: Throwable? = null
@@ -75,16 +75,16 @@ class GhostPathSessionTest {
     }
 
     @Test fun `Rulebook p26 - the end points of a bound Dash are marked, and a ghost put near one settles on it (MOVE-10)`() {
-        val s = InteractiveSession(data, Warband("me", listOf("trench-pilgrim", "trench-pilgrim")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 7L, 0, manualDeploy = false).noPause()
+        val s = InteractiveSession(data, Warband("me", listOf("trench-pilgrim", "trench-pilgrim")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I.withMap(tc.engine.sim.MapLayout("bare", "Bare", 36, 36, emptyList())), 7L, 0, manualDeploy = false).noPause()
         val done = CountDownLatch(1)
-        var checked = 0; var failure: Throwable? = null
+        var checked = 0; var failure: Throwable? = null; val walked = HashSet<Int>()
         s.listener = { p ->
             try {
                 when (p) {
                     is Prompt.PickModel -> s.chooseModel(p.candidates.first())
                     is Prompt.PickAction -> {
                         val g = s.state; val m = p.active
-                        if (done.count > 0 && p.dashCells.isNotEmpty() && g.dashPrey(m).isNotEmpty()) {
+                        if (done.count > 0 && p.dashCells.isNotEmpty() && p.reach.move.isNotEmpty() && g.dashPrey(m).isNotEmpty()) {
                             assertTrue(p.reach.dash.isEmpty() && p.reach.dashPoints.isNotEmpty(), "marks, not an area")
                             assertTrue(p.reach.move.isNotEmpty(), "the Move stays free")
                             for (q in p.reach.dashPoints) {
@@ -96,7 +96,13 @@ class GhostPathSessionTest {
                             assertTrue(near.points.single() in p.reach.dashPoints, "a ghost elsewhere settles on a mark")
                             checked = p.reach.dashPoints.size; done.countDown()
                         }
-                        s.endActivation()
+                        // SCENARIOS-12: both sides set up in the zone trench, behind its parapet, out of each other's sight: walk out towards the enemy
+                        // first (once per Activation), so a bound Dash comes up
+                        val foe = g.models.filter { it.side != m.side && it.onTable && it.alive }
+                        if (done.count > 0 && m.id !in walked && p.moveCells.isNotEmpty() && foe.isNotEmpty()) {
+                            walked += m.id
+                            s.act(Action.Move(p.moveCells.minBy { c -> foe.minOf { Math.abs(it.pos.x - c.x) + Math.abs(it.pos.y - c.y) } }))
+                        } else { walked -= m.id; s.endActivation() }
                     }
                     is Prompt.SpendOnTest -> s.spendOnTest(0)
                     is Prompt.SpendOnAttack -> s.spendOnAttack(0)

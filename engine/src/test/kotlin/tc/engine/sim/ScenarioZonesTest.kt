@@ -68,7 +68,7 @@ class ScenarioZonesTest {
     }
 
     @Test fun `the zone depth survives a table file and the wire`() {
-        val l = Maps.trenchLine
+        val l = Maps.forwardSaps
         val back = MapIo.fromJson(MapIo.toJson(l))
         assertEquals(6, back.zone)
         assertEquals(6, Maps.board(back).zoneDepth)

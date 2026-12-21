@@ -93,8 +93,7 @@ class MapsTest {
             for (lv in l.levels) assertTrue(cells(b).count { b.groundAt(it) == lv } >= 4, "${l.id}: no ${lv}\" level on the table")
             assertEquals(l.levels.max(), ground(b).max(), "${l.id}: ground rises above its declared levels")
         }
-        assertTrue(listOf(3, 6, 9).all { it in ground(Maps.board(Maps.highlands)) }, "highlands has the 3, 6 and 9 inch tiers")
-        assertTrue(12 in ground(Maps.board(Maps.trenchLine)), "the tower climbs to 12 inches")
+        assertTrue(listOf(3, 5, 6).all { it in ground(Maps.board(Maps.gallowsRedoubt)) }, "Gallows Redoubt has the 3, 5 and 6 inch levels")
     }
 
     @Test fun obstaclesHaveTheRightHeights() {
@@ -109,8 +108,9 @@ class MapsTest {
             }
         }
         assertTrue(cover > 50 && blockers > 30, "$cover cover cells and $blockers blocker cells")
-        for (look in listOf(Look.BARREL, Look.CRATES, Look.ROCKS, Look.DEBRIS)) assertTrue(Maps.all.any { l -> Maps.board(l).let { b -> cells(b).any { b.lookAt(it) == look && b.at(it) == Terrain.COVER } } }, "no $look")
-        for (look in listOf(Look.STONE_WALL, Look.PILLAR, Look.CRATE_STACK, Look.WRECK)) assertTrue(Maps.all.any { l -> Maps.board(l).let { b -> cells(b).any { b.lookAt(it) == look && b.at(it) == Terrain.BLOCKER } } }, "no $look")
+        // SCENARIOS-7 P3: the collection of pieces keeps every kind of obstacle (the generator draws on it), whichever the tables use
+        for (look in listOf(Look.BARREL, Look.CRATES, Look.ROCKS, Look.DEBRIS)) assertTrue(TerrainPieces.all.any { p -> p.cells.values.any { it.look == look && it.t == Terrain.COVER } }, "no $look")
+        for (look in listOf(Look.STONE_WALL, Look.PILLAR, Look.CRATE_STACK, Look.WRECK)) assertTrue(TerrainPieces.all.any { p -> p.cells.values.any { it.look == look && it.t == Terrain.BLOCKER } }, "no $look")
     }
 
     @Test fun coverComesOnlyFromTerrainPieces() {
@@ -131,25 +131,20 @@ class MapsTest {
             for (p in cells(b)) if (b.at(p) == Terrain.COVER) { assertEquals(1, b.obstacleAt(p), "$p"); assertEquals(Look.CRATES, b.lookAt(p)) }
     }
 
-    @Test fun linesOfCoverOnTheHandBuiltTablesFaceTheDeploymentZones() {
-        // matches are played from the left and right edges: sandbags, hedges and wall fragments run north-south. The farmstead keeps its two hedged
-        // field corners (an L of two lines, one of them east-west), as enclosures do.
-        val enclosures = setOf("farmstead")
-        var lines = 0
-        for (l in Maps.handBuilt) {
+    @Test fun linesOfCoverOnTheTablesFaceTheDeploymentZones() {
+        // matches are played from the left and right edges: sandbags, hedges and wall fragments run north-south
+        for (l in Maps.all) {
             val b = Maps.board(l)
             val ls = b.features.filter { MapValidator.isLine(b, it) }
-            lines += ls.size
-            if (l.id in enclosures) continue
             for (f in ls) {
                 assertEquals(1, f.cells.map { it.x }.toSet().size, "${l.id}: ${f.name} (${f.id}) runs east-west")
                 for (c in f.cells) assertTrue(b.runsNorthSouth(c), "${l.id}: ${f.name} cell $c is drawn east-west")
             }
             assertTrue(MapValidator.validate(l).checks.first { it.id == "lines-face-zones" }.passed, l.id)
         }
-        assertTrue(lines >= 25, "$lines lines of cover")
-        // the gun pits open west, towards their own zone, and their long wall of sandbags faces east
-        val b = Maps.board(Maps.artilleryPark)
+        // the gun pit opens west, towards its own zone, and its long wall of sandbags faces east (SCENARIOS-7 P3: on a bare table, the tables that
+        // used it are gone)
+        val b = Maps.board(MapLayout("pit", "pit", 36, 36, listOf(Placement(TerrainPieces.gunPit(), 10, 10))))
         val pit = b.features.first { it.name == "Gun pit" && it.cells.all { c -> c.x < b.width / 2 } }
         val east = pit.cells.maxOf { it.x }
         assertEquals(5, pit.cells.count { it.x == east })
@@ -191,11 +186,6 @@ class MapsTest {
         for (p in listOf(TerrainPieces.barricadeV(), TerrainPieces.fenceV(), TerrainPieces.brokenWallV(6), TerrainPieces.ledgeWallV(5))) {
             val b = board(p); val f = b.features.first()
             assertTrue(MapValidator.isLine(b, f) && f.cells.all { b.runsNorthSouth(it) }, p.name)
-        }
-        // on the tables: both the hand-built and the generated ones use them
-        for (group in listOf(Maps.handBuilt, Maps.generated).filter { it.isNotEmpty() }) {
-            val looks = group.flatMap { m -> Maps.board(m).let { b -> cells(b).map { b.lookAt(it) } } }.toSet()
-            for (look in listOf(Look.PLANKS, Look.FENCE, Look.LEDGE)) assertTrue(look in looks, "no $look on ${group.first().id} and the others")
         }
     }
 
@@ -301,9 +291,11 @@ class MapPickerTest {
     }
 
     @Test fun scenarioIWithObjectivesOnlyFitsTablesWhereTheyAreClear() {
-        val fits = Maps.all.filter { Scenario.I.misfit(it) == null }.map { it.id }
-        assertTrue("no-mans-land" in fits)
-        assertTrue("marsh" !in fits, "the river runs through the middle objective")
+        // every table of the collection carries its five objective pieces (SCENARIOS-7); a table with bare points fits only where they are clear
+        assertTrue(Maps.all.all { Scenario.I.misfit(it) == null })
+        val wire = MapLayout("wired", "Wired", 36, 36, listOf(Placement(TerrainPieces.redoubt(6), 15, 15, central = true)))
+        assertTrue(Scenario.I.misfit(wire) != null, "a redoubt stands on the middle objective")
+        assertEquals(null, Scenario.I.misfit(MapLayout("bare", "Bare", 36, 36, emptyList())))
         for (sc in listOf(Scenario.IX, Scenario.XII, Scenario.SKIRMISH)) assertTrue(Maps.all.all { sc.misfit(it) == null })
     }
 
@@ -324,7 +316,7 @@ class MapPickerTest {
             assertTrue(own.any { it.id == sc.mapId }, "${sc.id}'s default table is not built for it")
             for (l in own) assertEquals(null, sc.misfit(l), "${sc.id} does not fit ${l.id}, which is built for it")
         }
-        assertTrue(Maps.madeFor("I").size >= 4, "Claim No Man's Land needs more than one table")
+        assertTrue(Maps.madeFor("I").size >= 2, "Claim No Man's Land needs more than one table")
     }
 
     @Test fun fieldsOfGloryTablesCanScoreTheTrenchRaid() {
@@ -335,8 +327,9 @@ class MapPickerTest {
             val right = b.trenchSections.count { s -> s.size >= 6 && s.all { (b.width - 3) - it.x <= 8 } }
             assertTrue(left >= 2 && right >= 2, "${l.id}: $left raidable sections at the left edge, $right at the right")
         }
-        assertTrue(Scenario.IX.advice(Maps.village) != null, "no trenches on the village, so the deed cannot be scored")
-        assertEquals(null, Scenario.XII.advice(Maps.village))
+        // SCENARIOS-12: every book table has its zone trenches, so the deed can be scored on any of them
+        for (l in Maps.all) assertEquals(null, Scenario.IX.advice(l), l.id)
+        assertEquals(null, Scenario.XII.advice(Maps.barracksRow))
     }
 
     @Test fun claimNoMansLandTablesKeepTheObjectivesClearAndGiveEachObjectiveCover() {

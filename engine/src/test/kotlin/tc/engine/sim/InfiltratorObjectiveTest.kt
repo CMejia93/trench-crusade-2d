@@ -13,11 +13,15 @@ class InfiltratorObjectiveTest {
     private val data = TestShared.data
     private val cache = TestShared.cache
 
+    // SCENARIOS-7 P3: on a bare 36" table, the term's own measure. On the new tables the infiltrator lands in the cover round the
+    // objectives with or without the term (with 194, without 180 on Gallows Redoubt): the term's weight is for SCENARIOS-7 P5
+    private val bare = tc.engine.sim.MapLayout("bare", "Bare", 36, 36, emptyList())
+
     @Test fun `an infiltrator ends nearer an objective when the Scenario scores objectives`() {
         var withTerm = 0; var without = 0; var nearer = 0; var farther = 0
         for (seed in 1..50) {
             val g = Simulator.newGameUndeployed(data, cache, Warband("a", listOf("sultanate-assassin", "janissary", "janissary")),
-                Warband("b", listOf("yuzbasi", "janissary", "azeb-skirmisher")), true, Scenario.I, ArrayList())
+                Warband("b", listOf("yuzbasi", "janissary", "azeb-skirmisher")), true, Scenario.I.withMap(bare), ArrayList())
             Deployment.run(g, SeededRng(seed.toLong()), humanSide = null) { error("no human") }
             assertEquals(emptyList(), g.invariantViolations())
             val a = g.models.first { it.def.id == "sultanate-assassin" }

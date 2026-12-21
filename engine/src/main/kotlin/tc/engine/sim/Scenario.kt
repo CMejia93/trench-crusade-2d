@@ -67,6 +67,8 @@ class Scenario(
     }
 
     companion object {
+        // SCENARIOS-7 P3: each scenario's own table is one of the new tables (Elimination: Shattered Abbey, I: Gallows Redoubt, IX: Forward Saps,
+        // XII: Barracks Row); the others can still be picked
         /**
          * Elimination (SCENARIOS-4): not a book scenario, the app's own game. Kill points as in XII (ceil(cost / 10) VP per enemy taken Out of Action)
          * and eight book deeds that need no markers, each worth a house value of 5 VP (the book's 1 VP would vanish against 30 to 80 kill points).
@@ -75,7 +77,7 @@ class Scenario(
             "skirmish", "Elimination", 5, true,
             deedVp = mapOf("Bloodletting" to 5, "Hold Your Ground" to 5, "Lord of War" to 5, "Resist and Bite" to 5, "Reaper" to 5, "Elite Hunter" to 5, "Sharpshooter" to 5, "The Other Dragon" to 5),
             vpPerTenDucatsTaken = true,
-            boardFactory = { Maps.board(Maps.village) }, mapId = Maps.village.id,
+            boardFactory = { Maps.board(Maps.shatteredAbbey) }, mapId = Maps.shatteredAbbey.id,
         )
 
         val I = Scenario(
@@ -92,10 +94,10 @@ class Scenario(
             "IX", "IX - Fields of Glory", 4, true,
             // Rulebook p.93: 1 VP each, +1 for Elite Hunter, Personal Revenge and Risk It All, +2 for Trench Raider; Victory or Death is campaign only
             deedVp = mapOf("Death From Above" to 1, "Elite Hunter" to 2, "No Escape" to 1, "Personal Revenge" to 2, "Reaper" to 1, "Risk It All" to 2, "The Real Killer" to 1, "Trench Raider" to 3),
-            boardFactory = { Maps.board(Maps.trenchLine) }, mapId = Maps.trenchLine.id,
+            boardFactory = { Maps.board(Maps.forwardSaps) }, mapId = Maps.forwardSaps.id,
         )
 
-        val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Maps.highlands) }, mapId = Maps.highlands.id)
+        val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Maps.barracksRow) }, mapId = Maps.barracksRow.id)
 
         val all = listOf(SKIRMISH, I, IX, XII)
         fun byId(s: String) = all.firstOrNull { it.id.equals(s, true) || it.name.equals(s, true) } ?: error("unknown scenario '$s' (use ${all.joinToString { it.id }})")

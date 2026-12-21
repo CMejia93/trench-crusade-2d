@@ -40,7 +40,7 @@ class ScenarioTest {
 
     @Test
     fun `on a table with bare objective points control is by strict majority of models in the 3x3 cells round the marker`() {
-        val legacy = Scenario.I.withMap(Maps.noMansLand)
+        val legacy = Scenario.I.withMap(MapLayout("bare", "Bare", 36, 36, emptyList()))   // SCENARIOS-7 P3: a table loaded from a file, bare points
         val o = legacy.objectives[0]
         val g = gameWith(
             legacy,
@@ -151,7 +151,7 @@ class ScenarioTest {
             val l = Maps.byId(sc.mapId!!)!!
             val r = MapValidator.validate(l)
             assertTrue(r.checks.first { it.id == "cover-from-pieces" }.passed, "${sc.id}: ${r.summary()}")
-            if (l.id != "farmstead") assertTrue(r.checks.first { it.id == "lines-face-zones" }.passed, "${sc.id}: ${r.summary()}")
+            assertTrue(r.checks.first { it.id == "lines-face-zones" }.passed, "${sc.id}: ${r.summary()}")
         }
     }
 }

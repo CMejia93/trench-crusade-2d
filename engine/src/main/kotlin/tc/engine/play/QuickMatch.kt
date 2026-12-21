@@ -34,7 +34,7 @@ object QuickMatch {
 
     /** The tables a quick match of [s] may use: its own, and the tables built for it whose terrain keeps clear of its objectives. */
     fun tables(s: Scenario): List<MapLayout> {
-        val own = Maps.byId(s.mapId ?: "") ?: Maps.village
+        val own = Maps.byId(s.mapId ?: "") ?: Maps.shatteredAbbey
         return listOf(own) + Maps.madeFor(s.id).filter { it.id != own.id && s.misfit(it) == null }
     }
 

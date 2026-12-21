@@ -47,7 +47,7 @@ class DeploymentTest {
         val g = fresh(listOf("yuzbasi", "janissary", "janissary"), listOf("brazen-bull", "azeb-skirmisher"))
         val order = Deployment.run(g, SeededRng(5), humanSide = null) { error("no human") }
         assertTrue(order[0].startsWith("Side A deploys first"))
-        assertTrue(g.models.all { it.pos.x in 0..5 || it.pos.x >= g.board.width - 6 })
+        assertTrue(g.models.all { it.pos.x in 1..6 || it.pos.x in g.board.fieldRight - 5..g.board.fieldRight }, "${g.models.map { it.pos }}")   // SCENARIOS-11: inside the rim
         assertEquals(g.models.size, g.models.map { it.pos }.toSet().size)
         assertEquals(emptyList(), g.invariantViolations())
         // A B A B A: the side with fewer models runs out and the other finishes
@@ -94,7 +94,7 @@ class DeploymentTest {
         val cap = Cap()
         val (g, order) = humanGame(listOf("d 1 3 1", "auto"), cap)
         assertEquals(Pos(3, 1), g.models[0].pos)
-        assertTrue(g.models.filter { it.side == 0 }.all { it.pos.x in 0..5 })
+        assertTrue(g.models.filter { it.side == 0 }.all { it.pos.x in 1..6 }, "${g.models.map { it.pos }}")   // SCENARIOS-11: inside the rim
         assertEquals(4, order.size - 1)
     }
 

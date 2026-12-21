@@ -22,13 +22,13 @@ class NoMansLandTest {
 
     @Test fun objectivesAreStandable() {
         for (o in Scenario.I.objectives) {
-            // the marker stands on bare, flat floor of its objective piece
-            assertEquals(Terrain.OPEN, b.at(o)); assertEquals(0, b.obstacleAt(o), "an obstacle on the objective at $o"); assertEquals(0, b.heightAt(o))
-            // SCENARIOS-5: until SCENARIOS-7 the default table has bare points (the generated tables with objective pieces do not fit the 36" table)
-            assertTrue(b.objectiveFeatures.isEmpty() || b.objectiveFeatures.any { it.objectiveMarker == o }, "$o is not the marker of an objective piece")
+            // the marker stands on bare floor of its objective piece (SCENARIOS-7: on a redoubt that floor is raised)
+            assertEquals(Terrain.OPEN, b.at(o)); assertEquals(0, b.obstacleAt(o), "an obstacle on the objective at $o"); assertEquals(b.groundAt(o), b.heightAt(o))
+            assertTrue(b.objectiveFeatures.any { it.objectiveMarker == o }, "$o is not the marker of an objective piece")
         }
-        // a table with bare objective points keeps the 3x3 clear area
-        val legacy = Scenario.I.withMap(Maps.noMansLand); val lb = legacy.board()
+        // a table with bare objective points (one loaded from a file) takes the book's markers (Rulebook p.79) and keeps their 3x3 clear area
+        val legacy = Scenario.I.withMap(MapLayout("bare", "Bare", 36, 36, emptyList())); val lb = legacy.board()
+        assertEquals(Maps.noMansLandObjectives, legacy.objectives)
         for (o in legacy.objectives) for (dx in -1..1) for (dy in -1..1) {
             val c = Pos(o.x + dx, o.y + dy)
             assertNotEquals(Terrain.WALL, lb.at(c)); assertEquals(0, lb.obstacleAt(c), "an obstacle on the objective at $c"); assertEquals(0, lb.heightAt(c))

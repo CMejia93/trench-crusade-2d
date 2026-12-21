@@ -110,7 +110,8 @@ class ZoneTrenchTest {
             val failed = MapValidator.validate(l).checks.filter { it.hard && !it.passed }
             assertTrue(failed.isEmpty(), "${l.id}: $failed")
         }
-        assertTrue(Maps.board(Maps.wireGardens).features.any { Maps.isZoneTrench(it) }, "wire-gardens has a free stretch of zone")
+        // SCENARIOS-7: the tables keep their zones free, so the trench runs along every one
+        assertTrue(Maps.all.all { l -> Maps.board(l).features.any { Maps.isZoneTrench(it) } })
     }
 
     @Test fun `a map file from before the book zones gets no trench`() {

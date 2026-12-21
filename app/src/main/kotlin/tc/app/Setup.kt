@@ -132,7 +132,7 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     }
     /** The opponent's side is settled: a warband picked, or random with at least one to draw from. */
     val theirsChosen: Boolean get() = if (random) randomPool.isNotEmpty() else theirs != null
-    val ownMap: MapLayout get() = Maps.byId(scenario.mapId ?: "") ?: Maps.village
+    val ownMap: MapLayout get() = Maps.byId(scenario.mapId ?: "") ?: Maps.shatteredAbbey
     /** The map: the scenario's own unless another that suits the scenario is picked. */
     val picked: MapLayout? get() = mapId?.let { Maps.byId(it) }?.takeIf { scenario.misfit(it) == null && it.id != scenario.mapId }
     val shownMap: MapLayout get() = picked ?: ownMap

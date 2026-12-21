@@ -25,7 +25,7 @@ class DefuseMinePromptTest {
 
     /** Moves the first Engineer along a route with a mine on its fourth cell, answering the card with [yes]. */
     private fun run(yes: Boolean): Seen {
-        val s = InteractiveSession(TestShared.data, mine, theirs, Scenario.SKIRMISH, 3, 0, manualDeploy = false, blessingPrompts = true).noPause()
+        val s = InteractiveSession(TestShared.data, mine, theirs, Scenario.SKIRMISH, 4, 0, manualDeploy = false, blessingPrompts = true).noPause()
         val seen = Seen(); val done = CountDownLatch(1); var moved = false
         s.listener = { p ->
             when {

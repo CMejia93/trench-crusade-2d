@@ -25,7 +25,7 @@ class SetupStateTest {
     @After fun restore() { kept.toHolder() }
 
     @Test fun theSetupRoundTripsThroughThePreferences() {
-        val p = SetupPick("XII", "highlands", 800, "defensive", false, Edge.RANDOM.ordinal, "My list", RANDOM, "Court")
+        val p = SetupPick("XII", "cinder-shelf", 800, "defensive", false, Edge.RANDOM.ordinal, "My list", RANDOM, "Court")
         assertEquals(p, SetupPick.fromPrefs(p.toPrefs()))
         p.toHolder()
         assertEquals(Scenario.XII, Holder.setupScenario)
@@ -39,6 +39,15 @@ class SetupStateTest {
         assertEquals(Scenario.XII, Holder.setupScenario); assertEquals(800, Holder.setupDucats); assertEquals(Personality.DEFENSIVE, Holder.setupStyle); assertEquals(Edge.LEFT, Holder.setupEdge)
         // the preference keys are the ones Settings clears before writing
         assertTrue(SetupPick.KEYS.containsAll(p.toPrefs().keys))
+    }
+
+    // SCENARIOS-7 P3: a saved setup that names a table removed from the collection plays the scenario's own table, with no crash
+    @Test fun aSavedSetupNamingARemovedTableFallsBackToTheScenariosOwn() {
+        SetupPick("XII", "highlands", 700, "balanced", true, 0, null, null, null).toHolder()
+        val st = SetupState(data, pool)
+        assertEquals("barracks-row", st.shownMap.id)
+        assertNull(st.picked)
+        assertEquals(Scenario.XII.mapId, st.play.mapId)
     }
 
     @Test fun aRandomOpponentIsReadyWhenAWarbandFitsTheFormat() = Tr.with(Lang.EN) {

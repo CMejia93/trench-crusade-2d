@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 class DashCellsTest {
     private val data = TestShared.data
     private val open = Board(48, 48, List(48 * 48) { Terrain.OPEN })
-    private val village = Maps.board(Maps.byId("village")!!)
+    private val village = Maps.board(Maps.barracksRow)   // SCENARIOS-7 P3: the Ruined Village is gone; Barracks Row is the ruined town now
 
     private fun game(b: Board, vararg ms: Triple<Int, tc.engine.data.ModelDef, Pos>): GameState {
         val models = ms.mapIndexed { i, (side, def, pos) -> ModelState(i, side, i, def, pos) }
@@ -35,7 +35,7 @@ class DashCellsTest {
                 val def = wb.def(data, slot)
                 val at = (16 until b.height).flatMap { y -> (8..14).map { x -> Pos(x, y) } }.first { b.passable(it) && b.at(it) == Terrain.OPEN }
                 val g = game(b, Triple(0, def, at), Triple(1, data.model("azeb-skirmisher"), Pos(32, 20)), Triple(1, data.model("azeb-skirmisher"), Pos(30, 34)))
-                val m = g.models[0]; val where = "${t.id} ${def.id} on ${if (b === open) "open ground" else "the Village"}"
+                val m = g.models[0]; val where = "${t.id} ${def.id} on ${if (b === open) "open ground" else "Barracks Row"}"
                 if (g.noDash(m) || g.dashBudgetH() == 0) { assertTrue(g.dashes().isEmpty(), where); continue }
                 fun check(step: String) {
                     val full = g.moveCells(m, g.moveAllowance(m))

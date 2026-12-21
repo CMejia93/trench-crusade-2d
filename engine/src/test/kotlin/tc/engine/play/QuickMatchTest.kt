@@ -86,6 +86,13 @@ class QuickMatchTest {
         assertNotEquals(m.mine.name, m.theirs.name)
     }
 
+    // SCENARIOS-7 P3: a scenario whose table id is gone from the collection (a removed table) plays Shattered Abbey, with no crash
+    @Test fun aScenarioNamingARemovedTableFallsBackToACollectionTable() {
+        assertEquals(null, tc.engine.sim.Maps.byId("highlands"))
+        assertEquals("barracks-row", QuickMatch.tables(Scenario.XII).first().id)
+        assertEquals("shattered-abbey", QuickMatch.tables(Scenario.XII.withMap(tc.engine.sim.MapLayout("highlands", "Gone", 36, 36, emptyList()))).first().id)
+    }
+
     @Test fun theTableSuitsTheScenarioQuickSample() = tableSuits(40)
 
     @Tag("slow")

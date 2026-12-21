@@ -103,7 +103,7 @@ class LogEntryTest {
     @Test fun `in a played game every attack's entry links its own roll and no roll goes with two entries`() {
         val data = GameData.loadBundled()
         val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary", "azeb-skirmisher")), Warband("ai", listOf("brazen-bull", "azeb-flamer", "lion-of-jabir")),
-            Scenario.I, 5L, 0, manualDeploy = false).noPause()
+            Scenario.I.withMap(tc.engine.sim.MapLayout("bare", "Bare", 36, 36, emptyList())), 5L, 0, manualDeploy = false).noPause()
         s.pace = 0.0; s.endPauseMs = 0; s.askBlessing = false; s.diceAnimation = false
         val done = CountDownLatch(1)
         s.fxListener = { f, _, _ -> s.skipFx(f.id) }

@@ -17,7 +17,7 @@ class SplitMoveSessionTest {
     private val data = GameData.loadBundled()
 
     @Test fun `a human move can be split over several prompts`() {
-        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 7L, 0, manualDeploy = false).noPause()
+        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I.withMap(tc.engine.sim.MapLayout("bare", "Bare", 36, 36, emptyList())), 7L, 0, manualDeploy = false).noPause()
         val acts = CopyOnWriteArrayList<Prompt.PickAction>(); val done = CountDownLatch(1)
         var step = 0
         s.listener = { p ->
@@ -29,8 +29,8 @@ class SplitMoveSessionTest {
                     if (first) {
                         step = 1
                         val bd = s.state.board
-                        // two cells away in a straight line over plain flat ground, so the move costs exactly 2" (a diagonal step is 1.41")
-                        val to = p.moveCells.first { c -> (c.x == p.active.pos.x || c.y == p.active.pos.y) && Math.max(Math.abs(c.x - p.active.pos.x), Math.abs(c.y - p.active.pos.y)) == 2 && bd.line(p.active.pos, c).all { bd.at(it) == tc.engine.sim.Terrain.OPEN && bd.heightAt(it) == bd.heightAt(p.active.pos) } }
+                        // two cells away in a straight line over plain flat ground (SCENARIOS-7: or the zone trench's floor, at table level), so the move costs exactly 2" (a diagonal step is 1.41")
+                        val to = p.moveCells.first { c -> (c.x == p.active.pos.x || c.y == p.active.pos.y) && Math.max(Math.abs(c.x - p.active.pos.x), Math.abs(c.y - p.active.pos.y)) == 2 && bd.line(p.active.pos, c).all { bd.at(it) in setOf(tc.engine.sim.Terrain.OPEN, tc.engine.sim.Terrain.TRENCH) && bd.heightAt(it) == bd.heightAt(p.active.pos) } }
                         assertNotNull(s.routeFor(to))
                         val other = java.util.concurrent.Executors.newSingleThreadExecutor()
                         val r = other.submit<Any?> { s.routeFor(to) }.get(10, TimeUnit.SECONDS)
