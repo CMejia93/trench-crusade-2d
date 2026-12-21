@@ -3,11 +3,15 @@ package tc.app
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
 
 /**
  * APP-48 (docs/plans/2026-12-13-app-48-hud-camera-controls.md): where the tactical HUD puts its pieces, so the camera controls, the force
@@ -257,13 +261,19 @@ internal class FocusCtl {
 /**
  * APP-87: the tactical HUD's camera controls, one row in the top right corner, [HudLayout.CAMERA_SCALE] larger than the map buttons: ⟲ back
  * to the match's starting angle and framing, ⤢ the whole field, and the 2D/3D switch. Turning, zoom and the ground legend went (pinch,
- * a tap on a side edge (APP-97) and the map itself do them). In the Eye view (APP-13) only ⤢ shows, which goes back to the table camera.
+ * a tap on a side edge (APP-97) and the map itself do them). In the Eye view (APP-13) ⤢ goes back to the table camera, and (APP-165) − and +
+ * zoom out and in, with a "×2.5" label while zoomed ([eyeZoom]).
  * [switch] is the button `GameScreen` already draws (lock ring).
  */
 @Composable
-internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (String) -> Unit, onEyeBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (String) -> Unit, onEyeBack: () -> Unit, modifier: Modifier = Modifier,
+    eyeZoom: Double = 1.0, onEyeZoom: (Double) -> Unit = {}) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (eye) {
+            // APP-165: zoom in and out by EYE_ZOOM_STEP, with how far it is zoomed while it is
+            if (eyeZoom > 1.005) Text(eyeZoomLabel(eyeZoom), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            MapButton("−", enabled = eyeZoom > 1.005, scale = HudLayout.CAMERA_SCALE) { onEyeZoom(1 / EYE_ZOOM_STEP) }
+            MapButton("+", enabled = eyeZoom < tc.engine.play.EyeCamera.FOV_DEG / tc.engine.play.EyeCamera.MIN_FOV_DEG - 0.005, scale = HudLayout.CAMERA_SCALE) { onEyeZoom(EYE_ZOOM_STEP) }
             MapButton("⤢", scale = HudLayout.CAMERA_SCALE, onClick = onEyeBack)
             return@Row
         }
@@ -288,3 +298,12 @@ internal data class BarLayout(val buttonW: Dp, val rows: Int, val perRow: Int, v
     val height: Dp get() = HudLayout.BAR_BTN_H * rows + HudLayout.BAR_GAP * (rows - 1) + HudLayout.BAR_PAD * 2
 }
 internal data class SheetBounds(val width: Dp, val top: Dp, val bottom: Dp, val maxHeight: Dp)
+
+/** APP-165: one press of the Eye view's + or − zooms by this much. */
+internal const val EYE_ZOOM_STEP = 1.5
+
+/** APP-165: how far the Eye view is zoomed, as "×2.5" (one decimal, none for a whole number). */
+internal fun eyeZoomLabel(zoom: Double): String {
+    val tenths = kotlin.math.floor(zoom * 10 + 0.5).toInt()
+    return "×" + if (tenths % 10 == 0) "${tenths / 10}" else "${tenths / 10}.${tenths % 10}"
+}

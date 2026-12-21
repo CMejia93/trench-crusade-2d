@@ -60,6 +60,43 @@ class TargetPickTest {
         assertNull(eyeOption(9, shoots[0].action, shoots))                // only a charge reaches it
     }
 
+    // APP-165: the four ways a shot is armed all leave it armed or Attacks tapped, which offer the Eye view
+    @Test fun everyWayOfArmingAShotOffersTheEyeView() {
+        assertTrue("an enemy tapped on the map arms its shot", aimsShot(shoots[2].action, null, shoots))
+        assertTrue("a chip on the target card arms another gun at it", aimsShot(shoots[1].action, TargetMode.Attacks, shoots))
+        assertTrue("the action bar's Attacks, no target yet", aimsShot(null, TargetMode.Attacks, shoots))
+        assertTrue("a shot picked in the Classic panel's list", aimsShot(shoots[0].action, null, shoots))
+    }
+
+    private fun cast(spell: String, target: Int, cost: Int, odds: Boolean) =
+        tc.engine.play.CastView(Action.Cast(spell, target, cost), spell, cost, stats = if (odds) tc.engine.play.OddsView(0.5, 0.4, 0.3, 0.1) else null)
+    private val casts = listOf(cast("burning-inferno", 7, 1, true), cast("burning-inferno", 7, 2, true), cast("burning-inferno", 8, 1, true),
+        cast("burning-inferno", -1, 1, false), cast("blessing", 3, 0, false), cast("light-of-samael", 8, 0, true))
+
+    @Test fun theEyeViewIsOfferedWhileASpellThatAttacksAModelIsAimed() {
+        // chosen in the spell sheet, no target yet: its casts at models
+        assertEquals(listOf(casts[0], casts[1], casts[2]), rangedCasts("burning-inferno", null, casts))
+        // armed at a target from the map or the sheet
+        assertEquals(setOf(7, 8), rangedCasts(null, casts[1].action, casts).map { it.action.targetId }.toSet())
+        assertEquals(listOf(casts[5]), rangedCasts("light-of-samael", null, casts))
+        assertTrue("a spell with no attack", rangedCasts("blessing", null, casts).isEmpty())
+        assertTrue("no spell being cast", rangedCasts(null, shoots[0].action, casts).isEmpty())
+    }
+
+    @Test fun aTargetTappedInTheEyeViewArmsTheSpellAtIt() {
+        val inferno = rangedCasts("burning-inferno", null, casts)
+        assertEquals("the cheapest cast at it", casts[0], eyeCast(7, null, inferno))
+        assertEquals("the markers already chosen are kept", casts[1], eyeCast(7, casts[1].action, inferno))
+        assertEquals(casts[2], eyeCast(8, casts[1].action, inferno))
+        assertNull(eyeCast(9, null, inferno))
+    }
+
+    @Test fun theZoomLabelShowsOneDecimal() {
+        assertEquals("×2.3", eyeZoomLabel(1.5 * 1.5))
+        assertEquals("×5", eyeZoomLabel(5.0))
+        assertEquals("×1.5", eyeZoomLabel(1.5))
+    }
+
     @Test fun aChipNamesItsKindAndWeapon() {
         assertEquals("${ActCat.Shoot.icon} Pistol", choiceLabel(shoots[1], shoots, fights))
         assertEquals("${ActCat.Fight.icon} Bayonet", choiceLabel(fights[0], shoots, fights))

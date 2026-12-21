@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroidSize
@@ -674,7 +673,8 @@ private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<Ta
  * APP-13 phase 4: the Eye view's controls over the 3D picture. A drag looks around (yaw and pitch, pitch kept to the camera's limits), a tap aims at
  * the cell under the finger (the same ray picking as the crosshair: a wall, smoke or the sky aims at nothing), and the crosshair marks the middle.
  * The aimed cell is ringed where it lies. APP-102: with [foes] a tap picks the target of a Shoot ACTION instead of a cell ([EyeCamera.pick]); the
- * models it can take ([targets]) are ringed at their feet, the [armed] one in gold.
+ * models it can take ([targets]) are ringed at their feet, the [armed] one in gold. APP-165: two fingers pinch to zoom ([tc.engine.play.EyeCamera.zoomed]), a drag
+ * turns less the more it is zoomed, and a tap that aims or picks turns the view so the tapped point is under the crosshair.
  */
 @Composable
 private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?, range: Int?, onTurn: (tc.engine.play.EyeCamera) -> Unit, onAim: (Pos) -> Unit,
@@ -683,25 +683,65 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
     val latestFoes by androidx.compose.runtime.rememberUpdatedState(foes)
     val latestTarget by androidx.compose.runtime.rememberUpdatedState(onTarget)
     val latestAim by androidx.compose.runtime.rememberUpdatedState(onAim)
+    val latestTurn by androidx.compose.runtime.rememberUpdatedState(onTurn)
+    // APP-165: a tap turns the view to centre the tapped point, in a few steps over about 150 ms; a drag or a pinch stops it
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var centring by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun centre(to: tc.engine.play.EyeCamera) {
+        centring?.cancel()
+        val from = latest
+        centring = scope.launch {
+            for (i in 1..EYE_CENTRE_STEPS) {
+                delay(EYE_CENTRE_MS / EYE_CENTRE_STEPS)
+                val t = i.toDouble() / EYE_CENTRE_STEPS; val k = 1 - (1 - t) * (1 - t)   // ease out
+                latestTurn(latest.copy(yaw = from.yaw + (to.yaw - from.yaw) * k, pitch = from.pitch + (to.pitch - from.pitch) * k))
+            }
+        }
+    }
     Canvas(
         Modifier.fillMaxSize()
             .pointerInput(board) {
-                detectDragGestures { ch, d ->
-                    ch.consume()
-                    // a full screen width turns the view by its field of view and a bit more, so it feels like looking, not like panning a map
-                    val k = Math.toRadians(80.0) / size.width
-                    onTurn(latest.turned(-d.x * k, d.y * k))
+                // APP-165: one finger looks around, two pinch to zoom (never turning); the turn is scaled by the zoom, so the view keeps pace with the finger
+                awaitEachGesture {
+                    var zoom = 1f; var pan = Offset.Zero; var pastSlop = false
+                    val slop = viewConfiguration.touchSlop
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val ev = awaitPointerEvent()
+                        val canceled = ev.changes.any { it.isConsumed }
+                        if (!canceled) {
+                            val two = ev.changes.count { it.pressed } >= 2
+                            val zc = if (two) ev.calculateZoom() else 1f; val pc = if (two) Offset.Zero else ev.calculatePan()
+                            if (!pastSlop) {
+                                zoom *= zc; pan += pc
+                                val cs = ev.calculateCentroidSize(useCurrent = false)
+                                if (kotlin.math.abs(1 - zoom) * cs > slop || pan.getDistance() > slop) pastSlop = true
+                            }
+                            if (pastSlop) {
+                                if (zc != 1f) { centring?.cancel(); latestTurn(latest.zoomed(zc.toDouble())) }
+                                if (pc != Offset.Zero) {
+                                    centring?.cancel()
+                                    // a full screen width turns the view by its field of view and a bit more, so it feels like looking, not like panning a map
+                                    val k = Math.toRadians(80.0) / size.width * latest.turnScale
+                                    latestTurn(latest.turned(-pc.x * k, pc.y * k))
+                                }
+                                ev.changes.forEach { if (it.positionChanged()) it.consume() }
+                            }
+                        }
+                    } while (!canceled && ev.changes.any { it.pressed })
                 }
             }
             .pointerInput(board) {
                 detectTapGestures { o ->
                     val e = latest
+                    val sx = o.x.toDouble(); val sy = o.y.toDouble(); val sw = size.width.toDouble(); val sh = size.height.toDouble()
                     latestFoes?.let { f ->
-                        e.pick(board, o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble(), f, pad = EYE_TOUCH.toPx().toDouble())?.let { latestTarget(it.id) }
+                        e.pick(board, sx, sy, sw, sh, f, pad = EYE_TOUCH.toPx().toDouble())?.let { latestTarget(it.id); centre(e.centredOn(sx, sy, sw, sh)) }
                         return@detectTapGestures
                     }
-                    val ray = e.ray(o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble())
-                    (e.hit(board, ray) as? tc.engine.play.EyeCamera.Hit.Point)?.let { latestAim(it.cell) }
+                    val ray = e.ray(sx, sy, sw, sh)
+                    // APP-165: the tapped point comes under the crosshair; a tap on nothing (sky, a wall) neither aims nor turns
+                    (e.hit(board, ray) as? tc.engine.play.EyeCamera.Hit.Point)?.let { latestAim(it.cell); centre(e.centredOn(sx, sy, sw, sh)) }
                 }
             },
     ) {
@@ -750,6 +790,10 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
 
 /** APP-102: how far from a small, far picture a tap in the Eye view still picks it. */
 private val EYE_TOUCH = 20.dp
+
+/** APP-165: how long, and in how many steps, a tap in the Eye view turns the view to centre the tapped point. */
+private const val EYE_CENTRE_MS = 150L
+private const val EYE_CENTRE_STEPS = 6
 
 /**
  * APP-13 phase 4: a small 2D map in the Eye view: where the model stands, which way it looks and how wide, the models on the table and the aimed

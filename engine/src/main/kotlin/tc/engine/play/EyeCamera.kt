@@ -7,7 +7,9 @@ import tc.engine.sim.ModelState
 import tc.engine.sim.Pos
 import tc.engine.sim.Sight
 import tc.engine.sim.Terrain
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
@@ -43,6 +45,27 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
 
     /** Turned by a drag: `dYaw` and `dPitch` in radians, the pitch kept in its limits. */
     fun turned(dYaw: Double, dPitch: Double): EyeCamera = copy(yaw = yaw + dYaw, pitch = (pitch + dPitch).coerceIn(MIN_PITCH, MAX_PITCH))
+
+    /** APP-165: zoomed by `factor` (a pinch's zoom, or x1.5 and /1.5 from the buttons): the field of view divided by it, kept to [MIN_FOV_DEG]..[FOV_DEG]. */
+    fun zoomed(factor: Double): EyeCamera = if (factor <= 0.0 || factor.isNaN()) this else copy(fovDeg = (fovDeg / factor).coerceIn(MIN_FOV_DEG, FOV_DEG))
+
+    /** APP-165: how far zoomed in, 1 at the widest view. */
+    val zoom: Double get() = FOV_DEG / fovDeg
+
+    /** APP-165: what a drag's turn is scaled by: zoomed in 4x, the same drag turns a quarter as far, so the view under the finger keeps pace. */
+    val turnScale: Double get() = fovDeg / FOV_DEG
+
+    /**
+     * APP-165: turned so the ray through screen pixel (`sx`, `sy`) on a `w` x `h` screen becomes [forward], under the crosshair; the pitch kept to
+     * its limits. The yaw moves by the shorter way round, so a turn in steps between the two never spins the long way.
+     */
+    fun centredOn(sx: Double, sy: Double, w: Double, h: Double): EyeCamera {
+        val d = ray(sx, sy, w, h)
+        val target = atan2(d.x, d.z)
+        var dy = (target - yaw) % (2 * PI)
+        if (dy > PI) dy -= 2 * PI else if (dy < -PI) dy += 2 * PI
+        return copy(yaw = yaw + dy, pitch = asin(d.y.coerceIn(-1.0, 1.0)).coerceIn(MIN_PITCH, MAX_PITCH))
+    }
 
     /** What the crosshair (or a ray through a pixel) meets first. */
     fun hit(board: Board): Hit = hit(board, forward)
@@ -130,6 +153,8 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
 
     companion object {
         const val FOV_DEG = 60.0
+        /** APP-165: the narrowest field of view, zoomed in 5x. */
+        const val MIN_FOV_DEG = 12.0
         val MIN_PITCH = Math.toRadians(-60.0)
         val MAX_PITCH = Math.toRadians(30.0)
         /** The near plane (inches): close enough not to clip the model's own base edge. */

@@ -60,6 +60,21 @@ internal fun followsLong(setting: Int, mine: Boolean, fromEye: Boolean): Boolean
 internal fun aimsShot(armed: Action?, mode: TargetMode?, shoots: List<tc.engine.play.Option>): Boolean =
     if (armed != null) shoots.any { it.action == armed } else mode == TargetMode.Attacks && shoots.any { it.targetId != null }
 
+/**
+ * APP-165: the casts of the spell being aimed ([castSpell], or the [armed] cast's) that make an attack at a model (Burning Inferno or Light of
+ * Samael cast at a target): they have a model target and the odds of an attack. Empty for any other spell, so the Eye view is offered only for these.
+ */
+internal fun rangedCasts(castSpell: String?, armed: Action?, casts: List<tc.engine.play.CastView>): List<tc.engine.play.CastView> {
+    val sp = castSpell ?: (armed as? Action.Cast)?.spell ?: return emptyList()
+    return casts.filter { it.action.spell == sp && it.action.targetId >= 0 && it.stats != null }
+}
+
+/** APP-165: the cast of [spell] at model [id] a tap in the Eye view arms: the [armed] one when it is at that model already, else the cheapest. */
+internal fun eyeCast(id: Int, armed: Action?, spell: List<tc.engine.play.CastView>): tc.engine.play.CastView? {
+    val at = spell.filter { it.action.targetId == id }
+    return at.firstOrNull { it.action == armed } ?: at.minByOrNull { it.cost }
+}
+
 /** APP-102: the shot that takes model [id] as its target: with the [armed] shot's weapon when that can, else the first one listed; null when none can. */
 internal fun eyeOption(id: Int, armed: Action?, shoots: List<tc.engine.play.Option>): tc.engine.play.Option? {
     val weapon = shoots.firstOrNull { it.action == armed }?.weapon
@@ -67,10 +82,10 @@ internal fun eyeOption(id: Int, armed: Action?, shoots: List<tc.engine.play.Opti
     return at.firstOrNull { it.weapon == weapon } ?: at.firstOrNull()
 }
 
-/** APP-102: the target of [shoots] nearest the active model, which the Eye view first looks at when none is armed. */
-internal fun nearestTarget(shoots: List<tc.engine.play.Option>, view: ViewState): Int? {
+/** APP-102, APP-165: of the targets [ids] (a shot's or a ranged spell's), the one nearest the active model, which the Eye view first looks at when none is armed. */
+internal fun nearestOf(ids: List<Int>, view: ViewState): Int? {
     val a = view.activeId?.let { view.model(it) } ?: return null
-    return shoots.mapNotNull { o -> o.targetId?.let { view.model(it) } }.minByOrNull { kotlin.math.hypot(it.atX - a.atX, it.atY - a.atY) }?.id
+    return ids.mapNotNull { view.model(it) }.minByOrNull { kotlin.math.hypot(it.atX - a.atX, it.atY - a.atY) }?.id
 }
 
 /**
@@ -341,7 +356,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val armedOption = options.firstOrNull { it.action == armed }
     // APP-102: a Shoot ACTION's target is being chosen or is armed: the Eye view is offered for it, and only its targets are picked there
     val shoots = (prompt as? Prompt.PickAction)?.shoots.orEmpty()
-    val shootAim = !acting && pointAim == null && aimsShot(armed, targetMode, shoots)
+    // APP-165: and while a spell that makes an attack at a model is aimed or armed: the Eye view picks that spell's targets
+    val spellAim = (prompt as? Prompt.PickAction)?.let { rangedCasts(castSpell, armed, it.casts) }.orEmpty()
+    val shootAim = !acting && pointAim == null && (spellAim.isNotEmpty() || aimsShot(armed, targetMode, shoots))
+    val eyeTargetIds: Set<Int> = if (spellAim.isNotEmpty()) spellAim.mapTo(HashSet()) { it.action.targetId } else shoots.mapNotNullTo(HashSet()) { it.targetId }
     val eyeNow = eyeCam.takeIf { prompt is Prompt.PickAction && (pointAim != null || shootAim) }
     LaunchedEffect(shootAim, pointAim != null) { if (!shootAim && pointAim == null) eyeCam = null }
     // an attack made from the target card or the Classic panel: APP-99's follow asks whether it was fired from the Eye view
@@ -624,6 +642,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     // APP-102: an enemy's picture tapped in the Eye view is armed as the target, with the weapon already chosen when it can reach it
     fun eyeTarget(id: Int) {
+        if (spellAim.isNotEmpty()) {
+            val c = eyeCast(id, armed, spellAim)
+            if (c == null) { tapNote = Tr.t("ui.map.note.noAttack"); return }
+            armed = c.action; castTgt = c.action.targetId to c.action.cmd; pendingMove = null; tab = 0; tapNote = ""
+            return
+        }
         val o = eyeOption(id, armed, (s.prompt as? Prompt.PickAction)?.shoots.orEmpty())
         if (o == null) { tapNote = Tr.t("ui.map.note.noAttack"); return }
         armed = o.action; pendingMove = null; tab = 0; castSpell = null; castTgt = null; spellsOpen = false; tapNote = ""
@@ -747,7 +771,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
                 caption = captionText, captionModifier = captionRect,
                 eye = eyeNow, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = if (pointAim != null) pointAim?.range else (armedOption?.weaponRange ?: armedOption?.range),
-                eyeTargets = if (shootAim) shoots.mapNotNullTo(HashSet()) { it.targetId } else null, onEyeTarget = { eyeTarget(it) },
+                eyeTargets = if (shootAim) eyeTargetIds else null, onEyeTarget = { eyeTarget(it) },
                 deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
                 range = rangeDraw, path = pathDraw,
                 followFx = followFx, flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
@@ -828,7 +852,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         else {
                             hd = true
                             eyeCam = s.state.active?.let { m ->
-                                val at = armedTarget ?: nearestTarget(shoots, view)
+                                val at = armedTarget ?: nearestOf(eyeTargetIds.toList(), view)
                                 runCatching { s.state.models.firstOrNull { it.id == at }?.let { tc.engine.play.EyeCamera.lookingAt(s.state, m, it) } ?: tc.engine.play.EyeCamera.start(s.state, m) }.getOrNull()
                             }
                         }
@@ -1122,6 +1146,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 eye = hd && eyeNow != null,
                 switch = { if (TABLE_3D) ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play, scale = HudLayout.CAMERA_SCALE) { if (acting) pendingSwitch = !pendingSwitch else hd = !hd } },
                 onCam = { cam.send(it) }, onEyeBack = { eyeCam = null },
+                eyeZoom = eyeNow?.zoom ?: 1.0, onEyeZoom = { f -> eyeCam = eyeCam?.zoomed(f) },
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = camX, top = camY).hudRect("hud-camera", hudRects, density),
             )
             // APP-49, APP-131: the newest roll as a compact strip at the top centre of the screen, in the roller's colour

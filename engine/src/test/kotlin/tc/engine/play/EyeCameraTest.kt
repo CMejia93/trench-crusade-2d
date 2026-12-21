@@ -128,4 +128,43 @@ class EyeCameraTest {
             assertEquals(1, EyeCamera.lookingAt(g2, m2, g2.models[1]).pick(b, w / 2, h / 2, w, h, near)?.id)
         }
     }
+
+    // ---- APP-165: zoom, slower turning when zoomed, a tap centres the crosshair
+    @Test fun `zoom divides the field of view and stops at 5x and at the widest view`() {
+        val cam = EyeCamera(V3(1.0, 1.0, 1.0), 0.3, -0.2)
+        assertEquals(EyeCamera.FOV_DEG / 1.5, cam.zoomed(1.5).fovDeg, 1e-9)
+        assertEquals(1.5, cam.zoomed(1.5).zoom, 1e-9)
+        assertEquals(EyeCamera.FOV_DEG, cam.zoomed(1.5).zoomed(1 / 1.5).fovDeg, 1e-9)
+        assertEquals(EyeCamera.MIN_FOV_DEG, cam.zoomed(100.0).fovDeg, "at most 5x")
+        assertEquals(5.0, cam.zoomed(100.0).zoom, 1e-9)
+        assertEquals(EyeCamera.FOV_DEG, cam.zoomed(0.2).fovDeg, "never wider than the unzoomed view")
+        assertEquals(cam, cam.zoomed(0.0), "a broken pinch changes nothing")
+        assertEquals(cam.yaw, cam.zoomed(3.0).yaw); assertEquals(cam.pitch, cam.zoomed(3.0).pitch)
+    }
+
+    @Test fun `a drag turns less the more the view is zoomed`() {
+        val cam = EyeCamera(V3(1.0, 1.0, 1.0), 0.0, 0.0)
+        assertEquals(1.0, cam.turnScale, 1e-9)
+        assertEquals(0.25, cam.zoomed(4.0).turnScale, 1e-9)
+        assertEquals(0.2, cam.zoomed(9.0).turnScale, 1e-9)
+    }
+
+    @Test fun `centring on a pixel puts the ray through it under the crosshair`() {
+        for (fov in listOf(EyeCamera.FOV_DEG, 20.0)) for ((sx, sy) in listOf(300.0 to 200.0, 1800.0 to 700.0, 1000.0 to 500.0, 50.0 to 950.0)) {
+            val cam = EyeCamera(V3(4.0, 1.2, 3.0), 3.0, -0.3, fov)
+            val want = cam.ray(sx, sy, w, h)
+            val c = cam.centredOn(sx, sy, w, h)
+            val got = c.ray(w / 2, h / 2, w, h)
+            assertTrue((got - want).length < 1e-6, "fov $fov at ($sx, $sy): $got, want $want")
+            assertEquals(fov, c.fovDeg, "the zoom is kept")
+            assertTrue(abs(c.yaw - cam.yaw) <= Math.PI, "turns the short way: ${cam.yaw} to ${c.yaw}")
+        }
+    }
+
+    @Test fun `centring keeps the pitch in its limits`() {
+        val cam = EyeCamera(V3(4.0, 1.2, 3.0), 0.0, EyeCamera.MIN_PITCH)
+        assertEquals(EyeCamera.MIN_PITCH, cam.centredOn(w / 2, h, w, h).pitch)
+        val up = EyeCamera(V3(4.0, 1.2, 3.0), 0.0, EyeCamera.MAX_PITCH)
+        assertEquals(EyeCamera.MAX_PITCH, up.centredOn(w / 2, 0.0, w, h).pitch)
+    }
 }
