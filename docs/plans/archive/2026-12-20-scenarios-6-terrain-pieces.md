@@ -76,3 +76,20 @@ Christian's feedback on the contact sheet: more corner variants, more windows an
 | 1 (secondary account, cloud thread) | 2026-12-21T01:28-05:00 | 2026-12-21T03:25-05:00 | 1h 57m (about 20 min of it lost to a stalled turn) | fc0ad73e, dfc933b4 | P1 and P2 done; stopped at the gate; stale check: small drift (KMP platform imports, SCENARIOS-5 zones) |
 | 1 (continued) | 2026-12-21T03:38-05:00 | 2026-12-21T04:10-05:00 | 32m | 8e8ee8c0 | fix: CI #471 (the web target has no `Math`: the rubble heap uses `kotlin.math.abs`); CI #472 green |
 | 1 (continued) | 2026-12-21T04:56-05:00 | 2026-12-21T05:30-05:00 | 34m | 88586828 | gate feedback: broken tops, windows, corner variants, clutter and wrecks; back at the gate |
+| 1 (continued) | 2026-12-21T05:31-05:00 | 2026-12-21T05:50-05:00 | 19m | 095623ac | gate approved by Christian ("Ok", 5:31 AM); P3 done, closed out |
+
+## Outcome (2026-12-21)
+**Intent:** more terrain variety (sandbags, debris, statues, barracks, real walls), with the walls of ruined buildings climbed as the book says (Rulebook p.19, p.30).
+
+**Applied solution:**
+- P1 (fc0ad73e): the walls of ruined buildings, corner ruins and the objective halls are masonry obstacles (`BLOCKER`, `Look.MASONRY`, `MAX_BLOCKER_HEIGHT` 4) climbed over by MOVE-13's climb-over with one Risky roll; towers and landmarks stay `WALL`. AI check: 144 games, no stuck game (amendment).
+- P2 (dfc933b4, wasm fix 8e8ee8c0): masonry walls (plain, buttressed, window, firing step), the rampart, the ruined barracks, three statues, sandbags (curve, emplacement, ring, bank), rubble heaps, fallen beams, a wrecked cart and the redoubt, with 2D art, 3D meshes and Spanish names.
+- Gate feedback (88586828): broken wall tops, windows and breaches, two more corner ruins, weathering, and clutter and wrecks (supply dump, ammunition boxes, spent shells, tank, transport, field gun). Christian approved the second contact sheet.
+- P3 (095623ac): the generator's major and cover pools draw the new pieces; golden default table regenerated (the pools changed).
+- Checks: engine quick suite 1,984 passed, 0 failed; the Wasm build; app compile on the PC (watcher); CI green on each code push.
+- Differs from the plan: rampart and firing step are raised ground of kind `SIGHT_BLOCKER`; rubble is 1" debris in Difficult scree; `SplitDashSessionTest` re-seeded twice by the wall changes (seed 1 now); the slow whole-game classes were not re-run after P2-P3 (the quick suite and the P1 AI check cover them).
+
+**Left out:** objective protection on real tables (SCENARIOS-7); textures (APP-171); the barracks' upper floor as a deck with room under it (MOVE-17 P7); Spanish names of the 25 new pieces still to be reviewed (`docs/i18n-names-es.md`).
+
+**Phone test:** smoke check step 5 (07, Move: climb a broken masonry wall, look at the ruins and wrecks in 3D).
+
