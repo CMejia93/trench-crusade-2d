@@ -17,6 +17,7 @@ S = int(os.environ.get("TC_SPRITE_PX", "128"))
 assert S in (96, 128), "TC_SPRITE_PX must be 96 or 128"
 K, BIG = 3, S * 3
 PX = S / 96
+FLAT = S == 128        # flat HD-2D pixel shading (finish_flat); the 96 px sheets keep the old rounded shading
 M.S, M.K, M.BIG = S, K, BIG
 M.ZOOM = 1.0
 Q.S, Q.K = S, K
@@ -62,7 +63,55 @@ def _shift(m, dy, dx):
     return o
 
 
+def _tidy(m, op, n=2):
+    """drop the pixels of a tone that have fewer than n neighbours in it: clusters, not noise"""
+    c = sum(_shift(m, dy, dx).astype(np.int8) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
+    return m & op & (c >= n)
+
+
+def finish_flat(img, ids=None):
+    """APP-146 (Christian, 2026-12-21: "aim for the Square HD-2D style, do not try to make the sprites 3D"): flat pixel art. Each
+    colour has three hard tones, base, one light and one shadow, placed by part and never blended; no blur, no falloff toward the
+    ground, no coloured rim light. The outline is a dark tone of the colour it borders."""
+    a = np.asarray(img, np.uint8).copy()
+    op = a[..., 3] > 0
+    nb = _shift(op, -1, 0) | _shift(op, 1, 0) | _shift(op, 0, -1) | _shift(op, 0, 1)
+    a[op & ~nb] = 0
+    op = a[..., 3] > 0
+    glow = np.zeros(op.shape, bool)
+    for c in GLOWS:
+        glow |= (a[..., 0] == c[0]) & (a[..., 1] == c[1]) & (a[..., 2] == c[2])
+    lit = op & ~glow & ~(a[..., :3].max(2) > 225)                      # flames, runes, eyes keep their own colour
+    ids = np.where(op, ids if ids is not None else 1, 0)
+    sh = lambda dy, dx: _shift(ids, dy, dx)
+    behind = lambda dy, dx: (sh(dy, dx) != ids) & (sh(dy, dx) < ids)
+    dark_ = np.zeros(op.shape, bool)
+    for dy, dx in ((1, 0), (0, 1), (1, 1), (0, 2), (1, 2)):            # each part's right and lower side
+        dark_ |= behind(dy, dx)
+    for dy, dx in ((-1, 0), (-1, -1), (-2, -1)):                       # and what lies right under a part in front
+        dark_ |= sh(dy, dx) > ids
+    light = (behind(-1, 0) | behind(0, -1)) & ~dark_
+    dark_, light = _tidy(dark_, op), _tidy(light, op)
+    f = a[..., :3].astype(np.float32)
+    d = lit & dark_
+    f[d] = f[d] * (0.62, 0.6, 0.7) + (0, 0, 8)
+    h = lit & light
+    f[h] = f[h] * 1.16 + (12, 10, 6)
+    a[..., :3] = np.clip(f, 0, 255).astype(np.uint8)
+    edge = ~op & nb
+    near_ = np.zeros(a.shape, np.float32)
+    for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+        n = _shift(a, dy, dx)
+        near_ = np.where((n[..., 3:] > 0), n, near_)
+    o = a.copy()
+    o[edge, :3] = np.clip(near_[edge, :3] * 0.26 + (6, 3, 8), 0, 64).astype(np.uint8)
+    o[edge, 3] = 255
+    return Image.fromarray(o, "RGBA")
+
+
 def finish(img, rim=True, shade=True, ids=None):
+    if FLAT and rim and shade:
+        return finish_flat(img, ids)
     """drop stray pixels, light the rims (cold from above-left, hellfire from below-right) and add the outline"""
     a = np.asarray(img, np.uint8).copy()
     op = a[..., 3] > 0
@@ -327,6 +376,8 @@ class Pen3:
 
     def _slab(self, draw, col):
         """the far copy peeks out up and to the right: the item's top/back edge, which faces the light"""
+        if FLAT:                                        # no thickness: a flat shape, lit by finish_flat like the rest
+            return draw(0.0, col)
         h = self.dep / 2
         draw(-h, lighten(col, 1.32))
         draw(0.0, lighten(col, 1.12))
