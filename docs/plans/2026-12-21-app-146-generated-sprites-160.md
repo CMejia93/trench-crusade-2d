@@ -37,7 +37,17 @@ Counted from the 88 atlases, with these images per row: move, fly, teleport, dev
 | **Without the Court** | 71 | 1,611 | **4,620** |
 | Court (only if Christian asks) | 17 | 356 | 1,023 |
 
-At the prices above, 4,620 images cost about $155, or about $78 in batch mode, before retakes and the weapon references. Today's rows have 5-13 frames each (16,866 in all), so one image per existing frame would be about 3.6 times as many. Hence fewer, stronger key poses at a lower fps. No engine change: `fps`, `frames` and `events` are per row in the atlas.
+**Poses are generated nine to a picture (Christian, 2026-12-21: he can't make 4,000 images one by one).** The images in the table are poses, not requests. For the 71 sheets, designs made one by one at 1K, before retakes and weapon references:
+
+| Poses in one picture | Pictures | Pixels a pose | Cost | In batch mode |
+|---|---|---|---|---|
+| 1, at 1K | 4,620 | 1024 | $155 | $78 |
+| **3 x 3, at 2K (the plan)** | **607** | **682** | **$29** | **$15** |
+| 4 x 4, at 2K (if the pilot shows it holds) | 395 | 512 | $19 | $9 |
+
+A 2K picture costs about $0.050; its batch price is assumed to be half, as at 1K. The Janissary needs 1 design and 8 pictures. Even 512 px is 3.2 times the final 160, so resolution is enough; the risk is the drawing, not the pixels (see "Conflicts and risks").
+
+Today's rows have 5-13 frames each (16,866 in all), so one image per existing frame would be about 3.6 times as many. Hence fewer, stronger key poses at a lower fps. No engine change: `fps`, `frames` and `events` are per row in the atlas.
 
 ## Design
 1. **The prompt** of a unit has two parts, both in `tools/sprites/gen/prompts/<faction>.json`:
@@ -51,7 +61,8 @@ At the prices above, 4,620 images cost about $155, or about $78 in batch mode, b
    - It is built **from the approved design**: the mannequin takes its height, shoulder width, limb lengths and feet position from that image, and its limbs from `appendages`, so a four-armed, winged, tailed or four-legged character gets a guide with exactly those parts.
    - Poses are data: one table per body type (biped, winged biped, many-armed, four-legged, floating), one entry per row and frame, starting from the keyframes of the current rigs (`kit.py`, `pit_locust.py`). A unit can override an entry.
    - Christian sees the pilot's guides as one GIF per row before any animation image is paid for. Later units reuse the approved tables, so guides are shown again only for a new body type.
-5. **The animations.** One request per pose, with two or three reference images: the approved design (who), the pose guide (how it stands), and the weapon's reference image when the row has one (one per weapon and faction, so it looks the same in every hand). The prompt says: this character, in exactly this pose, same parts, same scale, same camera, feet on the line; the guide's colours and lines must not appear. Never an earlier pose as reference, so errors do not pile up.
+5. **The animations.** One request per nine poses, as a 3 x 3 grid at 2K, rows of one animation kept together, with two or three reference images: the approved design (who), the pose guide (how it stands: one picture with the same 3 x 3 grid, a mannequin in each cell with an empty margin around it), and the weapon's reference image when the row has one (one per weapon and faction, so it looks the same in every hand). The prompt says: this character, in exactly this pose, same parts, same scale, same camera, feet on the line; the guide's colours and lines must not appear. Never an earlier pose as reference, so errors do not pile up.
+   `convert.py` cuts the grid into its nine square cells first (682 px each). Each cell is then the "source image" of the method, whose steps do not change. A bad pose is generated again alone at 1K, not the whole grid.
 6. **The idle** is the approved design's 160 px frame with `bake.calm_idle`'s breath (the calm idle Christian chose in APP-143). Separate images would flicker.
 7. **Generated images are never retouched.** The conversion is only the method below. A pose that is wrong is generated again.
 
@@ -141,7 +152,7 @@ For every opaque pixel (`a > 0`), apply optional color tinting:
 
 ## The method's options, as this project sets them
 The steps are unchanged; these are the switches the method leaves open.
-- **Source:** always a square 1K PNG, since Step 1 scales to 160 x 160 and would squash any other shape.
+- **Source:** always square (a 1K design or a grid cell), since Step 1 scales to 160 x 160 and would squash any other shape.
 - **Step 1:** nearest means the source pixel at `floor((x + 0.5) * W / 160)`, as a canvas draws it. `mirrorX` off: images already face right.
 - **Step 2:** off when the source has real transparency. Keying removes every near-black or near-white pixel, inside the figure too, so it would punch holes in black armour, dark cloth, white robes and bone. If transparency is not available, use a white or black background, whichever the unit does not wear, and mode `white` or `black`, never `both`.
 - **Step 4:** on.
@@ -171,7 +182,8 @@ Each part runs `SpriteAtlasTest` and `SpriteRowsTest`, and the app compile only 
 - **App size.** The figures take 27 MB of a 55 MB debug APK today. Nearest-neighbour art from detailed images has many colours and compresses poorly. A guess is 12-20 KB a frame, so 55-90 MB for the 71 sheets. P1 measures it. If it is too much: fewer poses first, then fewer colours, which would change the method and needs his yes.
 - **Phone memory.** A 160 px frame holds 1.56 times a 128 px one and 2.78 times a 96 px one. Rows of at most 6 frames offset most of that: a cut of 10 rows is about 6 MB, near today's 5 MB. 07 APP-38 step 6 checks it.
 - **Frames that do not match.** A generator redraws the figure every time: buckles, trim and size drift between poses. The pose guides, references, checks and retakes reduce that; they do not remove it. P1's GIFs show whether it is good enough.
-- **Nearest-neighbour loses thin lines.** From 1024 to 160 px it keeps about one pixel in 41, so blades, straps and eyes can break up. The prompt asks for bold shapes and thick weapons. The method stays as written unless Christian changes it.
+- **Nine poses in a picture.** A wing or a long weapon can cross into the next cell, and a small figure gets less care in its face and hands. The empty margins and the edge check catch the first; P1 makes one row both in a grid and one by one, and Christian sees both.
+- **Nearest-neighbour loses thin lines.** It keeps about one pixel in 18 from a 682 px cell (one in 41 from 1024), so blades, straps and eyes can break up. The prompt asks for bold shapes and thick weapons. The method stays as written unless Christian changes it.
 
 ## Other items
 - **APP-170 (Down pose):** each generated sheet has its own kneeling or slumped `down` row, so APP-170 no longer re-bakes the 71 sheets this plan replaces. See its amendment.
