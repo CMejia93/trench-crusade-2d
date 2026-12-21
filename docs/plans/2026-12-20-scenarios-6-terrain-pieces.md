@@ -65,3 +65,4 @@ Commits: `SCENARIOS: SCENARIOS-6 P1 walls of ruined buildings climbed (Rulebook 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 (secondary account, cloud thread) | 2026-12-21T01:28-05:00 | 2026-12-21T03:25-05:00 | 1h 57m (about 20 min of it lost to a stalled turn) | fc0ad73e, dfc933b4 | P1 and P2 done; stopped at the gate; stale check: small drift (KMP platform imports, SCENARIOS-5 zones) |
+| 1 (continued) | 2026-12-21T03:38-05:00 | 2026-12-21T04:10-05:00 | 32m | 8e8ee8c0 | fix: CI #471 (the web target has no `Math`: the rubble heap uses `kotlin.math.abs`); CI #472 green |
