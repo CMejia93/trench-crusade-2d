@@ -32,6 +32,11 @@ Before APP-146: its re-bake at 128 px then carries the new pose from the same ri
 ## Phone test
 Christian looks at the figures on the phone (07 `APP-38`, the unit sprites check): reword its step 4 to "Knock a model Down: it falls to one knee (a beast crouches) and holds that pose, upright on its base, greyed, with the amber ⬇ badge". Nothing in 03 waits for it.
 
+## Amendment (2026-12-21, APP-146)
+APP-146 now replaces the 71 sheets outside the Court with generated 160 px figures, each with its own kneeling or slumped `down` row (`docs/plans/2026-12-21-app-146-generated-sprites-160.md`). Re-baking them here would be thrown away.
+- **P1 stays** (engine and the Court), with one change: until APP-146 reaches a faction, its `down` row still ends lying. So an atlas gets `"downPose": true` when its `down` row ends in the new pose; `atRest(DOWN)` and `during` use the row only then, and keep today's stand-in otherwise. The bake check covers those sheets only.
+- **P2 is dropped.** P3 stays. Size about 1.5 h. The Court's rigs changed in pull request 152 (`redraw_court.py`, `redraw_court2.py`): map them before editing.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
