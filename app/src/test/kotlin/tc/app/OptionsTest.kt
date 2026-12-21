@@ -48,7 +48,7 @@ class OptionsTest {
         Settings.setLanguage("es"); Settings.setPace(0.5); Settings.setEndPause(2000); Settings.setAskBlessing(false); Settings.setChargeWrap(WrapMode.NEVER)
         Settings.setSuffering(SufferingMode.SIN); Settings.setShowTimings(true); Settings.setMapAnalysis(true); Settings.setDiceAnimation(false); Settings.setAskEvade(false)
         Settings.setAskBloodFrenzy(false); Settings.setAskBloodOnTests(false); Settings.setConfirmLeave(false); Settings.setCameraFollow(false); Settings.setMarkerPips(true)
-        Settings.setEffectIcons(2); Settings.setShowUnavailableKit(false); Settings.setSeeThrough(0); Settings.setFollowShot(2); Settings.setHudLayout(false); Settings.setShowCover(false)
+        Settings.setEffectIcons(2); Settings.setShowUnavailableKit(false); Settings.setSeeThrough(0); Settings.setFollowShot(2); Settings.setHudLayout(false); Settings.setShowCover(false); Settings.setShowAllAuras(true)
         Settings.setKeepAwake(false); Settings.setImmersive(false); Settings.setLandscape(false); Settings.setStyle(Personality.AGGRESSIVE); Settings.setDucats(900)
         Settings.setSimGames(1000); Settings.setQuickDucats(800); Settings.setSideColor("teal"); Settings.setAvatar("court/desecrated-saint")
         val changed = snapshot()
