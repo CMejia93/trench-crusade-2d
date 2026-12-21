@@ -361,7 +361,7 @@ object TableMeshes {
                 val (a, c) = e
                 if (col == null && inside(q) && board.at(q) == Terrain.TRENCH && (low < 0 || Maps.isZoneTrench(board.featureAt(q)))) {
                     // SCENARIOS-10: the wall of a dug trench is revetted: planks about 1/2" high, alternately lighter and darker, down to the floor;
-                    // SCENARIOS-11: so are the zone trench's banks toward its corridor, the rim's included
+                    // SCENARIOS-11: so are the zone trench's banks toward its corridor, the rim's included (SCENARIOS-12: and the parapet's)
                     val n0 = maxOf(1, ((top - low) / 0.5).roundToInt())
                     for (i in 0 until n0) {
                         val y0 = low + (top - low) * i / n0; val y1 = low + (top - low) * (i + 1) / n0

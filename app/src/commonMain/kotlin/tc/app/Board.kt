@@ -522,6 +522,11 @@ private fun DrawScope.drawBase(
         val lw = maxOf(1f, c * 0.05f); val line = Color(0x99E8DCC0)
         for (ex in listOf(board.fieldLeft, board.fieldRight + 1)) drawLine(line, Offset(ex * c, ys.first * c), Offset(ex * c, (ys.last + 1) * c), lw)
     }
+    // SCENARIOS-12: No Man's Land's edges, a dimmer line inside each parapet (the parapet itself is drawn as the bank it is)
+    if (board.parapet > 0) {
+        val lw = maxOf(1f, c * 0.04f); val line = Color(0x66E8DCC0)
+        for (ex in listOf(board.stripLeft, board.stripRight + 1)) drawLine(line, Offset(ex * c, ys.first * c), Offset(ex * c, (ys.last + 1) * c), lw)
+    }
     // sheer faces (a step of 2" or more): a bright line on the high side of the edge, and a dark one on the low side
     val edge = Color(0xFFFFD27A); val shade = Color(0xCC000000); val ew = maxOf(2f, c * 0.09f)
     if (props) for (y in ys) for (x in xs) {

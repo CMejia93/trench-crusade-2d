@@ -68,7 +68,7 @@ class TableViewTest {
         val m = TableMeshes.build(board)
         fun v(i: Int) = V3(m.positions[i * 3].toDouble(), m.positions[i * 3 + 1].toDouble(), m.positions[i * 3 + 2].toDouble())
         val tris = (0 until m.triangleCount).map { t -> (0 until 3).map { v(m.indices[t * 3 + it]) } }
-        for (x0 in listOf(0.0, 37.0)) {
+        for (x0 in listOf(0.0, 39.0)) {   // SCENARIOS-12: a 40" board
             val col = tris.filter { t -> t.all { it.x >= x0 - 1e-6 && it.x <= x0 + 1 + 1e-6 } }
             val tops = col.filter { t -> t.all { abs(it.y - 3.0) < 1e-6 } }
             // the rim's top covers its whole length, at 3"
@@ -80,6 +80,28 @@ class TableViewTest {
         assertEquals(0.0, face.minOf { t -> t.minOf { it.y } }, 1e-6)
         assertEquals(3.0, face.maxOf { t -> t.maxOf { it.y } }, 1e-6)
         assertTrue(face.size > 2, "revetted plank by plank")
+    }
+
+    /** SCENARIOS-12 P2: the parapet between each zone and No Man's Land is drawn as the rim is: an earth bank, revetted toward the corridor, a plain slope toward No Man's Land. */
+    @Test
+    fun theParapetIsA3InchBankBeforeNoMansLand() {
+        val board = Maps.board(MapLayout("bare-36", "Bare 36", 36, 36, emptyList()))
+        val m = TableMeshes.build(board)
+        fun v(i: Int) = V3(m.positions[i * 3].toDouble(), m.positions[i * 3 + 1].toDouble(), m.positions[i * 3 + 2].toDouble())
+        val tris = (0 until m.triangleCount).map { t -> (0 until 3).map { v(m.indices[t * 3 + it]) } }
+        val gaps = Maps.zoneTrenchGaps(36)
+        for (x0 in listOf(7.0, 32.0)) {
+            fun topAt(row: Int) = tris.filter { t -> t.all { it.x >= x0 - 1e-6 && it.x <= x0 + 1 + 1e-6 && it.z >= row - 1e-6 && it.z <= row + 1 + 1e-6 } && t.all { p -> abs(p.y - t[0].y) < 1e-6 } }
+                .maxOf { t -> t[0].y }
+            assertEquals(3.0, topAt(18), 1e-6, "the parapet's top at x = $x0, a trench row")
+            for (row in gaps) assertEquals(0.0, topAt(row), 1e-6, "level at the gap row $row, x = $x0")
+        }
+        // toward the left corridor (x = 7) revetted plank by plank; toward No Man's Land (x = 8) one plain earth face
+        val corridor = tris.filter { t -> t.all { abs(it.x - 7.0) < 1e-6 && it.z in 18.0..19.0 } }
+        assertEquals(0.0 to 3.0, corridor.minOf { t -> t.minOf { it.y } } to corridor.maxOf { t -> t.maxOf { it.y } })
+        assertTrue(corridor.size > 2, "revetted plank by plank")
+        val strip = tris.filter { t -> t.all { abs(it.x - 8.0) < 1e-6 && it.z in 18.0..19.0 } }
+        assertEquals(2, strip.size, "a plain face toward No Man's Land")
     }
 
     @Test

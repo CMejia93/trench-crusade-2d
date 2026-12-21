@@ -617,6 +617,8 @@ internal fun MapPreview(layout: MapLayout, scenario: Scenario, analysis: Boolean
         drawRect(zone, Offset(board.fieldLeft * c, 0f), Size(zd * c, size.height))
         drawRect(zone, Offset((board.fieldRight + 1 - zd) * c, 0f), Size(zd * c, size.height))
         if (board.rim > 0) for (ex in listOf(board.fieldLeft, board.fieldRight + 1)) drawLine(Color(0x99E8DCC0), Offset(ex * c, 0f), Offset(ex * c, size.height), maxOf(1f, c * 0.08f))
+        // SCENARIOS-12: the parapet (shaded as the bank it is) stands between each zone and No Man's Land; a dimmer line marks No Man's Land's edges inside it
+        if (board.parapet > 0) for (ex in listOf(board.stripLeft, board.stripRight + 1)) drawLine(Color(0x66E8DCC0), Offset(ex * c, 0f), Offset(ex * c, size.height), maxOf(1f, c * 0.05f))
         val stroke = androidx.compose.ui.graphics.drawscope.Stroke(maxOf(1.5f, c * 0.3f))
         for (o in objectives) {
             if (board.objectiveFeatures.any { it.objectiveMarker == o }) {
