@@ -44,6 +44,9 @@ Written against 01b1a74 (main, 2026-12-20; the planner in the Team planning proj
 
 Commits: `MOVE: MOVE-17 P2 decks on the board and a level for each model`, `MOVE: MOVE-17 P3 moving on and under decks (Rulebook p.19-20)`, `MOVE: MOVE-17 P4 sight and cover through decks`, `MOVE: MOVE-17 P5 the AI on two levels`, `APP: MOVE-17 P6 decks in 3D and 2D`, `SCENARIOS: MOVE-17 P7 catwalks and bridges on the tables`.
 
+## Amendment (2026-12-21, SCENARIOS-10)
+SCENARIOS-10 (backlog, runs first) brings ground below 0": the strip's trenches are dug 3" below the table. P1's design note also covers a deck over ground below 0" (a bridge or duckboard crossing at table level over a dug trench: the room under it is measured from the trench floor, 3", enough for a 32 mm model). P2's list of height readers includes the ones SCENARIOS-10 checked. P7 may add trench crossings to the Trench Lines tables (Forward Saps, Crossing Saps) where SCENARIOS-7 leaves room. Size and tag unchanged.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

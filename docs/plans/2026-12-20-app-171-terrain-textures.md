@@ -35,6 +35,9 @@ Written against 01b1a74 (main, 2026-12-20; the planner in the Team planning proj
 
 Commits: `APP: APP-171 P1 terrain textures generator`, `APP: APP-171 P2 textured 3D table`, `APP: APP-171 P3 textured 2D board`.
 
+## Amendment (2026-12-21, SCENARIOS-10)
+SCENARIOS-10 (backlog, runs first) adds dug trenches 3" below the table, drawn with revetment walls (timber planks over earth) and duckboards on the floor, and a slab that reaches below the lowest ground. P1 adds a side variant for the revetment and the slab's cut at the table edge where a trench meets it; the mock 6" x 6" corner shows a dug trench. P2's texture coordinates come from the world position, so faces below 0" need no special case; check one in `TableViewTest`. Ordered after SCENARIOS-10 (both change `TableMeshes.build`'s sides), no lock. Size and tag unchanged.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

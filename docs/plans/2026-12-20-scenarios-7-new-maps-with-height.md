@@ -72,6 +72,13 @@ Read again: Rulebook p.29-32, p.77, p.79, p.91, p.93, p.97-98. Corrections to "T
 - **Gate:** these six designs, for Christian to approve, cut, swap or rename.
 - **Gate feedback (2026-12-21, 6:30 AM):** "trenches should go underground in order to cover models from enemy fire"; Christian chose to dig them in the rules too (decision card, 6:33 AM). Scope (6:35 AM): only the trenches in the combat strip; the zone trenches stay table-level corridors between raised banks (Rulebook p.31). **Gate approved** (Christian, "OK", 6:37 AM): the six layouts as designed; P2 starts once SCENARIOS-10 is planned and done. Finding SCENARIOS-10 (needs a plan): P2 waits for it. The designs' layouts stand; their trench pieces change with it.
 
+## Amendment (2026-12-21, SCENARIOS-10)
+SCENARIOS-10 (backlog, `docs/plans/2026-12-21-scenarios-10-dug-trenches.md`) digs the strip's trenches 3" below the table, with no banks, and runs before P2 (⛓ in 03). What changes here:
+- **P2 pieces:** `trenchV` and `junction` are built from SCENARIOS-10's dug pieces (`dugTrenchV`, `dugBend`, `sectionCol` for Trench Raider), not as 0" corridors between 3" banks. The zone trenches are unchanged.
+- **Forward Saps and Crossing Saps** lose their "trench banks 3"" and "junction banks 3"" from the platform list; both keep the other platforms in the P1 table, so the height targets (a 3" level and a 5"-6" one, three platforms) still hold. Crossing Saps' command post becomes a redoubt standing at table level between the dug cross-saps (3" top, ladders from the table), still the middle objective's protection.
+- **Lanes:** the banks no longer block sight at table level along the trenches. P2 measures the longest open lane on the two Trench Lines tables again and, if it grows past P1's 20"-23", adds cover (sandbag lines with gaps, wrecks) beside the trenches.
+- **Validator:** P2 builds on SCENARIOS-10's `trench-present`, `trench-width` and `trench-dug` checks; its own `trench-width` fix for the junction's cross-saps (above) still applies.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
