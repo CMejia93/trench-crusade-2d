@@ -341,5 +341,6 @@
  "default": {
   "melee": "sword-axe",
   "ranged": "pistol"
- }
+ },
+ "figurePx": 93
 }

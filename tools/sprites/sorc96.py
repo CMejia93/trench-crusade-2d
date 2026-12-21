@@ -123,4 +123,4 @@ LIB.update(idle=tagged(S.hover(lambda: K.up_idle(hunch=4))), move=tagged(S.hover
 BASE_ROWS = ["idle", "move", "fly", "charge", "cast", "hit", "down", "death"]
 WEAPONS = [w for w in S.KIT]
 DEFAULT = {"melee": "sword-axe", "ranged": None}
-SCALE = {"ground_y": 90.0}
+SCALE = {"ground_y": 90.0, "zoom": 0.94}   # room for the horns while it hovers (128 px, APP-146)

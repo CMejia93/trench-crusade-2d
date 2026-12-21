@@ -21,6 +21,6 @@ if __name__ == "__main__":
     k = B.set_scale(50)
     rows = B.plan_rows(["idle", "move", "fly", "charge", "cast", "hit", "down", "death"], WEAPONS,
                        {"melee": "sword-axe", "ranged": "pistol"}, LIB, EVENTS, FPS, LOOPS)
-    sheet, atlas = B.build("praetor", rows, k, meta={"baseMm": 50, "default": {"melee": "sword-axe", "ranged": "pistol"}})
+    sheet, atlas = B.build("praetor", rows, k, B.standard_body, meta={"baseMm": 50, "default": {"melee": "sword-axe", "ranged": "pistol"}})
     print(sheet.size, len(atlas["animations"]), "rows", round(time.time() - t0, 1), "s")
     print(B.edge_report("praetor")[:8])

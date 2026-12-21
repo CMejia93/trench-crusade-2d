@@ -363,5 +363,6 @@
   ]
  },
  "name": "Hell Knight (Chain)",
- "variantOf": "hell-knight"
+ "variantOf": "hell-knight",
+ "figurePx": 89
 }
