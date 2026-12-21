@@ -1,13 +1,13 @@
 {
  "model": "sorcerer",
  "image": "sorcerer.png",
- "frameWidth": 96,
- "frameHeight": 96,
+ "frameWidth": 128,
+ "frameHeight": 128,
  "view": "three-quarter",
  "facing": "right",
  "anchor": {
-  "x": 45,
-  "y": 90
+  "x": 60,
+  "y": 120
  },
  "animations": {
   "idle": {

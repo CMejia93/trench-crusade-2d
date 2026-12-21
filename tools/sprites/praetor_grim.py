@@ -261,19 +261,20 @@ def sigil(t, cx, gy, fi):
     if t <= 0:
         return img
     d = ImageDraw.Draw(img)
-    rx = 5 + 10 * min(1.0, t * 1.4)
-    ry = min(rx * 0.42, M.S - 1.5 - gy)
+    u = M.S / 96 * getattr(M, "ZOOM", 1.0) if M.S >= 96 else 1.0   # APP-146: sizes below are 96 px pixels
+    rx = (5 + 10 * min(1.0, t * 1.4)) * u
+    ry = min(rx * 0.42, M.S - 1.5 * u - gy)
     a = int(255 * min(1.0, t * 1.6))
     outer, inner, glyph = (200, 44, 22, a), (110, 18, 40, a), (255, 140, 60, a)
     d.ellipse([cx - rx, gy - ry, cx + rx, gy + ry], outline=outer)
-    d.ellipse([cx - rx + 3, gy - ry + 1.3, cx + rx - 3, gy + ry - 1.3], outline=inner)
-    pts = [(cx + math.cos(math.radians(k * 360 / 7 - 90 + fi * 4)) * (rx - 3),
-            gy + math.sin(math.radians(k * 360 / 7 - 90 + fi * 4)) * (ry - 1.3)) for k in range(7)]
+    d.ellipse([cx - rx + 3 * u, gy - ry + 1.3 * u, cx + rx - 3 * u, gy + ry - 1.3 * u], outline=inner)
+    pts = [(cx + math.cos(math.radians(k * 360 / 7 - 90 + fi * 4)) * (rx - 3 * u),
+            gy + math.sin(math.radians(k * 360 / 7 - 90 + fi * 4)) * (ry - 1.3 * u)) for k in range(7)]
     for k in range(7):                                       # seven-pointed star
         d.line([pts[k], pts[(k + 3) % 7]], fill=inner)
     for k in range(14):                                      # glyph ticks on the ring
         ang = math.radians(k * 360 / 14 + fi * 9)
-        x, y = cx + math.cos(ang) * (rx - 1.5), gy + math.sin(ang) * (ry - 0.6)
+        x, y = cx + math.cos(ang) * (rx - 1.5 * u), gy + math.sin(ang) * (ry - 0.6 * u)
         d.point((round(x), round(y)), fill=glyph)
     return img
 

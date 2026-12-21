@@ -11,8 +11,14 @@ import praetor64 as M
 import praetor_grim as G
 import items as I
 
-S, K, BIG = 96, 3, 288
+# APP-146: frames are 128 px (TC_SPRITE_PX=96 re-bakes a sheet at the old size, byte for byte). Every pixel constant below
+# is written in 96 px pixels and multiplied by PX where it is used; painters draw in model units and follow BIG by themselves.
+S = int(os.environ.get("TC_SPRITE_PX", "128"))
+assert S in (96, 128), "TC_SPRITE_PX must be 96 or 128"
+K, BIG = 3, S * 3
+PX = S / 96
 M.S, M.K, M.BIG = S, K, BIG
+M.ZOOM = 1.0
 Q.S, Q.K = S, K
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out96")
 os.makedirs(OUT, exist_ok=True)
@@ -21,9 +27,12 @@ OUTL = np.array(Q.OUTL, np.uint8) if hasattr(Q, "OUTL") else np.array([8, 4, 8, 
 GLOWS = {(214, 76, 24), (196, 52, 18), (246, 116, 34), (255, 196, 120), (255, 110, 20), (255, 196, 60), (255, 248, 200)}
 
 
-def set_scale(base_mm, anchor_x=45.0, ground_y=86.0, power=0.6):
+def set_scale(base_mm, anchor_x=45.0, ground_y=86.0, power=0.6, zoom=1.0):
+    """anchor_x and ground_y in 96 px pixels (scaled by PX here); zoom > 1 draws the figure bigger in its frame (APP-146)"""
+    anchor_x, ground_y = anchor_x * PX, ground_y * PX
     k = (base_mm / 50.0) ** power
-    M.WIN = 88.0 / k
+    M.WIN = 88.0 / k / zoom
+    M.ZOOM = zoom
     M.SC = M.BIG / M.WIN
     M.X0 = R.BASE["x"] - anchor_x * M.K / M.SC
     M.Y0 = R.GROUND - ground_y * M.K / M.SC
@@ -94,9 +103,9 @@ def finish(img, rim=True, shade=True, ids=None):
         mul[hi & ~core1 & ~cast] = 1.18
         # broad volume from the whole silhouette: lit from the upper left
         import cv2
-        hgt = cv2.GaussianBlur(op.astype(np.float32), (0, 0), 3.0)
+        hgt = cv2.GaussianBlur(op.astype(np.float32), (0, 0), 3.0 * PX)
         gy, gx = np.gradient(hgt)
-        lam = np.clip(0.5 + 2.2 * (gx + gy), 0.0, 1.0)                 # gradient toward the light = facing it
+        lam = np.clip(0.5 + 2.2 * PX * (gx + gy), 0.0, 1.0)                 # gradient toward the light = facing it
         mul *= 0.82 + 0.3 * lam
         ys = np.nonzero(op.any(1))[0]
         top, bot = ys[0], ys[-1]
@@ -122,13 +131,15 @@ def finish(img, rim=True, shade=True, ids=None):
 # ---------- APP-143: calm idles ----------
 IDLE_FPS = 5           # a 1.6 s breath over 8 frames
 IDLE_FRAMES = 8
-SPECK = 6              # detached parts smaller than this are dropped
+SPECK = round(6 * PX)  # detached parts smaller than this are dropped (6 at 96 px, 8 at 128)
 WAIST = {}             # per-sheet waist row overrides, when the 55% rule cuts a plume or a weapon badly
 # figures drawn beside their base: the body (not the shadow) moved this many 96 px pixels so it stands on the anchor
 # (measured with body_x on each sheet's idle frame 0; every sheet over 3 px off was moved, APP-143)
 CENTRE_DX = {"grail-hound": -10, "war-wolf": -10, "lion-of-jabir": -10, "brazen-bull": -11, "pit-locust": -4, "desecrated-saint": -7,
              "yoke-fiend-1": -4, "yoke-fiend-2": -8, "yoke-fiend-3": -5, "yoke-fiend-4": -7, "yoke-fiend-5": -7,
              "goetic-warlock": -5, "sin-eater": -4, "communicant": -4, "lazarist-communicant": -3}
+if S == 128:                                                                 # these two drift off once drawn bigger (APP-146)
+    CENTRE_DX.update({"hunter-left-hand-path": -3, "wretched": -3})
 _DX = [0]
 
 
@@ -145,6 +156,9 @@ def shift_x(img, dx):
         return img
     a = np.asarray(img, np.uint8)
     o = np.zeros_like(a)
+    dx = round(dx * PX * M.ZOOM)                         # dx is in 96 px pixels at zoom 1
+    if not dx:
+        return img
     if dx > 0:
         o[:, dx:] = a[:, :-dx]
     else:
@@ -187,7 +201,7 @@ def body_mask(a):
 def waist_row(a, waist=None):
     """the row 55% of the way from the top of the body (largest part) to its lowest opaque row, or `waist` given"""
     if waist is not None:
-        return waist
+        return round(waist * PX)                          # WAIST overrides are in 96 px rows
     ys = np.nonzero(body_mask(a).any(1))[0]
     if not len(ys):
         return a.shape[0] // 2
@@ -458,7 +472,7 @@ def render(p, effects, fi, flash, burn_t, place, k, body_parts):
                 fxn = info.get("fx", "muzzle-flash")
                 I.ITEMS[fxn][0](_pen(fd, at, sk["ang"], k))
     char = finish(reduce(big, 4), ids=np.asarray(idimg, np.int32)[1::3, 1::3])
-    gy_px = int((R.GROUND - M.Y0) * M.SC / M.K + 3)
+    gy_px = int((R.GROUND - M.Y0) * M.SC / M.K + 3 * PX)
     if gy_px < S:                                     # a blade or maul striking the ground sinks into it
         a = np.asarray(char).copy()
         a[gy_px:] = 0
@@ -479,7 +493,7 @@ def render(p, effects, fi, flash, burn_t, place, k, body_parts):
     if p.get("sigil", 0) > 0:
         frame.alpha_composite(G.sigil(p["sigil"], cx, gy, fi))
     if p.get("shadow", 1) > 0:
-        r = 24 * T.BASE_SCALE
+        r = 24 * T.BASE_SCALE * PX * M.ZOOM
         sd = ImageDraw.Draw(frame)
         sd.ellipse([cx - r, gy - r * 0.22, cx + r - 1, gy + r * 0.12], fill=(10, 4, 10, int(120 * p.get("shadow", 1))))
         sd.ellipse([cx - r * 0.62, gy - r * 0.14, cx + r * 0.62, gy + r * 0.07], fill=(6, 2, 6, int(190 * p.get("shadow", 1))))

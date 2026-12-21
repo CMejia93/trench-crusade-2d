@@ -31,7 +31,8 @@ class SpriteAtlasTest {
             val png = File(files.first { it.nameWithoutExtension == name }.parentFile, a.image)
             assertTrue(png.isFile, "$name: ${a.image} is missing")
             val (w, h) = pngSize(png)
-            assertEquals(96, a.frameWidth); assertEquals(96, a.frameHeight)
+            assertTrue(a.frameWidth in listOf(96, 128), "$name: a ${a.frameWidth} px frame (APP-146: 96 or 128)")
+            assertEquals(a.frameWidth, a.frameHeight, "$name: frames are square")
             for ((row, an) in a.animations) {
                 assertTrue((an.row + 1) * a.frameHeight <= h, "$name.$row: row ${an.row} is below the ${h}px image")
                 assertTrue(an.frames in 1..(w / a.frameWidth), "$name.$row: ${an.frames} frames in a ${w}px image")
@@ -40,6 +41,19 @@ class SpriteAtlasTest {
             }
             assertTrue(a.anchor.x in 0 until a.frameWidth && a.anchor.y in 0 until a.frameHeight, "$name: anchor")
             for (base in listOf("idle", "move", "charge", "hit", "down", "death")) assertTrue(base in a.animations, "$name has no $base row")
+        }
+    }
+
+    /**
+     * APP-146: a cut ([SpriteRows] picks the rows of one loadout: every row that is not an attack, plus the attack rows of the model's
+     * weapons) must fit a 4096 px texture, the safe size on old phones: 32 rows of 128 px. The largest loadout is taken as the three
+     * weapons with the most rows (a Desecrated Saint carries three).
+     */
+    @Test fun `every cut of every sheet fits a 4096 px texture`() {
+        for ((name, a) in atlases) {
+            val base = a.animations.keys.count { ':' !in it }
+            val attacks = a.attacks.values.map { it.size }.sortedDescending().take(3).sum()
+            assertTrue((base + attacks) * a.frameHeight <= 4096, "$name: a cut of ${base + attacks} rows of ${a.frameHeight} px")
         }
     }
 
@@ -207,7 +221,7 @@ class SpriteAtlasTest {
      * position"): every idle row is one still frame with a one-pixel breath (`tools/sprites/bake.calm_idle`). For every sheet:
      * (a) each frame is frame 0, or frame 0 with the rows above a waist line lifted one pixel, and at most 10% of the silhouette changes;
      * (b) the rows from 12 above the anchor to the bottom never change (the feet stay put);
-     * (c) frame 0's solid figure (the in-art shadow is translucent, so left out) is centred within 3 px of the anchor (`bake.CENTRE_DX`);
+     * (c) frame 0's solid figure (the in-art shadow is translucent, so left out) is centred within 3 px of the anchor (`bake.CENTRE_DX`), 4 px in a 128 px frame (APP-146);
      * (d) no detached speck: every 8-connected opaque part but the largest has at least 6 pixels.
      */
     @Test fun `every idle row is calm and stands on its anchor`() {
@@ -234,7 +248,7 @@ class SpriteAtlasTest {
             var sx = 0L; var n = 0
             for (y in 0 until h) for (x in 0 until w) if ((f0[y][x] ushr 24) == 255) { sx += x; n++ }
             val off = sx.toDouble() / n - a.anchor.x
-            assertTrue(abs(off) <= 3.0, "$name: idle frame 0 stands ${"%.1f".format(off)} px off its anchor")
+            assertTrue(abs(off) <= 3.0 * w / 96, "$name: idle frame 0 stands ${"%.1f".format(off)} px off its anchor")
             val label = Array(h) { IntArray(w) }; val sizes = mutableListOf<Int>()
             for (y0 in 0 until h) for (x0 in 0 until w) {
                 if (!op(f0[y0][x0]) || label[y0][x0] != 0) continue

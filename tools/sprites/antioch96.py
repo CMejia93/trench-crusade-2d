@@ -554,7 +554,7 @@ def bake(uid):
 
 def peek(ids, out="antioch-peek.png"):
     from PIL import Image
-    S = 96
+    S = B96.S
     rows = ["idle", "move", "charge", "down", "death"]
     sheet = Image.new("RGBA", (S * 13, S * len(ids)), (74, 70, 62, 255))
     for y, uid in enumerate(ids):

@@ -1,6 +1,6 @@
 """Bake a unit module at 96 px.  The module sets its parts on import and exposes LIB, BASE_ROWS, WEAPONS, DEFAULT, BASE,
 and optionally EVENTS, FPS, LOOPS, BODY, EXTRA, UID."""
-import importlib, sys, time
+import importlib, os, sys, time
 import bake as B
 import items as I
 
@@ -17,9 +17,16 @@ def run(mod, uid=None):
     uid = uid or getattr(m, "UID")
     ev = dict(EVENTS, **getattr(m, "EVENTS", {}))
     fps = dict(FPS, **getattr(m, "FPS", {}))
-    k = B.set_scale(m.BASE, **getattr(m, "SCALE", {}))
+    scale = dict(getattr(m, "SCALE", {}))
+    if B.S < 128:                                       # the old size stays as it was
+        scale.pop("zoom", None)
+    if os.environ.get("TC_ZOOM"):                       # APP-146: try a frame fill without editing the module
+        scale["zoom"] = float(os.environ["TC_ZOOM"])
+    k = B.set_scale(m.BASE, **scale)
     weapons = [w for w in m.WEAPONS if I.ITEMS[w][1]["pose"] in B.FAMILY]
     rows = B.plan_rows(m.BASE_ROWS, weapons, m.DEFAULT, m.LIB, ev, fps, LOOPS | set(getattr(m, "LOOPS", ())), getattr(m, "EXTRA", None))
+    import detail
+    detail.apply(uid)
     t0 = time.time()
     sheet, atlas = B.build(uid, rows, k, getattr(m, "BODY", B.standard_body), meta={"baseMm": m.BASE, "default": m.DEFAULT,
                            "name": getattr(m, "NAME", uid), "variantOf": getattr(m, "VARIANT_OF", None)})
