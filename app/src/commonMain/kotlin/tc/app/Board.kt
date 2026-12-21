@@ -178,6 +178,28 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
             drawCircle(Color(0xFF3A2A1E), s * 0.2f, Offset(x + s * 0.32f, y + s * 0.3f), style = Stroke(sw))
             drawLine(Color(0xFF3A2A1E), Offset(x + s * 0.32f, y + s * 0.1f), Offset(x + s * 0.32f, y + s * 0.5f), sw * 0.6f)
         }
+        Look.AMMO -> {
+            // SCENARIOS-6: two olive ammunition boxes with a stencilled band
+            for ((ox, oy) in listOf(0.1f to 0.18f, 0.42f to 0.5f)) {
+                drawRect(Color(0xFF56623E), Offset(x + s * ox, y + s * oy), Size(s * 0.48f, s * 0.32f))
+                drawRect(Color(0xFFD8C890), Offset(x + s * (ox + 0.04f), y + s * (oy + 0.12f)), Size(s * 0.4f, s * 0.06f))
+                drawRect(dark, Offset(x + s * ox, y + s * oy), Size(s * 0.48f, s * 0.32f), style = Stroke(sw * 0.6f))
+            }
+        }
+        Look.SHELLS -> {
+            // SCENARIOS-6: spent brass shell cases, two standing (seen end on) and one lying
+            for ((ox, oy, r) in listOf(Triple(0.3f, 0.35f, 0.13f), Triple(0.55f, 0.28f, 0.1f))) {
+                drawCircle(Color(0xFFB08A44), s * r, Offset(x + s * ox, y + s * oy)); drawCircle(dark, s * r * 0.45f, Offset(x + s * ox, y + s * oy))
+            }
+            drawRoundRect(Color(0xFF9A7A3A), Offset(x + s * 0.3f, y + s * 0.62f), Size(s * 0.5f, s * 0.18f), androidx.compose.ui.geometry.CornerRadius(s * 0.09f))
+        }
+        Look.TANK, Look.TRUCK, Look.GUN -> {
+            // SCENARIOS-6: scorched armour plate, riveted, with a burnt hole
+            val plate = when (look) { Look.TANK -> Color(0xFF4A4A3A); Look.TRUCK -> Color(0xFF5A3A26); else -> Color(0xFF4E4A40) }
+            drawRect(plate, Offset(x + s * 0.04f, y + s * 0.04f), Size(s * 0.92f, s * 0.92f))
+            for ((ox, oy) in listOf(0.14f to 0.14f, 0.86f to 0.14f, 0.14f to 0.86f, 0.86f to 0.86f)) drawCircle(Color(0xFF8A8A7A), s * 0.04f, Offset(x + s * ox, y + s * oy))
+            drawCircle(Color(0xFF1A1612), s * 0.16f, Offset(x + s * 0.55f, y + s * 0.45f))
+        }
         Look.PILLAR -> {
             val c = Offset(x + s * 0.5f, y + s * 0.5f)
             drawCircle(Color(0xFFA39C8E), s * 0.32f, c)

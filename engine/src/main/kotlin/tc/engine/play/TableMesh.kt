@@ -72,6 +72,66 @@ object TableMeshes {
         return null
     }
 
+    /** SCENARIOS-6 (Christian, 2026-12-21: "all elements seem too clean"): a cell's grime, darker and browner by a varying amount. */
+    private fun grime(p: Pos): DoubleArray {
+        val k = 0.7 + 0.32 * hash(p, 11); val soot = if (hash(p, 12) > 0.8) 0.8 else 1.0
+        return doubleArrayOf(k * soot, k * 0.94 * soot, k * 0.86 * soot)
+    }
+
+    private val VEHICLES = setOf(Look.TANK, Look.TRUCK, Look.GUN)
+
+    /** SCENARIOS-6: the look of the wrecked vehicle a cell belongs to, when it is part of a placed piece (a bare cell draws its own fragment). */
+    private fun vehicleOf(board: Board, p: Pos): Look? = board.lookAt(p).takeIf { it in VEHICLES && board.obstacleAt(p) > 0 && board.featureAt(p) != null }
+
+    /**
+     * SCENARIOS-6: a wrecked vehicle drawn once over its [cells], along their longer side: a tank (tracks, a hull with its glacis, the turret knocked askew and
+     * its barrel drooping), a burnt-out transport (chassis, a scorched cab, the bed's sides and bare hoops, a wheel off), or a field gun (a split trail, the
+     * shield, the barrel nosed into the ground, a wheel lying flat). Nothing reaches above the cells' obstacle height.
+     */
+    private fun vehicle(b: Builder, board: Board, look: Look, cells: List<Pos>) {
+        val x0 = cells.minOf { it.x }.toDouble(); val x1 = cells.maxOf { it.x } + 1.0
+        val z0 = cells.minOf { it.y }.toDouble(); val z1 = cells.maxOf { it.y } + 1.0
+        val cx = (x0 + x1) / 2; val cz = (z0 + z1) / 2
+        val ns = z1 - z0 > x1 - x0
+        val len = maxOf(x1 - x0, z1 - z0) / 2; val wid = minOf(x1 - x0, z1 - z0) / 2
+        val g = board.groundAt(cells.first()).toDouble(); val oh = cells.maxOf { board.obstacleAt(it) }.toDouble()
+        // a box from a0 to a1 along the vehicle and c0 to c1 across it
+        fun box(a0: Double, a1: Double, y0: Double, y1: Double, c0: Double, c1: Double, rgb: Int) =
+            if (ns) b.box(cx + c0, cx + c1, g + y0, g + y1, cz + a0, cz + a1, rgb) else b.box(cx + a0, cx + a1, g + y0, g + y1, cz + c0, cz + c1, rgb)
+        // an upright slab along the vehicle with a sloping top, at `c` across it, `t` thick
+        fun slope(a0: Double, a1: Double, c: Double, t: Double, y0: Double, tops: List<Double>, rgb: Int) =
+            b.slab(ns, (if (ns) cz else cx) + a0, (if (ns) cz else cx) + a1, (if (ns) cx else cz) + c, t, g + y0, tops.map { g + it }, rgb)
+        when (look) {
+            Look.TANK -> {
+                val steel = 0x4A4A3A; val rust = 0x5A3A26; val track = 0x26231F
+                for (side in listOf(-1.0, 1.0)) box(-len + 0.05, len - 0.05, 0.0, 1.0, side * wid - (if (side < 0) -0.05 else 0.45), side * wid + (if (side < 0) 0.45 else -0.05), track)
+                box(-len + 0.35, len - 0.6, 0.5, 1.7, -wid + 0.45, wid - 0.45, steel)
+                slope(len - 0.6, len - 0.1, 0.0, wid * 2 - 0.9, 0.5, listOf(1.7, 0.9), rust)             // the glacis
+                box(-len + 0.6, 0.4, 1.7, oh * 0.82, -0.7, 0.75, rust)                                     // the turret, knocked off-centre
+                slope(0.4, len + 0.3 - 0.35, 0.1, 0.18, oh * 0.62, listOf(oh * 0.74, oh * 0.5), steel)       // the barrel, drooping
+                slope(-len + 0.8, -len + 1.4, 0.4, 0.1, oh * 0.82, listOf(oh, oh * 0.86), 0x3A3A30)        // a blown hatch, standing up
+            }
+            Look.TRUCK -> {
+                val burnt = 0x3A2E26; val rust = 0x6A4430
+                box(-len + 0.1, len - 0.1, 0.25, 0.5, -wid + 0.25, wid - 0.25, 0x2A2420)                  // the chassis
+                box(len - 1.3, len - 0.15, 0.5, oh * 0.9, -wid + 0.2, wid - 0.2, burnt)                   // the scorched cab
+                for (side in listOf(-1.0, 1.0)) slope(-len + 0.15, len - 1.4, side * (wid - 0.25), 0.08, 0.5, listOf(1.2, 1.0, 0.75), rust)   // the bed's sides, buckled
+                for (k in 0..2) { val a = -len + 0.5 + k * 1.0; slope(a, a + 0.08, 0.0, wid * 2 - 0.4, 1.0, listOf(oh, oh * 0.92), 0x2A2420) }   // bare hoops
+                for (a in listOf(-len + 0.7, len - 0.8)) for (side in listOf(-1.0, 1.0)) if (!(a > 0 && side > 0)) box(a - 0.3, a + 0.3, 0.0, 0.6, side * wid - (if (side < 0) -0.02 else 0.22), side * wid + (if (side < 0) 0.22 else -0.02), 0x1E1C1A)
+                b.drum(if (ns) cx + wid + 0.3 else cx + len - 0.8, if (ns) cz + len - 0.8 else cz + wid + 0.3, 0.3, g, g + 0.12, 0x1E1C1A)   // a wheel off, lying flat
+            }
+            else -> {
+                val iron = 0x4E4A40; val wood = 0x5A4028
+                slope(-len + 0.1, 0.2, -0.25, 0.14, 0.0, listOf(0.1, 0.7), wood)                            // the split trail, one leg
+                slope(-len + 0.4, 0.2, 0.3, 0.14, 0.0, listOf(0.15, 0.6), wood)                             // and the other
+                slope(0.1, 0.25, 0.0, wid * 2 - 0.5, 0.2, listOf(oh, oh * 0.8), iron)                       // the shield, its top torn
+                slope(0.25, len - 0.1, 0.0, 0.16, 0.0, listOf(0.9, 0.25), 0x6A5A40)                       // the barrel, nosed into the ground
+                box(-0.2, 0.2, 0.0, 1.0, -wid + 0.05, -wid + 0.2, 0x3A2A1E)                                  // a wheel on its axle
+                b.drum(if (ns) cx + wid - 0.4 else cx + 0.6, if (ns) cz + 0.6 else cz + wid - 0.4, 0.38, g, g + 0.1, 0x3A2A1E)   // the other, lying flat
+            }
+        }
+    }
+
     /** SCENARIOS-6: how high a statue's plinth is drawn; the figure stands on it. */
     const val PLINTH = 1.4
 
@@ -162,6 +222,8 @@ object TableMeshes {
 
     private class Builder {
         val pos = ArrayList<Float>(); val nrm = ArrayList<Float>(); val col = ArrayList<Float>(); val idx = ArrayList<Int>()
+        /** SCENARIOS-6: grime and soot laid over everything drawn while it is set (red, green, blue factors), so no piece looks factory-clean. */
+        var tint: DoubleArray? = null
 
         /** A flat four-sided face with the given outward normal; the corners may come in either order around the face. */
         fun quad(a: V3, b: V3, c: V3, d: V3, n: V3, color: FloatArray) {
@@ -171,7 +233,8 @@ object TableMeshes {
             for (p in pts) {
                 pos += p.x.toFloat(); pos += p.y.toFloat(); pos += p.z.toFloat()
                 nrm += n.x.toFloat(); nrm += n.y.toFloat(); nrm += n.z.toFloat()
-                for (v in color) col += v
+                val t = tint
+                if (t == null) for (v in color) col += v else for (i in 0..3) col += if (i < 3) (color[i] * t[i]).toFloat() else color[i]
             }
             idx += base; idx += base + 1; idx += base + 2
             idx += base; idx += base + 2; idx += base + 3
@@ -253,6 +316,7 @@ object TableMeshes {
             if (board.ablaze(p) || (board.at(p) == Terrain.WALL && kind == FeatureKind.LAVA)) glows += p
 
             // the top: a column's cap, or the ground (planks in a trench, slight unevenness elsewhere)
+            if (col != null) b.tint = grime(p)
             if (col != null) {
                 b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(col.color, 1.1))
             } else if (board.at(p) == Terrain.TRENCH) {
@@ -285,9 +349,15 @@ object TableMeshes {
                 if (p in board.ladders && top - low > 1) ladder(b, a, c, n, low, top)
             }
 
-            // what stands on the cell
+            b.tint = null
+            // what stands on the cell, weathered (SCENARIOS-6); a wrecked vehicle is drawn whole, once, below
             val oh = board.obstacleAt(p).toDouble()
-            if (col == null && oh > 0) prop(b, board, p, g, oh)
+            if (col == null && oh > 0 && vehicleOf(board, p) == null) { b.tint = grime(p); prop(b, board, p, g, oh); b.tint = null }
+        }
+        // SCENARIOS-6: each wrecked tank, transport and field gun over its cells
+        for (f in board.features) {
+            val cells = f.cells.filter { vehicleOf(board, it) != null }
+            if (cells.isNotEmpty()) { b.tint = grime(cells.first()); vehicle(b, board, board.lookAt(cells.first()), cells); b.tint = null }
         }
         // SCENARIOS-6: the figure on each statue's plinth
         for (f in board.features) if (f.kind == FeatureKind.LANDMARK) {
@@ -363,13 +433,18 @@ object TableMeshes {
         val mortar = linear(0x4E463C, 0.85)
         // courses every half inch up to the lowest point of the broken top, staggered joints every other course
         var y = g + 0.5; var k = 0
-        while (y < g + oh * 0.8 - 0.1) {
+        while (y < g + oh * 0.52 - 0.05) {
             for ((a, n) in listOf(mid - half to back, mid + half to out)) {
                 b.quad(at(start, y, a), at(start + 1, y, a), at(start + 1, y + 0.04, a), at(start, y + 0.04, a), n, mortar)
                 val jx = start + if (k % 2 == 0) 0.3 else 0.75
                 b.quad(at(jx, y - 0.46, a), at(jx + 0.04, y - 0.46, a), at(jx + 0.04, y, a), at(jx, y, a), n, mortar)
             }
             y += 0.5; k++
+        }
+        // stones fallen from the broken top, at its foot on one side
+        if (j < 0.55) {
+            val side = if (hash(p, 8) > 0.5) 1.0 else -1.0
+            b.slab(ns, start + 0.12 + 0.4 * j, start + 0.42 + 0.4 * j, mid + side * (MASONRY_THICK / 2 + 0.1), 0.18, g, listOf(g + 0.24, g + 0.08), 0x6E665C)
         }
         // a buttress on about one cell in four, on the side the hash picks
         if (j > 0.72) {
@@ -432,7 +507,7 @@ object TableMeshes {
             Look.HEDGE -> run(THIN, 0.18, 0x2F4424)
             Look.SANDBAGS -> run(THIN, 0.15, 0x9A8862)
             Look.STONE_WALL -> run(THIN, 0.14, 0x7A7268)
-            Look.MASONRY -> masonry(b, p, g, oh, ns, n || s, w || e, j) { run(MASONRY_THICK, 0.1, 0x8A7F70) }
+            Look.MASONRY -> masonry(b, p, g, oh, ns, n || s, w || e, j) { run(MASONRY_THICK, 0.24, 0x8A7F70) }
             Look.BUNKS -> {
                 // a wooden bunk frame: two posts at each end and a sagging, tilted board, so nothing on it reads as a floor
                 for (k in listOf(0.12, 0.78)) b.slab(ns, (if (ns) z0 else x0) + k, (if (ns) z0 else x0) + k + 0.1, if (ns) cx - 0.3 else cz - 0.3, 0.1, g, listOf(g + oh, g + oh * 0.9), 0x5E4428)
@@ -447,6 +522,22 @@ object TableMeshes {
                 // a cart on its side: the bed as an upright slab with a broken top, a wheel lying flat in front of it (tilted)
                 b.slab(ns, if (ns) z0 else x0, (if (ns) z0 else x0) + 1, if (ns) cx + 0.15 else cz + 0.15, 0.25, g, listOf(g + oh * 0.8, g + oh, g + oh * 0.85), 0x6A4C2C)
                 if (j > 0.4) b.drum(cx - 0.18, cz - 0.18, 0.28, g, g + 0.1, 0x3A2A1E) else tilted(cx - 0.4, cx - 0.05, cz - 0.4, cz - 0.1, g, g + oh * 0.5, 0.6, 0x5E4428)
+            }
+            Look.AMMO -> {
+                // olive ammunition boxes, one on another, their lids askew
+                tilted(cx - 0.4, cx + 0.3, cz - 0.3, cz + 0.05, g, g + oh * 0.55, 0.75, 0x4A5636)
+                tilted(cx - 0.3, cx + 0.38, cz + 0.08, cz + 0.4, g, g + oh, 0.8, 0x56623E)
+            }
+            Look.SHELLS -> {
+                // brass shell cases, two upright (domed noses up to the full height), one on its side
+                b.drum(cx - 0.2, cz - 0.15, 0.12, g, g + oh - 0.048, 0xA08040)
+                b.drum(cx + 0.05, cz - 0.22, 0.1, g, g + oh * 0.8, 0x8A6A34)
+                b.slab(ns, (if (ns) z0 else x0) + 0.3, (if (ns) z0 else x0) + 0.8, if (ns) cx + 0.25 else cz + 0.25, 0.18, g, listOf(g + 0.22, g + 0.16), 0x9A7A3A)
+            }
+            Look.TANK, Look.TRUCK, Look.GUN -> {
+                // a fragment of a wreck on a bare cell (a placed piece is drawn whole by [vehicle]): torn plates leaning on each other
+                tilted(cx - 0.4, cx + 0.1, cz - 0.35, cz + 0.3, g, g + oh, 0.6, 0x4A4A3A)
+                tilted(cx - 0.05, cx + 0.42, cz - 0.1, cz + 0.4, g, g + oh * 0.6, 0.5, 0x5A3A26)
             }
             Look.PILLAR -> tilted(cx - 0.28, cx + 0.28, cz - 0.28, cz + 0.28, g, g + oh, 0.85, 0x8A8276)      // snapped off at a slant
             Look.PLANKS -> {

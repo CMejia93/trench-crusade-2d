@@ -28,7 +28,7 @@ class NewTerrainPiecesTest {
             assertTrue(maxOf(p.w, p.h) <= 12, "${p.name} is ${p.w} x ${p.h}: at most 12\" across (p.30)")
             val b = board(p)
             assertTrue(TableMeshes.build(b).triangleCount > 0, p.name)
-            for ((pos, c) in p.cells) if (c.t == Terrain.BLOCKER) assertEquals(Look.MASONRY, c.look, "${p.name} $pos: only masonry blocks sight here")
+            for ((pos, c) in p.cells) if (c.t == Terrain.BLOCKER) assertTrue(c.look in setOf(Look.MASONRY, Look.TANK, Look.TRUCK), "${p.name} $pos: only masonry and wrecks block sight here")
         }
         val barracks = TerrainPieces.barracks()
         assertEquals(10 to 6, barracks.w to barracks.h)
@@ -107,6 +107,15 @@ class NewTerrainPiecesTest {
             assertTrue(p.cells.values.any { it.look == Look.DEBRIS } && p.cells.values.any { it.t == Terrain.DIFFICULT }, "shape $shape")
         }
         assertTrue(Look.DEBRIS.standable)
-        for (look in listOf(Look.BEAMS, Look.CART, Look.BUNKS)) assertFalse(look.standable, "$look")
+        for (look in listOf(Look.BEAMS, Look.CART, Look.BUNKS, Look.AMMO, Look.SHELLS, Look.TANK, Look.TRUCK, Look.GUN)) assertFalse(look.standable, "$look")
+    }
+
+    @Test fun `p19 p30 a wrecked tank blocks sight and is climbed over, a wrecked gun and a supply dump are Cover only`() {
+        val b = board(TerrainPieces.wreckedTank())             // columns 6-9, rows 6-8
+        assertFalse(b.hasLos(Pos(7, 3), Pos(7, 12)), "3\" of wreck hides a man behind it")
+        assertTrue(b.targetInCover(Pos(7, 2), Pos(7, 9)) || b.targetInCover(Pos(7, 15), Pos(7, 5)), "Cover in contact with it")
+        val gun = board(TerrainPieces.wreckedGun())
+        assertTrue(gun.hasLos(Pos(7, 3), Pos(7, 12)), "a field gun's 2\" shield is cover, not a sight blocker")
+        assertTrue(TerrainPieces.supplyDump().cells.values.all { it.t == Terrain.COVER })
     }
 }

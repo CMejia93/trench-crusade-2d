@@ -34,6 +34,21 @@ class Canvas(val w: Int, val h: Int) {
     fun blocker(x: Int, y: Int, ob: Int, look: Look) = put(x, y, Terrain.BLOCKER, 0, ob, look)
     /** SCENARIOS-6: a cell of masonry wall (a ruined building's, Rulebook p.30: climbed as a sheer surface, never stood on), `ob` inches high. */
     fun masonry(x: Int, y: Int, ob: Int = 4) = blocker(x, y, ob, Look.MASONRY)
+    /**
+     * SCENARIOS-6 (Christian, 2026-12-21: broken tops, windows and gaps to shoot from): a run of masonry along [cells], one character per cell. A digit is the
+     * wall's height there: 4" whole, 2"-3" broken down, 1" a window's sill or a gap a model sees and shoots over and crosses as Open (p.20, p.30); `r` is a
+     * breach full of rubble (Difficult), `.` an opening (a door, Open).
+     */
+    fun wallRun(cells: List<Pair<Int, Int>>, plan: String) {
+        require(cells.size == plan.length) { "a wall plan needs one character per cell" }
+        for ((i, ch) in plan.withIndex()) {
+            val (x, y) = cells[i]
+            when (ch) { 'r' -> put(x, y, Terrain.DIFFICULT); '.' -> put(x, y, Terrain.OPEN); else -> masonry(x, y, ch.digitToInt()) }
+        }
+    }
+    /** The cells of a row from x0 to x1 (either way round) at y, and of a column. */
+    fun row(x0: Int, x1: Int, y: Int) = (if (x0 <= x1) x0..x1 else x0 downTo x1).map { it to y }
+    fun col(x: Int, y0: Int, y1: Int) = (if (y0 <= y1) y0..y1 else y0 downTo y1).map { x to it }
     /** The outline of a rectangle in masonry, `ob` inches high. */
     fun masonryRing(x: Int, y: Int, rw: Int, rh: Int, ob: Int = 4) {
         for (i in x until x + rw) { masonry(i, y, ob); masonry(i, y + rh - 1, ob) }
@@ -127,24 +142,48 @@ object TerrainPieces {
     fun ruinedBuilding(name: String = "Ruined building"): Piece {
         val c = Canvas(9, 7)
         c.rect(0, 0, 9, 7, Terrain.OPEN, 0)
-        c.masonryRing(0, 0, 9, 7)                                   // 4" masonry, climbed (Rulebook p.30, SCENARIOS-6)
-        c.put(4, 0, Terrain.OPEN); c.put(4, 6, Terrain.OPEN)      // doors
-        c.put(0, 3, Terrain.DIFFICULT); c.put(8, 3, Terrain.DIFFICULT)   // breaches (rubble)
+        // masonry, climbed (Rulebook p.30, SCENARIOS-6): broken tops, windows (1"), a door in each long side, breaches full of rubble
+        c.wallRun(c.row(0, 8, 0), "4343.4424")
+        c.wallRun(c.row(0, 8, 6), "4211.3434")
+        c.wallRun(c.col(0, 1, 5), "34r24")
+        c.wallRun(c.col(8, 1, 5), "311r4")
         c.rect(1, 1, 3, 2, Terrain.OPEN, 3)                         // first floor remnant
         c.put(1, 3, Terrain.OPEN, 2); c.put(1, 4, Terrain.OPEN, 1)   // ladder
         c.put(5, 4, Terrain.DIFFICULT); c.put(6, 4, Terrain.DIFFICULT); c.put(6, 5, Terrain.DIFFICULT)
-        c.masonry(5, 2, 3); c.masonry(5, 1, 3)                     // inner wall, broken down to 3"
-        return c.build(name, "Masonry walls (climbed), rubble and a 3\" floor", kind = FeatureKind.RUINED_BUILDING)
+        c.masonry(5, 1, 3); c.masonry(5, 2, 2)                     // inner wall, broken down
+        return c.build(name, "Broken masonry walls (climbed) with windows, rubble and a 3\" floor", kind = FeatureKind.RUINED_BUILDING)
     }
 
-    /** Two ruined masonry walls in an L, 6" long each, a rubble pile and the remains of an upper floor (3") reached by a ladder. */
-    fun cornerRuin(name: String = "Corner ruin"): Piece {
-        val c = Canvas(6, 6)
-        for (i in 0..5) { val ob = if (i == 5) 3 else 4; c.masonry(i, 0, ob); c.masonry(0, i, ob) }   // masonry, climbed (p.30); the loose ends broken to 3"
-        c.put(1, 1, Terrain.OPEN, 3); c.put(2, 1, Terrain.OPEN, 3); c.put(1, 2, Terrain.OPEN, 3)
-        c.put(3, 1, Terrain.OPEN, 2); c.put(4, 1, Terrain.OPEN, 1); c.put(1, 3, Terrain.OPEN, 2); c.put(1, 4, Terrain.OPEN, 1)
-        c.put(2, 3, Terrain.DIFFICULT); c.put(3, 2, Terrain.DIFFICULT); c.put(3, 3, Terrain.DIFFICULT)
-        return c.build(name, "Two masonry walls in an L (climbed) with rubble and a 3\" floor", kind = FeatureKind.RUINED_CORNER)
+    /**
+     * Two ruined masonry walls in an L, with broken tops and windows (SCENARIOS-6). `variant` (Christian, 2026-12-21: more variety): 0 two 6" walls round the
+     * remains of an upper floor (3") reached by stairs, rubble below; 1 a long 7" wall and a short one with a breach, a floor remnant with stairs, crates; 2 two
+     * shattered stubs with a doorway and a gap, rubble, fallen beams and debris inside, no floor.
+     */
+    fun cornerRuin(name: String = "Corner ruin", variant: Int = 0): Piece {
+        val c: Canvas
+        when (((variant % 3) + 3) % 3) {
+            0 -> {
+                c = Canvas(6, 6)
+                c.wallRun(c.row(0, 5, 0), "443113"); c.wallRun(c.col(0, 1, 5), "43112")
+                c.put(1, 1, Terrain.OPEN, 3); c.put(2, 1, Terrain.OPEN, 3); c.put(1, 2, Terrain.OPEN, 3)
+                c.put(3, 1, Terrain.OPEN, 2); c.put(4, 1, Terrain.OPEN, 1)
+                c.put(2, 3, Terrain.DIFFICULT); c.put(3, 2, Terrain.DIFFICULT); c.put(3, 3, Terrain.DIFFICULT)
+            }
+            1 -> {
+                c = Canvas(7, 5)
+                c.wallRun(c.row(0, 6, 0), "4431123"); c.wallRun(c.col(0, 1, 4), "3r21")
+                c.put(1, 1, Terrain.OPEN, 3); c.put(2, 1, Terrain.OPEN, 3); c.put(3, 1, Terrain.OPEN, 2); c.put(4, 1, Terrain.OPEN, 1)
+                c.put(1, 2, Terrain.DIFFICULT); c.put(2, 2, Terrain.DIFFICULT); c.put(1, 3, Terrain.DIFFICULT)
+                c.cover(4, 3, 2, Look.CRATES); c.cover(5, 3, 1, Look.AMMO)
+            }
+            else -> {
+                c = Canvas(6, 6)
+                c.wallRun(c.row(0, 5, 0), "44.r21"); c.wallRun(c.col(0, 1, 5), "34112")
+                c.put(2, 2, Terrain.DIFFICULT); c.put(3, 3, Terrain.DIFFICULT); c.put(2, 3, Terrain.DIFFICULT)
+                c.cover(1, 4, 1, Look.BEAMS); c.cover(2, 4, 1, Look.BEAMS); c.cover(3, 1, 1, Look.DEBRIS)
+            }
+        }
+        return c.build(name, "Two broken masonry walls in an L (climbed) with windows and rubble", kind = FeatureKind.RUINED_CORNER)
     }
 
     /** Linear terrain 1" high (a hedge or low wall): it can be crossed like open ground and gives Cover. */
@@ -402,6 +441,14 @@ object TerrainPieces {
         fun put2(x: Int, y: Int, t: Terrain, ht: Int = 0, ob: Int = 0, look: Look = Look.NONE) { c.put(x, y, t, ht, ob, look); c.put(w - 1 - x, h - 1 - y, t, ht, ob, look) }
         c.rect(0, 0, w, h, Terrain.OPEN, 0)
         c.masonryRing(0, 0, w, h)                    // 4" masonry, climbed (Rulebook p.30, SCENARIOS-6)
+        // broken tops (Christian, 2026-12-21), the same on a cell and its half-turn twin so the hall stays point-symmetric
+        val tops = "4434243"
+        for (x in 0 until w) for (y in 0 until h) if (x == 0 || y == 0 || x == w - 1 || y == h - 1) {
+            val k = minOf(x * 3 + y * 5, (w - 1 - x) * 3 + (h - 1 - y) * 5)
+            if ((x == 0 || x == w - 1) && (y == 0 || y == h - 1)) continue          // the corners stand whole
+            put2(x, y, Terrain.BLOCKER, 0, tops[k % tops.length].digitToInt(), Look.MASONRY)
+        }
+        for (x in 1..2) put2(x, 0, Terrain.BLOCKER, 0, 1, Look.MASONRY)              // a window in each long side (1" sills, shot over)
         val cx = w / 2; val cy = h / 2
         val v = ((variant % 3) + 3) % 3
         // door widths are 2 or 3 inches: a model of up to 80mm needs at least half its base width
@@ -472,15 +519,20 @@ object TerrainPieces {
     fun masonryWall(len: Int = 6, high: Int = 4, vertical: Boolean = true, name: String = "Masonry wall"): Piece {
         require(len in 4..8 && high in 3..4) { "a masonry wall is 4\"-8\" long and 3\"-4\" high" }
         val c = if (vertical) Canvas(1, len) else Canvas(len, 1)
-        for (i in 0 until len) if (vertical) c.masonry(0, i, high) else c.masonry(i, 0, high)
-        return c.build(name, "Masonry wall, $high\" high: Cover, blocks sight, climbed", kind = FeatureKind.SIGHT_BLOCKER)
+        // a broken top (Christian, 2026-12-21): whole at `high`, slumped 1"-2" in places, and a 1" gap to shoot through in a wall of 6" or more
+        val drop = "0010200"
+        for (i in 0 until len) {
+            val ob = if (len >= 6 && i == len / 2) 1 else maxOf(1, high - drop[i % drop.length].digitToInt())
+            if (vertical) c.masonry(0, i, ob) else c.masonry(i, 0, ob)
+        }
+        return c.build(name, "Broken masonry wall, up to $high\" high, with a gap: Cover, blocks sight, climbed", kind = FeatureKind.SIGHT_BLOCKER)
     }
 
     /** A masonry wall running north-south with a buttress against its east face every third inch: 3" stubs of masonry, so the wall is two cells thick there. */
     fun buttressedWall(len: Int = 7, name: String = "Buttressed wall"): Piece {
         require(len in 4..8) { "a masonry wall is 4\"-8\" long" }
         val c = Canvas(2, len)
-        for (y in 0 until len) { c.masonry(0, y, 4); if (y % 3 == 1) c.masonry(1, y, 3) }
+        for (y in 0 until len) { c.masonry(0, y, if (y % 4 == 2) 3 else 4); if (y % 3 == 1) c.masonry(1, y, 3) }
         return c.build(name, "Masonry wall, 4\" high, with 3\" buttresses: Cover, blocks sight, climbed", kind = FeatureKind.SIGHT_BLOCKER)
     }
 
@@ -492,7 +544,7 @@ object TerrainPieces {
         require(len in 5..8) { "a wall with a window is 5\"-8\" long" }
         val c = Canvas(1, len)
         val w0 = len / 2 - 1
-        for (y in 0 until len) c.masonry(0, y, if (y == w0 || y == w0 + 1) 1 else 4)
+        for (y in 0 until len) c.masonry(0, y, if (y == w0 || y == w0 + 1) 1 else if (y == len - 1) 3 else 4)
         return c.build(name, "Masonry wall, 4\" high, with a window: its 1\" sill is crossed and seen over", kind = FeatureKind.SIGHT_BLOCKER)
     }
 
@@ -503,7 +555,7 @@ object TerrainPieces {
     fun firingStepWall(len: Int = 6, name: String = "Wall with a firing step"): Piece {
         require(len in 4..8) { "a wall with a firing step is 4\"-8\" long" }
         val c = Canvas(2, len)
-        for (y in 0 until len) { c.masonry(0, y, 3); c.put(1, y, Terrain.OPEN, if (y == 0 || y == len - 1) 1 else 2) }
+        for (y in 0 until len) { c.masonry(0, y, if (y % 3 == 2) 2 else 3); c.put(1, y, Terrain.OPEN, if (y == 0 || y == len - 1) 1 else 2) }
         return c.build(name, "Masonry wall, 3\" high, with a 2\" firing step behind it", kind = FeatureKind.SIGHT_BLOCKER)
     }
 
@@ -528,12 +580,11 @@ object TerrainPieces {
         val w = 10; val h = 6
         val c = Canvas(w, h)
         c.rect(0, 0, w, h, Terrain.OPEN, 0)
-        c.masonryRing(0, 0, w, h)
-        c.put(6, 0, Terrain.OPEN); c.put(7, 0, Terrain.OPEN)                     // door, north side
-        c.put(5, h - 1, Terrain.OPEN); c.put(6, h - 1, Terrain.OPEN)             // door, south side
-        c.masonry(w - 1, 2, 1); c.masonry(w - 1, 3, 1)                           // window, east end
-        c.masonry(8, h - 1, 1)                                                    // window, south side
-        c.put(3, h - 1, Terrain.DIFFICULT); c.put(2, h - 1, Terrain.DIFFICULT)   // breach, south side: rubble
+        // broken masonry: doors (.), windows (1"), a breach of rubble (r) in the south side
+        c.wallRun(c.row(0, 9, 0), "434113..44")
+        c.wallRun(c.row(0, 9, h - 1), "43rr4..314")
+        c.wallRun(c.col(0, 1, 4), "3442")
+        c.wallRun(c.col(w - 1, 1, 4), "4113")
         c.rect(1, 1, 3, 4, Terrain.OPEN, 3)                                       // the upper floor over the west end, 3"
         c.put(4, 1, Terrain.OPEN, 2); c.put(5, 1, Terrain.OPEN, 1)               // stairs up to it
         c.put(2, 4, Terrain.DIFFICULT, 3)                                         // a fallen part of the floor: rubble up there
@@ -651,6 +702,52 @@ object TerrainPieces {
         return c.build(name, "Redoubt: 3\" raised ground with a 1\" sandbag parapet, ladders at two gaps", kind = FeatureKind.RAISED_GROUND)
     }
 
+    // battlefield clutter (Christian, 2026-12-21: crates, ammunition boxes, spent shells, wrecked transports, tanks and guns)
+
+    /** A supply dump: crates (2"), ammunition boxes and a pile of spent shell cases (1"): Cover, does not block sight, crossed, not stood on. */
+    fun supplyDump(name: String = "Supply dump"): Piece {
+        val c = Canvas(3, 3)
+        c.cover(0, 0, 2, Look.CRATES); c.cover(1, 0, 2, Look.CRATES); c.cover(2, 0, 1, Look.SHELLS)
+        c.cover(0, 1, 1, Look.AMMO); c.cover(2, 1, 1, Look.SHELLS)
+        c.cover(1, 2, 1, Look.AMMO); c.cover(2, 2, 1, Look.AMMO)
+        return c.build(name, "Crates, ammunition boxes and spent shells, 1\"-2\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
+    }
+
+    /** Ammunition boxes, 1" high, [len]" long: Cover. */
+    fun ammoBoxes(len: Int = 2, name: String = "Ammunition boxes"): Piece {
+        val c = Canvas(len, 1)
+        for (x in 0 until len) c.cover(x, 0, 1, Look.AMMO)
+        return c.build(name, "Ammunition boxes, 1\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
+    }
+
+    /** Spent shell cases scattered about, 1" high (the big ones stand upright): Cover. */
+    fun spentShells(name: String = "Spent shells"): Piece {
+        val c = Canvas(3, 2)
+        c.cover(0, 0, 1, Look.SHELLS); c.cover(1, 1, 1, Look.SHELLS); c.cover(2, 0, 1, Look.SHELLS)
+        return c.build(name, "Spent shell cases, 1\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
+    }
+
+    /** A wrecked tank, 4" x 3", its hull and turret 3" high: blocks sight, gives Cover, climbed over (not stood on: it is still burning). The 3D view draws one tank over its cells. */
+    fun wreckedTank(name: String = "Wrecked tank"): Piece {
+        val c = Canvas(4, 3)
+        for (x in 0..3) for (y in 0..2) c.blocker(x, y, 3, Look.TANK)
+        return c.build(name, "Wrecked tank, 3\" high: Cover, blocks sight, climbed", kind = FeatureKind.SIGHT_BLOCKER)
+    }
+
+    /** A burnt-out transport on its wheels, 5" x 2", 2" high: blocks the sight of models on the ground, Cover, climbed. */
+    fun wreckedTransport(name: String = "Burnt-out transport"): Piece {
+        val c = Canvas(5, 2)
+        for (x in 0..4) for (y in 0..1) c.blocker(x, y, 2, Look.TRUCK)
+        return c.build(name, "Burnt-out transport, 2\" high: Cover, blocks sight, climbed", kind = FeatureKind.SIGHT_BLOCKER)
+    }
+
+    /** A wrecked field gun, 3" x 2", its shield 2" high: Cover, does not block sight. */
+    fun wreckedGun(name: String = "Wrecked field gun"): Piece {
+        val c = Canvas(3, 2)
+        for (x in 0..2) for (y in 0..1) c.cover(x, y, if (x == 1) 2 else 1, Look.GUN)
+        return c.build(name, "Wrecked field gun, 1\"-2\" high: Cover, does not block sight", kind = FeatureKind.COVER_CLUSTER)
+    }
+
     /** The pieces SCENARIOS-6 adds (its contact sheet and the generator's pools, P3). */
     val scenarios6: List<Piece> by lazy {
         listOf(
@@ -658,6 +755,7 @@ object TerrainPieces {
             statue(StatueFigure.SAINT), statue(StatueFigure.ANGEL, 2, 2, rubble = true), statue(StatueFigure.HORSEMAN, 2, 3),
             sandbagCurve(), sandbagEmplacement(), sandbagRing(), sandbagBank(), rubbleHeap(0), rubbleHeap(1, "Rubble spill"), rubbleHeap(2, "Rubble corner"),
             fallenBeams(), wreckedCart(), redoubt(),
+            cornerRuin("Corner ruin", 1), cornerRuin("Corner ruin", 2), supplyDump(), ammoBoxes(), spentShells(), wreckedTank(), wreckedTransport(), wreckedGun(),
         )
     }
 

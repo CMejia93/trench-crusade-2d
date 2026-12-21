@@ -325,6 +325,7 @@
  "piece": {
   "aisle-wall": "Muro de la nave lateral",
   "altar": "Altar",
+  "ammunition-boxes": "Cajas de munición",
   "ammunition-dump": "Depósito de municiones",
   "barbed-wire": "Alambrada",
   "barn": "Granero",
@@ -334,6 +335,7 @@
   "broken-angel": "Ángel roto",
   "broken-fence": "Cerca rota",
   "broken-wall": "Muro roto",
+  "burnt-out-transport": "Transporte calcinado",
   "buttressed-wall": "Muro con contrafuertes",
   "chapel": "Capilla",
   "chapter-house": "Sala capitular",
@@ -409,6 +411,7 @@
   "slag-heap": "Montón de escoria",
   "slag-mound": "Montículo de escoria",
   "smoke": "Humo",
+  "spent-shells": "Vainas gastadas",
   "spoil-bank": "Talud de escombros",
   "spoil-heap": "Montón de escombros",
   "spoil-terrace": "Terraza de escombros",
@@ -416,6 +419,7 @@
   "stream": "Arroyo",
   "sulphur-shelf": "Repisa de azufre",
   "sunken-barge": "Barcaza hundida",
+  "supply-dump": "Depósito de suministros",
   "swamp": "Pantano",
   "transept": "Crucero",
   "trench": "Trinchera",
@@ -428,6 +432,8 @@
   "weigh-house": "Casa de pesaje",
   "wreck": "Restos destrozados",
   "wrecked-cart": "Carreta destrozada",
+  "wrecked-field-gun": "Cañón de campaña destrozado",
+  "wrecked-tank": "Tanque destruido",
   "ziggurat": "Zigurat"
  },
  "rule": {

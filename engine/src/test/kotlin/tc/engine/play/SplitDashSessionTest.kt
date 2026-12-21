@@ -70,7 +70,7 @@ class SplitDashSessionTest {
     }
 
     @Test fun `a split Dash keeps its count across the Black Heart prompt of its first step`() {
-        val (seen, costs) = dashSteps(Warband("me", listOf("praetor+black-heart", "hell-knight")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.SKIRMISH, 4L) { c -> c.firstOrNull { "black-heart" in it.def.abilities } ?: c.first() }   // seed 4: the first Dash's Risky roll succeeds (re-chosen for the 36" tables, SCENARIOS-5; seed 2 before)
+        val (seen, costs) = dashSteps(Warband("me", listOf("praetor+black-heart", "hell-knight")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.SKIRMISH, 1L) { c -> c.firstOrNull { "black-heart" in it.def.abilities } ?: c.first() }   // seed 1: the first Dash's Risky roll succeeds (re-chosen after the SCENARIOS-6 broken wall tops; seed 4 before, seed 2 before that)
         val first = seen.indexOfFirst { it is Prompt.PickAction }
         val second = seen.withIndex().indexOfFirst { (i, p) -> i > first && p is Prompt.PickAction }
         assertTrue(second > first + 1 && seen.subList(first + 1, second).any { it is Prompt.CastBlackHeart }, "the first Dash step asks about Black Heart before the next step: ${seen.map { it::class.simpleName }}")

@@ -13,7 +13,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Warband variants | 24 | approved |
 | Scenarios | 4 | approved |
 | Maps | 22 | approved |
-| Terrain pieces | 106 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19) and 19 new in SCENARIOS-6 (2026-12-21) not yet reviewed by Christian |
+| Terrain pieces | 112 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19) and 25 new in SCENARIOS-6 (2026-12-21) not yet reviewed by Christian |
 | Weapons | 135 | approved |
 | Rules, abilities, spells, equipment | 414 | approved |
 | Item card rules (kind `card`, `docs/i18n-card-rules-es.md`) | 168 | approved 2026-12-19 |
@@ -199,6 +199,7 @@ The screens do not show piece names today; drafted in case they ever do.
 |---|---|---|
 | Aisle wall | Muro de la nave lateral | aisle-wall |
 | Altar | Altar | altar |
+| Ammunition boxes | Cajas de munición (SCENARIOS-6, to review) | ammunition-boxes |
 | Ammunition dump | Depósito de municiones | ammunition-dump |
 | Barbed wire | Alambrada | barbed-wire |
 | Barn | Granero | barn |
@@ -208,6 +209,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Broken angel | Ángel roto (SCENARIOS-6, to review) | broken-angel |
 | Broken fence | Cerca rota | broken-fence |
 | Broken wall | Muro roto | broken-wall |
+| Burnt-out transport | Transporte calcinado (SCENARIOS-6, to review) | burnt-out-transport |
 | Buttressed wall | Muro con contrafuertes (SCENARIOS-6, to review) | buttressed-wall |
 | Chapel | Capilla | chapel |
 | Chapter house | Sala capitular | chapter-house |
@@ -283,6 +285,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Slag heap | Montón de escoria | slag-heap |
 | Slag mound | Montículo de escoria | slag-mound |
 | Smoke | Humo | smoke |
+| Spent shells | Vainas gastadas (SCENARIOS-6, to review) | spent-shells |
 | Spoil bank | Talud de escombros | spoil-bank |
 | Spoil heap | Montón de escombros | spoil-heap |
 | Spoil terrace | Terraza de escombros | spoil-terrace |
@@ -290,6 +293,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Stream | Arroyo | stream |
 | Sulphur shelf | Repisa de azufre | sulphur-shelf |
 | Sunken barge | Barcaza hundida | sunken-barge |
+| Supply dump | Depósito de suministros (SCENARIOS-6, to review) | supply-dump |
 | Swamp | Pantano | swamp |
 | Transept | Crucero | transept |
 | Trench | Trinchera | trench |
@@ -302,6 +306,8 @@ The screens do not show piece names today; drafted in case they ever do.
 | Weigh house | Casa de pesaje | weigh-house |
 | Wreck | Restos destrozados | wreck |
 | Wrecked cart | Carreta destrozada (SCENARIOS-6, to review) | wrecked-cart |
+| Wrecked field gun | Cañón de campaña destrozado (SCENARIOS-6, to review) | wrecked-field-gun |
+| Wrecked tank | Tanque destruido (SCENARIOS-6, to review) | wrecked-tank |
 | Ziggurat | Zigurat | ziggurat |
 
 ## Weapons

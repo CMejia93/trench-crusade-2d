@@ -35,11 +35,16 @@ class MasonryWallTest {
     }
 
     @Test fun `p30 the walls of ruined buildings and corner ruins are masonry that is climbed, not Impassable`() {
-        for (piece in listOf(TerrainPieces.ruinedBuilding(), TerrainPieces.cornerRuin(), TerrainPieces.objectiveRuin(8, 6, 0), TerrainPieces.objectiveRuin(8, 6, 1), TerrainPieces.objectiveRuin(8, 6, 2))) {
+        val ruins = listOf(TerrainPieces.ruinedBuilding(), TerrainPieces.cornerRuin(), TerrainPieces.cornerRuin(variant = 1), TerrainPieces.cornerRuin(variant = 2),
+            TerrainPieces.objectiveRuin(8, 6, 0), TerrainPieces.objectiveRuin(8, 6, 1), TerrainPieces.objectiveRuin(8, 6, 2), TerrainPieces.barracks())
+        for (piece in ruins) {
             assertTrue(piece.cells.values.none { it.t == Terrain.WALL }, "${piece.name}: no Impassable cell left")
             val walls = piece.cells.values.filter { it.look == Look.MASONRY }
             assertTrue(walls.size >= 8, "${piece.name}: its walls are masonry")
-            assertTrue(walls.all { it.t == Terrain.BLOCKER && it.ob in 3..4 }, "${piece.name}: 3\"-4\" sight blockers")
+            assertTrue(walls.all { it.t == Terrain.BLOCKER && it.ob in 1..4 }, "${piece.name}: 1\"-4\" sight blockers")
+            // Christian, 2026-12-21: broken tops, and windows or gaps to shoot from
+            assertTrue(walls.map { it.ob }.filter { it > 1 }.toSet().size >= 2, "${piece.name}: its top is broken, not level")
+            assertTrue(walls.count { it.ob == 1 } >= 2, "${piece.name}: a window or gap to shoot from")
         }
         assertFalse(Look.MASONRY.standable, "nobody stands on a wall top")
         assertEquals(4, MAX_BLOCKER_HEIGHT)
@@ -66,7 +71,7 @@ class MasonryWallTest {
         assertEquals(Look.MASONRY, b.lookAt(Pos(16, 10)))
         val g = game(b, Triple(0, "janissary", Pos(16, 8))); val m = g.models[0]
         val plan = assertNotNull(g.movePlanH(m, Pos(16, 11), budget = 900), "over the wall into the building")
-        assertEquals(listOf(Pos(16, 9), Pos(16, 11)), plan.cells)
+        assertTrue(plan.cells.zipWithNext().any { (a, c) -> cheb(a, c) == 2 }, "one step goes over the wall (here, where its top is broken lowest)")
         assertEquals(1, g.planHazards(m, plan).size, "one Risky roll, no Fall")
         g.multiStepSide = 0
         g.applyAction(Action.Move(Pos(16, 11)), ScriptedRng(listOf(6, 6)))
