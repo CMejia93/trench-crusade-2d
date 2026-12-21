@@ -12,7 +12,7 @@ import praetor34 as T
 import praetor64 as M
 
 SHEETS = {}
-MODULES = ("detail_court",)
+MODULES = ("detail_court", "redraw_court")
 
 
 def sheet(*uids):

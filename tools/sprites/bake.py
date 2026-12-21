@@ -187,8 +187,8 @@ WAIST = {}             # per-sheet waist row overrides, when the 55% rule cuts a
 CENTRE_DX = {"grail-hound": -10, "war-wolf": -10, "lion-of-jabir": -10, "brazen-bull": -11, "pit-locust": -4, "desecrated-saint": -7,
              "yoke-fiend-1": -4, "yoke-fiend-2": -8, "yoke-fiend-3": -5, "yoke-fiend-4": -7, "yoke-fiend-5": -7,
              "goetic-warlock": -5, "sin-eater": -4, "communicant": -4, "lazarist-communicant": -3}
-if S == 128:                                                                 # these two drift off once drawn bigger (APP-146)
-    CENTRE_DX.update({"hunter-left-hand-path": -3, "wretched": -3})
+if S == 128:                                                                 # measured again on the 128 px art (APP-146)
+    CENTRE_DX.update({"hunter-left-hand-path": -6, "wretched": -3, "desecrated-saint": 0})
 _DX = [0]
 
 
@@ -592,6 +592,17 @@ def plan_rows(base_rows, kit, default, library, events, fps, loops, extra_attack
     return rows
 
 
+BARE = set()        # sheets with something floating or standing above the body (a crown, candles): their atlas says how tall the body itself is
+
+
+def bare_px(rows, k, body_parts, gy):
+    """figurePx of idle frame 0 without what stands above the body (p["_bare"]), measured as SheetSprites does"""
+    fn = next(r[1] for r in rows if r[0] == "idle")
+    it = fn()[0]
+    a = np.asarray(render(dict(it[0], wing=it[0].get("wing", 0.7), _bare=1), [], 0, False, None, [], k, body_parts))   # empty-handed: a raised blade is not height
+    return gy - int(np.nonzero(((a[..., 3] > 96) & body_mask(a))[:gy].any(1))[0][0])      # the largest part only, not a stray wing tip
+
+
 def build(uid, rows, k, body_parts=standard_body, meta=None):
     install_far_shading()
     _DX[0] = CENTRE_DX.get(uid, 0)
@@ -613,6 +624,8 @@ def build(uid, rows, k, body_parts=standard_body, meta=None):
     atlas = {"model": uid, "image": f"{uid}.png", "frameWidth": S, "frameHeight": S, "view": "three-quarter", "facing": "right",
              "anchor": {"x": round((R.BASE["x"] - M.X0) * M.SC / M.K), "y": round(gy)}, "animations": {}, "attacks": {}}
     atlas.update(meta or {})
+    if uid in BARE:
+        atlas["figurePx"] = bare_px(rows, k, body_parts, round(gy))
     for r, (name, frames, fps, loop, events, weapon) in enumerate(out_rows):
         for c, fr in enumerate(frames):
             sheet.paste(fr, (c * S, r * S))

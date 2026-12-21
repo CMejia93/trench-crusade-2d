@@ -36,6 +36,7 @@ class SheetSprites(private val context: Context) {
          * (feet on the base); 0 when the row has no opaque pixel above the anchor. Read from the art, so any frame size (96 or 128 px, APP-146) works.
          */
         val figurePx: Int by lazy {
+            if (atlas.figurePx > 0) return@lazy atlas.figurePx // the art says how tall the body is under a floating crown or candles (APP-146)
             val idle = atlas.animations["idle"] ?: return@lazy 0
             val fw = atlas.frameWidth; val fh = atlas.frameHeight
             val ay = atlas.anchor.y.coerceIn(0, fh)

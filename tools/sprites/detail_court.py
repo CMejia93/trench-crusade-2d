@@ -107,61 +107,6 @@ def praetor():
 
 
 # ---------- Yoke Fiends ----------
-@sheet(*(f"yoke-fiend-{i}" for i in range(1, 6)))
-def yoke_fiend():
-    import yf96 as F
-    import yoke_fiend as Y
-    WOOD_SH = (82, 56, 34, 255)
-    CONF, TH, V = F.CONF, F.TH, F.V
-
-    def torso(d, g, p):
-        B, bw, bd = g.body, T.BW, T.BD
-        D0, D1, W0, W1 = 3.6 * bd, 5.0 * bd, 3.6 * bw * (0.8 if CONF.get("ribs") else 1), 7.0 * bw
-        side = lambda t: W0 + (W1 - W0) * t + 0.2
-        for t, f0, f1 in ((0.3, -0.5, 0.4), (0.5, -0.6, 0.5), (0.72, -0.4, 0.6)):   # hide creases down the flank
-            ln(d, [g.s(B(D0 * f0, TH * t, side(t))), g.s(B(D0 * f1, TH * (t + 0.07), side(t + 0.07)))], F.HIDE_SH)
-        for t, f in ((0.4, 0.1), (0.62, -0.3), (0.82, 0.3)):                 # old whip scars
-            q = g.s(B(D0 * f, TH * t, side(t)))
-            ln(d, [q, (q[0] + 2.2, q[1] - 1.4)], F.HIDE_HI)
-
-    def loin(d, g, p):
-        B, f0 = g.body, 3.9 * T.BD
-        for k in range(4):                                                   # studs on the belt
-            px(d, g.s(B(f0, 1, (-2.7 + k * 1.8) * T.BW)), Y.IRON_HI)
-        ln(d, [g.s(B(f0, 0, 1.2 * T.BW)), g.s(B(f0, -7, 0.9 * T.BW))], (36, 24, 18, 255))
-
-    def head(d, g, p):                                                       # the yoke, then the face
-        u, h = TH + 6.5 + 3 * CONF.get("hump", 0), CONF.get("hump", 0)
-        a, b = g.s(g.body(-2.4 - h * 2, u, -11 * T.BW)), g.s(g.body(-2.4 - h * 2, u, 11 * T.BW))
-        # (the head is drawn over the beam: grain only on the outer thirds)
-        for t0, t1, off in ((0.06, 0.24, 0.5), (0.74, 0.94, 0.4), (0.68, 0.86, 1.4)):
-            p0, p1 = at(a, b, t0), at(a, b, t1)
-            ln(d, [(p0[0], p0[1] + off), (p1[0], p1[1] + off)], WOOD_SH)
-        for t in (0.09, 0.91):                                               # iron straps
-            q = at(a, b, t)
-            ln(d, [(q[0] - 0.4, q[1] - 2.4), (q[0] + 0.4, q[1] + 2.4)], Y.IRON)
-        hp, hr = g.head_pt, CONF["hr"]
-        s = hr / 4.4
-        for z in (-1.4, 1.4):                                                # eyes, nostrils, teeth
-            px(d, g.s(hp(hr * 0.95, 0.7 * s, z * s)), (255, 206, 70, 255))
-            px(d, g.s(hp(hr * 1.02, -1.0 * s, z * 0.5 * s)), DARK)
-        ln(d, [g.s(hp(hr, -2.4 * s, -1.6 * s)), g.s(hp(hr, -2.4 * s, 1.6 * s))], DARK)
-
-    def arm(d, g, s):
-        sh, el, hd = (g.J[s + k] for k in ("sh", "el", "hand"))
-        w = CONF["arm"]
-        mid = tuple(el[i] * 0.4 + hd[i] * 0.6 for i in range(3))
-        c = g.s(mid)
-        rim(d, c, 1.7 * w, 200, 340, Y.IRON_HI)                              # the iron bracer's edge and rivets
-        rivets(d, c, 1.3 * w, (30, 90, 150), Y.IRON_HI)
-        along(d, g, sh, el, -0.9 * w, 0.35, 0.85, F.HIDE_SH)                 # the muscle's line
-        for k in range(3):                                                   # nails
-            px(d, g.s(T.v3add(hd, (1.9, -1.2 - k * 0.8, 1.2 - k * 1.2))), Y.BONE)
-
-    over("torso", torso); over("loincloth", loin); over("head", head); over("arm", near(arm))
-
-
-# ---------- Wretched ----------
 @sheet("wretched")
 def wretched():
     import wretched as W
@@ -239,40 +184,6 @@ def hunter():
 
 
 # ---------- Pit Locust ----------
-@sheet("pit-locust")
-def pit_locust():
-    import locust96 as L
-    import pit_locust as PL
-
-    def torso(d, g, p):
-        B, bw, bd = g.body, T.BW, T.BD
-        for u in (2.5, 6.5, 10.5):                                           # rivets and a worn edge on each back plate
-            for f in (-2.4, 2.4):
-                px(d, g.s(B(f * bd, u + 0.6, 5.0 * bw)), L.IRON_HI)
-            ln(d, [g.s(B(-3.0 * bd, u - 1.5, 4.7 * bw)), g.s(B(3.0 * bd, u - 1.5, 4.7 * bw))], L.IRON_SH)
-
-    def abdomen(d, g, p):
-        q = g.s(g.J["sting"])
-        px(d, q, PL.EYEC)
-
-    def head(d, g, p):
-        hp = g.head_pt
-        for z in (2.4,):                                                     # facets of the compound eye
-            px(d, g.s(hp(2.9, 1.9, z)), (255, 170, 130, 255))
-            px(d, g.s(hp(2.4, 0.8, z + 0.4)), (130, 20, 12, 255))
-        for z in (-0.6, 0.6):
-            px(d, g.s(hp(4.4, -1.4, z)), PL.CHIT_HI)
-        px(d, g.s(hp(1.0, 4.2, 3.4)), L.IRON_HI)
-
-    def leg(d, g, s):
-        hp, kn, hk = (g.J[s + k] for k in ("hp", "kn", "hk"))
-        bands(d, g, hp, kn, (0.35, 0.65), 2.8, PL.CHIT_SH)                   # segments
-        along(d, g, kn, hk, 0.4, 0.15, 0.9, PL.CHIT_HI)
-
-    over("torso", torso); over("tail", abdomen); over("head", head); over("leg", near(leg))
-
-
-# ---------- Goetic Warlock ----------
 @sheet("goetic-warlock")
 def goetic_warlock():
     import mercs as MC
@@ -314,52 +225,6 @@ def goetic_warlock():
 
 
 # ---------- Scripture Guardian ----------
-@sheet("scripture-guardian")
-def scripture_guardian():
-    import guard96 as U
-
-    def torso(d, g, p):
-        B, bw, bd = g.body, T.BW, T.BD
-        D0, D1 = 3.2 * bd, 4.2 * bd
-        ff = lambda u: D0 + (D1 - D0) * u / 17 + 0.5
-        for zs in (-1, 1):                                                   # crosses on the stole
-            for u in (11, 3):
-                q = g.s(B(ff(u), u, zs * 2.1))
-                px(d, q, U.GOLD_HI, 1, 3)
-                px(d, (q[0] - 0.8, q[1] + 0.9), U.GOLD_HI, 3, 1)
-        for u in (4, 9):                                                     # courses of stone
-            w = (3.8 + 2.8 * u / 17) * bw + 0.2
-            ln(d, [g.s(B(-2.4 * bd, u, w)), g.s(B(2.8 * bd, u, w))], U.STONE_SH)
-
-    def head(d, g, p):
-        hp = g.head_pt
-        ln(d, [g.s(hp(4.2, 4.2, -3.2)), g.s(hp(4.2, 4.2, 3.2))], U.GOLD_HI)  # the mitre's band and its stones
-        for z in (-2.2, 2.2):
-            px(d, g.s(hp(4.3, 3.6, z)), U.STOLE_HI)
-        for z in (-1.5, 1.5):
-            px(d, g.s(hp(4.8, 0.8, z)), (255, 236, 176, 255), 2, 1)
-        ln(d, [g.s(hp(4.7, 0.2, 0)), g.s(hp(4.9, -1.4, 0))], U.STONE_SH)
-        ln(d, [g.s(hp(4.8, -2.8, -1.2)), g.s(hp(4.8, -2.8, 1.2))], (70, 62, 54, 255))
-
-    def arm(d, g, s):
-        sh, el, hd = (g.J[s + k] for k in ("sh", "el", "hand"))
-        lw, c = T.LW, g.s(sh)
-        rim(d, c, 3.1 * lw, 0, 360, U.GOLD_SH)                               # a cross chased in the gold pauldron
-        ln(d, [(c[0], c[1] - 2.0 * lw), (c[0], c[1] + 2.0 * lw)], U.GOLD_HI)
-        ln(d, [(c[0] - 1.4 * lw, c[1] - 0.5 * lw), (c[0] + 1.4 * lw, c[1] - 0.5 * lw)], U.GOLD_HI)
-        bands(d, g, el, hd, (0.45, 0.7), 3.2 * lw, U.STONE_SH)
-        ln(d, [at(g.s(sh), g.s(el), 0.7), at(g.s(sh), g.s(el), 0.95)], U.STONE_SH)
-
-    def leg(d, g, s):
-        hp, kn, an = (g.J[s + k] for k in ("hp", "kn", "an"))
-        bands(d, g, hp, kn, (0.95,), 4.4 * T.LW, U.STONE_SH)
-        bands(d, g, kn, an, (0.45,), 3.8 * T.LW, U.STONE_SH)
-        bands(d, g, kn, an, (0.8,), 3.8 * T.LW, U.GOLD)
-
-    over("torso", torso); over("head", head); over("arm", near(arm)); over("leg", near(leg))
-
-
-# ---------- Sin Eater ----------
 @sheet("sin-eater")
 def sin_eater():
     import sin96 as U
@@ -450,45 +315,3 @@ def sorcerer():
 
 
 # ---------- Desecrated Saint ----------
-@sheet("desecrated-saint")
-def desecrated_saint():
-    import saint96 as U
-    import saint as SA
-
-    def torso(d, g, p):
-        B, bw, bd = g.body, T.BW, T.BD
-        for u in (3, 8, 13):                                                 # side plates
-            w = (4.8 + 2.0 * (u + 1) / 17) * bw + 0.2
-            ln(d, [g.s(B(-3.2 * bd, u, w)), g.s(B(3.4 * bd, u, w))], U.PLATE_SH)
-            px(d, g.s(B(2.4 * bd, u + 1.6, w)), U.PLATE_HI)
-            px(d, g.s(B(-2.4 * bd, u + 1.6, w)), U.PLATE_HI)
-
-    def skirt(d, g, p):
-        B, f0 = g.body, 3.9 * T.BD
-        for z in (-4.4, -1.5, 1.5, 4.4):
-            for dz in (-1.5, 1.5):
-                px(d, g.s(B(f0, -2.4, z * T.BW / 2 + dz)), U.PLATE_HI)
-
-    def arm(d, g, s):
-        sh, el, hd = (g.J[s + k] for k in ("sh", "el", "hand"))
-        lw, c = T.LW, g.s(sh)
-        rim(d, c, 1.9 * lw, 10, 190, U.PLATE_SH)
-        rivets(d, c, 2.2 * lw, (30, 90, 150), U.PLATE_HI)
-        bands(d, g, el, hd, (0.3, 0.6), 3.0 * lw, U.PLATE_SH)
-        along(d, g, sh, el, 0.6, 0.45, 0.9, SA.CRACK)                        # cracks in the marble
-
-    def leg(d, g, s):
-        hp, kn, an = (g.J[s + k] for k in ("hp", "kn", "an"))
-        lw, c = T.LW, g.s(kn)
-        bands(d, g, hp, kn, (0.35, 0.6), 5.8 * lw, U.PLATE_SH)
-        rim(d, c, 2.5 * lw, 0, 360, U.PLATE)
-        px(d, c, U.PLATE_SH, 2, 2)
-        bands(d, g, kn, an, (0.55, 0.8), 5.2 * lw, U.PLATE_HI)
-
-    def head(d, g, p):
-        hp = g.head_pt
-        for z in (-1.4, 1.4):
-            px(d, g.s(hp(5.0, 0.8, z)), DARK)
-        ln(d, [g.s(hp(5.0, -3.0, -1.0)), g.s(hp(5.0, -3.0, 1.0))], SA.GOLD_SH)
-
-    over("torso", torso); over("loincloth", skirt); over("arm", near(arm)); over("leg", near(leg)); over("head", head)

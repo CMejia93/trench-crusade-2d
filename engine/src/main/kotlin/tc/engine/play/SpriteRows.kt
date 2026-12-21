@@ -18,13 +18,13 @@ data class SpriteAnchor(val x: Int, val y: Int)
 /**
  * The JSON atlas beside each sheet in `app/src/main/assets/sprites/<faction>/` (APP-36 S0): square frames of 96 or 128 px (APP-146), one animation per row, facing right;
  * [anchor] is the centre of the base on the ground, [attacks] maps a weapon id to its attack rows, [variantOf] names the model of a variation sheet
- * (the Hell Knight's three looks, the Yoke Fiend's five builds).
+ * (the Hell Knight's three looks, the Yoke Fiend's five builds), [figurePx] the body's own height in pixels when a crown or candles stand above it (0: measure the art).
  */
 @Serializable
 data class SpriteAtlas(
     val model: String, val image: String, val frameWidth: Int = 96, val frameHeight: Int = 96, val anchor: SpriteAnchor,
     val animations: Map<String, SpriteAnim>, val attacks: Map<String, List<String>> = emptyMap(), val baseMm: Int = 25,
-    val variantOf: String? = null, val name: String = "",
+    val variantOf: String? = null, val name: String = "", val figurePx: Int = 0,
 ) {
     /** The `models.json` id this sheet draws. */
     val modelId get() = variantOf ?: model

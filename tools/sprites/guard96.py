@@ -123,4 +123,4 @@ BASE_ROWS = ["idle", "move", "charge", "hit", "down", "death"]
 WEAPONS = ["sword-axe", "trench-club", "vengeful-scripture"]
 DEFAULT = {"melee": "sword-axe", "ranged": "vengeful-scripture"}
 EVENTS = {"shoot_tome": {"fire": 5}}
-SCALE = {"zoom": 1.12}   # APP-146: drawn bigger in its 128 px frame, as far as its attack rows stay inside it
+SCALE = {"zoom": 1.02}   # APP-146: drawn bigger in its 128 px frame, as far as its attack rows stay inside it

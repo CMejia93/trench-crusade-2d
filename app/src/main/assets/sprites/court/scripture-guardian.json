@@ -99,5 +99,6 @@
   "ranged": "vengeful-scripture"
  },
  "name": "Scripture Guardian",
- "variantOf": null
+ "variantOf": null,
+ "figurePx": 89
 }

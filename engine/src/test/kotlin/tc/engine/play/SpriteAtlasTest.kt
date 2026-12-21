@@ -57,6 +57,12 @@ class SpriteAtlasTest {
         }
     }
 
+    /** A crown, candles or a raised blade stand above the body: those sheets say how tall the body itself is, so the app does not shrink it (APP-146). */
+    @Test fun `a sheet that states its body height keeps it inside the frame`() {
+        assertEquals(setOf("desecrated-saint", "pit-locust", "scripture-guardian"), atlases.filterValues { it.figurePx > 0 }.keys)
+        for ((name, a) in atlases) if (a.figurePx > 0) assertTrue(a.figurePx in a.frameHeight / 3..a.anchor.y, "$name: a ${a.figurePx} px body above an anchor at ${a.anchor.y}")
+    }
+
     @Test fun `every attack row exists and names a weapon of the data`() {
         for ((name, a) in atlases) for ((w, rows) in a.attacks) {
             if (data.weapons[w] == null) fail("$name: weapon $w is not in weapons.json")
