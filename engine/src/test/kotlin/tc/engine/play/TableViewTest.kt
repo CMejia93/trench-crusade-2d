@@ -2,6 +2,8 @@ package tc.engine.play
 
 import tc.engine.sim.Board
 import tc.engine.sim.Look
+import tc.engine.sim.MapLayout
+import tc.engine.sim.Maps
 import tc.engine.sim.Pos
 import tc.engine.sim.Terrain
 import kotlin.math.abs
@@ -57,6 +59,27 @@ class TableViewTest {
         val edge = tris.filter { t -> t.all { abs(it.x) < 1e-6 && it.z in 2.0..4.0 } }
         assertEquals(TableMeshes.slabBottom(board), edge.minOf { t -> t.minOf { it.y } }, 1e-6)
         assertEquals(-3.0, edge.maxOf { t -> t.maxOf { it.y } }, 1e-6, "the trench's cut at the edge stops at its floor")
+    }
+
+    /** SCENARIOS-11 P3: the rim beyond each side edge is an earth bank 3" high, no stone column, revetted toward the zone trench's corridor. */
+    @Test
+    fun theRimIsA3InchBankAlongBothSideEdges() {
+        val board = Maps.board(MapLayout("bare-36", "Bare 36", 36, 36, emptyList()))
+        val m = TableMeshes.build(board)
+        fun v(i: Int) = V3(m.positions[i * 3].toDouble(), m.positions[i * 3 + 1].toDouble(), m.positions[i * 3 + 2].toDouble())
+        val tris = (0 until m.triangleCount).map { t -> (0 until 3).map { v(m.indices[t * 3 + it]) } }
+        for (x0 in listOf(0.0, 37.0)) {
+            val col = tris.filter { t -> t.all { it.x >= x0 - 1e-6 && it.x <= x0 + 1 + 1e-6 } }
+            val tops = col.filter { t -> t.all { abs(it.y - 3.0) < 1e-6 } }
+            // the rim's top covers its whole length, at 3"
+            assertEquals(36.0 * 2, tops.size.toDouble(), "two triangles a cell along x = $x0")
+            assertTrue(col.none { t -> t.any { it.y > 3.0 + 1e-6 } }, "nothing stands on the rim")
+        }
+        // its face toward the corridor (x = 1, a trench row) goes down to the corridor's floor
+        val face = tris.filter { t -> t.all { abs(it.x - 1.0) < 1e-6 && it.z in 18.0..19.0 } }
+        assertEquals(0.0, face.minOf { t -> t.minOf { it.y } }, 1e-6)
+        assertEquals(3.0, face.maxOf { t -> t.maxOf { it.y } }, 1e-6)
+        assertTrue(face.size > 2, "revetted plank by plank")
     }
 
     @Test

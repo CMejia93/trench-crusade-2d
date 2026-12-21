@@ -304,7 +304,7 @@ internal actual fun HdBoardPane(
     }
     // APP-95: placing your models starts from behind your zone, facing the opponent's, once; later the view is the player's
     var deployShown by remember { mutableStateOf(false) }
-    fun deployView() = tc.deployment(ownLeft(), board.zoneDepth, paneW.toDouble(), paneH.toDouble(), latestInsets())
+    fun deployView() = tc.deployment(ownLeft(), board.zoneDepth + board.rim, paneW.toDouble(), paneH.toDouble(), latestInsets())
     LaunchedEffect(deploying, paneW > 0f && paneH > 0f) {
         if (!deploying || deployShown || paneW <= 0f || paneH <= 0f) return@LaunchedEffect
         repeat(2) { androidx.compose.runtime.withFrameNanos { } }   // the row of models has been laid out

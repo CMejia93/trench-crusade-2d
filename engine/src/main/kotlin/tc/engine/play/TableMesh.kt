@@ -3,6 +3,7 @@ package tc.engine.play
 import tc.engine.sim.Board
 import tc.engine.sim.FeatureKind
 import tc.engine.sim.Look
+import tc.engine.sim.Maps
 import tc.engine.sim.Pos
 import tc.engine.sim.Terrain
 import tc.engine.sim.TerrainPieces
@@ -68,6 +69,7 @@ object TableMeshes {
         if (p in board.pieces) return Column(g + 2.0, 0x3A1E26)
         val t = board.at(p)
         val kind = board.featureAt(p)?.kind
+        if (board.isRim(p)) return null          // SCENARIOS-11: the rim is the zone trench's outer bank, earth at its ground's height, no column
         if (t == Terrain.WALL) {
             if (kind == FeatureKind.LAVA) return null
             val h = when (kind) {
@@ -220,7 +222,7 @@ object TableMeshes {
     /** APP-61: the colour of the dust a shot raises from cell [p]: stone from a wall or a tall piece, earth from the ground; null from lava. */
     fun dustColour(board: Board, p: Pos): Int? = when {
         column(board, p) != null -> STONE_DUST
-        board.at(p) == Terrain.WALL -> null
+        board.at(p) == Terrain.WALL && !board.isRim(p) -> null
         else -> EARTH_DUST
     }
     const val STONE_DUST = 0xA09A90
@@ -357,8 +359,9 @@ object TableMeshes {
                 val low = topOf(q)
                 if (low >= top) continue
                 val (a, c) = e
-                if (col == null && inside(q) && board.at(q) == Terrain.TRENCH && low < 0) {
-                    // SCENARIOS-10: the wall of a dug trench is revetted: planks about 1/2" high, alternately lighter and darker, down to the floor
+                if (col == null && inside(q) && board.at(q) == Terrain.TRENCH && (low < 0 || Maps.isZoneTrench(board.featureAt(q)))) {
+                    // SCENARIOS-10: the wall of a dug trench is revetted: planks about 1/2" high, alternately lighter and darker, down to the floor;
+                    // SCENARIOS-11: so are the zone trench's banks toward its corridor, the rim's included
                     val n0 = maxOf(1, ((top - low) / 0.5).roundToInt())
                     for (i in 0 until n0) {
                         val y0 = low + (top - low) * i / n0; val y1 = low + (top - low) * (i + 1) / n0

@@ -597,7 +597,7 @@ internal fun MapPreview(layout: MapLayout, scenario: Scenario, analysis: Boolean
         for (y in 0 until board.height) for (x in 0 until board.width) {
             val p = tc.engine.sim.Pos(x, y)
             val g = board.groundAt(p)
-            var col = when (board.at(p)) {
+            var col = when (if (board.isRim(p)) Terrain.OPEN else board.at(p)) {   // SCENARIOS-11: the rim is a bank, not a wall
                 Terrain.OPEN -> Color(0xFF3A342B)
                 Terrain.COVER -> Color(0xFF6E8A5C)
                 Terrain.BLOCKER -> Color(0xFFB08A55)
@@ -606,15 +606,17 @@ internal fun MapPreview(layout: MapLayout, scenario: Scenario, analysis: Boolean
                 Terrain.DANGEROUS -> Color(0xFFB04848)
                 Terrain.TRENCH -> Color(0xFF5A4630)
             }
-            if (g > 0 && board.at(p) == Terrain.OPEN) col = Color(0xFF3A342B).let { b -> Color(minOf(1f, b.red + 0.05f * g + 0.1f), minOf(1f, b.green + 0.05f * g + 0.1f), minOf(1f, b.blue + 0.04f * g)) }
+            if (g > 0 && (board.at(p) == Terrain.OPEN || board.isRim(p))) col = Color(0xFF3A342B).let { b -> Color(minOf(1f, b.red + 0.05f * g + 0.1f), minOf(1f, b.green + 0.05f * g + 0.1f), minOf(1f, b.blue + 0.04f * g)) }
             if (g < 0) col = Color(col.red * 0.7f, col.green * 0.7f, col.blue * 0.7f)   // SCENARIOS-10: a trench dug below the table reads darker
             drawRect(col, Offset(x * c, y * c), Size(c + 0.5f, c + 0.5f))
             if (board.isSmoke(p)) drawSmoke(x * c, y * c, c)
         }
         val zone = Color(0x3366CC66)
         val zd = board.zoneDepth   // SCENARIOS-5: 6" on the book's 36" tables
-        drawRect(zone, Offset(0f, 0f), Size(zd * c, size.height))
-        drawRect(zone, Offset((board.width - zd) * c, 0f), Size(zd * c, size.height))
+        // SCENARIOS-11: the zones lie inside the rim; a thin line marks the battlefield's side edges
+        drawRect(zone, Offset(board.fieldLeft * c, 0f), Size(zd * c, size.height))
+        drawRect(zone, Offset((board.fieldRight + 1 - zd) * c, 0f), Size(zd * c, size.height))
+        if (board.rim > 0) for (ex in listOf(board.fieldLeft, board.fieldRight + 1)) drawLine(Color(0x99E8DCC0), Offset(ex * c, 0f), Offset(ex * c, size.height), maxOf(1f, c * 0.08f))
         val stroke = androidx.compose.ui.graphics.drawscope.Stroke(maxOf(1.5f, c * 0.3f))
         for (o in objectives) {
             if (board.objectiveFeatures.any { it.objectiveMarker == o }) {

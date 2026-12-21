@@ -508,13 +508,19 @@ private fun DrawScope.drawBase(
     val icons = px >= ICON_PX
     for (y in ys) for (x in xs) {
         val p = Pos(x, y)
-        drawTile(board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p))
+        // SCENARIOS-11: the rim beyond the battlefield is drawn as the bank it is (raised ground), not as an impassable block
+        drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p))
         overlays[p]?.let { o -> if (o in REGIONS) regionFill(o, x * c, y * c, c) else overlayCell(o, x * c, y * c, c) }
     }
     // a reach region (Move, Dash, Retreat, Deploy) is one shape: filled cells and a single outline along its border, no grid inside
     for (y in ys) for (x in xs) {
         val p = Pos(x, y); val o = overlays[p] ?: continue
         if (o in REGIONS) regionBorder(o, regionEdges(overlays, p, o), x * c, y * c, c)
+    }
+    // SCENARIOS-11: the battlefield's side edges, a thin line inside the rim
+    if (board.rim > 0) {
+        val lw = maxOf(1f, c * 0.05f); val line = Color(0x99E8DCC0)
+        for (ex in listOf(board.fieldLeft, board.fieldRight + 1)) drawLine(line, Offset(ex * c, ys.first * c), Offset(ex * c, (ys.last + 1) * c), lw)
     }
     // sheer faces (a step of 2" or more): a bright line on the high side of the edge, and a dark one on the low side
     val edge = Color(0xFFFFD27A); val shade = Color(0xCC000000); val ew = maxOf(2f, c * 0.09f)
