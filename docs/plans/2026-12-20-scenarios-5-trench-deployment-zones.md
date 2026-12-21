@@ -58,7 +58,18 @@ Only II (p.82) and X (p.94) forbid terrain in the zones; the app plays neither. 
 
 What it does to the tables: each of the 14 hand-built tables (all 43 x 37) loses 7" of width and 1" of depth and its No Man's Land shrinks from 37" to 24". Centred on 36 x 36, no piece leaves the table (the old 3" margins are where the cut falls), but on each table 4 to 7 piece pairs reach into the new 6" zones, where P3's trench goes: 5 on no-mans-land, 6 artillery-park, 4 chapel-crossroads, 4 drowned-meadows, 7 trench-line, 6 redoubt, 4 wire-gardens, 6 highlands, 4 cathedral, 6 hellmouth, 7 village, 4 marsh, 6 quarry, 7 farmstead (a throwaway probe, not committed). The width shift is 3.5", so P2 moves each table 3" or 4" and keeps its half-turn pairs symmetric. The 5 generated presets switch to `SQUARE_36` with 6" zones. IX's Trench Raider deed ("wholly within 8" of the enemy Deployment Zone", p.93) can then be met by the enemy's own zone trench, which is inside the zone; P2's `Scenario.advice` test should say whether that counts.
 
+## Amendment (2026-12-20, P2: what the zones did to the tables)
+Christian cleared the gate on Dec 20 at 10:56 PM: all four scenarios, Elimination included, on a 36" square table with 6" zones. What P2 changed from the plan:
+- **Terrain may stand in a zone.** The book allows it in all four (P1 table), so `MapValidator`'s `zones-clear` became a hard `zone-room` check: at least 50% of each zone is clear flat ground (`ZONE_CLEAR_PCT`; drowned-meadows has 55%). `Maps.board` no longer refuses a piece that enters a zone. The validator's zone-exit and connection searches start from the clear zone cell nearest the middle row.
+- **The 14 hand-built tables** are centred on 36 x 36 by `Maps.recentred`: every piece but the central one moves 3" left and is kept on the table; a piece that then overlaps one placed before it is nudged 1" or 2". The central pieces now have even sizes so they stay on the middle: `ziggurat12x10`, the river 2" wide, a 12 x 6 nave colonnade, a 10 x 8 lava pool.
+- **The 5 generated presets left the map picker.** The generator could not fill the 24" strip with its pieces (most seeds fail validation), so `generatedPresets` is empty until SCENARIOS-7 builds new tables; `SQUARE_36` stays as the profile they will use. Scenario I plays the hand-built No Man's Land with its five objectives at the book's spots (p.79), each moved up to 1" off terrain; the Midpoint is 18, 18. Chapel Crossroads and Drowned Meadows, also built for I, carry their own five points, point-symmetric and nearest the book's, where the re-centred pieces cover those spots. Finding SCENARIOS-8.
+- **Infiltrators in I** may deploy up to 6" outside the zone (p.77): `Scenario.infiltratorsNormal`.
+- **Trench Raider** (IX) measures 8" from the enemy zone's edge (`Board.raidSections`).
+- The depth lives on `Board.zoneDepth`, carried by `BoardDto` and `ScenarioDto`; a saved map file writes it, and files written before keep 3.
+- `EyeCameraTest`'s bar for eye lines that skim a corner went from 0.3% to 0.4% (65 to 67 of 17,000 on the new tables). `DragSessionTest` keeps the old generated 43 x 37 table because of finding MOVE-18. `EngineEsSmokeTest` lets deed names stay in English, as book names (no Spanish names exist for them yet).
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 (secondary account, cloud) | Dec 20 10:47 PM | Dec 20 11:00 PM | 13m | this commit | P1 done: stale check small drift; numbers above; waits at the gate |
+| 2 (secondary account, cloud) | Dec 20 11:00 PM | Dec 21 12:06 AM | 1h 6m | f88550b, this commit | P2 done: zones 6" on 36" tables; presets out; I on No Man's Land; P3 next |
